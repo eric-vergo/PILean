@@ -634,7 +634,7 @@ about 40 to 50 levels (a fill at 10 percent opacity that is missing or of anothe
 of little contrast moved) or most shapes moved by 1 pixel; the anchor checks, at 0.05 px, are the
 precise instrument, and they cover the actors' anchors and the upright marks only. The opacity of
 every appearance and disappearance is also measured from the pixels, and where the plan has a mark
-at opacity 0 the picture must be the picture without it within 2 levels; the check shows that this
+at opacity 0 the picture must be the picture without it within 1 level; the check shows that this
 measure refuses a mark drawn at opacity 0.05 there, or drawn at full opacity in the wrong place.
 Chromium runs with partial raster turned off: otherwise it draws again only the part of the
 picture that a change touched, and two pictures of one paused moment could differ on the outline

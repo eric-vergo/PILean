@@ -64,11 +64,11 @@
 #       levels move in steps of 1/64). A sample whose layer owns no pixel is not measured from
 #       the pixels and is counted on the line ("the pixel cross-check not applicable for N"),
 #       except at an expected opacity of 0, where the layer's absence is measured: the picture
-#       as shown is the picture without it within 2 levels. Chromium runs with partial raster
-#       off (`CHROMIUM_ARGS`): with it on, a tile was rasterised again only where the page had
-#       changed, and the two pictures differed by up to 74 levels on single pixels of an outline
-#       far from the layer, which pixels depending on what the page had been through. A failing
-#       line names the sub-checks that failed. Measured on the golden
+#       as shown is the picture without it within 1 level (`ABSENT_TOL`). Chromium runs with
+#       partial raster off (`CHROMIUM_ARGS`): with it on, a tile was rasterised again only where the
+#       page had changed, and the two pictures differed by up to 74 levels on single pixels of an
+#       outline far from the layer, which pixels depending on what the page had been through. A
+#       failing line names the sub-checks that failed. Measured on the golden
 #       motions (108 samples, 54 measured from the pixels): read against expected at most 8e-6 in
 #       Chromium, 0 in Firefox and 3e-6 in WebKit (the writer rounds opacities to 4 decimals and
 #       splines to 6); drawn against expected at most 0.006 in Chromium and Firefox and 0.002 in
@@ -101,7 +101,7 @@
 # drawn at full opacity a quarter of the picture's width away (`drawn_mutation`, by the ratio
 # over the pixels the layer owns and by its absence, each where a motion has such a sample); and
 # the raster control (`raster_control`) requires the picture of a page that measured a motion's
-# samples, sought back to the first, to be the picture of a freshly loaded page within 2 levels.
+# samples, sought back to the first, to be the picture of a freshly loaded page within 1 level.
 # The last line gives the motions, the opacity samples asserted and the failures.
 #
 # Needs the `playwright` Python package and a browser of the engine that it can find (nothing is
@@ -144,6 +144,12 @@ UPRIGHT_TOL = 0.01
 # header)
 OPACITY_TOL = 0.02
 DRAWN_TOL = 0.03
+# where a layer is expected at opacity 0 and owns no pixel, the largest difference (levels of a
+# channel) allowed between the picture as shown and the picture without it: measured 0 at every
+# such sample of the golden motions, both examples' motions and a consumer site's (185 samples)
+# in Chromium with partial raster off (`CHROMIUM_ARGS`), and in Firefox; a layer of 48 levels of
+# contrast drawn at 0.05 is 2 or 3 levels from it
+ABSENT_TOL = 1
 
 # Chromium's switches for every page of the check. Without them Chromium rasterises again only
 # the invalidated rectangle of a tile ("partial raster") and draws a shape cut by that rectangle
@@ -448,8 +454,8 @@ def drawn_opacity(page, clip, t, ident, nth, expected=None, contrast=False):
     contrast): then the pixel cross-check does not apply to the sample, which is reported, and
     the opacity read from the computed style still holds it; but when the `expected` opacity is
     0, the layer's absence is measured instead: the picture as shown must be the picture without
-    the layer within 2 levels everywhere, and is then measured as 0. `None` with -1 when the layer
-    is missing. With `contrast`, also the largest difference the layer makes when held at
+    the layer within `ABSENT_TOL` everywhere, and is then measured as 0. `None` with -1 when the
+    layer is missing. With `contrast`, also the largest difference the layer makes when held at
     opacity 1 (in levels of a channel)."""
     if page.evaluate(OPACITY, [t, ident, nth]) is None:
         return None, -1
@@ -467,7 +473,7 @@ def drawn_opacity(page, clip, t, ident, nth, expected=None, contrast=False):
     o, pixels, apart = page.evaluate(RATIO, [uri(shown), uri(hidden), uri(opaque),
                                              uri(opaque_hidden)])
     if o is None and expected is not None and expected <= 1e-6:
-        o, pixels = (0.0, 0) if apart <= 2 else (1.0, 0)
+        o, pixels = (0.0, 0) if apart <= ABSENT_TOL else (1.0, 0)
     if contrast:
         # the third value of `RATIO` is the largest difference between its first two pictures
         return o, pixels, page.evaluate(RATIO, [uri(opaque), uri(opaque_hidden), uri(opaque),
@@ -979,8 +985,8 @@ def drawn_mutation(browser, root, names, scan=200):
     the expectations have it at 0 (`LAYER`, `faint` and `misplaced`). It is tried on the first
     sample at opacity 0 whose layer owns pixels, measured by their ratio, and on the first whose
     layer owns none, measured as the picture without the layer (among the first `scan` such
-    samples, each in a fresh page), each a layer that differs from the picture without it by 64
-    levels or more when held at opacity 1, so that at 0.05 it is more than 2 levels from it.
+    samples, each in a fresh page), each a layer that differs from the picture without it by 48
+    levels or more when held at opacity 1, so that at 0.05 it is more than `ABSENT_TOL` from it.
     Returns whether every mutation tried was refused and at least one sample was found."""
     found = {}
     for k, (name, path, e, t) in enumerate(absent_samples(root, names)):
@@ -990,7 +996,7 @@ def drawn_mutation(browser, root, names, scan=200):
             continue
         page, clip = paused_page(browser, path)
         o, pixels, strength = drawn_opacity(page, clip, t, e["id"], e["nth"], 0.0, contrast=True)
-        strong = strength >= 64
+        strong = strength >= 48
         page.close()
         way = "owned pixels" if pixels > 0 else "absence"
         if o is not None and abs(o) <= DRAWN_TOL and strong and way not in found:
@@ -1026,7 +1032,7 @@ def raster_control(browser, root, names, history=12):
     before: for the first sample at opacity 0, the picture of a page that first measured the
     drawn opacity of the motion's first `history` such samples (seeks, layers hidden, held and
     restored) and was then sought to the sample's time must be the picture of a freshly loaded
-    page at that time, within 2 levels at every pixel. Returns whether it is."""
+    page at that time, within `ABSENT_TOL` at every pixel. Returns whether it is."""
     samples = list(absent_samples(root, names))
     if not samples:
         print("raster control: no sample at opacity 0; not run")
@@ -1044,7 +1050,7 @@ def raster_control(browser, root, names, history=12):
     # the third value of `RATIO` is the largest difference between its first two pictures
     _, _, apart = page.evaluate(RATIO, [uri(got), uri(want), uri(got), uri(want)])
     page.close()
-    good = apart <= 2
+    good = apart <= ABSENT_TOL
     print(f"raster control: in {name} at {t} s, the picture after measuring "
           f"{min(history, len([x for x in samples if x[1] == path]))} samples is "
           f"{apart} levels from a fresh page's -> {'ok' if good else 'FAILED'}")
