@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import SubVerso.Module
 import SubVerso.Module.Decl
+import Lean.Data.Lsp.Basic
 import PILeanVersoManual.PageData
 
 /-!
@@ -17,6 +18,13 @@ declaration sources. `prepare` runs one `lake build +M:highlighted …` for the 
 declarations, with the `lake` the generator was started by (the variable `LAKE`, which `lake exe`
 sets); without it nothing is run and the pages show signatures, saying so.
 
+A declaration made in a Lean code block of a document (a Verso document module whose code blocks
+declare theorems) is one command of the module's highlighted source together with everything else
+in the block, and the block's code there is lines of text. Its code is taken instead from the
+block itself, which the document holds highlighted with hovers (`DocCode`, collected from the
+document the generator renders), and cut to the declaration's lines; without such a block, the
+declaration's lines are cut from the module's command, as text.
+
 Each module file is read only if it is a regular file of at most `maxHighlightedBytes`, and only
 for a module name whose components are neither empty nor `.` nor `..` and hold no `/`, so a page
 reads nothing outside the build folder.
@@ -24,7 +32,10 @@ reads nothing outside the build folder.
 ## Main definitions
 
 * `prepare`, `declCode?`: building and reading the modules' highlighted source
-* `plainCode`, `takeLines`, `statementPart`, `withoutDocComment`: what a page shows of a command
+* `DocCode`, `docCodeRef`: the Lean code blocks of the document, which hold the code of the
+  declarations made in them
+* `plainCode`, `sliceLines`, `takeLines`, `statementPart`, `withoutDocComment`: what a page shows
+  of a command
 -/
 
 namespace PILeanVerso
@@ -96,11 +107,44 @@ def prepare (mods : Array Name) : IO (Array String) := do
       {if missing.size > 10 then ", …" else ""} (`lake build +M:highlighted` says why)"
   return warnings
 
-/-- The highlighted command that declares `d`, if its module's source was loaded. -/
-def declCode? (d : CodeDecl) : IO (Option Highlighted) := do
-  let some (some mod) := (← highlightedRef.get)[d.module.toName]? | return none
-  let pos : Option Lean.Position := if d.line > 0 then some ⟨d.line, d.column⟩ else none
-  return (mod.findDecl? d.name.toName pos).map (·.code)
+/-! ### Code blocks of documents -/
+
+/-- A Lean code block of a document (Verso's `lean` blocks, whose block data holds the code
+highlighted when the document was elaborated, the file and the code's range in it): the
+declarations it makes are shown from it, with their hovers. The module's highlighted source does
+not have them: there the whole block is one command, with the source lines of the code as text. -/
+structure DocCode where
+  /-- The file of the document, as its elaboration named it. -/
+  file : System.FilePath
+  /-- The line of the file on which the code starts (from 1). -/
+  firstLine : Nat
+  /-- The line of the file on which the code ends. -/
+  lastLine : Nat
+  /-- The highlighted code, as JSON (read when a page shows a declaration of the block). -/
+  code : Json
+
+/-- The block name of Verso's Lean code blocks. -/
+def leanBlockName : Name := `Verso.Genre.Manual.InlineLean.Block.lean
+
+/-- The code block whose block data is `data` (`[code, names, file, range]`, the range in the
+positions of the language server protocol, lines from 0); `none` when the data has no file or no
+range. -/
+def DocCode.ofData? (data : Json) : Option DocCode := do
+  let .arr #[code, _, file, range] := data | none
+  let file ← (fromJson? file : Except String String).toOption
+  let range ← (fromJson? range : Except String Lsp.Range).toOption
+  return { file, firstLine := range.start.line + 1, lastLine := range.end.line + 1, code }
+
+/-- Whether the file `f` is the module file `rel` (a path relative to a package's source folder):
+its last components are those of `rel`. -/
+def fileIs (f : System.FilePath) (rel : String) : Bool :=
+  let parts (p : System.FilePath) := p.components.filter (· != ".")
+  let r := parts rel
+  !r.isEmpty && r.isSuffixOf (parts f)
+
+/-- The Lean code blocks of the document a site's generator renders (`docCodes`), set before the
+pages are made. -/
+initialize docCodeRef : IO.Ref (Array DocCode) ← IO.mkRef #[]
 
 /-! ### What a page shows of a command -/
 
@@ -113,6 +157,86 @@ partial def plainCode : Highlighted → Array Highlighted
   | .point .. => #[]
   | h@(.text s) => if s.isEmpty then #[] else #[h]
   | h => #[h]
+
+/-- The text of a leaf of `plainCode`'s result. -/
+def leafText : Highlighted → String
+  | .token t => t.content
+  | .text s | .unparsed s => s
+  | _ => ""
+
+/-- A source line of a document's code block, which the module's highlighted source holds as one
+token of the document's syntax (its hover describes that syntax, not the code), as text. -/
+def codeLineAsText : Highlighted → Highlighted
+  | .token ⟨.keyword (some `Lean.Doc.Parser.versoCodeLine) _ _, s⟩ => .text s
+  | h => h
+
+/-- The leaves `hs` (as `plainCode` gives them) without the white space at their start and end. -/
+def trimLeaves (hs : Array Highlighted) : Array Highlighted := Id.run do
+  let blank (h : Highlighted) := match h with
+    | .text s | .unparsed s => s.all Char.isWhitespace
+    | _ => false
+  let mut i := 0
+  while i < hs.size && blank hs[i]! do i := i + 1
+  let mut j := hs.size
+  while j > i && blank hs[j - 1]! do j := j - 1
+  let mut out : Array Highlighted := hs.extract i j
+  if let some (Highlighted.text s) := out[0]? then
+    out := out.set! 0 (.text s.trimAsciiStart.toString)
+  if let some (Highlighted.text s) := out.back? then
+    out := out.pop.push (.text s.trimAsciiEnd.toString)
+  return out
+
+/-- The part of the code `hs` (leaves as `plainCode` gives them) on the lines `first` to `last`
+of its file, where the code's first character is on line `origin`, without the white space at
+its start and end. A token is kept when it starts on one of those lines; text is cut at the
+lines' ends. -/
+def sliceLines (hs : Array Highlighted) (origin first last : Nat) : Array Highlighted := Id.run do
+  let mut out := #[]
+  let mut line := origin
+  for h in hs do
+    match h with
+    | .text s | .unparsed s =>
+      let parts := s.splitOn "\n"
+      let mut kept := ""
+      for hi : i in [0:parts.length] do
+        let more := i + 1 < parts.length
+        if first ≤ line && line ≤ last then
+          kept := kept ++ parts[i] ++ (if more then "\n" else "")
+        if more then line := line + 1
+      if !kept.isEmpty then
+        out := out.push (match h with | .unparsed _ => .unparsed kept | _ => .text kept)
+    | _ =>
+      if first ≤ line && line ≤ last then out := out.push h
+      line := line + ((leafText h).splitOn "\n").length - 1
+  return trimLeaves out
+
+/-- The line of the first character of the code `hs`, whose first character that is not white
+space is on line `start`. -/
+def originLine (hs : Array Highlighted) (start : Nat) : Nat :=
+  let text := String.join (hs.toList.map leafText)
+  let lead := text.takeWhile Char.isWhitespace
+  start - ((lead.toString.splitOn "\n").length - 1)
+
+/-- The highlighted code that declares `d`: from the code block of the document that holds its
+lines, when there is one (`docCodeRef`); otherwise from its module's highlighted source, if it
+was loaded: the command that declares it, or, when that command holds more than the declaration's
+lines (a code block of a document module, found by position), those lines, as text. -/
+def declCode? (d : CodeDecl) : IO (Option Highlighted) := do
+  let known := d.line > 0 && d.endLine ≥ d.line
+  if known then
+    let blocks ← docCodeRef.get
+    if let some c := blocks.find? fun c =>
+        fileIs c.file d.file && c.firstLine ≤ d.line && d.endLine ≤ c.lastLine then
+      if let .ok (hl : Highlighted) := fromJson? c.code then
+        return some (.seq (sliceLines (plainCode hl) c.firstLine d.line d.endLine))
+  let some (some mod) := (← highlightedRef.get)[d.module.toName]? | return none
+  let pos : Option Lean.Position := if d.line > 0 then some ⟨d.line, d.column⟩ else none
+  let some src := mod.findDecl? d.name.toName pos | return none
+  if let some (s, e) := src.range then
+    if known && src.owner?.isNone && (s.line < d.line || d.endLine < e.line) then
+      let leaves := (plainCode src.code).map codeLineAsText
+      return some (.seq (sliceLines leaves (originLine leaves s.line) d.line d.endLine))
+  return some src.code
 
 /-- The first `n` lines of the code, and whether lines were left out. -/
 def takeLines (n : Nat) (hs : Array Highlighted) : Array Highlighted × Bool := Id.run do

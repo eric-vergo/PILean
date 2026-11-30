@@ -101,7 +101,9 @@ theorem: T" with the statement of T as Lean, the axioms it rests on and what PIL
 or "Illustration: no theorem is linked to it", derived when the generator is built from the
 `figure_links` links that pass their rule again there; the figure's declaration in full and the
 definitions of the manual's own code that its value and the theorems' statements use, highlighted
-with their hovers and linked to their source; the fingerprint, renderer, text engine and
+with their hovers and linked to their source (a declaration made in a Lean code block of a document
+is shown by its own lines of the block, without the fence and the block's other commands); the
+fingerprint, renderer, text engine and
 `pilean-verify` verdict of each file, the toolchain, the packages, the commit and the
 continuous-integration run; and the commands that build the files again and check them. After the
 site is written, the generator checks every page against the files, the manifest and

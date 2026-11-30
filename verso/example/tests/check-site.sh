@@ -99,8 +99,8 @@ desc="the page names the theorem"; check grep -q 'lean:decl/Example.cubicPlot_sp
 desc="the page has a dark picture"; check grep -q 'Example.cubicPlot-dark.svg' "$page"
 desc="the animation has its still frame for reduced motion"
 check grep -q 'prefers-reduced-motion: reduce' "$scratch/a/html-multi/Pictures-with-proofs/Motion/index.html"
-desc="the figures page lists twenty-two figures"
-check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 22
+desc="the figures page lists twenty-four figures"
+check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 24
 desc="no inline event handler and no script in the figures' markup"
 check python3 -I "$site_checks"/markup_check.py "$scratch/a/html-multi" --min 5
 desc="every inline picture is the body of a file the manifest lists"
@@ -109,14 +109,14 @@ check python3 -I "$site_checks"/inline_check.py "$scratch/a/html-multi"
 # The figures' pages.
 pages="$scratch/a/html-multi/Figures"
 desc="every figure has a page"
-check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 22
+check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 24
 desc="every figure's page agrees with the manifest (page_check.py)"
 check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi"
 cubic="$pages/Example.cubicPlot/index.html"
 desc="a figure's source line links its page"
 check grep -q 'class="pilean-page-link" href="Figures/Example.cubicPlot/' "$page"
 desc="the figures page links each figure's page"
-check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 22
+check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 24
 desc="every link PILean writes reaches its file and element (pilean-site-links)"
 check "$links" "$scratch/a/html-multi"
 desc="every link of the site reaches its file and element (pilean-site-links --all)"
@@ -182,6 +182,37 @@ check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/n
 tamper_page Example.cubicPlot 'data-verdict="ok"' 'data-verdict="changed"'
 desc="the page check refuses a page that shows another verdict"
 check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
+rm -rf "$scratch/page"
+
+# The theorems stated in the code blocks of a chapter: each page shows the theorem's own lines,
+# and the page check refuses a page whose code holds a fence, another command or another
+# declaration.
+code='<code class="hl lean block" data-lean-context="pilean-figure-page">'
+for fig in Example.blockYoung Example.blockHook; do
+  desc="$fig's page shows its theorem's lines of the code block and nothing else of it"
+  check bash -c "python3 -I - '$scratch/a/html-multi/Figures/$fig/index.html' <<'PY'
+import html, re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+m = re.search(r'<section class=\"pilean-page-decl pilean-page-theorem\".*?</section>', s, re.S)
+text = html.unescape(re.sub(r'<[^>]+>', '', m.group(0)))
+assert 'theorem ' in text and 'Faithful' in text, text
+for other in ['\x60\x60\x60', 'namespace', 'figure_links', 'end Example', 'blockYoung_rows',
+              'blockCells :']:
+    assert other not in text, other
+PY"
+done
+for how in fence command declaration; do
+  case "$how" in
+    fence) extra='\x60\x60\x60Verso.Genre.Manual.InlineLean.lean' ;;
+    command) extra='namespace Example' ;;
+    declaration) extra='theorem blockYoung_rows : True' ;;
+  esac
+  tamper_page Example.blockYoung "$code" "$code$(printf "$extra")
+"
+  desc="the page check refuses a page whose code holds a $how besides the declaration"
+  check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' |
+    grep -q 'the code of Example.blockYoung_spec'"
+done
 rm -rf "$scratch/page"
 
 # A page whose inline picture differs from its file.
