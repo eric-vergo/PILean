@@ -64,8 +64,11 @@
 #       levels move in steps of 1/64). A sample whose layer owns no pixel is not measured from
 #       the pixels and is counted on the line ("the pixel cross-check not applicable for N"),
 #       except at an expected opacity of 0, where the layer's absence is measured: the picture
-#       as shown is the picture without it within 2 levels. A failing line names the sub-checks
-#       that failed. Measured on the golden
+#       as shown is the picture without it within 2 levels. Chromium runs with partial raster
+#       off (`CHROMIUM_ARGS`): with it on, a tile was rasterised again only where the page had
+#       changed, and the two pictures differed by up to 74 levels on single pixels of an outline
+#       far from the layer, which pixels depending on what the page had been through. A failing
+#       line names the sub-checks that failed. Measured on the golden
 #       motions (108 samples, 54 measured from the pixels): read against expected at most 8e-6 in
 #       Chromium, 0 in Firefox and 3e-6 in WebKit (the writer rounds opacities to 4 decimals and
 #       splines to 6); drawn against expected at most 0.006 in Chromium and Firefox and 0.002 in
@@ -90,11 +93,16 @@
 # of different moves (from the expectations) differ.
 # Before the motions, the pixel rule is checked on its fixtures (`pixel_rule_checks`): a circle and
 # a segment drawn in place and turned into place pass it, and either moved by 2 or 3 pixels fails.
-# After the motions, the opacity check is shown to catch a mark whose fade never starts
-# (`opacity_mutation`): in the first motion that lists opacities, the opacity animation of the
-# group nearest the first entry's layer is held at 0 in the page before seeking, and samples must
-# be found off ("caught"); the last line gives the motions, the opacity samples asserted and the
-# failures.
+# After the motions, the opacity check is shown to catch a mark whose fade never starts or runs
+# late (`opacity_mutation`): in the first motion that lists opacities, the opacity animation of
+# the group nearest the first entry's layer is held at 0, or its values shifted by one boundary,
+# in the page before seeking, and samples must be found off ("caught"); the measure from the
+# pixels is shown to refuse, where a layer is expected at opacity 0, the layer drawn at 0.05 and
+# drawn at full opacity a quarter of the picture's width away (`drawn_mutation`, by the ratio
+# over the pixels the layer owns and by its absence, each where a motion has such a sample); and
+# the raster control (`raster_control`) requires the picture of a page that measured a motion's
+# samples, sought back to the first, to be the picture of a freshly loaded page within 2 levels.
+# The last line gives the motions, the opacity samples asserted and the failures.
 #
 # Needs the `playwright` Python package and a browser of the engine that it can find (nothing is
 # installed or downloaded); without them it says so and exits cleanly.
@@ -136,6 +144,15 @@ UPRIGHT_TOL = 0.01
 # header)
 OPACITY_TOL = 0.02
 DRAWN_TOL = 0.03
+
+# Chromium's switches for every page of the check. Without them Chromium rasterises again only
+# the invalidated rectangle of a tile ("partial raster") and draws a shape cut by that rectangle
+# otherwise than whole: two pictures of one document at one paused time, taken after different
+# changes to the page (a seek, a layer hidden and shown again), differed where nothing changed,
+# up to 74 levels on single pixels of an outline far from the change, and which pixels depended on
+# what had been invalidated before. With every changed tile rasterised whole they are the same
+# (`raster_control`).
+CHROMIUM_ARGS = ["--disable-partial-raster"]
 
 READ ="""async (t) => {
   const svg = document.documentElement;
@@ -322,7 +339,11 @@ OPACITY = """async ([t, id, nth]) => {
 # What `drawn_opacity` does to the nth layer of an actor between its screenshots: `hide` it
 # (`visibility`), make it `opaque` (every opacity animation of it and its ancestors held at 1),
 # `restore` both; `fade-never-starts` holds the opacity animation of the group nearest the layer
-# at 0 (the mutation of `opacity_mutation`). Returns whether the layer was found.
+# at 0 and `window-shifted` shifts its values by one boundary (the mutations of
+# `opacity_mutation`); `faint` draws the layer at opacity 0.05 (the opacity animation nearest it
+# held at 0.05, the others above it at 1) and `misplaced` at full opacity a quarter of the
+# picture's width from its place (the mutations of `drawn_mutation`). Returns whether the layer
+# was found.
 LAYER = """([id, nth, what]) => {
   const svg = document.documentElement;
   const el = [...svg.querySelectorAll('[data-pilean-actor]')]
@@ -339,6 +360,19 @@ LAYER = """([id, nth, what]) => {
   if (what === 'hide') el.style.visibility = 'hidden';
   else if (what === 'opaque') { el.style.visibility = ''; fades.forEach(held('1')); }
   else if (what === 'fade-never-starts') { if (!fades.length) return false; held('0')(fades[0]); }
+  else if (what === 'faint') {
+    // drawn at 0.05: the fade nearest the layer held there, the others at 1
+    if (!fades.length) return false;
+    fades.forEach(held('1')); fades[0].setAttribute('values',
+      fades[0].getAttribute('values').split(';').map(() => '0.05').join(';'));
+  }
+  else if (what === 'misplaced') {
+    // drawn at full opacity, a quarter of the picture's width from its place, towards the middle
+    if (!fades.length) return false;
+    fades.forEach(held('1'));
+    const w = svg.getBoundingClientRect().width, r = el.getBoundingClientRect();
+    el.style.transform = `translate(${(r.x + r.width / 2 < w / 2 ? 1 : -1) * w / 4}px, 0px)`;
+  }
   else if (what === 'window-shifted') {
     // every value one boundary later: the fade runs one interval of the clock after its window
     if (!fades.length) return false;
@@ -347,6 +381,7 @@ LAYER = """([id, nth, what]) => {
   }
   else {
     el.style.visibility = '';
+    el.style.transform = '';
     for (const a of fades) if (a.hasAttribute('data-kept')) {
       a.setAttribute('values', a.getAttribute('data-kept')); a.removeAttribute('data-kept'); }
   }
@@ -404,7 +439,7 @@ def settled_shot(page, clip, tries=6):
     return shot
 
 
-def drawn_opacity(page, clip, t, ident, nth, expected=None):
+def drawn_opacity(page, clip, t, ident, nth, expected=None, contrast=False):
     """The opacity of the nth layer of the actor `ident` as drawn at time `t`, measured from the
     pixels (`RATIO`) of four pictures: as shown; without the layer; with every opacity animation
     of the layer and of its ancestors held at 1; and so held without the layer. It is measured on
@@ -414,7 +449,8 @@ def drawn_opacity(page, clip, t, ident, nth, expected=None):
     the opacity read from the computed style still holds it; but when the `expected` opacity is
     0, the layer's absence is measured instead: the picture as shown must be the picture without
     the layer within 2 levels everywhere, and is then measured as 0. `None` with -1 when the layer
-    is missing."""
+    is missing. With `contrast`, also the largest difference the layer makes when held at
+    opacity 1 (in levels of a channel)."""
     if page.evaluate(OPACITY, [t, ident, nth]) is None:
         return None, -1
     shown = settled_shot(page, clip)
@@ -431,7 +467,11 @@ def drawn_opacity(page, clip, t, ident, nth, expected=None):
     o, pixels, apart = page.evaluate(RATIO, [uri(shown), uri(hidden), uri(opaque),
                                              uri(opaque_hidden)])
     if o is None and expected is not None and expected <= 1e-6:
-        return (0.0, 0) if apart <= 2 else (1.0, 0)
+        o, pixels = (0.0, 0) if apart <= 2 else (1.0, 0)
+    if contrast:
+        # the third value of `RATIO` is the largest difference between its first two pictures
+        return o, pixels, page.evaluate(RATIO, [uri(opaque), uri(opaque_hidden), uri(opaque),
+                                                uri(opaque_hidden)])[2]
     return o, pixels
 
 
@@ -908,6 +948,109 @@ def opacity_mutation(browser, root, names):
     return caught_all
 
 
+def absent_samples(root, names):
+    """Every sample of every motion at which a layer is expected at opacity 0: the motion's name,
+    its file and box, the layer's id and index, and the time; the motions in order."""
+    for name in names:
+        with open(os.path.join(root, name + ".json")) as f:
+            spec = json.load(f)
+        if spec_problem(spec):
+            continue
+        for e in spec["opacities"]:
+            for s in e["samples"]:
+                if s["o"] <= 1e-6:
+                    yield name, os.path.abspath(os.path.join(root, spec["svg"])), e, s["t"]
+
+
+def paused_page(browser, path):
+    """A page of the file `path` with its clock paused, and the clip of its picture."""
+    page = browser.new_page(viewport=VIEWPORT)
+    page.goto("file://" + path)
+    page.evaluate("document.documentElement.pauseAnimations()")
+    box = page.evaluate(
+        "(() => { const r = document.documentElement.getBoundingClientRect();"
+        " return [r.width, r.height]; })()")
+    return page, {"x": 0, "y": 0, "width": box[0], "height": box[1]}
+
+
+def drawn_mutation(browser, root, names, scan=200):
+    """The measure from the pixels (`drawn_opacity`) must refuse a layer drawn at opacity 0.05 and
+    a layer drawn at full opacity in the wrong place (a quarter of the picture's width away) where
+    the expectations have it at 0 (`LAYER`, `faint` and `misplaced`). It is tried on the first
+    sample at opacity 0 whose layer owns pixels, measured by their ratio, and on the first whose
+    layer owns none, measured as the picture without the layer (among the first `scan` such
+    samples, each in a fresh page), each a layer that differs from the picture without it by 64
+    levels or more when held at opacity 1, so that at 0.05 it is more than 2 levels from it.
+    Returns whether every mutation tried was refused and at least one sample was found."""
+    found = {}
+    for k, (name, path, e, t) in enumerate(absent_samples(root, names)):
+        if k >= scan or len(found) == 2:
+            break
+        if "owned pixels" in found and e["id"] == found["owned pixels"][2]["id"]:
+            continue
+        page, clip = paused_page(browser, path)
+        o, pixels, strength = drawn_opacity(page, clip, t, e["id"], e["nth"], 0.0, contrast=True)
+        strong = strength >= 64
+        page.close()
+        way = "owned pixels" if pixels > 0 else "absence"
+        if o is not None and abs(o) <= DRAWN_TOL and strong and way not in found:
+            found[way] = (name, path, e, t)
+    if not found:
+        print("drawn mutation: no layer at opacity 0 measured from the pixels -> FAILED")
+        return False
+    good = True
+    for way, (name, path, e, t) in sorted(found.items()):
+        for what, words in [("faint", "drawn at opacity 0.05"),
+                            ("misplaced", "drawn at full opacity a quarter of the picture's width "
+                             "away")]:
+            page, clip = paused_page(browser, path)
+            page.evaluate(OPACITY, [t, e["id"], e["nth"]])
+            held = page.evaluate(LAYER, [e["id"], e["nth"], what])
+            o, _ = drawn_opacity(page, clip, t, e["id"], e["nth"], 0.0)
+            page.close()
+            caught = held and o is not None and abs(o) > DRAWN_TOL
+            good = good and caught
+            print(f"drawn mutation ({what}, by {way}): in {name} {e['id']} at {t} s, expected at "
+                  f"opacity 0, {words}: measured "
+                  f"{'none' if o is None else f'{o:.3f}'} -> "
+                  f"{'refused' if caught else 'NOT REFUSED, FAILED'}")
+    for way in ("owned pixels", "absence"):
+        if way not in found:
+            print(f"drawn mutation (by {way}): no sample at opacity 0 measured so among the first "
+                  f"{scan}; not tried")
+    return good
+
+
+def raster_control(browser, root, names, history=12):
+    """The pictures `drawn_opacity` compares must not depend on what the page went through
+    before: for the first sample at opacity 0, the picture of a page that first measured the
+    drawn opacity of the motion's first `history` such samples (seeks, layers hidden, held and
+    restored) and was then sought to the sample's time must be the picture of a freshly loaded
+    page at that time, within 2 levels at every pixel. Returns whether it is."""
+    samples = list(absent_samples(root, names))
+    if not samples:
+        print("raster control: no sample at opacity 0; not run")
+        return True
+    name, path, e, t = samples[0]
+    fresh, clip = paused_page(browser, path)
+    fresh.evaluate(OPACITY, [t, e["id"], e["nth"]])
+    want = settled_shot(fresh, clip)
+    fresh.close()
+    page, clip = paused_page(browser, path)
+    for _, p, f, u in [x for x in samples if x[1] == path][:history]:
+        drawn_opacity(page, clip, u, f["id"], f["nth"], 0.0)
+    page.evaluate(OPACITY, [t, e["id"], e["nth"]])
+    got = settled_shot(page, clip)
+    # the third value of `RATIO` is the largest difference between its first two pictures
+    _, _, apart = page.evaluate(RATIO, [uri(got), uri(want), uri(got), uri(want)])
+    page.close()
+    good = apart <= 2
+    print(f"raster control: in {name} at {t} s, the picture after measuring "
+          f"{min(history, len([x for x in samples if x[1] == path]))} samples is "
+          f"{apart} levels from a fresh page's -> {'ok' if good else 'FAILED'}")
+    return good
+
+
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "motion-pixels")
 
 
@@ -962,7 +1105,8 @@ def main():
         return webkit_check.main([root])
     try:
         pw = sync_playwright().start()
-        browser = getattr(pw, engine).launch(headless=True)
+        browser = getattr(pw, engine).launch(
+            headless=True, args=CHROMIUM_ARGS if engine == "chromium" else [])
     except Exception as e:  # no browser found
         print(f"motion-browser-check: no {engine} available ({type(e).__name__}); nothing checked")
         return 0
@@ -976,6 +1120,8 @@ def main():
             failures = 1
         else:
             failures += 0 if opacity_mutation(browser, root, names) else 1
+            failures += 0 if drawn_mutation(browser, root, names) else 1
+            failures += 0 if raster_control(browser, root, names) else 1
         print(f"motion-browser-check ({engine}): {len(names)} motions, "
               f"{sum(n for _, n in verdicts)} opacity samples asserted, {failures} failures")
     finally:
