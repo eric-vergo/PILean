@@ -9,13 +9,15 @@ import PILeanVersoManual.Page
 
 `withFiguresFor` is what both adapters' `withFigures` do around a site's generator: it finds the
 figures the document uses, renders them, adds a page for each below the figures page
-(`withPages`), builds the highlighted source those pages show (`prepare`), runs the generator on
+(`withPages`), builds the highlighted source those pages show (`prepare`; the declarations made in
+the document's own Lean code blocks are shown from those blocks, `docCodes`), runs the generator on
 that document and then checks what it wrote: the figures folder against a fresh render, and each
 figure's page against the render, the written manifest and `pilean-verify` (`checkPages`).
 
 ## Main definitions
 
 * `partFigures`: the figures a document's blocks use
+* `docCodes`: the Lean code blocks of a document
 * `parseWrapperArgs`: the wrapper's own command-line options
 * `withPages`, `checkPages`, `withFiguresFor`
 * `ciRunHref?`, `drawingPackages`: what the pages say about the build
@@ -52,6 +54,28 @@ as used). -/
 partial def partFigures (names : Array Name) (p : Part Manual) : Array FigureUse :=
   p.subParts.foldl (fun acc s => acc ++ partFigures names s)
     (p.content.foldl (blockFigures names) #[])
+
+open Verso.Genre (Manual) in
+/-- The Lean code blocks among the blocks of `b` (`DocCode`), appended to `acc`. -/
+partial def blockCode (acc : Array DocCode) (b : Doc.Block Manual) : Array DocCode :=
+  match b with
+  | .other container contents =>
+    let acc := if container.name == leanBlockName then
+        match DocCode.ofData? container.data with
+        | some c => acc.push c
+        | Option.none => acc
+      else acc
+    contents.foldl blockCode acc
+  | .ul items | .ol _ items => items.foldl (fun a i => i.contents.foldl blockCode a) acc
+  | .dl items => items.foldl (fun a i => i.desc.foldl blockCode a) acc
+  | .blockquote bs | .concat bs => bs.foldl blockCode acc
+  | .para _ | .code _ => acc
+
+open Verso.Genre (Manual) in
+/-- The Lean code blocks of a document, in document order: where the declarations made in a
+document's code blocks are shown from (`declCode?`). -/
+partial def docCodes (p : Part Manual) : Array DocCode :=
+  p.subParts.foldl (fun acc s => acc ++ docCodes s) (p.content.foldl blockCode #[])
 
 /-- What a generator wrapper takes from the command line. -/
 structure WrapperArgs where
@@ -343,6 +367,7 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
   if w.highlight && !decls.isEmpty then
     for l in ← prepare (pageModules site decls) do
       IO.eprintln s!"figures: warning: {escapeControl l}"
+    docCodeRef.set (docCodes doc)
   let generator := ((← IO.appPath).fileName.getD "").takeWhile
     (fun c => c.isAlphanum || c == '-' || c == '_' || c == '.') |>.toString
   let site := { site with provenance := {
@@ -355,6 +380,7 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
   let explorers := usedDecls (used.filter (·.explorer))
   let code ← generate (withPages blocks doc decls explorers) w.rest
   siteRef.set none
+  docCodeRef.set #[]
   let unlinked := (← unlinkedRef.get).toArray.qsort (· < ·)
   unlinkedRef.set {}
   for n in unlinked do

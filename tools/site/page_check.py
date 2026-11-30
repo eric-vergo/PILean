@@ -20,6 +20,14 @@ element with `data-pilean-page`), and each page must agree with the manifest:
   "Illustration: no theorem is linked to it" and no "Linked theorem" for an illustration; and no
   page says "Tied to its object" or "proved by";
 * every verdict of `pilean-verify` it shows is `ok`;
+* the highlighted code of each declaration it shows (a `section.pilean-page-decl` with its
+  `data-lean-decl` and its code in `.pilean-page-code`) is that declaration's alone: no line of it
+  opens or closes a code block (a fence of three backticks or tildes), and outside comments
+  exactly one line at the left margin declares something (`theorem`, `def`, `instance`, … after
+  any attributes and modifiers), the declaration itself, by its name, and no line there is
+  another command (`namespace`, `section`, `end`, `open`, `variable`, `set_option`,
+  `figure_links`, `#…`, …; an `open` or `set_option` that ends in `in` belongs to the
+  declaration);
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
   ", S of them shown as stills" after "key frames" when the manifest lists the S keys that are
@@ -37,7 +45,21 @@ import glob
 import html.parser
 import json
 import os
+import re
 import sys
+
+# a line at the left margin that declares something: attributes, modifiers, the keyword and the
+# name (none for an anonymous instance)
+DECLARES = re.compile(
+    r"(?:@\[[^\]]*\]\s*)*"
+    r"(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped|local)\s+)*"
+    r"(class\s+inductive|theorem|lemma|def|abbrev|instance|structure|inductive|class|opaque|"
+    r"axiom|example|irreducible_def)\b(?:\s+(?!:)((?:«[^»]*»|[^\s:({\[⦃«])+))?")
+# a line at the left margin that is another command
+COMMAND = re.compile(
+    r"(namespace|section|end|open|variable|universe|set_option|figure_links|mutual|attribute|"
+    r"export|omit|include)\b|#\w")
+FENCE = re.compile(r"\s*(```|~~~)")
 
 
 class Page(html.parser.HTMLParser):
@@ -53,6 +75,10 @@ class Page(html.parser.HTMLParser):
         self.steps = None
         self.in_body = False
         self.keys = 0
+        # each declaration shown with its code: [name, code text]
+        self.code = []
+        self.section = None
+        self.code_depth = 0
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -68,6 +94,13 @@ class Page(html.parser.HTMLParser):
             self.verdicts.append(a.get("data-verdict"))
         if tag == "section" and "pilean-page-theorem" in cls:
             self.decls.append(a.get("data-lean-decl"))
+        if tag == "section" and "pilean-page-decl" in cls:
+            self.section = a.get("data-lean-decl")
+        if tag == "div" and self.code_depth:
+            self.code_depth += 1
+        elif tag == "div" and "pilean-page-code" in cls:
+            self.code_depth = 1
+            self.code.append([self.section, []])
         if tag == "table" and "pilean-motion-steps" in cls:
             self.steps = 0
         if tag == "tbody" and self.steps is not None:
@@ -80,9 +113,63 @@ class Page(html.parser.HTMLParser):
     def handle_endtag(self, tag):
         if tag == "tbody":
             self.in_body = False
+        if tag == "div" and self.code_depth:
+            self.code_depth -= 1
+        if tag == "section":
+            self.section = None
 
     def handle_data(self, data):
         self.text.append(data)
+        if self.code_depth:
+            self.code[-1][1].append(data)
+
+
+def without_comments(code):
+    """The code with its comments (`-- …` to the end of the line, `/- … -/` nested, doc
+    comments included) replaced by spaces, its line breaks kept."""
+    out, i, depth = [], 0, 0
+    while i < len(code):
+        if code.startswith("/-", i):
+            depth += 1
+            i += 2
+            out.append("  ")
+        elif depth and code.startswith("-/", i):
+            depth -= 1
+            i += 2
+            out.append("  ")
+        elif not depth and code.startswith("--", i):
+            j = code.find("\n", i)
+            j = len(code) if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        else:
+            out.append(code[i] if code[i] == "\n" or not depth else " ")
+            i += 1
+    return "".join(out)
+
+
+def code_problems(decl, code):
+    """Why the code shown for the declaration `decl` is not that declaration's alone."""
+    problems = []
+    if any(FENCE.match(line) for line in code.split("\n")):
+        problems.append(f"the code of {decl} holds a code fence")
+    declared, other = [], []
+    for line in without_comments(code).split("\n"):
+        if not line or line[0].isspace():
+            continue
+        m = DECLARES.match(line)
+        if m:
+            declared.append((m.group(2) or "").replace("«", "").replace("»", ""))
+        elif COMMAND.match(line) and not line.rstrip().endswith(" in"):
+            other.append(line.split()[0])
+    if other:
+        problems.append(f"the code of {decl} holds other commands: {other[:4]}")
+    plain = decl.replace("«", "").replace("»", "")
+    if len(declared) != 1:
+        problems.append(f"the code of {decl} declares {len(declared)} things: {declared[:4]}")
+    elif declared[0] and not (plain == declared[0] or plain.endswith("." + declared[0])):
+        problems.append(f"the code of {decl} declares {declared[0]}")
+    return problems
 
 
 def motion_files(stem, keys, narrow, dark, rasters=False):
@@ -219,6 +306,9 @@ def main(site, figs=None):
                                 "stills")
         elif p.steps is not None or "An animation drawn from" in text:
             problems.append(f"{where}: motion words on the page of a figure that is no motion")
+        for name, parts in p.code:
+            for problem in code_problems(name, "".join(parts)):
+                problems.append(f"{where}: {problem}")
         for v in p.verdicts:
             if v != "ok":
                 problems.append(f"{where}: shows the verdict {v}")

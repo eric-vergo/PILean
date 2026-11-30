@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanVerso
 import PictureExample
+import ExampleBlueprint.Blocks
 import PILeanTest.Motion
 import PILeanTest.MotionPanels
 
@@ -78,6 +79,54 @@ run_meta do
   unless (← msg.toString).startsWith "Example.cubicPlot has the type" do
     throwError "unexpected message {msg}"
 
+-- A figure's page shows a theorem stated in a Lean code block of a document by the theorem's own
+-- lines of the block, highlighted with hovers from the document's copy of the block: in a block
+-- with a definition, another theorem and the commands around them (`blockYoung_spec`) and alone
+-- in its block (`blockHook_spec`). Nothing else of the block is shown: no fence, no command, no
+-- other declaration.
+open SubVerso.Highlighting in
+#guard_msgs in
+run_meta do
+  docCodeRef.set (docCodes (%doc ExampleBlueprint.Blocks))
+  for (n, fig, start, head) in [
+      (``Example.blockYoung_spec, ``Example.blockYoung,
+        "/-- The figure draws exactly the cells of the shape `(2, 2, 1)`",
+        "theorem blockYoung_spec :"),
+      (``Example.blockHook_spec, ``Example.blockHook,
+        "/-- The figure draws exactly the cells of the hook `(3, 1)`",
+        "theorem Example.blockHook_spec :")] do
+    let d ← codeDecl n 0
+    let some hl ← (declCode? d : IO _) | throwError "{n}: no code"
+    let leaves := plainCode hl
+    let text := String.join (leaves.toList.map leafText)
+    unless text.startsWith start && (text.splitOn head).length == 2 &&
+        text.endsWith "decide +kernel" do
+      throwError "{n}: the code is not the declaration's lines:\n{text}"
+    for other in ["```", "namespace", "open ", "figure_links", "end Example", "blockYoung_rows",
+        "def blockCells"] do
+      if (text.splitOn other).length > 1 then throwError "{n}: the code holds {other}:\n{text}"
+    unless leaves.any (fun | .token ⟨.const c .., _⟩ => c == fig | _ => false) do
+      throwError "{n}: no hover of {fig} in the code"
+  docCodeRef.set #[]
+
+/-- A Lean code block as a module's highlighted source has it, from the blank line before it (on
+line 20): the fence and each line of the code as one token of the document's syntax. -/
+def blockAsCommand : Array SubVerso.Highlighting.Highlighted :=
+  let line (s : String) : SubVerso.Highlighting.Highlighted :=
+    .token ⟨.keyword (some `Lean.Doc.Parser.versoCodeLine) none none, s⟩
+  #[.text "\n\n", .token ⟨.unknown, "```"⟩, .token ⟨.unknown, "lean"⟩, .text "\n",
+    line "namespace X\n", .token ⟨.unknown, "\n"⟩, line "/-- A. -/\n",
+    line "theorem a : True := trivial\n", .token ⟨.unknown, "\n"⟩,
+    line "theorem b : True := trivial\n", line "end X\n", .token ⟨.unknown, "```"⟩]
+
+/-- The text of the lines `first` to `last` of `blockAsCommand`, whose fence is on line 21, cut
+as `declCode?` cuts them, and whether every leaf left is text. -/
+def blockLines (first last : Nat) : String × Bool :=
+  let leaves := blockAsCommand.map codeLineAsText
+  let cut := sliceLines leaves (originLine leaves 21) first last
+  (String.join (cut.toList.map leafText),
+    cut.all fun | .text _ => true | _ => false)
+
 /-- The figures of the example, rendered for a site. -/
 def table : Array FigureEntry := site_figures%
 
@@ -137,7 +186,19 @@ def checks : Array (String × Bool) := #[
     (Style.darkVariant? { Style.light with lineWidth := 3 }).map (·.lineWidth) == some 3),
   ("dark: the colours are the dark style's",
     (Style.darkVariant? Style.light).map (·.background) == some Style.dark.background),
-  ("table: twenty-two figures", table.size == 22),
+  ("table: twenty-four figures", table.size == 24),
+  ("code: a declaration's lines cut from a code block as a module's source has it",
+    blockLines 24 25 == ("/-- A. -/\ntheorem a : True := trivial", true) &&
+      blockLines 27 27 == ("theorem b : True := trivial", true)),
+  ("code: a code block's file and lines read from its block data",
+    match DocCode.ofData? (Lean.Json.arr #[Lean.Json.null, Lean.Json.arr #[],
+        "/p/ExampleBlueprint/Blocks.lean", Lean.Json.parse
+          "{\"start\": {\"line\": 30, \"character\": 0}, \"end\": {\"line\": 52, \"character\": 0}}"
+          |>.toOption.getD .null]) with
+    | some c => c.firstLine == 31 && c.lastLine == 53 &&
+        fileIs c.file "ExampleBlueprint/Blocks.lean" && !fileIs c.file "Blocks/Blocks.lean" &&
+        !fileIs c.file "ExampleBlueprint/Other.lean"
+    | none => false),
   ("standing: a figure linked by figure_links has the standing linked, with its theorem",
     standingOf "Example.divisorHasse" == some (.linked #["Example.divisorHasse_spec"]) &&
     standingOf "Example.reductionSquare" == some (.linked #["Example.reductionSquare_spec"])),

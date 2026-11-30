@@ -263,7 +263,14 @@ The code is read from SubVerso's `highlighted` module facet: the wrapper runs on
 `lake exe` sets), and reads `.lake/build/highlighted/<Module>.json` (a regular file of at most
 64 MiB, for module names whose components are plain). Without `LAKE`, with
 `--figure-code signatures`, or when that build fails, the pages show each declaration's signature
-as Lean prints it and say so, and the build prints a warning.
+as Lean prints it and say so, and the build prints a warning. A declaration made in a Lean code
+block of a document (a theorem stated in a chapter's code block, for instance) is shown by its own
+lines of the block, its doc string and attributes included, and nothing else of the block: no
+fence, no other declaration or command. Those lines come from the document's copy of the block,
+highlighted with hovers when the document was elaborated (the facet holds the whole block as one
+command, with its code as lines of text); when the document the generator renders does not hold
+the block, they are cut from the facet's command and shown as text. A page's code is checked by
+`tools/site/page_check.py` (below) to be its declaration's alone.
 
 Everything a page shows of the project (names, captions, code, paths) is text that the HTML
 writer escapes; the pictures are the site's inert files. A page adds no script: an explorer uses
@@ -332,7 +339,10 @@ lake build example-blueprint
 lake exe example-blueprint --output _out/site
 ```
 
-It also has explorers, inline pictures, a figure and an explorer inside a Blueprint entry, and
+It also has two figures whose theorems are stated in the Lean code blocks of a chapter
+(`ExampleBlueprint.Blocks`: one block with a definition, two theorems and the commands around
+them, one block with a single theorem), explorers, inline pictures, a figure and an explorer
+inside a Blueprint entry, and
 captions, names and ids that a page must escape (among them a figure whose declaration's name and
 caption hold markup, and a motion whose title, captions, labels, panel titles and actor ids do),
 and motions of plane figures on the pages "Motion" and "Escaping". `example/tests/` has the checks

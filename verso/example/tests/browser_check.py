@@ -1064,7 +1064,7 @@ def main(argv):
 
         page.goto(base + "Figures/")
         items = page.locator(".pilean-figure-index > li")
-        c.check("the figures page lists twenty-two figures", items.count() == 22,
+        c.check("the figures page lists twenty-four figures", items.count() == 24,
                 str(items.count()))
         thumbs = page.evaluate("""() => [...document.querySelectorAll('.pilean-index-thumb img')]
             .every(i => i.complete && i.naturalWidth > 0)""")
