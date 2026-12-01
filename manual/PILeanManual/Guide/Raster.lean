@@ -29,12 +29,14 @@ open PILean PILean.Raster
 tag := "raster-image"
 %%%
 
-An {name}`PILean.Image` is a mode, a size and its pixels in a `ByteArray`, row by row: mode `L`
-(grey), `RGB` or `RGBA` ({name}`PILean.Png.Mode`), with straight alpha as in Pillow's `RGBA`. The
-operations keep Pillow's names and box conventions: {name}`PILean.Image.new`,
-{name}`PILean.Image.getpixel`, {name}`PILean.Image.putpixel`, {name}`PILean.Image.crop`,
-{name}`PILean.Image.paste` (with a mask), {name}`PILean.Image.convert`, the flips and quarter turns,
-and {name}`PILean.Image.resize` with the filters nearest, bilinear, box and Lanczos.
+An {name}`PILean.Image` is a mode, a size, and its pixels in a `ByteArray`, row by row. The mode
+is `L` (gray), `RGB` or `RGBA` ({name}`PILean.Png.Mode`), with straight alpha as in the `RGBA` of
+Pillow. The operations keep the names and the box conventions of Pillow:
+
+* {name}`PILean.Image.new`, {name}`PILean.Image.getpixel` and {name}`PILean.Image.putpixel`
+* {name}`PILean.Image.crop`, and {name}`PILean.Image.paste` with a mask
+* {name}`PILean.Image.convert`, the flips and the quarter turns
+* {name}`PILean.Image.resize`, with the filters nearest, bilinear, box and Lanczos.
 
 ```lean (name := imageEx)
 def checker : Image :=
@@ -49,36 +51,52 @@ def checker : Image :=
 ```leanResult imageEx
 ```
 
-Proved ({api}`PILean.Image.Proofs`): the sizes of the results of the operations, that they keep an
-image well formed (its buffer has `width × height × channels` bytes,
-{name}`PILean.Image.WellFormed`), and that a flip done twice is the identity
-({name}`PILean.Image.flipLeftRight_flipLeftRight`); `resize` is tested.
+These facts are proved ({api}`PILean.Image.Proofs`):
 
-# The Rasteriser
+* the sizes of the results of the operations
+* that the operations keep an image well formed. That is, its buffer has
+  `width × height × channels` bytes ({name}`PILean.Image.WellFormed`).
+* that a flip done two times is the identity ({name}`PILean.Image.flipLeftRight_flipLeftRight`).
+
+`resize` is tested.
+
+# The Rasterizer
 %%%
 tag := "raster-draw"
 %%%
 
-{name}`PILean.Raster.Draw` draws filled and stroked paths into a canvas, as Pillow's `ImageDraw`
-does: lines, rectangles and rounded rectangles, ellipses and arcs, polygons, any
-{name}`PILean.Path` with the non-zero or even-odd rule, clipping to rectangles and paths, groups at
-an opacity, and solid, linear and radial paints.
+{name}`PILean.Raster.Draw` draws filled and stroked paths into a canvas, as the `ImageDraw` of
+Pillow does. It has these operations:
 
-How it computes: every path is flattened, its coordinates rounded to 1/256 pixel, and from there on
-everything is integer arithmetic. Each pixel's coverage is the exact area of the shape inside it,
-for edges on that grid (except where two edges cross inside one pixel, the usual approximation of
-both fill rules); the canvas holds premultiplied linear light at 16 bits a channel, composites
-source over destination there, and converts to 8-bit sRGB with straight alpha at the end. So the
-same outlines give the same coverage on every machine; the colour of a pixel also depends on its
-paint (a gradient's parameter at a pixel is computed in floating point), the clips and the
-compositing, and the outlines themselves are computed in floating point, where the platform's
-trigonometric functions (round caps and joins, arcs) may differ in a last bit. The rasteriser is
-tested, not proved: against shapes of known area, and against macOS's SVG renderer.
+* lines, rectangles and rounded rectangles, ellipses and arcs, and polygons
+* each {name}`PILean.Path`, with the non-zero rule or the even-odd rule
+* clipping to rectangles and paths
+* groups at an opacity
+* solid, linear and radial paints.
+
+This is how the rasterizer calculates. It flattens each path and rounds its coordinates to 1/256
+pixel. After that, all arithmetic is integer arithmetic. The coverage of each pixel is the exact
+area of the shape inside the pixel, for edges on that grid. The exception is where two edges
+cross inside one pixel, which is the usual approximation of the two fill rules.
+
+The canvas holds premultiplied linear light at 16 bits for each channel. It composites source
+over destination in that space. At the end, it converts to 8-bit sRGB with straight alpha.
+
+Thus the same outlines give the same coverage on all machines. But the color of a pixel also
+depends on these values:
+
+* its paint. The parameter of a gradient at a pixel is calculated in floating point.
+* the clips and the compositing
+* the outlines, which are calculated in floating point. There, the trigonometric functions of
+  the platform (round caps and joins, arcs) can be different in a last bit.
+
+The rasterizer is tested, not proved. It is tested against shapes of known area, and against the
+SVG renderer of macOS.
 
 Strokes ({name}`PILean.Raster.Stroke`) have caps, joins, a miter limit and dashes. A Gaussian blur
 of a coverage mask ({name}`PILean.Raster.Mask.blur`) and a drop shadow
-({name}`PILean.Raster.Draw.dropShadow`) use integer weights computed with the basic operations
-only, so they too are the same on every machine.
+({name}`PILean.Raster.Draw.dropShadow`) use integer weights. These weights are calculated with
+the basic operations only. Thus the blur and the shadow are also the same on all machines.
 
 ```lean
 open PILean.Raster in
@@ -106,21 +124,25 @@ def cardsPicture : PILeanManual.Picture := ⟨cards⟩
 :::figure PILeanManual.RasterGuide.cardsPicture (alt := "Two white cards with soft shadows on a pale grey background, each with a coloured band at the top, blue and orange; under them a dashed grey arc and a green five-pointed star filled by the even-odd rule.") (format := "png") (width := "360px")
 :::
 
-Plots, graphs, canvas drawings and animation frames reach the rasteriser through their SVG nodes
-({name}`PILean.Raster.Svg.rasterize`), so a figure's PNG is drawn from the nodes its SVG is
-written from.
+Plots, graphs, canvas drawings and animation frames go to the rasterizer through their SVG nodes
+({name}`PILean.Raster.Svg.rasterize`). Thus the PNG of a figure is drawn from the nodes that its
+SVG is written from.
 
 # PNG
 %%%
 tag := "raster-png"
 %%%
 
-{name}`PILean.Image.writePng` writes grey, RGB and RGBA images with the five row filters,
-DEFLATE (stored, fixed or dynamic Huffman codes with LZ77 matching) and the chunks `sRGB`, `gAMA`,
-`pHYs`, `tEXt` and `iTXt` ({name}`PILean.Png.Metadata`). The CRC-32 and Adler-32 code is proved
-equal to its definition ({name}`PILean.Png.crc32_eq_crc32Bits`,
-{name}`PILean.Png.adler32_eq_adlerSpec`), and three facts of the zlib framing are proved; the
-codec itself is tested, against Python's `zlib` and macOS's `sips`.
+{name}`PILean.Image.writePng` writes gray, RGB and RGBA images with these parts:
+
+* the five row filters
+* DEFLATE: stored, or fixed or dynamic Huffman codes, with LZ77 matching
+* the chunks `sRGB`, `gAMA`, `pHYs`, `tEXt` and `iTXt` ({name}`PILean.Png.Metadata`).
+
+It is proved that the CRC-32 and Adler-32 code is equal to its definition
+({name}`PILean.Png.crc32_eq_crc32Bits`, {name}`PILean.Png.adler32_eq_adlerSpec`). Three facts of
+the zlib framing are also proved. The codec itself is tested, against the `zlib` of Python and
+the `sips` of macOS.
 
 ```lean (name := pngEx)
 #eval match checker.writePng { pixelsPerMetre := Png.Metadata.dpi 144 } with
@@ -138,9 +160,10 @@ codec itself is tested, against Python's `zlib` and macOS's `sips`.
 tag := "raster-read"
 %%%
 
-The readers take bytes from anywhere, so they treat them as hostile: every length is checked, the
-output size is capped before anything is allocated, and a damaged file ends in an error value, not
-a crash. The caps are fields of the readers' `Limits`, with these defaults:
+The readers take bytes from all sources, so they treat the bytes as hostile. They check each
+length. They cap the size of the output before they allocate anything. A damaged file gives an
+error value, not a crash. The caps are fields of the `Limits` of the readers, with these
+defaults:
 
 :::table +header
 *
@@ -182,7 +205,7 @@ a crash. The caps are fields of the readers' `Limits`, with these defaults:
   * 16 MiB, 200000, 64, 128, 65536
 :::
 
-The defaults are the code's own, printed here when the manual was built:
+The defaults are the values in the code, printed here when the manual was built:
 
 ```lean (name := limitsEx)
 #eval ((({} : Png.Limits).maxPixels, ({} : Png.Limits).maxBytes, ({} : Png.Limits).maxTextBytes))
@@ -193,19 +216,28 @@ The defaults are the code's own, printed here when the manual was built:
 ```leanResult limitsEx
 ```
 
-With the default limits, reading a PNG of `n` bytes holds at most: the input; its image data (at
-most `n` bytes); the data of one other chunk at a time, with the strings decoded from it (`PLTE` and
-`tRNS` are kept); the text entries, whose strings with 128 bytes for each entry come to at most
-`Limits.maxTextBytes` (an entry over the budget is dropped and counted in `Decoded.textDropped`);
-and two buffers whose sizes together are at most `Limits.maxBytes`, allocated only after the header
-has been checked against the caps. Its work is linear in those sizes. The buffer of the decompressed
-image data is sized from the header, after a check that the compressed data is long enough for that
-size at DEFLATE's greatest ratio, and inflating stops with an error at its end; a zlib stream
-decoded without an expected size (`zlibDecompress` without `expected`) is measured first, so a
-stream that would expand past the cap is refused without its output being made. GIF and APNG hold
-the composed frames (at most `Limits.maxBytes`, checked before each frame is decoded) and a constant
-number of frame-sized buffers. These bound the buffers the readers allocate, not the memory of the
-whole process. `lake test` runs the readers on hostile inputs in child processes and checks their
+With the default limits, the reader of a PNG of `n` bytes holds only these data:
+
+* the input
+* its image data, `n` bytes or less
+* the data of one other chunk at a time, with the strings decoded from it. `PLTE` and `tRNS` are
+  kept.
+* the text entries. Their strings, with 128 bytes for each entry, come to `Limits.maxTextBytes`
+  or less. An entry over the budget is removed and counted in `Decoded.textDropped`.
+* two buffers whose sizes together are `Limits.maxBytes` or less. The reader allocates them only
+  after it checks the header against the caps.
+
+Its work is linear in those sizes. The size of the buffer for the decompressed image data comes
+from the header. Before that, a check makes sure that the compressed data is long enough for that
+size at the greatest ratio of DEFLATE. Inflation stops with an error at the end of the buffer.
+
+A zlib stream decoded without an expected size (`zlibDecompress` without `expected`) is measured
+first. Thus a stream that expands past the cap is refused, and its output is not made. GIF and
+APNG hold the composed frames (`Limits.maxBytes` or less, checked before each frame is decoded)
+and a constant number of buffers of the size of a frame.
+
+These limits apply to the buffers that the readers allocate, not to the memory of the whole
+process. `lake test` runs the readers on hostile inputs in child processes, and checks their
 memory and CPU time.
 
 ```lean (name := hostileEx)
@@ -226,11 +258,13 @@ tag := "raster-anim-read"
 %%%
 
 {name}`PILean.Anim.readApng` and {name}`PILean.Anim.readGif` read an animation back as a
-{name}`PILean.FrameSeq` of composed RGBA frames (APNG: every colour type, `dispose_op` and
-`blend_op`; GIF: global and local tables, interlacing, disposal 0 to 3, transparency). What PILean
-writes reads back exactly (a GIF when it has at most 256 colours); the tests also decode the files
-with a decoder of their own written in Python and open them with macOS's `sips`, and mutated or
-truncated files are rejected cleanly.
+{name}`PILean.FrameSeq` of composed RGBA frames. The APNG reader reads all color types,
+`dispose_op` and `blend_op`. The GIF reader reads global and local tables, interlacing, disposal
+0 to 3, and transparency.
+
+What PILean writes reads back exactly, and a GIF reads back exactly if it has 256 colors or fewer.
+The tests also decode the files with their own decoder, written in Python, and open them with
+the `sips` of macOS. Mutated or truncated files are rejected cleanly.
 
 ```lean (name := animReadEx)
 def flash : FrameSeq :=

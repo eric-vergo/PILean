@@ -16,36 +16,43 @@ open Verso.Genre.Manual.InlineLean
 tag := "api-coverage"
 %%%
 
-The reference has one page for every module of the core: `PILean.lean` and every file below
-`PILean/`, found on disk by `lake exe pilean-manual-pages`, which writes the page files (each holds
-only the module's name; `lake test` fails when they are not current). What a page shows is read
-from the environment when the manual is built: the module's docstrings, then Verso's docstring
-block of each *public declaration* of the module, in source order, with its signature.
+The reference has one page for each module of the core: `PILean.lean` and each file below
+`PILean/`. `lake exe pilean-manual-pages` finds the modules on disk and writes the page files.
+Each page file holds only the name of the module, and `lake test` fails when the files are not
+current. When the manual is built, the content of a page is read from the environment. It is the
+docstrings of the module, then the Verso docstring block of each *public declaration* of the
+module, in source order, with its signature.
 
-The selection is made by the shape of each name and by what the environment records, not by
-knowing how a declaration was made. A declaration of a module is public when all of these hold:
+The selection uses the shape of each name and what the environment records. It does not use
+knowledge of how a declaration was made. A declaration of a module is public when all of these
+conditions are true:
 
-* the environment gives it a declaration range (a position in the module's source);
-* it is not private;
-* no component of its name starts with `_` or is a number;
-* it is not a structure's projection, a constructor or a recursor (the projections and
-  constructors are shown, and their docstrings required, inside their type's block), nor an
-  auxiliary recursor or a `noConfusion` declaration;
-* the declaration its name is below is not an instance (where a `deriving` clause puts what it
-  defines), and not a function, a value or a theorem (where `let rec` and `where` put their
-  helpers).
+* The environment gives it a declaration range, that is, a position in the source of the module.
+* It is not private.
+* No component of its name starts with `_` or is a number.
+* It is not the projection of a structure, a constructor or a recursor. The projections and the
+  constructors are shown inside the block of their type, and they must have docstrings there. It
+  is also not an auxiliary recursor or a `noConfusion` declaration.
+* The declaration that its name is below is not an instance. A `deriving` clause puts what it
+  defines below an instance.
+* The declaration that its name is below is not a function, a value or a theorem. `let rec` and
+  `where` put their helpers below these.
 
-So a declaration written by hand with such a name (below an instance or a function, or with a
-component that starts with `_`) is left out as if it were generated. Instances count like any
-other declaration.
+Thus a declaration written by hand with such a name (below an instance or a function, or with a
+component that starts with `_`) is left out, as if it were generated. Instances count as all
+other declarations do.
 
-A public declaration is *covered* when it and the parts its block shows have docstrings, or when
-it is on the allow-list (`PILeanManual.apiAllowed?`): the names of `PILeanManual.apiAllowList`,
-which is empty, and the instances without a docstring whose last name component starts with
-`inst`. That is how Lean names an anonymous `instance` or one from a `deriving` clause, but an
-instance named so by hand is allowed too; the page shows the reason under each. A public
-declaration that is neither stops the manual's build. When this manual was built (the manual's
-`lake test` counts again from the built library and checks that this sentence on the generated
-page has the same numbers):
+A public declaration is *covered* when it and the parts that its block shows have docstrings. It
+is also covered when it is on the allow-list (`PILeanManual.apiAllowed?`). The allow-list has two
+parts:
+
+* the names of `PILeanManual.apiAllowList`, which is empty
+* the instances without a docstring whose last name component starts with `inst`. Lean gives
+  such names to an anonymous `instance` and to an instance from a `deriving` clause. But an
+  instance that has such a name by hand is also allowed.
+
+The page shows the reason under each allowed declaration. A public declaration that is not
+covered stops the build of the manual. The manual's `lake test` counts again from the built
+library, and checks that this sentence on the generated page has the same numbers:
 
 {apiCoverage}

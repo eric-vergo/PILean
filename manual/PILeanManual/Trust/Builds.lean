@@ -21,19 +21,22 @@ namespace PILeanManual.Builds
 open PILean PILean.Trust
 ```
 
-A project's figures are rendered by a build, never committed by hand. This chapter says how a
-build finds them, what it writes, how the files are identified, and what the two checkers answer.
-The full specification is `docs/TRUST.md`, from "Renderable figures" on.
+A build renders the figures of a project. Nobody commits them by hand. This chapter tells how a
+build finds the figures, what it writes, how the files are identified, and what the two checkers
+answer. The full specification is in `docs/TRUST.md`, from "Renderable figures" to the end.
 
 # Renderable Figures
 %%%
 tag := "trust-outputs"
 %%%
 
-A type with an instance of {name}`PILean.Trust.ToOutputs` can be rendered to files: each
-{name}`PILean.Trust.Output` has a file-name suffix, a {name}`PILean.Trust.Format` (SVG, PNG, APNG,
-GIF or PDF), its bytes (computed only when asked for) and its *specification*, the bytes the
-fingerprint covers.
+A type with an instance of {name}`PILean.Trust.ToOutputs` can be rendered to files. Each
+{name}`PILean.Trust.Output` has these parts:
+
+* a suffix for the file name
+* a {name}`PILean.Trust.Format`: SVG, PNG, APNG, GIF or PDF
+* its bytes, calculated only when they are necessary
+* its *specification*, which is the bytes that the fingerprint covers.
 
 :::table +header
 *
@@ -51,32 +54,42 @@ fingerprint covers.
   * animated SVG; APNG; GIF; poster frame (PNG and PDF, suffix `-poster`)
 :::
 
-The specification of an output is the SVG document that PILean's deterministic writer makes from
-the figure's drawing, before any source information is added: for an SVG output the document
-itself; for the PNG and the PDF of a figure or a graph the SVG with text drawn as shapes, which is
-the drawing the PNG is rasterised from and the PDF is written from; for an animation's APNG and
-GIF the animated SVG, which holds every frame. The specification covers what is drawn: the
-sampled values of a function (the points the figure takes), data, colours, sizes, text and
-layout. It does not cover the function's code, nor anything that does not change the drawing.
-The rasteriser is not part of the specification; a change to its source text changes the fingerprint
-through the renderer's identity (below), and nothing here
-checks that it rasterises correctly.
+The specification of an output is the SVG document that the deterministic writer of PILean makes
+from the drawing of the figure, before any source information is added:
+
+* For an SVG output, it is the document itself.
+* For the PNG and the PDF of a figure or a graph, it is the SVG with text drawn as shapes. The PNG
+  is rasterized from this drawing, and the PDF is written from it.
+* For the APNG and the GIF of an animation, it is the animated SVG, which holds all frames.
+
+The specification covers what is drawn: the sampled values of a function (the points that the
+figure takes), data, colors, sizes, text and layout. It does not cover the code of the function,
+or anything that does not change the drawing.
+
+The rasterizer is not part of the specification. A change to its source text changes the
+fingerprint through the identity of the renderer (below). Nothing here checks that it rasterizes
+correctly.
 
 # `@[figure]` and `figures%`
 %%%
 tag := "trust-attr"
 %%%
 
-{api}`PILean.Trust.Attr` is the only part of PILean that imports `Lean`. `@[figure]` on a
-definition whose type has a `ToOutputs` instance records, in an environment extension exported
-with the module, the module, the declaration, the file (the module's name with `/` for `.`, never
-an absolute path), the line and column where the declaration starts (the start of its doc comment
-when it has one), and the SHA-256 of the declaration's source text. The attribute is an error on a
-type without an instance and on a private declaration.
+{api}`PILean.Trust.Attr` is the only part of PILean that imports `Lean`. Put `@[figure]` on a
+definition whose type has a `ToOutputs` instance. The attribute then records these values in an
+environment extension that is exported with the module:
 
-The term `figures%` becomes, where it is used, an array of {name}`PILean.Trust.FigureEntry`: one
-entry for every registered declaration of the environment, sorted by module and then by name. A
-project's build driver is three lines:
+* the module and the declaration
+* the file: the name of the module with `/` for `.`, never an absolute path
+* the line and the column where the declaration starts. When the declaration has a doc comment,
+  this is the start of the doc comment.
+* the SHA-256 of the source text of the declaration.
+
+The attribute is an error on a type without an instance, and on a private declaration.
+
+Where you use the term `figures%`, it becomes an array of {name}`PILean.Trust.FigureEntry`. The
+array has one entry for each registered declaration of the environment, sorted by module and then
+by name. The build driver of a project is three lines:
 
 ```
 import MyFigures
@@ -102,19 +115,24 @@ def tiny : Figure := { panels := #[{ series := #[.line "y" #[⟨0, 0⟩, ⟨1, 1
 tag := "trust-fingerprint"
 %%%
 
-{name}`PILean.Trust.fingerprint` is the lowercase hexadecimal SHA-256 of a byte string made of the
-header `PILean fingerprint 2` and a line feed, then nine fields, each as its length in eight bytes
-(big-endian) followed by its bytes: the module, the declaration, the file, the line, the column,
-the library version ({name}`PILean.version`), the renderer, the SHA-256 of the declaration's
-source text, and the specification.
+{name}`PILean.Trust.fingerprint` is the lowercase hexadecimal SHA-256 of a byte string. The string
+starts with the header `PILean fingerprint 2` and a line feed. Then come nine fields. Each field
+is its length in eight bytes (big-endian), followed by its bytes. The fields are:
 
-The renderer is {name}`PILean.Trust.rendererId`: the SHA-256 of the Lean toolchain's version and of
-the source text of every library module that turns a figure into bytes (plots, graphs, animations,
-the SVG writer, the rasteriser, the lettering, the PNG, APNG, GIF and PDF writers, the source
-records),
-taken when the library was compiled. Any change to that code changes every fingerprint, even a
-change to a comment. An output drawn with another text engine records that engine's identity, and
-its renderer field is {name}`PILean.Trust.rendererWith` of it.
+* the module, the declaration and the file
+* the line and the column
+* the version of the library ({name}`PILean.version`)
+* the renderer
+* the SHA-256 of the source text of the declaration
+* the specification.
+
+The renderer is {name}`PILean.Trust.rendererId`. It is the SHA-256 of the version of the Lean
+toolchain and of the source text of each library module that changes a figure into bytes. These
+modules are plots, graphs, animations, the SVG writer, the rasterizer, the lettering, the PNG,
+APNG, GIF and PDF writers, and the source records. The hash is taken when the library is
+compiled. Thus each change to that code changes all fingerprints, even a change to a comment. An
+output drawn with a different text engine records the identity of that engine. Its renderer field
+is {name}`PILean.Trust.rendererWith` of that identity.
 
 ```lean (name := rendererEx)
 #eval rendererId
@@ -127,11 +145,11 @@ its renderer field is {name}`PILean.Trust.rendererWith` of it.
 ```leanResult rendererEx
 ```
 
-So changing the specification, the source text, the position, the library version or the
-renderer changes the fingerprint. The repository and the commit are not part of it: the same
-figure built at two commits has the same fingerprint if neither its drawing nor its declaration
-(apart from the line) changed. The output formats of one animation share one fingerprint, because
-they share the specification; each file's own SHA-256 is in the manifest.
+Thus a change to the specification, the source text, the position, the library version or the
+renderer changes the fingerprint. The repository and the commit are not part of it. The same
+figure built at two commits has the same fingerprint if its drawing and its declaration (except
+the line) did not change. The output formats of one animation have one fingerprint, because they
+have the same specification. The manifest has the SHA-256 of each file.
 
 # `pilean-build`
 %%%
@@ -143,31 +161,45 @@ pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standi
              [--require-checked] [--allow-unchecked]
 ```
 
-`--require-standing` refuses an illustration that is not marked as one. A motion that was not
-checked strictly (built at a check level other than `fail`, or with errors left) is refused by
-default, in `pilean-build` and in every site build; `--allow-unchecked` builds it, recording what
-its checks found, and `--require-checked` is accepted and is the default.
+`--require-standing` refuses an illustration that is not marked as an illustration. By default,
+`pilean-build` and all site builds refuse a motion that was not checked strictly, that is, built
+at a check level other than `fail`, or with errors left. `--allow-unchecked` builds such a motion,
+and records what its checks found. `--require-checked` is accepted, and it is the default.
 
-Without `--check`, every output of every entry is rendered, its source record (with the
-fingerprint, and the repository and commit if given) is written into it, and the file goes to
-`DIR/<module with / for .>/<declaration without the module prefix><suffix>.<extension>` (`--out`
-defaults to `figures`), then `DIR/manifest.json`. The same entries, options and library give the
-same bytes. Nothing is written if any figure fails to render; file names have only
-`[A-Za-z0-9._-]`, and a path component that is empty, `.` or `..` is refused, so nothing is
-written outside `DIR`. `--repo` must be an `http` or `https` link, `--commit` 4 to 64 lowercase
-hexadecimal digits. At most 4096 figures and 65,536 files (the most a manifest may list), each
-file at most 64 MiB with its source record in (the most `pilean-verify` reads a source record
-from), checked on the finished file; a file whose bytes are not of its output's format is
-refused, and so is an SVG that is not inert, so every file a build writes is one `pilean-verify`
-can check.
+Without `--check`, the build renders each output of each entry. It writes the source record into
+the output, with the fingerprint, and with the repository and the commit if you give them. The
+file goes to `DIR/<module with / for .>/<declaration without the module prefix><suffix>.<extension>`.
+The default of `--out` is `figures`. Then the build writes `DIR/manifest.json`. The same entries,
+options and library give the same bytes.
 
-With `--check`, the output is rendered in memory and compared byte for byte with `DIR`: it prints
-`stale: PATH`, `missing: PATH` and `extra: PATH` for each difference, and `ok: N files match` if
-there is none. The folder is listed to at most 32 levels of directories and 100,000 entries
-(directories count, empty ones included); a folder beyond either bound gets the line `cannot check:
-REASON` instead of a partial listing. Exit status 0 on success, 1 if a file is stale, missing or
-extra, the folder cannot be listed completely or a figure cannot be rendered, 2 on a wrong command
-line.
+The build applies these rules:
+
+* Nothing is written if a figure cannot be rendered.
+* File names have only `[A-Za-z0-9._-]`. A path component that is empty, `.` or `..` is refused.
+  Thus nothing is written outside `DIR`.
+* `--repo` must be an `http` or `https` link, and `--commit` must be 4 to 64 lowercase
+  hexadecimal digits.
+* A build has 4096 figures and 65,536 files or fewer, which is the maximum that a manifest can
+  list.
+* Each file, with its source record, is 64 MiB or less. This is the maximum from which
+  `pilean-verify` reads a source record. The build checks this on the finished file.
+* A file whose bytes are not of the format of its output is refused. An SVG that is not inert is
+  also refused.
+
+Thus `pilean-verify` can check each file that a build writes.
+
+With `--check`, the build renders the output in memory and compares it byte for byte with `DIR`.
+For each difference, it prints `stale: PATH`, `missing: PATH` or `extra: PATH`. If there is no
+difference, it prints `ok: N files match`.
+
+The listing of the folder stops at 32 levels of directories and 100,000 entries. Directories
+count, also empty ones. A folder past one of these limits gets the line `cannot check:
+REASON`, not a partial listing. The exit status is:
+
+* 0 on success
+* 1 if a file is stale, missing or extra, if the folder cannot be listed completely, or if a
+  figure cannot be rendered
+* 2 on an incorrect command line.
 
 ## The Manifest
 %%%
@@ -175,19 +207,31 @@ tag := "trust-manifest"
 %%%
 
 `DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-4","files":[…]}`, with one
-line per output, sorted by path: the path, the format, the size, the SHA-256 of the file's bytes,
-the fingerprint recorded in it, the source record's fields, and the repository and commit when
-the build was given them. The theorems of a linked figure are a JSON array of strings, so a name
-written with `«` and `»` that holds a space or a quote is read back as it is. Every file of a
-motion records it, in its source record and here: the key `kind` is `motion`, `keys` the number
-of key frames, `cycle` the length of one cycle in seconds, exactly (`n` or `n/d` in lowest
-terms), `captions` the number of captions, `checks` the level its checks were applied at (`fail`,
-`warn`, `ignore`), `errorsLeft` the number of problems the strict level treats as errors that did
-not stop it, and `narrow` whether it has a narrow rendition; the files of one declaration must all
-record the same motion, they must list exactly the key stills it counts, and an entry with a key
-this format does not have is refused. The readers also take the earlier formats,
-`pilean-manifest-3` (before motions), `pilean-manifest-2` (one string of names separated by single
-spaces) and `pilean-manifest-1` (the same under the key `proves`).
+line for each output, sorted by path. Each line has the path, the format, the size, the SHA-256
+of the bytes of the file, the fingerprint recorded in it, and the fields of the source record. It
+also has the repository and the commit when the build got them. The theorems of a linked figure
+are a JSON array of strings. Thus a name written with `«` and `»` that holds a space or a quote is
+read back without change.
+
+Each file of a motion records the motion, in its source record and here, with these keys:
+
+* `kind` is `motion`.
+* `keys` is the number of key frames.
+* `cycle` is the length of one cycle in seconds, exactly (`n` or `n/d` in lowest terms).
+* `captions` is the number of captions.
+* `checks` is the level at which its checks were applied (`fail`, `warn`, `ignore`).
+* `errorsLeft` is the number of problems that the strict level treats as errors, which did not
+  stop the motion.
+* `narrow` tells if the motion has a narrow rendition.
+
+The files of one declaration must all record the same motion. They must list exactly the key
+stills that it counts. An entry with a key that this format does not have is refused.
+
+The readers also read the earlier formats:
+
+* `pilean-manifest-3`, before motions
+* `pilean-manifest-2`, with one string of names separated by single spaces
+* `pilean-manifest-1`, the same as version 2 under the key `proves`.
 
 # `pilean-verify`
 %%%
@@ -198,14 +242,20 @@ tag := "trust-verify"
 lake exe pilean-verify DIR
 ```
 
-reads `DIR/manifest.json` as untrusted input: a regular file (not a link, FIFO or device), at most
-16 MiB, read by a small bounded JSON reader. The manifest is rejected as a whole, before any file
-is touched, if a path is malformed (empty, absolute, with `..`, `.`, an empty component, a
-backslash, a colon, or a character outside `[A-Za-z0-9._/-]`), listed twice, of an unknown format
-or with a malformed hash. The folder is then listed, to at most 32 levels of directories and
-100,000 entries; a folder beyond either bound is an error (exit status 1 and a message, no line
-about any file), never a partial listing. Then each listed file gets one line, and after them
-each file that is not listed:
+reads `DIR/manifest.json` as untrusted input. The manifest must be a regular file (not a link,
+FIFO or device) of 16 MiB or less. A small bounded JSON reader reads it. The manifest is rejected
+as a whole, before any file is touched, if one of these is true:
+
+* A path is malformed: empty, absolute, with `..`, `.`, an empty component, a backslash, a colon,
+  or a character outside `[A-Za-z0-9._/-]`.
+* A path is listed two times.
+* The format is unknown.
+* A hash is malformed.
+
+Then the folder is listed, to 32 levels of directories and 100,000 entries or fewer. A folder past
+one of these limits is an error (exit status 1 and a message, no line about any file), never a
+partial listing. Then each listed file gets one line, and after them each file that is not
+listed:
 
 :::table +header
 *
@@ -244,16 +294,21 @@ each file that is not listed:
   * a file below `DIR` that the manifest does not list
 :::
 
-Every path and message printed goes through {name}`PILean.Trust.escapeControl`, so no line can
-be forged or hidden by the manifest. Exit status 0 only if every line is `ok`; 1 otherwise, or if
-the manifest is missing or invalid; 2 on a wrong command line. `pilean-verify` renders nothing.
+Each path and message that is printed goes through {name}`PILean.Trust.escapeControl`. Thus the
+manifest cannot forge or hide a line. The exit status is:
+
+* 0 only if each line is `ok`
+* 1 if a line is not `ok`, or if the manifest is missing or invalid
+* 2 on an incorrect command line.
+
+`pilean-verify` renders nothing.
 
 # What the Answers Establish
 %%%
 tag := "trust-check"
 %%%
 
-In the words of `docs/TRUST.md`:
+This list is quoted from `docs/TRUST.md`, without change:
 
 * `pilean-info` prints what a file says about itself. A source record is written by whoever
   wrote the file; nothing is signed, so the record alone establishes nothing.
@@ -280,11 +335,14 @@ In the words of `docs/TRUST.md`:
 tag := "trust-ci"
 %%%
 
-Either of two set-ups. *Build into the site*: CI runs the project's build driver and the site uses
-the folder, which is not in version control. *Keep them committed and check them*: the folder is
-in version control, written by the driver only, and CI runs `--check` with the same `--repo` and
-`--commit` (or none, if the committed files were built without), which fails when a committed
-file is not what the build produces (edited by hand, outdated, missing, or left over).
+There are two possible configurations:
+
+* *Build into the site.* CI runs the build driver of the project, and the site uses the folder,
+  which is not in version control.
+* *Keep them committed and check them.* The folder is in version control, and only the driver
+  writes it. CI runs `--check` with the same `--repo` and `--commit`, or with none if the
+  committed files were built without them. The check fails when a committed file is not what the
+  build makes: edited by hand, out of date, missing, or left over.
 
 ```
 lake build
@@ -294,7 +352,7 @@ lake exe pilean-verify site/figures        # the folder agrees with its manifest
 lake exe my-figures --out figures --check   # fails on any stale, missing or extra file
 ```
 
-This manual is built the first way: its generator renders the figures its pages use, writes them
-with their records and a manifest, and fails if a file of that render is missing from the folder
-it wrote or differs from it (a file left from an earlier build is reported, and fails the build
-only with `--strict-figures`).
+This manual is built in the first way. Its generator renders the figures that its pages use, and
+writes them with their records and a manifest. It fails if a file of that render is missing from
+the folder that it wrote, or is different from the file there. A file left from an earlier build
+is reported. It makes the build fail only with `--strict-figures`.

@@ -24,13 +24,15 @@ namespace PILeanManual.ExplorersGuide
 open PILean PILean.Diagram PILeanTest.Explorers
 ```
 
-An {name}`PILean.Explorer` shows a figure as a function of one or two parameters over a finite grid
-of values. Every frame is computed in Lean when the explorer is built, and the page only swaps
-the frames it was given: there is no computation in the page, so what it shows is what the build
-drew, frame by frame. A parameter is an {name}`PILean.ExplorerParam`: a name, its values in order
-and how a value is written. {name}`PILean.Explorer.family` makes the frames of one parameter
-(played with previous, play and next, and a slider), {name}`PILean.Explorer.family₂` those of two
-(the first on a slider, the second played and on a slider of its own):
+An {name}`PILean.Explorer` shows a figure as a function of one or two parameters over a finite
+grid of values. Lean calculates each frame when the explorer is built. The page only changes
+between the frames that it got. There is no calculation in the page, so what it shows is what
+the build drew, frame by frame.
+
+A parameter is an {name}`PILean.ExplorerParam`: a name, its values in order, and how a value is
+written. {name}`PILean.Explorer.family` makes the frames of one parameter, played with previous,
+play and next, and a slider. {name}`PILean.Explorer.family₂` makes the frames of two parameters.
+The first parameter is on a slider. The second parameter is played, and it is on its own slider:
 
 ```lean
 /-- A regular polygon with `k` sides inscribed in a circle of radius `r`. -/
@@ -52,8 +54,8 @@ def polygons : Explorer :=
 ```leanResult explorerEx
 ```
 
-Every frame of the family is the function at its point of the grid, axis-major
-({name}`PILean.Explorer.family₂_frames`), and every point has its frame
+Each frame of the family is the function at its point of the grid, axis-major
+({name}`PILean.Explorer.family₂_frames`). Each point has its frame
 ({name}`PILean.Explorer.mem_family₂_frames`).
 
 # On a Page
@@ -61,29 +63,36 @@ Every frame of the family is the function at its point of the grid, axis-major
 tag := "explorer-page"
 %%%
 
-`:::figure_explorer` puts every frame of an explorer into the page as inline SVG and shows one at
-a time. The controls are plain HTML: a slider for each parameter (operable with the arrow keys,
-each naming its value to a screen reader), previous, play and next for the played one, and zoom.
-The site's script (`pilean-explorer.js`: no network, no `eval`, no `innerHTML`) only switches
-which frame is shown, so the page works under a content policy that allows the site's own
-scripts and no other. A reader who asks for reduced motion gets no play button; with scripts off
-the poster frame is shown first, across the width, and the other frames follow it.
+`:::figure_explorer` puts all frames of an explorer into the page as inline SVG, and shows one at
+a time. The controls are plain HTML:
 
-Every frame is a file of the figures folder with its own source record, listed in the manifest
-with its SHA-256 and fingerprint (`-frame-k`), so `pilean-verify` checks every picture the page can
-show, and the site's check ties each inline frame to its file. An explorer has at most
-{name}`PILean.Explorer.maxFrames` frames, and its frames' SVG together at most
-{name}`PILean.Explorer.maxBytes` bytes; a build refuses one beyond either.
+* a slider for each parameter. You can operate it with the arrow keys, and it names its value to
+  a screen reader.
+* previous, play and next, for the played parameter
+* zoom.
+
+The script of the site (`pilean-explorer.js`: no network, no `eval`, no `innerHTML`) only changes
+which frame is shown. Thus the page works under a content policy that permits the scripts of the
+site and no other scripts. A reader who asks for reduced motion gets no play button. With scripts
+off, the poster frame is shown first, across the width, and the other frames come after it.
+
+Each frame is a file of the figures folder with its own source record. The manifest lists it with
+its SHA-256 and fingerprint (`-frame-k`). Thus `pilean-verify` checks each picture that the page
+can show, and the check of the site connects each inline frame to its file.
+
+An explorer has {name}`PILean.Explorer.maxFrames` frames or fewer. The SVG of its frames together
+is {name}`PILean.Explorer.maxBytes` bytes or less. A build refuses an explorer that goes past one
+of these limits.
 
 # Two Explorers with Linked Theorems
 %%%
 tag := "explorer-proved"
 %%%
 
-An explorer's standing comes, as a figure's does, from a theorem linked by `figure_links` whose
-statement names it. For a family the theorem is quantified over the grid: it says that the
-explorer is the family of its frames and that at every point of the grid the frame's figure is
-faithful to its object.
+The standing of an explorer comes from a theorem linked by `figure_links` whose statement names
+the explorer, as for a figure. For a family, the theorem is quantified over the grid. It says
+that the explorer is the family of its frames. It also says that at each point of the grid, the
+figure of the frame is faithful to its object.
 
 :::figure_explorer PILeanTest.Explorers.cayleyExplorer (label := "cayley-explorer") (alt := "The Cayley graph of the integers modulo n for one generator a: n dots on a circle, numbered from 0, with an arrow from each g to g + a modulo n; n from 5 to 12 on a slider, a from 1 to 4 played. The arrows form gcd(n, a) cycles; when 2a is a multiple of n they are lines joining pairs.") (links := PILeanTest.Explorers.cayleyExplorer_spec)
 The Cayley graph of `ℤ/n` for the generator `a`.
@@ -97,8 +106,9 @@ The lattice `ℤ (1, 0) + ℤ (x, y)` as its second period moves.
 
 {docstring PILeanTest.Explorers.latticeExplorer_spec}
 
-The optional package `pilean-mathlib` states both families in Mathlib's terms, frame by frame:
-the arrows of the frame of `(n, a)` join `s` to `t` exactly when `t = s + a` in `ZMod n`, and
-the dots of the frame of `(x, y)` are exactly the points of `Submodule.span ℤ {(1, 0), (x, y)}` in
-the window, each once (`cayleyExplorer_zmod` and `latticeExplorer_span`, in
-`PILeanMathlib.Examples`).
+The optional package `pilean-mathlib` states the two families in the terms of Mathlib, frame by
+frame (`cayleyExplorer_zmod` and `latticeExplorer_span`, in `PILeanMathlib.Examples`):
+
+* The arrows of the frame of `(n, a)` join `s` to `t` exactly when `t = s + a` in `ZMod n`.
+* The dots of the frame of `(x, y)` are exactly the points of `Submodule.span ℤ {(1, 0), (x, y)}`
+  in the window, each one time.

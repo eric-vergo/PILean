@@ -151,11 +151,12 @@ open PILeanManual
 tag := "api"
 %%%
 
-One page for every module of the core, made from the library's docstrings when the
-manual is built: each page opens with the module's documentation and lists its public
-declarations in source order (what counts as public: {ref "api-coverage"}[What the Reference Covers]).
+The reference has one page for each module of the core. The pages are made from the
+docstrings of the library when the manual is built. Each page starts with the documentation
+of the module. Then it lists the public declarations of the module in source order
+({ref "api-coverage"}[What the Reference Covers] tells which declarations are public).
 
-The modules, by the folder they are in:
+These are the modules, grouped by their folder:
 
 * *PILean*:
   {ref "api-PILean"}[`PILean`],

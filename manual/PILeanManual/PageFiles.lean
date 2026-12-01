@@ -93,10 +93,11 @@ def indexText (mods : Array (List String)) : String := Id.run do
     s := s ++ "import " ++ ident (pageModule m) ++ "\n"
   s := s ++ "\n" ++ note ++ "\nopen Verso.Genre Manual\nopen PILeanManual\n\n" ++
     "#doc (Manual) \"API Reference\" =>\n%%%\ntag := \"api\"\n%%%\n\n" ++
-    "One page for every module of the core, made from the library's docstrings when the\n" ++
-    "manual is built: each page opens with the module's documentation and lists its public\n" ++
-    "declarations in source order (what counts as public: {ref \"api-coverage\"}[What the Reference Covers]).\n"
-  s := s ++ "\nThe modules, by the folder they are in:\n\n"
+    "The reference has one page for each module of the core. The pages are made from the\n" ++
+    "docstrings of the library when the manual is built. Each page starts with the documentation\n" ++
+    "of the module. Then it lists the public declarations of the module in source order\n" ++
+    "({ref \"api-coverage\"}[What the Reference Covers] tells which declarations are public).\n"
+  s := s ++ "\nThese are the modules, grouped by their folder:\n\n"
   for g in groups do
     let refs := (mods.filter (group mods · == g)).toList.map fun m =>
       "{ref \"api-" ++ dotted m ++ "\"}[`" ++ dotted m ++ "`]"

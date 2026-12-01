@@ -20,36 +20,43 @@ namespace PILeanManual.Sources
 open PILean PILean.Trust
 ```
 
-An image can say which Lean declaration made it. PILean writes this *source record* into SVG,
-PNG, APNG, GIF and PDF files and reads it back; `lake exe pilean-info FILE` prints it. The code is
-{api}`PILean.Trust.Provenance`; the full specification of the encodings is `docs/TRUST.md`.
+An image can tell which Lean declaration made it. PILean writes this *source record* into SVG,
+PNG, APNG, GIF and PDF files, and reads it back. `lake exe pilean-info FILE` prints it. The code
+is {api}`PILean.Trust.Provenance`. The full specification of the encodings is `docs/TRUST.md`.
 
 # The Record
 %%%
 tag := "trust-record"
 %%%
 
-A {name}`PILean.Trust.Source` holds the module, the declaration, the file (relative to the
-repository), the line and column where the declaration starts, the version of PILean, and
-optionally the repository's URL, the commit and a fingerprint (64 lowercase hexadecimal digits,
-{ref "trust-fingerprint"}[The Fingerprint]). A record can be written only if every value is at most
-4096 bytes of
-UTF-8 and has only characters XML 1.0 can carry ({name}`PILean.Trust.Source.validate`).
+A {name}`PILean.Trust.Source` holds these values:
 
-* *SVG*: three elements, the first children of the root: a `title`, a `desc` and a `metadata`
-  element holding one `pilean:source` element whose attributes are the fields.
-* *PNG and APNG*: one uncompressed `iTXt` chunk per field (keyword `PILean:` and the key),
-  directly after `IHDR`; the pixels and frames are not touched.
-* *GIF*: one comment extension directly after the global colour table, its text the line
-  `PILean source 1` and then `key=value` lines.
-* *PDF*: the document information dictionary, with one key per field (`/PILean:` and the key) as
-  a UTF-16 text string, added after the end of the file by an incremental update (a new object, a
-  cross-reference section and a trailer that names it), so the file's earlier bytes are kept.
+* the module and the declaration
+* the file, relative to the repository
+* the line and the column where the declaration starts
+* the version of PILean
+* optionally, the URL of the repository, the commit, and a fingerprint (64 lowercase hexadecimal
+  digits, {ref "trust-fingerprint"}[The Fingerprint]).
 
-The writers of images are unchanged: an image without a record is byte for byte what it was (the
-gallery's files are compared with a fresh render on every test run).
-The record is added to a finished file ({name}`PILean.Trust.withSource`, which finds the format by
-the file's signature) and read back by {name}`PILean.Trust.Source.read?`:
+PILean can write a record only if each value is 4096 bytes of UTF-8 or less, and has only
+characters that XML 1.0 can carry ({name}`PILean.Trust.Source.validate`).
+
+* *SVG*: three elements, which are the first children of the root: a `title`, a `desc` and a
+  `metadata` element. The `metadata` element holds one `pilean:source` element, whose attributes
+  are the fields.
+* *PNG and APNG*: one uncompressed `iTXt` chunk for each field (keyword `PILean:` and the key),
+  directly after `IHDR`. The pixels and the frames do not change.
+* *GIF*: one comment extension directly after the global color table. Its text is the line
+  `PILean source 1`, and then `key=value` lines.
+* *PDF*: the document information dictionary, with one key for each field (`/PILean:` and the
+  key) as a UTF-16 text string. The dictionary is added after the end of the file by an
+  incremental update: a new object, a cross-reference section and a trailer that names it. Thus
+  the earlier bytes of the file stay.
+
+The source records do not change the writers of images. An image without a record is the same,
+byte for byte. Each test run compares the files of the gallery with a new render.
+{name}`PILean.Trust.withSource` adds the record to a finished file, and finds the format from the
+signature of the file. {name}`PILean.Trust.Source.read?` reads the record back:
 
 ```lean (name := sourceEx)
 def record : Source :=
@@ -66,26 +73,32 @@ def svg : String := Svg.document 10 10 #[]
 ```leanResult sourceEx
 ```
 
-The last line is refused: NUL is a character XML cannot carry, and the readers refuse what the
-writers refuse.
+The last line is refused, because NUL is a character that XML cannot carry. The readers refuse
+what the writers refuse.
 
 # Reading
 %%%
 tag := "trust-read"
 %%%
 
-{name}`PILean.Trust.Source.read?` treats every file as untrusted. The input must be at most
-64 MiB ({name}`PILean.Trust.maxInput`) and each value at most 4096 bytes
-({name}`PILean.Trust.maxField`); each key may occur once; unknown keys are ignored; the required
-keys must be there. Nothing is executed or followed: a `repo` value is returned as text. The SVG
-reader is a small bounded scanner, not a general XML parser; the PNG reader walks the chunks
-before the first `IDAT` without decoding the image; the GIF reader walks the extensions before
-the first image.
+{name}`PILean.Trust.Source.read?` treats each file as untrusted:
 
-Two helpers for showing what was read: {name}`PILean.Trust.safeLink?` returns a URL only if it is
-a plain `http` or `https` link of printable ASCII (so `javascript:`, `data:` and `file:` give
-`none`), and {name}`PILean.Trust.escapeControl` writes control characters as escapes, for showing
-untrusted text on one line.
+* The input must be 64 MiB or less ({name}`PILean.Trust.maxInput`), and each value 4096 bytes or
+  less ({name}`PILean.Trust.maxField`).
+* Each key can occur one time. Unknown keys are ignored. The keys that are necessary must be
+  there.
+* Nothing is executed or followed. A `repo` value is returned as text.
+
+The SVG reader is a small bounded scanner, not a general XML parser. The PNG reader reads the
+chunks before the first `IDAT`, and does not decode the image. The GIF reader reads the
+extensions before the first image.
+
+Two functions help to show what was read:
+
+* {name}`PILean.Trust.safeLink?` returns a URL only if it is a plain `http` or `https` link of
+  printable ASCII. Thus `javascript:`, `data:` and `file:` give `none`.
+* {name}`PILean.Trust.escapeControl` writes control characters as escapes, to show untrusted text
+  on one line.
 
 ```lean (name := linkEx)
 #eval safeLink? "https://github.com/eric-vergo/PILean"
@@ -105,16 +118,20 @@ tag := "trust-info"
 lake exe pilean-info FILE
 ```
 
-prints one `key: value` line per field ({name}`PILean.Trust.infoLines`), with control characters
-escaped. Exit status 0 on success; 1, with a message on standard error, if the file cannot be
-read, is larger than 64 MiB, or has no valid source record; 2 on a wrong command line.
+prints one `key: value` line for each field ({name}`PILean.Trust.infoLines`), with control
+characters escaped. The exit status is:
 
-# What a Record Establishes
+* 0 on success
+* 1, with a message on standard error, if the file cannot be read, is larger than 64 MiB, or has
+  no valid source record
+* 2 on an incorrect command line.
+
+# What a Record Shows
 %%%
 tag := "trust-record-means"
 %%%
 
-A source record is written by whoever wrote the file; nothing is signed, so the record alone
-establishes nothing. It says where to look. What ties a file to the Lean source is a build that
-renders the declarations again and compares, and that only to the extent that the build was made
-from that source by a toolchain you trust ({ref "trust-check"}[What the Answers Establish]).
+The writer of a file writes its source record. Nothing is signed, so the record alone proves
+nothing. It tells where to look. A build that renders the declarations again and compares is
+what connects a file to the Lean source. Even this is true only if the build was made from that
+source by a toolchain that you trust ({ref "trust-check"}[What the Answers Establish]).

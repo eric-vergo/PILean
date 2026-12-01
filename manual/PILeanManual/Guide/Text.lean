@@ -24,29 +24,33 @@ namespace PILeanManual.TextGuide
 open PILean
 ```
 
-Text reaches pictures through one interface, {name}`PILean.TextEngine`: what a plot needs of a
-typesetter. An engine measures a string at a size, gives the ascent and descent, and shapes a
-string as filled outlines, centre lines to stroke, or both ({name}`PILean.TextShape`). It also
-says who it is ({name}`PILean.TextEngine.id`, which the fingerprint of every figure drawn with it
-covers) and whether its strings are plain text that SVG may keep as `text` elements
-({name}`PILean.TextEngine.native`).
+Text goes into pictures through one interface, {name}`PILean.TextEngine`, which has what a plot
+uses of a typesetter. An engine measures a string at a size, and gives the ascent and the descent.
+It shapes a string as filled outlines, center lines to stroke, or the two
+({name}`PILean.TextShape`).
 
-The style's engine ({name}`PILean.Style.text`) measures every label for the layout. In SVG, the
-text of a native engine is written as `text` elements in the style's font family, so it stays
-selectable and small (a browser's font may run a little wider or narrower than the measurement);
-`Figure.toSvg (outlines := true)` writes the engine's shapes instead. In PNG, text is always the
-engine's shapes, drawn by the rasteriser. The text of an engine that is not native is written as
-shapes in SVG too.
+An engine also has an identity ({name}`PILean.TextEngine.id`). The fingerprint of each figure
+drawn with the engine includes this identity. An engine also tells if its strings are plain text
+that SVG can keep as `text` elements ({name}`PILean.TextEngine.native`).
+
+The engine of the style ({name}`PILean.Style.text`) measures each label for the layout:
+
+* In SVG, the text of a native engine is written as `text` elements in the font family of the
+  style. Thus it stays small, and the reader can select it. The font of a browser can be a little
+  wider or narrower than the measurement. `Figure.toSvg (outlines := true)` writes the shapes of
+  the engine instead.
+* In PNG, text is always the shapes of the engine, drawn by the rasterizer.
+* The text of an engine that is not native is also written as shapes in SVG.
 
 # The Built-in Lettering
 %%%
 tag := "text-lettering"
 %%%
 
-{name}`PILean.TextEngine.lettering` is a single-stroke lettering drawn for PILean: 430 characters
-(ASCII, Latin-1, Greek, scripts, mathematical signs, arrows, typographic punctuation), tabular
-digits, a stroke 78/1000 of the size and never thinner than a pixel. It needs no font file and is
-the default.
+{name}`PILean.TextEngine.lettering` is a single-stroke lettering drawn for PILean. It has 430
+characters: ASCII, Latin-1, Greek, scripts, mathematical signs, arrows and typographic
+punctuation. Its digits are tabular. Its stroke is 78/1000 of the size, and never thinner than a
+pixel. It uses no font file, and it is the default.
 
 ```lean (name := letteringEx)
 #eval TextEngine.lettering.measure "Lean 4" 12
@@ -84,17 +88,21 @@ def lettering : PILeanManual.Drawing where
 tag := "text-engines"
 %%%
 
-Any value of {name}`PILean.TextEngine` can be put into a style
-(`{ Style.light with text := e }`). An engine whose strings are markup sets `native := false`, so
-that its text is never written as SVG text, and names its code and data in `id`, so that the
+You can put each value of {name}`PILean.TextEngine` into a style
+(`{ Style.light with text := e }`). An engine whose strings are markup sets `native := false`.
+Thus its text is never written as SVG text. It names its code and its data in `id`. Thus the
 fingerprint of a figure changes when they change ({name}`PILean.Trust.rendererWith`).
 
-The package `pilean-leantex` (the folder `leantex/` of the repository) is such an engine, backed
-by LeAnTeX: titles, axis and tick labels, legend entries and node labels are LaTeX, formulas in
-`$…$`, typeset on one line and drawn as glyph outlines of New Computer Modern, in SVG (as paths,
-so the picture needs no font) and in PNG. A string LeAnTeX rejects, or one longer than 1,000
-characters, is drawn by the built-in lettering instead; every string is typeset under caps on
-tokens, expansions, nesting and line-breaking work. Its identity names the LeAnTeX commit and the
-SHA-256 of every font file it reads. It is a separate package because LeAnTeX is large and reads
-about 20 MB of fonts at run time: as a dependency of the core it would weigh on every user. See
-{ref "packages"}[Optional Packages] for how to require it; this manual does not depend on it.
+The package `pilean-leantex` (the folder `leantex/` of the repository) is such an engine, with
+LeAnTeX behind it. Titles, axis and tick labels, legend entries and node labels are LaTeX, with
+formulas in `$…$`. They are typeset on one line, and drawn as glyph outlines of New Computer
+Modern in SVG and in PNG. In SVG, the outlines are paths, so the picture does not use a font.
+
+The built-in lettering draws a string that LeAnTeX rejects, or a string of more than 1,000
+characters. Each string is typeset under caps on tokens, expansions, nesting and the work of line
+breaking. The identity of the engine names the LeAnTeX commit and the SHA-256 of each font file
+that it reads.
+
+It is a separate package because LeAnTeX is large and reads about 20 MB of fonts at run time. As
+a dependency of the core, it is a load on each user. Refer to
+{ref "packages"}[Optional Packages] for how to add it. This manual does not depend on it.
