@@ -3,8 +3,8 @@
 `pilean-mathlib` is an optional package beside PILean. It holds what PILean's core cannot say,
 because the core has no real numbers: a specification, over ℝ, of what it means for a plotted
 curve to be near the graph of a function, and theorems that connect PILean's exact computations
-to that specification. It began with one specification, one general theorem and one figure, and now also ties
-PILean's combinatorial diagrams to Mathlib's objects ("Combinatorial objects" below).
+to that specification: one general theorem, and certified plots of six functions with their bounds.
+It also ties PILean's diagrams to Mathlib's objects ("Combinatorial objects" below).
 
 PILean itself has no dependencies, and nobody who uses PILean needs this package. It lives in
 its own folder, requires [Mathlib](https://github.com/leanprover-community/mathlib4) (pinned in

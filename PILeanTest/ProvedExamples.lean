@@ -64,15 +64,22 @@ def provedFunction : Figure where
 /-- The step of the grid is `1/8`. -/
 theorem gridStep_lo_hi : Exact.gridStep lo hi steps = 1 / 8 := by decide +kernel
 
-/-- The figure `provedFunction` has its title and one panel, with the axes `x` and `y` and no
-other setting, whose series are `cubicSeries` and `parabolaSeries` and no other. The points of each are the exact samples converted one by one, and
-nothing else: 25 points, the abscissae the grid `-3/2 + k/8` (`k = 0, …, 24`, from `lo` to `hi`)
-in order, the ordinates the exact values of `cubic` (of `parabola`) there; the conversion is
-`Exact.toPoint`. The statement is about the points the series hold: nothing is said here about
-how they are drawn (`Series.ofExact_draw`, under its hypotheses), about the axes, or about the
-curve between two samples.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure `provedFunction` has its title and one panel. The panel has the axes `x` and `y`
+and no other setting. Its series are `cubicSeries` and `parabolaSeries`, and no other series.
+
+The points of each series are the exact samples, converted one by one, and nothing more:
+
+* There are 25 points.
+* The abscissae are the grid `-3/2 + k/8` (`k = 0, …, 24`, from `lo` to `hi`), in order.
+* The ordinates are the exact values of `cubic` (or of `parabola`) at those abscissae.
+* The conversion is `Exact.toPoint`.
+
+The statement is about the points that the series hold. It says nothing about how they are drawn
+(`Series.ofExact_draw`, under its hypotheses), about the axes, or about the curve between two
+samples.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedFunction_spec :
     provedFunction = ({
       title := "Two polynomials from exact samples"
@@ -131,12 +138,17 @@ def provedData : Figure where
       x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }]
 
-/-- The figure `provedData` has its title and one panel, with its two axes' names and no other
-setting, whose series are a line and markers over the list `residues` and no other. The points of both are the input list converted point for point: as many
-points as given, in the given order, none added, dropped or changed (the integers are recovered
-from the exact points); floating point enters only through `Exact.toFloat`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure `provedData` has its title and one panel. The panel has the names of its two axes
+and no other setting. Its series are a line and markers over the list `residues`, and no other
+series.
+
+The points of the two series are the input list, converted point for point. They have the same
+number of points as the list, in the same order, with no point added, removed or changed. The
+integers can be read back from the exact points. Floating point comes in only through
+`Exact.toFloat`.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedData_spec :
     provedData = ({
       title := "Squares modulo 17"
@@ -180,12 +192,15 @@ def properDivisor (a b : Nat) : Bool := a < b && b % a == 0
 def provedGraph : PILean.Graph :=
   Graph.ofRelation numbers properDivisor toString
 
-/-- The graph is the relation `properDivisor` on `numbers`; its nodes are the numbers 1 to 12
-(as labels, in order), its edges are exactly the pairs of positions whose numbers are related,
-each once, and the layout draws one route for each of them, in order: route `i` has index `i`
-and the ends of the `i`-th edge (a route over several layers is still one route).
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The graph is the relation `properDivisor` on `numbers`:
+
+* Its nodes are the numbers 1 to 12, as labels, in order.
+* Its edges are exactly the pairs of positions whose numbers are related, each one time.
+* The layout draws one route for each edge, in order. Route `i` has index `i` and the ends of the
+  `i`-th edge. A route over more than one layer is still one route.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedGraph_spec (o : Graph.LayeredOptions) (st : Style) :
     numbers = ((List.range 12).map (· + 1) : List Nat) ∧
     (∀ (a b : Nat), properDivisor a b = (a < b && b % a == 0 : Bool)) ∧
@@ -225,12 +240,13 @@ def provedClock : Animation :=
   { width := 200, height := 200, fps := 10, duration := 1, loops := 1, frame := clockFrame,
     text := Style.light.text, fontFamily := Style.light.fontFamily }
 
-/-- The clock is the animation of its size, rate, duration and loop count, drawn with
-`clockFrame`, and frame `i` is that drawing at the time
-`i / 10`: the time the writers pass is the conversion of the exact rational number `i / 10`, and
-both the raster frames and the SVG frames are built from that drawing at that time.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The clock is the animation with its size, rate, duration and loop count, drawn with
+`clockFrame`. Frame `i` is that drawing at the time `i / 10`. The time that the writers give is
+the conversion of the exact rational number `i / 10`. The raster frames and the SVG frames are
+both built from that drawing at that time.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedClock_spec (i : Nat) :
     (∀ (t : Float), clockFrame t = (
       let a := 2 * 3.141592653589793 * t

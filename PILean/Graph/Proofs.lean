@@ -195,7 +195,7 @@ theorem assignLayers_start_size (n : Nat) (es : List (Nat × Nat)) (work : Nat)
     · simp [h0, h]
     · simp [h0, h, fixLayers_size]
 
-/-- After `assignLayers`, every acyclic edge points to a deeper layer. -/
+/-- After `assignLayers`, each acyclic edge points to a deeper layer. -/
 theorem assignLayers_lt (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat)) (work : Nat)
     (group : Array (Option Nat)) (hb : ∀ e ∈ edges, e.1 < n ∧ e.2 < n) :
     ∀ e ∈ acyclicEdges pos edges,

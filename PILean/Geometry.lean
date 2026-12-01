@@ -7,8 +7,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # Plane geometry
 
 Points, affine transforms and axis-aligned boxes in `Float` coordinates. The coordinate system is
-the one of SVG and of raster images: `x` grows to the right, `y` downwards, one unit a pixel
-(or a user unit) at the identity transform.
+that of SVG and of raster images. The value of `x` increases to the right, and `y` increases
+downward. At the identity transform, one unit is one pixel (or one user unit).
 
 ## Main definitions
 
@@ -26,7 +26,7 @@ namespace PILean
 structure Point where
   /-- The abscissa. -/
   x : Float
-  /-- The ordinate (downwards). -/
+  /-- The ordinate (downward). -/
   y : Float
   deriving BEq, Inhabited, Repr
 
@@ -48,7 +48,7 @@ def norm (p : Point) : Float := (p.x * p.x + p.y * p.y).sqrt
 /-- The distance between two points. -/
 def dist (p q : Point) : Float := (p - q).norm
 
-/-- Whether both coordinates are finite (neither infinite nor NaN). -/
+/-- Whether the two coordinates are finite (not infinite and not NaN). -/
 def isFinite (p : Point) : Bool := p.x.isFinite && p.y.isFinite
 
 end Point
@@ -79,7 +79,7 @@ def id : Affine := {}
 def apply (m : Affine) (p : Point) : Point :=
   ⟨m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f⟩
 
-/-- The image of a vector (the translation left out). -/
+/-- The image of a vector, without the translation. -/
 def applyVector (m : Affine) (v : Point) : Point := ⟨m.a * v.x + m.c * v.y, m.b * v.x + m.d * v.y⟩
 
 /-- `m.comp n` applies `n`, then `m`. -/
@@ -97,8 +97,8 @@ def translate (dx dy : Float) : Affine := { e := dx, f := dy }
 /-- The scaling by `sx` and `sy` about the origin. -/
 def scale (sx sy : Float) : Affine := { a := sx, d := sy }
 
-/-- The rotation by `θ` radians about the origin (clockwise on screen, as SVG's `rotate`, since
-`y` points down). -/
+/-- The rotation by `θ` radians about the origin. On the screen, it is clockwise, as the `rotate`
+of SVG, because `y` points down. -/
 def rotate (θ : Float) : Affine :=
   { a := θ.cos, b := θ.sin, c := -θ.sin, d := θ.cos }
 
@@ -113,8 +113,8 @@ def inverse? (m : Affine) : Option Affine :=
     a := m.d / k, b := -m.b / k, c := -m.c / k, d := m.a / k,
     e := (m.c * m.f - m.d * m.e) / k, f := (m.b * m.e - m.a * m.f) / k }
 
-/-- The largest factor by which the transform stretches a length (the larger singular value of
-the linear part): flattening tolerances in device units divide by it. -/
+/-- The largest factor by which the transform stretches a length, that is, the larger singular
+value of the linear part. Flattening tolerances in device units are divided by it. -/
 def maxScale (m : Affine) : Float :=
   let s := (m.a * m.a + m.b * m.b + m.c * m.c + m.d * m.d) / 2
   let t := (((m.a * m.a + m.b * m.b - m.c * m.c - m.d * m.d) / 2) ^ 2 +
@@ -149,20 +149,20 @@ def width (b : Box) : Float := b.x1 - b.x0
 /-- The height. -/
 def height (b : Box) : Float := b.y1 - b.y0
 
-/-- The smallest box containing both. -/
+/-- The smallest box that contains the two boxes. -/
 def union (a b : Box) : Box := ⟨min a.x0 b.x0, min a.y0 b.y0, max a.x1 b.x1, max a.y1 b.y1⟩
 
-/-- The smallest box containing the box and the point. -/
+/-- The smallest box that contains the box and the point. -/
 def add (b : Box) (p : Point) : Box := b.union (ofPoint p)
 
-/-- The box shrunk by `l`, `t`, `r`, `bo` on its four sides. -/
+/-- The box made smaller by `l`, `t`, `r`, `bo` on its four sides. -/
 def inset (b : Box) (l t r bo : Float) : Box := ⟨b.x0 + l, b.y0 + t, b.x1 - r, b.y1 - bo⟩
 
-/-- Whether the point lies in the box, edges included. -/
+/-- Whether the point is in the box, with the edges included. -/
 def contains (b : Box) (p : Point) : Bool :=
   b.x0 ≤ p.x && p.x ≤ b.x1 && b.y0 ≤ p.y && p.y ≤ b.y1
 
-/-- The smallest box containing every point, `none` for none. -/
+/-- The smallest box that contains all points, or `none` if there are no points. -/
 def ofPoints (ps : Array Point) : Option Box :=
   ps.foldl (init := none) fun acc p => some (match acc with | none => ofPoint p | some b => b.add p)
 

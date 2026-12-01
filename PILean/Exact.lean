@@ -75,8 +75,8 @@ theorem grid_getElem (lo hi : Rat) (n k : Nat) (h : k < (grid lo hi n).length) :
 theorem gridStep_eq (lo hi : Rat) (n : Nat) (hn : 0 < n) : gridStep lo hi n = (hi - lo) / n := by
   rw [gridStep, Nat.max_eq_left hn]
 
-/-- For `0 < n` the `k`-th grid point is `lo + k · (hi - lo) / n` (for every `k`; the grid
-uses `k ≤ n`). -/
+/-- For `0 < n`, the `k`-th grid point is `lo + k · (hi - lo) / n`. This is true for each `k`,
+and the grid uses `k ≤ n`. -/
 theorem gridPoint_eq (lo hi : Rat) (n k : Nat) (hn : 0 < n) :
     gridPoint lo hi n k = lo + k * ((hi - lo) / n) := by
   rw [gridPoint, gridStep_eq lo hi n hn]
@@ -98,8 +98,8 @@ theorem gridPoint_succ (lo hi : Rat) (n k : Nat) :
   push_cast
   grind
 
-/-- A pair is an exact sample exactly when its first part is a point of the grid and its second
-part is the value of `f` there. -/
+/-- A pair is an exact sample exactly when its first part is a point of the grid, and its
+second part is the value of `f` at that point. -/
 theorem mem_samples (f : Rat → Rat) (lo hi : Rat) (n : Nat) (p : Rat × Rat) :
     p ∈ samples f lo hi n ↔ p.1 ∈ grid lo hi n ∧ p.2 = f p.1 := by
   simp only [samples, List.mem_map]

@@ -29,8 +29,8 @@ def apiAllowList : Array (Name × String) := #[]
 /-- The reason given for an instance whose last name component starts with `inst`, the form of
 the names Lean gives an anonymous `instance` or one from a `deriving` clause. -/
 def anonymousInstanceReason : String :=
-  "an instance with a name of the form Lean gives an anonymous instance or one from a deriving \
-  clause; its class and type, shown above, say what it is."
+  "an instance with a name of the form that Lean gives to an anonymous instance or to an \
+  instance from a deriving clause. Its class and type, shown above, tell what it is."
 
 /-- Why `n` may lack a docstring, if it may: it is on `apiAllowList`, or it is an instance whose
 last name component starts with `inst` (whether Lean or a person gave it that name). -/

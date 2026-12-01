@@ -103,8 +103,13 @@ import PILean.Version
 /-!
 # PILean
 
-A pure-Lean image library: colours, geometry, paths, images, a rasteriser with paints and
-compositing, PNG and SVG output, plots, plane figures, graphs, and diagrams of combinatorial
-objects and orders drawn from their data (`PILean.Diagram`). See `README.md` and
-`docs/DESIGN.md`.
+An image library written only in Lean. It has these parts:
+
+* colors, geometry, paths and images
+* a rasterizer with paints and compositing
+* PNG and SVG output
+* plots, plane figures and graphs
+* diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`).
+
+Refer to `README.md` and `docs/DESIGN.md`.
 -/

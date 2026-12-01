@@ -73,7 +73,8 @@ theorem ofRelation_nodes_size {α : Type} (nodes : List α) (r : α → α → B
     (ofRelation nodes r label directed).nodes.size = nodes.length := by
   simp [ofRelation]
 
-/-- A pair of positions is an edge exactly when both name input nodes and those are related. -/
+/-- A pair of positions is an edge exactly when the two positions name input nodes, and those
+nodes are related. -/
 theorem mem_relationPairs {α : Type} (nodes : List α) (r : α → α → Bool) (i j : Nat) :
     (i, j) ∈ relationPairs nodes r ↔
       ∃ a b, nodes[i]? = some a ∧ nodes[j]? = some b ∧ r a b = true := by
@@ -91,7 +92,7 @@ theorem mem_relationPairs {α : Type} (nodes : List α) (r : α → α → Bool)
     have hj : j < nodes.length := (List.getElem?_eq_some_iff.1 hb).1
     exact ⟨i, hi, j, ⟨hj, by simp [relHolds, ha, hb, hab]⟩, rfl, rfl⟩
 
-/-- Each pair is an edge once. -/
+/-- Each pair is an edge one time. -/
 theorem relationPairs_nodup {α : Type} (nodes : List α) (r : α → α → Bool) :
     (relationPairs nodes r).Nodup := by
   unfold relationPairs
@@ -143,9 +144,9 @@ theorem fit_ends (l : Layout) (margin : Float) :
   unfold Layout.fit
   split <;> simp [Layout.translate, Array.map_map, Function.comp_def]
 
-/-- The routes of the layered layout are the valid edges with their ends, in order: one route
-for each valid edge, by index. A long edge is one route whose `points` pass through its dummy
-nodes. -/
+/-- The routes of the layered layout are the valid edges with their ends, in order. There is one
+route for each valid edge, by index. A long edge is one route whose `points` go through its
+dummy nodes. -/
 theorem layout_edge_endpoints (g : Graph) (o : LayeredOptions) (st : Style) :
     (g.layout o st).edges.map (fun e => (e.index, e.src, e.dst)) =
       g.validEdges.map (fun (i, e) => (i, e.src, e.dst)) := by
@@ -163,8 +164,8 @@ theorem layout_edge_endpoints (g : Graph) (o : LayeredOptions) (st : Style) :
     · intro i h1 h2
       simp [routeOne_index, (routeOne_ends _ _ _ _).1, (routeOne_ends _ _ _ _).2]
 
-/-- The layout draws its edges as the shapes of its routes (and a bundled layout the stems and
-arrowheads of its ports). -/
+/-- The layout draws its edges as the shapes of its routes. A bundled layout also draws the stems
+and the arrowheads of its ports. -/
 theorem Layout.draw_edges (l : Layout) (st : Style) :
     l.draw st = .group (#[.path (Canvas.rect 0 0 l.width l.height) (some (.solid st.background))
       none] ++ l.clusters.map (·.draw st) ++ l.edges.map (·.draw st) ++
@@ -199,7 +200,8 @@ theorem layout_edges_of_valid (g : Graph) (o : LayeredOptions) (st : Style)
     simp [indexedEdges]
 
 /-- The routes drawn for the graph of a relation are exactly the related pairs of nodes, in
-order, each once: route `i` has index `i` and the ends of the `i`-th pair of `relationPairs`. -/
+order, each one time. Route `i` has index `i` and the ends of the `i`-th pair of
+`relationPairs`. -/
 theorem ofRelation_layout_edges {α : Type} (nodes : List α) (r : α → α → Bool)
     (label : α → String) (directed : Bool) (o : LayeredOptions) (st : Style) :
     ((ofRelation nodes r label directed).layout o st).edges.toList.map

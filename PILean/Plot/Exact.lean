@@ -93,9 +93,9 @@ theorem runs_length {α : Type} (xs : List (Option α)) (cur : List α) :
       · exact ih [] r hr
     | some a => exact ih (a :: cur)
 
-/-- The values in the runs are some of the values of the list, in order: nothing is added and
-nothing is reordered. (Which values are left out is not part of this statement: by its
-definition `runs` drops a value that stands alone between two missing ones or at an end.) -/
+/-- The values in the runs are some of the values of the list, in order. Nothing is added, and
+the order does not change. This statement does not tell which values are left out. By its
+definition, `runs` removes a value that stands alone between two missing values or at an end. -/
 theorem runs_sublist {α : Type} (xs : List (Option α)) (cur : List α) :
     (runs xs cur).flatten.Sublist (cur.reverse ++ xs.reduceOption) := by
   induction xs generalizing cur with
@@ -230,8 +230,8 @@ theorem scatterOfSamples_points (label : String) (ps : List (Rat × Rat)) (c : O
     (r : Option Float) : (scatterOfSamples label ps c r).points = (ps.map Exact.toPoint).toArray :=
   rfl
 
-/-- Every point of an exact function series is a converted exact sample `(x, f x)` with `x` on
-the grid, and only those, in order. -/
+/-- The points of an exact function series are the converted exact samples `(x, f x)` with `x` on
+the grid, in order, and no other points. -/
 theorem ofExact_points (label : String) (f : Rat → Rat) (lo hi : Rat) (n : Nat) (c : Option Rgba)
     (d : Array Float) :
     (ofExact label f lo hi n c d).points =
@@ -257,9 +257,9 @@ theorem ofExact_size (label : String) (f : Rat → Rat) (lo hi : Rat) (n : Nat) 
     (d : Array Float) : (ofExact label f lo hi n c d).points.size = n + 1 := by
   simp [ofExact, ofSamples, Series.points, Exact.samples, Exact.grid_length]
 
-/-- The drawing of a line through exact points. If every converted point has a position on the
-panel, the picture is one polyline through the positions of exactly those points, in order (none
-for fewer than two points), drawn in one line style. -/
+/-- The drawing of a line through exact points. If each converted point has a position on the
+panel, the picture is one polyline through the positions of exactly those points, in order. The
+polyline is drawn in one line style. For fewer than two points, there is no polyline. -/
 theorem ofSamples_draw (st : Style) (l : PanelLayout) (label : String) (ps : List (Rat × Rat))
     (c : Option Rgba) (d : Array Float) (index : Nat)
     (h : ∀ p ∈ ps, (l.pos (Exact.toPoint p)).isSome) :
@@ -280,9 +280,9 @@ theorem ofSamples_draw (st : Style) (l : PanelLayout) (label : String) (ps : Lis
     obtain ⟨q, hq, rfl⟩ := hp
     exact h q hq
 
-/-- The drawing of an exact function series: when every converted sample has a position, one
-polyline through the positions of exactly the exact samples, in order (a single point, `n = 0`,
-draws nothing). -/
+/-- The drawing of an exact function series. When each converted sample has a position, the
+drawing is one polyline through the positions of exactly the exact samples, in order. A single
+point (`n = 0`) draws nothing. -/
 theorem ofExact_draw (st : Style) (l : PanelLayout) (label : String) (f : Rat → Rat)
     (lo hi : Rat) (n : Nat) (c : Option Rgba) (d : Array Float) (index : Nat)
     (h : ∀ p ∈ Exact.samples f lo hi n, (l.pos (Exact.toPoint p)).isSome) :
@@ -315,14 +315,14 @@ theorem scatterOfSamples_draw (st : Style) (l : PanelLayout) (label : String)
   refine ⟨col, rad, e.trans ?_⟩
   simp [List.map_toArray, Function.comp_def]
 
-/-- The integer points are recovered from the exact points: nothing is added, dropped or
-reordered by the exact layer. -/
+/-- The integer points can be read back from the exact points. The exact layer does not add,
+remove or reorder a point. -/
 theorem ofIntPairs_recover (ps : List (Int × Int)) :
     (ps.map Exact.ofIntPair).map (fun q => (q.1.num, q.2.num)) = ps := by
   simp [Exact.ofIntPair, Function.comp_def]
 
-/-- The points of a line through integer data are the data converted one by one, in order: as
-many as given, none added or dropped. -/
+/-- The points of a line through integer data are the data, converted one by one, in order. The
+line has the same number of points as the data, with no point added or removed. -/
 theorem ofIntPoints_points (label : String) (ps : List (Int × Int)) (c : Option Rgba)
     (d : Array Float) :
     (ofIntPoints label ps c d).points =

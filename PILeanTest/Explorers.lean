@@ -72,13 +72,18 @@ def cayleyFrame (n a : Nat) : ExplorerFrame := ExplorerFrame.ofPlane (cayleyDiag
 def cayleyExplorer : Explorer := Explorer.family₂ moduli generators cayleyFrame
 
 /-- **The Cayley graphs, frame by frame.** The explorer is the family of the frames of
-`cayleyDiagram n a` over the grid `n = 5, …, 12`, `a = 1, …, 4` (the parameters named `n` and
-`a`), each value written as its number, the frame of `(n, a)` the plane figure of `cayleyDiagram n a`; at every point of the grid the
-diagram draws the Cayley graph faithfully (`CommDiagram.Faithful`: arrows, labels, objects, every
-mark), its title names `ℤ/n` and `a`, its elements are named by their numbers, and the drawn arrows join exactly the pairs
-`(g, g + a mod n)` for `g < n` (each pair once for an involution).
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+`cayleyDiagram n a` over the grid `n = 5, …, 12`, `a = 1, …, 4`. The parameters are named `n` and
+`a`, and each value is written as its number. The frame of `(n, a)` is the plane figure of
+`cayleyDiagram n a`. At each point of the grid:
+
+* The diagram draws the Cayley graph faithfully (`CommDiagram.Faithful`: arrows, labels, objects,
+  each mark).
+* Its title names `ℤ/n` and `a`, and its elements are named by their numbers.
+* The drawn arrows join exactly the pairs `(g, g + a mod n)` for `g < n`. For an involution, each
+  pair is joined one time.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem cayleyExplorer_spec :
     moduli = ({
       name := "n", values := #[5, 6, 7, 8, 9, 10, 11, 12],
@@ -158,14 +163,18 @@ def latticeFrame (x y : Rat) : ExplorerFrame := ExplorerFrame.ofPlane (latticeDi
 def latticeExplorer : Explorer := Explorer.family₂ periodX periodY latticeFrame
 
 /-- **The lattices, frame by frame.** The explorer is the family of the frames of
-`latticeDiagram x y` over the grid `x = 0, 1/4, 1/2, 3/4`, `y = 1/2, 3/4, 1` (the parameters
-named `x` and `y`), each value written as its number, the frame of `(x, y)` the plane figure of `latticeDiagram x y`; at every point of
-the grid the periods are independent, the diagram draws the lattice faithfully
-(`PlaneLattice.Faithful`: the dots are the points `m ω₁ + n ω₂` of the window among the
-candidates, in order, the parallelogram and the axes the builder's, nothing else) and its title
-names the second period.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+`latticeDiagram x y` over the grid `x = 0, 1/4, 1/2, 3/4`, `y = 1/2, 3/4, 1`. The parameters are
+named `x` and `y`, and each value is written as its number. The frame of `(x, y)` is the plane
+figure of `latticeDiagram x y`. At each point of the grid:
+
+* The periods are independent.
+* The diagram draws the lattice faithfully (`PlaneLattice.Faithful`). The dots are the points
+  `m ω₁ + n ω₂` of the window among the candidates, in order. The parallelogram and the axes are
+  the marks of the builder. Nothing more is drawn.
+* Its title names the second period.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem latticeExplorer_spec :
     periodX = ({
       name := "x", values := #[0, 1 / 4, 1 / 2, 3 / 4], label := toString } : ExplorerParam Rat) ∧
