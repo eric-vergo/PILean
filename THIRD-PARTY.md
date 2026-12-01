@@ -47,6 +47,11 @@ They require [Verso](https://github.com/leanprover/verso) and
 also Verso Blueprint (its source files state the Apache License 2.0), each from a fork at a fixed
 commit named in the lakefiles; none of their code is copied into this repository.
 
+The published manual (the `gh-pages` branch) also holds the files that Verso adds to each site it
+generates: KaTeX with its fonts, Popper, Tippy, and the search box with its own notices
+(`-verso-search/licenses.md` in the site). They come from the Verso fork named in
+`manual/lakefile.lean`, under their own licenses, and are not in this repository's tree.
+
 ## PILean's own test data
 
 `PILeanTest/png/*.png` and `manifest.txt` are PILean's own files, written by

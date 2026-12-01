@@ -27,6 +27,7 @@ same everywhere.
 | **Logarithmic axis** — `n³`, `2ⁿ`, `n!` (`log-axis`) | ![](log-axis.svg) | ![](log-axis-dark.svg) |
 | **Small multiples** — four panels sharing both axes (`small-multiples`) | ![](small-multiples.svg) | ![](small-multiples-dark.svg) |
 | **Awkward data** — no data, a constant, huge values, NaN and ∞ (`awkward-data`) | ![](awkward-data.svg) | ![](awkward-data-dark.svg) |
+| **Equal axes** — a unit circle and its inscribed regular hexagon, one scale on both axes, a horizontal band `\|y\| ≤ 1/2` and a vertical band `x ≥ 1/2` (`equal-axes`) | ![](equal-axes.svg) | ![](equal-axes-dark.svg) |
 
 The PNG of each figure has the same name with `.png`.
 
@@ -41,6 +42,8 @@ the vector canvas; colours by role from `Style.plane`, light and dark (`-dark`).
 | **Two disks and a chord** — closed disks of radius `√(3 + φ)` about `±1`, the chord from `−E` to `E` (`E = ζ − ζ²`), `E` on the left circle and in its colour, `−E` on the right one and in its, the circles' crossings `±(ζ − ζ⁴)` as rings, a mark for a turn of 72° clockwise; every point exact in ℤ[ζ₅], and `disks_spec` says which item is which and checks each recorded incidence by exact arithmetic in ℚ(√5) (`plane-disks`) | ![](plane-disks.svg) | ![](plane-disks-dark.svg) |
 | **The elements** — a line and a ray clipped to the frame, a dashed circle, an arc with an arrowhead, a sector, a regular pentagon, a tinted triangle, a polyline, arrows, angle marks both ways, labels on four sides of a point (`plane-constructions`) | ![](plane-constructions.svg) | ![](plane-constructions-dark.svg) |
 | **Exact points of ℤ[ζ₅]** — the unit steps `ζʲ` and a window disk; the steps in the window are decided exactly in ℚ(√5), and `zetaSteps_spec` says where each point is drawn (`plane-exact`) | ![](plane-exact.svg) | ![](plane-exact-dark.svg) |
+| **The reference figure** — two disks of radius `√(3 + φ)` about `±1` as outlines, their lens as a region with a strong outline, the chord from `−E` to `E` in three pieces of three role colours, every point exact in ℤ[ζ₅]; also drawn at a narrow width of 360 pixels (`plane-reference`, `plane-reference-narrow`) | ![](plane-reference.svg) | ![](plane-reference-dark.svg) |
+| **A graph among other geometry** — vertices at given exact points, a window disk over some of them, each vertex clear of the disk's boundary (`plane-graph`) | ![](plane-graph.svg) | ![](plane-graph-dark.svg) |
 
 ## Graphs
 
@@ -54,6 +57,9 @@ text as shapes) show the same picture. Each is written light and dark (`-dark`).
 | **A module graph of 120 nodes** — layers, long edges as straight runs of dummy nodes (`modules`) | ![120 modules, SVG](graph-modules.svg) | ![120 modules, PNG](graph-modules.png) |
 | **A ring of seven nodes** — the circular layout of an undirected graph (`ring`) | ![ring, SVG](graph-ring.svg) | ![ring, PNG](graph-ring.png) |
 | **A tree** — the tree layout (`tree`) | ![tree, SVG](graph-tree.svg) | ![tree, PNG](graph-tree.png) |
+| **The compiler, bundled** — the same graph with bundled orthogonal edges (`compiler-bundled`) | ![compiler bundled, SVG](graph-compiler-bundled.svg) | ![compiler bundled, PNG](graph-compiler-bundled.png) |
+| **120 modules, bundled** — the module graph with bundled orthogonal edges (`modules-bundled`) | ![modules bundled, SVG](graph-modules-bundled.svg) | ![modules bundled, PNG](graph-modules-bundled.png) |
+| **Given positions** — a hub and a ring of four at fixed points, with edges bent around the nodes they would cross (`fixed`) | ![fixed, SVG](graph-fixed.svg) | ![fixed, PNG](graph-fixed.png) |
 
 `graph-build`, among the animations below, is the compiler graph appearing layer by layer.
 
@@ -81,6 +87,22 @@ theorem of its kind that the drawn parts are exactly the parts of the data
 | **Dyck path** — UUDUUDDDUD (`diagram-dyck`) | ![](diagram-dyck.svg) | ![](diagram-dyck-dark.svg) |
 | **Ferrers board** — of (4, 3, 1) (`diagram-ferrers`) | ![](diagram-ferrers.svg) | ![](diagram-ferrers-dark.svg) |
 
+## Diagrams of algebra
+
+Drawn by `PILean.Diagram` (`PILeanTest/AlgebraDiagrams.lean`). Each has a specification that
+writes out its arrows, labels or cells; the package `pilean-mathlib` states them against Mathlib's
+categories and groups ([`mathlib/README.md`](../mathlib/README.md)).
+
+| Figure | Light | Dark |
+|---|---|---|
+| **A commutative square** — the square of reductions (`diagram-square`) | ![](diagram-square.svg) | ![](diagram-square-dark.svg) |
+| **A short exact sequence** (`diagram-exact`) | ![](diagram-exact.svg) | ![](diagram-exact-dark.svg) |
+| **A commutative cube** — the cube of reductions (`diagram-reduction-cube`) | ![](diagram-reduction-cube.svg) | ![](diagram-reduction-cube-dark.svg) |
+| **A 2-cell** — two functors and a natural transformation (`diagram-two-cell`) | ![](diagram-two-cell.svg) | ![](diagram-two-cell-dark.svg) |
+| **Cayley table** — of `S₃`, a colour for each element (`diagram-cayley-table`) | ![](diagram-cayley-table.svg) | ![](diagram-cayley-table-dark.svg) |
+| **Cayley graph** — of `S₃` for the generators `(1 2)` and `(1 2 3)`, a colour for each generator (`diagram-cayley-graph`) | ![](diagram-cayley-graph.svg) | ![](diagram-cayley-graph-dark.svg) |
+| **Quiver** — with its dimension vector (`diagram-quiver`) | ![](diagram-quiver.svg) | ![](diagram-quiver-dark.svg) |
+
 ## Plots, grids and lattices
 
 Drawn from plain data by `PILean.Diagram` (`PILeanTest/NumberDiagrams.lean`); each has a
@@ -95,6 +117,8 @@ The package `pilean-mathlib` draws the same kinds, with theorems in Mathlib's te
 | **A sieve** — 1, …, 100 in rows of ten, the 25 primes marked (`diagram-sieve`) | ![](diagram-sieve.svg) | ![](diagram-sieve-dark.svg) |
 | **Gaussian primes** — a + bi with \|a\|, \|b\| ≤ 4, the 32 primes in colour (`diagram-gaussian-primes`) | ![](diagram-gaussian-primes.svg) | ![](diagram-gaussian-primes-dark.svg) |
 | **A skew lattice** — ℤ(3/2, 1/2) + ℤ(1/2, 3/2) with its fundamental parallelogram (`diagram-skew-lattice`) | ![](diagram-skew-lattice.svg) | ![](diagram-skew-lattice-dark.svg) |
+| **Zeros and poles** — of `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`, the multiplicity `2` written beside `1/2`; the multiplicities are checked by the kernel in Gaussian rational arithmetic (`diagram-zeros-poles`, `PILeanTest/ComplexDiagrams.lean`) | ![](diagram-zeros-poles.svg) | ![](diagram-zeros-poles-dark.svg) |
+| **Domain colouring** — the same `f`, painted in floating point; an illustration (`@[figure illustration]`) with no theorem, PNG only (`domain-colouring`) | ![](domain-colouring.png) | |
 
 ## Animations
 
@@ -120,6 +144,8 @@ sheet the build writes for print (every key's still with its caption).
 | **Turns about two centres** (`motion-two-centres`) | ![](motion-two-centres.svg) | ![](motion-two-centres-keys.svg) |
 | **A fifth of a turn** (`motion-fifth`) | ![](motion-fifth.svg) | ![](motion-fifth-keys.svg) |
 | **Two frames on one clock**, two panels (`motion-panels`) | ![](motion-panels.svg) | ![](motion-panels-keys.svg) |
+| **Rings that announce each turn** — a triangle turned a quarter about `A`, then about `B`, then slid down, a ring marking the centre of each turn before it (`motion-announce`) | ![](motion-announce.svg) | ![](motion-announce-keys.svg) |
+| **The same, as a panel** — `motion-announce` beside a point turned alike, on one clock (`motion-panels-announce`) | ![](motion-panels-announce.svg) | ![](motion-panels-announce-keys.svg) |
 
 ## Raster pictures
 
@@ -128,6 +154,14 @@ Drawn directly with `PILean.Raster.Draw` (`PILeanTest/Examples.lean`, `rasters`)
 | Picture | PNG |
 |---|---|
 | **Cards with drop shadows** — `Path.roundedRect` filled over `Draw.dropShadow` (a Gaussian blur of its coverage), one card with a diagonal gradient, mixed in sRGB (`shadow-cards`) | ![](shadow-cards.png) |
+
+## PDF
+
+Five pictures are also kept as one-page vector PDFs, which `lake test` compares byte for byte and
+checks with `Pdf.check` (`PILeanTest/Pdf.lean`): [`function-plot.pdf`](function-plot.pdf),
+[`plane-constructions.pdf`](plane-constructions.pdf), [`diagram-young.pdf`](diagram-young.pdf),
+[`graph-tree.pdf`](graph-tree.pdf) and [`pdf-sampler.pdf`](pdf-sampler.pdf) (a sampler of the PDF
+writer's features, with an even-odd star).
 
 ## Pictures with a theorem
 
