@@ -23,21 +23,29 @@ namespace PILeanManual.Plots
 open PILean PILean.Plot
 ```
 
-A plot is a {name}`PILean.Plot.Figure`: a size (640 × 400 pixels by default), a title, a
-{name}`PILean.Style`, and {name}`PILean.Plot.Panel`s in a grid of `columns`. A panel has a title,
-two {name}`PILean.Plot.Axis` values, a list of {name}`PILean.Plot.Series` drawn in order, and
-{name}`PILean.Plot.Annotation`s drawn over them. {name}`PILean.Plot.Figure.draw` lays the figure
-out as a drawing on the canvas; {name}`PILean.Plot.Figure.toSvg` and
-{name}`PILean.Plot.Figure.toPng` write the same drawing.
+A plot is a {name}`PILean.Plot.Figure`. It has a size (640 × 400 pixels by default), a title, a
+{name}`PILean.Style`, and {name}`PILean.Plot.Panel`s in a grid of `columns`. A panel has these
+parts:
 
-The layout: the title, then the legend (drawn when more than one series has a label: one row of
-swatches and labels, wrapped when long), then the grid of panels. The room for tick labels and axis
-labels comes from measured text; plot areas have whole-pixel edges and one-pixel lines sit on
-pixel centres. The data keep {name}`PILean.Style.plotPadding` from the frame at each end, so
-curves and markers never touch it.
+* a title
+* two {name}`PILean.Plot.Axis` values
+* a list of {name}`PILean.Plot.Series`, drawn in order
+* {name}`PILean.Plot.Annotation`s, drawn over the series.
 
-Every figure on this page is the declaration shown above it, drawn when the manual was built, in
-the style of the page's theme.
+{name}`PILean.Plot.Figure.draw` makes the layout of the figure as a drawing on the canvas.
+{name}`PILean.Plot.Figure.toSvg` and {name}`PILean.Plot.Figure.toPng` write the same drawing.
+
+The layout has the title first, then the legend, then the grid of panels. The legend is drawn
+when more than one series has a label. It is one row of swatches and labels, and it wraps when
+it is long.
+
+PILean measures the text to get the space for the tick labels and the axis labels. The edges of
+plot areas are on whole pixels, and lines of one pixel are on the centers of pixels. The data
+stay {name}`PILean.Style.plotPadding` away from the frame at each end. Thus curves and markers
+never touch the frame.
+
+Each figure on this page is the declaration above it. The figure was drawn when the manual was
+built, in the style of the theme of the page.
 
 # Kinds of Series
 %%%
@@ -49,8 +57,8 @@ tag := "plot-kinds"
 tag := "plot-line"
 %%%
 
-{name}`PILean.Plot.Series.line` joins points in order, optionally with `markers` and a `dash`
-pattern. Each series takes the next palette colour unless it names one.
+{name}`PILean.Plot.Series.line` connects points in order. It can also have `markers` and a
+`dash` pattern. Each series uses the next color of the palette, unless the series names a color.
 
 ```lean
 /-- Two sequences as lines. -/
@@ -73,8 +81,8 @@ def lines : Figure where
 tag := "plot-markers"
 %%%
 
-With `markers := true` every point gets a marker with a ring of the page colour. Annotations
-mark single points or reference lines.
+With `markers := true`, each point has a marker with a ring in the color of the page.
+Annotations mark single points or reference lines.
 
 ```lean
 /-- The number of steps of the Collatz map that bring `n` to 1 (at most 1000 steps). -/
@@ -143,8 +151,9 @@ def scatter : Figure where
 tag := "plot-step"
 %%%
 
-{name}`PILean.Plot.Series.step` draws a step function through its points; the value changes after
-each point (`.post`, the default), before it (`.pre`) or half-way (`.mid`).
+{name}`PILean.Plot.Series.step` draws a step function through its points. The value changes
+after each point (`.post`, the default), before each point (`.pre`) or at the halfway position
+(`.mid`).
 
 ```lean
 /-- The number of primes up to `n`, by trial division. -/
@@ -172,8 +181,8 @@ def primes : Figure where
 tag := "plot-area"
 %%%
 
-{name}`PILean.Plot.Series.area` fills the region between a line and a `base` value (0 by default),
-at the style's {name}`PILean.Style.areaOpacity`, and draws the line.
+{name}`PILean.Plot.Series.area` fills the region between a line and a `base` value (0 by
+default), at the {name}`PILean.Style.areaOpacity` of the style. It also draws the line.
 
 ```lean
 /-- A damped oscillation over its baseline. -/
@@ -195,8 +204,8 @@ def area : Figure where
 tag := "plot-band"
 %%%
 
-{name}`PILean.Plot.Series.band` fills between two curves over the same abscissae ("fill
-between"), optionally with a middle line.
+{name}`PILean.Plot.Series.band` fills the region between two curves over the same abscissae
+("fill between"). It can also have a middle line.
 
 ```lean
 /-- The abscissae of the band. -/
@@ -225,8 +234,8 @@ def band : Figure where
 tag := "plot-bars"
 %%%
 
-{name}`PILean.Plot.Series.bars` puts bars on a categorical horizontal axis: the categories, and one
-array of values per group, side by side.
+{name}`PILean.Plot.Series.bars` puts bars on a categorical horizontal axis. It has the
+categories, and one array of values for each group. The groups are side by side.
 
 ```lean
 /-- Three groups of five values. -/
@@ -248,7 +257,7 @@ def groupedBars : Figure where
 tag := "plot-stacked"
 %%%
 
-With `stacked := true` the groups are stacked; negative values stack below the baseline.
+With `stacked := true`, the groups are stacked. Negative values stack below the baseline.
 
 ```lean
 /-- Income and grants above the line, costs below. -/
@@ -271,8 +280,9 @@ tag := "plot-histogram"
 %%%
 
 {name}`PILean.Plot.Series.histogram` counts values in bins of a nice width
-({name}`PILean.Plot.histogramBins`: near `(max - min) / k`, `k` the given number of bins or
-`⌈√n⌉` clamped to 5 to 60), as counts or, with `density := true`, as a density.
+({name}`PILean.Plot.histogramBins`). The width is near `(max - min) / k`. Here `k` is the given
+number of bins, or `⌈√n⌉` clamped to 5 to 60. The histogram shows counts, or a density with
+`density := true`.
 
 ```lean
 /-- Approximately normal numbers: the sum of twelve uniforms, less six. -/
@@ -298,14 +308,17 @@ def histogram : Figure where
 tag := "plot-function"
 %%%
 
-{name}`PILean.Plot.Series.function` plots a `Float → Float` function on an interval, sampled for
-the picture by {name}`PILean.Plot.sampleFunction`: 64 pieces, each halved while its midpoint is
-more than a quarter pixel off the chord or it is wider than 8 pixels, down to 14 halvings and
-within 6000 evaluations. Values far outside the visible range are clamped first, so a pole does
-not draw the refinement out of sight; a piece at full depth whose ends are more than two pixels
-apart is taken for a jump and breaks the curve. When the vertical domain is not given, the
-automatic range leaves out the extreme 2 % of the samples at each end if they lie far beyond the
-rest.
+{name}`PILean.Plot.Series.function` plots a `Float → Float` function on an interval.
+{name}`PILean.Plot.sampleFunction` takes the samples for the picture. It starts with 64 pieces.
+It cuts a piece in half while the midpoint of the piece is more than a quarter pixel from the
+chord. It also cuts a piece in half while the piece is wider than 8 pixels. It cuts a piece in half 14 times at most,
+and it uses 6000 evaluations at most.
+
+The sampler first clamps values that are far outside the visible range. Thus a pole does not
+move the refinement out of view. A piece at full depth can have ends that are more than two pixels
+apart. The sampler takes such a piece as a jump and breaks the curve. If you do not give the
+vertical domain, the automatic range can leave out the extreme 2 % of the samples at each end.
+It does this only if those samples are far from the other samples.
 
 ```lean
 /-- π, for the interval. -/
@@ -326,16 +339,17 @@ def poles : Figure where
 :::figure PILeanManual.Plots.poles (alt := "The tangent with its branches separated at the poles, the hyperbola 1/x in two branches, and a staircase floor(x)/2, all between -4 and 4.")
 :::
 
-The sampler is tested (refinement, poles, jumps, undefined regions), not proved; such a plot has
-no theorem. Where the statement "these are exactly the values of this function on this grid"
-matters, use an exact series ({ref "plot-exact"}[Exact Functions]).
+The sampler is tested (refinement, poles, jumps, undefined regions), not proved. Such a plot has
+no theorem. If the statement "these are exactly the values of this function on this grid" is
+important, use an exact series ({ref "plot-exact"}[Exact Functions]).
 
 ## Error Bars
 %%%
 tag := "plot-errorbars"
 %%%
 
-{name}`PILean.Plot.Series.errorBars` draws points with vertical bars, `(below, above)` for each.
+{name}`PILean.Plot.Series.errorBars` draws points with vertical bars. Each point has a pair
+`(below, above)`.
 
 ```lean
 /-- Measurements with error bars and a fitted line. -/
@@ -361,10 +375,10 @@ tag := "plot-exact"
 %%%
 
 {name}`PILean.Plot.Series.ofExact` plots a function on the rational numbers, `f : Rat → Rat`,
-through its exact samples on a grid: the `n + 1` points `(x, f x)` with
-`x = lo + k (hi - lo) / n` for `k = 0, …, n`, each coordinate converted to a floating-point number
-by {name}`PILean.Exact.toFloat`. It is a line through those points and nothing else; between two
-samples the picture is a straight segment.
+through its exact samples on a grid. The samples are the `n + 1` points `(x, f x)` with
+`x = lo + k (hi - lo) / n` for `k = 0, …, n`. {name}`PILean.Exact.toFloat` converts each
+coordinate to a floating-point number. The series is a line through those points and nothing
+more. Between two samples, the picture is a straight segment.
 
 ```lean
 /-- A cubic, exactly. -/
@@ -383,11 +397,10 @@ def exactCubic : Figure where
 :::figure PILeanManual.Plots.exactCubic (alt := "A cubic curve from (-2, -4) through a local maximum near (-0.8, 1.1) and a local minimum near (0.8, -1.1) to (2, 4), with a marker at each of its 25 samples.")
 :::
 
-The library proves what such a series holds: {name}`PILean.Plot.Series.ofExact_points` says its
-points are the exact samples converted one by one, and the grid and sample theorems of
+The library proves what such a series contains. {name}`PILean.Plot.Series.ofExact_points` says
+that its points are the exact samples, converted one by one. The grid and sample theorems of
 {api}`PILean.Exact` say what the samples are. {ref "proofs"}[What a Picture Proves] has the
-statements and the
-pictures of the gallery that carry them.
+statements, and the pictures of the gallery that have them.
 
 ```lean (name := exactEx)
 #eval Exact.grid (-2) 2 4
@@ -404,9 +417,9 @@ tag := "plot-exact-data"
 %%%
 
 {name}`PILean.Plot.Series.ofIntPoints` and {name}`PILean.Plot.Series.scatterOfIntPoints` plot a
-list of integer points as a line or as markers, point for point: as many points as given, in the
-given order, none added or dropped (the theorems are {name}`PILean.Plot.Series.ofIntPoints_points`
-and {name}`PILean.Plot.Series.ofIntPairs_recover`).
+list of integer points as a line or as markers, point for point. The plot has the same number
+of points as the list, in the same order, with no point added or removed. The theorems are
+{name}`PILean.Plot.Series.ofIntPoints_points` and {name}`PILean.Plot.Series.ofIntPairs_recover`.
 
 ```lean
 /-- `k² mod 13` for `k = 0, …, 26`, as integer pairs. -/
@@ -431,13 +444,17 @@ def residues : Figure where
 tag := "plot-axes"
 %%%
 
-A linear axis takes ticks at 1, 2 or 5 times a power of ten ({name}`PILean.Plot.niceTicks`), as
-many as the axis length calls for ({name}`PILean.Style.tickDensity` on 400 pixels), with minor
-ticks; a domain from the data is widened to whole ticks, a given `domain` is kept. A logarithmic
-axis (`scale := .log`) takes decades, thinned when there are many, with 2 to 9 times each as minor
-ticks; values at or below zero have no position on it and are left out. Tick labels are plain
-numbers, or, when a tick needs a power of ten, every tick of the axis as a multiple of the same
-power.
+A linear axis has ticks at 1, 2 or 5 times a power of ten ({name}`PILean.Plot.niceTicks`). The
+number of ticks follows from the length of the axis ({name}`PILean.Style.tickDensity` on 400
+pixels), and there are minor ticks. A domain from the data is made larger to whole ticks. A
+given `domain` does not change.
+
+A logarithmic axis (`scale := .log`) has ticks at decades, with fewer decades when there are many.
+Its minor ticks are at 2 to 9 times each decade. Values at or below zero have no position on a
+logarithmic axis, so the plot leaves them out.
+
+Tick labels are plain numbers. If a tick must use a power of ten, all ticks of the axis are
+written as multiples of the same power.
 
 ```lean
 /-- `n!`, `2ⁿ` and `n³` on a logarithmic axis. -/
@@ -458,9 +475,9 @@ def growth : Figure where
 :::figure PILeanManual.Plots.growth (alt := "Three series on a logarithmic vertical axis from 1 to about 10 to the 13: n cubed bending over, 2 to the n as a straight line, and n factorial as steps curving upwards past both.")
 :::
 
-The multipliers of the tick step are proved to ascend and to be exactly the integers of their
-range ({name}`PILean.Plot.tickMultipliers_strictlyIncreasing`,
-{name}`PILean.Plot.mem_tickMultipliers`); the floating-point tick values are tested.
+It is proved that the multipliers of the tick step increase, and that they are exactly the
+integers of their range ({name}`PILean.Plot.tickMultipliers_strictlyIncreasing`,
+{name}`PILean.Plot.mem_tickMultipliers`). The floating-point tick values are tested.
 
 ```lean (name := ticksEx)
 #eval (niceTicks 0 97 6).values
@@ -475,8 +492,8 @@ range ({name}`PILean.Plot.tickMultipliers_strictlyIncreasing`,
 tag := "plot-panels"
 %%%
 
-Panels fill a grid of `columns` row by row. With `shareX` or `shareY` the panels share one domain
-and the tick labels are drawn on the outer panels only.
+Panels fill a grid of `columns`, row by row. With `shareX` or `shareY`, the panels use one
+domain, and only the outer panels show tick labels.
 
 ```lean
 /-- Four panels sharing their axes. -/
@@ -497,10 +514,10 @@ def smallMultiples : Figure where
 :::figure PILeanManual.Plots.smallMultiples (alt := "A two by two grid of panels titled harmonic 1 to 4, each one sine wave on 0 to 2 pi with 1 to 4 periods and amplitudes 1, 1/2, 1/3 and 1/4, on the same axes; tick labels only on the outer panels.")
 :::
 
-A panel with `equalAspect` gives one unit as many pixels across as down (its plot area narrowed
-or shortened, centred), and the annotations {name}`PILean.Plot.Annotation.hband` and
-{name}`PILean.Plot.Annotation.vband` shade a band of the vertical or horizontal axis, labelled,
-under the series.
+A panel with `equalAspect` uses the same number of pixels for one unit across and for one unit
+down. To do this, it makes its plot area narrower or shorter, and centers it. The annotations
+{name}`PILean.Plot.Annotation.hband` and {name}`PILean.Plot.Annotation.vband` shade a band of the
+vertical or the horizontal axis, with a label, under the series.
 
 ```lean
 /-- A unit circle on equal axes with a shaded band. -/
@@ -527,10 +544,13 @@ def equalAxes : Figure where
 tag := "plot-awkward"
 %%%
 
-Plots are drawn from whatever they are given. Non-finite values are left out of the extents and
-break a line where they occur; a panel without one finite value shows its axes on `[0, 1]` and the
-note "No data"; a constant series gets an interval around its value; huge values are drawn
-(their coordinates are clamped in the output) and labelled with powers of ten.
+PILean draws a plot from all data that it gets:
+
+* Non-finite values are not used for the extents, and they break a line where they occur.
+* A panel without a finite value shows its axes on `[0, 1]` and the note "No data".
+* A constant series gets an interval around its value.
+* Very large values are drawn, with their coordinates clamped in the output, and labeled with
+  powers of ten.
 
 ```lean
 /-- An empty panel, a constant, huge values and a gap. -/
@@ -554,19 +574,23 @@ def awkward : Figure where
 :::figure PILeanManual.Plots.awkward (alt := "Four panels: 'no data' with axes from 0 to 1 and a note; 'a constant' with a flat line at 5; 'huge values' with ticks labelled as multiples of a power of ten; 'a gap' with a line broken where a value is not a number.")
 :::
 
-# Labels a Reader Needs
+# Labels for the Reader
 %%%
 tag := "plot-checks"
 %%%
 
-A plot a reader cannot read without asking what its axes or its curves are is reported
-({api}`PILean.Plot.Check`): a panel whose horizontal or vertical axis has no label, and a panel
-with two or more series (each group of a bar series counts) that neither the legend nor direct
-labels (an annotation whose text is the series' label) name. The figure's `checks` level, as
-for plane figures, makes `pilean-build` and the Verso blocks warn about the problems (the default),
-fail, or not
-look for them; a panel that is bare on purpose says so ({name}`PILean.Plot.Panel.bare`) and is
-not checked. Every plot on this page is labelled.
+{api}`PILean.Plot.Check` reports a plot if a reader cannot know what its axes or its curves are.
+It reports these panels:
+
+* a panel whose horizontal or vertical axis has no label
+* a panel with two or more series that the legend and direct labels do not name. Each group of
+  a bar series counts as a series. A direct label is an annotation whose text is the label of
+  the series.
+
+The `checks` level of the figure works as for plane figures. With it, `pilean-build` and the
+Verso blocks warn about the problems (the default), fail, or do not look for them. A panel that
+has no labels on purpose says so ({name}`PILean.Plot.Panel.bare`), and it is not checked. Each
+plot on this page has labels.
 
 ```lean (name := plotCheckEx)
 /-- One series, no axis labels. -/

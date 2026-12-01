@@ -24,25 +24,34 @@ htmlSplit := .never
 namespace PILeanManual.Start
 ```
 
-PILean is a library for making pictures in Lean: colours, geometry, vector paths, a drawing
-canvas, plots, graphs of nodes and edges, animations, an anti-aliased rasteriser, and writers for
-SVG, PNG, animated PNG and GIF. It is written in Lean alone. `import PILean` reaches Lean's `Init`
-and `Std` and nothing else, so any Lean program can use it.
+PILean is a Lean library that makes pictures. It is written only in Lean. It has these parts:
 
-Every Lean example on this page and in the guide is elaborated by the manual's build; the results
-printed under an example are what the build printed, and every picture is drawn by PILean from the
-declaration shown, when the manual is generated. The examples of a page are elaborated one after
-the other in a namespace the page does not show, so an example can use what an earlier one
-defined; the whole program at the end of this page is a file of its own that needs nothing
-hidden.
+* colors, geometry and vector paths
+* a canvas for drawings
+* plots, and graphs of nodes and edges
+* animations
+* an anti-aliased rasterizer
+* writers for SVG, PNG, animated PNG and GIF.
+
+`import PILean` gives access to the Lean libraries `Init` and `Std` and to nothing more. Thus
+any Lean program can use PILean.
+
+The build of the manual elaborates each Lean example on this page and in the guide. The results
+under an example are the output of the build. PILean draws each picture from the declaration
+that the page shows, when the manual is generated.
+
+The build elaborates the examples of a page in sequence, in a namespace that the page does not
+show. Thus an example can use the definitions of an earlier example. The whole program at the
+end of this page is a separate file. That file does not use hidden text.
 
 # Adding PILean to a Project
 %%%
 tag := "install"
 %%%
 
-In the project's `lakefile.lean`, require the repository at a commit (`<commit>` is a full commit
-hash; `git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest):
+In the `lakefile.lean` of the project, add the repository at a commit. Here `<commit>` is a full
+commit hash. The command `git ls-remote https://github.com/eric-vergo/PILean refs/heads/main`
+prints the newest commit.
 
 ```
 require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
@@ -57,24 +66,26 @@ git = "https://github.com/eric-vergo/PILean"
 rev = "<commit>"
 ```
 
-The project's `lean-toolchain` must name the toolchain of the repository's own `lean-toolchain`
-at that commit; when this manual was built that was {toolchain}[]. Then `import PILean` in a file
-of the project. The attribute `@[figure]` and
-the commands of the trust layer ({ref "trust"}[Trust and Proofs]) are in `PILean.Trust.Attr`, which
-imports
-`Lean`; it is imported separately, only by the code that uses them.
+The `lean-toolchain` of the project must name the same toolchain as the `lean-toolchain` of the
+repository at that commit. When this manual was built, that toolchain was {toolchain}[]. Then
+write `import PILean` in a file of the project.
 
-The optional packages of the repository each sit in a folder of their own and are required with
-the folder after the commit (`/ "verso/manual"`, `/ "leantex"`, …): see {ref "packages"}[Optional
-Packages].
+The attribute `@[figure]` and the commands of the trust layer ({ref "trust"}[Trust and Proofs])
+are in `PILean.Trust.Attr`. That module imports `Lean`. Thus only the code that uses the
+attribute or the commands imports it, with a separate `import`.
+
+Each optional package of the repository is in its own folder. To add an optional package, write
+its folder after the commit (`/ "verso/manual"`, `/ "leantex"`, …). Refer to
+{ref "packages"}[Optional Packages].
 
 # A First Plot
 %%%
 tag := "first-plot"
 %%%
 
-A plot is a value of type {name}`PILean.Plot.Figure`: a size, a title, a style and panels, each
-with two axes and a list of series. This one has two series, each the graph of a function:
+A plot is a value of the type {name}`PILean.Plot.Figure`. It has a size, a title, a style and
+panels. Each panel has two axes and a list of series. This plot has two series, and each series
+is the graph of a function:
 
 ```lean (name := firstPlotEx)
 open PILean PILean.Plot in
@@ -94,15 +105,15 @@ def trig : Figure where
 ```leanResult firstPlotEx
 ```
 
-{name}`PILean.Plot.Figure.toSvg` writes the SVG document as a string; the same value written
-again gives the same bytes. The manual draws the figure from the declaration:
+{name}`PILean.Plot.Figure.toSvg` writes the SVG document as a string. If you write the same
+value again, you get the same bytes. The manual draws the figure from the declaration:
 
 :::figure PILeanManual.Start.trig (alt := "Two curves on one plot, the sine and the cosine of x from -3.14 to 3.14, between -1 and 1, with a legend naming them.") (label := "first-plot")
 :::
 
-The `@[figure]` line is only needed for pictures that a build collects ({ref "trust"}[Trust and
-Proofs]); the
-definition alone is an ordinary Lean value. A program writes the files itself:
+The line `@[figure]` is necessary only for pictures that a build collects
+({ref "trust"}[Trust and Proofs]). Without that line, the definition is an ordinary Lean value.
+A program writes the files itself:
 
 ```lean
 open PILean PILean.Plot in
@@ -114,19 +125,19 @@ def writeTrig : IO Unit := do
   | none => IO.eprintln "the figure could not be drawn as PNG"
 ```
 
-This plot has no theorem: {name}`PILean.Plot.Series.function` samples a floating-point function
-adaptively, which is tested, not proved. The plots that come with a theorem are those of exact
-functions on the rationals and of exact data ({ref "plot-exact"}[Exact Functions],
-{ref "proofs"}[What a Picture Proves]).
+This plot has no theorem. {name}`PILean.Plot.Series.function` takes samples of a floating-point
+function adaptively, and this method is tested, not proved. The plots that have a theorem are
+the plots of exact functions on the rationals and of exact data
+({ref "plot-exact"}[Exact Functions], {ref "proofs"}[What a Picture Proves]).
 
 # A First PNG
 %%%
 tag := "first-png"
 %%%
 
-Images are drawn pixel by pixel with {name}`PILean.Raster.Draw`, in the spirit of Pillow's
-`ImageDraw`: start from a canvas of a size and a background, draw shapes with paints, and take
-the {name}`PILean.Image`.
+{name}`PILean.Raster.Draw` draws images pixel by pixel, as Pillow's `ImageDraw` does. Start
+from a canvas with a size and a background. Then draw shapes with paints, and take the
+{name}`PILean.Image`.
 
 ```lean (name := firstPngEx)
 open PILean PILean.Raster in
@@ -148,9 +159,9 @@ def banner : Image :=
 ```leanResult firstPngEx
 ```
 
-The first eight bytes are PNG's signature. To show the image on this page, the manual wraps it
-in a small type of its own that PILean can render ({name}`PILeanManual.Picture`); a program of
-your own does not need this:
+The first eight bytes are the PNG signature. To show the image on this page, the manual puts it
+in a small type of its own that PILean can render ({name}`PILeanManual.Picture`). Your own
+program does not use this type:
 
 ```lean
 /-- The image of the first PNG example. -/
@@ -161,7 +172,7 @@ def bannerPicture : PILeanManual.Picture := ⟨banner⟩
 :::figure PILeanManual.Start.bannerPicture (alt := "A horizontal bar fading from red to blue, a thick black line with round ends and a corner in it, and a green ellipse, on white.") (format := "png") (width := "300px")
 :::
 
-Writing the file is one more line in a program:
+To write the file, a program adds one more line:
 
 ```lean
 def writeBanner : IO Unit := do
@@ -175,23 +186,27 @@ def writeBanner : IO Unit := do
 tag := "first-program"
 %%%
 
-The examples above are pieces of one program. As a file of its own, `Main.lean`, with nothing
-left out:
+The examples above are parts of one program. This is that program as a separate file,
+`Main.lean`, with no part left out:
 
 ```fileText "manual/FirstProgram/Main.lean"
 ```
 
-In the project's `lakefile.lean`, beside the `require` line (the toml form is below):
+In the `lakefile.lean` of the project, add these lines next to the `require` line. The TOML form
+is below.
 
 ```
 lean_exe «first-plot» where
   root := `Main
 ```
 
-Then `lake exe first-plot` builds it and writes `trig.svg`, `trig-dark.svg`, `trig.png` and
-`banner.png` into the folder it is run from. The manual's `lake test` runs this file (with the
-toolchain that runs the test, against the library built in the same checkout) and checks that it
-writes those four files. In a `lakefile.toml`, the executable is `[[lean_exe]]` with `name =
+Then `lake exe first-plot` builds the program. The program writes `trig.svg`, `trig-dark.svg`,
+`trig.png` and `banner.png` into the folder that it runs from.
+
+The manual's `lake test` runs this file and makes sure that it writes those four files. The test
+uses the toolchain that runs the test, and the library that is built in the same checkout.
+
+In a `lakefile.toml`, the executable is `[[lean_exe]]` with `name =
 "first-plot"` and `root = "Main"`.
 
 # Where to Go Next
@@ -199,11 +214,11 @@ writes those four files. In a `lakefile.toml`, the executable is `[[lean_exe]]` 
 tag := "next"
 %%%
 
-* The {ref "guide"}[guide] takes the library part by part: colours and styles, the canvas and
-  paths, every kind of plot, graphs, animations and {ref "motions"}[motions of plane figures],
-  raster images and the readers, text.
-* {ref "trust"}[Trust and Proofs] says what a picture's source record, fingerprint and manifest
-  establish, what
-  the theorems about pictures say, and where floating point begins.
-* The {ref "api"}[API reference] lists every public declaration of the library with its
+* The {ref "guide"}[guide] describes the library part by part. It has chapters about colors
+  and styles, the canvas and paths, each kind of plot, and graphs. Other chapters are about
+  animations, {ref "motions"}[motions of plane figures], raster images and the readers, and text.
+* {ref "trust"}[Trust and Proofs] tells what the source record, the fingerprint and the manifest
+  of a picture show. It also tells what the theorems about pictures say, and where floating
+  point starts.
+* The {ref "api"}[API reference] lists each public declaration of the library with its
   docstring.

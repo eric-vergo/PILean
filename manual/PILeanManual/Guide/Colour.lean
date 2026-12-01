@@ -14,7 +14,7 @@ open Verso.Genre.Manual.InlineLean
 open PILeanVerso.Manual
 open PILeanManual
 
-#doc (Manual) "Colours and Styles" =>
+#doc (Manual) "Colors and Styles" =>
 %%%
 tag := "colour"
 %%%
@@ -24,16 +24,19 @@ namespace PILeanManual.Colour
 open PILean
 ```
 
-# Colours
+# Colors
 %%%
 tag := "colour-rgba"
 %%%
 
-A colour is an {name}`PILean.Rgba`: four bytes, 8-bit sRGB with straight (not premultiplied)
-alpha. The arithmetic around it ({api}`PILean.Color`) works in three spaces: the sRGB bytes,
-linear light ({name}`PILean.LinearRgba`, where light adds up, so compositing and gradients are
-done there), and Björn Ottosson's OKLab and its polar form OKLCH ({name}`PILean.OkLab`,
-{name}`PILean.OkLch`), where equal steps look roughly equally different.
+A color is an {name}`PILean.Rgba`. It has four bytes: 8-bit sRGB with straight alpha, that is,
+alpha that is not premultiplied. The arithmetic of colors ({api}`PILean.Color`) uses three spaces:
+
+* the sRGB bytes
+* linear light ({name}`PILean.LinearRgba`). In this space, light adds, so compositing and
+  gradients occur in it.
+* Björn Ottosson's OKLab and its polar form OKLCH ({name}`PILean.OkLab`,
+  {name}`PILean.OkLch`). In these spaces, equal steps look approximately equally different.
 
 ```lean (name := colourHex)
 #eval Rgba.hex ⟨0, 114, 178, 255⟩
@@ -46,13 +49,14 @@ done there), and Björn Ottosson's OKLab and its polar form OKLCH ({name}`PILean
 ```leanResult colourHex
 ```
 
-{name}`PILean.Rgba.ofHex?` reads untrusted text: it accepts the four CSS forms and nothing else,
-and rejects any string longer than nine bytes before looking at its characters.
+{name}`PILean.Rgba.ofHex?` reads untrusted text. It accepts the four CSS forms and nothing more.
+It rejects a string of more than nine bytes before it reads the characters.
 
-OKLCH is the space to choose colours in: lightness, chroma and hue. A colour named there may lie
-outside what sRGB can show; {name}`PILean.Rgba.ofOkLch` brings it inside by CSS Color 4's gamut
-mapping (chroma is reduced at the same lightness and hue until clipping changes the colour
-less than a just-noticeable difference), so the result is always a valid colour:
+Use OKLCH to choose colors. Its coordinates are lightness, chroma and hue. It is possible that a
+color in OKLCH is outside the colors that sRGB can show. {name}`PILean.Rgba.ofOkLch` moves such
+a color inside with the gamut mapping of CSS Color 4. This mapping decreases the chroma at the
+same lightness and hue until clipping changes the color by less than a just-noticeable
+difference. Thus the result is always a valid color:
 
 ```lean (name := colourOklch)
 #eval (Rgba.ofOkLch ⟨0.7, 0.1, 250⟩).hex
@@ -65,12 +69,12 @@ less than a just-noticeable difference), so the result is always a valid colour:
 ```leanResult colourOklch
 ```
 
-The second colour asks for more chroma than sRGB has at that lightness and hue, and gets the
-most there is.
+The second color asks for more chroma than sRGB has at that lightness and hue. It gets the
+maximum chroma that sRGB has there.
 
-Contrast is measured as WCAG 2 defines it ({name}`PILean.relLum`, {name}`PILean.contrast`, from
-1 to 21); compositing is Porter and Duff's source-over in linear light
-({name}`PILean.Rgba.over`); {name}`PILean.Rgba.mixOk` interpolates in OKLab.
+PILean measures contrast as WCAG 2 defines it ({name}`PILean.relLum`, {name}`PILean.contrast`,
+from 1 to 21). Compositing is the source-over operation of Porter and Duff, in linear light
+({name}`PILean.Rgba.over`). {name}`PILean.Rgba.mixOk` interpolates in OKLab.
 
 ```lean (name := colourContrast)
 #eval contrast ⟨0, 0, 0, 255⟩ ⟨255, 255, 255, 255⟩
@@ -82,19 +86,26 @@ Contrast is measured as WCAG 2 defines it ({name}`PILean.relLum`, {name}`PILean.
 ```leanResult colourContrast
 ```
 
-Every conversion from a floating-point channel to a byte clamps it into `[0, 1]` first, rounds
-half up, and maps `NaN` to 0, so no input gives an invalid colour.
+Each conversion from a floating-point channel to a byte first clamps the channel into `[0, 1]`.
+Then it rounds half up, and it changes `NaN` to 0. Thus no input gives an invalid color.
 
 # Styles
 %%%
 tag := "style"
 %%%
 
-Every visual constant of PILean's plots and graphs is a field of one record,
-{name}`PILean.Style`: the page, three steps of ink for text, the axis and grid colours, the series
-palette, the font family of SVG text, the text engine, the sizes of text, the margins and gaps,
-line widths, marker sizes and the colours of graph nodes and edges. A change of look is a change
-of fields:
+Each visual constant of the plots and graphs of PILean is a field of one record,
+{name}`PILean.Style`. The fields are:
+
+* the page, and three steps of ink for text
+* the colors of the axes and the grid
+* the palette of the series
+* the font family of SVG text, and the text engine
+* the sizes of text, the margins and the gaps
+* the line widths and the marker sizes
+* the colors of graph nodes and edges.
+
+To change the look, change the fields:
 
 ```lean
 open PILean.Plot in
@@ -102,12 +113,17 @@ def bigTitles (fig : Figure) : Figure :=
   { fig with style := { fig.style with titleSize := 20, lineWidth := 3 } }
 ```
 
-{name}`PILean.Style.light` is the default and {name}`PILean.Style.dark` its counterpart for dark
-pages. Both follow the same rules: text is never drawn in a series colour; axes are a mid grey and
-the grid a hairline barely darker (or lighter) than the page, so that the data carry the contrast;
-the palette is Okabe and Ito's colour-blind-safe set, ordered so that neighbouring colours stay
-apart under the common colour-vision deficiencies, and stepped for the dark page in the dark
-style. A seventh series takes the first colour again, dashed ({name}`PILean.Style.seriesColor`):
+{name}`PILean.Style.light` is the default. {name}`PILean.Style.dark` is the matching style for
+dark pages. The two styles follow the same rules:
+
+* Text is never drawn in a series color.
+* The axes are a mid gray. The grid is a hairline that is only a little darker (or lighter)
+  than the page. Thus the data carry the contrast.
+* The palette is the color-blind-safe set of Okabe and Ito. Its order keeps near colors
+  different under the usual color-vision deficiencies. The dark style uses steps of these
+  colors for the dark page.
+
+A seventh series uses the first color again, with a dashed line ({name}`PILean.Style.seriesColor`):
 
 ```lean (name := colourSeries)
 #eval (List.range 8).map fun i =>
@@ -118,8 +134,8 @@ style. A seventh series takes the first colour again, dashed ({name}`PILean.Styl
 ```leanResult colourSeries
 ```
 
-The two palettes, drawn from the styles themselves (in this manual each figure in the style of
-the page's theme; switch the theme to see the other):
+The two palettes, drawn from the styles. In this manual, each figure uses the style of the theme
+of the page. Change the theme to see the other palette:
 
 ```lean
 open PILean.Canvas in
@@ -138,7 +154,7 @@ def palette : PILeanManual.Drawing where
 :::figure PILeanManual.Colour.palette (alt := "Six rounded swatches in a row, each labelled with its hexadecimal value: the series colours of the style, in order: blue, orange, green, vermilion, reddish purple and sky blue in the light style.")
 :::
 
-The manual draws light and dark versions of every plot and graph whose style is
-{name}`PILean.Style.light` by putting {name}`PILean.Style.dark`'s colours into it
-(`PILeanVerso.Style.darkVariant?`, in the package `pilean-verso-manual`); a figure with colours
-of its own is shown as it is in both themes.
+The manual draws a light version and a dark version of each plot and graph that has the style
+{name}`PILean.Style.light`. For the dark version, it puts the colors of {name}`PILean.Style.dark`
+into the style (`PILeanVerso.Style.darkVariant?`, in the package `pilean-verso-manual`). A figure
+with its own colors is shown without change in the two themes.

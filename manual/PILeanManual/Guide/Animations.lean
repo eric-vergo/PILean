@@ -23,12 +23,16 @@ namespace PILeanManual.Animations
 open PILean PILean.Plot
 ```
 
-An {name}`PILean.Animation` is a drawing as a function of time: a size, a frame rate, a duration,
-a loop count (0 loops forever), the function `frame : Float → Canvas.Shape`, a background and the
-text engine and font family of its text. Frame `i` shows the drawing at the time `i / fps`, for
-`i < frameCount`; {name}`PILean.Animation.exactTime` is that time as a rational number and
-{name}`PILean.Animation.time` its conversion to `Float`, which is what the drawing function is
-given.
+An {name}`PILean.Animation` is a drawing as a function of time. It has these parts:
+
+* a size, a frame rate and a duration
+* a loop count. A count of 0 loops forever.
+* the function `frame : Float → Canvas.Shape`
+* a background, and the text engine and font family of its text.
+
+Frame `i` shows the drawing at the time `i / fps`, for `i < frameCount`.
+{name}`PILean.Animation.exactTime` is that time as a rational number.
+{name}`PILean.Animation.time` is its conversion to `Float`, which the drawing function gets.
 
 ```lean
 /-- A dot going round a circle, with a trail of the angle swept so far. -/
@@ -58,47 +62,46 @@ def orbit : Animation :=
 ```leanResult animEx
 ```
 
-A figure of plane geometry that goes from one exact picture to the next, a construction step by
-step, is better made as a {ref "motions"}[motion]: its rests are exact figures, and a reader who
-does not want motion sees them as stills.
+For a figure of plane geometry that goes from one exact picture to the next, such as a
+construction step by step, use a {ref "motions"}[motion]. The rests of a motion are exact
+figures. A reader who does not want motion sees them as stills.
 
 # Outputs
 %%%
 tag := "anim-outputs"
 %%%
 
-One animation is written in three formats and a still:
+PILean writes one animation in three formats and a still:
 
 * *Animated SVG* ({name}`PILean.Animation.toSvg`), declarative only: SMIL `animate` elements, no
-  script. When every frame has the same elements and attribute names, the picture is written once
-  and each attribute that changes is animated between at most `svgKeyframes` (30) keyframes,
-  linearly where the values have the same text between their numbers (path data with the same
-  commands, coordinates, opacities) and in steps otherwise; when the frames' structure differs,
-  each frame is a group of its own, shown in turn.
+  script. If all frames have the same elements and attribute names, the picture is written one
+  time. Each attribute that changes is animated between `svgKeyframes` (30) keyframes or fewer.
+  The animation is linear where the values have the same text between their numbers (path data
+  with the same commands, coordinates, opacities). If not, it is in steps. If the structure of
+  the frames is different, each frame is a separate group, shown in turn.
 * *Animated PNG* ({name}`PILean.Animation.toApng`) and *GIF* ({name}`PILean.Animation.toGif`,
-  optionally dithered) draw every frame with the rasteriser into a
-  {name}`PILean.FrameSeq` and store only what changes from frame to frame (the changed
-  rectangle; equal frames are merged). APNG delays are exact fractions; GIF delays are in
-  centiseconds, kept exact in their sum; a GIF has one palette, by median cut, or the exact colours
-  when there are at most 256.
-* A *poster frame* ({name}`PILean.Animation.posterSvg`, {name}`PILean.Animation.posterPng`), the
-  last frame unless `posterTime` says otherwise. The animated SVG contains it too and shows it
-  instead of the motion when the viewer asks for reduced motion (`prefers-reduced-motion:
-  reduce`).
+  optionally dithered) draw each frame with the rasterizer into a {name}`PILean.FrameSeq`. They
+  keep only what changes from frame to frame, that is, the changed rectangle. Equal frames are
+  merged. APNG delays are exact fractions. GIF delays are in centiseconds, and their sum stays
+  exact. A GIF has one palette, by median cut, or the exact colors when there are 256 or fewer.
+* A *poster frame* ({name}`PILean.Animation.posterSvg`, {name}`PILean.Animation.posterPng`). It
+  is the last frame, unless `posterTime` gives a different time. The animated SVG also contains
+  it, and shows it instead of the motion when the viewer asks for reduced motion
+  (`prefers-reduced-motion: reduce`).
 
-The same bytes come out on every run. The animated SVG:
+Each run gives the same bytes. The animated SVG:
 
 :::figure PILeanManual.Animations.orbit (alt := "A dot going round a circle once every two seconds, joined to the centre by a dashed line.") (width := "240px")
 :::
 
-and the GIF of the same animation, drawn by PILean's rasteriser:
+And the GIF of the same animation, drawn by the rasterizer of PILean:
 
 :::figure PILeanManual.Animations.orbit (alt := "The same dot going round a circle, as a GIF.") (format := "gif") (width := "240px")
 :::
 
-A plot can be animated through its drawing: `frame := fun t => (fig t).draw` for a function `fig`
-from time to {name}`PILean.Plot.Figure`. Keeping the sampling fixed from frame to frame keeps the
-path commands equal, so the SVG interpolates instead of switching frames:
+You can animate a plot through its drawing: `frame := fun t => (fig t).draw` for a function
+`fig` from time to {name}`PILean.Plot.Figure`. If the sampling stays the same from frame to frame,
+the path commands stay equal. Thus the SVG interpolates, and it does not switch frames:
 
 ```lean
 /-- The bars of a small chart growing to their values with an ease-out. -/
@@ -127,12 +130,14 @@ def growingBars : Animation :=
 tag := "anim-proved"
 %%%
 
-Frame `i` is the drawing at the exact time `i / fps`: {name}`PILean.Animation.exactTime_eq` and
-{name}`PILean.Animation.time_eq_exactTime` say what the time is, and
-{name}`PILean.Animation.frameSeq_getElem` and {name}`PILean.Animation.frameTrees_getElem` that
-frame `i` of the raster frames (animated PNG, GIF) and of the animated SVG is the drawing at that
-time. Nothing is proved about the drawing function itself or about the number of frames:
+Frame `i` is the drawing at the exact time `i / fps`. {name}`PILean.Animation.exactTime_eq` and
+{name}`PILean.Animation.time_eq_exactTime` say what the time is.
+{name}`PILean.Animation.frameSeq_getElem` and {name}`PILean.Animation.frameTrees_getElem` say
+that frame `i` of the raster frames (animated PNG, GIF) and of the animated SVG is the drawing at
+that time.
+
+Nothing is proved about the drawing function itself or about the number of frames.
 {name}`PILean.Animation.frameCount` rounds the duration times the frame rate as floating-point
-numbers, which is tested. The encoders are tested, not proved: the gallery's animations are read
-back by PILean's readers and opened by macOS's ImageIO, and their animated SVGs are checked in a
-headless browser ({ref "raster-anim-read"}[Animated PNG and GIF]).
+numbers, and this is tested. The encoders are tested, not proved. PILean's readers read the
+animations of the gallery back, and the ImageIO of macOS opens them. A headless browser checks
+their animated SVGs ({ref "raster-anim-read"}[Animated PNG and GIF]).

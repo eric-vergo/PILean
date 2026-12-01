@@ -25,12 +25,19 @@ open PILean PILean.Diagram
 ```
 
 The modules `PILean.Diagram.Sequence` and `PILean.Diagram.Lattice` draw sequences, grids of
-numbers and lattices of the plane from the functions and predicates themselves, in the pattern of
-{ref "combinatorics"}[Combinatorics and Order]: plain data, a pure layout in exact rational
-coordinates, a builder, a decidable `Faithful` predicate that reads the diagram back and accounts
-for every mark by class (shape, exact position and colour role; a mark of any other part is
-refused), and a theorem that the builder satisfies it. The package `pilean-mathlib` ties the
-gallery's figures to Mathlib's functions and predicates.
+numbers and lattices of the plane from the functions and the predicates. They follow the pattern
+of {ref "combinatorics"}[Combinatorics and Order]. They have these parts:
+
+* plain data
+* a pure layout in exact rational coordinates
+* a builder
+* a decidable `Faithful` predicate that reads the diagram back. It accounts for each mark by
+  class, with the shape, the exact position and the color role. It refuses a mark of all other
+  parts.
+* a theorem that the builder satisfies the predicate.
+
+The package `pilean-mathlib` connects the figures of the gallery to the functions and the
+predicates of Mathlib.
 
 # Plots of Sequences
 %%%
@@ -38,18 +45,22 @@ tag := "number-theory-sequences"
 %%%
 
 A {name}`PILean.Diagram.SeqPlot` has a range `lo, …, hi`, sequences `ℕ → ℚ` with their names,
-and comparison curves. Point `n` of sequence `k` is a dot at `(sx n, sy (f n))` for the exact
-scales of {name}`PILean.Diagram.SeqPlot.layout`; a curve is the polyline through its values at
-the indices of the range. The index axis starts at a multiple of its tick step (`0` for a range
-from `1`) and its ticks stand at round indices; both axes stand a tenth of a unit outside the
-points, so that no point lies on an axis; the legend shows a dot for a sequence and a line for a
-curve; the points' radius shrinks with their number (`dotRadiusFor`), so that neighbours never
-overlap.
+and comparison curves. Point `n` of sequence `k` is a dot at `(sx n, sy (f n))`, for the exact
+scales of {name}`PILean.Diagram.SeqPlot.layout`. A curve is the polyline through its values at
+the indices of the range. The layout has these properties:
+
+* The index axis starts at a multiple of its tick step (`0` for a range from `1`). Its ticks are
+  at round indices.
+* The two axes are a tenth of a unit outside the points, so that no point is on an axis.
+* The legend shows a dot for a sequence and a line for a curve.
+* The radius of the points decreases with their number (`dotRadiusFor`), so that near points
+  never overlap.
 
 * {name}`PILean.Diagram.SeqPlot.draw_faithful`: the points ({name}`PILean.Diagram.Diagram.data`)
-  are exactly `(k, n, point n (f n))`, sequence by sequence; the marks of points, curves and
-  decorations (axes, ticks, tick labels, the legend's samples and names, the name of the index
-  axis) are exactly the builder's, colours included, and nothing else is drawn.
+  are exactly `(k, n, point n (f n))`, sequence by sequence. The marks of points, curves and
+  decorations are exactly the marks of the builder, with their colors. The decorations are the
+  axes, the ticks, the tick labels, the samples and names of the legend, and the name of the
+  index axis. Nothing more is drawn.
 * {name}`PILean.Diagram.SeqPlot.mem_data`: `(k, n, p)` is drawn exactly when sequence `k` is
   `f`, `lo ≤ n ≤ hi` and `p` is the point of `n` and `f n`.
 
@@ -89,15 +100,16 @@ figure_links phiFigure phiFigure_spec
 tag := "number-theory-grids"
 %%%
 
-A {name}`PILean.Diagram.CellPlot` is a list of unit cells at integer positions, each with a key,
-a mark and a text, and headings. A marked cell is tinted in accent 0, or filled opaque in a plot
-of `solid` cells (cells without text, drawn a little apart); an unmarked one is outlined in the
-faint ink. {name}`PILean.Diagram.ulamCells` lays out `1, …, count` on the square spiral of Ulam.
+A {name}`PILean.Diagram.CellPlot` is a list of unit cells at integer positions, and headings.
+Each cell has a key, a mark and a text. A marked cell is tinted in accent 0. In a plot of `solid`
+cells, a marked cell is filled opaque instead. Solid cells have no text and are drawn a small
+distance apart. An unmarked cell has an outline in the faint ink.
+{name}`PILean.Diagram.ulamCells` puts `1, …, count` on the square spiral of Ulam.
 
 * {name}`PILean.Diagram.CellPlot.draw_faithful`: the marks of cells and their texts are exactly
-  the cells', cell by cell, at their positions, in the colour of their mark; the headings are the
-  plot's; nothing else is drawn.
-* {name}`PILean.Diagram.CellPlot.mem_marked`: every cell is drawn as its square in the colour of
+  the cells of the data, cell by cell. They are at their positions, in the color of their mark. The
+  headings are the headings of the plot. Nothing more is drawn.
+* {name}`PILean.Diagram.CellPlot.mem_marked`: each cell is drawn as its square in the color of
   its mark.
 
 ```lean
@@ -139,22 +151,25 @@ figure_links sieveFigure sieveFigure_spec
 tag := "number-theory-lattices"
 %%%
 
-A {name}`PILean.Diagram.PlaneLattice` is the lattice `ℤ ω₁ + ℤ ω₂` of two rational periods with
-a window and a marking of its points by their coefficients. It is drawn as a dot at each lattice
-point in the window (in accent 1 where marked, otherwise in `plainInk`), the fundamental
-parallelogram `0, ω₁, ω₁ + ω₂, ω₂` in accent 0 and the two axes; a point on an axis records that
-it is on it. The points considered are the coefficients `|m|, |n| ≤ bound`, a bound computed from
-the window and the inverse of the matrix of the periods.
+A {name}`PILean.Diagram.PlaneLattice` is the lattice `ℤ ω₁ + ℤ ω₂` of two rational periods, with
+a window and a marking of its points by their coefficients. The drawing has these parts:
+
+* a dot at each lattice point in the window, in accent 1 where marked, and in `plainInk` if not
+* the fundamental parallelogram `0, ω₁, ω₁ + ω₂, ω₂` in accent 0
+* the two axes. A point on an axis records that it is on the axis.
+
+The points that the builder examines have the coefficients `|m|, |n| ≤ bound`. The bound is
+calculated from the window and the inverse of the matrix of the periods.
 
 * {name}`PILean.Diagram.PlaneLattice.draw_faithful`: the dots
-  ({name}`PILean.Diagram.Diagram.dots`) are exactly the points in the window among the candidates,
-  each in the colour of its mark; the parallelogram and the axes are the builder's; nothing else
-  is drawn.
+  ({name}`PILean.Diagram.Diagram.dots`) are exactly the points in the window among the
+  candidates, each in the color of its mark. The parallelogram and the axes are the marks of the
+  builder. Nothing more is drawn.
 * {name}`PILean.Diagram.PlaneLattice.mem_points`: `(m, n)` is drawn exactly when
-  `|m|, |n| ≤ bound` and `m ω₁ + n ω₂` is in the window. That `bound` is large enough, so that
-  every lattice point of the window is drawn, needs inequalities over ℚ and is proved in
-  `pilean-mathlib` (`PlaneLattice.natAbs_le_bound`), where the dots are shown to be exactly the
-  points of `Submodule.span ℤ {ω₁, ω₂}` in the window, each once.
+  `|m|, |n| ≤ bound` and `m ω₁ + n ω₂` is in the window. The proof that `bound` is large enough,
+  so that each lattice point of the window is drawn, uses inequalities over ℚ. It is in
+  `pilean-mathlib` (`PlaneLattice.natAbs_le_bound`). There, the dots are shown to be exactly the
+  points of `Submodule.span ℤ {ω₁, ω₂}` in the window, each one time.
 
 ```lean
 /-- Whether `a + b i` is a Gaussian prime: on an axis, `|a + b|` is a prime `≡ 3 (mod 4)`;
@@ -206,11 +221,12 @@ figure_links gaussianFigure gaussianFigure_spec
 tag := "number-theory-mathlib"
 %%%
 
-The figures compute with plain functions on the natural numbers and the integers; the package
-`pilean-mathlib` proves those functions equal to Mathlib's for every argument and states each
-figure's theorem with Mathlib's definitions. Each theorem pins the figure's names, labels and
-marks (through the kind's `Faithful`), and `lake test` in `mathlib/` compiles changed copies of
-the figures and requires each change to break the figure's theorem.
+The figures calculate with plain functions on the natural numbers and the integers. The package
+`pilean-mathlib` proves that those functions are equal to the functions of Mathlib for all
+arguments. It states the theorem of each figure with the definitions of Mathlib. Each theorem
+pins the names, labels and marks of the figure, through the `Faithful` of the kind. `lake test`
+in `mathlib/` compiles changed copies of the figures, and each change must break the theorem of
+the figure.
 
 | Figure | Soundness and completeness (proved) | Range |
 |---|---|---|
@@ -219,28 +235,36 @@ the figures and requires each change to break the figure's theorem.
 | The prime-counting function | the points are exactly `(n, Nat.primeCounting n)`; the curve is the polyline through `(n, n / (harmonic n - 1))` | `2 ≤ n ≤ 100` |
 | The Ulam spiral | the cells are `1, …, 441`, each next to the one before, no two at one place; a cell is filled exactly when its number is `Nat.Prime` | `1, …, 441` |
 | Quadratic residues | for `p` in `3, 5, 7, 11, 13` and `a < p`, the cell is marked exactly when `a` is a nonzero square in `ZMod p` and shows `legendreSym p a`; there are no other cells | 39 cells |
-| The Gaussian primes | the dots are exactly the `a + b i` with `|a|, |b| ≤ 7`, in colour exactly when `Prime (⟨a, b⟩ : GaussianInt)`, faint exactly when not | 225 points |
+| The Gaussian primes | the dots are exactly the `a + b i` with `|a|, |b| ≤ 7`, in color exactly when `Prime (⟨a, b⟩ : GaussianInt)`, faint exactly when not | 225 points |
 | A lattice | the dots are exactly the points of `Submodule.span ℤ {(1, 0), (1/2, 7/8)}` in the window, each once; the parallelogram is `0, ω₁, ω₁ + ω₂, ω₂` | `[-3, 3] × [-2, 2]` |
 
-The Gaussian primes are decided in both directions: a marked point has a prime norm, or is a unit
-times a rational prime `≡ 3 (mod 4)`, and is prime by Mathlib's theorems; an unmarked one is `0`,
-a unit, or the product of two Gaussian integers of norm greater than one, found by a search and
-checked by the kernel. Möbius sums are not drawn: Mathlib's `ArithmeticFunction.moebius` is not
-practical to evaluate in the kernel and its equality with a plain function is not proved here.
+The Gaussian primes are decided in the two directions:
+
+* A marked point has a prime norm, or it is a unit times a rational prime `≡ 3 (mod 4)`. Thus it
+  is prime by the theorems of Mathlib.
+* An unmarked point is `0`, a unit, or the product of two Gaussian integers of norm greater than
+  one. A search finds the factors, and the kernel checks them.
+
+The figures do not draw Möbius sums. The kernel cannot evaluate `ArithmeticFunction.moebius` of
+Mathlib in practice, and this package does not prove its equality with a plain function.
 
 # Certified Plots of Real Functions
 %%%
 tag := "number-theory-certified"
 %%%
 
-The core has no real numbers; `pilean-mathlib` plots a real function `f` by an exact rational
-approximant and proves how near the drawing is. A `CertifiedPlot` holds the function's name, the
-approximant, the interval `[lo, hi]`, the number of steps and the bound `delta`, and its figure
-writes all four in its title. `CertifiedPlot.Certifies c f` says that the polyline through the
-exact samples is *vertically within* `delta` of the graph of `f` over `[lo, hi]`: it lies over
-the interval, has a point above every abscissa of it, and every point `(x, y)` of it has
-`|y - f x| ≤ delta`. The bound is proved as the approximant's error `ε` at the grid points plus
-`M h² / 8`, the error of joining samples `h` apart by segments where `|f''| ≤ M`.
+The core has no real numbers. `pilean-mathlib` plots a real function `f` through an exact
+rational approximant, and it proves how near the drawing is.
+
+A `CertifiedPlot` holds the name of the function, the approximant, the interval `[lo, hi]`, the
+number of steps and the bound `delta`. Its figure writes all four in its title.
+
+`CertifiedPlot.Certifies c f` says that the polyline through the exact samples is *vertically
+within* `delta` of the graph of `f` over `[lo, hi]`. That is, the polyline is over the interval,
+and it has a point above each abscissa of the interval. Also, each point `(x, y)` of the polyline
+has `|y - f x| ≤ delta`. The proved bound is the sum of two errors. The first is the error `ε` of the
+approximant at the grid points. The second is `M h² / 8`, the error of segments between samples
+`h` apart, where `|f''| ≤ M`.
 
 | Function | Interval, steps | Approximant | Bound (pixels at the gallery size) |
 |---|---|---|---|
@@ -251,35 +275,40 @@ the interval, has a point above every abscissa of it, and every point `(x, y)` o
 | `√` | `[1/4, 4]`, 120 | square roots to 30 binary digits | `1/4000` (0.048) |
 | `sin` | `[−3, 3]`, 96 | Taylor polynomial of degree 15 | `1/2000` (0.072) |
 
-The bound is loose where `|f''|` is smaller than its maximum over the interval. The pixels are
-computed in floating point by the package's tests; the theorem is about the exact polyline, and
-the step from it to the pixels is tested, not proved.
+The bound is loose where `|f''|` is smaller than its maximum over the interval. The tests of the
+package calculate the pixels in floating point. The theorem is about the exact polyline. The
+step from the polyline to the pixels is tested, not proved.
 
 # Zeros and Poles
 %%%
 tag := "zeros-poles"
 %%%
 
-A {name}`PILean.Diagram.RationalPlot` draws the zeros (open circles) and poles (crosses) of a
-rational function, given by the rational coefficients of its numerator and denominator, with the
-zeros and poles supplied as Gaussian rationals and their multiplicities; a multiplicity above 1 is
-written beside its point. Two statements about the data are decided in exact Gaussian rational
-arithmetic: {name}`PILean.Diagram.RationalPlot.Verified` (each supplied point is a root of
-exactly its multiplicity: the derivatives of lower orders vanish there and that of its order does
-not; the points are distinct) and {name}`PILean.Diagram.RationalPlot.Complete` (the
-multiplicities add up to the degrees). `pilean-mathlib` turns them into
-`Polynomial.rootMultiplicity` over ℂ and into the statement that every complex root is marked.
+A {name}`PILean.Diagram.RationalPlot` draws the zeros (open circles) and the poles (crosses) of
+a rational function. The data are the rational coefficients of the numerator and the
+denominator, and the zeros and poles as Gaussian rationals with their multiplicities. A
+multiplicity above 1 is written next to its point.
+
+Exact Gaussian rational arithmetic decides two statements about the data:
+
+* {name}`PILean.Diagram.RationalPlot.Verified`: each given point is a root of exactly its
+  multiplicity. That is, the derivatives of lower orders are zero there, and the derivative of
+  its order is not zero. The points are distinct.
+* {name}`PILean.Diagram.RationalPlot.Complete`: the multiplicities add up to the degrees.
+
+`pilean-mathlib` changes these statements into `Polynomial.rootMultiplicity` over ℂ, and into
+the statement that each complex root is marked.
 
 :::figure PILeanTest.ComplexDiagrams.rationalFigure (alt := "The plane with its two axes from -2 to 2 and -3/2 to 3/2: open circles at i, -i and 1/2, the last with a 2 beside it; crosses at 1 + i, 1 - i and -3/2.") (links := PILeanTest.ComplexDiagrams.rationalFigure_spec)
 The zeros and poles of `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`.
 :::
 
 A {name}`PILean.DomainColouring` paints a complex function by the argument and the modulus of its
-values, in floating point: an illustration, marked `@[figure illustration]`, with no theorem; its
-files are a PNG and a PDF that embeds it.
+values, in floating point. It is an illustration, marked `@[figure illustration]`, with no
+theorem. Its files are a PNG, and a PDF that contains the PNG.
 
 :::figure PILeanTest.ComplexDiagrams.domainColouring (alt := "The same function painted by colour: every hue meets at the zeros i, -i and 1/2 (twice round at 1/2) and at the poles 1 + i, 1 - i and -3/2, with bands of lightness crowding in at the zeros and out at the poles.") (format := "png")
-The same function by domain colouring, an illustration.
+The same function by domain coloring, an illustration.
 :::
 
 # What Is Proved and What Is Tested
@@ -287,15 +316,25 @@ The same function by domain colouring, an illustration.
 tag := "number-theory-proved"
 %%%
 
-Proved: which marks are drawn, of which part, at which exact rational positions, with which
-colour role; that the points of a plot are the values of its sequences on its range, that a
-grid's cells and texts are its data, that a lattice's dots are the lattice points in its window;
-in `pilean-mathlib`, the same for Mathlib's totient, divisor function, prime-counting function,
-harmonic numbers, primality, Legendre symbol, Gaussian primes and spans. Tested: that the
-pictures are good (the axes clear of the points, round ticks, the points of a plot apart; the
-layout checks of plane figures in both themes, where two points of a plot may stand closer than
-the markers of a geometric figure when their discs do not overlap, and a point may lie near a
-comparison curve), the colours' values, floating point and the pixels.
+These facts are proved:
+
+* which marks are drawn, of which part, at which exact rational positions, and with which color
+  role
+* that the points of a plot are the values of its sequences on its range
+* that the cells and the texts of a grid are its data
+* that the dots of a lattice are the lattice points in its window
+* in `pilean-mathlib`, the same facts for the totient, the divisor function, the prime-counting
+  function, harmonic numbers, primality, the Legendre symbol, Gaussian primes and spans of
+  Mathlib.
+
+These properties are tested:
+
+* that the pictures are good: the axes away from the points, round ticks, and the points of a
+  plot apart
+* the layout checks of plane figures in the two themes. Here, two points of a plot can be nearer
+  than the markers of a geometric figure if their discs do not overlap. A point can also be near
+  a comparison curve.
+* the values of the colors, floating point and the pixels.
 
 ```lean -show
 end PILeanManual.NumberTheoryGuide

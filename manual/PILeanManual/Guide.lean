@@ -26,12 +26,22 @@ open Verso.Genre Manual
 tag := "guide"
 %%%
 
-The library part by part: colours and the style record; geometry, paths and the vector canvas;
-every kind of plot; plane figures; graphs and their layouts; diagrams of combinatorial objects
-and orders; diagrams of algebra and categories; animations, and motions of plane figures between
-exact key frames; raster images, the image writers and the readers with their bounds; vector PDF
-for papers; explorers, figures as functions of one or two parameters on a page; text engines; and
-the optional packages beside the core.
+This part describes the library part by part. It has these chapters:
+
+* colors and the style record
+* geometry, paths and the vector canvas
+* each kind of plot
+* plane figures
+* graphs and their layouts
+* diagrams of combinatorial objects and orders
+* diagrams of algebra and categories
+* plots of sequences, grids of numbers and lattices (analysis and number theory)
+* animations, and motions of plane figures between exact key frames
+* raster images, the image writers, and the readers with their limits
+* vector PDF for papers
+* explorers, which are figures on a page as functions of one or two parameters
+* text engines
+* the optional packages next to the core.
 
 {include 1 PILeanManual.Guide.Colour}
 

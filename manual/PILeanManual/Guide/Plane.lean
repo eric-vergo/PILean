@@ -29,23 +29,30 @@ open PILean PILean.Plane
 tag := "plane-model"
 %%%
 
-{api}`PILean.Plane` draws figures of plane geometry. Items are given in *world coordinates*:
-`x` to the right, `y` upwards, angles in radians counterclockwise, as in mathematics. A
-{name}`PILean.Plane.Figure` fits them into a page of a given width with one scale for both axes
-(circles stay round, angles true), and draws them on the vector canvas, so its SVG and its PNG
-are one picture. Strokes, markers, arrowheads, label sizes and offsets are in pixels at every
-scale.
+{api}`PILean.Plane` draws figures of plane geometry. You give the items in *world coordinates*,
+as in mathematics: `x` to the right, `y` up, and angles in radians counterclockwise.
 
-The builders make items: {name}`PILean.Plane.point`, {name}`PILean.Plane.segment`,
-{name}`PILean.Plane.line` and {name}`PILean.Plane.ray` (clipped to the frame),
-{name}`PILean.Plane.arrow`, {name}`PILean.Plane.circle`, {name}`PILean.Plane.disk` (a tinted fill
-with its boundary), {name}`PILean.Plane.arc`, {name}`PILean.Plane.sector`,
-{name}`PILean.Plane.polygon`, {name}`PILean.Plane.regularPolygon`, {name}`PILean.Plane.polyline`,
-{name}`PILean.Plane.angleMark` (an arc with an arrowhead; a decreasing angle marks a clockwise
-turn) and {name}`PILean.Plane.label`, attached to a point with a placement and an offset, so that
-it follows its point. Modifiers change one aspect each: a colour role
-({name}`PILean.Plane.Item.accent`, {name}`PILean.Plane.Item.faint`), a width, a dash pattern, a
-tint, an arrowhead, a size, and metadata.
+A {name}`PILean.Plane.Figure` puts the items into a page of a given width, with one scale for
+the two axes. Thus circles stay round, and angles stay true. The figure draws the items on the
+vector canvas, so its SVG and its PNG are one picture. Strokes, markers, arrowheads, label sizes
+and offsets are in pixels at all scales.
+
+The builders make items:
+
+* {name}`PILean.Plane.point` and {name}`PILean.Plane.segment`
+* {name}`PILean.Plane.line` and {name}`PILean.Plane.ray`, clipped to the frame
+* {name}`PILean.Plane.arrow` and {name}`PILean.Plane.circle`
+* {name}`PILean.Plane.disk`, a tinted fill with its boundary
+* {name}`PILean.Plane.arc`, {name}`PILean.Plane.sector`, {name}`PILean.Plane.polygon`,
+  {name}`PILean.Plane.regularPolygon` and {name}`PILean.Plane.polyline`
+* {name}`PILean.Plane.angleMark`, an arc with an arrowhead. A decreasing angle marks a clockwise
+  turn.
+* {name}`PILean.Plane.label`, attached to a point with a placement and an offset. Thus the label
+  moves with its point.
+
+Each modifier changes one property: a color role ({name}`PILean.Plane.Item.accent`,
+{name}`PILean.Plane.Item.faint`), a width, a dash pattern, a tint, an arrowhead, a size, or
+metadata.
 
 ```lean
 /-- Two closed disks of radius `1.9` about `±1`, the chord where their boundaries meet (at
@@ -76,13 +83,14 @@ def twoDisks : Plane.Figure where
 tag := "plane-frame"
 %%%
 
-A {name}`PILean.Plane.Frame` maps a world point to the page:
-{name}`PILean.Plane.Frame.toScreen` is `(ox + s x, oy - s y)`. The figure's frame
-({name}`PILean.Plane.Figure.frame`) is the largest scale at which every item fits inside the
-padding: each item has *reaches*, world points with the pixel extent of what is drawn at them (a
-marker, half a stroke, a label's box), and {name}`PILean.Plane.Frame.fit` finds that scale, centres
-the drawing and makes the page as tall as it needs. A given world box (`view`) is fitted instead
-when set.
+A {name}`PILean.Plane.Frame` maps a world point to the page.
+{name}`PILean.Plane.Frame.toScreen` is `(ox + s x, oy - s y)`.
+
+The frame of the figure ({name}`PILean.Plane.Figure.frame`) has the largest scale at which all
+items are inside the padding. Each item has *reaches*. A reach is a world point with the pixel
+extent of what is drawn there. That is a marker, half a stroke, or the box of a label.
+{name}`PILean.Plane.Frame.fit` finds that scale and centers the drawing. It also makes the page
+as tall as necessary. If you set a world box (`view`), the frame fits that box instead.
 
 ```lean (name := frameEx)
 #eval twoDisks.frame.scale
@@ -93,20 +101,22 @@ when set.
 ```leanResult frameEx
 ```
 
-# Colours, Twins and Metadata
+# Colors, Twins and Metadata
 %%%
 tag := "plane-style"
 %%%
 
-Colours are roles of the style's {name}`PILean.PlaneStyle` ({name}`PILean.Style.plane`): the ink,
-three accents, a faint construction colour and the opacity of tinted fills. The light and dark
-values meet the WCAG contrast requirements on their backgrounds, so the same figure in
-{name}`PILean.Style.dark` is its dark twin; a page with a dark theme shows that twin.
+Colors are roles of the {name}`PILean.PlaneStyle` of the style ({name}`PILean.Style.plane`):
+the ink, three accents, a faint color for constructions, and the opacity of tinted fills. The
+light values and the dark values meet the WCAG contrast requirements on their backgrounds. Thus
+the same figure in {name}`PILean.Style.dark` is its dark twin. A page with a dark theme shows
+that twin.
 
-An item's metadata ({name}`PILean.Plane.Item.named`, {name}`PILean.Plane.Item.describedBy`,
-{name}`PILean.Plane.Item.withClass`, {name}`PILean.Plane.Item.withId`,
-{name}`PILean.Plane.Item.declRef`) is written to SVG as `title` and `desc` children and `class`,
-`id` and `data-lean-decl` attributes ({name}`PILean.Canvas.Shape.tagged`); images leave it out.
+SVG writes the metadata of an item ({name}`PILean.Plane.Item.named`,
+{name}`PILean.Plane.Item.describedBy`, {name}`PILean.Plane.Item.withClass`,
+{name}`PILean.Plane.Item.withId`, {name}`PILean.Plane.Item.declRef`) as `title` and `desc`
+children and as `class`, `id` and `data-lean-decl` attributes ({name}`PILean.Canvas.Shape.tagged`).
+Images do not include the metadata.
 
 ```lean (name := metaEx)
 #eval (Plane.Figure.toSvg { items := #[point ⟨0, 0⟩ |>.named "the origin"] }).length > 0
@@ -121,22 +131,25 @@ An item's metadata ({name}`PILean.Plane.Item.named`, {name}`PILean.Plane.Item.de
 tag := "plane-regions"
 %%%
 
-The intersection, union and difference of two closed disks are regions bounded by arcs of their
-circles ({name}`PILean.Plane.lens`, {name}`PILean.Plane.diskUnion`,
-{name}`PILean.Plane.diskDifference`), drawn with exact circular arcs, not sampled polygons. A
-shape's tint and outline are styled apart: {name}`PILean.Plane.Item.fillTone`,
-{name}`PILean.Plane.Item.fillOpacity`, {name}`PILean.Plane.Item.noOutline`,
-{name}`PILean.Plane.Item.noFill`. A point's marker can be a dot, a ring, a square, a diamond or
-a cross ({name}`PILean.Plane.Item.marker`), on a halo of the background
-({name}`PILean.Plane.Item.halo`); a tick ({name}`PILean.Plane.tickOn`) crosses a line at a
-point with a length in pixels, resolved when the figure is fitted.
+The intersection, the union and the difference of two closed disks are regions bounded by arcs
+of their circles ({name}`PILean.Plane.lens`, {name}`PILean.Plane.diskUnion`,
+{name}`PILean.Plane.diskDifference`). PILean draws them with exact circular arcs, not with
+sampled polygons.
 
-Colours can be named roles of the style ({name}`PILean.PlaneRole`: a light and a dark colour,
-{name}`PILean.Plane.Item.role`), so that a figure's own palette has its dark twin too, and a
-label can follow the role of the point it names ({name}`PILean.Plane.Item.labelFor`). The
-image of a plane figure is composited in sRGB, as a browser composites its SVG, so the PNG and
-the SVG show the same tints; text is drawn as shapes by default, so every viewer shows the
-lettering the layout measured.
+The tint and the outline of a shape have separate styles: {name}`PILean.Plane.Item.fillTone`,
+{name}`PILean.Plane.Item.fillOpacity`, {name}`PILean.Plane.Item.noOutline`,
+{name}`PILean.Plane.Item.noFill`. The marker of a point can be a dot, a ring, a square, a diamond
+or a cross ({name}`PILean.Plane.Item.marker`). It is on a halo of the background
+({name}`PILean.Plane.Item.halo`). A tick ({name}`PILean.Plane.tickOn`) crosses a line at a point.
+Its length is in pixels, and it is calculated when the figure is fitted.
+
+Colors can be named roles of the style ({name}`PILean.PlaneRole`: a light and a dark color,
+{name}`PILean.Plane.Item.role`). Thus the palette of a figure also has its dark twin. A label can
+use the role of the point that it names ({name}`PILean.Plane.Item.labelFor`).
+
+The image of a plane figure is composited in sRGB, as a browser composites its SVG. Thus the PNG
+and the SVG show the same tints. By default, text is drawn as shapes. Thus all viewers show the
+lettering that the layout measured.
 
 ```lean
 /-- The lens of two disks as its own region, the chord between the circles' crossings in two role
@@ -186,24 +199,35 @@ def lensFigure : Plane.Figure where
 tag := "plane-checks"
 %%%
 
-{name}`PILean.Plane.Figure.problems` reports what a reader objects to in a fitted figure
-({api}`PILean.Plane.Check`): labels that overlap, a label over a line or marker it does not
-name (a label centred on a line included), something beyond the page, markers that read as one,
-a point drawn too near an element for a reader to see whether it is on it, a colour of too
-little contrast against what it is drawn on (at its opacity, along every stroke, over the fills
-beneath), in both themes, a number that is not finite, a polygon or segment with too few
-distinct points, a circle, disk, arc, sector, region or angle mark whose radius is zero, negative
-or not finite (drawn as nothing), a role the style does not name, and a colour the dark theme of an
-inline picture would get wrong. A point near an element records
-where it stands relative to it with {name}`PILean.Plane.Item.incident`, naming the element by
-its title ({name}`PILean.Plane.Item.named`); the check holds the record to that element, so a
-point recorded on a circle but drawn off it is a problem too, and a record against one element
-does not excuse the point from another. {name}`PILean.Plane.Exact.pointNearDisk` decides the
-incidence exactly. A figure's `checks` level makes `pilean-build` and the Verso blocks warn
-about the problems or fail. Labels placed `auto` (or beside a segment,
-{name}`PILean.Plane.labelBeside`) take the least offset and the first side at which they collide
-with nothing, keeping a few pixels from strokes where they can
-({name}`PILean.Plane.Figure.autoPlaced`).
+{name}`PILean.Plane.Figure.problems` reports the problems that a reader can find in a fitted
+figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes:
+
+* labels that overlap
+* a label over a line or a marker that it does not name, which includes a label centered on a
+  line
+* an item that goes past the page
+* markers that look like one marker
+* a point that is so near an element that a reader cannot see if the point is on it
+* a color with too little contrast against what it is drawn on. The check uses the opacity of
+  the color, and it examines each stroke along its length, over the fills below it.
+* a number that is not finite
+* a polygon or a segment with too few distinct points
+* a circle, disk, arc, sector, region or angle mark whose radius is zero, negative or not finite.
+  Such an item is drawn as nothing.
+* a role that the style does not name
+* a color that the dark theme of an inline picture changes incorrectly.
+
+If a point is near an element, record its position relative to the element with
+{name}`PILean.Plane.Item.incident`. The record names the element by its title
+({name}`PILean.Plane.Item.named`). The check compares the record with that element. Thus a point
+that is recorded on a circle but drawn off it is also a problem. A record about one element does
+not stop the check of the point against other elements. {name}`PILean.Plane.Exact.pointNearDisk`
+decides the incidence exactly.
+
+The `checks` level of a figure makes `pilean-build` and the Verso blocks warn about the problems
+or fail. A label placed `auto`, or beside a segment ({name}`PILean.Plane.labelBeside`), takes the
+smallest offset and the first side at which it touches nothing. Where possible, it also stays a
+few pixels away from strokes ({name}`PILean.Plane.Figure.autoPlaced`).
 
 ```lean (name := checkEx)
 #eval (lensFigure.problems).size
@@ -220,15 +244,22 @@ with nothing, keeping a few pixels from strokes where they can
 tag := "plane-explorers"
 %%%
 
-An {name}`PILean.Explorer` is a finite family of frames computed in Lean: a parameter axis shown
-with a slider ({name}`PILean.Plane.slider`), a step sequence shown with previous, play and next
-({name}`PILean.Plane.stepper`), or both ({name}`PILean.Explorer.grid`). Its files are its poster;
-a Verso page shows every frame inline with `:::figure_explorer`, with pan and zoom, and lists the
-frames when it cannot run the script. {name}`PILean.Explorer.toAnimation` plays a step sequence
-as an animation, every step as long as the others, and {name}`PILean.Plane.animation` does so
-for plane figures, composited and lettered as the figures are. Every frame of an explorer is a
-file of its own with its fingerprint, so the pictures a page shows inline are in the manifest,
-and every frame keeps its figure's problems, which a build reports frame by frame.
+An {name}`PILean.Explorer` is a finite family of frames that Lean calculates. It has one of these
+forms:
+
+* a parameter axis, shown with a slider ({name}`PILean.Plane.slider`)
+* a step sequence, shown with previous, play and next ({name}`PILean.Plane.stepper`)
+* the two together ({name}`PILean.Explorer.grid`).
+
+The files of an explorer are its poster. A Verso page shows all frames inline with
+`:::figure_explorer`, with pan and zoom. If the page cannot run the script, it lists the frames.
+{name}`PILean.Explorer.toAnimation` plays a step sequence as an animation, with all steps of the
+same length. {name}`PILean.Plane.animation` does the same for plane figures, composited and
+lettered as the figures are.
+
+Each frame of an explorer is a separate file with its fingerprint. Thus the pictures that a page
+shows inline are in the manifest. Each frame keeps the problems of its figure, and a build
+reports them frame by frame.
 
 # Exact Points
 %%%
@@ -237,12 +268,13 @@ tag := "plane-exact"
 
 {api}`PILean.Exact.Plane` builds plane figures from exact values. A type with an instance of
 {name}`PILean.Exact.PlanePoint` gives rational balls ({name}`PILean.Exact.RatBall`) around the
-coordinates of its values at any precision; {name}`PILean.Exact.RealValue` does the same for real
-numbers such as radii. Rationals, integers and their pairs are their own balls. The builders of
-`PILean.Plane.Exact` convert at the last step ({name}`PILean.Exact.PlanePoint.toPoint`), and the
-theorems say where the result is drawn: an exact point as a marker centred at the frame's image
-of its conversion ({name}`PILean.Plane.Exact.point_draw`,
-{name}`PILean.Plane.Exact.figure_points_draw`).
+coordinates of its values, at all precisions. {name}`PILean.Exact.RealValue` does the same for
+real numbers such as radii. Rationals, integers and their pairs are their own balls.
+
+The builders of `PILean.Plane.Exact` convert the values at the last step
+({name}`PILean.Exact.PlanePoint.toPoint`). The theorems tell where the result is drawn. An exact
+point is drawn as a marker, centered at the image of its conversion in the frame
+({name}`PILean.Plane.Exact.point_draw`, {name}`PILean.Plane.Exact.figure_points_draw`).
 
 ```lean (name := exactEx)
 #eval Exact.PlanePoint.toPoint ((1 / 4 : Rat), (-3 : Rat))
@@ -253,23 +285,31 @@ of its conversion ({name}`PILean.Plane.Exact.point_draw`,
 ```leanResult exactEx
 ```
 
-{api}`PILean.Exact.Algebraic` has numbers of ℚ(√d) ({name}`PILean.Exact.QSqrt`), the ring
-ℤ\[ζ₅\] as arrays of integer coefficients ({name}`PILean.Exact.Zeta5`, compared by their
-normal form), exact square roots ({name}`PILean.Exact.SqrtOf`), and constructions whose results
-are enclosures ({name}`PILean.Exact.circleCircle`, {name}`PILean.Exact.lineCircle`,
-{name}`PILean.Exact.foot`, {name}`PILean.Exact.midpoint`). Nothing is made up: a division by a
-ball that holds 0 is `none` ({name}`PILean.Exact.RatBall.inv`), and a meeting of two curves is
-two points, a tangent point, none, or undecided ({name}`PILean.Exact.Meeting`), the last when
-the balls tried do not decide it; a radius not decided to be positive is no circle
-(`degenerate`), never read as its absolute value. The order and the equality of ℚ(√d) need
-`d` not to be a square ({name}`PILean.Exact.QSqrt.NonSquare`, given for 2, 3 and 5): for a square
-`d` the pairs `(a, b)` do not determine the number, and comparing them cannot be written.
+{api}`PILean.Exact.Algebraic` has these parts:
 
-A figure's theorem writes out the figure's items in drawing order, each with its colour, title,
-labels and recorded incidences, so that a change to what the figure draws breaks the build, and
-checks the incidences by exact arithmetic in the representation, so that the picture's facts are
-facts about its items. {name}`PILean.Plane.Exact.IsPoint` and its companions say what an item
-is, for lemmas such as {name}`PILean.Plane.Exact.IsPoint.draw`.
+* numbers of ℚ(√d) ({name}`PILean.Exact.QSqrt`)
+* the ring ℤ\[ζ₅\] as arrays of integer coefficients ({name}`PILean.Exact.Zeta5`), compared by
+  their normal form
+* exact square roots ({name}`PILean.Exact.SqrtOf`)
+* constructions whose results are enclosures ({name}`PILean.Exact.circleCircle`,
+  {name}`PILean.Exact.lineCircle`, {name}`PILean.Exact.foot`, {name}`PILean.Exact.midpoint`).
+
+These parts never make up a value. A division by a ball that holds 0 is `none`
+({name}`PILean.Exact.RatBall.inv`). A meeting of two curves is two points, a tangent point, none,
+or undecided ({name}`PILean.Exact.Meeting`). It is undecided when the balls that were tried do
+not decide it. A radius that is not decided to be positive gives no circle (`degenerate`). It is
+never read as its absolute value.
+
+The order and the equality of ℚ(√d) are defined only if `d` is not a square
+({name}`PILean.Exact.QSqrt.NonSquare`, given for 2, 3 and 5). For a square `d`, the pairs
+`(a, b)` do not give one number, so no comparison of the pairs is correct.
+
+The theorem of a figure writes out the items of the figure in the order of the drawing. Each item
+has its color, title, labels and recorded incidences. Thus a change to what the figure draws
+breaks the build. The theorem also checks the incidences by exact arithmetic in the
+representation. Thus the facts of the picture are facts about its items.
+{name}`PILean.Plane.Exact.IsPoint` and the related predicates tell what an item is, for lemmas
+such as {name}`PILean.Plane.Exact.IsPoint.draw`.
 
 ```lean (name := algEx)
 #eval (Exact.Zeta5.pow 1 - Exact.Zeta5.pow 2 + Exact.Zeta5.ofInt 1).normSq

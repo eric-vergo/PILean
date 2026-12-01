@@ -29,12 +29,19 @@ open PILean PILean.Trust
 tag := "graph-model"
 %%%
 
-A {name}`PILean.Graph` is labelled nodes (numbered by their position), edges between node
-numbers (each with an optional label, directed or not), optional nested clusters (named groups of
-nodes drawn in a box) and a flag saying whether the graph is directed. Builders take lists:
-{name}`PILean.Graph.ofLabelled` (pairs of names), {name}`PILean.Graph.ofNames` (names and pairs of
-numbers), {name}`PILean.Graph.ofPairs` (pairs of numbers) and {name}`PILean.Graph.ofRelation`
-(a list and a relation on it).
+A {name}`PILean.Graph` has these parts:
+
+* labeled nodes, with numbers from their positions
+* edges between node numbers. Each edge can have a label, and it is directed or not.
+* nested clusters, which are optional. A cluster is a named group of nodes, drawn in a box.
+* a flag that tells if the graph is directed.
+
+The builders take lists:
+
+* {name}`PILean.Graph.ofLabelled` takes pairs of names.
+* {name}`PILean.Graph.ofNames` takes names and pairs of numbers.
+* {name}`PILean.Graph.ofPairs` takes pairs of numbers.
+* {name}`PILean.Graph.ofRelation` takes a list and a relation on it.
 
 ```lean (name := graphEx)
 def deps : Graph := Graph.ofLabelled [("Main", "Parser"), ("Main", "Eval"),
@@ -48,14 +55,18 @@ def deps : Graph := Graph.ofLabelled [("Main", "Parser"), ("Main", "Eval"),
 ```leanResult graphEx
 ```
 
-What the layouts do with odd input: an edge that names a node outside `nodes` is dropped
-({name}`PILean.Graph.validEdges` keeps the others, each with its position); a self-loop is kept and
-drawn as a small loop beside its node; parallel edges are kept and drawn side by side; a node
-listed by several clusters belongs to the deepest of them, and a cluster's `parent` must come
-before it in `clusters`.
+The layouts do these things with unusual input:
 
-A graph is a figure as it is (the layered layout in the light style), or through
-{name}`PILean.Trust.GraphFigure`, which adds layout options, a style and the scale of the PNG:
+* An edge that names a node outside `nodes` is removed. {name}`PILean.Graph.validEdges` keeps the
+  other edges, each with its position.
+* A self-loop is kept, and it is drawn as a small loop next to its node.
+* Parallel edges are kept, and they are drawn side by side.
+* A node that is in more than one cluster belongs to the deepest of them.
+* The `parent` of a cluster must come before the cluster in `clusters`.
+
+A graph is a figure without change, with the layered layout in the light style. It can also be a
+figure through {name}`PILean.Trust.GraphFigure`, which adds layout options, a style and the scale
+of the PNG:
 
 ```lean
 /-- The modules of a small interpreter and their imports. -/
@@ -71,31 +82,36 @@ def depsFigure : GraphFigure := { graph := deps }
 tag := "graph-layered"
 %%%
 
-{name}`PILean.Graph.layout` draws a graph in layers, the method of Sugiyama, Tagawa and Toda as
-refined by Gansner, Koutsofios, North and Vo, in phases whose work is bounded by the input:
+{name}`PILean.Graph.layout` draws a graph in layers. It uses the method of Sugiyama, Tagawa and
+Toda, with the improvements of Gansner, Koutsofios, North and Vo. The method has these phases,
+and the input sets a limit on the work of each phase:
 
-1. *Cycle removal.* The edges that point backwards in a greedy order (Eades, Lin and Smyth) are
-   reversed for the layout and drawn in their own direction; self-loops are set aside.
-2. *Layers.* Network simplex towards the layers of least total edge span (reached when it
-   finishes within its work budget), balanced; layers wider than
-   `maxLayerWidth` are split into rows; then a repair pass ({name}`PILean.Graph.fixLayers`) moves
-   a node down until every edge points to a deeper layer. A graph with clusters is layered from
-   the inside out, so that every cluster keeps a block of layers to itself. When an edge has a
-   label, the layers are doubled so that the label has a layer of its own.
-3. *Crossing reduction.* Long edges become chains of dummy nodes; weighted-median sweeps with
-   transposition run from several starting orders, and each search ends with sifting (Matuszewski,
-   Schönfeld and Molitor); crossings are counted with a Fenwick tree.
-4. *Coordinates.* Brandes and Köpf's four alignments, balanced, refined, then improved by network
-   simplex on the weighted horizontal length of the edges, within a bound on the work.
-5. *Edges.* Each edge is the shortest route through the free space beside the nodes of the layers
-   it crosses, drawn as one curve that rounds the bends of that route and stays clear of the boxes
-   and cluster sides beside it; or horizontal and vertical segments with rounded corners
-   (`routing := .orthogonal`); or bundled (`routing := .bundled`, below). Directed edges end in an
-   arrowhead at the target's outline; labels sit on plates of the page colour.
+1. *Cycle removal.* A greedy order (Eades, Lin and Smyth) finds the edges that point backward.
+   They are reversed for the layout, but drawn in their own direction. Self-loops are put aside.
+2. *Layers.* Network simplex moves toward the layers of the least total edge span. It gets
+   there if it finishes in its work budget. Then the layers are balanced, and layers wider than
+   `maxLayerWidth` are split into rows. Then a repair pass ({name}`PILean.Graph.fixLayers`)
+   moves a node down until each edge points to a deeper layer. A graph with clusters gets its
+   layers from the inside out, so that each cluster keeps a block of layers for itself. When an
+   edge has a label, the number of layers is doubled, so that the label has its own layer.
+3. *Crossing reduction.* Long edges become chains of dummy nodes. Weighted-median sweeps with
+   transposition run from more than one start order, and each search ends with sifting
+   (Matuszewski, Schönfeld and Molitor). A Fenwick tree counts the crossings.
+4. *Coordinates.* The four alignments of Brandes and Köpf are balanced and refined. Then network
+   simplex improves them on the weighted horizontal length of the edges, in a limit on the work.
+5. *Edges.* An edge has one of three forms:
+   * The shortest route through the free space next to the nodes of the layers that it crosses.
+     It is drawn as one curve that rounds the bends of that route. The curve stays away from the
+     boxes and the sides of clusters next to it.
+   * Horizontal and vertical segments with rounded corners (`routing := .orthogonal`).
+   * Bundled routes (`routing := .bundled`, below).
 
-Everything is deterministic: every tie is decided by node and edge numbers, and the starts of the
-crossing reduction, which run at the same time, are compared as if they had run one after the
-other, so the result does not depend on the number of processors. The options are the fields of
+   A directed edge ends in an arrowhead at the outline of its target. Labels are on plates in
+   the color of the page.
+
+The layout is deterministic. Node and edge numbers decide each tie. The starts of the crossing
+reduction run at the same time, but they are compared as if they ran one after the other. Thus
+the result does not change with the number of processors. The options are the fields of
 {name}`PILean.Graph.LayeredOptions` (direction, gaps, routing, the work budgets, node sizes, …):
 
 ```lean
@@ -120,23 +136,37 @@ def buildFigure : GraphFigure :=
 tag := "graph-bundled"
 %%%
 
-With `routing := .bundled` the edges are drawn as horizontal and vertical segments in bundles of
-parallel lanes ({name}`PILean.Graph.bundleRoutes`). Every node has one exit port, the middle of
-its lower side, and one entry port, the middle of its upper side (for layers from left to right,
-its right and left sides). The edges that leave a node share one stem from its exit port and
-leave it each on a track of its own; the edges that enter a node join one stem, which ends in one
-arrowhead. Between two layers lies a channel, as high as its tracks need: the horizontal runs get
-their tracks by the methods of channel routing ({name}`PILean.Graph.placeRuns`: vertical
-constraints, the nesting of runs that turn the same way so that two runs cross at most once,
-doglegs, the left-edge rule). A long edge runs as vertical lanes beside the nodes of the layers it
-crosses, in the free places nearest the stretch between its two ends
-({name}`PILean.Graph.placeLanes`), so that it goes round the drawing only where nothing nearer is
-free, and lanes that turn together turn with concentric corners. An edge against the layers, and
-a self-loop, keeps to the ports: it leaves downwards, turns up a corridor beside its source and
-comes down into its target. The look is `bundle`, a {name}`PILean.Graph.BundleStyle`: the
-distance between lanes, the radius of the innermost corner, the length of the stems, the least
-gap between two runs on one track, and the least distance between a lane and a cluster it does
-not enter.
+With `routing := .bundled`, the edges are horizontal and vertical segments in bundles of
+parallel lanes ({name}`PILean.Graph.bundleRoutes`). Each node has one exit port, at the middle of
+its lower side, and one entry port, at the middle of its upper side. For layers from left to
+right, the ports are on the right side and the left side.
+
+The edges that go out of a node share one stem from its exit port. Then each edge goes on its own
+track. The edges that go into a node join one stem, which ends in one arrowhead.
+
+There is a channel between two layers, as high as its tracks make necessary. The horizontal runs
+get their tracks by the methods of channel routing ({name}`PILean.Graph.placeRuns`):
+
+* vertical constraints
+* the nesting of runs that turn the same way, so that two runs cross one time at most
+* doglegs
+* the left-edge rule.
+
+A long edge runs as vertical lanes next to the nodes of the layers that it crosses
+({name}`PILean.Graph.placeLanes`). The lanes are in the free places nearest to the part between
+its two ends. Thus the edge goes around the drawing only where no nearer place is free. Lanes
+that turn together turn with concentric corners.
+
+An edge against the layers, and a self-loop, stays on the ports. It goes out downward, turns up
+a corridor next to its source, and comes down into its target.
+
+The look is `bundle`, a {name}`PILean.Graph.BundleStyle`. It sets these values:
+
+* the distance between lanes
+* the radius of the innermost corner
+* the length of the stems
+* the smallest gap between two runs on one track
+* the smallest distance between a lane and a cluster that the lane does not go into.
 
 ```lean
 /-- The interpreter's modules with bundled routes. -/
@@ -152,11 +182,12 @@ def depsBundled : GraphFigure := { graph := deps, options := { routing := .bundl
 tag := "graph-clusters"
 %%%
 
-A cluster's nodes stand together in every layer between two borders, so that its box holds
-exactly its nodes; nested clusters stand inside their parent's block. Where an edge would still
-pass through a cluster that holds neither of its ends, the layers are found again with the two
-kept one above the other, up to `clusterRounds` times, and the attempt with the fewest such edges
-is kept.
+The nodes of a cluster are together in each layer, between two borders. Thus its box holds
+exactly its nodes. Nested clusters are inside the block of their parent.
+
+An edge can still go through a cluster that does not hold its ends. If this occurs, the layers
+are found again, with the two parts kept one above the other. This repeats up to `clusterRounds`
+times, and the layout keeps the try with the fewest such edges.
 
 ```lean
 /-- Two clusters, one inside the other, and a node outside both. -/
@@ -178,10 +209,13 @@ def nestedFigure : GraphFigure := { graph := nested }
 :::figure PILeanManual.Graphs.nestedFigure (alt := "Seven nodes: app and tests outside any cluster; a box 'front end' holding ui and, inside it, a box 'widgets' holding views and state; a box 'library' below holding core and util. Arrows lead down from app through the front end into the library, and from tests to core and views.") (width := "60%")
 :::
 
-Two checks on the finished geometry list every violation: {name}`PILean.Graph.clusterProblems`
-(every cluster box holds exactly its nodes and no part of another node's box; boxes nest or are
-apart) and {name}`PILean.Graph.clearanceProblems` (no edge comes within two pixels of a node it
-does not end at; an edge between nodes outside a cluster does not enter its box):
+Two checks on the finished geometry list all violations:
+
+* {name}`PILean.Graph.clusterProblems`: each cluster box holds exactly its nodes and no part of
+  the box of another node. Boxes nest, or they are apart.
+* {name}`PILean.Graph.clearanceProblems`: no edge comes nearer than two pixels to a node that it
+  does not end at. An edge between nodes outside a cluster does not go into the box of the
+  cluster.
 
 ```lean (name := checksEx)
 #eval Graph.clusterProblems nested (nested.layout {} Style.light)
@@ -196,22 +230,31 @@ does not end at; an edge between nodes outside a cluster does not enter its box)
 tag := "graph-proved"
 %%%
 
-Proved, from Lean's three standard axioms only: after cycle removal every edge between two
-different nodes (a self-loop is drawn apart) points to a deeper layer
-({name}`PILean.Graph.assignLayers_lt`, and for the layerings of graphs with clusters and with
-wide layers split {name}`PILean.Graph.assignNested_lt` and {name}`PILean.Graph.assignWide_lt`):
-this holds by construction, because the layering ends with the repair pass, and the theorems are
-about that pass. The routed edges of {name}`PILean.Graph.layout` are exactly the valid input
-edges, in order, each once ({name}`PILean.Graph.layout_edges_complete`), each with that edge's own
-ends ({name}`PILean.Graph.layout_edge_endpoints`).
+These facts are proved, from only the three standard axioms of Lean:
 
-Tested, not proved: where the nodes stand and how the routes run; that a route stays in its room
-and is the shortest, that its curve stays in its zones and that no edge turns back across the
-layers (checked on random cases and every measured graph, each check with a planted fault it must
-report); that the repair pass leaves the layers of network simplex and balancing unchanged (a test
-checks it on random graphs, the fixtures and the import graphs; nothing checks that network
-simplex reached its least total span); the
-sifting and seeded starts, the packing of components, mirrored layouts and the SVG for web pages.
+* After cycle removal, each edge between two different nodes points to a deeper layer
+  ({name}`PILean.Graph.assignLayers_lt`). A self-loop is drawn separately. For the layers of
+  graphs with clusters and of graphs with split wide layers, the theorems are
+  {name}`PILean.Graph.assignNested_lt` and {name}`PILean.Graph.assignWide_lt`. This fact is true
+  by construction, because the layering ends with the repair pass. The theorems are about that
+  pass.
+* The routed edges of {name}`PILean.Graph.layout` are exactly the valid input edges, in order,
+  each one time ({name}`PILean.Graph.layout_edges_complete`). Each route has the ends of its own
+  edge ({name}`PILean.Graph.layout_edge_endpoints`).
+
+These properties are tested, not proved:
+
+* the positions of the nodes, and how the routes run
+* that a route stays in its space and is the shortest
+* that the curve of a route stays in its zones
+* that no edge turns back across the layers. These checks run on random cases and on all
+  measured graphs. Each check has a planted fault that it must report.
+* that the repair pass does not change the layers from network simplex and balancing. A test
+  checks this on random graphs, the fixtures and the import graphs. Nothing checks that network
+  simplex got its least total span.
+* the sifting and the seeded starts, the packing of components, mirrored layouts and the SVG for
+  web pages.
+
 The coordinates are floating point.
 
 ## Limits and Bounds
@@ -219,32 +262,48 @@ The coordinates are floating point.
 tag := "graph-limits"
 %%%
 
-The layout's work is bounded by the numbers of nodes and edges and by two work budgets, `layerWork`
-(the layering) and `coordinateWork` (the coordinates: when it is used up, the best assignment so far
-is kept), and by a cap on dummy nodes: long edges are broken into dummy nodes only while the real
-and dummy nodes together stay within `maxLayoutNodes`; otherwise no edge gets any and each long edge
-is drawn directly from its source to its target. The real nodes are not capped. Placing the
-horizontal runs of orthogonal routes compares each run with the runs placed before it in the same
-gap, so `k` runs in one gap cost `k²/2` comparisons, outside both budgets; bundled routes compare
-the runs of a channel pairwise too, up to `BundleStyle.maxRuns` runs (a channel with more gives
-each run a track of its own, without the constraints between them), and the placing of their
-lanes has a budget of its own. The extra starts of the
-crossing reduction have a budget too, so a large graph gets none, and sifting is skipped above a
-number of node pairs. Packing components ({name}`PILean.Graph.layoutPacked`) cannot make a drawing
-narrower than its widest component.
+These limits apply to the work of the layout:
+
+* the numbers of nodes and edges
+* the work budget `layerWork`, for the layering
+* the work budget `coordinateWork`, for the coordinates. When this budget is used up, the
+  layout keeps the best assignment that it found.
+* a cap on dummy nodes. Long edges are broken into dummy nodes only while the real nodes and the
+  dummy nodes together stay in `maxLayoutNodes`. If not, no edge gets dummy nodes, and each long
+  edge is drawn directly from its source to its target. The real nodes have no cap.
+
+Other parts of the work have their own limits:
+
+* To place the horizontal runs of orthogonal routes, the layout compares each run with the runs
+  placed before it in the same gap. Thus `k` runs in one gap cost `k²/2` comparisons, outside
+  the two budgets.
+* Bundled routes also compare the runs of a channel in pairs, up to `BundleStyle.maxRuns` runs.
+  A channel with more runs gives each run its own track, without the constraints between them.
+  The placement of their lanes has its own budget.
+* The extra starts of the crossing reduction have a budget, so a large graph gets none. Above a
+  set number of node pairs, the layout does not do sifting.
+
+Packing of components ({name}`PILean.Graph.layoutPacked`) cannot make a drawing narrower than its
+widest component.
 
 ## Compared with Graphviz
 %%%
 tag := "graph-compare"
 %%%
 
-`docs/DESIGN.md` ("Graph layout", "Measured") compares the layered layout with Graphviz's `dot`
-on the repository's graphs: crossings, edge length, area, the turning and inflections of an edge,
-the nearest node to an edge, edges entering a foreign cluster, and time. The measures are computed
-from the finished layouts by `lake exe pilean-test --graph-quality` and `--graph-quality-files`;
-Graphviz's numbers are the recorded ones of Graphviz 16.1.0
-(`PILeanTest/graphs/dot-recorded.tsv`), times are one run each with the machine under load. The
-document's own summary of the table, in its words:
+`docs/DESIGN.md` ("Graph layout", "Measured") compares the layered layout with the `dot` program
+of Graphviz, on the graphs of the repository. It compares these measures:
+
+* crossings, edge length and area
+* the turning and the inflections of an edge
+* the nearest node to an edge
+* edges that go into a foreign cluster
+* time.
+
+`lake exe pilean-test --graph-quality` and `--graph-quality-files` calculate the measures from the
+finished layouts. The numbers for Graphviz are the recorded numbers of Graphviz 16.1.0
+(`PILeanTest/graphs/dot-recorded.tsv`). Each time is from one run, on a machine with other load.
+This is the summary of the table in that document, in its own words:
 
 > Without clusters the drawings have about as many crossings as `dot`'s (0.75 to 1.23 times),
 > shorter edges on most graphs (0.69 to 1.14 times; the tree 1.21, because the ends are spread
@@ -256,27 +315,29 @@ document's own summary of the table, in its words:
 > an edge goes round a cluster where `dot`'s goes through it) and of drawings that are about as
 > tall as wide where `dot`'s are wide strips.
 
-and on time:
+This is its summary about time:
 
 > PILean takes one to two times as long as `dot` on most graphs without clusters (45 ms against
 > 27 on blueprint A, 0.8 s against 0.4 s on the 800-node module graph) and up to seven times on
 > the dense neighbourhoods (1.1 s against 0.16 s for 290 nodes), with the starts of the crossing
 > reduction on several processors.
 
-The full table, the graphs it was measured on, and what would close the remaining gaps are in
-that document.
+That document has the full table, the graphs of the measurements, and the work that can close
+the remaining gaps.
 
 # Other Layouts
 %%%
 tag := "graph-simple"
 %%%
 
-{name}`PILean.Graph.circularLayout` puts the nodes on a circle in node order, the first at the
-top, clockwise, with straight edges (parallel edges bent apart); {name}`PILean.Graph.treeLayout`
-draws a rooted tree one level per depth, each parent centred over its children. Both need no
-search (their work is linear in the nodes and edges), use the sizes and gaps of
-{name}`PILean.Graph.LayeredOptions`, and give the same {name}`PILean.Graph.Layout`, so the same
-drawing code applies.
+{name}`PILean.Graph.circularLayout` puts the nodes on a circle in node order, clockwise, with the
+first node at the top. The edges are straight, and parallel edges are bent apart.
+{name}`PILean.Graph.treeLayout` draws a rooted tree with one level for each depth. Each parent is
+centered over its children.
+
+The two layouts do no search, and their work is linear in the nodes and edges. They use the sizes
+and gaps of {name}`PILean.Graph.LayeredOptions`. They give the same {name}`PILean.Graph.Layout`, so
+the same drawing code applies.
 
 ```lean
 /-- The cycle of eight nodes with its four long diagonals, undirected. -/
@@ -302,12 +363,12 @@ def treeFigure : PILeanManual.LaidOut := ⟨fun st => tree.treeLayout 0 {} st⟩
 :::figure PILeanManual.Graphs.treeFigure (alt := "A binary tree with root 0, children 1 and 2, then 3 to 6, then 7 to 14 on the bottom level.") (width := "70%")
 :::
 
-{name}`PILean.Graph.fixedLayout` puts every node where the caller says (page coordinates;
-{name}`PILean.Graph.fixedLayoutAt` takes world coordinates and a scale,
-{name}`PILean.Graph.fixedLayoutExact` exact points) and draws the edges straight or bent around
-the nodes they would pass through; the result is a normal layout for `toSvg`, `toPng` and
-`toWebSvg`. Inside a plane figure, {name}`PILean.Plane.graph` draws a graph's nodes as points among
-other geometry.
+{name}`PILean.Graph.fixedLayout` puts each node at the position that the caller gives, in page
+coordinates. {name}`PILean.Graph.fixedLayoutAt` takes world coordinates and a scale, and
+{name}`PILean.Graph.fixedLayoutExact` takes exact points. The edges are straight, or bent around
+the nodes that they otherwise go through. The result is a normal layout for `toSvg`, `toPng` and
+`toWebSvg`. In a plane figure, {name}`PILean.Plane.graph` draws the nodes of a graph as points
+among other geometry.
 
 ```lean (name := fixedEx)
 #eval ((Graph.ofNames #["a", "b", "c"] [(0, 2)]).fixedLayoutAt #[⟨0, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩] 100
@@ -322,12 +383,14 @@ other geometry.
 tag := "graph-dot"
 %%%
 
-{name}`PILean.Graph.layoutDot` reads the DOT that a program would hand to `dot -Tdot` (graphs and
-digraphs, defaults, chains of edges, nested `cluster` subgraphs, labels, shapes, colours,
-`rankdir`), lays the graph out, and writes laid-out DOT in Graphviz's conventions. The input is
-untrusted and bounded ({name}`PILean.Graph.Dot.Limits`: bytes, nodes and edges, nesting,
-attributes per item, string length); ports, HTML strings and subgraphs as edge ends are refused
-with a message.
+{name}`PILean.Graph.layoutDot` reads the DOT that a program gives to `dot -Tdot`. It reads graphs
+and digraphs, defaults, chains of edges, nested `cluster` subgraphs, labels, shapes, colors and
+`rankdir`. It makes the layout of the graph, and writes laid-out DOT in the conventions of
+Graphviz.
+
+The input is untrusted, and it has limits ({name}`PILean.Graph.Dot.Limits`): bytes, nodes and
+edges, nesting, attributes for each item, and string length. The reader refuses ports, HTML
+strings and subgraphs as edge ends, with a message.
 
 ```lean (name := dotEx)
 #eval (Graph.layoutDot "digraph { a -> b -> c; a -> c }").map fun out =>
@@ -343,12 +406,16 @@ with a message.
 tag := "graph-web"
 %%%
 
-{name}`PILean.Graph.Layout.toWebSvg` writes a layout as one SVG element to be put into a page and
-styled there: a group with class `node`, `edge` or `cluster` for each item, with the ids,
-classes, titles and descriptions the caller gives, the colours as presentation attributes a
-stylesheet can override, and the text as SVG text in the page's font (so the caller sizes the
-nodes for it, with {name}`PILean.Graph.sansWidth` as the measure). What the caller passes is
-escaped as text or as an attribute value, and the output carries no script, link, style attribute
-or event handler. ({name}`PILean.Svg.isInert` refuses `javascript:` and `data:` inside any
-attribute value, so an `id` that contains one makes the check fail, although the escaped text
-would do no harm.) It is tested, not proved.
+{name}`PILean.Graph.Layout.toWebSvg` writes a layout as one SVG element. You put the element into
+a page and give it a style there. The element has these parts:
+
+* a group with the class `node`, `edge` or `cluster` for each item, with the ids, classes, titles
+  and descriptions that the caller gives
+* the colors as presentation attributes, which a stylesheet can override
+* the text as SVG text in the font of the page. Thus the caller sets the size of the nodes for
+  that font, with {name}`PILean.Graph.sansWidth` as the measure.
+
+The output escapes all values from the caller, as text or as attribute values. The output has no
+script, link, style attribute or event handler. {name}`PILean.Svg.isInert` refuses
+`javascript:` and `data:` in all attribute values. Thus an `id` that contains one of them makes
+the check fail, although the escaped text is not dangerous. This function is tested, not proved.
