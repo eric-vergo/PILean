@@ -8,28 +8,32 @@ import PILean.Plane
 /-!
 # Exact points of plane figures
 
-A plane figure can be built from exact values (rationals, algebraic numbers in some exact
-representation) and converted to `Float` at the last step. The interface is two classes:
+You can build a plane figure from exact values: rationals, or algebraic numbers in some exact
+representation. The values are converted to `Float` at the last step. The interface is two
+classes:
 
-* `Exact.RealValue α`: a value of `α` denotes a real number, and `ball a k` is a rational ball
-  (`RatBall`: a centre and a radius) that contains it, of radius at most `2⁻ᵏ`.
-* `Exact.PlanePoint α`: a value of `α` denotes a point of the plane, or a complex number, and
-  `re a k`, `im a k` are such balls for its two coordinates (real and imaginary parts).
+* `Exact.RealValue α`: a value of `α` denotes a real number. `ball a k` is a rational ball
+  (`RatBall`: a center and a radius) of radius at most `2⁻ᵏ` that contains the number.
+* `Exact.PlanePoint α`: a value of `α` denotes a point of the plane, or a complex number.
+  `re a k` and `im a k` are such balls for its two coordinates (real and imaginary parts).
 
-The core library has no real numbers, so "contains" is what an instance *declares*: its author
-states (and, for an algebraic representation, can check exactly: the tests check that the
-balls of `√5` and of `ℤ[ζ₅]` contain them by squaring rationals) that the value lies in the ball.
-The laws that can be stated without real numbers, a radius between `0` and `2⁻ᵏ`, are the
-classes `LawfulRealValue` and `LawfulPlanePoint`; the instances here are exact (radius `0`) and
-lawful.
+The core library has no real numbers. Thus "contains" is what an instance *declares*: its author
+states that the value is in the ball. For an algebraic representation, the author can check this
+exactly. For example, the tests check by squaring rationals that the balls of `√5` and of
+`ℤ[ζ₅]` contain their values.
+The laws that can be stated without real numbers are the classes `LawfulRealValue` and
+`LawfulPlanePoint`: a radius between `0` and `2⁻ᵏ`. The instances here are exact (radius `0`)
+and lawful.
 
-Floating point begins at `RealValue.toFloat` and `PlanePoint.toPoint`: the centre of the ball at
-`drawPrecision` (64 bits), converted by `Exact.toFloat`. The ball's radius, at most `2⁻⁶⁴`, is
-below the resolution of a `Float` near any coordinate of magnitude `2⁻¹⁰` or more.
+Floating point starts at `RealValue.toFloat` and `PlanePoint.toPoint`. These take the center of
+the ball at `drawPrecision` (64 bits), converted by `Exact.toFloat`. The radius of the ball, at
+most `2⁻⁶⁴`, is below the resolution of a `Float` near each coordinate of magnitude `2⁻¹⁰` or
+more.
 
-A representation that needs a context (the ring `ℤ[ζₙ]` with its tables, say, with elements as
-arrays of integer coefficients) gives its instance on a type that carries the context, or on a
-type indexed by it (`def Cyc (F : CycField) := Array Int`, with an instance for every `F`).
+Some representations must have a context, for example the ring `ℤ[ζₙ]` with its tables, with
+elements as arrays of integer coefficients. Such a representation gives its instance on a type
+that carries the context, or on a type indexed by the context. An example of the second kind is
+`def Cyc (F : CycField) := Array Int`, with an instance for each `F`.
 
 ## Main definitions
 
@@ -43,20 +47,21 @@ type indexed by it (`def Cyc (F : CycField) := Array Int`, with an instance for 
 ## Main results
 
 * `PlanePoint.toPoint_ratPair`, `PlanePoint.re_ratPair`, `PlanePoint.im_ratPair`: a rational
-  point is its own ball (radius 0) and is drawn at its coordinates converted by `Exact.toFloat`.
+  point is its own ball (radius 0). It is drawn at its coordinates converted by `Exact.toFloat`.
 * `Plane.drawGeom_point`, `Plane.drawItem_point`, `Plane.drawGeom_segment`,
-  `Plane.Env.marker_centred`, `Plane.Exact.pointNearDisk_eq`: a point is drawn
-  as a marker centred at the frame's image of it, a segment as the polyline between the images of
-  its ends.
+  `Plane.Env.marker_centred`, `Plane.Exact.pointNearDisk_eq`: a point is drawn as a marker
+  centered at the image of the point under the frame. A segment is drawn as the polyline between
+  the images of its ends.
 * `Plane.Exact.point_draw`, `Plane.Exact.point_draw_default`, `Plane.Exact.segment_draw`,
-  `Plane.Exact.points_draw`: the same for
-  exact points: what is drawn is at `Frame.toScreen (PlanePoint.toPoint p)`.
-* `Plane.Exact.figure_points_draw`: a figure whose items are exact points draws, after its
-  background, exactly one marker at the frame's image of each point, in order;
-  `Plane.Exact.DrawsExactPoints` and `drawsExactPoints` package it as a figure's specification.
+  `Plane.Exact.points_draw`: the same for exact points. The drawing is at
+  `Frame.toScreen (PlanePoint.toPoint p)`.
+* `Plane.Exact.figure_points_draw`: a figure whose items are exact points draws its background.
+  Then it draws exactly one marker at the image under the frame of each point, in order.
+  `Plane.Exact.DrawsExactPoints` and `drawsExactPoints` package this as the specification of a
+  figure.
 
-What is proved stops at `Frame.toScreen` of the converted point: the conversion, the frame's
-fitting and the rasteriser are floating point and tested, as for plots (`docs/PROOFS.md`).
+The proofs stop at `Frame.toScreen` of the converted point. The conversion, the fitting of the
+frame and the rasterizer use floating point. They are tested, as for plots (`docs/PROOFS.md`).
 -/
 
 namespace PILean
@@ -65,7 +70,7 @@ namespace Exact
 
 /-- The rational ball `[centre - radius, centre + radius]`. -/
 structure RatBall where
-  /-- The centre. -/
+  /-- The center. -/
   centre : Rat
   /-- The radius (not negative in a ball an instance returns). -/
   radius : Rat := 0
@@ -107,8 +112,8 @@ def sub (a b : RatBall) : RatBall := a.add b.neg
 
 end RatBall
 
-/-- `⌊√n⌋`: Newton's iteration from a power of two above `√n`, then corrected by single steps
-until `s² ≤ n < (s + 1)²` (each loop bounded by the bit length of `n`). -/
+/-- `⌊√n⌋`: Newton's iteration from a power of two above `√n`. Single steps then correct the
+result until `s² ≤ n < (s + 1)²`. The bit length of `n` bounds each loop. -/
 def isqrt (n : Nat) : Nat := Id.run do
   if n < 2 then return n
   let bits := n.log2 + 1
@@ -124,17 +129,17 @@ def isqrt (n : Nat) : Nat := Id.run do
   return x
 
 /-- A rational ball of radius at most `2⁻⁽ᵏ⁺¹⁾` around `√q` for `q ≥ 0` (`√0` for a negative
-`q`): with `q = n / d` in lowest terms and `s = ⌊√(n d 4ᵏ)⌋`, `√q = √(n d) / d` lies in
-`[s / (2ᵏ d), (s + 1) / (2ᵏ d)]`. Whether a ball holds `√q` can be checked exactly: its lower end
-squared is at most `q` and its upper end squared at least `q` (`sqrtCertified`). -/
+`q`). Let `q = n / d` in lowest terms and `s = ⌊√(n d 4ᵏ)⌋`. Then `√q = √(n d) / d` is in
+`[s / (2ᵏ d), (s + 1) / (2ᵏ d)]`. An exact check tells if a ball holds `√q`. The square of its
+lower end is at most `q`, and the square of its upper end is at least `q` (`sqrtCertified`). -/
 def sqrtBall (q : Rat) (k : Nat) : RatBall :=
   if q ≤ 0 then ⟨0, 0⟩
   else
     let s := isqrt (q.num.toNat * q.den * 4 ^ k)
     RatBall.ofBounds ((s : Rat) / (2 ^ k * q.den)) (((s + 1 : Nat) : Rat) / (2 ^ k * q.den))
 
-/-- Whether the ball certifiably holds `√q`: its lower end is not negative, its square is at most
-`q`, and the upper end's square is at least `q`. -/
+/-- Whether the ball certifiably holds `√q`. That is, the lower end is not negative and its
+square is at most `q`. Also, the square of the upper end is at least `q`. -/
 def sqrtCertified (q : Rat) (b : RatBall) : Bool :=
   decide (0 ≤ b.lo) && decide (b.lo * b.lo ≤ q) && decide (q ≤ b.hi * b.hi)
 
@@ -142,15 +147,15 @@ def sqrtCertified (q : Rat) (b : RatBall) : Bool :=
 `2⁻⁶⁴`. -/
 def drawPrecision : Nat := 64
 
-/-- Values that denote real numbers, with rational enclosures: `ball a k` holds the value of
-`a` and, in a lawful instance, has a radius between `0` and `2⁻ᵏ`. -/
+/-- Values that denote real numbers, with rational enclosures. `ball a k` holds the value of `a`.
+In a lawful instance, it has a radius between `0` and `2⁻ᵏ`. -/
 class RealValue (α : Type) where
   /-- A ball holding the value, of radius at most `2⁻ᵏ`. -/
   ball : α → Nat → RatBall
 
 /-- Values that denote points of the plane (complex numbers), with rational enclosures of their
-coordinates: `re a k` and `im a k` hold the abscissa (real part) and the ordinate (imaginary
-part) and, in a lawful instance, have radii between `0` and `2⁻ᵏ`. -/
+coordinates. `re a k` and `im a k` hold the abscissa (real part) and the ordinate (imaginary
+part). In a lawful instance, they have radii between `0` and `2⁻ᵏ`. -/
 class PlanePoint (α : Type) where
   /-- A ball holding the abscissa (real part), of radius at most `2⁻ᵏ`. -/
   re : α → Nat → RatBall
@@ -177,13 +182,13 @@ class LawfulPlanePoint (α : Type) [PlanePoint α] : Prop where
   /-- The radius of an ordinate at precision `k` is at most `2⁻ᵏ`. -/
   im_le : ∀ (a : α) (k : Nat), (PlanePoint.im a k).radius * 2 ^ k ≤ 1
 
-/-- The value as a `Float`: the centre of its ball at `drawPrecision`, converted. This is where
-floating point begins. -/
+/-- The value as a `Float`: the center of its ball at `drawPrecision`, converted. Floating point
+starts here. -/
 def RealValue.toFloat {α : Type} [RealValue α] (a : α) : Float :=
   Exact.toFloat (RealValue.ball a drawPrecision).centre
 
-/-- The point as a `Float` point: the centres of its balls at `drawPrecision`, converted. This
-is where floating point begins. -/
+/-- The point as a `Float` point: the centers of its balls at `drawPrecision`, converted.
+Floating point starts here. -/
 def PlanePoint.toPoint {α : Type} [PlanePoint α] (p : α) : Point :=
   ⟨Exact.toFloat (PlanePoint.re p drawPrecision).centre,
     Exact.toFloat (PlanePoint.im p drawPrecision).centre⟩
@@ -247,13 +252,19 @@ theorem PlanePoint.toPoint_intPair (x y : Int) :
 /-- A rational is drawn as its conversion by `Exact.toFloat`. -/
 theorem RealValue.toFloat_rat (q : Rat) : RealValue.toFloat q = Exact.toFloat q := rfl
 
-/-- Where the point `p` stands relative to the closed disk with centre `c` and radius `r`, decided
-from balls of `|p - c|² - r²` at the precisions 16, 32, 64, … up to `maxPrecision`: `outside` once
-the ball lies above 0, `inside` once it lies below, `on` when it is exactly 0 (a ball of radius 0
-around 0, as for rational data), each only at a precision where the ball of `r` lies above 0;
-`none` when no precision tried separates it from 0 (a point on the boundary of an irrational
-disk, or one too near it), and when `r` is not decided to be positive (a zero or negative radius
-is no disk: `-r` is not read as `r`). -/
+/-- Where the point `p` is relative to the closed disk with center `c` and radius `r`. The
+decision uses balls of `|p - c|² - r²` at the precisions 16, 32, 64, … up to `maxPrecision`.
+The result is one of these:
+
+* `outside`, at the first precision where the ball is above 0
+* `inside`, at the first precision where the ball is below 0
+* `on`, when the ball is exactly 0, that is, a ball of radius 0 around 0, as for rational data
+* `none`, when no precision tried separates the ball from 0, and when `r` is not decided to be
+  positive.
+
+Each of the first three results occurs only at a precision where the ball of `r` is above 0.
+The case of no separation occurs for a point on the boundary of an irrational disk, or a point
+too near that boundary. A zero or negative radius gives no disk: `-r` is not read as `r`. -/
 def diskIncidence? {α γ β : Type} [PlanePoint α] [PlanePoint γ] [RealValue β] (p : α) (c : γ)
     (r : β) (maxPrecision : Nat := 512) : Option Plane.Incidence := Id.run do
   let mut k := 16
@@ -281,8 +292,8 @@ open Canvas Exact
 
 /-! ### What the drawing does with a point and a segment -/
 
-/-- Every shape of a marker is the outline of its marker shape (`markerPath`: a circle, a square, a
-diamond or a cross) centred at the marker's position. -/
+/-- Each shape of a marker is the outline of its marker shape, centered at the position of the
+marker. `markerPath` gives that shape: a circle, a square, a diamond or a cross. -/
 theorem Env.marker_centred (e : Env) (l : Look) (q : Point) :
     ∀ s ∈ e.marker l q, ∃ (r : Float) (f : Option Fill) (ln : Option Line),
       s = .path (markerPath l.marker q r) f ln 1 := by
@@ -305,8 +316,8 @@ theorem drawGeom_segment (e : Env) (l : Look) (a b : Point) (h : l.arrowHead = f
       #[e.strokePath l (Path.polyline #[e.frame.toScreen a, e.frame.toScreen b])] := by
   simp [drawGeom, h]
 
-/-- A point item in any look is drawn as the marker at the frame's image of the point, inside a
-group carrying its metadata when it has some. -/
+/-- A point item in any look is drawn as the marker at the image of the point under the frame.
+If the item has metadata, the marker is inside a group that carries the metadata. -/
 theorem drawItem_point (e : Env) (p : Point) (l : Look) (i : ShapeInfo) :
     drawItem e (.shape (.point p) l i) =
       if i.isEmpty then e.marker l (e.frame.toScreen p)
@@ -339,17 +350,17 @@ def ray (a b : α) : Item := Plane.ray (PlanePoint.toPoint a) (PlanePoint.toPoin
 /-- The arrow between exact points. -/
 def arrow (a b : α) : Item := Plane.arrow (PlanePoint.toPoint a) (PlanePoint.toPoint b)
 
-/-- The circle with an exact centre and an exact radius. -/
+/-- The circle with an exact center and an exact radius. -/
 def circle (c : α) (r : β) : Item := Plane.circle (PlanePoint.toPoint c) (RealValue.toFloat r)
 
-/-- The closed disk with an exact centre and an exact radius. -/
+/-- The closed disk with an exact center and an exact radius. -/
 def disk (c : α) (r : β) : Item := Plane.disk (PlanePoint.toPoint c) (RealValue.toFloat r)
 
-/-- An arc with an exact centre and an exact radius, between angles in radians. -/
+/-- An arc with an exact center and an exact radius, between angles in radians. -/
 def arc (c : α) (r : β) (θ₀ θ₁ : Float) : Item :=
   Plane.arc (PlanePoint.toPoint c) (RealValue.toFloat r) θ₀ θ₁
 
-/-- A sector with an exact centre and an exact radius, between angles in radians. -/
+/-- A sector with an exact center and an exact radius, between angles in radians. -/
 def sector (c : α) (r : β) (θ₀ θ₁ : Float) : Item :=
   Plane.sector (PlanePoint.toPoint c) (RealValue.toFloat r) θ₀ θ₁
 
@@ -368,9 +379,10 @@ def label (s : String) (p : α) (place : Placement := .center) (offset : Option 
     Item :=
   Plane.label s (PlanePoint.toPoint p) place offset
 
-/-- The exact point `p` with where it stands relative to the closed disk `(c, r)` recorded
-(`Item.incident`, named `what`), when `Exact.diskIncidence?` decides it; otherwise the point
-alone, which the layout checks report if it is drawn too near the disk's boundary to be seen. -/
+/-- The exact point `p`, with its position relative to the closed disk `(c, r)` recorded
+(`Item.incident`, named `what`), when `Exact.diskIncidence?` decides it. Otherwise it is the
+point alone. If that point is drawn too near the boundary of the disk to be seen, the layout
+checks report it. -/
 def pointNearDisk {γ : Type} [PlanePoint γ] (p : α) (c : γ) (r : β) (what : String) : Item :=
   match diskIncidence? p c r with
   | some rel => (point p).incident rel what
@@ -385,18 +397,18 @@ theorem pointNearDisk_eq {γ : Type} [PlanePoint γ] (p : α) (c : γ) (r : β) 
   · simp [point, Plane.point, Item.incident, Item.mapLook, Item.mapInfo]
   · exact ⟨{}, {}, rfl⟩
 
-/-- The intersection of two closed disks with exact centres and radii (a lens when their circles
+/-- The intersection of two closed disks with exact centers and radii (a lens when their circles
 cross), bounded by arcs of the circles. -/
 def lens (c₁ c₂ : α) (r₁ r₂ : β) : Item :=
   Plane.lens (PlanePoint.toPoint c₁) (RealValue.toFloat r₁) (PlanePoint.toPoint c₂)
     (RealValue.toFloat r₂)
 
-/-- The union of two closed disks with exact centres and radii. -/
+/-- The union of two closed disks with exact centers and radii. -/
 def diskUnion (c₁ c₂ : α) (r₁ r₂ : β) : Item :=
   Plane.diskUnion (PlanePoint.toPoint c₁) (RealValue.toFloat r₁) (PlanePoint.toPoint c₂)
     (RealValue.toFloat r₂)
 
-/-- The first closed disk without the second, with exact centres and radii. -/
+/-- The first closed disk without the second, with exact centers and radii. -/
 def diskDifference (c₁ c₂ : α) (r₁ r₂ : β) : Item :=
   Plane.diskDifference (PlanePoint.toPoint c₁) (RealValue.toFloat r₁) (PlanePoint.toPoint c₂)
     (RealValue.toFloat r₂)
@@ -449,8 +461,9 @@ theorem points_draw (e : Env) (ps : List α) :
   | nil => rfl
   | cons p ps ih => simp_all
 
-/-- A figure whose items are exact points in their default look draws, after its background,
-exactly one marker at the frame's image of each point's conversion, in order. -/
+/-- A figure whose items are exact points in their default look draws its background. Then it
+draws exactly one marker at the image under the frame of the conversion of each point, in order.
+-/
 theorem figure_points_draw (fig : Figure) (ps : List α)
     (h : fig.items = (ps.map point).toArray) :
     fig.draw = .tagged fig.info (.group (#[fig.background] ++
@@ -458,10 +471,10 @@ theorem figure_points_draw (fig : Figure) (ps : List α)
         (fig.env.frame.toScreen (PlanePoint.toPoint p))).toArray.flatten)) := by
   rw [Figure.draw_eq, h, points_draw]
 
-/-- The specification of a figure of exact points, ready to link with `figure_links`: its items
-are exactly the points `ps` in their default look, and its drawing is its background followed by
-one marker at the frame's image of each point's conversion, in order. The statement names the
-figure, so `theorem fig_spec : DrawsExactPoints fig ps := drawsExactPoints rfl` and
+/-- The specification of a figure of exact points, ready to link with `figure_links`. Its items
+are exactly the points `ps` in their default look. Its drawing is its background, then one marker
+at the image under the frame of the conversion of each point, in order. The statement names the
+figure. Thus `theorem fig_spec : DrawsExactPoints fig ps := drawsExactPoints rfl` and
 `figure_links fig fig_spec` link it. -/
 def DrawsExactPoints (fig : Figure) (ps : List α) : Prop :=
   fig.items = (ps.map point).toArray ∧

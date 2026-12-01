@@ -7,44 +7,48 @@ import PILean.Exact.Plane
 /-!
 # Exact algebraic numbers for plane figures
 
-Representations of exact numbers that plane figures often need, with the instances of
-`Exact.RealValue` and `Exact.PlanePoint` that turn them into rational balls, and constructions on
-exact points:
+This module gives representations of exact numbers that plane figures often use. It also gives
+their instances of `Exact.RealValue` and `Exact.PlanePoint`, which turn them into rational balls,
+and constructions on exact points:
 
-* `QSqrt d`: the numbers `a + b √d` (`d` a natural number), with sums, products, conjugates
-  (`a - b √d`), norms (`a² - d b²`) and balls from `sqrtBall` (`QSqrt5`, with `QSqrt5.phi`, the
-  golden ratio), for every `d`. That a ball holds its number can be checked exactly by squaring
-  (`QSqrt.certifies`). The exact sign, the order and the equality (`QSqrt.nonneg`, `le`, `lt`,
-  `DecidableEq`, `BEq`) compare the pairs `(a, b)`, which is the order and the equality of the
-  real numbers `a + b √d` only when `√d` is irrational: they need `[QSqrt.NonSquare d]`, `d` not
-  the square of a natural number (0 and 1 are squares), given for 2, 3 and 5 and by
-  `⟨by decide +kernel⟩` for another `d`. For a square `d` they cannot be used: `(2, 0)` and
-  `(0, 1)` are both 2 in `QSqrt 4`.
-* `Zeta5`: the ring ℤ[ζ₅] (`ζ₅ = e^{2πi/5}`) as four integer coefficients in the basis
-  `1, ζ, ζ², ζ³`, with sums, products (reduced by `ζ⁴ = -1 - ζ - ζ² - ζ³`), the conjugate
-  (`ζʲ ↦ ζ⁻ʲ`), the real part and `|z|²` in ℚ(√5), and balls for the real part (in ℚ(√5)) and the
-  imaginary part (from `sin 72° = √(10 + 2√5) / 4` and `sin 144° = √(10 - 2√5) / 4`).
-* `SqrtOf α`: the square root of a real value as a real value (`√(3 + φ)`): the ball of `√x`
-  from the ball of `x`, its ends' square roots taken by `sqrtBall` (certified by squaring). Of a
-  negative value it is `√⁺x = √(max x 0) = 0`: the square root is total here, and an author who
-  needs `x ≥ 0` checks it (exactly, for `QSqrt d`, with `QSqrt.nonneg`).
-* `Enclosed`: a point given by its balls at every precision, the result type of constructions
-  whose answer leaves the representation: `midpoint`, `lerp`, `foot` (of the perpendicular on a
-  line), and the meetings `circleCircle` and `lineCircle` (`Meeting`: two points, a tangent
-  point, none, or undecided). They work on any `PlanePoint` values through ball arithmetic, and
-  raise the working precision until each ball's radius is at most `2⁻ᵏ` (`refine`;
-  `Enclosed.meetsPrecision` says whether it got there). For rational points `midpointQ` and
-  `footQ` stay rational.
-* **Nothing is made up.** An operation that is not defined on every number of its input's ball
-  says so in its result: `RatBall.inv` and `RatBall.div` are `none` on a ball that contains 0.
-  A construction that divides first decides, from balls at `signPrecisions`, that the divisor is
-  at least some `m > 0` (`positiveBound?`), and at every precision divides by the part of the
-  divisor's ball above `m` (`RatBall.invAbove`); it decides the sign under a square root the
-  same way. What the balls tried do not decide is `none` (`foot`) or `Meeting.undecided`, never a
-  guess.
+* `QSqrt d`: the numbers `a + b √d`, with `d` a natural number. They have sums, products,
+  conjugates (`a - b √d`), norms (`a² - d b²`) and balls from `sqrtBall`, for each `d`. `QSqrt5`
+  has `QSqrt5.phi`, the golden ratio. An exact check by squaring (`QSqrt.certifies`) shows that
+  a ball holds its number.
+  The exact sign, the order and the equality (`QSqrt.nonneg`, `le`, `lt`, `DecidableEq`, `BEq`)
+  compare the pairs `(a, b)`. This is the order and the equality of the real numbers `a + b √d`
+  only when `√d` is irrational. Thus they must have `[QSqrt.NonSquare d]`, that is, `d` is not
+  the square of a natural number (0 and 1 are squares). The instance is given for 2, 3 and 5,
+  and `⟨by decide +kernel⟩` gives it for another `d`. For a square `d`, you cannot use them:
+  `(2, 0)` and `(0, 1)` are both 2 in `QSqrt 4`.
+* `Zeta5`: the ring ℤ[ζ₅] (`ζ₅ = e^{2πi/5}`), as four integer coefficients in the basis
+  `1, ζ, ζ², ζ³`. It has sums, products (reduced by `ζ⁴ = -1 - ζ - ζ² - ζ³`), the conjugate
+  (`ζʲ ↦ ζ⁻ʲ`), and the real part and `|z|²` in ℚ(√5). It also has balls for the real part (in
+  ℚ(√5)) and for the imaginary part (from `sin 72° = √(10 + 2√5) / 4` and
+  `sin 144° = √(10 - 2√5) / 4`).
+* `SqrtOf α`: the square root of a real value, as a real value (`√(3 + φ)`). The ball of `√x`
+  comes from the ball of `x`: `sqrtBall` takes the square roots of its ends, certified by
+  squaring. For a negative value, it is `√⁺x = √(max x 0) = 0`. Thus the square root is total
+  here. An author who must have `x ≥ 0` checks it, exactly with `QSqrt.nonneg` for `QSqrt d`.
+* `Enclosed`: a point given by its balls at each precision. It is the result type of the
+  constructions whose answer is not in the representation of the input. These are `midpoint`,
+  `lerp`, `foot` (of the perpendicular on a line), and the meetings `circleCircle` and
+  `lineCircle`. A
+  `Meeting` is two points, a tangent point, none, or undecided. The constructions work on all
+  `PlanePoint` values with ball arithmetic. They increase the working precision until the radius
+  of each ball is at most `2⁻ᵏ` (`refine`). `Enclosed.meetsPrecision` tells if the ball got to
+  that precision. For rational points, `midpointQ` and `footQ` stay rational.
+* **Nothing is made up.** An operation that is not defined on all numbers of the ball of its
+  input says so in its result. `RatBall.inv` and `RatBall.div` are `none` on a ball that
+  contains 0.
+  A construction that divides first decides that the divisor is at least some `m > 0`
+  (`positiveBound?`). It decides this from balls at `signPrecisions`. Then, at each precision, it
+  divides by the part of the ball of the divisor above `m` (`RatBall.invAbove`). It decides the
+  sign under a square root in the same way. If the balls tried do not decide, the result is
+  `none` (`foot`) or `Meeting.undecided`, never a guess.
 
-The core library has no real numbers: that the balls of these types hold their values is what
-the code computes and what the tests check exactly; it is not a theorem here.
+The core library has no real numbers. That the balls of these types hold their values is what
+the code computes and what the tests check exactly. It is not a theorem here.
 
 ## Main definitions
 
@@ -60,38 +64,39 @@ namespace PILean.Exact
 
 namespace RatBall
 
-/-- The ball of `1 / x` for every `x` in the ball, from the reciprocals of its ends; `none` when
-the ball contains 0, where `1 / x` is undefined or unbounded. -/
+/-- The ball of `1 / x` for each `x` in the ball, from the reciprocals of its ends. The result is
+`none` when the ball contains 0, where `1 / x` is undefined or unbounded. -/
 def inv (b : RatBall) : Option RatBall :=
   if b.lo > 0 || b.hi < 0 then some (ofBounds (1 / b.hi) (1 / b.lo)) else none
 
-/-- The ball of `a / b` for every quotient of numbers in the two balls; `none` when the divisor's
-ball contains 0 (`inv`). -/
+/-- The ball of `a / b` for each quotient of numbers in the two balls. The result is `none` when
+the ball of the divisor contains 0 (`inv`). -/
 def div (a b : RatBall) : Option RatBall := b.inv.map a.mul
 
-/-- The ball of `1 / x` for the numbers `x` of the ball that are at least `m > 0`: the ball's part
-below `m` is left out first. A construction uses it for a number it has decided, from another
-enclosure, to be at least `m`, so the result holds `1 / x` even when the ball itself reaches 0. -/
+/-- The ball of `1 / x` for the numbers `x` of the ball that are at least `m > 0`. The part of the
+ball below `m` is removed first. A construction uses this function for a number that it decided,
+from another enclosure, to be at least `m`. Thus the result holds `1 / x` also when the ball
+itself reaches 0. -/
 def invAbove (b : RatBall) (m : Rat) (_ : 0 < m) : RatBall :=
   ofBounds (1 / max b.hi m) (1 / max b.lo m)
 
-/-- The ball of `√⁺x = √(max x 0)` for every `x` in the ball: from the square root of its lower
-end (rounded down) to that of its upper end (rounded up), a negative end read as 0. The square
-root of a negative number is not defined; the constructions here take it only of numbers decided
-to be positive, where `√⁺` is the square root. -/
+/-- The ball of `√⁺x = √(max x 0)` for each `x` in the ball. It goes from the square root of its
+lower end (rounded down) to the square root of its upper end (rounded up). A negative end is read
+as 0. The square root of a negative number is not defined. The constructions here take it only of
+numbers that are decided to be positive, where `√⁺` is the square root. -/
 def sqrt (b : RatBall) (k : Nat) : RatBall :=
   ofBounds (sqrtBall (max 0 b.lo) k).lo (sqrtBall (max 0 b.hi) k).hi
 
 /-- Whether the ball contains 0. -/
 def containsZero (b : RatBall) : Bool := b.lo ≤ 0 && 0 ≤ b.hi
 
-/-- Whether the ball is the number 0 itself (centre and radius 0), as exact data gives it. -/
+/-- Whether the ball is the number 0 itself (center and radius 0), as exact data gives it. -/
 def isExactZero (b : RatBall) : Bool := b.centre == 0 && b.radius == 0
 
-/-- A ball with a dyadic centre and radius (multiples of `2⁻ᵇⁱᵗˢ`) that contains the ball: the
-centre rounded down, the radius rounded up and widened by one step. Its numbers stay small, so
-they convert to `Float` (a ball computed through quotients can have numerators and denominators
-too large for `Float`). -/
+/-- A ball with a dyadic center and radius (multiples of `2⁻ᵇⁱᵗˢ`) that contains the ball. The
+center is rounded down, and the radius is rounded up and made wider by one step. Its numbers stay
+small, so they convert to `Float`. A ball computed through quotients can have numerators and
+denominators too large for `Float`. -/
 def roundTo (b : RatBall) (bits : Nat) : RatBall :=
   let s : Rat := (2 ^ bits : Nat)
   let c : Rat := ((b.centre * s).floor : Int)
@@ -103,8 +108,9 @@ end RatBall
 /-- The precisions at which a construction tries to decide a sign: `64, 128, 256, 512`. -/
 def signPrecisions : List Nat := [64, 128, 256, 512]
 
-/-- A positive lower bound of the number the balls `f k` enclose: the lower end of the ball at
-the first of `signPrecisions` where it is positive; `none` when no ball tried lies above 0. -/
+/-- A positive lower bound of the number that the balls `f k` enclose. It is the lower end of the
+ball at the first of `signPrecisions` where that end is positive. The result is `none` when no
+ball tried is above 0. -/
 def positiveBound? (f : Nat → RatBall) : Option { m : Rat // 0 < m } :=
   signPrecisions.findSome? fun k =>
     let lo := (f k).lo
@@ -114,7 +120,7 @@ def positiveBound? (f : Nat → RatBall) : Option { m : Rat // 0 < m } :=
 `signPrecisions` lies below 0. -/
 def decidedNegative (f : Nat → RatBall) : Bool := signPrecisions.any fun k => (f k).hi < 0
 
-/-- The bits needed above `|q|`: `log₂ ⌈|q|⌉ + 1`. -/
+/-- The number of bits that is necessary above `|q|`: `log₂ ⌈|q|⌉ + 1`. -/
 def bitsAbove (q : Rat) : Nat := ((RatBall.absQ q).ceil.toNat).log2 + 1
 
 /-! ### The fields ℚ(√d) -/
@@ -137,8 +143,8 @@ variable {d : Nat}
 /-- Whether `d` is the square of a natural number. -/
 def isSquare (d : Nat) : Bool := Nat.sqrt d * Nat.sqrt d == d
 
-/-- `d` is not the square of a natural number, so that `√d` is irrational and `a + b √d`
-determines `a` and `b`: the condition under which comparing pairs is comparing numbers. -/
+/-- `d` is not the square of a natural number. Thus `√d` is irrational, and `a + b √d` determines
+`a` and `b`. Under this condition, a comparison of pairs is a comparison of numbers. -/
 class NonSquare (d : Nat) : Prop where
   /-- `d` is not a square. -/
   not_square : isSquare d = false
@@ -186,8 +192,8 @@ instance : Sub (QSqrt d) := ⟨sub⟩
 instance : Neg (QSqrt d) := ⟨neg⟩
 instance : Mul (QSqrt d) := ⟨mul⟩
 
-/-- Whether `a + b √d ≥ 0`, decided exactly for a `d` that is not a square: by the signs of `a`
-and `b` and, when they differ, by comparing `a²` with `d b²`. -/
+/-- Whether `a + b √d ≥ 0`, decided exactly for a `d` that is not a square. The decision uses the
+signs of `a` and `b` and, when they differ, a comparison of `a²` with `d b²`. -/
 def nonneg [NonSquare d] (x : QSqrt d) : Bool :=
   if x.a ≥ 0 && x.b ≥ 0 then true
   else if x.a ≤ 0 && x.b ≤ 0 then x.a == 0 && x.b == 0
@@ -205,9 +211,9 @@ the radius of the ball of `√d` is at most `2⁻ᵏ`. -/
 def ball (x : QSqrt d) (k : Nat) : RatBall :=
   ((sqrtBall d (k + bitsAbove x.b + 1)).smul x.b).add ⟨x.a, 0⟩
 
-/-- Whether a ball holds `a + b √d`, checked exactly: with `t = (v - a) / b` for each end `v`, the
-lower end's `t` is at most `√d` and the upper end's at least `√d` (reversed for `b < 0`), each
-decided by squaring; for `b = 0` the ball holds `a`. -/
+/-- Whether a ball holds `a + b √d`, checked exactly. Let `t = (v - a) / b` for each end `v`. Then
+the `t` of the lower end is at most `√d`, and the `t` of the upper end is at least `√d` (reversed
+for `b < 0`). Squaring decides each comparison. For `b = 0`, the ball holds `a`. -/
 def certifies (x : QSqrt d) (r : RatBall) : Bool :=
   let belowRoot := fun (t : Rat) => t ≤ 0 || t * t ≤ d
   let aboveRoot := fun (t : Rat) => t ≥ 0 && t * t ≥ d
@@ -233,10 +239,10 @@ instance {d : Nat} : PlanePoint (QSqrt d × QSqrt d) where
 
 /-! ### The ring ℤ[ζ₅] -/
 
-/-- An element of ℤ[ζ₅], `ζ = e^{2πi/5}`, by integer coefficients of `1, ζ, ζ², …`: an array of
-any length stands for the element it sums to (`ζ⁵ = 1`, `ζ⁴ = -1 - ζ - ζ² - ζ³`), and every
-operation and the equality read it through its normal form (`Zeta5.normalForm`), the coefficients
-`c₀, c₁, c₂, c₃` of `c₀ + c₁ ζ + c₂ ζ² + c₃ ζ³`. -/
+/-- An element of ℤ[ζ₅], `ζ = e^{2πi/5}`, given by integer coefficients of `1, ζ, ζ², …`. An
+array of any length stands for the element that it sums to (`ζ⁵ = 1`, `ζ⁴ = -1 - ζ - ζ² - ζ³`).
+Each operation and the equality read the array through its normal form (`Zeta5.normalForm`). The
+normal form is the coefficients `c₀, c₁, c₂, c₃` of `c₀ + c₁ ζ + c₂ ζ² + c₃ ζ³`. -/
 structure Zeta5 where
   /-- The coefficients of `1, ζ, ζ², …` (missing ones are 0). -/
   c : Array Int
@@ -253,8 +259,8 @@ def normalForm (cs : Array Int) : Array Int := Id.run do
   let c4 := r[4]!
   return #[r[0]! - c4, r[1]! - c4, r[2]! - c4, r[3]! - c4]
 
-/-- Coefficient `i` (of `1, ζ, ζ², ζ³`) of the element's normal form, whatever the length of its
-array; 0 for `i ≥ 4`. -/
+/-- Coefficient `i` (of `1, ζ, ζ², ζ³`) of the normal form of the element, for all lengths of its
+array. The result is 0 for `i ≥ 4`. -/
 def coeff (z : Zeta5) (i : Nat) : Int := (normalForm z.c).getD i 0
 
 /-- Two elements are equal when their normal forms are: the equality of the numbers, not of the
@@ -343,10 +349,11 @@ roots at precision `k + 1`. -/
 instance {α : Type} [RealValue α] : RealValue (SqrtOf α) where
   ball s k := (RealValue.ball s.radicand (2 * k + 4)).sqrt (k + 1)
 
-/-- A point given by its balls at every precision `k`, and whether each reached its precision
-(`meetsPrecision k`: both radii at most `2⁻ᵏ`). Every ball the constructions here make holds the
-point for inputs whose balls hold theirs; a ball that did not reach its precision (inputs whose
-balls do not shrink) is wider than asked, and `meetsPrecision` says so. -/
+/-- A point given by its balls at each precision `k`. It also records if each ball reached its
+precision: `meetsPrecision k` means that the two radii are at most `2⁻ᵏ`. Each ball that the
+constructions here make holds the point, when the balls of the inputs hold their values. A ball
+that did not reach its precision is wider than requested, and `meetsPrecision` says so. This
+occurs for inputs whose balls do not shrink. -/
 structure Enclosed where
   /-- The ball of the abscissa at precision `k`. -/
   re : Nat → RatBall
@@ -357,16 +364,17 @@ structure Enclosed where
 
 instance : Inhabited Enclosed := ⟨⟨fun _ => ⟨0, 0⟩, fun _ => ⟨0, 0⟩, fun _ => true⟩⟩
 
-/-- An enclosed point is a point. It has no `LawfulPlanePoint` instance: a ball may miss its
-precision (`Enclosed.meetsPrecision`). -/
+/-- An enclosed point is a point. It has no `LawfulPlanePoint` instance, because it is possible
+that a ball does not reach its precision (`Enclosed.meetsPrecision`). -/
 instance : PlanePoint Enclosed where
   re e k := e.re k
   im e k := e.im k
 
 /-- The ball `f w` at the least working precision `w = k, k + 8, k + 16, …` (at most 64 tries)
-whose radius is at most `2⁻⁽ᵏ⁺¹⁾`, made dyadic at `k + 2` bits (`RatBall.roundTo`, so its radius is
-at most `2⁻ᵏ`), with `true`; when none reaches it, the last ball tried, made dyadic, with `false`.
-Either ball contains every ball `f w` it was made from. -/
+whose radius is at most `2⁻⁽ᵏ⁺¹⁾`, with `true`. This ball is made dyadic at `k + 2` bits
+(`RatBall.roundTo`), so its radius is at most `2⁻ᵏ`. When no ball reaches that radius, the result
+is the last ball tried, made dyadic, with `false`. Each of the two balls contains all balls `f w`
+that it was made from. -/
 def refine (f : Nat → RatBall) (k : Nat) : RatBall × Bool := Id.run do
   let mut w := k
   let mut b := f k
@@ -381,13 +389,19 @@ def Enclosed.ofBalls (re im : Nat → RatBall) : Enclosed :=
   ⟨fun k => (refine re k).1, fun k => (refine im k).1,
     fun k => (refine re k).2 && (refine im k).2⟩
 
-/-- Where two curves meet, as far as the balls of their data decide it (at `signPrecisions`): in
-two points (in the order the construction states), in one point (tangency, decided only for data
-whose balls have radius 0, rationals and integers, where the deciding number is the exact 0;
-irrational data such as `QSqrt d` reaches `undecided` instead), in none (`apart`), or
-`undecided` (the balls tried do not separate the deciding number from 0, as for curves too near
-tangency, a line through two points not decided to differ, or circles about centres not decided
-to differ unless their radii are decided to differ). -/
+/-- Where two curves meet, as far as the balls of their data decide it (at `signPrecisions`).
+The result is one of these:
+
+* two points, in the order that the construction states
+* one point (tangency). Tangency is decided only for data whose balls have radius 0, rationals
+  and integers, where the deciding number is the exact 0. Irrational data such as `QSqrt d` gets
+  `undecided` instead.
+* no point (`apart`)
+* `undecided`: the balls tried do not separate the deciding number from 0. Examples are curves
+  too near tangency, and a line through two points that are not decided to differ. Another
+  example is circles about centers that are not decided to differ, unless their radii are decided
+  to differ.
+-/
 inductive Meeting where
   /-- Two points. -/
   | two (first second : Enclosed)
@@ -397,8 +411,8 @@ inductive Meeting where
   | apart
   /-- Not decided. -/
   | undecided
-  /-- A radius is not decided to be positive (it is zero or negative, or its balls do not
-  separate it from 0): there is no circle to meet. -/
+  /-- A radius is not decided to be positive: it is zero or negative, or its balls do not
+  separate it from 0. There is no circle to meet. -/
   | degenerate
   deriving Inhabited
 
@@ -419,8 +433,8 @@ def Meeting.decided : Meeting → Bool
   | .undecided | .degenerate => false
   | _ => true
 
-/-- Whether a real value is decided to be positive: some ball of it at `signPrecisions` lies above
-0 (`positiveBound?`). A radius the constructions accept. -/
+/-- Whether a real value is decided to be positive: some ball of it at `signPrecisions` is above
+0 (`positiveBound?`). The constructions accept such a value as a radius. -/
 def decidedPositive {γ : Type} [RealValue γ] (r : γ) : Bool :=
   (positiveBound? fun k => RealValue.ball r k).isSome
 
@@ -434,8 +448,9 @@ def lerp (a b : α) (t : Rat) : Enclosed :=
 /-- The midpoint of two points. -/
 def midpoint (a b : α) : Enclosed := lerp a b (1 / 2)
 
-/-- The foot of the perpendicular from `p` to the line through `a` and `b`; `none` when `|b - a|²`
-is not decided to be positive (`positiveBound?`: `a = b`, or too near to be told apart). -/
+/-- The foot of the perpendicular from `p` to the line through `a` and `b`. The result is `none`
+when `|b - a|²` is not decided to be positive (`positiveBound?`). This occurs if `a = b`, or if
+the two points are too near to be told apart. -/
 def foot (p : β) (a b : α) : Option Enclosed :=
   let parts := fun (k : Nat) =>
     let ax := PlanePoint.re a k
@@ -452,12 +467,16 @@ def foot (p : β) (a b : α) : Option Enclosed :=
     some (.ofBalls (fun k => let (ax, _, dx, _, _, _) := parts k; ax.add (dx.mul (t k)))
       (fun k => let (_, ay, _, dy, _, _) := parts k; ay.add (dy.mul (t k))))
 
-/-- Where the circles `(c₁, r₁)` and `(c₂, r₂)` meet (`Meeting`): two points, the one on the left
-of the direction from `c₁` to `c₂` first, when `|c₂ - c₁|²` and the squared half chord are decided
-to be positive; `apart` when the squared half chord is decided negative, or the centres are
-exactly equal and the radii decided to differ; `tangent` when the squared half chord is exactly
-0; `degenerate` when a radius is not decided to be positive (`decidedPositive`: a radius `-r` is
-not the radius `r`). -/
+/-- Where the circles `(c₁, r₁)` and `(c₂, r₂)` meet (`Meeting`). The result is one of these:
+
+* two points, when `|c₂ - c₁|²` and the squared half chord are decided to be positive. The point
+  on the left of the direction from `c₁` to `c₂` is first.
+* `apart`, when the squared half chord is decided negative, or when the centers are exactly equal
+  and the radii are decided to differ
+* `tangent`, when the squared half chord is exactly 0
+* `degenerate`, when a radius is not decided to be positive (`decidedPositive`). A radius `-r` is
+  not the radius `r`.
+-/
 def circleCircle {γ : Type} [RealValue γ] (c₁ c₂ : α) (r₁ r₂ : γ) : Meeting :=
   if !(decidedPositive r₁ && decidedPositive r₂) then .degenerate else
   let base := fun (k : Nat) =>
@@ -494,11 +513,16 @@ def circleCircle {γ : Type} [RealValue γ] (c₁ c₂ : α) (r₁ r₂ : γ) : 
     else if (h2At 64).isExactZero then .tangent (point 0)
     else .undecided
 
-/-- Where the line through `a` and `b` meets the circle `(c, r)` (`Meeting`): two points in the
-order of the line's direction when `|b - a|²` and the discriminant are decided to be positive;
-`apart` when the discriminant is decided negative; `tangent` when it is exactly 0; `undecided`
-otherwise, and when `a` and `b` are not decided to differ; `degenerate` when the radius is not
-decided to be positive (`decidedPositive`). -/
+/-- Where the line through `a` and `b` meets the circle `(c, r)` (`Meeting`). The result is one
+of these:
+
+* two points, in the order of the direction of the line, when `|b - a|²` and the discriminant
+  are decided to be positive
+* `apart`, when the discriminant is decided negative
+* `tangent`, when the discriminant is exactly 0
+* `degenerate`, when the radius is not decided to be positive (`decidedPositive`)
+* `undecided` in all other cases, and when `a` and `b` are not decided to differ.
+-/
 def lineCircle {γ : Type} [RealValue γ] (a b c : α) (r : γ) : Meeting :=
   if !decidedPositive r then .degenerate else
   let parts := fun (k : Nat) =>

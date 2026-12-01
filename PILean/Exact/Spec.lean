@@ -7,15 +7,15 @@ import PILean.Exact.Plane
 /-!
 # Specifications of plane figures in exact terms
 
-A figure's specification says which item is which exact object, in which colour, with which
-title and which recorded incidences, so that a theorem about the exact numbers (that a point is
-on a circle, say) is a theorem about the item that draws them; with the figure's constant in the
-statement, `figure_links` links it to the figure.
+The specification of a figure says, for each item, which exact object it is, its color, its
+title and its recorded incidences. Thus a theorem about the exact numbers (for example, that a
+point is on a circle) is a theorem about the item that draws them. If the statement contains the
+constant of the figure, `figure_links` links the theorem to the figure.
 
-For an item built with the builders of `PILean.Exact.Plane` and the modifiers, `simp` with the
-predicate, the builders and the modifiers used, `Item.mapLook`, `Item.mapInfo` and
-`and_assoc, exists_and_left, exists_eq_left'` proves it (`PILeanTest/PlaneExact.lean`,
-`reference_spec`, shows the whole proof).
+For an item built with the builders of `PILean.Exact.Plane` and the modifiers, `simp` proves the
+specification. Give `simp` the predicate, the builders and the modifiers used, `Item.mapLook`,
+`Item.mapInfo` and `and_assoc, exists_and_left, exists_eq_left'`. The full proof is in
+`PILeanTest/PlaneExact.lean`, at `reference_spec`.
 
 ## Main definitions
 
@@ -23,8 +23,8 @@ predicate, the builders and the modifiers used, `Item.mapLook`, `Item.mapInfo` a
 
 ## Main results
 
-* `Plane.Exact.IsPoint.draw`: an item that is an exact point is drawn as a marker in its tone at
-  the frame's image of the point's conversion.
+* `Plane.Exact.IsPoint.draw`: an item that is an exact point is drawn as a marker in its tone.
+  The marker is at the image, under the frame, of the conversion of the point.
 -/
 
 namespace PILean.Plane.Exact
@@ -33,14 +33,14 @@ open PILean.Exact Canvas
 
 variable {α β : Type} [PlanePoint α] [RealValue β]
 
-/-- The item is the exact point `p` in the tone `t` with exactly the incidences `rels` recorded
-(`Item.incident`): a point item at the conversion of `p`. -/
+/-- The item is the exact point `p` in the tone `t`, with exactly the incidences `rels` recorded
+(`Item.incident`). That is, it is a point item at the conversion of `p`. -/
 def IsPoint (it : Item) (p : α) (t : Tone) (rels : Array (Incidence × String)) : Prop :=
   ∃ (l : Look) (i : ShapeInfo), it = .shape (.point (PlanePoint.toPoint p)) l i ∧ l.tone = t ∧
     l.incidences = rels
 
-/-- The item is the closed disk with the exact centre `c` and radius `r`, in the tone `t`, with
-the title `title` (the name incidences refer to it by). -/
+/-- The item is the closed disk with the exact center `c` and radius `r`, in the tone `t`, with
+the title `title`. Incidences refer to the disk by this title. -/
 def IsDisk (it : Item) (c : α) (r : β) (t : Tone) (title : String) : Prop :=
   ∃ (l : Look) (i : ShapeInfo),
     it = .shape (.disk (PlanePoint.toPoint c) (RealValue.toFloat r)) l i ∧ l.tone = t ∧
@@ -53,16 +53,18 @@ def IsSegment (it : Item) (a b : α) (t : Tone) (title : String) : Prop :=
     it = .shape (.segment (PlanePoint.toPoint a) (PlanePoint.toPoint b)) l i ∧ l.tone = t ∧
       i.title = title
 
-/-- The item is the region `op` of the closed disks `(c₁, r₁)` and `(c₂, r₂)` with exact centres
-and radii (a lens for `.intersection`), in the tone `t`, with the title `title`. -/
+/-- The item is the region `op` of the closed disks `(c₁, r₁)` and `(c₂, r₂)`, with exact centers
+and radii. It is in the tone `t` and has the title `title`. For `.intersection`, the region is a
+lens. -/
 def IsRegion (it : Item) (op : RegionOp) (c₁ c₂ : α) (r₁ r₂ : β) (t : Tone) (title : String) :
     Prop :=
   ∃ (l : Look) (i : ShapeInfo),
     it = .shape (.disks op (PlanePoint.toPoint c₁) (RealValue.toFloat r₁) (PlanePoint.toPoint c₂)
       (RealValue.toFloat r₂)) l i ∧ l.tone = t ∧ i.title = title
 
-/-- An item that is the exact point `p` in the tone `t` is drawn as a marker in that tone at the
-frame's image of the conversion of `p` (inside a group with its metadata when it has some). -/
+/-- An item that is the exact point `p` in the tone `t` is drawn as a marker in that tone. The
+marker is at the image, under the frame, of the conversion of `p`. If the item has metadata, the
+marker is inside a group with that metadata. -/
 theorem IsPoint.draw {it : Item} {p : α} {t : Tone} {rels : Array (Incidence × String)}
     (h : IsPoint it p t rels) (e : Env) :
     ∃ (l : Look) (i : ShapeInfo), l.tone = t ∧ drawItem e it =
