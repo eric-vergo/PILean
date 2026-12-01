@@ -313,8 +313,8 @@ This list is quoted from `docs/TRUST.md`, without change:
 * `pilean-info` prints what a file says about itself. A source record is written by whoever
   wrote the file; nothing is signed, so the record alone establishes nothing.
 * `pilean-verify` exiting 0 establishes that the directory and its manifest agree: every listed file
-  is there under exactly its listed name, with the listed size, SHA-256 and format, and carries the
-  listed source record, and there is no other file (a folder too deep or too large to list
+  is there under exactly its listed name, with the listed size, SHA-256 and format, is inert if it
+  is an SVG, and carries the listed source record, and there is no other file (a folder too deep or too large to list
   completely is an error, not a pass; directories that hold no file are not compared). It does not
   establish where either came from. Someone who can write both the files and the manifest can make a
   directory that passes, with any source record; the fingerprint is compared with the manifest's,
@@ -328,7 +328,7 @@ This list is quoted from `docs/TRUST.md`, without change:
   declaration, and the theorems ({ref "proofs"}[What a Picture Proves]) are about the Lean object,
   not the pixels.
 * The file checks are made with `lstat` before each open; a folder that another process changes
-  during the check is outside what they defend against.
+  during the check is outside what they defend against (`PILean/Trust/Files.lean`).
 
 # Use in CI
 %%%

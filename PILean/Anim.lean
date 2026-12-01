@@ -20,8 +20,11 @@ import PILean.Anim.SmilProofs
 /-!
 # Animated images
 
-Frame sequences and the codecs for animated PNG and GIF: `FrameSeq.toApng`, `Anim.readApng`,
-`FrameSeq.toGif`, `Anim.readGif`; animations (`Animation`); timelines of key-frame motions
-(`Anim.Timeline`) and the SMIL animations that follow them (`Anim.Smil`). This module re-exports
-its parts.
+This module re-exports these parts:
+
+* frame sequences and the codecs for animated PNG and GIF (`FrameSeq.toApng`, `Anim.readApng`,
+  `FrameSeq.toGif`, `Anim.readGif`)
+* animations (`Animation`)
+* timelines of key-frame motions (`Anim.Timeline`) and the SMIL animations that follow them
+  (`Anim.Smil`).
 -/

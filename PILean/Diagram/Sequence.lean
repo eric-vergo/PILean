@@ -328,8 +328,8 @@ half their width between them. The page is 560 pixels wide, and the index axis i
 them, that is, about `450 / count` from one index to the next. -/
 def dotRadiusFor (count : Nat) : Float := min 3 (max 1 (135 / count.toFloat))
 
-/-- The largest number of ticks of the value axis. Values too large for the steps of `niceStep`
-must have more ticks. -/
+/-- The largest number of ticks of the value axis. Values that are too large for the steps
+of `niceStep` give more ticks than this number. -/
 def maxTicks : Nat := 20
 
 /-- The caps. These are at most `maxIndices` indices, at most `maxSeries` sequences and curves, a
