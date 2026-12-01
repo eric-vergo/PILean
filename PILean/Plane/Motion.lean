@@ -8,61 +8,76 @@ import PILean.Anim.Smil
 /-!
 # Motions of plane figures
 
-A `Motion` is a looping animation of a plane figure given by exact *key frames*: a list of
-`Figure`s, key `k` the picture at rest `k`, and for each step between two consecutive keys what
-moves (`MotionStep`, `Move`): an *actor* (a top-level item of the key figures that carries an id,
-`Item.actor`, the same as `Item.withId`) turns about a centre by an exact fraction of a full turn,
-slides along a vector, appears, vanishes or changes its shape (a morph). Between the keys the
-browser turns or slides the drawn items (`PILean.Plane.MotionPlan` writes the SMIL animations and
-draws the same motion as baked frames); the key frames themselves are drawn by the plane figures'
-own pipeline.
+A `Motion` is a looping animation of a plane figure given by exact *key frames*. The key frames
+are a list of `Figure`s, and key `k` is the picture at rest `k`. For each step between two
+consecutive keys, the motion tells what moves (`MotionStep`, `Move`).
+An *actor* is a top-level item of the key figures that carries an id (`Item.actor`, the same as
+`Item.withId`). An actor turns about a center by an exact fraction of a full turn, or slides
+along a vector. It can also appear, vanish, or change its shape (a morph).
+Between the keys, the browser turns or slides the drawn items. `PILean.Plane.MotionPlan` writes
+the SMIL animations, and draws the same motion as baked frames. The pipeline of the plane
+figures draws the key frames themselves.
 
 This module holds the model and its checks.
 
-* **One view.** The keys are drawn in one frame (`commonViewWith`), so nothing rescales during
-  the loop; a key with a frame of its own is a problem. The frame holds the keys and what their
-  turns sweep (`Motion.sweptItems`: each turning actor drawn at the start and end of its turn, at
-  96 steps a full turn between, and where each of its points is farthest on its circle), so that
-  nothing turns out of the picture.
+* **One view.** The keys are drawn in one frame (`commonViewWith`), so nothing changes scale
+  during the loop. A key with a frame of its own is a problem.
+  The frame holds the keys and what their turns sweep (`Motion.sweptItems`). That is, each
+  turning actor is drawn at the start and end of its turn, and at 96 steps a full turn between.
+  It is also drawn where each of its points is farthest on its circle. Thus nothing turns out of
+  the picture.
 * **Kept label placements.** An automatic label (`Placement.auto`, `across`) of an actor is placed
-  on the first key where the actor appears and keeps that placement on every later key
-  (`Motion.resolved`), so that it rides the actor's moves; the key figures with these placements
-  are the stills (`Motion.keyFigure`) and pass the layout checks on every key.
-* **The arrival check.** It compares the actor in key `k`, carried by the declared turn or slide
-  (applied in floating point to the page points that fix its drawing, `anchors`: a point, the ends
-  of a segment, the centre of a circle, the vertices of a polygon, the ends of an arc, a label's
-  point), with the actor in key `k + 1`: the same leaves in order, of the same kinds, looks,
-  texts, placements and metadata (`leafKey`), radii and every anchor within `arrivalTolerance`
-  (0.01 px). It does not determine the direction or the number of revolutions of a turn (for a
-  turn by `1/5`, `6/5` and `-4/5` land too; a turn by a whole turn or more is an error unless the
-  step sets `allowFullTurns`), says nothing about what the turn leaves alike (a disk centred on the
-  turn's centre, a whole turn: a note says so), and does not tell a slide from a turn with the
-  same end points; for a single point and an angle that is not a whole turn, the centre is
-  determined. A polygon whose vertex list is the same after a symmetry turn is refused: the next
-  key must list the turned vertices in the turned order. A move that misses its key is an error,
-  and is not animated as that move.
-* **The stills pin the animation.** At the middle of every key's rest (of its last part, after
-  its fades), the whole baked drawing (every path and every text, in order) must be the key's
-  still within the rest tolerance (`restProblems`, 0.05 px); this bounds what the per-step
-  tolerance can add up to along a chain, and catches a wrong counter-rotation or stacking order.
-* **What a key says of itself.** A key may rest as long as it says, fade actors in or out during
-  its rest, each in a window of it, and be a key the motion passes through that is not a still
-  (`MotionKey`, `Motion.keyOptions`); an appearance or a disappearance may run in a window of its
-  step (`MotionStep.windows`). A key's figure is the picture at the end of its rest. The rules are
-  checked by `Motion.keyRestProblems` and `Motion.stepProblems`: a rest longer than zero; an
-  actor that appears during the rest on key `k` is in key `k` and not in key `k - 1`, one that
-  vanishes the other way round, neither moving in the step before the rest; one fade or window
-  per actor; windows inside their rest or step, ending after they start; the rest going on after
-  its last fade; the windows of one rest apart or the same; a window only on an appearance or a
-  disappearance, in a step not sampled for a morph; and the poster a still.
-* **Labels and markers stay upright.** Their point rides the turns; they are not turned
-  themselves (the anchors of a label and of a point are their points, and their look is compared
-  unchanged).
+  on the first key where the actor appears. It keeps that placement on each later key
+  (`Motion.resolved`), so that it follows the moves of the actor. The key figures with these
+  placements are the stills (`Motion.keyFigure`), and they pass the layout checks on each key.
+* **The arrival check.** It compares the actor in key `k`, carried by the declared turn or slide,
+  with the actor in key `k + 1`.
+  * The turn or slide is applied in floating point to the page points that fix the drawing
+    (`anchors`). These are a point, the ends of a segment, and the center of a circle. They are
+    also the vertices of a polygon, the ends of an arc, and the point of a label.
+  * The two actors must have the same leaves in order, of the same kinds, looks, texts,
+    placements and metadata (`leafKey`). Their radii and all anchors must agree to
+    `arrivalTolerance` (0.01 px).
+  * The check does not determine the direction or the number of revolutions of a turn. For a turn
+    by `1/5`, `6/5` and `-4/5` also arrive. A turn by a whole turn or more is an error, unless the
+    step sets `allowFullTurns`.
+  * The check says nothing about what the turn leaves the same. Examples are a disk centered on
+    the center of the turn, and a whole turn. A note says so.
+  * The check does not tell a slide from a turn with the same end points. For a single point and
+    an angle that is not a whole turn, the center is determined.
+  * A polygon whose vertex list is the same after a symmetry turn is refused. The next key must
+    list the turned vertices in the turned order.
+  * A move that misses its key is an error, and is not animated as that move.
+* **The animation must agree with the stills.** Take the middle of the rest of each key, that is,
+  of its last part, after its fades. There, the whole baked drawing must be the still of the key, to
+  the rest tolerance (`restProblems`, 0.05 px). The baked drawing is each path and each text, in
+  order. This
+  bounds what the tolerance of each step can add up to along a chain. It also finds a wrong
+  counter-rotation or stacking order.
+* **What a key says of itself.** A key can rest as long as it says, and fade actors in or out
+  during its rest, each in a window of the rest. It can also be a key that the motion goes through
+  but that is not a still (`MotionKey`, `Motion.keyOptions`). An appearance or a disappearance can
+  run in a window of its step (`MotionStep.windows`). The figure of a key is the picture at the
+  end of its rest.
+  `Motion.keyRestProblems` and `Motion.stepProblems` check these rules:
+  * A rest is longer than zero.
+  * An actor that appears during the rest on key `k` is in key `k` and not in key `k - 1`. An
+    actor that vanishes is the other way round. Neither actor moves in the step before the rest.
+  * There is one fade or window for each actor.
+  * Windows are inside their rest or step, and end after they start.
+  * The rest continues after its last fade.
+  * The windows of one rest are apart or the same.
+  * A window is only on an appearance or a disappearance, in a step not sampled for a morph.
+  * The poster is a still.
+* **Labels and markers stay upright.** Their point follows the turns, but they are not turned
+  themselves. The anchors of a label and of a point are their points, and their look is compared
+  unchanged.
 * **What changes without a move.** An item without an id that differs between two consecutive
-  keys crossfades, with a note. An actor that differs without a declared move, leaves without
-  `vanish`, comes without `appear`, or has a morph that cannot be interpolated is an error under
-  `CheckLevel.fail` (the default; `Motion.svg?` then writes nothing) and a crossfade with a note
-  under `warn`.
+  keys crossfades, with a note. The actors below are an error under `CheckLevel.fail` (the
+  default), and `Motion.svg?` then writes nothing. Under `warn`, they are a crossfade with a note.
+  * an actor that differs without a declared move
+  * an actor that leaves without `vanish`, or comes without `appear`
+  * an actor that has a morph that cannot be interpolated.
 
 ## Main definitions
 
@@ -73,20 +88,21 @@ This module holds the model and its checks.
 * `Motion.WellFormed` (decidable), `Motion.animSteps`, `MotionKeys`, `Motion.keysOf`,
   `Motion.resolved`, `Motion.keyFigure`.
 * `Geom.turnAbout`, `Item.turnAbout`, `sweepAngles`, `Motion.sweptItems`: what a turn sweeps.
-* `MotionVersion`, `Motion.continuation`, `Motion.versions`: the layers of a motion (an actor for
-  as long as its steps carry it, an item without an id for as long as the keys draw it alike).
+* `MotionVersion`, `Motion.continuation`, `Motion.versions`: the layers of a motion. A layer is
+  an actor for as long as its steps carry it. A layer is also an item without an id, for as long
+  as the keys draw it the same.
 * `mergeOrder`, `inOrder`: one drawing order for the layers of all keys.
 * `anchors`, `leafKey`, `Move.pageAffine`, `arrival`, `Motion.stepProblems`,
-  `Motion.keyRestProblems`, `Motion.keyProblemsOn`, `Motion.keyProblems`
-  (`Motion.problems`, with the rest check, `Motion.checkMessages` and `Motion.problemsFail` are
-  in `PILean.Plane.MotionOutput`).
+  `Motion.keyRestProblems`, `Motion.keyProblemsOn`, `Motion.keyProblems`. `Motion.problems`, with
+  the rest check, `Motion.checkMessages` and `Motion.problemsFail` are in
+  `PILean.Plane.MotionOutput`.
 * `Motion.turnsOf`, `Motion.turnSum`, `Motion.keyAngle`.
 
 ## Main results
 
-* `Motion.keyAngle_eq`: `Motion.keyAngle` (a function of the model, which the writer does not
-  call) is minus 360 times the exact sum of an actor's turns before key `k`. The angle the writer
-  turns each link by is `PILean.Plane.linkOf_turn`'s.
+* `Motion.keyAngle_eq`: `Motion.keyAngle` is minus 360 times the exact sum of the turns of an
+  actor before key `k`. It is a function of the model, which the writer does not call. The angle
+  by which the writer turns each link is that of `PILean.Plane.linkOf_turn`.
 * `Motion.timeline_keys`: the timeline of a well-formed motion has as many keys as the motion.
 -/
 
@@ -103,13 +119,13 @@ inductive Move where
   | turn (centre : Point) (turns : Rat)
   /-- A slide along the world vector `v`. -/
   | slide (v : Point)
-  /-- An appearance: the actor is in the next key and not in this one; it fades in. -/
+  /-- An appearance: the actor is in the next key and not in this one. It fades in. -/
   | appear
-  /-- A disappearance: the actor is in this key and not in the next; it fades out. -/
+  /-- A disappearance: the actor is in this key and not in the next. It fades out. -/
   | vanish
-  /-- A change of shape: the drawing of the actor changes between the two keys (a disk whose
-  radius changes); the browser interpolates the path data, or the two drawings crossfade when
-  they cannot be interpolated. -/
+  /-- A change of shape: the drawing of the actor changes between the two keys, for example a disk
+  whose radius changes. The browser interpolates the path data. When they cannot be
+  interpolated, the two drawings crossfade. -/
   | morph
   deriving Inhabited, Repr
 
@@ -171,9 +187,14 @@ def _root_.PILean.Plane.WindowEdge.inSeconds : WindowEdge → Bool
 /-- The window as fractions of a time `dur` seconds long: where it starts and where it ends. -/
 def fracs (w : Window) (dur : Rat) : Rat × Rat := (w.start.fracOf dur, w.stop.fracOf dur)
 
-/-- What is wrong with the window in a time `dur` seconds long (`what`: `the step`, `the rest`),
-as the end of a sentence: an edge in seconds in a time of no length, an edge outside the time, or
-an end not after the start; `none` when it is a part of the time. -/
+/-- What is wrong with the window in a time `dur` seconds long, as the end of a sentence. `what`
+names the time: `the step` or `the rest`. The fault is one of these:
+
+* an edge in seconds in a time of no length
+* an edge outside the time
+* an end not after the start.
+
+The result is `none` when the window is a part of the time. -/
 def problem? (w : Window) (dur : Rat) (what : String) : Option String :=
   if !(dur > 0) && (w.start.inSeconds || w.stop.inSeconds) then
     some s!"is given in seconds, but {what} takes no time"
@@ -186,8 +207,8 @@ def problem? (w : Window) (dur : Rat) (what : String) : Option String :=
 
 end Window
 
-/-- What an actor does during the rest on a key: it appears (it is in the key and not in the one
-before), or it vanishes (it is in the key before and not in this one). -/
+/-- What an actor does during the rest on a key. It appears, that is, it is in the key and not in
+the key before. Or it vanishes, that is, it is in the key before and not in this key. -/
 inductive Fade where
   /-- It fades in. -/
   | appear
@@ -200,40 +221,48 @@ def Fade.name : Fade → String
   | .appear => "appearance"
   | .vanish => "disappearance"
 
-/-- What a key frame says of itself where it is not the motion's default: the length of its rest,
-whether it is a still, and the actors that appear or vanish during its rest.
+/-- What a key frame says of itself, where it is not the default of the motion. This is the
+length of its rest, and a flag that tells if it is a still. It also has the actors that appear or
+vanish during its rest.
 
-A key's figure is the picture at the end of its rest, after its fades: an actor that appears
-during the rest on key `k` is in key `k` (and not in key `k - 1`), one that vanishes is in key
-`k - 1` (and not in key `k`); the step before the rest arrives at key `k` with the first absent and
-the second still there, drawn as key `k - 1` draws it. Every key takes part in the motion and its
-checks; a key that is not a still (`still := false`) is not written as a still, not listed with
-the stills and not counted in their numbering, and needs no caption. -/
+The figure of a key is the picture at the end of its rest, after its fades.
+
+* An actor that appears during the rest on key `k` is in key `k`, and not in key `k - 1`.
+* An actor that vanishes is in key `k - 1`, and not in key `k`.
+* The step before the rest arrives at key `k` without the first actor and with the second actor.
+  The second actor is drawn as key `k - 1` draws it.
+
+Each key takes part in the motion and its checks. A key that is not a still (`still := false`) is
+not written as a still and is not listed with the stills. It is not counted in their numbering,
+and does not have to have a caption. -/
 structure MotionKey where
   /-- The rest on the key, in seconds, where it is not the pacing's (`Anim.Pacing.restOf`). -/
   rest : Option Rat := none
   /-- Whether the key is a still (the default). -/
   still : Bool := true
   /-- The actors that appear or vanish during the rest on the key, each in its window of the
-  rest; the rest must go on after the last of them ends, the key shown still. -/
+  rest. The rest must continue after the last of them ends, with the key shown still. -/
   fades : Array (String × Fade × Window) := #[]
   deriving Inhabited
 
-/-- A step between two consecutive key frames: the moves of its actors, whether anything moves,
-and its duration and easing when they are not the pacing's. -/
+/-- A step between two consecutive key frames. It has the moves of its actors, and a flag that
+tells if anything moves. It also has its duration and easing, when they are not those of the
+pacing. -/
 structure MotionStep where
-  /-- The actors (by id) and their moves; an actor not named does not move. -/
+  /-- The actors (by id) and their moves. An actor not named does not move. -/
   moves : Array (String × Move) := #[]
-  /-- The part of the step in which an actor's appearance or disappearance runs, where it is not
-  the whole step: the actor's id and its window. The fade is eased as that part of the step is. -/
+  /-- The part of the step in which the appearance or disappearance of an actor runs, where it is
+  not the whole step. It is the id of the actor and its window. The fade is eased as that part of
+  the step is. -/
   windows : Array (String × Window) := #[]
   /-- `idle` for a step in which nothing moves (it takes the pacing's `idle` time). -/
   kind : Anim.StepKind := .move
-  /-- The duration in seconds; by default the pacing's, for the longest kind of move it has. -/
+  /-- The duration in seconds. By default, it is the duration of the pacing for the longest kind of
+  move that the step has. -/
   duration : Option Rat := none
-  /-- The easing; by default the pacing's (and none for an idle step). -/
+  /-- The easing. By default, it is the easing of the pacing, and none for an idle step. -/
   easing : Option Anim.Easing := none
-  /-- Whether the step may turn an actor by a whole turn or more (`|turns| ≥ 1`); without it, such
+  /-- Whether the step can turn an actor by a whole turn or more (`|turns| ≥ 1`). Without it, such
   a turn is an error, because the arrival check cannot see whole turns. -/
   allowFullTurns : Bool := false
   deriving Inhabited
@@ -245,18 +274,19 @@ def MotionStep.idle : MotionStep := { kind := .idle }
 structure Motion where
   /-- The key frames: key `k` is the picture at rest `k`. -/
   keys : Array Figure
-  /-- One caption per key, the text alternative of the stills; written without a counter, since a
-  page shows each as `Step 3 of 5: …`. -/
+  /-- One caption for each key, the text alternative of the stills. It is written without a
+  counter, because a page shows each caption as `Step 3 of 5: …`. -/
   captions : Array String := #[]
   /-- The steps, one fewer than the keys. -/
   steps : Array MotionStep := #[]
-  /-- Figures between two keys for a morph: `between j q` is the picture at the fraction `q` of
-  step `j`, if the author has it exactly; the morphing actors are read from it. -/
+  /-- Figures between two keys for a morph. `between j q` is the picture at the fraction `q` of
+  step `j`, if the author has it exactly. The morphing actors are read from it. -/
   between : Nat → Rat → Option Figure := fun _ _ => none
   /-- How many intervals a morph with `between` is sampled in. -/
   morphSamples : Nat := 16
-  /-- How many intervals the morph of step `j` is sampled in, where it is not `morphSamples` (a
-  picture of panels sets it so that its panels sample a step alike). -/
+  /-- The number of intervals in which the morph of step `j` is sampled, where it is not
+  `morphSamples`. A picture of panels sets it, so that its panels sample a step in the same way.
+  -/
   stepSamples : Nat → Option Nat := fun _ => none
   /-- The durations, easing and seam. -/
   pacing : Anim.Pacing := {}
@@ -265,13 +295,13 @@ structure Motion where
   /-- How the problems of the motion (`Motion.problems`) apply when it is rendered: by default an
   error stops the rendering (`Motion.svg?` refuses to write the motion). -/
   checks : CheckLevel := .fail
-  /-- The key shown as the still (under reduced motion, and as the poster); it must be a still. -/
+  /-- The key shown as the still, under reduced motion and as the poster. It must be a still. -/
   poster : Nat := 0
-  /-- A prefix for every id, every reference to one and every `data-pilean-actor` of the
-  motion's SVG, so that several pictures can be put inline in one page (none when empty). -/
+  /-- A prefix for each id, each reference to an id, and each `data-pilean-actor` of the SVG of the
+  motion. Thus one page can have more than one picture inline. It is none when empty. -/
   idPrefix : String := ""
-  /-- What each key says of itself (`MotionKey`): empty (every key a still, resting as the pacing
-  says, without fades), or one per key. -/
+  /-- What each key says of itself (`MotionKey`): empty, or one for each key. When empty, each
+  key is a still that rests as the pacing says, without fades. -/
   keyOptions : Array MotionKey := #[]
   deriving Inhabited
 
@@ -294,16 +324,16 @@ namespace Motion
 
 variable (m : Motion)
 
-/-- The motion has one more key than steps, a caption per key, its poster among the keys, and the
-options of no key or of every key. -/
+/-- The motion has one more key than steps, and a caption for each key. Its poster is among the
+keys, and it has the options of no key or of each key. -/
 def WellFormed : Prop :=
   m.keys.size = m.steps.size + 1 ∧ m.captions.size = m.keys.size ∧ m.poster < m.keys.size ∧
     (m.keyOptions.size = 0 ∨ m.keyOptions.size = m.keys.size)
 
-/-- Whether a motion is well formed is decided by comparing its sizes. -/
+/-- Whether a motion is well formed is decided by a comparison of its sizes. -/
 instance : Decidable m.WellFormed := inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
 
-/-- The options of key `k` (`MotionKey`; the defaults when the motion gives none). -/
+/-- The options of key `k` (`MotionKey`, or the defaults when the motion gives none). -/
 def keyOption (k : Nat) : MotionKey := m.keyOptions.getD k {}
 
 /-- Whether key `k` is a still. -/
@@ -324,10 +354,14 @@ declares. -/
 def restFadeOf (k : Nat) (id : String) : Option (Fade × Window) :=
   ((m.keyOption k).fades.find? (·.1 == id)).map (·.2)
 
-/-- The timing of a step: an idle step takes the pacing's `idle` time unless it gives its own, not
-eased; a step that moves takes its own duration or the pacing's for the longest of its kinds of
-move (turns, slides, fades; a morph as a slide; a step with no moves as a fade), eased with its
-own easing or the pacing's. -/
+/-- The timing of a step.
+
+* An idle step takes the `idle` time of the pacing, unless it gives its own time. It is not
+  eased.
+* A step that moves takes its own duration, or the duration of the pacing for the longest of
+  its kinds of move. The kinds are turns, slides and fades. A morph counts as a slide, and a step
+  with no moves counts as a fade. The step is eased with its own easing or that of the pacing.
+-/
 def animStep (p : Anim.Pacing) (s : MotionStep) : Anim.Step :=
   match s.kind with
   | .idle => { kind := .idle, dur := s.duration.getD p.idle, easing := s.easing.getD .linear }
@@ -351,8 +385,8 @@ theorem timeline_keys (h : m.WellFormed) :
 def moveOf (j : Nat) (id : String) : Option Move :=
   (m.steps[j]?.bind fun s => s.moves.find? (·.1 == id)).map (·.2)
 
-/-- The turn of the actor `id` in each step, as an exact fraction of a full turn (`0` in the steps
-where it does not turn). -/
+/-- The turn of the actor `id` in each step, as an exact fraction of a full turn. It is `0` in
+the steps where the actor does not turn. -/
 def turnsOf (id : String) : Array Rat :=
   (Array.range m.steps.size).map fun j => match m.moveOf j id with
     | some (.turn _ q) => q
@@ -361,10 +395,10 @@ def turnsOf (id : String) : Array Rat :=
 /-- The exact sum of the turns of the actor `id` before key `k`. -/
 def turnSum (id : String) (k : Nat) : Rat := ((m.turnsOf id).toList.take k).foldr (· + ·) 0
 
-/-- The angle in degrees by which the actor `id` has turned at key `k`, in SVG's measure
-(clockwise on the page, whose `y` points down): `Anim.Smil.turnAngles` of its turns negated. A
-function of the model, which the writer does not call (it turns each link by `pageDegrees`, see
-`PILean.Plane.linkOf_turn`). -/
+/-- The angle in degrees by which the actor `id` has turned at key `k`, in the measure of SVG.
+This measure is clockwise on the page, whose `y` points down. The angle is
+`Anim.Smil.turnAngles` of its turns, negated. It is a function of the model, which the writer
+does not call. The writer turns each link by `pageDegrees` (see `PILean.Plane.linkOf_turn`). -/
 def keyAngle (id : String) (k : Nat) : Float := Anim.Smil.turnAngles ((m.turnsOf id).map (-·)) k
 
 private theorem foldr_neg (l : List Rat) :
@@ -373,8 +407,8 @@ private theorem foldr_neg (l : List Rat) :
   | nil => rfl
   | cons a l ih => simp only [List.map_cons, List.foldr_cons, ih]; grind
 
-/-- The angle of a turning actor's groups at key `k` is minus 360 times the exact sum of its
-turns before key `k` (counterclockwise in the figure is clockwise in SVG's measure). -/
+/-- The angle of the groups of a turning actor at key `k` is minus 360 times the exact sum of its
+turns before key `k`. Counterclockwise in the figure is clockwise in the measure of SVG. -/
 theorem keyAngle_eq (id : String) (k : Nat) :
     m.keyAngle id k = Exact.toFloat (-(360 * m.turnSum id k)) := by
   simp only [keyAngle, Anim.Smil.turnAngles, turnSum, Array.toList_map, ← List.map_take,
@@ -412,9 +446,9 @@ def itemText (e : Env) (mode : TextMode) (it : Item) : String :=
 /-- The words `Item.incident` adds to a title for the record `r`: `on the window`. -/
 def incidenceWords (r : Incidence × String) : String := s!"{r.1.text} {r.2}"
 
-/-- The title without the words that the records `recs` added to it (`Item.incident` appends
-`, words` to a title, or makes them the title of an item that had none), removed in the reverse
-order of their recording. -/
+/-- The title without the words that the records `recs` added to it, removed in the reverse order
+of their recording. `Item.incident` appends `, words` to a title, or makes them the title of an
+item that had none. -/
 def baseTitle (recs : Array (Incidence × String)) (title : String) : String :=
   recs.toList.reverse.foldl (init := title) fun t r =>
     let w := incidenceWords r
@@ -422,10 +456,10 @@ def baseTitle (recs : Array (Incidence × String)) (title : String) : String :=
     else if t.endsWith (", " ++ w) then (t.dropEnd (w.length + 2)).toString
     else t
 
-/-- The item without its recorded incidences (`Item.incident`): no records in the looks, and no
-words of them in the titles (a group's title loses those of its first leaf's records, which
-`Item.incident` on the group recorded in every leaf). The records describe a key, not the
-drawing: an actor whose records change from key to key is the same actor. -/
+/-- The item without its recorded incidences (`Item.incident`). The looks have no records, and the
+titles have no words of them. The title of a group loses the words of the records of its first
+leaf, which `Item.incident` on the group recorded in each leaf. The records describe a key, not
+the drawing. Thus an actor whose records change from key to key is the same actor. -/
 def Item.baseForm : Item → Item
   | .shape g l i =>
     .shape g { l with incidences := #[] } { i with title := baseTitle l.incidences i.title }
@@ -441,10 +475,10 @@ def Item.recordsText (it : Item) : String := reprStr (it.leaves.map (·.look.inc
 two keys draw an item alike when these agree. -/
 def baseText (e : Env) (mode : TextMode) (it : Item) : String := itemText e mode it.baseForm
 
-/-- The placements (side and offset) for the automatic labels of `orig`, in order: for each,
-that of the label at the same position among the leaves of `first` (the item as placed on the
-first key where it appears) when there is one, else that of `here` (the item as placed on its own
-key). -/
+/-- The placements (side and offset) for the automatic labels of `orig`, in order. Each label
+takes the placement of the label at the same position among the leaves of `first`, when there is
+one. `first` is the item as placed on the first key where it appears. If not, the label takes
+the placement from `here`, the item as placed on its own key. -/
 def keptPicks (orig first here : Item) : List (Placement × Float) :=
   let fl := first.leaves
   let hl := here.leaves
@@ -460,9 +494,9 @@ def keptPicks (orig first here : Item) : List (Placement × Float) :=
 def firstKeyIn (figs : Array Figure) (id : String) : Option Nat :=
   (List.range figs.size).find? fun k => (figs.getD k default).hasActor id
 
-/-- The item `it` of key `k`, with its automatic labels placed: as placed on its own key (`here`),
-or, for an actor seen on an earlier key, as placed on the first key that has it (among the keys
-in one view, `viewed`, and placed each on its own, `placed`). -/
+/-- The item `it` of key `k`, with its automatic labels placed. They are placed as on its own key
+(`here`). For an actor seen on an earlier key, they are placed as on the first key that has it.
+`viewed` gives the keys in one view, and `placed` gives them with each key placed by itself. -/
 def keepItemIn (viewed placed : Array Figure) (k : Nat) (it here : Item) : Item :=
   match it.actorId? with
   | none => here
@@ -483,8 +517,9 @@ def turnPointAbout (c : Point) (a : Float) (p : Point) : Point :=
   let d := p - c
   ⟨c.x + d.x * a.cos - d.y * a.sin, c.y + d.x * a.sin + d.y * a.cos⟩
 
-/-- The element turned about `c` by the angle `a` in the figure's coordinates: its points turned,
-its angles and directions turned with them; a label's point turned, the label itself upright. -/
+/-- The element turned about `c` by the angle `a` in the coordinates of the figure. Its points are
+turned, and its angles and directions are turned with them. The point of a label is turned, but
+the label itself stays upright. -/
 def Geom.turnAbout (c : Point) (a : Float) : Geom → Geom
   | .point p => .point (turnPointAbout c a p)
   | .segment p q => .segment (turnPointAbout c a p) (turnPointAbout c a q)
@@ -502,9 +537,10 @@ def Geom.turnAbout (c : Point) (a : Float) : Geom → Geom
   | .tick p dir len => .tick (turnPointAbout c a p) (turnPointAbout ⟨0, 0⟩ a dir) len
   | .disks op c₁ r₁ c₂ r₂ => .disks op (turnPointAbout c a c₁) r₁ (turnPointAbout c a c₂) r₂
 
-/-- The points of an element whose turning moves its extremes: a point's or a label's point, the
-ends of a segment, the centre of a circle, disk, arc, sector or angle mark, the vertices of a
-polygon or polyline, a tick's point, the centres of a region of disks. -/
+/-- The points of an element whose turn moves its extremes. These are the point of a point or of
+a label, and the ends of a segment. They are also the center of a circle, disk, arc, sector or
+angle mark, and the vertices of a polygon or polyline. The last are the point of a tick, and the
+centers of a region of disks. -/
 def Geom.keyPoints : Geom → Array Point
   | .point p | .label _ p _ _ | .tick p _ _ => #[p]
   | .segment p q | .line p q | .ray p q | .arrow p q => #[p, q]
@@ -517,11 +553,15 @@ def Item.turnAbout (c : Point) (a : Float) : Item → Item
   | .shape g l i => .shape (g.turnAbout c a) l i
   | .group xs i => .group (xs.attach.map fun ⟨x, _⟩ => Item.turnAbout c a x) i
 
-/-- The angles (radians) at which the item `it` turned about `c` through the angle `sweep` is
-drawn to bound what the turn sweeps: the start and the end, 96 steps a full turn in between, and
-for every point of every element (`Geom.keyPoints`) the angles at which it is farthest left,
-right, up or down on its circle about `c` (where an extreme of the swept drawing lies, for every
-element but an arc, whose own extremes the dense steps bound). -/
+/-- The angles (radians) at which the item `it`, turned about `c` through the angle `sweep`, is
+drawn to bound what the turn sweeps.
+
+* These are the start and the end, and 96 steps a full turn between them.
+* Take each point of each element (`Geom.keyPoints`) on its circle about `c`. The angles also
+  include those at which the point is farthest left, right, up or down. An extreme of the swept drawing is
+  at one of these angles, for each element but an arc. The dense steps bound the extremes of an
+  arc.
+-/
 def sweepAngles (c : Point) (sweep : Float) (it : Item) : Array Float :=
   let n := max 8 ((sweep.abs / (2 * pi) * 96).ceil.toUInt64.toNat)
   let steady := (Array.range (n + 1)).map fun k => sweep * k.toFloat / n.toFloat
@@ -536,10 +576,11 @@ def sweepAngles (c : Point) (sweep : Float) (it : Item) : Array Float :=
 
 namespace Motion
 
-/-- What the turns of the motion sweep: for every turn of an actor in step `j`, the actor as key
-`j` draws it turned to each of its sweep angles (`sweepAngles`). The motion's one view includes
-them (`keysOf`), so that nothing turns out of the picture; slides stay in the hull of their keys,
-and the figures of a sampled morph are drawn at its keys' and its samples' extents. -/
+/-- What the turns of the motion sweep. For each turn of an actor in step `j`, this is the actor
+as key `j` draws it. The actor is turned to each of its sweep angles (`sweepAngles`). The one view of the
+motion includes them (`keysOf`), so that nothing turns out of the picture. Slides stay in the
+hull of their keys. The figures of a sampled morph are drawn at the extents of its keys and its
+samples. -/
 def sweptItems (m : Motion) : Array Item :=
   (m.steps.mapIdx fun j s => (j, s)).flatMap fun (j, s) =>
     s.moves.flatMap fun (id, mv) => match mv, (m.keys.getD j default).actor? id with
@@ -550,10 +591,14 @@ def sweptItems (m : Motion) : Array Item :=
 
 end Motion
 
-/-- The keys of a motion as drawn, computed once: in one view (`commonViewWith` the items its
-turns sweep, `Motion.sweptItems`), with their automatic labels placed each on its own (`placed`),
-and as drawn (`figs`): an actor's automatic labels placed on the first key where it appears and
-kept on the later ones; the drawing environment and the SVG text mode of key `0`. -/
+/-- The keys of a motion as drawn, computed one time.
+
+* They are in one view: `commonViewWith` the items that its turns sweep (`Motion.sweptItems`).
+* `placed` has the automatic labels of each key placed on that key.
+* `figs` has the keys as drawn. The automatic labels of an actor are placed on the first key
+  where it appears, and kept on the later keys.
+* It also has the drawing environment and the SVG text mode of key `0`.
+-/
 structure MotionKeys where
   /-- The keys in one view. -/
   viewed : Array Figure
@@ -587,8 +632,8 @@ def keysOf : MotionKeys :=
   let k0 := figs.getD 0 default
   { viewed, placed, figs, env := k0.env, mode := k0.svgMode }
 
-/-- The key figures as drawn: in one view, their automatic labels placed, an actor's on the first
-key where it appears and kept on the later ones. -/
+/-- The key figures as drawn, in one view, with their automatic labels placed. The labels of an
+actor are placed on the first key where it appears, and kept on the later keys. -/
 def resolved : Array Figure := m.keysOf.figs
 
 /-- Key `k` as a still: the figure `resolved` gives, drawn by the plane figures' pipeline
@@ -601,8 +646,8 @@ def env : Env := m.keysOf.env
 /-- The text mode of the motion's SVG: key `0`'s. -/
 def mode : TextMode := m.keysOf.mode
 
-/-- The figure at the fraction `q` of step `j` for a morph (`between`), in the keys' view, with
-its automatic labels placed as on the keys. -/
+/-- The figure at the fraction `q` of step `j` for a morph (`between`), in the view of the keys.
+Its automatic labels are placed as on the keys. -/
 def betweenFigure (K : MotionKeys) (j : Nat) (q : Rat) : Option Figure :=
   (m.between j q).map fun f =>
     let k0 := K.figure 0
@@ -617,8 +662,8 @@ def betweenFigure (K : MotionKeys) (j : Nat) (q : Rat) : Option Figure :=
 `morphSamples`. -/
 def morphSamplesOf (j : Nat) : Nat := (m.stepSamples j).getD m.morphSamples
 
-/-- The figures a morph in step `j` passes through, when `between` gives all of them: key `j`,
-the figures at `i / n` for `0 < i < n` (`n = morphSamplesOf j`), key `j + 1`. -/
+/-- The figures that a morph in step `j` goes through, when `between` gives all of them. These
+are key `j`, the figures at `i / n` for `0 < i < n` (`n = morphSamplesOf j`), and key `j + 1`. -/
 def morphFigures (K : MotionKeys) (j : Nat) : Option (Array Figure) :=
   let n := m.morphSamplesOf j
   if n < 2 then none
@@ -631,10 +676,17 @@ end Motion
 
 /-! ### Anchors and honest arrival -/
 
-/-- The page points that fix where an element is drawn: a point's or a label's point, the ends of
-a segment (a line, a ray, an arrow), the centre of a circle or a disk, the centre and the ends of
-an arc or a sector, the vertices of a polygon or a polyline, the centre and the ends of an angle
-mark, a tick's point and a point along it, the centres of a region of disks. -/
+/-- The page points that fix where an element is drawn. These are:
+
+* the point of a point or of a label
+* the ends of a segment (a line, a ray, an arrow)
+* the center of a circle or a disk
+* the center and the ends of an arc or a sector
+* the vertices of a polygon or a polyline
+* the center and the ends of an angle mark
+* the point of a tick and a point along it
+* the centers of a region of disks.
+-/
 def anchors (f : Frame) (st : Style) : Geom → Array Point
   | .point p | .label _ p _ _ => #[f.toScreen p]
   | .segment a b | .line a b | .ray a b | .arrow a b => #[f.toScreen a, f.toScreen b]
@@ -659,9 +711,9 @@ def measures (f : Frame) : Geom → Array Float
   | .disks _ _ r₁ _ r₂ => #[f.scale * r₁, f.scale * r₂]
   | _ => #[]
 
-/-- Everything about an element that a turn or a slide keeps, as text: its kind, the number of its
-vertices, the sweep of an arc, the text, placement and offset of a label, the length of a tick,
-the operation of a region. -/
+/-- All that a turn or a slide keeps of an element, as text. This is its kind, the number of its
+vertices, and the sweep of an arc. It is also the text, placement and offset of a label, the
+length of a tick, and the operation of a region. -/
 def geomKey : Geom → String
   | .point _ => "point"
   | .segment .. => "segment"
@@ -679,7 +731,7 @@ def geomKey : Geom → String
   | .tick _ _ len => s!"tick {reprStr len}"
   | .disks op .. => s!"disks {reprStr op}"
 
-/-- Everything about a leaf that a turn or a slide keeps (`geomKey`, its look and metadata), but
+/-- All that a turn or a slide keeps of a leaf (`geomKey`, its look and metadata). This excludes
 its recorded incidences and their words in its title, which describe a key (`baseTitle`). -/
 def leafKey (lf : Leaf) : String :=
   let look := { lf.look with incidences := #[] }
@@ -692,8 +744,8 @@ def Geom.upright : Geom → Bool
   | .label .. | .point _ => true
   | _ => false
 
-/-- Whether an element is drawn to the edge of the page (a line or a ray), so that turning or
-sliding its drawing does not give the drawing of the turned or slid element. -/
+/-- Whether an element is drawn to the edge of the page (a line or a ray). For such an element,
+a turn or slide of its drawing does not give the drawing of the turned or slid element. -/
 def Geom.clipped : Geom → Bool
   | .line .. | .ray .. => true
   | _ => false
@@ -708,20 +760,21 @@ def rotAbout (c : Point) (deg : Float) : Affine :=
 turn in the figure. -/
 def pageDegrees (q : Rat) : Float := Exact.toFloat (-(360 * q))
 
-/-- The whole of a move on the page through the frame `f`: a turn about the centre's page
-position, a slide by the vector's page image; nothing for the others. -/
+/-- The whole of a move on the page, through the frame `f`. For a turn, it is a turn about the
+page position of the center. For a slide, it is a slide by the page image of the vector. For the
+other moves, it is nothing. -/
 def Move.pageAffine (f : Frame) : Move → Affine
   | .turn c q => rotAbout (f.toScreen c) (pageDegrees q)
   | .slide v => Affine.translate (f.scale * v.x) (-(f.scale * v.y))
   | _ => Affine.id
 
-/-- How far a drawing may land from the next key (pixels). -/
+/-- How far a drawing can arrive from the next key (pixels). -/
 def arrivalTolerance : Float := 0.01
 
-/-- Whether the drawing of item `a` carried by the page transform `t` lands on the drawing of
-item `b`: `none` when it does, else what is wrong. The leaves must agree in everything a move
-keeps (`leafKey`, `measures`), and every anchor of `a` carried by `t` must be within
-`arrivalTolerance` of the anchor of `b`. -/
+/-- Whether the drawing of item `a`, carried by the page transform `t`, arrives on the drawing of
+item `b`. The result is `none` when it does, or else what is wrong. The leaves must agree in all
+that a move keeps (`leafKey`, `measures`). Each anchor of `a` carried by `t` must be at most
+`arrivalTolerance` from the anchor of `b`. -/
 def arrival (f : Frame) (st : Style) (t : Affine) (a b : Item) : Option String := Id.run do
   let la := a.leaves
   let lb := b.leaves
@@ -746,9 +799,9 @@ def arrival (f : Frame) (st : Style) (t : Affine) (a b : Item) : Option String :
 
 /-! ### Interpolation of drawings -/
 
-/-- Whether two node trees are the same but for the path data of their `path` elements, which can
-be interpolated (`interpolable`), at most `fuel` deep: a morph between them is an `animate` of
-`d` on each path. -/
+/-- Whether two node trees are the same, at most `fuel` deep, except for the path data of their
+`path` elements, which can be interpolated (`interpolable`). A morph between them is an
+`animate` of `d` on each path. -/
 def onlyPathsDiffer : Nat → Svg.Node → Svg.Node → Bool
   | 0, _, _ => false
   | _, .text a, .text b => a == b
@@ -792,11 +845,11 @@ def samplesOf (K : MotionKeys) (j : Nat) : Nat :=
 
 end Motion
 
-/-- A part of the motion drawn by one item: an actor, from the key where it appears for as long as
-its steps carry it (see the module docstring), or an item without an id for as long as the keys
-draw it alike. -/
+/-- A part of the motion drawn by one item. This is an actor, from the key where it appears, for
+as long as its steps carry it (see the module docstring). Or it is an item without an id, for as
+long as the keys draw it the same. -/
 structure MotionVersion where
-  /-- The actor's id; `none` for an item without one. -/
+  /-- The id of the actor, or `none` for an item without an id. -/
   actor : Option String
   /-- The first key that shows it. -/
   first : Nat
@@ -847,12 +900,15 @@ them with the actor. -/
 def morphItems (K : MotionKeys) (j : Nat) (id : String) : Option (Array Item) :=
   (m.morphFigures K j).bind (·.mapM (·.actor? id))
 
-/-- Whether the layer `v` goes on to the item `it` of key `j + 1`, and with what: a turn or a slide
-declared for its actor that carries its drawing onto `it` (`arrival`; one that does not starts a
-new layer, and is an error of `stepProblems`); a morph declared for it, before any turn or slide,
-that can be
-interpolated (with its samples when the step is sampled); or nothing, when the two keys draw the
-item alike. -/
+/-- Whether the layer `v` continues to the item `it` of key `j + 1`, and with what. It is one of
+these:
+
+* a turn or a slide declared for its actor that carries its drawing onto `it` (`arrival`). A
+  turn or slide that does not do this starts a new layer, and is an error of `stepProblems`.
+* a morph declared for it, before any turn or slide, that can be interpolated. It has its samples
+  when the step is sampled.
+* nothing, when the two keys draw the item the same.
+-/
 def continuation (K : MotionKeys) (e : Env) (j : Nat) (v : MotionVersion) (it : Item) :
     Option (Option Move × Option (Array Item)) :=
   let prev := v.items.back?.getD it
@@ -906,9 +962,9 @@ def versions (K : MotionKeys) (e : Env) : Array MotionVersion × Array (Array Na
 
 end Motion
 
-/-- The layers of all keys in one drawing order: each key's layers in its order, a layer not seen
-before placed after the one before it in its key (at the start for the first). A key whose order
-disagrees with this one is reported by `Motion.keyProblems`. -/
+/-- The layers of all keys in one drawing order. The layers of each key are in its order. A layer
+not seen before is placed after the layer before it in its key (at the start for the first).
+`Motion.keyProblems` reports a key whose order disagrees with this order. -/
 def mergeOrder (perKey : Array (Array Nat)) : Array Nat := Id.run do
   let mut out : Array Nat := #[]
   for seq in perKey do
@@ -932,8 +988,8 @@ def inOrder (order seq : Array Nat) : Bool :=
 inductive MotionSeverity where
   /-- The motion is wrong: a build warns, or stops under `CheckLevel.fail`. -/
   | error
-  /-- Something an author should know (a crossfade where nothing was declared); never stops a
-  build. -/
+  /-- Something that an author must know (a crossfade where nothing was declared). It never stops
+  a build. -/
   | note
   deriving BEq, Inhabited, Repr
 
@@ -959,8 +1015,8 @@ private def changed (K : MotionKeys) (j : Nat) : Array String :=
       (m.moveOf j id).isNone && baseText K.env K.mode x != baseText K.env K.mode y
     | _, _ => false
 
-/-- The drawings of the items without an id of key `j` that key `j + 1` does not have, and the
-other way round (counted with their repetitions). -/
+/-- Two counts of drawings of the items without an id, with their repetitions. The first counts
+the drawings of key `j` that key `j + 1` does not have. The second counts the reverse. -/
 def staticChanges (K : MotionKeys) (j : Nat) : Nat × Nat :=
   let texts := fun (fig : Figure) =>
     (fig.items.filter (·.actorId?.isNone)).map (baseText K.env K.mode)
@@ -980,8 +1036,8 @@ def staticChanges (K : MotionKeys) (j : Nat) : Nat × Nat :=
 def _root_.PILean.Plane.kindDur (tl : Anim.Timeline) (k : Anim.SegKind) : Rat :=
   ((tl.segments.find? (·.kind = k)).map (·.dur)).getD 0
 
-/-- The problems of one step (see the module docstring), `j` from key `j` to key `j + 1`, with the
-layers of the motion `vs` (`versions`), its windows resolved on the timeline `base`. -/
+/-- The problems of one step (see the module docstring), `j` from key `j` to key `j + 1`. `vs`
+gives the layers of the motion (`versions`). Its windows are resolved on the timeline `base`. -/
 def stepProblems (K : MotionKeys) (vs : Array MotionVersion) (base : Anim.Timeline) (j : Nat) :
     Array MotionProblem := Id.run do
   let mut out : Array MotionProblem := #[]
@@ -1091,19 +1147,26 @@ def stepProblems (K : MotionKeys) (vs : Array MotionVersion) (base : Anim.Timeli
     out := out.push (note s!"{name}: {gone} items without an id fade out and {come} fade in")
   return out
 
-/-- The least time a key whose rest has fades is shown still after its last fade (seconds): long
-enough for the browser checks to read it, also free-running (in WebKit the readings' jitter was
-measured at 36 ms, and a rest is read free-running only when its still part is longer than twice
-that plus 20 ms, `tools/webkit/webkit_check.py`). -/
+/-- The least time (seconds) that a key whose rest has fades is shown still after its last fade.
+This is long enough for the browser checks to read it, also when they run free. In WebKit, the
+jitter of the readings was measured at 36 ms. A rest is read free-running only when its still
+part is longer than twice that plus 20 ms (`tools/webkit/webkit_check.py`). -/
 def _root_.PILean.Plane.minStillPart : Rat := 1 / 10
 
-/-- The problems of the rest on key `k`, its windows resolved on the timeline `base`: a rest of its
-own that is not longer than zero; an actor that fades more than once in it, that appears but is
-not in key `k` or is already in key `k - 1`, that vanishes but is not in key `k - 1` or is still in
-key `k` (or vanishes on key `0`, which no key comes before), or that also moves in the step before
-the rest; a window outside the rest; fades that run to the end of the rest, so that the key is
-never shown still, or shown still for less than `minStillPart`; windows that overlap without
-being the same. -/
+/-- The problems of the rest on key `k`, with its windows resolved on the timeline `base`. These
+are:
+
+* a rest of its own that is not longer than zero
+* an actor that fades more than one time in it
+* an actor that appears but is not in key `k`, or is already in key `k - 1`
+* an actor that vanishes but is not in key `k - 1`, or is still in key `k`
+* an actor that vanishes on key `0`, which no key comes before
+* an actor that also moves in the step before the rest
+* a window outside the rest
+* fades that run to the end of the rest, so that the key is never shown still, or is shown still
+  for less than `minStillPart`
+* windows that overlap but are not the same.
+-/
 def keyRestProblems (base : Anim.Timeline) (k : Nat) : Array MotionProblem := Id.run do
   let err := fun (s : String) => ({ severity := .error, message := s } : MotionProblem)
   let o := m.keyOption k
@@ -1160,13 +1223,19 @@ def keyRestProblems (base : Anim.Timeline) (k : Nat) : Array MotionProblem := Id
           same; fades in one rest run one after another, or together")
   return out
 
-/-- The problems of the motion that its keys and steps show (`Motion.problems` adds the checks of
-its layout against the stills), its windows resolved on the timeline `base`: that it is not well
-formed (`WellFormed`); keys drawn in different frames; actor ids that are not unique in a key; the
-layout problems of every key as drawn (`resolved`, `Figure.problems`); a key that draws its layers
-in another order than the motion (`mergeOrder`); an empty title or description (the picture has
-`role="img"`); a poster that is not a still, a caption of a key that is not one; the problems of
-each rest (`keyRestProblems`) and of each step (`stepProblems`). -/
+/-- The problems of the motion that its keys and steps show, with its windows resolved on the
+timeline `base`. `Motion.problems` adds the checks of its layout against the stills. These are
+the problems:
+
+* The motion is not well formed (`WellFormed`).
+* Keys are drawn in different frames.
+* Actor ids are not unique in a key.
+* The layout problems of each key as drawn (`resolved`, `Figure.problems`).
+* A key draws its layers in another order than the motion (`mergeOrder`).
+* A title or description is empty. The picture has `role="img"`.
+* The poster is not a still, or a key that is not a still has a caption.
+* The problems of each rest (`keyRestProblems`) and of each step (`stepProblems`).
+-/
 def keyProblemsOn (base : Anim.Timeline) : Array MotionProblem := Id.run do
   let err := fun (s : String) => ({ severity := .error, message := s } : MotionProblem)
   if !decide m.WellFormed then

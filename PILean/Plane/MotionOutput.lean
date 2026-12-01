@@ -8,22 +8,28 @@ import PILean.Plane.MotionPlan
 # Motions of plane figures: outputs and the check against the stills
 
 The outputs of a `Motion` laid out as a `MotionPlan` (`PILean.Plane.MotionPlan`), and its checks.
-The checked route is `Motion.report` (the keys, the plan and the problems, computed once) and its
-`svg?` and `animation?`, which give the messages of the errors instead of a motion whose problems
-stop it (`CheckLevel.fail`, the default). The routes that write whatever the problems say end in
-`Unchecked` (`Motion.svgRootUnchecked`, `toSvgUnchecked`, `figureAtUnchecked`,
-`toAnimationUnchecked`), for tests and tools.
+The checked route is `Motion.report` (the keys, the plan and the problems, computed one time) and
+its `svg?` and `animation?`. If the problems stop the motion (`CheckLevel.fail`, the default),
+these give the messages of the errors instead of a motion. The routes that write the output for
+all problems end in `Unchecked` (`Motion.svgRootUnchecked`, `toSvgUnchecked`,
+`figureAtUnchecked`, `toAnimationUnchecked`). They are for tests and tools.
 
-**The stills pin the animation.** `Motion.restProblems` compares, at the middle of every key's rest
-(of its last part, after its fades), the whole baked drawing (every path and every text, in order:
-`Drawn`, `drawnOf`) with the key's still, within `restTolerance` (0.05 px, plus `5.5e-4 r` for a
-path of half-width `r`, for the cubic approximations of turned circles, `drawingDiff`). **The writer
-against the baker.** `Motion.writerProblems` reads the written moving picture with `Smil.valueAt` at
-the middle of every segment of the timeline and requires what the baker draws (`writerDiff`).
-**Nothing leaves the picture.** `boundsProblems` draws every layer at eight times through every move
-and requires every point of it in the page (0.5 px). `Motion.problems` is the problems of the keys
-and steps (`Motion.keyProblems`) with these. A motion's own prefix (`Motion.idPrefix`) goes on every
-id of its SVG, for several pictures in one page.
+**The animation must agree with the stills.** `Motion.restProblems` makes a comparison at the middle of the
+rest of each key. This is the middle of the last part of the rest, after its fades. It compares the whole baked drawing
+with the still of the key. The baked drawing is each path and each text, in order (`Drawn`,
+`drawnOf`). The tolerance is `restTolerance`: 0.05 px, plus `5.5e-4 r` for a path of half-width
+`r`. The second term is for the cubic approximations of turned circles (`drawingDiff`).
+
+**The writer against the baker.** `Motion.writerProblems` reads the written moving picture with
+`Smil.valueAt` at the middle of each segment of the timeline. The picture must show what the baker draws
+(`writerDiff`).
+
+**Nothing leaves the picture.** `boundsProblems` draws each layer at eight times through each
+move. Each point of the layer must be in the page (0.5 px).
+
+`Motion.problems` is the problems of the keys and steps (`Motion.keyProblems`), with these
+problems. The own prefix of a motion (`Motion.idPrefix`) goes on each id of its SVG, so that one
+page can have more than one picture.
 
 ## Main definitions
 
@@ -38,8 +44,8 @@ id of its SVG, for several pictures in one page.
 ## Main results
 
 * `MotionReport.wellFormed_of_svg`, `Motion.report_unsound`, `Motion.timeline_eq_of_svg`: a
-  motion that gives an SVG is well formed, has no segment divided unsoundly, and is written on its
-  base timeline divided into exactly its writer's parts.
+  motion that gives an SVG is well formed and has no segment divided unsoundly. It is written on
+  its base timeline, divided into exactly the parts of its writer.
 -/
 
 namespace PILean.Plane
@@ -60,12 +66,15 @@ def description : String :=
   " ".intercalate ((if m.info.description.isEmpty then [] else [m.info.description]) ++
     m.stillCaptions.toList)
 
-/-- The root element of the motion's animated SVG from its keys as drawn `K` and its plan `p`,
-whatever its problems: the background; the moving picture (`MotionPlan.toNodesUnchecked`) in a
-group of class `pilean-motion-live`; and the poster key's still in a group of class
-`pilean-motion-poster`, which a style rule shows instead under reduced motion
-(`Animation.reducedMotionStyle`). The root has `role="img"`, the motion's title and a
-description with the captions. -/
+/-- The root element of the animated SVG of the motion, for all problems. It is made from its keys
+as drawn `K` and its plan `p`, and has these parts:
+
+* the background
+* the moving picture (`MotionPlan.toNodesUnchecked`) in a group of class `pilean-motion-live`
+* the still of the poster key in a group of class `pilean-motion-poster`. A style rule shows
+  this group instead under reduced motion (`Animation.reducedMotionStyle`).
+
+The root has `role="img"`, the title of the motion, and a description with the captions. -/
 def svgRootIn (K : MotionKeys) (p : MotionPlan) : Node :=
   let f := p.env.frame
   let w := f.width.round
@@ -98,13 +107,13 @@ end Motion
 
 /-! ### The baker against the stills -/
 
-/-- A drawn element as the rest check compares it: a path's paint (fill, stroke, the stroke's
-width under its transform, its opacity) with its page polylines, or a text with its page anchor
-point and the angle its transform turns it by. -/
+/-- A drawn element as the rest check compares it. A path has its paint and its page polylines.
+The paint is the fill, the stroke, the width of the stroke under its transform, and the opacity.
+A text has its page anchor point and the angle by which its transform turns it. -/
 inductive Drawn where
   /-- A path: its paint as text and its polylines on the page. -/
   | path (paint : String) (lines : Array Polyline)
-  /-- A text: its string, size, colour, anchor, weight and opacity as text, its page point and the
+  /-- A text: its string, size, color, anchor, weight and opacity as text, its page point and the
   angle (radians) of its transform. -/
   | text (key : String) (at_ : Point) (turn : Float)
   deriving Inhabited
@@ -122,8 +131,9 @@ def paintText (fill : Option Fill) (line : Option Line) (k o : Float) : String :
     | none => "none"
   s!"{f} | {l} | {fmtNum o 4}"
 
-/-- The elements a drawing shows, in order, under the transform `M` and the opacity `o`, at most
-`fuel` deep; what is drawn at an opacity of zero is left out. Curves are flattened to `0.01` px. -/
+/-- The elements that a drawing shows, in order, under the transform `M` and the opacity `o`, at
+most `fuel` deep. What is drawn at an opacity of zero is left out. Curves are flattened to
+`0.01` px. -/
 def drawnOf : Nat → Affine → Float → Shape → Array Drawn
   | 0, _, _, _ => #[]
   | _, M, o, .path q fill line op =>
@@ -146,26 +156,33 @@ def farthest (a b : Array Polyline) : Float :=
       else distToSegments q segs
     max acc d
 
-/-- How far two lists of polylines are apart: `0` when they have the same points within `tol`,
-else the larger of the two one-sided distances (Hausdorff's), or infinity when their numbers or
-kinds of polylines differ. -/
+/-- How far two lists of polylines are apart. It is `0` when they have the same points to `tol`.
+If not, it is the larger of the two one-sided distances (Hausdorff's). It is infinity when their
+numbers or kinds of polylines differ. -/
 def linesApart (a b : Array Polyline) (tol : Float) : Float :=
   if a.size != b.size || (a.zip b).any (fun (x, y) => x.closed != y.closed) then 1e300
   else if (a.zip b).all fun (x, y) => x.points.size == y.points.size &&
       (x.points.zip y.points).all fun (u, v) => u.dist v ≤ tol then 0
   else max (farthest a b) (farthest b a)
 
-/-- How far the baked drawing at a rest may be from the still: `restTolerance` (0.05 px) for every
-path and text, plus for each path `5.5e-4 r`, `r` half the larger side of its box (a circle's
-radius): the most two cubic approximations of one circle can differ (each is within `2.73e-4 r`
-of the circle, `Path.arc`), since a circle or arc turned by a move is not drawn by the same cubics
-as the next key draws it. The comparison is between outlines: it does not see the phase of a
-dash pattern (a dashed circle turned about its own centre passes while its dashes move). -/
+/-- How far the baked drawing at a rest can be from the still. It is `restTolerance` (0.05 px)
+for each path and text, plus `5.5e-4 r` for each path. Here `r` is half the larger side of the
+box of the path (the radius of a circle).
+The second term is the most that two cubic approximations of one circle can differ. Each is at
+most `2.73e-4 r` from the circle (`Path.arc`). A circle or arc turned by a move is not drawn by
+the same cubics as the next key draws it.
+The comparison is between outlines. It does not see the phase of a dash pattern. Thus a dashed
+circle turned about its own center passes while its dashes move. -/
 def restTolerance : Float := 0.05
 
-/-- The first way the drawing `baked` differs from the drawing `still` beyond the rest tolerance
-(see `restTolerance`): another number of elements, an element of another kind or paint, a path
-farther away, a text elsewhere or turned. -/
+/-- The first way in which the drawing `baked` differs from the drawing `still`, beyond the rest
+tolerance (see `restTolerance`). It is one of these:
+
+* another number of elements
+* an element of another kind or paint
+* a path farther away
+* a text at another place or turned.
+-/
 def drawingDiff (baked still : Array Drawn) : Option String := Id.run do
   if baked.size != still.size then
     return some s!"draws {baked.size} elements where the still draws {still.size}"
@@ -206,10 +223,11 @@ def pointOfText (s : String) : Point :=
   | [some x, some y] => ⟨x, y⟩
   | _ => ⟨0, 0⟩
 
-/-- What a written tree shows at the time `t`, read with `Smil.valueAt` alone: every element with
-`data-pilean-actor` or `data-pilean-upright`, in document order, with what it stands for, the
-page point its anchor is drawn at, its opacity and the whole transform its content is under;
-`none` where an animation does not evaluate; at most `fuel` deep. -/
+/-- What a written tree shows at the time `t`, read only with `Smil.valueAt`, at most `fuel`
+deep. It gives each element with `data-pilean-actor` or `data-pilean-upright`, in document order.
+For each element, it gives what the element stands for and the page point where its anchor is
+drawn. It also gives its opacity and the whole transform of its content. The result is `none` where an animation does
+not evaluate. -/
 def writtenMarkers (t : Float) : Nat → Affine → Float → Node →
     Option (Array (String × Point × Float × Affine))
   | 0, _, _, _ => some #[]
@@ -233,15 +251,19 @@ def writtenMarkers (t : Float) : Nat → Affine → Float → Node →
     let rest ← cs.mapM (writtenMarkers t fuel M o)
     return own ++ rest.flatten
 
-/-- Whether two transforms agree within `tol` in every coefficient. -/
+/-- Whether two transforms agree to `tol` in each coefficient. -/
 def affineNear (a b : Affine) (tol : Float) : Bool :=
   [(a.a, b.a), (a.b, b.b), (a.c, b.c), (a.d, b.d), (a.e, b.e), (a.f, b.f)].all fun (x, y) =>
     (x - y).abs < tol
 
-/-- The first way the written moving picture `nodes` disagrees, at the time `t`, with the marked
-points `baked` of a baker (`MotionPlan.markersAt`, in document order): another number of actors
-than `actors` or of upright groups than `ups`, an anchor farther than `1e-6` px, an opacity or a
-coefficient of a transform off by more than `1e-6`. -/
+/-- The first way in which the written moving picture `nodes` disagrees, at the time `t`, with
+the marked points `baked` of a baker. The points are `MotionPlan.markersAt`, in document order.
+The disagreement is one of these:
+
+* a number of actors other than `actors`, or of upright groups other than `ups`
+* an anchor farther than `1e-6` px
+* an opacity or a coefficient of a transform off by more than `1e-6`.
+-/
 def markersDiff (baked : Array (String × Point × Float × Affine)) (actors ups : Nat)
     (nodes : Array Node) (t : Float) : Option String :=
   match nodes.mapM (writtenMarkers t 256 Affine.id 1) with
@@ -263,9 +285,13 @@ def markersDiff (baked : Array (String × Point × Float × Affine)) (actors ups
         else if !affineNear M M' 1e-6 then some s!"puts {n} under another transform"
         else none
 
-/-- The first way the written moving picture `nodes` disagrees, at the time `t`, with the baker
-of the plan `p`: another number of actors or of upright groups than the plan declares, an anchor
-farther than `1e-6` px, an opacity or a coefficient of a transform off by more than `1e-6`. -/
+/-- The first way in which the written moving picture `nodes` disagrees, at the time `t`, with
+the baker of the plan `p`. It is one of these:
+
+* a number of actors or of upright groups other than the plan declares
+* an anchor farther than `1e-6` px
+* an opacity or a coefficient of a transform off by more than `1e-6`.
+-/
 def writerDiff (p : MotionPlan) (nodes : Array Node) (t : Float) : Option String :=
   markersDiff (p.markersAt t) p.markerCounts.1 p.markerCounts.2 nodes t
 
@@ -274,19 +300,21 @@ namespace Motion
 variable (m : Motion)
 
 /-- The steps whose easing cannot be divided exactly at the ends of the windows of their fades
-(`divideSegments`), as errors: their parts are drawn without easing. -/
+(`divideSegments`), as errors. Their parts are drawn without easing. -/
 def _root_.PILean.Plane.inexactProblems (steps : Array Nat) : Array MotionProblem :=
   steps.map fun j =>
     { severity := .error, message := s!"step {j + 1}: its easing cannot be divided exactly at the \
         ends of the windows of its fades (a part of its curve is not a timing curve), so its parts \
         would be drawn without easing; move the windows, or give the step another easing" }
 
-/-- The baker against the stills: at the middle of each key's rest (of its last part, after its
-fades, `Timeline.restTime`), the whole baked drawing
-(`MotionPlan.figureAtUnchecked`: every path and every text, in order) must be the still of that
-key (the drawing of `keyFigure k`) within the rest tolerance (`drawingDiff`). This pins the
-animation to the exact keys for every motion: a turn carried through many steps (each landing
-within `arrivalTolerance`), a wrong upright position, or another stacking order shows here. -/
+/-- The baker against the stills. Take the middle of the rest of each key, that is, of its last
+part, after its fades (`Timeline.restTime`). There, the whole baked drawing must be the still of
+that key, to the rest tolerance (`drawingDiff`). The baked drawing is
+`MotionPlan.figureAtUnchecked`: each path and each text, in order. The still is the drawing of
+`keyFigure k`.
+This holds the animation to the exact keys for each motion. These faults show here: a turn
+carried through many steps (each arrival to `arrivalTolerance`), a wrong upright position, or
+another stacking order. -/
 def restProblems (K : MotionKeys) (p : MotionPlan) : Array MotionProblem :=
   (Array.range m.keys.size).filterMap fun k =>
     let t := Exact.toFloat (p.timeline.restTime k)
@@ -295,10 +323,10 @@ def restProblems (K : MotionKeys) (p : MotionPlan) : Array MotionProblem :=
     (drawingDiff baked still).map fun why =>
       { severity := .error, message := s!"at the rest on key {k} the animation {why}" }
 
-/-- The writer against the baker: at the middle of every segment of the timeline (every rest and
-every move), the written moving picture read with `Smil.valueAt` (`writtenMarkers`) must show what
-the baker draws (`writerDiff`): this checks what the baker never reads, such as the angles of the
-counter-rotations of upright leaves. -/
+/-- The writer against the baker. Take the middle of each segment of the timeline, that is, of
+each rest and each move. There, the written moving picture, read with `Smil.valueAt`
+(`writtenMarkers`), must show what the baker draws (`writerDiff`). This checks what the baker
+never reads, such as the angles of the counter-rotations of upright leaves. -/
 def writerProblems (p : MotionPlan) : Array MotionProblem :=
   let nodes := p.toNodesUnchecked
   match p.timeline.segments.findSome? fun s =>
@@ -309,8 +337,8 @@ def writerProblems (p : MotionPlan) : Array MotionProblem :=
 
 end Motion
 
-/-- The page points of a drawing under the transform `M`, at most `fuel` deep: the points of
-every path flattened to `0.5` px and the anchor point of every text. -/
+/-- The page points of a drawing under the transform `M`, at most `fuel` deep. These are the
+points of each path flattened to `0.5` px, and the anchor point of each text. -/
 def shapePoints : Nat → Affine → Shape → Array Point
   | 0, _, _ => #[]
   | _, M, .path q .. => ((q.transform M).flatten 0.5).flatMap (·.points)
@@ -318,13 +346,14 @@ def shapePoints : Nat → Affine → Shape → Array Point
   | fuel + 1, M, .group cs t _ _ => cs.flatMap (shapePoints fuel (M.comp t))
   | fuel + 1, M, .tagged _ c => shapePoints fuel M c
 
-/-- How far outside its box a drawn point may lie (pixels). -/
+/-- How far outside its box a drawn point can be (pixels). -/
 def boundsTolerance : Float := 0.5
 
-/-- What leaves the box `box` (page coordinates) while the plan `p` moves: at a ninth, two ninths,
-…, eight ninths of every segment of every move, every point of every layer shown then
-(`shapePoints`: its paths and its texts' anchors, turned and slid as its chain has them) must lie
-in the box within `boundsTolerance`; each layer that leaves it is reported once per step, as
+/-- What leaves the box `box` (page coordinates) while the plan `p` moves. The check uses the
+times at a ninth, two ninths, …, eight ninths of each segment of each move. At these times, each
+point of each layer shown must be in the box, to `boundsTolerance`. The points of a layer
+(`shapePoints`) are its paths and the anchors of its texts, turned and slid as its chain has
+them. Each layer that leaves the box is reported one time for each step, as
 `… leaves {place} during step …`. -/
 def boundsProblems (p : MotionPlan) (box : Box) (place : String) : Array MotionProblem :=
   let inside := fun (q : Point) =>
@@ -344,9 +373,9 @@ def boundsProblems (p : MotionPlan) (box : Box) (place : String) : Array MotionP
       | none => "an item without an id"
     { severity := .error, message := s!"{what} leaves {place} during step {j + 1}" })
 
-/-- A motion with its keys as drawn, its plan and its problems, computed once: the checked
-outputs (`svg?`, `animation?`) and the build's messages read it, so a consumer computes the
-problems of a motion once (`Motion.report`). -/
+/-- A motion with its keys as drawn, its plan and its problems, computed one time. The checked
+outputs (`svg?`, `animation?`) and the messages of the build read it. Thus a consumer computes
+the problems of a motion one time (`Motion.report`). -/
 structure MotionReport where
   /-- The motion. -/
   motion : Motion
@@ -354,9 +383,9 @@ structure MotionReport where
   keys : MotionKeys
   /-- Its plan. -/
   plan : MotionPlan
-  /-- The segments its timeline's division divides unsoundly (`Motion.unsoundOf`; none for a
-  motion that is not well formed): they stop it at every level, and its plan is then laid out on
-  its base timeline undivided (`MotionDivision.soundOn`). -/
+  /-- The segments that the division of its timeline divides unsoundly (`Motion.unsoundOf`). There
+  are none for a motion that is not well formed. These segments stop the motion at each level.
+  Its plan is then laid out on its base timeline, not divided (`MotionDivision.soundOn`). -/
   unsound : Array SegKind := #[]
   /-- Its problems (`Motion.problems`). -/
   problems : Array MotionProblem
@@ -365,12 +394,17 @@ namespace Motion
 
 variable (m : Motion)
 
-/-- The motion checked: the problems of its keys and steps (`keyProblems`) and, for a well-formed
-motion, the segments its writer divides unsoundly (`unsoundProblems`); when there are none, a
-step whose easing its windows cannot divide exactly (`inexactProblems`), and the problems of its
-plan against the stills (`restProblems`), of its writer against its baker (`writerProblems`) and
-of what leaves the picture while it moves (`boundsProblems`); otherwise a note that these were not
-checked. -/
+/-- The motion checked. The result has the problems of its keys and steps (`keyProblems`). For a
+well-formed motion, it also has the segments that its writer divides unsoundly
+(`unsoundProblems`).
+When there are no such segments, it also has these problems:
+
+* a step whose easing its windows cannot divide exactly (`inexactProblems`)
+* the problems of its plan against the stills (`restProblems`)
+* the problems of its writer against its baker (`writerProblems`)
+* what leaves the picture while it moves (`boundsProblems`).
+
+If not, it has a note that these were not checked. -/
 def report : MotionReport :=
   let K := m.keysOf
   let p := m.planIn K K.env
@@ -404,9 +438,10 @@ def checkMessages : Array String :=
     | .error => p.message
     | .note => s!"note: {p.message}"
 
-/-- Whether the problems stop the motion from being rendered: an error under `CheckLevel.fail`
-(the default), and at every level a motion that is not well formed (`Motion.WellFormed`) or a
-segment divided unsoundly (`unsound`, a fault of the writer). -/
+/-- Whether the problems stop the rendering of the motion. This is true for an error under
+`CheckLevel.fail` (the default). At each level, it is also true for a motion that is not well
+formed (`Motion.WellFormed`). It is also true for a segment divided unsoundly (`unsound`, a fault
+of the writer). -/
 def problemsFail : Bool :=
   (r.motion.checks == .fail && r.problems.any (·.severity == .error)) ||
     !decide r.motion.WellFormed || !r.unsound.isEmpty
@@ -414,9 +449,9 @@ def problemsFail : Bool :=
 /-- The messages of the errors. -/
 def errors : Array String := (r.problems.filter (·.severity == .error)).map (·.message)
 
-/-- The messages of the errors that stop the motion (`problemsFail`): every error under
-`CheckLevel.fail` or of a motion that is not well formed, those of the segments divided unsoundly
-at the other levels. -/
+/-- The messages of the errors that stop the motion (`problemsFail`). These are each error under
+`CheckLevel.fail` or of a motion that is not well formed. At the other levels, they are the
+errors of the segments divided unsoundly. -/
 def stopErrors : Array String :=
   if r.motion.checks == .fail || !decide r.motion.WellFormed then r.errors
   else (unsoundProblems r.unsound).map (·.message)
@@ -428,9 +463,9 @@ def svg? : Except (Array String) String :=
   else .ok ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" ++
     Svg.render 0 (r.motion.svgRootIn r.keys r.plan) ++ "\n")
 
-/-- The motion as an `Animation` of its baked drawings, whatever its problems (they travel with
-it, `Animation.problems`): one cycle at `fps` frames a second, the poster at the middle of the
-poster key's rest. -/
+/-- The motion as an `Animation` of its baked drawings, for all problems. The problems go with it
+(`Animation.problems`). It has one cycle at `fps` frames a second. The poster is at the middle of
+the rest of the poster key. -/
 def toAnimationUnchecked (fps : Nat := 30) : Animation :=
   let p := r.plan
   let fig := r.keys.figure 0
@@ -453,8 +488,8 @@ namespace Motion
 
 variable (m : Motion)
 
-/-- The messages of the motion's problems (`MotionReport.checkMessages`). To use several of the
-checked outputs, compute `report` once and read them from it. -/
+/-- The messages of the problems of the motion (`MotionReport.checkMessages`). To use more than
+one of the checked outputs, compute `report` one time and read them from it. -/
 def checkMessages : Array String := m.report.checkMessages
 
 /-- Whether the motion's problems stop it (`MotionReport.problemsFail`). -/

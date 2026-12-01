@@ -9,16 +9,18 @@ import PILean.Exact.Plane
 /-!
 # Graphs and animations in plane figures
 
-* `Plane.graph g pos`: a graph drawn among the other elements of a plane figure, its node `i` a
-  point at the world position `pos[i]` with the node's label beside it (placed `auto`), its edges
-  segments (arrows when the graph and the edge are directed), an edge's label at its middle.
-  Every node carries its label as its title, every edge `src → dst`; a function of the node's
-  index can change its point (record where it stands, say). `Plane.Exact.graph` takes exact
-  points.
-* `Plane.animation steps`: the steps of a sequence of plane figures as an `Animation`, all drawn
-  in one frame (the world box that holds every step), so that nothing moves but what changes.
-* `Plane.stepper`, `Plane.slider`: explorers (`Explorer`) whose frames are plane figures, in one
-  frame likewise.
+* `Plane.graph g pos`: a graph drawn among the other elements of a plane figure.
+  * Its node `i` is a point at the world position `pos[i]`, with the label of the node beside it
+    (placed `auto`).
+  * Its edges are segments, or arrows when the graph and the edge are directed. The label of an
+    edge is at its middle.
+  * Each node carries its label as its title, and each edge carries `src → dst`.
+  * A function of the index of the node can change its point, for example to record where it is.
+  `Plane.Exact.graph` takes exact points.
+* `Plane.animation steps`: the steps of a sequence of plane figures as an `Animation`. All steps
+  are drawn in one frame, the world box that holds each step. Thus only what changes moves.
+* `Plane.stepper`, `Plane.slider`: explorers (`Explorer`) whose frames are plane figures, also in
+  one frame.
 
 ## Main definitions
 
@@ -28,10 +30,10 @@ import PILean.Exact.Plane
 
 namespace PILean.Plane
 
-/-- The graph `g` as plane items: node `i` a point at `pos[i]` (the origin when missing) with its
-label beside it, the edges as segments or arrows between the points (see the module docstring);
-self-loops are left out. `node i` changes the point item of node `i` (its colour, a recorded
-incidence, …). -/
+/-- The graph `g` as plane items (see the module docstring). Node `i` is a point at `pos[i]` (the
+origin when missing), with its label beside it. The edges are segments or arrows between the
+points. Self-loops are left out. `node i` changes the point item of node `i`, for example its
+color or a recorded incidence. -/
 def graph (g : PILean.Graph) (pos : Array Point) (node : Nat → Item → Item := fun _ it => it) :
     Item :=
   let at_ := fun (i : Nat) => pos.getD i ⟨0, 0⟩
@@ -56,8 +58,8 @@ def Exact.graph {α : Type} [Exact.PlanePoint α] (g : PILean.Graph) (pos : Arra
     (node : Nat → Item → Item := fun _ it => it) : Item :=
   Plane.graph g (pos.map Exact.PlanePoint.toPoint) node
 
-/-- The figures with one view: the world box that the figure of every item of every step, and of
-the items `extra`, shows (steps that have a `view` keep it). -/
+/-- The figures with one view. The view is the world box that the figure of each item of each
+step shows, with the items `extra`. Steps that have a `view` keep it. -/
 def commonViewWith (figs : Array Figure) (extra : Array Item) : Array Figure :=
   match figs[0]? with
   | none => figs

@@ -7,60 +7,76 @@ import PILean.Plane.Draw
 /-!
 # Layout checks of plane figures
 
-What a reader objects to in a fitted plane figure, reported as a list of problems (in the manner
-of `PILean.Graph.Check`), measured on the page, in pixels:
+What a reader objects to in a fitted plane figure, reported as a list of problems, as in
+`PILean.Graph.Check`. The checks are measured on the page, in pixels:
 
-* `labelOverlap`: two labels' boxes overlap by more than `labelTolerance` both ways.
-* `labelOverItem`: a label's box meets the strokes of an element (a segment, a line, a circle's
-  boundary, an arrowhead, …) or a point's marker that the label is not attached to. A label is
-  attached only to the marker at its point (within `attachTolerance`): a label beside a point, or
-  centred on it, keeps clear of every stroke, those through its point included.
-* `outside`: a label, a marker or a stroke reaches beyond the page.
-* `markersTooClose`: two markers come within `markerGap` of each other (or overlap), so that they
-  read as one.
-* `undecidedIncidence`: a point lies within `incidenceTolerance` of an element's strokes, so that a
-  reader cannot see whether it is on it or on which side, and records no incidence relative to
-  that element (`Item.incident`, which names the element by its title; `Plane.Exact.pointNearDisk`
-  decides it exactly and records it). A point at one of the element's defining points (the end of
-  a segment, a vertex, the end of an arc) is not reported.
-* `unknownIncidenceTarget`: a point records an incidence relative to a title no element has, or
-  one that several elements have.
-* `degenerate`: a polygon with fewer than three distinct vertices (a regular polygon of a radius
-  that is not positive has none), a polyline with fewer than two, or a segment or an arrow whose
-  ends coincide: drawn as nothing or as a dot; and a circle, a disk, an arc, a sector, a region of
-  disks or an angle mark with a radius that is zero, negative or not finite (`Geom.radiiOk`):
-  drawn as nothing.
-* `wrongIncidence`: a recorded incidence the drawing contradicts: a point recorded `on` an element
-  more than `onTolerance` from its strokes, or recorded `inside` or `outside` a closed element
-  (a circle, a disk, a sector, a polygon, a region of disks) on the other side of its boundary
-  and more than `onTolerance` from it, or recorded `inside` or `outside` an element that encloses
-  nothing.
-* `lowContrast`: a colour an element uses, composited at its alpha over what it is drawn on, is
-  below `textContrast` (labels) or `graphicContrast` (everything else) against that: the
-  background with the fills of the earlier elements that enclose a region (a disk, a polygon, a
-  sector, a region of disks; composited in sRGB) at the label's centre,
-  at the marker's (the page itself for a marker with a halo), and at points along every stroke
-  (the least contrast along it), in the figure's style and, for a figure in the default light
-  colours, in its dark twin (`Style.dark`'s background, `PlaneStyle.dark`, and the dark colours of
-  its roles).
-* `nonFinite`: an element has a coordinate, radius, angle or pixel length that is not finite; it
+* `labelOverlap`: the boxes of two labels overlap by more than `labelTolerance` in the two
+  directions.
+* `labelOverItem`: the box of a label meets the strokes of an element, or the marker of a point,
+  that the label is not attached to. Strokes are a segment, a line, the boundary of a circle, an
+  arrowhead, and similar. A label is attached only to the marker at its point (to
+  `attachTolerance`). A label beside a point, or centered on it, keeps clear of all strokes, also
+  those through its point.
+* `outside`: a label, a marker or a stroke extends beyond the page.
+* `markersTooClose`: two markers come nearer than `markerGap` to each other (or overlap), so that
+  they look like one marker.
+* `undecidedIncidence`: a point is at most `incidenceTolerance` from the strokes of an element. A
+  reader cannot see if the point is on the element, or on which side. The problem is reported
+  only when the point records no incidence relative to that element. `Item.incident` records an incidence, and names the element
+  by its title. `Plane.Exact.pointNearDisk` decides it exactly and records it. A point at a
+  defining point of the element is not reported. Defining points are the end of a segment, a
+  vertex, and the end of an arc.
+* `unknownIncidenceTarget`: a point records an incidence relative to a title that no element
+  has, or that more than one element has.
+* `degenerate`: one of these elements:
+  * a polygon with fewer than three distinct vertices, drawn as nothing or as a dot. A regular
+    polygon of a radius that is not positive has no vertices.
+  * a polyline with fewer than two distinct vertices, drawn as nothing or as a dot
+  * a segment or an arrow whose ends are the same, drawn as nothing or as a dot
+  * a circle, a disk, an arc, a sector, a region of disks or an angle mark, drawn as nothing.
+    This is when its radius is zero, negative or not finite (`Geom.radiiOk`).
+* `wrongIncidence`: a recorded incidence that the drawing contradicts. That is one of these:
+  * a point recorded `on` an element more than `onTolerance` from its strokes
+  * a point recorded `inside` or `outside` a closed element, on the other side of its boundary
+    and more than `onTolerance` from it. Closed elements are a circle, a disk, a sector, a
+    polygon, and a region of disks.
+  * a point recorded `inside` or `outside` an element that encloses nothing.
+* `lowContrast`: a color that an element uses has too little contrast against what it is drawn
+  on. The color is composited at its alpha. The limit is `textContrast` for labels and
+  `graphicContrast` for all other elements. Details:
+  * What the element is drawn on is the background, with the fills of the earlier elements that
+    enclose a region, composited in sRGB. These elements are a disk, a polygon, a sector, and a
+    region of disks.
+  * The check uses the center of a label, and the center of a marker. For a marker with a halo,
+    it uses the page itself. It also uses points along each stroke, and takes the least contrast
+    along it.
+  * The check uses the style of the figure. For a figure in the default light colors, it also
+    uses its dark twin. This is the background of `Style.dark`, `PlaneStyle.dark`, and the dark
+    colors of its roles.
+* `nonFinite`: an element has a coordinate, radius, angle or pixel length that is not finite. It
   is drawn as nothing or as nonsense.
-* `unknownRole`: an element's colour is a role (`Tone.role`) the style does not name, which is
-  drawn in the ink.
-* `darkThemeClash`: a page that shows the figure inline in its dark theme restyles each colour by
-  its light value (`Style.darkColourPairs`, the first pairing of a light colour kept), and an
-  element's colour would come out other than its dark twin's there: a fixed colour (`Tone.color`)
-  that equals a colour of the style, or a role whose light colour another role or style colour
-  shares with a different dark one.
+* `unknownRole`: the color of an element is a role (`Tone.role`) that the style does not name.
+  It is drawn in the ink.
+* `darkThemeClash`: the color of an element is wrong in the dark theme of an inline picture.
+  * A page that shows the figure inline in its dark theme restyles each color by its light value
+    (`Style.darkColourPairs`). This keeps the first pairing of a light color.
+  * The color of an element can then be different from the color of its dark twin. This occurs
+    for a fixed color (`Tone.color`) that equals a color of the style. It also occurs for a role
+    whose light color another role or style color shares, with a different dark color.
 
-The geometry of an element is that of its drawing (`drawGeom`): its paths flattened to within a
+The geometry of an element is that of its drawing (`drawGeom`). Its paths are flattened to a
 quarter pixel, so arcs, arrowheads and clipped lines are checked as drawn.
 
-`Figure.autoPlaced` uses the same geometry to place the labels whose placement is `auto` (the eight
-sides, `Placement.compass`) or `across` a line (either side of it): each in turn takes the least
-offset, and at it the first side, where its box stays on the page, meets no other label and keeps
-`labelClearance` pixels from everything it is not attached to (or, where no side gives that room,
-merely meets nothing). `Figure.problems` checks the finished figure again.
+`Figure.autoPlaced` uses the same geometry to place some labels. These are the labels whose
+placement is `auto` (the eight sides, `Placement.compass`), or `across` a line (on either side of
+it). Each label in turn takes the least offset, and at it the first side, that satisfies these
+conditions:
+
+* Its box stays on the page and meets no other label.
+* It keeps `labelClearance` pixels from all elements that it is not attached to. Where no side
+  gives that room, it only meets nothing.
+
+`Figure.problems` checks the finished figure again.
 
 ## Main definitions
 
@@ -89,7 +105,7 @@ def Item.leaves : Item → Array Leaf
   | .shape g l i => #[⟨g, l, i⟩]
   | .group xs _ => xs.attach.flatMap fun ⟨x, _⟩ => x.leaves
 
-/-- The elements of a figure, in drawing order; problems name them by their position here. -/
+/-- The elements of a figure, in drawing order. Problems name them by their position here. -/
 def Figure.leaves (fig : Figure) : Array Leaf := fig.items.flatMap Item.leaves
 
 /-- The tolerances of the checks, in pixels, and the contrast thresholds. -/
@@ -100,19 +116,20 @@ structure CheckOptions where
   markerGap : Float := 2
   /-- A point this near an element's strokes cannot be seen to be on it or off it. -/
   incidenceTolerance : Float := 2.5
-  /-- A label is attached to a marker centred this near its point. -/
+  /-- A label is attached to a marker centered this near its point. -/
   attachTolerance : Float := 1.5
-  /-- A point recorded on an element is at most this far from its strokes (the strokes are
-  flattened to within a quarter pixel). -/
+  /-- A point recorded on an element is at most this far from its strokes. The strokes are
+  flattened to a quarter pixel. -/
   onTolerance : Float := 0.5
   /-- The most points along one stroke at which its contrast is measured. -/
   strokeSamples : Nat := 48
-  /-- The room an automatic label keeps from the strokes and markers it is not attached to, in
-  pixels, when a side and an offset give it that room (`chooseAutoPlacements`). -/
+  /-- The room, in pixels, that an automatic label keeps from the strokes and markers that it is
+  not attached to. This applies when a side and an offset give it that room
+  (`chooseAutoPlacements`). -/
   labelClearance : Float := 3
-  /-- The least contrast of a label's colour against the background. -/
+  /-- The least contrast of the color of a label against the background. -/
   textContrast : Float := 4.5
-  /-- The least contrast of any other element's colour against the background. -/
+  /-- The least contrast of the color of any other element against the background. -/
   graphicContrast : Float := 3
   deriving Inhabited, Repr
 
@@ -132,13 +149,13 @@ inductive ProblemKind where
   | unknownIncidenceTarget
   /-- A recorded incidence that the drawing contradicts. -/
   | wrongIncidence
-  /-- A colour has too little contrast against what it is drawn on. -/
+  /-- A color has too little contrast against what it is drawn on. -/
   | lowContrast
   /-- An element has a number that is not finite. -/
   | nonFinite
-  /-- An element's colour is a role the style does not name. -/
+  /-- The color of an element is a role that the style does not name. -/
   | unknownRole
-  /-- An element's colour comes out wrong in the dark theme of an inline picture. -/
+  /-- The color of an element is wrong in the dark theme of an inline picture. -/
   | darkThemeClash
   /-- A polygon, polyline, segment or arrow that encloses or spans nothing. -/
   | degenerate
@@ -157,8 +174,8 @@ structure Problem where
 
 /-! ### Page geometry -/
 
-/-- `c` (with its alpha) over the opaque `bg`, mixed in sRGB: what a browser shows for a
-translucent fill, and what PILean's images of plane figures show. -/
+/-- `c` (with its alpha) over the opaque `bg`, mixed in sRGB. This is what a browser shows for a
+translucent fill, and what the images of plane figures of PILean show. -/
 def srgbOver (c bg : Rgba) : Rgba :=
   let a := c.a.toFloat / 255
   let mix := fun (x y : UInt8) => (a * x.toFloat + (1 - a) * y.toFloat).round.toUInt8
@@ -205,8 +222,8 @@ def polylineSegments (pl : Polyline) : Array (Point × Point) := Id.run do
   if pl.closed && pl.points.size > 2 then out := out.push (pl.points.back!, pl.points[0]!)
   return out
 
-/-- The page segments of an element's strokes, outlines and arrowheads: its drawn paths, flattened
-to within a quarter pixel. Points and labels have none. -/
+/-- The page segments of the strokes, outlines and arrowheads of an element: its drawn paths,
+flattened to a quarter pixel. Points and labels have none. -/
 def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
   match lf.geom with
   | .point _ | .label .. => #[]
@@ -214,7 +231,7 @@ def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
     | .path p _ _ _ => (p.flatten 0.25).flatMap polylineSegments
     | _ => #[]
 
-/-- The page centre and radius (ring included) of a point's marker. -/
+/-- The page center and radius (ring included) of the marker of a point. -/
 def markerOf (e : Env) (lf : Leaf) : Option (Point × Float) :=
   match lf.geom with
   | .point p => some (e.frame.toScreen p, lf.look.size.getD e.ps.markerRadius + e.ps.markerRing)
@@ -230,8 +247,9 @@ def labelOf (e : Env) (lf : Leaf) : Option (Box × Point) :=
     some (⟨q.x + b.x0, q.y + b.y0, q.x + b.x1, q.y + b.y1⟩, q)
   | _ => none
 
-/-- The world points that define an element and that a point may coincide with without being an
-undecided incidence: the ends of segments, lines, rays and arcs, vertices, a sector's centre. -/
+/-- The world points that define an element. A point can be at one of these points and not be an
+undecided incidence. They are the ends of segments, lines, rays and arcs, vertices, and the
+center of a sector. -/
 def definingPoints : Geom → Array Point
   | .segment a b | .line a b | .ray a b | .arrow a b => #[a, b]
   | .polygon vs | .polyline vs => vs
@@ -265,15 +283,15 @@ def distToSegments (q : Point) (segs : Array (Point × Point)) : Float :=
   segs.foldl (fun m (a, b) => min m (distToSegment q a b)) 1e300
 
 /-- Whether a label box meets an element or marker: a stroke through the box, or a marker disc
-reaching into it. -/
+that reaches into it. -/
 def boxMeets (box : Box) (segs : Array (Point × Point)) (marker : Option (Point × Float)) :
     Bool :=
   segs.any (fun (a, b) => segmentMeetsBox a b box) ||
     (marker.any fun (c, r) => distToBox c box < r)
 
-/-- Whether a label at page point `q` is attached to an element: the element is a marker centred
-within `tol` of `q` (the label names the point). A label is attached to no stroke, so it must keep
-clear of the segments and curves through its point. -/
+/-- Whether a label at page point `q` is attached to an element. That is, the element is a marker
+centered at most `tol` from `q`, and the label names the point. A label is attached to no stroke.
+Thus it must keep clear of the segments and curves through its point. -/
 def attachedTo (q : Point) (marker : Option (Point × Float)) (tol : Float) : Bool :=
   marker.any fun (c, _) => (c - q).norm ≤ tol
 
@@ -295,24 +313,25 @@ def insidePolyline (q : Point) (pl : Polyline) : Bool := Id.run do
 def insidePolylines (q : Point) (pls : Array Polyline) : Bool :=
   pls.foldl (fun b pl => if insidePolyline q pl then !b else b) false
 
-/-- Whether an element encloses a region whose inside and outside a point can be on: a circle, a
-disk, a sector, a polygon or a region of disks. -/
+/-- Whether an element encloses a region whose inside and outside a point can be on. These are a
+circle, a disk, a sector, a polygon or a region of disks. -/
 def Geom.encloses : Geom → Bool
   | .circle .. | .disk .. | .sector .. | .polygon .. | .disks .. => true
   | _ => false
 
-/-- The fills an element that encloses a region (`Geom.encloses`) lays on the page: each filled
-path of its drawing, flattened, with its colour (translucent or not); none for other elements
-(markers, labels, arrowheads), which other elements are not drawn on. -/
+/-- The fills that an element that encloses a region (`Geom.encloses`) puts on the page. These
+are each filled path of its drawing, flattened, with its color (translucent or not). Other
+elements have none: markers, labels and arrowheads, on which other elements are not drawn. -/
 def tintsOf (e : Env) (lf : Leaf) : Array (Array Polyline × Rgba) :=
   if !lf.geom.encloses then #[]
   else (drawGeom e lf.look lf.geom).filterMap fun s => match s with
     | .path p (some (.solid c)) _ _ => some (p.flatten 0.25, c)
     | _ => none
 
-/-- What an element lies on at the page point `q`: the background with the tints `layers` (of the
-earlier elements, in drawing order) whose filled outline holds `q`, composited in sRGB (the colour
-browsers and PILean's images of plane figures show there). -/
+/-- What an element is drawn on at the page point `q`. It is the background with the tints
+`layers` whose filled outline holds `q`, composited in sRGB. The tints are those of the earlier
+elements, in drawing order. The result is the color that browsers and the images of plane
+figures of PILean show there. -/
 def backgroundOver (bg : Rgba) (layers : Array (Array (Array Polyline × Rgba))) (q : Point) :
     Rgba :=
   layers.foldl (init := bg) fun bg ts =>
@@ -323,8 +342,8 @@ elements `before`. -/
 def backgroundAt (e : Env) (before : Array Leaf) (q : Point) : Rgba :=
   backgroundOver e.style.background (before.map (tintsOf e)) q
 
-/-- The styles a figure's colours are checked in: its own, and its dark twin when it has the
-default light colours (named for the messages). -/
+/-- The styles in which the colors of a figure are checked: its own style, and its dark twin when
+it has the default light colors. Each style is named for the messages. -/
 def checkedStyles (st : Style) : Array (String × Style) :=
   let twin := st.plane.sameColours PlaneStyle.light && st.background == Style.light.background
   let dark : Style :=
@@ -360,7 +379,8 @@ def Look.unknownRoles (ps : PlaneStyle) (l : Look) : Array String :=
     | _ => #[]
   named l.tone ++ (match l.fill with | some t => named t | none => #[])
 
-/-- The problems of a figure as it is laid out (no automatic placement; see `Figure.problems`). -/
+/-- The problems of a figure as it is laid out, with no automatic placement (see
+`Figure.problems`). -/
 def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run do
   let e := fig.env
   let leaves := fig.leaves
@@ -528,8 +548,8 @@ def Placement.candidates : Placement → Array Placement
   | .across θ => #[.toward (θ + pi / 2), .toward (θ - pi / 2)]
   | p => #[p]
 
-/-- The item with its automatic labels' placements and offsets replaced, in drawing order, by
-those of the list (one left over when the list runs out keeps its own). -/
+/-- The item with the placements and offsets of its automatic labels replaced, in drawing order,
+by those of the list. When the list runs out, a label that is left over keeps its own. -/
 def Item.replaceAuto : Item → StateM (List (Placement × Float)) Item
   | .shape (.label s p pl off) l i => do
     if pl == .auto || (match pl with | .across _ => true | _ => false) then
@@ -542,15 +562,19 @@ def Item.replaceAuto : Item → StateM (List (Placement × Float)) Item
     let ys ← xs.attach.mapM fun ⟨x, _⟩ => x.replaceAuto
     pure (.group ys i)
 
-/-- How much farther than its own offset an automatic label may be pushed to clear (pixels). -/
+/-- How much farther than its own offset an automatic label can be pushed to clear (pixels). -/
 def autoReach : Nat := 12
 
 /-- The sides and offsets chosen for the automatic labels of `leaves` in the frame of `e`, in
-drawing order: for each label in turn, the least offset (from its own, in whole pixels up to
-`autoReach` more) and, at that offset, the first side (`Placement.candidates`) where its box stays
-on the page and meets no other label, and keeps `labelClearance` pixels from everything it is not
-attached to; failing that, the same with no room asked; the first side at its own offset when
-none clears. -/
+drawing order. For each label in turn, the choice is this:
+
+* the least offset (from its own, in whole pixels, up to `autoReach` more), and at that offset
+  the first side (`Placement.candidates`) that clears. A side clears when the box stays on the
+  page and meets no other label. It must also keep `labelClearance` pixels from all elements that
+  the label is not attached to.
+* if there is no such side, the same with no room asked
+* if no side clears, the first side at its own offset.
+-/
 def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}) :
     List (Placement × Float) := Id.run do
   let segs := leaves.map (strokeSegments e)
@@ -592,9 +616,10 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
     chosen := chosen.push pick
   return chosen.toList
 
-/-- The figure with every automatic label given a side and an offset (see `chooseAutoPlacements`),
-chosen in the figure's frame and chosen again in the frame of the result (a label's box changes
-the frame's scale); the figure itself when it has no automatic label. -/
+/-- The figure with each automatic label given a side and an offset (see `chooseAutoPlacements`).
+They are chosen in the frame of the figure, and chosen again in the frame of the result. This is
+because the box of a label changes the scale of the frame. The result is the figure itself when it has no
+automatic label. -/
 def Figure.autoPlaced (fig : Figure) (o : CheckOptions := {}) : Figure :=
   if fig.leaves.all (!·.isAuto) then fig
   else

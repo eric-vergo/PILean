@@ -8,53 +8,67 @@ import PILean.Anim.TimelineProofs
 /-!
 # Motions of plane figures: the plan, the animated SVG and the baked frames
 
-A `Motion` (`PILean.Plane.Motion`) is laid out once as a `MotionPlan`: the drawable *layers* of
-the motion in drawing order, each with its chain of turns and slides and its opacity, every
-animated number given at each boundary of one timeline. Two consumers read the plan, and agree:
+A `Motion` (`PILean.Plane.Motion`) is laid out one time as a `MotionPlan`. The plan has the
+drawable *layers* of the motion in drawing order. Each layer has its chain of turns and slides,
+and its opacity. Each animated number is given at each boundary of one timeline. Two consumers
+read the plan, and they agree:
 
-* `MotionPlan.toNodesUnchecked`: the moving picture of the animated SVG (`Motion.svg?`). The
-  base geometry of every layer is
-  drawn once by the plane figures' drawing path (`drawGeom`) and moved by SMIL animations
-  (`PILean.Anim.Smil`): each turn is the `animateTransform` of type `rotate` of a group of its own,
-  the earliest turn innermost (so that every centre is a point of the page), each slide one of type
-  `translate`; a label or a point's marker sits inside a counter-rotation about its anchor by
-  minus the whole angle so far, so that its net motion is a translation; fades animate `opacity`
-  and morphs `d`. Nothing else is animated, and no static `transform` is written. Every
-  animation element is built by `MotionPlan.anim`, so it has the plan's timing (`anim_eq`).
-* `MotionPlan.figureAtUnchecked`: the same motion as baked
-  drawings on the vector canvas, for raster outputs and tests: at a time, every layer's shapes
-  turned and slid by the transform its chain has then (labels and markers translated only),
-  at its opacity. The values are the plan's: the numbers the SVG writes (rounded as it writes
-  them) at the key times it writes, interpolated as SMIL interpolates them (`MotionClock.value`).
+* `MotionPlan.toNodesUnchecked`: the moving picture of the animated SVG (`Motion.svg?`).
+  * The drawing path of the plane figures (`drawGeom`) draws the base geometry of each layer one
+    time. SMIL animations (`PILean.Anim.Smil`) move it.
+  * Each turn is the `animateTransform` of type `rotate` of a group of its own. The earliest turn
+    is innermost, so that each center is a point of the page. Each slide is an
+    `animateTransform` of type `translate`.
+  * A label or the marker of a point is inside a counter-rotation about its anchor, by minus the
+    whole angle up to that time. Thus its net motion is a translation.
+  * Fades animate `opacity`, and morphs animate `d`. Nothing else is animated, and no static
+    `transform` is written.
+  * `MotionPlan.anim` builds each animation element, so the element has the timing of the plan
+    (`anim_eq`).
+* `MotionPlan.figureAtUnchecked`: the same motion as baked drawings on the vector canvas, for
+  raster outputs and tests.
+  * At a time, the shapes of each layer are turned and slid by the transform that its chain has
+    then, at its opacity. Labels and markers are only translated.
+  * The values are those of the plan. These are the numbers that the SVG writes (rounded as it
+    writes them), at the key times that it writes. They are interpolated as SMIL interpolates
+    them (`MotionClock.value`).
 
-The stills are the key figures (`Motion.keyFigure`), drawn by the plane figures' pipeline; no
-still is derived from the animation.
+The stills are the key figures (`Motion.keyFigure`), drawn by the pipeline of the plane figures.
+No still comes from the animation.
 
-**Layers.** An actor keeps one layer from the key where it appears for as long as each step
-carries it there by a declared turn or slide, by a morph that can be interpolated, or leaves it
-unchanged; otherwise a new layer begins and the two crossfade. An item without an id is a layer
-for as long as consecutive keys draw it identically. The layers are drawn in the order of the
-keys (the first key's order, with each later layer placed after the one before it in its key).
-Consecutive layers shown on the same keys share one opacity animation, and within it consecutive
-layers that move identically in every step share one chain of groups (a rigid body is one chain).
+**Layers.** An actor keeps one layer from the key where it appears, for as long as each step
+carries it there. A step can carry it by a declared turn or slide, or by a morph that can be
+interpolated, or it can leave it unchanged. If not, a new layer starts and the two layers
+crossfade.
+An item without an id is a layer for as long as consecutive keys draw it in the same way. The
+layers are drawn in the order of the keys. That is, the order of the first key, with each later
+layer placed after the layer before it in its key.
+Consecutive layers shown on the same keys share one opacity animation. In it, consecutive layers
+that move in the same way in each step share one chain of groups (a rigid body is one chain).
 
-**Morphs** are interpolated in the page's coordinates, so a morph must come before any turn or
-slide in its layer (a later one starts a new layer, which crossfades). A morph with figures
-between its keys (`Motion.between`) is sampled at `morphSamples` steps of equal time, during
-which every animation of the picture runs at constant speed.
+**Morphs** are interpolated in the coordinates of the page. Thus a morph must come before any
+turn or slide in its layer. A later morph starts a new layer, which crossfades. A morph with
+figures between its keys (`Motion.between`) is sampled at `morphSamples` steps of equal time.
+During these steps, each animation of the picture runs at constant speed.
 
 **Fades in part of a step or of a rest** (`Motion.fadesOn`) cut their step or rest at the ends of
-their windows (`divideSegments`): a part of a step is eased as that part of the step is
-(`Easing.part`), so every animation of the step keeps its eased motion; a part of a rest that is a
-fade's window is eased with the pacing's easing. A layer's opacity is given at every boundary from
-the phase there (`MotionPhase`, with the fraction of the rest or of the step's time done) and its
-fades (`LayerFades`).
+their windows (`divideSegments`).
 
-**The internal form for several motions on one clock.** Every animated value is a function of
-a `MotionPhase` (a key, or a fraction of a step), evaluated at the boundaries of the timeline; the
-plan is computed in a drawing environment on a given timeline (`Motion.planOn`; `Motion.planIn`
-on the motion's own), so a picture of several panels (`PILean.Plane.MotionPanels`) lays each
-motion out in a frame of its own (its origin shifted) on the timeline they share.
+* A part of a step is eased as that part of the step is (`Easing.part`). Thus each animation of
+  the step keeps its eased motion.
+* A part of a rest that is the window of a fade is eased with the easing of the pacing.
+
+The opacity of a layer is given at each boundary from the phase there and from its fades
+(`LayerFades`). The phase (`MotionPhase`) has the fraction of the rest or of the time of the step
+that is done.
+
+**The internal form for more than one motion on one clock.** Each animated value is a function
+of a `MotionPhase`, that is, a key or a fraction of a step. It is evaluated at the boundaries of
+the timeline.
+The plan is computed in a drawing environment on a given timeline (`Motion.planOn`).
+`Motion.planIn` uses the own timeline of the motion. Thus a picture of more than one panel
+(`PILean.Plane.MotionPanels`) lays out each motion in a frame of its own, with its origin
+shifted. All the motions use the timeline that they share.
 
 ## Main definitions
 
@@ -70,13 +84,14 @@ motion out in a frame of its own (its origin shifted) on the timeline they share
 ## Main results
 
 * `Motion.planOn_timeline`: a plan laid out on a timeline has that timeline.
-* `MotionPlan.anim_eq`: every animation element of a plan has the timing of its timeline.
+* `MotionPlan.anim_eq`: each animation element of a plan has the timing of its timeline.
 * `Motion.timeline_eq_of_sound`: the timeline of a motion whose division is sound is its base
-  timeline divided into exactly the division's parts.
+  timeline, divided into exactly the parts of the division.
 
-The motion's checked outputs (`Motion.report`, `Motion.svg?`, `Motion.animation?`) and its checks
-against the stills and between writer and baker (`Motion.problems`) are in
-`PILean.Plane.MotionOutput`; the names that end in `Unchecked` write whatever the problems say.
+`PILean.Plane.MotionOutput` has the checked outputs of the motion (`Motion.report`,
+`Motion.svg?`, `Motion.animation?`). It also has the checks against the stills and between writer
+and baker (`Motion.problems`). The names that end in `Unchecked` write the output for all
+problems.
 -/
 
 namespace PILean.Plane
@@ -85,19 +100,23 @@ open Canvas Anim Svg
 
 /-! ### Phases and the timeline -/
 
-/-- A moment of a motion: in step `key` (from key `key` to key `key + 1`) when `time > 0`, the
-fraction `time` of its time done and the fraction `frac` of its change (its eased progress);
-otherwise in the rest on key `key`, the fraction `rest` of the rest done (`frac` and `time` are
-`0`). The end of a step is the start of the next rest (`rest = 0`), and the end of a rest
-(`rest = 1`) is the start of the next step. -/
+/-- A moment of a motion.
+
+* When `time > 0`, it is in step `key` (from key `key` to key `key + 1`). The fraction `time` of
+  the time of the step is done, and the fraction `frac` of its change (its eased progress).
+* If not, it is in the rest on key `key`, with the fraction `rest` of the rest done. Then `frac`
+  and `time` are `0`.
+
+The end of a step is the start of the next rest (`rest = 0`). The end of a rest (`rest = 1`) is
+the start of the next step. -/
 structure MotionPhase where
   /-- The key, or the step's first key. -/
   key : Nat
-  /-- The fraction of the step's change done, in `[0, 1)`; `0` in a rest. -/
+  /-- The fraction of the change of the step that is done, in `[0, 1)`. It is `0` in a rest. -/
   frac : Rat
-  /-- The fraction of the step's time done, in `[0, 1)`; `0` in a rest. -/
+  /-- The fraction of the time of the step that is done, in `[0, 1)`. It is `0` in a rest. -/
   time : Rat := 0
-  /-- In a rest, the fraction of the rest done, in `[0, 1]`; `1` in a step. -/
+  /-- In a rest, the fraction of the rest that is done, in `[0, 1]`. It is `1` in a step. -/
   rest : Rat := 1
   deriving Inhabited, Repr, DecidableEq
 
@@ -114,9 +133,9 @@ def quantPoint (p : Point) : Point := ⟨quant 4 p.x, quant 4 p.y⟩
 /-- A number between `0` and `1` as a rational to nine decimals. -/
 def ratNine (x : Float) : Rat := ((x * 1000000000).round.toInt64.toInt : Rat) / 1000000000
 
-/-- The fraction of a step's time at which its easing `e` has done the fraction `y` of the step:
-the `x ∈ [0, 1]` with `e.eval x = y`, found by 64 halvings (`Easing.eval` does not decrease), as a
-rational to nine decimals. -/
+/-- The fraction of the time of a step at which its easing `e` has done the fraction `y` of the
+step. That is, the `x ∈ [0, 1]` with `e.eval x = y`, as a rational to nine decimals. It is found
+by 64 halvings, because `Easing.eval` does not decrease. -/
 def easedTime (e : Easing) (y : Float) : Rat :=
   let x := Id.run do
     let mut lo : Float := 0
@@ -131,9 +150,13 @@ def easedTime (e : Easing) (y : Float) : Rat :=
 rational to nine decimals. -/
 def easedFrac (e : Easing) (τ : Rat) : Rat := ratNine (e.eval (Exact.toFloat τ))
 
-/-- How the segments of a timeline are divided for the motions laid out on it: the number of
-intervals a sampled morph divides each step into, the windows of the fades that run in part of
-each step and of each rest (fractions of its time), and the easing of a fade in a rest. -/
+/-- How the segments of a timeline are divided for the motions laid out on it. It has these data:
+
+* the number of intervals into which a sampled morph divides each step
+* the windows of the fades that run in part of each step and of each rest (fractions of its
+  time)
+* the easing of a fade in a rest.
+-/
 structure MotionDivision where
   /-- The number of intervals step `j` is sampled in (`1`: not sampled). -/
   samples : Nat → Nat := fun _ => 1
@@ -144,31 +167,36 @@ structure MotionDivision where
   /-- The easing of a part of a rest in which fades run. -/
   restEasing : Easing := .linear
 
-/-- The ends of the windows `ws` strictly between `0` and `1`, in increasing order, each once: where
-a step or a rest is cut. -/
+/-- The ends of the windows `ws` strictly between `0` and `1`, in increasing order, each one time.
+These are the places where a step or a rest is cut. -/
 def cutsOf (ws : List (Rat × Rat)) : List Rat :=
   (((ws.flatMap fun (a, b) => [a, b]).filter fun x => 0 < x && x < 1).mergeSort (· ≤ ·)).eraseDups
 
-/-- The identity as a cubic Bézier curve whose first coordinate is the curve's parameter, `1/3 1/3
-2/3 2/3`, written for the parts of a step sampled for a morph, along which the values change: the
-identity's own control values `0 0 1 1` give a curve that is a straight line too, but whose first
-coordinate has no slope at its ends, which Firefox's solver of a curve's parameter evaluates up to
-`6e-3` of the part off (a slide measured 0.23 px off its segment's place); with these it has
-nothing to solve. -/
+/-- The identity as a cubic Bézier curve whose first coordinate is the parameter of the curve:
+`1/3 1/3 2/3 2/3`. It is written for the parts of a step sampled for a morph, along which the
+values change.
+The own control values of the identity, `0 0 1 1`, also give a straight line. But the first
+coordinate of that curve has no slope at its ends. The solver of Firefox for the parameter of a
+curve then evaluates up to `6e-3` of the part off. A slide was measured 0.23 px off the place of
+its segment. With these control values, the solver has nothing to solve. -/
 def straightEasing : Easing := .spline (1 / 3) (1 / 3) (2 / 3) (2 / 3)
 
 /-- The most halvings `easedParts` makes of a part of a step whose easing's part is refused. -/
 def maxEasedDepth : Nat := 16
 
-/-- The part of a step from the fraction `a` to `b` of its time, with the parts of the easing `e`
-it is divided into (`Easing.part`), each ending at its fraction: the part itself when its easing's
-part is a timing curve; otherwise its two halves, each so, at most `fuel` halvings deep, and at
-the last depth the part with `none` (no exact easing). Halving a part of a cubic Bézier curve
-brings its scaled control values towards those of a straight line, inside `[0, 1]`; the tests
-show the curves that refuse a part divided within a few halvings. A part that does not end after
-it starts (`b ≤ a`) is not halved: halving cannot mend it, and every half would be refused down
-to the last depth, `2 ^ fuel` parts; it is the part with `none`, and its ends make the division
-unsound (`unsoundSegments`). -/
+/-- The part of a step from the fraction `a` to `b` of its time. The result has the parts of the
+easing `e` that the part is divided into (`Easing.part`). Each part ends at its fraction.
+
+* When the part of its easing is a timing curve, the result is the part itself.
+* If not, the result is its two halves, each divided in the same way, at most `fuel` halvings
+  deep. At the last depth, it is the part with `none` (no exact easing).
+
+A halving of a part of a cubic Bézier curve moves its scaled control values toward those of a
+straight line, inside `[0, 1]`. The tests show that a few halvings divide the curves that refuse
+a part.
+A part that does not end after it starts (`b ≤ a`) is not halved. A halving cannot repair it,
+and each half is refused down to the last depth, `2 ^ fuel` parts. Thus it is the part with
+`none`, and its ends make the division unsound (`unsoundSegments`). -/
 def easedParts (e : Easing) : Nat → Rat → Rat → List (Rat × Option Easing)
   | 0, a, b => [(b, e.part (Exact.toFloat a) (Exact.toFloat b))]
   | fuel + 1, a, b =>
@@ -180,16 +208,25 @@ def easedParts (e : Easing) : Nat → Rat → Rat → List (Rat × Option Easing
         let m := (a + b) / 2
         easedParts e fuel a m ++ easedParts e fuel m b
 
-/-- How the division `d` divides the segment `s` of a timeline whose last key is `last`: its parts
-(each ending at its fraction of the segment's time, with its easing; none when it is not divided),
-the phases at the start and end of each part (one pair when it is not divided), and the step whose
-easing could not be divided exactly, if so. A rest is cut at the ends of the windows of its fades, a
-part that is one of them eased with `d.restEasing` and any other not eased; the move of a step `j`
-sampled in `n = d.samples j > 1` intervals is divided at the times where its easing has done `(i +
-1) / n` of it (`easedTime`), its values the exact fractions `i / n` and its parts not eased
-(`straightEasing`); the move of any other step is cut at the ends of the windows of its fades, each
-part eased as that part of the step is (`Easing.part`, halved further where a part is refused,
-`easedParts`). -/
+/-- How the division `d` divides the segment `s` of a timeline whose last key is `last`. The
+result has these data:
+
+* its parts, each with its easing, each ending at its fraction of the time of the segment. There
+  are none when the segment is not divided.
+* the phases at the start and end of each part (one pair when it is not divided)
+* the step whose easing cannot be divided exactly, if there is one.
+
+The division is this:
+
+* A rest is cut at the ends of the windows of its fades. A part that is one of these windows is
+  eased with `d.restEasing`, and the other parts are not eased.
+* The move of a step `j` sampled in `n = d.samples j > 1` intervals is divided at the times where
+  its easing has done `(i + 1) / n` of it (`easedTime`). Its values are the exact fractions
+  `i / n`, and its parts are not eased (`straightEasing`).
+* The move of any other step is cut at the ends of the windows of its fades. Each part is eased
+  as that part of the step is (`Easing.part`). Where a part is refused, it is halved again
+  (`easedParts`).
+-/
 def divisionOf (d : MotionDivision) (last : Nat) (s : Segment) :
     List (Rat × Easing) × List (MotionPhase × MotionPhase) × Option Nat :=
   match s.kind with
@@ -238,9 +275,10 @@ def MotionDivision.parts (d : MotionDivision) (last : Nat) (s : Segment) :
     List (Rat × Easing) :=
   (divisionOf d last s).1
 
-/-- The segments of the timeline `base` divided as `d` says (`base.divide (d.parts …)`,
-`divideSegments_fst`), each with the phases at its start and end (`divisionOf`), and the steps
-whose easing could not be divided exactly (their refused parts are then not eased). -/
+/-- The segments of the timeline `base`, divided as `d` says (`base.divide (d.parts …)`,
+`divideSegments_fst`). Each segment has the phases at its start and end (`divisionOf`). The
+result also has the steps whose easing cannot be divided exactly. Their refused parts are
+then not eased. -/
 def divideSegments (base : Timeline) (d : MotionDivision) :
     Array (Segment × MotionPhase × MotionPhase) × Array Nat :=
   let last := base.keys - 1
@@ -248,26 +286,26 @@ def divideSegments (base : Timeline) (d : MotionDivision) :
   ((base.divide (d.parts last)).segments.mapIdx fun i seg => (seg, phases.getD i default),
     base.segments.filterMap fun s => (divisionOf d last s).2.2)
 
-/-- The segments of the timeline `base` whose parts the division `d` gives unsound (not ending at
-`1`, or with ends that decrease or leave `[0, 1]`, `Segment.sound`): a fault of the writer, which
-`Timeline.divide` would repair into another division; the motion reports each as an error
-(`unsoundProblems`). With none, the timeline written is divided into exactly the division's parts
-(`Timeline.divide_of_sound`). -/
+/-- The segments of the timeline `base` whose parts the division `d` gives unsound. Unsound parts
+do not end at `1`, or have ends that decrease or leave `[0, 1]` (`Segment.sound`). This is a fault
+of the writer, which `Timeline.divide` repairs into another division. The motion reports each such
+segment as an error (`unsoundProblems`). With none, the written timeline is divided into exactly
+the parts of the division (`Timeline.divide_of_sound`). -/
 def unsoundSegments (base : Timeline) (d : MotionDivision) : Array SegKind :=
   (base.segments.filter fun s => !Segment.sound (d.parts (base.keys - 1) s)).map (·.kind)
 
-/-- The segments divided unsoundly (`unsoundSegments`), as errors. They stop the motion at every
-check level, since the fault is the writer's, not the motion's. -/
+/-- The segments divided unsoundly (`unsoundSegments`), as errors. They stop the motion at each
+check level, because the fault is in the writer, not in the motion. -/
 def unsoundProblems (kinds : Array SegKind) : Array MotionProblem :=
   kinds.map fun k =>
     { severity := .error, message := s!"the segment {reprStr k} is divided into parts whose ends \
         are not sound (they must not decrease, lie in [0, 1] and end at 1); this is a fault of \
         the writer, not of the motion" }
 
-/-- The division `d` when it divides every segment of the timeline `base` soundly
-(`unsoundSegments`), and otherwise no division (every segment whole): what a motion is laid out
-on, so that its plan is never computed on unsound parts, whose number has no bound (a motion so
-divided is stopped at every level, `unsoundProblems`). -/
+/-- The division `d` when it divides each segment of the timeline `base` soundly
+(`unsoundSegments`). If not, no division, with each segment whole. A motion is laid out on this
+result, so that its plan is never computed on unsound parts, whose number has no bound. A motion
+with such a division is stopped at each level (`unsoundProblems`). -/
 def MotionDivision.soundOn (d : MotionDivision) (base : Timeline) : MotionDivision :=
   if (unsoundSegments base d).isEmpty then d else {}
 
@@ -282,16 +320,17 @@ theorem divideSegments_fst (base : Timeline) (d : MotionDivision) :
     (divideSegments base d).1.map (·.1) = (base.divide (d.parts (base.keys - 1))).segments := by
   apply Array.ext <;> simp [divideSegments]
 
-/-- The segments of the timeline `base` with the phases at their start and end, the move of each
-step `j` divided into `samples j` segments when that is more than one (`divideSegments`), and not
-divided when that division is unsound (`MotionDivision.soundOn`), as a motion's own timeline is. -/
+/-- The segments of the timeline `base` with the phases at their start and end. The move of each
+step `j` is divided into `samples j` segments when that number is more than one
+(`divideSegments`). It is not divided when that division is unsound (`MotionDivision.soundOn`).
+This is the same as for the own timeline of a motion. -/
 def sampledSegments (base : Timeline) (samples : Nat → Nat) :
     Array (Segment × MotionPhase × MotionPhase) :=
   (divideSegments base (({ samples } : MotionDivision).soundOn base)).1
 
 /-- The fades of a motion that run in part of a step or of a rest, as the plan draws them
-(`Motion.fadesOn`): for each step and for each rest, the actors with their fade and its window, as
-fractions of the step's or the rest's time. -/
+(`Motion.fadesOn`). For each step and for each rest, it has the actors with their fade and its
+window. The window is in fractions of the time of the step or the rest. -/
 structure MotionFades where
   /-- The fades in part of each step. -/
   steps : Array (Array (String × Fade × Rat × Rat)) := #[]
@@ -307,12 +346,18 @@ variable (m : Motion)
 `restPacing`. -/
 def baseTimeline : Timeline := Timeline.build m.animSteps m.restPacing
 
-/-- The fades of the motion that run in part of a step or of a rest, as the plan draws them, their
-windows resolved as fractions of the step's or the rest's time on the timeline `base`: each step's
-appearances and disappearances that have a window (`MotionStep.windows`), and each rest's fades
-(`MotionKey.fades`). A window that is not a part of its time, a second fade of one actor, a window
-on another move, and the windows of a step sampled for a morph (`samplesOf`) are left out, and
-are errors of `keyProblemsOn`; such a fade in a step runs through the whole step. -/
+/-- The fades of the motion that run in part of a step or of a rest, as the plan draws them. Their
+windows are resolved as fractions of the time of the step or the rest, on the timeline `base`.
+The fades are the appearances and disappearances of each step that have a window
+(`MotionStep.windows`), and the fades of each rest (`MotionKey.fades`).
+These are left out, and are errors of `keyProblemsOn`:
+
+* a window that is not a part of its time
+* a second fade of one actor
+* a window on another move
+* the windows of a step sampled for a morph (`samplesOf`).
+
+Such a fade in a step runs through the whole step. -/
 def fadesOn (K : MotionKeys) (base : Timeline) : MotionFades where
   steps := (Array.range m.steps.size).map fun j => Id.run do
     let s := m.steps.getD j {}
@@ -344,8 +389,9 @@ def fadesOn (K : MotionKeys) (base : Timeline) : MotionFades where
         out := out.push (id, f, a, b)
     return out
 
-/-- How the motion divides its own timeline `base` (`MotionDivision`): its sampled morphs, the
-windows of its fades (`fadesOn`), and the pacing's easing for the fades in its rests. -/
+/-- How the motion divides its own timeline `base` (`MotionDivision`). This uses its sampled
+morphs, the windows of its fades (`fadesOn`), and the easing of the pacing for the fades in its
+rests. -/
 def divisionOn (K : MotionKeys) (base : Timeline) : MotionDivision :=
   let F := m.fadesOn K base
   { samples := m.samplesOf K,
@@ -353,10 +399,14 @@ def divisionOn (K : MotionKeys) (base : Timeline) : MotionDivision :=
     restWindows := fun k => (F.rests.getD k #[]).toList.map fun (_, _, a, b) => (a, b),
     restEasing := m.pacing.easing }
 
-/-- The segments of the motion's timeline with the phases at their start and end: those of
-`baseTimeline`, a sampled morph's move divided into `samplesOf` segments, and steps and rests cut
-at the ends of the windows of their fades (`divideSegments`); those of `baseTimeline` undivided
-when the division is unsound (`MotionDivision.soundOn`). -/
+/-- The segments of the timeline of the motion, with the phases at their start and end. These are
+the segments of `baseTimeline`, with these changes:
+
+* The move of a sampled morph is divided into `samplesOf` segments.
+* Steps and rests are cut at the ends of the windows of their fades (`divideSegments`).
+
+When the division is unsound, they are the segments of `baseTimeline`, not divided
+(`MotionDivision.soundOn`). -/
 def segments (K : MotionKeys) : Array (Segment × MotionPhase × MotionPhase) :=
   (divideSegments m.baseTimeline ((m.divisionOn K m.baseTimeline).soundOn m.baseTimeline)).1
 
@@ -364,8 +414,9 @@ def segments (K : MotionKeys) : Array (Segment × MotionPhase × MotionPhase) :=
 def unsoundOf (K : MotionKeys) : Array SegKind :=
   unsoundSegments m.baseTimeline (m.divisionOn K m.baseTimeline)
 
-/-- The steps whose easing the motion's timeline cannot divide exactly at the ends of the windows
-of their fades (`divideSegments`; none when the division is unsound, `MotionDivision.soundOn`). -/
+/-- The steps whose easing the timeline of the motion cannot divide exactly at the ends of the
+windows of their fades (`divideSegments`). There are none when the division is unsound
+(`MotionDivision.soundOn`). -/
 def inexactSteps (K : MotionKeys) : Array Nat :=
   (divideSegments m.baseTimeline ((m.divisionOn K m.baseTimeline).soundOn m.baseTimeline)).2
 
@@ -390,16 +441,17 @@ theorem timeline_eq : m.timeline = m.baseTimeline.divide
       (m.baseTimeline.keys - 1)) := by
   simp only [timeline, timelineOf, segments, divideSegments_fst, Timeline.divide]
 
-/-- The timeline a motion's SVG is written on (one whose division is sound: an unsound one stops
-the motion, `unsoundProblems`) is its base timeline divided as its division says. -/
+/-- When the division of a motion is sound, its timeline is its base timeline divided as its
+division says. The SVG of the motion is written on this timeline. An unsound division stops the
+motion (`unsoundProblems`). -/
 theorem timeline_eq_of_sound (h : (m.unsoundOf m.keysOf).isEmpty) :
     m.timeline = m.baseTimeline.divide
       ((m.divisionOn m.keysOf m.baseTimeline).parts (m.baseTimeline.keys - 1)) := by
   rw [timeline_eq, MotionDivision.soundOn_of_sound h]
 
-/-- The segments of the motion's timeline, whatever its fades and sampled morphs, tile its
-cycle: the first starts at `0`, each starts where the one before it ends, and the last ends at
-the end of the cycle; and none lasts less than zero. -/
+/-- The segments of the timeline of the motion tile its cycle, for all fades and sampled morphs.
+The first segment starts at `0`, and each segment starts where the segment before it ends. The
+last segment ends at the end of the cycle, and no segment lasts less than zero. -/
 theorem timeline_tiles :
     Timeline.Tiles 0 m.timeline.segments.toList m.timeline.cycle ∧
       ∀ s ∈ m.timeline.segments.toList, 0 ≤ s.dur := by
@@ -408,8 +460,8 @@ theorem timeline_tiles :
 
 end Motion
 
-/-- The timing of the animations as written: the key times and the cycle read back from their
-text, and each interval's easing with its control values as written. -/
+/-- The timing of the animations as written. It has the key times and the cycle, read back from
+their text, and the easing of each interval with its control values as written. -/
 structure MotionClock where
   /-- The key times, as fractions of the cycle. -/
   times : Array Float
@@ -442,8 +494,8 @@ def locate (c : MotionClock) (t : Float) : Nat × Float :=
   let x := if span > 0 then (u - lo) / span else 1
   (i, (c.splines.getD i .linear).eval x)
 
-/-- The value at the time `t` of an animation with the values `vals` at the boundaries: the two
-values of its interval interpolated number by number with the eased progress. -/
+/-- The value at the time `t` of an animation with the values `vals` at the boundaries. It is the
+two values of its interval, interpolated number by number with the eased progress. -/
 def value (c : MotionClock) (vals : Array (Array Float)) (t : Float) : Array Float :=
   let (i, f) := c.locate t
   let a := vals.getD i #[]
@@ -454,8 +506,8 @@ end MotionClock
 
 /-! ### Layers -/
 
-/-- A turn or a slide of a chain, on the page: a turn in step `step` about the page point `c` by
-`deg` degrees (SVG's measure), or a slide in step `step` by the page vector `d`. -/
+/-- A turn or a slide of a chain, on the page. A turn is in step `step`, about the page point `c`,
+by `deg` degrees (the measure of SVG). A slide is in step `step`, by the page vector `d`. -/
 inductive MotionLink where
   /-- A turn. -/
   | turn (step : Nat) (c : Point) (deg : Float)
@@ -501,9 +553,10 @@ def type : MotionLink → String
 
 end MotionLink
 
-/-- The link on the page, through the frame `f`, of a move in step `j`: a turn about the page
-point of its centre (rounded as written) by `pageDegrees` of its fraction of a turn, a slide by
-the page image of its vector (rounded as written); none for the other moves. -/
+/-- The link on the page, through the frame `f`, of a move in step `j`. For a turn, it is a turn
+about the page point of its center (rounded as written), by `pageDegrees` of its fraction of a
+turn. For a slide, it is a slide by the page image of its vector (rounded as written). For the
+other moves, it is none. -/
 def linkOf (f : Frame) (j : Nat) : Option Move → Option MotionLink
   | some (.turn c q) => some (.turn j (quantPoint (f.toScreen c)) (pageDegrees q))
   | some (.slide w) => some (.slide j ⟨quant 4 (f.scale * w.x), quant 4 (-(f.scale * w.y))⟩)
@@ -521,10 +574,14 @@ theorem linkOf_turn (f : Frame) (j : Nat) (c : Point) (q : Rat) :
     linkOf f j (some (.turn c q)) =
       some (.turn j (quantPoint (f.toScreen c)) (Exact.toFloat (-(360 * q)))) := rfl
 
-/-- The fades of a layer that run in part of a step or of a rest (`MotionFades.forLayer`), as
-fractions of the step's or the rest's time: its appearance during the rest on its first key, its
-disappearance during the rest on the key after its last, and the windows of its appearance in the
-step before its first key and of its disappearance in the step after its last. -/
+/-- The fades of a layer that run in part of a step or of a rest (`MotionFades.forLayer`). They
+are given as fractions of the time of the step or the rest. These are:
+
+* its appearance during the rest on its first key
+* its disappearance during the rest on the key after its last key
+* the window of its appearance in the step before its first key
+* the window of its disappearance in the step after its last key.
+-/
 structure LayerFades where
   /-- The window of its appearance during the rest on its first key. -/
   restIn : Option (Rat × Rat) := none
@@ -557,12 +614,17 @@ namespace MotionVersion
 
 variable (v : MotionVersion)
 
-/-- Its opacity at a phase, as written, with its fades in part of a step or of a rest `F`, on the
-timeline whose boundaries have the phases `phases`: `1` on the keys that show it, `0` on the others,
-changing with the progress of the steps between (`frac`). A fade in a rest changes it in the
-window of the rest (`0` before the window of an appearance, `1` after it); a fade in part of a step
-changes it in its window, with the step's progress through the window (from the phase of the
-window's start to that of its end among `phases`). -/
+/-- Its opacity at a phase, as written. `F` gives its fades in part of a step or of a rest. The
+boundaries of the timeline have the phases `phases`.
+
+* The opacity is `1` on the keys that show it, and `0` on the other keys. It changes with the
+  progress of the steps between them (`frac`).
+* A fade in a rest changes it in the window of the rest. The opacity is `0` before the window of
+  an appearance, and `1` after it.
+* A fade in part of a step changes it in its window, with the progress of the step through the
+  window. That progress goes from the phase of the start of the window to the phase of its end,
+  among `phases`.
+-/
 def opacityAt (F : LayerFades) (phases : Array MotionPhase) (φ : MotionPhase) : Float :=
   let vis := fun (k : Nat) => if v.visible k then (1 : Rat) else 0
   let ramp := fun (x a b : Rat) =>
@@ -629,9 +691,10 @@ theorem mem_links (f : Frame) (l : MotionLink) :
 
 end MotionVersion
 
-/-- Labels and markers of a turning layer held upright by one counter-rotation: their leaves
-(consecutive siblings in the item, with one anchor: a point's marker and its label), the anchor
-(the page point they turn back about) and the angle of the counter-rotation at each boundary. -/
+/-- Labels and markers of a turning layer, held upright by one counter-rotation. It has their
+leaves, that is, consecutive siblings in the item with one anchor (the marker of a point and its
+label). It also has the anchor (the page point that they turn back about), and the angle of the
+counter-rotation at each boundary. -/
 structure MotionUpright where
   /-- The positions of the leaves among the layer's leaves. -/
   leaves : Array Nat
@@ -641,8 +704,9 @@ structure MotionUpright where
   values : Array (Array Float)
   deriving Inhabited
 
-/-- A layer laid out on the timeline: its version, chain, the values of every animation at each
-boundary, its upright leaves and (for a morph) its drawing at each boundary. -/
+/-- A layer laid out on the timeline. It has its version, its chain, and the values of each
+animation at each boundary. It also has its upright leaves and, for a morph, its drawing at each
+boundary. -/
 structure MotionLayer where
   /-- The version it draws. -/
   version : MotionVersion
@@ -735,9 +799,10 @@ namespace Motion
 
 variable (m : Motion)
 
-/-- The layers of the motion laid out in the environment `e`, its keys as drawn `K`, its fades in
-part of a step or of a rest `F`, every animated value given at the phases `phases` (one per
-boundary of a timeline), and the layers in drawing order as runs (see `MotionPlan.runs`). -/
+/-- The layers of the motion, laid out in the environment `e`, and the layers in drawing order as
+runs (see `MotionPlan.runs`). `K` gives its keys as drawn, and `F` its fades in part of a step or
+of a rest. Each animated value is given at the phases `phases`, one for each boundary of a
+timeline. -/
 def planLayers (K : MotionKeys) (e : Env) (F : MotionFades) (phases : Array MotionPhase) :
     Array MotionLayer × Array (Array (Array Nat)) := Id.run do
   let st := e.style
@@ -796,10 +861,10 @@ def _root_.PILean.Plane.seamOf (tl : Timeline) : Option (Array Float) :=
   if tl.segments.any (fun s => s.kind == .seamIn || s.kind == .seamOut) then
     some (Smil.seamLevels tl) else none
 
-/-- The motion laid out in the environment `e` (its frame and style), its keys as drawn `K`, its
-fades in part of a step or of a rest `F`, on the timeline `tl` whose boundaries have the phases
-`phases`. A picture of several motions lays each out on one timeline they share
-(`PILean.Plane.MotionPanels`). -/
+/-- The motion laid out in the environment `e` (its frame and style), on the timeline `tl` whose
+boundaries have the phases `phases`. `K` gives its keys as drawn, and `F` its fades in part of a
+step or of a rest. A picture of more than one motion lays out each motion on one timeline that
+they share (`PILean.Plane.MotionPanels`). -/
 def planOn (K : MotionKeys) (e : Env) (F : MotionFades) (tl : Timeline)
     (phases : Array MotionPhase) : MotionPlan :=
   let lr := m.planLayers K e F phases
@@ -822,10 +887,11 @@ def plan : MotionPlan := let K := m.keysOf; m.planIn K K.env
 
 end Motion
 
-/-! ### Walking a layer's item -/
+/-! ### A walk through the item of a layer -/
 
-/-- The item's leaves turned into `α`s by `leaf` (given each leaf's position among the item's
-leaves, `Item.leaves`), with `wrap` putting the metadata of each item around its own. -/
+/-- The leaves of the item, turned into `α`s by `leaf`. `leaf` gets the position of each leaf
+among the leaves of the item (`Item.leaves`). `wrap` puts the metadata of each item around its
+own result. -/
 def walkItem {α : Type} (leaf : Nat → Leaf → Array α)
     (wrap : ShapeInfo → Array α → Array α) : Item → StateM Nat (Array α)
   | .shape g l i => do
@@ -840,9 +906,10 @@ def leafOf (it : Item) (i : Nat) : Option Leaf := it.leaves[i]?
 
 /-! ### The SVG writer -/
 
-/-- The tree with the prefix `pre` on the value of every `id` and `data-pilean-actor` attribute
-and in every reference `url(#…)` of an attribute value, at most `fuel` deep. Other references
-(`href="#…"`, which the drawings do not write) and the texts are left as they are. -/
+/-- The tree, at most `fuel` deep, with the prefix `pre` on the value of each `id` and
+`data-pilean-actor` attribute. The prefix is also in each reference `url(#…)` of an attribute
+value. Other references
+(`href="#…"`, which the drawings do not write) and the texts are not changed. -/
 def prefixNodeIds (pre : String) : Nat → Node → Node
   | 0, n => n
   | _, .text t => .text t
@@ -876,8 +943,8 @@ variable (p : MotionPlan)
 def anim (tag : String) (head : Array (String × String)) (vals : Array String) : Option Node :=
   Smil.emit (Smil.track tag head p.timeline vals {})
 
-/-- The tree `base` with an `animate` of `d` (built by `anim`) in every `path` whose data differs
-among `alts` (the same tree at each boundary), at most `fuel` deep. -/
+/-- The tree `base` with an `animate` of `d` (built by `anim`) in each `path` whose data differs
+among `alts`, at most `fuel` deep. `alts` is the same tree at each boundary. -/
 def addMorphs : Nat → Node → Array Node → Node
   | 0, n, _ => n
   | _, .text s, _ => .text s
@@ -928,9 +995,9 @@ def closeUprights (L : MotionLayer) (parts : Array (Option Nat × Array Node)) :
     | some u => p.uprightNodes (L.uprights.getD u default) nodes
     | none => nodes
 
-/-- The nodes of an item of a layer below its top: each leaf's drawing in its metadata, marked
-with its upright; a group's children with their uprights closed (`closeUprights`), in its
-metadata. -/
+/-- The nodes of an item of a layer below its top. A leaf gives its drawing in its metadata,
+marked with its upright. A group gives its children, with their uprights closed
+(`closeUprights`), in its metadata. -/
 def writeItem (L : MotionLayer) : Item → StateM Nat (Array (Option Nat × Array Node))
   | .shape g l i => do
     let k ← getModify (· + 1)
@@ -939,8 +1006,8 @@ def writeItem (L : MotionLayer) : Item → StateM Nat (Array (Option Nat × Arra
     let parts ← xs.attach.mapM fun ⟨x, _⟩ => writeItem L x
     pure #[(none, wrapInfo i (p.closeUprights L parts.flatten))]
 
-/-- The node of a layer: its item's drawing (`writeItem`); an actor's carries `data-pilean-actor`
-(its id) and `data-pilean-anchor` (the page point that stands for it). -/
+/-- The node of a layer: the drawing of its item (`writeItem`). The node of an actor carries
+`data-pilean-actor` (its id) and `data-pilean-anchor` (the page point that stands for it). -/
 def layerNode (L : MotionLayer) : Array Node :=
   let base := L.version.items.getD 0 default
   let nodes := match base with
@@ -967,11 +1034,12 @@ def chainNodes (links : Array MotionLink) (values : Array (Array (Array Float)))
     | some a => #[Smil.group a inner]
     | none => inner
 
-/-- Every animation element `anim` builds is its name, its own attributes, its values, then
-`Smil.smilTiming` of the plan's timeline: its timing depends on nothing else. `toNodesUnchecked`
-builds every animation element it writes through `anim` (the turns and slides of the chains, the
-counter-rotations, the opacities, the morphs' path data and the seam), so all of them run on one
-clock; that every element comes from `anim` is how the writer is written, not a theorem. -/
+/-- Each animation element that `anim` builds is its name, its own attributes, its values, then
+`Smil.smilTiming` of the timeline of the plan. Thus its timing depends on nothing else.
+`toNodesUnchecked` builds each animation element that it writes through `anim`. These are the
+turns and slides of the chains, the counter-rotations, the opacities, the path data of the
+morphs, and the seam. Thus all of them run on one clock. That each element comes from `anim` is
+how the writer is written, not a theorem. -/
 theorem anim_eq {tag : String} {head : Array (String × String)} {vals : Array String} {n : Node}
     (h : p.anim tag head vals = some n) :
     n = el tag (head ++ #[("values", ";".intercalate vals.toList)] ++
@@ -987,9 +1055,9 @@ theorem anim_eq {tag : String} {head : Array (String × String)} {vals : Array S
 theorem chainNodes_empty (children : Array Node) : p.chainNodes #[] #[] children = children := by
   simp [chainNodes]
 
-/-- The link added last to a chain is its outermost group: the chain of `links.push l` is the
-group of `l`'s animation around the chain of `links` (the earliest link innermost, as turns about
-page points require). -/
+/-- The link added last to a chain is its outermost group. That is, the chain of `links.push l`
+is the group of the animation of `l` around the chain of `links`. The earliest link is innermost,
+because turns about page points must have this order. -/
 theorem chainNodes_push (links : Array MotionLink) (values : Array (Array (Array Float)))
     (children : Array Node) (l : MotionLink) (vals : Array (Array Float))
     (h : links.size = values.size) :
@@ -1001,8 +1069,8 @@ theorem chainNodes_push (links : Array MotionLink) (values : Array (Array (Array
   simp only [chainNodes, Array.push_eq_append, Array.zip_append h]
   simp
 
-/-- The nodes of the moving picture: every run of layers shown on the same keys in one opacity
-animation, inside it every run of layers that share a chain in one chain. -/
+/-- The nodes of the moving picture. Each run of layers shown on the same keys is in one opacity
+animation. In it, each run of layers that share a chain is in one chain. -/
 def contentNodes : Array Node :=
   p.runs.flatMap fun run =>
     let inner := run.flatMap fun sub =>
@@ -1065,8 +1133,8 @@ def lerpPath (a b : Path) (f : Float) : Option Path :=
       | (.close, .close) => some .close
       | _ => none).map (⟨·⟩)
 
-/-- Two drawings of the same structure interpolated with `f` (paths point by point; texts must be
-the same), at most `fuel` deep. -/
+/-- Two drawings of the same structure, interpolated with `f`, at most `fuel` deep. Paths are
+interpolated point by point, and texts must be the same. -/
 def lerpShape : Nat → Shape → Shape → Float → Option Shape
   | 0, _, _, _ => none
   | _, .path a fill line op, .path b _ _ _, f => (lerpPath a b f).map (.path · fill line op)
@@ -1078,9 +1146,9 @@ def lerpShape : Nat → Shape → Shape → Float → Option Shape
   | fuel + 1, .tagged i c, .tagged _ d, f => (lerpShape fuel c d f).map (.tagged i ·)
   | _, _, _, _ => none
 
-/-- The shapes of a leaf of a layer at the time `t`: its drawing (interpolated between the two
-boundaries of a morph), turned and slid by its chain, or for an upright leaf of a turning layer
-translated by where the chain carries its anchor. -/
+/-- The shapes of a leaf of a layer at the time `t`. This is its drawing (interpolated between
+the two boundaries of a morph), turned and slid by its chain. For an upright leaf of a turning
+layer, it is instead translated by where the chain carries its anchor. -/
 def leafShapes (L : MotionLayer) (t : Float) (i : Nat) (lf : Leaf) : Array Shape :=
   let draw := fun (x : Leaf) => drawGeom p.env x.look x.geom
   let shapes := match L.geoms with
@@ -1105,9 +1173,9 @@ def layerShape (L : MotionLayer) (t : Float) : Array Shape :=
   (walkItem (p.leafShapes L t) (fun i xs => if i.isEmpty then xs else #[.tagged i (.group xs)])
     base).run' 0
 
-/-- The moving picture at the time `t` (seconds from its start, repeated every cycle), without the
-background and the seam's fades: the runs of layers at their opacities, each layer turned and slid
-as its chain has it then. -/
+/-- The moving picture at the time `t` (seconds from its start, repeated each cycle), without the
+background and the fades of the seam. These are the runs of layers at their opacities. Each layer
+is turned and slid as its chain has it then. -/
 def contentAt (t : Float) : Array Shape :=
   p.runs.flatMap fun run =>
     let first := p.layers.getD ((run.getD 0 #[]).getD 0 0) default
@@ -1115,16 +1183,20 @@ def contentAt (t : Float) : Array Shape :=
       p.layerShape (p.layers.getD i default) t
     if first.opacity.isSome then #[.group inner Affine.id (p.opacityAt first t)] else inner
 
-/-- The motion at the time `t` (seconds from its start, repeated every cycle) as a drawing: the
-background, then the runs of layers at their opacities, each layer turned and slid as its chain
-has it then (see the module docstring). -/
+/-- The motion at the time `t` (seconds from its start, repeated each cycle) as a drawing. This
+is the background, then the runs of layers at their opacities. Each layer is turned and slid as
+its chain has it then (see the module docstring). -/
 def figureAtUnchecked (t : Float) : Shape :=
   .group #[p.background, .group (p.contentAt t) Affine.id (p.seamAt t)]
 
 /-- The page points that stand for the actors and the upright leaves at the time `t`, in the
-order of the SVG document, each with what it stands for (`actor` and the id, or `upright`), its
-opacity then and the transform its drawing is under (an actor's chain; for an upright, the
-translation that carries its anchor where the chain carries it). -/
+order of the SVG document. Each point has these data:
+
+* what it stands for (`actor` and the id, or `upright`)
+* its opacity at that time
+* the transform of its drawing. For an actor, this is its chain. For an upright, this is the
+  translation that carries its anchor where the chain carries it.
+-/
 def markersAt (t : Float) : Array (String × Point × Float × Affine) :=
   p.runs.flatMap fun run =>
     let first := p.layers.getD ((run.getD 0 #[]).getD 0 0) default

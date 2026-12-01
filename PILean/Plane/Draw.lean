@@ -7,26 +7,29 @@ import PILean.Plane.Frame
 /-!
 # Plane figures: drawing
 
-A `Figure` is a list of `Item`s, a page width (and optionally a height), a padding, a `Style` and
-metadata. `Figure.frame` fits the items into the page (`Frame.fit`, every item's reaches: its
-world points with the pixel extents of markers, strokes, arrowheads, angle marks and label boxes),
-or fits a given world box; `Figure.draw` draws every item through that frame on the vector canvas,
-the drawing `Figure.toSvg` and `Figure.toPng` (`PILean.Plane.Render`) write.
+A `Figure` is a list of `Item`s, a page width (and, as an option, a height), a padding, a `Style`
+and metadata.
 
-Every element is drawn in page coordinates: its world points go through `Frame.toScreen` and its
-radii are multiplied by the scale, while stroke widths, markers, arrowheads, label sizes and
-offsets stay in pixels. Colours come from `Style.plane` by role (`Tone`), so the same figure in
+`Figure.frame` fits the items into the page (`Frame.fit`), or fits a given world box. For the fit,
+it uses the reaches of each item. These are its world points, with the pixel extents of markers,
+strokes, arrowheads, angle marks and label boxes. `Figure.draw` draws each item through that frame on the
+vector canvas. `Figure.toSvg` and `Figure.toPng` (`PILean.Plane.Render`) write this drawing.
+
+Each element is drawn in page coordinates. Its world points go through `Frame.toScreen`, and its
+radii are multiplied by the scale. Stroke widths, markers, arrowheads, label sizes and offsets
+stay in pixels. Colors come from `Style.plane` by role (`Tone`). Thus the same figure in
 `Style.dark` is its dark twin.
 
-* A point is a disc of the marker radius on a ring of the background colour.
-* Lines, rays, segments, polylines, outlines, arcs and angle marks are stroked with round caps and
-  joins; an arrowhead is a filled triangle whose tip is the end point, the stroke stopping at its
-  base.
-* A disk, a filled sector and a filled polygon are tinted with their colour at
-  `PlaneStyle.fillOpacity` and outlined in it.
-* A label is set by the style's text engine (`Style.text`; with `pilean-leantex`, LaTeX), its box
-  `offset` pixels from its point in the direction of its placement, the text centred in the box.
-* An item's metadata becomes a `Canvas.Shape.tagged` around its shapes.
+* A point is a disc of the marker radius on a ring of the background color.
+* Lines, rays, segments, polylines, outlines, arcs and angle marks are stroked with round caps
+  and joins. An arrowhead is a filled triangle whose tip is the end point. The stroke stops at
+  its base.
+* A disk, a filled sector and a filled polygon are tinted with their color at
+  `PlaneStyle.fillOpacity`, and outlined in that color.
+* The text engine of the style (`Style.text`, LaTeX with `pilean-leantex`) sets a label. Its box
+  is `offset` pixels from its point in the direction of its placement. The text is centered in
+  the box.
+* The metadata of an item becomes a `Canvas.Shape.tagged` around its shapes.
 
 ## Main definitions
 
@@ -38,31 +41,35 @@ namespace PILean.Plane
 
 open Canvas
 
-/-- What drawing needs: the frame and the style. -/
+/-- What the drawing functions use: the frame and the style. -/
 structure Env where
   /-- The map from world to page. -/
   frame : Frame
-  /-- The style; plane figures use its `plane` colours and sizes, `background` and `text`. -/
+  /-- The style. Plane figures use its `plane` colors and sizes, `background` and `text`. -/
   style : Style
   deriving Inhabited
 
-/-- Whether a character is a direction control or an invisible format character: the marks and
-embeddings, overrides and isolates of bidirectional text (U+061C, U+200E, U+200F,
-U+202A–U+202E, U+2066–U+2069), the zero-width characters (U+200B–U+200D, U+2060, U+FEFF), the
-invisible operators U+2061–U+2064 and the soft hyphen U+00AD. -/
+/-- Whether a character is a direction control or an invisible format character. These are:
+
+* the marks, embeddings, overrides and isolates of bidirectional text (U+061C, U+200E, U+200F,
+  U+202A–U+202E, U+2066–U+2069)
+* the zero-width characters (U+200B–U+200D, U+2060, U+FEFF)
+* the invisible operators U+2061–U+2064
+* the soft hyphen U+00AD.
+-/
 def invisibleChar (c : Char) : Bool :=
   let n := c.toNat
   n == 0x061C || n == 0x00AD || (0x200B ≤ n && n ≤ 0x200F) || (0x202A ≤ n && n ≤ 0x202E) ||
     (0x2060 ≤ n && n ≤ 0x2064) || (0x2066 ≤ n && n ≤ 0x2069) || n == 0xFEFF
 
-/-- The text of a label as it is drawn and measured: without `invisibleChar` characters, which
-would otherwise reorder a label drawn as SVG text or show as a missing glyph's box. -/
+/-- The text of a label as it is drawn and measured, without `invisibleChar` characters. Such
+characters can reorder a label drawn as SVG text, or show as the box of a missing glyph. -/
 def labelText (s : String) : String := s.toList.filter (!invisibleChar ·) |> String.ofList
 
-/-- The box of a label relative to its point's page position (`y` down): `size` pixels high
-text whose width the style's text engine measures (of `labelText s`, the text as drawn),
-`offset` pixels away in the direction of `place`; and the offset of the text's baseline middle
-from the point. -/
+/-- The box of a label relative to the page position of its point (`y` down). Also, the offset
+of the middle of the baseline of the text from the point. The box holds text `size` pixels high.
+The text engine of the style measures its width, of `labelText s` (the text as drawn). The box
+is `offset` pixels away in the direction of `place`. -/
 def labelBox (st : Style) (s : String) (size offset : Float) (place : Placement) : Box × Point :=
   let w := st.text.measure (labelText s) size
   let asc := size * st.text.ascent
@@ -76,13 +83,13 @@ def labelBox (st : Style) (s : String) (size offset : Float) (place : Placement)
 /-- The angle (radians) of the vector `v` on the page. -/
 def angleOf (v : Point) : Float := Float.atan2 v.y v.x
 
-/-- The page points of an arc of the circle with page centre `c` and page radius `r` from world
-angle `θ₀` to `θ₁`: the page angles are the world angles negated, since the page's `y` points
-down. -/
+/-- The page points of an arc of the circle with page center `c` and page radius `r`, from world
+angle `θ₀` to `θ₁`. The page angles are the world angles negated, because the `y` of the page
+points down. -/
 def screenArc (c : Point) (r θ₀ θ₁ : Float) : Path := Path.arc c r (-θ₀) (-θ₁)
 
-/-- A filled arrowhead with its tip at `tip`, pointing along the unit page vector `u`, `len`
-pixels long and `2 hw` wide at its base. -/
+/-- A filled arrowhead with its tip at `tip`, which points along the unit page vector `u`. It is
+`len` pixels long and `2 hw` wide at its base. -/
 def arrowHead (tip u : Point) (len hw : Float) (c : Rgba) : Shape :=
   let n : Point := ⟨-u.y, u.x⟩
   let base := tip - len * u
@@ -96,10 +103,10 @@ def unitOf (v : Point) : Point :=
 
 namespace Env
 
-/-- The plane colours and sizes. -/
+/-- The plane colors and sizes. -/
 def ps (e : Env) : PlaneStyle := e.style.plane
 
-/-- The colour of a look. -/
+/-- The color of a look. -/
 def ink (e : Env) (l : Look) : Rgba := l.tone.resolve e.ps
 
 /-- The stroke width of a look. -/
@@ -109,8 +116,9 @@ def width (e : Env) (l : Look) : Float := l.width.getD e.ps.lineWidth
 def stroke (e : Env) (l : Look) : Line :=
   { ink := e.ink l, width := e.width l, cap := "round", join := "round", dash := l.dash }
 
-/-- The tint of a look: its fill colour (its own colour unless `fill` names another) at its fill
-opacity (the style's unless it has its own). -/
+/-- The tint of a look: its fill color at its fill opacity. The fill color is its own color,
+unless `fill` names another. The fill opacity is that of the style, unless the look has its own.
+-/
 def tint (e : Env) (l : Look) : Fill :=
   let c := (l.fill.getD l.tone).resolve e.ps
   let a := (max 0 (min 1 (l.fillOpacity.getD e.ps.fillOpacity)) * c.a.toFloat).round.toUInt8
@@ -119,8 +127,8 @@ def tint (e : Env) (l : Look) : Fill :=
 /-- The outline of a closed shape: its stroke, unless the look leaves it out. -/
 def outlineOf (e : Env) (l : Look) : Option Line := if l.outline then some (e.stroke l) else none
 
-/-- The outline of a marker of radius `r` at `q` (a square, a diamond or a cross; a circle
-otherwise). -/
+/-- The outline of a marker of radius `r` at `q`: a square, a diamond or a cross, or a circle if
+not. -/
 def markerPath (m : MarkerShape) (q : Point) (r : Float) : Path :=
   match m with
   | .square => Path.rect (q.x - r * 0.9) (q.y - r * 0.9) (1.8 * r) (1.8 * r)
@@ -132,8 +140,9 @@ def markerPath (m : MarkerShape) (q : Point) (r : Float) : Path :=
       ⟨q.x - k, q.y + k⟩).lineTo ⟨q.x + k, q.y - k⟩
   | _ => Canvas.circle q r
 
-/-- The marker of a point at a page position: its shape (`Look.marker`) in its colour, on a halo
-of the background colour (`Look.halo`). A ring and a cross are strokes, the others fills. -/
+/-- The marker of a point at a page position: its shape (`Look.marker`) in its color, on a halo
+of the background color (`Look.halo`). A ring and a cross are strokes, and the others are fills.
+-/
 def marker (e : Env) (l : Look) (q : Point) : Array Shape :=
   let r := l.size.getD e.ps.markerRadius
   let ring := e.ps.markerRing
@@ -165,10 +174,11 @@ def arrowTo (e : Env) (l : Look) (a b : Point) : Array Shape :=
   #[e.strokePath l (Path.polyline #[a, a + shaft * u]),
     arrowHead b u len e.ps.arrowHalfWidth (e.ink l)]
 
-/-- An arc on the page with centre `c` and radius `r` (pixels) from world angle `θ₀` to `θ₁`,
-with an arrowhead at `θ₁` when `head`: the arc stops at the head's base, and the head points along
-the arc's direction there. A sweep of more than a full turn is drawn as the full turn that ends
-at `θ₁` (an arc is at most one turn, `Path.arc`), so the head stays on the arc's end. -/
+/-- An arc on the page with center `c` and radius `r` (pixels), from world angle `θ₀` to `θ₁`.
+With `head`, it has an arrowhead at `θ₁`. The arc then stops at the base of the head, and the
+head points along the direction of the arc there. An arc is at most one turn (`Path.arc`). Thus a
+sweep of more than a full turn is drawn as the full turn that ends at `θ₁`. The head stays on the
+end of the arc. -/
 def arcShapes (e : Env) (l : Look) (c : Point) (r θ₀ θ₁ : Float) (head : Bool) : Array Shape :=
   let sign : Float := if θ₁ ≥ θ₀ then 1 else -1
   let θ₀ := if (θ₁ - θ₀).abs > 2 * pi then θ₁ - sign * 2 * pi else θ₀
@@ -186,15 +196,16 @@ def arcShapes (e : Env) (l : Look) (c : Point) (r θ₀ θ₁ : Float) (head : B
 
 end Env
 
-/-- An arc in world coordinates: its centre, radius, and the angles it runs from and to. -/
+/-- An arc in world coordinates: its center, radius, and the angles that it goes from and to. -/
 abbrev WorldArc := Point × Float × Float × Float
 
-/-- The arcs (world centre, radius and angles) bounding the region two disks make, one array for
-each closed boundary (see the module docstring); a reversed full circle bounds a hole. Nothing
-when a centre or a radius is not finite or a radius is not positive (`Figure.problems` reports
-such an element). The half
-angles of the arcs come from `acos` of a cosine clamped to `[-1, 1]`, so that disks within rounding
-of touching, outside or inside, keep their arcs (of zero or full width). -/
+/-- The arcs (world center, radius and angles) that bound the region that two disks make. There
+is one array for each closed boundary (see the module docstring). A reversed full circle bounds a
+hole.
+The result is empty when a center or a radius is not finite, or a radius is not positive.
+`Figure.problems` reports such an element. The half angles of the arcs come from `acos` of a
+cosine clamped to `[-1, 1]`. Thus disks that touch up to rounding, outside or inside, keep their
+arcs (of zero or full width). -/
 def regionArcs (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ : Point) (r₂ : Float) :
     Array (Array WorldArc) :=
   let full := fun (c : Point) (r : Float) => (#[(c, r, 0, 2 * pi)] : Array WorldArc)
@@ -234,8 +245,8 @@ def regionPath (f : Frame) (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ :
       | none => p
     (arcs.foldl (fun p (c, r, θ₀, θ₁) => p.arcTo (f.toScreen c) (f.scale * r) (-θ₀) (-θ₁)) p).close
 
-/-- The shapes of an element with a look, drawn through the environment's frame; nothing for an
-element with a radius that is zero, negative or not finite (`Geom.radiiOk`). -/
+/-- The shapes of an element with a look, drawn through the frame of the environment. The result
+is empty for an element with a radius that is zero, negative or not finite (`Geom.radiiOk`). -/
 def drawGeom (e : Env) (l : Look) : Geom → Array Shape
   | .point p => e.marker l (e.frame.toScreen p)
   | .segment a b =>
@@ -313,8 +324,8 @@ def drawItem (e : Env) : Item → Array Shape
     let inner := xs.attach.flatMap fun ⟨x, _⟩ => drawItem e x
     if i.isEmpty then inner else #[.tagged i (.group inner)]
 
-/-- The world points of an angle range of a circle where it reaches farthest along an axis:
-its ends and the points at the multiples of a quarter turn inside the range. -/
+/-- The world points of an angle range of a circle where it reaches farthest along an axis. These
+are its ends and the points at the multiples of a quarter turn inside the range. -/
 def arcExtremes (c : Point) (r θ₀ θ₁ : Float) : Array Point := Id.run do
   let lo := min θ₀ θ₁
   let hi := max θ₀ θ₁
@@ -372,24 +383,24 @@ structure Figure where
   items : Array Item
   /-- The width of the page in pixels. -/
   width : Float := 480
-  /-- The height of the page in pixels; `none` makes it as tall as the items need. -/
+  /-- The height of the page in pixels. `none` makes it as tall as the items must have. -/
   height : Option Float := none
   /-- The room in pixels between what is drawn and the edge of the page. -/
   padding : Float := 12
-  /-- The world box to show (`y0` the lowest ordinate); `none` fits the items. -/
+  /-- The world box to show (`y0` is the lowest ordinate). `none` fits the items. -/
   view : Option Box := none
-  /-- The style: `plane` colours and sizes, `background`, `text` and `fontFamily`. -/
+  /-- The style: `plane` colors and sizes, `background`, `text` and `fontFamily`. -/
   style : Style := {}
   /-- Metadata of the whole drawing (its title and description). -/
   info : ShapeInfo := {}
   /-- How the layout checks are applied when the figure is rendered (`PILean.Plane.Check`). -/
   checks : CheckLevel := .warn
-  /-- Whether SVG output draws text as shapes from the style's text engine, so that every viewer
-  shows the lettering the layout measured (with `false`, SVG text in the style's font family,
-  which a browser sets in a font of its own). -/
+  /-- Whether SVG output draws text as shapes from the text engine of the style. Then all viewers
+  show the lettering that the layout measured. With `false`, the SVG has text in the font family
+  of the style, which a browser sets in a font of its own. -/
   textAsShapes : Bool := true
-  /-- A second, narrower page width at which the figure is also rendered (labels and markers
-  keep their pixel sizes), for small screens; `none` for none. -/
+  /-- A second, narrower page width at which the figure is also rendered, for small screens.
+  Labels and markers keep their pixel sizes. `none` gives no second width. -/
   narrowWidth : Option Float := none
   deriving Inhabited
 
@@ -406,7 +417,7 @@ def frame (fig : Figure) : Frame :=
 /-- The drawing environment: the frame and the style. -/
 def env (fig : Figure) : Env := { frame := fig.frame, style := fig.style }
 
-/-- The background: the page filled with the style's background colour. -/
+/-- The background: the page filled with the background color of the style. -/
 def background (fig : Figure) : Shape :=
   .path (Canvas.rect 0 0 fig.frame.width fig.frame.height) (some (.solid fig.style.background))
 

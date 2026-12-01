@@ -7,24 +7,27 @@ import PILean.Plane.Basic
 /-!
 # The frame of a plane figure
 
-A `Frame` maps world coordinates (`y` up) to the page (`y` down) with one scale for both axes, so
-circles stay round and angles true: `toScreen p = (ox + s x, oy - s y)`. `Frame.fit` finds the
-largest scale at which a set of *reaches* fits a page of a given width (and, optionally, height)
-inside a padding. A reach is a world point together with how far, in pixels, what is drawn at it
-extends around its image: a marker's radius, half a stroke, a label's box. Pixel extents do not
-grow with the scale, so a label at the edge of a figure gets the room it needs at every scale.
+A `Frame` maps world coordinates (`y` up) to the page (`y` down) with one scale for the two axes.
+Thus circles stay round and angles stay true: `toScreen p = (ox + s x, oy - s y)`.
 
-For a scale `s` the reaches fit across exactly when `max (pad - s xᵢ - lᵢ) ≤ min (W - pad - s xⱼ
-- rⱼ)` (`lᵢ`, `rᵢ` the left and right extents), that is when `s (xⱼ - xᵢ) ≤ W - 2 pad + lᵢ - rⱼ`
-for every pair. When the extents fit at scale 0 (every right-hand side is at least 0: no label is
-wider than the page), the scales that fit form an interval from 0, and `fit` finds its end by
-bisection (60 halvings); it then centres the drawing in the room left and, without a given
-height, makes the page as tall as the reaches need, rounded up to a whole pixel. Extents that do
-not fit at scale 0 are shrunk until they do (`squeezeReaches`), so a label wider than the page
-does not collapse the scale.
+`Frame.fit` finds the largest scale at which a set of *reaches* fits a page inside a padding.
+The page has a given width, and as an option a given height. A reach is a world point, together with how far,
+in pixels, the drawing at it extends around its image. Examples are the radius of a marker, half
+a stroke, or the box of a label. Pixel extents do not grow with the scale. Thus a label at the
+edge of a figure gets the room that it must have at each scale.
 
-`clipLine` cuts the line or ray through two points to a box (Liang and Barsky's parametric
-clipping), which is how lines and rays are drawn to the edge of the frame.
+Let `lᵢ` and `rᵢ` be the left and right extents. For a scale `s`, the reaches fit across exactly
+when `max (pad - s xᵢ - lᵢ) ≤ min (W - pad - s xⱼ - rⱼ)`. That is,
+`s (xⱼ - xᵢ) ≤ W - 2 pad + lᵢ - rⱼ` for each pair.
+Assume that the extents fit at scale 0, that is, each right-hand side is at least 0, and no label
+is wider than the page. Then the scales that fit are an interval from 0, and `fit` finds its end
+by bisection (60 halvings). It then centers the drawing in the room that is left. Without a given
+height, it makes the page as tall as the reaches must have, rounded up to a whole pixel.
+Extents that do not fit at scale 0 are made smaller until they fit (`squeezeReaches`). Thus a
+label wider than the page does not collapse the scale.
+
+`clipLine` cuts the line or ray through two points to a box (the parametric clipping of Liang and
+Barsky). This is how lines and rays are drawn to the edge of the frame.
 
 ## Main definitions
 
@@ -67,8 +70,8 @@ def view (f : Frame) : Box :=
 
 end Frame
 
-/-- A world point and how far, in pixels, what is drawn at it extends around its page position:
-`off` is the box of offsets (`x0 ≤ 0 ≤ x1` for a symmetric extent; `y` down). -/
+/-- A world point, and how far, in pixels, the drawing at it extends around its page position.
+`off` is the box of offsets (`x0 ≤ 0 ≤ x1` for a symmetric extent, `y` down). -/
 structure Reach where
   /-- The world point. -/
   at_ : Point
@@ -84,10 +87,10 @@ def Reach.finite (r : Reach) : Bool :=
   r.at_.x.isFinite && r.at_.y.isFinite && r.off.x0.isFinite && r.off.y0.isFinite &&
     r.off.x1.isFinite && r.off.y1.isFinite
 
-/-- The interval of page positions of the origin along one axis at which every reach fits
-between `pad` and `size - pad`, at scale `s`: `(lo, hi)`, empty when `lo > hi`. `coord` gives a
-reach's world coordinate along the axis, `sign` is `1` across and `-1` down (the page's `y`
-grows downwards), `lowOff` and `highOff` its offsets. -/
+/-- The interval `(lo, hi)` of page positions of the origin along one axis, at scale `s`, at
+which each reach fits between `pad` and `size - pad`. It is empty when `lo > hi`. `coord` gives
+the world coordinate of a reach along the axis. `sign` is `1` across and `-1` down, because the
+`y` of the page grows downward. `lowOff` and `highOff` give the offsets of a reach. -/
 def originRange (rs : Array Reach) (s size pad sign : Float)
     (coord lowOff highOff : Reach → Float) :
     Float × Float :=
@@ -95,8 +98,9 @@ def originRange (rs : Array Reach) (s size pad sign : Float)
     let c := sign * s * coord r
     (max lo (pad - c - lowOff r), min hi (size - pad - c - highOff r))
 
-/-- The largest scale in `(0, sMax]` at which `ok` holds, by bisection (60 halvings), for an `ok`
-that holds for every scale below one where it holds; `0` if it holds for none tried. -/
+/-- The largest scale in `(0, sMax]` at which `ok` holds, found by bisection (60 halvings). The
+function `ok` must hold for each scale below a scale where it holds. The result is `0` if `ok`
+holds for no scale tried. -/
 def largestScale (ok : Float → Bool) (sMax : Float) : Float := Id.run do
   if ok sMax then return sMax
   let mut lo := 0
@@ -106,10 +110,11 @@ def largestScale (ok : Float → Bool) (sMax : Float) : Float := Id.run do
     if ok mid then lo := mid else hi := mid
   return lo
 
-/-- The reaches with their extents along each axis shrunk, about each reach's point, by the one
-factor that makes the widest span of extents (the largest right extent less the smallest left
-one, and the same down) fit, a hair inside, the room the page leaves (`width - 2 pad`, and
-`height - 2 pad` when the height is given); the reaches themselves when their extents fit. -/
+/-- The reaches, with their extents along each axis made smaller about the point of each reach.
+One factor does this for all reaches. It makes the widest span of extents fit, a hair inside, the
+room that the page leaves. The widest span is the largest right extent less the smallest left
+extent, and the same down. The room is `width - 2 pad`, and `height - 2 pad` when the height is
+given. When the extents fit, the result is the reaches themselves. -/
 def squeezeReaches (rs : Array Reach) (width : Float) (height : Option Float) (pad : Float) :
     Array Reach :=
   -- a hair inside the room, so that rounding does not leave the span just too wide
@@ -125,11 +130,12 @@ def squeezeReaches (rs : Array Reach) (width : Float) (height : Option Float) (p
   else rs.map fun r =>
     { r with off := ⟨fx * r.off.x0, fy * r.off.y0, fx * r.off.x1, fy * r.off.y1⟩ }
 
-/-- The frame at which the reaches fit a page `width` pixels wide (and `height` high, if given)
-inside `pad` pixels on every side, at the largest scale (see the module docstring); `fallback`
-is the world box used when there are no finite reaches. When the extents alone do not fit the
-page (a label wider than the page), they are shrunk first (`squeezeReaches`), so that the world
-points still fill the page; what reaches beyond it is then reported by the layout checks. -/
+/-- The frame at which the reaches fit a page `width` pixels wide (and `height` high, if given),
+inside `pad` pixels on each side. The scale is the largest scale (see the module docstring). `fallback` is
+the world box used when there are no finite reaches.
+When the extents alone do not fit the page (a label wider than the page), they are first made
+smaller (`squeezeReaches`). Thus the world points still fill the page. The layout checks then
+report what extends beyond the page. -/
 def Frame.fit (reaches : Array Reach) (width : Float) (height : Option Float) (pad : Float)
     (fallback : Box := ⟨-1, -1, 1, 1⟩) : Frame := Id.run do
   let rs0 := reaches.filter (·.finite)
@@ -173,8 +179,8 @@ def Frame.fit (reaches : Array Reach) (width : Float) (height : Option Float) (p
     let h := need.ceil
     return { scale := s, ox, oy := top + (h - need) / 2, width, height := h }
 
-/-- The part of the line through `a` and `b` (a ray from `a` when `ray`) inside the box, or
-`none` when it misses it or `a = b` (Liang and Barsky). -/
+/-- The part of the line through `a` and `b` inside the box (a ray from `a` when `ray`), by the
+method of Liang and Barsky. The result is `none` when the line misses the box or `a = b`. -/
 def clipLine (a b : Point) (box : Box) (ray : Bool := false) : Option (Point × Point) := Id.run do
   let d := b - a
   if d.x == 0 && d.y == 0 then return none

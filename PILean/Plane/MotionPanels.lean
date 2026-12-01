@@ -5,66 +5,81 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Plane.MotionOutput
 
 /-!
-# Several motions as panels of one picture, on one clock
+# More than one motion as panels of one picture, on one clock
 
-A `MotionPanels` value puts several motions of plane figures (`Motion`, each a *panel* with its
-own key figures, steps and moves and its own view) side by side, or one above another, in one
-`<svg>` and on one timeline: step `k` of the picture is step `k` of every panel, so that what the
-panels show at a key is shown at the same moment. The captions, the pacing and the title and
-description are the picture's.
+A `MotionPanels` value puts more than one motion of plane figures side by side, or one above
+another. Each motion (`Motion`) is a *panel* with its own key figures, steps, moves and view. The
+panels are in one `<svg>` and on one timeline. Step `k` of the picture is step `k` of each panel.
+Thus what the panels show at a key is shown at the same moment. The captions, the pacing, the
+title and the description are those of the picture.
 
-* **One timeline.** All panels have the same number of keys. Step `j` of the picture is idle when
-  every panel's step `j` is idle; otherwise it takes the duration of the longest kind of move any
-  panel makes in it (a panel without moves in a step idles while the others move), or the
-  picture's own duration for the step (`MotionPanels.timing`); a panel's step does not set a
-  duration or an easing of its own. A morph sampled in one panel (`Motion.between`) divides the
-  step for every panel at the same times (`sampledSegments`), so the other panels' turns follow
-  their eased motion piecewise linearly there, as in a single motion. The fades of every panel in
-  part of a step or of a rest cut it for every panel at the ends of their windows
-  (`divideSegments`), each part of a step eased as that part of the step is; a key's rest and
-  whether it is a still are the picture's (`MotionPanels.keyOptions`), and the fades belong to the
-  panels' keys. Panels that sample one step
-  in different numbers of intervals are sampled in their least common multiple when each one's
-  figures between its keys answer at its fractions (`Motion.stepSamples`); otherwise the step is
-  drawn unsampled (each morph interpolated directly between its keys, or crossfaded where it
-  cannot be), which is an error under `.fail` and a note saying so under `.warn`. Every panel is
-  laid out on this timeline
-  (`Motion.planOn`), so every animation element of the picture has its timing
-  (`MotionPanelsReport.panel_anim_eq`).
-* **The layout.** Each panel gets a share of the width (`beside`, proportional to its content, or
-  the shares given) or the whole width (`stacked`), a title above it, and a frame of its own: at
-  one common scale for all panels (`PanelScale.common`: the smallest of the scales at which each
-  fits its share, every panel centred again at that scale, so that a unit length is as long in
-  every panel), or each at its own (`PanelScale.independent`, for a panel that zooms in). A
-  panel's extent includes what its turns sweep (`Motion.sweptItems`), so that nothing turns out
-  of it. The panels are placed by shifting the origin of each panel's frame on the page; no
-  `transform` is written. A title is made smaller, down to `titleFloor` of its size, to fit its
-  panel's width (`titleFit`). The narrow rendition (`MotionPanels.narrow`) stacks the panels at
-  the narrow width.
-* **Ids.** Every id, every reference to one and every `data-pilean-actor` of panel `i` carries the
-  prefix `p{i + 1}-` (`panelPrefix`; the poster's `poster-p{i + 1}-`), so that two panels may use
-  the same actor ids: prefixed ids of different panels differ (`panelPrefix_append_ne`), and the
-  report checks that the document's ids are distinct (`idProblems`). The picture's own prefix
-  (`MotionPanels.idPrefix`) comes before them, for several pictures inline in one page.
+* **One timeline.** All panels have the same number of keys.
+  * Step `j` of the picture is idle when step `j` of each panel is idle. If not, it takes the
+    duration of the longest kind of move that a panel makes in it. Or it takes the own duration
+    of the picture for the step (`MotionPanels.timing`). A panel without moves in a step is idle while
+    the others move. The step of a panel does not set a duration or an easing of its own.
+  * A morph sampled in one panel (`Motion.between`) divides the step for each panel at the same
+    times (`sampledSegments`). The turns of the other panels then follow their eased motion
+    piecewise linearly there, as in a single motion.
+  * Each panel can have fades in part of a step or of a rest. These fades cut that step or rest
+    for each panel, at the ends of their windows (`divideSegments`). Each part of a step is eased as that part of the step is.
+  * The rest of a key, and the flag that tells if it is a still, are those of the picture
+    (`MotionPanels.keyOptions`). The fades belong to the keys of the panels.
+  * Panels can sample one step in different numbers of intervals. Then the step is sampled in
+    their least common multiple, when the figures of each panel between its keys answer at its
+    fractions (`Motion.stepSamples`). If not, the step is drawn unsampled. Each morph is then
+    interpolated directly between its keys, or crossfaded where it cannot be. This is an error
+    under `.fail`, and a note under `.warn`.
+  * Each panel is laid out on this timeline (`Motion.planOn`). Thus each animation element of the
+    picture has its timing (`MotionPanelsReport.panel_anim_eq`).
+* **The layout.**
+  * Each panel gets a share of the width (`beside`, proportional to its content, or the shares
+    given), or the whole width (`stacked`). It gets a title above it, and a frame of its own.
+  * Under `PanelScale.common`, all panels have one scale: the smallest of the scales at which each
+    panel fits its share. Each panel is centered again at that scale. Thus a unit length is as
+    long in each panel.
+  * Under `PanelScale.independent`, each panel has its own scale, for a panel that zooms in.
+  * The extent of a panel includes what its turns sweep (`Motion.sweptItems`), so that nothing
+    turns out of it.
+  * The panels are placed by a shift of the origin of the frame of each panel on the page. No
+    `transform` is written.
+  * A title is made smaller, down to `titleFloor` of its size, to fit the width of its panel
+    (`titleFit`).
+  * The narrow rendition (`MotionPanels.narrow`) stacks the panels at the narrow width.
+* **Ids.** Each id, each reference to an id, and each `data-pilean-actor` of panel `i` carries the
+  prefix `p{i + 1}-` (`panelPrefix`). The poster has `poster-p{i + 1}-`. Thus two panels can use
+  the same actor ids. Prefixed ids of different panels differ (`panelPrefix_append_ne`), and the
+  report checks that the ids of the document are distinct (`idProblems`). The own prefix of the
+  picture (`MotionPanels.idPrefix`) comes before them, so that one page can have more than one
+  picture inline.
 * **Stills.** Key `k` of the picture (`MotionPanelsReport.stillShape`, `keyStillSvg`,
-  `keyStillPng`) is the composition of the panels' key-`k` stills (`Motion.keyFigure` of each
-  panel as laid out, `MotionPanelsReport.panelKeyFigure?`), each drawn in its panel's shifted
-  frame, under the titles.
-* **Checks.** `MotionPanels.report` gives every problem of every panel as a motion (the arrival
-  and step checks, the layout checks of its keys, the stacking order, the rest check of its whole
-  drawing against its stills, its writer against its baker and what leaves its panel while it
-  moves, all on the shared timeline), labelled with the panel, then the problems of the picture:
-  unequal numbers of keys, captions that are not one per key, sampling the panels disagree on, a
-  rest that is not longer than zero, a poster that is not a still, fades declared by the picture's
-  keys, a panel's key that sets its own rest or still, windows of one rest that overlap across the
-  panels without being the same, a step whose easing cannot be divided exactly, two
-  panels with one title, a gap below zero, a panel whose content or title does not fit its share,
-  a panel's own step timing, a line or a ray in a panel (drawn to the edge of the whole page),
-  panels on different backgrounds, an id twice in the document, and the composed picture's own
-  rest check and writer against baker. Those two run only when nothing else is an error; a note
-  says when they did not. `checks := .fail` by default: then
-  `svg?` and `animation?` write nothing for a picture with errors; the routes that write whatever
-  the problems say end in `Unchecked`.
+  `keyStillPng`) is the composition of the stills of key `k` of the panels. Each still is
+  `Motion.keyFigure` of a panel as laid out (`MotionPanelsReport.panelKeyFigure?`). Each still is
+  drawn in the shifted frame of its panel, under the titles.
+* **Checks.** `MotionPanels.report` gives each problem of each panel as a motion, labeled with the
+  panel, then the problems of the picture.
+  * The problems of a panel are all on the shared timeline. They are the arrival and step checks,
+    the layout checks of its keys, and the stacking order. They also include the rest check of
+    its whole drawing against its stills, and its writer against its baker. Another check finds
+    what leaves its panel while it moves.
+  * The problems of the picture are these:
+    * unequal numbers of keys, or captions that are not one for each key
+    * sampling on which the panels disagree
+    * a rest that is not longer than zero, or a poster that is not a still
+    * fades declared by the keys of the picture
+    * a key of a panel that sets its own rest or still
+    * windows of one rest that overlap across the panels but are not the same
+    * a step whose easing cannot be divided exactly
+    * two panels with one title, or a gap below zero
+    * a panel whose content or title does not fit its share
+    * the own step timing of a panel
+    * a line or a ray in a panel, which is drawn to the edge of the whole page
+    * panels on different backgrounds, or an id two times in the document
+    * the own rest check, and the writer against baker, of the composed picture.
+  * Those last two checks run only when nothing else is an error. A note says when they did not
+    run.
+  * By default, `checks := .fail`. Then `svg?` and `animation?` write nothing for a picture with
+    errors. The routes that write the output for all problems end in `Unchecked`.
 
 ## Main definitions
 
@@ -84,10 +99,10 @@ description are the picture's.
 ## Main results
 
 * `MotionPanels.timelineOf_keys`, `MotionPanels.timelineOn_keys`,
-  `MotionPanelsReport.timeline_keys`: the shared timeline has the picture's number of keys.
-* `MotionPanels.report_timeline`: every panel's plans are laid out on the shared timeline.
-* `MotionPanelsReport.panel_anim_eq`: every animation element a panel's plan builds has the timing
-  of the shared timeline.
+  `MotionPanelsReport.timeline_keys`: the shared timeline has the number of keys of the picture.
+* `MotionPanels.report_timeline`: the plans of each panel are laid out on the shared timeline.
+* `MotionPanelsReport.panel_anim_eq`: each animation element that the plan of a panel builds has
+  the timing of the shared timeline.
 * `panelPrefix_append_ne`: ids prefixed for different panels differ.
 -/
 
@@ -134,8 +149,8 @@ structure PanelTiming where
 structure MotionPanels where
   /-- The panels, in order (from left to right, or from top to bottom). -/
   panels : Array MotionPanel
-  /-- One caption per key, for the whole picture; written without a counter, since a page shows
-  each as `Step 3 of 5: …`. -/
+  /-- One caption for each key, for the whole picture. It is written without a counter, because a
+  page shows each caption as `Step 3 of 5: …`. -/
   captions : Array String := #[]
   /-- The durations, easing and seam. -/
   pacing : Pacing := {}
@@ -145,7 +160,7 @@ structure MotionPanels where
   info : ShapeInfo := {}
   /-- How the problems apply when the picture is rendered: by default an error stops it. -/
   checks : CheckLevel := .fail
-  /-- The key shown as the still (under reduced motion, and as the poster); it must be a still. -/
+  /-- The key shown as the still, under reduced motion and as the poster. It must be a still. -/
   poster : Nat := 0
   /-- The rest of each key and whether it is a still (`MotionKey.rest`, `MotionKey.still`), for
   the whole picture: empty, or one per key. The fades during a rest belong to the panels' keys
@@ -161,13 +176,13 @@ structure MotionPanels where
   width : Float := 720
   /-- A narrower width at which the picture is also rendered with its panels stacked. -/
   narrowWidth : Option Float := none
-  /-- The shares of the width of the panels side by side (any positive numbers, one per panel);
-  empty: proportional to their content (at one scale under `common`, to the width of each
-  panel's key `0` under `independent`). -/
+  /-- The shares of the width of the panels side by side: any positive numbers, one for each panel.
+  When empty, the shares are proportional to the content of the panels. Under `common`, this is
+  at one scale. Under `independent`, this is the width of key `0` of each panel. -/
   shares : Array Float := #[]
-  /-- A prefix for every id, every reference to one and every `data-pilean-actor` of the
-  picture's SVG and stills, before the panels' own (`panelPrefix`), so that several pictures can
-  be put inline in one page (none when empty). -/
+  /-- A prefix for each id, each reference to an id, and each `data-pilean-actor` of the SVG and
+  stills of the picture. It comes before the own prefix of each panel (`panelPrefix`). Thus one
+  page can have more than one picture inline. It is none when empty. -/
   idPrefix : String := ""
   deriving Inhabited
 
@@ -199,8 +214,8 @@ private theorem digits_dash {a b x y : List Char} (ha : ∀ c ∈ a, c.isDigit =
       simp only [List.cons_append, List.cons.injEq] at h
       rw [h.1, ih (fun c hc => ha c (by simp [hc])) (fun c hc => hb c (by simp [hc])) h.2]
 
-/-- Ids prefixed for two different panels differ, whatever they were: so the ids of a picture of
-panels are unique when they are unique within each panel. -/
+/-- Ids prefixed for two different panels differ, for all ids. Thus the ids of a picture of panels
+are unique when they are unique in each panel. -/
 theorem panelPrefix_append_ne {i j : Nat} (h : i ≠ j) (x y : String) :
     panelPrefix i ++ x ≠ panelPrefix j ++ y := by
   intro e
@@ -224,9 +239,14 @@ def keyCount : Nat := ((P.panels[0]?).map (·.motion.keys.size)).getD 0
 /-- The number of steps of the picture: one fewer than its keys. -/
 def stepCount : Nat := P.keyCount - 1
 
-/-- The picture has a panel; every panel has the picture's number of keys and one step fewer, and
-the options of no key or of every key; a caption per key; its poster among the keys; the timing of
-no step or of every step; and the options of no key or of every key. -/
+/-- The picture is well formed. That is:
+
+* The picture has a panel.
+* Each panel has the number of keys of the picture and one step fewer. It has the options of no
+  key or of each key.
+* There is a caption for each key, and the poster is among the keys.
+* There is the timing of no step or of each step, and the options of no key or of each key.
+-/
 def WellFormed : Prop :=
   0 < P.panels.size ∧
     (∀ p ∈ P.panels.toList, p.motion.keys.size = P.keyCount ∧
@@ -236,10 +256,10 @@ def WellFormed : Prop :=
     (P.timing.size = 0 ∨ P.timing.size = P.stepCount) ∧
     (P.keyOptions.size = 0 ∨ P.keyOptions.size = P.keyCount)
 
-/-- Whether a picture of panels is well formed is decided by comparing sizes. -/
+/-- Whether a picture of panels is well formed is decided by a comparison of sizes. -/
 instance : Decidable P.WellFormed := inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
 
-/-- The options of key `k` of the picture (`MotionKey`; the defaults when it gives none). -/
+/-- The options of key `k` of the picture (`MotionKey`, or the defaults when it gives none). -/
 def keyOption (k : Nat) : MotionKey := P.keyOptions.getD k {}
 
 /-- Whether key `k` of the picture is a still. -/
@@ -271,11 +291,15 @@ def narrow : Option MotionPanels :=
 
 /-! ### The shared timeline -/
 
-/-- The timing of step `j` of the picture: idle when every panel's step `j` is idle, taking the
-picture's duration for the step or the pacing's `idle` time, not eased; otherwise the picture's
-duration for the step or the longest of the panels' (each as `Motion.animStep` times a step that
-moves, a panel idle in it giving none), eased with the picture's easing for the step or the
-pacing's. -/
+/-- The timing of step `j` of the picture.
+
+* When step `j` of each panel is idle, it is idle. It takes the duration of the picture for the
+  step, or the `idle` time of the pacing, and is not eased.
+* If not, it takes the duration of the picture for the step, or the longest duration of the
+  panels. Each panel times a step that moves as `Motion.animStep` does, and a panel idle in the
+  step gives none. The step is eased with the easing of the picture for the step, or that of the
+  pacing.
+-/
 def stepAt (j : Nat) : Step :=
   let o := P.timing.getD j {}
   let ss := P.panels.filterMap (·.motion.steps[j]?)
@@ -323,9 +347,14 @@ end MotionPanels
 
 /-! ### The layout -/
 
-/-- Where a panel is: its frame on a page of its own (origin at its top left corner), the page
-point of that corner, its title's baseline centre and size, whether its title fits its width at
-that size, and whether its content fits its share at its scale. -/
+/-- Where a panel is. It has these data:
+
+* its frame on a page of its own (origin at its top left corner)
+* the page point of that corner
+* the center of the baseline of its title, and the size of its title
+* a flag that tells if its title fits its width at that size
+* a flag that tells if its content fits its share at its scale.
+-/
 structure PanelPlace where
   /-- The frame on the panel's own page. -/
   frame : Frame
@@ -333,7 +362,7 @@ structure PanelPlace where
   x : Float
   /-- The page ordinate of the panel's top left corner. -/
   y : Float
-  /-- The baseline centre of the title. -/
+  /-- The center of the baseline of the title. -/
   titleAt : Point
   /-- The size of the title in pixels. -/
   titleSize : Float
@@ -359,10 +388,10 @@ structure PanelsLayout where
 /-- The style of a motion: that of its key `0`. -/
 private def motionStyle (m : Motion) : Style := ((m.keys[0]?).map (·.style)).getD {}
 
-/-- The reaches of a motion's keys (`Figure.frame`): the items' reaches, or the corners of a key's
-view; when its key `0` has no view of its own, also the reaches of what its turns sweep
-(`Motion.sweptItems`), so that a turning actor stays in its panel; the box `[-1, 1]²` when none is
-finite. -/
+/-- The reaches of the keys of a motion (`Figure.frame`): the reaches of the items, or the corners
+of the view of a key. When key `0` has no view of its own, they also include the reaches of what
+its turns sweep (`Motion.sweptItems`). Thus a turning actor stays in its panel. The result is the
+box `[-1, 1]²` when no reach is finite. -/
 private def motionReaches (m : Motion) : Array Reach :=
   let rs := m.keys.flatMap fun f => match f.view with
     | some b => #[Reach.around ⟨b.x0, b.y0⟩ 0, Reach.around ⟨b.x1, b.y1⟩ 0]
@@ -391,8 +420,9 @@ private def fitsAt (rs : Array Reach) (s w pad : Float) : Bool :=
   let (lo, hi) := originRange rs s w pad 1 (·.at_.x) (·.off.x0) (·.off.x1)
   lo ≤ hi + 1e-6
 
-/-- The frame at the scale `s` of a page `w × h` with the reaches centred in it across, and down in
-the height they need (`heightAt`), as `Frame.fit` centres them. -/
+/-- The frame at the scale `s` of a page `w × h`, with the reaches centered in it across, as
+`Frame.fit` centers them. Down, they are centered in the height that they must have
+(`heightAt`). -/
 private def frameAt (rs : Array Reach) (s w h pad : Float) : Frame :=
   let (lx, hx) := originRange rs s w pad 1 (·.at_.x) (·.off.x0) (·.off.x1)
   let ox := if lx ≤ hx then (lx + hx) / 2 else lx
@@ -408,10 +438,14 @@ private def toShares (xs : Array Float) (total : Float) : Array Float :=
 /-- The smallest size of a panel title, as a fraction of the style's `panelTitleSize`. -/
 def titleFloor : Float := 0.75
 
-/-- The size of the title `title` over a panel `w` pixels wide in the style `st`, and whether it
-fits: the style's `panelTitleSize`, or smaller in proportion until the title is as wide as the
-panel less 2 px on each side (measured by the style's text engine), but not below `titleFloor` of
-it; it fits when it is no wider than that at the size chosen. -/
+/-- The size of the title `title` over a panel `w` pixels wide in the style `st`, and a flag that
+tells if it fits.
+
+* The size is the `panelTitleSize` of the style. Or it is smaller in proportion, until the title
+  is as wide as the panel less 2 px on each side. The text engine of the style measures the width.
+* The size is not below `titleFloor` of the `panelTitleSize`.
+* The title fits when it is no wider than that width at the size chosen.
+-/
 def titleFit (st : Style) (title : String) (w : Float) : Float × Bool :=
   let size := st.panelTitleSize
   let text := labelText title
@@ -426,18 +460,22 @@ namespace MotionPanels
 
 variable (P : MotionPanels)
 
-/-- The height of the band of titles: the largest title size and title gap of the panels' styles,
-rounded up to a whole pixel; `0` when no panel has a title. -/
+/-- The height of the band of titles. It is the largest title size and title gap of the styles of
+the panels, rounded up to a whole pixel. It is `0` when no panel has a title. -/
 def band : Float :=
   if P.panels.all (·.title.isEmpty) then 0
   else (P.panels.foldl (fun a p =>
     let st := motionStyle p.motion
     max a (st.panelTitleSize + st.titleGap)) 0).ceil
 
-/-- The widths of the panels side by side, `avail` pixels in all: the shares given; else, under
-`common`, the least widths at which each panel fits at one scale (the largest scale at which they
-add up to no more than `avail`), scaled to add up to `avail`; under `independent`, proportional to
-the width of each panel's key `0`. -/
+/-- The widths of the panels side by side, `avail` pixels in all.
+
+* If shares are given, they are the widths.
+* If not, under `common`, the widths are the least widths at which each panel fits at one scale.
+  This is the largest scale at which they add up to no more than `avail`. Then they are scaled to
+  add up to `avail`.
+* Under `independent`, they are proportional to the width of key `0` of each panel.
+-/
 private def besideWidths (avail : Float) : Array Float :=
   let ms := P.panels.map (·.motion)
   if !P.shares.isEmpty && P.shares.size == ms.size then toShares P.shares avail
@@ -451,11 +489,17 @@ private def besideWidths (avail : Float) : Array Float :=
       let s := largestScale ok sMax
       toShares (fits.map fun (rs, pad) => widthAt rs s pad) avail
 
-/-- The layout of the picture (see the module docstring): each panel's width (`besideWidths`, or
-the whole width when stacked) and scale (each panel's scale fitted to its width, `Frame.fit`, on
-the reaches of its keys and of what its turns sweep, or the smallest of them for all under
-`common`); side by side, every panel as tall as the tallest needs at its scale, its content
-centred in it; stacked, each as tall as it needs; each title sized to its panel (`titleFit`). -/
+/-- The layout of the picture (see the module docstring). It has these data:
+
+* The width of each panel: `besideWidths`, or the whole width when stacked.
+* The scale of each panel: each scale fitted to the width of its panel (`Frame.fit`). The fit
+  uses the reaches of its keys and of what its turns sweep. Under `common`, it is the smallest of them for
+  all panels.
+* Side by side, each panel is as tall as the tallest panel must be at its scale, with its content
+  centered in it.
+* Stacked, each panel is as tall as it must be.
+* Each title is sized to its panel (`titleFit`).
+-/
 def layout : PanelsLayout := Id.run do
   let ms := P.panels.map (·.motion)
   let n := ms.size
@@ -500,10 +544,10 @@ def layout : PanelsLayout := Id.run do
     | .beside => band + tallest
   return { width := P.width, height, band, places }
 
-/-- Panel `i` laid out as a motion on its own page: its keys in the frame of its place (`view`,
-size, no padding), the picture's pacing, level of checks and poster, and its name as its title
-and description (the picture's title, description and captions are checked once, for the
-picture). -/
+/-- Panel `i` laid out as a motion on its own page. It has its keys in the frame of its place
+(`view`, size, no padding), and the pacing, level of checks and poster of the picture. Its name is
+its title and description. The title, description and captions of the picture are checked one
+time, for the picture. -/
 def panelMotion (L : PanelsLayout) (i : Nat) : Motion :=
   let m := (P.panels.getD i default).motion
   let f := (L.places.getD i default).frame
@@ -522,9 +566,13 @@ private def shiftEnv (e : Env) (x y : Float) : Env :=
 
 /-! ### The report -/
 
-/-- A panel of a picture checked and laid out: its motion as laid out (`panelMotion`), its keys as
-drawn, the prefix of its ids, its environment on the picture's page (its frame shifted to its
-place), and its plan on the shared timeline in its own frame (for its checks) and on the page. -/
+/-- A panel of a picture, checked and laid out. It has these data:
+
+* its motion as laid out (`panelMotion`) and its keys as drawn
+* the prefix of its ids
+* its environment on the page of the picture, that is, its frame shifted to its place
+* its plan on the shared timeline in its own frame (for its checks), and its plan on the page.
+-/
 structure PanelReport where
   /-- The motion as laid out. -/
   motion : Motion
@@ -540,9 +588,9 @@ structure PanelReport where
   plan : MotionPlan
   deriving Inhabited
 
-/-- A step that panels sample in different numbers of intervals and that cannot be sampled in
-their least common multiple: the step, each panel's number of intervals (`1` for a panel that
-does not sample it) and the least common multiple. -/
+/-- A step that panels sample in different numbers of intervals, and that cannot be sampled in
+their least common multiple. It has the step, the number of intervals of each panel (`1` for a
+panel that does not sample it), and the least common multiple. -/
 structure SamplingConflict where
   /-- The step. -/
   step : Nat
@@ -552,8 +600,8 @@ structure SamplingConflict where
   lcm : Nat
   deriving Inhabited
 
-/-- A picture of panels with its layout, its shared timeline and its panels laid out on it, and
-its problems, computed once (`MotionPanels.report`). -/
+/-- A picture of panels with its layout, its shared timeline, its panels laid out on it, and its
+problems, computed one time (`MotionPanels.report`). -/
 structure MotionPanelsReport where
   /-- The picture. -/
   figure : MotionPanels
@@ -585,15 +633,15 @@ namespace MotionPanels
 
 variable (P : MotionPanels)
 
-/-- The fades of a panel's motion `m` (its keys `K`) in part of a step or of a rest on the shared
-timeline (`Motion.fadesOn`), without those in a step the picture samples for a morph (`samples`,
-in any panel): such a step's parts are the samples', not eased parts, so a fade in it runs
-through the whole step, and `figureProblems` makes its window an error. -/
+/-- The fades of the motion `m` of a panel (its keys `K`) in part of a step or of a rest. They are
+on the shared timeline (`Motion.fadesOn`). This excludes those in a step that the picture samples for a
+morph (`samples`, in any panel). The parts of such a step are the samples, not eased parts. Thus a
+fade in it runs through the whole step, and `figureProblems` makes its window an error. -/
 def panelFades (samples : Array Nat) (m : Motion) (K : MotionKeys) : MotionFades :=
   let F := m.fadesOn K P.baseTimeline
   { F with steps := F.steps.mapIdx fun j xs => if samples.getD j 1 > 1 then #[] else xs }
 
-/-- Panel `i` with its motion `mK.1` and keys `mK.2`, placed as the layout `L` has it and laid
+/-- Panel `i` with its motion `mK.1` and keys `mK.2`, placed as the layout `L` has it. It is laid
 out on the timeline `tl` whose boundaries have the phases `phases`, with its fades as
 `panelFades` keeps them. -/
 private def panelReport (L : PanelsLayout) (tl : Timeline) (phases : Array MotionPhase)
@@ -609,10 +657,15 @@ private def panelReport (L : PanelsLayout) (tl : Timeline) (phases : Array Motio
 private def sampledIn (m : Motion) (j n : Nat) : Motion :=
   { m with stepSamples := fun i => if i == j then some n else m.stepSamples i }
 
-/-- How step `j` is sampled for the panels laid out `mks`: in the number of intervals of every
-panel that samples a morph in it (`Motion.samplesOf`) when they agree; else in their least common
-multiple when every such panel's figures between its keys (`Motion.between`) answer at its
-fractions and it is at most `maxSharedSamples`; else not at all, with the conflict. -/
+/-- How step `j` is sampled for the panels laid out `mks`.
+
+* When they agree, it is sampled in the number of intervals of each panel that samples a morph
+  in it (`Motion.samplesOf`).
+* If not, it is sampled in their least common multiple, when the figures between its keys
+  (`Motion.between`) of each such panel answer at its fractions. The multiple must be at most
+  `maxSharedSamples`.
+* If not, it is not sampled, and the result has the conflict.
+-/
 private def stepSampling (mks : Array (Motion × MotionKeys)) (j : Nat) :
     Nat × Option SamplingConflict :=
   let own := mks.map fun (m, K) => m.samplesOf K j
@@ -627,9 +680,9 @@ private def stepSampling (mks : Array (Motion × MotionKeys)) (j : Nat) :
         !(m.samplesOf K j > 1) || ((sampledIn m j l).morphFigures K j).isSome
       if answer then (l, none) else (1, some { step := j, counts := own, lcm := l })
 
-/-- The picture laid out, before its problems: its layout, its panels as laid out with each
-sampled step's number of intervals set alike (`stepSampling`), the shared timeline, and every
-panel's plans on it. -/
+/-- The picture laid out, before its problems. It has its layout, and its panels as laid out with
+the number of intervals of each sampled step set the same (`stepSampling`). It also has the shared
+timeline, and the plans of each panel on it. -/
 private def laidOut : MotionPanelsReport :=
   let L := P.layout
   let mks0 := (Array.range P.panels.size).map fun i =>
@@ -667,12 +720,12 @@ def style : Style := ((r.panels[0]?).map (·.keys.env.style)).getD {}
 /-- The text mode of the first panel. -/
 def mode : TextMode := ((r.panels[0]?).map (·.keys.mode)).getD (.native "sans-serif")
 
-/-- The page filled with the first panel's background colour. -/
+/-- The page filled with the background color of the first panel. -/
 def background : Shape :=
   .path (Canvas.rect 0 0 r.layout.width r.layout.height) (some (.solid r.style.background))
 
-/-- The title of each panel that has one, as a shape centred above it at its size (`titleFit`) in
-its style's panel title weight and its ink, with its text mode. -/
+/-- The title of each panel that has one, as a shape centered above it at its size (`titleFit`).
+It is in the panel title weight of its style and in its ink, with its text mode. -/
 private def titles : Array (Shape × TextMode) :=
   (r.panels.zip r.figure.panels).zipIdx.filterMap fun ((pr, p), i) =>
     if p.title.isEmpty then none
@@ -693,9 +746,9 @@ def titleNodes : Array Node := r.titles.flatMap fun (s, mode) => s.render mode
 private def panelStill (pr : PanelReport) (k : Nat) : Shape :=
   .group ((pr.keys.figure k).items.flatMap (drawItem pr.env))
 
-/-- Key `k` of the picture: the background, the titles, then each panel's key-`k` still
-(`Motion.keyFigure` of the panel as laid out, without its background) drawn in its frame shifted
-to its place. -/
+/-- Key `k` of the picture: the background, the titles, then the still of key `k` of each panel.
+That still is `Motion.keyFigure` of the panel as laid out, without its background. It is drawn
+in its frame, shifted to its place. -/
 def stillShape (k : Nat) : Shape :=
   .group (#[r.background] ++ r.titles.map (·.1) ++ r.panels.map (panelStill · k))
 
@@ -726,16 +779,16 @@ def keyStillImage (k : Nat) : Image :=
     r.panels.flatMap fun pr => (panelStill pr k).render (.shapes pr.keys.env.style.text)
   (Raster.Svg.rasterize w h nodes r.style.background (space := .srgb)).toImage .rgb
 
-/-- Key `k` of the picture as PNG bytes; `none` for a picture of no pixels. -/
+/-- Key `k` of the picture as PNG bytes, or `none` for a picture of no pixels. -/
 def keyStillPng (k : Nat) : Option ByteArray := (r.keyStillImage k).writePng.toOption
 
 /-- Key `k` of panel `i` as a figure on its own page (`Motion.keyFigure` of the panel as laid
 out). -/
 def panelKeyFigure? (i k : Nat) : Option Figure := (r.panels[i]?).map (·.keys.figure k)
 
-/-- A row of the picture's table of steps: the step (from key `step` to key `step + 1`), its kind
-and duration on the shared timeline, and every move of every panel in it (the panel, the actor,
-the move). -/
+/-- A row of the table of steps of the picture. It has the step (from key `step` to key
+`step + 1`), and its kind and duration on the shared timeline. It also has each move of each panel
+in it (the panel, the actor, the move). -/
 structure _root_.PILean.Plane.PanelStepRow where
   /-- The step. -/
   step : Nat
@@ -759,10 +812,10 @@ private def description : String :=
   " ".intercalate ((if r.figure.info.description.isEmpty then [] else
     [r.figure.info.description]) ++ r.figure.stillCaptions.toList)
 
-/-- The moving picture: each panel's (`MotionPlan.contentNodes`, its ids prefixed with its prefix
-and all with the picture's) in a group marked `data-pilean-panel` with the panel's id, all inside
-the seam's fades when there are some (`MotionPlan.withSeam` of the first panel's plan, on the
-shared timeline). -/
+/-- The moving picture. The content of each panel (`MotionPlan.contentNodes`) is in a group marked
+`data-pilean-panel` with the id of the panel. Its ids have the prefix of the panel and the prefix
+of the picture. All groups are inside the fades of the seam when there are some. These are
+`MotionPlan.withSeam` of the plan of the first panel, on the shared timeline. -/
 def liveNodes : Array Node :=
   let content := r.outer (r.panels.mapIdx fun i pr =>
     el "g" #[("data-pilean-panel", panelId i)]
@@ -771,11 +824,15 @@ def liveNodes : Array Node :=
   | some pr => pr.plan.withSeam content
   | none => content
 
-/-- The root of the picture's animated SVG, whatever its problems: the title and the description
-with the captions, the reduced-motion rule, the background, the titles, the moving picture
-(`liveNodes`) in a group of class `pilean-motion-live`, and the poster key of the picture (each
-panel's still, its ids prefixed with `poster-` and the panel's prefix, and the picture's) in a
-group of class `pilean-motion-poster`. The root has `role="img"`. -/
+/-- The root of the animated SVG of the picture, for all problems. It has these parts:
+
+* the title and the description with the captions
+* the reduced-motion rule, the background and the titles
+* the moving picture (`liveNodes`) in a group of class `pilean-motion-live`
+* the poster key of the picture in a group of class `pilean-motion-poster`. This is the still of
+  each panel. Its ids have the prefix `poster-`, the prefix of the panel, and that of the picture.
+
+The root has `role="img"`. -/
 def svgRootUnchecked : Node :=
   let w := r.layout.width.round
   let h := r.layout.height.round
@@ -797,23 +854,23 @@ def toSvgUnchecked : String :=
 /-- The opacity of the seam at the time `t` (the first panel's, on the shared timeline). -/
 private def seamAt (t : Float) : Float := ((r.panels[0]?).map (·.plan.seamAt t)).getD 1
 
-/-- The picture at the time `t` (seconds) as a drawing, whatever its problems: the background,
-the titles, then every panel's moving picture (`MotionPlan.contentAt`) inside the seam's
-opacity. -/
+/-- The picture at the time `t` (seconds) as a drawing, for all problems. It is the background
+and the titles, then the moving picture of each panel (`MotionPlan.contentAt`) inside the opacity
+of the seam. -/
 def figureAtUnchecked (t : Float) : Shape :=
   .group (#[r.background] ++ r.titles.map (·.1) ++
     #[.group (r.panels.flatMap (·.plan.contentAt t)) Affine.id (r.seamAt t)])
 
-/-- The marked points of every panel at the time `t` (`MotionPlan.markersAt`), actors named with
-their panel's prefix and the picture's, in the order of the document. -/
+/-- The marked points of each panel at the time `t` (`MotionPlan.markersAt`), in the order of the
+document. The names of the actors have the prefix of their panel and that of the picture. -/
 def markersAt (t : Float) : Array (String × Point × Float × Affine) :=
   r.panels.flatMap fun pr => (pr.plan.markersAt t).map fun (n, q, o, M) =>
     (if n.startsWith "actor " then
       "actor " ++ r.figure.idPrefix ++ pr.idPrefix ++ (n.drop 6).toString else n, q, o, M)
 
-/-- The composed picture against its stills: at the middle of each key's rest, the whole baked
-drawing (`figureAtUnchecked`) must be the picture's still of that key (`stillShape`) within the
-rest tolerance (`drawingDiff`). -/
+/-- The composed picture against its stills. At the middle of the rest of each key, the whole
+baked drawing (`figureAtUnchecked`) must be the still of the picture for that key (`stillShape`).
+The tolerance is the rest tolerance (`drawingDiff`). -/
 def restProblems : Array MotionProblem :=
   (Array.range r.figure.keyCount).filterMap fun k =>
     let t := Exact.toFloat (r.timeline.restTime k)
@@ -821,10 +878,10 @@ def restProblems : Array MotionProblem :=
         (drawnOf 256 Affine.id 1 (r.stillShape k))).map fun why =>
       { severity := .error, message := s!"at the rest on key {k} the picture {why}" }
 
-/-- The composed writer against the composed baker: at the middle of every segment of the shared
-timeline, the written moving picture (`liveNodes`) read with `Smil.valueAt` must show what the
-panels' bakers draw (`markersAt`, `markersDiff`), as many actors and upright groups as the panels'
-plans have (`MotionPlan.markerCounts`). -/
+/-- The composed writer against the composed baker. At the middle of each segment of the shared
+timeline, the written moving picture (`liveNodes`) is read with `Smil.valueAt`. It must show what
+the bakers of the panels draw (`markersAt`, `markersDiff`). It must have as many actors and
+upright groups as the plans of the panels have (`MotionPlan.markerCounts`). -/
 def writerProblems : Array MotionProblem :=
   let nodes := r.liveNodes
   let actors := r.panels.foldl (fun a pr => a + pr.plan.markerCounts.1) 0
@@ -843,8 +900,9 @@ private def idsOf : Nat → Node → Array String
   | fuel + 1, .element _ attrs cs =>
     (Smil.attr? attrs "id").toArray ++ cs.flatMap (idsOf fuel)
 
-/-- An id that the picture's SVG (`svgRootUnchecked`) has more than once: an error, which the
-panel prefixes (`panelPrefix_append_ne`) exclude when the ids within each panel are unique. -/
+/-- An id that the SVG of the picture (`svgRootUnchecked`) has more than one time. This is an
+error. The panel prefixes (`panelPrefix_append_ne`) prevent it when the ids in each panel are
+unique. -/
 def idProblems : Array MotionProblem := Id.run do
   let ids := idsOf 256 r.svgRootUnchecked
   let mut seen : Std.HashSet String := {}
@@ -965,9 +1023,10 @@ private def figureProblems : Array MotionProblem := Id.run do
       role=\"img\")")
   return out
 
-/-- The problems of every panel as a motion (`Motion.keyProblems`, and for a well-formed picture
-`Motion.restProblems`, `Motion.writerProblems` and `boundsProblems` within the panel of its plan
-on its own page, on the shared timeline), each labelled with its panel. -/
+/-- The problems of each panel as a motion, each labeled with its panel. These are
+`Motion.keyProblems` and, for a well-formed picture, `Motion.restProblems`,
+`Motion.writerProblems` and `boundsProblems`. The last three use the panel of its plan on its own
+page, on the shared timeline. -/
 private def panelProblems : Array MotionProblem :=
   let P := r.figure
   r.panels.zipIdx.flatMap fun (pr, i) =>
@@ -978,11 +1037,13 @@ private def panelProblems : Array MotionProblem :=
         boundsProblems pr.ownPlan ⟨0, 0, f.width, f.height⟩ "its panel")
     own.map fun p => { p with message := s!"panel {P.name i}: {p.message}" }
 
-/-- All the problems: the picture's (`figureProblems`), every panel's (`panelProblems`), the ids
-of its SVG (`idProblems`), and, for a well-formed picture without errors so far, the composed
-picture's rest check (`restProblems`) and writer against baker (`writerProblems`); when those are
-not run, a note says so (a picture written under `warn` despite errors was not checked as a
-whole). -/
+/-- All the problems. These are the problems of the picture (`figureProblems`), of each panel
+(`panelProblems`), and of the ids of its SVG (`idProblems`).
+For a well-formed picture without errors up to this point, there are two more checks. These are
+the rest check of the composed picture (`restProblems`), and its writer against baker
+(`writerProblems`). When those
+checks do not run, a note says so. A picture written under `warn` with errors was not checked as
+a whole. -/
 private def computeProblems : Array MotionProblem :=
   let base := r.figureProblems ++ r.panelProblems ++ r.idProblems
   if !decide r.figure.WellFormed || base.any (·.severity == .error) then
@@ -999,8 +1060,8 @@ variable (P : MotionPanels)
 /-- The picture checked (see the module docstring): laid out, with its problems. -/
 def report : MotionPanelsReport := let r := P.laidOut; { r with problems := r.computeProblems }
 
-/-- Every panel of the picture has its plans, on its own page and on the picture's page, on the
-shared timeline: one clock across the panels holds by construction. -/
+/-- Each panel of the picture has its plans, on its own page and on the page of the picture, on
+the shared timeline. Thus the panels have one clock by construction. -/
 theorem report_timeline {pr : PanelReport} (h : pr ∈ P.report.panels) :
     pr.plan.timeline = P.report.timeline ∧ pr.ownPlan.timeline = P.report.timeline := by
   simp only [report, laidOut, Array.mem_mapIdx] at h ⊢
@@ -1024,9 +1085,10 @@ def checkMessages : Array String :=
     | .error => p.message
     | .note => s!"note: {p.message}"
 
-/-- Whether the problems stop the picture from being rendered: an error under `CheckLevel.fail`
-(the default), and at every level a picture that is not well formed (`MotionPanels.WellFormed`)
-or a segment of the shared timeline divided unsoundly (`unsound`, a fault of the writer). -/
+/-- Whether the problems stop the rendering of the picture. This is true for an error under
+`CheckLevel.fail` (the default). At each level, it is also true for a picture that is not well
+formed (`MotionPanels.WellFormed`). It is also true for a segment of the shared timeline divided
+unsoundly (`unsound`, a fault of the writer). -/
 def problemsFail : Bool :=
   (r.figure.checks == .fail && r.problems.any (·.severity == .error)) ||
     !decide r.figure.WellFormed || !r.unsound.isEmpty
@@ -1034,9 +1096,9 @@ def problemsFail : Bool :=
 /-- The messages of the errors. -/
 def errors : Array String := (r.problems.filter (·.severity == .error)).map (·.message)
 
-/-- The messages of the errors that stop the picture (`problemsFail`): every error under
-`CheckLevel.fail` or of a picture that is not well formed, those of the segments divided unsoundly
-at the other levels. -/
+/-- The messages of the errors that stop the picture (`problemsFail`). These are each error under
+`CheckLevel.fail` or of a picture that is not well formed. At the other levels, they are the
+errors of the segments divided unsoundly. -/
 def stopErrors : Array String :=
   if r.figure.checks == .fail || !decide r.figure.WellFormed then r.errors
   else (unsoundProblems r.unsound).map (·.message)
@@ -1046,8 +1108,9 @@ errors. -/
 def svg? : Except (Array String) String :=
   if r.problemsFail then .error r.stopErrors else .ok r.toSvgUnchecked
 
-/-- The picture as an `Animation` of its baked drawings, whatever its problems (they travel with
-it): one cycle at `fps` frames a second, the poster at the middle of the poster key's rest. -/
+/-- The picture as an `Animation` of its baked drawings, for all problems. The problems go with
+it. It has one cycle at `fps` frames a second. The poster is at the middle of the rest of the
+poster key. -/
 def toAnimationUnchecked (fps : Nat := 30) : Animation :=
   let st := r.style
   let (w, h) := r.pixelSize
@@ -1064,9 +1127,10 @@ it. -/
 def animation? (fps : Nat := 30) : Except (Array String) Animation :=
   if r.problemsFail then .error r.stopErrors else .ok (r.toAnimationUnchecked fps)
 
-/-- The shared timeline is the picture's base timeline divided (`Timeline.divide`), as its
-panels' fades and sampled morphs divide it (not divided when that division is unsound,
-`MotionDivision.soundOn`). -/
+/-- The shared timeline is the base timeline of the picture, divided by `Timeline.divide` with
+some parts. In the code, the fades and sampled morphs of the panels give these parts. The
+timeline is not divided when that division is unsound (`MotionDivision.soundOn`). The theorem
+states only that such parts exist. -/
 theorem timeline_divide (P : MotionPanels) :
     ∃ f, P.report.timeline = P.baseTimeline.divide f := by
   simp only [MotionPanels.report, MotionPanels.laidOut, MotionPanels.timelineOn,
@@ -1086,10 +1150,11 @@ theorem timeline_tiles (P : MotionPanels) :
 theorem timeline_keys (P : MotionPanels) : P.report.timeline.keys = P.stepCount + 1 :=
   P.timelineOn_keys _
 
-/-- Every animation element that a panel's plan builds (`MotionPlan.anim`: the turns, slides,
-counter-rotations, opacities and morphs of every panel, and the seam) has the timing of the
-picture's shared timeline: every element of the picture's SVG is built so (that it is, is how the
-writer is written), so all of them run on one clock. -/
+/-- Each animation element that the plan of a panel builds has the timing of the shared timeline
+of the picture. These elements are built by `MotionPlan.anim`: the turns, slides,
+counter-rotations, opacities and morphs of each panel, and the seam. Each element of the SVG of
+the picture is built in this way. That this is true is how the writer is written, not a theorem.
+Thus all of the elements run on one clock. -/
 theorem panel_anim_eq (P : MotionPanels) {pr : PanelReport} (hp : pr ∈ P.report.panels)
     {tag : String} {head : Array (String × String)} {vals : Array String} {n : Node}
     (h : pr.plan.anim tag head vals = some n) :

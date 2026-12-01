@@ -9,25 +9,31 @@ import PILean.CheckLevel
 /-!
 # Plane figures: the model
 
-The elements of a figure of plane geometry, in *world coordinates*: `x` to the right and `y`
-upwards, angles in radians counterclockwise from the positive `x` axis, as in mathematics.
-`PILean.Plane.Frame` maps them to the page and `PILean.Plane.Figure` draws them; lengths given in
-pixels (stroke widths, marker sizes, arrowheads, label offsets, the radius of an angle mark) stay
-in pixels whatever the scale.
+The elements of a figure of plane geometry, in *world coordinates*. As in mathematics, `x` goes
+to the right and `y` goes up, and angles are in radians counterclockwise from the positive `x`
+axis. `PILean.Plane.Frame` maps the elements to the page, and `PILean.Plane.Figure` draws them.
+Lengths given in pixels stay in pixels for all scales. These are stroke widths, marker sizes,
+arrowheads, label offsets, and the radius of an angle mark.
 
-* `Geom`: what an element is: a point, a segment, a line or a ray (clipped to the frame), an
-  arrow, a circle, a closed disk (a tinted fill with its boundary), an arc, a sector, a polygon or
-  a polyline, an angle mark with an arrowhead, or a label attached to a point.
-* `Look`: how it is drawn: a `Tone` (a role of the style's `PlaneStyle`, so that the light and
-  the dark style colour it alike, or a fixed colour), a stroke width, a dash pattern, whether a
-  closed shape is tinted, an arrowhead, a size.
+* `Geom`: what an element is. It is one of these:
+  * a point, a segment, a line or a ray (clipped to the frame), or an arrow
+  * a circle, or a closed disk (a tinted fill with its boundary)
+  * an arc, a sector, a polygon or a polyline
+  * an angle mark with an arrowhead
+  * a label attached to a point.
+* `Look`: how the element is drawn. It has a `Tone`, a stroke width, a dash pattern, a flag that
+  tells if a closed shape is tinted, an arrowhead, and a size. A tone is a role of the
+  `PlaneStyle` of the style, or a fixed color. With a role, the light and the dark style color
+  the element in the same way.
 * `Item`: an element with its look and metadata (`Canvas.ShapeInfo`), or a group of items.
 
-The builders (`point`, `segment`, `line`, `ray`, `arrow`, `circle`, `disk`, `arc`, `sector`,
-`polygon`, `regularPolygon`, `polyline`, `angleMark`, `label`, `group`) make items with the default
-look; the modifiers (`Item.tone`, `Item.accent`, `Item.faint`, `Item.width`, `Item.dashed`,
-`Item.filled`, `Item.size`, `Item.named`, `Item.describedBy`, `Item.withClass`, `Item.withId`,
-`Item.declRef`) change one aspect, so that a figure reads as a list:
+The builders make items with the default look. They are `point`, `segment`, `line`, `ray`,
+`arrow`, `circle`, `disk`, `arc`, `sector`, `polygon`, `regularPolygon`, `polyline`,
+`angleMark`, `label` and `group`.
+Each modifier changes one aspect, so that a figure reads as a list. The modifiers are
+`Item.tone`, `Item.accent`, `Item.faint`, `Item.width`, `Item.dashed`, `Item.filled`,
+`Item.size`, `Item.named`, `Item.describedBy`, `Item.withClass`, `Item.withId` and
+`Item.declRef`:
 
 ```
 #[Plane.disk ⟨-1, 0⟩ 1.9 |>.accent 0, Plane.point ⟨0, 0⟩ |>.named "the origin"]
@@ -58,22 +64,22 @@ def unit (θ : Float) : Point := polar 1 θ
 def rootOfUnity (n j : Nat) : Point :=
   if n == 0 then ⟨0, 0⟩ else unit (2 * pi * j.toFloat / n.toFloat)
 
-/-- The colour of an element: a role of the style's `PlaneStyle`, or a fixed colour. -/
+/-- The color of an element: a role of the `PlaneStyle` of the style, or a fixed color. -/
 inductive Tone where
   /-- The ink. -/
   | ink
-  /-- Accent `i` of the style (wrapping round). -/
+  /-- Accent `i` of the style (the index wraps round). -/
   | accent (i : Nat)
-  /-- The faint construction colour. -/
+  /-- The faint construction color. -/
   | faint
-  /-- A fixed colour, the same in every style. -/
+  /-- A fixed color, the same in all styles. -/
   | color (c : Rgba)
-  /-- A named role of the style (`PlaneStyle.roles`), in its light or dark colour; the ink when
-  the style does not name it. -/
+  /-- A named role of the style (`PlaneStyle.roles`), in its light or dark color. It is the ink
+  when the style does not name it. -/
   | role (name : String)
   deriving BEq, Inhabited, Repr
 
-/-- The colour of a tone in a style. -/
+/-- The color of a tone in a style. -/
 def Tone.resolve (p : PlaneStyle) : Tone → Rgba
   | .ink => p.ink
   | .accent i => p.accent i
@@ -105,10 +111,11 @@ inductive RegionOp where
   | difference
   deriving BEq, Inhabited, Repr
 
-/-- Where a label stands relative to its point: centred on it, on one of eight sides, or in a
-direction (radians, counterclockwise from the positive `x` axis, in world coordinates). -/
+/-- Where a label is relative to its point. It is centered on the point, on one of eight sides,
+or in a direction. A direction is in radians, counterclockwise from the positive `x` axis, in
+world coordinates. -/
 inductive Placement where
-  /-- Centred on the point. -/
+  /-- Centered on the point. -/
   | center
   /-- Above. -/
   | above
@@ -128,16 +135,17 @@ inductive Placement where
   | belowRight
   /-- In the direction `θ`. -/
   | toward (θ : Float)
-  /-- The first of the eight sides, from above right round the compass, where the label collides
-  with nothing, at the least offset that clears (`Figure.autoPlaced`); above right when every side
-  collides. -/
+  /-- The first of the eight sides where the label collides with nothing, at the least offset that
+  clears (`Figure.autoPlaced`). The sides go from above right round the compass. When all sides
+  collide, the result is above right. -/
   | auto
-  /-- Beside a line in the direction `θ` (radians): on its left or, if that collides, its right
-  side, at the least offset that clears (`Figure.autoPlaced`); a label for a piece of a segment. -/
+  /-- Beside a line in the direction `θ` (radians), at the least offset that clears
+  (`Figure.autoPlaced`). The label is on the left side of the line or, if that collides, on its
+  right side. This is a label for a piece of a segment. -/
   | across (θ : Float)
   deriving BEq, Inhabited, Repr
 
-/-- The unit direction of a placement on screen (`y` down); `(0, 0)` for `center`. -/
+/-- The unit direction of a placement on screen (`y` down). It is `(0, 0)` for `center`. -/
 def Placement.screenDir : Placement → Point
   | .center => ⟨0, 0⟩
   | .above => ⟨0, -1⟩
@@ -171,7 +179,7 @@ def Incidence.text : Incidence → String
   | .on => "on" | .inside => "inside" | .outside => "outside"
 
 /-- What an element is, in world coordinates (see the module docstring). Angles are in radians,
-counterclockwise; lengths marked *pixels* are on the page. -/
+counterclockwise. Lengths marked *pixels* are on the page. -/
 inductive Geom where
   /-- A point, drawn as a marker. -/
   | point (p : Point)
@@ -183,28 +191,29 @@ inductive Geom where
   | ray (a b : Point)
   /-- The segment from `a` to `b` with an arrowhead at `b`. -/
   | arrow (a b : Point)
-  /-- The circle with centre `c` and radius `r`. -/
+  /-- The circle with center `c` and radius `r`. -/
   | circle (c : Point) (r : Float)
-  /-- The closed disk with centre `c` and radius `r`: a tinted fill and its boundary. -/
+  /-- The closed disk with center `c` and radius `r`: a tinted fill and its boundary. -/
   | disk (c : Point) (r : Float)
-  /-- The arc of the circle with centre `c` and radius `r` from angle `θ₀` to `θ₁`
-  (counterclockwise when `θ₁ > θ₀`, clockwise otherwise). -/
+  /-- The arc of the circle with center `c` and radius `r` from angle `θ₀` to `θ₁`
+  (counterclockwise when `θ₁ > θ₀`, clockwise if not). -/
   | arc (c : Point) (r θ₀ θ₁ : Float)
-  /-- The sector of the disk with centre `c` and radius `r` between the angles `θ₀` and `θ₁`. -/
+  /-- The sector of the disk with center `c` and radius `r` between the angles `θ₀` and `θ₁`. -/
   | sector (c : Point) (r θ₀ θ₁ : Float)
   /-- The closed polygon with these vertices. -/
   | polygon (vs : Array Point)
   /-- The open polyline through these points. -/
   | polyline (vs : Array Point)
-  /-- An angle mark at `c`: an arc of `radius` *pixels* (the style's `angleRadius` when `none`)
-  from angle `θ₀` to `θ₁` with an arrowhead at `θ₁` (so `θ₁ < θ₀` marks a clockwise turn). -/
+  /-- An angle mark at `c`: an arc of `radius` *pixels* from angle `θ₀` to `θ₁`, with an arrowhead
+  at `θ₁`. The radius is the `angleRadius` of the style when `none`. Thus `θ₁ < θ₀` marks a
+  clockwise turn. -/
   | angleMark (c : Point) (θ₀ θ₁ : Float) (radius : Option Float)
   /-- The text `s` attached to the point `at_`, placed `offset` *pixels* (the style's
   `labelOffset` when `none`) away from it in the direction of `place`. -/
   | label (s : String) (at_ : Point) (place : Placement) (offset : Option Float)
-  /-- A tick mark at `p` across the direction `dir` (a world vector along the line or curve it
-  marks), `length` *pixels* long (the style's `tickLength` when `none`), resolved when the figure
-  is fitted. -/
+  /-- A tick mark at `p` across the direction `dir`, `length` *pixels* long. `dir` is a world
+  vector along the line or curve that the tick marks. The length is the `tickLength` of the style
+  when `none`, resolved when the figure is fitted. -/
   | tick (p dir : Point) (length : Option Float)
   /-- The region two closed disks make (`RegionOp`), bounded by arcs of their circles. -/
   | disks (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ : Point) (r₂ : Float)
@@ -232,10 +241,10 @@ def Geom.finite : Geom → Bool
 /-- Whether a radius can be drawn: positive and finite. -/
 def radiusOk (r : Float) : Bool := r > 0 && r.isFinite
 
-/-- Whether every radius of an element can be drawn (`radiusOk`): a circle's, a disk's, an arc's,
-a sector's, both of a region of disks, and an angle mark's when it gives one. An element with a
-radius that is zero, negative or not finite is drawn as nothing, and `Figure.problems` reports
-it as `degenerate`. -/
+/-- Whether each radius of an element can be drawn (`radiusOk`). These are the radius of a
+circle, a disk, an arc or a sector, and the two radii of a region of disks. They also include
+the radius of an angle mark when it gives one. An element with a radius that is zero, negative or not finite is
+drawn as nothing. `Figure.problems` reports it as `degenerate`. -/
 def Geom.radiiOk : Geom → Bool
   | .circle _ r | .disk _ r | .arc _ r _ _ | .sector _ r _ _ => radiusOk r
   | .angleMark _ _ _ radius => radius.all radiusOk
@@ -244,7 +253,7 @@ def Geom.radiiOk : Geom → Bool
 
 /-- How an element is drawn. `none` takes the style's value. -/
 structure Look where
-  /-- The colour. -/
+  /-- The color. -/
   tone : Tone := .ink
   /-- The stroke width in pixels. -/
   width : Option Float := none
@@ -255,7 +264,7 @@ structure Look where
   filled : Bool := false
   /-- Whether a disk or a region of disks is left untinted. -/
   noFill : Bool := false
-  /-- The colour of the tint, when it is not the item's own (`tone`). -/
+  /-- The color of the tint, when it is not the own color of the item (`tone`). -/
   fill : Option Tone := none
   /-- The opacity of the tint, when it is not the style's `fillOpacity`. -/
   fillOpacity : Option Float := none
@@ -263,20 +272,21 @@ structure Look where
   outline : Bool := true
   /-- The shape of a point's marker. -/
   marker : MarkerShape := .dot
-  /-- Whether a marker has a halo of the background colour, so that it stays legible on a line. -/
+  /-- Whether a marker has a halo of the background color, so that it stays legible on a line. -/
   halo : Bool := true
   /-- The weight of a label (1 is regular). -/
   weight : Option Float := none
-  /-- Whether a label is slanted (drawn as shapes; SVG text in a font family is upright). -/
+  /-- Whether a label is slanted. Labels drawn as shapes can slant, but SVG text in a font family is
+upright. -/
   italic : Bool := false
   /-- Whether an arc or a segment ends in an arrowhead (an arrow and an angle mark always do). -/
   arrowHead : Bool := false
   /-- The radius of a point's marker or the size of a label, in pixels. -/
   size : Option Float := none
-  /-- For a point: where it stands relative to the curves or regions it is near, as decided by the
-  author (exactly, for exact points), each with the title of the element it is relative to
-  (`Item.named`). A point drawn too near an element for a reader to see on which side it is must
-  record it, and the layout checks hold each record to the element it names
+  /-- For a point: where it is relative to the curves or regions that it is near, as the author
+  decided (exactly, for exact points). Each record has the title of the element that it is
+  relative to (`Item.named`). A point drawn too near an element for a reader to see its side must
+  record its side. The layout checks hold each record to the element that it names
   (`PILean.Plane.Check`). -/
   incidences : Array (Incidence × String) := #[]
   deriving Inhabited, Repr
@@ -306,10 +316,10 @@ def ray (a b : Point) : Item := .shape (.ray a b)
 /-- The segment from `a` to `b` with an arrowhead at `b`. -/
 def arrow (a b : Point) : Item := .shape (.arrow a b)
 
-/-- The circle with centre `c` and radius `r`. -/
+/-- The circle with center `c` and radius `r`. -/
 def circle (c : Point) (r : Float) : Item := .shape (.circle c r)
 
-/-- The closed disk with centre `c` and radius `r`. -/
+/-- The closed disk with center `c` and radius `r`. -/
 def disk (c : Point) (r : Float) : Item := .shape (.disk c r)
 
 /-- The arc from angle `θ₀` to `θ₁` (radians, counterclockwise when `θ₁ > θ₀`). -/
@@ -322,25 +332,25 @@ def sector (c : Point) (r θ₀ θ₁ : Float) : Item :=
 /-- The closed polygon with these vertices. -/
 def polygon (vs : Array Point) : Item := .shape (.polygon vs)
 
-/-- The vertices of the regular `n`-gon with centre `c` whose first vertex is at distance `r` in
-the direction `phase`, counterclockwise; none when `r` is zero, negative or not finite
-(`radiusOk`). -/
+/-- The vertices of the regular `n`-gon with center `c`, counterclockwise. The first vertex is at
+distance `r` in the direction `phase`. There are no vertices when `r` is zero, negative or not
+finite (`radiusOk`). -/
 def regularVertices (c : Point) (r : Float) (n : Nat) (phase : Float := 0) : Array Point :=
   if !radiusOk r then #[] else
   (List.range n).toArray.map fun k => c + polar r (phase + 2 * pi * k.toFloat / n.toFloat)
 
-/-- The regular `n`-gon with centre `c` and circumradius `r`, its first vertex in the direction
-`phase`; a polygon without vertices, drawn as nothing and reported as `degenerate`, when `r` is
-zero, negative or not finite. -/
+/-- The regular `n`-gon with center `c` and circumradius `r`, with its first vertex in the
+direction `phase`. When `r` is zero, negative or not finite, it is a polygon without vertices. That
+polygon is drawn as nothing and reported as `degenerate`. -/
 def regularPolygon (c : Point) (r : Float) (n : Nat) (phase : Float := 0) : Item :=
   polygon (regularVertices c r n phase)
 
 /-- The open polyline through these points. -/
 def polyline (vs : Array Point) : Item := .shape (.polyline vs)
 
-/-- An angle mark at `c` from angle `θ₀` to `θ₁` (radians) with an arrowhead at `θ₁`, of radius
-`radius` pixels (the style's `angleRadius` when `none`): `angleMark c 0 (-deg 72)` marks a turn of
-72° clockwise. -/
+/-- An angle mark at `c` from angle `θ₀` to `θ₁` (radians), with an arrowhead at `θ₁`. Its radius
+is `radius` pixels, or the `angleRadius` of the style when `none`. For example,
+`angleMark c 0 (-deg 72)` marks a turn of 72° clockwise. -/
 def angleMark (c : Point) (θ₀ θ₁ : Float) (radius : Option Float := none) : Item :=
   .shape (.angleMark c θ₀ θ₁ radius)
 
@@ -353,8 +363,8 @@ def label (s : String) (p : Point) (place : Placement := .center) (offset : Opti
 /-- Items drawn together. -/
 def group (items : Array Item) : Item := .group items
 
-/-- The text `s` beside the segment from `a` to `b`, at its middle, on whichever side is clear
-(`Placement.across`): a label for a piece of a chord. -/
+/-- The text `s` beside the segment from `a` to `b`, at its middle, on the side that is clear
+(`Placement.across`). This is a label for a piece of a chord. -/
 def labelBeside (s : String) (a b : Point) (offset : Option Float := none) : Item :=
   let v := b - a
   label s (a.mid b) (.across (Float.atan2 v.y v.x)) offset
@@ -398,10 +408,10 @@ def tone (t : Tone) (it : Item) : Item := it.mapLook ({ · with tone := t })
 /-- The item in accent `i`. -/
 def accent (i : Nat) (it : Item) : Item := it.tone (.accent i)
 
-/-- The item in the faint construction colour. -/
+/-- The item in the faint construction color. -/
 def faint (it : Item) : Item := it.tone .faint
 
-/-- The item in a fixed colour. -/
+/-- The item in a fixed color. -/
 def color (c : Rgba) (it : Item) : Item := it.tone (.color c)
 
 /-- The item with a stroke width in pixels. -/
@@ -420,7 +430,7 @@ def withArrow (it : Item) : Item := it.mapLook ({ · with arrowHead := true })
 /-- The item in a named role of the style (`PlaneStyle.roles`). -/
 def role (name : String) (it : Item) : Item := it.tone (.role name)
 
-/-- The item's tint in another colour than its outline. -/
+/-- The tint of the item in a color other than its outline. -/
 def fillTone (t : Tone) (it : Item) : Item := it.mapLook ({ · with fill := some t })
 
 /-- The item's tint at an opacity of its own. -/
@@ -435,7 +445,7 @@ def noFill (it : Item) : Item := it.mapLook ({ · with noFill := true, filled :=
 /-- The point drawn with another marker. -/
 def marker (m : MarkerShape) (it : Item) : Item := it.mapLook ({ · with marker := m })
 
-/-- The marker with or without its halo of the background colour. -/
+/-- The marker with or without its halo of the background color. -/
 def halo (b : Bool) (it : Item) : Item := it.mapLook ({ · with halo := b })
 
 /-- The label in bold (weight 1.4). -/
@@ -447,18 +457,19 @@ def italic (it : Item) : Item := it.mapLook ({ · with italic := true })
 /-- The item with a marker radius or label size in pixels. -/
 def size (s : Float) (it : Item) : Item := it.mapLook ({ · with size := some s })
 
-/-- The point recorded as standing `rel` (on, inside, outside) relative to the element whose title
-is `what` (`Item.named`, `"the window"`; on a disk or a region means on its boundary): the look
-keeps the record for the layout checks, which hold it to that element (`PILean.Plane.Check`),
-and the title says it (`inside the window`, after the title if there is one). Recording a second
-incidence keeps the first. -/
+/-- The point recorded as `rel` (on, inside, outside) relative to the element whose title is
+`what` (`Item.named`, for example `"the window"`). On a disk or a region means on its boundary.
+The look keeps the record for the layout checks, which hold it to that element
+(`PILean.Plane.Check`). The title says it (`inside the window`, after the title if there is one).
+A second recorded incidence keeps the first. -/
 def incident (rel : Incidence) (what : String) (it : Item) : Item :=
   let words := s!"{rel.text} {what}"
   (it.mapLook fun l => { l with incidences := l.incidences.push (rel, what) }).mapInfo fun i =>
     { i with title := if i.title.isEmpty then words else s!"{i.title}, {words}" }
 
-/-- A label for a point item, in the point's colour (the label follows the role of what it names):
-the text `s` at the point, placed `place`; for any other item, an ink label at the origin. -/
+/-- A label for a point item, in the color of the point, because the label follows the role of
+what it names. The label is the text `s` at the point, placed `place`. For any other item, it is
+an ink label at the origin. -/
 def labelFor (it : Item) (s : String) (place : Placement := .auto) : Item :=
   match it with
   | .shape (.point p) l _ => (Plane.label s p place).tone l.tone
@@ -477,7 +488,7 @@ def withClass (c : String) (it : Item) : Item :=
 /-- The item with a stable id. -/
 def withId (s : String) (it : Item) : Item := it.mapInfo ({ · with id := s })
 
-/-- The item referring to a Lean declaration (`data-lean-decl` in SVG): `.declRef ``Foo.bar`. -/
+/-- The item that refers to a Lean declaration (`data-lean-decl` in SVG): `.declRef ``Foo.bar`. -/
 def declRef (n : Lean.Name) (it : Item) : Item := it.mapInfo ({ · with leanDecl := n.toString })
 
 end Item
