@@ -92,7 +92,7 @@ theorem phiFigure_spec :
 figure_links phiFigure phiFigure_spec
 ```
 
-:::figure PILeanManual.NumberTheoryGuide.phiFigure (alt := "A dot plot of Euler's totient for n from 1 to 30: the index axis from 0 to 30 with ticks every 5, the value axis from 0 to 30; the dots of the primes lie on the line φ(n) = n − 1 and the others below it.")
+:::figure PILeanManual.NumberTheoryGuide.phiFigure (alt := "A dot plot of Euler's totient for n from 1 to 30. The index axis goes from 0 to 30 with ticks every 5, and the value axis from 0 to 30. The dots of the primes lie on the line φ(n) = n − 1, and the others below it.")
 :::
 
 # Grids of Numbers
@@ -143,7 +143,7 @@ theorem sieveFigure_spec :
 figure_links sieveFigure sieveFigure_spec
 ```
 
-:::figure PILeanManual.NumberTheoryGuide.sieveFigure (alt := "The numbers 1 to 30 in three rows of ten cells; the cells of 2, 3, 5, 7, 11, 13, 17, 19, 23 and 29 are tinted.")
+:::figure PILeanManual.NumberTheoryGuide.sieveFigure (alt := "The numbers 1 to 30 in three rows of ten cells. The cells of 2, 3, 5, 7, 11, 13, 17, 19, 23 and 29 are tinted.")
 :::
 
 # Lattices and Gaussian Integers
@@ -213,7 +213,7 @@ theorem gaussianFigure_spec :
 figure_links gaussianFigure gaussianFigure_spec
 ```
 
-:::figure PILeanManual.NumberTheoryGuide.gaussianFigure (alt := "The Gaussian integers a + bi with |a| and |b| at most 3 as dots on a square grid with the two axes and the unit square; the Gaussian primes, such as 1 + i, 2 + i, 3 and 3i, are in colour, the others faint.")
+:::figure PILeanManual.NumberTheoryGuide.gaussianFigure (alt := "The Gaussian integers a + bi with |a| and |b| at most 3, as dots on a square grid. The grid has the two axes and the unit square. The Gaussian primes, such as 1 + i, 2 + i, 3 and 3i, are in color, and the others are faint.")
 :::
 
 # Mathlib's Objects
@@ -299,7 +299,7 @@ Exact Gaussian rational arithmetic decides two statements about the data:
 `pilean-mathlib` changes these statements into `Polynomial.rootMultiplicity` over ℂ, and into
 the statement that each complex root is marked.
 
-:::figure PILeanTest.ComplexDiagrams.rationalFigure (alt := "The plane with its two axes from -2 to 2 and -3/2 to 3/2: open circles at i, -i and 1/2, the last with a 2 beside it; crosses at 1 + i, 1 - i and -3/2.") (links := PILeanTest.ComplexDiagrams.rationalFigure_spec)
+:::figure PILeanTest.ComplexDiagrams.rationalFigure (alt := "The plane with its two axes from -2 to 2 and -3/2 to 3/2. There are open circles at i, -i and 1/2, the last with a 2 beside it. There are crosses at 1 + i, 1 - i and -3/2.") (links := PILeanTest.ComplexDiagrams.rationalFigure_spec)
 The zeros and poles of `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`.
 :::
 
@@ -307,7 +307,7 @@ A {name}`PILean.DomainColouring` paints a complex function by the argument and t
 values, in floating point. It is an illustration, marked `@[figure illustration]`, with no
 theorem. Its files are a PNG, and a PDF that contains the PNG.
 
-:::figure PILeanTest.ComplexDiagrams.domainColouring (alt := "The same function painted by colour: every hue meets at the zeros i, -i and 1/2 (twice round at 1/2) and at the poles 1 + i, 1 - i and -3/2, with bands of lightness crowding in at the zeros and out at the poles.") (format := "png")
+:::figure PILeanTest.ComplexDiagrams.domainColouring (alt := "The same function painted by color. Every hue meets at the zeros i, -i and 1/2 (twice round at 1/2), and at the poles 1 + i, 1 - i and -3/2. Bands of lightness crowd in at the zeros and out at the poles.") (format := "png")
 The same function by domain coloring, an illustration.
 :::
 

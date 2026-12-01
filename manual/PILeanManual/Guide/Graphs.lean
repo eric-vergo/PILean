@@ -74,7 +74,7 @@ of the PNG:
 def depsFigure : GraphFigure := { graph := deps }
 ```
 
-:::figure PILeanManual.Graphs.depsFigure (alt := "Five boxes in layers: Main at the top; Eval below it; Parser and Values below Eval; Lexer at the bottom. Arrows from Main to Parser and Eval, Eval to Parser and Values, Parser and Values to Lexer.") (width := "40%")
+:::figure PILeanManual.Graphs.depsFigure (alt := "Five boxes in layers: Main at the top, Eval below it, Parser and Values below Eval, and Lexer at the bottom. Arrows go from Main to Parser and Eval, from Eval to Parser and Values, and from Parser and Values to Lexer.") (width := "40%")
 :::
 
 # The Layered Layout
@@ -128,7 +128,7 @@ def buildFigure : GraphFigure :=
   { graph := build, options := { direction := .leftToRight, routing := .orthogonal } }
 ```
 
-:::figure PILeanManual.Graphs.buildFigure (alt := "Six boxes laid out from left to right: source, parse, check, lower, emit and report, joined by arrows made of horizontal and vertical segments with rounded corners; the edges from parse to check and from check to lower carry the labels 'syntax' and 'types'.")
+:::figure PILeanManual.Graphs.buildFigure (alt := "Six boxes laid out from left to right: source, parse, check, lower, emit and report. Arrows of horizontal and vertical segments with rounded corners join them. The edges from parse to check and from check to lower carry the labels 'syntax' and 'types'.")
 :::
 
 ## Bundled Routes
@@ -174,7 +174,7 @@ The look is `bundle`, a {name}`PILean.Graph.BundleStyle`. It sets these values:
 def depsBundled : GraphFigure := { graph := deps, options := { routing := .bundled } }
 ```
 
-:::figure PILeanManual.Graphs.depsBundled (alt := "The same five boxes in layers, joined by edges of horizontal and vertical segments: each box has one stem below it, from which its edges leave on their own tracks, and one stem above it, where its edges join and end in one arrowhead.") (width := "40%")
+:::figure PILeanManual.Graphs.depsBundled (alt := "The same five boxes in layers, joined by edges of horizontal and vertical segments. Each box has one stem below it, from which its edges leave on their own tracks. Each box also has one stem above it, where its edges join and end in one arrowhead.") (width := "40%")
 :::
 
 ## Clusters
@@ -206,7 +206,7 @@ def nested : Graph :=
 def nestedFigure : GraphFigure := { graph := nested }
 ```
 
-:::figure PILeanManual.Graphs.nestedFigure (alt := "Seven nodes: app and tests outside any cluster; a box 'front end' holding ui and, inside it, a box 'widgets' holding views and state; a box 'library' below holding core and util. Arrows lead down from app through the front end into the library, and from tests to core and views.") (width := "60%")
+:::figure PILeanManual.Graphs.nestedFigure (alt := "Seven nodes. app and tests are outside any cluster. A box 'front end' holds ui and, inside it, a box 'widgets' that holds views and state. A box 'library' below holds core and util. Arrows lead down from app through the front end into the library, and from tests to core and views.") (width := "60%")
 :::
 
 Two checks on the finished geometry list all violations:
@@ -357,7 +357,7 @@ def tree : Graph := Graph.ofPairs ((List.range 14).map fun i => ((i) / 2, i + 1)
 def treeFigure : PILeanManual.LaidOut := ⟨fun st => tree.treeLayout 0 {} st⟩
 ```
 
-:::figure PILeanManual.Graphs.ringFigure (alt := "Eight numbered nodes on a circle, 0 at the top, each joined to its neighbours and to the node opposite.") (width := "40%")
+:::figure PILeanManual.Graphs.ringFigure (alt := "Eight numbered nodes on a circle, 0 at the top, each joined to its neighbors and to the node opposite.") (width := "40%")
 :::
 
 :::figure PILeanManual.Graphs.treeFigure (alt := "A binary tree with root 0, children 1 and 2, then 3 to 6, then 7 to 14 on the bottom level.") (width := "70%")

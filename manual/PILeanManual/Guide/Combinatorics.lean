@@ -111,7 +111,7 @@ theorem heptagon_spec :
 figure_links heptagon heptagon_spec
 ```
 
-:::figure PILeanManual.CombinatoricsGuide.heptagon (alt := "Seven dots on a circle labelled 0 to 6, each joined to its two neighbours by grey segments, forming a heptagon.")
+:::figure PILeanManual.CombinatoricsGuide.heptagon (alt := "Seven dots on a circle, labeled 0 to 6. Gray segments join each dot to its two neighbors, so they form a heptagon.")
 :::
 
 # Hasse Diagrams

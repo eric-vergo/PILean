@@ -134,7 +134,7 @@ def shapes : PILeanManual.Drawing where
       .text "a clipped, rotated disc" ⟨240, 180⟩ 12 st.inkSecondary .middle]
 ```
 
-:::figure PILeanManual.CanvasGuide.shapes (alt := "From left to right: a rounded square filled with a gradient from blue to green, a band of an orange disc cut out by a rotated clip rectangle with the caption 'a clipped, rotated disc' under it, and a dashed S-shaped curve.")
+:::figure PILeanManual.CanvasGuide.shapes (alt := "From left to right, three shapes. First, a rounded square filled with a gradient from blue to green. Second, a band of an orange disc cut out by a rotated clip rectangle, with the caption 'a clipped, rotated disc' under it. Third, a dashed S-shaped curve.")
 :::
 
 A shape can have metadata ({name}`PILean.Canvas.ShapeInfo`, added with

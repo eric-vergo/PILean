@@ -121,7 +121,7 @@ def cards : Image := Id.run do
 def cardsPicture : PILeanManual.Picture := ⟨cards⟩
 ```
 
-:::figure PILeanManual.RasterGuide.cardsPicture (alt := "Two white cards with soft shadows on a pale grey background, each with a coloured band at the top, blue and orange; under them a dashed grey arc and a green five-pointed star filled by the even-odd rule.") (format := "png") (width := "360px")
+:::figure PILeanManual.RasterGuide.cardsPicture (alt := "Two white cards with soft shadows on a pale gray background, each with a colored band at the top, blue and orange. Under them are a dashed gray arc and a green five-pointed star filled by the even-odd rule.") (format := "png") (width := "360px")
 :::
 
 Plots, graphs, canvas drawings and animation frames go to the rasterizer through their SVG nodes

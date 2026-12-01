@@ -94,13 +94,13 @@ the explorer, as for a figure. For a family, the theorem is quantified over the 
 that the explorer is the family of its frames. It also says that at each point of the grid, the
 figure of the frame is faithful to its object.
 
-:::figure_explorer PILeanTest.Explorers.cayleyExplorer (label := "cayley-explorer") (alt := "The Cayley graph of the integers modulo n for one generator a: n dots on a circle, numbered from 0, with an arrow from each g to g + a modulo n; n from 5 to 12 on a slider, a from 1 to 4 played. The arrows form gcd(n, a) cycles; when 2a is a multiple of n they are lines joining pairs.") (links := PILeanTest.Explorers.cayleyExplorer_spec)
+:::figure_explorer PILeanTest.Explorers.cayleyExplorer (label := "cayley-explorer") (alt := "The Cayley graph of the integers modulo n for one generator a. It has n dots on a circle, numbered from 0, with an arrow from each g to g + a modulo n. A slider sets n from 5 to 12, and a plays from 1 to 4. The arrows form gcd(n, a) cycles. When 2a is a multiple of n, they are lines that join pairs.") (links := PILeanTest.Explorers.cayleyExplorer_spec)
 The Cayley graph of `ℤ/n` for the generator `a`.
 :::
 
 {docstring PILeanTest.Explorers.cayleyExplorer_spec}
 
-:::figure_explorer PILeanTest.Explorers.latticeExplorer (label := "lattice-explorer") (alt := "The lattice spanned by (1, 0) and (x, y) in the window from -3 to 3 by -2 to 2, its points as dots and its fundamental parallelogram outlined; x from 0 to 3/4 on a slider, y from 1/2 to 1 played.") (links := PILeanTest.Explorers.latticeExplorer_spec)
+:::figure_explorer PILeanTest.Explorers.latticeExplorer (label := "lattice-explorer") (alt := "The lattice spanned by (1, 0) and (x, y) in the window from -3 to 3 by -2 to 2. Its points are dots, and its fundamental parallelogram is outlined. A slider sets x from 0 to 3/4, and y plays from 1/2 to 1.") (links := PILeanTest.Explorers.latticeExplorer_spec)
 The lattice `ℤ (1, 0) + ℤ (x, y)` as its second period moves.
 :::
 

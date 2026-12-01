@@ -146,7 +146,7 @@ def tour : Motion where
     { title := "One of each move", description }
 ```
 
-:::figure PILeanManual.Motions.tour (alt := "A blue triangle labelled T turns a quarter about the origin O, a green square slides to the right, a point B appears, an orange disk grows and the square vanishes; then the picture starts again.")
+:::figure PILeanManual.Motions.tour (alt := "A blue triangle labeled T turns a quarter about the origin O, and a green square slides to the right. A point B appears, an orange disk grows and the square vanishes. Then the picture starts again.")
 Each kind of move, one step for each.
 :::
 
@@ -276,7 +276,7 @@ def announce : Motion where
               shows its sense about its centre." }
 ```
 
-:::figure PILeanManual.Motions.announce (alt := "A triangle turns a quarter about A, then a quarter about B. Before each turn a curved arrow about its centre shows its sense; while the triangle rests between the turns, the arrow about A fades out and the arrow about B fades in.")
+:::figure PILeanManual.Motions.announce (alt := "A triangle turns a quarter about A, then a quarter about B. Before each turn, a curved arrow about its center shows its sense. While the triangle rests between the turns, the arrow about A fades out and the arrow about B fades in.")
 An arrow that announces the next turn during a rest.
 :::
 

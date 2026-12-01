@@ -73,7 +73,7 @@ def lines : Figure where
         (dash := #[6, 4])] }]
 ```
 
-:::figure PILeanManual.Plots.lines (alt := "Two lines over n from 0 to 20: a parabola n squared over 10 rising to 40, and a dashed straight line 3n rising to 60.")
+:::figure PILeanManual.Plots.lines (alt := "Two lines over n from 0 to 20. A parabola n squared over 10 rises to 40. A dashed straight line 3n rises to 60.")
 :::
 
 ## Lines with Markers
@@ -106,7 +106,7 @@ def collatz : Figure where
     notes := #[.point ⟨27, (collatzSteps 27).toFloat⟩ "27 takes 111 steps"] }]
 ```
 
-:::figure PILeanManual.Plots.collatz (alt := "A jagged line with a marker at each n from 1 to 30, mostly below 25 steps, with a peak labelled '27 takes 111 steps' at n = 27.")
+:::figure PILeanManual.Plots.collatz (alt := "A jagged line with a marker at each n from 1 to 30, mostly below 25 steps. A peak at n = 27 is labeled '27 takes 111 steps'.")
 :::
 
 ## Scatter
@@ -143,7 +143,7 @@ def scatter : Figure where
     series := #[.scatter "group A" (cloud 1 2 3 1.2), .scatter "group B" (cloud 2 4.5 1.5 1)] }]
 ```
 
-:::figure PILeanManual.Plots.scatter (alt := "Two round clouds of 60 markers each: group A centred near (2, 3), group B near (4.5, 1.5).")
+:::figure PILeanManual.Plots.scatter (alt := "Two round clouds of 60 markers each: group A centered near (2, 3), group B near (4.5, 1.5).")
 :::
 
 ## Steps
@@ -173,7 +173,7 @@ def primes : Figure where
       .function "n / ln n" (fun x => x / x.log) 3 200 (dash := #[5, 4])] }]
 ```
 
-:::figure PILeanManual.Plots.primes (alt := "A staircase counting the primes up to n for n from 0 to 200, reaching 46, with the dashed curve n over ln n below it.")
+:::figure PILeanManual.Plots.primes (alt := "A staircase that counts the primes up to n for n from 0 to 200, and reaches 46. The dashed curve n over ln n is below it.")
 :::
 
 ## Areas
@@ -226,7 +226,7 @@ def band : Figure where
     notes := #[.hline 3 "threshold"] }]
 ```
 
-:::figure PILeanManual.Plots.band (alt := "A wavy middle line rising from 2 to about 3, inside a shaded band that widens from 0.8 to 1.8 across; a horizontal reference line at 3 labelled 'threshold'.")
+:::figure PILeanManual.Plots.band (alt := "A wavy middle line that rises from 2 to about 3, inside a shaded band that widens from 0.8 to 1.8 across. A horizontal reference line at 3 is labeled 'threshold'.")
 :::
 
 ## Grouped Bars
@@ -249,7 +249,7 @@ def groupedBars : Figure where
         ("east", #[5, 7, 6, 9, 8])]] }]
 ```
 
-:::figure PILeanManual.Plots.groupedBars (alt := "Bars for Monday to Friday, three per day for north, south and east; north is highest on most days, at 17 on Thursday.")
+:::figure PILeanManual.Plots.groupedBars (alt := "Bars for Monday to Friday, three per day for north, south and east. North is highest on most days, at 17 on Thursday.")
 :::
 
 ## Stacked Bars
@@ -271,7 +271,7 @@ def stackedBars : Figure where
         ("costs", #[-22, -25, -20, -27])] (stacked := true)] }]
 ```
 
-:::figure PILeanManual.Plots.stackedBars (alt := "Four quarters, each a bar of income with grants stacked on top, between 40 and 49 high, and costs below the zero line, between -20 and -27.")
+:::figure PILeanManual.Plots.stackedBars (alt := "Four quarters, each a bar of income with grants stacked on top, between 40 and 49 high. Costs are below the zero line, between -20 and -27.")
 :::
 
 ## Histograms
@@ -366,7 +366,7 @@ def errors : Figure where
         ((List.range 8).toArray.map fun i => (0.3 + 0.04 * i.toFloat, 0.3 + 0.05 * i.toFloat))] }]
 ```
 
-:::figure PILeanManual.Plots.errors (alt := "Eight measured points from dose 1 to 8 with vertical error bars that grow slightly, scattered about a dashed straight line rising from about 1 to 5.5.")
+:::figure PILeanManual.Plots.errors (alt := "Eight measured points from dose 1 to 8, with vertical error bars that grow slightly. They are scattered about a dashed straight line that rises from about 1 to 5.5.")
 :::
 
 ## Exact Functions
@@ -394,7 +394,7 @@ def exactCubic : Figure where
       .scatterOfSamples "samples" (Exact.samples cubic (-2) 2 24)] }]
 ```
 
-:::figure PILeanManual.Plots.exactCubic (alt := "A cubic curve from (-2, -4) through a local maximum near (-0.8, 1.1) and a local minimum near (0.8, -1.1) to (2, 4), with a marker at each of its 25 samples.")
+:::figure PILeanManual.Plots.exactCubic (alt := "A cubic curve from (-2, -4) through a local maximum near (-0.8, 1.1) and a local minimum near (0.8, -1.1) to (2, 4). A marker is at each of its 25 samples.")
 :::
 
 The library proves what such a series contains. {name}`PILean.Plot.Series.ofExact_points` says
@@ -436,7 +436,7 @@ def residues : Figure where
       .scatterOfIntPoints "points" squaresMod13] }]
 ```
 
-:::figure PILeanManual.Plots.residues (alt := "A zigzag line with markers through the points (k, k squared mod 13) for k from 0 to 26, between 0 and 12, repeating every 13 steps.")
+:::figure PILeanManual.Plots.residues (alt := "A zigzag line with markers through the points (k, k squared mod 13) for k from 0 to 26, between 0 and 12. It repeats every 13 steps.")
 :::
 
 # Axes and Scales
@@ -472,7 +472,7 @@ def growth : Figure where
         ⟨(i + 1).toFloat, ((List.range (i + 1)).foldl (fun a k => a * (k + 1).toFloat) 1)⟩)] }]
 ```
 
-:::figure PILeanManual.Plots.growth (alt := "Three series on a logarithmic vertical axis from 1 to about 10 to the 13: n cubed bending over, 2 to the n as a straight line, and n factorial as steps curving upwards past both.")
+:::figure PILeanManual.Plots.growth (alt := "Three series on a logarithmic vertical axis from 1 to about 10 to the 13. n cubed bends over, and 2 to the n is a straight line. n factorial is steps that curve upwards past both.")
 :::
 
 It is proved that the multipliers of the tick step increase, and that they are exactly the
@@ -511,7 +511,7 @@ def smallMultiples : Figure where
       series := #[.function s!"sin {k}t" (fun t => (k.toFloat * t).sin / k.toFloat) 0 (2 * pi)] }
 ```
 
-:::figure PILeanManual.Plots.smallMultiples (alt := "A two by two grid of panels titled harmonic 1 to 4, each one sine wave on 0 to 2 pi with 1 to 4 periods and amplitudes 1, 1/2, 1/3 and 1/4, on the same axes; tick labels only on the outer panels.")
+:::figure PILeanManual.Plots.smallMultiples (alt := "A two by two grid of panels titled harmonic 1 to 4, on the same axes. Each panel is one sine wave on 0 to 2 pi with 1 to 4 periods and amplitudes 1, 1/2, 1/3 and 1/4. Only the outer panels have tick labels.")
 :::
 
 A panel with `equalAspect` uses the same number of pixels for one unit across and for one unit
@@ -536,7 +536,7 @@ def equalAxes : Figure where
       notes := #[.hband (-0.5) 0.5 "|y| ≤ 1/2"] }]
 ```
 
-:::figure PILeanManual.Plots.equalAxes (alt := "A round unit circle on axes from -1.5 to 1.5 and -1.2 to 1.2 with equal units, a grey band shaded between y = -1/2 and 1/2.")
+:::figure PILeanManual.Plots.equalAxes (alt := "A round unit circle on axes from -1.5 to 1.5 and -1.2 to 1.2 with equal units. A gray band is shaded between y = -1/2 and 1/2.")
 :::
 
 # Data That Does Not Fit
@@ -571,7 +571,7 @@ def awkward : Figure where
       series := #[.line "g" #[⟨0, 1⟩, ⟨1, 2⟩, ⟨2, 0 / 0⟩, ⟨3, 2⟩, ⟨4, 3⟩]] }]
 ```
 
-:::figure PILeanManual.Plots.awkward (alt := "Four panels: 'no data' with axes from 0 to 1 and a note; 'a constant' with a flat line at 5; 'huge values' with ticks labelled as multiples of a power of ten; 'a gap' with a line broken where a value is not a number.")
+:::figure PILeanManual.Plots.awkward (alt := "Four panels. 'no data' has axes from 0 to 1 and a note. 'a constant' has a flat line at 5. 'huge values' has ticks labeled as multiples of a power of ten. 'a gap' has a line broken where a value is not a number.")
 :::
 
 # Labels for the Reader

@@ -151,7 +151,7 @@ def palette : PILeanManual.Drawing where
         .text c.hex ⟨48 + 76 * i.toFloat, 78⟩ 11 st.inkSecondary .middle])
 ```
 
-:::figure PILeanManual.Colour.palette (alt := "Six rounded swatches in a row, each labelled with its hexadecimal value: the series colours of the style, in order: blue, orange, green, vermilion, reddish purple and sky blue in the light style.")
+:::figure PILeanManual.Colour.palette (alt := "Six rounded swatches in a row, each labeled with its hexadecimal value. They are the series colors of the style in order. In the light style, these are blue, orange, green, vermilion, reddish purple and sky blue.")
 :::
 
 The manual draws a light version and a dark version of each plot and graph that has the style

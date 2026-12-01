@@ -108,7 +108,7 @@ def trig : Figure where
 {name}`PILean.Plot.Figure.toSvg` writes the SVG document as a string. If you write the same
 value again, you get the same bytes. The manual draws the figure from the declaration:
 
-:::figure PILeanManual.Start.trig (alt := "Two curves on one plot, the sine and the cosine of x from -3.14 to 3.14, between -1 and 1, with a legend naming them.") (label := "first-plot")
+:::figure PILeanManual.Start.trig (alt := "Two curves on one plot: the sine and the cosine of x from -3.14 to 3.14, between -1 and 1. A legend names them.") (label := "first-plot")
 :::
 
 The line `@[figure]` is necessary only for pictures that a build collects
@@ -169,7 +169,7 @@ program does not use this type:
 def bannerPicture : PILeanManual.Picture := ⟨banner⟩
 ```
 
-:::figure PILeanManual.Start.bannerPicture (alt := "A horizontal bar fading from red to blue, a thick black line with round ends and a corner in it, and a green ellipse, on white.") (format := "png") (width := "300px")
+:::figure PILeanManual.Start.bannerPicture (alt := "Three shapes on white. A horizontal bar fades from red to blue. A thick black line has round ends and a corner in it. The third shape is a green ellipse.") (format := "png") (width := "300px")
 :::
 
 To write the file, a program adds one more line:

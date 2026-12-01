@@ -91,12 +91,12 @@ PILean writes one animation in three formats and a still:
 
 Each run gives the same bytes. The animated SVG:
 
-:::figure PILeanManual.Animations.orbit (alt := "A dot going round a circle once every two seconds, joined to the centre by a dashed line.") (width := "240px")
+:::figure PILeanManual.Animations.orbit (alt := "A dot that goes round a circle once every two seconds, joined to the center by a dashed line.") (width := "240px")
 :::
 
 And the GIF of the same animation, drawn by the rasterizer of PILean:
 
-:::figure PILeanManual.Animations.orbit (alt := "The same dot going round a circle, as a GIF.") (format := "gif") (width := "240px")
+:::figure PILeanManual.Animations.orbit (alt := "The same dot that goes round a circle, as a GIF.") (format := "gif") (width := "240px")
 :::
 
 You can animate a plot through its drawing: `frame := fun t => (fig t).draw` for a function
@@ -122,7 +122,7 @@ def growingBars : Animation :=
     fontFamily := Style.light.fontFamily }
 ```
 
-:::figure PILeanManual.Animations.growingBars (alt := "Five bars for Monday to Friday growing from the baseline to 12, 15, 9, 17 and 14 in a little over a second, then holding.") (width := "360px")
+:::figure PILeanManual.Animations.growingBars (alt := "Five bars for Monday to Friday. In a little over a second, they grow from the baseline to 12, 15, 9, 17 and 14, then hold.") (width := "360px")
 :::
 
 # What Is Proved

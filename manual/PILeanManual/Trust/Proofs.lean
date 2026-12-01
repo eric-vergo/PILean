@@ -112,7 +112,7 @@ theorem as the library states it.
 tag := "proofs-function"
 %%%
 
-:::figure PILeanTest.ProvedExamples.provedFunction (alt := "Two curves on [-3/2, 3/2]: the cubic x cubed minus x, rising from -15/8 through a hump and a dip to 15/8, and the dashed parabola x squared minus 1, from 5/4 down to -1 at 0 and back up.") (links := PILeanTest.ProvedExamples.provedFunction_spec)
+:::figure PILeanTest.ProvedExamples.provedFunction (alt := "Two curves on [-3/2, 3/2]. The cubic x cubed minus x rises from -15/8 through a hump and a dip to 15/8. The dashed parabola x squared minus 1 goes from 5/4 down to -1 at 0 and back up.") (links := PILeanTest.ProvedExamples.provedFunction_spec)
 :::
 
 {docstring PILeanTest.ProvedExamples.provedFunction_spec}
@@ -145,7 +145,7 @@ tag := "proofs-data"
 tag := "proofs-graph"
 %%%
 
-:::figure PILeanTest.ProvedExamples.provedGraph (alt := "The numbers 1 to 12 as nodes in layers, 1 at the top, with an arrow from a to b whenever a is less than b and divides it: 23 arrows in all.") (links := PILeanTest.ProvedExamples.provedGraph_spec)
+:::figure PILeanTest.ProvedExamples.provedGraph (alt := "The numbers 1 to 12 as nodes in layers, 1 at the top. An arrow goes from a to b whenever a is less than b and divides it: 23 arrows in all.") (links := PILeanTest.ProvedExamples.provedGraph_spec)
 :::
 
 {docstring PILeanTest.ProvedExamples.provedGraph_spec}
@@ -155,7 +155,7 @@ tag := "proofs-graph"
 tag := "proofs-animation"
 %%%
 
-:::figure PILeanTest.ProvedExamples.provedClock (alt := "A dot going once round a circle in one second, in ten frames.") (links := PILeanTest.ProvedExamples.provedClock_spec) (width := "200px")
+:::figure PILeanTest.ProvedExamples.provedClock (alt := "A dot that goes once round a circle in one second, in ten frames.") (links := PILeanTest.ProvedExamples.provedClock_spec) (width := "200px")
 :::
 
 {docstring PILeanTest.ProvedExamples.provedClock_spec}

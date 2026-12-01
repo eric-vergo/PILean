@@ -75,7 +75,7 @@ def twoDisks : Plane.Figure where
       label "E" e .above |>.accent 2, label "−E" ⟨e.x, -e.y⟩ .below |>.accent 2]
 ```
 
-:::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right, with the vertical chord joining the two points where their circles cross, labelled E above and −E below, the centres labelled −1 and +1, and a grey curved arrow turning clockwise about the left centre.")
+:::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
 :::
 
 # Frames and Fitting
@@ -191,7 +191,7 @@ def lensFigure : Plane.Figure where
   ((e - ⟨-1, 0⟩).norm - 1.9).abs < 1e-12 && ((e - ⟨1, 0⟩).norm - 1.9).abs < 1e-12
 ```
 
-:::figure PILeanManual.PlaneGuide.lensFigure (alt := "Two outlined circles overlapping; the lens between them is tinted orange with a strong outline; a vertical chord joins the circles' crossings, its lower piece blue and labelled S1, its upper piece green and labelled S2, with a tick where they meet.")
+:::figure PILeanManual.PlaneGuide.lensFigure (alt := "Two outlined circles that overlap. The lens between them is tinted orange with a strong outline. A vertical chord joins the circles' crossings. Its lower piece is blue and labeled S1, and its upper piece is green and labeled S2. A tick marks where they meet.")
 :::
 
 # Checks and Automatic Placement
