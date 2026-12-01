@@ -8,6 +8,7 @@ import PILeanManual.GettingStarted
 import PILeanManual.Guide
 import PILeanManual.Trust
 import PILeanManual.Api
+import PILeanManual.Licences
 
 /-!
 # PILean's manual
@@ -50,5 +51,7 @@ text do not change.
 {include 1 PILeanManual.Trust}
 
 {include 1 PILeanManual.Api}
+
+{include 1 PILeanManual.Licences}
 
 {figure_list}
