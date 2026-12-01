@@ -238,7 +238,7 @@ only. Thus the motion does not use keys for the change between arrows, and it ha
 each state:
 
 ```lean
-/-- The centres `A` and `B` of the turns, faint, with their names. -/
+/-- The centers `A` and `B` of the turns, faint, with their names. -/
 def centresAB : Array Item :=
   #[Plane.Exact.point ((0, 0) : Q) |>.faint, Plane.Exact.label "A" ((0, 0) : Q) .below |>.faint,
     Plane.Exact.point ((0, 2) : Q) |>.faint, Plane.Exact.label "B" ((0, 2) : Q) .above |>.faint]

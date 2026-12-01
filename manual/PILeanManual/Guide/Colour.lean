@@ -139,7 +139,7 @@ of the page. Change the theme to see the other palette:
 
 ```lean
 open PILean.Canvas in
-/-- The series colours of a style, one swatch each, on the style's page colour. -/
+/-- The series colors of a style, one swatch each, on the style's page color. -/
 @[figure]
 def palette : PILeanManual.Drawing where
   width := 480

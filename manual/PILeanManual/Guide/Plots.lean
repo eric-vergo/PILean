@@ -95,7 +95,7 @@ def collatzSteps (n : Nat) : Nat := Id.run do
     k := k + 1
   return k
 
-/-- Collatz stopping times of 1 to 30, with markers and a labelled point. -/
+/-- Collatz stopping times of 1 to 30, with markers and a labeled point. -/
 @[figure]
 def collatz : Figure where
   title := "Collatz stopping times"
@@ -126,7 +126,7 @@ def uniforms (seed n : Nat) : Array Float := Id.run do
     out := out.push ((s >>> 11).toNat.toFloat / 9007199254740992.0)
   return out
 
-/-- Points scattered around a centre. -/
+/-- Points scattered around a center. -/
 def cloud (seed : Nat) (cx cy r : Float) : Array Point :=
   let u := uniforms seed 120
   (List.range 60).toArray.map fun i =>
@@ -596,7 +596,7 @@ plot on this page has labels.
 /-- One series, no axis labels. -/
 def unlabelled : Panel := { series := #[.line "a" #[⟨0, 0⟩, ⟨1, 1⟩]] }
 
-/-- Labelled axes, two series. -/
+/-- Labeled axes, two series. -/
 def twoSeries : Panel :=
   { x := { label := "t" }, y := { label := "u" },
     series := #[.line "a" #[⟨0, 0⟩, ⟨1, 1⟩], .line "b" #[⟨0, 1⟩, ⟨1, 0⟩]] }

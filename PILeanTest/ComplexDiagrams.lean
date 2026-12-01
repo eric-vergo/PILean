@@ -95,7 +95,7 @@ def fFloat (x y : Float) : Float × Float :=
   let den := cmul (z2.1 - 2 * x + 2, z2.2 - 2 * y) (x + 1.5, y)
   cdiv num den
 
-/-- `f` painted over the window of `rationalFigure` by domain colouring: an illustration, computed
+/-- `f` painted over the window of `rationalFigure` by domain coloring: an illustration, computed
 in floating point, with no theorem. -/
 @[figure illustration]
 def domainColouring : DomainColouring :=

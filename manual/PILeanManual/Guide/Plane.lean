@@ -56,7 +56,7 @@ metadata.
 
 ```lean
 /-- Two closed disks of radius `1.9` about `±1`, the chord where their boundaries meet (at
-`(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about the left centre. -/
+`(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about the left center. -/
 @[figure]
 def twoDisks : Plane.Figure where
   width := 480
@@ -153,7 +153,7 @@ lettering that the layout measured.
 
 ```lean
 /-- The lens of two disks as its own region, the chord between the circles' crossings in two role
-colours with labels beside its pieces, and a tick where the pieces meet. -/
+colors with labels beside its pieces, and a tick where the pieces meet. -/
 @[figure]
 def lensFigure : Plane.Figure where
   width := 480
