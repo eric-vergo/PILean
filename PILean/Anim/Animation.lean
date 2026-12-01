@@ -10,26 +10,29 @@ import PILean.Exact
 /-!
 # Animations
 
-One model for every animated output: a drawing as a function of time (`Animation.frame`), with a
+One model for all animated outputs: a drawing as a function of time (`Animation.frame`), with a
 frame rate, a duration and a loop setting. Frame `i` shows the drawing at `t = i / fps`, for
 `i < frameCount`.
 
-* **Animated PNG and GIF** draw every frame with the rasteriser (`FrameSeq.toApng`,
-  `FrameSeq.toGif`, which store only what changes from frame to frame).
-* **Animated SVG** uses declarative animation only (SMIL `animate` elements; no script). When
-  every frame has the same elements and attributes (only values change), the picture is written
-  once and each attribute that changes gets an `animate` with its values over time: the viewer
-  interpolates real attributes (path data with the same commands, coordinates, opacities)
-  linearly between keyframes, at most `svgKeyframes` of them; values that cannot be interpolated
-  change in steps. Otherwise every frame is written as its own group, shown in turn (frame
-  switching).
-* **Reduced motion.** Every animation has a poster frame (`Animation.poster`, the last frame by
-  default), as a still SVG or PNG (`posterSvg`, `posterPng`); the animated SVG contains it too,
-  shown instead of the motion when the viewer asks for reduced motion
-  (`prefers-reduced-motion: reduce`), by a style rule on the classes `pilean-motion-poster` and
-  `pilean-motion-live` (prefixed, so that the rule reaches nothing else in a page).
+* **Animated PNG and GIF** draw each frame with the rasterizer (`FrameSeq.toApng`,
+  `FrameSeq.toGif`). These writers store only what changes from frame to frame.
+* **Animated SVG** uses only declarative animation: SMIL `animate` elements, and no script.
+  There are two cases:
+  * All frames have the same elements and attributes, and only values change. Then the picture
+    is written one time, and each attribute that changes gets an `animate` with its values over
+    time. The viewer interpolates real attributes linearly between keyframes, at most
+    `svgKeyframes` of them. Real attributes are path data with the same commands, coordinates
+    and opacities. Values that cannot be interpolated change in steps.
+  * Otherwise, each frame is written as its own group, and the groups are shown in turn (frame
+    switching).
+* **Reduced motion.** Each animation has a poster frame (`Animation.poster`, by default the last
+  frame), as a still SVG or PNG (`posterSvg`, `posterPng`). The animated SVG contains the poster
+  too. The poster is shown instead of the motion when the viewer asks for reduced motion
+  (`prefers-reduced-motion: reduce`). A style rule on the classes `pilean-motion-poster` and
+  `pilean-motion-live` does this. The class names have a prefix, so that the rule has no effect
+  on other parts of a page.
 
-Everything is deterministic: the same animation gives the same bytes.
+All of this is deterministic: the same animation gives the same bytes.
 
 ## Main definitions
 
@@ -57,8 +60,8 @@ structure Animation where
   loops : Nat := 0
   /-- The drawing at a time in seconds, `0 ≤ t < duration`. -/
   frame : Float → Shape
-  /-- The time of the poster frame (the still shown for reduced motion); the last frame by
-  default. -/
+  /-- The time of the poster frame, the still shown for reduced motion. By default, it is the last
+  frame. -/
   posterTime : Option Float := none
   /-- The background under every frame. -/
   background : Rgba := ⟨255, 255, 255, 255⟩
@@ -73,8 +76,9 @@ structure Animation where
   srgb : Bool := false
   /-- Whether SVG text is drawn as shapes from `text`, the lettering raster frames show. -/
   textAsShapes : Bool := false
-  /-- Problems of the drawings a build reports (the layout checks of the figures the frames are
-  drawn from), as warnings, or as errors that stop the rendering when `problemsFail`. -/
+  /-- The problems that a build reports in the drawings, from the layout checks of the figures
+  that the frames are drawn from. They are warnings, or errors that stop the rendering when
+  `problemsFail`. -/
   problems : Unit → Array String := fun _ => #[]
   /-- Whether `problems` stop the animation from being rendered. -/
   problemsFail : Bool := false
@@ -98,7 +102,7 @@ def time (i : Nat) : Float := Exact.toFloat (a.exactTime i)
 /-- The poster frame's time. -/
 def poster : Float := a.posterTime.getD (a.time (a.frameCount - 1))
 
-/-- The colour space raster frames are composited in. -/
+/-- The color space that raster frames are composited in. -/
 def space : Raster.Space := if a.srgb then .srgb else .linear
 
 /-- The text mode of the SVG outputs. -/
@@ -132,8 +136,8 @@ def posterPng : Except Png.PngError ByteArray :=
 
 end Animation
 
-/-- Whether two node trees have the same shape: the same elements with the same attribute names
-in the same order, and the same text, at most `fuel` deep. -/
+/-- Whether two node trees have the same shape, at most `fuel` deep. That is, they have the same
+elements with the same attribute names in the same order, and the same text. -/
 def sameShape : Nat → Node → Node → Bool
   | 0, _, _ => false
   | _, .text a, .text b => a == b
@@ -155,8 +159,9 @@ def valuePieces (v : String) : Array (Bool × String) := Id.run do
   if !cur.isEmpty then out := out.push (num, cur)
   return out
 
-/-- Whether values can be interpolated: the same text between their numbers, and as many
-numbers (path data with the same commands, coordinate lists of one length, single numbers). -/
+/-- Whether values can be interpolated. That is, they have the same text between their numbers,
+and the same count of numbers. Examples are path data with the same commands, coordinate lists
+of one length, and single numbers. -/
 def interpolable (vs : Array String) : Bool :=
   match vs[0]? with
   | none => false
@@ -184,8 +189,9 @@ def framesInterpolable : Nat → Array Node → Bool
           | t => t)
     | _ => true
 
-/-- One tree whose changing attributes are animated, from the trees of the keyframes (all of the
-same shape) shown at `keyTimes` over `dur` seconds; `reps` is SMIL's `repeatCount`. -/
+/-- One tree whose changing attributes are animated, from the trees of the keyframes. All of the
+trees have the same shape, and they are shown at `keyTimes` over `dur` seconds. `reps` is the
+`repeatCount` of SMIL. -/
 def mergeFrames (fuel : Nat) (frames : Array Node) (keyTimes : String) (dur : String)
     (reps : String) : Node :=
   match fuel, frames[0]? with
@@ -239,16 +245,16 @@ def liveClass : String := "pilean-motion-live"
 
 /-- The style element that shows the poster (`posterClass`) instead of the motion (`liveClass`)
 under reduced motion. The moving picture is hidden (`visibility:hidden`) and made transparent
-(`opacity:0`), not taken out of the rendering: a browser that stops rendering a group
-(`display:none`) and renders it again can show it frozen until each of its animations next
-repeats. Hiding alone would not hide the frames of a frame-switching animation, which animate
-their own `visibility`; the transparency hides them. -/
+(`opacity:0`), but it stays in the rendering. A browser can stop the rendering of a group
+(`display:none`) and render it again. Such a browser can show the group frozen until each of its
+animations repeats again. The frames of a frame-switching animation animate their own
+`visibility`, so the hidden state alone does not hide them. The transparency hides them. -/
 def reducedMotionStyle : Node :=
   el "style" #[] #[.text ("." ++ posterClass ++ "{display:none}" ++
     "@media (prefers-reduced-motion: reduce){." ++ posterClass ++ "{display:inline}." ++
     liveClass ++ "{visibility:hidden;opacity:0}}")]
 
-/-- The element trees of the frames, as the animated SVG writes them: frame `i` is the drawing
+/-- The element trees of the frames, as the animated SVG writes them. Frame `i` is the drawing
 at the time `time i`, rendered with text mode `mode`. -/
 def frameTrees (mode : TextMode) : Array Node :=
   (List.range a.frameCount).toArray.map fun i => el "g" #[] (a.frame (a.time i) |>.render mode)

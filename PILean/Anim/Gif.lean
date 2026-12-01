@@ -9,35 +9,37 @@ import PILean.Anim.Quantize
 /-!
 # The GIF writer
 
-`FrameSeq.toGif` writes an animated GIF89a with one global colour table.
+`FrameSeq.toGif` writes an animated GIF89a with one global color table.
 
 ## Main definitions
 
-* `FrameSeq.toGif`: the GIF bytes of a frame sequence, optionally dithered.
+* `FrameSeq.toGif`: the GIF bytes of a frame sequence, with optional dithering.
 * `Anim.gifDelays`: delays in centiseconds, with the cumulative time kept exact.
 
 ## Implementation notes
 
-* Colours: `Quant.quantize` over all frames (exact when there are at most 256 colours, else
-  median cut); pixels with alpha below 128 are transparent, others opaque.
-* Delays: with `T(i)` the start time of frame `i` (the sum of the earlier delays), frame `i` is
-  shown for `round(100 * T(i + 1)) - round(100 * T(i))` centiseconds, so the cumulative time
-  never drifts. Browsers treat delays below 2 centiseconds as 10, so a delay is at least 2
-  (the cumulative rounding then continues from the time actually shown, which can run ahead of
-  the exact time by the amount raised), and at most 65535 (the largest the format holds).
-* Loops: `loops = 0` writes a `NETSCAPE2.0` extension with count 0 (forever); `loops = n ≥ 2`
-  writes count `n - 1` (the count is the number of repeats); `loops = 1` writes no extension.
-  The count must fit 16 bits.
-* Frame differencing: frames equal to the one before are merged into it (delays added). Every
-  later frame covers only the bounding box of the pixels that differ from the canvas it is drawn
-  on, with disposal "do not dispose". Inside the box, pixels that equal the canvas may be
-  written as the transparent index, which compresses better; the writer encodes both versions
-  and keeps the transparent one only if its LZW stream is strictly shorter, so the result is
-  never longer. A spare transparent index is added to the colour table for this when the colours
-  leave room (a sequence of one frame needs none).
-* If a frame makes a pixel transparent that was opaque before, the previous frame is disposed
-  to the background ("restore to background", disposal 2) and made to cover every opaque pixel,
-  so the canvas is empty when the frame is drawn.
+* Colors: `Quant.quantize` over all frames. It is exact when there are at most 256 colors, and
+  uses median cut if not. Pixels with alpha below 128 are transparent, and the others are opaque.
+* Delays: let `T(i)` be the start time of frame `i`, that is, the sum of the earlier delays.
+  Frame `i` is shown for `round(100 * T(i + 1)) - round(100 * T(i))` centiseconds. Thus the
+  cumulative time never drifts.
+  Browsers use 10 for a delay below 2 centiseconds, so a delay is at least 2. The cumulative
+  rounding then continues from the shown time, not from the exact time. This time can be ahead of the exact time
+  by the amount added. A delay is at most 65535, the largest value that the format holds.
+* Loops: `loops = 0` writes a `NETSCAPE2.0` extension with count 0 (forever). `loops = n ≥ 2`
+  writes count `n - 1`, because the count is the number of repeats. `loops = 1` writes no
+  extension. The count must fit in 16 bits.
+* Frame differencing: frames equal to the frame before are merged into it, and their delays are
+  added. Each later frame covers only the bounding box of the pixels that differ from the canvas
+  that it is drawn on. Its disposal is "do not dispose".
+  Inside the box, the writer can write the pixels that equal the canvas as the transparent index.
+  This often compresses better. The writer encodes the two versions. It keeps the transparent
+  version only if its LZW stream is strictly shorter, so the result is never longer.
+  For this, a spare transparent index is added to the color table when the colors leave room. A
+  sequence of one frame does not use it.
+* If a frame makes transparent a pixel that was opaque before, the previous frame is disposed to
+  the background ("restore to background", disposal 2). That previous frame is also made to cover
+  each opaque pixel. Thus the canvas is empty when the frame is drawn.
 * The first frame covers the whole canvas.
 
 ## References
@@ -47,8 +49,8 @@ import PILean.Anim.Quantize
 
 namespace PILean.Anim
 
-/-- The delays in centiseconds for delays given as fractions of seconds; see the module
-documentation. -/
+/-- The delays in centiseconds for delays given as fractions of seconds. The module documentation
+gives the details. -/
 def gifDelays (ds : Array (Nat × Nat)) : Array Nat := Id.run do
   let mut t : Nat × Nat := (0, 1)
   let mut shown := 0
@@ -99,9 +101,9 @@ end Anim
 namespace FrameSeq
 
 open Anim in
-/-- The GIF89a file for a frame sequence. With `dither`, colours are mapped by Floyd–Steinberg
-error diffusion (only matters if there are more than 256 colours). Fails with
-`AnimError.invalidInput` if `validate` does or the loop count exceeds 65536. -/
+/-- The GIF89a file for a frame sequence. With `dither`, Floyd–Steinberg error diffusion maps the
+colors. This has an effect only if there are more than 256 colors. The result is
+`AnimError.invalidInput` if `validate` fails or the loop count is more than 65536. -/
 def toGif (s : FrameSeq) (dither : Bool := false) : Except AnimError ByteArray := do
   let rgba ← s.rgbaFrames
   if s.loops > 65536 then throw (.invalidInput "loop count above 65536 in a GIF")

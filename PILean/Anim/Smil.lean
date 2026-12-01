@@ -8,41 +8,47 @@ import PILean.Anim.Timeline
 /-!
 # SMIL animations on a timeline
 
-Builders of SMIL animation elements (`Svg.Node`s) that follow a `Timeline`: a value for each key
-frame, held during the rests, eased during the moves, and carried round the loop by the seam.
-Every element they build has the same timing attributes (`smilTiming`): one duration, the same
-key times and `begin="0s"`, repeated indefinitely, so all the animations of a document run on one
-clock (`clockProblem?` checks a document for that). Under a crossfade the motion layer fades in
-at the start of the cycle and out at its end (`seamOpacity`), so the jump from the last key back
-to the first, where SMIL starts the next repetition, happens while nothing is visible; under a cut
-the picture jumps there.
+Builders of SMIL animation elements (`Svg.Node`s) that follow a `Timeline`. Each key frame has a
+value. The value is held during the rests, eased during the moves, and carried round the loop by
+the seam.
 
-An element is first a `Track`: its values at the segment boundaries, its key times (`times`) and
-one easing per segment (the segment's own: the step's easing for a move, the identity `0 0 1 1`
-for a rest or a fade, so a rest repeats a value and nothing moves). `Track.toNode` writes it;
-`PILean/Anim/SmilProofs.lean` proves what the arrays hold. A builder gives `none` for a timeline
-whose cycle is not longer than zero, which SMIL cannot express.
+All elements that the builders make have the same timing attributes (`smilTiming`). These are
+one duration, the same key times and `begin="0s"`, repeated indefinitely. Thus all the
+animations of a document run on one clock. `clockProblem?` checks a document for this.
 
-**The invariant.** These builders write no static `transform` attribute. A transform appears only
-as the animated value of an `animateTransform`, which `group` puts as the only animation inside a
-`g` with no attributes. Only `transform`, `opacity` and (for a morph between paths, inside the
-`path`) `d` are animated: never a colour, `fill-opacity` or any other attribute that a page's
-theme rules may restyle. `invariantProblem?` checks a tree against this.
+Under a crossfade, the motion layer fades in at the start of the cycle and out at its end
+(`seamOpacity`). SMIL starts the next repetition at the jump from the last key back to the
+first. Thus this jump occurs while nothing is visible. Under a cut, the picture jumps there.
 
-**Turns that follow each other.** An actor turned in several steps sits in one group per turn,
-the earliest turn innermost: each centre is then a point of the page, and the later turns carry
-the result of the earlier ones (`nest`). A label that stays upright turns back about its anchor by
-the whole angle so far (`uprightAngles`), inside the innermost group.
+An element is first a `Track`. A track has its values at the segment boundaries, its key times
+(`times`) and one easing for each segment. A move has the easing of its step. A rest or a fade
+has the identity `0 0 1 1`. Thus a rest repeats a value
+and nothing moves. `Track.toNode` writes the track. `PILean/Anim/SmilProofs.lean` proves what the
+arrays hold. A builder gives `none` for a timeline whose cycle is not longer than zero, because
+SMIL cannot express it.
+
+**The invariant.** These builders write no static `transform` attribute. A transform occurs only
+as the animated value of an `animateTransform`. `group` puts that element as the only animation
+inside a `g` with no attributes. Only `transform`, `opacity` and `d` are animated. The `d`
+attribute is animated only for a morph between paths, inside the `path`. The builders never
+animate a color, `fill-opacity`, or any other attribute that the theme rules of a page can
+restyle. `invariantProblem?` checks a tree against this invariant.
+
+**Turns that follow each other.** An actor turned in more than one step is in one group for each
+turn, with the earliest turn innermost. Thus each center is a point of the page, and the later
+turns carry the result of the earlier turns (`nest`). A label that stays upright turns back
+about its anchor by the whole angle up to that time (`uprightAngles`). It does this inside the
+innermost group.
 
 **Boundaries that coincide.** A segment of length zero gives two equal key times in a row.
-`Options.gap` keeps consecutive key times apart: when it is above zero (the default), a time too
-close to the one before it is moved later and then one too close to the one after it earlier, so
-that the key times increase strictly from `0` to `1`; when it is zero, the key times are written
-as they are.
+`Options.gap` keeps consecutive key times apart. When the gap is above zero (the default), a
+time too near the time before it is moved later. Then a time too near the time after it is moved
+earlier. Thus the key times increase strictly from `0` to `1`. When the gap is zero, the key
+times are written as they are.
 
-`valueAt` evaluates an animation element at a time as SMIL defines it, and refuses what a browser
-would refuse, for tests that compare what a document shows with what was meant, without a
-browser.
+`valueAt` evaluates an animation element at a time, as SMIL defines it. It refuses what a
+browser refuses. This is for tests that compare what a document shows with what was intended,
+without a browser.
 
 ## Main definitions
 
@@ -53,8 +59,8 @@ browser.
 
 ## References
 
-* SMIL 3.0, section 5.4 ("Animation function calculation"); SVG 1.1 (Second Edition), section 19
-  ("Animation").
+* SMIL 3.0, section 5.4 ("Animation function calculation").
+* SVG 1.1 (Second Edition), section 19 ("Animation").
 -/
 
 namespace PILean.Anim
@@ -67,18 +73,19 @@ open Svg Timeline
 
 /-- How the timing of the animations is written. -/
 structure Options where
-  /-- The least distance between two consecutive key times, as a fraction of the cycle (raised to
-  `minGap` when it is above zero, and lowered to `1 / (2 m)` for `m` intervals); `0` writes equal
-  key times for a segment of length zero. -/
+  /-- The least distance between two consecutive key times, as a fraction of the cycle. It is
+  raised to `minGap` when it is above zero, and lowered to `1 / (2 m)` for `m` intervals. `0`
+  writes equal key times for a segment of length zero. -/
   gap : Rat := 1 / 10000
   deriving Inhabited, Repr
 
-/-- The least gap above zero: `10⁻⁷` of the cycle, ten units of the eighth decimal that key times
-are written to, so that two consecutive key times never print alike. -/
+/-- The least gap above zero: `10⁻⁷` of the cycle. This is ten units of the eighth decimal, to
+which key times are written. Thus two consecutive key times never print the same. -/
 def minGap : Rat := 1 / 10000000
 
-/-- The gap used for `m` intervals: `0` for a gap of at most zero, otherwise the gap raised to
-`minGap` and lowered to `1 / (2 m)`, so that `m` gaps take at most half of the cycle. -/
+/-- The gap used for `m` intervals. It is `0` for a gap of at most zero. If not, it is the gap
+raised to `minGap` and lowered to `1 / (2 m)`, so that `m` gaps take at most half of the cycle.
+-/
 def effectiveGap (gap : Rat) (m : Nat) : Rat :=
   if gap ≤ 0 then 0 else min (max gap minGap) (1 / (2 * m))
 
@@ -89,7 +96,7 @@ def pushUp (g : Rat) : Rat → List Rat → List Rat
   | _, [x] => [x]
   | prev, x :: y :: r => max x (prev + g) :: pushUp g (max x (prev + g)) (y :: r)
 
-/-- The times, each at most the one after it minus `g`; the last is kept. -/
+/-- The times, each at most the time after it minus `g`. The last time is kept. -/
 def pullDown (g : Rat) : List Rat → List Rat
   | [] => []
   | x :: rest =>
@@ -97,11 +104,12 @@ def pullDown (g : Rat) : List Rat → List Rat
     | [] => [x]
     | y :: r => min x (y - g) :: y :: r
 
-/-- The times with consecutive ones at least `g` apart: those too close to the one before them
-moved later (all but the first and the last), then those too close to the one after them moved
-earlier (all but the last). From non-decreasing times from `0` to `1`, with `m g ≤ 1` for `m`
-intervals, this gives times from `0` to `1` each at least `g` after the one before it
-(`PILean/Anim/SmilProofs.lean`); a time moves only when a neighbour is closer than `g`. -/
+/-- The times, with consecutive times at least `g` apart. First, the times too near the time
+before them are moved later (all but the first and the last). Then the times too near the time
+after them are moved earlier (all but the last). Let the input be non-decreasing times from `0`
+to `1`, with `m g ≤ 1` for `m` intervals. Then the result is times from `0` to `1`, each at
+least `g` after the time before it (`PILean/Anim/SmilProofs.lean`). A time moves only when a
+neighbor is nearer than `g`. -/
 def spreadList (g : Rat) : List Rat → List Rat
   | [] => []
   | t :: ts => pullDown g (t :: pushUp g t ts)
@@ -114,18 +122,18 @@ def times (tl : Timeline) (o : Options := {}) : Array Rat :=
 /-- A fraction of the cycle as text, to eight decimals. -/
 def timeText (r : Rat) : String := fmtNum (Exact.toFloat r) 8
 
-/-- A cycle as a clock value, in seconds to six decimals (`fmtNum`): a function of the exact cycle,
-so every element of one timeline, and of any timeline with the same cycle, writes the same text. A
-cycle that is not a whole number of microseconds is written within half a microsecond, which
-changes the speed of the whole picture by that fraction and nothing else, because every element
-uses the same text. -/
+/-- A cycle as a clock value, in seconds to six decimals (`fmtNum`). It is a function of the
+exact cycle. Thus each element of one timeline, and of all timelines with the same cycle, writes
+the same text. A cycle that is not a whole number of microseconds is written with an error of at
+most half a microsecond. This changes the speed of the whole picture by that fraction and
+nothing else, because each element uses the same text. -/
 def durText (cycle : Rat) : String := fmtNum (Exact.toFloat cycle) 6 ++ "s"
 
-/-- An easing as the text of one `keySplines` entry, `x₁ y₁ x₂ y₂`, each to six decimals (the part
-of an easing in a divided step, `Easing.part`, needs them: measured over thirteen curves on every
-part between two hundredths of a step, at six a turn stays within `2.85e-6` of its change from its
-eased angle, at four it would be off by up to about `7.5e-5`; `docs/DESIGN.md`, "Timelines and
-SMIL motions"). -/
+/-- An easing as the text of one `keySplines` entry, `x₁ y₁ x₂ y₂`, each to six decimals. The
+part of an easing in a divided step (`Easing.part`) must have six decimals. This was measured
+over thirteen curves, on each part between two hundredths of a step. At six decimals, a turn
+stays at most `2.85e-6` from its change from its eased angle. At four decimals, the error is up
+to about `7.5e-5`. `docs/DESIGN.md`, "Timelines and SMIL motions", gives the details. -/
 def splineText (e : Easing) : String :=
   let (x₁, y₁, x₂, y₂) := e.controls
   s!"{fmtNum x₁ 6} {fmtNum y₁ 6} {fmtNum x₂ 6} {fmtNum y₂ 6}"
@@ -143,8 +151,8 @@ def smilTiming (tl : Timeline) (o : Options := {}) : Array (String × String) :=
 
 /-! ### Tracks -/
 
-/-- An animation element before it is written: its name, its own attributes, its values at the
-boundaries, its key times and the easing of each interval, and the cycle. -/
+/-- An animation element before it is written. It has its name, its own attributes, its values
+at the boundaries, its key times, the easing of each interval, and the cycle. -/
 structure Track where
   /-- The element's name. -/
   tag : String
@@ -172,8 +180,8 @@ def track (tag : String) (head : Array (String × String)) (tl : Timeline) (valu
   { tag, head, values, times := times tl o, splines := tl.segments.map (·.easing),
     cycle := tl.cycle }
 
-/-- The track as an element, or `none` when the cycle is not longer than zero, when there are no
-values, or when a value contains `;` (which would split it in two). -/
+/-- The track as an element. The result is `none` in these cases: the cycle is not longer than
+zero, there are no values, or a value contains `;`. A `;` splits a value in two. -/
 def emit (t : Track) : Option Node :=
   if t.cycle ≤ 0 || t.values.isEmpty || t.values.any (·.contains ';') then none
   else some t.toNode
@@ -186,8 +194,8 @@ def endKeys (last : Nat) : SegKind → Nat × Nat
   | .seamIn => (0, 0)
   | .seamOut => (last, last)
 
-/-- The key shown at each boundary of the timeline: at the start of the first segment, then at the
-end of each segment (one more than the segments). -/
+/-- The key shown at each boundary of the timeline: at the start of the first segment, then at
+the end of each segment. There is one more key than segments. -/
 def boundaryKeys (tl : Timeline) : Array Nat :=
   match tl.segments[0]? with
   | none => #[]
@@ -199,8 +207,8 @@ def boundaryKeys (tl : Timeline) : Array Nat :=
 def keyValues (tl : Timeline) (valueOf : Nat → String) : Array String :=
   (boundaryKeys tl).map valueOf
 
-/-- The opacity of the motion layer at each boundary: `0` at the start of a fade in and at the end
-of a fade out, `1` elsewhere. -/
+/-- The opacity of the motion layer at each boundary. It is `0` at the start of a fade in and at
+the end of a fade out, and `1` elsewhere. -/
 def seamLevels (tl : Timeline) : Array Float :=
   match tl.segments[0]? with
   | none => #[]
@@ -216,9 +224,9 @@ def rotateTrack (tl : Timeline) (angleAt : Nat → Float) (cx cy : Float) (o : O
   track "animateTransform" #[("attributeName", "transform"), ("type", "rotate")] tl
     (keyValues tl fun k => s!"{fmtNum (angleAt k) 4} {fmtNum cx 3} {fmtNum cy 3}") o
 
-/-- A turn: the rotation by `angleAt k` degrees about `(cx, cy)` in key `k`, written as the values
-`θ cx cy` of an `animateTransform` of type `rotate`. Put it in its own group (`group`); for turns
-about several centres, see `nest`. -/
+/-- A turn: the rotation by `angleAt k` degrees about `(cx, cy)` in key `k`. It is written as the
+values `θ cx cy` of an `animateTransform` of type `rotate`. Put it in its own group (`group`).
+For turns about more than one center, see `nest`. -/
 def animateRotate (tl : Timeline) (angleAt : Nat → Float) (cx cy : Float) (o : Options := {}) :
     Option Node :=
   emit (rotateTrack tl angleAt cx cy o)
@@ -247,8 +255,9 @@ def animateOpacity (tl : Timeline) (opacityAt : Nat → Float) (o : Options := {
 def morphTrack (tl : Timeline) (pathAt : Nat → String) (o : Options := {}) : Track :=
   track "animate" #[("attributeName", "d")] tl (keyValues tl pathAt) o
 
-/-- A morph: the path data `pathAt k` in key `k`, or `none` when the paths cannot be interpolated
-(they differ in their commands or in the number of their coordinates, `interpolable`). -/
+/-- A morph: the path data `pathAt k` in key `k`. The result is `none` when the paths cannot be
+interpolated (`interpolable`). That is, they differ in their commands or in the number of their
+coordinates. -/
 def animateD (tl : Timeline) (pathAt : Nat → String) (o : Options := {}) : Option Node :=
   if interpolable (keyValues tl pathAt) then emit (morphTrack tl pathAt o) else none
 
@@ -256,20 +265,21 @@ def animateD (tl : Timeline) (pathAt : Nat → String) (o : Options := {}) : Opt
 def seamTrack (tl : Timeline) (o : Options := {}) : Track :=
   track "animate" #[("attributeName", "opacity")] tl ((seamLevels tl).map (fmtNum · 4)) o
 
-/-- The opacity of the motion layer under a crossfade: `0` at the start of the fade in and at the
-end of the fade out, `1` at every other boundary; `none` when the timeline has no fades (a cut). -/
+/-- The opacity of the motion layer under a crossfade. It is `0` at the start of the fade in and
+at the end of the fade out, and `1` at each other boundary. The result is `none` when the
+timeline has no fades (a cut). -/
 def seamOpacity (tl : Timeline) (o : Options := {}) : Option Node :=
   if tl.segments.any (fun s => s.kind = .seamIn || s.kind = .seamOut) then emit (seamTrack tl o)
   else none
 
-/-- The animation `anim` inside a `g` with no attributes, before the children it moves. An
-`animateTransform` turns its own group's content; for an actor turned in several steps, the
-earliest turn is the innermost group (`nest`). -/
+/-- The animation `anim` inside a `g` with no attributes, before the children that it moves. An
+`animateTransform` turns the content of its own group. For an actor turned in more than one
+step, the earliest turn is the innermost group (`nest`). -/
 def group (anim : Node) (children : Array Node) : Node := el "g" #[] (#[anim] ++ children)
 
 /-- The angle in degrees after each key of an actor that turns by `turns[j]` of a full turn in
-step `j` (`0` in the steps where it does not turn; missing steps count as `0`): the exact sum of
-the turns before key `k`, times 360, converted to `Float`. -/
+step `j`. The turn is `0` in the steps where the actor does not turn, and missing steps count as
+`0`. The angle is the exact sum of the turns before key `k`, times 360, converted to `Float`. -/
 def turnAngles (turns : Array Rat) (k : Nat) : Float :=
   Exact.toFloat (360 * (turns.toList.take k).foldr (· + ·) 0)
 
@@ -284,9 +294,10 @@ after it. -/
 def stepAngles (j : Nat) (q : Rat) (k : Nat) : Float :=
   if k ≤ j then 0 else Exact.toFloat (360 * q)
 
-/-- The children turned by `turns` in order of time, each a centre and its angles at the keys: one
-group per turn, the earliest innermost, so that each centre is a point of the page and each turn
-moves the result of the turns before it. `none` when a turn cannot be written (`animateRotate`). -/
+/-- The children turned by `turns` in order of time. Each turn is a center and its angles at the
+keys. There is one group for each turn, with the earliest turn innermost. Thus each center is a
+point of the page, and each turn moves the result of the turns before it. The result is `none`
+when a turn cannot be written (`animateRotate`). -/
 def nest (tl : Timeline) (turns : List (Float × Float × (Nat → Float))) (children : Array Node)
     (o : Options := {}) : Option Node :=
   turns.foldlM (init := el "g" #[] children) fun inner (cx, cy, angleAt) =>
@@ -306,12 +317,18 @@ def isAnimation (name : String) : Bool :=
   name == "animateTransform" || name == "animate" || name == "set" || name == "animateMotion" ||
     name == "animateColor"
 
-/-- The first way the tree breaks the invariant (see the module docstring), at most `fuel` deep:
-a static `transform`, `gradientTransform` or `patternTransform` attribute, or a `style` attribute
-that mentions `transform`; an `additive` or `accumulate` attribute; an animation element other than
-`animate` and `animateTransform`; an animated attribute other than `transform`, `opacity` and `d`;
-an `animateTransform` of anything but `transform`, or not the only one inside a `g` with no
-attributes; an `animate` of `transform`, or of `d` outside a `path`. -/
+/-- The first way in which the tree breaks the invariant (see the module docstring), at most
+`fuel` deep. These are the ways:
+
+* a static `transform`, `gradientTransform` or `patternTransform` attribute, or a `style`
+  attribute that mentions `transform`
+* an `additive` or `accumulate` attribute
+* an animation element other than `animate` and `animateTransform`
+* an animated attribute other than `transform`, `opacity` and `d`
+* an `animateTransform` of an attribute other than `transform`, or one that is not the only one
+  inside a `g` with no attributes
+* an `animate` of `transform`, or of `d` outside a `path`.
+-/
 def invariantProblem? : Nat → Node → Option String
   | 0, _ => some "the tree is too deep"
   | _, .text _ => none
@@ -357,9 +374,9 @@ def clocks : Nat → Node → Array (List (Option String))
     let own := if isAnimation name then #[clockAttributes.map (attr? attrs ·)] else #[]
     children.foldl (fun acc c => acc ++ clocks fuel c) own
 
-/-- The first reason the animations of the tree (at most 256 deep) do not all run on one clock:
-an animation element without `dur`, `begin`, `keyTimes`, `calcMode` or `repeatCount`, or two that
-differ in one of them. -/
+/-- The first reason why the animations of the tree (at most 256 deep) do not all run on one
+clock. Either an animation element has no `dur`, `begin`, `keyTimes`, `calcMode` or
+`repeatCount`, or two animation elements differ in one of them. -/
 def clockProblem? (root : Node) : Option String :=
   let cs := clocks 256 root
   if cs.any (·.any (·.isNone)) then
@@ -370,7 +387,7 @@ def clockProblem? (root : Node) : Option String :=
       if rest.all (· == c) then none
       else some "two animations on different clocks (dur, begin, keyTimes, calcMode or repeatCount)"
 
-/-! ### Evaluating an animation -/
+/-! ### Evaluation of an animation -/
 
 /-- The numbers of a value, in order (path data, a list of coordinates, a single number). -/
 def numbers (v : String) : Array Float :=
@@ -398,19 +415,31 @@ def entries (s : String) : Array String :=
 /-- Whether the numbers do not decrease. -/
 def sorted (xs : Array Float) : Bool := (xs.toList.zip xs.toList.tail).all fun (a, b) => a ≤ b
 
-/-- The value of the animation element `n` at the time `t` (in seconds from its begin, `0 ≤ t`) as
-its numbers, as SMIL computes it with the element repeated indefinitely: the time within the
-repetition as a fraction of `dur`; for `calcMode` `discrete` the value of the last key time at or
-before it; for `linear` and `spline` the interval of key times that contains it, the fraction of
-that interval passed (through the interval's `keySplines` entry for `spline`) and the values at
-its ends interpolated number by number. Without `keyTimes` the values are evenly spaced.
+/-- The value of the animation element `n` at the time `t`, as its numbers. The time is in
+seconds from its begin, with `0 ≤ t`. SMIL computes the value with the element repeated
+indefinitely, in these steps:
 
-It gives `none` for what SMIL makes an error, so that a value here means a browser animates the
-element: `dur` not a clock value longer than zero; key times that do not start at `0`, decrease,
-or (for `linear` and `spline`) do not end at `1`, or whose count is not that of the values; for
-`spline`, a count of `keySplines` other than one less than the values, or an entry that is not four
-numbers in `[0, 1]`; values with different numbers of numbers; a negative time; a `calcMode` other
-than these three. -/
+* Take the time in the repetition as a fraction of `dur`.
+* For `calcMode` `discrete`, the value is the value of the last key time at or before it.
+* For `linear` and `spline`, find the interval of key times that contains it. Find the fraction
+  of that interval that has passed, through the `keySplines` entry of the interval for `spline`.
+  Interpolate the values at the ends of the interval, number by number.
+
+Without `keyTimes`, the values are evenly spaced.
+
+The result is `none` for what SMIL makes an error. Thus a value here means that a browser
+animates the element. These are the errors:
+
+* `dur` is not a clock value longer than zero.
+* The key times do not start at `0`, or they decrease.
+* For `linear` and `spline`, the key times do not end at `1`.
+* The count of key times is not the count of the values.
+* For `spline`, the count of `keySplines` is not one less than the count of values.
+* For `spline`, an entry of `keySplines` is not four numbers in `[0, 1]`.
+* The values have different numbers of numbers.
+* The time is negative.
+* The `calcMode` is not one of these three.
+-/
 def valueAt (n : Node) (t : Float) : Option (Array Float) := do
   let .element _ attrs _ := n | none
   let values := (entries ((attr? attrs "values").getD "")).map numbers

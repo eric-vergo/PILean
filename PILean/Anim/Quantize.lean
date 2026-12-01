@@ -7,32 +7,35 @@ import Std.Data.HashMap
 import PILean.Sort
 
 /-!
-# Palette quantisation
+# Palette quantization
 
-One palette for all frames of a GIF: the exact colours when there are at most 256 of them, else
-median cut, and the mapping of pixels to palette indices, optionally with error diffusion.
+One palette for all frames of a GIF. It holds the exact colors when there are at most 256 of
+them, and uses median cut if not. The module also maps pixels to palette indices, with optional
+error diffusion.
 
 ## Main definitions
 
-* `Quant.Palette`: the colours and the index reserved for transparency, if any.
+* `Quant.Palette`: the colors and the index kept for transparency, if there is one.
 * `Quant.quantize`: the palette of a list of RGBA frames.
-* `Quant.indexFrame`: a frame's pixels as palette indices (`Quant.Cache` memoises the nearest
-  colour).
+* `Quant.indexFrame`: the pixels of a frame as palette indices. `Quant.Cache` memoizes the
+  nearest color.
 
 ## Implementation notes
 
-* A pixel with alpha below 128 is transparent; any other pixel is opaque with its colour. If any
-  pixel is transparent, one palette entry (the last one, at index `colors.size`) is kept for it
-  and the colours are at most 255.
-* The colours are the distinct opaque colours, in order of their packed value `r·65536 + g·256
-  + b`, when there are at most as many as fit; otherwise median cut: the box with the largest
-  population times widest channel range is split at the median pixel along that channel (boxes
-  are sorted by channel value, then packed value), until there are as many boxes as colours fit;
-  each entry is the rounded population-weighted mean of its box. Everything is deterministic.
-* Nearest colour: smallest squared distance in RGB, the lowest index on ties.
-* Dithering is Floyd–Steinberg with the usual weights 7, 3, 5, 1 over 16, scanning every row left
-  to right (not serpentine). Errors are integers scaled by 16 and rounded by an arithmetic
-  shift, so the output is identical on every machine; transparent pixels neither take nor give
+* A pixel with alpha below 128 is transparent. All other pixels are opaque with their color. If
+  a pixel is transparent, one palette entry (the last one, at index `colors.size`) is kept for
+  it, and the colors are at most 255.
+* When there are at most as many distinct opaque colors as fit, the colors are these colors.
+  They are in the order of their packed value `r·65536 + g·256 + b`.
+* If not, median cut makes the colors. The box with the largest product of population and widest
+  channel range is split at the median pixel along that channel. For the split, the colors of
+  the box are sorted by channel value, then by packed value. This continues until there are as
+  many boxes as colors fit. Each entry is the rounded population-weighted mean of its box. All of
+  this is deterministic.
+* Nearest color: the smallest squared distance in RGB, and the lowest index on ties.
+* Dithering is Floyd–Steinberg with the usual weights 7, 3, 5, 1 over 16. It scans each row from
+  left to right (not serpentine). Errors are integers scaled by 16 and rounded by an arithmetic
+  shift. Thus the output is the same on all machines. Transparent pixels do not take or give
   error.
 
 ## References
@@ -44,36 +47,36 @@ median cut, and the mapping of pixels to palette indices, optionally with error 
 
 namespace PILean.Anim.Quant
 
-/-- The palette: opaque colours as packed `r·65536 + g·256 + b`, and whether an entry at index
+/-- The palette: opaque colors as packed `r·65536 + g·256 + b`, and whether an entry at index
 `colors.size` stands for transparency. -/
 structure Palette where
-  /-- The colours, packed. -/
+  /-- The colors, packed. -/
   colors : Array UInt32
   /-- Whether an entry at index `colors.size` is reserved for transparent pixels. -/
   hasTransparent : Bool
-  /-- Whether the palette holds every colour of the input exactly. -/
+  /-- Whether the palette holds each color of the input exactly. -/
   exact : Bool
 
-/-- The number of entries including the transparent one. -/
+/-- The number of entries, with the transparent entry included. -/
 def Palette.size (p : Palette) : Nat := p.colors.size + if p.hasTransparent then 1 else 0
 
-/-- The packed colour of three channels. -/
+/-- The packed color of three channels. -/
 def pack (r g b : Nat) : UInt32 := (r.toUInt32 <<< 16) ||| (g.toUInt32 <<< 8) ||| b.toUInt32
 
-/-- Channel `k` (0 red, 1 green, 2 blue) of a packed colour. -/
+/-- Channel `k` (0 red, 1 green, 2 blue) of a packed color. -/
 def chan (c : UInt32) (k : Nat) : Nat :=
   match k with
   | 0 => (c >>> 16).toNat &&& 255
   | 1 => (c >>> 8).toNat &&& 255
   | _ => c.toNat &&& 255
 
-/-- The squared RGB distance between a colour and `(r, g, b)`. -/
+/-- The squared RGB distance between a color and `(r, g, b)`. -/
 def dist2 (c : UInt32) (r g b : Nat) : Nat :=
   let d := fun (k v : Nat) => (Int.natAbs ((chan c k : Int) - v)) ^ 2
   d 0 r + d 1 g + d 2 b
 
-/-- The index of the palette colour nearest to `(r, g, b)` (the lowest on ties); 0 if the
-palette has no colours. -/
+/-- The index of the palette color nearest to `(r, g, b)` (the lowest on ties). The result is 0
+if the palette has no colors. -/
 def Palette.nearest (p : Palette) (r g b : Nat) : Nat := Id.run do
   let mut best := 0
   let mut bestD := 3 * 255 * 255 + 1
@@ -84,9 +87,9 @@ def Palette.nearest (p : Palette) (r g b : Nat) : Nat := Id.run do
       bestD := d
   return best
 
-/-- A box of colours (packed, with their pixel counts) with its statistics. -/
+/-- A box of colors (packed, with their pixel counts) with its statistics. -/
 structure Box where
-  /-- The colours with their counts. -/
+  /-- The colors with their counts. -/
   items : Array (UInt32 × Nat)
   /-- Total count. -/
   pop : Nat
@@ -114,13 +117,13 @@ def Box.ofItems (items : Array (UInt32 × Nat)) : Box := Id.run do
       range := r
   return { items, pop, ch, range }
 
-/-- The rounded population-weighted mean colour of a box. -/
+/-- The rounded population-weighted mean color of a box. -/
 def Box.mean (b : Box) : UInt32 :=
   let s := fun (k : Nat) => b.items.foldl (fun a (c, n) => a + n * chan c k) 0
   let m := fun (k : Nat) => (s k * 2 + b.pop) / (2 * b.pop)
   pack (m 0) (m 1) (m 2)
 
-/-- Splits a box with at least two colours at the median pixel along its widest channel. -/
+/-- Splits a box with at least two colors at the median pixel along its widest channel. -/
 def Box.split (b : Box) : Box × Box := Id.run do
   let sorted := b.items.sortStable fun x y =>
     let cx := chan x.1 b.ch
@@ -136,7 +139,7 @@ def Box.split (b : Box) : Box × Box := Id.run do
   let c := min (max cut 1) (sorted.size - 1)
   return (Box.ofItems (sorted.extract 0 c), Box.ofItems (sorted.extract c sorted.size))
 
-/-- Median cut of weighted colours into at most `cap` entries. -/
+/-- Median cut of weighted colors into at most `cap` entries. -/
 def medianCut (items : Array (UInt32 × Nat)) (cap : Nat) : Array UInt32 := Id.run do
   let mut boxes : Array Box := #[Box.ofItems items]
   for _ in [0:cap] do
@@ -170,10 +173,10 @@ def quantize (frames : Array ByteArray) (maxColors : Nat := 256) : Palette := Id
     return { colors := items.map (·.1), hasTransparent := transparent, exact := true }
   return { colors := medianCut items cap, hasTransparent := transparent, exact := false }
 
-/-- The memo of nearest palette indices by packed colour. -/
+/-- The memo of nearest palette indices by packed color. -/
 abbrev Cache := Std.HashMap UInt32 Nat
 
-/-- The index of the palette entry for `(r, g, b)`, using and extending the cache. -/
+/-- The index of the palette entry for `(r, g, b)`. It uses the cache and extends it. -/
 def lookup (p : Palette) (cache : Cache) (r g b : Nat) : Nat × Cache :=
   let key := pack r g b
   match cache[key]? with
@@ -185,7 +188,7 @@ def lookup (p : Palette) (cache : Cache) (r g b : Nat) : Nat × Cache :=
 /-- The clamp of an integer to the range 0 to 255. -/
 def clamp8 (v : Int) : Nat := if v < 0 then 0 else if v > 255 then 255 else v.toNat
 
-/-- The palette indices of an RGBA frame `w × h`; with `dither` by Floyd–Steinberg error
+/-- The palette indices of an RGBA frame `w × h`. With `dither`, it uses Floyd–Steinberg error
 diffusion. Returns the indices and the extended cache. -/
 def indexFrame (p : Palette) (cache : Cache) (f : ByteArray) (w h : Nat) (dither : Bool) :
     ByteArray × Cache := Id.run do

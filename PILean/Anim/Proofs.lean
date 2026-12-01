@@ -9,16 +9,21 @@ import PILean.Anim.Animation
 
 Frame `i` of an animation is the drawing at the time `i / fps`.
 
-* `time_eq_exactTime`: the time the writers pass to the drawing function, `Animation.time i`, is
-  the `Float` conversion (`Exact.toFloat`) of the exact rational `Animation.exactTime i = i / fps`.
-* `frameSeq_size`, `frameSeq_getElem`: the frame sequence that the animated PNG and GIF writers
-  receive has `frameCount` frames, and frame `i` is `Animation.image i`, the rasterised drawing
+* `time_eq_exactTime`: the writers give the time `Animation.time i` to the drawing function.
+  This time is the `Float` conversion (`Exact.toFloat`) of the exact rational
+  `Animation.exactTime i = i / fps`.
+* `frameSeq_size`, `frameSeq_getElem`: the animated PNG and GIF writers receive a frame sequence
+  with `frameCount` frames. Frame `i` is `Animation.image i`, the rasterized drawing
   `a.frame (a.time i)`.
 * `frameTrees_size`, `frameTrees_getElem`: the same for the element trees of the animated SVG.
 
-Not proved: `frameCount` (a rounding of the `Float` duration times the frame rate), the
-rasteriser's output for a drawing, and the viewer's interpolation between keyframes in the
-animated SVG. Axioms: `propext`, `Classical.choice`, `Quot.sound` only.
+These items are not proved:
+
+* `frameCount`, a rounding of the `Float` duration times the frame rate
+* the output of the rasterizer for a drawing
+* the interpolation of the viewer between keyframes in the animated SVG.
+
+Axioms: `propext`, `Classical.choice`, `Quot.sound` only.
 -/
 
 namespace PILean
@@ -44,8 +49,8 @@ theorem exactTime_succ (i : Nat) :
   push_cast
   grind
 
-/-- Frame `i` is the rasterised drawing at the time `time i`, composited in the animation's colour
-space. -/
+/-- Frame `i` is the rasterized drawing at the time `time i`, composited in the color space of
+the animation. -/
 theorem image_eq (i : Nat) :
     a.image i = (a.frame (a.time i)).toImage a.width a.height a.text a.background a.space := rfl
 

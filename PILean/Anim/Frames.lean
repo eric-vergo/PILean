@@ -8,26 +8,27 @@ import PILean.Image.Basic
 # Frame sequences
 
 The input of the animated-image writers (`FrameSeq.toApng`, `FrameSeq.toGif`) and the output of
-the readers (`Anim.readApng`, `Anim.readGif`): a list of equally sized RGBA frames with a delay
-each, and the pieces both formats share (errors, reader caps, rational delays, bounding boxes of
-differences).
+the readers (`Anim.readApng`, `Anim.readGif`). A frame sequence is a list of RGBA frames of equal
+size, each with a delay. The module also has the parts that the two formats share: errors,
+reader caps, rational delays, and bounding boxes of differences.
 
 ## Main definitions
 
 * `FrameSeq`: width, height, frames, delays as `(numerator, denominator)` seconds, loop count.
-* `Anim.AnimError`, `Anim.Limits`: why writing or reading failed; the caps of the readers.
-* `FrameSeq.validate`, `FrameSeq.rgbaFrames`: the checks the writers make and the frames as
+* `Anim.AnimError`, `Anim.Limits`: the reason for a failure of a writer or a reader, and the caps
+  of the readers.
+* `FrameSeq.validate`, `FrameSeq.rgbaFrames`: the checks that the writers make, and the frames as
   RGBA samples.
-* `Anim.reduceFrac`, `Anim.addFrac`, `Anim.fitFrac`: delays as reduced fractions, added, and
-  approximated by fractions that fit 16 bits.
-* `Anim.mergeEqual`: equal neighbouring frames merged, their delays added.
-* `Anim.Rect`, `Anim.diffRect`, `Anim.cropBytes`: the bounding box of what changed between two
-  frames and the samples inside a box.
+* `Anim.reduceFrac`, `Anim.addFrac`, `Anim.fitFrac`: delays as reduced fractions, the sum of
+  delays, and approximations by fractions that fit in 16 bits.
+* `Anim.mergeEqual`: equal neighboring frames merged, with their delays added.
+* `Anim.Rect`, `Anim.diffRect`, `Anim.cropBytes`: the bounding box of the changes between two
+  frames, and the samples inside a box.
 
 ## Implementation notes
 
-All indexing goes through total accessors (`Png.byteAt`, `Png.setByte`), so no function here can
-panic, whatever the sizes of the data it is given.
+All indexing goes through total accessors (`Png.byteAt`, `Png.setByte`). Thus no function here
+can panic, for all sizes of the data that it gets.
 -/
 
 namespace PILean
@@ -42,9 +43,9 @@ inductive AnimError where
   | malformed (msg : String)
   /-- The data being read is larger than the caller's `Limits`. -/
   | tooLarge (msg : String)
-  /-- The data ends before the format says it should. -/
+  /-- The data ends before the end that the format gives. -/
   | truncated
-  /-- A feature the codec does not provide. -/
+  /-- A feature that the codec does not supply. -/
   | unsupported (msg : String)
 deriving Repr, BEq, Inhabited
 
@@ -86,9 +87,9 @@ def closerFrac (n d p q p' q' : Nat) : Bool :=
   let e2 := (Int.natAbs ((p' : Int) * d - (n : Int) * q'))
   e1 * q' < e2 * q
 
-/-- The fraction `n / d` in lowest terms if numerator and denominator are at most `bound`,
-otherwise the closest fraction among the continued-fraction convergents and the last
-semiconvergent that fit (a value above `bound` becomes `bound / 1`). `d` must be positive. -/
+/-- The fraction `n / d` in lowest terms, if the numerator and the denominator are at most
+`bound`. If not, it is the nearest fraction that fits among the continued-fraction convergents
+and the last semiconvergent. A value above `bound` becomes `bound / 1`. `d` must be positive. -/
 def fitFrac (n d : Nat) (bound : Nat := 65535) : Nat × Nat :=
   let (n, d) := reduceFrac n d
   if n ≤ bound && d ≤ bound then (n, d)
@@ -121,9 +122,9 @@ end Anim
 
 /-! ### Frame sequences -/
 
-/-- A sequence of frames to encode: all frames are `width × height` RGBA images (other modes are
-converted); frame `i` is shown for `delays[i] = (num, den)` seconds; `loops = 0` repeats forever,
-else the number of plays. -/
+/-- A sequence of frames to encode. All frames are `width × height` RGBA images, and other modes
+are converted. Frame `i` is shown for `delays[i] = (num, den)` seconds. `loops = 0` repeats
+forever, and other values give the number of plays. -/
 structure FrameSeq where
   /-- The width of every frame in pixels. -/
   width : Nat
@@ -133,13 +134,13 @@ structure FrameSeq where
   frames : Array Image
   /-- The time each frame is shown, as `(numerator, denominator)` seconds. -/
   delays : Array (Nat × Nat)
-  /-- The number of plays; 0 repeats forever. -/
+  /-- The number of plays. 0 repeats forever. -/
   loops : Nat := 0
 
 namespace Image
 
-/-- The samples of an image as RGBA bytes: grey becomes `(g, g, g, 255)`, RGB gets alpha 255.
-An image whose sample count does not match its size gives none. -/
+/-- The samples of an image as RGBA bytes: gray becomes `(g, g, g, 255)`, and RGB gets alpha
+255. An image whose sample count does not match its size gives none. -/
 def toRgbaData (im : Image) : Option ByteArray :=
   if im.data.size != im.width * im.height * im.mode.channels then none
   else
@@ -164,9 +165,13 @@ end Image
 
 namespace FrameSeq
 
-/-- Checks a sequence: at least one and at most 65535 frames, sides from 1 to 65535, every frame
-of the stated size with a sample count that matches its mode, one delay per frame, and every
-delay denominator positive. -/
+/-- Checks a sequence. These conditions must be true:
+
+* There are at least one and at most 65535 frames.
+* The sides are from 1 to 65535.
+* Each frame has the stated size and a sample count that matches its mode.
+* There is one delay for each frame, and each delay denominator is positive.
+-/
 def validate (s : FrameSeq) : Except Anim.AnimError Unit := do
   if s.width == 0 || s.height == 0 then throw (.invalidInput "zero width or height")
   if s.width > 65535 || s.height > 65535 then throw (.invalidInput "a side exceeds 65535")
@@ -207,7 +212,7 @@ structure Rect where
   h : Nat
 deriving Repr, BEq, Inhabited
 
-/-- The smallest rectangle containing both. -/
+/-- The smallest rectangle that contains the two rectangles. -/
 def Rect.union (a b : Rect) : Rect :=
   let x0 := min a.x b.x
   let y0 := min a.y b.y
@@ -244,7 +249,7 @@ def cropBytes (a : ByteArray) (w bpp : Nat) (r : Rect) : ByteArray := Id.run do
     out := out ++ a.extract ((y * w + r.x) * bpp) ((y * w + r.x + r.w) * bpp)
   return out
 
-/-- The frames with equal neighbours merged (their delays added). -/
+/-- The frames with equal neighbors merged (their delays added). -/
 def mergeEqual (frames : Array ByteArray) (delays : Array (Nat × Nat)) :
     Array ByteArray × Array (Nat × Nat) := Id.run do
   let mut fs : Array ByteArray := #[]

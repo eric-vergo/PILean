@@ -8,29 +8,34 @@ import PILean.Anim.Lzw
 /-!
 # The GIF reader
 
-`Anim.readGif` reads a GIF (87a or 89a) and composes every frame onto the canvas.
+`Anim.readGif` reads a GIF (87a or 89a) and composes each frame onto the canvas.
 
 ## Main definitions
 
 * `Anim.readGif`: the composed RGBA frames, their delays (in centiseconds, as fractions of a
   second) and the loop count.
-* `Anim.interlaceRows`: where the stored rows of an interlaced image belong.
+* `Anim.interlaceRows`: the image row of each stored row of an interlaced image.
 
 ## Implementation notes
 
-* Understood: the header, the logical screen, global and local colour tables, graphic control
-  extensions (disposal methods 0 to 3, transparency index, delay), the `NETSCAPE2.0` loop
-  extension, and interlaced images. Comment, plain-text, other application and unknown
-  extensions are skipped through their data sub-blocks. The background colour is ignored: the
-  canvas starts transparent and "restore to background" clears to transparent, as browsers do.
-  Disposal methods 4 to 7 act as 0.
-* Loops: without a `NETSCAPE2.0` extension the animation plays once (`loops = 1`); an extension
-  with count 0 gives `loops = 0` (forever), count `n` gives `n + 1`.
-* The input is untrusted: the canvas must be at most `Limits.maxPixels` pixels, the frames at
-  most `Limits.maxFrames`, the composed frames together at most `Limits.maxBytes`; a frame must
-  lie inside the canvas and its pixel indices must exist in its colour table; the LZW stream
-  must hold exactly the frame's pixels. Every loop is bounded by the input size. Failure is an
-  `AnimError`, never a panic.
+* The reader reads these parts:
+  * the header and the logical screen
+  * global and local color tables
+  * graphic control extensions (disposal methods 0 to 3, transparency index, delay)
+  * the `NETSCAPE2.0` loop extension
+  * interlaced images.
+* The reader skips comment, plain-text, other application and unknown extensions through their
+  data sub-blocks. It ignores the background color. The canvas starts transparent, and "restore
+  to background" clears to transparent, as browsers do. Disposal methods 4 to 7 act as 0.
+* Loops: without a `NETSCAPE2.0` extension, the animation plays one time (`loops = 1`). An
+  extension with count 0 gives `loops = 0` (forever), and count `n` gives `n + 1`.
+* The input is untrusted. Thus the reader applies these limits:
+  * The canvas is at most `Limits.maxPixels` pixels.
+  * The frames are at most `Limits.maxFrames`.
+  * The composed frames together are at most `Limits.maxBytes`.
+  * A frame is inside the canvas, and its pixel indices exist in its color table.
+  * The LZW stream holds exactly the pixels of the frame.
+* The input size bounds each loop. A failure is an `AnimError`, never a panic.
 
 ## References
 
@@ -39,8 +44,9 @@ import PILean.Anim.Lzw
 
 namespace PILean.Anim
 
-/-- The image row each stored row of an interlaced image of height `h` belongs to: every eighth
-row from 0, every eighth from 4, every fourth from 2, every second from 1. -/
+/-- The image row of each stored row of an interlaced image of height `h`. The stored order is
+each eighth row from 0, each eighth row from 4, each fourth row from 2, and each second row
+from 1. -/
 def interlaceRows (h : Nat) : Array Nat := Id.run do
   let mut out := #[]
   for (start, step) in [(0, 8), (4, 8), (2, 4), (1, 2)] do
@@ -52,8 +58,8 @@ def interlaceRows (h : Nat) : Array Nat := Id.run do
 def getLe16 (d : ByteArray) (i : Nat) : Nat :=
   (Png.byteAt d i).toNat + (Png.byteAt d (i + 1)).toNat * 256
 
-/-- The RGBA samples of indices `ix` for a `w × h` image from the colour table `tab` (three bytes
-per entry); the `transparent` index becomes transparent black. -/
+/-- The RGBA samples of the indices `ix` for a `w × h` image, from the color table `tab` (three
+bytes for each entry). The `transparent` index becomes transparent black. -/
 def indicesToRgba (ix tab : ByteArray) (w h : Nat) (interlaced : Bool)
     (transparent : Option Nat) : Except AnimError ByteArray := do
   let rows := if interlaced then interlaceRows h else #[]
@@ -71,7 +77,7 @@ def indicesToRgba (ix tab : ByteArray) (w h : Nat) (interlaced : Bool)
         out := Png.setByte out (o + 3) 255
   return out
 
-/-- Reads the colour table of `n` entries at `pos`, and the position after it. -/
+/-- Reads the color table of `n` entries at `pos`, and the position after it. -/
 def readTable (bytes : ByteArray) (pos n : Nat) : Except AnimError (ByteArray × Nat) := do
   if pos + 3 * n > bytes.size then throw .truncated
   return (bytes.extract pos (pos + 3 * n), pos + 3 * n)
@@ -80,13 +86,13 @@ def readTable (bytes : ByteArray) (pos n : Nat) : Except AnimError (ByteArray ×
 structure Gce where
   /-- The disposal method. -/
   disposal : Nat := 0
-  /-- The transparent colour index. -/
+  /-- The transparent color index. -/
   transparent : Option Nat := none
   /-- The delay in centiseconds. -/
   delay : Nat := 0
 
-/-- Reads a GIF file and composes its frames. The delays are `(cs, 100)` in lowest terms. Fails
-with an `AnimError` if the file is malformed, truncated or larger than `lim` allows. -/
+/-- Reads a GIF file and composes its frames. The delays are `(cs, 100)` in lowest terms. The
+result is an `AnimError` if the file is malformed, truncated or larger than `lim` permits. -/
 def readGif (bytes : ByteArray) (lim : Limits := {}) : Except AnimError FrameSeq := do
   if bytes.size < 13 then throw .truncated
   let sig := bytes.extract 0 6

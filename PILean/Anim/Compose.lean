@@ -7,27 +7,30 @@ import PILean.Anim.Frames
 /-!
 # Composing frames
 
-The canvas of an animated image reader: drawing a frame's rectangle with `SOURCE` or `OVER`
-blending and disposing of it as `NONE`, `BACKGROUND` or `PREVIOUS`, as APNG defines them and as
-GIF's disposal methods map onto them.
+The canvas of an animated image reader. It draws the rectangle of a frame with `SOURCE` or
+`OVER` blending. Then it disposes of the rectangle as `NONE`, `BACKGROUND` or `PREVIOUS`. These
+operations are as APNG defines them, and the GIF disposal methods map onto them.
 
 ## Main definitions
 
-* `Anim.FrameCtl`: a frame's rectangle, delay, disposal and blend operation.
-* `Anim.Composer`, `Anim.Composer.add`: the canvas and the frames shown so far; adding one frame.
+* `Anim.FrameCtl`: the rectangle, delay, disposal and blend operation of a frame.
+* `Anim.Composer`, `Anim.Composer.add`: the canvas and the frames shown up to now, and the
+  addition of one frame.
 
 ## Implementation notes
 
-* `OVER` composites straight (non-premultiplied) alpha with rounding to nearest, as the APNG
-  specification's formulas give: opaque source pixels replace, transparent ones leave the
-  canvas, and a transparent canvas takes the source.
-* Every access goes through `Png.byteAt` and `Png.setByte`, so nothing can panic.
+* `OVER` composites straight (non-premultiplied) alpha with rounding to nearest, as the formulas
+  of the APNG specification give. Opaque source pixels replace the canvas, and transparent source
+  pixels leave the canvas. A transparent canvas takes the source.
+* Each access goes through `Png.byteAt` and `Png.setByte`, so nothing can panic.
 * A disposal of `PREVIOUS` on the first frame acts as `BACKGROUND`.
 
 ## References
 
-* Animated Portable Network Graphics (APNG) Specification, MDN / Mozilla; Graphics Interchange
-  Format, Version 89a (CompuServe, 1990). Written from the specifications.
+* Animated Portable Network Graphics (APNG) Specification, MDN / Mozilla.
+* Graphics Interchange Format, Version 89a (CompuServe, 1990).
+
+The composer is written from the specifications.
 -/
 
 namespace PILean.Anim

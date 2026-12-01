@@ -7,45 +7,52 @@ import PILean.Anim.Timeline
 /-!
 # Theorems about timelines
 
-A timeline built from `n` steps (`Timeline.build`) has `n + 1` key frames, and:
+A timeline built from `n` steps (`Timeline.build`) has `n + 1` key frames. These theorems hold
+for it:
 
-* `build_kinds_cut`, `build_kinds_crossfade`: its segments are, in order, the rest on key `0`, then
-  for each step `i` the move of step `i` and the rest on key `i + 1`, with the fade in first and
-  the fade out last under a crossfade; so there are `2 (n + 1) - 1` segments under a cut and
-  `2 (n + 1) + 1` under a crossfade (`build_size_cut`, `build_size_crossfade`).
-* `build_segment_spec`, `build_move_spec`, `build_rest_spec`, `build_seam_spec`: the move of step
-  `j` lasts as long as step `j` and has its easing; the rest on key `k` lasts `Pacing.restOf k`
-  (`restOf_own`, `restOf_default`: a key's own rest, else `firstHold` on key `0`, `lastHold` on the
-  last key, any other rest `hold`); the fades, which exist only under a crossfade `d`, last `d / 2`
-  each; rests and fades are not eased (a negative duration counting as zero).
-* `build_start_zero`, `build_start_succ`, `build_stop_last`, `build_dur_nonneg`: the segments tile
-  the cycle: the first starts at `0`, each starts where the one before it ends, the last ends at
-  the end of the cycle, and none has a negative duration.
-* `keyTimes_size`, `keyTimes_zero`, `keyTimes_last`, `keyTimes_mono`: the boundaries as
-  fractions of the cycle are one more than the segments, start at `0`, end at `1` (when the cycle
-  is longer than zero, `build_cycle_pos`) and never decrease.
-* `wrap_mem`, `segmentAt_mem`, `progress_mem`: any time, brought into the cycle, lies in the
-  segment `segmentAt` names, and the progress through that segment is in `[0, 1)`.
-* `divide_tiles`, `divide_dur_nonneg`: divided into parts each list of which ends at `1`
-  (`Timeline.divide`), the segments still tile the cycle (`Tiles`), and no part lasts less than
-  zero when the parts' ends do not decrease from `0`.
+* `build_kinds_cut`, `build_kinds_crossfade`: its first segment is the rest on key `0`. Then, for
+  each step `i`, come the move of step `i` and the rest on key `i + 1`. Under a crossfade, the
+  fade in is first and the fade out is last. Thus there are `2 (n + 1) - 1` segments under a cut
+  and `2 (n + 1) + 1` under a crossfade (`build_size_cut`, `build_size_crossfade`).
+* `build_segment_spec`, `build_move_spec`, `build_rest_spec`, `build_seam_spec`: these give the
+  durations and the easings of the segments.
+  * The move of step `j` lasts as long as step `j` and has its easing.
+  * The rest on key `k` lasts `Pacing.restOf k` (`restOf_own`, `restOf_default`). This is the
+    own rest of the key, else `firstHold` on key `0`, `lastHold` on the last key, and `hold` for
+    all other rests.
+  * The fades exist only under a crossfade `d`, and each fade lasts `d / 2`.
+  * Rests and fades are not eased. A negative duration counts as zero.
+* `build_start_zero`, `build_start_succ`, `build_stop_last`, `build_dur_nonneg`: the segments
+  tile the cycle. The first segment starts at `0`, and each segment starts where the segment
+  before it ends. The last segment ends at the end of the cycle, and no segment has a negative
+  duration.
+* `keyTimes_size`, `keyTimes_zero`, `keyTimes_last`, `keyTimes_mono`: there is one more boundary,
+  as a fraction of the cycle, than segments. The boundaries start at `0` and never decrease. They
+  end at `1` when the cycle is longer than zero (`build_cycle_pos`).
+* `wrap_mem`, `segmentAt_mem`, `progress_mem`: when the cycle is longer than zero, each time,
+  brought into the cycle, is in the segment that `segmentAt` names. The progress through that
+  segment is in `[0, 1)`.
+* `divide_tiles`, `divide_dur_nonneg`: divide the segments into any parts (`Timeline.divide`,
+  which first makes the parts sound). Then the segments still tile the cycle (`Tiles`), and no
+  part lasts less than zero.
 
-All of these are equalities and inequalities of rational numbers. For one key frame (no steps) the
-timeline is the rest on key `0` (with the fade in and out under a crossfade): one segment under a
-cut, three under a crossfade, and its cycle is longer than zero when `firstHold` is. Zero key
-frames cannot be asked for: `build` always has key `0`. A cycle of length zero (every duration
-zero) is allowed: then every key time is `0`, and the statements that need a cycle longer than
-zero say so.
+All of these are equalities and inequalities of rational numbers.
 
-Not proved: anything about `Easing.eval` and `Easing.part` (floating point; tested against known
-values and against each other).
+For one key frame (no steps), the timeline is the rest on key `0`, with the fade in and out
+under a crossfade. Thus it has one segment under a cut and three under a crossfade. Its cycle is
+longer than zero when `firstHold` is longer than zero. You cannot ask for zero key frames,
+because `build` always has key `0`. A cycle of length zero (all durations zero) is permitted.
+Then each key time is `0`, and the statements that must have a cycle longer than zero say so.
+
+`Easing.eval` and `Easing.part` use floating point, and nothing about them is proved. Tests
+examine them against known values and against each other.
 -/
 
 namespace PILean.Anim
 
 namespace Timeline
 
-/-! ### Laying pieces end to end -/
+/-! ### Pieces laid end to end -/
 
 private theorem max_nonneg (d : Rat) : 0 ≤ max d 0 := by grind
 
@@ -121,8 +128,8 @@ theorem layout_last_stop (s : Rat) (l : List Piece) (h : 0 < (layout s l).length
   rw [layout_getElem_stop]
   rw [List.take_of_length_le (by simp [length_layout]; omega)]
 
-/-- A time `u` from `s` to the end of the pieces laid end to end from `s` lies in the segment
-`findSeg` finds: from its start (inclusive) to its end (exclusive). -/
+/-- A time `u` from `s` to the end of the pieces laid end to end from `s` is in the segment that
+`findSeg` finds. That is, `u` is at or after the start of that segment and before its end. -/
 theorem findSeg_layout (s u : Rat) (l : List Piece) (h₁ : s ≤ u) (h₂ : u < s + total l) :
     ∃ h : findSeg u (layout s l) < (layout s l).length,
       (layout s l)[findSeg u (layout s l)].start ≤ u ∧
@@ -153,7 +160,7 @@ theorem length_flatMap_steps (n : Nat) :
   | zero => rfl
   | succ n ih => simp [List.range_succ, List.flatMap_append, ih]; omega
 
-/-- Laying pieces end to end keeps their kinds. -/
+/-- `layout` keeps the kinds of the pieces. -/
 theorem kinds_layout (s : Rat) (l : List Piece) :
     (layout s l).map (·.kind) = l.map (·.1) := by
   induction l generalizing s with
@@ -176,7 +183,7 @@ theorem layout_getElem (s : Rat) (l : List Piece) (i : Nat) (h : i < (layout s l
       simp only [layout, List.getElem_cons_succ]
       exact ih _ _ (by simpa [layout] using h)
 
-/-- A piece with a duration adds at least that duration (counted as at least zero) to the total. -/
+/-- A piece in the list adds at least its duration (counted as at least zero) to the total. -/
 theorem le_total_of_mem {x : Piece} {l : List Piece} (h : x ∈ l) : max x.2.1 0 ≤ total l := by
   induction l with
   | nil => simp at h
@@ -206,15 +213,16 @@ theorem build_kinds : (build steps p).segments.toList.map (·.kind) = kinds step
   rw [build_segments, kinds_layout, pieces, List.map_map]
   exact List.map_id _
 
-/-- Under a cut, the segments are the rest on key `0`, then for each step `i` the move of step `i`
-and the rest on key `i + 1`. -/
+/-- Under a cut, the first segment is the rest on key `0`. Then, for each step `i`, the segments
+are the move of step `i` and the rest on key `i + 1`. -/
 theorem build_kinds_cut (h : p.seam = .cut) :
     (build steps p).segments.toList.map (·.kind) =
       .rest 0 :: (List.range steps.size).flatMap fun j => [.move j, .rest (j + 1)] := by
   rw [build_kinds, kinds, h]
 
-/-- Under a crossfade, the segments are the fade in, the rest on key `0`, then for each step `i`
-the move of step `i` and the rest on key `i + 1`, and the fade out. -/
+/-- Under a crossfade, the first segment is the fade in, and the next is the rest on key `0`.
+Then, for each step `i`, the segments are the move of step `i` and the rest on key `i + 1`. The
+last segment is the fade out. -/
 theorem build_kinds_crossfade (d : Rat) (h : p.seam = .crossfade d) :
     (build steps p).segments.toList.map (·.kind) =
       .seamIn :: .rest 0 :: ((List.range steps.size).flatMap fun j => [.move j, .rest (j + 1)]) ++
@@ -246,7 +254,8 @@ theorem build_size_pos : 0 < (build steps p).segments.size := by
 
 /-! ### Durations and easings -/
 
-/-- Every segment has the duration (at least zero) and the easing `spec` gives its kind. -/
+/-- Each segment has the duration (at least zero) and the easing that `spec` gives for its kind.
+-/
 theorem build_segment_spec (i : Nat) (h : i < (build steps p).segments.size) :
     (build steps p).segments[i].dur = max (spec steps p (build steps p).segments[i].kind).1 0 ∧
       (build steps p).segments[i].easing = (spec steps p (build steps p).segments[i].kind).2 := by
@@ -255,7 +264,7 @@ theorem build_segment_spec (i : Nat) (h : i < (build steps p).segments.size) :
   rw [hd, he, hk]
   simp [pieces]
 
-/-- The kind of every segment is one of `kinds`. -/
+/-- The kind of each segment is one of `kinds`. -/
 theorem build_kind_mem (i : Nat) (h : i < (build steps p).segments.size) :
     (build steps p).segments[i].kind ∈ kinds steps p := by
   rw [← build_kinds]
@@ -282,14 +291,14 @@ theorem build_rest_spec (i k : Nat) (h : i < (build steps p).segments.size)
   obtain ⟨hd, he⟩ := build_segment_spec steps p i h
   simp [hd, he, hk, spec]
 
-/-- A key with a rest of its own (`Pacing.holds`) rests that long, the first and the last key
-too. -/
+/-- A key with a rest of its own (`Pacing.holds`) rests that long. This is also true for the
+first and the last key. -/
 theorem restOf_own (k last : Nat) (d : Rat) (h : p.holds[k]? = some (some d)) :
     p.restOf k last = d := by
   simp [Pacing.restOf, h]
 
-/-- A key without a rest of its own rests `firstHold` on key `0`, `lastHold` on the last key and
-`hold` on any other. -/
+/-- A key without a rest of its own rests `firstHold` on key `0`, `lastHold` on the last key, and
+`hold` on all other keys. -/
 theorem restOf_default (k last : Nat) (h : p.holds[k]?.join = none) :
     p.restOf k last = if k = 0 then p.firstHold else if k = last then p.lastHold else p.hold := by
   unfold Pacing.restOf
@@ -297,8 +306,8 @@ theorem restOf_default (k last : Nat) (h : p.holds[k]?.join = none) :
   · rename_i d hd; simp [hd] at h
   · rfl
 
-/-- The fades exist only under a crossfade `d`; each lasts `d / 2` (at least zero) and is not
-eased. -/
+/-- The fades exist only under a crossfade `d`. Each fade lasts `d / 2` (at least zero) and is
+not eased. -/
 theorem build_seam_spec (i : Nat) (h : i < (build steps p).segments.size)
     (hk : (build steps p).segments[i].kind = .seamIn ∨
       (build steps p).segments[i].kind = .seamOut) :
@@ -347,7 +356,7 @@ theorem build_dur_nonneg (i : Nat) (h : i < (build steps p).segments.size) :
 /-- The cycle is not negative. -/
 theorem build_cycle_nonneg : 0 ≤ (build steps p).cycle := total_nonneg _
 
-/-- The cycle is longer than zero when the rest on the first key is. -/
+/-- The cycle is longer than zero when the rest on the first key is longer than zero. -/
 theorem build_cycle_pos (h : 0 < p.restOf 0 steps.size) : 0 < (build steps p).cycle := by
   have hm : (SegKind.rest 0, spec steps p (.rest 0)) ∈ pieces steps p := by
     refine List.mem_map.mpr ⟨.rest 0, ?_, rfl⟩
@@ -437,7 +446,7 @@ theorem keyTimes_mono (i j : Nat) (hij : i ≤ j) (hj : j < (build steps p).keyT
 
 /-! ### The segment at a time -/
 
-/-- A time brought into a cycle longer than zero lies in `[0, cycle)`. -/
+/-- A time brought into a cycle longer than zero is in `[0, cycle)`. -/
 theorem wrap_mem (tl : Timeline) (h : 0 < tl.cycle) (t : Rat) :
     0 ≤ tl.wrap t ∧ tl.wrap t < tl.cycle := by
   have hn : ¬ tl.cycle ≤ 0 := Rat.not_le.mpr h
@@ -452,8 +461,8 @@ theorem wrap_mem (tl : Timeline) (h : 0 < tl.cycle) (t : Rat) :
   push_cast at hm₂
   grind
 
-/-- When the cycle is longer than zero, the time `t` brought into the cycle lies in the segment
-`segmentAt t`: from its start (inclusive) to its end (exclusive). -/
+/-- When the cycle is longer than zero, the time `t` brought into the cycle is in the segment
+`segmentAt t`. It is at or after the start of that segment, and before its end. -/
 theorem segmentAt_mem (h : 0 < (build steps p).cycle) (t : Rat) :
     ∃ hi : (build steps p).segmentAt t < (build steps p).segments.size,
       (build steps p).segments[(build steps p).segmentAt t].start ≤ (build steps p).wrap t ∧
@@ -480,7 +489,7 @@ theorem progress_mem (h : 0 < (build steps p).cycle) (t : Rat) :
       exact Rat.mul_nonneg (by grind) (Rat.le_of_lt (Rat.inv_pos.mpr hpos))
     · rw [Rat.div_lt_iff hpos]; grind
 
-/-- The segment `locate` reports is the segment `segmentAt` names. -/
+/-- The segment that `locate` reports is the segment that `segmentAt` names. -/
 theorem locate_fst (h : 0 < (build steps p).cycle) (t : Rat) :
     ∃ hi : (build steps p).segmentAt t < (build steps p).segments.size,
       ((build steps p).locate t).1 =
@@ -490,8 +499,9 @@ theorem locate_fst (h : 0 < (build steps p).cycle) (t : Rat) :
 
 /-! ### Divided timelines -/
 
-/-- The segments `l` tile the time from `a` to `b`: the first starts at `a`, each starts where the
-one before it ends, and the last ends at `b` (`a = b` when there is none). -/
+/-- The segments `l` tile the time from `a` to `b`. The first segment starts at `a`, and each
+segment starts where the segment before it ends. The last segment ends at `b`. When there is no
+segment, `a = b`. -/
 def Tiles : Rat → List Segment → Rat → Prop
   | a, [], b => a = b
   | a, s :: rest, b => s.start = a ∧ Tiles s.stop rest b
@@ -507,7 +517,7 @@ theorem tiles_layout (s : Rat) (l : List Piece) : Tiles s (layout s l) (s + tota
     simp only [Segment.stop, total]
     rwa [Rat.add_assoc] at this
 
-/-- Two tilings end to end are one. -/
+/-- Two tilings end to end are one tiling. -/
 theorem tiles_append {a b c : Rat} {l m : List Segment} (hl : Tiles a l b) (hm : Tiles b m c) :
     Tiles a (l ++ m) c := by
   induction l generalizing a with
@@ -533,7 +543,7 @@ theorem tiles_partsFrom (s : Segment) (a : Rat) (ps : List (Rat × Easing)) :
       rw [List.getLast?_eq_some_getLast (by simp)] at this ⊢
       simpa using this
 
-/-- Made sound, parts end at `1`. -/
+/-- If there is at least one part, the parts made sound with `monoFrom` end at `1`. -/
 theorem monoFrom_last (a : Rat) (ps : List (Rat × Easing)) (h : ps ≠ []) :
     (Segment.monoFrom a ps).getLast?.map (·.1) = some 1 := by
   induction ps generalizing a with
@@ -551,7 +561,7 @@ theorem monoFrom_last (a : Rat) (ps : List (Rat × Easing)) (h : ps ≠ []) :
       rw [List.getLast?_cons_cons]
       exact this
 
-/-- Made sound from `a ≤ 1`, the ends of parts never decrease from `a`. -/
+/-- After `monoFrom a` with `a ≤ 1`, the ends of the parts never decrease from `a`. -/
 theorem monoFrom_mono (a : Rat) (ha : a ≤ 1) (ps : List (Rat × Easing)) :
     (a :: (Segment.monoFrom a ps).map (·.1)).Pairwise (· ≤ ·) := by
   induction ps generalizing a with
@@ -571,7 +581,7 @@ theorem monoFrom_mono (a : Rat) (ha : a ≤ 1) (ps : List (Rat × Easing)) :
       · rw [hz]; exact hb₁
       · exact Rat.le_trans hb₁ ((List.pairwise_cons.mp hr).1 z hz)
 
-/-- Parts that are sound from `a` are kept as they are when made sound from `a`. -/
+/-- `monoFrom a` keeps parts that are sound from `a` as they are. -/
 theorem monoFrom_of_soundFrom (a : Rat) (ps : List (Rat × Easing))
     (h : Segment.soundFrom a ps = true) : Segment.monoFrom a ps = ps := by
   induction ps generalizing a with
@@ -588,14 +598,14 @@ theorem monoFrom_of_soundFrom (a : Rat) (ps : List (Rat × Easing))
       have hb' : min 1 (max a b) = b := by grind
       simp only [Segment.monoFrom, hb', ih b hr]
 
-/-- Sound parts are not changed by `Segment.divide`: a segment divided into sound parts is divided
-into exactly those parts. -/
+/-- `Segment.normalize` does not change sound parts. Thus a segment divided into sound parts is
+divided into exactly those parts. -/
 theorem normalize_of_sound (ps : List (Rat × Easing)) (h : Segment.sound ps = true) :
     Segment.normalize ps = ps :=
   monoFrom_of_soundFrom 0 ps h
 
-/-- A timeline divided into sound parts (`Segment.sound`) is divided into exactly those parts:
-`Segment.normalize` repairs nothing. -/
+/-- A timeline divided into sound parts (`Segment.sound`) is divided into exactly those parts.
+That is, `Segment.normalize` repairs nothing. -/
 theorem divide_of_sound (tl : Timeline) (parts : Segment → List (Rat × Easing))
     (h : ∀ s ∈ tl.segments.toList, Segment.sound (parts s) = true) :
     tl.divide parts = { tl with segments := (tl.segments.toList.flatMap fun s =>
@@ -609,7 +619,7 @@ theorem divide_of_sound (tl : Timeline) (parts : Segment → List (Rat × Easing
     simp only [List.flatMap_cons]
     rw [normalize_of_sound _ (h s (by simp)), ih fun x hx => h x (by simp [hx])]
 
-/-- Making parts sound keeps their number. -/
+/-- `monoFrom` keeps the number of parts. -/
 theorem length_monoFrom (a : Rat) (ps : List (Rat × Easing)) :
     (Segment.monoFrom a ps).length = ps.length := by
   induction ps generalizing a with
@@ -619,15 +629,15 @@ theorem length_monoFrom (a : Rat) (ps : List (Rat × Easing)) :
     | nil => rfl
     | cons y ps => simp only [Segment.monoFrom, List.length_cons, ih]
 
-/-- Parts of a segment number as many as they are given. -/
+/-- `partsFrom` gives as many parts of a segment as it is given. -/
 theorem length_partsFrom (s : Segment) (a : Rat) (ps : List (Rat × Easing)) :
     (s.partsFrom a ps).length = ps.length := by
   induction ps generalizing a with
   | nil => rfl
   | cons x ps ih => obtain ⟨b, e⟩ := x; simp [Segment.partsFrom, ih]
 
-/-- A segment divided into any parts is tiled by them (they are made sound first,
-`Segment.normalize`). -/
+/-- A segment divided into any parts is tiled by them. The parts are first made sound with
+`Segment.normalize`. -/
 theorem tiles_divide (s : Segment) (ps : List (Rat × Easing)) :
     Tiles s.start (s.divide ps) s.stop := by
   unfold Segment.divide
@@ -639,7 +649,7 @@ theorem tiles_divide (s : Segment) (ps : List (Rat × Easing)) :
     rw [Segment.normalize, monoFrom_last 0 ps hp] at this
     simpa [Segment.normalize, Segment.stop, Rat.mul_zero, Rat.add_zero, Rat.mul_one] using this
 
-/-- Tiles each divided into parts that tile it are a tiling. -/
+/-- If each tile of a tiling is divided into parts that tile it, the parts are a tiling. -/
 theorem tiles_flatMap {a b : Rat} {l : List Segment} (f : Segment → List Segment)
     (hl : Tiles a l b) (hf : ∀ s ∈ l, Tiles s.start (f s) s.stop) : Tiles a (l.flatMap f) b := by
   induction l generalizing a with
@@ -650,8 +660,8 @@ theorem tiles_flatMap {a b : Rat} {l : List Segment} (f : Segment → List Segme
     rw [hl.1] at h₁
     exact tiles_append h₁ (ih hl.2 fun x hx => hf x (by simp [hx]))
 
-/-- Divided into any parts, the segments of a timeline still tile its cycle: the first starts at
-`0`, each starts where the one before it ends, and the last ends at the end of the cycle. -/
+/-- The segments of a timeline, divided into any parts, still tile its cycle. The first starts at
+`0`, and each starts where the one before it ends. The last ends at the end of the cycle. -/
 theorem divide_tiles (parts : Segment → List (Rat × Easing)) :
     Tiles 0 ((build steps p).divide parts).segments.toList
       ((build steps p).divide parts).cycle := by
@@ -660,8 +670,8 @@ theorem divide_tiles (parts : Segment → List (Rat × Easing)) :
   rw [Rat.zero_add, ← build_cycle, ← build_segments] at h
   exact tiles_flatMap _ h fun s _ => tiles_divide s (parts s)
 
-/-- The parts of a segment that lasts no less than zero, from the fraction `a`, last no less than
-zero when their ends do not decrease from `a`. -/
+/-- Let a segment last no less than zero, and let its parts from the fraction `a` have ends that
+do not decrease from `a`. Then these parts last no less than zero. -/
 theorem partsFrom_dur_nonneg (s : Segment) (hs : 0 ≤ s.dur) (a : Rat) (ps : List (Rat × Easing))
     (h : (a :: ps.map (·.1)).Pairwise (· ≤ ·)) : ∀ x ∈ s.partsFrom a ps, 0 ≤ x.dur := by
   induction ps generalizing a with
@@ -676,7 +686,7 @@ theorem partsFrom_dur_nonneg (s : Segment) (hs : 0 ≤ s.dur) (a : Rat) (ps : Li
       exact Rat.mul_nonneg hs (by have := h.1 b (Or.inl rfl); grind)
     · exact ih b (by simpa using h.2) x hx
 
-/-- Divided into any parts, no part of a timeline lasts less than zero. -/
+/-- No part of a timeline divided into any parts lasts less than zero. -/
 theorem divide_dur_nonneg (parts : Segment → List (Rat × Easing)) :
     ∀ x ∈ ((build steps p).divide parts).segments.toList, 0 ≤ x.dur := by
   simp only [divide, List.toList_toArray, List.mem_flatMap]

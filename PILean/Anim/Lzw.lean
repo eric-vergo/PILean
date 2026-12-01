@@ -14,22 +14,26 @@ The variable-width LZW coding of GIF image data, and the data sub-blocks that ca
 
 * `Lzw.encode`: pixel indices to the code stream of a given minimum code size.
 * `Lzw.decode`: the code stream back to exactly the expected number of indices, or an error.
-* `Lzw.packBlocks`, `Lzw.unpackBlocks`: a byte string as data sub-blocks (at most 255 bytes
-  each, ended by a zero-length block) and back.
+* `Lzw.packBlocks`, `Lzw.unpackBlocks`: a byte string as data sub-blocks and back. Each
+  sub-block has at most 255 bytes, and a zero-length block ends them.
 
 ## Implementation notes
 
-* For minimum code size `m` the clear code is `2 ^ m`, the end-of-information code one more, the
-  first free code two more. Codes are `m + 1` bits wide at first and grow by one bit whenever the
-  next free code reaches a power of two, up to 12 bits; they are packed least significant bit
-  first.
-* The encoder starts with a clear code and emits a clear code, and restarts the table, as soon
-  as the table holds all 4096 codes. The end-of-information code follows the last code. The
-  output is a function of the input alone.
-* The decoder rejects a stream that does not start with a clear code, a code beyond the next
-  free entry, a first code after a clear that is not a literal, output beyond the expected
-  count, and a stream that ends with fewer pixels. A full table is kept as it is (some encoders
-  clear late). Every loop is bounded by the input length.
+* For minimum code size `m`, the clear code is `2 ^ m`. The end-of-information code is one
+  more, and the first free code is two more. Codes are `m + 1` bits wide at first. They grow by
+  one bit each time the next free code reaches a power of two, up to 12 bits. They are packed
+  least significant bit first.
+* The encoder starts with a clear code. When the table holds all 4096 codes, the encoder
+  immediately emits a clear code and starts the table again. The end-of-information code follows
+  the last code. The output is a function of the input alone.
+* The decoder rejects these streams:
+  * a stream that does not start with a clear code
+  * a stream with a code after the next free entry
+  * a stream where the first code after a clear is not a literal
+  * a stream with output after the expected count
+  * a stream that ends with fewer pixels.
+* The decoder keeps a full table as it is, because some encoders clear late. The input length
+  bounds each loop.
 
 ## References
 
@@ -48,7 +52,7 @@ structure BitSink where
   /-- Number of pending bits (below 8 between calls). -/
   n : Nat := 0
 
-/-- The sink after appending the `size` low bits of `code`. -/
+/-- The sink with the `size` low bits of `code` appended. -/
 def BitSink.put (w : BitSink) (code size : Nat) : BitSink := Id.run do
   let mut acc := w.acc ||| (code <<< w.n)
   let mut n := w.n + size
@@ -131,7 +135,7 @@ def emit (t : Table) (clear : Nat) (code : Nat) (out : ByteArray) : ByteArray :=
     o := o.push (Png.byteAt tmp (tmp.size - 1 - j))
   return o
 
-/-- The indices of an LZW code stream; the stream must hold exactly `expected` of them. -/
+/-- The indices of an LZW code stream. The stream must hold exactly `expected` of them. -/
 def decode (minCode : Nat) (data : ByteArray) (expected : Nat) : Except String ByteArray := do
   if minCode < 2 || minCode > 8 then throw "invalid minimum code size"
   let clear := 1 <<< minCode
@@ -194,7 +198,7 @@ def packBlocks (data : ByteArray) : ByteArray := Id.run do
   return out.push 0
 
 /-- The bytes of the data sub-blocks that start at `pos`, and the position after the terminating
-zero-length block; an error if the input ends first. -/
+zero-length block. The result is an error if the input ends first. -/
 def unpackBlocks (bytes : ByteArray) (pos : Nat) : Except String (ByteArray × Nat) := do
   let mut out := ByteArray.empty
   let mut p := pos

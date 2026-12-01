@@ -7,8 +7,8 @@ import PILean.Anim.Compose
 /-!
 # The APNG reader
 
-`Anim.readApng` reads an animated PNG (or a plain PNG, as a sequence of one frame) and composes
-every frame onto the canvas.
+`Anim.readApng` reads an animated PNG, or a plain PNG as a sequence of one frame. It composes
+each frame onto the canvas.
 
 ## Main definitions
 
@@ -16,23 +16,27 @@ every frame onto the canvas.
 
 ## Implementation notes
 
-* The input is untrusted. Every chunk length, CRC, sequence number and frame rectangle is checked;
-  the canvas must be at most `Limits.maxPixels` pixels, the number of frames at most
-  `Limits.maxFrames` and the composed frames together at most `Limits.maxBytes` bytes. Every
-  loop is bounded by the input size. Failure is an `AnimError`, never a panic.
-* Each frame's compressed data is wrapped into a stand-alone PNG (with the file's `PLTE` and
-  `tRNS`) and decoded by `Png.decode`, so every colour type and bit depth, interlacing and the
-  inflate bounds of the PNG reader apply to frames too.
-* If `IDAT` is not preceded by an `fcTL`, it is the default image and not a frame.
-* The first frame must cover the canvas; a `dispose_op` of `PREVIOUS` on it acts as
-  `BACKGROUND`. A denominator of 0 means 100, as the specification says (the writer never
-writes one). The number of frames must equal the one in `acTL`.
-* Frames are composed by `Anim.Composer.add`, which implements `dispose_op` and `blend_op`.
+* The input is untrusted. The reader checks each chunk length, CRC, sequence number and frame
+  rectangle. It also applies these limits:
+  * The canvas is at most `Limits.maxPixels` pixels.
+  * The number of frames is at most `Limits.maxFrames`.
+  * The composed frames together are at most `Limits.maxBytes` bytes.
+* The input size bounds each loop. A failure is an `AnimError`, never a panic.
+* The compressed data of each frame is wrapped into a stand-alone PNG, with the `PLTE` and
+  `tRNS` of the file. `Png.decode` decodes it. Thus all color types and bit depths, interlacing
+  and the inflate bounds of the PNG reader apply to frames too.
+* If no `fcTL` comes before `IDAT`, the `IDAT` is the default image and not a frame.
+* The first frame must cover the canvas. A `dispose_op` of `PREVIOUS` on it acts as
+  `BACKGROUND`. A denominator of 0 means 100, as the specification says. The writer never writes
+  a denominator of 0. The number of frames must equal the number in `acTL`.
+* `Anim.Composer.add` composes the frames. It implements `dispose_op` and `blend_op`.
 
 ## References
 
-* Animated Portable Network Graphics (APNG) Specification, MDN / Mozilla; PNG Specification,
-  Third Edition (W3C). Written from the specifications.
+* Animated Portable Network Graphics (APNG) Specification, MDN / Mozilla.
+* PNG Specification, Third Edition (W3C).
+
+The reader is written from the specifications.
 -/
 
 namespace PILean.Anim
@@ -81,9 +85,10 @@ def decodeFrame (st : ReadState) (ctl : FrameCtl) (data : ByteArray) (lim : Limi
       return p
     | none => throw (.malformed "frame samples")
 
-/-- Composes the pending frame, if any. Fails, before decoding it, if one more frame would be
-more than `Limits.maxFrames` or the composed frames more than `Limits.maxBytes` bytes; so the
-default image of a plain PNG, which no `fcTL` announces, is held to the same caps. -/
+/-- Composes the pending frame, if there is one. Before it decodes the frame, it fails in two
+cases. One case is that one more frame is more than `Limits.maxFrames`. The other case is that
+the composed frames are more than `Limits.maxBytes` bytes. Thus the same caps apply to the
+default image of a plain PNG, which no `fcTL` announces. -/
 def flush (st : ReadState) (lim : Limits) : Except AnimError ReadState := do
   let some ctl := st.pending | return st
   if st.comp.frames.size + 1 > lim.maxFrames then throw (.tooLarge "number of frames")
@@ -172,9 +177,9 @@ def readChunk (st : ReadState) (lim : Limits) (bytes : ByteArray) (pos : Nat) :
     if (Png.byteAt tyBytes 0) &&& 32 == 0 then throw (.malformed s!"unknown critical chunk {ty}")
   return (st, next, false)
 
-/-- Reads an APNG (or PNG) file and composes its frames. The delays are in lowest terms; `loops`
-is the play count of `acTL` (0 forever), 1 for a plain PNG. Fails with an `AnimError` if the
-file is malformed, truncated or larger than `lim` allows. -/
+/-- Reads an APNG (or PNG) file and composes its frames. The delays are in lowest terms. `loops`
+is the play count of `acTL` (0 is forever), and 1 for a plain PNG. The result is an `AnimError`
+if the file is malformed, truncated or larger than `lim` permits. -/
 def readApng (bytes : ByteArray) (lim : Limits := {}) : Except AnimError FrameSeq := do
   if bytes.size < 8 || bytes.extract 0 8 != Png.pngSignature then
     throw (.malformed "not a PNG file")
