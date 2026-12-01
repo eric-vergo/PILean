@@ -1,0 +1,1 @@
+window.docContents[160].resolve({"/Guide/Plane-Figures/#plane":{"contents":"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","context":"PILean\u0009Guide","header":"2.4. Plane Figures","id":"/Guide/Plane-Figures/#plane"}});

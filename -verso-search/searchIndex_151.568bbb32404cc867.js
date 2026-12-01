@@ -1,0 +1,1 @@
+window.docContents[151].resolve({"/Figures/PILeanManual.Plots.residues/#PILean--Figures--PILeanManual___Plots___residues":{"contents":"\n\n","context":"PILean\u0009Figures","header":"PILeanManual.Plots.residues","id":"/Figures/PILeanManual.Plots.residues/#PILean--Figures--PILeanManual___Plots___residues"}});

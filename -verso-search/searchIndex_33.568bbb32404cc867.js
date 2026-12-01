@@ -1,0 +1,1 @@
+window.docContents[33].resolve({"/Figures/PILeanManual.Plots.equalAxes/#PILean--Figures--PILeanManual___Plots___equalAxes":{"contents":"\n\n","context":"PILean\u0009Figures","header":"PILeanManual.Plots.equalAxes","id":"/Figures/PILeanManual.Plots.equalAxes/#PILean--Figures--PILeanManual___Plots___equalAxes"}});

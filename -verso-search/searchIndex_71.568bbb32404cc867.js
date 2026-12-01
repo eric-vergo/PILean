@@ -1,0 +1,1 @@
+window.docContents[71].resolve({"/Figures/PILeanManual.CanvasGuide.shapes/#PILean--Figures--PILeanManual___CanvasGuide___shapes":{"contents":"\n\n","context":"PILean\u0009Figures","header":"PILeanManual.CanvasGuide.shapes","id":"/Figures/PILeanManual.CanvasGuide.shapes/#PILean--Figures--PILeanManual___CanvasGuide___shapes"}});

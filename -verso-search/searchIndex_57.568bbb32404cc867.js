@@ -1,0 +1,1 @@
+window.docContents[57].resolve({"/Figures/PILeanTest.ProvedExamples.provedFunction/#PILean--Figures--PILeanTest___ProvedExamples___provedFunction":{"contents":"\n\n","context":"PILean\u0009Figures","header":"PILeanTest.ProvedExamples.provedFunction","id":"/Figures/PILeanTest.ProvedExamples.provedFunction/#PILean--Figures--PILeanTest___ProvedExamples___provedFunction"}});

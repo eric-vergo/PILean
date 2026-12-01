@@ -1,0 +1,1 @@
+window.docContents[147].resolve({"/Guide/Graphs-and-Layout/#graphs":{"contents":"\n\n\n\n\n\n\n\n\n\n\n\n","context":"PILean\u0009Guide","header":"2.5. Graphs and Layout","id":"/Guide/Graphs-and-Layout/#graphs"}});

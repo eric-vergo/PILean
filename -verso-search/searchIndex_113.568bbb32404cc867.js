@@ -1,0 +1,1 @@
+window.docContents[113].resolve({"/Figures/PILeanManual.Colour.palette/#PILean--Figures--PILeanManual___Colour___palette":{"contents":"\n\n","context":"PILean\u0009Figures","header":"PILeanManual.Colour.palette","id":"/Figures/PILeanManual.Colour.palette/#PILean--Figures--PILeanManual___Colour___palette"}});

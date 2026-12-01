@@ -1,0 +1,1 @@
+window.docContents[1].resolve({"/Figures/PILeanManual.Plots.area/#PILean--Figures--PILeanManual___Plots___area":{"contents":"\n\n","context":"PILean\u0009Figures","header":"PILeanManual.Plots.area","id":"/Figures/PILeanManual.Plots.area/#PILean--Figures--PILeanManual___Plots___area"}});
