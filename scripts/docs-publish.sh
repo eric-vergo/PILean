@@ -13,8 +13,9 @@
 #                                      # (the worktree is kept and its path printed)
 #
 # Steps:
-#   1. Refuses to run when tracked files have uncommitted changes, so that the site matches a
-#      commit. The commit on gh-pages names that commit.
+#   1. Refuses to run when tracked files have uncommitted changes, when there are untracked
+#      files, or when HEAD is not origin/main (after a fetch). Thus the site matches a commit
+#      that is on origin's main branch. The commit on gh-pages names that commit.
 #   2. Deletes manual/_out/html-multi, then runs `lake build pilean-manual`, `lake exe
 #      pilean-manual --output _out` and `lake test` in manual/. The test checks the API pages,
 #      the figures against their manifest, and every link of a generated site, so a site is
@@ -42,6 +43,15 @@ cd "$root"
 
 if ! git diff --quiet HEAD --; then
   echo "docs-publish: tracked files have uncommitted changes; commit them first" >&2
+  exit 1
+fi
+if [ -n "$(git ls-files --others --exclude-standard)" ]; then
+  echo "docs-publish: there are untracked files; commit, ignore or remove them first" >&2
+  exit 1
+fi
+git fetch --quiet origin
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse refs/remotes/origin/main)" ]; then
+  echo "docs-publish: HEAD is not origin/main; push or check out origin/main first" >&2
   exit 1
 fi
 rev=$(git rev-parse --short HEAD)
