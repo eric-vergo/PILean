@@ -7,12 +7,12 @@ import PILean.Path
 /-!
 # Lettering glyph data: the building blocks and the Latin letters
 
-The glyph shapes of the built-in single-stroke typeface are the authors' own design; no existing
-font's data was used. A glyph is a few strokes, each a centre line made of straight segments and
-elliptical arcs, in em units of 1000 with `y` up and the baseline at `y = 0`. The renderer strokes
-the centre lines with round caps and round joins at `78` units, so a flat cap-height stroke runs
-at `y = 661` (ink to `700`), a flat x-height stroke at `471` (ink to `510`), and round letters
-overshoot by about ten units.
+The glyph shapes of the built-in single-stroke typeface are the authors' own design. No existing
+font's data was used. A glyph is a few strokes, each a center line made of straight segments and
+elliptical arcs. The units are em units of 1000, with `y` up and the baseline at `y = 0`. The
+renderer strokes the center lines with round caps and round joins at `78` units. Thus a flat
+cap-height stroke runs at `y = 661` (ink to `700`), and a flat x-height stroke at `471` (ink to
+`510`). Round letters overshoot by about ten units.
 
 ## Main definitions
 
@@ -24,18 +24,18 @@ overshoot by about ten units.
 
 ## Implementation notes
 
-The side bearings are measured to the edge of the ink, so the centre lines start `39` units
+The side bearings are measured to the edge of the ink, so the center lines start `39` units
 inside them. A glyph's coordinates need not start at zero: the glyph is shifted so that its ink has
-the bearing on each side. Digits are centred in a fixed advance of `560` so that columns of
+the bearing on each side. Digits are centered in a fixed advance of `560` so that columns of
 numbers align.
 -/
 
 namespace PILean.Lettering
 
-/-- A piece of a stroke: a point (joined to the previous one by a straight segment) or an
-elliptical arc about `(cx, cy)` with radii `rx`, `ry`, from angle `a0` to `a1` in degrees
-(counter-clockwise for `a1 > a0`, `y` up), joined to the previous piece by a straight segment
-when it does not start at the current point. -/
+/-- A piece of a stroke: a point (joined to the previous one by a straight segment) or an elliptical
+arc. The arc is about `(cx, cy)` with radii `rx`, `ry`, from angle `a0` to `a1` in degrees
+(counter-clockwise for `a1 > a0`, `y` up). A straight segment joins it to the previous piece when it
+does not start at the current point. -/
 inductive Piece where
   /-- A point. -/
   | pt (x y : Float)
@@ -43,7 +43,7 @@ inductive Piece where
   | arc (cx cy rx ry a0 a1 : Float)
   deriving Inhabited
 
-/-- A stroke: a centre line, open or closed. -/
+/-- A stroke: a center line, open or closed. -/
 structure Stroke where
   /-- The pieces in order. -/
   pieces : List Piece
@@ -56,7 +56,7 @@ def stroke (ps : List Piece) : Stroke := ⟨ps, false⟩
 /-- A closed stroke. -/
 def loop (ps : List Piece) : Stroke := ⟨ps, true⟩
 
-/-- A glyph's design: strokes, the ink bearings, and a fixed advance if the glyph is centred in
+/-- A glyph's design: strokes, the ink bearings, and a fixed advance if the glyph is centered in
 one. -/
 structure Spec where
   /-- The strokes. -/
@@ -65,13 +65,13 @@ structure Spec where
   lsb : Float := 70
   /-- The space from the ink to the advance's right edge. -/
   rsb : Float := 70
-  /-- The advance, for glyphs centred in a fixed one (otherwise from the ink and bearings). -/
+  /-- The advance, for glyphs centered in a fixed one (otherwise from the ink and bearings). -/
   fixed : Option Float := none
 
 /-- A glyph design with the bearings. -/
 def spec (strokes : List Stroke) (lsb rsb : Float := 70) : Spec := { strokes, lsb, rsb }
 
-/-- A glyph design centred in the advance `adv`. -/
+/-- A glyph design centered in the advance `adv`. -/
 def centred (adv : Float) (strokes : List Stroke) : Spec := { strokes, fixed := some adv }
 
 open Piece
@@ -79,8 +79,9 @@ open Piece
 /-- The ratio `π / 180`. -/
 def degToRad : Float := 0.017453292519943295
 
-/-- The cubic arcs of an elliptical arc (`cx`, `cy`, `rx`, `ry`, from `a0` to `a1` degrees) added
-to a path whose current point is the arc's start. At most 90° per cubic. -/
+/-- The cubic arcs of an elliptical arc, added to a path whose current point is the arc's start. The
+arc is given by `cx`, `cy`, `rx`, `ry`, from `a0` to `a1` degrees. There are at most 90° per cubic.
+-/
 def addArc (path : Path) (cx cy rx ry a0 a1 : Float) : Path := Id.run do
   let sweep := a1 - a0
   let c := (sweep.abs / 90 - 1e-9).ceil
@@ -106,7 +107,8 @@ def arcStart (cx cy rx ry a0 : Float) : Point :=
 /-- The end of an arc. -/
 def arcEnd (cx cy rx ry a1 : Float) : Point := arcStart cx cy rx ry a1
 
-/-- The stroke as a path (a `move` and then lines and cubic arcs; closed if the stroke is). -/
+/-- The stroke as a path: a `move` and then lines and cubic arcs. The path is closed if the stroke
+is closed. -/
 def Stroke.toPath (s : Stroke) : Path := Id.run do
   let mut path : Path := {}
   let mut cur : Option Point := none
@@ -124,7 +126,7 @@ def Stroke.toPath (s : Stroke) : Path := Id.run do
       cur := some (arcEnd cx cy rx ry a1)
   return if s.closed then path.close else path
 
-/-- The centre lines of the design's strokes as one path, unshifted. -/
+/-- The center lines of the design's strokes as one path, unshifted. -/
 def Spec.rawPath (g : Spec) : Path :=
   g.strokes.foldl (fun acc s => acc.append s.toPath) {}
 

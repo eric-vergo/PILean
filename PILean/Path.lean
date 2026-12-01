@@ -8,15 +8,15 @@ import PILean.Geometry
 # Paths
 
 Vector outlines: subpaths of lines, quadratic and cubic Béziers, optionally closed. A path is a
-value; drawing it (filling, stroking) is the business of the back ends (`PILean.Svg` today, the
-rasteriser later).
+value. To draw it (to fill or stroke it) is the work of the back ends (`PILean.Svg` today, the
+rasterizer later).
 
 ## Main definitions
 
-* `PathCmd`, `Path`: the commands and the path; `Path.moveTo`, `lineTo`, `quadTo`, `cubicTo`,
-  `close` build one; `Path.rect`, `Path.roundedRect`, `Path.polyline`, `Path.ellipse` common
+* `PathCmd`, `Path`: the commands and the path. `Path.moveTo`, `lineTo`, `quadTo`, `cubicTo` and
+  `close` build one. `Path.rect`, `Path.roundedRect`, `Path.polyline` and `Path.ellipse` give common
   shapes.
-* `Path.arc`, `Path.arcTo`: a circular arc between two angles as cubic Béziers, each spanning at
+* `Path.arc`, `Path.arcTo`: a circular arc between two angles as cubic Béziers. Each Bézier spans at
   most a quarter turn, within `arcError` of the circle (at most 0.0273 % of the radius).
 * `Path.transform`: the path under an affine transform (Béziers are affine invariant).
 * `Path.flatten`: the path as polylines, each curve cut so that no point of the polyline is
@@ -26,18 +26,21 @@ rasteriser later).
 
 ## Implementation notes
 
-`flatten` cuts a curve into `n` equal parameter steps, with `n` from the second differences of the
-control points: a quadratic with `D = ‖p₀ - 2p₁ + p₂‖` strays at most `D / (4n²)` from its chords,
-a cubic with `D` the larger of its two second differences at most `3D / (4n²)`, so the smallest
-`n` meeting the tolerance is used (at most `maxPieces`, so a huge or non-finite curve costs a
-bounded amount of work).
+`flatten` cuts a curve into `n` equal parameter steps. It gets `n` from the second differences of
+the control points:
 
-An arc of sweep `Δ` is cut into `⌈|Δ| / (π/2)⌉` equal pieces, each drawn as the cubic whose
-control points lie on the tangents at its ends at the distance `(4/3) tan (δ/4) r` (`δ` the
-sweep of the piece). That cubic meets the circle at its ends and its middle and keeps within
-`r (2/27) sin⁶(δ/4) / cos²(δ/4)` of the radius in between (Goldapp, *Approximation of circular
-arcs by cubic polynomials*, Computer Aided Geometric Design 8, 1991); for a quarter turn this is
-`2.73 × 10⁻⁴ r`, the error `Path.ellipse` has for its four quarters.
+* a quadratic with `D = ‖p₀ - 2p₁ + p₂‖` strays at most `D / (4n²)` from its chords
+* a cubic, with `D` the larger of its two second differences, strays at most `3D / (4n²)`.
+
+Thus `flatten` uses the smallest `n` that meets the tolerance. This `n` is at most `maxPieces`, so a
+huge or non-finite curve costs a bounded amount of work.
+
+An arc of sweep `Δ` is cut into `⌈|Δ| / (π/2)⌉` equal pieces. Each piece is drawn as a cubic. The
+control points of this cubic lie on the tangents at its ends, at the distance `(4/3) tan (δ/4) r`
+(`δ` the sweep of the piece). That cubic meets the circle at its ends and its middle. In between, it
+keeps within `r (2/27) sin⁶(δ/4) / cos²(δ/4)` of the radius (Goldapp, *Approximation of circular
+arcs by cubic polynomials*, Computer Aided Geometric Design 8, 1991). For a quarter turn this is
+`2.73 × 10⁻⁴ r`, the error that `Path.ellipse` has for its four quarters.
 -/
 
 namespace PILean
@@ -126,7 +129,7 @@ def rect (x y w h : Float) : Path :=
 `4 (√2 - 1) / 3`. -/
 def kappa : Float := 0.5522847498307936
 
-/-- The closed ellipse with centre `c` and radii `rx`, `ry`, as four cubic quarter arcs (radial
+/-- The closed ellipse with center `c` and radii `rx`, `ry`, as four cubic quarter arcs (radial
 error below 0.03 % of the radius). -/
 def ellipse (c : Point) (rx ry : Float) : Path :=
   let k := kappa
@@ -135,27 +138,26 @@ def ellipse (c : Point) (rx ry : Float) : Path :=
     (p (-k * rx) ry) (p (-rx) (k * ry)) (p (-rx) 0)).cubicTo (p (-rx) (-k * ry))
     (p (-k * rx) (-ry)) (p 0 (-ry))).cubicTo (p (k * rx) (-ry)) (p rx (-k * ry)) (p rx 0)).close
 
-/-- The number of cubic pieces of an arc of sweep `Δ` radians: `⌈|Δ| / (π/2)⌉`, at least 1 and
-at most 4 (a sweep beyond a full turn is drawn as a full turn); 0 for a sweep that is not
-finite. -/
+/-- The number of cubic pieces of an arc of sweep `Δ` radians: `⌈|Δ| / (π/2)⌉`, at least 1 and at
+most 4. A sweep beyond a full turn is drawn as a full turn. A sweep that is not finite gives 0. -/
 def arcPieceCount (sweep : Float) : Nat :=
   if sweep.isNaN || sweep.isInf then 0
   else
     let q := (sweep.abs / (3.141592653589793 / 2)).ceil
     if q ≤ 1 then 1 else if q ≥ 4 then 4 else q.toUInt64.toNat
 
-/-- The largest radial error of the cubic piece of sweep `δ` (at most a quarter turn) of a
-circle of radius `r`, as a distance: `r (2/27) sin⁶(δ/4) / cos²(δ/4)` (see the module
-docstring). -/
+/-- The largest radial error of the cubic piece of sweep `δ` (at most a quarter turn) of a circle of
+radius `r`, as a distance. The error is `r (2/27) sin⁶(δ/4) / cos²(δ/4)` (see the module docstring).
+-/
 def arcError (r δ : Float) : Float :=
   let s := (δ / 4).sin
   let c := (δ / 4).cos
   r.abs * 2 / 27 * s ^ 6 / (c * c)
 
-/-- The cubic pieces of the arc of the circle with centre `c` and radius `r` from angle `θ₀` to
-`θ₁` (radians; a point at angle `θ` is `c + r (cos θ, sin θ)`, so on screen, with `y` down, a
-growing angle turns clockwise). The sweep `θ₁ - θ₀` is clamped to one full turn either way; the
-commands start where the arc starts (no move). No commands when the radius or an angle is not
+/-- The cubic pieces of the arc of the circle with center `c` and radius `r` from angle `θ₀` to `θ₁`
+(radians). A point at angle `θ` is `c + r (cos θ, sin θ)`. Thus on screen, with `y` down, a growing
+angle turns clockwise. The sweep `θ₁ - θ₀` is clamped to one full turn either way. The commands
+start where the arc starts (no move). There are no commands when the radius or an angle is not
 finite. -/
 def arcCmds (c : Point) (r θ₀ θ₁ : Float) : Array PathCmd := Id.run do
   let bad := fun (x : Float) => x.isNaN || x.isInf
@@ -174,25 +176,25 @@ def arcCmds (c : Point) (r θ₀ θ₁ : Float) : Array PathCmd := Id.run do
     out := out.push (.cubic (at_ a + k * tangent a) (at_ b - k * tangent b) (at_ b))
   return out
 
-/-- The open arc of the circle with centre `c` and radius `r` from angle `θ₀` to `θ₁` (see
-`arcCmds`), starting with a move to its first point; the empty path for a sweep or radius that is
-not finite. -/
+/-- The open arc of the circle with center `c` and radius `r` from angle `θ₀` to `θ₁` (see
+`arcCmds`). It starts with a move to its first point. It is the empty path for a sweep or radius
+that is not finite. -/
 def arc (c : Point) (r θ₀ θ₁ : Float) : Path :=
   let cmds := arcCmds c r θ₀ θ₁
   if cmds.isEmpty then empty
   else ⟨#[.move ⟨c.x + r * θ₀.cos, c.y + r * θ₀.sin⟩] ++ cmds⟩
 
-/-- The path continued by the arc from angle `θ₀` to `θ₁` (see `arcCmds`): a line to the arc's
-first point, then the arc; for a sector, `(empty.moveTo c).arcTo c r θ₀ θ₁ |>.close`. -/
+/-- The path continued by the arc from angle `θ₀` to `θ₁` (see `arcCmds`): a line to the arc's first
+point, then the arc. For a sector, use `(empty.moveTo c).arcTo c r θ₀ θ₁ |>.close`. -/
 def arcTo (path : Path) (c : Point) (r θ₀ θ₁ : Float) : Path :=
   let cmds := arcCmds c r θ₀ θ₁
   if cmds.isEmpty then path
   else ⟨path.cmds.push (.line ⟨c.x + r * θ₀.cos, c.y + r * θ₀.sin⟩) ++ cmds⟩
 
 /-- The closed rectangle with corners `(x, y)` and `(x + w, y + h)` and its corners rounded to
-quarter circles of radius `r` (clamped to `0` and to half the shorter side), each a cubic arc
-(`kappa`), drawn clockwise on screen. Its area is `w h - (4 - π) r²` to within the cubic arcs'
-error. -/
+quarter circles of radius `r`. The radius is clamped to `0` and to half the shorter side. Each
+corner is a cubic arc (`kappa`), drawn clockwise on screen. Its area is `w h - (4 - π) r²` to within
+the error of the cubic arcs. -/
 def roundedRect (x y w h r : Float) : Path :=
   let r := max 0 (min r (min (w / 2) (h / 2)))
   let k := kappa * r
@@ -207,7 +209,8 @@ def roundedRect (x y w h r : Float) : Path :=
 /-- The path under the transform. -/
 def transform (m : Affine) (path : Path) : Path := ⟨path.cmds.map (·.transform m)⟩
 
-/-- The box of every point of the path, control points included; `none` without points. -/
+/-- The box of every point of the path, control points included. It is `none` if there are no
+points. -/
 def controlBounds (path : Path) : Option Box :=
   Box.ofPoints (path.cmds.foldl (fun acc c => acc ++ c.points.toArray) #[])
 
@@ -242,8 +245,8 @@ def bezierAt (ps : List Point) (t : Float) : Point :=
     (a.lerp b t).lerp (b.lerp c t) t
   | _ => ⟨0, 0⟩
 
-/-- The tight box of the path: end points and the extrema of every curve; `none` without
-points. -/
+/-- The tight box of the path: end points and the extrema of every curve. It is `none` if there are
+no points. -/
 def bounds (path : Path) : Option Box := Id.run do
   let mut pts : Array Point := #[]
   let mut cur : Point := ⟨0, 0⟩
@@ -279,8 +282,8 @@ def piecesFor (k tol : Float) : Nat :=
     if n.isNaN || n < 1 then 1
     else if n ≥ maxPieces.toFloat then maxPieces else n.toUInt64.toNat
 
-/-- The path as polylines, every curve within `tol` of its chords (in the path's units). Each
-subpath becomes one polyline; `close` marks it closed. -/
+/-- The path as polylines, with every curve within `tol` of its chords (in the units of the path).
+Each subpath becomes one polyline, and `close` marks it closed. -/
 def flatten (path : Path) (tol : Float := 0.1) : Array Polyline := Id.run do
   let mut out : Array Polyline := #[]
   let mut cur : Array Point := #[]

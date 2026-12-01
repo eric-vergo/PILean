@@ -7,28 +7,33 @@ import PILean.Graph.Layout
 /-!
 # Routes of edges through the free space of a layered drawing
 
-An edge of a layered drawing runs from its upper node down through the layers to its lower
-node. The room it may use is a sequence of *gates* (Gansner, Koutsofios, North and Vo call the
-regions between them boxes): at the lower edge of the layer it leaves, at the upper and lower
-edge of every layer it crosses and at the upper edge of the layer it enters, a stretch across the
-layer between its neighbours there. Between two layers every route is free.
+An edge of a layered drawing runs from its upper node down through the layers to its lower node. The
+room that it can use is a sequence of *gates*. Gansner, Koutsofios, North and Vo call the regions
+between them boxes. A gate is a stretch across a layer between the edge's neighbors there. There is
+a gate at each of these places:
+
+* the lower edge of the layer that the edge leaves
+* the upper and lower edge of every layer that it crosses
+* the upper edge of the layer that it enters.
+
+Between two layers every route is free.
 
 The route is found in two steps, as in section 5 of that paper:
 
-1. **The shortest route** (`tautRoute`): the polyline from the start through every gate to the
-   end that is as short as can be, a string pulled tight. It bends only at ends of gates, and an
-   edge with nothing in its way is one straight line. The gates lie one below the other, so the
-   funnel of directions that still pass every gate seen is an interval of slopes, and the method
-   of Lee and Preparata (as simplified by Hershberger and Snoeyink) needs no triangulation.
+1. **The shortest route** (`tautRoute`): the polyline from the start through every gate to the end
+   that is as short as possible, a string pulled tight. It bends only at ends of gates, and an edge
+   with nothing in its way is one straight line. The gates lie one below the other. Thus the funnel
+   of directions that still pass every gate seen is an interval of slopes. Because of this, the
+   method of Lee and Preparata (as simplified by Hershberger and Snoeyink) needs no triangulation.
 2. **The curve** (`roundedPieces`, `fitPieces`): one piecewise Bézier curve along the shortest
-   route, which rounds each of its bends by a parabola from the middle of the part before the
-   bend to the middle of the part after it (the quadratic B-spline of the route). It turns no
-   more than the route does and never the other way. A parabola that leaves the room it was
-   given (`Zone`) is drawn closer to its bend, by halves, and after a few rounds the bend is
-   left a corner: the polyline itself always fits.
+   route. It rounds each bend of the route by a parabola. The parabola goes from the middle of the
+   part before the bend to the middle of the part after it. This is the quadratic B-spline of the
+   route. It turns no more than the route does, and never the other way. A parabola that leaves the
+   room it was given (`Zone`) is drawn closer to its bend, by halves. After a few rounds, the bend
+   is left a corner: the polyline itself always fits.
 
-Work: `O(k²)` for the shortest route through `k` gates at worst and `O(k)` when it bends
-seldom; `O(k · s)` per round of the fit for `s` samples of every piece.
+Work: `O(k²)` for the shortest route through `k` gates at worst, and `O(k)` when it bends seldom.
+The fit costs `O(k · s)` per round for `s` samples of every piece.
 
 ## References
 
@@ -67,9 +72,8 @@ structure Gate where
   deriving Inhabited, Repr
 
 /-- The shortest polyline from `start` through the gates, in order, to `finish`. The heights of
-`start`, the gates and `finish` must increase; a gate with `hi < lo` is taken as the point `lo`.
-The result starts with `start`, ends with `finish`, and every point between is an end of a
-gate. -/
+`start`, the gates and `finish` must increase. A gate with `hi < lo` is taken as the point `lo`. The
+result starts with `start`, ends with `finish`, and every point between is an end of a gate. -/
 def tautRoute (start : Point) (gates : Array Gate) (finish : Point) : Array Point := Id.run do
   let all := gates.push ⟨finish.x, finish.x, finish.y⟩
   let n := all.size
@@ -135,14 +139,15 @@ def pieceAt (p : Piece) (t : Float) : Point :=
 def linePiece (p q : Point) : Piece :=
   (p, p.lerp q (1 / 3), p.lerp q (2 / 3), q)
 
-/-- The curve that rounds the bends of the polyline `pts`: straight along every part, and around
-the bend at an inner point a parabola (a quadratic Bézier curve with the bend as its control
-point, written as a cubic) that leaves the part before the bend and joins the part after it,
-each at the distance `cut i` times the most that the bend may use of the shorter of them: half of
-a part between two bends, the whole of a part that ends the polyline. With every `cut` at `1`
-(the default for a `cut` shorter than `pts`) the curve is the quadratic B-spline of the polyline;
-with `0` it is the polyline. The curve turns exactly as much as the polyline does, never the
-other way, and stays inside the triangles of its bends.
+/-- The curve that rounds the bends of the polyline `pts`. It is straight along every part. Around
+the bend at an inner point, it is a parabola. The parabola is a quadratic Bézier curve with the bend
+as its control point, written as a cubic. It leaves the part before the bend and joins the part
+after it. Each of these points is at the distance `cut i` times a limit. The limit is the most that
+the bend can use of the shorter of the two parts. A bend can use half of a part between two bends,
+and the whole of a part that ends the polyline. With every `cut` at `1`, the curve is the quadratic
+B-spline of the polyline. `1` is also the default for a `cut` shorter than `pts`. With `0`, the
+curve is the polyline. The curve turns exactly as much as the polyline does, never the other way. It
+stays inside the triangles of its bends.
 
 Returns the pieces and, for each, the inner point whose bend it rounds (`0` for a straight
 piece). -/
@@ -179,8 +184,8 @@ def roundedPieces (pts : Array Point) (cut : Array Float := #[]) : Array Piece �
     bends := bends.push 0
   return (pieces, bends)
 
-/-- The parameter at which a piece whose heights increase reaches the height `y` (by bisection;
-`0` or `1` when `y` is outside the piece). -/
+/-- The parameter at which a piece whose heights increase reaches the height `y`, found by
+bisection. It is `0` or `1` when `y` is outside the piece. -/
 def paramAt (p : Piece) (y : Float) : Float := Id.run do
   let mut lo : Float := 0
   let mut hi : Float := 1
@@ -189,9 +194,9 @@ def paramAt (p : Piece) (y : Float) : Float := Id.run do
     if (pieceAt p mid).y < y then lo := mid else hi := mid
   return (lo + hi) / 2
 
-/-- For every piece, whether its curve stays in the zones: checked for every zone that the
-piece's heights reach, where the piece enters it, where it leaves it and at `samples` parameters
-between. The heights along a piece must increase. -/
+/-- For every piece, whether its curve stays in the zones. The check is done for every zone that the
+piece's heights reach. It is done where the piece enters the zone, where it leaves the zone, and at
+`samples` parameters between. The heights along a piece must increase. -/
 def piecesFit (pieces : Array Piece) (zones : Array Zone) (samples : Nat := 3)
     (eps : Float := 0.01) : Array Bool :=
   pieces.map fun pc =>
@@ -204,9 +209,9 @@ def piecesFit (pieces : Array Piece) (zones : Array Zone) (samples : Nat := 3)
            let p := pieceAt pc (t0 + (t1 - t0) * k.toFloat / (samples + 1).toFloat)
            z.lo - eps ≤ p.x && p.x ≤ z.hi + eps)
 
-/-- The curve along the polyline `pts` that stays in the zones: `roundedPieces`, with the cut
-of every bend whose parabola leaves the zones halved, up to `rounds` times, and then dropped, so
-that the bend is a corner. When the polyline lies in the zones, so does the result where it is
+/-- The curve along the polyline `pts` that stays in the zones. It is `roundedPieces`, with the cut
+of every bend whose parabola leaves the zones halved, up to `rounds` times. Then the cut is dropped,
+so that the bend is a corner. When the polyline lies in the zones, so does the result where it is
 checked (`piecesFit`). -/
 def fitPieces (pts : Array Point) (zones : Array Zone) (rounds : Nat := 5) : Array Piece :=
   Id.run do
@@ -223,9 +228,9 @@ def fitPieces (pts : Array Point) (zones : Array Zone) (rounds : Nat := 5) : Arr
         cut := cut.modify bend (· * (if r + 1 ≥ rounds then 0 else 0.5))
   return pieces
 
-/-- The pieces with the last one ending `cut` earlier, on the line it arrives along, and the
-direction it arrives in (the zero vector for no pieces): the room and direction of an arrowhead
-whose tip is the old end. -/
+/-- The pieces with the last one ending `cut` earlier, on the line that it arrives along. Also the
+direction that it arrives in (the zero vector for no pieces). These are the room and direction of an
+arrowhead whose tip is the old end. -/
 def shortenEnd (pieces : Array Piece) (cut : Float) : Array Piece × Point :=
   match pieces.back? with
   | none => (pieces, ⟨0, 0⟩)
@@ -239,8 +244,9 @@ def shortenEnd (pieces : Array Piece) (cut : Float) : Array Piece × Point :=
     let h := max (min 1 (len / 4)) ((d - c).norm - cut)
     (pieces.pop.push (a, b, e - h * dir, e), dir)
 
-/-- The pieces with the first one starting `cut` later, on the line it leaves along, and the
-direction it arrives in when followed backwards: `shortenEnd` for an arrowhead at the start. -/
+/-- The pieces with the first one starting `cut` later, on the line that it leaves along. Also the
+direction that it arrives in when followed backwards. This is `shortenEnd` for an arrowhead at the
+start. -/
 def shortenStart (pieces : Array Piece) (cut : Float) : Array Piece × Point :=
   let (r, dir) := shortenEnd (reversePieces pieces) cut
   (reversePieces r, dir)

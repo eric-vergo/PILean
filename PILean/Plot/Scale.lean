@@ -9,14 +9,14 @@ import PILean.Plot.Ticks
 
 How data values become positions on an axis, and the ticks each kind of axis shows.
 
-* **Linear** axes take `niceTicks` (multiples of 1, 2 or 5 times a power of ten) and minor
-  ticks between them: five per step for steps 1 and 5, four for step 2.
-* **Logarithmic** axes (base 10) take the powers of ten in the domain as major ticks (every
-  `k`th when there are many decades) and 2–9 times them as minor ticks. Values at or below zero
-  are not shown on a logarithmic axis (they are dropped from the data, and a domain that reaches
-  them is moved to the positive values).
-* **Labels**: decimals from the step; magnitudes of 10⁶ and more, or below 10⁻⁴, in
-  E-notation (`1.5e7`); the minus sign is U+2212.
+* **Linear** axes take `niceTicks` (multiples of 1, 2 or 5 times a power of ten) and minor ticks
+  between them. There are five minor ticks per step for steps 1 and 5, and four for step 2.
+* **Logarithmic** axes (base 10) take the powers of ten in the domain as major ticks, and 2–9 times
+  them as minor ticks. When there are many decades, the major ticks are every `k`th power. Values at
+  or below zero are not shown on a logarithmic axis. They are dropped from the data, and a domain
+  that reaches them is moved to the positive values.
+* **Labels**: decimals from the step. Magnitudes of 10⁶ and more, or below 10⁻⁴, are in E-notation
+  (`1.5e7`). The minus sign is U+2212.
 
 ## Main definitions
 
@@ -55,8 +55,8 @@ structure Scale where
 def log10? (v : Float) : Option Float :=
   if v > 0 && !v.isInf then some v.log10 else none
 
-/-- The position of `v` on a scale whose ends are at `a` and `b` (`none` when the value has no
-position: not finite, or not positive on a logarithmic scale). -/
+/-- The position of `v` on a scale whose ends are at `a` and `b`. It is `none` when the value has no
+position: not finite, or not positive on a logarithmic scale. -/
 def Scale.map (s : Scale) (a b v : Float) : Option Float :=
   if v.isNaN || v.isInf then none
   else match s.kind with
@@ -67,9 +67,9 @@ def Scale.map (s : Scale) (a b v : Float) : Option Float :=
       let x ← log10? v
       some (mapLinear l h a b x)
 
-/-- The scale widened so that `[lo, hi]` maps to `[low, span - high]` of an axis `span` pixels
-long instead of to all of it (on a logarithmic scale, in the logarithms): the ticks stay, the
-data gets `low` and `high` pixels of room at the ends. Unchanged if the room would not leave a
+/-- The scale widened so that `[lo, hi]` maps to `[low, span - high]` of an axis `span` pixels long,
+instead of to all of it. On a logarithmic scale, this applies to the logarithms. The ticks stay, and
+the data gets `low` and `high` pixels of room at the ends. Unchanged if the room does not leave a
 positive length. -/
 def Scale.padded (s : Scale) (low high span : Float) : Scale :=
   let inner := span - low - high
@@ -88,8 +88,8 @@ where
   /-- `10 ^ x` for a real `x`. -/
   pow10f (x : Float) : Float := Float.exp (x * Float.log 10)
 
-/-- Minor ticks between the major ticks of a linear axis (and beyond them up to the domain's
-ends): five intervals per step for a step of mantissa 1 or 5, four for 2. -/
+/-- Minor ticks between the major ticks of a linear axis (and beyond them up to the domain's ends).
+There are five intervals per step for a step of mantissa 1 or 5, and four for 2. -/
 def minorValues (t : Ticks) : Array Float := Id.run do
   let m := t.step / pow10 (stepExponent t.step)
   let n : Nat := if (m - 2).abs < 0.01 then 4 else 5
@@ -103,9 +103,9 @@ def minorValues (t : Ticks) : Array Float := Id.run do
     if k % (n : Int) != 0 then out := out.push (Float.ofInt k * sub)
   return out
 
-/-- Logarithmic ticks for `[lo, hi]` (both positive): the decades, every `k`th so that there are
-at most `target + 2` of them, and minor ticks 2–9 times each decade when the decades are not
-thinned. -/
+/-- Logarithmic ticks for `[lo, hi]` (both positive). The decades are major ticks, every `k`th so
+that there are at most `target + 2` of them. Minor ticks are 2–9 times each decade when the decades
+are not thinned. -/
 def logTicks (lo hi : Float) (target : Nat) : Array Float × Array Float := Id.run do
   let some l := log10? lo | return (#[], #[])
   let some h := log10? hi | return (#[], #[])
@@ -124,9 +124,9 @@ def logTicks (lo hi : Float) (target : Nat) : Array Float × Array Float := Id.r
         if v ≥ lo * (1 - 1e-9) && v ≤ hi * (1 + 1e-9) then minor := minor.push v
   return (major, minor)
 
-/-- A scale for a data extent `[lo, hi]` (or a fixed domain): linear ticks by `niceTicks`,
-widened to whole steps unless the domain is fixed; logarithmic ticks by `logTicks`, the
-domain widened to whole decades unless fixed. -/
+/-- A scale for a data extent `[lo, hi]` (or a fixed domain). A linear scale has ticks by
+`niceTicks`, widened to whole steps unless the domain is fixed. A logarithmic scale has ticks by
+`logTicks`, with the domain widened to whole decades unless fixed. -/
 def Scale.ofDomain (kind : ScaleKind) (lo hi : Float) (target : Nat) (fixed : Bool) : Scale :=
   match kind with
   | .linear =>
@@ -157,8 +157,8 @@ def trimmed (m : Float) (d : Nat) : String :=
     String.ofList (if t.getLast? == some '.' then t.dropLast else t)
   else ms
 
-/-- The text of `v` as a multiple of `10^e`: `0` for zero, `10ᵉ` for `v = 10^e`, else the
-mantissa (at most two decimals) `× 10ᵉ`, the exponent in superscript digits. -/
+/-- The text of `v` as a multiple of `10^e`. It is `0` for zero, and `10ᵉ` for `v = 10^e`. Otherwise
+it is the mantissa (at most two decimals) `× 10ᵉ`, with the exponent in superscript digits. -/
 def timesPow10 (v : Float) (e : Int) : String :=
   if v == 0 then "0" else
     let m := v / pow10 e
@@ -176,10 +176,10 @@ or a non-zero one below 10⁻⁴. -/
 def Scale.needsPowers (s : Scale) : Bool :=
   s.major.any fun v => v != 0 && (v.abs ≥ 1e6 || v.abs < 1e-4)
 
-/-- A tick label, in one style for the whole axis. On a linear scale: with the scale's decimals,
-or, when a tick needs it (`needsPowers`), every tick as a multiple of one power of ten, that of
-the largest tick (`0.5×10¹⁰`, `10¹⁰`, `1.5×10¹⁰`). On a logarithmic scale: every power of ten
-as a number when they all lie between 10⁻³ and 10⁴, else every one as `10ᵉ`. -/
+/-- A tick label, in one style for the whole axis. On a linear scale, the labels use the scale's
+decimals. But when a tick needs it (`needsPowers`), every tick is a multiple of one power of ten,
+that of the largest tick (`0.5×10¹⁰`, `10¹⁰`, `1.5×10¹⁰`). On a logarithmic scale, every power of
+ten is a number when they all lie between 10⁻³ and 10⁴. Otherwise every one is `10ᵉ`. -/
 def formatTick (s : Scale) (v : Float) : String :=
   match s.kind with
   | .linear =>

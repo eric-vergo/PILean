@@ -6,26 +6,26 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Inert SVG
 
-`Svg.isInert` answers whether an SVG document can be shown in a web page without running
-script, loading anything from outside the document, or carrying event handlers. It is a small
-bounded scanner over the bytes of the text, not an XML parser, and it is strict: it accepts the
-SVG that PILean writes (figures, graphs, animations, and documents carrying a source record) and
-refuses everything else that could be active.
+`Svg.isInert` answers whether an SVG document is safe to show in a web page. A safe document does
+not run script, load anything from outside the document, or carry event handlers. It is a small
+bounded scanner over the bytes of the text, not an XML parser. It is strict. It accepts the SVG that
+PILean writes (figures, graphs, animations, and documents carrying a source record). It refuses
+everything else that could be active.
 
 The rules, in short:
 
-* the input is at most 64 MiB, and the work is linear in its size;
-* the only markup is one leading `<?xml ...?>` declaration, comments, and elements from a fixed
-  list (`Svg.inertElements`); a document type, entity, CDATA section or other processing
-  instruction is refused;
-* attributes have plain names and quoted values; event handlers, `style` attributes, `xml:base`
-  and links to anything but a fragment (`#id`) are refused, as are `url(` references to anything
-  but a fragment, and `javascript:` and `data:` in any value;
-* the values are decoded (the five XML entities and numeric character references) before they
-  are checked, and any other entity is refused;
-* `<style>` text may not import, load, escape or compute anything;
-* an animation starts and ends on the clock only: its `begin` and `end` are clock values, offsets
-  or `indefinite`, never an event (`click`) or another element's timing;
+* The input is at most 64 MiB, and the work is linear in its size.
+* The only markup is one leading `<?xml ...?>` declaration, comments, and elements from a fixed list
+  (`Svg.inertElements`). A document type, entity, CDATA section or other processing instruction is
+  refused.
+* Attributes have plain names and quoted values. Event handlers, `style` attributes, `xml:base` and
+  links to anything but a fragment (`#id`) are refused. Also refused are `url(` references to
+  anything but a fragment, and `javascript:` and `data:` in any value.
+* The values are decoded (the five XML entities and numeric character references) before they are
+  checked. Any other entity is refused.
+* `<style>` text must not import, load, escape or compute anything.
+* An animation starts and ends on the clock only. Its `begin` and `end` are clock values, offsets or
+  `indefinite`, never an event (`click`) or another element's timing.
 * elements are properly nested (at most 256 deep) and there is exactly one root, `svg`.
 
 ## Main definitions
@@ -102,7 +102,7 @@ def hasByte (d : ByteArray) (b : UInt8) : Bool := d.foldl (fun r x => r || x == 
 def lowered (d : ByteArray) : ByteArray := d.foldl (fun r x => r.push (lower x)) ByteArray.empty
 
 /-- Every `url(` of `d` (already in lower case) is followed by `#`, after optional spaces and an
-optional quote: references go to fragments of the document only. -/
+optional quote. Thus references go to fragments of the document only. -/
 def urlsAreLocal (d : ByteArray) : Bool := Id.run do
   let pat := bytes "url("
   for j in [0:d.size] do
@@ -112,8 +112,8 @@ def urlsAreLocal (d : ByteArray) : Bool := Id.run do
       if byteAt d k != 35 then return false
   return true
 
-/-- The value of a numeric character reference or an entity name (the text between `&` and
-`;`): an ASCII byte, or `128` for any other character, which no check looks for. -/
+/-- The value of a numeric character reference or an entity name (the text between `&` and `;`). It
+is an ASCII byte, or `128` for any other character, which no check looks for. -/
 def entityByte (name : String) : Scan UInt8 := do
   let num (digits : String) (base : Nat) : Scan UInt8 := do
     let mut v := 0
@@ -137,9 +137,9 @@ def entityByte (name : String) : Scan UInt8 := do
     else if name.startsWith "#" then num (name.drop 1).toString 10
     else throw s!"entity &{name.take 20};"
 
-/-- The value of an attribute with the five entities and the numeric references decoded; a raw
-`<` and any other entity are refused. A reference to a character outside ASCII becomes the byte
-`128`. -/
+/-- The value of an attribute with the five entities and the numeric references decoded. A raw `<`
+and any other entity are refused. A reference to a character outside ASCII becomes the byte `128`.
+-/
 def decodeValue (raw : ByteArray) : Scan ByteArray := do
   let mut out := ByteArray.empty
   let mut j := 0
@@ -193,9 +193,9 @@ def activeAttributeName (value : ByteArray) : Bool :=
   n == "href" || n.endsWith ":href" || n.startsWith "on"
 
 /-- Whether a `begin` or `end` value is plain timing: a list separated by `;` of `indefinite` and
-clock values or offsets (an optional sign, then digits, `:` and `.`, then an optional unit `h`,
-`min`, `s` or `ms`). Event and synchronisation values (`click`, `a.mouseover`, `a.end`,
-`accessKey(x)`, `repeat(2)`, `wallclock(…)`) are not plain. -/
+clock values or offsets. A clock value or offset is an optional sign, then digits, `:` and `.`, then
+an optional unit `h`, `min`, `s` or `ms`. Event and synchronization values (`click`, `a.mouseover`,
+`a.end`, `accessKey(x)`, `repeat(2)`, `wallclock(…)`) are not plain. -/
 def plainTiming (value : ByteArray) : Bool :=
   let v := ascii (lowered value)
   (v.splitOn ";").all fun item =>
@@ -239,8 +239,8 @@ def scanAttributes (d : ByteArray) (name : String) (i : Nat) : Scan (Nat × Bool
     j := ve + 1
   throw "internal error"
 
-/-- The state of the scan: the position, the names of the open elements and the stage of the
-root element (`0` not yet seen, `1` open, `2` closed). -/
+/-- The state of the scan: the position, the names of the open elements and the stage of the root
+element. The stage is `0` (not yet seen), `1` (open) or `2` (closed). -/
 structure State where
   /-- The position of the next byte. -/
   pos : Nat := 0
@@ -249,8 +249,8 @@ structure State where
   /-- `0` before the root element, `1` inside it, `2` after it. -/
   root : Nat := 0
 
-/-- One step of the scan: a run of text, a comment, a declaration, an end tag or a start tag
-(with the body of a `style` element). -/
+/-- One step of the scan: a run of text, a comment, a declaration, an end tag or a start tag. A
+start tag step includes the body of a `style` element. -/
 def step (d : ByteArray) (s : State) : Scan State := do
   let i := s.pos
   if byteAt d i != 60 then
@@ -326,13 +326,20 @@ def inertProblem? (svg : String) : Option String :=
     | .ok _ => none
     | .error m => some m
 
-/-- Whether an SVG document can be shown in a web page without running script, loading anything
-from outside the document, or carrying event handlers. It accepts the SVG that PILean writes and
-refuses everything else that could be active: only the elements of `inertElements`, plain
-attributes, no event handlers, no link or `url(` to anything but a fragment of the document, no
-`javascript:` or `data:` value, a safe `<style>` text, no animation started or ended by an event,
-proper nesting up to `maxInertDepth` and one `svg` root. Documents above `maxInertSize` bytes are
-refused without being read. This is a bounded scan over the text, not an XML parser. -/
+/-- Whether an SVG document is safe to show in a web page. A safe document does not run script, load
+anything from outside the document, or carry event handlers. It accepts the SVG that PILean writes.
+It refuses everything else that could be active. It accepts only documents with these properties:
+
+* only the elements of `inertElements`, and plain attributes
+* no event handlers
+* no link or `url(` to anything but a fragment of the document
+* no `javascript:` or `data:` value
+* a safe `<style>` text
+* no animation started or ended by an event
+* proper nesting up to `maxInertDepth`, and one `svg` root.
+
+Documents above `maxInertSize` bytes are refused without being read. This is a bounded scan over the
+text, not an XML parser. -/
 def isInert (svg : String) : Bool := (inertProblem? svg).isNone
 
 end PILean.Svg

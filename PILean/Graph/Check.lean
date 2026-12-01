@@ -8,19 +8,22 @@ import PILean.Graph.Compound
 /-!
 # Checks of a finished layout
 
-Two conditions on the geometry of a `Layout`, stated as functions that list every violation, so
-that a test (or a caller) can check a drawing after the fact:
+Two conditions on the geometry of a `Layout`, stated as functions that list every violation. Thus a
+test (or a caller) can check a drawing after the fact:
 
-* **Clusters** (`clusterProblems`): every cluster box contains the boxes of exactly the nodes the
-  cluster holds (its own and those of the clusters inside it) and no part of any other node's
-  box; two cluster boxes are nested when one cluster holds the other and apart otherwise; the
-  title fits the top of its box.
+* **Clusters** (`clusterProblems`): these conditions apply to every cluster box.
+
+  * It contains the boxes of exactly the nodes that the cluster holds: its own and those of the
+    clusters inside it.
+  * It contains no part of any other node's box.
+  * Two cluster boxes are nested when one cluster holds the other, and apart otherwise.
+  * The title fits the top of its box.
 * **Clearance** (`clearanceProblems`): no edge passes through or within `margin` of the box of a
-  node it does not end at; an edge between nodes that a cluster does not hold does not enter
+  node that it does not end at. An edge between nodes that a cluster does not hold does not enter
   that cluster's box. The edges are flattened to polylines first.
 
-Work: `O(C · (V + C))` for the clusters; for the clearance, the segments of the flattened edges
-are bucketed on a grid of the boxes' size, so the work is the segments times the boxes that share
+Work: `O(C · (V + C))` for the clusters. For the clearance, the segments of the flattened edges are
+bucketed on a grid of the boxes' size. Thus the work is the segments times the boxes that share
 their cells.
 
 ## Main definitions
@@ -36,7 +39,7 @@ def boxWithin (a b : Box) : Bool := b.x0 ≤ a.x0 && a.x1 ≤ b.x1 && b.y0 ≤ a
 /-- Whether the boxes share area (touching borders do not count). -/
 def boxesMeet (a b : Box) : Bool := a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
-/-- The problems with the cluster boxes of a layout of `g` (see the module docstring); empty
+/-- The problems with the cluster boxes of a layout of `g` (see the module docstring). It is empty
 when there is none. Clusters without a box and nodes without a box are skipped. -/
 def clusterProblems (g : Graph) (l : Layout) : Array String := Id.run do
   let t := ClusterTree.of g
@@ -75,9 +78,10 @@ def segmentHitsBox (p q : Point) (b : Box) : Bool := Id.run do
       if pk < 0 then t0 := max t0 r else t1 := min t1 r
   return t0 ≤ t1
 
-/-- The problems with the edges' clearance in a layout of `g` (see the module docstring): every
-edge that comes within `margin` of the box of a node it does not end at, and every edge that
-enters the box of a cluster holding neither of its ends. Self-loops are skipped. -/
+/-- The problems with the edges' clearance in a layout of `g` (see the module docstring). These are
+every edge that comes within `margin` of the box of a node that it does not end at. They are also
+every edge that enters the box of a cluster that holds neither of its ends. Self-loops are skipped.
+-/
 def clearanceProblems (g : Graph) (l : Layout) (margin : Float := 2) : Array String := Id.run do
   let t := ClusterTree.of g
   let cell : Float := 96

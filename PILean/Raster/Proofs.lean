@@ -5,18 +5,19 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Raster.Canvas
 
 /-!
-# Theorems about the rasteriser
+# Theorems about the rasterizer
 
 * `coverageOf_le`: the coverage of a pixel is at most a whole pixel (255 in 1/255 pixels) under
-  either rule, so the byte it is stored in never wraps.
-* `coverage_inside`: every span of a fill lies inside the clip rectangle and the image; the
-  canvas only paints the pixels of the spans it is given (`Canvas.fillSpans` visits no other),
-  so a fill never writes outside the clip. `coverage` filters its spans to the clip before
-  returning them, so this holds by construction; the tests show the filter removes nothing.
+  either rule. Thus the byte that it is stored in never wraps.
+* `coverage_inside`: every span of a fill lies inside the clip rectangle and the image. The canvas
+  only paints the pixels of the spans that it is given (`Canvas.fillSpans` visits no other). Thus a
+  fill never writes outside the clip. `coverage` filters its spans to the clip before it returns
+  them, so this holds by construction. The tests show that the filter removes nothing.
 * `encode16_decode8`: the sRGB tables round-trip every 8-bit value.
-* `mask_zero`: the factor `Canvas.fillSpans` multiplies a paint by, `mulDiv a (mulDiv op m 255)
-  65535` for a span's coverage `a`, the opacity `op` and the clip mask's value `m`, is 0 when
-  `m = 0`. The statement is about that expression, not about `fillSpans` as a whole.
+* `mask_zero`: `Canvas.fillSpans` multiplies a paint by the factor
+  `mulDiv a (mulDiv op m 255) 65535`. Here `a` is a span's coverage, `op` is the opacity and `m` is
+  the clip mask's value. This factor is 0 when `m = 0`. The statement is about that expression, not
+  about `fillSpans` as a whole.
 
 Each statement with hypotheses has an example showing that they can be met. What is tested and
 not proved:

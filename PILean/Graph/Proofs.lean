@@ -7,13 +7,14 @@ import PILean.Graph.Layered
 /-!
 # Properties of the layered layout
 
-* `fixLayers_lt`: relaxing edges in an order in which no later edge ends where an earlier one
-  starts puts every target on a deeper layer than its source, from any starting layers.
+* `fixLayers_lt`: relax the edges in an order in which no later edge ends where an earlier one
+  starts. Then every target is on a deeper layer than its source, from any starting layers.
 * `assignLayers_lt`: for the function the layout calls, every edge of `acyclicEdges` (every
   non-loop edge turned to point from the node that comes first) has `layer src < layer dst`.
   `assignLayers_lt_input` states it for the input edges.
-* `assignNested_lt`, `assignWide_lt`: the same for the layers of a graph with clusters, layered
-  from the inside out, and for the layers with their wide ones split into rows.
+* `assignNested_lt`, `assignWide_lt`: the same for two other layer assignments. These are the layers
+  of a graph with clusters, layered from the inside out, and the layers with their wide ones split
+  into rows.
 * `layout_edge_indices`, `layout_edges_nodup`, `layout_edges_complete`: the edges of the
   layered layout are exactly the valid input edges, each once, by index.
 -/
@@ -69,8 +70,8 @@ theorem fixLayers_same (es : List (Nat × Nat)) (l : Array Nat) (i : Nat)
     have : e.2 ≠ i := h e (List.mem_cons_self ..)
     simp [this]
 
-/-- Relaxing edges that are in order (no later edge ends where an earlier one starts), between
-distinct nodes in range, leaves every edge's target on a deeper layer than its source. -/
+/-- Relax edges that are in order (no later edge ends where an earlier one starts), between distinct
+nodes in range. Then every edge's target is on a deeper layer than its source. -/
 theorem fixLayers_lt (es : List (Nat × Nat)) (layer : Array Nat)
     (hb : ∀ e ∈ es, e.1 < layer.size ∧ e.2 < layer.size) (hne : ∀ e ∈ es, e.1 ≠ e.2)
     (hord : es.Pairwise fun e e' => e'.2 ≠ e.1) :
@@ -230,9 +231,10 @@ theorem assignLayers_lt_input (pos : Array Nat) (n : Nat) (edges : List (Nat × 
   · rename_i h; simp only [h]; exact key
   · rename_i h; simp only [h]; exact key
 
-/-- After `assignNested`, every edge between two different nodes, turned to point from the node
-that comes first in the order `assignNested` returns, has its target on a deeper layer than its
-source: the layers of a graph with clusters, like those of one without, run with the edges. -/
+/-- After `assignNested`, take every edge between two different nodes. Turn it to point from the
+node that comes first in the order that `assignNested` returns. Then its target is on a deeper layer
+than its source. Thus the layers of a graph with clusters, like those of one without, run with the
+edges. -/
 theorem assignNested_lt (n : Nat) (t : ClusterTree) (edges : List (Nat × Nat))
     (width : Array Float) (pad limit : Float) (work : Nat) (apart : Array (Nat × Nat))
     (hb : ∀ e ∈ edges, e.1 < n ∧ e.2 < n) :

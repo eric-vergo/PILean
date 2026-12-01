@@ -18,8 +18,8 @@ Tick positions chosen by a nice-numbers rule and their labels.
 
 ## References
 
-* Paul S. Heckbert, "Nice numbers for graph labels", in *Graphics Gems*, Academic Press, 1990
-  (the 1-2-5 rule; here the step is chosen by the number of ticks it gives).
+* Paul S. Heckbert, "Nice numbers for graph labels", in *Graphics Gems*, Academic Press, 1990. This
+  is the 1-2-5 rule. Here the step is chosen by the number of ticks that it gives.
 -/
 
 namespace PILean.Plot
@@ -28,7 +28,7 @@ namespace PILean.Plot
 def pow10 (k : Int) : Float :=
   if k ≥ 0 then (10 : Float) ^ k.toNat.toFloat else 1 / (10 : Float) ^ (-k).toNat.toFloat
 
-/-- `⌊x⌋` as an integer (0 for a non-finite value; magnitudes clamped at 2⁶²). -/
+/-- `⌊x⌋` as an integer. It is 0 for a non-finite value, and magnitudes are clamped at 2⁶². -/
 def floorInt (x : Float) : Int :=
   if x.isNaN || x.isInf then 0
   else
@@ -44,8 +44,8 @@ def ticksIn (lo hi step : Float) : Nat := (floorInt (hi / step) - ceilInt (lo / 
 /-- The decimal exponent of a step: the `k` with `step = m · 10^k`, `m ∈ {1, 2, 5}`. -/
 def stepExponent (step : Float) : Int := floorInt (step.log10 + 1e-9)
 
-/-- The step among `{1, 2, 5} · 10^k` whose multiples in `[lo, hi]` number closest to `target`
-(the larger step on a tie); `1` for an empty or non-finite interval. -/
+/-- The step among `{1, 2, 5} · 10^k` whose multiples in `[lo, hi]` number closest to `target` (the
+larger step on a tie). It is `1` for an empty or non-finite interval. -/
 def niceStep (lo hi : Float) (target : Nat := 5) : Float := Id.run do
   let span := hi - lo
   if !(span > 0) || span.isInf then return 1
@@ -83,9 +83,9 @@ structure Ticks where
   decimals : Nat
   deriving Inhabited, Repr
 
-/-- The ticks of `[lo, hi]` by `niceStep`; with `snap` the interval is widened to the multiples
-of the step around it. A degenerate interval is widened by one unit (or half its magnitude) each
-way; a non-finite one becomes `[0, 1]`. -/
+/-- The ticks of `[lo, hi]` by `niceStep`. With `snap`, the interval is widened to the multiples of
+the step around it. A degenerate interval is widened by one unit (or half its magnitude) each way. A
+non-finite one becomes `[0, 1]`. -/
 def niceTicks (lo0 hi0 : Float) (target : Nat := 5) (snap : Bool := true) : Ticks :=
   let bad := lo0.isNaN || hi0.isNaN || lo0.isInf || hi0.isInf
   let (lo1, hi1) := if bad then (0, 1) else (min lo0 hi0, max lo0 hi0)
@@ -101,8 +101,8 @@ def niceTicks (lo0 hi0 : Float) (target : Nat := 5) (snap : Bool := true) : Tick
   let (slo, shi) := if snap then (Float.ofInt a * step, Float.ofInt b * step) else (lo, hi)
   { step, lo := slo, hi := shi, values, decimals := (-(stepExponent step)).toNat }
 
-/-- `x` with exactly `decimals` decimals, rounded half away from zero; the minus sign is U+2212
-and no `−0` is written. -/
+/-- `x` with exactly `decimals` decimals, rounded half away from zero. The minus sign is U+2212, and
+no `−0` is written. -/
 def fmtFixed (x : Float) (decimals : Nat) : String :=
   if x.isNaN then "NaN" else if x.isInf then (if x > 0 then "∞" else "−∞")
   else

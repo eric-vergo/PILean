@@ -8,41 +8,50 @@ import PILean.Plane.MotionPanels
 /-!
 # Motions as build outputs
 
-A motion of plane figures (`PILean.Plane.Motion`) or a picture of several motions as panels on one
-clock (`PILean.Plane.MotionPanels`) becomes files through a *checked motion* (`CheckedMotion`).
-Its constructor is private to this module: a checked motion is made only from a motion
-(`Plane.Motion.checked`) or a picture of panels (`Plane.MotionPanels.checked`), whose reports are
-computed there, so whether it is stopped, which errors stop it and which were left cannot be
-claimed apart from the checks; no function takes a report. It holds what every output reads: the checked
-animated SVG (never one of the routes that end in `Unchecked`), the key stills ready-made
-(`MotionStill`), the captions, the cycle, the table of the steps and the problems.
-`ToCheckedMotion α` says which report a value of `α` is checked by; `motionOutputs` turns a
-checked motion into the files.
+A motion of plane figures (`PILean.Plane.Motion`) becomes files through a *checked motion*
+(`CheckedMotion`). So does a picture of several motions as panels on one clock
+(`PILean.Plane.MotionPanels`). Its constructor is private to this module. A checked motion is made
+only from a motion (`Plane.Motion.checked`) or a picture of panels (`Plane.MotionPanels.checked`),
+whose reports are computed there. Thus whether it is stopped, which errors stop it and which were
+left cannot be claimed apart from the checks. No function takes a report. It holds what every output
+reads:
+
+* the checked animated SVG (never one of the routes that end in `Unchecked`)
+* the key stills ready-made (`MotionStill`)
+* the captions, the cycle, the table of the steps and the problems.
+
+`ToCheckedMotion α` says which report a value of `α` is checked by. `motionOutputs` turns a checked
+motion into the files.
 
 For a motion `m` declared as `d`, with `n` keys, the files are (`docs/DESIGN.md`):
 
-* `d.svg`: the animated SVG (`MotionReport.svg?`, `MotionPanelsReport.svg?`);
-* `d-poster.png`, `d-poster.pdf`: the poster key's still;
+* `d.svg`: the animated SVG (`MotionReport.svg?`, `MotionPanelsReport.svg?`)
+* `d-poster.png`, `d-poster.pdf`: the poster key's still
 * `d-keys.svg`, `.png`, `.pdf`: the contact sheet, every still in a grid with its caption
-  (`CheckedMotion.sheet`), with a title and a description listing the captions;
-* `d-key-k.svg`, `d-key-k.png` for each key `k` that is a still (`Plane.Motion.stillKeys`; every
-  key, from `0`, unless some key is not a still): the still of key `k`, byte for byte the SVG and
-  PNG of the key figure (`Plane.Motion.keyFigure k`) or of the picture's key
-  (`MotionPanelsReport.keyStillSvg k`, `keyStillPng k`);
+  (`CheckedMotion.sheet`). It has a title and a description that lists the captions.
+* `d-key-k.svg`, `d-key-k.png` for each key `k` that is a still (`Plane.Motion.stillKeys`). Every
+  key is a still, from `0`, unless some key is not a still. The file is the still of key `k`, byte
+  for byte the SVG and PNG of the key figure (`Plane.Motion.keyFigure k`). For a picture, it is the
+  SVG and PNG of the picture's key (`MotionPanelsReport.keyStillSvg k`, `keyStillPng k`).
 * with a narrow rendition (a picture of panels with a `narrowWidth`): `d-narrow.svg` and
-  `d-narrow-key-k.svg`, `.png`;
+  `d-narrow-key-k.svg`, `.png`
 * only when asked (`MotionFigure.rasters`): the APNG `d.png` and the GIF `d.gif` of the baked
   frames.
 
-A motion that is stopped renders none of them: every output fails with the messages of what stops
-it, and has no inline picture, no theme and no page data. It is stopped by an error under
-`CheckLevel.fail` (the default), and at every level when it is not well formed, when its writer
-divides a segment of its timeline unsoundly (`Plane.unsoundSegments`), when its written picture has
-an id twice (actor ids that differ but are written alike), when its poster is not a still, or, for
-a picture of panels, when its panels use different text engines. Every output records
-the motion (`Output.motion`: keys, cycle, captions, check level, whether errors were left, and the
-stills when some key is not one), in its source record and in the manifest; the animated SVG also
-carries what a page needs to show it inline (`Output.motionPage`).
+A motion that is stopped renders none of them. Every output fails with the messages of what stops
+it, and has no inline picture, no theme and no page data. An error under `CheckLevel.fail` (the
+default) stops a motion. At every level, these also stop it:
+
+* it is not well formed
+* its writer divides a segment of its timeline unsoundly (`Plane.unsoundSegments`)
+* its written picture has an id twice (actor ids that differ but are written alike)
+* its poster is not a still
+* for a picture of panels, its panels use different text engines.
+
+Every output records the motion, in its source record and in the manifest (`Output.motion`). The
+record has the keys, cycle, captions, check level, whether errors were left, and the stills when
+some key is not one. The animated SVG also carries what a page needs to show it inline
+(`Output.motionPage`).
 
 ## Main definitions
 
@@ -64,9 +73,14 @@ open Canvas
 
 /-! ### The interface -/
 
-/-- A key still, ready-made: its page size, the SVG nodes of its body (`svg` is their document),
-the same with text drawn as shapes (the specification of its PNG and PDF), its PNG and PDF, its
-drawing for the contact sheet, and its style. -/
+/-- A key still, ready-made. It has these parts:
+
+* its page size
+* the SVG nodes of its body (`svg` is their document)
+* the same with text drawn as shapes (the specification of its PNG and PDF)
+* its PNG and PDF
+* its drawing for the contact sheet
+* its style. -/
 structure MotionStill where
   /-- The width in pixels. -/
   width : Float
@@ -96,16 +110,21 @@ def MotionStill.svg (s : MotionStill) : String := Svg.document s.width s.height 
 def MotionStill.inline (s : MotionStill) : InlineSvg :=
   InlineSvg.ofStyle s.width s.height s.nodes s.style
 
-/-- The still of a frame (for a key figure, `ExplorerFrame.ofPlane`, which draws it as the plane
-figures' pipeline does: the SVG, PNG and PDF of the figure, byte for byte). -/
+/-- The still of a frame. For a key figure, it is `ExplorerFrame.ofPlane`. This draws the still as
+the pipeline of the plane figures does: the SVG, PNG and PDF of the figure, byte for byte. -/
 def MotionStill.ofFrame (f : ExplorerFrame) : MotionStill :=
   { width := f.width, height := f.height, nodes := f.svgNodes, outlined := f.svgNodes (some true),
     png := fun _ => f.toPng, pdf := fun _ => f.toPdf, drawing := f.drawing, style := f.style }
 
-/-- One rendition of a checked motion (the motion at its width, or its narrow rendition): its
-page size, the checked animated SVG document (or the messages of the errors that stop it), the
-nodes of its moving picture for a page (`liveNodes`), its key stills, and what stops this
-rendition beyond what stops the motion (`stops`: the errors of a narrow rendition). -/
+/-- One rendition of a checked motion: the motion at its width, or its narrow rendition. It has
+these parts:
+
+* its page size
+* the checked animated SVG document, or the messages of the errors that stop it
+* the nodes of its moving picture for a page (`liveNodes`)
+* its key stills
+* what stops this rendition beyond what stops the motion (`stops`: the errors of a narrow
+  rendition). -/
 structure MotionRendition where
   /-- The width in pixels. -/
   width : Float
@@ -113,16 +132,16 @@ structure MotionRendition where
   height : Float
   /-- The animated SVG document, or the messages of the errors that stop the motion. -/
   svg : Except (Array String) String
-  /-- The moving picture for a page; empty when the rendition is stopped. -/
+  /-- The moving picture for a page. Empty when the rendition is stopped. -/
   live : Array Svg.Node
   /-- The still of each key that is one (`CheckedMotion.stillKeys`), in order. -/
   stills : Array MotionStill
   /-- What stops this rendition beyond what stops the motion. -/
   stops : Array String := #[]
 
-/-- A motion checked once, as its outputs read it. Made only by `Plane.Motion.checked` and
-`Plane.MotionPanels.checked` (the constructor is private), which compute the report themselves, so
-every field that says how the motion was checked comes from its checks. -/
+/-- A motion checked once, as its outputs read it. Only `Plane.Motion.checked` and
+`Plane.MotionPanels.checked` make it (the constructor is private). They compute the report
+themselves. Thus every field that says how the motion was checked comes from its checks. -/
 structure CheckedMotion where private mk ::
   /-- The title of the picture (the sheet's heading and title). -/
   title : String
@@ -136,7 +155,7 @@ structure CheckedMotion where private mk ::
   poster : Nat
   /-- The length of one cycle, in seconds. -/
   cycle : Rat
-  /-- The style the sheet is drawn in (background, colours, text engine). -/
+  /-- The style the sheet is drawn in (background, colors, text engine). -/
   style : Style
   /-- Whether the sheet's SVG draws its text as shapes. -/
   textAsShapes : Bool
@@ -154,8 +173,8 @@ structure CheckedMotion where private mk ::
   crossfades : Bool
   /-- The messages of the problems a build reports as warnings (empty when stopped). -/
   warnings : Array String
-  /-- What stops the motion: its errors under `fail`, and at every level what makes it
-  impossible to write as recorded (not well formed, an id twice, several text engines). -/
+  /-- What stops the motion: its errors under `fail`. At every level, it also has what makes the
+  motion impossible to write as recorded (not well formed, an id twice, several text engines). -/
   stops : Array String
   /-- The number of problems the strict level (`fail`) treats as errors that did not stop it (in a
   rendition that is written). -/
@@ -189,8 +208,8 @@ def CheckedMotion.stillCaptions (c : CheckedMotion) : Array String :=
 motion). -/
 def CheckedMotion.posterIndex (c : CheckedMotion) : Nat := (c.stillKeys.idxOf? c.poster).getD 0
 
-/-- The body of the root `root` of an animated SVG as a page puts it inline: its children without
-`title`, `desc`, `style` and the poster group (class `Animation.posterClass`). -/
+/-- The body of the root `root` of an animated SVG as a page puts it inline. It has the root's
+children without `title`, `desc`, `style` and the poster group (class `Animation.posterClass`). -/
 def liveNodes (root : Svg.Node) : Array Svg.Node :=
   match root with
   | .element _ _ cs => cs.filter fun
@@ -201,7 +220,7 @@ def liveNodes (root : Svg.Node) : Array Svg.Node :=
   | .text _ => #[]
 
 /-- The values of the `id` attributes of an SVG document that occur more than once, each once, in
-order of first occurrence: a cheap scan of the written text (an attribute ` id="…"`). -/
+order of first occurrence. It is a cheap scan of the written text (an attribute ` id="…"`). -/
 def duplicateIds (doc : String) : Array String := Id.run do
   let mut seen : Std.HashSet String := {}
   let mut dups : Array String := #[]
@@ -230,8 +249,8 @@ def CheckedMotion.page (c : CheckedMotion) (r : MotionRendition) : MotionData :=
 
 /-! ### The contact sheet -/
 
-/-- The words of `s` in lines no wider than `width` at the size `size` of the text engine `e`, the
-words kept whole and in order (a word wider than `width` gets a line of its own). -/
+/-- The words of `s` in lines no wider than `width` at the size `size` of the text engine `e`. The
+words are kept whole and in order. A word wider than `width` gets a line of its own. -/
 def wrapText (e : TextEngine) (size width : Float) (s : String) : Array String := Id.run do
   let mut lines : Array String := #[]
   let mut cur := ""
@@ -244,9 +263,9 @@ def wrapText (e : TextEngine) (size width : Float) (s : String) : Array String :
   if !cur.isEmpty then lines := lines.push cur
   return lines
 
-/-- The widest the contact sheet is laid out, in pixels: two stills of 360 pixels side by side;
-printed across a page of 6.5 inches, its captions at `sheetCaptionSize` are about eight points
-tall. -/
+/-- The widest that the contact sheet is laid out, in pixels: two stills of 360 pixels side by side.
+Printed across a page of 6.5 inches, its captions at `sheetCaptionSize` are about eight points tall.
+-/
 def sheetMaxWidth : Float := 800
 
 /-- The room around the sheet and between its cells, in pixels. -/
@@ -255,9 +274,9 @@ def sheetGap : Float := 20
 /-- The size of the captions on the sheet, in pixels. -/
 def sheetCaptionSize : Float := 14
 
-/-- The number of columns of the sheet for `n` stills of width `w`: as many as fit in
-`sheetMaxWidth` (at least one, at most `n`), then as few as keep the same number of rows, so the
-rows are filled evenly. -/
+/-- The number of columns of the sheet for `n` stills of width `w`. It is as many as fit in
+`sheetMaxWidth` (at least one, at most `n`). Then it is as few as keep the same number of rows, so
+the rows are filled evenly. -/
 def sheetColumns (n : Nat) (w : Float) : Nat :=
   let fit := ((sheetMaxWidth - sheetGap) / (w + sheetGap)).floor
   let fit := if fit.isNaN || fit < 1 then 1 else fit.toUInt64.toNat
@@ -265,11 +284,11 @@ def sheetColumns (n : Nat) (w : Float) : Nat :=
   let rows := (n + c - 1) / c
   if rows == 0 then 1 else (n + rows - 1) / rows
 
-/-- The contact sheet of key stills: the title on top (if any), then the stills at their own size
-in a grid of `sheetColumns` columns, each framed by a thin line in the style's faint colour, with
-its caption wrapped below it in the style's ink, on the style's background. One drawing, written
-as SVG, PNG and PDF like a frame of an explorer (`ExplorerFrame`); its text is drawn by the
-style's text engine. -/
+/-- The contact sheet of key stills, on the style's background. The title (if any) is on top. Then
+the stills are at their own size in a grid of `sheetColumns` columns. Each still is framed by a thin
+line in the style's faint color, with its caption wrapped below it in the style's ink. It is one
+drawing, written as SVG, PNG and PDF like a frame of an explorer (`ExplorerFrame`). Its text is
+drawn by the style's text engine. -/
 def sheetOf (title : String) (captions : Array String) (stills : Array MotionStill)
     (st : Style) (textAsShapes : Bool := true) : ExplorerFrame :=
   let w := stills.foldl (fun a f => max a f.width.round) 0
@@ -309,9 +328,9 @@ def sheetOf (title : String) (captions : Array String) (stills : Array MotionSti
 def CheckedMotion.sheet (c : CheckedMotion) : ExplorerFrame :=
   sheetOf c.title c.stillCaptions c.main.stills c.style c.textAsShapes
 
-/-- The nodes of the contact sheet's SVG: a `title` (the motion's title and `key frames`) and a
-`desc` listing the captions, the accessible name and description of a sheet whose text is drawn
-as shapes, then the sheet's drawing. -/
+/-- The nodes of the contact sheet's SVG. First come a `title` (the motion's title and `key frames`)
+and a `desc` that lists the captions. These are the accessible name and description of a sheet whose
+text is drawn as shapes. Then comes the sheet's drawing. -/
 def CheckedMotion.sheetNodes (c : CheckedMotion) : Array Svg.Node :=
   let title := if c.title.isEmpty then "Key frames" else s!"{c.title}: key frames"
   #[Svg.el "title" #[] #[.text title],
@@ -340,9 +359,10 @@ def stillOutputs (f : MotionStill) (suffix : String) (pdf : Bool := false) : Arr
                     spec := outlined, textEngine := t }]
     else #[]
 
-/-- A motion with the choices of its outputs: whether the APNG and the GIF of its baked frames are
-written too (`rasters`, off by default: the animated SVG is the motion, and baked frames of a long
-motion are large), and at how many frames a second. -/
+/-- A motion with the choices of its outputs. One choice is whether the APNG and the GIF of its
+baked frames are written too (`rasters`). It is off by default, because the animated SVG is the
+motion, and baked frames of a long motion are large. The other choice is the number of frames a
+second. -/
 structure MotionFigure (α : Type) where
   /-- The motion. -/
   motion : α
@@ -351,19 +371,19 @@ structure MotionFigure (α : Type) where
   /-- The frames a second of the APNG and the GIF. -/
   fps : Nat := 30
 
-/-- The output `o` of a motion stopped by `es`: its bytes the messages, and no inline picture, no
-theme, no page data and no warnings; unchanged when `es` is empty. -/
+/-- The output `o` of a motion stopped by `es`. Its bytes are the messages, and it has no inline
+picture, no theme, no page data and no warnings. It is unchanged when `es` is empty. -/
 def stoppedBy (es : Array String) (o : Output) : Output :=
   if es.isEmpty then o
   else { o with bytes := fun _ => .error ("problems: " ++ "; ".intercalate es.toList),
                 inline := fun _ => none, theme := fun _ => (#[], #[]),
                 motionPage := fun _ => none, problems := fun _ => #[] }
 
-/-- The outputs of a checked motion (see the module docstring), the APNG and the GIF only with
-`rasters`, at `fps` frames a second. Every output records the motion (`Output.motion`); every
-output of a stopped motion fails with what stops it (`stoppedBy`), and those of a stopped narrow
-rendition with what stops that too; the animated SVG carries the warnings and what a page needs
-to show it (`Output.motionPage`). -/
+/-- The outputs of a checked motion (see the module docstring), with the APNG and the GIF only with
+`rasters`, at `fps` frames a second. Every output records the motion (`Output.motion`). Every output
+of a stopped motion fails with what stops it (`stoppedBy`). Those of a stopped narrow rendition also
+fail with what stops that rendition. The animated SVG carries the warnings and what a page needs to
+show it (`Output.motionPage`). -/
 def motionOutputs (c : CheckedMotion) (rasters : Bool := false) (fps : Nat := 30) :
     Array Output :=
   let summary := c.summary
@@ -423,11 +443,14 @@ open PILean.Trust
 
 /-! ### The step table -/
 
-/-- What the animation draws for the move `mv` of the actor `id` in step `j`, given the layers
-`vs` of the motion (`Motion.versions`): the move's own kind when a layer of the actor carries it
-from key `j` to key `j + 1` by that move (a turn, a slide or a morph), or when the actor really
-appears or vanishes there; `crossfade` otherwise (the move does not land, and the two drawings
-crossfade). -/
+/-- What the animation draws for the move `mv` of the actor `id` in step `j`, given the layers `vs`
+of the motion (`Motion.versions`). It is the move's own kind in two cases:
+
+* a layer of the actor carries it from key `j` to key `j + 1` by that move (a turn, a slide or a
+  morph)
+* the actor really appears or vanishes there.
+
+Otherwise it is `crossfade`: the move does not land, and the two drawings crossfade. -/
 def moveDrawn (vs : Array MotionVersion) (j : Nat) (id : String) (mv : Move) : String :=
   let mine := vs.filter (·.actor == some id)
   let across := mine.find? fun v => v.first ≤ j && j + 1 ≤ v.last
@@ -441,9 +464,9 @@ def moveDrawn (vs : Array MotionVersion) (j : Nat) (id : String) (mv : Move) : S
     | .vanish => !mine.any (·.visible (j + 1))
   if ok then mv.name else "crossfade"
 
-/-- The rows of the moves `moves` of step `j` of a panel named `panel` (empty for one motion),
-with what the animation draws for each (`moveDrawn`) and the windows of the fades in part of the
-step (`windows`: the actors with their windows in seconds from the step's start). -/
+/-- The rows of the moves `moves` of step `j` of a panel named `panel` (empty for one motion). Each
+row has what the animation draws (`moveDrawn`). The rows also have the windows of the fades in part
+of the step. `windows` gives the actors with their windows in seconds from the step's start. -/
 def moveRows (vs : Array MotionVersion) (panel : String) (j : Nat)
     (moves : Array (String × Move)) (windows : Array (String × Rat × Rat) := #[]) :
     Array MotionMoveRow :=
@@ -463,19 +486,19 @@ def Motion.stepWindowSeconds (m : Motion) (K : MotionKeys) (base : Anim.Timeline
   ((m.fadesOn K base).steps.getD j #[]).map fun (id, _, a, b) => (id, a * d, b * d)
 
 /-- The fades of the motion during the rest on key `k` of a panel named `panel` (empty for one
-motion), as rows (`Motion.fadesOn` on the timeline `base`), their windows in seconds from the
-rest's start. -/
+motion). They are rows (`Motion.fadesOn` on the timeline `base`), with their windows in seconds from
+the rest's start. -/
 def Motion.restFadeRows (m : Motion) (K : MotionKeys) (base : Anim.Timeline) (panel : String)
     (k : Nat) : Array MotionMoveRow :=
   let d := kindDur base (.rest k)
   ((m.fadesOn K base).rests.getD k #[]).map fun (id, f, a, b) =>
     { panel, actor := id, kind := f.name, drawn := f.name, window := some (a * d, b * d) }
 
-/-- Whether some item of the motion with layers `vs` and `n` keys changes between two keys
-without a declared move: a layer that begins after the first key, or ends before the last, in a
-step that declares no move for its actor (an item without an id has none). A layer that begins or
-ends where its actor has a declared move is that move's appearance or disappearance, or the
-crossfade of a move that does not land, which the step table marks (`moveDrawn`). -/
+/-- Whether some item of the motion with layers `vs` and `n` keys changes between two keys without a
+declared move. This is a layer that begins after the first key, or ends before the last, in a step
+that declares no move for its actor. An item without an id has no declared move. A layer can begin
+or end where its actor has a declared move. Then it is that move's appearance or disappearance, or
+the crossfade of a move that does not land. The step table marks these (`moveDrawn`). -/
 def crossfadesIn (m : Motion) (vs : Array MotionVersion) (n : Nat) : Bool :=
   -- a move in step `j`, or a fade during the rest on key `j + 1`, that ends or begins the layer
   let declared := fun (j : Nat) (actor : Option String) =>
@@ -486,17 +509,19 @@ def crossfadesIn (m : Motion) (vs : Array MotionVersion) (n : Nat) : Bool :=
     (v.first > 0 && !declared (v.first - 1) v.actor) ||
       (v.last + 1 < n && !declared v.last v.actor)
 
-/-- The table of the motion's steps (its keys as drawn `K`): for each step its duration
-(`Motion.animStep` of the pacing, a negative one as zero), whether it is idle, and each declared
-move with its centre and exact fraction of a turn, or its vector, and what the animation draws
-for it (`moveDrawn`). -/
+/-- The table of the motion's steps (its keys as drawn `K`). For each step, it has these:
+
+* its duration (`Motion.animStep` of the pacing, a negative one as zero)
+* whether it is idle
+* each declared move with its center and exact fraction of a turn, or its vector, and what the
+  animation draws for it (`moveDrawn`). -/
 def Motion.stepRows (m : Motion) (K : MotionKeys := m.keysOf) : Array MotionStepRow :=
   let vs := (m.versions K K.env).1
   m.steps.mapIdx fun j s =>
     { step := j, duration := max 0 (Motion.animStep m.pacing s).dur, idle := s.kind == .idle,
       moves := moveRows vs "" j s.moves (m.stepWindowSeconds K m.baseTimeline j) }
 
-/-- The rest on every key of the motion (its keys as drawn `K`): its duration on the motion's
+/-- The rest on every key of the motion (its keys as drawn `K`). It has its duration on the motion's
 timeline, whether the key is a still, and the fades during it (`Motion.restFadeRows`). -/
 def Motion.restRows (m : Motion) (K : MotionKeys := m.keysOf) : Array MotionRestRow :=
   let base := m.baseTimeline
@@ -504,9 +529,9 @@ def Motion.restRows (m : Motion) (K : MotionKeys := m.keysOf) : Array MotionRest
     { key := k, duration := max 0 (kindDur base (.rest k)), still := m.isStill k,
       fades := m.restFadeRows K base "" k }
 
-/-- The motion with every key, and every figure between two keys, drawn in the style `st`: for
-the dark twin of a motion whose keys have the light colours, `Style.darkTwin?` of
-`Motion.style`. -/
+/-- The motion with every key, and every figure between two keys, drawn in the style `st`. For the
+dark twin of a motion whose keys have the light colors, `st` is `Style.darkTwin?` of `Motion.style`.
+-/
 def Motion.withStyle (m : Motion) (st : Style) : Motion :=
   { m with keys := m.keys.map ({ · with style := st }),
            between := fun j q => (m.between j q).map ({ · with style := st }) }
@@ -528,16 +553,20 @@ def MotionPanels.style (P : MotionPanels) : Style :=
 def Motion.actorIds (m : Motion) : Array String :=
   (m.keys.flatMap (·.items.filterMap Item.actorId?)).toList.eraseDups.toArray
 
-/-- The number of problems the strict level treats as errors: those of the motion's report at its
-level when that is `fail`, else those of the motion checked at `fail`. -/
+/-- The number of problems that the strict level treats as errors. These are those of the motion's
+report at its level when that is `fail`. Otherwise they are those of the motion checked at `fail`.
+-/
 def Motion.strictErrors (m : Motion) (r : MotionReport) : Nat :=
   if m.checks == .fail then r.errors.size else ({ m with checks := .fail } : Motion).report.errors.size
 
-/-- What stops the motion of the report `r` (`Motion.checked`): its errors under `fail`, and at
-every level the errors of a motion that is not well formed (`Motion.WellFormed`), the segments its
-writer divided unsoundly (`MotionReport.unsound`, `MotionReport.stopErrors`), an id written twice
-(`idStops`), and a poster that is not a still (an error of the motion, so under `fail` it is
-among its errors and is not listed again). -/
+/-- What stops the motion of the report `r` (`Motion.checked`): its errors under `fail`. At every
+level, these also stop it:
+
+* the errors of a motion that is not well formed (`Motion.WellFormed`)
+* the segments that its writer divided unsoundly (`MotionReport.unsound`, `MotionReport.stopErrors`)
+* an id written twice (`idStops`)
+* a poster that is not a still. This is an error of the motion, so under `fail` it is among its
+  errors and is not listed again. -/
 def MotionReport.stops (r : MotionReport) : Array String :=
   let m := r.motion
   let wellFormed := decide m.WellFormed
@@ -548,13 +577,20 @@ def MotionReport.stops (r : MotionReport) : Array String :=
       #[s!"the poster is key {m.poster}, which is not a still"] else #[]
   (if r.problemsFail then r.stopErrors else #[]) ++ idProblems ++ posterStops
 
-/-- The checked motion of one motion, its report (`Motion.report`) computed here: the animated
-SVG of the checked route (`MotionReport.svg?`), the body of its root for a page (`liveNodes`), the
-stills (the keys that are stills as drawn, `Motion.keyFigure`, through `ExplorerFrame.ofPlane`),
-the step table and the rests, the warnings, what stops it (`MotionReport.stops`), and the errors
-the strict level finds that did not stop it (`Motion.strictErrors`). It takes the motion, not a
-report, so that what it says of the checks is the checks' own. A single motion has no narrow
-rendition. -/
+/-- The checked motion of one motion, with its report (`Motion.report`) computed here. It has these
+parts:
+
+* the animated SVG of the checked route (`MotionReport.svg?`)
+* the body of its root for a page (`liveNodes`)
+* the stills: the keys that are stills as drawn (`Motion.keyFigure`), through
+  `ExplorerFrame.ofPlane`
+* the step table and the rests
+* the warnings
+* what stops it (`MotionReport.stops`)
+* the errors that the strict level finds that did not stop it (`Motion.strictErrors`).
+
+It takes the motion, not a report, so that what it says of the checks is the checks' own. A single
+motion has no narrow rendition. -/
 def Motion.checked (m : Motion) : CheckedMotion :=
   let r := m.report
   let f := r.plan.env.frame
@@ -584,11 +620,14 @@ them). -/
 instance : ToOutputs Motion where
   outputs m := motionOutputs m.checked
 
-/-- What stops a picture of panels from being written as recorded, at every level, besides what
-its report's `problemsFail` covers (a picture that is not well formed, segments divided
-unsoundly): panels drawn with different text engines (its stills and its sheet are drawn with
-one), an id written twice (`idStops`), and a poster that is not a still (an error of the picture,
-listed here only when the errors do not already stop it). -/
+/-- What stops a picture of panels from being written as recorded, at every level. This is besides
+what its report's `problemsFail` covers (a picture that is not well formed, segments divided
+unsoundly). These stop it:
+
+* panels drawn with different text engines (its stills and its sheet are drawn with one)
+* an id written twice (`idStops`)
+* a poster that is not a still. This is an error of the picture, listed here only when the errors do
+  not already stop it. -/
 def MotionPanelsReport.writeStops (r : MotionPanelsReport) : Array String :=
   let engines := (r.panels.map (·.keys.env.style.text.id)).toList.eraseDups
   let actors := r.figure.panels.flatMap (·.motion.actorIds)
@@ -601,15 +640,18 @@ def MotionPanelsReport.writeStops (r : MotionPanelsReport) : Array String :=
     (if decide r.figure.WellFormed && !r.problemsFail && !r.figure.isStill r.figure.poster then
       #[s!"the poster is key {r.figure.poster}, which is not a still"] else #[])
 
-/-- What stops a picture of panels (its report `r`) from being written: its errors under `fail`,
-and at every level the errors of a picture that is not well formed and the segments of its shared
-timeline divided unsoundly (`MotionPanelsReport.stopErrors`), and `writeStops`. -/
+/-- What stops a picture of panels (its report `r`) from being written: its errors under `fail`. At
+every level, these also stop it:
+
+* the errors of a picture that is not well formed
+* the segments of its shared timeline divided unsoundly (`MotionPanelsReport.stopErrors`)
+* `writeStops`. -/
 def MotionPanelsReport.stops (r : MotionPanelsReport) : Array String :=
   (if r.problemsFail then r.stopErrors else #[]) ++ r.writeStops
 
-/-- The still of key `k` of a picture of panels: the picture's key (`stillNodes`, whose document
-is `keyStillSvg k`; `keyStillPng k`), its PDF drawn from the same shapes (`stillShape`, text by
-the picture's text engine). -/
+/-- The still of key `k` of a picture of panels. It is the picture's key (`stillNodes`, whose
+document is `keyStillSvg k`, and `keyStillPng k`). Its PDF is drawn from the same shapes
+(`stillShape`, with text by the picture's text engine). -/
 def MotionPanelsReport.still (r : MotionPanelsReport) (k : Nat) : MotionStill :=
   let w := r.layout.width.round
   let h := r.layout.height.round
@@ -620,9 +662,9 @@ def MotionPanelsReport.still (r : MotionPanelsReport) (k : Nat) : MotionStill :=
     pdf := fun _ => Pdf.ofSvgNodes w h outlined st.background,
     drawing := r.stillShape k, style := st }
 
-/-- The rendition of a picture of panels: its checked SVG, the body of its root for a page (the
-background, the panels' titles and the moving picture, as the file writes them before the poster
-group), its stills, and what stops it beyond `stops`. -/
+/-- The rendition of a picture of panels. It has its checked SVG, and the body of its root for a
+page. The body is the background, the panels' titles and the moving picture, as the file writes them
+before the poster group. It also has its stills, and what stops it beyond `stops`. -/
 def MotionPanelsReport.rendition (r : MotionPanelsReport) (stops : Array String) :
     MotionRendition :=
   { width := r.layout.width.round, height := r.layout.height.round, svg := r.svg?,
@@ -631,9 +673,10 @@ def MotionPanelsReport.rendition (r : MotionPanelsReport) (stops : Array String)
         #[Svg.el "g" #[("class", Animation.liveClass)] r.liveNodes],
     stills := r.figure.stillKeys.map r.still, stops }
 
-/-- The step table of a picture of panels (`stepRows`): each step's duration on the shared
-timeline, whether it is idle, and every panel's moves, named by the panel (`MotionPanels.name`),
-with what the animation draws for each (`moveDrawn`, from the panel's layers). -/
+/-- The step table of a picture of panels (`stepRows`). It has each step's duration on the shared
+timeline, and whether it is idle. It also has every panel's moves, named by the panel
+(`MotionPanels.name`), with what the animation draws for each (`moveDrawn`, from the panel's
+layers). -/
 def MotionPanelsReport.tableRows (r : MotionPanelsReport) : Array MotionStepRow :=
   let vss := r.panels.map fun pr => (pr.motion.versions pr.keys pr.keys.env).1
   let base := r.figure.baseTimeline
@@ -644,8 +687,8 @@ def MotionPanelsReport.tableRows (r : MotionPanelsReport) : Array MotionStepRow 
         moveRows (vss.getD i #[]) (r.figure.name i) row.step #[(id, mv)]
           (pr.motion.stepWindowSeconds pr.keys base row.step) }
 
-/-- The rest on every key of a picture of panels: its duration on the shared timeline, whether the
-key is a still, and every panel's fades during it, named by the panel. -/
+/-- The rest on every key of a picture of panels. It has its duration on the shared timeline, and
+whether the key is a still. It also has every panel's fades during it, named by the panel. -/
 def MotionPanelsReport.restRows (r : MotionPanelsReport) : Array MotionRestRow :=
   let base := r.figure.baseTimeline
   (Array.range r.figure.keyCount).map fun k =>
@@ -653,18 +696,19 @@ def MotionPanelsReport.restRows (r : MotionPanelsReport) : Array MotionRestRow :
       fades := r.panels.zipIdx.flatMap fun (pr, i) =>
         pr.motion.restFadeRows pr.keys base (r.figure.name i) k }
 
-/-- The number of problems the strict level treats as errors in the picture `P` whose report is
-`r`: `r`'s errors when its level is `fail`, else those of the picture checked at `fail`. -/
+/-- The number of problems that the strict level treats as errors in the picture `P` whose report is
+`r`. These are `r`'s errors when its level is `fail`. Otherwise they are those of the picture
+checked at `fail`. -/
 def MotionPanels.strictErrors (P : MotionPanels) (r : MotionPanelsReport) : Nat :=
   if P.checks == .fail then r.errors.size
   else ({ P with checks := .fail } : MotionPanels).report.errors.size
 
-/-- The checked motion of a picture of panels, its report (`MotionPanels.report`) and that of its
-narrow rendition (`MotionPanels.narrow`) computed here: the main rendition stopped by what
-stops the picture (`MotionPanelsReport.stops`), the narrow one also by what stops it; the
-errors the strict level finds in each rendition that is not stopped are the errors left
-(`MotionPanels.strictErrors`). It takes the picture, not a report, so that what it says of the
-checks is the checks' own. -/
+/-- The checked motion of a picture of panels. Its report (`MotionPanels.report`) and that of its
+narrow rendition (`MotionPanels.narrow`) are computed here. What stops the picture
+(`MotionPanelsReport.stops`) stops the main rendition. The narrow rendition is also stopped by what
+stops it. The errors that the strict level finds in each rendition that is not stopped are the
+errors left (`MotionPanels.strictErrors`). It takes the picture, not a report, so that what it says
+of the checks is the checks' own. -/
 def MotionPanels.checked (P : MotionPanels) : CheckedMotion :=
   let r := P.report
   let narrowP := P.narrow

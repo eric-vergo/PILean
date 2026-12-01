@@ -13,11 +13,11 @@ import PILean.Trust.Sha256
 # Source information in images
 
 A `Source` says which Lean declaration, in which file and line, made an image. It is written into
-SVG, PNG, APNG, GIF and PDF files and read back; `docs/TRUST.md` describes the vocabulary.
+SVG, PNG, APNG, GIF and PDF files and read back. `docs/TRUST.md` describes the vocabulary.
 
 ## Main definitions
 
-* `Trust.Source`: the record; `Trust.Source.validate` says whether it can be written.
+* `Trust.Source`: the record. `Trust.Source.validate` says whether it can be written.
 * `Trust.Source.svgNodes`, `Trust.withSourceSvg`: the `<title>`, `<desc>` and `<metadata>`
   elements, as nodes and as text inserted into a document.
 * `Trust.withSourcePng`, `Trust.withSourceGif`, `Trust.withSourcePdf`, `Trust.withSource`: the
@@ -30,25 +30,28 @@ SVG, PNG, APNG, GIF and PDF files and read back; `docs/TRUST.md` describes the v
 
 ## Implementation notes
 
-* Everything read is untrusted. The reader refuses inputs above `Trust.maxInput` bytes and
-  values above `Trust.maxField` bytes, accepts each key at most once, ignores unknown keys, and
-  never interprets a value. SVG is scanned by a small bounded tag scanner that reads only the
-  attributes of the `pilean:source` element; there is no general XML parser.
-* A `Source` is valid for writing if no value contains a character that XML 1.0 cannot carry
-  (this includes NUL), no value is longer than `maxField` bytes, and the fingerprint is 64
-  lowercase hexadecimal digits. The GIF comment is line based, so a GIF additionally refuses
-  values with a line feed or a carriage return; SVG and PNG carry them.
+* Everything read is untrusted. The reader refuses inputs above `Trust.maxInput` bytes and values
+  above `Trust.maxField` bytes. It accepts each key at most once, ignores unknown keys, and never
+  interprets a value. SVG is scanned by a small bounded tag scanner that reads only the attributes
+  of the `pilean:source` element. There is no general XML parser.
+* A `Source` is valid for writing if these conditions hold:
+
+  * no value contains a character that XML 1.0 cannot carry (this includes NUL)
+  * no value is longer than `maxField` bytes
+  * the fingerprint is 64 lowercase hexadecimal digits.
+
+  The GIF comment is line based, so a GIF also refuses values with a line feed or a carriage return.
+  SVG and PNG carry them.
 * PNG: one uncompressed `iTXt` chunk per field, keyword `PILean:` followed by the key, inserted
-  directly after `IHDR`. The reader looks at the chunks before the first `IDAT` and checks the
-  CRC of the chunks it uses; it does not decode the image.
-* GIF: one comment extension after the global colour table whose text is the line
-  `PILean source 1` and then one `key=value` line a field, in UTF-8, in sub-blocks of at most
-  255 bytes.
-* PDF: the document information dictionary, added by an incremental update (a new object, a
-  cross-reference section for it and a trailer with `/Info` and `/Prev`), so the bytes of the
-  file before it are kept. One key per field, `/PILean:` followed by the key, its value a text
-  string (UTF-16BE with its byte order mark, as a hexadecimal string), with `/Title` (the
-  declaration) and `/Producer` beside them. The reader follows the newest trailer's `/Info`
+  directly after `IHDR`. The reader examines the chunks before the first `IDAT`, and checks the CRC
+  of the chunks that it uses. It does not decode the image.
+* GIF: one comment extension after the global color table. Its text is the line `PILean source 1`,
+  then one `key=value` line a field, in UTF-8, in sub-blocks of at most 255 bytes.
+* PDF: the document information dictionary, added by an incremental update. The update is a new
+  object, a cross-reference section for it, and a trailer with `/Info` and `/Prev`. Thus the bytes
+  of the file before it are kept. There is one key per field, `/PILean:` followed by the key. Its
+  value is a text string (UTF-16BE with its byte order mark, as a hexadecimal string). `/Title` (the
+  declaration) and `/Producer` are beside them. The reader follows the newest trailer's `/Info`
   through the cross-reference table with the bounded reader of `PILean.Pdf.Read`.
 
 ## References
@@ -57,8 +60,8 @@ SVG, PNG, APNG, GIF and PDF files and read back; `docs/TRUST.md` describes the v
 * Graphics Interchange Format, Version 89a (CompuServe, 1990), "Comment Extension".
 * ISO 32000-1:2008 (PDF 1.7), 7.5.6 "Incremental updates", 14.3.3 "Document information
   dictionary", 7.9.2.2 "Text string type".
-* Scalable Vector Graphics (SVG) 1.1, `title`, `desc` and `metadata`; Extensible Markup Language
-  (XML) 1.0, character and entity references.
+* Scalable Vector Graphics (SVG) 1.1: `title`, `desc` and `metadata`. Extensible Markup Language
+  (XML) 1.0: character and entity references.
 -/
 
 namespace PILean.Trust
@@ -82,10 +85,10 @@ def gifMagic : String := "PILean source 1"
 `n/d` in lowest terms otherwise. -/
 def cycleText (q : Rat) : String := if q.den == 1 then s!"{q.num}" else s!"{q.num}/{q.den}"
 
-/-- The non-negative rational number a record's cycle writes: decimal digits (at most 18, no
-leading zero), optionally followed by `/` and a denominator of the same form other than `1`, in
-lowest terms, so that the text is exactly `cycleText` of the number; none for anything else. A
-cycle whose text this does not read back cannot be recorded (`MotionSummary.recordable`). -/
+/-- The non-negative rational number that a record's cycle writes. It is decimal digits (at most 18,
+no leading zero), optionally followed by `/` and a denominator of the same form other than `1`. It
+is in lowest terms, so that the text is exactly `cycleText` of the number. It is none for anything
+else. A cycle whose text this does not read back cannot be recorded (`MotionSummary.recordable`). -/
 def cycleOfText? (t : String) : Option Rat := do
   let digits := fun (d : String) =>
     if d.isEmpty || d.length > 18 || !d.all Char.isDigit || (d.length > 1 && d.startsWith "0")
@@ -99,14 +102,21 @@ def cycleOfText? (t : String) : Option Rat := do
     | _ => none
   if cycleText q == t then some q else none
 
-/-- What every file of a motion records about it, in its source record (the key `motion`,
-`MotionSummary.text`) and in the manifest (the keys `kind`, `keys`, `cycle`, `captions`, `checks`,
-`errorsLeft`, `narrow` and, when some key is not a still, `stills`): the number of its key frames,
-the length of its cycle in seconds, exactly, the number of its captions, the level its checks were
-applied at (`fail`, `warn` or `ignore`), the number of problems that the strict level (`fail`)
-treats as errors and that did not stop it (`errorsLeft`: always `0` at `fail`, where an error stops
-it), whether it has a narrow rendition, and the keys that are stills when some key is not one. Only
-a motion recorded with `checks` `fail` was stopped by every error its checks find. -/
+/-- What every file of a motion records about it. The record is in its source record (the key
+`motion`, `MotionSummary.text`). It is also in the manifest (the keys `kind`, `keys`, `cycle`,
+`captions`, `checks`, `errorsLeft`, `narrow` and, when some key is not a still, `stills`). It has
+these fields:
+
+* the number of its key frames
+* the length of its cycle in seconds, exactly
+* the number of its captions
+* the level that its checks were applied at (`fail`, `warn` or `ignore`)
+* the number of problems that the strict level (`fail`) treats as errors and that did not stop it.
+  This is `errorsLeft`, always `0` at `fail`, where an error stops the motion.
+* whether it has a narrow rendition
+* the keys that are stills, when some key is not one.
+
+Only a motion recorded with `checks` `fail` was stopped by every error that its checks find. -/
 structure MotionSummary where
   /-- The number of key frames. -/
   keys : Nat
@@ -135,8 +145,9 @@ def motionCheckWords : Array String := #["fail", "warn", "ignore"]
 /-- The keys that are stills, as a record writes them: `0,2,3`. -/
 def stillsText (ks : Array Nat) : String := ",".intercalate (ks.toList.map toString)
 
-/-- Whether the stills of a record are well formed for a motion of `keys` keys: at least one, in
-increasing order, each a key of the motion, and not every key (then the record has none). -/
+/-- Whether the stills of a record are well formed for a motion of `keys` keys. There must be at
+least one, in increasing order, each a key of the motion, and not every key. If every key is a
+still, the record has none. -/
 def stillsOk (keys : Nat) (ks : Array Nat) : Bool :=
   !ks.isEmpty && ks.size < keys && ks.all (· < keys) &&
     (ks.toList.zip ks.toList.tail).all fun (a, b) => a < b
@@ -151,10 +162,16 @@ def MotionSummary.text (m : MotionSummary) : String :=
     | some ks => ";stills=" ++ stillsText ks
     | none => ""
 
-/-- The record of a motion `MotionSummary.text` writes, read back: exactly its six fields in its
-order, then the stills when some key is not one, the numbers in decimal (at most nine digits, no
-leading zero), the cycle as `cycleOfText?` reads it, a known level, stills that `stillsOk`
-accepts; none for anything else. -/
+/-- The record of a motion that `MotionSummary.text` writes, read back. It must have these
+properties:
+
+* exactly its six fields in its order, then the stills when some key is not one
+* the numbers in decimal (at most nine digits, no leading zero)
+* the cycle as `cycleOfText?` reads it
+* a known level
+* stills that `stillsOk` accepts.
+
+It is none for anything else. -/
 def MotionSummary.ofText? (t : String) : Option MotionSummary := do
   let num := fun (d : String) =>
     if d.isEmpty || d.length > 9 || !d.all Char.isDigit || (d.length > 1 && d.startsWith "0")
@@ -185,8 +202,8 @@ def MotionSummary.ofText? (t : String) : Option MotionSummary := do
     if m.text == t then some m else none
   | _ => none
 
-/-- Whether the record of a motion can be written and read back: its text reads back as itself
-(a cycle whose numerator or denominator has more than 18 digits cannot be recorded). -/
+/-- Whether the record of a motion can be written and read back: its text reads back as itself. A
+cycle whose numerator or denominator has more than 18 digits cannot be recorded. -/
 def MotionSummary.recordable (m : MotionSummary) : Bool := MotionSummary.ofText? m.text == some m
 
 /-- The keys of the fields, in the order they are written. -/
@@ -194,12 +211,12 @@ def keys : Array String :=
   #["module", "decl", "file", "line", "column", "repo", "commit", "version", "fingerprint",
     "standing", "theorems", "motion"]
 
-/-- The key an earlier writer gave the theorems of a figure's standing; the readers take it for
+/-- The key that an earlier writer gave the theorems of a figure's standing. The readers take it for
 `theorems`. -/
 def oldTheoremsKey : String := "proves"
 
-/-- A recorded standing as the readers take it: `proved`, the word an earlier writer gave the
-standing of a figure with a linked theorem, reads as `linked`; any other word is kept. -/
+/-- A recorded standing as the readers take it. `proved`, the word that an earlier writer gave the
+standing of a figure with a linked theorem, reads as `linked`. Any other word is kept. -/
 def readStanding (w : String) : String := if w == "proved" then "linked" else w
 
 /-- Where an image came from: the Lean declaration that built it. -/
@@ -225,18 +242,18 @@ structure Source where
   /-- The figure's standing as the build recorded it: `linked` or `illustration`
   (`PILean.Trust.Standing.word`). -/
   standing : Option String := none
-  /-- For a linked figure, the theorems linked to it, by full name (as Lean writes a name, so
-  with `«` and `»` around a component that needs them), in order; written as an escaped list
-  (`theoremsText`). -/
+  /-- For a linked figure, the theorems linked to it, by full name, in order. Names are as Lean
+  writes a name, so with `«` and `»` around a component that needs them. They are written as an
+  escaped list (`theoremsText`). -/
   theorems : Option (Array String) := none
   /-- For a file of a motion, the record of the motion (`MotionSummary`), written as one value
   (`MotionSummary.text`). -/
   motion : Option MotionSummary := none
 deriving BEq, Repr, Inhabited
 
-/-- The characters a name is escaped from in a source record's list of theorems
-(`theoremsText`): `%`, `,`, `[`, `]`, the backslash (which an inert SVG attribute may not hold,
-`PILean.Svg.Inert`) and the control characters below 32. -/
+/-- The characters that a name is escaped from in a source record's list of theorems
+(`theoremsText`). These are `%`, `,`, `[`, `]`, the control characters below 32, and the backslash.
+An inert SVG attribute must not hold a backslash (`PILean.Svg.Inert`). -/
 def escapedInList (c : Char) : Bool :=
   c == '%' || c == ',' || c == '[' || c == ']' || c == '\\' || c.val < 32
 
@@ -245,17 +262,17 @@ def hex2 (n : Nat) : String :=
   let d := fun (k : Nat) => if k < 10 then Char.ofNat (48 + k) else Char.ofNat (55 + k)
   String.ofList [d (n / 16 % 16), d (n % 16)]
 
-/-- The theorems of a linked figure as a source record writes them: `[`, the names separated by
-`,`, `]`, each name with every character of `escapedInList` written `%XX` (its code in two
-uppercase hexadecimal digits), such as `[A.b,C.«d e»]`. The text has no backslash, so an SVG
-that carries it stays inert, and every list of names has exactly one such text, which
-`theoremsOfText` reads back. -/
+/-- The theorems of a linked figure as a source record writes them: `[`, the names separated by `,`,
+and `]`. In each name, every character of `escapedInList` is written `%XX` (its code in two
+uppercase hexadecimal digits). An example is `[A.b,C.«d e»]`. The text has no backslash, so an SVG
+that carries it stays inert. Every list of names has exactly one such text, which `theoremsOfText`
+reads back. -/
 def theoremsText (ts : Array String) : String :=
   "[" ++ ",".intercalate (ts.toList.map fun t => t.foldl (init := "") fun out c =>
     if escapedInList c then out ++ "%" ++ hex2 c.val.toNat else out.push c) ++ "]"
 
-/-- A name of a record's list read back: every `%XX` (two uppercase hexadecimal digits) whose
-character is one of `escapedInList` becomes that character; any other `%`, and any character of
+/-- A name of a record's list, read back. Every `%XX` (two uppercase hexadecimal digits) whose
+character is one of `escapedInList` becomes that character. Any other `%`, and any character of
 `escapedInList` written as it is, is an error. -/
 def unescapeListName (t : String) : Except String String := do
   let cs := t.toList.toArray
@@ -280,19 +297,19 @@ def unescapeListName (t : String) : Except String String := do
       i := i + 1
   return out
 
-/-- The theorems in the form earlier writers gave them: names separated by single spaces, each
-non-empty, without white space and not beginning with `[` (as no name Lean writes does). Fails on
-any other text. -/
+/-- The theorems in the form that earlier writers gave them: names separated by single spaces. Each
+name is non-empty, without white space, and does not begin with `[` (as no name that Lean writes
+does). Fails on any other text. -/
 def theoremsOfSpaced (v : String) : Except String (Array String) :=
   let ts := (v.splitOn " ").toArray
   if v.isEmpty || ts.any (fun t => t.isEmpty || t.any Char.isWhitespace || t.startsWith "[") then
     .error "the theorems are not names separated by single spaces"
   else .ok ts
 
-/-- The theorems a source record's value lists: a value that begins with `[` is the list
-`theoremsText` writes (it must end with `]`; `[]` is the empty list); any other value is the form
-earlier writers gave (`theoremsOfSpaced`). The two cannot be confused: a name as Lean writes it
-never begins with `[` (a component that would is written between `«` and `»`). -/
+/-- The theorems that a source record's value lists. A value that begins with `[` is the list that
+`theoremsText` writes. It must end with `]`, and `[]` is the empty list. Any other value is the form
+that earlier writers gave (`theoremsOfSpaced`). The two cannot be confused. A name as Lean writes it
+never begins with `[`: Lean writes such a component between `«` and `»`. -/
 def theoremsOfText (v : String) : Except String (Array String) := do
   if v.startsWith "[" then
     unless v.endsWith "]" && v.length ≥ 2 do throw "the list of theorems is not closed"
@@ -301,7 +318,7 @@ def theoremsOfText (v : String) : Except String (Array String) := do
     (inner.splitOn ",").toArray.mapM unescapeListName
   else theoremsOfSpaced v
 
-/-- The fields in writing order as `(key, value)`; absent options are left out. -/
+/-- The fields in writing order as `(key, value)`. Absent options are left out. -/
 def Source.fields (s : Source) : Array (String × String) :=
   #[("module", s.module), ("decl", s.decl), ("file", s.file), ("line", toString s.line),
     ("column", toString s.column)] ++
@@ -313,9 +330,14 @@ def Source.fields (s : Source) : Array (String × String) :=
   (match s.theorems with | some ts => #[("theorems", theoremsText ts)] | none => #[]) ++
   (match s.motion with | some m => #[("motion", m.text)] | none => #[])
 
-/-- Whether a recorded standing and list of theorems are well formed: no standing and no
-theorems, `illustration` without theorems, or `linked` with a non-empty list of distinct names,
-each non-empty and made of characters XML can carry (`xmlChar`). Any other pair is refused. -/
+/-- Whether a recorded standing and list of theorems are well formed. These pairs are accepted:
+
+* no standing and no theorems
+* `illustration` without theorems
+* `linked` with a non-empty list of distinct names, each non-empty and made of characters that XML
+  can carry (`xmlChar`).
+
+Any other pair is refused. -/
 def standingOk (standing : Option String) (theorems : Option (Array String)) : Bool :=
   match standing, theorems with
   | none, none => true
@@ -334,9 +356,9 @@ carry. -/
 def validValue (v : String) : Bool :=
   v.utf8ByteSize ≤ maxField && v.all xmlChar
 
-/-- Checks that the record can be written to every format: valid values, a fingerprint of 64
-lowercase hexadecimal digits, a well-formed standing (`standingOk`), a non-empty module,
-declaration and file. -/
+/-- Checks that the record can be written to every format. It must have valid values, a fingerprint
+of 64 lowercase hexadecimal digits, and a well-formed standing (`standingOk`). The module,
+declaration and file must be non-empty. -/
 def Source.validate (s : Source) : Except String Unit := do
   for (k, v) in s.fields do
     if !validValue v then throw s!"the value of {k} is too long or has a character XML cannot carry"
@@ -351,14 +373,19 @@ def Source.validate (s : Source) : Except String Unit := do
       throw s!"the record of the motion ({m.text}) does not read back: its cycle has more than 18 \
         digits in its numerator or denominator"
 
-/-- The record from a list of `(key, value)` pairs, as the readers collect them: unknown keys are
-ignored, a known key twice is an error, a value above `maxField` bytes or with a character XML
-cannot carry (so one the writers refuse) is an error, `line` and
-`column` are decimal numbers of at most nine digits, a fingerprint is 64 lowercase hexadecimal
-digits, the theorems are a list in the record's form or in the earlier one (`theoremsOfText`;
-under the earlier key `proves`, in the earlier form only), the standing and its theorems are well
-formed (`standingOk`; a standing `proved` reads as `linked`, `readStanding`), and `module`, `decl`,
-`file`, `line`, `column` and `version` must be present. -/
+/-- The record from a list of `(key, value)` pairs, as the readers collect them. These rules apply:
+
+* unknown keys are ignored
+* a known key twice is an error
+* a value above `maxField` bytes, or with a character that XML cannot carry, is an error. The
+  writers refuse such a value.
+* `line` and `column` are decimal numbers of at most nine digits
+* a fingerprint is 64 lowercase hexadecimal digits
+* the theorems are a list in the record's form or in the earlier one (`theoremsOfText`). Under the
+  earlier key `proves`, they are in the earlier form only.
+* the standing and its theorems are well formed (`standingOk`). A standing `proved` reads as
+  `linked` (`readStanding`).
+* `module`, `decl`, `file`, `line`, `column` and `version` must be present. -/
 def Source.ofFields (kvs : Array (String × String)) : Except String Source := do
   let mut seen : Array String := #[]
   for (k, v) in kvs do
@@ -401,10 +428,14 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
   return { module := m, decl := d, file := f, line := l, column := c, repo := find "repo",
            commit := find "commit", version := v, fingerprint := fp, standing, theorems, motion }
 
-/-- Whether `url` is safe to offer as a link: it starts with `http://` or `https://` (lowercase),
-has something after that, is at most `maxField` bytes, and consists of printable ASCII only
-(`U+0021 … U+007E`) without `"`, `'`, `` ` ``, `<`, `>` and `\`. Anything else, including a
-`javascript:` or `data:` URL, is refused; characters outside ASCII must be percent-encoded. -/
+/-- Whether `url` is safe to offer as a link. It must satisfy these conditions:
+
+* it starts with `http://` or `https://` (lowercase), and has something after that
+* it is at most `maxField` bytes
+* it has printable ASCII only (`U+0021 … U+007E`), without `"`, `'`, `` ` ``, `<`, `>` and `\`.
+
+Anything else, including a `javascript:` or `data:` URL, is refused. Characters outside ASCII must
+be percent-encoded. -/
 def safeLink? (url : String) : Option String :=
   let rest := if url.startsWith "https://" then some (url.drop 8)
     else if url.startsWith "http://" then some (url.drop 7) else none
@@ -415,13 +446,17 @@ def safeLink? (url : String) : Option String :=
     then some url else none
   | none => none
 
-/-- Whether a character must not reach a terminal or a log as it is: the C0 and C1 control
-characters and `U+007F`; the line and paragraph separators `U+2028`, `U+2029` and `U+0085`; the
-bidirectional formatting characters (`U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`,
-`U+2066` to `U+2069`); and the invisible formatting characters `U+00AD`, `U+034F`, `U+115F`,
-`U+1160`, `U+17B4`, `U+17B5`, `U+180B` to `U+180F`, `U+200B` to `U+200D`, `U+2060` to `U+2064`,
-`U+3164`, `U+FE00` to `U+FE0F`, `U+FEFF`, `U+FFA0` and `U+FFF9` to `U+FFFB`. Each of these can
-start a terminal escape, end a line, reorder or hide text. -/
+/-- Whether a character must not reach a terminal or a log as it is. These characters are:
+
+* the C0 and C1 control characters and `U+007F`
+* the line and paragraph separators `U+2028`, `U+2029` and `U+0085`
+* the bidirectional formatting characters (`U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`,
+  `U+2066` to `U+2069`)
+* the invisible formatting characters `U+00AD`, `U+034F`, `U+115F`, `U+1160`, `U+17B4`, `U+17B5`,
+  `U+180B` to `U+180F`, `U+200B` to `U+200D`, `U+2060` to `U+2064`, `U+3164`, `U+FE00` to `U+FE0F`,
+  `U+FEFF`, `U+FFA0` and `U+FFF9` to `U+FFFB`.
+
+Each of these can start a terminal escape, end a line, reorder or hide text. -/
 def unsafeChar (c : Char) : Bool :=
   let v := c.val
   v < 0x20 || (0x7F ≤ v && v ≤ 0x9F) || v == 0xAD || v == 0x34F || v == 0x61C || v == 0x115F ||
@@ -430,10 +465,10 @@ def unsafeChar (c : Char) : Bool :=
     (0x2066 ≤ v && v ≤ 0x2069) || v == 0x3164 || (0xFE00 ≤ v && v ≤ 0xFE0F) || v == 0xFEFF ||
     v == 0xFFA0 || (0xFFF9 ≤ v && v ≤ 0xFFFB)
 
-/-- The text with every `unsafeChar` and the backslash written as escapes (`\n`, `\r`, `\t`,
-`\\`, `\u{..}` in hexadecimal), for showing untrusted text on one line: the result has no
-`unsafeChar`, so it cannot move the cursor, start a new line, reorder or hide what follows. The
-command-line tools pass every string that comes from their input through it before printing. -/
+/-- The text with every `unsafeChar` and the backslash written as escapes (`\n`, `\r`, `\t`, `\\`,
+`\u{..}` in hexadecimal), to show untrusted text on one line. The result has no `unsafeChar`, so it
+cannot move the cursor, start a new line, reorder or hide what follows. The command-line tools pass
+every string that comes from their input through it before they print it. -/
 def escapeControl (s : String) : String :=
   s.foldl (init := "") fun out c =>
     if c == '\n' then out ++ "\\n" else if c == '\r' then out ++ "\\r"
@@ -482,8 +517,10 @@ def tagEnd (d : ByteArray) (i : Nat) : Option Nat := Id.run do
     else if b == 62 then return some j
   return none
 
-/-- The index just after the root's leading `title` element and the `desc` element after it,
-when the root's first child is a `title` (or a `desc`); `e`, the end of the root's tag, otherwise. -/
+/-- The index just after the root's leading `title` element and the `desc` element after it. This
+applies when the root's first child is a `title` (or a `desc`). Otherwise it is `e`, the end of the
+root's tag.
+-/
 def afterLeadingTitle (d : ByteArray) (e : Nat) : Nat := Id.run do
   let skip := fun (i : Nat) => Id.run do
     let mut j := i
@@ -502,10 +539,10 @@ def afterLeadingTitle (d : ByteArray) (e : Nat) : Nat := Id.run do
   if let some p := element pos "desc" then pos := p
   return pos - 1
 
-/-- `svg` with the source information as children of the root element, indented like the
-writer's output: the first children, or after the root's leading `title` and `desc` when the
-document has them (a motion's own title, which then stays the picture's accessible name, the
-first `title` child of the root). Fails if the text has no `<svg ` root tag or already has a
+/-- `svg` with the source information as children of the root element, indented like the writer's
+output. They are the first children, or come after the root's leading `title` and `desc` when the
+document has them. These are a motion's own title, which then stays the picture's accessible name,
+the first `title` child of the root. Fails if the text has no `<svg ` root tag or already has a
 source. -/
 def withSourceSvg (svg : String) (s : Source) : Except String String := do
   s.validate
@@ -572,9 +609,9 @@ def unescapeAttr (raw : ByteArray) : Except String String := do
   | some v => return v
   | none => throw "an attribute value is not UTF-8"
 
-/-- The attributes of the tag whose attribute list starts at `i`, and the index of its `>`. At
-most 64 attributes; every attribute is `name="value"` or `name='value'`, preceded by white space;
-a repeated attribute name is an error. -/
+/-- The attributes of the tag whose attribute list starts at `i`, and the index of its `>`. There
+are at most 64 attributes. Every attribute is `name="value"` or `name='value'`, preceded by white
+space. A repeated attribute name is an error. -/
 def parseAttrs (d : ByteArray) (i : Nat) : Except String (Array (String × String) × Nat) := do
   let mut pos := i
   let mut out : Array (String × String) := #[]
@@ -607,8 +644,8 @@ def parseAttrs (d : ByteArray) (i : Nat) : Except String (Array (String × Strin
   throw "the tag is not closed"
 
 /-- The fields of the one `pilean:source` element of an SVG document (as UTF-8 bytes), outside
-comments, processing instructions and CDATA sections; none if there is no such element. Fails
-on a second element, on an element whose `xmlns:pilean` is not `svgNamespace`, or on a malformed
+comments, processing instructions and CDATA sections. None if there is no such element. Fails on a
+second element, on an element whose `xmlns:pilean` is not `svgNamespace`, or on a malformed
 attribute list. -/
 def svgFields (d : ByteArray) : Except String (Option (Array (String × String))) := do
   let mut found : Option (Array (String × String)) := none
@@ -650,9 +687,12 @@ def Source.pngChunks (s : Source) : Except String ByteArray := do
     out := out ++ (← (Png.textChunk entry).mapError toString)
   return out
 
-/-- The fields of the `iTXt` chunks with keyword `PILean:…` before the first `IDAT` of a PNG or
-APNG file. Fails if the file is not a PNG, ends before `IDAT`, or a source chunk has a wrong CRC,
-is compressed, has a text that is not UTF-8, or is larger than the field cap allows. -/
+/-- The fields of the `iTXt` chunks with keyword `PILean:…` before the first `IDAT` of a PNG or APNG
+file. Fails in these cases:
+
+* the file is not a PNG, or ends before `IDAT`
+* a source chunk has a wrong CRC, is compressed, has a text that is not UTF-8, or is larger than the
+  field cap allows. -/
 def pngFields (d : ByteArray) : Except String (Array (String × String)) := do
   if d.size < 8 || d.extract 0 8 != Png.pngSignature then throw "not a PNG file"
   let mut pos := 8
@@ -715,7 +755,7 @@ def commentExtension (text : ByteArray) : ByteArray := Id.run do
     pos := e
   return out.push 0
 
-/-- The index just after the global colour table of the GIF file `d`; fails on a wrong header. -/
+/-- The index just after the global color table of the GIF file `d`. Fails on a wrong header. -/
 def gifBodyStart (d : ByteArray) (needs89a : Bool) : Except String Nat := do
   let sig := d.extract 0 6
   if d.size < 13 || !(sig == "GIF89a".toUTF8 || (!needs89a && sig == "GIF87a".toUTF8)) then
@@ -740,9 +780,13 @@ def subBlocks (d : ByteArray) (pos cap : Nat) : Except String (ByteArray × Bool
     p := p + 1 + n
   throw "the GIF file is truncated"
 
-/-- The fields of the `PILean source 1` comment before the first image of a GIF file; none if
-there is no such comment. Fails on a truncated file, an oversized source comment, text that is
-not UTF-8 or has a carriage return (which the writer refuses), or a second source comment. -/
+/-- The fields of the `PILean source 1` comment before the first image of a GIF file. None if there
+is no such comment. Fails on these:
+
+* a truncated file
+* an oversized source comment
+* text that is not UTF-8, or has a carriage return (which the writer refuses)
+* a second source comment. -/
 def gifFields (d : ByteArray) : Except String (Option (Array (String × String))) := do
   let mut pos ← gifBodyStart d false
   let mut found : Option (Array (String × String)) := none
@@ -769,7 +813,7 @@ def gifFields (d : ByteArray) : Except String (Option (Array (String × String))
     else return found
   return found
 
-/-- The GIF89a file `d` with the source as a comment extension after the global colour table.
+/-- The GIF89a file `d` with the source as a comment extension after the global color table.
 Fails if the file is not a GIF89a file or a value has a line break. -/
 def withSourceGif (d : ByteArray) (s : Source) : Except String ByteArray := do
   s.validate
@@ -783,9 +827,9 @@ def withSourceGif (d : ByteArray) (s : Source) : Except String ByteArray := do
 def pdfPrefix : String := "PILean:"
 
 /-- The source fields of a PDF file's information dictionary (the newest trailer's `/Info`, keys
-`/PILean:…`); none if the file has no information dictionary or no such key. Fails if the file is
+`/PILean:…`). None if the file has no information dictionary or no such key. Fails if the file is
 not a PDF file with a classic cross-reference table that the bounded reader can read
-(`Pdf.readXref`), or a source value is not a text string (`Pdf.textString?`). -/
+(`Pdf.readXref`). Also fails if a source value is not a text string (`Pdf.textString?`). -/
 def pdfFields (d : ByteArray) : Except String (Option (Array (String × String))) := do
   let x ← Pdf.readXref {} d
   match ← Pdf.infoDict? {} d x with
@@ -808,11 +852,16 @@ def Source.pdfInfo (s : Source) : Pdf.Obj :=
     ("Producer", .str (Pdf.utf16Text s!"PILean {s.version}"))] ++
     s.fields.map fun (k, v) => (pdfPrefix ++ k, .str (Pdf.utf16Text v)))
 
-/-- The PDF file `d` with the source as its information dictionary, added by an incremental
-update: the object (numbered `/Size`), a cross-reference section with it, and a trailer with
-`/Size`, `/Root`, `/Info`, `/Prev` and `/ID` (the first string kept; the second the first 16
-bytes of the SHA-256 of the file and the object). Fails if the file cannot be read by the bounded
-reader, its trailer has no `/Size` or `/Root`, or it already has a source. -/
+/-- The PDF file `d` with the source as its information dictionary, added by an incremental update.
+The update has these parts:
+
+* the object (numbered `/Size`)
+* a cross-reference section with it
+* a trailer with `/Size`, `/Root`, `/Info`, `/Prev` and `/ID`. In `/ID`, the first string is kept,
+  and the second is the first 16 bytes of the SHA-256 of the file and the object.
+
+Fails if the file cannot be read by the bounded reader, its trailer has no `/Size` or `/Root`, or it
+already has a source. -/
 def withSourcePdf (d : ByteArray) (s : Source) : Except String ByteArray := do
   s.validate
   let x ← Pdf.readXref {} d
@@ -835,20 +884,25 @@ def withSourcePdf (d : ByteArray) (s : Source) : Except String ByteArray := do
 
 /-! ### Dispatch -/
 
-/-- Whether `d` is a PNG, a GIF, a PDF (`%PDF-` first), or (anything else with `<svg`) an SVG
-document; none otherwise. -/
+/-- Whether `d` is a PNG, a GIF, a PDF (`%PDF-` first), or an SVG document (anything else with
+`<svg`). None otherwise. -/
 def Source.format? (d : ByteArray) : Option String :=
   if d.extract 0 8 == Png.pngSignature then some "png"
   else if d.extract 0 4 == "GIF8".toUTF8 then some "gif"
   else if d.extract 0 5 == "%PDF-".toUTF8 then some "pdf"
   else if (findBytes d "<svg".toUTF8).isSome then some "svg" else none
 
-/-- The source of an image file, found by its signature: PNG and APNG (`iTXt`), GIF (comment),
-PDF (information dictionary), or SVG (UTF-8 text with an `<svg` tag and a `pilean:source`
-element). Fails with a message if
-the input is above `maxInput` bytes, is not one of these formats, is damaged where the source
-should be, has no source, or the source is invalid (see `Source.ofFields`). Never runs or follows
-anything it reads. -/
+/-- The source of an image file, found by its signature. The formats are PNG and APNG (`iTXt`), GIF
+(comment), PDF (information dictionary), and SVG (UTF-8 text with an `<svg` tag and a
+`pilean:source` element). Fails with a message in these cases:
+
+* the input is above `maxInput` bytes
+* it is not one of these formats
+* it is damaged where the source is expected
+* it has no source
+* the source is invalid (see `Source.ofFields`).
+
+Never runs or follows anything that it reads. -/
 def Source.read? (d : ByteArray) : Except String Source := do
   if d.size > maxInput then throw "the input is too large"
   match Source.format? d with
@@ -872,7 +926,7 @@ def Source.read? (d : ByteArray) : Except String Source := do
   | none => throw "not a PNG, GIF, PDF or SVG file"
 
 /-- The source inserted into an image file of any of the formats (PNG and APNG, GIF, PDF, SVG as
-UTF-8 text), found by its signature; see `withSourcePng`, `withSourceGif`, `withSourcePdf` and
+UTF-8 text), found by its signature. See `withSourcePng`, `withSourceGif`, `withSourcePdf` and
 `withSourceSvg`. -/
 def withSource (d : ByteArray) (s : Source) : Except String ByteArray :=
   match Source.format? d with
@@ -887,8 +941,8 @@ def withSource (d : ByteArray) (s : Source) : Except String ByteArray :=
 
 /-! ### Showing -/
 
-/-- The lines `key: value` of the source in a file, one per field, values with control characters
-shown as escapes (`escapeControl`); this is what `lake exe pilean-info` prints. Fails as
+/-- The lines `key: value` of the source in a file, one per field, with control characters in values
+shown as escapes (`escapeControl`). This is what `lake exe pilean-info` prints. Fails as
 `Source.read?` does. -/
 def infoLines (d : ByteArray) : Except String (Array String) := do
   let s ← Source.read? d

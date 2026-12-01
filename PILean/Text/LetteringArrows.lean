@@ -7,9 +7,9 @@ import PILean.Text.LetteringCompose
 /-!
 # Lettering glyph data: arrows
 
-The designs of the arrows of the built-in single-stroke typeface (the glyph shapes are the
-authors' own design): the single arrows, the double arrows, the maps-to arrow and the diagonal
-arrows. The heads are open chevrons at 45°.
+The designs of the arrows of the built-in single-stroke typeface: the single arrows, the double
+arrows, the maps-to arrow and the diagonal arrows. The glyph shapes are the authors' own design. The
+heads are open chevrons at 45°.
 
 ## Main definitions
 
@@ -29,8 +29,8 @@ def headVertical (x y : Float) (up : Bool) : Stroke :=
   let d : Float := if up then -170 else 170
   stroke [pt (x - 170) (y + d), pt x y, pt (x + 170) (y + d)]
 
-/-- A double arrow pointing right: two bars and a head with its tip at `(w, 330)`; `x0` is where
-the bars start. -/
+/-- A double arrow that points right: two bars and a head with its tip at `(w, 330)`. The bars start
+at `x0`. -/
 def doubleRight (x0 w : Float) : List Stroke :=
   [stroke [pt x0 410, pt (w - 70) 410], stroke [pt x0 250, pt (w - 70) 250],
    stroke [pt (w - 220) 580, pt w 330, pt (w - 220) 80]]

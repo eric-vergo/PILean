@@ -8,27 +8,28 @@ import PILean.Trust.Fingerprint
 /-!
 # The `@[figure]` attribute and `figures%`
 
-`@[figure]` on a definition whose type has a `ToOutputs` instance records, in an environment
-extension, the declaration's module, name, repository-relative file, line, column and the SHA-256
-of its source text (taken from the file being elaborated). `figures%` is a term that, in the
-module where it is used, becomes an `Array FigureEntry` of every registered declaration of the
-environment (imported modules included), sorted by module and then declaration name.
+`@[figure]` on a definition whose type has a `ToOutputs` instance records facts in an environment
+extension. These are the declaration's module, name, repository-relative file, line and column, and
+the SHA-256 of its source text. The source text is taken from the file that is elaborated.
+`figures%` is a term that becomes an `Array FigureEntry` in the module where it is used. The array
+holds every registered declaration of the environment (imported modules included), sorted by module
+and then declaration name.
 
 `@[figure illustration]` registers the declaration the same way and marks it openly as an
 illustration: a figure to which no theorem is linked.
 
-`figure_links fig thm` links a theorem to a figure, after checking that it is proved from the
-standard axioms and that its statement names the figure itself; it does not check what the
-statement says. `figure_proves` is another name for the same command. `figures%` gives each
-figure its standing (`Standing`): `linked` with the linked theorems that pass that check again
-where `figures%` is elaborated, or `illustration`, marked or not.
+`figure_links fig thm` links a theorem to a figure. It first checks that the theorem is proved from
+the standard axioms and that its statement names the figure itself. It does not check what the
+statement says. `figure_proves` is another name for the same command. `figures%` gives each figure
+its standing (`Standing`). The standing is `linked`, with the linked theorems that pass that check
+again where `figures%` is elaborated. Otherwise it is `illustration`, marked or not.
 
-`#assert_standard_axioms A` checks the axioms of every declaration of the modules whose names
-start with `A`, by walking the modules rather than a list of names; `#assert_modules_imported A`
-checks that every file below the folder `A` is among the modules such a check sees. A package
-that builds on PILean can run both on its own modules.
+`#assert_standard_axioms A` checks the axioms of every declaration of the modules whose names start
+with `A`. It walks the modules, not a list of names. `#assert_modules_imported A` checks that every
+file below the folder `A` is among the modules that such a check sees. A package that builds on
+PILean can run both on its own modules.
 
-This is the only part of `PILean` that imports `Lean`; the library proper does not.
+This is the only part of `PILean` that imports `Lean`. The library proper does not import it.
 -/
 
 open Lean Elab Term Meta
@@ -68,13 +69,14 @@ initialize figureExt : SimplePersistentEnvExtension FigureRecord (Array FigureRe
 def registeredFigures (env : Environment) : Array FigureRecord :=
   figureExt.getState env
 
-/-- The declarations the attribute was applied to whose source positions are not yet known: Lean
-records a declaration's range after the attributes are applied, so `figureCommand` completes the
-records when the command is done. -/
+/-- The declarations that the attribute was applied to whose source positions are not yet known.
+Lean records a declaration's range after the attributes are applied. Thus `figureCommand` completes
+the records when the command is done. -/
 initialize pendingExt : EnvExtension (Array (Name × Bool)) ← registerEnvExtension (pure #[])
 
-/-- Records `decl`, whose range is known: the module, file, the start of the declaration's range,
-the hash of its source text, and whether it is marked as an illustration (`illustration`). -/
+/-- Records `decl`, whose range is known. It records the module, the file, the start of the
+declaration's range, and the hash of its source text. It also records whether it is marked as an
+illustration (`illustration`). -/
 def recordFigure (decl : Name) (illustration : Bool) : Lean.Elab.Command.CommandElabM Unit := do
   let fm ← getFileMap
   match ← findDeclarationRanges? decl with
@@ -118,8 +120,8 @@ def queueFigure (decl : Name) (illustration : Bool := false) : AttrM Unit := do
     throwError "@[figure] needs a type with a ToOutputs instance, but {decl} has type {info.type}"
   modifyEnv fun env => pendingExt.modifyState env (·.push (decl, illustration))
 
-/-- Registers a definition as a figure the build renders; `@[figure illustration]` also marks it
-openly as an illustration. -/
+/-- Registers a definition as a figure that the build renders. `@[figure illustration]` also marks
+it openly as an illustration. -/
 initialize registerBuiltinAttribute {
   name := `figure
   descr := "registers a definition as a figure for pilean-build (`figure illustration`: marked \
@@ -143,8 +145,8 @@ def withFigures (stx : Syntax) : Lean.Elab.Command.CommandElabM Unit := do
     Lean.Elab.Command.elabCommand stx
   completeFigures
 
-/-- A declaration with an attribute `figure`: elaborated as usual, then its figure is recorded;
-any other declaration is passed on. -/
+/-- A declaration with an attribute `figure` is elaborated as usual, then its figure is recorded.
+Any other declaration is passed on. -/
 @[command_elab Lean.Parser.Command.declaration]
 def figureDeclaration : Lean.Elab.Command.CommandElab := withFigures
 
@@ -157,10 +159,13 @@ def figureAttribute : Lean.Elab.Command.CommandElab := withFigures
 /-- The axioms a theorem linked to a figure may depend on. -/
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
-/-- One step of the reduction the rule applies to a statement, if `e` admits one: a `let` or
-`have` is replaced by its body with the value put for the variable; `letFun v f` (the form
-`have` took in earlier versions of Lean) becomes `f v`; an application of a `fun` to arguments is
-beta-reduced. No constant is unfolded. -/
+/-- One step of the reduction that the rule applies to a statement, if `e` admits one:
+
+* a `let` or `have` is replaced by its body with the value put for the variable
+* `letFun v f` (the form that `have` took in earlier versions of Lean) becomes `f v`
+* an application of a `fun` to arguments is beta-reduced.
+
+No constant is unfolded. -/
 def ruleStep? (e : Expr) : Option Expr :=
   match e with
   | .letE _ _ v b _ => some (b.instantiate1 v)
@@ -171,36 +176,40 @@ def ruleStep? (e : Expr) : Option Expr :=
     else if e.isHeadBetaTarget then some e.headBeta
     else none
 
-/-- The statement `type` as the rule reads it: every `let` and `have` replaced by its value and
-every beta-redex reduced, everywhere in the term, until none is left (`ruleStep?`). A name that
-occurs only in the value of a binding the statement does not use, or only as the argument of a
-`fun` that discards it, is gone. Nothing is unfolded, and eta-reduction is not applied (it removes
-a binder and a variable, never a constant, so it could not change which constants occur). The
-statement of a declaration has no metavariables, so there are none to instantiate. -/
+/-- The statement `type` as the rule reads it. Every `let` and `have` is replaced by its value, and
+every beta-redex is reduced, everywhere in the term, until none is left (`ruleStep?`). A name that
+occurs only in the value of a binding that the statement does not use is gone. So is a name that
+occurs only as the argument of a `fun` that discards it. Nothing is unfolded, and eta-reduction is
+not applied. Eta-reduction removes a binder and a variable, never a constant, so it cannot change
+which constants occur. The statement of a declaration has no metavariables, so there are none to
+instantiate. -/
 def ruleStatement (type : Expr) : CoreM Expr :=
   Core.transform type
     (pre := fun e => return match ruleStep? e with | some e' => .visit e' | none => .continue)
     (post := fun e => return match ruleStep? e with | some e' => .visit e' | none => .done e)
 
-/-- Whether the statement of the declaration `thm` names the figure `fig`: the constant `fig`
-occurs in the statement as it is elaborated, after its `let`s are replaced by their values and
-its beta-redexes are reduced (`ruleStatement`). The fields of the figure are applications of
-projections to `fig`, so a statement about `fig.panels`, `fig.edges` or `fig.frameSeq` names it.
-Nothing is unfolded: a statement about a definition the figure is built from, or about a term
-equal to the figure, does not name it. -/
+/-- Whether the statement of the declaration `thm` names the figure `fig`. This is so when the
+constant `fig` occurs in the statement as it is elaborated. The rule first replaces the statement's
+`let`s by their values and reduces its beta-redexes (`ruleStatement`). The fields of the figure are
+applications of projections to `fig`. Thus a statement about `fig.panels`, `fig.edges` or
+`fig.frameSeq` names it. Nothing is unfolded. A statement about a definition that the figure is
+built from, or about a term equal to the figure, does not name it. -/
 def statementNamesFigure (fig thm : Name) : CoreM Bool := do
   let some info := (← getEnv).find? thm | return false
   return (← ruleStatement info.type).getUsedConstants.contains fig
 
-/-- What prevents `thm` from being linked to the figure `fig` as a theorem about it, if anything:
-`thm` must be a theorem, must not depend on `sorryAx` or on any axiom other than
-`allowedAxioms`, and its statement must name the figure itself (`statementNamesFigure`): a
-statement about a definition the figure is built from is refused, since the figure could change
-and leave it true.
+/-- What prevents `thm` from being linked to the figure `fig` as a theorem about it, if anything.
+These conditions apply:
 
-The rule is about names. It does not judge what the statement says: a statement that names the
-figure and says nothing of substance about it (`fig = fig`, or the figure in a hypothesis that is
-never used) passes. -/
+* `thm` must be a theorem.
+* It must not depend on `sorryAx` or on any axiom other than `allowedAxioms`.
+* Its statement must name the figure itself (`statementNamesFigure`). A statement about a definition
+  that the figure is built from is refused, because the figure can change and leave the statement
+  true.
+
+The rule is about names. It does not judge what the statement says. A statement that names the
+figure and says nothing of substance about it passes. Examples are `fig = fig`, or the figure in a
+hypothesis that is never used. -/
 def figureTheoremProblem? (fig thm : Name) : CoreM (Option MessageData) := do
   let env ← getEnv
   let some info := env.find? thm | return some m!"unknown declaration {thm}"
@@ -231,10 +240,10 @@ def figureTheorems (env : Environment) (fig : Name) : Array Name :=
   (figureTheoremExt.getState env).filterMap fun (f, t) => if f == fig then some t else none
 
 /-- `figure_links fig thm` links the theorem `thm` to the figure `fig`, a declaration with the
-attribute `@[figure]` (of this module or an imported one). The command fails, and with it the
-build, unless `thm` is a theorem about the figure in the sense of `figureTheoremProblem?`: a
-theorem, free of `sorry` and of axioms other than `propext`, `Classical.choice` and `Quot.sound`,
-whose statement names the figure itself. What the statement says is not checked. -/
+attribute `@[figure]` (of this module or an imported one). The command fails, and with it the build,
+unless `thm` is a theorem about the figure in the sense of `figureTheoremProblem?`. Such a theorem
+is free of `sorry` and of axioms other than `propext`, `Classical.choice` and `Quot.sound`. Its
+statement names the figure itself. What the statement says is not checked. -/
 syntax (name := figureLinks) "figure_links " ident ppSpace ident : command
 
 /-- `figure_proves fig thm` is the same command as `figure_links fig thm`. -/
@@ -273,10 +282,10 @@ partial def conjuncts (e : Expr) : List Expr :=
   | some (a, b) => conjuncts a ++ conjuncts b
   | none => [e]
 
-/-- The pin a conjunct states, if it is one: `c = t`, or `∀ x₁ … xₙ, c x₁ … xₙ = t` with the
-bound variables, in order, as the only arguments of the constant `c`. The result is `c` and the
-value `t` as a function of `x₁ … xₙ` (`fun x₁ … xₙ => t`), provided that it mentions no free
-variable, so no variable bound outside the conjunct. -/
+/-- The pin that a conjunct states, if it is one: `c = t`, or `∀ x₁ … xₙ, c x₁ … xₙ = t`. In the
+second form, the bound variables, in order, are the only arguments of the constant `c`. The result
+is `c` and the value `t` as a function of `x₁ … xₙ` (`fun x₁ … xₙ => t`). The result is given only
+if this value mentions no free variable, so no variable bound outside the conjunct. -/
 def pinOf? (conj : Expr) : MetaM (Option (Name × Expr)) :=
   forallTelescope conj fun xs body => do
     let some (_, lhs, rhs) := body.eq? | return none
@@ -297,11 +306,11 @@ def statementPins (type : Expr) : MetaM (Array (Name × Expr)) :=
         unless out.any (·.1 == p.1) do out := out.push p
     return out
 
-/-- Whether the constant `c` is one a pin must give the value of, when its module is local:
-a definition, an opaque constant or an axiom whose type is not a proposition, and which is not a
-matcher, an auxiliary recursor, a projection or a declaration with an internal name (such as an
+/-- Whether the constant `c` is one that a pin must give the value of, when its module is local. It
+must be a definition, an opaque constant or an axiom whose type is not a proposition. It must not be
+a matcher, an auxiliary recursor, a projection or a declaration with an internal name (such as an
 auxiliary proof `_proof_1`). Inductive types, constructors and recursors are determined by their
-declarations; a proof does not change a value. -/
+declarations. A proof does not change a value. -/
 def needsPin (c : Name) : MetaM Bool := do
   let env ← getEnv
   let some info := env.find? c | return false
@@ -311,15 +320,20 @@ def needsPin (c : Name) : MetaM Bool := do
   if (← isMatcher c) then return false
   return !(← isProp info.type)
 
-/-- What prevents the statement of `thm` from determining the whole value of the figure `fig`,
-if anything. The statement determines it when it pins the figure (`fig = t`, `pinOf?`) and pins
-in turn every constant `t` mentions that is declared in a local module (`isLocal`) and is a value
-(`needsPin`), and every such constant their values mention, and so on, with no pin that mentions
-the constant it pins or leads back to it. The constants of the other modules are vocabulary, the
-library whose definitions the statement relies on. Then, the statement being proved, the figure
-is equal to a term built from vocabulary alone, which the statement writes out: a change to the
-definitions of the local modules that changes the figure's value, in any of its fields, makes
-the statement false, and the theorem fails to build. -/
+/-- What prevents the statement of `thm` from determining the whole value of the figure `fig`, if
+anything. The statement determines it when these conditions hold:
+
+* it pins the figure (`fig = t`, `pinOf?`)
+* it pins in turn every constant that `t` mentions that is declared in a local module (`isLocal`)
+  and is a value (`needsPin`)
+* it pins every such constant that their values mention, and so on
+* no pin mentions the constant that it pins, or leads back to it.
+
+The constants of the other modules are vocabulary: the library whose definitions the statement
+relies on. Then, because the statement is proved, the figure is equal to a term built from
+vocabulary alone, which the statement writes out. Thus a change to the definitions of the local
+modules that changes the figure's value, in any of its fields, makes the statement false. Then the
+theorem fails to build. -/
 def figurePinProblem? (isLocal : Name → Bool) (fig thm : Name) : MetaM (Option MessageData) := do
   let env ← getEnv
   let some info := env.find? thm | return some m!"unknown declaration {thm}"
@@ -343,12 +357,16 @@ def figurePinProblem? (isLocal : Name → Bool) (fig thm : Name) : MetaM (Option
       todo := todo ++ [(d, c :: path)]
   return none
 
-/-- `#assert_figures_pinned A B … except M N …` fails unless, for every figure declared in a
-module whose name starts with `A`, `B`, …, other than the figures and the figures of the modules
-named `M`, `N`, …, every theorem
-linked to it by `figure_links` determines its whole value (`figurePinProblem?`), the local modules
-being those whose names start with `A`, `B`, …; and unless at least one such link is checked. It
-walks the links of the environment, not a list of names. -/
+/-- `#assert_figures_pinned A B … except M N …` fails unless two conditions hold:
+
+* For every figure in scope, every theorem linked to it by `figure_links` determines its whole value
+  (`figurePinProblem?`).
+* At least one such link is checked.
+
+A figure is in scope when it is declared in a module whose name starts with `A`, `B`, …. The figures
+`M`, `N`, … and the figures of the modules named `M`, `N`, … are not in scope. The local modules are
+those whose names start with `A`, `B`, …. The command walks the links of the environment, not a list
+of names. -/
 syntax (name := assertFiguresPinned)
   "#assert_figures_pinned" (ppSpace ident)+ (" except" (ppSpace ident)+)? : command
 
@@ -374,11 +392,14 @@ def elabAssertFiguresPinned : Lean.Elab.Command.CommandElab := fun stx => do
 
 /-! ### The axioms of a package -/
 
-/-- The declarations of the environment whose module (`declModule`, the current module
-included) satisfies `inScope`, paired with each axiom outside `allowedAxioms` that they declare
-or depend on: an `axiom` is reported with itself, whether anything uses it or not; every other
-declaration (a theorem, definition or opaque constant, an inductive type, a constructor, a
-recursor, a quotient constant) with each axiom that `collectAxioms` finds it depends on. -/
+/-- The declarations of the environment whose module (`declModule`, the current module included)
+satisfies `inScope`. Each is paired with each axiom outside `allowedAxioms` that it declares or
+depends on:
+
+* An `axiom` is reported with itself, whether anything uses it or not.
+* Every other declaration is reported with each axiom that `collectAxioms` finds it depends on.
+  These declarations are theorems, definitions or opaque constants, inductive types, constructors,
+  recursors and quotient constants. -/
 def nonStandardAxioms (inScope : Name → Bool) : CoreM (Array (Name × Name)) := do
   let env ← getEnv
   let decls := env.constants.fold (init := #[]) fun acc c info =>
@@ -393,11 +414,14 @@ def nonStandardAxioms (inScope : Name → Bool) : CoreM (Array (Name × Name)) :
         unless allowedAxioms.contains a do bad := bad.push (c, a)
   return bad
 
-/-- `#assert_standard_axioms A B …` fails unless no declaration of the imported modules (and of
-this one) whose module names start with `A`, `B`, … is an axiom or depends on an axiom other than
-those of `allowedAxioms`, and unless each prefix has at least one theorem. It walks the modules,
-not a list of names, so a declaration added later is covered without anyone listing it, and an
-`axiom` declared in one of them is reported whether anything uses it or not. -/
+/-- `#assert_standard_axioms A B …` fails unless two conditions hold:
+
+* No declaration of the imported modules (and of this one) whose module names start with `A`, `B`, …
+  is an axiom. Also, no such declaration depends on an axiom other than those of `allowedAxioms`.
+* Each prefix has at least one theorem.
+
+It walks the modules, not a list of names. Thus a declaration added later is covered without anyone
+listing it. An `axiom` declared in one of them is reported whether anything uses it or not. -/
 elab "#assert_standard_axioms " roots:(ppSpace ident)+ : command => do
   let env ← getEnv
   let roots := roots.map (·.getId)
@@ -412,8 +436,8 @@ elab "#assert_standard_axioms " roots:(ppSpace ident)+ : command => do
       if c == a then m!"the axiom {a} is declared" else m!"{c} depends on the axiom {a}"
     throwError "declarations with a non-standard axiom:{indentD (MessageData.joinSep lines "\n")}"
 
-/-- The modules below the folder `dir`: one name for each `.lean` file, with `pre` as the first
-component and the names of the folders and the file below `dir` after it. -/
+/-- The modules below the folder `dir`: one name for each `.lean` file. Each name has `pre` as the
+first component, and the names of the folders and the file below `dir` after it. -/
 partial def modulesBelow (dir : System.FilePath) (pre : Name) : IO (Array Name) := do
   let mut out := #[]
   for e in ← dir.readDir do
@@ -429,20 +453,20 @@ def unknownModules (dir : System.FilePath) (pre : Name) (known : Array Name) :
     IO (Array Name) := do
   return (← modulesBelow dir pre).filter (!known.contains ·)
 
-/-- The folder the module `m` is found from, given its source file `file`: `file` without its
-last `n` components, where `n` is the number of components of `m` (`a/b/A/B.lean` for `A.B`
-gives `a/b`, and a relative `A/B.lean` gives `.`). -/
+/-- The folder that the module `m` is found from, given its source file `file`. It is `file` without
+its last `n` components, where `n` is the number of components of `m`. For example, `a/b/A/B.lean`
+for `A.B` gives `a/b`, and a relative `A/B.lean` gives `.`. -/
 def sourceRoot (file : System.FilePath) (m : Name) : System.FilePath :=
   m.components.foldl (init := file) fun p _ =>
     match p.parent with
     | some q => if q.toString.isEmpty then "." else q
     | none => "."
 
-/-- `#assert_modules_imported A` fails unless every `.lean` file below the folder `A` is the
-current module or a module it imports, directly or not, so that no module of the folder is
-outside the checks that run in the current module, such as `#assert_standard_axioms A`. The
-folder is found next to the current module's own source tree (`sourceRoot`), so the check does
-not depend on the directory Lean runs in. -/
+/-- `#assert_modules_imported A` fails unless every `.lean` file below the folder `A` is the current
+module or a module that it imports, directly or not. Thus no module of the folder is outside the
+checks that run in the current module, such as `#assert_standard_axioms A`. The folder is found next
+to the current module's own source tree (`sourceRoot`). Thus the check does not depend on the
+directory that Lean runs in. -/
 elab "#assert_modules_imported " root:ident : command => do
   let env ← getEnv
   let r := root.getId
@@ -464,9 +488,10 @@ def sortedFigures (env : Environment) : Array FigureRecord :=
     | some p => if p.module == r.module && p.decl == r.decl then out else out.push r
     | none => out.push r
 
-/-- The standing of a registered figure in the current environment: `linked` with the theorems
-linked to it by `figure_links` (in the order of the links, each once) that pass
-`figureTheoremProblem?` again now, or, if none does, an illustration, marked as the record says. -/
+/-- The standing of a registered figure in the current environment. It is `linked` with the theorems
+that `figure_links` linked to it and that pass `figureTheoremProblem?` again now. The theorems are
+in the order of the links, each once. If none passes, the standing is an illustration, marked as the
+record says. -/
 def figureStanding (r : FigureRecord) : CoreM Standing := do
   let mut ok : Array String := #[]
   for t in figureTheorems (← getEnv) r.decl do
@@ -484,8 +509,8 @@ def quoteStanding (s : Standing) : TermElabM Term :=
   | .illustration false => `(PILean.Trust.Standing.illustration false)
 
 /-- `figures%` is the `Array PILean.Trust.FigureEntry` of every declaration with the attribute
-`figure` in the imported modules and the current one so far, sorted by module and then name, the
-outputs of each carrying its standing (`figureStanding`). -/
+`figure` in the imported modules and the current one so far. It is sorted by module and then name.
+The outputs of each carry its standing (`figureStanding`). -/
 syntax (name := figuresTerm) "figures%" : term
 
 /-- The elaborator of `figures%`. -/

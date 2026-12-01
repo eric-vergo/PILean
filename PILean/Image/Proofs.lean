@@ -7,8 +7,8 @@ import PILean.Image.Ops
 /-!
 # Properties of the image operations
 
-Sizes and well-formedness of the results of `Image.crop`, `Image.paste`, `Image.convert`, the
-flips and turns, and `Image.new`, and that flipping twice is the identity on a well-formed image.
+Sizes and well-formedness of the results of `Image.crop`, `Image.paste`, `Image.convert`, the flips
+and turns, and `Image.new`. Also, two flips are the identity on a well-formed image.
 
 ## Main statements
 

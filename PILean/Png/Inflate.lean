@@ -8,43 +8,51 @@ import PILean.Png.Tables
 /-!
 # DEFLATE and zlib: the decompressor
 
-A decompressor for zlib streams (RFC 1950) and raw DEFLATE streams (RFC 1951) that treats its
-input as untrusted: every length is checked, the output size is capped by the caller, every loop
-is bounded by the input, and every failure is a value of `InflateError`, never a panic.
+A decompressor for zlib streams (RFC 1950) and raw DEFLATE streams (RFC 1951) that treats its input
+as untrusted:
+
+* every length is checked
+* the caller caps the output size
+* the input bounds every loop
+* every failure is a value of `InflateError`, never a panic.
 
 ## Main definitions
 
 * `InflateError`: why a stream was rejected.
-* `inflateRaw`: decodes DEFLATE blocks starting at a byte position; returns the output and the
+* `inflateRaw`: decodes DEFLATE blocks starting at a byte position. It returns the output and the
   position after the last block.
 * `zlibDecompress`: checks the zlib header and the Adler-32 trailer around `inflateRaw`.
 
 ## Implementation notes
 
-* Work is bounded: each block header consumes three bits, each symbol at least one bit, and each
-  byte copied by a match counts against the output cap; the loops run over at most as many steps
-  as the input has bits (plus the cap for match copies).
-* Huffman codes are decoded canonically (by code length counts), with these rules, which are
-  those of RFC 1951 and of zlib: a code that is over-subscribed is rejected; an incomplete code
-  is rejected, except that a code with a single symbol of length 1 is accepted (so a block that
-  uses one distance code, or none, is valid), and a code with no symbols is accepted (using it
-  is an error at the point of use). The code-length code must be complete. A dynamic block
-  must give the end-of-block symbol a code, may declare at most 286 literal/length and 30
-  distance codes, and a run of code lengths may not cross the declared total or repeat a
-  previous length that does not exist. Symbols 286 and 287 of the fixed code, and distance
-  symbols 30 and 31, are errors when used.
+* Work is bounded. Each block header consumes three bits, and each symbol at least one bit. Each
+  byte copied by a match counts against the output cap. The loops run over at most as many steps as
+  the input has bits (plus the cap for match copies).
+* Huffman codes are decoded canonically (by code length counts), with the rules of RFC 1951 and of
+  zlib:
+
+* A code that is over-subscribed is rejected.
+* An incomplete code is rejected, with two exceptions. A code with a single symbol of length 1 is
+  accepted, so a block that uses one distance code, or none, is valid. A code with no symbols is
+  accepted, and its use is an error at the point of use.
+* The code-length code must be complete.
+* A dynamic block must give the end-of-block symbol a code. It can declare at most 286
+  literal/length and 30 distance codes.
+* A run of code lengths must not cross the declared total, or repeat a previous length that does not
+  exist.
+* Symbols 286 and 287 of the fixed code, and distance symbols 30 and 31, are errors when used.
 * A stored block's `LEN` and `NLEN` must be complements, and its bytes must be present.
-* A back reference may not reach before the start of the output; references may reach across
-  block boundaries.
+* A back reference must not reach before the start of the output. References can reach across block
+  boundaries.
 * `zlibDecompress` requires `CM = 8`, `CINFO ≤ 7`, a correct check value (`FCHECK`), no preset
-  dictionary, and the Adler-32 of the output; bytes after the trailer are an error unless
+  dictionary, and the Adler-32 of the output. Bytes after the trailer are an error unless
   `allowTrailing` is set.
 
 ## References
 
 * RFC 1950, ZLIB Compressed Data Format Specification version 3.3.
 * RFC 1951, DEFLATE Compressed Data Format Specification version 1.3.
-* Written from the published specifications; no existing implementation was consulted or copied.
+* Written from the published specifications. No existing implementation was consulted or copied.
 -/
 
 namespace PILean.Png
@@ -145,7 +153,7 @@ structure Huff where
   symbols : Array Nat
 
 /-- Builds the decoding table for code lengths `lens` (each at most 15) under the rules in the
-module documentation; `completeOnly` rejects the single-symbol exception. -/
+module documentation. `completeOnly` rejects the single-symbol exception. -/
 def Huff.build (lens : Array Nat) (completeOnly : Bool := false) : Except InflateError Huff := do
   let mut count : Array Nat := Array.replicate 16 0
   for l in lens do
@@ -189,10 +197,10 @@ def Huff.decode (h : Huff) (data : ByteArray) (b : Bits) : Except InflateError (
 
 /-! ### Blocks -/
 
-/-- Decodes the symbols of one compressed block with the given codes; stops after the
-end-of-block symbol. `size` is the length of the output so far. With `store`, the bytes are
-appended to `out` (the whole output so far, which back references read); without it only `size`
-advances, so the length of a stream can be measured without holding its output. -/
+/-- Decodes the symbols of one compressed block with the given codes, and stops after the
+end-of-block symbol. `size` is the length of the output so far. With `store`, the bytes are appended
+to `out`, the whole output so far, which back references read. Without `store`, only `size`
+advances. Thus the length of a stream can be measured without holding its output. -/
 def inflateCodes (data : ByteArray) (lit dist : Huff) (maxOut : Nat) (store : Bool) (b : Bits)
     (size : Nat) (out : ByteArray) : Except InflateError (Bits × Nat × ByteArray) := do
   let mut b := b
@@ -268,9 +276,12 @@ def readDynamic (data : ByteArray) (b : Bits) : Except InflateError (Huff × Huf
   return (lit, dist, b)
 
 /-- Decodes the DEFLATE blocks that start at byte `start` of `data`, producing at most `maxOut`
-bytes. Returns the length of the output, the output (empty unless `store`; allocated once with
-`capacity` bytes, so a `capacity` of the final length means no copy is made) and the index of
-the first byte after the last block. -/
+bytes. It returns these values:
+
+* the length of the output
+* the output, empty unless `store`. It is allocated once with `capacity` bytes, so a `capacity` of
+  the final length means that no copy is made.
+* the index of the first byte after the last block. -/
 def inflateRaw (data : ByteArray) (start maxOut : Nat) (store : Bool := true)
     (capacity : Nat := 0) : Except InflateError (Nat × ByteArray × Nat) := do
   let mut b : Bits := { pos := start }
@@ -315,13 +326,13 @@ def inflateRaw (data : ByteArray) (start maxOut : Nat) (store : Bool := true)
 def trailerValue (b0 b1 b2 b3 : UInt8) : Nat :=
   b0.toNat * 16777216 + b1.toNat * 65536 + b2.toNat * 256 + b3.toNat
 
-/-- Decompresses a zlib stream: checks the header, inflates, and checks the Adler-32 trailer.
-The output is at most `maxOut` bytes. Bytes after the trailer are `.trailingData` unless
-`allowTrailing`. With `expected := some n` (at most `maxOut`) the output is decoded into a buffer
-of `n` bytes and may not exceed it; otherwise the stream is first decoded without keeping its
-output, to learn its length, and then decoded into a buffer of exactly that length. Either way
-the only large allocation is the output itself, made once, and a stream whose output would exceed
-`maxOut` is rejected before it is made. -/
+/-- Decompresses a zlib stream: checks the header, inflates, and checks the Adler-32 trailer. The
+output is at most `maxOut` bytes. Bytes after the trailer are `.trailingData` unless
+`allowTrailing`. With `expected := some n` (at most `maxOut`), the output is decoded into a buffer
+of `n` bytes and must not be more than that. Otherwise the stream is first decoded without keeping
+its output, to learn its length. Then it is decoded into a buffer of exactly that length. Either
+way, the only large allocation is the output itself, made once. A stream whose output is more than
+`maxOut` is rejected before the allocation. -/
 def zlibDecompress (data : ByteArray) (maxOut : Nat) (allowTrailing : Bool := false)
     (expected : Option Nat := none) : Except InflateError ByteArray := do
   if data.size < 2 then throw .truncated

@@ -15,25 +15,29 @@ import PILean.Trust.Provenance
 /-!
 # Renderable figures
 
-`ToOutputs α` says how a value of `α` becomes image files: a list of `Output`s, each with a file
-name suffix, a format, the bytes (computed on demand) and the *specification encoding*, the bytes
-a fingerprint covers (see `docs/TRUST.md`).
+`ToOutputs α` says how a value of `α` becomes image files: a list of `Output`s. Each output has a
+file name suffix, a format, the bytes (computed on demand) and the *specification encoding*. The
+specification encoding is the bytes that a fingerprint covers (see `docs/TRUST.md`).
 
-The specification of an output is the SVG document PILean's deterministic writer makes from the
-drawing, before any source information is added: for a figure, a graph and an animation the SVG
-output, the animation's APNG and GIF (the SVG of all frames) and its poster (the SVG of the poster
-frame); for a PNG and a PDF the SVG with text as shapes, which is the drawing the PNG is
-rasterised from and the PDF is written from.
-It covers the values a function takes where the figure samples it, not the function's code.
+The specification of an output is the SVG document that PILean's deterministic writer makes from the
+drawing, before any source information is added:
+
+* for a figure, a graph and an animation: the SVG output
+* for the animation's APNG and GIF: the SVG of all frames
+* for its poster: the SVG of the poster frame
+* for a PNG and a PDF: the SVG with text as shapes. This is the drawing that the PNG is rasterized
+  from and the PDF is written from.
+
+It covers the values that a function takes where the figure samples it, not the function's code.
 
 ## Main definitions
 
 * `Format`, `Output`, `ToOutputs`
 * `Standing`: whether a theorem is linked to a figure or the figure is an illustration
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
-* `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page needs to show
-  a motion (its record, `MotionSummary`, is in `PILean.Trust.Provenance`; its outputs in
-  `PILean.Trust.Motion`)
+* `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page needs to show a
+  motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are in
+  `PILean.Trust.Motion`.
 * instances for `Plot.Figure`, `Plane.Figure`, `Explorer`, `Graph`, `GraphFigure`,
   `Animation`, `Diagram.Diagram` and `DomainColouring`
 -/
@@ -79,19 +83,19 @@ def Format.ofName? : String → Option Format
   | "pdf" => some .pdf
   | _ => none
 
-/-- How a figure stands with respect to the object it shows. A figure is `linked` when at least
-one theorem is linked to it by `figure_links` and passed that command's rule
-(`PILean.Trust.figureTheoremProblem?`: the theorem is proved from the standard axioms and its
-statement names the figure) in the environment where the build's table of figures (`figures%`)
-was elaborated; otherwise it is an `illustration`, openly marked as one by
-`@[figure illustration]` or not. The standing says that such a theorem exists, not what it
-states: what a linked theorem says is in its statement, which is its reader's to judge
+/-- How a figure stands with respect to the object it shows. A figure is `linked` when at least one
+theorem is linked to it by `figure_links` and passed that command's rule. The rule is
+`PILean.Trust.figureTheoremProblem?`: the theorem is proved from the standard axioms, and its
+statement names the figure. The theorem passed the rule in the environment where the build's table
+of figures (`figures%`) was elaborated. Otherwise the figure is an `illustration`, openly marked as
+one by `@[figure illustration]` or not. The standing says that such a theorem exists, not what it
+states. What a linked theorem says is in its statement, and its reader must judge it
 (`docs/PROOFS.md`). -/
 inductive Standing where
-  /-- The theorems linked to the figure by `figure_links`, by full name, each of which passed
-  the rule when the table of figures was elaborated; never empty for a figure `figures%` makes. -/
+  /-- The theorems linked to the figure by `figure_links`, by full name. Each of them passed the
+  rule when the table of figures was elaborated. Never empty for a figure that `figures%` makes. -/
   | linked (theorems : Array String)
-  /-- No theorem is linked to the figure; `marked` says whether its declaration says so with
+  /-- No theorem is linked to the figure. `marked` says whether its declaration says so with
   `@[figure illustration]`. -/
   | illustration (marked : Bool)
 deriving BEq, Repr, Inhabited
@@ -101,7 +105,7 @@ def Standing.word : Standing → String
   | .linked _ => "linked"
   | .illustration _ => "illustration"
 
-/-- The theorems of a linked standing, by full name; empty for an illustration. -/
+/-- The theorems of a linked standing, by full name. Empty for an illustration. -/
 def Standing.theorems : Standing → Array String
   | .linked ts => ts
   | .illustration _ => #[]
@@ -112,8 +116,8 @@ def Standing.unmarked : Standing → Bool
   | .illustration false => true
   | _ => false
 
-/-- A picture a web page can put inline (as an `svg` element) instead of a file: its size in pixels
-and the SVG nodes of its body, as `Svg.document` writes them. -/
+/-- A picture that a web page can put inline (as an `svg` element) instead of a file. It has its
+size in pixels, and the SVG nodes of its body as `Svg.document` writes them. -/
 structure InlineSvg where
   /-- The width in pixels. -/
   width : Float
@@ -121,21 +125,21 @@ structure InlineSvg where
   height : Float
   /-- The nodes of the document's body. -/
   nodes : Array Svg.Node
-  /-- The light colours (`#rrggbb`) of the picture paired with those of its dark twin, for a page
-  that restyles it in its dark theme (`Style.darkColourPairs`); empty without a twin. -/
+  /-- The light colors (`#rrggbb`) of the picture paired with those of its dark twin, for a page
+  that restyles it in its dark theme (`Style.darkColourPairs`). Empty without a twin. -/
   darkColours : Array (String × String) := #[]
   /-- The fill opacities (as written) of the picture's tints paired with the dark twin's. -/
   darkOpacities : Array (String × String) := #[]
   deriving Inhabited
 
-/-- The fill opacity attribute a tint of opacity `a` gets (`Svg.paint` of an opaque colour at
+/-- The fill opacity attribute a tint of opacity `a` gets (`Svg.paint` of an opaque color at
 that alpha). -/
 def tintOpacityText (a : Float) : String :=
   fmtNum ((max 0 (min 1 a) * 255).round / 255) 3
 
-/-- The restyling of an inline picture in the dark theme of a page, for a picture in the style
-`st`: its light colours paired with its dark twin's (`Style.darkColourPairs`) and its tint
-opacity paired with the twin's when they differ; both empty without a twin. -/
+/-- The restyling of an inline picture in the dark theme of a page, for a picture in the style `st`.
+Its light colors are paired with those of its dark twin (`Style.darkColourPairs`). Its tint opacity
+is paired with the twin's when they differ. Both are empty without a twin. -/
 def InlineSvg.themeOf (st : Style) : Array (String × String) × Array (String × String) :=
   (st.darkColourPairs, match st.darkTwin? with
     | some d =>
@@ -143,7 +147,7 @@ def InlineSvg.themeOf (st : Style) : Array (String × String) × Array (String �
       else #[(tintOpacityText st.plane.fillOpacity, tintOpacityText d.plane.fillOpacity)]
     | none => #[])
 
-/-- An inline picture in a style: its nodes, and its dark colours and tint opacities when the
+/-- An inline picture in a style: its nodes, and its dark colors and tint opacities when the
 style has a dark twin (`InlineSvg.themeOf`). -/
 def InlineSvg.ofStyle (w h : Float) (nodes : Array Svg.Node) (st : Style) : InlineSvg :=
   let (darkColours, darkOpacities) := InlineSvg.themeOf st
@@ -155,13 +159,13 @@ def InlineSvg.document (i : InlineSvg) : String := Svg.document i.width i.height
 /-- The inline frames of an `Explorer` for a web page: the axis, the steps, the frames
 (axis-major, as in `Explorer`) and the poster's position. -/
 structure FrameSet where
-  /-- The name of the parameter axis; empty for none. -/
+  /-- The name of the parameter axis. Empty for none. -/
   axisName : String := ""
   /-- The labels of the axis's values. -/
   axisValues : Array String := #[]
   /-- The captions of the steps (or the labels of the values of the parameter `stepName`). -/
   stepCaptions : Array String := #[]
-  /-- The name of the parameter whose values the steps are; empty for steps with captions. -/
+  /-- The name of the parameter whose values the steps are. Empty for steps with captions. -/
   stepName : String := ""
   /-- The frames. -/
   frames : Array InlineSvg
@@ -169,27 +173,27 @@ structure FrameSet where
   poster : Nat := 0
   deriving Inhabited
 
-/-- One move of a step of a motion, as a figure page lists it: what the motion declares, and what
-the animation draws for it (`drawn`). -/
+/-- One move of a step of a motion, as a figure page lists it. It has what the motion declares, and
+what the animation draws for it (`drawn`). -/
 structure MotionMoveRow where
-  /-- The panel of a picture of several panels the actor belongs to; empty for one motion. -/
+  /-- The panel of a picture of several panels that the actor belongs to. Empty for one motion. -/
   panel : String := ""
   /-- The actor's id. -/
   actor : String
   /-- The kind of move declared: `turn`, `slide`, `appearance`, `disappearance` or `morph`. -/
   kind : String
-  /-- For a turn: its centre, in the figure's (world) coordinates. -/
+  /-- For a turn: its center, in the figure's (world) coordinates. -/
   centre : Option Point := none
   /-- For a turn: the exact fraction of a full turn, counterclockwise. -/
   turns : Option Rat := none
   /-- For a slide: its vector, in the figure's (world) coordinates. -/
   vector : Option Point := none
-  /-- What the animation draws for the move: `kind` when it is drawn as declared, `crossfade` when
-  the declared move does not carry the actor onto the next key and the two drawings crossfade
-  instead (possible only under the check levels `warn` and `ignore`). -/
+  /-- What the animation draws for the move. It is `kind` when the move is drawn as declared. It is
+  `crossfade` when the declared move does not carry the actor onto the next key, and the two
+  drawings crossfade instead. This is possible only under the check levels `warn` and `ignore`. -/
   drawn : String := ""
-  /-- For an appearance or a disappearance in part of its step or during a rest: where it starts
-  and ends, in seconds from the start of the step or of the rest. -/
+  /-- For an appearance or a disappearance in part of its step or during a rest. It gives where it
+  starts and ends, in seconds from the start of the step or of the rest. -/
   window : Option (Rat × Rat) := none
   deriving Inhabited
 
@@ -209,8 +213,8 @@ def secondsWords (t : Rat) : String :=
 def MotionMoveRow.asDeclared (r : MotionMoveRow) : Bool := r.drawn.isEmpty || r.drawn == r.kind
 
 /-- The move in words, for a page: `turn about (0, 0) by 1/4 of a full turn (90°)`,
-`slide by (1, 0)`, or the kind alone; followed by `, drawn as a crossfade (the move does not land
-on the next key)` when the animation does not draw it as declared. -/
+`slide by (1, 0)`, or the kind alone. When the animation does not draw it as declared, it is
+followed by `, drawn as a crossfade (the move does not land on the next key)`. -/
 def MotionMoveRow.words (r : MotionMoveRow) : String :=
   let declared := match r.kind, r.centre, r.turns, r.vector with
     | "turn", some c, some q, _ =>
@@ -223,8 +227,9 @@ def MotionMoveRow.words (r : MotionMoveRow) : String :=
   if r.asDeclared then declared
   else s!"{declared}, drawn as a {r.drawn} (the move does not land on the next key)"
 
-/-- The rest on a key of a motion, as a figure page lists it: the key, how long the rest lasts,
-whether the key is a still, and the actors that appear or vanish during it, with their windows. -/
+/-- The rest on a key of a motion, as a figure page lists it. It has the key, how long the rest
+lasts, and whether the key is a still. It also has the actors that appear or vanish during it, with
+their windows. -/
 structure MotionRestRow where
   /-- The key. -/
   key : Nat
@@ -248,24 +253,34 @@ structure MotionStepRow where
   moves : Array MotionMoveRow := #[]
   deriving Inhabited
 
-/-- What a page needs to show a motion inline: its record, the moving picture without what the
-standalone file adds for itself, the key stills with their captions, the table of its steps, and
-whether items change between keys without a declared move.
+/-- What a page needs to show a motion inline:
 
-`live` is the body of the animated SVG file without its `title`, `desc`, its `style` element (the
-reduced-motion rule) and its poster group: the background (and the panels' titles) and the group
-of class `pilean-motion-live` that holds every animation. The file's root holds, in order, the
-title and the description (when the motion has them), that `style` element, the nodes of `live`,
-and the poster group; so a site check can rebuild the file from `live` and compare. `stills`
-holds the still of every key that is one (the picture of the output `-key-k`, `k` the key, which
-`stillKeys` gives for each frame) with their captions (`stepCaptions`) and the poster's position
-among them (`poster`, always among the frames).
+* its record
+* the moving picture without what the standalone file adds for itself
+* the key stills with their captions
+* the table of its steps
+* whether items change between keys without a declared move.
+
+`live` is the body of the animated SVG file without some parts. These are its `title`, `desc`, its
+`style` element (the reduced-motion rule) and its poster group. So `live` holds the background (and
+the panels' titles) and the group of class `pilean-motion-live` that holds every animation. The
+file's root holds these, in order:
+
+1. the title and the description (when the motion has them)
+2. that `style` element
+3. the nodes of `live`
+4. the poster group.
+
+Thus a site check can rebuild the file from `live` and compare. `stills` holds the still of every
+key that is one, with their captions (`stepCaptions`). A still is the picture of the output
+`-key-k`, with `k` the key that `stillKeys` gives for each frame. `stills` also holds the poster's
+position among them (`poster`, always among the frames).
 
 A page must say so when `MotionData.unchecked` holds (`MotionData.checkWords`). -/
 structure MotionData where
   /-- The record of the motion: keys, cycle, captions, check level, errors left. -/
   summary : MotionSummary
-  /-- The moving picture, for a page that puts it inline (with the theme's colour pairs). -/
+  /-- The moving picture, for a page that puts it inline (with the theme's color pairs). -/
   live : InlineSvg
   /-- The key stills with their captions. -/
   stills : FrameSet
@@ -290,9 +305,12 @@ def listWords : List String → String
   | [a, b] => a ++ " and " ++ b
   | a :: rest => a ++ ", " ++ listWords rest
 
-/-- What the browser does between key frames, from the moves the animation draws: turns, slides,
-fades, changes of outline, crossfades of items whose declared move does not land, and crossfades
-of items that change without a declared move. -/
+/-- What the browser does between key frames, from the moves that the animation draws:
+
+* turns, slides and fades
+* changes of outline
+* crossfades of items whose declared move does not land
+* crossfades of items that change without a declared move. -/
 def MotionData.betweenWords (d : MotionData) : String :=
   let drawn := d.steps.flatMap (·.moves.map fun r => if r.asDeclared then r.kind else r.drawn)
   let parts :=
@@ -307,9 +325,9 @@ def MotionData.betweenWords (d : MotionData) : String :=
   if parts.isEmpty then "Nothing moves between the key frames."
   else s!"Between key frames the browser {listWords parts}."
 
-/-- What a page says when the motion is `unchecked`; none otherwise: the level it was built at,
-and how many problems the strict level (`fail`) treats as errors were left, or that the strict
-level finds none. -/
+/-- What a page says when the motion is `unchecked`. It is none otherwise. The page says the level
+that the motion was built at. It also says how many problems that the strict level (`fail`) treats
+as errors were left, or that the strict level finds none. -/
 def MotionData.checkWords (d : MotionData) : Option String :=
   let n := d.summary.errorsLeft
   if d.summary.strict then none
@@ -321,10 +339,13 @@ def MotionData.checkWords (d : MotionData) : Option String :=
       {if n == 1 then "" else "s"} that the strict level treats as errors did not stop it, and \
       between some key frames the animation is not what the steps declare."
 
-/-- What a figure page says of a motion besides its standing: the number of key frames and what
-the stills are (`the key figures as drawn`; a claim that their data is exact belongs to the
-figure's own description), what the browser does between them (`betweenWords`), and
-`checkWords` when the motion is unchecked. -/
+/-- What a figure page says of a motion besides its standing:
+
+* the number of key frames
+* what the stills are (`the key figures as drawn`). A claim that their data is exact belongs to the
+  figure's own description.
+* what the browser does between them (`betweenWords`)
+* `checkWords` when the motion is unchecked. -/
 def MotionData.words (d : MotionData) : String :=
   let n := d.summary.keys
   let shown := match d.summary.stills with
@@ -346,32 +367,32 @@ structure Output where
   name : String
   /-- The file's format. -/
   format : Format
-  /-- The file's bytes, without source information; an error message if it cannot be made. -/
+  /-- The file's bytes, without source information. An error message if it cannot be made. -/
   bytes : Unit → Except String ByteArray
   /-- The canonical encoding of what is drawn, which the fingerprint covers. -/
   spec : ByteArray
-  /-- The identity of the text engine the output is drawn with (`TextEngine.id`), which the
-  fingerprint covers through `rendererWith`; empty for the built-in lettering. -/
+  /-- The identity of the text engine that the output is drawn with (`TextEngine.id`), which the
+  fingerprint covers through `rendererWith`. Empty for the built-in lettering. -/
   textEngine : String := ""
   /-- For an SVG output: the same picture as nodes, for a page that puts it inline. -/
   inline : Unit → Option InlineSvg := fun _ => none
-  /-- For an SVG output a page can put inline: the restyling of its dark theme, the
-  `darkColours` and `darkOpacities` of `inline` (`InlineSvg.themeOf` of its style), which the
-  manifest records so that a site check can tie the page's theme rules to it. -/
+  /-- For an SVG output that a page can put inline: the restyling of its dark theme. These are the
+  `darkColours` and `darkOpacities` of `inline` (`InlineSvg.themeOf` of its style). The manifest
+  records them so that a site check can tie the page's theme rules to them. -/
   theme : Unit → Array (String × String) × Array (String × String) := fun _ => (#[], #[])
   /-- For the poster of a family of frames: every frame, for a page that shows them inline. -/
   frames : Unit → Option FrameSet := fun _ => none
   /-- Problems of the figure's layout a build should report as warnings (on one output of a
   figure, so that they are reported once). -/
   problems : Unit → Array String := fun _ => #[]
-  /-- For every output of a motion: what the manifest records about the motion
-  (`MotionSummary`); none for other figures. -/
+  /-- For every output of a motion: what the manifest records about the motion (`MotionSummary`).
+  None for other figures. -/
   motion : Unit → Option MotionSummary := fun _ => none
   /-- For the animated SVG of a motion (and of its narrow rendition): what a page needs to show
   the motion inline (`MotionData`). -/
   motionPage : Unit → Option MotionData := fun _ => none
-  /-- The standing of the figure the output belongs to. `ToOutputs` instances leave it at an
-  unmarked illustration; `figures%` sets it on every output of a figure from the links
+  /-- The standing of the figure that the output belongs to. `ToOutputs` instances leave it at an
+  unmarked illustration. `figures%` sets it on every output of a figure from the links that
   `figure_links` recorded and the figure's `@[figure illustration]` marking. -/
   standing : Standing := .illustration false
 
@@ -394,8 +415,8 @@ def checkedBytes (fail : Bool) (problems : Unit → Array String)
   let ps := if fail then problems () else #[]
   if ps.isEmpty then bytes () else .error ("problems: " ++ "; ".intercalate ps.toList)
 
-/-- Figures: the SVG (with the problems of its checks, `PILean.Plot.Check`, which the figure's
-`checks` level reports as warnings), the PNG when the figure has pixels, and the PDF. A figure
+/-- Figures: the SVG, the PNG when the figure has pixels, and the PDF. The SVG has the problems of
+its checks (`PILean.Plot.Check`), which the figure's `checks` level reports as warnings. A figure
 whose `checks` level is `fail` and that has such problems cannot be rendered. -/
 instance : ToOutputs Plot.Figure where
   outputs fig :=
@@ -420,14 +441,14 @@ def planeBytes (fig : Plane.Figure) (bytes : Unit → Except String ByteArray) :
     Except String ByteArray :=
   checkedBytes (fig.checks == .fail) (fun _ => fig.checkMessages) bytes
 
-/-- The plane figure as a picture a page puts inline: its SVG nodes (its `auto` labels placed) at
-its page size, with the theme of its style. -/
+/-- The plane figure as a picture that a page puts inline. It has its SVG nodes (its `auto` labels
+placed) at its page size, with the theme of its style. -/
 def _root_.PILean.Plane.Figure.inline (fig : Plane.Figure) : InlineSvg :=
   let g := fig.autoPlaced
   InlineSvg.ofStyle g.frame.width.round g.frame.height.round fig.svgNodes fig.style
 
-/-- The SVG and PNG outputs of one plane figure, named with `suffix`, and its PDF when `pdf`;
-the SVG carries the figure's layout warnings when `warn`. -/
+/-- The SVG and PNG outputs of one plane figure, named with `suffix`, and its PDF when `pdf`. The
+SVG carries the figure's layout warnings when `warn`. -/
 def planeOutputs (fig : Plane.Figure) (suffix : String) (warn : Bool) (pdf : Bool := true) :
     Array Output :=
   #[{ name := suffix, format := .svg,
@@ -446,10 +467,10 @@ def planeOutputs (fig : Plane.Figure) (suffix : String) (warn : Bool) (pdf : Boo
           spec := (fig.toSvg (outlines := true)).toUTF8, textEngine := fig.style.text.id }]
     else #[]
 
-/-- Plane figures: the SVG (with the layout problems the figure's `checks` level reports as
-warnings), the PNG and the PDF, and the SVG and PNG at the narrow width (suffix `-narrow`) when the
-figure has one (a rendition for small screens, which a paper does not need). A figure whose
-`checks` level is `fail` and that has layout problems cannot be rendered. -/
+/-- Plane figures: the SVG, the PNG and the PDF. The SVG has the layout problems that the figure's
+`checks` level reports as warnings. When the figure has a narrow width, there are also the SVG and
+PNG at that width (suffix `-narrow`). This is a rendition for small screens, which a paper does not
+need. A figure whose `checks` level is `fail` and that has layout problems cannot be rendered. -/
 instance : ToOutputs Plane.Figure where
   outputs fig :=
     planeOutputs fig "" true ++ match fig.narrow with
@@ -460,14 +481,21 @@ instance : ToOutputs Plane.Figure where
 def _root_.PILean.ExplorerFrame.inline (f : ExplorerFrame) : InlineSvg :=
   InlineSvg.ofStyle f.width f.height f.svgNodes f.style
 
-/-- Families of frames: the poster's SVG (carrying every frame for a page that shows them
-inline, and the frames' problems as warnings, `Explorer.problems`), PNG and PDF, then each frame `k`
-as an SVG of its own named `-frame-k` (`k` from 0, in the order of `Explorer.frames`), so that
-every picture a page shows inline is a file with its fingerprint and its manifest entry. An
-explorer that is not well formed (`Explorer.valid`: a frame for every point, at most
-`Explorer.maxFrames`) cannot be rendered, nor one whose frames' SVG together is over
-`Explorer.maxBytes` bytes (checked on the poster's SVG, which carries them all), nor one with a
-frame whose checks level is `fail` and that has problems (`Explorer.problemsFail`). -/
+/-- Families of frames. The outputs are these:
+
+* the poster's SVG, PNG and PDF. The SVG carries every frame for a page that shows them inline, and
+  the frames' problems as warnings (`Explorer.problems`).
+* each frame `k` as an SVG of its own named `-frame-k`, with `k` from 0, in the order of
+  `Explorer.frames`.
+
+Thus every picture that a page shows inline is a file with its fingerprint and its manifest entry.
+These explorers cannot be rendered:
+
+* an explorer that is not well formed (`Explorer.valid`: a frame for every point, at most
+  `Explorer.maxFrames`)
+* one whose frames' SVG together is over `Explorer.maxBytes` bytes. This is checked on the poster's
+  SVG, which carries them all.
+* one with a frame whose checks level is `fail` and that has problems (`Explorer.problemsFail`). -/
 instance : ToOutputs Explorer where
   outputs x :=
     let p := x.posterFrame
@@ -503,14 +531,14 @@ instance : ToOutputs Explorer where
         spec := (p.toSvg (outlines := true)).toUTF8, textEngine := p.style.text.id }] ++
       frameOutputs
 
-/-- Diagrams: the outputs of their plane figure (`Diagram.toPlane`), so the SVG, PNG and PDF, and
-at a narrow width the SVG and PNG with the suffix `-narrow`. -/
+/-- Diagrams: the outputs of their plane figure (`Diagram.toPlane`). These are the SVG, PNG and PDF,
+and at a narrow width the SVG and PNG with the suffix `-narrow`. -/
 instance : ToOutputs Diagram.Diagram where
   outputs d := ToOutputs.outputs d.toPlane
 
-/-- Domain colourings (`PILean.DomainColouring`, a raster picture computed in floating point, an
-illustration): the PNG and a PDF that embeds it (`Pdf.ofImage`); no SVG. The specification is the
-picture's size and its samples, so the fingerprint covers every pixel. -/
+/-- Domain colorings (`PILean.DomainColouring`, a raster picture computed in floating point, an
+illustration). The outputs are the PNG and a PDF that embeds it (`Pdf.ofImage`), and no SVG. The
+specification is the picture's size and its samples, so the fingerprint covers every pixel. -/
 instance : ToOutputs DomainColouring where
   outputs d :=
     let im := d.toImage
@@ -559,9 +587,9 @@ instance : ToOutputs GraphFigure where
 instance : ToOutputs Graph where
   outputs g := ToOutputs.outputs ({ graph := g } : GraphFigure)
 
-/-- Animations: the animated SVG (with the animation's problems as warnings), the APNG, the GIF
-and the poster frame (a PNG and a PDF with the suffix `-poster`). An animation whose problems
-stop it (`Animation.problemsFail`) cannot be rendered. -/
+/-- Animations: the animated SVG (with the animation's problems as warnings), the APNG, the GIF and
+the poster frame. The poster frame is a PNG and a PDF with the suffix `-poster`. An animation whose
+problems stop it (`Animation.problemsFail`) cannot be rendered. -/
 instance : ToOutputs Animation where
   outputs a :=
     let svg := a.toSvg.toUTF8

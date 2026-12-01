@@ -16,62 +16,70 @@ import PILean.Sort
 /-!
 # The layered layout
 
-`Graph.layout` draws a directed graph in layers (Sugiyama, Tagawa and Toda; Gansner et al.), in
-five phases, each with its work bounded by its input:
+`Graph.layout` draws a directed graph in layers (Sugiyama, Tagawa and Toda, and Gansner et al.), in
+five phases. The work of each phase is bounded by its input:
 
 1. **Cycle removal** (`elsPositions`, `PILean.Graph.Layering`): edges that point backwards in a
-   greedy order are reversed for the layout; self-loops are set aside.
-2. **Layers** (`assignWide`): network simplex (`PILean.Graph.Simplex`) towards the layers of least
-   total edge span (reached when it finishes within `layerWork`), balanced, the layers wider than
-   `maxLayerWidth` split into rows, and relaxed by `fixLayers` so that every edge points to a deeper
-   layer. A graph with clusters is layered from the inside out, every cluster keeping a block of
-   layers to itself (`assignNested`, `PILean.Graph.Nested`). When an edge has a label, the layers
-   are doubled so that the label has a layer of its own half-way along its edge.
-3. **Crossing reduction** (`orderLayers`, `PILean.Graph.Ordering`): long edges are cut into
-   chains of dummy nodes; weighted-median sweeps and transposition from a depth-first, a
-   breadth-first and a bottom-up start and from more depth-first starts drawn from a fixed
-   sequence, each search ending with sifting (Matuszewski, Schönfeld and Molitor), counting
-   crossings in `O(E log V)` per round.
-4. **Coordinates** (`assignBreadth`, `refineBreadth`, `simplexBreadth`,
-   `PILean.Graph.Coordinates`): Brandes and Köpf's four alignments, balanced, which keep the
-   chains of long edges straight, refined, then improved by network simplex on the weighted
-   horizontal length of the edges within a bound on the work; node widths come from the labels
-   measured with the style's text engine.
-5. **Edges** (`PILean.Graph.Route`): the shortest route through the free space beside the
-   nodes of each layer the edge crosses (`tautRoute`), drawn as one curve that rounds the bends
-   of that route and stays clear of the boxes and cluster sides beside it (`fitPieces`), so that
-   no edge passes near a node it does not end at (`clearanceProblems`) or turns back across the
-   layers; or as horizontal and vertical segments with rounded corners (`Routing.orthogonal`);
-   or in bundles of parallel lanes with one entry and one exit port per node
-   (`Routing.bundled`, `PILean.Graph.Bundle`);
-   reversed edges are drawn in their own direction; edges meet a node's side at points spread
-   by `portStep`; directed edges end in an arrowhead at the target's outline, along the end of
-   the curve; labels sit on plates at the middle of their edges; self-loops are small loops
-   beside the node.
+   greedy order are reversed for the layout. Self-loops are set aside.
+2. **Layers** (`assignWide`): network simplex (`PILean.Graph.Simplex`) goes towards the layers of
+   least total edge span. It reaches them when it finishes within `layerWork`. Then the layers are
+   balanced, the layers wider than `maxLayerWidth` are split into rows, and `fixLayers` relaxes
+   them. Thus every edge points to a deeper layer. A graph with clusters is layered from the inside
+   out, with every cluster keeping a block of layers to itself (`assignNested`,
+   `PILean.Graph.Nested`). When an edge has a label, the layers are doubled so that the label has a
+   layer of its own half-way along its edge.
+3. **Crossing reduction** (`orderLayers`, `PILean.Graph.Ordering`): long edges are cut into chains
+   of dummy nodes. Then weighted-median sweeps and transposition run from several starts. These are
+   a depth-first, a breadth-first and a bottom-up start, and more depth-first starts drawn from a
+   fixed sequence. Each search ends with sifting (Matuszewski, Schönfeld and Molitor). Crossings are
+   counted in `O(E log V)` per round.
+4. **Coordinates** (`assignBreadth`, `refineBreadth`, `simplexBreadth`, `PILean.Graph.Coordinates`):
+   the four alignments of Brandes and Köpf, balanced, which keep the chains of long edges straight.
+   They are refined, then improved by network simplex on the weighted horizontal length of the
+   edges, within a bound on the work. Node widths come from the labels measured with the style's
+   text engine.
+5. **Edges** are drawn in one of three ways:
 
-Everything is computed in a frame whose first coordinate runs across the layers and the second
-along them, and mapped to the picture at the end (swapped for `Direction.leftToRight`).
-Positions are whole pixels.
+   * along the shortest route through the free space beside the nodes of each layer that the edge
+     crosses (`tautRoute`, `PILean.Graph.Route`). The edge is one curve that rounds the bends of
+     that route and stays clear of the boxes and cluster sides beside it (`fitPieces`). Thus no edge
+     passes near a node that it does not end at (`clearanceProblems`), or turns back across the
+     layers.
+   * as horizontal and vertical segments with rounded corners (`Routing.orthogonal`)
+   * in bundles of parallel lanes with one entry and one exit port per node (`Routing.bundled`,
+     `PILean.Graph.Bundle`).
 
-**Clusters** (`PILean.Graph.Compound`) keep their nodes together in every layer between border
-nodes whose coordinates are one per side, so that a cluster's box holds exactly its nodes and
-the boxes of two clusters nest or are apart (`PILean.Graph.Check.clusterProblems` states the
-condition; the tests check it). An edge between two clusters leaves the one through its lower
-side and enters the other through its upper side; where an edge would pass through a cluster
-that holds neither of its ends (`strays`), the first three phases (`skeleton`) are run again
-with that cluster and the node or cluster the edge leads to kept one above the other, up to
-`clusterRounds` times. Gaps grow where cluster sides and titles need room.
+   Reversed edges are drawn in their own direction. Edges meet a node's side at points spread by
+   `portStep`. Directed edges end in an arrowhead at the target's outline, along the end of the
+   curve. Labels sit on plates at the middle of their edges. Self-loops are small loops beside the
+   node.
+
+Everything is computed in a frame whose first coordinate runs across the layers and the second along
+them. It is mapped to the picture at the end (swapped for `Direction.leftToRight`). Positions are
+whole pixels.
+
+**Clusters** (`PILean.Graph.Compound`) keep their nodes together in every layer between border nodes
+whose coordinates are one per side. Thus a cluster's box holds exactly its nodes, and the boxes of
+two clusters nest or are apart. `PILean.Graph.Check.clusterProblems` states the condition, and the
+tests check it. An edge between two clusters leaves the one through its lower side and enters the
+other through its upper side. An edge can pass through a cluster that holds neither of its ends
+(`strays`). Then the first three phases (`skeleton`) run again, up to `clusterRounds` times. In each
+run, that cluster and the node or cluster that the edge leads to are kept one above the other. Gaps
+grow where cluster sides and titles need room.
 
 The number of dummy nodes is the sum of the spans of the edges, at most `E × (L - 1)` for `L`
-layers; when the real and dummy nodes together would be more than
-`LayeredOptions.maxLayoutNodes`, long edges get no dummy nodes and are drawn straight between
-their ends. With that cap, the two network simplex phases are bounded by their work budgets
-(`layerWork`, `coordinateWork`), and every other phase by a function of the numbers of nodes and
-edges and of the options (the sweeps, the starts, the cluster rounds). Not every such function
-is near-linear: sifting costs `O(k² d)` for a layer of `k` nodes of mean degree `d` (skipped
-above `siftPairLimit` pairs), and the tracks of orthogonal routes cost `k (k − 1) / 2`
-comparisons for `k` horizontal runs in one gap and direction; `docs/DESIGN.md` gives the cost of
-each phase.
+layers. The real and dummy nodes together can be more than `LayeredOptions.maxLayoutNodes`. Then
+long edges get no dummy nodes and are drawn straight between their ends. With that cap, the two
+network simplex phases are bounded by their work budgets (`layerWork`, `coordinateWork`). Every
+other phase is bounded by a function of the numbers of nodes and edges, and of the options. These
+options are the sweeps, the starts and the cluster rounds. Not every such function is near-linear:
+
+* Sifting costs `O(k² d)` for a layer of `k` nodes of mean degree `d` (skipped above `siftPairLimit`
+  pairs).
+* The tracks of orthogonal routes cost `k (k − 1) / 2` comparisons for `k` horizontal runs in one
+  gap and direction.
+
+`docs/DESIGN.md` gives the cost of each phase.
 
 ## References
 
@@ -113,53 +121,53 @@ structure Plan where
   frameBoxes : Array Box
   /-- The outline of every real node. -/
   shapes : Array NodeShape
-  /-- For every valid edge, its chain of nodes (real and dummy) from the upper end to the lower;
-  empty for a self-loop. -/
+  /-- For every valid edge, its chain of nodes (real and dummy) from the upper end to the lower. It
+  is empty for a self-loop. -/
   chains : Array (Array Nat)
   /-- For every valid edge, whether it is drawn against the direction of the layers. -/
   reversed : Array Bool
-  /-- The centre of every node (dummy nodes included) across the layers. -/
+  /-- The center of every node (dummy nodes included) across the layers. -/
   across : Array Float
-  /-- The centre of every node's layer along the layers. -/
+  /-- The center of every node's layer along the layers. -/
   along : Array Float
-  /-- Where every edge leaves the upper node, relative to the node's centre. -/
+  /-- Where every edge leaves the upper node, relative to the node's center. -/
   startOffset : Array Float
-  /-- Where every edge enters the lower node, relative to the node's centre. -/
+  /-- Where every edge enters the lower node, relative to the node's center. -/
   endOffset : Array Float
   /-- The size of the plate of every edge label in the frame (across, along). -/
   plates : Array (Float × Float)
   /-- For orthogonal routes: for every edge and each step of its chain, where the horizontal run
-  lies between the two levels (a fraction), so that runs in one gap use different tracks. -/
+  lies between the two levels (a fraction). Thus runs in one gap use different tracks. -/
   runs : Array (Array Float) := #[]
   /-- The half thickness of every node's layer along the layers (the band the layer's boxes
   stay in), dummy nodes included. -/
   band : Array Float := #[]
-  /-- The box of every cluster that has nodes, in the frame, with the cluster's number; `none`
+  /-- The box of every cluster that has nodes, in the frame, with the cluster's number. It is `none`
   when the graph has no cluster with nodes (the boxes are then not computed here). -/
   clusterFrames : Option (Array (Nat × Box)) := none
-  /-- The stretch across its layer that a route through each real or dummy node may use: up to
-  the middle of the free space towards a neighbouring dummy node, and up to a few pixels from
-  a neighbouring box or cluster side. -/
+  /-- The stretch across its layer that a route through each real or dummy node can use. It goes up
+  to the middle of the free space towards a neighboring dummy node. It also goes up to a few pixels
+  from a neighboring box or cluster side. -/
   lanes : Array (Float × Float) := #[]
-  /-- The stretch across its layer that a curve through each real or dummy node must stay in:
-  up to a few pixels from the nearest box or cluster side on either hand. -/
+  /-- The stretch across its layer that a curve through each real or dummy node must stay in. It
+  goes up to a few pixels from the nearest box or cluster side on either hand. -/
   walls : Array (Float × Float) := #[]
-  /-- The sides of the clusters that reach from the layer of each real or dummy node into the
-  next one, nearest to the node on either hand (with a few pixels of room): a curve stays
+  /-- For each real or dummy node, the sides of the clusters nearest to it on either hand (with a
+  few pixels of room). These sides reach from the node's layer into the next one. A curve stays
   between them on its way to the next layer. -/
   sides : Array (Float × Float) := #[]
-  /-- The heights at which a route enters and leaves the layer of each real or dummy node: a
-  little above and below the layer's boxes and the cluster sides that begin or end there. -/
+  /-- The heights at which a route enters and leaves the layer of each real or dummy node. These are
+  a little above and below the layer's boxes and the cluster sides that begin or end there. -/
   gates : Array (Float × Float) := #[]
   /-- The length of an arrowhead. -/
   arrowLength : Float := Graph.arrowLength
   /-- The half-width of an arrowhead. -/
   arrowHalfWidth : Float := Graph.arrowHalfWidth
-  /-- For bundled routes: what they need of the layout, their legs and tracks, and the height of
-  the first track of every channel (the channel `c` lies above layer `c`). -/
+  /-- For bundled routes: what they need of the layout, their legs and tracks, and the height of the
+  first track of every channel. The channel `c` lies above layer `c`. -/
   bundle : Option (BundleInput × BundleTracks × Array Float) := none
 
-/-- The vertical offset of a node's boundary at the horizontal offset `off` from its centre
+/-- The vertical offset of a node's boundary at the horizontal offset `off` from its center
 (the half-height, less where an ellipse curves in). -/
 def boundaryOffset (box : Box) (shape : NodeShape) (off : Float) : Float :=
   match shape with
@@ -168,8 +176,12 @@ def boundaryOffset (box : Box) (shape : NodeShape) (off : Float) : Float :=
     box.height / 2 * (1 - r * r).sqrt
   | _ => box.height / 2
 
-/-- The first three phases of the layout: the order of the nodes that decides which edges are
-reversed, the layers, the chains of the edges and the order inside the layers. -/
+/-- The first three phases of the layout. They give these results:
+
+* the order of the nodes that decides which edges are reversed
+* the layers
+* the chains of the edges
+* the order inside the layers. -/
 structure Skeleton where
   /-- Whether a node is in a cluster. -/
   clustered : Bool
@@ -187,10 +199,14 @@ structure Skeleton where
   bs : Borders
   deriving Inhabited
 
-/-- The first three phases for the edges `pairs` between the nodes of `g` (see `layoutPlan`):
-`nb` is the breadth of every node across its layer, `pad` the room inside a cluster's side,
-`double` whether the layers are doubled to make room for edge labels, and `apart` pairs of
-items of one level that the layers keep one above the other (`nestedLayers`). -/
+/-- The first three phases for the edges `pairs` between the nodes of `g` (see `layoutPlan`). The
+arguments are these:
+
+* `nb` is the breadth of every node across its layer.
+* `pad` is the room inside a cluster's side.
+* `double` tells whether the layers are doubled to make room for edge labels.
+* `apart` holds pairs of items of one level that the layers keep one above the other
+  (`nestedLayers`). -/
 def skeleton (g : Graph) (o : LayeredOptions) (tree : ClusterTree) (pairs : Array (Nat × Nat))
     (nb : Array Float) (pad : Float) (double : Bool) (apart : Array (Nat × Nat)) : Skeleton :=
   Id.run do
@@ -254,15 +270,19 @@ def skeleton (g : Graph) (o : LayeredOptions) (tree : ClusterTree) (pairs : Arra
     else order0
   return { clustered, pos, chains, layerAll, order, bs }
 
-/-- The clusters that an edge passes through without ending in them, each with the items to
-keep apart from it: for every step of a chain between two layers in which a cluster has nodes,
-when the step begins on one side of the cluster and ends on the other, or begins inside it
-though the cluster holds neither end of the edge, the cluster with the item of the cluster's
-level that holds the edge's lower end and the one that holds its upper end (a node of that
-level, or a cluster directly inside it; `none` for an end outside the level), as `nestedLayers`
-reads them: a node by its number, a cluster by its number plus the number of nodes. Laid out
-again with the cluster above the lower item, or the upper item above the cluster, the edge can
-pass the cluster's lower or upper side instead. -/
+/-- The clusters that an edge passes through without ending in them, each with the items to keep
+apart from it. Take every step of a chain between two layers in which a cluster has nodes. The step
+counts in two cases:
+
+* it begins on one side of the cluster and ends on the other
+* it begins inside the cluster, but the cluster holds neither end of the edge.
+
+For such a step, the result has the cluster with two items of the cluster's level. These are the
+item that holds the edge's lower end and the one that holds its upper end. An item is a node of that
+level, or a cluster directly inside it. It is `none` for an end outside the level. The items are
+numbered as `nestedLayers` reads them: a node by its number, a cluster by its number plus the number
+of nodes. Suppose that the layout is made again with the cluster above the lower item, or the upper
+item above the cluster. Then the edge can pass the cluster's lower or upper side instead. -/
 def strays (tree : ClusterTree) (sk : Skeleton) : Array (Nat × Option Nat × Option Nat) :=
   Id.run do
   if !sk.clustered then return #[]
@@ -319,9 +339,9 @@ def strays (tree : ClusterTree) (sk : Skeleton) : Array (Nat × Option Nat × Op
           if !out.contains entry then out := out.push entry
   return out
 
-/-- Whether the place `t` across its layer leaves `sep` to the nearest items on either hand of
-the node `v` among the others of its layer (`layer`), found by their positions in `xs`, `skip`
-not counted. Linear in the layer. -/
+/-- Whether the place `t` across its layer leaves `sep` to the nearest items on either hand of the
+node `v`. The items are the others of its layer (`layer`), found by their positions in `xs`, with
+`skip` not counted. Linear in the layer. -/
 def roomAt (layer : Array Nat) (xs : Array Float) (sep : Nat → Nat → Float) (v : Nat)
     (t : Float) (skip : Nat → Bool := fun _ => false) : Bool := Id.run do
   let here := xs.getD v 0
@@ -338,13 +358,17 @@ def roomAt (layer : Array Nat) (xs : Array Float) (sep : Nat → Nat → Float) 
   let okRight := right.all fun u => xs.getD u 0 - t ≥ sep v u - 0.01
   return okLeft && okRight
 
-/-- The coordinates with the lanes of long edges straightened (for bundled routes): a run of a
+/-- The coordinates with the lanes of long edges straightened (for bundled routes). A run of a
 chain's dummy nodes at one position is moved onto the line of the node before or after it in the
-chain (the port of a real node, its position less `off`, or another run of dummy nodes) when that
-closes a jog narrower than `tol` without opening another, and every layer of the run has room
-for it (`sep u v`, the least distance between the centres of `u` left of `v`, to the nearest
-items on either hand, by their positions). At most `rounds` passes over the chains, each linear
-in the dummy nodes times the breadth of their layers. -/
+chain. That node is the port of a real node (its position less `off`), or another run of dummy
+nodes. The move is done when two conditions hold:
+
+* it closes a jog narrower than `tol` without opening another
+* every layer of the run has room for it: `sep u v` to the nearest items on either hand, by their
+  positions. `sep u v` is the least distance between the centers of `u` left of `v`.
+
+At most `rounds` passes are made over the chains. Each pass is linear in the dummy nodes times the
+breadth of their layers. -/
 def straightenLanes (n : Nat) (order : Array (Array Nat)) (chains : Array (Array Nat))
     (layerAll : Array Nat) (x : Array Float) (off : Nat → Float) (sep : Nat → Nat → Float)
     (tol : Float) (rounds : Nat := 3) : Array Float := Id.run do
@@ -385,12 +409,15 @@ def straightenLanes (n : Nat) (order : Array (Array Nat)) (chains : Array (Array
     if !changed then break
   return xs
 
-/-- The coordinates with real nodes moved by less than `tol` onto the line of an edge's next
-node (for bundled routes): a node whose port (its position less `off`) stands less than `tol`
-beside the next node of one of its edges (a dummy node's lane or another node's port) is moved
-onto that line when that leaves fewer such narrow jogs among the edges at the node and its layer
-has room for it (`sep`, to the nearest items on either hand by their positions). At most
-`rounds` passes, each linear in the edges' ends times the breadth of a layer. -/
+/-- The coordinates with real nodes moved by less than `tol` onto the line of an edge's next node
+(for bundled routes). Take a node whose port (its position less `off`) stands less than `tol` beside
+the next node of one of its edges. The next node is a dummy node's lane or another node's port. The
+node is moved onto that line when two conditions hold:
+
+* the move leaves fewer such narrow jogs among the edges at the node
+* its layer has room for it (`sep`, to the nearest items on either hand by their positions).
+
+At most `rounds` passes are made, each linear in the edges' ends times the breadth of a layer. -/
 def alignPorts (n : Nat) (order : Array (Array Nat)) (chains : Array (Array Nat))
     (layerAll : Array Nat) (x : Array Float) (off : Nat → Float) (sep : Nat → Nat → Float)
     (tol : Float) (rounds : Nat := 3) : Array Float := Id.run do
@@ -439,23 +466,35 @@ def legsCross (a b : Float × Float) : Bool :=
   (a.1 - b.1) * (a.2 - b.2) < 0
 
 /-- The lanes of long edges moved towards their ends (for bundled routes). A chain's dummy nodes
-take new places across their layers, found by a shortest path over the layers of the chain
-(dynamic programming). In every layer the candidates are the free places nearest the stretch
-between the ports of the edge's two ends (a real node's position less `off`), where a
-rectilinear route is no longer than the distance between its ends, and the places that the
-other layers' candidates take there. A step from one layer to the next costs its length
-across, `tol` when it moves across at all (a run in the channel, two corners) and `tol` for
-every leg of another edge it crosses. A place is free when it keeps `sep` from every other item
-of the layer (nodes, dummy nodes and the sides of clusters, at their positions in `x`) and lies
-inside the innermost cluster that holds the dummy node's block (`block`, `part`), and no
-deeper; a step does not cross the side of a cluster that reaches over both its layers unless
-the chain's old step crossed it there (`boxes`: every cluster with its first and last layer and
-the positions of its sides). The new places are kept when they cost less by more than `tol`,
-cross no more legs of other edges than before and cross no more other edges twice. Real nodes
-and cluster sides keep their coordinates; a dummy node can change its place among the others.
-Only the part of a layer within `16 × tol` of the ends' stretch and of the old place is looked
-at (a place further away costs more than a move can save). Long chains go first; at most
-`rounds` passes, and the work (the items of the layers, the legs compared and the candidates) is
+take new places across their layers. A shortest path over the layers of the chain (dynamic
+programming) finds them. In every layer, the candidates are these:
+
+* the free places nearest the stretch between the ports of the edge's two ends (a real node's
+  position less `off`). In this stretch, a rectilinear route is no longer than the distance between
+  its ends.
+* the places that the candidates of the other layers take there.
+
+The cost of a step from one layer to the next is the sum of these:
+
+* its length across
+* `tol` when it moves across at all (a run in the channel, two corners)
+* `tol` for every leg of another edge that it crosses.
+
+A place is free when it keeps `sep` from every other item of the layer. These items are nodes, dummy
+nodes and the sides of clusters, at their positions in `x`. A free place also lies inside the
+innermost cluster that holds the dummy node's block (`block`, `part`), and no deeper. A step does
+not cross the side of a cluster that reaches over both its layers, unless the chain's old step
+crossed it there. `boxes` gives every cluster with its first and last layer and the positions of its
+sides. The new places are kept when three conditions hold:
+
+* they cost less by more than `tol`
+* they cross no more legs of other edges than before
+* they cross no more other edges twice.
+
+Real nodes and cluster sides keep their coordinates. A dummy node can change its place among the
+others. Only the part of a layer within `16 × tol` of the ends' stretch and of the old place is
+examined. A place further away costs more than a move can save. Long chains go first. There are at
+most `rounds` passes. The work (the items of the layers, the legs compared and the candidates) is
 bounded by `work`. -/
 def placeLanes (n : Nat) (order : Array (Array Nat)) (chains : Array (Array Nat))
     (layerAll : Array Nat) (block : Array (Option Nat)) (part : Array Part)
@@ -1109,8 +1148,8 @@ def layoutPlan (g : Graph) (o : LayeredOptions) (st : Style) : Plan := Id.run do
                    marginAbove c
              (bundleIn, tr, firstTrack) }
 
-/-- The vertices of the orthogonal route through the points: at each step across the layers a
-horizontal run at the given fraction of the way between the two levels. -/
+/-- The vertices of the orthogonal route through the points. At each step across the layers, there
+is a horizontal run at the given fraction of the way between the two levels. -/
 def orthVertices (pts : Array Point) (runs : Array Float) : Array Point := Id.run do
   let mut out : Array Point := #[]
   for i in [0:pts.size] do
@@ -1124,7 +1163,7 @@ def orthVertices (pts : Array Point) (runs : Array Float) : Array Point := Id.ru
     out := out.push p
   return out
 
-/-- The box of a plate of size `(w, h)` centred at `c`. -/
+/-- The box of a plate of size `(w, h)` centered at `c`. -/
 def plateAt (c : Point) (w h : Float) : Box :=
   ⟨c.x - w / 2, c.y - h / 2, c.x + w / 2, c.y + h / 2⟩
 
@@ -1265,7 +1304,7 @@ def routeBundled (pl : Plan) (ve : Array (Nat × Graph.Edge)) (b : BundleInput)
   (edges, marks)
 
 /-- The routes of all the valid edges `ve` (each with its position in the graph's `edges`), in
-order, with the stems and arrowheads of the ports of bundled routes (none otherwise). -/
+order. They come with the stems and arrowheads of the ports of bundled routes (none otherwise). -/
 def routeAllPorts (pl : Plan) (ve : Array (Nat × Graph.Edge)) :
     Array RoutedEdge × Array PortMark :=
   match pl.bundle with
@@ -1290,10 +1329,15 @@ def layoutRaw (g : Graph) (o : LayeredOptions) (st : Style) : Layout :=
   let routes := routeAllPorts pl g.validEdges
   { nodes, edges := routes.1, clusters, ports := routes.2 }
 
-/-- The layered layout of the graph: a box for every node, a route for every valid edge (in the
-order of `Graph.validEdges`), a box for every cluster with a member, and the size of the
-picture, with `st.margin` of room around everything. The graph's own order of nodes and edges
-decides every tie, so the result is the same on every run. -/
+/-- The layered layout of the graph. It has these parts:
+
+* a box for every node
+* a route for every valid edge (in the order of `Graph.validEdges`)
+* a box for every cluster with a member
+* the size of the picture, with `st.margin` of room around everything.
+
+The graph's own order of nodes and edges decides every tie, so the result is the same on every run.
+-/
 def layout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Layout :=
   (layoutRaw g o st).fit st.margin
 

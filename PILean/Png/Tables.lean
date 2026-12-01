@@ -6,9 +6,11 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # DEFLATE constants
 
-The tables of RFC 1951 shared by the compressor and the decompressor: the base values and extra
-bit counts of the length and distance symbols, the order of the code-length alphabet, and the
-code lengths of the fixed Huffman codes.
+The tables of RFC 1951 that the compressor and the decompressor share:
+
+* the base values and extra bit counts of the length and distance symbols
+* the order of the code-length alphabet
+* the code lengths of the fixed Huffman codes.
 
 ## Main definitions
 
@@ -54,12 +56,12 @@ def fixedLitLens : Array Nat :=
   Array.ofFn (n := 288) fun i =>
     if i.val < 144 then 8 else if i.val < 256 then 9 else if i.val < 280 then 7 else 8
 
-/-- The code lengths of the fixed distance code (32 symbols, all of length 5; the symbols 30
-and 31 never occur in valid data). -/
+/-- The code lengths of the fixed distance code: 32 symbols, all of length 5. The symbols 30 and 31
+never occur in valid data. -/
 def fixedDistLens : Array Nat := Array.replicate 32 5
 
-/-- The length symbol index `k` (symbol `257 + k`) that encodes the match length `len`
-(`3 ≤ len ≤ 258`; 258 is encoded by the last symbol). -/
+/-- The length symbol index `k` (symbol `257 + k`) that encodes the match length `len`, with
+`3 ≤ len ≤ 258`. The last symbol encodes 258. -/
 def lenIndex (len : Nat) : Nat :=
   (List.range 29).foldl (fun k j => if lenBase.getD j 0 ≤ len then j else k) 0
 
@@ -76,9 +78,9 @@ def distIndex (d : Nat) : Nat :=
 /-- The byte at index `i`, or 0 beyond the end (a total accessor, so that no index is unchecked). -/
 @[inline] def byteAt (d : ByteArray) (i : Nat) : UInt8 := if h : i < d.size then d[i] else 0
 
-/-- `n` copies of the byte `v`, allocated once with exactly `n` bytes (unlike
-`ByteArray.mk (Array.replicate n v)`, which first builds an array of boxed elements eight times
-as large). -/
+/-- `n` copies of the byte `v`, allocated once with exactly `n` bytes. This is unlike
+`ByteArray.mk (Array.replicate n v)`, which first builds an array of boxed elements eight times as
+large. -/
 def filledBytes (n : Nat) (v : UInt8 := 0) : ByteArray := Id.run do
   let mut out := ByteArray.emptyWithCapacity n
   for _ in [0:n] do

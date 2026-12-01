@@ -35,10 +35,10 @@ All of it is pure arithmetic on `Float`s and bytes.
 ## Implementation notes
 
 * Hue is in degrees, in `[0, 360)`. An achromatic color gets hue 0.
-* `gamutMap` follows the section "Gamut Mapping" of CSS Color 4: a binary search on chroma at
-  fixed lightness and hue, with a just-noticeable difference of 0.02 in ΔE OK, and ε 0.0001. The
-  number of halvings has a fixed limit, so that it is a plain `for` loop. Its result is clamped
-  into `[0, 1]`. Thus it is inside sRGB for all inputs, also `NaN`.
+* `gamutMap` follows the section "Gamut Mapping" of CSS Color 4. It does a binary search on chroma
+  at fixed lightness and hue, with a just-noticeable difference of 0.02 in ΔE OK, and ε 0.0001. The
+  number of halvings has a fixed limit, so that it is a plain `for` loop. Its result is clamped into
+  `[0, 1]`. Thus it is inside sRGB for all inputs, also `NaN`.
 * The WCAG linearization threshold is 0.04045 (WCAG 2.2). The 0.03928 of earlier WCAG 2 texts
   gives the same value for each 8-bit channel.
 * Conversions from `Float` to bytes first clamp to `[0, 1]`. Then they round half up, and change

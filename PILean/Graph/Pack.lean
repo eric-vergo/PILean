@@ -7,20 +7,20 @@ import PILean.Graph.Layered
 /-!
 # Components laid out apart and packed, and mirrored layouts
 
-A graph with several connected components drawn as one layered picture puts them side by side in
-one row of layers, however many there are: a wide, flat drawing with long empty stretches.
+A graph with several connected components drawn as one layered picture puts them side by side in one
+row of layers, however many there are. The result is a wide, flat drawing with long empty stretches.
 `Graph.layoutPacked` lays every component out on its own and packs the drawings into rows:
 
-* **Components** (`components`): nodes joined by an edge are in one component, and so are the
-  nodes of one top cluster (with the clusters inside it), so that a cluster's box stays whole.
-* **Packing** (`shelves`): the drawings are sorted by height, the tallest first (the earliest
-  node first among equals), and put on shelves from left to right, a new shelf starting when the
-  next drawing would pass the width `sqrt (aspect × area)`; shelf packing in the order of
-  decreasing height (Coffman, Garey, Johnson and Tarjan's *next fit decreasing height*). The work
+* **Components** (`components`): nodes joined by an edge are in one component. So are the nodes of
+  one top cluster (with the clusters inside it), so that a cluster's box stays whole.
+* **Packing** (`shelves`): the drawings are sorted by height, the tallest first (the earliest node
+  first among equals). They are put on shelves from left to right. A new shelf starts when the next
+  drawing would pass the width `sqrt (aspect × area)`. This is shelf packing in the order of
+  decreasing height (*next fit decreasing height* of Coffman, Garey, Johnson and Tarjan). The work
   is `O(k log k)` for `k` components besides their layouts.
 
-`Layout.mirror` turns a layout upside down or left to right, which is how layers that run from
-the bottom up or from right to left are drawn: the layout of the opposite direction, mirrored.
+`Layout.mirror` turns a layout upside down or left to right. Layers that run from the bottom up or
+from right to left are drawn this way: as the layout of the opposite direction, mirrored.
 
 ## References
 
@@ -34,9 +34,9 @@ the bottom up or from right to left are drawn: the layout of the opposite direct
 
 namespace PILean.Graph
 
-/-- The component of every node, numbered from zero in the order of each component's first
-node: two nodes are in one component when a valid edge joins them or one top cluster holds both
-(see the module docstring). Work: `O((V + E + M) α)` for `M` cluster members. -/
+/-- The component of every node, numbered from zero in the order of each component's first node. Two
+nodes are in one component when a valid edge joins them or one top cluster holds both (see the
+module docstring). Work: `O((V + E + M) α)` for `M` cluster members. -/
 def components (g : Graph) : Array Nat := Id.run do
   let n := g.nodes.size
   let mut parent : Array Nat := Array.range n
@@ -75,9 +75,9 @@ def components (g : Graph) : Array Nat := Id.run do
     out := out.setIfInBounds v (number.getD r 0)
   return out
 
-/-- The part of the graph on the nodes `keep` (in increasing order): those nodes, the valid edges
-between them, and every cluster with the members among them (so the clusters keep their numbers
-and parents). Also returns the position in `g.edges` of every edge of the part. -/
+/-- The part of the graph on the nodes `keep` (in increasing order). It has those nodes, the valid
+edges between them, and every cluster with the members among them. Thus the clusters keep their
+numbers and parents. Also returns the position in `g.edges` of every edge of the part. -/
 def component (g : Graph) (keep : Array Nat) : Graph × Array Nat := Id.run do
   let mut index : Array (Option Nat) := Array.replicate g.nodes.size none
   for i in [0:keep.size] do index := index.setIfInBounds (keep.getD i 0) (some i)
@@ -93,10 +93,10 @@ def component (g : Graph) (keep : Array Nat) : Graph × Array Nat := Id.run do
   let clusters := g.clusters.map fun c => { c with members := c.members.filterMap at? }
   return ({ g with nodes := keep.map (g.nodes.getD · default), edges, clusters }, origin)
 
-/-- Where each of the boxes `sizes` (width, height) goes when they are packed on shelves of
-width at most `sqrt (aspect × area)` (and at least the widest box), `gap` apart: the top-left
-corner of every box, in the order given. The boxes are placed in the order of decreasing height,
-earlier ones first among equals. -/
+/-- Where each of the boxes `sizes` (width, height) goes when they are packed on shelves, `gap`
+apart. The shelf width is at most `sqrt (aspect × area)`, and at least the widest box. The result is
+the top-left corner of every box, in the order given. The boxes are placed in the order of
+decreasing height, earlier ones first among equals. -/
 def shelves (sizes : Array (Float × Float)) (gap aspect : Float) : Array (Float × Float) :=
   Id.run do
   let area := sizes.foldl (fun s (w, h) => s + (w + gap) * (h + gap)) 0
@@ -119,11 +119,11 @@ def shelves (sizes : Array (Float × Float)) (gap aspect : Float) : Array (Float
     shelf := max shelf h
   return out
 
-/-- The layered layout of the graph with its components laid out one by one (`Graph.layout`'s
-phases on each) and packed on shelves `gap` apart, towards a picture `aspect` times as wide as
-tall. A graph of one component gets `Graph.layout`'s layout. Every node has its box, every valid
-edge its route (in the order of `Graph.validEdges`) and every cluster with a member its box, as
-there. -/
+/-- The layered layout of the graph with its components laid out one by one (`Graph.layout`'s phases
+on each). They are packed on shelves `gap` apart, towards a picture `aspect` times as wide as tall.
+A graph of one component gets `Graph.layout`'s layout. As there, every node has its box, and every
+valid edge has its route (in the order of `Graph.validEdges`). Every cluster with a member has its
+box. -/
 def layoutPacked (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (gap : Float := 40)
     (aspect : Float := 1.6) : Layout := Id.run do
   let comp := components g
@@ -156,7 +156,7 @@ def layoutPacked (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (gap 
     Layout).fit st.margin
 
 /-- The layout mirrored: upside down (`vertical`), or left to right. Boxes, routes, arrowheads,
-stems and label plates keep their sizes; the picture keeps its size. -/
+stems and label plates keep their sizes. The picture keeps its size. -/
 def Layout.mirror (l : Layout) (vertical : Bool) : Layout :=
   let m : Affine := if vertical then { d := -1, f := l.height } else { a := -1, e := l.width }
   let mb := fun (b : Box) =>

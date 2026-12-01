@@ -8,29 +8,28 @@ import PILean.Sort
 /-!
 # Reading and writing files of untrusted folders
 
-The command-line tools read files they are given and files listed in a manifest, and write a
-build into a folder that may already hold files. These are the only ways they touch files.
+The command-line tools read files that they are given and files listed in a manifest. They write a
+build into a folder that can already hold files. These are the only ways that they touch files.
 
 ## Main definitions
 
 * `readRegular`: a regular file, with a size cap checked before and during the read.
-* `locateInside`: a path below a folder whose every component exists and is a real directory
-  or, the last, a regular file (no symbolic link is followed).
+* `locateInside`: a path below a folder whose every component exists. Each component is a real
+  directory, or, the last, a regular file (no symbolic link is followed).
 * `writeInside`: writes a file below a folder under the same rule, creating directories.
-* `listFiles`: the files below a folder, without following a symbolic link; a folder too deep or
-  too large for its bounds is an error, never a partial listing.
+* `listFiles`: the files below a folder, without following a symbolic link. A folder too deep or too
+  large for its bounds is an error, never a partial listing.
 
 ## Implementation notes
 
 * The type of a file is checked before it is opened, so a FIFO, a device or a socket is never
-  opened (opening a FIFO for reading waits for a writer; a device can be read without end). The
-  read stops with an error as soon as more than the cap has arrived, so a file that grows while
-  it is read cannot make it larger.
-* The checks are made with `lstat` (`System.FilePath.symlinkMetadata`) before each open; Lean's
-  file API has no `fstat` on an open handle and no flag that refuses links when opening. A
-  folder whose entries another process replaces between the check and the open is outside what
-  these functions defend against; the folders they are made for belong to the user running the
-  tool.
+  opened. To open a FIFO for reading waits for a writer, and a device can be read without end. The
+  read stops with an error as soon as more than the cap has arrived. Thus a file that grows while it
+  is read cannot make it larger.
+* The checks are made with `lstat` (`System.FilePath.symlinkMetadata`) before each open. Lean's file
+  API has no `fstat` on an open handle, and no flag that refuses links when opening. Another process
+  can replace the entries of a folder between the check and the open. This is outside what these
+  functions defend against. The folders that they are made for belong to the user who runs the tool.
 -/
 
 namespace PILean.Trust
@@ -38,10 +37,14 @@ namespace PILean.Trust
 /-- The size of one read. -/
 def readChunk : Nat := 65536
 
-/-- The bytes of the regular file `p`, at most `cap` of them. Fails with a message if `p` does
-not exist, is not a regular file (with `followLinks := false` a symbolic link also fails, and
-with `true` the file it names must be regular), is larger than `cap` bytes, or grows past `cap`
-while it is read. The file is opened only after its type and size have been checked. -/
+/-- The bytes of the regular file `p`, at most `cap` of them. Fails with a message in these cases:
+
+* `p` does not exist
+* `p` is not a regular file. With `followLinks := false`, a symbolic link also fails. With `true`,
+  the file that it names must be regular.
+* `p` is larger than `cap` bytes, or grows past `cap` while it is read.
+
+The file is opened only after its type and size have been checked. -/
 def readRegular (p : System.FilePath) (cap : Nat) (followLinks : Bool := true) :
     IO (Except String ByteArray) := do
   let md ← try
@@ -64,10 +67,13 @@ def readRegular (p : System.FilePath) (cap : Nat) (followLinks : Bool := true) :
 /-- The components of a relative path written with `/`. -/
 def relComponents (rel : String) : List String := (rel.splitOn "/").filter (!·.isEmpty)
 
-/-- Where the relative path `rel` (components separated by `/`, none of them `.` or `..`) is
-below the folder `root`: `.ok (some p)` if every component but the last is a directory and the
-last a regular file, none of them a symbolic link; `.ok none` if a component does not exist;
-`.error` with the first component that is something else. -/
+/-- Where the relative path `rel` is below the folder `root`. Its components are separated by `/`,
+and none of them is `.` or `..`. The result is one of these:
+
+* `.ok (some p)` if every component but the last is a directory and the last a regular file, none of
+  them a symbolic link
+* `.ok none` if a component does not exist
+* `.error` with the first component that is something else. -/
 def locateInside (root : System.FilePath) (rel : String) :
     IO (Except String (Option System.FilePath)) := do
   let parts := relComponents rel
@@ -86,9 +92,9 @@ def locateInside (root : System.FilePath) (rel : String) :
         (symbolic links are not followed)"
   return .ok (some cur)
 
-/-- Writes `bytes` to the relative path `rel` below `root`, creating the directories on the
-way. Fails with a message, writing nothing, if a component that exists is not a directory (or,
-the last, not a regular file), a symbolic link included. -/
+/-- Writes `bytes` to the relative path `rel` below `root`, creating the directories on the way. It
+fails with a message, and writes nothing, if a component that exists is not a directory (or, the
+last, not a regular file). A symbolic link counts as such a component. -/
 def writeInside (root : System.FilePath) (rel : String) (bytes : ByteArray) :
     IO (Except String Unit) := do
   let parts := relComponents rel
@@ -117,11 +123,11 @@ def maxListDepth : Nat := 32
 /-- The most directory entries (files and directories together) that `listFiles` reads. -/
 def maxListEntries : Nat := 100000
 
-/-- Every path below `dir` that is not a directory, relative to `dir` with `/`, sorted; a
-symbolic link counts as a file and is not followed. The listing is complete or it is an error:
-it fails with a message, and lists nothing, if a directory lies more than `maxDepth` levels
-below `dir` or the folder has more than `maxEntries` entries in all (files and directories,
-every level counted), so a caller never takes a partial listing for the whole folder. -/
+/-- Every path below `dir` that is not a directory, relative to `dir` with `/`, sorted. A symbolic
+link counts as a file and is not followed. The listing is complete, or it is an error. It fails with
+a message, and lists nothing, in two cases. Either a directory lies more than `maxDepth` levels
+below `dir`. Or the folder has more than `maxEntries` entries in all (files and directories, every
+level counted). Thus a caller never takes a partial listing for the whole folder. -/
 def listFiles (dir : System.FilePath) (maxDepth : Nat := maxListDepth)
     (maxEntries : Nat := maxListEntries) : IO (Except String (Array String)) := do
   let mut out : Array String := #[]

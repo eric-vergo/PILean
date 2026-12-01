@@ -12,7 +12,7 @@ PNG reader (`PILean.Png.decode`).
 
 ## Main definitions
 
-* `Mode`: the sample layout of a raw image: grey (`l`), `rgb` or `rgba`, 8 bits per sample.
+* `Mode`: the sample layout of a raw image: gray (`l`), `rgb` or `rgba`, 8 bits per sample.
 * `RawImage`: width, height, mode and the row-major samples.
 * `TextEntry`: a `tEXt`, `zTXt` or `iTXt` entry (keyword and text).
 * `Metadata`: what the writer records besides the pixels (sRGB intent, gamma, text).
@@ -28,11 +28,11 @@ namespace PILean.Png
 
 /-- The sample layout of a raw image, 8 bits per sample. -/
 inductive Mode where
-  /-- One grey sample per pixel (PNG colour type 0). -/
+  /-- One gray sample per pixel (PNG color type 0). -/
   | l
-  /-- Red, green, blue (colour type 2). -/
+  /-- Red, green, blue (color type 2). -/
   | rgb
-  /-- Red, green, blue, alpha (colour type 6). -/
+  /-- Red, green, blue, alpha (color type 6). -/
   | rgba
 deriving BEq, Repr, Inhabited, DecidableEq
 
@@ -54,9 +54,9 @@ structure RawImage where
   /-- The samples. -/
   data : ByteArray
 
-/-- A textual metadata entry. For `tEXt` and `zTXt` (`international = false`) the keyword and
-text are Latin-1; for `iTXt` they are Unicode (UTF-8 in the file) and `language` is an RFC 5646
-language tag (possibly empty) and `translatedKeyword` an optional translation of the keyword. -/
+/-- A textual metadata entry. For `tEXt` and `zTXt` (`international = false`), the keyword and text
+are Latin-1. For `iTXt`, they are Unicode (UTF-8 in the file). Then `language` is an RFC 5646
+language tag (possibly empty), and `translatedKeyword` is an optional translation of the keyword. -/
 structure TextEntry where
   /-- The keyword: 1 to 79 printable Latin-1 characters, no leading, trailing or repeated
   spaces. -/
@@ -76,19 +76,19 @@ structure Metadata where
   /-- The `sRGB` rendering intent (0 perceptual, 1 relative colorimetric, 2 saturation,
   3 absolute colorimetric), or none to omit the chunk. -/
   srgbIntent : Option UInt8 := some 0
-  /-- The `gAMA` value (gamma times 100000), or none to omit the chunk; 45455 is the value the
-  specification recommends alongside `sRGB`. -/
+  /-- The `gAMA` value (gamma times 100000), or none to omit the chunk. The value 45455 is the value
+  that the specification recommends together with `sRGB`. -/
   gamma : Option UInt32 := some 45455
-  /-- The `pHYs` pixel density as pixels per metre across and down, or none to omit the chunk:
-  `Metadata.dpi` gives the density of a number of dots per inch (72 dpi is `2835`, 144 dpi
-  `5669`), which macOS reads as the image's size in points. -/
+  /-- The `pHYs` pixel density as pixels per meter across and down, or none to omit the chunk.
+  `Metadata.dpi` gives the density of a number of dots per inch. For example, 72 dpi is `2835` and
+  144 dpi is `5669`. macOS reads this density as the image's size in points. -/
   pixelsPerMetre : Option (UInt32 × UInt32) := none
   /-- Text entries, written as `tEXt` chunks (or `iTXt` when `international`), before the
   image data. -/
   text : Array TextEntry := #[]
 deriving Repr, Inhabited
 
-/-- The pixel density of `d` dots per inch both ways, in pixels per metre rounded to nearest
+/-- The pixel density of `d` dots per inch both ways, in pixels per meter rounded to nearest
 (the `pHYs` chunk's unit). -/
 def Metadata.dpi (d : Nat) : Option (UInt32 × UInt32) :=
   let ppm := ((d * 10000 + 127) / 254).toUInt32

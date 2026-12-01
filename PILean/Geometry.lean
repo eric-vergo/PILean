@@ -13,11 +13,11 @@ downward. At the identity transform, one unit is one pixel (or one user unit).
 ## Main definitions
 
 * `Point`, with `+`, `-` and scaling.
-* `Affine`: the transform `x' = a x + c y + e`, `y' = b x + d y + f` (SVG's `matrix(a b c d e f)`);
-  `Affine.comp`, `Affine.apply`, `Affine.inverse?`, `Affine.translate`, `Affine.scale`,
+* `Affine`: the transform `x' = a x + c y + e`, `y' = b x + d y + f` (SVG's `matrix(a b c d e f)`),
+  with `Affine.comp`, `Affine.apply`, `Affine.inverse?`, `Affine.translate`, `Affine.scale` and
   `Affine.rotate`.
-* `Box`: an axis-aligned box; `Box.union`, `Box.add`, `Box.width`, `Box.height`, `Box.inset`,
-  `Box.contains`.
+* `Box`: an axis-aligned box, with `Box.union`, `Box.add`, `Box.width`, `Box.height`, `Box.inset`
+  and `Box.contains`.
 -/
 
 namespace PILean

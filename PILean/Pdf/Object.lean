@@ -7,10 +7,11 @@ import PILean.Svg
 /-!
 # PDF objects as written
 
-The objects of a PDF file as PILean writes them (ISO 32000-1, 7.3): `Pdf.Obj` and its text,
-`Obj.write`, with names escaped (`#xx`) and strings written as hexadecimal strings, so that no
-byte of a value can end the string or start another token; and the ten-digit offsets of a
-cross-reference table.
+The objects of a PDF file as PILean writes them (ISO 32000-1, 7.3):
+
+* `Pdf.Obj` and its text, `Obj.write`. Names are escaped (`#xx`), and strings are written as
+  hexadecimal strings. Thus no byte of a value can end the string or start another token.
+* the ten-digit offsets of a cross-reference table.
 
 ## Main definitions
 

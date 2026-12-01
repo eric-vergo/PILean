@@ -9,7 +9,7 @@ import PILean.Png.Write
 # The PNG reader
 
 `decode` reads the bytes of a PNG file, which it treats as untrusted, into a `RawImage` plus the
-text and colour-space chunks it found.
+text and color-space chunks it found.
 
 ## Main definitions
 
@@ -19,37 +19,48 @@ text and colour-space chunks it found.
 
 ## Implementation notes
 
-* Structure. The signature is checked; every chunk's length must be at most `2 ^ 31 - 1` and
-  lie within the file, and its CRC is checked (including unknown chunks). The first chunk must
-  be `IHDR`, occurring once. A critical chunk (upper-case first letter) other than `IHDR`,
-  `PLTE`, `IDAT` and `IEND` is an error; unknown ancillary chunks are skipped. `IDAT` chunks
-  must be consecutive, `PLTE` must precede `IDAT`, at most one of each of `PLTE` and `tRNS`,
-  `PLTE` is required for colour type 3 and forbidden for types 0 and 4. `IEND` must be empty;
-  bytes after it are ignored. Ancillary chunks `sRGB`, `gAMA` and the text chunks are read
-  when they precede the image data; a malformed one is ignored. A `tRNS` chunk of the wrong
-  length, or a `tRNS` after `IDAT`, is ignored for colour types 4 and 6 and an error otherwise.
-* Caps and memory. Before any image buffer is allocated, `width * height` is checked against
-  `Limits.maxPixels` and the size of the decompressed data plus the size of the decoded samples
-  against `Limits.maxBytes`, and the compressed data must be large enough to hold the
-  decompressed size at DEFLATE's greatest ratio (`maxDeflateRatio`). The decompressor writes into
-  one buffer of exactly the expected size; the filters are reversed in that buffer, in place; the
-  samples are then written into one buffer of exactly the decoded size. So besides the input,
-  the concatenated image data (at most the input's size), the data of one other chunk at a time
-  (`PLTE` and `tRNS` are kept) and the text entries, decoding holds two buffers whose sizes
-  together are at most `Limits.maxBytes`, and its work is linear in their sizes and in the
-  input. The image data's buffer is sized from the header; inflating it stops with an error at
-  its end, so the stream is not measured first.
-* Text. The text entries share the budget `Limits.maxTextBytes`: each costs the UTF-8 sizes of
-  its keyword, text, language and translated keyword and `textEntryCost` (`TextEntry.cost`), so
-  entries without text use it up too. Compressed text (`zTXt`, compressed `iTXt`) is inflated
-  with the smaller of the budget left and 1 MiB as its cap. While one text chunk is read, the
-  strings decoded from it exist beside it until its cost is checked. An entry over the budget,
+* Structure. The signature is checked. Every chunk's length must be at most `2 ^ 31 - 1` and lie
+  within the file, and its CRC is checked (also for unknown chunks). The first chunk must be `IHDR`,
+  which occurs once. A critical chunk (upper-case first letter) other than `IHDR`, `PLTE`, `IDAT`
+  and `IEND` is an error. Unknown ancillary chunks are skipped. These rules also apply:
+
+  * `IDAT` chunks must be consecutive.
+  * `PLTE` must come before `IDAT`.
+  * There is at most one `PLTE` and at most one `tRNS`.
+  * `PLTE` is required for color type 3 and forbidden for types 0 and 4.
+  * `IEND` must be empty. Bytes after it are ignored.
+  * The ancillary chunks `sRGB`, `gAMA` and the text chunks are read when they come before the
+    image data. A malformed one is ignored.
+  * A `tRNS` chunk of the wrong length, or a `tRNS` after `IDAT`, is ignored for color types 4
+    and 6, and is an error otherwise.
+
+* Caps and memory. Before any image buffer is allocated, three checks are done:
+
+  * `width * height` is checked against `Limits.maxPixels`.
+  * The size of the decompressed data plus the size of the decoded samples is checked against
+    `Limits.maxBytes`.
+  * The compressed data must be large enough to hold the decompressed size at DEFLATE's
+    greatest ratio (`maxDeflateRatio`).
+
+  The decompressor writes into one buffer of exactly the expected size. The filters are reversed in
+  that buffer, in place. The samples are then written into one buffer of exactly the decoded size.
+  Decoding holds the input and the concatenated image data (at most the input's size). It also holds
+  the data of one other chunk at a time and the text entries. `PLTE` and `tRNS` are kept. Besides
+  these, decoding holds two buffers whose sizes together are at most `Limits.maxBytes`. Its work is
+  linear in their sizes and in the input. The image data's buffer is sized from the header.
+  Inflation stops with an error at the end of this buffer, so the stream is not measured first.
+
+* Text. The text entries share the budget `Limits.maxTextBytes`. Each entry costs the UTF-8 sizes of
+  its keyword, text, language and translated keyword, plus `textEntryCost` (`TextEntry.cost`). Thus
+  entries without text use up the budget too. Compressed text (`zTXt`, compressed `iTXt`) is
+  inflated with the smaller of the budget left and 1 MiB as its cap. While one text chunk is read,
+  the strings decoded from it exist beside it until its cost is checked. An entry over the budget,
   or a malformed one, is dropped and counted in `Decoded.textDropped`.
-* Formats. All five colour types; bit depths 1, 2, 4, 8 and 16 as the specification allows
-  for each; Adam7 interlacing. The result is `l` for colour type 0, `rgb` for 2 and 3, and
-  `rgba` for 4 and 6; a `tRNS` chunk turns types 0, 2 and 3 into `rgba` (grey and
-  colour-key transparency compare the sample at its own depth). Samples of depth 1, 2 and 4 are
-  scaled to 8 bits by `v * 255 / (2 ^ depth - 1)`; 16-bit samples keep their high byte.
+* Formats. All five color types, the bit depths 1, 2, 4, 8 and 16 as the specification allows for
+  each, and Adam7 interlacing. The result is `l` for color type 0, `rgb` for 2 and 3, and `rgba` for
+  4 and 6. A `tRNS` chunk turns types 0, 2 and 3 into `rgba` (gray and color-key transparency
+  compare the sample at its own depth). Samples of depth 1, 2 and 4 are scaled to 8 bits by
+  `v * 255 / (2 ^ depth - 1)`. 16-bit samples keep their high byte.
 * The compressed data must decompress to exactly the size the header implies, and the zlib
   stream must end with nothing after its checksum.
 
@@ -82,12 +93,12 @@ structure Header where
   height : Nat
   /-- Bits per sample: 1, 2, 4, 8 or 16. -/
   depth : Nat
-  /-- The colour type: 0, 2, 3, 4 or 6. -/
+  /-- The color type: 0, 2, 3, 4 or 6. -/
   colorType : Nat
   /-- Whether the image is Adam7 interlaced. -/
   interlaced : Bool
 
-/-- The number of samples per pixel of a colour type. -/
+/-- The number of samples per pixel of a color type. -/
 def Header.channels (h : Header) : Nat :=
   match h.colorType with | 2 => 3 | 4 => 2 | 6 => 4 | _ => 1
 
@@ -133,12 +144,12 @@ def getBe32 (d : ByteArray) (i : Nat) : Nat :=
   ((byteAt d i).toNat <<< 24) ||| ((byteAt d (i + 1)).toNat <<< 16) |||
     ((byteAt d (i + 2)).toNat <<< 8) ||| (byteAt d (i + 3)).toNat
 
-/-- The greatest ratio of output to input of a DEFLATE stream: a match of 258 bytes takes at least
+/-- The greatest ratio of output to input of a DEFLATE stream. A match of 258 bytes takes at least
 two bits (a one-bit length code and a one-bit distance code). -/
 def maxDeflateRatio : Nat := 1032
 
-/-- Validates the 13 bytes of an `IHDR` against the caps: `width * height` at most
-`lim.maxPixels`, and the decompressed size plus the decoded size (counted with an alpha channel)
+/-- Validates the 13 bytes of an `IHDR` against the caps. `width * height` must be at most
+`lim.maxPixels`. The decompressed size plus the decoded size (counted with an alpha channel) must be
 at most `lim.maxBytes`. -/
 def parseHeader (d : ByteArray) (lim : Limits) : Except PngError Header := do
   if d.size != 13 then throw (.badHeader "length is not 13")
@@ -169,7 +180,7 @@ def parseHeader (d : ByteArray) (lim : Limits) : Except PngError Header := do
   if h : i < a.size then a.set i v h else a
 
 /-- Reverses, in place, the filters of one pass of `raw`: `ph` rows starting at `off`, each a
-filter-type byte followed by `rb` bytes; `bpp` is the filter distance. The filter-type bytes are
+filter-type byte followed by `rb` bytes. `bpp` is the filter distance. The filter-type bytes are
 left as they are. -/
 def unfilterPass (raw : ByteArray) (off rb ph bpp : Nat) : Except PngError ByteArray := do
   let mut raw := raw
@@ -260,9 +271,9 @@ def emitPass (h : Header) (palette trns rows : ByteArray) (off : Nat)
           out := setByte out (o + c) (to8 h.depth (sampleAt h rows ro px c))
   return out
 
-/-- Decodes the decompressed image data `raw` of the header (filter-type bytes and filtered
-rows) into the output image. The filters are reversed in `raw` itself; the output is one buffer
-of exactly its final size. -/
+/-- Decodes the decompressed image data `raw` of the header (filter-type bytes and filtered rows)
+into the output image. The filters are reversed in `raw` itself. The output is one buffer of exactly
+its final size. -/
 def buildImage (h : Header) (palette trns raw : ByteArray) : Except PngError RawImage := do
   let mode := outMode h.colorType !trns.isEmpty
   let mut raw := raw
@@ -311,8 +322,8 @@ def findNul (d : ByteArray) (i : Nat) : Option Nat := Id.run do
     if byteAt d j == 0 then return some j
   return none
 
-/-- The entry of a `tEXt`, `zTXt` or `iTXt` chunk, with its text at most `budget` bytes before
-it is decoded; `none` for a malformed chunk or a longer text. -/
+/-- The entry of a `tEXt`, `zTXt` or `iTXt` chunk, with its text at most `budget` bytes before it is
+decoded. It is `none` for a malformed chunk or a longer text. -/
 def parseTextEntry (ty : String) (d : ByteArray) (budget : Nat) : Option TextEntry := do
   let k ← findNul d 0
   let kw := latin1String (d.extract 0 k)
@@ -344,17 +355,17 @@ def parseTextEntry (ty : String) (d : ByteArray) (budget : Nat) : Option TextEnt
     return { keyword := kw, text := t, international := true, language := lang,
              translatedKeyword := tkw }
 
-/-- Reads a `tEXt`, `zTXt` or `iTXt` chunk; `none` for a malformed one or one over the text
-budget: its text is at most the budget before it is decoded (compressed text is inflated with
-the smaller of the budget and 1 MiB as its cap), and the entry's `TextEntry.cost` is at most the
-budget. Returns the entry and its cost. -/
+/-- Reads a `tEXt`, `zTXt` or `iTXt` chunk. It is `none` for a malformed one, or for one over the
+text budget. Within the budget, its text is at most the budget before it is decoded, and the entry's
+`TextEntry.cost` is at most the budget. Compressed text is inflated with the smaller of the budget
+and 1 MiB as its cap. Returns the entry and its cost. -/
 def parseText (ty : String) (d : ByteArray) (budget : Nat) : Option (TextEntry × Nat) := do
   let e ← parseTextEntry ty d budget
   guard (e.cost ≤ budget)
   return (e, e.cost)
 
 /-- Reads the PNG file `bytes`. Fails with a `PngError` if the file is malformed, uses an
-unsupported feature, or is larger than `lim` allows; see the module documentation for the exact
+unsupported feature, or is larger than `lim` allows. See the module documentation for the exact
 rules. -/
 def decode (bytes : ByteArray) (lim : Limits := {}) : Except PngError Decoded := do
   if bytes.size < 8 || bytes.extract 0 8 != pngSignature then throw .badSignature

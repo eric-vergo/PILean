@@ -31,10 +31,10 @@ def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% arg
 
 ## Implementation notes
 
-The output directory is created if needed and resolved once (`realPath`); every file is then
+The output directory is created if necessary and resolved once (`realPath`). Every file is then
 written, compared or listed below it without following a symbolic link (`writeInside`,
-`locateInside`), so a link planted in the directory cannot make the build write or read
-anywhere else. Every string from the directory is printed through `escapeControl`.
+`locateInside`). Thus a link planted in the directory cannot make the build write or read anywhere
+else. Every string from the directory is printed through `escapeControl`.
 -/
 
 namespace PILean.Trust
@@ -47,14 +47,14 @@ structure BuildOptions where
   commit : Option String := none
   /-- Compare with the directory instead of writing to it. -/
   check : Bool := false
-  /-- Refuse to build or check when a figure is an illustration that its declaration does not
-  mark as one (`Standing.unmarked`): every figure must have a linked theorem
-  (`figure_links`) or carry `@[figure illustration]`. -/
+  /-- Refuse to build or check when a figure is an illustration that its declaration does not mark
+  as one (`Standing.unmarked`). Every figure must have a linked theorem (`figure_links`) or carry
+  `@[figure illustration]`. -/
   requireStanding : Bool := false
-  /-- Build motions that were not checked strictly (`MotionSummary.strict`: built at a check level
-  other than `fail`, or with errors left). Off by default: without it, `renderOutput` refuses
-  every output of such a motion, so a build (and a site build that renders through
-  `renderOutput`) writes only motions stopped by every error their checks find. -/
+  /-- Build motions that were not checked strictly (`MotionSummary.strict`): motions built at a
+  check level other than `fail`, or with errors left. Off by default. Without it, `renderOutput`
+  refuses every output of such a motion. Thus a build (and a site build that renders through
+  `renderOutput`) writes only motions stopped by every error that their checks find. -/
   allowUnchecked : Bool := false
 
 /-- Why the motion `decl`, recorded as `mo`, is not built by default: the level it was checked at
@@ -72,17 +72,22 @@ structure BuiltFile where
   bytes : ByteArray
 deriving Inhabited
 
-/-- Renders one output of an entry: the bytes with the source record of the entry (and the
-fingerprint of the output's specification) inserted, and the manifest entry. Fails for an SVG
-output with text the built-in lettering cannot draw (`Lettering.missing`), since the figure's
-PNG, APNG or GIF would show a box for each such character; if the finished file is larger than
-`maxOutputBytes`; if its bytes are not of the output's format (`detectedFormat?`), so that
-every file of a build is one `pilean-verify` accepts; for an SVG, if the finished file is not
-inert (`Svg.inertProblem?`: it could run script, load something or wait for an event); and, for a
-PDF, if the finished file fails the structural check (`Pdf.check`); and, unless
-`opts.allowUnchecked`, for an output of a motion whose record says it was not checked strictly
-(`MotionSummary.strict`). The entry records the motion of an output of a motion
-(`Output.motion`). -/
+/-- Renders one output of an entry. It gives the manifest entry, and the bytes with the source
+record of the entry inserted (and the fingerprint of the output's specification). It fails in these
+cases:
+
+* an SVG output with text that the built-in lettering cannot draw (`Lettering.missing`). The
+  figure's PNG, APNG or GIF shows a box for each such character.
+* the finished file is larger than `maxOutputBytes`
+* its bytes are not of the output's format (`detectedFormat?`). This check makes sure that
+  `pilean-verify` accepts every file of a build.
+* for an SVG, the finished file is not inert (`Svg.inertProblem?`): it can run script, load
+  something or wait for an event
+* for a PDF, the finished file fails the structural check (`Pdf.check`)
+* unless `opts.allowUnchecked`, an output of a motion whose record says that it was not checked
+  strictly (`MotionSummary.strict`).
+
+The entry records the motion of an output of a motion (`Output.motion`). -/
 def renderOutput (e : FigureEntry) (o : Output) (opts : BuildOptions) :
     Except String BuiltFile := do
   let path ← outputPath e.toSourceData o
@@ -125,20 +130,23 @@ def renderOutput (e : FigureEntry) (o : Output) (opts : BuildOptions) :
 def unmarkedIllustrations (entries : Array FigureEntry) : Array String :=
   entries.filterMap fun e => if e.standing.unmarked then some e.decl else none
 
-/-- The messages for the entries that are motions not checked strictly (`MotionSummary.strict`),
-one for each entry with such an output (every output is looked at), in the entries' order. -/
+/-- The messages for the entries that are motions not checked strictly (`MotionSummary.strict`).
+There is one message for each entry with such an output (every output is examined), in the entries'
+order. -/
 def uncheckedMotions (entries : Array FigureEntry) : Array String :=
   entries.filterMap fun e => ((e.outputs ()).findSome? fun o =>
     (o.motion ()).bind fun mo => if mo.strict then none else some mo).map (uncheckedWords e.decl)
 
-/-- Every file of a build, sorted by path. Unless `opts.allowUnchecked`, fails first, before
-anything is rendered, with one message for each motion of `uncheckedMotions`. With `opts.requireStanding`,
-fails first, before
-anything is rendered, with one message for each figure of `unmarkedIllustrations`. Fails with all
-the messages (one per line) if there
-are more than `maxEntries` entries or more than `maxManifestFiles` outputs in all (checked
-before anything is rendered), a figure cannot be rendered, a file is too large or not of its
-format, or two files have the same path. -/
+/-- Every file of a build, sorted by path. Unless `opts.allowUnchecked`, it fails first, before
+anything is rendered, with one message for each motion of `uncheckedMotions`. With
+`opts.requireStanding`, it fails first, before anything is rendered, with one message for each
+figure of `unmarkedIllustrations`. It fails with all the messages (one per line) in these cases:
+
+* there are more than `maxEntries` entries, or more than `maxManifestFiles` outputs in all (checked
+  before anything is rendered)
+* a figure cannot be rendered
+* a file is too large or not of its format
+* two files have the same path. -/
 def renderAll (entries : Array FigureEntry) (opts : BuildOptions := {}) :
     IO (Except String (Array BuiltFile)) := do
   if entries.size > maxEntries then
@@ -169,9 +177,9 @@ def renderAll (entries : Array FigureEntry) (opts : BuildOptions := {}) :
       errors := errors.push s!"two outputs have the path {files[i]!.entry.path}"
   if errors.isEmpty then return .ok files else return .error ("\n".intercalate errors.toList)
 
-/-- Whether the file at `rel` below `root` holds exactly `bytes`: it must be a regular file with
-no symbolic link on its way, and its size is read first, so a large file of the wrong size is
-never read. -/
+/-- Whether the file at `rel` below `root` holds exactly `bytes`. It must be a regular file with no
+symbolic link on its way. Its size is read first, so a large file of the wrong size is never read.
+-/
 def sameFile (root : System.FilePath) (rel : String) (bytes : ByteArray) : IO Bool := do
   match ← locateInside root rel with
   | .ok (some p) =>
@@ -180,13 +188,17 @@ def sameFile (root : System.FilePath) (rel : String) (bytes : ByteArray) : IO Bo
     | .error _ => return false
   | _ => return false
 
-/-- The lines `check` prints for a directory (already resolved): `missing: PATH` for a file of
-the build that is not there, `stale: PATH` for one whose bytes differ (the manifest included) or
-that is not a regular file reached without links, `extra: PATH` for a file below the directory
-that the build does not make (other than `manifest.json`; a symbolic link counts as a file). The
-files of the build come in the order of their paths, the manifest last, then the extra files
-sorted, or, if the directory cannot be listed completely (`listFiles`), one line
-`cannot check: REASON` in their place; the result is empty only if the directory holds exactly
+/-- The lines that `check` prints for a directory (already resolved):
+
+* `missing: PATH` for a file of the build that is not there
+* `stale: PATH` for one whose bytes differ (the manifest included), or that is not a regular file
+  reached without links
+* `extra: PATH` for a file below the directory that the build does not make (other than
+  `manifest.json`). A symbolic link counts as a file.
+
+The files of the build come in the order of their paths, with the manifest last. Then come the extra
+files, sorted. If the directory cannot be listed completely (`listFiles`), one line
+`cannot check: REASON` comes in their place. The result is empty only if the directory holds exactly
 what the build makes. -/
 def checkLines (files : Array BuiltFile) (manifest : ByteArray) (outDir : System.FilePath) :
     IO (Array String) := do
@@ -206,12 +218,15 @@ def checkLines (files : Array BuiltFile) (manifest : ByteArray) (outDir : System
         if !known.contains r then lines := lines.push s!"extra: {r}"
   return lines
 
-/-- Builds into `outDir` (`opts.check = false`): creates it if needed, resolves it, and writes
-every file and `manifest.json` below it with `writeInside`, one line `path` for each. With
-`opts.check`: prints the lines of `checkLines`, or `ok` if there are none. The result is 1 if a
-figure cannot be rendered or a file cannot be written (a message goes to standard error) or if
-`check` printed a line, and 0 otherwise; the messages of a build that fails go to standard error
-one per line. -/
+/-- Builds into `outDir` (`opts.check = false`). It creates the directory if necessary, resolves it,
+and writes every file and `manifest.json` below it with `writeInside`. It prints one line `path` for
+each. With `opts.check`, it prints the lines of `checkLines`, or `ok` if there are none. The result
+is 1 in these cases, and 0 otherwise:
+
+* a figure cannot be rendered, or a file cannot be written (a message goes to standard error)
+* `check` printed a line.
+
+The messages of a build that fails go to standard error, one per line. -/
 def build (entries : Array FigureEntry) (outDir : System.FilePath) (opts : BuildOptions := {}) :
     IO UInt32 := do
   match ← renderAll entries opts with
@@ -248,10 +263,15 @@ def buildUsage : String :=
 def isCommit (s : String) : Bool :=
   4 ≤ s.length && s.length ≤ 64 && s.all fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')
 
-/-- The options of a command line, or a message: `--out DIR` (default `figures`), `--repo URL`
-(`http` or `https`, see `safeLink?`), `--commit SHA` (`isCommit`), `--check`,
-`--require-standing`, `--require-checked` (the default, accepted for compatibility),
-`--allow-unchecked`. -/
+/-- The options of a command line, or a message. The options are these:
+
+* `--out DIR` (default `figures`)
+* `--repo URL` (`http` or `https`, see `safeLink?`)
+* `--commit SHA` (`isCommit`)
+* `--check`
+* `--require-standing`
+* `--require-checked` (the default, accepted for compatibility)
+* `--allow-unchecked`. -/
 def parseArgs (args : List String) :
     Except String (System.FilePath × BuildOptions) := do
   let mut out : System.FilePath := "figures"
@@ -274,8 +294,8 @@ def parseArgs (args : List String) :
     | a :: _ => throw s!"unexpected {a}"
   return (out, opts)
 
-/-- The `main` of a project's driver: parses the command line and runs `build`; 2 with the usage
-on a wrong command line. -/
+/-- The `main` of a project's driver. It parses the command line and runs `build`. On a wrong
+command line, it gives 2 with the usage. -/
 def buildMain (entries : Array FigureEntry) (args : List String) : IO UInt32 := do
   match parseArgs args with
   | .error msg =>

@@ -6,11 +6,11 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Sorting in `O(n log n)` comparisons whatever the input
 
-`sortStable` is the sort that the library uses. `Array.qsort` uses a quadratic number of
-comparisons on an array with many equal elements, because its partition puts each element equal
-to the pivot on one side. The arrays that the library sorts come from the data of its callers:
-positions of nodes, neighbors of a node with many parallel edges, data values and colors. Thus
-the work of the library stays bounded only with a sort whose work does not depend on the order or
+`sortStable` is the sort that the library uses. `Array.qsort` uses a quadratic number of comparisons
+on an array with many equal elements. The cause is its partition, which puts each element equal to
+the pivot on one side. The arrays that the library sorts come from the data of its callers. These
+are positions of nodes, neighbors of a node with many parallel edges, data values and colors. Thus
+the work of the library stays bounded only with a sort whose work is independent of the order and
 the repetitions of its input.
 
 ## Main definitions

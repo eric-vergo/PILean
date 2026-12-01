@@ -8,39 +8,40 @@ import PILean.Graph.Ordering
 /-!
 # Clusters in the layered layout
 
-A cluster is a named group of nodes drawn inside a box; clusters nest through `Cluster.parent`.
-The layout keeps every cluster's box around exactly its nodes, and the boxes of two clusters
-apart unless one holds the other. It does so as Sander's layout of compound graphs does, with
-the cluster's sides as nodes of the layered graph:
+A cluster is a named group of nodes drawn inside a box. Clusters nest through `Cluster.parent`. The
+layout keeps every cluster's box around exactly its nodes, and the boxes of two clusters apart
+unless one holds the other. It does so as Sander's layout of compound graphs does, with the
+cluster's sides as nodes of the layered graph:
 
-* **The cluster of a node** (`ClusterTree`): a real node belongs to the deepest cluster that
-  lists it; a cluster holds its own nodes and those of the clusters inside it. A dummy node of
-  an edge belongs to the innermost cluster that holds both ends of the edge (`ClusterTree.lca`),
-  or, when the clusters have layers of their own (`PILean.Graph.Nested`), to the innermost
-  cluster around one of the ends whose layers reach the dummy node's layer: the edge then leaves
-  a cluster through its lower side and enters one through its upper side.
+* **The cluster of a node** (`ClusterTree`): a real node belongs to the deepest cluster that lists
+  it. A cluster holds its own nodes and those of the clusters inside it. A dummy node of an edge
+  belongs to the innermost cluster that holds both ends of the edge (`ClusterTree.lca`). But the
+  clusters can have layers of their own (`PILean.Graph.Nested`). Then a dummy node belongs to the
+  innermost cluster around one of the ends whose layers reach the dummy node's layer. The edge then
+  leaves a cluster through its lower side and enters one through its upper side.
 * **Border nodes** (`addBorders`): a cluster spans the layers from its highest to its lowest node
-  (its nested clusters' nodes included); in every layer of the span it gets a left and a right
-  border node, joined to the border nodes of the next layer by edges that only count in the
-  crossing count (`sideWeight` times an edge). An edge that crosses a cluster's side passes
+  (its nested clusters' nodes included). In every layer of the span, it gets a left and a right
+  border node. These are joined to the border nodes of the next layer by edges that only count in
+  the crossing count (`sideWeight` times an edge). An edge that crosses a cluster's side passes
   through the cluster.
-* **Contiguous order** (`arrange`): in every layer a cluster's nodes stand together between its
-  border nodes, nested clusters inside their parent's block; inside a block the free nodes and
-  the blocks of the nested clusters are sorted by their keys, and the blocks take the places so
-  found in one order, the same in every layer (`ClusterTree.rank`). The crossing reduction
+* **Contiguous order** (`arrange`): in every layer, a cluster's nodes stand together between its
+  border nodes, with nested clusters inside their parent's block. Inside a block, the free nodes and
+  the blocks of the nested clusters are sorted by their keys. The blocks take the places so found in
+  one order, the same in every layer (`ClusterTree.rank`). The crossing reduction
   (`reduceClustered`) runs the median sweeps and transposition of `PILean.Graph.Ordering` under
-  these rules: a node is never moved out of its block, and two nodes are swapped only when they
-  are in the same block.
-* **Sides kept** (`clusterSweep`, `seatClusters`): in a sweep a free node stays on the side of
-  every nested cluster that its middle neighbour in the layer before is on, and a cluster that
-  begins in a layer takes its place between the siblings that its edges from the layer before
-  come between; so an edge does not pass through a cluster wherever the order of the clusters
-  allows.
-* **Straight sides**: the coordinate phase gives all left border nodes of a cluster one
-  coordinate, and all its right border nodes another (`borderVariable`). Since the border nodes
-  stand in the same order in every layer, every node of a layer of the span lies inside the
-  cluster's two sides exactly when it belongs to the cluster, and the sides of two clusters
-  that share a layer are in one order: boxes nest or are apart.
+  these rules:
+
+  * a node is never moved out of its block
+  * two nodes are swapped only when they are in the same block.
+* **Sides kept** (`clusterSweep`, `seatClusters`). In a sweep, a free node stays on the side of
+  every nested cluster that its middle neighbor in the layer before is on. A cluster that begins in
+  a layer takes its place between the siblings that its edges from the layer before come between. So
+  an edge does not pass through a cluster wherever the order of the clusters allows.
+* **Straight sides**: the coordinate phase gives all left border nodes of a cluster one coordinate,
+  and all its right border nodes another (`borderVariable`). The border nodes stand in the same
+  order in every layer. Thus a node of a layer of the span lies inside the cluster's two sides
+  exactly when it belongs to the cluster. Also, the sides of two clusters that share a layer are in
+  one order: boxes nest or are apart.
 
 Work: `O(Σ span)` border nodes (at most the clusters times the layers), and per layer
 `O(k log k · d)` for `k` nodes and clusters nested `d` deep.
@@ -51,9 +52,9 @@ Work: `O(Σ span)` border nodes (at most the clusters times the layers), and per
   Saarlandes (1996).
 * Gansner, Koutsofios, North, Vo, *A technique for drawing directed graphs*, IEEE Transactions
   on Software Engineering 19 (1993), section 3 (clusters ranked and ordered together).
-* Forster, *A fast and simple heuristic for constrained two-level crossing reduction*, Graph
-  Drawing 2004, Lecture Notes in Computer Science 3383 (keys of groups as the mean of their
-  members').
+* Forster, *A fast and simple heuristic for constrained two-level crossing reduction*, Graph Drawing
+  2004, Lecture Notes in Computer Science 3383. This gives the keys of groups as the mean of their
+  members' keys.
 
 ## Main definitions
 
@@ -78,8 +79,8 @@ structure ClusterTree where
 namespace ClusterTree
 
 /-- The tree of the graph's clusters. A parent that is not a cluster listed before the child is
-ignored (the child is then at the top); a node listed by several clusters belongs to the deepest
-of them, the first listed among equally deep ones; members that are not nodes are ignored. -/
+ignored (the child is then at the top). A node listed by several clusters belongs to the deepest of
+them, the first listed among equally deep ones. Members that are not nodes are ignored. -/
 def of (g : Graph) : ClusterTree := Id.run do
   let k := g.clusters.size
   let mut parent : Array (Option Nat) := Array.replicate k none
@@ -147,9 +148,9 @@ inductive Part where
 structure Borders where
   /-- The layer of every node, border nodes after the others. -/
   layerAll : Array Nat
-  /-- The neighbours above every node, with the border edges. -/
+  /-- The neighbors above every node, with the border edges. -/
   up : Array (Array Nat)
-  /-- The neighbours below every node, with the border edges. -/
+  /-- The neighbors below every node, with the border edges. -/
   down : Array (Array Nat)
   /-- The block of every node: the innermost cluster it stands in (for a border node, its
   cluster). -/
@@ -162,8 +163,8 @@ structure Borders where
   firstBorders : Array (Option (Nat × Nat))
   deriving Inhabited
 
-/-- Adds the border nodes of the clusters to the layered graph of `size` nodes (layers
-`layerAll`, neighbours `up` and `down`, the block of every node `block`). The new nodes are
+/-- Adds the border nodes of the clusters to the layered graph of `size` nodes. The graph has layers
+`layerAll`, neighbors `up` and `down`, and the block of every node `block`. The new nodes are
 numbered from `size`, cluster by cluster, layer by layer, left then right. -/
 def addBorders (t : ClusterTree) (layerAll : Array Nat) (up down : Array (Array Nat))
     (block : Array (Option Nat)) : Borders := Id.run do
@@ -199,19 +200,19 @@ def addBorders (t : ClusterTree) (layerAll : Array Nat) (up down : Array (Array 
           down := (down.modify (lv - 2) (·.push lv)).modify (rv - 2) (·.push rv)
   return { layerAll, up, down, block := blk, part, span, firstBorders := first }
 
-/-- The rule of order inside one block: `items` are the nodes of one layer that stand in the
-block of the cluster at depth `level - 1` of their path (all of them at `level = 0`); the
-result has them with the left border first, the right border last, and the free nodes and the
-blocks of the nested clusters sorted by `key` (a block's key is the mean of its nodes' keys),
-the blocks then put into the places they took in the order of `rank`. `fuel` bounds the
+/-- The rule of order inside one block. `items` are the nodes of one layer that stand in the block
+of the cluster at depth `level - 1` of their path. At `level = 0`, these are all of them. The result
+has them with the left border first and the right border last. Between them are the free nodes and
+the blocks of the nested clusters, sorted by `key`. A block's key is the mean of its nodes' keys.
+The blocks are then put into the places that they took, in the order of `rank`. `fuel` bounds the
 nesting followed.
 
-A free node stands after some of the nested clusters (taken in the order of `rank`) and before
-the others. `held c v` says whether the nested cluster `c` must come before the free node `v`
-(`none`: it need not): the node is put where every such demand is met, when they can be met
-together. Among the places left, the keys decide (a cluster comes before the node when its key
-is smaller). So an edge to another layer does not pass through a cluster that has nodes in both
-layers when `held` keeps a node on the side of that cluster its neighbour is on. -/
+A free node stands after some of the nested clusters (taken in the order of `rank`) and before the
+others. `held c v` says whether the nested cluster `c` must come before the free node `v` (`none`:
+it does not have to). The node is put where every such demand is met, when they can be met together.
+Among the places left, the keys decide (a cluster comes before the node when its key is smaller).
+Suppose that `held` keeps a node on the side of a cluster that its neighbor is on, and the cluster
+has nodes in both layers. Then an edge to another layer does not pass through that cluster. -/
 def arrangeBlock (t : ClusterTree) (bs : Borders) (key : Nat → Float) (rank : Nat → Float)
     (held : Nat → Nat → Option Bool) : Nat → Nat → Array Nat → Array Nat
   | 0, _, items => items
@@ -280,9 +281,9 @@ def arrange (t : ClusterTree) (bs : Borders) (key : Nat → Float) (rank : Nat �
     (layer : Array Nat) (held : Nat → Nat → Option Bool := fun _ _ => none) : Array Nat :=
   arrangeBlock t bs key rank held (t.parent.size + 1) 0 layer
 
-/-- The place of every cluster in the order of its siblings: the mean, over the layers, of the
-relative positions (position plus a half, over the layer's size) of its real and dummy nodes,
-nested clusters' included. -/
+/-- The place of every cluster in the order of its siblings. It is the mean, over the layers, of the
+relative positions of its real and dummy nodes, nested clusters' included. A relative position is
+the position plus a half, over the layer's size. -/
 def clusterRank (t : ClusterTree) (bs : Borders) (order : Array (Array Nat)) : Array Float :=
   Id.run do
   let k := t.parent.size
@@ -305,13 +306,13 @@ def rightBorder (bs : Borders) (c l : Nat) : Option Nat :=
   | some (a, b), some (_, rv) => if a ≤ l && l ≤ b then some (rv + 2 * (l - a)) else none
   | _, _ => none
 
-/-- The places of the clusters that begin in a layer, among their siblings. `layer` is layer
-`i`, about to be ordered by the positions `pos` of the layer `from_` beside it (through the
-neighbours `nbr` there). A cluster with nodes in `layer` and none in layer `from_` gets a rank
-that puts it between the same two of its siblings that have nodes in both layers (the
-*separators*) as the middle one of the neighbours of its nodes there, so that the edges from
-that layer need not pass through a separator. `inside` lists the clusters directly inside each
-cluster (the top ones last). Other ranks are unchanged. -/
+/-- The places of the clusters that begin in a layer, among their siblings. `layer` is layer `i`,
+about to be ordered by the positions `pos` of the layer `from_` beside it (through the neighbors
+`nbr` there). Take a cluster with nodes in `layer` and none in layer `from_`. Its siblings that have
+nodes in both layers are the *separators*. The cluster gets a rank that puts it between the same two
+separators as the middle one of the neighbors of its nodes there. Thus the edges from that layer do
+not have to pass through a separator. `inside` lists the clusters directly inside each cluster (the
+top ones last). Other ranks are unchanged. -/
 def seatClusters (t : ClusterTree) (bs : Borders) (inside : Array (Array Nat))
     (rank : Array Float) (layer : Array Nat) (nbr : Array (Array Nat)) (pos : Array Nat)
     (i from_ : Nat) : Array Float := Id.run do
@@ -353,13 +354,13 @@ def seatClusters (t : ClusterTree) (bs : Borders) (inside : Array (Array Nat))
 orders are compared. -/
 def sideWeight : Nat := 8
 
-/-- One sweep of the crossing reduction under the cluster rules: every layer but the first one
-met (from the top down when `downward`, else from the bottom up) is put in the order of the
-weighted medians of its nodes' neighbours in the layer before (a node without neighbours there
-keeps its position as its key), by `arrange`. A free node keeps the side of every nested cluster
-that its middle neighbour in the layer before has there, and a cluster that begins in a layer is
-first given its place among its siblings (`seatClusters`). `inside` lists the clusters directly
-inside each cluster (the top ones last). Returns the order, the positions and the ranks. -/
+/-- One sweep of the crossing reduction under the cluster rules. The sweep goes from the top down
+when `downward`, else from the bottom up. Every layer but the first one met is put in order by
+`arrange`. The order is that of the weighted medians of its nodes' neighbors in the layer before. A
+node without neighbors there keeps its position as its key. A free node keeps the side of every
+nested cluster that its middle neighbor in the layer before has there. A cluster that begins in a
+layer is first given its place among its siblings (`seatClusters`). `inside` lists the clusters
+directly inside each cluster (the top ones last). Returns the order, the positions and the ranks. -/
 def clusterSweep (t : ClusterTree) (bs : Borders) (inside : Array (Array Nat))
     (order : Array (Array Nat)) (pos : Array Nat) (rank : Array Float) (downward : Bool) :
     Array (Array Nat) × Array Nat × Array Float := Id.run do
@@ -397,14 +398,19 @@ def clusterSweep (t : ClusterTree) (bs : Borders) (inside : Array (Array Nat))
       for j in [0:r.size] do pos := pos.setIfInBounds (r.getD j 0) j
   return (order, pos, rank)
 
-/-- The order of the nodes inside the layers under the cluster rules and its crossings (border
-edges included, each counting `sideWeight` times), from an order `start` of the real and dummy
-nodes (the border nodes are placed by the rules): the start arranged, then at most `sweeps`
-rounds of `clusterSweep` (down on even rounds, up on odd ones, seating the clusters that
-begin), each followed by transposition of adjacent nodes of one block, the order with the
-fewest crossings kept (the start only when no edge crosses a cluster's side in it: a sweep puts
-every free node on its side of the clusters); the search stops after `4` rounds without
-improvement. -/
+/-- The order of the nodes inside the layers under the cluster rules, and its crossings. Border
+edges are included, each counting `sideWeight` times. It starts from an order `start` of the real
+and dummy nodes (the border nodes are placed by the rules). These steps give the order:
+
+1. The start is arranged.
+2. At most `sweeps` rounds of `clusterSweep` run, down on even rounds and up on odd ones, and they
+   seat the clusters that begin. Each round is followed by transposition of adjacent nodes of one
+   block.
+3. The order with the fewest crossings is kept. The start is kept only when no edge crosses a
+   cluster's side in it. The reason is that a sweep puts every free node on its side of the
+   clusters.
+
+The search stops after `4` rounds without improvement. -/
 def reduceFromClustered (t : ClusterTree) (bs : Borders) (start : Array (Array Nat))
     (sweeps : Nat) : Array (Array Nat) × Nat := Id.run do
   let size := bs.layerAll.size
@@ -456,12 +462,16 @@ def reduceFromClustered (t : ClusterTree) (bs : Borders) (start : Array (Array N
     else stall := stall + 1
   return (best, bestC)
 
-/-- The order of the nodes inside the layers under the cluster rules: `reduceFromClustered` from
-the unconstrained order `start` and, up to 6000 nodes, from the depth-first and breadth-first
-orders of `PILean.Graph.Ordering` and from up to `starts` depth-first orders drawn from a fixed
-sequence (`initialLayersSeeded`; as many as `extraStarts` allows for the graph's size); the one
-with the fewest crossings (border edges included; the first on a tie). `up` and `down` are the
-neighbours of the real and dummy nodes. -/
+/-- The order of the nodes inside the layers under the cluster rules. It is the order with the
+fewest crossings (border edges included, the first on a tie). `reduceFromClustered` runs from these
+orders:
+
+* the unconstrained order `start`
+* up to 6000 nodes, also these: the depth-first and breadth-first orders of `PILean.Graph.Ordering`,
+  and up to `starts` depth-first orders drawn from a fixed sequence (`initialLayersSeeded`). There
+  are as many of the drawn orders as `extraStarts` allows for the graph's size.
+
+`up` and `down` are the neighbors of the real and dummy nodes. -/
 def reduceClustered (t : ClusterTree) (bs : Borders) (start : Array (Array Nat))
     (up down : Array (Array Nat)) (sweeps : Nat) (starts : Nat := 16) : Array (Array Nat) :=
   Id.run do
@@ -481,11 +491,13 @@ def reduceClustered (t : ClusterTree) (bs : Borders) (start : Array (Array Nat))
       if r.2 < best.2 then best := r
   return best.1
 
-/-- The least distance between the centres of `u` left of `v` with border nodes: `base` between
-two real or dummy nodes; `inside` from a left border to what follows it, and `pad` from what
-precedes a right border to it (half the width of the node besides); `outside` between a border
-and a node of another block; `apart` from the right border of a cluster to the left border of
-the next. -/
+/-- The least distance between the centers of `u` left of `v` with border nodes:
+
+* `base` between two real or dummy nodes
+* `inside` from a left border to what follows it. `pad` from what comes before a right border to it
+  (half the width of the node besides).
+* `outside` between a border and a node of another block
+* `apart` from the right border of a cluster to the left border of the next. -/
 def borderSeparation (bs : Borders) (base : Nat → Nat → Float) (bw : Array Float)
     (pad inside outside apart : Float) (u v : Nat) : Float :=
   let hu := bw.getD u 0 / 2
@@ -499,9 +511,9 @@ def borderSeparation (bs : Borders) (base : Nat → Nat → Float) (bw : Array F
   | .right _, _ => outside + hv
   | _, .left _ => hu + outside
 
-/-- The variable of every node in the coordinate phase: a cluster's left border nodes all take
-the variable of its first left border node, its right ones that of its first right one, every
-other node its own. -/
+/-- The variable of every node in the coordinate phase. A cluster's left border nodes all take the
+variable of its first left border node, and its right ones that of its first right one. Every other
+node takes its own. -/
 def borderVariable (bs : Borders) : Array Nat :=
   (Array.range bs.layerAll.size).map fun v =>
     match bs.part.getD v .node with

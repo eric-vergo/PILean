@@ -8,20 +8,25 @@ import PILean.Image.Basic
 import PILean.Png
 
 /-!
-# Domain colouring
+# Domain coloring
 
-A `DomainColouring` paints a complex function over a rectangle of the plane: every pixel is
-coloured by the argument of `f` at the point it stands for (its hue, OKLCH at a fixed lightness
-and chroma, so that equal steps of argument are equal steps of hue) and darkened in bands by the
-fractional part of `log₂ |f|`, so that the level curves `|f| = 2ᵏ` show as edges; zeros are where
-every hue meets with the bands crowding in, poles where they meet with the bands crowding out.
+A `DomainColouring` paints a complex function over a rectangle of the plane. Every pixel gets a
+color from the value of `f` at the point it stands for:
 
-**Standing: an illustration.** The function is a `Float` function, evaluated at the pixels' centres
-in floating point; nothing about the picture is proved (no theorem ties a colour to a value), and
-a figure of this kind is marked `@[figure illustration]`, so that its files, the manifest,
-`pilean-info` and the Verso pages say so. The proved picture of the same function's zeros and
-poles is `Diagram.RationalPlot`. The picture is a raster image only: its outputs are a PNG and a
-PDF that embeds it (no SVG, which would have to embed a raster image or a rectangle per pixel).
+* The hue comes from the argument of `f`, in OKLCH at a fixed lightness and chroma. Thus equal steps
+  of argument are equal steps of hue.
+* Bands darken the pixel by the fractional part of `log₂ |f|`, so that the level curves `|f| = 2ᵏ`
+  show as edges.
+
+Zeros are where every hue meets with the bands crowding in. Poles are where every hue meets with the
+bands crowding out.
+
+**Standing: an illustration.** The function is a `Float` function, evaluated at the pixels' centers
+in floating point. Nothing about the picture is proved: no theorem ties a color to a value. A figure
+of this kind is marked `@[figure illustration]`, so that its files, the manifest, `pilean-info` and
+the Verso pages say so. The proved picture of the same function's zeros and poles is
+`Diagram.RationalPlot`. The picture is a raster image only. Its outputs are a PNG and a PDF that
+embeds it. There is no SVG, which would have to embed a raster image or a rectangle per pixel.
 
 ## Main definitions
 
@@ -51,9 +56,9 @@ namespace DomainColouring
 /-- The most pixels a picture may have (2048 × 2048). -/
 def maxPixels : Nat := 2048 * 2048
 
-/-- The colour of the value `w = (u, v)`: hue from its argument (red for positive reals), the
-lightness lowered towards each next power of two of `|w|`; white for a value that is not finite
-(a pole hit exactly) and black for `0`. -/
+/-- The color of the value `w = (u, v)`. The hue comes from its argument (red for positive reals),
+and the lightness is lowered towards each next power of two of `|w|`. It is white for a value that
+is not finite (a pole hit exactly) and black for `0`. -/
 def colour (w : Float × Float) : Rgba :=
   let (u, v) := w
   let m := (u * u + v * v).sqrt
@@ -66,9 +71,9 @@ def colour (w : Float × Float) : Rgba :=
     let band := k - k.floor
     Rgba.ofOkLch { l := 0.52 + 0.3 * band, c := 0.13, h := hue }
 
-/-- The picture: an RGB image of `width × height` pixels, pixel `(i, j)` coloured by `f` at the
-point of the window its centre stands for (`y` up); `none` for a picture of no pixels or of more
-than `maxPixels`. -/
+/-- The picture: an RGB image of `width × height` pixels. Pixel `(i, j)` is colored by `f` at the
+point of the window that its center stands for (`y` up). It is `none` for a picture of no pixels or
+of more than `maxPixels`. -/
 def toImage (d : DomainColouring) : Option Image := Id.run do
   if d.width == 0 || d.height == 0 || d.width * d.height > maxPixels then return none
   let w := d.width.toFloat

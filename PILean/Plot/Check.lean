@@ -5,28 +5,30 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Plot.Figure
 
 /-!
-# Labelling checks of plots
+# Labeling checks of plots
 
-A plot a reader cannot read without asking what its axes or its curves are is reported, in the
-manner of the layout checks of plane figures (`PILean.Plane.Check`), as a list of problems, one
-panel at a time:
+Some plots are not readable: a reader must ask what their axes or their curves are. These plots are
+reported as a list of problems, one panel at a time. This is in the manner of the layout checks of
+plane figures (`PILean.Plane.Check`):
 
 * `noXLabel`, `noYLabel`: the panel's horizontal or vertical axis has no label (`Axis.label`).
-* `unnamedSeries`: the panel has two or more series (each group of a bar series counts as one),
-  and not every one of them is named by the legend (a figure's legend is drawn, and lists a
-  series by its label, when the figure has more than one labelled series) or by a direct label
-  in the panel (an annotation `text` or `point` whose text is the series' label).
+* `unnamedSeries`: the panel has two or more series, and not every one of them is named. Each group
+  of a bar series counts as one series. A series is named in one of two ways:
 
-* `darkThemeClash`: a page that shows the plot inline in its dark theme restyles each colour by
-  its light value (`Style.darkColourPairs`, the first pairing of a light colour kept), so a fixed
-  colour (a series', a bar group's or a band's `color`) equal to a colour of the style comes out
-  as that colour's dark twin, as for the fixed colours of plane figures (`PILean.Plane.Check`).
-  (A style has a dark twin only when its colours are the default light ones, whose light values
-  each have one dark twin, so a plot's own colours do not clash.)
+  * by the legend. A figure's legend is drawn, and lists a series by its label, when the figure has
+    more than one labeled series.
+  * by a direct label in the panel: an annotation `text` or `point` whose text is the series' label.
 
-A panel that is bare on purpose (`Panel.bare`) is not checked for labels; a figure's `checks` level
-(`CheckLevel`) says whether the problems are reported (`warn`, the default), stop its rendering
-(`fail`) or are not looked for (`ignore`), as for plane figures.
+* `darkThemeClash`: a page that shows the plot inline in its dark theme restyles each color by its
+  light value. It uses `Style.darkColourPairs`, with the first pairing of a light color kept. Thus a
+  fixed color equal to a color of the style comes out as that color's dark twin. A fixed color is a
+  series', a bar group's or a band's `color`. The same occurs for the fixed colors of plane figures
+  (`PILean.Plane.Check`). A style has a dark twin only when its colors are the default light ones.
+  Each of their light values has one dark twin, so a plot's own colors do not clash.
+
+A panel that is bare on purpose (`Panel.bare`) is not checked for labels. A figure's `checks` level
+(`CheckLevel`) says what occurs to the problems, as for plane figures. They are reported (`warn`,
+the default), stop its rendering (`fail`) or are not looked for (`ignore`).
 
 ## Main definitions
 
@@ -44,7 +46,7 @@ inductive ProblemKind where
   | noYLabel
   /-- Several series, not all of them named. -/
   | unnamedSeries
-  /-- A colour would come out other than its dark twin's in the dark theme of a page that shows
+  /-- A color would come out other than its dark twin's in the dark theme of a page that shows
   the plot inline. -/
   | darkThemeClash
   deriving BEq, Inhabited, Repr
@@ -59,8 +61,8 @@ structure Problem where
   message : String
   deriving Inhabited, Repr
 
-/-- The names of a panel's series as a legend lists them, one for each series and one for each
-group of a bar series (empty for a series without a label). -/
+/-- The names of a panel's series as a legend lists them: one for each series, and one for each
+group of a bar series. The name is empty for a series without a label. -/
 def Panel.seriesNames (p : Panel) : Array String :=
   p.series.flatMap fun s => match s with
     | .bars _ groups .. => groups.map (·.1)
@@ -73,7 +75,7 @@ def Panel.directLabels (p : Panel) : Array String :=
     | .text _ s _ | .point _ s => some s
     | _ => none
 
-/-- The colours a panel's series and bands fix (`color`, a bar series' `colors`), in order. -/
+/-- The colors a panel's series and bands fix (`color`, a bar series' `colors`), in order. -/
 def Panel.fixedColours (p : Panel) : Array Rgba :=
   (p.series.flatMap fun s => match s with
     | .bars _ _ _ cs => cs
@@ -87,7 +89,7 @@ def Panel.fixedColours (p : Panel) : Array Rgba :=
 def Panel.name (p : Panel) (i : Nat) : String :=
   if p.title.isEmpty then s!"panel {i}" else s!"panel {i} (“{p.title}”)"
 
-/-- The labelling problems of a figure (see the module docstring). -/
+/-- The labeling problems of a figure (see the module docstring). -/
 def Figure.problems (fig : Figure) : Array Problem := Id.run do
   let mut out : Array Problem := #[]
   let legend := fig.showsLegend
@@ -117,7 +119,7 @@ def Figure.problems (fig : Figure) : Array Problem := Id.run do
             an inline picture; choose a colour the style does not have"⟩
   return out
 
-/-- The messages of the figure's labelling problems, unless its `checks` level is `ignore`. -/
+/-- The messages of the figure's labeling problems, unless its `checks` level is `ignore`. -/
 def Figure.checkMessages (fig : Figure) : Array String :=
   if fig.checks == .ignore then #[] else fig.problems.map (·.message)
 

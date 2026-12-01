@@ -8,11 +8,15 @@ import PILean.Color
 /-!
 # SVG output
 
-A small typed model of SVG documents and its writer. The output is deterministic: attributes come
-in the order the constructors give them, numbers are written with a fixed number of decimals and
-no exponent, elements are indented two spaces a level. All text and attribute values are
-treated as untrusted and escaped; characters XML 1.0 cannot carry are dropped; element and
-attribute names are checked, and a node with an invalid name is left out.
+A small typed model of SVG documents and its writer. The output is deterministic:
+
+* attributes come in the order that the constructors give them
+* numbers are written with a fixed number of decimals and no exponent
+* elements are indented two spaces a level.
+
+All text and attribute values are treated as untrusted and escaped. Characters that XML 1.0 cannot
+carry are dropped. Element and attribute names are checked, and a node with an invalid name is left
+out.
 
 ## Main definitions
 
@@ -30,8 +34,8 @@ attribute names are checked, and a node with an invalid name is left out.
 
 namespace PILean
 
-/-- `x` rounded to `decimals` decimals as text: no exponent, no trailing zeros, no `-0`;
-magnitudes beyond 10¹² are clamped to ±10¹², and a non-finite value is written `0`. -/
+/-- `x` rounded to `decimals` decimals as text: no exponent, no trailing zeros, no `-0`. Magnitudes
+beyond 10¹² are clamped to ±10¹², and a non-finite value is written `0`. -/
 def fmtNum (x : Float) (decimals : Nat := 3) : String :=
   if x.isNaN || x.isInf then "0"
   else
@@ -53,16 +57,16 @@ from U+0020 except U+FFFE and U+FFFF). -/
 def xmlChar (c : Char) : Bool :=
   c == '\t' || c == '\n' || c == '\r' || (c.val ≥ 0x20 && c.val != 0xFFFE && c.val != 0xFFFF)
 
-/-- Text content escaped for XML: `&`, `<`, `>` as entities; other characters XML cannot carry
-dropped. -/
+/-- Text content escaped for XML: `&`, `<`, `>` as entities. Other characters that XML cannot carry
+are dropped. -/
 def escapeText (s : String) : String :=
   s.foldl (init := "") fun out c =>
     if c == '&' then out ++ "&amp;" else if c == '<' then out ++ "&lt;"
     else if c == '>' then out ++ "&gt;" else if xmlChar c then out.push c else out
 
-/-- An attribute value escaped for a double-quoted XML attribute: as `escapeText`, and `"`,
-`'`, tab, line feed and carriage return as character references (so that they survive
-attribute-value normalisation). -/
+/-- An attribute value escaped for a double-quoted XML attribute. It is escaped as by `escapeText`,
+and `"`, `'`, tab, line feed and carriage return become character references (so that they survive
+attribute-value normalization). -/
 def escapeAttr (s : String) : String :=
   s.foldl (init := "") fun out c =>
     if c == '&' then out ++ "&amp;" else if c == '<' then out ++ "&lt;"
@@ -71,8 +75,8 @@ def escapeAttr (s : String) : String :=
     else if c == '\n' then out ++ "&#10;" else if c == '\r' then out ++ "&#13;"
     else if xmlChar c then out.push c else out
 
-/-- Whether `s` is a name this writer emits: an ASCII letter or `_` first, then ASCII letters,
-digits, `-`, `_`, `.` or `:` (a subset of XML's names). -/
+/-- Whether `s` is a name that this writer emits. Such a name has an ASCII letter or `_` first, then
+ASCII letters, digits, `-`, `_`, `.` or `:` (a subset of XML's names). -/
 def validName (s : String) : Bool :=
   match s.toList with
   | [] => false
@@ -89,9 +93,9 @@ inductive Node where
   | text (content : String)
   deriving Inhabited, Repr
 
-/-- The node as XML at indentation `indent`: an element whose children are all elements is laid
-out one child a line; one with character data stays on one line. Attributes with invalid names
-are left out, and so is an element with an invalid name. -/
+/-- The node as XML at indentation `indent`. An element whose children are all elements is laid out
+one child a line. One with character data stays on one line. Attributes with invalid names are left
+out, and so is an element with an invalid name. -/
 def render (indent : Nat := 0) : Node → String
   | .text s => escapeText s
   | .element name attrs children =>
@@ -115,8 +119,8 @@ def el (name : String) (attrs : Array (String × String)) (children : Array Node
     Node :=
   .element name attrs children
 
-/-- A whole SVG document of `width × height` user units, with an XML declaration, the SVG
-namespace and a view box from the origin, ending in a line feed. -/
+/-- A whole SVG document of `width × height` user units. It has an XML declaration, the SVG
+namespace and a view box from the origin, and it ends in a line feed. -/
 def document (width height : Float) (children : Array Node) : String :=
   let root := el "svg" #[("xmlns", "http://www.w3.org/2000/svg"), ("width", fmtNum width),
     ("height", fmtNum height), ("viewBox", s!"0 0 {fmtNum width} {fmtNum height}")] children
@@ -134,11 +138,11 @@ def pathData (p : Path) (decimals : Nat := 2) : String :=
     | .cubic a b q => "C" ++ pt a ++ " " ++ pt b ++ " " ++ pt q
     | .close => "Z")
 
-/-- A colour as `#rrggbb` (`Rgba.rgbHex`). -/
+/-- A color as `#rrggbb` (`Rgba.rgbHex`). -/
 def rgbHex (c : Rgba) : String := c.rgbHex
 
-/-- The attributes painting with a colour: `key` (`fill` or `stroke`) as `#rrggbb`, and
-`key-opacity` when the colour is not opaque. `none` paints nothing. -/
+/-- The attributes painting with a color: `key` (`fill` or `stroke`) as `#rrggbb`, and
+`key-opacity` when the color is not opaque. `none` paints nothing. -/
 def paint (key : String) : Option Rgba → Array (String × String)
   | none => #[(key, "none")]
   | some c =>
@@ -151,7 +155,7 @@ def rect (x y w h : Float) (fill : Option Rgba) (extra : Array (String × String
   el "rect" (#[("x", fmtNum x), ("y", fmtNum y), ("width", fmtNum w), ("height", fmtNum h)] ++
     paint "fill" fill ++ extra)
 
-/-- A line segment stroked with a colour and width. -/
+/-- A line segment stroked with a color and width. -/
 def line (a b : Point) (stroke : Rgba) (width : Float)
     (extra : Array (String × String) := #[]) : Node :=
   el "line" (#[("x1", fmtNum a.x), ("y1", fmtNum a.y), ("x2", fmtNum b.x), ("y2", fmtNum b.y)] ++

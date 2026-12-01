@@ -8,9 +8,10 @@ import PILean.Png
 /-!
 # Images
 
-An image in the spirit of Pillow's `Image`: a mode, a size and its pixels, 8 bits per channel,
-row by row from the top left. Modes are `L` (grey), `RGB` and `RGBA` (straight, not
-premultiplied, alpha, as in Pillow). Images are values: every operation returns a new image.
+An image in the spirit of Pillow's `Image`: a mode, a size and its pixels. The pixels have 8 bits
+per channel, row by row from the top left. Modes are `L` (gray), `RGB` and `RGBA`. The alpha of
+`RGBA` is straight, not premultiplied, as in Pillow. Images are values. Every operation returns a
+new image.
 
 ## Main definitions
 
@@ -19,13 +20,13 @@ premultiplied, alpha, as in Pillow). Images are values: every operation returns 
 
 ## Implementation notes
 
-The samples are a `ByteArray` of `width * height * channels` bytes; `Image.WellFormed` says so,
-and every operation keeps it. An operation given a malformed image treats missing samples as 0.
+The samples are a `ByteArray` of `width * height * channels` bytes. `Image.WellFormed` says so, and
+every operation keeps it. An operation given a malformed image treats missing samples as 0.
 -/
 
 namespace PILean
 
-/-- The pixel layouts: one grey channel, three colour channels, or colour with alpha. -/
+/-- The pixel layouts: one gray channel, three color channels, or color with alpha. -/
 abbrev Mode := Png.Mode
 
 /-- An image: its mode, its size in pixels and its samples, row by row, left to right, the
@@ -45,7 +46,7 @@ namespace Image
 /-- Whether the samples are as many as the size and mode ask for. -/
 def WellFormed (im : Image) : Prop := im.data.size = im.width * im.height * im.mode.channels
 
-/-- The samples of one colour in a mode: grey by ITU-R BT.601 luma (Pillow's `L` conversion,
+/-- The samples of one color in a mode: gray by ITU-R BT.601 luma (Pillow's `L` conversion,
 `(299 R + 587 G + 114 B) / 1000`), RGB without alpha, RGBA. -/
 def samplesOf (mode : Mode) (c : Rgba) : Array UInt8 :=
   match mode with
@@ -53,7 +54,7 @@ def samplesOf (mode : Mode) (c : Rgba) : Array UInt8 :=
   | .rgb => #[c.r, c.g, c.b]
   | .rgba => #[c.r, c.g, c.b, c.a]
 
-/-- A new image filled with one colour (Pillow's `Image.new`). -/
+/-- A new image filled with one color (Pillow's `Image.new`). -/
 def new (mode : Mode) (width height : Nat) (fill : Rgba := ⟨0, 0, 0, 255⟩) : Image := Id.run do
   let px := samplesOf mode fill
   let mut data := ByteArray.emptyWithCapacity (width * height * mode.channels)
@@ -61,8 +62,8 @@ def new (mode : Mode) (width height : Nat) (fill : Rgba := ⟨0, 0, 0, 255⟩) :
     for b in px do data := data.push b
   return { mode, width, height, data }
 
-/-- The colour at `(x, y)` (Pillow's `getpixel`), opaque black outside the image; a grey pixel
-reads as that grey, an RGB pixel as opaque. -/
+/-- The color at `(x, y)` (Pillow's `getpixel`), opaque black outside the image. A gray pixel reads
+as that gray, and an RGB pixel reads as opaque. -/
 def getpixel (im : Image) (x y : Nat) : Rgba :=
   if x < im.width && y < im.height then
     let n := im.mode.channels
@@ -74,7 +75,7 @@ def getpixel (im : Image) (x y : Nat) : Rgba :=
     | .rgba => ⟨at_ 0, at_ 1, at_ 2, at_ 3⟩
   else ⟨0, 0, 0, 255⟩
 
-/-- The image with the colour at `(x, y)` replaced (Pillow's `putpixel`), unchanged outside the
+/-- The image with the color at `(x, y)` replaced (Pillow's `putpixel`), unchanged outside the
 image. -/
 def putpixel (im : Image) (x y : Nat) (c : Rgba) : Image := Id.run do
   if !(x < im.width && y < im.height) then return im

@@ -9,20 +9,21 @@ import Std.Data.HashSet
 /-!
 # Graphs of nodes and edges
 
-A `Graph` is a value: labelled nodes (numbered by their position in `nodes`), edges between node
-numbers, optional clusters (named groups of nodes) and a flag for the whole graph telling
-whether its edges are directed. The layouts (`PILean.Graph.Layered`, `PILean.Graph.Simple`) turn
-it into boxes and curves and `PILean.Graph.Draw` draws those on the vector canvas.
+A `Graph` is a value. It has labeled nodes (numbered by their position in `nodes`), edges between
+node numbers, and optional clusters (named groups of nodes). It also has a flag for the whole graph
+that tells whether its edges are directed. The layouts (`PILean.Graph.Layered`,
+`PILean.Graph.Simple`) turn it into boxes and curves. `PILean.Graph.Draw` draws those on the vector
+canvas.
 
 ## Validation
 
-* An edge that names a node outside `nodes` is dropped by every layout (`Graph.validEdges`
-  keeps the others, each with its position in `edges`); nothing else is changed.
+* An edge that names a node outside `nodes` is dropped by every layout. `Graph.validEdges` keeps the
+  others, each with its position in `edges`. Nothing else is changed.
 * A self-loop is kept and drawn as a small loop beside its node.
 * Parallel edges (several edges between the same nodes, in either direction) are kept and
   drawn side by side.
-* Cluster members outside `nodes` are ignored; a node listed by several clusters belongs to the
-  deepest of them; a cluster's `parent` must be listed before it, else it is ignored.
+* Cluster members outside `nodes` are ignored. A node listed by several clusters belongs to the
+  deepest of them. A cluster's `parent` must be listed before it, else it is ignored.
 
 ## Main definitions
 
@@ -45,11 +46,11 @@ inductive NodeShape where
   | ellipse
   deriving BEq, Inhabited, Repr
 
-/-- Overrides of a node's look; `none` takes the value from the style. -/
+/-- Overrides of a node's look. `none` takes the value from the style. -/
 structure NodeStyle where
-  /-- The fill colour. -/
+  /-- The fill color. -/
   fill : Option Rgba := none
-  /-- The outline colour. -/
+  /-- The outline color. -/
   stroke : Option Rgba := none
   /-- The outline shape. -/
   shape : Option NodeShape := none
@@ -61,9 +62,9 @@ structure Node where
   label : String
   /-- Overrides of the look. -/
   style : NodeStyle := {}
-  /-- The width and height of the node's box, for a caller that measures its labels itself (a
-  page that draws them in its own font, labels of several lines); `none` takes the size from the
-  label and the style. -/
+  /-- The width and height of the node's box, for a caller that measures its labels itself. Examples
+  are a page that draws them in its own font, or labels of several lines. `none` takes the size from
+  the label and the style. -/
   size : Option (Float × Float) := none
   deriving Inhabited
 
@@ -87,7 +88,7 @@ structure Cluster where
   /-- The numbers of the member nodes (the nodes of clusters inside this one belong to it too,
   without being listed). -/
   members : Array Nat
-  /-- The cluster this one is drawn inside, by its position in `Graph.clusters`; it must come
+  /-- The cluster that this one is drawn inside, by its position in `Graph.clusters`. It must come
   before this one there (otherwise the cluster is at the top). -/
   parent : Option Nat := none
   deriving Inhabited
@@ -96,20 +97,20 @@ end Graph
 
 /-- A graph: nodes, edges and clusters (see the module docstring). -/
 structure Graph where
-  /-- The nodes; a node's number is its position. -/
+  /-- The nodes. A node's number is its position. -/
   nodes : Array Graph.Node := #[]
   /-- The edges, between node numbers. -/
   edges : Array Graph.Edge := #[]
-  /-- The clusters: groups of nodes drawn together in a labelled box. -/
+  /-- The clusters: groups of nodes drawn together in a labeled box. -/
   clusters : Array Graph.Cluster := #[]
-  /-- Whether the graph's edges are directed (drawn with arrowheads); an edge is drawn with an
+  /-- Whether the graph's edges are directed (drawn with arrowheads). An edge is drawn with an
   arrowhead when both the graph and the edge are directed. -/
   directed : Bool := true
   deriving Inhabited
 
 namespace Graph
 
-/-- The graph with nodes `0, …, n - 1` (the largest number in `pairs` decides `n`) labelled by
+/-- The graph with nodes `0, …, n - 1` (the largest number in `pairs` decides `n`) labeled by
 their numbers and one edge per pair. -/
 def ofPairs (pairs : List (Nat × Nat)) (directed : Bool := true) : Graph :=
   let n := pairs.foldl (fun m (a, b) => max m (max a b + 1)) 0

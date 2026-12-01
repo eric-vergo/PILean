@@ -8,13 +8,15 @@ import PILean.Canvas
 /-!
 # Drawing graphs
 
-A `Layout` drawn on the vector canvas (`PILean.Canvas`), from which the SVG and the image are
-written, so that both show the same picture. The craft follows the plots: one-pixel outlines on
-pixel centres (boxes are on whole pixels), text measured by the style's text engine, nothing
-drawn in a series colour but the clusters (faint tints of the palette).
+A `Layout` drawn on the vector canvas (`PILean.Canvas`). The SVG and the image are written from this
+drawing, so that both show the same picture. The craft follows the plots:
 
-Back to front: clusters, edges with their heads, labels on plates of the page colour, the
-stems and arrowheads of the ports (bundled routes), node boxes, node labels.
+* one-pixel outlines on pixel centers (boxes are on whole pixels)
+* text measured by the style's text engine
+* nothing drawn in a series color but the clusters (faint tints of the palette).
+
+Back to front: clusters, edges with their heads, and labels on plates of the page color. Then the
+stems and arrowheads of the ports (bundled routes), node boxes, and node labels.
 
 ## Main definitions
 
@@ -42,10 +44,10 @@ def roundRectPath (b : Box) (r : Float) : Path :=
   let path := path.lineTo (p b.x0 (b.y0 + r))
   (path.cubicTo (p b.x0 (b.y0 + r - k)) (p (b.x0 + r - k) b.y0) (p (b.x0 + r) b.y0)).close
 
-/-- The baseline that centres a line of text of `size` vertically at `cy`. -/
+/-- The baseline that centers a line of text of `size` vertically at `cy`. -/
 def baselineAt (cy size : Float) : Float := cy + size * 0.36
 
-/-- The shape of a node: its outline (on pixel centres) and its label. -/
+/-- The shape of a node: its outline (on pixel centers) and its label. -/
 def NodeBox.draw (st : Style) (n : NodeBox) : Shape :=
   let b := n.box.inset 0.5 0.5 0.5 0.5
   let outline : Path := match n.shape with
@@ -59,7 +61,7 @@ def NodeBox.draw (st : Style) (n : NodeBox) : Shape :=
     .text n.label ⟨cx, baselineAt cy st.nodeLabelSize⟩ st.nodeLabelSize st.inkPrimary .middle]
 
 /-- The shape of an edge: its curve, its arrowhead and its label on a plate of the page
-colour. -/
+color. -/
 def RoutedEdge.draw (st : Style) (e : RoutedEdge) : Shape :=
   let line : Line := { ink := st.edge, width := st.edgeWidth, cap := "round", join := "round" }
   let curve := Shape.path e.path none (some line)
@@ -83,7 +85,7 @@ def PortMark.draw (st : Style) (p : PortMark) : Shape :=
     (p.head.map fun h =>
       #[Shape.path h (some (.solid st.edge)) (some { line with width := 0.5 })]).getD #[])
 
-/-- The shape of a cluster: a faint tint of a palette colour, a hairline, the title at the top
+/-- The shape of a cluster: a faint tint of a palette color, a hairline, the title at the top
 left. -/
 def ClusterBox.draw (st : Style) (c : ClusterBox) : Shape :=
   let ink := (st.seriesColor c.index).1
@@ -94,7 +96,7 @@ def ClusterBox.draw (st : Style) (c : ClusterBox) : Shape :=
     .text c.name ⟨c.box.x0 + 12, c.box.y0 + 12 + st.noteSize * 0.72⟩ st.noteSize
       st.inkSecondary .start 1.15]
 
-/-- The drawing of a layout on the page colour. -/
+/-- The drawing of a layout on the page color. -/
 def Layout.draw (l : Layout) (st : Style) : Shape :=
   .group (#[.path (rect 0 0 l.width l.height) (some (.solid st.background)) none] ++
     l.clusters.map (·.draw st) ++ l.edges.map (·.draw st) ++ l.ports.map (·.draw st) ++
@@ -104,8 +106,8 @@ def Layout.draw (l : Layout) (st : Style) : Shape :=
 def draw (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Shape :=
   (g.layout o st).draw st
 
-/-- A layout as an SVG document, text as SVG text (or as shapes when `outlines`, or when the
-style's text engine is not plain text, `TextMode.forSvg`). -/
+/-- A layout as an SVG document, with text as SVG text. Text is shapes when `outlines` holds, or
+when the style's text engine is not plain text (`TextMode.forSvg`). -/
 def Layout.toSvg (l : Layout) (st : Style) (outlines : Bool := false) : String :=
   Svg.document l.width l.height ((l.draw st).render (.forSvg st.text st.fontFamily outlines))
 

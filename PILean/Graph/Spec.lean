@@ -8,9 +8,9 @@ import PILean.Graph.Draw
 /-!
 # Graphs with an exact specification
 
-`Graph.ofRelation nodes r label` is the graph of a relation `r` on a finite list of nodes: one
-node per list entry (numbered by position, labelled by `label`) and one edge `(i, j)` for each
-pair of positions whose entries are related, in the order of `i`, then `j`. The edge list is
+`Graph.ofRelation nodes r label` is the graph of a relation `r` on a finite list of nodes. It has
+one node per list entry, numbered by position and labeled by `label`. It has one edge `(i, j)` for
+each pair of positions whose entries are related, in the order of `i`, then `j`. The edge list is
 `relationPairs nodes r`.
 
 * `ofRelation_node_labels`, `ofRelation_nodes_size`: the nodes are exactly the input nodes, in
@@ -24,15 +24,15 @@ pair of positions whose entries are related, in the order of `i`, then `j`. The 
 * `ofNames_layout_edges`: the same for a graph made from an edge list with `Graph.ofNames`
   whose pairs all name nodes.
 
-A long edge (one that spans more than one layer) is routed through dummy nodes inside the
-layout; it is still *one* route of the layout (`RoutedEdge`), whose `points` include the dummy
-points. So the drawn edges are the graph's edges one for one, whatever the layering does.
-`Layout.draw` draws `l.edges.map (·.draw st)` (`Layout.draw_edges`), so the edges in the picture
-are the routes of the layout.
+A long edge (one that spans more than one layer) is routed through dummy nodes inside the layout. It
+is still *one* route of the layout (`RoutedEdge`), whose `points` include the dummy points. So the
+drawn edges are the graph's edges one for one, whatever the layering does. `Layout.draw` draws
+`l.edges.map (·.draw st)` (`Layout.draw_edges`). Thus the edges in the picture are the routes of the
+layout.
 
-Not proved: where the boxes and curves lie (layer assignment, ordering, coordinates, curves are
-tested for quality: no overlaps, edges leave and enter the right boxes), and the node labels'
-rendering. `Graph.ofLabelled` (which numbers names by first appearance with a hash map) is
+Not proved: where the boxes and curves lie, and the rendering of the node labels. Layer assignment,
+ordering, coordinates and curves are tested for quality: no overlaps, and edges leave and enter the
+correct boxes. `Graph.ofLabelled` (which numbers names by first appearance with a hash map) is
 tested, not proved. Axioms: `propext`, `Classical.choice`, `Quot.sound` only.
 -/
 
@@ -52,8 +52,8 @@ def relationPairs {α : Type} (nodes : List α) (r : α → α → Bool) : List 
   (List.range nodes.length).flatMap fun i =>
     ((List.range nodes.length).filter fun j => relHolds nodes r i j).map fun j => (i, j)
 
-/-- The graph of the relation `r` on the list `nodes`: node `i` is labelled `label nodes[i]`,
-and there is one edge `i → j` for every pair of positions with `r nodes[i] nodes[j]`. -/
+/-- The graph of the relation `r` on the list `nodes`. Node `i` is labeled `label nodes[i]`, and
+there is one edge `i → j` for every pair of positions with `r nodes[i] nodes[j]`. -/
 def ofRelation {α : Type} (nodes : List α) (r : α → α → Bool) (label : α → String)
     (directed : Bool := true) : Graph :=
   { nodes := (nodes.map fun a => ({ label := label a } : Graph.Node)).toArray,
@@ -175,8 +175,8 @@ theorem Layout.draw_edges (l : Layout) (st : Style) :
 theorem draw_eq (g : Graph) (o : LayeredOptions) (st : Style) :
     g.draw o st = (g.layout o st).draw st := rfl
 
-/-- When every edge joins two nodes, the routes of the layered layout are the edges, in order:
-route `i` has index `i` and the ends of `edges[i]`. -/
+/-- When every edge joins two nodes, the routes of the layered layout are the edges, in order. Route
+`i` has index `i` and the ends of `edges[i]`. -/
 theorem layout_edges_of_valid (g : Graph) (o : LayeredOptions) (st : Style)
     (hv : ∀ e ∈ g.edges, e.src < g.nodes.size ∧ e.dst < g.nodes.size) :
     (g.layout o st).edges.toList.map (fun e => (e.index, e.src, e.dst)) =
@@ -211,8 +211,8 @@ theorem ofRelation_layout_edges {α : Type} (nodes : List α) (r : α → α →
     ofRelation_edge_pairs]
   simp [ofRelation]
 
-/-- The routes drawn for a graph made from an edge list with `Graph.ofNames`, when every pair
-names two nodes, are exactly the pairs of the list, in order: route `i` has index `i` and the
+/-- Take a graph made from an edge list with `Graph.ofNames`, where every pair names two nodes. Then
+the routes drawn for it are exactly the pairs of the list, in order. Route `i` has index `i` and the
 ends of the `i`-th pair. -/
 theorem ofNames_layout_edges (names : Array String) (pairs : List (Nat × Nat)) (directed : Bool)
     (hv : ∀ p ∈ pairs, p.1 < names.size ∧ p.2 < names.size) (o : LayeredOptions) (st : Style) :

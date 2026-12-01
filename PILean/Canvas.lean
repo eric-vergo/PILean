@@ -8,30 +8,28 @@ import PILean.Text.Engine
 /-!
 # The vector canvas
 
-A small composable drawing model: shapes (paths with a fill and a stroke), text, and groups with
-a transformation, an opacity and a clip. A drawing is a value (`Shape`); it is written as SVG
-(`Shape.toSvg`) or drawn as an image (`Shape.toImage`) from the same SVG nodes
-(`Shape.render`), so the two agree. Plots and graphs are built on it, and it can be used
-directly.
+A small composable drawing model: shapes (paths with a fill and a stroke), text, and groups with a
+transformation, an opacity and a clip. A drawing is a value (`Shape`). It is written as SVG
+(`Shape.toSvg`) or drawn as an image (`Shape.toImage`) from the same SVG nodes (`Shape.render`), so
+the two agree. Plots and graphs are built on it, and it can be used directly.
 
-* **Transformations** are applied to the geometry when the drawing is written: the output has
-  no `transform` attributes (except the rotation of SVG text), so every renderer, PILean's own
-  included, draws it the same way. A stroke's width is scaled by the transformation's largest
-  scale.
-* **Paints** are colours or gradients (`Raster.Paint`, linear or radial, interpolated in linear
-  light); a gradient is written to SVG with stops sampled so that SVG's own interpolation shows
-  the same colours (`Raster.gradientNode`).
+* **Transformations** are applied to the geometry when the drawing is written. The output has no
+  `transform` attributes (except the rotation of SVG text). Thus every renderer, PILean's own
+  included, draws it the same way. A stroke's width is scaled by the transformation's largest scale.
+* **Paints** are colors or gradients (`Raster.Paint`, linear or radial, interpolated in linear
+  light). A gradient is written to SVG with stops sampled so that SVG's own interpolation shows the
+  same colors (`Raster.gradientNode`).
 * **Clips** are paths, transformed with their group and written as `clipPath` elements.
-* **Text** is a placeholder the output resolves: SVG text in the style's font family
-  (`TextMode.native`), or shapes from a `TextEngine` (`TextMode.shapes`), which is how text
-  reaches images. Its position is its anchor point on the baseline.
+* **Text** is a placeholder that the output resolves. It becomes SVG text in the style's font family
+  (`TextMode.native`), or shapes from a `TextEngine` (`TextMode.shapes`), which is how text reaches
+  images. Its position is its anchor point on the baseline.
 * Ids of clips and gradients are numbered in drawing order, so the output is deterministic.
 * **Metadata** (`ShapeInfo`, `Shape.tagged`): an accessible title and description, CSS classes, a
-  stable id and the name of a Lean declaration, attached to a shape. SVG writes them as a `g`
-  with `id`, `class` and `data-lean-decl` attributes and `title` and `desc` children; an image
-  draws the shape alone (the rasteriser skips `title` and `desc`). Ids and classes are reduced to
-  ASCII letters, digits, `_`, `-` and `.`, so that what a caller passes cannot become markup or a
-  link; titles and descriptions are text, escaped by the writer.
+  stable id and the name of a Lean declaration, attached to a shape. SVG writes them as a `g` with
+  `id`, `class` and `data-lean-decl` attributes and `title` and `desc` children. An image draws the
+  shape alone (the rasterizer skips `title` and `desc`). Ids and classes are reduced to ASCII
+  letters, digits, `_`, `-` and `.`, so that what a caller passes cannot become markup or a link.
+  Titles and descriptions are text, escaped by the writer.
 
 ## Main definitions
 
@@ -45,7 +43,7 @@ open PILean Svg
 
 /-- How a shape is filled. -/
 inductive Fill where
-  /-- A colour. -/
+  /-- A color. -/
   | solid (c : Rgba)
   /-- A gradient. -/
   | paint (p : Raster.Paint)
@@ -53,7 +51,7 @@ inductive Fill where
 
 /-- How a shape's outline is stroked. -/
 structure Line where
-  /-- The colour. -/
+  /-- The color. -/
   ink : Rgba
   /-- The width. -/
   width : Float := 1
@@ -65,9 +63,9 @@ structure Line where
   dash : Array Float := #[]
   deriving Inhabited
 
-/-- Metadata of a shape, all optional (empty strings are left out): an accessible title and
-description, CSS classes separated by spaces, a stable id, and the name of the Lean declaration
-the shape shows. -/
+/-- Metadata of a shape, all optional (empty strings are left out). It has an accessible title and
+description, CSS classes separated by spaces, and a stable id. It also has the name of the Lean
+declaration that the shape shows. -/
 structure ShapeInfo where
   /-- The accessible name, written as a `title` child. -/
   title : String := ""
@@ -86,7 +84,7 @@ def ShapeInfo.isEmpty (i : ShapeInfo) : Bool :=
   i.title.isEmpty && i.description.isEmpty && i.cssClass.isEmpty && i.id.isEmpty &&
     i.leanDecl.isEmpty
 
-/-- The metadata of `j` where it has a field, else that of `i`; classes are joined. -/
+/-- The metadata of `j` where it has a field, else that of `i`. Classes are joined. -/
 def ShapeInfo.merge (i j : ShapeInfo) : ShapeInfo where
   title := if j.title.isEmpty then i.title else j.title
   description := if j.description.isEmpty then i.description else j.description
@@ -102,8 +100,8 @@ def safeToken (s : String) : String :=
     else '_'
 
 /-- The attributes and children of the metadata in SVG: `id`, `class` (each class through
-`safeToken`) and `data-lean-decl`, and the `title` and `desc` elements; empty fields are left
-out. -/
+`safeToken`) and `data-lean-decl`, and the `title` and `desc` elements. Empty fields are left out.
+-/
 def ShapeInfo.svgParts (i : ShapeInfo) : Array (String × String) × Array Svg.Node :=
   let classes := (i.cssClass.split (· == ' ')).toList.map (·.toString) |>.filter (!·.isEmpty)
   let attrs := (if i.id.isEmpty then #[] else #[("id", safeToken i.id)]) ++
@@ -118,8 +116,8 @@ inductive Shape where
   /-- A path with an optional fill and stroke, at an opacity. -/
   | path (p : Path) (fill : Option Fill := none) (line : Option Line := none)
       (opacity : Float := 1)
-  /-- A line of text: its anchor point on the baseline, size, colour, anchor, weight (1 is
-  regular) and rotation (radians, clockwise on screen, about the anchor point). -/
+  /-- A line of text: its anchor point on the baseline, size, color, anchor, weight (1 is regular)
+  and rotation. The rotation is in radians, clockwise on screen, about the anchor point. -/
   | text (s : String) (at_ : Point) (size : Float) (ink : Rgba) (anchor : Anchor := .start)
       (weight : Float := 1) (rotation : Float := 0)
   /-- Shapes drawn together under a transformation, at an opacity, clipped to a path (in the
@@ -138,8 +136,8 @@ inductive TextMode where
   /-- Shapes from a text engine. -/
   | shapes (engine : TextEngine)
 
-/-- How an SVG document writes the text of `engine`: as `text` elements in `family`, unless the
-caller asks for `outlines` or the engine's strings are not plain text (`TextEngine.native`). -/
+/-- How an SVG document writes the text of `engine`. It writes `text` elements in `family`, unless
+the caller asks for `outlines` or the engine's strings are not plain text (`TextEngine.native`). -/
 def TextMode.forSvg (engine : TextEngine) (family : String) (outlines : Bool := false) :
     TextMode :=
   if outlines || !engine.native then .shapes engine else .native family
@@ -254,8 +252,8 @@ def Shape.toSvg (s : Shape) (width height : Float) (family : String)
     | some e => .shapes e
     | none => .native family))
 
-/-- A shape drawn as an RGBA image of `w × h` pixels on `bg`, text as shapes from `engine`,
-composited in `space` (linear light, or sRGB as browsers composite SVG). -/
+/-- A shape drawn as an RGBA image of `w × h` pixels on `bg`, with text as shapes from `engine`. It
+is composited in `space` (linear light, or sRGB as browsers composite SVG). -/
 def Shape.toImage (s : Shape) (w h : Nat) (engine : TextEngine) (bg : Rgba := ⟨0, 0, 0, 0⟩)
     (space : Raster.Space := .linear) : Image :=
   (Raster.Svg.rasterize w h (s.render (.shapes engine)) bg space).toImage .rgba

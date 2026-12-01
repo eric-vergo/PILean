@@ -6,34 +6,34 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Network simplex
 
-The network simplex method of Gansner, Koutsofios, North and Vo for ranking the nodes of a
-directed graph: integer ranks in which every edge `u → v` is at least `minlen` long
-(`rank v - rank u ≥ minlen`) and the total weighted length is least. With length `1` and weight
-`1` this is the layer assignment that minimises the total span of the edges (`simplexLayers`);
-with other lengths and weights it assigns coordinates (`simplexBreadth` in
-`PILean.Graph.Coordinates`). The graph need not be connected (`simplexSolve` solves each
-component), and the start must be feasible.
+The network simplex method of Gansner, Koutsofios, North and Vo for ranking the nodes of a directed
+graph. It gives integer ranks in which every edge `u → v` is at least `minlen` long
+(`rank v - rank u ≥ minlen`) and the total weighted length is least. With length `1` and weight `1`,
+this is the layer assignment that minimizes the total span of the edges (`simplexLayers`). With
+other lengths and weights, it assigns coordinates (`simplexBreadth` in `PILean.Graph.Coordinates`).
+The graph does not have to be connected (`simplexSolve` solves each component). The start must be
+feasible.
 
 * A start is turned into a *feasible tree* (`simplexComponent`): a spanning tree of tight edges
-  (edges of exactly their least length). The tight edges give a forest; its components are
-  joined smallest first, each moved by the least slack of an edge that leaves it, so that a node
-  moves `O(log V)` times.
-* The *cut value* of a tree edge is the weight of the edges that cross the cut it defines in its
-  own direction minus those that cross against it. A tree edge with a negative cut value can be
-  exchanged for the non-tree edge of least slack that crosses the cut against it, and the total
-  weighted length does not grow; the edge of the most negative cut value leaves.
-* The cut values come from sums over the subtrees (`simplexWalk`) once, and are then updated
-  along the cycle of each exchange by the rule of the paper. The smaller side of the cut is
-  searched for the entering edge and moved.
-* The leaving edge is the most negative of the tree edges with a negative cut value, or, with
-  `pricing` set, the most negative of the next `pricing` such edges from where the last search
-  stopped (partial pricing, which makes an exchange cheaper at the cost of more of them).
+  (edges of exactly their least length). The tight edges give a forest. Its components are joined
+  smallest first, each moved by the least slack of an edge that leaves it. Thus a node moves
+  `O(log V)` times.
+* A tree edge defines a cut. Its *cut value* is the weight of the edges that cross this cut in the
+  tree edge's direction, minus those that cross against it. A tree edge with a negative cut value
+  can be exchanged for the non-tree edge of least slack that crosses the cut against it. Then the
+  total weighted length does not grow. The edge of the most negative cut value leaves.
+* The cut values come from sums over the subtrees (`simplexWalk`) once. Then they are updated along
+  the cycle of each exchange by the rule of the paper. The smaller side of the cut is searched for
+  the entering edge and moved.
+* The leaving edge is the most negative of the tree edges with a negative cut value. With `pricing`
+  set, it is the most negative of the next `pricing` such edges from where the last search stopped.
+  This partial pricing makes an exchange cheaper, at the cost of more exchanges.
 
-The number of exchanges is bounded (`rounds V + 50`, and by a budget of work): when a bound is
-reached, the ranks found so far, which are feasible and no worse than the start, are returned.
-Each component is shifted so that its least rank is `0`. Ties are decided by node and edge
-numbers, so the result is deterministic. Work: `O(E log V)` for the feasible tree and `O(V + E)`
-per exchange at worst, usually the smaller side of a cut.
+The number of exchanges is bounded (`rounds V + 50`, and by a budget of work). When a bound is
+reached, the ranks found so far are returned. These ranks are feasible and no worse than the start.
+Each component is shifted so that its least rank is `0`. Ties are decided by node and edge numbers,
+so the result is deterministic. Work: `O(E log V)` for the feasible tree, and `O(V + E)` per
+exchange at worst, usually the smaller side of a cut.
 
 ## References
 
@@ -53,9 +53,9 @@ structure SimplexWalk where
   the weight of those into it. -/
   net : Array Int
 
-/-- A depth-first walk of the tree of edges `tadj` (adjacency by edge number, `tails` and `heads`
-the ends of the edges, `deg` the weighted out-degree minus in-degree of every node) over `m`
-nodes, with the subtree sums. The walk stops after `2 m + 2` steps, so it ends even on a
+/-- A depth-first walk of the tree of edges `tadj` over `m` nodes, with the subtree sums. `tadj` is
+the adjacency by edge number. `tails` and `heads` are the ends of the edges. `deg` is the weighted
+out-degree minus in-degree of every node. The walk stops after `2 m + 2` steps, so it ends even on a
 malformed tree. -/
 def simplexWalk (m : Nat) (tadj : Array (Array Nat)) (tails heads : Array Nat)
     (deg : Array Int) : SimplexWalk := Id.run do
@@ -121,12 +121,12 @@ def heapPop (h : Array Nat) : Option Nat × Array Nat := Id.run do
       i := m
     return (some top, h)
 
-/-- The ranks of a connected graph of `m` nodes and the edges `tails[k] → heads[k]` (each of
-length at least `minlen[k]`, and weight `weight[k] ≥ 0`) that minimise the total weighted length,
-from feasible ranks `start`, and the number of exchanges made. The result is shifted so that the
-least rank is `0`, and every edge still has its length. Runs at most `rounds m + 50` exchanges,
-and at most `budget / (m + e) + 1` where `e` is the number of
-edges (each exchange costs `O(m + e)` at worst, usually the smaller side of a cut). -/
+/-- The ranks of a connected graph of `m` nodes and the edges `tails[k] → heads[k]` that minimize
+the total weighted length, and the number of exchanges made. Each edge has length at least
+`minlen[k]` and weight `weight[k] ≥ 0`. The search starts from feasible ranks `start`. The result is
+shifted so that the least rank is `0`, and every edge still has its length. It runs at most
+`rounds m + 50` exchanges, and at most `budget / (m + e) + 1`, where `e` is the number of edges.
+Each exchange costs `O(m + e)` at worst, usually the smaller side of a cut. -/
 def simplexComponent (m : Nat) (tails heads : Array Nat) (minlen weight : Array Int)
     (start : Array Int) (rounds : Nat := 8) (budget : Nat := 1000000000000)
     (pricing : Nat := 1000000000) : Array Int × Nat :=
@@ -381,11 +381,11 @@ def simplexComponent (m : Nat) (tails heads : Array Nat) (minlen weight : Array 
   let low := rank.foldl min (rank.getD 0 0)
   return (rank.map (· - low), pivots)
 
-/-- The ranks of `n` nodes for the edges `tails[k] → heads[k]` (node numbers below `n`) of length
-at least `minlen[k]` and weight `weight[k]`, from feasible ranks `start`, minimising the total
-weighted length: each connected component is solved by `simplexComponent` and put at rank `0` at
-its least. Nodes without edges get `0`. Returns the ranks and the largest number of exchanges
-made in one component. -/
+/-- The ranks of `n` nodes for the edges `tails[k] → heads[k]` (node numbers below `n`) that
+minimize the total weighted length. Each edge has length at least `minlen[k]` and weight
+`weight[k]`. The search starts from feasible ranks `start`. `simplexComponent` solves each connected
+component and puts it at rank `0` at its least. Nodes without edges get `0`. Returns the ranks and
+the largest number of exchanges made in one component. -/
 def simplexSolve (n : Nat) (tails heads : Array Nat) (minlen weight : Array Int)
     (start : Array Int) (rounds : Nat := 8) (budget : Nat := 1000000000000)
     (pricing : Nat := 1000000000) : Array Int × Nat :=
@@ -449,10 +449,11 @@ def simplexSolve (n : Nat) (tails heads : Array Nat) (minlen weight : Array Int)
         for v in c do out := out.setIfInBounds v (start.getD v 0)
   return (out, most)
 
-/-- The layers of the `n` nodes for the acyclic edges `es` (pairs of node numbers below `n`,
-each with a larger layer for its target) from feasible layers `start`: the total span of the
-edges is minimal (`simplexSolve` with length `1` and weight `1`) when the work `budget` allows
-(otherwise the best layers found within it), each component with its top at layer `0`. -/
+/-- The layers of the `n` nodes for the acyclic edges `es`, from feasible layers `start`. The edges
+are pairs of node numbers below `n`, each with a larger layer for its target. The total span of the
+edges is minimal (`simplexSolve` with length `1` and weight `1`) when the work `budget` allows.
+Otherwise the result is the best layers found within the budget. Each component has its top at layer
+`0`. -/
 def simplexLayers (n : Nat) (es : List (Nat × Nat)) (start : Array Nat)
     (budget : Nat := 100000000) : Array Nat :=
   let ea := es.toArray

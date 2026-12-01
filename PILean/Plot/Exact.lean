@@ -14,29 +14,30 @@ exists:
 * **Function plots.** `Series.ofExact label f lo hi n` plots an exact function `f : Rat → Rat` on
   the grid of `n + 1` points `lo + k (hi - lo) / n` (`Exact.grid`). The exact samples are
   `Exact.samples f lo hi n`.
-* **Data plots.** `Series.ofSamples` plots a list of exact points, `Series.ofIntPoints` a list of
-  integer pairs; the list is plotted point for point.
+* **Data plots.** `Series.ofSamples` plots a list of exact points, and `Series.ofIntPoints` plots a
+  list of integer pairs. The list is plotted point for point.
 
-Floating point begins at `Exact.toFloat`: `Exact.toPoint` converts one exact sample to a data
-point, and the series holds exactly the converted samples, in order (`ofExact_points`,
-`ofSamples_points`). What the drawing code does with them is stated by
-`drawSeries_line_unmarked` and `drawSeries_scatter` (a polyline through the points that have a
-position, a marker at each one) and, for the series built here, `ofExact_draw`,
-`ofSamples_draw` and `scatterOfSamples_draw`: when every converted sample has a position on the
-panel (`PanelLayout.pos`), the picture is one polyline through the pixels of exactly the samples
-(or one marker at each), in order.
+Floating point begins at `Exact.toFloat`. `Exact.toPoint` converts one exact sample to a data point.
+The series holds exactly the converted samples, in order (`ofExact_points`, `ofSamples_points`).
+These theorems state what the drawing code does with them:
+
+* `drawSeries_line_unmarked` and `drawSeries_scatter`: a polyline through the points that have a
+  position, or a marker at each one.
+* for the series built here, `ofExact_draw`, `ofSamples_draw` and `scatterOfSamples_draw`. Suppose
+  that every converted sample has a position on the panel (`PanelLayout.pos`). Then the picture is
+  one polyline through the pixels of exactly the samples (or one marker at each), in order.
 
 ## What is proved and what is tested
 
-* Proved: the samples are the grid with the values of `f`; the series' points are the samples
-  converted one by one; the drawing, given positions, is the polyline (the markers) through the
-  positions of exactly those points. The theorem `PILean.Plot.runs_map_some` and its companions
-  are about the function that breaks a polyline (`polylinesWith`), which `PanelLayout.polylines`
-  calls.
+* Proved: the samples are the grid with the values of `f`. The series' points are the samples
+  converted one by one. The drawing, given positions, is the polyline (the markers) through the
+  positions of exactly those points. The theorem `PILean.Plot.runs_map_some` and its companions are
+  about the function that breaks a polyline (`polylinesWith`), which `PanelLayout.polylines` calls.
 * Tested, not proved: the position function itself (`PanelLayout.toPx`, floating-point scales,
-  clamping), the rasteriser, and how near `Exact.toFloat` is to the rational number (the correctly
-  rounded quotient when numerator and denominator have at most 53 significant bits, as in the
-  tests, if the platform's conversions and division round as IEEE 754 says).
+  clamping), the rasterizer, and how near `Exact.toFloat` is to the rational number. On this last
+  item: `Exact.toFloat` gives the correctly rounded quotient when numerator and denominator have at
+  most 53 significant bits, as in the tests. This holds if the platform's conversions and division
+  round as IEEE 754 says.
 * `Series.function`, the adaptive sampler for `Float → Float`, is unchanged: its guarantee is
   weaker (it is tested for refinement, poles and jumps, not proved).
 

@@ -9,16 +9,16 @@ import PILean.Text.LetteringSymbols
 /-!
 # Lettering glyph data: superscripts, subscripts and composed signs
 
-The superscript and subscript digits, signs and letters of the built-in single-stroke typeface,
-and the vulgar fractions, the ordinal indicators and the trade mark sign, all generated from the
-regular designs: the strokes are scaled to `0.62` and moved, and the stroke width stays the same,
-so the small forms are heavier in proportion and stay legible at small sizes.
+The superscript and subscript digits, signs and letters of the built-in single-stroke typeface, and
+the vulgar fractions, the ordinal indicators and the trade mark sign. All are generated from the
+regular designs. The strokes are scaled to `0.62` and moved, and the stroke width stays the same.
+Thus the small forms are heavier in proportion and stay legible at small sizes.
 
 ## Main definitions
 
-* `Lettering.superscripts`: `⁰ … ⁹ ⁺ ⁻ ⁼ ⁽ ⁾` and the raised letters; their ink lies between about
+* `Lettering.superscripts`: `⁰ … ⁹ ⁺ ⁻ ⁼ ⁽ ⁾` and the raised letters. Their ink lies between about
   `110` units and the cap height.
-* `Lettering.subscripts`: `₀ … ₉ ₊ ₋ ₌ ₍ ₎` and the lowered letters; their ink lies around the
+* `Lettering.subscripts`: `₀ … ₉ ₊ ₋ ₌ ₍ ₎` and the lowered letters. Their ink lies around the
   baseline and below `380` units.
 * `Lettering.composed`: `¹ ² ³ ¼ ½ ¾ ª º ™`.
 -/
@@ -30,10 +30,10 @@ open Piece
 /-- The scale of the script forms. -/
 def scriptScale : Float := 0.62
 
-/-- The upward shift of the centre lines of the superscripts. -/
+/-- The upward shift of the center lines of the superscripts. -/
 def superShift : Float := 250
 
-/-- The shift (downward, so negative) of the centre lines of the subscripts. -/
+/-- The shift (downward, so negative) of the center lines of the subscripts. -/
 def subShift : Float := -100
 
 /-- The design of a character that the scripts are drawn from: a digit, a sign, a Latin or a

@@ -8,9 +8,9 @@ import PILean.Text.LetteringLower
 /-!
 # Lettering glyph data: Greek
 
-The designs of the Greek alphabet of the built-in single-stroke typeface (the glyph shapes are
-the authors' own design): the capitals and small letters, the final sigma and the variant forms
-`ϑ ϕ ϵ ϱ ϖ`. Capitals that look like Latin capitals use the Latin design.
+The designs of the Greek alphabet of the built-in single-stroke typeface: the capitals and small
+letters, the final sigma and the variant forms `ϑ ϕ ϵ ϱ ϖ`. The glyph shapes are the authors' own
+design. Capitals that look like Latin capitals use the Latin design.
 
 ## Main definitions
 

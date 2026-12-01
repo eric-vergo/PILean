@@ -6,12 +6,17 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # A small bounded JSON reader and writer
 
-For the manifests of `pilean-build`: objects, arrays, strings, non-negative integers, booleans
-and `null`. The reader treats its input as untrusted: the input is at most `maxJsonInput` bytes,
-nesting is at most `maxJsonDepth`, an object has at most `maxJsonMembers` members and an array at
-most `maxJsonItems` elements, strings are at most `maxJsonString` bytes, numbers have at most 15
-digits and no fraction or exponent, and anything after the value is an error. All loops are
-bounded by the input's length.
+For the manifests of `pilean-build`: objects, arrays, strings, non-negative integers, booleans and
+`null`. The reader treats its input as untrusted:
+
+* the input is at most `maxJsonInput` bytes
+* nesting is at most `maxJsonDepth`
+* an object has at most `maxJsonMembers` members, and an array at most `maxJsonItems` elements
+* strings are at most `maxJsonString` bytes
+* numbers have at most 15 digits and no fraction or exponent
+* anything after the value is an error.
+
+All loops are bounded by the input's length.
 -/
 
 namespace PILean.Trust
@@ -31,7 +36,7 @@ def maxJsonMembers : Nat := 64
 /-- The longest string read, in bytes. -/
 def maxJsonString : Nat := 65536
 
-/-- A JSON value; numbers are non-negative integers. -/
+/-- A JSON value. Numbers are non-negative integers. -/
 inductive Json where
   /-- `null`. -/
   | null
@@ -91,8 +96,9 @@ def hexVal? (b : UInt8) : Option Nat :=
   else if 65 ≤ b && b ≤ 70 then some (b.toNat - 55)
   else none
 
-/-- Reads a string whose opening quote is at the position; escapes `\" \\ \/ \b \f \n \r \t`
-and `\uXXXX` (a surrogate pair is read as one character; a lone surrogate is an error). -/
+/-- Reads a string whose opening quote is at the position. It reads the escapes
+`\" \\ \/ \b \f \n \r \t` and `\uXXXX`. A surrogate pair is read as one character, and a lone
+surrogate is an error. -/
 def Reader.string (r : Reader) : Except String (String × Reader) := do
   if r.d[r.pos]? != some 34 then throw "a string was expected"
   let mut i := r.pos + 1
@@ -208,7 +214,7 @@ def Reader.value : Nat → Reader → Except String (Json × Reader)
       throw "the object is not closed"
     else throw "unexpected character"
 
-/-- Reads a whole JSON text (see the module docstring for the limits); a failure is a message. -/
+/-- Reads a whole JSON text (see the module docstring for the limits). A failure is a message. -/
 def parse (d : ByteArray) : Except String Json := do
   if d.size > maxJsonInput then throw "the input is too large"
   let (v, r) ← Reader.value maxJsonDepth { d, pos := 0 }

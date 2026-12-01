@@ -21,31 +21,31 @@ Huffman blocks, with LZ77 matches found through hash chains.
 
 ## Implementation notes
 
-* The output is a function of the input bytes and the level alone: there is no randomness and no
+* The output is a function of the input bytes and the level alone. There is no randomness and no
   dependence on the iteration order of a hash map.
-* Levels: `0` writes stored blocks only. Levels `1` to `9` find matches in a hash chain over
-  3-byte prefixes in the 32 KiB window; `lzParams` gives the chain length limit, the match length
-  at which the search stops and whether matching is lazy (a match is deferred by one byte when
-  the next position has a longer one). Level `6` is the default.
-* Matches are found in the whole input (blocks do not restart the window). Every block holds at
-  most `blockSymbols` literals and matches. For each block the exact bit cost of the stored,
-  the fixed and the dynamic form is computed, and the smallest is written (a tie goes to the
-  fixed form, then to the dynamic form).
+* Levels: `0` writes stored blocks only. Levels `1` to `9` find matches in a hash chain over 3-byte
+  prefixes in the 32 KiB window. `lzParams` gives the chain length limit, the match length at which
+  the search stops, and whether matching is lazy. Lazy matching defers a match by one byte when the
+  next position has a longer one. Level `6` is the default.
+* Matches are found in the whole input (blocks do not restart the window). Every block holds at most
+  `blockSymbols` literals and matches. For each block, the exact bit cost of the stored, the fixed
+  and the dynamic form is computed, and the smallest is written. A tie goes to the fixed form, then
+  to the dynamic form.
 * Huffman lengths are built with the two-queue method on symbols sorted by (frequency, symbol),
-  which is deterministic. When a length exceeds the limit (15, or 7 for the code-length
-  alphabet), every frequency is replaced by `(f + 1) / 2` and the code is rebuilt; this repeats
-  until the lengths fit (at the latest when all used symbols have frequency 1, where the tree is
-  balanced). An alphabet with fewer than two used symbols gets dummy symbols (the first unused
-  ones) so that the code is complete.
-* The two header bytes are `0x78` and a flag byte whose level field (0 fastest, 1 fast, 2
-  default, 3 maximum) follows the level and whose check bits make the pair a multiple of 31.
+  which is deterministic. When a length is more than the limit (15, or 7 for the code-length
+  alphabet), every frequency is replaced by `(f + 1) / 2`. Then the code is rebuilt. This repeats
+  until the lengths fit. At the latest, they fit when all used symbols have frequency 1, where the
+  tree is balanced. An alphabet with fewer than two used symbols gets dummy symbols (the first
+  unused ones) so that the code is complete.
+* The two header bytes are `0x78` and a flag byte. The level field of the flag byte (0 fastest, 1
+  fast, 2 default, 3 maximum) follows the level. Its check bits make the pair a multiple of 31.
 * An empty input is a single final fixed block holding only the end-of-block symbol.
 
 ## References
 
 * RFC 1950, ZLIB Compressed Data Format Specification version 3.3.
 * RFC 1951, DEFLATE Compressed Data Format Specification version 1.3.
-* Written from the published specifications; no existing implementation was consulted or copied.
+* Written from the published specifications. No existing implementation was consulted or copied.
 -/
 
 namespace PILean.Png
@@ -130,8 +130,8 @@ def rawHuffman (freq : Array Nat) : Array Nat := Id.run do
   return lens
 
 /-- Huffman code lengths for the frequencies `freq` (an alphabet of at least two symbols), none
-longer than `maxLen`. Fewer than two used symbols are completed with dummy symbols; the result
-is always a complete prefix code. -/
+longer than `maxLen`. Fewer than two used symbols are completed with dummy symbols. The result is
+always a complete prefix code. -/
 def huffLengths (freq : Array Nat) (maxLen : Nat) : Array Nat := Id.run do
   let n := freq.size
   let mut f := freq
@@ -157,9 +157,9 @@ def reverseBits (code len : Nat) : Nat := Id.run do
     c := c >>> 1
   return r
 
-/-- The canonical Huffman codes (RFC 1951 section 3.2.2) of the code lengths `lens`, each with
-its bits reversed so that it can be written least significant bit first. Symbols of length 0
-get code 0. -/
+/-- The canonical Huffman codes (RFC 1951 section 3.2.2) of the code lengths `lens`. Each code has
+its bits reversed so that it can be written least significant bit first. Symbols of length 0 get
+code 0. -/
 def canonicalCodes (lens : Array Nat) : Array Nat := Id.run do
   let mut blCount : Array Nat := Array.replicate 17 0
   for l in lens do
@@ -196,8 +196,11 @@ structure ClItem where
   /-- The number of extra bits. -/
   extraBits : Nat
 
-/-- Run-length codes a sequence of code lengths with the symbols 16 (repeat the previous length
-3 to 6 times), 17 (3 to 10 zeros) and 18 (11 to 138 zeros), greedily from the left. -/
+/-- Run-length codes a sequence of code lengths, greedily from the left, with these symbols:
+
+* 16: repeat the previous length 3 to 6 times
+* 17: 3 to 10 zeros
+* 18: 11 to 138 zeros. -/
 def rleLengths (ls : Array Nat) : Array ClItem := Id.run do
   let mut items : Array ClItem := #[]
   let n := ls.size
@@ -247,7 +250,7 @@ structure LzParams where
   /-- Whether a match is deferred when the next position has a longer one. -/
   lazy : Bool
 
-/-- The search parameters of a level (`1 … 9`; larger values behave as 9). -/
+/-- The search parameters of a level (`1 … 9`). Larger values behave as 9. -/
 def lzParams (level : Nat) : LzParams :=
   match level with
   | 0 | 1 => ⟨4, 16, false⟩
@@ -265,9 +268,9 @@ def lzParams (level : Nat) : LzParams :=
   let v := (byteAt d i).toNat <<< 16 ||| (byteAt d (i + 1)).toNat <<< 8 ||| (byteAt d (i + 2)).toNat
   ((v * 2654435761) &&& 0xFFFFFFFF) >>> 17
 
-/-- Records position `i` in the hash tables (`head` maps a hash to the latest position plus one,
-0 for none; `prev` links a position, modulo the window, to the previous one with the same hash);
-nothing is recorded within two bytes of the end. -/
+/-- Records position `i` in the hash tables. `head` maps a hash to the latest position plus one, or
+0 for none. `prev` links a position, modulo the window, to the previous one with the same hash.
+Nothing is recorded within two bytes of the end. -/
 @[inline] def insertPos (head prev : Array Nat) (d : ByteArray) (i : Nat) :
     Array Nat × Array Nat :=
   if i + 3 ≤ d.size then
@@ -283,8 +286,8 @@ def matchLength (d : ByteArray) (a b limit : Nat) : Nat := Id.run do
     if byteAt d (a + k) == byteAt d (b + k) then k := k + 1 else break
   return k
 
-/-- The longest match for position `i` in the chain, as (length, distance); length 0 if none of
-length 3 or more. At most `maxChain` links are followed. -/
+/-- The longest match for position `i` in the chain, as (length, distance). The length is 0 if there
+is no match of length 3 or more. At most `maxChain` links are followed. -/
 def findMatch (d : ByteArray) (head prev : Array Nat) (i : Nat) (p : LzParams) :
     Nat × Nat := Id.run do
   let limit := min maxMatch (d.size - i)
@@ -353,8 +356,8 @@ def storedCost (phase len : Nat) : Nat :=
   let chunks := max 1 ((len + 65534) / 65535)
   3 + (8 - (phase + 3) % 8) % 8 + 32 * chunks + 8 * len + 8 * (chunks - 1)
 
-/-- Writes `data[start, stop)` as stored blocks (at least one block); the last one carries the
-final flag when `final` holds. -/
+/-- Writes `data[start, stop)` as stored blocks (at least one block). The last one carries the final
+flag when `final` holds. -/
 def writeStored (w : BitWriter) (data : ByteArray) (start stop : Nat) (final : Bool) :
     BitWriter := Id.run do
   let mut w := w
@@ -424,8 +427,8 @@ def writeBlock (w : BitWriter) (data : ByteArray) (start stop : Nat) (blk : Bloc
 
 /-! ### The compressor -/
 
-/-- The raw DEFLATE stream of `data` at `level` (`0` stored blocks only, `1 … 9` LZ77 with
-Huffman coding; levels above 9 act as 9). -/
+/-- The raw DEFLATE stream of `data` at `level`: `0` gives stored blocks only, and `1 … 9` give LZ77
+with Huffman coding. Levels above 9 act as 9. -/
 def deflate (data : ByteArray) (level : Nat := 6) : ByteArray := Id.run do
   if level == 0 then
     return (writeStored {} data 0 data.size true).align.out
@@ -460,8 +463,8 @@ def deflate (data : ByteArray) (level : Nat := 6) : ByteArray := Id.run do
   w := writeBlock w data blockStart n blk true
   return w.align.out
 
-/-- The two zlib header bytes for a level: `CMF = 0x78` (deflate, 32 KiB window) and `FLG` with
-the level field and the check bits (no preset dictionary). -/
+/-- The two zlib header bytes for a level. These are `CMF = 0x78` (deflate, 32 KiB window), and
+`FLG` with the level field and the check bits (no preset dictionary). -/
 def zlibHeader (level : Nat) : UInt8 × UInt8 :=
   let flevel := if level ≤ 1 then 0 else if level ≤ 5 then 1 else if level == 6 then 2 else 3
   let base := 0x7800 + flevel * 64

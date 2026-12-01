@@ -10,20 +10,21 @@ The secure hash algorithm SHA-256 over byte arrays, written from FIPS 180-4.
 
 ## Main definitions
 
-* `Sha256.pad`: the padded message of section 5.1.1: the message, a `0x80` byte, zero bytes, and
-  the message length in bits as a 64-bit big-endian number, in a multiple of 64 bytes.
+* `Sha256.pad`: the padded message of section 5.1.1. It is the message, a `0x80` byte, zero bytes,
+  and the message length in bits as a 64-bit big-endian number. Its length is a multiple of 64
+  bytes.
 * `Sha256.hash`: the 32-byte digest of a byte array.
 * `Sha256.hashString`: the digest of the UTF-8 bytes of a string.
 * `Sha256.hex`: bytes as lowercase hexadecimal text.
 
 ## Implementation notes
 
-* The compression function works on `UInt32` words with the message schedule in one reused
-  array of 64 words, so no list is built per byte; a 10 MB message takes a few seconds.
-* The length field holds the length in bits modulo `2 ^ 64`, as the specification defines it for
+* The compression function works on `UInt32` words with the message schedule in one reused array of
+  64 words. Thus no list is built per byte. A 10 MB message takes a few seconds.
+* The length field holds the length in bits modulo `2 ^ 64`. The specification defines it so for
   messages of fewer than `2 ^ 64` bits (no message here is larger).
-* The facts about the padded length and the digest size are in `PILean/Trust/Sha256Proofs.lean`;
-  the digests are tested against the published vectors in `PILeanTest/Trust.lean`.
+* The facts about the padded length and the digest size are in `PILean/Trust/Sha256Proofs.lean`. The
+  digests are tested against the published vectors in `PILeanTest/Trust.lean`.
 
 ## References
 

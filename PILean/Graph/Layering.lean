@@ -8,24 +8,30 @@ import PILean.Sort
 /-!
 # Cycle removal and layer assignment
 
-The first two phases of the layered layout (Sugiyama, Tagawa and Toda; Gansner et al.):
+The first two phases of the layered layout (Sugiyama, Tagawa and Toda, and Gansner et al.):
 
 * **Cycle removal** (`elsPositions`): the greedy heuristic of Eades, Lin and Smyth for a small
-  feedback arc set. It orders the nodes so that few edges point backwards; an edge is reversed
-  (for layout only) when it does. Work: `O(V + E)` plus one `O(V)` scan for each time no node is
-  a source or sink, so at most `O(V² + E)`; the loop runs at most `3 V + 2` times.
-* **Layer assignment** (`assignLayers`): the layers that minimise the total span of the edges,
-  found by network simplex (`PILean.Graph.Simplex`, Gansner et al.) from the longest-path
-  layering, then `balanceLayers`: two passes that move nodes between the layers their neighbours
-  leave free to even out the layers without lengthening any edge, then `fixLayers` once more.
-  Work: `O(E log V)` for the start of the simplex, `O(V + E)` per exchange at worst (at most
-  `8 V + 50` exchanges), and `O(V (log V + L) + E)` for each balancing pass.
+  feedback arc set. It orders the nodes so that few edges point backwards. An edge that points
+  backwards is reversed (for layout only). Work: `O(V + E)`, plus one `O(V)` scan for each time that
+  no node is a source or sink. Thus the work is at most `O(V² + E)`. The loop runs at most `3 V + 2`
+  times.
+* **Layer assignment** (`assignLayers`): these steps give the layers.
 
-The edges are first oriented by the order of the nodes (`orient`: a pair `(u, v)` stays when `u`
-comes before `v`, else it is turned) and sorted by the order of their source (`acyclicEdges`).
-Relaxing the edges in that order (`fixLayers`) gives every edge `layer src < layer dst`, whatever
-layers it starts from, so that the final relaxation makes the layering valid whatever the simplex
-returned: `PILean.Graph.Proofs` proves this for the function the layout calls.
+  1. Network simplex (`PILean.Graph.Simplex`, Gansner et al.) finds the layers that minimize the
+     total span of the edges. It starts from the longest-path layering.
+  2. `balanceLayers` does two passes. They move nodes between the layers that their neighbors leave
+     free, to even out the layers without lengthening any edge.
+  3. `fixLayers` relaxes the edges once more.
+
+  Work: `O(E log V)` for the start of the simplex, and `O(V + E)` per exchange at worst (at most
+  `8 V + 50` exchanges). Each balancing pass costs `O(V (log V + L) + E)`.
+
+The edges are first oriented by the order of the nodes (`orient`). A pair `(u, v)` stays when `u`
+comes before `v`, else it is turned. Then the edges are sorted by the order of their source
+(`acyclicEdges`). Relaxation of the edges in that order (`fixLayers`) gives every edge
+`layer src < layer dst`, whatever layers it starts from. Thus the final relaxation makes the
+layering valid whatever the simplex returned. `PILean.Graph.Proofs` proves this for the function
+that the layout calls.
 
 ## References
 
@@ -39,11 +45,15 @@ returned: `PILean.Graph.Proofs` proves this for the function the layout calls.
 
 namespace PILean.Graph
 
-/-- The position of every node in the order of the Eades–Lin–Smyth heuristic for the edges
-`edges` (pairs of node numbers below `n`; loops and out-of-range pairs are ignored): sinks go to
-the end, sources to the front, and when neither exists the node with the largest out-degree
-minus in-degree goes to the front. Ties go to the smaller node number, so the result is
-deterministic. The result is a permutation of `0, …, n - 1`. -/
+/-- The position of every node in the order of the Eades–Lin–Smyth heuristic for the edges `edges`.
+The edges are pairs of node numbers below `n`. Loops and out-of-range pairs are ignored. The order
+follows these rules:
+
+* Sinks go to the end, and sources to the front.
+* When neither exists, the node with the largest out-degree minus in-degree goes to the front.
+* Ties go to the smaller node number, so the result is deterministic.
+
+The result is a permutation of `0, …, n - 1`. -/
 def elsPositions (n : Nat) (edges : Array (Nat × Nat)) : Array Nat := Id.run do
   let mut outAdj : Array (Array Nat) := Array.replicate n #[]
   let mut inAdj : Array (Array Nat) := Array.replicate n #[]
@@ -106,8 +116,8 @@ def before (pos : Array Nat) (a b : Nat) : Bool :=
 def orient (pos : Array Nat) (e : Nat × Nat) : Nat × Nat :=
   if before pos e.1 e.2 then e else (e.2, e.1)
 
-/-- The acyclic edges of `edges`: loops dropped, the others oriented by `orient`, and sorted by
-the order of their source (the order in which `fixLayers` has to relax them). -/
+/-- The acyclic edges of `edges`: loops dropped, and the others oriented by `orient`. They are
+sorted by the order of their source (the order in which `fixLayers` must relax them). -/
 def acyclicEdges (pos : Array Nat) (edges : List (Nat × Nat)) : List (Nat × Nat) :=
   ((edges.filter fun e => e.1 != e.2).map (orient pos)).mergeSort
     fun a b => !before pos b.1 a.1
@@ -123,12 +133,16 @@ requires. -/
 def fixLayers (edges : List (Nat × Nat)) (layer : Array Nat) : Array Nat :=
   edges.foldl relax layer
 
-/-- Balancing: `rounds` passes over the nodes (from the top layer down, then from the bottom
-up, alternately), each node moving within the layers its neighbours leave free (below all its
-predecessors, above all its successors): to the lowest one when it has more out-edges than
-in-edges, to the highest when it has more in-edges, and otherwise to the freest layer (fewest
-nodes, the current one on ties). Edges stay pointing downwards and the total of the edges' spans
-never grows. Work: `O(rounds × (V log V + E + V L))` for `L` layers. -/
+/-- Balancing: `rounds` passes over the nodes, alternately from the top layer down and from the
+bottom up. Each node moves within the layers that its neighbors leave free (below all its
+predecessors, above all its successors). It moves to these layers:
+
+* to the lowest one when it has more out-edges than in-edges
+* to the highest when it has more in-edges
+* otherwise to the freest layer (fewest nodes, the current one on ties).
+
+Edges stay pointing downwards, and the total of the edges' spans never grows. Work:
+`O(rounds × (V log V + E + V L))` for `L` layers. -/
 def balanceLayers (n : Nat) (es : List (Nat × Nat)) (layer : Array Nat) (rounds : Nat) :
     Array Nat := Id.run do
   let mut outAdj : Array (Array Nat) := Array.replicate n #[]
@@ -165,12 +179,12 @@ def balanceLayers (n : Nat) (es : List (Nat × Nat)) (layer : Array Nat) (rounds
   return l
 
 /-- Pulls the nodes of each group together across the layers (without the size guard of
-`compactGroups`): `rounds` passes in which every
-node with a group (`group v`, `none` for none) moves, within the layers its neighbours leave free
-(below all its predecessors, above all its successors), as near as it can to the median layer of
-its group. A cluster then spans fewer layers, as Gansner et al. rank a cluster's nodes together.
-Edges stay pointing downwards. A result of the wrong size is replaced by `layer`, which never
-happens. Work: `O(rounds × (V log V + E))`. -/
+`compactGroups`). This takes `rounds` passes. In each pass, every node with a group (`group v`,
+`none` for none) moves within the layers that its neighbors leave free. These are the layers below
+all its predecessors and above all its successors. The node moves as near as it can to the median
+layer of its group. A cluster then spans fewer layers, as Gansner et al. rank a cluster's nodes
+together. Edges stay pointing downwards. A result of the wrong size is replaced by `layer`, which
+never occurs. Work: `O(rounds × (V log V + E))`. -/
 def compactGroupsRaw (n : Nat) (es : List (Nat × Nat)) (group : Array (Option Nat))
     (layer : Array Nat) (rounds : Nat) : Array Nat := Id.run do
   if group.all (·.isNone) then return layer
@@ -206,13 +220,17 @@ def compactGroups (n : Nat) (es : List (Nat × Nat)) (group : Array (Option Nat)
   let r := compactGroupsRaw n es group layer rounds
   if r.size = layer.size then r else layer
 
-/-- The layers network simplex and balancing give, before the final repair of `assignLayers`:
-the layers of `acyclicEdges` of least total span by network simplex (`simplexLayers`) from the
-longest-path layers (within the work `work`), then balanced (`balanceLayers`) and each group's
-nodes pulled together (`compactGroups`, `group` as there); a result of the wrong size is
-replaced by the previous one, which never happens. Every acyclic edge pointing to a larger layer
-here is not proved; the tests check it on their graphs (`fixLayers` leaves these layers
-unchanged). -/
+/-- The layers that network simplex and balancing give, before the final repair of `assignLayers`.
+These steps give them:
+
+1. Network simplex (`simplexLayers`) finds the layers of `acyclicEdges` of least total span, from
+   the longest-path layers (within the work `work`).
+2. The layers are balanced (`balanceLayers`).
+3. Each group's nodes are pulled together (`compactGroups`, with `group` as there).
+
+A result of the wrong size is replaced by the previous one, which never occurs. It is not proved
+that every acyclic edge points to a larger layer here. The tests check it on their graphs
+(`fixLayers` leaves these layers unchanged). -/
 def layersBeforeRepair (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat))
     (work : Nat := 100000000) (group : Array (Option Nat) := #[]) : Array Nat :=
   let es := acyclicEdges pos edges
@@ -221,11 +239,11 @@ def layersBeforeRepair (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat))
   let l1 := compactGroups n es group (balanceLayers n es l0 2) 4
   if l1.size = n then l1 else l0
 
-/-- The layer of each of the `n` nodes for the edges `edges` (pairs of node numbers below `n`)
-and the node order `pos`: `layersBeforeRepair`, relaxed once more with `fixLayers`. The final
-relaxation is what makes every acyclic edge point to a larger layer by proof
-(`PILean.Graph.assignLayers_lt`); on the layers simplex and balancing produce it is expected to
-change nothing, which the tests check rather than prove. -/
+/-- The layer of each of the `n` nodes for the edges `edges` (pairs of node numbers below `n`) and
+the node order `pos`. It is `layersBeforeRepair`, relaxed once more with `fixLayers`. By proof, the
+final relaxation makes every acyclic edge point to a larger layer (`PILean.Graph.assignLayers_lt`).
+On the layers that simplex and balancing produce, the relaxation is expected to change nothing. The
+tests check this, but do not prove it. -/
 def assignLayers (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat))
     (work : Nat := 100000000) (group : Array (Option Nat) := #[]) : Array Nat :=
   fixLayers (acyclicEdges pos edges) (layersBeforeRepair pos n edges work group)

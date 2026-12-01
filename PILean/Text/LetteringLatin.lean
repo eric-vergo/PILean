@@ -9,9 +9,9 @@ import PILean.Text.LetteringLower
 # Lettering glyph data: the Latin-1 letters
 
 The accented letters and the other letters of the Latin-1 block `À`–`ÿ` of the built-in
-single-stroke typeface (the glyph shapes are the authors' own design). An accented letter is the
-base letter with a mark (`Lettering.Mark`) placed above the x-height or the cap height; `ı` stands
-in for `i` under a mark.
+single-stroke typeface. The glyph shapes are the authors' own design. An accented letter is the base
+letter with a mark (`Lettering.Mark`) placed above the x-height or the cap height. Under a mark, `ı`
+takes the place of `i`.
 
 ## Main definitions
 
@@ -53,8 +53,8 @@ def accentedParts : Char → Option (Char × Mark)
   | 'ü' => some ('u', .diaeresis) | 'ý' => some ('y', .acute) | 'ÿ' => some ('y', .diaeresis)
   | _ => none
 
-/-- The base design with the mark above it, centred on the letter's centre lines (the cedilla on
-the centre of the round letters `C` and `c`). -/
+/-- The base design with the mark above it, centered on the letter's center lines. The cedilla is
+centered on the center of the round letters `C` and `c`. -/
 def withMark (base : Char) (m : Mark) : Option Spec :=
   (markBase base).map fun g =>
     let cx := match base, m with

@@ -9,12 +9,19 @@ import PILean.Path
 /-!
 # Graph layouts: the result and what the layouts share
 
-A layout of a graph is a `Layout`: a box for every node, a path (with an arrowhead and a label
-plate) for every edge, a box for every cluster and the size of the picture, all in pixels with
-`y` downwards. The layouts differ in how they find the positions
-(`Graph.layout` in `PILean.Graph.Layered`, `Graph.circularLayout` and `Graph.treeLayout` in
-`PILean.Graph.Simple`); this file holds what they share: the options, node sizes from labels,
-arrowheads, the curve through points, rounded polylines, loops and clipping to node outlines.
+A layout of a graph is a `Layout`. It has a box for every node, a path (with an arrowhead and a
+label plate) for every edge, and a box for every cluster. It also has the size of the picture. All
+are in pixels with `y` downwards. The layouts differ in how they find the positions. `Graph.layout`
+is in `PILean.Graph.Layered`. `Graph.circularLayout` and `Graph.treeLayout` are in
+`PILean.Graph.Simple`. This file holds what they share:
+
+* the options
+* node sizes from labels
+* arrowheads
+* the curve through points
+* rounded polylines
+* loops
+* clipping to node outlines.
 
 ## Main definitions
 
@@ -40,32 +47,36 @@ inductive Routing where
   | spline
   /-- Horizontal and vertical segments with rounded corners. -/
   | orthogonal
-  /-- Horizontal and vertical segments in bundles of parallel lanes, one entry and one exit port
-  per node, concentric corners (`PILean.Graph.Bundle`); its look is `LayeredOptions.bundle`. -/
+  /-- Horizontal and vertical segments in bundles of parallel lanes, with one entry and one exit
+  port per node and concentric corners (`PILean.Graph.Bundle`). Its look is `LayeredOptions.bundle`.
+  -/
   | bundled
   deriving BEq, Inhabited, Repr
 
 /-- The look of bundled routes (`Routing.bundled`). Lengths are pixels. -/
 structure BundleStyle where
-  /-- The distance between two neighbouring parallel lanes: between the tracks of a channel and
-  between the vertical lanes of long edges beside each other in a layer. -/
+  /-- The distance between two neighboring parallel lanes. This applies between the tracks of a
+  channel, and between the vertical lanes of long edges beside each other in a layer. -/
   laneGap : Float := 6
-  /-- The radius of the innermost corner of a bundle that turns; the lane `k` places further out
-  turns with `radius + k * laneGap`, about the same centre. -/
+  /-- The radius of the innermost corner of a bundle that turns. The lane `k` places further out
+  turns with `radius + k * laneGap`, about the same center. -/
   radius : Float := 6
-  /-- The straight length of a stem between a node's port and the first corner of an edge that
-  leaves it or the last corner of one that enters it (the arrowhead not counted). -/
+  /-- The straight length of a stem between a node's port and an edge corner. This is the first
+  corner of an edge that leaves the port, or the last corner of one that enters it. The arrowhead is
+  not counted. -/
   stemLength : Float := 10
   /-- The least distance between the ends of two runs on one track (and between a jog and any
   other vertical piece of its channel). -/
   trackGap : Float := 12
-  /-- The least distance between a route and the box of a cluster that holds neither of its
-  ends: a vertical lane or a node's corridor beside the cluster's side, a route
-  inside a cluster beside it (clusters side by side stand this far apart), and the first and
-  last tracks of a channel below or above it (tested at lane gaps from 3 to 40). -/
+  /-- The least distance between a route and the box of a cluster that holds neither of its ends. It
+  applies to these routes (tested at lane gaps from 3 to 40):
+
+  * a vertical lane or a node's corridor beside the cluster's side
+  * a route inside a cluster beside it (clusters side by side stand this far apart)
+  * the first and last tracks of a channel below or above it. -/
   clusterGap : Float := 2 * laneGap
-  /-- The most runs of one channel that are placed with the constraints between them (work
-  quadratic in the runs); a channel with more gives each run a track of its own, in `O(k log k)`
+  /-- The most runs of one channel that are placed with the constraints between them (work quadratic
+  in the runs). A channel with more gives each run a track of its own, in `O(k log k)`
   (`placeRuns`). -/
   maxRuns : Nat := 4000
   deriving Inhabited, Repr
@@ -76,16 +87,16 @@ structure LayeredOptions where
   direction : Direction := .topToBottom
   /-- The space between one layer's nodes and the next layer's. -/
   layerGap : Float := 44
-  /-- The space between neighbouring nodes of a layer. -/
+  /-- The space between neighboring nodes of a layer. -/
   nodeGap : Float := 28
-  /-- The space between neighbouring edges that cross a layer. -/
+  /-- The space between neighboring edges that cross a layer. -/
   edgeGap : Float := 14
   /-- How edges are drawn. -/
   routing : Routing := .spline
   /-- The look of bundled routes (`Routing.bundled`). -/
   bundle : BundleStyle := {}
-  /-- How many times taller than `layerGap` a gap may grow: for a curve that crosses it far
-  sideways (see `flattest`), or to keep the horizontal runs of orthogonal routes three pixels
+  /-- How many times taller than `layerGap` a gap can grow. A gap grows for a curve that crosses it
+  far sideways (see `flattest`), or to keep the horizontal runs of orthogonal routes three pixels
   apart. -/
   sidewaysGap : Float := 2.5
   /-- The most a curve should go sideways in a gap, in gap heights: a gap grows, within
@@ -95,13 +106,13 @@ structure LayeredOptions where
   crossing reduction. -/
   sweeps : Nat := 24
   /-- The most extra starts of the crossing reduction, from depth-first orders drawn from a fixed
-  sequence (`orderLayers`, `reduceClustered`); fewer are made on a large graph. More starts find
+  sequence (`orderLayers`, `reduceClustered`). Fewer are made on a large graph. More starts find
   fewer crossings and take longer. -/
   starts : Nat := 16
   /-- The number of passes that straighten edges before the network simplex assignment starts. -/
   refine : Nat := 8
   /-- The work allowed to the network simplex coordinate assignment (see `simplexBreadth`): about
-  this many steps in all; when it is used up the best assignment so far is kept. -/
+  this many steps in all. When it is used up, the best assignment so far is kept. -/
   coordinateWork : Nat := 90000000
   /-- The height of a node box. -/
   nodeHeight : Float := 28
@@ -111,30 +122,30 @@ structure LayeredOptions where
   minNodeWidth : Float := 40
   /-- The distance between the points where edges meet a node's side. -/
   portStep : Float := 14
-  /-- The most real and dummy nodes the crossing reduction and the coordinates work on: when the
-  edges' spans would need more dummy nodes, long edges are drawn without them (straight between
-  their ends, so they may cross other nodes), which keeps the work linear in the graph. -/
+  /-- The most real and dummy nodes that the crossing reduction and the coordinates work on.
+  Sometimes the edges' spans need more dummy nodes. Then long edges are drawn without them, straight
+  between their ends, so they can cross other nodes. This keeps the work linear in the graph. -/
   maxLayoutNodes : Nat := 200000
   /-- The work allowed to the network simplex layering (in the units of `simplexComponent`):
   when it is used up, the best layering so far is kept. -/
   layerWork : Nat := 100000000
-  /-- The weight of the width of every layer in the total that the coordinates minimise (the
-  horizontal length of an edge between two real nodes weighs `1`): `0` places the nodes as
-  Gansner et al. do, a larger weight gives a narrower drawing with more slanted edges. -/
+  /-- The weight of the width of every layer in the total that the coordinates minimize. The
+  horizontal length of an edge between two real nodes weighs `1`. The weight `0` places the nodes as
+  Gansner et al. do. A larger weight gives a narrower drawing with more slanted edges. -/
   compact : Nat := 0
-  /-- The width from which the nodes that start in one layer are split over several rows (inside
-  a cluster: the nodes and clusters of one of its layers); `0` for no limit. Edges that cross the
-  layer add to its width, so a drawing can be wider than this. -/
+  /-- The width from which the nodes that start in one layer are split over several rows. Inside a
+  cluster, these are the nodes and clusters of one of its layers. `0` means no limit. Edges that
+  cross the layer add to its width, so a drawing can be wider than this. -/
   maxLayerWidth : Float := 0
-  /-- Whether a graph with clusters is layered from the inside out, every cluster keeping a
-  block of layers to itself (`PILean.Graph.Nested`); otherwise all nodes are layered together
-  and the nodes of a cluster pulled towards each other. -/
+  /-- Whether a graph with clusters is layered from the inside out, with every cluster keeping a
+  block of layers to itself (`PILean.Graph.Nested`). Otherwise all nodes are layered together, and
+  the nodes of a cluster are pulled towards each other. -/
   nestedClusters : Bool := true
-  /-- How many times at most the layers of a graph with clusters are found again to keep an edge
-  from passing through a cluster that holds neither of its ends: each time, such a cluster and
-  the node or cluster the edge leads to are put one above the other; the attempt with the fewest
-  such edges is kept. A large graph with many clusters may need twenty rounds and more, each as
-  long as the first three phases of the layout. -/
+  /-- How many times at most the layers of a graph with clusters are found again. The aim is to keep
+  an edge from passing through a cluster that holds neither of its ends. Each time, such a cluster
+  and the node or cluster that the edge leads to are put one above the other. The attempt with the
+  fewest such edges is kept. A large graph with many clusters can need twenty rounds and more. Each
+  round is as long as the first three phases of the layout. -/
   clusterRounds : Nat := 12
   /-- The length of an arrowhead (`none`: `arrowLength`). -/
   arrowLength : Option Float := none
@@ -152,17 +163,17 @@ structure NodeBox where
   label : String
   /-- The outline shape. -/
   shape : Graph.NodeShape
-  /-- The fill colour. -/
+  /-- The fill color. -/
   fill : Rgba
-  /-- The outline colour. -/
+  /-- The outline color. -/
   stroke : Rgba
   deriving Inhabited
 
-/-- An edge's label on a plate of the page colour. -/
+/-- An edge's label on a plate of the page color. -/
 structure EdgeLabel where
   /-- The text. -/
   text : String
-  /-- The plate, centred on the edge. -/
+  /-- The plate, centered on the edge. -/
   box : Box
   deriving Inhabited
 
@@ -190,22 +201,22 @@ structure RoutedEdge where
   deriving Inhabited
 
 /-- What a bundled layout (`Routing.bundled`) draws once at a node's port, for all the edges that
-use it: the stem (the vertical trunk the edges leave or join) and, at an entry port, the
-arrowhead. -/
+use it. This is the stem (the vertical trunk that the edges leave or join) and, at an entry port,
+the arrowhead. -/
 structure PortMark where
   /-- The node. -/
   node : Nat
   /-- Whether this is the node's entry port (where edges arrive) rather than its exit port. -/
   entry : Bool
-  /-- The stem, from the port to the last point where an edge leaves it (or from the first
-  point where an edge joins it to the arrowhead); `none` when one edge uses the port, whose own
-  path then reaches the port. -/
+  /-- The stem. It goes from the port to the last point where an edge leaves it. Or it goes from the
+  first point where an edge joins it to the arrowhead. It is `none` when one edge uses the port. The
+  path of that edge then reaches the port. -/
   stem : Option Path := none
   /-- The arrowhead (a closed path to fill), at an entry port that a directed edge reaches. -/
   head : Option Path := none
-  /-- The trunk that the edges of the port share, as a segment from the port to the corner of
-  the edge that leaves it last or joins it first (the stem with those corners' roundings): no two
-  edges share a segment elsewhere. -/
+  /-- The trunk that the edges of the port share, as a segment from the port to an edge corner. This
+  is the corner of the edge that leaves the port last or joins it first. The trunk is the stem with
+  the roundings of those corners. No two edges share a segment elsewhere. -/
   trunk : Point × Point
   deriving Inhabited
 
@@ -215,7 +226,7 @@ structure ClusterBox where
   name : String
   /-- The box around the members. -/
   box : Box
-  /-- The cluster's number, which picks its colour. -/
+  /-- The cluster's number, which picks its color. -/
   index : Nat
   deriving Inhabited
 
@@ -231,7 +242,7 @@ structure Layout where
   edges : Array RoutedEdge := #[]
   /-- The cluster boxes. -/
   clusters : Array ClusterBox := #[]
-  /-- The stems and arrowheads drawn once per port (a bundled layout; empty otherwise). -/
+  /-- The stems and arrowheads drawn once per port (a bundled layout). Empty otherwise. -/
   ports : Array PortMark := #[]
   deriving Inhabited
 
@@ -241,16 +252,16 @@ def evenUp (v : Float) : Float := 2 * (v / 2).ceil
 /-- The outline shape of a node (the default is a rounded box). -/
 def Node.shapeOf (n : Graph.Node) : NodeShape := n.style.shape.getD .round
 
-/-- The width and height of the box of a node with a label, from the style's text engine: the
-label's width plus padding, whole even numbers of pixels; an ellipse is larger to hold the
-text. A node with a `size` of its own has that size, made whole and even. -/
+/-- The width and height of the box of a node with a label, from the style's text engine. It is the
+label's width plus padding, in whole even numbers of pixels. An ellipse is larger to hold the text.
+A node with a `size` of its own has that size, made whole and even. -/
 def nodeSize (st : Style) (o : LayeredOptions) (n : Graph.Node) : Float × Float :=
   if let some (w, h) := n.size then (evenUp (max 2 w), evenUp (max 2 h)) else
   let w := st.text.measure n.label st.nodeLabelSize
   let k : Float := if n.shapeOf == .ellipse then 1.3 else 1
   (evenUp (max (o.minNodeWidth * k) ((w + 2 * o.nodePadding) * k)), evenUp (o.nodeHeight * k))
 
-/-- The colours and shape of a node's box. -/
+/-- The colors and shape of a node's box. -/
 def nodeBoxOf (st : Style) (i : Nat) (n : Graph.Node) (box : Box) : NodeBox :=
   { index := i, box, label := n.label, shape := n.shapeOf,
     fill := n.style.fill.getD st.nodeFill, stroke := n.style.stroke.getD st.nodeStroke }
@@ -280,9 +291,9 @@ def unit (v : Point) : Point :=
 /-- A cubic Bézier piece, as its four points. -/
 abbrev Piece := Point × Point × Point × Point
 
-/-- The path of the pieces in order (they are joined end to start). A piece whose control points
-lie on the segment between its ends is written as a line, and one that is a parabola (a quadratic
-curve written as a cubic) as a quadratic curve: the same curve in fewer numbers. -/
+/-- The path of the pieces in order (they are joined end to start). A piece whose control points lie
+on the segment between its ends is written as a line. A piece that is a parabola (a quadratic curve
+written as a cubic) is written as a quadratic curve. It is the same curve in fewer numbers. -/
 def piecesPath (ps : Array Piece) : Path :=
   match ps[0]? with
   | none => {}
@@ -307,8 +318,8 @@ def reversePieces (ps : Array Piece) : Array Piece :=
   ps.reverse.map fun (p, c1, c2, q) => (q, c2, c1, p)
 
 /-- The slopes `db/dt` of a monotone interpolant (Fritsch and Butland) through the points
-`(t, b) = (p.y, p.x)` with strictly increasing `t`: zero at the ends and at local extrema, so
-that the curve never overshoots its points. -/
+`(t, b) = (p.y, p.x)` with strictly increasing `t`. The slopes are zero at the ends and at local
+extrema, so that the curve never overshoots its points. -/
 def monotoneSlopes (ps : Array Point) : Array Float := Id.run do
   let n := ps.size
   let mut out := Array.replicate n 0
@@ -324,10 +335,10 @@ def monotoneSlopes (ps : Array Point) : Array Float := Id.run do
       out := out.setIfInBounds i (3 * (h0 + h1) / ((2 * h1 + h0) / s0 + (h1 + 2 * h0) / s1))
   return out
 
-/-- The pieces of the smooth curve through points whose second coordinate increases: each
-piece is a cubic whose second coordinate is linear, and whose first coordinate leaves and
-enters every point with the monotone slope (zero at the ends: the curve meets the first and
-last point perpendicular to the layers). -/
+/-- The pieces of the smooth curve through points whose second coordinate increases. Each piece is a
+cubic whose second coordinate is linear. Its first coordinate leaves and enters every point with the
+monotone slope. This slope is zero at the ends, so the curve meets the first and last point
+perpendicular to the layers. -/
 def splinePieces (ps : Array Point) : Array Piece := Id.run do
   let slopes := monotoneSlopes ps
   let mut out : Array Piece := #[]
@@ -378,7 +389,7 @@ def loopGeometry (box : Box) (directed : Bool) : Path × Option Path :=
 def plateSize (st : Style) (label : String) : Float × Float :=
   (evenUp (st.text.measure label st.noteSize + 10), evenUp (st.noteSize * 1.5))
 
-/-- Where the ray from the centre of `box` towards `toward` leaves the outline (a box or an
+/-- Where the ray from the center of `box` towards `toward` leaves the outline (a box or an
 ellipse inscribed in it). -/
 def clipToNode (box : Box) (shape : NodeShape) (toward : Point) : Point :=
   let c : Point := ⟨(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2⟩
@@ -423,8 +434,8 @@ def clusterBoxes (g : Graph) (nodes : Array NodeBox) : Array ClusterBox :=
 
 namespace Layout
 
-/-- The box of everything drawn (nodes, clusters, edges with their heads and labels); `none` for
-an empty layout. -/
+/-- The box of everything drawn (nodes, clusters, edges with their heads and labels). It is `none`
+for an empty layout. -/
 def bounds (l : Layout) : Option Box :=
   let boxes : Array Box := l.nodes.map (·.box) ++ l.clusters.map (·.box) ++
     l.edges.filterMap (fun e => e.path.controlBounds) ++

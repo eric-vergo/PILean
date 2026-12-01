@@ -8,7 +8,7 @@ import PILean.Png.Deflate
 /-!
 # The PNG writer
 
-`encode` turns a `RawImage` (8-bit grey, RGB or RGBA) and `Metadata` into the bytes of a PNG
+`encode` turns a `RawImage` (8-bit gray, RGB or RGBA) and `Metadata` into the bytes of a PNG
 file.
 
 ## Main definitions
@@ -21,18 +21,18 @@ file.
 
 ## Implementation notes
 
-* Chunks, in order: `IHDR`, `sRGB`, `gAMA`, `pHYs`, the text chunks, `IDAT` (the zlib stream
-  split into pieces of `idatChunkSize` bytes), `IEND`. Colour types are 0, 2 and 6 at bit depth 8; there
-  is no interlacing.
+* Chunks, in order: `IHDR`, `sRGB`, `gAMA`, `pHYs`, the text chunks, `IDAT` (the zlib stream split
+  into pieces of `idatChunkSize` bytes), `IEND`. Color types are 0, 2 and 6 at bit depth 8. There is
+  no interlacing.
 * Filters: every row is filtered with the filter (types 0 to 4) that gives the smallest sum of
-  absolute values of the filtered bytes taken as signed 8-bit numbers, the heuristic the
-  specification recommends; ties go to the lower filter type. A fixed filter type can be chosen
-  instead. The first row's "previous row" is all zeros.
+  absolute values of the filtered bytes. The bytes are taken as signed 8-bit numbers. This is the
+  heuristic that the specification recommends. Ties go to the lower filter type. A fixed filter type
+  can be chosen instead. The first row's "previous row" is all zeros.
 * The output is a function of the arguments alone, so the same image always gives the same
   bytes.
-* Text keywords are checked as the specification demands (1 to 79 printable Latin-1 characters,
-  no leading, trailing or repeated spaces); `tEXt` text must be Latin-1 and free of NUL;
-  `iTXt` entries are written uncompressed.
+* Text keywords are checked as the specification demands: 1 to 79 printable Latin-1 characters, with
+  no leading, trailing or repeated spaces. `tEXt` text must be Latin-1 and free of NUL. `iTXt`
+  entries are written uncompressed.
 
 ## References
 
@@ -58,8 +58,9 @@ def chunk (ty : String) (data : ByteArray) : ByteArray :=
 /-- The size of the data of each `IDAT` chunk the writer produces (the last may be shorter). -/
 def idatChunkSize : Nat := 65536
 
-/-- Whether `k` is a valid keyword of a text chunk: 1 to 79 characters in the printable Latin-1
-ranges `U+0020 … U+007E` and `U+00A1 … U+00FF`, no leading, trailing or consecutive spaces. -/
+/-- Whether `k` is a valid keyword of a text chunk. It must have 1 to 79 characters in the printable
+Latin-1 ranges `U+0020 … U+007E` and `U+00A1 … U+00FF`, and no leading, trailing or consecutive
+spaces. -/
 def validKeyword (k : String) : Bool :=
   let cs := k.toList
   decide (1 ≤ cs.length) && decide (cs.length ≤ 79) &&
@@ -79,8 +80,8 @@ def paeth (a b c : Nat) : Nat :=
   let pc := ((a : Int) + b - 2 * c).natAbs
   if pa ≤ pb && pa ≤ pc then a else if pb ≤ pc then b else c
 
-/-- The byte `i` of `cur` after filter `ty` (0 none, 1 sub, 2 up, 3 average, 4 paeth) with
-`prev` the previous unfiltered row (empty for none) and `bpp` bytes per pixel. -/
+/-- The byte `i` of `cur` after filter `ty` (0 none, 1 sub, 2 up, 3 average, 4 paeth). Here `prev`
+is the previous unfiltered row (empty for none) and `bpp` is the number of bytes per pixel. -/
 @[inline] def filterByte (ty : Nat) (cur prev : ByteArray) (bpp i : Nat) : UInt8 :=
   let x := byteAt cur i
   let a := if i ≥ bpp then (byteAt cur (i - bpp)).toNat else 0
@@ -153,10 +154,13 @@ def textChunk (e : TextEntry) : Except PngError ByteArray := do
     return chunk "iTXt" body
 
 /-- The PNG file for `img`. `level` is the compression level of `zlibCompress` (0 stored, 1 to 9
-LZ77 and Huffman coding), `filter` fixes one filter type (0 to 4) for all rows instead of the
-per-row choice. Fails with `PngError.invalidInput` if the size or the sample count is wrong,
-the dimensions are 0 or exceed `2 ^ 31 - 1`, the sRGB intent is above 3, or a text entry is
-invalid. -/
+LZ77 and Huffman coding). `filter` fixes one filter type (0 to 4) for all rows instead of the
+per-row choice. Fails with `PngError.invalidInput` in these cases:
+
+* the size or the sample count is wrong
+* the dimensions are 0 or more than `2 ^ 31 - 1`
+* the sRGB intent is above 3
+* a text entry is invalid. -/
 def encode (img : RawImage) (md : Metadata := {}) (level : Nat := 6)
     (filter : Option Nat := none) : Except PngError ByteArray := do
   if img.width == 0 || img.height == 0 then throw (.invalidInput "empty image")

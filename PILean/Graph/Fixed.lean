@@ -8,20 +8,20 @@ import PILean.Exact.Plane
 /-!
 # Graphs at given positions
 
-`Graph.fixedLayout` puts every node of a graph at a position the caller gives (page coordinates,
-`y` down) and draws the edges between them, as a `Layout` like every other: `Layout.toSvg`,
-`Graph.toPng` through `Layout.draw`, and `Layout.toWebSvg` (ids, classes and titles) all take it.
-The node boxes are sized from their labels as in the other layouts, and the layout is moved so
-that it starts `Style.margin` from the top left corner (`Layout.fit`).
+`Graph.fixedLayout` puts every node of a graph at a position that the caller gives (page
+coordinates, `y` down), and draws the edges between them. The result is a `Layout` like every other.
+`Layout.toSvg`, `Graph.toPng` through `Layout.draw`, and `Layout.toWebSvg` (ids, classes and titles)
+all take it. The node boxes are sized from their labels as in the other layouts. The layout is moved
+so that it starts `Style.margin` from the top left corner (`Layout.fit`).
 
-* `FixedEdges.straight`: every edge a straight segment between the nodes' outlines (parallel
-  edges and the two directions of one pair are bent apart, as in the circular layout).
+* `FixedEdges.straight`: every edge is a straight segment between the nodes' outlines. Parallel
+  edges and the two directions of one pair are bent apart, as in the circular layout.
 * `FixedEdges.aroundNodes`: an edge whose straight segment passes within `gap` pixels of another
-  node's box is bent, as one quadratic curve to the side that needs the smaller bend, so that its
-  middle part keeps `gap` from those boxes (each box is cleared where the edge passes it; a box
-  that a bent edge then meets elsewhere is not looked at again).
+  node's box is bent. It becomes one quadratic curve to the side that needs the smaller bend, so
+  that its middle part keeps `gap` from those boxes. Each box is cleared where the edge passes it. A
+  box that a bent edge then meets elsewhere is not examined again.
 
-`Graph.fixedLayoutAt` takes world positions (`y` up) and a scale; `Graph.fixedLayoutExact` takes
+`Graph.fixedLayoutAt` takes world positions (`y` up) and a scale. `Graph.fixedLayoutExact` takes
 exact points (`Exact.PlanePoint`), converted at the last step.
 
 ## Main definitions
@@ -39,9 +39,10 @@ inductive FixedEdges where
   | aroundNodes
   deriving BEq, Inhabited, Repr
 
-/-- The bend (the control point's offset from the middle of the chord, along the chord's left
-normal) that takes the curve from `a` to `b` `gap` pixels clear of the boxes `obstacles` where it
-passes them: the smaller of the bends to either side; 0 when nothing is in the way. -/
+/-- The bend that takes the curve from `a` to `b` `gap` pixels clear of the boxes `obstacles` where
+it passes them. The bend is the control point's offset from the middle of the chord, along the
+chord's left normal. It is the smaller of the bends to either side, and 0 when nothing is in the
+way. -/
 def bendAround (a b : Point) (obstacles : Array Box) (gap : Float) : Float := Id.run do
   let v := b - a
   let len := v.norm
@@ -64,9 +65,9 @@ def bendAround (a b : Point) (obstacles : Array Box) (gap : Float) : Float := Id
     neg := min neg ((s - h - gap) / k)
   return if !hit then 0 else if pos ≤ -neg then pos else neg
 
-/-- The layout of `g` with node `i` centred at `centres[i]` (page coordinates; a missing centre is
-the origin), its edges as `edges` says (see the module docstring), moved to start `Style.margin`
-from the corner. -/
+/-- The layout of `g` with node `i` centered at `centres[i]` (page coordinates, and a missing center
+is the origin). Its edges are as `edges` says (see the module docstring). It is moved to start
+`Style.margin` from the corner. -/
 def fixedLayout (g : Graph) (centres : Array Point) (edges : FixedEdges := .straight)
     (gap : Float := 6) (o : LayeredOptions := {}) (st : Style := {}) : Layout := Id.run do
   let n := g.nodes.size

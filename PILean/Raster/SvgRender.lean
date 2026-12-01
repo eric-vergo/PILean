@@ -6,26 +6,29 @@ import PILean.Svg
 import PILean.Raster.Draw
 
 /-!
-# SVG documents rasterised
+# SVG documents rasterized
 
-PILean's SVG model (`PILean.Svg.Node`) drawn by the rasteriser, so that one description of a
-picture gives both its SVG and its PNG: the same shapes, paints, strokes and clips.
+PILean's SVG model (`PILean.Svg.Node`) drawn by the rasterizer. Thus one description of a picture
+gives both its SVG and its PNG, with the same shapes, paints, strokes and clips.
 
-What is drawn, as SVG 1.1 specifies it: `g` (its presentation attributes inherited, its
-`opacity` as a group opacity, its `clip-path` through a clip mask), `rect` (with `rx`), `line`,
-`circle`, `ellipse`, `polyline`, `polygon`, `path` (the commands `M L H V Q T C S Z` and their
-relative forms), `clipPath` in `defs`; the attributes `fill`, `stroke` (`#rgb`, `#rrggbb` or
-`none`), `fill-opacity`, `stroke-opacity`, `stroke-width`, `stroke-linecap`,
-`stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `fill-rule`.
+What is drawn, as SVG 1.1 specifies it:
 
-Gradients: `linearGradient` and `radialGradient` in `userSpaceOnUse` coordinates, padded,
-named by `fill="url(#id)"`, and `gradientNode` writes a `Paint` as one, its stops sampled so
-that SVG's sRGB interpolation shows PILean's linear-light gradient.
+* `g`: its presentation attributes inherited, its `opacity` as a group opacity, its `clip-path`
+  through a clip mask
+* `rect` (with `rx`), `line`, `circle`, `ellipse`, `polyline`, `polygon`
+* `path`: the commands `M L H V Q T C S Z` and their relative forms
+* `clipPath` in `defs`
+* the attributes `fill`, `stroke` (`#rgb`, `#rrggbb` or `none`), `fill-opacity`, `stroke-opacity`,
+  `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`,
+  `stroke-dashoffset`, `fill-rule`.
 
-Not drawn: `text` (labels reach a PNG as shapes, through a `TextEngine`), images, `transform`, `use`,
-`objectBoundingBox` gradients, filters, markers, CSS. An
-element the renderer does not know is skipped, as is malformed data (a path's data is read up
-to its first error, as SVG does).
+Gradients: `linearGradient` and `radialGradient` in `userSpaceOnUse` coordinates, padded, named by
+`fill="url(#id)"`. `gradientNode` writes a `Paint` as one, with its stops sampled so that SVG's sRGB
+interpolation shows PILean's linear-light gradient.
+
+Not drawn: `text` (labels reach a PNG as shapes, through a `TextEngine`), images, `transform`,
+`use`, `objectBoundingBox` gradients, filters, markers, CSS. An element that the renderer does not
+know is skipped, and so is malformed data. A path's data is read up to its first error, as SVG does.
 
 ## Main definitions
 
@@ -38,7 +41,7 @@ namespace PILean.Raster
 
 open PILean.Svg
 
-/-- An SVG number (`-12.5`, `.5`, `3`; an exponent is accepted), or `none`. -/
+/-- An SVG number (`-12.5`, `.5`, `3`, and an exponent is accepted), or `none`. -/
 def parseNumber? (s : String) : Option Float := Id.run do
   let cs := s.trimAscii.toString.toList
   let (neg, cs) := match cs with
@@ -99,8 +102,8 @@ def pathTokens (d : String) : Array (Sum Char Float) := Id.run do
   return out
 
 /-- SVG path data as a path (`M L H V Q T C S Z`, absolute and relative), read up to the first
-error. The smooth curves `S` and `T` reflect the previous curve's last control point, or start
-at the current point when the previous command was not a curve of their kind. -/
+error. The smooth curves `S` and `T` reflect the previous curve's last control point. They start at
+the current point when the previous command was not a curve of their kind. -/
 def parsePathData (d : String) : Path := Id.run do
   let toks := pathTokens d
   let mut p := Path.empty
@@ -169,9 +172,9 @@ def parsePathData (d : String) : Path := Id.run do
 /-- The number of stops written for each segment between two of a gradient's stops. -/
 def gradientSamples : Nat := 16
 
-/-- A gradient's stops sampled from its linear-light interpolation, as SVG stops (offset,
-colour): SVG interpolates between stops in sRGB, so stops this close make SVG show the
-linear-light gradient PILean draws (to within one 8-bit level between samples). -/
+/-- A gradient's stops sampled from its linear-light interpolation, as SVG stops (offset, color).
+SVG interpolates between stops in sRGB. Stops this close make SVG show the linear-light gradient
+that PILean draws (to within one 8-bit level between samples). -/
 def sampledStops (stops : Array Stop) : Array (Float × Rgba) := Id.run do
   let mut out := #[]
   for i in [0:stops.size] do
@@ -184,8 +187,8 @@ def sampledStops (stops : Array Stop) : Array (Float × Rgba) := Id.run do
         out := out.push (t, (stopsAt stops t).toRgba)
   return out
 
-/-- A gradient paint as an SVG gradient element with the given id (`userSpaceOnUse`
-coordinates, padded), its stops sampled (`sampledStops`); `none` for a solid paint. -/
+/-- A gradient paint as an SVG gradient element with the given id (`userSpaceOnUse` coordinates,
+padded), with its stops sampled (`sampledStops`). It is `none` for a solid paint. -/
 def gradientNode (id : String) : Paint → Option Node
   | .solid _ => none
   | .linear p0 p1 stops => some (el "linearGradient"
@@ -202,11 +205,11 @@ where
 
 /-- The inherited presentation state. -/
 structure Style where
-  /-- The fill colour, `none` for no fill. -/
+  /-- The fill color, `none` for no fill. -/
   fill : Option Rgba := some ⟨0, 0, 0, 255⟩
   /-- The fill's gradient, when it is a `url(#…)` reference to one. -/
   fillPaint : Option Paint := none
-  /-- The stroke colour. -/
+  /-- The stroke color. -/
   stroke : Option Rgba := none
   /-- `fill-opacity`. -/
   fillOpacity : Float := 1
@@ -222,7 +225,7 @@ structure Style where
 def attr? (attrs : Array (String × String)) (k : String) : Option String :=
   (attrs.find? (·.1 == k)).map (·.2)
 
-/-- A colour value: `none`, `#rgb` or `#rrggbb`. -/
+/-- A color value: `none`, `#rgb` or `#rrggbb`. -/
 def colorValue? (v : String) : Option (Option Rgba) :=
   if v == "none" then some none else (Rgba.ofHex? v).map some
 
@@ -285,7 +288,7 @@ def shapeOf (name : String) (attrs : Array (String × String)) : Option Path :=
   | "path" => some (parsePathData ((attr? attrs "d").getD ""))
   | _ => none
 
-/-- The clip paths defined in a node, by id: the union of their shapes; nodes nested more than
+/-- The clip paths defined in a node, by id: the union of their shapes. Nodes nested more than
 `fuel` deep are not searched. -/
 def clipPaths (fuel : Nat) (n : Node) : Array (String × Path) :=
   match fuel, n with
@@ -299,9 +302,8 @@ def clipPaths (fuel : Nat) (n : Node) : Array (String × Path) :=
   | fuel + 1, .element _ _ children => children.foldl (fun acc c => acc ++ clipPaths fuel c) #[]
   | _ + 1, .text _ => #[]
 
-/-- The gradients defined in a node, by id, as paints (`userSpaceOnUse` coordinates; stops
-with `offset`, `stop-color` and `stop-opacity`); nodes nested more than `fuel` deep are not
-searched. -/
+/-- The gradients defined in a node, by id, as paints (`userSpaceOnUse` coordinates, and stops with
+`offset`, `stop-color` and `stop-opacity`). Nodes nested more than `fuel` deep are not searched. -/
 def gradients (fuel : Nat) (n : Node) : Array (String × Paint) :=
   match fuel, n with
   | 0, _ => #[]
@@ -366,8 +368,8 @@ def drawNodes (clips : Array (String × Path)) (grads : Array (String × Paint))
           | none => d
 
 /-- SVG nodes (the children of an `svg` root) drawn on a drawing of `w × h` pixels with a
-transparent background, as the SVG renderer draws them (see the module docstring), mixing
-colours in `space`. -/
+transparent background. They are drawn as the SVG renderer draws them (see the module docstring),
+with colors mixed in `space`. -/
 def Svg.rasterize (w h : Nat) (nodes : Array Node)
     (bg : Rgba := ⟨0, 0, 0, 0⟩) (space : Space := .linear) : Draw :=
   let clips := nodes.foldl (fun acc n => acc ++ clipPaths 64 n) #[]

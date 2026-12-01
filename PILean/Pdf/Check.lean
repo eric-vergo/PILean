@@ -11,25 +11,33 @@ import Std.Data.HashSet
 # A structural check of PDF files
 
 `Pdf.check` reads a PDF file through and says what is wrong with its structure, as far as PILean
-writes PDF: the header; `startxref` and the cross-reference tables (every section followed back
-through `/Prev`); every object in use, at exactly its listed offset with its number and
-generation, its value well formed, a stream's `/Length` (direct or a reference) ending exactly at
-`endstream`, then `endobj`; every reference naming an object in use; `/Size` above every object
-number, and `/Size` at most one above the reader's object cap; the catalog and the page tree
-(`/Kids`, `/Parent` back to the node, `/Count` the number of pages below, at most 32 levels, no
-node reached twice anywhere in the tree, so the tree is a tree and its size is linear in the
-file); each page's `/MediaBox` (four numbers, inherited or not) and its content streams; every
-content stream, of a page or of a form it draws, decoded (no filter, or `FlateDecode` through
-PILean's inflate), each stream object decoded once however often it is used, and every use of a
-decoded stream (a page's content, a form, an image) counted against one cap for the whole
-document, `maxDecoded` bytes; each read as operators with operands: every operator known to PDF 1.7, the operators PILean writes with the
-number of operands they take, `q` and `Q` balanced, and every resource a `gs`, `sh` or `Do` names
-present in the resources; image objects of the right size once decoded; shadings of type 2 or 3
-with their coordinates and a function.
+writes PDF. It checks these parts:
 
-The check is bounded as the reader is (`Pdf.Limits`), and a file it accepts is one the reader can
-read. It is a check of structure, not of what a viewer draws: the rasterise-and-compare check of
-`tools/pdf-compare.py` and an independent checker such as `qpdf --check` are the others.
+* the header
+* `startxref` and the cross-reference tables, with every section followed back through `/Prev`
+* every object in use. It must be at exactly its listed offset with its number and generation, and
+  its value must be well formed. A stream's `/Length` (direct or a reference) must end exactly at
+  `endstream`, then `endobj` follows.
+* every reference, which must name an object in use
+* `/Size`, which must be above every object number and at most one above the reader's object cap
+* the catalog and the page tree: `/Kids`, `/Parent` back to the node, `/Count` the number of pages
+  below, at most 32 levels. No node is reached twice anywhere in the tree, so the tree is a tree and
+  its size is linear in the file.
+* each page's `/MediaBox` (four numbers, inherited or not) and its content streams
+* every content stream, of a page or of a form that it draws, decoded (no filter, or `FlateDecode`
+  through PILean's inflate). Each stream object is decoded once, however often it is used. Every use
+  of a decoded stream (a page's content, a form, an image) is counted against one cap for the whole
+  document, `maxDecoded` bytes.
+* each content stream, read as operators with operands. Every operator must be known to PDF 1.7. The
+  operators that PILean writes must have the number of operands that they take. `q` and `Q` must be
+  balanced. Every resource that a `gs`, `sh` or `Do` names must be present in the resources.
+* image objects, which must be of the correct size once decoded
+* shadings, which must be of type 2 or 3 with their coordinates and a function.
+
+The check is bounded as the reader is (`Pdf.Limits`), and a file that it accepts is one that the
+reader can read. It is a check of structure, not of what a viewer draws. The other checks are the
+rasterize-and-compare check of `tools/pdf-compare.py`, and an independent checker such as
+`qpdf --check`.
 
 ## Main definitions
 
@@ -52,10 +60,10 @@ structure Summary where
   decoded : Nat := 0
   deriving Repr, Inhabited
 
-/-- The most decoded bytes the check reads in one document: the content streams of its pages and
-forms and the data of its images, each counted every time it is used. A file PILean writes uses
-each stream once and stays under it (a domain colouring of `DomainColouring.maxPixels` pixels
-decodes to 12 MiB of RGB samples). -/
+/-- The most decoded bytes that the check reads in one document: the content streams of its pages
+and forms and the data of its images. Each is counted every time it is used. A file that PILean
+writes uses each stream once and stays under this cap. For example, a domain coloring of
+`DomainColouring.maxPixels` pixels decodes to 12 MiB of RGB samples. -/
 def maxDecoded : Nat := 32 * 1024 * 1024
 
 /-- The operators of PDF 1.7 content streams (ISO 32000-1, Annex A). -/
@@ -113,8 +121,9 @@ def refsOf : Nat → Value → Array Nat
     | .dict kvs => kvs.foldl (fun acc (_, x) => acc ++ refsOf fuel x) #[]
     | _ => #[]
 
-/-- One object in use at its offset: its value and, for a stream, its raw data (between the end
-of line after `stream` and the end of line before `endstream`, `/Length` bytes long). -/
+/-- One object in use at its offset: its value and, for a stream, its raw data. The raw data is
+between the end of line after `stream` and the end of line before `endstream`, and is `/Length`
+bytes long. -/
 def readObject (lim : Limits) (d : ByteArray) (x : Xref) (n g off : Nat) :
     Except String (Value × Option ByteArray) := do
   if off ≥ d.size then throw s!"object {n}: its offset is past the end of the file"
@@ -167,9 +176,9 @@ def useDecoded (n k : Nat) : StateT CheckState (Except String) Unit := do
     throw s!"object {n}: the document decodes to more than {maxDecoded} bytes"
   set { st with decoded := st.decoded + k }
 
-/-- The stream object `n` (already read: its dictionary `v` and raw data `raw`) decoded, once:
-a stream decoded before is taken from the state, and a new one is inflated to at most what is
-left of the document's cap. Each use is counted against the cap (`useDecoded`). -/
+/-- The stream object `n` (already read: its dictionary `v` and raw data `raw`) decoded, once. A
+stream decoded before is taken from the state. A new one is inflated to at most what is left of the
+document's cap. Each use is counted against the cap (`useDecoded`). -/
 def streamData (n : Nat) (v : Value) (raw : ByteArray) :
     StateT CheckState (Except String) ByteArray := do
   let st ← get
@@ -193,9 +202,11 @@ def resourceNames (lim : Limits) (d : ByteArray) (x : Xref) (res : Value) (cat :
     | .dict kvs => return kvs
     | _ => throw s!"the resources' /{cat} is not a dictionary"
 
-/-- The operators and their operands of decoded content, in order; fails on a token that is not
-an operand or a known operator, on an inline image, and on a string, name or array of operands
-past the caps. -/
+/-- The operators and their operands of decoded content, in order. It fails on these:
+
+* a token that is not an operand or a known operator
+* an inline image
+* a string, name or array of operands past the caps. -/
 def contentOps (lim : Limits) (c : ByteArray) : Except String (Array (String × Array Value)) := do
   let mut out : Array (String × Array Value) := #[]
   let mut operands : Array Value := #[]
@@ -218,8 +229,8 @@ def contentOps (lim : Limits) (c : ByteArray) : Except String (Array (String × 
   if !operands.isEmpty then throw "operands after the last operator"
   return out
 
-/-- Checks a shading dictionary: type 2 with four coordinates or type 3 with six, a colour space
-and a function (a dictionary of type 2 or 3, or a reference). -/
+/-- Checks a shading dictionary: type 2 with four coordinates or type 3 with six, a color space and
+a function. The function is a dictionary of type 2 or 3, or a reference. -/
 def checkShading (v : Value) : Except String Unit := do
   let ty := (v.get? "ShadingType").bind Value.nat?
   let coords := match v.get? "Coords" with | some (.arr cs) => cs | _ => #[]
@@ -234,10 +245,11 @@ def checkShading (v : Value) : Except String Unit := do
 
 mutual
 
-/-- Checks the content `c` of a page or form with resources `res`: the operators (`contentOps`),
-their operand counts and kinds for the fixed ones, `q`/`Q` balanced, and every name of `gs`,
-`sh` and `Do` in the resources; a form drawn by `Do` is checked in turn (`fuel` bounds the depth,
-`forms` the forms already checked). Structural recursion on `fuel`. -/
+/-- Checks the content `c` of a page or form with resources `res`. It checks the operators
+(`contentOps`), their operand counts and kinds for the fixed ones, and `q`/`Q` balance. It also
+checks that every name of `gs`, `sh` and `Do` is in the resources. A form drawn by `Do` is checked
+in turn. `fuel` bounds the depth, and `forms` holds the forms already checked. Structural recursion
+on `fuel`. -/
 def checkContent (lim : Limits) (d : ByteArray) (x : Xref) (res : Value) (c : ByteArray) :
     Nat → StateT CheckState (Except String) Unit
   | 0 => throw "forms are nested too deeply"
@@ -289,8 +301,8 @@ def checkContent (lim : Limits) (d : ByteArray) (x : Xref) (res : Value) (c : By
     if depth != 0 then throw "q without Q"
     modify fun st => { st with contents := st.contents + 1 }
 
-/-- Checks an XObject drawn by `Do`: a form (its content checked once, with its resources or the
-caller's) or an image (its decoded data as long as its size, components and bits ask), each
+/-- Checks an XObject drawn by `Do`. A form has its content checked once, with its resources or the
+caller's. An image must have its decoded data as long as its size, components and bits ask. Each is
 decoded once (`streamData`). Structural recursion on `fuel`. -/
 def checkXObject (lim : Limits) (d : ByteArray) (x : Xref) (n : Nat) :
     Nat → StateT CheckState (Except String) Unit
@@ -331,10 +343,10 @@ def checkXObject (lim : Limits) (d : ByteArray) (x : Xref) (n : Nat) :
 end
 
 /-- Walks the page tree from node `n` (its parent `parent`), at most `fuel` levels, with the
-inherited `/MediaBox` and `/Resources`: the leaves are pages (checked with their content), the
-nodes `/Pages` whose `/Count` is the number of pages below them. Returns that number. A node
-reached a second time, from anywhere in the tree, is refused (`CheckState.nodes`), so every node
-is read once. Structural recursion on `fuel`. -/
+inherited `/MediaBox` and `/Resources`. The leaves are pages, checked with their content. The nodes
+are `/Pages` whose `/Count` is the number of pages below them. Returns that number. A node reached a
+second time, from anywhere in the tree, is refused (`CheckState.nodes`), so every node is read once.
+Structural recursion on `fuel`. -/
 def walkPages (lim : Limits) (d : ByteArray) (x : Xref) (n : Nat) (parent : Option Nat)
     (box res : Option Value) : Nat → StateT CheckState (Except String) Nat
   | 0 => throw "the page tree is too deep"
@@ -385,8 +397,8 @@ def walkPages (lim : Limits) (d : ByteArray) (x : Xref) (n : Nat) (parent : Opti
       return 1
     | _ => throw s!"object {n}: a node of the page tree that is neither /Pages nor /Page"
 
-/-- Checks the structure of a PDF file (see the module docstring); the summary of what it holds,
-or the first problem found. -/
+/-- Checks the structure of a PDF file (see the module docstring). It gives the summary of what the
+file holds, or the first problem found. -/
 def check (d : ByteArray) (lim : Limits := {}) : Except String Summary := do
   let x ← readXref lim d
   let some size := (x.trailer.get? "Size").bind Value.nat? | throw "the trailer has no /Size"

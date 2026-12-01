@@ -8,35 +8,38 @@ import PILean.Sort
 /-!
 # Coverage
 
-The anti-aliased scanline fill: the coverage of each pixel by a set of closed polylines under
-the non-zero or the even-odd rule, as runs of pixels of equal coverage.
+The anti-aliased scanline fill. It gives the coverage of each pixel by a set of closed polylines
+under the non-zero or the even-odd rule. The result is runs of pixels of equal coverage.
 
 ## The method
 
-Every edge is cut at the pixel grid into pieces, each inside one pixel (a *cell*). A piece
-going down by `dy` adds `dy` to its cell's *cover* (the winding it carries to the cells right of
-it) and `dy · (xa + xb)` to the cell's *area* (twice the area of the piece's trapezoid to the
-cell's left edge, `xa` and `xb` the piece's ends from that edge). Sweeping a row from the left,
-the signed winding area of a cell is `512 · C − A` (in units of 1/131072 of a pixel), `C` the
-covers of the cells up to and including it and `A` its area; past the last cell of a run the
-winding is `C` whole. The non-zero rule takes the winding area's magnitude, at most one pixel;
-the even-odd rule folds it modulo two pixels. This is exact area coverage for a polygon whose
-edges do not cross inside one pixel (where they do, the two rules' usual approximation applies,
-as in font rasterisers).
+Every edge is cut at the pixel grid into pieces, each inside one pixel (a *cell*). A piece that goes
+down by `dy` adds these values to its cell:
+
+* `dy` to the cell's *cover*: the winding that it carries to the cells right of it
+* `dy · (xa + xb)` to the cell's *area*: twice the area of the piece's trapezoid to the cell's left
+  edge. Here `xa` and `xb` are the piece's ends from that edge.
+
+A sweep of a row from the left gives the signed winding area of a cell as `512 · C − A` (in units of
+1/131072 of a pixel). Here `C` is the sum of the covers of the cells up to and including it, and `A`
+is its area. Past the last cell of a run, the winding is `C` whole. The non-zero rule takes the
+winding area's magnitude, at most one pixel. The even-odd rule folds it modulo two pixels. This is
+exact area coverage for a polygon whose edges do not cross inside one pixel. Where they do cross,
+the usual approximation of the two rules applies, as in font rasterizers.
 
 ## Arithmetic
 
-Coordinates are rounded to 1/256 of a pixel (`subpixel`); everything after that is integer
-arithmetic, with the crossing of an edge and a pixel boundary rounded to the nearest 1/256
-pixel. The result is the same on every machine, and coverage is computed exactly for edges on
-the 1/256 grid between their crossings. The conversion of the input's `Float` coordinates is the
-only floating-point step.
+Coordinates are rounded to 1/256 of a pixel (`subpixel`). Everything after that is integer
+arithmetic, with the crossing of an edge and a pixel boundary rounded to the nearest 1/256 pixel.
+The result is the same on every machine. Coverage is computed exactly for edges on the 1/256 grid
+between their crossings. The conversion of the input's `Float` coordinates is the only
+floating-point step.
 
 ## Bounds
 
-Work is bounded by the image and the edges: rows above or below the image are not visited,
-edges are clipped to it (an edge left of the image becomes a vertical edge at its left side,
-which covers the same pixels; one right of it is dropped), so an edge costs at most one piece
+Work is bounded by the image and the edges. Rows above or below the image are not visited. Edges are
+clipped to the image. An edge left of the image becomes a vertical edge at its left side, which
+covers the same pixels. An edge right of the image is dropped. Thus an edge costs at most one piece
 per pixel it crosses. Polylines with more than `maxPoints` points in all are rejected.
 
 ## Main definitions
@@ -47,9 +50,9 @@ per pixel it crosses. Polylines with more than `maxPoints` points in all are rej
 
 ## References
 
-* The cell accumulation follows the published descriptions of signed-area scan conversion
-  (Raph Levien's description of the font-rs rasteriser, 2016; the FreeType project's
-  description of its anti-aliasing rasteriser): the method, not code.
+* The cell accumulation follows the published descriptions of signed-area scan conversion: the
+  method, not code. These are Raph Levien's description of the font-rs rasterizer (2016), and the
+  FreeType project's description of its anti-aliasing rasterizer.
 -/
 
 namespace PILean.Raster
@@ -104,7 +107,7 @@ def subpixel : Int := 256
 /-- The most points `coverage` accepts in all its polylines. -/
 def maxPoints : Nat := 4000000
 
-/-- `a / b` rounded to the nearest integer, halves away from zero; 0 when `b = 0`. -/
+/-- `a / b` rounded to the nearest integer, with halves away from zero. It is 0 when `b = 0`. -/
 def roundDiv (a b : Int) : Int :=
   if b == 0 then 0
   else
@@ -124,9 +127,9 @@ def toSub (v : Float) : Int :=
 /-- A cell's contribution: row-major key, cover and area. -/
 abbrev Cell := Int × Int × Int
 
-/-- The pieces of an edge inside one row band, from `(xa, ya)` to `(xb, yb)` with `ya < yb`,
-cut at the pixel columns, as cells of row `row` (keys `row * stride + column`). `sign` is +1 for
-an edge going down, -1 going up. -/
+/-- The pieces of an edge inside one row band, from `(xa, ya)` to `(xb, yb)` with `ya < yb`, cut at
+the pixel columns. They are cells of row `row` (keys `row * stride + column`). `sign` is +1 for an
+edge going down, -1 going up. -/
 def rowPieces (stride row : Int) (sign xa ya xb yb : Int) (out : Array Cell) : Array Cell :=
   Id.run do
   let mut out := out
@@ -151,8 +154,8 @@ def rowPieces (stride row : Int) (sign xa ya xb yb : Int) (out : Array Cell) : A
     px := qx; py := qy
   return out
 
-/-- The cells of one edge from `(ax, ay)` to `(bx, by)` (subpixels) in an image `w` × `h`
-pixels, after clipping it to the image (see the module docstring). -/
+/-- The cells of one edge from `(ax, ay)` to `(bx, by)` (subpixels) in an image of `w` × `h` pixels.
+The edge is first clipped to the image (see the module docstring). -/
 def edgeCells (w h : Nat) (ax ay bx by_ : Int) (out : Array Cell) : Array Cell := Id.run do
   if ay == by_ then return out
   let sign : Int := if by_ > ay then 1 else -1
@@ -259,10 +262,10 @@ def coverageRaw (polys : Array (Array Point)) (rule : FillRule) (w h : Nat) (cli
       if runA != 0 && s < e then out := out.push ⟨y, s, e - s, runA⟩
   return some out
 
-/-- The spans of the pixels that closed polylines cover, in an image `w` × `h`, clipped to
-`clip`: rows top to bottom, spans left to right, none of coverage 0; or `none` past
-`maxPoints`. Every span lies inside `clip` and the image (`coverage_inside`): the spans are
-inside by construction, and the filter makes that a guarantee. -/
+/-- The spans of the pixels that closed polylines cover, in an image `w` × `h`, clipped to `clip`.
+Rows go top to bottom, spans go left to right, and none has coverage 0. It is `none` past
+`maxPoints`. Every span lies inside `clip` and the image (`coverage_inside`). The spans are inside
+by construction, and the filter makes that a guarantee. -/
 def coverage (polys : Array (Array Point)) (rule : FillRule) (w h : Nat) (clip : IRect) :
     Option (Array Span) :=
   (coverageRaw polys rule w h clip).map (·.filter (Span.inside (clip.inter ⟨0, 0, w, h⟩)))

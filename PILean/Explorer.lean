@@ -10,36 +10,42 @@ import PILean.Anim.Animation
 # Families of frames
 
 An `Explorer` is a finite family of pictures computed in Lean, for a reader to move through on a web
-page. It has up to two dimensions: a *parameter axis* (an ordered list of values, each with its
-picture, shown with a slider) and *steps* (shown with previous, next and play controls). The steps
-are either a sequence with a short caption each, or the values of a second parameter
-(`Explorer.stepName` names it), which the page shows with a slider beside the controls. Every
-picture (`ExplorerFrame`) is a drawing on the vector canvas with its size and style: a plane figure
-(`ExplorerFrame.ofPlane`), a plot (`ExplorerFrame.ofPlot`), or any drawing.
+page. It has up to two dimensions:
 
-A figure as a function of one or two parameters over a finite grid of values is
-`Explorer.family` (one parameter, played or shown with a slider) or `Explorer.family₂` (two: the
-first on the slider, the second played), from `ExplorerParam`s; every frame is the function's value
-at its point of the grid (`family₂_frames`), computed when the explorer is built, so the page only
-shows frames it was given.
+* a *parameter axis*: an ordered list of values, each with its picture, shown with a slider
+* *steps*, shown with previous, next and play controls.
+
+The steps are either a sequence with a short caption each, or the values of a second parameter
+(`Explorer.stepName` names it). The page shows a second parameter with a slider beside the controls.
+Every picture (`ExplorerFrame`) is a drawing on the vector canvas with its size and style. It is a
+plane figure (`ExplorerFrame.ofPlane`), a plot (`ExplorerFrame.ofPlot`), or any drawing.
+
+A figure as a function of one or two parameters over a finite grid of values is made from
+`ExplorerParam`s by one of these:
+
+* `Explorer.family`: one parameter, played or shown with a slider
+* `Explorer.family₂`: two parameters, the first on the slider, the second played.
+
+Every frame is the function's value at its point of the grid (`family₂_frames`). It is computed when
+the explorer is built, so the page only shows frames that it was given.
 
 The frames are kept in axis-major order: the frame of value `i` and step `j` is
-`frames[i * steps + j]`, with one value when there is no axis and one step when there are no
+`frames[i * steps + j]`. There is one value when there is no axis, and one step when there are no
 steps. The *poster* is the frame shown first and the one written as the explorer's files (its SVG,
-PNG and PDF); a page that cannot run the explorer's script shows it first, with the other frames
-below.
+PNG and PDF). A page that cannot run the explorer's script shows the poster first, with the other
+frames below.
 
-**Caps.** An explorer has at most `Explorer.maxFrames` frames (`Explorer.valid`), and the SVG of
-its frames together, which a page puts inline, at most `Explorer.maxBytes` bytes; one beyond
-either is not rendered (`PILean.Trust`'s outputs fail with a message).
+**Caps.** An explorer has at most `Explorer.maxFrames` frames (`Explorer.valid`). The SVG of its
+frames together, which a page puts inline, has at most `Explorer.maxBytes` bytes. An explorer beyond
+either cap is not rendered (`PILean.Trust`'s outputs fail with a message).
 
 `Explorer.toAnimation` plays the steps (at one value of the axis) as an `Animation`, every step as
 long as the others.
 
-Every frame keeps the problems the checks of its figure report (`ExplorerFrame.problems`, with
-the figure's checks level): a build reports them as warnings, frame by frame
-(`Explorer.problems`), or refuses to render the explorer when a frame whose level is `fail` has
-some (`Explorer.problemsFail`).
+Every frame keeps the problems that the checks of its figure report (`ExplorerFrame.problems`, with
+the figure's checks level). A build reports them as warnings, frame by frame (`Explorer.problems`).
+Or it refuses to render the explorer when a frame whose level is `fail` has some
+(`Explorer.problemsFail`).
 
 ## Main definitions
 
@@ -69,8 +75,8 @@ structure ExplorerFrame where
   srgb : Bool := false
   /-- Whether SVG text is drawn as shapes. -/
   textAsShapes : Bool := false
-  /-- The problems the checks of the figure the frame is drawn from report (the layout checks of
-  a plane figure, the labelling checks of a plot), unless its level is `ignore`. -/
+  /-- The problems that the checks of the frame's figure report, unless its level is `ignore`. These
+  are the layout checks of a plane figure, or the labeling checks of a plot. -/
   problems : Unit → Array String := fun _ => #[]
   /-- The checks level of that figure: whether its problems are warnings or stop the
   rendering. -/
@@ -86,7 +92,7 @@ def ofPlane (fig : Plane.Figure) : ExplorerFrame :=
     style := fig.style, srgb := true, textAsShapes := fig.textAsShapes,
     problems := fun _ => fig.checkMessages, checks := fig.checks }
 
-/-- The frame of a plot, with its labelling problems. -/
+/-- The frame of a plot, with its labeling problems. -/
 def ofPlot (fig : Plot.Figure) : ExplorerFrame :=
   { drawing := fig.draw, width := fig.width, height := fig.height, style := fig.style,
     problems := fun _ => fig.checkMessages, checks := fig.checks }
@@ -99,7 +105,8 @@ def svgNodes (f : ExplorerFrame) (outlines : Option Bool := none) : Array Svg.No
 def toSvg (f : ExplorerFrame) (outlines : Option Bool := none) : String :=
   Svg.document f.width f.height (f.svgNodes outlines)
 
-/-- The frame as PNG bytes, text drawn by the style's engine; `none` for a frame of no pixels. -/
+/-- The frame as PNG bytes, with text drawn by the style's engine. It is `none` for a frame of no
+pixels. -/
 def toPng (f : ExplorerFrame) : Option ByteArray :=
   let w := f.width.round.toUInt64.toNat
   let h := f.height.round.toUInt64.toNat
@@ -113,14 +120,14 @@ end ExplorerFrame
 
 /-- A family of frames (see the module docstring). -/
 structure Explorer where
-  /-- The name of the parameter axis (`r`, "the radius"); empty when there is none. -/
+  /-- The name of the parameter axis (`r`, "the radius"). It is empty when there is none. -/
   axisName : String := ""
   /-- The labels of the axis's values, in order (none without an axis). -/
   axisValues : Array String := #[]
   /-- The captions of the steps, in order (none without steps): a caption each, or the labels of
   the values of the parameter `stepName`. -/
   stepCaptions : Array String := #[]
-  /-- The name of the parameter whose values the steps are (`n`, "the number of steps"); empty
+  /-- The name of the parameter whose values the steps are (`n`, "the number of steps"). It is empty
   when the steps are a sequence with captions. -/
   stepName : String := ""
   /-- The frames, axis-major: value `i`, step `j` at `i * steps + j`. -/
@@ -157,17 +164,18 @@ def svgBytes (x : Explorer) : Nat :=
 /-- The frame of value `i` and step `j`, if there is one. -/
 def frameAt (x : Explorer) (i j : Nat) : Option ExplorerFrame := x.frames[i * x.steps + j]?
 
-/-- The poster frame (the first if the poster is out of range; a blank frame for none). -/
+/-- The poster frame. It is the first frame if the poster is out of range, and a blank frame if
+there are no frames. -/
 def posterFrame (x : Explorer) : ExplorerFrame :=
   x.frames[x.poster]?.getD (x.frames[0]?.getD { drawing := .group #[], width := 1, height := 1 })
 
-/-- A parameter axis named `name`: one frame for each value label, in order; the poster is the
-value at position `poster`. -/
+/-- A parameter axis named `name`: one frame for each value label, in order. The poster is the value
+at position `poster`. -/
 def slider (name : String) (values : Array (String × ExplorerFrame)) (poster : Nat := 0) :
     Explorer :=
   { axisName := name, axisValues := values.map (·.1), frames := values.map (·.2), poster }
 
-/-- A step sequence: one frame for each caption, in order; the poster is the first step. -/
+/-- A step sequence: one frame for each caption, in order. The poster is the first step. -/
 def stepper (steps : Array (String × ExplorerFrame)) (poster : Nat := 0) : Explorer :=
   { stepCaptions := steps.map (·.1), frames := steps.map (·.2), poster }
 
@@ -203,9 +211,9 @@ structure _root_.PILean.ExplorerParam (α : Type) where
   /-- How a value is written on the page and in messages. -/
   label : α → String
 
-/-- A figure as a function of one parameter: one frame `f v` for each value `v` of `p`, in
-order. With `play` (the default) the values are steps, shown with a slider and previous, play and
-next controls; without, they are a parameter axis with a slider alone. The poster is the value at
+/-- A figure as a function of one parameter: one frame `f v` for each value `v` of `p`, in order.
+With `play` (the default), the values are steps, shown with a slider and previous, play and next
+controls. Without `play`, they are a parameter axis with a slider alone. The poster is the value at
 position `poster`. -/
 def family {α : Type} (p : ExplorerParam α) (f : α → ExplorerFrame) (play : Bool := true)
     (poster : Nat := 0) : Explorer :=
@@ -214,9 +222,9 @@ def family {α : Type} (p : ExplorerParam α) (f : α → ExplorerFrame) (play :
   else
     { axisName := p.name, axisValues := p.values.map p.label, frames := p.values.map f, poster }
 
-/-- A figure as a function of two parameters: one frame `f a b` for every value `a` of `p` (the
-slider) and `b` of `q` (played, and shown with a slider too), axis-major. The poster is the frame
-at position `poster`. -/
+/-- A figure as a function of two parameters, in axis-major order. It has one frame `f a b` for
+every value `a` of `p` (the slider) and `b` of `q` (played, and shown with a slider too). The poster
+is the frame at position `poster`. -/
 def family₂ {α β : Type} (p : ExplorerParam α) (q : ExplorerParam β) (f : α → β → ExplorerFrame)
     (poster : Nat := 0) : Explorer :=
   { axisName := p.name, axisValues := p.values.map p.label, stepName := q.name,
@@ -241,7 +249,7 @@ theorem mem_family_frames {α : Type} (p : ExplorerParam α) (f : α → Explore
     fr ∈ (family p f play poster).frames ↔ ∃ a ∈ p.values, f a = fr := by
   rw [family_frames, Array.mem_map]
 
-/-- Every frame of a family of two parameters is its function at a point of the grid, and every
+/-- Every frame of a family of two parameters is its function at a point of the grid. Also, every
 point of the grid has its frame. -/
 theorem mem_family₂_frames {α β : Type} (p : ExplorerParam α) (q : ExplorerParam β)
     (f : α → β → ExplorerFrame) (poster : Nat) (fr : ExplorerFrame) :
@@ -260,10 +268,10 @@ being rendered. -/
 def problemsFail (x : Explorer) : Bool :=
   x.frames.any fun f => f.checks == .fail && !(f.problems ()).isEmpty
 
-/-- The frame rate and the number of frames per step that play steps of `s` seconds (at least
-0.05): for the first `k = 1, …, 10` frames per step whose rate `fps = round (k / s)` (between 1
-and 60) makes a step of `k / fps` seconds within 2 % of `s`, `(fps, k)`; the closest of them
-otherwise. Every step then lasts exactly `k / fps`, the same for all. -/
+/-- The frame rate and the number of frames per step that play steps of `s` seconds (at least 0.05).
+The rate for `k` frames per step is `fps = round (k / s)` (between 1 and 60). The result is
+`(fps, k)` for the first `k = 1, …, 10` whose step of `k / fps` seconds is within 2 % of `s`.
+Otherwise it is the closest of them. Every step then lasts exactly `k / fps`, the same for all. -/
 def stepTiming (s : Float) : Nat × Nat := Id.run do
   let s := max 0.05 s
   let mut best : Nat × Nat := (1, 1)
@@ -277,9 +285,9 @@ def stepTiming (s : Float) : Nat × Nat := Id.run do
       bestErr := err
   return best
 
-/-- The steps at value `i` played as an animation, about `secondsPerStep` each and every step as
-long as the others (`stepTiming`), looping, the first step as poster; the size, style,
-compositing and lettering are the poster frame's, and the problems are those of the frames
+/-- The steps at value `i` played as an animation, looping, with the first step as poster. Each step
+lasts about `secondsPerStep`, and every step is as long as the others (`stepTiming`). The size,
+style, compositing and lettering are those of the poster frame. The problems are those of the frames
 played. -/
 def toAnimation (x : Explorer) (i : Nat := 0) (secondsPerStep : Float := 1) : Animation :=
   let p := x.posterFrame

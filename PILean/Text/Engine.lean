@@ -7,30 +7,30 @@ import PILean.Text.Lettering
 /-!
 # The text engine interface
 
-What a plot needs of a typesetter: the width of a string, the ascent and descent, and the shape of
-a string as filled outlines, as centre lines to stroke, or both. The built-in single-stroke
-lettering implements it; the package `pilean-leantex` (the folder `leantex/`) implements it with
-LeAnTeX, which reads its strings as LaTeX.
+What a plot needs of a typesetter: the width of a string, the ascent and descent, and the shape of a
+string. The shape is given as filled outlines, as center lines to stroke, or both. The built-in
+single-stroke lettering implements it. The package `pilean-leantex` (the folder `leantex/`)
+implements it with LeAnTeX, which reads its strings as LaTeX.
 
-An engine also says who it is (`id`, which the fingerprint of a figure drawn with it covers) and
-whether its strings are plain text that an SVG document may keep as `text` elements (`native`);
-the text of an engine whose strings are markup is always written as shapes.
+An engine also says who it is (`id`, which the fingerprint of a figure drawn with it covers). It
+also says whether its strings are plain text that an SVG document can keep as `text` elements
+(`native`). The text of an engine whose strings are markup is always written as shapes.
 
 ## Main definitions
 
-* `TextShape`: the shape of a string: outlines to fill, centre lines to stroke, the stroke width.
+* `TextShape`: the shape of a string: outlines to fill, center lines to stroke, the stroke width.
 * `TextEngine`: the interface.
 * `TextEngine.lettering`: the built-in lettering as an engine.
 -/
 
 namespace PILean
 
-/-- The shape of a string: filled outlines and/or centre lines to stroke, with the baseline origin
+/-- The shape of a string: filled outlines and/or center lines to stroke, with the baseline origin
 at `(0, 0)` and `y` down. -/
 structure TextShape where
   /-- Closed outlines to fill. -/
   fill : Path := {}
-  /-- Centre lines to stroke with round caps and joins. -/
+  /-- Center lines to stroke with round caps and joins. -/
   strokes : Path := {}
   /-- The stroke width in pixels. -/
   strokeWidth : Float := 0
@@ -47,11 +47,11 @@ structure TextEngine where
   and `y` down. -/
   shape : String → Float → Float → TextShape
   /-- The engine's identity, covered by the fingerprint of every figure drawn with it (see
-  `PILean.Trust.rendererWith`); empty for the built-in lettering, whose code the renderer's
-  identity already covers. Another engine names its code, its version and its data (fonts) here,
-  so that a change to any of them changes the fingerprint. -/
+  `PILean.Trust.rendererWith`). It is empty for the built-in lettering, whose code the renderer's
+  identity already covers. Another engine names its code, its version and its data (fonts) here, so
+  that a change to any of them changes the fingerprint. -/
   id : String := ""
-  /-- Whether a string is plain text that SVG may write as a `text` element in a font family;
+  /-- Whether a string is plain text that SVG can write as a `text` element in a font family. It is
   `false` for an engine whose strings are markup, whose SVG text is always shapes. -/
   native : Bool := true
 

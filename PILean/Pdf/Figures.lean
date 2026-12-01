@@ -9,9 +9,9 @@ import PILean.Graph.Draw
 /-!
 # Figures as PDF
 
-The PDF of each kind of picture, written from the nodes its PNG is drawn from (text as shapes from
-the style's text engine, on the style's background), so that the SVG, the PNG and the PDF show
-one drawing (`PILean.Pdf.ofSvgNodes`).
+The PDF of each kind of picture, written from the nodes that its PNG is drawn from. Text is shapes
+from the style's text engine, on the style's background. Thus the SVG, the PNG and the PDF show one
+drawing (`PILean.Pdf.ofSvgNodes`).
 
 ## Main definitions
 
@@ -54,7 +54,7 @@ def Animation.posterPdf (a : Animation) : ByteArray :=
   Pdf.ofSvgNodes a.width.toFloat a.height.toFloat ((a.frame a.poster).render (.shapes a.text))
     a.background
 
-/-- The image as a one-page PDF (`Pdf.ofImage`); `none` for an image without pixels. -/
+/-- The image as a one-page PDF (`Pdf.ofImage`). It is `none` for an image without pixels. -/
 def Image.toPdf (im : Image) : Option ByteArray := Pdf.ofImage im
 
 end PILean

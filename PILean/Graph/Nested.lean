@@ -9,34 +9,34 @@ import PILean.Graph.Compound
 /-!
 # Layers of a graph with clusters
 
-A graph with clusters is layered from the inside out, each cluster on its own (Gansner,
-Koutsofios, North and Vo rank the clusters of a graph recursively; Sander's compound graphs are
-layered the same way). At one *level* (the whole graph, or the inside of one cluster) the items
-are the nodes that stand there directly and the clusters directly inside, each cluster already
-layered and so many layers high. An edge between two different items of a level joins them, and
-its target item starts below the whole of its source item:
+A graph with clusters is layered from the inside out, each cluster on its own. Gansner, Koutsofios,
+North and Vo rank the clusters of a graph recursively, and Sander's compound graphs are layered the
+same way. A *level* is the whole graph, or the inside of one cluster. At one level, the items are
+the nodes that stand there directly and the clusters directly inside. Each cluster is already
+layered and so many layers high. An edge between two different items of a level joins them. Its
+target item starts below the whole of its source item:
 
 1. **Cycles** between the items of a level are removed as between nodes (`elsPositions` on the
    items).
-2. **Layers** (`levelLayers`): the first layer of every item, with every edge's target item
-   starting at least the height of its source item further down, of least total weighted span,
-   by network simplex (`simplexSolve` with the heights as the edges' least lengths).
-3. **Wide layers** (`wrapLayers`): when the items that start in one layer are together wider
-   than a limit, they are split over rows put in between, the items with more edges from above
-   first. Edges keep pointing down.
+2. **Layers** (`levelLayers`): the first layer of every item, of least total weighted span, found by
+   network simplex. Every edge's target item starts at least the height of its source item further
+   down. The network simplex is `simplexSolve`, with the heights as the edges' least lengths.
+3. **Wide layers** (`wrapLayers`): when the items that start in one layer are together wider than a
+   limit, they are split over rows put in between. The items with more edges from above come first.
+   Edges keep pointing down.
 
-The layer of a node is the sum of the first layers of the clusters around it and its own inside
-the innermost (`nestedLayers`). So every cluster keeps a block of layers to itself and to the
-clusters inside it; two clusters of a level that an edge joins lie one wholly above the other,
-and an edge between them leaves the one through its lower side and enters the other through its
-upper side.
+The layer of a node is the sum of the first layers of the clusters around it, plus its own layer
+inside the innermost cluster. `nestedLayers` gives these layers. So every cluster keeps a block of
+layers to itself and to the clusters inside it. An edge can join two clusters of a level. Then one
+cluster lies wholly above the other. The edge leaves the upper cluster through its lower side. It
+enters the other cluster through its upper side.
 
-`assignNested` relaxes the result once more with `fixLayers`, as `assignLayers` does, so that
-every edge points to a deeper layer by proof (`PILean.Graph.assignNested_lt`); the relaxation is
-expected to change nothing, which the tests check.
+`assignNested` relaxes the result once more with `fixLayers`, as `assignLayers` does. Thus every
+edge points to a deeper layer by proof (`PILean.Graph.assignNested_lt`). The relaxation is expected
+to change nothing, and the tests check this.
 
-Work: one network simplex per level on its items and the edges between them, within the work
-given; `O(V + E)` besides, up to sorting.
+Work: one network simplex per level on its items and the edges between them, within the work given.
+Besides this, the work is `O(V + E)`, up to sorting.
 
 ## References
 
@@ -52,12 +52,12 @@ given; `O(V + E)` besides, up to sorting.
 
 namespace PILean.Graph
 
-/-- Splits the layers that are too wide. Item `i` starts at layer `top i`, is `height i` layers
-high and `width i` wide; `lean i` orders the items that start in one layer (smaller first). The
-items that start in a layer fill a row from the left until the next would pass `limit`, then a
-new row below, and every later layer moves down by the rows added. An item that covers several
-layers counts in each. Returns the new first layers. With `limit ≤ 0` nothing is split. Every
-pair of items with `top a + height a ≤ top b` keeps that relation. -/
+/-- Splits the layers that are too wide. Item `i` starts at layer `top i`, is `height i` layers high
+and `width i` wide. `lean i` orders the items that start in one layer (smaller first). The items
+that start in a layer fill a row from the left until the next one would pass `limit`. Then they fill
+a new row below, and every later layer moves down by the rows added. An item that covers several
+layers counts in each. Returns the new first layers. With `limit ≤ 0` nothing is split. Every pair
+of items with `top a + height a ≤ top b` keeps that relation. -/
 def wrapLayers (top height : Array Nat) (width : Array Float) (lean : Array Int)
     (limit : Float) : Array Nat := Id.run do
   let m := top.size
@@ -87,14 +87,17 @@ def wrapLayers (top height : Array Nat) (width : Array Float) (lean : Array Int)
         used := used.modify r (· + w)
   return out
 
-/-- The first layer of each of `m` items for the edges `edges` between them (pairs of item
-numbers; loops and pairs out of range are ignored), item `i` being `height i` layers high and
-`width i` wide: cycles removed (`elsPositions`), then network simplex towards the layers of
-least total span (reached when it finishes within `work`) in which
-every edge's target starts at least the height of its source below the source's first layer
-(`simplexSolve` within the work `work`, from the longest paths), then the layers wider than
-`limit` split (`wrapLayers`; none for `limit ≤ 0`). Returns the first layers and the number of
-layers used. -/
+/-- The first layer of each of `m` items for the edges `edges` between them. The edges are pairs of
+item numbers, and loops and pairs out of range are ignored. Item `i` is `height i` layers high and
+`width i` wide. These steps give the layers:
+
+1. Cycles are removed (`elsPositions`).
+2. Network simplex (`simplexSolve` within the work `work`, from the longest paths) goes towards the
+   layers of least total span. It reaches them when it finishes within `work`. In these layers,
+   every edge's target starts at least the height of its source below the source's first layer.
+3. The layers wider than `limit` are split (`wrapLayers`, none for `limit ≤ 0`).
+
+Returns the first layers and the number of layers used. -/
 def levelLayers (m : Nat) (height : Array Nat) (width : Array Float) (edges : Array (Nat × Nat))
     (limit : Float) (work : Nat) : Array Nat × Nat := Id.run do
   if m == 0 then return (#[], 0)
@@ -138,14 +141,17 @@ def levelLayers (m : Nat) (height : Array Nat) (width : Array Float) (edges : Ar
   let total := (Array.range m).foldl (fun t i => max t (wrapped.getD i 0 + h i)) 0
   return (wrapped, total)
 
-/-- The layer of each of the `n` nodes of a graph with the cluster tree `t` and the edges
-`edges` (pairs of node numbers), layered from the inside out (see the module docstring). `width`
-is the room every node takes across its layer (its box and the gap beside it), `pad` what a
-cluster's sides add to its contents, `limit` the width from which a layer is split into rows
-(none for `limit ≤ 0`), `work` the work allowed to the network simplex of each level. `apart`
-lists pairs of items of one level to be laid out one above the other, as if an edge joined
-them: a node by its number, a cluster by its number plus `n`; a pair of items of different
-levels is ignored. -/
+/-- The layer of each of the `n` nodes of a graph with the cluster tree `t` and the edges `edges`
+(pairs of node numbers). The graph is layered from the inside out (see the module docstring). The
+arguments are these:
+
+* `width` is the room that every node takes across its layer (its box and the gap beside it).
+* `pad` is what a cluster's sides add to its contents.
+* `limit` is the width from which a layer is split into rows (none for `limit ≤ 0`).
+* `work` is the work allowed to the network simplex of each level.
+* `apart` lists pairs of items of one level to be laid out one above the other, as if an edge joined
+  them. A node is given by its number, and a cluster by its number plus `n`. A pair of items of
+  different levels is ignored. -/
 def nestedLayers (n : Nat) (t : ClusterTree) (edges : Array (Nat × Nat)) (width : Array Float)
     (pad limit : Float) (work : Nat) (apart : Array (Nat × Nat) := #[]) : Array Nat := Id.run do
   let k := t.parent.size
@@ -225,12 +231,11 @@ def nestedLayers (n : Nat) (t : ClusterTree) (edges : Array (Nat × Nat)) (width
       | some c => base.getD c 0
       | none => 0
 
-/-- The layers of a graph with clusters, and the order of its nodes that the layers give (a
-node comes before another when its layer is smaller, `before`): `nestedLayers` (all zero should
-its result have the wrong size, which never happens), relaxed once more with `fixLayers` along
-that order, so that every edge between two different nodes points from the one that comes first
-to a deeper layer (`PILean.Graph.assignNested_lt`). The relaxation is expected to change
-nothing. -/
+/-- The layers of a graph with clusters, and the order of its nodes that the layers give. A node
+comes before another when its layer is smaller (`before`). The layers are `nestedLayers` (all zero
+if its result has the wrong size, which never occurs), relaxed once more with `fixLayers` along that
+order. Thus every edge between two different nodes points from the one that comes first to a deeper
+layer (`PILean.Graph.assignNested_lt`). The relaxation is expected to change nothing. -/
 def assignNested (n : Nat) (t : ClusterTree) (edges : List (Nat × Nat)) (width : Array Float)
     (pad limit : Float) (work : Nat := 100000000) (apart : Array (Nat × Nat) := #[]) :
     Array Nat × Array Nat :=
@@ -238,11 +243,11 @@ def assignNested (n : Nat) (t : ClusterTree) (edges : List (Nat × Nat)) (width 
   let pos := if raw.size = n then raw else Array.replicate n 0
   (pos, fixLayers (acyclicEdges pos edges) pos)
 
-/-- The layers of a graph without clusters whose layers are to be no wider than `limit`:
-`assignLayers`, the layers wider than `limit` split into rows (`wrapLayers`, with `width` the
-room of every node across its layer; the result is dropped should its size be wrong, which
-never happens), relaxed once more with `fixLayers` (`PILean.Graph.assignWide_lt`). With
-`limit ≤ 0` these are the layers of `assignLayers`. -/
+/-- The layers of a graph without clusters whose layers must be no wider than `limit`. They are
+`assignLayers`, with the layers wider than `limit` split into rows (`wrapLayers`, with `width` the
+room of every node across its layer). The result is dropped if its size is wrong, which never
+occurs. Then the layers are relaxed once more with `fixLayers` (`PILean.Graph.assignWide_lt`). With
+`limit ≤ 0`, these are the layers of `assignLayers`. -/
 def assignWide (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat)) (width : Array Float)
     (limit : Float) (work : Nat := 100000000) : Array Nat :=
   let lay := assignLayers pos n edges work

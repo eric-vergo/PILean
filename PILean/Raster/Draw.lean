@@ -8,14 +8,14 @@ import PILean.Raster.Stroke
 /-!
 # Drawing
 
-A drawing surface in the spirit of Pillow's `ImageDraw`, over the rasteriser: fill and stroke
-paths, lines, rectangles, rounded rectangles, ellipses, arcs and polygons, with paints, an
-opacity, a clip rectangle and a clip path. A `Draw` is a value; each operation returns the
-drawing with the shape painted, and `Draw.toImage` gives the picture.
+A drawing surface in the spirit of Pillow's `ImageDraw`, over the rasterizer. It fills and strokes
+paths, lines, rectangles, rounded rectangles, ellipses, arcs and polygons. It has paints, an
+opacity, a clip rectangle and a clip path. A `Draw` is a value. Each operation returns the drawing
+with the shape painted, and `Draw.toImage` gives the picture.
 
-Coordinates are in pixels, `x` to the right and `y` down, with pixel `(i, j)` the unit square
-from `(i, j)`: a one-pixel line along `y = 10.5` covers row 10 exactly (`crisp` puts a
-coordinate there).
+Coordinates are in pixels, `x` to the right and `y` down, with pixel `(i, j)` the unit square from
+`(i, j)`. Thus a one-pixel line along `y = 10.5` covers row 10 exactly (`crisp` puts a coordinate
+there).
 
 ## Main definitions
 
@@ -39,7 +39,7 @@ structure Draw where
 
 namespace Draw
 
-/-- A drawing of `w × h` pixels on a background, mixing colours in `space` (linear light by
+/-- A drawing of `w × h` pixels on a background, mixing colors in `space` (linear light by
 default). -/
 def new (w h : Nat) (bg : Rgba := ⟨255, 255, 255, 255⟩) (space : Space := .linear) : Draw :=
   { canvas := Canvas.new w h bg space, clip := ⟨0, 0, w, h⟩ }
@@ -69,8 +69,8 @@ def line (d : Draw) (pts : Array Point) (paint : Paint) (width : Float := 1)
     (cap : Cap := .butt) (join : Join := .miter) : Draw :=
   d.stroke (Path.polyline pts) { width, cap, join } paint
 
-/-- A rectangle from `(x0, y0)` to `(x1, y1)` (Pillow's `rectangle`), filled, outlined, or
-both; the outline is drawn inside the rectangle, as Pillow draws it. -/
+/-- A rectangle from `(x0, y0)` to `(x1, y1)` (Pillow's `rectangle`), filled, outlined, or both. The
+outline is drawn inside the rectangle, as Pillow draws it. -/
 def rectangle (d : Draw) (x0 y0 x1 y1 : Float) (fill : Option Paint := none)
     (outline : Option Paint := none) (width : Float := 1) : Draw :=
   let d := match fill with
@@ -110,8 +110,8 @@ def ellipse (d : Draw) (x0 y0 x1 y1 : Float) (fill : Option Paint := none)
   | some o => d.stroke (Path.ellipse c (rx - width / 2) (ry - width / 2)) { width } o
   | none => d
 
-/-- The points of the arc of the ellipse in the box from angle `start` to `stop` (degrees,
-clockwise from the positive x axis, as in Pillow), at most `tol` from the curve. -/
+/-- The points of the arc of the ellipse in the box from angle `start` to `stop`, at most `tol` from
+the curve. The angles are in degrees, clockwise from the positive x axis, as in Pillow. -/
 def arcPoints (x0 y0 x1 y1 start stop : Float) (tol : Float := 0.1) : Array Point :=
   let c : Point := ⟨(x0 + x1) / 2, (y0 + y1) / 2⟩
   let (rx, ry) := ((x1 - x0) / 2, (y1 - y0) / 2)

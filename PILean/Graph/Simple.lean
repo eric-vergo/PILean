@@ -10,15 +10,15 @@ import PILean.Graph.Layered
 Layouts that need no search, for small undirected graphs and trees:
 
 * `Graph.circularLayout`: the nodes on a circle in node order, the first at the top, going
-  clockwise. The circle is as small as the nodes' sizes and the gap allow. Edges are straight
-  lines between the nodes' outlines; parallel edges are bent apart into arcs.
-* `Graph.treeLayout`: a rooted tree, one level per depth: each leaf takes the room its
-  box needs and each parent is centred over its children (the room of a subtree is the
-  larger of its box and its children's rooms side by side, so subtrees never overlap but
-  are not packed against each other as in the contour method of Reingold and Tilford). Nodes are
-  reached from the root by breadth-first search over the edges taken as undirected; nodes
-  that are not reached become roots of further trees, placed beside the first. The edge to
-  each node's parent is drawn like layered edges; other edges are straight lines.
+  clockwise. The circle is as small as the nodes' sizes and the gap allow. Edges are straight lines
+  between the nodes' outlines. Parallel edges are bent apart into arcs.
+* `Graph.treeLayout`: a rooted tree, one level per depth. Each leaf takes the room that its box
+  needs, and each parent is centered over its children. The room of a subtree is the larger of its
+  box and its children's rooms side by side. Thus subtrees never overlap. But they are not packed
+  against each other as in the contour method of Reingold and Tilford. Nodes are reached from the
+  root by breadth-first search over the edges taken as undirected. Nodes that are not reached become
+  roots of further trees, placed beside the first. The edge to each node's parent is drawn like
+  layered edges. Other edges are straight lines.
 
 Both use the node sizes, gaps and direction (the tree) of `LayeredOptions` and give the same
 `Layout` as `Graph.layout`, so the same drawing code applies. Work: `O(V + E)` (the circle) and
@@ -32,9 +32,9 @@ Both use the node sizes, gaps and direction (the tree) of `LayeredOptions` and g
 
 namespace PILean.Graph
 
-/-- An edge as a straight line (or, with `bend ≠ 0`, a quadratic arc bent sideways by `bend`
-pixels) between the outlines of the nodes with boxes `a` and `b`; the arrowhead at its end when
-the edge is directed. -/
+/-- An edge as a straight line between the outlines of the nodes with boxes `a` and `b`. With
+`bend ≠ 0`, it is a quadratic arc bent sideways by `bend` pixels. It has the arrowhead at its end
+when the edge is directed. -/
 def straightEdge (st : Style) (graphDirected : Bool) (a b : NodeBox) (bend : Float) (i : Nat)
     (e : Graph.Edge) : RoutedEdge :=
   let ca : Point := ⟨(a.box.x0 + a.box.x1) / 2, (a.box.y0 + a.box.y1) / 2⟩
@@ -61,7 +61,7 @@ def straightEdge (st : Style) (graphDirected : Bool) (a b : NodeBox) (bend : Flo
     head := if arrow then some (arrowPath tip dir) else none, label,
     points := if curved then #[start, ctrl, tip] else #[start, tip] }
 
-/-- The nodes' boxes at the given centres. -/
+/-- The nodes' boxes at the given centers. -/
 def boxesAt (g : Graph) (o : LayeredOptions) (st : Style) (centres : Array Point) :
     Array NodeBox :=
   g.nodes.mapIdx fun i nd =>
@@ -72,8 +72,8 @@ def boxesAt (g : Graph) (o : LayeredOptions) (st : Style) (centres : Array Point
     nodeBoxOf st i nd ⟨x0, y0, x0 + w, y0 + h⟩
 
 /-- The circular layout: the nodes on a circle in node order, the first at the top and the rest
-clockwise; edges straight (parallel edges and the two directions of one pair are bent apart),
-self-loops beside the node. -/
+clockwise. Edges are straight, but parallel edges and the two directions of one pair are bent apart.
+Self-loops are beside the node. -/
 def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Layout := Id.run do
   let n := g.nodes.size
   let room := g.nodes.foldl (fun s nd =>

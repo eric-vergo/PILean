@@ -10,40 +10,44 @@ import Std.Data.HashMap
 # Tracks of the horizontal runs in a routing channel
 
 Between two layers of a bundled drawing (`Routing.bundled`) lies a *channel*: a band across the
-drawing in which every edge that changes its position across the layers does so on a horizontal
-*run*, and every run has a *track* of its own height. A run has two ends; the vertical piece at
-an end reaches the channel's upper side (`Reach.up`: it comes from the layer above) or its lower
-side (`Reach.down`). This is the channel routing problem of circuit layout with two-terminal
-nets, and the method is that of its classics:
+drawing. In it, every edge that changes its position across the layers does so on a horizontal
+*run*. Every run has a *track* of its own height. A run has two ends. The vertical piece at an end
+reaches the channel's upper side (`Reach.up`: it comes from the layer above) or its lower side
+(`Reach.down`). This is the channel routing problem of circuit layout with two-terminal nets. The
+method is that of its classics:
 
-* **Vertical constraints** (Hashimoto and Stevens): where an end reaching up and an end reaching
-  down stand at one column (closer than `laneGap`), the run of the first must lie above that of
-  the second, or their vertical pieces would overlap. The constraints are kept through one *hub*
-  per pair of such columns, so their number is linear in the runs.
-* **Nesting of the runs that turn the same way** (crossing minimisation between lanes): a run
-  from an end reaching up at `a` to one reaching down at `b` goes right when `b > a`. Of two
-  overlapping runs going right, the one whose ends lie further right (larger `a`, then larger
-  `b`) is placed above the other: then they do not cross, where the other order makes them cross
-  twice; two runs whose order across the layers changes cross once in either order. The runs
-  going left are nested the same way, mirrored. So two runs of one channel cross at most once,
+* **Vertical constraints** (Hashimoto and Stevens): an end reaching up and an end reaching down can
+  stand at one column (closer than `laneGap`). Then the run of the first must lie above that of the
+  second, or their vertical pieces overlap. The constraints are kept through one *hub* per pair of
+  such columns, so their number is linear in the runs.
+* **Nesting of the runs that turn the same way** (crossing minimization between lanes). A run from
+  an end reaching up at `a` to one reaching down at `b` goes right when `b > a`. Take two
+  overlapping runs going right. The one whose ends lie further right is placed above the other.
+  Further right means larger `a`, then larger `b`. Then they do not cross, but the other order makes
+  them cross twice. Two runs whose order across the layers changes cross once in either order. The
+  runs going left are nested the same way, mirrored. So two runs of one channel cross at most once,
   and only when their ends' order requires it.
-* **Doglegs** (Deutsch): when the constraints form a cycle (two runs that swap two columns
-  between them), one run is split at a free column into two parts on two tracks, joined by a
-  vertical jog.
+* **Doglegs** (Deutsch): the constraints can form a cycle (two runs that swap two columns between
+  them). Then one run is split at a free column into two parts on two tracks, joined by a vertical
+  jog.
 * **Tracks** (`tracksInOrder`, the left-edge rule): the runs are placed in an order that every
-  constraint keeps (Kahn's algorithm: the next run is one whose runs that must lie above it are
-  placed; among those, the earliest of its turning direction's nesting order, the two directions
-  in step), and each gets the track below the lowest of the runs placed before it that it is in
-  conflict with (`RunPart.conflicts`: the runs overlap or come within `trackGap` and do not fork
-  from one stem, or one must lie above the other at a column), so the number of tracks is the
-  longest chain of conflicting runs in that order. That two items in conflict never share a track
-  is proved for any symmetric conflict (`tracksInOrder_ne`), and `RunPart.conflicts` is symmetric
-  (`RunPart.conflicts_comm`); that this conflict covers every pair of runs that must not share a
-  track, and that the order keeps every constraint, is tested, not proved.
+  constraint keeps. This is Kahn's algorithm. The next run is one whose runs that must lie above it
+  are placed. Among those, it is the earliest of its turning direction's nesting order, with the two
+  directions in step. Each run gets the track below the lowest of the runs placed before it that it
+  is in conflict with. Two runs are in conflict (`RunPart.conflicts`) in two cases:
 
-Work, for `k` runs in the channel: `O(k²)` comparisons (the nesting order and the tracks compare
-the runs pairwise; the constraints are linear through the hubs), and at most `k` doglegs, each
-`O(k)` to find its column.
+  * the runs overlap or come within `trackGap`, and do not fork from one stem
+  * one run must lie above the other at a column.
+
+  Thus the number of tracks is the longest chain of conflicting runs in that order. It is proved for
+  any symmetric conflict that two items in conflict never share a track (`tracksInOrder_ne`).
+  `RunPart.conflicts` is symmetric (`RunPart.conflicts_comm`). Two facts are tested, not proved:
+  this conflict covers every pair of runs that must not share a track, and the order keeps every
+  constraint.
+
+Work, for `k` runs in the channel: `O(k²)` comparisons, and at most `k` doglegs, each `O(k)` to find
+its column. The nesting order and the tracks compare the runs pairwise. The constraints are linear
+through the hubs.
 
 ## References
 
@@ -55,7 +59,7 @@ the runs pairwise; the constraints are linear through the hubs), and at most `k`
 ## Main definitions
 
 * `Reach`, `RunEnd`, `RunSpec`, `Placed`: a run and where it was placed.
-* `overlaps`, `tracksInOrder`: the tracks of runs in a given order; `tracksInOrder_ne`.
+* `overlaps`, `tracksInOrder`: the tracks of runs in a given order. Also `tracksInOrder_ne`.
 * `placeRuns`: the order, the doglegs and the tracks of a channel.
 -/
 
@@ -69,10 +73,11 @@ inductive Reach where
   | down
   deriving BEq, Inhabited, Repr
 
-/-- One end of a run: its position across the layers, the side its vertical piece reaches, and
-the vertical piece it belongs to (`piece`, a number: a node's exit or entry trunk, the lane of a
-long edge, a corridor beside a node; `none` for the end of a jog, whose column is free). Ends
-with one piece share it; ends of two pieces never stand at one column on the same side. -/
+/-- One end of a run: its position across the layers, the side that its vertical piece reaches, and
+the vertical piece that it belongs to. The piece (`piece`, a number) is a node's exit or entry
+trunk, the lane of a long edge, or a corridor beside a node. It is `none` for the end of a jog,
+whose column is free. Ends with one piece share it. Ends of two pieces never stand at one column on
+the same side. -/
 structure RunEnd where
   /-- The position across the layers. -/
   x : Float
@@ -94,8 +99,11 @@ structure RunSpec where
 inductive Placed where
   /-- On one track. -/
   | track (t : Nat)
-  /-- Split at the free column `x`: the part from the start on track `t₁`, a vertical jog at
-  `x`, and the part to the finish on track `t₂`. -/
+  /-- Split at the free column `x`. It has three parts:
+
+  * the part from the start on track `t₁`
+  * a vertical jog at `x`
+  * the part to the finish on track `t₂`. -/
   | jog (t₁ : Nat) (x : Float) (t₂ : Nat)
   deriving Inhabited, Repr
 
@@ -117,8 +125,8 @@ section Tracks
 
 variable {α : Type}
 
-/-- The track of an item placed after the items `placed` (each with its track): one below the
-lowest track among those it is in conflict with (`c q p`), or `0`. -/
+/-- The track of an item placed after the items `placed` (each with its track). It is one below the
+lowest track among those that it is in conflict with (`c q p`), or `0`. -/
 def trackAfter (c : α → α → Bool) (placed : List (α × Nat)) (p : α) : Nat :=
   placed.foldl (fun t q => if c q.1 p then max t (q.2 + 1) else t) 0
 
@@ -129,8 +137,8 @@ def tracksAux (c : α → α → Bool) : List (α × Nat) → List α → List N
     let t := trackAfter c placed p
     t :: tracksAux c ((p, t) :: placed) ps
 
-/-- The tracks of items placed in the order given (the left-edge rule): each gets the track
-below the lowest of the earlier items it is in conflict with (`c`), or the first. -/
+/-- The tracks of items placed in the order given (the left-edge rule). Each gets the track below
+the lowest of the earlier items that it is in conflict with (`c`), or the first. -/
 def tracksInOrder (c : α → α → Bool) (ps : List α) : List Nat :=
   tracksAux c [] ps
 
@@ -221,8 +229,9 @@ theorem tracksInOrder_ne (c : α → α → Bool) (hsymm : ∀ a b, c a b = c b 
 
 end Tracks
 
-/-- The kind of a run for the nesting order: going right or left from an end reaching up to an
-end reaching down (`a` the first, `b` the second), or neither (both ends reach the same side). -/
+/-- The kind of a run for the nesting order. A run goes right or left from an end reaching up to an
+end reaching down (`a` the first, `b` the second). Or it is neither, when both ends reach the same
+side. -/
 inductive RunKind where
   /-- From an end reaching up at `a` to an end reaching down at `b > a`. -/
   | right (a b : Float)
@@ -244,17 +253,17 @@ def RunSpec.kind (r : RunSpec) : RunKind :=
   | .up, .up => .cup
   | .down, .down => .cap
 
-/-- Whether the run `p` comes before `q` in the nesting order of their direction: of two runs
-going right the one with the larger `a`, then the larger `b`; mirrored for runs going left.
-Runs of different kinds, and runs with equal ends, are not ordered. -/
+/-- Whether the run `p` comes before `q` in the nesting order of their direction. Of two runs going
+right, the one with the larger `a`, then the larger `b`, comes first. This is mirrored for runs
+going left. Runs of different kinds, and runs with equal ends, are not ordered. -/
 def nestsAbove (p q : RunKind) : Bool :=
   match p, q with
   | .right a b, .right a' b' => a > a' || (a == a' && b > b')
   | .left a b, .left a' b' => a < a' || (a == a' && b < b')
   | _, _ => false
 
-/-- A part of a run during the placement: its ends, the run it belongs to, and whether it
-takes part in the nesting order (a run's part that a dogleg split off does not). -/
+/-- A part of a run during the placement: its ends, the run that it belongs to, and whether it takes
+part in the nesting order. A run's part that a dogleg split off does not take part. -/
 structure RunPart where
   /-- The ends, in the order of travel. -/
   spec : RunSpec
@@ -272,8 +281,8 @@ structure RunPart where
   rank : Nat
   deriving Inhabited
 
-/-- A column free for a jog near the middle of the stretch `(lo, hi)`: a whole number at least
-`tol` from every column of `cols` (sorted), the nearest such number to the middle, in the gaps
+/-- A column free for a jog near the middle of the stretch `(lo, hi)`. It is a whole number at least
+`tol` from every column of `cols` (sorted), the nearest such number to the middle. It is in the gaps
 between the columns or beyond them. -/
 def freeColumn (cols : Array Float) (lo hi tol : Float) : Float := Id.run do
   let mid := ((lo + hi) / 2).round
@@ -303,25 +312,25 @@ def insertSorted (xs : Array Float) (x : Float) : Array Float := Id.run do
 def RunPart.nestsBefore (gap : Float) (p q : RunPart) : Bool :=
   p.nested && q.nested && nestsAbove p.kind q.kind && overlaps gap p.nestSpan q.nestSpan
 
-/-- Whether two parts leave one trunk (or join one) on its two sides: an end of each with one
-piece, reaching the same side at one column, one part wholly on the left of that column and the
-other wholly on the right. Such parts may share a track: the trunk forks there. -/
+/-- Whether two parts leave one trunk (or join one) on its two sides. Then an end of each part has
+one piece, and they reach the same side at one column. One part is wholly on the left of that
+column, and the other wholly on the right. Such parts can share a track: the trunk forks there. -/
 def RunPart.tee (p q : RunPart) : Bool :=
   [p.spec.start, p.spec.finish].any fun e => [q.spec.start, q.spec.finish].any fun f =>
     e.piece.isSome && e.piece == f.piece && e.reach == f.reach && e.x == f.x &&
       ((p.spec.span.2 ≤ e.x && e.x ≤ q.spec.span.1) ||
         (q.spec.span.2 ≤ e.x && e.x ≤ p.spec.span.1))
 
-/-- Whether an end of `p` reaching up and an end of `q` reaching down, of two pieces, stand at
-one column (closer than `laneGap`): then `p` must lie above `q`. -/
+/-- Whether an end of `p` reaching up and an end of `q` reaching down, of two pieces, stand at one
+column (closer than `laneGap`). Then `p` must lie above `q`. -/
 def RunPart.stacked (laneGap : Float) (p q : RunPart) : Bool :=
   [p.spec.start, p.spec.finish].any fun e => [q.spec.start, q.spec.finish].any fun f =>
     e.reach == .up && f.reach == .down && e.piece.isSome && f.piece.isSome &&
       e.piece != f.piece && (e.x - f.x).abs < laneGap
 
-/-- Whether two parts may not share a track: their stretches overlap or come closer than `gap`
-and they do not fork from one trunk (`RunPart.tee`), or one must lie above the other at a column
-(`RunPart.stacked`). Symmetric (`RunPart.conflicts_comm`). -/
+/-- Whether two parts must not share a track. This is so when their stretches overlap or come closer
+than `gap`, and they do not fork from one trunk (`RunPart.tee`). It is also so when one must lie
+above the other at a column (`RunPart.stacked`). Symmetric (`RunPart.conflicts_comm`). -/
 def RunPart.conflicts (laneGap gap : Float) (p q : RunPart) : Bool :=
   (overlaps gap p.spec.span q.spec.span && !(p.tee q || q.tee p)) ||
     (p.stacked laneGap q || q.stacked laneGap p)
@@ -331,8 +340,8 @@ theorem RunPart.conflicts_comm (laneGap gap : Float) (p q : RunPart) :
     RunPart.conflicts laneGap gap p q = RunPart.conflicts laneGap gap q p := by
   simp only [RunPart.conflicts, overlaps_comm gap p.spec.span, Bool.or_comm]
 
-/-- The parts of a run split at the column `x`: the part with the end that reaches up (placed
-first and so above) and the part with the end that reaches down, each with its role. Expects a
+/-- The parts of a run split at the column `x`, each with its role. These are the part with the end
+that reaches up (placed first and so above), and the part with the end that reaches down. Expects a
 run whose ends reach opposite sides. -/
 def splitAt (p : RunPart) (x : Float) : RunPart × RunPart :=
   let r := p.spec
@@ -345,21 +354,26 @@ def splitAt (p : RunPart) (x : Float) : RunPart × RunPart :=
     ({ p with spec := ⟨jogDown, r.finish⟩, role := 2 },
       { p with spec := ⟨r.start, jogUp⟩, role := 1, nested := false })
 
-/-- Whether the part `p` (number `k`) comes before the part `q` (number `l`) among ready parts:
-by rank, then the runs going right before those going left before the others, then by number. -/
+/-- Whether the part `p` (number `k`) comes before the part `q` (number `l`) among ready parts. The
+order is by rank, then the runs going right before those going left before the others, then by
+number. -/
 def RunPart.readyBefore (p : RunPart) (k : Nat) (q : RunPart) (l : Nat) : Bool :=
   let tag := fun (r : RunPart) => match r.kind with
     | .right _ _ => 0 | .left _ _ => 1 | .cup => 0 | .cap => 2
   p.rank < q.rank || (p.rank == q.rank && (tag p < tag q || (tag p == tag q && k < l)))
 
-/-- The runs of a channel placed (see the module docstring): for every run, its track or its
-dogleg, and the number of tracks. `laneGap` is the distance under which an end reaching up and
-one reaching down count as one column, and that a jog keeps from every column; `trackGap` the
-least distance between two runs on one track; `blocked` the columns of the vertical pieces that
-cross the channel without a run. A run whose ends reach opposite sides at one column (an edge
-that repeats a straight one) is split at once at a free column. A channel of more than `maxRuns`
-runs gets one track for each run, in the order of their left ends, in `O(k log k)`: no two runs
-share a track, but the column constraints, the nesting and the splitting are not applied. -/
+/-- The runs of a channel placed (see the module docstring): for every run, its track or its dogleg,
+and the number of tracks. The arguments are these:
+
+* `laneGap` is the distance under which an end reaching up and one reaching down count as one
+  column. It is also the distance that a jog keeps from every column.
+* `trackGap` is the least distance between two runs on one track.
+* `blocked` holds the columns of the vertical pieces that cross the channel without a run.
+
+A run whose ends reach opposite sides at one column (an edge that repeats a straight one) is split
+at once at a free column. A channel of more than `maxRuns` runs gets one track for each run, in the
+order of their left ends, in `O(k log k)`. Then no two runs share a track, but the column
+constraints, the nesting and the splitting are not applied. -/
 def placeRuns (runs : Array RunSpec) (laneGap trackGap : Float) (blocked : Array Float := #[])
     (maxRuns : Nat := 4000) : Array Placed × Nat := Id.run do
   let n := runs.size

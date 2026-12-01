@@ -13,44 +13,61 @@ import PILean.Trust.Sha256
 
 A writer of one-page PDF 1.7 documents, in pure Lean, for pictures that go into papers. The page is
 written from the same SVG nodes as the SVG file and the PNG (`PILean.Svg.Node`, with text as shapes
-from a `TextEngine`), so the three show one drawing; the PDF is a vector picture that needs no
+from a `TextEngine`). Thus the three show one drawing. The PDF is a vector picture that needs no
 fonts.
 
-What is written, as the rasteriser reads the nodes (`PILean.Raster.Svg.rasterize`): `g` (its
-presentation attributes inherited, its `opacity` as a transparency group, its `clip-path` as a
-clipping path), `rect` (with `rx`), `line`, `circle`, `ellipse`, `polyline`, `polygon`, `path`
-(quadratic pieces raised to cubics, exactly), `clipPath` and gradients in `defs`; fills with the
-non-zero and even-odd rules, strokes with their width, caps, joins, miter limit and dashes,
-`fill-opacity` and `stroke-opacity` (an `ExtGState`), linear and radial gradients (axial and
-radial shadings with a stitching function through the sampled stops `Raster.gradientNode` writes,
-extended at both ends as SVG pads them). Colours are `DeviceRGB` with the file's 8-bit sRGB values.
+What is written, as the rasterizer reads the nodes (`PILean.Raster.Svg.rasterize`):
 
-Not written: `text` elements (text reaches a PDF as shapes, so a PDF embeds no font and its text
-cannot be selected), `title`, `desc` and `metadata` (the source record is written separately,
-`PILean.Trust.withSourcePdf`), and what the rasteriser does not draw either. A gradient whose
-stops have different opacities is drawn at their mean opacity (PDF would need a soft mask for
-more). A raster `Image` is written as a page of its own (`Pdf.ofImage`): its samples as an image
-`XObject`, compressed with PILean's DEFLATE, its alpha as a soft mask.
+* `g`: its presentation attributes inherited, its `opacity` as a transparency group, its `clip-path`
+  as a clipping path
+* `rect` (with `rx`), `line`, `circle`, `ellipse`, `polyline`, `polygon`
+* `path`, with quadratic pieces raised to cubics, exactly
+* `clipPath` and gradients in `defs`
+* fills with the non-zero and even-odd rules
+* strokes with their width, caps, joins, miter limit and dashes
+* `fill-opacity` and `stroke-opacity` (an `ExtGState`)
+* linear and radial gradients. These are axial and radial shadings with a stitching function through
+  the sampled stops that `Raster.gradientNode` writes, extended at both ends as SVG pads them.
+
+Colors are `DeviceRGB` with the file's 8-bit sRGB values.
+
+Not written:
+
+* `text` elements. Text reaches a PDF as shapes, so a PDF embeds no font and its text cannot be
+  selected.
+* `title`, `desc` and `metadata`. The source record is written separately
+  (`PILean.Trust.withSourcePdf`).
+* what the rasterizer does not draw either.
+
+A gradient whose stops have different opacities is drawn at their mean opacity (PDF would need a
+soft mask for more). A raster `Image` is written as a page of its own (`Pdf.ofImage`). Its samples
+are an image `XObject`, compressed with PILean's DEFLATE, and its alpha is a soft mask.
 
 **Size.** A picture of `w × h` pixels is a page of `0.75 w × 0.75 h` points: one CSS pixel is
 `1/96` inch and one point `1/72` inch (`ptPerPx`). The content keeps the pixel coordinates under one
 transformation (`0.75 0 0 -0.75 0 H cm`, which also turns the `y` axis up).
 
-**Deterministic bytes.** Objects in a fixed order (catalog, page tree, page, resources, content,
-then the forms and images in drawing order), numbers through `fmtNum`, no dates, and a document
-ID made of the first 16 bytes of the SHA-256 of everything before the cross-reference table. The
-file ends with a classic cross-reference table and trailer; there are no object streams.
+**Deterministic bytes.** The writer uses these rules:
+
+* Objects are in a fixed order: catalog, page tree, page, resources, content, then the forms and
+  images in drawing order.
+* Numbers go through `fmtNum`.
+* There are no dates.
+* The document ID is the first 16 bytes of the SHA-256 of everything before the cross-reference
+  table.
+
+The file ends with a classic cross-reference table and trailer. There are no object streams.
 
 ## Main definitions
 
 * `Pdf.ptPerPx`, `Pdf.Obj`, `Pdf.Obj.write`, `Pdf.document`.
-* `Pdf.ofSvgNodes`: one page from SVG nodes; `Pdf.ofImage`: one page from a raster image.
+* `Pdf.ofSvgNodes`: one page from SVG nodes. `Pdf.ofImage`: one page from a raster image.
 
 ## References
 
-* ISO 32000-1:2008, *Document management — Portable document format — Part 1: PDF 1.7*:
-  7.3 (objects), 7.5 (file structure), 8.4–8.5 (graphics state, path construction and painting),
-  8.7.4.5 (shadings), 7.10 (functions), 8.9 (images), 11 (transparency).
+* ISO 32000-1:2008, *Document management — Portable document format — Part 1: PDF 1.7*. The sections
+  used are these: 7.3 (objects), 7.5 (file structure), 8.4–8.5 (graphics state, path construction
+  and painting), 8.7.4.5 (shadings), 7.10 (functions), 8.9 (images), 11 (transparency).
 * CSS Values and Units Module Level 3, 6.2 (the reference pixel, `1px = 1/96in`).
 -/
 
@@ -64,9 +81,9 @@ def ptPerPx : Float := 0.75
 /-- A number as an object. -/
 def num (x : Float) : Obj := .real x
 
-/-- A stream object's body: its dictionary with `/Length` (and `/Filter /FlateDecode` when
-`compress`, the data then compressed by PILean's zlib writer), the keyword `stream`, the data and
-`endstream`. -/
+/-- A stream object's body: its dictionary with `/Length`, the keyword `stream`, the data and
+`endstream`. When `compress` holds, the dictionary also has `/Filter /FlateDecode`, and PILean's
+zlib writer compresses the data. -/
 def streamBody (dict : Array (String × Obj)) (data : ByteArray) (compress : Bool := true) :
     ByteArray :=
   let data := if compress then Png.zlibCompress data else data
@@ -75,10 +92,14 @@ def streamBody (dict : Array (String × Obj)) (data : ByteArray) (compress : Boo
     "\nstream\n".toUTF8 ++
     data ++ "\nendstream".toUTF8
 
-/-- The file of the indirect objects `bodies` (object `k + 1` is `bodies[k]`) with object `root`
-as the catalog: the header (with a comment of four bytes above 127, so that the file is taken for
-binary), the objects, the cross-reference table, and the trailer with `/Size`, `/Root` and `/ID`
-(two equal strings: the first 16 bytes of the SHA-256 of everything before the table). -/
+/-- The file of the indirect objects `bodies` (object `k + 1` is `bodies[k]`) with object `root` as
+the catalog. It has these parts:
+
+* the header, with a comment of four bytes above 127, so that the file is taken for binary
+* the objects
+* the cross-reference table
+* the trailer with `/Size`, `/Root` and `/ID`. The `/ID` is two equal strings: the first 16 bytes of
+  the SHA-256 of everything before the table. -/
 def document (bodies : Array ByteArray) (root : Nat) : ByteArray := Id.run do
   let mut out := "%PDF-1.7\n".toUTF8 ++ ⟨#[37, 0xE2, 0xE3, 0xCF, 0xD3, 10]⟩
   let mut offsets : Array Nat := #[]
@@ -98,9 +119,9 @@ def document (bodies : Array ByteArray) (root : Nat) : ByteArray := Id.run do
 /-- The graphics state the content has set, so that an operator is written only when it changes
 something. -/
 structure GState where
-  /-- The fill colour operator last written (`r g b rg`). -/
+  /-- The fill color operator last written (`r g b rg`). -/
   fill : String := ""
-  /-- The stroke colour operator last written (`r g b RG`). -/
+  /-- The stroke color operator last written (`r g b RG`). -/
   stroke : String := ""
   /-- The `ExtGState` last set, by name. -/
   alpha : String := ""
@@ -149,12 +170,12 @@ def setAlpha (ca sa : Float) : StateM State String := do
   set { st with gs := { st.gs with alpha := n } }
   return s!"/{n} gs\n"
 
-/-- A colour's three components (`0` to `1`, three decimals) and an operator. -/
+/-- A color's three components (`0` to `1`, three decimals) and an operator. -/
 def colourOp (c : Rgba) (op : String) : String :=
   let f := fun (v : UInt8) => fmtNum (v.toNat.toFloat / 255) 4
   s!"{f c.r} {f c.g} {f c.b} {op}"
 
-/-- The operator that sets the fill colour, or nothing when it is set. -/
+/-- The operator that sets the fill color, or nothing when it is set. -/
 def setFill (c : Rgba) : StateM State String := do
   let op := colourOp c "rg"
   let st ← get
@@ -162,7 +183,7 @@ def setFill (c : Rgba) : StateM State String := do
   set { st with gs := { st.gs with fill := op } }
   return op ++ "\n"
 
-/-- The operator that sets the stroke colour, or nothing when it is set. -/
+/-- The operator that sets the stroke color, or nothing when it is set. -/
 def setStroke (c : Rgba) : StateM State String := do
   let op := colourOp c "RG"
   let st ← get
@@ -170,8 +191,8 @@ def setStroke (c : Rgba) : StateM State String := do
   set { st with gs := { st.gs with stroke := op } }
   return op ++ "\n"
 
-/-- The operators of a stroke's width, caps, joins, miter limit and dashes (a pattern with a
-negative entry, or whose entries sum to nothing, is solid, as SVG reads it). -/
+/-- The operators of a stroke's width, caps, joins, miter limit and dashes. A pattern with a
+negative entry, or whose entries sum to nothing, is solid, as SVG reads it. -/
 def lineOps (s : Raster.Stroke) : String :=
   let cap := match s.cap with | .butt => 0 | .round => 1 | .square => 2
   let join := match s.join with | .miter => 0 | .round => 1 | .bevel => 2
@@ -192,8 +213,8 @@ def setLine (s : Raster.Stroke) : StateM State String := do
 /-- A point as two numbers. -/
 def pt (p : Point) : String := fmtNum p.x 3 ++ " " ++ fmtNum p.y 3
 
-/-- The path construction operators of a path: `m`, `l`, `c` (a quadratic piece raised to the
-cubic with control points `p₀ + 2/3 (c - p₀)` and `p + 2/3 (c - p)`, the same curve) and `h`. -/
+/-- The path construction operators of a path: `m`, `l`, `c` and `h`. A quadratic piece becomes a
+`c`: the cubic with control points `p₀ + 2/3 (c - p₀)` and `p + 2/3 (c - p)`, the same curve. -/
 def pathOps (p : Path) : String := Id.run do
   let mut out := ""
   let mut cur : Point := ⟨0, 0⟩
@@ -210,9 +231,9 @@ def pathOps (p : Path) : String := Id.run do
     | .close => out := out ++ "h\n"; cur := start
   return out
 
-/-- The colour and offset pieces of a gradient's stops for a stitching function: offsets clamped
-to `[0, 1]` and made non-decreasing, a constant piece added before the first and after the last
-stop, and pieces of no length dropped (the later colour wins, as in SVG). -/
+/-- The color and offset pieces of a gradient's stops for a stitching function. Offsets are clamped
+to `[0, 1]` and made non-decreasing. A constant piece is added before the first and after the last
+stop. Pieces of no length are dropped (the later color wins, as in SVG). -/
 def stopPieces (stops : Array Raster.Stop) : Array (Float × Rgba) := Id.run do
   let mut out : Array (Float × Rgba) := #[]
   let mut last : Float := 0
@@ -231,8 +252,8 @@ def stopPieces (stops : Array Raster.Stop) : Array (Float × Rgba) := Id.run do
       | none => some (o, c)
   | _, _ => return #[]
 
-/-- The function of a shading through the pieces (`stopPieces`): a type 2 function between two
-colours, or a type 3 function stitching one per pair of neighbours; `none` without stops. -/
+/-- The function of a shading through the pieces (`stopPieces`). It is a type 2 function between two
+colors, or a type 3 function stitching one per pair of neighbors. It is `none` without stops. -/
 def stopsFunction (stops : Array Raster.Stop) : Option Obj :=
   let ps := stopPieces stops
   let comps := fun (c : Rgba) => Obj.arr #[.real (c.r.toNat.toFloat / 255) 4,
@@ -258,8 +279,8 @@ def stopsAlpha (stops : Array Raster.Stop) : Float :=
   if stops.isEmpty then 1
   else (stops.foldl (fun a s => a + s.color.a.toNat.toFloat) 0) / (255 * stops.size.toFloat)
 
-/-- The name of a shading for a gradient paint, added to the resources; `none` for a solid paint
-or a gradient without stops. -/
+/-- The name of a shading for a gradient paint, added to the resources. It is `none` for a solid
+paint or a gradient without stops. -/
 def shadingName (p : Raster.Paint) : StateM State (Option String) := do
   let (ty, coords, stops) := match p with
     | .linear a b stops => (2, #[num a.x, num a.y, num b.x, num b.y], stops)
@@ -273,8 +294,8 @@ def shadingName (p : Raster.Paint) : StateM State (Option String) := do
   set { st with shadings := st.shadings.push d }
   return some s!"S{st.shadings.size}"
 
-/-- The content of one shape: its fill (a colour, or a gradient painted inside the path as a
-clip) and its stroke, with the opacities and the stroke's parameters. -/
+/-- The content of one shape: its fill and its stroke, with the opacities and the stroke's
+parameters. The fill is a color, or a gradient painted inside the path as a clip. -/
 def shapeOps (p : Path) (s : Raster.Style) : StateM State String := do
   if p.cmds.isEmpty then return ""
   let path := pathOps p
@@ -321,8 +342,8 @@ structure Frame where
   height : Float
 
 /-- The content of nodes nested at most `fuel` deep (deeper ones are skipped), in the pixel
-coordinates of the page; `clips` and `grads` are the clip paths and gradients by id. A group with
-an `opacity` below 1 becomes a transparency group (a form drawn at that opacity); a group with a
+coordinates of the page. `clips` and `grads` are the clip paths and gradients by id. A group with an
+`opacity` below 1 becomes a transparency group (a form drawn at that opacity). A group with a
 `clip-path` is drawn inside `q … Q` with the clip. -/
 def nodesOps (fr : Frame) (clips : Array (String × Path)) (grads : Array (String × Raster.Paint)) :
     Nat → Raster.Style → Array Node → StateM State String
@@ -400,10 +421,13 @@ def nodesOps (fr : Frame) (clips : Array (String × Path)) (grads : Array (Strin
           | some p => out := out ++ (← shapeOps p s)
     return out
 
-/-- The page of a picture: the catalog, the page tree with one page of `ptPerPx` times the size
-in points, its resources (`ExtGState`, shadings, forms and images as collected), its content
-(`content`, in the pixel coordinates of the page under the page's transformation) and the
-`xobjects`, as a whole file (`document`). -/
+/-- The page of a picture, as a whole file (`document`). It has these parts:
+
+* the catalog
+* the page tree with one page of `ptPerPx` times the size in points
+* its resources (`ExtGState`, shadings, forms and images as collected)
+* its content (`content`, in the pixel coordinates of the page under the page's transformation)
+* the `xobjects`. -/
 def page (fr : Frame) (content : String) (st : State) : ByteArray :=
   let w := fr.width * ptPerPx
   let h := fr.height * ptPerPx
@@ -427,7 +451,7 @@ def page (fr : Frame) (content : String) (st : State) : ByteArray :=
     st.xobjects) 1
 
 /-- A one-page PDF of SVG nodes (the children of an `svg` root of `w × h` pixels), drawn as the
-module docstring says, on a background `bg` (none when it is transparent). -/
+module docstring says. It has a background `bg` (none when it is transparent). -/
 def ofSvgNodes (w h : Float) (nodes : Array Node) (bg : Rgba := ⟨0, 0, 0, 0⟩) : ByteArray :=
   let fr : Frame := { width := w, height := h }
   let clips := nodes.foldl (fun acc n => acc ++ Raster.clipPaths 64 n) #[]
@@ -438,9 +462,9 @@ def ofSvgNodes (w h : Float) (nodes : Array Node) (bg : Rgba := ⟨0, 0, 0, 0⟩
   let (content, st) := (nodesOps fr clips grads 64 {} (back ++ nodes)).run {}
   page fr content st
 
-/-- A one-page PDF of a raster image, one pixel to `ptPerPx` points: its samples as an image
-`XObject` (`DeviceGray` or `DeviceRGB`, 8 bits, compressed with PILean's DEFLATE), its alpha as a
-soft mask; `none` for an image without pixels or whose samples do not match its size. -/
+/-- A one-page PDF of a raster image, one pixel to `ptPerPx` points. Its samples are an image
+`XObject` (`DeviceGray` or `DeviceRGB`, 8 bits, compressed with PILean's DEFLATE), and its alpha is
+a soft mask. It is `none` for an image without pixels or whose samples do not match its size. -/
 def ofImage (im : Image) : Option ByteArray := do
   if im.width == 0 || im.height == 0 then none
   let ch := im.mode.channels

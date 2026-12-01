@@ -12,30 +12,33 @@ Long edges are cut into chains of dummy nodes, one per layer crossed (`buildChai
 every edge joins nodes of adjacent layers. The order of the nodes inside each layer is then
 improved to reduce the crossings between adjacent layers (`orderLayers`):
 
-* **Initial orders** (`initialLayers`, `initialLayersBfs`): the nodes of each layer in the order
-  of a depth-first or of a breadth-first search from the nodes without neighbours above.
-* **Sweeps** (`reorderMedian`): layer by layer, first downwards, then upwards, the nodes that have
-  neighbours in the previous layer are sorted by the *weighted median* of their positions
-  (Gansner et al.: the middle position, the mean of the two for two, otherwise the two middle
-  positions weighted by the spread on the other side); nodes without such neighbours keep their
-  places; ties go to the current position, then the node number.
-* **Transposition** (`transposePass`): after each sweep adjacent nodes of a layer are swapped
-  while that lowers the crossings of their edges with both neighbouring layers; pairs whose
-  degrees make the count costly are skipped, and the passes are bounded.
-* **Crossing count** (`crossings`): between two adjacent layers, the crossings are the
-  inversions of the sequence of target positions taken in order of source position, counted with
-  a Fenwick tree (the accumulator tree of Barth, Jünger and Mutzel, in an array): `O(E log V)`.
-* **Sifting** (`siftLayer`, `siftRound`, `siftFrom`): after the sweeps, each node of a layer, the
-  nodes of most edges first, is taken out and put where its edges cross the fewest edges of the
-  other nodes of the layer, rounds over all layers alternately down and up, each followed by
+* **Initial orders** (`initialLayers`, `initialLayersBfs`): the nodes of each layer in the order of
+  a depth-first or of a breadth-first search. The search starts from the nodes without neighbors
+  above.
+* **Sweeps** (`reorderMedian`): layer by layer, first downwards, then upwards. The nodes that have
+  neighbors in the previous layer are sorted by the *weighted median* of their positions. Gansner et
+  al. define it as the middle position, or the mean of the two for two. Otherwise, it is the two
+  middle positions weighted by the spread on the other side. Nodes without such neighbors keep their
+  places. Ties go to the current position, then the node number.
+* **Transposition** (`transposePass`): after each sweep, adjacent nodes of a layer are swapped while
+  that lowers the crossings of their edges with both neighboring layers. Pairs whose degrees make
+  the count costly are skipped, and the passes are bounded.
+* **Crossing count** (`crossings`): between two adjacent layers, the crossings are the inversions of
+  the sequence of target positions taken in order of source position. They are counted with a
+  Fenwick tree (the accumulator tree of Barth, Jünger and Mutzel, in an array) in `O(E log V)`.
+* **Sifting** (`siftLayer`, `siftRound`, `siftFrom`): after the sweeps, each node of a layer is
+  taken out, the nodes of most edges first. It is put where its edges cross the fewest edges of the
+  other nodes of the layer. Rounds go over all layers alternately down and up, each followed by
   transposition, while the crossings fall (Matuszewski, Schönfeld and Molitor).
-* **Best order** (`reduceFrom`): after every round the order is kept when it has strictly fewer
-  crossings than the best so far; the rounds stop after a run without improvement or at the
-  bound, and the best order is sifted. `orderLayers` runs it from the depth-first, the
-  breadth-first and the bottom-up depth-first initial orders (from the depth-first one only on
-  large graphs) and from more depth-first orders drawn from a fixed pseudo-random sequence
-  (`initialLayersSeeded`, as many as `extraStarts` allows for the size of the graph), and keeps
-  the best result.
+* **Best order** (`reduceFrom`): after every round, the order is kept when it has strictly fewer
+  crossings than the best so far. The rounds stop after a run without improvement or at the bound,
+  and the best order is sifted. `orderLayers` runs `reduceFrom` from these initial orders, and keeps
+  the best result:
+
+  * the depth-first, the breadth-first and the bottom-up depth-first initial orders (from the
+    depth-first one only on large graphs)
+  * more depth-first orders drawn from a fixed pseudo-random sequence (`initialLayersSeeded`), as
+    many as `extraStarts` allows for the size of the graph.
 * **Clusters** (`groupClusters`): the members of a cluster are gathered, and the clusters stand
   in the same order in every layer.
 
@@ -58,13 +61,13 @@ namespace PILean.Graph
 
 /-- The dummy-node chains of the edges and the layer of every node, real and dummy.
 
-`oriented k` is `some (a, b)` for the `k`-th edge when it is to be routed (`a` above `b`) and
-`none` for a self-loop. Every chain starts at `a`, ends at `b`, and has one dummy node (numbered
-from the number of real nodes upwards, in edge order) for each layer strictly between, unless
-the real and dummy nodes together would be more than `maxSize`: then no edge gets dummy nodes
-(each chain is its two ends), so a graph whose edges span many layers costs `O(V + E)` here
-instead of the sum of the spans. Returns the chains and the layers of all nodes. Work and size:
-the sum of the spans of the edges, at most `maxSize` plus `O(E)`. -/
+`oriented k` is `some (a, b)` for the `k`-th edge when it is to be routed (`a` above `b`), and
+`none` for a self-loop. Every chain starts at `a`, ends at `b`, and has one dummy node for each
+layer strictly between. The dummy nodes are numbered from the number of real nodes upwards, in edge
+order. The exception is when the real and dummy nodes together are more than `maxSize`. Then no edge
+gets dummy nodes (each chain is its two ends). Thus a graph whose edges span many layers costs
+`O(V + E)` here instead of the sum of the spans. Returns the chains and the layers of all nodes.
+Work and size: the sum of the spans of the edges, at most `maxSize` plus `O(E)`. -/
 def buildChains (lay : Array Nat) (oriented : Array (Option (Nat × Nat)))
     (maxSize : Nat := 200000) : Array (Array Nat) × Array Nat := Id.run do
   let dummies := oriented.foldl (init := 0) fun acc o => match o with
@@ -87,7 +90,7 @@ def buildChains (lay : Array Nat) (oriented : Array (Option (Nat × Nat)))
       chains := chains.push (chain.push b)
   return (chains, layerAll)
 
-/-- The neighbours above and below every node, from the chains. -/
+/-- The neighbors above and below every node, from the chains. -/
 def chainNeighbours (size : Nat) (chains : Array (Array Nat)) :
     Array (Array Nat) × Array (Array Nat) := Id.run do
   let mut up : Array (Array Nat) := Array.replicate size #[]
@@ -100,10 +103,10 @@ def chainNeighbours (size : Nat) (chains : Array (Array Nat)) :
       up := up.modify b (·.push a)
   return (up, down)
 
-/-- The nodes by layer, in the order of a depth-first search from the nodes without neighbours
-above (in node order, each node's lower neighbours in listed order): nodes that are connected
-start near each other. Nodes the search does not reach (none, when every edge runs between
-adjacent layers) follow in node order. Work: `O(V + E)`. -/
+/-- The nodes by layer, in the order of a depth-first search from the nodes without neighbors above.
+The search takes the roots in node order, and each node's lower neighbors in listed order. Thus
+nodes that are connected start near each other. Nodes that the search does not reach follow in node
+order. There are none when every edge runs between adjacent layers. Work: `O(V + E)`. -/
 def initialLayers (layerAll : Array Nat) (up down : Array (Array Nat)) : Array (Array Nat) :=
   Id.run do
     let size := layerAll.size
@@ -130,9 +133,9 @@ def initialLayers (layerAll : Array Nat) (up down : Array (Array Nat)) : Array (
         layers := layers.modify (layerAll.getD v 0) (·.push v)
     return layers
 
-/-- The nodes by layer, in the order of a breadth-first search from the nodes without neighbours
-above (in node order, each node's lower neighbours in listed order). Nodes the search does not
-reach follow in node order. Work: `O(V + E)`. -/
+/-- The nodes by layer, in the order of a breadth-first search from the nodes without neighbors
+above. The search takes the roots in node order, and each node's lower neighbors in listed order.
+Nodes that the search does not reach follow in node order. Work: `O(V + E)`. -/
 def initialLayersBfs (layerAll : Array Nat) (up down : Array (Array Nat)) : Array (Array Nat) :=
   Id.run do
     let size := layerAll.size
@@ -180,9 +183,9 @@ def shuffle (xs : Array Nat) (s : UInt64) : Array Nat × UInt64 := Id.run do
     xs := (xs.setIfInBounds i (xs.getD j 0)).setIfInBounds j a
   return (xs, s)
 
-/-- The nodes by layer in the order of a depth-first search as `initialLayers` makes it, but
-from the roots in an order drawn from the fixed sequence at `seed`, each node's lower neighbours
-in a drawn order too. Work: `O(V + E)`. -/
+/-- The nodes by layer in the order of a depth-first search as `initialLayers` makes it. But the
+search takes the roots in an order drawn from the fixed sequence at `seed`. Each node's lower
+neighbors are in a drawn order too. Work: `O(V + E)`. -/
 def initialLayersSeeded (layerAll : Array Nat) (up down : Array (Array Nat)) (seed : Nat) :
     Array (Array Nat) := Id.run do
   let size := layerAll.size
@@ -222,7 +225,7 @@ def positionsOf (size : Nat) (order : Array (Array Nat)) : Array Nat := Id.run d
   return pos
 
 /-- The crossings between a layer `upper` and the layer below, which has `lowerSize` nodes:
-`down` lists the neighbours below, `pos` the positions. A Fenwick tree counts, for each edge in
+`down` lists the neighbors below, `pos` the positions. A Fenwick tree counts, for each edge in
 order of source position, the earlier edges whose target lies further right. -/
 def crossings (upper : Array Nat) (lowerSize : Nat) (down : Array (Array Nat))
     (pos : Array Nat) : Nat := Id.run do
@@ -257,10 +260,15 @@ def totalCrossings (order : Array (Array Nat)) (down : Array (Array Nat)) (pos :
     total := total + crossings (order.getD i #[]) (order.getD (i + 1) #[]).size down pos
   return total
 
-/-- The weighted median of the sorted positions `ps` of a node's neighbours (Gansner et al.): the
-middle position for an odd count, the mean of the two middle ones for two, and otherwise the
-mean of the two middle positions weighted by the spread of the neighbours on the other side
-(a median leaning towards the denser side). `-1` when `ps` is empty. -/
+/-- The weighted median of the sorted positions `ps` of a node's neighbors (Gansner et al.). It is
+these values:
+
+* the middle position for an odd count
+* the mean of the two middle ones for two
+* otherwise, the mean of the two middle positions weighted by the spread of the neighbors on the
+  other side. This median leans towards the denser side.
+
+It is `-1` when `ps` is empty. -/
 def weightedMedian (ps : Array Nat) : Float :=
   let d := ps.size
   if d == 0 then -1
@@ -275,9 +283,9 @@ def weightedMedian (ps : Array Nat) : Float :=
       if left + right == 0 then at_ m
       else (at_ (m - 1) * right + at_ m * left) / (left + right)
 
-/-- A layer reordered by the weighted medians of the positions of the neighbours listed in
-`nbr`: the nodes that have neighbours are sorted by median (ties: current position, then node
-number) into the places those nodes held; the other nodes stay where they are. -/
+/-- A layer reordered by the weighted medians of the positions of the neighbors listed in `nbr`. The
+nodes that have neighbors are sorted by median into the places that those nodes held. Ties go to the
+current position, then the node number. The other nodes stay where they are. -/
 def reorderMedian (layer : Array Nat) (nbr : Array (Array Nat)) (pos : Array Nat) :
     Array Nat := Id.run do
   let mut keyed : Array (Float × Nat × Nat) := #[]
@@ -297,9 +305,9 @@ def reorderMedian (layer : Array Nat) (nbr : Array (Array Nat)) (pos : Array Nat
     out := out.setIfInBounds (slots.getD i 0) (sorted.getD i (0, 0, 0)).2.2
   return out
 
-/-- The number of crossings between the edges of two adjacent nodes `u`, `v` of one layer when
-`u` is left of `v` (counting the edges to the neighbours in `nbr`), or `none` when the
-product of the degrees is above the cap. -/
+/-- The number of crossings between the edges of two adjacent nodes `u`, `v` of one layer when `u`
+is left of `v`. It counts the edges to the neighbors in `nbr`. It is `none` when the product of the
+degrees is above the cap. -/
 def pairCrossings (nbr : Array (Array Nat)) (pos : Array Nat) (u v : Nat) : Option Nat :=
   let a := nbr.getD u #[]
   let b := nbr.getD v #[]
@@ -307,11 +315,11 @@ def pairCrossings (nbr : Array (Array Nat)) (pos : Array Nat) (u v : Nat) : Opti
   else some (a.foldl (fun acc x => acc + b.foldl (fun c y =>
     if pos.getD x 0 > pos.getD y 0 then c + 1 else c) 0) 0)
 
-/-- One left-to-right pass of adjacent swaps over every layer: `u v` are swapped when
-`canSwap u v` allows it and the swap lowers the crossings of their edges with both neighbouring
-layers (with `ties`, also when it leaves them equal and not zero, which moves the search off a
-plateau; such a swap does not count as a change). Returns the new order and positions and
-whether anything got better. -/
+/-- One left-to-right pass of adjacent swaps over every layer. `u v` are swapped when `canSwap u v`
+allows it, and the swap lowers the crossings of their edges with both neighboring layers. With
+`ties`, they are also swapped when the swap leaves the crossings equal and not zero. This moves the
+search off a plateau, and such a swap does not count as a change. Returns the new order and
+positions, and whether anything got better. -/
 def transposePass (order : Array (Array Nat)) (pos : Array Nat) (up down : Array (Array Nat))
     (canSwap : Nat → Nat → Bool := fun _ _ => true) (ties : Bool := false) :
     Array (Array Nat) × Array Nat × Bool := Id.run do
@@ -338,9 +346,9 @@ def transposePass (order : Array (Array Nat)) (pos : Array Nat) (up down : Array
     order := order.setIfInBounds i layer
   return (order, pos, changed)
 
-/-- For sorted positions `a` of the neighbours of a node `u` and `b` of a node `v` of the same
-layer: the crossings between their edges when `u` stands left of `v`, and when `v` stands left
-of `u` (one merge, `O(|a| + |b|)`). -/
+/-- For sorted positions `a` of the neighbors of a node `u`, and `b` of a node `v` of the same
+layer. It gives the crossings between their edges when `u` stands left of `v`, and when `v` stands
+left of `u`. This takes one merge, `O(|a| + |b|)`. -/
 def crossBothWays (a b : Array Nat) : Nat × Nat := Id.run do
   -- for each x in a: the y in b below x cross when u is left, the y above x when v is left
   let mut below := 0
@@ -356,13 +364,13 @@ def crossBothWays (a b : Array Nat) : Nat × Nat := Id.run do
     vLeft := vLeft + (b.size - notAbove)
   return (uLeft, vLeft)
 
-/-- One layer sifted (Matuszewski, Schönfeld and Molitor): each node that `movable` allows, the
-nodes of most edges first, is taken out and put where the crossings of its edges with the edges
-of the other nodes of the layer are fewest, over all places from `lo v` to `hi v` (positions
-among the other nodes; the whole layer by default); on a tie it stays as near as it can to where
-it stood. `upPos` and `downPos` give every node's sorted neighbour positions in the layers above
-and below, which do not change. Work: `O(k² d)` for `k` nodes of mean degree `d`. Returns the
-layer and whether any node moved to a place with fewer crossings. -/
+/-- One layer sifted (Matuszewski, Schönfeld and Molitor). Each node that `movable` allows is taken
+out, the nodes of most edges first. It is put where the crossings of its edges with the edges of the
+other nodes of the layer are fewest. The places go from `lo v` to `hi v` (positions among the other
+nodes, and the whole layer by default). On a tie, the node stays as near as it can to where it
+stood. `upPos` and `downPos` give every node's sorted neighbor positions in the layers above and
+below, which do not change. Work: `O(k² d)` for `k` nodes of mean degree `d`. Returns the layer and
+whether any node moved to a place with fewer crossings. -/
 def siftLayer (layer : Array Nat) (upPos downPos : Nat → Array Nat)
     (movable : Nat → Bool := fun _ => true)
     (range : Array Nat → Nat → Nat × Nat := fun rest _ => (0, rest.size)) :
@@ -409,9 +417,9 @@ def siftLayer (layer : Array Nat) (upPos downPos : Nat → Array Nat)
       order := rest.insertIdxIfInBounds bestAt v
   return (order, improved)
 
-/-- One round of sifting over every layer, from the top down or from the bottom up: each layer
-is sifted against the current orders of its neighbours (`siftLayer`). Returns the order, the
-positions and whether anything got better. -/
+/-- One round of sifting over every layer, from the top down or from the bottom up. Each layer is
+sifted against the current orders of its neighbors (`siftLayer`). Returns the order, the positions
+and whether anything got better. -/
 def siftRound (order : Array (Array Nat)) (pos : Array Nat) (up down : Array (Array Nat))
     (downward : Bool) : Array (Array Nat) × Array Nat × Bool := Id.run do
   let mut order := order
@@ -435,8 +443,8 @@ def siftRound (order : Array (Array Nat)) (pos : Array Nat) (up down : Array (Ar
       for j in [0:r.size] do pos := pos.setIfInBounds (r.getD j 0) j
   return (order, pos, improved)
 
-/-- The most pairs of nodes of one layer, summed over the layers, that a round of sifting may
-compare: above it the order is left as the sweeps found it. -/
+/-- The most pairs of nodes of one layer, summed over the layers, that a round of sifting can
+compare. Above this number, the order is left as the sweeps found it. -/
 def siftPairLimit : Nat := 6000000
 
 /-- The order improved by sifting: rounds over all layers, alternately downwards and upwards,
@@ -469,13 +477,16 @@ def siftFrom (size : Nat) (order : Array (Array Nat)) (crossings : Nat)
     else stall := stall + 1
   return (best, bestC)
 
-/-- The order of the nodes inside the layers and its crossings, from the initial `layers`: at
-most `sweeps` rounds of a weighted-median sweep (down on even rounds, up on odd ones) followed
-by transposition until no adjacent swap helps (at most `8` passes; the first pass of an up round
-also swaps pairs with equal crossings), the order with the fewest
-crossings kept; the search stops after `4` rounds in a row that found nothing better. `up` and
-`down` list each node's neighbours in the layers above and below; the result has the same nodes
-in the same layers. -/
+/-- The order of the nodes inside the layers and its crossings, from the initial `layers`. Each of
+at most `sweeps` rounds does these steps:
+
+1. a weighted-median sweep, down on even rounds and up on odd ones
+2. transposition until no adjacent swap helps (at most `8` passes). The first pass of an up round
+   also swaps pairs with equal crossings.
+
+The order with the fewest crossings is kept. The search stops after `4` rounds in a row that found
+nothing better. `up` and `down` list each node's neighbors in the layers above and below. The result
+has the same nodes in the same layers. -/
 def reduceFrom (size : Nat) (layers : Array (Array Nat)) (up down : Array (Array Nat))
     (sweeps : Nat) : Array (Array Nat) × Nat := Id.run do
   let count := layers.size
@@ -510,20 +521,22 @@ def reduceFrom (size : Nat) (layers : Array (Array Nat)) (up down : Array (Array
     else stall := stall + 1
   return siftFrom size best bestC up down
 
-/-- The work the extra starts of the crossing reduction may take in all, in pairs of nodes of
-one layer (summed over the layers, per start). -/
+/-- The work that the extra starts of the crossing reduction can take in all. It is counted in pairs
+of nodes of one layer (summed over the layers, per start). -/
 def extraStartWork : Nat := 600000
 
 /-- How many extra starts (`initialLayersSeeded`) the crossing reduction makes on a layered graph
-whose layers hold `pairs` pairs of nodes in all: as many as `extraStartWork` allows, at most
-`most`. -/
+whose layers hold `pairs` pairs of nodes in all. It makes as many as `extraStartWork` allows, at
+most `most`. -/
 def extraStarts (pairs most : Nat) : Nat := min most (extraStartWork / max 1 pairs)
 
-/-- The order of the nodes inside the layers: `reduceFrom` the depth-first, the breadth-first
-and the bottom-up depth-first initial orders (only the first for more than 6000 nodes, real and
-dummy), and from up to `starts` more depth-first orders drawn from a fixed sequence, as many as
-`extraStarts` allows for the graph's size; the order with the fewest crossings, the earliest on a
-tie. -/
+/-- The order of the nodes inside the layers: the order with the fewest crossings, the earliest on a
+tie. `reduceFrom` runs from these initial orders:
+
+* the depth-first, the breadth-first and the bottom-up depth-first initial orders (only the first
+  for more than 6000 nodes, real and dummy)
+* up to `starts` more depth-first orders drawn from a fixed sequence, as many as `extraStarts`
+  allows for the graph's size. -/
 def orderLayers (layerAll : Array Nat) (up down : Array (Array Nat)) (sweeps : Nat)
     (starts : Nat := 24) : Array (Array Nat) := Id.run do
   let size := layerAll.size
@@ -543,12 +556,12 @@ def orderLayers (layerAll : Array Nat) (up down : Array (Array Nat)) (sweeps : N
     if r.2 < best.2 then best := r
   return best.1
 
-/-- Gathers the members of each cluster: every cluster gets one place across the whole drawing,
-the mean of its members' relative positions in their layers (position plus a half, over the
-layer's size), and in each layer its members take that place, in their old order; the other
-nodes keep their relative places. So the clusters stand side by side in the same order in every
-layer. `clusterOf v` is the number of `v`'s cluster, `none` for none (and for dummy nodes).
-Work: `O(V log V)`. -/
+/-- Gathers the members of each cluster. Every cluster gets one place across the whole drawing: the
+mean of its members' relative positions in their layers. A relative position is the position plus a
+half, over the layer's size. In each layer, the cluster's members take that place, in their old
+order. The other nodes keep their relative places. So the clusters stand side by side in the same
+order in every layer. `clusterOf v` is the number of `v`'s cluster, `none` for none (and for dummy
+nodes). Work: `O(V log V)`. -/
 def groupClusters (order : Array (Array Nat)) (clusterOf : Nat → Option Nat) :
     Array (Array Nat) :=
   let stats : Std.HashMap Nat (Float × Nat) := Id.run do

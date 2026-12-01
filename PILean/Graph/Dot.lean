@@ -7,37 +7,52 @@ import PILean.Graph.Layered
 /-!
 # Graphviz DOT in and out
 
-A reader for the part of the DOT language that describes graphs to lay out, and a writer of laid
-out DOT, so that a program that hands a graph to Graphviz's `dot -Tdot` can hand it to PILean
-instead (`layoutDot`) and read back the positions in the same form.
+A reader for the part of the DOT language that describes graphs to lay out, and a writer of laid out
+DOT. Thus a program that hands a graph to Graphviz's `dot -Tdot` can hand it to PILean instead
+(`layoutDot`). It reads back the positions in the same form.
 
-**Read** (`Dot.parse`): `graph` or `digraph` (optionally `strict`, optionally named), node
-statements `a [k=v, …]`, edge statements `a -> b -> c [k=v]` (or `--`), `node`, `edge` and `graph`
-default attributes, graph attributes `k=v`, and `subgraph` blocks (a subgraph whose name starts
-with `cluster` is a cluster, nested as written; other subgraphs only group statements). IDs are
-names (letters, digits, `_`, and characters above ASCII), numerals, or double-quoted strings
-with `\"` escapes (other backslashes kept, a backslash before a line break joins the lines).
-Comments (`//`, `/* */`, `#` at the start of a line) are skipped. An edge's subgraph ends
-(`a -> {b c}`), ports (`a:n`) and HTML strings (`<…>`) are refused with a message. The attributes
-read: a node's `label`, `shape` (`box`, `rect`, `rectangle`, `square` give a box, `ellipse`,
-`oval`, `circle` an ellipse; `style=rounded` a round box; anything else the default),
-`fillcolor` and `color` as `#rrggbb` or `#rrggbbaa`; an edge's `label`; a cluster's `label`;
-the graph's `rankdir` (`LR` for left to right). Other attributes are kept with their item so
-that the writer can give them back.
+**Read** (`Dot.parse`). The reader takes these statements:
 
-The input is untrusted: it is at most `Limits.maxBytes` bytes, at most `maxItems` nodes and
-edges, `maxDepth` nested blocks, `maxAttrs` attributes per item and `maxString` characters per
-ID; anything beyond is an error, never a partial graph. The reader is a single pass over the
-characters with an explicit stack, so its work is linear in the input. What it returns is at most
-`maxItems` nodes and edges for the layout; the drawing of 200,000 isolated nodes, the most the
-reader takes, is an SVG of about 104 MB, which `lake test` lays out and draws under bounds on CPU
+* `graph` or `digraph`, optionally `strict`, optionally named
+* node statements `a [k=v, …]`
+* edge statements `a -> b -> c [k=v]` (or `--`)
+* `node`, `edge` and `graph` default attributes, and graph attributes `k=v`
+* `subgraph` blocks. A subgraph whose name starts with `cluster` is a cluster, nested as written.
+  Other subgraphs only group statements.
+
+IDs are names (letters, digits, `_`, and characters above ASCII), numerals, or double-quoted strings
+with `\"` escapes. In these strings, other backslashes are kept, and a backslash before a line break
+joins the lines. Comments (`//`, `/* */`, `#` at the start of a line) are skipped. An edge's
+subgraph ends (`a -> {b c}`), ports (`a:n`) and HTML strings (`<…>`) are refused with a message. The
+attributes read are these:
+
+* a node's `label`, `shape`, and `fillcolor` and `color` as `#rrggbb` or `#rrggbbaa`. For `shape`,
+  `box`, `rect`, `rectangle` and `square` give a box, and `ellipse`, `oval` and `circle` give an
+  ellipse. `style=rounded` gives a round box. Anything else gives the default.
+* an edge's `label`
+* a cluster's `label`
+* the graph's `rankdir` (`LR` for left to right).
+
+Other attributes are kept with their item so that the writer can give them back.
+
+The input is untrusted. It is at most `Limits.maxBytes` bytes, at most `maxItems` nodes and edges,
+and `maxDepth` nested blocks. It has at most `maxAttrs` attributes per item and `maxString`
+characters per ID. Anything beyond is an error, never a partial graph. The reader is a single pass
+over the characters with an explicit stack, so its work is linear in the input. What it returns is
+at most `maxItems` nodes and edges for the layout. The reader takes at most 200,000 isolated nodes.
+Their drawing is an SVG of about 104 MB. `lake test` lays it out and draws it under bounds on CPU
 time and memory (`PILeanTest.Bounds`).
 
-**Write** (`Dot.write`): the graph with its laid out positions, in Graphviz's conventions: points
-(1/72 inch) with the origin at the bottom left, the graph's `bb`, every node's `pos`, `width`
-and `height` (inches), every edge's `pos` (cubic Bézier control points, `e,x,y` first for the
-arrowhead's tip when the edge is directed) and `lp` for a label, every cluster's `bb` and `lp`;
-the attributes read are written back, IDs quoted where needed.
+**Write** (`Dot.write`): the graph with its laid out positions, in Graphviz's conventions. The units
+are points (1/72 inch), with the origin at the bottom left. It writes these attributes:
+
+* the graph's `bb`
+* every node's `pos`, `width` and `height` (inches)
+* every edge's `pos` (cubic Bézier control points, with `e,x,y` first for the arrowhead's tip when
+  the edge is directed), and `lp` for a label
+* every cluster's `bb` and `lp`.
+
+The attributes read are written back, with IDs quoted where necessary.
 
 ## Main definitions
 
@@ -218,8 +233,8 @@ def ReadState.node (st : ReadState) (s : String) (lim : Limits) :
                                           nodeAttrs := st.doc.nodeAttrs.push nd,
                                           nodeCluster := st.doc.nodeCluster.push cl } }, i)
 
-/-- Reads an attribute list `[k=v, k=v; …]` (several lists may follow one another) at token `i`;
-returns the attributes and the position after them. -/
+/-- Reads an attribute list `[k=v, k=v; …]` at token `i`. Several lists can follow one another.
+Returns the attributes and the position after them. -/
 def readAttrs (ts : Array Tok) (i : Nat) (lim : Limits) : Except String (Attrs × Nat) := Id.run do
   let mut i := i
   let mut out : Attrs := #[]
@@ -361,12 +376,16 @@ def parse (s : String) (lim : Limits := {}) : Except String Doc := do
   if i < ts.size then throw "text after the end of the graph"
   return st.doc
 
-/-- A colour attribute as `#rrggbb` or `#rrggbbaa`. -/
+/-- A color attribute as `#rrggbb` or `#rrggbbaa`. -/
 def colour? (v : Option String) : Option Rgba := v.bind Rgba.ofHex?
 
-/-- The graph to lay out: a node per ID labelled by its `label` (its ID when it has none or the
-label is Graphviz's `\N`), its shape and colours, an edge per edge with its label, a cluster per
-cluster with its label (its name without `cluster` when it has none), nested as in the input. -/
+/-- The graph to lay out. It has these parts:
+
+* a node per ID, labeled by its `label`, with its shape and colors. The label is its ID when it has
+  none, or when the label is Graphviz's `\N`.
+* an edge per edge, with its label
+* a cluster per cluster, with its label, nested as in the input. The label is its name without
+  `cluster` when it has none. -/
 def Doc.toGraph (d : Doc) : Graph :=
   let nodes := d.nodes.mapIdx fun i id =>
     let a := d.nodeAttrs.getD i #[]
@@ -393,8 +412,8 @@ def Doc.toGraph (d : Doc) : Graph :=
 def Doc.options (d : Doc) : LayeredOptions :=
   if (d.attrs.get? "rankdir").any (· == "LR") then { direction := .leftToRight } else {}
 
-/-- An ID as DOT writes it: bare when it is a name or a numeral that is not a keyword, quoted
-otherwise (with `"` and line breaks escaped, other backslashes kept). -/
+/-- An ID as DOT writes it. It is bare when it is a name or a numeral that is not a keyword.
+Otherwise it is quoted, with `"` and line breaks escaped and other backslashes kept. -/
 def quote (s : String) : String :=
   let keywords := ["graph", "digraph", "subgraph", "node", "edge", "strict"]
   let plain := !s.isEmpty && s.all nameChar && !s.front.isDigit &&
@@ -517,9 +536,9 @@ end PILean.Graph.Dot
 
 namespace PILean.Graph
 
-/-- Lays out a DOT graph: reads it (`Dot.parse`, with `lim`), lays out its graph with PILean's
-layered layout (`Graph.layout`, the options the document asks for and `st`), and writes the laid
-out DOT (`Dot.write`), or the reader's error. -/
+/-- Lays out a DOT graph. It reads the graph (`Dot.parse`, with `lim`), and lays it out with
+PILean's layered layout (`Graph.layout`, the options that the document asks for and `st`). It writes
+the laid out DOT (`Dot.write`), or the reader's error. -/
 def layoutDot (input : String) (st : Style := {}) (lim : Dot.Limits := {}) :
     Except String String := do
   let d ← Dot.parse input lim

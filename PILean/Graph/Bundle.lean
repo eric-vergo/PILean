@@ -9,50 +9,59 @@ import PILean.Graph.Channel
 # Bundled orthogonal routes
 
 The edges of a layered drawing drawn as horizontal and vertical segments in bundles of parallel
-lanes (`Routing.bundled`), in the manner of well laid cable trays:
+lanes (`Routing.bundled`). This is in the manner of well laid cable trays:
 
-* **One entry and one exit port per node.** In the layers' frame (layers from the top down) an
-  edge leaves its source at the middle of the source's lower side and enters its target at the
-  middle of the target's upper side; the other directions are this frame turned or mirrored.
-  The edges that leave a node share one vertical *stem* from the port, and each leaves it on its
-  own track; the edges that enter a node join one stem, which ends in one arrowhead.
-* **Channels and tracks.** Between two layers lies a channel; an edge that changes its position
-  across the layers there does so on a horizontal run, on a track of its own height
-  (`PILean.Graph.Channel`: vertical constraints, the nesting of the runs that turn the same way,
-  doglegs, the left-edge rule). A channel is as high as its tracks need, and the layout makes
-  room for it: the tracks are `laneGap` apart, the first and last `stemLength` and a corner from
-  the boxes (and the arrowhead below).
-* **Lanes.** A long edge runs through the layers between its ends as vertical lanes at the
-  places of its dummy nodes, beside the nodes of those layers (the dummy nodes of a bundled
-  layout stand `laneGap` apart, so the lanes of a bundle are parallel and evenly spaced). The
-  layout moves a chain's dummy nodes to the free places nearest the stretch between its ends
-  (`placeLanes`), so that a lane does not go round the drawing when there is room nearer, and
-  closes jogs narrower than a lane (`straightenLanes`, `alignPorts`). A lane never passes
-  through a node, through a cluster box only as the spline routes do, and a route keeps
-  `clusterGap` from every cluster that holds neither of its ends (lanes and
-  corridors stand that far from the sides of clusters, clusters side by side that far apart, and
-  the outer tracks of a channel that far from the clusters above and below it; tested at lane gaps from 3 to 40).
-* **Edges against the layers and self-loops** keep the port rule: such an edge leaves its source
-  downwards, turns back up a corridor beside the source (room the layout keeps on the node's
-  right), runs up the lanes of its dummy nodes, passes up a corridor beside its target, and comes
-  down into the target's entry port.
-* **Concentric corners.** Corners of the same turn whose centres can coincide (the corners of
-  lanes that are `laneGap` apart turning onto tracks `laneGap` apart lie on one diagonal) form a
-  bundle and are drawn as concentric quarter circles: the innermost with `radius`, the lane `k`
+* **One entry and one exit port per node.** In the layers' frame, the layers go from the top down.
+  An edge leaves the middle of its source's lower side. It enters its target at the middle of the
+  target's upper side. The other directions are this frame turned or mirrored. The edges that leave
+  a node share one vertical *stem* from the port, and each leaves it on its own track. The edges
+  that enter a node join one stem, which ends in one arrowhead.
+* **Channels and tracks.** Between two layers lies a channel. An edge that changes its position
+  across the layers there does so on a horizontal run, on a track of its own height.
+  `PILean.Graph.Channel` gives the method: vertical constraints, the nesting of the runs that turn
+  the same way, doglegs, and the left-edge rule. A channel is as high as its tracks need, and the
+  layout makes room for it. The tracks are `laneGap` apart. The first and last tracks are
+  `stemLength` and a corner from the boxes (and the arrowhead below).
+* **Lanes.** A long edge runs between its ends as vertical lanes at the places of its dummy nodes.
+  These lanes are beside the nodes of those layers. The dummy nodes of a bundled layout stand
+  `laneGap` apart, so the lanes of a bundle are parallel and evenly spaced. The layout moves a
+  chain's dummy nodes to the free places nearest the stretch between its ends (`placeLanes`). Thus a
+  lane does not go round the drawing when there is room nearer. The layout also closes jogs narrower
+  than a lane (`straightenLanes`, `alignPorts`). A lane never passes through a node. It passes
+  through a cluster box only as the spline routes do. A route keeps `clusterGap` from every cluster
+  that holds neither of its ends (tested at lane gaps from 3 to 40):
+
+  * lanes and corridors stand that far from the sides of clusters
+  * clusters side by side stand that far apart
+  * the outer tracks of a channel stand that far from the clusters above and below it.
+* **Edges against the layers and self-loops** keep the port rule. Such an edge leaves its source
+  downwards and turns back up a corridor beside the source. The layout keeps this room on the node's
+  right. The edge runs up the lanes of its dummy nodes, passes up a corridor beside its target, and
+  comes down into the target's entry port.
+* **Concentric corners.** Corners of the same turn whose centers can coincide form a bundle. The
+  corners of lanes `laneGap` apart that turn onto tracks `laneGap` apart lie on one diagonal. A
+  bundle is drawn as concentric quarter circles: the innermost with `radius`, and the lane `k`
   places further out with `radius + k * laneGap`. A corner never takes more of a segment than it
-  has: of a segment between two corners each takes at most its share in proportion to the radii
-  they want, of one at a port at most its length less the stem (and the arrowhead); a bundle whose
-  corners do not fit keeps them concentric with a smaller innermost radius when one of at least
-  zero is enough, and is scaled as a whole otherwise.
+  has:
 
-Every route starts at its source's exit port, ends at its target's entry port and has only
-horizontal and vertical segments (`routeWalk_head`, `routeWalk_last`, `routeWalk_axis`, proved
-for the walk every route is made from). That no two edges share a segment outside the stems,
-that no edge passes through a node, and the crossings, bends and lengths are tested
-(`PILeanTest/GraphBundles.lean`).
+  * Of a segment between two corners, each corner takes at most its share in proportion to the radii
+    that they want.
+  * Of a segment at a port, a corner takes at most its length less the stem (and the arrowhead).
 
-Work: the legs of the routes are the sum of the spans of the edges; the channels cost `O(k²)` for
-`k` runs in one channel (`placeRuns`); the corners are grouped by sorting, `O(c log c)` for `c`
+  A bundle whose corners do not fit keeps them concentric with a smaller innermost radius, when one
+  of at least zero is enough. Otherwise it is scaled as a whole.
+
+Every route starts at its source's exit port and ends at its target's entry port. It has only
+horizontal and vertical segments. These facts are proved for the walk that every route is made from
+(`routeWalk_head`, `routeWalk_last`, `routeWalk_axis`). These items are tested
+(`PILeanTest/GraphBundles.lean`):
+
+* no two edges share a segment outside the stems
+* no edge passes through a node
+* the crossings, bends and lengths.
+
+Work: the legs of the routes are the sum of the spans of the edges. The channels cost `O(k²)` for
+`k` runs in one channel (`placeRuns`). The corners are grouped by sorting, `O(c log c)` for `c`
 corners.
 
 ## Main definitions
@@ -166,8 +175,8 @@ structure Leg where
 def Leg.straight (l : Leg) : Bool :=
   l.run.start.reach != l.run.finish.reach && l.run.start.x == l.run.finish.x
 
-/-- What the bundled routes need from the earlier phases of the layout, in the layers' frame
-(first coordinate across the layers, second along them, layers from the top down). -/
+/-- What the bundled routes need from the earlier phases of the layout, in the layers' frame. The
+first coordinate is across the layers, and the second along them, with layers from the top down. -/
 structure BundleInput where
   /-- The number of real nodes. -/
   n : Nat
@@ -175,7 +184,7 @@ structure BundleInput where
   layers : Nat
   /-- The layer of every real and dummy node. -/
   layerAll : Array Nat
-  /-- The centre of every real and dummy node across the layers. -/
+  /-- The center of every real and dummy node across the layers. -/
   across : Array Float
   /-- The half breadth of the box of every real node. -/
   half : Array Float
@@ -206,10 +215,12 @@ def corridorUses (n : Nat) (ends : Array (Nat × Nat)) (reversed : Array Bool) :
       uses := uses.modify t (· + 1)
   return uses
 
-/-- The legs of every route, in the order of travel (see the module docstring for their
-shapes). Pieces: the end below node `v` (real or dummy) belongs to `2 v`, the end above it to
-`2 v + 1`; the corridors take numbers from twice the number of real and dummy nodes on, two
-each, and a node's corridors are numbered in the order of the edges. -/
+/-- The legs of every route, in the order of travel (see the module docstring for their shapes).
+Pieces are numbered as follows:
+
+* The end below node `v` (real or dummy) belongs to `2 v`, and the end above it to `2 v + 1`.
+* The corridors take numbers from twice the number of real and dummy nodes on, two each.
+* A node's corridors are numbered in the order of the edges. -/
 def bundleLegs (b : BundleInput) : Array (Array Leg) := Id.run do
   let size := b.layerAll.size
   let lay := fun (v : Nat) => b.layerAll.getD v 0
@@ -257,20 +268,20 @@ def bundleLegs (b : BundleInput) : Array (Array Leg) := Id.run do
       out := out.push legs
   return out
 
-/-- The tracks of the bundled routes: the legs of every route, where every leg was placed
-(`none` for a straight one), and the number of tracks of every channel. -/
+/-- The tracks of the bundled routes: the legs of every route, and where every leg was placed
+(`none` for a straight one). Also the number of tracks of every channel. -/
 structure BundleTracks where
   /-- The legs of every route. -/
   legs : Array (Array Leg)
   /-- Where every leg was placed. -/
   placed : Array (Array (Option Placed))
-  /-- The number of tracks of every channel (the channel `c` lies above layer `c`; there are
-  one more channels than layers). -/
+  /-- The number of tracks of every channel. The channel `c` lies above layer `c`. The number of
+  channels is one more than the number of layers. -/
   depth : Array Nat
 
-/-- The legs of the routes and their tracks, channel by channel (`placeRuns`). A straight leg
-needs no run; another leg with the same two pieces (an edge that repeats it) gets one, split at
-a free column. -/
+/-- The legs of the routes and their tracks, channel by channel (`placeRuns`). A straight leg needs
+no run. Another leg with the same two pieces (an edge that repeats it) gets one, split at a free
+column. -/
 def bundleTracks (b : BundleInput) : BundleTracks := Id.run do
   let legs := bundleLegs b
   let channels := b.layers + 1
@@ -300,9 +311,9 @@ def bundleTracks (b : BundleInput) : BundleTracks := Id.run do
       placed := placed.modify k fun a => a.setIfInBounds j (some p)
   return { legs, placed, depth }
 
-/-- The moves of a route through its legs: on a leg's track down or up to its height and across
-to its finish (by its jog when it has one); nothing for a straight leg. `trackY c t` is the
-height of track `t` of channel `c`. -/
+/-- The moves of a route through its legs. On a leg's track, the route moves down or up to its
+height and across to its finish (by its jog when it has one). There is nothing for a straight leg.
+`trackY c t` is the height of track `t` of channel `c`. -/
 def legMoves (legs : Array Leg) (placed : Array (Option Placed)) (trackY : Nat → Nat → Float) :
     List Move :=
   (legs.zip placed).toList.flatMap fun (l, p) =>
@@ -402,7 +413,8 @@ def cornerRadii (st : BundleStyle) (routes : Array (Array Point)) (corners : Arr
     if b ≥ 0 then b + (w - st.radius) else w * ratio.getD f 0
 
 /-- The path along a route from `first` (a point on its first segment) to `last` (a point on its
-last segment) through its corners, each rounded by its radius (a quarter circle as a cubic). -/
+last segment) through its corners. Each corner is rounded by its radius (a quarter circle as a
+cubic). -/
 def roundedRoute (corners : Array Corner) (radii : Array Float) (first last : Point) : Path :=
   Id.run do
   let mut path := Path.empty.moveTo first
@@ -433,8 +445,8 @@ structure BundleGeometry where
   /-- For every valid edge, whether it has an arrowhead. -/
   arrows : Array Bool
 
-/-- The routes of the edges (in the layers' frame, in the order of travel, simplified), the
-paths each edge draws of its own, and the ports' stems and arrowheads. -/
+/-- The routes of the edges (in the layers' frame, in the order of travel, simplified). Also the
+paths that each edge draws of its own, and the ports' stems and arrowheads. -/
 def bundleRoutes (b : BundleInput) (tr : BundleTracks) (geo : BundleGeometry) :
     Array (Array Point) × Array Path × Array PortMark := Id.run do
   let st := b.style

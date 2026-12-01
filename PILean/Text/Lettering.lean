@@ -15,45 +15,45 @@ import PILean.Text.LetteringTypo
 /-!
 # Single-stroke lettering
 
-A small built-in typeface drawn from centre lines, for tick labels, legends, axis labels and
-titles of plots: ASCII, the Latin-1 letters, the Greek alphabet, superscripts and subscripts, and
-the mathematical signs, arrows and typographic signs that plot labels use. A glyph is a few
-strokes (straight segments and elliptical arcs, the arcs as cubic Béziers of at most 90°); the
-renderer strokes them with round caps and round joins. The letter
-shapes are the authors' own design: a calm geometric sans in the spirit of technical lettering,
-with an even stroke, generous counters, round letters close to circles, and no ornament; no
-existing font's data was used. The scripts, accented letters and composed signs are generated from
-the regular designs (`LetteringCompose`), so they keep the stroke width and shapes.
+A small built-in typeface drawn from center lines, for tick labels, legends, axis labels and titles
+of plots. It has ASCII, the Latin-1 letters, the Greek alphabet, superscripts and subscripts, and
+the mathematical signs, arrows and typographic signs that plot labels use. A glyph is a few strokes:
+straight segments and elliptical arcs, with the arcs as cubic Béziers of at most 90°. The renderer
+strokes them with round caps and round joins. The letter shapes are the authors' own design: a calm
+geometric sans in the spirit of technical lettering. It has an even stroke, generous counters, round
+letters close to circles, and no ornament. No existing font's data was used. The scripts, accented
+letters and composed signs are generated from the regular designs (`LetteringCompose`), so they keep
+the stroke width and shapes.
 
 The em is 1000 units with `y` up and the baseline at `y = 0`. Metrics (ink, in units): cap height
-`700`, x-height `510`, ascender `740`, descender `-200`, stroke width `78`; round letters overshoot
+`700`, x-height `510`, ascender `740`, descender `-200`, stroke width `78`. Round letters overshoot
 the cap height, the x-height and the baseline by about `10`. The digits are tabular (advance `560`).
 
 ## Main definitions
 
-* `Lettering.Glyph`, `Lettering.glyph`: a glyph's centre lines and advance; a character outside
-  the typeface is a rectangle of advance `600`.
-* `Lettering.charset`: the characters the typeface draws; `Lettering.missing`: the characters of a
-  string it lacks.
+* `Lettering.Glyph`, `Lettering.glyph`: a glyph's center lines and advance. A character outside the
+  typeface is a rectangle of advance `600`.
+* `Lettering.charset`: the characters that the typeface draws. `Lettering.missing`: the characters
+  of a string that it lacks.
 * `Lettering.measure`: the width of a string at a size.
-* `Lettering.svgText`: the text of an SVG document's `<text>` elements; with
-  `Lettering.missing`, what a PNG drawn from it would show as boxes (`pilean-build` refuses such
-  a figure).
-* `Lettering.shape`: the centre lines of a string at a size, `y` down, and the stroke width.
+* `Lettering.svgText`: the text of an SVG document's `<text>` elements. With `Lettering.missing`, it
+  gives what a PNG drawn from the document would show as boxes (`pilean-build` refuses such a
+  figure).
+* `Lettering.shape`: the center lines of a string at a size, `y` down, and the stroke width.
 * `Lettering.ascent`, `descent`, `capHeight`, `xHeight`: the metrics as fractions of the size.
 
 ## Implementation notes
 
-A size that is not finite, not positive or above `maxSize` gives no shape and no width, so a
+A size that is not finite, not positive or above `maxSize` gives no shape and no width. Thus a
 caller's arithmetic that went wrong draws nothing instead of a huge path.
 -/
 
 namespace PILean.Lettering
 
-/-- One glyph: its strokes (centre lines in em units of 1000, `y` up, baseline at `y = 0`) and
+/-- One glyph: its strokes (center lines in em units of 1000, `y` up, baseline at `y = 0`) and
 its advance. -/
 structure Glyph where
-  /-- The centre lines. -/
+  /-- The center lines. -/
   strokes : Path
   /-- The advance in em units. -/
   advance : Float
@@ -80,8 +80,8 @@ def missingAdvance : Float := 600
 /-- The largest size, in pixels, at which text is shaped. -/
 def maxSize : Float := 1e5
 
-/-- A design as a glyph: the strokes shifted so that the ink has the design's bearings on both
-sides (or centred in the fixed advance), and the advance. -/
+/-- A design as a glyph: the strokes and the advance. The strokes are shifted so that the ink has
+the design's bearings on both sides (or is centered in the fixed advance). -/
 def Spec.toGlyph (g : Spec) : Glyph :=
   let raw := g.rawPath
   match raw.bounds with
@@ -108,15 +108,22 @@ def glyph (c : Char) : Glyph :=
   | some g => g.toGlyph
   | none => missingGlyph
 
-/-- The characters the typeface draws: printable ASCII; the Latin-1 letters `À`–`ÿ` (with `Œ œ ı`)
-and signs (`¡ ¢ £ ¤ ¥ ¦ § ¨ © ª « ¬ ® ¯ ° ± ² ³ ´ µ ¶ · ¸ ¹ º » ¼ ½ ¾ ¿ × ÷`); the minus sign,
-the dashes, quotes, daggers, bullets, primes, the ellipsis, the per-mille sign and the spaces
-(no-break, en, em, thin, narrow no-break); the superscript and subscript digits, signs and
-letters (`⁰…⁹ ⁺⁻⁼⁽⁾ ⁿⁱ ᵃ…ᶻ`, `₀…₉ ₊₋₌₍₎ ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼ ᵣᵤᵥ` and some Greek ones); `™ € ⁄`;
-the Greek alphabet in both cases with the final sigma and the variants `ϑ ϕ ϵ ϱ ϖ`; the
-relations `≤ ≥ ≈ ≠ ≡ ≅ ∼ ≃ ≪ ≫ ∝ ∞ √`; the operators and signs of analysis, sets and logic
-(`∑ ∏ ∫ ∂ ∇ ∈ ∉ ∋ ⊂ ⊃ ⊆ ⊇ ∪ ∩ ∧ ∨ ¬ ∀ ∃ ∅ ∘ ⋅ ∙ ∓ ⊕ ⊗ ⊥ ∥ ∠ △ □ ◦ ∗ ℓ ℕ ℤ ℚ ℝ ℂ`); the
-brackets `⌊ ⌋ ⌈ ⌉ ⟨ ⟩`; and the arrows `← → ↑ ↓ ↔ ↕ ⇐ ⇒ ⇔ ↦ ↗ ↘`. -/
+/-- The characters that the typeface draws:
+
+* printable ASCII
+* the Latin-1 letters `À`–`ÿ` (with `Œ œ ı`) and signs
+  (`¡ ¢ £ ¤ ¥ ¦ § ¨ © ª « ¬ ® ¯ ° ± ² ³ ´ µ ¶ · ¸ ¹ º » ¼ ½ ¾ ¿ × ÷`)
+* the minus sign, the dashes, quotes, daggers, bullets, primes, the ellipsis and the per-mille sign
+* the spaces: no-break, en, em, thin, narrow no-break
+* the superscript and subscript digits, signs and letters (`⁰…⁹ ⁺⁻⁼⁽⁾ ⁿⁱ ᵃ…ᶻ`,
+  `₀…₉ ₊₋₌₍₎ ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼ ᵣᵤᵥ` and some Greek ones)
+* `™ € ⁄`
+* the Greek alphabet in both cases, with the final sigma and the variants `ϑ ϕ ϵ ϱ ϖ`
+* the relations `≤ ≥ ≈ ≠ ≡ ≅ ∼ ≃ ≪ ≫ ∝ ∞ √`
+* the operators and signs of analysis, sets and logic
+  (`∑ ∏ ∫ ∂ ∇ ∈ ∉ ∋ ⊂ ⊃ ⊆ ⊇ ∪ ∩ ∧ ∨ ¬ ∀ ∃ ∅ ∘ ⋅ ∙ ∓ ⊕ ⊗ ⊥ ∥ ∠ △ □ ◦ ∗ ℓ ℕ ℤ ℚ ℝ ℂ`)
+* the brackets `⌊ ⌋ ⌈ ⌉ ⟨ ⟩`
+* the arrows `← → ↑ ↓ ↔ ↕ ⇐ ⇒ ⇔ ↦ ↗ ↘`. -/
 def charset : List Char :=
   (List.range 95).map (fun i => Char.ofNat (0x20 + i)) ++
   "−–—’‘“”…·×÷±°µ≤≥≈≠∞√\
@@ -138,7 +145,7 @@ def missing (s : String) : List Char :=
 def validSize (size : Float) : Bool := size > 0 && size ≤ maxSize
 
 /-- The width of `s` at `size` pixels: the sum of the advances scaled by `size / 1000`, plus
-`tracking` pixels between neighbouring characters. Zero for an unusable size. -/
+`tracking` pixels between neighboring characters. Zero for an unusable size. -/
 def measure (s : String) (size : Float) (tracking : Float := 0) : Float :=
   if !validSize size then 0
   else
@@ -146,9 +153,9 @@ def measure (s : String) (size : Float) (tracking : Float := 0) : Float :=
     let gaps := (s.length - 1 : Nat).toFloat
     units * size / 1000 + (if tracking.isFinite then tracking * gaps else 0)
 
-/-- The centre lines of `s` at `size` pixels, `y` down (screen coordinates) with the baseline
-origin at `(0, 0)`, and the stroke width in pixels (`weight` times `78 / 1000` of the size).
-`tracking` is extra space in pixels between neighbouring characters. The empty path for an
+/-- The center lines of `s` at `size` pixels, and the stroke width in pixels (`weight` times
+`78 / 1000` of the size). The lines are in screen coordinates, `y` down, with the baseline origin at
+`(0, 0)`. `tracking` is extra space in pixels between neighboring characters. The empty path for an
 empty string or an unusable size. -/
 def shape (s : String) (size : Float) (weight : Float := 1) (tracking : Float := 0) :
     Path × Float :=
@@ -187,8 +194,8 @@ def entityChar? (name : String) : Option Char :=
     | '#' :: ds => (String.ofList ds).toNat?.map Char.ofNat
     | _ => none
 
-/-- The text with its entities and character references replaced by the characters they stand
-for; `fuel` bounds the number of steps. -/
+/-- The text with its entities and character references replaced by the characters that they stand
+for. `fuel` bounds the number of steps. -/
 def unescapeChars : Nat → List Char → List Char
   | 0, cs => cs
   | _, [] => []
@@ -200,8 +207,8 @@ def unescapeChars : Nat → List Char → List Char
     | none => '&' :: unescapeChars fuel rest
   | fuel + 1, c :: rest => c :: unescapeChars fuel rest
 
-/-- The contents of the `<text>` elements of an SVG document, unescaped and separated by spaces;
-tags inside a text element are dropped. -/
+/-- The contents of the `<text>` elements of an SVG document, unescaped and separated by spaces.
+Tags inside a text element are dropped. -/
 def svgText (svg : String) : String :=
   let parts := (svg.splitOn "<text").drop 1
   let texts := parts.filterMap fun part =>

@@ -7,17 +7,20 @@ import PILean.Path
 /-!
 # Strokes
 
-A stroke of a path as polygons to fill: the stroke's outline is the union of one rectangle per
-segment, a join at every corner and a cap at each open end, all wound the same way, so that
-filling them with the non-zero rule gives the stroke without seams.
+A stroke of a path as polygons to fill. The stroke's outline is the union of one rectangle per
+segment, a join at every corner and a cap at each open end. All are wound the same way, so that
+their fill with the non-zero rule gives the stroke without seams.
 
-* **Width**, **caps** (butt, round, square), **joins** (miter with a miter limit, falling back
-  to bevel as SVG does; round; bevel), **dashes** (lengths alternately on and off, repeated,
-  started `dashOffset` into the pattern), as SVG and PostScript define them.
+* These features, as SVG and PostScript define them:
+
+  * **width**
+  * **caps**: butt, round, square
+  * **joins**: miter with a miter limit (bevel above the limit, as SVG does), round, bevel
+  * **dashes**: lengths alternately on and off, repeated, started `dashOffset` into the pattern.
 * **Curves** are flattened first by `Path.flatten` with the stroke's tolerance (the deviation of
   the flattened curve from the true one, in pixels).
-* **Hairlines on pixel centres**: `crisp` puts a coordinate on the nearest pixel centre, so that
-  a one-pixel horizontal or vertical line covers one row or column of pixels exactly.
+* **Hairlines on pixel centers**: `crisp` puts a coordinate on the nearest pixel center. Thus a
+  one-pixel horizontal or vertical line covers one row or column of pixels exactly.
 
 ## Main definitions
 
@@ -41,7 +44,7 @@ inductive Cap where
 
 /-- How segments meet. -/
 inductive Join where
-  /-- Extended edges meeting at a point, within the miter limit, else bevelled. -/
+  /-- Extended edges meeting at a point, within the miter limit, else beveled. -/
   | miter
   /-- A disc. -/
   | round
@@ -67,7 +70,7 @@ structure Stroke where
   tolerance : Float := 0.1
   deriving Inhabited, Repr
 
-/-- The nearest pixel centre of a coordinate (`⌊v⌋ + ½`). -/
+/-- The nearest pixel center of a coordinate (`⌊v⌋ + ½`). -/
 def crisp (v : Float) : Float := v.floor + 0.5
 
 /-- The most polygon points a stroke may produce. -/
@@ -101,7 +104,7 @@ def disc (c : Point) (r tol : Float) : Array Point := Id.run do
     ⟨c.x + r * Float.cos t, c.y + r * Float.sin t⟩
 
 /-- The sector of the disc of radius `r` about `c` from angle `a0` sweeping `sweep` radians
-(positive or negative), as a polygon from the centre, within `tol` of the arc and with the
+(positive or negative). It is a polygon from the center, within `tol` of the arc and with the
 sector's area. -/
 def sector (c : Point) (r a0 sweep tol : Float) : Array Point := Id.run do
   if r ≤ 0 || sweep == 0 || sweep.isNaN then return #[]
@@ -257,7 +260,7 @@ def dashPolyline (pts : Array Point) (closed : Bool) (pattern : Array Float) (of
   if on && cur.size > 1 then out := out.push cur
   return out
 
-/-- A path's stroke as closed polygons, every one wound positively; their non-zero fill is the
+/-- A path's stroke as closed polygons, every one wound positively. Their non-zero fill is the
 stroke. -/
 def strokePolygons (path : Path) (st : Stroke) : Array (Array Point) := Id.run do
   let mut out := #[]

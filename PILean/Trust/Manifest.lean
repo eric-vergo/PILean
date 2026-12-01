@@ -8,10 +8,13 @@ import PILean.Trust.Fingerprint
 /-!
 # The manifest of a build
 
-`manifest.json` lists the files `pilean-build` wrote: one `ManifestEntry` per file, sorted by
-path. `ManifestEntry.toJson` writes an entry and `Manifest.parse` reads a manifest back,
-treating it as untrusted: every key must be present with a value of the right type, the paths
-must be safe (`safePath`), and the numbers of entries and of bytes are bounded.
+`manifest.json` lists the files that `pilean-build` wrote: one `ManifestEntry` per file, sorted by
+path. `ManifestEntry.toJson` writes an entry, and `Manifest.parse` reads a manifest back. The reader
+treats it as untrusted:
+
+* every key must be present with a value of the correct type
+* the paths must be safe (`safePath`)
+* the numbers of entries and of bytes are bounded.
 
 ## Main definitions
 
@@ -25,22 +28,23 @@ namespace PILean.Trust
 /-- The name of the manifest file in the output directory. -/
 def manifestName : String := "manifest.json"
 
-/-- The value of the manifest's `format` key. In this format the theorems of a linked figure are
-a JSON array of strings, the files of a motion record it (the keys `kind`, `keys`, `cycle`,
-`captions`, `checks`, `errorsLeft` and `narrow`), and an entry with a key the format does not have is refused. -/
+/-- The value of the manifest's `format` key. In this format, the theorems of a linked figure are a
+JSON array of strings. The files of a motion record it (the keys `kind`, `keys`, `cycle`,
+`captions`, `checks`, `errorsLeft` and `narrow`). An entry with a key that the format does not have
+is refused. -/
 def manifestFormat : String := "pilean-manifest-4"
 
-/-- The format before motions, which `Manifest.parse` reads too: the same entries without the keys
-of a motion; other keys are ignored, as its reader ignored them. -/
+/-- The format before motions, which `Manifest.parse` reads too. It has the same entries without the
+keys of a motion. Other keys are ignored, as its reader ignored them. -/
 def previousManifestFormat : String := "pilean-manifest-3"
 
-/-- The earlier format of the manifests, which `Manifest.parse` reads too: the same entries, with
-the theorems of a linked figure as one string of names separated by single spaces. -/
+/-- The earlier format of the manifests, which `Manifest.parse` reads too. It has the same entries,
+with the theorems of a linked figure as one string of names separated by single spaces. -/
 def spacedManifestFormat : String := "pilean-manifest-2"
 
-/-- The format of the manifests the first writer made, which `Manifest.parse` reads too: as
-`spacedManifestFormat`, with the standing of a figure with a linked theorem written `proved` and
-its theorems under the key `proves` (read as `linked` and `theorems`). -/
+/-- The format of the manifests that the first writer made, which `Manifest.parse` reads too. It is
+as `spacedManifestFormat`, but the standing of a figure with a linked theorem is written `proved`,
+and its theorems are under the key `proves`. These are read as `linked` and `theorems`. -/
 def oldManifestFormat : String := "pilean-manifest-1"
 
 /-- The most entries of a build or of a manifest. -/
@@ -49,13 +53,13 @@ def maxEntries : Nat := 4096
 /-- The most files a manifest lists (a figure can have several outputs). -/
 def maxManifestFiles : Nat := 65536
 
-/-- The largest output file, in bytes (64 MiB): the largest file whose source record
-`Source.read?` reads (`maxInput`), so that every file a build writes can be verified. The
-builder holds the finished file, source record included, to it. -/
+/-- The largest output file, in bytes (64 MiB). It is the largest file whose source record
+`Source.read?` reads (`maxInput`), so that every file that a build writes can be verified. The
+builder holds the finished file, source record included, to this limit. -/
 def maxOutputBytes : Nat := maxInput
 
-/-- Whether the PNG file `d` is animated: an `acTL` chunk comes before its first `IDAT` chunk.
-Only the chunk lengths and types are read; none if the walk does not reach an `IDAT` chunk. -/
+/-- Whether the PNG file `d` is animated: an `acTL` chunk comes before its first `IDAT` chunk. Only
+the chunk lengths and types are read. It is none if the walk does not reach an `IDAT` chunk. -/
 def pngAnimated? (d : ByteArray) : Option Bool := Id.run do
   let mut pos := 8
   for _ in [0:d.size / 12 + 1] do
@@ -67,9 +71,10 @@ def pngAnimated? (d : ByteArray) : Option Bool := Id.run do
     pos := pos + 12 + len
   return none
 
-/-- The manifest's name for the format of the bytes `d`, read from them: `svg`, `gif`, `pdf`,
-`png`, or `apng` for a PNG file with an `acTL` chunk before its image data (`Source.format?` tells
-the signatures apart; `pngAnimated?` the two kinds of PNG). None if it is none of these. -/
+/-- The manifest's name for the format of the bytes `d`, read from them. It is `svg`, `gif`, `pdf`,
+`png`, or `apng` for a PNG file with an `acTL` chunk before its image data. `Source.format?` tells
+the signatures apart, and `pngAnimated?` tells the two kinds of PNG apart. It is none if it is none
+of these. -/
 def detectedFormat? (d : ByteArray) : Option String :=
   match Source.format? d with
   | some "png" => (pngAnimated? d).map fun a => if a then "apng" else "png"
@@ -103,8 +108,8 @@ structure ManifestEntry where
   repo : Option String := none
   /-- The commit, if the build was given one. -/
   commit : Option String := none
-  /-- For an SVG file a page can put inline: the light colours (`#rrggbb`) paired with the dark
-  ones that the page's dark theme restyles them to (`Output.theme`); empty otherwise. -/
+  /-- For an SVG file that a page can put inline. It holds the light colors (`#rrggbb`) paired with
+  the dark ones that the page's dark theme restyles them to (`Output.theme`). Empty otherwise. -/
   darkColours : Array (String × String) := #[]
   /-- The tint opacities paired the same way. -/
   darkOpacities : Array (String × String) := #[]
@@ -113,8 +118,8 @@ structure ManifestEntry where
   /-- The theorems of a linked figure recorded in the file, by full name, in order. -/
   theorems : Option (Array String) := none
   /-- For a file of a motion: its record (`Output.motion`, the same as the file's source record
-  holds), written as the keys `kind` (`motion`), `keys`, `cycle`, `captions`, `checks`,
-  `errorsLeft` and `narrow`, and `stills` when some key is not a still. -/
+  holds). It is written as the keys `kind` (`motion`), `keys`, `cycle`, `captions`, `checks`,
+  `errorsLeft` and `narrow`. It also has `stills` when some key is not a still. -/
   motion : Option MotionSummary := none
 deriving BEq, Repr, Inhabited
 
@@ -124,7 +129,7 @@ def manifestKeys : Array String :=
     "version", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "kind",
     "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
 
-/-- A character a file name may have: a letter, a digit, `.`, `_`, `-`; all ASCII. -/
+/-- A character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are ASCII. -/
 def nameChar (c : Char) : Bool :=
   ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z') || ('0' ≤ c && c ≤ '9') || c == '.' || c == '_' ||
     c == '-'
@@ -132,17 +137,17 @@ def nameChar (c : Char) : Bool :=
 /-- The string with every other character replaced by `_`. -/
 def sanitize (s : String) : String := s.map fun c => if nameChar c then c else '_'
 
-/-- Whether a manifest path is safe to join to a directory: not empty, not longer than 1024
-bytes, only the characters of `nameChar` and `/`, no component empty, `.` or `..` (so it is not
-absolute and does not climb), so no backslash and no drive letter either. -/
+/-- Whether a manifest path is safe to join to a directory. It must be not empty, and not longer
+than 1024 bytes. It has only the characters of `nameChar` and `/`. No component is empty, `.` or
+`..`. Thus it is not absolute and does not climb, and it has no backslash and no drive letter. -/
 def safePath (p : String) : Bool :=
   !p.isEmpty && p.utf8ByteSize ≤ 1024 && p.all (fun c => nameChar c || c == '/') &&
     (p.splitOn "/").all fun c => !c.isEmpty && c != "." && c != ".."
 
-/-- The path of an output below the output directory: the module's components as directories
-(dots as slashes), then the declaration (without the module as a prefix) and the output's suffix
-as the file stem, and the format's extension; everything outside `nameChar` replaced, and the
-result must be `safePath`. -/
+/-- The path of an output below the output directory. It has the module's components as directories
+(dots as slashes). Then it has the declaration (without the module as a prefix) and the output's
+suffix as the file stem, and the format's extension. Everything outside `nameChar` is replaced, and
+the result must be `safePath`. -/
 def outputPath (e : SourceData) (o : Output) : Except String String := do
   let decl := if e.decl.startsWith (e.module ++ ".") then
       (e.decl.drop (e.module.length + 1)).toString else e.decl
@@ -186,19 +191,30 @@ def Manifest.render (es : Array ManifestEntry) : String :=
     (if es.isEmpty then "" else "\n  " ++ ",\n  ".intercalate (es.toList.map (·.render)) ++ "\n") ++
     "]}\n"
 
-/-- The entry a JSON object of a manifest describes; every key but `repo`, `commit`, the colour
-pairs, `standing` and `theorems` (or `proves`, read as `theorems`) and the keys of a motion must be
-there with a string or a number as its kind, the hashes in the form of `isFingerprint`, the format
-one of `svg`, `png`, `apng`, `gif`, `pdf`, the path `safePath`, and the standing with its theorems
-well formed (`standingOk`; a standing `proved` reads as `linked`, `readStanding`). The theorems are
-an array of strings when `spaced` is false (`manifestFormat` and `previousManifestFormat`), and one
-string of names separated by single spaces when it is true (the earlier formats,
-`theoremsOfSpaced`). With `current` (`manifestFormat`), a key outside `manifestKeys` is refused, and
-the keys of a motion are read: `kind` is absent or `motion`, and with `motion` the number of keys
-(at least one) and of captions, the cycle (`cycleOfText?`), the check level (`fail`, `warn` or
-`ignore`), `errorsLeft` (a number, `0` at the level `fail`) and `narrow` (a boolean) must be there,
-and `stills` (a list of keys that `stillsOk` accepts) may be, and without it none of them; the
-earlier formats have no motion, and their other keys are ignored. -/
+/-- The entry that a JSON object of a manifest describes. These rules apply:
+
+* Every key must be there with a string or a number as its kind, with some exceptions. The
+  exceptions are `repo`, `commit`, the color pairs, `standing` and `theorems` (or `proves`, read as
+  `theorems`), and the keys of a motion.
+* The hashes are in the form of `isFingerprint`.
+* The format is one of `svg`, `png`, `apng`, `gif`, `pdf`.
+* The path is `safePath`.
+* The standing with its theorems is well formed (`standingOk`). A standing `proved` reads as
+  `linked` (`readStanding`).
+
+The theorems are an array of strings when `spaced` is false (`manifestFormat` and
+`previousManifestFormat`). They are one string of names separated by single spaces when it is true
+(the earlier formats, `theoremsOfSpaced`). With `current` (`manifestFormat`), a key outside
+`manifestKeys` is refused, and the keys of a motion are read:
+
+* `kind` is absent or `motion`.
+* With `motion`, the number of keys (at least one) and of captions must be there. So must the cycle
+  (`cycleOfText?`) and the check level (`fail`, `warn` or `ignore`). So must `errorsLeft` (a number,
+  `0` at the level `fail`) and `narrow` (a boolean). `stills` (a list of keys that `stillsOk`
+  accepts) can be there.
+* Without `motion`, none of them can be there.
+
+The earlier formats have no motion, and their other keys are ignored. -/
 def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := false) :
     Except String ManifestEntry := do
   if current then
@@ -289,8 +305,8 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
     throw "a hash is not 64 lowercase hexadecimal digits"
   return m
 
-/-- The stem and the key of a key still's path, `X-key-k.svg` or `X-key-k.png` (`X` may end in
-`-narrow`); none for another path. -/
+/-- The stem and the key of a key still's path, `X-key-k.svg` or `X-key-k.png` (`X` can end in
+`-narrow`). It is none for another path. -/
 def keyStillOf? (path : String) : Option (String × Nat) := do
   let base ← if path.endsWith ".svg" || path.endsWith ".png" then
       some (path.dropEnd 4).toString else none
@@ -301,11 +317,15 @@ def keyStillOf? (path : String) : Option (String × Nat) := do
   let stem := "-key-".intercalate parts.dropLast
   return (stem, ← k.toNat?)
 
-/-- Why the entries `es` of one declaration, whose files record the motion `mo`, do not list its
-files as the record says, if they do not: the key stills of one stem `X` (the SVG and the PNG of
-each key `0` to `keys - 1`, or of each key the record's `stills` lists, and of no other) with the
-animated SVG `X.svg`, and, exactly when the record says the motion has a narrow rendition, the same
-for the stem `X-narrow`. -/
+/-- Why the entries `es` of one declaration do not list the files of the motion `mo` as its record
+says, if they do not. The files of these entries record `mo`. The record says that the entries list
+these files:
+
+* the key stills of one stem `X`. These are the SVG and the PNG of each key `0` to `keys - 1`, or of
+  each key that the record's `stills` lists. There are no stills of other keys.
+* the animated SVG `X.svg`
+* exactly when the record says that the motion has a narrow rendition, the same files for the stem
+  `X-narrow`. -/
 def motionKeyProblem? (decl : String) (mo : MotionSummary) (es : Array ManifestEntry) :
     Option String :=
   let stills := es.filterMap fun m => (keyStillOf? m.path).map fun (s, k) => (s, k, m.format)
@@ -338,13 +358,15 @@ def motionKeyProblem? (decl : String) (mo : MotionSummary) (es : Array ManifestE
       some s!"the files of {decl} record a motion of {mo.keys} keys{stillsWords}, but its key \
         stills of {stem} are not those: missing {missing}, extra {extra}"
 
-/-- Reads a manifest: its text must be JSON as `Json.parse` reads it, an object with a known
-`format` (`manifestFormat`; or `previousManifestFormat`, or one of the earlier
-`spacedManifestFormat` and `oldManifestFormat`, whose theorems are one string of names separated
-by single spaces) and a `files` array of at most `maxManifestFiles` entries that
-`ManifestEntry.ofJson` accepts, with no path twice, in which the files of one declaration all
-record the same motion or none, and in which the files of a motion list exactly its key stills
-(`motionKeyProblem?`). -/
+/-- Reads a manifest. Its text must be JSON as `Json.parse` reads it: an object with a known
+`format` and a `files` array. The known formats are `manifestFormat` and `previousManifestFormat`.
+They also include the earlier `spacedManifestFormat` and `oldManifestFormat`, whose theorems are one
+string of names separated by single spaces. The `files` array must satisfy these rules:
+
+* it has at most `maxManifestFiles` entries that `ManifestEntry.ofJson` accepts
+* no path occurs twice
+* the files of one declaration all record the same motion, or none
+* the files of a motion list exactly its key stills (`motionKeyProblem?`). -/
 def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let j ← Json.parse d
   let (spaced, current) ← match j.get? "format" with

@@ -10,14 +10,19 @@ import PILean.Trust.Sha256
 /-!
 # The identity of the renderer
 
-`rendererId` names the code that turns a figure into bytes: the SHA-256 of the source text of
-every PILean module this module imports, directly or not (the plots, plane figures, graphs,
-animations, the motions of plane figures and their outputs, the SVG writer, the rasteriser, the
-lettering, the PNG, APNG, GIF and PDF writers and the source records), and of the Lean version
-the library is compiled with. The texts are read when this module is compiled (`include_str`), so
-the identity changes with any change to that code, comments included, and nobody has to remember
-to change it: Lake recompiles this module whenever one of those files changes, because they are
-its imports.
+`rendererId` names the code that turns a figure into bytes. It is the SHA-256 of the source text of
+every PILean module that this module imports, directly or not. It also covers the Lean version that
+the library is compiled with. The modules are these:
+
+* the plots, plane figures, graphs and animations
+* the motions of plane figures and their outputs
+* the SVG writer, the rasterizer and the lettering
+* the PNG, APNG, GIF and PDF writers
+* the source records.
+
+The texts are read when this module is compiled (`include_str`). Thus the identity changes with any
+change to that code, comments included, and nobody has to remember to change it. Lake recompiles
+this module whenever one of those files changes, because they are its imports.
 
 ## Main definitions
 
@@ -26,12 +31,17 @@ its imports.
 
 ## Implementation notes
 
-The list of modules is written out here, because finding the imported modules while compiling
-needs the `Lean` package at run time; the tests check that the list is exactly the modules this
-file imports, directly or not (parsing the `import` lines of the sources), and that each text is
-the file's current content. The bytes hashed are the header `PILean renderer 1`, a line feed,
-`Lean.versionString` and a line feed, then for each module in the order of its name: the name,
-a line feed, the length of the text in bytes, a line feed and the text.
+The list of modules is written out here, because to find the imported modules while compiling needs
+the `Lean` package at run time. The tests check that the list is exactly the modules that this file
+imports, directly or not (by parsing the `import` lines of the sources). They also check that each
+text is the file's current content. The bytes hashed are these:
+
+1. the header `PILean renderer 1` and a line feed
+2. `Lean.versionString` and a line feed
+3. for each module, in the order of its name:
+   * the name and a line feed
+   * the length of the text in bytes and a line feed
+   * the text.
 -/
 
 namespace PILean.Trust
@@ -140,9 +150,9 @@ documentation). -/
 def rendererId : String := Sha256.hex (Sha256.hash (rendererInput rendererSources))
 
 /-- The renderer of an output drawn with the text engine whose identity is `engine`
-(`TextEngine.id`): `rendererId` for the built-in lettering (an empty identity), else the SHA-256
-of `rendererId`, a line feed and the engine's identity, so that the fingerprint covers the
-engine's code and data as well as PILean's. -/
+(`TextEngine.id`). It is `rendererId` for the built-in lettering (an empty identity). Otherwise it
+is the SHA-256 of `rendererId`, a line feed and the engine's identity. Thus the fingerprint covers
+the engine's code and data as well as PILean's. -/
 def rendererWith (engine : String) : String :=
   if engine.isEmpty then rendererId
   else Sha256.hex (Sha256.hash (rendererId ++ "\n" ++ engine).toUTF8)

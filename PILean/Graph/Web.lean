@@ -8,27 +8,27 @@ import PILean.Graph.Pack
 /-!
 # A layout as SVG for a web page
 
-`Layout.toWebSvg` writes a layout as an SVG element meant to be put into a web page and styled
-and scripted there: every node is a group with an `id`, classes and a title, every edge and
-cluster a group with a class, and the colours are written as plain presentation attributes,
-which a page's stylesheet overrides by class (light and dark themes, states). The text is SVG
-text in the page's font, so the caller sizes the nodes for it (`Graph.Node.size`, with
-`sansWidth` as the measure).
+`Layout.toWebSvg` writes a layout as an SVG element to put into a web page, and to style and script
+there. Every node is a group with an `id`, classes and a title. Every edge and cluster is a group
+with a class. The colors are written as plain presentation attributes, which a page's stylesheet
+overrides by class (light and dark themes, states). The text is SVG text in the page's font, so the
+caller sizes the nodes for it (`Graph.Node.size`, with `sansWidth` as the measure).
 
 The output carries no script, link, style attribute or event handler: `Svg.isInert` accepts it.
-Everything the caller passes (ids, classes, titles, labels, colours) is escaped as attribute
+Everything the caller passes (ids, classes, titles, labels, colors) is escaped as attribute
 values or text.
 
 The structure, back to front:
 
-* `g.graph` holds everything;
-* `g.cluster`: a `path` (the box) and a `text` (the title);
-* `g.edges` holds a `path.edge` (with the edge's classes) for every edge, its curve (for
-  bundled routes the edge's own part, between the stems), then a `path.stem` for every stem
-  that several edges share, and `g.heads` a `path` for every arrowhead (for bundled routes one
-  per entry port); the two groups carry the edges' colour;
-* `g.node` (with the node's `id` and classes): a `title` (the node's name), a `desc` (its
-  tooltip, when it has one), the outline (a `path`, or an `ellipse`) and one `text` per line.
+* `g.graph` holds everything.
+* `g.cluster`: a `path` (the box) and a `text` (the title).
+* `g.edges` holds a `path.edge` (with the edge's classes) for every edge, which is its curve. For
+  bundled routes, the curve is the edge's own part, between the stems. Then `g.edges` holds a
+  `path.stem` for every stem that several edges share. `g.heads` holds a `path` for every arrowhead
+  (for bundled routes, one per entry port). The two groups carry the edges' color.
+* `g.node` (with the node's `id` and classes) holds these: a `title` (the node's name), and a `desc`
+  (its tooltip, when it has one). It also holds the outline (a `path`, or an `ellipse`) and one
+  `text` per line.
 
 ## Main definitions
 
@@ -38,9 +38,9 @@ The structure, back to front:
 
 namespace PILean.Graph
 
-/-- The advance of a character in thousandths of the font size, in a sans-serif face with the
-metrics of Helvetica (Arial and Liberation Sans share them); a character outside ASCII counts
-as a wide letter, and one of the wide scripts as a full square. -/
+/-- The advance of a character in thousandths of the font size. The face is a sans-serif face with
+the metrics of Helvetica (Arial and Liberation Sans share them). A character outside ASCII counts as
+a wide letter, and one of the wide scripts as a full square. -/
 def sansAdvance (c : Char) : Nat :=
   if c.val ≥ 0x2E80 then 1000
   else if c.val ≥ 0x80 then 667
@@ -75,7 +75,7 @@ inductive WebShape where
   | tab
   deriving BEq, Inhabited, Repr
 
-/-- The page's side of a node. Colours are CSS colours, written as given. -/
+/-- The page's side of a node. Colors are CSS colors, written as given. -/
 structure WebNode where
   /-- The element's `id` (none when empty). -/
   id : String := ""
@@ -89,15 +89,15 @@ structure WebNode where
   lines : Array String := #[]
   /-- The outline. -/
   shape : WebShape := .round
-  /-- The fill colour. -/
+  /-- The fill color. -/
   fill : String := "#ffffff"
-  /-- The outline colour. -/
+  /-- The outline color. -/
   stroke : String := "#6b7280"
-  /-- The text colour. -/
+  /-- The text color. -/
   ink : String := "#0f172a"
   /-- The outline's width. -/
   strokeWidth : Float := 1
-  /-- The outline's dashes (`stroke-dasharray`; solid when empty). -/
+  /-- The outline's dashes (`stroke-dasharray`, solid when empty). -/
   dash : String := ""
   deriving Inhabited
 
@@ -107,7 +107,7 @@ structure WebEdge where
   classes : String := ""
   /-- The curve's width. -/
   width : Float := 1
-  /-- The curve's dashes (`stroke-dasharray`; solid when empty). -/
+  /-- The curve's dashes (`stroke-dasharray`, solid when empty). -/
   dash : String := ""
   deriving Inhabited
 
@@ -121,11 +121,11 @@ structure WebOptions where
   fontSize : Float := 10
   /-- The font family. -/
   fontFamily : String := "Helvetica, Arial, sans-serif"
-  /-- The colour of edges. -/
+  /-- The color of edges. -/
   edge : String := "#6b7280"
-  /-- The colour of the clusters' boxes. -/
+  /-- The color of the clusters' boxes. -/
   cluster : String := "#cbd5e1"
-  /-- The colour of the clusters' titles. -/
+  /-- The color of the clusters' titles. -/
   label : String := "#334155"
   /-- The radius of the corners of a rounded node. -/
   radius : Float := 5
@@ -143,10 +143,10 @@ def tabPath (b : Box) : Path :=
     (p (b.x0 + w + t) b.y0)).lineTo (p b.x1 b.y0)).lineTo (p b.x1 b.y1)).lineTo
     (p b.x0 b.y1)).close)
 
-/-- The layout as an SVG element for a web page (see the module docstring). `nodes` gives the
-page's side of every node, by number, and `edges` that of every edge, by its position in the
-graph's `edges`; a node or edge without an entry gets the defaults. The element has the layout's
-size and a view box from the origin. -/
+/-- The layout as an SVG element for a web page (see the module docstring). `nodes` gives the page's
+side of every node, by number. `edges` gives that of every edge, by its position in the graph's
+`edges`. A node or edge without an entry gets the defaults. The element has the layout's size and a
+view box from the origin. -/
 def Layout.toWebSvg (l : Layout) (nodes : Array WebNode) (edges : Array WebEdge)
     (o : WebOptions := {}) : String :=
   let num := fun (x : Float) => fmtNum x 1

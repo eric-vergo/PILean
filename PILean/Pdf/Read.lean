@@ -7,12 +7,16 @@ import PILean.Png.Tables
 /-!
 # Reading PDF files
 
-A bounded reader of the parts of a PDF file that PILean needs: the objects (7.3 of ISO 32000-1),
-the cross-reference tables with their trailers, followed back through `/Prev`, and the document
-information dictionary. Everything read is untrusted: every loop is bounded by the input or by a
-cap (`Limits`), nesting is bounded, a string or a dictionary over its cap is an error, and nothing
-is interpreted beyond what is parsed. There are no cross-reference streams and no object streams
-here: a file that has them is refused, which is how PILean writes its files (classic tables).
+A bounded reader of the parts of a PDF file that PILean needs:
+
+* the objects (7.3 of ISO 32000-1)
+* the cross-reference tables with their trailers, followed back through `/Prev`
+* the document information dictionary.
+
+Everything read is untrusted. Every loop is bounded by the input or by a cap (`Limits`), and nesting
+is bounded. A string or a dictionary over its cap is an error. Nothing is interpreted beyond what is
+parsed. This reader does not read cross-reference streams or object streams, and it refuses a file
+that has them. PILean writes its own files with classic tables.
 
 ## Main definitions
 
@@ -245,9 +249,12 @@ def numberOrKeyword (raw : ByteArray) : Except String Value := do
     return .kw s
 
 /-- One value starting at the first non-white byte from `i` (`fuel` bounds the nesting), and the
-position after it; `n g R` is read as a reference. Fails at the end of the input, on a `)`, `>`,
-`]`, `}` or `>>` out of place, on a dictionary key that is not a name or that occurs twice, and
-on any cap of `lim`. -/
+position after it. `n g R` is read as a reference. It fails in these cases:
+
+* at the end of the input
+* on a `)`, `>`, `]`, `}` or `>>` out of place
+* on a dictionary key that is not a name or that occurs twice
+* on any cap of `lim`. -/
 def parseValue (lim : Limits) (d : ByteArray) : Nat → Nat → Except String (Value × Nat)
   | 0, _ => throw "the nesting is too deep"
   | fuel + 1, i => do
@@ -394,10 +401,10 @@ def readSection (lim : Limits) (d : ByteArray) (off : Nat) :
     p := q
   throw "a cross-reference table without a trailer"
 
-/-- The cross-reference table of the file: the section `startxref` points to and the older ones
-its trailer's `/Prev` leads to (at most `lim.maxSections`, none twice), the newest entry of an
-object number winning. Fails on a file with a cross-reference stream (no `xref` keyword at the
-offset), a malformed table, or a loop of `/Prev`. -/
+/-- The cross-reference table of the file. It has the section that `startxref` points to, and the
+older ones that its trailer's `/Prev` leads to (at most `lim.maxSections`, none twice). The newest
+entry of an object number wins. Fails on a file with a cross-reference stream (no `xref` keyword at
+the offset), a malformed table, or a loop of `/Prev`. -/
 def readXref (lim : Limits) (d : ByteArray) : Except String Xref := do
   if d.size > lim.maxInput then throw "the file is too large"
   if !hasText d 0 "%PDF-" then throw "not a PDF file"
@@ -449,8 +456,8 @@ def objectAt (lim : Limits) (d : ByteArray) (n g off : Nat) : Except String (Val
   | _, _ => throw s!"the offset of object {n} does not point at an object"
   parseValue lim d lim.maxDepth e3
 
-/-- The value a reference stands for (one step), or the value itself when it is not a reference;
-fails when the object is not in the table. -/
+/-- The value that a reference stands for (one step), or the value itself when it is not a
+reference. Fails when the object is not in the table. -/
 def resolve (lim : Limits) (d : ByteArray) (x : Xref) : Value → Except String Value
   | .ref n g => do
     let some (o, g') := x.find? n | throw s!"object {n} is not in the cross-reference table"
@@ -459,8 +466,8 @@ def resolve (lim : Limits) (d : ByteArray) (x : Xref) : Value → Except String 
   | v => pure v
 
 /-- A text string as a Lean string: UTF-16BE after the byte order mark `FE FF` (surrogate pairs
-joined), or ASCII bytes; `none` otherwise (a lone surrogate, an odd length, a byte above 127
-without the mark). -/
+joined), or ASCII bytes. It is `none` otherwise: a lone surrogate, an odd length, or a byte above
+127 without the mark. -/
 def textString? (b : ByteArray) : Option String := Id.run do
   if b.size ≥ 2 && Png.byteAt b 0 == 0xFE && Png.byteAt b 1 == 0xFF then
     if b.size % 2 != 0 then return none

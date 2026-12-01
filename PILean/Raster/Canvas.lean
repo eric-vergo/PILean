@@ -9,40 +9,39 @@ import PILean.Image.Basic
 /-!
 # Paint and compositing
 
-The surface the rasteriser paints on, and what it paints with.
+The surface the rasterizer paints on, and what it paints with.
 
-* **The surface** (`Canvas`) holds every pixel in linear light, premultiplied by its alpha, at
-  16 bits a channel. Painting composites source over destination there, in linear light, as the
-  physics of light adding up asks; the result is converted to 8-bit sRGB with straight alpha
-  when it becomes an `Image` (`Canvas.toImage`). Conversions are table lookups at 16-bit
-  precision (`PILean.Raster.SrgbTables`), so they are the same on every
-  machine.
-* **Paints**: a solid colour; a linear gradient along a segment; a radial gradient from a
-  centre to a radius. A gradient's stops are interpolated in linear light (premultiplied), and
-  it is padded beyond its ends. The parameter of a pixel (its centre's position along the
-  gradient) is computed in `Float` with the basic operations, which IEEE 754 rounds the same
-  everywhere; the interpolation that follows is integer.
+* **The surface** (`Canvas`) holds every pixel in linear light, premultiplied by its alpha, at 16
+  bits a channel. Painting composites source over destination there, in linear light, as the physics
+  of light adding up asks. The result is converted to 8-bit sRGB with straight alpha when it becomes
+  an `Image` (`Canvas.toImage`). Conversions are table lookups at 16-bit precision
+  (`PILean.Raster.SrgbTables`), so they are the same on every machine.
+* **Paints**: a solid color, a linear gradient along a segment, or a radial gradient from a center
+  to a radius. A gradient's stops are interpolated in linear light (premultiplied), and it is padded
+  beyond its ends. The parameter of a pixel is its center's position along the gradient. It is
+  computed in `Float` with the basic operations, which IEEE 754 rounds the same everywhere. The
+  interpolation that follows is integer.
 * **Group opacity**: a group is painted on a canvas of its own and composited with its opacity
-  (`Canvas.compositeOver`), so overlapping parts of the group do not show through each other.
+  (`Canvas.compositeOver`). Thus overlapping parts of the group do not show through each other.
 * **Clipping**: to a rectangle by the spans themselves, and to a clip path through a coverage
   mask (`Mask`) that multiplies the coverage.
 
-SVG interpolates gradients in sRGB by default (its `color-interpolation` is `sRGB`, and
-browsers do not implement `linearRGB` for gradients); PILean's SVG writer therefore writes a
-gradient with intermediate stops sampled from the linear-light interpolation, so that both
-outputs show the same colours.
+SVG interpolates gradients in sRGB by default. Its `color-interpolation` is `sRGB`, and browsers do
+not implement `linearRGB` for gradients. Thus PILean's SVG writer writes a gradient with
+intermediate stops sampled from the linear-light interpolation, so that both outputs show the same
+colors.
 
 ## Main definitions
 
-* `Lin`: a linear-light premultiplied colour, 16 bits a channel.
-* `Paint`, `Stop`; `Paint.at`.
+* `Lin`: a linear-light premultiplied color, 16 bits a channel.
+* `Paint`, `Stop`, and `Paint.at`.
 * `Canvas`, `Canvas.new`, `Canvas.fillSpans`, `Canvas.compositeOver`, `Canvas.toImage`.
 * `Mask`, `Mask.ofSpans`.
 -/
 
 namespace PILean.Raster
 
-/-- A colour in linear light, premultiplied by its alpha, each channel 0 to 65535. -/
+/-- A color in linear light, premultiplied by its alpha, each channel 0 to 65535. -/
 structure Lin where
   /-- Red, premultiplied. -/
   r : Nat
@@ -54,8 +53,8 @@ structure Lin where
   a : Nat
   deriving BEq, Inhabited, Repr
 
-/-- The space colours are mixed in: linear light (the default, physically right), or the sRGB
-encoding itself (as many renderers mix; offered for comparing with them). -/
+/-- The space that colors are mixed in. It is linear light (the default, physically correct), or the
+sRGB encoding itself (as many renderers mix, offered for comparisons with them). -/
 inductive Space where
   /-- Linear light. -/
   | linear
@@ -85,13 +84,13 @@ def encode16 (v : Nat) (s : Space := .linear) : UInt8 := Id.run do
 /-- `a * b / c` rounded to the nearest integer (0 when `c = 0`). -/
 def mulDiv (a b c : Nat) : Nat := if c == 0 then 0 else (a * b + c / 2) / c
 
-/-- An 8-bit straight-alpha sRGB colour in linear light, premultiplied. -/
+/-- An 8-bit straight-alpha sRGB color in linear light, premultiplied. -/
 def Lin.ofRgba (c : Rgba) (s : Space := .linear) : Lin :=
   let a := mulDiv c.a.toNat 65535 255
   ⟨mulDiv (decode8 c.r s) a 65535, mulDiv (decode8 c.g s) a 65535, mulDiv (decode8 c.b s) a 65535,
     a⟩
 
-/-- A premultiplied linear colour as 8-bit straight-alpha sRGB. -/
+/-- A premultiplied linear color as 8-bit straight-alpha sRGB. -/
 def Lin.toRgba (c : Lin) (s : Space := .linear) : Rgba :=
   if c.a == 0 then ⟨0, 0, 0, 0⟩
   else
@@ -104,17 +103,17 @@ def Lin.lerp (a b : Lin) (t : Nat) : Lin :=
   let f := fun (x y : Nat) => (x * (65536 - t) + y * t + 32768) / 65536
   ⟨f a.r b.r, f a.g b.g, f a.b b.b, f a.a b.a⟩
 
-/-- A gradient stop: a position from 0 to 1 and a colour. -/
+/-- A gradient stop: a position from 0 to 1 and a color. -/
 structure Stop where
   /-- The position along the gradient. -/
   offset : Float
-  /-- The colour. -/
+  /-- The color. -/
   color : Rgba
   deriving Inhabited, Repr
 
 /-- What a shape is painted with. -/
 inductive Paint where
-  /-- One colour. -/
+  /-- One color. -/
   | solid (c : Rgba)
   /-- A linear gradient: 0 at `p0`, 1 at `p1`, constant across. -/
   | linear (p0 p1 : Point) (stops : Array Stop)
@@ -122,7 +121,7 @@ inductive Paint where
   | radial (centre : Point) (radius : Float) (stops : Array Stop)
   deriving Inhabited, Repr
 
-/-- The colour of the stops at parameter `t` (padded beyond 0 and 1), in linear light. -/
+/-- The color of the stops at parameter `t` (padded beyond 0 and 1), in linear light. -/
 def stopsAt (stops : Array Stop) (t : Float) (s : Space := .linear) : Lin := Id.run do
   let some first := stops[0]? | return ⟨0, 0, 0, 0⟩
   let t := if t.isNaN then 0 else t
@@ -137,7 +136,7 @@ def stopsAt (stops : Array Stop) (t : Float) (s : Space := .linear) : Lin := Id.
       return (Lin.ofRgba a.color s).lerp (Lin.ofRgba b.color s) (min 65536 k)
   return Lin.ofRgba (stops.back?.getD first).color s
 
-/-- The paint's colour at the pixel whose centre is `(x + ½, y + ½)`. -/
+/-- The paint's color at the pixel whose center is `(x + ½, y + ½)`. -/
 def Paint.at (p : Paint) (x y : Nat) (s : Space := .linear) : Lin :=
   match p with
   | .solid c => Lin.ofRgba c s
@@ -182,12 +181,12 @@ structure Canvas where
   height : Nat
   /-- The pixels. -/
   data : ByteArray
-  /-- The space colours are mixed in. -/
+  /-- The space colors are mixed in. -/
   space : Space := .linear
 
 namespace Canvas
 
-/-- A canvas filled with a colour. -/
+/-- A canvas filled with a color. -/
 def new (w h : Nat) (bg : Rgba := ⟨0, 0, 0, 0⟩) (space : Space := .linear) : Canvas :=
   Id.run do
   let c := Lin.ofRgba bg space
@@ -207,7 +206,7 @@ def new (w h : Nat) (bg : Rgba := ⟨0, 0, 0, 0⟩) (space : Space := .linear) :
   if i + 1 < d.size then (d.set! i (v % 256).toUInt8).set! (i + 1) (v / 256 % 256).toUInt8
   else d
 
-/-- The colour of pixel `(x, y)`. -/
+/-- The color of pixel `(x, y)`. -/
 def get (c : Canvas) (x y : Nat) : Lin :=
   let i := (y * c.width + x) * 8
   ⟨get16 c.data i, get16 c.data (i + 2), get16 c.data (i + 4), get16 c.data (i + 6)⟩
@@ -224,8 +223,8 @@ def get (c : Canvas) (x y : Nat) : Lin :=
   let d := ch d 4 src.b
   set16 d (i + 6) (min 65535 (sa + mulDiv (get16 d (i + 6)) keep 65535))
 
-/-- Paints spans with a paint at an opacity (0 to 1), through an optional clip mask. Pixels
-outside the spans are not changed; nor are pixels outside the canvas. -/
+/-- Paints spans with a paint at an opacity (0 to 1), through an optional clip mask. Pixels outside
+the spans are not changed, and neither are pixels outside the canvas. -/
 def fillSpans (c : Canvas) (spans : Array Span) (paint : Paint) (opacity : Float := 1)
     (mask : Option Mask := none) : Canvas := Id.run do
   let op : Nat := ((if opacity.isNaN then 0 else max 0 (min 1 opacity)) * 65535 + 0.5).floor

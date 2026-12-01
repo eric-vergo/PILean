@@ -7,26 +7,27 @@ import PILean.Raster.Draw
 /-!
 # Gaussian blur and drop shadows
 
-A Gaussian blur of a coverage mask (an alpha layer), and the drop shadow of a shape built from
-it: the shape's coverage, moved, blurred and painted in a colour under what is drawn next.
+A Gaussian blur of a coverage mask (an alpha layer), and the drop shadow of a shape built from it.
+The drop shadow is the shape's coverage, moved, blurred and painted in a color under what is drawn
+next.
 
-The blur is separable: a horizontal pass and then a vertical pass, each a weighted sum over the
-same one-dimensional kernel. The kernel's weights are integers that add up to exactly `2 ^ 16`
-(`gaussianKernel`), computed from the Gaussian `exp (-i² / 2σ²)` with the basic floating-point
-operations only (`expNeg`), which IEEE 754 rounds the same on every machine; everything after the
-weights is integer arithmetic (the sums are integers below `2 ^ 53`, accumulated exactly in
-`Float`), with one rounding (half up) after each pass. So a blur is the same on every machine,
-and a constant layer stays exactly constant.
+The blur is separable: a horizontal pass and then a vertical pass, each a weighted sum over the same
+one-dimensional kernel. The kernel's weights are integers that add up to exactly `2 ^ 16`
+(`gaussianKernel`). They are computed from the Gaussian `exp (-i² / 2σ²)` with the basic
+floating-point operations only (`expNeg`), which IEEE 754 rounds the same on every machine.
+Everything after the weights is integer arithmetic. The sums are integers below `2 ^ 53`,
+accumulated exactly in `Float`, with one rounding (half up) after each pass. So a blur is the same
+on every machine, and a constant layer stays exactly constant.
 
 Outside the mask the layer counts as transparent (0): a shape near the edge loses the part of
 its shadow that would fall outside.
 
 ## Bounds
 
-The standard deviation is at most `maxSigma` pixels and the kernel reaches `⌈3σ⌉` pixels each
-way; a mask has at most `maxBlurPixels` pixels. Beyond either cap the blur gives `none`. The work
-is at most `(2 ⌈3σ⌉ + 1)` multiply-adds a pixel and pass, and only the rows and columns within
-the kernel's reach of a covered pixel are visited.
+The standard deviation is at most `maxSigma` pixels, and the kernel reaches `⌈3σ⌉` pixels each way.
+A mask has at most `maxBlurPixels` pixels. Beyond either cap the blur gives `none`. The work is at
+most `(2 ⌈3σ⌉ + 1)` multiply-adds a pixel and pass. Only the rows and columns within the kernel's
+reach of a covered pixel are visited.
 
 ## Main definitions
 
@@ -48,10 +49,10 @@ def maxBlurPixels : Nat := 16777216
 /-- The sum of the weights of a kernel: `2 ^ 16`. -/
 def kernelTotal : Nat := 65536
 
-/-- `exp x` for `x ≤ 0` (`0` below `-745`, where the double underflows; `1` for `x ≥ 0` and for
-`NaN`), from additions, multiplications and divisions only: the series of `exp (x / 2 ^ 10)` to its
-twentieth power, squared ten times. Its relative error is below `10 ^ -12`, and it is the same
-on every machine, unlike a library's `exp`. -/
+/-- `exp x` for `x ≤ 0`, from additions, multiplications and divisions only. It is `0` below `-745`,
+where the double underflows, and `1` for `x ≥ 0` and for `NaN`. It takes the series of
+`exp (x / 2 ^ 10)` to its twentieth power, squared ten times. Its relative error is below
+`10 ^ -12`, and it is the same on every machine, unlike a library's `exp`. -/
 def expNeg (x : Float) : Float := Id.run do
   if !(x < 0) then return 1
   if x < -745 then return 0
@@ -67,10 +68,10 @@ def expNeg (x : Float) : Float := Id.run do
   return sum
 
 /-- The weights of a Gaussian of standard deviation `sigma` pixels at offsets `-r` to `r`
-(`r = ⌈3σ⌉`), as integers that add up to exactly `kernelTotal`: each weight is the Gaussian's
-share rounded to the nearest integer, and the centre takes what the rounding left over. A
-standard deviation below `1/32` gives the identity `#[kernelTotal]`; one above `maxSigma`, or not
-a number, gives `none`. -/
+(`r = ⌈3σ⌉`), as integers that add up to exactly `kernelTotal`. Each weight is the Gaussian's share
+rounded to the nearest integer, and the center takes what the rounding left over. A standard
+deviation below `1/32` gives the identity `#[kernelTotal]`. One above `maxSigma`, or not a number,
+gives `none`. -/
 def gaussianKernel (sigma : Float) : Option (Array Nat) := Id.run do
   if sigma.isNaN || sigma > maxSigma then return none
   if sigma < 1 / 32 then return some #[kernelTotal]
@@ -114,10 +115,10 @@ def Mask.inkBox (m : Mask) : Option IRect := Id.run do
   if x1 == 0 then return none
   return some ⟨x0, y0, x1, y1⟩
 
-/-- The mask blurred by a Gaussian of standard deviation `sigma` pixels (see the module
-docstring): each pass sums the kernel's weights times the samples, with the samples outside the
-mask taken as 0, and rounds; the result has the mask's size. `none` when `sigma` or the mask is
-beyond the caps (`maxSigma`, `maxBlurPixels`); the mask itself when every pixel is 0. -/
+/-- The mask blurred by a Gaussian of standard deviation `sigma` pixels (see the module docstring).
+Each pass sums the kernel's weights times the samples, with the samples outside the mask taken as 0,
+and rounds. The result has the mask's size. It is `none` when `sigma` or the mask is beyond the caps
+(`maxSigma`, `maxBlurPixels`). It is the mask itself when every pixel is 0. -/
 def Mask.blur (m : Mask) (sigma : Float) : Option Mask := Id.run do
   if m.width * m.height > maxBlurPixels then return none
   let some k := gaussianKernel sigma | return none
@@ -153,15 +154,15 @@ def Mask.blur (m : Mask) (sigma : Float) : Option Mask := Id.run do
       out := out.set! (y * w + x) (min 255 (shiftRound s 24)).toUInt8
   return some { m with data := out }
 
-/-- The mask of a path's fill (non-zero by default) over a `w × h` image, curves flattened to
-`tol` pixels; `none` when the rasteriser refuses the path (`coverage`). -/
+/-- The mask of a path's fill (non-zero by default) over a `w × h` image, with curves flattened to
+`tol` pixels. It is `none` when the rasterizer refuses the path (`coverage`). -/
 def Mask.ofPath (p : Path) (w h : Nat) (rule : FillRule := .nonZero) (tol : Float := 0.1) :
     Option Mask :=
   (coverage ((p.flatten tol).map (·.points)) rule w h ⟨0, 0, w, h⟩).map (Mask.ofSpans w h)
 
-/-- The canvas with `paint` composited at every pixel through the whole-image mask `m` (same
-size; a pixel outside it counts as 0), at an opacity (0 to 1), and through the clip mask `clip`
-if any. -/
+/-- The canvas with `paint` composited at every pixel through the whole-image mask `m` (same size,
+and a pixel outside it counts as 0). The paint is composited at an opacity (0 to 1), and through the
+clip mask `clip` if any. -/
 def Canvas.fillMask (c : Canvas) (m : Mask) (paint : Paint) (opacity : Float := 1)
     (clip : Option Mask := none) : Canvas := Id.run do
   let op : Nat := ((if opacity.isNaN then 0 else max 0 (min 1 opacity)) * 65535 + 0.5).floor
@@ -193,10 +194,10 @@ def Draw.fillMask (d : Draw) (m : Mask) (paint : Paint) (opacity : Float := 1) :
         return out }
   { d with canvas := d.canvas.fillMask inside paint opacity d.mask }
 
-/-- The drawing with the drop shadow of path `p` painted in `color`: the path's fill coverage
-moved by `(dx, dy)` pixels, blurred by a Gaussian of standard deviation `sigma` pixels
-(`Mask.blur`), and composited at the colour's alpha. Draw the shape itself afterwards, over its
-shadow. The drawing unchanged when the path is refused or the blur is beyond its caps. -/
+/-- The drawing with the drop shadow of path `p` painted in `color`. The shadow is the path's fill
+coverage moved by `(dx, dy)` pixels, blurred by a Gaussian of standard deviation `sigma` pixels
+(`Mask.blur`). It is composited at the color's alpha. Draw the shape itself afterwards, over its
+shadow. The drawing is unchanged when the path is refused or the blur is beyond its caps. -/
 def Draw.dropShadow (d : Draw) (p : Path) (dx dy sigma : Float) (color : Rgba) : Draw :=
   let w := d.canvas.width
   let h := d.canvas.height

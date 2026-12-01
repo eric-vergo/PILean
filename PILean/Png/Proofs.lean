@@ -19,18 +19,18 @@ import PILean.Png.Inflate
 * `stored_length_check`: the `LEN` and `NLEN` fields of a stored block pass the decompressor's
   complement check.
 
-What is proved and what is only tested: the full statement `inflate (stored block stream) = data`
-is tested (`PILeanTest.Png`, round trips at every level on many inputs), not proved; the three
-facts above are the proved parts of it that concern the framing.
+What is proved and what is only tested: the full statement `inflate (stored block stream) = data` is
+tested, not proved (`PILeanTest.Png`, round trips at every level on many inputs). The three facts
+above are the proved parts of it that concern the framing.
 
 ## Implementation notes
 
-Only the axioms `propext`, `Classical.choice` and `Quot.sound` are used; the build of the tests
-checks it for every declaration of the library (`PILeanTest/Axioms.lean`).
+Only the axioms `propext`, `Classical.choice` and `Quot.sound` are used. The build of the tests
+checks this for every declaration of the library (`PILeanTest/Axioms.lean`).
 
 ## References
 
-* PNG Specification, Third Edition (W3C); RFC 1950; RFC 1951.
+* PNG Specification, Third Edition (W3C). RFC 1950. RFC 1951.
 -/
 
 namespace PILean.Png
@@ -305,8 +305,8 @@ theorem adler32_eq_adlerSpec (data : ByteArray) :
 
 /-! ### Framing of the zlib stream -/
 
-/-- The header the compressor writes passes the decompressor's checks: compression method 8,
-window size field at most 7, the check value divisible by 31, no preset dictionary. -/
+/-- The header that the compressor writes passes the decompressor's checks. These are: compression
+method 8, window size field at most 7, the check value divisible by 31, and no preset dictionary. -/
 theorem zlibHeader_valid (level : Nat) :
     (zlibHeader level).1.toNat &&& 15 = 8 ∧ (zlibHeader level).1.toNat >>> 4 ≤ 7 ∧
     ((zlibHeader level).1.toNat * 256 + (zlibHeader level).2.toNat) % 31 = 0 ∧
@@ -340,7 +340,7 @@ theorem stored_length_check (len : Nat) (h : len < 65536) :
 /-- The header check can be met (the default level). -/
 example : (zlibHeader 6).1.toNat &&& 15 = 8 := (zlibHeader_valid 6).1
 
-/-- The checksum theorems have no hypotheses; for instance on the bytes of "abc". -/
+/-- The checksum theorems have no hypotheses. For example, they apply to the bytes of "abc". -/
 example : crc32 "abc".toUTF8 = crc32Bits "abc".toUTF8 := crc32_eq_crc32Bits _
 
 /-- The stored-length statement holds for an empty block and for the largest one. -/

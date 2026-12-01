@@ -13,36 +13,37 @@ import PILean.Sort
 Positions across the layers by the method of Brandes and Köpf, which keeps the chains of dummy
 nodes of long edges straight:
 
-1. **Type 1 conflicts** (`markConflicts`): a segment between two dummy nodes (an *inner*
-   segment) always wins against a crossing segment of which one end is a real node; the losing
-   segments are marked and never used for alignment.
+1. **Type 1 conflicts** (`markConflicts`): an *inner* segment is a segment between two dummy nodes.
+   It always wins against a crossing segment of which one end is a real node. The losing segments
+   are marked and never used for alignment.
 2. **Vertical alignment** (inside `alignCompact`): each node is aligned with one of its two median
-   neighbours in the previous layer, when that does not cross an earlier alignment or a marked
-   segment; aligned nodes form *blocks* that share one coordinate.
-3. **Horizontal compaction** (inside `alignCompact`): the blocks are placed as far left as
-   the separations of neighbours in a layer allow (the longest path through the block graph, found
-   with a topological sweep). The class shifts of the original paper are left out: blocks are
+   neighbors in the previous layer. This occurs when that alignment does not cross an earlier
+   alignment or a marked segment. Aligned nodes form *blocks* that share one coordinate.
+3. **Horizontal compaction** (inside `alignCompact`): the blocks are placed as far left as the
+   separations of neighbors in a layer allow. This is the longest path through the block graph,
+   found with a topological sweep. The class shifts of the original paper are left out. Blocks are
    never moved relative to each other after this, so they cannot overlap.
-4. **Balancing** (`assignBreadth`): the four alignments (upper or lower neighbours, left or right)
-   are made by mirroring the layers and their order, brought to the narrowest one's extent, and
-   each node takes the mean of its two median values; the separation of the neighbours
-   holds for each alignment, hence for the mean of two order statistics.
+4. **Balancing** (`assignBreadth`): the four alignments (upper or lower neighbors, left or right)
+   are made by mirroring the layers and their order. They are brought to the extent of the narrowest
+   one. Each node takes the mean of its two median values. The separation of the neighbors holds for
+   each alignment, hence for the mean of two order statistics.
 
-Work: `O(V + E)` per alignment up to the sorting of each node's neighbours. The four alignments
+Work: `O(V + E)` per alignment up to the sorting of each node's neighbors. The four alignments
 are the start of the last step:
 
-5. **Refinement** (`refineBreadth`): a fixed number of passes that move each *unit* (a node, or
-   a straight run of dummy nodes of one long edge, moved as one) towards the median of the
-   positions of the nodes it is connected to, as far as the separations from its neighbours in
-   the layers allow, alternately from the left and from the right. Straight runs stay straight,
-   the order never changes, and the separations keep holding. Work: `O(passes × (V log V + E))`.
-6. **Network simplex** (`simplexBreadth`): the coordinates that minimise the weighted total
-   horizontal length of the edges' segments (Gansner et al., section 4.2), found by the network
-   simplex of `PILean.Graph.Simplex` from the refined coordinates, on an auxiliary graph with a
-   node for each segment and an edge for each pair of neighbours in a layer. Segments between
+5. **Refinement** (`refineBreadth`): a fixed number of passes, alternately from the left and from
+   the right. Each pass moves each *unit* towards the median of the positions of the nodes that it
+   is connected to. A unit is a node, or a straight run of dummy nodes of one long edge, moved as
+   one. It moves as far as the separations from its neighbors in the layers allow. Straight runs
+   stay straight, the order never changes, and the separations keep holding. Work:
+   `O(passes × (V log V + E))`.
+6. **Network simplex** (`simplexBreadth`): the coordinates that minimize the weighted total
+   horizontal length of the edges' segments (Gansner et al., section 4.2). The network simplex of
+   `PILean.Graph.Simplex` finds them from the refined coordinates. It works on an auxiliary graph
+   with a node for each segment and an edge for each pair of neighbors in a layer. Segments between
    dummy nodes weigh most, so the chains of long edges stay straight where they can. The search
-   improves the coordinates with every exchange, and it has a bound on the exchanges and on the
-   work: on a large graph it stops early and returns the improved coordinates it has.
+   improves the coordinates with every exchange. It has a bound on the exchanges and on the work. On
+   a large graph, it stops early and returns the improved coordinates that it has.
 
 ## References
 
@@ -55,10 +56,9 @@ namespace PILean.Graph
 /-- The key of the segment between two nodes in the set of marked segments. -/
 def segmentKey (size a b : Nat) : Nat := min a b * size + max a b
 
-/-- The marked (type 1 conflict) segments: for each pair of adjacent layers, the non-inner
-segments that cross an inner segment. `order` is the node order of the layers, `pos` the
-positions in it, `up` the neighbours above, and the nodes numbered `n` and above are dummy
-nodes. -/
+/-- The marked (type 1 conflict) segments: for each pair of adjacent layers, the non-inner segments
+that cross an inner segment. `order` is the node order of the layers, `pos` the positions in it, and
+`up` the neighbors above. The nodes numbered `n` and above are dummy nodes. -/
 def markConflicts (size n : Nat) (order : Array (Array Nat)) (up : Array (Array Nat))
     (pos : Array Nat) : Std.HashSet Nat := Id.run do
   let mut marked : Std.HashSet Nat := {}
@@ -83,10 +83,10 @@ def markConflicts (size n : Nat) (order : Array (Array Nat)) (up : Array (Array 
         k0 := k1
   return marked
 
-/-- One alignment and compaction. `layers` are the layers in the order they are processed (each
-in left-to-right order), `nbr` the neighbours in the layer processed before, `sep u v` the least
-distance between the centres of `u` left of `v`. Returns the coordinate of every node, at least
-`0`. -/
+/-- One alignment and compaction. `layers` are the layers in the order that they are processed (each
+in left-to-right order). `nbr` are the neighbors in the layer processed before. `sep u v` is the
+least distance between the centers of `u` left of `v`. Returns the coordinate of every node, at
+least `0`. -/
 def alignCompact (size : Nat) (marked : Std.HashSet Nat) (layers : Array (Array Nat))
     (nbr : Array (Array Nat)) (sep : Nat → Nat → Float) : Array Float := Id.run do
   let mut pos : Array Nat := Array.replicate size 0
@@ -146,10 +146,15 @@ def alignCompact (size : Nat) (marked : Std.HashSet Nat) (layers : Array (Array 
       if indeg.getD r 0 == 0 then queue := queue.push r
   return (Array.range size).map fun v => xs.getD (root.getD v v) 0
 
-/-- The least distance between the centres of `u` left of `v`: half the widths plus `nodeGap`
-(two real nodes), `edgeGap` (two dummy nodes) or their mean (one of each; the nodes numbered `n`
-and above are dummy nodes), plus `clusterGap` when the two are not in the same cluster and one
-is in a cluster (`cluster v` is the number of the cluster of `v`). -/
+/-- The least distance between the centers of `u` left of `v`. It is half the widths plus one of
+these gaps:
+
+* `nodeGap` for two real nodes
+* `edgeGap` for two dummy nodes
+* their mean for one of each.
+
+The nodes numbered `n` and above are dummy nodes. Add `clusterGap` when the two are not in the same
+cluster and one is in a cluster. `cluster v` is the number of the cluster of `v`. -/
 def separation (n : Nat) (bw : Array Float) (nodeGap edgeGap clusterGap : Float)
     (cluster : Array (Option Nat)) (u v : Nat) : Float :=
   let cu := cluster.getD u none
@@ -165,11 +170,15 @@ def medianMean (a b c d : Float) : Float :=
   let hi := max (max a b) (max c d)
   (a + b + c + d - lo - hi) / 2
 
-/-- The coordinate of the centre of every node across the layers (`order` is the node order of
-the layers, `up` and `down` the neighbours in the layers above and below, nodes numbered `n` and
-above are dummy nodes, `sep u v` the least distance between the centres of `u` left of `v`, `bw`
-the widths): four alignments balanced as described in the module docstring, shifted so that the
-leftmost edge of any node is at `0`. -/
+/-- The coordinate of the center of every node across the layers. It is four alignments balanced as
+described in the module docstring, shifted so that the leftmost edge of any node is at `0`. The
+arguments are these:
+
+* `order` is the node order of the layers.
+* `up` and `down` are the neighbors in the layers above and below.
+* Nodes numbered `n` and above are dummy nodes.
+* `sep u v` is the least distance between the centers of `u` left of `v`.
+* `bw` are the widths. -/
 def assignBreadth (size n : Nat) (order : Array (Array Nat)) (up down : Array (Array Nat))
     (sep : Nat → Nat → Float) (bw : Array Float) : Array Float := Id.run do
   if size == 0 then return #[]
@@ -199,12 +208,15 @@ def assignBreadth (size n : Nat) (order : Array (Array Nat)) (up down : Array (A
   let left := lo xs
   return xs.map (· - left)
 
-/-- The coordinates that minimise the weighted total horizontal length of the segments of the
-chains, by network simplex (Gansner et al., section 4.2), starting from the coordinates `x`:
-every segment `(a, b)` of a chain becomes a node `s` with edges `s → a` and `s → b` of length
-`0` (so that `s` sits at the least of the two and the cost of the segment is `|x a - x b|`), the
-weight `1` for two real nodes, `2` for one dummy node and `8` for two (long edges stay straight);
-neighbours `u`, `v` in a layer get an edge `u → v` of length `sep u v` and weight `0`.
+/-- The coordinates that minimize the weighted total horizontal length of the segments of the
+chains, by network simplex (Gansner et al., section 4.2). The search starts from the coordinates
+`x`. The auxiliary graph is this:
+
+* Every segment `(a, b)` of a chain becomes a node `s` with edges `s → a` and `s → b` of length `0`.
+  Thus `s` sits at the least of the two, and the cost of the segment is `|x a - x b|`.
+* The weight is `1` for two real nodes, `2` for one dummy node and `8` for two (long edges stay
+  straight).
+* Neighbors `u`, `v` in a layer get an edge `u → v` of length `sep u v` and weight `0`.
 
 Nodes can share one coordinate: `var v` is the variable of node `v` (the identity when `var` is
 empty), and the layer edges join variables. `extra` adds edges `(a, b, length, weight)` between
@@ -212,12 +224,12 @@ variables (in half pixels). The order of the layers and the extra edges must lea
 between variables without a cycle.
 
 Coordinates are whole numbers of half pixels (the separation is rounded up to half pixels). The
-start is `x` rounded and moved right, in an order of the variables that follows the edges, where
-a separation would be violated. The method never makes a coordinate assignment worse, so it
-stops after `rounds m + 50` exchanges for `m` nodes of the problem, or when the work (`budget`,
-in the units of `simplexComponent`) is used up, and returns what it has, shifted so that the
-leftmost edge of any node (widths `bw`) is at `0`. The leaving edges are found by partial pricing
-over `32` candidates. -/
+start is `x` rounded, and moved right where a separation is not kept. This move follows an order of
+the variables that follows the edges. The method never makes a coordinate assignment worse. Thus it
+can stop after `rounds m + 50` exchanges for `m` nodes of the problem. It also stops when the work
+(`budget`, in the units of `simplexComponent`) is used up. It returns what it has, shifted so that
+the leftmost edge of any node (widths `bw`) is at `0`. The leaving edges are found by partial
+pricing over `32` candidates. -/
 def simplexBreadth (size n : Nat) (chains order : Array (Array Nat)) (sep : Nat → Nat → Float)
     (bw : Array Float) (x : Array Float) (rounds budget : Nat) (var : Array Nat := #[])
     (extra : Array (Nat × Nat × Int × Int) := #[]) : Array Float := Id.run do
@@ -292,10 +304,10 @@ def medianOf (xs : Array Float) : Option Float :=
       | some a, some b => some ((a + b) / 2)
       | _, _ => none
 
-/-- Moves units of the layout towards the median of their neighbours, `passes` times (see the
-module docstring). `chains` are the chains of the edges (a unit joins consecutive dummy nodes of
-one chain that are at the same position), `x` the positions to start from, the other arguments
-as in `assignBreadth`. The result satisfies the same separations as `x` does. -/
+/-- Moves units of the layout towards the median of their neighbors, `passes` times (see the module
+docstring). `chains` are the chains of the edges. A unit joins consecutive dummy nodes of one chain
+that are at the same position. `x` are the positions to start from. The other arguments are as in
+`assignBreadth`. The result satisfies the same separations as `x` does. -/
 def refineBreadth (size n : Nat) (chains order : Array (Array Nat)) (up down : Array (Array Nat))
     (sep : Nat → Nat → Float) (bw : Array Float) (x : Array Float) (passes : Nat) :
     Array Float := Id.run do
