@@ -801,7 +801,7 @@
  "6832":
  "<code>PILeanTest.ComplexDiagrams.fFloat (x y : Float) : Float × Float</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>f</code> in floating point.</p></div>",
  "6831":
- "<code>PILeanTest.ComplexDiagrams.domainColouring : DomainColouring</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>f</code> painted over the window of <code>rationalFigure</code> by domain colouring: an illustration, computed\nin floating point, with no theorem.</p></div>",
+ "<code>PILeanTest.ComplexDiagrams.domainColouring : DomainColouring</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>f</code> painted over the window of <code>rationalFigure</code> by domain coloring: an illustration, computed\nin floating point, with no theorem.</p></div>",
  "6830":
  "<code><span class=\"literal string\">\"Zeros and poles of f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))\"</span> : String</code>",
  "683":
@@ -811,7 +811,7 @@
  "6828":
  "<code>PILean.Diagram.Ink.accent (k : Nat) : Ink</code><span class=\"sep\"></span><div class=\"docstring\"><p>Accent <code>k</code> (0, 1, 2), its outline only.</p></div>",
  "6827":
- "<code>Ink</code><span class=\"sep\"></span><div class=\"docstring\"><p>Its colour role.</p></div>",
+ "<code>Ink</code><span class=\"sep\"></span><div class=\"docstring\"><p>Its color role.</p></div>",
  "6826":
  "<code>PILean.Diagram.Side.aboveRight : Side</code><span class=\"sep\"></span><div class=\"docstring\"><p>Above and to the right.</p></div>",
  "6825": "<code><span class=\"literal string\">\"2\"</span> : String</code>",
@@ -830,11 +830,11 @@
  "6819":
  "<code>PILean.Diagram.Diagram.marksWhere (d : Diagram) (p : Part → Bool) : List Mark</code><span class=\"sep\"></span><div class=\"docstring\"><p>The marks of the diagram whose part satisfies <code>p</code>, in order.</p></div>",
  "6818":
- "<code>PILean.Diagram.RationalPlot.Faithful (R : RationalPlot) (d : Diagram) : Prop</code><span class=\"sep\"></span><div class=\"docstring\"><p>The diagram draws the zeros and poles faithfully: its circles are exactly the zeros' (in\norder, at their exact positions), its crosses the poles', its written multiplicities those above\n1, its axes and title the builder's, and there is nothing else.</p></div>",
+ "<code>PILean.Diagram.RationalPlot.Faithful (R : RationalPlot) (d : Diagram) : Prop</code><span class=\"sep\"></span><div class=\"docstring\"><p>The diagram draws the zeros and poles faithfully. Its circles are exactly those of the zeros,\nin order, at their exact positions. Its crosses are those of the poles. Its written\nmultiplicities are those above 1. Its axes and title are those of the builder. There is nothing\nelse.</p></div>",
  "6817":
- "<code>PILean.Diagram.RationalPlot.Complete (R : RationalPlot) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>The numerator and the denominator are not zero, the multiplicities of the zeros add up to the\ndegree of the numerator and those of the poles to the degree of the denominator.</p></div>",
+ "<code>PILean.Diagram.RationalPlot.Complete (R : RationalPlot) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>The numerator and the denominator are not zero. The multiplicities of the zeros add up to the\ndegree of the numerator. The multiplicities of the poles add up to the degree of the denominator.</p></div>",
  "6816":
- "<code>PILean.Diagram.RationalPlot.Verified (R : RationalPlot) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Every supplied zero is a root of the numerator of its multiplicity, every pole one of the\ndenominator; the zeros are distinct, the poles are distinct, and no zero is a pole.</p></div>",
+ "<code>PILean.Diagram.RationalPlot.Verified (R : RationalPlot) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Each supplied zero is a root of the numerator with its multiplicity, and each pole is such a\nroot of the denominator. The zeros are distinct, the poles are distinct, and no zero is a pole.</p></div>",
  "6815":
  "<code>PILean.Diagram.RationalPlot.den (self : RationalPlot) : List Rat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The denominator's coefficients, constant first.</p></div>",
  "6814":
@@ -4047,7 +4047,7 @@
  "5280":
  "<code>PILean.Plane.MotionPlan.toNodesUnchecked (p : PILean.Plane.MotionPlan) : Array PILean.Svg.Node</code><span class=\"sep\"></span><div class=\"docstring\"><p>The moving picture: the content, inside the seam's fades when there are some.</p></div>",
  "528":
- "<code>PILeanManual.PlaneGuide.lensFigure : Figure</code><span class=\"sep\"></span><div class=\"docstring\"><p>The lens of two disks as its own region, the chord between the circles' crossings in two role\ncolours with labels beside its pieces, and a tick where the pieces meet.</p></div>",
+ "<code>PILeanManual.PlaneGuide.lensFigure : Figure</code><span class=\"sep\"></span><div class=\"docstring\"><p>The lens of two disks as its own region, the chord between the circles' crossings in two role\ncolors with labels beside its pieces, and a tick where the pieces meet.</p></div>",
  "5279":
  "<code>PILean.Plane.MotionPlan.withSeam (p : PILean.Plane.MotionPlan) (content : Array PILean.Svg.Node) : Array PILean.Svg.Node</code><span class=\"sep\"></span><div class=\"docstring\"><p>The nodes <code>content</code> inside the seam's fades of the plan's timeline when there are some (an\n<code>animate</code> of <code>opacity</code> built by <code>anim</code>).</p></div>",
  "5278":
@@ -5331,7 +5331,7 @@
  "4670":
  "<code>PILean.Plane.Reach.mk (at_ : PILean.Point) (off : PILean.Box) : PILean.Plane.Reach</code>",
  "467":
- "<code>PILeanManual.PlaneGuide.twoDisks : Figure</code><span class=\"sep\"></span><div class=\"docstring\"><p>Two closed disks of radius <code>1.9</code> about <code>±1</code>, the chord where their boundaries meet (at\n<code>(0, ±√(1.9² - 1))</code>), and a clockwise turn of 72° about the left centre.</p></div>",
+ "<code>PILeanManual.PlaneGuide.twoDisks : Figure</code><span class=\"sep\"></span><div class=\"docstring\"><p>Two closed disks of radius <code>1.9</code> about <code>±1</code>, the chord where their boundaries meet (at\n<code>(0, ±√(1.9² - 1))</code>), and a clockwise turn of 72° about the left center.</p></div>",
  "4669":
  "<code>PILean.Plane.Frame.view (f : PILean.Plane.Frame) : PILean.Box</code><span class=\"sep\"></span><div class=\"docstring\"><p>The world box the page shows: <code>x0 ≤ x ≤ x1</code>, <code>y0 ≤ y ≤ y1</code> (here <code>y0</code> is the lowest\nordinate).</p></div>",
  "4668":
@@ -5831,7 +5831,7 @@
  "<code>PILean.Plane.Tone.resolve (p : PILean.PlaneStyle) : PILean.Plane.Tone → PILean.Rgba</code><span class=\"sep\"></span><div class=\"docstring\"><p>The color of a tone in a style.</p></div>",
  "4430": "<code>PILean.Plane.instReprTone : Repr PILean.Plane.Tone</code>",
  "443":
- "<code>PILeanManual.Plots.twoSeries : Panel</code><span class=\"sep\"></span><div class=\"docstring\"><p>Labelled axes, two series.</p></div>",
+ "<code>PILeanManual.Plots.twoSeries : Panel</code><span class=\"sep\"></span><div class=\"docstring\"><p>Labeled axes, two series.</p></div>",
  "4429":
  "<code>PILean.Plane.instInhabitedTone : Inhabited PILean.Plane.Tone</code>",
  "4428": "<code>PILean.Plane.instBEqTone : BEq PILean.Plane.Tone</code>",
@@ -9104,7 +9104,7 @@
  "2822":
  "<code>PILean.Diagram.SeqPlot.withinCaps (P : PILean.Diagram.SeqPlot) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>The caps. These are at most <code>maxIndices</code> indices, at most <code>maxSeries</code> sequences and curves, a\nrange that is not empty, and names of at most <code>maxNameLength</code> characters. The last cap is at most\n<code>maxTicks</code> ticks on the value axis. It is checked last, after the other caps bound the work of the\nlayout.</p></div>",
  "2821":
- "<code>PILean.Diagram.SeqPlot.maxTicks : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The largest number of ticks of the value axis. Values too large for the steps of <code>niceStep</code>\nmust have more ticks.</p></div>",
+ "<code>PILean.Diagram.SeqPlot.maxTicks : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The largest number of ticks of the value axis. Values that are too large for the steps\nof <code>niceStep</code> give more ticks than this number.</p></div>",
  "2820":
  "<code>PILean.Diagram.SeqPlot.dotRadiusFor (count : Nat) : Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>The radius in pixels of the points of a plot of <code>count</code> indices on the page. It is\n<code>135 / count</code>, between <code>1</code> and <code>3</code>. Thus, up to 140 indices, neighbors keep a gap of more than\nhalf their width between them. The page is 560 pixels wide, and the index axis is about 450 of\nthem, that is, about <code>450 / count</code> from one index to the next.</p></div>",
  "282":
@@ -9170,7 +9170,7 @@
  "2790":
  "<code>PILean.Diagram.SeqPlot.point (L : PILean.Diagram.SeqLayout) (n : Nat) (v : Rat) : PILean.Diagram.QPoint</code><span class=\"sep\"></span><div class=\"docstring\"><p>The exact point of index <code>n</code> and value <code>v</code>.</p></div>",
  "279":
- "<code>PILeanManual.Plots.cloud (seed : Nat) (cx cy r : Float) : Array Point</code><span class=\"sep\"></span><div class=\"docstring\"><p>Points scattered around a centre.</p></div>",
+ "<code>PILeanManual.Plots.cloud (seed : Nat) (cx cy r : Float) : Array Point</code><span class=\"sep\"></span><div class=\"docstring\"><p>Points scattered around a center.</p></div>",
  "2789":
  "<code>PILean.Diagram.SeqPlot.values (P : PILean.Diagram.SeqPlot) : List Rat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The values of every sequence and curve on the range, with <code>0</code>.</p></div>",
  "2788":
@@ -9522,7 +9522,7 @@
  "2620":
  "<code>PILean.Diagram.FinPoset.Faithful (P : PILean.Diagram.FinPoset) (L : PILean.Diagram.Layout)\n  (d : PILean.Diagram.Diagram) : Prop</code><span class=\"sep\"></span><div class=\"docstring\"><p>The diagram draws the order faithfully at <code>L</code>. That is, it draws the graph of the covering\nrelation faithfully (<code>FinGraph.Faithful</code>). Thus:</p><ul><li>Its edges are exactly <code>coverPairs</code> (<code>toFinGraph_edgePairs</code>), in order.</li><li>Its vertex dots are <code>0, …, n - 1</code>, in accent 1 exactly for the marked elements.</li><li>Its texts are the names of the elements.</li><li>Each mark is at the position of <code>L</code> for its part, and there is no decoration.</li></ul></div>",
  "262":
- "<code>PILeanManual.Plots.collatz : Figure</code><span class=\"sep\"></span><div class=\"docstring\"><p>Collatz stopping times of 1 to 30, with markers and a labelled point.</p></div>",
+ "<code>PILeanManual.Plots.collatz : Figure</code><span class=\"sep\"></span><div class=\"docstring\"><p>Collatz stopping times of 1 to 30, with markers and a labeled point.</p></div>",
  "2619":
  "<code>PILean.Diagram.FinPoset.draw (P : PILean.Diagram.FinPoset) (L : PILean.Diagram.Layout) : PILean.Diagram.Diagram</code><span class=\"sep\"></span><div class=\"docstring\"><p>The diagram at the layout <code>L</code>.</p></div>",
  "2618": "<code>j &lt; P.n</code>",
@@ -11955,7 +11955,7 @@
  "1410":
  "<code>PILeanTest.ProvedExamples.steps : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The number of steps of the grid.</p></div>",
  "141":
- "<code>PILeanManual.Colour.palette : Drawing</code><span class=\"sep\"></span><div class=\"docstring\"><p>The series colours of a style, one swatch each, on the style's page colour.</p></div>",
+ "<code>PILeanManual.Colour.palette : Drawing</code><span class=\"sep\"></span><div class=\"docstring\"><p>The series colors of a style, one swatch each, on the style's page color.</p></div>",
  "1409":
  "<code>PILeanTest.ProvedExamples.hi : Rat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The right end of the interval: <code>3/2</code>.</p></div>",
  "1408":
@@ -12010,7 +12010,7 @@
  "1384":
  "<code>PILean.Trust.rendererSources : Array (String × String)</code><span class=\"sep\"></span><div class=\"docstring\"><p>The <code>PILean</code> modules this module imports, directly or not, sorted by name, each with its\nsource text as it was when the library was compiled.</p></div>",
  "1383":
- "<code><span class=\"literal string\">\"0fa8d4bca1056b4ed1b3fe2e0de2fe11e15b1914cf6ca1a22374f25658192a80\"</span> : String</code>",
+ "<code><span class=\"literal string\">\"dc81fc600ab12e2738abb648b051b004d4bc4f460a50144f430b5256f3114a00\"</span> : String</code>",
  "1382":
  "<code>PILean.Trust.rendererId : String</code><span class=\"sep\"></span><div class=\"docstring\"><p>The identity of the renderer: 64 lowercase hexadecimal digits (see the module\ndocumentation).</p></div>",
  "1381":
@@ -12738,7 +12738,7 @@
  "<code>PILean.Rgba.toOkLch (c : Rgba) : OkLch</code><span class=\"sep\"></span><div class=\"docstring\"><p>The OKLCH coordinates of an 8-bit color. Alpha is ignored.</p></div>",
  "1039": "<code><span class=\"literal string\">\"A\"</span> : String</code>",
  "1038":
- "<code>PILeanManual.Motions.centresAB : Array Item</code><span class=\"sep\"></span><div class=\"docstring\"><p>The centres <code>A</code> and <code>B</code> of the turns, faint, with their names.</p></div>",
+ "<code>PILeanManual.Motions.centresAB : Array Item</code><span class=\"sep\"></span><div class=\"docstring\"><p>The centers <code>A</code> and <code>B</code> of the turns, faint, with their names.</p></div>",
  "1037":
  "<code>PILean.Plane.Window : Type</code><span class=\"sep\"></span><div class=\"docstring\"><p>The part of a step or of a rest in which a fade runs, from <code>start</code> to <code>stop</code>: the whole of it\nby default.</p></div>",
  "1036":
