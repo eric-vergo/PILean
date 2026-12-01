@@ -7,14 +7,15 @@ import PILean.Diagram.Basic
 /-!
 # Lattice paths, Dyck paths and polyominoes
 
-A `LatticePath` is a list of integer steps from the origin; its `k`-th point is the sum of its
-first `k` steps, and step `k` is drawn as the segment from point `k` to point `k + 1`, over the
-unit grid of the box that holds the path. A north–east path has the steps `(1, 0)` and `(0, 1)`
-(`LatticePath.ofNorthEast`); a Dyck path the steps `(1, 1)` and `(1, -1)` (`LatticePath.ofDyck`,
-`true` for an up step).
+A `LatticePath` is a list of integer steps from the origin. Its `k`-th point is the sum of its
+first `k` steps. Step `k` is drawn as the segment from point `k` to point `k + 1`, over the unit
+grid of the box that holds the path. A north–east path has the steps `(1, 0)` and `(0, 1)`
+(`LatticePath.ofNorthEast`). A Dyck path has the steps `(1, 1)` and `(1, -1)`
+(`LatticePath.ofDyck`, with `true` for an up step).
 
-A `Polyomino` is a list of cells `(x, y)`, each drawn as the unit square `[x, x + 1] × [y, y + 1]`;
-the Ferrers board of a partition is the polyomino of its cells, rows going up.
+A `Polyomino` is a list of cells `(x, y)`. Each cell is drawn as the unit square
+`[x, x + 1] × [y, y + 1]`. The Ferrers board of a partition is the polyomino of its cells. Its
+rows go up.
 
 ## Main definitions
 
@@ -25,10 +26,10 @@ the Ferrers board of a partition is the polyomino of its cells, rows going up.
 ## Main results
 
 * `LatticePath.draw_faithful`: the drawn steps are exactly `stepList`, in order.
-* `LatticePath.point_succ`: point `k + 1` is point `k` plus step `k`, so a drawn step's vector is
-  the path's step.
-* `Polyomino.draw_faithful`: the drawn cells are exactly the polyomino's, in order, each its unit
-  square.
+* `LatticePath.point_succ`: point `k + 1` is point `k` plus step `k`. Thus the vector of a drawn
+  step is the step of the path.
+* `Polyomino.draw_faithful`: the drawn cells are exactly the cells of the polyomino, in order,
+  each as its unit square.
 -/
 
 namespace PILean.Diagram
@@ -85,10 +86,14 @@ def draw (P : LatticePath) : Diagram where
   marks := P.gridMarks ++ P.stepMarks
   width := min 520 (36 * ((P.box.2.2.1 - P.box.1).toNat.toFloat + 1) + 24)
 
-/-- The diagram draws the path faithfully: its steps are exactly `stepList`, in order; its
-decorations are exactly the grid (`gridMarks`); every mark is a step's segment or a guide; and
-its marks of steps and of decorations are exactly `stepMarks` and `gridMarks`, with their colour
-roles. -/
+/-- The diagram draws the path faithfully. That is:
+
+* Its steps are exactly `stepList`, in order.
+* Its decorations are exactly the grid (`gridMarks`).
+* Each mark is the segment of a step or a guide.
+* Its marks of steps and of decorations are exactly `stepMarks` and `gridMarks`, with their
+  color roles.
+-/
 def Faithful (P : LatticePath) (d : Diagram) : Prop :=
   d.steps = P.stepList ∧ d.decorations = P.gridMarks.map (fun m => (m.part, m.shape)) ∧
     d.marks.all (fun m => match m.part, m.shape with
@@ -137,14 +142,14 @@ def ofNorthEast (w : List Bool) : LatticePath :=
 def ofDyck (w : List Bool) : LatticePath :=
   ⟨w.map fun b => if b then (1, 1) else (1, -1)⟩
 
-/-- Whether a word of up (`true`) and down steps is a Dyck word: no prefix has more downs than
-ups, and the whole has as many of each. -/
+/-- Whether a word of up (`true`) and down steps is a Dyck word. That is, no prefix has more
+downs than ups, and the whole word has as many of each. -/
 def isDyck (w : List Bool) : Bool :=
   (List.range (w.length + 1)).all (fun k =>
     ((w.take k).count false ≤ (w.take k).count true)) && w.count false == w.count true
 
-/-- Step `k` of a Dyck path is drawn rising (from height `y` to `y + 1`) exactly when letter `k`
-of the word is an up step. -/
+/-- Step `k` of a Dyck path is drawn up (from height `y` to `y + 1`) exactly when letter `k` of
+the word is an up step. -/
 theorem ofDyck_step_rises (w : List Bool) (k : Nat) (h : k < w.length) :
     ((ofDyck w).point (k + 1)).2 = ((ofDyck w).point k).2 + 1 ↔ w[k] = true := by
   rw [point_succ _ _ (by simpa [ofDyck] using h)]
@@ -153,8 +158,8 @@ theorem ofDyck_step_rises (w : List Bool) (k : Nat) (h : k < w.length) :
 
 end LatticePath
 
-/-- A polyomino (or any finite set of cells): its cells `(x, y)`, column `x` and row `y`, rows
-going up. -/
+/-- A polyomino (or any finite set of cells): its cells `(x, y)`, in column `x` and row `y`. The
+rows go up. -/
 structure Polyomino where
   /-- The cells. -/
   cells : List (Nat × Nat)
@@ -175,9 +180,9 @@ def draw (P : Polyomino) : Diagram where
   marks := P.cellMarks
   width := min 520 (36 * ((P.cells.foldl (fun m c => max m c.1) 0) + 1).toFloat + 24)
 
-/-- The diagram draws the polyomino faithfully: its cells are exactly the polyomino's, in order,
-each its unit square, and its marks are exactly `cellMarks` (no other mark, each in its colour
-role). -/
+/-- The diagram draws the polyomino faithfully. Its cells are exactly the cells of the
+polyomino, in order, each as its unit square. Its marks are exactly `cellMarks`, each in its
+color role, with no other mark. -/
 def Faithful (P : Polyomino) (d : Diagram) : Prop :=
   d.cells = P.cells ∧ d.marks.all (fun m => match m.part, m.shape with
     | .cell x y, .rect lo hi => lo == (square (x, y)).1 && hi == (square (x, y)).2
@@ -199,7 +204,7 @@ def ferrers (rows : List Nat) : Polyomino :=
 
 end Polyomino
 
-/-- The hypotheses can be met: `UUDD` is a Dyck word whose path rises at step 0. -/
+/-- The hypotheses can be met: `UUDD` is a Dyck word whose path goes up at step 0. -/
 example : LatticePath.isDyck [true, true, false, false] = true ∧
     (LatticePath.ofDyck [true, true, false, false]).point 1 = (1, 1) := by decide
 

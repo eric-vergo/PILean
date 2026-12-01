@@ -7,29 +7,33 @@ import PILean.Diagram.Basic
 /-!
 # Young diagrams and tableaux
 
-A Young diagram is given by its row lengths `λ = [λ₀, λ₁, …]` (a partition when they are
-positive and weakly decreasing, which the drawing does not require). Cell `(i, j)`, row `i` and
-column `j`, is drawn exactly when `j < λᵢ`. In English notation row 0 is at the top and rows go
-down; in French notation row 0 is at the bottom and rows go up; columns go right in both. Each
-cell is the unit square `[j, j + 1] × [-(i + 1), -i]` (English) or `[j, j + 1] × [i, i + 1]`
-(French).
+A Young diagram is given by its row lengths `λ = [λ₀, λ₁, …]`. It is a partition when the
+lengths are positive and weakly decreasing, but the drawing does not require this. Cell
+`(i, j)`, in row `i` and column `j`, is drawn exactly when `j < λᵢ`.
 
-A tableau is a filling: row `i` is the list of its entries, so its shape is the list of the rows'
-lengths, and the entry of cell `(i, j)` is written at the cell's centre.
+* In English notation, row 0 is at the top and the rows go down.
+* In French notation, row 0 is at the bottom and the rows go up.
+* In the two notations, the columns go right.
+
+Each cell is the unit square `[j, j + 1] × [-(i + 1), -i]` (English) or
+`[j, j + 1] × [i, i + 1]` (French).
+
+A tableau is a filling: row `i` is the list of its entries. Thus its shape is the list of the
+lengths of the rows. The entry of cell `(i, j)` is written at the center of the cell.
 
 ## Main definitions
 
 * `Convention`, `cellBox`, `cellList`
-* `YoungDiagram'`: a shape and a convention; `Tableau`: a filling and a convention
+* `YoungDiagram'`: a shape and a convention. `Tableau`: a filling and a convention.
 * `Tableau.IsSemistandard`, `Tableau.IsStandard` (decidable)
-* `draw`, `figure`, `Faithful` for both
+* `draw`, `figure`, `Faithful` for the two types
 
 ## Main results
 
 * `mem_cellList`: `(i, j)` is a cell exactly when `j < λᵢ`.
 * `YoungDiagram'.draw_faithful`, `Tableau.draw_faithful`: the drawn cells are exactly
-  `cellList λ`, in order, each the unit square of its convention; a tableau's entries are its
-  filling, cell by cell.
+  `cellList λ`, in order, each as the unit square of its convention. The entries of a tableau
+  are its filling, cell by cell.
 -/
 
 namespace PILean.Diagram
@@ -37,9 +41,9 @@ namespace PILean.Diagram
 /-- How a Young diagram is laid out: English (row 0 at the top) or French (row 0 at the
 bottom). -/
 inductive Convention where
-  /-- Row 0 at the top, rows going down. -/
+  /-- Row 0 at the top, and the rows go down. -/
   | english
-  /-- Row 0 at the bottom, rows going up. -/
+  /-- Row 0 at the bottom, and the rows go up. -/
   | french
   deriving DecidableEq, Repr, Inhabited
 
@@ -49,7 +53,7 @@ def cellBox : Convention → Nat → Nat → QPoint × QPoint
   | .english, i, j => (((j : Rat), -((i : Rat) + 1)), ((j : Rat) + 1, -(i : Rat)))
   | .french, i, j => (((j : Rat), (i : Rat)), ((j : Rat) + 1, (i : Rat) + 1))
 
-/-- The centre of the cell `(i, j)` in a convention. -/
+/-- The center of the cell `(i, j)` in a convention. -/
 def cellCentre (c : Convention) (i j : Nat) : QPoint :=
   let (lo, hi) := cellBox c i j
   ((lo.1 + hi.1) / 2, (lo.2 + hi.2) / 2)
@@ -91,8 +95,8 @@ def maxCells : Nat := 4096
 def cellMark (c : Convention) (k : Ink) (e : Nat × Nat) : Mark :=
   { part := .cell e.1 e.2, shape := .rect (cellBox c e.1 e.2).1 (cellBox c e.1 e.2).2, ink := k }
 
-/-- Whether a mark is placed by the convention: a cell's rectangle is its unit square, an entry's
-text is at its cell's centre. A mark of any other part is refused. -/
+/-- Whether a mark is placed by the convention. The rectangle of a cell is its unit square, and
+the text of an entry is at the center of its cell. A mark of any other part is refused. -/
 def placedCell (c : Convention) (m : Mark) : Bool :=
   match m.part, m.shape with
   | .cell i j, .rect lo hi => lo == (cellBox c i j).1 && hi == (cellBox c i j).2
@@ -119,9 +123,9 @@ def cellMarks (Y : YoungShape) : List Mark :=
 def draw (Y : YoungShape) : Diagram where
   marks := Y.cellMarks
 
-/-- The diagram draws the shape faithfully: its cells are exactly `cellList λ`, in order, each
-is the unit square of its convention, and its marks are exactly `cellMarks` (no other mark, each
-in its colour role). -/
+/-- The diagram draws the shape faithfully. Its cells are exactly `cellList λ`, in order, and
+each is the unit square of its convention. Its marks are exactly `cellMarks`, each in its color
+role, with no other mark. -/
 def Faithful (Y : YoungShape) (d : Diagram) : Prop :=
   d.cells = cellList Y.rows ∧ d.marks.all (placedCell Y.convention) = true ∧
     d.marks = Y.cellMarks
@@ -195,20 +199,24 @@ instance (T : Tableau) : Decidable T.IsStandard :=
 /-- The squares of the tableau: the unit square of each cell, in the ink. -/
 def cellMarks (T : Tableau) : List Mark := (cellList T.shape).map (cellMark T.convention .ink)
 
-/-- The entries of the tableau as marks: each cell's entry at its centre. -/
+/-- The entries of the tableau as marks: the entry of each cell at its center. -/
 def entryMarks (T : Tableau) : List Mark :=
   T.entryTexts.map fun e =>
     { part := .entry e.1.1 e.1.2, shape := .text e.2 (cellCentre T.convention e.1.1 e.1.2) .center }
 
-/-- The diagram: the unit square of each cell (`cellMarks`), then its entry at its centre
+/-- The diagram: the unit square of each cell (`cellMarks`), then its entry at its center
 (`entryMarks`). -/
 def draw (T : Tableau) : Diagram where
   marks := T.cellMarks ++ T.entryMarks
 
-/-- The diagram draws the tableau faithfully: its cells are exactly the cells of its shape, in
-order, its written entries are the filling (`entryTexts`), cell by cell, each mark is where the
-convention puts it, and its marks are exactly `cellMarks` and then `entryMarks` (no other mark,
-each in its colour role). -/
+/-- The diagram draws the tableau faithfully. That is:
+
+* Its cells are exactly the cells of its shape, in order.
+* Its written entries are the filling (`entryTexts`), cell by cell.
+* Each mark is where the convention puts it.
+* Its marks are exactly `cellMarks` and then `entryMarks`, each in its color role, with no other
+  mark.
+-/
 def Faithful (T : Tableau) (d : Diagram) : Prop :=
   d.cells = cellList T.shape ∧ d.entries = T.entryTexts ∧
     d.marks.all (placedCell T.convention) = true ∧ d.marks = T.cellMarks ++ T.entryMarks

@@ -7,28 +7,33 @@ import PILean.Diagram.Basic
 /-!
 # Zeros and poles of a rational function
 
-A `RationalPlot` is a rational function `p / q` with `p` and `q` given by their rational
-coefficients (constant first), the zeros of `p` and the zeros of `q` (the poles) supplied as
-Gaussian rationals `a + b i` (pairs `(a, b)`) with their multiplicities, and a window of the
-plane. It is drawn as an open circle at each zero (accent 0) and a cross at each pole (accent 1),
-each with its multiplicity written beside it when it is above 1, over the two axes, with the
-function's name as the title above the window.
+A `RationalPlot` is a rational function `p / q` with these data:
 
-Two decidable statements are made about the data, in exact Gaussian rational arithmetic
-(`evalAt`, `derivCoeffs`):
+* the rational coefficients of `p` and `q`, with the constant first
+* the zeros of `p` and the zeros of `q` (the poles), as Gaussian rationals `a + b i` (pairs
+  `(a, b)`) with their multiplicities
+* a window of the plane.
 
-* `RationalPlot.Verified`: every supplied zero `z` of multiplicity `m` is a root of `p` of
-  multiplicity exactly `m` (the derivatives of `p` of orders `0, …, m - 1` vanish at `z` and the
-  derivative of order `m` does not), likewise every pole for `q`; the zeros are distinct, the
-  poles are distinct, and no zero is a pole.
-* `RationalPlot.Complete`: the multiplicities of the zeros add up to the degree of `p` and those
-  of the poles to the degree of `q`, so that (by the count of roots, `pilean-mathlib`) the marks
-  are all the zeros and all the poles.
+It is drawn as an open circle at each zero (accent 0) and a cross at each pole (accent 1). When
+the multiplicity is above 1, it is written beside the point. The marks are over the two axes,
+and the name of the function is the title above the window.
 
-`RationalPlot.Faithful` accounts for every mark: the circles are the zeros, in order, at their
-exact positions; the crosses the poles; the written multiplicities those above 1, each beside its
-point; the axes and the title the builder's; nothing else. `pilean-mathlib` states the two
-statements for `Polynomial ℚ` over ℂ (`Polynomial.rootMultiplicity`, `Polynomial.roots`).
+The library makes two decidable statements about the data, in exact Gaussian rational
+arithmetic (`evalAt`, `derivCoeffs`):
+
+* `RationalPlot.Verified`: each supplied zero `z` of multiplicity `m` is a root of `p` of
+  multiplicity exactly `m`. That is, the derivatives of `p` of orders `0, …, m - 1` vanish at `z`,
+  and the derivative of order `m` does not. The same is true for each pole and `q`. The zeros are
+  distinct, the poles are distinct, and no zero is a pole.
+* `RationalPlot.Complete`: the multiplicities of the zeros add up to the degree of `p`, and those
+  of the poles add up to the degree of `q`. Thus, by the count of roots (`pilean-mathlib`), the
+  marks are all the zeros and all the poles.
+
+`RationalPlot.Faithful` accounts for each mark. The circles are the zeros, in order, at their
+exact positions. The crosses are the poles. The written multiplicities are those above 1, each
+beside its point. The axes and the title are those of the builder. There is nothing else.
+`pilean-mathlib` states the two statements for `Polynomial ℚ` over ℂ
+(`Polynomial.rootMultiplicity`, `Polynomial.roots`).
 
 ## Main definitions
 
@@ -85,8 +90,8 @@ polynomial). -/
 def degreeOf (cs : List Rat) : Nat :=
   (List.range cs.length).foldr (fun i acc => if cs.getD i 0 != 0 then max i acc else acc) 0
 
-/-- Whether `z` is a root of multiplicity exactly `m ≥ 1` of the polynomial `cs`: its derivatives of
-orders `0, …, m - 1` vanish at `z` and that of order `m` does not. -/
+/-- Whether `z` is a root of multiplicity exactly `m ≥ 1` of the polynomial `cs`. That is, its
+derivatives of orders `0, …, m - 1` vanish at `z`, and its derivative of order `m` does not. -/
 def rootOfMultiplicity (cs : List Rat) (z : GaussQ) (m : Nat) : Bool :=
   1 ≤ m && (List.range m).all (fun j => evalAt (iterDeriv j cs) z == (0, 0)) &&
     evalAt (iterDeriv m cs) z != (0, 0)
@@ -113,16 +118,18 @@ namespace RationalPlot
 /-- The most zeros and poles a figure draws. -/
 def maxPoints : Nat := 200
 
-/-- Every supplied zero is a root of the numerator of its multiplicity, every pole one of the
-denominator; the zeros are distinct, the poles are distinct, and no zero is a pole. -/
+/-- Each supplied zero is a root of the numerator with its multiplicity, and each pole is such a
+root of the denominator. The zeros are distinct, the poles are distinct, and no zero is a pole.
+-/
 def Verified (R : RationalPlot) : Bool :=
   R.zeros.all (fun (z, m) => rootOfMultiplicity R.num z m) &&
     R.poles.all (fun (z, m) => rootOfMultiplicity R.den z m) &&
     (R.zeros.map (·.1)).Nodup && (R.poles.map (·.1)).Nodup &&
     R.zeros.all (fun (z, _) => !(R.poles.map (·.1)).contains z)
 
-/-- The numerator and the denominator are not zero, the multiplicities of the zeros add up to the
-degree of the numerator and those of the poles to the degree of the denominator. -/
+/-- The numerator and the denominator are not zero. The multiplicities of the zeros add up to the
+degree of the numerator. The multiplicities of the poles add up to the degree of the denominator.
+-/
 def Complete (R : RationalPlot) : Bool :=
   ((R.zeros.map (·.2)).sum == degreeOf R.num && R.num.any (· != 0)) &&
     ((R.poles.map (·.2)).sum == degreeOf R.den && R.den.any (· != 0))
@@ -173,9 +180,9 @@ def labelMarks (R : RationalPlot) : List Mark :=
       some { part := .entry 1 k, shape := .text (toString m) (at_ z) .aboveRight, ink := .accent 1 }
     else none)
 
-/-- The decorations: the real axis (`axis 0`) and the imaginary axis (`axis 1`) across the window,
-faint, and the title (`note 0`, the function's name) beginning above the window's upper left
-corner. -/
+/-- The decorations. These are the real axis (`axis 0`) and the imaginary axis (`axis 1`) across
+the window, faint. Also, the title (`note 0`, the name of the function), which starts above the
+upper left corner of the window. -/
 def decorationMarks (R : RationalPlot) : List Mark :=
   [{ part := .axis 0, shape := .segment (R.lo.1, 0) (R.hi.1, 0), ink := .faint },
    { part := .axis 1, shape := .segment (0, R.lo.2) (0, R.hi.2), ink := .faint },
@@ -186,9 +193,10 @@ def draw (R : RationalPlot) : Diagram where
   marks := R.decorationMarks ++ R.zeroMarks ++ R.poleMarks ++ R.labelMarks
   title := s!"Zeros and poles of {R.name}"
 
-/-- The diagram draws the zeros and poles faithfully: its circles are exactly the zeros' (in
-order, at their exact positions), its crosses the poles', its written multiplicities those above
-1, its axes and title the builder's, and there is nothing else. -/
+/-- The diagram draws the zeros and poles faithfully. Its circles are exactly those of the zeros,
+in order, at their exact positions. Its crosses are those of the poles. Its written
+multiplicities are those above 1. Its axes and title are those of the builder. There is nothing
+else. -/
 def Faithful (R : RationalPlot) (d : Diagram) : Prop :=
   d.marksWhere isZero = R.zeroMarks ∧ d.marksWhere isPole = R.poleMarks ∧
     d.marksWhere isLabel = R.labelMarks ∧ d.marksWhere Part.isDecoration = R.decorationMarks ∧
@@ -269,7 +277,7 @@ def figure (R : RationalPlot) : Diagram :=
       R.lo.2 < R.hi.2)
     "too many zeros and poles, or an empty window" fun _ => { R.draw with width := 360 }
 
-/-- Within the cap the figure is the builder's faithful diagram. -/
+/-- In the cap, the figure is the faithful diagram of the builder. -/
 theorem builder_faithful (R : RationalPlot)
     (h : (R.zeros.length + R.poles.length ≤ maxPoints && R.lo.1 < R.hi.1 && R.lo.2 < R.hi.2) =
       true) : R.Faithful R.figure := by
@@ -279,7 +287,7 @@ theorem builder_faithful (R : RationalPlot)
   rw [e]
   exact hd
 
-/-- A zero is circled (in some position of the list) exactly when it is a supplied zero:
+/-- A zero is circled (in some position of the list) exactly when it is a supplied zero. That is,
 `(k, z)` is drawn as a circle of part `datum 0 k` exactly when `zeros[k]` is at `z`. -/
 theorem mem_zeroMarks (R : RationalPlot) (k : Nat) (z : GaussQ) :
     { part := .datum 0 k, shape := .circle z R.markSize, ink := .accent 0 } ∈ R.zeroMarks ↔

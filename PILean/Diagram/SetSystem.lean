@@ -7,17 +7,20 @@ import PILean.Diagram.Graph
 /-!
 # Set systems: Venn diagrams and incidence drawings
 
-A `SetSystem` has the elements `0, …, n - 1` and a list of sets of them. With one, two or three
-sets it is drawn as a Venn diagram (`venn`): set `s` is a circle with exact rational centre and
-radius, and each element's name is written at a point of its region: the region of the sets that
-contain it. `venn_inside` proves that the point an element is written at lies inside circle `s`
-(by exact rational arithmetic, `|p - c|² < r²`) exactly when the element belongs to set `s`, for
-every element and every set. A region holds at most `regionCap` names (the elements in no set at
-most `outsideCap`), which `venn` checks.
+A `SetSystem` has the elements `0, …, n - 1` and a list of sets of them.
 
-Any number of sets is drawn as an incidence drawing (`incidence`): the elements in a row at the
-bottom, the sets in a row above, an edge from element `x` to set `s` exactly when `x ∈ s`, a
-`FinGraph` whose faithfulness carries over (`incidence_edges`).
+With one, two or three sets, it is drawn as a Venn diagram (`venn`). Set `s` is a circle with an
+exact rational center and radius. The name of each element is written at a point of its region,
+that is, the region of the sets that contain it. `venn_inside` proves this for each element and
+each set. That is, the written point of an element is inside circle `s` exactly when the element
+is in set `s`. The proof uses exact rational arithmetic, `|p - c|² < r²`. A region holds at most
+`regionCap` names, and the region of the elements in no set at most `outsideCap`. `venn` checks
+these caps.
+
+Any number of sets is drawn as an incidence drawing (`incidence`). The elements are in a row at
+the bottom, and the sets are in a row above. There is an edge from element `x` to set `s` exactly
+when `x ∈ s`. The drawing is a `FinGraph`, so the faithfulness of graphs applies
+(`incidence_edges`).
 
 ## Main definitions
 
@@ -27,8 +30,8 @@ bottom, the sets in a row above, an edge from element `x` to set `s` exactly whe
 
 ## Main results
 
-* `slots_correct`: each place of each region is inside exactly the region's circles (checked by
-  the kernel in exact arithmetic).
+* `slots_correct`: each place of each region is inside exactly the circles of the region. The
+  kernel checks this in exact arithmetic.
 * `SetSystem.venn_faithful`, `SetSystem.venn_inside`.
 * `SetSystem.incidence_edges`: an edge `(x, n + s)` is drawn exactly when `x ∈ s`.
 -/
@@ -45,13 +48,13 @@ def Diagram.members (d : Diagram) : List (Nat × Nat × QPoint) :=
 /-- The radius of the circles of a Venn diagram. -/
 def vennRadius : Rat := 4 / 5
 
-/-- The centres of the circles of a Venn diagram of `k` sets (1, 2 or 3). -/
+/-- The centers of the circles of a Venn diagram of `k` sets (1, 2 or 3). -/
 def vennCentres : Nat → List QPoint
   | 1 => [(0, 0)]
   | 2 => [(-9 / 20, 0), (9 / 20, 0)]
   | _ => [(-1 / 2, 2 / 7), (1 / 2, 2 / 7), (0, -4 / 7)]
 
-/-- Whether `p` is inside the circle with centre `c` and radius `vennRadius`, exactly. -/
+/-- Whether `p` is inside the circle with center `c` and radius `vennRadius`, exactly. -/
 def inside (c p : QPoint) : Bool :=
   decide ((p.1 - c.1) * (p.1 - c.1) + (p.2 - c.2) * (p.2 - c.2) < vennRadius * vennRadius)
 
@@ -77,9 +80,9 @@ def anchor : Nat → Nat → QPoint
   | 3, 7 => (0, 0)
   | _, _ => (8 / 5, 3 / 5)
 
-/-- Place `t` of the `p` places of the region `mask` in a diagram of `k` sets: a column centred on
-the anchor, going down by `4/25` from the top; outside every circle a column going down by `1/5`
-from the anchor. -/
+/-- Place `t` of the `p` places of the region `mask` in a diagram of `k` sets. Inside a circle,
+the places are a column centered on the anchor, which goes down by `4/25` from the top. Outside
+all circles, they are a column that goes down by `1/5` from the anchor. -/
 def slot (k mask t p : Nat) : QPoint :=
   let a := anchor k mask
   if mask = 0 then (a.1, a.2 - (t : Rat) / 5)
@@ -88,8 +91,8 @@ def slot (k mask t p : Nat) : QPoint :=
 /-- The number of places of a region: `outsideCap` outside every circle, `regionCap` inside. -/
 def capOf (mask : Nat) : Nat := if mask = 0 then outsideCap else regionCap
 
-/-- Whether every place of every region of the diagrams of 1, 2 and 3 sets, for every number of
-places the region can have, is inside exactly the circles of its region. -/
+/-- Whether each place of each region of the diagrams of 1, 2 and 3 sets is inside exactly the
+circles of its region. This is checked for each number of places that the region can have. -/
 def slotsOk : Bool :=
   [1, 2, 3].all fun k => (List.range (2 ^ k)).all fun mask => (List.range (capOf mask + 1)).all
     fun p => (List.range p).all fun t => (List.range k).all fun s =>
@@ -99,8 +102,9 @@ def slotsOk : Bool :=
 kernel in exact arithmetic). -/
 theorem slots_correct : slotsOk = true := by decide +kernel
 
-/-- Place `t < p` of `p ≤ capOf mask` places of the region `mask < 2 ^ k` of a diagram of
-`k ∈ {1, 2, 3}` sets is inside circle `s < k` exactly when bit `s` of `mask` is set. -/
+/-- Let `k ∈ {1, 2, 3}`, `mask < 2 ^ k`, `p ≤ capOf mask` and `t < p`. Take place `t` of the `p`
+places of the region `mask` of a diagram of `k` sets. This place is inside circle `s < k` exactly
+when bit `s` of `mask` is set. -/
 theorem inside_slot {k mask t p s : Nat} (hk : k = 1 ∨ k = 2 ∨ k = 3) (hm : mask < 2 ^ k)
     (ht : t < p) (hp : p ≤ capOf mask) (hs : s < k) :
     inside ((vennCentres k).getD s (0, 0)) (slot k mask t p) = mask.testBit s := by
@@ -158,8 +162,8 @@ def rank (S : SetSystem) (x : Nat) : Nat :=
 def population (S : SetSystem) (x : Nat) : Nat :=
   ((List.range S.n).filter fun y => S.mask y == S.mask x).length
 
-/-- Whether every region holds at most its number of places: each element's place is below its
-region's population, which is at most `capOf` of the region. -/
+/-- Whether each region holds at most its number of places. That is, the place of each element
+is below the population of its region, which is at most `capOf` of the region. -/
 def fits (S : SetSystem) : Bool :=
   (List.range S.n).all fun x => S.rank x < S.population x && S.population x ≤ capOf (S.mask x)
 
@@ -196,11 +200,16 @@ def venn (S : SetSystem) : Diagram where
   marks := S.setMarks ++ S.noteMarks ++ S.memberMarks
   width := 400
 
-/-- The Venn diagram is faithful: the elements it writes, with their regions and places, are
-exactly `memberList`, in order; the text written for element `x` is its name; its circles are the
-sets' circles, in order; and its marks of each part are exactly the builder's (`setMarks`, the
-sets' names `noteMarks`, `memberMarks`, with their colour roles), with no mark of any other
-part. -/
+/-- The Venn diagram is faithful. That is:
+
+* The elements that it writes, with their regions and places, are exactly `memberList`, in
+  order.
+* The text written for element `x` is its name.
+* Its circles are the circles of the sets, in order.
+* Its marks of each part are exactly those of the builder (`setMarks`, the names of the sets
+  `noteMarks`, `memberMarks`), with their color roles.
+* It has no mark of any other part.
+-/
 def FaithfulVenn (S : SetSystem) (d : Diagram) : Prop :=
   d.members = S.memberList ∧
     (d.marks.filterMap fun m => match m.part, m.shape with
@@ -239,9 +248,9 @@ theorem venn_faithful (S : SetSystem) : S.FaithfulVenn S.venn := by
   · simp [venn, setMarks, noteMarks, memberMarks, memberList, Part.isSet, Part.isDecoration,
       Part.isMember]
 
-/-- In the Venn diagram of one to three sets whose regions fit (`fits`), the name of every
-element `x` is written at a point inside the circle of set `s` exactly when `x` belongs to `s`,
-for every set `s`. -/
+/-- Take the Venn diagram of one to three sets whose regions fit (`fits`). Let `x` be an element
+and `s` a set. Then the name of `x` is written at a point inside the circle of `s` exactly when
+`x` is in `s`. -/
 theorem venn_inside (S : SetSystem) (hk : 1 ≤ S.sets.length ∧ S.sets.length ≤ 3)
     (hfit : S.fits = true) {x k : Nat} {p : QPoint} (hx : (x, k, p) ∈ S.venn.members) {s : Nat}
     (hs : s < S.sets.length) :
@@ -255,7 +264,8 @@ theorem venn_inside (S : SetSystem) (hk : 1 ≤ S.sets.length ∧ S.sets.length 
   rw [inside_slot (by omega) (S.mask_lt y hk.2) (hr y hy).1 (hr y hy).2 hs,
     S.testBit_mask y s (by omega)]
 
-/-- The most elements a Venn figure places (finding each element's place takes `n²` steps). -/
+/-- The largest number of elements that a Venn figure places. The place of each element takes
+`n²` steps to find. -/
 def maxVennElements : Nat := 64
 
 /-- The Venn figure: the Venn diagram of one to three sets of at most `maxVennElements` elements
@@ -274,13 +284,13 @@ def toFinGraph (S : SetSystem) : FinGraph where
   names := ((List.range S.n).map S.name ++
     (List.range S.sets.length).map fun s => S.setNames.getD s s!"S{s}").toArray
 
-/-- The gap between two elements of the incidence layout: 1, or more so that the row of elements is
-as wide as the row of sets, whose gap is 2. -/
+/-- The gap between two elements of the incidence layout. It is 1, or more so that the row of
+elements is as wide as the row of sets, whose gap is 2. -/
 def elementGap (S : SetSystem) : Rat :=
   if S.n ≤ 1 then 1 else max 1 (2 * ((S.sets.length : Rat) - 1) / ((S.n : Rat) - 1))
 
-/-- The incidence layout: the elements in a row at height 0, `elementGap` apart, the sets in a
-row at height 2, 2 apart, each row centred. -/
+/-- The incidence layout: the elements in a row at height 0, `elementGap` apart, and the sets in
+a row at height 2, 2 apart. Each row is centered. -/
 def incidenceLayout (S : SetSystem) : Layout where
   pos i :=
     if i < S.n then (S.elementGap * ((i : Rat) - ((S.n : Rat) - 1) / 2), 0)

@@ -7,23 +7,27 @@ import PILean.Diagram.Graph
 /-!
 # Rooted trees and forests
 
-A `Forest` gives each vertex `0, …, n - 1` its parent (`none` for a root) and orders each vertex's
-children by number. It is drawn with the tidy layout of Reingold and Tilford: every subtree is
-laid out on its own, the subtrees of a vertex's children are put side by side, each as far left
-as its left contour allows at a distance of at least 1 from the right contour of those before it,
-and the vertex is centred above its first and last child; the trees of a forest are put side by
-side the same way. Depth `d` is drawn at height `-d`, the roots at the top. All positions are
-exact rationals.
+A `Forest` gives each vertex `0, …, n - 1` its parent (`none` for a root). It orders the children
+of each vertex by number. It is drawn with the tidy layout of Reingold and Tilford:
 
-A binary tree (`BinTree`) gives each vertex an optional left and right child; a lone child is
+* Each subtree is laid out by itself.
+* The subtrees of the children of a vertex are put side by side. Each subtree is as far left as
+  its left contour permits. Its distance from the right contour of the subtrees before it is at
+  least 1.
+* The vertex is centered above its first and last child.
+* The trees of a forest are put side by side in the same way.
+
+Depth `d` is drawn at height `-d`, with the roots at the top. All positions are exact rationals.
+
+A binary tree (`BinTree`) gives each vertex an optional left and right child. A lone child is
 drawn to its side, as if its missing sibling took a place.
 
-The edges drawn are the parent links `(p, c)`, from parent to child, as a `FinGraph` (directed,
-no arrowheads), so the faithfulness of graphs carries over: the drawn edges are exactly the pairs
-`(parent c, c)`.
+The drawn edges are the parent links `(p, c)`, from parent to child, as a `FinGraph` (directed,
+with no arrowheads). Thus the faithfulness of graphs applies: the drawn edges are exactly the
+pairs `(parent c, c)`.
 
-A vertex that no root reaches (the parent links of the data have a cycle) is drawn in a row below
-the forest; `Forest.IsForest` says whether that happens.
+A vertex that no root reaches is drawn in a row below the forest. This occurs when the parent
+links of the data have a cycle. `Forest.IsForest` tells if this occurs.
 
 ## Main definitions
 
@@ -44,8 +48,9 @@ the forest; `Forest.IsForest` says whether that happens.
 
 namespace PILean.Diagram
 
-/-- A laid-out subtree: each vertex with its abscissa relative to the subtree's root and its depth
-below it, and the leftmost and rightmost abscissae at each depth (the contours). -/
+/-- A laid-out subtree. Each vertex has its abscissa relative to the root of the subtree and its
+depth below that root. The subtree also has the leftmost and rightmost abscissae at each depth
+(the contours). -/
 structure SubLayout where
   /-- The vertices with their relative abscissae and depths. -/
   pos : List (Nat × Rat × Nat)
@@ -68,8 +73,8 @@ def placeShift (r : List Rat) (s : SubLayout) : Rat :=
 /-- Two contours joined: `a` where it is defined, `b` below. -/
 def joinContour (a b : List Rat) : List Rat := a ++ b.drop a.length
 
-/-- The subtrees side by side, each as far left as `placeShift` allows: their offsets, the left
-and the right contour of the whole. -/
+/-- The subtrees side by side, each as far left as `placeShift` permits. The result is their
+offsets, and the left and the right contour of the whole. -/
 def sideBySide (subs : List SubLayout) : List Rat × List Rat × List Rat :=
   match subs with
   | [] => ([], [], [])
@@ -79,8 +84,8 @@ def sideBySide (subs : List SubLayout) : List Rat × List Rat × List Rat :=
       (offs ++ [o], joinContour l (t.left.map (· + o)), joinContour (t.right.map (· + o)) r))
       ([0], s.left, s.right)
 
-/-- The subtrees as the children of `v`: placed side by side, `v` centred above the first and
-the last. -/
+/-- The subtrees as the children of `v`. They are placed side by side, and `v` is centered above
+the first and the last. -/
 def underRoot (v : Nat) (subs : List SubLayout) : SubLayout :=
   if subs.isEmpty then .leaf v else
   let (offs, l, r) := sideBySide subs
@@ -88,8 +93,8 @@ def underRoot (v : Nat) (subs : List SubLayout) : SubLayout :=
   ⟨(v, 0, 0) :: (offs.zip subs).flatMap (fun (o, s) => s.pos.map fun (w, x, d) => (w, x + o - mid,
       d + 1)), 0 :: l.map (· - mid), 0 :: r.map (· - mid)⟩
 
-/-- The tidy layout of the subtree of `v`, with the children of each vertex given by `kids`
-(`none` for a missing child's place), at most `fuel` levels deep. -/
+/-- The tidy layout of the subtree of `v`, at most `fuel` levels deep. `kids` gives the children
+of each vertex, with `none` for the place of a missing child. -/
 def tidySub (kids : Nat → List (Option Nat)) : Nat → Nat → SubLayout
   | 0, v => .leaf v
   | fuel + 1, v =>
@@ -97,8 +102,8 @@ def tidySub (kids : Nat → List (Option Nat)) : Nat → Nat → SubLayout
     if ks.isEmpty then .leaf v
     else underRoot v (ks.map fun | some c => tidySub kids fuel c | none => .gap)
 
-/-- The tidy layout of a forest of `n` vertices with the roots `roots`: the trees side by side,
-depth `d` at height `-d`, and every vertex no root reaches in a row below. -/
+/-- The tidy layout of a forest of `n` vertices with the roots `roots`. The trees are side by
+side, and depth `d` is at height `-d`. Each vertex that no root reaches is in a row below. -/
 def tidy (n : Nat) (kids : Nat → List (Option Nat)) (roots : List Nat) : Array QPoint := Id.run do
   let subs := roots.map (tidySub kids n)
   let (offs, _, _) := sideBySide subs
@@ -119,8 +124,8 @@ def tidy (n : Nat) (kids : Nat → List (Option Nat)) (roots : List Nat) : Array
       k := k + 1
   return out
 
-/-- A rooted forest on the vertices `0, …, n - 1`: the parent of each vertex (`none` for a root;
-a parent `≥ n` is read as none), and the vertices' names. -/
+/-- A rooted forest on the vertices `0, …, n - 1`. It has the parent of each vertex and the
+names of the vertices. The parent is `none` for a root, and a parent `≥ n` is read as none. -/
 structure Forest where
   /-- The number of vertices. -/
   n : Nat

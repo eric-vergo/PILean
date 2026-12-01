@@ -7,41 +7,55 @@ import PILean.Diagram.Basic
 /-!
 # Commutative diagrams
 
-A `CommDiagram` is a list of objects (their labels, at exact positions) and a list of arrows
-(`CDArrow`: a source, a target, a label, a style, a bend), with optional 2-cells between arrows
-and the *commutation claims* `paths`: pairs of paths of arrows from one object that are claimed to
-have the same composite. It is drawn as a `Diagram` whose marks are
+A `CommDiagram` has these data:
 
-* the objects, `vertex i`: the label of object `i` centred at its position;
-* the arrows, `arrow k i j` for arrow `k` from object `i` to object `j`: the body (a `Shape.path`,
-  straight, bent as a quadratic Bézier curve, or a loop as a cubic one, sampled at exact rational
-  points and cut where it enters the boxes of the two labels), its tip, the marks of its style
-  (a second tip for an epimorphism, a tail tip for a monomorphism, a hook for an inclusion, a bar
-  for `↦`, a double line for an equality, a dashed line), and its label beside the middle of the
-  body, on its left (or on its right when `swap`);
-* the 2-cells, `twoCell k`: a double arrow from the middle of one arrow to the middle of another,
-  with its label.
+* a list of objects: their labels, at exact positions
+* a list of arrows (`CDArrow`: a source, a target, a label, a style, a bend)
+* optional 2-cells between arrows
+* the *commutation claims* `paths`. Each claim is a pair of paths of arrows from one object that
+  are claimed to have the same composite.
 
-Parallel straight arrows between the same two objects are drawn side by side (`CDLayout.shift`).
+It is drawn as a `Diagram` with these marks:
 
-The predicate `CommDiagram.Faithful` accounts for every mark: the drawn arrow bodies are exactly
-the data's arrows with their sources and targets, in order (`Diagram.arrows`), the texts of the
-arrows exactly their labels, and the marks of the objects, of the arrows and of the 2-cells are,
-class by class and in order, exactly the builder's at the layout's positions, with no mark of any
-other part.
+* The objects, `vertex i`: the label of object `i`, centered at its position.
+* The arrows, `arrow k i j` for arrow `k` from object `i` to object `j`. Each arrow has a body,
+  a tip, the marks of its style, and its label.
+  * The body is a `Shape.path`. It is straight, bent as a quadratic Bézier curve, or a loop as a
+    cubic curve. It is sampled at exact rational points, and cut where it enters the boxes of the
+    two labels.
+  * The marks of the style are these:
+    * a second tip for an epimorphism
+    * a tail tip for a monomorphism
+    * a hook for an inclusion
+    * a bar for `↦`
+    * a double line for an equality
+    * a dashed line.
+  * The label is beside the middle of the body, on its left, or on its right when `swap`.
+* The 2-cells, `twoCell k`: a double arrow from the middle of one arrow to the middle of
+  another, with its label.
+
+Parallel straight arrows between the same two objects are drawn side by side
+(`CDLayout.shift`).
+
+The predicate `CommDiagram.Faithful` accounts for each mark. The drawn arrow bodies are exactly
+the arrows of the data with their sources and targets, in order (`Diagram.arrows`). The texts of
+the arrows are exactly their labels. The marks of the objects, of the arrows and of the 2-cells
+are exactly those of the builder at the positions of the layout. This is true class by class and
+in order.
+There is no mark of any other part.
 
 That the diagram *commutes* is a statement about the object, not about the picture. For maps
-between finite sets given by their tables (`FinMaps`) it is the decidable `FinMaps.Commutes`: the
-maps fit the arrows (`FinMaps.WellTyped`) and the two paths of every claim compose to the same
-map. `FinMaps.StylesHold` decides that the marks of the arrows' styles are true of the maps (an
-arrow drawn `↣` is injective, `↠` surjective, and so on). The package `pilean-mathlib` states both
-for morphisms of a category.
+between finite sets given by their tables (`FinMaps`), it is the decidable `FinMaps.Commutes`.
+That is, the maps fit the arrows (`FinMaps.WellTyped`), and the two paths of each claim compose
+to the same map. `FinMaps.StylesHold` decides that the marks of the styles of the arrows are
+true of the maps. For example, an arrow drawn `↣` is injective, and an arrow drawn `↠` is
+surjective. The package `pilean-mathlib` states the two predicates for morphisms of a category.
 
 ## Main definitions
 
 * `ArrowStyle`, `CDArrow`, `TwoCell`, `CommDiagram`, `CDLayout`, `CommDiagram.layout`
 * `CommDiagram.draw`, `CommDiagram.figure`, `CommDiagram.Faithful`, `CommDiagram.Valid`
-* `CommDiagram.pathEnd`: the object a path of arrows leads to
+* `CommDiagram.pathEnd`: the object that a path of arrows goes to
 * `FinMaps`, `FinMaps.WellTyped`, `FinMaps.apply`, `FinMaps.Commutes`, `FinMaps.StylesHold`
 
 ## Main results
@@ -84,14 +98,14 @@ structure CDArrow where
   label : String := ""
   /-- The style. -/
   style : ArrowStyle := .plain
-  /-- The bend: `0` for a straight arrow, otherwise a curve to the left (positive) or to the
-  right (negative) of the direction from source to target, whose middle is `bend / 8` of the
-  arrow's length away from the straight line. For a loop, its size and side (up for a bend that
-  is not negative, down otherwise). -/
+  /-- The bend. It is `0` for a straight arrow. If not, the arrow is a curve to the left
+  (positive) or to the right (negative) of the direction from source to target. The middle of
+  the curve is `bend / 8` of the length of the arrow away from the straight line. For a loop, the
+  bend gives its size and side: up for a bend that is not negative, and down if not. -/
   bend : Int := 0
   /-- Whether the label is written on the right of the arrow instead of its left. -/
   swap : Bool := false
-  /-- The colour of the arrow's lines. -/
+  /-- The color of the lines of the arrow. -/
   ink : Ink := .ink
   deriving DecidableEq, Repr, Inhabited
 
@@ -109,21 +123,21 @@ structure TwoCell where
 structure CommDiagram where
   /-- The labels of the objects `0, …, n - 1`. -/
   objects : Array String
-  /-- The positions of the objects (`y` up; one unit between neighbours on a grid). -/
+  /-- The positions of the objects (`y` up, one unit between neighbors on a grid). -/
   pos : Array QPoint
   /-- The arrows, numbered from 0 in order. -/
   arrows : List CDArrow
   /-- The 2-cells. -/
   twoCells : List TwoCell := []
-  /-- The commutation claims: `(i, p, q)` claims that the paths of arrows `p` and `q` (arrow
-  numbers, in the order they are followed) both start at object `i`, end at the same object,
-  and have the same composite. -/
+  /-- The commutation claims. A claim `(i, p, q)` claims three things about the paths of arrows `p`
+  and `q` (arrow numbers, in the order that they are followed). The two paths start at object
+  `i`, end at the same object, and have the same composite. -/
   paths : List (Nat × List Nat × List Nat) := []
   deriving Inhabited
 
 /-- The exact positions and sizes a diagram is drawn with. -/
 structure CDLayout where
-  /-- The centre of object `i`. -/
+  /-- The center of object `i`. -/
   pos : Nat → QPoint
   /-- Half the width and half the height of the box of object `i`'s label: arrows stop at it. -/
   half : Nat → QPoint
@@ -186,8 +200,8 @@ def cubicPoint (a b c d : QPoint) (t : Rat) : QPoint :=
 /-- The number of pieces a curved arrow is sampled with. -/
 def curvePieces : Nat := 24
 
-/-- The side of a point a label stands on to be in the direction `n` from it: one of the eight
-compass sides, by the signs of `n`'s coordinates and their ratio. -/
+/-- The side of a point that a label is on, to be in the direction `n` from the point. It is one
+of the eight compass sides, by the signs of the coordinates of `n` and their ratio. -/
 def sideToward (n : QPoint) : Side :=
   let x := n.1
   let y := n.2
@@ -224,8 +238,9 @@ def n (D : CommDiagram) : Nat := D.objects.size
 /-- The label of object `i`. -/
 def objectLabel (D : CommDiagram) (i : Nat) : String := D.objects.getD i ""
 
-/-- The data is well formed: a position for every object, every arrow between objects, every
-2-cell between arrows, every claim's start an object and its arrows arrows. -/
+/-- The data is well formed. That is, each object has a position, and each arrow is between
+objects. Each 2-cell is between arrows. The start of each claim is an object, and its arrows are
+arrows. -/
 def Valid (D : CommDiagram) : Bool :=
   D.pos.size == D.n && D.arrows.all (fun a => a.src < D.n && a.tgt < D.n) &&
     D.twoCells.all (fun c => c.src < D.arrows.length && c.tgt < D.arrows.length) &&
@@ -245,15 +260,16 @@ def pathEnd (D : CommDiagram) : List Nat → Nat → Option Nat
 
 /-! ### Layout -/
 
-/-- The half sizes of the box of a label: `7/200` of a unit per character and `3/50` more
-across, `1/10` up and down (the size of 15-pixel text when a unit is about 120 pixels). -/
+/-- The half sizes of the box of a label. Across, it is `7/200` of a unit for each character and
+`3/50` more. Up and down, it is `1/10`. This is the size of 15-pixel text when a unit is about
+120 pixels. -/
 def labelHalf (s : String) : QPoint := ((7 : Rat) / 200 * s.length + 3 / 50, 1 / 10)
 
-/-- How far each straight arrow is moved across its direction so that parallel arrows (straight
-arrows between the same two objects, either way) stand side by side, `1/8` apart: the `m`
-arrows of a pair are moved by `(m - 1 - 2 j) / 16` for `j = 0, …, m - 1` to the left of the
-direction from the lower-numbered object to the other (so the first is the leftmost, and its
-label, on its left, is outside). -/
+/-- How far each straight arrow is moved across its direction, so that parallel arrows are side
+by side, `1/8` apart. Parallel arrows are straight arrows between the same two objects, in either
+direction. The `m` arrows of a pair are moved by `(m - 1 - 2 j) / 16` for `j = 0, …, m - 1`. The
+movement is to the left of the direction from the lower-numbered object to the other. Thus the
+first arrow is the leftmost, and its label, on its left, is outside. -/
 def shifts (D : CommDiagram) (k : Nat) : Rat :=
   match D.arrows[k]? with
   | none => 0
@@ -276,10 +292,14 @@ def layout (D : CommDiagram) : CDLayout where
 
 /-! ### The marks -/
 
-/-- The exact points of the body of an arrow from `s` to `t` (centres of boxes of half sizes `hs`
-and `ht`), moved by `off` across its direction and bent by `bend`: a straight segment cut at the
-boxes, a quadratic curve sampled at `curvePieces + 1` points and cut where it nears the boxes,
-or, from a point to itself, a loop. -/
+/-- The exact points of the body of an arrow from `s` to `t`, moved by `off` across its direction
+and bent by `bend`. Here `s` and `t` are the centers of boxes of half sizes `hs` and `ht`. The
+body is one of these:
+
+* a straight segment cut at the boxes
+* a quadratic curve sampled at `curvePieces + 1` points and cut where it is near the boxes
+* a loop, from a point to itself.
+-/
 def bodyPoints (s t hs ht : QPoint) (off : Rat) (bend : Int) : List QPoint :=
   if s = t then
     let up : Rat := if bend < 0 then -1 else 1
@@ -330,10 +350,15 @@ def bodyStroke : ArrowStyle → Stroke
   | .equality => .double (1 / 25)
   | _ => .solid
 
-/-- The shapes of an arrow other than its body and texts, for its style: its tip (none for an
-equality or a line), a second tip for an epimorphism, a tip at the tail for a monomorphism, a
-hook for an inclusion (a half circle behind the tail with its free end running on towards the
-tip), a bar for `↦`. -/
+/-- The shapes of an arrow for its style, other than its body and texts. These are:
+
+* its tip (none for an equality or a line)
+* a second tip for an epimorphism
+* a tip at the tail for a monomorphism
+* a hook for an inclusion: a half circle behind the tail, with its free end that continues
+  toward the tip
+* a bar for `↦`.
+-/
 def tipShapes (style : ArrowStyle) (ps : List QPoint) : List Shape :=
   let e := ps.getLastD (0, 0)
   let s := ps.headD (0, 0)
@@ -360,8 +385,8 @@ def tipShapes (style : ArrowStyle) (ps : List QPoint) : List Shape :=
 def arrowDir (L : CDLayout) (a : CDArrow) : QPoint :=
   if L.pos a.src = L.pos a.tgt then (1, 0) else qsub (L.pos a.tgt) (L.pos a.src)
 
-/-- The side of the body arrow `a`'s label is written on: its left, or its right when `swap`;
-above (below) a loop. -/
+/-- The side of the body on which the label of arrow `a` is written. It is the left, or the
+right when `swap`. For a loop, it is above, or below when the bend is negative. -/
 def labelSide (L : CDLayout) (a : CDArrow) : Side :=
   let v := arrowDir L a
   let n := if a.swap then qperp (qscale (-1) v) else qperp v
@@ -372,8 +397,8 @@ def otherSide (L : CDLayout) (a : CDArrow) : Side :=
   labelSide L { a with swap := !a.swap, bend := if L.pos a.src = L.pos a.tgt then -1 - a.bend
     else a.bend }
 
-/-- The texts of an arrow: its label (when not empty) and, for an isomorphism, `≅` on the other
-side, both at the middle of the body. -/
+/-- The texts of an arrow, both at the middle of the body. These are its label (when not empty)
+and, for an isomorphism, `≅` on the other side. -/
 def arrowTextShapes (L : CDLayout) (a : CDArrow) (ps : List QPoint) : List Shape :=
   let m := middleOf ps
   (if a.label.isEmpty then [] else [Shape.text a.label m (labelSide L a)]) ++
@@ -383,8 +408,8 @@ def arrowTextShapes (L : CDLayout) (a : CDArrow) (ps : List QPoint) : List Shape
 def arrowPoints (L : CDLayout) (k : Nat) (a : CDArrow) : List QPoint :=
   bodyPoints (L.pos a.src) (L.pos a.tgt) (L.half a.src) (L.half a.tgt) (L.shift k) a.bend
 
-/-- The marks of arrow `k`: its body (a path in its stroke), then its tips, all in the arrow's
-ink, then its texts in the ink, all of the part `arrow k src tgt`. -/
+/-- The marks of arrow `k`, all of the part `arrow k src tgt`. These are its body (a path in its
+stroke), then its tips, all in the ink of the arrow, then its texts in the ink. -/
 def arrowMarksOf (L : CDLayout) (k : Nat) (a : CDArrow) : List Mark :=
   let ps := arrowPoints L k a
   let part := Part.arrow k a.src a.tgt
@@ -392,7 +417,7 @@ def arrowMarksOf (L : CDLayout) (k : Nat) (a : CDArrow) : List Mark :=
     ((tipShapes a.style ps).map fun s => { part, shape := s, ink := a.ink }) ++
     (arrowTextShapes L a ps).map fun s => { part, shape := s }
 
-/-- The marks of the objects: the label of object `i` centred at its position. -/
+/-- The marks of the objects: the label of object `i`, centered at its position. -/
 def objectMarks (D : CommDiagram) (L : CDLayout) : List Mark :=
   (List.range D.n).map fun i => { part := .vertex i, shape := .text (D.objectLabel i) (L.pos i) .center }
 
@@ -406,9 +431,9 @@ def arrowMiddle (D : CommDiagram) (L : CDLayout) (k : Nat) : QPoint :=
   | some a => middleOf (arrowPoints L k a)
   | none => (0, 0)
 
-/-- The marks of 2-cell `k` from arrow `c.src` to arrow `c.tgt`: a double line over the middle
-two-fifths of the way between the arrows' middles, up to where its tip begins, the tip, and its
-label on its left. -/
+/-- The marks of 2-cell `k` from arrow `c.src` to arrow `c.tgt`. The first mark is a double line
+over the middle two-fifths of the distance between the middles of the arrows. The line stops
+where its tip starts. Then come the tip and the label, on the left. -/
 def twoCellMarksOf (D : CommDiagram) (L : CDLayout) (k : Nat) (c : TwoCell) : List Mark :=
   let a := D.arrowMiddle L c.src
   let b := D.arrowMiddle L c.tgt
@@ -427,8 +452,8 @@ def twoCellMarksOf (D : CommDiagram) (L : CDLayout) (k : Nat) (c : TwoCell) : Li
 def twoCellMarks (D : CommDiagram) (L : CDLayout) : List Mark :=
   D.twoCells.zipIdx.flatMap fun (c, k) => D.twoCellMarksOf L k c
 
-/-- The diagram at the layout `L`: the arrows, the 2-cells, then the objects on top; arrows are
-drawn to their exact ends (no gap). -/
+/-- The diagram at the layout `L`: the arrows, the 2-cells, then the objects on top. Arrows are
+drawn to their exact ends, with no gap. -/
 def draw (D : CommDiagram) (L : CDLayout) : Diagram where
   marks := D.arrowMarks L ++ D.twoCellMarks L ++ D.objectMarks L
   arrowGap := 0
@@ -451,16 +476,17 @@ def Diagram.arrowTexts (d : Diagram) : List (Nat × String) :=
 
 namespace CommDiagram
 
-/-- The diagram draws `D` faithfully at the layout `L`:
+/-- The diagram draws `D` faithfully at the layout `L`. That is:
 
-* its arrows (`Diagram.arrows`, one body each) are exactly `(k, src, tgt)` for the data's arrows
-  `k`, in order;
-* the texts of its arrows are exactly their labels (and the `≅` of isomorphisms), in order;
-* its marks of objects are exactly the labels of the objects `0, …, n - 1` at their positions;
-* its marks of arrows are exactly, arrow by arrow, the body, the tips of the arrow's style and
-  its texts at `L`'s positions (`arrowMarks`);
-* its marks of 2-cells are exactly the builder's (`twoCellMarks`);
-* it has no mark of any other part (no decoration, no vertex dot, nothing else). -/
+* Its arrows (`Diagram.arrows`, one body each) are exactly `(k, src, tgt)` for the arrows `k` of
+  the data, in order.
+* The texts of its arrows are exactly their labels (and the `≅` of isomorphisms), in order.
+* Its marks of objects are exactly the labels of the objects `0, …, n - 1` at their positions.
+* Its marks of arrows are exactly, arrow by arrow, the body, the tips of the style of the arrow,
+  and its texts (`arrowMarks`). They are at the positions of `L`.
+* Its marks of 2-cells are exactly those of the builder (`twoCellMarks`).
+* It has no mark of any other part: no decoration, no vertex dot, nothing else.
+-/
 def Faithful (D : CommDiagram) (L : CDLayout) (d : Diagram) : Prop :=
   d.arrows = D.arrowTriples ∧ d.arrowTexts = D.arrowTexts L ∧
     d.marksWhere Part.isVertex = D.objectMarks L ∧ d.marksWhere Part.isArrow = D.arrowMarks L ∧
@@ -528,7 +554,7 @@ theorem arrowTextShapes_text (L : CDLayout) (a : CDArrow) (ps : List QPoint) (s 
   simp only [List.mem_append] at h
   rcases h with h | h <;> split at h <;> simp at h <;> exact ⟨_, _, _, h⟩
 
-/-- The arrows read back from the marks of one arrow: its own, once. -/
+/-- The arrows read back from the marks of one arrow: only that arrow, one time. -/
 theorem arrows_arrowMarksOf (L : CDLayout) (k : Nat) (a : CDArrow) :
     (arrowMarksOf L k a).filterMap (fun m => match m.part, m.shape with
       | .arrow k i j, .path _ _ => some (k, i, j)
@@ -636,7 +662,7 @@ def figure (D : CommDiagram) : Diagram :=
     let span := xs.foldl max 0 - xs.foldl min 0
     { D.draw D.layout with width := min 720 (max 160 (120 * Exact.toFloat span + 90)) }
 
-/-- Well-formed data within the caps is drawn faithfully by `figure`. -/
+/-- `figure` draws faithfully well-formed data that is in the caps. -/
 theorem builder_faithful (D : CommDiagram) (h : (D.objects.size ≤ maxObjects &&
     D.arrows.length ≤ maxArrows && D.twoCells.length ≤ maxTwoCells && D.Valid) = true) :
     D.Faithful D.layout D.figure := by
@@ -648,8 +674,9 @@ end CommDiagram
 
 /-! ### Maps between finite sets -/
 
-/-- Maps between finite sets realising a diagram: object `i` is the set `{0, …, card[i] - 1}`
-and arrow `k` the map whose table is `fn[k]` (the value at `x` is `fn[k][x]`). -/
+/-- Maps between finite sets that realize a diagram. Object `i` is the set
+`{0, …, card[i] - 1}`. Arrow `k` is the map whose table is `fn[k]`, that is, the value at `x` is
+`fn[k][x]`. -/
 structure FinMaps where
   /-- The sizes of the objects. -/
   card : Array Nat
@@ -662,8 +689,8 @@ namespace FinMaps
 /-- The size of object `i`. -/
 def size (R : FinMaps) (i : Nat) : Nat := R.card.getD i 0
 
-/-- The maps fit the diagram: one table per arrow, the table of arrow `k` has one value for each
-element of its source, each value an element of its target. -/
+/-- The maps fit the diagram. That is, there is one table for each arrow. The table of arrow `k`
+has one value for each element of its source, and each value is an element of its target. -/
 def WellTyped (R : FinMaps) (D : CommDiagram) : Bool :=
   R.fn.size == D.arrows.length && R.card.size == D.n &&
     D.arrows.zipIdx.all fun (a, k) =>
@@ -674,16 +701,21 @@ def WellTyped (R : FinMaps) (D : CommDiagram) : Bool :=
 def apply (R : FinMaps) (p : List Nat) (x : Nat) : Nat :=
   p.foldl (fun y k => (R.fn.getD k #[]).getD y 0) x
 
-/-- The maps make the diagram commute: they fit it, and for every claim `(i, p, q)` both paths
-lead from `i` to the same object and agree at every element of object `i`. -/
+/-- The maps make the diagram commute. That is, they fit the diagram. Also, for each claim
+`(i, p, q)`, the two paths go from `i` to the same object, and agree at each element of object
+`i`. -/
 def Commutes (R : FinMaps) (D : CommDiagram) : Bool :=
   R.WellTyped D && D.paths.all fun (i, p, q) =>
     (D.pathEnd p i).isSome && D.pathEnd p i == D.pathEnd q i &&
       (List.range (R.size i)).all fun x => R.apply p x == R.apply q x
 
-/-- The marks of the arrows' styles hold of the maps: an arrow drawn as a monomorphism (`↣`) or
-an inclusion (`↪`) is injective, one drawn as an epimorphism (`↠`) surjective, one drawn with `≅`
-bijective, and one drawn as `=` the identity of an object to an object of the same size. -/
+/-- The marks of the styles of the arrows are true of the maps. That is:
+
+* An arrow drawn as a monomorphism (`↣`) or an inclusion (`↪`) is injective.
+* An arrow drawn as an epimorphism (`↠`) is surjective.
+* An arrow drawn with `≅` is bijective.
+* An arrow drawn as `=` is the identity of an object to an object of the same size.
+-/
 def StylesHold (R : FinMaps) (D : CommDiagram) : Bool :=
   D.arrows.zipIdx.all fun (a, k) =>
     let f := R.fn.getD k #[]
@@ -697,11 +729,14 @@ def StylesHold (R : FinMaps) (D : CommDiagram) : Bool :=
     | .equality => R.size a.src == R.size a.tgt && (List.range f.size).all fun x => f.getD x 0 == x
     | _ => true
 
-/-- The drawing of `D` names its objects and arrows as `objs` and `arrs` say, each name paired
-with what it stands for in the maps `R`: object `k` is drawn with the name `objs[k].1` and is the
-finite set of `objs[k].2` elements, and arrow `k` is drawn with the label `arrs[k].1` and is the
-table `arrs[k].2`. A theorem that states it pins every name to its object: a name or a label
-written for another object or map breaks it. -/
+/-- The drawing of `D` names its objects and arrows as `objs` and `arrs` say. Each name is paired
+with what it stands for in the maps `R`:
+
+* Object `k` is drawn with the name `objs[k].1`, and is the finite set of `objs[k].2` elements.
+* Arrow `k` is drawn with the label `arrs[k].1`, and is the table `arrs[k].2`.
+
+A theorem that states this predicate attaches each name to its object. A name or a label
+written for another object or map makes the predicate false. -/
 def Names (R : FinMaps) (D : CommDiagram) (objs : List (String × Nat))
     (arrs : List (String × Array Nat)) : Prop :=
   D.objects.toList = objs.map (·.1) ∧ R.card.toList = objs.map (·.2) ∧

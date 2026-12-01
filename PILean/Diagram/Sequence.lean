@@ -7,28 +7,31 @@ import PILean.Diagram.CommDiagram
 /-!
 # Plots of sequences and grids of numbers
 
-Two kinds for number theory, drawn from the sequences and predicates themselves.
+Two kinds of plot for number theory, drawn from the sequences and predicates themselves.
 
-* A `SeqPlot` plots sequences `f : ℕ → ℚ` on a range `lo, …, hi`: point `n` of sequence `k` is a
-  dot at `(sx n, sy (f n))` for the plot's exact scales `sx`, `sy` (`SeqLayout`), and comparison
-  curves are polylines through `(sx n, sy (c n))`. The axes, their ticks and tick labels, and the
-  legend are the plot's decorations. `SeqPlot.Faithful` accounts for every mark: the dots are
-  exactly the points `(k, n)` for every sequence `k` and every `n` of the range, each at its exact
-  position (`SeqPlot.mem_data`), the curves are exactly the comparison curves, the decorations
-  exactly the builder's, and there is nothing else.
-* A `CellPlot` is a list of unit cells at integer positions, each marked or not, with a text: the
-  numbers of an Ulam spiral marked where a predicate holds, or a table of residues.
-  It may ring one cell (the start of a spiral) and write a legend for its marked cells below
-  them. `CellPlot.Faithful` accounts for every cell, its colour (accent 0 tinted exactly when
-  marked) and its text, the headings, the ring and the legend, and nothing else.
+* A `SeqPlot` plots sequences `f : ℕ → ℚ` on a range `lo, …, hi`. Point `n` of sequence `k` is a
+  dot at `(sx n, sy (f n))`, for the exact scales `sx`, `sy` of the plot (`SeqLayout`).
+  Comparison curves are polylines through `(sx n, sy (c n))`. The axes, their ticks and tick
+  labels, and the legend are the decorations of the plot.
+  `SeqPlot.Faithful` accounts for each mark. The dots are exactly the points `(k, n)` for each
+  sequence `k` and each `n` of the range, each at its exact position (`SeqPlot.mem_data`). The
+  curves are exactly the comparison curves, and the decorations are exactly those of the
+  builder. There is nothing else.
+* A `CellPlot` is a list of unit cells at integer positions, each marked or not, with a text.
+  Examples are the numbers of an Ulam spiral, marked where a predicate holds, or a table of
+  residues. It can ring one cell (the start of a spiral), and write a legend for its marked cells
+  below them.
+  `CellPlot.Faithful` accounts for each cell, its color (accent 0 tinted exactly when marked) and
+  its text. It also accounts for the headings, the ring and the legend, and for nothing else.
 
-`ulamWalk count` lists the positions of `1, …, count` on the square spiral, `1` at the origin.
+`ulamWalk count` lists the positions of `1, …, count` on the square spiral, with `1` at the
+origin.
 
 ## Main definitions
 
 * `SeqPlot`, `SeqLayout`, `SeqPlot.layout`, `SeqPlot.draw`, `SeqPlot.figure`, `SeqPlot.Faithful`
 * `Diagram.data`: the dots of a plot, read back
-* `plotProblems`: the layout checks of plane figures as a plot needs them
+* `plotProblems`: the layout checks of plane figures, changed for a plot
 * `CellPlot`, `CellPlot.draw`, `CellPlot.figure`, `CellPlot.Faithful`, `ulamWalk`, `ulamCells`
 
 ## Main results
@@ -49,8 +52,8 @@ def Part.isCurve : Part → Bool
   | .curve _ => true
   | _ => false
 
-/-- The points a plot draws: `(k, n, p)` for each mark of the part `datum k n` (point `n` of
-sequence `k`) that is a dot at `p`, in order. -/
+/-- The points that a plot draws, in order. These are the triples `(k, n, p)` for each mark of
+the part `datum k n` (point `n` of sequence `k`) that is a dot at `p`. -/
 def Diagram.data (d : Diagram) : List (Nat × Nat × QPoint) :=
   d.marks.filterMap fun m => match m.part, m.shape with
     | .datum k n, .dot p => some (k, n, p)
@@ -67,9 +70,9 @@ structure SeqPlot where
   /-- Comparison curves, evaluated at the integers of the range and joined by straight lines. -/
   curves : List (String × (Nat → Rat)) := []
 
-/-- The exact scales of a plot: index `n` at `x = sx n`, value `v` at `y = sy v`; the lowest value
-`vlo` and the highest `vhi` the axes show, the first tick `xlo` of the index axis, and the steps of
-the ticks. -/
+/-- The exact scales of a plot. Index `n` is at `x = sx n`, and value `v` is at `y = sy v`. The
+layout also has the lowest value `vlo` and the highest value `vhi` that the axes show. It also
+has the first tick `xlo` of the index axis, and the steps of the ticks. -/
 structure SeqLayout where
   /-- World units per unit of the index. -/
   sx : Rat
@@ -115,9 +118,9 @@ def niceStep (range : Rat) : Rat := Id.run do
 def values (P : SeqPlot) : List Rat :=
   0 :: (P.series ++ P.curves).flatMap fun (_, f) => P.indices.map f
 
-/-- The layout: the values from the least to the greatest of `values` (rounded out to the ticks'
-step), the index axis from the multiple `xlo` of its step at or below `lo` to `hi`, three units
-long, and the value axis two units high. -/
+/-- The layout. The values go from the least to the greatest of `values`, rounded out to the step
+of the ticks. The index axis goes from the multiple `xlo` of its step at or below `lo` to `hi`,
+and is three units long. The value axis is two units high. -/
 def layout (P : SeqPlot) : SeqLayout :=
   let vs := P.values
   let lo := vs.foldl min 0
@@ -133,13 +136,13 @@ def layout (P : SeqPlot) : SeqLayout :=
 /-- The exact point of index `n` and value `v`. -/
 def point (L : SeqLayout) (n : Nat) (v : Rat) : QPoint := (L.sx * n, L.sy * v)
 
-/-- The marks of the points: point `n` of sequence `k` is a dot at `point n (f n)` in series colour
-`k`. -/
+/-- The marks of the points: point `n` of sequence `k` is a dot at `point n (f n)` in series
+color `k`. -/
 def dataMarks (P : SeqPlot) (L : SeqLayout) : List Mark :=
   P.series.zipIdx.flatMap fun ((_, f), k) => P.indices.map fun n =>
     { part := .datum k n, shape := .dot (point L n (f n)), ink := .series k false }
 
-/-- The marks of the curves: curve `j` is the polyline through `point n (c n)`, in series colour
+/-- The marks of the curves: curve `j` is the polyline through `point n (c n)`, in series color
 `#series + j`, of the part `curve j`. -/
 def curveMarks (P : SeqPlot) (L : SeqLayout) : List Mark :=
   P.curves.zipIdx.map fun ((_, c), j) =>
@@ -160,15 +163,15 @@ def tickCount (L : SeqLayout) : Nat := ((L.vhi - L.vlo) / L.ystep).floor.toNat +
 def yticks (L : SeqLayout) : List Rat :=
   (List.range (tickCount L)).map fun (i : Nat) => L.vlo + i * L.ystep
 
-/-- The names of the sequences and curves, in the order of their colours. -/
+/-- The names of the sequences and curves, in the order of their colors. -/
 def names (P : SeqPlot) : List String := P.series.map (·.1) ++ P.curves.map (·.1)
 
-/-- The abscissa of the value axis: a tenth of a unit left of the first tick of the index axis, so
-that no point of the plot lies on it. -/
+/-- The abscissa of the value axis: a tenth of a unit to the left of the first tick of the index
+axis. Thus no point of the plot is on the value axis. -/
 def axisX (L : SeqLayout) : Rat := L.sx * L.xlo - 1 / 10
 
-/-- The ordinate of the index axis: a tenth of a unit below the lowest value shown, so that no
-point of the plot lies on it. -/
+/-- The ordinate of the index axis: a tenth of a unit below the lowest value shown. Thus no
+point of the plot is on the index axis. -/
 def axisY (L : SeqLayout) : Rat := L.sy * L.vlo - 1 / 10
 
 /-- The height of the legend's line `i`, above the value axis. -/
@@ -177,14 +180,17 @@ def legendY (P : SeqPlot) (L : SeqLayout) (i : Nat) : Rat :=
 
 /-- The decorations with their inks, in order:
 
-* the index axis (`axis 0`) from the value axis to `hi` and the value axis (`axis 1`) up to the
-  highest value shown, faint;
-* their ticks, faint guides;
-* the legend's samples, guides in the colour of each sequence (a dot) and of each curve (a short
-  line), at the top left;
-* the ticks' labels (`note 0` below the index axis, `note 1` left of the value axis), the legend's
-  names (`note 2`, right of their samples) and the name `n` of the index axis (`note 3`, at its
-  right end), in the ink. -/
+* the index axis (`axis 0`) from the value axis to `hi`, and the value axis (`axis 1`) up to the
+  highest value shown, faint
+* their ticks, as faint guides
+* the samples of the legend, at the top left. These are guides in the color of each sequence (a
+  dot) and of each curve (a short line).
+* in the ink, these texts:
+  * the labels of the ticks (`note 0` below the index axis, `note 1` to the left of the value
+    axis)
+  * the names of the legend (`note 2`, to the right of their samples)
+  * the name `n` of the index axis (`note 3`, at its right end).
+-/
 def decorations (P : SeqPlot) (L : SeqLayout) : List (Part × Shape × Ink) :=
   let x0 := axisX L
   let y0 := axisY L
@@ -216,9 +222,9 @@ sequence by sequence. -/
 def dataTriples (P : SeqPlot) (L : SeqLayout) : List (Nat × Nat × QPoint) :=
   P.series.zipIdx.flatMap fun ((_, f), k) => P.indices.map fun n => (k, n, point L n (f n))
 
-/-- The diagram draws the plot faithfully at `L`: its points (`Diagram.data`) are exactly
-`dataTriples`; its marks of points, of curves and of decorations are exactly the builder's
-(colours included); there is no mark of any other part. -/
+/-- The diagram draws the plot faithfully at `L`. Its points (`Diagram.data`) are exactly
+`dataTriples`. Its marks of points, of curves and of decorations are exactly those of the
+builder, with the colors. There is no mark of any other part. -/
 def Faithful (P : SeqPlot) (L : SeqLayout) (d : Diagram) : Prop :=
   d.data = P.dataTriples L ∧ d.marksWhere Part.isDatum = P.dataMarks L ∧
     d.marksWhere Part.isCurve = P.curveMarks L ∧
@@ -298,9 +304,13 @@ theorem draw_faithful (P : SeqPlot) (L : SeqLayout) : P.Faithful L (P.draw L) :=
     · obtain ⟨j, h⟩ := hC hm; simp [h, Part.isCurve]
     · obtain ⟨k, n, h⟩ := hD hm; simp [h, Part.isDatum]
 
-/-- The points of a plot are exactly the values of its sequences on its range: `(k, n, p)` is
-drawn exactly when `k` is a sequence, `n` an index of the range, and `p` the exact point of `n`
-and the value of sequence `k` at `n`. -/
+/-- The points of a plot are exactly the values of its sequences on its range. That is,
+`(k, n, p)` is drawn exactly when these conditions are true:
+
+* `k` is a sequence.
+* `n` is an index of the range.
+* `p` is the exact point of `n` and the value of sequence `k` at `n`.
+-/
 theorem mem_data (P : SeqPlot) (L : SeqLayout) (k n : Nat) (p : QPoint) :
     (k, n, p) ∈ P.dataTriples L ↔ ∃ s f, P.series[k]? = some (s, f) ∧ P.lo ≤ n ∧ n ≤ P.hi ∧
       p = point L n (f n) := by
@@ -312,19 +322,20 @@ theorem mem_data (P : SeqPlot) (L : SeqLayout) (k n : Nat) (p : QPoint) :
     exact ⟨((s, f), k), List.mem_zipIdx_iff_getElem?.2 hk, n, ⟨n - P.lo, by omega, by omega⟩,
       rfl, rfl, rfl⟩
 
-/-- The radius in pixels of the points of a plot of `count` indices on the page: `135 / count`,
-between `1` and `3`, so that, up to 140 indices, neighbours keep a gap of more than half their
-width between them (the page is 560 pixels wide and the index axis about 450 of them, about
-`450 / count` from one index to the next). -/
+/-- The radius in pixels of the points of a plot of `count` indices on the page. It is
+`135 / count`, between `1` and `3`. Thus, up to 140 indices, neighbors keep a gap of more than
+half their width between them. The page is 560 pixels wide, and the index axis is about 450 of
+them, that is, about `450 / count` from one index to the next. -/
 def dotRadiusFor (count : Nat) : Float := min 3 (max 1 (135 / count.toFloat))
 
-/-- The most ticks of the value axis: values too large for the steps of `niceStep` would need
-more. -/
+/-- The largest number of ticks of the value axis. Values too large for the steps of `niceStep`
+must have more ticks. -/
 def maxTicks : Nat := 20
 
-/-- The caps: at most `maxIndices` indices, `maxSeries` sequences and curves, a range that is not
-empty, names of at most `maxNameLength` characters, and at most `maxTicks` ticks on the value
-axis (checked last, after the others have bounded the work of the layout). -/
+/-- The caps. These are at most `maxIndices` indices, at most `maxSeries` sequences and curves, a
+range that is not empty, and names of at most `maxNameLength` characters. The last cap is at most
+`maxTicks` ticks on the value axis. It is checked last, after the other caps bound the work of the
+layout. -/
 def withinCaps (P : SeqPlot) : Bool :=
   P.lo ≤ P.hi && P.hi + 1 - P.lo ≤ maxIndices && P.series.length + P.curves.length ≤ maxSeries &&
     P.names.all (·.length ≤ maxNameLength) && tickCount P.layout ≤ maxTicks
@@ -336,7 +347,7 @@ def figure (P : SeqPlot) : Diagram :=
       too many to draw" fun _ =>
     { P.draw P.layout with width := 560, dotRadius := some (dotRadiusFor (P.hi + 1 - P.lo)) }
 
-/-- Within the caps the plot is drawn faithfully by `figure`. -/
+/-- In the caps, `figure` draws the plot faithfully. -/
 theorem builder_faithful (P : SeqPlot) (h : P.withinCaps = true) :
     P.Faithful P.layout P.figure := by
   have e : P.figure.marks = (P.draw P.layout).marks := by
@@ -359,11 +370,15 @@ def isDatumLeaf (lf : Plane.Leaf) : Bool := lf.info.title.startsWith "sequence "
 /-- Whether a leaf is a plotted curve (its title is `curve j`). -/
 def isCurveLeaf (lf : Plane.Leaf) : Bool := lf.info.title.startsWith "curve "
 
-/-- The problems the layout checks of plane figures find in a figure, with two exceptions for the
-points of a plot: two of them may stand closer than markers must in a geometric figure when their
-discs do not overlap (in a plot the abscissa tells the indices apart, and a reader can still count
-the points), and a point may lie near a comparison curve (a plot's point is read against its axes,
-and a point near the curve claims no incidence with it). -/
+/-- The problems that the layout checks of plane figures find in a figure, with two exceptions
+for the points of a plot:
+
+* Two points can be nearer than markers must be in a geometric figure, when their discs do not
+  overlap. In a plot, the abscissa tells the indices apart, and a reader can still count the
+  points.
+* A point can be near a comparison curve. A reader reads the point of a plot against its axes,
+  and a point near the curve claims no incidence with the curve.
+-/
 def plotProblems (fig : Plane.Figure) : Array String :=
   if fig.checks == .ignore then #[] else
   let e := fig.env
@@ -386,8 +401,8 @@ def plotProblems (fig : Plane.Figure) : Array String :=
 
 /-! ### Grids of numbers -/
 
-/-- A cell of a `CellPlot`: its key, its position (the lower left corner of a unit square), whether
-it is marked, and its text (none when empty). -/
+/-- A cell of a `CellPlot`. It has its key and its position (the lower left corner of a unit
+square). It also has a flag that tells if it is marked, and its text (none when empty). -/
 structure NumberCell where
   /-- The number or key the cell stands for. -/
   key : Nat
@@ -408,10 +423,10 @@ structure CellPlot where
   /-- Whether a marked cell is filled opaque (`Ink.solid 0`, for cells without text) rather than
   tinted (`Ink.tint 0`). -/
   solid : Bool := false
-  /-- The key of a cell drawn with a ring inside it (the start of a spiral); none for no ring. -/
+  /-- The key of a cell drawn with a ring inside it (the start of a spiral), or none for no ring. -/
   ringed : Option Nat := none
-  /-- What a marked cell means, written beside a sample of its fill below the cells (a legend);
-  empty for none. -/
+  /-- What a marked cell means. It is written beside a sample of its fill below the cells (a
+  legend), and is empty for none. -/
   legend : String := ""
   deriving Inhabited
 
@@ -420,19 +435,20 @@ namespace CellPlot
 /-- The most cells a plot draws. -/
 def maxCells : Nat := 4000
 
-/-- The square of a cell: the unit square at its position, or the square inside it a twelfth of a
-unit from its sides for a plot of `solid` cells, a sixteenth for a marked (tinted) cell of a plot
-of cells with text, so that neighbouring marked cells stand apart. -/
+/-- The square of a cell. It is the unit square at its position, or a square inside it, at a
+distance from its sides. This distance is a twelfth of a unit for a plot of `solid` cells. It is
+a sixteenth for a marked (tinted) cell of a plot of cells with text. Thus neighboring marked
+cells are apart. -/
 def box (solid : Bool) (c : NumberCell) : QPoint × QPoint :=
   let e : Rat := if solid then 1 / 12 else if c.marked then 1 / 16 else 0
   (((c.pos.1 : Rat) + e, (c.pos.2 : Rat) + e), ((c.pos.1 : Rat) + 1 - e, (c.pos.2 : Rat) + 1 - e))
 
-/-- The ink of a cell: accent 0, opaque when `solid` and tinted otherwise, when the cell is marked;
-the faint ink when it is not. -/
+/-- The ink of a cell. When the cell is marked, it is accent 0, opaque when `solid` and tinted if
+not. When the cell is not marked, it is the faint ink. -/
 def cellInk (solid : Bool) (c : NumberCell) : Ink :=
   if c.marked then (if solid then .solid 0 else .tint 0) else .faint
 
-/-- The marks of a cell: its square in its ink (`cellInk`), then its text at its centre when it
+/-- The marks of a cell: its square in its ink (`cellInk`), then its text at its center when it
 has one. -/
 def cellMarks (solid : Bool) (c : NumberCell) : List Mark :=
   { part := .cell c.key 0, shape := .rect (box solid c).1 (box solid c).2,
@@ -445,9 +461,10 @@ def cellMarks (solid : Bool) (c : NumberCell) : List Mark :=
 def headingMarks (P : CellPlot) : List Mark :=
   P.headings.zipIdx.map fun ((s, p), i) => { part := .header 0 i, shape := .text s p .center }
 
-/-- The decorations: a ring inside the cell `ringed` (accent 1, `note 0`) and, with a legend, a
-sample of a marked cell's fill (`note 1`) and the legend's text to its right (`note 2`), a unit
-below the lowest cell, at the left of the leftmost. -/
+/-- The decorations. These are a ring inside the cell `ringed` (accent 1, `note 0`) and, with a
+legend, two more marks. One is a sample of the fill of a marked cell (`note 1`). The other is the
+text of the legend to its right (`note 2`). They are one unit below the lowest cell, at the left
+of the leftmost cell. -/
 def decorationMarks (P : CellPlot) : List Mark :=
   let ring := match P.ringed.bind (fun k => P.cells.find? (·.key == k)) with
     | some c =>
@@ -467,9 +484,14 @@ def decorationMarks (P : CellPlot) : List Mark :=
 def draw (P : CellPlot) : Diagram where
   marks := P.cells.flatMap (cellMarks P.solid) ++ P.headingMarks ++ P.decorationMarks
 
-/-- The diagram draws the cells faithfully: its marks of cells and entries are exactly the cells'
-(position, colour by mark, text), cell by cell; its headings exactly the plot's; its decorations
-(the ring and the legend) exactly the builder's; and nothing else. -/
+/-- The diagram draws the cells faithfully. That is:
+
+* Its marks of cells and entries are exactly those of the cells (position, color by mark, text),
+  cell by cell.
+* Its headings are exactly those of the plot.
+* Its decorations (the ring and the legend) are exactly those of the builder.
+* There is nothing else.
+-/
 def Faithful (P : CellPlot) (d : Diagram) : Prop :=
   d.marksWhere (fun p => p.isCell || p.isEntry) = P.cells.flatMap (cellMarks P.solid) ∧
     d.marksWhere Part.isHeader = P.headingMarks ∧
@@ -553,8 +575,8 @@ theorem draw_faithful (P : CellPlot) : P.Faithful P.draw := by
     · obtain ⟨i, h⟩ := hH m hm; simp [h, Part.isHeader]
     · obtain ⟨k, h⟩ := hD m hm; simp [h, Part.isDecoration]
 
-/-- In a faithful diagram every cell is drawn as its unit square in the colour of its mark:
-accent 0 when the cell is marked, the faint ink otherwise. -/
+/-- In a faithful diagram, each cell is drawn as its square (`box`) in the color of its mark
+(`cellInk`). This is accent 0 when the cell is marked, and the faint ink if not. -/
 theorem mem_marked {P : CellPlot} {d : Diagram} (h : P.Faithful d) (c : NumberCell)
     (hc : c ∈ P.cells) :
     { part := .cell c.key 0, shape := .rect (box P.solid c).1 (box P.solid c).2,
@@ -579,7 +601,7 @@ def withinCaps (P : CellPlot) : Bool :=
 def figure (P : CellPlot) : Diagram :=
   Diagram.capped P.withinCaps s!"{P.cells.length} cells: too many to draw" fun _ => P.draw
 
-/-- Within the caps the cells are drawn faithfully by `figure`. -/
+/-- In the caps, `figure` draws the cells faithfully. -/
 theorem builder_faithful (P : CellPlot) (h : P.withinCaps = true) :
     P.Faithful P.figure := by
   unfold figure
@@ -597,10 +619,10 @@ def spiralStep (dir : Nat) (p : Int × Int) : Int × Int :=
   | 2 => (p.1 - 1, p.2)
   | _ => (p.1, p.2 - 1)
 
-/-- The next `n` points of the square spiral after `p`: going `dir`, `k` steps taken of a run of
-`run` steps, the run the first (`second = false`) or the second of its length; after two runs of
-a length the next is one longer, and each run turns left. Structural in `n`, so that the kernel
-can evaluate it. -/
+/-- The next `n` points of the square spiral after `p`. The spiral goes in the direction `dir`.
+`k` steps of a run of `run` steps are done. The run is the first (`second = false`) or the second
+of its length. After two runs of a length, the next run is one longer, and each run turns left.
+The function is structural in `n`, so that the kernel can evaluate it. -/
 def spiralFrom : Nat → Int × Int → (run k dir : Nat) → (second : Bool) → List (Int × Int)
   | 0, _, _, _, _, _ => []
   | n + 1, p, run, k, dir, second =>

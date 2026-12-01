@@ -150,16 +150,16 @@ def drawPrecision : Nat := 64
 /-- Values that denote real numbers, with rational enclosures. `ball a k` holds the value of `a`.
 In a lawful instance, it has a radius between `0` and `2⁻ᵏ`. -/
 class RealValue (α : Type) where
-  /-- A ball holding the value, of radius at most `2⁻ᵏ`. -/
+  /-- A ball that holds the value, of radius at most `2⁻ᵏ`. -/
   ball : α → Nat → RatBall
 
 /-- Values that denote points of the plane (complex numbers), with rational enclosures of their
 coordinates. `re a k` and `im a k` hold the abscissa (real part) and the ordinate (imaginary
 part). In a lawful instance, they have radii between `0` and `2⁻ᵏ`. -/
 class PlanePoint (α : Type) where
-  /-- A ball holding the abscissa (real part), of radius at most `2⁻ᵏ`. -/
+  /-- A ball that holds the abscissa (real part), of radius at most `2⁻ᵏ`. -/
   re : α → Nat → RatBall
-  /-- A ball holding the ordinate (imaginary part), of radius at most `2⁻ᵏ`. -/
+  /-- A ball that holds the ordinate (imaginary part), of radius at most `2⁻ᵏ`. -/
   im : α → Nat → RatBall
 
 /-- The laws of a `RealValue` that can be stated without real numbers: every radius is between

@@ -7,32 +7,36 @@ import PILean.Diagram.Basic
 /-!
 # Lattices in the plane
 
-A `PlaneLattice` is the lattice `ℤω₁ + ℤω₂` of two rational vectors (a lattice of the complex
-plane, `ω₁` and `ω₂` read as complex numbers) with a window, a closed box. It is drawn as a dot at
-each lattice point in the window, in accent 1 where a predicate on the coefficients marks it (the
-Gaussian primes among the Gaussian integers, say), the fundamental parallelogram
-`0, ω₁, ω₁ + ω₂, ω₂`, and the two axes.
+A `PlaneLattice` is the lattice `ℤω₁ + ℤω₂` of two rational vectors, with a window that is a
+closed box. It is a lattice of the complex plane, with `ω₁` and `ω₂` read as complex numbers. Its
+drawing has these parts:
 
-The lattice points drawn are `points`: the points `m ω₁ + n ω₂` for the integers `m, n` with
-`|m|, |n| ≤ bound` (in that order, `m` first) that lie in the window. `bound` is computed from the
-window and the inverse of the matrix of `ω₁, ω₂`, so that every lattice point in the window has
-coefficients within it; the package `pilean-mathlib` proves that, so the dots are exactly the
-lattice points in the window.
+* a dot at each lattice point in the window. A dot is in accent 1 where a predicate on the
+  coefficients marks it, for example the Gaussian primes among the Gaussian integers.
+* the fundamental parallelogram `0, ω₁, ω₁ + ω₂, ω₂`
+* the two axes.
 
-`PlaneLattice.Faithful` accounts for every mark: the dots are exactly `points`, each in the ink of
-its mark; the parallelogram and the axes are exactly the builder's; nothing else is drawn.
+The drawn lattice points are `points`. These are the points `m ω₁ + n ω₂` in the window, for the
+integers `m, n` with `|m|, |n| ≤ bound` (in that order, `m` first). `bound` is computed from the
+window and the inverse of the matrix of `ω₁, ω₂`. Thus each lattice point in the window has
+coefficients in that bound. The package `pilean-mathlib` proves this, so the dots are exactly
+the lattice points in the window.
+
+`PlaneLattice.Faithful` accounts for each mark. The dots are exactly `points`, each in the ink of
+its mark. The parallelogram and the axes are exactly those of the builder. Nothing else is
+drawn.
 
 ## Main definitions
 
 * `PlaneLattice`, `PlaneLattice.det`, `PlaneLattice.bound`, `PlaneLattice.candidates`,
   `PlaneLattice.points`, `PlaneLattice.draw`, `PlaneLattice.figure`, `PlaneLattice.Faithful`
-* `Diagram.dots`: the dots a diagram draws, with their parts and inks
+* `Diagram.dots`: the dots that a diagram draws, with their parts and inks
 
 ## Main results
 
 * `PlaneLattice.draw_faithful`, `PlaneLattice.builder_faithful`
-* `PlaneLattice.mem_points`: a point is drawn exactly when it is `m ω₁ + n ω₂` for integers with
-  `|m|, |n| ≤ bound` and lies in the window.
+* `PlaneLattice.mem_points`: a point is drawn exactly when it is in the window and is
+  `m ω₁ + n ω₂` for integers with `|m|, |n| ≤ bound`.
 -/
 
 namespace PILean.Diagram
@@ -71,10 +75,10 @@ def det (Λ : PlaneLattice) : Rat := Λ.w1.1 * Λ.w2.2 - Λ.w1.2 * Λ.w2.1
 /-- The absolute value. -/
 def qabs (q : Rat) : Rat := if q < 0 then -q else q
 
-/-- A bound on the coefficients of the lattice points in the window: with `X`, `Y` the largest
-absolute coordinates of the window, `m = (x ω₂.y - y ω₂.x) / det` and
-`n = (y ω₁.x - x ω₁.y) / det` give `|m| ≤ (|ω₂.y| X + |ω₂.x| Y) / |det|` and likewise `|n|`;
-the bound is the larger, rounded up. -/
+/-- A bound on the coefficients of the lattice points in the window. Let `X` and `Y` be the
+largest absolute coordinates of the window. Then `m = (x ω₂.y - y ω₂.x) / det` gives
+`|m| ≤ (|ω₂.y| X + |ω₂.x| Y) / |det|`. In the same way, `n = (y ω₁.x - x ω₁.y) / det` gives a
+bound on `|n|`. The result is the larger bound, rounded up. -/
 def bound (Λ : PlaneLattice) : Nat :=
   let X := max (qabs Λ.lo.1) (qabs Λ.hi.1)
   let Y := max (qabs Λ.lo.2) (qabs Λ.hi.2)
@@ -111,9 +115,9 @@ def pointMarks (Λ : PlaneLattice) : List Mark :=
   Λ.points.zipIdx.map fun ((m, n), i) =>
     { part := .vertex i, shape := .dot (Λ.at_ m n), ink := Λ.pointInk m n }
 
-/-- The decorations with their inks: the real axis (`axis 0`) and the imaginary axis (`axis 1`)
-across the window, faint, and the fundamental parallelogram `0, ω₁, ω₁ + ω₂, ω₂` (`note 0`) in
-accent 0. -/
+/-- The decorations with their inks. These are the real axis (`axis 0`) and the imaginary axis
+(`axis 1`) across the window, faint. Also, the fundamental parallelogram
+`0, ω₁, ω₁ + ω₂, ω₂` (`note 0`) in accent 0. -/
 def decorations (Λ : PlaneLattice) : List (Part × Shape × Ink) :=
   let o : QPoint := (0, 0)
   let w12 : QPoint := (Λ.w1.1 + Λ.w2.1, Λ.w1.2 + Λ.w2.2)
@@ -129,9 +133,9 @@ def decorationMarks (Λ : PlaneLattice) : List Mark :=
 def draw (Λ : PlaneLattice) : Diagram where
   marks := Λ.decorationMarks ++ Λ.pointMarks
 
-/-- The diagram draws the lattice faithfully: its dots are exactly the drawn points, at their
-exact positions, each in accent 1 exactly when marked (`Diagram.dots`); its decorations are
-exactly the axes and the parallelogram; there is nothing else. -/
+/-- The diagram draws the lattice faithfully. Its dots are exactly the drawn points, at their
+exact positions, each in accent 1 exactly when marked (`Diagram.dots`). Its decorations are
+exactly the axes and the parallelogram. There is nothing else. -/
 def Faithful (Λ : PlaneLattice) (d : Diagram) : Prop :=
   d.dots = Λ.points.zipIdx.map (fun ((m, n), i) => (i, Λ.at_ m n, Λ.pointInk m n)) ∧
     d.marksWhere Part.isVertex = Λ.pointMarks ∧
@@ -181,8 +185,8 @@ theorem draw_faithful (Λ : PlaneLattice) : Λ.Faithful Λ.draw := by
     · rcases hD hm with h | h | h <;> simp [h, Part.isDecoration]
     · obtain ⟨i, h⟩ := hP hm; simp [h, Part.isVertex]
 
-/-- A pair of coefficients is drawn exactly when both are within `bound` and its point is in
-the window. -/
+/-- A pair of coefficients is drawn exactly when the two coefficients are at most `bound` in
+absolute value and its point is in the window. -/
 theorem mem_points (Λ : PlaneLattice) (m n : Int) :
     (m, n) ∈ Λ.points ↔ m.natAbs ≤ Λ.bound ∧ n.natAbs ≤ Λ.bound ∧ Λ.inWindow (Λ.at_ m n) = true := by
   have hr : ∀ x : Int, (∃ a, a ∈ List.range (2 * Λ.bound + 1) ∧ (a : Int) - Λ.bound = x) ↔
@@ -207,7 +211,7 @@ def figure (Λ : PlaneLattice) : Diagram :=
   Diagram.capped (Λ.det ≠ 0 && (2 * Λ.bound + 1) * (2 * Λ.bound + 1) ≤ maxCandidates)
     "dependent periods, or too many points to draw" fun _ => { Λ.draw with width := 360 }
 
-/-- Within the cap the lattice is drawn faithfully by `figure`. -/
+/-- In the cap, `figure` draws the lattice faithfully. -/
 theorem builder_faithful (Λ : PlaneLattice)
     (h : (Λ.det ≠ 0 && (2 * Λ.bound + 1) * (2 * Λ.bound + 1) ≤ maxCandidates) = true) :
     Λ.Faithful Λ.figure := by

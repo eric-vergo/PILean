@@ -9,35 +9,41 @@ import PILean.Graph.Spec
 # Finite graphs and digraphs
 
 A `FinGraph` is an adjacency relation on `Fin n`, directed or not, with names for the vertices.
-It is drawn at exact positions (`Layout`: on a circle, on a grid, or given) as a `Diagram`, or
-with the layered layout of `PILean.Graph` (`FinGraph.toGraph`).
+It is drawn at exact positions (`Layout`: on a circle, on a grid, or given) as a `Diagram`. It
+can also be drawn with the layered layout of `PILean.Graph` (`FinGraph.toGraph`).
 
-The edges drawn are `edgePairs`: for a directed graph every pair `(i, j)` with `adj i j`, a loop
-`(i, i)` included; for an undirected one every pair `(i, j)` with `i ≤ j` and `adj i j` or
-`adj j i`, so each edge of a symmetric relation once. A loop is drawn as a circle through its
-vertex.
+The drawn edges are `edgePairs`:
+
+* For a directed graph, these are all pairs `(i, j)` with `adj i j`, with a loop `(i, i)`
+  included.
+* For an undirected graph, these are all pairs `(i, j)` with `i ≤ j` and `adj i j` or `adj j i`.
+  Thus each edge of a symmetric relation occurs one time.
+
+A loop is drawn as a circle through its vertex.
 
 ## Main definitions
 
 * `FinGraph`, `FinGraph.drawn`, `FinGraph.edgePairs`, `FinGraph.label`
 * `circlePoint`, `Layout.circular`, `Layout.grid`: exact layouts
 * `FinGraph.draw`, `FinGraph.figure`, `FinGraph.Faithful`, `FinGraph.toGraph`
-* `FinGraph.maxVertices`: the cap on the vertices a figure draws
+* `FinGraph.maxVertices`: the cap on the vertices that a figure draws
 
 ## Main results
 
 * `FinGraph.mem_edgePairs`: a pair is drawn exactly when its two vertices exist and are adjacent
-  (in the sense of `drawn`); `edgePairs_nodup`: each once.
+  (in the sense of `drawn`). `edgePairs_nodup`: each pair occurs one time.
 * `FinGraph.draw_faithful`, `FinGraph.builder_faithful`: the diagram draws exactly the edges
-  `edgePairs`, in order, and the vertices `0, …, n - 1`, each mark where the layout puts its part.
+  `edgePairs`, in order, and the vertices `0, …, n - 1`. Each mark is where the layout puts its
+  part.
 * `FinGraph.toGraph_layout_edges`: the layered layout has one route for each pair of
   `edgePairs`, in order.
 -/
 
 namespace PILean.Diagram
 
-/-- A finite graph on the vertices `0, …, n - 1`: an adjacency relation, whether it is directed,
-and the vertices' names (vertex `i` is named `names[i]`, or its number when there is none). -/
+/-- A finite graph on the vertices `0, …, n - 1`. It has an adjacency relation, a flag that tells
+if it is directed, and the names of the vertices. Vertex `i` is named `names[i]`, or its number
+when there is no name. -/
 structure FinGraph where
   /-- The number of vertices. -/
   n : Nat
@@ -50,9 +56,9 @@ structure FinGraph where
   arrowheads : Bool := true
   /-- The vertices' names. -/
   names : Array String := #[]
-  /-- The marked vertices (`marked[i]`; none when empty): a marked vertex's dot is drawn in
-  accent 1, so that a picture can single out the elements with a property (the normal subgroups
-  among the subgroups, say). -/
+  /-- The marked vertices (`marked[i]`, none when empty). The dot of a marked vertex is drawn in
+  accent 1. Thus a picture can show the elements with a property, for example the normal
+  subgroups among the subgroups. -/
   marked : Array Bool := #[]
 
 /-- The exact positions of the vertices: vertex `i` at `pos i`. -/
@@ -62,16 +68,16 @@ structure Layout where
   /-- The radius of a loop's circle. -/
   loop : Rat := 1 / 8
 
-/-- The centre of the circle of a loop at `p` with radius `r`: straight above `p`, so the circle
-passes through `p`. -/
+/-- The center of the circle of a loop at `p` with radius `r`. It is straight above `p`, so the
+circle goes through `p`. -/
 def loopCentre (p : QPoint) (r : Rat) : QPoint := (p.1, p.2 + r)
 
 /-- A point of the unit circle with rational coordinates near the angle `θ` (radians,
-counterclockwise from the `x` axis): the rational parametrisation
-`((1 - t²) / (1 + t²), 2t / (1 + t²))` at `t`, the tangent of a quarter of the angle's remainder
-by quarter turns rounded to a multiple of `10⁻⁶`, turned by those quarter turns exactly. The
-point is on the unit circle exactly; its angle is `θ` up to the rounding, computed in floating
-point. -/
+counterclockwise from the `x` axis). It uses the rational parametrization
+`((1 - t²) / (1 + t²), 2t / (1 + t²))` at `t`. Here `t` is the tangent of a quarter of the
+remainder of the angle by quarter turns, rounded to a multiple of `10⁻⁶`. The point is then
+turned exactly by those quarter turns. The point is exactly on the unit circle. Its angle is `θ`
+up to the rounding, which is computed in floating point. -/
 def circlePoint (θ : Float) : QPoint :=
   let quarter := 1.5707963267948966
   let k := (θ / quarter).round
@@ -89,8 +95,8 @@ def circlePoint (θ : Float) : QPoint :=
 
 namespace Layout
 
-/-- The `n` vertices on a circle of radius `radius`, vertex 0 at the top and the others
-clockwise at (nearly) equal angles (`circlePoint`), every point exactly on the circle. -/
+/-- The `n` vertices on a circle of radius `radius`, with vertex 0 at the top. The other vertices
+are clockwise at nearly equal angles (`circlePoint`). Each point is exactly on the circle. -/
 def circular (n : Nat) (radius : Rat := 1) : Layout where
   pos i :=
     let θ := 3.141592653589793 / 2 - 2 * 3.141592653589793 * i.toFloat / n.toFloat
@@ -109,8 +115,8 @@ end Layout
 
 namespace FinGraph
 
-/-- The most vertices `figure` draws; a larger graph is drawn as nothing but a note. The work of
-`edgePairs` is the square of the number of vertices. -/
+/-- The largest number of vertices that `figure` draws. A larger graph is drawn as only a note.
+The work of `edgePairs` is the square of the number of vertices. -/
 def maxVertices : Nat := 256
 
 /-- The name of vertex `i`: `names[i]`, or the number `i` when there is none. -/
@@ -119,8 +125,8 @@ def label (g : FinGraph) (i : Nat) : String := g.names.getD i (toString i)
 /-- The ink of vertex `i`'s dot: accent 1 when it is marked, the ink otherwise. -/
 def dotInk (g : FinGraph) (i : Nat) : Ink := if g.marked.getD i false then .accent 1 else .ink
 
-/-- Whether the pair `(i, j)` is drawn as an edge: `adj i j` for a directed graph; for an
-undirected one, `i ≤ j` and `adj i j` or `adj j i`. -/
+/-- Whether the pair `(i, j)` is drawn as an edge. For a directed graph, this is `adj i j`. For
+an undirected graph, this is `i ≤ j` and `adj i j` or `adj j i`. -/
 def drawn (g : FinGraph) (i j : Fin g.n) : Bool :=
   if g.directed then g.adj i j else decide (i ≤ j) && (g.adj i j || g.adj j i)
 
@@ -155,9 +161,14 @@ def edgeMark (g : FinGraph) (L : Layout) (e : Nat × Nat) : Mark :=
       else if g.directed && g.arrowheads then .arrow (L.pos e.1) (L.pos e.2)
       else .segment (L.pos e.1) (L.pos e.2) }
 
-/-- Whether a mark is placed where the layout puts its part: a vertex's dot at its position in
-its ink (`dotInk`: accent 1 exactly for a marked vertex) and its name there in the ink, an
-edge's shape and ink as `edgeMark` makes them. A mark of any other part is refused. -/
+/-- Whether a mark is placed where the layout puts its part. These are the conditions:
+
+* The dot of a vertex is at its position, in its ink (`dotInk`: accent 1 exactly for a marked
+  vertex).
+* The name of a vertex is at its position, in the ink.
+* The shape and ink of an edge are as `edgeMark` makes them.
+
+A mark of any other part is refused. -/
 def placed (g : FinGraph) (L : Layout) (m : Mark) : Bool :=
   match m.part, m.shape with
   | .vertex i, .dot p => p == L.pos i && m.ink == g.dotInk i
@@ -166,9 +177,9 @@ def placed (g : FinGraph) (L : Layout) (m : Mark) : Bool :=
   | .edge i j, s => s == (g.edgeMark L (i, j)).shape && m.ink == (g.edgeMark L (i, j)).ink
   | _, _ => false
 
-/-- The diagram of the graph at the layout `L`: the edges (`edgeMark`, in the order of
-`edgePairs`), then a dot for each vertex (in accent 1 when marked), then each vertex's name beside
-it. -/
+/-- The diagram of the graph at the layout `L`. It has the edges first (`edgeMark`, in the order
+of `edgePairs`). Then it has a dot for each vertex (in accent 1 when marked), then the name of
+each vertex beside it. -/
 def draw (g : FinGraph) (L : Layout) : Diagram where
   marks := g.edgePairs.map (g.edgeMark L) ++
     (List.range g.n).map (fun i => { part := .vertex i, shape := .dot (L.pos i), ink := g.dotInk i }) ++
@@ -179,11 +190,15 @@ def draw (g : FinGraph) (L : Layout) : Diagram where
 def nameTexts (g : FinGraph) (L : Layout) : List (Part × String × QPoint) :=
   (List.range g.n).map fun i => (.vertex i, g.label i, L.pos i)
 
-/-- The diagram draws the graph faithfully at the layout `L`: its edges are exactly `edgePairs`,
-in order; its vertex dots are `0, …, n - 1`, in order; its texts are exactly the vertices' names
-at their positions (`nameTexts`), in order; it has no decoration (`Diagram.decorations`); and
-every mark is placed where `L` puts its part (`placed`), a vertex's dot in accent 1 exactly when
-the vertex is marked. -/
+/-- The diagram draws the graph faithfully at the layout `L`. That is:
+
+* Its edges are exactly `edgePairs`, in order.
+* Its vertex dots are `0, …, n - 1`, in order.
+* Its texts are exactly the names of the vertices at their positions (`nameTexts`), in order.
+* It has no decoration (`Diagram.decorations`).
+* Each mark is placed where `L` puts its part (`placed`). The dot of a vertex is in accent 1
+  exactly when the vertex is marked.
+-/
 def Faithful (g : FinGraph) (L : Layout) (d : Diagram) : Prop :=
   d.edges = g.edgePairs ∧ d.vertices = List.range g.n ∧ d.marks.all (g.placed L) = true ∧
     d.texts = g.nameTexts L ∧ d.decorations = []

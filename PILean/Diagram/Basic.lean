@@ -7,28 +7,31 @@ import PILean.Exact.Plane
 /-!
 # Diagrams: exact drawings of finite mathematical objects
 
-A `Diagram` is a list of `Mark`s, each an exact shape (rational coordinates, `y` up) tagged with
-the `Part` of the object it depicts: vertex `i`, edge `(i, j)`, cell `(i, j)`, the entry of a cell,
-the strand of a value, a set, a step of a path. A diagram is drawn as a plane figure
-(`Diagram.toPlane`): one plane item per mark, in order, built from the mark's exact points by the
-builders of `PILean.Exact.Plane`.
+A `Diagram` is a list of `Mark`s. Each mark is an exact shape (rational coordinates, `y` up)
+tagged with the `Part` of the object that it shows. Examples of parts are vertex `i`, edge
+`(i, j)` and cell `(i, j)`. Other examples are the entry of a cell, the strand of a value, a set,
+and a step of a path.
+A diagram is drawn as a plane figure (`Diagram.toPlane`). This figure has one plane item for each
+mark, in order, built from the exact points of the mark by the builders of `PILean.Exact.Plane`.
 
-The combinatorial kinds (graphs, Hasse diagrams, Young diagrams, permutations, trees, set systems,
-lattice paths) share one pattern, which later kinds follow too:
+The combinatorial kinds (graphs, Hasse diagrams, Young diagrams, permutations, trees, set
+systems, lattice paths) share one pattern. Later kinds follow it too:
 
-* a plain-data structure, the mathematical content (a relation on `Fin n`, a partition as a list);
-* a pure `layout`, the exact positions;
-* `draw data layout : Diagram` and `figure data := draw data (layout data)`;
-* a decidable predicate `Faithful data layout diagram`, stated by reading the diagram back
-  (`Diagram.edges`, `Diagram.cells`, …) and comparing what it draws with the data: as full lists
-  (every drawn part, in order, against the canonical list of the data's parts) and mark by mark
-  (each mark is placed where the layout puts the part it depicts);
-* `draw_faithful : Faithful data L (draw data L)` for every layout `L`, and `builder_faithful`,
+* a plain-data structure, the mathematical content (a relation on `Fin n`, a partition as a
+  list)
+* a pure `layout`, the exact positions
+* `draw data layout : Diagram` and `figure data := draw data (layout data)`
+* a decidable predicate `Faithful data layout diagram`. It reads the diagram back
+  (`Diagram.edges`, `Diagram.cells`, …) and compares what it draws with the data. It compares
+  full lists: each drawn part, in order, against the canonical list of the parts of the data. It
+  also compares mark by mark: each mark is placed where the layout puts the part that it shows.
+* `draw_faithful : Faithful data L (draw data L)` for each layout `L`, and `builder_faithful`,
   its instance for `layout`.
 
-So a theorem about a kind is a theorem about the exact marks of the figure. What happens after
-them (the conversion of rationals to floating point, the fitting of the frame, text, the
-rasteriser, colours and style) is the tested code of plane figures, and no theorem speaks of it.
+Thus a theorem about a kind is a theorem about the exact marks of the figure. The steps after the
+marks are the tested code of plane figures, and no theorem is about them. These steps are the
+conversion of rationals to floating point, the fitting of the frame, text, the rasterizer, colors
+and style.
 
 ## Main definitions
 
@@ -36,12 +39,12 @@ rasteriser, colours and style) is the tested code of plane figures, and no theor
 * `Diagram.edges`, `Diagram.vertices`, `Diagram.cells`, `Diagram.entries`, `Diagram.steps`:
   read-backs
 * `Mark.toItem`, `Mark.toItemIn`, `Diagram.toPlane`: the drawing as a plane figure
-* `circlesThrough`, `axesThrough`: the incidences a dot records
-* `maxMarks`: the most marks a diagram is drawn with
+* `circlesThrough`, `axesThrough`: the incidences that a dot records
+* `maxMarks`: the largest number of marks that a diagram is drawn with
 
 ## Main results
 
-* `Diagram.toPlane_items`: the plane figure's items are the marks' items, in order.
+* `Diagram.toPlane_items`: the items of the plane figure are the items of the marks, in order.
 -/
 
 namespace PILean.Diagram
@@ -69,8 +72,8 @@ inductive Part where
   | member (x mask : Nat)
   /-- Step `k` of a path. -/
   | step (k : Nat)
-  /-- Arrow `k` of a diagram, from object `i` to object `j` (several arrows may join the same two
-  objects, and an arrow may be a loop, `i = j`). -/
+  /-- Arrow `k` of a diagram, from object `i` to object `j`. More than one arrow can join the same
+  two objects, and an arrow can be a loop, `i = j`. -/
   | arrow (k i j : Nat)
   /-- The 2-cell `k` of a diagram: a double arrow between two arrows. -/
   | twoCell (k : Nat)
@@ -80,8 +83,9 @@ inductive Part where
   | datum (k n : Nat)
   /-- The plotted curve `j` (a comparison curve). -/
   | curve (j : Nat)
-  /-- Axis `k` of a plot or of the plane (`0` horizontal, `1` vertical): a line that depicts no
-  part of the object, named so that a point drawn on it can record that it is (`Mark.toItemIn`). -/
+  /-- Axis `k` of a plot or of the plane (`0` horizontal, `1` vertical). It is a line that shows no
+  part of the object. It has a name, so that a point drawn on it can record this incidence
+  (`Mark.toItemIn`). -/
   | axis (k : Nat)
   /-- An annotation (a title, an axis name): text that depicts no part of the object. -/
   | note (k : Nat)
@@ -91,7 +95,7 @@ inductive Part where
 
 /-- Which side of its point a text stands on. -/
 inductive Side where
-  /-- Centred on the point. -/
+  /-- Centered on the point. -/
   | center
   /-- Above. -/
   | above
@@ -142,24 +146,24 @@ inductive Shape where
   | dot (p : QPoint)
   /-- The segment from `p` to `q`. -/
   | segment (p q : QPoint)
-  /-- The segment from `p` to `q` with an arrowhead towards `q` (the drawing stops short of `q`
-  by the diagram's `arrowGap`, so that the head is not hidden under a marker at `q`). -/
+  /-- The segment from `p` to `q` with an arrowhead toward `q`. The drawing stops short of `q` by
+  the `arrowGap` of the diagram, so that the head is not hidden under a marker at `q`. -/
   | arrow (p q : QPoint)
   /-- The open polyline through the points. -/
   | polyline (ps : List QPoint)
   /-- The closed axis-parallel rectangle with lower-left corner `lo` and upper-right corner
   `hi`. -/
   | rect (lo hi : QPoint)
-  /-- The circle with centre `c` and radius `r`. -/
+  /-- The circle with center `c` and radius `r`. -/
   | circle (c : QPoint) (r : Rat)
   /-- The text `s` at `p`, on the side `side` of it. -/
   | text (s : String) (p : QPoint) (side : Side)
-  /-- The open polyline through the points, drawn with the stroke `stroke`: the body of an arrow
-  of a diagram (its tip and tail are other shapes of the same part). -/
+  /-- The open polyline through the points, drawn with the stroke `stroke`. It is the body of an
+  arrow of a diagram. The tip and the tail of the arrow are other shapes of the same part. -/
   | path (ps : List QPoint) (stroke : Stroke)
   deriving DecidableEq, Repr, Inhabited
 
-/-- How a mark is coloured, by the house style's roles (`Style.plane`). -/
+/-- How a mark is colored, by the roles of the house style (`Style.plane`). -/
 inductive Ink where
   /-- The ink. -/
   | ink
@@ -169,15 +173,15 @@ inductive Ink where
   | accent (k : Nat)
   /-- Accent `k` with a tinted inside (a rectangle or circle). -/
   | tint (k : Nat)
-  /-- Colour `k` of the twelve series colours (`seriesRole`), with a tinted inside when
-  `tinted`: a colour per element of a group, per generator, per residue. -/
+  /-- Color `k` of the twelve series colors (`seriesRole`), with a tinted inside when `tinted`.
+  Examples are a color for each element of a group, for each generator, or for each residue. -/
   | series (k : Nat) (tinted : Bool)
   /-- Accent `k` with an opaque inside: a marked cell of a grid without text (a prime of an Ulam
   spiral). -/
   | solid (k : Nat)
   deriving DecidableEq, Repr, Inhabited
 
-/-- Whether an ink is one of the series colours. -/
+/-- Whether an ink is one of the series colors. -/
 def Ink.isSeries : Ink → Bool
   | .series .. => true
   | _ => false
@@ -188,7 +192,7 @@ structure Mark where
   part : Part
   /-- Its shape, in exact coordinates. -/
   shape : Shape
-  /-- Its colour role. -/
+  /-- Its color role. -/
   ink : Ink := .ink
   deriving DecidableEq, Repr, Inhabited
 
@@ -202,19 +206,19 @@ structure Diagram where
   description : String := ""
   /-- The page width in pixels. -/
   width : Float := 360
-  /-- The style (light by default; `Style.dark` for the dark rendition). -/
+  /-- The style. It is light by default, and `Style.dark` gives the dark rendition. -/
   style : Style := {}
   /-- The world length by which an arrow stops short of its head's point. -/
   arrowGap : Float := 0.12
   /-- A second, narrower width for small screens. -/
   narrowWidth : Option Float := none
-  /-- The radius in pixels of the markers of its dots, when not the style's (`markerRadius`): a
-  plot of many points draws them smaller, so that neighbours stay apart. -/
+  /-- The radius in pixels of the markers of its dots, when it is not the radius of the style
+  (`markerRadius`). A plot of many points draws them smaller, so that neighbors stay apart. -/
   dotRadius : Option Float := none
   deriving Inhabited
 
-/-- The most marks a diagram is drawn with: the builders of the kinds refuse data whose drawing
-would have more (each kind states its own cap on the data, below this). -/
+/-- The largest number of marks that a diagram is drawn with. The builders of the kinds refuse
+data whose drawing has more marks. Each kind states its own cap on the data, below this one. -/
 def maxMarks : Nat := 20000
 
 /-- Mapping every element to nothing leaves nothing (a lemma for the read-backs). -/
@@ -222,11 +226,11 @@ def maxMarks : Nat := 20000
     l.filterMap (fun _ => (none : Option β)) = [] := by
   induction l <;> simp_all
 
-/-- Keeping every element keeps the list (a lemma for `Diagram.marksWhere`). -/
+/-- A filter that keeps each element gives the list (a lemma for `Diagram.marksWhere`). -/
 @[simp] theorem filter_const_true {α : Type} (l : List α) : l.filter (fun _ => true) = l := by
   induction l <;> simp_all
 
-/-- Keeping no element leaves nothing (a lemma for `Diagram.marksWhere`). -/
+/-- A filter that keeps no element gives the empty list (a lemma for `Diagram.marksWhere`). -/
 @[simp] theorem filter_const_false {α : Type} (l : List α) : l.filter (fun _ => false) = [] := by
   induction l <;> simp_all
 
@@ -267,10 +271,11 @@ def steps (d : Diagram) : List (Nat × QPoint × QPoint) :=
     | .step k, .segment p q => some (k, p, q)
     | _, _ => none
 
-/-- The decorations the diagram draws: `(part, shape)` for each mark whose part is a `guide` or a
-`note` or an `axis` (a part that depicts nothing of the object), in order. Every kind's `Faithful`
-requires the marks of these parts to be exactly the builder's (`marksWhere Part.isDecoration`),
-so that nothing is drawn under a decoration's part. -/
+/-- The decorations that the diagram draws, in order. These are the pairs `(part, shape)` for
+each mark whose part is a `guide`, a `note` or an `axis`. Such a part shows nothing of the
+object. The `Faithful` of each kind makes the marks of these parts exactly those of the
+builder (`marksWhere Part.isDecoration`). Thus nothing is drawn under the part of a decoration.
+-/
 def decorations (d : Diagram) : List (Part × Shape) :=
   d.marks.filterMap fun m => match m.part with
     | .guide => some (m.part, m.shape)
@@ -278,9 +283,9 @@ def decorations (d : Diagram) : List (Part × Shape) :=
     | .note _ => some (m.part, m.shape)
     | _ => none
 
-/-- The arrows the diagram draws: `(k, i, j)` for each mark of the part `arrow k i j` that is a
-path (the body of the arrow; its tips, tail and label are other marks of the same part), in
-order. -/
+/-- The arrows that the diagram draws, in order. These are the triples `(k, i, j)` for each mark
+of the part `arrow k i j` that is a path. The path is the body of the arrow. Its tips, tail and
+label are other marks of the same part. -/
 def arrows (d : Diagram) : List (Nat × Nat × Nat) :=
   d.marks.filterMap fun m => match m.part, m.shape with
     | .arrow k i j, .path _ _ => some (k, i, j)
@@ -374,8 +379,8 @@ def Part.title : Part → String
   | .note _ => ""
   | .guide => ""
 
-/-- The point `q` moved `gap` towards `p` (in floating point; `q` itself when the two are closer
-than twice `gap`). -/
+/-- The point `q` moved `gap` toward `p`, in floating point. When the two points are nearer than
+twice `gap`, the result is `q` itself. -/
 def shortened (p q : QPoint) (gap : Float) : Point :=
   let a := Exact.PlanePoint.toPoint p
   let b := Exact.PlanePoint.toPoint q
@@ -388,8 +393,8 @@ def shortened (p q : QPoint) (gap : Float) : Point :=
 def offsetPolyline (ps : List QPoint) (off : Point) : Item :=
   Plane.polyline ((ps.map fun p => Exact.PlanePoint.toPoint p + off).toArray)
 
-/-- The item of a path: a polyline, dashed, or two polylines `gap` apart (moved each way by half
-the gap across the line from the first point to the last). -/
+/-- The item of a path. It is a polyline, a dashed polyline, or two polylines `gap` apart. Each
+of the two is moved by half the gap across the line from the first point to the last. -/
 def Stroke.toItem (ps : List QPoint) : Stroke → Item
   | .solid => Exact.polyline ps
   | .dashed => (Exact.polyline ps).dashed #[6, 4]
@@ -400,8 +405,9 @@ def Stroke.toItem (ps : List QPoint) : Stroke → Item
     let h := Exact.toFloat gap / 2
     Plane.group #[offsetPolyline ps (h * n), offsetPolyline ps ((-h) * n)]
 
-/-- The plane item of a shape, before its ink: the builders of `PILean.Exact.Plane` applied to
-the exact points (a rectangle as the polygon of its four corners, counterclockwise from `lo`). -/
+/-- The plane item of a shape, before its ink. The builders of `PILean.Exact.Plane` are applied
+to the exact points. A rectangle is the polygon of its four corners, counterclockwise from `lo`.
+-/
 def Shape.toItem (gap : Float) : Shape → Item
   | .dot p => Exact.point p
   | .segment p q => Exact.segment p q
@@ -412,12 +418,12 @@ def Shape.toItem (gap : Float) : Shape → Item
   | .text s p side => Exact.label s p side.toPlacement
   | .path ps st => st.toItem ps
 
-/-- The opacity of the inside of a cell tinted in a series colour (stronger than the house tint,
-so that a table's colours tell its elements apart). -/
+/-- The opacity of the inside of a cell tinted in a series color. It is stronger than the house
+tint, so that the colors of a table tell its elements apart. -/
 def seriesFillOpacity : Float := 0.3
 
-/-- The item with the ink's colour role: accents and the faint ink as tones, a tint as an accent
-with a tinted inside. -/
+/-- The item with the color role of the ink. Accents and the faint ink are tones, and a tint is an
+accent with a tinted inside. -/
 def Ink.apply : Ink → Item → Item
   | .ink, it => it
   | .faint, it => it.faint
@@ -428,15 +434,15 @@ def Ink.apply : Ink → Item → Item
     ((it.role s!"series-{k % 12}").filled).fillOpacity seriesFillOpacity
   | .solid k, it => ((it.accent k).filled).fillOpacity 1
 
-/-- Series colour `k` (of twelve): a hue of the OKLCH circle, the twelve hues `30°` apart and
-taken in steps of `150°` so that consecutive colours differ most, darker on light surfaces and
-lighter on dark ones. -/
+/-- Series color `k` (of twelve): a hue of the OKLCH circle. The twelve hues are `30°` apart and
+are taken in steps of `150°`, so that consecutive colors differ most. They are darker on light
+surfaces and lighter on dark surfaces. -/
 def seriesRole (k : Nat) : PlaneRole :=
   let h := ((k % 12) * 5 % 12).toFloat * 30 + 15
   { name := s!"series-{k % 12}", light := Rgba.ofOkLch ⟨0.5, 0.13, h⟩,
     dark := Rgba.ofOkLch ⟨0.76, 0.12, h⟩ }
 
-/-- The style with the twelve series colours among its plane roles. -/
+/-- The style with the twelve series colors among its plane roles. -/
 def withSeriesRoles (st : Style) : Style :=
   { st with plane := { st.plane with roles := st.plane.roles ++ (List.range 12).toArray.map seriesRole } }
 
@@ -449,8 +455,9 @@ def circlesThrough (marks : List Mark) (p : QPoint) : List String :=
       then some m.part.title else none
     | _ => none
 
-/-- The titles of the axes among `marks` that pass exactly through `p`: segments of a part
-`axis k` with `p` on them (collinear, between the ends, in rational arithmetic). -/
+/-- The titles of the axes among `marks` that go exactly through `p`. These are the segments of a
+part `axis k` with `p` on them. That is, `p` is collinear and between the ends, in rational
+arithmetic. -/
 def axesThrough (marks : List Mark) (p : QPoint) : List String :=
   marks.filterMap fun m => match m.part, m.shape with
     | .axis _, .segment a b =>
@@ -460,16 +467,16 @@ def axesThrough (marks : List Mark) (p : QPoint) : List String :=
       if cross = 0 && 0 ≤ dot && dot ≤ len then some m.part.title else none
     | _, _ => none
 
-/-- The plane item of a mark: its shape's item in its ink, named by its part (`Part.title`); a dot
-records that it is on each of the `onCircles` (by title), which the layout checks of plane figures
-require of a point drawn on a curve. -/
+/-- The plane item of a mark: the item of its shape in its ink, named by its part
+(`Part.title`). A dot records that it is on each of the `onCircles` (by title). The layout checks
+of plane figures require this of a point drawn on a curve. -/
 def Mark.toItem (gap : Float) (m : Mark) (onCircles : List String := []) : Item :=
   let it := m.ink.apply (m.shape.toItem gap)
   let it := onCircles.foldl (fun it t => it.incident .on t) it
   if m.part.title.isEmpty then it else it.named m.part.title
 
-/-- The plane item of the mark `m` of the diagram's `marks`: a dot records the circles and the
-axes of the diagram it lies on exactly (`circlesThrough`, `axesThrough`). -/
+/-- The plane item of the mark `m` of the `marks` of the diagram. A dot records the circles and
+the axes of the diagram that it is exactly on (`circlesThrough`, `axesThrough`). -/
 def Mark.toItemIn (gap : Float) (marks : List Mark) (m : Mark) : Item :=
   match m.shape with
   | .dot p => m.toItem gap (circlesThrough marks p ++ axesThrough marks p)
@@ -497,13 +504,13 @@ theorem toPlane_items (d : Diagram) :
     d.toPlane.items = (d.marks.map fun m => d.sized m (Mark.toItemIn d.arrowGap d.marks m)).toArray :=
   rfl
 
-/-- The diagram `d ()` when `ok`, otherwise a diagram with the note `what` only: how a builder
-refuses data beyond its caps, so that the work on hostile input stays bounded. The diagram is a
-function of `Unit` so that it is not computed when `ok` is false. -/
+/-- The diagram `d ()` when `ok`, or else a diagram with only the note `what`. This is how a
+builder refuses data beyond its caps, so that the work on hostile input stays bounded. The
+diagram is a function of `Unit`, so that it is not computed when `ok` is false. -/
 def capped (ok : Bool) (what : String) (d : Unit → Diagram) : Diagram :=
   if ok then d () else { marks := [{ part := .note 0, shape := .text what (0, 0) .center }] }
 
-/-- Within its caps a builder draws the diagram itself. -/
+/-- In its caps, a builder draws the diagram itself. -/
 theorem capped_of {ok : Bool} (h : ok = true) (what : String) (d : Unit → Diagram) :
     capped ok what d = d () := by
   simp [capped, h]

@@ -7,15 +7,16 @@ import PILean.Diagram.CommDiagram
 /-!
 # Quivers and dimension vectors
 
-A `FinQuiver` is a finite set of vertices and a list of arrows between them: several arrows may
-join the same two vertices, and an arrow may be a loop. It is drawn as a `CommDiagram`
-(`FinQuiver.toCommDiagram`): arrows joining the same two vertices stand side by side, loops at
-one vertex grow in size, and each arrow carries its name. With a dimension vector (the dimensions
-of the spaces of a representation), vertex `i` is labelled by its dimension instead of its name.
+A `FinQuiver` is a finite set of vertices and a list of arrows between them. More than one arrow
+can join the same two vertices, and an arrow can be a loop. It is drawn as a `CommDiagram`
+(`FinQuiver.toCommDiagram`). Arrows that join the same two vertices are side by side, loops at
+one vertex increase in size, and each arrow carries its name. With a dimension vector (the
+dimensions of the spaces of a representation), the label of vertex `i` is its dimension instead
+of its name.
 
-Its faithfulness is that of `CommDiagram`: the drawn arrows are exactly the quiver's arrows with
-their sources and targets, in order, and the texts exactly the vertex labels and arrow names
-(`FinQuiver.Faithful`, `FinQuiver.arrows_figure`).
+Its faithfulness is that of `CommDiagram`. The drawn arrows are exactly the arrows of the quiver
+with their sources and targets, in order. The texts are exactly the vertex labels and arrow
+names (`FinQuiver.Faithful`, `FinQuiver.arrows_figure`).
 
 ## Main definitions
 
@@ -25,7 +26,7 @@ their sources and targets, in order, and the texts exactly the vertex labels and
 ## Main results
 
 * `FinQuiver.draw_faithful`, `FinQuiver.builder_faithful`
-* `FinQuiver.arrows_toCommDiagram`: the arrows of the diagram are the quiver's.
+* `FinQuiver.arrows_toCommDiagram`: the arrows of the diagram are the arrows of the quiver.
 -/
 
 namespace PILean.Diagram
@@ -49,13 +50,13 @@ namespace FinQuiver
 def vertexLabel (Q : FinQuiver) (i : Nat) : String :=
   if Q.dims.isEmpty then Q.vertices.getD i "" else toString (Q.dims.getD i 0)
 
-/-- The number of loops at `v` among the first `k` arrows: the bend that sets loop number `j`
-at a vertex apart from the others (each one larger). -/
+/-- The number of loops at `v` among the first `k` arrows. This is the bend that sets loop
+number `j` at a vertex apart from the others, with each loop larger. -/
 def loopsBefore (Q : FinQuiver) (k v : Nat) : Nat :=
   ((Q.arrows.take k).filter fun (s, t, _) => s = v && t = v).length
 
 /-- The number of arrows among the first `k` that join the same two different vertices as `a`
-(either way), and their number among all the arrows. -/
+(in either direction). Also, their number among all the arrows. -/
 def parallelIndex (Q : FinQuiver) (k : Nat) (a : Nat × Nat × String) : Nat × Nat :=
   let same := fun (b : Nat × Nat × String) =>
     (b.1 = a.1 && b.2.1 = a.2.1) || (b.1 = a.2.1 && b.2.1 = a.1)
@@ -66,9 +67,9 @@ def isLow (Q : FinQuiver) (v : Nat) : Bool :=
   let ys := Q.pos.toList.map (·.2)
   decide ((Q.pos.getD v (0, 0)).2 * ys.length < ys.foldl (· + ·) 0)
 
-/-- The arrow of the diagram for arrow `k`: its ends and name; a loop bent by the number of
-loops before it at its vertex, downwards at a vertex below the mean height; of parallel arrows,
-the later half labelled on their right, so that the labels stand outside. -/
+/-- The arrow of the diagram for arrow `k`, with its ends and name. A loop is bent by the number
+of loops before it at its vertex, and downward at a vertex below the mean height. Of parallel
+arrows, the later half have their labels on their right, so that the labels are outside. -/
 def cdArrow (Q : FinQuiver) (k : Nat) (a : Nat × Nat × String) : CDArrow :=
   let j := Q.loopsBefore k a.1
   let (i, m) := Q.parallelIndex k a
@@ -76,7 +77,7 @@ def cdArrow (Q : FinQuiver) (k : Nat) (a : Nat × Nat × String) : CDArrow :=
     bend := if a.1 = a.2.1 then (if Q.isLow a.1 then -1 - (j : Int) else (j : Int)) else 0,
     swap := a.1 ≠ a.2.1 && 2 * i ≥ m && m > 1 }
 
-/-- The quiver as a diagram: its vertices (labelled by `vertexLabel`) and its arrows. -/
+/-- The quiver as a diagram: its vertices (labeled by `vertexLabel`) and its arrows. -/
 def toCommDiagram (Q : FinQuiver) : CommDiagram where
   objects := ((List.range Q.vertices.size).map Q.vertexLabel).toArray
   pos := Q.pos
@@ -106,7 +107,7 @@ theorem arrows_toCommDiagram (Q : FinQuiver) :
 theorem draw_faithful (Q : FinQuiver) (L : CDLayout) : Q.Faithful L (Q.toCommDiagram.draw L) :=
   Q.toCommDiagram.draw_faithful L
 
-/-- A well-formed quiver within the caps is drawn faithfully by `figure`. -/
+/-- `figure` draws faithfully a well-formed quiver that is in the caps. -/
 theorem builder_faithful (Q : FinQuiver)
     (h : (Q.toCommDiagram.objects.size ≤ CommDiagram.maxObjects &&
       Q.toCommDiagram.arrows.length ≤ CommDiagram.maxArrows &&

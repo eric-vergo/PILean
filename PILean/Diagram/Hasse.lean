@@ -8,15 +8,19 @@ import PILean.Diagram.Graph
 # Hasse diagrams
 
 A `FinPoset` is a relation `le` on `Fin n`, read as an order. Its Hasse diagram draws an edge
-from `i` up to `j` exactly when `j` covers `i` (`covers`: `i < j` and nothing lies strictly
-between), with the elements in layers by height (the length of the longest chain of covers below
-them), the lowest layer at the bottom, and each layer ordered by the mean position of the
-elements it covers (one sweep up from the bottom, ties by number).
+from `i` up to `j` exactly when `j` covers `i`. That is, `i < j` and no element is strictly
+between them (`covers`). The layout of the elements is this:
 
-The diagram is a `FinGraph` (directed, no arrowheads) of the covering relation at the layered
-positions, so the faithfulness of graphs carries over: the drawn edges are exactly the covering
-pairs. For a partial order, the transitive closure of the covering relation is the strict order
-(`transGen_covers_iff`), so the diagram determines the order.
+* The elements are in layers by height, that is, the length of the longest chain of covers below
+  them.
+* The lowest layer is at the bottom.
+* Each layer is ordered by the mean position of the elements that it covers. This is one sweep
+  up from the bottom, with ties broken by number.
+
+The diagram is a `FinGraph` (directed, with no arrowheads) of the covering relation at the
+layered positions. Thus the faithfulness of graphs applies: the drawn edges are exactly the
+covering pairs. For a partial order, the transitive closure of the covering relation is the
+strict order (`transGen_covers_iff`). Thus the diagram determines the order.
 
 ## Main definitions
 
@@ -28,9 +32,9 @@ pairs. For a partial order, the transitive closure of the covering relation is t
 
 * `FinPoset.mem_coverPairs`: a pair is drawn exactly when it is a cover.
 * `FinPoset.draw_faithful`, `FinPoset.builder_faithful`: the drawn edges are `coverPairs`, in
-  order, the vertices `0, …, n - 1`, each mark at the layout's position.
+  order. The vertices are `0, …, n - 1`, and each mark is at the position of the layout.
 * `FinPoset.transGen_covers_iff`: for a partial order, `i < j` exactly when a chain of covers
-  leads from `i` to `j`.
+  goes from `i` to `j`.
 -/
 
 namespace PILean.Diagram
@@ -44,7 +48,7 @@ structure FinPoset where
   le : Fin n → Fin n → Bool
   /-- The elements' names. -/
   names : Array String := #[]
-  /-- The marked elements (`marked[i]`; none when empty), drawn in accent 1. -/
+  /-- The marked elements (`marked[i]`, none when empty), drawn in accent 1. -/
   marked : Array Bool := #[]
 
 namespace FinPoset
@@ -72,9 +76,10 @@ structure IsPartialOrder (P : FinPoset) : Prop where
   /-- Below is transitive. -/
   trans : ∀ i j k, P.le i j = true → P.le j k = true → P.le i k = true
 
-/-- The heights: element `j` at `0` when nothing is covered by it, otherwise one more than the
-highest element it covers, computed by `n` rounds of relaxation over the covering pairs (enough
-for a partial order, whose chains have at most `n` elements). -/
+/-- The heights. Element `j` is at `0` when it covers no element. If not, it is one more than
+the highest element that it covers. The heights are computed by `n` rounds of relaxation over
+the covering pairs. This is enough for a partial order, whose chains have at most `n` elements.
+-/
 def heights (P : FinPoset) : Array Nat := Id.run do
   let pairs := P.coverPairs
   let mut h : Array Nat := Array.replicate P.n 0
@@ -84,9 +89,9 @@ def heights (P : FinPoset) : Array Nat := Id.run do
       if hi > h.getD j 0 then h := h.set! j hi
   return h
 
-/-- The layers: the elements of each height, from height 0 up, each layer ordered by the mean
-horizontal position of the elements it covers in the layers below (ties, and elements covering
-nothing, by number). The positions used are those of `layerPosition`. -/
+/-- The layers: the elements of each height, from height 0 up. Each layer is ordered by the mean
+horizontal position of the elements that it covers in the layers below. Ties, and elements that
+cover nothing, are ordered by number. The positions are those of `layerPosition`. -/
 def layers (P : FinPoset) : Array (Array Nat) := Id.run do
   let h := P.heights
   let top := h.foldl max 0
@@ -141,10 +146,14 @@ theorem mem_coverPairs (P : FinPoset) (i j : Nat) :
 /-- The diagram at the layout `L`. -/
 def draw (P : FinPoset) (L : Layout) : Diagram := P.toFinGraph.draw L
 
-/-- The diagram draws the order faithfully at `L`: it draws the graph of the covering relation
-faithfully (`FinGraph.Faithful`), so its edges are exactly `coverPairs` (`toFinGraph_edgePairs`),
-in order, its vertex dots `0, …, n - 1` (in accent 1 exactly for the marked elements), its texts
-the elements' names, every mark at `L`'s position for its part, and no decoration. -/
+/-- The diagram draws the order faithfully at `L`. That is, it draws the graph of the covering
+relation faithfully (`FinGraph.Faithful`). Thus:
+
+* Its edges are exactly `coverPairs` (`toFinGraph_edgePairs`), in order.
+* Its vertex dots are `0, …, n - 1`, in accent 1 exactly for the marked elements.
+* Its texts are the names of the elements.
+* Each mark is at the position of `L` for its part, and there is no decoration.
+-/
 def Faithful (P : FinPoset) (L : Layout) (d : Diagram) : Prop := P.toFinGraph.Faithful L d
 
 instance (P : FinPoset) (L : Layout) (d : Diagram) : Decidable (P.Faithful L d) :=
@@ -208,8 +217,8 @@ theorem lt_of_covers {i j : Fin P.n} (h : P.covers i j = true) : P.lt i j = true
   simp only [covers, Bool.and_eq_true] at h
   exact h.1
 
-/-- For a partial order, `i < j` exactly when a chain of covers leads from `i` to `j`: the
-transitive closure of the drawn edges is the strict order. -/
+/-- For a partial order, `i < j` exactly when a chain of covers goes from `i` to `j`. That is,
+the transitive closure of the drawn edges is the strict order. -/
 theorem transGen_covers_iff (hP : P.IsPartialOrder) (i j : Fin P.n) :
     Relation.TransGen (fun a b => P.covers a b = true) i j ↔ P.lt i j = true := by
   constructor
