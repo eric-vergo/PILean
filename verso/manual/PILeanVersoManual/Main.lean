@@ -32,8 +32,10 @@ Its own command-line options are taken out before the generator sees the rest:
   building the site: exit status 0 if it holds exactly the render, 1 otherwise;
 * `--strict-figures`: also fail when the written folder has a file the render does not make;
 * `--figure-inline-limit BYTES`: the most bytes of inline SVG one figure may put in the pages;
-* `--figure-code highlight|signatures`: whether the figures' pages show highlighted source (the
-  default; one `lake build +M:highlighted …` with the `lake` of `LAKE`) or signatures only;
+* `--figure-code highlight|required|signatures`: whether the figures' pages show highlighted
+  source (the default; one `lake build +M:highlighted …` with the `lake` of `LAKE`), show it and
+  fail the build when a module's highlighted source cannot be built or read (`required`), or show
+  signatures only;
 * `--figure-lean-links ideil|site|none`: where the links to Lean declarations lead
   (`PILeanVerso.LeanLinks`); `none` by default in this genre (`options.leanLinks`).
 

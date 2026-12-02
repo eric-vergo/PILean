@@ -26,9 +26,10 @@ import PILeanVersoManual.SiteLinks
    SVG figure must pass `PILean.Svg.isInert`; every link must show text (`emptyLinks`), and every
    link into the site must reach its file and the element its fragment names
    (`PILeanVerso.siteLinkProblems`, over all the links of the site); the coverage page must print
-   the counts of step 2; and no page may name a path of the machine it was built on (`machinePaths`:
-   the folders of this build and the home folder, and the usual forms of home and temporary folders
-   on macOS, Linux and Windows).
+   the counts of step 2; no figure's page may show a declaration by its signature only (its
+   highlighted source was missing); and no page may name a path of the machine it was built on
+   (`machinePaths`: the folders of this build and the home folder, and the usual forms of home and
+   temporary folders on macOS, Linux and Windows).
 4. *The whole program of Getting Started.* `FirstProgram/Main.lean`, which the page shows, is run
    with `lean --run` against the core's built library in a scratch folder, and must write its
    four files.
@@ -158,6 +159,7 @@ unsafe def main : IO UInt32 := do
   let mut linked := true
   let mut referred : Std.HashSet String := {}
   let mut coveragePrinted := false
+  let mut highlighted := true
   let coverageText := s!"the {mods} modules of the core had {total} public declarations: \
     {documented} with docstrings, {allowed} on the allow-list, none uncovered."
   for p in pages do
@@ -170,6 +172,10 @@ unsafe def main : IO UInt32 := do
       IO.println s!"  a link without text in {p}: {l}"
     for r in figureRefs t do referred := referred.insert r
     if has t coverageText then coveragePrinted := true
+    -- the sentence a figure's page shows for a declaration without highlighted source
+    if has t "Shown by its signature: the highlighted source of its module" then
+      highlighted := false
+      IO.println s!"  a declaration is shown by its signature only: {p}"
   check clean s!"none of the {pages.size} pages names a path of this machine"
   check linked s!"every link of the {pages.size} pages shows text"
   let (linksChecked, dead) ← PILeanVerso.siteLinkProblems site (all := true)
@@ -183,6 +189,7 @@ unsafe def main : IO UInt32 := do
   check (unknown.isEmpty && unused.isEmpty && referred.size > 0)
     s!"the pages refer to exactly the {listed.size} figure files of the manifest"
   check coveragePrinted "the coverage page prints the counts of the coverage check"
+  check highlighted "every figure's page shows its declarations as highlighted source"
   IO.FS.removeDirAll out
   -- 4. the whole program of Getting Started
   let run : System.FilePath := ".lake" / s!"pilean-manual-program-{← IO.monoNanosNow}"

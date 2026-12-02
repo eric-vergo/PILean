@@ -51,3 +51,4 @@ and its pages and files are inspected. -/
 @[test_driver]
 lean_exe «pilean-verso-manual-test» where
   root := `PILeanVersoManualTest
+  needs := #[«pilean-verso-manual-example»]

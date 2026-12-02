@@ -8,7 +8,9 @@ import PILeanVersoManual
 /-!
 # `pilean-manual`
 
-Generates the manual: `lake exe pilean-manual --output _out`.
+Generates the manual: `lake exe pilean-manual --output _out`. The figures' pages must show their
+highlighted source: a module whose source cannot be highlighted fails the build
+(`--figure-code required`).
 -/
 
 open Verso.Genre.Manual
@@ -19,5 +21,6 @@ open Verso.Genre.Manual
 
 /-- Generates the manual with its figures. -/
 def main (args : List String) : IO UInt32 :=
-  PILeanVerso.Manual.withFigures (%doc PILeanManual) site_figures% args fun doc args =>
+  PILeanVerso.Manual.withFigures (%doc PILeanManual) site_figures%
+      ("--figure-code" :: "required" :: args) fun doc args =>
     manualMain doc (options := args)

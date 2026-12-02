@@ -62,8 +62,12 @@ structure WrapperArgs where
   /-- `--strict-figures`. -/
   strict : Bool := false
   /-- True if the figures' pages show highlighted source (`--figure-code highlight`, the
-  default) or signatures only (`--figure-code signatures`, which runs no `lake build`). -/
+  default, or `required`) or signatures only (`--figure-code signatures`, which runs no
+  `lake build`). -/
   highlight : Bool := true
+  /-- True if a module whose highlighted source cannot be built or read fails the build
+  (`--figure-code required`) instead of being reported as a warning. -/
+  highlightRequired : Bool := false
   /-- The arguments left for the generator. -/
   rest : List String := []
 
@@ -82,9 +86,14 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
     | "--check-figures" :: d :: r => w := { w with checkDir := some d }; rest := r
     | "--strict-figures" :: r => w := { w with strict := true }; rest := r
     | "--figure-allow-unchecked" :: r => w := { w with options.allowUnchecked := true }; rest := r
-    | "--figure-code" :: "highlight" :: r => w := { w with highlight := true }; rest := r
-    | "--figure-code" :: "signatures" :: r => w := { w with highlight := false }; rest := r
-    | "--figure-code" :: m :: _ => throw s!"--figure-code {m}: expected highlight or signatures"
+    | "--figure-code" :: "highlight" :: r =>
+      w := { w with highlight := true, highlightRequired := false }; rest := r
+    | "--figure-code" :: "required" :: r =>
+      w := { w with highlight := true, highlightRequired := true }; rest := r
+    | "--figure-code" :: "signatures" :: r =>
+      w := { w with highlight := false, highlightRequired := false }; rest := r
+    | "--figure-code" :: m :: _ =>
+      throw s!"--figure-code {m}: expected highlight, required or signatures"
     | "--figure-inline-limit" :: n :: r =>
       match n.toNat? with
       | some k => w := { w with options.inlineLimit := k }; rest := r
@@ -308,7 +317,9 @@ folder that differs from a fresh render or misses a file fails, a file left from
 is reported (and fails with `--strict-figures`), and so does a page whose statements differ from
 the render, the written manifest or `pilean-verify` (`checkPages`). `options` are the defaults of
 the command-line options, `ciRun` finds the continuous-integration run. With the link mode `site`,
-a declaration the pages name and the site has no place for is reported as a warning. -/
+a declaration the pages name and the site has no place for is reported as a warning. A module
+whose highlighted source cannot be built or read is reported as a warning, and fails the build
+with `--figure-code required`. -/
 def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigures)
     (args : List String) (generate : Part Manual → List String → IO UInt32)
     (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 := do
@@ -341,8 +352,10 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     if lines.isEmpty then IO.println s!"ok: {site.files.size} figure files match"
     return if lines.isEmpty then 0 else 1
   if w.highlight && !decls.isEmpty then
-    for l in ← prepare (pageModules site decls) do
-      IO.eprintln s!"figures: warning: {escapeControl l}"
+    let problems ← prepare (pageModules site decls)
+    let kind := if w.highlightRequired then "error" else "warning"
+    for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"
+    if w.highlightRequired && !problems.isEmpty then return 1
   let generator := ((← IO.appPath).fileName.getD "").takeWhile
     (fun c => c.isAlphanum || c == '-' || c == '_' || c == '.') |>.toString
   let site := { site with provenance := {

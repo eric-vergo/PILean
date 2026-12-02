@@ -38,8 +38,10 @@ Its own command-line options are taken out before the generator sees the rest:
 * `--figure-allow-unchecked`: build motions that were not checked strictly, for drafts
   (`SiteOptions.allowUnchecked`; by default such a motion fails the build);
 * `--figure-inline-limit BYTES`: the most bytes of inline SVG one figure may put in the pages;
-* `--figure-code highlight|signatures`: whether the figures' pages show highlighted source (the
-  default; one `lake build +M:highlighted …` with the `lake` of `LAKE`) or signatures only;
+* `--figure-code highlight|required|signatures`: whether the figures' pages show highlighted
+  source (the default; one `lake build +M:highlighted …` with the `lake` of `LAKE`), show it and
+  fail the build when a module's highlighted source cannot be built or read (`required`), or show
+  signatures only;
 * `--figure-lean-links ideil|site|none`: where the links to Lean declarations lead
   (`PILeanVerso.LeanLinks`): `ideil` by default (`options.leanLinks`); with `site` the build
   warns about each declaration it finds no place for in the site.

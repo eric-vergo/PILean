@@ -235,6 +235,24 @@ def main (args : List String) : IO UInt32 := do
         (fun w => (w.options.allowUnchecked, w.rest)) == some (true, ["--output", "o"]) &&
       figureFlags { allowUnchecked := true } == #["--figure-allow-unchecked"])
       "--figure-allow-unchecked is taken by the wrapper and repeated in the pages' commands"
+    let codeMode := fun (args : List String) =>
+      (parseWrapperArgs {} args).toOption.map fun w => (w.highlight, w.highlightRequired)
+    check (codeMode [] == some (true, false) &&
+        codeMode ["--figure-code", "required"] == some (true, true) &&
+        codeMode ["--figure-code", "required", "--figure-code", "signatures"] ==
+          some (false, false) &&
+        (parseWrapperArgs {} ["--figure-code", "always"]).toOption.isNone)
+      "--figure-code takes highlight, required or signatures, the last one given"
+    -- with `required`, a highlighted source that cannot be built stops the build
+    let failing ← IO.Process.output
+      { cmd := "./.lake/build/bin/pilean-verso-manual-example",
+        args := #["--figure-code", "required", "--output",
+          (System.FilePath.mk ".lake" / s!"pilean-verso-required-{← IO.monoNanosNow}").toString],
+        env := #[("LAKE", some "false")] }
+    check (failing.exitCode == 1 &&
+        has failing.stderr "figures: error: building the highlighted source failed" &&
+        !has failing.stderr "figures: warning: building the highlighted source")
+      "with --figure-code required a failed build of the highlighted source fails the build"
     -- standing and page data
     let standingOf := fun (n : String) => (table.entries.find? (·.decl == n)).map (·.standing)
     check (standingOf "ManualExample.trianglePlot" ==

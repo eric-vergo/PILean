@@ -263,7 +263,8 @@ The code is read from SubVerso's `highlighted` module facet: the wrapper runs on
 `lake exe` sets), and reads `.lake/build/highlighted/<Module>.json` (a regular file of at most
 64 MiB, for module names whose components are plain). Without `LAKE`, with
 `--figure-code signatures`, or when that build fails, the pages show each declaration's signature
-as Lean prints it and say so, and the build prints a warning.
+as Lean prints it and say so, and the build prints a warning. With `--figure-code required` such a
+failure is an error instead, and the build stops.
 
 Everything a page shows of the project (names, captions, code, paths) is text that the HTML
 writer escapes; the pictures are the site's inert files. A page adds no script: an explorer uses
