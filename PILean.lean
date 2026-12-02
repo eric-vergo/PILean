@@ -87,6 +87,10 @@ import PILean.Raster.Draw
 import PILean.Raster.Blur
 import PILean.Raster.SvgRender
 import PILean.Raster.Proofs
+import PILean.Compositor.Pixel
+import PILean.Compositor.Span
+import PILean.Compositor.Draw
+import PILean.Compositor.Proofs
 import PILean.Trust.Sha256
 import PILean.Trust.Sha256Proofs
 import PILean.Trust.Provenance
@@ -107,6 +111,7 @@ An image library written only in Lean. It has these parts:
 
 * colors, geometry, paths and images
 * a rasterizer with paints and compositing
+* a compositor of display lists into BGRA pixel buffers (`PILean.Compositor`)
 * PNG and SVG output
 * plots, plane figures and graphs
 * diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`).
