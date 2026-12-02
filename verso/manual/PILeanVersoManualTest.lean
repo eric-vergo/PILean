@@ -108,6 +108,39 @@ partial def filesBelow (dir : System.FilePath) (rel : String := "") : IO (Array 
 /-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
+/-- The declarations of the first CSS rule of `css` whose selector ends with `sel`: the text
+between `sel {` and the next `}`. -/
+def cssRule (css sel : String) : String :=
+  match (css.splitOn (sel ++ " {")).drop 1 with
+  | rest :: _ => (rest.splitOn "}").headD ""
+  | [] => ""
+
+/-- The fallback colour (`#rrggbb`) of the custom property `name` in the declarations `decls`. -/
+def fallbackHex (decls name : String) : Option String :=
+  match (decls.splitOn (name ++ ":")).drop 1 with
+  | rest :: _ =>
+    let v := ((rest.splitOn ";").headD "").trimAscii.toString
+    match (v.splitOn "#").drop 1 with
+    | h :: _ => let h := (h.takeWhile Char.isAlphanum).toString
+      if h.length == 6 then some ("#" ++ h) else none
+    | [] => none
+  | [] => none
+
+/-- The relative luminance of the colour `#rrggbb` (WCAG 2). -/
+def luminance (hex : String) : Float :=
+  let digit (c : Char) : Nat :=
+    if c.isDigit then c.toNat - '0'.toNat else c.toLower.toNat - 'a'.toNat + 10
+  let cs := (hex.drop 1).toString.toList
+  let chan (i : Nat) : Float :=
+    let x := (16 * digit (cs.getD i '0') + digit (cs.getD (i + 1) '0')).toFloat / 255
+    if x ≤ 0.03928 then x / 12.92 else Float.pow ((x + 0.055) / 1.055) 2.4
+  0.2126 * chan 0 + 0.7152 * chan 2 + 0.0722 * chan 4
+
+/-- The contrast ratio of two colours `#rrggbb` (WCAG 2). -/
+def contrast (a b : String) : Float :=
+  let (x, y) := (luminance a, luminance b)
+  (max x y + 0.05) / (min x y + 0.05)
+
 /-- True if `t` has an attribute that looks like an inline event handler (` on…=`). -/
 def hasHandler (t : String) : Bool := ((t.splitOn " on").drop 1).any fun rest =>
   let name := (rest.takeWhile Char.isAlpha).toString
@@ -300,6 +333,21 @@ def main (args : List String) : IO UInt32 := do
     check (has numbers "alt=\"A line through the points") "the text alternative is the given one"
     check (has numbers "pilean-figure-has-dark" && has numbers "trianglePlot-dark.svg")
       "a figure has its dark picture"
+    -- The text of a code panel is Verso's text colour (`#dfe2e7` on `#16181d` in its dark
+    -- theme, near black on white in its light one), so the panels and the muted text follow the
+    -- theme in both of the dark rules, at 4.5:1 or more.
+    let themes := [("light", cssRule figureCss ":root", "#1f2328", "#ffffff"),
+      ("dark (data-theme)", cssRule figureCss "html[data-theme=\"dark\"]", "#dfe2e7", "#16181d"),
+      ("dark (system)", cssRule figureCss "html:not([data-theme=\"light\"])", "#dfe2e7",
+        "#16181d")]
+    for (theme, decls, text, page) in themes do
+      let surface := (fallbackHex decls "--pilean-surface").getD text
+      let muted := (fallbackHex decls "--pilean-muted").getD page
+      check (contrast text surface ≥ 4.5 && contrast muted page ≥ 4.5 &&
+          contrast muted surface ≥ 4.5 &&
+          ["--pilean-faint", "--pilean-rule"].all (fallbackHex decls · |>.isSome))
+        s!"in the {theme} theme the code panels and the muted text can be read \
+          ({contrast text surface}, {contrast muted page}, {contrast muted surface})"
     check (has numbers ">Linked theorem<" && !has numbers "Proved by" &&
       has numbers "ManualExample.trianglePoints_spec") "the theorem is named"
     check (has numbers "ManualExample/Figures.lean:") "the source line names the file and line"
