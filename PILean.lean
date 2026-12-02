@@ -90,6 +90,7 @@ import PILean.Raster.Proofs
 import PILean.Compositor.Pixel
 import PILean.Compositor.Span
 import PILean.Compositor.Draw
+import PILean.Compositor.Proofs
 import PILean.Trust.Sha256
 import PILean.Trust.Sha256Proofs
 import PILean.Trust.Provenance

@@ -101,11 +101,11 @@ inductive Prim where
   deriving Inhabited
 
 /-- The property that the pixel `(x, y)` is inside `r`. -/
-def IRect.Contains (r : IRect) (x y : Nat) : Prop :=
+def _root_.PILean.Raster.IRect.Contains (r : IRect) (x y : Nat) : Prop :=
   r.x0 ≤ x ∧ x < r.x1 ∧ r.y0 ≤ y ∧ y < r.y1
 
-instance (r : IRect) (x y : Nat) : Decidable (IRect.Contains r x y) := by
-  unfold IRect.Contains; infer_instance
+instance (r : IRect) (x y : Nat) : Decidable (r.Contains x y) := by
+  unfold PILean.Raster.IRect.Contains; infer_instance
 
 namespace Surface
 
@@ -243,21 +243,20 @@ Only the pixels on either side of the interval compute a distance. -/
   let deep := if dy ≤ hh - max t r then hw - t else if dy ≤ hh - t then hw - max t r else -1
   let middle := hw - max r (hh - dy)
   let (half, k) := if deep ≥ middle then (deep, kIn) else (middle, edgeCoverage edge (dy - hh))
-  -- The interval is the columns `x` with `|x + 1/2 - cx| ≤ half`, as byte offsets in `[o, stop)`.
-  let (oa, ob) :=
+  -- The interval is the columns `x` with `|x + 1/2 - cx| ≤ half`, as byte offsets.
+  let (a, b') :=
     if half < 0 then (stop, stop)
     else
-      let xa := natOfFloat (cx - half - oneHalf).ceil
-      let xb := natOfFloat (cx + half - oneHalf).floor + 1
-      let oa := min stop (max o (o + 4 * (xa - x0)))
-      (oa, min stop (max oa (o + 4 * (xb - x0))))
+      (o + 4 * (natOfFloat (cx - half - oneHalf).ceil - x0),
+        o + 4 * (natOfFloat (cx + half - oneHalf).floor + 1 - x0))
   let px (x : Nat) : Pixel :=
     covered c (edgeCoverage edge (roundedBoxDistance cx cy hw hh r (x.toFloat + oneHalf) py))
-  let b := overSpan px b o oa x0
-  let b := if k == 255 then rectSpan c row oa ob b
+  let edgeSpan (p q : Nat) (b : ByteArray) : ByteArray := overSpan px b p q (x0 + (p - o) / 4)
+  let mid (p q : Nat) (b : ByteArray) : ByteArray :=
+    if k == 255 then rectSpan c row p q b
     else if k == 0 then b
-    else overSpan (fun _ => c.scale k) b oa ob 0
-  overSpan px b ob stop (x0 + (ob - o) / 4)
+    else overSpan (fun _ => c.scale k) b p q 0
+  splitSpan edgeSpan mid edgeSpan o stop a b' b
 
 /-! ### Drawing -/
 

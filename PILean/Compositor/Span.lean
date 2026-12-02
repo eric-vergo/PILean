@@ -27,7 +27,7 @@ first write copy the whole buffer.
 ## Main definitions
 
 * `get4`, `set4`: the pixel at a byte offset.
-* `overPixel`, `overSpan`, `fillSpan`, `forRows`.
+* `overPixel`, `overSpan`, `fillSpan`, `splitSpan`, `forRows`.
 
 The theorems that these loops never write outside their run are in `PILean.Compositor.Proofs`.
 -/
@@ -91,6 +91,14 @@ written when the run does not end inside the buffer. -/
 unless `row` has `len` bytes and the run ends inside the buffer. -/
 @[inline] def fillSpan (row : ByteArray) (buf : ByteArray) (o len : Nat) : ByteArray :=
   if len ≤ row.size ∧ o + len ≤ buf.size then row.copySlice 0 buf o len else buf
+
+/-- The run `[o, stop)` cut in three at the byte offsets `a` and `b`, each clamped into the run:
+`left` draws `[o, a)`, `mid` draws `[a, b)` and `right` draws `[b, stop)`. -/
+@[inline] def splitSpan (left mid right : Nat → Nat → ByteArray → ByteArray) (o stop a b : Nat)
+    (buf : ByteArray) : ByteArray :=
+  let oa := min stop (max o a)
+  let ob := min stop (max oa b)
+  right ob stop (mid oa ob (left o oa buf))
 
 /-- `row y` applied for `y` from `y` up to `y1`, in order. -/
 @[specialize] def forRows (row : Nat → ByteArray → ByteArray) (y y1 : Nat) (buf : ByteArray) :
