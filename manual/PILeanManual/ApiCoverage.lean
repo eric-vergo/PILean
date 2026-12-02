@@ -38,9 +38,9 @@ conditions are true:
 * The declaration that its name is below is not a function, a value or a theorem. `let rec` and
   `where` put their helpers below these.
 
-Thus a declaration written by hand with such a name (below an instance or a function, or with a
-component that starts with `_`) is left out, as if it were generated. Instances count as all
-other declarations do.
+Thus the reference leaves out a declaration written by hand with such a name, as if it were
+generated. Such a name is below an instance or a function, or has a component that starts with `_`.
+Instances count as all other declarations do.
 
 A public declaration is *covered* when it and the parts that its block shows have docstrings. It
 is also covered when it is on the allow-list (`PILeanManual.apiAllowed?`). The allow-list has two

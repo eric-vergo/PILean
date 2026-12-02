@@ -72,7 +72,8 @@ the manual's website" of {sourceFile}`THIRD-PARTY.md` gives the same information
 *
   * `-verso-search/unicode-input.min.js`, `-verso-search/unicode-input-component.min.js`
   * `@leanprover/unicode-input` 0.1.9, and a component compiled from the vscode-lean4 repository
-  * Not known. Verso does not record these licenses, and Verso's copy has no license file for them.
+  * Apache License 2.0, as the npm record of 0.1.9, the `package.json` files and the `LICENSE` of
+    vscode-lean4 state ({sourceFile}`LICENSE-vscode-lean4`)
 *
   * `book.css`, `verso-vars.css`, `theme-toggle.js`, `toc-resize.js`, `-verso-data/katex/math.js`
     and the other files of Verso
@@ -87,7 +88,9 @@ the manual's website" of {sourceFile}`THIRD-PARTY.md` gives the same information
 The license texts of the scripts follow. Verso records these texts with the files. The file
 {sourceFile}`LICENSE-KaTeX-fonts` (in the next section) contains the SIL Open Font License of the
 KaTeX fonts. The file {sourceFile}`LICENSE` (in the next section) contains the Apache License 2.0.
-This license is also the license of Verso.
+This license is also the license of Verso. The file {sourceFile}`LICENSE-vscode-lean4` (in the
+next section) is the license file of vscode-lean4. It holds the same terms of the Apache License
+2.0, without the appendix.
 
 {licenseInfo}
 
@@ -100,4 +103,7 @@ tag := "licences-texts"
 ```
 
 ```wholeFileText "LICENSE-KaTeX-fonts"
+```
+
+```wholeFileText "LICENSE-vscode-lean4"
 ```

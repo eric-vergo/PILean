@@ -598,8 +598,8 @@ theorem monoFrom_of_soundFrom (a : Rat) (ps : List (Rat × Easing))
       have hb' : min 1 (max a b) = b := by grind
       simp only [Segment.monoFrom, hb', ih b hr]
 
-/-- `Segment.normalize` does not change sound parts. Thus a segment divided into sound parts is
-divided into exactly those parts. -/
+/-- If the parts `ps` are sound (`Segment.sound`), `Segment.normalize` returns `ps` with no
+change. -/
 theorem normalize_of_sound (ps : List (Rat × Easing)) (h : Segment.sound ps = true) :
     Segment.normalize ps = ps :=
   monoFrom_of_soundFrom 0 ps h

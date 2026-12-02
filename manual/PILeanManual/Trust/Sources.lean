@@ -38,8 +38,9 @@ A {name}`PILean.Trust.Source` holds these values:
 * optionally, the URL of the repository, the commit, and a fingerprint (64 lowercase hexadecimal
   digits, {ref "trust-fingerprint"}[The Fingerprint]).
 
-PILean can write a record only if each value is 4096 bytes of UTF-8 or less, and has only
-characters that XML 1.0 can carry ({name}`PILean.Trust.Source.validate`).
+PILean can write a record only if each value obeys two limits
+({name}`PILean.Trust.Source.validate`). The value is 4096 bytes of UTF-8 or less, and it has only
+characters that XML 1.0 can carry.
 
 * *SVG*: three elements, which are the first children of the root: a `title`, a `desc` and a
   `metadata` element. The `metadata` element holds one `pilean:source` element, whose attributes
@@ -49,8 +50,9 @@ characters that XML 1.0 can carry ({name}`PILean.Trust.Source.validate`).
 * *GIF*: one comment extension directly after the global color table. Its text is the line
   `PILean source 1`, and then `key=value` lines.
 * *PDF*: the document information dictionary, with one key for each field (`/PILean:` and the
-  key) as a UTF-16 text string. The dictionary is added after the end of the file by an
-  incremental update: a new object, a cross-reference section and a trailer that names it. Thus
+  key) as a UTF-16 text string. An incremental update adds the dictionary
+  after the end of the file. The update is a new object, a cross-reference section and a trailer
+  that names it. Thus
   the earlier bytes of the file stay.
 
 The source records do not change the writers of images. An image without a record is the same,

@@ -233,8 +233,8 @@ size at the greatest ratio of DEFLATE. Inflation stops with an error at the end 
 
 A zlib stream decoded without an expected size (`zlibDecompress` without `expected`) is measured
 first. Thus a stream that expands past the cap is refused, and its output is not made. GIF and
-APNG hold the composed frames (`Limits.maxBytes` or less, checked before each frame is decoded)
-and a constant number of buffers of the size of a frame.
+APNG hold the composed frames (`Limits.maxBytes` or less, checked before each frame is decoded).
+They also hold a constant number of buffers of the size of a frame.
 
 These limits apply to the buffers that the readers allocate, not to the memory of the whole
 process. `lake test` runs the readers on hostile inputs in child processes, and checks their

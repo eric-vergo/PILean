@@ -107,7 +107,7 @@ def maps : FinMaps where
 @[figure]
 def squareFigure : Plane.Figure := square.figure.toPlane
 
-/-- The figure is the square's diagram, whose arrows are written out; the reductions commute and
+/-- The figure is the square's diagram, whose arrows are written out. The reductions commute and
 are surjective, as their tips say.
 The statement begins with the figure written out, with the definitions it is built from, so that it
 determines the whole figure (`PILean.Trust.figurePinProblem?`). -/

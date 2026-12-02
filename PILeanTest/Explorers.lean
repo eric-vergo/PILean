@@ -12,21 +12,24 @@ Families of figures over a grid of two parameters (`Explorer.family₂`), each w
 quantified over the grid that `figure_links` links to the explorer:
 
 * `cayleyExplorer`: the Cayley graph of `ℤ/n` for one generator `a`, for `n = 5, …, 12` and
-  `a = 1, …, 4` (32 frames, `a` played). `cayleyExplorer_spec`: every frame is the figure of its
-  point of the grid, and the figure of `(n, a)` draws its diagram faithfully, with exactly the
-  arrows `g → g + a mod n` for `g < n` (one line for each pair `{g, g + a}` when `2a ≡ 0 mod n`).
+  `a = 1, …, 4` (32 frames, `a` played). `cayleyExplorer_spec` states two facts:
+  - Every frame is the figure of its point of the grid.
+  - The figure of `(n, a)` draws its diagram faithfully, with exactly the arrows `g → g + a mod n`
+    for `g < n` (one line for each pair `{g, g + a}` when `2a ≡ 0 mod n`).
 * `latticeExplorer`: the lattice `ℤ (1, 0) + ℤ ω₂` in the window `[-3, 3] × [-2, 2]` as its
   second period `ω₂ = (x, y)` moves over `x = 0, 1/4, 1/2, 3/4` and `y = 1/2, 3/4, 1` (12
-  frames, `y` played). `latticeExplorer_spec`: every frame is the figure of its point of the grid,
-  which draws its lattice (of that window) faithfully (the dots are exactly the points
-  `m ω₁ + n ω₂` of the window
-  among the candidates the bound allows, the fundamental parallelogram `0, ω₁, ω₁ + ω₂, ω₂`).
-  That the candidates hold every lattice point of the window is proved in `pilean-mathlib`
-  (`PILeanMathlib.Examples.latticeExplorer_span`), with Mathlib's `Submodule.span ℤ`; so is the
-  Cayley graph's statement in `ZMod n` (`cayleyExplorer_zmod`).
+  frames, `y` played). `latticeExplorer_spec` states two facts:
+  - Every frame is the figure of its point of the grid.
+  - This figure draws its lattice (of that window) faithfully. The dots are exactly the points
+    `m ω₁ + n ω₂` of the window among the candidates the bound allows. The fundamental
+    parallelogram is `0, ω₁, ω₁ + ω₂, ω₂`.
 
-`lake test` changes copies of this module (a value of the grid, a generator, a window, the title)
-and requires each change to break its theorem (`PILeanTest.SpecMutations`).
+  `pilean-mathlib` proves that the candidates hold every lattice point of the window
+  (`PILeanMathlib.Examples.latticeExplorer_span`), with Mathlib's `Submodule.span ℤ`. It also
+  proves the statement of the Cayley graph in `ZMod n` (`cayleyExplorer_zmod`).
+
+`lake test` changes copies of this module: a value of the grid, a generator, a window, the title.
+It requires each change to break its theorem (`PILeanTest.SpecMutations`).
 -/
 
 namespace PILeanTest.Explorers
@@ -57,8 +60,8 @@ def moduli : ExplorerParam Nat :=
 /-- The generators `a = 1, …, 4`. -/
 def generators : ExplorerParam Nat := { name := "a", values := #[1, 2, 3, 4], label := toString }
 
-/-- The pairs `(g, g + a mod n)` for `g < n`; when `2a ≡ 0 mod n` (the generator is an involution)
-only the pairs with `g < g + a mod n`, each pair once. -/
+/-- The pairs `(g, g + a mod n)` for `g < n`. When `2a ≡ 0 mod n` (the generator is an
+involution), only the pairs with `g < g + a mod n`, each pair once. -/
 def cayleyPairs (n a : Nat) : List (Nat × Nat) :=
   (List.range n).filterMap fun g =>
     let t := (g + a) % n
@@ -214,11 +217,14 @@ figure_links latticeExplorer latticeExplorer_spec
 def explorers : Array (String × Explorer) :=
   #[("explorer-cayley", cayleyExplorer), ("explorer-lattice", latticeExplorer)]
 
-/-- The checks of the explorers as a build renders them: each is well formed and within the caps,
-with the frames' count its grid's, every output renders (the poster's SVG, PNG and PDF, the SVG of
-every frame), every frame's SVG is inert and is the inline picture of the poster's frame set, the
-frames have no layout problem, the page sees the second parameter's name, and the poster's PDF
-passes the structural check. -/
+/-- The checks of the explorers as a build renders them:
+* each explorer is well formed and within the caps, and its count of frames is the count of its
+  grid;
+* every output renders (the poster's SVG, PNG and PDF, the SVG of every frame);
+* the SVG of every frame is inert and is the inline picture of the poster's frame set;
+* the frames have no layout problem;
+* the page sees the name of the second parameter;
+* the poster's PDF passes the structural check. -/
 def checks : Array (String × Bool) :=
   explorers.flatMap fun (name, x) =>
     let os := Trust.ToOutputs.outputs x

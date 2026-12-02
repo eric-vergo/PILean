@@ -54,8 +54,8 @@ A type with an instance of {name}`PILean.Trust.ToOutputs` can be rendered to fil
   * animated SVG; APNG; GIF; poster frame (PNG and PDF, suffix `-poster`)
 :::
 
-The specification of an output is the SVG document that the deterministic writer of PILean makes
-from the drawing of the figure, before any source information is added:
+The specification of an output is an SVG document. The deterministic writer of PILean makes this
+document from the drawing of the figure, before it adds any source information:
 
 * For an SVG output, it is the document itself.
 * For the PNG and the PDF of a figure or a graph, it is the SVG with text drawn as shapes. The PNG
@@ -127,7 +127,8 @@ is its length in eight bytes (big-endian), followed by its bytes. The fields are
 * the specification.
 
 The renderer is {name}`PILean.Trust.rendererId`. It is the SHA-256 of the version of the Lean
-toolchain and of the source text of each library module that changes a figure into bytes. These
+toolchain and of the source text of some library modules. These are the modules that change a
+figure into bytes. These
 modules are plots, graphs, animations, the SVG writer, the rasterizer, the lettering, the PNG,
 APNG, GIF and PDF writers, and the source records. The hash is taken when the library is
 compiled. Thus each change to that code changes all fingerprints, even a change to a comment. An
@@ -162,9 +163,9 @@ pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standi
 ```
 
 `--require-standing` refuses an illustration that is not marked as an illustration. By default,
-`pilean-build` and all site builds refuse a motion that was not checked strictly, that is, built
-at a check level other than `fail`, or with errors left. `--allow-unchecked` builds such a motion,
-and records what its checks found. `--require-checked` is accepted, and it is the default.
+`pilean-build` and all site builds refuse a motion that was not checked strictly. Such a motion
+was built at a check level other than `fail`, or with errors left. `--allow-unchecked` builds such a
+motion, and records what its checks found. `--require-checked` is accepted, and it is the default.
 
 Without `--check`, the build renders each output of each entry. It writes the source record into
 the output, with the fingerprint, and with the repository and the commit if you give them. The
@@ -207,8 +208,9 @@ tag := "trust-manifest"
 %%%
 
 `DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-4","files":[…]}`, with one
-line for each output, sorted by path. Each line has the path, the format, the size, the SHA-256
-of the bytes of the file, the fingerprint recorded in it, and the fields of the source record. It
+line for each output, sorted by path. Each line has the path, the format, the size and the SHA-256
+of the bytes of the file. It also has the fingerprint recorded in the file, and the fields of the
+source record. It
 also has the repository and the commit when the build got them. The theorems of a linked figure
 are a JSON array of strings. Thus a name written with `«` and `»` that holds a space or a quote is
 read back without change.
@@ -267,8 +269,8 @@ listed:
     manifest
 *
   * `missing: PATH`
-  * no file has that path, spelled exactly so (on a file system that ignores case, a file found
-    only under another spelling is `missing`, and `extra` under its own)
+  * no file has that path, spelled exactly so. A file system can ignore case. On such a file
+    system, a file found only under another spelling is `missing`, and `extra` under its own.
 *
   * `changed: PATH`
   * another size or hash
@@ -282,7 +284,7 @@ listed:
 *
   * `not a regular file: PATH`
   * the file, or a directory on its way below `DIR`, is a symbolic link, a directory, a FIFO or a
-    device (nothing is followed or opened)
+    device. Nothing is followed or opened.
 *
   * `source differs: PATH`
   * the source record in the file differs from the manifest

@@ -20,9 +20,10 @@
 #      pilean-manual --output _out` and `lake test` in manual/. The test checks the API pages,
 #      the figures against their manifest, and every link of a generated site, so a site is
 #      published only from a build that passed.
-#   3. Refuses a site with an address from the server's root (`href="/…"`, `src="/…"` and the
-#      like). GitHub Pages serves the site below /PILean/, where such an address does not
-#      resolve.
+#   3. Refuses a site with an address from the server's root: an attribute (`href`, `src`,
+#      `srcset`, `poster`, `data`, `action`) or a CSS `url(…)` whose value starts with `/`. This
+#      covers `/…` and `//host/…`, in double quotes, in single quotes or in none. GitHub Pages
+#      serves the site below /PILean/, where such an address does not resolve.
 #   4. Adds a temporary worktree of origin's gh-pages branch (or a new orphan branch if there is
 #      none), replaces its files with the built site, adds `.nojekyll` (so that GitHub Pages
 #      serves the folders whose names start with `-` or `_`), and commits.
@@ -63,9 +64,14 @@ rm -rf "$site"
 test -f "$site/index.html"
 
 # 3. No address from the server's root.
-if grep -rIlE '(href|src|srcset|poster|data|action)="/[^/]' --include='*.html' "$site" >/dev/null; then
-  echo "docs-publish: these pages use addresses from the server's root:" >&2
-  grep -rIlE '(href|src|srcset|poster|data|action)="/[^/]' --include='*.html' "$site" | head >&2
+q="[\"']?"
+attr="(^|[[:space:]])(href|src|srcset|poster|data|action)=$q"
+css="url\\([[:space:]]*$q"
+bad="$( { grep -rIlE "${attr}/" --include='*.html' "$site"
+  grep -rIlE "${css}/" --include='*.css' --include='*.html' "$site"; } | sort -u || true)"
+if [ -n "$bad" ]; then
+  echo "docs-publish: these files use an address from the server's root:" >&2
+  echo "$bad" | head -20 >&2
   exit 1
 fi
 

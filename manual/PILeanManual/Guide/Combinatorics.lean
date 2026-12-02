@@ -38,8 +38,9 @@ kind has these parts:
 * a pure layout, which gives exact rational positions.
 * a builder, which draws a {name}`PILean.Diagram.Diagram`. A diagram is a list of marks. Each
   mark is an exact shape (a dot, a segment, a rectangle, a circle, a text). It has a tag for the
-  part of the object that it shows ({name}`PILean.Diagram.Part`). A part is a vertex `i`, an
-  edge `(i, j)`, a cell `(i, j)`, the entry of a cell, the strand of a value, a set, or a step.
+  part of the object that it shows ({name}`PILean.Diagram.Part`). A part is a
+  vertex `i`, an edge `(i, j)` or a cell `(i, j)`. It can also be the entry of a cell, the strand
+  of a value, a set or a step.
 
 A diagram is drawn as a plane figure ({name}`PILean.Diagram.Diagram.toPlane`), with one plane
 item for each mark, in order, from the exact points of the mark. Thus the diagram has the same
@@ -194,7 +195,7 @@ A {name}`PILean.Diagram.SetSystem` is drawn as a Venn diagram of one to three se
 incidence drawing of any number of sets.
 
 * {name}`PILean.Diagram.SetSystem.venn_inside`: for each set `s`, the name of an element is
-  written at a point inside the circle of `s` exactly when the element belongs to `s`. This is
+  inside the circle of `s` exactly when the element belongs to `s`. This is
   decided in exact rational arithmetic, `|p - c|² < r²`.
 * {name}`PILean.Diagram.SetSystem.incidence_edges`: an edge from element `x` to set `s` is drawn
   exactly when `x ∈ s`.

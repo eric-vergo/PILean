@@ -223,8 +223,8 @@ and for each step (`MotionStep.windows`):
   `Window.last s` or `Window.fractions a b`. The figure of a key is the picture at the end of its
   rest, after its fades. Thus its still is the state that the reader studies, with the mark of
   the next move already there.
-* `windows` of a step: an appearance or a disappearance in a part of its step, next to a turn of
-  another actor in the same step. It is eased as that part of the step is eased.
+* `windows` of a step: an appearance or a disappearance in a part of its step. It occurs next to
+  a turn of another actor in the same step. It is eased as that part of the step is eased.
 
 Here the triangle turns a quarter about `A`, and then a quarter about `B`. On key 0, an arrow
 about `A` announces the first turn. The rest on key 1 is 0.9 s long:
@@ -254,7 +254,7 @@ def announceKey (a b c : Q) (marks : Array Item) : Plane.Figure :=
       #[Plane.Exact.polygon [a, b, c] |>.filled |>.accent 0 |>.actor "T"] ++ marks,
     width := 320 }
 
-/-- A triangle turned a quarter about `A`, then a quarter about `B`; an arrow announces each
+/-- A triangle turned a quarter about `A`, then a quarter about `B`. An arrow announces each
 turn. -/
 @[figure illustration]
 def announce : Motion where
@@ -314,15 +314,15 @@ clock has one easing for all animations in it.
 
 Write these two cases in one way only:
 
-* *A fade across the end of a step and the start of a rest* cannot be one window, because a
-  window is in one step or one rest. Write it as two fades of two actors, or choose one side. For
-  example, a mark can start to fade in during a turn and finish in the rest after it. Such a mark
-  fades in during the last part of the turn (`MotionStep.windows`, `Window.last`). Then it is there,
-  without change, during the rest.
-* *An actor that fades during a rest cannot move in the step before it.* A mark that turns with
-  the figure and then fades out does so in the next step, or in a window of that step, not during
-  the rest. A mark that fades in during a rest can move in the steps after the rest, as all actors
-  of its key can.
+* *A fade across the end of a step and the start of a rest* cannot be one window. The reason is
+  that a window is in one step or one rest. Write it as two fades of two actors, or choose one side.
+  For example, a mark can start to fade in during a turn and finish in the rest after it. Such a
+  mark fades in during the last part of the turn (`MotionStep.windows`, `Window.last`). Then it is
+  there, without change, during the rest.
+* *An actor that fades during a rest cannot move in the step before it.* A mark can turn with the
+  figure and then fade out. It fades out in the next step, or in a window of that step, not
+  during the rest. A mark that fades in during a rest can move in the steps after the rest, as all
+  actors of its key can.
 
 The stills follow from the rule that the figure of a key is the picture at the end of its rest.
 When marks announce the next move, each still shows the mark of the move that comes after it.
@@ -348,8 +348,10 @@ messages of the errors that stop them. A problem is an error or a note. The chec
 groups:
 
 * the *arrival* of each declared move at its key (above), and the other rules of a step. The
-  rules find an actor that is different without a declared move, that comes without `appear`,
-  that goes without `vanish`, or that has a morph that cannot be interpolated.
+  rules find these actors:
+  - an actor that is different without a declared move;
+  - an actor that comes without `appear`, or that goes without `vanish`;
+  - an actor that has a morph that cannot be interpolated.
 * the *layout checks* of the plane figures on each key (overlaps, contrast, labels). Before these
   checks, the automatic label placements are fixed on the first key where their actor appears.
   Thus a label moves with its actor on each later key.
@@ -417,8 +419,8 @@ it is the default.
 tag := "motions-questions"
 %%%
 
-* *A moving point that lands on a point of the next key.* The layout checks keep two markers
-  2 px apart or more (`CheckOptions.markerGap`) on each key. Thus a moving copy cannot come to
+* *A moving point that lands on a point of the next key.* On each key, the layout checks keep
+  markers 2 px apart or more (`CheckOptions.markerGap`). Thus a moving copy cannot come to
   rest on a point that is a different item. Make them one actor. Give the point of the later key
   the id of the moving actor, so that the actor that moves is the point that stays. If the two
   must be different items, for example with a different look, they can only crossfade. Then the
@@ -542,9 +544,9 @@ refuses a motion that is not marked.
 theorem is proved from the standard axioms, and its statement names the constant of the motion.
 
 Such a theorem can state the key figures and the declared moves. These are the actors, the
-centers and exact fractions of the turns, the vectors of the slides, the captions, the pacing and
-the level of checks. It cannot state the frames that the browser draws between the keys, for these
-reasons:
+centers and exact fractions of the turns, and the vectors of the slides. They are also the
+captions, the pacing and the level of checks. It cannot state the frames that the browser draws
+between the keys, for these reasons:
 
 * The stills are the key figures.
 * The arrival check compares the moves with the keys in a tolerance, in floating point.
@@ -561,8 +563,9 @@ tag := "motions-outputs"
 For a motion `d` with `n` keys, `pilean-build` writes the files below. The stills are those of
 the keys that are stills, each named by its key. All keys are stills, unless a key says
 `still := false`. A site build writes the same files. For a motion with a dark twin, it also
-writes the SVG of each still in the dark theme (`d-key-k-dark.svg`, and `d-narrow-key-k-dark.svg`
-for the narrow rendition). A page shows only these files of the dark motion:
+writes the SVG of each still in the dark theme. These files are `d-key-k-dark.svg`, and
+`d-narrow-key-k-dark.svg` for the narrow rendition. A page shows only these files of the dark
+motion:
 
 | File | What it is |
 |---|---|
@@ -573,10 +576,10 @@ for the narrow rendition). A page shows only these files of the dark motion:
 | `d-narrow.svg`, `d-narrow-key-k.svg`, `.png` | the narrow rendition and its stills (a picture of panels with `narrowWidth`) |
 | `d.png`, `d.gif` | the baked frames, only with `MotionFigure.rasters` |
 
-Each file records the motion in its source record: the number of keys, the cycle in seconds, the
-captions, the check level and the errors left. When a key is not a still, the record also lists
-the keys that are stills. {name}`PILean.Plane.Motion.animation?` gives the baked frames as an
-{name}`PILean.Animation`, which can make APNG and GIF. A motion that is stopped writes none of
+Each file records the motion in its source record. The record holds the number of keys, the cycle
+in seconds, the captions, the check level and the errors left. When a key is not a still, the record
+also lists the keys that are stills. {name}`PILean.Plane.Motion.animation?` gives the baked frames
+as an {name}`PILean.Animation`, which can make APNG and GIF. A motion that is stopped writes none of
 these files.
 
 # Showing a Motion in a Verso Page
@@ -611,9 +614,9 @@ of it uses a script. The reader sees these things:
 The page of a figure has these parts:
 
 * what the animation is, in words
-* the table of its steps. Each row gives the keys of the step, its exact duration, and each move
-  with its actor and the window of a fade in a part of the step. There is also a row for the rest
-  on a key that has fades or is not a still.
+* the table of its steps. Each row gives the keys of the step and its exact duration. It also
+  gives each move with its actor, and the window of a fade in a part of the step. There is also a
+  row for the rest on a key that has fades or is not a still.
 * the stills with their captions, in the same kind of grid
 * all files, which include the contact sheet.
 
@@ -642,9 +645,11 @@ Python 3. For the browser checks, they also use the `playwright` package with a 
 can find. Nothing is installed or downloaded. The scripts are:
 
 * `inline_check.py` compares each inline picture, a moving picture also, with its file. It
-  compares element for element, with the id prefix of the page removed. It also compares the
-  still of the poster with the picture, the list of stills with the key files, and the record of
-  the manifest (`fail`, no errors left).
+  compares element for element, with the id prefix of the page removed. It also compares
+  these pairs:
+  - the still of the poster and the picture;
+  - the list of stills and the key files;
+  - the record and the manifest (`fail`, no errors left).
 * `markup_check.py` makes sure that nothing in a motion is active. That is no script, event
   attribute, link, form control, or embedded content. It also finds no animation that something
   other than the clock starts, and no tab stop other than the tab stop of the picture.
@@ -676,9 +681,9 @@ For each motion that the site shows, `DIR` holds `<decl>.json` (and `<decl>-narr
 to it are the animated SVG, the stills of the keys and the PNG of the poster. These files are
 the expectations.
 
-A site writes them with a few lines of its own Lean, as the `writeMotion` (a `Plane.Motion`)
-and `writePanels` (a `Plane.MotionPanels`) of the example do, in
-{sourceFile}`verso/example/ExampleTest.lean`. These use `PILeanTest.MotionChecks.expectations`
+A site writes them with a few lines of its own Lean. The example does this in
+{sourceFile}`verso/example/ExampleTest.lean`, with `writeMotion` (a `Plane.Motion`) and
+`writePanels` (a `Plane.MotionPanels`). These use `PILeanTest.MotionChecks.expectations`
 and `PILeanTest.MotionPanelsChecks.expectations` of the library. They list these values:
 
 * the rests: the part of each rest in which its key is shown still, and if the key is a still
@@ -687,8 +692,9 @@ and `PILeanTest.MotionPanelsChecks.expectations` of the library. They list these
 * the opacity of each fade before, in and after its window.
 
 A writer that calls them gets what they list when it builds again. The files have the version
-of their format. Expectations written by an older version, or that list turns or slides other
-than those that the motion declares, fail the checks with a message that says so. A motion
+of their format. Some expectations fail the checks, with a message that says so. These are
+expectations written by an older version, and expectations that list turns or slides that the
+motion does not declare. A motion
 shown without its expectations fails the check. With `--workers N`, the check examines N pages
 at a time.
 
@@ -702,9 +708,9 @@ in the WebKit of the system, the engine of Safari. It uses a transparent window 
 clicks through and never takes the focus. It fails when the clock does not run. It is for a local
 run, not for a Linux gate.
 
-A motion with no anchored actor, a morph alone, has no position to read in this check or in the
-free-running reading of the site check. These checks say so. The browser check below compares
-such a motion with its stills pixel by pixel.
+A motion with no anchored actor (a morph alone) has no position to read in this check. It also
+has none in the free-running reading of the site check. These checks say so. The browser check below
+compares such a motion with its stills pixel by pixel.
 
 # The Browser Check
 %%%
@@ -716,8 +722,8 @@ Chromium, with the clock paused and set. It reads the position of each actor, an
 properties:
 
 * At the middle of the rest of each key, each actor is where the still of the key has it.
-* At a quarter, a half and three quarters of each turn, the actor is on the circle of the turn,
-  at the eased fraction of its angle.
+* At a quarter, a half and three quarters of each turn, the actor is on the circle of the turn.
+  It is at the eased fraction of the angle of the turn.
 * Each appearance and disappearance has, before, in and after its window, the opacity that the
   plan has at that time. A fade that never starts fails the check.
 * Labels and markers do not turn.

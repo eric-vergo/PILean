@@ -86,9 +86,17 @@ full license texts.
   gives its text.
 - `-verso-search/unicode-input.min.js` and `-verso-search/unicode-input-component.min.js`:
   `@leanprover/unicode-input` 0.1.9, and a component compiled from the vscode-lean4 repository
-  (Verso's `static-web/search/README.txt` says how). Verso does not record their licenses, and no
-  license file for them was found in Verso's copy. This repository has not checked their
-  licenses.
+  (Verso's `static-web/search/README.txt` says how). Verso does not record their licenses, and
+  Verso's copy has no license file for them. The license is the Apache License 2.0. Three sources
+  state it, checked on 2026-12-01:
+  - the npm record of version 0.1.9 (<https://registry.npmjs.org/@leanprover/unicode-input>):
+    `"license": "Apache-2.0"`, repository `leanprover/vscode-lean4`, no dependencies;
+  - the `license` fields of `lean4-unicode-input/package.json` and
+    `lean4-unicode-input-component/package.json` in <https://github.com/leanprover/vscode-lean4>:
+    `"Apache-2.0"`;
+  - the `LICENSE` of vscode-lean4
+    (<https://raw.githubusercontent.com/leanprover/vscode-lean4/master/LICENSE>). The file
+    `LICENSE-vscode-lean4` is a copy of it, byte for byte.
 - `book.css`, `verso-vars.css`, `theme-toggle.js`, `toc-resize.js`, `-verso-data/katex/math.js`,
   the other files of `-verso-search/`, and the other scripts and style sheets of the site:
   Verso's own files (Verso's `static-web/` and sources). Apache License 2.0, copyright Lean FRO

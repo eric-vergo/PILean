@@ -338,10 +338,12 @@ def cayleyFigure (M : FinMagma) (gens : List (Fin M.n)) (pos : Array QPoint) : D
     s!"{M.n} elements and {gens.length} generators: too many to draw" fun _ =>
     (M.cayley gens pos).figure
 
-/-- The arrows of the Cayley graph in color `c` are those of the generator `s = gens[c]`. Each
-arrow joins an element `g` to `g * s`. The line of an involution joins the smaller-numbered of
-`g` and `g * s` to the other. Conversely, each element `g` has its arrow for each generator. For
-an involution, only the line from the smaller number occurs. -/
+/-- An arrow `a` is in `cayleyArrows M gens` if and only if there are an index `c`, a generator
+`s = gens[c]` and an element `g` with these properties:
+* `a` goes from `g` to `g * s`, in series color `c` and not tinted (`.series c false`).
+* If `s` is an involution, `g` has a smaller number than `g * s`, and the style of `a` is
+  `.line`. If not, the style of `a` is `.plain`.
+* `a` has no label (`""`), no bend (`0`), and `swap` is `false`. -/
 theorem mem_cayleyArrows (M : FinMagma) (gens : List (Fin M.n)) (a : CDArrow) :
     a ∈ M.cayleyArrows gens ↔ ∃ c s g, gens[c]? = some s ∧ a.ink = .series c false ∧
       a.src = g.val ∧ a.tgt = (M.mul g s).val ∧

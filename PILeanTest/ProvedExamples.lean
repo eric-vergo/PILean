@@ -16,14 +16,14 @@ from (see `docs/PROOFS.md`):
   (`provedFunction_spec`).
 * `provedData`: a data plot. The line and the markers are drawn through the integer list
   `residues`, point for point (`provedData_spec`).
-* `provedGraph`: a graph. Its nodes are the numbers 1 to 12 and its edges are exactly the pairs
-  `a < b` with `a ∣ b`; the layout draws one route for each (`provedGraph_spec`).
+* `provedGraph`: a graph. Its nodes are the numbers 1 to 12. Its edges are exactly the pairs
+  `a < b` with `a ∣ b`, and the layout draws one route for each (`provedGraph_spec`).
 * `provedClock`: an animation. Frame `i` is the drawing at the time `i / 10`
   (`provedClock_spec`).
 
-Each theorem names its figure: the plots' theorems say which series the figure holds, the
-graph's and the animation's are statements about the figure itself. So a change to a figure
-changes what is proved, and a figure that no longer satisfies its theorem does not build.
+Each theorem names its figure. The theorems of the plots say which series the figure holds. The
+theorems of the graph and of the animation are statements about the figure itself. So a change to
+a figure changes what is proved, and a figure that no longer satisfies its theorem does not build.
 -/
 
 namespace PILeanTest.ProvedExamples
@@ -118,8 +118,8 @@ theorem provedFunction_spec :
   rw [Exact.gridPoint, gridStep_lo_hi, lo]
   grind
 
-/-- The statement has content: the grid is not degenerate, its first three points are `-3/2`,
-`-11/8` and `-5/4`, and the values at `-3/2` are `-15/8` (the cubic) and `5/4` (the parabola). -/
+/-- The statement has content. The grid is not degenerate: its first three points are `-3/2`,
+`-11/8` and `-5/4`. The values at `-3/2` are `-15/8` (the cubic) and `5/4` (the parabola). -/
 example : (Exact.grid lo hi steps).take 3 = [-3 / 2, -11 / 8, -5 / 4] ∧ cubic lo = -15 / 8 ∧
     parabola lo = 5 / 4 := by
   decide +kernel
@@ -279,9 +279,12 @@ example : provedClock.exactTime 5 = 1 / 2 := by decide +kernel
 /-! ### The links from the pictures to their theorems
 
 Each link is checked when this module is built: the theorem is proved from the standard axioms
-and its statement names the picture itself. A theorem of another picture, a true statement
-about a series the picture uses, and statements that name the picture only in an unused `let` or
-as the argument of a `fun` that discards it are refused below. -/
+and its statement names the picture itself. The examples below show that these links are
+refused:
+* a theorem of another picture;
+* a true statement about a series the picture uses;
+* statements that name the picture only in an unused `let`, or only as the argument of a `fun`
+  that discards it. -/
 
 figure_links provedFunction provedFunction_spec
 figure_links provedData provedData_spec

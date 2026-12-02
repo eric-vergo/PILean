@@ -71,10 +71,10 @@ Each picture is the value of a Lean declaration. Four kinds have an exact specif
     number of frames.
 :::
 
-*Floating point.* Each statement in this table is about exact numbers and lists. The picture is
-calculated from them in floating-point arithmetic: the conversion of each exact number
-({name}`PILean.Exact.toFloat`), the axis scales, the positions on the page, and the rasterizer.
-That part is tested, not proved. Thus no theorem here is about a pixel.
+*Floating point.* Each statement in this table is about exact numbers and lists. PILean calculates
+the picture from them in floating-point arithmetic. This calculation includes the conversion of each
+exact number ({name}`PILean.Exact.toFloat`), the axis scales, the positions on the page, and the
+rasterizer. That part is tested, not proved. Thus no theorem here is about a pixel.
 
 *Samples, not graphs.* For a function plot, the theorem says that the curve is drawn through
 exactly these sample points, converted to floating point. It does not say that the curve is the
@@ -85,9 +85,9 @@ hypotheses on the function ({ref "proofs-real"}[Plots Against the Real Numbers])
 bound to certified plots of six functions ({ref "number-theory-certified"}[Certified Plots of
 Real Functions]).
 
-*Which functions.* The theorem is about functions with exact rational values. A plot of `sin`,
-`exp` or a square root made with {name}`PILean.Plot.Series.function` is sampled in floating point
-by an adaptive sampler, and it has no theorem.
+*Which functions.* The theorem is about functions with exact rational values. Consider a plot of
+`sin`, `exp` or a square root made with {name}`PILean.Plot.Series.function`. An adaptive sampler
+samples it in floating point, and it has no theorem.
 
 The rational numbers are the {name}`Rat` of Lean: a fraction in lowest terms. Thus equality of
 rationals is `=`. Many of the theorems are short. The series constructors are defined to hold the
@@ -189,7 +189,7 @@ These are the results of the rule:
   `fig.panels`, `fig.edges`, `fig.nodes` or `fig.frameSeq` names the figure. The usual form starts
   with an equation that says what the figure holds, and then continues about its parts.
 * No definition is unfolded. A statement about a definition that the figure is built from (a
-  series, a data list, a relation) does not name the figure, and it is refused. The same is true
+  series, a data list, a relation) does not name the figure. Thus it is refused. The same is true
   for a statement about a term that is equal to the figure. The reason is that the figure can
   change while such a statement stays true.
 * A name that occurs only in the value of a `let` that the statement does not use does not count.
@@ -281,10 +281,10 @@ constructors and recursors. It uses no list of names, and it reports each `axiom
 declare, used or not. It also checks that no file of the library, and no test module that the
 test driver imports, is missing from that check.
 
-The build of the manual runs the same command over the modules of the library that it imports
-(`PILean`, which imports all other modules of the core, and `PILean.Trust.Attr`). The command
-prints nothing when it passes, and it fails the build if not. The line after it is only a label,
-printed after the command passed:
+The build of the manual runs the same command over the modules of the library that it imports.
+These are `PILean` (which imports all other modules of the core) and `PILean.Trust.Attr`. The
+command prints nothing when it passes, and it fails the build if not. The line after it is only a
+label, printed after the command passed:
 
 ```lean (name := axiomsCheck)
 #assert_standard_axioms PILean
@@ -383,11 +383,11 @@ theorems say about the *data* is before that point. After it:
 * The series holds exactly the converted samples, in order
   ({name}`PILean.Plot.Series.ofExact_points`, {name}`PILean.Plot.Series.ofIntPoints_points`).
 * The drawing code maps each point to the page with {name}`PILean.Plot.PanelLayout.pos`. It breaks
-  the line where a point has no position: a value that is not a number, or a value that is not
-  positive on a logarithmic axis.
-* When all points have a position, {name}`PILean.Plot.Series.ofExact_draw` and
-  {name}`PILean.Plot.Series.ofSamples_draw` say that the picture is one polyline through the page
-  positions of exactly those points in order.
+  the line where a point has no position. Such a point has a value that is not a number, or a
+  value that is not positive on a logarithmic axis.
+* Consider the case when all points have a position. Then
+  {name}`PILean.Plot.Series.ofExact_draw` and {name}`PILean.Plot.Series.ofSamples_draw` say that
+  the picture is one polyline through the page positions of exactly those points in order.
 * When some points have no position, {name}`PILean.Plot.runs_sublist` and
   {name}`PILean.Plot.runs_length` say that the runs that stay add nothing and keep the order. They
   also say that each run has two points or more. These theorems do not state that a run is a part
@@ -494,18 +494,18 @@ from Lean.
   converse is false where the graph is steep.
 * *The general theorem*, {inSource "mathlib/PILeanMathlib/ExactPlot.lean"}`PILean.Exact.isVerticallyWithin_plot`.
   Let `g : ℚ → ℚ` be plotted with `n ≥ 1` steps on `[lo, hi]`, `lo < hi`. Let `f : ℝ → ℝ` be
-  continuous on `[lo, hi]` and twice differentiable on `(lo, hi)`, with `|f''| ≤ M` there. If
-  `|g x - f x| ≤ ε` at each grid point `x`, then the polyline through the exact samples of `g` is
-  vertically within `ε + M h² / 8` of the graph of `f` over `[lo, hi]`, `h = (hi - lo) / n`. The
-  proof uses {inSource "mathlib/PILeanMathlib/Interpolation.lean"}`PILean.abs_chord_sub_le`. That
-  is the classical bound `M (v - u)² / 8` for the error of linear interpolation, proved there by
-  Rolle's theorem.
+  continuous on `[lo, hi]` and twice differentiable on `(lo, hi)`, with `|f''| ≤ M` there. Let
+  `|g x - f x| ≤ ε` at each grid point `x`. Then the polyline through the exact samples of `g` is
+  vertically within `ε + M h² / 8` of the graph of `f` over `[lo, hi]`. Here `h = (hi - lo) / n`.
+  The proof uses {inSource "mathlib/PILeanMathlib/Interpolation.lean"}`PILean.abs_chord_sub_le`.
+  That is the classical bound `M (v - u)² / 8` for the error of linear interpolation, proved there
+  by Rolle's theorem.
 * *The example*, {inSource "mathlib/PILeanMathlib/Examples/Sine.lean"}`sineFigure_spec`. The
   figure plots the Taylor polynomial of the sine of degree 15, which has rational coefficients.
   It uses the grid of 96 steps from −3 to 3. The theorem says that the polyline through its 97
   exact samples is vertically within `1/2000` of the graph of the real sine over `[−3, 3]`.
 
-This does not prove anything after the exact samples. The conversion of each sample to a
-floating-point number, the position on the page and the rasterizer are the same tested, unproved
-code as for all other pictures. The theorem gives a limit for the distance from the *exact*
-polyline to the sine. That the pixels show that polyline is tested.
+This does not prove anything after the exact samples. Three parts use the same tested,
+unproved code as all other pictures. These are the conversion of each sample to a floating-point
+number, the position on the page, and the rasterizer. The theorem gives a limit for the distance
+from the *exact* polyline to the sine. That the pixels show that polyline is tested.

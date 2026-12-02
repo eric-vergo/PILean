@@ -112,7 +112,7 @@ Each figure has its own page, below the page that lists the figures. The page ha
 * its standing. This is "Linked theorem: T", with the statement of T as Lean, the axioms that it
   uses and what PILean checked of it. Or it is "Illustration: no theorem is linked to it". The generator gets the
   standing when it is built, from the `figure_links` links that pass their rule again there.
-* the declaration of the figure in full, and the definitions of the code of the manual that its
+* the declaration of the figure in full. Also the definitions of the code of the manual that its
   value and the statements of the theorems use. They are highlighted, with their hovers and links
   to their source.
 * the fingerprint, the renderer, the text engine and the `pilean-verify` verdict of each file
@@ -127,6 +127,6 @@ of the page with its title in view.
 
 The `README.md` of the Verso Blueprint adapter has the caps and the exact rules.
 `lake exe pilean-site-links
-SITE` (from `pilean-verso-manual`) checks that each link that PILean writes into a built site
-goes to its file and to the element that its fragment names. `--all` applies that rule to all
-links of the site.
+SITE` (from `pilean-verso-manual`) checks each link that PILean writes into a built site. Each
+link must go to its file and to the element that its fragment names. `--all` applies that rule to
+all links of the site.

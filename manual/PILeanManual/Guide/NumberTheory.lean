@@ -172,8 +172,8 @@ calculated from the window and the inverse of the matrix of the periods.
   points of `Submodule.span ℤ {ω₁, ω₂}` in the window, each one time.
 
 ```lean
-/-- Whether `a + b i` is a Gaussian prime: on an axis, `|a + b|` is a prime `≡ 3 (mod 4)`;
-elsewhere `a² + b²` is prime. -/
+/-- True if `a + b i` is a Gaussian prime. On an axis, this means that `|a + b|` is a prime
+`≡ 3 (mod 4)`. Elsewhere, it means that `a² + b²` is prime. -/
 def gaussianPrime (a b : Int) : Bool :=
   if a = 0 || b = 0 then
     let k := (a + b).natAbs
@@ -230,13 +230,13 @@ the figure.
 
 | Figure | Soundness and completeness (proved) | Range |
 |---|---|---|
-| Euler's totient | the points are exactly `(n, Nat.totient n)` | `1 ≤ n ≤ 100` |
-| The number of divisors | the points are exactly `(n, σ 0 n)` | `1 ≤ n ≤ 100` |
-| The prime-counting function | the points are exactly `(n, Nat.primeCounting n)`; the curve is the polyline through `(n, n / (harmonic n - 1))` | `2 ≤ n ≤ 100` |
-| The Ulam spiral | the cells are `1, …, 441`, each next to the one before, no two at one place; a cell is filled exactly when its number is `Nat.Prime` | `1, …, 441` |
-| Quadratic residues | for `p` in `3, 5, 7, 11, 13` and `a < p`, the cell is marked exactly when `a` is a nonzero square in `ZMod p` and shows `legendreSym p a`; there are no other cells | 39 cells |
-| The Gaussian primes | the dots are exactly the `a + b i` with `|a|, |b| ≤ 7`, in color exactly when `Prime (⟨a, b⟩ : GaussianInt)`, faint exactly when not | 225 points |
-| A lattice | the dots are exactly the points of `Submodule.span ℤ {(1, 0), (1/2, 7/8)}` in the window, each once; the parallelogram is `0, ω₁, ω₁ + ω₂, ω₂` | `[-3, 3] × [-2, 2]` |
+| Euler's totient | The points are exactly `(n, Nat.totient n)`. | `1 ≤ n ≤ 100` |
+| The number of divisors | The points are exactly `(n, σ 0 n)`. | `1 ≤ n ≤ 100` |
+| The prime-counting function | The points are exactly `(n, Nat.primeCounting n)`. The curve is the polyline through `(n, n / (harmonic n - 1))`. | `2 ≤ n ≤ 100` |
+| The Ulam spiral | The cells are `1, …, 441`, each next to the one before, no two at one place. A cell is filled exactly when its number is `Nat.Prime`. | `1, …, 441` |
+| Quadratic residues | For `p` in `3, 5, 7, 11, 13` and `a < p`, the cell is marked exactly when `a` is a nonzero square in `ZMod p` and shows `legendreSym p a`. There are no other cells. | 39 cells |
+| The Gaussian primes | The dots are exactly the `a + b i` with `|a|, |b| ≤ 7`, in color exactly when `Prime (⟨a, b⟩ : GaussianInt)`, faint exactly when not. | 225 points |
+| A lattice | The dots are exactly the points of `Submodule.span ℤ {(1, 0), (1/2, 7/8)}` in the window, each once. The parallelogram is `0, ω₁, ω₁ + ω₂, ω₂`. | `[-3, 3] × [-2, 2]` |
 
 The Gaussian primes are decided in the two directions:
 
@@ -323,9 +323,8 @@ These facts are proved:
 * that the points of a plot are the values of its sequences on its range
 * that the cells and the texts of a grid are its data
 * that the dots of a lattice are the lattice points in its window
-* in `pilean-mathlib`, the same facts for the totient, the divisor function, the prime-counting
-  function, harmonic numbers, primality, the Legendre symbol, Gaussian primes and spans of
-  Mathlib.
+* in `pilean-mathlib`, the same facts for Mathlib's totient, divisor function, prime-counting
+  function, harmonic numbers, primality, Legendre symbol, Gaussian primes and spans.
 
 These properties are tested:
 

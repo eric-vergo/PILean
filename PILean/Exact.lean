@@ -10,8 +10,8 @@ Everything a plot or an animation says about a *value* can be stated exactly, be
 floating-point number appears. This file is that exact layer: the sample grid of a function, over
 the rational numbers `Rat` of Lean's core library.
 
-* `Rat` is a fraction in lowest terms, so two rationals are the same number exactly when they
-  are equal (`=`), and every theorem here is an equality.
+* `Rat` is a fraction in lowest terms. Thus two rationals are the same number exactly when they
+  are equal (`=`). Every theorem here is an equality.
 * `Exact.grid lo hi n` is the list of the `n + 1` points `lo + k (hi - lo) / n`, `k = 0, …, n`
   (the single point `lo` when `n = 0`), and `Exact.samples f lo hi n` pairs each with the value
   of `f`.
@@ -40,8 +40,8 @@ namespace PILean
 namespace Exact
 
 /-- The quotient of the numerator and the denominator of the rational number (in lowest terms),
-each converted to a `Float`. When both have at most 53 significant bits the two conversions are
-exact and the result is their quotient as floating-point division rounds it; nothing here proves
+each converted to a `Float`. When both have at most 53 significant bits, the two conversions are
+exact. Then the result is their quotient as floating-point division rounds it. Nothing here proves
 that (see `docs/PROOFS.md`). This is where floating point begins. -/
 def toFloat (q : Rat) : Float := Float.ofInt q.num / q.den.toFloat
 
@@ -98,8 +98,8 @@ theorem gridPoint_succ (lo hi : Rat) (n k : Nat) :
   push_cast
   grind
 
-/-- A pair is an exact sample exactly when its first part is a point of the grid, and its
-second part is the value of `f` at that point. -/
+/-- A pair `p` is an exact sample exactly when `p.1` is a point of the grid and `p.2` is the
+value `f p.1`. -/
 theorem mem_samples (f : Rat → Rat) (lo hi : Rat) (n : Nat) (p : Rat × Rat) :
     p ∈ samples f lo hi n ↔ p.1 ∈ grid lo hi n ∧ p.2 = f p.1 := by
   simp only [samples, List.mem_map]
