@@ -1,0 +1,318 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Compositor.Span
+import PILean.Raster.Coverage
+
+/-!
+# Drawing a display list
+
+The compositor draws a display list of primitives into a `Surface`, a BGRA pixel buffer with
+premultiplied alpha. The primitives are the set that IDEiL's drawing interface uses:
+
+* `Prim.rect`: a rectangle of one color.
+* `Prim.quad`: a rectangle of a texture, a glyph mask or a BGRA image, scaled from a source
+  rectangle to a destination rectangle (nearest texel) and multiplied by a color.
+* `Prim.sdf`: a rounded box, filled, stroked or as a soft shadow, from its signed distance.
+* `Prim.pushClip` and `Prim.popClip`: a stack of clip rectangles. A pushed clip is the
+  intersection of its rectangle with the clip below it.
+
+Coordinates are whole device pixels, as IDEiL snaps them before it draws. Every primitive writes
+only the pixels of one rectangle: its own rectangle, intersected with the current clip and the
+surface. `drawRect` runs a span function for each row of that rectangle, so this rule holds by
+construction, and `PILean.Compositor.Proofs` proves it (`draw_outside`).
+
+## Speed
+
+* An opaque rectangle copies a prepared row into each row of its rectangle (`fillSpan`, one
+  `memcpy` a row). A transparent one (alpha 0) writes nothing.
+* Other primitives composite pixel by pixel (`overSpan`). A transparent source pixel (a texel or
+  coverage of 0) is skipped, and an opaque one is written without reading the destination.
+  `Pixel.over` gives the same pixels (`over_transparent`, `over_opaque`).
+* A rounded box draws an interval of each row whose pixels have one coverage as a rectangle (or
+  skips it, inside a stroke). Only the pixels near a corner or a side compute a distance.
+
+The surface must have one reference while a display list is drawn. Otherwise the first write
+copies all of it.
+
+## Main definitions
+
+* `Surface`, `Texture`, `Edge`, `Prim`.
+* `IRect.Contains`, `Clips`.
+* `draw`: one primitive under a clip. `step` and `run`: a display list.
+-/
+
+namespace PILean.Compositor
+
+open PILean.Raster (IRect)
+
+/-- A BGRA pixel buffer with premultiplied alpha: `width * height` pixels of four bytes, row by
+row from the top left. -/
+structure Surface where
+  /-- Width in pixels. -/
+  width : Nat
+  /-- Height in pixels. -/
+  height : Nat
+  /-- The pixels, `width * height * 4` bytes. -/
+  data : ByteArray
+
+/-- The layout of a texture's texels. -/
+inductive Format where
+  /-- One byte a texel, a coverage (a glyph mask). -/
+  | mask
+  /-- Four bytes a texel, BGRA with premultiplied alpha (an image). -/
+  | bgra
+  deriving BEq, Inhabited, Repr
+
+/-- A texture: a glyph mask or an image. -/
+structure Texture where
+  /-- Width in texels. -/
+  width : Nat
+  /-- Height in texels. -/
+  height : Nat
+  /-- The layout of the texels. -/
+  format : Format
+  /-- The texels, row by row. -/
+  data : ByteArray
+
+/-- How a rounded box is drawn. -/
+inductive Edge where
+  /-- Filled, with an anti-aliased edge. -/
+  | fill
+  /-- A stroke of this width in pixels, inside the box's edge. -/
+  | stroke (width : Float)
+  /-- A shadow whose edge fades over this distance in pixels on each side of the box's edge. -/
+  | shadow (blur : Float)
+  deriving Inhabited
+
+/-- A primitive of a display list. Colors are premultiplied pixels. -/
+inductive Prim where
+  /-- The texels of `src` drawn over `dst`, multiplied by `color`. -/
+  | quad (tex : Texture) (src dst : IRect) (color : Pixel)
+  /-- A rectangle of one color. -/
+  | rect (r : IRect) (color : Pixel)
+  /-- A rounded box with corner radius `radius`. -/
+  | sdf (box : IRect) (radius : Float) (edge : Edge) (color : Pixel)
+  /-- Intersects the clip with `r` until the matching `popClip`. -/
+  | pushClip (r : IRect)
+  /-- Restores the clip that the matching `pushClip` replaced. -/
+  | popClip
+  deriving Inhabited
+
+/-- The property that the pixel `(x, y)` is inside `r`. -/
+def IRect.Contains (r : IRect) (x y : Nat) : Prop :=
+  r.x0 ≤ x ∧ x < r.x1 ∧ r.y0 ≤ y ∧ y < r.y1
+
+instance (r : IRect) (x y : Nat) : Decidable (IRect.Contains r x y) := by
+  unfold IRect.Contains; infer_instance
+
+namespace Surface
+
+/-- A surface filled with one pixel. -/
+def new (width height : Nat) (fill : Pixel := Pixel.pack 0 0 0 255) : Surface :=
+  { width, height, data := rowOf fill (width * height) }
+
+/-- The rectangle of the whole surface. -/
+def bounds (s : Surface) : IRect := ⟨0, 0, s.width, s.height⟩
+
+/-- The pixel at `(x, y)`, transparent outside the surface. -/
+def pixel (s : Surface) (x y : Nat) : Pixel :=
+  let o := 4 * (y * s.width + x)
+  if h : x < s.width ∧ o + 4 ≤ s.data.size then get4 s.data o h.2 else 0
+
+end Surface
+
+/-- The rectangle a primitive writes in, before the clip: the destination of a quad, the
+rectangle of a rect, and the box of a rounded box, grown by the blur of a shadow. -/
+def Prim.extent : Prim → IRect
+  | .quad _ _ dst _ => dst
+  | .rect r _ => r
+  | .sdf box _ (.shadow blur) _ =>
+    let g := blur.ceil.toUInt64.toNat
+    ⟨box.x0 - g, box.y0 - g, box.x1 + g, box.y1 + g⟩
+  | .sdf box _ _ _ => box
+  | .pushClip _ | .popClip => ⟨0, 0, 0, 0⟩
+
+/-- `span y o stop` applied to each row `y` of `k`, with `[o, stop)` the bytes of the row's
+pixels inside `k` in a surface `w` pixels wide. -/
+@[inline] def drawRect (w : Nat) (k : IRect) (span : Nat → Nat → Nat → ByteArray → ByteArray)
+    (buf : ByteArray) : ByteArray :=
+  forRows (fun y b => span y (4 * (y * w + k.x0)) (4 * (y * w + k.x1)) b) k.y0 k.y1 buf
+
+/-! ### The span functions of the primitives -/
+
+/-- The span of a rectangle of color `c`: copied from `row` if `c` is opaque, composited if not. -/
+@[inline] def rectSpan (c : Pixel) (row : ByteArray) (o stop : Nat) (b : ByteArray) : ByteArray :=
+  if c.alpha == 255 then fillSpan row b o (stop - o)
+  else overSpan (fun _ => c) b o stop 0
+
+/-- The source coordinate of a quad for the pixel at `x` (the nearest texel), for a source
+interval `[s0, s1)` drawn over the destination interval `[d0, d1)`. -/
+@[inline] def srcCoord (s0 s1 d0 d1 x : Nat) : Nat :=
+  let dw := d1 - d0
+  let sw := s1 - s0
+  if sw == dw then s0 + (x - d0) else s0 + (x - d0) * sw / dw
+
+/-- The byte at `i` of a texture, 0 outside it. -/
+@[inline] def byteAt (tex : Texture) (i : Nat) : UInt8 :=
+  if h : i < tex.data.size then tex.data[i] else 0
+
+/-- The texel of a BGRA texture whose first byte is at `o`, transparent outside it. -/
+@[inline] def texelAt (tex : Texture) (o : Nat) : Pixel :=
+  if h : o + 4 ≤ tex.data.size then get4 tex.data o h else 0
+
+/-- A color under a coverage: `c.scale k`, with 0 for a coverage of 0 without the products
+(`scale_zero`). -/
+@[inline] def covered (c : Pixel) (k : UInt8) : Pixel := if k == 0 then 0 else c.scale k
+
+/-- The span of a quad, whose first pixel is in column `x0`. An unscaled row reads its texels at
+consecutive offsets. -/
+@[inline] def quadSpan (tex : Texture) (src dst : IRect) (c : Pixel) (x0 y o stop : Nat)
+    (b : ByteArray) : ByteArray :=
+  let sy := srcCoord src.y0 src.y1 dst.y0 dst.y1 y
+  let base := sy * tex.width + src.x0
+  let unscaled := src.x1 - src.x0 == dst.x1 - dst.x0
+  match tex.format, unscaled with
+  | .mask, true =>
+    overSpan (fun x => covered c (byteAt tex (base + x - dst.x0))) b o stop x0
+  | .mask, false =>
+    overSpan (fun x => covered c (byteAt tex (sy * tex.width +
+      srcCoord src.x0 src.x1 dst.x0 dst.x1 x))) b o stop x0
+  | .bgra, true =>
+    overSpan (fun x => (texelAt tex (4 * (base + x - dst.x0))).modulate c) b o stop x0
+  | .bgra, false =>
+    overSpan (fun x => (texelAt tex (4 * (sy * tex.width +
+      srcCoord src.x0 src.x1 dst.x0 dst.x1 x))).modulate c) b o stop x0
+
+/-- One half. A named constant, so that compiled code reads it instead of converting the literal
+`0.5` (`Float.ofScientific`) at every pixel. -/
+def oneHalf : Float := 0.5
+
+/-- The signed distance from the point `(px, py)` to a box of center `(cx, cy)`, half width
+`hw`, half height `hh` and corner radius `r`: negative inside. -/
+@[inline] def roundedBoxDistance (cx cy hw hh r px py : Float) : Float :=
+  let qx := (px - cx).abs - hw + r
+  let qy := (py - cy).abs - hh + r
+  let ox := max qx 0
+  let oy := max qy 0
+  Float.sqrt (ox * ox + oy * oy) + min (max qx qy) 0 - r
+
+/-- The coverage, 0 to 255, of a pixel whose center is at distance `d` from a rounded box's edge.
+A shadow fades over at least half a pixel on each side. -/
+@[inline] def edgeCoverage (edge : Edge) (d : Float) : UInt8 :=
+  let t : Float := match edge with
+    | .fill => oneHalf - d
+    | .stroke w => oneHalf - ((d + w / 2).abs - w / 2)
+    | .shadow blur =>
+      let b := max blur oneHalf
+      let u := max 0 (min 1 ((b - d) / (2 * b)))
+      u * u * (3 - 2 * u)
+  (max 0 (min 1 t) * 255 + oneHalf).toUInt8
+
+/-- The depth `T` inside the edge from which the coverage of an edge no longer changes, and that
+coverage: a pixel whose center is at distance `d ≤ -T` has coverage `edgeCoverage edge d`
+equal to it. -/
+@[inline] def Edge.inner : Edge → Float × UInt8
+  | .fill => (oneHalf, 255)
+  | .stroke w => (w + oneHalf, 0)
+  | .shadow blur => (max blur oneHalf, 255)
+
+/-- A float as a natural number: rounded toward zero, 0 if negative. -/
+@[inline] def natOfFloat (f : Float) : Nat := f.toUInt64.toNat
+
+/-- The span of a rounded box, whose first pixel is in column `x0`. In each row, the pixels of
+an interval around the box's center column all have the same coverage, so they are drawn as a
+rectangle (or skipped). The interval is the wider of two:
+
+* the pixels deep inside the edge (at depth `Edge.inner`), with the coverage of `Edge.inner`;
+* the pixels between the corners, `|x + 1/2 - cx| ≤ hw - max r (hh - dy)`, whose distance to the
+  edge is the row's vertical distance `dy - hh`.
+
+Only the pixels on either side of the interval compute a distance. -/
+@[inline] def sdfSpan (box : IRect) (radius : Float) (edge : Edge) (c : Pixel) (row : ByteArray)
+    (x0 y o stop : Nat) (b : ByteArray) : ByteArray :=
+  let hw := (box.x1 - box.x0).toFloat / 2
+  let hh := (box.y1 - box.y0).toFloat / 2
+  let r := max 0 (min radius (min hw hh))
+  let cx := box.x0.toFloat + hw
+  let cy := box.y0.toFloat + hh
+  let py := y.toFloat + oneHalf
+  let (t, kIn) := edge.inner
+  let dy := (py - cy).abs
+  let deep := if dy ≤ hh - max t r then hw - t else if dy ≤ hh - t then hw - max t r else -1
+  let middle := hw - max r (hh - dy)
+  let (half, k) := if deep ≥ middle then (deep, kIn) else (middle, edgeCoverage edge (dy - hh))
+  -- The interval is the columns `x` with `|x + 1/2 - cx| ≤ half`, as byte offsets in `[o, stop)`.
+  let (oa, ob) :=
+    if half < 0 then (stop, stop)
+    else
+      let xa := natOfFloat (cx - half - oneHalf).ceil
+      let xb := natOfFloat (cx + half - oneHalf).floor + 1
+      let oa := min stop (max o (o + 4 * (xa - x0)))
+      (oa, min stop (max oa (o + 4 * (xb - x0))))
+  let px (x : Nat) : Pixel :=
+    covered c (edgeCoverage edge (roundedBoxDistance cx cy hw hh r (x.toFloat + oneHalf) py))
+  let b := overSpan px b o oa x0
+  let b := if k == 255 then rectSpan c row oa ob b
+    else if k == 0 then b
+    else overSpan (fun _ => c.scale k) b oa ob 0
+  overSpan px b ob stop (x0 + (ob - o) / 4)
+
+/-! ### Drawing -/
+
+/-- One primitive drawn under the clip `clip`. It writes only inside the intersection of its
+extent, the clip and the surface. `pushClip` and `popClip` draw nothing. -/
+def draw (clip : IRect) (s : Surface) (p : Prim) : Surface :=
+  let k := (p.extent.inter clip).inter s.bounds
+  match s, p with
+  | ⟨w, h, data⟩, .rect _ c =>
+    if c.alpha == 0 then ⟨w, h, data⟩ else
+    let row := if c.alpha == 255 then rowOf c (k.x1 - k.x0) else ByteArray.empty
+    ⟨w, h, drawRect w k (fun _ => rectSpan c row) data⟩
+  | ⟨w, h, data⟩, .quad tex src dst c =>
+    ⟨w, h, drawRect w k (quadSpan tex src dst c k.x0) data⟩
+  | ⟨w, h, data⟩, .sdf box radius edge c =>
+    let row := if c.alpha == 255 then rowOf c (k.x1 - k.x0) else ByteArray.empty
+    ⟨w, h, drawRect w k (sdfSpan box radius edge c row k.x0) data⟩
+  | s, .pushClip _ => s
+  | s, .popClip => s
+
+/-- A stack of clip rectangles over a base rectangle (the surface). The current clip is the top
+of the stack, or the base when the stack is empty. -/
+structure Clips where
+  /-- The clip when nothing is pushed. -/
+  base : IRect
+  /-- The pushed clips, the current one first. -/
+  stack : List IRect
+
+namespace Clips
+
+/-- The current clip. -/
+def top (c : Clips) : IRect := c.stack.headD c.base
+
+/-- `r` pushed: the new clip is `r` intersected with the current clip. -/
+def push (c : Clips) (r : IRect) : Clips := { c with stack := r.inter c.top :: c.stack }
+
+/-- The last pushed clip removed. Nothing changes when none is pushed. -/
+def pop (c : Clips) : Clips := { c with stack := c.stack.tail }
+
+end Clips
+
+/-- The clips after one primitive. -/
+def Prim.clipStep (c : Clips) : Prim → Clips
+  | .pushClip r => c.push r
+  | .popClip => c.pop
+  | _ => c
+
+/-- One primitive of a display list: drawn under the current clip, or a change of the clips. -/
+def step (st : Surface × Clips) (p : Prim) : Surface × Clips :=
+  match st with
+  | (s, c) => (draw c.top s p, p.clipStep c)
+
+/-- A display list drawn on a surface, starting with `clip` (by default the whole surface) as
+the clip. -/
+def run (ops : Array Prim) (s : Surface) (clip : IRect := s.bounds) : Surface :=
+  (ops.foldl step (s, ⟨clip, []⟩)).1
+
+end PILean.Compositor

@@ -49,6 +49,10 @@ limits on hostile inputs. -/
 lean_exe «pilean-probe» where
   root := `PILeanTest.Probe
 
+/-- Times the compositor (`PILean.Compositor`) on editor-shaped display lists at Retina size. -/
+lean_exe «pilean-compositor-bench» where
+  root := `PILeanTest.CompositorBench
+
 /-- The test driver: `lake test` runs it from the repository root. It runs the tools, so they are
 built first. -/
 @[test_driver]
