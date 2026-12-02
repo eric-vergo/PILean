@@ -55,172 +55,6 @@
     }
 })();
 </script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>PILeanManual.Motions.tour</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
-:root {
-  --pilean-muted: var(--bp-color-text-muted, #5b6170);
-  --pilean-faint: var(--bp-color-text-faint, #7b8190);
-  --pilean-rule: var(--bp-color-border-panel, #d9dce3);
-  --pilean-surface: var(--bp-color-surface-muted, #f6f7f9);
-  --pilean-focus: #1d4ed8;
-}
-html[data-theme="dark"] {
-  --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
-  --pilean-faint: var(--bp-color-text-faint, #8b92a1);
-  --pilean-rule: var(--bp-color-border-panel, #353a45);
-  --pilean-surface: var(--bp-color-surface-muted, #1f2228);
-  --pilean-focus: #7cb4ff;
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) {
-    --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
-    --pilean-faint: var(--bp-color-text-faint, #8b92a1);
-    --pilean-rule: var(--bp-color-border-panel, #353a45);
-    --pilean-surface: var(--bp-color-surface-muted, #1f2228);
-    --pilean-focus: #7cb4ff;
-  }
-}
-.pilean-figure {
-  margin: 1.75rem 0;
-  padding: 0;
-  max-width: 100%;
-}
-.pilean-figure-frame {
-  display: flex;
-  justify-content: center;
-  max-width: 100%;
-}
-.pilean-figure-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.pilean-figure-motion { display: block; max-width: 100%; }
-.pilean-figure-stack { position: relative; display: inline-block; max-width: 100%; }
-.pilean-backdrop-img {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.pilean-figure-over { position: absolute; inset: 0; pointer-events: none; }
-.pilean-figure-over .pilean-figure-img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  border-radius: 6px;
-}
-.pilean-figure-dark { display: none; }
-html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-light { display: none; }
-html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-light { display: none; }
-  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-dark { display: block; }
-}
-.pilean-figure-caption {
-  margin: 0.7rem auto 0;
-  max-width: 44rem;
-  font-size: 0.95em;
-  line-height: 1.5;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.pilean-figure-caption p { display: inline; margin: 0; }
-.pilean-figure-number { font-weight: 600; margin-right: 0.45em; }
-.pilean-figure-source {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.1rem;
-  margin-top: 0.45rem;
-  font-size: 0.82em;
-  color: var(--pilean-muted);
-}
-.pilean-source-item {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0.35em;
-  min-width: 0;
-  max-width: 100%;
-}
-.pilean-source-key {
-  font-size: 0.85em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pilean-faint);
-}
-.pilean-figure-source code, .pilean-figure-index code {
-  font-size: 0.95em;
-  overflow-wrap: anywhere;
-}
-.pilean-lean-link { display: none; }
-html[data-lean-links] .pilean-lean-link { display: inline; }
-html[data-lean-links] .pilean-lean-text { display: none; }
-.pilean-repo-link, .pilean-lean-link { color: inherit; text-underline-offset: 0.15em; }
-.pilean-fingerprint {
-  display: inline-block;
-  max-width: 12ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-  cursor: text;
-}
-.pilean-fingerprint:hover, .pilean-fingerprint:focus { max-width: 100%; white-space: normal; }
-.pilean-figure-missing { color: var(--pilean-muted); font-style: italic; }
-.pilean-figure-index-intro { max-width: 44rem; }
-.pilean-figure-index {
-  list-style: none;
-  margin: 1.5rem 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  overflow-wrap: anywhere;
-}
-.pilean-figure-index > li {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  gap: 0.4rem 1.2rem;
-  padding: 1rem;
-  border: 1px solid var(--pilean-rule);
-  border-radius: 8px;
-  background: var(--pilean-surface);
-}
-.pilean-index-thumb img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-.pilean-index-stack { position: relative; display: block; }
-.pilean-index-over { position: absolute; inset: 0; }
-.pilean-index-over img { width: 100%; height: 100%; }
-.pilean-index-body { min-width: 0; }
-.pilean-index-title { margin: 0 0 0.35rem; font-weight: 600; }
-.pilean-index-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.2rem 0.9rem;
-  margin: 0;
-  font-size: 0.88em;
-}
-.pilean-index-facts dt { color: var(--pilean-faint); }
-.pilean-index-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.pilean-index-files a { margin-right: 0.7em; }
-@media (max-width: 600px) {
-  .pilean-figure-index > li { grid-template-columns: minmax(0, 1fr); }
-  .pilean-index-thumb { max-width: 14rem; }
-  .pilean-index-facts { grid-template-columns: minmax(0, 1fr); }
-  .pilean-index-facts dd { margin-bottom: 0.3rem; }
-}
-@media print {
-  .pilean-figure-dark { display: none !important; }
-  .pilean-figure-light { display: block !important; }
-}
-</style><style>
 .pilean-figure-page { max-width: 100%; overflow-wrap: anywhere; }
 .pilean-figure-page-anchor, .pilean-figure-page-anchor:target {
   position: absolute; width: 0; height: 0; overflow: hidden; scroll-margin-top: 12rem;
@@ -1917,6 +1751,172 @@ a.pilean-decl-link:focus-visible > * { stroke: var(--pilean-focus, #2563eb); }
 .namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
   opacity: 0.5;
 }
+</style><style>
+:root {
+  --pilean-muted: var(--bp-color-text-muted, #5b6170);
+  --pilean-faint: var(--bp-color-text-faint, #676d7c);
+  --pilean-rule: var(--bp-color-border-panel, #d9dce3);
+  --pilean-surface: var(--bp-color-surface-muted, #f6f7f9);
+  --pilean-focus: #1d4ed8;
+}
+html[data-theme="dark"] {
+  --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
+  --pilean-faint: var(--bp-color-text-faint, #8b92a1);
+  --pilean-rule: var(--bp-color-border-panel, #353a45);
+  --pilean-surface: var(--bp-color-surface-muted, #1f2228);
+  --pilean-focus: #7cb4ff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
+    --pilean-faint: var(--bp-color-text-faint, #8b92a1);
+    --pilean-rule: var(--bp-color-border-panel, #353a45);
+    --pilean-surface: var(--bp-color-surface-muted, #1f2228);
+    --pilean-focus: #7cb4ff;
+  }
+}
+.pilean-figure {
+  margin: 1.75rem 0;
+  padding: 0;
+  max-width: 100%;
+}
+.pilean-figure-frame {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.pilean-figure-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.pilean-figure-motion { display: block; max-width: 100%; }
+.pilean-figure-stack { position: relative; display: inline-block; max-width: 100%; }
+.pilean-backdrop-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.pilean-figure-over { position: absolute; inset: 0; pointer-events: none; }
+.pilean-figure-over .pilean-figure-img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: 6px;
+}
+.pilean-figure-dark { display: none; }
+html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-light { display: none; }
+html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-light { display: none; }
+  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-dark { display: block; }
+}
+.pilean-figure-caption {
+  margin: 0.7rem auto 0;
+  max-width: 44rem;
+  font-size: 0.95em;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pilean-figure-caption p { display: inline; margin: 0; }
+.pilean-figure-number { font-weight: 600; margin-right: 0.45em; }
+.pilean-figure-source {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.1rem;
+  margin-top: 0.45rem;
+  font-size: 0.82em;
+  color: var(--pilean-muted);
+}
+.pilean-source-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.35em;
+  min-width: 0;
+  max-width: 100%;
+}
+.pilean-source-key {
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pilean-faint);
+}
+.pilean-figure-source code, .pilean-figure-index code {
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+.pilean-lean-link { display: none; }
+html[data-lean-links] .pilean-lean-link { display: inline; }
+html[data-lean-links] .pilean-lean-text { display: none; }
+.pilean-repo-link, .pilean-lean-link { color: inherit; text-underline-offset: 0.15em; }
+.pilean-fingerprint {
+  display: inline-block;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  cursor: text;
+}
+.pilean-fingerprint:hover, .pilean-fingerprint:focus { max-width: 100%; white-space: normal; }
+.pilean-figure-missing { color: var(--pilean-muted); font-style: italic; }
+.pilean-figure-index-intro { max-width: 44rem; }
+.pilean-figure-index {
+  list-style: none;
+  margin: 1.5rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.pilean-figure-index > li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.4rem 1.2rem;
+  padding: 1rem;
+  border: 1px solid var(--pilean-rule);
+  border-radius: 8px;
+  background: var(--pilean-surface);
+}
+.pilean-index-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.pilean-index-stack { position: relative; display: block; }
+.pilean-index-over { position: absolute; inset: 0; }
+.pilean-index-over img { width: 100%; height: 100%; }
+.pilean-index-body { min-width: 0; }
+.pilean-index-title { margin: 0 0 0.35rem; font-weight: 600; }
+.pilean-index-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+  font-size: 0.88em;
+}
+.pilean-index-facts dt { color: var(--pilean-faint); }
+.pilean-index-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pilean-index-files a { margin-right: 0.7em; }
+@media (max-width: 600px) {
+  .pilean-figure-index > li { grid-template-columns: minmax(0, 1fr); }
+  .pilean-index-thumb { max-width: 14rem; }
+  .pilean-index-facts { grid-template-columns: minmax(0, 1fr); }
+  .pilean-index-facts dd { margin-bottom: 0.3rem; }
+}
+@media print {
+  .pilean-figure-dark { display: none !important; }
+  .pilean-figure-light { display: block !important; }
+}
 </style><style>.pilean-motion{position:relative;width:100%;max-width:100%;min-width:0}.pilean-motion-stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;border-radius:6px}.pilean-motion-stage:focus{outline:3px solid var(--pilean-focus);outline-offset:4px}.pilean-motion svg.pilean-motion-live{display:block;max-width:100%;height:auto;margin:0 auto}.pilean-motion-sized svg.pilean-motion-live{width:100%}@media not all and (max-width: 560px){.pilean-motion svg.pilean-motion-narrow{visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}}@media (max-width: 560px){.pilean-motion-has-narrow svg.pilean-motion-wide{visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}}.pilean-motion-still{position:absolute;inset:0;opacity:0;pointer-events:none}.pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;height:100%}@media (hover: hover){.pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}.pilean-motion-stage:hover .pilean-motion-still{opacity:1}}.pilean-motion-stage:focus svg.pilean-motion-live{opacity:0}.pilean-motion-stage:focus .pilean-motion-still{opacity:1}.pilean-motion-keys{list-style:none;padding:0;position:absolute;width:1px;height:1px;margin:-1px;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.pilean-motion-key{margin:0;min-width:0;max-width:100%;text-align:center}.pilean-motion-key-pic{display:none}.pilean-motion-key-pic img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:4px}.pilean-motion-key-caption{margin:0.2rem 0 0;font-size:0.85em;overflow-wrap:anywhere}.pilean-motion-note{display:block;font-size:0.85em;color:var(--pilean-muted, inherit)}.pilean-motion-keys,.pilean-page-motion-keys{--pilean-still-col:var(--pilean-still-w,14rem)}@media (max-width: 560px){.pilean-motion-keys,.pilean-page-motion-keys{--pilean-still-col:var(--pilean-still-n,var(--pilean-still-w,14rem))}}html[data-motion="reduce"] .pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}html[data-motion="reduce"] .pilean-motion-bare svg.pilean-motion-live {opacity:0}html[data-motion="reduce"] .pilean-motion-bare .pilean-motion-still {opacity:1}html[data-motion="reduce"] .pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}html[data-motion="reduce"] .pilean-motion-key-pic {display:block}html[data-motion="reduce"] .pilean-motion-hint {display:none}@media (prefers-reduced-motion: reduce){.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}.pilean-motion-bare svg.pilean-motion-live {opacity:0}.pilean-motion-bare .pilean-motion-still {opacity:1}.pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}.pilean-motion-key-pic {display:block}.pilean-motion-hint {display:none}}@media print{.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}.pilean-motion-bare svg.pilean-motion-live {opacity:0}.pilean-motion-bare .pilean-motion-still {opacity:1}.pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}.pilean-motion-key-pic {display:block}.pilean-motion-hint {display:none}}</style><script>
 window.onload = async () => {
 
@@ -2486,7 +2486,7 @@ window.onload = async () => {
 </span><span class="unknown token" data-binding>  { items := backdrop ++ #[triangle a b c] ++ (s.map fun p =&gt; #[mark p]).getD #[] ++
 </span><span class="unknown token" data-binding>      (if b? then #[newcomer] else #[]) ++ #[disk r],
 </span><span class="unknown token" data-binding>    width := 420 }
-</span><span class="unknown token" data-binding>```</span></code></div></section><section class="pilean-page-external"><h3 class="pilean-page-decl-title">From other packages</h3><ul class="pilean-page-external-list"><li><code>PILean.Plane.Motion</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Figure</code> <span class="pilean-page-module">(PILean.Plane.Draw)</span></li><li><code>PILean.Plane.MotionStep</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Move</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Exact.turnAbout</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Window</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Anim.StepKind</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Anim.Easing</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Plane.Exact.slideFromTo</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Anim.Pacing</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Anim.Easing.standard</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Anim.Seam</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Canvas.ShapeInfo</code> <span class="pilean-page-module">(PILean.Canvas)</span></li><li><code>PILean.CheckLevel</code> <span class="pilean-page-module">(PILean.CheckLevel)</span></li><li><code>PILean.Plane.MotionKey</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li></ul></section></section><section class="pilean-page-provenance" id="pilean-page-PILeanManual.Motions.tour-provenance"><h2 class="pilean-page-h">Provenance</h2><dl class="pilean-page-facts"><dt>Declaration</dt><dd><code class="pilean-decl">PILeanManual.Motions.tour</code> <span class="pilean-place">PILeanManual/Guide/Motions.lean:124–146</span></dd><dt>Lean</dt><dd><code>4.36.0</code></dd><dt>PILean</dt><dd><code>0.1.0</code></dd><dt>Packages</dt><dd><code>pilean</code> from a folder of the workspace</dd><dt>Commit</dt><dd><code>a6434d6036800bd7229f92327b0b06fee85d7eb5</code></dd><dt>Build</dt><dd>not built in continuous integration</dd><dt>Manifest</dt><dd><a href="-verso-data/pilean-figures/manifest.json">manifest.json</a></dd></dl><p class="pilean-page-note">Each file of the figure, with what pilean-verify says of it against the site's manifest (the file's size, SHA-256, format and source record) and the standing the file records:</p><details class="pilean-page-files-more"><summary>24 files with what pilean-verify says of each</summary><ul class="pilean-page-prov-files"><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="afd86f76591c4eb87cf0d1a3140f229229c3d1a0e4a4d6e4dc56c1199c25d5cc">afd86f76591c4eb87cf0d1a3140f229229c3d1a0e4a4d6e4dc56c1199c25d5cc</code></dd><dt>SHA-256</dt><dd><code>5ef775482d34eeba13b85315a423f3a639eeb9fc04c1e3e0ba9bef41b31e80df</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-poster.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>afc02c5d00f5922acdf3582452f4e88164aeacd6f46ea2958445159e0a6f2418</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-poster.pdf</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>2e38d790585fbcaab295d7c74be387bb2fbc776659f2a10d054e12e4e31b57cf</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-keys.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="21d1415511bde3c2db3448990cd5915c52690d656ad0b6361cb9d7826dfd2a9e">21d1415511bde3c2db3448990cd5915c52690d656ad0b6361cb9d7826dfd2a9e</code></dd><dt>SHA-256</dt><dd><code>a8ab11e1a88707ee1d7c7da4b8c8e60889684464e46e764c7efe091be6920d0f</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-keys.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29">0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29</code></dd><dt>SHA-256</dt><dd><code>f561e950c695fb156c97b7bc4420595c701c7cda6b441581164983053c70d3fc</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-keys.pdf</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29">0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29</code></dd><dt>SHA-256</dt><dd><code>092c6d937050699c49441d9de7052b6a950b0c056fb1310f665aa3d8a11530bd</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-0.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>97f464e3b5d0138c9a629f147910344e3939d4c0a8293454500b0c775d6e18e6</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-0.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>afc02c5d00f5922acdf3582452f4e88164aeacd6f46ea2958445159e0a6f2418</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-1.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283">a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283</code></dd><dt>SHA-256</dt><dd><code>c5ba5cf0bf7810ea084871e9877e8bf9489fb142c124b2a1aa45ed5075aecbaa</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-1.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283">a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283</code></dd><dt>SHA-256</dt><dd><code>1955e3d4f325debdd5ad9f3bf6837a214dd8f064cee03e080c5c7840f80419aa</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-2.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6">4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6</code></dd><dt>SHA-256</dt><dd><code>6a9e3a58d44c99a56f8b8fca73a5323248cfc7536f9e141e46c26dbd9e12b703</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-2.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6">4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6</code></dd><dt>SHA-256</dt><dd><code>d9cb54dc9c1f713be03bc2a75bf0e9b2f8d710f78a3357ecb3e49c683d73f429</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-3.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e">eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e</code></dd><dt>SHA-256</dt><dd><code>2234fc06363163630b3922f6af5f308ae731bab75cebbff20959fbe9a62e391a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-3.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e">eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e</code></dd><dt>SHA-256</dt><dd><code>8a48cbdb1a9fb435f95a337591323845763162219d873d0da8b2677ab46363c4</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-4.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577">c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577</code></dd><dt>SHA-256</dt><dd><code>8a9f00d488fb166e876fb28046b5df6cde07b94bca526c33955ab54c8282d83f</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-4.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577">c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577</code></dd><dt>SHA-256</dt><dd><code>4e2cd1a40085bbbc8c5cbb2b455f85b221155e94df68295c41eb1d6a32207113</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-5.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6">bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6</code></dd><dt>SHA-256</dt><dd><code>15aa0a4a29004dcd51444254ffa9cc227ab32471ec64874c0e5c6716602871cc</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-5.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6">bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6</code></dd><dt>SHA-256</dt><dd><code>a9a16b5a1366cdf47892055a6df3cfb8e62ebd9995d8eaa64550b344a68bff4f</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-0-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0416d17eeb7082f6ab5458c3c74036a4d9c102bdb91bdf72b7de1eff63032fce">0416d17eeb7082f6ab5458c3c74036a4d9c102bdb91bdf72b7de1eff63032fce</code></dd><dt>SHA-256</dt><dd><code>fe2818f3735184e6a0f8bc5b4e2d932417a2eed377792bbafdcbd20b9a26e6d8</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-1-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="d4ae79a10c18608df1e08be574abfcdd1225ec61f381229189df2294cf23bc2e">d4ae79a10c18608df1e08be574abfcdd1225ec61f381229189df2294cf23bc2e</code></dd><dt>SHA-256</dt><dd><code>9123f1be9b35af731e3bc13a40307d0b3ffea548e0a091df805450aa655de0ed</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-2-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="3b10f1d37743b326da1f4851e7dc4d78f9f6e99f5ad2d4592b3a5cef37982b4b">3b10f1d37743b326da1f4851e7dc4d78f9f6e99f5ad2d4592b3a5cef37982b4b</code></dd><dt>SHA-256</dt><dd><code>0c4873c619ee97080aecdfae8f67d5e2d2f132d375c8787047012018d80a01e0</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-3-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="bbba6b571d080cc37f1d362cef43a8d5795e72631495e9c14691673c321ee974">bbba6b571d080cc37f1d362cef43a8d5795e72631495e9c14691673c321ee974</code></dd><dt>SHA-256</dt><dd><code>1d3a8b0f4d9ac7935535a743df4d58766f57e496a162d06233d00b1e43f81ae8</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-4-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="9d453f2cf2bbb108c202a0b9ccdeb56523d23da4241cb814e7091432a94b7e08">9d453f2cf2bbb108c202a0b9ccdeb56523d23da4241cb814e7091432a94b7e08</code></dd><dt>SHA-256</dt><dd><code>09e432f4e1c1d6e8ab7d15838fe3c3fd982def16b13fac30141a5555012f0fb5</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-5-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="3ddde13af4798f6f2f1f95ae1fee45835e21181d286e624cc69fb9abe4b0779d">3ddde13af4798f6f2f1f95ae1fee45835e21181d286e624cc69fb9abe4b0779d</code></dd><dt>SHA-256</dt><dd><code>fb01af488537d83151ea8fd2dde10b5766dd72f6a74c4dd5a9990aa118712fbe</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li></ul></details></section><section class="pilean-page-reproduce" id="pilean-page-PILeanManual.Motions.tour-reproduce"><h2 class="pilean-page-h">How to reproduce</h2><p class="pilean-page-note">From the repository's checkout of the site's project: build the site again, check the folder against its manifest, and check that it holds exactly what the build draws now.</p><pre class="pilean-page-plain"><code>git checkout a6434d6036800bd7229f92327b0b06fee85d7eb5
+</span><span class="unknown token" data-binding>```</span></code></div></section><section class="pilean-page-external"><h3 class="pilean-page-decl-title">From other packages</h3><ul class="pilean-page-external-list"><li><code>PILean.Plane.Motion</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Figure</code> <span class="pilean-page-module">(PILean.Plane.Draw)</span></li><li><code>PILean.Plane.MotionStep</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Move</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Exact.turnAbout</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Plane.Window</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Anim.StepKind</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Anim.Easing</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Plane.Exact.slideFromTo</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li><li><code>PILean.Anim.Pacing</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Anim.Easing.standard</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Anim.Seam</code> <span class="pilean-page-module">(PILean.Anim.Timeline)</span></li><li><code>PILean.Canvas.ShapeInfo</code> <span class="pilean-page-module">(PILean.Canvas)</span></li><li><code>PILean.CheckLevel</code> <span class="pilean-page-module">(PILean.CheckLevel)</span></li><li><code>PILean.Plane.MotionKey</code> <span class="pilean-page-module">(PILean.Plane.Motion)</span></li></ul></section></section><section class="pilean-page-provenance" id="pilean-page-PILeanManual.Motions.tour-provenance"><h2 class="pilean-page-h">Provenance</h2><dl class="pilean-page-facts"><dt>Declaration</dt><dd><code class="pilean-decl">PILeanManual.Motions.tour</code> <span class="pilean-place">PILeanManual/Guide/Motions.lean:124–146</span></dd><dt>Lean</dt><dd><code>4.36.0</code></dd><dt>PILean</dt><dd><code>0.1.0</code></dd><dt>Packages</dt><dd><code>pilean</code> from a folder of the workspace</dd><dt>Commit</dt><dd><code>bfdf2147beb43873fb5e458cb93686e3435e1af0</code></dd><dt>Build</dt><dd>not built in continuous integration</dd><dt>Manifest</dt><dd><a href="-verso-data/pilean-figures/manifest.json">manifest.json</a></dd></dl><p class="pilean-page-note">Each file of the figure, with what pilean-verify says of it against the site's manifest (the file's size, SHA-256, format and source record) and the standing the file records:</p><details class="pilean-page-files-more"><summary>24 files with what pilean-verify says of each</summary><ul class="pilean-page-prov-files"><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="afd86f76591c4eb87cf0d1a3140f229229c3d1a0e4a4d6e4dc56c1199c25d5cc">afd86f76591c4eb87cf0d1a3140f229229c3d1a0e4a4d6e4dc56c1199c25d5cc</code></dd><dt>SHA-256</dt><dd><code>5ef775482d34eeba13b85315a423f3a639eeb9fc04c1e3e0ba9bef41b31e80df</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-poster.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>afc02c5d00f5922acdf3582452f4e88164aeacd6f46ea2958445159e0a6f2418</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-poster.pdf</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>2e38d790585fbcaab295d7c74be387bb2fbc776659f2a10d054e12e4e31b57cf</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-keys.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="21d1415511bde3c2db3448990cd5915c52690d656ad0b6361cb9d7826dfd2a9e">21d1415511bde3c2db3448990cd5915c52690d656ad0b6361cb9d7826dfd2a9e</code></dd><dt>SHA-256</dt><dd><code>a8ab11e1a88707ee1d7c7da4b8c8e60889684464e46e764c7efe091be6920d0f</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-keys.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29">0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29</code></dd><dt>SHA-256</dt><dd><code>f561e950c695fb156c97b7bc4420595c701c7cda6b441581164983053c70d3fc</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-keys.pdf</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29">0d93f6a5dd026ff540b0f1169edc9c2a636db46943af051285ef8f6d86704e29</code></dd><dt>SHA-256</dt><dd><code>092c6d937050699c49441d9de7052b6a950b0c056fb1310f665aa3d8a11530bd</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-0.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>97f464e3b5d0138c9a629f147910344e3939d4c0a8293454500b0c775d6e18e6</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-0.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7">7397258eca078c112aba24381728f09c17629f1e6feb79a81533a65c8d3616e7</code></dd><dt>SHA-256</dt><dd><code>afc02c5d00f5922acdf3582452f4e88164aeacd6f46ea2958445159e0a6f2418</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-1.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283">a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283</code></dd><dt>SHA-256</dt><dd><code>c5ba5cf0bf7810ea084871e9877e8bf9489fb142c124b2a1aa45ed5075aecbaa</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-1.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283">a8545d1059b33499db630de41fc0f0ecb61f2554bcf0897e40e325b33692e283</code></dd><dt>SHA-256</dt><dd><code>1955e3d4f325debdd5ad9f3bf6837a214dd8f064cee03e080c5c7840f80419aa</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-2.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6">4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6</code></dd><dt>SHA-256</dt><dd><code>6a9e3a58d44c99a56f8b8fca73a5323248cfc7536f9e141e46c26dbd9e12b703</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-2.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6">4d097ace6610f4537ce0d57069d8085769fec9f4dabecbe3f6dd2fca6bdfb7f6</code></dd><dt>SHA-256</dt><dd><code>d9cb54dc9c1f713be03bc2a75bf0e9b2f8d710f78a3357ecb3e49c683d73f429</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-3.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e">eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e</code></dd><dt>SHA-256</dt><dd><code>2234fc06363163630b3922f6af5f308ae731bab75cebbff20959fbe9a62e391a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-3.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e">eb910de8f4b46eb8a0a157131b2857d310039ee692f90aef94baab5f2f00c70e</code></dd><dt>SHA-256</dt><dd><code>8a48cbdb1a9fb435f95a337591323845763162219d873d0da8b2677ab46363c4</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-4.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577">c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577</code></dd><dt>SHA-256</dt><dd><code>8a9f00d488fb166e876fb28046b5df6cde07b94bca526c33955ab54c8282d83f</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-4.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577">c5ddd6efdd546222f540f96cd24d825f0eae0b0631e9414244056ccb930a1577</code></dd><dt>SHA-256</dt><dd><code>4e2cd1a40085bbbc8c5cbb2b455f85b221155e94df68295c41eb1d6a32207113</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-5.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6">bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6</code></dd><dt>SHA-256</dt><dd><code>15aa0a4a29004dcd51444254ffa9cc227ab32471ec64874c0e5c6716602871cc</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-5.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6">bb175709aabcc693badcd7d77849cb97d4e1bd329391c4a5862cbb8fee88a5a6</code></dd><dt>SHA-256</dt><dd><code>a9a16b5a1366cdf47892055a6df3cfb8e62ebd9995d8eaa64550b344a68bff4f</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-0-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0416d17eeb7082f6ab5458c3c74036a4d9c102bdb91bdf72b7de1eff63032fce">0416d17eeb7082f6ab5458c3c74036a4d9c102bdb91bdf72b7de1eff63032fce</code></dd><dt>SHA-256</dt><dd><code>fe2818f3735184e6a0f8bc5b4e2d932417a2eed377792bbafdcbd20b9a26e6d8</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-1-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="d4ae79a10c18608df1e08be574abfcdd1225ec61f381229189df2294cf23bc2e">d4ae79a10c18608df1e08be574abfcdd1225ec61f381229189df2294cf23bc2e</code></dd><dt>SHA-256</dt><dd><code>9123f1be9b35af731e3bc13a40307d0b3ffea548e0a091df805450aa655de0ed</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-2-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="3b10f1d37743b326da1f4851e7dc4d78f9f6e99f5ad2d4592b3a5cef37982b4b">3b10f1d37743b326da1f4851e7dc4d78f9f6e99f5ad2d4592b3a5cef37982b4b</code></dd><dt>SHA-256</dt><dd><code>0c4873c619ee97080aecdfae8f67d5e2d2f132d375c8787047012018d80a01e0</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-3-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="bbba6b571d080cc37f1d362cef43a8d5795e72631495e9c14691673c321ee974">bbba6b571d080cc37f1d362cef43a8d5795e72631495e9c14691673c321ee974</code></dd><dt>SHA-256</dt><dd><code>1d3a8b0f4d9ac7935535a743df4d58766f57e496a162d06233d00b1e43f81ae8</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-4-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="9d453f2cf2bbb108c202a0b9ccdeb56523d23da4241cb814e7091432a94b7e08">9d453f2cf2bbb108c202a0b9ccdeb56523d23da4241cb814e7091432a94b7e08</code></dd><dt>SHA-256</dt><dd><code>09e432f4e1c1d6e8ab7d15838fe3c3fd982def16b13fac30141a5555012f0fb5</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanManual/Guide/Motions/PILeanManual.Motions.tour-key-5-dark.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="3ddde13af4798f6f2f1f95ae1fee45835e21181d286e624cc69fb9abe4b0779d">3ddde13af4798f6f2f1f95ae1fee45835e21181d286e624cc69fb9abe4b0779d</code></dd><dt>SHA-256</dt><dd><code>fb01af488537d83151ea8fd2dde10b5766dd72f6a74c4dd5a9990aa118712fbe</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: illustration]</span></dd></dl></li></ul></details></section><section class="pilean-page-reproduce" id="pilean-page-PILeanManual.Motions.tour-reproduce"><h2 class="pilean-page-h">How to reproduce</h2><p class="pilean-page-note">From the repository's checkout of the site's project: build the site again, check the folder against its manifest, and check that it holds exactly what the build draws now.</p><pre class="pilean-page-plain"><code>git checkout bfdf2147beb43873fb5e458cb93686e3435e1af0
 lake build pilean-manual
 lake exe pilean-manual --output _out
 lake exe pilean-verify _out/html-multi/-verso-data/pilean-figures

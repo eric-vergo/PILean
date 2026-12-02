@@ -55,172 +55,6 @@
     }
 })();
 </script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>PILeanTest.Explorers.latticeExplorer</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
-:root {
-  --pilean-muted: var(--bp-color-text-muted, #5b6170);
-  --pilean-faint: var(--bp-color-text-faint, #7b8190);
-  --pilean-rule: var(--bp-color-border-panel, #d9dce3);
-  --pilean-surface: var(--bp-color-surface-muted, #f6f7f9);
-  --pilean-focus: #1d4ed8;
-}
-html[data-theme="dark"] {
-  --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
-  --pilean-faint: var(--bp-color-text-faint, #8b92a1);
-  --pilean-rule: var(--bp-color-border-panel, #353a45);
-  --pilean-surface: var(--bp-color-surface-muted, #1f2228);
-  --pilean-focus: #7cb4ff;
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) {
-    --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
-    --pilean-faint: var(--bp-color-text-faint, #8b92a1);
-    --pilean-rule: var(--bp-color-border-panel, #353a45);
-    --pilean-surface: var(--bp-color-surface-muted, #1f2228);
-    --pilean-focus: #7cb4ff;
-  }
-}
-.pilean-figure {
-  margin: 1.75rem 0;
-  padding: 0;
-  max-width: 100%;
-}
-.pilean-figure-frame {
-  display: flex;
-  justify-content: center;
-  max-width: 100%;
-}
-.pilean-figure-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.pilean-figure-motion { display: block; max-width: 100%; }
-.pilean-figure-stack { position: relative; display: inline-block; max-width: 100%; }
-.pilean-backdrop-img {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.pilean-figure-over { position: absolute; inset: 0; pointer-events: none; }
-.pilean-figure-over .pilean-figure-img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  border-radius: 6px;
-}
-.pilean-figure-dark { display: none; }
-html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-light { display: none; }
-html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-light { display: none; }
-  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-dark { display: block; }
-}
-.pilean-figure-caption {
-  margin: 0.7rem auto 0;
-  max-width: 44rem;
-  font-size: 0.95em;
-  line-height: 1.5;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.pilean-figure-caption p { display: inline; margin: 0; }
-.pilean-figure-number { font-weight: 600; margin-right: 0.45em; }
-.pilean-figure-source {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.1rem;
-  margin-top: 0.45rem;
-  font-size: 0.82em;
-  color: var(--pilean-muted);
-}
-.pilean-source-item {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0.35em;
-  min-width: 0;
-  max-width: 100%;
-}
-.pilean-source-key {
-  font-size: 0.85em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pilean-faint);
-}
-.pilean-figure-source code, .pilean-figure-index code {
-  font-size: 0.95em;
-  overflow-wrap: anywhere;
-}
-.pilean-lean-link { display: none; }
-html[data-lean-links] .pilean-lean-link { display: inline; }
-html[data-lean-links] .pilean-lean-text { display: none; }
-.pilean-repo-link, .pilean-lean-link { color: inherit; text-underline-offset: 0.15em; }
-.pilean-fingerprint {
-  display: inline-block;
-  max-width: 12ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-  cursor: text;
-}
-.pilean-fingerprint:hover, .pilean-fingerprint:focus { max-width: 100%; white-space: normal; }
-.pilean-figure-missing { color: var(--pilean-muted); font-style: italic; }
-.pilean-figure-index-intro { max-width: 44rem; }
-.pilean-figure-index {
-  list-style: none;
-  margin: 1.5rem 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  overflow-wrap: anywhere;
-}
-.pilean-figure-index > li {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  gap: 0.4rem 1.2rem;
-  padding: 1rem;
-  border: 1px solid var(--pilean-rule);
-  border-radius: 8px;
-  background: var(--pilean-surface);
-}
-.pilean-index-thumb img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-.pilean-index-stack { position: relative; display: block; }
-.pilean-index-over { position: absolute; inset: 0; }
-.pilean-index-over img { width: 100%; height: 100%; }
-.pilean-index-body { min-width: 0; }
-.pilean-index-title { margin: 0 0 0.35rem; font-weight: 600; }
-.pilean-index-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.2rem 0.9rem;
-  margin: 0;
-  font-size: 0.88em;
-}
-.pilean-index-facts dt { color: var(--pilean-faint); }
-.pilean-index-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.pilean-index-files a { margin-right: 0.7em; }
-@media (max-width: 600px) {
-  .pilean-figure-index > li { grid-template-columns: minmax(0, 1fr); }
-  .pilean-index-thumb { max-width: 14rem; }
-  .pilean-index-facts { grid-template-columns: minmax(0, 1fr); }
-  .pilean-index-facts dd { margin-bottom: 0.3rem; }
-}
-@media print {
-  .pilean-figure-dark { display: none !important; }
-  .pilean-figure-light { display: block !important; }
-}
-</style><style>
 .pilean-figure-page { max-width: 100%; overflow-wrap: anywhere; }
 .pilean-figure-page-anchor, .pilean-figure-page-anchor:target {
   position: absolute; width: 0; height: 0; overflow: hidden; scroll-margin-top: 12rem;
@@ -1916,6 +1750,172 @@ a.pilean-decl-link:focus-visible > * { stroke: var(--pilean-focus, #2563eb); }
 }
 .namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
   opacity: 0.5;
+}
+</style><style>
+:root {
+  --pilean-muted: var(--bp-color-text-muted, #5b6170);
+  --pilean-faint: var(--bp-color-text-faint, #676d7c);
+  --pilean-rule: var(--bp-color-border-panel, #d9dce3);
+  --pilean-surface: var(--bp-color-surface-muted, #f6f7f9);
+  --pilean-focus: #1d4ed8;
+}
+html[data-theme="dark"] {
+  --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
+  --pilean-faint: var(--bp-color-text-faint, #8b92a1);
+  --pilean-rule: var(--bp-color-border-panel, #353a45);
+  --pilean-surface: var(--bp-color-surface-muted, #1f2228);
+  --pilean-focus: #7cb4ff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
+    --pilean-faint: var(--bp-color-text-faint, #8b92a1);
+    --pilean-rule: var(--bp-color-border-panel, #353a45);
+    --pilean-surface: var(--bp-color-surface-muted, #1f2228);
+    --pilean-focus: #7cb4ff;
+  }
+}
+.pilean-figure {
+  margin: 1.75rem 0;
+  padding: 0;
+  max-width: 100%;
+}
+.pilean-figure-frame {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.pilean-figure-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.pilean-figure-motion { display: block; max-width: 100%; }
+.pilean-figure-stack { position: relative; display: inline-block; max-width: 100%; }
+.pilean-backdrop-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.pilean-figure-over { position: absolute; inset: 0; pointer-events: none; }
+.pilean-figure-over .pilean-figure-img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: 6px;
+}
+.pilean-figure-dark { display: none; }
+html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-light { display: none; }
+html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-light { display: none; }
+  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-dark { display: block; }
+}
+.pilean-figure-caption {
+  margin: 0.7rem auto 0;
+  max-width: 44rem;
+  font-size: 0.95em;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pilean-figure-caption p { display: inline; margin: 0; }
+.pilean-figure-number { font-weight: 600; margin-right: 0.45em; }
+.pilean-figure-source {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.1rem;
+  margin-top: 0.45rem;
+  font-size: 0.82em;
+  color: var(--pilean-muted);
+}
+.pilean-source-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.35em;
+  min-width: 0;
+  max-width: 100%;
+}
+.pilean-source-key {
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pilean-faint);
+}
+.pilean-figure-source code, .pilean-figure-index code {
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+.pilean-lean-link { display: none; }
+html[data-lean-links] .pilean-lean-link { display: inline; }
+html[data-lean-links] .pilean-lean-text { display: none; }
+.pilean-repo-link, .pilean-lean-link { color: inherit; text-underline-offset: 0.15em; }
+.pilean-fingerprint {
+  display: inline-block;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  cursor: text;
+}
+.pilean-fingerprint:hover, .pilean-fingerprint:focus { max-width: 100%; white-space: normal; }
+.pilean-figure-missing { color: var(--pilean-muted); font-style: italic; }
+.pilean-figure-index-intro { max-width: 44rem; }
+.pilean-figure-index {
+  list-style: none;
+  margin: 1.5rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.pilean-figure-index > li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.4rem 1.2rem;
+  padding: 1rem;
+  border: 1px solid var(--pilean-rule);
+  border-radius: 8px;
+  background: var(--pilean-surface);
+}
+.pilean-index-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.pilean-index-stack { position: relative; display: block; }
+.pilean-index-over { position: absolute; inset: 0; }
+.pilean-index-over img { width: 100%; height: 100%; }
+.pilean-index-body { min-width: 0; }
+.pilean-index-title { margin: 0 0 0.35rem; font-weight: 600; }
+.pilean-index-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+  font-size: 0.88em;
+}
+.pilean-index-facts dt { color: var(--pilean-faint); }
+.pilean-index-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pilean-index-files a { margin-right: 0.7em; }
+@media (max-width: 600px) {
+  .pilean-figure-index > li { grid-template-columns: minmax(0, 1fr); }
+  .pilean-index-thumb { max-width: 14rem; }
+  .pilean-index-facts { grid-template-columns: minmax(0, 1fr); }
+  .pilean-index-facts dd { margin-bottom: 0.3rem; }
+}
+@media print {
+  .pilean-figure-dark { display: none !important; }
+  .pilean-figure-light { display: block !important; }
 }
 </style><style>.pilean-motion{position:relative;width:100%;max-width:100%;min-width:0}.pilean-motion-stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;border-radius:6px}.pilean-motion-stage:focus{outline:3px solid var(--pilean-focus);outline-offset:4px}.pilean-motion svg.pilean-motion-live{display:block;max-width:100%;height:auto;margin:0 auto}.pilean-motion-sized svg.pilean-motion-live{width:100%}@media not all and (max-width: 560px){.pilean-motion svg.pilean-motion-narrow{visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}}@media (max-width: 560px){.pilean-motion-has-narrow svg.pilean-motion-wide{visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}}.pilean-motion-still{position:absolute;inset:0;opacity:0;pointer-events:none}.pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;height:100%}@media (hover: hover){.pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}.pilean-motion-stage:hover .pilean-motion-still{opacity:1}}.pilean-motion-stage:focus svg.pilean-motion-live{opacity:0}.pilean-motion-stage:focus .pilean-motion-still{opacity:1}.pilean-motion-keys{list-style:none;padding:0;position:absolute;width:1px;height:1px;margin:-1px;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.pilean-motion-key{margin:0;min-width:0;max-width:100%;text-align:center}.pilean-motion-key-pic{display:none}.pilean-motion-key-pic img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:4px}.pilean-motion-key-caption{margin:0.2rem 0 0;font-size:0.85em;overflow-wrap:anywhere}.pilean-motion-note{display:block;font-size:0.85em;color:var(--pilean-muted, inherit)}.pilean-motion-keys,.pilean-page-motion-keys{--pilean-still-col:var(--pilean-still-w,14rem)}@media (max-width: 560px){.pilean-motion-keys,.pilean-page-motion-keys{--pilean-still-col:var(--pilean-still-n,var(--pilean-still-w,14rem))}}html[data-motion="reduce"] .pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}html[data-motion="reduce"] .pilean-motion-bare svg.pilean-motion-live {opacity:0}html[data-motion="reduce"] .pilean-motion-bare .pilean-motion-still {opacity:1}html[data-motion="reduce"] .pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}html[data-motion="reduce"] .pilean-motion-key-pic {display:block}html[data-motion="reduce"] .pilean-motion-hint {display:none}@media (prefers-reduced-motion: reduce){.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}.pilean-motion-bare svg.pilean-motion-live {opacity:0}.pilean-motion-bare .pilean-motion-still {opacity:1}.pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}.pilean-motion-key-pic {display:block}.pilean-motion-hint {display:none}}@media print{.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}.pilean-motion-bare svg.pilean-motion-live {opacity:0}.pilean-motion-bare .pilean-motion-still {opacity:1}.pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}.pilean-motion-key-pic {display:block}.pilean-motion-hint {display:none}}</style><script>
 window.onload = async () => {
@@ -4887,7 +4887,7 @@ window.onload = async () => {
 </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-7767">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-PILeanTest.Explorers.latticeDiagram" data-verso-hover="6858">latticeDiagram</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-7786">(</span><span class="var token" data-binding="var-_uniq.2285" data-verso-hover="373">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2287" data-verso-hover="373">y</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-7786">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Rat" data-verso-hover="374">Rat</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-7786">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-7798">:</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Basic/#PILean___Diagram___Diagram___mk" title="Documentation for PILean.Diagram.Diagram"><span class="const token" data-binding="const-PILean.Diagram.Diagram" data-verso-hover="700">Diagram</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-7808">:=</span><span class="inter-text">
   </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-7813">{</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7815">(</span><span class="const token" data-binding="const-PILeanTest.Explorers.lattice" data-verso-hover="6859">lattice</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2285" data-verso-hover="373">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2287" data-verso-hover="373">y</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-7815">)</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___figure" title="Documentation for PILean.Diagram.PlaneLattice.figure"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.figure" data-verso-hover="910">figure</span></a><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.structInst-7813" data-verso-hover="36">with</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Basic/#PILean___Diagram___Diagram___mk" title="Documentation for PILean.Diagram.Diagram.title"><span class="const token" data-binding="const-PILean.Diagram.Diagram.title" data-verso-hover="1265">title</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7847">:=</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-termS!_-7850">s!</span><span class="literal string interpolation token" data-binding>"The lattice ℤ(1, 0) + ℤ({</span><span class="var token" data-binding="var-_uniq.2285" data-verso-hover="373">x</span><span class="literal string interpolation token" data-binding>}, {</span><span class="var token" data-binding="var-_uniq.2287" data-verso-hover="373">y</span><span class="literal string interpolation token" data-binding>})"</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-7813">}</span></code></div></section><section class="pilean-page-decl" data-lean-decl="PILeanTest.Explorers.lattice"><h3 class="pilean-page-decl-title"><span class="pilean-page-kind">def</span> <code class="pilean-decl">PILeanTest.Explorers.lattice</code> <span class="pilean-place">PILeanTest/Explorers.lean:145–147</span></h3><p class="pilean-page-via">Used by <code class="pilean-decl">PILeanTest.Explorers.latticeExplorer_spec</code>.</p><div class="pilean-page-code"><code class="hl lean block" data-lean-context="pilean-figure-page"><span class="doc-comment token" data-binding>/-- The lattice of the periods `(1, 0)` and `(x, y)` in the window `[-3, 3] × [-2, 2]`. -/</span><span class="inter-text">
 </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-7609">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-PILeanTest.Explorers.lattice" data-verso-hover="6859">lattice</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-7621">(</span><span class="var token" data-binding="var-_uniq.2154" data-verso-hover="373">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2156" data-verso-hover="373">y</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-7621">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Rat" data-verso-hover="374">Rat</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-7621">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-7633">:</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice" data-verso-hover="895">PlaneLattice</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-7648">:=</span><span class="inter-text">
-  </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-7653">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.w1"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.w1" data-verso-hover="902">w1</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7658">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7661">(</span><span class="literal number token" data-binding data-verso-hover="373">1</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7661">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="373">0</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7661">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-7655">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.w2"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.w2" data-verso-hover="903">w2</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7672">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7675">(</span><span class="var token" data-binding="var-_uniq.2154" data-verso-hover="373">x</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7675">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2156" data-verso-hover="373">y</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7675">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-7655">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.lo"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.lo" data-verso-hover="904">lo</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7686">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7689">(</span><span class="punctuation operator token" data-binding="kw-occ-«term-_»-7690">-</span><span class="literal number token" data-binding data-verso-hover="373">3</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7689">,</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term-_»-7694">-</span><span class="literal number token" data-binding data-verso-hover="373">2</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7689">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-7655">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.hi"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.hi" data-verso-hover="905">hi</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7702">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7705">(</span><span class="literal number token" data-binding data-verso-hover="373">3</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7705">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="373">2</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7705">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-7653">}</span></code></div></section><section class="pilean-page-external"><h3 class="pilean-page-decl-title">From other packages</h3><ul class="pilean-page-external-list"><li><code>PILean.Explorer</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.Explorer.family₂</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.ExplorerParam</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.Diagram.Diagram</code> <span class="pilean-page-module">(PILean.Diagram.Basic)</span></li><li><code>PILean.Diagram.PlaneLattice.figure</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li><li><code>PILean.Diagram.PlaneLattice</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li><li><code>PILean.Diagram.Ink</code> <span class="pilean-page-module">(PILean.Diagram.Basic)</span></li><li><code>PILean.ExplorerFrame</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.ExplorerFrame.ofPlane</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.Diagram.Diagram.toPlane</code> <span class="pilean-page-module">(PILean.Diagram.Basic)</span></li><li><code>PILean.Diagram.PlaneLattice.det</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li><li><code>PILean.Diagram.PlaneLattice.Faithful</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li></ul></section></section><section class="pilean-page-provenance" id="pilean-page-PILeanTest.Explorers.latticeExplorer-provenance"><h2 class="pilean-page-h">Provenance</h2><dl class="pilean-page-facts"><dt>Declaration</dt><dd><code class="pilean-decl">PILeanTest.Explorers.latticeExplorer</code> <span class="pilean-place">PILeanTest/Explorers.lean:164–166</span></dd><dt>Lean</dt><dd><code>4.36.0</code></dd><dt>PILean</dt><dd><code>0.1.0</code></dd><dt>Packages</dt><dd><code>pilean</code> from a folder of the workspace</dd><dt>Commit</dt><dd><code>a6434d6036800bd7229f92327b0b06fee85d7eb5</code></dd><dt>Build</dt><dd>not built in continuous integration</dd><dt>Manifest</dt><dd><a href="-verso-data/pilean-figures/manifest.json">manifest.json</a></dd></dl><p class="pilean-page-note">Each file of the figure, with what pilean-verify says of it against the site's manifest (the file's size, SHA-256, format and source record) and the standing the file records:</p><details class="pilean-page-files-more"><summary>15 files with what pilean-verify says of each</summary><ul class="pilean-page-prov-files"><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>f9672ea137b6f24691cae11d6c6e30a73339a676880af30227d06188c97f42d0</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>2611a471695582e686812627a17f282bf11cd9ca1cf8dd888ac8aa5d6b0c5c00</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer.pdf</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>aa7347c295472cce2db57aaaa482e0c3dbb3f93a11a9a1472f120a0b8ed70765</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-0.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>f9672ea137b6f24691cae11d6c6e30a73339a676880af30227d06188c97f42d0</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-1.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="b34e86777eaef61285668e7e9397382711c304ca0888c95636a382162035a815">b34e86777eaef61285668e7e9397382711c304ca0888c95636a382162035a815</code></dd><dt>SHA-256</dt><dd><code>de357e7bd436967e0598a462936e92c1bd53c3fd7f7e3cc541d0fc51aef5f70a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-2.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="23af0cf0f5fbfbd473884e0ac8bd7329bfc0cd2e130e2ef242c76c7dcb08371e">23af0cf0f5fbfbd473884e0ac8bd7329bfc0cd2e130e2ef242c76c7dcb08371e</code></dd><dt>SHA-256</dt><dd><code>5bd5d07bae0f09dd446bb1fbcb3e02ad18f8603d0bc20b34eb2b62550ee07ab9</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-3.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0965a2a51954e7ab667fd33345c07ceb5a8ca289fc48ddcba1629a071266cc48">0965a2a51954e7ab667fd33345c07ceb5a8ca289fc48ddcba1629a071266cc48</code></dd><dt>SHA-256</dt><dd><code>36865eb060ea60327804ad48e7972948eaa01fdd06a97235a3950c1de179623d</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-4.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7e8c8973d93c58cdb83470c7bc627442be2055eb16cb7c635d78ec3f377af56b">7e8c8973d93c58cdb83470c7bc627442be2055eb16cb7c635d78ec3f377af56b</code></dd><dt>SHA-256</dt><dd><code>ddfa91d8b07db05bc568a5ef77eb37974f2ce44749bdec30ca568a257cfa92b5</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-5.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="247b895d4ba40e1f307011b7323058791d378c9c1663aa7defda1c806b22b96d">247b895d4ba40e1f307011b7323058791d378c9c1663aa7defda1c806b22b96d</code></dd><dt>SHA-256</dt><dd><code>ac436d8acb8d0bc0932f8d491ce6cfcefe4e034e856cbfeaebe64ef883886e2b</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-6.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7a3df1e7ef79664fc51ef282835fc3dcc146dc87d3392fe4235070a610239983">7a3df1e7ef79664fc51ef282835fc3dcc146dc87d3392fe4235070a610239983</code></dd><dt>SHA-256</dt><dd><code>9d8e39e6df2ed65fdafcac641cf25cb437dea6317e5f85229743cab7f4350514</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-7.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="19fbbc78dbbb7767eabf3672505603dadf9bda04a8e29ce64c46bb980d332bd7">19fbbc78dbbb7767eabf3672505603dadf9bda04a8e29ce64c46bb980d332bd7</code></dd><dt>SHA-256</dt><dd><code>7bb2ad022f39e74ef6b9fbb998e96d90106fce2454dac7d46ac3d1fb39a6ca4a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-8.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0fde197317c7e43ad4cdea724b3b8b9049948501e41d949e24364e2baa5b841e">0fde197317c7e43ad4cdea724b3b8b9049948501e41d949e24364e2baa5b841e</code></dd><dt>SHA-256</dt><dd><code>82f8c18dc1f3e25714abf7e0fbeffe8a648222528eacd0ccfcab6fa47b0a4cec</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-9.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="becb973216975e7f064dcbca021443ab6369fc7ba9ef7645e59ed7bfa03ae68d">becb973216975e7f064dcbca021443ab6369fc7ba9ef7645e59ed7bfa03ae68d</code></dd><dt>SHA-256</dt><dd><code>dacfc45991d97f93d2d54bb2c37e6f6ebfea937a3dd3917fd0423385cf8abb2a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-10.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="e61fa08bae2046a6ae83b7bba46165ad9c287babcb10099bf9b2608ff222388b">e61fa08bae2046a6ae83b7bba46165ad9c287babcb10099bf9b2608ff222388b</code></dd><dt>SHA-256</dt><dd><code>6ae536d878b85ad4f3dc594d0699d37e41ab38ae209439ce4620dd9b5a1a6f07</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-11.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="e31457886497e1598138dee38d8878ca5cc35e9e5d34dc88c7a37434dc090990">e31457886497e1598138dee38d8878ca5cc35e9e5d34dc88c7a37434dc090990</code></dd><dt>SHA-256</dt><dd><code>696e78f5fd55f1f4fca4f81293409c015abc7759abe7859294106554d817ffbe</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li></ul></details></section><section class="pilean-page-reproduce" id="pilean-page-PILeanTest.Explorers.latticeExplorer-reproduce"><h2 class="pilean-page-h">How to reproduce</h2><p class="pilean-page-note">From the repository's checkout of the site's project: build the site again, check the folder against its manifest, and check that it holds exactly what the build draws now.</p><pre class="pilean-page-plain"><code>git checkout a6434d6036800bd7229f92327b0b06fee85d7eb5
+  </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-7653">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.w1"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.w1" data-verso-hover="902">w1</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7658">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7661">(</span><span class="literal number token" data-binding data-verso-hover="373">1</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7661">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="373">0</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7661">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-7655">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.w2"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.w2" data-verso-hover="903">w2</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7672">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7675">(</span><span class="var token" data-binding="var-_uniq.2154" data-verso-hover="373">x</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7675">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2156" data-verso-hover="373">y</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7675">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-7655">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.lo"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.lo" data-verso-hover="904">lo</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7686">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7689">(</span><span class="punctuation operator token" data-binding="kw-occ-«term-_»-7690">-</span><span class="literal number token" data-binding data-verso-hover="373">3</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7689">,</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term-_»-7694">-</span><span class="literal number token" data-binding data-verso-hover="373">2</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7689">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-7655">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Diagram___Lattice/#PILean___Diagram___PlaneLattice___mk" title="Documentation for PILean.Diagram.PlaneLattice.hi"><span class="const token" data-binding="const-PILean.Diagram.PlaneLattice.hi" data-verso-hover="905">hi</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-7702">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7705">(</span><span class="literal number token" data-binding data-verso-hover="373">3</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7705">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="373">2</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7705">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-7653">}</span></code></div></section><section class="pilean-page-external"><h3 class="pilean-page-decl-title">From other packages</h3><ul class="pilean-page-external-list"><li><code>PILean.Explorer</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.Explorer.family₂</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.ExplorerParam</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.Diagram.Diagram</code> <span class="pilean-page-module">(PILean.Diagram.Basic)</span></li><li><code>PILean.Diagram.PlaneLattice.figure</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li><li><code>PILean.Diagram.PlaneLattice</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li><li><code>PILean.Diagram.Ink</code> <span class="pilean-page-module">(PILean.Diagram.Basic)</span></li><li><code>PILean.ExplorerFrame</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.ExplorerFrame.ofPlane</code> <span class="pilean-page-module">(PILean.Explorer)</span></li><li><code>PILean.Diagram.Diagram.toPlane</code> <span class="pilean-page-module">(PILean.Diagram.Basic)</span></li><li><code>PILean.Diagram.PlaneLattice.det</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li><li><code>PILean.Diagram.PlaneLattice.Faithful</code> <span class="pilean-page-module">(PILean.Diagram.Lattice)</span></li></ul></section></section><section class="pilean-page-provenance" id="pilean-page-PILeanTest.Explorers.latticeExplorer-provenance"><h2 class="pilean-page-h">Provenance</h2><dl class="pilean-page-facts"><dt>Declaration</dt><dd><code class="pilean-decl">PILeanTest.Explorers.latticeExplorer</code> <span class="pilean-place">PILeanTest/Explorers.lean:164–166</span></dd><dt>Lean</dt><dd><code>4.36.0</code></dd><dt>PILean</dt><dd><code>0.1.0</code></dd><dt>Packages</dt><dd><code>pilean</code> from a folder of the workspace</dd><dt>Commit</dt><dd><code>bfdf2147beb43873fb5e458cb93686e3435e1af0</code></dd><dt>Build</dt><dd>not built in continuous integration</dd><dt>Manifest</dt><dd><a href="-verso-data/pilean-figures/manifest.json">manifest.json</a></dd></dl><p class="pilean-page-note">Each file of the figure, with what pilean-verify says of it against the site's manifest (the file's size, SHA-256, format and source record) and the standing the file records:</p><details class="pilean-page-files-more"><summary>15 files with what pilean-verify says of each</summary><ul class="pilean-page-prov-files"><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>f9672ea137b6f24691cae11d6c6e30a73339a676880af30227d06188c97f42d0</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer.png</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>2611a471695582e686812627a17f282bf11cd9ca1cf8dd888ac8aa5d6b0c5c00</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer.pdf</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>aa7347c295472cce2db57aaaa482e0c3dbb3f93a11a9a1472f120a0b8ed70765</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-0.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6">aca1f072bc60d64fb853708bdaf722f6df1bd6f9b65fb0c3bfe44fa789aba8d6</code></dd><dt>SHA-256</dt><dd><code>f9672ea137b6f24691cae11d6c6e30a73339a676880af30227d06188c97f42d0</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-1.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="b34e86777eaef61285668e7e9397382711c304ca0888c95636a382162035a815">b34e86777eaef61285668e7e9397382711c304ca0888c95636a382162035a815</code></dd><dt>SHA-256</dt><dd><code>de357e7bd436967e0598a462936e92c1bd53c3fd7f7e3cc541d0fc51aef5f70a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-2.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="23af0cf0f5fbfbd473884e0ac8bd7329bfc0cd2e130e2ef242c76c7dcb08371e">23af0cf0f5fbfbd473884e0ac8bd7329bfc0cd2e130e2ef242c76c7dcb08371e</code></dd><dt>SHA-256</dt><dd><code>5bd5d07bae0f09dd446bb1fbcb3e02ad18f8603d0bc20b34eb2b62550ee07ab9</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-3.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0965a2a51954e7ab667fd33345c07ceb5a8ca289fc48ddcba1629a071266cc48">0965a2a51954e7ab667fd33345c07ceb5a8ca289fc48ddcba1629a071266cc48</code></dd><dt>SHA-256</dt><dd><code>36865eb060ea60327804ad48e7972948eaa01fdd06a97235a3950c1de179623d</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-4.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7e8c8973d93c58cdb83470c7bc627442be2055eb16cb7c635d78ec3f377af56b">7e8c8973d93c58cdb83470c7bc627442be2055eb16cb7c635d78ec3f377af56b</code></dd><dt>SHA-256</dt><dd><code>ddfa91d8b07db05bc568a5ef77eb37974f2ce44749bdec30ca568a257cfa92b5</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-5.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="247b895d4ba40e1f307011b7323058791d378c9c1663aa7defda1c806b22b96d">247b895d4ba40e1f307011b7323058791d378c9c1663aa7defda1c806b22b96d</code></dd><dt>SHA-256</dt><dd><code>ac436d8acb8d0bc0932f8d491ce6cfcefe4e034e856cbfeaebe64ef883886e2b</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-6.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="7a3df1e7ef79664fc51ef282835fc3dcc146dc87d3392fe4235070a610239983">7a3df1e7ef79664fc51ef282835fc3dcc146dc87d3392fe4235070a610239983</code></dd><dt>SHA-256</dt><dd><code>9d8e39e6df2ed65fdafcac641cf25cb437dea6317e5f85229743cab7f4350514</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-7.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="19fbbc78dbbb7767eabf3672505603dadf9bda04a8e29ce64c46bb980d332bd7">19fbbc78dbbb7767eabf3672505603dadf9bda04a8e29ce64c46bb980d332bd7</code></dd><dt>SHA-256</dt><dd><code>7bb2ad022f39e74ef6b9fbb998e96d90106fce2454dac7d46ac3d1fb39a6ca4a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-8.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="0fde197317c7e43ad4cdea724b3b8b9049948501e41d949e24364e2baa5b841e">0fde197317c7e43ad4cdea724b3b8b9049948501e41d949e24364e2baa5b841e</code></dd><dt>SHA-256</dt><dd><code>82f8c18dc1f3e25714abf7e0fbeffe8a648222528eacd0ccfcab6fa47b0a4cec</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-9.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="becb973216975e7f064dcbca021443ab6369fc7ba9ef7645e59ed7bfa03ae68d">becb973216975e7f064dcbca021443ab6369fc7ba9ef7645e59ed7bfa03ae68d</code></dd><dt>SHA-256</dt><dd><code>dacfc45991d97f93d2d54bb2c37e6f6ebfea937a3dd3917fd0423385cf8abb2a</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-10.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="e61fa08bae2046a6ae83b7bba46165ad9c287babcb10099bf9b2608ff222388b">e61fa08bae2046a6ae83b7bba46165ad9c287babcb10099bf9b2608ff222388b</code></dd><dt>SHA-256</dt><dd><code>6ae536d878b85ad4f3dc594d0699d37e41ab38ae209439ce4620dd9b5a1a6f07</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li><li class="pilean-page-prov-file"><code>PILeanTest/Explorers/latticeExplorer-frame-11.svg</code><dl class="pilean-page-facts"><dt>Fingerprint</dt><dd><code class="pilean-fingerprint" title="e31457886497e1598138dee38d8878ca5cc35e9e5d34dc88c7a37434dc090990">e31457886497e1598138dee38d8878ca5cc35e9e5d34dc88c7a37434dc090990</code></dd><dt>SHA-256</dt><dd><code>696e78f5fd55f1f4fca4f81293409c015abc7759abe7859294106554d817ffbe</code></dd><dt>Renderer</dt><dd><code>e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e</code></dd><dt>Text engine</dt><dd>PILean's built-in lettering</dd><dt>pilean-verify</dt><dd><span class="pilean-page-verdict" data-verdict="ok">ok [recorded: linked to PILeanTest.Explorers.latticeExplorer_spec]</span></dd></dl></li></ul></details></section><section class="pilean-page-reproduce" id="pilean-page-PILeanTest.Explorers.latticeExplorer-reproduce"><h2 class="pilean-page-h">How to reproduce</h2><p class="pilean-page-note">From the repository's checkout of the site's project: build the site again, check the folder against its manifest, and check that it holds exactly what the build draws now.</p><pre class="pilean-page-plain"><code>git checkout bfdf2147beb43873fb5e458cb93686e3435e1af0
 lake build pilean-manual
 lake exe pilean-manual --output _out
 lake exe pilean-verify _out/html-multi/-verso-data/pilean-figures
