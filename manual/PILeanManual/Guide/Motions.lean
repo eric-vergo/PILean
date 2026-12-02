@@ -567,14 +567,29 @@ writes the SVG of each still in the dark theme. These files are `d-key-k-dark.sv
 `d-narrow-key-k-dark.svg` for the narrow rendition. A page shows only these files of the dark
 motion:
 
-| File | What it is |
-|---|---|
-| `d.svg` | the animated SVG, with the poster key's still inside it |
-| `d-poster.png`, `d-poster.pdf` | the poster key's still |
-| `d-keys.svg`, `.png`, `.pdf` | the contact sheet: every still in a grid with its caption, for print |
-| `d-key-k.svg`, `.png` | the still of key `k` (from 0), byte for byte the SVG and PNG of the key figure |
-| `d-narrow.svg`, `d-narrow-key-k.svg`, `.png` | the narrow rendition and its stills (a picture of panels with `narrowWidth`) |
-| `d.png`, `d.gif` | the baked frames, only with `MotionFigure.rasters` |
+:::table +header
+*
+  * File
+  * What it is
+*
+  * `d.svg`
+  * the animated SVG, with the poster key's still inside it
+*
+  * `d-poster.png`, `d-poster.pdf`
+  * the poster key's still
+*
+  * `d-keys.svg`, `.png`, `.pdf`
+  * the contact sheet: every still in a grid with its caption, for print
+*
+  * `d-key-k.svg`, `.png`
+  * the still of key `k` (from 0), byte for byte the SVG and PNG of the key figure
+*
+  * `d-narrow.svg`, `d-narrow-key-k.svg`, `.png`
+  * the narrow rendition and its stills (a picture of panels with `narrowWidth`)
+*
+  * `d.png`, `d.gif`
+  * the baked frames, only with `MotionFigure.rasters`
+:::
 
 Each file records the motion in its source record. The record holds the number of keys, the cycle
 in seconds, the captions, the check level and the errors left. When a key is not a still, the record

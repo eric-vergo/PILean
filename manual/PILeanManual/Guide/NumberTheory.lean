@@ -113,7 +113,7 @@ distance apart. An unmarked cell has an outline in the faint ink.
   its mark.
 
 ```lean
-/-- Whether `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
+/-- True if `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
 def isPrime (n : Nat) : Bool := 2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0
 
 /-- The numbers `1, …, 30` in three rows of ten, the primes marked. -/
@@ -228,15 +228,45 @@ pins the names, labels and marks of the figure, through the `Faithful` of the ki
 in `mathlib/` compiles changed copies of the figures, and each change must break the theorem of
 the figure.
 
-| Figure | Soundness and completeness (proved) | Range |
-|---|---|---|
-| Euler's totient | The points are exactly `(n, Nat.totient n)`. | `1 ≤ n ≤ 100` |
-| The number of divisors | The points are exactly `(n, σ 0 n)`. | `1 ≤ n ≤ 100` |
-| The prime-counting function | The points are exactly `(n, Nat.primeCounting n)`. The curve is the polyline through `(n, n / (harmonic n - 1))`. | `2 ≤ n ≤ 100` |
-| The Ulam spiral | The cells are `1, …, 441`, each next to the one before, no two at one place. A cell is filled exactly when its number is `Nat.Prime`. | `1, …, 441` |
-| Quadratic residues | For `p` in `3, 5, 7, 11, 13` and `a < p`, the cell is marked exactly when `a` is a nonzero square in `ZMod p` and shows `legendreSym p a`. There are no other cells. | 39 cells |
-| The Gaussian primes | The dots are exactly the `a + b i` with `|a|, |b| ≤ 7`, in color exactly when `Prime (⟨a, b⟩ : GaussianInt)`, faint exactly when not. | 225 points |
-| A lattice | The dots are exactly the points of `Submodule.span ℤ {(1, 0), (1/2, 7/8)}` in the window, each once. The parallelogram is `0, ω₁, ω₁ + ω₂, ω₂`. | `[-3, 3] × [-2, 2]` |
+:::table +header
+*
+  * Figure
+  * Soundness and completeness (proved)
+  * Range
+*
+  * Euler's totient
+  * The points are exactly `(n, Nat.totient n)`.
+  * `1 ≤ n ≤ 100`
+*
+  * The number of divisors
+  * The points are exactly `(n, σ 0 n)`.
+  * `1 ≤ n ≤ 100`
+*
+  * The prime-counting function
+  * The points are exactly `(n, Nat.primeCounting n)`. The curve is the polyline through
+    `(n, n / (harmonic n - 1))`.
+  * `2 ≤ n ≤ 100`
+*
+  * The Ulam spiral
+  * The cells are `1, …, 441`, each next to the one before, no two at one place. A cell is filled
+    exactly when its number is `Nat.Prime`.
+  * `1, …, 441`
+*
+  * Quadratic residues
+  * For `p` in `3, 5, 7, 11, 13` and `a < p`, the cell is marked exactly when `a` is a nonzero
+    square in `ZMod p` and shows `legendreSym p a`. There are no other cells.
+  * 39 cells
+*
+  * The Gaussian primes
+  * The dots are exactly the `a + b i` with `|a|, |b| ≤ 7`, in color exactly when
+    `Prime (⟨a, b⟩ : GaussianInt)`, faint exactly when not.
+  * 225 points
+*
+  * A lattice
+  * The dots are exactly the points of `Submodule.span ℤ {(1, 0), (1/2, 7/8)}` in the window, each
+    once. The parallelogram is `0, ω₁, ω₁ + ω₂, ω₂`.
+  * `[-3, 3] × [-2, 2]`
+:::
 
 The Gaussian primes are decided in the two directions:
 
@@ -266,14 +296,43 @@ has `|y - f x| ≤ delta`. The proved bound is the sum of two errors. The first 
 approximant at the grid points. The second is `M h² / 8`, the error of segments between samples
 `h` apart, where `|f''| ≤ M`.
 
-| Function | Interval, steps | Approximant | Bound (pixels at the gallery size) |
-|---|---|---|---|
-| `exp` | `[−2, 2]`, 128 | Taylor polynomial of degree 15 | `1/1000` (0.036) |
-| `cos` | `[−3, 3]`, 96 | Taylor polynomial of degree 16 | `1/2000` (0.072) |
-| `log` | `[1/2, 3/2]`, 64 | 20 terms of its series at 1 | `1/8000` (0.026) |
-| `arctan` | `[−3/4, 3/4]`, 48 | 20 terms of its series at 0 | `1/5000` (0.029) |
-| `√` | `[1/4, 4]`, 120 | square roots to 30 binary digits | `1/4000` (0.048) |
-| `sin` | `[−3, 3]`, 96 | Taylor polynomial of degree 15 | `1/2000` (0.072) |
+:::table +header
+*
+  * Function
+  * Interval, steps
+  * Approximant
+  * Bound (pixels at the gallery size)
+*
+  * `exp`
+  * `[−2, 2]`, 128
+  * Taylor polynomial of degree 15
+  * `1/1000` (0.036)
+*
+  * `cos`
+  * `[−3, 3]`, 96
+  * Taylor polynomial of degree 16
+  * `1/2000` (0.072)
+*
+  * `log`
+  * `[1/2, 3/2]`, 64
+  * 20 terms of its series at 1
+  * `1/8000` (0.026)
+*
+  * `arctan`
+  * `[−3/4, 3/4]`, 48
+  * 20 terms of its series at 0
+  * `1/5000` (0.029)
+*
+  * `√`
+  * `[1/4, 4]`, 120
+  * square roots to 30 binary digits
+  * `1/4000` (0.048)
+*
+  * `sin`
+  * `[−3, 3]`, 96
+  * Taylor polynomial of degree 15
+  * `1/2000` (0.072)
+:::
 
 The bound is loose where `|f''|` is smaller than its maximum over the interval. The tests of the
 package calculate the pixels in floating point. The theorem is about the exact polyline. The
