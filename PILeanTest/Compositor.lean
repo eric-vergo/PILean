@@ -133,7 +133,8 @@ def quads : Array Prim :=
     .quad image ⟨0, 0, 24, 16⟩ ⟨120, 4, 192, 52⟩ (Pixel.ofStraight 255 255 255 200),
     .quad image ⟨4, 2, 20, 14⟩ ⟨200, 4, 208, 10⟩ (solid 255 255 255),
     .pushClip ⟨0, 60, 100, 90⟩,
-    glyph 11 10 50 (solid 255 120 120), .quad image ⟨0, 0, 24, 16⟩ ⟨60, 70, 160, 130⟩ (solid 255 255 255),
+    glyph 11 10 50 (solid 255 120 120),
+    .quad image ⟨0, 0, 24, 16⟩ ⟨60, 70, 160, 130⟩ (solid 255 255 255),
     .popClip,
     .quad image ⟨0, 0, 24, 16⟩ ⟨250, 190, 290, 230⟩ (solid 255 255 255)]
 

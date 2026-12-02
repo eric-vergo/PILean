@@ -149,9 +149,14 @@ a model of it. They use only Lean's standard axioms (`propext`, `Classical.choic
 
 These statements are conjectures. Tests support them, but no proof exists.
 
-* **The fast paths give the same pixels as the formulas.** Two fast paths have no proof:
+* **The fast paths give the same pixels as the formulas.** Three fast paths have no proof:
   * a rounded box draws the constant interval of a row as one rectangle;
-  * an opaque rectangle copies a row instead of blending.
+  * an opaque rectangle copies a row instead of blending;
+  * a rectangle whose color has alpha 0 is skipped.
+
+  The claim is for premultiplied colors only (each color channel at most alpha). For a color
+  that is not premultiplied it is false: a rectangle with alpha 0 and a color channel above 0
+  is skipped, but `Pixel.over` adds that channel to the destination.
 
   `lake test` draws six display lists twice. One drawing uses the compositor. The other uses a
   reference that applies the formulas pixel by pixel, with no fast path. The lists contain every

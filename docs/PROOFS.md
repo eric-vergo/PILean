@@ -614,8 +614,9 @@ study (`docs/design/compositor-study.md`); no picture of the gallery is drawn wi
   it found them), `group_outside` (a group with a balanced body leaves every pixel outside its
   rectangle as it was, and restores the clips).
 * Not proved, tested: that the compositor's shortcuts for rounded boxes (the interval of a row
-  drawn as one rectangle) and for opaque rectangles (rows copied) give the same pixels as the
-  formulas at every pixel; `lake test` compares the compositor with a reference that applies the
+  drawn as one rectangle), for opaque rectangles (rows copied) and for rectangles of alpha 0
+  (skipped) give the same pixels as the formulas at every pixel, for premultiplied colors (the
+  last shortcut does not hold for a color that is not premultiplied); `lake test` compares the compositor with a reference that applies the
   formulas pixel by pixel, byte for byte (`PILeanTest/Compositor.lean`). The rounding of `div255`
   is checked for every product of two bytes.
 
