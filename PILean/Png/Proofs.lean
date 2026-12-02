@@ -112,11 +112,11 @@ theorem crcBitStep_of_even (y : UInt32) (h : y.toNat % 2 = 0) : crcBitStep y = y
     simp [this, h]
   simp [crcBitStep, h1]
 
-/-- Shifting a word right by one halves it. -/
+/-- A right shift of a word by one halves it. -/
 theorem uint32_shr_one_toNat (y : UInt32) : (y >>> 1).toNat = y.toNat / 2 := by
   simp [UInt32.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
 
-/-- Shifting a word right by eight divides it by 256. -/
+/-- A right shift of a word by eight divides it by 256. -/
 theorem uint32_shr_eight_toNat (y : UInt32) : (y >>> 8).toNat = y.toNat / 256 := by
   simp [UInt32.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
 
@@ -136,7 +136,7 @@ theorem uint32_split (c : UInt32) : c = (c <<< 24 >>> 24) ^^^ ((c >>> 8) <<< 8) 
     have h3 : ¬ 24 + i < 32 := by omega
     simp [h, h2, h3]
 
-/-- Shifting the upper three bytes of a word back down gives them. -/
+/-- The upper three bytes `c >>> 8` of a word, shifted up by eight and back down, do not change. -/
 theorem uint32_hi_shift (c : UInt32) : ((c >>> 8) <<< 8) >>> 8 = c >>> 8 := by
   apply UInt32.toBitVec_inj.mp
   apply BitVec.eq_of_getElem_eq

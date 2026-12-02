@@ -135,7 +135,7 @@ def viewBoxMap (vb : Float × Float × Float × Float) (par : String) (px py w h
     let oy := (h - vh * s) * alignOf par "Y"
     { a := s, d := s, e := px + ox - vx * s, f := py + oy - vy * s }
 
-/-- Whether item `i` is drawn mirrored. -/
+/-- True if item `i` is drawn mirrored. -/
 def mirroredAt (dl : DisplayList) (i : Nat) : Bool :=
   dl.mirrored.any fun (a, b) => a ≤ i && i < b
 

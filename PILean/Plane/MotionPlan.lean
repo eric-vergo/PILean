@@ -303,9 +303,9 @@ def unsoundProblems (kinds : Array SegKind) : Array MotionProblem :=
         the writer, not of the motion" }
 
 /-- The division `d` when it divides each segment of the timeline `base` soundly
-(`unsoundSegments`). If not, no division, with each segment whole. A motion is laid out on this
-result, so that its plan is never computed on unsound parts, whose number has no bound. A motion
-with such a division is stopped at each level (`unsoundProblems`). -/
+(`unsoundSegments`). If not, the result is no division, and each segment stays whole. A motion is
+laid out on this result, so that its plan is never computed on unsound parts, whose number has no
+bound. A motion with such a division is stopped at each level (`unsoundProblems`). -/
 def MotionDivision.soundOn (d : MotionDivision) (base : Timeline) : MotionDivision :=
   if (unsoundSegments base d).isEmpty then d else {}
 
@@ -521,7 +521,7 @@ namespace MotionLink
 def step : MotionLink → Nat
   | .turn j .. | .slide j _ => j
 
-/-- Whether the link is a turn. -/
+/-- True if the link is a turn. -/
 def isTurn : MotionLink → Bool
   | .turn .. => true
   | .slide .. => false
@@ -593,7 +593,7 @@ structure LayerFades where
   stepOut : Option (Rat × Rat) := none
   deriving Inhabited, BEq
 
-/-- Whether the layer has no fade in part of a step or of a rest. -/
+/-- True if the layer has no fade in part of a step or of a rest. -/
 def LayerFades.isEmpty (F : LayerFades) : Bool :=
   F.restIn.isNone && F.restOut.isNone && F.stepIn.isNone && F.stepOut.isNone
 

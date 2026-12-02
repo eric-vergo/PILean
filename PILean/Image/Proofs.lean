@@ -39,14 +39,14 @@ theorem generate_wellFormed (mode : Mode) (w h : Nat) (f : Nat → Nat → Nat �
     (generate mode w h f).WellFormed := by
   simp [WellFormed, generate, ByteArray.size]
 
-/-- Pushing the elements of a list onto a byte array adds their number. -/
+/-- The elements of a list, pushed onto a byte array, add their number to its size. -/
 private theorem foldl_push_size (l : List UInt8) (s : ByteArray) :
     (List.foldl (fun b a => b.push a) s l).size = s.size + l.length := by
   induction l generalizing s with
   | nil => simp
   | cons b l ih => simp [ih]; omega
 
-/-- Pushing a pixel's samples once per list element adds their number. -/
+/-- A pixel's samples, pushed once per list element, add their number to the size. -/
 private theorem rows_size (px : Array UInt8) (l : List Nat) (s : ByteArray) :
     (List.foldl (fun b _ => Array.foldl (fun b a => b.push a) b px) s l).size
       = s.size + l.length * px.size := by
@@ -104,7 +104,7 @@ theorem flipLeftRight_wellFormed (im : Image) : im.flipLeftRight.WellFormed :=
 theorem rotate90_size (im : Image) :
     im.rotate90.width = im.height ∧ im.rotate90.height = im.width := ⟨rfl, rfl⟩
 
-/-! ### Reading a generated image back -/
+/-! ### A generated image read back -/
 
 /-- The index of a sample is inside the data. -/
 private theorem index_lt {x y k w h c : Nat} (hx : x < w) (hy : y < h) (hk : k < c) :

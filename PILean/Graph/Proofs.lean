@@ -113,7 +113,7 @@ theorem before_iff (pos : Array Nat) (a b : Nat) :
       pos.getD a 0 < pos.getD b 0 ∨ (pos.getD a 0 = pos.getD b 0 ∧ a < b) := by
   simp [before]
 
-/-- Orienting an edge between distinct nodes makes it point from the node that comes first. -/
+/-- An edge between distinct nodes, when oriented, points from the node that comes first. -/
 theorem orient_before (pos : Array Nat) (p : Nat × Nat) (h : p.1 ≠ p.2) :
     before pos (orient pos p).1 (orient pos p).2 = true := by
   unfold orient
@@ -302,7 +302,7 @@ theorem routeAll_index (pl : Plan) (ve : Array (Nat × Graph.Edge)) :
     · intro i h1 h2
       simp [routeOne_index]
 
-/-- Fitting a layout to its margins keeps its edges' indices. -/
+/-- A layout fitted to its margins keeps its edges' indices. -/
 theorem fit_indices (l : Layout) (margin : Float) :
     (l.fit margin).edges.map (·.index) = l.edges.map (·.index) := by
   unfold Layout.fit

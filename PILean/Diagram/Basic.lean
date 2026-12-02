@@ -181,7 +181,7 @@ inductive Ink where
   | solid (k : Nat)
   deriving DecidableEq, Repr, Inhabited
 
-/-- Whether an ink is one of the series colors. -/
+/-- True if an ink is one of the series colors. -/
 def Ink.isSeries : Ink → Bool
   | .series .. => true
   | _ => false
@@ -221,7 +221,7 @@ structure Diagram where
 data whose drawing has more marks. Each kind states its own cap on the data, below this one. -/
 def maxMarks : Nat := 20000
 
-/-- Mapping every element to nothing leaves nothing (a lemma for the read-backs). -/
+/-- If every element maps to nothing, the result is nothing (a lemma for the read-backs). -/
 @[simp] theorem filterMap_none {α β : Type} (l : List α) :
     l.filterMap (fun _ => (none : Option β)) = [] := by
   induction l <;> simp_all
@@ -303,57 +303,57 @@ def texts (d : Diagram) : List (Part × String × QPoint) :=
 
 end Diagram
 
-/-- Whether a part is an object (`vertex`). -/
+/-- True if a part is an object (`vertex`). -/
 def Part.isVertex : Part → Bool
   | .vertex _ => true
   | _ => false
 
-/-- Whether a part is an arrow. -/
+/-- True if a part is an arrow. -/
 def Part.isArrow : Part → Bool
   | .arrow .. => true
   | _ => false
 
-/-- Whether a part is a 2-cell. -/
+/-- True if a part is a 2-cell. -/
 def Part.isTwoCell : Part → Bool
   | .twoCell _ => true
   | _ => false
 
-/-- Whether a part is a cell. -/
+/-- True if a part is a cell. -/
 def Part.isCell : Part → Bool
   | .cell .. => true
   | _ => false
 
-/-- Whether a part is an entry. -/
+/-- True if a part is an entry. -/
 def Part.isEntry : Part → Bool
   | .entry .. => true
   | _ => false
 
-/-- Whether a part is a heading. -/
+/-- True if a part is a heading. -/
 def Part.isHeader : Part → Bool
   | .header .. => true
   | _ => false
 
-/-- Whether a part is a set of a set system. -/
+/-- True if a part is a set of a set system. -/
 def Part.isSet : Part → Bool
   | .set _ => true
   | _ => false
 
-/-- Whether a part is an element written in a region. -/
+/-- True if a part is an element written in a region. -/
 def Part.isMember : Part → Bool
   | .member .. => true
   | _ => false
 
-/-- Whether a part is a strand. -/
+/-- True if a part is a strand. -/
 def Part.isStrand : Part → Bool
   | .strand _ => true
   | _ => false
 
-/-- Whether a part is a step of a path. -/
+/-- True if a part is a step of a path. -/
 def Part.isStep : Part → Bool
   | .step _ => true
   | _ => false
 
-/-- Whether a part is a decoration (a guide, an axis or a note). -/
+/-- True if a part is a decoration (a guide, an axis or a note). -/
 def Part.isDecoration : Part → Bool
   | .guide => true
   | .axis _ => true

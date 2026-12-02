@@ -50,7 +50,7 @@ default) stops a motion. At every level, these also stop it:
 
 Every output records the motion, in its source record and in the manifest (`Output.motion`). The
 record has the keys, cycle, captions, check level, whether errors were left, and the stills when
-some key is not one. The animated SVG also carries what a page needs to show it inline
+some key is not one. The animated SVG also carries what a page must have to show it inline
 (`Output.motionPage`).
 
 ## Main definitions
@@ -157,7 +157,7 @@ structure CheckedMotion where private mk ::
   cycle : Rat
   /-- The style the sheet is drawn in (background, colors, text engine). -/
   style : Style
-  /-- Whether the sheet's SVG draws its text as shapes. -/
+  /-- True if the sheet's SVG draws its text as shapes. -/
   textAsShapes : Bool
   /-- The level the motion's checks were applied at. -/
   checks : CheckLevel
@@ -169,7 +169,7 @@ structure CheckedMotion where private mk ::
   steps : Array MotionStepRow
   /-- The rest on every key. -/
   rests : Array MotionRestRow
-  /-- Whether items change between two keys without a declared move. -/
+  /-- True if items change between two keys without a declared move. -/
   crossfades : Bool
   /-- The messages of the problems a build reports as warnings (empty when stopped). -/
   warnings : Array String
@@ -187,7 +187,7 @@ class ToCheckedMotion (α : Type) where
   /-- The motion checked once (`Plane.Motion.checked`, `Plane.MotionPanels.checked`). -/
   checked : α → CheckedMotion
 
-/-- Whether the checked motion is stopped. -/
+/-- True if the checked motion is stopped. -/
 def CheckedMotion.stopped (c : CheckedMotion) : Bool := !c.stops.isEmpty
 
 /-- The check level's word in a record: `fail`, `warn` or `ignore`. -/
@@ -231,8 +231,8 @@ def duplicateIds (doc : String) : Array String := Id.run do
     else seen := seen.insert v
   return dups
 
-/-- The messages for the ids the document `doc` has twice, naming the actors (`actors`) whose
-written id ends each such id (`safeToken`). -/
+/-- The messages for the ids the document `doc` has twice, with the names of the actors (`actors`)
+whose written id ends each such id (`safeToken`). -/
 def idStops (doc : String) (actors : Array String) : Array String :=
   (duplicateIds doc).map fun v =>
     let names := actors.filter fun a => v.endsWith (safeToken a)
@@ -240,7 +240,7 @@ def idStops (doc : String) (actors : Array String) : Array String :=
       {", ".intercalate names.toList} are written alike): give them ids that differ in their \
       letters, digits, `_`, `-` and `.`"
 
-/-- What a page needs to show the rendition `r` of the checked motion inline. -/
+/-- What a page must have to show the rendition `r` of the checked motion inline. -/
 def CheckedMotion.page (c : CheckedMotion) (r : MotionRendition) : MotionData :=
   { summary := c.summary, live := InlineSvg.ofStyle r.width r.height r.live c.style,
     stills := { stepCaptions := c.stillCaptions, frames := r.stills.map (·.inline),
@@ -366,7 +366,7 @@ second. -/
 structure MotionFigure (α : Type) where
   /-- The motion. -/
   motion : α
-  /-- Whether to write the APNG and the GIF of the baked frames. -/
+  /-- True if the APNG and the GIF of the baked frames are written. -/
   rasters : Bool := false
   /-- The frames a second of the APNG and the GIF. -/
   fps : Nat := 30
@@ -382,8 +382,8 @@ def stoppedBy (es : Array String) (o : Output) : Output :=
 /-- The outputs of a checked motion (see the module docstring), with the APNG and the GIF only with
 `rasters`, at `fps` frames a second. Every output records the motion (`Output.motion`). Every output
 of a stopped motion fails with what stops it (`stoppedBy`). Those of a stopped narrow rendition also
-fail with what stops that rendition. The animated SVG carries the warnings and what a page needs to
-show it (`Output.motionPage`). -/
+fail with what stops that rendition. The animated SVG carries the warnings and what a page must have
+to show it (`Output.motionPage`). -/
 def motionOutputs (c : CheckedMotion) (rasters : Bool := false) (fps : Nat := 30) :
     Array Output :=
   let summary := c.summary
@@ -494,7 +494,7 @@ def Motion.restFadeRows (m : Motion) (K : MotionKeys) (base : Anim.Timeline) (pa
   ((m.fadesOn K base).rests.getD k #[]).map fun (id, f, a, b) =>
     { panel, actor := id, kind := f.name, drawn := f.name, window := some (a * d, b * d) }
 
-/-- Whether some item of the motion with layers `vs` and `n` keys changes between two keys without a
+/-- True if some item of the motion with layers `vs` and `n` keys changes between two keys without a
 declared move. This is a layer that begins after the first key, or ends before the last, in a step
 that declares no move for its actor. An item without an id has no declared move. A layer can begin
 or end where its actor has a declared move. Then it is that move's appearance or disappearance, or

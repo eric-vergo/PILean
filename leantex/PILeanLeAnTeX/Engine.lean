@@ -84,7 +84,7 @@ characters and an ellipsis when it is longer. -/
 def fallbackText (s : String) : String :=
   if s.length > maxLabel then (s.take maxLabel).toString ++ "…" else s
 
-/-- Whether a weight sets a string in bold. -/
+/-- True if a weight sets a string in bold. -/
 def isBold (weight : Float) : Bool := weight > 1.15
 
 /-- The text engine of the fonts `fonts`, whose identity is `id` (`engineId`). -/

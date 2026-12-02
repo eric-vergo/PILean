@@ -62,7 +62,7 @@ def parallelIndex (Q : FinQuiver) (k : Nat) (a : Nat × Nat × String) : Nat × 
     (b.1 = a.1 && b.2.1 = a.2.1) || (b.1 = a.2.1 && b.2.1 = a.1)
   ((Q.arrows.take k).countP same, Q.arrows.countP same)
 
-/-- Whether vertex `v` is below the mean height of the vertices (its loops then hang down). -/
+/-- True if vertex `v` is below the mean height of the vertices (its loops then hang down). -/
 def isLow (Q : FinQuiver) (v : Nat) : Bool :=
   let ys := Q.pos.toList.map (·.2)
   decide ((Q.pos.getD v (0, 0)).2 * ys.length < ys.foldl (· + ·) 0)
@@ -83,7 +83,7 @@ def toCommDiagram (Q : FinQuiver) : CommDiagram where
   pos := Q.pos
   arrows := Q.arrows.zipIdx.map fun (a, k) => Q.cdArrow k a
 
-/-- The diagram draws the quiver faithfully at `L` (`CommDiagram.Faithful`). -/
+/-- The property that the diagram draws the quiver faithfully at `L` (`CommDiagram.Faithful`). -/
 def Faithful (Q : FinQuiver) (L : CDLayout) (d : Diagram) : Prop := Q.toCommDiagram.Faithful L d
 
 instance (Q : FinQuiver) (L : CDLayout) (d : Diagram) : Decidable (Q.Faithful L d) :=

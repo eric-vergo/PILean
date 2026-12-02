@@ -24,8 +24,9 @@ import PILean.Anim.Quantize
   Frame `i` is shown for `round(100 * T(i + 1)) - round(100 * T(i))` centiseconds. Thus the
   cumulative time never drifts.
   Browsers use 10 for a delay below 2 centiseconds, so a delay is at least 2. The cumulative
-  rounding then continues from the shown time, not from the exact time. This time can be ahead of the exact time
-  by the amount added. A delay is at most 65535, the largest value that the format holds.
+  rounding then continues from the shown time, not from the exact time. This time can be ahead of
+  the exact time by the amount added. A delay is at most 65535, the largest value that the format
+  holds.
 * Loops: `loops = 0` writes a `NETSCAPE2.0` extension with count 0 (forever). `loops = n ≥ 2`
   writes count `n - 1`, because the count is the number of repeats. `loops = 1` writes no
   extension. The count must fit in 16 bits.
@@ -73,7 +74,7 @@ def tableBits (n : Nat) : Nat := Id.run do
     if (1 <<< b) < n then b := b + 1
   return b
 
-/-- Whether a pixel is non-transparent in `prev` and transparent (`t`) in `cur`. -/
+/-- True if a pixel is non-transparent in `prev` and transparent (`t`) in `cur`. -/
 def hasRemoval (prev cur : ByteArray) (t : Nat) : Bool :=
   cur.size.fold (fun i _ r => r || (Png.byteAt cur i).toNat == t &&
     (Png.byteAt prev i).toNat != t) false

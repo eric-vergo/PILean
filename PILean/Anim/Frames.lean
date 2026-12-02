@@ -35,7 +35,7 @@ namespace PILean
 
 namespace Anim
 
-/-- Why writing or reading an animated image failed. -/
+/-- Why the write or the read of an animated image failed. -/
 inductive AnimError where
   /-- The writer was given an invalid frame sequence. -/
   | invalidInput (msg : String)
@@ -80,7 +80,7 @@ def reduceFrac (n d : Nat) : Nat × Nat :=
 /-- The sum of two fractions, in lowest terms. -/
 def addFrac (a b : Nat × Nat) : Nat × Nat := reduceFrac (a.1 * b.2 + b.1 * a.2) (a.2 * b.2)
 
-/-- Whether `p / q` is strictly closer to `n / d` than `p' / q'` is (all denominators
+/-- True if `p / q` is strictly closer to `n / d` than `p' / q'` is (all denominators
 positive). -/
 def closerFrac (n d p q p' q' : Nat) : Bool :=
   let e1 := (Int.natAbs ((p : Int) * d - (n : Int) * q))
@@ -219,7 +219,7 @@ def Rect.union (a b : Rect) : Rect :=
   { x := x0, y := y0, w := max (a.x + a.w) (b.x + b.w) - x0,
     h := max (a.y + a.h) (b.y + b.h) - y0 }
 
-/-- Whether pixel `i` (of `bpp` bytes) is the same in both arrays. -/
+/-- True if pixel `i` (of `bpp` bytes) is the same in both arrays. -/
 def samePixel (a b : ByteArray) (bpp i : Nat) : Bool := Id.run do
   for k in [0:bpp] do
     if Png.byteAt a (i * bpp + k) != Png.byteAt b (i * bpp + k) then return false

@@ -42,8 +42,8 @@ improved to reduce the crossings between adjacent layers (`orderLayers`):
 * **Clusters** (`groupClusters`): the members of a cluster are gathered, and the clusters stand
   in the same order in every layer.
 
-Work: at most `sweeps × (E log V + V log V + passes × (V + E × cap))`, where the cap bounds the
-pair of degrees compared in a transposition.
+The work is at most `sweeps × (E log V + V log V + passes × (V + E × cap))`, where the cap bounds
+the pair of degrees compared in a transposition.
 
 ## References
 
@@ -106,7 +106,7 @@ def chainNeighbours (size : Nat) (chains : Array (Array Nat)) :
 /-- The nodes by layer, in the order of a depth-first search from the nodes without neighbors above.
 The search takes the roots in node order, and each node's lower neighbors in listed order. Thus
 nodes that are connected start near each other. Nodes that the search does not reach follow in node
-order. There are none when every edge runs between adjacent layers. Work: `O(V + E)`. -/
+order. There are none when every edge runs between adjacent layers. The work is `O(V + E)`. -/
 def initialLayers (layerAll : Array Nat) (up down : Array (Array Nat)) : Array (Array Nat) :=
   Id.run do
     let size := layerAll.size
@@ -135,7 +135,7 @@ def initialLayers (layerAll : Array Nat) (up down : Array (Array Nat)) : Array (
 
 /-- The nodes by layer, in the order of a breadth-first search from the nodes without neighbors
 above. The search takes the roots in node order, and each node's lower neighbors in listed order.
-Nodes that the search does not reach follow in node order. Work: `O(V + E)`. -/
+Nodes that the search does not reach follow in node order. The work is `O(V + E)`. -/
 def initialLayersBfs (layerAll : Array Nat) (up down : Array (Array Nat)) : Array (Array Nat) :=
   Id.run do
     let size := layerAll.size
@@ -185,7 +185,7 @@ def shuffle (xs : Array Nat) (s : UInt64) : Array Nat × UInt64 := Id.run do
 
 /-- The nodes by layer in the order of a depth-first search as `initialLayers` makes it. But the
 search takes the roots in an order drawn from the fixed sequence at `seed`. Each node's lower
-neighbors are in a drawn order too. Work: `O(V + E)`. -/
+neighbors are in a drawn order too. The work is `O(V + E)`. -/
 def initialLayersSeeded (layerAll : Array Nat) (up down : Array (Array Nat)) (seed : Nat) :
     Array (Array Nat) := Id.run do
   let size := layerAll.size
@@ -369,8 +369,8 @@ out, the nodes of most edges first. It is put where the crossings of its edges w
 other nodes of the layer are fewest. The places go from `lo v` to `hi v` (positions among the other
 nodes, and the whole layer by default). On a tie, the node stays as near as it can to where it
 stood. `upPos` and `downPos` give every node's sorted neighbor positions in the layers above and
-below, which do not change. Work: `O(k² d)` for `k` nodes of mean degree `d`. Returns the layer and
-whether any node moved to a place with fewer crossings. -/
+below, which do not change. The work is `O(k² d)` for `k` nodes of mean degree `d`. Returns the
+layer and whether any node moved to a place with fewer crossings. -/
 def siftLayer (layer : Array Nat) (upPos downPos : Nat → Array Nat)
     (movable : Nat → Bool := fun _ => true)
     (range : Array Nat → Nat → Nat × Nat := fun rest _ => (0, rest.size)) :
@@ -561,7 +561,7 @@ mean of its members' relative positions in their layers. A relative position is 
 half, over the layer's size. In each layer, the cluster's members take that place, in their old
 order. The other nodes keep their relative places. So the clusters stand side by side in the same
 order in every layer. `clusterOf v` is the number of `v`'s cluster, `none` for none (and for dummy
-nodes). Work: `O(V log V)`. -/
+nodes). The work is `O(V log V)`. -/
 def groupClusters (order : Array (Array Nat)) (clusterOf : Nat → Option Nat) :
     Array (Array Nat) :=
   let stats : Std.HashMap Nat (Float × Nat) := Id.run do

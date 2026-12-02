@@ -184,7 +184,7 @@ example : residues.take 3 = [(0, -8), (1, -7), (2, -4)] := by decide +kernel
 /-- The nodes: the numbers 1 to 12. -/
 def numbers : List Nat := (List.range 12).map (· + 1)
 
-/-- Divisibility: `a` is joined to `b` when `a < b` and `a` divides `b`. -/
+/-- True if `a` is joined to `b` by divisibility: `a < b` and `a` divides `b`. -/
 def properDivisor (a b : Nat) : Bool := a < b && b % a == 0
 
 /-- The numbers 1 to 12 with the relation "is a proper divisor of". -/

@@ -21,7 +21,7 @@ down by `dy` adds these values to its cell:
   edge. Here `xa` and `xb` are the piece's ends from that edge.
 
 A sweep of a row from the left gives the signed winding area of a cell as `512 · C − A` (in units of
-1/131072 of a pixel). Here `C` is the sum of the covers of the cells up to and including it, and `A`
+1/131072 of a pixel). Here `C` is the sum of the covers of the cells up to it (it included), and `A`
 is its area. Past the last cell of a run, the winding is `C` whole. The non-zero rule takes the
 winding area's magnitude, at most one pixel. The even-odd rule folds it modulo two pixels. This is
 exact area coverage for a polygon whose edges do not cross inside one pixel. Where they do cross,
@@ -97,7 +97,7 @@ structure Span where
   alpha : UInt8
   deriving BEq, Inhabited, Repr
 
-/-- Whether a span lies inside a rectangle. -/
+/-- True if a span lies inside a rectangle. -/
 def Span.inside (r : IRect) (s : Span) : Bool :=
   r.y0 ≤ s.y && s.y < r.y1 && r.x0 ≤ s.x && s.x + s.len ≤ r.x1
 
@@ -129,7 +129,7 @@ abbrev Cell := Int × Int × Int
 
 /-- The pieces of an edge inside one row band, from `(xa, ya)` to `(xb, yb)` with `ya < yb`, cut at
 the pixel columns. They are cells of row `row` (keys `row * stride + column`). `sign` is +1 for an
-edge going down, -1 going up. -/
+edge that goes down, -1 for one that goes up. -/
 def rowPieces (stride row : Int) (sign xa ya xb yb : Int) (out : Array Cell) : Array Cell :=
   Id.run do
   let mut out := out

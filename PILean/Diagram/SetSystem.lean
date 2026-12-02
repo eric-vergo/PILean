@@ -54,7 +54,7 @@ def vennCentres : Nat → List QPoint
   | 2 => [(-9 / 20, 0), (9 / 20, 0)]
   | _ => [(-1 / 2, 2 / 7), (1 / 2, 2 / 7), (0, -4 / 7)]
 
-/-- Whether `p` is inside the circle with center `c` and radius `vennRadius`, exactly. -/
+/-- True if `p` is inside the circle with center `c` and radius `vennRadius`, exactly. -/
 def inside (c p : QPoint) : Bool :=
   decide ((p.1 - c.1) * (p.1 - c.1) + (p.2 - c.2) * (p.2 - c.2) < vennRadius * vennRadius)
 
@@ -91,7 +91,7 @@ def slot (k mask t p : Nat) : QPoint :=
 /-- The number of places of a region: `outsideCap` outside every circle, `regionCap` inside. -/
 def capOf (mask : Nat) : Nat := if mask = 0 then outsideCap else regionCap
 
-/-- Whether each place of each region of the diagrams of 1, 2 and 3 sets is inside exactly the
+/-- True if each place of each region of the diagrams of 1, 2 and 3 sets is inside exactly the
 circles of its region. This is checked for each number of places that the region can have. -/
 def slotsOk : Bool :=
   [1, 2, 3].all fun k => (List.range (2 ^ k)).all fun mask => (List.range (capOf mask + 1)).all
@@ -125,7 +125,7 @@ structure SetSystem where
 
 namespace SetSystem
 
-/-- Whether `x` belongs to set `s`. -/
+/-- True if `x` belongs to set `s`. -/
 def mem (S : SetSystem) (x s : Nat) : Bool := (S.sets.getD s []).contains x
 
 /-- The region of `x` among the first three sets: bit `s` set when `x` belongs to set `s`. -/
@@ -162,7 +162,7 @@ def rank (S : SetSystem) (x : Nat) : Nat :=
 def population (S : SetSystem) (x : Nat) : Nat :=
   ((List.range S.n).filter fun y => S.mask y == S.mask x).length
 
-/-- Whether each region holds at most its number of places. That is, the place of each element
+/-- True if each region holds at most its number of places. That is, the place of each element
 is below the population of its region, which is at most `capOf` of the region. -/
 def fits (S : SetSystem) : Bool :=
   (List.range S.n).all fun x => S.rank x < S.population x && S.population x ≤ capOf (S.mask x)
@@ -200,7 +200,7 @@ def venn (S : SetSystem) : Diagram where
   marks := S.setMarks ++ S.noteMarks ++ S.memberMarks
   width := 400
 
-/-- The Venn diagram is faithful. That is:
+/-- The property that the Venn diagram is faithful. That is:
 
 * The elements that it writes, with their regions and places, are exactly `memberList`, in
   order.

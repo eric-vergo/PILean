@@ -52,9 +52,9 @@ namespace PILean.Anim.Quant
 structure Palette where
   /-- The colors, packed. -/
   colors : Array UInt32
-  /-- Whether an entry at index `colors.size` is reserved for transparent pixels. -/
+  /-- True if an entry at index `colors.size` is reserved for transparent pixels. -/
   hasTransparent : Bool
-  /-- Whether the palette holds each color of the input exactly. -/
+  /-- True if the palette holds each color of the input exactly. -/
   exact : Bool
 
 /-- The number of entries, with the transparent entry included. -/

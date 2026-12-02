@@ -34,7 +34,7 @@ open Lean SubVerso.Highlighting SubVerso.Module
 /-- The largest highlighted-module file a page reads. -/
 def maxHighlightedBytes : Nat := 64 * 1024 * 1024
 
-/-- Whether a module name can name a file of the build folder: every component is a non-empty
+/-- True if a module name can name a file of the build folder: every component is a non-empty
 string other than `.` and `..`, without `/`, `\` or a NUL. -/
 def safeModuleName (m : Name) : Bool :=
   !m.isAnonymous && m.components.all fun c => match c with

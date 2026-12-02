@@ -129,14 +129,14 @@ structure MotionSummary where
   /-- The number of problems the strict level treats as errors that did not stop the motion (in a
   rendition that was written). -/
   errorsLeft : Nat := 0
-  /-- Whether the motion has a narrow rendition (files with the suffix `-narrow`). -/
+  /-- True if the motion has a narrow rendition (files with the suffix `-narrow`). -/
   narrow : Bool := false
   /-- The keys that are stills, in increasing order, when some key is not one (`none`: every key
   is a still). Only the stills have files of their own (`-key-k`, `k` the key). -/
   stills : Option (Array Nat) := none
   deriving BEq, Repr, Inhabited
 
-/-- Whether the record says the motion was checked strictly: at the level `fail`, no error left. -/
+/-- True if the record says the motion was checked strictly: at the level `fail`, no error left. -/
 def MotionSummary.strict (m : MotionSummary) : Bool := m.checks == "fail" && m.errorsLeft == 0
 
 /-- The levels a motion's checks can be applied at, as a record writes them. -/
@@ -145,7 +145,7 @@ def motionCheckWords : Array String := #["fail", "warn", "ignore"]
 /-- The keys that are stills, as a record writes them: `0,2,3`. -/
 def stillsText (ks : Array Nat) : String := ",".intercalate (ks.toList.map toString)
 
-/-- Whether the stills of a record are well formed for a motion of `keys` keys. There must be at
+/-- True if the stills of a record are well formed for a motion of `keys` keys. There must be at
 least one, in increasing order, each a key of the motion, and not every key. If every key is a
 still, the record has none. -/
 def stillsOk (keys : Nat) (ks : Array Nat) : Bool :=
@@ -202,7 +202,7 @@ def MotionSummary.ofText? (t : String) : Option MotionSummary := do
     if m.text == t then some m else none
   | _ => none
 
-/-- Whether the record of a motion can be written and read back: its text reads back as itself. A
+/-- True if the record of a motion can be written and read back: its text reads back as itself. A
 cycle whose numerator or denominator has more than 18 digits cannot be recorded. -/
 def MotionSummary.recordable (m : MotionSummary) : Bool := MotionSummary.ofText? m.text == some m
 
@@ -251,9 +251,9 @@ structure Source where
   motion : Option MotionSummary := none
 deriving BEq, Repr, Inhabited
 
-/-- The characters that a name is escaped from in a source record's list of theorems
-(`theoremsText`). These are `%`, `,`, `[`, `]`, the control characters below 32, and the backslash.
-An inert SVG attribute must not hold a backslash (`PILean.Svg.Inert`). -/
+/-- True if `c` is one of the characters that a name is escaped from in a source record's list of
+theorems (`theoremsText`). These are `%`, `,`, `[`, `]`, the control characters below 32, and the
+backslash. An inert SVG attribute must not hold a backslash (`PILean.Svg.Inert`). -/
 def escapedInList (c : Char) : Bool :=
   c == '%' || c == ',' || c == '[' || c == ']' || c == '\\' || c.val < 32
 
@@ -330,7 +330,7 @@ def Source.fields (s : Source) : Array (String × String) :=
   (match s.theorems with | some ts => #[("theorems", theoremsText ts)] | none => #[]) ++
   (match s.motion with | some m => #[("motion", m.text)] | none => #[])
 
-/-- Whether a recorded standing and list of theorems are well formed. These pairs are accepted:
+/-- True if a recorded standing and list of theorems are well formed. These pairs are accepted:
 
 * no standing and no theorems
 * `illustration` without theorems
@@ -347,11 +347,11 @@ def standingOk (standing : Option String) (theorems : Option (Array String)) : B
       ts.toList.eraseDups.length == ts.size
   | _, _ => false
 
-/-- Whether `s` is 64 lowercase hexadecimal digits. -/
+/-- True if `s` is 64 lowercase hexadecimal digits. -/
 def isFingerprint (s : String) : Bool :=
   s.length == 64 && s.all fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')
 
-/-- Whether the value can be written: at most `maxField` bytes, only characters XML 1.0 can
+/-- True if the value can be written: at most `maxField` bytes, only characters XML 1.0 can
 carry. -/
 def validValue (v : String) : Bool :=
   v.utf8ByteSize ≤ maxField && v.all xmlChar
@@ -428,7 +428,7 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
   return { module := m, decl := d, file := f, line := l, column := c, repo := find "repo",
            commit := find "commit", version := v, fingerprint := fp, standing, theorems, motion }
 
-/-- Whether `url` is safe to offer as a link. It must satisfy these conditions:
+/-- `url` if it is safe to offer as a link, or else `none`. A safe `url` satisfies these conditions:
 
 * it starts with `http://` or `https://` (lowercase), and has something after that
 * it is at most `maxField` bytes
@@ -446,7 +446,7 @@ def safeLink? (url : String) : Option String :=
     then some url else none
   | none => none
 
-/-- Whether a character must not reach a terminal or a log as it is. These characters are:
+/-- True if a character must not reach a terminal or a log as it is. These characters are:
 
 * the C0 and C1 control characters and `U+007F`
 * the line and paragraph separators `U+2028`, `U+2029` and `U+0085`
@@ -487,12 +487,12 @@ def findBytes (d pat : ByteArray) (start : Nat := 0) : Option Nat := Id.run do
     if Png.byteAt d i == first && d.extract i (i + pat.size) == pat then return some i
   return none
 
-/-- Whether `d` has `pat` at index `i`. -/
+/-- True if `d` has `pat` at index `i`. -/
 def hasAt (d : ByteArray) (i : Nat) (pat : String) : Bool :=
   let p := pat.toUTF8
   i + p.size ≤ d.size && d.extract i (i + p.size) == p
 
-/-- Whether the byte is XML whitespace. -/
+/-- True if the byte is XML whitespace. -/
 def isSpace (b : UInt8) : Bool := b == 32 || b == 9 || b == 10 || b == 13
 
 /-! ### SVG -/
@@ -744,7 +744,7 @@ def Source.gifText (s : Source) : Except String ByteArray := do
     out := out ++ s!"{k}={v}\n".toUTF8
   return out
 
-/-- The comment extension holding `text` in sub-blocks of at most 255 bytes. -/
+/-- The comment extension that holds `text` in sub-blocks of at most 255 bytes. -/
 def commentExtension (text : ByteArray) : ByteArray := Id.run do
   let mut out : ByteArray := ⟨#[0x21, 0xFE]⟩
   let mut pos := 0
@@ -884,8 +884,8 @@ def withSourcePdf (d : ByteArray) (s : Source) : Except String ByteArray := do
 
 /-! ### Dispatch -/
 
-/-- Whether `d` is a PNG, a GIF, a PDF (`%PDF-` first), or an SVG document (anything else with
-`<svg`). None otherwise. -/
+/-- The format of `d`: a PNG, a GIF, a PDF (`%PDF-` first), or an SVG document (anything else with
+`<svg`). It is `none` otherwise. -/
 def Source.format? (d : ByteArray) : Option String :=
   if d.extract 0 8 == Png.pngSignature then some "png"
   else if d.extract 0 4 == "GIF8".toUTF8 then some "gif"

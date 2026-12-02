@@ -50,8 +50,8 @@ namespace PILeanMathlib
 
 open PILean
 
-/-- The polyline through the exact samples of the approximant is vertically within `delta` of
-the graph of `f` over `[lo, hi]`. -/
+/-- The property that the polyline through the exact samples of the approximant is vertically within
+`delta` of the graph of `f` over `[lo, hi]`. -/
 def CertifiedPlot.Certifies (c : CertifiedPlot) (f : ℝ → ℝ) : Prop :=
   IsVerticallyWithin (Exact.plot c.approx c.lo c.hi c.steps) f (Icc (c.lo : ℝ) c.hi) c.delta
 

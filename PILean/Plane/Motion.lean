@@ -179,7 +179,7 @@ def _root_.PILean.Plane.WindowEdge.fracOf (dur : Rat) : WindowEdge → Rat
   | .after s => s / dur
   | .before s => 1 - s / dur
 
-/-- Whether an edge is given in seconds. -/
+/-- True if an edge is given in seconds. -/
 def _root_.PILean.Plane.WindowEdge.inSeconds : WindowEdge → Bool
   | .frac _ => false
   | _ => true
@@ -238,7 +238,7 @@ and does not have to have a caption. -/
 structure MotionKey where
   /-- The rest on the key, in seconds, where it is not the pacing's (`Anim.Pacing.restOf`). -/
   rest : Option Rat := none
-  /-- Whether the key is a still (the default). -/
+  /-- True if the key is a still (the default). -/
   still : Bool := true
   /-- The actors that appear or vanish during the rest on the key, each in its window of the
   rest. The rest must continue after the last of them ends, with the key shown still. -/
@@ -262,7 +262,7 @@ structure MotionStep where
   duration : Option Rat := none
   /-- The easing. By default, it is the easing of the pacing, and none for an idle step. -/
   easing : Option Anim.Easing := none
-  /-- Whether the step can turn an actor by a whole turn or more (`|turns| ≥ 1`). Without it, such
+  /-- True if the step can turn an actor by a whole turn or more (`|turns| ≥ 1`). Without it, such
   a turn is an error, because the arrival check cannot see whole turns. -/
   allowFullTurns : Bool := false
   deriving Inhabited
@@ -324,8 +324,8 @@ namespace Motion
 
 variable (m : Motion)
 
-/-- The motion has one more key than steps, and a caption for each key. Its poster is among the
-keys, and it has the options of no key or of each key. -/
+/-- The property that the motion has one more key than steps, and a caption for each key. Its
+poster is among the keys, and it has the options of no key or of each key. -/
 def WellFormed : Prop :=
   m.keys.size = m.steps.size + 1 ∧ m.captions.size = m.keys.size ∧ m.poster < m.keys.size ∧
     (m.keyOptions.size = 0 ∨ m.keyOptions.size = m.keys.size)
@@ -336,7 +336,7 @@ instance : Decidable m.WellFormed := inferInstanceAs (Decidable (_ ∧ _ ∧ _ �
 /-- The options of key `k` (`MotionKey`, or the defaults when the motion gives none). -/
 def keyOption (k : Nat) : MotionKey := m.keyOptions.getD k {}
 
-/-- Whether key `k` is a still. -/
+/-- True if key `k` is a still. -/
 def isStill (k : Nat) : Bool := (m.keyOption k).still
 
 /-- The keys that are stills, in order: those written and listed as stills. -/
@@ -432,7 +432,7 @@ def Item.actorId? (it : Item) : Option String :=
 def Figure.actor? (fig : Figure) (id : String) : Option Item :=
   fig.items.find? (·.actorId? == some id)
 
-/-- Whether `fig` has the actor `id`. -/
+/-- True if `fig` has the actor `id`. -/
 def Figure.hasActor (fig : Figure) (id : String) : Bool := (fig.actor? id).isSome
 
 /-- The text mode of a figure's SVG. -/
@@ -558,9 +558,9 @@ drawn to bound what the turn sweeps.
 
 * These are the start and the end, and 96 steps a full turn between them.
 * Take each point of each element (`Geom.keyPoints`) on its circle about `c`. The angles also
-  include those at which the point is farthest left, right, up or down. An extreme of the swept drawing is
-  at one of these angles, for each element but an arc. The dense steps bound the extremes of an
-  arc.
+  include those at which the point is farthest left, right, up or down. An extreme of the swept
+  drawing is at one of these angles, for each element but an arc. The dense steps bound the extremes
+  of an arc.
 -/
 def sweepAngles (c : Point) (sweep : Float) (it : Item) : Array Float :=
   let n := max 8 ((sweep.abs / (2 * pi) * 96).ceil.toUInt64.toNat)
@@ -577,8 +577,8 @@ def sweepAngles (c : Point) (sweep : Float) (it : Item) : Array Float :=
 namespace Motion
 
 /-- What the turns of the motion sweep. For each turn of an actor in step `j`, this is the actor
-as key `j` draws it. The actor is turned to each of its sweep angles (`sweepAngles`). The one view of the
-motion includes them (`keysOf`), so that nothing turns out of the picture. Slides stay in the
+as key `j` draws it. The actor is turned to each of its sweep angles (`sweepAngles`). The one view
+of the motion includes them (`keysOf`), so that nothing turns out of the picture. Slides stay in the
 hull of their keys. The figures of a sampled morph are drawn at the extents of its keys and its
 samples. -/
 def sweptItems (m : Motion) : Array Item :=
@@ -738,13 +738,13 @@ def leafKey (lf : Leaf) : String :=
   let info := { lf.info with title := baseTitle lf.look.incidences lf.info.title }
   s!"{geomKey lf.geom} {reprStr look} {reprStr info}"
 
-/-- Whether an element is drawn upright whatever its actor's turns: a label or a point's marker
+/-- True if an element is drawn upright whatever its actor's turns: a label or a point's marker
 (its point rides the turns). -/
 def Geom.upright : Geom → Bool
   | .label .. | .point _ => true
   | _ => false
 
-/-- Whether an element is drawn to the edge of the page (a line or a ray). For such an element,
+/-- True if an element is drawn to the edge of the page (a line or a ray). For such an element,
 a turn or slide of its drawing does not give the drawing of the turned or slid element. -/
 def Geom.clipped : Geom → Bool
   | .line .. | .ray .. => true
@@ -771,7 +771,7 @@ def Move.pageAffine (f : Frame) : Move → Affine
 /-- How far a drawing can arrive from the next key (pixels). -/
 def arrivalTolerance : Float := 0.01
 
-/-- Whether the drawing of item `a`, carried by the page transform `t`, arrives on the drawing of
+/-- Checks if the drawing of item `a`, carried by the page transform `t`, arrives on the drawing of
 item `b`. The result is `none` when it does, or else what is wrong. The leaves must agree in all
 that a move keeps (`leafKey`, `measures`). Each anchor of `a` carried by `t` must be at most
 `arrivalTolerance` from the anchor of `b`. -/
@@ -799,7 +799,7 @@ def arrival (f : Frame) (st : Style) (t : Affine) (a b : Item) : Option String :
 
 /-! ### Interpolation of drawings -/
 
-/-- Whether two node trees are the same, at most `fuel` deep, except for the path data of their
+/-- True if two node trees are the same, at most `fuel` deep, except for the path data of their
 `path` elements, which can be interpolated (`interpolable`). A morph between them is an
 `animate` of `d` on each path. -/
 def onlyPathsDiffer : Nat → Svg.Node → Svg.Node → Bool
@@ -816,7 +816,7 @@ def onlyPathsDiffer : Nat → Svg.Node → Svg.Node → Bool
 def itemNodes (e : Env) (mode : TextMode) (it : Item) : Array Svg.Node :=
   (Shape.group (drawItem e it)).render mode
 
-/-- Whether the drawings of items can be interpolated one into the next (`onlyPathsDiffer`), and
+/-- True if the drawings of items can be interpolated one into the next (`onlyPathsDiffer`), and
 the items have the same structure (the same number of leaves). -/
 def interpolableItems (e : Env) (mode : TextMode) (its : Array Item) : Bool :=
   match its[0]? with
@@ -834,7 +834,7 @@ namespace Motion
 
 variable (m : Motion)
 
-/-- Whether step `j` declares a morph. -/
+/-- True if step `j` declares a morph. -/
 def morphsIn (j : Nat) : Bool :=
   (m.steps.getD j {}).moves.any fun (_, mv) => match mv with | .morph => true | _ => false
 
@@ -868,10 +868,10 @@ variable (v : MotionVersion)
 /-- The last key that shows it. -/
 def last : Nat := v.first + v.items.size - 1
 
-/-- Whether key `k` shows it. -/
+/-- True if key `k` shows it. -/
 def visible (k : Nat) : Bool := v.first ≤ k && k ≤ v.last
 
-/-- Whether a move is a turn or a slide. -/
+/-- True if a move is a turn or a slide. -/
 def isRigid : Option Move → Bool
   | some (.turn ..) | some (.slide _) => true
   | _ => false
@@ -900,8 +900,7 @@ them with the actor. -/
 def morphItems (K : MotionKeys) (j : Nat) (id : String) : Option (Array Item) :=
   (m.morphFigures K j).bind (·.mapM (·.actor? id))
 
-/-- Whether the layer `v` continues to the item `it` of key `j + 1`, and with what. It is one of
-these:
+/-- How the layer `v` continues to the item `it` of key `j + 1`, if it does. It is one of these:
 
 * a turn or a slide declared for its actor that carries its drawing onto `it` (`arrival`). A
   turn or slide that does not do this starts a new layer, and is an error of `stepProblems`.
@@ -977,7 +976,7 @@ def mergeOrder (perKey : Array (Array Nat)) : Array Nat := Id.run do
         cursor := cursor + 1
   return out
 
-/-- Whether the layers `seq` of a key come in the order `order` has them. -/
+/-- True if the layers `seq` of a key come in the order `order` has them. -/
 def inOrder (order seq : Array Nat) : Bool :=
   let pos := seq.filterMap (order.idxOf? ·)
   pos.size == seq.size && (pos.toList.zip pos.toList.tail).all fun (a, b) => a < b

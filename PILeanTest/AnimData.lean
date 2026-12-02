@@ -16,7 +16,7 @@ namespace PILeanTest.AnimData
 
 open PILean PILean.Anim
 
-/-- Whether a result is a value. -/
+/-- True if a result is a value. -/
 def isOk {α ε : Type} (r : Except ε α) : Bool := match r with | .ok _ => true | .error _ => false
 
 /-- One step of a linear congruential generator. -/
@@ -188,7 +188,7 @@ structure GifImage where
   disposal : Nat := 0
   /-- The transparent index. -/
   transparent : Option Nat := none
-  /-- Whether the rows are stored interlaced. -/
+  /-- True if the rows are stored interlaced. -/
   interlaced : Bool := false
 
 /-- A GIF with a 16-entry global table (entry `i` is grey `16 i`) from hand-written images, with

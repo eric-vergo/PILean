@@ -247,7 +247,7 @@ structure LzParams where
   maxChain : Nat
   /-- A match this long is taken without looking further. -/
   niceLen : Nat
-  /-- Whether a match is deferred when the next position has a longer one. -/
+  /-- True if a match is deferred when the next position has a longer one. -/
   lazy : Bool
 
 /-- The search parameters of a level (`1 … 9`). Larger values behave as 9. -/
@@ -334,7 +334,7 @@ def Block.addMatch : Block → Nat → Nat → Block
 
 /-! ### Writing blocks -/
 
-/-- The index of the last element satisfying `p` (0 if there is none). -/
+/-- The index of the last element that satisfies `p` (0 if there is none). -/
 def lastIdx (a : Array Nat) (p : Nat → Bool) : Nat :=
   (List.range a.size).foldl (fun r i => if p (a.getD i 0) then i else r) 0
 

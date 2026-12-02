@@ -42,12 +42,12 @@ origin.
 
 namespace PILean.Diagram
 
-/-- Whether a part is a point of a plotted sequence. -/
+/-- True if a part is a point of a plotted sequence. -/
 def Part.isDatum : Part → Bool
   | .datum .. => true
   | _ => false
 
-/-- Whether a part is a plotted curve. -/
+/-- True if a part is a plotted curve. -/
 def Part.isCurve : Part → Bool
   | .curve _ => true
   | _ => false
@@ -222,8 +222,8 @@ sequence by sequence. -/
 def dataTriples (P : SeqPlot) (L : SeqLayout) : List (Nat × Nat × QPoint) :=
   P.series.zipIdx.flatMap fun ((_, f), k) => P.indices.map fun n => (k, n, point L n (f n))
 
-/-- The diagram draws the plot faithfully at `L`. Its points (`Diagram.data`) are exactly
-`dataTriples`. Its marks of points, of curves and of decorations are exactly those of the
+/-- The property that the diagram draws the plot faithfully at `L`. Its points (`Diagram.data`) are
+exactly `dataTriples`. Its marks of points, of curves and of decorations are exactly those of the
 builder, with the colors. There is no mark of any other part. -/
 def Faithful (P : SeqPlot) (L : SeqLayout) (d : Diagram) : Prop :=
   d.data = P.dataTriples L ∧ d.marksWhere Part.isDatum = P.dataMarks L ∧
@@ -332,10 +332,10 @@ def dotRadiusFor (count : Nat) : Float := min 3 (max 1 (135 / count.toFloat))
 of `niceStep` give more ticks than this number. -/
 def maxTicks : Nat := 20
 
-/-- The caps. These are at most `maxIndices` indices, at most `maxSeries` sequences and curves, a
-range that is not empty, and names of at most `maxNameLength` characters. The last cap is at most
-`maxTicks` ticks on the value axis. It is checked last, after the other caps bound the work of the
-layout. -/
+/-- True if the plot is in the caps. These are at most `maxIndices` indices, at most `maxSeries`
+sequences and curves, a range that is not empty, and names of at most `maxNameLength` characters.
+The last cap is at most `maxTicks` ticks on the value axis. It is checked last, after the other caps
+bound the work of the layout. -/
 def withinCaps (P : SeqPlot) : Bool :=
   P.lo ≤ P.hi && P.hi + 1 - P.lo ≤ maxIndices && P.series.length + P.curves.length ≤ maxSeries &&
     P.names.all (·.length ≤ maxNameLength) && tickCount P.layout ≤ maxTicks
@@ -364,10 +364,10 @@ end SeqPlot
 /-- The radius of a leaf's marker without its ring (`Item.size`, or the style's radius). -/
 def discRadius (e : Plane.Env) (lf : Plane.Leaf) : Float := lf.look.size.getD e.ps.markerRadius
 
-/-- Whether a leaf is a point of a plotted sequence (its title is `sequence k at n`). -/
+/-- True if a leaf is a point of a plotted sequence (its title is `sequence k at n`). -/
 def isDatumLeaf (lf : Plane.Leaf) : Bool := lf.info.title.startsWith "sequence "
 
-/-- Whether a leaf is a plotted curve (its title is `curve j`). -/
+/-- True if a leaf is a plotted curve (its title is `curve j`). -/
 def isCurveLeaf (lf : Plane.Leaf) : Bool := lf.info.title.startsWith "curve "
 
 /-- The problems that the layout checks of plane figures find in a figure, with two exceptions
@@ -408,7 +408,7 @@ structure NumberCell where
   key : Nat
   /-- The lower left corner. -/
   pos : Int × Int
-  /-- Whether the cell is marked. -/
+  /-- True if the cell is marked. -/
   marked : Bool
   /-- The text written in the cell. -/
   text : String := ""
@@ -420,7 +420,7 @@ structure CellPlot where
   cells : List NumberCell
   /-- The headings: their texts and positions. -/
   headings : List (String × QPoint) := []
-  /-- Whether a marked cell is filled opaque (`Ink.solid 0`, for cells without text) rather than
+  /-- True if a marked cell is filled opaque (`Ink.solid 0`, for cells without text) rather than
   tinted (`Ink.tint 0`). -/
   solid : Bool := false
   /-- The key of a cell drawn with a ring inside it (the start of a spiral), or none for no ring. -/
@@ -484,7 +484,7 @@ def decorationMarks (P : CellPlot) : List Mark :=
 def draw (P : CellPlot) : Diagram where
   marks := P.cells.flatMap (cellMarks P.solid) ++ P.headingMarks ++ P.decorationMarks
 
-/-- The diagram draws the cells faithfully. That is:
+/-- The property that the diagram draws the cells faithfully. That is:
 
 * Its marks of cells and entries are exactly those of the cells (position, color by mark, text),
   cell by cell.
@@ -591,8 +591,8 @@ theorem mem_marked {P : CellPlot} {d : Diagram} (h : P.Faithful d) (c : NumberCe
 /-- The most characters of a cell's text or a heading. -/
 def maxTextLength : Nat := 40
 
-/-- The caps: at most `maxCells` cells and headings, texts of at most `maxTextLength`
-characters. -/
+/-- True if the plot is in the caps: at most `maxCells` cells and headings, and texts of at most
+`maxTextLength` characters. -/
 def withinCaps (P : CellPlot) : Bool :=
   P.cells.length ≤ maxCells && P.headings.length ≤ maxCells &&
     P.cells.all (·.text.length ≤ maxTextLength) && P.headings.all (·.1.length ≤ maxTextLength)

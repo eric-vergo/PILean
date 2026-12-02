@@ -43,7 +43,7 @@ structure Image where
 
 namespace Image
 
-/-- Whether the samples are as many as the size and mode ask for. -/
+/-- The property that the samples are as many as the size and mode ask for. -/
 def WellFormed (im : Image) : Prop := im.data.size = im.width * im.height * im.mode.channels
 
 /-- The samples of one color in a mode: gray by ITU-R BT.601 luma (Pillow's `L` conversion,

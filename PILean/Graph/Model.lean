@@ -76,7 +76,7 @@ structure Edge where
   dst : Nat
   /-- The text on the edge (nothing when empty). -/
   label : String := ""
-  /-- Whether the edge points from `src` to `dst` (it shows an arrowhead when the graph is
+  /-- True if the edge points from `src` to `dst` (it shows an arrowhead when the graph is
   directed too). -/
   directed : Bool := true
   deriving Inhabited
@@ -103,7 +103,7 @@ structure Graph where
   edges : Array Graph.Edge := #[]
   /-- The clusters: groups of nodes drawn together in a labeled box. -/
   clusters : Array Graph.Cluster := #[]
-  /-- Whether the graph's edges are directed (drawn with arrowheads). An edge is drawn with an
+  /-- True if the graph's edges are directed (drawn with arrowheads). An edge is drawn with an
   arrowhead when both the graph and the edge are directed. -/
   directed : Bool := true
   deriving Inhabited

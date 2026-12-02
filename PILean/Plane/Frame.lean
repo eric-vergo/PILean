@@ -11,9 +11,9 @@ A `Frame` maps world coordinates (`y` up) to the page (`y` down) with one scale 
 Thus circles stay round and angles stay true: `toScreen p = (ox + s x, oy - s y)`.
 
 `Frame.fit` finds the largest scale at which a set of *reaches* fits a page inside a padding.
-The page has a given width, and as an option a given height. A reach is a world point, together with how far,
-in pixels, the drawing at it extends around its image. Examples are the radius of a marker, half
-a stroke, or the box of a label. Pixel extents do not grow with the scale. Thus a label at the
+The page has a given width, and as an option a given height. A reach is a world point, together with
+how far, in pixels, the drawing at it extends around its image. Examples are the radius of a marker,
+half a stroke, or the box of a label. Pixel extents do not grow with the scale. Thus a label at the
 edge of a figure gets the room that it must have at each scale.
 
 Let `lᵢ` and `rᵢ` be the left and right extents. For a scale `s`, the reaches fit across exactly
@@ -82,7 +82,7 @@ structure Reach where
 /-- A world point with a symmetric extent of `e` pixels. -/
 def Reach.around (p : Point) (e : Float) : Reach := ⟨p, ⟨-e, -e, e, e⟩⟩
 
-/-- Whether a reach has finite coordinates and offsets. -/
+/-- True if a reach has finite coordinates and offsets. -/
 def Reach.finite (r : Reach) : Bool :=
   r.at_.x.isFinite && r.at_.y.isFinite && r.off.x0.isFinite && r.off.y0.isFinite &&
     r.off.x1.isFinite && r.off.y1.isFinite

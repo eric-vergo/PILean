@@ -52,7 +52,7 @@ def fmtNum (x : Float) (decimals : Nat := 3) : String :=
     let body := toString whole ++ (if trimmed.isEmpty then "" else "." ++ String.ofList trimmed)
     if n == 0 then "0" else (if y < 0 then "-" else "") ++ body
 
-/-- Whether XML 1.0 can carry the character (tab, line feed, carriage return, and the ranges
+/-- True if XML 1.0 can carry the character (tab, line feed, carriage return, and the ranges
 from U+0020 except U+FFFE and U+FFFF). -/
 def xmlChar (c : Char) : Bool :=
   c == '\t' || c == '\n' || c == '\r' || (c.val ≥ 0x20 && c.val != 0xFFFE && c.val != 0xFFFF)
@@ -75,7 +75,7 @@ def escapeAttr (s : String) : String :=
     else if c == '\n' then out ++ "&#10;" else if c == '\r' then out ++ "&#13;"
     else if xmlChar c then out.push c else out
 
-/-- Whether `s` is a name that this writer emits. Such a name has an ASCII letter or `_` first, then
+/-- True if `s` is a name that this writer emits. Such a name has an ASCII letter or `_` first, then
 ASCII letters, digits, `-`, `_`, `.` or `:` (a subset of XML's names). -/
 def validName (s : String) : Bool :=
   match s.toList with

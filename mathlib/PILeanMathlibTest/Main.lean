@@ -40,7 +40,7 @@ open PILean PILean.Plot PILeanMathlib PILeanMathlib.Examples
 
 namespace PILeanMathlibTest
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The checks on the floating-point points of the figure and on its page. -/

@@ -69,7 +69,7 @@ structure Path where
 structure Polyline where
   /-- The points in order. -/
   points : Array Point
-  /-- Whether the last point joins the first. -/
+  /-- True if the last point joins the first. -/
   closed : Bool
   deriving BEq, Inhabited, Repr
 

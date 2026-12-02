@@ -208,7 +208,7 @@ figure_links d4CayleyFigure d4CayleyFigure_spec
 
 /-! ### The subgroups of the dihedral group of order 8 -/
 
-/-- Whether element `x` belongs to subgroup number `m`: bit `d4Index x` of its mask. -/
+/-- True if element `x` belongs to subgroup number `m`: bit `d4Index x` of its mask. -/
 def inMask (m : Fin 10) (x : DihedralGroup 4) : Bool :=
   (d4SubgroupMasks.getD m 0).testBit (d4Index x)
 
@@ -225,8 +225,8 @@ def d4Sub (m : Fin 10) : Subgroup (DihedralGroup 4) where
       decide
     exact fun {a} => h m a
 
-/-- A set of elements given by its indicator on the numbers, containing `1` and closed under
-multiplication. -/
+/-- True if a set of elements, given by its indicator on the numbers, contains `1` and is closed
+under multiplication. -/
 def closedIndicator (b : Fin 8 → Bool) : Bool :=
   b 0 && (List.finRange 8).all fun x => (List.finRange 8).all fun y =>
     !(b x && b y) || b (d4Index (d4 x * d4 y))

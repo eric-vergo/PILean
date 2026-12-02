@@ -123,7 +123,7 @@ def writeChecks : Array (String × Bool) :=
         ("dot: the same output twice", (layoutDot sample).toOption == (layoutDot sample).toOption)]
     | _, _ => #[("dot: the laid out sample reads back", false)]
 
-/-- Whether reading `s` with limits `lim` fails. -/
+/-- True if reading `s` with limits `lim` fails. -/
 def refused (s : String) (lim : Dot.Limits := {}) : Bool :=
   match Dot.parse s lim with
   | .error _ => true

@@ -171,7 +171,7 @@ def timesPow10 (v : Float) (e : Int) : String :=
 def eNotation (v : Float) : String :=
   if v == 0 then "0" else timesPow10 v (floorInt (v.abs.log10 + 1e-9))
 
-/-- Whether a linear scale's labels need powers of ten: a major tick of magnitude 10⁶ or more,
+/-- True if a linear scale's labels need powers of ten: a major tick of magnitude 10⁶ or more,
 or a non-zero one below 10⁻⁴. -/
 def Scale.needsPowers (s : Scale) : Bool :=
   s.major.any fun v => v != 0 && (v.abs ≥ 1e6 || v.abs < 1e-4)

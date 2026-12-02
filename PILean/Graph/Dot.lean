@@ -82,7 +82,7 @@ abbrev Attrs := Array (String × String)
 def Attrs.get? (a : Attrs) (k : String) : Option String :=
   (a.findRev? (·.1 == k)).map (·.2)
 
-/-- `a` with `k = v` (replacing an earlier value). -/
+/-- `a` with `k = v` (it replaces an earlier value). -/
 def Attrs.set (a : Attrs) (k v : String) : Attrs :=
   (a.filter (·.1 != k)).push (k, v)
 
@@ -99,9 +99,9 @@ structure Cluster where
 /-- What the reader returns: the nodes by first mention, their attributes, the edges, the clusters
 and the graph's attributes. -/
 structure Doc where
-  /-- Whether the graph is a `digraph`. -/
+  /-- True if the graph is a `digraph`. -/
   directed : Bool := true
-  /-- Whether the graph is `strict`. -/
+  /-- True if the graph is `strict`. -/
   strict : Bool := false
   /-- The graph's name (empty for none). -/
   name : String := ""
@@ -129,11 +129,11 @@ inductive Tok where
   | arrow
   deriving BEq, Inhabited, Repr
 
-/-- Whether `c` may appear in an unquoted name. -/
+/-- True if `c` can appear in an unquoted name. -/
 def nameChar (c : Char) : Bool :=
   c.isAlphanum || c == '_' || c.toNat ≥ 128
 
-/-- The tokens of the input, or an error naming the problem and its character offset. -/
+/-- The tokens of the input, or an error that names the problem and its character offset. -/
 def tokenize (s : String) (lim : Limits) : Except String (Array Tok) := Id.run do
   if s.utf8ByteSize > lim.maxBytes then return .error s!"input larger than {lim.maxBytes} bytes"
   let cs := s.toList.toArray

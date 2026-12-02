@@ -9,8 +9,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 `Svg.isInert` answers whether an SVG document is safe to show in a web page. A safe document does
 not run script, load anything from outside the document, or carry event handlers. It is a small
 bounded scanner over the bytes of the text, not an XML parser. It is strict. It accepts the SVG that
-PILean writes (figures, graphs, animations, and documents carrying a source record). It refuses
-everything else that could be active.
+PILean writes (figures, graphs, animations, and documents that carry a source record). It refuses
+everything else that can be active.
 
 The rules, in short:
 
@@ -62,10 +62,10 @@ def bytes (s : String) : ByteArray := s.toUTF8
 /-- The string whose characters are the bytes of `b` (used for ASCII names only). -/
 def ascii (b : ByteArray) : String := b.foldl (fun s x => s.push (Char.ofNat x.toNat)) ""
 
-/-- White space of XML. -/
+/-- True if `b` is white space of XML. -/
 def isWs (b : UInt8) : Bool := b == 32 || b == 9 || b == 10 || b == 13
 
-/-- A byte allowed in an element or attribute name. -/
+/-- True if a byte is allowed in an element or attribute name. -/
 def isNameByte (b : UInt8) : Bool :=
   (48 ≤ b && b ≤ 57) || (65 ≤ b && b ≤ 90) || (97 ≤ b && b ≤ 122) ||
     b == 45 || b == 95 || b == 58 || b == 46
@@ -79,7 +79,7 @@ def scanWhile (d : ByteArray) (p : UInt8 → Bool) (i : Nat) : Nat := Id.run do
     if !p (byteAt d j) then return j
   return max i d.size
 
-/-- Whether `d` has the bytes `pat` at position `i`. -/
+/-- True if `d` has the bytes `pat` at position `i`. -/
 def startsAt (d pat : ByteArray) (i : Nat) : Bool := Id.run do
   if i + pat.size > d.size then return false
   for k in [0:pat.size] do
@@ -92,17 +92,17 @@ def findPat (d pat : ByteArray) (i : Nat) : Option Nat := Id.run do
     if startsAt d pat j then return some j
   return none
 
-/-- Whether `d` contains the text `pat`. -/
+/-- True if `d` contains the text `pat`. -/
 def has (d : ByteArray) (pat : String) : Bool := (findPat d (bytes pat) 0).isSome
 
-/-- Whether the byte `b` occurs in `d`. -/
+/-- True if the byte `b` occurs in `d`. -/
 def hasByte (d : ByteArray) (b : UInt8) : Bool := d.foldl (fun r x => r || x == b) false
 
 /-- The bytes of `d` with ASCII capitals made small. -/
 def lowered (d : ByteArray) : ByteArray := d.foldl (fun r x => r.push (lower x)) ByteArray.empty
 
-/-- Every `url(` of `d` (already in lower case) is followed by `#`, after optional spaces and an
-optional quote. Thus references go to fragments of the document only. -/
+/-- True if every `url(` of `d` (already in lower case) is followed by `#`, after optional spaces
+and an optional quote. Thus references go to fragments of the document only. -/
 def urlsAreLocal (d : ByteArray) : Bool := Id.run do
   let pat := bytes "url("
   for j in [0:d.size] do
@@ -186,13 +186,13 @@ def checkStyleText (css : ByteArray) : Scan Unit := do
     if has l w then throw s!"{w} in a style element"
   if !urlsAreLocal l then throw "a url( to something other than a fragment in a style element"
 
-/-- Whether an `attributeName` value names an attribute that is a link or an event handler. -/
+/-- True if an `attributeName` value names an attribute that is a link or an event handler. -/
 def activeAttributeName (value : ByteArray) : Bool :=
   let n := ascii (lowered (value.foldl (fun r x => if x > 32 then r.push x else r)
     ByteArray.empty))
   n == "href" || n.endsWith ":href" || n.startsWith "on"
 
-/-- Whether a `begin` or `end` value is plain timing: a list separated by `;` of `indefinite` and
+/-- True if a `begin` or `end` value is plain timing: a list separated by `;` of `indefinite` and
 clock values or offsets. A clock value or offset is an optional sign, then digits, `:` and `.`, then
 an optional unit `h`, `min`, `s` or `ms`. Event and synchronization values (`click`, `a.mouseover`,
 `a.end`, `accessKey(x)`, `repeat(2)`, `wallclock(…)`) are not plain. -/
@@ -326,9 +326,9 @@ def inertProblem? (svg : String) : Option String :=
     | .ok _ => none
     | .error m => some m
 
-/-- Whether an SVG document is safe to show in a web page. A safe document does not run script, load
+/-- True if an SVG document is safe to show in a web page. A safe document does not run script, load
 anything from outside the document, or carry event handlers. It accepts the SVG that PILean writes.
-It refuses everything else that could be active. It accepts only documents with these properties:
+It refuses everything else that can be active. It accepts only documents with these properties:
 
 * only the elements of `inertElements`, and plain attributes
 * no event handlers

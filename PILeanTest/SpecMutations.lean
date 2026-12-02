@@ -104,7 +104,7 @@ def compile (lean : String) (path : System.FilePath) : IO (UInt32 × String) := 
   let r ← IO.Process.output { cmd := lean, args := #[path.toString] }
   return (r.exitCode, r.stdout ++ r.stderr)
 
-/-- Whether the change breaks the specification and nothing else: the copy with the edits fails
+/-- Checks that the change breaks the specification and nothing else: the copy with the edits fails
 to compile, with at least one error and every error inside the specification's lines; and the
 copy without them compiles. The copies are written to `scratch`. -/
 def check (lean : String) (scratch : System.FilePath) (m : SpecMutation) (k : Nat) :

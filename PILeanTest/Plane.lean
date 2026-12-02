@@ -25,13 +25,13 @@ namespace PILeanTest.PlaneChecks
 
 open PILean PILean.Plane PILean.Exact PILeanTest.PlaneExact
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Whether two floats differ by at most `tol`. -/
+/-- True if two floats differ by at most `tol`. -/
 def near (a b : Float) (tol : Float := 1e-9) : Bool := (a - b).abs ≤ tol
 
-/-- Whether two points differ by at most `tol` in each coordinate. -/
+/-- True if two points differ by at most `tol` in each coordinate. -/
 def nearPt (p q : Point) (tol : Float := 1e-9) : Bool := near p.x q.x tol && near p.y q.y tol
 
 /-- The largest distance from the circle `(c, r)` of the points of the path's cubics, sampled
@@ -210,7 +210,7 @@ browsers and PILean's images of plane figures composite). -/
 def contrastOnTint (c tint bg : Rgba) (a : Float) : Float :=
   contrast c (srgbOver { tint with a := (a * 255).round.toUInt8 } bg)
 
-/-- Whether a plane palette meets the requirements of `PILean.Style` on a background: the ink at
+/-- True if a plane palette meets the requirements of `PILean.Style` on a background: the ink at
 least 7:1, every accent and the faint colour at least 4.5:1 on the background; on a fill tinted
 with one accent, the ink at least 7:1, that accent at least 4.5:1, the faint colour at least
 3:1. -/
@@ -478,7 +478,7 @@ def extensionChecks : Array (String × Bool) :=
       (lv.filter fun lf => match lf.geom with | .point _ => true | _ => false).size == 7 &&
       (lv.filter fun lf => match lf.geom with | .segment .. => true | _ => false).size == 9)]
 
-/-- Whether two colours differ by at most `tol` levels in each channel. -/
+/-- True if two colours differ by at most `tol` levels in each channel. -/
 def nearColour (a b : Rgba) (tol : Nat := 1) : Bool :=
   let d := fun (x y : UInt8) => if x ≥ y then (x - y).toNat else (y - x).toNat
   d a.r b.r ≤ tol && d a.g b.g ≤ tol && d a.b b.b ≤ tol

@@ -25,7 +25,7 @@ five phases. The work of each phase is bounded by its input:
    least total edge span. It reaches them when it finishes within `layerWork`. Then the layers are
    balanced, the layers wider than `maxLayerWidth` are split into rows, and `fixLayers` relaxes
    them. Thus every edge points to a deeper layer. A graph with clusters is layered from the inside
-   out, with every cluster keeping a block of layers to itself (`assignNested`,
+   out, and every cluster keeps a block of layers to itself (`assignNested`,
    `PILean.Graph.Nested`). When an edge has a label, the layers are doubled so that the label has a
    layer of its own half-way along its edge.
 3. **Crossing reduction** (`orderLayers`, `PILean.Graph.Ordering`): long edges are cut into chains
@@ -115,7 +115,7 @@ structure Plan where
   dir : Direction
   /-- How edges are drawn. -/
   routing : Routing
-  /-- Whether the graph is directed. -/
+  /-- True if the graph is directed. -/
   directedGraph : Bool
   /-- The box of every real node. -/
   frameBoxes : Array Box
@@ -124,7 +124,7 @@ structure Plan where
   /-- For every valid edge, its chain of nodes (real and dummy) from the upper end to the lower. It
   is empty for a self-loop. -/
   chains : Array (Array Nat)
-  /-- For every valid edge, whether it is drawn against the direction of the layers. -/
+  /-- For every valid edge, `true` if it is drawn against the direction of the layers. -/
   reversed : Array Bool
   /-- The center of every node (dummy nodes included) across the layers. -/
   across : Array Float
@@ -183,7 +183,7 @@ def boundaryOffset (box : Box) (shape : NodeShape) (off : Float) : Float :=
 * the chains of the edges
 * the order inside the layers. -/
 structure Skeleton where
-  /-- Whether a node is in a cluster. -/
+  /-- True if a node is in a cluster. -/
   clustered : Bool
   /-- The order of the nodes (`before`): an edge is drawn downwards from the node that comes
   first. -/
@@ -339,9 +339,9 @@ def strays (tree : ClusterTree) (sk : Skeleton) : Array (Nat × Option Nat × Op
           if !out.contains entry then out := out.push entry
   return out
 
-/-- Whether the place `t` across its layer leaves `sep` to the nearest items on either hand of the
+/-- True if the place `t` across its layer leaves `sep` to the nearest items on either hand of the
 node `v`. The items are the others of its layer (`layer`), found by their positions in `xs`, with
-`skip` not counted. Linear in the layer. -/
+`skip` not counted. The work is linear in the layer. -/
 def roomAt (layer : Array Nat) (xs : Array Float) (sep : Nat → Nat → Float) (v : Nat)
     (t : Float) (skip : Nat → Bool := fun _ => false) : Bool := Id.run do
   let here := xs.getD v 0
@@ -460,8 +460,8 @@ def alignPorts (n : Nat) (order : Array (Array Nat)) (chains : Array (Array Nat)
     if !changed then break
   return xs
 
-/-- Two legs of a channel cross when their ends stand in opposite orders above and below it (ends
-at one place do not cross). -/
+/-- True if two legs of a channel cross. They cross when their ends stand in opposite orders above
+and below it (ends at one place do not cross). -/
 def legsCross (a b : Float × Float) : Bool :=
   (a.1 - b.1) * (a.2 - b.2) < 0
 
@@ -763,7 +763,7 @@ def placeLanes (n : Nat) (order : Array (Array Nat)) (chains : Array (Array Nat)
     if !moved then break
   return xs
 
-/-- The phases one to four: the plan for routing the edges. -/
+/-- The phases one to four: the plan for the routes of the edges. -/
 def layoutPlan (g : Graph) (o : LayeredOptions) (st : Style) : Plan := Id.run do
   let n := g.nodes.size
   let ve := g.validEdges

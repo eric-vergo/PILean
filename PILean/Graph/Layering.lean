@@ -12,9 +12,9 @@ The first two phases of the layered layout (Sugiyama, Tagawa and Toda, and Gansn
 
 * **Cycle removal** (`elsPositions`): the greedy heuristic of Eades, Lin and Smyth for a small
   feedback arc set. It orders the nodes so that few edges point backwards. An edge that points
-  backwards is reversed (for layout only). Work: `O(V + E)`, plus one `O(V)` scan for each time that
-  no node is a source or sink. Thus the work is at most `O(V² + E)`. The loop runs at most `3 V + 2`
-  times.
+  backwards is reversed (for layout only). The work is `O(V + E)`, plus one `O(V)` scan for each
+  time that no node is a source or sink. Thus the work is at most `O(V² + E)`. The loop runs at most
+  `3 V + 2` times.
 * **Layer assignment** (`assignLayers`): these steps give the layers.
 
   1. Network simplex (`PILean.Graph.Simplex`, Gansner et al.) finds the layers that minimize the
@@ -23,8 +23,8 @@ The first two phases of the layered layout (Sugiyama, Tagawa and Toda, and Gansn
      free, to even out the layers without lengthening any edge.
   3. `fixLayers` relaxes the edges once more.
 
-  Work: `O(E log V)` for the start of the simplex, and `O(V + E)` per exchange at worst (at most
-  `8 V + 50` exchanges). Each balancing pass costs `O(V (log V + L) + E)`.
+  The work is `O(E log V)` for the start of the simplex, and `O(V + E)` per exchange at worst (at
+  most `8 V + 50` exchanges). Each balancing pass costs `O(V (log V + L) + E)`.
 
 The edges are first oriented by the order of the nodes (`orient`). A pair `(u, v)` stays when `u`
 comes before `v`, else it is turned. Then the edges are sorted by the order of their source
@@ -107,12 +107,12 @@ def elsPositions (n : Nat) (edges : Array (Nat × Nat)) : Array Nat := Id.run do
     pos := pos.setIfInBounds (seq.getD i 0) i
   return pos
 
-/-- `a` comes before `b`: its position is smaller, or equal with the smaller node number. This
-is a strict total order on the nodes whatever `pos` is. -/
+/-- True if `a` comes before `b`: its position is smaller, or equal with the smaller node number.
+This is a strict total order on the nodes whatever `pos` is. -/
 def before (pos : Array Nat) (a b : Nat) : Bool :=
   pos.getD a 0 < pos.getD b 0 || (pos.getD a 0 == pos.getD b 0 && a < b)
 
-/-- The edge pointing from the node that comes first to the other. -/
+/-- The edge that points from the node that comes first to the other. -/
 def orient (pos : Array Nat) (e : Nat × Nat) : Nat × Nat :=
   if before pos e.1 e.2 then e else (e.2, e.1)
 
@@ -127,7 +127,7 @@ def relax (layer : Array Nat) (e : Nat × Nat) : Array Nat :=
   let below := layer.getD e.1 0 + 1
   layer.modify e.2 fun l => max l below
 
-/-- Relaxes the edges in order, starting from `layer`. Run on `acyclicEdges`, the result puts
+/-- Relaxes the edges in order, from `layer` on. Run on `acyclicEdges`, the result puts
 every edge's target below its source, and each node is moved down no further than that
 requires. -/
 def fixLayers (edges : List (Nat × Nat)) (layer : Array Nat) : Array Nat :=
@@ -141,7 +141,7 @@ predecessors, above all its successors). It moves to these layers:
 * to the highest when it has more in-edges
 * otherwise to the freest layer (fewest nodes, the current one on ties).
 
-Edges stay pointing downwards, and the total of the edges' spans never grows. Work:
+Edges stay pointing downwards, and the total of the edges' spans never grows. The work is
 `O(rounds × (V log V + E + V L))` for `L` layers. -/
 def balanceLayers (n : Nat) (es : List (Nat × Nat)) (layer : Array Nat) (rounds : Nat) :
     Array Nat := Id.run do
@@ -184,7 +184,7 @@ def balanceLayers (n : Nat) (es : List (Nat × Nat)) (layer : Array Nat) (rounds
 all its predecessors and above all its successors. The node moves as near as it can to the median
 layer of its group. A cluster then spans fewer layers, as Gansner et al. rank a cluster's nodes
 together. Edges stay pointing downwards. A result of the wrong size is replaced by `layer`, which
-never occurs. Work: `O(rounds × (V log V + E))`. -/
+never occurs. The work is `O(rounds × (V log V + E))`. -/
 def compactGroupsRaw (n : Nat) (es : List (Nat × Nat)) (group : Array (Option Nat))
     (layer : Array Nat) (rounds : Nat) : Array Nat := Id.run do
   if group.all (·.isNone) then return layer

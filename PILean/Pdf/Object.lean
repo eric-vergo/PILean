@@ -42,7 +42,7 @@ inductive Obj where
   | ref (n : Nat)
   deriving Inhabited
 
-/-- Whether a byte is a PDF delimiter or white space (7.2.2), which a name must escape. -/
+/-- True if a byte is a PDF delimiter or white space (7.2.2), which a name must escape. -/
 def special (b : UInt8) : Bool :=
   b ≤ 32 || b ≥ 127 || b == 35 || "()<>[]{}/%".toList.any (·.toNat == b.toNat)
 

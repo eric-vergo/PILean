@@ -21,8 +21,8 @@ Layouts that need no search, for small undirected graphs and trees:
   layered edges. Other edges are straight lines.
 
 Both use the node sizes, gaps and direction (the tree) of `LayeredOptions` and give the same
-`Layout` as `Graph.layout`, so the same drawing code applies. Work: `O(V + E)` (the circle) and
-`O(V + E)` (the tree).
+`Layout` as `Graph.layout`, so the same drawing code applies. The work is `O(V + E)` (the circle)
+and `O(V + E)` (the tree).
 
 ## References
 

@@ -40,10 +40,10 @@ namespace PILeanManual
 
 open Lean
 
-/-- Whether `m` is a module of PILean's core: `PILean` itself or a module below it. -/
+/-- True if `m` is a module of PILean's core: `PILean` itself or a module below it. -/
 def coreModule (m : Name) : Bool := m == `PILean || (`PILean).isPrefixOf m
 
-/-- Whether a name has a component that marks a generated or internal declaration: one that
+/-- True if a name has a component that marks a generated or internal declaration: one that
 starts with `_`, or a number. -/
 def internalName (n : Name) : Bool :=
   n.components.any fun
@@ -51,7 +51,7 @@ def internalName (n : Name) : Bool :=
     | .num _ _ => true
     | .anonymous => false
 
-/-- Whether `n` is shown inside another declaration's block: a structure's projection or an
+/-- True if `n` is shown inside another declaration's block: a structure's projection or an
 inductive type's constructor. -/
 def shownInside (env : Environment) (n : Name) : Bool :=
   (env.getProjectionFnInfo? n).isSome ||
@@ -60,7 +60,7 @@ def shownInside (env : Environment) (n : Name) : Bool :=
     | some (.recInfo _) => true
     | _ => false
 
-/-- Whether `n` is a helper defined inside another definition (a `let rec` or a `where` clause):
+/-- True if `n` is a helper defined inside another definition (a `let rec` or a `where` clause):
 the declaration its name is below is a function or a value, not a type. -/
 def helperOf (env : Environment) (n : Name) : Bool :=
   match env.find? n.getPrefix with

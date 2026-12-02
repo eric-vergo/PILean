@@ -71,16 +71,16 @@ structure Animation where
   text : TextEngine
   /-- The largest number of keyframes an interpolated SVG animation stores. -/
   svgKeyframes : Nat := 30
-  /-- Whether raster frames are composited in sRGB, as browsers composite SVG (plane figures),
+  /-- True if raster frames are composited in sRGB, as browsers composite SVG (plane figures),
   rather than in linear light (plots). -/
   srgb : Bool := false
-  /-- Whether SVG text is drawn as shapes from `text`, the lettering raster frames show. -/
+  /-- True if SVG text is drawn as shapes from `text`, the lettering raster frames show. -/
   textAsShapes : Bool := false
   /-- The problems that a build reports in the drawings, from the layout checks of the figures
   that the frames are drawn from. They are warnings, or errors that stop the rendering when
   `problemsFail`. -/
   problems : Unit → Array String := fun _ => #[]
-  /-- Whether `problems` stop the animation from being rendered. -/
+  /-- True if `problems` stop the animation from being rendered. -/
   problemsFail : Bool := false
 
 namespace Animation
@@ -136,7 +136,7 @@ def posterPng : Except Png.PngError ByteArray :=
 
 end Animation
 
-/-- Whether two node trees have the same shape, at most `fuel` deep. That is, they have the same
+/-- True if two node trees have the same shape, at most `fuel` deep. That is, they have the same
 elements with the same attribute names in the same order, and the same text. -/
 def sameShape : Nat → Node → Node → Bool
   | 0, _, _ => false
@@ -159,7 +159,7 @@ def valuePieces (v : String) : Array (Bool × String) := Id.run do
   if !cur.isEmpty then out := out.push (num, cur)
   return out
 
-/-- Whether values can be interpolated. That is, they have the same text between their numbers,
+/-- True if values can be interpolated. That is, they have the same text between their numbers,
 and the same count of numbers. Examples are path data with the same commands, coordinate lists
 of one length, and single numbers. -/
 def interpolable (vs : Array String) : Bool :=
@@ -171,7 +171,7 @@ def interpolable (vs : Array String) : Bool :=
       let p := valuePieces v
       p.size == p0.size && (p.zip p0).all fun (x, y) => x.1 == y.1 && (x.1 || x.2 == y.2)
 
-/-- Whether every attribute that changes across the frames (all of the same shape) can be
+/-- True if every attribute that changes across the frames (all of the same shape) can be
 interpolated, at most `fuel` deep. -/
 def framesInterpolable : Nat → Array Node → Bool
   | 0, _ => false

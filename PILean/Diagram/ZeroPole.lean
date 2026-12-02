@@ -90,7 +90,7 @@ polynomial). -/
 def degreeOf (cs : List Rat) : Nat :=
   (List.range cs.length).foldr (fun i acc => if cs.getD i 0 != 0 then max i acc else acc) 0
 
-/-- Whether `z` is a root of multiplicity exactly `m ≥ 1` of the polynomial `cs`. That is, its
+/-- True if `z` is a root of multiplicity exactly `m ≥ 1` of the polynomial `cs`. That is, its
 derivatives of orders `0, …, m - 1` vanish at `z`, and its derivative of order `m` does not. -/
 def rootOfMultiplicity (cs : List Rat) (z : GaussQ) (m : Nat) : Bool :=
   1 ≤ m && (List.range m).all (fun j => evalAt (iterDeriv j cs) z == (0, 0)) &&
@@ -118,18 +118,18 @@ namespace RationalPlot
 /-- The most zeros and poles a figure draws. -/
 def maxPoints : Nat := 200
 
-/-- Each supplied zero is a root of the numerator with its multiplicity, and each pole is such a
-root of the denominator. The zeros are distinct, the poles are distinct, and no zero is a pole.
--/
+/-- True if all of these conditions hold. Each supplied zero is a root of the numerator with its
+multiplicity, and each pole is such a root of the denominator. The zeros are distinct, the poles are
+distinct, and no zero is a pole. -/
 def Verified (R : RationalPlot) : Bool :=
   R.zeros.all (fun (z, m) => rootOfMultiplicity R.num z m) &&
     R.poles.all (fun (z, m) => rootOfMultiplicity R.den z m) &&
     (R.zeros.map (·.1)).Nodup && (R.poles.map (·.1)).Nodup &&
     R.zeros.all (fun (z, _) => !(R.poles.map (·.1)).contains z)
 
-/-- The numerator and the denominator are not zero. The multiplicities of the zeros add up to the
-degree of the numerator. The multiplicities of the poles add up to the degree of the denominator.
--/
+/-- True if all of these conditions hold. The numerator and the denominator are not zero. The
+multiplicities of the zeros add up to the degree of the numerator. The multiplicities of the poles
+add up to the degree of the denominator. -/
 def Complete (R : RationalPlot) : Bool :=
   ((R.zeros.map (·.2)).sum == degreeOf R.num && R.num.any (· != 0)) &&
     ((R.poles.map (·.2)).sum == degreeOf R.den && R.den.any (· != 0))
@@ -138,17 +138,17 @@ def Complete (R : RationalPlot) : Bool :=
 width. -/
 def markSize (R : RationalPlot) : Rat := (R.hi.1 - R.lo.1) / 60
 
-/-- Whether a part is a zero's circle: `datum 0 k`. -/
+/-- True if a part is a zero's circle: `datum 0 k`. -/
 def isZero : Part → Bool
   | .datum 0 _ => true
   | _ => false
 
-/-- Whether a part is a pole's cross: `datum 1 k`. -/
+/-- True if a part is a pole's cross: `datum 1 k`. -/
 def isPole : Part → Bool
   | .datum 1 _ => true
   | _ => false
 
-/-- Whether a part is a written multiplicity: `entry 0 k` (of zero `k`) or `entry 1 k`. -/
+/-- True if a part is a written multiplicity: `entry 0 k` (of zero `k`) or `entry 1 k`. -/
 def isLabel : Part → Bool
   | .entry 0 _ => true
   | .entry 1 _ => true
@@ -193,10 +193,10 @@ def draw (R : RationalPlot) : Diagram where
   marks := R.decorationMarks ++ R.zeroMarks ++ R.poleMarks ++ R.labelMarks
   title := s!"Zeros and poles of {R.name}"
 
-/-- The diagram draws the zeros and poles faithfully. Its circles are exactly those of the zeros,
-in order, at their exact positions. Its crosses are those of the poles. Its written
-multiplicities are those above 1. Its axes and title are those of the builder. There is nothing
-else. -/
+/-- The property that the diagram draws the zeros and poles faithfully. Its circles are exactly
+those of the zeros, in order, at their exact positions. Its crosses are those of the poles. Its
+written multiplicities are those above 1. Its axes and title are those of the builder. There is
+nothing else. -/
 def Faithful (R : RationalPlot) (d : Diagram) : Prop :=
   d.marksWhere isZero = R.zeroMarks ∧ d.marksWhere isPole = R.poleMarks ∧
     d.marksWhere isLabel = R.labelMarks ∧ d.marksWhere Part.isDecoration = R.decorationMarks ∧

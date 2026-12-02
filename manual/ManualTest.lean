@@ -45,7 +45,7 @@ partial def filesBelow (dir : System.FilePath) : IO (Array System.FilePath) := d
     if ← e.path.isDir then out := out ++ (← filesBelow e.path) else out := out.push e.path
   return out
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The opening tags of the links in `html` that show no text: an `<a ` element with an `href`

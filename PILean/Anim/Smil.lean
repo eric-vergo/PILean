@@ -312,7 +312,7 @@ def animatedAttributes : List String := ["transform", "opacity", "d"]
 def attr? (attrs : Array (String × String)) (key : String) : Option String :=
   (attrs.find? (·.1 == key)).map (·.2)
 
-/-- Whether an element is an animation element. -/
+/-- True if an element is an animation element. -/
 def isAnimation (name : String) : Bool :=
   name == "animateTransform" || name == "animate" || name == "set" || name == "animateMotion" ||
     name == "animateColor"
@@ -412,7 +412,7 @@ def clock? (s : String) : Option Float :=
 def entries (s : String) : Array String :=
   ((s.splitOn ";").map (·.trimAscii.toString) |>.filter (!·.isEmpty)).toArray
 
-/-- Whether the numbers do not decrease. -/
+/-- True if the numbers do not decrease. -/
 def sorted (xs : Array Float) : Bool := (xs.toList.zip xs.toList.tail).all fun (a, b) => a ≤ b
 
 /-- The value of the animation element `n` at the time `t`, as its numbers. The time is in

@@ -58,7 +58,7 @@ structure PlaneLattice where
   lo : QPoint
   /-- The upper right corner of the window. -/
   hi : QPoint
-  /-- Which points `m ω₁ + n ω₂` are marked, by their coefficients. -/
+  /-- True for the points `m ω₁ + n ω₂` that are marked, by their coefficients. -/
   marked : Int → Int → Bool := fun _ _ => false
   /-- The ink of the points that are not marked (the faint ink when the marked ones are what the
   figure shows). -/
@@ -92,7 +92,7 @@ def bound (Λ : PlaneLattice) : Nat :=
 def at_ (Λ : PlaneLattice) (m n : Int) : QPoint :=
   (m * Λ.w1.1 + n * Λ.w2.1, m * Λ.w1.2 + n * Λ.w2.2)
 
-/-- Whether a point lies in the window (closed). -/
+/-- True if a point lies in the window (closed). -/
 def inWindow (Λ : PlaneLattice) (p : QPoint) : Bool :=
   decide (Λ.lo.1 ≤ p.1) && decide (p.1 ≤ Λ.hi.1) && decide (Λ.lo.2 ≤ p.2) && decide (p.2 ≤ Λ.hi.2)
 
@@ -116,7 +116,7 @@ def pointMarks (Λ : PlaneLattice) : List Mark :=
     { part := .vertex i, shape := .dot (Λ.at_ m n), ink := Λ.pointInk m n }
 
 /-- The decorations with their inks. These are the real axis (`axis 0`) and the imaginary axis
-(`axis 1`) across the window, faint. Also, the fundamental parallelogram
+(`axis 1`) across the window, faint. They also include the fundamental parallelogram
 `0, ω₁, ω₁ + ω₂, ω₂` (`note 0`) in accent 0. -/
 def decorations (Λ : PlaneLattice) : List (Part × Shape × Ink) :=
   let o : QPoint := (0, 0)
@@ -133,9 +133,9 @@ def decorationMarks (Λ : PlaneLattice) : List Mark :=
 def draw (Λ : PlaneLattice) : Diagram where
   marks := Λ.decorationMarks ++ Λ.pointMarks
 
-/-- The diagram draws the lattice faithfully. Its dots are exactly the drawn points, at their
-exact positions, each in accent 1 exactly when marked (`Diagram.dots`). Its decorations are
-exactly the axes and the parallelogram. There is nothing else. -/
+/-- The property that the diagram draws the lattice faithfully. Its dots are exactly the drawn
+points, at their exact positions, each in accent 1 exactly when marked (`Diagram.dots`). Its
+decorations are exactly the axes and the parallelogram. There is nothing else. -/
 def Faithful (Λ : PlaneLattice) (d : Diagram) : Prop :=
   d.dots = Λ.points.zipIdx.map (fun ((m, n), i) => (i, Λ.at_ m n, Λ.pointInk m n)) ∧
     d.marksWhere Part.isVertex = Λ.pointMarks ∧

@@ -45,16 +45,17 @@ structure BuildOptions where
   repo : Option String := none
   /-- The commit, recorded the same way. -/
   commit : Option String := none
-  /-- Compare with the directory instead of writing to it. -/
+  /-- True if the build compares with the directory and does not write to it. -/
   check : Bool := false
-  /-- Refuse to build or check when a figure is an illustration that its declaration does not mark
-  as one (`Standing.unmarked`). Every figure must have a linked theorem (`figure_links`) or carry
-  `@[figure illustration]`. -/
+  /-- True if the build refuses to build or check when a figure is an illustration that its
+  declaration does not mark as one (`Standing.unmarked`). Every figure must have a linked theorem
+  (`figure_links`) or carry `@[figure illustration]`. -/
   requireStanding : Bool := false
-  /-- Build motions that were not checked strictly (`MotionSummary.strict`): motions built at a
-  check level other than `fail`, or with errors left. Off by default. Without it, `renderOutput`
-  refuses every output of such a motion. Thus a build (and a site build that renders through
-  `renderOutput`) writes only motions stopped by every error that their checks find. -/
+  /-- True if the build builds motions that were not checked strictly (`MotionSummary.strict`):
+  motions built at a check level other than `fail`, or with errors left. It is off by default.
+  Without it, `renderOutput` refuses every output of such a motion. Thus a build (and a site build
+  that renders through `renderOutput`) writes only motions stopped by every error that their checks
+  find. -/
   allowUnchecked : Bool := false
 
 /-- Why the motion `decl`, recorded as `mo`, is not built by default: the level it was checked at
@@ -177,7 +178,7 @@ def renderAll (entries : Array FigureEntry) (opts : BuildOptions := {}) :
       errors := errors.push s!"two outputs have the path {files[i]!.entry.path}"
   if errors.isEmpty then return .ok files else return .error ("\n".intercalate errors.toList)
 
-/-- Whether the file at `rel` below `root` holds exactly `bytes`. It must be a regular file with no
+/-- True if the file at `rel` below `root` holds exactly `bytes`. It must be a regular file with no
 symbolic link on its way. Its size is read first, so a large file of the wrong size is never read.
 -/
 def sameFile (root : System.FilePath) (rel : String) (bytes : ByteArray) : IO Bool := do
@@ -259,7 +260,7 @@ def buildUsage : String :=
   "usage: pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing] \
     [--require-checked] [--allow-unchecked]"
 
-/-- Whether the string is 4 to 64 lowercase hexadecimal digits, as a commit is. -/
+/-- True if the string is 4 to 64 lowercase hexadecimal digits, as a commit is. -/
 def isCommit (s : String) : Bool :=
   4 ≤ s.length && s.length ≤ 64 && s.all fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')
 

@@ -32,8 +32,8 @@ The route is found in two steps, as in section 5 of that paper:
    room it was given (`Zone`) is drawn closer to its bend, by halves. After a few rounds, the bend
    is left a corner: the polyline itself always fits.
 
-Work: `O(k²)` for the shortest route through `k` gates at worst, and `O(k)` when it bends seldom.
-The fit costs `O(k · s)` per round for `s` samples of every piece.
+The work is `O(k²)` for the shortest route through `k` gates at worst, and `O(k)` when it bends
+seldom. The fit costs `O(k · s)` per round for `s` samples of every piece.
 
 ## References
 
@@ -60,7 +60,7 @@ def beyond : Float := 1e30
 /-- The least height between two gates that counts. -/
 def leastRise : Float := 1e-9
 
-/-- A gate: at the height `y` (along the layers) a route may pass between `lo` and `hi` (across
+/-- A gate: at the height `y` (along the layers) a route can pass between `lo` and `hi` (across
 the layers). -/
 structure Gate where
   /-- The lowest coordinate across the layers. -/
@@ -244,7 +244,7 @@ def shortenEnd (pieces : Array Piece) (cut : Float) : Array Piece × Point :=
     let h := max (min 1 (len / 4)) ((d - c).norm - cut)
     (pieces.pop.push (a, b, e - h * dir, e), dir)
 
-/-- The pieces with the first one starting `cut` later, on the line that it leaves along. Also the
+/-- The pieces where the first one starts `cut` later, on the line that it leaves along. Also the
 direction that it arrives in when followed backwards. This is `shortenEnd` for an arrowhead at the
 start. -/
 def shortenStart (pieces : Array Piece) (cut : Float) : Array Piece × Point :=

@@ -29,10 +29,10 @@ namespace PILeanTest.FigureChecks
 
 open PILean PILean.Plane PILean.Exact PILean.Trust
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Whether two floats differ by at most `tol`. -/
+/-- True if two floats differ by at most `tol`. -/
 def near (a b : Float) (tol : Float := 1e-9) : Bool := (a - b).abs ≤ tol
 
 /-- The kinds of a plane figure's problems. -/
@@ -170,7 +170,7 @@ def drawingChecks : Array (String × Bool) :=
 
 /-! ### Regions of disks within rounding of touching -/
 
-/-- Whether an angle of the arcs is not a number. -/
+/-- True if an angle of the arcs is not a number. -/
 def hasNaN (arcs : Array (Array WorldArc)) : Bool :=
   arcs.any fun a => a.any fun (_, r, t0, t1) => t0.isNaN || t1.isNaN || r.isNaN
 
@@ -178,7 +178,7 @@ def hasNaN (arcs : Array (Array WorldArc)) : Bool :=
 def sweep (arcs : Array WorldArc) : Float :=
   arcs.foldl (fun s (_, _, t0, t1) => s + (t1 - t0)) 0
 
-/-- Whether the flattened page path of a region passes within `tol` pixels of the page point. -/
+/-- True if the flattened page path of a region passes within `tol` pixels of the page point. -/
 def pathReaches (f : Frame) (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ : Point) (r₂ : Float)
     (q : Point) (tol : Float) : Bool :=
   ((regionPath f op c₁ r₁ c₂ r₂).flatten 0.1).any fun pl =>
@@ -315,7 +315,7 @@ def tinted : Plane.Figure :=
       point ⟨1.6, 1.6⟩ |>.halo false, point ⟨-1.6, -1.6⟩ |>.halo false,
       label "A" ⟨1.6, 1.6⟩ .aboveRight] }
 
-/-- Whether two colours differ by at most `tol` levels in each channel. -/
+/-- True if two colours differ by at most `tol` levels in each channel. -/
 def nearColour (a b : Rgba) (tol : Nat := 1) : Bool :=
   let d := fun (x y : UInt8) => if x ≥ y then (x - y).toNat else (y - x).toNat
   d a.r b.r ≤ tol && d a.g b.g ≤ tol && d a.b b.b ≤ tol
@@ -378,7 +378,7 @@ def explorerChecks : Array (String × Bool) :=
 
 /-! ### Inline pictures -/
 
-/-- Whether every output of `os` that gives an inline picture gives the document of its own bytes
+/-- True if every output of `os` that gives an inline picture gives the document of its own bytes
 (before any source record), and whether at least one does. -/
 def inlineIsFile (os : Array Output) : Bool :=
   let inl := os.filter fun o => (o.inline ()).isSome

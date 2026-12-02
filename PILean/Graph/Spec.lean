@@ -40,7 +40,7 @@ namespace PILean
 
 namespace Graph
 
-/-- Whether the entries at positions `i` and `j` of `nodes` exist and are related by `r`. -/
+/-- True if the entries at positions `i` and `j` of `nodes` exist and are related by `r`. -/
 def relHolds {α : Type} (nodes : List α) (r : α → α → Bool) (i j : Nat) : Bool :=
   match nodes[i]?, nodes[j]? with
   | some a, some b => r a b
@@ -137,7 +137,7 @@ theorem routeOne_ends (pl : Plan) (k i : Nat) (e : Graph.Edge) :
   simp only [routeOne]
   split <;> exact ⟨rfl, rfl⟩
 
-/-- Fitting a layout keeps the ends of its routes. -/
+/-- A layout keeps the ends of its routes when it is fitted. -/
 theorem fit_ends (l : Layout) (margin : Float) :
     (l.fit margin).edges.map (fun e => (e.index, e.src, e.dst)) =
       l.edges.map (fun e => (e.index, e.src, e.dst)) := by

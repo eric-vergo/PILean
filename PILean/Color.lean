@@ -194,7 +194,7 @@ def deltaEOK (x y : OkLab) : Float :=
 
 /-! ### Gamut mapping -/
 
-/-- Whether each color channel is in `[0, 1]`, with no tolerance. `NaN` is outside. -/
+/-- True if each color channel is in `[0, 1]`, with no tolerance. `NaN` is outside. -/
 private def LinearRgba.inUnit (c : LinearRgba) : Bool :=
   0 ≤ c.r && c.r ≤ 1 && 0 ≤ c.g && c.g ≤ 1 && 0 ≤ c.b && c.b ≤ 1
 

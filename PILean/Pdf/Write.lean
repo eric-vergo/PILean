@@ -39,9 +39,10 @@ Not written:
   (`PILean.Trust.withSourcePdf`).
 * what the rasterizer does not draw either.
 
-A gradient whose stops have different opacities is drawn at their mean opacity (PDF would need a
-soft mask for more). A raster `Image` is written as a page of its own (`Pdf.ofImage`). Its samples
-are an image `XObject`, compressed with PILean's DEFLATE, and its alpha is a soft mask.
+A gradient whose stops have different opacities is drawn at their mean opacity (PDF can show
+different opacities only with a soft mask). A raster `Image` is written as a page of its own
+(`Pdf.ofImage`). Its samples are an image `XObject`, compressed with PILean's DEFLATE, and its alpha
+is a soft mask.
 
 **Size.** A picture of `w × h` pixels is a page of `0.75 w × 0.75 h` points: one CSS pixel is
 `1/96` inch and one point `1/72` inch (`ptPerPx`). The content keeps the pixel coordinates under one
@@ -253,7 +254,7 @@ def stopPieces (stops : Array Raster.Stop) : Array (Float × Rgba) := Id.run do
   | _, _ => return #[]
 
 /-- The function of a shading through the pieces (`stopPieces`). It is a type 2 function between two
-colors, or a type 3 function stitching one per pair of neighbors. It is `none` without stops. -/
+colors, or a type 3 function that stitches one per pair of neighbors. It is `none` without stops. -/
 def stopsFunction (stops : Array Raster.Stop) : Option Obj :=
   let ps := stopPieces stops
   let comps := fun (c : Rgba) => Obj.arr #[.real (c.r.toNat.toFloat / 255) 4,

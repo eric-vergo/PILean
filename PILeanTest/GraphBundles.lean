@@ -88,7 +88,7 @@ def axisProblems (l : Layout) : Array String := Id.run do
 /-- An axis segment: whether it is vertical, its line (`x` or `y`), its extent along the line,
 and its edge. -/
 structure AxisSeg where
-  /-- Whether the segment is vertical. -/
+  /-- True if the segment is vertical. -/
   vertical : Bool
   /-- Its line: `x` of a vertical segment, `y` of a horizontal one. -/
   line : Float
@@ -115,7 +115,7 @@ def segments (l : Layout) : Array AxisSeg := Id.run do
                           edge := k }
   return out
 
-/-- Whether the stretch `(lo, hi)` of the line `x` lies on the trunk of a port that both edges
+/-- True if the stretch `(lo, hi)` of the line `x` lies on the trunk of a port that both edges
 use (an exit trunk when they share their source, an entry trunk when they share their
 target). -/
 def onSharedTrunk (l : Layout) (a b : RoutedEdge) (vertical : Bool) (line lo hi : Float) :
@@ -538,7 +538,7 @@ def channelSegments (runs : Array RunSpec) (placed : Array Placed) (h : Float) :
         (⟨r.start.x, y a⟩, ⟨x, y a⟩), (⟨x, y a⟩, ⟨x, y b⟩), (⟨x, y b⟩, ⟨r.finish.x, y b⟩),
         (⟨r.finish.x, y b⟩, ⟨r.finish.x, side r.finish⟩)]
 
-/-- Whether, in a random channel of runs from ends reaching up to ends reaching down (distinct
+/-- True if, in a random channel of runs from ends reaching up to ends reaching down (distinct
 columns, so that no constraint forms a cycle), two runs cross at most once, and not at all when
 their ends stand in the same order above and below. -/
 def channelCrossOk (seed : Nat) : Bool := Id.run do

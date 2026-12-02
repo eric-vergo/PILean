@@ -87,7 +87,7 @@ def hi (b : RatBall) : Rat := b.centre + b.radius
 /-- The ball of the closed interval `[lo, hi]`. -/
 def ofBounds (lo hi : Rat) : RatBall := ⟨(lo + hi) / 2, (hi - lo) / 2⟩
 
-/-- Whether the rational `q` lies in the ball. -/
+/-- True if the rational `q` lies in the ball. -/
 def contains (b : RatBall) (q : Rat) : Bool := decide (b.lo ≤ q) && decide (q ≤ b.hi)
 
 /-- The ball of a sum. -/
@@ -138,7 +138,7 @@ def sqrtBall (q : Rat) (k : Nat) : RatBall :=
     let s := isqrt (q.num.toNat * q.den * 4 ^ k)
     RatBall.ofBounds ((s : Rat) / (2 ^ k * q.den)) (((s + 1 : Nat) : Rat) / (2 ^ k * q.den))
 
-/-- Whether the ball certifiably holds `√q`. That is, the lower end is not negative and its
+/-- True if the ball certifiably holds `√q`. That is, the lower end is not negative and its
 square is at most `q`. Also, the square of the upper end is at least `q`. -/
 def sqrtCertified (q : Rat) (b : RatBall) : Bool :=
   decide (0 ≤ b.lo) && decide (b.lo * b.lo ≤ q) && decide (q ≤ b.hi * b.hi)

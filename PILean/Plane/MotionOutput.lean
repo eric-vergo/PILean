@@ -14,15 +14,16 @@ these give the messages of the errors instead of a motion. The routes that write
 all problems end in `Unchecked` (`Motion.svgRootUnchecked`, `toSvgUnchecked`,
 `figureAtUnchecked`, `toAnimationUnchecked`). They are for tests and tools.
 
-**The animation must agree with the stills.** `Motion.restProblems` makes a comparison at the middle of the
-rest of each key. This is the middle of the last part of the rest, after its fades. It compares the whole baked drawing
-with the still of the key. The baked drawing is each path and each text, in order (`Drawn`,
-`drawnOf`). The tolerance is `restTolerance`: 0.05 px, plus `5.5e-4 r` for a path of half-width
-`r`. The second term is for the cubic approximations of turned circles (`drawingDiff`).
+**The animation must agree with the stills.** `Motion.restProblems` makes a comparison at the middle
+of the rest of each key. This is the middle of the last part of the rest, after its fades. It
+compares the whole baked drawing with the still of the key. The baked drawing is each path and each
+text, in order (`Drawn`, `drawnOf`). The tolerance is `restTolerance`: 0.05 px, plus `5.5e-4 r` for
+a path of half-width `r`. The second term is for the cubic approximations of turned circles
+(`drawingDiff`).
 
 **The writer against the baker.** `Motion.writerProblems` reads the written moving picture with
-`Smil.valueAt` at the middle of each segment of the timeline. The picture must show what the baker draws
-(`writerDiff`).
+`Smil.valueAt` at the middle of each segment of the timeline. The picture must show what the baker
+draws (`writerDiff`).
 
 **Nothing leaves the picture.** `boundsProblems` draws each layer at eight times through each
 move. Each point of the layer must be in the page (0.5 px).
@@ -226,8 +227,8 @@ def pointOfText (s : String) : Point :=
 /-- What a written tree shows at the time `t`, read only with `Smil.valueAt`, at most `fuel`
 deep. It gives each element with `data-pilean-actor` or `data-pilean-upright`, in document order.
 For each element, it gives what the element stands for and the page point where its anchor is
-drawn. It also gives its opacity and the whole transform of its content. The result is `none` where an animation does
-not evaluate. -/
+drawn. It also gives its opacity and the whole transform of its content. The result is `none` where
+an animation does not evaluate. -/
 def writtenMarkers (t : Float) : Nat → Affine → Float → Node →
     Option (Array (String × Point × Float × Affine))
   | 0, _, _, _ => some #[]
@@ -251,7 +252,7 @@ def writtenMarkers (t : Float) : Nat → Affine → Float → Node →
     let rest ← cs.mapM (writtenMarkers t fuel M o)
     return own ++ rest.flatten
 
-/-- Whether two transforms agree to `tol` in each coefficient. -/
+/-- True if two transforms agree to `tol` in each coefficient. -/
 def affineNear (a b : Affine) (tol : Float) : Bool :=
   [(a.a, b.a), (a.b, b.b), (a.c, b.c), (a.d, b.d), (a.e, b.e), (a.f, b.f)].all fun (x, y) =>
     (x - y).abs < tol
@@ -438,7 +439,7 @@ def checkMessages : Array String :=
     | .error => p.message
     | .note => s!"note: {p.message}"
 
-/-- Whether the problems stop the rendering of the motion. This is true for an error under
+/-- True if the problems stop the rendering of the motion. This is true for an error under
 `CheckLevel.fail` (the default). At each level, it is also true for a motion that is not well
 formed (`Motion.WellFormed`). It is also true for a segment divided unsoundly (`unsound`, a fault
 of the writer). -/
@@ -492,7 +493,7 @@ variable (m : Motion)
 one of the checked outputs, compute `report` one time and read them from it. -/
 def checkMessages : Array String := m.report.checkMessages
 
-/-- Whether the motion's problems stop it (`MotionReport.problemsFail`). -/
+/-- True if the motion's problems stop it (`MotionReport.problemsFail`). -/
 def problemsFail : Bool := m.report.problemsFail
 
 /-- The motion's animated SVG, or the messages of the errors that stop it (`MotionReport.svg?`). -/

@@ -419,7 +419,7 @@ def cases : Array Case :=
 for a refusal or an error (`error …`). -/
 def expectedStatus (c : Case) : UInt32 := if c.expect.startsWith "ok" then 0 else 1
 
-/-- Whether a run of a case passed: it exited with the status of its answer (`expectedStatus`) and
+/-- True if a run of a case passed: it exited with the status of its answer (`expectedStatus`) and
 the expected answer, and its peak memory and CPU time were both measured and within the case's
 bounds. A measurement that is missing fails the case: a bound that was not checked is not a bound
 that held. A refusal that exits with status 0, or with any status but 1 (a crash, a signal), fails

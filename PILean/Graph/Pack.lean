@@ -15,7 +15,7 @@ row of layers, however many there are. The result is a wide, flat drawing with l
   one top cluster (with the clusters inside it), so that a cluster's box stays whole.
 * **Packing** (`shelves`): the drawings are sorted by height, the tallest first (the earliest node
   first among equals). They are put on shelves from left to right. A new shelf starts when the next
-  drawing would pass the width `sqrt (aspect × area)`. This is shelf packing in the order of
+  drawing passes the width `sqrt (aspect × area)`. This is shelf packing in the order of
   decreasing height (*next fit decreasing height* of Coffman, Garey, Johnson and Tarjan). The work
   is `O(k log k)` for `k` components besides their layouts.
 
@@ -36,7 +36,7 @@ namespace PILean.Graph
 
 /-- The component of every node, numbered from zero in the order of each component's first node. Two
 nodes are in one component when a valid edge joins them or one top cluster holds both (see the
-module docstring). Work: `O((V + E + M) α)` for `M` cluster members. -/
+module docstring). The work is `O((V + E + M) α)` for `M` cluster members. -/
 def components (g : Graph) : Array Nat := Id.run do
   let n := g.nodes.size
   let mut parent : Array Nat := Array.range n

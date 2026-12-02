@@ -51,7 +51,7 @@ structure TextEngine where
   identity already covers. Another engine names its code, its version and its data (fonts) here, so
   that a change to any of them changes the fingerprint. -/
   id : String := ""
-  /-- Whether a string is plain text that SVG can write as a `text` element in a font family. It is
+  /-- True if a string is plain text that SVG can write as a `text` element in a font family. It is
   `false` for an engine whose strings are markup, whose SVG text is always shapes. -/
   native : Bool := true
 

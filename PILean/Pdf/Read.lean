@@ -98,20 +98,20 @@ def Value.name? : Value → Option String
   | .name s => some s
   | _ => none
 
-/-- Whether the value is a number (an integer or a real). -/
+/-- True if the value is a number (an integer or a real). -/
 def Value.isNum : Value → Bool
   | .int _ | .real _ => true
   | _ => false
 
-/-- Whether the byte is PDF white space (7.2.2). -/
+/-- True if the byte is PDF white space (7.2.2). -/
 def isWhite (b : UInt8) : Bool := b == 0 || b == 9 || b == 10 || b == 12 || b == 13 || b == 32
 
-/-- Whether the byte is a PDF delimiter. -/
+/-- True if the byte is a PDF delimiter. -/
 def isDelim (b : UInt8) : Bool :=
   b == 40 || b == 41 || b == 60 || b == 62 || b == 91 || b == 93 || b == 123 || b == 125 ||
     b == 47 || b == 37
 
-/-- Whether the byte is a regular character (neither white space nor a delimiter). -/
+/-- True if the byte is a regular character (neither white space nor a delimiter). -/
 def isRegular (b : UInt8) : Bool := !isWhite b && !isDelim b
 
 /-- The position of the first byte at or after `i` that is not white space or inside a comment. -/
@@ -320,7 +320,7 @@ def parseValue (lim : Limits) (d : ByteArray) : Nat → Nat → Except String (V
       | _ => return (v, e)
     | _ => return (v, e)
 
-/-- Whether `d` has the bytes of `s` at `i`. -/
+/-- True if `d` has the bytes of `s` at `i`. -/
 def hasText (d : ByteArray) (i : Nat) (s : String) : Bool :=
   let p := s.toUTF8
   i + p.size ≤ d.size && d.extract i (i + p.size) == p

@@ -18,15 +18,15 @@ color from the value of `f` at the point it stands for:
 * Bands darken the pixel by the fractional part of `log₂ |f|`, so that the level curves `|f| = 2ᵏ`
   show as edges.
 
-Zeros are where every hue meets with the bands crowding in. Poles are where every hue meets with the
-bands crowding out.
+Zeros are where every hue meets and the bands crowd in. Poles are where every hue meets and the
+bands crowd out.
 
 **Standing: an illustration.** The function is a `Float` function, evaluated at the pixels' centers
 in floating point. Nothing about the picture is proved: no theorem ties a color to a value. A figure
 of this kind is marked `@[figure illustration]`, so that its files, the manifest, `pilean-info` and
 the Verso pages say so. The proved picture of the same function's zeros and poles is
 `Diagram.RationalPlot`. The picture is a raster image only. Its outputs are a PNG and a PDF that
-embeds it. There is no SVG, which would have to embed a raster image or a rectangle per pixel.
+embeds it. There is no SVG, because an SVG must embed a raster image or a rectangle per pixel.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ structure DomainColouring where
 
 namespace DomainColouring
 
-/-- The most pixels a picture may have (2048 × 2048). -/
+/-- The most pixels a picture can have (2048 × 2048). -/
 def maxPixels : Nat := 2048 * 2048
 
 /-- The color of the value `w = (u, v)`. The hue comes from its argument (red for positive reals),

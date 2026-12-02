@@ -48,7 +48,7 @@ def norm (p : Point) : Float := (p.x * p.x + p.y * p.y).sqrt
 /-- The distance between two points. -/
 def dist (p q : Point) : Float := (p - q).norm
 
-/-- Whether the two coordinates are finite (not infinite and not NaN). -/
+/-- True if the two coordinates are finite (not infinite and not NaN). -/
 def isFinite (p : Point) : Bool := p.x.isFinite && p.y.isFinite
 
 end Point
@@ -158,7 +158,7 @@ def add (b : Box) (p : Point) : Box := b.union (ofPoint p)
 /-- The box made smaller by `l`, `t`, `r`, `bo` on its four sides. -/
 def inset (b : Box) (l t r bo : Float) : Box := ⟨b.x0 + l, b.y0 + t, b.x1 - r, b.y1 - bo⟩
 
-/-- Whether the point is in the box, with the edges included. -/
+/-- True if the point is in the box, with the edges included. -/
 def contains (b : Box) (p : Point) : Bool :=
   b.x0 ≤ p.x && p.x ≤ b.x1 && b.y0 ≤ p.y && p.y ≤ b.y1
 

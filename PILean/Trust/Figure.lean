@@ -35,9 +35,9 @@ It covers the values that a function takes where the figure samples it, not the 
 * `Format`, `Output`, `ToOutputs`
 * `Standing`: whether a theorem is linked to a figure or the figure is an illustration
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
-* `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page needs to show a
-  motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are in
-  `PILean.Trust.Motion`.
+*  `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page must have to
+  show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
+  in `PILean.Trust.Motion`.
 * instances for `Plot.Figure`, `Plane.Figure`, `Explorer`, `Graph`, `GraphFigure`,
   `Animation`, `Diagram.Diagram` and `DomainColouring`
 -/
@@ -105,12 +105,12 @@ def Standing.word : Standing → String
   | .linked _ => "linked"
   | .illustration _ => "illustration"
 
-/-- The theorems of a linked standing, by full name. Empty for an illustration. -/
+/-- The theorems of a linked standing, by full name. It is empty for an illustration. -/
 def Standing.theorems : Standing → Array String
   | .linked ts => ts
   | .illustration _ => #[]
 
-/-- Whether the standing is an illustration that its declaration does not mark as one: a figure
+/-- True if the standing is an illustration that its declaration does not mark as one: a figure
 `pilean-build --require-standing` refuses. -/
 def Standing.unmarked : Standing → Bool
   | .illustration false => true
@@ -126,7 +126,7 @@ structure InlineSvg where
   /-- The nodes of the document's body. -/
   nodes : Array Svg.Node
   /-- The light colors (`#rrggbb`) of the picture paired with those of its dark twin, for a page
-  that restyles it in its dark theme (`Style.darkColourPairs`). Empty without a twin. -/
+  that restyles it in its dark theme (`Style.darkColourPairs`). It is empty without a twin. -/
   darkColours : Array (String × String) := #[]
   /-- The fill opacities (as written) of the picture's tints paired with the dark twin's. -/
   darkOpacities : Array (String × String) := #[]
@@ -159,13 +159,13 @@ def InlineSvg.document (i : InlineSvg) : String := Svg.document i.width i.height
 /-- The inline frames of an `Explorer` for a web page: the axis, the steps, the frames
 (axis-major, as in `Explorer`) and the poster's position. -/
 structure FrameSet where
-  /-- The name of the parameter axis. Empty for none. -/
+  /-- The name of the parameter axis. It is empty for none. -/
   axisName : String := ""
   /-- The labels of the axis's values. -/
   axisValues : Array String := #[]
   /-- The captions of the steps (or the labels of the values of the parameter `stepName`). -/
   stepCaptions : Array String := #[]
-  /-- The name of the parameter whose values the steps are. Empty for steps with captions. -/
+  /-- The name of the parameter whose values the steps are. It is empty for steps with captions. -/
   stepName : String := ""
   /-- The frames. -/
   frames : Array InlineSvg
@@ -176,7 +176,8 @@ structure FrameSet where
 /-- One move of a step of a motion, as a figure page lists it. It has what the motion declares, and
 what the animation draws for it (`drawn`). -/
 structure MotionMoveRow where
-  /-- The panel of a picture of several panels that the actor belongs to. Empty for one motion. -/
+  /--  The panel of a picture of several panels that the actor belongs to. It is empty for one
+  motion. -/
   panel : String := ""
   /-- The actor's id. -/
   actor : String
@@ -209,7 +210,7 @@ def turnDegreesWords (q : Rat) : String :=
 def secondsWords (t : Rat) : String :=
   if t.den == 1 then s!"{t.num} s" else s!"{t.num}/{t.den} s"
 
-/-- Whether the move is drawn as it is declared. -/
+/-- True if the move is drawn as it is declared. -/
 def MotionMoveRow.asDeclared (r : MotionMoveRow) : Bool := r.drawn.isEmpty || r.drawn == r.kind
 
 /-- The move in words, for a page: `turn about (0, 0) by 1/4 of a full turn (90°)`,
@@ -235,7 +236,7 @@ structure MotionRestRow where
   key : Nat
   /-- How long the rest lasts, in seconds. -/
   duration : Rat
-  /-- Whether the key is a still. -/
+  /-- True if the key is a still. -/
   still : Bool := true
   /-- The fades during the rest, in the order the key declares them. -/
   fades : Array MotionMoveRow := #[]
@@ -247,13 +248,13 @@ structure MotionStepRow where
   step : Nat
   /-- How long the step takes, in seconds. -/
   duration : Rat
-  /-- Whether nothing moves in the step (it takes its time). -/
+  /-- True if nothing moves in the step (it takes its time). -/
   idle : Bool := false
   /-- The moves of its actors, in the order the motion declares them. -/
   moves : Array MotionMoveRow := #[]
   deriving Inhabited
 
-/-- What a page needs to show a motion inline:
+/-- What a page must have to show a motion inline:
 
 * its record
 * the moving picture without what the standalone file adds for itself
@@ -286,7 +287,7 @@ structure MotionData where
   stills : FrameSet
   /-- The steps, in order. -/
   steps : Array MotionStepRow
-  /-- Whether items change between two keys without a declared move, and crossfade. -/
+  /-- True if items change between two keys without a declared move, and crossfade. -/
   crossfades : Bool := false
   /-- The key of each still of `stills`, in order (the `k` of its files `-key-k`). -/
   stillKeys : Array Nat := #[]
@@ -294,7 +295,7 @@ structure MotionData where
   rests : Array MotionRestRow := #[]
   deriving Inhabited
 
-/-- Whether the motion was not checked strictly: built at the check level `warn` or `ignore`
+/-- True if the motion was not checked strictly: built at the check level `warn` or `ignore`
 (`MotionSummary.strict`). A page must say so (`MotionData.checkWords`). -/
 def MotionData.unchecked (d : MotionData) : Bool := !d.summary.strict
 
@@ -372,7 +373,7 @@ structure Output where
   /-- The canonical encoding of what is drawn, which the fingerprint covers. -/
   spec : ByteArray
   /-- The identity of the text engine that the output is drawn with (`TextEngine.id`), which the
-  fingerprint covers through `rendererWith`. Empty for the built-in lettering. -/
+  fingerprint covers through `rendererWith`. It is empty for the built-in lettering. -/
   textEngine : String := ""
   /-- For an SVG output: the same picture as nodes, for a page that puts it inline. -/
   inline : Unit → Option InlineSvg := fun _ => none
@@ -382,13 +383,13 @@ structure Output where
   theme : Unit → Array (String × String) × Array (String × String) := fun _ => (#[], #[])
   /-- For the poster of a family of frames: every frame, for a page that shows them inline. -/
   frames : Unit → Option FrameSet := fun _ => none
-  /-- Problems of the figure's layout a build should report as warnings (on one output of a
+  /-- Problems of the figure's layout that a build reports as warnings (on one output of a
   figure, so that they are reported once). -/
   problems : Unit → Array String := fun _ => #[]
   /-- For every output of a motion: what the manifest records about the motion (`MotionSummary`).
   None for other figures. -/
   motion : Unit → Option MotionSummary := fun _ => none
-  /-- For the animated SVG of a motion (and of its narrow rendition): what a page needs to show
+  /-- For the animated SVG of a motion (and of its narrow rendition): what a page must have to show
   the motion inline (`MotionData`). -/
   motionPage : Unit → Option MotionData := fun _ => none
   /-- The standing of the figure that the output belongs to. `ToOutputs` instances leave it at an

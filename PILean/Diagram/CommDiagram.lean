@@ -103,7 +103,7 @@ structure CDArrow where
   the curve is `bend / 8` of the length of the arrow away from the straight line. For a loop, the
   bend gives its size and side: up for a bend that is not negative, and down if not. -/
   bend : Int := 0
-  /-- Whether the label is written on the right of the arrow instead of its left. -/
+  /-- True if the label is written on the right of the arrow instead of its left. -/
   swap : Bool := false
   /-- The color of the lines of the arrow. -/
   ink : Ink := .ink
@@ -183,7 +183,7 @@ def exitParam (h v : QPoint) : Rat :=
   | none, some y => y
   | none, none => 0
 
-/-- Whether `p` lies outside the box of half sizes `h` around `c`, by more than `g`. -/
+/-- True if `p` lies outside the box of half sizes `h` around `c`, by more than `g`. -/
 def outsideBox (c h : QPoint) (g : Rat) (p : QPoint) : Bool :=
   decide (qabs (p.1 - c.1) > h.1 + g) || decide (qabs (p.2 - c.2) > h.2 + g)
 
@@ -238,7 +238,7 @@ def n (D : CommDiagram) : Nat := D.objects.size
 /-- The label of object `i`. -/
 def objectLabel (D : CommDiagram) (i : Nat) : String := D.objects.getD i ""
 
-/-- The data is well formed. That is, each object has a position, and each arrow is between
+/-- True if the data is well formed. That is, each object has a position, and each arrow is between
 objects. Each 2-cell is between arrows. The start of each claim is an object, and its arrows are
 arrows. -/
 def Valid (D : CommDiagram) : Bool :=
@@ -476,7 +476,7 @@ def Diagram.arrowTexts (d : Diagram) : List (Nat × String) :=
 
 namespace CommDiagram
 
-/-- The diagram draws `D` faithfully at the layout `L`. That is:
+/-- The property that the diagram draws `D` faithfully at the layout `L`. That is:
 
 * Its arrows (`Diagram.arrows`, one body each) are exactly `(k, src, tgt)` for the arrows `k` of
   the data, in order.
@@ -689,8 +689,8 @@ namespace FinMaps
 /-- The size of object `i`. -/
 def size (R : FinMaps) (i : Nat) : Nat := R.card.getD i 0
 
-/-- The maps fit the diagram. That is, there is one table for each arrow. The table of arrow `k`
-has one value for each element of its source, and each value is an element of its target. -/
+/-- True if the maps fit the diagram. That is, there is one table for each arrow. The table of arrow
+`k` has one value for each element of its source, and each value is an element of its target. -/
 def WellTyped (R : FinMaps) (D : CommDiagram) : Bool :=
   R.fn.size == D.arrows.length && R.card.size == D.n &&
     D.arrows.zipIdx.all fun (a, k) =>
@@ -701,7 +701,7 @@ def WellTyped (R : FinMaps) (D : CommDiagram) : Bool :=
 def apply (R : FinMaps) (p : List Nat) (x : Nat) : Nat :=
   p.foldl (fun y k => (R.fn.getD k #[]).getD y 0) x
 
-/-- The maps make the diagram commute. That is, they fit the diagram. Also, for each claim
+/-- True if the maps make the diagram commute. That is, they fit the diagram. Also, for each claim
 `(i, p, q)`, the two paths go from `i` to the same object, and agree at each element of object
 `i`. -/
 def Commutes (R : FinMaps) (D : CommDiagram) : Bool :=
@@ -709,7 +709,7 @@ def Commutes (R : FinMaps) (D : CommDiagram) : Bool :=
     (D.pathEnd p i).isSome && D.pathEnd p i == D.pathEnd q i &&
       (List.range (R.size i)).all fun x => R.apply p x == R.apply q x
 
-/-- The marks of the styles of the arrows are true of the maps. That is:
+/-- True if the marks of the styles of the arrows are true of the maps. That is:
 
 * An arrow drawn as a monomorphism (`↣`) or an inclusion (`↪`) is injective.
 * An arrow drawn as an epimorphism (`↠`) is surjective.
@@ -729,8 +729,8 @@ def StylesHold (R : FinMaps) (D : CommDiagram) : Bool :=
     | .equality => R.size a.src == R.size a.tgt && (List.range f.size).all fun x => f.getD x 0 == x
     | _ => true
 
-/-- The drawing of `D` names its objects and arrows as `objs` and `arrs` say. Each name is paired
-with what it stands for in the maps `R`:
+/-- The property that the drawing of `D` names its objects and arrows as `objs` and `arrs` say. Each
+name is paired with what it stands for in the maps `R`:
 
 * Object `k` is drawn with the name `objs[k].1`, and is the finite set of `objs[k].2` elements.
 * Arrow `k` is drawn with the label `arrs[k].1`, and is the table `arrs[k].2`.

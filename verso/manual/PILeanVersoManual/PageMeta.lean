@@ -88,13 +88,13 @@ def namedConstants (env : Environment) (n : Name) : Array Name :=
   | some ci => ci.type.getUsedConstants
   | none => #[]
 
-/-- Whether a declaration belongs to the project whose modules start with one of `roots`. -/
+/-- True if a declaration belongs to the project whose modules start with one of `roots`. -/
 def inProject (env : Environment) (roots : Array Name) (n : Name) : Bool :=
   match declModule? env n with
   | some m => roots.contains m.getRoot
   | none => false
 
-/-- Whether a declaration of another package is listed on a page: not an instance (Lean inserts
+/-- True if a declaration of another package is listed on a page: not an instance (Lean inserts
 those itself) and not of Lean's core library `Init` (equality, conjunction, numerals and the
 like, which every statement uses). -/
 def listedExternal (env : Environment) (n : Name) : Bool :=

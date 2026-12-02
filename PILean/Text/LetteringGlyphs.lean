@@ -47,7 +47,7 @@ inductive Piece where
 structure Stroke where
   /-- The pieces in order. -/
   pieces : List Piece
-  /-- Whether the last piece joins back to the first. -/
+  /-- True if the last piece joins back to the first. -/
   closed : Bool := false
 
 /-- An open stroke. -/

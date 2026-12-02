@@ -50,7 +50,7 @@ structure FigureRecord where
   column : Nat
   /-- The SHA-256 of the declaration's source text, in hexadecimal. -/
   sourceHash : String
-  /-- Whether the declaration is marked as an illustration (`@[figure illustration]`). -/
+  /-- True if the declaration is marked as an illustration (`@[figure illustration]`). -/
   illustration : Bool := false
 deriving Inhabited
 
@@ -98,7 +98,7 @@ def completeFigures : Lean.Elab.Command.CommandElabM Unit := do
   for (decl, illustration) in pending do
     if (← getEnv).contains decl then recordFigure decl illustration
 
-/-- Whether the attribute's syntax marks the figure as an illustration: `figure` alone is not
+/-- True if the attribute's syntax marks the figure as an illustration: `figure` alone is not
 marked, `figure illustration` is, and any other argument is an error. -/
 def illustrationArg (stx : Syntax) : AttrM Bool := do
   match stx[1].getOptional? with
@@ -133,7 +133,7 @@ initialize registerBuiltinAttribute {
 so that it does not wrap its own call. -/
 def insideOption : Name := `pilean.figure.inside
 
-/-- Whether the syntax has an attribute `figure`. -/
+/-- True if the syntax has an attribute `figure`. -/
 def mentionsFigure (stx : Syntax) : Bool :=
   (stx.find? fun s => s.isOfKind ``Lean.Parser.Attr.simple && s[0].getId == `figure).isSome
 
@@ -156,7 +156,7 @@ def figureAttribute : Lean.Elab.Command.CommandElab := withFigures
 
 /-! ### A theorem about a figure -/
 
-/-- The axioms a theorem linked to a figure may depend on. -/
+/-- The axioms that a theorem linked to a figure can depend on. -/
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
 /-- One step of the reduction that the rule applies to a statement, if `e` admits one:
@@ -188,7 +188,7 @@ def ruleStatement (type : Expr) : CoreM Expr :=
     (pre := fun e => return match ruleStep? e with | some e' => .visit e' | none => .continue)
     (post := fun e => return match ruleStep? e with | some e' => .visit e' | none => .done e)
 
-/-- Whether the statement of the declaration `thm` names the figure `fig`. This is so when the
+/-- True if the statement of the declaration `thm` names the figure `fig`. This is so when the
 constant `fig` occurs in the statement as it is elaborated. The rule first replaces the statement's
 `let`s by their values and reduces its beta-redexes (`ruleStatement`). The fields of the figure are
 applications of projections to `fig`. Thus a statement about `fig.panels`, `fig.edges` or
@@ -306,7 +306,7 @@ def statementPins (type : Expr) : MetaM (Array (Name × Expr)) :=
         unless out.any (·.1 == p.1) do out := out.push p
     return out
 
-/-- Whether the constant `c` is one that a pin must give the value of, when its module is local. It
+/-- True if the constant `c` is one that a pin must give the value of, when its module is local. It
 must be a definition, an opaque constant or an axiom whose type is not a proposition. It must not be
 a matcher, an auxiliary recursor, a projection or a declaration with an internal name (such as an
 auxiliary proof `_proof_1`). Inductive types, constructors and recursors are determined by their
@@ -320,8 +320,8 @@ def needsPin (c : Name) : MetaM Bool := do
   if (← isMatcher c) then return false
   return !(← isProp info.type)
 
-/-- What prevents the statement of `thm` from determining the whole value of the figure `fig`, if
-anything. The statement determines it when these conditions hold:
+/-- The reason that the statement of `thm` does not determine the whole value of the figure `fig`,
+if there is one. The statement determines it when these conditions hold:
 
 * it pins the figure (`fig = t`, `pinOf?`)
 * it pins in turn every constant that `t` mentions that is declared in a local module (`isLocal`)
@@ -420,8 +420,9 @@ def nonStandardAxioms (inScope : Name → Bool) : CoreM (Array (Name × Name)) :
   is an axiom. Also, no such declaration depends on an axiom other than those of `allowedAxioms`.
 * Each prefix has at least one theorem.
 
-It walks the modules, not a list of names. Thus a declaration added later is covered without anyone
-listing it. An `axiom` declared in one of them is reported whether anything uses it or not. -/
+It walks the modules, not a list of names. Thus a declaration added later is covered without an
+addition to a list. An `axiom` declared in one of them is reported whether anything uses it or not.
+-/
 elab "#assert_standard_axioms " roots:(ppSpace ident)+ : command => do
   let env ← getEnv
   let roots := roots.map (·.getId)

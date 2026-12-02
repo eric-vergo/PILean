@@ -33,7 +33,7 @@ this module whenever one of those files changes, because they are its imports.
 
 The list of modules is written out here, because to find the imported modules while compiling needs
 the `Lean` package at run time. The tests check that the list is exactly the modules that this file
-imports, directly or not (by parsing the `import` lines of the sources). They also check that each
+imports, directly or not (they parse the `import` lines of the sources). They also check that each
 text is the file's current content. The bytes hashed are these:
 
 1. the header `PILean renderer 1` and a line feed

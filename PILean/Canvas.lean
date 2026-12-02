@@ -79,7 +79,7 @@ structure ShapeInfo where
   leanDecl : String := ""
   deriving BEq, Inhabited, Repr
 
-/-- Whether every field of the metadata is empty. -/
+/-- True if every field of the metadata is empty. -/
 def ShapeInfo.isEmpty (i : ShapeInfo) : Bool :=
   i.title.isEmpty && i.description.isEmpty && i.cssClass.isEmpty && i.id.isEmpty &&
     i.leanDecl.isEmpty
@@ -124,7 +124,7 @@ inductive Shape where
   group's coordinates). -/
   | group (children : Array Shape) (transform : Affine := Affine.id) (opacity : Float := 1)
       (clip : Option Path := none)
-  /-- A shape with metadata (see `ShapeInfo`): in SVG a `g` carrying it around the shape's
+  /-- A shape with metadata (see `ShapeInfo`): in SVG a `g` that carries it around the shape's
   nodes, in an image the shape alone. -/
   | tagged (info : ShapeInfo) (child : Shape)
   deriving Inhabited

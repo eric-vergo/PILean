@@ -35,7 +35,7 @@ namespace PILean.Graph
 inductive FixedEdges where
   /-- Straight segments. -/
   | straight
-  /-- Bent around the nodes they would pass through. -/
+  /-- Bent around the nodes that a straight edge passes through. -/
   | aroundNodes
   deriving BEq, Inhabited, Repr
 

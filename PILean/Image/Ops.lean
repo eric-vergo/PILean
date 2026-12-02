@@ -7,8 +7,8 @@ import PILean.Image.Basic
 /-!
 # Image operations
 
-The Pillow-style operations on `Image`: cropping, pasting (with an optional mask), mode
-conversion, flips and quarter turns, and resizing with a choice of filters. Every operation
+The Pillow-style operations on `Image`: crop, paste (with an optional mask), mode
+conversion, flips and quarter turns, and resize with a choice of filters. Every operation
 returns a new image.
 
 ## Main definitions
@@ -95,7 +95,8 @@ def crop (im : Image) (x0 y0 x1 y1 : Int) : Image :=
 * RGB to L by ITU-R 601 luma (`Image.samplesOf`)
 * L to RGB or RGBA by replication (alpha 255)
 * RGB to RGBA with alpha 255
-* RGBA to RGB or L by dropping the alpha channel (no compositing over a background, as Pillow does).
+* RGBA to RGB or L: the alpha channel is dropped (it is not composited over a background), as Pillow
+  does.
 
 The same mode returns the image itself. -/
 def convert (im : Image) (mode : Mode) : Image :=
@@ -215,7 +216,7 @@ namespace Resize
 there. -/
 abbrev Row := Nat × Array Int
 
-/-- The row selecting the nearest input pixel for output pixel `i`. -/
+/-- The row that selects the nearest input pixel for output pixel `i`. -/
 def nearestRow (nIn nOut i : Nat) : Row :=
   if nIn = 0 then (0, #[]) else (min (nIn - 1) (((2 * i + 1) * nIn) / (2 * nOut)), #[1])
 

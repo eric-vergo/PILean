@@ -75,7 +75,7 @@ def d4SubgroupGens : Array (List Nat) :=
 def genName (gs : List Nat) : String :=
   if gs.isEmpty then "1" else "⟨" ++ ", ".intercalate (gs.map fun g => d4Names.getD g "") ++ "⟩"
 
-/-- Which of them are normal (checked against Mathlib's `Subgroup.Normal` in
+/-- For each of them, `true` if it is normal (checked against Mathlib's `Subgroup.Normal` in
 `PILeanMathlib.Examples.Algebra`). -/
 def d4Normal : Array Bool := #[true, false, false, true, false, false, true, true, true, true]
 

@@ -14,10 +14,10 @@ namespace PILeanTest.Units
 
 open PILean PILean.Plot Svg
 
-/-- Whether two floats agree within `eps`. -/
+/-- True if two floats agree within `eps`. -/
 def near (x y : Float) (eps : Float := 1e-9) : Bool := (x - y).abs ≤ eps
 
-/-- Whether two points agree within `eps`. -/
+/-- True if two points agree within `eps`. -/
 def nearPt (p q : Point) (eps : Float := 1e-9) : Bool := near p.x q.x eps && near p.y q.y eps
 
 /-- The checks of the geometry and path code. -/

@@ -37,7 +37,7 @@ the cap height, the x-height and the baseline by about `10`. The digits are tabu
   of a string that it lacks.
 * `Lettering.measure`: the width of a string at a size.
 * `Lettering.svgText`: the text of an SVG document's `<text>` elements. With `Lettering.missing`, it
-  gives what a PNG drawn from the document would show as boxes (`pilean-build` refuses such a
+  gives what a PNG drawn from the document shows as boxes (`pilean-build` refuses such a
   figure).
 * `Lettering.shape`: the center lines of a string at a size, `y` down, and the stroke width.
 * `Lettering.ascent`, `descent`, `capHeight`, `xHeight`: the metrics as fractions of the size.
@@ -141,11 +141,11 @@ the order of their first occurrence. -/
 def missing (s : String) : List Char :=
   s.foldl (fun acc c => if (spec? c).isNone && !acc.contains c then acc ++ [c] else acc) []
 
-/-- Whether a size is usable: finite, positive and at most `maxSize`. -/
+/-- True if a size is usable: finite, positive and at most `maxSize`. -/
 def validSize (size : Float) : Bool := size > 0 && size ≤ maxSize
 
 /-- The width of `s` at `size` pixels: the sum of the advances scaled by `size / 1000`, plus
-`tracking` pixels between neighboring characters. Zero for an unusable size. -/
+`tracking` pixels between neighboring characters. It is zero for an unusable size. -/
 def measure (s : String) (size : Float) (tracking : Float := 0) : Float :=
   if !validSize size then 0
   else
@@ -155,8 +155,8 @@ def measure (s : String) (size : Float) (tracking : Float := 0) : Float :=
 
 /-- The center lines of `s` at `size` pixels, and the stroke width in pixels (`weight` times
 `78 / 1000` of the size). The lines are in screen coordinates, `y` down, with the baseline origin at
-`(0, 0)`. `tracking` is extra space in pixels between neighboring characters. The empty path for an
-empty string or an unusable size. -/
+`(0, 0)`. `tracking` is extra space in pixels between neighboring characters. It is the empty path
+for an empty string or an unusable size. -/
 def shape (s : String) (size : Float) (weight : Float := 1) (tracking : Float := 0) :
     Path × Float :=
   if !validSize size then ({}, 0)

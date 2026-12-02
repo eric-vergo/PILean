@@ -71,7 +71,7 @@ figure_links trianglePlot trianglePoints_spec
 /-- The divisors of 12. -/
 def divisors12 : List Nat := [1, 2, 3, 4, 6, 12]
 
-/-- `b` covers `a` in divisibility among the divisors of 12. -/
+/-- True if `b` covers `a` in divisibility among the divisors of 12. -/
 def covers (a b : Nat) : Bool :=
   a < b && b % a == 0 &&
     divisors12.all fun c => !(a < c && c < b && c % a == 0 && b % c == 0)

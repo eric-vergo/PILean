@@ -12,9 +12,9 @@ import PILean.Image.Basic
 The surface the rasterizer paints on, and what it paints with.
 
 * **The surface** (`Canvas`) holds every pixel in linear light, premultiplied by its alpha, at 16
-  bits a channel. Painting composites source over destination there, in linear light, as the physics
-  of light adding up asks. The result is converted to 8-bit sRGB with straight alpha when it becomes
-  an `Image` (`Canvas.toImage`). Conversions are table lookups at 16-bit precision
+  bits a channel. Painting composites source over destination there, in linear light, because that
+  is how light adds up. The result is converted to 8-bit sRGB with straight alpha when it becomes an
+  `Image` (`Canvas.toImage`). Conversions are table lookups at 16-bit precision
   (`PILean.Raster.SrgbTables`), so they are the same on every machine.
 * **Paints**: a solid color, a linear gradient along a segment, or a radial gradient from a center
   to a radius. A gradient's stops are interpolated in linear light (premultiplied), and it is padded

@@ -15,7 +15,7 @@ namespace PILeanTest.Plots
 
 open PILean PILean.Plot PILean.Canvas PILeanTest.Examples
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The checks of scales and ticks. -/
@@ -170,7 +170,7 @@ def animation : Array (String × Bool) :=
       | _, _ => false),
     ("animation: deterministic", sw.toSvg == sw.toSvg && sw.toGif.toOption == sw.toGif.toOption)]
 
-/-- Whether values ascend strictly and lie in `[lo, hi]` (up to a relative 1e-9). -/
+/-- True if values ascend strictly and lie in `[lo, hi]` (up to a relative 1e-9). -/
 def ordered (vs : Array Float) (lo hi : Float) : Bool :=
   let eps := 1e-9 * max 1 (max lo.abs hi.abs)
   vs.all (fun v => v ≥ min lo hi - eps && v ≤ max lo hi + eps) &&

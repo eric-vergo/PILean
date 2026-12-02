@@ -61,27 +61,27 @@ def maxElements : Nat := 64
 /-- The name of element `i`: `names[i]`, or its number. -/
 def name (M : FinMagma) (i : Nat) : String := M.names.getD i (toString i)
 
-/-- The operation is associative. -/
+/-- True if the operation is associative. -/
 def isAssoc (M : FinMagma) : Bool :=
   (List.finRange M.n).all fun a => (List.finRange M.n).all fun b => (List.finRange M.n).all fun c =>
     M.mul (M.mul a b) c == M.mul a (M.mul b c)
 
-/-- `e` is an identity: `e * a = a = a * e` for every `a`. -/
+/-- True if `e` is an identity: `e * a = a = a * e` for every `a`. -/
 def isIdentity (M : FinMagma) (e : Fin M.n) : Bool :=
   (List.finRange M.n).all fun a => M.mul e a == a && M.mul a e == a
 
 /-- The identity, if there is one (the first element that is one). -/
 def identity? (M : FinMagma) : Option (Fin M.n) := (List.finRange M.n).find? M.isIdentity
 
-/-- The table is a group: associative, with an identity `e`, and every `a` has a `b` with
-`a * b = e = b * a`. -/
+/-- True if the table is a group: associative, with an identity `e`, and every `a` has a `b`
+with `a * b = e = b * a`. -/
 def isGroup (M : FinMagma) : Bool :=
   M.isAssoc && match M.identity? with
     | some e => (List.finRange M.n).all fun a =>
         (List.finRange M.n).any fun b => M.mul a b == e && M.mul b a == e
     | none => false
 
-/-- The operation is commutative: `a * b = b * a` for all `a`, `b`. -/
+/-- True if the operation is commutative: `a * b = b * a` for all `a`, `b`. -/
 def isCommutative (M : FinMagma) : Bool :=
   (List.finRange M.n).all fun a => (List.finRange M.n).all fun b => M.mul a b == M.mul b a
 
@@ -90,7 +90,7 @@ def centre (M : FinMagma) : List Nat :=
   ((List.finRange M.n).filter fun a => (List.finRange M.n).all fun b => M.mul a b == M.mul b a).map
     (·.val)
 
-/-- `s` is an involution: `s * s` is the identity and `s` is not. -/
+/-- True if `s` is an involution: `s * s` is the identity and `s` is not. -/
 def isInvolution (M : FinMagma) (s : Fin M.n) : Bool :=
   match M.identity? with
   | some e => M.mul s s == e && s != e
@@ -134,7 +134,8 @@ def headerMarks (M : FinMagma) : List Mark :=
       { part := .header 0 i, shape := .text (M.name i) (1 / 2, -((i : Rat) + 3 / 2)) .center }
 
 /-- The decorations of the table. These are the rule under the headings of the columns and the
-rule to the right of the headings of the rows. Also, the sign of the operation `·` in the corner.
+rule to the right of the headings of the rows. They also include the sign of the operation `·` in
+the corner.
 -/
 def tableDecorations (M : FinMagma) : List (Part × Shape) :=
   [(.guide, .segment (0, -1) ((M.n : Rat) + 1, -1)), (.guide, .segment (1, 0) (1, -((M.n : Rat) + 1))),
@@ -159,7 +160,7 @@ def table (M : FinMagma) : Diagram where
 def entryTexts (M : FinMagma) : List ((Nat × Nat) × String) :=
   (cellPairs M.n).map fun (i, j) => ((i, j), M.name (M.prod i j))
 
-/-- The diagram draws the table of `M` faithfully. That is:
+/-- The property that the diagram draws the table of `M` faithfully. That is:
 
 * Its cells are the `n²` cells, row by row.
 * Its entries are the names of the products (`entryTexts`).

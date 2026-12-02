@@ -18,7 +18,7 @@ namespace PILeanTest.Blur
 
 open PILean PILean.Raster
 
-/-- Whether `a` and `b` differ by at most `tol`. -/
+/-- True if `a` and `b` differ by at most `tol`. -/
 def close (a b tol : Float) : Bool := (a - b).abs ≤ tol
 
 /-- A `w × h` mask whose pixel `(x, y)` is `f x y`. -/

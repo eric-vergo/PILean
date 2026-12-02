@@ -36,7 +36,7 @@ def crossingAt (pts : Array Point) (y : Float) : Option Float := Id.run do
       return some (if b.y == a.y then a.x else a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x))
   return none
 
-/-- Whether the polyline passes every gate. -/
+/-- True if the polyline passes every gate. -/
 def throughGates (pts : Array Point) (gates : Array Gate) : Bool :=
   gates.all fun g => match crossingAt pts g.y with
     | some x => g.lo - 1e-6 ≤ x && x ≤ g.hi + 1e-6
@@ -69,7 +69,7 @@ def gridShortest (start : Point) (gates : Array Gate) (finish : Point) : Float :
       (p, front.foldl (fun m (q, d) => min m (d + q.dist p)) 1e30)
   return front.foldl (fun m (q, d) => min m (d + q.dist finish)) 1e30
 
-/-- Whether the shortest route through random gates passes them all, bends only at ends of
+/-- True if the shortest route through random gates passes them all, bends only at ends of
 gates, and is no longer than the best route through whole positions. -/
 def tautOk (seed : Nat) : Bool :=
   let (s, gates, t) := randomGates seed (2 + seed % 6)
@@ -107,7 +107,7 @@ def distanceTo (pts : Array Point) (p : Point) : Float :=
     let t := if l2 == 0 then 0 else max 0 (min 1 (((p.x - a.x) * v.x + (p.y - a.y) * v.y) / l2))
     min m (p - (a + t * v)).norm
 
-/-- Whether the rounded curve of a random polyline starts and ends where the polyline does,
+/-- True if the rounded curve of a random polyline starts and ends where the polyline does,
 keeps its control points on the polyline (so that it lies in the triangles of the bends), turns
 no more than the polyline and no more often the other way, and runs down all the way. -/
 def roundedOk (seed : Nat) : Bool :=
@@ -129,7 +129,7 @@ the room beside the box. -/
 def corner : Array Point × Array Zone :=
   (#[⟨0, 0⟩, ⟨200, 60⟩, ⟨200, 300⟩], #[⟨198, 1e6, 70, 300⟩])
 
-/-- Whether a point lies on the outline of a node: on the boundary of its box (within a pixel),
+/-- True if a point lies on the outline of a node: on the boundary of its box (within a pixel),
 or near the ellipse inside it. -/
 def onOutline (n : NodeBox) (p : Point) : Bool :=
   if n.shape == .ellipse then
@@ -138,7 +138,7 @@ def onOutline (n : NodeBox) (p : Point) : Bool :=
     0.8 ≤ u * u + v * v && u * u + v * v ≤ 1.25
   else Graphs.onBoundary n.box p
 
-/-- Whether every arrowhead of the layout has its tip on the outline of the node it points at
+/-- True if every arrowhead of the layout has its tip on the outline of the node it points at
 and lies along the end of its curve (within a degree). -/
 def headsOk (l : Layout) : Bool :=
   l.edges.all fun e => match e.head with
@@ -169,7 +169,7 @@ def clusterExtent (g : Graph) (l : Layout) (c : Nat) : Float × Float :=
   let ys := ((g.clusters.getD c default).members.filterMap fun v => l.nodes[v]?).map (·.box.y0)
   (ys.foldl min 1e30, ys.foldl max (-1e30))
 
-/-- Whether `wrapLayers` keeps every pair of items that lay one below the whole of the other so,
+/-- True if `wrapLayers` keeps every pair of items that lay one below the whole of the other so,
 moves nothing up, and leaves no row wider than the limit unless one item alone is. -/
 def wrapOk (seed : Nat) : Bool := Id.run do
   let m := 6 + seed % 30

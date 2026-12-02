@@ -6,7 +6,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Network simplex
 
-The network simplex method of Gansner, Koutsofios, North and Vo for ranking the nodes of a directed
+The network simplex method of Gansner, Koutsofios, North and Vo that ranks the nodes of a directed
 graph. It gives integer ranks in which every edge `u → v` is at least `minlen` long
 (`rank v - rank u ≥ minlen`) and the total weighted length is least. With length `1` and weight `1`,
 this is the layer assignment that minimizes the total span of the edges (`simplexLayers`). With
@@ -32,7 +32,7 @@ feasible.
 The number of exchanges is bounded (`rounds V + 50`, and by a budget of work). When a bound is
 reached, the ranks found so far are returned. These ranks are feasible and no worse than the start.
 Each component is shifted so that its least rank is `0`. Ties are decided by node and edge numbers,
-so the result is deterministic. Work: `O(E log V)` for the feasible tree, and `O(V + E)` per
+so the result is deterministic. The work is `O(E log V)` for the feasible tree, and `O(V + E)` per
 exchange at worst, usually the smaller side of a cut.
 
 ## References

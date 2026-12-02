@@ -55,10 +55,10 @@ def chunk (ty : String) (data : ByteArray) : ByteArray :=
   let crc := crcUpdate (crcUpdate 0xFFFFFFFF t) data ^^^ 0xFFFFFFFF
   be32 data.size.toUInt32 ++ t ++ data ++ be32 crc
 
-/-- The size of the data of each `IDAT` chunk the writer produces (the last may be shorter). -/
+/-- The size of the data of each `IDAT` chunk the writer produces (the last can be shorter). -/
 def idatChunkSize : Nat := 65536
 
-/-- Whether `k` is a valid keyword of a text chunk. It must have 1 to 79 characters in the printable
+/-- True if `k` is a valid keyword of a text chunk. It must have 1 to 79 characters in the printable
 Latin-1 ranges `U+0020 … U+007E` and `U+00A1 … U+00FF`, and no leading, trailing or consecutive
 spaces. -/
 def validKeyword (k : String) : Bool :=
@@ -136,7 +136,7 @@ def filterImage (img : RawImage) (filter : Option Nat) : ByteArray := Id.run do
     prev := cur
   return out
 
-/-- The bytes of the text chunk of an entry, or an error naming the problem. -/
+/-- The bytes of the text chunk of an entry, or an error that names the problem. -/
 def textChunk (e : TextEntry) : Except PngError ByteArray := do
   let some kw := latin1? e.keyword | throw (.invalidInput "text keyword is not Latin-1")
   if !validKeyword e.keyword then throw (.invalidInput s!"invalid text keyword {e.keyword.quote}")

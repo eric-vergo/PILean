@@ -24,18 +24,18 @@ nodes of long edges straight:
    found with a topological sweep. The class shifts of the original paper are left out. Blocks are
    never moved relative to each other after this, so they cannot overlap.
 4. **Balancing** (`assignBreadth`): the four alignments (upper or lower neighbors, left or right)
-   are made by mirroring the layers and their order. They are brought to the extent of the narrowest
-   one. Each node takes the mean of its two median values. The separation of the neighbors holds for
-   each alignment, hence for the mean of two order statistics.
+   are made with the layers and their order mirrored. They are brought to the extent of the
+   narrowest one. Each node takes the mean of its two median values. The separation of the neighbors
+   holds for each alignment, hence for the mean of two order statistics.
 
-Work: `O(V + E)` per alignment up to the sorting of each node's neighbors. The four alignments
+The work is `O(V + E)` per alignment up to the sorting of each node's neighbors. The four alignments
 are the start of the last step:
 
 5. **Refinement** (`refineBreadth`): a fixed number of passes, alternately from the left and from
    the right. Each pass moves each *unit* towards the median of the positions of the nodes that it
    is connected to. A unit is a node, or a straight run of dummy nodes of one long edge, moved as
    one. It moves as far as the separations from its neighbors in the layers allow. Straight runs
-   stay straight, the order never changes, and the separations keep holding. Work:
+   stay straight, the order never changes, and the separations keep holding. The work is
    `O(passes × (V log V + E))`.
 6. **Network simplex** (`simplexBreadth`): the coordinates that minimize the weighted total
    horizontal length of the edges' segments (Gansner et al., section 4.2). The network simplex of

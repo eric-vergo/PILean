@@ -95,7 +95,7 @@ def maxCells : Nat := 4096
 def cellMark (c : Convention) (k : Ink) (e : Nat × Nat) : Mark :=
   { part := .cell e.1 e.2, shape := .rect (cellBox c e.1 e.2).1 (cellBox c e.1 e.2).2, ink := k }
 
-/-- Whether a mark is placed by the convention. The rectangle of a cell is its unit square, and
+/-- True if a mark is placed by the convention. The rectangle of a cell is its unit square, and
 the text of an entry is at the center of its cell. A mark of any other part is refused. -/
 def placedCell (c : Convention) (m : Mark) : Bool :=
   match m.part, m.shape with
@@ -123,9 +123,9 @@ def cellMarks (Y : YoungShape) : List Mark :=
 def draw (Y : YoungShape) : Diagram where
   marks := Y.cellMarks
 
-/-- The diagram draws the shape faithfully. Its cells are exactly `cellList λ`, in order, and
-each is the unit square of its convention. Its marks are exactly `cellMarks`, each in its color
-role, with no other mark. -/
+/-- The property that the diagram draws the shape faithfully. Its cells are exactly `cellList λ`, in
+order, and each is the unit square of its convention. Its marks are exactly `cellMarks`, each in its
+color role, with no other mark. -/
 def Faithful (Y : YoungShape) (d : Diagram) : Prop :=
   d.cells = cellList Y.rows ∧ d.marks.all (placedCell Y.convention) = true ∧
     d.marks = Y.cellMarks
@@ -176,7 +176,7 @@ def entry (T : Tableau) (i j : Nat) : Nat := (T.entries.getD i []).getD j 0
 def entryTexts (T : Tableau) : List ((Nat × Nat) × String) :=
   (cellList T.shape).map fun (i, j) => ((i, j), toString (T.entry i j))
 
-/-- Whether the rows weakly increase and the columns strictly increase (and the shape is a
+/-- The property that the rows weakly increase and the columns strictly increase (and the shape is a
 partition: its rows weakly decrease). -/
 def IsSemistandard (T : Tableau) : Prop :=
   (T.shape.zip T.shape.tail).all (fun (a, b) => b ≤ a) = true ∧
@@ -187,8 +187,8 @@ def IsSemistandard (T : Tableau) : Prop :=
 instance (T : Tableau) : Decidable T.IsSemistandard :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Whether the tableau is standard: semistandard with entries `1, …, n`, each once, for its `n`
-cells (each of `1, …, n` occurs exactly once among the `n` entries). -/
+/-- The property that the tableau is standard: semistandard with entries `1, …, n`, each once, for
+its `n` cells (each of `1, …, n` occurs exactly once among the `n` entries). -/
 def IsStandard (T : Tableau) : Prop :=
   T.IsSemistandard ∧ (List.range (cellList T.shape).length).all (fun k =>
     ((cellList T.shape).map fun (i, j) => T.entry i j).count (k + 1) == 1) = true
@@ -209,7 +209,7 @@ def entryMarks (T : Tableau) : List Mark :=
 def draw (T : Tableau) : Diagram where
   marks := T.cellMarks ++ T.entryMarks
 
-/-- The diagram draws the tableau faithfully. That is:
+/-- The property that the diagram draws the tableau faithfully. That is:
 
 * Its cells are exactly the cells of its shape, in order.
 * Its written entries are the filling (`entryTexts`), cell by cell.

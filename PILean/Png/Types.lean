@@ -63,7 +63,7 @@ structure TextEntry where
   keyword : String
   /-- The text. -/
   text : String
-  /-- Whether the entry is an `iTXt` entry. -/
+  /-- True if the entry is an `iTXt` entry. -/
   international : Bool := false
   /-- The language tag of an `iTXt` entry. -/
   language : String := ""
@@ -105,7 +105,7 @@ structure Limits where
   maxTextBytes : Nat := 1 <<< 22
 deriving Repr, Inhabited
 
-/-- Why writing or reading a PNG failed. -/
+/-- Why the write or the read of a PNG failed. -/
 inductive PngError where
   /-- The input does not start with the PNG signature. -/
   | badSignature

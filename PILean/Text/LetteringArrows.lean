@@ -24,7 +24,7 @@ open Piece
 def headRight (x y : Float) : Stroke :=
   stroke [pt (x - 170) (y + 170), pt x y, pt (x - 170) (y - 170)]
 
-/-- The head of a vertical arrow with its tip at `(x, y)`, pointing up (`up`) or down. -/
+/-- The head of a vertical arrow with its tip at `(x, y)`. It points up (`up`) or down. -/
 def headVertical (x y : Float) (up : Bool) : Stroke :=
   let d : Float := if up then -170 else 170
   stroke [pt (x - 170) (y + d), pt x y, pt (x + 170) (y + d)]

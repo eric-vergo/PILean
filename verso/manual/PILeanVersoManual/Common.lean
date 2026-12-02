@@ -87,9 +87,9 @@ structure FigureData where
   numbering : String := "sub"
   /-- With `sub`: `full` (the whole section path) or `first` (the chapter) as prefix. -/
   subPrefix : String := "full"
-  /-- Whether the picture is put inline as an `svg` element (`inline := true`). -/
+  /-- True if the picture is put inline as an `svg` element (`inline := true`). -/
   inline : Bool := false
-  /-- Whether the figure is an explorer (`figure_explorer`): its frames inline, with controls. -/
+  /-- True if the figure is an explorer (`figure_explorer`): its frames inline, with controls. -/
   explorer : Bool := false
 deriving ToJson, FromJson, Inhabited, Repr
 
@@ -134,7 +134,7 @@ end
 
 /-! ### Checks made when the directive is elaborated -/
 
-/-- Whether `s` is a CSS length a figure accepts for `width`: a number of at most six digits with
+/-- True if `s` is a CSS length a figure accepts for `width`: a number of at most six digits with
 an optional fraction, then `%`, `px`, `rem`, `em`, `ch` or `vw`. -/
 def isCssLength (s : String) : Bool :=
   let units := ["%", "px", "rem", "em", "ch", "vw"]
@@ -145,7 +145,7 @@ def isCssLength (s : String) : Bool :=
       !n.isEmpty && n.length ≤ 9 && parts.length ≤ 2 &&
         parts.all (fun p => p.all Char.isDigit) && !(parts.headD "").isEmpty
 
-/-- Whether `s` is a backdrop a figure accepts: a relative path of the site of at most 200
+/-- True if `s` is a backdrop a figure accepts: a relative path of the site of at most 200
 characters, in components of letters, digits, `-`, `_` and `.` (none of them `.` or `..`),
 separated by `/`, in which `{theme}` may stand for `light` or `dark`. -/
 def validBackdrop (s : String) : Bool :=
@@ -158,7 +158,7 @@ def validBackdrop (s : String) : Bool :=
 /-- The address of a backdrop in a theme (`light` or `dark`): `{theme}` replaced by it. -/
 def backdropUrl (b theme : String) : String := b.replace "{theme}" theme
 
-/-- Whether a backdrop has a picture for each theme (it contains `{theme}`). -/
+/-- True if a backdrop has a picture for each theme (it contains `{theme}`). -/
 def backdropThemed (b : String) : Bool := (b.splitOn "{theme}").length > 1
 
 /-- White space runs as one space, ends trimmed. -/
@@ -282,8 +282,8 @@ structure FigureGenre where
   figure block with the explorers' script and stylesheet, so that only a site that shows an
   explorer carries them. -/
   explorerBlock : Name
-  /-- Whether the directive must give `alt` and the figure a caption or a doc string; otherwise
-  the doc string is the default text alternative, with a warning when there is none. -/
+  /-- True if the directive must give `alt` and the figure a caption or a doc string; otherwise the
+  doc string is the default text alternative, with a warning when there is none. -/
   requireAlt : Bool
   /-- The numbering and the numbering's prefix of the figures. -/
   numbering : CoreM (String × String) := pure ("global", "full")
@@ -606,7 +606,7 @@ structure DeclStyle where
 
 instance : Inhabited DeclStyle := ⟨{ decl := fun _ => .empty, place := fun _ _ => .empty }⟩
 
-/-- Whether a character is left as it is in a `lean:decl/` link. -/
+/-- True if a character is left as it is in a `lean:decl/` link. -/
 def declLinkChar (c : Char) : Bool :=
   c.toNat < 128 && (c.isAlphanum || c == '.' || c == '_' || c == '~' || c == '-' || c == '\'' ||
     c == '!' || c == '/' || c == ':')

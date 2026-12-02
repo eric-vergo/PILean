@@ -97,7 +97,7 @@ structure PlaneStyle where
   tickLength : Float := 9
   /-- Named color roles, each with a light and a dark color (`Tone.role`). -/
   roles : Array PlaneRole := #[]
-  /-- Whether these are the colors for dark surfaces (roles then take their dark color). -/
+  /-- True if these are the colors for dark surfaces (roles then take their dark color). -/
   onDark : Bool := false
   deriving Inhabited, BEq
 
@@ -120,7 +120,7 @@ def accent (p : PlaneStyle) (i : Nat) : Rgba :=
 def role? (p : PlaneStyle) (name : String) : Option Rgba :=
   (p.roles.find? (·.name == name)).map fun r => if p.onDark then r.dark else r.light
 
-/-- Whether two plane styles have the same colors, fill opacity and surface (sizes and roles,
+/-- True if two plane styles have the same colors, fill opacity and surface (sizes and roles,
 which carry both colors, are not compared). -/
 def sameColours (a b : PlaneStyle) : Bool :=
   a.ink == b.ink && a.accents == b.accents && a.faint == b.faint &&
@@ -208,11 +208,11 @@ structure Style where
   fillGap : Float := 1
   /-- Error bar cap half-width. -/
   errorCap : Float := 3.5
-  /-- Whether major grid lines are drawn. -/
+  /-- True if major grid lines are drawn. -/
   majorGrid : Bool := true
-  /-- Whether minor grid lines are drawn. -/
+  /-- True if minor grid lines are drawn. -/
   minorGrid : Bool := false
-  /-- Whether minor ticks are drawn. -/
+  /-- True if minor ticks are drawn. -/
   minorTicks : Bool := true
   /-- Target number of major ticks on an axis of 400 px (scaled by the axis length). -/
   tickDensity : Nat := 6
@@ -252,7 +252,7 @@ def dark : Style :=
     nodeFill := ⟨34, 37, 43, 255⟩, nodeStroke := ⟨120, 126, 138, 255⟩,
     edge := ⟨112, 118, 130, 255⟩, plane := PlaneStyle.dark }
 
-/-- Whether two styles have the same colors (background, inks, axis, grid, palette, the graph colors
+/-- True if two styles have the same colors (background, inks, axis, grid, palette, the graph colors
 and the plane colors). Sizes, fonts and the text engine are not compared. -/
 def sameColours (a b : Style) : Bool :=
   a.background == b.background && a.inkPrimary == b.inkPrimary &&
@@ -276,8 +276,8 @@ def darkTwin? (s : Style) : Option Style :=
 
 /-- Every color of a light style paired with the one of its dark twin, as `#rrggbb` text. The order
 is the order in which `darkColourPairs` reads them. A light color occurs as often as the style has
-it (the background and inks, the plot palette, the plane accents, the plane roles). Empty for a
-style without a dark twin. -/
+it (the background and inks, the plot palette, the plane accents, the plane roles). It is empty for
+a style without a dark twin. -/
 def darkColourSources (s : Style) : Array (String × String) :=
   match s.darkTwin? with
   | none => #[]
@@ -294,7 +294,7 @@ def darkColourSources (s : Style) : Array (String × String) :=
 
 /-- The colors of a light style paired with those of its dark twin, as `#rrggbb` text, each light
 color once (the first pairing kept). A page restyles an inline picture with these pairs in the dark
-theme. Empty for a style without a dark twin. -/
+theme. It is empty for a style without a dark twin. -/
 def darkColourPairs (s : Style) : Array (String × String) :=
   s.darkColourSources.foldl (init := #[]) fun acc (a, b) =>
     if acc.any (·.1 == a) then acc else acc.push (a, b)

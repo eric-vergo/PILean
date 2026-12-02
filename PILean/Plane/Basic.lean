@@ -219,7 +219,7 @@ inductive Geom where
   | disks (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ : Point) (r₂ : Float)
   deriving Inhabited, Repr
 
-/-- Whether every number of an element is finite: its points, radii, angles and the pixel lengths
+/-- True if every number of an element is finite: its points, radii, angles and the pixel lengths
 it gives (an offset, a radius, a tick's length). An element that is not is drawn as nothing or as
 nonsense, and `Figure.problems` reports it. -/
 def Geom.finite : Geom → Bool
@@ -238,13 +238,13 @@ def Geom.finite : Geom → Bool
   | .tick p dir length => p.isFinite && dir.isFinite && length.all Float.isFinite
   | .disks _ c₁ r₁ c₂ r₂ => c₁.isFinite && r₁.isFinite && c₂.isFinite && r₂.isFinite
 
-/-- Whether a radius can be drawn: positive and finite. -/
+/-- True if a radius can be drawn: positive and finite. -/
 def radiusOk (r : Float) : Bool := r > 0 && r.isFinite
 
-/-- Whether each radius of an element can be drawn (`radiusOk`). These are the radius of a
+/-- True if each radius of an element can be drawn (`radiusOk`). These are the radius of a
 circle, a disk, an arc or a sector, and the two radii of a region of disks. They also include
-the radius of an angle mark when it gives one. An element with a radius that is zero, negative or not finite is
-drawn as nothing. `Figure.problems` reports it as `degenerate`. -/
+the radius of an angle mark when it gives one. An element with a radius that is zero, negative or
+not finite is drawn as nothing. `Figure.problems` reports it as `degenerate`. -/
 def Geom.radiiOk : Geom → Bool
   | .circle _ r | .disk _ r | .arc _ r _ _ | .sector _ r _ _ => radiusOk r
   | .angleMark _ _ _ radius => radius.all radiusOk
@@ -259,27 +259,27 @@ structure Look where
   width : Option Float := none
   /-- The dash pattern in pixels (empty for solid). -/
   dash : Array Float := #[]
-  /-- Whether a polygon or sector is tinted inside (a disk and a region of disks are unless
+  /-- True if a polygon or sector is tinted inside (a disk and a region of disks are unless
   `noFill`). -/
   filled : Bool := false
-  /-- Whether a disk or a region of disks is left untinted. -/
+  /-- True if a disk or a region of disks is left untinted. -/
   noFill : Bool := false
   /-- The color of the tint, when it is not the own color of the item (`tone`). -/
   fill : Option Tone := none
   /-- The opacity of the tint, when it is not the style's `fillOpacity`. -/
   fillOpacity : Option Float := none
-  /-- Whether a closed shape's outline is drawn. -/
+  /-- True if a closed shape's outline is drawn. -/
   outline : Bool := true
   /-- The shape of a point's marker. -/
   marker : MarkerShape := .dot
-  /-- Whether a marker has a halo of the background color, so that it stays legible on a line. -/
+  /-- True if a marker has a halo of the background color, so that it stays legible on a line. -/
   halo : Bool := true
   /-- The weight of a label (1 is regular). -/
   weight : Option Float := none
-  /-- Whether a label is slanted. Labels drawn as shapes can slant, but SVG text in a font family is
+  /-- True if a label is slanted. Labels drawn as shapes can slant, but SVG text in a font family is
 upright. -/
   italic : Bool := false
-  /-- Whether an arc or a segment ends in an arrowhead (an arrow and an angle mark always do). -/
+  /-- True if an arc or a segment ends in an arrowhead (an arrow and an angle mark always do). -/
   arrowHead : Bool := false
   /-- The radius of a point's marker or the size of a label, in pixels. -/
   size : Option Float := none

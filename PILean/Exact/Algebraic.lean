@@ -87,10 +87,10 @@ numbers that are decided to be positive, where `√⁺` is the square root. -/
 def sqrt (b : RatBall) (k : Nat) : RatBall :=
   ofBounds (sqrtBall (max 0 b.lo) k).lo (sqrtBall (max 0 b.hi) k).hi
 
-/-- Whether the ball contains 0. -/
+/-- True if the ball contains 0. -/
 def containsZero (b : RatBall) : Bool := b.lo ≤ 0 && 0 ≤ b.hi
 
-/-- Whether the ball is the number 0 itself (center and radius 0), as exact data gives it. -/
+/-- True if the ball is the number 0 itself (center and radius 0), as exact data gives it. -/
 def isExactZero (b : RatBall) : Bool := b.centre == 0 && b.radius == 0
 
 /-- A ball with a dyadic center and radius (multiples of `2⁻ᵇⁱᵗˢ`) that contains the ball. The
@@ -116,7 +116,7 @@ def positiveBound? (f : Nat → RatBall) : Option { m : Rat // 0 < m } :=
     let lo := (f k).lo
     if h : 0 < lo then some ⟨lo, h⟩ else none
 
-/-- Whether the number the balls `f k` enclose is decided to be negative: the ball at one of
+/-- True if the number the balls `f k` enclose is decided to be negative: the ball at one of
 `signPrecisions` lies below 0. -/
 def decidedNegative (f : Nat → RatBall) : Bool := signPrecisions.any fun k => (f k).hi < 0
 
@@ -140,11 +140,12 @@ namespace QSqrt
 
 variable {d : Nat}
 
-/-- Whether `d` is the square of a natural number. -/
+/-- True if `d` is the square of a natural number. -/
 def isSquare (d : Nat) : Bool := Nat.sqrt d * Nat.sqrt d == d
 
-/-- `d` is not the square of a natural number. Thus `√d` is irrational, and `a + b √d` determines
-`a` and `b`. Under this condition, a comparison of pairs is a comparison of numbers. -/
+/-- The property that `d` is not the square of a natural number. Thus `√d` is irrational, and
+`a + b √d` determines `a` and `b`. Under this condition, a comparison of pairs is a comparison of
+numbers. -/
 class NonSquare (d : Nat) : Prop where
   /-- `d` is not a square. -/
   not_square : isSquare d = false
@@ -192,7 +193,7 @@ instance : Sub (QSqrt d) := ⟨sub⟩
 instance : Neg (QSqrt d) := ⟨neg⟩
 instance : Mul (QSqrt d) := ⟨mul⟩
 
-/-- Whether `a + b √d ≥ 0`, decided exactly for a `d` that is not a square. The decision uses the
+/-- True if `a + b √d ≥ 0`, decided exactly for a `d` that is not a square. The decision uses the
 signs of `a` and `b` and, when they differ, a comparison of `a²` with `d b²`. -/
 def nonneg [NonSquare d] (x : QSqrt d) : Bool :=
   if x.a ≥ 0 && x.b ≥ 0 then true
@@ -200,10 +201,10 @@ def nonneg [NonSquare d] (x : QSqrt d) : Bool :=
   else if x.a > 0 then x.a * x.a ≥ d * x.b * x.b
   else d * x.b * x.b ≥ x.a * x.a
 
-/-- Whether `x ≤ y`, exactly, for a `d` that is not a square. -/
+/-- True if `x ≤ y`, exactly, for a `d` that is not a square. -/
 def le [NonSquare d] (x y : QSqrt d) : Bool := nonneg (sub y x)
 
-/-- Whether `x < y`, exactly, for a `d` that is not a square. -/
+/-- True if `x < y`, exactly, for a `d` that is not a square. -/
 def lt [NonSquare d] (x y : QSqrt d) : Bool := !le y x
 
 /-- The ball at precision `k`: `a + b · sqrtBall d k'` with `k'` large enough that `|b|` times
@@ -211,7 +212,7 @@ the radius of the ball of `√d` is at most `2⁻ᵏ`. -/
 def ball (x : QSqrt d) (k : Nat) : RatBall :=
   ((sqrtBall d (k + bitsAbove x.b + 1)).smul x.b).add ⟨x.a, 0⟩
 
-/-- Whether a ball holds `a + b √d`, checked exactly. Let `t = (v - a) / b` for each end `v`. Then
+/-- True if a ball holds `a + b √d`, checked exactly. Let `t = (v - a) / b` for each end `v`. Then
 the `t` of the lower end is at most `√d`, and the `t` of the upper end is at least `√d` (reversed
 for `b < 0`). Squaring decides each comparison. For `b = 0`, the ball holds `a`. -/
 def certifies (x : QSqrt d) (r : RatBall) : Bool :=
@@ -359,7 +360,7 @@ structure Enclosed where
   re : Nat → RatBall
   /-- The ball of the ordinate at precision `k`. -/
   im : Nat → RatBall
-  /-- Whether both balls at precision `k` have radius at most `2⁻ᵏ`. -/
+  /-- True if both balls at precision `k` have radius at most `2⁻ᵏ`. -/
   meetsPrecision : Nat → Bool := fun _ => true
 
 instance : Inhabited Enclosed := ⟨⟨fun _ => ⟨0, 0⟩, fun _ => ⟨0, 0⟩, fun _ => true⟩⟩
@@ -427,13 +428,13 @@ def Meeting.two? : Meeting → Option (Enclosed × Enclosed)
   | .two p q => some (p, q)
   | _ => none
 
-/-- Whether the meeting is decided: two points, one or none (not `undecided`, not
+/-- True if the meeting is decided: two points, one or none (not `undecided`, not
 `degenerate`). -/
 def Meeting.decided : Meeting → Bool
   | .undecided | .degenerate => false
   | _ => true
 
-/-- Whether a real value is decided to be positive: some ball of it at `signPrecisions` is above
+/-- True if a real value is decided to be positive: some ball of it at `signPrecisions` is above
 0 (`positiveBound?`). The constructions accept such a value as a radius. -/
 def decidedPositive {γ : Type} [RealValue γ] (r : γ) : Bool :=
   (positiveBound? fun k => RealValue.ball r k).isSome

@@ -20,7 +20,7 @@ accumulated exactly in `Float`, with one rounding (half up) after each pass. So 
 on every machine, and a constant layer stays exactly constant.
 
 Outside the mask the layer counts as transparent (0): a shape near the edge loses the part of
-its shadow that would fall outside.
+its shadow that falls outside.
 
 ## Bounds
 
@@ -98,7 +98,7 @@ def gaussianKernel (sigma : Float) : Option (Array Nat) := Id.run do
 @[inline] private def shiftRound (v : Float) (k : Nat) : Nat :=
   (v.toUInt64.toNat + 2 ^ k / 2) / 2 ^ k
 
-/-- The box `[x0, x1) × [y0, y1)` holding every pixel of the mask that is not 0, or `none` when
+/-- The box `[x0, x1) × [y0, y1)` that holds every pixel of the mask that is not 0, or `none` when
 every pixel is 0. -/
 def Mask.inkBox (m : Mask) : Option IRect := Id.run do
   let mut x0 := m.width

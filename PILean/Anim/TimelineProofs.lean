@@ -499,9 +499,9 @@ theorem locate_fst (h : 0 < (build steps p).cycle) (t : Rat) :
 
 /-! ### Divided timelines -/
 
-/-- The segments `l` tile the time from `a` to `b`. The first segment starts at `a`, and each
-segment starts where the segment before it ends. The last segment ends at `b`. When there is no
-segment, `a = b`. -/
+/-- The property that the segments `l` tile the time from `a` to `b`. The first segment starts at
+`a`, and each segment starts where the segment before it ends. The last segment ends at `b`. When
+there is no segment, `a = b`. -/
 def Tiles : Rat → List Segment → Rat → Prop
   | a, [], b => a = b
   | a, s :: rest, b => s.start = a ∧ Tiles s.stop rest b

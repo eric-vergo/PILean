@@ -16,12 +16,12 @@ reaches the channel's upper side (`Reach.up`: it comes from the layer above) or 
 (`Reach.down`). This is the channel routing problem of circuit layout with two-terminal nets. The
 method is that of its classics:
 
-* **Vertical constraints** (Hashimoto and Stevens): an end reaching up and an end reaching down can
-  stand at one column (closer than `laneGap`). Then the run of the first must lie above that of the
-  second, or their vertical pieces overlap. The constraints are kept through one *hub* per pair of
-  such columns, so their number is linear in the runs.
+* **Vertical constraints** (Hashimoto and Stevens): an end that reaches up and an end that reaches
+  down can stand at one column (closer than `laneGap`). Then the run of the first must lie above
+  that of the second, or their vertical pieces overlap. The constraints are kept through one *hub*
+  per pair of such columns, so their number is linear in the runs.
 * **Nesting of the runs that turn the same way** (crossing minimization between lanes). A run from
-  an end reaching up at `a` to one reaching down at `b` goes right when `b > a`. Take two
+  an end that reaches up at `a` to one that reaches down at `b` goes right when `b > a`. Take two
   overlapping runs going right. The one whose ends lie further right is placed above the other.
   Further right means larger `a`, then larger `b`. Then they do not cross, but the other order makes
   them cross twice. Two runs whose order across the layers changes cross once in either order. The
@@ -111,8 +111,8 @@ inductive Placed where
 def RunSpec.span (r : RunSpec) : Float × Float :=
   (min r.start.x r.finish.x, max r.start.x r.finish.x)
 
-/-- Whether two stretches `p` and `q` overlap or come closer than `gap`. Symmetric
-(`overlaps_comm`). -/
+/-- True if two stretches `p` and `q` overlap or come closer than `gap`. The relation
+is symmetric (`overlaps_comm`). -/
 def overlaps (gap : Float) (p q : Float × Float) : Bool :=
   p.1 < q.2 + gap && q.1 < p.2 + gap
 
@@ -229,13 +229,13 @@ theorem tracksInOrder_ne (c : α → α → Bool) (hsymm : ∀ a b, c a b = c b 
 
 end Tracks
 
-/-- The kind of a run for the nesting order. A run goes right or left from an end reaching up to an
-end reaching down (`a` the first, `b` the second). Or it is neither, when both ends reach the same
-side. -/
+/-- The kind of a run for the nesting order. A run goes right or left from an end that reaches up to
+an end that reaches down (`a` the first, `b` the second). Or it is neither, when both ends reach the
+same side. -/
 inductive RunKind where
-  /-- From an end reaching up at `a` to an end reaching down at `b > a`. -/
+  /-- From an end that reaches up at `a` to an end that reaches down at `b > a`. -/
   | right (a b : Float)
-  /-- From an end reaching up at `a` to an end reaching down at `b < a`. -/
+  /-- From an end that reaches up at `a` to an end that reaches down at `b < a`. -/
   | left (a b : Float)
   /-- Both ends reach up (the route turns back up beside a node). -/
   | cup
@@ -253,7 +253,7 @@ def RunSpec.kind (r : RunSpec) : RunKind :=
   | .up, .up => .cup
   | .down, .down => .cap
 
-/-- Whether the run `p` comes before `q` in the nesting order of their direction. Of two runs going
+/-- True if the run `p` comes before `q` in the nesting order of their direction. Of two runs going
 right, the one with the larger `a`, then the larger `b`, comes first. This is mirrored for runs
 going left. Runs of different kinds, and runs with equal ends, are not ordered. -/
 def nestsAbove (p q : RunKind) : Bool :=
@@ -271,7 +271,7 @@ structure RunPart where
   run : Nat
   /-- `0` for a whole run, `1` for the part from its start, `2` for the part to its finish. -/
   role : Nat := 0
-  /-- Whether the part takes part in the nesting order. -/
+  /-- True if the part takes part in the nesting order. -/
   nested : Bool := true
   /-- The kind of the whole run, which places it in the nesting order. -/
   kind : RunKind
@@ -307,12 +307,12 @@ def insertSorted (xs : Array Float) (x : Float) : Array Float := Id.run do
       break
   return (xs.extract 0 i).push x ++ xs.extract i xs.size
 
-/-- Whether part `p` must come before part `q` by the nesting order (both nested, `p` above
+/-- True if part `p` must come before part `q` by the nesting order (both nested, `p` above
 `q` in their direction's order, and overlapping within `gap`). -/
 def RunPart.nestsBefore (gap : Float) (p q : RunPart) : Bool :=
   p.nested && q.nested && nestsAbove p.kind q.kind && overlaps gap p.nestSpan q.nestSpan
 
-/-- Whether two parts leave one trunk (or join one) on its two sides. Then an end of each part has
+/-- True if two parts leave one trunk (or join one) on its two sides. Then an end of each part has
 one piece, and they reach the same side at one column. One part is wholly on the left of that
 column, and the other wholly on the right. Such parts can share a track: the trunk forks there. -/
 def RunPart.tee (p q : RunPart) : Bool :=
@@ -321,16 +321,17 @@ def RunPart.tee (p q : RunPart) : Bool :=
       ((p.spec.span.2 ≤ e.x && e.x ≤ q.spec.span.1) ||
         (q.spec.span.2 ≤ e.x && e.x ≤ p.spec.span.1))
 
-/-- Whether an end of `p` reaching up and an end of `q` reaching down, of two pieces, stand at one
-column (closer than `laneGap`). Then `p` must lie above `q`. -/
+/-- True if an end of `p` that reaches up and an end of `q` that reaches down, of two pieces, stand
+at one column (closer than `laneGap`). Then `p` must lie above `q`. -/
 def RunPart.stacked (laneGap : Float) (p q : RunPart) : Bool :=
   [p.spec.start, p.spec.finish].any fun e => [q.spec.start, q.spec.finish].any fun f =>
     e.reach == .up && f.reach == .down && e.piece.isSome && f.piece.isSome &&
       e.piece != f.piece && (e.x - f.x).abs < laneGap
 
-/-- Whether two parts must not share a track. This is so when their stretches overlap or come closer
+/-- True if two parts must not share a track. This is so when their stretches overlap or come closer
 than `gap`, and they do not fork from one trunk (`RunPart.tee`). It is also so when one must lie
-above the other at a column (`RunPart.stacked`). Symmetric (`RunPart.conflicts_comm`). -/
+above the other at a column (`RunPart.stacked`). The relation is symmetric
+(`RunPart.conflicts_comm`). -/
 def RunPart.conflicts (laneGap gap : Float) (p q : RunPart) : Bool :=
   (overlaps gap p.spec.span q.spec.span && !(p.tee q || q.tee p)) ||
     (p.stacked laneGap q || q.stacked laneGap p)
@@ -354,7 +355,7 @@ def splitAt (p : RunPart) (x : Float) : RunPart × RunPart :=
     ({ p with spec := ⟨jogDown, r.finish⟩, role := 2 },
       { p with spec := ⟨r.start, jogUp⟩, role := 1, nested := false })
 
-/-- Whether the part `p` (number `k`) comes before the part `q` (number `l`) among ready parts. The
+/-- True if the part `p` (number `k`) comes before the part `q` (number `l`) among ready parts. The
 order is by rank, then the runs going right before those going left before the others, then by
 number. -/
 def RunPart.readyBefore (p : RunPart) (k : Nat) (q : RunPart) (l : Nat) : Bool :=
@@ -365,8 +366,8 @@ def RunPart.readyBefore (p : RunPart) (k : Nat) (q : RunPart) (l : Nat) : Bool :
 /-- The runs of a channel placed (see the module docstring): for every run, its track or its dogleg,
 and the number of tracks. The arguments are these:
 
-* `laneGap` is the distance under which an end reaching up and one reaching down count as one
-  column. It is also the distance that a jog keeps from every column.
+* `laneGap` is the distance under which an end that reaches up and one that reaches down count as
+  one column. It is also the distance that a jog keeps from every column.
 * `trackGap` is the least distance between two runs on one track.
 * `blocked` holds the columns of the vertical pieces that cross the channel without a run.
 
@@ -478,7 +479,7 @@ def placeRuns (runs : Array RunSpec) (laneGap trackGap : Float) (blocked : Array
     if order.size ≥ parts.size then break
     if ready.isEmpty then
       -- a cycle of constraints: the first unplaced nested run with nothing above it in the
-      -- nesting order is split at a free column; its part with the end reaching up is ready
+      -- nesting order is split at a free column; its part with the end that reaches up is ready
       let mut cand : Option Nat := none
       for p in parts, k in [0:parts.size] do
         if placed.getD k true || !p.nested || softIn.getD k 1 != 0 || p.role != 0 then continue
@@ -511,7 +512,7 @@ def placeRuns (runs : Array RunSpec) (laneGap trackGap : Float) (blocked : Array
         -- what waited for the run waits for its second part
         after := (after.map fun a => a.map fun m => if m == c then s else m).modify c (·.push s)
           |>.push #[]
-        -- the end reaching down now belongs to the second part
+        -- the end that reaches down now belongs to the second part
         hubDown := hubDown.map fun a => a.map fun m => if m == c then s else m
         ready := ready.push c
     -- the ready part that comes first

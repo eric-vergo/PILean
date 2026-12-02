@@ -35,7 +35,7 @@ open PILean PILean.Plot PILeanLeAnTeX
 
 namespace PILeanLeAnTeXTest
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The checks on the engine itself. -/

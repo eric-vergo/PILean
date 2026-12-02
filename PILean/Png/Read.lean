@@ -71,7 +71,7 @@ text and color-space chunks it found.
 
 namespace PILean.Png
 
-/-- The result of reading a PNG: the image in 8-bit samples, the text entries found, and the
+/-- The result of the read of a PNG: the image in 8-bit samples, the text entries found, and the
 `sRGB` rendering intent and `gAMA` value if present. -/
 structure Decoded where
   /-- The image. -/
@@ -95,7 +95,7 @@ structure Header where
   depth : Nat
   /-- The color type: 0, 2, 3, 4 or 6. -/
   colorType : Nat
-  /-- Whether the image is Adam7 interlaced. -/
+  /-- True if the image is Adam7 interlaced. -/
   interlaced : Bool
 
 /-- The number of samples per pixel of a color type. -/
@@ -126,7 +126,7 @@ def Header.passDims (h : Header) (p : Nat × Nat × Nat × Nat) : Nat × Nat :=
   ((if h.width > x0 then (h.width - x0 + dx - 1) / dx else 0),
     (if h.height > y0 then (h.height - y0 + dy - 1) / dy else 0))
 
-/-- The size of the unfiltered image data including the filter-type bytes. -/
+/-- The size of the unfiltered image data, with the filter-type bytes included. -/
 def Header.rawSize (h : Header) : Nat :=
   h.passes.foldl (fun s p =>
     let (pw, ph) := h.passDims p

@@ -149,8 +149,8 @@ def children (F : Forest) (v : Nat) : List Nat :=
 /-- The roots, in order. -/
 def roots (F : Forest) : List Nat := (List.range F.n).filter fun c => (F.parentOf c).isNone
 
-/-- Whether every vertex reaches a root by at most `n` parent links: the parent links have no
-cycle. -/
+/-- The property that every vertex reaches a root by at most `n` parent links: the parent links have
+no cycle. -/
 def IsForest (F : Forest) : Prop :=
   (List.range F.n).all (fun v =>
     ((List.range F.n).foldl (fun c _ => c.bind F.parentOf) (some v)).isNone) = true
@@ -173,8 +173,8 @@ def layout (F : Forest) : Layout :=
 /-- The diagram at a layout. -/
 def draw (F : Forest) (L : Layout) : Diagram := F.toFinGraph.draw L
 
-/-- The diagram draws the forest faithfully at `L`: the graph of its parent links, faithful at
-`L` (`FinGraph.Faithful`). -/
+/-- The property that the diagram draws the forest faithfully at `L`: the graph of its parent links,
+faithful at `L` (`FinGraph.Faithful`). -/
 def Faithful (F : Forest) (L : Layout) (d : Diagram) : Prop := F.toFinGraph.Faithful L d
 
 instance (F : Forest) (L : Layout) (d : Diagram) : Decidable (F.Faithful L d) :=

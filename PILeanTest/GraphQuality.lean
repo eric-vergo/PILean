@@ -106,7 +106,7 @@ def graphs : Array (String × Graph) :=
 def edgePoints (e : RoutedEdge) : Array Point :=
   (e.path.flatten 0.5).foldl (fun acc pl => acc ++ pl.points) #[]
 
-/-- Whether the segments `ab` and `cd` properly cross. -/
+/-- True if the segments `ab` and `cd` properly cross. -/
 def segmentsCross (a b c d : Point) : Bool :=
   let ccw := fun (p q r : Point) => (r.y - p.y) * (q.x - p.x) - (q.y - p.y) * (r.x - p.x)
   ((ccw a c d > 0) != (ccw b c d > 0)) && ((ccw a b c > 0) != (ccw a b d > 0))

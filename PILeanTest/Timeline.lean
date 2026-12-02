@@ -20,7 +20,7 @@ namespace PILeanTest.TimelineChecks
 
 open PILean PILean.Anim PILean.Svg
 
-/-- Whether `a` and `b` differ by less than `tol`. -/
+/-- True if `a` and `b` differ by less than `tol`. -/
 def near (a b : Float) (tol : Float) : Bool := (a - b).abs < tol
 
 /-! ### Easing -/
@@ -96,7 +96,7 @@ def kinds (tl : Timeline) : List SegKind := tl.segments.toList.map (·.kind)
 /-- The kinds of the step segments of `n` steps. -/
 def stepKinds (n : Nat) : List SegKind := (List.range n).flatMap fun j => [.move j, .rest (j + 1)]
 
-/-- Whether the segments tile the cycle and the key times are well formed. -/
+/-- True if the segments tile the cycle and the key times are well formed. -/
 def wellFormed (tl : Timeline) : Bool :=
   let segs := tl.segments
   let kt := tl.keyTimes
@@ -196,7 +196,7 @@ def get (n : Option Node) : Node := n.getD (.text "")
 /-- The number of entries of a list separated by `;`. -/
 def count (s : String) : Nat := (Smil.entries s).size
 
-/-- Whether an animation element has `n` values and key times and `n - 1` splines, each of four
+/-- True if an animation element has `n` values and key times and `n - 1` splines, each of four
 numbers, and the shared timing. -/
 def countsAgree (n : Nat) (a : Node) : Bool :=
   count (attrOf a "values") == n && count (attrOf a "keyTimes") == n &&
@@ -228,11 +228,11 @@ def expected (tl : Timeline) (valueAt : Nat → Float) (t : Rat) : Float :=
   | (.seamIn, _) => valueAt 0
   | (.seamOut, _) => valueAt (tl.keys - 1)
 
-/-- Whether exact times start at `0`, end at `1` and are each at least `g` after the one before. -/
+/-- True if exact times start at `0`, end at `1` and are each at least `g` after the one before. -/
 def spreadWell (g : Rat) (ts : List Rat) : Bool :=
   ts.head? == some 0 && ts.getLast? == some 1 && (ts.zip ts.tail).all fun (a, b) => a + g ≤ b
 
-/-- Whether written key times start at `0`, end at `1` and increase strictly. -/
+/-- True if written key times start at `0`, end at `1` and increase strictly. -/
 def writtenWell (s : String) : Bool :=
   let ts := (Smil.entries s).filterMap Smil.decimal?
   ts.size == count s && ts[0]? == some 0 && ts.back? == some 1 &&

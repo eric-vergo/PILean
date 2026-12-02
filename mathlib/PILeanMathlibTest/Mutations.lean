@@ -67,9 +67,9 @@ def joined (figuresModule figures theorems : String) (kinds : List (String × St
   let head := imports ++ parts.flatMap (·.2)
   ("\n".intercalate (head ++ tb), head.length + 1)
 
-/-- Whether the change breaks the theorem `m.spec` and nothing in the figures: the changed
-joined file fails with no error before `start` (the figures' part) and at least one in the
-theorem's lines. The copy is written to `scratch`. -/
+/-- Checks that the change breaks the theorem `m.spec` and nothing in the figures: the changed
+joined file fails with no error before `start` (the figures' part) and at least one in the theorem's
+lines. The copy is written to `scratch`. -/
 def checkJoined (lean : String) (scratch : System.FilePath) (text : String) (start : Nat)
     (m : SpecMutation) (k : Nat) (allowed : List String := []) : IO (Except String Unit) := do
   let mutated ← match m.apply text with

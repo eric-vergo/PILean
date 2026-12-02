@@ -97,7 +97,7 @@ instance : SiteOutputs GraphFigure where
 instance : SiteOutputs Graph where
   siteOutputs g := SiteOutputs.siteOutputs ({ graph := g } : GraphFigure)
 
-/-- Whether an output of a motion drawn dark is one a page shows: the SVG of a key's still
+/-- True if an output of a motion drawn dark is one a page shows: the SVG of a key's still
 (`-key-k`, `-narrow-key-k`). -/
 def motionDarkOutput (o : Output) : Bool :=
   o.format == .svg && (o.name.startsWith "-key-" || o.name.startsWith "-narrow-key-")

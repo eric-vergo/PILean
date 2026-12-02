@@ -192,11 +192,11 @@ def turnSlide (sizeR : Float := 1) : MotionPanels where
   captions := #["One.", "Two.", "Three.", "Four."]
   info := testInfo
 
-/-- Whether some problem of the picture is an error whose message contains `s`. -/
+/-- True if some problem of the picture is an error whose message contains `s`. -/
 def hasError (P : MotionPanels) (s : String) : Bool :=
   P.problems.any fun p => p.severity == .error && has p.message s
 
-/-- Whether the picture has no error. -/
+/-- True if the picture has no error. -/
 def noErrors (P : MotionPanels) : Bool := P.problems.all (·.severity == .note)
 
 /-- The values of the attribute `key` of every element of a tree, at most `fuel` deep. -/
@@ -206,7 +206,7 @@ def attrValues (key : String) : Nat → Node → Array String
   | fuel + 1, .element _ attrs cs =>
     ((Smil.attr? attrs key).toArray) ++ cs.flatMap (attrValues key fuel)
 
-/-- Whether the strings are all different. -/
+/-- True if the strings are all different. -/
 def distinct (xs : Array String) : Bool :=
   (xs.toList.zip (List.range xs.size)).all fun (x, i) => !(xs.toList.drop (i + 1)).contains x
 
@@ -215,7 +215,7 @@ def markerCounts (r : MotionPanelsReport) : Nat × Nat :=
   (r.panels.foldl (fun a pr => a + pr.plan.markerCounts.1) 0,
     r.panels.foldl (fun a pr => a + pr.plan.markerCounts.2) 0)
 
-/-- Whether, at 50 times through the cycle, the written moving picture (`liveNodes`, read with
+/-- True if, at 50 times through the cycle, the written moving picture (`liveNodes`, read with
 `Smil.valueAt`) shows what the composed baker draws (`markersDiff`). -/
 def agrees (r : MotionPanelsReport) : Bool :=
   let (actors, ups) := markerCounts r
@@ -223,7 +223,7 @@ def agrees (r : MotionPanelsReport) : Bool :=
   (sampleTimes r.timeline.cycle).all fun tr =>
     (markersDiff (r.markersAt (Exact.toFloat tr)) actors ups live (Exact.toFloat tr)).isNone
 
-/-- Whether the outputs of a picture are inert, keep the invariant, run on one clock (the whole
+/-- True if the outputs of a picture are inert, keep the invariant, run on one clock (the whole
 root), are deterministic, and agree with the baker. -/
 def outputsOk (r : MotionPanelsReport) : Bool :=
   let svg := r.toSvgUnchecked

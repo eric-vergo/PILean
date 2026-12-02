@@ -39,7 +39,7 @@ specification is the `Output.spec` of the output.
 
 * `SourceData`: the recorded source of a declaration
 * `fingerprint`: the fingerprint of a specification and a source
-* `FigureEntry`: a declaration with its source data and a thunk producing its outputs
+* `FigureEntry`: a declaration with its source data and a thunk that produces its outputs
 * `FigureEntry.source`: the `Source` record of one output
 * `FigureEntry.standing`: the figure's standing (`Standing`), as `figures%` set it
 -/

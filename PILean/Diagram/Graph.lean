@@ -49,9 +49,9 @@ structure FinGraph where
   n : Nat
   /-- The adjacency relation. -/
   adj : Fin n → Fin n → Bool
-  /-- Whether the graph is directed. -/
+  /-- True if the graph is directed. -/
   directed : Bool := false
-  /-- Whether a directed edge is drawn with an arrowhead (a Hasse diagram's covers are not: their
+  /-- True if a directed edge is drawn with an arrowhead (a Hasse diagram's covers are not: their
   direction is up the page). -/
   arrowheads : Bool := true
   /-- The vertices' names. -/
@@ -125,7 +125,7 @@ def label (g : FinGraph) (i : Nat) : String := g.names.getD i (toString i)
 /-- The ink of vertex `i`'s dot: accent 1 when it is marked, the ink otherwise. -/
 def dotInk (g : FinGraph) (i : Nat) : Ink := if g.marked.getD i false then .accent 1 else .ink
 
-/-- Whether the pair `(i, j)` is drawn as an edge. For a directed graph, this is `adj i j`. For
+/-- True if the pair `(i, j)` is drawn as an edge. For a directed graph, this is `adj i j`. For
 an undirected graph, this is `i ≤ j` and `adj i j` or `adj j i`. -/
 def drawn (g : FinGraph) (i j : Fin g.n) : Bool :=
   if g.directed then g.adj i j else decide (i ≤ j) && (g.adj i j || g.adj j i)
@@ -161,7 +161,7 @@ def edgeMark (g : FinGraph) (L : Layout) (e : Nat × Nat) : Mark :=
       else if g.directed && g.arrowheads then .arrow (L.pos e.1) (L.pos e.2)
       else .segment (L.pos e.1) (L.pos e.2) }
 
-/-- Whether a mark is placed where the layout puts its part. These are the conditions:
+/-- True if a mark is placed where the layout puts its part. These are the conditions:
 
 * The dot of a vertex is at its position, in its ink (`dotInk`: accent 1 exactly for a marked
   vertex).
@@ -190,7 +190,7 @@ def draw (g : FinGraph) (L : Layout) : Diagram where
 def nameTexts (g : FinGraph) (L : Layout) : List (Part × String × QPoint) :=
   (List.range g.n).map fun i => (.vertex i, g.label i, L.pos i)
 
-/-- The diagram draws the graph faithfully at the layout `L`. That is:
+/-- The property that the diagram draws the graph faithfully at the layout `L`. That is:
 
 * Its edges are exactly `edgePairs`, in order.
 * Its vertex dots are `0, …, n - 1`, in order.

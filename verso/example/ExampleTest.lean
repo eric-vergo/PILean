@@ -31,7 +31,7 @@ open Lean Elab PILean PILean.Trust PILeanVerso
 -- definition of the example it is built from (`PILean.Trust.figurePinProblem?`).
 #assert_figures_pinned PictureExample
 
-/-- Whether `checkTheorem fig thm` accepts the theorem. -/
+/-- True if `checkTheorem fig thm` accepts the theorem. -/
 def accepts (fig thm : Name) : CoreM Bool := do
   try
     discard <| checkTheorem fig (mkIdent thm)
@@ -113,7 +113,7 @@ def inlineBytes : Nat :=
     | none => 0
   | .error _ => 0
 
-/-- Whether rendering `used` fails with a message that contains `what`. -/
+/-- True if rendering `used` fails with a message that contains `what`. -/
 def failsWith (used : Array FigureUse) (opts : SiteOptions) (what : String) : Bool :=
   match renderSite table used opts with
   | .ok _ => false

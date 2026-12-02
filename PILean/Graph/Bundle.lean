@@ -104,7 +104,7 @@ theorem walk_head (p : Point) (ms : List Move) : (walk p ms).head? = some p := b
 theorem walk_ne_nil (p : Point) (ms : List Move) : walk p ms ≠ [] := by
   cases ms <;> simp [walk]
 
-/-- A walk that ends by moving across to `x` and then to the height `y` ends at `(x, y)`. -/
+/-- A walk that ends with a move across to `x` and then to the height `y` ends at `(x, y)`. -/
 theorem walk_append_last (p : Point) (x y : Float) :
     ∀ ms : List Move, (walk p (ms ++ [.h x, .v y])).getLast? = some ⟨x, y⟩
   | [] => by simp [walk, Move.apply]
@@ -113,10 +113,11 @@ theorem walk_append_last (p : Point) (x y : Float) :
     rw [List.getLast?_cons, walk_append_last (m.apply p) x y ms]
     rfl
 
-/-- Two points of a walk in a row lie on one horizontal or vertical line. -/
+/-- The property that two points of a walk in a row lie on one horizontal or vertical line. -/
 def axisStep (a b : Point) : Prop := a.x = b.x ∨ a.y = b.y
 
-/-- Every two points in a row of the list lie on one horizontal or vertical line. -/
+/-- The property that every two points in a row of the list lie on one horizontal or vertical
+line. -/
 def AxisChain : List Point → Prop
   | a :: b :: rest => axisStep a b ∧ AxisChain (b :: rest)
   | _ => True
@@ -171,7 +172,7 @@ structure Leg where
   run : RunSpec
   deriving Inhabited
 
-/-- Whether a leg crosses its channel straight down or up, without a run. -/
+/-- True if a leg crosses its channel straight down or up, without a run. -/
 def Leg.straight (l : Leg) : Bool :=
   l.run.start.reach != l.run.finish.reach && l.run.start.x == l.run.finish.x
 
@@ -191,7 +192,7 @@ structure BundleInput where
   /-- For every valid edge, its chain of nodes from the upper end to the lower (empty for a
   self-loop). -/
   chains : Array (Array Nat)
-  /-- For every valid edge, whether it runs against the layers. -/
+  /-- For every valid edge, `true` if it runs against the layers. -/
   reversed : Array Bool
   /-- For every valid edge, its source and its target. -/
   ends : Array (Nat × Nat)
@@ -350,7 +351,7 @@ def routeCorners (pts : Array Point) : Array Corner :=
 
 /-- The radius of every corner of every route (`corners`, by route): concentric within a bundle
 and fitted to the segments, as the module docstring states. `room route i` is the length the
-first (`i = 0`) or last segment of a route may give to its corner. -/
+first (`i = 0`) or last segment of a route can give to its corner. -/
 def cornerRadii (st : BundleStyle) (routes : Array (Array Point)) (corners : Array (Array Corner))
     (room : Nat → Bool → Float) : Array (Array Float) := Id.run do
   -- the bundles: corners of one turn on one diagonal, in steps of `laneGap` from the innermost
@@ -442,7 +443,7 @@ structure BundleGeometry where
   arrowLength : Float
   /-- The half-width of an arrowhead. -/
   arrowHalfWidth : Float
-  /-- For every valid edge, whether it has an arrowhead. -/
+  /-- For every valid edge, `true` if it has an arrowhead. -/
   arrows : Array Bool
 
 /-- The routes of the edges (in the layers' frame, in the order of travel, simplified). Also the

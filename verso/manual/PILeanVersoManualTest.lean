@@ -91,7 +91,7 @@ run_meta do
 /-- The table of figures of this module's environment, with the page data. -/
 def table : SiteFigures := site_figures%
 
-/-- Whether `s`, its white space collapsed, contains `t` with its white space collapsed. -/
+/-- True if `s`, its white space collapsed, contains `t` with its white space collapsed. -/
 def hasWords (s t : String) : Bool :=
   let words := fun (x : String) => " ".intercalate ((x.split Char.isWhitespace).toList.map
     (·.toString) |>.filter (!·.isEmpty))
@@ -105,10 +105,10 @@ partial def filesBelow (dir : System.FilePath) (rel : String := "") : IO (Array 
     if ← e.path.isDir then out := out ++ (← filesBelow e.path r) else out := out.push r
   return out.qsort (· < ·)
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Whether `t` has an attribute that looks like an inline event handler (` on…=`). -/
+/-- True if `t` has an attribute that looks like an inline event handler (` on…=`). -/
 def hasHandler (t : String) : Bool := ((t.splitOn " on").drop 1).any fun rest =>
   let name := (rest.takeWhile Char.isAlpha).toString
   !name.isEmpty && (rest.drop name.length).startsWith "="

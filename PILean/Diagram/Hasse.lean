@@ -59,7 +59,7 @@ def maxElements : Nat := 128
 /-- The strict relation: `le i j` and `i ≠ j`. -/
 def lt (P : FinPoset) (i j : Fin P.n) : Bool := P.le i j && i != j
 
-/-- Whether `j` covers `i`: `i < j` and no `k` has `i < k < j`. -/
+/-- True if `j` covers `i`: `i < j` and no `k` has `i < k < j`. -/
 def covers (P : FinPoset) (i j : Fin P.n) : Bool :=
   P.lt i j && !(List.finRange P.n).any fun k => P.lt i k && P.lt k j
 
@@ -67,7 +67,7 @@ def covers (P : FinPoset) (i j : Fin P.n) : Bool :=
 def coverPairs (P : FinPoset) : List (Nat × Nat) :=
   Graph.relationPairs (List.finRange P.n) P.covers
 
-/-- The relation is a partial order: reflexive, antisymmetric and transitive. -/
+/-- The property that the relation is a partial order: reflexive, antisymmetric and transitive. -/
 structure IsPartialOrder (P : FinPoset) : Prop where
   /-- Every element is below itself. -/
   refl : ∀ i, P.le i i = true
@@ -146,8 +146,8 @@ theorem mem_coverPairs (P : FinPoset) (i j : Nat) :
 /-- The diagram at the layout `L`. -/
 def draw (P : FinPoset) (L : Layout) : Diagram := P.toFinGraph.draw L
 
-/-- The diagram draws the order faithfully at `L`. That is, it draws the graph of the covering
-relation faithfully (`FinGraph.Faithful`). Thus:
+/-- The property that the diagram draws the order faithfully at `L`. That is, it draws the graph of
+the covering relation faithfully (`FinGraph.Faithful`). Thus:
 
 * Its edges are exactly `coverPairs` (`toFinGraph_edgePairs`), in order.
 * Its vertex dots are `0, …, n - 1`, in accent 1 exactly for the marked elements.

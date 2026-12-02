@@ -84,23 +84,24 @@ def awkward : Source :=
 /-- A small figure, written as SVG and PNG by the gallery's code paths. -/
 def figure : Plot.Figure := { PILeanTest.Examples.functions with width := 240, height := 160 }
 
-/-- Whether a result is a value. -/
+/-- True if a result is a value. -/
 def isOk {α ε : Type} (r : Except ε α) : Bool := match r with | .ok _ => true | .error _ => false
 
 /-- The value of a result, or a default. -/
 def okOr {α ε : Type} (r : Except ε α) (d : α) : α := match r with | .ok v => v | .error _ => d
 
-/-- Whether reading gives exactly `s`. -/
+/-- True if reading gives exactly `s`. -/
 def readsAs (d : ByteArray) (s : Source) : Bool :=
   match Source.read? d with | .ok r => r == s | .error _ => false
 
-/-- Whether reading fails. -/
+/-- True if reading fails. -/
 def readFails (d : ByteArray) : Bool := !isOk (Source.read? d)
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Reading a prefix of the file either gives a value or an error (the result is forced). -/
+/-- True if the read of each prefix of the file gives a value or an error (the result is
+forced). -/
 def prefixesClean (d : ByteArray) : Bool :=
   (List.range (d.size / 7 + 1)).all fun k =>
     match Source.read? (d.extract 0 (k * 7)) with | .ok _ => true | .error _ => true
@@ -266,7 +267,7 @@ def gifChecks : Array (String × Bool) :=
         "module=m\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\n")),
     ("gif: truncated copies are values or errors", prefixesClean out)]
 
-/-- Whether every element of `xs` is `none`-free (used to force a list). -/
+/-- True if every element of `xs` is `none`-free (used to force a list). -/
 def allOk (xs : List Bool) : Bool := xs.all id
 
 /-- The validation, the link rule, the escaping and the size cap. -/

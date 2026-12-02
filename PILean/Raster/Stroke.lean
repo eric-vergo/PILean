@@ -60,7 +60,7 @@ structure Stroke where
   cap : Cap := .butt
   /-- The joins. -/
   join : Join := .miter
-  /-- The miter limit: the most the miter length may be, in widths (SVG's default, 4). -/
+  /-- The miter limit: the most the miter length can be, in widths (SVG's default, 4). -/
   miterLimit : Float := 4
   /-- The dash pattern (empty: solid). -/
   dash : Array Float := #[]
@@ -73,7 +73,7 @@ structure Stroke where
 /-- The nearest pixel center of a coordinate (`⌊v⌋ + ½`). -/
 def crisp (v : Float) : Float := v.floor + 0.5
 
-/-- The most polygon points a stroke may produce. -/
+/-- The most polygon points a stroke can produce. -/
 def maxStrokePoints : Nat := 4000000
 
 /-- Twice the signed area of a polygon. -/
@@ -103,7 +103,7 @@ def disc (c : Point) (r tol : Float) : Array Point := Id.run do
     let t := a * i.toFloat
     ⟨c.x + r * Float.cos t, c.y + r * Float.sin t⟩
 
-/-- The sector of the disc of radius `r` about `c` from angle `a0` sweeping `sweep` radians
+/-- The sector of the disc of radius `r` about `c` from angle `a0` through `sweep` radians
 (positive or negative). It is a polygon from the center, within `tol` of the arc and with the
 sector's area. -/
 def sector (c : Point) (r a0 sweep tol : Float) : Array Point := Id.run do
@@ -212,7 +212,7 @@ def polylinePieces (st : Stroke) (pts : Array Point) (closed : Bool) : Array (Ar
       out := out.push (orient (sector q hw (angleOf ⟨u.y, -u.x⟩) pi st.tolerance))
   return out
 
-/-- A polyline cut by a dash pattern starting `offset` into it: the pieces drawn, open. An
+/-- A polyline cut by a dash pattern that starts `offset` into it: the pieces drawn, open. An
 empty, negative or all-zero pattern draws the whole polyline. -/
 def dashPolyline (pts : Array Point) (closed : Bool) (pattern : Array Float) (offset : Float) :
     Array (Array Point) := Id.run do

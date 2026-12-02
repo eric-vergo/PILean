@@ -129,7 +129,7 @@ structure WebOptions where
   label : String := "#334155"
   /-- The radius of the corners of a rounded node. -/
   radius : Float := 5
-  /-- Whether the clusters' titles stand at the bottom of their boxes (a layout mirrored upside
+  /-- True if the clusters' titles stand at the bottom of their boxes (a layout mirrored upside
   down has its room for them there). -/
   titlesBelow : Bool := false
   deriving Inhabited

@@ -62,7 +62,7 @@ def crcStep (c : UInt32) (b : UInt8) : UInt32 :=
   let x := c ^^^ b.toUInt32
   crcTable[x.toUInt8.toNat]'(by have := x.toUInt8.toNat_lt; omega) ^^^ (c >>> 8)
 
-/-- The register after feeding `data` (without the initial and final complement). `crc32` starts it
+/-- The register after it takes `data` (without the initial and final complement). `crc32` starts it
 at all ones. Streaming code can continue from a returned value. -/
 def crcUpdate (c : UInt32) (data : ByteArray) : UInt32 := data.foldl crcStep c
 

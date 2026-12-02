@@ -23,7 +23,7 @@ namespace PILeanTest.Tools
 
 open PILean PILean.Trust PILeanTest.Bounds
 
-/-- Whether a tool's output has no `unsafeChar` other than the line feeds that end its lines. -/
+/-- True if a tool's output has no `unsafeChar` other than the line feeds that end its lines. -/
 def clean (s : String) : Bool := s.all fun c => c == '\n' || !unsafeChar c
 
 /-- Runs a tool with a CPU limit of 20 s and a watchdog of 10 s. -/

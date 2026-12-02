@@ -152,8 +152,8 @@ example : collatzSteps 500 27 = 111 ∧ collatzData.take 3 = [(1, 0), (2, 1), (3
 /-- The divisors of 24. -/
 def divisors24 : List Nat := [1, 2, 3, 4, 6, 8, 12, 24]
 
-/-- `b` covers `a` in divisibility: `a` is a proper divisor of `b` with no divisor of 24 strictly
-between them. -/
+/-- True if `b` covers `a` in divisibility: `a` is a proper divisor of `b` with no divisor of 24
+strictly between them. -/
 def covers (a b : Nat) : Bool :=
   a < b && b % a == 0 &&
     divisors24.all fun c => !(a < c && c < b && c % a == 0 && b % c == 0)

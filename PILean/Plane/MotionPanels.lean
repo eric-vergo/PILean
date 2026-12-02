@@ -16,13 +16,14 @@ title and the description are those of the picture.
 * **One timeline.** All panels have the same number of keys.
   * Step `j` of the picture is idle when step `j` of each panel is idle. If not, it takes the
     duration of the longest kind of move that a panel makes in it. Or it takes the own duration
-    of the picture for the step (`MotionPanels.timing`). A panel without moves in a step is idle while
-    the others move. The step of a panel does not set a duration or an easing of its own.
+    of the picture for the step (`MotionPanels.timing`). A panel without moves in a step is idle
+    while the others move. The step of a panel does not set a duration or an easing of its own.
   * A morph sampled in one panel (`Motion.between`) divides the step for each panel at the same
     times (`sampledSegments`). The turns of the other panels then follow their eased motion
     piecewise linearly there, as in a single motion.
   * Each panel can have fades in part of a step or of a rest. These fades cut that step or rest
-    for each panel, at the ends of their windows (`divideSegments`). Each part of a step is eased as that part of the step is.
+    for each panel, at the ends of their windows (`divideSegments`). Each part of a step is eased as
+    that part of the step is.
   * The rest of a key, and the flag that tells if it is a still, are those of the picture
     (`MotionPanels.keyOptions`). The fades belong to the keys of the panels.
   * Panels can sample one step in different numbers of intervals. Then the step is sampled in
@@ -239,7 +240,7 @@ def keyCount : Nat := ((P.panels[0]?).map (·.motion.keys.size)).getD 0
 /-- The number of steps of the picture: one fewer than its keys. -/
 def stepCount : Nat := P.keyCount - 1
 
-/-- The picture is well formed. That is:
+/-- The property that the picture is well formed. That is:
 
 * The picture has a panel.
 * Each panel has the number of keys of the picture and one step fewer. It has the options of no
@@ -262,7 +263,7 @@ instance : Decidable P.WellFormed := inferInstanceAs (Decidable (_ ∧ _ ∧ _ �
 /-- The options of key `k` of the picture (`MotionKey`, or the defaults when it gives none). -/
 def keyOption (k : Nat) : MotionKey := P.keyOptions.getD k {}
 
-/-- Whether key `k` of the picture is a still. -/
+/-- True if key `k` of the picture is a still. -/
 def isStill (k : Nat) : Bool := (P.keyOption k).still
 
 /-- The keys of the picture that are stills, in order. -/
@@ -366,9 +367,9 @@ structure PanelPlace where
   titleAt : Point
   /-- The size of the title in pixels. -/
   titleSize : Float
-  /-- Whether the title fits the panel's width at its size. -/
+  /-- True if the title fits the panel's width at its size. -/
   titleFits : Bool
-  /-- Whether the content fits the panel at its scale. -/
+  /-- True if the content fits the panel at its scale. -/
   fits : Bool
   deriving Inhabited
 
@@ -415,7 +416,7 @@ private def heightAt (rs : Array Reach) (s pad : Float) : Float :=
   2 * pad + rs.foldl (fun a r => max a (s * r.at_.y - r.off.y0)) (-1e300) +
     rs.foldl (fun a r => max a (r.off.y1 - s * r.at_.y)) (-1e300)
 
-/-- Whether the reaches fit across a page `w` wide at the scale `s` inside `pad`. -/
+/-- True if the reaches fit across a page `w` wide at the scale `s` inside `pad`. -/
 private def fitsAt (rs : Array Reach) (s w pad : Float) : Bool :=
   let (lo, hi) := originRange rs s w pad 1 (·.at_.x) (·.off.x0) (·.off.x1)
   lo ≤ hi + 1e-6
@@ -493,8 +494,8 @@ private def besideWidths (avail : Float) : Array Float :=
 
 * The width of each panel: `besideWidths`, or the whole width when stacked.
 * The scale of each panel: each scale fitted to the width of its panel (`Frame.fit`). The fit
-  uses the reaches of its keys and of what its turns sweep. Under `common`, it is the smallest of them for
-  all panels.
+  uses the reaches of its keys and of what its turns sweep. Under `common`, it is the smallest of
+  them for all panels.
 * Side by side, each panel is as tall as the tallest panel must be at its scale, with its content
   centered in it.
 * Stacked, each panel is as tall as it must be.
@@ -634,9 +635,9 @@ namespace MotionPanels
 variable (P : MotionPanels)
 
 /-- The fades of the motion `m` of a panel (its keys `K`) in part of a step or of a rest. They are
-on the shared timeline (`Motion.fadesOn`). This excludes those in a step that the picture samples for a
-morph (`samples`, in any panel). The parts of such a step are the samples, not eased parts. Thus a
-fade in it runs through the whole step, and `figureProblems` makes its window an error. -/
+on the shared timeline (`Motion.fadesOn`). This excludes those in a step that the picture samples
+for a morph (`samples`, in any panel). The parts of such a step are the samples, not eased parts.
+Thus a fade in it runs through the whole step, and `figureProblems` makes its window an error. -/
 def panelFades (samples : Array Nat) (m : Motion) (K : MotionKeys) : MotionFades :=
   let F := m.fadesOn K P.baseTimeline
   { F with steps := F.steps.mapIdx fun j xs => if samples.getD j 1 > 1 then #[] else xs }
@@ -792,7 +793,7 @@ in it (the panel, the actor, the move). -/
 structure _root_.PILean.Plane.PanelStepRow where
   /-- The step. -/
   step : Nat
-  /-- Whether something moves in it. -/
+  /-- Its kind: `move` if something moves in it, or else `idle`. -/
   kind : StepKind
   /-- Its duration in seconds. -/
   duration : Rat
@@ -1085,7 +1086,7 @@ def checkMessages : Array String :=
     | .error => p.message
     | .note => s!"note: {p.message}"
 
-/-- Whether the problems stop the rendering of the picture. This is true for an error under
+/-- True if the problems stop the rendering of the picture. This is true for an error under
 `CheckLevel.fail` (the default). At each level, it is also true for a picture that is not well
 formed (`MotionPanels.WellFormed`). It is also true for a segment of the shared timeline divided
 unsoundly (`unsound`, a fault of the writer). -/
@@ -1171,7 +1172,7 @@ variable (P : MotionPanels)
 /-- The messages of the picture's problems (`MotionPanelsReport.checkMessages`). -/
 def checkMessages : Array String := P.report.checkMessages
 
-/-- Whether the picture's problems stop it (`MotionPanelsReport.problemsFail`). -/
+/-- True if the picture's problems stop it (`MotionPanelsReport.problemsFail`). -/
 def problemsFail : Bool := P.report.problemsFail
 
 /-- The picture's animated SVG, or the messages of the errors that stop it

@@ -61,7 +61,7 @@ structure WrapperArgs where
   checkDir : Option System.FilePath := none
   /-- `--strict-figures`. -/
   strict : Bool := false
-  /-- Whether the figures' pages show highlighted source (`--figure-code highlight`, the
+  /-- True if the figures' pages show highlighted source (`--figure-code highlight`, the
   default) or signatures only (`--figure-code signatures`, which runs no `lake build`). -/
   highlight : Bool := true
   /-- The arguments left for the generator. -/
@@ -192,7 +192,7 @@ structure PageBlocks where
   as an explorer (whose page then carries the explorers' script and stylesheet). -/
   page : String → Bool → Doc.Block Manual
 
-/-- Whether a block is, or holds, the block named `n`. -/
+/-- True if a block is, or holds, the block named `n`. -/
 partial def hasBlock (n : Name) : Doc.Block Manual → Bool
   | .other b cs => b.name == n || cs.any (hasBlock n)
   | .concat bs | .blockquote bs => bs.any (hasBlock n)

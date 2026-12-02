@@ -46,9 +46,9 @@ def Diagram.strands (d : Diagram) : List (Nat × QPoint × QPoint) :=
     | _, _ => none
 
 /-- The pairs of strands that cross, read from their ends. Take strands `(a, p, q)` and
-`(b, p', q')` that go from a top line to a bottom line. They cross exactly when two conditions are true.
-The top end of `a` is to the left of the top end of `b`. The bottom end of `a` is to the right of
-the bottom end of `b`.
+`(b, p', q')` that go from a top line to a bottom line. They cross exactly when two conditions are
+true. The top end of `a` is to the left of the top end of `b`. The bottom end of `a` is to the right
+of the bottom end of `b`.
 Each crossing pair `(a, b)` is listed one time, in the order of the strands. In it, `a` is the
 strand whose top end is on the left. -/
 def crossingPairs (ss : List (Nat × QPoint × QPoint)) : List (Nat × Nat) :=
@@ -70,7 +70,8 @@ def n (σ : FinPerm) : Nat := σ.values.length
 /-- The value at `i` (0 outside). -/
 def apply (σ : FinPerm) (i : Nat) : Nat := σ.values.getD i 0
 
-/-- Whether the values are a permutation of `0, …, n - 1`: each value occurs exactly one time. -/
+/-- The property that the values are a permutation of `0, …, n - 1`: each value occurs exactly one
+time. -/
 def IsPerm (σ : FinPerm) : Prop :=
   (List.range σ.n).all (fun k => σ.values.count k == 1) = true
 
@@ -115,7 +116,7 @@ def oneLine (σ : FinPerm) : Diagram where
 def oneLineEntries (σ : FinPerm) : List ((Nat × Nat) × String) :=
   (List.range σ.n).map fun i => ((0, i), σ.text (σ.apply i))
 
-/-- The one-line diagram is faithful. That is:
+/-- The property that the one-line diagram is faithful. That is:
 
 * Its entries are the values, in order.
 * Its texts are exactly those entries, with value `σ i` at `(i, 0)`.
@@ -158,7 +159,7 @@ def twoLineEntries (σ : FinPerm) : List ((Nat × Nat) × String) :=
   (List.range σ.n).map (fun i => ((0, i), σ.text i)) ++
     (List.range σ.n).map (fun i => ((1, i), σ.text (σ.apply i)))
 
-/-- The two-line diagram is faithful. That is:
+/-- The property that the two-line diagram is faithful. That is:
 
 * Its entries are the arguments and then their values.
 * Its texts are exactly those, with argument `i` at `(i, 1)` and `σ i` below it at `(i, 0)`.
@@ -210,7 +211,7 @@ def matrix (σ : FinPerm) : Diagram where
   marks := σ.matrixGrid ++ σ.matrixDots
   width := 28 * σ.n.toFloat + 24
 
-/-- The matrix is faithful. That is:
+/-- The property that the matrix is faithful. That is:
 
 * Its marked cells are `(i, σ i)`, in the order of `i`, each a dot at the center of its cell.
 * Its marks of cells are exactly `matrixDots`, and its decorations are exactly the grid
@@ -273,8 +274,8 @@ def cycleLayout (σ : FinPerm) : Layout :=
 /-- The cycle diagram: the functional graph at the cycle layout. -/
 def cycles (σ : FinPerm) : Diagram := σ.toFinGraph.draw σ.cycleLayout
 
-/-- The cycle diagram is faithful: it is the functional graph's diagram, faithful at the cycle
-layout (`FinGraph.Faithful`). -/
+/-- The property that the cycle diagram is faithful: it is the functional graph's diagram,
+faithful at the cycle layout (`FinGraph.Faithful`). -/
 def FaithfulCycles (σ : FinPerm) (d : Diagram) : Prop := σ.toFinGraph.Faithful σ.cycleLayout d
 
 instance (σ : FinPerm) (d : Diagram) : Decidable (σ.FaithfulCycles d) :=
@@ -324,7 +325,7 @@ def wiring (σ : FinPerm) : Diagram where
   marks := σ.wiringLines ++ σ.strandMarks ++ σ.wiringLabels
   width := 40 * σ.n.toFloat + 24
 
-/-- The wiring diagram is faithful. That is:
+/-- The property that the wiring diagram is faithful. That is:
 
 * Its strands are `strand 0, …, strand (n - 1)`, in order.
 * Its texts are the positions `1, …, n` above the top line and below the bottom line.
@@ -369,7 +370,7 @@ theorem wiring_crossings (σ : FinPerm) : crossingPairs σ.wiring.strands = σ.i
   simp only [crossingPairs, inversions, strand, List.flatMap_map, List.filterMap_map,
     Function.comp_def, Rat.natCast_lt_natCast]
 
-/-- Whether the permutation is in the cap of the figures (`maxSize`). -/
+/-- True if the permutation is in the cap of the figures (`maxSize`). -/
 def small (σ : FinPerm) : Bool := σ.values.length ≤ maxSize
 
 /-- The figure of one of the drawings `draw` (`oneLine`, `twoLine`, `matrix`, `cycles`,

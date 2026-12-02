@@ -87,7 +87,7 @@ structure SiteOptions where
   inlineLimit : Nat := 2000000
   /-- Where the links to Lean declarations lead (`--figure-lean-links`). -/
   leanLinks : LeanLinks := .ideil
-  /-- Whether motions that were not checked strictly are rendered (`--figure-allow-unchecked`,
+  /-- True if motions that were not checked strictly are rendered (`--figure-allow-unchecked`,
   for drafts; `PILean.Trust.BuildOptions.allowUnchecked`). Off by default: a motion built at a check
   level other than `fail`, or with errors left, fails the site's build. -/
   allowUnchecked : Bool := false
@@ -98,9 +98,9 @@ as an explorer (`figure_explorer`). -/
 structure FigureUse where
   /-- The figure's declaration. -/
   decl : String
-  /-- Whether a page puts the picture inline. -/
+  /-- True if a page puts the picture inline. -/
   inline : Bool := false
-  /-- Whether a page shows it as an explorer. -/
+  /-- True if a page shows it as an explorer. -/
   explorer : Bool := false
   /-- The theorem the use's caption names (`links :=`), by full name. -/
   proves : Option String := none
@@ -109,7 +109,7 @@ deriving Inhabited, Repr, BEq
 /-- A plain use of a figure, as a picture file. -/
 instance : Coe String FigureUse := ⟨fun d => { decl := d }⟩
 
-/-- Whether `s` is empty, or relative path components of `nameChar` characters each followed by
+/-- True if `s` is empty, or relative path components of `nameChar` characters each followed by
 `/`. -/
 def validPrefix (s : String) : Bool :=
   s.isEmpty || (s.endsWith "/" && safePath (s.dropEnd 1).toString)

@@ -19,7 +19,7 @@ namespace PILeanTest.Graphs
 
 open PILean PILean.Graph
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The next state and a 31-bit number from a linear congruential generator (Knuth's MMIX
@@ -66,7 +66,7 @@ def moduleGraph (seed n : Nat) (near : Nat := 30) (far : Bool := true) : Graph :
     if a < b then edges := edges.push { src := perm.getD a 0, dst := perm.getD b 0 }
   return { nodes := (Array.range n).map fun v => { label := s!"Mod{v}" }, edges }
 
-/-- Whether every number of the layout is finite. -/
+/-- True if every number of the layout is finite. -/
 def finite (l : Layout) : Bool :=
   let ok := fun (x : Float) => !x.isNaN && !x.isInf
   let okBox := fun (b : Box) => ok b.x0 && ok b.y0 && ok b.x1 && ok b.y1
@@ -75,23 +75,23 @@ def finite (l : Layout) : Bool :=
     l.edges.all fun e => okPath e.path && e.points.all (fun q => ok q.x && ok q.y) &&
       (e.head.all okPath) && (e.label.all (okBox ·.box))
 
-/-- Whether two boxes overlap (share area). -/
+/-- True if two boxes overlap (share area). -/
 def overlap (a b : Box) : Bool := a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
-/-- Whether no two node boxes overlap. -/
+/-- True if no two node boxes overlap. -/
 def disjoint (l : Layout) : Bool :=
   (List.range l.nodes.size).all fun i => (List.range i).all fun j =>
     match l.nodes[i]?, l.nodes[j]? with
     | some a, some b => !overlap a.box b.box
     | _, _ => true
 
-/-- Whether a point lies on the boundary of a box (within a pixel). -/
+/-- True if a point lies on the boundary of a box (within a pixel). -/
 def onBoundary (b : Box) (p : Point) : Bool :=
   let near := fun (u v : Float) => (u - v).abs ≤ 1
   (near p.x b.x0 || near p.x b.x1 || near p.y b.y0 || near p.y b.y1) &&
     p.x ≥ b.x0 - 1 && p.x ≤ b.x1 + 1 && p.y ≥ b.y0 - 1 && p.y ≤ b.y1 + 1
 
-/-- Whether every routed edge (other than loops) starts on its source's box and ends on its
+/-- True if every routed edge (other than loops) starts on its source's box and ends on its
 target's (a point of the route list; the arrowhead's tip is where the route ends). -/
 def endsOnBoxes (l : Layout) : Bool :=
   l.edges.all fun e =>

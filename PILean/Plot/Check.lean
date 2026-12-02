@@ -46,7 +46,7 @@ inductive ProblemKind where
   | noYLabel
   /-- Several series, not all of them named. -/
   | unnamedSeries
-  /-- A color would come out other than its dark twin's in the dark theme of a page that shows
+  /-- A color comes out other than its dark twin's in the dark theme of a page that shows
   the plot inline. -/
   | darkThemeClash
   deriving BEq, Inhabited, Repr

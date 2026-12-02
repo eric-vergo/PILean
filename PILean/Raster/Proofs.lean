@@ -19,7 +19,7 @@ import PILean.Raster.Canvas
   the clip mask's value. This factor is 0 when `m = 0`. The statement is about that expression, not
   about `fillSpans` as a whole.
 
-Each statement with hypotheses has an example showing that they can be met. What is tested and
+Each statement with hypotheses has an example that shows that they can be met. What is tested and
 not proved:
 the coverage values themselves (against known areas), strokes, paints and compositing.
 -/

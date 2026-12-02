@@ -22,8 +22,9 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
   they look like one marker.
 * `undecidedIncidence`: a point is at most `incidenceTolerance` from the strokes of an element. A
   reader cannot see if the point is on the element, or on which side. The problem is reported
-  only when the point records no incidence relative to that element. `Item.incident` records an incidence, and names the element
-  by its title. `Plane.Exact.pointNearDisk` decides it exactly and records it. A point at a
+  only when the point records no incidence relative to that element. `Item.incident` records an
+  incidence, and names the element by its title. `Plane.Exact.pointNearDisk` decides it exactly and
+  records it. A point at a
   defining point of the element is not reported. Defining points are the end of a segment, a
   vertex, and the end of an arc.
 * `unknownIncidenceTarget`: a point records an incidence relative to a title that no element
@@ -190,7 +191,7 @@ def distToSegment (q a b : Point) : Float :=
     let t := max 0 (min 1 (((q.x - a.x) * d.x + (q.y - a.y) * d.y) / n))
     (q - (a + t * d)).norm
 
-/-- Whether the segment from `a` to `b` meets the box (Liang and Barsky on `t ∈ [0, 1]`). -/
+/-- True if the segment from `a` to `b` meets the box (Liang and Barsky on `t ∈ [0, 1]`). -/
 def segmentMeetsBox (a b : Point) (box : Box) : Bool := Id.run do
   let d := b - a
   let mut t0 : Float := 0
@@ -204,7 +205,7 @@ def segmentMeetsBox (a b : Point) (box : Box) : Bool := Id.run do
       if p < 0 then t0 := max t0 t else t1 := min t1 t
   return t0 ≤ t1
 
-/-- Whether two boxes overlap by more than `tol` both across and down. -/
+/-- True if two boxes overlap by more than `tol` both across and down. -/
 def boxesOverlap (a b : Box) (tol : Float) : Bool :=
   min a.x1 b.x1 - max a.x0 b.x0 > tol && min a.y1 b.y1 - max a.y0 b.y0 > tol
 
@@ -282,14 +283,14 @@ def Leaf.name (lf : Leaf) (i : Nat) : String :=
 def distToSegments (q : Point) (segs : Array (Point × Point)) : Float :=
   segs.foldl (fun m (a, b) => min m (distToSegment q a b)) 1e300
 
-/-- Whether a label box meets an element or marker: a stroke through the box, or a marker disc
+/-- True if a label box meets an element or marker: a stroke through the box, or a marker disc
 that reaches into it. -/
 def boxMeets (box : Box) (segs : Array (Point × Point)) (marker : Option (Point × Float)) :
     Bool :=
   segs.any (fun (a, b) => segmentMeetsBox a b box) ||
     (marker.any fun (c, r) => distToBox c box < r)
 
-/-- Whether a label at page point `q` is attached to an element. That is, the element is a marker
+/-- True if a label at page point `q` is attached to an element. That is, the element is a marker
 centered at most `tol` from `q`, and the label names the point. A label is attached to no stroke.
 Thus it must keep clear of the segments and curves through its point. -/
 def attachedTo (q : Point) (marker : Option (Point × Float)) (tol : Float) : Bool :=
@@ -297,7 +298,7 @@ def attachedTo (q : Point) (marker : Option (Point × Float)) (tol : Float) : Bo
 
 /-! ### The checks -/
 
-/-- Whether the page point `q` is inside a closed polyline (even-odd). -/
+/-- True if the page point `q` is inside a closed polyline (even-odd). -/
 def insidePolyline (q : Point) (pl : Polyline) : Bool := Id.run do
   let ps := pl.points
   let mut inside := false
@@ -309,11 +310,11 @@ def insidePolyline (q : Point) (pl : Polyline) : Bool := Id.run do
       if q.x < x then inside := !inside
   return inside
 
-/-- Whether the page point `q` is inside a set of closed polylines (even-odd over all of them). -/
+/-- True if the page point `q` is inside a set of closed polylines (even-odd over all of them). -/
 def insidePolylines (q : Point) (pls : Array Polyline) : Bool :=
   pls.foldl (fun b pl => if insidePolyline q pl then !b else b) false
 
-/-- Whether an element encloses a region whose inside and outside a point can be on. These are a
+/-- True if an element encloses a region whose inside and outside a point can be on. These are a
 circle, a disk, a sector, a polygon or a region of disks. -/
 def Geom.encloses : Geom → Bool
   | .circle .. | .disk .. | .sector .. | .polygon .. | .disks .. => true
@@ -350,7 +351,7 @@ def checkedStyles (st : Style) : Array (String × Style) :=
     { st with background := Style.dark.background, plane := st.plane.withColoursOf PlaneStyle.dark }
   #[("its style", st)] ++ (if twin then #[("the dark twin", dark)] else #[])
 
-/-- Whether a look's own numbers (stroke width, size, tint opacity, dashes) are finite. -/
+/-- True if a look's own numbers (stroke width, size, tint opacity, dashes) are finite. -/
 def Look.finite (l : Look) : Bool :=
   l.width.all Float.isFinite && l.size.all Float.isFinite && l.fillOpacity.all Float.isFinite &&
     l.weight.all Float.isFinite && l.dash.all Float.isFinite
@@ -536,7 +537,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
 
 /-! ### Automatic placement of labels -/
 
-/-- Whether an element is a label placed `auto` or `across`. -/
+/-- True if an element is a label placed `auto` or `across`. -/
 def Leaf.isAuto (lf : Leaf) : Bool :=
   match lf.geom with
   | .label _ _ .auto _ | .label _ _ (.across _) _ => true
@@ -618,8 +619,8 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
 
 /-- The figure with each automatic label given a side and an offset (see `chooseAutoPlacements`).
 They are chosen in the frame of the figure, and chosen again in the frame of the result. This is
-because the box of a label changes the scale of the frame. The result is the figure itself when it has no
-automatic label. -/
+because the box of a label changes the scale of the frame. The result is the figure itself when it
+has no automatic label. -/
 def Figure.autoPlaced (fig : Figure) (o : CheckOptions := {}) : Figure :=
   if fig.leaves.all (!·.isAuto) then fig
   else

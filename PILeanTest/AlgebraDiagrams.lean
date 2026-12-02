@@ -102,8 +102,8 @@ def exactMaps : FinMaps where
   card := #[1, 2, 4, 2, 1]
   fn := #[#[0], #[0, 2], reduction 4 2, #[0, 0]]
 
-/-- The image of each map is the kernel of the next: on these tables, the elements sent to `0`
-by arrow `k + 1` are exactly the values of arrow `k`. -/
+/-- True if the image of each map is the kernel of the next: on these tables, the elements sent to
+`0` by arrow `k + 1` are exactly the values of arrow `k`. -/
 def exactAt (R : FinMaps) (k : Nat) : Bool :=
   let f := R.fn.getD k #[]
   let g := R.fn.getD (k + 1) #[]

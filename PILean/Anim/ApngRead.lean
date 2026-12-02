@@ -61,7 +61,7 @@ structure ReadState where
   pending : Option FrameCtl := none
   /-- The concatenated `IDAT` or `fdAT` payloads of that frame. -/
   pdata : ByteArray := ByteArray.empty
-  /-- Whether `IDAT` is before (0), in (1) or after (2) its run of chunks. -/
+  /-- The place of `IDAT` relative to its run of chunks: before (0), in (1) or after (2). -/
   idat : Nat := 0
   /-- The composed frames. -/
   comp : Composer := { w := 0, h := 0, canvas := ByteArray.empty }

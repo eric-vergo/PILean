@@ -43,7 +43,7 @@ cluster's sides as nodes of the layered graph:
   exactly when it belongs to the cluster. Also, the sides of two clusters that share a layer are in
   one order: boxes nest or are apart.
 
-Work: `O(Σ span)` border nodes (at most the clusters times the layers), and per layer
+The work is `O(Σ span)` border nodes (at most the clusters times the layers), and per layer
 `O(k log k · d)` for `k` nodes and clusters nested `d` deep.
 
 ## References
@@ -114,10 +114,10 @@ def path (t : ClusterTree) (c : Option Nat) : Array Nat := Id.run do
       cur := t.parent.getD x none
   return out.reverse
 
-/-- Whether cluster `a` is `c` or holds `c` (through parents). -/
+/-- True if cluster `a` is `c` or holds `c` (through parents). -/
 def holds (t : ClusterTree) (a c : Nat) : Bool := (t.path (some c)).contains a
 
-/-- Whether the cluster `a` holds a node of cluster `c` (`none`: in no cluster). -/
+/-- True if the cluster `a` holds a node of cluster `c` (`none`: in no cluster). -/
 def holdsOpt (t : ClusterTree) (a : Nat) (c : Option Nat) : Bool :=
   match c with
   | none => false
@@ -399,8 +399,8 @@ def clusterSweep (t : ClusterTree) (bs : Borders) (inside : Array (Array Nat))
   return (order, pos, rank)
 
 /-- The order of the nodes inside the layers under the cluster rules, and its crossings. Border
-edges are included, each counting `sideWeight` times. It starts from an order `start` of the real
-and dummy nodes (the border nodes are placed by the rules). These steps give the order:
+edges are included, each of them counted `sideWeight` times. It starts from an order `start` of the
+real and dummy nodes (the border nodes are placed by the rules). These steps give the order:
 
 1. The start is arranged.
 2. At most `sweeps` rounds of `clusterSweep` run, down on even rounds and up on odd ones, and they

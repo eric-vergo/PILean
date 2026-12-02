@@ -81,7 +81,7 @@ def bruteTotal (order : Array (Array Nat)) (down : Array (Array Nat)) : Nat := I
     total := total + crossingPairs edges
   return total
 
-/-- Whether `b` holds the same elements as `a`, each as often. -/
+/-- True if `b` holds the same elements as `a`, each as often. -/
 def samePerm (a b : Array Nat) : Bool :=
   a.size == b.size && (a.qsort (· < ·)) == (b.qsort (· < ·))
 
@@ -90,8 +90,8 @@ def sortedDraws (s : UInt64) (n bound : Nat) : Array Nat × UInt64 :=
   let (xs, s) := draws s n bound
   (xs.qsort (· < ·), s)
 
-/-- `crossBothWays` against a count of every pair, on `cases` generated pairs of neighbour
-positions. -/
+/-- True if `crossBothWays` agrees with a count of every pair, on `cases` generated pairs of
+neighbour positions. -/
 def crossBothWaysOk (cases : Nat) : Bool := Id.run do
   let mut s : UInt64 := 12345
   let mut ok := true
@@ -120,9 +120,9 @@ def instanceOf (seed : Nat) (three : Bool) :
   let (mid, _) := shuffle (order.getD 1 #[]) (seed.toUInt64 + 5)
   (order.setIfInBounds 1 mid, up, down)
 
-/-- What `siftLayer` does on the middle layer of the instance `seed`: whether it returns a
-permutation, never more crossings than it was given, no change when it reports none better, and
-fewer crossings when it reports a better one. -/
+/-- True if `siftLayer` does what it must on the middle layer of the instance `seed`. That is, it
+returns a permutation, never more crossings than it was given, no change when it reports none
+better, and fewer crossings when it reports a better one. -/
 def siftOk (seed : Nat) (three : Bool) : Bool :=
   let (order, up, down) := instanceOf seed three
   let size := order.foldl (fun s l => s + l.size) 0
@@ -136,7 +136,7 @@ def siftOk (seed : Nat) (three : Bool) : Bool :=
   samePerm r (order.getD 1 #[]) && now ≤ before && (better || r == order.getD 1 #[]) &&
     (!better || now < before)
 
-/-- Whether `orderLayers` and `initialLayersSeeded` hold on the layered graph `seed`: every node
+/-- True if `orderLayers` and `initialLayersSeeded` hold on the layered graph `seed`: every node
 once in its own layer, a permutation per layer, and the same on a second call. -/
 def orderOk (seed : Nat) : Bool :=
   let sizes := #[2 + seed % 4, 3 + seed % 5, 3 + seed % 3, 2 + seed % 4]
@@ -152,14 +152,14 @@ def orderOk (seed : Nat) : Bool :=
     -- the crossings of the result are those of the best of the plain starts
     bruteTotal ordered down ≤ bruteTotal (initialLayers layerAll up down) down
 
-/-- Whether a layout lists a box for every node of `g`, of the size of `nodeSize`. -/
+/-- True if a layout lists a box for every node of `g`, of the size of `nodeSize`. -/
 def boxesOfSize (g : Graph) (l : Layout) : Bool :=
   l.nodes.size == g.nodes.size && (Array.range g.nodes.size).all fun i =>
     let (w, h) := nodeSize {} {} (g.nodes.getD i default)
     let b := (l.nodes.getD i default).box
     (b.width - w).abs < 1e-6 && (b.height - h).abs < 1e-6 && (l.nodes.getD i default).index == i
 
-/-- Whether no two node boxes of the layout overlap. -/
+/-- True if no two node boxes of the layout overlap. -/
 def noOverlaps (l : Layout) : Bool :=
   (Array.range l.nodes.size).all fun i => (Array.range i).all fun j =>
     !Graphs.overlap (l.nodes.getD i default).box (l.nodes.getD j default).box
@@ -183,7 +183,7 @@ def pairs (n : Nat) : Graph :=
 /-- The positions of the box of node `i` in `l` (corners). -/
 def boxOf (l : Layout) (i : Nat) : Box := (l.nodes.getD i default).box
 
-/-- Whether two boxes agree to within `1e-6`. -/
+/-- True if two boxes agree to within `1e-6`. -/
 def sameBox (a b : Box) : Bool :=
   (a.x0 - b.x0).abs < 1e-6 && (a.y0 - b.y0).abs < 1e-6 && (a.x1 - b.x1).abs < 1e-6 &&
     (a.y1 - b.y1).abs < 1e-6
@@ -215,7 +215,7 @@ def webSvg : String :=
   webGraph.layout.toWebSvg webNodes #[{ classes := "e\" onload=\"x", dash := "3 3" }]
     { classes := "w\" onload=\"x", attrs := #[("data-x", "\"<>&")] }
 
-/-- What `isInert` says of the web SVG of a node whose `id` is `s`. -/
+/-- True if `isInert` accepts the web SVG of a node whose `id` is `s`. -/
 def inertWithId (s : String) : Bool :=
   Svg.isInert (webGraph.layout.toWebSvg #[{ id := s }] #[])
 

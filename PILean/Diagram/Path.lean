@@ -86,7 +86,7 @@ def draw (P : LatticePath) : Diagram where
   marks := P.gridMarks ++ P.stepMarks
   width := min 520 (36 * ((P.box.2.2.1 - P.box.1).toNat.toFloat + 1) + 24)
 
-/-- The diagram draws the path faithfully. That is:
+/-- The property that the diagram draws the path faithfully. That is:
 
 * Its steps are exactly `stepList`, in order.
 * Its decorations are exactly the grid (`gridMarks`).
@@ -142,7 +142,7 @@ def ofNorthEast (w : List Bool) : LatticePath :=
 def ofDyck (w : List Bool) : LatticePath :=
   ⟨w.map fun b => if b then (1, 1) else (1, -1)⟩
 
-/-- Whether a word of up (`true`) and down steps is a Dyck word. That is, no prefix has more
+/-- True if a word of up (`true`) and down steps is a Dyck word. That is, no prefix has more
 downs than ups, and the whole word has as many of each. -/
 def isDyck (w : List Bool) : Bool :=
   (List.range (w.length + 1)).all (fun k =>
@@ -180,8 +180,8 @@ def draw (P : Polyomino) : Diagram where
   marks := P.cellMarks
   width := min 520 (36 * ((P.cells.foldl (fun m c => max m c.1) 0) + 1).toFloat + 24)
 
-/-- The diagram draws the polyomino faithfully. Its cells are exactly the cells of the
-polyomino, in order, each as its unit square. Its marks are exactly `cellMarks`, each in its
+/-- The property that the diagram draws the polyomino faithfully. Its cells are exactly the cells of
+the polyomino, in order, each as its unit square. Its marks are exactly `cellMarks`, each in its
 color role, with no other mark. -/
 def Faithful (P : Polyomino) (d : Diagram) : Prop :=
   d.cells = P.cells ∧ d.marks.all (fun m => match m.part, m.shape with

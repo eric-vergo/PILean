@@ -33,29 +33,29 @@ open PILean.Exact Canvas
 
 variable {α β : Type} [PlanePoint α] [RealValue β]
 
-/-- The item is the exact point `p` in the tone `t`, with exactly the incidences `rels` recorded
-(`Item.incident`). That is, it is a point item at the conversion of `p`. -/
+/-- The property that the item is the exact point `p` in the tone `t`, with exactly the incidences
+`rels` recorded (`Item.incident`). That is, it is a point item at the conversion of `p`. -/
 def IsPoint (it : Item) (p : α) (t : Tone) (rels : Array (Incidence × String)) : Prop :=
   ∃ (l : Look) (i : ShapeInfo), it = .shape (.point (PlanePoint.toPoint p)) l i ∧ l.tone = t ∧
     l.incidences = rels
 
-/-- The item is the closed disk with the exact center `c` and radius `r`, in the tone `t`, with
-the title `title`. Incidences refer to the disk by this title. -/
+/-- The property that the item is the closed disk with the exact center `c` and radius `r`, in the
+tone `t`, with the title `title`. Incidences refer to the disk by this title. -/
 def IsDisk (it : Item) (c : α) (r : β) (t : Tone) (title : String) : Prop :=
   ∃ (l : Look) (i : ShapeInfo),
     it = .shape (.disk (PlanePoint.toPoint c) (RealValue.toFloat r)) l i ∧ l.tone = t ∧
       i.title = title
 
-/-- The item is the segment between the exact points `a` and `b`, in the tone `t`, with the title
-`title`. -/
+/-- The property that the item is the segment between the exact points `a` and `b`, in the tone
+`t`, with the title `title`. -/
 def IsSegment (it : Item) (a b : α) (t : Tone) (title : String) : Prop :=
   ∃ (l : Look) (i : ShapeInfo),
     it = .shape (.segment (PlanePoint.toPoint a) (PlanePoint.toPoint b)) l i ∧ l.tone = t ∧
       i.title = title
 
-/-- The item is the region `op` of the closed disks `(c₁, r₁)` and `(c₂, r₂)`, with exact centers
-and radii. It is in the tone `t` and has the title `title`. For `.intersection`, the region is a
-lens. -/
+/-- The property that the item is the region `op` of the closed disks `(c₁, r₁)` and `(c₂, r₂)`,
+with exact centers and radii. It is in the tone `t` and has the title `title`. For
+`.intersection`, the region is a lens. -/
 def IsRegion (it : Item) (op : RegionOp) (c₁ c₂ : α) (r₁ r₂ : β) (t : Tone) (title : String) :
     Prop :=
   ∃ (l : Look) (i : ShapeInfo),

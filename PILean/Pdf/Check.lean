@@ -248,8 +248,8 @@ mutual
 /-- Checks the content `c` of a page or form with resources `res`. It checks the operators
 (`contentOps`), their operand counts and kinds for the fixed ones, and `q`/`Q` balance. It also
 checks that every name of `gs`, `sh` and `Do` is in the resources. A form drawn by `Do` is checked
-in turn. `fuel` bounds the depth, and `forms` holds the forms already checked. Structural recursion
-on `fuel`. -/
+in turn. `fuel` bounds the depth, and `forms` holds the forms already checked. The function uses
+structural recursion on `fuel`. -/
 def checkContent (lim : Limits) (d : ByteArray) (x : Xref) (res : Value) (c : ByteArray) :
     Nat → StateT CheckState (Except String) Unit
   | 0 => throw "forms are nested too deeply"
@@ -303,7 +303,7 @@ def checkContent (lim : Limits) (d : ByteArray) (x : Xref) (res : Value) (c : By
 
 /-- Checks an XObject drawn by `Do`. A form has its content checked once, with its resources or the
 caller's. An image must have its decoded data as long as its size, components and bits ask. Each is
-decoded once (`streamData`). Structural recursion on `fuel`. -/
+decoded once (`streamData`). The function uses structural recursion on `fuel`. -/
 def checkXObject (lim : Limits) (d : ByteArray) (x : Xref) (n : Nat) :
     Nat → StateT CheckState (Except String) Unit
   | 0 => throw "forms are nested too deeply"
@@ -346,7 +346,7 @@ end
 inherited `/MediaBox` and `/Resources`. The leaves are pages, checked with their content. The nodes
 are `/Pages` whose `/Count` is the number of pages below them. Returns that number. A node reached a
 second time, from anywhere in the tree, is refused (`CheckState.nodes`), so every node is read once.
-Structural recursion on `fuel`. -/
+The function uses structural recursion on `fuel`. -/
 def walkPages (lim : Limits) (d : ByteArray) (x : Xref) (n : Nat) (parent : Option Nat)
     (box res : Option Value) : Nat → StateT CheckState (Except String) Nat
   | 0 => throw "the page tree is too deep"

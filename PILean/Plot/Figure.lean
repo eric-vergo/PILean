@@ -40,7 +40,7 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
 * A constant series gets an interval around its value (`niceTicks`).
 * Huge values are drawn (coordinates are clamped in the output) and labeled in E-notation.
 * A function's automatic vertical domain leaves out the extreme 2 % of its samples at each end when
-  they lie far beyond the rest. Otherwise a pole would flatten the curve.
+  they lie far beyond the rest. Otherwise a pole can flatten the curve.
 
 ## Main definitions
 
@@ -123,7 +123,7 @@ structure Axis where
   scale : ScaleKind := .linear
   /-- A fixed domain. By default, the domain is the data's extent widened to whole ticks. -/
   domain : Option (Float × Float) := none
-  /-- Whether the domain includes zero (bars and areas include their base anyway). -/
+  /-- True if the domain includes zero (bars and areas include their base anyway). -/
   includeZero : Bool := false
   deriving Inhabited
 
@@ -139,10 +139,10 @@ structure Panel where
   series : Array Series := #[]
   /-- The annotations, drawn over the series (bands under them). -/
   notes : Array Annotation := #[]
-  /-- Whether one unit takes as many pixels across as down (both axes linear). To make it so, the
+  /-- True if one unit takes as many pixels across as down (both axes linear). To make it so, the
   plot area is narrowed or shortened, centered in its cell. -/
   equalAspect : Bool := false
-  /-- Whether the panel is bare on purpose. A bare panel has no axis labels, and it can have several
+  /-- True if the panel is bare on purpose. A bare panel has no axis labels, and it can have several
   series that neither a legend nor direct labels name. `PILean.Plot.Check` does not ask for them. -/
   bare : Bool := false
   deriving Inhabited
@@ -159,11 +159,11 @@ structure Figure where
   panels : Array Panel := #[]
   /-- The number of columns of the grid. -/
   columns : Nat := 1
-  /-- Whether the panels share one horizontal domain. -/
+  /-- True if the panels share one horizontal domain. -/
   shareX : Bool := false
-  /-- Whether the panels share one vertical domain. -/
+  /-- True if the panels share one vertical domain. -/
   shareY : Bool := false
-  /-- Whether the legend is drawn (when there is more than one labeled series). -/
+  /-- True if the legend is drawn (when there is more than one labeled series). -/
   legend : Bool := true
   /-- The style. -/
   style : Style := Style.light
@@ -273,11 +273,11 @@ structure PanelLayout where
   sy : Scale
   /-- The categories of a bar panel. -/
   categories : Array String := #[]
-  /-- Whether the horizontal tick labels and axis label show. -/
+  /-- True if the horizontal tick labels and axis label show. -/
   xLabels : Bool := true
-  /-- Whether the vertical tick labels and axis label show. -/
+  /-- True if the vertical tick labels and axis label show. -/
   yLabels : Bool := true
-  /-- Whether the panel has data. -/
+  /-- True if the panel has data. -/
   hasData : Bool := true
   deriving Inhabited
 
@@ -287,7 +287,7 @@ def Panel.extents (p : Panel) : Option (Float × Float) × Option (Float × Floa
     let (a, b) := s.extent p.x.scale p.y.scale
     (unionExt ex a, unionExt ey b)
 
-/-- A panel's vertical extent including its functions' samples over the horizontal domain. -/
+/-- A panel's vertical extent, with its functions' samples included, over the horizontal domain. -/
 def Panel.yExtent (p : Panel) (xd : Float × Float) : Option (Float × Float) :=
   p.series.foldl (init := p.extents.2) fun acc s => match s with
     | .function _ f x0 x1 _ _ =>
@@ -357,7 +357,7 @@ def legendRows (st : Style) (entries : Array LegendEntry) (width : Float) :
 def lineHeight (st : Style) (size : Float) : Float :=
   size * (st.text.ascent + st.text.descent) * 1.15
 
-/-- Whether a figure draws its legend. -/
+/-- True if a figure draws its legend. -/
 def Figure.showsLegend (fig : Figure) : Bool := fig.legend && fig.legendEntries.size > 1
 
 /-- The top of the panel grid: below the title and the legend. -/

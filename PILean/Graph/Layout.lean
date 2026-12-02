@@ -21,7 +21,7 @@ is in `PILean.Graph.Layered`. `Graph.circularLayout` and `Graph.treeLayout` are 
 * the curve through points
 * rounded polylines
 * loops
-* clipping to node outlines.
+* edges clipped to node outlines.
 
 ## Main definitions
 
@@ -99,7 +99,7 @@ structure LayeredOptions where
   far sideways (see `flattest`), or to keep the horizontal runs of orthogonal routes three pixels
   apart. -/
   sidewaysGap : Float := 2.5
-  /-- The most a curve should go sideways in a gap, in gap heights: a gap grows, within
+  /-- The most a curve can go sideways in a gap, in gap heights: a gap grows, within
   `sidewaysGap`, until its widest step is no flatter. -/
   flattest : Float := 12
   /-- The most rounds of weighted-median sweeps (each followed by transposition) of the
@@ -137,12 +137,12 @@ structure LayeredOptions where
   cluster, these are the nodes and clusters of one of its layers. `0` means no limit. Edges that
   cross the layer add to its width, so a drawing can be wider than this. -/
   maxLayerWidth : Float := 0
-  /-- Whether a graph with clusters is layered from the inside out, with every cluster keeping a
+  /-- True if a graph with clusters is layered from the inside out, and every cluster keeps a
   block of layers to itself (`PILean.Graph.Nested`). Otherwise all nodes are layered together, and
   the nodes of a cluster are pulled towards each other. -/
   nestedClusters : Bool := true
-  /-- How many times at most the layers of a graph with clusters are found again. The aim is to keep
-  an edge from passing through a cluster that holds neither of its ends. Each time, such a cluster
+  /-- How many times at most the layers of a graph with clusters are found again. The aim is that no
+  edge passes through a cluster that holds neither of its ends. Each time, such a cluster
   and the node or cluster that the edge leads to are put one above the other. The attempt with the
   fewest such edges is kept. A large graph with many clusters can need twenty rounds and more. Each
   round is as long as the first three phases of the layout. -/
@@ -186,7 +186,7 @@ structure RoutedEdge where
   src : Nat
   /-- The target node. -/
   dst : Nat
-  /-- Whether the layout reversed the edge to remove a cycle (it is drawn in its own direction
+  /-- True if the layout reversed the edge to remove a cycle (it is drawn in its own direction
   all the same). -/
   reversed : Bool
   /-- The curve, from the source to the target. -/
@@ -206,7 +206,7 @@ the arrowhead. -/
 structure PortMark where
   /-- The node. -/
   node : Nat
-  /-- Whether this is the node's entry port (where edges arrive) rather than its exit port. -/
+  /-- True if this is the node's entry port (where edges arrive) rather than its exit port. -/
   entry : Bool
   /-- The stem. It goes from the port to the last point where an edge leaves it. Or it goes from the
   first point where an edge joins it to the arrowhead. It is `none` when one edge uses the port. The
@@ -242,7 +242,7 @@ structure Layout where
   edges : Array RoutedEdge := #[]
   /-- The cluster boxes. -/
   clusters : Array ClusterBox := #[]
-  /-- The stems and arrowheads drawn once per port (a bundled layout). Empty otherwise. -/
+  /-- The stems and arrowheads drawn once per port (a bundled layout). It is empty otherwise. -/
   ports : Array PortMark := #[]
   deriving Inhabited
 

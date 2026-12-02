@@ -24,8 +24,8 @@ checks:
 * The source record inside the file (`Source.read?`) agrees with the manifest's fields, fingerprint
   and record of a motion.
 
-The files of a motion must list exactly its key stills (`motionKeyProblem?`, part of reading the
-manifest). A file below the directory that the manifest does not list is reported as extra. The
+The files of a motion must list exactly its key stills (`motionKeyProblem?`, part of the read of
+the manifest). A file below the directory that the manifest does not list is reported as extra. The
 directory must be listed completely (`listFiles` has a bound on depth and on entries). If it cannot
 be, the answer is an error, never `ok`. Every string from the directory is printed through
 `escapeControl`.
@@ -76,7 +76,7 @@ def Verdict.text : Verdict → String
   | .noSource => "no source"
   | .extra => "extra"
 
-/-- Whether a source record is the one the manifest entry describes. -/
+/-- True if a source record is the one the manifest entry describes. -/
 def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
   s.module == m.module && s.decl == m.decl && s.file == m.file && s.line == m.line &&
     s.column == m.column && s.version == m.version && s.repo == m.repo && s.commit == m.commit &&
@@ -129,8 +129,8 @@ Fails with a message in these cases:
   bytes) or is invalid
 * the directory cannot be listed completely (`listFiles`).
 
-Thus a folder whose every file was not seen is never reported as agreeing with its manifest. Each
-verdict comes with the manifest entry of its file (none for an extra file). -/
+Thus a folder whose every file was not seen is never reported as in agreement with its manifest.
+Each verdict comes with the manifest entry of its file (none for an extra file). -/
 def verifyDirEntries (dir : System.FilePath) :
     IO (Except String (Array (String × Verdict × Option ManifestEntry))) := do
   let root ← try pure (some (← IO.FS.realPath dir)) catch _ => pure none

@@ -79,7 +79,7 @@ inductive InflateError where
   | invalidSymbol
   /-- A back reference reaches before the start of the output or uses a reserved distance. -/
   | badDistance
-  /-- The output would exceed the cap given by the caller. -/
+  /-- The output is larger than the cap given by the caller. -/
   | outputTooLarge
   /-- The Adler-32 trailer does not match the output. -/
   | badChecksum
@@ -200,7 +200,7 @@ def Huff.decode (h : Huff) (data : ByteArray) (b : Bits) : Except InflateError (
 /-- Decodes the symbols of one compressed block with the given codes, and stops after the
 end-of-block symbol. `size` is the length of the output so far. With `store`, the bytes are appended
 to `out`, the whole output so far, which back references read. Without `store`, only `size`
-advances. Thus the length of a stream can be measured without holding its output. -/
+advances. Thus the length of a stream can be measured, and its output is not kept. -/
 def inflateCodes (data : ByteArray) (lit dist : Huff) (maxOut : Nat) (store : Bool) (b : Bits)
     (size : Nat) (out : ByteArray) : Except InflateError (Bits × Nat × ByteArray) := do
   let mut b := b

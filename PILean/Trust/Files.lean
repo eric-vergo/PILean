@@ -92,8 +92,8 @@ def locateInside (root : System.FilePath) (rel : String) :
         (symbolic links are not followed)"
   return .ok (some cur)
 
-/-- Writes `bytes` to the relative path `rel` below `root`, creating the directories on the way. It
-fails with a message, and writes nothing, if a component that exists is not a directory (or, the
+/-- Writes `bytes` to the relative path `rel` below `root`. It creates the directories on the way.
+It fails with a message, and writes nothing, if a component that exists is not a directory (or, the
 last, not a regular file). A symbolic link counts as such a component. -/
 def writeInside (root : System.FilePath) (rel : String) (bytes : ByteArray) :
     IO (Except String Unit) := do

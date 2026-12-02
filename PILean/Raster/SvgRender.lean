@@ -325,7 +325,7 @@ def gradients (fuel : Nat) (n : Node) : Array (String × Paint) :=
   | _ + 1, .text _ => #[]
 
 /-- Draws nodes nested at most `fuel` deep (deeper ones are skipped), `grads` the gradients a
-`fill="url(#…)"` may name. -/
+`fill="url(#…)"` can name. -/
 def drawNodes (clips : Array (String × Path)) (grads : Array (String × Paint)) (fuel : Nat)
     (d : Draw) (s : Style) (nodes : Array Node) : Draw :=
   match fuel with

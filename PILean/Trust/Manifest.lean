@@ -58,7 +58,7 @@ def maxManifestFiles : Nat := 65536
 builder holds the finished file, source record included, to this limit. -/
 def maxOutputBytes : Nat := maxInput
 
-/-- Whether the PNG file `d` is animated: an `acTL` chunk comes before its first `IDAT` chunk. Only
+/-- True if the PNG file `d` is animated: an `acTL` chunk comes before its first `IDAT` chunk. Only
 the chunk lengths and types are read. It is none if the walk does not reach an `IDAT` chunk. -/
 def pngAnimated? (d : ByteArray) : Option Bool := Id.run do
   let mut pos := 8
@@ -109,7 +109,8 @@ structure ManifestEntry where
   /-- The commit, if the build was given one. -/
   commit : Option String := none
   /-- For an SVG file that a page can put inline. It holds the light colors (`#rrggbb`) paired with
-  the dark ones that the page's dark theme restyles them to (`Output.theme`). Empty otherwise. -/
+  the dark ones that the page's dark theme restyles them to (`Output.theme`). It is empty
+  otherwise. -/
   darkColours : Array (String × String) := #[]
   /-- The tint opacities paired the same way. -/
   darkOpacities : Array (String × String) := #[]
@@ -123,13 +124,14 @@ structure ManifestEntry where
   motion : Option MotionSummary := none
 deriving BEq, Repr, Inhabited
 
-/-- The keys an entry of a manifest of the format `manifestFormat` may have. -/
+/-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
     "version", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "kind",
     "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
 
-/-- A character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are ASCII. -/
+/-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
+ASCII. -/
 def nameChar (c : Char) : Bool :=
   ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z') || ('0' ≤ c && c ≤ '9') || c == '.' || c == '_' ||
     c == '-'
@@ -137,7 +139,7 @@ def nameChar (c : Char) : Bool :=
 /-- The string with every other character replaced by `_`. -/
 def sanitize (s : String) : String := s.map fun c => if nameChar c then c else '_'
 
-/-- Whether a manifest path is safe to join to a directory. It must be not empty, and not longer
+/-- True if a manifest path is safe to join to a directory. It must be not empty, and not longer
 than 1024 bytes. It has only the characters of `nameChar` and `/`. No component is empty, `.` or
 `..`. Thus it is not absolute and does not climb, and it has no backslash and no drive letter. -/
 def safePath (p : String) : Bool :=

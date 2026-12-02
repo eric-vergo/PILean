@@ -23,7 +23,7 @@ target item starts below the whole of its source item:
    down. The network simplex is `simplexSolve`, with the heights as the edges' least lengths.
 3. **Wide layers** (`wrapLayers`): when the items that start in one layer are together wider than a
    limit, they are split over rows put in between. The items with more edges from above come first.
-   Edges keep pointing down.
+   Edges continue to point down.
 
 The layer of a node is the sum of the first layers of the clusters around it, plus its own layer
 inside the innermost cluster. `nestedLayers` gives these layers. So every cluster keeps a block of
@@ -35,8 +35,8 @@ enters the other cluster through its upper side.
 edge points to a deeper layer by proof (`PILean.Graph.assignNested_lt`). The relaxation is expected
 to change nothing, and the tests check this.
 
-Work: one network simplex per level on its items and the edges between them, within the work given.
-Besides this, the work is `O(V + E)`, up to sorting.
+The work is one network simplex per level on its items and the edges between them, within the work
+given. Besides this, the work is `O(V + E)`, up to sorting.
 
 ## References
 
@@ -54,7 +54,7 @@ namespace PILean.Graph
 
 /-- Splits the layers that are too wide. Item `i` starts at layer `top i`, is `height i` layers high
 and `width i` wide. `lean i` orders the items that start in one layer (smaller first). The items
-that start in a layer fill a row from the left until the next one would pass `limit`. Then they fill
+that start in a layer fill a row from the left until the next one passes `limit`. Then they fill
 a new row below, and every later layer moves down by the rows added. An item that covers several
 layers counts in each. Returns the new first layers. With `limit ≤ 0` nothing is split. Every pair
 of items with `top a + height a ≤ top b` keeps that relation. -/

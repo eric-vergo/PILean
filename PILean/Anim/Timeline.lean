@@ -203,7 +203,7 @@ structure Pacing where
   /-- The rest on the last key frame. -/
   lastHold : Rat := 1.8
   /-- The rest on key `k` where it is not the one above. Entry `k`, when it is `some d`, is the
-  rest on key `k`, also for the first and the last key (`restOf`). Empty by default. -/
+  rest on key `k`, also for the first and the last key (`restOf`). It is empty by default. -/
   holds : Array (Option Rat) := #[]
   /-- The easing the steps made from this pacing (`turnStep`, `slideStep`, `fadeStep`) get. -/
   easing : Easing := .standard
@@ -429,13 +429,13 @@ def Segment.monoFrom : Rat → List (Rat × Easing) → List (Rat × Easing)
 (`Timeline.normalize_of_sound`). -/
 def Segment.normalize (ps : List (Rat × Easing)) : List (Rat × Easing) := Segment.monoFrom 0 ps
 
-/-- Whether the ends of parts, from `a`, never decrease, lie in `[a, 1]` and end at `1`. -/
+/-- True if the ends of parts, from `a`, never decrease, lie in `[a, 1]` and end at `1`. -/
 def Segment.soundFrom : Rat → List (Rat × Easing) → Bool
   | _, [] => true
   | a, [(b, _)] => decide (a ≤ b) && decide (b = 1)
   | a, (b, _) :: p :: rest => decide (a ≤ b) && decide (b ≤ 1) && Segment.soundFrom b (p :: rest)
 
-/-- Whether the parts of a segment are sound as given (`soundFrom 0`). The writer of a motion
+/-- True if the parts of a segment are sound as given (`soundFrom 0`). The writer of a motion
 gives only such parts, and reports all other parts as an error (`PILean.Plane.divideSegments`). -/
 def Segment.sound (ps : List (Rat × Easing)) : Bool := Segment.soundFrom 0 ps
 

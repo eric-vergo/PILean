@@ -33,7 +33,7 @@ def cov (polys : Array (Array Point)) (rule : FillRule := .nonZero)
 /-- A square of side `s` at `(x, y)`. -/
 def square (x y s : Float) : Array Point := #[⟨x, y⟩, ⟨x + s, y⟩, ⟨x + s, y + s⟩, ⟨x, y + s⟩]
 
-/-- Whether `a` is within `tol` of `b`. -/
+/-- True if `a` is within `tol` of `b`. -/
 def near (a b tol : Nat) : Bool := (if a ≥ b then a - b else b - a) ≤ tol
 
 /-- The coverage checks. -/

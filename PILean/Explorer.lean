@@ -71,9 +71,9 @@ structure ExplorerFrame where
   height : Float
   /-- The style: `background`, `fontFamily` and `text` are used. -/
   style : Style := {}
-  /-- Whether the image is composited in sRGB (plane figures) rather than linear light (plots). -/
+  /-- True if the image is composited in sRGB (plane figures) rather than linear light (plots). -/
   srgb : Bool := false
-  /-- Whether SVG text is drawn as shapes. -/
+  /-- True if SVG text is drawn as shapes. -/
   textAsShapes : Bool := false
   /-- The problems that the checks of the frame's figure report, unless its level is `ignore`. These
   are the layout checks of a plane figure, or the labeling checks of a plot. -/
@@ -144,14 +144,14 @@ def values (x : Explorer) : Nat := max 1 x.axisValues.size
 /-- The number of steps (1 without steps). -/
 def steps (x : Explorer) : Nat := max 1 x.stepCaptions.size
 
-/-- The most frames an explorer may have. -/
+/-- The most frames an explorer can have. -/
 def maxFrames : Nat := 400
 
-/-- The most bytes the SVG of an explorer's frames may take together (8 MiB): what a page puts
+/-- The most bytes the SVG of an explorer's frames can take together (8 MiB): what a page puts
 inline for it. -/
 def maxBytes : Nat := 8 * 1024 * 1024
 
-/-- Whether the explorer is well formed: a frame for every value and step, at least one and at
+/-- True if the explorer is well formed: a frame for every value and step, at least one and at
 most `maxFrames`, and the poster among them. -/
 def valid (x : Explorer) : Bool :=
   x.frames.size == x.values * x.steps && x.frames.size > 0 && x.frames.size ≤ maxFrames &&
@@ -263,7 +263,7 @@ def problems (x : Explorer) : Array String :=
   x.frames.zipIdx.flatMap fun (f, k) =>
     if f.checks == .ignore then #[] else (f.problems ()).map (s!"{x.frameName k}: " ++ ·)
 
-/-- Whether a frame whose checks level is `fail` has problems, which stops the explorer from
+/-- True if a frame whose checks level is `fail` has problems, which stops the explorer from
 being rendered. -/
 def problemsFail (x : Explorer) : Bool :=
   x.frames.any fun f => f.checks == .fail && !(f.problems ()).isEmpty

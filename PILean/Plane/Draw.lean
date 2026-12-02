@@ -12,8 +12,8 @@ and metadata.
 
 `Figure.frame` fits the items into the page (`Frame.fit`), or fits a given world box. For the fit,
 it uses the reaches of each item. These are its world points, with the pixel extents of markers,
-strokes, arrowheads, angle marks and label boxes. `Figure.draw` draws each item through that frame on the
-vector canvas. `Figure.toSvg` and `Figure.toPng` (`PILean.Plane.Render`) write this drawing.
+strokes, arrowheads, angle marks and label boxes. `Figure.draw` draws each item through that frame
+on the vector canvas. `Figure.toSvg` and `Figure.toPng` (`PILean.Plane.Render`) write this drawing.
 
 Each element is drawn in page coordinates. Its world points go through `Frame.toScreen`, and its
 radii are multiplied by the scale. Stroke widths, markers, arrowheads, label sizes and offsets
@@ -49,7 +49,7 @@ structure Env where
   style : Style
   deriving Inhabited
 
-/-- Whether a character is a direction control or an invisible format character. These are:
+/-- True if a character is a direction control or an invisible format character. These are:
 
 * the marks, embeddings, overrides and isolates of bidirectional text (U+061C, U+200E, U+200F,
   U+202A–U+202E, U+2066–U+2069)
@@ -66,9 +66,9 @@ def invisibleChar (c : Char) : Bool :=
 characters can reorder a label drawn as SVG text, or show as the box of a missing glyph. -/
 def labelText (s : String) : String := s.toList.filter (!invisibleChar ·) |> String.ofList
 
-/-- The box of a label relative to the page position of its point (`y` down). Also, the offset
-of the middle of the baseline of the text from the point. The box holds text `size` pixels high.
-The text engine of the style measures its width, of `labelText s` (the text as drawn). The box
+/--  The box of a label relative to the page position of its point (`y` down). It also gives the
+offset of the middle of the baseline of the text from the point. The box holds text `size` pixels
+high. The text engine of the style measures its width, of `labelText s` (the text as drawn). The box
 is `offset` pixels away in the direction of `place`. -/
 def labelBox (st : Style) (s : String) (size offset : Float) (place : Placement) : Box × Point :=
   let w := st.text.measure (labelText s) size
@@ -395,7 +395,7 @@ structure Figure where
   info : ShapeInfo := {}
   /-- How the layout checks are applied when the figure is rendered (`PILean.Plane.Check`). -/
   checks : CheckLevel := .warn
-  /-- Whether SVG output draws text as shapes from the text engine of the style. Then all viewers
+  /-- True if SVG output draws text as shapes from the text engine of the style. Then all viewers
   show the lettering that the layout measured. With `false`, the SVG has text in the font family
   of the style, which a browser sets in a font of its own. -/
   textAsShapes : Bool := true

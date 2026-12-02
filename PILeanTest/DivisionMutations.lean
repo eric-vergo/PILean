@@ -128,7 +128,7 @@ def runBounded (cmd : String) (args : Array String) (env : Array (String × Opti
   let tm ← try IO.FS.readFile timeF catch _ => pure ""
   return { status, out, userMs := userTime tm }
 
-/-- Whether the change `m` stops every motion it reaches, promptly: the copy of the writer with
+/-- Checks that the change `m` stops every motion it reaches, promptly: the copy of the writer with
 the change compiles (with the `lean` of the build, `lean`, on the search path `path`, whose entry
 `lib` is the package's build), and each motion's run passes within the bounds. The copies are
 made in `scratch`. -/

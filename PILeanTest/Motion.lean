@@ -175,15 +175,15 @@ def withSteps (steps : Array MotionStep) : Motion := { turnMotion with steps }
 def withKey (k : Nat) (f : Figure → Figure) : Motion :=
   { turnMotion with keys := turnMotion.keys.modify k f }
 
-/-- Whether some problem of the motion is an error whose message contains `s`. -/
+/-- True if some problem of the motion is an error whose message contains `s`. -/
 def hasError (m : Motion) (s : String) : Bool :=
   m.problems.any fun p => p.severity == .error && (p.message.splitOn s).length > 1
 
-/-- Whether some problem of the motion is a note whose message contains `s`. -/
+/-- True if some problem of the motion is a note whose message contains `s`. -/
 def hasNote (m : Motion) (s : String) : Bool :=
   m.problems.any fun p => p.severity == .note && (p.message.splitOn s).length > 1
 
-/-- Whether the motion has no error. -/
+/-- True if the motion has no error. -/
 def noErrors (m : Motion) : Bool := m.problems.all (·.severity == .note)
 
 /-- The title and description of the small motions. -/
@@ -579,7 +579,7 @@ def shown (t : Float) : Nat → Affine → Float → Node →
     let rest ← cs.mapM (shown t fuel M o)
     return own ++ rest.flatten
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The live group of a motion's SVG. -/
@@ -587,7 +587,7 @@ def liveGroup (m : Motion) : Node :=
   ((elements "g" 256 m.svgRootUnchecked).find? (attrOf · "class" == Animation.liveClass)).getD
     (.text "")
 
-/-- Whether two transforms agree within `tol` in every coefficient. -/
+/-- True if two transforms agree within `tol` in every coefficient. -/
 def affineNear (a b : Affine) (tol : Float) : Bool :=
   [(a.a, b.a), (a.b, b.b), (a.c, b.c), (a.d, b.d), (a.e, b.e), (a.f, b.f)].all fun (x, y) =>
     (x - y).abs < tol
@@ -596,7 +596,7 @@ def affineNear (a b : Affine) (tol : Float) : Bool :=
 def sampleTimes (cycle : Rat) : List Rat :=
   (List.range 50).map fun i => cycle * (i * 100 + 37 : Nat) / 5000
 
-/-- Whether, at 50 times through the cycle, the written tree (`shown`, read with `Smil.valueAt`)
+/-- True if, at 50 times through the cycle, the written tree (`shown`, read with `Smil.valueAt`)
 shows what the baker has (`MotionPlan.markersAt`): as many actors and upright groups as the plan
 declares (its layers with an actor, and their `uprights`), each anchor within `1e-6` px, each
 opacity within `1e-6`, and each whole transform within `1e-6` in every coefficient (so an upright
@@ -646,7 +646,7 @@ def modelAnchor (m : Motion) (id : String) (first : Nat) (t : Rat) : Option Poin
   let p := (List.range (key - first)).foldl (fun pt i => step pt (first + i) 1) a0
   return if frac > 0 then step p key frac else p
 
-/-- Whether the baker (`MotionPlan.chainAt` on each actor layer's anchor) agrees with the model
+/-- True if the baker (`MotionPlan.chainAt` on each actor layer's anchor) agrees with the model
 computed apart from the plan (`modelAnchor`) within `1e-3` px (the written numbers are rounded
 to 4 and 6 decimals), at the 50 times, for every actor layer fully shown then, outside sampled
 morph steps (whose turns follow the eased motion piecewise linearly, `sampledAgrees`). -/
@@ -917,7 +917,7 @@ def silence (id : String) : Nat → Node → Node
       | _ => silence id fuel c
     .element name attrs cs
 
-/-- Whether `x` and `y` are within `tol`. -/
+/-- True if `x` and `y` are within `tol`. -/
 def near (x y tol : Float) : Bool := (x - y).abs ≤ tol
 
 /-- The checks of rests of their own, fades in part of a step or of a rest, and keys that are not
@@ -1099,7 +1099,7 @@ def num (x : Float) : String := if x.isFinite then toString x else "0"
 /-- A page point as JSON. -/
 def pt (p : Point) : String := s!"[{num p.x}, {num p.y}]"
 
-/-- Whether some actor that turns has a label or a point's marker, from the motion's model: then
+/-- True if some actor that turns has a label or a point's marker, from the motion's model: then
 its picture must have upright groups. -/
 def turningMarks (m : Motion) : Bool :=
   (m.steps.mapIdx fun j s => (j, s)).any fun (j, s) => s.moves.any fun (id, mv) =>

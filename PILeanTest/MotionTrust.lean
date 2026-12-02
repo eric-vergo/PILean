@@ -35,7 +35,7 @@ namespace PILeanTest.MotionTrust
 
 open PILean PILean.Trust PILean.Plane PILeanTest.MotionChecks
 
-/-- Whether `t` occurs in `s`. -/
+/-- True if `t` occurs in `s`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The text without white space, to compare markup written at different indentations. -/

@@ -22,9 +22,9 @@ test (or a caller) can check a drawing after the fact:
   node that it does not end at. An edge between nodes that a cluster does not hold does not enter
   that cluster's box. The edges are flattened to polylines first.
 
-Work: `O(C · (V + C))` for the clusters. For the clearance, the segments of the flattened edges are
-bucketed on a grid of the boxes' size. Thus the work is the segments times the boxes that share
-their cells.
+The work is `O(C · (V + C))` for the clusters. For the clearance, the segments of the flattened
+edges are bucketed on a grid of the boxes' size. Thus the work is the segments times the boxes that
+share their cells.
 
 ## Main definitions
 
@@ -33,10 +33,10 @@ their cells.
 
 namespace PILean.Graph
 
-/-- Whether the box `a` lies inside the box `b` (borders may touch). -/
+/-- True if the box `a` lies inside the box `b` (borders can touch). -/
 def boxWithin (a b : Box) : Bool := b.x0 ≤ a.x0 && a.x1 ≤ b.x1 && b.y0 ≤ a.y0 && a.y1 ≤ b.y1
 
-/-- Whether the boxes share area (touching borders do not count). -/
+/-- True if the boxes share area (touching borders do not count). -/
 def boxesMeet (a b : Box) : Bool := a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
 /-- The problems with the cluster boxes of a layout of `g` (see the module docstring). It is empty
@@ -63,8 +63,8 @@ def clusterProblems (g : Graph) (l : Layout) : Array String := Id.run do
           out := out.push s!"clusters {c} and {d} overlap"
   return out
 
-/-- Whether the segment from `p` to `q` meets the box `b` (inside or on its border), by
-clipping it to the box (Liang and Barsky). -/
+/-- True if the segment from `p` to `q` meets the box `b` (inside or on its border). The
+segment is clipped to the box (Liang and Barsky). -/
 def segmentHitsBox (p q : Point) (b : Box) : Bool := Id.run do
   let dx := q.x - p.x
   let dy := q.y - p.y

@@ -22,10 +22,10 @@ open PILean PILean.Svg
 def doc (body : String) : String :=
   "<svg xmlns=\"http://www.w3.org/2000/svg\">" ++ body ++ "</svg>"
 
-/-- Whether the document is accepted. -/
+/-- True if the document is accepted. -/
 def ok (s : String) : Bool := isInert s
 
-/-- Whether the document is refused. -/
+/-- True if the document is refused. -/
 def bad (s : String) : Bool := !isInert s
 
 /-- `2 ^ k` bytes of `a`, built by doubling. -/
