@@ -12,10 +12,11 @@ documents. A figure with a backdrop is laid over the backdrop's picture at the s
 dark picture of a figure (and of its backdrop) is shown when the page's root has
 `data-theme="dark"`, or when the system prefers dark and the root does not have
 `data-theme="light"`: the rules the Blueprint's and Verso's dark themes follow, without a script.
-The fallback colours of the muted text, rules and code panels, and the focus ring's colour
-(`--pilean-focus`), follow the theme too: the muted text is at more than 4.5:1 and the focus ring
-at more than 3:1 against the light and the dark page, and a code panel stays dark in the dark
-theme, where the code's own text is light.
+The fallback colours of the muted and faint text, rules and code panels, and the focus ring's
+colour (`--pilean-focus`), follow the theme too: the muted and the faint text are at more than
+4.5:1 against the page and the panel surface, and the focus ring at more than 3:1 against the
+page, in the light and the dark theme; a code panel stays dark in the dark theme, where the code's
+own text is light.
 The `lean:` links are shown only when the root has `data-lean-links` (a viewer that handles them
 sets it); otherwise the declaration is plain code. A caption and the figures page break a word
 too long for the column anywhere rather than widen the page. A caption is the author's text,
@@ -30,7 +31,7 @@ namespace PILeanVerso
 def figureCss : String := r##"
 :root {
   --pilean-muted: var(--bp-color-text-muted, #5b6170);
-  --pilean-faint: var(--bp-color-text-faint, #7b8190);
+  --pilean-faint: var(--bp-color-text-faint, #676d7c);
   --pilean-rule: var(--bp-color-border-panel, #d9dce3);
   --pilean-surface: var(--bp-color-surface-muted, #f6f7f9);
   --pilean-focus: #1d4ed8;

@@ -334,8 +334,9 @@ def main (args : List String) : IO UInt32 := do
     check (has numbers "pilean-figure-has-dark" && has numbers "trianglePlot-dark.svg")
       "a figure has its dark picture"
     -- The text of a code panel is Verso's text colour (`#dfe2e7` on `#16181d` in its dark
-    -- theme, near black on white in its light one), so the panels and the muted text follow the
-    -- theme in both of the dark rules, at 4.5:1 or more.
+    -- theme, near black on white in its light one), so the panels and the muted and faint text follow the
+    -- theme in both of the dark rules, at 4.5:1 or more; the faint text stays fainter than the
+    -- muted text.
     let themes := [("light", cssRule figureCss ":root", "#1f2328", "#ffffff"),
       ("dark (data-theme)", cssRule figureCss "html[data-theme=\"dark\"]", "#dfe2e7", "#16181d"),
       ("dark (system)", cssRule figureCss "html:not([data-theme=\"light\"])", "#dfe2e7",
@@ -343,11 +344,14 @@ def main (args : List String) : IO UInt32 := do
     for (theme, decls, text, page) in themes do
       let surface := (fallbackHex decls "--pilean-surface").getD text
       let muted := (fallbackHex decls "--pilean-muted").getD page
+      let faint := (fallbackHex decls "--pilean-faint").getD page
       check (contrast text surface ≥ 4.5 && contrast muted page ≥ 4.5 &&
-          contrast muted surface ≥ 4.5 &&
-          ["--pilean-faint", "--pilean-rule"].all (fallbackHex decls · |>.isSome))
-        s!"in the {theme} theme the code panels and the muted text can be read \
-          ({contrast text surface}, {contrast muted page}, {contrast muted surface})"
+          contrast muted surface ≥ 4.5 && contrast faint page ≥ 4.5 &&
+          contrast faint surface ≥ 4.5 && contrast faint page < contrast muted page &&
+          (fallbackHex decls "--pilean-rule").isSome)
+        s!"in the {theme} theme the code panels and the muted and faint text can be read \
+          ({contrast text surface}, {contrast muted page}, {contrast muted surface}, \
+          {contrast faint page}, {contrast faint surface})"
     check (has numbers ">Linked theorem<" && !has numbers "Proved by" &&
       has numbers "ManualExample.trianglePoints_spec") "the theorem is named"
     check (has numbers "ManualExample/Figures.lean:") "the source line names the file and line"
