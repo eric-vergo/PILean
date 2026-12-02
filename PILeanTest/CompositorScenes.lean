@@ -77,10 +77,13 @@ def card (r : IRect) (lines : Nat) : Array Prim :=
       (solid 204 204 204)) ++
   #[.popClip]
 
-/-- A full repaint of a `w × h` editor. -/
+/-- A full repaint of a `w × h` editor. The cards and the scroll bar are sized from the
+surface (at 2880 × 1800, cards of 900 × 300 and 1200 × 420 pixels). -/
 def editorFrame (w h : Nat) : Array Prim :=
   let rows := h / glyphH
   let cols := (w - 120) / glyphW
+  let card1 : IRect := ⟨w / 2, h / 4, w / 2 + w * 5 / 16, h / 4 + h / 6⟩
+  let card2 : IRect := ⟨w / 4, h / 2, w / 4 + w * 5 / 12, h / 2 + h * 7 / 30⟩
   #[.rect ⟨0, 0, w, h⟩ (solid 30 30 30),
     .rect ⟨0, 0, 120, h⟩ (solid 37 37 38),
     .rect ⟨120, 10 * glyphH, w, 11 * glyphH⟩ (Pixel.ofStraight 255 255 255 15),
@@ -88,9 +91,9 @@ def editorFrame (w h : Nat) : Array Prim :=
   ((Array.range rows).flatMap fun r =>
     glyphs 4 20 (r * glyphH) r (solid 133 133 133) ++
     glyphs cols 120 (r * glyphH) r (solid 212 212 212)) ++
-  card ⟨w / 2, h / 4, w / 2 + 900, h / 4 + 300⟩ 7 ++
-  card ⟨w / 4, h / 2, w / 4 + 1200, h / 2 + 420⟩ 10 ++
-  #[.sdf ⟨w - 28, 200, w - 8, 600⟩ 10 .fill (Pixel.ofStraight 121 121 121 102)]
+  card card1 ((card1.y1 - card1.y0 - 16) / glyphH) ++
+  card card2 ((card2.y1 - card2.y0 - 16) / glyphH) ++
+  #[.sdf ⟨w - 28, h / 9, w - 8, h / 3⟩ 10 .fill (Pixel.ofStraight 121 121 121 102)]
 
 /-- One row of `n` glyphs at `y`, under a clip of its line. -/
 def textRow (w y n : Nat) : Array Prim :=

@@ -593,6 +593,32 @@ These kinds account for every mark by class as the diagrams of algebra do.
   must in a geometric figure when their discs do not overlap, and a point may lie near a
   comparison curve.
 
+**Compositor** (`PILean/Compositor/Proofs.lean`)
+
+The theorems are about the code that runs, not about a model of it. The compositor is a research
+study (`docs/design/compositor-study.md`); no picture of the gallery is drawn with it.
+
+* Blending: `blendChannel_opaque`, `blendChannel_clear` (one channel of source over destination
+  keeps an opaque source and the destination under a transparent source), `over_opaque` (an
+  opaque pixel over any pixel is itself), `over_transparent` (the transparent pixel over any pixel
+  is that pixel), `scale_zero`, `covered_eq`, and `overPixel_eq`: the write of the loop, with its
+  two shortcuts (skip a transparent source, store an opaque one without reading), is the write of
+  `Pixel.over` of the source and the pixel that was there.
+* Clipping: `overSpan_outside`, `fillSpan_outside` (each loop writes only inside its run of
+  bytes), `draw_outside` (a primitive drawn under a clip leaves every byte of every pixel outside
+  the clip as it was, for every primitive and clip, also past the surface's edges), `run_outside`
+  (a whole display list drawn with a base clip leaves every pixel outside it as it was, whatever
+  its pushes and pops).
+* Clip balance: `Clips.pop_push` (a pop restores the clips the push replaced), `Clips.top_push`,
+  `clips_balanced` (a display list whose pushes and pops match, `Balanced`, leaves the clips as
+  it found them), `group_outside` (a group with a balanced body leaves every pixel outside its
+  rectangle as it was, and restores the clips).
+* Not proved, tested: that the compositor's shortcuts for rounded boxes (the interval of a row
+  drawn as one rectangle) and for opaque rectangles (rows copied) give the same pixels as the
+  formulas at every pixel; `lake test` compares the compositor with a reference that applies the
+  formulas pixel by pixel, byte for byte (`PILeanTest/Compositor.lean`). The rounding of `div255`
+  is checked for every product of two bytes.
+
 ## Plots against the real numbers
 
 The core has no real numbers, so it cannot say that a curve is near `sin`. The optional package

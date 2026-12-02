@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Compositor.Span
 import PILean.Raster.Coverage
+import PILean.Image.Basic
 
 /-!
 # Drawing a display list
@@ -38,7 +39,7 @@ copies all of it.
 
 ## Main definitions
 
-* `Surface`, `Texture`, `Edge`, `Prim`.
+* `Surface`, `Surface.toImage`, `Texture`, `Edge`, `Prim`.
 * `IRect.Contains`, `Clips`.
 * `draw`: one primitive under a clip. `step` and `run`: a display list.
 -/
@@ -120,6 +121,19 @@ def bounds (s : Surface) : IRect := ⟨0, 0, s.width, s.height⟩
 def pixel (s : Surface) (x y : Nat) : Pixel :=
   let o := 4 * (y * s.width + x)
   if h : x < s.width ∧ o + 4 ≤ s.data.size then get4 s.data o h.2 else 0
+
+/-- The surface as an `RGBA` image with straight alpha (each color divided by alpha, rounded), for
+the PNG writer. -/
+def toImage (s : Surface) : Image := Id.run do
+  let mut data := ByteArray.emptyWithCapacity (s.width * s.height * 4)
+  for y in [0:s.height] do
+    for x in [0:s.width] do
+      let p := s.pixel x y
+      let a := p.alpha.toNat
+      let un (c : UInt8) : UInt8 :=
+        if a == 0 then 0 else (min 255 ((c.toNat * 255 + a / 2) / a)).toUInt8
+      data := data.push (un p.red) |>.push (un p.green) |>.push (un p.blue) |>.push p.alpha
+  return { mode := .rgba, width := s.width, height := s.height, data }
 
 end Surface
 

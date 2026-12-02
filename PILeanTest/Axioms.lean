@@ -45,6 +45,7 @@ import PILeanTest.Motion
 import PILeanTest.MotionFigures
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
+import PILeanTest.Compositor
 
 /-!
 # The axioms of the library, checked by the build

@@ -41,6 +41,7 @@ import PILeanTest.Timeline
 import PILeanTest.Motion
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
+import PILeanTest.Compositor
 
 /-!
 # The test driver
@@ -52,7 +53,7 @@ import PILeanTest.MotionPanels
 `PILeanTest.Graphs`, `PILeanTest.GraphOrder`, `PILeanTest.GraphRoutes`, `PILeanTest.Trust`,
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
-`PILeanTest.Standing`, `PILeanTest.Pdf`, `PILeanTest.Explorers`), the
+`PILeanTest.Standing`, `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.Compositor`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
@@ -189,7 +190,8 @@ def main (args : List String) : IO UInt32 := do
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++
-    (← PdfChecks.goldenChecks (args == ["--update"]))
+    (← PdfChecks.goldenChecks (args == ["--update"])) ++ Compositor.checks ++
+    (← Compositor.goldenChecks (args == ["--update"]))
   for (name, ok) in checks do
     if !ok then IO.eprintln s!"FAIL {name}"; failed := failed + 1
   IO.println s!"checks: {checks.size - failed} of {checks.size} hold"
