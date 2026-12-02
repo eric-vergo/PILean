@@ -221,42 +221,70 @@ equal to it. -/
 /-- A float as a natural number: rounded toward zero, 0 if negative. -/
 @[inline] def natOfFloat (f : Float) : Nat := f.toUInt64.toNat
 
-/-- The span of a rounded box, whose first pixel is in column `x0`. In each row, the pixels of
-an interval around the box's center column all have the same coverage, so they are drawn as a
-rectangle (or skipped). The interval is the wider of two:
+/-- A rounded box as floating-point numbers: its center, half width, half height and corner
+radius (at most the half width and the half height). -/
+structure BoxGeom where
+  /-- The center's column. -/
+  cx : Float
+  /-- The center's row. -/
+  cy : Float
+  /-- Half the width. -/
+  hw : Float
+  /-- Half the height. -/
+  hh : Float
+  /-- The corner radius. -/
+  r : Float
+
+/-- The geometry of a rounded box. -/
+def BoxGeom.of (box : IRect) (radius : Float) : BoxGeom :=
+  let hw := (box.x1 - box.x0).toFloat / 2
+  let hh := (box.y1 - box.y0).toFloat / 2
+  { cx := box.x0.toFloat + hw, cy := box.y0.toFloat + hh, hw, hh,
+    r := max 0 (min radius (min hw hh)) }
+
+/-- The source pixel of a rounded box at column `x` of the row whose center is at `py`. -/
+@[inline] def sdfPixel (g : BoxGeom) (edge : Edge) (c : Pixel) (py : Float) (x : Nat) : Pixel :=
+  covered c <|
+    edgeCoverage edge (roundedBoxDistance g.cx g.cy g.hw g.hh g.r (x.toFloat + oneHalf) py)
+
+/-- The interval of row `y` whose pixels all have one coverage, as byte offsets `(a, b)` from the
+run's start `o` (whose pixel is in column `x0`), and that coverage. The interval is the wider of
+two:
 
 * the pixels deep inside the edge (at depth `Edge.inner`), with the coverage of `Edge.inner`;
 * the pixels between the corners, `|x + 1/2 - cx| ≤ hw - max r (hh - dy)`, whose distance to the
-  edge is the row's vertical distance `dy - hh`.
-
-Only the pixels on either side of the interval compute a distance. -/
-@[inline] def sdfSpan (box : IRect) (radius : Float) (edge : Edge) (c : Pixel) (row : ByteArray)
-    (x0 y o stop : Nat) (b : ByteArray) : ByteArray :=
-  let hw := (box.x1 - box.x0).toFloat / 2
-  let hh := (box.y1 - box.y0).toFloat / 2
-  let r := max 0 (min radius (min hw hh))
-  let cx := box.x0.toFloat + hw
-  let cy := box.y0.toFloat + hh
-  let py := y.toFloat + oneHalf
+  edge is the row's vertical distance `dy - hh`. -/
+def sdfInterval (g : BoxGeom) (edge : Edge) (x0 y o stop : Nat) : Nat × Nat × UInt8 :=
   let (t, kIn) := edge.inner
-  let dy := (py - cy).abs
-  let deep := if dy ≤ hh - max t r then hw - t else if dy ≤ hh - t then hw - max t r else -1
-  let middle := hw - max r (hh - dy)
-  let (half, k) := if deep ≥ middle then (deep, kIn) else (middle, edgeCoverage edge (dy - hh))
-  -- The interval is the columns `x` with `|x + 1/2 - cx| ≤ half`, as byte offsets.
-  let (a, b') :=
-    if half < 0 then (stop, stop)
-    else
-      (o + 4 * (natOfFloat (cx - half - oneHalf).ceil - x0),
-        o + 4 * (natOfFloat (cx + half - oneHalf).floor + 1 - x0))
-  let px (x : Nat) : Pixel :=
-    covered c (edgeCoverage edge (roundedBoxDistance cx cy hw hh r (x.toFloat + oneHalf) py))
-  let edgeSpan (p q : Nat) (b : ByteArray) : ByteArray := overSpan px b p q (x0 + (p - o) / 4)
-  let mid (p q : Nat) (b : ByteArray) : ByteArray :=
-    if k == 255 then rectSpan c row p q b
-    else if k == 0 then b
-    else overSpan (fun _ => c.scale k) b p q 0
-  splitSpan edgeSpan mid edgeSpan o stop a b' b
+  let dy := (y.toFloat + oneHalf - g.cy).abs
+  let deep :=
+    if dy ≤ g.hh - max t g.r then g.hw - t else if dy ≤ g.hh - t then g.hw - max t g.r else -1
+  let middle := g.hw - max g.r (g.hh - dy)
+  let (half, k) := if deep ≥ middle then (deep, kIn) else (middle, edgeCoverage edge (dy - g.hh))
+  -- The interval is the columns `x` with `|x + 1/2 - cx| ≤ half`.
+  if half < 0 then (stop, stop, 0)
+  else
+    (o + 4 * (natOfFloat (g.cx - half - oneHalf).ceil - x0),
+      o + 4 * (natOfFloat (g.cx + half - oneHalf).floor + 1 - x0), k)
+
+/-- The pixels `[p, q)` of the color `c` under the coverage `k`: copied from `row` (a row of `c`)
+or composited, or skipped for a coverage of 0. -/
+@[inline] def midSpan (c : Pixel) (row : ByteArray) (k : UInt8) (p q : Nat) (b : ByteArray) :
+    ByteArray :=
+  if k == 255 then rectSpan c row p q b
+  else if k == 0 then b
+  else overSpan (fun _ => c.scale k) b p q 0
+
+/-- The span of a rounded box, whose first pixel is in column `x0`. The pixels of the interval of
+`sdfInterval` are drawn as a rectangle, and only the pixels on either side of it compute a
+distance. -/
+@[inline] def sdfSpan (g : BoxGeom) (edge : Edge) (c : Pixel) (row : ByteArray)
+    (x0 y o stop : Nat) (b : ByteArray) : ByteArray :=
+  let py := y.toFloat + oneHalf
+  let iv := sdfInterval g edge x0 y o stop
+  splitSpan (fun p q b => overSpan (sdfPixel g edge c py) b p q (x0 + (p - o) / 4))
+    (midSpan c row iv.2.2) (fun p q b => overSpan (sdfPixel g edge c py) b p q (x0 + (p - o) / 4))
+    o stop iv.1 iv.2.1 b
 
 /-! ### Drawing -/
 
@@ -273,7 +301,7 @@ def draw (clip : IRect) (s : Surface) (p : Prim) : Surface :=
     ⟨w, h, drawRect w k (quadSpan tex src dst c k.x0) data⟩
   | ⟨w, h, data⟩, .sdf box radius edge c =>
     let row := if c.alpha == 255 then rowOf c (k.x1 - k.x0) else ByteArray.empty
-    ⟨w, h, drawRect w k (sdfSpan box radius edge c row k.x0) data⟩
+    ⟨w, h, drawRect w k (sdfSpan (BoxGeom.of box radius) edge c row k.x0) data⟩
   | s, .pushClip _ => s
   | s, .popClip => s
 
