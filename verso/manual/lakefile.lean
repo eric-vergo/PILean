@@ -21,7 +21,7 @@ It needs Verso only (no Verso Blueprint), at the commits the Blueprint adapter u
 open Lake DSL
 
 require subverso from git "https://github.com/eric-vergo/subverso" @
-  "4e04c61d96960d5a1461c6c870572ccb8b45a495"
+  "2449916541d550255cf1d3ab4715ca76ee44f460"
 require verso from git "https://github.com/eric-vergo/verso" @
   "94cea086b880f61f5b3847d30151b8e5f80e1259"
 require pilean from "../.."
