@@ -2219,7 +2219,7 @@ script. Each figure of this manual is made in this way. Its caption ends with th
 that made it, its file and line, and the start of its fingerprint. Then come its theorem, when it
 has one, and a link to its page.</p><p>Each figure has its own page, below the page that lists the figures. The page has these parts:</p><ul><li><p>the picture at full size, with its files to download</p></li><li><p>its number, its caption and the places that show it</p></li><li><p>its standing. This is "Linked theorem: T", with the statement of T as Lean, the axioms that it
 uses and what PILean checked of it. Or it is "Illustration: no theorem is linked to it". The generator gets the
-standing when it is built, from the <code>figure_links</code> links that pass their rule again there.</p></li><li><p>the declaration of the figure in full, and the definitions of the code of the manual that its
+standing when it is built, from the <code>figure_links</code> links that pass their rule again there.</p></li><li><p>the declaration of the figure in full. Also the definitions of the code of the manual that its
 value and the statements of the theorems use. They are highlighted, with their hovers and links
 to their source.</p></li><li><p>the fingerprint, the renderer, the text engine and the <code>pilean-verify</code> verdict of each file</p></li><li><p>the toolchain, the packages, the commit and the continuous-integration run</p></li><li><p>the commands that build the files again and check them.</p></li></ul><p>After the site is written, the generator checks each page against the files, the manifest and
 <code>pilean-verify</code>. It fails when a page is different. Two links go to a page: the "code, standing and
@@ -2227,6 +2227,6 @@ provenance" link of the caption, and the link of the list. They go to an empty a
 start of the page. The anchor takes no space and is never highlighted. Thus the reader arrives at the top
 of the page with its title in view.</p><p>The <code>README.md</code> of the Verso Blueprint adapter has the caps and the exact rules.
 <code>lake exe pilean-site-links
-SITE</code> (from <code>pilean-verso-manual</code>) checks that each link that PILean writes into a built site
-goes to its file and to the element that its fragment names. <code>--all</code> applies that rule to all
-links of the site.</p></section></section><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Text-Engines/#text" rel="prev" title="2.14. Text Engines"><span class="arrow">←</span><span class="where">2.14. Text Engines</span></a><a class="local-button active" href="Trust-and-Proofs/#trust" rel="next" title="3. Trust and Proofs"><span class="where">3. Trust and Proofs</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+SITE</code> (from <code>pilean-verso-manual</code>) checks each link that PILean writes into a built site. Each
+link must go to its file and to the element that its fragment names. <code>--all</code> applies that rule to
+all links of the site.</p></section></section><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Text-Engines/#text" rel="prev" title="2.14. Text Engines"><span class="arrow">←</span><span class="where">2.14. Text Engines</span></a><a class="local-button active" href="Trust-and-Proofs/#trust" rel="next" title="3. Trust and Proofs"><span class="where">3. Trust and Proofs</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

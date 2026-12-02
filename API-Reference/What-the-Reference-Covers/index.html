@@ -2198,9 +2198,9 @@ conditions are true:</p><ul><li><p>The environment gives it a declaration range,
 constructors are shown inside the block of their type, and they must have docstrings there. It
 is also not an auxiliary recursor or a <code>noConfusion</code> declaration.</p></li><li><p>The declaration that its name is below is not an instance. A <code>deriving</code> clause puts what it
 defines below an instance.</p></li><li><p>The declaration that its name is below is not a function, a value or a theorem. <code>let rec</code> and
-<code>where</code> put their helpers below these.</p></li></ul><p>Thus a declaration written by hand with such a name (below an instance or a function, or with a
-component that starts with <code>_</code>) is left out, as if it were generated. Instances count as all
-other declarations do.</p><p>A public declaration is <strong>covered</strong> when it and the parts that its block shows have docstrings. It
+<code>where</code> put their helpers below these.</p></li></ul><p>Thus the reference leaves out a declaration written by hand with such a name, as if it were
+generated. Such a name is below an instance or a function, or has a component that starts with <code>_</code>.
+Instances count as all other declarations do.</p><p>A public declaration is <strong>covered</strong> when it and the parts that its block shows have docstrings. It
 is also covered when it is on the allow-list (<code>PILeanManual.apiAllowed?</code>). The allow-list has two
 parts:</p><ul><li><p>the names of <code>PILeanManual.apiAllowList</code>, which is empty</p></li><li><p>the instances without a docstring whose last name component starts with <code>inst</code>. Lean gives
 such names to an anonymous <code>instance</code> and to an instance from a <code>deriving</code> clause. But an
