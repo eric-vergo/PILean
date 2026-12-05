@@ -44,7 +44,7 @@ def spacedManifestFormat : String := "pilean-manifest-2"
 
 /-- The format of the manifests that the first writer made, which `Manifest.parse` reads too. It is
 as `spacedManifestFormat`, but the standing of a figure with a linked theorem is written `proved`,
-and its theorems are under the key `proves`. These are read as `linked` and `theorems`. -/
+and its theorems are under the key `proves`. These are read as `conditional` and `theorems`. -/
 def oldManifestFormat : String := "pilean-manifest-1"
 
 /-- The most entries of a build or of a manifest. -/
@@ -114,7 +114,8 @@ structure ManifestEntry where
   darkColours : Array (String × String) := #[]
   /-- The tint opacities paired the same way. -/
   darkOpacities : Array (String × String) := #[]
-  /-- The figure's standing recorded in the file (`linked` or `illustration`), if it has one. -/
+  /-- The figure's standing recorded in the file (`linked`, `conditional` or `illustration`), if it
+  has one. -/
   standing : Option String := none
   /-- The theorems of a linked figure recorded in the file, by full name, in order. -/
   theorems : Option (Array String) := none
@@ -202,7 +203,7 @@ def Manifest.render (es : Array ManifestEntry) : String :=
 * The format is one of `svg`, `png`, `apng`, `gif`, `pdf`.
 * The path is `safePath`.
 * The standing with its theorems is well formed (`standingOk`). A standing `proved` reads as
-  `linked` (`readStanding`).
+  `conditional` (`readStanding`).
 
 The theorems are an array of strings when `spaced` is false (`manifestFormat` and
 `previousManifestFormat`). They are one string of names separated by single spaces when it is true
@@ -300,7 +301,8 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
     standing := (← opt "standing").map readStanding,
     theorems, motion }
   if !standingOk m.standing m.theorems then
-    throw "the standing is not linked with its theorems or illustration without any"
+    throw "the standing is not linked or conditional with its theorems, or illustration without \
+      any"
   if !safePath m.path then throw s!"the path {m.path} is not a safe relative path"
   if (Format.ofName? m.format).isNone then throw s!"the format {m.format} is unknown"
   if !isFingerprint m.sha256 || !isFingerprint m.fingerprint then

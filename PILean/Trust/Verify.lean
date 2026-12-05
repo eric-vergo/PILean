@@ -85,11 +85,14 @@ def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
 
 /-- What a line of `pilean-verify` adds after the path of a file that agrees with its manifest. It
 is the standing that the file records, as recorded: ` [recorded: linked to T₁, T₂]`, with the names
-separated by a comma and a space, or `[recorded: illustration]`. It is nothing for a file that
+separated by a comma and a space, ` [recorded: conditional, linked under hypotheses to T₁]`, or
+` [recorded: illustration]`. It is nothing for a file that
 records none. It repeats what the file and the manifest say. `pilean-verify` checks no theorem. -/
 def recordedStanding (m : ManifestEntry) : String :=
   match m.standing, m.theorems with
   | some "linked", some ts => s!" [recorded: linked to {", ".intercalate ts.toList}]"
+  | some "conditional", some ts =>
+    s!" [recorded: conditional, linked under hypotheses to {", ".intercalate ts.toList}]"
   | some w, _ => s!" [recorded: {w}]"
   | none, _ => ""
 

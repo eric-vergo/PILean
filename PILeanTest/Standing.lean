@@ -11,14 +11,18 @@ import PILean.Trust.Verify
 # Tests of a figure's standing
 
 Small figures: one with a linked theorem (`linked`), one linked with the command's other name
-`figure_proves`, one marked `@[figure illustration]`, one neither, and three whose linked
-theorems say nothing of substance about them (the rule is about names, so they are `linked`
-too: the standing says that a theorem is linked, not what it says). `figures%` gives each its standing; a build records it in every file's source record
-and in the manifest, `pilean-verify` repeats it; `pilean-build --require-standing` refuses the
-unmarked illustration and accepts the others; `figure_links` refuses a marked figure; the
-attribute refuses any other argument; a source record or a manifest with a malformed standing
-is refused, and one that writes the standing `proved` and the key `proves` reads as `linked`
-with `theorems`.
+`figure_proves`, one marked `@[figure illustration]`, one neither, and three whose theorems say
+nothing of substance about them. `figure_links` refuses those three, and
+`figure_links_under_hypotheses` links them, so their standing is `conditional`. `figure_links`
+also refuses a theorem under a hypothesis, one whose leading variable ranges over `Empty` or over
+a type with no instance, and an equation of the figure with itself. It accepts a leading variable
+over `Nat` or over a type with a derived `Inhabited` instance. The full-figure check refuses the
+same conditional statements. `figures%` gives each figure its standing; a build records it in
+every file's source record and in the manifest, `pilean-verify` repeats it;
+`pilean-build --require-standing` refuses the unmarked illustration and accepts the others;
+`figure_links` refuses a marked figure; the attribute refuses any other argument; a source record
+or a manifest with a malformed standing is refused, and one that writes the standing `proved`
+and the key `proves` reads as `conditional` with `theorems`.
 -/
 
 namespace PILeanTest.Standing
@@ -28,11 +32,16 @@ open PILean PILean.Trust PILean.Diagram
 /-- A figure with a theorem: the Dyck path `UD`. -/
 @[figure] def linkedPath : Diagram := (LatticePath.ofDyck [true, false]).figure
 
-/-- The figure draws two steps, ending at `(2, 0)`. -/
-theorem linkedPath_spec : linkedPath.steps.map (fun (_, _, q) => q) = [(1, 1), (2, 0)] := by
-  decide +kernel
+/-- The figure is the Dyck path of `UD`, and it draws two steps, ending at `(2, 0)`. -/
+theorem linkedPath_spec : linkedPath = (LatticePath.ofDyck [true, false]).figure ∧
+    linkedPath.steps.map (fun (_, _, q) => q) = [(1, 1), (2, 0)] :=
+  ⟨rfl, by decide +kernel⟩
 
 figure_links linkedPath linkedPath_spec
+
+/-- The figure draws two steps, ending at `(2, 0)`: a statement about its steps only. -/
+theorem linkedPath_steps : linkedPath.steps.map (fun (_, _, q) => q) = [(1, 1), (2, 0)] := by
+  decide +kernel
 
 /-- A figure marked as an illustration: a dot. -/
 @[figure illustration] def markedSketch : Diagram :=
@@ -41,10 +50,9 @@ figure_links linkedPath linkedPath_spec
 /-- A figure linked with `figure_proves`, the command's other name: the Dyck path `UUDD`. -/
 @[figure] def aliasPath : Diagram := (LatticePath.ofDyck [true, true, false, false]).figure
 
-/-- The figure draws four steps, ending at `(4, 0)`. -/
-theorem aliasPath_spec :
-    aliasPath.steps.map (fun (_, _, q) => q) = [(1, 1), (2, 2), (3, 1), (4, 0)] := by
-  decide +kernel
+/-- The figure is the Dyck path of `UUDD`. -/
+theorem aliasPath_spec : aliasPath = (LatticePath.ofDyck [true, true, false, false]).figure :=
+  rfl
 
 figure_proves aliasPath aliasPath_spec
 
@@ -58,7 +66,13 @@ def vacuousOr : Diagram :=
 /-- True, and says nothing of the figure. -/
 theorem vacuousOr_spec : True ∨ vacuousOr = vacuousOr := Or.inl trivial
 
+/--
+error: the statement of PILeanTest.Standing.vacuousOr_spec does not state PILeanTest.Standing.vacuousOr as an equation. figure_links needs an unconditional equation `PILeanTest.Standing.vacuousOr = …` among the conjuncts of the statement. Link any other theorem about PILeanTest.Standing.vacuousOr with figure_links_under_hypotheses
+-/
+#guard_msgs in
 figure_links vacuousOr vacuousOr_spec
+
+figure_links_under_hypotheses vacuousOr vacuousOr_spec
 
 /-- A figure named only in an unused hypothesis of its linked theorem. -/
 @[figure]
@@ -67,7 +81,13 @@ def vacuousHypothesis : Diagram := { marks := [], title := "All primes are odd" 
 /-- `1 = 1`, under a hypothesis about the figure that is not used. -/
 theorem vacuousHypothesis_spec (_h : vacuousHypothesis = vacuousHypothesis) : 1 = 1 := rfl
 
+/--
+error: the statement of PILeanTest.Standing.vacuousHypothesis_spec is not unconditional: it has the hypothesis _h : vacuousHypothesis = vacuousHypothesis. A theorem with a hypothesis is linked with figure_links_under_hypotheses
+-/
+#guard_msgs in
 figure_links vacuousHypothesis vacuousHypothesis_spec
+
+figure_links_under_hypotheses vacuousHypothesis vacuousHypothesis_spec
 
 /-- A figure whose linked theorem is a property every diagram has. -/
 @[figure]
@@ -76,7 +96,154 @@ def vacuousBound : Diagram := { marks := [], title := "π = 3" }
 /-- The number of marks is at least zero. -/
 theorem vacuousBound_spec : vacuousBound.marks.length ≥ 0 := Nat.zero_le _
 
+/--
+error: the statement of PILeanTest.Standing.vacuousBound_spec does not state PILeanTest.Standing.vacuousBound as an equation. figure_links needs an unconditional equation `PILeanTest.Standing.vacuousBound = …` among the conjuncts of the statement. Link any other theorem about PILeanTest.Standing.vacuousBound with figure_links_under_hypotheses
+-/
+#guard_msgs in
 figure_links vacuousBound vacuousBound_spec
+
+figure_links_under_hypotheses vacuousBound vacuousBound_spec
+
+/-- A type with an element but with no instance that says so. -/
+structure Secret where
+  /-- The number it holds. -/
+  n : Nat
+
+/-- A type with a derived `Inhabited` instance. -/
+structure Seed where
+  /-- The number it holds. -/
+  n : Nat
+deriving Inhabited
+
+/-- A figure whose theorem holds only under a false hypothesis. -/
+@[figure] def falsePremise : Diagram := { marks := [], title := "actual" }
+
+/-- Under the false hypothesis `2 + 2 = 5`, the figure has another title. -/
+theorem falsePremise_spec (h : 2 + 2 = 5) :
+    falsePremise = { marks := [], title := "different" } :=
+  absurd h (by decide)
+
+/--
+error: the statement of PILeanTest.Standing.falsePremise_spec is not unconditional: it has the hypothesis h : 2 + 2 = 5. A theorem with a hypothesis is linked with figure_links_under_hypotheses
+-/
+#guard_msgs in
+figure_links falsePremise falsePremise_spec
+
+figure_links_under_hypotheses falsePremise falsePremise_spec
+
+/-- A figure whose theorem has a hypothesis after a variable. -/
+@[figure] def impliedPremise : Diagram := { marks := [], title := "actual" }
+
+/-- For every `n < 0`, the figure has another title. -/
+theorem impliedPremise_spec :
+    ∀ n : Nat, n < 0 → impliedPremise = { marks := [], title := "zwei" } :=
+  fun _ h => absurd h (Nat.not_lt_zero _)
+
+/--
+error: the statement of PILeanTest.Standing.impliedPremise_spec is not unconditional: it has the hypothesis n < 0. A theorem with a hypothesis is linked with figure_links_under_hypotheses
+-/
+#guard_msgs in
+figure_links impliedPremise impliedPremise_spec
+
+figure_links_under_hypotheses impliedPremise impliedPremise_spec
+
+/-- A figure whose theorem ranges over the empty type. -/
+@[figure] def emptyBinder : Diagram := { marks := [], title := "actual" }
+
+/-- For every element of `Empty`, the figure has another title. -/
+theorem emptyBinder_spec : ∀ _x : Empty, emptyBinder = { marks := [], title := "bogus" } :=
+  fun x => nomatch x
+
+/--
+error: the statement of PILeanTest.Standing.emptyBinder_spec is not unconditional: its variable _x ranges over Empty, which has no instance of Nonempty or Inhabited. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
+-/
+#guard_msgs in
+figure_links emptyBinder emptyBinder_spec
+
+figure_links_under_hypotheses emptyBinder emptyBinder_spec
+
+/-- A figure whose theorem ranges over a type with no instance. -/
+@[figure] def unknownBinder : Diagram := { marks := [], title := "actual" }
+
+/-- For every `Secret`, the figure is what it is. -/
+theorem unknownBinder_spec : ∀ _s : Secret, unknownBinder = { marks := [], title := "actual" } :=
+  fun _ => rfl
+
+/--
+error: the statement of PILeanTest.Standing.unknownBinder_spec is not unconditional: its variable _s ranges over Secret, which has no instance of Nonempty or Inhabited. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
+-/
+#guard_msgs in
+figure_links unknownBinder unknownBinder_spec
+
+figure_links_under_hypotheses unknownBinder unknownBinder_spec
+
+/-- A figure whose theorem is the equation of the figure with itself. -/
+@[figure] def selfEquation : Diagram := { marks := [], title := "anything" }
+
+/-- The figure is equal to itself. -/
+theorem selfEquation_spec : selfEquation = selfEquation := rfl
+
+/--
+error: the equation of PILeanTest.Standing.selfEquation in PILeanTest.Standing.selfEquation_spec mentions PILeanTest.Standing.selfEquation on its right side
+-/
+#guard_msgs in
+figure_links selfEquation selfEquation_spec
+
+figure_links_under_hypotheses selfEquation selfEquation_spec
+
+/-- A figure whose theorem has leading variables over `Nat` and over `Seed`, which have
+instances. -/
+@[figure] def inhabitedBinders : Diagram := { marks := [], title := "inhabited" }
+
+/-- For every `n` and `s`, the figure is written out, and `n + 0 = n`. -/
+theorem inhabitedBinders_spec :
+    ∀ (n : Nat) (_s : Seed), inhabitedBinders = { marks := [], title := "inhabited" } ∧
+      n + 0 = n :=
+  fun _ _ => ⟨rfl, rfl⟩
+
+figure_links inhabitedBinders inhabitedBinders_spec
+
+/-- A figure with one theorem of each command: the unconditional one decides its standing. -/
+@[figure] def bothLinks : Diagram := { marks := [], title := "both" }
+
+/-- The figure written out. -/
+theorem bothLinks_spec : bothLinks = { marks := [], title := "both" } := rfl
+
+/-- Under a hypothesis, the figure has the title `both`. -/
+theorem bothLinks_given (_h : 1 = 1) : bothLinks.title = "both" := rfl
+
+figure_links_under_hypotheses bothLinks bothLinks_given
+figure_links bothLinks bothLinks_spec
+
+-- An instance counts only when it rests on the standard axioms: an instance of `Nonempty Secret`
+-- from an axiom, added for this check alone, does not give `Secret` an element.
+#guard_msgs in
+run_meta do
+  let secret := Lean.mkConst ``Secret
+  if ← hasElement secret then throwError "Secret has an element without an instance"
+  unless ← hasElement (Lean.mkConst ``Seed) do throwError "Seed has no element"
+  let cls := Lean.mkApp (Lean.mkConst ``Nonempty [Lean.Level.one]) secret
+  let ax : Lean.AxiomVal :=
+    { name := `PILeanTest.Standing.secretNonempty, levelParams := [], type := cls,
+      isUnsafe := false }
+  Lean.withoutModifyingEnv do
+    Lean.addDecl (.axiomDecl ax)
+    Lean.Meta.addInstance ax.name .global 1000
+    unless (← Lean.Meta.synthInstance? cls).isSome do
+      throwError "the instance from the axiom is not found"
+    if ← hasElement secret then throwError "an instance from an axiom gives Secret an element"
+
+-- The full-figure check refuses each statement whose leading binders are a condition.
+#guard_msgs in
+run_cmd do
+  for (f, t) in [(``falsePremise, ``falsePremise_spec), (``impliedPremise, ``impliedPremise_spec),
+      (``emptyBinder, ``emptyBinder_spec), (``unknownBinder, ``unknownBinder_spec)] do
+    let p ← Lean.Elab.Command.liftTermElabM (figurePinProblem? (`PILeanTest.Standing).isPrefixOf f t)
+    if p.isNone then throwError "the full-figure check accepts {t}"
+  if let some m ← Lean.Elab.Command.liftTermElabM
+      (figurePinProblem? (`PILeanTest.Standing).isPrefixOf ``inhabitedBinders
+        ``inhabitedBinders_spec) then
+    throwError "the full-figure check refuses variables over inhabited types: {m}"
 
 /-- The word of `pinnedPath`: `UD`. -/
 def pinnedWord : List Bool := [true, false]
@@ -117,7 +284,7 @@ run_cmd do
   for t in [`PILeanTest.Standing.pinnedPath_open, `PILeanTest.Standing.pinnedPath_circular,
       `PILeanTest.Standing.pinnedPath_bound] do
     if (← problem `PILeanTest.Standing.pinnedPath t).isNone then throwError "{t} is accepted"
-  if (← problem `PILeanTest.Standing.linkedPath `PILeanTest.Standing.linkedPath_spec).isNone then
+  if (← problem `PILeanTest.Standing.linkedPath `PILeanTest.Standing.linkedPath_steps).isNone then
     throwError "a statement about the figure's steps is accepted"
 
 /-- A figure with no linked theorem and no marking: a dot. -/
@@ -160,12 +327,19 @@ def checks : Array (String × Bool) :=
     ("standing: figure_proves links as figure_links does",
       (entryOf "aliasPath").map (·.standing) ==
         some (.linked #["PILeanTest.Standing.aliasPath_spec"])),
-    ("standing: theorems that say nothing of the figure are linked, and the word is linked",
-      ["vacuousOr", "vacuousHypothesis", "vacuousBound"].all fun d =>
+    ("standing: theorems linked under hypotheses give the standing conditional",
+      ["vacuousOr", "vacuousHypothesis", "vacuousBound", "falsePremise", "impliedPremise",
+        "emptyBinder", "unknownBinder", "selfEquation"].all fun d =>
         (entryOf d).map (fun e => (e.standing.word, e.standing.theorems)) ==
-          some ("linked", #[s!"PILeanTest.Standing.{d}_spec"])),
+          some ("conditional", #[s!"PILeanTest.Standing.{d}_spec"])),
+    ("standing: variables over types with instances keep the standing linked",
+      (entryOf "inhabitedBinders").map (·.standing) ==
+        some (.linked #["PILeanTest.Standing.inhabitedBinders_spec"])),
+    ("standing: a figure with theorems of both commands is linked, to the unconditional one",
+      (entryOf "bothLinks").map (·.standing) ==
+        some (.linked #["PILeanTest.Standing.bothLinks_spec"])),
     ("standing: no standing is worded proved",
-      entries.all fun e => e.standing.word == "linked" || e.standing.word == "illustration"),
+      entries.all fun e => ["linked", "conditional", "illustration"].contains e.standing.word),
     ("standing: a marked figure is a marked illustration",
       (entryOf "markedSketch").map (·.standing) == some (.illustration true)),
     ("standing: a figure neither linked nor marked is an unmarked illustration",
@@ -179,6 +353,9 @@ def checks : Array (String × Bool) :=
         some (some "linked", some #["PILeanTest.Standing.linkedPath_spec"]) &&
         (sourceOf "linkedPath").any (·.fields.any (·.1 == "theorems")) &&
         !(sourceOf "linkedPath").any (·.fields.any (·.1 == "proves"))),
+    ("standing: the source record of a conditional figure says so, with its theorem",
+      (sourceOf "falsePremise").map (fun s => (s.standing, s.theorems)) ==
+        some (some "conditional", some #["PILeanTest.Standing.falsePremise_spec"])),
     ("standing: the source record of an illustration says so, with no theorem",
       (sourceOf "markedSketch").map (fun s => (s.standing, s.theorems)) ==
         some (some "illustration", none)),
@@ -187,6 +364,8 @@ def checks : Array (String × Bool) :=
         (Source.validate { valid with standing := some "proved", theorems := some #["A"] }
           matches .error _) &&
         (Source.ofFields (valid.fields.push ("standing", "linked")) matches .error _) &&
+        (Source.validate { valid with standing := some "conditional" } matches .error _) &&
+        (Source.ofFields (valid.fields.push ("standing", "conditional")) matches .error _) &&
         (Source.ofFields (valid.fields.push ("standing", "proved")) matches .error _) &&
         (Source.ofFields (valid.fields ++ #[("standing", "illustration"), ("theorems", "T")])
           matches .error _) &&
@@ -204,9 +383,13 @@ def checks : Array (String × Bool) :=
     ("standing: a record in the earlier form, names separated by spaces, is read",
       (Source.ofFields (valid.fields ++ #[("standing", "linked"), ("theorems", "A B")])).toOption ==
         some { valid with standing := some "linked", theorems := some #["A", "B"] }),
-    ("standing: a record that writes proved and proves reads as linked with its theorems",
+    ("standing: a conditional record is read back",
+      (Source.ofFields (valid.fields ++
+        #[("standing", "conditional"), ("theorems", "[A]")])).toOption ==
+        some { valid with standing := some "conditional", theorems := some #["A"] }),
+    ("standing: a record that writes proved and proves reads as conditional with its theorems",
       (Source.ofFields (valid.fields ++ #[("standing", "proved"), ("proves", "A B")])).toOption ==
-        some { valid with standing := some "linked", theorems := some #["A", "B"] }),
+        some { valid with standing := some "conditional", theorems := some #["A", "B"] }),
     ("standing: names with a space, quotes, a comma, brackets, a percent sign and a backslash \
         are written without a backslash and read back as they are",
       let ts := #["A.«b c»", "D.«e \"f\" g»", "H.«i, [j] 5% \\k»", "L.m"]
@@ -293,7 +476,9 @@ def ioChecks : IO (Array (String × Bool)) := do
   let text := (String.fromUTF8? (Manifest.render manifest).toUTF8).getD ""
   let old := (((text.replace manifestFormat oldManifestFormat).replace "\"standing\":\"linked\""
     "\"standing\":\"proved\"").replace "\"theorems\":[\"" "\"proves\":\"").replace "\"]}" "\"}"
-  let oldRead := (Manifest.parse old.toUTF8).toOption == some manifest &&
+  let asConditional := manifest.map fun m =>
+    if m.standing == some "linked" then { m with standing := some "conditional" } else m
+  let oldRead := (Manifest.parse old.toUTF8).toOption == some asConditional &&
     (old.splitOn "\"proved\"").length > 1
   IO.FS.removeDirAll root
   return #[
@@ -307,8 +492,12 @@ def ioChecks : IO (Array (String × Bool)) := do
       recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/linkedPath.svg [recorded: \
         linked to PILeanTest.Standing.linkedPath_spec]") &&
         recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/markedSketch.svg \
-          [recorded: illustration]")),
+          [recorded: illustration]") &&
+        recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/falsePremise.svg \
+          [recorded: conditional, linked under hypotheses to \
+          PILeanTest.Standing.falsePremise_spec]")),
     ("standing: a manifest that lists a linked figure without its theorem is refused", refused),
-    ("standing: a manifest of the earlier format, with proved and proves, is read", oldRead)]
+    ("standing: a manifest of the earlier format, with proved and proves, reads as conditional",
+      oldRead)]
 
 end PILeanTest.Standing

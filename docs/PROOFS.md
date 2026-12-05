@@ -54,23 +54,27 @@ change to the code that broke it would be caught.
 
 ## What a gallery theorem pins
 
-`figure_links` checks names only: a theorem that names its figure and says little of it is still
-linked. The gallery's and the examples' theorems say more, and a check makes sure of it. Each one
-begins with the figure written out, `fig = …`, followed by every definition of the gallery's own
+`figure_links` checks that the theorem is an unconditional equation of the figure: no hypothesis,
+leading variables over types with an element only, and a conjunct `fig = t` (`docs/TRUST.md`,
+"The unconditional equation"). It does not check what `t` is built from. The gallery's and the
+examples' theorems say more, and a check makes sure of it. Each one begins with the figure written
+out, `fig = …`, followed by every definition of the gallery's own
 modules that the written-out figure uses, `c = …` or `∀ x, c x = …`, then every definition those
 use, and so on, until what is left are definitions of the libraries (PILean, LeAnTeX, Mathlib, Lean).
 `#assert_figures_pinned A B …` (`PILean/Trust/Attr.lean`, `figurePinProblem?`) checks this for
 every theorem linked to a figure declared in a module whose name starts with `A`, `B`, …: it
-walks the links of the environment, not a list of names, finds the equations among the
-statement's conjuncts (under its leading quantifiers), and fails if one of those definitions has
-none, if an equation's right-hand side mentions a variable of the statement, or if equations lead
-back to the definition they give. Each package runs it in its build: the core's test modules
+walks the links that `figure_links` made, not a list of names. It fails if the statement has a
+hypothesis or a leading variable over a type with no element (`leadingBinderProblem?`, the same
+check as `figure_links`). It finds the equations among the statement's conjuncts (under its
+leading variables), and fails if one of those definitions has none, if an equation's right-hand
+side mentions a variable of the statement, or if equations lead back to the definition they give.
+It does not walk the links of `figure_links_under_hypotheses`. Each package runs it in its build: the core's test modules
 (`PILeanTest/Axioms.lean`), the Mathlib package (`PILeanMathlib/Axioms.lean`, with the core's
 figures it states again in Mathlib's terms), the LeAnTeX package's test driver, the Verso example
 and the Verso manual example (their test modules), and the manual (`manual/Main.lean`).
 
-What this guarantees: each such theorem being proved, its figure is equal to a term built from the
-libraries' definitions alone, and the statement writes that term out. Any change to a definition
+What this guarantees: each such theorem being proved, and its leading binders being no condition,
+its figure is equal to a term built from the libraries' definitions alone, and the statement writes that term out. Any change to a definition
 of the gallery's modules that changes the figure's value, in any field, makes the statement false,
 and the theorem does not build. For each kind of figure the fields a reader sees are therefore all
 pinned:
@@ -102,10 +106,12 @@ equation that mentions it, so the gallery gives such definitions in a closed for
 to them (the logarithm's and the arctangent's partial sums as finite sums, the integer square
 root's bisection as an iteration, the harmonic numbers as Mathlib's `harmonic`, the triangular
 numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links` does
-not require any of this of a project's own figures; the command is there for a project that
-wants it. The five figures of `PILeanTest/Standing.lean` and three of the Verso manual example
-are linked to empty statements on purpose, to show what a link does not say, and are left out of
-the check.
+not require the definitions to be written out; `#assert_figures_pinned` is there for a project
+that wants it. Eight figures of `PILeanTest/Standing.lean` and three of the Verso manual
+example are linked to weak statements on purpose, to show what a link does not say. The module
+`PILeanTest.Standing` is left out of the check. The weak statements of both are linked with
+`figure_links_under_hypotheses`, so their standing is `conditional`, and the check does not walk
+them.
 
 `lake test` compiles changed copies of the gallery's modules for these fields as well (what the
 clock's frames draw, a series' name, an axis's name, a width, an accessible description, the
@@ -867,8 +873,9 @@ a root of the denominator, and there are no other complex roots.
 ## How to read a picture's guarantee
 
 1. Find its source record (`lake exe pilean-info FILE`): the module, declaration and line, and
-   its standing as the build recorded it: `linked` with the theorems linked to it, or
-   `illustration` (`docs/TRUST.md`, "Standing"). The record is what the file says about itself;
+   its standing as the build recorded it: `linked` with the theorems linked to it by
+   `figure_links`, `conditional` with the theorems linked to it by
+   `figure_links_under_hypotheses`, or `illustration` (`docs/TRUST.md`, "Standing"). The record is what the file says about itself;
    `pilean-build --check` is what ties it to the source.
 2. Read the theorem beside the declaration (in the Mathlib package, in the module that imports
    the declaration's: `PILeanMathlib.Examples.Sine` for `SineFigure`). It names the exact
@@ -876,8 +883,10 @@ a root of the denominator, and there are no other complex roots.
    and fails the build unless the theorem is proved from the standard axioms and its statement
    names the picture itself (the picture's constant occurs in the statement once its `let`s and
    beta-redexes are reduced; a statement about a definition the picture is built from is
-   refused; `docs/TRUST.md` has the exact rule). That check is about names only: it cannot tell
-   a strong statement from an empty one that names the picture, so the statement is still yours
-   to read. The link is a pointer to a statement, not a certificate that the picture is correct.
+   refused; `docs/TRUST.md` has the exact rule). It also fails unless the statement is an
+   unconditional equation `picture = t`: no hypothesis, and leading variables over types with an
+   element only. The command `figure_links_under_hypotheses` checks only the names, and its
+   standing `conditional` is weaker: the theorem can have hypotheses that are false. Neither
+   check judges the rest of the statement, so the statement is still yours to read. The link is a pointer to a statement, not a certificate that the picture is correct.
 3. Run `lake build` on that module; the theorem checks.
 4. For the part after floating point begins, the tests and `docs/TRUST.md` say what is compared.

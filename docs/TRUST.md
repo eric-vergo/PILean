@@ -22,16 +22,16 @@ the Lean object it shows, and what stays tested or trusted, is on
 | `commit` | the commit the image was built from | no |
 | `version` | the version of PILean (`PILean.version`) | yes |
 | `fingerprint` | 64 lowercase hexadecimal digits (a SHA-256) | no |
-| `standing` | `linked` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `linked`) | no |
+| `standing` | `linked`, `conditional` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `conditional`) | no |
 | `motion` | for a file of a motion, its record as one value: `keys=N;cycle=C;captions=N;checks=L;errorsLeft=E;narrow=yes|no`, with the cycle in seconds as `n` or `n/d` in lowest terms (at most 18 digits each), the level `fail`, `warn` or `ignore`, the number of problems the strict level treats as errors that did not stop the motion (`0` at `fail`), and whether it has a narrow rendition (`MotionSummary.text`; "Motions") | no |
-| `theorems` | for a linked figure, the theorems linked to it, by full name, as a list: `[`, the names separated by `,`, `]`, each name with `%`, `,`, `[`, `]`, the backslash and the control characters written `%XX` (two uppercase hexadecimal digits), such as `[A.b,C.«d e»]` (`theoremsText`); a value that does not begin with `[` is read in the earlier form, names separated by single spaces, and so is the earlier key `proves` | with `standing` `linked` only |
+| `theorems` | for a linked or conditional figure, the theorems linked to it, by full name, as a list: `[`, the names separated by `,`, `]`, each name with `%`, `,`, `[`, `]`, the backslash and the control characters written `%XX` (two uppercase hexadecimal digits), such as `[A.b,C.«d e»]` (`theoremsText`); a value that does not begin with `[` is read in the earlier form, names separated by single spaces, and so is the earlier key `proves` | with `standing` `linked` or `conditional` only |
 
 A record can be written only if every value is at most 4096 bytes of UTF-8 and has only
 characters XML 1.0 can carry (so no NUL and no other control character except tab, line feed and
 carriage return), a fingerprint has the form above, and the standing is well formed: none,
-`illustration` without `theorems`, or `linked` with a non-empty list of distinct, non-empty names
-(`Source.validate`, `standingOk`; the readers refuse anything else, after reading `proved` as
-`linked` and `proves` as `theorems`, and refuse a record with both `theorems` and `proves`). A
+`illustration` without `theorems`, or `linked` or `conditional` with a non-empty list of distinct,
+non-empty names (`Source.validate`, `standingOk`; the readers refuse anything else, after reading
+`proved` as `conditional` and `proves` as `theorems`, and refuse a record with both `theorems` and `proves`). A
 name may hold any character a record can carry, a space or a quote included (Lean writes a name
 whose component needs it between `«` and `»`); the list's escapes make every list of names one
 text and read it back exactly, and refuse an escape that is malformed or not needed and a special
@@ -458,12 +458,22 @@ registered declaration of the environment (imported modules included, and the de
 it in the same module), sorted by module and then declaration name, each holding the recorded
 data and `fun _ => ToOutputs.outputs decl`.
 
-The command `figure_links fig thm` links a theorem to a registered figure. It is an error, so
-the module does not build, unless `thm` is a theorem, depends on no `sorry` and on no axiom other
-than `propext`, `Classical.choice` and `Quot.sound`, and its statement names the figure itself.
-The links are kept in an environment extension (`figureTheorems`).
+Two commands link a theorem to a registered figure. Each is an error, so the module does not
+build, unless its rule holds. Both rules ask that `thm` is a theorem, depends on no `sorry` and
+on no axiom other than `propext`, `Classical.choice` and `Quot.sound`, and that its statement
+names the figure itself (`figureTheoremProblem?`, the rule below).
 
-The rule, exactly (`statementNamesFigure`, with `ruleStatement`):
+* `figure_links fig thm` (or `figure_proves fig thm`, another name for it) also asks that `thm`
+  is an *unconditional equation* of the figure (`unconditionalProblem?`, "The unconditional
+  equation" below). The figure's standing is then `linked`. The links are kept in an environment
+  extension (`figureTheorems`).
+* `figure_links_under_hypotheses fig thm` asks nothing more. The statement can have hypotheses,
+  and they can be false; then it says nothing about the figure. The figure's standing is then
+  `conditional`, which is weaker than `linked`. The links are kept in a second extension
+  (`conditionalTheorems`).
+
+The rule that the statement names the figure, exactly (`statementNamesFigure`, with
+`ruleStatement`):
 
 1. The statement of `thm` is taken as Lean elaborates it and reduced, everywhere in the term and
    until nothing is left to reduce, by three steps and no others: a `let` or `have` is replaced
@@ -508,14 +518,53 @@ What this means:
 A link is a pointer from a picture to a statement to read, not a certificate that the picture is
 correct.
 
+### The unconditional equation
+
+`figure_links` asks two more things of the statement, as the rule above reduces it
+(`unconditionalProblem?`):
+
+1. *Its leading binders are no condition* (`leadingBinderProblem?`). The leading binders are the
+   universal quantifiers and hypotheses in front of the statement. They are examined from the
+   left, each in the context of the binders before it only. A binder whose type is a
+   proposition is a hypothesis and is refused: `(h : 2 + 2 = 5) → …` and `∀ n : Nat, n < 0 → …`
+   are refused. Any other binder is a variable, and its type must have an element for every
+   value of the variables before it. The check asks Lean's instance synthesis for an instance of
+   `Nonempty T`; an instance of `Inhabited T` gives one. A variable over `Empty`, or over a type
+   with no such instance (a structure without `deriving Inhabited`, for example), is refused,
+   also when the type has elements. A failure or a timeout of the synthesis refuses the variable.
+2. *One of its conjuncts states the figure* (`statementPins`, `pinOf?`): `fig = t`, or
+   `∀ x₁ … xₙ, fig x₁ … xₙ = t` for a figure that is a function. The conjuncts are those of the
+   statement under its leading binders, split at `∧`. The value `t` must not mention a variable
+   of the statement, nor the figure itself: `fig = fig` is refused.
+
+Then the theorem gives `fig = t` without condition. The variables can all take a value together,
+because each type has an element, and `t` does not depend on them. Each constant of the instance
+that synthesis builds must depend on no `sorry` and on no axiom other than the three standard
+ones, so an instance declared with `sorry` or from an axiom does not count (`hasElement`). The
+kernel checked each such constant when it was declared; the check does not send the term that
+synthesis builds to the kernel. The check is about the leading binders only. A hypothesis inside a conjunct, such as
+`fig = t ∧ (∀ n, P n → Q n)`, is part of what the statement says, not a condition on `fig = t`.
+
+The check does not ask that `t` writes out the definitions of the figure's own modules, or that
+those definitions are pinned in turn. `#assert_figures_pinned` asks that, for a package that runs
+it (`docs/PROOFS.md`, "What a gallery theorem pins"). It applies the same check of the leading
+binders to every theorem it walks.
+
 ## Standing
 
-A figure is *linked* or an *illustration* (`PILean.Trust.Standing`). It is linked when at least
-one theorem is linked to it by `figure_links` and that link passes the rule of `figure_links`
-again where the build's table of figures (`figures%`) is elaborated (`figureStanding`); it is then
-recorded with the names of those theorems. Otherwise it is an illustration: a figure to which no
-theorem is linked. `@[figure illustration]` marks a figure as one openly, and `figure_links`
-refuses a figure so marked. `figure_proves` is another name for the command `figure_links`.
+A figure is *linked*, *conditional* or an *illustration* (`PILean.Trust.Standing`). The standing
+is found again where the build's table of figures (`figures%`) is elaborated (`figureStanding`):
+
+* It is `linked` when at least one theorem is linked to it by `figure_links` and that link passes
+  the rule of `figure_links` again. It is recorded with the names of those theorems.
+* Otherwise it is `conditional` when at least one theorem is linked to it by
+  `figure_links_under_hypotheses` and that link passes its rule again. It is recorded with the
+  names of those theorems. A figure with theorems of both commands is `linked`, with the theorems
+  of `figure_links` only.
+* Otherwise it is an illustration: a figure to which no theorem is linked.
+
+`@[figure illustration]` marks a figure as an illustration openly, and both link commands refuse
+a figure so marked. `figure_proves` is another name for the command `figure_links`.
 
 * `figures%` sets the standing on every output of a figure (`Output.standing`;
   `FigureEntry.standing` reads it), so a build writes it into every file's source record
@@ -525,30 +574,49 @@ refuses a figure so marked. `figure_proves` is another name for the command `fig
   manifest covers it. The readers also take the records and manifests of the earlier writers:
   manifests of the format `pilean-manifest-3`, before motions, those of the format
   `pilean-manifest-2`, whose `theorems` is one string of names separated by single spaces, and of the format `pilean-manifest-1` and records that wrote the standing
-  `proved` and the key `proves`: `proved` reads as `linked` and `proves` as `theorems`
-  (`readStanding`).
+  `proved` and the key `proves`: `proved` reads as `conditional` and `proves` as `theorems`
+  (`readStanding`). The writer of `proved` checked only that the theorem was proved and named the
+  figure, which is the rule of `conditional`.
 * `pilean-build --require-standing` (with or without `--check`) fails, before rendering anything,
   if a figure is an illustration without the marking, naming each such figure: a project can
-  require that every picture either has a linked theorem or is openly marked.
+  require that every picture either has a theorem linked by one of the two commands or is openly
+  marked.
 * `pilean-verify` compares the recorded standing and theorems of each file with the manifest, and
   ends each `ok` line with the standing the file records (` [recorded: linked to T]`,
-  ` [recorded: illustration]`). It checks no theorem: what it prints is what the file and the
-  manifest say.
+  ` [recorded: conditional, linked under hypotheses to T]`, ` [recorded: illustration]`). It
+  checks no theorem: what it prints is what the file and the manifest say.
 * What `linked` establishes is the rule of `figure_links`: a theorem free of `sorry` and of
-  non-standard axioms whose statement names the figure. It says nothing about what the statement
-  says; that is for its reader (`docs/PROOFS.md`). A figure whose theorem is in a module the
-  build's driver does not import is an illustration to that build.
+  non-standard axioms whose statement names the figure, has no hypothesis, has leading variables
+  over types with an element only, and states `fig = t`. So `fig = t` holds without condition. It
+  says nothing about the rest of the statement, and nothing about the definitions that `t` uses
+  unless the package runs `#assert_figures_pinned`; that is for its reader (`docs/PROOFS.md`).
+* What `conditional` establishes is the rule of `figure_links_under_hypotheses` only: a theorem
+  free of `sorry` and of non-standard axioms whose statement names the figure. The statement can
+  have hypotheses that are false, range over an empty type, or say nothing of the figure. It is
+  weaker than `linked`, and the pages show it differently.
+* A figure whose theorem is in a module the build's driver does not import is an illustration to
+  that build.
 * The Verso adapters build their own table of figures (`site_figures%`), which sets the standing
-  as `figures%` does. Each figure of a site has a page that states it: "Linked theorem: T" with
-  T's statement and axioms and the sentence below on what PILean checked, or "Illustration: no
+  as `figures%` does. Each figure of a site has a page that states it. A linked figure's page
+  says "Linked theorem, an unconditional equation of the figure: T". A conditional figure's page
+  says "Theorem under hypotheses, linked by the author: T", has a dashed rule and its words in
+  italics, and its source line has the same words in italics. Each gives T's statement and axioms
+  and the sentences below on what PILean checked. An illustration's page says "Illustration: no
   theorem is linked to it". The site's build fails when a caption names a theorem (`links :=`, or
   `proves :=`, the same option) that the standing does not record, and when a page's standing
   differs from the files the build wrote.
 
-A figure's page says of each linked theorem T:
+A linked figure's page says of each of its theorems T:
 
-PILean checked that T is proved from the standard axioms and that its statement names this
-figure; it did not check what T says.
+PILean checked that T has a proof from the standard axioms and no hypothesis. Each leading
+variable of T ranges over a type with an element. T states this figure as an equation, figure =
+value. PILean did not check the rest of T.
+
+A conditional figure's page says of each of its theorems T:
+
+PILean checked only that T has a proof from the standard axioms and that T names this figure. T
+can have hypotheses, and they can be false. Then T says nothing about the figure. This standing
+is weaker than a linked theorem.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
 data and, where written, its colour roles, texts and title; none says how text is rendered, which

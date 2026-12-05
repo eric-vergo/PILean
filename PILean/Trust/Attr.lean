@@ -18,11 +18,22 @@ and then declaration name.
 `@[figure illustration]` registers the declaration the same way and marks it openly as an
 illustration: a figure to which no theorem is linked.
 
-`figure_links fig thm` links a theorem to a figure. It first checks that the theorem is proved from
-the standard axioms and that its statement names the figure itself. It does not check what the
-statement says. `figure_proves` is another name for the same command. `figures%` gives each figure
-its standing (`Standing`). The standing is `linked`, with the linked theorems that pass that check
-again where `figures%` is elaborated. Otherwise it is `illustration`, marked or not.
+A theorem is linked to a figure with one of two commands. Each command gives the figure a
+different standing (`Standing`):
+
+* `figure_links fig thm` gives the standing `linked`: an unconditional equation of the figure. The
+  command checks that the theorem is proved from the standard axioms and that its statement names
+  the figure (`figureTheoremProblem?`). It also checks that the statement has no hypothesis, that
+  each of its leading variables ranges over a type with an element, and that the statement states
+  `fig = t` (`unconditionalProblem?`). `figure_proves` is another name for the same command.
+* `figure_links_under_hypotheses fig thm` gives the weaker standing `conditional`. The command
+  checks only that the theorem is proved from the standard axioms and that its statement names the
+  figure. The statement can have hypotheses that are false.
+
+`figures%` gives each figure its standing. The standing is `linked` when a theorem of the first
+command passes its checks again where `figures%` is elaborated. Otherwise it is `conditional` when
+a theorem of the second command passes its check again. Otherwise it is `illustration`, marked or
+not.
 
 `#assert_standard_axioms A` checks the axioms of every declaration of the modules whose names start
 with `A`. It walks the modules, not a list of names. `#assert_modules_imported A` checks that every
@@ -229,43 +240,6 @@ def figureTheoremProblem? (fig thm : Name) : CoreM (Option MessageData) := do
       {fig} holds), not only of definitions it is built from"
   return none
 
-/-- The links recorded by `figure_links`: a figure and a theorem about it. -/
-initialize figureTheoremExt : SimplePersistentEnvExtension (Name × Name) (Array (Name × Name)) ←
-  registerSimplePersistentEnvExtension {
-    addEntryFn := fun s e => s.push e
-    addImportedFn := fun es => es.foldl (· ++ ·) #[] }
-
-/-- The theorems linked to the figure `fig` by `figure_links`, in the environment. -/
-def figureTheorems (env : Environment) (fig : Name) : Array Name :=
-  (figureTheoremExt.getState env).filterMap fun (f, t) => if f == fig then some t else none
-
-/-- `figure_links fig thm` links the theorem `thm` to the figure `fig`, a declaration with the
-attribute `@[figure]` (of this module or an imported one). The command fails, and with it the build,
-unless `thm` is a theorem about the figure in the sense of `figureTheoremProblem?`. Such a theorem
-is free of `sorry` and of axioms other than `propext`, `Classical.choice` and `Quot.sound`. Its
-statement names the figure itself. What the statement says is not checked. -/
-syntax (name := figureLinks) "figure_links " ident ppSpace ident : command
-
-/-- `figure_proves fig thm` is the same command as `figure_links fig thm`. -/
-syntax (name := figureProves) "figure_proves " ident ppSpace ident : command
-
-/-- The elaborator of `figure_links` and `figure_proves`. -/
-@[command_elab figureLinks, command_elab figureProves]
-def elabFigureLinks : Lean.Elab.Command.CommandElab := fun stx => do
-  let fig : Ident := ⟨stx[1]⟩
-  let thm : Ident := ⟨stx[2]⟩
-  let (figName, thmName) ← Lean.Elab.Command.liftCoreM do
-    let figName ← realizeGlobalConstNoOverloadWithInfo fig
-    unless (registeredFigures (← getEnv)).any (·.decl == figName) do
-      throwErrorAt fig "{figName} does not have the attribute @[figure]"
-    if (registeredFigures (← getEnv)).any (fun r => r.decl == figName && r.illustration) then
-      throwErrorAt fig "{figName} is marked @[figure illustration]; a figure with a linked \
-        theorem is not an illustration: remove the marking"
-    let thmName ← realizeGlobalConstNoOverloadWithInfo thm
-    if let some msg ← figureTheoremProblem? figName thmName then throwErrorAt thm msg
-    return (figName, thmName)
-  modifyEnv fun env => figureTheoremExt.addEntry env (figName, thmName)
-
 /-- The module of the declaration `n` in the environment: the current module for a declaration
 of the file being elaborated. -/
 def declModule (env : Environment) (n : Name) : Name :=
@@ -297,7 +271,9 @@ def pinOf? (conj : Expr) : MetaM (Option (Name × Expr)) :=
 
 /-- The pins a statement states (`pinOf?`): its leading universal quantifiers and hypotheses
 opened, then each conjunct of what remains (`conjuncts`). A constant pinned twice keeps its
-first pin. -/
+first pin. This function does not judge the leading binders. A pin under a hypothesis or under a
+variable of an empty type does not hold, so each caller first checks them
+(`leadingBinderProblem?`). -/
 def statementPins (type : Expr) : MetaM (Array (Name × Expr)) :=
   forallTelescope type fun _ body => do
     let mut out := #[]
@@ -305,6 +281,154 @@ def statementPins (type : Expr) : MetaM (Array (Name × Expr)) :=
       if let some p ← pinOf? c then
         unless out.any (·.1 == p.1) do out := out.push p
     return out
+
+/-- True if `type` has an element by an instance that instance synthesis finds: an instance of
+`Nonempty type`, or of `Inhabited type`, which gives one. Every constant of the instance that
+synthesis builds must depend on no `sorry` and on no axiom other than `allowedAxioms`, so an
+instance declared with `sorry` or from an axiom does not count. A failure or a timeout of the
+synthesis gives false. -/
+def hasElement (type : Expr) : MetaM Bool := do
+  try
+    let cls ← mkAppM ``Nonempty #[type]
+    let some inst ← synthInstance? cls | return false
+    let inst ← instantiateMVars inst
+    for c in inst.getUsedConstants do
+      for a in ← collectAxioms c do
+        unless allowedAxioms.contains a do return false
+    return true
+  catch _ => return false
+
+/-- What makes the leading binders of the statement `type` a condition, if anything. The leading
+binders are the universal quantifiers and hypotheses in front of the statement. They are examined
+from the left, each in the context of the binders before it only:
+
+* A binder whose type is a proposition is a hypothesis, and it is refused.
+* Any other binder is a variable. Its type must have an element (`hasElement`), for every value of
+  the variables before it. Otherwise it is refused: an empty type such as `Empty` makes the
+  statement true for no value, and a type with no instance is not known to have an element.
+
+When no binder is refused, the variables can all take a value together. Thus a conclusion that
+does not mention them holds without condition. -/
+partial def leadingBinderProblem? (type : Expr) : MetaM (Option MessageData) := do
+  match type.consumeMData with
+  | .forallE n d b bi =>
+    -- The binder's type is printed here, where the variables before it are in the context.
+    let ty := toString (← ppExpr d)
+    if ← isProp d then
+      let hyp := if n.hasMacroScopes then ty else s!"{n} : {ty}"
+      return some m!"it has the hypothesis {hyp}. A theorem with a hypothesis is linked with \
+        figure_links_under_hypotheses"
+    unless ← hasElement d do
+      return some m!"its variable {n.eraseMacroScopes} ranges over {ty}, which has no instance \
+        of Nonempty or Inhabited. An empty type makes the statement true for no value. Give the \
+        type an instance, or link the theorem with figure_links_under_hypotheses"
+    withLocalDecl n bi d fun x => leadingBinderProblem? (b.instantiate1 x)
+  | _ => return none
+
+/-- What prevents the theorem `thm` from being an unconditional equation of the figure `fig`, if
+anything. Its statement, as the rule reads it (`ruleStatement`), must satisfy two conditions:
+
+* Its leading binders are no condition (`leadingBinderProblem?`): no hypothesis, and each variable
+  ranges over a type with an element.
+* One of its conjuncts under those binders states the figure (`statementPins`): `fig = t`, or
+  `∀ x₁ … xₙ, fig x₁ … xₙ = t`. The value `t` must not mention a variable of the statement, nor the
+  figure itself.
+
+Then the theorem gives `fig = t` without condition. This check does not ask that `t` write out
+the definitions of the figure's own modules. `#assert_figures_pinned` checks that
+(`figurePinProblem?`). -/
+def unconditionalProblem? (fig thm : Name) : MetaM (Option MessageData) := do
+  let some info := (← getEnv).find? thm | return some m!"unknown declaration {thm}"
+  let type ← ruleStatement info.type
+  if let some m ← leadingBinderProblem? type then
+    return some m!"the statement of {thm} is not unconditional: {m}"
+  let some (_, v) := (← statementPins type).find? (·.1 == fig) |
+    return some m!"the statement of {thm} does not state {fig} as an equation. figure_links \
+      needs an unconditional equation `{fig} = …` among the conjuncts of the statement. Link any \
+      other theorem about {fig} with figure_links_under_hypotheses"
+  if v.getUsedConstants.contains fig then
+    return some m!"the equation of {fig} in {thm} mentions {fig} on its right side"
+  return none
+
+/-! ### The link commands -/
+
+/-- The links recorded by `figure_links`: a figure and an unconditional equation of it. -/
+initialize figureTheoremExt : SimplePersistentEnvExtension (Name × Name) (Array (Name × Name)) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := fun s e => s.push e
+    addImportedFn := fun es => es.foldl (· ++ ·) #[] }
+
+/-- The links recorded by `figure_links_under_hypotheses`: a figure and a theorem about it that
+can have hypotheses. -/
+initialize conditionalTheoremExt :
+    SimplePersistentEnvExtension (Name × Name) (Array (Name × Name)) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := fun s e => s.push e
+    addImportedFn := fun es => es.foldl (· ++ ·) #[] }
+
+/-- The theorems linked to the figure `fig` by `figure_links`, in the environment. -/
+def figureTheorems (env : Environment) (fig : Name) : Array Name :=
+  (figureTheoremExt.getState env).filterMap fun (f, t) => if f == fig then some t else none
+
+/-- The theorems linked to the figure `fig` by `figure_links_under_hypotheses`, in the
+environment. -/
+def conditionalTheorems (env : Environment) (fig : Name) : Array Name :=
+  (conditionalTheoremExt.getState env).filterMap fun (f, t) => if f == fig then some t else none
+
+/-- `figure_links fig thm` links the theorem `thm` to the figure `fig`, a declaration with the
+attribute `@[figure]` (of this module or an imported one). The figure's standing is then `linked`.
+The command fails, and with it the build, unless two checks pass:
+
+* `thm` is a theorem about the figure (`figureTheoremProblem?`): it is free of `sorry` and of
+  axioms other than `propext`, `Classical.choice` and `Quot.sound`, and its statement names the
+  figure itself.
+* `thm` is an unconditional equation of the figure (`unconditionalProblem?`): its statement has no
+  hypothesis, each of its leading variables ranges over a type with an instance of `Nonempty` or
+  `Inhabited`, and it states `fig = t`.
+
+What the rest of the statement says is not checked. -/
+syntax (name := figureLinks) "figure_links " ident ppSpace ident : command
+
+/-- `figure_proves fig thm` is the same command as `figure_links fig thm`. -/
+syntax (name := figureProves) "figure_proves " ident ppSpace ident : command
+
+/-- `figure_links_under_hypotheses fig thm` links the theorem `thm` to the figure `fig`, a
+declaration with the attribute `@[figure]`. The figure's standing is then `conditional`, unless a
+theorem is also linked to it by `figure_links`. The command fails, and with it the build, unless
+`thm` is a theorem about the figure (`figureTheoremProblem?`): it is free of `sorry` and of axioms
+other than `propext`, `Classical.choice` and `Quot.sound`, and its statement names the figure
+itself. The statement can have hypotheses, and they can be false. Then the theorem says nothing
+about the figure. -/
+syntax (name := figureLinksUnderHypotheses)
+  "figure_links_under_hypotheses " ident ppSpace ident : command
+
+/-- The figure and the theorem of a link command, checked. The figure must have the attribute
+`@[figure]` and no marking as an illustration. The theorem must pass `figureTheoremProblem?` and,
+when `unconditional`, `unconditionalProblem?`. -/
+def checkLink (fig thm : Ident) (unconditional : Bool) : TermElabM (Name × Name) := do
+  let figName ← realizeGlobalConstNoOverloadWithInfo fig
+  unless (registeredFigures (← getEnv)).any (·.decl == figName) do
+    throwErrorAt fig "{figName} does not have the attribute @[figure]"
+  if (registeredFigures (← getEnv)).any (fun r => r.decl == figName && r.illustration) then
+    throwErrorAt fig "{figName} is marked @[figure illustration]; a figure with a linked \
+      theorem is not an illustration: remove the marking"
+  let thmName ← realizeGlobalConstNoOverloadWithInfo thm
+  if let some msg ← figureTheoremProblem? figName thmName then throwErrorAt thm msg
+  if unconditional then
+    if let some msg ← unconditionalProblem? figName thmName then throwErrorAt thm msg
+  return (figName, thmName)
+
+/-- The elaborator of `figure_links` and `figure_proves`. -/
+@[command_elab figureLinks, command_elab figureProves]
+def elabFigureLinks : Lean.Elab.Command.CommandElab := fun stx => do
+  let link ← Lean.Elab.Command.liftTermElabM (checkLink ⟨stx[1]⟩ ⟨stx[2]⟩ true)
+  modifyEnv fun env => figureTheoremExt.addEntry env link
+
+/-- The elaborator of `figure_links_under_hypotheses`. -/
+@[command_elab figureLinksUnderHypotheses]
+def elabFigureLinksUnderHypotheses : Lean.Elab.Command.CommandElab := fun stx => do
+  let link ← Lean.Elab.Command.liftTermElabM (checkLink ⟨stx[1]⟩ ⟨stx[2]⟩ false)
+  modifyEnv fun env => conditionalTheoremExt.addEntry env link
 
 /-- True if the constant `c` is one that a pin must give the value of, when its module is local. It
 must be a definition, an opaque constant or an axiom whose type is not a proposition. It must not be
@@ -327,7 +451,9 @@ if there is one. The statement determines it when these conditions hold:
 * it pins in turn every constant that `t` mentions that is declared in a local module (`isLocal`)
   and is a value (`needsPin`)
 * it pins every such constant that their values mention, and so on
-* no pin mentions the constant that it pins, or leads back to it.
+* no pin mentions the constant that it pins, or leads back to it
+* its leading binders are no condition (`leadingBinderProblem?`): no hypothesis, and each variable
+  ranges over a type with an element. Thus each pin holds without condition.
 
 The constants of the other modules are vocabulary: the library whose definitions the statement
 relies on. Then, because the statement is proved, the figure is equal to a term built from
@@ -337,7 +463,10 @@ theorem fails to build. -/
 def figurePinProblem? (isLocal : Name → Bool) (fig thm : Name) : MetaM (Option MessageData) := do
   let env ← getEnv
   let some info := env.find? thm | return some m!"unknown declaration {thm}"
-  let pins ← statementPins (← ruleStatement info.type)
+  let type ← ruleStatement info.type
+  if let some m ← leadingBinderProblem? type then
+    return some m!"the statement of {thm} is not unconditional: {m}"
+  let pins ← statementPins type
   let mut done : Array Name := #[]
   let mut todo : List (Name × List Name) := [(fig, [])]
   while true do
@@ -489,16 +618,28 @@ def sortedFigures (env : Environment) : Array FigureRecord :=
     | some p => if p.module == r.module && p.decl == r.decl then out else out.push r
     | none => out.push r
 
-/-- The standing of a registered figure in the current environment. It is `linked` with the theorems
-that `figure_links` linked to it and that pass `figureTheoremProblem?` again now. The theorems are
-in the order of the links, each once. If none passes, the standing is an illustration, marked as the
-record says. -/
-def figureStanding (r : FigureRecord) : CoreM Standing := do
+/-- The standing of a registered figure in the current environment:
+
+* `linked`, with the theorems that `figure_links` linked to it and that pass
+  `figureTheoremProblem?` and `unconditionalProblem?` again now, if there are some
+* otherwise `conditional`, with the theorems that `figure_links_under_hypotheses` linked to it and
+  that pass `figureTheoremProblem?` again now, if there are some
+* otherwise an illustration, marked as the record says.
+
+The theorems are in the order of the links, each once. -/
+def figureStanding (r : FigureRecord) : MetaM Standing := do
+  let env ← getEnv
   let mut ok : Array String := #[]
-  for t in figureTheorems (← getEnv) r.decl do
-    if (← figureTheoremProblem? r.decl t).isNone && !ok.contains t.toString then
+  for t in figureTheorems env r.decl do
+    if (← figureTheoremProblem? r.decl t).isNone && (← unconditionalProblem? r.decl t).isNone &&
+        !ok.contains t.toString then
       ok := ok.push t.toString
-  return if ok.isEmpty then .illustration r.illustration else .linked ok
+  unless ok.isEmpty do return .linked ok
+  let mut weak : Array String := #[]
+  for t in conditionalTheorems env r.decl do
+    if (← figureTheoremProblem? r.decl t).isNone && !weak.contains t.toString then
+      weak := weak.push t.toString
+  return if weak.isEmpty then .illustration r.illustration else .conditional weak
 
 /-- The term that builds the standing `s`. -/
 def quoteStanding (s : Standing) : TermElabM Term :=
@@ -506,6 +647,9 @@ def quoteStanding (s : Standing) : TermElabM Term :=
   | .linked ts => do
     let names := ts.map fun t => (quote t : Term)
     `(PILean.Trust.Standing.linked #[$names,*])
+  | .conditional ts => do
+    let names := ts.map fun t => (quote t : Term)
+    `(PILean.Trust.Standing.conditional #[$names,*])
   | .illustration true => `(PILean.Trust.Standing.illustration true)
   | .illustration false => `(PILean.Trust.Standing.illustration false)
 

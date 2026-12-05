@@ -216,8 +216,10 @@ def keys : Array String :=
 def oldTheoremsKey : String := "proves"
 
 /-- A recorded standing as the readers take it. `proved`, the word that an earlier writer gave the
-standing of a figure with a linked theorem, reads as `linked`. Any other word is kept. -/
-def readStanding (w : String) : String := if w == "proved" then "linked" else w
+standing of a figure with a linked theorem, reads as `conditional`. That writer checked only that
+the theorem was proved and named the figure, which is the rule of `conditional`. Any other word is
+kept. -/
+def readStanding (w : String) : String := if w == "proved" then "conditional" else w
 
 /-- Where an image came from: the Lean declaration that built it. -/
 structure Source where
@@ -239,12 +241,12 @@ structure Source where
   version : String
   /-- A SHA-256 fingerprint, 64 lowercase hexadecimal digits. -/
   fingerprint : Option String := none
-  /-- The figure's standing as the build recorded it: `linked` or `illustration`
+  /-- The figure's standing as the build recorded it: `linked`, `conditional` or `illustration`
   (`PILean.Trust.Standing.word`). -/
   standing : Option String := none
-  /-- For a linked figure, the theorems linked to it, by full name, in order. Names are as Lean
-  writes a name, so with `«` and `»` around a component that needs them. They are written as an
-  escaped list (`theoremsText`). -/
+  /-- For a linked or conditional figure, the theorems linked to it, by full name, in order.
+  Names are as Lean writes a name, so with `«` and `»` around a component that needs them. They
+  are written as an escaped list (`theoremsText`). -/
   theorems : Option (Array String) := none
   /-- For a file of a motion, the record of the motion (`MotionSummary`), written as one value
   (`MotionSummary.text`). -/
@@ -334,15 +336,15 @@ def Source.fields (s : Source) : Array (String × String) :=
 
 * no standing and no theorems
 * `illustration` without theorems
-* `linked` with a non-empty list of distinct names, each non-empty and made of characters that XML
-  can carry (`xmlChar`).
+* `linked` or `conditional` with a non-empty list of distinct names, each non-empty and made of
+  characters that XML can carry (`xmlChar`).
 
 Any other pair is refused. -/
 def standingOk (standing : Option String) (theorems : Option (Array String)) : Bool :=
   match standing, theorems with
   | none, none => true
   | some "illustration", none => true
-  | some "linked", some ts =>
+  | some "linked", some ts | some "conditional", some ts =>
     !ts.isEmpty && ts.all (fun t => !t.isEmpty && t.all xmlChar) &&
       ts.toList.eraseDups.length == ts.size
   | _, _ => false
@@ -367,7 +369,8 @@ def Source.validate (s : Source) : Except String Unit := do
   if let some f := s.fingerprint then
     if !isFingerprint f then throw "the fingerprint is not 64 lowercase hexadecimal digits"
   if !standingOk s.standing s.theorems then
-    throw "the standing is not linked with its theorems or illustration without any"
+    throw "the standing is not linked or conditional with its theorems, or illustration without \
+      any"
   if let some m := s.motion then
     if !m.recordable then
       throw s!"the record of the motion ({m.text}) does not read back: its cycle has more than 18 \
@@ -384,7 +387,7 @@ def Source.validate (s : Source) : Except String Unit := do
 * the theorems are a list in the record's form or in the earlier one (`theoremsOfText`). Under the
   earlier key `proves`, they are in the earlier form only.
 * the standing and its theorems are well formed (`standingOk`). A standing `proved` reads as
-  `linked` (`readStanding`).
+  `conditional` (`readStanding`).
 * `module`, `decl`, `file`, `line`, `column` and `version` must be present. -/
 def Source.ofFields (kvs : Array (String × String)) : Except String Source := do
   let mut seen : Array String := #[]
@@ -419,7 +422,8 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
     | none, none => pure none
     | some _, some _ => throw s!"the keys theorems and {oldTheoremsKey} occur together"
   if !standingOk standing theorems then
-    throw "the standing is not linked with its theorems or illustration without any"
+    throw "the standing is not linked or conditional with its theorems, or illustration without \
+      any"
   let motion ← match find "motion" with
     | some t => match MotionSummary.ofText? t with
       | some mo => pure (some mo)

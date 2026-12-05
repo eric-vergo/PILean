@@ -33,7 +33,8 @@ It covers the values that a function takes where the figure samples it, not the 
 ## Main definitions
 
 * `Format`, `Output`, `ToOutputs`
-* `Standing`: whether a theorem is linked to a figure or the figure is an illustration
+* `Standing`: whether a theorem is linked to a figure, and by which command, or the figure is an
+  illustration
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
 *  `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page must have to
   show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
@@ -83,31 +84,49 @@ def Format.ofName? : String → Option Format
   | "pdf" => some .pdf
   | _ => none
 
-/-- How a figure stands with respect to the object it shows. A figure is `linked` when at least one
-theorem is linked to it by `figure_links` and passed that command's rule. The rule is
-`PILean.Trust.figureTheoremProblem?`: the theorem is proved from the standard axioms, and its
-statement names the figure. The theorem passed the rule in the environment where the build's table
-of figures (`figures%`) was elaborated. Otherwise the figure is an `illustration`, openly marked as
-one by `@[figure illustration]` or not. The standing says that such a theorem exists, not what it
-states. What a linked theorem says is in its statement, and its reader must judge it
+/-- How a figure stands with respect to the object it shows. Each theorem passed its command's rule
+in the environment where the build's table of figures (`figures%`) was elaborated.
+
+* `linked`: at least one theorem is linked to the figure by `figure_links`. The theorem is an
+  unconditional equation of the figure. It is proved from the standard axioms, it has no
+  hypothesis, each of its leading variables ranges over a type with an element, and it states
+  `fig = t` (`PILean.Trust.figureTheoremProblem?`, `PILean.Trust.unconditionalProblem?`).
+* `conditional`: no theorem is linked by `figure_links`, and at least one is linked by
+  `figure_links_under_hypotheses`. The theorem is proved from the standard axioms and names the
+  figure. Nothing else is checked. It can have hypotheses that are false, and then it says nothing
+  about the figure. This standing is weaker than `linked`.
+* `illustration`: no theorem is linked. The figure is openly marked as one by
+  `@[figure illustration]` or not.
+
+The standing says that such a theorem exists, not all that it states. Whether `t` writes out the
+definitions of the figure's own modules is checked by `#assert_figures_pinned`, where a package
+runs it. What a theorem says is in its statement, and its reader must judge it
 (`docs/PROOFS.md`). -/
 inductive Standing where
   /-- The theorems linked to the figure by `figure_links`, by full name. Each of them passed the
   rule when the table of figures was elaborated. Never empty for a figure that `figures%` makes. -/
   | linked (theorems : Array String)
+  /-- The theorems linked to the figure by `figure_links_under_hypotheses`, by full name, when no
+  theorem is linked by `figure_links`. Each of them passed the rule when the table of figures was
+  elaborated. Never empty for a figure that `figures%` makes. -/
+  | conditional (theorems : Array String)
   /-- No theorem is linked to the figure. `marked` says whether its declaration says so with
   `@[figure illustration]`. -/
   | illustration (marked : Bool)
 deriving BEq, Repr, Inhabited
 
-/-- The standing's word, as source records and manifests write it: `linked` or `illustration`. -/
+/-- The standing's word, as source records and manifests write it: `linked`, `conditional` or
+`illustration`. -/
 def Standing.word : Standing → String
   | .linked _ => "linked"
+  | .conditional _ => "conditional"
   | .illustration _ => "illustration"
 
-/-- The theorems of a linked standing, by full name. It is empty for an illustration. -/
+/-- The theorems of a linked or conditional standing, by full name. It is empty for an
+illustration. -/
 def Standing.theorems : Standing → Array String
   | .linked ts => ts
+  | .conditional ts => ts
   | .illustration _ => #[]
 
 /-- True if the standing is an illustration that its declaration does not mark as one: a figure
