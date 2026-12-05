@@ -24,6 +24,10 @@ import PILeanManual.Api.PILean.Anim.TimelineProofs
 import PILeanManual.Api.PILean.Canvas
 import PILeanManual.Api.PILean.CheckLevel
 import PILeanManual.Api.PILean.Color
+import PILeanManual.Api.PILean.Compositor.Draw
+import PILeanManual.Api.PILean.Compositor.Pixel
+import PILeanManual.Api.PILean.Compositor.Proofs
+import PILeanManual.Api.PILean.Compositor.Span
 import PILeanManual.Api.PILean.Diagram.Basic
 import PILeanManual.Api.PILean.Diagram.CommDiagram
 import PILeanManual.Api.PILean.Diagram.Graph
@@ -185,6 +189,11 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Anim.SmilProofs"}[`PILean.Anim.SmilProofs`],
   {ref "api-PILean.Anim.Timeline"}[`PILean.Anim.Timeline`],
   {ref "api-PILean.Anim.TimelineProofs"}[`PILean.Anim.TimelineProofs`]
+* *Compositor*:
+  {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
+  {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
+  {ref "api-PILean.Compositor.Proofs"}[`PILean.Compositor.Proofs`],
+  {ref "api-PILean.Compositor.Span"}[`PILean.Compositor.Span`]
 * *Diagram*:
   {ref "api-PILean.Diagram.Basic"}[`PILean.Diagram.Basic`],
   {ref "api-PILean.Diagram.CommDiagram"}[`PILean.Diagram.CommDiagram`],
@@ -347,6 +356,14 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.CheckLevel}
 
 {include 1 PILeanManual.Api.PILean.Color}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Draw}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Pixel}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Span}
 
 {include 1 PILeanManual.Api.PILean.Diagram.Basic}
 
