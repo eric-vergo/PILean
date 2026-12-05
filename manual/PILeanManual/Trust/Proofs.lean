@@ -165,16 +165,30 @@ tag := "proofs-animation"
 tag := "proofs-link"
 %%%
 
-The command `figure_links fig thm` links a theorem to a registered figure. The command is an
-error, so the module does not build, unless these conditions are true:
+Two commands link a theorem to a registered figure. They give the figure two different
+standings. Each command is an error, so the module does not build, unless its conditions are
+true.
+
+`figure_links fig thm` gives the standing *linked*. A page shows it as "Linked theorem, an
+unconditional equation of the figure". These conditions must be true:
 
 * `thm` is a theorem.
 * It depends on no `sorry`, and on no axiom other than `propext`, `Classical.choice` and
   `Quot.sound`.
 * Its statement names the figure itself.
+* Its statement is an unconditional equation of the figure
+  ({ref "proofs-unconditional"}[The Unconditional Equation]).
 
-The rule, exactly ({name}`PILean.Trust.statementNamesFigure`, with
-{name}`PILean.Trust.ruleStatement`):
+`figure_links_under_hypotheses fig thm` gives the weaker standing *conditional*. A page shows it
+as "Theorem under hypotheses, linked by the author", in a different style. Only the first three
+conditions must be true. The statement can have hypotheses, and they can be false. Then the
+theorem says nothing about the figure. A figure that has theorems of the two commands has the
+standing linked.
+
+`figure_proves` is another name for `figure_links`.
+
+The rule that the statement names the figure, exactly
+({name}`PILean.Trust.statementNamesFigure`, with {name}`PILean.Trust.ruleStatement`):
 
 1. The rule takes the statement of `thm` as Lean elaborates it. It reduces the statement, at all
    positions in the term and until nothing is left to reduce, by three steps and no others:
@@ -202,12 +216,52 @@ These are the results of the rule:
   * a definition that ignores an argument
   * an `if` whose condition decides the branch.
 * The rule is about names. It does not examine what the statement says. A statement that names
-  the figure and says nothing important about it passes. Examples are `fig = fig`, the figure in a
-  hypothesis that is never used, and a property that is true of all figures. The reader of the
-  theorem must decide what it says.
+  the figure and says nothing important about it passes this rule. Examples are `fig = fig`, the
+  figure in a hypothesis that is never used, and a property that is true of all figures.
+  `figure_links` refuses these examples by the next rule. `figure_links_under_hypotheses` accepts
+  them. The reader of the theorem must decide what it says.
 
 A link points from a picture to a statement that you must read. It is not a certificate that the
 picture is correct.
+
+## The Unconditional Equation
+%%%
+tag := "proofs-unconditional"
+%%%
+
+`figure_links` also examines the statement after the reduction above
+({name}`PILean.Trust.unconditionalProblem?`). Two conditions must be true.
+
+1. The leading binders of the statement are not a condition
+   ({name}`PILean.Trust.leadingBinderProblem?`). The leading binders are the universal
+   quantifiers and the hypotheses in front of the statement. The rule examines them from the left.
+   It examines each binder in the context of the binders before it only.
+   * A binder whose type is a proposition is a hypothesis. The rule refuses it. For example, it
+     refuses `(h : 2 + 2 = 5) → …` and `∀ n : Nat, n < 0 → …`.
+   * Any other binder is a variable. Its type must have an element, for all values of the
+     variables before it. The rule asks the instance synthesis of Lean for an instance of
+     `Nonempty T`. An instance of `Inhabited T` also gives one
+     ({name}`PILean.Trust.hasElement`). The rule refuses a variable of type `Empty`. It also
+     refuses a variable of a type without such an instance, even when the type has elements.
+     For example, a structure without `deriving Inhabited` has no instance.
+   * Each constant of the instance must depend on no `sorry`, and on no axiom other than the
+     three standard axioms. Thus an instance that comes from `sorry` or from an axiom does not
+     count.
+2. A conjunct of the statement under its leading binders is an equation of the figure:
+   `fig = t`, or `∀ x₁ … xₙ, fig x₁ … xₙ = t` for a figure that is a function. The value `t`
+   must not contain a variable of the statement or the figure itself. Thus the rule refuses
+   `fig = fig`.
+
+When these conditions are true, the theorem gives `fig = t` without a condition. All the
+variables can have a value at the same time, because each type has an element. And `t` does not
+depend on the variables.
+
+The rule examines the leading binders only. A hypothesis inside a conjunct, as in
+`fig = t ∧ (∀ n, P n → Q n)`, is a part of what the statement says. It is not a condition on
+`fig = t`. The rule does not examine the definitions that `t` uses. The command
+`#assert_figures_pinned` examines them, for each package that runs it (below).
+
+## Examples
 
 This is the command on the function plot of the gallery. A true statement about a series that the
 plot uses does not name the plot, and it is refused:
@@ -228,17 +282,40 @@ figure_links provedFunction cubicSeries_size_beta
 ```leanResult refusedBeta
 ```
 
-But the empty statement `provedFunction = provedFunction` is accepted. This is why you must still
-read the statement:
+The empty statement `provedFunction = provedFunction` names the plot. But it does not give the
+value of the plot, so `figure_links` refuses it:
 
-```lean (name := emptyLink)
+```lean +error (name := selfLink)
 theorem provedFunction_self : provedFunction = provedFunction := rfl
 
 figure_links provedFunction provedFunction_self
-#eval "accepted"
 ```
 
-```leanResult emptyLink
+```leanResult selfLink
+```
+
+A statement under a false hypothesis can give the plot any value. `figure_links` refuses it:
+
+```lean +error (name := falseLink)
+theorem provedFunction_false (h : 1 = 2) : provedFunction.title = "Another title" :=
+  absurd h (by decide)
+
+figure_links provedFunction provedFunction_false
+```
+
+```leanResult falseLink
+```
+
+`figure_links_under_hypotheses` accepts both statements, with the weaker standing. This is why
+you must still read the statement:
+
+```lean (name := conditionalLink)
+figure_links_under_hypotheses provedFunction provedFunction_self
+figure_links_under_hypotheses provedFunction provedFunction_false
+#eval "accepted, with the standing conditional"
+```
+
+```leanResult conditionalLink
 ```
 
 The theorems of the gallery and of the examples say more than the rule asks, and a check makes
@@ -247,8 +324,9 @@ of the modules of the gallery that it uses (`c = …`, or `∀ x, c x = …` for
 the definitions that those use, until only the definitions of the libraries are left.
 
 The command `#assert_figures_pinned A B …` ({name}`PILean.Trust.figurePinProblem?`) fails unless
-each theorem linked to a figure of the modules `A`, `B`, … has this form. Each package runs it in
-its build.
+each theorem that `figure_links` linked to a figure of the modules `A`, `B`, … has this form. It
+also refuses a statement whose leading binders are a condition, as `figure_links` does. It does
+not examine the links of `figure_links_under_hypotheses`. Each package runs it in its build.
 
 A proved statement of this form gives the whole value of the figure. That is its title,
 description, size, axes, legend and colors by role. It is also each frame of an animation or an
@@ -463,9 +541,11 @@ tag := "proofs-read"
    file is what the declaration renders now ({ref "trust-check"}[What the Answers Establish]).
 2. Read the theorem next to the declaration. It names the exact function, list, relation or time.
    `figure_links picture theorem` links the two. It fails the build unless the theorem is proved
-   from the standard axioms and its statement names the picture itself. That check is about names
-   only. It cannot tell a strong statement from an empty statement that names the picture. Thus
-   you must still read the statement.
+   from the standard axioms and its statement names the picture itself. It also fails unless the
+   statement is an unconditional equation `picture = t`. That check cannot tell what `t` is built
+   from or what the rest of the statement says. `figure_links_under_hypotheses` checks less. Its
+   theorem can have false hypotheses, and then it says nothing about the picture. Thus you must
+   still read the statement.
 3. Run `lake build` on that module. The build checks the theorem.
 4. For the part after floating point starts, the tests and `docs/TRUST.md` tell what is compared.
 

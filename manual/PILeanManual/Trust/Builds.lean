@@ -211,8 +211,9 @@ tag := "trust-manifest"
 line for each output, sorted by path. Each line has the path, the format, the size and the SHA-256
 of the bytes of the file. It also has the fingerprint recorded in the file, and the fields of the
 source record. It
-also has the repository and the commit when the build got them. The theorems of a linked figure
-are a JSON array of strings. Thus a name written with `«` and `»` that holds a space or a quote is
+also has the repository and the commit when the build got them. The standing is `linked`,
+`conditional` or `illustration`. The theorems of a linked or a conditional figure are a JSON
+array of strings. Thus a name written with `«` and `»` that holds a space or a quote is
 read back without change.
 
 Each file of a motion records the motion, in its source record and here, with these keys:
