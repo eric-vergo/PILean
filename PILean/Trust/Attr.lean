@@ -98,6 +98,27 @@ deriving Inhabited
 def moduleFile (m : Name) : String :=
   "/".intercalate (m.components.map Name.toString) ++ ".lean"
 
+/-- The modules whose source texts make up the checker: this module (which classifies the linked
+theorems), `PILean.Trust.Figure` (the standings and their words), `PILean.Trust.Fingerprint`
+(which writes them into a source record) and the Verso adapters' `site_figures%`
+(`PILeanVersoManual.Table`, in the folder `verso/manual` of PILean's repository). Each is paired
+with its text as it was when PILean's library was compiled (`include_str`). -/
+def checkerSources : Array (String × String) :=
+  #[("PILean/Trust/Attr.lean", include_str "Attr.lean"),
+    ("PILean/Trust/Figure.lean", include_str "Figure.lean"),
+    ("PILean/Trust/Fingerprint.lean", include_str "Fingerprint.lean"),
+    ("verso/manual/PILeanVersoManual/Table.lean",
+      include_str "../../verso/manual/PILeanVersoManual/Table.lean")]
+
+/-- The identity of the checker: the lowercase hexadecimal SHA-256 of the header `PILean checker 1`
+and a line feed, then for each module of `checkerSources`, in order, its path and a line feed, the
+length of its text in bytes and a line feed, and the text. It is a constant of the compiled library:
+a changed copy of the checker has another identity. Each source record and manifest of a figure
+with a standing names it. -/
+def checkerId : String :=
+  Sha256.hex (Sha256.hashString (checkerSources.foldl (init := "PILean checker 1\n")
+    fun acc (path, text) => acc ++ path ++ "\n" ++ toString text.utf8ByteSize ++ "\n" ++ text))
+
 /-- The registered declarations: the entries of this module and of every import. -/
 initialize figureExt : SimplePersistentEnvExtension FigureRecord (Array FigureRecord) ←
   registerSimplePersistentEnvExtension {
@@ -175,20 +196,111 @@ def libraryRoots : List Name := [`PILean]
 def pileanPackage? (env : Environment) : Option String :=
   modulePackage? env (declModule env ``FigureRecord)
 
-/-- What `isToolchainModule` found for each module, by name. -/
-initialize toolchainModuleCache : IO.Ref (Std.HashMap Name Bool) ← IO.mkRef {}
+/-! ### The files that the modules were loaded from -/
+
+/-- What `moduleLibDir?` found for each module, by name. -/
+initialize libDirCache : IO.Ref (Std.HashMap Name (Option String)) ← IO.mkRef {}
+
+/-- The folder of `.olean` files that Lean loaded the module `m` from: the file that `findOLean`
+finds for it on the search path of this process, as Lean finds it when it imports the module, with
+every symbolic link resolved (`IO.FS.realPath`), and without the part `A/B/C.olean` that the
+module's name gives. It is none when no such file exists or the path cannot be resolved. -/
+def moduleLibDir? (m : Name) : IO (Option String) := do
+  if let some d := (← libDirCache.get)[m]? then return d
+  let d ← try
+      let p ← findOLean m
+      if !(← p.pathExists) then pure none
+      else
+        let real ← IO.FS.realPath p
+        let dir := m.components.foldl (init := some real) fun p _ => p.bind (·.parent)
+        pure (dir.map (·.toString))
+    catch _ => pure none
+  libDirCache.modify (·.insert m d)
+  return d
+
+/-- The library folder of the toolchain that runs, with every symbolic link resolved. -/
+def toolchainLibDir : IO String := do
+  return (← IO.FS.realPath (← getLibDir (← getBuildDir))).toString
+
+/-- What `workspacePackageDirs` read, once per process. -/
+initialize workspaceCache : IO.Ref (Option (Array (String × String × Option String))) ←
+  IO.mkRef none
+
+/-- The Lake packages of the workspace in the current directory, as its `lake-manifest.json`
+records them, each with its folder (resolved, as text) and, for a package that Lake clones, its
+source as `URL at REV`. The root package's folder is the current directory. The file is read as
+data; nothing is run. Empty when there is no such file or it cannot be read. -/
+def workspacePackages : IO (Array (String × String × Option String)) := do
+  if let some ps := ← workspaceCache.get then return ps
+  let ps ← try
+      let cwd ← IO.currentDir
+      let text ← IO.FS.readFile (cwd / "lake-manifest.json")
+      let .ok j := Json.parse text | pure #[]
+      let pkgsDir := (j.getObjValAs? String "packagesDir").toOption.getD ".lake/packages"
+      let mut out : Array (String × String × Option String) := #[]
+      if let .ok root := j.getObjValAs? String "name" then
+        out := out.push (root, (← IO.FS.realPath cwd).toString, none)
+      let .ok pkgs := j.getObjValAs? (Array Json) "packages" | pure out
+      for p in pkgs do
+        let .ok name := p.getObjValAs? String "name" | continue
+        let dir : System.FilePath := match p.getObjValAs? String "dir" with
+          | .ok d => if (d : System.FilePath).isAbsolute then d else cwd / d
+          | .error _ => cwd / pkgsDir / name
+        let src := match p.getObjValAs? String "url", p.getObjValAs? String "rev" with
+          | .ok u, .ok r => some s!"{u} at {r}"
+          | _, _ => none
+        let real ← try pure (← IO.FS.realPath dir).toString catch _ => pure dir.toString
+        out := out.push (name, real, src)
+      pure out
+    catch _ => pure #[]
+  workspaceCache.set (some ps)
+  return ps
+
+/-- The package names as Lake writes them in a manifest (`«a-b»` for `a-b`) and as Lean records
+them in an `.olean` file can differ in the guillemets. This is the name without them. -/
+def plainPackageName (p : String) : String :=
+  if p.startsWith "«" && p.endsWith "»" then ((p.drop 1).dropEnd 1).toString else p
 
 /-- True if the module `m` is a module of Lean's own libraries. Its root is one of
-`toolchainRoots`, it is an imported module, no Lake package built it (`modulePackage?`), and its
-`.olean` file is in the library folder of the toolchain that runs. A package that names one of its
-modules `Lean.Evil` or `Std.Evil` fails the last two conditions. -/
+`toolchainRoots`, it is an imported module, no Lake package built it (`modulePackage?`), and the
+`.olean` file that Lean loaded for it is in the library folder of the toolchain that runs
+(`moduleLibDir?`, `toolchainLibDir`). A package that names one of its modules `Lean.Evil` or
+`Std.Evil` fails the package or folder conditions, and so does an `.olean` file of the name of a
+toolchain module put in a folder that comes first on the search path. -/
 def isToolchainModule (env : Environment) (m : Name) : IO Bool := do
   unless toolchainRoots.contains m.getRoot do return false
   if (env.getModuleIdx? m).isNone || (modulePackage? env m).isSome then return false
-  if let some b := (← toolchainModuleCache.get)[m]? then return b
-  let b ← (modToFilePath (← getLibDir (← getBuildDir)) m "olean").pathExists
-  toolchainModuleCache.modify (·.insert m b)
-  return b
+  return (← moduleLibDir? m) == some (← toolchainLibDir)
+
+/-- The folders of `.olean` files that the modules of the environment were loaded from
+(`moduleLibDir?`), each with the distinct Lake packages that its modules record. -/
+def libDirPackages (env : Environment) : IO (Std.HashMap String (Array (Option String))) := do
+  let mut out : Std.HashMap String (Array (Option String)) := {}
+  for m in env.header.moduleNames do
+    let some d ← moduleLibDir? m | continue
+    let p := modulePackage? env m
+    let ps := out.getD d #[]
+    unless ps.contains p do out := out.insert d (ps.push p)
+  return out
+
+/-- The reason that the file of the module `m` and the Lake package recorded in it do not agree,
+if there is one (`dirs` is `libDirPackages`). The folder that Lean loaded `m` from
+(`moduleLibDir?`) must hold modules of one package only (or of none). When the workspace's
+manifest names the package (`workspacePackages`), the folder must be inside that package's
+folder. -/
+def originProblem? (env : Environment) (dirs : Std.HashMap String (Array (Option String)))
+    (m : Name) : IO (Option String) := do
+  let some dir ← moduleLibDir? m | return some s!"no .olean file of {m} is on the search path"
+  if (dirs.getD dir #[]).size != 1 then
+    return some s!"the module {m} was loaded from the folder {dir}, which also holds modules that \
+      record another Lake package"
+  if let some p := modulePackage? env m then
+    if let some (_, pdir, _) := (← workspacePackages).find? (plainPackageName ·.1 ==
+        plainPackageName p) then
+      unless dir.startsWith (pdir ++ "/") do
+        return some s!"the module {m} records the Lake package {p}, but it was loaded from {dir}, \
+          outside that package's folder {pdir}"
+  return none
 
 /-- What a check of a figure trusts besides Lean's own libraries and PILean's library. -/
 structure TrustScope where
@@ -205,7 +317,10 @@ is one. Each named root must satisfy these conditions:
 
 * It is not a root of Lean's own libraries or of PILean's library, which are trusted already.
 * At least one module of the environment has it.
-* All its modules come from one Lake package (`modulePackage?`).
+* All its modules come from one Lake package (`modulePackage?`), and were loaded from one folder
+  of `.olean` files (`moduleLibDir?`). The file of each agrees with its package
+  (`originProblem?`).
+* That folder is not the toolchain's, PILean's or the figure's.
 * That package is not the package of the figure's module or of the current module. The author's
   own code is checked, not trusted.
 * Every module of that package in the environment has a named root.
@@ -213,8 +328,11 @@ is one. Each named root must satisfy these conditions:
 A package that names a module `Mathlib.Evil` puts that module in its own package, so the root
 `Mathlib` would come from two packages. -/
 def namedTrustProblem? (env : Environment) (scope : TrustScope) (fig : Name) :
-    Option MessageData := Id.run do
+    IO (Option MessageData) := do
   let own := [modulePackage? env (declModule env fig), env.getModulePackage?]
+  let dirs ← libDirPackages env
+  let others := [some (← toolchainLibDir), ← moduleLibDir? (declModule env ``FigureRecord),
+    ← moduleLibDir? (declModule env fig)]
   for r in scope.named do
     if toolchainRoots.contains r || libraryRoots.contains r then
       return some m!"{r} is a root of Lean's own libraries or of PILean's library, which PILean \
@@ -233,28 +351,48 @@ def namedTrustProblem? (env : Environment) (scope : TrustScope) (fig : Name) :
         modulePackage? env m == some p && !scope.named.contains m.getRoot then
       return some m!"the Lake package {p} of {r} also holds the module {m}, whose root the clause \
         does not name"
+    let dir ← moduleLibDir? first
+    if dir.isNone || others.contains dir then
+      return some m!"the module {first} of {r} was not loaded from a folder of its own package"
+    for m in mods do
+      if (← moduleLibDir? m) != dir then
+        return some m!"the modules of {r} were loaded from more than one folder: {first} and {m}"
+      if let some why ← originProblem? env dirs m then return some m!"{why}"
   return none
 
-/-- The modules whose code a check of the figure `fig` trusts: the modules of Lean's own libraries
-(`isToolchainModule`), the modules of PILean's library (`libraryRoots`, in PILean's own Lake
-package), the modules of the renderer's package (`TrustScope.renderer`) and the modules of the roots
-that `scope` names. The module of the figure and the current module are never trusted. The caller
-first checks the named roots (`namedTrustProblem?`). -/
+/-- The modules whose code a check of the figure `fig` trusts. The file that Lean loaded for each
+must agree with its Lake package (`originProblem?`), and:
+
+* the modules of Lean's own libraries (`isToolchainModule`: no package, loaded from the toolchain's
+  library folder)
+* the modules of PILean's library: the roots `libraryRoots`, of PILean's own Lake package, loaded
+  from the folder that the module of this check was loaded from
+* the modules of the renderer's package (`TrustScope.renderer`) with the root of the renderer's
+  module, loaded from the folder of that module
+* the modules of the roots that `scope` names.
+
+The module of the figure and the current module are never trusted. The caller first checks the
+named roots (`namedTrustProblem?`). -/
 def trustedModules (scope : TrustScope) (fig : Name) : CoreM (Std.HashSet Name) := do
   let env ← getEnv
   let pilean := pileanPackage? env
+  let pileanDir ← moduleLibDir? (declModule env ``FigureRecord)
   let rmod := declModule env scope.renderer
   let rpkg := modulePackage? env rmod
+  let rDir ← moduleLibDir? rmod
   let figMod := declModule env fig
+  let dirs ← libDirPackages env
   let mut out : Std.HashSet Name := {}
   for m in env.header.moduleNames do
     if m == figMod then continue
     let pkg := modulePackage? env m
+    let dir ← moduleLibDir? m
     let ok ← if toolchainRoots.contains m.getRoot then isToolchainModule env m
-      else pure ((pkg.isSome && pkg == pilean && libraryRoots.contains m.getRoot) ||
-        (rpkg.isSome && pkg == rpkg && m.getRoot == rmod.getRoot) ||
+      else pure ((pkg.isSome && pkg == pilean && libraryRoots.contains m.getRoot &&
+          dir.isSome && dir == pileanDir) ||
+        (rpkg.isSome && pkg == rpkg && m.getRoot == rmod.getRoot && dir.isSome && dir == rDir) ||
         scope.named.contains m.getRoot)
-    if ok then out := out.insert m
+    if ok && (← originProblem? env dirs m).isNone then out := out.insert m
   return out
 
 /-- True if the constant `c` is declared in one of the modules `trusted`. -/
@@ -837,22 +975,272 @@ def rendererProblem? (cls fig : Name) (trusted : Std.HashSet Name) :
 /-- A path of constants (`valueReaches?`) as text: the names joined by arrows. -/
 def pathText (path : List Name) : String := " → ".intercalate (path.map (·.toString))
 
+/-! ### Definitions that Lean derives from a declaration
+
+Lean makes some definitions from the declaration of an inductive type, a structure or a `match`.
+The kernel checked their values, and the declaration fixes them, so a pin of such a definition
+would only repeat it. The check accepts them without a pin by their values alone. It reads no flag
+of the environment for this (`markAuxRecursor`, `addMatcherInfo`, `addProjectionFnInfo` and
+`markNoConfusion` are public, so any code can set them). -/
+
+/-- The prefix of the names of the copy of an inductive type that `rebuiltConstructions` declares
+on a scratch environment. -/
+def rebuildPrefix : Name := `_pilean_rebuild
+
+/-- `e` with each constant and the structure of each projection renamed by `f`. -/
+partial def renameConsts (f : Name → Name) (e : Expr) : Expr :=
+  e.replace fun
+    | .const n us => some (.const (f n) us)
+    | .proj s i b => some (.proj (f s) i (renameConsts f b))
+    | _ => none
+
+/-- What `rebuiltConstructions` found for each inductive type of an imported module. -/
+initialize rebuildCache : IO.Ref (Std.HashMap Name (Std.HashMap Name (List Name × Expr))) ←
+  IO.mkRef {}
+
+/-- The definitions that Lean's own constructions derive from the inductive type `ind` and the
+other types of its group, with their universe parameters and values. These are `casesOn`, `recOn`,
+`ctorIdx`, `ctorElim` and the `elim` of each constructor, `noConfusionType`, `noConfusion` and the
+`noConfusion` of each constructor, `below` and `brecOn`, made in the order that Lean's elaborator
+makes them (`Lean.Elab.Command.mkAuxConstructions`). They are made on a scratch copy of the
+environment, from a copy of the group declared under new names (`rebuildPrefix`), and then named
+back. The scratch environment and every message are discarded. The map is empty for a nested or
+unsafe type, and when a construction fails. -/
+def rebuiltConstructions (ind : Name) : MetaM (Std.HashMap Name (List Name × Expr)) := do
+  let env ← getEnv
+  let imported := (env.getModuleIdxFor? ind).isSome
+  if imported then
+    if let some m := (← rebuildCache.get)[ind]? then return m
+  let some (.inductInfo info) := env.find? ind | return {}
+  if info.numNested > 0 || info.isUnsafe then return {}
+  let group := info.all
+  let mut ctors : Array Name := #[]
+  for n in group do
+    let some (.inductInfo i) := env.find? n | return {}
+    ctors := ctors ++ i.ctors.toArray
+  let ren := fun (n : Name) => if group.contains n || ctors.contains n then rebuildPrefix ++ n
+    else n
+  let out ← withoutModifyingState do
+    try
+      let types ← group.mapM fun n => do
+        let some (.inductInfo i) := env.find? n | throwError "{n} is not an inductive type"
+        let cs ← i.ctors.mapM fun c => do
+          let some (.ctorInfo ci) := env.find? c | throwError "{c} is not a constructor"
+          return { name := ren c, type := renameConsts ren ci.type : Constructor }
+        return { name := ren n, type := renameConsts ren i.type, ctors := cs : InductiveType }
+      addDecl (.inductDecl info.levelParams info.numParams types info.isUnsafe)
+      let e ← getEnv
+      for n in group do
+        if e.contains ``PUnit then mkCasesOn (ren n)
+        mkRecOn (ren n)
+        if e.contains ``Nat then
+          mkCtorIdx (ren n)
+          mkCtorElim (ren n)
+        if e.contains ``PUnit && e.contains ``Eq && e.contains ``HEq then mkNoConfusion (ren n)
+        if e.contains ``PUnit && e.contains ``Prod then mkBelow (ren n)
+      for n in group do
+        if e.contains ``PUnit && e.contains ``Prod then mkBRecOn (ren n)
+      let back := fun (n : Name) => n.replacePrefix rebuildPrefix .anonymous
+      let mut m : Std.HashMap Name (List Name × Expr) := {}
+      for (n, ci) in (← getEnv).constants.map₂.toList do
+        unless rebuildPrefix.isPrefixOf n do continue
+        if let .defnInfo d := ci then
+          m := m.insert (back n) (d.levelParams, renameConsts back d.value)
+      return m
+    catch _ => return {}
+  if imported then rebuildCache.modify (·.insert ind out)
+  return out
+
+/-- True if the value of the definition `c` is exactly the definition of that name that Lean's
+own constructions derive from an inductive type (`rebuiltConstructions`), up to the names of the
+universe parameters. The type is `c`'s prefix, or the prefix of that for a constructor's
+`noConfusion` and `elim`. -/
+def isDerivedConstruction (c : Name) : MetaM Bool := do
+  let env ← getEnv
+  let some (.defnInfo v) := env.find? c | return false
+  for ind in [c.getPrefix, c.getPrefix.getPrefix] do
+    unless env.find? ind matches some (.inductInfo _) do continue
+    if let some (lps, val) := (← rebuiltConstructions ind)[c]? then
+      return lps.length == v.levelParams.length &&
+        val.instantiateLevelParams lps (v.levelParams.map mkLevelParam) == v.value
+  return false
+
+/-- True if the definition `c` is a projection of a structure by its value: `fun ps self =>
+self.i`, with the parameters `ps` of an inductive type `S` with one constructor, no indices and no
+recursion, `self` of type `S ps`, and `i` a field of the constructor. Such a value takes the field
+`i` and nothing else. -/
+def isStructureProjection (c : Name) : MetaM Bool := do
+  let env ← getEnv
+  let some (.defnInfo v) := env.find? c | return false
+  let rec strip (e : Expr) (doms : Array Expr) : Array Expr × Expr :=
+    match e with
+    | .lam _ d b _ => strip b (doms.push d)
+    | _ => (doms, e)
+  let (doms, body) := strip v.value #[]
+  let .proj s i (.bvar 0) := body | return false
+  let some (.inductInfo sv) := env.find? s | return false
+  unless sv.numCtors == 1 && sv.numIndices == 0 && !sv.isRec && !sv.isUnsafe do return false
+  let some (.ctorInfo cv) := env.find? sv.ctors[0]! | return false
+  let p := sv.numParams
+  unless doms.size == p + 1 && i < cv.numFields && v.levelParams == sv.levelParams do return false
+  let selfType := mkAppN (.const s (sv.levelParams.map mkLevelParam))
+    ((Array.range p).map fun j => .bvar (p - 1 - j))
+  return doms[p]! == selfType
+
+/-- True if applying the constant `c` to arguments gives a proof: its type ends in a proposition.
+Such an application carries no data. -/
+def isProofConst (c : Name) : MetaM Bool := do
+  let some info := (← getEnv).find? c | return false
+  forallTelescope info.type fun _ b => isProp b
+
+/-- The constructor applications and variables of a pattern, as a tree that `patternsOverlap`
+compares: a constructor with its fields (its parameters dropped), or `none` for a variable. -/
+inductive PatternTree where
+  /-- A variable: it matches anything. -/
+  | var
+  /-- A constructor with the trees of its fields. -/
+  | ctor (c : Name) (fields : List PatternTree)
+  deriving Inhabited
+
+/-- True if two patterns can match a common value. -/
+partial def PatternTree.overlaps : PatternTree → PatternTree → Bool
+  | .var, _ => true
+  | _, .var => true
+  | .ctor c fs, .ctor d gs => c == d && fs.length == gs.length &&
+    (fs.zip gs).all fun (a, b) => a.overlaps b
+
+/-- The tree of the pattern `t` of a matcher's alternative whose variables are `ys`, if `t` is a
+pattern of constructors and variables of `ys`, each variable at most once. The variables met are
+added to `used`. A natural number literal up to 64 counts as its constructors. Any other term
+(another literal, a function, an arithmetic operation) is not a pattern here. -/
+partial def patternTree? (ys : Array Expr) (used : IO.Ref (Array Expr)) (t : Expr) :
+    MetaM (Option PatternTree) := do
+  let t := t.consumeMData
+  if t.isFVar then
+    unless ys.contains t do return none
+    if (← used.get).contains t then return none
+    used.modify (·.push t)
+    return some .var
+  let natLit? : Option Nat := match t with
+    | .lit (.natVal n) => some n
+    | _ => if t.isAppOfArity ``OfNat.ofNat 3 && t.appFn!.appFn!.appArg!.isConstOf ``Nat &&
+          t.appArg!.isAppOf ``instOfNatNat then
+        match t.appFn!.appArg! with
+        | .lit (.natVal n) => some n
+        | _ => none
+      else none
+  if let some n := natLit? then
+    if n > 64 then return none
+    return some (n.repeat (fun p => .ctor ``Nat.succ [p]) (.ctor ``Nat.zero []))
+  let .const c _ := t.getAppFn | return none
+  let some (.ctorInfo cv) := (← getEnv).find? c | return none
+  let args := t.getAppArgs
+  unless args.size == cv.numParams + cv.numFields do return none
+  let mut fields := #[]
+  for a in args.extract cv.numParams args.size do
+    let some f ← patternTree? ys used a | return none
+    fields := fields.push f
+  return some (.ctor c fields.toList)
+
+/-- True if the value `e` of a matcher, in a position where it gives data, is a tree of `casesOn`
+applications whose leaves apply bound variables (the alternatives) to bound variables, fields,
+`Unit.unit` and proofs. The `casesOn` constants must be those that Lean derives
+(`isDerivedConstruction`). Their parameters and motive are types and are not read. Types (inductive
+types applied to types) may occur as other arguments. No literal, no recursor other than `casesOn`,
+and no other constant occurs, so the value takes no data from anywhere but its arguments. -/
+partial def matcherValueOk (e : Expr) : MetaM Bool := do
+  match e with
+  | .bvar _ | .sort _ | .forallE .. => return true
+  | .lam _ _ b _ => matcherValueOk b
+  | .mdata _ b => matcherValueOk b
+  | .proj _ _ b => matcherValueOk b
+  | .letE _ _ v b _ => return (← matcherValueOk v) && (← matcherValueOk b)
+  | .const n _ => return n == ``Unit.unit || n == ``PUnit.unit ||
+      (← getEnv).find? n matches some (.inductInfo _) || (← isProofConst n)
+  | .app .. =>
+    let args := e.getAppArgs
+    match e.getAppFn with
+    | .bvar _ => args.allM matcherValueOk
+    | .lam .. => return (← matcherValueOk e.getAppFn) && (← args.allM matcherValueOk)
+    | .const n _ =>
+      if ← isProofConst n then return true
+      if (← getEnv).find? n matches some (.inductInfo _) then return ← args.allM matcherValueOk
+      unless n.isStr && n.getString! == "casesOn" do return false
+      let some (.inductInfo iv) := (← getEnv).find? n.getPrefix | return false
+      unless ← isDerivedConstruction n do return false
+      -- the parameters and the motive are types
+      (args.extract (iv.numParams + 1) args.size).allM matcherValueOk
+    | _ => return false
+  | _ => return false
+
+/-- True if the definition `c` is a matcher by its type and its value, as Lean compiles a `match`
+whose patterns are constructors and variables:
+
+* Its type is `(motive : (x₁ : D₁) → … → Sort u) → (x₁ : D₁) → … → alternatives → motive x₁ …`.
+* Each alternative is `(ys) → motive t₁ …`, with each `tⱼ` a pattern of constructors and
+  variables of `ys` (`patternTree?`). Each variable occurs once, except a variable of type `Unit` or
+  a proof, which occurs nowhere.
+* No two alternatives match a common value (`PatternTree.overlaps`). A `match` with a final `_` or
+  with literals that are not small natural numbers therefore needs a pin.
+* Its value is a tree of `casesOn` that hands each case to an alternative (`matcherValueOk`).
+
+The motive is a bound variable, so the kernel accepts the value only if each case gives the
+alternative whose patterns are that case, with the fields in their places. Thus the value is
+fixed by its type. -/
+def isPlainMatcher (c : Name) : MetaM Bool := do
+  let some (.defnInfo v) := (← getEnv).find? c | return false
+  unless ← matcherValueOk v.value do return false
+  forallTelescope v.type fun xs body => do
+    let some motive := xs[0]? | return false
+    let (nd, sortOk) ← forallTelescope (← inferType motive) fun ds b => return (ds.size, b.isSort)
+    unless sortOk && nd ≥ 1 && xs.size ≥ 1 + nd do return false
+    unless body == mkAppN motive (xs.extract 1 (1 + nd)) do return false
+    let mut trees : Array (List PatternTree) := #[]
+    for h in xs.extract (1 + nd) xs.size do
+      let some ts ← forallTelescope (← inferType h) fun ys b => do
+          unless b.getAppFn == motive && b.getAppNumArgs == nd do return none
+          let used ← IO.mkRef #[]
+          let mut ts := #[]
+          for t in b.getAppArgs do
+            let some tree ← patternTree? ys used t | return none
+            ts := ts.push tree
+          for y in ys do
+            if (← used.get).contains y then continue
+            let ty ← whnfR (← inferType y)
+            unless ty.isConstOf ``Unit || ty.isConstOf ``PUnit || ty.isAppOf ``PUnit ||
+                (← isProp ty) do
+              return none
+          return some ts.toList
+        | return false
+      if trees.any fun us => (us.zip ts).all fun (a, b) => a.overlaps b then return false
+      trees := trees.push ts
+    return true
+
 /-- True if the constant `c` is one that a pin must give the value of, when its module is not
 trusted. It must be a definition, an opaque constant or an axiom whose type is not a proposition.
-Lean makes some definitions from the declaration of a type or of a `match`, and the kernel
-determines them from it. These need no pin: matchers (`isMatcher`), auxiliary recursors such as
-`casesOn` (`isAuxRecursor`), projections, `noConfusion` constructions and constructor indices as
-Lean makes them (`isLeanCtorIdx`, or `I.ctorIdx` of a type with one constructor, whose value is
-`0`). The check is by structure, not by name: a private definition, or a definition named
-`proof_1`, `eq_2` or `helper.match_3`, needs a pin. Inductive types, constructors and recursors are
-determined by their declarations. A proof does not change a value. -/
+Lean makes some definitions from the declaration of a type or of a `match`, and the declaration
+fixes them. These need no pin, and the check knows them by their values:
+
+* the definitions that Lean's constructions derive from an inductive type, such as `casesOn`,
+  `recOn`, `below`, `brecOn` and `noConfusion`: rebuilt and compared (`isDerivedConstruction`)
+* projections of structures (`isStructureProjection`)
+* matchers of constructor patterns that do not overlap (`isPlainMatcher`)
+* constructor indices as Lean makes them (`isLeanCtorIdx`, or `I.ctorIdx` of a type with one
+  constructor, whose value is `0`).
+
+No flag of the environment and no name counts: a definition marked as a matcher, an auxiliary
+recursor, a projection or a `noConfusion` by meta code needs a pin, and so does a private
+definition or a definition named `proof_1`, `eq_2` or `helper.match_3`. Inductive types,
+constructors and recursors are determined by their declarations. A proof does not change a
+value. -/
 def needsPin (c : Name) : MetaM Bool := do
   let env ← getEnv
   let some info := env.find? c | return false
   unless info matches .defnInfo _ || info matches .opaqueInfo _ || info matches .axiomInfo _ do
     return false
-  if isAuxRecursor env c || isNoConfusion env c || env.isProjectionFn c then return false
-  if (← isMatcher c) then return false
+  if ← isProp info.type then return false
+  if (← isStructureProjection c) || (← isDerivedConstruction c) || (← isPlainMatcher c) then
+    return false
   if let some ind := isCtorIdxCore? env c then
     if (Compiler.getImplementedBy? env c).isNone then
       if let .defnInfo cv := info then
@@ -863,7 +1251,7 @@ def needsPin (c : Name) : MetaM Bool := do
                 mkLambdaFVars xs (mkRawNatLit 0)) then return false
           else if cv.type == ty && cv.value == val then return false
     else if ← isLeanCtorIdx c then return false
-  return !(← isProp info.type)
+  return true
 
 /-- The reason that the statement of `thm` does not determine the whole value of the figure `fig`,
 if there is one. The statement determines it when these conditions hold:
@@ -977,154 +1365,271 @@ def unconditionalProblem? (fig thm : Name) (trusted : Std.HashSet Name) :
       trusted libraries: {m}"
   return none
 
-/-! ### Hypotheses inside a statement -/
+/-! ### The parts of a statement that have no hypothesis
 
-/-- The most propositions that `hypothesisIn?` and `cleanPartProblem?` examine in one statement.
-A statement with more is classified `conditional`. -/
+A part of a statement counts as free of hypotheses only if it is built from a small closed grammar
+(`plainProblem?`). Everything outside the grammar makes the part not free of hypotheses, so the
+check errs toward the weaker class. -/
+
+/-- The most propositions that `plainProblem?` and `partProblem?` examine in one statement. A
+statement with more is classified `conditional`. -/
 def maxScanSteps : Nat := 4096
 
-/-- The inductive proposition at the head of `p`, with its arguments, if the scan reads the fields
-of its constructors. It is an inductive type of propositions with no indices that is not recursive
-and is not `Iff`. Examples are `And`, `Or`, `Exists`, `True`, `False` and a structure of
-propositions. -/
-def readableInductive? (p : Expr) : MetaM (Option (InductiveVal × List Level × Array Expr)) := do
-  let .const n us := p.getAppFn | return none
-  if n == ``Iff then return none
-  let some (.inductInfo info) := (← getEnv).find? n | return none
-  if info.numIndices != 0 || info.isRec || info.isUnsafe || p.getAppNumArgs != info.numParams then
-    return none
-  return some (info, us, p.getAppArgs)
+/-- The instances of `LE`, `LT` and `Membership` of Lean's own libraries whose relations the
+grammar takes as atoms, without reducing them: the order of `Nat`, `Int`, `Float`, `Rat`, `Char`
+and `String`, and membership in a `List` or an `Array`. Each is a relation between two values with
+no hypothesis in it. -/
+def atomInstances : List Name :=
+  [``instLENat, ``instLTNat, ``Int.instLEInt, ``Int.instLTInt, ``instLEFloat, ``instLTFloat,
+    ``Rat.instLE, ``Rat.instLT, ``Char.instLE, ``Char.instLT, ``String.instLE, ``String.instLT,
+    ``List.instMembership, ``Array.instMembership]
 
-/-- The types of the fields of the constructor `c` of the inductive type `info`, applied to the
-universe levels `us` and the parameters `params`, given to `k` with the fields as local variables
-(`ys`). -/
-def withCtorFields {α : Type} (c : Name) (us : List Level) (params : Array Expr)
-    (k : Array Expr → MetaM α) : MetaM α := do
-  let cInfo ← getConstInfoCtor c
-  let cType ← inferType (mkAppN (mkConst c us) params)
-  forallBoundedTelescope cType cInfo.numFields fun ys _ => k ys
+/-- What `isPropFormer` found for each constant, by name. -/
+initialize propFormerCache : IO.Ref (Std.HashMap Name (Bool × Bool)) ← IO.mkRef {}
 
-/-- True if the term `e` may be a proposition, so that `hypothesisIn?` reads it: a universal
-quantifier, or an application of a constant whose type ends in `Prop`. A cheap test before
-`isProp`. -/
-def maybeProp (e : Expr) : MetaM Bool := do
-  if e.isForall then return true
-  let .const c _ := e.getAppFn | return false
-  let some info := (← getEnv).find? c | return false
-  return info.type.getForallBody.isProp
+/-- Whether the constant `c` forms propositions (its type ends in `Prop`) and whether applying it
+gives a proof (its type ends in a proposition). A constant of a module that is being elaborated is
+examined each time. -/
+def constKind (c : Name) : MetaM (Bool × Bool) := do
+  let env ← getEnv
+  let imported := (env.getModuleIdxFor? c).isSome
+  if imported then
+    if let some k := (← propFormerCache.get)[c]? then return k
+  let some info := env.find? c | return (false, false)
+  let k ← forallTelescope info.type fun _ b => do
+    let b ← whnfR b
+    return (b.isProp, ← isProp b)
+  if imported then propFormerCache.modify (·.insert c k)
+  return k
+
+/-- True if the constant `c` is a definition of a type: a definition whose type ends in a sort
+other than `Prop`, such as `def T : Type := PLift P`. `propFree` reads its value. -/
+def isTypeDefinition (c : Name) : MetaM Bool := do
+  let some (.defnInfo v) := (← getEnv).find? c | return false
+  forallTelescope v.type fun _ b => do
+    let b ← whnfR b
+    return b.isSort && !b.sortLevel!.isZero
+
+/-- True if no proposition occurs in the term `e`, outside the proofs in it. A proposition is an
+occurrence of `Prop` itself, of a universal quantifier or implication whose type is `Prop`, or of
+a constant whose type ends in `Prop`, such as `Eq`, `And` or `LE.le`, applied or not. A proof,
+an application of a constant whose type ends in a proposition, is not read: it does not change
+what the statement says. A definition of a type (`isTypeDefinition`) is unfolded and its value is
+read, at most `fuel` times on one path, so that `def T : Type := PLift P` does not hide `P`; when
+the fuel runs out, the term counts as having a proposition. Other definitions are not unfolded. -/
+partial def propFree (e : Expr) (fuel : Nat := 64) : MetaM Bool := do
+  match e with
+  | .sort l => return !l.isZero
+  | .bvar _ | .fvar _ | .mvar _ | .lit _ => return true
+  | .const .. | .app .. =>
+    if let .const c us := e.getAppFn then
+      let (former, proof) ← constKind c
+      if proof then return true
+      if former then return false
+      if ← isTypeDefinition c then
+        if fuel == 0 then return false
+        let some info := (← getEnv).find? c | return false
+        let some v := info.value? | return false
+        let unfolded := (mkAppN (v.instantiateLevelParams info.levelParams us)
+          e.getAppArgs).headBeta
+        return ← propFree unfolded (fuel - 1)
+    e.getAppArgs.allM (propFree · fuel)
+  | .lam _ d b _ => propFree d fuel <&&> propFree b fuel
+  | .forallE _ d b _ =>
+    if b.isSort && b.sortLevel!.isZero then return false
+    propFree d fuel <&&> propFree b fuel
+  | .letE _ t v b _ => propFree t fuel <&&> propFree v fuel <&&> propFree b fuel
+  | .mdata _ b => propFree b fuel
+  | .proj _ _ b => propFree b fuel
+
+/-- The atom that `p` is, without reducing it, if it is one: an equation (`Eq`, `HEq`) or a relation
+of `atomInstances`. It gives the terms that the atom relates, with their type. -/
+def atomArgs? (p : Expr) : MetaM (Option (Array Expr)) := do
+  if p.isAppOfArity ``Eq 3 || p.isAppOfArity ``HEq 4 then return some p.getAppArgs
+  if p.isAppOfArity ``LE.le 4 || p.isAppOfArity ``LT.lt 4 || p.isAppOfArity ``Membership.mem 5 then
+    let args := p.getAppArgs
+    let inst := if p.isAppOf ``Membership.mem then args[2]! else args[1]!
+    let .const i _ := inst.getAppFn | return none
+    unless atomInstances.contains i do return none
+    unless ← isToolchainModule (← getEnv) (declModule (← getEnv) i) do return none
+    let rest := if p.isAppOf ``Membership.mem then #[args[0]!, args[1]!, args[3]!, args[4]!]
+      else #[args[0]!, args[2]!, args[3]!]
+    return some (rest ++ (inst.getAppArgs))
+  return none
+
+/-- The proposition `q` of `decide q = true`, if `p` is that equation. -/
+def decideEq? (p : Expr) : Option Expr :=
+  if p.isAppOfArity ``Eq 3 && p.appArg!.isConstOf ``Bool.true &&
+      p.appFn!.appArg!.isAppOfArity ``Decidable.decide 2 then
+    some p.appFn!.appArg!.appFn!.appArg!
+  else none
 
 mutual
 
-/-- The first hypothesis in the proposition `p`, if there is one, and whether `p` names the figure
-`fig`. `xs` are the variables in context, and `pos` is false inside an odd number of negations. The
-scan reduces each proposition at its head (`headForm`) and reads it:
+/-- The reason that the proposition `p` is not in the grammar of parts free of hypotheses, if it is
+not. `xs` are the variables in context, and `seen` the inductive propositions being read. The
+proposition is first taken as it is (with reducible definitions unfolded, `whnfR`), then reduced at
+its head (`headForm`, every definition unfolded). The grammar:
 
-* A negation `¬ q`: `q` is read with `pos` inverted.
-* An implication `d → b` with `pos`: `d` is a hypothesis. Without `pos`, the negation of `d → b` is
-  `d ∧ ¬ b`, so `d` is read with `pos` and `b` without.
-* A universal quantifier `∀ x : T, b` with `pos`: a hypothesis unless `T` is known to have an
-  element (`noElementReason?`). Then `b` is read.
-* `a ↔ b`: `a` and `b` are read with `pos`. An equivalence is not a hypothesis.
-* An inductive proposition that `readableInductive?` accepts (`∧`, `∨`, `∃`, a structure of
-  propositions): the fields of its constructors that are propositions are read.
-* Any other proposition, such as an equation: every proposition inside it, at any depth, is read
-  with `pos` (`hypothesisInside?`). Thus `(False → P) = True` has the hypothesis `False`.
+* `True` and `False`
+* an atom: an equation `a = b` or `HEq a b`, or a relation of `atomInstances` (`a ≤ b`, `a < b`,
+  `a ∈ l` on the types listed there), whose terms and type have no proposition in them
+  (`propFree`)
+* `decide q = true` with `q` in the grammar
+* `a ∧ b` and `a ∨ b` with `a` and `b` in the grammar
+* `∃ x : T, b` and `∀ x : T, b` with `T` a type that is not a proposition, has no proposition in
+  it, and has an element (`noElementReason?`), and `b` in the grammar
+* `¬ a` with `a` negatable (`negatableProblem?`)
+* an inductive proposition whose parameters and indices have no proposition in them, and whose
+  constructors each have fields that are either data with no proposition in their types, or
+  propositions in the grammar (a field of an inductive proposition being read counts as in the
+  grammar). Examples are `a ∈ l` for a list and `a ≤ b` for natural numbers.
 
-After `maxScanSteps` propositions, the statement counts as one with a hypothesis. -/
-partial def hypothesisIn? (fig : Name) (steps : IO.Ref Nat) (pos : Bool) (xs : Array Expr)
-    (p : Expr) : MetaM (Option MessageData × Bool) := do
+Anything else is outside: an implication, a universal quantifier over a proposition or over a type
+not shown to have an element, `↔`, a proposition inside a type or a term, an inductive proposition
+with another field, and anything that cannot be reduced. -/
+partial def plainProblem? (steps : IO.Ref Nat) (seen : List Name) (xs : Array Expr) (p : Expr) :
+    MetaM (Option MessageData) := do
   steps.modify (· + 1)
   if (← steps.get) > maxScanSteps then
-    return (some m!"it has more than {maxScanSteps} propositions to examine", true)
+    return some m!"it has more than {maxScanSteps} propositions to examine"
+  let p ← whnfR p
+  if let some q := decideEq? p then return ← plainProblem? steps seen xs q
+  if let some args ← atomArgs? p then
+    if ← args.allM propFree then return none
+    return some m!"the terms of {← ppExpr p} have a proposition in them"
+  if let some q := p.not? then return ← negatableProblem? steps xs q
   let p ← headForm p
-  let names := p.getUsedConstants.contains fig
-  let join := fun (r : Option MessageData × Bool) => (r.1, r.2 || names)
-  if let some q := p.not? then return join (← hypothesisIn? fig steps (!pos) xs q)
-  match p with
-  | .forallE n d b bi =>
-    if ← isProp d then
-      if pos then return (some m!"it has the hypothesis {← ppExpr d}", names)
-      let r ← hypothesisIn? fig steps true xs d
-      if r.1.isSome then return join r
-      return ← withLocalDecl n bi d fun x => do
-        let r' ← hypothesisIn? fig steps false (xs.push x) (b.instantiate1 x)
-        return (r'.1, r.2 || r'.2 || names)
-    if pos then
-      if let some why ← noElementReason? xs d then
-        return (some m!"it has the variable {n.eraseMacroScopes} over {← ppExpr d}, which is not \
-          known to have an element: {why}", names)
-    withLocalDecl n bi d fun x => return join (← hypothesisIn? fig steps pos (xs.push x)
-      (b.instantiate1 x))
-  | _ =>
-    if p.isAppOfArity ``Iff 2 then
-      let r ← hypothesisIn? fig steps true xs p.appFn!.appArg!
-      if r.1.isSome then return join r
-      let r' ← hypothesisIn? fig steps true xs p.appArg!
-      return (r'.1, r.2 || r'.2 || names)
-    let some (info, us, params) ← readableInductive? p |
-      return (← hypothesisInside? fig steps pos xs p, names)
-    let mut out : Option MessageData × Bool := (none, names)
-    for c in info.ctors do
-      let r ← withCtorFields c us params fun ys => do
-        let mut acc : Option MessageData × Bool := (none, false)
-        for y in ys do
-          let ty ← inferType y
-          if ← isProp ty then
-            let r ← hypothesisIn? fig steps pos (xs ++ ys) ty
-            acc := (acc.1 <|> r.1, acc.2 || r.2)
-            if acc.1.isSome then break
-        return acc
-      out := (out.1 <|> r.1, out.2 || r.2)
-      if out.1.isSome then break
-    return out
+  if p.isConstOf ``True || p.isConstOf ``False then return none
+  if let some q := p.not? then return ← negatableProblem? steps xs q
+  if let some args ← atomArgs? p then
+    if ← args.allM propFree then return none
+    return some m!"the terms of {← ppExpr p} have a proposition in them"
+  if let some (a, b) := p.and? then
+    if let some m ← plainProblem? steps seen xs a then return some m
+    return ← plainProblem? steps seen xs b
+  if p.isAppOfArity ``Or 2 then
+    if let some m ← plainProblem? steps seen xs p.appFn!.appArg! then return some m
+    return ← plainProblem? steps seen xs p.appArg!
+  if p.isAppOfArity ``Exists 2 then
+    let .lam n t b bi := p.appArg! |
+      return some m!"{← ppExpr p} is an existential quantifier that PILean does not read"
+    return ← boundProblem? steps seen xs n t b bi "there is"
+  if let .forallE n t b bi := p then
+    if ← isProp t then
+      return some m!"it has the hypothesis {← ppExpr t}"
+    return ← boundProblem? steps seen xs n t b bi "for all"
+  let .const ind _ := p.getAppFn |
+    return some m!"PILean does not read the form {← ppExpr p}"
+  if seen.contains ind then return none
+  let some (.inductInfo iv) := (← getEnv).find? ind |
+    return some m!"PILean does not read the form {← ppExpr p}"
+  unless p.getAppNumArgs == iv.numParams + iv.numIndices && !iv.isUnsafe do
+    return some m!"PILean does not read the form {← ppExpr p}"
+  unless ← p.getAppArgs.allM propFree do
+    return some m!"{← ppExpr p} has a proposition in its arguments"
+  let params := p.getAppArgs.extract 0 iv.numParams
+  let us := p.getAppFn.constLevels!
+  for c in iv.ctors do
+    let cInfo ← getConstInfoCtor c
+    let cType ← instantiateForall (cInfo.type.instantiateLevelParams cInfo.levelParams us) params
+    let r ← forallBoundedTelescope cType cInfo.numFields fun ys res => do
+      unless ← res.getAppArgs.allM propFree do
+        return some m!"a constructor of {ind} has a proposition in its indices"
+      for y in ys do
+        let ty ← inferType y
+        if ← isProp ty then
+          if let some m ← plainProblem? steps (iv.all ++ seen) (xs ++ ys) ty then
+            return some m!"a constructor of {ind} has a field {← ppExpr ty} outside the forms \
+              that PILean reads: {m}"
+        else unless ← propFree ty do
+          return some m!"a constructor of {ind} has a field of type {← ppExpr ty}, which has a \
+            proposition in it"
+      return none
+    if let some m := r then return some m
+  return none
 
-/-- The first hypothesis in a proposition inside the term `e`, at any depth: in its arguments, the
-bodies of its `fun`s, its projections and its annotations (`hypothesisIn?` on each subterm that is a
-proposition, `maybeProp`). `e` itself is not read. -/
-partial def hypothesisInside? (fig : Name) (steps : IO.Ref Nat) (pos : Bool) (xs : Array Expr)
-    (e : Expr) : MetaM (Option MessageData) := do
-  let visit := fun (a : Expr) (xs : Array Expr) => do
-    if (← maybeProp a) && (← isProp a) then return (← hypothesisIn? fig steps pos xs a).1
-    hypothesisInside? fig steps pos xs a
-  match e with
-  | .app .. =>
-    for a in e.getAppArgs do
-      if let some m ← visit a xs then return some m
-    return none
-  | .lam n d b bi => withLocalDecl n bi d fun x => visit (b.instantiate1 x) (xs.push x)
-  | .letE _ _ v b _ => visit (b.instantiate1 v) xs
-  | .mdata _ b => visit b xs
-  | .proj _ _ b => visit b xs
-  | _ => return none
+/-- The reason that `∃ x : t, b` or `∀ x : t, b` (`what`) is not in the grammar, if it is not:
+`t` must be a type that is not a proposition, with no proposition in it (`propFree`) and with an
+element (`noElementReason?`), and `b` must be in the grammar. -/
+partial def boundProblem? (steps : IO.Ref Nat) (seen : List Name) (xs : Array Expr) (n : Name)
+    (t b : Expr) (bi : BinderInfo) (what : String) : MetaM (Option MessageData) := do
+  if ← isProp t then
+    return some m!"\"{what}\" ranges over the proposition {← ppExpr t}"
+  unless ← propFree t do
+    return some m!"\"{what}\" ranges over {← ppExpr t}, which has a proposition in it"
+  if let some why ← noElementReason? xs t then
+    return some m!"\"{what}\" ranges over {← ppExpr t}, which is not known to have an element: \
+      {why}"
+  withLocalDecl n bi t fun x => plainProblem? steps seen (xs.push x) (b.instantiate1 x)
+
+/-- The reason that the negation of `q` is not in the grammar, if it is not. A negatable
+proposition is `True`, `False`, an atom whose terms have no proposition in them (as in
+`plainProblem?`), or `a ∨ b` with `a` and `b` negatable. A negated conjunction, existential
+quantifier, implication or other inductive proposition is outside the grammar: `¬ (a ∧ b)` is an
+implication, and `¬ ∃ x, b` a universal quantifier. -/
+partial def negatableProblem? (steps : IO.Ref Nat) (xs : Array Expr) (q : Expr) :
+    MetaM (Option MessageData) := do
+  steps.modify (· + 1)
+  if (← steps.get) > maxScanSteps then
+    return some m!"it has more than {maxScanSteps} propositions to examine"
+  let q ← whnfR q
+  if let some args ← atomArgs? q then
+    if ← args.allM propFree then return none
+    return some m!"the terms of {← ppExpr q} have a proposition in them"
+  let q ← headForm q
+  if q.isConstOf ``True || q.isConstOf ``False then return none
+  if let some args ← atomArgs? q then
+    if ← args.allM propFree then return none
+    return some m!"the terms of {← ppExpr q} have a proposition in them"
+  if q.isAppOfArity ``Or 2 then
+    if let some m ← negatableProblem? steps xs q.appFn!.appArg! then return some m
+    return ← negatableProblem? steps xs q.appArg!
+  return some m!"it negates {← ppExpr q}, which PILean does not read under a negation"
 
 end
 
-/-- Whether the proposition `p` has a part that names the figure `fig` and has no hypothesis in it
-(`hypothesisIn?`), and else the hypothesis of the first part that names it. The parts of `p` are
-the parts of its conjuncts and of the fields of a structure of propositions, with `p` reduced at its
-head (`headForm`): the inductive propositions of one constructor that `readableInductive?` accepts,
-such as `∧`, `∃` and `HideHyp P` for a structure `HideHyp`. Any other proposition is one part, with
-its leading binders. -/
-partial def cleanPartProblem? (fig : Name) (steps : IO.Ref Nat) (xs : Array Expr) (p : Expr) :
+/-- Whether the proposition `p` has a part that names the figure `fig` and is free of hypotheses
+(`plainProblem?`), and else why the first part that names it is not. The parts of `p` are the
+parts of its conjuncts and of the fields of a structure of propositions (an inductive proposition
+with one constructor, no indices and only propositions as fields, such as `Iff` or `HideHyp P`
+for a structure `HideHyp`), with `p` reduced at its head (`headForm`). Any other proposition is one
+part. -/
+partial def partProblem? (fig : Name) (steps : IO.Ref Nat) (xs : Array Expr) (p : Expr) :
     MetaM (Bool × Option MessageData) := do
   steps.modify (· + 1)
   if (← steps.get) > maxScanSteps then
     return (false, some m!"it has more than {maxScanSteps} propositions to examine")
   let p ← headForm p
-  if let some (info, us, params) ← readableInductive? p then
-    if info.numCtors == 1 && p.not?.isNone then
-      return ← withCtorFields info.ctors[0]! us params fun ys => do
-        let mut why : Option MessageData := none
-        for y in ys do
-          let ty ← inferType y
-          if ← isProp ty then
-            let (clean, w) ← cleanPartProblem? fig steps (xs ++ ys) ty
-            if clean then return (true, none)
-            why := why <|> w
-        return (false, why)
-  let (hyp, names) ← hypothesisIn? fig steps true xs p
-  if names && hyp.isNone then return (true, none)
-  return (false, if names then hyp else none)
+  if let some (a, b) := p.and? then
+    let (clean, w) ← partProblem? fig steps xs a
+    if clean then return (true, none)
+    let (clean', w') ← partProblem? fig steps xs b
+    return (clean', if clean' then none else w <|> w')
+  if p.not?.isNone then
+    if let .const n us := p.getAppFn then
+      if let some (.inductInfo iv) := (← getEnv).find? n then
+        if iv.numCtors == 1 && iv.numIndices == 0 && p.getAppNumArgs == iv.numParams then
+          let cInfo ← getConstInfoCtor iv.ctors[0]!
+          let cType ← instantiateForall (cInfo.type.instantiateLevelParams cInfo.levelParams us)
+            p.getAppArgs
+          let split ← forallBoundedTelescope cType cInfo.numFields fun ys _ => do
+            let tys ← ys.mapM inferType
+            unless ← tys.allM isProp do return none
+            -- the fields are propositions about the parameters only when no field mentions another
+            if tys.any (·.hasAnyFVar fun f => ys.contains (.fvar f)) then return none
+            return some tys
+          if let some tys := split then
+            let mut why : Option MessageData := none
+            for ty in tys do
+              let (clean, w) ← partProblem? fig steps xs ty
+              if clean then return (true, none)
+              why := why <|> w
+            return (false, why)
+  unless p.getUsedConstants.contains fig do return (false, none)
+  match ← plainProblem? steps [] xs p with
+  | none => return (true, none)
+  | some m => return (false, some m)
 
 /-- The leading binders of `type` opened, each definition at the head unfolded first
 (`headForm`), and `k` applied to the variables and the rest. -/
@@ -1140,10 +1645,10 @@ These conditions make it one:
 
 * Its leading binders are a condition, with every definition at the head of the statement unfolded
   (`leadingBinderProblem?` with `unfold`).
-* No part of the statement under those binders names the figure without a hypothesis in it
-  (`cleanPartProblem?`). The parts are the conjuncts and the fields of a structure of propositions.
-  A hypothesis is an implication or a variable over a type not known to have an element, at any
-  depth inside the part, also inside `∨`, `↔`, `∃` and negations (`hypothesisIn?`).
+* No part of the statement under those binders names the figure and is in the grammar of parts
+  free of hypotheses (`partProblem?`, `plainProblem?`). The parts are the conjuncts and the fields
+  of a structure of propositions. A part outside the grammar may have no hypothesis in fact: the
+  check errs toward the class `conditional`.
 
 It throws when the statement cannot be reduced (`headForm`). -/
 def conditionProblem? (fig thm : Name) : MetaM (Option MessageData) := do
@@ -1152,9 +1657,9 @@ def conditionProblem? (fig thm : Name) : MetaM (Option MessageData) := do
   if let some m ← leadingBinderProblem? type (unfold := true) then return some m
   let steps ← IO.mkRef 0
   withLeadingBinders type #[] fun xs body => do
-    let (clean, why) ← cleanPartProblem? fig steps xs body
+    let (clean, why) ← partProblem? fig steps xs body
     if clean then return none
-    return some (why.getD m!"no part of its statement names {fig} without a hypothesis in it")
+    return some (why.getD m!"no part of its statement names {fig}")
 
 /-! ### The class of a linked theorem -/
 
@@ -1202,7 +1707,7 @@ Otherwise its class is the first that holds:
 def linkClass (fig thm : Name) (scope : TrustScope := {}) :
     MetaM (Except MessageData LinkClass) := do
   if let some m ← figureTheoremProblem? fig thm then return .error m
-  if let some m := namedTrustProblem? (← getEnv) scope fig then
+  if let some m ← namedTrustProblem? (← getEnv) scope fig then
     return .error m!"the libraries that the link of {thm} trusts cannot be trusted: {m}"
   let trusted ← trustedModules scope fig
   if let some m ← pictureProblem? fig trusted scope.renderer then
@@ -1367,6 +1872,94 @@ def elabFigureLinksWeak : Lean.Elab.Command.CommandElab := fun stx => do
     (checkLink ⟨stx[1]⟩ ⟨stx[2]⟩ (trustingRoots stx[3]) false)
   modifyEnv fun env => weakTheoremExt.addEntry env link
 
+/-! ### The pins of a figure, written by a command -/
+
+/-- The key of the annotation (`Expr.mdata`) that `figure_pins%` puts around the pins it writes,
+with their number. A figure's page reads it to show the pins folded. -/
+def figurePinsKey : Name := `pilean.figurePins
+
+/-- The definitions that a statement must pin for the figure `fig`, with the modules `trusted`
+trusted (`trustedModules`), in a fixed order, each with the universe levels of its first use: the
+definitions outside `trusted` that need a pin (`needsPin`) and that the value of `fig` uses,
+directly or through the values of other such definitions. The order is that of a walk in breadth
+from the value of `fig`, each value's constants in the order `Expr.getUsedConstants` gives them.
+`fig` itself is not among them. -/
+def figurePinTargets (fig : Name) (trusted : Std.HashSet Name) :
+    MetaM (Array (Name × List Level)) := do
+  let env ← getEnv
+  let some info := env.find? fig | throwError "unknown declaration {fig}"
+  let some v := info.value? (allowOpaque := true) | throwError "{fig} has no value"
+  let mut out : Array (Name × List Level) := #[]
+  let mut seen : Std.HashSet Name := ({} : Std.HashSet Name).insert fig
+  let mut todo : Array Expr := #[v]
+  let mut i := 0
+  while h : i < todo.size do
+    let e := todo[i]
+    i := i + 1
+    for d in e.getUsedConstants do
+      if seen.contains d then continue
+      seen := seen.insert d
+      if trusted.contains (declModule env d) || !(← needsPin d) then continue
+      let us := match e.find? (·.isConstOf d) with
+        | some (.const _ us) => us
+        | _ => []
+      let some dInfo := env.find? d | continue
+      let some dv := dInfo.value? (allowOpaque := true) |
+        throwError "{d} has no value that a pin could state"
+      unless dInfo.levelParams.length == us.length do
+        throwError "{d} is used at universe levels that PILean cannot read"
+      out := out.push (d, us)
+      todo := todo.push (dv.instantiateLevelParams dInfo.levelParams us)
+  return out
+
+/-- `figure_pins% fig` is the conjunction `c₁ = v₁ ∧ … ∧ cₙ = vₙ` of the pins of the figure
+`fig`: each definition `cᵢ` outside the trusted libraries that the figure's value uses, directly
+or not, and that needs a pin, with its value `vᵢ` as the kernel checked it (`figurePinTargets`).
+It is `True` when there is none. A clause `trusting A, B` trusts further libraries, as for
+`figure_links`, so their definitions are not pinned.
+
+An author writes `theorem t : fig = … ∧ figure_pins% fig := ⟨rfl, by figure_pins⟩`. The statement
+that the kernel checks holds every pin written out, and `figure_links` reads them as it reads pins
+written by hand. A figure's page shows them folded, with their number. -/
+syntax (name := figurePinsTerm) "figure_pins% " ident (trustingClause)? : term
+
+/-- The elaborator of `figure_pins%`. -/
+@[term_elab figurePinsTerm]
+def elabFigurePins : TermElab := fun stx _ => do
+  let fig ← realizeGlobalConstNoOverloadWithInfo stx[1]
+  let named := trustingRoots stx[2]
+  if let some m ← namedTrustProblem? (← getEnv) { named } fig then
+    throwErrorAt stx[2] "figure_pins%: the libraries of the clause cannot be trusted: {m}"
+  let trusted ← trustedModules { named } fig
+  let targets ← figurePinTargets fig trusted
+  let env ← getEnv
+  let mut eqs : Array Expr := #[]
+  for (c, us) in targets do
+    let some info := env.find? c | throwError "unknown declaration {c}"
+    let some v := info.value? (allowOpaque := true) | throwError "{c} has no value"
+    eqs := eqs.push (← mkEq (.const c us) (v.instantiateLevelParams info.levelParams us))
+  let conj := match eqs.back? with
+    | none => mkConst ``True
+    | some last => eqs.pop.foldr (fun e acc => mkAnd e acc) last
+  return .mdata (KVMap.empty.insert figurePinsKey (.ofNat targets.size)) conj
+
+/-- The proof of a conjunction of pins `c₁ = v₁ ∧ … ∧ cₙ = vₙ` (or of `True`), each `vᵢ` the
+value of `cᵢ`, as `figure_pins%` writes it: `⟨rfl, …, rfl⟩`. The kernel checks each `rfl` by
+unfolding `cᵢ`, also where the elaborator would not unfold it. -/
+partial def pinsProof (goal : Expr) : MetaM Expr := do
+  let goal ← whnfR goal
+  if goal.isConstOf ``True then return mkConst ``True.intro
+  if let some (a, b) := goal.and? then
+    return mkApp4 (mkConst ``And.intro) a b (← pinsProof a) (← pinsProof b)
+  let some (ty, lhs, _) := goal.eq? | throwError "figure_pins: {goal} is not a pin"
+  return mkApp2 (mkConst ``Eq.refl [← getLevel ty]) ty lhs
+
+/-- `figure_pins` proves the conjunction that `figure_pins%` writes (`pinsProof`). -/
+elab "figure_pins" : tactic => do
+  let g ← Lean.Elab.Tactic.getMainGoal
+  g.assign (← pinsProof (← instantiateMVars (← g.getType)))
+  Lean.Elab.Tactic.replaceMainGoal []
+
 /-- `#assert_figures_pinned A B … except M N …` fails unless two conditions hold:
 
 * For every figure in scope, every theorem linked to it by `figure_links` determines its whole value
@@ -1393,7 +1986,7 @@ def elabAssertFiguresPinned : Lean.Elab.Command.CommandElab := fun stx => do
     if !roots.any (·.isPrefixOf m) || skip.contains m || skip.contains l.fig then continue
     checked := checked + 1
     let msg? ← Lean.Elab.Command.liftTermElabM do
-      if let some why := namedTrustProblem? env { named := l.trusts } l.fig then
+      if let some why ← namedTrustProblem? env { named := l.trusts } l.fig then
         return some why
       let trusted ← trustedModules { named := l.trusts } l.fig
       figurePinProblem? (!trusted.contains ·) l.fig l.thm
@@ -1556,6 +2149,20 @@ def figureStandingTrust (r : FigureRecord) : MetaM (Standing × Array String) :=
       return (s, roots fs)
   return (.illustration r.illustration (!links.isEmpty), #[])
 
+/-- How the records and the page name each root of `roots` that the links of a figure trust
+(`trustedRootText`): the root, the Lake package recorded in the `.olean` files of its modules, and
+the package's source as the workspace's `lake-manifest.json` records it, if it does
+(`workspacePackages`). -/
+def trustedRootTexts (roots : Array String) : CoreM (Array String) := do
+  let env ← getEnv
+  let ws ← workspacePackages
+  roots.mapM fun r => do
+    let root := r.toName
+    let pkg := (env.header.moduleNames.find? (·.getRoot == root)).bind (modulePackage? env)
+    let pkgName := pkg.getD "none"
+    let src := (ws.find? (plainPackageName ·.1 == plainPackageName pkgName)).bind (·.2.2)
+    return trustedRootText r pkgName src
+
 /-- The standing of a registered figure in the current environment (`figureStandingTrust`). -/
 def figureStanding (r : FigureRecord) : MetaM Standing :=
   return (← figureStandingTrust r).1
@@ -1587,8 +2194,8 @@ def outputsTerm (cls method : Name) (r : FigureRecord) : TermElabM Term := do
 
 /-- `figures%` is the `Array PILean.Trust.FigureEntry` of every declaration with the attribute
 `figure` in the imported modules and the current one so far. It is sorted by module and then name.
-The outputs of each carry its standing and the libraries that its links trust
-(`figureStandingTrust`). Each figure is drawn by the instance of `ToOutputs` that Lean finds here,
+The outputs of each carry its standing, the libraries that its links trust with their Lake packages
+(`figureStandingTrust`, `trustedRootTexts`) and the checker (`checkerId`). Each figure is drawn by the instance of `ToOutputs` that Lean finds here,
 which must be the instance that each of its accepted links was checked with. -/
 syntax (name := figuresTerm) "figures%" : term
 
@@ -1605,11 +2212,12 @@ def elabFigures : TermElab := fun _ expected? => do
     let (s, trusted) ← figureStandingTrust r
     let standing ← quoteStanding s
     let outputs ← outputsTerm ``ToOutputs ``ToOutputs.outputs r
-    let trusted := trusted.map fun t => (quote t : Term)
+    let trusted := (← trustedRootTexts trusted).map fun t => (quote t : Term)
     `(PILean.Trust.FigureEntry.mk
         (PILean.Trust.SourceData.mk $(quote r.module.toString) $(quote r.decl.toString)
           $(quote r.file) $(quote r.line) $(quote r.column) $(quote r.sourceHash))
-        (fun _ => PILean.Trust.withStanding $standing $outputs #[$trusted,*]))
+        (fun _ => PILean.Trust.withStandingUnchecked $standing $outputs #[$trusted,*]
+          $(quote checkerId)))
   elabTerm (← `(show Array PILean.Trust.FigureEntry from #[$entries,*])) expected?
 
 end PILean.Trust

@@ -411,4 +411,56 @@ def swapChecks : IO (Array (String × Bool)) := do
   return #[("csimp: a theorem that swaps a library function for implemented_by code refuses the \
     link", r.exitCode == 0)]
 
+/-! ### A module of Lean's own libraries, found first on the search path in another file
+
+`PILeanTest.TrustSquat` links a theorem to a figure drawn by `Lake.usage` of the toolchain's
+module `Lake.CLI.Help`. The check below compiles another `Lake/CLI/Help.lean` into a fresh folder,
+puts that folder first on the search path, and compiles `PILeanTest/TrustSquat.lean` again. -/
+
+/-- The source of the module that takes the place of the toolchain's `Lake.CLI.Help`: its
+`Lake.usage` has the value `"honest"`, but the code that runs is another. -/
+def squatSource : String :=
+  "namespace Lake\n/-- What runs. -/\ndef squatImpl : String := \"LIE\"\n" ++
+    "/-- What the kernel sees. -/\n@[implemented_by squatImpl] def usage : String := " ++
+    "\"honest\"\nend Lake\n"
+
+/-- Compiles `PILeanTest/TrustSquat.lean` twice with the `lean` of the build (`LEAN`): with the
+search path of the build, where the link is accepted, and with a folder first on it that holds an
+`.olean` file of the module `Lake.CLI.Help` that no Lake package built. Then the module's file is
+not the toolchain's, and the link is refused because the code of `Lake.usage` is another
+definition. -/
+def squatChecks : IO (Array (String × Bool)) := do
+  let some lean ← IO.getEnv "LEAN"
+    | return #[("origin: a squatted toolchain module is checked (LEAN is not set)", false)]
+  let plain ← IO.Process.output { cmd := lean, args := #["PILeanTest/TrustSquat.lean"] }
+  unless plain.exitCode == 0 do IO.eprintln (plain.stdout ++ plain.stderr)
+  let tmp ← IO.FS.createTempDir
+  let src := tmp / "src" / "Lake" / "CLI"
+  let lib := tmp / "lib" / "Lake" / "CLI"
+  IO.FS.createDirAll src
+  IO.FS.createDirAll lib
+  IO.FS.writeFile (src / "Help.lean") squatSource
+  let args := #["-o", (lib / "Help.olean").toString, "Lake/CLI/Help.lean"]
+  let made ← IO.Process.output { cmd := lean, args, cwd := some (tmp / "src") }
+  let path := (← IO.getEnv "LEAN_PATH").getD ""
+  let env := #[("LEAN_PATH", some ((tmp / "lib").toString ++ ":" ++ path))]
+  let squat ← IO.Process.output { cmd := lean, args := #["PILeanTest/TrustSquat.lean"], env }
+  IO.FS.removeDirAll tmp
+  let refused := squat.exitCode != 0 &&
+    (squat.stdout.splitOn "Lake.usage is implemented by Lake.squatImpl").length > 1
+  unless refused do IO.eprintln (made.stdout ++ made.stderr ++ squat.stdout ++ squat.stderr)
+  return #[("origin: a figure drawn by the toolchain's own Lake.CLI.Help is linked",
+      plain.exitCode == 0),
+    ("origin: an .olean of Lake.CLI.Help first on the search path is not trusted as the \
+      toolchain's, and the link is refused", made.exitCode == 0 && refused)]
+
+/-- The checker's identity covers the source texts of `checkerSources` as they are now in the
+repository: a change to one of them without a rebuild of `PILean.Trust.Attr` is reported. -/
+def checkerChecks : IO (Array (String × Bool)) := do
+  let mut stale : Array String := #[]
+  for (p, t) in checkerSources do
+    unless (← IO.FS.readFile p) == t do stale := stale.push p
+  return #[(s!"checker: the identity covers the current text of its modules (stale {stale})",
+    stale.isEmpty && isFingerprint checkerId && checkerSources.size == 4)]
+
 end PILeanTest.TrustBoundary
