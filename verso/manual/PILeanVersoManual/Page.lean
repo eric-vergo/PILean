@@ -61,8 +61,8 @@ open SubVerso.Highlighting
 /-- What a theorem linked to a figure covers, in the words of `docs/TRUST.md` ("Standing"). -/
 def theoremScopeText : String :=
   "What a linked theorem says is in its statement. The theorems of this library state the \
-    figure's data and, where written, its colour roles, texts and title; none says how text is \
-    rendered, which colour values a style gives, or how the exact numbers become pixels."
+    figure's data and, where written, its color roles, texts and title; none says how text is \
+    rendered, which color values a style gives, or how the exact numbers become pixels."
 
 /-- What a link from a figure to a theorem is, in the words of `docs/TRUST.md`. -/
 def theoremLinkText : String :=
@@ -70,8 +70,11 @@ def theoremLinkText : String :=
     picture is correct."
 
 /-- What an illustration is, on its page. -/
-def illustrationText (marked : Bool) : String :=
-  if marked then
+def illustrationText (marked : Bool) (refused : Bool := false) : String :=
+  if refused then
+    "Theorems are linked to it, but PILean accepted none of them in the modules that the site's \
+      generator imports, so no label of a theorem is shown beside the picture."
+  else if marked then
     "Its declaration marks it as an illustration (@[figure illustration]): a picture shown for \
       what it shows, with no theorem about the object it is drawn from."
   else
@@ -373,6 +376,8 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         el "h2" "pilean-page-h" (txt "Standing"),
         el "p" "pilean-standing-words" (.seq #[txt (standingWords fig.standing), txt " ", names]),
         .seq thms,
+        if fig.trusted.isEmpty then .empty
+          else el "p" "pilean-standing-trusted" (txt (trustedLibrariesText fig.trusted)),
         if motion.isSome then el "p" "pilean-standing-scope pilean-motion-linked"
           (txt motionLinkedWords) else .empty,
         if fig.standing matches .linked _ then el "p" "pilean-standing-scope" (txt theoremScopeText)
@@ -380,14 +385,14 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         el "p" "pilean-standing-scope" (txt theoremLinkText)])
         #[("id", s!"{idBase}-standing")]
   let standing ← match fig.standing with
-    | .linked ts => theoremsSection ts linkedCheckedText
+    | .linked ts => theoremsSection ts (linkedCheckedText · (!fig.trusted.isEmpty))
     | .partialStatement ts => theoremsSection ts partialCheckedText
     | .conditional ts => theoremsSection ts conditionalCheckedText
-    | .illustration marked =>
+    | .illustration marked refused =>
       pure <| el "section" "pilean-page-standing pilean-standing-illustration" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
         el "p" "pilean-standing-words" (txt (standingWords fig.standing ++ ".")),
-        el "p" "pilean-standing-scope" (txt (illustrationText marked))])
+        el "p" "pilean-standing-scope" (txt (illustrationText marked refused))])
         #[("id", s!"{idBase}-standing")]
   -- the motion: what it is, its steps and its key frames
   let animation := match motion with

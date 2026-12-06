@@ -306,7 +306,9 @@ def main (args : List String) : IO UInt32 := do
         hasWords trust (linkedCheckedText "T") && hasWords trust (partialCheckedText "T") &&
         hasWords trust (conditionalCheckedText "T") && hasWords trust linkedLabel &&
         hasWords trust partialLabel && hasWords trust conditionalLabel &&
-        hasWords trust uncheckedLabel)
+        hasWords trust uncheckedLabel && hasWords trust (linkedCheckedText "T" true) &&
+        hasWords trust refusedIllustrationLabel &&
+        hasWords trust (trustedLibrariesText #["L₁", "L₂"]))
       "the pages' labels and sentences on what a linked theorem covers are those of \
         docs/TRUST.md"
     check (pageSlug "ManualExample.trianglePlot" == "ManualExample.trianglePlot" &&

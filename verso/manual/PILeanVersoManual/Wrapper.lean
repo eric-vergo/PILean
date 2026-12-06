@@ -260,10 +260,10 @@ def pageDataProblem? (decl : String) (fig : SiteFigure) (data : Option FigurePag
   | .linked _, Option.none | .partialStatement _, Option.none | .conditional _, Option.none =>
     some s!"{decl}: it has linked theorems, but the table of figures holds no page data for it \
       (use site_figures%)"
-  | .illustration _, some d =>
+  | .illustration .., some d =>
     if d.theorems.isEmpty then none
     else some s!"{decl}: the page data names theorems of an illustration"
-  | .illustration _, Option.none => none
+  | .illustration .., Option.none => none
 
 /-- The problems of the pages written below `out` (`<out>/html-multi`) for the figures `decls`
 of the render `site`: each has a page whose file is there and carries its standing; what the page

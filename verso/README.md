@@ -236,10 +236,15 @@ target, which on a figure's page leaves the title in view as well). The page's o
    Each comes with each theorem's statement as Lean (from its source, highlighted; Lean's printing
    of it when the source is not available), the axioms it rests on, the sentences of
    `docs/TRUST.md` on what PILean checked of T and what it did not, and a sentence on what a link
-   is; a linked figure also has a sentence on what a linked theorem covers. A figure drawn by a
-   `SiteOutputs` instance of its own package is an illustration on the site: PILean does not check
-   what that instance draws. An illustration has "Illustration: no theorem is linked to it", with whether
-   the declaration marks it as one (`@[figure illustration]`).
+   is; a linked figure also has a sentence on what a linked theorem covers. A figure whose links
+   name trusted libraries (`figure_links fig thm trusting A`) has the sentence "PILean trusted
+   these libraries without checking their code: A." A figure with a theorem of a class must be
+   drawn by a `SiteOutputs` instance of Lean's, PILean's or the adapter's library, or of a library
+   that its links name, and by the `ToOutputs` instance that its links were checked with;
+   otherwise `site_figures%` fails. An illustration has "Illustration: no theorem is linked to
+   it", or "Illustration: PILean accepted no linked theorem for it" when theorems are linked but
+   the check accepted none. The page also says whether the declaration marks it as one
+   (`@[figure illustration]`).
 4. **Code**, after everything about the picture (for a motion, after its animation's section):
    the figure's declaration in full; then the declarations of the project that its value
    and its theorems' statements use, and those that these use, to depth 2, nearest first, at

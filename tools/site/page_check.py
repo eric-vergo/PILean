@@ -16,14 +16,17 @@ element with `data-pilean-page`), and each page must agree with the manifest:
 * the files it offers for download are the figure's files, with the manifest's size and SHA-256;
 * the standing it states (`data-pilean-standing`, `data-pilean-theorems`) is the standing every
   file of the figure records in the manifest (`standing`, `theorems`). In a manifest of a format
-  before `pilean-manifest-6`, the standings `linked`, `conditional` and `proved` read as
+  before `pilean-manifest-7`, the standings `linked`, `conditional` and `proved` read as
   `unchecked`, which no page of a present build states;
 * its words follow the standing. A figure whose standing is `linked`, `partial` or `conditional`
   has the label of WORDS of that name and none of the other labels; only a linked figure says
   "Linked theorem". It has a section with each theorem's statement, each followed by what PILean
   checked of it (`linkedChecked`, `partialChecked` or `conditionalChecked`, with the theorem for
-  `{T}`), and not the other two texts. An illustration has the label `illustration` and none of the
-  others. No page says "Tied to its object" or "proved by";
+  `{T}`), and not the other two texts. A linked figure whose files record trusted libraries
+  (`trusted`) has `linkedCheckedNamed` in place of `linkedChecked`. A figure whose files record
+  trusted libraries says so (`trusted`, with the libraries for `{L}`); any other figure does not.
+  An illustration has the label `illustration`, or `refusedIllustration` when its files record
+  `refused`, and none of the others. No page says "Tied to its object" or "proved by";
 * every verdict of `pilean-verify` it shows is `ok`;
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
@@ -118,7 +121,7 @@ def motion_files(stem, keys, narrow, dark, rasters=False):
 
 # The manifest format whose standings this check takes as recorded; in the earlier formats the
 # standings `linked` and `conditional` read as `unchecked` (`PILean.Trust.readStanding`).
-FORMAT = "pilean-manifest-6"
+FORMAT = "pilean-manifest-7"
 
 # The standings with theorems, each with the keys of its label and of its text in WORDS.
 THEOREM_STANDINGS = {
@@ -129,8 +132,9 @@ THEOREM_STANDINGS = {
 }
 
 # The keys of WORDS that page_check.py needs.
-WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration", "linkedChecked",
-             "partialChecked", "conditionalChecked")
+WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration",
+             "refusedIllustration", "linkedChecked", "linkedCheckedNamed", "partialChecked",
+             "conditionalChecked", "trusted")
 
 
 def read_standing(word, older):
@@ -190,6 +194,11 @@ def main(site, words, figs=None):
                 problems.append(f"{where}: states {standing} {theorems!r}, {e['path']} records "
                                 f"{e.get('standing')} {e.get('theorems')!r}")
         text = " ".join(" ".join(p.text).split())
+        trusted = entries[0].get("trusted") or []
+        refused = entries[0].get("refused") is True
+        if any((e.get("trusted") or []) != trusted or (e.get("refused") is True) != refused
+               for e in entries):
+            problems.append(f"{where}: the files of {decl} record different trusted libraries")
         labels = {s: words[k] in text for s, (k, _) in THEOREM_STANDINGS.items()}
         if "Tied to its object" in text or "proved by" in text.lower():
             problems.append(f"{where}: says that the figure is tied to its object or proved")
@@ -203,6 +212,8 @@ def main(site, words, figs=None):
                 problems.append(f"{where}: the statements shown are of {p.decls}, not {theorems!r}")
             # the statements shown, by name (a name in guillemets may hold a space)
             key = THEOREM_STANDINGS[standing][1]
+            if standing == "linked" and trusted:
+                key = "linkedCheckedNamed"
             for t in p.decls:
                 if key is None or words[key].replace("{T}", t) not in text:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
@@ -215,8 +226,14 @@ def main(site, words, figs=None):
                 problems.append(f"{where}: an illustration with theorem statements")
             if any(labels.values()) or "Linked theorem" in text:
                 problems.append(f"{where}: an illustration that names a linked theorem")
-            if words["illustration"] not in text:
+            label = "refusedIllustration" if refused else "illustration"
+            if words[label] not in text:
                 problems.append(f"{where}: an illustration that does not say so")
+        if trusted:
+            if words["trusted"].replace("{L}", ", ".join(trusted)) not in text:
+                problems.append(f"{where}: does not name the libraries that PILean trusted")
+        elif words["trusted"].split("{L}")[0] in text:
+            problems.append(f"{where}: names trusted libraries that its files do not record")
         motion = entries[0].get("kind") == "motion"
         if motion:
             n = entries[0].get("keys")
