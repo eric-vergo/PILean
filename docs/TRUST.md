@@ -522,12 +522,30 @@ A check trusts the code of these modules only, and walks every other constant (`
 
 The module of the figure and the current module are never trusted.
 
-Trust is decided by the module's package of origin, not by its name. Lean records in each `.olean`
-file the Lake package that built it, and `modulePackage?` reads it. A package can name a module
-`Std.Evil` or `PILean.Evil`, but that module is not in the toolchain's folder or in PILean's
-package. Lake also refuses such a workspace. A package with a root `Lean` or `Std` captures every
-import of that root. A package that names a module `PILean.X` cannot import it, because Lake
-resolves the root `PILean` to PILean's package.
+Trust is decided by the module's package of origin, as the `.olean` file records it. Lean records
+in each `.olean` file the Lake package that built it, and `modulePackage?` reads it. A package can
+name a module `Std.Evil` or `PILean.Evil`, but that module is not in the toolchain's folder or in
+PILean's package. Lake also refuses such a workspace. A package with a root `Lean` or `Std`
+captures every import of that root. A package that names a module `PILean.X` cannot import it,
+because Lake resolves the root `PILean` to PILean's package.
+
+The limits of this rule:
+
+* A module of Lean's own libraries is recognised by its name and by the absence of a package. The
+  check looks for a file of that name in the toolchain's folder. It does not check that the module
+  that Lean loaded is that file. An `.olean` file of the same name that no Lake package built, in
+  a folder that comes first on Lean's search path (for example, one that a dependency's
+  downloaded build files hold), is trusted as Lean's own.
+* The package that an `.olean` file records is what the file says. Files that a dependency
+  downloads instead of building them hold what the download holds.
+* PILean's library is the package that holds the check. A project that requires a changed copy of
+  PILean gets the labels of that copy.
+
+Code that runs while the project is elaborated can forge a label. Examples are meta code that
+marks a definition as a matcher, an auxiliary recursor, a projection or a `noConfusion` (so that
+it needs no pin), a macro that replaces `figures%`, or a table of figures made by hand. The labels
+certify honest use of PILean's commands in a build of PILean's own code, with files that the
+build made.
 
 A named root must pass these checks (`namedTrustProblem?`):
 
@@ -728,9 +746,16 @@ These stay `partial`:
 
 The limit: the scan does not read the constructors of an inductive proposition with indices or a
 recursive one. A hypothesis in the declaration of such a proposition is not found: `RHide (fig =
-lie)`, with a constructor `(False → P) → RHide P` and a recursive one, is `partial`. After 4096
-propositions (`maxScanSteps`), or when the head cannot be reduced, the statement is `conditional`
-or has no class.
+lie)`, with a constructor `(False → P) → RHide P` and a recursive one, is `partial`. So is
+`Acc r fig`. After 4096 propositions (`maxScanSteps`), or when the head cannot be reduced, the
+statement is `conditional` or has no class.
+
+The scan also does not read these, and the statements are `partial`:
+
+* A field of an inductive proposition whose type is not a proposition:
+  `∃ _ : PLift (False → fig = lie), True`.
+* A conjunction or an existential quantifier inside a negation, which is an implication or a
+  variable in front of the rest: `¬ (False ∧ fig = lie)` and `¬ ∃ _ : Empty, fig = lie`.
 
 ## Standing
 
