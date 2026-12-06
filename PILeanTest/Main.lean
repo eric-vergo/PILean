@@ -42,6 +42,7 @@ import PILeanTest.Motion
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
+import PILeanTest.Readme
 
 /-!
 # The test driver
@@ -54,6 +55,7 @@ import PILeanTest.Compositor
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.Compositor`), the
+README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
@@ -187,7 +189,8 @@ def main (args : List String) : IO UInt32 := do
     (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++
-    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ PdfChecks.checks ++
+    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ (← Readme.ioChecks) ++
+    PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++
     (← PdfChecks.goldenChecks (args == ["--update"])) ++ Compositor.checks ++

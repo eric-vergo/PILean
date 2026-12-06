@@ -3,8 +3,8 @@
 PILean is an image library written in Lean 4, in the role that Pillow has in Python. It draws
 plots, plane figures, graphs, diagrams of algebra and combinatorics, and animations, and it
 writes them as SVG, PNG, animated PNG, GIF and PDF. Every picture is the value of a Lean
-declaration, and each file it writes records that declaration, so a picture can be traced back
-to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
+declaration, and each file that a build writes records that declaration, so a picture can be
+traced back to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
 they show.
 
 `import PILean` depends only on Lean's `Init` and `Std` (no Mathlib), so any Lean program can use
@@ -53,9 +53,60 @@ def fig : Figure where
   | none => pure ()
 ```
 
-This plot samples a floating-point function, so it has no theorem. The manual's
-[Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page continues with a
-PNG and a whole program, and its guide has a chapter for each kind of picture.
+These files are plain exports: they have no source record. `lake exe pilean-info sin.svg` says
+`pilean-info: sin.svg: the SVG file has no pilean:source element` and exits with 1.
+
+A recorded export writes each file with a source record and a manifest beside them. Mark the
+declaration with `@[figure]` and build the figures of the file with `PILean.Trust.build`:
+
+```lean
+import PILean
+import PILean.Trust.Attr
+import PILean.Trust.Build
+open PILean PILean.Plot
+
+@[figure]
+def fig : Figure where
+  title := "Trigonometric functions"
+  panels := #[{
+    x := { label := "x" }, y := { label := "y" },
+    series := #[.function "sin x" Float.sin (-3.14) 3.14,
+      .function "cos x" Float.cos (-3.14) 3.14] }]
+
+#eval PILean.Trust.build figures% "figures"
+```
+
+In a file `Quick.lean`, this writes `figures/Quick/fig.svg`, `fig.png`, `fig.pdf` and
+`figures/manifest.json`. Then:
+
+```
+$ lake exe pilean-info figures/Quick/fig.svg
+module: Quick
+decl: fig
+file: Quick.lean
+line: 6
+column: 0
+version: 0.1.0
+fingerprint: <64 hexadecimal digits>
+standing: illustration
+$ lake exe pilean-verify figures
+ok: Quick/fig.pdf [recorded: illustration]
+ok: Quick/fig.png [recorded: illustration]
+ok: Quick/fig.svg [recorded: illustration]
+```
+
+The fingerprint covers the drawing and its declaration, so it changes with them. The record has
+the repository and the commit only when the build is given them
+(`PILean.Trust.build figures% "figures" { repo := some URL, commit := some SHA }`, or
+`lake exe pilean-build --repo URL --commit SHA` for a project's driver). The standing tells what
+was proved. This plot samples a floating-point function, so no theorem is linked to it, and its
+standing is `illustration`. A figure linked to an unconditional equation by `figure_links`
+records `standing: linked` and the theorem's name. A figure linked by
+`figure_links_under_hypotheses` records the weaker `standing: conditional`
+([`docs/TRUST.md`](docs/TRUST.md), "Standing").
+
+The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
+continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.
 
 ## What is in it
 
@@ -76,10 +127,11 @@ PNG and a whole program, and its guide has a chapter for each kind of picture.
 - **Diagrams.** Commutative diagrams, Cayley tables and graphs, quivers, Hasse diagrams, Young
   diagrams and tableaux, permutations, trees, Venn diagrams, lattice paths, polyominoes, plots of
   sequences, the Ulam spiral, lattices of the plane, zeros and poles, and domain coloring.
-- **Traceability.** Each file records its Lean declaration, file, line, repository, commit and
-  version. `@[figure]` collects a project's figures; `lake exe pilean-build` renders them with a
-  manifest of fingerprints, and `lake exe pilean-verify` and `lake exe pilean-info` check and read
-  them.
+- **Traceability.** `@[figure]` collects a project's figures; `PILean.Trust.build` and
+  `lake exe pilean-build` render them with a manifest of fingerprints, and `lake exe pilean-verify`
+  and `lake exe pilean-info` check and read them. Each file that a build writes records its Lean
+  declaration, file, line, version, fingerprint and standing, and the repository and commit when
+  the build is given them. A file written with `toSvg` or `toPng` alone has no record.
 
 ## What is proved, and what is only tested
 
@@ -130,7 +182,8 @@ lake test
 DEFLATE with reader fixtures and mutated files, image operations, the rasterizer, the animated
 image codecs, PDF, the graph layouts and the trust layer. It also runs the readers and tools on
 hostile inputs in child processes under limits of CPU time and memory, and compares each gallery
-file with `examples/` byte for byte. `lake exe pilean-test --update` writes those files again
+file with `examples/` byte for byte. It also runs the quick start above as it is written, and
+compares what `pilean-info` and `pilean-verify` print with the lines shown there. `lake exe pilean-test --update` writes those files again
 after an intended change.
 
 The scripts in `tools/` compare the output with programs that are already on a Mac, and with
