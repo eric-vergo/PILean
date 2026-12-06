@@ -25,6 +25,10 @@ single root module that imports them all). -/
 lean_lib PILeanTest where
   globs := #[.submodules `PILeanTest]
 
+/-- A second module root of this package for the tests of the trust boundary: PILean trusts none
+of its code, as it trusts none of any root other than its library `PILean`. -/
+lean_lib PILeanTestAux
+
 /-- Writes the example gallery `examples/*.svg` from the specs in `PILean.Examples`. -/
 lean_exe «pilean-gallery» where
   root := `PILeanTest.Gallery

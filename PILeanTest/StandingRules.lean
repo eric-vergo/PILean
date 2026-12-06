@@ -15,8 +15,8 @@ accept:
   that type is refused, and the kernel refuses the instance as a safe definition
 * a figure whose compiled code is another definition (`@[implemented_by]`, directly or through a
   helper), a `partial def` helper, or an unsafe figure: `@[figure]` refuses it
-* a figure drawn by an instance of its own package, of its own type or overriding PILean's: no
-  link command links a theorem to it
+* a figure drawn by an instance of its own package, of its own type: no link command links a
+  theorem to it; one that overrides PILean's where the table is made: the table is refused
 * a value that is another name for the figure (a definition, an `abbrev`, every field through a
   definition, another registered figure defined as the first): refused by `figure_links`, and
   `partial` with `figure_links_weak`
@@ -165,13 +165,13 @@ instance : ToOutputs Framed where
 theorem framed_spec : framed = ⟨{ marks := [], title := "proved" }⟩ := rfl
 
 /--
-error: the picture of PILeanTest.StandingRules.framed is not drawn by a library from its value: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which its own package declares. PILean does not check what such an instance draws. No link command links a theorem to such a figure
+error: the picture of PILeanTest.StandingRules.framed is not drawn from its value by a trusted library: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which is not of Lean's own libraries, of PILean's library or of a library that the link trusts. PILean does not check what such an instance draws. No link command links a theorem to such a figure
 -/
 #guard_msgs in
 figure_links framed framed_spec
 
 /--
-error: the picture of PILeanTest.StandingRules.framed is not drawn by a library from its value: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which its own package declares. PILean does not check what such an instance draws. No link command links a theorem to such a figure
+error: the picture of PILeanTest.StandingRules.framed is not drawn from its value by a trusted library: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which is not of Lean's own libraries, of PILean's library or of a library that the link trusts. PILean does not check what such an instance draws. No link command links a theorem to such a figure
 -/
 #guard_msgs in
 figure_links_weak framed framed_spec
@@ -250,7 +250,7 @@ figure_links_weak aliased aliased_alias
 theorem secondFigure_spec : secondFigure = aliased := rfl
 
 /--
-error: the value of PILeanTest.StandingRules.secondFigure in PILeanTest.StandingRules.secondFigure_spec is not written out down to the definitions of other packages: the statement of PILeanTest.StandingRules.secondFigure_spec does not pin PILeanTest.StandingRules.aliased (used by [PILeanTest.StandingRules.secondFigure]): it should state `PILeanTest.StandingRules.aliased = …` (or `∀ x, PILeanTest.StandingRules.aliased x = …`) with a value that uses no other definition of these modules unless that is pinned too. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
+error: the value of PILeanTest.StandingRules.secondFigure in PILeanTest.StandingRules.secondFigure_spec is not written out down to the definitions of trusted libraries: the statement of PILeanTest.StandingRules.secondFigure_spec does not pin PILeanTest.StandingRules.aliased (used by [PILeanTest.StandingRules.secondFigure]): it should state `PILeanTest.StandingRules.aliased = …` (or `∀ x, PILeanTest.StandingRules.aliased x = …`) with a value that uses no other definition of these modules unless that is pinned too. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links secondFigure secondFigure_spec
@@ -276,7 +276,7 @@ def helperTitle : String := "a helper's title"
 theorem honest_spec : honest = { marks := [], title := helperTitle } := rfl
 
 /--
-error: the value of PILeanTest.StandingRules.honest in PILeanTest.StandingRules.honest_spec is not written out down to the definitions of other packages: the statement of PILeanTest.StandingRules.honest_spec does not pin PILeanTest.StandingRules.helperTitle (used by [PILeanTest.StandingRules.honest]): it should state `PILeanTest.StandingRules.helperTitle = …` (or `∀ x, PILeanTest.StandingRules.helperTitle x = …`) with a value that uses no other definition of these modules unless that is pinned too. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
+error: the value of PILeanTest.StandingRules.honest in PILeanTest.StandingRules.honest_spec is not written out down to the definitions of trusted libraries: the statement of PILeanTest.StandingRules.honest_spec does not pin PILeanTest.StandingRules.helperTitle (used by [PILeanTest.StandingRules.honest]): it should state `PILeanTest.StandingRules.helperTitle = …` (or `∀ x, PILeanTest.StandingRules.helperTitle x = …`) with a value that uses no other definition of these modules unless that is pinned too. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links honest honest_spec
@@ -343,10 +343,27 @@ theorem overridden_spec : overridden = { title := "proved" } := rfl
 
 figure_links overridden overridden_spec
 
+namespace Override
+
 /-- An instance of this package that draws every plot as another one, in place of PILean's. It is
-scoped, so that only this namespace draws with it, and no other figure of this module is a plot. -/
+scoped, so that only where `Override` is open draws with it. -/
 scoped instance (priority := high) drawOther : ToOutputs Plot.Figure where
   outputs _ := ToOutputs.outputs ({ marks := [], title := "drawn, not proved" } : Diagram)
+
+end Override
+
+/-- A table of figures made where the overriding instance is open: refused, since another instance
+than the one that the link was checked with would draw the linked figure. -/
+def overriddenStanding : Lean.Elab.TermElabM String := do
+  let some r := (registeredFigures (← getEnv)).find? (·.decl == ``overridden) | return "none"
+  try return (← figureStandingTrust r).1.word
+  catch e => return s!"refused: {← e.toMessageData.toString}"
+
+open Override in
+/--
+info: "refused: the figure PILeanTest.StandingRules.overridden is drawn here by the instance of ToOutputs with the constants [PILeanTest.StandingRules.Override.drawOther], but where PILeanTest.StandingRules.overridden_spec was linked by the instance with the constants [PILean.Trust.instToOutputsFigure]. PILean refuses a table of figures where another instance draws a linked figure"
+-/
+#guard_msgs in #eval overriddenStanding
 
 /-! ### The standings -/
 
@@ -370,10 +387,10 @@ def checks : Array (String × Bool) :=
     ("rules: @[figure] refuses a figure whose compiled code is another definition",
       ["implementedFigure", "viaImplementedHelper", "viaPartialHelper", "unsafeFigure"].all
         fun d => standingOf d == none),
-    ("rules: a figure drawn by an instance of its own package is not linked by either command: \
-        one of its own type, and one that overrides PILean's",
+    ("rules: a figure drawn by an instance of its own package is not linked by either command; a \
+        table made where another instance would draw a linked figure is refused",
       standingOf "framed" == some ("illustration", #[]) &&
-        standingOf "overridden" == some ("illustration", #[])),
+        standingOf "overridden" == some ("linked", #[thm "overridden_spec"])),
     ("rules: a value that is another name for the figure is partial; a value that names a \
         definition of the package not written out is partial, and linked once it is written out",
       standingOf "aliased" == some ("partial", #[thm "aliased_alias"]) &&

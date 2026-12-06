@@ -36,8 +36,8 @@ It covers the values that a function takes where the figure samples it, not the 
 * `Standing`: how the theorems linked to a figure stand, as the check classifies them, or that the
   figure is an illustration
 * `linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
-  `linkedCheckedText`, `partialCheckedText`, `conditionalCheckedText`: the words of a standing,
-  each defined once
+  `refusedIllustrationLabel`, `linkedCheckedText`, `partialCheckedText`, `conditionalCheckedText`,
+  `trustedLibrariesText`: the words of a standing, each defined once
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
 *  `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page must have to
   show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
@@ -95,19 +95,25 @@ is elaborated (`PILean.Trust.linkClass`). The author does not choose the standin
   (`PILean.Trust.unconditionalProblem?`). It is proved from the standard axioms, and it has no
   hypothesis in front of its statement. Each variable in front of its statement ranges over a type
   with an element. It states `fig = t`, and `t` is not built from the figure. It also states the
-  value of each definition of the figure's own package that `t` uses, directly or through other
+  value of each definition outside the trusted libraries that `t` uses, directly or through other
   definitions.
 * `partialStatement`: no theorem is linked, and at least one theorem passes the checks of the
-  binders. It is proved from the standard axioms and names the figure. It has no hypothesis in
-  front of its statement, also after PILean unfolds the definitions at the head of the statement.
-  Each variable in front of its statement ranges over a type with an element. What it states about
-  the figure is not checked.
+  binders and of its parts. It is proved from the standard axioms and names the figure. It has no
+  hypothesis in front of its statement, also after PILean unfolds the definitions at the head of
+  the statement. Each variable in front of its statement ranges over a type with an element. One of
+  its parts names the figure and has no hypothesis in it (`PILean.Trust.conditionProblem?`). What
+  it states about the figure is not checked, and it can be trivially true.
 * `conditional`: no theorem has a standing above, and at least one theorem is proved from the
-  standard axioms and names the figure. It has a hypothesis in front of its statement, or a
-  variable whose type PILean could not show to have an element. The hypotheses can be false, and
-  then the theorem says nothing about the figure.
-* `illustration`: no theorem is linked. The figure is openly marked as one by
-  `@[figure illustration]` or not.
+  standard axioms and names the figure. It has a hypothesis in front of its statement or in each
+  part that names the figure, or a variable whose type PILean could not show to have an element.
+  The hypotheses can be false, and then the theorem says nothing about the figure.
+* `illustration`: no theorem has a standing above. The figure is openly marked as one by
+  `@[figure illustration]` or not. `refused` says that theorems are linked to it but the check
+  accepted none of them where the table of figures was made.
+
+For each class, the picture check passed: the code that draws the figure runs the value that the
+kernel checked, and a trusted library draws it (`PILean.Trust.pictureProblem?`). The trusted
+libraries are Lean's own, PILean's, and those that a link names (`Output.trusted`).
 
 The order is `linked`, then `partialStatement`, then `conditional`. A figure takes the first
 standing of this order that one of its theorems has, and it records the theorems of that standing
@@ -125,9 +131,10 @@ inductive Standing where
   front of their statements, by full name, when no theorem has a standing above. Never empty for a
   figure that `figures%` makes. -/
   | conditional (theorems : Array String)
-  /-- No theorem is linked to the figure. `marked` says whether its declaration says so with
-  `@[figure illustration]`. -/
-  | illustration (marked : Bool)
+  /-- No theorem has a standing above. `marked` says whether its declaration says so with
+  `@[figure illustration]`. `refused` says that theorems are linked to it but the check accepted
+  none of them. -/
+  | illustration (marked : Bool) (refused : Bool := false)
 deriving BEq, Repr, Inhabited
 
 /-- The standing's word, as source records and manifests write it: `linked`, `partial`,
@@ -136,19 +143,19 @@ def Standing.word : Standing → String
   | .linked _ => "linked"
   | .partialStatement _ => "partial"
   | .conditional _ => "conditional"
-  | .illustration _ => "illustration"
+  | .illustration _ _ => "illustration"
 
 /-- The theorems of a standing, by full name. It is empty for an illustration. -/
 def Standing.theorems : Standing → Array String
   | .linked ts => ts
   | .partialStatement ts => ts
   | .conditional ts => ts
-  | .illustration _ => #[]
+  | .illustration _ _ => #[]
 
 /-- True if the standing is an illustration that its declaration does not mark as one: a figure
 `pilean-build --require-standing` refuses. -/
 def Standing.unmarked : Standing → Bool
-  | .illustration false => true
+  | .illustration false _ => true
   | _ => false
 
 /-! ### The words of a standing
@@ -175,29 +182,53 @@ def uncheckedLabel : String :=
 /-- The label of an illustration on a figure's page. -/
 def illustrationLabel : String := "Illustration: no theorem is linked to it"
 
+/-- The label of an illustration to which theorems are linked when the check accepted none of them
+where the table of figures was made. -/
+def refusedIllustrationLabel : String := "Illustration: PILean accepted no linked theorem for it"
+
+/-- Who draws the picture from the figure's value, in the checked texts: PILean's renderer, or also
+a trusted library when a link names one (`any`). -/
+def rendererWords (any : Bool) : String :=
+  if any then "PILean's renderer or a library that PILean trusted" else "PILean's renderer"
+
 /-- What PILean checked of the theorem `t` of a figure whose standing is `linked`, and what it did
-not check. -/
-def linkedCheckedText (t : String) : String :=
+not check. `named` is true when a link names trusted libraries (`trustedLibrariesText`). -/
+def linkedCheckedText (t : String) (named : Bool := false) : String :=
   s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
     its statement. Each variable in front of its statement ranges over a type with an element. \
     {t} states this figure as an equation, figure = value. The value is not built from the \
     figure, directly or through other definitions. {t} also states the value of each definition \
-    of the figure's own package that the value uses. PILean did not check the rest of {t}."
+    that the value uses, directly or not, except the definitions of trusted libraries. The \
+    trusted libraries are Lean's own libraries and PILean's libraries\
+    {if named then ", and the libraries named below" else ""}. Lean makes some definitions from a \
+    declaration, such as matchers, projections and constructor indices, and the declaration fixes \
+    them. {t} need not state those. The picture is drawn from that value by \
+    {rendererWords named}. Outside the trusted libraries, the code that draws it runs the value \
+    that the kernel checked. PILean did not check the rest of {t}."
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `partial`, and what it did
 not check. -/
 def partialCheckedText (t : String) : String :=
   s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
     its statement. Each variable in front of its statement ranges over a type with an element. \
-    {t} names this figure. PILean did not check what {t} states about the figure."
+    One part of {t} names this figure and has no hypothesis in it. A hypothesis is an \
+    implication, or a variable over a type that PILean could not show to have an element. PILean \
+    did not check what {t} states about the figure. The statement can be trivially true."
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `conditional`, and what
 it did not check. -/
 def conditionalCheckedText (t : String) : String :=
   s!"PILean checked only that {t} has a proof from the standard axioms and that {t} names this \
-    figure. {t} has a hypothesis in front of its statement, or a variable whose type PILean could \
-    not show to have an element. The hypotheses can be false, or the type can be empty, and then \
-    {t} says nothing about the figure."
+    figure. {t} has a hypothesis, or a variable whose type PILean could not show to have an \
+    element, in front of its statement or in each part that names this figure. The hypotheses \
+    can be false, or the type can be empty, and then {t} says nothing about the figure."
+
+/-- What a figure's page says of the libraries that its links name, after what PILean checked of
+each theorem. It is empty without one. -/
+def trustedLibrariesText (roots : Array String) : String :=
+  if roots.isEmpty then ""
+  else
+    s!"PILean trusted these libraries without checking their code: {", ".intercalate roots.toList}."
 
 /-- The label of the standing, as a figure's page and the figures page show it first. With more
 than one theorem, the number of theorems follows the label in parentheses. -/
@@ -205,30 +236,35 @@ def Standing.label : Standing → String
   | .linked ts => linkedLabel ++ count ts
   | .partialStatement ts => partialLabel ++ count ts
   | .conditional ts => conditionalLabel ++ count ts
-  | .illustration _ => illustrationLabel
+  | .illustration _ refused => if refused then refusedIllustrationLabel else illustrationLabel
 where
   /-- The number of theorems in parentheses, or nothing for one. -/
   count (ts : Array String) : String := if ts.size ≤ 1 then "" else s!" ({ts.size} theorems)"
 
 /-- What PILean checked of the theorem `t` of the standing `s` (`linkedCheckedText`,
-`partialCheckedText`, `conditionalCheckedText`). It is empty for an illustration. -/
-def Standing.checkedText (s : Standing) (t : String) : String :=
+`partialCheckedText`, `conditionalCheckedText`). `named` is true when a link names trusted
+libraries. It is empty for an illustration. -/
+def Standing.checkedText (s : Standing) (t : String) (named : Bool := false) : String :=
   match s with
-  | .linked _ => linkedCheckedText t
+  | .linked _ => linkedCheckedText t named
   | .partialStatement _ => partialCheckedText t
   | .conditional _ => conditionalCheckedText t
-  | .illustration _ => ""
+  | .illustration _ _ => ""
 
 /-- The labels and texts as one JSON object, which `pilean-info --standing-words` prints for the
-site checks: `linked`, `partial`, `conditional`, `unchecked` and `illustration` (the labels), and
-`linkedChecked`, `partialChecked` and `conditionalChecked` (the texts with `{T}` for the
-theorem). -/
+site checks: `linked`, `partial`, `conditional`, `unchecked`, `illustration` and
+`refusedIllustration` (the labels), `linkedChecked`, `linkedCheckedNamed`, `partialChecked` and
+`conditionalChecked` (the texts with `{T}` for the theorem) and `trusted` (with `{L}` for the
+libraries). -/
 def standingWordsJson : String :=
   let q := fun (v : String) => "\"" ++ v ++ "\""
   "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"partial\":{q partialLabel}",
     s!"\"conditional\":{q conditionalLabel}", s!"\"unchecked\":{q uncheckedLabel}",
     s!"\"illustration\":{q illustrationLabel}",
+    s!"\"refusedIllustration\":{q refusedIllustrationLabel}",
     s!"\"linkedChecked\":{q (linkedCheckedText "{T}")}",
+    s!"\"linkedCheckedNamed\":{q (linkedCheckedText "{T}" true)}",
+    s!"\"trusted\":{q (trustedLibrariesText #["{L}"])}",
     s!"\"partialChecked\":{q (partialCheckedText "{T}")}",
     s!"\"conditionalChecked\":{q (conditionalCheckedText "{T}")}"] ++ "}\n"
 
@@ -431,7 +467,7 @@ def listWords : List String → String
 def MotionData.betweenWords (d : MotionData) : String :=
   let drawn := d.steps.flatMap (·.moves.map fun r => if r.asDeclared then r.kind else r.drawn)
   let parts :=
-    (if drawn.contains "turn" then ["turns drawn items about the stated centres"] else []) ++
+    (if drawn.contains "turn" then ["turns drawn items about the stated centers"] else []) ++
     (if drawn.contains "slide" then ["slides drawn items along the stated vectors"] else []) ++
     (if drawn.contains "appearance" || drawn.contains "disappearance" then
       ["fades items in or out"] else []) ++
@@ -475,7 +511,7 @@ def MotionData.words (d : MotionData) : String :=
 /-- What a figure page says of a theorem linked to a motion: what such a theorem can state. -/
 def motionLinkedWords : String :=
   "A theorem about a motion can state its key figures and its declared moves (the actors, the \
-    centres and fractions of the turns, the vectors of the slides); the frames the browser draws \
+    centers and fractions of the turns, the vectors of the slides); the frames the browser draws \
     between the key frames are not part of any statement."
 
 /-- One file a figure is rendered to. -/
@@ -513,14 +549,21 @@ structure Output where
   link commands recorded, as the check classifies them, and the figure's `@[figure illustration]`
   marking. -/
   standing : Standing := .illustration false
+  /-- The module roots of the libraries that PILean trusted without checking their code for the
+  theorems of the standing: those that their links name in a clause `trusting`
+  (`trustedLibrariesText`). `figures%` sets it with the standing. -/
+  trusted : Array String := #[]
 
 /-- An empty SVG output that cannot be rendered (for indexing arrays of outputs). -/
 instance : Inhabited Output :=
   ⟨{ name := "", format := .svg, bytes := fun _ => .error "no output", spec := .empty }⟩
 
-/-- The outputs with the standing `s` set on each (`figures%` applies it to a figure's outputs). -/
-def withStanding (s : Standing) (os : Array Output) : Array Output :=
-  os.map ({ · with standing := s })
+/-- The outputs with the standing `s` and the trusted libraries `trusted` set on each (`figures%`
+applies it to a figure's outputs). Any code can call it, or set the fields, with any standing: only
+a table that `figures%` or `site_figures%` makes carries the standing that the check gave. -/
+def withStanding (s : Standing) (os : Array Output) (trusted : Array String := #[]) :
+    Array Output :=
+  os.map ({ · with standing := s, trusted })
 
 /-- Values that PILean can render to files. -/
 class ToOutputs (α : Type) where
@@ -534,8 +577,9 @@ def checkedBytes (fail : Bool) (problems : Unit → Array String)
   if ps.isEmpty then bytes () else .error ("problems: " ++ "; ".intercalate ps.toList)
 
 /-- Figures: the SVG, the PNG when the figure has pixels, and the PDF. The SVG has the problems of
-its checks (`PILean.Plot.Check`), which the figure's `checks` level reports as warnings. A figure
-whose `checks` level is `fail` and that has such problems cannot be rendered. -/
+its checks (`PILean.Plot.Check`), which the figure's `checks` level reports as warnings. Under the
+level `ignore`, these are only its clamped axes (`Plot.Figure.checkMessages`). A figure whose
+`checks` level is `fail` and that has such problems cannot be rendered. -/
 instance : ToOutputs Plot.Figure where
   outputs fig :=
     let ok := checkedBytes (fig.checks == .fail) fun _ => fig.checkMessages
@@ -544,7 +588,7 @@ instance : ToOutputs Plot.Figure where
         inline := fun _ => some (InlineSvg.ofStyle fig.width fig.height
           (fig.draw.render (.forSvg fig.style.text fig.style.fontFamily)) fig.style),
         theme := fun _ => InlineSvg.themeOf fig.style,
-        problems := fun _ => if fig.checks == .warn then fig.checkMessages else #[] },
+        problems := fun _ => if fig.checks == .fail then #[] else fig.checkMessages },
       { name := "", format := .png,
         bytes := fun _ => ok fun _ => match fig.toPng with
           | some b => .ok b
