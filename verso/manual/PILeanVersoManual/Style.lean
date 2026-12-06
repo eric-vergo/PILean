@@ -23,8 +23,10 @@ too long for the column anywhere rather than widen the page. A caption is the au
 shown as written: like every block of a page it is isolated from the text around it, so
 direction controls in it reorder only the caption (the labels drawn in pictures drop them,
 `Plane.labelText`).
-The weaker standing `conditional` is shown differently from `linked`: its section on a figure's
-page has a dashed rule, and its words there and the key in the source line are in italics.
+The weaker standings `partial` and `conditional` are shown differently from `linked`: their
+sections on a figure's page have a dashed rule, and their words there and the key in the source
+line are in italics. Their labels tell them apart from each other. The key of a theorem not
+checked (`uncheckedLabel`) is in italics too.
 -/
 
 namespace PILeanVerso
@@ -223,8 +225,11 @@ def pageCss : String := r##"
 .pilean-page-number { font-weight: 600; margin: 1rem 0 0.2rem; }
 .pilean-page-caption-text { margin: 0 0 0.6rem; max-width: 44rem; }
 .pilean-page-standing { border-left: 3px solid var(--pilean-rule); padding-left: 0.9rem; }
+.pilean-page-standing.pilean-standing-partial,
 .pilean-page-standing.pilean-standing-conditional { border-left-style: dashed; }
-.pilean-standing-conditional .pilean-standing-words, .pilean-source-conditional {
+.pilean-standing-partial .pilean-standing-words,
+.pilean-standing-conditional .pilean-standing-words,
+.pilean-source-partial, .pilean-source-conditional, .pilean-source-unchecked {
   font-style: italic;
 }
 .pilean-standing-words { font-weight: 600; }

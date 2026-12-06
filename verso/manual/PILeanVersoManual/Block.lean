@@ -36,7 +36,7 @@ empty, is the caption; an empty body takes the declaration's doc string. The nam
   (a statement about a definition the figure is built from is refused). A theorem about a
   function defined elsewhere is linked through a theorem that says what the figure holds and
   applies it to those values (the example's `trianglePoints_spec`). A `figure_links` or a
-  `figure_links_under_hypotheses` command must link the two, and the caption names the theorem
+  `figure_links_weak` command must link the two, and the caption names the theorem
   with the words of the figure's standing (`theoremKey`).
 
 A motion of plane figures (`PILean.Plane.Motion`, `PILean.Plane.MotionPanels`) is shown inline

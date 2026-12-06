@@ -27,8 +27,8 @@ open PILean PILean.Trust PILeanVerso Verso.Genre.Manual
 
 -- Every theorem linked to a figure of the example by `figure_links` writes out the whole figure,
 -- with every definition of the example it is built from (`PILean.Trust.figurePinProblem?`). The
--- three figures whose theorems are weak on purpose are linked by `figure_links_under_hypotheses`,
--- which this check does not walk.
+-- three figures whose theorems are weak on purpose are linked by `figure_links_weak`, which this
+-- check does not walk.
 #assert_figures_pinned ManualExample
 
 /-- A true statement about the points the plot uses, which does not name the plot. -/
@@ -282,21 +282,31 @@ def main (args : List String) : IO UInt32 := do
       "only a linked standing has the label of a linked theorem, an unconditional equation"
     check (standingWords (.conditional #["T"]) == conditionalLabel ++ ":" &&
         standingWords (.conditional #["T", "U"]) == conditionalLabel ++ " (2 theorems):" &&
-        !has (standingWords (.conditional #["T"])) "unconditional" &&
-        !has (standingWords (.conditional #["T"])) linkedLabel &&
-        theoremKey (some (.conditional #["T"])) != theoremKey (some (.linked #["T"])) &&
-        theoremKey none == theoremKey (some (.conditional #["T"])))
-      "a conditional standing has its own label, which claims no unconditional equation, and a \
-        source line without a render has it too"
+        standingWords (.partialStatement #["T"]) == partialLabel ++ ":" &&
+        standingWords (.partialStatement #["T", "U"]) == partialLabel ++ " (2 theorems):" &&
+        [standingWords (.conditional #["T"]), standingWords (.partialStatement #["T"])].all
+          (fun w => !has w "unconditional" && !has w linkedLabel) &&
+        !has (standingWords (.partialStatement #["T"])) conditionalLabel &&
+        !has (standingWords (.conditional #["T"])) partialLabel &&
+        [theoremKey (some (.linked #["T"])), theoremKey (some (.partialStatement #["T"])),
+          theoremKey (some (.conditional #["T"])), theoremKey none].eraseDups.length == 4 &&
+        theoremKey none == (uncheckedLabel, "pilean-source-unchecked") &&
+        theoremKey (some (.illustration false)) == theoremKey none)
+      "the partial and the conditional standings each have their own label, which claims no \
+        unconditional equation, and a source line without a render says the theorem is not \
+        checked"
     check (#[standingWords (.illustration false), standingWords (.linked #["T"]),
-        standingWords (.conditional #["T"]), theoremScopeText, theoremLinkText,
-        linkedCheckedText "T", conditionalCheckedText "T"].all fun w =>
+        standingWords (.partialStatement #["T"]), standingWords (.conditional #["T"]),
+        uncheckedLabel, theoremScopeText, theoremLinkText, linkedCheckedText "T",
+        partialCheckedText "T", conditionalCheckedText "T"].all fun w =>
           !has w "Tied" && !has w "tied" && !has w "roved by")
       "no sentence of a page says that a figure is tied to its object or proved"
     let trust ← IO.FS.readFile ("../../docs/TRUST.md" : System.FilePath)
     check (hasWords trust theoremScopeText && hasWords trust theoremLinkText &&
-        hasWords trust (linkedCheckedText "T") && hasWords trust (conditionalCheckedText "T") &&
-        hasWords trust linkedLabel && hasWords trust conditionalLabel)
+        hasWords trust (linkedCheckedText "T") && hasWords trust (partialCheckedText "T") &&
+        hasWords trust (conditionalCheckedText "T") && hasWords trust linkedLabel &&
+        hasWords trust partialLabel && hasWords trust conditionalLabel &&
+        hasWords trust uncheckedLabel)
       "the pages' labels and sentences on what a linked theorem covers are those of \
         docs/TRUST.md"
     check (pageSlug "ManualExample.trianglePlot" == "ManualExample.trianglePlot" &&
@@ -435,7 +445,8 @@ def main (args : List String) : IO UInt32 := do
     check (has list "ManualExample.radiusSlider" && has list "ManualExample.wordSteps")
       "the figures page lists the explorers"
     check ((list.splitOn "pilean-standing pilean-standing-linked").length - 1 == 2 &&
-        (list.splitOn "pilean-standing pilean-standing-conditional").length - 1 == 3 &&
+        (list.splitOn "pilean-standing pilean-standing-partial").length - 1 == 2 &&
+        (list.splitOn "pilean-standing pilean-standing-conditional").length - 1 == 1 &&
         (list.splitOn "pilean-standing pilean-standing-illustration").length - 1 == 6)
       "the figures page shows each figure's standing"
     check ((list.splitOn "class=\"pilean-page-link\"").length - 1 == 11 &&
@@ -472,25 +483,38 @@ def main (args : List String) : IO UInt32 := do
       "the theorem's statement is shown, not its proof"
     check (hasWords tri theoremScopeText && hasWords tri theoremLinkText)
       "the page says what a linked theorem covers"
-    -- theorems that name their figure and say nothing of it: the page shows the weaker standing,
-    -- what PILean checked and that it checked nothing more, and no linked theorem
-    for d in ["vacuousOr", "vacuousHypothesis", "vacuousBound"] do
+    -- theorems that name their figure and say nothing of it: the page shows the weaker standing
+    -- that the check gives, what PILean checked and that it checked nothing more, and no linked
+    -- theorem and no other weaker standing
+    for (d, w) in [("vacuousOr", "partial"), ("vacuousHypothesis", "conditional"),
+        ("vacuousBound", "partial")] do
       let pg ← pageOf s!"ManualExample.{d}"
       let t := s!"ManualExample.{d}_spec"
-      check (has pg "data-pilean-standing=\"conditional\"" &&
-          has pg "pilean-page-standing pilean-standing-conditional" &&
-          has pg s!"{conditionalLabel}: " &&
+      let (label, text, otherLabel, otherText) := if w == "partial" then
+          (partialLabel, partialCheckedText t, conditionalLabel, conditionalCheckedText t)
+        else (conditionalLabel, conditionalCheckedText t, partialLabel, partialCheckedText t)
+      check (has pg s!"data-pilean-standing=\"{w}\"" &&
+          has pg s!"pilean-page-standing pilean-standing-{w}" &&
+          has pg s!"{label}: " && !has pg otherLabel && !hasWords pg otherText &&
           !has pg "Linked theorem" && !has pg linkedLabel &&
-          has pg s!"data-lean-decl=\"{t}\"" && hasWords pg (conditionalCheckedText t) &&
-          hasWords pg theoremScopeText && hasWords pg theoremLinkText &&
+          !hasWords pg (linkedCheckedText t) &&
+          has pg s!"data-lean-decl=\"{t}\"" && hasWords pg text &&
+          !hasWords pg theoremScopeText && hasWords pg theoremLinkText &&
           !has pg "Tied to its object" && !has pg "Proved by" && !has pg "proved by" &&
           !has pg "data-pilean-standing=\"proved\"")
-        s!"the page of {d}, linked under hypotheses to a theorem that says nothing of it, says \
-          only what was checked"
+        s!"the page of {d}, linked to a theorem that says nothing of it, has the label {w} and \
+          says only what was checked"
+    check (!has tri partialLabel && !has tri conditionalLabel &&
+        !hasWords tri (partialCheckedText "ManualExample.trianglePoints_spec") &&
+        !hasWords tri (conditionalCheckedText "ManualExample.trianglePoints_spec"))
+      "a linked figure's page has neither weaker label nor text"
     let nothing ← IO.FS.readFile (out1 / "html-multi" / "Links-that-say-nothing" / "index.html")
-    check (has nothing s!">{conditionalLabel}<" &&
-        has nothing "pilean-source-conditional" && !has nothing "pilean-source-linked")
-      "the source line under a conditional figure names its theorem with the weaker words"
+    check ((nothing.splitOn s!">{partialLabel}<").length - 1 == 2 &&
+        (nothing.splitOn s!">{conditionalLabel}<").length - 1 == 1 &&
+        (nothing.splitOn "pilean-source-key pilean-source-partial").length - 1 == 2 &&
+        (nothing.splitOn "pilean-source-key pilean-source-conditional").length - 1 == 1 &&
+        !has nothing "pilean-source-key pilean-source-linked")
+      "the source line under each weaker figure names its theorem with the words of its standing"
     check (has tri "data-lean-decl=\"ManualExample.trianglePoints\"" &&
         has tri "data-lean-decl=\"ManualExample.triangle\"" && has tri "hl lean")
       "the page shows the declarations the figure is built from, highlighted"

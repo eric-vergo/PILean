@@ -71,10 +71,11 @@ Two marks over a picture of the site.
 
 # Links that say nothing
 
-The command `figure_links_under_hypotheses` checks only that a theorem is proved and names its
-figure, not what it says. These three pictures claim false things. That command links each of
-them to a theorem that says nothing about it. Their pages show the weaker standing and say what
-PILean checked.
+The command `figure_links_weak` links a theorem that is proved and names its figure. PILean then
+gives the theorem the label of what it checked. These three pictures claim false things. That
+command links each of them to a theorem that says nothing about it. Two theorems have no
+hypothesis, so their pages show the label of a partial statement. One theorem has a hypothesis,
+so its page shows the label of a theorem under hypotheses.
 
 :::figure ManualExample.vacuousOr (alt := "The text: K(5,2) has 16 edges.") (links := ManualExample.vacuousOr_spec)
 :::

@@ -398,22 +398,40 @@ desc="in the Manual adapter's example, every link of the site reaches its target
 check "$links" "$scratch/manual/html-multi" --all
 desc="in the Manual adapter's example, every figure's page agrees with the manifest (page_check.py)"
 check python3 -I "$site_checks"/page_check.py "$scratch/manual/html-multi" --words "$words"
-rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
-python3 -I - "$scratch/page/Figures/ManualExample.vacuousOr/index.html" "$words" <<'PY'
+# a page whose label is changed: the label of one standing replaced by another's
+relabel() {
+  rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
+  python3 -I - "$scratch/page/Figures/ManualExample.$1/index.html" "$words" "$2" "$3" <<'PY'
 import json, sys
 p = sys.argv[1]
 words = json.load(open(sys.argv[2], encoding="utf-8"))
 s = open(p, encoding="utf-8").read()
-old = words["conditional"]
+old = words[sys.argv[3]]
 assert old in s
-open(p, "w", encoding="utf-8").write(s.replace(old, words["linked"], 1))
+open(p, "w", encoding="utf-8").write(s.replace(old, words[sys.argv[4]], 1))
 PY
-desc="the page check refuses a conditional figure's page worded as a linked theorem"
+}
+relabel vacuousOr partial linked
+desc="the page check refuses a partial figure's page worded as a linked theorem"
 check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
+relabel vacuousOr partial conditional
+desc="the page check refuses a partial figure's page worded as a theorem under hypotheses"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.vacuousOr/index.html: partial, but does not say so'"
+relabel vacuousHypothesis conditional partial
+desc="the page check refuses a conditional figure's page worded as a partial statement"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.vacuousHypothesis/index.html: conditional, but does not say so'"
+relabel trianglePlot linked partial
+desc="the page check refuses a linked figure's page worded as a partial statement"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.trianglePlot/index.html: linked, but does not say so'"
 rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
-sed -i.orig 's/"format":"pilean-manifest-5"/"format":"pilean-manifest-4"/' \
+# that format had no standing partial: its writer wrote conditional
+sed -i.orig -e 's/"format":"pilean-manifest-6"/"format":"pilean-manifest-5"/' \
+  -e 's/"standing":"partial"/"standing":"conditional"/g' \
   "$scratch/page/-verso-data/pilean-figures/manifest.json"
-desc="read from a manifest of an older format, a linked figure is conditional, and its page is refused"
+desc="read from a manifest of an older format, a linked figure is unchecked, and its page is refused"
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
   grep -q 'ManualExample.trianglePlot/index.html: states linked'"
 desc="pilean-verify refuses files of the present record format listed by a manifest of an older one"

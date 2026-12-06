@@ -20,11 +20,13 @@ link to it. From top to bottom it shows:
 2. its number and caption, and every place the document shows it;
 3. its *standing* (`PILean.Trust.Standing`), as `site_figures%` derived it from the environment
    of the site's generator (`standingWords`): the label of the standing `linked` or of the weaker
-   standing `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.conditionalLabel`), with each
-   theorem's statement as Lean, the axioms it rests on and what PILean checked of it
-   (`PILean.Trust.linkedCheckedText`, `PILean.Trust.conditionalCheckedText`), then what a linked
-   theorem does and does not cover (`theoremScopeText`, `theoremLinkText`; the sentences of
-   `docs/TRUST.md`); or the label of an illustration (`PILean.Trust.illustrationLabel`);
+   standings `partial` and `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.partialLabel`,
+   `PILean.Trust.conditionalLabel`), with each theorem's statement as Lean, the axioms it rests on
+   and what PILean checked of it (`PILean.Trust.linkedCheckedText`,
+   `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`); for a linked figure
+   what its theorem does and does not cover (`theoremScopeText`); what a link is
+   (`theoremLinkText`; the sentences of `docs/TRUST.md`); or the label of an illustration
+   (`PILean.Trust.illustrationLabel`);
 4. for a motion (`motionSection`): what the animation is, the table of its steps and its key
    stills with their captions, in a grid whose columns follow the stills' widths;
 5. the code: the figure's declaration in full, then the declarations of the project that its
@@ -73,9 +75,9 @@ def illustrationText (marked : Bool) : String :=
     "Its declaration marks it as an illustration (@[figure illustration]): a picture shown for \
       what it shows, with no theorem about the object it is drawn from."
   else
-    "No theorem is linked to it by figure_links in the modules the site's generator imports, \
-      and its declaration does not mark it as an illustration (pilean-build \
-      --require-standing refuses such a figure)."
+    "PILean links no theorem to it in the modules that the site's generator imports, and its \
+      declaration does not mark it as an illustration (pilean-build --require-standing refuses \
+      such a figure)."
 
 /-- The sentence above the code of the project's declarations. -/
 def relatedIntroText : String :=
@@ -373,11 +375,13 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         .seq thms,
         if motion.isSome then el "p" "pilean-standing-scope pilean-motion-linked"
           (txt motionLinkedWords) else .empty,
-        el "p" "pilean-standing-scope" (txt theoremScopeText),
+        if fig.standing matches .linked _ then el "p" "pilean-standing-scope" (txt theoremScopeText)
+          else .empty,
         el "p" "pilean-standing-scope" (txt theoremLinkText)])
         #[("id", s!"{idBase}-standing")]
   let standing ← match fig.standing with
     | .linked ts => theoremsSection ts linkedCheckedText
+    | .partialStatement ts => theoremsSection ts partialCheckedText
     | .conditional ts => theoremsSection ts conditionalCheckedText
     | .illustration marked =>
       pure <| el "section" "pilean-page-standing pilean-standing-illustration" (.seq #[

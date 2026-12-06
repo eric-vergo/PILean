@@ -670,13 +670,16 @@ def declLinkHtml (s : DeclStyle) (l : Links) (n : String) (here : Option String 
 
 open Verso.Output.Html in
 /-- The key of the theorem in a figure's source line, by the figure's standing in the site's
-render (`standing`): the label of the standing `linked` (`linkedLabel`) or of the weaker standing
-`conditional` (`conditionalLabel`), each with its class. Without a render, nothing about the theorem
-was checked, so the key is the weaker label. -/
+render (`standing`): the label of the standing `linked` (`linkedLabel`), `partial`
+(`partialLabel`) or `conditional` (`conditionalLabel`), each with its class. Without a render, or
+for a standing without theorems, nothing about the theorem was checked, so the key is
+`uncheckedLabel`. -/
 def theoremKey (standing : Option Standing) : String × String :=
   match standing with
   | some (.linked _) => (linkedLabel, "pilean-source-linked")
-  | _ => (conditionalLabel, "pilean-source-conditional")
+  | some (.partialStatement _) => (partialLabel, "pilean-source-partial")
+  | some (.conditional _) => (conditionalLabel, "pilean-source-conditional")
+  | _ => (uncheckedLabel, "pilean-source-unchecked")
 
 open Verso.Output.Html in
 /-- The source line under a figure's caption; the figure's own declaration gets no link to the
@@ -935,9 +938,8 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
 /-! ### The figures page and references -/
 
 /-- The words of a figure's standing, as its page and the figures page say them first: its label
-(`Standing.label`), followed by a colon when theorems follow it. The standing `linked`
-(`figure_links`) and the weaker standing `conditional` (`figure_links_under_hypotheses`) have
-different labels. -/
+(`Standing.label`), followed by a colon when theorems follow it. The standings `linked`,
+`partial` and `conditional` have different labels. -/
 def standingWords (s : Standing) : String :=
   if s.theorems.isEmpty then s.label else s.label ++ ":"
 

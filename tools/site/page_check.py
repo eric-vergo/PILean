@@ -16,14 +16,14 @@ element with `data-pilean-page`), and each page must agree with the manifest:
 * the files it offers for download are the figure's files, with the manifest's size and SHA-256;
 * the standing it states (`data-pilean-standing`, `data-pilean-theorems`) is the standing every
   file of the figure records in the manifest (`standing`, `theorems`). In a manifest of a format
-  before `pilean-manifest-5`, the standing `linked` or `proved` reads as `conditional`;
-* its words follow the standing. A linked figure (`figure_links`) has the label `linked` of WORDS
-  and a section with each theorem's statement, each followed by what PILean checked of it
-  (`linkedChecked`, with the theorem for `{T}`). A conditional figure
-  (`figure_links_under_hypotheses`) has the label `conditional`, neither the label `linked` nor
-  "Linked theorem", and the same section with `conditionalChecked` after each statement. An
-  illustration has the label `illustration` and neither of the others. No page says "Tied to its
-  object" or "proved by";
+  before `pilean-manifest-6`, the standings `linked`, `conditional` and `proved` read as
+  `unchecked`, which no page of a present build states;
+* its words follow the standing. A figure whose standing is `linked`, `partial` or `conditional`
+  has the label of WORDS of that name and none of the other labels; only a linked figure says
+  "Linked theorem". It has a section with each theorem's statement, each followed by what PILean
+  checked of it (`linkedChecked`, `partialChecked` or `conditionalChecked`, with the theorem for
+  `{T}`), and not the other two texts. An illustration has the label `illustration` and none of the
+  others. No page says "Tied to its object" or "proved by";
 * every verdict of `pilean-verify` it shows is `ok`;
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
@@ -116,14 +116,28 @@ def motion_files(stem, keys, narrow, dark, rasters=False):
     return sorted(out)
 
 
-# The manifest format whose standing `linked` this check takes as recorded; in the earlier formats
-# it reads as `conditional` (`PILean.Trust.readStanding`).
-FORMAT = "pilean-manifest-5"
+# The manifest format whose standings this check takes as recorded; in the earlier formats the
+# standings `linked` and `conditional` read as `unchecked` (`PILean.Trust.readStanding`).
+FORMAT = "pilean-manifest-6"
+
+# The standings with theorems, each with the keys of its label and of its text in WORDS.
+THEOREM_STANDINGS = {
+    "linked": ("linked", "linkedChecked"),
+    "partial": ("partial", "partialChecked"),
+    "conditional": ("conditional", "conditionalChecked"),
+    "unchecked": ("unchecked", None),
+}
+
+# The keys of WORDS that page_check.py needs.
+WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration", "linkedChecked",
+             "partialChecked", "conditionalChecked")
 
 
 def read_standing(word, older):
     """A recorded standing as PILean's readers take it."""
-    return "conditional" if word == "proved" or (older and word == "linked") else word
+    if word == "proved" or (older and word in ("linked", "conditional")):
+        return "unchecked"
+    return word
 
 
 def main(site, words, figs=None):
@@ -176,28 +190,30 @@ def main(site, words, figs=None):
                 problems.append(f"{where}: states {standing} {theorems!r}, {e['path']} records "
                                 f"{e.get('standing')} {e.get('theorems')!r}")
         text = " ".join(" ".join(p.text).split())
-        linked = words["linked"] in text
-        conditional = words["conditional"] in text
+        labels = {s: words[k] in text for s, (k, _) in THEOREM_STANDINGS.items()}
         if "Tied to its object" in text or "proved by" in text.lower():
             problems.append(f"{where}: says that the figure is tied to its object or proved")
-        if standing in ("linked", "conditional"):
-            if standing == "linked" and (not linked or conditional):
-                problems.append(f"{where}: linked, but does not say so")
-            if standing == "conditional" and (not conditional or "Linked theorem" in text or
-                                              linked):
-                problems.append(f"{where}: conditional, but does not say so, or says more")
+        if standing in THEOREM_STANDINGS:
+            others = [s for s in THEOREM_STANDINGS if s != standing and labels[s]]
+            if not labels[standing] or others or \
+                    (standing != "linked" and "Linked theorem" in text):
+                problems.append(f"{where}: {standing}, but does not say so, or says more "
+                                f"({', '.join(others) or 'its label is missing'})")
             if " ".join(p.decls) != theorems:
                 problems.append(f"{where}: the statements shown are of {p.decls}, not {theorems!r}")
             # the statements shown, by name (a name in guillemets may hold a space)
+            key = THEOREM_STANDINGS[standing][1]
             for t in p.decls:
-                key = "linkedChecked" if standing == "linked" else "conditionalChecked"
-                said = words[key].replace("{T}", t)
-                if said not in text:
+                if key is None or words[key].replace("{T}", t) not in text:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
+                for s, (_, other) in THEOREM_STANDINGS.items():
+                    if s != standing and other is not None and \
+                            words[other].replace("{T}", t) in text:
+                        problems.append(f"{where}: says what PILean checks of a {s} theorem of {t}")
         else:
             if p.decls:
                 problems.append(f"{where}: an illustration with theorem statements")
-            if linked or conditional or "Linked theorem" in text:
+            if any(labels.values()) or "Linked theorem" in text:
                 problems.append(f"{where}: an illustration that names a linked theorem")
             if words["illustration"] not in text:
                 problems.append(f"{where}: an illustration that does not say so")
@@ -273,8 +289,7 @@ if __name__ == "__main__":
         usage()
     with open(opts["--words"], encoding="utf-8") as f:
         words = json.load(f)
-    if not all(isinstance(words.get(k), str) and words[k] for k in
-               ("linked", "conditional", "illustration", "linkedChecked", "conditionalChecked")):
+    if not all(isinstance(words.get(k), str) and words[k] for k in WORD_KEYS):
         print("the words file lacks a label or a text")
         sys.exit(2)
     sys.exit(main(site, words, opts.get("--figures")))
