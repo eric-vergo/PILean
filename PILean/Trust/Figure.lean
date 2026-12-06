@@ -33,10 +33,11 @@ It covers the values that a function takes where the figure samples it, not the 
 ## Main definitions
 
 * `Format`, `Output`, `ToOutputs`
-* `Standing`: whether a theorem is linked to a figure, and by which command, or the figure is an
-  illustration
-* `linkedLabel`, `conditionalLabel`, `illustrationLabel`, `linkedCheckedText`,
-  `conditionalCheckedText`: the words of a standing, each defined once
+* `Standing`: how the theorems linked to a figure stand, as the check classifies them, or that the
+  figure is an illustration
+* `linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
+  `linkedCheckedText`, `partialCheckedText`, `conditionalCheckedText`: the words of a standing,
+  each defined once
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
 *  `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page must have to
   show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
@@ -86,49 +87,61 @@ def Format.ofName? : String → Option Format
   | "pdf" => some .pdf
   | _ => none
 
-/-- How a figure stands with respect to the object it shows. Each theorem passed its command's rule
-in the environment where the build's table of figures (`figures%`) was elaborated.
+/-- How a figure stands with respect to the object it shows. Each theorem is linked by one of the
+link commands, and the check classifies it again where the build's table of figures (`figures%`)
+is elaborated (`PILean.Trust.linkClass`). The author does not choose the standing.
 
-* `linked`: at least one theorem is linked to the figure by `figure_links`. The theorem is an
-  unconditional equation of the figure (`PILean.Trust.figureTheoremProblem?`,
-  `PILean.Trust.unconditionalProblem?`). It is proved from the standard axioms, and it has no
+* `linked`: at least one theorem is an unconditional equation of the figure
+  (`PILean.Trust.unconditionalProblem?`). It is proved from the standard axioms, and it has no
   hypothesis in front of its statement. Each variable in front of its statement ranges over a type
-  with an element. It states `fig = t`, and `t` is not built from the figure.
-* `conditional`: no theorem is linked by `figure_links`, and at least one is linked by
-  `figure_links_under_hypotheses`. The theorem is proved from the standard axioms and names the
-  figure. Nothing else is checked. It can have hypotheses that are false, and then it says nothing
-  about the figure. This standing is weaker than `linked`.
+  with an element. It states `fig = t`, and `t` is not built from the figure. It also states the
+  value of each definition of the figure's own package that `t` uses, directly or through other
+  definitions.
+* `partialStatement`: no theorem is linked, and at least one theorem passes the checks of the
+  binders. It is proved from the standard axioms and names the figure. It has no hypothesis in
+  front of its statement, also after PILean unfolds the definitions at the head of the statement.
+  Each variable in front of its statement ranges over a type with an element. What it states about
+  the figure is not checked.
+* `conditional`: no theorem has a standing above, and at least one theorem is proved from the
+  standard axioms and names the figure. It has a hypothesis in front of its statement, or a
+  variable whose type PILean could not show to have an element. The hypotheses can be false, and
+  then the theorem says nothing about the figure.
 * `illustration`: no theorem is linked. The figure is openly marked as one by
   `@[figure illustration]` or not.
 
-The standing says that such a theorem exists, not all that it states. Whether `t` writes out the
-definitions of the figure's own modules is checked by `#assert_figures_pinned`, where a package
-runs it. What a theorem says is in its statement, and its reader must judge it
-(`docs/PROOFS.md`). -/
+The order is `linked`, then `partialStatement`, then `conditional`. A figure takes the first
+standing of this order that one of its theorems has, and it records the theorems of that standing
+only. The standing says that such a theorem exists, not all that it states. What a theorem says is
+in its statement, and its reader must judge it (`docs/PROOFS.md`). -/
 inductive Standing where
-  /-- The theorems linked to the figure by `figure_links`, by full name. Each of them passed the
-  rule when the table of figures was elaborated. Never empty for a figure that `figures%` makes. -/
+  /-- The theorems that are unconditional equations of the figure, by full name. Never empty for a
+  figure that `figures%` makes. -/
   | linked (theorems : Array String)
-  /-- The theorems linked to the figure by `figure_links_under_hypotheses`, by full name, when no
-  theorem is linked by `figure_links`. Each of them passed the rule when the table of figures was
-  elaborated. Never empty for a figure that `figures%` makes. -/
+  /-- The theorems that pass the checks of the binders but are not unconditional equations of the
+  figure, by full name, when no theorem is `linked`. Never empty for a figure that `figures%`
+  makes. -/
+  | partialStatement (theorems : Array String)
+  /-- The theorems with a hypothesis, or a variable over a type not shown to have an element, in
+  front of their statements, by full name, when no theorem has a standing above. Never empty for a
+  figure that `figures%` makes. -/
   | conditional (theorems : Array String)
   /-- No theorem is linked to the figure. `marked` says whether its declaration says so with
   `@[figure illustration]`. -/
   | illustration (marked : Bool)
 deriving BEq, Repr, Inhabited
 
-/-- The standing's word, as source records and manifests write it: `linked`, `conditional` or
-`illustration`. -/
+/-- The standing's word, as source records and manifests write it: `linked`, `partial`,
+`conditional` or `illustration`. -/
 def Standing.word : Standing → String
   | .linked _ => "linked"
+  | .partialStatement _ => "partial"
   | .conditional _ => "conditional"
   | .illustration _ => "illustration"
 
-/-- The theorems of a linked or conditional standing, by full name. It is empty for an
-illustration. -/
+/-- The theorems of a standing, by full name. It is empty for an illustration. -/
 def Standing.theorems : Standing → Array String
   | .linked ts => ts
+  | .partialStatement ts => ts
   | .conditional ts => ts
   | .illustration _ => #[]
 
@@ -146,8 +159,18 @@ Each label and each text below is defined once. The Verso adapters, the tests an
 /-- The label of the standing `linked` on a figure's page. -/
 def linkedLabel : String := "Linked theorem, an unconditional equation of the figure"
 
+/-- The label of the standing `partial` on a figure's page. -/
+def partialLabel : String := "Partial statement about the figure, linked by the author"
+
 /-- The label of the standing `conditional` on a figure's page. -/
-def conditionalLabel : String := "Theorem about the figure, linked by the author"
+def conditionalLabel : String := "Theorem under hypotheses, linked by the author"
+
+/-- The label of a theorem that the author linked and that PILean did not check under the present
+rules. A reader gives it to a record of an older format, whose standing word reads as `unchecked`
+(`PILean.Trust.readStanding`). A caption gives it to its theorem when no build of the figure is
+known. -/
+def uncheckedLabel : String :=
+  "Theorem linked by the author, not checked under the present rules"
 
 /-- The label of an illustration on a figure's page. -/
 def illustrationLabel : String := "Illustration: no theorem is linked to it"
@@ -158,19 +181,29 @@ def linkedCheckedText (t : String) : String :=
   s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
     its statement. Each variable in front of its statement ranges over a type with an element. \
     {t} states this figure as an equation, figure = value. The value is not built from the \
-    figure, directly or through other definitions. PILean did not check the rest of {t}."
+    figure, directly or through other definitions. {t} also states the value of each definition \
+    of the figure's own package that the value uses. PILean did not check the rest of {t}."
 
-/-- What PILean checked of the theorem `t` of a figure whose standing is `conditional`, and what it
-did not check. -/
+/-- What PILean checked of the theorem `t` of a figure whose standing is `partial`, and what it did
+not check. -/
+def partialCheckedText (t : String) : String :=
+  s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
+    its statement. Each variable in front of its statement ranges over a type with an element. \
+    {t} names this figure. PILean did not check what {t} states about the figure."
+
+/-- What PILean checked of the theorem `t` of a figure whose standing is `conditional`, and what
+it did not check. -/
 def conditionalCheckedText (t : String) : String :=
   s!"PILean checked only that {t} has a proof from the standard axioms and that {t} names this \
-    figure. PILean did not check {t} as an unconditional equation of the whole figure. {t} may \
-    have hypotheses, which can be false. This standing is weaker than a linked theorem."
+    figure. {t} has a hypothesis in front of its statement, or a variable whose type PILean could \
+    not show to have an element. The hypotheses can be false, or the type can be empty, and then \
+    {t} says nothing about the figure."
 
 /-- The label of the standing, as a figure's page and the figures page show it first. With more
 than one theorem, the number of theorems follows the label in parentheses. -/
 def Standing.label : Standing → String
   | .linked ts => linkedLabel ++ count ts
+  | .partialStatement ts => partialLabel ++ count ts
   | .conditional ts => conditionalLabel ++ count ts
   | .illustration _ => illustrationLabel
 where
@@ -178,21 +211,25 @@ where
   count (ts : Array String) : String := if ts.size ≤ 1 then "" else s!" ({ts.size} theorems)"
 
 /-- What PILean checked of the theorem `t` of the standing `s` (`linkedCheckedText`,
-`conditionalCheckedText`). It is empty for an illustration. -/
+`partialCheckedText`, `conditionalCheckedText`). It is empty for an illustration. -/
 def Standing.checkedText (s : Standing) (t : String) : String :=
   match s with
   | .linked _ => linkedCheckedText t
+  | .partialStatement _ => partialCheckedText t
   | .conditional _ => conditionalCheckedText t
   | .illustration _ => ""
 
 /-- The labels and texts as one JSON object, which `pilean-info --standing-words` prints for the
-site checks: `linked`, `conditional` and `illustration` (the labels), and `linkedChecked` and
-`conditionalChecked` (the texts with `{T}` for the theorem). -/
+site checks: `linked`, `partial`, `conditional`, `unchecked` and `illustration` (the labels), and
+`linkedChecked`, `partialChecked` and `conditionalChecked` (the texts with `{T}` for the
+theorem). -/
 def standingWordsJson : String :=
   let q := fun (v : String) => "\"" ++ v ++ "\""
-  "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"conditional\":{q conditionalLabel}",
+  "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"partial\":{q partialLabel}",
+    s!"\"conditional\":{q conditionalLabel}", s!"\"unchecked\":{q uncheckedLabel}",
     s!"\"illustration\":{q illustrationLabel}",
     s!"\"linkedChecked\":{q (linkedCheckedText "{T}")}",
+    s!"\"partialChecked\":{q (partialCheckedText "{T}")}",
     s!"\"conditionalChecked\":{q (conditionalCheckedText "{T}")}"] ++ "}\n"
 
 /-- A picture that a web page can put inline (as an `svg` element) instead of a file. It has its
@@ -472,8 +509,9 @@ structure Output where
   the motion inline (`MotionData`). -/
   motionPage : Unit → Option MotionData := fun _ => none
   /-- The standing of the figure that the output belongs to. `ToOutputs` instances leave it at an
-  unmarked illustration. `figures%` sets it on every output of a figure from the links that
-  `figure_links` recorded and the figure's `@[figure illustration]` marking. -/
+  unmarked illustration. `figures%` sets it on every output of a figure from the links that the
+  link commands recorded, as the check classifies them, and the figure's `@[figure illustration]`
+  marking. -/
   standing : Standing := .illustration false
 
 /-- An empty SVG output that cannot be rendered (for indexing arrays of outputs). -/

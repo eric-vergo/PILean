@@ -15,17 +15,20 @@ accept:
   that type is refused, and the kernel refuses the instance as a safe definition
 * a figure whose compiled code is another definition (`@[implemented_by]`, directly or through a
   helper), a `partial def` helper, or an unsafe figure: `@[figure]` refuses it
-* a figure drawn by an instance of its own package, of its own type or overriding PILean's: not
-  linked
+* a figure drawn by an instance of its own package, of its own type or overriding PILean's: no
+  link command links a theorem to it
 * a value that is another name for the figure (a definition, an `abbrev`, every field through a
-  definition, another registered figure defined as the first): refused. A value built from
-  helpers that do not use the figure, and another registered figure that the figure is defined
-  as, are accepted.
+  definition, another registered figure defined as the first): refused by `figure_links`, and
+  `partial` with `figure_links_weak`
+* a value that is the name of a definition of the figure's own package that the statement does not
+  write out (another registered figure that the figure is defined as, a helper): refused by
+  `figure_links`, and `partial` with `figure_links_weak`. With that definition written out too,
+  it is accepted.
 * an instance argument `[Inhabited α]` over a variable type: a hypothesis, refused
 * the reversed equation `t = fig` and an equation under a reducible definition: accepted
 * a private theorem: accepted, and recorded under the name its declaration gives it.
 
-`figures%` gives each figure the standing that the links that pass leave it.
+`figures%` gives each figure the standing that the classes of its links leave it.
 -/
 
 namespace PILeanTest.StandingRules
@@ -58,7 +61,7 @@ theorem unsafeEmpty_spec :
   fun x => nomatch x
 
 /--
-error: the statement of PILeanTest.StandingRules.unsafeEmpty_spec is not unconditional: its variable x, which ranges over Empty, is not known to have an element: its instance is refused: it uses PILeanTest.StandingRules.loopInstance, which is unsafe. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
+error: the statement of PILeanTest.StandingRules.unsafeEmpty_spec is not unconditional: its variable x, which ranges over Empty, is not known to have an element: its instance is refused: it uses PILeanTest.StandingRules.loopInstance, which is unsafe. An empty type makes the statement true for no value. figure_links_weak links it with the label "Theorem under hypotheses, linked by the author"
 -/
 #guard_msgs in
 figure_links unsafeEmpty unsafeEmpty_spec
@@ -86,7 +89,7 @@ attribute [instance] hollowInstance
 theorem unsafeHollow_spec : ∀ (_ : Hollow), unsafeHollow = other := fun x => x.absurd.elim
 
 /--
-error: the statement of PILeanTest.StandingRules.unsafeHollow_spec is not unconditional: its variable x, which ranges over Hollow, is not known to have an element: its instance is refused: it uses PILeanTest.StandingRules.hollowInstance, which is unsafe. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
+error: the statement of PILeanTest.StandingRules.unsafeHollow_spec is not unconditional: its variable x, which ranges over Hollow, is not known to have an element: its instance is refused: it uses PILeanTest.StandingRules.hollowInstance, which is unsafe. An empty type makes the statement true for no value. figure_links_weak links it with the label "Theorem under hypotheses, linked by the author"
 -/
 #guard_msgs in
 figure_links unsafeHollow unsafeHollow_spec
@@ -162,10 +165,16 @@ instance : ToOutputs Framed where
 theorem framed_spec : framed = ⟨{ marks := [], title := "proved" }⟩ := rfl
 
 /--
-error: the picture of PILeanTest.StandingRules.framed is not drawn by a library from its value: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which its own package declares. PILean does not check what such an instance draws. Link the theorem with figure_links_under_hypotheses
+error: the picture of PILeanTest.StandingRules.framed is not drawn by a library from its value: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which its own package declares. PILean does not check what such an instance draws. No link command links a theorem to such a figure
 -/
 #guard_msgs in
 figure_links framed framed_spec
+
+/--
+error: the picture of PILeanTest.StandingRules.framed is not drawn by a library from its value: it is drawn by PILeanTest.StandingRules.instToOutputsFramed, which its own package declares. PILean does not check what such an instance draws. No link command links a theorem to such a figure
+-/
+#guard_msgs in
+figure_links_weak framed framed_spec
 
 /-! ### A value that is another name for the figure -/
 
@@ -179,7 +188,7 @@ def aliasOf : Diagram := aliased
 theorem aliased_alias : aliased = aliasOf := rfl
 
 /--
-error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_alias has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.aliasOf → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. Link it with figure_links_under_hypotheses
+error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_alias has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.aliasOf → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links aliased aliased_alias
@@ -191,7 +200,7 @@ abbrev abbrevOf : Diagram := aliased
 theorem aliased_abbrev : aliased = abbrevOf := rfl
 
 /--
-error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_abbrev has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.abbrevOf → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. Link it with figure_links_under_hypotheses
+error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_abbrev has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.abbrevOf → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links aliased aliased_abbrev
@@ -218,7 +227,7 @@ theorem aliased_fields : aliased = ⟨aliasedMarks, aliasedTitle, aliasedDescrip
     aliasedStyle, aliasedArrowGap, aliasedNarrowWidth, aliasedDotRadius⟩ := rfl
 
 /--
-error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_fields has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.aliasedMarks → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. Link it with figure_links_under_hypotheses
+error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_fields has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.aliasedMarks → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links aliased aliased_fields
@@ -230,15 +239,32 @@ figure_links aliased aliased_fields
 theorem aliased_second : aliased = secondFigure := rfl
 
 /--
-error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_second has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.secondFigure → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. Link it with figure_links_under_hypotheses
+error: the equation of PILeanTest.StandingRules.aliased in PILeanTest.StandingRules.aliased_second has a value built from PILeanTest.StandingRules.aliased through PILeanTest.StandingRules.secondFigure → PILeanTest.StandingRules.aliased, so it holds whatever PILeanTest.StandingRules.aliased is. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links aliased aliased_second
 
+figure_links_weak aliased aliased_alias
+
 /-- The second figure equals the first, whose definition does not use the second. -/
 theorem secondFigure_spec : secondFigure = aliased := rfl
 
+/--
+error: the value of PILeanTest.StandingRules.secondFigure in PILeanTest.StandingRules.secondFigure_spec is not written out down to the definitions of other packages: the statement of PILeanTest.StandingRules.secondFigure_spec does not pin PILeanTest.StandingRules.aliased (used by [PILeanTest.StandingRules.secondFigure]): it should state `PILeanTest.StandingRules.aliased = …` (or `∀ x, PILeanTest.StandingRules.aliased x = …`) with a value that uses no other definition of these modules unless that is pinned too. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
+-/
+#guard_msgs in
 figure_links secondFigure secondFigure_spec
+
+figure_links_weak secondFigure secondFigure_spec
+
+/-- A third registered figure, defined as the first. -/
+@[figure] def thirdFigure : Diagram := aliased
+
+/-- The third figure equals the first, and the first is written out. -/
+theorem thirdFigure_spec : thirdFigure = aliased ∧ aliased = { marks := [], title := "a" } :=
+  ⟨rfl, rfl⟩
+
+figure_links thirdFigure thirdFigure_spec
 
 /-- A title that does not use any figure. -/
 def helperTitle : String := "a helper's title"
@@ -246,10 +272,29 @@ def helperTitle : String := "a helper's title"
 /-- A figure built from a helper. -/
 @[figure] def honest : Diagram := { marks := [], title := helperTitle }
 
-/-- The figure, written out with the helper. -/
+/-- The figure, written out with the helper, which is not written out. -/
 theorem honest_spec : honest = { marks := [], title := helperTitle } := rfl
 
+/--
+error: the value of PILeanTest.StandingRules.honest in PILeanTest.StandingRules.honest_spec is not written out down to the definitions of other packages: the statement of PILeanTest.StandingRules.honest_spec does not pin PILeanTest.StandingRules.helperTitle (used by [PILeanTest.StandingRules.honest]): it should state `PILeanTest.StandingRules.helperTitle = …` (or `∀ x, PILeanTest.StandingRules.helperTitle x = …`) with a value that uses no other definition of these modules unless that is pinned too. figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
+-/
+#guard_msgs in
 figure_links honest honest_spec
+
+figure_links_weak honest honest_spec
+
+/-- A list of marks that does not use any figure. -/
+def helperMarks : List Mark := [{ part := .guide, shape := .dot (0, 0) }]
+
+/-- A figure built from two helpers. -/
+@[figure] def composite : Diagram := { marks := helperMarks, title := helperTitle }
+
+/-- The figure, written out with the helpers, each written out too. -/
+theorem composite_spec : composite = { marks := helperMarks, title := helperTitle } ∧
+    helperMarks = [{ part := .guide, shape := .dot (0, 0) }] ∧ helperTitle = "a helper's title" :=
+  ⟨rfl, rfl, rfl⟩
+
+figure_links composite composite_spec
 
 /-! ### Instance arguments, reversed equations, reducible wrappers, private theorems -/
 
@@ -262,7 +307,7 @@ theorem usable_inhabited :
   fun _ _ _ => rfl
 
 /--
-error: the statement of PILeanTest.StandingRules.usable_inhabited is not unconditional: it has the instance argument [Inhabited α], which assumes that α has an element: a hypothesis in front of its statement. Link a theorem with a hypothesis with figure_links_under_hypotheses
+error: the statement of PILeanTest.StandingRules.usable_inhabited is not unconditional: it has the instance argument [Inhabited α], which assumes that α has an element: a hypothesis in front of its statement. figure_links_weak links it with the label "Theorem under hypotheses, linked by the author"
 -/
 #guard_msgs in
 figure_links usable usable_inhabited
@@ -325,15 +370,17 @@ def checks : Array (String × Bool) :=
     ("rules: @[figure] refuses a figure whose compiled code is another definition",
       ["implementedFigure", "viaImplementedHelper", "viaPartialHelper", "unsafeFigure"].all
         fun d => standingOf d == none),
-    ("rules: a figure drawn by an instance of its own package is not linked: one of its own type, \
-        and one that overrides PILean's",
+    ("rules: a figure drawn by an instance of its own package is not linked by either command: \
+        one of its own type, and one that overrides PILean's",
       standingOf "framed" == some ("illustration", #[]) &&
         standingOf "overridden" == some ("illustration", #[])),
-    ("rules: a value that is another name for the figure is refused, a value built from a \
-        helper or another figure is accepted",
-      standingOf "aliased" == some ("illustration", #[]) &&
-        standingOf "secondFigure" == some ("linked", #[thm "secondFigure_spec"]) &&
-        standingOf "honest" == some ("linked", #[thm "honest_spec"])),
+    ("rules: a value that is another name for the figure is partial; a value that names a \
+        definition of the package not written out is partial, and linked once it is written out",
+      standingOf "aliased" == some ("partial", #[thm "aliased_alias"]) &&
+        standingOf "secondFigure" == some ("partial", #[thm "secondFigure_spec"]) &&
+        standingOf "thirdFigure" == some ("linked", #[thm "thirdFigure_spec"]) &&
+        standingOf "honest" == some ("partial", #[thm "honest_spec"]) &&
+        standingOf "composite" == some ("linked", #[thm "composite_spec"])),
     ("rules: the reversed equation, an equation under a reducible definition and a private \
         theorem are linked; the private theorem by the name its declaration gives it",
       standingOf "usable" == some ("linked", #[thm "usable_reversed", thm "usable_same"]) &&

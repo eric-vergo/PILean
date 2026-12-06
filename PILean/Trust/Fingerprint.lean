@@ -99,7 +99,7 @@ def FigureEntry.standing (e : FigureEntry) : Standing :=
   ((e.outputs ())[0]?.map (·.standing)).getD (.illustration false)
 
 /-- The standing and the theorems as a source record and a manifest keep them. These are the word of
-`Standing.word` and, for a linked or conditional figure, its theorems, in order. -/
+`Standing.word` and, for a figure with linked theorems, the theorems of its standing, in order. -/
 def Standing.fields (s : Standing) : Option String × Option (Array String) :=
   (some s.word, if s.theorems.isEmpty then none else some s.theorems)
 

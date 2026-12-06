@@ -49,7 +49,8 @@ structure BuildOptions where
   check : Bool := false
   /-- True if the build refuses to build or check when a figure is an illustration that its
   declaration does not mark as one (`Standing.unmarked`). Every figure must have a linked theorem
-  (`figure_links` or `figure_links_under_hypotheses`) or carry `@[figure illustration]`. -/
+  that passes the checks (`figure_links` or `figure_links_weak`) or carry
+  `@[figure illustration]`. -/
   requireStanding : Bool := false
   /-- True if the build builds motions that were not checked strictly (`MotionSummary.strict`):
   motions built at a check level other than `fail`, or with errors left. It is off by default.
