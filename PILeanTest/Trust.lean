@@ -136,12 +136,15 @@ def svgChecks : Array (String × Bool) :=
       has selfClosed "</svg>"),
     ("svg: a second source is refused", !isOk (withSourceSvg out sample)),
     ("svg: no root element is refused", !isOk (withSourceSvg "<g/>" sample)),
-    ("svg: hand-written element", readsAs (hand ok).toUTF8
-      { module := "m", decl := "d", file := "f", line := 3, column := 4, version := "1" }),
+    ("svg: hand-written element, without the key record, read as of an older format",
+      readsAs (hand ok).toUTF8
+        { module := "m", decl := "d", file := "f", line := 3, column := 4, version := "1",
+          olderFormat := true }),
     ("svg: unknown attributes are ignored", isOk (Source.read? (hand (ok ++ " x=\"y\"")).toUTF8)),
     ("svg: character references", readsAs (hand "module=\"&#x41;&#66;&amp;\" decl=\"d\" file=\"f\" \
       line=\"3\" column=\"4\" version=\"1\"").toUTF8
-      { module := "AB&", decl := "d", file := "f", line := 3, column := 4, version := "1" }),
+      { module := "AB&", decl := "d", file := "f", line := 3, column := 4, version := "1",
+        olderFormat := true }),
     ("svg: single-quoted values", isOk (Source.read? (hand "module='m' decl='d' file='f' \
       line='3' column='4' version='1'").toUTF8)),
     ("svg: an unknown entity is refused", readFails (hand "module=\"&bogus;\" decl=\"d\" \
@@ -198,8 +201,8 @@ def pngChecks : Array (String × Bool) :=
   let chunkAt := fun (d : ByteArray) (ty : String) => (findBytes d ty.toUTF8).getD d.size
   #[("png: source round trip", readsAs out sample),
     ("png: the image decodes to the same pixels", same png out),
-    ("png: the writer's own reader sees nine text entries, all PILean keywords",
-      texts.size == 9 && texts.all (fun (k : String) => k.startsWith "PILean:")),
+    ("png: the writer's own reader sees ten text entries, all PILean keywords",
+      texts.size == 10 && texts.all (fun (k : String) => k.startsWith "PILean:")),
     ("png: the source chunks come before IDAT, after IHDR",
       chunkAt out "iTXt" < chunkAt out "IDAT" && chunkAt out "IHDR" < chunkAt out "iTXt"),
     ("png: awkward values round trip", readsAs aw awkward),
@@ -317,7 +320,8 @@ def readerChecks : Array (String × Bool) :=
     ("info: the lines of a written file", match infoLines
         (okOr (withSource png awkward) ByteArray.empty) with
       | .ok ls => ls == #["module: M", "decl: a\"b<c>&d'e\\tf", "file: dir/f&g.lean",
-          "line: 1", "column: 0", "repo: javascript:alert(1)", "version: 1"]
+          "line: 1", "column: 0", "repo: javascript:alert(1)", "version: 1",
+          "record: pilean-record-2"]
       | .error _ => false),
     ("info: a file without a source is an error", !isOk (infoLines png))]
 

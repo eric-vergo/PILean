@@ -81,19 +81,22 @@ def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
   s.module == m.module && s.decl == m.decl && s.file == m.file && s.line == m.line &&
     s.column == m.column && s.version == m.version && s.repo == m.repo && s.commit == m.commit &&
     s.fingerprint == some m.fingerprint && s.standing == m.standing && s.theorems == m.theorems &&
-    s.motion == m.motion
+    s.motion == m.motion && s.olderFormat == m.olderFormat
 
 /-- What a line of `pilean-verify` adds after the path of a file that agrees with its manifest. It
-is the standing that the file records, as recorded: ` [recorded: linked to T₁, T₂]`, with the names
-separated by a comma and a space, ` [recorded: conditional, linked under hypotheses to T₁]`, or
-` [recorded: illustration]`. It is nothing for a file that
-records none. It repeats what the file and the manifest say. `pilean-verify` checks no theorem. -/
+is the standing that the file records, as the readers take it: ` [recorded: linked to T₁, T₂]`,
+with the names separated by a comma and a space, ` [recorded: conditional, linked by the author to
+T₁]`, or ` [recorded: illustration]`. For a manifest of an older format, `recorded` is followed by
+`in an older format`, and its standing `linked` reads as `conditional` (`readStanding`). It is
+nothing for a file that records none. It repeats what the file and the manifest say.
+`pilean-verify` checks no theorem. -/
 def recordedStanding (m : ManifestEntry) : String :=
+  let key := if m.olderFormat then "recorded in an older format" else "recorded"
   match m.standing, m.theorems with
-  | some "linked", some ts => s!" [recorded: linked to {", ".intercalate ts.toList}]"
+  | some "linked", some ts => s!" [{key}: linked to {", ".intercalate ts.toList}]"
   | some "conditional", some ts =>
-    s!" [recorded: conditional, linked under hypotheses to {", ".intercalate ts.toList}]"
-  | some w, _ => s!" [recorded: {w}]"
+    s!" [{key}: conditional, linked by the author to {", ".intercalate ts.toList}]"
+  | some w, _ => s!" [{key}: {w}]"
   | none, _ => ""
 
 /-- The verdict on one listed file of the directory `root` (already resolved). -/

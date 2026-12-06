@@ -209,17 +209,28 @@ def MotionSummary.recordable (m : MotionSummary) : Bool := MotionSummary.ofText?
 /-- The keys of the fields, in the order they are written. -/
 def keys : Array String :=
   #["module", "decl", "file", "line", "column", "repo", "commit", "version", "fingerprint",
-    "standing", "theorems", "motion"]
+    "record", "standing", "theorems", "motion"]
+
+/-- The value of the key `record` that this writer gives every source record. A record with it
+gives the standing `linked` only to a figure with an unconditional equation that passed the checks
+of `figure_links` as `docs/TRUST.md` states them. A record without the key is of an older format
+(`readStanding`). -/
+def sourceRecordFormat : String := "pilean-record-2"
 
 /-- The key that an earlier writer gave the theorems of a figure's standing. The readers take it for
 `theorems`. -/
 def oldTheoremsKey : String := "proves"
 
-/-- A recorded standing as the readers take it. `proved`, the word that an earlier writer gave the
-standing of a figure with a linked theorem, reads as `conditional`. That writer checked only that
-the theorem was proved and named the figure, which is the rule of `conditional`. Any other word is
-kept. -/
-def readStanding (w : String) : String := if w == "proved" then "conditional" else w
+/-- A recorded standing as the readers take it:
+
+* `proved`, the word that the first writer gave the standing of a figure with a linked theorem,
+  reads as `conditional`. That writer checked only that the theorem was proved and named the
+  figure, which is the rule of `conditional`.
+* `linked` in a record of an older format (`older`) reads as `conditional` too. Its writers had
+  weaker checks than `figure_links` has now.
+* Any other word is kept. -/
+def readStanding (w : String) (older : Bool) : String :=
+  if w == "proved" || (older && w == "linked") then "conditional" else w
 
 /-- Where an image came from: the Lean declaration that built it. -/
 structure Source where
@@ -251,6 +262,10 @@ structure Source where
   /-- For a file of a motion, the record of the motion (`MotionSummary`), written as one value
   (`MotionSummary.text`). -/
   motion : Option MotionSummary := none
+  /-- True if the record was read from a file of an older format, without the key `record`. Its
+  standing `linked` or `proved` reads as `conditional` (`readStanding`). A writer refuses such a
+  record. -/
+  olderFormat : Bool := false
 deriving BEq, Repr, Inhabited
 
 /-- True if `c` is one of the characters that a name is escaped from in a source record's list of
@@ -320,7 +335,8 @@ def theoremsOfText (v : String) : Except String (Array String) := do
     (inner.splitOn ",").toArray.mapM unescapeListName
   else theoremsOfSpaced v
 
-/-- The fields in writing order as `(key, value)`. Absent options are left out. -/
+/-- The fields in writing order as `(key, value)`. Absent options are left out. The key `record`
+holds `sourceRecordFormat`, except in a record of an older format. -/
 def Source.fields (s : Source) : Array (String × String) :=
   #[("module", s.module), ("decl", s.decl), ("file", s.file), ("line", toString s.line),
     ("column", toString s.column)] ++
@@ -328,6 +344,7 @@ def Source.fields (s : Source) : Array (String × String) :=
   (match s.commit with | some r => #[("commit", r)] | none => #[]) ++
   #[("version", s.version)] ++
   (match s.fingerprint with | some r => #[("fingerprint", r)] | none => #[]) ++
+  (if s.olderFormat then #[] else #[("record", sourceRecordFormat)]) ++
   (match s.standing with | some r => #[("standing", r)] | none => #[]) ++
   (match s.theorems with | some ts => #[("theorems", theoremsText ts)] | none => #[]) ++
   (match s.motion with | some m => #[("motion", m.text)] | none => #[])
@@ -360,8 +377,9 @@ def validValue (v : String) : Bool :=
 
 /-- Checks that the record can be written to every format. It must have valid values, a fingerprint
 of 64 lowercase hexadecimal digits, and a well-formed standing (`standingOk`). The module,
-declaration and file must be non-empty. -/
+declaration and file must be non-empty. A record of an older format is refused. -/
 def Source.validate (s : Source) : Except String Unit := do
+  if s.olderFormat then throw "a source record of an older format is read, not written"
   for (k, v) in s.fields do
     if !validValue v then throw s!"the value of {k} is too long or has a character XML cannot carry"
   if s.module.isEmpty || s.decl.isEmpty || s.file.isEmpty || s.version.isEmpty then
@@ -386,8 +404,10 @@ def Source.validate (s : Source) : Except String Unit := do
 * a fingerprint is 64 lowercase hexadecimal digits
 * the theorems are a list in the record's form or in the earlier one (`theoremsOfText`). Under the
   earlier key `proves`, they are in the earlier form only.
-* the standing and its theorems are well formed (`standingOk`). A standing `proved` reads as
-  `conditional` (`readStanding`).
+* the key `record` is `sourceRecordFormat`, or absent in a record of an older format. Any other
+  value is an error.
+* the standing and its theorems are well formed (`standingOk`). A standing `proved`, and in a
+  record of an older format a standing `linked`, reads as `conditional` (`readStanding`).
 * `module`, `decl`, `file`, `line`, `column` and `version` must be present. -/
 def Source.ofFields (kvs : Array (String × String)) : Except String Source := do
   let mut seen : Array String := #[]
@@ -415,7 +435,11 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
   let l ← num "line"
   let c ← num "column"
   let v ← req "version"
-  let standing := (find "standing").map readStanding
+  let olderFormat ← match find "record" with
+    | none => pure true
+    | some r =>
+      if r == sourceRecordFormat then pure false else throw s!"the record format {r} is unknown"
+  let standing := (find "standing").map (readStanding · olderFormat)
   let theorems ← match find "theorems", find oldTheoremsKey with
     | some t, none => some <$> theoremsOfText t
     | none, some t => some <$> theoremsOfSpaced t
@@ -430,7 +454,8 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
       | none => throw "the record of the motion is malformed"
     | none => pure none
   return { module := m, decl := d, file := f, line := l, column := c, repo := find "repo",
-           commit := find "commit", version := v, fingerprint := fp, standing, theorems, motion }
+           commit := find "commit", version := v, fingerprint := fp, standing, theorems, motion,
+           olderFormat }
 
 /-- `url` if it is safe to offer as a link, or else `none`. A safe `url` satisfies these conditions:
 
@@ -945,11 +970,17 @@ def withSource (d : ByteArray) (s : Source) : Except String ByteArray :=
 
 /-! ### Showing -/
 
+/-- What `pilean-info` prints for a source record of an older format, after its fields. -/
+def olderRecordLine : String :=
+  s!"record: an older format, without the key record ({sourceRecordFormat}); a standing that it \
+    wrote linked or proved is read as conditional"
+
 /-- The lines `key: value` of the source in a file, one per field, with control characters in values
-shown as escapes (`escapeControl`). This is what `lake exe pilean-info` prints. Fails as
-`Source.read?` does. -/
+shown as escapes (`escapeControl`). A record of an older format ends with `olderRecordLine`. This
+is what `lake exe pilean-info` prints. Fails as `Source.read?` does. -/
 def infoLines (d : ByteArray) : Except String (Array String) := do
   let s ← Source.read? d
-  return s.fields.map fun (k, v) => k ++ ": " ++ escapeControl v
+  let older := if s.olderFormat then #[olderRecordLine] else #[]
+  return s.fields.map (fun (k, v) => k ++ ": " ++ escapeControl v) ++ older
 
 end PILean.Trust
