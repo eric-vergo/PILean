@@ -82,7 +82,7 @@ def vacuousHypothesis : Diagram := { marks := [], title := "All primes are odd" 
 theorem vacuousHypothesis_spec (_h : vacuousHypothesis = vacuousHypothesis) : 1 = 1 := rfl
 
 /--
-error: the statement of PILeanTest.Standing.vacuousHypothesis_spec is not unconditional: it has the hypothesis _h : vacuousHypothesis = vacuousHypothesis. A theorem with a hypothesis is linked with figure_links_under_hypotheses
+error: the statement of PILeanTest.Standing.vacuousHypothesis_spec is not unconditional: it has the hypothesis _h : vacuousHypothesis = vacuousHypothesis in front of its statement. Link a theorem with a hypothesis with figure_links_under_hypotheses
 -/
 #guard_msgs in
 figure_links vacuousHypothesis vacuousHypothesis_spec
@@ -124,7 +124,7 @@ theorem falsePremise_spec (h : 2 + 2 = 5) :
   absurd h (by decide)
 
 /--
-error: the statement of PILeanTest.Standing.falsePremise_spec is not unconditional: it has the hypothesis h : 2 + 2 = 5. A theorem with a hypothesis is linked with figure_links_under_hypotheses
+error: the statement of PILeanTest.Standing.falsePremise_spec is not unconditional: it has the hypothesis h : 2 + 2 = 5 in front of its statement. Link a theorem with a hypothesis with figure_links_under_hypotheses
 -/
 #guard_msgs in
 figure_links falsePremise falsePremise_spec
@@ -140,7 +140,7 @@ theorem impliedPremise_spec :
   fun _ h => absurd h (Nat.not_lt_zero _)
 
 /--
-error: the statement of PILeanTest.Standing.impliedPremise_spec is not unconditional: it has the hypothesis n < 0. A theorem with a hypothesis is linked with figure_links_under_hypotheses
+error: the statement of PILeanTest.Standing.impliedPremise_spec is not unconditional: it has the hypothesis n < 0 in front of its statement. Link a theorem with a hypothesis with figure_links_under_hypotheses
 -/
 #guard_msgs in
 figure_links impliedPremise impliedPremise_spec
@@ -155,7 +155,7 @@ theorem emptyBinder_spec : ∀ _x : Empty, emptyBinder = { marks := [], title :=
   fun x => nomatch x
 
 /--
-error: the statement of PILeanTest.Standing.emptyBinder_spec is not unconditional: its variable _x ranges over Empty, which has no instance of Nonempty or Inhabited. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
+error: the statement of PILeanTest.Standing.emptyBinder_spec is not unconditional: its variable _x, which ranges over Empty, is not known to have an element: Lean finds no instance of Nonempty or Inhabited for it. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
 -/
 #guard_msgs in
 figure_links emptyBinder emptyBinder_spec
@@ -170,7 +170,7 @@ theorem unknownBinder_spec : ∀ _s : Secret, unknownBinder = { marks := [], tit
   fun _ => rfl
 
 /--
-error: the statement of PILeanTest.Standing.unknownBinder_spec is not unconditional: its variable _s ranges over Secret, which has no instance of Nonempty or Inhabited. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
+error: the statement of PILeanTest.Standing.unknownBinder_spec is not unconditional: its variable _s, which ranges over Secret, is not known to have an element: Lean finds no instance of Nonempty or Inhabited for it. An empty type makes the statement true for no value. Give the type an instance, or link the theorem with figure_links_under_hypotheses
 -/
 #guard_msgs in
 figure_links unknownBinder unknownBinder_spec
@@ -184,7 +184,7 @@ figure_links_under_hypotheses unknownBinder unknownBinder_spec
 theorem selfEquation_spec : selfEquation = selfEquation := rfl
 
 /--
-error: the equation of PILeanTest.Standing.selfEquation in PILeanTest.Standing.selfEquation_spec mentions PILeanTest.Standing.selfEquation on its right side
+error: the equation of PILeanTest.Standing.selfEquation in PILeanTest.Standing.selfEquation_spec has a value that mentions PILeanTest.Standing.selfEquation, so it holds whatever PILeanTest.Standing.selfEquation is. Link it with figure_links_under_hypotheses
 -/
 #guard_msgs in
 figure_links selfEquation selfEquation_spec
@@ -220,8 +220,8 @@ figure_links bothLinks bothLinks_spec
 #guard_msgs in
 run_meta do
   let secret := Lean.mkConst ``Secret
-  if ← hasElement secret then throwError "Secret has an element without an instance"
-  unless ← hasElement (Lean.mkConst ``Seed) do throwError "Seed has no element"
+  if ← hasElement #[] secret then throwError "Secret has an element without an instance"
+  unless ← hasElement #[] (Lean.mkConst ``Seed) do throwError "Seed has no element"
   let cls := Lean.mkApp (Lean.mkConst ``Nonempty [Lean.Level.one]) secret
   let ax : Lean.AxiomVal :=
     { name := `PILeanTest.Standing.secretNonempty, levelParams := [], type := cls,
@@ -231,7 +231,7 @@ run_meta do
     Lean.Meta.addInstance ax.name .global 1000
     unless (← Lean.Meta.synthInstance? cls).isSome do
       throwError "the instance from the axiom is not found"
-    if ← hasElement secret then throwError "an instance from an axiom gives Secret an element"
+    if ← hasElement #[] secret then throwError "an instance from an axiom gives Secret an element"
 
 -- The full-figure check refuses each statement whose leading binders are a condition.
 #guard_msgs in
@@ -407,7 +407,27 @@ def checks : Array (String × Bool) :=
           matches .error _),
     ("standing: under the earlier key, only the earlier form is read",
       Source.ofFields (valid.fields ++ #[("standing", "linked"), ("proves", "[A]")])
-        matches .error _)]
+        matches .error _),
+    ("standing: every record this writer makes names its format",
+      valid.fields.contains ("record", sourceRecordFormat) &&
+        sourceRecordFormat == "pilean-record-2"),
+    ("standing: a record of an older format, without the key record, reads linked as \
+        conditional and says that it is of an older format",
+      let older := { valid with olderFormat := true }
+      !older.fields.any (·.1 == "record") &&
+        (Source.ofFields (older.fields ++ #[("standing", "linked"), ("theorems", "[A]")])).toOption
+          == some { older with standing := some "conditional", theorems := some #["A"] } &&
+        (Source.ofFields (older.fields ++ #[("standing", "illustration")])).toOption ==
+          some { older with standing := some "illustration" } &&
+        (Source.ofFields (older.fields ++
+          #[("standing", "conditional"), ("theorems", "A")])).toOption ==
+          some { older with standing := some "conditional", theorems := some #["A"] }),
+    ("standing: a record of an unknown format is refused, and one of an older format is not \
+        written",
+      (Source.ofFields ((valid.fields.filter (·.1 != "record")) ++
+        #[("record", "pilean-record-3"), ("standing", "linked"), ("theorems", "[A]")])
+        matches .error _) &&
+        (Source.validate { valid with olderFormat := true } matches .error _))]
 
 /-- A manifest entry of a linked figure whose theorems' names hold a space and quotes. -/
 def quotedEntry : ManifestEntry :=
@@ -435,8 +455,17 @@ def manifestChecks : Array (String × Bool) :=
         as they are",
       current &&
         (text.splitOn "\"theorems\":[\"M.«fig spec»\",\"M.«the \\\"fig\\\"»\",").length == 2),
-    ("standing: a manifest of the earlier format, names separated by spaces, is read",
-      (Manifest.parse (spacedManifest plain "M.a M.b").toUTF8).toOption == some #[plain]),
+    ("standing: a manifest of the earlier format, names separated by spaces, is read, its \
+        standing linked as conditional",
+      (Manifest.parse (spacedManifest plain "M.a M.b").toUTF8).toOption ==
+        some #[{ plain with standing := some "conditional", olderFormat := true }]),
+    ("standing: a manifest of the format before the present checks reads linked as conditional, \
+        and pilean-verify says that it is of an older format",
+      let older := text.replace manifestFormat motionManifestFormat
+      let read := (Manifest.parse older.toUTF8).toOption
+      read == some #[{ quotedEntry with standing := some "conditional", olderFormat := true }] &&
+        (read.map (·.map recordedStanding)) == some #[" [recorded in an older format: \
+          conditional, linked by the author to M.«fig spec», M.«the \"fig\"», M.fig_spec]"]),
     ("standing: the earlier format's string of names is not read in the current format",
       Manifest.parse ((spacedManifest plain "M.a M.b").replace spacedManifestFormat
         manifestFormat).toUTF8 matches .error _),
@@ -477,11 +506,26 @@ def ioChecks : IO (Array (String × Bool)) := do
   let old := (((text.replace manifestFormat oldManifestFormat).replace "\"standing\":\"linked\""
     "\"standing\":\"proved\"").replace "\"theorems\":[\"" "\"proves\":\"").replace "\"]}" "\"}"
   let asConditional := manifest.map fun m =>
+    let m := { m with olderFormat := true }
     if m.standing == some "linked" then { m with standing := some "conditional" } else m
   let oldRead := (Manifest.parse old.toUTF8).toOption == some asConditional &&
     (old.splitOn "\"proved\"").length > 1
+  -- the file of a linked figure without the key record: a record of an older format
+  let svg ← IO.FS.readFile (root / "a" / "PILeanTest" / "Standing" / "linkedPath.svg")
+  let olderSvg := svg.replace s!" record=\"{sourceRecordFormat}\"" ""
+  let info := infoLines olderSvg.toUTF8
+  let olderInfo := svg != olderSvg && match info with
+    | .ok ls => ls.contains "standing: conditional" && ls.back? == some olderRecordLine &&
+        !ls.contains "standing: linked"
+    | .error _ => false
+  let currentInfo := match infoLines svg.toUTF8 with
+    | .ok ls => ls.contains "standing: linked" && ls.contains s!"record: {sourceRecordFormat}"
+    | .error _ => false
   IO.FS.removeDirAll root
   return #[
+    ("standing: pilean-info prints the record's format, and for a record of an older format \
+        its linked standing as conditional, then says that the format is older",
+      olderInfo && currentInfo),
     ("standing: --require-standing refuses the unmarked illustration, naming it",
       (strictMsg.splitOn "unmarkedSketch is an illustration").length == 2 &&
         (strictMsg.splitOn "markedSketch is").length == 2),
@@ -494,7 +538,7 @@ def ioChecks : IO (Array (String × Bool)) := do
         recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/markedSketch.svg \
           [recorded: illustration]") &&
         recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/falsePremise.svg \
-          [recorded: conditional, linked under hypotheses to \
+          [recorded: conditional, linked by the author to \
           PILeanTest.Standing.falsePremise_spec]")),
     ("standing: a manifest that lists a linked figure without its theorem is refused", refused),
     ("standing: a manifest of the earlier format, with proved and proves, reads as conditional",

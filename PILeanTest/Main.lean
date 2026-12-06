@@ -34,6 +34,7 @@ import PILeanTest.Diagrams
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
+import PILeanTest.StandingRules
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -54,7 +55,8 @@ import PILeanTest.Readme
 `PILeanTest.Graphs`, `PILeanTest.GraphOrder`, `PILeanTest.GraphRoutes`, `PILeanTest.Trust`,
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
-`PILeanTest.Standing`, `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.Compositor`), the
+`PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.Pdf`, `PILeanTest.Explorers`,
+`PILeanTest.Compositor`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -189,7 +191,8 @@ def main (args : List String) : IO UInt32 := do
     (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++
-    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ (← Readme.ioChecks) ++
+    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
+    (← Readme.ioChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

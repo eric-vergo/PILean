@@ -37,6 +37,7 @@ import PILeanTest.Diagrams
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
+import PILeanTest.StandingRules
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -231,7 +232,8 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
 #assert_figure_links 20
 
 -- Every theorem linked to a figure of the test modules determines the whole figure, except the
--- fixtures of `PILeanTest.Standing`, whose theorems are weak on purpose.
-#assert_figures_pinned PILeanTest except PILeanTest.Standing
+-- fixtures of `PILeanTest.Standing` and `PILeanTest.StandingRules`, whose theorems are weak on
+-- purpose.
+#assert_figures_pinned PILeanTest except PILeanTest.Standing PILeanTest.StandingRules
 
 end PILeanTest

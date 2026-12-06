@@ -18,14 +18,20 @@ and then declaration name.
 `@[figure illustration]` registers the declaration the same way and marks it openly as an
 illustration: a figure to which no theorem is linked.
 
+`@[figure]` refuses a declaration whose picture would not be drawn from the value that the kernel
+checked (`figureCodeProblem?`). Such a declaration is unsafe, partial, opaque, `@[implemented_by]`
+or `@[extern]`, or its value uses such a constant of its own package.
+
 A theorem is linked to a figure with one of two commands. Each command gives the figure a
 different standing (`Standing`):
 
 * `figure_links fig thm` gives the standing `linked`: an unconditional equation of the figure. The
   command checks that the theorem is proved from the standard axioms and that its statement names
-  the figure (`figureTheoremProblem?`). It also checks three things of the statement
-  (`unconditionalProblem?`). The statement has no hypothesis. Each of its leading variables ranges
-  over a type with an element. The statement states `fig = t`. `figure_proves` is another name for the same command.
+  the figure (`figureTheoremProblem?`). It also checks four things (`unconditionalProblem?`). The
+  statement has no hypothesis in front of it. Each variable in front of it ranges over a type with
+  an element. It states `fig = t`, and `t` is not built from the figure. The picture of the figure
+  is drawn from the value that the kernel checked, by an instance that its own package does not
+  declare. `figure_proves` is another name for the same command.
 * `figure_links_under_hypotheses fig thm` gives the weaker standing `conditional`. The command
   checks only that the theorem is proved from the standard axioms and that its statement names the
   figure. The statement can have hypotheses that are false.
@@ -118,8 +124,68 @@ def illustrationArg (stx : Syntax) : AttrM Bool := do
     if a.isIdent && a.getId == `illustration then return true
     throwErrorAt a "@[figure] takes no argument other than `illustration`"
 
-/-- Checks that the type of `decl` has a `ToOutputs` instance and queues the declaration, marked
-as an illustration when `illustration`. -/
+/-! ### The value that the kernel checked and the code that runs -/
+
+/-- The module of the declaration `n` in the environment: the current module for a declaration
+of the file being elaborated. -/
+def declModule (env : Environment) (n : Name) : Name :=
+  match env.getModuleIdxFor? n with
+  | some i => env.header.moduleNames[i.toNat]!
+  | none => env.mainModule
+
+/-- True if `c` is a `partial def`: an opaque constant whose compiled code is a separate unsafe
+definition. -/
+def isPartialDef (env : Environment) (c : Name) : Bool :=
+  env.find? c matches some (.opaqueInfo _) && env.contains (Compiler.mkUnsafeRecName c)
+
+/-- The reason that the code which runs for the constant `c` can differ from the value that the
+kernel checked, if there is one:
+
+* `c` is unsafe, so the kernel did not check it
+* `c` is a `partial def`, so a separate unsafe definition runs
+* `c` has `@[implemented_by]`, so another definition runs
+* `c` has `@[extern]`, so code outside Lean runs
+* `c` is opaque, so the kernel cannot unfold it. -/
+def implementationProblem? (env : Environment) (c : Name) : Option MessageData :=
+  match env.find? c with
+  | none => some m!"{c} is not declared"
+  | some info =>
+    if info.isUnsafe then some m!"{c} is unsafe, so the kernel did not check it"
+    else if isPartialDef env c then
+      some m!"{c} is a partial def, so a separate unsafe definition runs in its place"
+    else if let some i := Compiler.getImplementedBy? env c then
+      some m!"{c} is implemented by {i}, so another definition runs in its place"
+    else if isExtern env c then some m!"{c} is @[extern], so code outside Lean runs in its place"
+    else if info matches .opaqueInfo _ then some m!"{c} is opaque, so the kernel cannot unfold it"
+    else none
+
+/-- The root of the module of `c`: the name of its package, as this check takes it. -/
+def packageRoot (env : Environment) (c : Name) : Name := (declModule env c).getRoot
+
+/-- The reason that the picture of the figure `fig` can differ from the value that theorems about
+`fig` describe, if there is one. The check walks `fig` and every constant that its value uses,
+directly or through other values, whose module has the same root as the module of `fig`. Each must
+pass `implementationProblem?`. The constants of other packages, such as Lean's core library and
+PILean, are not walked. -/
+def figureCodeProblem? (env : Environment) (fig : Name) : Option MessageData := Id.run do
+  let root := packageRoot env fig
+  let mut seen : Std.HashSet Name := {}
+  let mut todo : Array Name := #[fig]
+  while true do
+    let some c := todo.back? | break
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    if let some m := implementationProblem? env c then return some m
+    if let some info := env.find? c then
+      if let some v := info.value? (allowOpaque := true) then
+        for d in v.getUsedConstants do
+          if !seen.contains d && packageRoot env d == root then todo := todo.push d
+  return none
+
+/-- Checks that the type of `decl` has a `ToOutputs` instance, and that its picture is drawn from
+the value that the kernel checked (`figureCodeProblem?`). Then it queues the declaration, marked as
+an illustration when `illustration`. -/
 def queueFigure (decl : Name) (illustration : Bool := false) : AttrM Unit := do
   let env ← getEnv
   let some info := env.find? decl | throwError "unknown declaration {decl}"
@@ -129,6 +195,9 @@ def queueFigure (decl : Name) (illustration : Bool := false) : AttrM Unit := do
   if isPrivateName decl then throwError "@[figure] needs a declaration that is not private"
   unless ok do
     throwError "@[figure] needs a type with a ToOutputs instance, but {decl} has type {info.type}"
+  if let some m := figureCodeProblem? env decl then
+    throwError "@[figure] needs a figure whose picture is drawn from the value that the kernel \
+      checked, but {m}"
   modifyEnv fun env => pendingExt.modifyState env (·.push (decl, illustration))
 
 /-- Registers a definition as a figure that the build renders. `@[figure illustration]` also marks
@@ -240,99 +309,260 @@ def figureTheoremProblem? (fig thm : Name) : CoreM (Option MessageData) := do
       {fig} holds), not only of definitions it is built from"
   return none
 
-/-- The module of the declaration `n` in the environment: the current module for a declaration
-of the file being elaborated. -/
-def declModule (env : Environment) (n : Name) : Name :=
-  match env.getModuleIdxFor? n with
-  | some i => env.header.moduleNames[i.toNat]!
-  | none => env.mainModule
-
 /-! ### A theorem that determines its figure -/
 
 /-- The conjuncts of a statement: `a ∧ b` split into those of `a` and of `b`, anything else
-itself. -/
-partial def conjuncts (e : Expr) : List Expr :=
+itself. A reducible definition at the head of a conjunct is unfolded first (`whnfR`), so the
+conjuncts of `Id (a ∧ b)` for a reducible `Id` are those of `a ∧ b`. -/
+partial def conjuncts (e : Expr) : MetaM (List Expr) := do
+  let e ← whnfR e
   match e.and? with
-  | some (a, b) => conjuncts a ++ conjuncts b
-  | none => [e]
+  | some (a, b) => return (← conjuncts a) ++ (← conjuncts b)
+  | none => return [e]
 
-/-- The pin that a conjunct states, if it is one: `c = t`, or `∀ x₁ … xₙ, c x₁ … xₙ = t`. In the
-second form, the bound variables, in order, are the only arguments of the constant `c`. The result
-is `c` and the value `t` as a function of `x₁ … xₙ` (`fun x₁ … xₙ => t`). The result is given only
-if this value mentions no free variable, so no variable bound outside the conjunct. -/
-def pinOf? (conj : Expr) : MetaM (Option (Name × Expr)) :=
-  forallTelescope conj fun xs body => do
-    let some (_, lhs, rhs) := body.eq? | return none
-    let .const c _ := lhs.getAppFn | return none
-    unless lhs.getAppArgs == xs do return none
-    let v ← mkLambdaFVars xs rhs
+/-- The pins that a conjunct states: `c = t`, or `∀ x₁ … xₙ, c x₁ … xₙ = t`, when `reversed` is
+false, and `t = c` or `∀ x₁ … xₙ, t = c x₁ … xₙ` when it is true. In the second form, the bound
+variables, in order, are the only arguments of the constant `c`. Each pin is `c` and the value `t`
+as a function of `x₁ … xₙ` (`fun x₁ … xₙ => t`). A pin is given only if this value mentions no free
+variable, so no variable bound outside the conjunct. A reducible definition at the head of the
+conjunct or of its equation is unfolded first. -/
+def pinOf? (conj : Expr) (reversed : Bool) : MetaM (Option (Name × Expr)) :=
+  withReducible <| forallTelescopeReducing conj fun xs body => do
+    let some (_, lhs, rhs) := (← whnfR body).eq? | return none
+    let (side, other) := if reversed then (rhs, lhs) else (lhs, rhs)
+    let .const c _ := side.getAppFn | return none
+    unless side.getAppArgs == xs do return none
+    let v ← mkLambdaFVars xs other
     if v.hasFVar || v.hasMVar then return none
     return some (c, v)
 
 /-- The pins a statement states (`pinOf?`): its leading universal quantifiers and hypotheses
-opened, then each conjunct of what remains (`conjuncts`). A constant pinned twice keeps its
-first pin. This function does not judge the leading binders. A pin under a hypothesis or under a
-variable of an empty type does not hold, so each caller first checks them
-(`leadingBinderProblem?`). -/
+opened, then each conjunct of what remains (`conjuncts`). The pins `c = t` of all conjuncts come
+first, then the reversed pins `t = c`. A constant pinned twice keeps its first pin. This function
+does not judge the leading binders. A pin under a hypothesis or under a variable of an empty type
+does not hold, so each caller first checks them (`leadingBinderProblem?`). -/
 def statementPins (type : Expr) : MetaM (Array (Name × Expr)) :=
-  forallTelescope type fun _ body => do
+  withReducible <| forallTelescopeReducing type fun _ body => do
+    let cs ← conjuncts body
     let mut out := #[]
-    for c in conjuncts body do
-      if let some p ← pinOf? c then
-        unless out.any (·.1 == p.1) do out := out.push p
+    for reversed in [false, true] do
+      for c in cs do
+        if let some p ← pinOf? c reversed then
+          unless out.any (·.1 == p.1) do out := out.push p
     return out
 
-/-- True if `type` has an element by an instance that instance synthesis finds: an instance of
-`Nonempty type`, or of `Inhabited type`, which gives one. Each constant of the instance that
-synthesis builds must depend on no `sorry` and on no axiom other than `allowedAxioms`. Thus an
-instance declared with `sorry` or from an axiom does not count. A failure or a timeout of the
-synthesis gives false. -/
-def hasElement (type : Expr) : MetaM Bool := do
+/-- The most constants that `elementProblem?` walks in an instance. An instance that reaches more
+is refused. -/
+def maxInstanceConstants : Nat := 200000
+
+/-- The roots of the modules of Lean's own libraries, which come with the toolchain. -/
+def toolchainRoots : List Name := [`Init, `Std, `Lean, `Lake]
+
+/-- The reason that the instance term `inst` does not show that a type has an element, if there is
+one. The check walks every constant that the term uses, directly or through the values and types
+of other constants. Each constant must be safe, and no axiom other than `allowedAxioms` (so not
+`sorryAx`) is among them. A constant outside Lean's own libraries (`toolchainRoots`) must not be a
+`partial def` (`isPartialDef`). Lean's own libraries define some functions with `partial def`, and
+the kernel checked each of them as an opaque constant. -/
+def elementProblem? (inst : Expr) : CoreM (Option MessageData) := do
+  let env ← getEnv
+  let mut seen : Std.HashSet Name := {}
+  let mut todo : Array Name := inst.getUsedConstants
+  while true do
+    let some c := todo.back? | break
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    if seen.size > maxInstanceConstants then
+      return some m!"it uses more than {maxInstanceConstants} constants"
+    let some info := env.find? c | return some m!"{c} is not declared"
+    if info.isUnsafe then return some m!"it uses {c}, which is unsafe"
+    if isPartialDef env c && !toolchainRoots.contains (packageRoot env c) then
+      return some m!"it uses {c}, which is a partial def"
+    if let .axiomInfo _ := info then
+      unless allowedAxioms.contains c do return some m!"it uses the axiom {c}"
+    for d in info.type.getUsedConstants do
+      unless seen.contains d do todo := todo.push d
+    if let some v := info.value? (allowOpaque := true) then
+      for d in v.getUsedConstants do
+        unless seen.contains d do todo := todo.push d
+  return none
+
+/-- True if the kernel accepts `value` as a safe definition of type `type`, both closed over the
+local variables `xs`. The declaration is checked on a copy of the environment and not kept. -/
+def kernelAccepts (xs : Array Expr) (type value : Expr) : MetaM Bool := do
+  let ty ← instantiateMVars (← mkForallFVars xs type)
+  let val ← instantiateMVars (← mkLambdaFVars xs value)
+  if ty.hasFVar || ty.hasMVar || val.hasFVar || val.hasMVar then return false
+  let levelParams := (collectLevelParams (collectLevelParams {} ty) val).params.toList
+  let name ← mkFreshUserName `_pilean_element
+  let decl := Declaration.defnDecl
+    { name, levelParams, type := ty, value := val, hints := .opaque, safety := .safe }
+  let maxHeartbeats := (Core.getMaxHeartbeats (← getOptions)).toUSize
+  let maxDepth := (maxRecDepth.get (← getOptions)).toUSize
+  withoutModifyingEnv do
+    match (← getEnv).addDeclCore maxHeartbeats maxDepth decl none with
+    | .ok _ => return true
+    | .error _ => return false
+
+/-- The reason that `type` is not known to have an element, if there is one. It has one by an
+instance that instance synthesis finds: an instance of `Nonempty type`, or of `Inhabited type`,
+which gives one. The variables `xs` are the binders in front of `type`. Two checks of the instance
+term follow:
+
+* it passes `elementProblem?`: no unsafe constant, no `partial def` outside Lean's own libraries, no
+  `sorry` and no axiom other than `allowedAxioms`, directly or through the constants it uses
+* the kernel accepts it as a safe definition of `Nonempty type`, closed over `xs`
+  (`kernelAccepts`).
+
+A failure or a timeout of the synthesis is a reason. -/
+def noElementReason? (xs : Array Expr) (type : Expr) : MetaM (Option MessageData) := do
   try
     let cls ← mkAppM ``Nonempty #[type]
-    let some inst ← synthInstance? cls | return false
+    let some inst ← synthInstance? cls |
+      return some m!"Lean finds no instance of Nonempty or Inhabited for it"
     let inst ← instantiateMVars inst
-    for c in inst.getUsedConstants do
-      for a in ← collectAxioms c do
-        unless allowedAxioms.contains a do return false
-    return true
-  catch _ => return false
+    if inst.hasMVar then return some m!"its instance is not fully determined"
+    if let some m ← elementProblem? inst then return some m!"its instance is refused: {m}"
+    unless ← kernelAccepts xs cls inst do
+      return some m!"the kernel does not accept its instance as a safe definition"
+    return none
+  catch _ => return some m!"Lean finds no instance of Nonempty or Inhabited for it"
+
+/-- True if `type` has an element that PILean can check (`noElementReason?`). -/
+def hasElement (xs : Array Expr) (type : Expr) : MetaM Bool :=
+  return (← noElementReason? xs type).isNone
 
 /-- What makes the leading binders of the statement `type` a condition, if anything. The leading
-binders are the universal quantifiers and hypotheses in front of the statement. They are examined
-from the left, each in the context of the binders before it only:
+binders are the universal quantifiers and hypotheses in front of the statement, with reducible
+definitions at the head unfolded (`whnfR`). They are examined from the left, each in the context of
+the binders before it only:
 
 * A binder whose type is a proposition is a hypothesis, and it is refused.
-* Any other binder is a variable. Its type must have an element (`hasElement`), for every value of
-  the variables before it. Otherwise it is refused. An empty type such as `Empty` makes the
+* An instance binder (`[C a]`) whose class mentions a variable before it is a hypothesis about that
+  variable, and it is refused. `[Inhabited α]` for a variable type `α` assumes that `α` has an
+  element.
+* Any other binder is a variable. Its type must have an element (`noElementReason?`), for every
+  value of the variables before it. Otherwise it is refused. An empty type such as `Empty` makes the
   statement true for no value. A type with no instance is not known to have an element.
 
 When no binder is refused, the variables can all take a value together. Thus a conclusion that
 does not mention them holds without condition. -/
-partial def leadingBinderProblem? (type : Expr) : MetaM (Option MessageData) := do
-  match type.consumeMData with
-  | .forallE n d b bi =>
-    -- The binder's type is printed here, where the variables before it are in the context.
-    let ty := toString (← ppExpr d)
-    if ← isProp d then
-      let hyp := if n.hasMacroScopes then ty else s!"{n} : {ty}"
-      return some m!"it has the hypothesis {hyp}. A theorem with a hypothesis is linked with \
-        figure_links_under_hypotheses"
-    unless ← hasElement d do
-      return some m!"its variable {n.eraseMacroScopes} ranges over {ty}, which has no instance \
-        of Nonempty or Inhabited. An empty type makes the statement true for no value. Give the \
-        type an instance, or link the theorem with figure_links_under_hypotheses"
-    withLocalDecl n bi d fun x => leadingBinderProblem? (b.instantiate1 x)
-  | _ => return none
+partial def leadingBinderProblem? (type : Expr) : MetaM (Option MessageData) :=
+  go type #[]
+where
+  /-- The check of the binders of `type`, after the variables `xs`. -/
+  go (type : Expr) (xs : Array Expr) : MetaM (Option MessageData) := do
+    match ← whnfR type with
+    | .forallE n d b bi =>
+      -- The binder's type is printed here, where the variables before it are in the context.
+      let ty := toString (← ppExpr d)
+      let name := if n.hasMacroScopes then ty else s!"{n} : {ty}"
+      if ← isProp d then
+        let hyp := if bi.isInstImplicit then s!"[{name}]" else name
+        return some m!"it has the hypothesis {hyp} in front of its statement. Link a theorem with \
+          a hypothesis with figure_links_under_hypotheses"
+      if bi.isInstImplicit && d.hasFVar then
+        let what ← if d.isAppOfArity ``Inhabited 1 || d.isAppOfArity ``Nonempty 1 then
+            pure m!"assumes that {← ppExpr d.appArg!} has an element"
+          else pure m!"assumes something of a variable before it"
+        return some m!"it has the instance argument [{name}], which {what}: a hypothesis in \
+          front of its statement. Link a theorem with a hypothesis with \
+          figure_links_under_hypotheses"
+      if let some why ← noElementReason? xs d then
+        let what := if bi.isInstImplicit then m!"instance argument [{name}]" else
+          m!"variable {n.eraseMacroScopes}, which ranges over {ty},"
+        return some m!"its {what} is not known to have an element: {why}. An empty type makes \
+          the statement true for no value. Give the type an instance, or link the theorem with \
+          figure_links_under_hypotheses"
+      withLocalDecl n bi d fun x => go (b.instantiate1 x) (xs.push x)
+    | _ => return none
+
+/-- The modules that are `m` or import it, directly or not, among the modules of the environment.
+The declarations of any other module cannot mention a constant of `m`. -/
+def modulesUsing (env : Environment) (m : Name) : Std.HashSet Name := Id.run do
+  let mods := env.header.moduleNames.zip env.header.moduleData
+  let mut out : Std.HashSet Name := ({} : Std.HashSet Name).insert m
+  let mut changed := true
+  while changed do
+    changed := false
+    for (n, d) in mods do
+      if !out.contains n && d.imports.any (out.contains ·.module) then
+        out := out.insert n
+        changed := true
+  return out
+
+/-- The constants through which the value `v` reaches the constant `fig`, if it does: the path from
+a constant of `v` to `fig`, each constant used by the type or the value of the one before it. The
+walk follows every constant of the current module and of the modules that import the module of
+`fig` (`modulesUsing`). No other constant can lead to `fig`. Thus the result is none exactly when
+no definition, theorem or other declaration that `v` uses, directly or not, mentions `fig`. -/
+def valueReaches? (fig : Name) (v : Expr) : CoreM (Option (List Name)) := do
+  let env ← getEnv
+  let users := modulesUsing env (declModule env fig)
+  let follow := fun (c : Name) => match env.getModuleIdxFor? c with
+    | none => true
+    | some i => users.contains env.header.moduleNames[i.toNat]!
+  let mut parent : Std.HashMap Name (Option Name) := {}
+  let mut todo : Array Name := #[]
+  for c in v.getUsedConstants do
+    unless parent.contains c do
+      parent := parent.insert c none
+      todo := todo.push c
+  let mut i := 0
+  while h : i < todo.size do
+    let c := todo[i]
+    i := i + 1
+    if c == fig then
+      let mut path := [c]
+      let mut p := parent.getD c none
+      for _ in [0:todo.size] do
+        let some q := p | break
+        path := q :: path
+        p := parent.getD q none
+      return some path
+    unless follow c do continue
+    let some info := env.find? c | continue
+    let next := info.type.getUsedConstants ++
+      ((info.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[]
+    for d in next do
+      unless parent.contains d do
+        parent := parent.insert d (some c)
+        todo := todo.push d
+  return none
+
+/-- The reason that the picture of the figure `fig` may not be drawn from its value by a library,
+if there is one. The picture is drawn by the instance of the class `cls` that Lean finds for the
+figure's type: `ToOutputs` for a build, or a site's own class. The reason is that this instance
+uses a constant of the figure's own package (`packageRoot`). PILean does not check what such an
+instance draws, so it can draw another value than the figure's. -/
+def rendererProblem? (cls fig : Name) : MetaM (Option MessageData) := do
+  let env ← getEnv
+  let some info := env.find? fig | return some m!"{fig} is not declared"
+  let root := packageRoot env fig
+  let inst? ← try synthInstance? (← mkAppM cls #[info.type]) catch _ => pure none
+  let some inst := inst? | return some m!"Lean finds no instance of {cls} for it"
+  for c in (← instantiateMVars inst).getUsedConstants do
+    if packageRoot env c == root then
+      return some m!"it is drawn by {c}, which its own package declares. PILean does not check \
+        what such an instance draws"
+  return none
+
+/-- A path of constants (`valueReaches?`) as text: the names joined by arrows. -/
+def pathText (path : List Name) : String := " → ".intercalate (path.map (·.toString))
 
 /-- What prevents the theorem `thm` from being an unconditional equation of the figure `fig`, if
-anything. Its statement, as the rule reads it (`ruleStatement`), must satisfy two conditions:
+anything. Its statement, as the rule reads it (`ruleStatement`), must satisfy these conditions:
 
-* Its leading binders are no condition (`leadingBinderProblem?`): no hypothesis, and each variable
-  ranges over a type with an element.
-* One of its conjuncts under those binders states the figure (`statementPins`): `fig = t`, or
-  `∀ x₁ … xₙ, fig x₁ … xₙ = t`. The value `t` must not mention a variable of the statement, nor the
-  figure itself.
+* Its leading binders are no condition (`leadingBinderProblem?`): no hypothesis in front of the
+  statement, and each variable in front of it ranges over a type with an element.
+* One of its conjuncts under those binders states the figure (`statementPins`): `fig = t` or
+  `t = fig`, or `∀ x₁ … xₙ, fig x₁ … xₙ = t`. The value `t` must not mention a variable of the
+  statement.
+* The value `t` is not built from the figure: no constant that it uses, directly or through other
+  declarations, is `fig` (`valueReaches?`).
+* The picture of `fig` is drawn from the value that the kernel checked (`figureCodeProblem?`), by
+  an instance of `ToOutputs` that its own package does not declare (`rendererProblem?`).
 
 Then the theorem gives `fig = t` without condition. This check does not ask that `t` write out
 the definitions of the figure's own modules. `#assert_figures_pinned` checks that
@@ -346,8 +576,16 @@ def unconditionalProblem? (fig thm : Name) : MetaM (Option MessageData) := do
     return some m!"the statement of {thm} does not state {fig} as an equation. figure_links \
       needs an unconditional equation `{fig} = …` among the conjuncts of the statement. Link any \
       other theorem about {fig} with figure_links_under_hypotheses"
-  if v.getUsedConstants.contains fig then
-    return some m!"the equation of {fig} in {thm} mentions {fig} on its right side"
+  if let some path ← valueReaches? fig v then
+    let how := if path.length ≤ 1 then m!"that mentions {fig}" else
+      m!"built from {fig} through {pathText path}"
+    return some m!"the equation of {fig} in {thm} has a value {how}, so it holds whatever {fig} \
+      is. Link it with figure_links_under_hypotheses"
+  if let some m := figureCodeProblem? (← getEnv) fig then
+    return some m!"the picture of {fig} is not drawn from the value that the kernel checked: {m}"
+  if let some m ← rendererProblem? ``ToOutputs fig then
+    return some m!"the picture of {fig} is not drawn by a library from its value: {m}. Link the \
+      theorem with figure_links_under_hypotheses"
   return none
 
 /-! ### The link commands -/
@@ -451,7 +689,8 @@ if there is one. The statement determines it when these conditions hold:
 * it pins in turn every constant that `t` mentions that is declared in a local module (`isLocal`)
   and is a value (`needsPin`)
 * it pins every such constant that their values mention, and so on
-* no pin mentions the constant that it pins, or leads back to it
+* no pin mentions the constant that it pins, or leads back to it, and no pin's value is built
+  from the constant that it pins, through any declaration (`valueReaches?`)
 * its leading binders are no condition (`leadingBinderProblem?`): no hypothesis, and each variable
   ranges over a type with an element. Thus each pin holds without condition.
 
@@ -479,6 +718,9 @@ def figurePinProblem? (isLocal : Name → Bool) (fig thm : Name) : MetaM (Option
       return some m!"the statement of {thm} does not pin {c}{via}: it should state \
         `{c} = …` (or `∀ x, {c} x = …`) with a value that uses no other definition of these \
         modules unless that is pinned too"
+    if let some via ← valueReaches? c v then
+      return some m!"the pin of {c} in {thm} has a value built from {c} itself \
+        (through {pathText via})"
     for d in v.getUsedConstants do
       if !isLocal (declModule env d) || !(← needsPin d) then continue
       if d == c || path.contains d then
@@ -618,6 +860,10 @@ def sortedFigures (env : Environment) : Array FigureRecord :=
     | some p => if p.module == r.module && p.decl == r.decl then out else out.push r
     | none => out.push r
 
+/-- The name of the theorem `t` as a standing records it: its full name, or for a private theorem
+the name that its declaration gives it (`privateToUserName?`). -/
+def theoremName (t : Name) : String := ((privateToUserName? t).getD t).toString
+
 /-- The standing of a registered figure in the current environment:
 
 * `linked`, with the theorems that `figure_links` linked to it and that pass
@@ -626,20 +872,25 @@ def sortedFigures (env : Environment) : Array FigureRecord :=
   that pass `figureTheoremProblem?` again now, if there are some
 * otherwise an illustration, marked as the record says.
 
-The theorems are in the order of the links, each once. -/
+The theorems are in the order of the links, each once, by `theoremName`. -/
 def figureStanding (r : FigureRecord) : MetaM Standing := do
   let env ← getEnv
   let mut ok : Array String := #[]
   for t in figureTheorems env r.decl do
     if (← figureTheoremProblem? r.decl t).isNone && (← unconditionalProblem? r.decl t).isNone &&
-        !ok.contains t.toString then
-      ok := ok.push t.toString
+        !ok.contains (theoremName t) then
+      ok := ok.push (theoremName t)
   unless ok.isEmpty do return .linked ok
   let mut weak : Array String := #[]
   for t in conditionalTheorems env r.decl do
-    if (← figureTheoremProblem? r.decl t).isNone && !weak.contains t.toString then
-      weak := weak.push t.toString
+    if (← figureTheoremProblem? r.decl t).isNone && !weak.contains (theoremName t) then
+      weak := weak.push (theoremName t)
   return if weak.isEmpty then .illustration r.illustration else .conditional weak
+
+/-- The theorem linked to the figure `fig`, by either command, whose name a standing records as
+`t` (`theoremName`), if there is one. -/
+def linkedTheoremNamed? (env : Environment) (fig : Name) (t : String) : Option Name :=
+  (figureTheorems env fig ++ conditionalTheorems env fig).find? (theoremName · == t)
 
 /-- The term that builds the standing `s`. -/
 def quoteStanding (s : Standing) : TermElabM Term :=
@@ -665,6 +916,9 @@ def elabFigures : TermElab := fun _ expected? => do
   unless (pendingExt.getState env).isEmpty do
     throwError "figures%: the declaration {(pendingExt.getState env)[0]!} has no source position"
   let entries ← (sortedFigures env).mapM fun r => do
+    if let some m := figureCodeProblem? env r.decl then
+      throwError "figures%: the picture of {r.decl} is not drawn from the value that the kernel \
+        checked: {m}"
     let outputs := mkCIdent ``ToOutputs.outputs
     let standing ← quoteStanding (← figureStanding r)
     `(PILean.Trust.FigureEntry.mk
