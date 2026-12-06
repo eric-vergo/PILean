@@ -84,18 +84,31 @@ def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
     s.motion == m.motion && s.olderFormat == m.olderFormat
 
 /-- What a line of `pilean-verify` adds after the path of a file that agrees with its manifest. It
-is the standing that the file records, as the readers take it: ` [recorded: linked to T₁, T₂]`,
-with the names separated by a comma and a space, ` [recorded: conditional, linked by the author to
-T₁]`, or ` [recorded: illustration]`. For a manifest of an older format, `recorded` is followed by
-`in an older format`, and its standing `linked` reads as `conditional` (`readStanding`). It is
-nothing for a file that records none. It repeats what the file and the manifest say.
+is the standing that the file records, as the readers take it, with the names separated by a comma
+and a space:
+
+* ` [recorded: linked to T₁, T₂]`
+* ` [recorded: partial, a partial statement linked by the author: T₁]`
+* ` [recorded: conditional, a theorem under hypotheses linked by the author: T₁]`
+* ` [recorded in an older format: unchecked, linked by the author and not checked under the
+  present rules: T₁]`, for a manifest of an older format, whose standings `linked` and
+  `conditional` read as `unchecked` (`readStanding`)
+* ` [recorded: illustration]`.
+
+It is nothing for a file that records none. It repeats what the file and the manifest say.
 `pilean-verify` checks no theorem. -/
 def recordedStanding (m : ManifestEntry) : String :=
   let key := if m.olderFormat then "recorded in an older format" else "recorded"
   match m.standing, m.theorems with
   | some "linked", some ts => s!" [{key}: linked to {", ".intercalate ts.toList}]"
+  | some "partial", some ts =>
+    s!" [{key}: partial, a partial statement linked by the author: {", ".intercalate ts.toList}]"
   | some "conditional", some ts =>
-    s!" [{key}: conditional, linked by the author to {", ".intercalate ts.toList}]"
+    s!" [{key}: conditional, a theorem under hypotheses linked by the author: \
+      {", ".intercalate ts.toList}]"
+  | some "unchecked", some ts =>
+    s!" [{key}: unchecked, linked by the author and not checked under the present rules: \
+      {", ".intercalate ts.toList}]"
   | some w, _ => s!" [{key}: {w}]"
   | none, _ => ""
 

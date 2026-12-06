@@ -88,7 +88,7 @@ line: 6
 column: 0
 version: 0.1.0
 fingerprint: <64 hexadecimal digits>
-record: pilean-record-2
+record: pilean-record-3
 standing: illustration
 $ lake exe pilean-verify figures
 ok: Quick/fig.pdf [recorded: illustration]
@@ -102,8 +102,9 @@ the repository and the commit only when the build is given them
 `lake exe pilean-build --repo URL --commit SHA` for a project's driver). The standing tells what
 was proved. This plot samples a floating-point function, so no theorem is linked to it, and its
 standing is `illustration`. A figure linked to an unconditional equation by `figure_links`
-records `standing: linked` and the theorem's name. A figure linked by
-`figure_links_under_hypotheses` records the weaker `standing: conditional`
+records `standing: linked` and the theorem's name. `figure_links_weak` links any other proved
+theorem that names the figure, and the check gives it a weaker standing: `standing: partial` when
+nothing is in front of its statement, `standing: conditional` when a hypothesis is
 ([`docs/TRUST.md`](docs/TRUST.md), "Standing").
 
 The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page

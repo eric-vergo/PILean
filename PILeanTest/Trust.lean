@@ -321,7 +321,7 @@ def readerChecks : Array (String × Bool) :=
         (okOr (withSource png awkward) ByteArray.empty) with
       | .ok ls => ls == #["module: M", "decl: a\"b<c>&d'e\\tf", "file: dir/f&g.lean",
           "line: 1", "column: 0", "repo: javascript:alert(1)", "version: 1",
-          "record: pilean-record-2"]
+          "record: pilean-record-3"]
       | .error _ => false),
     ("info: a file without a source is an error", !isOk (infoLines png))]
 
