@@ -19,10 +19,12 @@ link to it. From top to bottom it shows:
    download, with its size (folded in a `details` element above `foldFilesAbove` files);
 2. its number and caption, and every place the document shows it;
 3. its *standing* (`PILean.Trust.Standing`), as `site_figures%` derived it from the environment
-   of the site's generator: "Linked theorem: T" with each theorem's statement as Lean, the axioms
-   it rests on and what PILean checked of it (`linkCheckedText`), then what a linked theorem does
-   and does not cover (`theoremScopeText`, `theoremLinkText`; all three sentences of
-   `docs/TRUST.md`); or "Illustration: no theorem is linked to it";
+   of the site's generator (`standingWords`): "Linked theorem, an unconditional equation of the
+   figure: T", or the weaker "Theorem under hypotheses, linked by the author: T", with each
+   theorem's statement as Lean, the axioms it rests on and what PILean checked of it
+   (`linkCheckedText`, `conditionalCheckedText`), then what a linked theorem does and does not
+   cover (`theoremScopeText`, `theoremLinkText`; the sentences of `docs/TRUST.md`); or
+   "Illustration: no theorem is linked to it";
 4. for a motion (`motionSection`): what the animation is, the table of its steps and its key
    stills with their captions, in a grid whose columns follow the stills' widths;
 5. the code: the figure's declaration in full, then the declarations of the project that its
@@ -54,11 +56,19 @@ open SubVerso.Highlighting
 
 /-! ### Words -/
 
-/-- What PILean checked of the theorem `t` linked to a figure, and what it did not, in the words
-of `docs/TRUST.md` ("Standing", with `T` for the theorem). -/
+/-- What PILean checked of the theorem `t` linked to a figure by `figure_links`, and what it did
+not, in the words of `docs/TRUST.md` ("Standing", with `T` for the theorem). -/
 def linkCheckedText (t : String) : String :=
-  s!"PILean checked that {t} is proved from the standard axioms and that its statement names \
-    this figure; it did not check what {t} says."
+  s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis. Each leading \
+    variable of {t} ranges over a type with an element. {t} states this figure as an equation, \
+    figure = value. PILean did not check the rest of {t}."
+
+/-- What PILean checked of the theorem `t` linked to a figure by `figure_links_under_hypotheses`,
+and what it did not, in the words of `docs/TRUST.md` ("Standing", with `T` for the theorem). -/
+def conditionalCheckedText (t : String) : String :=
+  s!"PILean checked only that {t} has a proof from the standard axioms and that {t} names this \
+    figure. {t} can have hypotheses, and they can be false. Then {t} says nothing about the \
+    figure. This standing is weaker than a linked theorem."
 
 /-- What a theorem linked to a figure covers, in the words of `docs/TRUST.md` ("Standing"). -/
 def theoremScopeText : String :=
@@ -358,10 +368,9 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     el "h2" "pilean-page-h" (txt "Where it is shown"), uses])
   -- standing
   let data := site.pages[decl]?
-  let standing ← match fig.standing with
-    | .linked ts => do
+  let theoremsSection := fun (ts : Array String) (checkedText : String → String) => do
       let thms ← ts.mapM fun t => do
-        let checked := el "p" "pilean-standing-checked" (txt (linkCheckedText t))
+        let checked := el "p" "pilean-standing-checked" (txt (checkedText t))
         match data.bind (·.theorems.find? (·.decl.name == t)) with
         | some ti =>
           let axioms := if ti.axioms.isEmpty then "Axioms: none."
@@ -372,7 +381,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         | Option.none => pure (.seq #[el "p" "pilean-figure-missing"
             (txt s!"{t}: no statement recorded."), checked])
       let names := .seq <| (ts.map fun t => s.decl t).toList.intersperse (txt ", ") |>.toArray
-      pure <| el "section" "pilean-page-standing pilean-standing-linked" (.seq #[
+      pure <| el "section" s!"pilean-page-standing pilean-standing-{fig.standing.word}" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
         el "p" "pilean-standing-words" (.seq #[txt (standingWords fig.standing), txt " ", names]),
         .seq thms,
@@ -381,6 +390,9 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         el "p" "pilean-standing-scope" (txt theoremScopeText),
         el "p" "pilean-standing-scope" (txt theoremLinkText)])
         #[("id", s!"{idBase}-standing")]
+  let standing ← match fig.standing with
+    | .linked ts => theoremsSection ts linkCheckedText
+    | .conditional ts => theoremsSection ts conditionalCheckedText
     | .illustration marked =>
       pure <| el "section" "pilean-page-standing pilean-standing-illustration" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),

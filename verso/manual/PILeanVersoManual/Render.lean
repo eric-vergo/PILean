@@ -18,8 +18,8 @@ folder as it checks one made by `pilean-build`. Every SVG output must be inert
 every picture a page puts inline (`Output.inline`, every frame of an explorer, `Output.frames`).
 What a document asks of a figure (`FigureUse`: inline, or as an explorer) is checked against what
 the figure has, a theorem a caption names (`links :=`) must be one of the figure's standing
-(`FigureEntry.standing`: linked by `figure_links` and checked again where `site_figures%` was
-elaborated), and the inline SVG of one figure, counted once over everything the pages put
+(`FigureEntry.standing`: linked by `figure_links` or `figure_links_under_hypotheses` and checked
+again where `site_figures%` was elaborated), and the inline SVG of one figure, counted once over everything the pages put
 inline for it, may not pass `SiteOptions.inlineLimit` bytes. A motion (`PILean.Plane.Motion`,
 `PILean.Plane.MotionPanels`) is always shown inline: its moving picture, and that of its narrow
 rendition, are read from the animated SVG's output (`Output.motionPage`) only once that output has
@@ -281,8 +281,9 @@ def provesProblem? (n : String) (s : Standing) (thm : String) : Option String :=
   if s.theorems.contains thm then none
   else some s!"{n}: its caption names the theorem {thm}, which is not linked to it: the \
     figure's standing is {s.word}{if s.theorems.isEmpty then "" else
-      " to " ++ " ".intercalate s.theorems.toList}; add `figure_links {n} {thm}` after the \
-    theorem (in a module the generator imports), or remove `links :=`"
+      " to " ++ " ".intercalate s.theorems.toList}; add `figure_links {n} {thm}` (or \
+    `figure_links_under_hypotheses {n} {thm}` for a theorem under hypotheses) after the theorem \
+    (in a module the generator imports), or remove `links :=`"
 
 /-- Renders the figures `used` (repeated names count once) from the table `entries`, with all
 the messages (one per line) if a name has no entry, a figure cannot be rendered (then only

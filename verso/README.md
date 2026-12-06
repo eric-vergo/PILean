@@ -37,9 +37,10 @@ theorem divisorGraph_spec : ... divisorGraph ... := ...
 figure_links divisorGraph divisorGraph_spec
 ```
 
-`figure_links` links the theorem to the figure (PILean's `docs/TRUST.md`, "Standing"); a caption
-that names a theorem with `links :=` (or `proves :=`, the same option) needs that link, or the
-site's build fails.
+`figure_links` links the theorem to the figure, as an unconditional equation of it (PILean's
+`docs/TRUST.md`, "Standing"). `figure_links_under_hypotheses` links a theorem that can have
+hypotheses, with a weaker standing. A caption that names a theorem with `links :=` (or
+`proves :=`, the same option) needs one of these links, or the site's build fails.
 
 In a Blueprint chapter (after `import PILeanVerso` and `open PILeanVerso`):
 
@@ -226,13 +227,15 @@ target, which on a figure's page leaves the title in view as well). The page's o
    where it is used. Then every file of the figure, to download, with its size in bytes.
 2. Its number, its caption, and a link to every place the document shows it.
 3. **Standing**, as `site_figures%` derived it with PILean's `figureStanding`, which checks each
-   `figure_links` link again by its rule in the generator's environment: "Linked theorem: T",
-   with each theorem's statement as Lean (from its source, highlighted; Lean's printing of it
-   when the source is not available), the axioms it rests on, the sentence of `docs/TRUST.md` on
-   what PILean checked of T and what it did not, and two sentences on what a linked theorem does
-   and does not cover; or "Illustration: no theorem is linked to it", with whether the
-   declaration marks it as one
-   (`@[figure illustration]`).
+   link again by its rule in the generator's environment. A figure linked by `figure_links` has
+   "Linked theorem, an unconditional equation of the figure: T". A figure linked only by
+   `figure_links_under_hypotheses` has the weaker "Theorem under hypotheses, linked by the
+   author: T", in a section with a dashed rule and words in italics. Each comes with each
+   theorem's statement as Lean (from its source, highlighted; Lean's printing of it when the
+   source is not available), the axioms it rests on, the sentences of `docs/TRUST.md` on what
+   PILean checked of T and what it did not, and two sentences on what a linked theorem does and
+   does not cover. An illustration has "Illustration: no theorem is linked to it", with whether
+   the declaration marks it as one (`@[figure illustration]`).
 4. **Code**, after everything about the picture (for a motion, after its animation's section):
    the figure's declaration in full; then the declarations of the project that its value
    and its theorems' statements use, and those that these use, to depth 2, nearest first, at
@@ -280,7 +283,9 @@ the script it uses where it is shown, and the code the hovers of the genre's Lea
   figure's constant occurs in the statement once its `let`s and beta-redexes are reduced; a
   statement about a definition the figure is built from is refused). The rule is about names:
   the link under the caption is a pointer to a statement to read, not a certificate that the
-  picture is correct. `format` and `width` are valid.
+  picture is correct. The key in front of the theorem follows the figure's standing: "Linked
+  theorem, an unconditional equation" or, in italics, "Theorem under hypotheses, linked by the
+  author". `format` and `width` are valid.
 * When the site is generated: every figure the document uses is rendered with PILean
   (`pilean-build`'s rendering, file names and manifest), every SVG must be inert
   (`PILean.Svg.inertProblem?`: no script, no event handler, nothing loaded from elsewhere), so

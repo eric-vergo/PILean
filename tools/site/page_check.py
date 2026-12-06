@@ -14,11 +14,15 @@ element with `data-pilean-page`), and each page must agree with the manifest:
 * the files it offers for download are the figure's files, with the manifest's size and SHA-256;
 * the standing it states (`data-pilean-standing`, `data-pilean-theorems`) is the standing every
   file of the figure records in the manifest (`standing`, `theorems`);
-* its words follow the standing: "Linked theorem" and a section with each theorem's statement
-  for a linked figure, each followed by "PILean checked that T is proved from the standard axioms
-  and that its statement names this figure; it did not check what T says.";
-  "Illustration: no theorem is linked to it" and no "Linked theorem" for an illustration; and no
-  page says "Tied to its object" or "proved by";
+* its words follow the standing. A linked figure (`figure_links`) has "Linked theorem, an
+  unconditional equation of the figure" and a section with each theorem's statement, each
+  followed by what PILean checked of it ("PILean checked that T has a proof from the standard
+  axioms and no hypothesis. …"). A conditional figure (`figure_links_under_hypotheses`) has
+  "Theorem under hypotheses, linked by the author" (or "Theorems …") and no "Linked theorem" and
+  no "unconditional equation", and the same section with "PILean checked only that T has a proof
+  from the standard axioms and that T names this figure. …" after each statement. An
+  illustration has "Illustration: no theorem is linked to it" and neither of those words. No page
+  says "Tied to its object" or "proved by";
 * every verdict of `pilean-verify` it shows is `ok`;
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
@@ -156,24 +160,38 @@ def main(site, figs=None):
                 problems.append(f"{where}: states {standing} {theorems!r}, {e['path']} records "
                                 f"{e.get('standing')} {e.get('theorems')!r}")
         text = " ".join(" ".join(p.text).split())
-        linked = "Linked theorem" in text
+        linked = ("Linked theorem, an unconditional equation of the figure" in text or
+                  "Linked theorems, unconditional equations of the figure" in text)
+        conditional = ("Theorem under hypotheses, linked by the author" in text or
+                       "Theorems under hypotheses, linked by the author" in text)
         if "Tied to its object" in text or "proved by" in text.lower():
             problems.append(f"{where}: says that the figure is tied to its object or proved")
-        if standing == "linked":
-            if not linked:
+        if standing in ("linked", "conditional"):
+            if standing == "linked" and (not linked or conditional):
                 problems.append(f"{where}: linked, but does not say so")
+            if standing == "conditional" and (not conditional or "Linked theorem" in text or
+                                              "unconditional equation" in text):
+                problems.append(f"{where}: conditional, but does not say so, or says more")
             if " ".join(p.decls) != theorems:
                 problems.append(f"{where}: the statements shown are of {p.decls}, not {theorems!r}")
             # the statements shown, by name (a name in guillemets may hold a space)
             for t in p.decls:
-                said = (f"PILean checked that {t} is proved from the standard axioms and that its "
-                        f"statement names this figure; it did not check what {t} says.")
+                if standing == "linked":
+                    said = (f"PILean checked that {t} has a proof from the standard axioms and no "
+                            f"hypothesis. Each leading variable of {t} ranges over a type with an "
+                            f"element. {t} states this figure as an equation, figure = value. "
+                            f"PILean did not check the rest of {t}.")
+                else:
+                    said = (f"PILean checked only that {t} has a proof from the standard axioms "
+                            f"and that {t} names this figure. {t} can have hypotheses, and they "
+                            f"can be false. Then {t} says nothing about the figure. This standing "
+                            f"is weaker than a linked theorem.")
                 if said not in text:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
         else:
             if p.decls:
                 problems.append(f"{where}: an illustration with theorem statements")
-            if linked:
+            if linked or conditional or "Linked theorem" in text:
                 problems.append(f"{where}: an illustration that names a linked theorem")
             if "Illustration: no theorem is linked to it" not in text:
                 problems.append(f"{where}: an illustration that does not say so")

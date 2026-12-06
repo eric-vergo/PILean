@@ -489,8 +489,9 @@ def figure_page_checks(c, browser, base, shots):
     goto(page, base + "Figures/Example.cubicPlot/")
     text = " ".join(page.locator(".pilean-page-standing").inner_text().split())
     c.check("a linked figure's page names its linked theorem and shows the statement",
-            "Linked theorem: Example.cubicPlot_spec" in text and
-            "it did not check what Example.cubicPlot_spec says." in text and
+            "Linked theorem, an unconditional equation of the figure: Example.cubicPlot_spec"
+            in text and
+            "PILean did not check the rest of Example.cubicPlot_spec." in text and
             "cubicPlot.panels" in text.replace(" ", ""), text[:200])
     goto(page, base + "Figures/Example.sketch/")
     text = page.locator(".pilean-figure-page").inner_text()

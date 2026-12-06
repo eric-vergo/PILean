@@ -669,14 +669,26 @@ def declLinkHtml (s : DeclStyle) (l : Links) (n : String) (here : Option String 
     else pure html%{<a class="pilean-site-link" href={h}>{s.decl n}</a>}
 
 open Verso.Output.Html in
+/-- The key of the theorem in a figure's source line, by the figure's standing in the site's
+render (`standing`): the standing `linked` and the weaker standing `conditional` have different
+words and classes. Without a render, the key names a linked theorem and no more. -/
+def theoremKey (standing : Option Standing) : String × String :=
+  match standing with
+  | some (.linked _) => ("Linked theorem, an unconditional equation", "pilean-source-linked")
+  | some (.conditional _) =>
+    ("Theorem under hypotheses, linked by the author", "pilean-source-conditional")
+  | _ => ("Linked theorem", "pilean-source-linked")
+
+open Verso.Output.Html in
 /-- The source line under a figure's caption; the figure's own declaration gets no link to the
-figure itself (`here`). -/
+figure itself (`here`). The key of the theorem follows the figure's `standing` (`theoremKey`). -/
 def sourceLineWith (s : DeclStyle) (l : Links) (st : TraverseState) (p : Placed) (fp : String)
-    (here : Option String := none) : IO Html := do
+    (here : Option String := none) (standing : Option Standing := none) : IO Html := do
   let d := p.data
+  let (key, keyCls) := theoremKey standing
   let thm : Html ← match d.proves with
     | some t => pure html%{<span class="pilean-source-item">
-        <span class="pilean-source-key">{"Linked theorem"}</span>{← declLinkHtml s l t.name}
+        <span class={s!"pilean-source-key {keyCls}"}>{key}</span>{← declLinkHtml s l t.name}
         {s.place t p.theoremHref}</span>}
     | none => pure .empty
   let src : DeclRef := { name := d.decl, module := d.module, file := d.file, line := d.line }
@@ -904,6 +916,7 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
   let cls := if d.explorer then cls ++ " pilean-figure-explorer" else cls
   let role := if d.explorer then #[("role", "group"), ("aria-labelledby", capId)] else #[]
   let source ← sourceLineWith s l st p (shownFingerprint p) (here := placedLink? st p)
+    (standing := (site.bind fun x => x.figures[d.decl]?).map (·.standing))
   let isMotion := (site.bind fun x => x.figures[d.decl]?).any fun f => (motionOf? f.files).isSome
   let cls := if isMotion then cls ++ " pilean-figure-has-motion" else cls
   let note : Html := if isMotion then
@@ -922,11 +935,15 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
 
 /-! ### The figures page and references -/
 
-/-- The words of a figure's standing, as its page and the figures page say them first. -/
+/-- The words of a figure's standing, as its page and the figures page say them first. The
+standing `linked` (`figure_links`) and the weaker standing `conditional`
+(`figure_links_under_hypotheses`) have different words. -/
 def standingWords (s : Standing) : String :=
   match s with
-  | .linked #[_] => "Linked theorem:"
-  | .linked _ => "Linked theorems:"
+  | .linked #[_] => "Linked theorem, an unconditional equation of the figure:"
+  | .linked _ => "Linked theorems, unconditional equations of the figure:"
+  | .conditional #[_] => "Theorem under hypotheses, linked by the author:"
+  | .conditional _ => "Theorems under hypotheses, linked by the author:"
   | .illustration _ => "Illustration: no theorem is linked to it"
 
 open Verso.Output.Html in

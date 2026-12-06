@@ -176,7 +176,7 @@ check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/n
 tamper_page Example.sketch 'Illustration: no theorem' 'Linked theorem: X. Illustration: no theorem'
 desc="the page check refuses an illustration's page that names a linked theorem"
 check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
-tamper_page Example.cubicPlot 'it did not check what' 'it checked what'
+tamper_page Example.cubicPlot 'PILean did not check the rest of' 'PILean checked the rest of'
 desc="the page check refuses a linked figure's page without what PILean did not check"
 check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
 tamper_page Example.cubicPlot 'data-verdict="ok"' 'data-verdict="changed"'
@@ -391,6 +391,21 @@ check bash -c "cd ../manual && ./.lake/build/bin/pilean-verso-manual-example \
   --output '$scratch/manual' >/dev/null 2>&1"
 desc="in the Manual adapter's example, every link of the site reaches its target"
 check "$links" "$scratch/manual/html-multi" --all
+desc="in the Manual adapter's example, every figure's page agrees with the manifest (page_check.py)"
+check python3 -I "$site_checks"/page_check.py "$scratch/manual/html-multi"
+rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
+python3 -I - "$scratch/page/Figures/ManualExample.vacuousOr/index.html" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+old = "Theorem under hypotheses, linked by the author"
+assert old in s
+open(p, "w", encoding="utf-8").write(
+    s.replace(old, "Linked theorem, an unconditional equation of the figure", 1))
+PY
+desc="the page check refuses a conditional figure's page worded as a linked theorem"
+check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
+rm -rf "$scratch/page"
 desc="built in GitHub Actions, the figures' pages link the run"
 check bash -c "GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=77 \
   '$gen' --output '$scratch/ci' ${flags[*]} >/dev/null 2>&1 &&
