@@ -57,13 +57,13 @@ change to the code that broke it would be caught.
 `figure_links` checks that the theorem is an unconditional equation of the figure: no hypothesis
 in front of the statement, variables in front of it over types with a checked element only, and a
 conjunct `fig = t` whose value is not built from the figure (`docs/TRUST.md`, "The unconditional
-equation"). It also checks that the statement writes out each definition of the figure's own
-package that `t` uses, the package being the root of the module's name. The gallery's and the
-examples' theorems do this for every module a package names, and a check makes sure of it. Each one begins with the figure written
-out, `fig = …`, followed by every definition of the gallery's own
-modules that the written-out figure uses, `c = …` or `∀ x, c x = …`, then every definition those
-use, and so on, until what is left are definitions of the libraries (PILean, LeAnTeX, Mathlib, Lean).
-`#assert_figures_pinned A B …` (`PILean/Trust/Attr.lean`, `figurePinProblem?`) checks this for
+equation"). It also checks that the statement writes out each definition outside the trusted
+libraries that `t` uses (`docs/TRUST.md`, "The trust boundary"). The trusted libraries are Lean's
+own, PILean's, and those that the link names in a clause `trusting`. Trust is decided by a module's
+Lake package, not by its name. The gallery's and the examples' theorems begin with the figure
+written out, `fig = …`. Then they state every definition that the written-out figure uses outside
+the trusted libraries, `c = …` or `∀ x, c x = …`, then every definition those use, and so on. What
+is left are definitions of Lean's and PILean's libraries. `#assert_figures_pinned A B …` (`PILean/Trust/Attr.lean`, `figurePinProblem?`) checks this for
 every theorem linked to a figure declared in a module whose name starts with `A`, `B`, …: it
 walks the links that `figure_links` made, not a list of names. It fails if the statement has a
 hypothesis or a variable over a type with no element in front of it (`leadingBinderProblem?`, the
@@ -104,14 +104,14 @@ not proved.
 
 What it does not guarantee: that the statement says what its reader expects; the equations tie the
 statement to the figure, and the other conjuncts say what the figure means, which is still the
-reader's to judge. The check sorts definitions by module: a definition of a module outside the
-named prefixes counts as library code. A recursive definition cannot be written out by an
+reader's to judge. The check sorts definitions by the Lake package of their module: a definition is
+library code only in a trusted library. The prefixes `A`, `B`, … only select the figures. A recursive definition cannot be written out by an
 equation that mentions it, so the gallery gives such definitions in a closed form proved equal
 to them (the logarithm's and the arctangent's partial sums as finite sums, the integer square
 root's bisection as an iteration, the harmonic numbers as Mathlib's `harmonic`, the triangular
-numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links`
-requires the definitions of the figure's own package to be written out; `#assert_figures_pinned`
-does it for every module a project names, which can be more than one package. Figures of
+numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links` and
+`#assert_figures_pinned` both require the definitions outside the trusted libraries to be written
+out. Figures of
 `PILeanTest/Standing.lean` and three of the Verso manual example are linked to weak statements on
 purpose, to show what a link does not say. The modules `PILeanTest.Standing` and
 `PILeanTest.StandingRules` are left out of the check. The weak statements of both are linked with

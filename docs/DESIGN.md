@@ -922,11 +922,19 @@ compared with the object. The choices:
   differ from its value gets no link at all, since no label would be true of the picture. The
   standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
   `SourceData` that the Verso adapters use stay as they are.
-* **Formats.** The standing `partial` needed a new record and manifest format
-  (`pilean-record-3`, `pilean-manifest-6`): the earlier formats' `conditional` covered both weaker
-  classes, and their `linked` allowed a value that is only the name of another definition. A
-  reader takes their theorem standings as `unchecked`, a fourth word that only readers give, so
-  that an old file is never shown with a label whose check did not run.
+* **Formats.** The standing `partial` and the trusted libraries needed a new record and manifest
+  format (`pilean-record-4`, `pilean-manifest-7`): the earlier formats' `conditional` covered both
+  weaker classes, their `linked` allowed a value that is only the name of another definition, and
+  they did not name the libraries that PILean trusted. A reader takes their theorem standings as
+  `unchecked`, a fourth word that only readers give, so that an old file is never shown with a
+  label whose check did not run.
+* **The trust boundary.** A label stands beside a picture, so the code that draws the picture is
+  part of what it claims. The first rule trusted every module outside the figure's root, so a
+  helper in a second root of the author's own package, or an instance of the site, counted as
+  library code. Now only Lean's own libraries and PILean's library are trusted, decided by the
+  Lake package recorded in each `.olean` file, plus roots that a link names. The page names those
+  roots, so the reader sees what PILean did not check. Names alone cannot decide trust, since any
+  package can name a module `PILean.X`.
 
 ## PDF
 

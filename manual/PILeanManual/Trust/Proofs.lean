@@ -173,7 +173,8 @@ gets a class only when these conditions are true:
 * It depends on no `sorry`, and on no axiom other than `propext`, `Classical.choice` and
   `Quot.sound`.
 * Its statement names the figure itself.
-* The picture of the figure is drawn from its value ({name}`PILean.Trust.pictureProblem?`).
+* The picture of the figure is drawn from its value by a trusted library
+  ({name}`PILean.Trust.pictureProblem?`, {ref "proofs-trust"}[The Trust Boundary]).
 
 PILean then gives the first class that applies:
 
@@ -181,18 +182,28 @@ PILean then gives the first class that applies:
    ({ref "proofs-unconditional"}[The Unconditional Equation]). A page shows "Linked theorem, an
    unconditional equation of the figure".
 2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
-   cannot show to have an element. PILean unfolds each definition at the head of the statement
-   first. A page shows "Theorem under hypotheses, linked by the author".
-3. *partial*: all other theorems. Nothing is in front of the statement, but the statement is not
-   an unconditional equation of the figure. A page shows "Partial statement about the figure,
-   linked by the author".
+   cannot show to have an element. PILean reduces the head of the statement first. The same is
+   true when each part of the statement that names the figure has a hypothesis in it
+   ({name}`PILean.Trust.conditionProblem?`). A page shows "Theorem under hypotheses, linked by the
+   author".
+3. *partial*: all other theorems. Nothing is in front of the statement, and one part names the
+   figure without a hypothesis in it. But the statement is not an unconditional equation of the
+   figure. A page shows "Partial statement about the figure, linked by the author".
 
 The hypotheses of a conditional theorem can be false. Then the theorem says nothing about the
-figure. PILean does not examine what a partial statement says about the figure. The pages show
-the two weaker classes in a different style.
+figure. PILean does not examine what a partial statement says about the figure. A partial
+statement can be trivially true. The pages show the two weaker classes in a different style.
+
+The parts of a statement are its conjuncts and the fields of a structure of propositions. A
+hypothesis is an implication, or a variable over a type without a known element. PILean looks for
+one at all depths of a part: also inside `∨`, `↔`, `∃`, a negation and an equation. A negation
+`¬ p` is not a hypothesis. Thus `True ∧ ∀ n : Nat, n < 0 → fig = lie` is conditional, and
+`True ∨ fig = fig` is partial. PILean does not look into the constructors of an inductive
+proposition with indices or of a recursive one.
 
 `figure_links fig thm` is an error, so the module does not build, unless the class is linked. Its
-message gives the class that the other command gives. `figure_links_weak fig thm` is an error
+message gives the class that the other command gives. Both commands accept the clause
+`trusting A, B` after the theorem ({ref "proofs-trust"}[The Trust Boundary]). `figure_links_weak fig thm` is an error
 only when the theorem gets no class. `figure_links_under_hypotheses` is another name for
 `figure_links_weak`.
 
@@ -202,7 +213,10 @@ conditional. Its page shows the theorems of that class only.
 `@[figure]` refuses a declaration whose picture is not drawn from the value that the kernel
 checked ({name}`PILean.Trust.figureCodeProblem?`). This is so when the declaration is unsafe,
 partial or opaque, or has `@[implemented_by]` or `@[extern]`. It is also so when its value uses
-such a constant of its own package.
+such a constant of its own Lake package. `@[figure]` also refuses a `noncomputable` declaration.
+PILean accepts the constructor index `ctorIdx` that Lean makes for a type, which derived `BEq`,
+`DecidableEq` and `Ord` use ({name}`PILean.Trust.isLeanCtorIdx`). It refuses a `partial def` that
+a derive handler makes, and it tells you to write that instance by structural recursion.
 
 `figure_proves` is another name for `figure_links`.
 
@@ -276,14 +290,17 @@ tag := "proofs-unconditional"
    follows each constant of `t` through the definitions that use the module of the figure. The
    figure must not be among them. Thus the rule refuses `fig = fig`. It also refuses
    `fig = alias` when `alias` is defined as `fig`, and a structure of the fields of `fig`.
-5. The picture is drawn from the value that the kernel checked, as `@[figure]` requires. It is
-   drawn by an instance of `ToOutputs` that the package of the figure does not declare
-   ({name}`PILean.Trust.rendererProblem?`). PILean does not check what such an instance draws.
+5. The picture is drawn from the value that the kernel checked, by a trusted library
+   ({ref "proofs-trust"}[The Trust Boundary]). PILean walks all the code outside the trusted
+   libraries that the value uses. The instance of `ToOutputs` must come from a trusted library
+   ({name}`PILean.Trust.rendererProblem?`). PILean does not check what another instance draws.
    Thus no command links a theorem to such a figure.
 6. The statement writes out the value ({name}`PILean.Trust.figurePinProblem?`). For each
-   definition of the package of the figure that `t` uses, the statement also gives its value.
-   The package is the first part of the module name. Thus `f39b = f39a` is not linked when
-   `f39b` is defined as the figure `f39a`. With `f39a = …` in the statement too, it is linked.
+   definition outside the trusted libraries that `t` uses, the statement also gives its value.
+   Thus `f39b = f39a` is not linked when `f39b` is defined as the figure `f39a`. With `f39a = …`
+   in the statement too, it is linked. A private definition needs a value too. The definitions
+   that Lean makes from a declaration need none: matchers, recursors, projections and
+   constructor indices ({name}`PILean.Trust.needsPin`).
 
 When these conditions are true, the theorem gives `fig = t` without a condition. All the
 variables can have a value at the same time, because each type has an element. And `t` depends
@@ -291,8 +308,38 @@ on neither the variables nor the figure.
 
 The rule examines only the binders in front of the statement. A hypothesis inside a conjunct, as
 in `fig = t ∧ (∀ n, P n → Q n)`, is a part of what the statement says. It is not a condition on
-`fig = t`. The command `#assert_figures_pinned` examines the same pins for all the modules that a
-package names (below).
+`fig = t`. The command `#assert_figures_pinned` examines the same pins, with the same trusted
+libraries, for all the figures of the modules that a package names (below).
+
+## The Trust Boundary
+%%%
+tag := "proofs-trust"
+%%%
+
+A label stands beside a picture. Thus PILean must know that the picture comes from the value. It
+trusts the code of these libraries without checking it ({name}`PILean.Trust.trustedModules`):
+
+* Lean's own libraries: `Init`, `Std`, `Lean` and `Lake`, from the toolchain.
+* PILean's library: the modules of the root `PILean` in PILean's own Lake package. Its tests and
+  examples are not part of it.
+* For a site, the Verso adapter that draws the pages.
+* The libraries that a link names: `figure_links fig thm trusting Mathlib` also trusts the root
+  `Mathlib`, for this link only.
+
+PILean checks all other code. It walks the code for the picture check, and it asks the linked
+equation to give the value of each definition. Your own package is never trusted. PILean decides
+the package of a module from its `.olean` file, not from its name. A package that names a module
+`PILean.Evil` gets no trust.
+
+A named root must come from one Lake package. That package must not hold the figure or the module
+of the command ({name}`PILean.Trust.namedTrustProblem?`). The records and the page of the figure
+name each trusted root. The page says "PILean trusted these libraries without checking their code:
+Mathlib." PILean cannot tell if a package that calls its modules `Mathlib` is the real Mathlib.
+You must read the names.
+
+The instance that draws the figure must be the same where the link is made and where the table of
+figures is made (`figures%`, `site_figures%`). A scoped, local or other instance at the table makes
+the table fail ({name}`PILean.Trust.figureStandingTrust`).
 
 ## Examples
 
