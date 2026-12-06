@@ -265,11 +265,11 @@ def BoxGeom.of (box : IRect) (radius : Float) : BoxGeom :=
 
 /-- The interval of row `y` whose pixels all have one coverage, and that coverage. The interval
 is given as byte offsets `(a, b)` from the run's start `o`, whose pixel is in column `x0`. It is
-the wider of two:
+the wider of two intervals:
 
-* the pixels deep inside the edge (at depth `Edge.inner`), with the coverage of `Edge.inner`;
-* the pixels between the corners, `|x + 1/2 - cx| ≤ hw - max r (hh - dy)`, whose distance to the
-  edge is the row's vertical distance `dy - hh`. -/
+* The pixels deep inside the edge, at depth `Edge.inner`. Their coverage is that of `Edge.inner`.
+* The pixels between the corners, `|x + 1/2 - cx| ≤ hw - max r (hh - dy)`. Their distance to the
+  edge is the vertical distance of the row, `dy - hh`. -/
 def sdfInterval (g : BoxGeom) (edge : Edge) (x0 y o stop : Nat) : Nat × Nat × UInt8 :=
   let (t, kIn) := edge.inner
   let dy := (y.toFloat + oneHalf - g.cy).abs

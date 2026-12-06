@@ -488,11 +488,10 @@ their names:
 * The constructor index `I.ctorIdx` of a type with two or more constructors has
   `@[implemented_by I.ctorIdx._impl]`, an unsafe function that reads the constructor's tag. Derived
   `BEq`, `DecidableEq` and `Ord` reach it. The check accepts it only as Lean makes it
-  (`isLeanCtorIdx`): `I`, `I.ctorIdx` and `I.ctorIdx._impl` are in one module, `I` is safe and is
-  not a type that the runtime represents in its own way, the value of `I.ctorIdx` is the `casesOn`
-  term that `Lean.mkCtorIdx` builds (PILean builds it again and compares), and `_impl` is unsafe with
-  the value `fun … x => getObjTagNat x`. A hand-written `@[implemented_by]` named like it is
-  refused.
+  (`isLeanCtorIdx`). `I`, `I.ctorIdx` and `I.ctorIdx._impl` are in one module. `I` is safe, and the
+  runtime does not represent it in its own way. The value of `I.ctorIdx` is the `casesOn` term that
+  `Lean.mkCtorIdx` builds: PILean builds it again and compares. `_impl` is unsafe, with the value
+  `fun … x => getObjTagNat x`. A hand-written `@[implemented_by]` named like it is refused.
 * A derive handler writes a `partial def` for `Ord` on a recursive type, and for `BEq`, `Repr`,
   `Hashable` and `Ord` on mutual types. The kernel sees an opaque constant, so no kernel-checked
   equation says what runs. These stay refused. The message names the derive handler and asks for an
@@ -526,8 +525,8 @@ The module of the figure and the current module are never trusted.
 Trust is decided by the module's package of origin, not by its name. Lean records in each `.olean`
 file the Lake package that built it, and `modulePackage?` reads it. A package can name a module
 `Std.Evil` or `PILean.Evil`, but that module is not in the toolchain's folder or in PILean's
-package. Lake also refuses such a workspace: a package with a root `Lean` or `Std` captures every
-import of that root, and a package that names a module `PILean.X` cannot import it, because Lake
+package. Lake also refuses such a workspace. A package with a root `Lean` or `Std` captures every
+import of that root. A package that names a module `PILean.X` cannot import it, because Lake
 resolves the root `PILean` to PILean's package.
 
 A named root must pass these checks (`namedTrustProblem?`):
@@ -577,9 +576,9 @@ below). The classes are, in this order:
 
 1. `linked`: the theorem is an *unconditional equation* of the figure (`unconditionalProblem?`,
    "The unconditional equation" below).
-2. `conditional`: a hypothesis, or a variable over a type that the check cannot show to have an
-   element, is in front of the statement, or in each part of it that names the figure ("The
-   binders and the parts" below, `conditionProblem?`).
+2. `conditional`: a condition is in front of the statement, or in each part of it that names the
+   figure ("The binders and the parts" below, `conditionProblem?`). A condition is a hypothesis, or
+   a variable over a type that the check cannot show to have an element.
 3. `partial`: any other theorem. It has no hypothesis in front of its statement, and a part of it
    names the figure without a hypothesis in it. It is not an unconditional equation of the figure:
    a statement about `fig.items`, an inequality, a property, an equation the rule does not accept,
@@ -713,13 +712,19 @@ The class `conditional` applies when one of two things holds (`conditionProblem?
   (`hypothesisInside?`). Inside a negation, the hypothesis of an implication is asserted, so only
   its conclusion is read as negated. An equivalence is not a hypothesis.
 
-So these are `conditional`: `True ∧ ∀ n : Nat, n < 0 → fig = lie`, `(False → fig = lie) ∧ True`,
-`HideHyp (fig = lie)` for a structure with a field `False → P`, `if True then (False → …) else
-True`, `Nat.rec (False → …) _ 0`, `True ∨ (False → fig = lie)` and `(False → fig = lie) = True`.
-These stay `partial`: `fig.title = "q" ∧ (False → fig = lie)`, whose first part names the figure
-without a hypothesis; `fig ≠ lie`; and a statement that is trivially true without a hypothesis, such
-as `True ∨ fig = fig` or `fig = fig`. The partial label says that the statement can be trivially
-true.
+These statements are `conditional`:
+
+* `True ∧ ∀ n : Nat, n < 0 → fig = lie` and `(False → fig = lie) ∧ True`
+* `HideHyp (fig = lie)`, for a structure with a field `False → P`
+* `if True then (False → …) else True` and `Nat.rec (False → …) _ 0`
+* `True ∨ (False → fig = lie)` and `(False → fig = lie) = True`.
+
+These stay `partial`:
+
+* `fig.title = "q" ∧ (False → fig = lie)`: its first part names the figure without a hypothesis
+* `fig ≠ lie`
+* a statement that is trivially true without a hypothesis, such as `True ∨ fig = fig` or
+  `fig = fig`. The partial text says that the statement can be trivially true.
 
 The limit: the scan does not read the constructors of an inductive proposition with indices or a
 recursive one. A hypothesis in the declaration of such a proposition is not found: `RHide (fig =
@@ -785,23 +790,22 @@ a figure so marked.
   author: T]`, ` [recorded: illustration]`, ` [recorded: illustration, PILean accepted no linked
   theorem for it]`), then ` (trusted without checking: L)` when the file names trusted roots. It
   checks no theorem: what it prints is what the file and the manifest say.
-* What `linked` establishes is the class `linked`: a theorem free of `sorry` and of non-standard
-  axioms whose statement names the figure, has no hypothesis in front of its statement, has
-  variables in front of it over types with a checked element only, and states `fig = t` with a
-  value `t` that is not built from the figure and is written out down to the definitions of
-  trusted libraries; and a figure whose picture a trusted library draws from the value that the
-  kernel checked. So `fig = t` holds without condition. It says nothing about the rest of the
-  statement; that is for its reader (`docs/PROOFS.md`).
+* What `linked` establishes is the class `linked`. The theorem is free of `sorry` and of
+  non-standard axioms, and its statement names the figure. No hypothesis is in front of its
+  statement, and its variables range over types with a checked element only. It states `fig = t`.
+  The value `t` is not built from the figure, and it is written out down to the definitions of
+  trusted libraries. A trusted library draws the picture from the value that the kernel checked.
+  So `fig = t` holds without condition. The class says nothing about the rest of the statement;
+  that is for its reader (`docs/PROOFS.md`).
 * What `partial` establishes is a theorem free of `sorry` and of non-standard axioms whose
-  statement names the figure, with no hypothesis in front of its statement, also behind a
-  definition at its head, with variables in front of it over types with a checked element only,
-  and with a part that names the figure and has no hypothesis in it. What it states about the figure
-  is not checked: it can be a property, a statement about one field, or nothing of substance.
+  statement names the figure. No hypothesis is in front of its statement, also behind a definition
+  at its head, and its variables range over types with a checked element only. A part names the
+  figure and has no hypothesis in it. What it states about the figure is not checked: it can be a
+  property, a statement about one field, or nothing of substance.
 * What `conditional` establishes is a theorem free of `sorry` and of non-standard axioms whose
-  statement names the figure, with a hypothesis, or a variable over a type that the check cannot
-  show to have an element, in front of its statement or in each part that names the figure. The
-  hypotheses can be false, and the type can be empty; then the theorem says nothing about the
-  figure.
+  statement names the figure. A condition is in front of its statement or in each part that names
+  the figure. The hypotheses can be false, and the type can be empty; then the theorem says
+  nothing about the figure.
 * A figure whose theorem is in a module the build's driver does not import is an illustration to
   that build.
 * The Verso adapters build their own table of figures (`site_figures%`), which sets the standing

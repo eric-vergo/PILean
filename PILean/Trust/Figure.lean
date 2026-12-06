@@ -123,9 +123,10 @@ inductive Standing where
   /-- The theorems that are unconditional equations of the figure, by full name. Never empty for a
   figure that `figures%` makes. -/
   | linked (theorems : Array String)
-  /-- The theorems that pass the checks of the binders but are not unconditional equations of the
-  figure, by full name, when no theorem is `linked`. Never empty for a figure that `figures%`
-  makes. -/
+  /-- The theorems that pass the checks of the binders and of the parts, but are not unconditional
+  equations of the figure, by full name, when no theorem is `linked`. Each has no hypothesis in
+  front of its statement and a part that names the figure without a hypothesis in it. Never empty
+  for a figure that `figures%` makes. -/
   | partialStatement (theorems : Array String)
   /-- The theorems with a hypothesis, or a variable over a type not shown to have an element, in
   front of their statements, by full name, when no theorem has a standing above. Never empty for a

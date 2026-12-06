@@ -428,7 +428,7 @@ check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '
   grep -q 'ManualExample.trianglePlot/index.html: linked, but does not say so'"
 rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
 # that format had no standing partial: its writer wrote conditional
-sed -i.orig -e 's/"format":"pilean-manifest-6"/"format":"pilean-manifest-5"/' \
+sed -i.orig -e 's/"format":"pilean-manifest-7"/"format":"pilean-manifest-5"/' \
   -e 's/"standing":"partial"/"standing":"conditional"/g' \
   "$scratch/page/-verso-data/pilean-figures/manifest.json"
 desc="read from a manifest of an older format, a linked figure is unchecked, and its page is refused"

@@ -20,7 +20,15 @@ illustration: a figure to which no theorem is linked.
 
 `@[figure]` refuses a declaration whose picture would not be drawn from the value that the kernel
 checked (`figureCodeProblem?`). Such a declaration is unsafe, partial, opaque, `@[implemented_by]`
-or `@[extern]`, or its value uses such a constant of its own package.
+or `@[extern]`, or its value uses such a constant of its own Lake package. It also refuses a
+`noncomputable` declaration. The constructor index that Lean makes for a type is accepted
+(`isLeanCtorIdx`).
+
+PILean trusts the code of Lean's own libraries and of its own library `PILean`, decided by the Lake
+package recorded in each module's `.olean` file, and the roots that a link names in a clause
+`trusting` (`trustedModules`, `namedTrustProblem?`). A link walks every other constant that the
+figure's value reaches, asks the equation of the figure to pin it, and asks the instance that
+draws the figure to be trusted (`pictureProblem?`, `figurePinProblem?`, `rendererProblem?`).
 
 A theorem is linked to a figure with one of two commands. The check classifies each linked theorem
 (`linkClass`), and the class gives the figure its standing (`Standing`). The author does not choose
@@ -30,12 +38,14 @@ it:
   proved from the standard axioms and its statement names the figure (`figureTheoremProblem?`). The
   statement has no hypothesis in front of it. Each variable in front of it ranges over a type with
   an element. It states `fig = t`, and `t` is not built from the figure. It also states the value
-  of each definition of the figure's own package that `t` uses (`figurePinProblem?`).
+  of each definition outside the trusted libraries that `t` uses (`figurePinProblem?`).
 * `partial`: the theorem is proved, names the figure and passes the checks of the binders, also
-  after the definitions at the head of its statement are unfolded (`leadingBinderProblem?`). It is
-  not an unconditional equation of the figure.
-* `conditional`: the theorem is proved and names the figure, but it has a hypothesis in front of
-  its statement, or a variable over a type that the check cannot show to have an element.
+  after the head of its statement is reduced (`leadingBinderProblem?`). One part of it names the
+  figure and has no hypothesis in it (`conditionProblem?`). It is not an unconditional equation of
+  the figure.
+* `conditional`: the theorem is proved and names the figure, but a hypothesis, or a variable over a
+  type that the check cannot show to have an element, is in front of its statement or in each part
+  of it that names the figure.
 
 No link command links a theorem to a figure whose picture can differ from its value
 (`pictureProblem?`): no label would be true of the picture.
@@ -45,10 +55,13 @@ No link command links a theorem to a figure whose picture can differ from its va
 * `figure_links_weak fig thm` links any theorem that the check classifies. Its refusal messages and
   those of `figure_links` name the class. `figure_links_under_hypotheses` is another name for the
   same command.
+* Each command takes a clause `trusting A, B`, the roots of further libraries to trust.
 
 `figures%` classifies every link again where it is elaborated, and gives each figure the first
 standing of the order `linked`, `partial`, `conditional` that one of its theorems has. Without a
-link that passes, the figure is an illustration, marked or not.
+link that passes, the figure is an illustration, marked or not, and `refused` when theorems are
+linked to it. The instance that draws a linked figure there must be the one its links were checked
+with (`figureStandingTrust`).
 
 `#assert_standard_axioms A` checks the axioms of every declaration of the modules whose names start
 with `A`. It walks the modules, not a list of names. `#assert_modules_imported A` checks that every
@@ -856,7 +869,8 @@ def needsPin (c : Name) : MetaM Bool := do
 if there is one. The statement determines it when these conditions hold:
 
 * it pins the figure (`fig = t`, `pinOf?`)
-* it pins in turn every constant that `t` mentions that is declared in a local module (`isLocal`)
+* it pins in turn every constant that `t` mentions whose module is local (`isLocal`: a module
+  that the check does not trust, `trustedModules`)
   and is a value (`needsPin`). These pins are read with each conjunct read once (`statementPins`
   with `once`), so the equation of the figure does not also pin its value.
 * it pins every such constant that their values mention, and so on
@@ -865,8 +879,8 @@ if there is one. The statement determines it when these conditions hold:
 * its leading binders are no condition (`leadingBinderProblem?`): no hypothesis, and each variable
   ranges over a type with an element. Thus each pin holds without condition.
 
-The constants of the other modules are vocabulary: the library whose definitions the statement
-relies on. Then, because the statement is proved, the figure is equal to a term built from
+The constants of the other modules are vocabulary: the trusted libraries whose definitions the
+statement relies on. Then, because the statement is proved, the figure is equal to a term built from
 vocabulary alone, which the statement writes out. Thus a change to the definitions of the local
 modules that changes the figure's value, in any of its fields, makes the statement false. Then the
 theorem fails to build. -/
