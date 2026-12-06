@@ -57,9 +57,11 @@ exact positions. These parts are not in any theorem: text rendering, the convers
 to floating point, the fitting of the frame, rasterization, colors and style. They are the
 tested code of plane figures.
 
-A figure with a theorem linked by `figure_links` is *linked*. All other figures are
-*illustrations*. `@[figure illustration]` marks an illustration openly, and
-`pilean-build --require-standing` refuses a figure that is neither linked nor marked.
+A figure with a linked theorem that is an unconditional equation of the figure is *linked*. A
+figure with only other linked theorems has a weaker standing
+({ref "proofs-link"}[Linking a Theorem to a Picture]). A figure with no linked theorem is an
+*illustration*. `@[figure illustration]` marks an illustration openly, and
+`pilean-build --require-standing` refuses a figure that has no linked theorem and no marking.
 
 # Graphs
 %%%

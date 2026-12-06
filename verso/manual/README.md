@@ -40,7 +40,7 @@ The directive's options: `alt` (required: the text alternative), `label`, `title
 by default, or `png`, `apng`, `gif`), `width` (a CSS length), `backdrop` (a picture of the site,
 with `{theme}` for `light` or `dark`, that the figure is drawn over: callouts over a screenshot)
 `inline := true` (the picture as an `svg` element of the page, one picture for both themes) and
-`links` (a theorem, which a `figure_links` or `figure_links_under_hypotheses` command must link to
+`links` (a theorem, which a `figure_links` or `figure_links_weak` command must link to
 the figure; `proves` is the same option). An empty body takes the declaration's doc string as the caption.
 `:::figure_explorer` shows a `PILean.Explorer` with its frames inline and its controls (the
 same options; on another type it is an error). `withFigures`'s `declStyle` sets how the source
@@ -67,8 +67,9 @@ not checked strictly fails the build unless `--figure-allow-unchecked` is given 
 Every figure the manual uses has a page of its own below the figures page (or below a part "Figures"
 added at the end of a manual without `{figure_list}`): the picture at full size and its files, its
 number, caption and uses, its standing ("Linked theorem, an unconditional equation of the figure:
-T" or the weaker "Theorem about the figure, linked by the author: T", each with T's statement,
-axioms and what PILean checked of it, or "Illustration: no theorem is linked to it"), its code (the declaration and
+T", or the weaker "Partial statement about the figure, linked by the author: T" or "Theorem under
+hypotheses, linked by the author: T", each with T's statement, axioms and what PILean checked of
+it, or "Illustration: no theorem is linked to it"), its code (the declaration and
 the definitions of the manual's project it uses, highlighted with hovers and linked to their
 source), its provenance and how to reproduce it. The source line under the figure and the figures
 page link to it, at an empty anchor at the start of the page. What each section holds, the caps, how
@@ -112,8 +113,9 @@ inline picture is restyled by its own `style` element under the same rules.
 
 `ManualExample` is a small manual with a plot, a graph, marks over a picture, two explorers, an
 inline figure, the documentation of a declaration a picture links to, and three pictures that claim
-false things linked by `figure_links_under_hypotheses` to theorems that say nothing of them (their
-pages show the weaker standing and say only what PILean checked);
+false things linked by `figure_links_weak` to theorems that say nothing of them (two pages show
+the partial label and one the label of a theorem under hypotheses, each saying only what PILean
+checked);
 `lake exe pilean-verso-manual-example --output _out` generates it, and `lake test` generates it and
 checks the pages and files (inert SVG, numbers, text alternatives, light and dark pictures, the
 source line, the theorem, the backdrop, the figures page, the explorers' markup, the inline

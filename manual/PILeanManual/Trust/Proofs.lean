@@ -165,25 +165,39 @@ tag := "proofs-animation"
 tag := "proofs-link"
 %%%
 
-Two commands link a theorem to a registered figure. They give the figure two different
-standings. Each command is an error, so the module does not build, unless its conditions are
-true.
-
-`figure_links fig thm` gives the standing *linked*. A page shows it as "Linked theorem, an
-unconditional equation of the figure". These conditions must be true:
+Two commands link a theorem to a registered figure. PILean examines each linked theorem and
+gives it a class ({name}`PILean.Trust.linkClass`). The author does not choose the class. A theorem
+gets a class only when these conditions are true:
 
 * `thm` is a theorem.
 * It depends on no `sorry`, and on no axiom other than `propext`, `Classical.choice` and
   `Quot.sound`.
 * Its statement names the figure itself.
-* Its statement is an unconditional equation of the figure
-  ({ref "proofs-unconditional"}[The Unconditional Equation]).
+* The picture of the figure is drawn from its value ({name}`PILean.Trust.pictureProblem?`).
 
-`figure_links_under_hypotheses fig thm` gives the weaker standing *conditional*. A page shows it
-as "Theorem about the figure, linked by the author", in a different style. Only the first three
-conditions must be true. The statement can have hypotheses, and they can be false. Then the
-theorem says nothing about the figure. A figure that has theorems of the two commands has the
-standing linked.
+PILean then gives the first class that applies:
+
+1. *linked*: the statement is an unconditional equation of the figure
+   ({ref "proofs-unconditional"}[The Unconditional Equation]). A page shows "Linked theorem, an
+   unconditional equation of the figure".
+2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
+   cannot show to have an element. PILean unfolds each definition at the head of the statement
+   first. A page shows "Theorem under hypotheses, linked by the author".
+3. *partial*: all other theorems. Nothing is in front of the statement, but the statement is not
+   an unconditional equation of the figure. A page shows "Partial statement about the figure,
+   linked by the author".
+
+The hypotheses of a conditional theorem can be false. Then the theorem says nothing about the
+figure. PILean does not examine what a partial statement says about the figure. The pages show
+the two weaker classes in a different style.
+
+`figure_links fig thm` is an error, so the module does not build, unless the class is linked. Its
+message gives the class that the other command gives. `figure_links_weak fig thm` is an error
+only when the theorem gets no class. `figure_links_under_hypotheses` is another name for
+`figure_links_weak`.
+
+A figure takes the first class of this order that one of its theorems has: linked, partial,
+conditional. Its page shows the theorems of that class only.
 
 `@[figure]` refuses a declaration whose picture is not drawn from the value that the kernel
 checked ({name}`PILean.Trust.figureCodeProblem?`). This is so when the declaration is unsafe,
@@ -223,8 +237,8 @@ These are the results of the rule:
 * The rule is about names. It does not examine what the statement says. A statement that names
   the figure and says nothing important about it passes this rule. Examples are `fig = fig`, the
   figure in a hypothesis that is never used, and a property that is true of all figures.
-  `figure_links` refuses these examples by the next rule. `figure_links_under_hypotheses` accepts
-  them. The reader of the theorem must decide what it says.
+  `figure_links` refuses these examples by the next rule. `figure_links_weak` links them, as
+  partial or as conditional. The reader of the theorem must decide what it says.
 
 A link points from a picture to a statement that you must read. It is not a certificate that the
 picture is correct.
@@ -235,7 +249,7 @@ tag := "proofs-unconditional"
 %%%
 
 `figure_links` also examines the statement after the reduction above
-({name}`PILean.Trust.unconditionalProblem?`). Five conditions must be true.
+({name}`PILean.Trust.unconditionalProblem?`). Six conditions must be true.
 
 1. No hypothesis is in front of the statement ({name}`PILean.Trust.leadingBinderProblem?`). The
    binders in front of the statement are its universal quantifiers and hypotheses. The rule
@@ -265,6 +279,11 @@ tag := "proofs-unconditional"
 5. The picture is drawn from the value that the kernel checked, as `@[figure]` requires. It is
    drawn by an instance of `ToOutputs` that the package of the figure does not declare
    ({name}`PILean.Trust.rendererProblem?`). PILean does not check what such an instance draws.
+   Thus no command links a theorem to such a figure.
+6. The statement writes out the value ({name}`PILean.Trust.figurePinProblem?`). For each
+   definition of the package of the figure that `t` uses, the statement also gives its value.
+   The package is the first part of the module name. Thus `f39b = f39a` is not linked when
+   `f39b` is defined as the figure `f39a`. With `f39a = …` in the statement too, it is linked.
 
 When these conditions are true, the theorem gives `fig = t` without a condition. All the
 variables can have a value at the same time, because each type has an element. And `t` depends
@@ -272,8 +291,8 @@ on neither the variables nor the figure.
 
 The rule examines only the binders in front of the statement. A hypothesis inside a conjunct, as
 in `fig = t ∧ (∀ n, P n → Q n)`, is a part of what the statement says. It is not a condition on
-`fig = t`. The rule does not examine whether `t` writes out the definitions that it uses. The
-command `#assert_figures_pinned` examines them, for each package that runs it (below).
+`fig = t`. The command `#assert_figures_pinned` examines the same pins for all the modules that a
+package names (below).
 
 ## Examples
 
@@ -320,13 +339,13 @@ figure_links provedFunction provedFunction_false
 ```leanResult falseLink
 ```
 
-`figure_links_under_hypotheses` accepts both statements, with the weaker standing. This is why
-you must still read the statement:
+`figure_links_weak` links both statements. PILean gives the first the class partial and the
+second the class conditional. You must still read the statement:
 
 ```lean (name := conditionalLink)
-figure_links_under_hypotheses provedFunction provedFunction_self
-figure_links_under_hypotheses provedFunction provedFunction_false
-#eval "accepted, with the standing conditional"
+figure_links_weak provedFunction provedFunction_self
+figure_links_weak provedFunction provedFunction_false
+#eval "linked: the first as partial, the second as conditional"
 ```
 
 ```leanResult conditionalLink
@@ -340,7 +359,7 @@ the definitions that those use, until only the definitions of the libraries are 
 The command `#assert_figures_pinned A B …` ({name}`PILean.Trust.figurePinProblem?`) fails unless
 each theorem that `figure_links` linked to a figure of the modules `A`, `B`, … has this form. It
 also refuses a hypothesis in front of the statement, as `figure_links` does. It does not examine
-the links of `figure_links_under_hypotheses`. The core's tests, the Mathlib package, the LeAnTeX
+the links of `figure_links_weak`. The core's tests, the Mathlib package, the LeAnTeX
 package's tests, the tests of the two Verso examples and this manual run it.
 
 A proved statement of this form gives the whole value of the figure. That is its title,
@@ -557,10 +576,11 @@ tag := "proofs-read"
 2. Read the theorem next to the declaration. It names the exact function, list, relation or time.
    `figure_links picture theorem` links the two. It fails the build unless the theorem is proved
    from the standard axioms and its statement names the picture itself. It also fails unless the
-   statement is an unconditional equation `picture = t`. That check cannot tell what `t` is built
-   from or what the rest of the statement says. `figure_links_under_hypotheses` checks less. Its
-   theorem can have false hypotheses, and then it says nothing about the picture. Thus you must
-   still read the statement.
+   statement is an unconditional equation `picture = t` that writes out `t`. That check cannot
+   tell what the rest of the statement says. `figure_links_weak` links other theorems with a
+   weaker label. A partial statement has no hypothesis, but PILean did not examine what it says. A
+   theorem under hypotheses can have false hypotheses, and then it says nothing about the picture.
+   Thus you must still read the statement.
 3. Run `lake build` on that module. The build checks the theorem.
 4. For the part after floating point starts, the tests and `docs/TRUST.md` tell what is compared.
 

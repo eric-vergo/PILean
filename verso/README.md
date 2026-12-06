@@ -38,8 +38,9 @@ figure_links divisorGraph divisorGraph_spec
 ```
 
 `figure_links` links the theorem to the figure, as an unconditional equation of it (PILean's
-`docs/TRUST.md`, "Standing"). `figure_links_under_hypotheses` links a theorem that can have
-hypotheses, with a weaker standing. A caption that names a theorem with `links :=` (or
+`docs/TRUST.md`, "Standing"). `figure_links_weak` links any other proved theorem that names the
+figure, and the check gives it a weaker standing: partial when nothing is in front of its
+statement, conditional when a hypothesis is. A caption that names a theorem with `links :=` (or
 `proves :=`, the same option) needs one of these links, or the site's build fails.
 
 In a Blueprint chapter (after `import PILeanVerso` and `open PILeanVerso`):
@@ -227,14 +228,17 @@ target, which on a figure's page leaves the title in view as well). The page's o
    where it is used. Then every file of the figure, to download, with its size in bytes.
 2. Its number, its caption, and a link to every place the document shows it.
 3. **Standing**, as `site_figures%` derived it with PILean's `figureStanding`, which checks each
-   link again by its rule in the generator's environment. A figure linked by `figure_links` has
-   "Linked theorem, an unconditional equation of the figure: T". A figure linked only by
-   `figure_links_under_hypotheses` has the weaker "Theorem about the figure, linked by the
-   author: T", in a section with a dashed rule and words in italics. Each comes with each
-   theorem's statement as Lean (from its source, highlighted; Lean's printing of it when the
-   source is not available), the axioms it rests on, the sentences of `docs/TRUST.md` on what
-   PILean checked of T and what it did not, and two sentences on what a linked theorem does and
-   does not cover. An illustration has "Illustration: no theorem is linked to it", with whether
+   link again in the generator's environment. A figure with an unconditional equation has
+   "Linked theorem, an unconditional equation of the figure: T". A figure whose best theorem has
+   nothing in front of its statement has the weaker "Partial statement about the figure, linked
+   by the author: T"; one whose theorems have hypotheses has "Theorem under hypotheses, linked by
+   the author: T". The two weaker ones are in a section with a dashed rule and words in italics.
+   Each comes with each theorem's statement as Lean (from its source, highlighted; Lean's printing
+   of it when the source is not available), the axioms it rests on, the sentences of
+   `docs/TRUST.md` on what PILean checked of T and what it did not, and a sentence on what a link
+   is; a linked figure also has a sentence on what a linked theorem covers. A figure drawn by a
+   `SiteOutputs` instance of its own package is an illustration on the site: PILean does not check
+   what that instance draws. An illustration has "Illustration: no theorem is linked to it", with whether
    the declaration marks it as one (`@[figure illustration]`).
 4. **Code**, after everything about the picture (for a motion, after its animation's section):
    the figure's declaration in full; then the declarations of the project that its value
@@ -284,8 +288,9 @@ the script it uses where it is shown, and the code the hovers of the genre's Lea
   statement about a definition the figure is built from is refused). The rule is about names:
   the link under the caption is a pointer to a statement to read, not a certificate that the
   picture is correct. The key in front of the theorem follows the figure's standing: "Linked
-  theorem, an unconditional equation of the figure" or, in italics, "Theorem about the figure,
-  linked by the author" (the labels of `PILean/Trust/Figure.lean`). `format` and `width` are valid.
+  theorem, an unconditional equation of the figure" or, in italics, "Partial statement about the
+  figure, linked by the author" or "Theorem under hypotheses, linked by the author" (the labels
+  of `PILean/Trust/Figure.lean`). `format` and `width` are valid.
 * When the site is generated: every figure the document uses is rendered with PILean
   (`pilean-build`'s rendering, file names and manifest), every SVG must be inert
   (`PILean.Svg.inertProblem?`: no script, no event handler, nothing loaded from elsewhere), so

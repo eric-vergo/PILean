@@ -57,8 +57,9 @@ change to the code that broke it would be caught.
 `figure_links` checks that the theorem is an unconditional equation of the figure: no hypothesis
 in front of the statement, variables in front of it over types with a checked element only, and a
 conjunct `fig = t` whose value is not built from the figure (`docs/TRUST.md`, "The unconditional
-equation"). It does not check that `t` writes out the definitions it uses. The gallery's and the
-examples' theorems say more, and a check makes sure of it. Each one begins with the figure written
+equation"). It also checks that the statement writes out each definition of the figure's own
+package that `t` uses, the package being the root of the module's name. The gallery's and the
+examples' theorems do this for every module a package names, and a check makes sure of it. Each one begins with the figure written
 out, `fig = …`, followed by every definition of the gallery's own
 modules that the written-out figure uses, `c = …` or `∀ x, c x = …`, then every definition those
 use, and so on, until what is left are definitions of the libraries (PILean, LeAnTeX, Mathlib, Lean).
@@ -70,7 +71,7 @@ same check as `figure_links`). It finds the equations among the statement's conj
 variables in front of it), and fails if one of those definitions has none, if an equation's
 right-hand side mentions a variable of the statement, if equations lead back to the definition
 they give, or if an equation's value is built from the definition it gives (`valueReaches?`).
-It does not walk the links of `figure_links_under_hypotheses`. These run it: the core's test modules
+It does not walk the links of `figure_links_weak`. These run it: the core's test modules
 (`PILeanTest/Axioms.lean`), the Mathlib package (`PILeanMathlib/Axioms.lean`, with the core's
 figures it states again in Mathlib's terms), the LeAnTeX package's test driver, the Verso example
 and the Verso manual example (their test modules), and the manual (`manual/Main.lean`).
@@ -108,13 +109,15 @@ named prefixes counts as library code. A recursive definition cannot be written 
 equation that mentions it, so the gallery gives such definitions in a closed form proved equal
 to them (the logarithm's and the arctangent's partial sums as finite sums, the integer square
 root's bisection as an iteration, the harmonic numbers as Mathlib's `harmonic`, the triangular
-numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links` does
-not require the definitions to be written out; `#assert_figures_pinned` is there for a project
-that wants it. Eight figures of `PILeanTest/Standing.lean` and three of the Verso manual
-example are linked to weak statements on purpose, to show what a link does not say. The module
-`PILeanTest.Standing` is left out of the check. The weak statements of both are linked with
-`figure_links_under_hypotheses`, so their standing is `conditional`, and the check does not walk
-them.
+numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links`
+requires the definitions of the figure's own package to be written out; `#assert_figures_pinned`
+does it for every module a project names, which can be more than one package. Figures of
+`PILeanTest/Standing.lean` and three of the Verso manual example are linked to weak statements on
+purpose, to show what a link does not say. The modules `PILeanTest.Standing` and
+`PILeanTest.StandingRules` are left out of the check. The weak statements of both are linked with
+`figure_links_weak`, and the check does not walk them. Their standings are `partial` when nothing
+is in front of the statement (`True ∨ fig = fig`, a bound that holds of every diagram) and
+`conditional` when a hypothesis is (an unused hypothesis about the figure).
 
 `lake test` compiles changed copies of the gallery's modules for these fields as well (what the
 clock's frames draw, a series' name, an axis's name, a width, an accessible description, the
@@ -876,9 +879,10 @@ a root of the denominator, and there are no other complex roots.
 ## How to read a picture's guarantee
 
 1. Find its source record (`lake exe pilean-info FILE`): the module, declaration and line, and
-   its standing as the build recorded it: `linked` with the theorems linked to it by
-   `figure_links`, `conditional` with the theorems linked to it by
-   `figure_links_under_hypotheses`, or `illustration` (`docs/TRUST.md`, "Standing"). The record is what the file says about itself;
+   its standing as the build recorded it: `linked`, `partial` or `conditional` with the theorems
+   of that standing, or `illustration` (`docs/TRUST.md`, "Standing"). The check gives the standing,
+   not the author. A record of an older format reads `unchecked`: it does not say which checks its
+   theorems passed. The record is what the file says about itself;
    `pilean-build --check` is what ties it to the source.
 2. Read the theorem beside the declaration (in the Mathlib package, in the module that imports
    the declaration's: `PILeanMathlib.Examples.Sine` for `SineFigure`). It names the exact
@@ -888,9 +892,11 @@ a root of the denominator, and there are no other complex roots.
    beta-redexes are reduced; a statement about a definition the picture is built from is
    refused; `docs/TRUST.md` has the exact rule). It also fails unless the statement is an
    unconditional equation `picture = t`: no hypothesis in front of it, variables in front of it
-   over types with a checked element only, and a value `t` not built from the picture. The
-   command `figure_links_under_hypotheses` checks only the names, and its
-   standing `conditional` is weaker: the theorem can have hypotheses that are false. Neither
-   check judges the rest of the statement, so the statement is still yours to read. The link is a pointer to a statement, not a certificate that the picture is correct.
+   over types with a checked element only, and a value `t` not built from the picture and written
+   out. The command `figure_links_weak` links any other proved theorem that names the picture, and
+   the check gives it a weaker standing: `partial` when nothing is in front of its statement (what
+   it says about the picture is not checked), `conditional` when a hypothesis is (the hypothesis
+   can be false, and then the theorem says nothing about the picture). No check judges the rest of
+   the statement, so the statement is still yours to read. The link is a pointer to a statement, not a certificate that the picture is correct.
 3. Run `lake build` on that module; the theorem checks.
 4. For the part after floating point begins, the tests and `docs/TRUST.md` say what is compared.

@@ -49,7 +49,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
 | `PILean.Anim.Timeline`, `PILean.Anim.Smil` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
 | `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; layering proved, see below |
-| `PILean.Trust` | done: a figure's standing (`linked`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
+| `PILean.Trust` | done: a figure's standing (`linked`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
 
 ## Public API in Pillow's spirit
 
@@ -909,11 +909,24 @@ compared with the object. The choices:
   Ulam spiral's positions in linear time by a bit mask, and the factor witnesses of the Gaussian
   integers of the window that are not prime). Kernel-evaluated loops are written by structural
   recursion (`spiralFrom`), since the kernel cannot unfold `while`.
-* **Standing.** Whether a figure is linked or conditional is computed where the table of figures
-  is elaborated, from the links that `figure_links` and `figure_links_under_hypotheses` recorded
-  (two extensions, so that `#assert_figures_pinned` walks the first only), re-checked there, and carried on every `Output` so that
-  the positional constructors of `FigureEntry` and `SourceData` that the Verso adapters use stay
-  as they are.
+* **Standing.** A figure's standing is computed where the table of figures is elaborated, from
+  the links that `figure_links` and `figure_links_weak` recorded (two extensions, so that
+  `#assert_figures_pinned` walks the first only). Each link is classified there (`linkClass`):
+  `linked`, `partial` or `conditional`, by what the check finds, never by the command the author
+  chose; `figure_links` only refuses what is not `linked`. One weaker command, not one per weaker
+  class, keeps the author from choosing a label: a theorem the author takes for partial but that
+  has a hypothesis behind a definition is `conditional`. A figure keeps the strongest class and
+  its theorems only, so a page shows one label. Three labels replace two so that no label says
+  less or more than the check found: a statement with nothing in front of it is not "under
+  hypotheses", and one with a hypothesis is not a "partial statement". A figure whose picture can
+  differ from its value gets no link at all, since no label would be true of the picture. The
+  standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
+  `SourceData` that the Verso adapters use stay as they are.
+* **Formats.** The standing `partial` needed a new record and manifest format
+  (`pilean-record-3`, `pilean-manifest-6`): the earlier formats' `conditional` covered both weaker
+  classes, and their `linked` allowed a value that is only the name of another definition. A
+  reader takes their theorem standings as `unchecked`, a fourth word that only readers give, so
+  that an old file is never shown with a label whose check did not run.
 
 ## PDF
 
