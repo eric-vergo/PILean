@@ -14,7 +14,10 @@ The term `site_figures%` is PILean's `figures%` for a site: every declaration wi
 `figure` in the environment where it is used, sorted by module and then name, each with the files
 `SiteOutputs` gives (the light files and, where the figure has them, the dark ones) and with its
 standing (`PILean.Trust.figureStanding`, checked again in this environment, set on every output
-with `withStanding`, as `figures%` does). Where a `SiteFigures` is expected (the argument of
+with `withStanding`, as `figures%` does). A site draws a figure by its `SiteOutputs` instance. When
+that instance is declared by the figure's own package (`PILean.Trust.rendererProblem?`), a linked
+figure is shown with the weaker standing `conditional`: PILean does not check what such an instance
+draws. Where a `SiteFigures` is expected (the argument of
 `PILeanVerso.withFigures`) it also holds what each figure's page shows of the code
 (`figurePageData`); elsewhere it is the `Array PILean.Trust.FigureEntry` alone.
 -/
@@ -40,6 +43,10 @@ def elabSiteFigures : TermElab := fun _ expected? => do
   let mut pages : Array FigurePageData := #[]
   for r in sortedFigures env do
     let s ← figureStanding r
+    let s ← match s with
+      | .linked ts =>
+        if (← rendererProblem? ``SiteOutputs r.decl).isSome then pure (.conditional ts) else pure s
+      | _ => pure s
     let standing ← quoteStanding s
     let outputs := mkCIdent ``SiteOutputs.siteOutputs
     entries := entries.push (← `(PILean.Trust.FigureEntry.mk

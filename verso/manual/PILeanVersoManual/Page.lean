@@ -19,12 +19,12 @@ link to it. From top to bottom it shows:
    download, with its size (folded in a `details` element above `foldFilesAbove` files);
 2. its number and caption, and every place the document shows it;
 3. its *standing* (`PILean.Trust.Standing`), as `site_figures%` derived it from the environment
-   of the site's generator (`standingWords`): "Linked theorem, an unconditional equation of the
-   figure: T", or the weaker "Theorem under hypotheses, linked by the author: T", with each
+   of the site's generator (`standingWords`): the label of the standing `linked` or of the weaker
+   standing `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.conditionalLabel`), with each
    theorem's statement as Lean, the axioms it rests on and what PILean checked of it
-   (`linkCheckedText`, `conditionalCheckedText`), then what a linked theorem does and does not
-   cover (`theoremScopeText`, `theoremLinkText`; the sentences of `docs/TRUST.md`); or
-   "Illustration: no theorem is linked to it";
+   (`PILean.Trust.linkedCheckedText`, `PILean.Trust.conditionalCheckedText`), then what a linked
+   theorem does and does not cover (`theoremScopeText`, `theoremLinkText`; the sentences of
+   `docs/TRUST.md`); or the label of an illustration (`PILean.Trust.illustrationLabel`);
 4. for a motion (`motionSection`): what the animation is, the table of its steps and its key
    stills with their captions, in a grid whose columns follow the stills' widths;
 5. the code: the figure's declaration in full, then the declarations of the project that its
@@ -55,20 +55,6 @@ open PILean PILean.Trust
 open SubVerso.Highlighting
 
 /-! ### Words -/
-
-/-- What PILean checked of the theorem `t` linked to a figure by `figure_links`, and what it did
-not, in the words of `docs/TRUST.md` ("Standing", with `T` for the theorem). -/
-def linkCheckedText (t : String) : String :=
-  s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis. Each leading \
-    variable of {t} ranges over a type with an element. {t} states this figure as an equation, \
-    figure = value. PILean did not check the rest of {t}."
-
-/-- What PILean checked of the theorem `t` linked to a figure by `figure_links_under_hypotheses`,
-and what it did not, in the words of `docs/TRUST.md` ("Standing", with `T` for the theorem). -/
-def conditionalCheckedText (t : String) : String :=
-  s!"PILean checked only that {t} has a proof from the standard axioms and that {t} names this \
-    figure. {t} can have hypotheses, and they can be false. Then {t} says nothing about the \
-    figure. This standing is weaker than a linked theorem."
 
 /-- What a theorem linked to a figure covers, in the words of `docs/TRUST.md` ("Standing"). -/
 def theoremScopeText : String :=
@@ -391,7 +377,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         el "p" "pilean-standing-scope" (txt theoremLinkText)])
         #[("id", s!"{idBase}-standing")]
   let standing ← match fig.standing with
-    | .linked ts => theoremsSection ts linkCheckedText
+    | .linked ts => theoremsSection ts linkedCheckedText
     | .conditional ts => theoremsSection ts conditionalCheckedText
     | .illustration marked =>
       pure <| el "section" "pilean-page-standing pilean-standing-illustration" (.seq #[

@@ -23,7 +23,7 @@ SVG, the keys' stills, the poster's PNG and `<decl>.json` (and `<decl>-narrow.js
 rendition), with the writers of PILean's tests.
 -/
 
-open PILean PILeanVerso Verso.Genre.Manual
+open PILean PILean.Trust PILeanVerso Verso.Genre.Manual
 
 -- Every theorem linked to a figure of the example by `figure_links` writes out the whole figure,
 -- with every definition of the example it is built from (`PILean.Trust.figurePinProblem?`). The
@@ -275,28 +275,30 @@ def main (args : List String) : IO UInt32 := do
         | .error e => has e "not linked to it" && has e "figure_links unlinked unlinked_self"
         | .ok _ => false)
       "a caption naming a theorem the standing does not record fails the build"
-    check (!has (standingWords (.illustration false)) "Linked" &&
-        standingWords (.linked #["T"]) ==
-          "Linked theorem, an unconditional equation of the figure:" &&
-        standingWords (.linked #["T", "U"]) ==
-          "Linked theorems, unconditional equations of the figure:")
-      "only a linked standing is worded as a linked theorem, an unconditional equation"
-    check (standingWords (.conditional #["T"]) ==
-          "Theorem under hypotheses, linked by the author:" &&
-        standingWords (.conditional #["T", "U"]) ==
-          "Theorems under hypotheses, linked by the author:" &&
+    check (!has (standingWords (.illustration false)) linkedLabel &&
+        standingWords (.illustration false) == illustrationLabel &&
+        standingWords (.linked #["T"]) == linkedLabel ++ ":" &&
+        standingWords (.linked #["T", "U"]) == linkedLabel ++ " (2 theorems):")
+      "only a linked standing has the label of a linked theorem, an unconditional equation"
+    check (standingWords (.conditional #["T"]) == conditionalLabel ++ ":" &&
+        standingWords (.conditional #["T", "U"]) == conditionalLabel ++ " (2 theorems):" &&
         !has (standingWords (.conditional #["T"])) "unconditional" &&
-        theoremKey (some (.conditional #["T"])) !=  theoremKey (some (.linked #["T"])))
-      "a conditional standing has its own words, which claim no unconditional equation"
+        !has (standingWords (.conditional #["T"])) linkedLabel &&
+        theoremKey (some (.conditional #["T"])) != theoremKey (some (.linked #["T"])) &&
+        theoremKey none == theoremKey (some (.conditional #["T"])))
+      "a conditional standing has its own label, which claims no unconditional equation, and a \
+        source line without a render has it too"
     check (#[standingWords (.illustration false), standingWords (.linked #["T"]),
         standingWords (.conditional #["T"]), theoremScopeText, theoremLinkText,
-        linkCheckedText "T", conditionalCheckedText "T"].all fun w =>
+        linkedCheckedText "T", conditionalCheckedText "T"].all fun w =>
           !has w "Tied" && !has w "tied" && !has w "roved by")
       "no sentence of a page says that a figure is tied to its object or proved"
     let trust ← IO.FS.readFile ("../../docs/TRUST.md" : System.FilePath)
     check (hasWords trust theoremScopeText && hasWords trust theoremLinkText &&
-        hasWords trust (linkCheckedText "T") && hasWords trust (conditionalCheckedText "T"))
-      "the pages' sentences on what a linked theorem covers are those of docs/TRUST.md"
+        hasWords trust (linkedCheckedText "T") && hasWords trust (conditionalCheckedText "T") &&
+        hasWords trust linkedLabel && hasWords trust conditionalLabel)
+      "the pages' labels and sentences on what a linked theorem covers are those of \
+        docs/TRUST.md"
     check (pageSlug "ManualExample.trianglePlot" == "ManualExample.trianglePlot" &&
         pageSlug "a «b»" != pageSlug "a_b_" && (pageSlug "x/../<y>").all
           (fun c => c.isAlphanum || c == '.' || c == '_' || c == '-') &&
@@ -380,7 +382,7 @@ def main (args : List String) : IO UInt32 := do
         s!"in the {theme} theme the code panels and the muted and faint text can be read \
           ({contrast text surface}, {contrast muted page}, {contrast muted surface}, \
           {contrast faint page}, {contrast faint surface})"
-    check (has numbers ">Linked theorem, an unconditional equation<" &&
+    check (has numbers s!">{linkedLabel}<" &&
       has numbers "pilean-source-linked" && !has numbers "Proved by" &&
       has numbers "ManualExample.trianglePoints_spec") "the theorem is named"
     check (has numbers "ManualExample/Figures.lean:") "the source line names the file and line"
@@ -460,9 +462,9 @@ def main (args : List String) : IO UInt32 := do
       "index.html")
     let tri ← pageOf "ManualExample.trianglePlot"
     check (has tri "data-pilean-standing=\"linked\"" &&
-        has tri "Linked theorem, an unconditional equation of the figure: " &&
+        has tri s!"{linkedLabel}: " &&
         !has tri "Tied to its object" &&
-        hasWords tri (linkCheckedText "ManualExample.trianglePoints_spec") &&
+        hasWords tri (linkedCheckedText "ManualExample.trianglePoints_spec") &&
         has tri "data-lean-decl=\"ManualExample.trianglePoints_spec\"" &&
         has tri "Axioms: Classical.choice, Quot.sound, propext.")
       "a linked figure's page names its theorem with its axioms and what PILean checked of it"
@@ -477,8 +479,8 @@ def main (args : List String) : IO UInt32 := do
       let t := s!"ManualExample.{d}_spec"
       check (has pg "data-pilean-standing=\"conditional\"" &&
           has pg "pilean-page-standing pilean-standing-conditional" &&
-          has pg "Theorem under hypotheses, linked by the author: " &&
-          !has pg "Linked theorem" && !has pg "unconditional equation" &&
+          has pg s!"{conditionalLabel}: " &&
+          !has pg "Linked theorem" && !has pg linkedLabel &&
           has pg s!"data-lean-decl=\"{t}\"" && hasWords pg (conditionalCheckedText t) &&
           hasWords pg theoremScopeText && hasWords pg theoremLinkText &&
           !has pg "Tied to its object" && !has pg "Proved by" && !has pg "proved by" &&
@@ -486,7 +488,7 @@ def main (args : List String) : IO UInt32 := do
         s!"the page of {d}, linked under hypotheses to a theorem that says nothing of it, says \
           only what was checked"
     let nothing ← IO.FS.readFile (out1 / "html-multi" / "Links-that-say-nothing" / "index.html")
-    check (has nothing ">Theorem under hypotheses, linked by the author<" &&
+    check (has nothing s!">{conditionalLabel}<" &&
         has nothing "pilean-source-conditional" && !has nothing "pilean-source-linked")
       "the source line under a conditional figure names its theorem with the weaker words"
     check (has tri "data-lean-decl=\"ManualExample.trianglePoints\"" &&

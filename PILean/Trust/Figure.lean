@@ -35,6 +35,8 @@ It covers the values that a function takes where the figure samples it, not the 
 * `Format`, `Output`, `ToOutputs`
 * `Standing`: whether a theorem is linked to a figure, and by which command, or the figure is an
   illustration
+* `linkedLabel`, `conditionalLabel`, `illustrationLabel`, `linkedCheckedText`,
+  `conditionalCheckedText`: the words of a standing, each defined once
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
 *  `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page must have to
   show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
@@ -90,8 +92,8 @@ in the environment where the build's table of figures (`figures%`) was elaborate
 * `linked`: at least one theorem is linked to the figure by `figure_links`. The theorem is an
   unconditional equation of the figure (`PILean.Trust.figureTheoremProblem?`,
   `PILean.Trust.unconditionalProblem?`). It is proved from the standard axioms, and it has no
-  hypothesis. Each of its leading variables ranges over a type with an element. It states
-  `fig = t`.
+  hypothesis in front of its statement. Each variable in front of its statement ranges over a type
+  with an element. It states `fig = t`, and `t` is not built from the figure.
 * `conditional`: no theorem is linked by `figure_links`, and at least one is linked by
   `figure_links_under_hypotheses`. The theorem is proved from the standard axioms and names the
   figure. Nothing else is checked. It can have hypotheses that are false, and then it says nothing
@@ -135,6 +137,63 @@ def Standing.theorems : Standing → Array String
 def Standing.unmarked : Standing → Bool
   | .illustration false => true
   | _ => false
+
+/-! ### The words of a standing
+
+Each label and each text below is defined once. The Verso adapters, the tests and the site checks
+(`pilean-info --standing-words`) take them from here. -/
+
+/-- The label of the standing `linked` on a figure's page. -/
+def linkedLabel : String := "Linked theorem, an unconditional equation of the figure"
+
+/-- The label of the standing `conditional` on a figure's page. -/
+def conditionalLabel : String := "Theorem about the figure, linked by the author"
+
+/-- The label of an illustration on a figure's page. -/
+def illustrationLabel : String := "Illustration: no theorem is linked to it"
+
+/-- What PILean checked of the theorem `t` of a figure whose standing is `linked`, and what it did
+not check. -/
+def linkedCheckedText (t : String) : String :=
+  s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
+    its statement. Each variable in front of its statement ranges over a type with an element. \
+    {t} states this figure as an equation, figure = value. The value is not built from the \
+    figure, directly or through other definitions. PILean did not check the rest of {t}."
+
+/-- What PILean checked of the theorem `t` of a figure whose standing is `conditional`, and what it
+did not check. -/
+def conditionalCheckedText (t : String) : String :=
+  s!"PILean checked only that {t} has a proof from the standard axioms and that {t} names this \
+    figure. PILean did not check {t} as an unconditional equation of the whole figure. {t} may \
+    have hypotheses, which can be false. This standing is weaker than a linked theorem."
+
+/-- The label of the standing, as a figure's page and the figures page show it first. With more
+than one theorem, the number of theorems follows the label in parentheses. -/
+def Standing.label : Standing → String
+  | .linked ts => linkedLabel ++ count ts
+  | .conditional ts => conditionalLabel ++ count ts
+  | .illustration _ => illustrationLabel
+where
+  /-- The number of theorems in parentheses, or nothing for one. -/
+  count (ts : Array String) : String := if ts.size ≤ 1 then "" else s!" ({ts.size} theorems)"
+
+/-- What PILean checked of the theorem `t` of the standing `s` (`linkedCheckedText`,
+`conditionalCheckedText`). It is empty for an illustration. -/
+def Standing.checkedText (s : Standing) (t : String) : String :=
+  match s with
+  | .linked _ => linkedCheckedText t
+  | .conditional _ => conditionalCheckedText t
+  | .illustration _ => ""
+
+/-- The labels and texts as one JSON object, which `pilean-info --standing-words` prints for the
+site checks: `linked`, `conditional` and `illustration` (the labels), and `linkedChecked` and
+`conditionalChecked` (the texts with `{T}` for the theorem). -/
+def standingWordsJson : String :=
+  let q := fun (v : String) => "\"" ++ v ++ "\""
+  "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"conditional\":{q conditionalLabel}",
+    s!"\"illustration\":{q illustrationLabel}",
+    s!"\"linkedChecked\":{q (linkedCheckedText "{T}")}",
+    s!"\"conditionalChecked\":{q (conditionalCheckedText "{T}")}"] ++ "}\n"
 
 /-- A picture that a web page can put inline (as an `svg` element) instead of a file. It has its
 size in pixels, and the SVG nodes of its body as `Svg.document` writes them. -/

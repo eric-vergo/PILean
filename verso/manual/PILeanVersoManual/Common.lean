@@ -670,14 +670,13 @@ def declLinkHtml (s : DeclStyle) (l : Links) (n : String) (here : Option String 
 
 open Verso.Output.Html in
 /-- The key of the theorem in a figure's source line, by the figure's standing in the site's
-render (`standing`): the standing `linked` and the weaker standing `conditional` have different
-words and classes. Without a render, the key names a linked theorem and no more. -/
+render (`standing`): the label of the standing `linked` (`linkedLabel`) or of the weaker standing
+`conditional` (`conditionalLabel`), each with its class. Without a render, nothing about the theorem
+was checked, so the key is the weaker label. -/
 def theoremKey (standing : Option Standing) : String × String :=
   match standing with
-  | some (.linked _) => ("Linked theorem, an unconditional equation", "pilean-source-linked")
-  | some (.conditional _) =>
-    ("Theorem under hypotheses, linked by the author", "pilean-source-conditional")
-  | _ => ("Linked theorem", "pilean-source-linked")
+  | some (.linked _) => (linkedLabel, "pilean-source-linked")
+  | _ => (conditionalLabel, "pilean-source-conditional")
 
 open Verso.Output.Html in
 /-- The source line under a figure's caption; the figure's own declaration gets no link to the
@@ -935,16 +934,12 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
 
 /-! ### The figures page and references -/
 
-/-- The words of a figure's standing, as its page and the figures page say them first. The
-standing `linked` (`figure_links`) and the weaker standing `conditional`
-(`figure_links_under_hypotheses`) have different words. -/
+/-- The words of a figure's standing, as its page and the figures page say them first: its label
+(`Standing.label`), followed by a colon when theorems follow it. The standing `linked`
+(`figure_links`) and the weaker standing `conditional` (`figure_links_under_hypotheses`) have
+different labels. -/
 def standingWords (s : Standing) : String :=
-  match s with
-  | .linked #[_] => "Linked theorem, an unconditional equation of the figure:"
-  | .linked _ => "Linked theorems, unconditional equations of the figure:"
-  | .conditional #[_] => "Theorem under hypotheses, linked by the author:"
-  | .conditional _ => "Theorems under hypotheses, linked by the author:"
-  | .illustration _ => "Illustration: no theorem is linked to it"
+  if s.theorems.isEmpty then s.label else s.label ++ ":"
 
 open Verso.Output.Html in
 /-- The standing of the figure `decl` in the figures page's list: the words of `standingWords`

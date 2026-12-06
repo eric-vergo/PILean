@@ -14,14 +14,21 @@ characters escaped (`escapeControl`; the messages too). The file must be a regul
 symbolic link to one is followed) of at most `maxInput` bytes, checked before it is opened, so a
 FIFO or a device is refused rather than read. Exit status 0 on success, 1 if the file cannot be
 read or has no source information (a message goes to standard error), 2 on a wrong command line.
+
+`lake exe pilean-info --standing-words` prints the labels and texts of the standings as one JSON
+object (`standingWordsJson`), for the site checks (`tools/site/page_check.py --words`).
 -/
 
 open PILean.Trust
 
-/-- Prints the fields of the source of the file named by the one argument. -/
+/-- Prints the fields of the source of the file named by the one argument, or the words of the
+standings. -/
 def main (args : List String) : IO UInt32 := do
+  if args == ["--standing-words"] then
+    IO.print standingWordsJson
+    return 0
   let [file] := args | do
-    IO.eprintln "usage: pilean-info FILE"
+    IO.eprintln "usage: pilean-info FILE | pilean-info --standing-words"
     return 2
   match ← readRegular file maxInput with
   | .error e =>

@@ -108,16 +108,17 @@ def figurePageData (r : FigureRecord) (s : Standing) : MetaM FigurePageData := d
   let env ← getEnv
   let roots := #[r.module.getRoot]
   let figure ← codeDecl r.decl 0
-  let theorems ← s.theorems.mapM fun t => do
-    let n := t.toName
+  -- a private theorem's standing records the name its declaration gives it (`theoremName`)
+  let names := s.theorems.map fun t => (linkedTheoremNamed? env r.decl t).getD t.toName
+  let theorems ← (s.theorems.zip names).mapM fun (t, n) => do
     let statement ← try pure (capText (toString (← ppExpr (← getConstInfo n).type)))
       catch _ => pure ""
     let axioms := (← collectAxioms n).map (·.toString) |>.qsort (· < ·)
-    return { decl := ← codeDecl n 0, statement, axioms : TheoremInfo }
+    return { decl := { ← codeDecl n 0 with name := t }, statement, axioms : TheoremInfo }
   -- breadth first from the figure and the theorems' statements
   let start := (namedConstants env r.decl).map (·, r.decl) ++
-    s.theorems.flatMap fun t => (namedConstants env t.toName).map (·, t.toName)
-  let mut seen : Std.HashSet Name := (s.theorems.map (·.toName)).foldl (·.insert ·)
+    names.flatMap fun n => (namedConstants env n).map (·, n)
+  let mut seen : Std.HashSet Name := names.foldl (·.insert ·)
     (({} : Std.HashSet Name).insert r.decl)
   let mut found : Array (Name × Nat × Name) := #[]
   let mut external : Array ExternalName := #[]
