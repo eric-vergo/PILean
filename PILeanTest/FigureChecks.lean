@@ -272,7 +272,7 @@ def plotChecks : Array (String × Bool) :=
     ("plots: the groups of a bar series count as series",
       (plotKinds (plot "x" "y" #[.bars #["p", "q"] #[("", #[1, 2]), ("", #[2, 1])]])).contains
         .unnamedSeries),
-    ("plots: a fixed colour equal to a colour of the style is reported for the inline dark \
+    ("plots: a fixed color equal to a color of the style is reported for the inline dark \
       theme, in a series and in a band; a colour the style does not have, or the style's own \
       colours, are not",
       let pal := Style.light.palette[0]!
@@ -291,6 +291,21 @@ def plotChecks : Array (String × Bool) :=
       (w[0]!.problems ()).size == 1 && (w[1]!.problems ()).isEmpty &&
       f.all (fun o => match o.bytes () with | .error _ => true | .ok _ => false) &&
       ({ warned with checks := .ignore } : Plot.Figure).checkMessages.isEmpty),
+    ("plots: data beyond ±1e300 (1e305, 1e306) or a fixed domain there is reported under every \
+      level, and fail stops every output; data within it is not reported",
+      let big := plot "x" "y" #[.line "a" #[⟨0, 1e305⟩, ⟨1, 1e306⟩]]
+      let wide : Plot.Figure := { plot "x" "y" one with
+        panels := (plot "x" "y" one).panels.map fun p => { p with x := { p.x with
+          domain := some (0, 1e306) } } }
+      let near := plot "x" "y" #[.line "a" #[⟨0, 1e299⟩, ⟨1, 1e300⟩]]
+      (plotKinds big).contains .beyondAxis && (plotKinds wide).contains .beyondAxis &&
+      !(plotKinds near).contains .beyondAxis &&
+      ((ToOutputs.outputs big)[0]!.problems ()).size == 1 &&
+      ({ big with checks := .ignore } : Plot.Figure).checkMessages.size == 1 &&
+      ((ToOutputs.outputs ({ big with checks := .ignore } : Plot.Figure))[0]!.problems ()).size
+        == 1 &&
+      (ToOutputs.outputs ({ big with checks := .fail } : Plot.Figure)).all
+        (fun o => match o.bytes () with | .error _ => true | .ok _ => false)),
     ("plots: the gallery's plots have no problem, and the plots its animations are drawn from \
       are labelled (an animation is never put inline, so the dark theme of a page cannot \
       restyle its colours)",

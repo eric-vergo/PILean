@@ -26,9 +26,14 @@ plane figures (`PILean.Plane.Check`):
   (`PILean.Plane.Check`). A style has a dark twin only when its colors are the default light ones.
   Each of their light values has one dark twin, so a plot's own colors do not clash.
 
+* `beyondAxis`: a finite value of the panel's data, or an end of a fixed domain, lies beyond
+  `maxAxisMagnitude`. The axis is clamped there, so that its ticks are finite, and such data is not
+  drawn where it lies.
+
 A panel that is bare on purpose (`Panel.bare`) is not checked for labels. A figure's `checks` level
 (`CheckLevel`) says what occurs to the problems, as for plane figures. They are reported (`warn`,
-the default), stop its rendering (`fail`) or are not looked for (`ignore`).
+the default), stop its rendering (`fail`) or are not looked for (`ignore`). A clamped axis is never
+silent: the level `ignore` reports `beyondAxis` too (`Figure.checkMessages`).
 
 ## Main definitions
 
@@ -49,6 +54,8 @@ inductive ProblemKind where
   /-- A color comes out other than its dark twin's in the dark theme of a page that shows
   the plot inline. -/
   | darkThemeClash
+  /-- Finite data or a fixed domain lies beyond `maxAxisMagnitude`, where the axis is clamped. -/
+  | beyondAxis
   deriving BEq, Inhabited, Repr
 
 /-- A problem: its kind, the panel's position in `Figure.panels` and a message. -/
@@ -89,7 +96,33 @@ def Panel.fixedColours (p : Panel) : Array Rgba :=
 def Panel.name (p : Panel) (i : Nat) : String :=
   if p.title.isEmpty then s!"panel {i}" else s!"panel {i} (“{p.title}”)"
 
-/-- The labeling problems of a figure (see the module docstring). -/
+/-- True if an interval reaches beyond `maxAxisMagnitude` on either side. -/
+def beyondAxis : Option (Float × Float) → Bool
+  | some (lo, hi) => lo.abs > maxAxisMagnitude || hi.abs > maxAxisMagnitude
+  | none => false
+
+/-- The axes of a panel that are clamped (`beyondAxis`): its data's extents (`Panel.extents`,
+`Panel.yExtent`) and its fixed domains, as `horizontal` and `vertical`. -/
+def Panel.clampedAxes (p : Panel) : List String :=
+  let (ex, _) := p.extents
+  let ey := p.yExtent (ex.getD (0, 1))
+  (if beyondAxis ex || beyondAxis p.x.domain then ["horizontal"] else []) ++
+    (if beyondAxis ey || beyondAxis p.y.domain then ["vertical"] else [])
+
+/-- The problems `beyondAxis` of a figure: one for each panel with a clamped axis. -/
+def Figure.clampProblems (fig : Figure) : Array Problem := Id.run do
+  let mut out : Array Problem := #[]
+  for h : i in [0:fig.panels.size] do
+    let p := fig.panels[i]
+    let axes := p.clampedAxes
+    unless axes.isEmpty do
+      out := out.push ⟨.beyondAxis, i, s!"{p.name i}: data or a fixed domain lies beyond \
+        ±{maxAxisMagnitude} on the {" and ".intercalate axes} axis; the axis stops there and \
+        such data is not drawn where it lies"⟩
+  return out
+
+/-- The labeling problems of a figure (see the module docstring), then its clamped axes
+(`Figure.clampProblems`). -/
 def Figure.problems (fig : Figure) : Array Problem := Id.run do
   let mut out : Array Problem := #[]
   let legend := fig.showsLegend
@@ -114,13 +147,15 @@ def Figure.problems (fig : Figure) : Array Problem := Id.run do
     for c in fig.panels[i].fixedColours do
       if let some (_, shown) := pairs.find? (·.1 == c.rgbHex) then
         if shown != c.rgbHex then
-          out := out.push ⟨.darkThemeClash, i, s!"{fig.panels[i].name i}: the fixed colour \
-            {c.rgbHex} equals a colour of the style and comes out {shown} in the dark theme of \
-            an inline picture; choose a colour the style does not have"⟩
-  return out
+          out := out.push ⟨.darkThemeClash, i, s!"{fig.panels[i].name i}: the fixed color \
+            {c.rgbHex} equals a color of the style and comes out {shown} in the dark theme of \
+            an inline picture; choose a color the style does not have"⟩
+  return out ++ fig.clampProblems
 
-/-- The messages of the figure's labeling problems, unless its `checks` level is `ignore`. -/
+/-- The messages of the figure's problems. Under the `checks` level `ignore`, only those of its
+clamped axes (`Figure.clampProblems`), so that a clamped axis is never silent. -/
 def Figure.checkMessages (fig : Figure) : Array String :=
-  if fig.checks == .ignore then #[] else fig.problems.map (·.message)
+  if fig.checks == .ignore then fig.clampProblems.map (·.message)
+  else fig.problems.map (·.message)
 
 end PILean.Plot
