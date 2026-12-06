@@ -116,9 +116,9 @@ def Figure.clampProblems (fig : Figure) : Array Problem := Id.run do
     let p := fig.panels[i]
     let axes := p.clampedAxes
     unless axes.isEmpty do
-      out := out.push ⟨.beyondAxis, i, s!"{p.name i}: data or a fixed domain lies beyond \
-        ±{maxAxisMagnitude} on the {" and ".intercalate axes} axis; the axis stops there and \
-        such data is not drawn where it lies"⟩
+      out := out.push ⟨.beyondAxis, i, s!"{p.name i}: data or a fixed domain lies beyond ±1e300 \
+        (maxAxisMagnitude) on the {" and ".intercalate axes} axis; the axis stops there and such \
+        data is not drawn where it lies"⟩
   return out
 
 /-- The labeling problems of a figure (see the module docstring), then its clamped axes

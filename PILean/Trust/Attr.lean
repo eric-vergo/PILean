@@ -368,11 +368,16 @@ def csimpReplacement? (env : Environment) (c : Name) : Option Name :=
 their values use, directly or through other values, can differ from the values that the kernel
 checked, if there is one (`runProblem?`). The walk follows a constant when `follow` holds for it. It
 also follows the constant that a `@[csimp]` theorem swaps in for any constant that it meets
-(`csimpReplacement?`). The value of a theorem is a proof and does not run, so it is not walked. -/
+(`csimpReplacement?`). The code that the compiler made of a library's instance can be swapped too,
+where it is inlined into the figure's code. So every constant that a `@[csimp]` theorem of the
+environment swaps in for a constant that the walk does not follow is walked, when `follow` holds
+for it. The value of a theorem is a proof and does not run, so it is not walked. -/
 def codeProblem? (follow : Name → Bool) (start : Array Name) : MetaM (Option MessageData) := do
   let env ← getEnv
   let mut seen : Std.HashSet Name := {}
-  let mut todo := start
+  let swapped := (Compiler.CSimp.ext.getState env).map.fold (init := #[]) fun out _ e =>
+    if follow e.toDeclName && !follow e.fromDeclName then out.push e.toDeclName else out
+  let mut todo := start ++ swapped
   while true do
     let some c := todo.back? | break
     todo := todo.pop

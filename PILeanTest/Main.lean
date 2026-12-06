@@ -36,6 +36,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
+import PILeanTest.TrustSwap
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -57,6 +58,7 @@ import PILeanTest.Readme
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
+`PILeanTest.TrustSwap`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`,
 `PILeanTest.Compositor`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
