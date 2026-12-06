@@ -88,9 +88,10 @@ def Format.ofName? : String → Option Format
 in the environment where the build's table of figures (`figures%`) was elaborated.
 
 * `linked`: at least one theorem is linked to the figure by `figure_links`. The theorem is an
-  unconditional equation of the figure. It is proved from the standard axioms, it has no
-  hypothesis, each of its leading variables ranges over a type with an element, and it states
-  `fig = t` (`PILean.Trust.figureTheoremProblem?`, `PILean.Trust.unconditionalProblem?`).
+  unconditional equation of the figure (`PILean.Trust.figureTheoremProblem?`,
+  `PILean.Trust.unconditionalProblem?`). It is proved from the standard axioms, and it has no
+  hypothesis. Each of its leading variables ranges over a type with an element. It states
+  `fig = t`.
 * `conditional`: no theorem is linked by `figure_links`, and at least one is linked by
   `figure_links_under_hypotheses`. The theorem is proved from the standard axioms and names the
   figure. Nothing else is checked. It can have hypotheses that are false, and then it says nothing

@@ -516,8 +516,9 @@ def PanelLayout.pos (l : PanelLayout) (p : Point) : Option Point :=
 taken in triples `(x, lo, hi)`, as far as the shortest of the three arrays goes. A triple has a
 place when both `(x, hi)` and `(x, lo)` have a position (`PanelLayout.pos`): so `x`, `lo` and `hi`
 are finite. The band is split at every triple without a place. Each run of two or more
-consecutive triples with a place gives one outline: the upper curve from left to right, then the
-lower curve back. A triple alone between two gaps gives no region. -/
+consecutive triples with a place gives one outline. The outline goes along the upper curve from
+left to right, then back along the lower curve. A triple alone between two gaps gives no region.
+-/
 def PanelLayout.bandRegions (l : PanelLayout) (xs lo hi : Array Float) : Array (Array Point) :=
   let places := (xs.zip (lo.zip hi)).toList.map fun (x, b, t) =>
     match l.pos ⟨x, t⟩, l.pos ⟨x, b⟩ with

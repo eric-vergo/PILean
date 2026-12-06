@@ -82,9 +82,9 @@ The options are:
 * `format`: `svg` by default, `png`, `apng` or `gif`
 * `width`, a CSS length
 * `backdrop`, a picture of the site that the figure is drawn over
-* `links`, a theorem about the figure. It is accepted only under the rule that the theorem names
-  the figure ({ref "proofs-link"}[Linking a Theorem to a Picture]), and only when a `figure_links`
-  or a `figure_links_under_hypotheses` command links the two. `proves` is the same option. The
+* `links`, a theorem about the figure. The theorem must name the figure
+  ({ref "proofs-link"}[Linking a Theorem to a Picture]). A `figure_links` or a
+  `figure_links_under_hypotheses` command must link the two. `proves` is the same option. The
   caption shows the theorem with the words of the figure's standing.
 
 An empty body uses the docstring of the declaration as the caption. The generator wraps

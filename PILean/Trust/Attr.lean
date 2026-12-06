@@ -23,9 +23,9 @@ different standing (`Standing`):
 
 * `figure_links fig thm` gives the standing `linked`: an unconditional equation of the figure. The
   command checks that the theorem is proved from the standard axioms and that its statement names
-  the figure (`figureTheoremProblem?`). It also checks that the statement has no hypothesis, that
-  each of its leading variables ranges over a type with an element, and that the statement states
-  `fig = t` (`unconditionalProblem?`). `figure_proves` is another name for the same command.
+  the figure (`figureTheoremProblem?`). It also checks three things of the statement
+  (`unconditionalProblem?`). The statement has no hypothesis. Each of its leading variables ranges
+  over a type with an element. The statement states `fig = t`. `figure_proves` is another name for the same command.
 * `figure_links_under_hypotheses fig thm` gives the weaker standing `conditional`. The command
   checks only that the theorem is proved from the standard axioms and that its statement names the
   figure. The statement can have hypotheses that are false.
@@ -283,8 +283,8 @@ def statementPins (type : Expr) : MetaM (Array (Name × Expr)) :=
     return out
 
 /-- True if `type` has an element by an instance that instance synthesis finds: an instance of
-`Nonempty type`, or of `Inhabited type`, which gives one. Every constant of the instance that
-synthesis builds must depend on no `sorry` and on no axiom other than `allowedAxioms`, so an
+`Nonempty type`, or of `Inhabited type`, which gives one. Each constant of the instance that
+synthesis builds must depend on no `sorry` and on no axiom other than `allowedAxioms`. Thus an
 instance declared with `sorry` or from an axiom does not count. A failure or a timeout of the
 synthesis gives false. -/
 def hasElement (type : Expr) : MetaM Bool := do
@@ -304,8 +304,8 @@ from the left, each in the context of the binders before it only:
 
 * A binder whose type is a proposition is a hypothesis, and it is refused.
 * Any other binder is a variable. Its type must have an element (`hasElement`), for every value of
-  the variables before it. Otherwise it is refused: an empty type such as `Empty` makes the
-  statement true for no value, and a type with no instance is not known to have an element.
+  the variables before it. Otherwise it is refused. An empty type such as `Empty` makes the
+  statement true for no value. A type with no instance is not known to have an element.
 
 When no binder is refused, the variables can all take a value together. Thus a conclusion that
 does not mention them holds without condition. -/
@@ -379,12 +379,12 @@ def conditionalTheorems (env : Environment) (fig : Name) : Array Name :=
 attribute `@[figure]` (of this module or an imported one). The figure's standing is then `linked`.
 The command fails, and with it the build, unless two checks pass:
 
-* `thm` is a theorem about the figure (`figureTheoremProblem?`): it is free of `sorry` and of
-  axioms other than `propext`, `Classical.choice` and `Quot.sound`, and its statement names the
-  figure itself.
-* `thm` is an unconditional equation of the figure (`unconditionalProblem?`): its statement has no
-  hypothesis, each of its leading variables ranges over a type with an instance of `Nonempty` or
-  `Inhabited`, and it states `fig = t`.
+* `thm` is a theorem about the figure (`figureTheoremProblem?`). It is free of `sorry` and of
+  axioms other than `propext`, `Classical.choice` and `Quot.sound`. Its statement names the figure
+  itself.
+* `thm` is an unconditional equation of the figure (`unconditionalProblem?`). Its statement has no
+  hypothesis. Each of its leading variables ranges over a type with an instance of `Nonempty` or
+  `Inhabited`. It states `fig = t`.
 
 What the rest of the statement says is not checked. -/
 syntax (name := figureLinks) "figure_links " ident ppSpace ident : command
@@ -395,10 +395,10 @@ syntax (name := figureProves) "figure_proves " ident ppSpace ident : command
 /-- `figure_links_under_hypotheses fig thm` links the theorem `thm` to the figure `fig`, a
 declaration with the attribute `@[figure]`. The figure's standing is then `conditional`, unless a
 theorem is also linked to it by `figure_links`. The command fails, and with it the build, unless
-`thm` is a theorem about the figure (`figureTheoremProblem?`): it is free of `sorry` and of axioms
-other than `propext`, `Classical.choice` and `Quot.sound`, and its statement names the figure
-itself. The statement can have hypotheses, and they can be false. Then the theorem says nothing
-about the figure. -/
+`thm` is a theorem about the figure (`figureTheoremProblem?`). Such a theorem is free of `sorry`
+and of axioms other than `propext`, `Classical.choice` and `Quot.sound`. Its statement names the
+figure itself. The statement can have hypotheses, and they can be false. Then the theorem says
+nothing about the figure. -/
 syntax (name := figureLinksUnderHypotheses)
   "figure_links_under_hypotheses " ident ppSpace ident : command
 
