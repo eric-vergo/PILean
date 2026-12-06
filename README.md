@@ -88,8 +88,8 @@ line: 6
 column: 0
 version: 0.1.0
 fingerprint: <64 hexadecimal digits>
-record: pilean-record-3
-standing: illustration
+record: pilean-record-4
+standing: illustration (recorded by the build, not checked here)
 $ lake exe pilean-verify figures
 ok: Quick/fig.pdf [recorded: illustration]
 ok: Quick/fig.png [recorded: illustration]

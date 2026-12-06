@@ -32,8 +32,10 @@ def manifestName : String := "manifest.json"
 JSON array of strings. The files of a motion record it (the keys `kind`, `keys`, `cycle`,
 `captions`, `checks`, `errorsLeft` and `narrow`). An entry with a key that the format does not have
 is refused. The standings `linked`, `partial` and `conditional` are given as the check classifies
-the linked theorems, by the rules that `docs/TRUST.md` states. -/
-def manifestFormat : String := "pilean-manifest-6"
+the linked theorems, by the rules that `docs/TRUST.md` states. An entry names the libraries that
+PILean trusted for them (`trusted`), and marks an illustration whose linked theorems the check
+refused (`refused`). -/
+def manifestFormat : String := "pilean-manifest-7"
 
 /-- The format before the standing `partial`, which `Manifest.parse` reads too. It has the same
 entries. Its standings `linked` and `conditional` read as `unchecked` (`readStanding`). -/
@@ -131,6 +133,11 @@ structure ManifestEntry where
   standing : Option String := none
   /-- The theorems of the figure's standing recorded in the file, by full name, in order. -/
   theorems : Option (Array String) := none
+  /-- The libraries that PILean trusted for those theorems, recorded in the file
+  (`Source.trusted`). -/
+  trusted : Option (Array String) := none
+  /-- True for an illustration whose linked theorems the check refused (`Source.refused`). -/
+  refused : Bool := false
   /-- True if the entry was read from a manifest of a format before `manifestFormat`. Its standing
   `linked`, `conditional` or `proved` reads as `unchecked` (`readStanding`). -/
   olderFormat : Bool := false
@@ -143,8 +150,8 @@ deriving BEq, Repr, Inhabited
 /-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
-    "version", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "kind",
-    "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
+    "version", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "trusted",
+    "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
 
 /-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
 ASCII. -/
@@ -194,6 +201,11 @@ def ManifestEntry.render (m : ManifestEntry) : String :=
       | some ts => [s!"\"theorems\":[" ++
           ",".intercalate (ts.toList.map fun t => s!"\"{Json.escape t}\"") ++ "]"]
       | none => []) ++
+    (match m.trusted with
+      | some ts => [s!"\"trusted\":[" ++
+          ",".intercalate (ts.toList.map fun t => s!"\"{Json.escape t}\"") ++ "]"]
+      | none => []) ++
+    (if m.refused then ["\"refused\":true"] else []) ++
     (match m.motion with
       | some mo => [s "kind" "motion", n "keys" mo.keys, s "cycle" (cycleText mo.cycle),
           n "captions" mo.captions, s "checks" mo.checks,
@@ -273,6 +285,16 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
     | none, some _, false => throw s!"the key {oldTheoremsKey} belongs to an earlier format"
     | _, _, true => throw "the key theorems must be a string in this format"
     | _, _, false => throw "the key theorems must be a list of strings"
+  let trusted ← if !current then pure none else match j.get? "trusted" with
+    | none => pure none
+    | some (.arr xs) => some <$> xs.mapM fun
+      | .str t => pure t
+      | _ => throw "the key trusted must be a list of strings"
+    | some _ => throw "the key trusted must be a list of strings"
+  let refused ← if !current then pure false else match j.get? "refused" with
+    | none => pure false
+    | some (.bool true) => pure true
+    | some _ => throw "the key refused must be true when it is there"
   let motion ← if !current then pure none else
     match j.get? "kind", (j.get? "keys", j.get? "cycle", j.get? "captions"),
         (j.get? "checks", j.get? "errorsLeft", j.get? "narrow") with
@@ -321,8 +343,8 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
       if w == some "unchecked" then
         throw "the standing unchecked is what a reader gives an older manifest; no writer writes it"
       return w.map (readStanding · older)),
-    theorems, motion, olderFormat := older }
-  if !standingOk m.standing m.theorems older then
+    theorems, trusted, refused, motion, olderFormat := older }
+  if !standingOk m.standing m.theorems older trusted refused then
     throw "the standing is not linked, partial or conditional with its theorems, or illustration \
       without any"
   if !safePath m.path then throw s!"the path {m.path} is not a safe relative path"

@@ -124,7 +124,8 @@ def renderOutput (e : FigureEntry) (o : Output) (opts : BuildOptions) :
     fingerprint := (src.fingerprint.getD ""), module := e.module, decl := e.decl, file := e.file,
     line := e.line, column := e.column, version := src.version, repo := opts.repo,
     commit := opts.commit, darkColours := (o.theme ()).1, darkOpacities := (o.theme ()).2,
-    standing := src.standing, theorems := src.theorems, motion := o.motion () }
+    standing := src.standing, theorems := src.theorems, trusted := src.trusted,
+    refused := src.refused, motion := o.motion () }
   return { entry := m, bytes }
 
 /-- The declarations of the entries whose figure is an illustration not marked as one

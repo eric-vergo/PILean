@@ -81,7 +81,8 @@ def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
   s.module == m.module && s.decl == m.decl && s.file == m.file && s.line == m.line &&
     s.column == m.column && s.version == m.version && s.repo == m.repo && s.commit == m.commit &&
     s.fingerprint == some m.fingerprint && s.standing == m.standing && s.theorems == m.theorems &&
-    s.motion == m.motion && s.olderFormat == m.olderFormat
+    s.trusted == m.trusted && s.refused == m.refused && s.motion == m.motion &&
+    s.olderFormat == m.olderFormat
 
 /-- What a line of `pilean-verify` adds after the path of a file that agrees with its manifest. It
 is the standing that the file records, as the readers take it, with the names separated by a comma
@@ -93,12 +94,23 @@ and a space:
 * ` [recorded in an older format: unchecked, linked by the author and not checked under the
   present rules: T₁]`, for a manifest of an older format, whose standings `linked` and
   `conditional` read as `unchecked` (`readStanding`)
-* ` [recorded: illustration]`.
+* ` [recorded: illustration]`, or ` [recorded: illustration, PILean accepted no linked theorem for
+  it]` for one whose linked theorems the check refused.
+
+The libraries that PILean trusted follow as ` (trusted without checking: L₁, L₂)` when the file
+names some.
 
 It is nothing for a file that records none. It repeats what the file and the manifest say.
 `pilean-verify` checks no theorem. -/
 def recordedStanding (m : ManifestEntry) : String :=
   let key := if m.olderFormat then "recorded in an older format" else "recorded"
+  let trust := match m.trusted with
+    | some ls => s!" (trusted without checking: {", ".intercalate ls.toList})"
+    | none => ""
+  standingWords m key ++ trust
+where
+  /-- The part of the line before the trusted libraries. -/
+  standingWords (m : ManifestEntry) (key : String) : String :=
   match m.standing, m.theorems with
   | some "linked", some ts => s!" [{key}: linked to {", ".intercalate ts.toList}]"
   | some "partial", some ts =>
@@ -109,6 +121,9 @@ def recordedStanding (m : ManifestEntry) : String :=
   | some "unchecked", some ts =>
     s!" [{key}: unchecked, linked by the author and not checked under the present rules: \
       {", ".intercalate ts.toList}]"
+  | some "illustration", _ =>
+    if m.refused then s!" [{key}: illustration, PILean accepted no linked theorem for it]"
+    else s!" [{key}: illustration]"
   | some w, _ => s!" [{key}: {w}]"
   | none, _ => ""
 
