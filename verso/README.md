@@ -229,7 +229,7 @@ target, which on a figure's page leaves the title in view as well). The page's o
 3. **Standing**, as `site_figures%` derived it with PILean's `figureStanding`, which checks each
    link again by its rule in the generator's environment. A figure linked by `figure_links` has
    "Linked theorem, an unconditional equation of the figure: T". A figure linked only by
-   `figure_links_under_hypotheses` has the weaker "Theorem under hypotheses, linked by the
+   `figure_links_under_hypotheses` has the weaker "Theorem about the figure, linked by the
    author: T", in a section with a dashed rule and words in italics. Each comes with each
    theorem's statement as Lean (from its source, highlighted; Lean's printing of it when the
    source is not available), the axioms it rests on, the sentences of `docs/TRUST.md` on what
@@ -284,8 +284,8 @@ the script it uses where it is shown, and the code the hovers of the genre's Lea
   statement about a definition the figure is built from is refused). The rule is about names:
   the link under the caption is a pointer to a statement to read, not a certificate that the
   picture is correct. The key in front of the theorem follows the figure's standing: "Linked
-  theorem, an unconditional equation" or, in italics, "Theorem under hypotheses, linked by the
-  author". `format` and `width` are valid.
+  theorem, an unconditional equation of the figure" or, in italics, "Theorem about the figure,
+  linked by the author" (the labels of `PILean/Trust/Figure.lean`). `format` and `width` are valid.
 * When the site is generated: every figure the document uses is rendered with PILean
   (`pilean-build`'s rendering, file names and manifest), every SVG must be inert
   (`PILean.Svg.inertProblem?`: no script, no event handler, nothing loaded from elsewhere), so
@@ -399,7 +399,8 @@ package with a Chromium it can find (nothing is installed or downloaded):
 ```
 python3 -I tools/site/inline_check.py SITE      # each inline picture and moving picture is its file
 python3 -I tools/site/markup_check.py SITE      # no script, handler or active markup in a figure
-python3 -I tools/site/page_check.py SITE        # each figure's page agrees with the manifest
+lake exe pilean-info --standing-words > words.json   # (in PILean's root) the standings' words
+python3 -I tools/site/page_check.py SITE --words words.json  # each page agrees with the manifest
 lake exe pilean-site-links SITE [--all]         # (verso/manual) every link reaches its target
 python3 -I tools/site/motion_browser.py SITE --expect DIR [--shots DIR] [--workers N] \
     [--engine chromium|firefox]                                           # motions in a browser

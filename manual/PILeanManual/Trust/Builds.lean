@@ -207,7 +207,7 @@ REASON`, not a partial listing. The exit status is:
 tag := "trust-manifest"
 %%%
 
-`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-4","files":[…]}`, with one
+`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-5","files":[…]}`, with one
 line for each output, sorted by path. Each line has the path, the format, the size and the SHA-256
 of the bytes of the file. It also has the fingerprint recorded in the file, and the fields of the
 source record. It
@@ -232,9 +232,16 @@ stills that it counts. An entry with a key that this format does not have is ref
 
 The readers also read the earlier formats:
 
+* `pilean-manifest-4`, before the present checks of `figure_links`
 * `pilean-manifest-3`, before motions
 * `pilean-manifest-2`, with one string of names separated by single spaces
 * `pilean-manifest-1`, the same as version 2 under the key `proves`.
+
+The writers of the earlier formats checked less than `figure_links` checks now. Thus a reader
+reads their standing `linked` as `conditional`, and marks the entry as of an older format.
+`pilean-verify` says "recorded in an older format" for such an entry. A source record of this
+writer has the key `record` with the value `pilean-record-2`. A record without it is of an older
+format, read in the same way. `pilean-info` says so after its fields.
 
 # `pilean-verify`
 %%%

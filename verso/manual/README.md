@@ -67,7 +67,7 @@ not checked strictly fails the build unless `--figure-allow-unchecked` is given 
 Every figure the manual uses has a page of its own below the figures page (or below a part "Figures"
 added at the end of a manual without `{figure_list}`): the picture at full size and its files, its
 number, caption and uses, its standing ("Linked theorem, an unconditional equation of the figure:
-T" or the weaker "Theorem under hypotheses, linked by the author: T", each with T's statement,
+T" or the weaker "Theorem about the figure, linked by the author: T", each with T's statement,
 axioms and what PILean checked of it, or "Illustration: no theorem is linked to it"), its code (the declaration and
 the definitions of the manual's project it uses, highlighted with hovers and linked to their
 source), its provenance and how to reproduce it. The source line under the figure and the figures

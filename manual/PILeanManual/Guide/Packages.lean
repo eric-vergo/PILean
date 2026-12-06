@@ -113,7 +113,7 @@ Each figure has its own page, below the page that lists the figures. The page ha
 * its standing, which is one of three:
   * "Linked theorem, an unconditional equation of the figure: T", for a theorem that
     `figure_links` links
-  * "Theorem under hypotheses, linked by the author: T", for a theorem that
+  * "Theorem about the figure, linked by the author: T", for a theorem that
     `figure_links_under_hypotheses` links. This standing is weaker. The page shows it with a
     dashed rule and its words in italics.
   * "Illustration: no theorem is linked to it".

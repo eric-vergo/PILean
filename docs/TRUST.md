@@ -22,7 +22,8 @@ the Lean object it shows, and what stays tested or trusted, is on
 | `commit` | the commit the image was built from | no |
 | `version` | the version of PILean (`PILean.version`) | yes |
 | `fingerprint` | 64 lowercase hexadecimal digits (a SHA-256) | no |
-| `standing` | `linked`, `conditional` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `conditional`) | no |
+| `record` | `pilean-record-2`, the format of the record (`sourceRecordFormat`); every record this writer makes has it. A record without it is of an older format, and its standing `linked` reads as `conditional` | no |
+| `standing` | `linked`, `conditional` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `conditional`, and so does `linked` in a record of an older format) | no |
 | `motion` | for a file of a motion, its record as one value: `keys=N;cycle=C;captions=N;checks=L;errorsLeft=E;narrow=yes|no`, with the cycle in seconds as `n` or `n/d` in lowest terms (at most 18 digits each), the level `fail`, `warn` or `ignore`, the number of problems the strict level treats as errors that did not stop the motion (`0` at `fail`), and whether it has a narrow rendition (`MotionSummary.text`; "Motions") | no |
 | `theorems` | for a linked or conditional figure, the theorems linked to it, by full name, as a list: `[`, the names separated by `,`, `]`, each name with `%`, `,`, `[`, `]`, the backslash and the control characters written `%XX` (two uppercase hexadecimal digits), such as `[A.b,C.«d e»]` (`theoremsText`); a value that does not begin with `[` is read in the earlier form, names separated by single spaces, and so is the earlier key `proves` | with `standing` `linked` or `conditional` only |
 
@@ -31,7 +32,11 @@ characters XML 1.0 can carry (so no NUL and no other control character except ta
 carriage return), a fingerprint has the form above, and the standing is well formed: none,
 `illustration` without `theorems`, or `linked` or `conditional` with a non-empty list of distinct,
 non-empty names (`Source.validate`, `standingOk`; the readers refuse anything else, after reading
-`proved` as `conditional` and `proves` as `theorems`, and refuse a record with both `theorems` and `proves`). A
+`proved` as `conditional` and `proves` as `theorems`, and refuse a record with both `theorems` and
+`proves`). The readers refuse a `record` other than `pilean-record-2`. A record without `record`
+is of an older format (`Source.olderFormat`): its writers had weaker checks than `figure_links`
+has now, so its standing `linked` reads as `conditional` (`readStanding`), and `pilean-info` ends
+its lines with one that says so. The writer refuses a record of an older format. A
 name may hold any character a record can carry, a space or a quote included (Lean writes a name
 whose component needs it between `«` and `»`); the list's escapes make every list of names one
 text and read it back exactly, and refuse an escape that is malformed or not needed and a special
@@ -440,7 +445,13 @@ that end in `Unchecked`.
 `PILean/Trust/Attr.lean` (the only part of PILean that imports `Lean`; the library proper does
 not). `@[figure]` on a definition whose type has a `ToOutputs` instance (it is an error
 otherwise, and for a private declaration) records in an environment extension, which is exported
-with the module:
+with the module. It is an error too when the picture would not be drawn from the value that the
+kernel checked (`figureCodeProblem?`): when the declaration, or a constant of its own package that
+its value uses, directly or through other values, is unsafe, a `partial def`, opaque, or has
+`@[implemented_by]` or `@[extern]`. Then the code that runs is not the value that theorems about
+the figure describe. The package is the root of the module's name; constants of other packages,
+such as Lean's core library and PILean, are not walked. `figures%` checks this again and fails on
+such a figure. The attribute records:
 
 * the module, the declaration's name, and the file (the module's name with `/` for `.` and
   `.lean`: `PILeanTest/Examples.lean`; never an absolute path);
@@ -520,35 +531,63 @@ correct.
 
 ### The unconditional equation
 
-`figure_links` asks two more things of the statement, as the rule above reduces it
-(`unconditionalProblem?`):
+`figure_links` asks five more things, of the statement as the rule above reduces it and of the
+figure (`unconditionalProblem?`):
 
-1. *Its leading binders are no condition* (`leadingBinderProblem?`). The leading binders are the
-   universal quantifiers and hypotheses in front of the statement. They are examined from the
-   left, each in the context of the binders before it only. A binder whose type is a
-   proposition is a hypothesis and is refused: `(h : 2 + 2 = 5) → …` and `∀ n : Nat, n < 0 → …`
-   are refused. Any other binder is a variable, and its type must have an element for every
-   value of the variables before it. The check asks Lean's instance synthesis for an instance of
-   `Nonempty T`; an instance of `Inhabited T` gives one. A variable over `Empty`, or over a type
-   with no such instance (a structure without `deriving Inhabited`, for example), is refused,
-   also when the type has elements. A failure or a timeout of the synthesis refuses the variable.
-2. *One of its conjuncts states the figure* (`statementPins`, `pinOf?`): `fig = t`, or
-   `∀ x₁ … xₙ, fig x₁ … xₙ = t` for a figure that is a function. The conjuncts are those of the
-   statement under its leading binders, split at `∧`. The value `t` must not mention a variable
-   of the statement, nor the figure itself: `fig = fig` is refused.
+1. *No hypothesis is in front of the statement* (`leadingBinderProblem?`). The binders in front
+   of the statement are its universal quantifiers and hypotheses, with a reducible definition at
+   the head unfolded first, so `@[reducible] def Imp a b := a → b` does not hide one. They are
+   examined from the left, each in the context of the binders before it only.
+   * A binder whose type is a proposition is a hypothesis and is refused: `(h : 2 + 2 = 5) → …`
+     and `∀ n : Nat, n < 0 → …` are refused, and so is an instance argument of a class that is a
+     proposition.
+   * An instance argument whose class mentions a variable before it is a hypothesis about that
+     variable and is refused: `∀ (α : Type) [Inhabited α] (x : α), …` assumes that `α` has an
+     element.
+   * Any other binder is a variable, and its type must have an element for every value of the
+     variables before it (`noElementReason?`). The check asks Lean's instance synthesis for an
+     instance of `Nonempty T`; an instance of `Inhabited T` gives one. A variable over `Empty`, or
+     over a type with no such instance (a structure without `deriving Inhabited`, for example), is
+     refused, also when the type has elements. A failure or a timeout of the synthesis refuses
+     the variable.
+2. *The instance is checked twice.* Every constant that the instance term uses, directly or
+   through the values and types of other constants, must be safe, must depend on no `sorry` and on
+   no axiom other than the three standard ones, and must not be a `partial def` outside Lean's own
+   libraries (`elementProblem?`). Then the kernel must accept the term as a safe definition of
+   type `Nonempty T`, closed over the variables before it, on a copy of the environment that is
+   not kept (`kernelAccepts`). An unsafe definition, such as `unsafe def loop : Nonempty Empty :=
+   loop` made an instance, is never checked by the kernel; both checks refuse it.
+3. *One of its conjuncts states the figure* (`statementPins`, `pinOf?`): `fig = t` or `t = fig`,
+   or `∀ x₁ … xₙ, fig x₁ … xₙ = t` for a figure that is a function. The conjuncts are those of the
+   statement under the binders in front of it, split at `∧`, with a reducible definition at the
+   head of each unfolded. The value `t` must not mention a variable of the statement.
+4. *The value is not built from the figure* (`valueReaches?`). No constant that `t` uses,
+   directly or through the type or the value of another declaration, may be `fig`. The walk
+   follows the declarations of the current module and of every module that imports the module of
+   `fig`; no other declaration can mention `fig`. So `fig = fig`, `fig = alias` with
+   `def alias := fig` or `abbrev alias := fig`, `fig = other` for another registered figure
+   defined as `fig`, and a structure whose fields are each a definition from `fig` are refused.
+   A value built from the library and from the package's own definitions that do not use `fig`
+   is accepted, and so is another registered figure that `fig` is defined as.
+5. *The picture is drawn from the value that the kernel checked* (`figureCodeProblem?`, as for
+   `@[figure]` above), *by an instance its own package does not declare* (`rendererProblem?`).
+   The instance of `ToOutputs` that Lean finds for the figure's type must use no constant of the
+   figure's package. PILean does not check what a package's own instance draws: it could draw
+   another value than the figure's. The Verso adapters check their own `SiteOutputs` instance the
+   same way, and show a linked figure that fails it with the standing `conditional`.
 
-Then the theorem gives `fig = t` without condition. The variables can all take a value together,
-because each type has an element, and `t` does not depend on them. Each constant of the instance
-that synthesis builds must depend on no `sorry` and on no axiom other than the three standard
-ones, so an instance declared with `sorry` or from an axiom does not count (`hasElement`). The
-kernel checked each such constant when it was declared; the check does not send the term that
-synthesis builds to the kernel. The check is about the leading binders only. A hypothesis inside a conjunct, such as
-`fig = t ∧ (∀ n, P n → Q n)`, is part of what the statement says, not a condition on `fig = t`.
+Then the theorem gives `fig = t` without condition, and `t` does not depend on `fig`. The variables
+can all take a value together, because each type has an element, and `t` does not depend on them.
+The kernel checked every constant that the theorem and the instances depend on, except what Lean
+itself trusts: the kernel does not check an unsafe constant, which is why both refuse one. The
+check is about the binders in front of the statement only. A hypothesis inside a conjunct, such
+as `fig = t ∧ (∀ n, P n → Q n)`, is part of what the statement says, not a condition on `fig = t`.
 
 The check does not ask that `t` writes out the definitions of the figure's own modules, or that
 those definitions are pinned in turn. `#assert_figures_pinned` asks that, for a package that runs
-it (`docs/PROOFS.md`, "What a gallery theorem pins"). It applies the same check of the leading
-binders to every theorem it walks.
+it (`docs/PROOFS.md`, "What a gallery theorem pins"). It applies the same check of the binders in
+front of the statement to every theorem it walks, and refuses a pin whose value is built from the
+constant it pins (`valueReaches?`).
 
 ## Standing
 
@@ -556,7 +595,8 @@ A figure is *linked*, *conditional* or an *illustration* (`PILean.Trust.Standing
 is found again where the build's table of figures (`figures%`) is elaborated (`figureStanding`):
 
 * It is `linked` when at least one theorem is linked to it by `figure_links` and that link passes
-  the rule of `figure_links` again. It is recorded with the names of those theorems.
+  the rule of `figure_links` again. It is recorded with the names of those theorems; a private
+  theorem is recorded under the name its declaration gives it (`theoremName`).
 * Otherwise it is `conditional` when at least one theorem is linked to it by
   `figure_links_under_hypotheses` and that link passes its rule again. It is recorded with the
   names of those theorems. A figure with theorems of both commands is `linked`, with the theorems
@@ -572,51 +612,67 @@ a figure so marked. `figure_proves` is another name for the command `figure_link
   `pilean-info` prints it. It is not part of the fingerprint, which
   identifies the drawing and the declaration; it is part of the file, so the file's SHA-256 in the
   manifest covers it. The readers also take the records and manifests of the earlier writers:
-  manifests of the format `pilean-manifest-3`, before motions, those of the format
-  `pilean-manifest-2`, whose `theorems` is one string of names separated by single spaces, and of the format `pilean-manifest-1` and records that wrote the standing
-  `proved` and the key `proves`: `proved` reads as `conditional` and `proves` as `theorems`
-  (`readStanding`). The writer of `proved` checked only that the theorem was proved and named the
-  figure, which is the rule of `conditional`.
+  records without the key `record`, manifests of the formats `pilean-manifest-4` (before the
+  present checks of `figure_links`) and `pilean-manifest-3` (before motions), those of the format
+  `pilean-manifest-2`, whose `theorems` is one string of names separated by single spaces, and
+  those of the format `pilean-manifest-1` and records that wrote the standing `proved` and the key
+  `proves`. In all of them `linked` and `proved` read as `conditional`, and `proves` as
+  `theorems` (`readStanding`). Their writers checked less than `figure_links` checks now: the
+  first checked only that the theorem was proved and named the figure, which is the rule of
+  `conditional`, and the later ones did not check the instances with the kernel or the value
+  against the figure. A reader marks what it read from them as of an older format
+  (`Source.olderFormat`, `ManifestEntry.olderFormat`), and `pilean-info` and `pilean-verify` say
+  so where they print it.
 * `pilean-build --require-standing` (with or without `--check`) fails, before rendering anything,
   if a figure is an illustration without the marking, naming each such figure: a project can
   require that every picture either has a theorem linked by one of the two commands or is openly
   marked.
-* `pilean-verify` compares the recorded standing and theorems of each file with the manifest, and
-  ends each `ok` line with the standing the file records (` [recorded: linked to T]`,
-  ` [recorded: conditional, linked under hypotheses to T]`, ` [recorded: illustration]`). It
-  checks no theorem: what it prints is what the file and the manifest say.
+* `pilean-verify` compares the recorded standing and theorems of each file with the manifest,
+  and whether both are of an older format, and ends each `ok` line with the standing the file
+  records (` [recorded: linked to T]`, ` [recorded: conditional, linked by the author to T]`,
+  ` [recorded: illustration]`; ` [recorded in an older format: …]` for a manifest of an older
+  format). It checks no theorem: what it prints is what the file and the manifest say.
 * What `linked` establishes is the rule of `figure_links`: a theorem free of `sorry` and of
-  non-standard axioms whose statement names the figure, has no hypothesis, has leading variables
-  over types with an element only, and states `fig = t`. So `fig = t` holds without condition. It
-  says nothing about the rest of the statement, and nothing about the definitions that `t` uses
-  unless the package runs `#assert_figures_pinned`; that is for its reader (`docs/PROOFS.md`).
+  non-standard axioms whose statement names the figure, has no hypothesis in front of its
+  statement, has variables in front of it over types with a checked element only, and states
+  `fig = t` with a value `t` that is not built from the figure; and a figure whose picture is
+  drawn from the value that the kernel checked. So `fig = t` holds without condition. It says
+  nothing about the rest of the statement, and nothing about the definitions that `t` uses unless
+  the package runs `#assert_figures_pinned`; that is for its reader (`docs/PROOFS.md`).
 * What `conditional` establishes is the rule of `figure_links_under_hypotheses` only: a theorem
   free of `sorry` and of non-standard axioms whose statement names the figure. The statement can
   have hypotheses that are false, range over an empty type, or say nothing of the figure. It is
-  weaker than `linked`, and the pages show it differently.
+  also the standing of a theorem with no hypothesis that is not an unconditional equation of the
+  whole figure. It is weaker than `linked`, and the pages show it differently.
 * A figure whose theorem is in a module the build's driver does not import is an illustration to
   that build.
 * The Verso adapters build their own table of figures (`site_figures%`), which sets the standing
   as `figures%` does. Each figure of a site has a page that states it. A linked figure's page
   says "Linked theorem, an unconditional equation of the figure: T". A conditional figure's page
-  says "Theorem under hypotheses, linked by the author: T", has a dashed rule and its words in
+  says "Theorem about the figure, linked by the author: T", has a dashed rule and its words in
   italics, and its source line has the same words in italics. Each gives T's statement and axioms
   and the sentences below on what PILean checked. An illustration's page says "Illustration: no
-  theorem is linked to it". The site's build fails when a caption names a theorem (`links :=`, or
+  theorem is linked to it". With several theorems, their number follows the label in
+  parentheses. The site's build fails when a caption names a theorem (`links :=`, or
   `proves :=`, the same option) that the standing does not record, and when a page's standing
   differs from the files the build wrote.
+* Each label and each of the sentences below is defined once, in `PILean/Trust/Figure.lean`
+  (`linkedLabel`, `conditionalLabel`, `illustrationLabel`, `linkedCheckedText`,
+  `conditionalCheckedText`). The adapters and the tests take them from there, and the site checks
+  from `lake exe pilean-info --standing-words`.
 
 A linked figure's page says of each of its theorems T:
 
-PILean checked that T has a proof from the standard axioms and no hypothesis. Each leading
-variable of T ranges over a type with an element. T states this figure as an equation, figure =
-value. PILean did not check the rest of T.
+PILean checked that T has a proof from the standard axioms and no hypothesis in front of its
+statement. Each variable in front of its statement ranges over a type with an element. T states
+this figure as an equation, figure = value. The value is not built from the figure, directly or
+through other definitions. PILean did not check the rest of T.
 
 A conditional figure's page says of each of its theorems T:
 
-PILean checked only that T has a proof from the standard axioms and that T names this figure. T
-can have hypotheses, and they can be false. Then T says nothing about the figure. This standing
-is weaker than a linked theorem.
+PILean checked only that T has a proof from the standard axioms and that T names this figure.
+PILean did not check T as an unconditional equation of the whole figure. T may have hypotheses,
+which can be false. This standing is weaker than a linked theorem.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
 data and, where written, its colour roles, texts and title; none says how text is rendered, which
@@ -707,7 +763,7 @@ pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standi
 
 ### The manifest
 
-`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-4","files":[ ... ]}`, with one
+`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-5","files":[ ... ]}`, with one
 line for each output, sorted by `path`, every object with the keys in this order:
 
 | Key | Meaning |
@@ -727,9 +783,12 @@ line for each output, sorted by `path`, every object with the keys in this order
 other than `motion`, the keys of a motion without `kind` or `kind` without them, a cycle or a level
 written otherwise, a manifest in which the files of one declaration do not all record the same
 motion (or all none), and one in which the files of a motion do not list exactly the key stills
-it counts (the SVG and the PNG `-key-k` for each key, at each width). It reads the format before motions, `pilean-manifest-3`, as before (its other keys
-ignored, no motion), and the earlier ones; a reader of an earlier format refuses this one by its
-`format`, so no older reader takes a motion's files for those of another figure.
+it counts (the SVG and the PNG `-key-k` for each key, at each width). It reads the format before
+the present checks of `figure_links`, `pilean-manifest-4`, with the same keys; the format before
+motions, `pilean-manifest-3`, as before (its other keys ignored, no motion); and the earlier ones.
+In every earlier format the standing `linked` reads as `conditional` ("Standing"). A reader of an
+earlier format refuses this one by its `format`, so no older reader takes a motion's files for
+those of another figure.
 
 Strings are escaped as in JSON (`\"`, `\\`, `\n`, `\r`, `\t`, `\u00XX` for other control
 characters).

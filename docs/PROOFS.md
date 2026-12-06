@@ -54,9 +54,10 @@ change to the code that broke it would be caught.
 
 ## What a gallery theorem pins
 
-`figure_links` checks that the theorem is an unconditional equation of the figure: no hypothesis,
-leading variables over types with an element only, and a conjunct `fig = t` (`docs/TRUST.md`,
-"The unconditional equation"). It does not check what `t` is built from. The gallery's and the
+`figure_links` checks that the theorem is an unconditional equation of the figure: no hypothesis
+in front of the statement, variables in front of it over types with a checked element only, and a
+conjunct `fig = t` whose value is not built from the figure (`docs/TRUST.md`, "The unconditional
+equation"). It does not check that `t` writes out the definitions it uses. The gallery's and the
 examples' theorems say more, and a check makes sure of it. Each one begins with the figure written
 out, `fig = …`, followed by every definition of the gallery's own
 modules that the written-out figure uses, `c = …` or `∀ x, c x = …`, then every definition those
@@ -64,16 +65,18 @@ use, and so on, until what is left are definitions of the libraries (PILean, LeA
 `#assert_figures_pinned A B …` (`PILean/Trust/Attr.lean`, `figurePinProblem?`) checks this for
 every theorem linked to a figure declared in a module whose name starts with `A`, `B`, …: it
 walks the links that `figure_links` made, not a list of names. It fails if the statement has a
-hypothesis or a leading variable over a type with no element (`leadingBinderProblem?`, the same
-check as `figure_links`). It finds the equations among the statement's conjuncts (under its
-leading variables), and fails if one of those definitions has none, if an equation's right-hand
-side mentions a variable of the statement, or if equations lead back to the definition they give.
-It does not walk the links of `figure_links_under_hypotheses`. Each package runs it in its build: the core's test modules
+hypothesis or a variable over a type with no element in front of it (`leadingBinderProblem?`, the
+same check as `figure_links`). It finds the equations among the statement's conjuncts (under the
+variables in front of it), and fails if one of those definitions has none, if an equation's
+right-hand side mentions a variable of the statement, if equations lead back to the definition
+they give, or if an equation's value is built from the definition it gives (`valueReaches?`).
+It does not walk the links of `figure_links_under_hypotheses`. These run it: the core's test modules
 (`PILeanTest/Axioms.lean`), the Mathlib package (`PILeanMathlib/Axioms.lean`, with the core's
 figures it states again in Mathlib's terms), the LeAnTeX package's test driver, the Verso example
 and the Verso manual example (their test modules), and the manual (`manual/Main.lean`).
 
-What this guarantees: each such theorem being proved, and its leading binders being no condition,
+What this guarantees: each such theorem being proved, and the binders in front of it being no
+condition,
 its figure is equal to a term built from the libraries' definitions alone, and the statement writes that term out. Any change to a definition
 of the gallery's modules that changes the figure's value, in any field, makes the statement false,
 and the theorem does not build. For each kind of figure the fields a reader sees are therefore all
@@ -884,8 +887,9 @@ a root of the denominator, and there are no other complex roots.
    names the picture itself (the picture's constant occurs in the statement once its `let`s and
    beta-redexes are reduced; a statement about a definition the picture is built from is
    refused; `docs/TRUST.md` has the exact rule). It also fails unless the statement is an
-   unconditional equation `picture = t`: no hypothesis, and leading variables over types with an
-   element only. The command `figure_links_under_hypotheses` checks only the names, and its
+   unconditional equation `picture = t`: no hypothesis in front of it, variables in front of it
+   over types with a checked element only, and a value `t` not built from the picture. The
+   command `figure_links_under_hypotheses` checks only the names, and its
    standing `conditional` is weaker: the theorem can have hypotheses that are false. Neither
    check judges the rest of the statement, so the statement is still yours to read. The link is a pointer to a statement, not a certificate that the picture is correct.
 3. Run `lake build` on that module; the theorem checks.

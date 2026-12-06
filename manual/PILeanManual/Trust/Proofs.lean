@@ -180,10 +180,15 @@ unconditional equation of the figure". These conditions must be true:
   ({ref "proofs-unconditional"}[The Unconditional Equation]).
 
 `figure_links_under_hypotheses fig thm` gives the weaker standing *conditional*. A page shows it
-as "Theorem under hypotheses, linked by the author", in a different style. Only the first three
+as "Theorem about the figure, linked by the author", in a different style. Only the first three
 conditions must be true. The statement can have hypotheses, and they can be false. Then the
 theorem says nothing about the figure. A figure that has theorems of the two commands has the
 standing linked.
+
+`@[figure]` refuses a declaration whose picture is not drawn from the value that the kernel
+checked ({name}`PILean.Trust.figureCodeProblem?`). This is so when the declaration is unsafe,
+partial or opaque, or has `@[implemented_by]` or `@[extern]`. It is also so when its value uses
+such a constant of its own package.
 
 `figure_proves` is another name for `figure_links`.
 
@@ -230,36 +235,45 @@ tag := "proofs-unconditional"
 %%%
 
 `figure_links` also examines the statement after the reduction above
-({name}`PILean.Trust.unconditionalProblem?`). Two conditions must be true.
+({name}`PILean.Trust.unconditionalProblem?`). Five conditions must be true.
 
-1. The leading binders of the statement are not a condition
-   ({name}`PILean.Trust.leadingBinderProblem?`). The leading binders are the universal
-   quantifiers and the hypotheses in front of the statement. The rule examines them from the left.
-   It examines each binder in the context of the binders before it only.
+1. No hypothesis is in front of the statement ({name}`PILean.Trust.leadingBinderProblem?`). The
+   binders in front of the statement are its universal quantifiers and hypotheses. The rule
+   unfolds a reducible definition at the head first. It examines the binders from the left, each
+   in the context of the binders before it only.
    * A binder whose type is a proposition is a hypothesis. The rule refuses it. For example, it
      refuses `(h : 2 + 2 = 5) → …` and `∀ n : Nat, n < 0 → …`.
+   * An instance argument whose class mentions a variable before it is a hypothesis about that
+     variable. The rule refuses it. For example, `[Inhabited α]` assumes that `α` has an element.
    * Any other binder is a variable. Its type must have an element, for all values of the
-     variables before it. The rule asks the instance synthesis of Lean for an instance of
-     `Nonempty T`. An instance of `Inhabited T` also gives one
-     ({name}`PILean.Trust.hasElement`). The rule refuses a variable of type `Empty`. It also
-     refuses a variable of a type without such an instance, even when the type has elements.
-     For example, a structure without `deriving Inhabited` has no instance.
-   * Each constant of the instance must depend on no `sorry`, and on no axiom other than the
-     three standard axioms. Thus an instance that comes from `sorry` or from an axiom does not
-     count.
-2. A conjunct of the statement under its leading binders is an equation of the figure:
-   `fig = t`, or `∀ x₁ … xₙ, fig x₁ … xₙ = t` for a figure that is a function. The value `t`
-   must not contain a variable of the statement or the figure itself. Thus the rule refuses
-   `fig = fig`.
+     variables before it ({name}`PILean.Trust.noElementReason?`). The rule asks the instance
+     synthesis of Lean for an instance of `Nonempty T`. An instance of `Inhabited T` also gives
+     one. The rule refuses a variable of type `Empty`. It also refuses a variable of a type
+     without such an instance, even when the type has elements.
+2. The rule checks the instance two times. First, no constant that the instance uses, directly
+   or through other constants, is unsafe or depends on `sorry` or on another axiom
+   ({name}`PILean.Trust.elementProblem?`). Second, the kernel must accept the instance as a safe
+   definition ({name}`PILean.Trust.kernelAccepts`). The kernel never checks an unsafe definition,
+   so an unsafe instance of `Nonempty Empty` does not count.
+3. A conjunct of the statement is an equation of the figure: `fig = t` or `t = fig`. For a figure
+   that is a function, it can be `∀ x₁ … xₙ, fig x₁ … xₙ = t`. The value `t` must not contain a
+   variable of the statement.
+4. The value `t` is not built from the figure ({name}`PILean.Trust.valueReaches?`). The rule
+   follows each constant of `t` through the definitions that use the module of the figure. The
+   figure must not be among them. Thus the rule refuses `fig = fig`. It also refuses
+   `fig = alias` when `alias` is defined as `fig`, and a structure of the fields of `fig`.
+5. The picture is drawn from the value that the kernel checked, as `@[figure]` requires. It is
+   drawn by an instance of `ToOutputs` that the package of the figure does not declare
+   ({name}`PILean.Trust.rendererProblem?`). PILean does not check what such an instance draws.
 
 When these conditions are true, the theorem gives `fig = t` without a condition. All the
-variables can have a value at the same time, because each type has an element. And `t` does not
-depend on the variables.
+variables can have a value at the same time, because each type has an element. And `t` depends
+on neither the variables nor the figure.
 
-The rule examines the leading binders only. A hypothesis inside a conjunct, as in
-`fig = t ∧ (∀ n, P n → Q n)`, is a part of what the statement says. It is not a condition on
-`fig = t`. The rule does not examine the definitions that `t` uses. The command
-`#assert_figures_pinned` examines them, for each package that runs it (below).
+The rule examines only the binders in front of the statement. A hypothesis inside a conjunct, as
+in `fig = t ∧ (∀ n, P n → Q n)`, is a part of what the statement says. It is not a condition on
+`fig = t`. The rule does not examine whether `t` writes out the definitions that it uses. The
+command `#assert_figures_pinned` examines them, for each package that runs it (below).
 
 ## Examples
 
@@ -325,8 +339,9 @@ the definitions that those use, until only the definitions of the libraries are 
 
 The command `#assert_figures_pinned A B …` ({name}`PILean.Trust.figurePinProblem?`) fails unless
 each theorem that `figure_links` linked to a figure of the modules `A`, `B`, … has this form. It
-also refuses a statement whose leading binders are a condition, as `figure_links` does. It does
-not examine the links of `figure_links_under_hypotheses`. Each package runs it in its build.
+also refuses a hypothesis in front of the statement, as `figure_links` does. It does not examine
+the links of `figure_links_under_hypotheses`. The core's tests, the Mathlib package, the LeAnTeX
+package's tests, the tests of the two Verso examples and this manual run it.
 
 A proved statement of this form gives the whole value of the figure. That is its title,
 description, size, axes, legend and colors by role. It is also each frame of an animation or an
