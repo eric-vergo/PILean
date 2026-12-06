@@ -39,7 +39,6 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
-import PILeanTest.TrustSwap
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams

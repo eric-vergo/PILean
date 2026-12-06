@@ -36,7 +36,6 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
-import PILeanTest.TrustSwap
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -58,7 +57,6 @@ import PILeanTest.Readme
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
-`PILeanTest.TrustSwap`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`,
 `PILeanTest.Compositor`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
@@ -196,7 +194,7 @@ def main (args : List String) : IO UInt32 := do
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
-    (← Readme.ioChecks) ++
+    (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

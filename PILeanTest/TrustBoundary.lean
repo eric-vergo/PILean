@@ -395,4 +395,20 @@ theorem h8 : figQ ≠ lie := by simp [figQ, lie]
 /-- info: CLASS PILeanTest.TrustBoundary.h8: partial -/
 #guard_msgs in #class figQ h8
 
+/-! ### A `@[csimp]` theorem that swaps a function of Lean's library
+
+`PILeanTest.TrustSwap` swaps the compiled code of `String.length` for an `@[implemented_by]`
+function. The check then refuses every link and table of figures where it is in scope, so no other
+test module imports it: the test driver compiles it on its own. -/
+
+/-- Compiles `PILeanTest/TrustSwap.lean` with the `lean` of the build (`LEAN`, which `lake test`
+sets); its own `#guard_msgs` checks that the link is refused. -/
+def swapChecks : IO (Array (String × Bool)) := do
+  let some lean ← IO.getEnv "LEAN"
+    | return #[("csimp: the swap of a library function is checked (LEAN is not set)", false)]
+  let r ← IO.Process.output { cmd := lean, args := #["PILeanTest/TrustSwap.lean"] }
+  unless r.exitCode == 0 do IO.eprintln (r.stdout ++ r.stderr)
+  return #[("csimp: a theorem that swaps a library function for implemented_by code refuses the \
+    link", r.exitCode == 0)]
+
 end PILeanTest.TrustBoundary
