@@ -36,6 +36,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
+import PILeanTest.TrustStructure
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -194,7 +195,8 @@ def main (args : List String) : IO UInt32 := do
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
-    (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++
+    (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
+    (← TrustBoundary.checkerChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

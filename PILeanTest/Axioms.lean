@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
 import PILean.Trust.Attr
+import PILean.Trust.Audit
 import PILeanTest.ProvedExamples
 import PILeanTest.Color
 import PILeanTest.Units
@@ -39,6 +40,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
+import PILeanTest.TrustStructure
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
