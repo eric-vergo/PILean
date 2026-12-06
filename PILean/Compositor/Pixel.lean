@@ -29,7 +29,7 @@ The theorems about these definitions are in `PILean.Compositor.Proofs`.
 namespace PILean.Compositor
 
 /-- A pixel: blue in bits 0 to 7, green in bits 8 to 15, red in bits 16 to 23 and alpha in
-bits 24 to 31, the colors premultiplied by alpha. -/
+bits 24 to 31. The colors are premultiplied by alpha. -/
 abbrev Pixel := UInt32
 
 namespace Pixel
@@ -52,8 +52,9 @@ namespace Pixel
 
 end Pixel
 
-/-- `x / 255` rounded to the nearest integer, for `x ≤ 255 * 255`: `(y + y / 256) / 256` with
-`y = x + 128`. The test driver checks every such `x` against `(x + 127) / 255`. -/
+/-- `x / 255` rounded to the nearest integer, for `x ≤ 255 * 255`. It is computed as
+`(y + y / 256) / 256` with `y = x + 128`. The test driver checks every such `x` against
+`(x + 127) / 255`. -/
 @[inline] def div255 (x : UInt32) : UInt32 :=
   let y := x + 128
   (y + (y >>> 8)) >>> 8

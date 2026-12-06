@@ -92,7 +92,7 @@ unless `row` has `len` bytes and the run ends inside the buffer. -/
 @[inline] def fillSpan (row : ByteArray) (buf : ByteArray) (o len : Nat) : ByteArray :=
   if len ≤ row.size ∧ o + len ≤ buf.size then row.copySlice 0 buf o len else buf
 
-/-- The run `[o, stop)` cut in three at the byte offsets `a` and `b`, each clamped into the run:
+/-- Cuts the run `[o, stop)` in three at the byte offsets `a` and `b`, each clamped into the run.
 `left` draws `[o, a)`, `mid` draws `[a, b)` and `right` draws `[b, stop)`. -/
 @[inline] def splitSpan (left mid right : Nat → Nat → ByteArray → ByteArray) (o stop a b : Nat)
     (buf : ByteArray) : ByteArray :=

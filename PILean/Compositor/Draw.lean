@@ -137,8 +137,9 @@ def toImage (s : Surface) : Image := Id.run do
 
 end Surface
 
-/-- The rectangle a primitive writes in, before the clip: the destination of a quad, the
-rectangle of a rect, and the box of a rounded box, grown by the blur of a shadow. -/
+/-- The rectangle that a primitive writes in, before the clip. For a quad, it is the destination.
+For a rect, it is the rectangle. For a rounded box, it is the box, grown by the blur of a
+shadow. -/
 def Prim.extent : Prim → IRect
   | .quad _ _ dst _ => dst
   | .rect r _ => r
@@ -148,8 +149,8 @@ def Prim.extent : Prim → IRect
   | .sdf box _ _ _ => box
   | .pushClip _ | .popClip => ⟨0, 0, 0, 0⟩
 
-/-- `span y o stop` applied to each row `y` of `k`, with `[o, stop)` the bytes of the row's
-pixels inside `k` in a surface `w` pixels wide. -/
+/-- Applies `span y o stop` to each row `y` of `k`, in a surface `w` pixels wide. The bytes
+`[o, stop)` are those of the row's pixels inside `k`. -/
 @[inline] def drawRect (w : Nat) (k : IRect) (span : Nat → Nat → Nat → ByteArray → ByteArray)
     (buf : ByteArray) : ByteArray :=
   forRows (fun y b => span y (4 * (y * w + k.x0)) (4 * (y * w + k.x1)) b) k.y0 k.y1 buf
@@ -161,8 +162,8 @@ pixels inside `k` in a surface `w` pixels wide. -/
   if c.alpha == 255 then fillSpan row b o (stop - o)
   else overSpan (fun _ => c) b o stop 0
 
-/-- The source coordinate of a quad for the pixel at `x` (the nearest texel), for a source
-interval `[s0, s1)` drawn over the destination interval `[d0, d1)`. -/
+/-- The source coordinate of a quad for the pixel at `x`: the nearest texel. The source interval
+`[s0, s1)` is drawn over the destination interval `[d0, d1)`. -/
 @[inline] def srcCoord (s0 s1 d0 d1 x : Nat) : Nat :=
   let dw := d1 - d0
   let sw := s1 - s0
@@ -203,8 +204,9 @@ consecutive offsets. -/
 `0.5` (`Float.ofScientific`) at every pixel. -/
 def oneHalf : Float := 0.5
 
-/-- The signed distance from the point `(px, py)` to a box of center `(cx, cy)`, half width
-`hw`, half height `hh` and corner radius `r`: negative inside. -/
+/-- The signed distance from the point `(px, py)` to a rounded box. The box has the center
+`(cx, cy)`, the half width `hw`, the half height `hh` and the corner radius `r`. The distance is
+negative inside. -/
 @[inline] def roundedBoxDistance (cx cy hw hh r px py : Float) : Float :=
   let qx := (px - cx).abs - hw + r
   let qy := (py - cy).abs - hh + r
@@ -225,8 +227,8 @@ A shadow fades over at least half a pixel on each side. -/
   (max 0 (min 1 t) * 255 + oneHalf).toUInt8
 
 /-- The depth `T` inside the edge from which the coverage of an edge no longer changes, and that
-coverage: a pixel whose center is at distance `d ≤ -T` has coverage `edgeCoverage edge d`
-equal to it. -/
+coverage. A pixel whose center is at a distance `d ≤ -T` has that coverage,
+`edgeCoverage edge d`. -/
 @[inline] def Edge.inner : Edge → Float × UInt8
   | .fill => (oneHalf, 255)
   | .stroke w => (w + oneHalf, 0)
@@ -261,9 +263,9 @@ def BoxGeom.of (box : IRect) (radius : Float) : BoxGeom :=
   covered c <|
     edgeCoverage edge (roundedBoxDistance g.cx g.cy g.hw g.hh g.r (x.toFloat + oneHalf) py)
 
-/-- The interval of row `y` whose pixels all have one coverage, as byte offsets `(a, b)` from the
-run's start `o` (whose pixel is in column `x0`), and that coverage. The interval is the wider of
-two:
+/-- The interval of row `y` whose pixels all have one coverage, and that coverage. The interval
+is given as byte offsets `(a, b)` from the run's start `o`, whose pixel is in column `x0`. It is
+the wider of two:
 
 * the pixels deep inside the edge (at depth `Edge.inner`), with the coverage of `Edge.inner`;
 * the pixels between the corners, `|x + 1/2 - cx| ≤ hw - max r (hh - dy)`, whose distance to the
@@ -281,8 +283,8 @@ def sdfInterval (g : BoxGeom) (edge : Edge) (x0 y o stop : Nat) : Nat × Nat × 
     (o + 4 * (natOfFloat (g.cx - half - oneHalf).ceil - x0),
       o + 4 * (natOfFloat (g.cx + half - oneHalf).floor + 1 - x0), k)
 
-/-- The pixels `[p, q)` of the color `c` under the coverage `k`: copied from `row` (a row of `c`)
-or composited, or skipped for a coverage of 0. -/
+/-- Draws the pixels `[p, q)` of the color `c` under the coverage `k`. A full coverage copies
+them from `row`, a row of `c`. A coverage of 0 skips them. Any other coverage composites them. -/
 @[inline] def midSpan (c : Pixel) (row : ByteArray) (k : UInt8) (p q : Nat) (b : ByteArray) :
     ByteArray :=
   if k == 255 then rectSpan c row p q b
