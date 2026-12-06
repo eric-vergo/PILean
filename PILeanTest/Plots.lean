@@ -151,7 +151,8 @@ def bandFills (xs lo hi : Array Float) (want : List (List Nat)) : Bool :=
       (want.map fun is => (is.map px ++ (is.map px).reverse).toArray).toArray
 
 /-- The checks of bands, areas and lines with values that are not finite: each is split into the
-runs where its values are finite. -/
+runs where its values are finite. An area with a base that is not finite draws its line. The ticks
+of an interval whose length overflows are finite and few. -/
 def gaps : Array (String × Bool) :=
   let nan : Float := 0 / 0
   let inf : Float := 1 / 0
@@ -188,7 +189,23 @@ def gaps : Array (String × Bool) :=
     ("line: a line for each run of finite points",
       match layoutOf line with
       | none => false
-      | some l => drawnXs l line false == #[#[pxOf l 0, pxOf l 1], #[pxOf l 3, pxOf l 4]])]
+      | some l => drawnXs l line false == #[#[pxOf l 0, pxOf l 1], #[pxOf l 3, pxOf l 4]]),
+    ("area: a base that is not finite gives the line without the region",
+      [nan, inf, -inf].all fun b =>
+        let a := Series.area "a" #[⟨0, 1⟩, ⟨1, 2⟩, ⟨2, 1⟩] (base := b)
+        match layoutOf a with
+        | none => false
+        | some l => drawnXs l a true == #[] &&
+          drawnXs l a false == #[#[pxOf l 0, pxOf l 1, pxOf l 2]]),
+    ("ticks: an interval whose length overflows is clamped to finite ticks",
+      let t := niceTicks (-1e308) 1e308
+      t.lo.isFinite && t.hi.isFinite && t.lo ≥ -maxAxisMagnitude * 2 &&
+        t.hi ≤ maxAxisMagnitude * 2 && 0 < t.values.size && t.values.size ≤ 20 &&
+        t.values.all Float.isFinite),
+    ("ticks: a fixed interval whose length overflows is clamped to finite ticks",
+      let t := niceTicks (-1.7e308) 1.7e308 (snap := false)
+      t.lo == -maxAxisMagnitude && t.hi == maxAxisMagnitude && t.values.size ≤ 20 &&
+        t.values.all Float.isFinite)]
 
 /-- The checks of the canvas. -/
 def canvas : Array (String × Bool) :=

@@ -83,21 +83,33 @@ structure Ticks where
   decimals : Nat
   deriving Inhabited, Repr
 
+/-- The largest magnitude of the ends of an axis's interval. `niceTicks` clamps the ends to
+`[-maxAxisMagnitude, maxAxisMagnitude]`, so that the interval's length and its ticks are finite.
+Data beyond these values lies outside the interval shown. -/
+def maxAxisMagnitude : Float := 1e300
+
+/-- The most ticks that `niceTicks` gives. An interval that would have more gets none. -/
+def maxTickCount : Nat := 10000
+
 /-- The ticks of `[lo, hi]` by `niceStep`. With `snap`, the interval is widened to the multiples of
-the step around it. A degenerate interval is widened by one unit (or half its magnitude) each way. A
-non-finite one becomes `[0, 1]`. -/
+the step around it. The ends are clamped to `[-maxAxisMagnitude, maxAxisMagnitude]`. A degenerate
+interval is widened by one unit (or half its magnitude) each way. A non-finite one becomes
+`[0, 1]`. There are at most `maxTickCount` ticks. -/
 def niceTicks (lo0 hi0 : Float) (target : Nat := 5) (snap : Bool := true) : Ticks :=
   let bad := lo0.isNaN || hi0.isNaN || lo0.isInf || hi0.isInf
-  let (lo1, hi1) := if bad then (0, 1) else (min lo0 hi0, max lo0 hi0)
+  let clamp := fun (v : Float) => max (-maxAxisMagnitude) (min maxAxisMagnitude v)
+  let (lo1, hi1) := if bad then (0, 1) else (clamp (min lo0 hi0), clamp (max lo0 hi0))
   let (lo, hi) :=
     if lo1 < hi1 then (lo1, hi1)
     else let d := if lo1 == 0 then 1 else lo1.abs / 2
       (lo1 - d, hi1 + d)
-  let step := niceStep lo hi target
+  let step0 := niceStep lo hi target
+  let step := if step0 > 0 && step0.isFinite then step0 else 1
   -- A relative slack of 1e-9 keeps a bound that is a multiple up to rounding a multiple.
   let (a, b) := if snap then (floorInt (lo / step + 1e-9), ceilInt (hi / step - 1e-9))
     else (ceilInt (lo / step - 1e-9), floorInt (hi / step + 1e-9))
-  let values := ((tickMultipliers a b).map fun k => Float.ofInt k * step).toArray
+  let values := if b - a ≥ maxTickCount then #[] else
+    ((tickMultipliers a b).map fun k => Float.ofInt k * step).toArray
   let (slo, shi) := if snap then (Float.ofInt a * step, Float.ofInt b * step) else (lo, hi)
   { step, lo := slo, hi := shi, values, decimals := (-(stepExponent step)).toNat }
 

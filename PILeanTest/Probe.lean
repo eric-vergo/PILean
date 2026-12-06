@@ -13,8 +13,9 @@ limits (zlib: an output cap of 256 MiB; `pdf`: the structural check of PDF files
 then the layered layout of its graph and its SVG) and prints `ok` with the size of what
 was decoded and exits with status 0, or `error` with the reason and exits with status 1 (also
 for a file that cannot be read); `pilean-probe graph KIND N` lays out a generated graph and exits
-with status 0. A wrong use of the command exits with status 2, so status 0 means an accepting
-verdict and nothing else. The test driver runs it on hostile inputs
+with status 0; `pilean-probe plot CASE` draws a plot of data near the largest finite values
+(`hostilePlot`) and exits with status 0. A wrong use of the command exits with status 2, so
+status 0 means an accepting verdict and nothing else. The test driver runs it on hostile inputs
 under limits (`PILeanTest.Bounds`); it imports only the library, so what it costs is what the
 reader costs.
 -/
@@ -53,6 +54,18 @@ def hostileGraph (kind : String) (n : Nat) : Graph := Id.run do
   return if g.nodes.size < n then { g with nodes := g.nodes ++
     (Array.replicate (n - g.nodes.size) ({ label := "x" } : Graph.Node)) } else g
 
+/-- A plot of hostile data: `line` (a line from `1e308` to `-1e308`, whose extent overflows), `x`
+(the same along the horizontal axis), `domain` (a fixed vertical domain of `±1.7e308`), `area`
+and `band` (an area and a band over such values). -/
+def hostilePlot (kind : String) : Plot.Figure :=
+  let s : Plot.Series := match kind with
+    | "x" => .line "l" #[⟨-1e308, 0⟩, ⟨1e308, 1⟩]
+    | "area" => .area "a" #[⟨0, 1e308⟩, ⟨1, -1e308⟩, ⟨2, 1⟩]
+    | "band" => .band "b" #[0, 1, 2, 3] #[-1e308, 0, 0, 0] #[1e308, 1, 1, 1]
+    | _ => .line "l" #[⟨0, 1e308⟩, ⟨1, -1e308⟩, ⟨2, 1⟩]
+  let y : Plot.Axis := if kind == "domain" then { domain := some (-1.7e308, 1.7e308) } else {}
+  { panels := #[{ series := #[s], y }] }
+
 /-- Decodes the file named by the second argument as the first says (a PNG's line also gives
 the number of text entries it returned) and exits with status 0 on `ok`, 1 on `error`, or with
 `graph KIND N` lays out and draws a hostile graph (`hostileGraph`), prints its size and exits with
@@ -71,6 +84,9 @@ def main (args : List String) : IO UInt32 := do
     let svg := l.toSvg {}
     IO.println s!"ok {l.nodes.size} nodes {l.edges.size} routes {l.width}x{l.height} \
       svg {svg.utf8ByteSize} bytes"
+    return 0
+  if let ["plot", kind] := args then
+    IO.println s!"ok svg {(hostilePlot kind).toSvg.utf8ByteSize} bytes"
     return 0
   let [kind, file] := args | do
     IO.eprintln "usage: pilean-probe png|gif|apng|zlib|pdf|source|dot FILE"
