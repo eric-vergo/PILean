@@ -103,6 +103,12 @@ taken from the first output as `FigureEntry.standing` is. -/
 def FigureEntry.trusted (e : FigureEntry) : Array String :=
   ((e.outputs ())[0]?.map (·.trusted)).getD #[]
 
+/-- The checker that gave the entry's standing (`Output.checker`), taken from the first output as
+`FigureEntry.standing` is. It is empty when the entry was not made by `figures%` or
+`site_figures%`. -/
+def FigureEntry.checker (e : FigureEntry) : String :=
+  ((e.outputs ())[0]?.map (·.checker)).getD ""
+
 /-- The standing and the theorems as a source record and a manifest keep them. These are the word of
 `Standing.word` and, for a figure with linked theorems, the theorems of its standing, in order. -/
 def Standing.fields (s : Standing) : Option String × Option (Array String) :=
@@ -126,6 +132,7 @@ def FigureEntry.source (e : FigureEntry) (o : Output) (repo commit : Option Stri
     repo, commit, version := PILean.version,
     fingerprint := some (fingerprint o.spec e.toSourceData
       (renderer := rendererWith o.textEngine)),
+    checker := if o.checker.isEmpty then none else some o.checker,
     standing := o.standing.fields.1, theorems := o.standing.fields.2,
     trusted := if o.trusted.isEmpty then none else some o.trusted,
     refused := o.standing matches .illustration _ true, motion := o.motion () }

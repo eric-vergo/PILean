@@ -540,7 +540,7 @@ def checks : Array (String × Bool) :=
         matches .error _),
     ("standing: every record this writer makes names its format",
       valid.fields.contains ("record", sourceRecordFormat) &&
-        sourceRecordFormat == "pilean-record-4"),
+        sourceRecordFormat == "pilean-record-5"),
     ("standing: a record of an older format, without the key record or of pilean-record-2, reads \
         linked, conditional and proved as unchecked and says that it is of an older format; it \
         cannot carry partial",
@@ -566,7 +566,7 @@ def checks : Array (String × Bool) :=
     ("standing: a record of an unknown format is refused, and one of an older format is not \
         written",
       (Source.ofFields ((valid.fields.filter (·.1 != "record")) ++
-        #[("record", "pilean-record-5"), ("standing", "linked"), ("theorems", "[A]")])
+        #[("record", "pilean-record-6"), ("standing", "linked"), ("theorems", "[A]")])
         matches .error _) &&
         (Source.validate { valid with olderFormat := true } matches .error _))]
 
@@ -592,7 +592,21 @@ def manifestChecks : Array (String × Bool) :=
   let text := Manifest.render #[quotedEntry]
   let current := (Manifest.parse text.toUTF8).toOption == some #[quotedEntry]
   let plain := { quotedEntry with theorems := some #["M.a", "M.b"] }
-  #[("standing: a manifest lists the theorems as a JSON array, names with a space and quotes \
+  let trustedSvg := { quotedEntry with
+    path := "M/fig.svg", trusted := some #["Lib (package lib)"],
+    checker := some (String.ofList (List.replicate 64 'c')) }
+  let trustedPng := { trustedSvg with path := "M/fig.png", format := "png" }
+  #[("standing: a manifest whose files of one declaration record different trusted libraries or \
+        checkers is refused; the same libraries and checker are read with the package names",
+      (Manifest.parse (Manifest.render #[trustedPng, trustedSvg]).toUTF8).toOption ==
+        some #[trustedPng, trustedSvg] &&
+      (Manifest.parse (Manifest.render #[{ trustedPng with trusted := none }, trustedSvg]).toUTF8)
+        matches .error _ &&
+      (Manifest.parse (Manifest.render #[{ trustedPng with checker := none }, trustedSvg]).toUTF8)
+        matches .error _ &&
+      (recordedStanding trustedSvg).endsWith
+        s!" (trusted without checking: Lib (package lib)) (checker: {trustedSvg.checker.get!})"),
+    ("standing: a manifest lists the theorems as a JSON array, names with a space and quotes \
         as they are",
       current &&
         (text.splitOn "\"theorems\":[\"M.«fig spec»\",\"M.«the \\\"fig\\\"»\",").length == 2),
@@ -667,13 +681,15 @@ def ioChecks : IO (Array (String × Bool)) := do
   let old := (((text.replace manifestFormat oldManifestFormat).replace "\"standing\":\"linked\""
     "\"standing\":\"proved\"").replace "\"theorems\":[\"" "\"proves\":\"").replace "\"]}" "\"}"
   let asUnchecked := oldOnes.map fun m =>
-    let m := { m with olderFormat := true }
+    let m := { m with olderFormat := true, checker := none }
     if m.standing == some "illustration" then m else { m with standing := some "unchecked" }
   let oldRead := (Manifest.parse old.toUTF8).toOption == some asUnchecked &&
     (old.splitOn "\"proved\"").length > 1
   -- the file of a linked figure without the key record: a record of an older format
   let svg ← IO.FS.readFile (root / "a" / "PILeanTest" / "Standing" / "linkedPath.svg")
-  let olderSvg := svg.replace s!" record=\"{sourceRecordFormat}\"" ""
+  -- an older record names no checker either
+  let olderSvg := (svg.replace s!" record=\"{sourceRecordFormat}\"" "").replace
+    s!" checker=\"{checkerId}\"" ""
   let info := infoLines olderSvg.toUTF8
   let olderInfo := svg != olderSvg && match info with
     | .ok ls => ls.contains "standing: unchecked (recorded by the build, not checked here)" &&

@@ -88,15 +88,18 @@ line: 6
 column: 0
 version: 0.1.0
 fingerprint: <64 hexadecimal digits>
-record: pilean-record-4
+record: pilean-record-5
+checker: <64 hexadecimal digits> (recorded by the build, not checked here)
 standing: illustration (recorded by the build, not checked here)
 $ lake exe pilean-verify figures
-ok: Quick/fig.pdf [recorded: illustration]
-ok: Quick/fig.png [recorded: illustration]
-ok: Quick/fig.svg [recorded: illustration]
+ok: Quick/fig.pdf [recorded: illustration] (checker: <64 hexadecimal digits>)
+ok: Quick/fig.png [recorded: illustration] (checker: <64 hexadecimal digits>)
+ok: Quick/fig.svg [recorded: illustration] (checker: <64 hexadecimal digits>)
 ```
 
-The fingerprint covers the drawing and its declaration, so it changes with them. The record has
+The checker line names the code that gave the standing (`PILean.Trust.checkerId`). Compare it with
+the value that is published for the PILean revision. The fingerprint covers the drawing and its
+declaration, so it changes with them. The record has
 the repository and the commit only when the build is given them
 (`PILean.Trust.build figures% "figures" { repo := some URL, commit := some SHA }`, or
 `lake exe pilean-build --repo URL --commit SHA` for a project's driver). The standing tells what
@@ -104,8 +107,10 @@ was proved. This plot samples a floating-point function, so no theorem is linked
 standing is `illustration`. A figure linked to an unconditional equation by `figure_links`
 records `standing: linked` and the theorem's name. `figure_links_weak` links any other proved
 theorem that names the figure, and the check gives it a weaker standing: `standing: partial` when
-nothing is in front of its statement, `standing: conditional` when a hypothesis is
-([`docs/TRUST.md`](docs/TRUST.md), "Standing").
+no hypothesis is in front of its statement and one part of it names the figure in a form that
+PILean reads as free of hypotheses, and `standing: conditional` otherwise: a hypothesis is in front
+of the statement, or each part that names the figure is outside those forms
+([`docs/TRUST.md`](docs/TRUST.md), "Standing" and "The binders and the parts").
 
 The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
 continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.

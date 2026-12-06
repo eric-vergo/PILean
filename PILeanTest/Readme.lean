@@ -51,13 +51,14 @@ def commands (block : String) : Array (String × Array String) := Id.run do
 def isHex64 (s : String) : Bool :=
   s.length == 64 && s.all fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')
 
-/-- True if the printed lines are the README's lines, where the README's
-`fingerprint: <64 hexadecimal digits>` stands for any such fingerprint. -/
+/-- True if the printed lines are the README's lines, where `<64 hexadecimal digits>` in a line of
+the README stands for any 64 lowercase hexadecimal digits (a fingerprint or a checker). -/
 def sameLines (printed want : Array String) : Bool :=
   printed.size == want.size && (printed.zip want).all fun (p, w) =>
-    if w == "fingerprint: <64 hexadecimal digits>" then
-      p.startsWith "fingerprint: " && isHex64 (p.drop 13).toString
-    else p == w
+    match w.splitOn "<64 hexadecimal digits>" with
+    | [pre, post] => p.startsWith pre && p.endsWith post && p.length == pre.length + 64 +
+        post.length && isHex64 ((p.drop pre.length).take 64).toString
+    | _ => p == w
 
 /-- The lines of a tool's standard output, without empty ones. -/
 def outLines (s : String) : Array String :=

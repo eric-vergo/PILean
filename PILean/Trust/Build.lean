@@ -122,7 +122,8 @@ def renderOutput (e : FigureEntry) (o : Output) (opts : BuildOptions) :
   let m : ManifestEntry := {
     path, format := o.format.name, bytes := bytes.size, sha256 := Sha256.hex (Sha256.hash bytes),
     fingerprint := (src.fingerprint.getD ""), module := e.module, decl := e.decl, file := e.file,
-    line := e.line, column := e.column, version := src.version, repo := opts.repo,
+    line := e.line, column := e.column, version := src.version, checker := src.checker,
+    repo := opts.repo,
     commit := opts.commit, darkColours := (o.theme ()).1, darkOpacities := (o.theme ()).2,
     standing := src.standing, theorems := src.theorems, trusted := src.trusted,
     refused := src.refused, motion := o.motion () }

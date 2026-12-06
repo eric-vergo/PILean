@@ -209,15 +209,16 @@ def MotionSummary.recordable (m : MotionSummary) : Bool := MotionSummary.ofText?
 /-- The keys of the fields, in the order they are written. -/
 def keys : Array String :=
   #["module", "decl", "file", "line", "column", "repo", "commit", "version", "fingerprint",
-    "record", "standing", "theorems", "trusted", "refused", "motion"]
+    "record", "checker", "standing", "theorems", "trusted", "refused", "motion"]
 
 /-- The value of the key `record` that this writer gives every source record. A record with it
 gives the standings `linked`, `partial` and `conditional` as the check classifies the linked
 theorems, by the rules that `docs/TRUST.md` states. It names the libraries that PILean trusted for
-them (`trusted`), and says when the check accepted none of the linked theorems of an illustration
-(`refused`). A record with another known value, or without the key, is of an older format
+them (`trusted`), with the Lake package of each, and says when the check accepted none of the linked
+theorems of an illustration (`refused`). It names the checker that gave the standing (`checker`).
+A record with another known value, or without the key, is of an older format
 (`olderSourceRecordFormats`, `readStanding`). -/
-def sourceRecordFormat : String := "pilean-record-4"
+def sourceRecordFormat : String := "pilean-record-5"
 
 /-- The values of the key `record` of the older formats that the readers read. Their writers knew
 no standing `partial`, and their checks were not those of the present format. -/
@@ -259,6 +260,11 @@ structure Source where
   version : String
   /-- A SHA-256 fingerprint, 64 lowercase hexadecimal digits. -/
   fingerprint : Option String := none
+  /-- The identity of the checker that gave the standing (`PILean.Trust.checkerId`), 64 lowercase
+  hexadecimal digits: the SHA-256 of the source texts of the modules that classify the linked
+  theorems and write the standing, as the PILean library that the build used was compiled from
+  them. -/
+  checker : Option String := none
   /-- The figure's standing as the build recorded it: `linked`, `partial`, `conditional` or
   `illustration` (`PILean.Trust.Standing.word`). In a record of an older format, `unchecked` as the
   readers take it (`readStanding`). -/
@@ -267,9 +273,10 @@ structure Source where
   Names are as Lean writes a name, so with `«` and `»` around a component that needs them. They
   are written as an escaped list (`theoremsText`). -/
   theorems : Option (Array String) := none
-  /-- For a figure with linked theorems, the module roots of the libraries that PILean trusted
-  without checking their code for them (`Output.trusted`), written as an escaped list
-  (`theoremsText`). None when it trusted only Lean's own libraries and PILean's. -/
+  /-- For a figure with linked theorems, the libraries that PILean trusted without checking their
+  code for them (`Output.trusted`): each module root with its Lake package
+  (`PILean.Trust.trustedRootText`), written as an escaped list (`theoremsText`). None when it
+  trusted only Lean's own libraries and PILean's. -/
   trusted : Option (Array String) := none
   /-- True for an illustration to which theorems are linked when the check accepted none of them
   (`Standing.illustration`). It is written as `refused: true`. -/
@@ -360,6 +367,7 @@ def Source.fields (s : Source) : Array (String × String) :=
   #[("version", s.version)] ++
   (match s.fingerprint with | some r => #[("fingerprint", r)] | none => #[]) ++
   (if s.olderFormat then #[] else #[("record", sourceRecordFormat)]) ++
+  (match s.checker with | some c => #[("checker", c)] | none => #[]) ++
   (match s.standing with | some r => #[("standing", r)] | none => #[]) ++
   (match s.theorems with | some ts => #[("theorems", theoremsText ts)] | none => #[]) ++
   (match s.trusted with | some ts => #[("trusted", theoremsText ts)] | none => #[]) ++
@@ -418,6 +426,8 @@ def Source.validate (s : Source) : Except String Unit := do
     throw "module, decl, file and version must not be empty"
   if let some f := s.fingerprint then
     if !isFingerprint f then throw "the fingerprint is not 64 lowercase hexadecimal digits"
+  if let some c := s.checker then
+    if !isFingerprint c then throw "the checker is not 64 lowercase hexadecimal digits"
   if !standingOk s.standing s.theorems (trusted := s.trusted) (refused := s.refused) then
     throw "the standing is not linked, partial or conditional with its theorems, or illustration \
       without any"
@@ -433,7 +443,8 @@ def Source.validate (s : Source) : Except String Unit := do
 * a value above `maxField` bytes, or with a character that XML cannot carry, is an error. The
   writers refuse such a value.
 * `line` and `column` are decimal numbers of at most nine digits
-* a fingerprint is 64 lowercase hexadecimal digits
+* a fingerprint, and a checker, is 64 lowercase hexadecimal digits. A checker is only in a record
+  of the present format.
 * the theorems are a list in the record's form or in the earlier one (`theoremsOfText`). Under the
   earlier key `proves`, they are in the earlier form only.
 * the key `record` is `sourceRecordFormat`, or one of `olderSourceRecordFormats` or absent in a
@@ -463,6 +474,9 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
   let fp := find "fingerprint"
   if let some f := fp then
     if !isFingerprint f then throw "the fingerprint is not 64 lowercase hexadecimal digits"
+  let checker := find "checker"
+  if let some c := checker then
+    if !isFingerprint c then throw "the checker is not 64 lowercase hexadecimal digits"
   let m ← req "module"
   let d ← req "decl"
   let f ← req "file"
@@ -475,6 +489,8 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
       if r == sourceRecordFormat then pure false
       else if olderSourceRecordFormats.contains r then pure true
       else throw s!"the record format {r} is unknown"
+  if checker.isSome && olderFormat then
+    throw "a record of an older format names no checker"
   if find "standing" == some "unchecked" then
     throw "the standing unchecked is what a reader gives an older record; no writer writes it"
   let standing := (find "standing").map (readStanding · olderFormat)
@@ -499,8 +515,8 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
       | none => throw "the record of the motion is malformed"
     | none => pure none
   return { module := m, decl := d, file := f, line := l, column := c, repo := find "repo",
-           commit := find "commit", version := v, fingerprint := fp, standing, theorems, trusted,
-           refused, motion, olderFormat }
+           commit := find "commit", version := v, fingerprint := fp, checker, standing, theorems,
+           trusted, refused, motion, olderFormat }
 
 /-- `url` if it is safe to offer as a link, or else `none`. A safe `url` satisfies these conditions:
 
@@ -1022,7 +1038,7 @@ def olderRecordLine : String :=
 
 /-- The keys of a record that hold what the build recorded of a figure's standing. `pilean-info`
 marks each as recorded, not checked: it reads the record and checks no theorem. -/
-def standingKeys : List String := ["standing", "theorems", "trusted", "refused"]
+def standingKeys : List String := ["checker", "standing", "theorems", "trusted", "refused"]
 
 /-- The lines `key: value` of the source in a file, one per field, with control characters in values
 shown as escapes (`escapeControl`). Each line of `standingKeys` ends with `(recorded by the build,

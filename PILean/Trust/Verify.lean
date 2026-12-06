@@ -82,6 +82,7 @@ def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
     s.column == m.column && s.version == m.version && s.repo == m.repo && s.commit == m.commit &&
     s.fingerprint == some m.fingerprint && s.standing == m.standing && s.theorems == m.theorems &&
     s.trusted == m.trusted && s.refused == m.refused && s.motion == m.motion &&
+    s.checker == m.checker &&
     s.olderFormat == m.olderFormat
 
 /-- What a line of `pilean-verify` adds after the path of a file that agrees with its manifest. It
@@ -98,7 +99,7 @@ and a space:
   it]` for one whose linked theorems the check refused.
 
 The libraries that PILean trusted follow as ` (trusted without checking: L₁, L₂)` when the file
-names some.
+names some, and the checker as ` (checker: C)` when the file names one.
 
 It is nothing for a file that records none. It repeats what the file and the manifest say.
 `pilean-verify` checks no theorem. -/
@@ -107,7 +108,10 @@ def recordedStanding (m : ManifestEntry) : String :=
   let trust := match m.trusted with
     | some ls => s!" (trusted without checking: {", ".intercalate ls.toList})"
     | none => ""
-  standingWords m key ++ trust
+  let checker := match m.checker with
+    | some c => s!" (checker: {c})"
+    | none => ""
+  standingWords m key ++ trust ++ checker
 where
   /-- The part of the line before the trusted libraries. -/
   standingWords (m : ManifestEntry) (key : String) : String :=

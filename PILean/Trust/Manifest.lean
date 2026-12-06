@@ -33,9 +33,10 @@ JSON array of strings. The files of a motion record it (the keys `kind`, `keys`,
 `captions`, `checks`, `errorsLeft` and `narrow`). An entry with a key that the format does not have
 is refused. The standings `linked`, `partial` and `conditional` are given as the check classifies
 the linked theorems, by the rules that `docs/TRUST.md` states. An entry names the libraries that
-PILean trusted for them (`trusted`), and marks an illustration whose linked theorems the check
-refused (`refused`). -/
-def manifestFormat : String := "pilean-manifest-7"
+PILean trusted for them (`trusted`), each with its Lake package, marks an illustration whose linked
+theorems the check refused (`refused`), and names the checker that gave the standing (`checker`).
+The files of one declaration record the same standing, theorems, libraries, mark and checker. -/
+def manifestFormat : String := "pilean-manifest-8"
 
 /-- The format before the standing `partial`, which `Manifest.parse` reads too. It has the same
 entries. Its standings `linked` and `conditional` read as `unchecked` (`readStanding`). -/
@@ -118,6 +119,8 @@ structure ManifestEntry where
   column : Nat
   /-- The version of PILean. -/
   version : String
+  /-- The checker recorded in the file (`Source.checker`), if it records one. -/
+  checker : Option String := none
   /-- The repository, if the build was given one. -/
   repo : Option String := none
   /-- The commit, if the build was given one. -/
@@ -150,7 +153,7 @@ deriving BEq, Repr, Inhabited
 /-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
-    "version", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "trusted",
+    "version", "checker", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "trusted",
     "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
 
 /-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
@@ -195,7 +198,7 @@ def ManifestEntry.render (m : ManifestEntry) : String :=
   "{" ++ ",".intercalate ([s "path" m.path, s "format" m.format, n "bytes" m.bytes,
     s "sha256" m.sha256, s "fingerprint" m.fingerprint, s "module" m.module, s "decl" m.decl,
     s "file" m.file, n "line" m.line, n "column" m.column, s "version" m.version] ++
-    opt "repo" m.repo ++ opt "commit" m.commit ++ pairs "darkColours" m.darkColours ++
+    opt "checker" m.checker ++ opt "repo" m.repo ++ opt "commit" m.commit ++ pairs "darkColours" m.darkColours ++
     pairs "darkOpacities" m.darkOpacities ++ opt "standing" m.standing ++
     (match m.theorems with
       | some ts => [s!"\"theorems\":[" ++
@@ -336,7 +339,8 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
     path := ← str "path", format := ← str "format", bytes := ← num "bytes",
     sha256 := ← str "sha256", fingerprint := ← str "fingerprint", module := ← str "module",
     decl := ← str "decl", file := ← str "file", line := ← num "line", column := ← num "column",
-    version := ← str "version", repo := ← opt "repo", commit := ← opt "commit",
+    version := ← str "version", checker := ← (if current then opt "checker" else pure none),
+    repo := ← opt "repo", commit := ← opt "commit",
     darkColours := ← pairs "darkColours", darkOpacities := ← pairs "darkOpacities",
     standing := ← (do
       let w ← opt "standing"
@@ -349,8 +353,10 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
       without any"
   if !safePath m.path then throw s!"the path {m.path} is not a safe relative path"
   if (Format.ofName? m.format).isNone then throw s!"the format {m.format} is unknown"
-  if !isFingerprint m.sha256 || !isFingerprint m.fingerprint then
+  if !isFingerprint m.sha256 || !isFingerprint m.fingerprint ||
+      !(m.checker.all isFingerprint) then
     throw "a hash is not 64 lowercase hexadecimal digits"
+  if m.checker.isSome && older then throw "a manifest of an older format names no checker"
   return m
 
 /-- The stem and the key of a key still's path, `X-key-k.svg` or `X-key-k.png` (`X` can end in
@@ -406,6 +412,11 @@ def motionKeyProblem? (decl : String) (mo : MotionSummary) (es : Array ManifestE
       some s!"the files of {decl} record a motion of {mo.keys} keys{stillsWords}, but its key \
         stills of {stem} are not those: missing {missing}, extra {extra}"
 
+/-- What the files of one declaration must record alike: the standing, the theorems, the trusted
+libraries, the mark `refused` and the checker, as one text. -/
+def ManifestEntry.standingKey (m : ManifestEntry) : String :=
+  toString (repr (m.standing, m.theorems, m.trusted, m.refused, m.checker))
+
 /-- Reads a manifest. Its text must be JSON as `Json.parse` reads it: an object with a known
 `format` and a `files` array. The known formats are `manifestFormat`, `twoStandingManifestFormat`,
 `motionManifestFormat` and `previousManifestFormat`. They also include the earlier
@@ -418,6 +429,8 @@ rules:
 * it has at most `maxManifestFiles` entries that `ManifestEntry.ofJson` accepts
 * no path occurs twice
 * the files of one declaration all record the same motion, or none
+* the files of one declaration all record the same standing, theorems, trusted libraries, mark
+  `refused` and checker (`ManifestEntry.standingKey`)
 * the files of a motion list exactly its key stills (`motionKeyProblem?`). -/
 def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let j ← Json.parse d
@@ -435,11 +448,18 @@ def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let mut out : Array ManifestEntry := #[]
   let mut seen : Std.HashSet String := {}
   let mut motions : Std.HashMap String (Option MotionSummary) := {}
+  let mut standings : Std.HashMap String String := {}
   for f in files do
     let m ← ManifestEntry.ofJson f spaced current older
     if seen.contains m.path then throw s!"the path {m.path} is listed twice"
     seen := seen.insert m.path
     let key := m.module ++ "\n" ++ m.decl
+    match standings[key]? with
+    | some k =>
+      if k != m.standingKey then
+        throw s!"the files of {m.decl} do not all record the same standing, theorems, trusted \
+          libraries and checker"
+    | none => standings := standings.insert key m.standingKey
     match motions[key]? with
     | some mo =>
       if mo != m.motion then
