@@ -1033,8 +1033,10 @@ page shows it. The tests check that each text is the file's current content.
 To use it, compare it with the value that is published for the PILean revision that you mean. The
 same identity says that the build used a checker with exactly that source. A changed copy of
 PILean gives another identity. Like every value in a record, the identity is what the build wrote.
-Someone who changes the build can write any identity. The audit's own identity is that of the
-PILean it was built from.
+Someone who changes the build can write any identity. The identity covers only the modules of
+`checkerSources`. It does not cover `PILean/Trust/Audit.lean`, the renderer or `Sha256.lean`. A copy
+of PILean with a changed audit has the same identity. No value is published for a PILean revision
+yet.
 
 ## The audit
 
@@ -1082,9 +1084,18 @@ whose pins they would have spared is `partial` to the audit too. What it does no
 * Changes to the environment by `unsafe` casts while the figure's module is elaborated, and meta
   code that removes an attribute such as `@[implemented_by]` after the figure is compiled: the
   `.olean` file then holds the changed environment.
-* Initializers of other packages, which the import runs: the audit names their packages.
-* A changed copy of PILean: the audit is built from the same copy. Only the checker's identity,
-  compared with the published value, tells it apart.
+* Initializers of other packages, which the import runs: the audit names their packages. Such an
+  initializer runs inside the audit and can print any result and stop it with exit status 0.
+* A changed copy of PILean: `lake exe` builds the audit from the PILean that the project's
+  `lake-manifest.json` names. The checker's identity does not tell a changed audit apart (above).
+* A lemma of another package that a linked theorem's proof uses: the audit sends only the modules
+  of the packages of the figures and their theorems to the kernel again. A lemma of another
+  package that the kernel never checked, for example under `debug.skipKernelTC`, can prove a false
+  equation, and the audit then agrees with the strong label.
+* The pictures: the audit draws no figure again and does not compare the files' bytes with the
+  figure's value. A file with a changed picture and its own record passes.
+* The pages: the audit does not read them. A page can show another label, another checked text, or
+  a statement that the author's notation or delaborators print differently from the kernel's term.
 
 ## The fingerprint
 

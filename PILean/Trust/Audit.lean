@@ -34,9 +34,14 @@ limits:
   change what the `.olean` file holds. A declaration that the kernel did not check (under
   `debug.skipKernelTC`) is found: the tool sends the build's own declarations to the kernel again
   (`kernelReplayProblem?`). The trusted libraries are not checked again.
-* the tool is built from the same PILean as the build; a changed copy of PILean gives a changed
-  tool, and only the checker's identity (`checkerId`, compared with the value published for the
-  PILean revision) tells it apart.
+* the tool is built from the PILean that the project names; a changed copy of PILean gives a
+  changed tool. The checker's identity (`checkerId`) does not cover this module, so it does not
+  tell such a tool apart.
+* only the modules of the packages of the figures and their theorems go to the kernel again
+  (`authorModules`); a lemma of another package that the kernel never checked is not found.
+* initializers of other packages run during the import (`initModules` names them).
+* the tool draws no figure again and does not read the pages: it does not check the pictures, nor
+  the statements and labels that a page shows.
 
 ## Main definitions
 
