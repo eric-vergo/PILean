@@ -36,8 +36,9 @@ It covers the values that a function takes where the figure samples it, not the 
 * `Standing`: how the theorems linked to a figure stand, as the check classifies them, or that the
   figure is an illustration
 * `linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
-  `refusedIllustrationLabel`, `linkedCheckedText`, `partialCheckedText`, `conditionalCheckedText`,
-  `trustedLibrariesText`: the words of a standing, each defined once
+  `refusedIllustrationLabel`, `claimLead`, `linkedCheckedText`, `partialCheckedText`,
+  `conditionalCheckedText`, `claimLimitText`, `trustedLibrariesText`, `checkerText`,
+  `establishTitle`, `establishSteps`: the words of a standing, each defined once
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
 *  `MotionStepRow`, `MotionMoveRow`, `MotionData`, `motionLinkedWords`: what a page must have to
   show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
@@ -187,19 +188,46 @@ def illustrationLabel : String := "Illustration: no theorem is linked to it"
 where the table of figures was made. -/
 def refusedIllustrationLabel : String := "Illustration: PILean accepted no linked theorem for it"
 
-/-- What every checked text says last, for each class: the label reports the checks of one build,
-and a changed build can show any label. -/
-def buildLimitText : String :=
-  "This label gives the result of the checks that PILean's commands did in the build that made \
-    this file. It does not protect against a build that someone changed to make a false label."
+/-- The lead that a page and a tool put once in front of a standing's label (`Standing.label`): the
+label is what the build that made the files claims. -/
+def claimLead : String := "Claimed by the build:"
+
+/-- The title of the section of PILean's manual and of `docs/TRUST.md` that tells a reader how to
+establish a label, and of the section of a figure's page that says it in short. -/
+def establishTitle : String := "Establish a label yourself"
+
+/-- What every checked text says last, for each class: the build claims the label, the build's
+author can make a false one, and only an audit that the reader runs establishes it. The audit
+checks the theorem and its proof, not yet the picture or the page. -/
+def claimLimitText : String :=
+  "The build that made this file claims this label. Someone who controls that build can make a \
+    false label. To establish it, get PILean yourself and run its audit on this project. The \
+    audit checks the theorem and its proof. It does not yet check the picture or this page."
+
+/-- Where a tool points a reader to the section `establishTitle`. A page links to its own section
+of that title instead. -/
+def establishPointerText : String := s!"See “{establishTitle}” in PILean's manual."
+
+/-- What a figure's page says in its section `establishTitle`. -/
+def establishSteps : Array String := #[
+  "Get PILean at a revision that you choose, and build its program pilean-audit.",
+  "Get this project at its commit and build it in a sandbox. The build runs the author's code.",
+  "Run pilean-audit from your PILean on the project's .olean folders. It runs none of the \
+    project's code.",
+  "Each line “ok” names a label that the audit established. Read each difference and each \
+    library that it takes as given.",
+  "The audit does not yet check the picture, this page, or the statement that this page shows. \
+    Compare the statement that the audit prints with this page."]
 
 /-- Who draws the picture from the figure's value, in the checked texts: PILean's renderer, or also
 a trusted library when a link names one (`any`). -/
 def rendererWords (any : Bool) : String :=
-  if any then "PILean's renderer or a library that PILean trusted" else "PILean's renderer"
+  if any then "PILean's renderer or a library that the author chose to trust"
+  else "PILean's renderer"
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `linked`, and what it did
-not check. `named` is true when a link names trusted libraries (`trustedLibrariesText`). -/
+not check. `named` is true when the author chose to trust libraries (`trustedLibrariesText`). The
+picture is the build's claim: the audit does not draw it again yet. -/
 def linkedCheckedText (t : String) (named : Bool := false) : String :=
   s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
     its statement. Each variable in front of its statement ranges over a type with an element. \
@@ -207,12 +235,10 @@ def linkedCheckedText (t : String) (named : Bool := false) : String :=
     figure, directly or through other definitions. {t} also states the value of each definition \
     that the value uses, directly or not, except the definitions of trusted libraries. The \
     trusted libraries are Lean's own libraries and PILean's libraries\
-    {if named then ", and the libraries named below" else ""}. Lean makes some definitions from a \
-    declaration, such as matchers, projections and constructor indices, and the declaration fixes \
-    them. PILean finds each of them by its value, and {t} need not state those. The picture is \
-    drawn from that value by {rendererWords named}. Outside the trusted libraries, the code that \
-    draws it runs the value that the kernel checked. PILean did not check the rest of {t}. \
-    {buildLimitText}"
+    {if named then ", and the libraries that the author chose to trust" else ""}. Definitions \
+    that Lean makes from a declaration need no statement. The build claims that \
+    {rendererWords named} drew the picture from that value. PILean did not check the rest of \
+    {t}. {claimLimitText}"
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `partial`, and what it did
 not check. -/
@@ -224,7 +250,7 @@ def partialCheckedText (t : String) : String :=
     propositions built from them. They can be joined by “and”, “or”, and by “there is” and \
     “for all” over types with an element. “Not” can be in front of equations and relations, and \
     of “or” between them. PILean did not check what {t} states about the figure. The statement \
-    can be trivially true. {buildLimitText}"
+    can be trivially true. {claimLimitText}"
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `conditional`, and what
 it did not check. -/
@@ -234,7 +260,7 @@ def conditionalCheckedText (t : String) : String :=
     in each part that names this figure. A variable whose type PILean could not show to have an \
     element counts as a hypothesis. A form that PILean does not read can be free of hypotheses, \
     but PILean then gives this label. The hypotheses can be false, or the type can be empty, and \
-    then {t} says nothing about the figure. {buildLimitText}"
+    then {t} says nothing about the figure. {claimLimitText}"
 
 /-- How a figure's records and page name a library that a link trusts: its module root, the Lake
 package that the build loaded its modules from, and, when the workspace's manifest gives it, the
@@ -245,17 +271,18 @@ def trustedRootText (root package : String) (source : Option String := none) : S
   | some src => s!"{root} (package {package}, source {src} as the build recorded it, not checked)"
   | none => s!"{root} (package {package})"
 
-/-- What a figure's page says of the libraries that its links name, after what PILean checked of
-each theorem. It is empty without one. Each library is named as `trustedRootText` writes it. -/
+/-- What a figure's page says directly under the label when the links of its theorems name
+libraries to trust: the author chose them, and the build did not check their code. It is empty
+without one. Each library is named as `trustedRootText` writes it. -/
 def trustedLibrariesText (roots : Array String) : String :=
   if roots.isEmpty then ""
-  else
-    s!"PILean trusted these libraries without checking their code: {", ".intercalate roots.toList}."
+  else s!"The author chose to trust these libraries: {", ".intercalate roots.toList}."
 
-/-- How a figure's page and `pilean-info` name the checker that gave the standing
-(`PILean.Trust.checkerId`). -/
+/-- How a figure's page and `pilean-info` name the checker of the build that gave the standing
+(`PILean.Trust.checkerId`). It tells which PILean the build says it used; the build's author can
+write any value. -/
 def checkerText (id : String) : String :=
-  s!"Checker: {id}. Compare it with the value that is published for the PILean revision."
+  s!"PILean checker of the build: {id}."
 
 /-- The label of the standing, as a figure's page and the figures page show it first. With more
 than one theorem, the number of theorems follows the label in parentheses. -/
@@ -280,10 +307,10 @@ def Standing.checkedText (s : Standing) (t : String) (named : Bool := false) : S
 
 /-- The labels and texts as one JSON object, which `pilean-info --standing-words` prints for the
 site checks: `linked`, `partial`, `conditional`, `unchecked`, `illustration` and
-`refusedIllustration` (the labels), `linkedChecked`, `linkedCheckedNamed`, `partialChecked` and
-`conditionalChecked` (the texts with `{T}` for the theorem), `trusted` (with `{L}` for the
-libraries), `buildLimit` (`buildLimitText`) and `checker` (`checkerText`, with `{C}` for the
-identity). -/
+`refusedIllustration` (the labels), `lead` (`claimLead`), `linkedChecked`, `linkedCheckedNamed`,
+`partialChecked` and `conditionalChecked` (the texts with `{T}` for the theorem), `trusted` (with
+`{L}` for the libraries), `claimLimit` (`claimLimitText`), `establish` (`establishTitle`) and
+`checker` (`checkerText`, with `{C}` for the identity). -/
 def standingWordsJson : String :=
   let q := fun (v : String) => "\"" ++ v ++ "\""
   "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"partial\":{q partialLabel}",
@@ -295,7 +322,8 @@ def standingWordsJson : String :=
     s!"\"trusted\":{q (trustedLibrariesText #["{L}"])}",
     s!"\"partialChecked\":{q (partialCheckedText "{T}")}",
     s!"\"conditionalChecked\":{q (conditionalCheckedText "{T}")}",
-    s!"\"buildLimit\":{q buildLimitText}",
+    s!"\"lead\":{q claimLead}", s!"\"claimLimit\":{q claimLimitText}",
+    s!"\"establish\":{q establishTitle}",
     s!"\"checker\":{q (checkerText "{C}")}"] ++ "}\n"
 
 /-- A picture that a web page can put inline (as an `svg` element) instead of a file. It has its

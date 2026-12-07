@@ -605,7 +605,8 @@ def manifestChecks : Array (String × Bool) :=
       (Manifest.parse (Manifest.render #[{ trustedPng with checker := none }, trustedSvg]).toUTF8)
         matches .error _ &&
       (recordedStanding trustedSvg).endsWith
-        s!" (trusted without checking: Lib (package lib)) (checker: {trustedSvg.checker.get!})"),
+        s!" (the author chose to trust: Lib (package lib)) (PILean checker of the build: \
+          {trustedSvg.checker.get!})"),
     ("standing: a manifest lists the theorems as a JSON array, names with a space and quotes \
         as they are",
       current &&
@@ -622,9 +623,9 @@ def manifestChecks : Array (String × Bool) :=
         read == some #[{ quotedEntry with standing := some "unchecked", olderFormat := true }] &&
           (Manifest.parse (conditionalText.replace manifestFormat f).toUTF8).toOption ==
             some #[{ quotedEntry with standing := some "unchecked", olderFormat := true }] &&
-          (read.map (·.map recordedStanding)) == some #[" [recorded in an older format: \
+          (read.map (·.map recordedStanding)) == some #[" [Claimed by the build: \
             unchecked, linked by the author and not checked under the present rules: \
-            M.«fig spec», M.«the \"fig\"», M.fig_spec]"]),
+            M.«fig spec», M.«the \"fig\"», M.fig_spec] (an older format)"]),
     ("standing: a manifest of the present format reads partial and conditional, and \
         pilean-verify words each; one of an older format cannot carry partial, and none carries \
         unchecked",
@@ -632,10 +633,11 @@ def manifestChecks : Array (String × Bool) :=
       let round := fun (w : String) =>
         (Manifest.parse (Manifest.render #[entry w]).toUTF8).toOption == some #[entry w]
       round "partial" && round "conditional" && round "linked" &&
-        recordedStanding (entry "partial") == " [recorded: partial, a partial statement linked by \
-          the author: M.«fig spec», M.«the \"fig\"», M.fig_spec]" &&
-        recordedStanding (entry "conditional") == " [recorded: conditional, a theorem under \
-          hypotheses linked by the author: M.«fig spec», M.«the \"fig\"», M.fig_spec]" &&
+        recordedStanding (entry "partial") == " [Claimed by the build: partial, a partial \
+          statement linked by the author: M.«fig spec», M.«the \"fig\"», M.fig_spec]" &&
+        recordedStanding (entry "conditional") == " [Claimed by the build: conditional, a \
+          theorem under hypotheses linked by the author: M.«fig spec», M.«the \"fig\"», \
+          M.fig_spec]" &&
         (Manifest.parse ((Manifest.render #[entry "partial"]).replace manifestFormat
           twoStandingManifestFormat).toUTF8 matches .error _) &&
         (Manifest.parse (Manifest.render #[entry "unchecked"]).toUTF8 matches .error _)),
@@ -712,15 +714,15 @@ def ioChecks : IO (Array (String × Bool)) := do
     ("standing: without the option every figure builds", all == 0),
     ("standing: each file records the standing its manifest entry lists", filesAgree),
     ("standing: pilean-verify repeats the recorded standing on its ok lines",
-      recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/linkedPath.svg [recorded: \
-        linked to PILeanTest.Standing.linkedPath_spec]") &&
+      recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/linkedPath.svg [Claimed \
+        by the build: linked to PILeanTest.Standing.linkedPath_spec]") &&
         recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/markedSketch.svg \
-          [recorded: illustration]") &&
+          [Claimed by the build: illustration]") &&
         recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/falsePremise.svg \
-          [recorded: conditional, a theorem under hypotheses linked by the author: \
+          [Claimed by the build: conditional, a theorem under hypotheses linked by the author: \
           PILeanTest.Standing.falsePremise_spec]") &&
         recorded.any (fun l => l.startsWith "ok: PILeanTest/Standing/vacuousOr.svg \
-          [recorded: partial, a partial statement linked by the author: \
+          [Claimed by the build: partial, a partial statement linked by the author: \
           PILeanTest.Standing.vacuousOr_spec]")),
     ("standing: a manifest that lists a linked figure without its theorem is refused", refused),
     ("standing: a manifest of the earlier format, with proved and proves, reads as unchecked",

@@ -19,13 +19,17 @@ link to it. From top to bottom it shows:
    download, with its size (folded in a `details` element above `foldFilesAbove` files);
 2. its number and caption, and every place the document shows it;
 3. its *standing* (`PILean.Trust.Standing`), as `site_figures%` derived it from the environment
-   of the site's generator (`standingWords`): the label of the standing `linked` or of the weaker
-   standings `partial` and `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.partialLabel`,
-   `PILean.Trust.conditionalLabel`), with each theorem's statement as Lean, the axioms it rests on
-   and what PILean checked of it (`PILean.Trust.linkedCheckedText`,
-   `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`); for a linked figure
-   what its theorem does and does not cover (`theoremScopeText`); what a link is
-   (`theoremLinkText`; the sentences of `docs/TRUST.md`); or the label of an illustration
+   of the site's generator (`standingWords`), after the lead `PILean.Trust.claimLead` ("Claimed by
+   the build:"): the label of the standing `linked` or of the weaker standings `partial` and
+   `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.partialLabel`,
+   `PILean.Trust.conditionalLabel`); directly under it, the libraries that the author chose to
+   trust (`PILean.Trust.trustedLibrariesText`), when there are some; each theorem's statement as
+   Lean, the axioms it rests on and what PILean checked of it (`PILean.Trust.linkedCheckedText`,
+   `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`, each ending with
+   `PILean.Trust.claimLimitText`), linked to the section that says how a reader establishes the
+   label (`PILean.Trust.establishTitle`, `PILean.Trust.establishSteps`); for a linked figure what
+   its theorem does and does not cover (`theoremScopeText`); what a link is (`theoremLinkText`;
+   the sentences of `docs/TRUST.md`); or the label of an illustration
    (`PILean.Trust.illustrationLabel`);
 4. for a motion (`motionSection`): what the animation is, the table of its steps and its key
    stills with their captions, in a grid whose columns follow the stills' widths;
@@ -377,9 +381,19 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     el "h2" "pilean-page-h" (txt "Where it is shown"), uses])
   -- standing
   let data := site.pages[decl]?
+  -- what the build claims, and how a reader establishes it
+  let pointer : Html := .element "a" #[("href", s!"#{idBase}-establish"),
+    ("class", "pilean-establish-link")] (txt s!"See “{establishTitle}” below.")
+  let establish := el "section" "pilean-page-establish" (.seq #[
+      el "h3" "pilean-page-decl-title" (txt establishTitle),
+      el "ol" "pilean-establish-steps" (.seq (establishSteps.map fun t =>
+        .element "li" #[] (txt t)))])
+    #[("id", s!"{idBase}-establish")]
+  let lead := el "span" "pilean-standing-lead" (txt claimLead)
   let theoremsSection := fun (ts : Array String) (checkedText : String → String) => do
       let thms ← ts.mapM fun t => do
-        let checked := el "p" "pilean-standing-checked" (txt (checkedText t))
+        let checked := el "p" "pilean-standing-checked" (.seq #[txt (checkedText t), txt " ",
+          pointer])
         match data.bind (·.theorems.find? (·.decl.name == t)) with
         | some ti =>
           let axioms := if ti.axioms.isEmpty then "Axioms: none."
@@ -392,15 +406,16 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
       let names := .seq <| (ts.map fun t => s.decl t).toList.intersperse (txt ", ") |>.toArray
       pure <| el "section" s!"pilean-page-standing pilean-standing-{fig.standing.word}" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
-        el "p" "pilean-standing-words" (.seq #[txt (standingWords fig.standing), txt " ", names]),
-        .seq thms,
+        el "p" "pilean-standing-words" (.seq #[lead, txt " ", txt (standingWords fig.standing),
+          txt " ", names]),
         if fig.trusted.isEmpty then .empty
           else el "p" "pilean-standing-trusted" (txt (trustedLibrariesText fig.trusted)),
+        .seq thms,
         if motion.isSome then el "p" "pilean-standing-scope pilean-motion-linked"
           (txt motionLinkedWords) else .empty,
         if fig.standing matches .linked _ then el "p" "pilean-standing-scope" (txt theoremScopeText)
           else .empty,
-        el "p" "pilean-standing-scope" (txt theoremLinkText)])
+        el "p" "pilean-standing-scope" (txt theoremLinkText), establish])
         #[("id", s!"{idBase}-standing")]
   let standing ← match fig.standing with
     | .linked ts => theoremsSection ts (linkedCheckedText · (!fig.trusted.isEmpty))
@@ -409,8 +424,10 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     | .illustration marked refused =>
       pure <| el "section" "pilean-page-standing pilean-standing-illustration" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
-        el "p" "pilean-standing-words" (txt (standingWords fig.standing ++ ".")),
-        el "p" "pilean-standing-scope" (txt (illustrationText marked refused))])
+        el "p" "pilean-standing-words" (.seq #[lead, txt " ",
+          txt (standingWords fig.standing ++ ".")]),
+        el "p" "pilean-standing-scope" (.seq #[txt (illustrationText marked refused), txt " ",
+          pointer]), establish])
         #[("id", s!"{idBase}-standing")]
   -- the motion: what it is, its steps and its key frames
   let animation := match motion with

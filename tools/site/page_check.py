@@ -27,6 +27,10 @@ element with `data-pilean-page`), and each page must agree with the manifest:
   trusted libraries says so (`trusted`, with the libraries for `{L}`); any other figure does not.
   An illustration has the label `illustration`, or `refusedIllustration` when its files record
   `refused`, and none of the others. No page says "Tied to its object" or "proved by";
+* the label follows the lead `lead` ("Claimed by the build:"); a page of a figure with theorems
+  says that the build claims the label (`claimLimit`), and every page has its section on how a
+  reader establishes the label (`establish`). No page asks to compare the checker with a published
+  value;
 * a figure whose files record a checker (`checker`) names it (`checker`, with the checker for
   `{C}`); the files of one figure record one checker;
 * every verdict of `pilean-verify` it shows is `ok`;
@@ -135,8 +139,9 @@ THEOREM_STANDINGS = {
 
 # The keys of WORDS that page_check.py needs.
 WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration",
-             "refusedIllustration", "linkedChecked", "linkedCheckedNamed", "partialChecked",
-             "conditionalChecked", "trusted", "checker")
+             "refusedIllustration", "lead", "linkedChecked", "linkedCheckedNamed",
+             "partialChecked", "conditionalChecked", "trusted", "claimLimit", "establish",
+             "checker")
 
 
 def read_standing(word, older):
@@ -231,6 +236,17 @@ def main(site, words, figs=None):
             label = "refusedIllustration" if refused else "illustration"
             if words[label] not in text:
                 problems.append(f"{where}: an illustration that does not say so")
+        label_key = THEOREM_STANDINGS[standing][0] if standing in THEOREM_STANDINGS else (
+            "refusedIllustration" if refused else "illustration")
+        if words["lead"] + " " + words[label_key] not in text:
+            problems.append(f"{where}: does not put \"{words['lead']}\" in front of its label")
+        if standing in THEOREM_STANDINGS and standing != "unchecked" and \
+                words["claimLimit"] not in text:
+            problems.append(f"{where}: does not say that the build claims the label")
+        if words["establish"] not in text:
+            problems.append(f"{where}: does not say how a reader establishes the label")
+        if "Compare it with the value that is published" in text:
+            problems.append(f"{where}: asks to compare the checker with a published value")
         checker = entries[0].get("checker")
         if any(e.get("checker") != checker for e in entries):
             problems.append(f"{where}: the files of {decl} record different checkers")

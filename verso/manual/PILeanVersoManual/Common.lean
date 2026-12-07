@@ -944,8 +944,9 @@ def standingWords (s : Standing) : String :=
   if s.theorems.isEmpty then s.label else s.label ++ ":"
 
 open Verso.Output.Html in
-/-- The standing of the figure `decl` in the figures page's list: the words of `standingWords`
-and, for a figure with linked theorems, each theorem with its link and place. -/
+/-- The standing of the figure `decl` in the figures page's list: the lead `claimLead` and the words
+of `standingWords`, and, for a figure with linked theorems, each theorem with its link and
+place. -/
 def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (decl : String) :
     IO Html := do
   let some fig := site.bind (·.figures[decl]?)
@@ -960,7 +961,8 @@ def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (
       | none => .empty
     pure html%{<span class="pilean-standing-theorem">{← declLinkHtml s l t}{place}</span>}
   let cls := s!"pilean-standing pilean-standing-{fig.standing.word}"
-  pure html%{<dt>{"Standing"}</dt><dd class={cls}>{.text (standingWords fig.standing)}
+  let words := claimLead ++ " " ++ standingWords fig.standing
+  pure html%{<dt>{"Standing"}</dt><dd class={cls}>{.text words}
     {if thms.isEmpty then Html.empty else .seq (#[Html.text " "] ++ thms)}</dd>}
 
 /-- The words of a file's name suffix, from its parts (`narrow`, `key`, `2`, `dark`): a key

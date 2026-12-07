@@ -520,7 +520,7 @@ def main (args : List String) : IO UInt32 := do
     check (has tri "data-lean-decl=\"ManualExample.trianglePoints\"" &&
         has tri "data-lean-decl=\"ManualExample.triangle\"" && has tri "hl lean")
       "the page shows the declarations the figure is built from, highlighted"
-    check (has tri "ok [recorded: linked to ManualExample.trianglePoints_spec]" &&
+    check (has tri "ok [Claimed by the build: linked to ManualExample.trianglePoints_spec]" &&
         has tri "pilean-figure-light" && has tri "pilean-figure-dark" &&
         has tri " download " && has tri " bytes")
       "the page has both pictures, its files to download and pilean-verify's verdicts"

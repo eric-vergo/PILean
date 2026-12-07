@@ -6,8 +6,8 @@
 # manifest, every inline picture is the body of a file the manifest lists, every link reaches its
 # file and element, two builds write the same bytes, the checks fail on damaged folders and pages,
 # and the three link modes write the links they promise; a figure linked with a trusted library
-# names it with its package, a figure whose link the table refused says so, and `pilean-audit`
-# agrees with the manifest and refuses a forged one; the motions shown inline are their files'
+# names it with its package, a figure whose link the table refused says so, and `pilean-audit`,
+# run as the project's self-check, agrees with the manifest and refuses a forged one; the motions shown inline are their files'
 # moving pictures, their pages say what they are, and each of these checks fails on a page or a
 # folder damaged where it looks; a site of the example's figures without an explorer carries
 # neither the explorers' script nor their stylesheet. It leaves the sites the browser check reads
@@ -138,12 +138,20 @@ check bash -c "grep -qF \"$(word refusedIllustration)\" '$refused_page' &&
 desc="every figure's page names the checker that its files record"
 checker=$(python3 -I -c 'import json, sys
 print(json.load(open(sys.argv[1]))["files"][0]["checker"])' "$figs/manifest.json")
-check grep -qF "Checker: $checker." "$trusted_page"
+check grep -qF "PILean checker of the build: $checker." "$trusted_page"
 
-# The audit: the build's .olean files, classified again, against the manifest and the records.
+# The audit: the build's .olean files, classified again and sent to the kernel again, against the
+# manifest and the records. It runs with this repository's own PILean, which is the project's own
+# copy here, so it runs as the project's self-check (`--self-check`) and says that it establishes
+# nothing for a reader; a reader runs it from a PILean of their own (docs/TRUST.md).
 audit=../../.lake/build/bin/pilean-audit
-desc="pilean-audit classifies every figure again and agrees with the manifest and its files"
-check "$lake" env "$audit" --manifest "$figs/manifest.json" ExampleMain
+audit_args=(--self-check --lib .lake/build/lib/lean --lib tests/trustlib/.lake/build/lib/lean
+  --module PictureExample --trust ExampleTrustLib=pilean-example-trust
+  --trust ExampleTrustMore=pilean-example-trust)
+desc="pilean-audit (self-check) classifies every figure again and agrees with the manifest and \
+its files"
+check bash -c "'$audit' ${audit_args[*]} --manifest '$figs/manifest.json' > '$scratch/audit.log' &&
+  grep -q '^self-check: this run uses the project.s own copy of PILean' '$scratch/audit.log'"
 rm -rf "$scratch/forged"; cp -R "$figs" "$scratch/forged"
 python3 -I - "$scratch/forged/manifest.json" <<'PY'
 import json, sys
@@ -155,11 +163,11 @@ for e in m["files"]:
         e["theorems"] = ["Example.sketch_spec"]
 json.dump(m, open(p, "w", encoding="utf-8"))
 PY
-desc="pilean-audit reports a manifest that claims a standing the build does not give"
-check bash -c "! '$lake' env '$audit' --manifest '$scratch/forged/manifest.json' ExampleMain \
+desc="pilean-audit (self-check) reports a manifest that claims a standing the build does not give"
+check bash -c "! '$audit' ${audit_args[*]} --manifest '$scratch/forged/manifest.json' \
     > '$scratch/forged.log' &&
   grep -q 'manifest PictureExample/Diagrams/Example.sketch.svg: standing' '$scratch/forged.log'"
-rm -rf "$scratch/forged" "$scratch/forged.log"
+rm -rf "$scratch/forged" "$scratch/forged.log" "$scratch/audit.log"
 cubic="$pages/Example.cubicPlot/index.html"
 desc="a figure's source line links its page"
 check grep -q 'class="pilean-page-link" href="Figures/Example.cubicPlot/' "$page"

@@ -232,7 +232,9 @@ def pageCss : String := r##"
 .pilean-source-partial, .pilean-source-conditional, .pilean-source-unchecked {
   font-style: italic;
 }
-.pilean-standing-words { font-weight: 600; }
+.pilean-standing-words, .pilean-standing-trusted { font-weight: 600; }
+.pilean-standing-lead { font-weight: normal; }
+.pilean-establish-steps { max-width: 44rem; padding-left: 1.2rem; }
 .pilean-standing-scope, .pilean-page-note, .pilean-page-via, .pilean-page-axioms,
 .pilean-page-cut { color: var(--pilean-muted); font-size: 0.92em; max-width: 44rem; }
 .pilean-page-decl { margin: 0.9rem 0 1.2rem; min-width: 0; }
