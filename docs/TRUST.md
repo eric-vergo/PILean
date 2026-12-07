@@ -22,11 +22,12 @@ the Lean object it shows, and what stays tested or trusted, is on
 | `commit` | the commit the image was built from | no |
 | `version` | the version of PILean (`PILean.version`) | yes |
 | `fingerprint` | 64 lowercase hexadecimal digits (a SHA-256) | no |
-| `record` | `pilean-record-4`, the format of the record (`sourceRecordFormat`); every record this writer makes has it. A record with `pilean-record-2`, or without the key, is of an older format, and its standings `linked` and `conditional` read as `unchecked` | no |
+| `record` | `pilean-record-5`, the format of the record (`sourceRecordFormat`); every record this writer makes has it. A record with `pilean-record-2`, or without the key, is of an older format, and its standings `linked` and `conditional` read as `unchecked` | no |
+| `checker` | 64 lowercase hexadecimal digits: the identity of the checker that gave the standing (`checkerId`, "The checker's identity" below); only in a record of the present format | no |
 | `standing` | `linked`, `partial`, `conditional` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `unchecked`, and so do `linked` and `conditional` in a record of an older format) | no |
 | `motion` | for a file of a motion, its record as one value: `keys=N;cycle=C;captions=N;checks=L;errorsLeft=E;narrow=yes|no`, with the cycle in seconds as `n` or `n/d` in lowest terms (at most 18 digits each), the level `fail`, `warn` or `ignore`, the number of problems the strict level treats as errors that did not stop the motion (`0` at `fail`), and whether it has a narrow rendition (`MotionSummary.text`; "Motions") | no |
 | `theorems` | for a figure with linked theorems, the theorems of its standing, by full name, as a list: `[`, the names separated by `,`, `]`, each name with `%`, `,`, `[`, `]`, the backslash and the control characters written `%XX` (two uppercase hexadecimal digits), such as `[A.b,C.«d e»]` (`theoremsText`); a value that does not begin with `[` is read in the earlier form, names separated by single spaces, and so is the earlier key `proves` | with `standing` `linked`, `partial` or `conditional` only |
-| `trusted` | the module roots of the libraries that PILean trusted without checking their code for the theorems of the standing, the roots that their links name ("The trust boundary"), as a list in the form of `theorems` | no; with `standing` `linked`, `partial` or `conditional` only |
+| `trusted` | the libraries that PILean trusted without checking their code for the theorems of the standing, the roots that their links name, each with its Lake package as `Root (package P)`, and with the package's source as the workspace's manifest records it when it does (`trustedRootText`, "The trust boundary"), as a list in the form of `theorems` | no; with `standing` `linked`, `partial` or `conditional` only |
 | `refused` | `true` for an illustration to which theorems are linked when the check accepted none of them ("Standing") | no; with `standing` `illustration` only |
 
 A record can be written only if every value is at most 4096 bytes of UTF-8 and has only
@@ -36,7 +37,7 @@ carriage return), a fingerprint has the form above, and the standing is well for
 `conditional` with a non-empty list of distinct, non-empty names, without `refused`, and with
 `trusted` absent or such a list (`Source.validate`, `standingOk`; the readers refuse anything else,
 after reading `proves` as `theorems`, and refuse a record with both `theorems` and `proves`). The
-readers refuse a `record` other than `pilean-record-4` and `pilean-record-2`. A record with
+readers refuse a `record` other than `pilean-record-5` and `pilean-record-2`. A record with
 `pilean-record-2`, or without `record`, is of an older format (`Source.olderFormat`). Its writers
 knew no standing `partial` and checked other things than the present rules check, so the record
 does not say which of the present standings its theorems have. Its standings `linked`,
@@ -483,7 +484,32 @@ instance is written into the term, so the instance that the check saw is the ins
 ### Compiler-made constants
 
 Lean makes some constants from a declaration. The checks accept these by their structure, not by
-their names:
+their names, and not by a flag of the environment. Meta code can set the flags
+(`markAuxRecursor`, `Match.Extension.addMatcherInfo`, `addProjectionFnInfo`, `markNoConfusion`), so
+a flag is no evidence. The pins of the class `linked` (`needsPin`) spare these definitions only:
+
+* The definitions that Lean's constructions derive from an inductive type: `casesOn`, `recOn`,
+  `ctorIdx`, `ctorElim` and each constructor's `elim`, `noConfusionType`, `noConfusion` and each
+  constructor's `noConfusion`, `below` and `brecOn` (`isDerivedConstruction`). The check declares
+  a copy of the type's group under new names on a scratch environment, runs Lean's own
+  constructions on it in the order of Lean's elaborator, names the results back and compares the
+  values, up to the names of the universe parameters (`rebuiltConstructions`). The scratch
+  environment is discarded. A nested or unsafe type is not rebuilt, so its definitions need pins.
+* Projections: a definition whose value is `fun ps self => self.i` for a structure-like inductive
+  type, with `self` of type `S ps` and `i` a field of its constructor (`isStructureProjection`).
+* Matchers of constructor patterns that do not overlap (`isPlainMatcher`). The type must be that of
+  a matcher, with the motive a bound variable, and each alternative's result `motive t₁ …` with
+  patterns of constructors and of the alternative's variables, each variable once (a variable of
+  type `Unit` or a proof can occur nowhere). Natural number literals up to 64 count as their
+  constructors. No two alternatives match a common value. The value is a tree of `casesOn` of
+  derived constructions whose leaves apply alternatives to variables, fields, `Unit.unit` and
+  proofs, with no literal and no other constant. Then the kernel accepts the value only if each
+  case gives the alternative of that case with the fields in their places. A `match` with a final
+  `_`, with other literals, or with dependent elimination needs a pin; `figure_pins%` writes it.
+* Constructor indices, as below.
+
+Any other definition needs a pin: one marked by meta code, a private one, or one named `proof_1`,
+`eq_2` or `helper.match_3`.
 
 * The constructor index `I.ctorIdx` of a type with two or more constructors has
   `@[implemented_by I.ctorIdx._impl]`, an unsafe function that reads the constructor's tag. Derived
@@ -509,43 +535,60 @@ their names:
 A check trusts the code of these modules only, and walks every other constant (`trustedModules`):
 
 * Lean's own libraries: the modules of the roots `Init`, `Std`, `Lean` and `Lake` that no Lake
-  package built and whose `.olean` file is in the library folder of the toolchain that runs
-  (`isToolchainModule`).
+  package built and whose `.olean` file, as Lean loaded it, is in the library folder of the
+  toolchain that runs (`isToolchainModule`).
 * PILean's library: the modules of the root `PILean` in PILean's own Lake package, the package of
-  the module that holds the check (`libraryRoots`, `pileanPackage?`). PILean's tests
-  (`PILeanTest`, `PILeanTestAux`), its examples and its other packages are not trusted.
+  the module that holds the check, loaded from the folder that module was loaded from
+  (`libraryRoots`, `pileanPackage?`). PILean's tests (`PILeanTest`, `PILeanTestAux`), its examples
+  and its other packages are not trusted.
 * The renderer of a site: for `site_figures%`, the modules of the Verso adapter's package that have
-  the root of the module of `SiteOutputs` (`TrustScope.renderer`).
+  the root of the module of `SiteOutputs`, loaded from the folder of that module
+  (`TrustScope.renderer`).
 * The libraries that a link names: `figure_links fig thm trusting Mathlib, LeanTeX` also trusts the
   modules of the roots `Mathlib` and `LeanTeX`, for this link only. With no clause, nothing else is
   trusted.
 
 The module of the figure and the current module are never trusted.
 
-Trust is decided by the module's package of origin, as the `.olean` file records it. Lean records
-in each `.olean` file the Lake package that built it, and `modulePackage?` reads it. A package can
-name a module `Std.Evil` or `PILean.Evil`, but that module is not in the toolchain's folder or in
-PILean's package. Lake also refuses such a workspace. A package with a root `Lean` or `Std`
-captures every import of that root. A package that names a module `PILean.X` cannot import it,
-because Lake resolves the root `PILean` to PILean's package.
+Trust is decided by the module's package of origin, as the `.olean` file records it, and by the
+file that Lean loaded. Lean records in each `.olean` file the Lake package that built it, and
+`modulePackage?` reads it. The check finds the file that Lean loaded for each module as Lean finds
+it: `findOLean` on the search path of the process, with every symbolic link resolved
+(`moduleLibDir?`). Then these rules apply to every trusted module (`originProblem?`):
+
+* The folder that the file is in holds the files of modules of one Lake package only, or of none.
+* When the workspace's `lake-manifest.json`, in the current folder, names the package, the folder
+  is inside that package's folder. The manifest is read as data; nothing is run.
+* A module of Lean's own libraries has no package and is in the toolchain's library folder.
+* A module of PILean's library is in the folder of the module that holds the check.
+* The modules of a named root are all in one folder, which is not the toolchain's, PILean's or the
+  figure's (`namedTrustProblem?`).
+
+A package can name a module `Std.Evil` or `PILean.Evil`, but that module is not in the toolchain's
+folder or in PILean's package. A hand-made `.olean` file of a toolchain module's name, put in a
+folder that comes first on the search path, is not in the toolchain's folder, so it is not trusted.
+Lake also refuses a workspace with such module names. A package that names a module `PILean.X`
+cannot import it, because Lake resolves the root `PILean` to PILean's package.
 
 The limits of this rule:
 
-* A module of Lean's own libraries is recognised by its name and by the absence of a package. The
-  check looks for a file of that name in the toolchain's folder. It does not check that the module
-  that Lean loaded is that file. An `.olean` file of the same name that no Lake package built, in
-  a folder that comes first on Lean's search path (for example, one that a dependency's
-  downloaded build files hold), is trusted as Lean's own.
-* The package that an `.olean` file records is what the file says. Files that a dependency
-  downloads instead of building them hold what the download holds.
+* It ties trust to the files on disk of this build: which file Lean loaded, which package that
+  file records and which folder holds it. It does not establish what is in the files. Prebuilt or
+  downloaded `.olean` files hold whatever the archive holds, and so does a file that someone
+  changed in place.
 * PILean's library is the package that holds the check. A project that requires a changed copy of
-  PILean gets the labels of that copy.
+  PILean gets the labels of that copy. The checker's identity (below) tells such a copy apart.
 
-Code that runs while the project is elaborated can forge a label. Examples are meta code that
-marks a definition as a matcher, an auxiliary recursor, a projection or a `noConfusion` (so that
-it needs no pin), a macro that replaces `figures%`, or a table of figures made by hand. The labels
-certify honest use of PILean's commands in a build of PILean's own code, with files that the
-build made.
+Code that runs while the project is elaborated can forge a label. Examples are a macro that
+replaces `figures%`, a table of figures made by hand with `withStandingUnchecked`, meta code that
+removes an attribute such as `@[implemented_by]` after the figure is compiled, and changes to the
+environment by `unsafe` casts. Every checked text ends with these sentences (`buildLimitText`):
+
+This label gives the result of the checks that PILean's commands did in the build that made this
+file. It does not protect against a build that someone changed to make a false label.
+
+`pilean-audit` ("The audit" below) catches a forged table or a macro that replaces `figures%`,
+because it classifies every link again from the build's `.olean` files.
 
 A named root must pass these checks (`namedTrustProblem?`):
 
@@ -557,12 +600,16 @@ A named root must pass these checks (`namedTrustProblem?`):
 
 So a module `Mathlib.Evil` in the author's package makes the root `Mathlib` come from two packages,
 and the clause is refused. The limit: PILean cannot tell the real Mathlib from another package
-that calls its modules `Mathlib.…`. It records and shows the names of the roots, and the reader
-judges them.
+that calls its modules `Mathlib.…`. It records and shows each root with the Lake package that its
+modules come from, as `Mathlib (package mathlib)`; a fake shows `Mathlib (package fakemathlib)`.
+When the workspace's manifest records the package's source (a URL and a revision), it is shown too,
+as `Mathlib (package mathlib, source URL at REV as the build recorded it, not checked)`
+(`trustedRootText`, `trustedRootTexts`). PILean does not check that source. The reader judges it.
 
 For every link, PILean records the named roots (`LinkRecord.trusts`). The table of figures puts
-the roots of the theorems of a figure's standing on its outputs (`Output.trusted`). A build writes
-them into each file's source record (`trusted`) and into the manifest. A figure's page says:
+the roots of the theorems of a figure's standing, with their packages, on its outputs
+(`Output.trusted`). A build writes them into each file's source record (`trusted`) and into the
+manifest. A figure's page says:
 
 PILean trusted these libraries without checking their code: L₁, L₂.
 
@@ -594,11 +641,13 @@ below). The classes are, in this order:
 
 1. `linked`: the theorem is an *unconditional equation* of the figure (`unconditionalProblem?`,
    "The unconditional equation" below).
-2. `conditional`: a condition is in front of the statement, or in each part of it that names the
-   figure ("The binders and the parts" below, `conditionProblem?`). A condition is a hypothesis, or
-   a variable over a type that the check cannot show to have an element.
+2. `conditional`: a condition is in front of the statement, or each part of it that names the
+   figure is outside the grammar of parts free of hypotheses ("The binders and the parts" below,
+   `conditionProblem?`). A condition is a hypothesis, or a variable over a type that the check
+   cannot show to have an element.
 3. `partial`: any other theorem. It has no hypothesis in front of its statement, and a part of it
-   names the figure without a hypothesis in it. It is not an unconditional equation of the figure:
+   names the figure and is in the grammar of parts free of hypotheses ("The binders and the
+   parts"). It is not an unconditional equation of the figure:
    a statement about `fig.items`, an inequality, a property, an equation the rule does not accept,
    or an equation whose value is not written out.
 
@@ -703,13 +752,30 @@ figure (`unconditionalProblem?`):
    nothing of the picture. With `f39a = …` written out too, it is. The figure's own equation
    `fig = c` does not also pin `c` as `fig`: for these pins each conjunct is read once
    (`statementPins` with `once`). The definitions that Lean makes from a declaration need no pin
-   (`needsPin`): matchers, auxiliary recursors such as `casesOn`, projections, `noConfusion`
-   constructions and constructor indices as Lean makes them. The test is by structure. A private
-   definition, or a definition named `proof_1`, `eq_2` or `helper.match_3`, needs a pin.
+   (`needsPin`, "Compiler-made constants" above). The test is by value, not by flag or name.
+
+`figure_pins% fig` writes the pins (`figurePinTargets`): it is the conjunction `c₁ = v₁ ∧ … ∧ cₙ =
+vₙ` of every definition outside the trusted libraries that the figure's value uses, directly or
+through other such values, that needs a pin, each with its value as the kernel checked it, in the
+order of a walk in breadth from the figure's value. It is `True` when there is none. A clause
+`trusting A, B` trusts further roots, as for the link commands; the roots of the figure's own
+package cannot be named. An author writes
+
+```lean
+theorem fig_spec : fig = … ∧ figure_pins% fig := ⟨rfl, by figure_pins⟩
+```
+
+The tactic `figure_pins` proves each pin by `Eq.refl`, which the kernel checks by unfolding the
+definition. The statement that the kernel checks holds every pin written out, and the rule of the
+class `linked` reads them as it reads pins written by hand. The generated conjunction carries an
+annotation (`figurePinsKey`) with the number of pins. A figure's page shows the source, which names
+`figure_pins%`, and then the pins folded: "The statement also states the values of N definitions.
+figure_pins% writes them into the statement, and the kernel checked them as part of it. Open this
+to show them." Opened, it lists each pin as Lean prints it.
 
 Then the theorem gives `fig = t` without condition, and `t` does not depend on `fig`. The kernel
-checked every constant that the theorem and the instances depend on, except what Lean itself
-trusts.
+checked the theorem and the instances. It also checked each constant that they depend on, except
+what Lean itself trusts.
 
 ### The binders and the parts
 
@@ -721,48 +787,68 @@ The class `conditional` applies when one of two things holds (`conditionProblem?
   `ite`, `dite`, `cond`, a `match` and a recursor on a literal. It keeps a negation: `¬ p`, and
   `p → False`, is a statement, not a hypothesis `p` in front of `False`. Thus a theorem `Stmt fig`
   with `def Stmt d := ∀ _h : 2 + 2 = 5, d = t` has a hypothesis in front of its statement.
-* No part of the statement under those binders names the figure without a hypothesis in it
-  (`cleanPartProblem?`). The parts are the conjuncts and the fields of a structure of
-  propositions, with the head reduced. A hypothesis is an implication, or a universal quantifier
-  over a type that the check cannot show to have an element, at any depth inside the part
-  (`hypothesisIn?`). The scan reads `∧`, `∨`, `∃`, `↔`, negations and the fields of other inductive
-  propositions without indices, and every proposition inside an equation or another term
-  (`hypothesisInside?`). Inside a negation, the hypothesis of an implication is asserted, so only
-  its conclusion is read as negated. An equivalence is not a hypothesis.
+* No part of the statement under those binders names the figure and is in the grammar below
+  (`partProblem?`, `plainProblem?`). The parts are the conjuncts and the fields of a structure of
+  propositions (an inductive proposition with one constructor, no indices and only propositions as
+  fields, such as `Iff`), with the head reduced.
 
-These statements are `conditional`:
+A part counts as free of hypotheses only if it is built from this closed grammar. Each proposition
+is taken as it is, with reducible definitions unfolded, and then reduced at its head (`headForm`,
+`whnf` at full transparency). The grammar:
+
+1. `True` and `False`.
+2. An atom: an equation `a = b` or `HEq a b`, or a relation of `atomInstances` (`≤` and `<` of
+   `Nat`, `Int`, `Float`, `Rat`, `Char` and `String`, and `∈` of a `List` or an `Array`). No
+   proposition may occur in the atom's terms or type, outside the proofs in them (`propFree`). A
+   proposition is `Prop` itself, an implication or universal quantifier of type `Prop`, or a
+   constant whose type ends in `Prop`, applied or not.
+3. `decide q = true` with `q` in the grammar.
+4. `a ∧ b` and `a ∨ b` with `a` and `b` in the grammar.
+5. `∃ x : T, b` and `∀ x : T, b` with `T` a type that is not a proposition, has no proposition in
+   it, and has an element (`noElementReason?`), and `b` in the grammar.
+6. `¬ a` with `a` negatable: `True`, `False`, an atom as in 2, or `a₁ ∨ a₂` with both negatable.
+7. An inductive proposition whose parameters and indices have no proposition in them, and whose
+   constructors each have only fields that are data with no proposition in their types, or
+   propositions in the grammar. A field of the inductive proposition being read counts as in the
+   grammar. Examples are `a ∈ l` for a list and `a ≤ b` for natural numbers, read through their
+   constructors.
+
+Everything else is outside the grammar, and makes the part not free of hypotheses: an implication,
+a universal quantifier over a proposition or over a type not shown to have an element, `↔` (whose
+fields are implications), `¬` of a conjunction, an existential quantifier, an implication or
+another inductive proposition, a proposition inside a type or a term (`Nonempty (PLift (False →
+…))`, `(False → …) = True`), an inductive proposition with a parameter or index that has a
+proposition in it (`Acc r x`) or with a field outside the grammar, and anything that cannot be
+reduced. After 4096 propositions (`maxScanSteps`), the statement is `conditional`.
+
+The check errs toward the weaker class. A part outside the grammar can be free of hypotheses in
+fact, such as `¬ ¬ (fig = t)`, `∀ x ∈ l, P x` or `fig.title = if c then a else b`; such a statement
+is `conditional` unless another part qualifies. The texts of both classes say so.
+
+These statements are `conditional` (`PILeanTest/TrustStructure.lean` has these and more):
 
 * `True ∧ ∀ n : Nat, n < 0 → fig = lie` and `(False → fig = lie) ∧ True`
 * `HideHyp (fig = lie)`, for a structure with a field `False → P`
-* `if True then (False → …) else True` and `Nat.rec (False → …) _ 0`
-* `True ∨ (False → fig = lie)` and `(False → fig = lie) = True`.
+* `¬ (False ∧ fig = lie)`, `¬ (True → False ∧ fig = lie)`, `¬ ∃ _ : Empty, fig = lie`
+* `Nonempty (PLift (False → fig = lie)) ∨ False`, `∃ _ : PLift (False → fig = lie), True`
+* `W fig 0` for an indexed `W` whose constructor has a field `False → d = lie`, and
+  `Acc (fun _ _ => False) fig`
+* `fig = lie ↔ fig = lie`, `∀ x ∈ [fig], x.title = "q"`, `¬ ¬ (False → fig = lie)`.
 
 These stay `partial`:
 
-* `fig.title = "q" ∧ (False → fig = lie)`: its first part names the figure without a hypothesis
-* `fig ≠ lie`
-* a statement that is trivially true without a hypothesis, such as `True ∨ fig = fig` or
-  `fig = fig`. The partial text says that the statement can be trivially true.
-
-The limit: the scan does not read the constructors of an inductive proposition with indices or a
-recursive one. A hypothesis in the declaration of such a proposition is not found: `RHide (fig =
-lie)`, with a constructor `(False → P) → RHide P` and a recursive one, is `partial`. So is
-`Acc r fig`. After 4096 propositions (`maxScanSteps`), or when the head cannot be reduced, the
-statement is `conditional` or has no class.
-
-The scan also does not read these, and the statements are `partial`:
-
-* A field of an inductive proposition whose type is not a proposition:
-  `∃ _ : PLift (False → fig = lie), True`.
-* A conjunction or an existential quantifier inside a negation, which is an implication or a
-  variable in front of the rest: `¬ (False ∧ fig = lie)` and `¬ ∃ _ : Empty, fig = lie`.
+* `fig.items.length = 3`, `fig.title = "q"`, `fig.marks.length ≤ 3`, `fig.title ∈ ["q", "r"]`
+* `fig ≠ lie`, `¬ (fig = lie ∨ fig.title = "r")`, `fig = lie ↔ False`
+* `fig.title = "q" ∧ (False → fig = lie)`: its first part names the figure in the grammar
+* a statement that is trivially true without a hypothesis, such as `fig = fig`. The partial text
+  says that the statement can be trivially true.
 
 ## Standing
 
 A figure is *linked*, *partial*, *conditional* or an *illustration* (`PILean.Trust.Standing`).
 The standing is found again where the build's table of figures (`figures%`) is elaborated
-(`figureStandingTrust`). Every theorem linked to the figure, by either command, is classified again
-there (`linkClass`), with the roots that its link names; a theorem that no class applies to there
+(`figureStandingTrust`). There, each theorem linked to the figure by either command is classified
+again (`linkClass`), with the roots that its link names. A theorem that no class applies to there
 is left out.
 
 * It is `linked` when at least one theorem has the class `linked`. It is recorded with the names
@@ -783,15 +869,19 @@ those of the links of the recorded theorems.
 `@[figure illustration]` marks a figure as an illustration openly, and both link commands refuse
 a figure so marked.
 
-* `figures%` sets the standing and the trusted roots on every output of a figure
-  (`Output.standing`, `Output.trusted`; `FigureEntry.standing` and `FigureEntry.trusted` read
-  them). A build writes them into every file's source record (`standing`, `theorems`, `trusted`,
+* `figures%` sets the standing, the trusted roots with their packages and the checker's identity on
+  every output of a figure (`Output.standing`, `Output.trusted`, `Output.checker`;
+  `FigureEntry.standing`, `FigureEntry.trusted` and `FigureEntry.checker` read them). A build
+  writes them into every file's source record (`checker`, `standing`, `theorems`, `trusted`,
   `refused`) and into the manifest. `pilean-info` prints them and adds "(recorded by the build,
   not checked here)" to each. They are not part of the fingerprint, which identifies the drawing and
   the declaration; they are part of the file, so the file's SHA-256 in the manifest covers them.
-* `withStanding` and the fields of `Output` are public. Code can make a table of figures by hand
-  and record any standing in it. Only a table that `figures%` or `site_figures%` makes carries the
-  standing that the check gave. A build is as honest as the table that its driver passes.
+* `withStandingUnchecked` and the fields of `Output` are public: the terms that `figures%` and
+  `site_figures%` make use them. Code can make a table of figures by hand and record any standing in
+  it, and nothing in a record tells it from a table that `figures%` made. The program that writes
+  the files has no Lean environment, so it cannot classify the links again; it writes the standing
+  that the table holds. `pilean-audit` classifies them again from the build's `.olean` files ("The
+  audit" below).
 * The readers also take the records and manifests of the earlier writers: records of the format
   `pilean-record-2` or without the key `record`, manifests of the formats `pilean-manifest-5`
   (before the standing `partial`), `pilean-manifest-4` (before the checks of `figure_links` of
@@ -805,16 +895,19 @@ a figure so marked.
   the author, not checked under the present rules" (`uncheckedLabel`). A reader marks what it read
   from them as of an older format (`Source.olderFormat`, `ManifestEntry.olderFormat`), and
   `pilean-info` and `pilean-verify` say so where they print it. An older format cannot carry
-  `partial`, `trusted` or `refused`, and the present format cannot carry `unchecked`.
+  `partial`, `trusted`, `refused` or `checker`, and the present format cannot carry `unchecked`.
 * `pilean-build --require-standing` (with or without `--check`) fails, before rendering anything,
   if a figure is an illustration without the marking, naming each such figure.
-* `pilean-verify` compares the recorded standing, theorems, trusted roots and mark `refused` of each
-  file with the manifest, and whether both are of an older format. It ends each `ok` line with the
+* `pilean-verify` compares the recorded standing, theorems, trusted roots, mark `refused` and
+  checker of each file with the manifest, and whether both are of an older format. The manifest
+  itself is refused when the files of one declaration (its SVG, PNG and PDF) do not all record the
+  same standing, theorems, trusted roots, mark and checker. It ends each `ok` line with the
   standing the file records (` [recorded: linked to T]`, ` [recorded: partial, a partial statement
   linked by the author: T]`, ` [recorded: conditional, a theorem under hypotheses linked by the
   author: T]`, ` [recorded: illustration]`, ` [recorded: illustration, PILean accepted no linked
-  theorem for it]`), then ` (trusted without checking: L)` when the file names trusted roots. It
-  checks no theorem: what it prints is what the file and the manifest say.
+  theorem for it]`), then ` (trusted without checking: L)` when the file names trusted roots, and
+  ` (checker: C)` when it names a checker. It checks no theorem: what it prints is what the file
+  and the manifest say.
 * What `linked` establishes is the class `linked`. The theorem is free of `sorry` and of
   non-standard axioms, and its statement names the figure. No hypothesis is in front of its
   statement, and its variables range over types with a checked element only. It states `fig = t`.
@@ -825,12 +918,13 @@ a figure so marked.
 * What `partial` establishes is a theorem free of `sorry` and of non-standard axioms whose
   statement names the figure. No hypothesis is in front of its statement, also behind a definition
   at its head, and its variables range over types with a checked element only. A part names the
-  figure and has no hypothesis in it. What it states about the figure is not checked: it can be a
-  property, a statement about one field, or nothing of substance.
+  figure and is in the grammar of parts free of hypotheses. What it states about the figure is not
+  checked: it can be a property, a statement about one field, or nothing of substance.
 * What `conditional` establishes is a theorem free of `sorry` and of non-standard axioms whose
-  statement names the figure. A condition is in front of its statement or in each part that names
-  the figure. The hypotheses can be false, and the type can be empty; then the theorem says
-  nothing about the figure.
+  statement names the figure. A condition is in front of its statement, or each part that names
+  the figure is outside the grammar. The hypotheses can be false, and the type can be empty; then
+  the theorem says nothing about the figure. A part outside the grammar can also be free of
+  hypotheses in fact: the class errs toward the weaker label.
 * A figure whose theorem is in a module the build's driver does not import is an illustration to
   that build.
 * The Verso adapters build their own table of figures (`site_figures%`), which sets the standing
@@ -843,18 +937,21 @@ a figure so marked.
   weaker standings have a dashed rule and their words in italics, and their source lines have the
   same words in italics; their labels tell them apart. Each gives T's statement and axioms and the
   sentences below on what PILean checked; a linked figure's page also says what a linked theorem
-  covers. A figure whose links name trusted roots has the sentence on them. An illustration's page
-  says "Illustration: no theorem is linked to it", or "Illustration: PILean accepted no linked theorem for it" when the check accepted none of
-  its linked theorems. With several theorems, their number follows the label in parentheses. A
-  caption that names a theorem without a build of its figure has the words "Theorem linked by the
-  author, not checked under the present rules". The site's build fails when a caption names a
+  covers. A figure whose links name trusted roots has the sentence on them. The page's provenance
+  shows the checker's identity: "Checker: C. Compare it with the value that is published for the
+  PILean revision." (`checkerText`). An illustration's page says "Illustration: no theorem is
+  linked to it", or "Illustration: PILean accepted no linked theorem for it" when the check accepted
+  none of its linked theorems. With several theorems, their number follows the label in
+  parentheses. A caption that names a theorem without a build of its figure has the words
+  "Theorem linked by the author, not checked under the present rules". The site's build fails when a caption names a
   theorem (`links :=`, or `proves :=`, the same option) that the standing does not record, and when
   a page's standing differs from the files the build wrote.
 * Each label and each of the sentences below is defined once, in `PILean/Trust/Figure.lean`
   (`linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
   `refusedIllustrationLabel`, `linkedCheckedText`, `partialCheckedText`, `conditionalCheckedText`,
-  `trustedLibrariesText`). The adapters and the tests take them from there, and the site checks
-  from `lake exe pilean-info --standing-words`.
+  `buildLimitText`, `trustedRootText`, `trustedLibrariesText`, `checkerText`). The adapters and
+  the tests take them from there, and the site checks from `lake exe pilean-info
+  --standing-words`.
 
 A linked figure's page says of each of its theorems T:
 
@@ -864,9 +961,12 @@ figure as an equation, figure = value. The value is not built from the figure, d
 other definitions. T also states the value of each definition that the value uses, directly or not,
 except the definitions of trusted libraries. The trusted libraries are Lean's own libraries and
 PILean's libraries. Lean makes some definitions from a declaration, such as matchers, projections
-and constructor indices, and the declaration fixes them. T need not state those. The picture is
-drawn from that value by PILean's renderer. Outside the trusted libraries, the code that draws it
-runs the value that the kernel checked. PILean did not check the rest of T.
+and constructor indices, and the declaration fixes them. PILean finds each of them by its value, and
+T need not state those. The picture is drawn from that value by PILean's renderer. Outside the
+trusted libraries, the code that draws it runs the value that the kernel checked. PILean did not
+check the rest of T. This label gives the result of the checks that PILean's commands did in the
+build that made this file. It does not protect against a build that someone changed to make a false
+label.
 
 When a link of the figure names trusted libraries, the page says instead:
 
@@ -876,29 +976,102 @@ figure as an equation, figure = value. The value is not built from the figure, d
 other definitions. T also states the value of each definition that the value uses, directly or not,
 except the definitions of trusted libraries. The trusted libraries are Lean's own libraries and
 PILean's libraries, and the libraries named below. Lean makes some definitions from a declaration,
-such as matchers, projections and constructor indices, and the declaration fixes them. T need not
-state those. The picture is drawn from that value by PILean's renderer or a library that PILean
-trusted. Outside the trusted libraries, the code that draws it runs the value that the kernel
-checked. PILean did not check the rest of T.
+such as matchers, projections and constructor indices, and the declaration fixes them. PILean finds
+each of them by its value, and T need not state those. The picture is drawn from that value by
+PILean's renderer or a library that PILean trusted. Outside the trusted libraries, the code that
+draws it runs the value that the kernel checked. PILean did not check the rest of T. This label
+gives the result of the checks that PILean's commands did in the build that made this file. It does
+not protect against a build that someone changed to make a false label.
 
 A partial figure's page says of each of its theorems T:
 
 PILean checked that T has a proof from the standard axioms and no hypothesis in front of its
 statement. Each variable in front of its statement ranges over a type with an element. One part of T
-names this figure and has no hypothesis in it. A hypothesis is an implication, or a variable over a
-type that PILean could not show to have an element. PILean did not check what T states about the
-figure. The statement can be trivially true.
+names this figure and has only forms that PILean reads as free of hypotheses. These forms are
+equations, order relations, membership and inductive propositions built from them. They can be
+joined by “and”, “or”, and by “there is” and “for all” over types with an element. “Not” can be in
+front of equations and relations, and of “or” between them. PILean did not check what T states about
+the figure. The statement can be trivially true. This label gives the result of the checks that
+PILean's commands did in the build that made this file. It does not protect against a build that
+someone changed to make a false label.
 
 A conditional figure's page says of each of its theorems T:
 
 PILean checked only that T has a proof from the standard axioms and that T names this figure. T has
-a hypothesis, or a variable whose type PILean could not show to have an element, in front of its
-statement or in each part that names this figure. The hypotheses can be false, or the type can be
-empty, and then T says nothing about the figure.
+a hypothesis or a form that PILean does not read, in front of its statement or in each part that
+names this figure. A variable whose type PILean could not show to have an element counts as a
+hypothesis. A form that PILean does not read can be free of hypotheses, but PILean then gives this
+label. The hypotheses can be false, or the type can be empty, and then T says nothing about the
+figure. This label gives the result of the checks that PILean's commands did in the build that made
+this file. It does not protect against a build that someone changed to make a false label.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
 data and, where written, its color roles, texts and title; none says how text is rendered, which
 color values a style gives, or how the exact numbers become pixels.
+
+### The checker's identity
+
+`checkerId` (`PILean/Trust/Attr.lean`) is the lowercase hexadecimal SHA-256 of the header `PILean
+checker 1` and a line feed, then for each module of `checkerSources`, in order, its path and a line
+feed, the length of its text in bytes and a line feed, and the text. The modules are
+`PILean/Trust/Attr.lean` (the check), `PILean/Trust/Figure.lean` (the standings and their words),
+`PILean/Trust/Fingerprint.lean` (the record of an output) and the Verso adapters' `site_figures%`
+(`verso/manual/PILeanVersoManual/Table.lean`). The texts are read when PILean's library is compiled
+(`include_str`), so the identity is a constant of the compiled library: the figure's build does not
+compute it. `figures%` and `site_figures%` set it on every output, and each record and manifest
+entry of a figure holds it (`checker`). `pilean-info` and `pilean-verify` print it, and a figure's
+page shows it. The tests check that each text is the file's current content.
+
+To use it, compare it with the value that is published for the PILean revision that you mean. The
+same identity says that the build used a checker with exactly that source. A changed copy of
+PILean gives another identity. Like every value in a record, the identity is what the build wrote.
+Someone who changes the build can write any identity. The audit's own identity is that of the
+PILean it was built from.
+
+## The audit
+
+```
+lake exe pilean-audit [--manifest FILE] MODULE... | --lib DIR
+```
+
+`pilean-audit` (`PILean/Trust/Audit.lean`) imports the modules named on its command line, or every
+module of the folder `--lib DIR`, from their `.olean` files, with the search path of the process
+(which `lake exe` and `lake env` set). It finds every registered figure and every link in the
+environment extensions of the check, and classifies every link again (`figureStandingTrust`, with
+the structural rules and the rule of the files' origin above). From the extensions it takes only
+names: the figures, the theorems and the roots that each link names. It does not take a recorded
+class or standing. Then it compares, for each figure that the manifest lists, the standing, the
+theorems, the trusted roots, the mark `refused` and the checker with the manifest's entries and
+with the source record of each file in the manifest's folder. It prints `ok: DECL [standing]` for
+each figure that agrees and one line for each difference, and a line for a figure of the manifest
+that the build has not registered and for a missing file. Exit status 0 when nothing differs, 1
+otherwise, 2 on a wrong command line or when the modules cannot be imported. Without `--manifest`,
+it prints the standings.
+
+Run it on the module where the table of figures is made (the site's generator, such as
+`ExampleMain` in `verso/example`, or `Main` in the manual), so that it sees the same modules. The
+example's site check and the manual's `lake test` run it. The example's site check also checks that
+it reports a manifest that claims a standing the build does not give.
+
+Importing modules with their environment extensions runs their initializers (`initialize`). The
+audit first imports the modules without running anything and lists the modules with initializers
+(`initModules`). It refuses to go on (exit status 2) when a module of the package of a module named
+on its command line has one, and it prints the other packages whose initializers the import runs,
+for the reader to judge. Apart from initializers, the author's meta code does not run when `.olean`
+files are only loaded. So the audit catches a macro that replaces `figures%`, a table of figures
+made by hand, and a standing set with `withStandingUnchecked`. Flags set by meta code are not read by the structural rules, so a figure
+whose pins they would have spared is `partial` to the audit too. What it does not catch:
+
+* An author who writes the `.olean` files, or forges the entries of the extensions themselves. A
+  forged link entry changes only which theorem is classified, since every class is computed again,
+  but a forged figure entry, a changed declaration or a forged environment is outside what it
+  sees.
+* Changes to the environment by `unsafe` casts while the figure's module is elaborated, and meta
+  code that removes an attribute such as `@[implemented_by]` after the figure is compiled: the
+  `.olean` file then holds the changed environment.
+* Initializers of other packages, which the import runs: the audit names their packages.
+* A changed copy of PILean: the audit is built from the same copy. Only the checker's identity,
+  compared with the published value, tells it apart.
 
 ## The fingerprint
 
@@ -985,7 +1158,7 @@ pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standi
 
 ### The manifest
 
-`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-7","files":[ ... ]}`, with one
+`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-8","files":[ ... ]}`, with one
 line for each output, sorted by `path`, every object with the keys in this order:
 
 | Key | Meaning |
@@ -996,17 +1169,19 @@ line for each output, sorted by `path`, every object with the keys in this order
 | `sha256` | the SHA-256 of the file's bytes |
 | `fingerprint` | the fingerprint recorded in the file |
 | `module`, `decl`, `file`, `line`, `column`, `version` | the source record |
+| `checker` | the checker's identity recorded in the file, when it records one |
 | `repo`, `commit` | only if the build was given them |
 | `darkColours`, `darkOpacities` | for a file a page can put inline: the theme's color pairs |
 | `standing`, `theorems` | the standing recorded in the file, and its theorems as a JSON array of strings ("Standing"; a manifest of the format `pilean-manifest-2` has one string of names separated by single spaces, and one of the format `pilean-manifest-1` has it under `proves`, read as `theorems`; `Manifest.parse` reads all of them and refuses an array in those two formats and a string in the later ones) |
-| `trusted`, `refused` | the trusted roots recorded in the file, as a JSON array of strings, and `true` for a refused illustration; only when the file records them |
+| `trusted`, `refused` | the trusted roots recorded in the file, each with its package, as a JSON array of strings, and `true` for a refused illustration; only when the file records them |
 | `kind`, `keys`, `cycle`, `captions`, `checks`, `errorsLeft`, `narrow` | only for a file of a motion, the record its source record holds: `kind` is `motion`, `keys` the number of key frames (at least one), `cycle` the length of one cycle in seconds, exactly, as a string `n` or `n/d` in lowest terms, `captions` the number of captions, `checks` the level (`fail`, `warn`, `ignore`), `errorsLeft` the number of problems the strict level treats as errors that did not stop it (`0` at `fail`), `narrow` a boolean, whether it has a narrow rendition ("Motions") |
 
 `Manifest.parse` refuses an entry of this format with a key the table does not have, a `kind`
 other than `motion`, the keys of a motion without `kind` or `kind` without them, a cycle or a level
 written otherwise, a manifest in which the files of one declaration do not all record the same
-motion (or all none), and one in which the files of a motion do not list exactly the key stills
-it counts (the SVG and the PNG `-key-k` for each key, at each width). It reads the format before
+motion (or all none), one in which they do not all record the same standing, theorems, trusted
+roots, mark `refused` and checker (`ManifestEntry.standingKey`), and one in which the files of a
+motion do not list exactly the key stills it counts (the SVG and the PNG `-key-k` for each key, at each width). It reads the format before
 the trusted roots and the standing `partial`, `pilean-manifest-5`, and the one before it,
 `pilean-manifest-4`, with the same keys and without `trusted` and `refused`; the format before motions, `pilean-manifest-3`, as before (its other keys ignored, no
 motion); and the earlier ones. In every earlier format the standings `linked` and `conditional`
@@ -1037,7 +1212,7 @@ is not listed:
 
 | Line | Meaning |
 |---|---|
-| `ok: PATH` | a regular file of the listed size and SHA-256 and of the listed format, inert if it is an SVG, whose source record agrees with the manifest (module, declaration, file, line, column, version, repository, commit, fingerprint, standing, theorems and the record of a motion); the line ends with the recorded standing, if any |
+| `ok: PATH` | a regular file of the listed size and SHA-256 and of the listed format, inert if it is an SVG, whose source record agrees with the manifest (module, declaration, file, line, column, version, repository, commit, fingerprint, checker, standing, theorems, trusted roots, mark `refused` and the record of a motion); the line ends with the recorded standing, the trusted roots and the checker, if any |
 | `missing: PATH` | no file has that path, spelled exactly so (on a file system that ignores case, a file found only under another spelling is `missing`, and listed as `extra` under its own) |
 | `changed: PATH` | another size or hash |
 | `format differs: PATH` | the bytes are not of the listed format (`svg`, `png`, `apng` with an `acTL` chunk before the image data, `gif`, `pdf`) |

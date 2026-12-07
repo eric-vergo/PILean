@@ -922,10 +922,11 @@ compared with the object. The choices:
   differ from its value gets no link at all, since no label would be true of the picture. The
   standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
   `SourceData` that the Verso adapters use stay as they are.
-* **Formats.** The standing `partial` and the trusted libraries needed a new record and manifest
-  format (`pilean-record-4`, `pilean-manifest-7`): the earlier formats' `conditional` covered both
-  weaker classes, their `linked` allowed a value that is only the name of another definition, and
-  they did not name the libraries that PILean trusted. A reader takes their theorem standings as
+* **Formats.** The standing `partial`, the trusted libraries with their Lake packages and the
+  checker's identity need the present record and manifest format (`pilean-record-5`,
+  `pilean-manifest-8`): the earlier formats' `conditional` covered both weaker classes, their
+  `linked` allowed a value that is only the name of another definition, and they did not name the
+  libraries that PILean trusted or the checker. A reader takes their theorem standings as
   `unchecked`, a fourth word that only readers give, so that an old file is never shown with a
   label whose check did not run.
 * **The trust boundary.** A label stands beside a picture, so the code that draws the picture is
