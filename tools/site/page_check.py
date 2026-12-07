@@ -16,7 +16,7 @@ element with `data-pilean-page`), and each page must agree with the manifest:
 * the files it offers for download are the figure's files, with the manifest's size and SHA-256;
 * the standing it states (`data-pilean-standing`, `data-pilean-theorems`) is the standing every
   file of the figure records in the manifest (`standing`, `theorems`). In a manifest of a format
-  before `pilean-manifest-7`, the standings `linked`, `conditional` and `proved` read as
+  before `pilean-manifest-8`, the standings `linked`, `conditional` and `proved` read as
   `unchecked`, which no page of a present build states;
 * its words follow the standing. A figure whose standing is `linked`, `partial` or `conditional`
   has the label of WORDS of that name and none of the other labels; only a linked figure says
@@ -27,6 +27,8 @@ element with `data-pilean-page`), and each page must agree with the manifest:
   trusted libraries says so (`trusted`, with the libraries for `{L}`); any other figure does not.
   An illustration has the label `illustration`, or `refusedIllustration` when its files record
   `refused`, and none of the others. No page says "Tied to its object" or "proved by";
+* a figure whose files record a checker (`checker`) names it (`checker`, with the checker for
+  `{C}`); the files of one figure record one checker;
 * every verdict of `pilean-verify` it shows is `ok`;
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
@@ -121,7 +123,7 @@ def motion_files(stem, keys, narrow, dark, rasters=False):
 
 # The manifest format whose standings this check takes as recorded; in the earlier formats the
 # standings `linked` and `conditional` read as `unchecked` (`PILean.Trust.readStanding`).
-FORMAT = "pilean-manifest-7"
+FORMAT = "pilean-manifest-8"
 
 # The standings with theorems, each with the keys of its label and of its text in WORDS.
 THEOREM_STANDINGS = {
@@ -134,7 +136,7 @@ THEOREM_STANDINGS = {
 # The keys of WORDS that page_check.py needs.
 WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration",
              "refusedIllustration", "linkedChecked", "linkedCheckedNamed", "partialChecked",
-             "conditionalChecked", "trusted")
+             "conditionalChecked", "trusted", "checker")
 
 
 def read_standing(word, older):
@@ -229,6 +231,11 @@ def main(site, words, figs=None):
             label = "refusedIllustration" if refused else "illustration"
             if words[label] not in text:
                 problems.append(f"{where}: an illustration that does not say so")
+        checker = entries[0].get("checker")
+        if any(e.get("checker") != checker for e in entries):
+            problems.append(f"{where}: the files of {decl} record different checkers")
+        if checker and words["checker"].replace("{C}", checker) not in text:
+            problems.append(f"{where}: does not name the checker that its files record")
         if trusted:
             if words["trusted"].replace("{L}", ", ".join(trusted)) not in text:
                 problems.append(f"{where}: does not name the libraries that PILean trusted")

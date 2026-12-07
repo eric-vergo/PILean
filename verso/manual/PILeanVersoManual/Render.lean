@@ -179,6 +179,8 @@ structure SiteFigure where
   standing : Standing := .illustration false
   /-- The libraries that PILean trusted for the theorems of its standing (`Output.trusted`). -/
   trusted : Array String := #[]
+  /-- The checker that gave the standing (`Output.checker`), empty when none is recorded. -/
+  checker : String := ""
 
 /-- The figures of a site, rendered. -/
 structure SiteRender where
@@ -330,7 +332,8 @@ def renderSite (entries : Array FigureEntry) (used : Array FigureUse) (opts : Si
             if let some why := provesProblem? n e.standing t then
               if !errors.contains why then errors := errors.push why
       let fig : SiteFigure :=
-        { source := e.toSourceData, files := fs, standing := e.standing, trusted := e.trusted }
+        { source := e.toSourceData, files := fs, standing := e.standing, trusted := e.trusted,
+          checker := e.checker }
       figures := figures.insert n fig
       files := files ++ fs.map (·.built)
   files := files.qsort (fun a b => a.entry.path < b.entry.path)

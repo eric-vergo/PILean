@@ -116,6 +116,24 @@ private def el (tag cls : String) (content : Html) (attrs : Array (String × Str
     Html :=
   .element tag (#[("class", cls)] ++ attrs) content
 
+/-- The summary of the pins that `figure_pins%` wrote into a theorem's statement, on its page. -/
+def pinsSummaryText (n : Nat) : String :=
+  s!"The statement also states the values of {n} definitions. figure_pins% writes them into the \
+    statement, and the kernel checked them as part of it. Open this to show them."
+
+/-- The pins that `figure_pins%` wrote into a theorem's statement (`TheoremInfo.pins`), folded in a
+`details` element whose summary says that they are part of the statement (`pinsSummaryText`).
+Empty without pins. -/
+def pinsHtml (ti : TheoremInfo) : Html :=
+  if ti.pinCount == 0 then .empty
+  else .element "details" #[("class", "pilean-page-pins")] (.seq #[
+    .element "summary" #[] (txt (pinsSummaryText ti.pinCount)),
+    el "ul" "pilean-page-pins-list" (.seq (ti.pins.map fun p =>
+      .element "li" #[] (.element "code" #[] (txt p)))),
+    if ti.pinCount > ti.pins.size then el "p" "pilean-page-note"
+      (txt s!"There are {ti.pinCount - ti.pins.size} more. A page lists at most {pinListCap}.")
+    else .empty])
+
 /-- A number of bytes with a comma between groups of three digits. -/
 def groupDigits (n : Nat) : String := Id.run do
   let ds := (toString n).toList.toArray
@@ -368,7 +386,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
             else s!"Axioms: {", ".intercalate ti.axioms.toList}."
           let sec ← declSection o s ti.decl (statementOnly := true) (fallback := ti.statement)
             (note := el "p" "pilean-page-axioms" (txt axioms))
-          pure (Html.seq #[sec, checked])
+          pure (Html.seq #[sec, pinsHtml ti, checked])
         | Option.none => pure (.seq #[el "p" "pilean-figure-missing"
             (txt s!"{t}: no statement recorded."), checked])
       let names := .seq <| (ts.map fun t => s.decl t).toList.intersperse (txt ", ") |>.toArray
@@ -445,6 +463,9 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         el "h2" "pilean-page-h" (txt "Code"), body]) #[("id", s!"{idBase}-code")]
   -- provenance
   let pr := site.provenance
+  let checkerRow := if fig.checker.isEmpty then Html.empty
+    else .seq #[.element "dt" #[] (txt "Checker"),
+      .element "dd" #[("class", "pilean-page-checker")] (txt (checkerText fig.checker))]
   let row (k : String) (v : Html) : Html := .seq #[.element "dt" #[] (txt k), .element "dd" #[] v]
   let fileRows := verdicts.map fun (f, v) =>
     let entry := f.built.entry
@@ -482,7 +503,8 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         else .seq ((packages.toList.intersperse (txt "; ")).toArray)),
       row "Commit" commit,
       row "Build" ci,
-      row "Manifest" (.element "a" #[("href", fileUrl manifestName)] (txt manifestName))]),
+      row "Manifest" (.element "a" #[("href", fileUrl manifestName)] (txt manifestName)),
+      checkerRow]),
     el "p" "pilean-page-note" (txt "Each file of the figure, with what pilean-verify says of it \
       against the site's manifest (the file's size, SHA-256, format and source record) and the \
       standing the file records:"),

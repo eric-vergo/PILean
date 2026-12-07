@@ -209,7 +209,7 @@ def main (args : List String) : IO UInt32 := do
         steps := #[{ moves := #[("X", .slide ⟨1, 0⟩)] }], checks,
         info := { title := "A slide", description := "The point X slides." } }
     let motionOutputs (m : Plane.Motion) : Array Trust.Output :=
-      Trust.withStanding (.illustration true) (Trust.ToOutputs.outputs m)
+      Trust.withStandingUnchecked (.illustration true) (Trust.ToOutputs.outputs m)
     let motionEntry (decl : String) (m : Plane.Motion) : Trust.FigureEntry :=
       { src with decl := decl, outputs := fun _ => motionOutputs m }
     let siteError (decl : String) (m : Plane.Motion) : String :=
