@@ -18,6 +18,9 @@ open Lake DSL
 
 require «pilean-verso» from ".."
 
+-- A library of the test tree that two figures' links trust (`tests/trustlib`).
+require «pilean-example-trust» from "tests/trustlib"
+
 package «pilean-verso-example» where
   leanOptions := #[⟨`autoImplicit, false⟩]
 

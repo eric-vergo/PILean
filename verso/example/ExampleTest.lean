@@ -137,7 +137,16 @@ def checks : Array (String × Bool) := #[
     (Style.darkVariant? { Style.light with lineWidth := 3 }).map (·.lineWidth) == some 3),
   ("dark: the colours are the dark style's",
     (Style.darkVariant? Style.light).map (·.background) == some Style.dark.background),
-  ("table: twenty-two figures", table.size == 22),
+  ("table: twenty-four figures", table.size == 24),
+  ("standing: a figure linked with a trusted library names the library with its package",
+    standingOf "Example.trustedTitle" == some (.linked #["Example.trustedTitle_spec"]) &&
+    ((table.find? (·.decl == "Example.trustedTitle")).map (·.trusted)) ==
+      some #["ExampleTrustLib (package pilean-example-trust)",
+        "ExampleTrustMore (package pilean-example-trust)"]),
+  ("standing: a figure whose only link the table refuses is a refused illustration",
+    standingOf "Example.refusedTitle" == some (.illustration false true)),
+  ("standing: every figure with a standing records the checker",
+    table.all fun e => (e.outputs ()).all (·.checker == checkerId)),
   ("standing: a figure linked by figure_links has the standing linked, with its theorem",
     standingOf "Example.divisorHasse" == some (.linked #["Example.divisorHasse_spec"]) &&
     standingOf "Example.reductionSquare" == some (.linked #["Example.reductionSquare_spec"])),

@@ -5,7 +5,9 @@
 # Checks the example site end to end: it builds, its figures folder matches a fresh render and its
 # manifest, every inline picture is the body of a file the manifest lists, every link reaches its
 # file and element, two builds write the same bytes, the checks fail on damaged folders and pages,
-# and the three link modes write the links they promise; the motions shown inline are their files'
+# and the three link modes write the links they promise; a figure linked with a trusted library
+# names it with its package, a figure whose link the table refused says so, and `pilean-audit`
+# agrees with the manifest and refuses a forged one; the motions shown inline are their files'
 # moving pictures, their pages say what they are, and each of these checks fails on a page or a
 # folder damaged where it looks; a site of the example's figures without an explorer carries
 # neither the explorers' script nor their stylesheet. It leaves the sites the browser check reads
@@ -35,7 +37,7 @@ fails=0
 check() { if "$@"; then echo "ok: ${desc}"; else echo "FAIL: ${desc}"; fails=$((fails + 1)); fi; }
 
 "$lake" build example-blueprint example-no-explorer example-test >/dev/null
-(cd .. && cd .. && "$lake" build pilean-verify pilean-info >/dev/null)
+(cd .. && cd .. && "$lake" build pilean-verify pilean-info pilean-audit >/dev/null)
 verify=../../.lake/build/bin/pilean-verify
 # the labels and texts of the standings, as PILean defines them, for page_check.py
 words="$scratch/standing-words.json"
@@ -88,7 +90,7 @@ check bash -c "grep -qE 'class=\"pilean-motion( |\")' '$plain/html-multi/Picture
   grep -qF '.pilean-inline-narrow { display: none; }' '$plain/html-multi/Pictures/index.html' &&
   grep -qF '.pilean-inline-narrow { display: none; }' \
     '$plain/html-multi/Figures/Example.windowInline/index.html' &&
-  test \"\$(grep -l 'data-pilean-page=' '$plain'/html-multi/Figures/*/index.html | wc -l | tr -d ' ')\" = 9"
+  test \"\$(grep -l 'data-pilean-page=' '$plain'/html-multi/Figures/*/index.html | wc -l | tr -d ' ')\" = 11"
 desc="without explorers, the site's checks hold (markup, inline pictures, pages, links)"
 check bash -c "python3 -I '$site_checks'/markup_check.py '$plain/html-multi' >/dev/null &&
   python3 -I '$site_checks'/inline_check.py '$plain/html-multi' >/dev/null &&
@@ -104,8 +106,8 @@ desc="the page names the theorem"; check grep -q 'lean:decl/Example.cubicPlot_sp
 desc="the page has a dark picture"; check grep -q 'Example.cubicPlot-dark.svg' "$page"
 desc="the animation has its still frame for reduced motion"
 check grep -q 'prefers-reduced-motion: reduce' "$scratch/a/html-multi/Pictures-with-proofs/Motion/index.html"
-desc="the figures page lists twenty-two figures"
-check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 22
+desc="the figures page lists twenty-four figures"
+check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 24
 desc="no inline event handler and no script in the figures' markup"
 check python3 -I "$site_checks"/markup_check.py "$scratch/a/html-multi" --min 5
 desc="every inline picture is the body of a file the manifest lists"
@@ -114,14 +116,49 @@ check python3 -I "$site_checks"/inline_check.py "$scratch/a/html-multi"
 # The figures' pages.
 pages="$scratch/a/html-multi/Figures"
 desc="every figure has a page"
-check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 22
+check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 24
 desc="every figure's page agrees with the manifest (page_check.py)"
 check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words"
+trusted_page="$scratch/a/html-multi/Figures/Example.trustedTitle/index.html"
+refused_page="$scratch/a/html-multi/Figures/Example.refusedTitle/index.html"
+trusted_sentence=$(python3 -I -c 'import json, sys; w = json.load(open(sys.argv[1], encoding="utf-8")); print(w["trusted"].replace("{L}", "ExampleTrustLib (package pilean-example-trust), ExampleTrustMore (package pilean-example-trust)"))' "$words")
+desc="a figure linked with a trusted library names each root with its package on its page"
+check grep -qF "$trusted_sentence" "$trusted_page"
+desc="its files record the roots with their package"
+check grep -q '"trusted":\["ExampleTrustLib (package pilean-example-trust)","ExampleTrustMore (package pilean-example-trust)"\]' "$figs/manifest.json"
+desc="a figure whose only link the table refused says so on its page"
+check bash -c "grep -qF \"$(word refusedIllustration)\" '$refused_page' &&
+  grep -q 'data-pilean-standing=\"illustration\"' '$refused_page' &&
+  grep -q '\"decl\":\"Example.refusedTitle\".*\"refused\":true' '$figs/manifest.json'"
+desc="every figure's page names the checker that its files record"
+checker=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["files"][0]["checker"])' "$figs/manifest.json")
+check grep -qF "Checker: $checker." "$trusted_page"
+
+# The audit: the build's .olean files, classified again, against the manifest and the records.
+audit=../../.lake/build/bin/pilean-audit
+desc="pilean-audit classifies every figure again and agrees with the manifest and its files"
+check "$lake" env "$audit" --manifest "$figs/manifest.json" ExampleMain
+rm -rf "$scratch/forged"; cp -R "$figs" "$scratch/forged"
+python3 -I - "$scratch/forged/manifest.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p, encoding="utf-8"))
+for e in m["files"]:
+    if e["decl"] == "Example.sketch":
+        e["standing"] = "linked"
+        e["theorems"] = ["Example.sketch_spec"]
+json.dump(m, open(p, "w", encoding="utf-8"))
+PY
+desc="pilean-audit reports a manifest that claims a standing the build does not give"
+check bash -c "! '$lake' env '$audit' --manifest '$scratch/forged/manifest.json' ExampleMain \
+    > '$scratch/forged.log' &&
+  grep -q 'manifest PictureExample/Diagrams/Example.sketch.svg: standing' '$scratch/forged.log'"
+rm -rf "$scratch/forged" "$scratch/forged.log"
 cubic="$pages/Example.cubicPlot/index.html"
 desc="a figure's source line links its page"
 check grep -q 'class="pilean-page-link" href="Figures/Example.cubicPlot/' "$page"
 desc="the figures page links each figure's page"
-check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 22
+check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 24
 desc="every link PILean writes reaches its file and element (pilean-site-links)"
 check "$links" "$scratch/a/html-multi"
 desc="every link of the site reaches its file and element (pilean-site-links --all)"
@@ -356,6 +393,7 @@ check bash -c "'$gen' --output '$scratch/site' --figure-lean-links site ${flags[
 got=$(sed -n 's/^figures: warning: \(.*\) has no place in the site.*/\1/p' "$warns" | LC_ALL=C sort | tr '\n' '|')
 want='Example.circleAnimation_spec|Example.collatzPlot_spec|Example.divisorGraph_spec|'
 want+='Example.divisorHasse_spec|Example.quarterTurn_spec|Example.reductionSquare_spec|'
+want+='Example.trustedTitle_spec|'
 want+='Example.«hasse <b>"&'"'"'_spec»|'
 want+='Example.«odd "name" <a href=x> & '"'"'more'"'"'»|'
 desc="it warns about exactly the declarations the site has no place for"; check test "$got" = "$want"
@@ -428,8 +466,8 @@ check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '
   grep -q 'ManualExample.trianglePlot/index.html: linked, but does not say so'"
 rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
 # that format had no standing partial: its writer wrote conditional
-sed -i.orig -e 's/"format":"pilean-manifest-7"/"format":"pilean-manifest-5"/' \
-  -e 's/"standing":"partial"/"standing":"conditional"/g' \
+sed -i.orig -e 's/"format":"pilean-manifest-8"/"format":"pilean-manifest-5"/' \
+  -e 's/"standing":"partial"/"standing":"conditional"/g' -e 's/,"checker":"[0-9a-f]*"//g' \
   "$scratch/page/-verso-data/pilean-figures/manifest.json"
 desc="read from a manifest of an older format, a linked figure is unchecked, and its page is refused"
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
