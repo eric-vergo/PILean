@@ -900,5 +900,10 @@ a root of the denominator, and there are no other complex roots.
    it says about the picture is not checked), `conditional` when a hypothesis is (the hypothesis
    can be false, and then the theorem says nothing about the picture). No check judges the rest of
    the statement, so the statement is still yours to read. The link is a pointer to a statement, not a certificate that the picture is correct.
-3. Run `lake build` on that module; the theorem checks.
+3. Run `lake build` on that module; the theorem checks. The standing in the record is what the
+   build claims, and whoever controls the build can make it false. To establish it, run
+   `pilean-audit` from a PILean of your own on the project's `.olean` files (`docs/TRUST.md`,
+   "Establish a label yourself"): it classifies the links again, sends everything that the
+   standing rests on to the kernel again, and prints each theorem's statement for you to compare
+   with the page.
 4. For the part after floating point begins, the tests and `docs/TRUST.md` say what is compared.

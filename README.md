@@ -92,13 +92,13 @@ record: pilean-record-5
 checker: <64 hexadecimal digits> (recorded by the build, not checked here)
 standing: illustration (recorded by the build, not checked here)
 $ lake exe pilean-verify figures
-ok: Quick/fig.pdf [recorded: illustration] (checker: <64 hexadecimal digits>)
-ok: Quick/fig.png [recorded: illustration] (checker: <64 hexadecimal digits>)
-ok: Quick/fig.svg [recorded: illustration] (checker: <64 hexadecimal digits>)
+ok: Quick/fig.pdf [Claimed by the build: illustration] (PILean checker of the build: <64 hexadecimal digits>)
+ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the build: <64 hexadecimal digits>)
+ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: <64 hexadecimal digits>)
 ```
 
-The checker line names the code that gave the standing (`PILean.Trust.checkerId`). Compare it with
-the value that is published for the PILean revision. The fingerprint covers the drawing and its
+The checker line names the checker that the build says it used (`PILean.Trust.checkerId`); like
+every value of the record, it is what the build wrote. The fingerprint covers the drawing and its
 declaration, so it changes with them. The record has
 the repository and the commit only when the build is given them
 (`PILean.Trust.build figures% "figures" { repo := some URL, commit := some SHA }`, or
@@ -111,6 +111,26 @@ no hypothesis is in front of its statement and one part of it names the figure i
 PILean reads as free of hypotheses, and `standing: conditional` otherwise: a hypothesis is in front
 of the statement, or each part that names the figure is outside those forms
 ([`docs/TRUST.md`](docs/TRUST.md), "Standing" and "The binders and the parts").
+
+A standing in a record or on a page is what the build claims, and whoever controls the build can
+make it false. A reader establishes it with `pilean-audit`, run from a PILean of their own, never
+from the project. For the quick start, with the project in the folder `project`:
+
+```
+$ git clone https://github.com/eric-vergo/PILean ~/PILean && cd ~/PILean && git checkout REV
+$ lake build pilean-audit
+$ cd ~/project && lake build Quick
+$ ~/PILean/.lake/build/bin/pilean-audit --project ~/project --module Quick \
+    --manifest ~/project/figures/manifest.json
+```
+
+Build the project in a sandbox: its build runs its author's code. The audit runs none of it. It
+reads Lean's libraries and PILean's library only from its own build, classifies every figure again,
+sends every declaration that a standing rests on to the kernel again, and compares the result with
+the manifest and the files. It prints its identity first (`pilean-audit --identity`), then `ok`
+for each figure whose standing it established, with each theorem's statement as it prints it, and
+one line for each difference. It does not yet check the pictures, the pages, or the statements that
+the pages show ([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
 
 The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
 continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.

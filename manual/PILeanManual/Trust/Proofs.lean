@@ -356,20 +356,54 @@ holds.
 
 A named root must come from one Lake package and one folder. That package must not hold the figure
 or the module of the command ({name}`PILean.Trust.namedTrustProblem?`). The records and the page of
-the figure name each trusted root with its package. The page says "PILean trusted these libraries
-without checking their code: Mathlib (package mathlib)." When `lake-manifest.json` gives the
-source of the package, the page shows it too, as the build recorded it. PILean does not check that
-source. PILean cannot tell if a package that calls its modules `Mathlib` is the real Mathlib. You
-must read the names.
+the figure name each trusted root with its package. Directly under the label, the page says "The
+author chose to trust these libraries: Mathlib (package mathlib)." When `lake-manifest.json` gives
+the source of the package, the page shows it too, as the build recorded it. PILean does not check
+that source. PILean cannot tell if a package that calls its modules `Mathlib` is the real Mathlib.
+You must read the names.
 
-Each text of what PILean checked ends with these sentences: "This label gives the result of the
-checks that PILean's commands did in the build that made this file. It does not protect against a
-build that someone changed to make a false label." Code in your build can forge a label, for
-example a macro that replaces `figures%`. The page also shows the checker's identity
-({name}`PILean.Trust.checkerId`). Compare it with the value that is published for the PILean
-revision. `lake exe pilean-audit` reads the build's `.olean` files, classifies each link again
-and compares the standings with the manifest and the files ({name}`PILean.Trust.auditMain`). It
-finds a forged table.
+The author of a figure controls its build. Code in the build can forge a label, for example a macro
+that replaces `figures%`, and so can a changed copy of PILean. Thus a label on a page is what the
+build claims. The page puts "Claimed by the build:" in front of it
+({name}`PILean.Trust.claimLead`). Each text of what PILean checked ends with these sentences: "The
+build that made this file claims this label. Someone who controls that build can make a false
+label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
+theorem and its proof. It does not yet check the picture or this page."
+({name}`PILean.Trust.claimLimitText`). The page also shows the checker that the build names, as
+"PILean checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
+it is not a check.
+
+## Establish a Label Yourself
+%%%
+tag := "proofs-establish"
+%%%
+
+A label is established only by the audit that you run from a PILean and a Lean that you got
+yourself ({name}`PILean.Trust.auditMain`):
+
+1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
+   `pilean-audit --identity` prints the identity of its sources and of its Lean.
+2. Get the project at its commit and build it in a sandbox or a container. The build runs the
+   author's code. The audit needs the project's `.olean` files, and those of each package that it
+   requires except PILean.
+3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
+   --project PROJECT --manifest PROJECT/figures/manifest.json`. Add `--lib DIR` for the `.olean`
+   folder of a package that the project names by a path. Do not run `lake exe pilean-audit` in the
+   project: that builds the project's copy of PILean, and the audit then says that it establishes
+   nothing.
+4. Read the output. A line `ok: DECL [standing]` names a figure whose standing the audit
+   established. It shows each theorem's statement as the audit prints it, its axioms, and what the
+   audit does not check. Each other line is a difference. The exit code is 0 when nothing differs, 1
+   when something differs, and 2 when the audit refuses to run.
+5. Compare the statement that the audit prints with the statement on the page. The audit does not
+   yet check the pictures, the pages, or the statements that the pages show.
+
+The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
+its own build. It runs none of the project's code: no initializer, no extension, no macro and no
+delaborator of the project. It classifies each figure again. Then it sends everything that the
+standing rests on to the kernel again, also the lemmas of other packages, and collects the axioms
+again. A library that the author chose to trust is taken as given only when you add `--trust
+Mathlib=mathlib`. A crafted `.olean` file can make the audit fail; run it in a sandbox.
 
 The instance that draws the figure must be the same where the link is made and where the table of
 figures is made (`figures%`, `site_figures%`). A scoped, local or other instance at the table makes

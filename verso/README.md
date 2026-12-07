@@ -228,7 +228,8 @@ target, which on a figure's page leaves the title in view as well). The page's o
    where it is used. Then every file of the figure, to download, with its size in bytes.
 2. Its number, its caption, and a link to every place the document shows it.
 3. **Standing**, as `site_figures%` derived it with PILean's `figureStanding`, which checks each
-   link again in the generator's environment. A figure with an unconditional equation has
+   link again in the generator's environment. The label is what the build claims, and it follows
+   the lead "Claimed by the build:". A figure with an unconditional equation has
    "Linked theorem, an unconditional equation of the figure: T". A figure whose best theorem has
    nothing in front of its statement has the weaker "Partial statement about the figure, linked
    by the author: T"; one whose theorems have hypotheses has "Theorem under hypotheses, linked by
@@ -237,8 +238,10 @@ target, which on a figure's page leaves the title in view as well). The page's o
    of it when the source is not available), the axioms it rests on, the sentences of
    `docs/TRUST.md` on what PILean checked of T and what it did not, and a sentence on what a link
    is; a linked figure also has a sentence on what a linked theorem covers. A figure whose links
-   name trusted libraries (`figure_links fig thm trusting A`) has the sentence "PILean trusted
-   these libraries without checking their code: A." A figure with a theorem of a class must be
+   name trusted libraries (`figure_links fig thm trusting A`) has the sentence "The author chose to
+   trust these libraries: A." directly under the label. Each text on what PILean checked ends with
+   the sentences that say that the build claims the label and that a reader establishes it with
+   PILean's audit, and links to the page's section "Establish a label yourself". A figure with a theorem of a class must be
    drawn by a `SiteOutputs` instance of Lean's, PILean's or the adapter's library, or of a library
    that its links name, and by the `ToOutputs` instance that its links were checked with;
    otherwise `site_figures%` fails. An illustration has "Illustration: no theorem is linked to
