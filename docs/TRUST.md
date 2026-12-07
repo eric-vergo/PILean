@@ -535,7 +535,8 @@ Any other definition needs a pin: one marked by meta code, a private one, or one
 A check trusts the code of these modules only, and walks every other constant (`trustedModules`):
 
 * Lean's own libraries: the modules of the roots `Init`, `Std`, `Lean` and `Lake` that no Lake
-  package built and whose `.olean` file, as Lean loaded it, is in the library folder of the
+  package built and whose `.olean` file, as Lean finds it on the search path, is in the library
+  folder of the
   toolchain that runs (`isToolchainModule`).
 * PILean's library: the modules of the root `PILean` in PILean's own Lake package, the package of
   the module that holds the check, loaded from the folder that module was loaded from
@@ -551,10 +552,12 @@ A check trusts the code of these modules only, and walks every other constant (`
 The module of the figure and the current module are never trusted.
 
 Trust is decided by the module's package of origin, as the `.olean` file records it, and by the
-file that Lean loaded. Lean records in each `.olean` file the Lake package that built it, and
-`modulePackage?` reads it. The check finds the file that Lean loaded for each module as Lean finds
-it: `findOLean` on the search path of the process, with every symbolic link resolved
-(`moduleLibDir?`). Then these rules apply to every trusted module (`originProblem?`):
+file of the module. Lean records in each `.olean` file the Lake package that built it, and
+`modulePackage?` reads it. The check finds the file of each module as Lean finds it when it
+imports by name: `findOLean` on the search path of the process, with every symbolic link resolved
+(`moduleLibDir?`). Lake also hands Lean the files of the modules that it builds itself
+(`importArts`); these are the files in the packages' build folders, which are on the search path.
+A module of the toolchain is not among them, so Lean finds it on the search path. Then these rules apply to every trusted module (`originProblem?`):
 
 * The folder that the file is in holds the files of modules of one Lake package only, or of none.
 * When the workspace's `lake-manifest.json`, in the current folder, names the package, the folder
@@ -572,23 +575,27 @@ cannot import it, because Lake resolves the root `PILean` to PILean's package.
 
 The limits of this rule:
 
-* It ties trust to the files on disk of this build: which file Lean loaded, which package that
-  file records and which folder holds it. It does not establish what is in the files. Prebuilt or
+* It ties trust to the files on disk of this build: which file the search path gives for each
+  module, which package that file records and which folder holds it. When Lake hands Lean a file
+  from elsewhere, such as a cache of build artifacts, the check reads the search path's file, not
+  that one. It does not establish what is in the files. Prebuilt or
   downloaded `.olean` files hold whatever the archive holds, and so does a file that someone
   changed in place.
 * PILean's library is the package that holds the check. A project that requires a changed copy of
   PILean gets the labels of that copy. The checker's identity (below) tells such a copy apart.
 
-Code that runs while the project is elaborated can forge a label. Examples are a macro that
-replaces `figures%`, a table of figures made by hand with `withStandingUnchecked`, meta code that
-removes an attribute such as `@[implemented_by]` after the figure is compiled, and changes to the
+Code that runs while the project is elaborated can forge a label, and so can an option. Examples are
+a macro that replaces `figures%`, a table of figures made by hand with `withStandingUnchecked`, meta
+code that removes an attribute such as `@[implemented_by]` after the figure is compiled, a theorem
+that the kernel never checked because the option `debug.skipKernelTC` was set, and changes to the
 environment by `unsafe` casts. Every checked text ends with these sentences (`buildLimitText`):
 
 This label gives the result of the checks that PILean's commands did in the build that made this
 file. It does not protect against a build that someone changed to make a false label.
 
 `pilean-audit` ("The audit" below) catches a forged table or a macro that replaces `figures%`,
-because it classifies every link again from the build's `.olean` files.
+because it classifies every link again from the build's `.olean` files, and a declaration that the
+kernel did not check, because it sends the build's own declarations to the kernel again.
 
 A named root must pass these checks (`namedTrustProblem?`):
 
@@ -1038,7 +1045,11 @@ lake exe pilean-audit [--manifest FILE] MODULE... | --lib DIR
 module of the folder `--lib DIR`, from their `.olean` files, with the search path of the process
 (which `lake exe` and `lake env` set). It finds every registered figure and every link in the
 environment extensions of the check, and classifies every link again (`figureStandingTrust`, with
-the structural rules and the rule of the files' origin above). From the extensions it takes only
+the structural rules and the rule of the files' origin above). It also sends every declaration of
+the modules of the packages that hold the figures and their theorems, outside Lean's own and
+PILean's library (`authorModules`), to the kernel again, on the other modules imported without them
+(`kernelReplayProblem?`, with Lean's `Kernel.Environment.replay`). It reports a declaration that the
+kernel refuses, such as a theorem added under `debug.skipKernelTC`. From the extensions it takes only
 names: the figures, the theorems and the roots that each link names. It does not take a recorded
 class or standing. Then it compares, for each figure that the manifest lists, the standing, the
 theorems, the trusted roots, the mark `refused` and the checker with the manifest's entries and
@@ -1056,8 +1067,8 @@ it reports a manifest that claims a standing the build does not give.
 Importing modules with their environment extensions runs their initializers (`initialize`). The
 audit first imports the modules without running anything and lists the modules with initializers
 (`initModules`). It refuses to go on (exit status 2) when a module of the package of a module named
-on its command line has one, and it prints the other packages whose initializers the import runs,
-for the reader to judge. Apart from initializers, the author's meta code does not run when `.olean`
+on its command line has one, other than PILean's library, which is part of the audit's own program.
+It prints the other packages whose initializers the import runs, for the reader to judge. Apart from initializers, the author's meta code does not run when `.olean`
 files are only loaded. So the audit catches a macro that replaces `figures%`, a table of figures
 made by hand, and a standing set with `withStandingUnchecked`. Flags set by meta code are not read by the structural rules, so a figure
 whose pins they would have spared is `partial` to the audit too. What it does not catch:

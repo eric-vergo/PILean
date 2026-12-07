@@ -196,7 +196,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
-    (← TrustBoundary.checkerChecks) ++
+    (← TrustBoundary.checkerChecks) ++ (← TrustBoundary.skipKernelChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

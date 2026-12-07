@@ -31,7 +31,9 @@ limits:
   classified, since every class is computed again, but a forged figure entry or a forged
   environment is outside what the tool can see
 * code that changes the environment by `unsafe` casts while the figure's module is elaborated can
-  change what the `.olean` file holds
+  change what the `.olean` file holds. A declaration that the kernel did not check (under
+  `debug.skipKernelTC`) is found: the tool sends the build's own declarations to the kernel again
+  (`kernelReplayProblem?`). The trusted libraries are not checked again.
 * the tool is built from the same PILean as the build; a changed copy of PILean gives a changed
   tool, and only the checker's identity (`checkerId`, compared with the value published for the
   PILean revision) tells it apart.
@@ -130,6 +132,44 @@ def initModules (env : Environment) : Array (Name × Option String) := Id.run do
       out := out.push (env.header.moduleNames[i], env.getModulePackageByIdx? i)
   return out
 
+/-- The modules that the audit sends to the kernel again (`kernelReplayProblem?`): the modules of
+the Lake packages of the figures and of their linked theorems, without the trusted libraries'
+(Lean's own and PILean's library). -/
+def authorModules (env : Environment) : Array Name := Id.run do
+  let mut pkgs : Array String := #[]
+  for r in registeredFigures env do
+    if let some p := modulePackage? env r.module then
+      unless pkgs.contains p do pkgs := pkgs.push p
+  for l in figureTheoremExt.getState env ++ weakTheoremExt.getState env do
+    if let some p := modulePackage? env (declModule env l.thm) then
+      unless pkgs.contains p do pkgs := pkgs.push p
+  return env.header.moduleNames.filter fun m =>
+    !(toolchainRoots.contains m.getRoot || libraryRoots.contains m.getRoot) &&
+      (modulePackage? env m).any pkgs.contains
+
+/-- The reason that the kernel refuses a declaration of the modules `mods` of `env`, if it does.
+The other modules that `mods` import are imported again without them, and every declaration of
+`mods` is sent to the kernel on that environment, in the order of its dependencies
+(`Lean.Kernel.Environment.replay`). This finds a declaration that the build added without the
+kernel's check, for example under the option `debug.skipKernelTC`. -/
+def kernelReplayProblem? (env : Environment) (mods : Array Name) : IO (Option String) := do
+  if mods.isEmpty then return none
+  let mut base : Array Import := #[]
+  let mut consts : Std.HashMap Name ConstantInfo := {}
+  for h : i in [0:env.header.moduleNames.size] do
+    let m := env.header.moduleNames[i]
+    unless mods.contains m do continue
+    let some d := env.header.moduleData[i]? | continue
+    for imp in d.imports do
+      unless mods.contains imp.module || base.any (·.module == imp.module) do
+        base := base.push { module := imp.module }
+    for c in d.constants do consts := consts.insert c.name c
+  let baseEnv ← importModules base {} (loadExts := false)
+  try
+    discard <| baseEnv.toKernelEnv.replay consts
+    return none
+  catch e => return some (toString e)
+
 /-- The `main` of `pilean-audit`. It imports the modules named on the command line (or every module
 of the folder given with `--lib`), classifies every figure again (`auditFigures`), and compares
 each figure of the manifest given with `--manifest` and the source record of each of its files.
@@ -138,10 +178,14 @@ code is 0 when nothing differs, 1 when something differs or a figure cannot be c
 on a wrong command line or when the modules cannot be imported. Without `--manifest`, it prints the
 standings.
 
+Before it compares, it sends every declaration of the build's own packages (`authorModules`) to the
+kernel again (`kernelReplayProblem?`), and reports a declaration that the kernel refuses.
+
 Importing modules with their environment extensions runs their initializers (`initialize`). The
 tool first imports the modules without running anything (`initModules`). It refuses to go on when a
-module of the package of a module named on the command line has initializers, and it names the
-other packages whose initializers the import runs. -/
+module of the package of a module named on the command line has initializers, other than PILean's
+library, which is part of this program, and it names the other packages whose initializers the
+import runs. -/
 unsafe def auditMain (args : List String) : IO UInt32 := do
   let rec parse : List String → Option String → Option String → Array Name →
       Option (Option String × Option String × Array Name)
@@ -166,6 +210,8 @@ unsafe def auditMain (args : List String) : IO UInt32 := do
       return 2
   let inits := initModules env0
   let own := mods.filterMap (modulePackage? env0 ·)
+  -- PILean's own library is part of this program, so its initializers run here anyway
+  let inits := inits.filter fun (m, _) => !libraryRoots.contains m.getRoot
   if let some (m, p) := inits.find? fun (_, p) => p.any own.contains then
     IO.eprintln s!"pilean-audit: the module {m} of the build's own package {p.getD ""} has \
       initializers (`initialize`), which an import runs: the audit refuses to run them"
@@ -183,6 +229,13 @@ unsafe def auditMain (args : List String) : IO UInt32 := do
     options := maxHeartbeats.set {} 0, maxHeartbeats := 0 }
   let (figs, _) ← (auditFigures.run' {} {}).toIO ctx { env }
   let mut bad := false
+  let authors := authorModules env
+  match ← kernelReplayProblem? env authors with
+  | some why =>
+    IO.println s!"the kernel refuses a declaration of the build's own modules: {escapeControl why}"
+    bad := true
+  | none =>
+    IO.println s!"kernel: the {authors.size} modules of the build's own packages check again"
   let mut found : Std.HashMap String AuditedFigure := {}
   for f in figs do
     match f with

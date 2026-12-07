@@ -201,8 +201,8 @@ def pileanPackage? (env : Environment) : Option String :=
 /-- What `moduleLibDir?` found for each module, by name. -/
 initialize libDirCache : IO.Ref (Std.HashMap Name (Option String)) ← IO.mkRef {}
 
-/-- The folder of `.olean` files that Lean loaded the module `m` from: the file that `findOLean`
-finds for it on the search path of this process, as Lean finds it when it imports the module, with
+/-- The folder of the `.olean` file of the module `m`: the file that `findOLean` finds for it on
+the search path of this process, as Lean finds it when it imports the module by name, with
 every symbolic link resolved (`IO.FS.realPath`), and without the part `A/B/C.olean` that the
 module's name gives. It is none when no such file exists or the path cannot be resolved. -/
 def moduleLibDir? (m : Name) : IO (Option String) := do
@@ -274,7 +274,7 @@ def plainPackageName (p : String) : String :=
 
 /-- True if the module `m` is a module of Lean's own libraries. Its root is one of
 `toolchainRoots`, it is an imported module, no Lake package built it (`modulePackage?`), and the
-`.olean` file that Lean loaded for it is in the library folder of the toolchain that runs
+`.olean` file that the search path gives for it is in the library folder of the toolchain that runs
 (`moduleLibDir?`, `toolchainLibDir`). A package that names one of its modules `Lean.Evil` or
 `Std.Evil` fails the package or folder conditions, and so does an `.olean` file of the name of a
 toolchain module put in a folder that comes first on the search path. -/
@@ -295,7 +295,7 @@ def libDirPackages (env : Environment) : IO (Std.HashMap String (Array (Option S
   return out
 
 /-- The reason that the file of the module `m` and the Lake package recorded in it do not agree,
-if there is one (`dirs` is `libDirPackages`). The folder that Lean loaded `m` from
+if there is one (`dirs` is `libDirPackages`). The folder of the file of `m`
 (`moduleLibDir?`) must hold modules of one package only (or of none). When the workspace's
 manifest names the package (`workspacePackages`), the folder must be inside that package's
 folder. -/
@@ -371,7 +371,7 @@ def namedTrustProblem? (env : Environment) (scope : TrustScope) (fig : Name) :
       if let some why ← originProblem? env dirs m then return some m!"{why}"
   return none
 
-/-- The modules whose code a check of the figure `fig` trusts. The file that Lean loaded for each
+/-- The modules whose code a check of the figure `fig` trusts. The file of each, on the search path,
 must agree with its Lake package (`originProblem?`), and:
 
 * the modules of Lean's own libraries (`isToolchainModule`: no package, loaded from the toolchain's
@@ -2206,8 +2206,9 @@ def outputsTerm (cls method : Name) (r : FigureRecord) : TermElabM Term := do
 /-- `figures%` is the `Array PILean.Trust.FigureEntry` of every declaration with the attribute
 `figure` in the imported modules and the current one so far. It is sorted by module and then name.
 The outputs of each carry its standing, the libraries that its links trust with their Lake packages
-(`figureStandingTrust`, `trustedRootTexts`) and the checker (`checkerId`). Each figure is drawn by the instance of `ToOutputs` that Lean finds here,
-which must be the instance that each of its accepted links was checked with. -/
+(`figureStandingTrust`, `trustedRootTexts`) and the checker (`checkerId`). Each figure is drawn by
+the instance of `ToOutputs` that Lean finds here, which must be the instance that each of its
+accepted links was checked with. -/
 syntax (name := figuresTerm) "figures%" : term
 
 /-- The elaborator of `figures%`. -/
