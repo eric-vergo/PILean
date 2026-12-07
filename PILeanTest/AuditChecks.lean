@@ -144,6 +144,11 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let slowBeats ← run #["--module", "Fig.Slow", "--heartbeats", "50"]
     let slowWall ← run #["--module", "Fig.Slow", "--timeout", "2"]
     let identity ← audit #["--identity"] tmp markers
+    -- as `lake exe pilean-audit` in the project starts it: LEAN_PATH names this PILean and the
+    -- project's folders
+    let byLake ← IO.Process.output {
+      cmd := (← auditProgram).toString, args := libs ++ #["--module", "Fig.Honest"], cwd := tmp
+      env := #[("LEAN_PATH", some s!"{repo}/.lake/build/lib/lean:{libs[1]!}:{libs[3]!}")] }
     -- folders that the audit refuses before it imports anything
     let lib := tmp / "fig" / ".lake" / "build" / "lib" / "lean"
     let copy := tmp / "copy"
@@ -196,6 +201,9 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       ("audit: the bound on time stops a classification", slowWall.exitCode == 2 &&
         has slowWall.stdout "the classification of Fig.Slow.fig took more than 2 seconds",
         slowWall),
+      ("audit: a run that the project's Lake started (LEAN_PATH names this PILean and the \
+        project's folders) establishes nothing and is refused", byLake.exitCode == 2 &&
+        has byLake.stdout "self-check: this run uses the project's own copy of PILean", byLake),
       ("audit: --identity prints the identity", identity.exitCode == 0 &&
         identity.stdout == auditIdentity ++ "\n", identity),
       ("audit: a module in two folders is refused", twice.exitCode == 2 &&

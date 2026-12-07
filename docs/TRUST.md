@@ -1202,9 +1202,10 @@ standings.
 
 **The project's own copy.** A project's build names a copy of PILean, and `lake exe pilean-audit`
 in the project builds the audit from that copy, which the project's author controls: a changed copy
-can print any result. The procedure above never builds the project's copy. When the program's PILean
-folder belongs to the project, or the project's folders lie inside the PILean package or workspace
-of the program, the audit prints "self-check: this run uses the project's own copy of PILean; it
+can print any result. The procedure above never builds the project's copy. When the project's
+folders lie inside the PILean package of the program or inside the workspace that holds it, or when
+the variable `LEAN_PATH`, which Lake sets for `lake exe` and `lake env`, names both the program's
+PILean folder and a folder of the project, the audit prints "self-check: this run uses the project's own copy of PILean; it
 establishes nothing for a reader" and exits with status 2, unless `--self-check` is given. PILean's
 own checks run it so: the example's site check (`verso/example/tests/check-site.sh`), the manual's
 `lake test` and PILean's `lake test`.
