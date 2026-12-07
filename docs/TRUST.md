@@ -293,8 +293,8 @@ checked motion is made only from a motion or a picture of panels (`Motion.checke
 `MotionPanels.checked`), which compute the report of its checks themselves; its constructor is
 private and no function takes a report, so a report with its problems removed cannot be turned
 into one, and an instance of `ToCheckedMotion` for another type goes through one of the two (the
-tests check that the forgeries do not compile). The animated SVG is the checked route's (`svg?`), never one of the routes
-that end in `Unchecked`.
+tests check that the forgeries do not compile). The animated SVG is the checked route's (`svg?`),
+never one of the routes that end in `Unchecked`.
 
 * **Check levels.** A motion's checks apply at its `checks` level. Under `fail` (the default) an
   error stops it. Under `warn` its errors are warnings on the animated SVG; under `ignore` they
@@ -363,13 +363,13 @@ that end in `Unchecked`.
   declared move, or nothing moves), and, for a motion not
   checked strictly (`MotionData.unchecked`, which a page must show), what that means
   (`MotionData.checkWords`: the level it was built at, and how many problems the strict level
-  treats as errors did not stop it, or that the strict level finds none). Whether the key figures' data is exact is the author's to say, in the
-  figure's description: a key may be drawn from floating-point data. The step table goes with it.
-  A motion is marked `@[figure illustration]` unless a theorem is linked to it; `figure_links`
-  works for a motion as for any figure, and its rule is the same: the theorem's statement names
-  the motion's constant. What a theorem about a motion can state is its key figures and its
-  declared moves (`motionLinkedWords`); the frames the browser draws between the keys are not
-  part of any statement.
+  treats as errors did not stop it, or that the strict level finds none). Whether the key figures'
+  data is exact is the author's to say, in the figure's description: a key may be drawn from
+  floating-point data. The step table goes with it. A motion is marked `@[figure illustration]`
+  unless a theorem is linked to it; `figure_links` works for a motion as for any figure, and its
+  rule is the same: the theorem's statement names the motion's constant. What a theorem about a
+  motion can state is its key figures and its declared moves (`motionLinkedWords`); the frames the
+  browser draws between the keys are not part of any statement.
 * **What is verified, at each level.** At every level: each still is, byte for byte, the key as
   drawn (the plane figure `Motion.keyFigure k` as the plane figures' pipeline draws it; the
   picture's key `MotionPanelsReport.keyStillSvg k` and `keyStillPng k`), and the record says the
@@ -391,17 +391,17 @@ that end in `Unchecked`.
   (`Motion.timeline_tiles`, `MotionPanelsReport.timeline_tiles`, theorems). At
   `warn` or `ignore`, none of that holds for the steps the strict level's errors name: the record
   says the level and the number of such errors (`errorsLeft`), the step table marks each move
-  drawn as a crossfade, and the page must say so; by default no build writes such a motion. The browser's drawing between the keys is not part of the build at any level:
+  drawn as a crossfade, and the page must say so; by default no build writes such a motion. The
+  browser's drawing between the keys is not part of the build at any level:
   `tools/motion-browser-check.py` measures it in Chromium and Firefox (and
   `tools/webkit/webkit_check.py` the positions and opacities in WebKit), outside `lake test`:
-  positions at every rest and through every turn and slide, and the opacity of every appearance
-  and disappearance before, in and after its window. Pixels are compared with the stills at the
-  rests only: an item drawn where it should not be, visible only in the middle of a step (a layer
-  left at some opacity between two rests that show it at none, or drawn in the wrong place
-  between two places that are right), is not seen by a pixel comparison; the writer-against-baker
-  check holds every marked actor's position and opacity at the middle of every segment, and the
-  opacity samples hold each declared fade, but an item that is no actor is held only at the
-  rests. An illustration
+  positions at every rest and through every turn and slide, and the opacity of every appearance and
+  disappearance before, in and after its window. Pixels are compared with the stills at the rests
+  only: an item drawn where it should not be, visible only in the middle of a step (a layer left at
+  some opacity between two rests that show it at none, or drawn in the wrong place between two
+  places that are right), is not seen by a pixel comparison; the writer-against-baker check holds
+  every marked actor's position and opacity at the middle of every segment, and the opacity samples
+  hold each declared fade, but an item that is no actor is held only at the rests. An illustration
   carries no theorem, and a linked theorem says what its statement says.
 * **What a page that shows a motion must do.** A page adapter:
   1. reads `Output.motionPage` only from an output whose `renderOutput` succeeded (a stopped or
@@ -557,7 +557,8 @@ file of the module. Lean records in each `.olean` file the Lake package that bui
 imports by name: `findOLean` on the search path of the process, with every symbolic link resolved
 (`moduleLibDir?`). Lake also hands Lean the files of the modules that it builds itself
 (`importArts`); these are the files in the packages' build folders, which are on the search path.
-A module of the toolchain is not among them, so Lean finds it on the search path. Then these rules apply to every trusted module (`originProblem?`):
+A module of the toolchain is not among them, so Lean finds it on the search path. Then these rules
+apply to every trusted module (`originProblem?`):
 
 * The folder that the file is in holds the files of modules of one Lake package only, or of none.
 * When the workspace's `lake-manifest.json`, in the current folder, names the package, the folder
@@ -950,9 +951,9 @@ a figure so marked.
   linked to it", or "Illustration: PILean accepted no linked theorem for it" when the check accepted
   none of its linked theorems. With several theorems, their number follows the label in
   parentheses. A caption that names a theorem without a build of its figure has the words
-  "Theorem linked by the author, not checked under the present rules". The site's build fails when a caption names a
-  theorem (`links :=`, or `proves :=`, the same option) that the standing does not record, and when
-  a page's standing differs from the files the build wrote.
+  "Theorem linked by the author, not checked under the present rules". The site's build fails when a
+  caption names a theorem (`links :=`, or `proves :=`, the same option) that the standing does not
+  record, and when a page's standing differs from the files the build wrote.
 * Each label and each of the sentences below is defined once, in `PILean/Trust/Figure.lean`
   (`linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
   `refusedIllustrationLabel`, `linkedCheckedText`, `partialCheckedText`, `conditionalCheckedText`,
@@ -1049,10 +1050,10 @@ the structural rules and the rule of the files' origin above). It also sends eve
 the modules of the packages that hold the figures and their theorems, outside Lean's own and
 PILean's library (`authorModules`), to the kernel again, on the other modules imported without them
 (`kernelReplayProblem?`, with Lean's `Kernel.Environment.replay`). It reports a declaration that the
-kernel refuses, such as a theorem added under `debug.skipKernelTC`. From the extensions it takes only
-names: the figures, the theorems and the roots that each link names. It does not take a recorded
-class or standing. Then it compares, for each figure that the manifest lists, the standing, the
-theorems, the trusted roots, the mark `refused` and the checker with the manifest's entries and
+kernel refuses, such as a theorem added under `debug.skipKernelTC`. From the extensions it takes
+only names: the figures, the theorems and the roots that each link names. It does not take a
+recorded class or standing. Then it compares, for each figure that the manifest lists, the standing,
+the theorems, the trusted roots, the mark `refused` and the checker with the manifest's entries and
 with the source record of each file in the manifest's folder. It prints `ok: DECL [standing]` for
 each figure that agrees and one line for each difference, and a line for a figure of the manifest
 that the build has not registered and for a missing file. Exit status 0 when nothing differs, 1
@@ -1068,9 +1069,10 @@ Importing modules with their environment extensions runs their initializers (`in
 audit first imports the modules without running anything and lists the modules with initializers
 (`initModules`). It refuses to go on (exit status 2) when a module of the package of a module named
 on its command line has one, other than PILean's library, which is part of the audit's own program.
-It prints the other packages whose initializers the import runs, for the reader to judge. Apart from initializers, the author's meta code does not run when `.olean`
-files are only loaded. So the audit catches a macro that replaces `figures%`, a table of figures
-made by hand, and a standing set with `withStandingUnchecked`. Flags set by meta code are not read by the structural rules, so a figure
+It prints the other packages whose initializers the import runs, for the reader to judge. Apart from
+initializers, the author's meta code does not run when `.olean` files are only loaded. So the audit
+catches a macro that replaces `figures%`, a table of figures made by hand, and a standing set with
+`withStandingUnchecked`. Flags set by meta code are not read by the structural rules, so a figure
 whose pins they would have spared is `partial` to the audit too. What it does not catch:
 
 * An author who writes the `.olean` files, or forges the entries of the extensions themselves. A
@@ -1101,11 +1103,12 @@ The renderer, `PILean.Trust.rendererId` (`PILean/Trust/Renderer.lean`), is the S
 Lean toolchain's version and of the source files of every library module that turns a figure into
 bytes (the plots, plane figures, graphs and animations, the motions of plane figures and their
 outputs, the SVG writer, the rasteriser, the lettering, the PNG, APNG, GIF and PDF writers, the
-source records: the modules `Renderer.lean` imports, listed in `rendererSources`). It is computed from the files' text as it was when the library was compiled
-(`include_str`), so nobody has to remember to change it: any change to that code changes every fingerprint, even a
-change to a comment, and a change to the rasteriser that leaves the SVG specification alone
-still changes the fingerprints of the PNG files. The tests check that the list is exactly the
-modules `Renderer.lean` imports and that each text is the file's current content.
+source records: the modules `Renderer.lean` imports, listed in `rendererSources`). It is computed
+from the files' text as it was when the library was compiled (`include_str`), so nobody has to
+remember to change it: any change to that code changes every fingerprint, even a change to a
+comment, and a change to the rasteriser that leaves the SVG specification alone still changes the
+fingerprints of the PNG files. The tests check that the list is exactly the modules `Renderer.lean`
+imports and that each text is the file's current content.
 
 An output drawn with a text engine other than the built-in lettering records that engine's
 identity (`Output.textEngine`, from `TextEngine.id`), and its renderer field is
@@ -1115,9 +1118,9 @@ names the LeAnTeX commit and the SHA-256 of every font file it reads (`leantex/R
 the fingerprint changes with either.
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
-text, the position, the library version or the renderer changes it. The repository and the commit are not part
-of it (the same figure built at two commits has the same fingerprint if neither its drawing nor
-its declaration changed, apart from the line). Output formats of one animation share one
+text, the position, the library version or the renderer changes it. The repository and the commit
+are not part of it (the same figure built at two commits has the same fingerprint if neither its
+drawing nor its declaration changed, apart from the line). Output formats of one animation share one
 fingerprint, because they share the specification; the SHA-256 of each file is in the manifest.
 
 ## `pilean-build`
@@ -1192,13 +1195,14 @@ other than `motion`, the keys of a motion without `kind` or `kind` without them,
 written otherwise, a manifest in which the files of one declaration do not all record the same
 motion (or all none), one in which they do not all record the same standing, theorems, trusted
 roots, mark `refused` and checker (`ManifestEntry.standingKey`), and one in which the files of a
-motion do not list exactly the key stills it counts (the SVG and the PNG `-key-k` for each key, at each width). It reads the format before
-the trusted roots and the standing `partial`, `pilean-manifest-5`, and the one before it,
-`pilean-manifest-4`, with the same keys and without `trusted` and `refused`; the format before motions, `pilean-manifest-3`, as before (its other keys ignored, no
-motion); and the earlier ones. In every earlier format the standings `linked` and `conditional`
-read as `unchecked`, and `partial` is refused ("Standing"). A reader of an earlier format refuses
-this one by its `format`, so no older reader takes a motion's files or the standing `partial` for
-something else.
+motion do not list exactly the key stills it counts (the SVG and the PNG `-key-k` for each key, at
+each width). It reads the format before the trusted roots and the standing `partial`,
+`pilean-manifest-5`, and the one before it, `pilean-manifest-4`, with the same keys and without
+`trusted` and `refused`; the format before motions, `pilean-manifest-3`, as before (its other keys
+ignored, no motion); and the earlier ones. In every earlier format the standings `linked` and
+`conditional` read as `unchecked`, and `partial` is refused ("Standing"). A reader of an earlier
+format refuses this one by its `format`, so no older reader takes a motion's files or the standing
+`partial` for something else.
 
 Strings are escaped as in JSON (`\"`, `\\`, `\n`, `\r`, `\t`, `\u00XX` for other control
 characters).
@@ -1245,11 +1249,11 @@ is what its manifest says. `pilean-build --check` checks that it is what the bui
   wrote the file; nothing is signed, so the record alone establishes nothing.
 * `pilean-verify` exiting 0 establishes that the directory and its manifest agree: every listed file
   is there under exactly its listed name, with the listed size, SHA-256 and format, is inert if it
-  is an SVG, and carries the listed source record, and there is no other file (a folder too deep or too large to list
-  completely is an error, not a pass; directories that hold no file are not compared). It does not
-  establish where either came from. Someone who can write both the files and the manifest can make a
-  directory that passes, with any source record; the fingerprint is compared with the manifest's,
-  not recomputed.
+  is an SVG, and carries the listed source record, and there is no other file (a folder too deep or
+  too large to list completely is an error, not a pass; directories that hold no file are not
+  compared). It does not establish where either came from. Someone who can write both the files and
+  the manifest can make a directory that passes, with any source record; the fingerprint is compared
+  with the manifest's, not recomputed.
 * `pilean-build --check` exiting 0 establishes that the directory holds, byte for byte, what
   the driver that was run renders now from the declarations compiled into it, and nothing else.
   That ties the files to the Lean source to the extent that the driver was built from that

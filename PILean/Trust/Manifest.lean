@@ -153,8 +153,9 @@ deriving BEq, Repr, Inhabited
 /-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
-    "version", "checker", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "trusted",
-    "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
+    "version", "checker", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems",
+    "trusted", "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow",
+    "stills"]
 
 /-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
 ASCII. -/
@@ -198,8 +199,9 @@ def ManifestEntry.render (m : ManifestEntry) : String :=
   "{" ++ ",".intercalate ([s "path" m.path, s "format" m.format, n "bytes" m.bytes,
     s "sha256" m.sha256, s "fingerprint" m.fingerprint, s "module" m.module, s "decl" m.decl,
     s "file" m.file, n "line" m.line, n "column" m.column, s "version" m.version] ++
-    opt "checker" m.checker ++ opt "repo" m.repo ++ opt "commit" m.commit ++ pairs "darkColours" m.darkColours ++
-    pairs "darkOpacities" m.darkOpacities ++ opt "standing" m.standing ++
+    opt "checker" m.checker ++ opt "repo" m.repo ++ opt "commit" m.commit ++
+    pairs "darkColours" m.darkColours ++ pairs "darkOpacities" m.darkOpacities ++
+    opt "standing" m.standing ++
     (match m.theorems with
       | some ts => [s!"\"theorems\":[" ++
           ",".intercalate (ts.toList.map fun t => s!"\"{Json.escape t}\"") ++ "]"]

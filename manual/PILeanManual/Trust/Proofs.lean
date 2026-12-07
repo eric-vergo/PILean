@@ -346,12 +346,13 @@ PILean checks all other code. It walks the code for the picture check, and it as
 equation to give the value of each definition. Your own package is never trusted. PILean decides
 the package of a module from its `.olean` file, not from its name. It also finds the `.olean` file
 of each module on the search path, as Lean finds it ({name}`PILean.Trust.moduleLibDir?`). A module
-of Lean's own libraries must be the toolchain's file, and a module of PILean's library must be in the folder of
-the check's own module. A folder must hold the files of one package only, and it must be inside
-the folder that `lake-manifest.json` gives for that package ({name}`PILean.Trust.originProblem?`).
-Thus a package that names a module `PILean.Evil` gets no trust, and neither does a hand-made
-`.olean` file with the name of a toolchain module. This ties trust to the files of this build. It
-does not tell what a downloaded or prebuilt `.olean` file holds.
+of Lean's own libraries must be the toolchain's file, and a module of PILean's library must be in
+the folder of the check's own module. A folder must hold the files of one package only, and it must
+be inside the folder that `lake-manifest.json` gives for that package
+({name}`PILean.Trust.originProblem?`). Thus a package that names a module `PILean.Evil` gets no
+trust, and neither does a hand-made `.olean` file with the name of a toolchain module. This ties
+trust to the files of this build. It does not tell what a downloaded or prebuilt `.olean` file
+holds.
 
 A named root must come from one Lake package and one folder. That package must not hold the figure
 or the module of the command ({name}`PILean.Trust.namedTrustProblem?`). The records and the page of

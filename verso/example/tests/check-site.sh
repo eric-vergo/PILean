@@ -121,17 +121,23 @@ desc="every figure's page agrees with the manifest (page_check.py)"
 check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words"
 trusted_page="$scratch/a/html-multi/Figures/Example.trustedTitle/index.html"
 refused_page="$scratch/a/html-multi/Figures/Example.refusedTitle/index.html"
-trusted_sentence=$(python3 -I -c 'import json, sys; w = json.load(open(sys.argv[1], encoding="utf-8")); print(w["trusted"].replace("{L}", "ExampleTrustLib (package pilean-example-trust), ExampleTrustMore (package pilean-example-trust)"))' "$words")
+trusted_roots="ExampleTrustLib (package pilean-example-trust), "
+trusted_roots+="ExampleTrustMore (package pilean-example-trust)"
+trusted_sentence=$(python3 -I -c 'import json, sys
+w = json.load(open(sys.argv[1], encoding="utf-8"))
+print(w["trusted"].replace("{L}", sys.argv[2]))' "$words" "$trusted_roots")
 desc="a figure linked with a trusted library names each root with its package on its page"
 check grep -qF "$trusted_sentence" "$trusted_page"
 desc="its files record the roots with their package"
-check grep -q '"trusted":\["ExampleTrustLib (package pilean-example-trust)","ExampleTrustMore (package pilean-example-trust)"\]' "$figs/manifest.json"
+check grep -qF '"trusted":["ExampleTrustLib (package pilean-example-trust)","ExampleTrustMore '\
+'(package pilean-example-trust)"]' "$figs/manifest.json"
 desc="a figure whose only link the table refused says so on its page"
 check bash -c "grep -qF \"$(word refusedIllustration)\" '$refused_page' &&
   grep -q 'data-pilean-standing=\"illustration\"' '$refused_page' &&
   grep -q '\"decl\":\"Example.refusedTitle\".*\"refused\":true' '$figs/manifest.json'"
 desc="every figure's page names the checker that its files record"
-checker=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["files"][0]["checker"])' "$figs/manifest.json")
+checker=$(python3 -I -c 'import json, sys
+print(json.load(open(sys.argv[1]))["files"][0]["checker"])' "$figs/manifest.json")
 check grep -qF "Checker: $checker." "$trusted_page"
 
 # The audit: the build's .olean files, classified again, against the manifest and the records.

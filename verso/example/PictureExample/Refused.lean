@@ -10,11 +10,11 @@ import ExampleTrustLib
 # A figure whose only link the site's table refuses
 
 The link of `Example.refusedTitle` (by `figure_links_weak`, so that `#assert_figures_pinned` does
-not check it) trusts the root `ExampleTrustLib` of the package `pilean-example-trust`. Here, where that root is the package's only module root in scope, the link
-is accepted. The site's table of figures also imports the package's second root,
-`ExampleTrustMore`, which the clause does not name. There PILean refuses the link, so the figure is
-an illustration whose page says that PILean accepted no linked theorem for it.
--/
+not check it) trusts the root `ExampleTrustLib` of the package `pilean-example-trust`. Here, where
+that root is the package's only module root in scope, the link is accepted. The site's table of
+figures also imports the package's second root, `ExampleTrustMore`, which the clause does not name.
+There PILean refuses the link, so the figure is an illustration whose page says that PILean accepted
+no linked theorem for it. -/
 
 namespace Example
 
