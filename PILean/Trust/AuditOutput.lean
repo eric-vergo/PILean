@@ -21,59 +21,78 @@ place words of the audit outside a quoted field.
 line    := indent tag ":" ( " " body )?
 indent  := "  " for the tags established, statement, axioms, trusted libraries, not checked,
            refused link and note, and nothing for every other tag
-tag     := one of the words of `AuditTag.word`
+tag     := own | work
+own     := one of the words of `OwnTag.word`: the lines that only the first process prints
+work    := one of the words of `WorkTag.word`: the lines of the audit's work
 body    := ( text | field )*
-text    := characters other than `"`, `\` and the characters of `unsafeChar`
+text    := printable ASCII other than `"` and `\`, or one of the quotation marks “ and ”
 field   := `"` ( printable ASCII other than `"` and `\` | escape )* `"`
 escape  := `\"` | `\\` | `\n` | `\r` | `\t` | `\u{` 1 to 6 lowercase hexadecimal digits `}`
 ```
 
-The last line is the summary (`AuditSummary.render`), in the form
+The last line is the summary (`AuditCounts.summary`), in the form
 
 ```
 summary: figures=F ok=O established=E not-established=N differences=D not-registered=R
-  not-listed=L refused-links=K not-classified=C refusals=X exit=Z
+  not-listed=L refused-links=K not-classified=C refusals=X subset=S self-check=Y exit=Z
 ```
 
-on one line, each count the number of lines of that tag above it, and `exit` the exit code
-(`AuditCounts.exitCode`): 2 if there is a line `refused`, otherwise 1 if there is a line
-`not established`, `difference`, `not registered`, `not listed` or `not classified`, otherwise 0.
+on one line. Each count is the number of lines of that tag above it; `subset` is `yes` when there
+is a line `not audited`, `self-check` is `yes` when there is a line `self-check`, and `exit` is the
+exit code (`AuditCounts.exitCode`): 2 if there is a line `refused`, otherwise 1 if there is no line
+`figure`, or a line `not established`, `difference`, `not registered`, `not listed` or `not
+classified`, otherwise 0.
 
 ## Main definitions
 
-* `AuditTag`, `AuditLine`, `AuditLine.render`
+* `OwnTag`, `WorkTag`, `AuditTag`, `AuditLine`, `AuditLine.render`
 * `AuditCounts`, `AuditCounts.exitCode`, `AuditCounts.summary`
-* `auditLineTag?`: the tag of a line that follows the grammar, for the first process and the tests
+* `auditLineTag?`: the tag of a line that follows the grammar; `workLineTag?`: the tag of a line of
+  the work, the only lines of the confined process that the first process prints
 -/
 
 namespace PILean.Trust
 
 /-! ### Tags -/
 
-/-- The tag that starts a line of the audit's output. -/
-inductive AuditTag where
+/-- The tags of the lines that only the first process prints: the process that the reader starts.
+The first process never prints a line of the confined process with one of these tags
+(`workLineTag?`). -/
+inductive OwnTag where
   /-- `pilean-audit` -/
   | header
   /-- `lean` -/
   | lean
   /-- `pilean` -/
   | pilean
-  /-- `confined` -/
-  | confined
-  /-- `unconfined` -/
-  | unconfined
-  /-- `confinement` -/
-  | confinement
   /-- `self-check` -/
   | selfCheck
   /-- `not used` -/
   | notUsed
+  /-- `reads` -/
+  | reads
+  /-- `confined` -/
+  | confined
+  /-- `unconfined` -/
+  | unconfined
+  /-- `nothing established` -/
+  | nothingEstablished
+  deriving BEq, DecidableEq, Repr, Inhabited
+
+/-- The tags of the lines of the audit's work: the confined process prints them, or the first
+process in a run without confinement. The first process prints its own refusals with the tag
+`refused` and its summary with the tag `summary` too. -/
+inductive WorkTag where
+  /-- `probes` -/
+  | probes
   /-- `folder` -/
   | folder
   /-- `not read` -/
   | notRead
   /-- `loaded` -/
   | loaded
+  /-- `not audited` -/
+  | notAudited
   /-- `not run` -/
   | notRun
   /-- `trusted` -/
@@ -114,19 +133,33 @@ inductive AuditTag where
   | summary
   deriving BEq, DecidableEq, Repr, Inhabited
 
+/-- The tag that starts a line of the audit's output: a tag of the first process or of the work. -/
+inductive AuditTag where
+  /-- A tag that only the first process prints. -/
+  | own (t : OwnTag)
+  /-- A tag of the work. -/
+  | work (t : WorkTag)
+  deriving BEq, DecidableEq, Repr, Inhabited
+
 /-- The word of the tag, as a line starts with it. -/
-def AuditTag.word : AuditTag → String
+def OwnTag.word : OwnTag → String
   | .header => "pilean-audit"
   | .lean => "lean"
   | .pilean => "pilean"
-  | .confined => "confined"
-  | .unconfined => "unconfined"
-  | .confinement => "confinement"
   | .selfCheck => "self-check"
   | .notUsed => "not used"
+  | .reads => "reads"
+  | .confined => "confined"
+  | .unconfined => "unconfined"
+  | .nothingEstablished => "nothing established"
+
+/-- The word of the tag, as a line starts with it. -/
+def WorkTag.word : WorkTag → String
+  | .probes => "probes"
   | .folder => "folder"
   | .notRead => "not read"
   | .loaded => "loaded"
+  | .notAudited => "not audited"
   | .notRun => "not run"
   | .trusted => "trusted"
   | .kernel => "kernel"
@@ -147,19 +180,37 @@ def AuditTag.word : AuditTag → String
   | .refused => "refused"
   | .summary => "summary"
 
+/-- Every tag of the first process. -/
+def OwnTag.all : List OwnTag :=
+  [.header, .lean, .pilean, .selfCheck, .notUsed, .reads, .confined, .unconfined,
+    .nothingEstablished]
+
+/-- Every tag of the work. -/
+def WorkTag.all : List WorkTag :=
+  [.probes, .folder, .notRead, .loaded, .notAudited, .notRun, .trusted, .kernel, .figure,
+    .notClassified, .notEstablished, .refusedLink, .established, .statement, .axioms,
+    .trustedLibraries, .notChecked, .difference, .notRegistered, .notListed, .ok, .note, .refused,
+    .summary]
+
+/-- The word of the tag, as a line starts with it. -/
+def AuditTag.word : AuditTag → String
+  | .own t => t.word
+  | .work t => t.word
+
 /-- Every tag. -/
-def AuditTag.all : List AuditTag :=
-  [.header, .lean, .pilean, .confined, .unconfined, .confinement, .selfCheck, .notUsed, .folder,
-    .notRead, .loaded, .notRun, .trusted, .kernel, .figure, .notClassified, .notEstablished,
-    .refusedLink, .established, .statement, .axioms, .trustedLibraries, .notChecked, .difference,
-    .notRegistered, .notListed, .ok, .note, .refused, .summary]
+def AuditTag.all : List AuditTag := OwnTag.all.map .own ++ WorkTag.all.map .work
 
 /-- True for the tags of the lines that belong to the figure above them: they are indented by two
 spaces. -/
-def AuditTag.indented : AuditTag → Bool
+def WorkTag.indented : WorkTag → Bool
   | .established | .statement | .axioms | .trustedLibraries | .notChecked | .refusedLink
   | .note => true
   | _ => false
+
+/-- True for the tags of the lines that are indented by two spaces (`WorkTag.indented`). -/
+def AuditTag.indented : AuditTag → Bool
+  | .own _ => false
+  | .work t => t.indented
 
 /-- What a line starts with: its indentation, its tag's word and `:`. -/
 def AuditTag.lead (t : AuditTag) : String :=
@@ -347,6 +398,12 @@ inductive BroadFolder where
   | holdsTemp
   /-- A folder that holds the audit's program or PILean. -/
   | holdsAudit
+  /-- The home folder of another user, or a folder inside it. -/
+  | otherHome (home : Untrusted)
+  /-- A private folder, a folder inside it, or one that holds it. -/
+  | privateFolder (dir : Untrusted)
+  /-- The root of a volume in `/Volumes`. -/
+  | volumeRoot
   deriving Inhabited
 
 /-- The reason, as the output says it. -/
@@ -358,6 +415,86 @@ def BroadFolder.render : BroadFolder → String
   | .holdsToolchain => "it holds the Lean that the audit was built with"
   | .holdsTemp => "it is the folder of temporary files (TMPDIR) or holds it"
   | .holdsAudit => "it holds the audit's own program or its PILean"
+  | .otherHome h => s!"it is in the home folder {h.quoted} of another user"
+  | .privateFolder d => s!"it is the private folder {d.quoted}, is inside it, or holds it"
+  | .volumeRoot => "it is the root of a volume in /Volumes"
+
+/-- A flag of the command line that takes a number. -/
+inductive NumberFlag where
+  /-- `--timeout` -/
+  | timeout
+  /-- `--heartbeats` -/
+  | heartbeats
+  /-- `--wall` -/
+  | wall
+  deriving Inhabited
+
+/-- The flag, as written on the command line. -/
+def NumberFlag.render : NumberFlag → String
+  | .timeout => "--timeout"
+  | .heartbeats => "--heartbeats"
+  | .wall => "--wall"
+
+/-- What is wrong with the command line. -/
+inductive ArgProblem where
+  /-- An argument that the audit does not know, or a flag without its value. -/
+  | unknown (arg : Untrusted)
+  /-- A value of `--trust` that is not `ROOT=PACKAGE`. -/
+  | trustForm (arg : Untrusted)
+  /-- A value of a flag that is not a number. -/
+  | notNumber (flag : NumberFlag) (arg : Untrusted)
+  /-- A value of a flag that is 0. -/
+  | zero (flag : NumberFlag)
+  deriving Inhabited
+
+/-- The problem, as the output says it. -/
+def ArgProblem.render : ArgProblem → String
+  | .unknown a => s!"unknown argument {a.quoted}, or a flag without its value"
+  | .trustForm a => s!"--trust {a.quoted}: write ROOT=PACKAGE"
+  | .notNumber f a => s!"{f.render} {a.quoted}: not a number"
+  | .zero f => s!"{f.render}: give a number above 0"
+
+/-- The usage of the program, on one line. -/
+def auditUsageText : String :=
+  "usage: pilean-audit (--project DIR | --lib DIR)... [--module M]... [--manifest FILE] \
+    [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--wall SECONDS] \
+    [--self-check] [--unconfined], or pilean-audit --identity"
+
+/-- Why the audit stops reading a folder of `.olean` files. -/
+inductive WalkProblem where
+  /-- A folder cannot be read. -/
+  | folder (dir message : Untrusted)
+  /-- An entry of a folder cannot be examined. -/
+  | entry (path message : Untrusted)
+  /-- The folders go deeper than the bound. -/
+  | deep (dir : Untrusted) (bound : Nat)
+  /-- The folders have more entries than the bound. -/
+  | many (dir : Untrusted) (bound : Nat)
+  deriving Inhabited
+
+/-- The problem, as the output says it. -/
+def WalkProblem.render : WalkProblem → String
+  | .folder d m => s!"the folder {d.quoted} cannot be read: {m.quoted}"
+  | .entry p m => s!"the entry {p.quoted} cannot be examined, for example because it was removed \
+      while the audit read its folder: {m.quoted}"
+  | .deep d b => s!"the folder {d.quoted} has folders more than {b} levels deep"
+  | .many d b => s!"the folder {d.quoted} and the folders below it have more than {b} entries"
+
+/-- What the confined process may read, as the first process gives it. -/
+inductive ReadGrant where
+  /-- A folder and everything in it. -/
+  | folder (dir : Untrusted)
+  /-- One file. -/
+  | file (path : Untrusted)
+  /-- The files that a manifest lists, each inside the manifest's folder. -/
+  | listed (count : Nat) (dir : Untrusted)
+  deriving Inhabited
+
+/-- The grant, as the output says it. -/
+def ReadGrant.render : ReadGrant → String
+  | .folder d => s!"the folder {d.quoted} and everything in it"
+  | .file f => s!"the file {f.quoted}"
+  | .listed n d => s!"{n} files that the manifest lists, each a regular file inside {d.quoted}"
 
 /-- Why the audit stops without establishing anything. -/
 inductive Refusal where
@@ -410,7 +547,7 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | manifestUnreadable (message : Untrusted)
   /-- See `Refusal.render`. -/
-  | manifestNotAbsolute (path : Untrusted)
+  | manifestMissing (path : Untrusted)
   /-- See `Refusal.render`. -/
   | manifestBroad (dir : Untrusted) (why : BroadFolder)
   /-- See `Refusal.render`. -/
@@ -431,6 +568,22 @@ inductive Refusal where
   | summaryDiffers (child : Untrusted)
   /-- See `Refusal.render`. -/
   | noSummary
+  /-- See `Refusal.render`. -/
+  | usage (problem : ArgProblem)
+  /-- See `Refusal.render`. -/
+  | systemError (message : Untrusted)
+  /-- See `Refusal.render`. -/
+  | walk (problem : WalkProblem)
+  /-- See `Refusal.render`. -/
+  | notLakeLayout (flag : FolderFlag) (dir : Untrusted)
+  /-- See `Refusal.render`. -/
+  | outsideProject (dir project : Untrusted)
+  /-- See `Refusal.render`. -/
+  | manifestNotRegular (path : Untrusted)
+  /-- See `Refusal.render`. -/
+  | childStderr (text : Untrusted)
+  /-- See `Refusal.render`. -/
+  | environmentUnreadable (message : Untrusted)
   deriving Inhabited
 
 /-- The reason, as the output says it. -/
@@ -489,7 +642,7 @@ def Refusal.render : Refusal → String
   | .kernelTime d s =>
     s!"the kernel check of what {d.quoted} rests on took more than {s} seconds"
   | .manifestUnreadable m => s!"the manifest cannot be read: {m.quoted}"
-  | .manifestNotAbsolute p => s!"the manifest cannot be read: no such file {p.quoted}"
+  | .manifestMissing p => s!"the manifest cannot be read: no such file {p.quoted}"
   | .manifestBroad d why =>
     s!"the manifest's folder {d.quoted}: {why.render}. Keep the manifest in the folder that \
       pilean-build wrote"
@@ -522,6 +675,29 @@ def Refusal.render : Refusal → String
     s!"the confined process's summary {c.quoted} does not count the lines that it printed. \
       Nothing is established"
   | .noSummary => "the confined process ended without a summary. Nothing is established"
+  | .usage p => s!"{p.render}. The command line is: {auditUsageText}"
+  | .systemError m =>
+    s!"the audit stopped on an error of the system: {m.quoted}. Nothing is established"
+  | .walk w => s!"{w.render}. The audit reads a folder of .olean files only when it can read all \
+      of it. Nothing is established"
+  | .notLakeLayout .lib d =>
+    s!"--lib {d.quoted}: it is not a folder of .olean files as Lake writes them, whose path ends \
+      in lib/lean. Give the .olean folder of a build, for example PROJECT/.lake/build/lib/lean"
+  | .notLakeLayout .project d =>
+    s!"--project {d.quoted}: it holds no lakefile.lean or lakefile.toml. Give the folder of a Lake \
+      project"
+  | .outsideProject d p =>
+    s!"the build folder {d.quoted} of the project {p.quoted} is outside the project: a symbolic \
+      link leads there. The audit reads such a folder only when you give it yourself, after the \
+      flag --lib"
+  | .manifestNotRegular p =>
+    s!"the manifest {p.quoted} is not a regular file: it is a symbolic link or another kind of \
+      entry. Give the manifest that pilean-build wrote"
+  | .childStderr t =>
+    s!"the confined process wrote to its standard error, which it does only when it fails outside \
+      the audit's own code: {t.quoted}. Nothing is established"
+  | .environmentUnreadable m =>
+    s!"the audit cannot read the environment that it was started with: {m.quoted}"
 
 /-! ### Lines -/
 
@@ -533,18 +709,24 @@ inductive AuditLine where
   | lean (version dir : Untrusted)
   /-- The folder of the audit's PILean. -/
   | pilean (dir : Untrusted)
-  /-- The run is confined (`confinedText`). -/
-  | confined
-  /-- The run is not confined (`unconfinedText`). -/
-  | unconfined
-  /-- The probes that the sandbox denied. -/
-  | confinement (denied : Array Probe)
   /-- A self-check: the project's own copy of PILean is used. -/
   | selfCheckOwn
   /-- A self-check asked for with `--self-check`. -/
   | selfCheckGiven
+  /-- A self-check, said again before the summary. -/
+  | selfCheckEnd
   /-- A folder of a project that holds the project's copy of PILean, left out. -/
   | notUsed (dir : Untrusted)
+  /-- What the confined process may read. -/
+  | reads (grant : ReadGrant)
+  /-- The run is confined (`confinedText`). -/
+  | confined
+  /-- The run is not confined (`unconfinedText`). -/
+  | unconfined
+  /-- No figure was audited (`nothingEstablishedText`). -/
+  | nothingEstablished
+  /-- The probes that the sandbox denied. -/
+  | probes (denied : Array Probe)
   /-- A folder that the modules are read from. -/
   | folder (dir : Untrusted)
   /-- A file that is not read. -/
@@ -553,6 +735,8 @@ inductive AuditLine where
   | notReadMore (n : Nat)
   /-- The modules loaded, by where they come from. -/
   | loaded (total toolchain pilean folders : Nat)
+  /-- The modules of the folders given that were not imported (`--module`), with some of them. -/
+  | notAudited (count : Nat) (shown : Array Untrusted)
   /-- The modules with initializers, none of which runs. -/
   | notRun (count : Nat) (shown : Array Untrusted)
   /-- A root that the auditor takes as given. -/
@@ -594,10 +778,10 @@ inductive AuditLine where
 /-- What the first process prints before it starts the confined process. -/
 def confinedText : String :=
   "the files of the project are read in a second process under the macOS sandbox \
-    (/usr/bin/sandbox-exec). It cannot write files, connect to a network or start processes, and \
-    it can read only Lean's library folder, this audit's PILean folder, and the folders and files \
-    given. A crafted .olean file can still take control of that process. Then it can print any \
-    line of the audit's grammar, a false “ok” included."
+    (/usr/bin/sandbox-exec). It cannot write files, connect to a network or start processes. It \
+    can read only what the lines “reads” above name, and the names of the folders that hold \
+    them. A crafted .olean file can still take control of that process. Then it can print any \
+    line of the audit's work, a false “ok” included."
 
 /-- What an unconfined run (`--unconfined`) prints first. -/
 def unconfinedText : String :=
@@ -605,61 +789,89 @@ def unconfinedText : String :=
     take control of the process. Then it can read and write your files, connect to a network, and \
     print any result."
 
+/-- What a run without a refusal and without a figure prints before its summary. -/
+def nothingEstablishedText : String :=
+  "the audit found no figure in the modules that it imported, so this run establishes nothing"
+
+/-- What a self-check given with `--self-check` says, after the first line and before the
+summary. -/
+def selfCheckGivenText : String :=
+  "given with --self-check; this run establishes nothing for a reader"
+
+/-- What a self-check says again before the summary. -/
+def selfCheckEndText : String :=
+  "this run is a self-check: it establishes nothing for a reader"
+
+/-- What a run with the project's own copy of PILean says. -/
+def selfCheckOwnText : String :=
+  "this run uses the project's own copy of PILean; it establishes nothing for a reader"
+
 /-- What the audit does not check, on the line `not checked`. -/
 def notCheckedText : String := "the picture, the page, and the statement that a page shows"
 
+/-- The most module names that the line `not audited` shows. -/
+def notAuditedShown : Nat := 20
+
 /-- The tag of the line. -/
 def AuditLine.tag : AuditLine → AuditTag
-  | .header .. => .header
-  | .lean .. => .lean
-  | .pilean .. => .pilean
-  | .confined => .confined
-  | .unconfined => .unconfined
-  | .confinement .. => .confinement
-  | .selfCheckOwn | .selfCheckGiven => .selfCheck
-  | .notUsed .. => .notUsed
-  | .folder .. => .folder
-  | .notRead .. | .notReadMore .. => .notRead
-  | .loaded .. => .loaded
-  | .notRun .. => .notRun
-  | .trusted .. => .trusted
-  | .kernel .. => .kernel
-  | .notClassified .. => .notClassified
-  | .figure .. => .figure
-  | .notEstablished .. => .notEstablished
-  | .refusedLink .. => .refusedLink
-  | .established .. => .established
-  | .statement .. => .statement
-  | .axioms .. => .axioms
-  | .trustedLibraries .. => .trustedLibraries
-  | .notChecked => .notChecked
-  | .difference .. => .difference
-  | .notRegistered .. => .notRegistered
-  | .notListed .. => .notListed
-  | .ok .. => .ok
-  | .checkerNote .. => .note
-  | .refused .. => .refused
+  | .header .. => .own .header
+  | .lean .. => .own .lean
+  | .pilean .. => .own .pilean
+  | .selfCheckOwn | .selfCheckGiven | .selfCheckEnd => .own .selfCheck
+  | .notUsed .. => .own .notUsed
+  | .reads .. => .own .reads
+  | .confined => .own .confined
+  | .unconfined => .own .unconfined
+  | .nothingEstablished => .own .nothingEstablished
+  | .probes .. => .work .probes
+  | .folder .. => .work .folder
+  | .notRead .. | .notReadMore .. => .work .notRead
+  | .loaded .. => .work .loaded
+  | .notAudited .. => .work .notAudited
+  | .notRun .. => .work .notRun
+  | .trusted .. => .work .trusted
+  | .kernel .. => .work .kernel
+  | .notClassified .. => .work .notClassified
+  | .figure .. => .work .figure
+  | .notEstablished .. => .work .notEstablished
+  | .refusedLink .. => .work .refusedLink
+  | .established .. => .work .established
+  | .statement .. => .work .statement
+  | .axioms .. => .work .axioms
+  | .trustedLibraries .. => .work .trustedLibraries
+  | .notChecked => .work .notChecked
+  | .difference .. => .work .difference
+  | .notRegistered .. => .work .notRegistered
+  | .notListed .. => .work .notListed
+  | .ok .. => .work .ok
+  | .checkerNote .. => .work .note
+  | .refused .. => .work .refused
 
 /-- The words of the line after its tag. -/
 def AuditLine.body : AuditLine → String
   | .header id n => s!"identity {id.quoted}, of {n} source files and the version of Lean"
   | .lean v d => s!"{v.quoted}, library {d.quoted}"
   | .pilean d => s!"the library built in {d.quoted}"
-  | .confined => confinedText
-  | .unconfined => unconfinedText
-  | .confinement ps =>
-    s!"checked inside the confined process: the sandbox denied \
-      {", ".intercalate (ps.map (·.render)).toList}"
-  | .selfCheckOwn => "this run uses the project's own copy of PILean; it establishes nothing for a \
-      reader"
-  | .selfCheckGiven => "given with --self-check; it establishes nothing for a reader"
+  | .selfCheckOwn => selfCheckOwnText
+  | .selfCheckGiven => selfCheckGivenText
+  | .selfCheckEnd => selfCheckEndText
   | .notUsed d => s!"{d.quoted}, which holds modules of PILean's library (the project's copy of \
       PILean)"
+  | .reads g => g.render
+  | .confined => confinedText
+  | .unconfined => unconfinedText
+  | .nothingEstablished => nothingEstablishedText
+  | .probes ps =>
+    s!"checked inside the confined process: the sandbox denied \
+      {", ".intercalate (ps.map (·.render)).toList}"
   | .folder d => d.quoted
   | .notRead why => why.render
   | .notReadMore n => s!"{n} more files whose header is not of this Lean"
   | .loaded t a b c => s!"{t} modules: {a} of Lean from its library folder, {b} of PILean from its \
       build, {c} from the folders given"
+  | .notAudited n ms => s!"{n} modules of the folders given were not imported (--module), so the \
+      audit did not look for figures in them: {Untrusted.list ms}\
+      {if n > ms.size then s!", and {n - ms.size} more" else ""}"
   | .notRun n ms => s!"the initializers of {n} modules ({Untrusted.list ms}\
       {if n > ms.size then ", and more" else ""})"
   | .trusted r p d => s!"{r.quoted} without a kernel check (package {p.quoted}, from {d.quoted})"
@@ -693,7 +905,8 @@ def AuditLine.render (l : AuditLine) : String :=
 
 /-! ### Counts and the summary -/
 
-/-- The number of lines of each tag that the summary counts. -/
+/-- The number of lines of each tag that the summary counts, and whether there is a line
+`not audited` and a line `self-check`. -/
 structure AuditCounts where
   /-- Lines `figure`. -/
   figures : Nat := 0
@@ -715,42 +928,57 @@ structure AuditCounts where
   notClassified : Nat := 0
   /-- Lines `refused`. -/
   refusals : Nat := 0
+  /-- True if there is a line `not audited`: the run imported only some modules of the folders. -/
+  subset : Bool := false
+  /-- True if there is a line `self-check`: the run establishes nothing for a reader. -/
+  selfCheck : Bool := false
   deriving BEq, Inhabited
 
 /-- The counts with one more line of the tag `t`. -/
 def AuditCounts.add (c : AuditCounts) : AuditTag → AuditCounts
-  | .figure => { c with figures := c.figures + 1 }
-  | .ok => { c with ok := c.ok + 1 }
-  | .established => { c with established := c.established + 1 }
-  | .notEstablished => { c with notEstablished := c.notEstablished + 1 }
-  | .difference => { c with differences := c.differences + 1 }
-  | .notRegistered => { c with notRegistered := c.notRegistered + 1 }
-  | .notListed => { c with notListed := c.notListed + 1 }
-  | .refusedLink => { c with refusedLinks := c.refusedLinks + 1 }
-  | .notClassified => { c with notClassified := c.notClassified + 1 }
-  | .refused => { c with refusals := c.refusals + 1 }
+  | .work .figure => { c with figures := c.figures + 1 }
+  | .work .ok => { c with ok := c.ok + 1 }
+  | .work .established => { c with established := c.established + 1 }
+  | .work .notEstablished => { c with notEstablished := c.notEstablished + 1 }
+  | .work .difference => { c with differences := c.differences + 1 }
+  | .work .notRegistered => { c with notRegistered := c.notRegistered + 1 }
+  | .work .notListed => { c with notListed := c.notListed + 1 }
+  | .work .refusedLink => { c with refusedLinks := c.refusedLinks + 1 }
+  | .work .notClassified => { c with notClassified := c.notClassified + 1 }
+  | .work .refused => { c with refusals := c.refusals + 1 }
+  | .work .notAudited => { c with subset := true }
+  | .own .selfCheck => { c with selfCheck := true }
   | _ => c
 
-/-- The exit code that the lines counted give: 2 with a refusal; otherwise 1 when a standing is not
-established, something differs, a manifest's entry or a figure is missing on the other side, or a
-figure cannot be classified; otherwise 0. -/
+/-- The exit code that the lines counted give: 2 with a refusal; otherwise 1 when no figure was
+audited, a standing is not established, something differs, a manifest's entry or a figure is
+missing on the other side, or a figure cannot be classified; otherwise 0. -/
 def AuditCounts.exitCode (c : AuditCounts) : UInt32 :=
   if c.refusals > 0 then 2
-  else if c.notEstablished + c.differences + c.notRegistered + c.notListed + c.notClassified > 0
+  else if c.figures == 0 ||
+    c.notEstablished + c.differences + c.notRegistered + c.notListed + c.notClassified > 0
   then 1 else 0
+
+/-- `yes` or `no`. -/
+def yesNo (b : Bool) : String := if b then "yes" else "no"
 
 /-- The summary line of the counts. -/
 def AuditCounts.summary (c : AuditCounts) : String :=
   s!"summary: figures={c.figures} ok={c.ok} established={c.established} \
     not-established={c.notEstablished} differences={c.differences} \
     not-registered={c.notRegistered} not-listed={c.notListed} refused-links={c.refusedLinks} \
-    not-classified={c.notClassified} refusals={c.refusals} exit={c.exitCode}"
+    not-classified={c.notClassified} refusals={c.refusals} subset={yesNo c.subset} \
+    self-check={yesNo c.selfCheck} exit={c.exitCode}"
 
 /-! ### Reading the output -/
 
+/-- True if `c` may stand outside a quoted field of a line: printable ASCII other than `"` and `\`,
+or one of the two quotation marks “ and ” that the fixed words use. -/
+def auditTextChar (c : Char) : Bool :=
+  (0x20 ≤ c.val && c.val ≤ 0x7E && c != '"' && c != '\\') || c.val == 0x201C || c.val == 0x201D
+
 /-- True if the body of a line follows the grammar: its fields are well formed
-(`quotedFieldEnd?`), and outside them there is no `"`, no `\` and no `unsafeChar`-like control:
-no character below U+0020, U+007F to U+009F, U+2028, U+2029 or U+0085. -/
+(`quotedFieldEnd?`), and every character outside them is one of `auditTextChar`. -/
 def auditBodyOk (body : String) : Bool := Id.run do
   let cs := body.toList.toArray
   let mut i := 0
@@ -761,35 +989,50 @@ def auditBodyOk (body : String) : Bool := Id.run do
       match quotedFieldEnd? cs i with
       | some j => i := j
       | none => return false
-    else if c == '\\' || c.val < 0x20 || (0x7F ≤ c.val && c.val ≤ 0x9F) || c.val == 0x2028 ||
-        c.val == 0x2029 then return false
-    else i := i + 1
+    else if auditTextChar c then i := i + 1
+    else return false
   return i ≥ cs.size
 
 /-- The counts and the exit code of a summary line, if `s` has the summary's form exactly. -/
 def auditSummary? (s : String) : Option (AuditCounts × Nat) := do
   let parts := (s.splitOn " ").toArray
-  guard (parts.size == 12 && parts[0]! == "summary:")
-  let keys := #["figures", "ok", "established", "not-established", "differences",
-    "not-registered", "not-listed", "refused-links", "not-classified", "refusals", "exit"]
-  let vals ← (List.range keys.size).mapM fun k => do
-    let w := parts[k + 1]!
-    let v ← (w.dropPrefix? (keys[k]! ++ "=")).bind (·.toString.toNat?)
-    guard (w == s!"{keys[k]!}={v}")
+  guard (parts.size == 14 && parts[0]! == "summary:")
+  let field := fun (k : Nat) (key : String) =>
+    parts[k]!.dropPrefix? (key ++ "=") |>.map (·.toString)
+  let nat := fun (k : Nat) (key : String) => do
+    let w ← field k key
+    let v ← w.toNat?
+    guard (w == toString v)
     pure v
-  match vals with
-  | [f, o, e, ne, d, nr, nl, rl, nc, r, x] =>
-    some (AuditCounts.mk f o e ne d nr nl rl nc r, x)
-  | _ => none
+  let flag := fun (k : Nat) (key : String) => do
+    match ← field k key with
+    | "yes" => some true
+    | "no" => some false
+    | _ => none
+  let c : AuditCounts := {
+    figures := ← nat 1 "figures", ok := ← nat 2 "ok", established := ← nat 3 "established"
+    notEstablished := ← nat 4 "not-established", differences := ← nat 5 "differences"
+    notRegistered := ← nat 6 "not-registered", notListed := ← nat 7 "not-listed"
+    refusedLinks := ← nat 8 "refused-links", notClassified := ← nat 9 "not-classified"
+    refusals := ← nat 10 "refusals", subset := ← flag 11 "subset"
+    selfCheck := ← flag 12 "self-check" }
+  return (c, ← nat 13 "exit")
 
-/-- The tag of the line `s` if it follows the grammar: it starts with a tag's lead
+/-- The tag of the line `s` among `tags` if it follows the grammar: it starts with a tag's lead
 (`AuditTag.lead`), then has nothing or a space and a body that `auditBodyOk` accepts. A summary
 line must also have the summary's form (`auditSummary?`). -/
-def auditLineTag? (s : String) : Option AuditTag :=
-  AuditTag.all.find? fun t =>
-    s.startsWith t.lead &&
-      (let rest := (s.drop t.lead.length).toString
+def lineTagIn? {α : Type} (tags : List α) (tag : α → AuditTag) (s : String) : Option α :=
+  tags.find? fun t =>
+    s.startsWith (tag t).lead &&
+      (let rest := (s.drop (tag t).lead.length).toString
        rest.isEmpty || (rest.startsWith " " && auditBodyOk (rest.drop 1).toString)) &&
-      (t != .summary || (auditSummary? s).isSome)
+      (tag t != .work .summary || (auditSummary? s).isSome)
+
+/-- The tag of the line `s` if it follows the grammar, with any tag. -/
+def auditLineTag? (s : String) : Option AuditTag := lineTagIn? AuditTag.all id s
+
+/-- The tag of the line `s` if it follows the grammar with a tag of the work (`WorkTag`): the only
+lines of the confined process that the first process prints. -/
+def workLineTag? (s : String) : Option WorkTag := lineTagIn? WorkTag.all .work s
 
 end PILean.Trust

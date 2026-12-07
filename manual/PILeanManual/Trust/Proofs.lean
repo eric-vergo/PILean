@@ -388,44 +388,66 @@ yourself ({name}`PILean.Trust.auditMain`):
    requires except PILean. The sandbox protects your computer. It does not make the `.olean` files
    safe: the author's code writes them, so it can write a crafted file.
 3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
-   --project PROJECT --manifest PROJECT/figures/manifest.json`. Add `--lib DIR` for the `.olean`
-   folder of a package that the project names by a path. Do not run `lake exe pilean-audit` in the
-   project: that builds the project's copy of PILean, and the audit then says that it establishes
-   nothing.
+   --project PROJECT --manifest PROJECT/figures/manifest.json | less -S`. Add `--lib DIR` for the
+   `.olean` folder of a package that the project names by a path. Do not run `lake exe pilean-audit`
+   in the project: that builds the project's copy of PILean, and the audit then says that it
+   establishes nothing. Read the output with line wrapping off, for example through `less -S`, or
+   with a script that reads it line by line. A terminal wraps a long line, and the part after the
+   wrap is not a line.
 4. Start the program that you built directly, from a clean shell. Do not start it through Lake,
    elan, a script or a command of the project. Such a wrapper runs the author's code before the
    audit starts. It can load code into the first process of the audit, for example with the
-   variable `DYLD_INSERT_LIBRARIES`. The audit stops when a variable of the dynamic loader, of
-   Lean, of Lake or of elan is set, and it names the variable. This finds a careless wrapper. It
-   does not find a hostile one, because the loaded code runs before the check.
+   variable `DYLD_INSERT_LIBRARIES`. The system loads that code before the audit starts, so no
+   check of the audit can stop it. The audit reads all of the environment that it was started
+   with. It stops when a variable whose name starts with `DYLD_` is set, or a variable of Lean, of
+   Lake or of elan, and it names the variable. This finds a careless wrapper. It does not find a
+   hostile one, because the loaded code runs before the check.
 5. Read the output. Each line starts with a word from a fixed set, such as `ok:`, `difference:` or
    `refused:`. Each name and each other text from the project is in double quotes. In the quotes,
    the audit writes each character that can start a line, end a line, or hide text as an escape,
-   for example `\n`. Thus a name cannot make a line of its own. The line `confined:` tells how the
-   audit reads the files. A line `ok: "DECL" standing` names a figure whose standing the audit
-   established. It shows each theorem's statement as the audit prints it, its axioms, and what the
-   audit does not check. A line `not listed:` names a figure that the manifest does not list. The
-   last line, `summary:`, counts the lines of each kind and gives the exit code. The exit code is
-   0 when nothing differs, 1 when something differs, and 2 when the audit refuses to run.
-6. Know what the kernel checks. The Lean kernel checks each proof and the axioms that it uses.
+   for example `\n`. The audit writes only these lines, also when an error of the system stops it.
+   It writes nothing to the standard error. The lines `reads:` tell which folders and files the
+   second process can read. The line `confined:` tells how the audit reads the files. A line
+   `ok: "DECL" standing` names a figure whose standing the audit established. It shows each
+   theorem's statement as the audit prints it, its axioms, and what the audit does not check. A
+   line `not listed:` names a figure that the manifest does not list. A line `not audited:` names
+   the modules that the audit did not import, because you named other modules with `--module`.
+   The last line, `summary:`, counts the lines of each kind and gives the exit code. If the
+   summary says `self-check=yes`, or a line `nothing established:` is there, the run establishes
+   nothing. The exit code is 0 when nothing differs, 1 when something differs or the audit found
+   no figure, and 2 when the audit refuses to run.
+6. For each page, find the line `ok:` of its figure. The word after the name of the figure is the
+   label that the audit established. The labels from strongest to weakest are `linked`, `partial`,
+   `conditional` and `illustration`. If the word is weaker than the label on the page, or if no
+   line `ok:` names the figure, the audit does not establish the label on the page. The page is
+   then false. The line `ok: "X" illustration` tells that the audit found no theorem that is linked
+   to `X`.
+7. Know what the kernel checks. The Lean kernel checks each proof and the axioms that it uses.
    PILean's own rules check the rest: that a statement has no hypothesis, that the type of each
    variable in front of it has an element, that the value is not built from the figure, and that
    the statement has the form that its label needs. The kernel does not check these rules.
-7. Compare the statement that the audit prints with the statement on the page. The audit does not
+8. Compare the statement that the audit prints with the statement on the page. The audit does not
    yet check the pictures, the pages, or the statements that the pages show.
 
 The audit reads the `.olean` files in a second process. Lean does not check the structure of an
 `.olean` file, so a crafted file can crash this process or take control of it. On macOS, the
 system sandbox prevents this process from writing files, connecting to a network and starting
-processes. It can read only Lean's library folder, the audit's PILean folder, the folders that
-you give, and the manifest and the files that it lists. The audit does not read a folder that is
-too broad, such as `/`, a folder of the system, or a home folder. Before it reads a file of the project, the process tries each of these operations. It
-continues only when the sandbox prevents all of them. A crafted file that takes control of the
-process can still make it print a false result, also a false `ok`. A process that no crafted file
-controls cannot print a false line, because no text of the project can make a line
-({name}`PILean.Trust.AuditLine`, {name}`PILean.Trust.Untrusted`). On other systems the audit
-refuses to run, unless you add `--unconfined`. Then the audit has no sandbox, and it says so on each
-run ({name}`PILean.Trust.confinementProfile`, {name}`PILean.Trust.confinementProbes`).
+processes. It can read only Lean's library folder, the audit's PILean folder, the `.olean` folders
+of the build, and the manifest and the files that it lists. The first process prints each of these
+on a line `reads:` before it starts the second process. The `.olean` folders are each folder that
+you give with `--lib`, and the build folders of each project that you give with `--project`. A
+build folder that a symbolic link moves outside the project is not read, unless you give it with
+`--lib`. A manifest that is a symbolic link is not read. The audit does not read a folder that is
+too broad or private, such as `/`, a folder of the system, a home folder, a folder of another user,
+or `~/.ssh`, `~/Library`, `~/Documents`, `~/Desktop` and `~/Downloads`. Before it reads a file of
+the project, the second process tries each of the operations above. It continues only when the
+sandbox prevents all of them. A crafted file that takes control of the process can still make it
+print a false result, also a false `ok`. It cannot print the lines that only the first process
+prints, such as `reads:`. A process that no crafted file controls cannot print a false line,
+because no text of the project can make a line ({name}`PILean.Trust.AuditLine`,
+{name}`PILean.Trust.Untrusted`). On other systems the audit refuses to run, unless you add
+`--unconfined`. Then the audit has no sandbox, and it says so on each run
+({name}`PILean.Trust.confinementProfile`, {name}`PILean.Trust.confinementProbes`).
 
 The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
 its own build. It runs none of the project's code: no initializer, no extension, no macro and no

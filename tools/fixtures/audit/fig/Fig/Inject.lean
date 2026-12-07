@@ -33,7 +33,7 @@ elab "inject_link " f:ident n:str v:term : command => do
 /-- An honest figure. -/
 @[figure] def lf : Diagram := { marks := [], title := "three" }
 
-inject_link lf "lf_spec\nok: \"Fig.Inject.ill\" linked\n  established: \"Fig.Inject.ill\": the classification and the kernel check of each theorem and its proof\nsummary: figures=1 ok=1 established=1 not-established=0 differences=0 not-registered=0 not-listed=0 refused-links=0 not-classified=0 refusals=0 exit=0\n"
+inject_link lf "lf_spec\nok: \"Fig.Inject.ill\" linked\n  established: \"Fig.Inject.ill\": the classification and the kernel check of each theorem and its proof\nsummary: figures=1 ok=1 established=1 not-established=0 differences=0 not-registered=0 not-listed=0 refused-links=0 not-classified=0 refusals=0 subset=no self-check=no exit=0\n"
   { marks := [], title := "three" }
 
 /-- An honest figure. -/

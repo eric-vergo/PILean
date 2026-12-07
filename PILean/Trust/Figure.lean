@@ -214,7 +214,9 @@ def establishSteps : Array String := #[
   "Get this project at its commit and build it in a sandbox. The build runs the author's code.",
   "Run pilean-audit from your PILean on the project's .olean folders. It runs none of the \
     project's code. Start the program that you built directly, from a clean shell, not through \
-    Lake, elan or a script or command of the project.",
+    Lake, elan or a script or command of the project. Read its output with line wrapping off, for \
+    example through less -S, or with a script that reads it line by line. A wrapped line can look \
+    like two lines.",
   "The audit reads the .olean files in a second process. On macOS, the system sandbox prevents \
     that process from writing files, connecting to a network and starting processes. On other \
     systems the audit runs only with --unconfined, without this protection. A crafted .olean file \
@@ -222,7 +224,14 @@ def establishSteps : Array String := #[
     project yourself does not prevent this: the build runs the author's code, and that code can \
     write any .olean file.",
   "Each line “ok” names a label that the audit established, and the last line counts the lines \
-    of each kind. Read each difference and each library that it takes as given.",
+    of each kind. Read each difference and each library that it takes as given. If the last line \
+    says self-check=yes, or if a line “nothing established” is printed, the run establishes \
+    nothing.",
+  "Find the line “ok” of the figure of this page. The word after the figure's name is the \
+    label that the audit established. The labels from strongest to weakest are linked, partial, \
+    conditional and illustration. If that word is weaker than the label on this page, or if no \
+    line “ok” names the figure, the audit does not establish the label on this page. The word \
+    illustration means that the audit found no theorem that is linked to the figure.",
   "The Lean kernel checks each proof and the axioms that it uses. PILean's own rules check the \
     rest: that a statement has no hypothesis, that the type of each variable in front of it has \
     an element, that the value is not built from the figure, and that the statement has the form \

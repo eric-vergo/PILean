@@ -178,11 +178,17 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
-  | ["--audit-checks"] =>
-    let r := (← AuditChecks.sourcesChecks) ++ (← AuditChecks.outputChecks) ++
-      (← AuditChecks.fixtureChecks) ++
-      (← AuditChecks.selfCheckChecks) ++ (← AuditChecks.confinementChecks) ++
-      (← AuditChecks.galleryChecks)
+  | "--audit-checks" :: groups =>
+    let all : List (String × IO (Array (String × Bool))) := [
+      ("sources", AuditChecks.sourcesChecks), ("output", AuditChecks.outputChecks),
+      ("writers", AuditChecks.writerChecks), ("total", AuditChecks.totalMainChecks),
+      ("walk", AuditChecks.walkChecks), ("probes", AuditChecks.probeChecks),
+      ("folders", AuditChecks.folderRuleChecks), ("fixture", AuditChecks.fixtureChecks),
+      ("boundary", AuditChecks.boundaryChecks), ("self-check", AuditChecks.selfCheckChecks),
+      ("confinement", AuditChecks.confinementChecks), ("gallery", AuditChecks.galleryChecks)]
+    let mut r := #[]
+    for (g, act) in all do
+      if groups.isEmpty || groups.contains g then r := r ++ (← act)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
@@ -206,7 +212,10 @@ def main (args : List String) : IO UInt32 := do
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
     (← TrustBoundary.checkerChecks) ++ (← AuditChecks.sourcesChecks) ++
-    (← AuditChecks.outputChecks) ++
+    (← AuditChecks.outputChecks) ++ (← AuditChecks.writerChecks) ++
+    (← AuditChecks.totalMainChecks) ++
+    (← AuditChecks.walkChecks) ++ (← AuditChecks.probeChecks) ++
+    (← AuditChecks.folderRuleChecks) ++ (← AuditChecks.boundaryChecks) ++
     (← AuditChecks.fixtureChecks) ++ (← AuditChecks.selfCheckChecks) ++
     (← AuditChecks.confinementChecks) ++ (← AuditChecks.galleryChecks) ++
     PdfChecks.checks ++

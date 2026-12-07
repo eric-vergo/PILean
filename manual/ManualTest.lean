@@ -155,7 +155,7 @@ unsafe def main : IO UInt32 := do
         "not listed: \"PILeanManual.Builds.tiny\" is a figure of the build that the manifest \
         does not list"] &&
     (audit.stdout.splitOn " not-established=0 differences=0 not-registered=0 not-listed=2 \
-      refused-links=0 not-classified=0 refusals=0 exit=1").length > 1
+      refused-links=0 not-classified=0 refusals=0 subset=yes self-check=yes exit=1").length > 1
   unless agrees do IO.println s!"  {audit.stdout.trimAscii} {audit.stderr.trimAscii}"
   check (agrees && (audit.stdout.splitOn "self-check: this run uses the project's \
       own copy of PILean").length > 1)
