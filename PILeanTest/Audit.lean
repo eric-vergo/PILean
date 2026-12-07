@@ -13,4 +13,4 @@ files; see `PILean.Trust.Audit`.
 -/
 
 /-- Audits the build named by the arguments. -/
-def main (args : List String) : IO UInt32 := PILean.Trust.auditMain args
+unsafe def main (args : List String) : IO UInt32 := PILean.Trust.auditMain args

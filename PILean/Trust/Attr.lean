@@ -218,9 +218,20 @@ def moduleLibDir? (m : Name) : IO (Option String) := do
   libDirCache.modify (·.insert m d)
   return d
 
-/-- The library folder of the toolchain that runs, with every symbolic link resolved. -/
+/-- What `toolchainLibDir` found, once per process. -/
+initialize toolchainLibCache : IO.Ref (Option String) ← IO.mkRef none
+
+/-- The library folder of the toolchain that runs, with every symbolic link resolved: the folder of
+the running `lean` (`getBuildDir`) when it holds `Init.olean`, as in an elaboration, and otherwise
+the toolchain that `findSysroot` finds, as in a program such as `pilean-audit`. -/
 def toolchainLibDir : IO String := do
-  return (← IO.FS.realPath (← getLibDir (← getBuildDir))).toString
+  if let some d := ← toolchainLibCache.get then return d
+  let own ← getLibDir (← getBuildDir)
+  let dir ← if ← (own / "Init.olean").pathExists then pure own
+    else getLibDir (← findSysroot)
+  let d := (← IO.FS.realPath dir).toString
+  toolchainLibCache.set (some d)
+  return d
 
 /-- What `workspacePackageDirs` read, once per process. -/
 initialize workspaceCache : IO.Ref (Option (Array (String × String × Option String))) ←

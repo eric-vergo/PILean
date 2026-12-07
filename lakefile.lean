@@ -53,6 +53,7 @@ lean_exe «pilean-verify» where
 the standings with a manifest and the source records of its files. -/
 lean_exe «pilean-audit» where
   root := `PILeanTest.Audit
+  supportInterpreter := true
 
 /-- Decodes one file with a reader's default limits; the test driver runs it under CPU and memory
 limits on hostile inputs. -/

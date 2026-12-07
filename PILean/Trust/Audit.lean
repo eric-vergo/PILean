@@ -63,6 +63,8 @@ structure AuditedFigure where
   refused : Bool
   /-- The checker's identity. -/
   checker : String
+  /-- Why the check refused each link that it refused, by theorem. -/
+  refusals : Array String := #[]
 deriving Inhabited, Repr
 
 /-- The figures of the environment, each classified again (`figureStandingTrust`), in the order of
@@ -76,10 +78,15 @@ def auditFigures : MetaM (Array (Except String AuditedFigure)) := do
         return .error s!"{r.decl}: {← m.toString}"
       let (s, roots) ← figureStandingTrust r
       let texts ← trustedRootTexts roots
+      let env ← getEnv
+      let mut refusals := #[]
+      for l in strongLinks env r.decl ++ weakLinks env r.decl do
+        if let .error m ← linkClass r.decl l.thm { named := l.trusts } then
+          refusals := refusals.push s!"{l.thm}: {← m.toString}"
       return .ok {
         module := r.module.toString, decl := r.decl.toString, standing := s.word,
         theorems := s.fields.2, trusted := if texts.isEmpty then none else some texts,
-        refused := s matches .illustration _ true, checker := checkerId }
+        refused := s matches .illustration _ true, checker := checkerId, refusals }
     catch e => return .error s!"{r.decl}: {← e.toMessageData.toString}"
 
 /-- The differences between what the build gives a figure (`a`) and what a manifest entry or a
@@ -113,14 +120,29 @@ partial def oleanModulesBelow (dir : System.FilePath) (pre : Name := .anonymous)
       out := out.push (pre.str (e.fileName.dropEnd 6).toString)
   return out
 
+/-- The modules of `env` that have declarations with `@[init]` (the `initialize` declarations), with
+the Lake package recorded in each. Importing them with their environment extensions runs these
+initializers. `env` is imported without running anything (`loadExts := false`). -/
+def initModules (env : Environment) : Array (Name × Option String) := Id.run do
+  let mut out := #[]
+  for h : i in [0:env.header.moduleNames.size] do
+    unless (regularInitAttr.ext.getModuleEntries env i).isEmpty do
+      out := out.push (env.header.moduleNames[i], env.getModulePackageByIdx? i)
+  return out
+
 /-- The `main` of `pilean-audit`. It imports the modules named on the command line (or every module
 of the folder given with `--lib`), classifies every figure again (`auditFigures`), and compares
 each figure of the manifest given with `--manifest` and the source record of each of its files.
 It prints `ok: DECL [standing]` for a figure that agrees, and a line for each difference. The exit
 code is 0 when nothing differs, 1 when something differs or a figure cannot be classified, and 2
 on a wrong command line or when the modules cannot be imported. Without `--manifest`, it prints the
-standings. -/
-def auditMain (args : List String) : IO UInt32 := do
+standings.
+
+Importing modules with their environment extensions runs their initializers (`initialize`). The
+tool first imports the modules without running anything (`initModules`). It refuses to go on when a
+module of the package of a module named on the command line has initializers, and it names the
+other packages whose initializers the import runs. -/
+unsafe def auditMain (args : List String) : IO UInt32 := do
   let rec parse : List String → Option String → Option String → Array Name →
       Option (Option String × Option String × Array Name)
     | [], m, l, ms => some (m, l, ms)
@@ -137,6 +159,21 @@ def auditMain (args : List String) : IO UInt32 := do
     IO.eprintln "pilean-audit: no module to import"
     return 2
   initSearchPath (← findSysroot)
+  -- first without running anything, to find the modules whose initializers an import would run
+  let env0 ← try importModules (mods.map ({ module := · })) {} (loadExts := false)
+    catch e =>
+      IO.eprintln s!"pilean-audit: the modules cannot be imported: {e}"
+      return 2
+  let inits := initModules env0
+  let own := mods.filterMap (modulePackage? env0 ·)
+  if let some (m, p) := inits.find? fun (_, p) => p.any own.contains then
+    IO.eprintln s!"pilean-audit: the module {m} of the build's own package {p.getD ""} has \
+      initializers (`initialize`), which an import runs: the audit refuses to run them"
+    return 2
+  let others := (inits.filterMap (·.2)).toList.eraseDups
+  unless others.isEmpty do
+    IO.println s!"note: the import runs the initializers of modules of the packages {others}"
+  enableInitializersExecution
   let env ← try importModules (mods.map ({ module := · })) {} (loadExts := true)
     catch e =>
       IO.eprintln s!"pilean-audit: the modules cannot be imported: {e}"
@@ -156,6 +193,7 @@ def auditMain (args : List String) : IO UInt32 := do
   let some mf := manifest? | do
     for (_, a) in found.toArray.qsort (fun x y => x.1 < y.1) do
       IO.println s!"{a.decl}: {a.standing} {repr a.theorems} trusted {repr a.trusted}"
+      for w in a.refusals do IO.println s!"  the build refuses the link of {escapeControl w}"
     return if bad then 1 else 0
   let bytes ← IO.FS.readBinFile mf
   let entries ← match Manifest.parse bytes with
@@ -181,7 +219,10 @@ def auditMain (args : List String) : IO UInt32 := do
       | .error e => lines := lines.push s!"record {m.path}: {e}"
     | _ => lines := lines.push s!"record {m.path}: the file is missing"
     for l in lines do IO.println (escapeControl l)
-    unless lines.isEmpty do bad := true
+    unless lines.isEmpty do
+      bad := true
+      unless seen.contains key do
+        for w in a.refusals do IO.println s!"  the build refuses the link of {escapeControl w}"
     unless seen.contains key do
       seen := seen.insert key
       if lines.isEmpty then IO.println s!"ok: {escapeControl a.decl} [{a.standing}]"
