@@ -143,8 +143,8 @@ unsafe def main : IO UInt32 := do
   -- so it runs as the manual's self-check and says that it establishes nothing for a reader.
   let lake := (← IO.getEnv "LAKE").getD "lake"
   let auditArgs := #["exe", "pilean-audit", "--self-check", "--project", ".", "--lib",
-    "../verso/manual/.lake/build/lib/lean", "--module", "PILeanManual", "--manifest",
-    (figs / "manifest.json").toString]
+    "../verso/manual/.lake/build/lib/lean", "--lib", "../.lake/build/lib/lean", "--module",
+    "PILeanManual", "--manifest", (figs / "manifest.json").toString]
   let audit ← IO.Process.output { cmd := lake, args := auditArgs }
   unless audit.exitCode == 0 do IO.println s!"  {audit.stdout.trimAscii} {audit.stderr.trimAscii}"
   check (audit.exitCode == 0 && (audit.stdout.splitOn "self-check: this run uses the project's \

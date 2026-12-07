@@ -382,7 +382,11 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
   -- standing
   let data := site.pages[decl]?
   -- what the build claims, and how a reader establishes it
-  let pointer : Html := .element "a" #[("href", s!"#{idBase}-establish"),
+  -- the page's `<base>` is the site's root, so the link names the page itself
+  let establishHref := match pageLink? st decl with
+    | some l => s!"{(l.splitOn "#")[0]!}#{idBase}-establish"
+    | Option.none => s!"#{idBase}-establish"
+  let pointer : Html := .element "a" #[("href", establishHref),
     ("class", "pilean-establish-link")] (txt s!"See “{establishTitle}” below.")
   let establish := el "section" "pilean-page-establish" (.seq #[
       el "h3" "pilean-page-decl-title" (txt establishTitle),

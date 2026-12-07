@@ -132,6 +132,8 @@ import PILeanManual.Api.PILean.Text.LetteringSymbols
 import PILeanManual.Api.PILean.Text.LetteringTypo
 import PILeanManual.Api.PILean.Trust.Attr
 import PILeanManual.Api.PILean.Trust.Audit
+import PILeanManual.Api.PILean.Trust.AuditReplay
+import PILeanManual.Api.PILean.Trust.AuditSources
 import PILeanManual.Api.PILean.Trust.Build
 import PILeanManual.Api.PILean.Trust.Figure
 import PILeanManual.Api.PILean.Trust.Files
@@ -306,6 +308,8 @@ These are the modules, grouped by their folder:
 * *Trust*:
   {ref "api-PILean.Trust.Attr"}[`PILean.Trust.Attr`],
   {ref "api-PILean.Trust.Audit"}[`PILean.Trust.Audit`],
+  {ref "api-PILean.Trust.AuditReplay"}[`PILean.Trust.AuditReplay`],
+  {ref "api-PILean.Trust.AuditSources"}[`PILean.Trust.AuditSources`],
   {ref "api-PILean.Trust.Build"}[`PILean.Trust.Build`],
   {ref "api-PILean.Trust.Figure"}[`PILean.Trust.Figure`],
   {ref "api-PILean.Trust.Files"}[`PILean.Trust.Files`],
@@ -574,6 +578,10 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.Attr}
 
 {include 1 PILeanManual.Api.PILean.Trust.Audit}
+
+{include 1 PILeanManual.Api.PILean.Trust.AuditReplay}
+
+{include 1 PILeanManual.Api.PILean.Trust.AuditSources}
 
 {include 1 PILeanManual.Api.PILean.Trust.Build}
 
