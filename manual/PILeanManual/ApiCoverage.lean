@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import VersoManual
 import PILean
 import PILean.Trust.Attr
+import PILean.Trust.Audit
 import PILeanManual.ApiMeta
 
 open Verso.Genre Manual

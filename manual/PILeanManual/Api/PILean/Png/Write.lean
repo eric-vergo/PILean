@@ -11,7 +11,7 @@ import PILean.Png.Write
 open Verso.Genre Manual
 open PILeanManual
 
-set_option maxRecDepth 16384
+set_option maxRecDepth 65536
 
 #doc (Manual) "PILean.Png.Write" =>
 %%%

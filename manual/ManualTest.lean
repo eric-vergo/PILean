@@ -17,11 +17,13 @@ import PILeanVersoManual.SiteLinks
 2. *Coverage.* Every public declaration of every core module (`PILeanManual.publicDecls`) has
    its docstrings or is on the allow-list (`PILeanManual.apiAllowed?`). The counts are printed;
    any uncovered declaration fails the check, with its name. The environment is the core's, read
-   from its built modules (`PILean` and `PILean.Trust.Attr`).
+   from its built modules (`PILean`, `PILean.Trust.Attr` and `PILean.Trust.Audit`).
 3. *A generated site.* The generator (`pilean-manual`, built first) writes the site into a scratch
    folder: it must exit 0; every core module must have its page; the figures folder must agree with
    its manifest as `pilean-verify` checks it (`PILean.Trust.verifyDir`: every listed file there, of
-   its size, hash, format and source record, and no other file); every figure a page refers to must
+   its size, hash, format and source record, and no other file); `pilean-audit`, run on the
+   generator's module `Main`, must classify every figure again as the manifest and the files record
+   (`PILean.Trust.Audit`); every figure a page refers to must
    be a file of that manifest, and every file of the manifest must be referred to by a page; every
    SVG figure must pass `PILean.Svg.isInert`; every link must show text (`emptyLinks`), and every
    link into the site must reach its file and the element its fragment names
@@ -79,11 +81,13 @@ def figureRefs (html : String) : Array String :=
   ((html.splitOn "pilean-figures/").drop 1).toArray.map fun r =>
     ((r.splitOn "\"").head!.splitOn "'").head!
 
-/-- The environment of the core's built modules (`PILean` and `PILean.Trust.Attr`). -/
+/-- The environment of the core's built modules (`PILean`, `PILean.Trust.Attr` and
+`PILean.Trust.Audit`). -/
 unsafe def coverageEnv : IO Environment := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  importModules #[{ module := `PILean }, { module := `PILean.Trust.Attr }] {} (loadExts := true)
+  importModules #[{ module := `PILean }, { module := `PILean.Trust.Attr },
+    { module := `PILean.Trust.Audit }] {} (loadExts := true)
 
 /-- The coverage of the core's API in the environment `env`. -/
 def coverage (env : Environment) : IO (Nat × Nat × Nat × Nat × Array Name) := do
@@ -134,6 +138,13 @@ unsafe def main : IO UInt32 := do
   | .error e => IO.println s!"  {e}"
   check ((verdicts.toOption.map (·.all (·.2 == .ok))).getD false && listed.size > 0)
     s!"the {listed.size} files of the figures folder agree with its manifest"
+  -- the audit: the build's `.olean` files, classified again, against the manifest and its files
+  let lake := (← IO.getEnv "LAKE").getD "lake"
+  let auditArgs := #["exe", "pilean-audit", "--manifest", (figs / "manifest.json").toString, "Main"]
+  let audit ← IO.Process.output { cmd := lake, args := auditArgs }
+  unless audit.exitCode == 0 do IO.println s!"  {audit.stdout.trimAscii} {audit.stderr.trimAscii}"
+  check (audit.exitCode == 0)
+    "pilean-audit classifies every figure again and agrees with the manifest and its files"
   let files ← filesBelow figs
   let svgs := files.filter (·.toString.endsWith ".svg")
   let mut inert : Bool := svgs.size > 0

@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import VersoManual
 import PILean
 import PILean.Trust.Attr
+import PILean.Trust.Audit
 import PILeanTest.ProvedExamples
 import PILeanVersoManual
 import PILeanManual.Meta
@@ -183,23 +184,33 @@ PILean then gives the first class that applies:
    unconditional equation of the figure".
 2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
    cannot show to have an element. PILean reduces the head of the statement first. The same is
-   true when each part of the statement that names the figure has a hypothesis in it
-   ({name}`PILean.Trust.conditionProblem?`). A page shows "Theorem under hypotheses, linked by the
-   author".
+   true when each part of the statement that names the figure is outside the forms that PILean
+   reads as free of hypotheses ({name}`PILean.Trust.conditionProblem?`). A page shows "Theorem
+   under hypotheses, linked by the author".
 3. *partial*: all other theorems. Nothing is in front of the statement, and one part names the
-   figure without a hypothesis in it. But the statement is not an unconditional equation of the
-   figure. A page shows "Partial statement about the figure, linked by the author".
+   figure in a form that PILean reads as free of hypotheses. But the statement is not an
+   unconditional equation of the figure. A page shows "Partial statement about the figure, linked
+   by the author".
 
 The hypotheses of a conditional theorem can be false. Then the theorem says nothing about the
 figure. PILean does not examine what a partial statement says about the figure. A partial
 statement can be trivially true. The pages show the two weaker classes in a different style.
 
-The parts of a statement are its conjuncts and the fields of a structure of propositions. A
-hypothesis is an implication, or a variable over a type without a known element. PILean looks for
-one at all depths of a part: also inside `∨`, `↔`, `∃`, a negation and an equation. A negation
-`¬ p` is not a hypothesis. Thus `True ∧ ∀ n : Nat, n < 0 → fig = lie` is conditional, and
-`True ∨ fig = fig` is partial. PILean does not look into the constructors of an inductive
-proposition with indices or of a recursive one.
+The parts of a statement are its conjuncts and the fields of a structure of propositions. A part
+is free of hypotheses only if it has these forms ({name}`PILean.Trust.plainProblem?`):
+
+* `True`, `False`, and equations, order relations and membership whose terms have no proposition in
+  them
+* `decide q = true`, with `q` of these forms
+* "and", "or", and "there is" or "for all" over a type with an element
+* "not" in front of an equation, a relation, or "or" between them
+* an inductive proposition whose constructors have only data and parts of these forms.
+
+All other forms make the part not free of hypotheses: an implication, `↔`, "not" in front of "and"
+or "there is", and a proposition inside a type or a term. Thus `True ∧ ∀ n : Nat, n < 0 → fig =
+lie`, `¬ (False ∧ fig = lie)` and `Nonempty (PLift (False → fig = lie))` are conditional, and
+`fig ≠ lie` and `fig.title ∈ ["q", "r"]` are partial. This rule errs toward the weaker class: some
+statements outside these forms have no hypothesis in fact, and they are conditional too.
 
 `figure_links fig thm` is an error, so the module does not build, unless the class is linked. Its
 message gives the class that the other command gives. Both commands accept the clause
@@ -299,8 +310,13 @@ tag := "proofs-unconditional"
    definition outside the trusted libraries that `t` uses, the statement also gives its value.
    Thus `f39b = f39a` is not linked when `f39b` is defined as the figure `f39a`. With `f39a = …`
    in the statement too, it is linked. A private definition needs a value too. The definitions
-   that Lean makes from a declaration need none: matchers, recursors, projections and
-   constructor indices ({name}`PILean.Trust.needsPin`).
+   that Lean makes from a declaration need none ({name}`PILean.Trust.needsPin`). PILean finds
+   them by their values, not by flags that code can set. It makes `casesOn`, `noConfusion`,
+   `brecOn` and the others again from the type and compares them. A projection must be
+   `fun ps self => self.i`. A matcher must have constructor patterns that do not overlap. Any
+   other definition needs a value in the statement. `figure_pins% fig` writes these values for
+   you, and the tactic `figure_pins` proves them:
+   `theorem t : fig = … ∧ figure_pins% fig := ⟨rfl, by figure_pins⟩`.
 
 When these conditions are true, the theorem gives `fig = t` without a condition. All the
 variables can have a value at the same time, because each type has an element. And `t` depends
@@ -328,14 +344,31 @@ trusts the code of these libraries without checking it ({name}`PILean.Trust.trus
 
 PILean checks all other code. It walks the code for the picture check, and it asks the linked
 equation to give the value of each definition. Your own package is never trusted. PILean decides
-the package of a module from its `.olean` file, not from its name. A package that names a module
-`PILean.Evil` gets no trust.
+the package of a module from its `.olean` file, not from its name. It also finds the `.olean` file
+that Lean loaded, on the search path ({name}`PILean.Trust.moduleLibDir?`). A module of Lean's own
+libraries must be the toolchain's file, and a module of PILean's library must be in the folder of
+the check's own module. A folder must hold the files of one package only, and it must be inside
+the folder that `lake-manifest.json` gives for that package ({name}`PILean.Trust.originProblem?`).
+Thus a package that names a module `PILean.Evil` gets no trust, and neither does a hand-made
+`.olean` file with the name of a toolchain module. This ties trust to the files of this build. It
+does not tell what a downloaded or prebuilt `.olean` file holds.
 
-A named root must come from one Lake package. That package must not hold the figure or the module
-of the command ({name}`PILean.Trust.namedTrustProblem?`). The records and the page of the figure
-name each trusted root. The page says "PILean trusted these libraries without checking their code:
-Mathlib." PILean cannot tell if a package that calls its modules `Mathlib` is the real Mathlib.
-You must read the names.
+A named root must come from one Lake package and one folder. That package must not hold the figure
+or the module of the command ({name}`PILean.Trust.namedTrustProblem?`). The records and the page of
+the figure name each trusted root with its package. The page says "PILean trusted these libraries
+without checking their code: Mathlib (package mathlib)." When `lake-manifest.json` gives the
+source of the package, the page shows it too, as the build recorded it. PILean does not check that
+source. PILean cannot tell if a package that calls its modules `Mathlib` is the real Mathlib. You
+must read the names.
+
+Each text of what PILean checked ends with these sentences: "This label gives the result of the
+checks that PILean's commands did in the build that made this file. It does not protect against a
+build that someone changed to make a false label." Code in your build can forge a label, for
+example a macro that replaces `figures%`. The page also shows the checker's identity
+({name}`PILean.Trust.checkerId`). Compare it with the value that is published for the PILean
+revision. `lake exe pilean-audit` reads the build's `.olean` files, classifies each link again
+and compares the standings with the manifest and the files ({name}`PILean.Trust.auditMain`). It
+finds a forged table.
 
 The instance that draws the figure must be the same where the link is made and where the table of
 figures is made (`figures%`, `site_figures%`). A scoped, local or other instance at the table makes

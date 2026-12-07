@@ -63,7 +63,7 @@ def pageModule (m : List String) : List String := ["PILeanManual", "Api"] ++ m
 
 /-- The recursion depth every page allows: the code generator compiles a page's whole document,
 and the pages of the modules with the most declarations need more than the default. -/
-def pageRecDepth : Nat := 16384
+def pageRecDepth : Nat := 65536
 
 /-- The text of the page of module `m`. -/
 def pageText (m : List String) : String :=
