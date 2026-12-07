@@ -54,8 +54,19 @@ deriving Inhabited
 
 namespace Json
 
-/-- The string with the escapes of JSON: `"` and `\`, the control characters below 32 as `\n`,
-`\r`, `\t` or `\u00XX`. Other characters are written as they are. -/
+/-- True if `escape` writes the character `c` as `\uXXXX`: the control characters other than `\n`,
+`\r` and `\t`, `U+007F` to `U+009F`, the line and paragraph separators `U+2028` and `U+2029`, which
+end a line of JavaScript, and the bidirectional formatting characters and `U+FEFF`, which reorder or
+hide text. -/
+def escapedAsHex (c : Char) : Bool :=
+  let v := c.val
+  v < 0x20 || (0x7F ≤ v && v ≤ 0x9F) || v == 0x2028 || v == 0x2029 || v == 0x061C ||
+    v == 0x200E || v == 0x200F || (0x202A ≤ v && v ≤ 0x202E) || (0x2066 ≤ v && v ≤ 0x2069) ||
+    v == 0xFEFF
+
+/-- The string with the escapes of JSON: `"` and `\`, a line feed, a carriage return and a tab as
+`\n`, `\r` and `\t`, and each other character of `escapedAsHex` as `\uXXXX`. Other characters are
+written as they are. -/
 def escape (s : String) : String :=
   s.foldl (init := "") fun out c =>
     if c == '"' then out ++ "\\\""
@@ -63,9 +74,9 @@ def escape (s : String) : String :=
     else if c == '\n' then out ++ "\\n"
     else if c == '\r' then out ++ "\\r"
     else if c == '\t' then out ++ "\\t"
-    else if c.toNat < 32 then
-      out ++ "\\u00" ++ String.ofList (Nat.toDigits 16 (c.toNat / 16)) ++
-        String.ofList (Nat.toDigits 16 (c.toNat % 16))
+    else if escapedAsHex c then
+      let h := String.ofList (Nat.toDigits 16 c.toNat)
+      out ++ "\\u" ++ String.ofList (List.replicate (4 - h.length) '0') ++ h
     else out.push c
 
 /-- The value of a member of an object, if the value is an object that has it (the first). -/

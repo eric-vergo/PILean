@@ -213,15 +213,20 @@ def establishSteps : Array String := #[
   "Get PILean at a revision that you choose, and build its program pilean-audit.",
   "Get this project at its commit and build it in a sandbox. The build runs the author's code.",
   "Run pilean-audit from your PILean on the project's .olean folders. It runs none of the \
-    project's code.",
+    project's code. Start the program that you built directly, from a clean shell, not through \
+    Lake, elan or a script or command of the project.",
   "The audit reads the .olean files in a second process. On macOS, the system sandbox prevents \
     that process from writing files, connecting to a network and starting processes. On other \
     systems the audit runs only with --unconfined, without this protection. A crafted .olean file \
     can still take control of that process, and then its lines “ok” can be false. Building the \
     project yourself does not prevent this: the build runs the author's code, and that code can \
     write any .olean file.",
-  "Each line “ok” names a label that the audit established. Read each difference and each \
-    library that it takes as given.",
+  "Each line “ok” names a label that the audit established, and the last line counts the lines \
+    of each kind. Read each difference and each library that it takes as given.",
+  "The Lean kernel checks each proof and the axioms that it uses. PILean's own rules check the \
+    rest: that a statement has no hypothesis, that the type of each variable in front of it has \
+    an element, that the value is not built from the figure, and that the statement has the form \
+    that its label needs. The kernel does not check these rules.",
   "The audit does not yet check the picture, this page, or the statement that this page shows. \
     Compare the statement that the audit prints with this page."]
 
@@ -311,6 +316,17 @@ def Standing.checkedText (s : Standing) (t : String) (named : Bool := false) : S
   | .conditional _ => conditionalCheckedText t
   | .illustration _ _ => ""
 
+/-- The text `v` inside a JSON string: `"` and `\` escaped, and every character below `U+0020` or of
+`unsafeChar` written as `\uXXXX`. -/
+def jsonText (v : String) : String :=
+  v.foldl (init := "") fun out c =>
+    if c == '"' then out ++ "\\\""
+    else if c == '\\' then out ++ "\\\\"
+    else if unsafeChar c then
+      let h := String.ofList (Nat.toDigits 16 c.toNat)
+      out ++ "\\u" ++ String.ofList (List.replicate (4 - h.length) '0') ++ h
+    else out.push c
+
 /-- The labels and texts as one JSON object, which `pilean-info --standing-words` prints for the
 site checks: `linked`, `partial`, `conditional`, `unchecked`, `illustration` and
 `refusedIllustration` (the labels), `lead` (`claimLead`), `linkedChecked`, `linkedCheckedNamed`,
@@ -319,7 +335,7 @@ site checks: `linked`, `partial`, `conditional`, `unchecked`, `illustration` and
 `establishSteps` (`establishSteps`, an array) and `checker` (`checkerText`, with `{C}` for the
 identity). -/
 def standingWordsJson : String :=
-  let q := fun (v : String) => "\"" ++ v ++ "\""
+  let q := fun (v : String) => "\"" ++ jsonText v ++ "\""
   "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"partial\":{q partialLabel}",
     s!"\"conditional\":{q conditionalLabel}", s!"\"unchecked\":{q uncheckedLabel}",
     s!"\"illustration\":{q illustrationLabel}",

@@ -972,6 +972,11 @@ a figure so marked.
   `conditionalCheckedText`, `claimLimitText`, `trustedRootText`, `trustedLibrariesText`,
   `checkerText`, `establishTitle`, `establishSteps`). The adapters and the tests take them from
   there, and the site checks from `lake exe pilean-info --standing-words`.
+* On a figure's page, each theorem's name in these texts, each library that the author chose to
+  trust, and each axiom are set apart in a `code` element (`nameCode`), whose text the HTML writer
+  escapes. A name that holds markup, or the words of these texts ("PILean checked that",
+  "Establish a label yourself"), reads as a name in code, not as a sentence of PILean;
+  `tools/site/page_check.py` checks that each theorem's name is set apart so.
 
 A linked figure's page says of each of its theorems T:
 
@@ -1033,16 +1038,21 @@ Each page ends its standing with the section "Establish a label yourself", which
 1. Get PILean at a revision that you choose, and build its program pilean-audit.
 2. Get this project at its commit and build it in a sandbox. The build runs the author's code.
 3. Run pilean-audit from your PILean on the project's .olean folders. It runs none of the project's
-   code.
+   code. Start the program that you built directly, from a clean shell, not through Lake, elan or
+   a script or command of the project.
 4. The audit reads the .olean files in a second process. On macOS, the system sandbox prevents that
    process from writing files, connecting to a network and starting processes. On other systems the
    audit runs only with --unconfined, without this protection. A crafted .olean file can still take
    control of that process, and then its lines “ok” can be false. Building the project yourself
    does not prevent this: the build runs the author's code, and that code can write any .olean
    file.
-5. Each line “ok” names a label that the audit established. Read each difference and each library
-   that it takes as given.
-6. The audit does not yet check the picture, this page, or the statement that this page shows.
+5. Each line “ok” names a label that the audit established, and the last line counts the lines of
+   each kind. Read each difference and each library that it takes as given.
+6. The Lean kernel checks each proof and the axioms that it uses. PILean's own rules check the
+   rest: that a statement has no hypothesis, that the type of each variable in front of it has an
+   element, that the value is not built from the figure, and that the statement has the form that
+   its label needs. The kernel does not check these rules.
+7. The audit does not yet check the picture, this page, or the statement that this page shows.
    Compare the statement that the audit prints with this page.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
@@ -1103,31 +1113,56 @@ independently of the project, and one command.
    to import with `--module M` when the project is large. Do not run `lake exe pilean-audit` in the
    project: that builds the project's copy of PILean, which its author controls, and it establishes
    nothing.
-5. Read the output:
-   * the first lines: the audit's identity, the Lean that it runs, and the folder of its PILean;
+
+   Start the program that you built directly, from a clean shell (a new terminal, or `env -i
+   HOME="$HOME" PATH=/usr/bin:/bin`), not through Lake, elan, a script, or a command line that the
+   project supplies. Such a wrapper runs the author's code before the audit starts, and it can load
+   code into the audit's first process, which is not confined (for example with the variable
+   `DYLD_INSERT_LIBRARIES`). The audit refuses to start when a variable of the dynamic loader
+   (`DYLD_…`), of Lean (`LEAN`, `LEAN_…`), of Lake (`LAKE`, `LAKE_…`) or of elan (`ELAN`,
+   `ELAN_…`) is set, and names it; with `--self-check`, which establishes nothing, it allows them all.
+   This finds a careless wrapper, not a hostile one: code that a wrapper loads runs before the
+   check and can remove the variable. The audit gives the confined process none of its own
+   environment but `TMPDIR` and `PILEAN_AUDIT_PROBE_PORT`.
+5. Read the output ("The output" in "The audit" gives its grammar). Every line starts with a tag
+   from a fixed set, and every text that comes from the project, the file system or a message of
+   Lean is a quoted field, `"…"`, in which each character that could start, end, pad or hide a line
+   is escaped. Read a name only inside its quotes.
+   * the first lines: `pilean-audit:` with the audit's identity, `lean:` with the Lean that it
+     runs, and `pilean:` with the folder of its PILean;
    * `confined:`, which says how the files are read and what a crafted file can still do, then
-     `confinement checked inside the confined process:` with the probes that the sandbox denied
-     (with `--unconfined`, the line `unconfined:` instead);
+     `confinement:` with the probes that the sandbox denied (with `--unconfined`, the line
+     `unconfined:` instead);
    * `folder:` for each folder of the project that it reads, and `not used:` for the project's copy
      of PILean;
    * `not run:` for the modules with initializers, which the audit does not run;
-   * `trusted without a kernel check:` for each library that you take as given with `--trust`;
-   * `ok: DECL [standing]` for each figure whose standing the audit established, with each theorem's
-     statement as the audit prints it, its axioms, the libraries that the author chose to trust, and
-     what is not checked;
-   * one line for each difference: a standing, theorems or libraries that the manifest or a file
-     records and the audit does not give, a declaration that the kernel refuses, an axiom outside
-     `propext`, `Classical.choice` and `Quot.sound` (also one that a theorem reaches through a
-     library that you take as given), a library that the author chose to trust and you did not
-     (with the folder that its modules come from and the package that they record), and a figure
-     that the manifest names and the build does not register. The audit does not print a filled-in
-     `--trust` flag: the package name is what the author's files record, and that package can be
-     the author's own code. Check where its files come from before you take it as given.
+   * `trusted:` for each library that you take as given with `--trust`;
+   * `figure:` for each figure, with the standing that the audit gives it, its theorems and its
+     trusted libraries;
+   * `ok:` for each figure whose standing the audit established and found as the manifest and the
+     files record it, followed, for a figure with a theorem, by `established:`, each theorem's
+     `statement:` as the audit prints it, its `axioms:`, the `trusted libraries:` that the author
+     chose, and `not checked:`;
+   * one line for each difference: `not established:` for a declaration that the kernel refuses,
+     an axiom outside `propext`, `Classical.choice` and `Quot.sound` (also one that a theorem
+     reaches through a library that you take as given), or a library that the author chose to
+     trust and you did not (with the folder that its modules come from and the package that they
+     record); `difference:` for a standing, theorems or libraries that the manifest or a file
+     records and the audit does not give; `not registered:` for a figure that the manifest names
+     and the build does not register; `not listed:` for a figure of the build that the manifest
+     does not list; `refused link:` for a link that the audit refuses. The audit does not print a
+     filled-in `--trust` flag: the package name is what the author's files record, and that
+     package can be the author's own code. Check where its files come from before you take it as
+     given;
+   * the last line, `summary:`, which counts the lines of each kind and gives the exit code.
+     Compare it with the lines above it.
 6. The exit code: 0 when every standing is established and nothing differs, 1 when something
-   differs or a standing is not established, 2 when the audit refuses to run (a wrong command line,
-   a process that is not confined, files that it cannot read as it must, a run with the project's
-   own copy of PILean, a bound that a classification, a kernel check or the whole run went past,
-   or a confined process that crashed).
+   differs, a standing is not established, or a figure is missing from the manifest or from the
+   build, 2 when the audit refuses to run (a wrong command line, a variable of the environment
+   above, a folder too broad to read, a process that is not confined, files that it cannot read as
+   it must, a run with the project's own copy of PILean, a bound that a classification, a kernel
+   check or the whole run went past, a confined process that crashed, or output of the confined
+   process that does not follow the grammar or that its summary does not count).
 7. What the audit does not yet check: the pictures, the pages, and the statements that the pages
    show. Compare the statement that the audit prints, raw, with the statement on the page yourself.
    A page can show a statement through the author's notation and delaborators, and a file can hold
@@ -1169,20 +1204,30 @@ libraries given with `--trust`, and it reports every axiom other than `propext`,
 `Classical.choice` and `Quot.sound`. It does not check the pictures, the pages, or the statements
 that the pages show.
 
-**Confinement.** The program that the reader starts reads no file of the project. It starts itself
-again under the macOS sandbox, as `/usr/bin/sandbox-exec -p PROFILE pilean-audit --confined ...`,
-and that second process does all the work below. The profile (`confinementProfile`) denies
-everything by default. It allows only: running the audit's own program; reading that program, the
-folder `/`, `/dev/urandom` and the number of processors, which Lean's runtime needs to start;
-reading Lean's library folder, the audit's PILean folder, the folders of `--lib` and `--project` and
-the manifest's folder; and reading the metadata, not the contents, of the folders that hold them. So
-the second process cannot write a file, connect to a network or start a process. Before it reads a
+**Confinement.** The program that the reader starts reads no `.olean` file. It starts itself again
+under the macOS sandbox, as `/usr/bin/sandbox-exec -p PROFILE pilean-audit --confined ...`, and that
+second process does all the work below. The profile (`confinementProfile`) denies everything by
+default. It allows only: running the audit's own program; reading that program, the folder `/`,
+`/dev/urandom` and the number of processors, which Lean's runtime needs to start; reading Lean's
+library folder, the audit's PILean folder, the folders of `--lib` and `--project` and the build
+folders of the project's packages; reading the manifest and each file that it lists, one by one,
+not their folder (`manifestFiles`); and reading the metadata, not the contents, of the folders that
+hold them. So the second process cannot write a file, connect to a network or start a process. Before it reads a
 file of the project, it tries to write a file in the folder of `TMPDIR`, to bind a socket and
 connect to `127.0.0.1`, to start `/usr/bin/touch`, and to read `/etc/hosts` (or `/usr/bin/true` when
 a folder above holds `/etc/hosts`) (`confinementProbes`). It goes on only when the sandbox denies
 each of them with "operation not permitted", and it prints the probes that were denied. The first
-process reads only the command line and the paths' real names. It starts the second, prints its
-output line by line with every control character escaped, passes on its exit code (2 for a crash),
+process reads the command line, the paths' real names, the names of the folders of the project's
+packages, and the manifest, as a JSON file, with PILean's bounded reader (`Manifest.parse`), to
+find the files that it lists. It refuses a folder of `--lib` or `--project`, or a manifest's folder,
+that is too broad to read (`broadFolder?`): `/`; a folder of the system, such as `/System`, `/usr`,
+`/private` or `/Library`, or one inside `/System`, `/bin`, `/usr/bin` or `/etc`; the folder of
+temporary files (`TMPDIR`) or one that holds it; a home folder (`HOME`, each folder in `/Users`,
+`/var/root`) or one that holds one; one that holds the audit's Lean; and, without `--self-check`,
+one that holds the audit's program or its PILean folder. It starts the second process with an empty
+environment but `TMPDIR` and `PILEAN_AUDIT_PROBE_PORT`, prints each line of its output that follows
+the grammar ("The output"), refuses one that does not, checks that the second process's summary
+counts the lines that it printed and gives its exit code, passes on that exit code (2 for a crash),
 and kills it after `--wall` seconds (default 3600). On a system without `/usr/bin/sandbox-exec` the
 audit refuses unless `--unconfined` is given. Then it reads the files in its own process and prints
 "unconfined: this run reads the .olean files in this process, without a sandbox. A crafted .olean
@@ -1190,9 +1235,57 @@ file can take control of the process. Then it can read and write your files, con
 and print any result."
 
 What the first process trusts from the second is its output and its exit code. A crafted `.olean`
-file that takes control of the second process can make it print any result, a false `ok`
-included, or crash it. It cannot change your files, reach a network, start a program, or read your
-files outside the folders above.
+file that takes control of the second process can make it print any line of the grammar, a false
+`ok` and a summary that counts it included, or crash it. It cannot change your files, reach a
+network, start a program, or read your files outside the folders and files above. A second process
+that no crafted file controls cannot print a false line: no text of the project can make a line, as
+"The output" says.
+
+**The output.** Every line that the audit prints on its standard output is a value of the type
+`AuditLine` (`PILean/Trust/AuditOutput.lean`), printed by `AuditLine.render`, and the first process
+prints a line of the second only if it follows this grammar (`auditLineTag?`):
+
+```
+line    := indent tag ":" ( " " body )?
+indent  := "  " for the tags established, statement, axioms, trusted libraries, not checked,
+           refused link and note, and nothing for every other tag
+tag     := pilean-audit | lean | pilean | confined | unconfined | confinement | self-check
+         | not used | folder | not read | loaded | not run | trusted | kernel | figure
+         | not classified | not established | refused link | established | statement | axioms
+         | trusted libraries | not checked | difference | not registered | not listed | ok | note
+         | refused | summary
+body    := ( text | field )*
+text    := characters other than `"`, `\`, U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029
+field   := `"` ( printable ASCII other than `"` and `\` | escape )* `"`
+escape  := `\"` | `\\` | `\n` | `\r` | `\t` | `\u{` 1 to 6 lowercase hexadecimal digits `}`
+```
+
+The last line is the summary, in exactly this form, on one line:
+
+```
+summary: figures=F ok=O established=E not-established=N differences=D not-registered=R not-listed=L refused-links=K not-classified=C refusals=X exit=Z
+```
+
+Each count is the number of lines of that tag above it (`figure`, `ok`, `established`, `not
+established`, `difference`, `not registered`, `not listed`, `refused link`, `not classified`,
+`refused`), and `exit` is the exit code: 2 if there is a line `refused`, otherwise 1 if there is a
+line `not established`, `difference`, `not registered`, `not listed` or `not classified`, otherwise
+0 (`AuditCounts.exitCode`). The exit code of the program is this one.
+
+The words of each line are fixed in `AuditOutput.lean`. Every text that the audit did not write
+itself is a field of the type `Untrusted` (`PILean/Trust/Untrusted.lean`): a name, a module, a
+package, a path, a statement, an axiom, a field of the manifest or of a record, and a message of
+Lean, of the kernel or of the file system. The constructor and the field of `Untrusted` are private
+to its file, so `AuditOutput.lean` cannot put such a text in a line except through
+`Untrusted.quoted`, the one function that reads it. That function writes a quoted field: every
+character outside printable ASCII is written `\u{H}`, a quote, a backslash, a line feed, a carriage
+return and a tab as `\"`, `\\`, `\n`, `\r` and `\t`, and a space after a space as `\u{20}`. So no
+line feed, carriage return, separator (U+2028, U+2029, U+0085), control or bidirectional character,
+invisible or combining character, look-alike letter, wide character or run of spaces of the project
+reaches the output, and a field longer than 65536 characters is cut and says so. A name with the
+words `ok: "X" linked` in it stays inside its quotes. A terminal wraps a long line, and the part
+after the wrap is not a line: read the output with wrapping off (`less -S`), or let a script read
+it by the grammar, and compare the counts of the summary.
 
 **Where each module comes from.** The program holds two folders, fixed when it was compiled
 (`buildToolchainDir`, `buildPileanDir` in `PILean/Trust/AuditSources.lean`): the library folder of
@@ -1254,22 +1347,25 @@ library and of the roots of `--trust`. An unsafe or `partial` constant in the cl
 Then it collects the axioms of each theorem again from the checked declarations (`kernelAxioms`).
 The time of each kernel check has the same bound.
 
-**Comparison.** For each figure that the manifest lists, it compares the standing, the theorems,
-the trusted roots (by root and package) and the mark `refused` with the manifest's entries and with
-the source record of each file in the manifest's folder. It prints `ok: DECL [standing]` for each
-figure that agrees and whose standing it established, followed by what it established, each
-theorem's statement as the audit prints it (the kernel's term, raw), its axioms, the libraries that
-the author chose to trust, and the line "not checked: the picture, the page, and the statement that
-a page shows". It prints one line for each difference. Without `--manifest`, it prints the
-standings.
+**Comparison.** It prints a line `figure:` for each figure of the build. For each figure that the
+manifest lists, it compares the standing, the theorems, the trusted roots (by root and package) and
+the mark `refused` with the manifest's entries and with the source record of each file in the
+manifest's folder. It prints `ok: "DECL" standing` for each figure that agrees and whose standing it
+established, followed by what it established, each theorem's statement as the audit prints it (the
+kernel's term, raw), its axioms, the libraries that the author chose to trust, and the line "not
+checked: the picture, the page, and the statement that a page shows". It prints one line for each
+difference, `not registered:` for an entry whose figure the build does not register, and `not
+listed:` for a figure of the build that the manifest does not list; each of these gives the exit
+code 1. Without `--manifest`, it prints `ok:` for each figure whose standing it established.
 
 **The project's own copy.** A project's build names a copy of PILean, and `lake exe pilean-audit`
 in the project builds the audit from that copy, which the project's author controls: a changed copy
 can print any result. The procedure above never builds the project's copy. When the project's
-folders lie inside the PILean package of the program or inside the workspace that holds it, or when
-the variable `LEAN_PATH`, which Lake sets for `lake exe` and `lake env`, names both the program's
-PILean folder and a folder of the project, the audit prints "self-check: this run uses the project's own copy of PILean; it
-establishes nothing for a reader" and exits with status 2, unless `--self-check` is given. PILean's
+folders lie inside the PILean package of the program or inside the workspace that holds it, the
+audit prints "self-check: this run uses the project's own copy of PILean; it establishes nothing for
+a reader" and exits with status 2, unless `--self-check` is given. A run that Lake starts (`lake
+exe`, `lake env`) has the variables of Lake and Lean set, and the audit refuses it unless
+`--self-check` is given. PILean's
 own checks run it so: the example's site check (`verso/example/tests/check-site.sh`), the manual's
 `lake test` and PILean's `lake test`.
 
@@ -1488,8 +1584,11 @@ is not listed:
 | `no source: PATH` | the file has no readable source record |
 | `extra: PATH` | a file below `DIR` that the manifest does not list (other than the manifest; a symbolic link counts as a file and is not followed) |
 
-Every path and message printed comes from the folder and goes through `escapeControl`, so no
-line can be forged or hidden by the manifest. Exit status 0 only if every line is `ok`; 1
+A path that the manifest's reader accepts is printed as it is (it has only the characters above);
+any other path, such as the name of an extra file, and every other text from the folder (a theorem,
+a library, a checker, a standing's word, a message) is printed as a quoted field
+(`Untrusted.quoted`, "The output" in "The audit"), so no line can be forged or hidden by the
+manifest or the files. Exit status 0 only if every line is `ok`; 1
 otherwise, or if the manifest is missing or invalid; 2
 on a wrong command line. `pilean-verify` does not render anything: it checks that the directory
 is what its manifest says. `pilean-build --check` checks that it is what the build produces now.

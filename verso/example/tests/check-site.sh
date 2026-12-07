@@ -127,7 +127,10 @@ trusted_sentence=$(python3 -I -c 'import json, sys
 w = json.load(open(sys.argv[1], encoding="utf-8"))
 print(w["trusted"].replace("{L}", sys.argv[2]))' "$words" "$trusted_roots")
 desc="a figure linked with a trusted library names each root with its package on its page"
-check grep -qF "$trusted_sentence" "$trusted_page"
+check python3 -I -c 'import html, re, sys
+text = html.unescape(re.sub(r"<[^>]*>", "", open(sys.argv[1], encoding="utf-8").read()))
+sys.exit(0 if " ".join(sys.argv[2].split()) in " ".join(text.split()) else 1)' \
+  "$trusted_page" "$trusted_sentence"
 desc="its files record the roots with their package"
 check grep -qF '"trusted":["ExampleTrustLib (package pilean-example-trust)","ExampleTrustMore '\
 '(package pilean-example-trust)"]' "$figs/manifest.json"
@@ -166,7 +169,7 @@ PY
 desc="pilean-audit (self-check) reports a manifest that claims a standing the build does not give"
 check bash -c "! '$audit' ${audit_args[*]} --manifest '$scratch/forged/manifest.json' \
     > '$scratch/forged.log' &&
-  grep -q 'manifest PictureExample/Diagrams/Example.sketch.svg: standing' '$scratch/forged.log'"
+  grep -q '^difference: .Example.sketch.: the manifest.s entry .PictureExample/Diagrams/Example.sketch.svg. claims the standing .linked., the audit gives illustration' '$scratch/forged.log'"
 rm -rf "$scratch/forged" "$scratch/forged.log" "$scratch/audit.log"
 cubic="$pages/Example.cubicPlot/index.html"
 desc="a figure's source line links its page"

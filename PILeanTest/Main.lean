@@ -179,7 +179,8 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--audit-checks"] =>
-    let r := (← AuditChecks.sourcesChecks) ++ (← AuditChecks.fixtureChecks) ++
+    let r := (← AuditChecks.sourcesChecks) ++ (← AuditChecks.outputChecks) ++
+      (← AuditChecks.fixtureChecks) ++
       (← AuditChecks.selfCheckChecks) ++ (← AuditChecks.confinementChecks) ++
       (← AuditChecks.galleryChecks)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
@@ -205,6 +206,7 @@ def main (args : List String) : IO UInt32 := do
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
     (← TrustBoundary.checkerChecks) ++ (← AuditChecks.sourcesChecks) ++
+    (← AuditChecks.outputChecks) ++
     (← AuditChecks.fixtureChecks) ++ (← AuditChecks.selfCheckChecks) ++
     (← AuditChecks.confinementChecks) ++ (← AuditChecks.galleryChecks) ++
     PdfChecks.checks ++

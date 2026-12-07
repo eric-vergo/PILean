@@ -22,7 +22,8 @@ element with `data-pilean-page`), and each page must agree with the manifest:
   has the label of WORDS of that name and none of the other labels; only a linked figure says
   "Linked theorem". It has a section with each theorem's statement, each followed by what PILean
   checked of it (`linkedChecked`, `partialChecked` or `conditionalChecked`, with the theorem for
-  `{T}`), and not the other two texts. A linked figure whose files record trusted libraries
+  `{T}`), and not the other two texts. The theorem's name in that text is set apart in a `code`
+  element of the class `pilean-standing-name`, so that a name cannot pass for PILean's words. A linked figure whose files record trusted libraries
   (`trusted`) has `linkedCheckedNamed` in place of `linkedChecked`. A figure whose files record
   trusted libraries says so (`trusted`, with the libraries for `{L}`); any other figure does not.
   An illustration has the label `illustration`, or `refusedIllustration` when its files record
@@ -67,6 +68,8 @@ class Page(html.parser.HTMLParser):
         self.steps = None
         self.in_body = False
         self.keys = 0
+        self.names = []
+        self.name = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -90,13 +93,20 @@ class Page(html.parser.HTMLParser):
             self.steps += 1
         if tag == "li" and "pilean-page-motion-key" in cls:
             self.keys += 1
+        if tag == "code" and "pilean-standing-name" in cls:
+            self.name = []
 
     def handle_endtag(self, tag):
         if tag == "tbody":
             self.in_body = False
+        if tag == "code" and self.name is not None:
+            self.names.append("".join(self.name))
+            self.name = None
 
     def handle_data(self, data):
         self.text.append(data)
+        if self.name is not None:
+            self.name.append(data)
 
 
 def motion_files(stem, keys, narrow, dark, rasters=False):
@@ -201,6 +211,9 @@ def main(site, words, figs=None):
                 problems.append(f"{where}: states {standing} {theorems!r}, {e['path']} records "
                                 f"{e.get('standing')} {e.get('theorems')!r}")
         text = " ".join(" ".join(p.text).split())
+        # the text as a reader sees it: the pieces of text side by side, as a name in a `code`
+        # element sits inside its sentence
+        flat = " ".join("".join(p.text).split())
         trusted = entries[0].get("trusted") or []
         refused = entries[0].get("refused") is True
         if any((e.get("trusted") or []) != trusted or (e.get("refused") is True) != refused
@@ -222,8 +235,11 @@ def main(site, words, figs=None):
             if standing == "linked" and trusted:
                 key = "linkedCheckedNamed"
             for t in p.decls:
-                if key is None or words[key].replace("{T}", t) not in text:
+                if key is None or words[key].replace("{T}", t) not in flat:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
+                if t not in p.names:
+                    problems.append(f"{where}: does not set the name {t} apart in code where it "
+                                    "says what PILean checked of it")
                 for s, (_, other) in THEOREM_STANDINGS.items():
                     if s != standing and other is not None and \
                             words[other].replace("{T}", t) in text:
@@ -256,7 +272,7 @@ def main(site, words, figs=None):
         if checker and words["checker"].replace("{C}", checker) not in text:
             problems.append(f"{where}: does not name the checker that its files record")
         if trusted:
-            if words["trusted"].replace("{L}", ", ".join(trusted)) not in text:
+            if words["trusted"].replace("{L}", ", ".join(trusted)) not in flat:
                 problems.append(f"{where}: does not name the libraries that PILean trusted")
         elif words["trusted"].split("{L}")[0] in text:
             problems.append(f"{where}: names trusted libraries that its files do not record")

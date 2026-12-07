@@ -92,9 +92,9 @@ record: pilean-record-5
 checker: <64 hexadecimal digits> (recorded by the build, not checked here)
 standing: illustration (recorded by the build, not checked here)
 $ lake exe pilean-verify figures
-ok: Quick/fig.pdf [Claimed by the build: illustration] (PILean checker of the build: <64 hexadecimal digits>)
-ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the build: <64 hexadecimal digits>)
-ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: <64 hexadecimal digits>)
+ok: Quick/fig.pdf [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
 ```
 
 The checker line names the checker that the build says it used (`PILean.Trust.checkerId`); like
@@ -132,10 +132,18 @@ control of that process and make it print a false `ok`. Building the project you
 prevent this: the build runs the author's code, and that code can write any `.olean` file. The audit
 reads Lean's libraries and PILean's library only from its own build, classifies every figure again,
 sends every declaration that a standing rests on to the kernel again, and compares the result with
-the manifest and the files. It prints its identity first (`pilean-audit --identity`), then `ok` for
-each figure whose standing it established, with each theorem's statement as it prints it, and one
-line for each difference. It does not yet check the pictures, the pages, or the statements that the
-pages show ([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
+the manifest and the files. It prints its identity first (`pilean-audit --identity`), then `ok:` for
+each figure whose standing it established, with each theorem's statement as it prints it, one line
+for each difference, and last a line `summary:` that counts the lines of each kind. Every name and
+every other text of the project is a quoted field, so no name can make a line of its own. Start the
+program that you built directly, from a clean shell, not through Lake, elan or a script of the
+project: such a wrapper runs the author's code before the audit, and the audit refuses to start when
+it finds the variables of the dynamic loader, Lean, Lake or elan. The kernel checks each proof and
+its axioms; that a statement has no hypothesis, that each variable in front of it ranges over a type
+with an element, that the value is not built from the figure and that the statement has the form of
+its label are checks by PILean's own rules. The audit does not yet check the pictures, the pages, or
+the statements that the pages show ([`docs/TRUST.md`](docs/TRUST.md), "Establish a label
+yourself").
 
 The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
 continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.

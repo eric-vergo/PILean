@@ -392,21 +392,38 @@ yourself ({name}`PILean.Trust.auditMain`):
    folder of a package that the project names by a path. Do not run `lake exe pilean-audit` in the
    project: that builds the project's copy of PILean, and the audit then says that it establishes
    nothing.
-4. Read the output. The line `confined:` tells how the audit reads the files. A line
-   `ok: DECL [standing]` names a figure whose standing the audit established. It shows each
-   theorem's statement as the audit prints it, its axioms, and what the audit does not check. Each
-   other line is a difference. The exit code is 0 when nothing differs, 1 when something differs,
-   and 2 when the audit refuses to run.
-5. Compare the statement that the audit prints with the statement on the page. The audit does not
+4. Start the program that you built directly, from a clean shell. Do not start it through Lake,
+   elan, a script or a command of the project. Such a wrapper runs the author's code before the
+   audit starts. It can load code into the first process of the audit, for example with the
+   variable `DYLD_INSERT_LIBRARIES`. The audit stops when a variable of the dynamic loader, of
+   Lean, of Lake or of elan is set, and it names the variable. This finds a careless wrapper. It
+   does not find a hostile one, because the loaded code runs before the check.
+5. Read the output. Each line starts with a word from a fixed set, such as `ok:`, `difference:` or
+   `refused:`. Each name and each other text from the project is in double quotes. In the quotes,
+   the audit writes each character that can start a line, end a line, or hide text as an escape,
+   for example `\n`. Thus a name cannot make a line of its own. The line `confined:` tells how the
+   audit reads the files. A line `ok: "DECL" standing` names a figure whose standing the audit
+   established. It shows each theorem's statement as the audit prints it, its axioms, and what the
+   audit does not check. A line `not listed:` names a figure that the manifest does not list. The
+   last line, `summary:`, counts the lines of each kind and gives the exit code. The exit code is
+   0 when nothing differs, 1 when something differs, and 2 when the audit refuses to run.
+6. Know what the kernel checks. The Lean kernel checks each proof and the axioms that it uses.
+   PILean's own rules check the rest: that a statement has no hypothesis, that the type of each
+   variable in front of it has an element, that the value is not built from the figure, and that
+   the statement has the form that its label needs. The kernel does not check these rules.
+7. Compare the statement that the audit prints with the statement on the page. The audit does not
    yet check the pictures, the pages, or the statements that the pages show.
 
 The audit reads the `.olean` files in a second process. Lean does not check the structure of an
 `.olean` file, so a crafted file can crash this process or take control of it. On macOS, the
 system sandbox prevents this process from writing files, connecting to a network and starting
-processes. It can read only Lean's library folder, the audit's PILean folder and the folders that
-you give. Before it reads a file of the project, the process tries each of these operations. It
+processes. It can read only Lean's library folder, the audit's PILean folder, the folders that
+you give, and the manifest and the files that it lists. The audit does not read a folder that is
+too broad, such as `/`, a folder of the system, or a home folder. Before it reads a file of the project, the process tries each of these operations. It
 continues only when the sandbox prevents all of them. A crafted file that takes control of the
-process can still make it print a false result, also a false `ok`. On other systems the audit
+process can still make it print a false result, also a false `ok`. A process that no crafted file
+controls cannot print a false line, because no text of the project can make a line
+({name}`PILean.Trust.AuditLine`, {name}`PILean.Trust.Untrusted`). On other systems the audit
 refuses to run, unless you add `--unconfined`. Then the audit has no sandbox, and it says so on each
 run ({name}`PILean.Trust.confinementProfile`, {name}`PILean.Trust.confinementProbes`).
 

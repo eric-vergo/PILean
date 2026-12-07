@@ -132,6 +132,7 @@ import PILeanManual.Api.PILean.Text.LetteringSymbols
 import PILeanManual.Api.PILean.Text.LetteringTypo
 import PILeanManual.Api.PILean.Trust.Attr
 import PILeanManual.Api.PILean.Trust.Audit
+import PILeanManual.Api.PILean.Trust.AuditOutput
 import PILeanManual.Api.PILean.Trust.AuditReplay
 import PILeanManual.Api.PILean.Trust.AuditSources
 import PILeanManual.Api.PILean.Trust.Build
@@ -145,6 +146,7 @@ import PILeanManual.Api.PILean.Trust.Provenance
 import PILeanManual.Api.PILean.Trust.Renderer
 import PILeanManual.Api.PILean.Trust.Sha256
 import PILeanManual.Api.PILean.Trust.Sha256Proofs
+import PILeanManual.Api.PILean.Trust.Untrusted
 import PILeanManual.Api.PILean.Trust.Verify
 import PILeanManual.Api.PILean.Version
 
@@ -308,6 +310,7 @@ These are the modules, grouped by their folder:
 * *Trust*:
   {ref "api-PILean.Trust.Attr"}[`PILean.Trust.Attr`],
   {ref "api-PILean.Trust.Audit"}[`PILean.Trust.Audit`],
+  {ref "api-PILean.Trust.AuditOutput"}[`PILean.Trust.AuditOutput`],
   {ref "api-PILean.Trust.AuditReplay"}[`PILean.Trust.AuditReplay`],
   {ref "api-PILean.Trust.AuditSources"}[`PILean.Trust.AuditSources`],
   {ref "api-PILean.Trust.Build"}[`PILean.Trust.Build`],
@@ -321,6 +324,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Trust.Renderer"}[`PILean.Trust.Renderer`],
   {ref "api-PILean.Trust.Sha256"}[`PILean.Trust.Sha256`],
   {ref "api-PILean.Trust.Sha256Proofs"}[`PILean.Trust.Sha256Proofs`],
+  {ref "api-PILean.Trust.Untrusted"}[`PILean.Trust.Untrusted`],
   {ref "api-PILean.Trust.Verify"}[`PILean.Trust.Verify`]
 
 {include 1 PILeanManual.ApiCoverage}
@@ -579,6 +583,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Trust.Audit}
 
+{include 1 PILeanManual.Api.PILean.Trust.AuditOutput}
+
 {include 1 PILeanManual.Api.PILean.Trust.AuditReplay}
 
 {include 1 PILeanManual.Api.PILean.Trust.AuditSources}
@@ -604,6 +610,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.Sha256}
 
 {include 1 PILeanManual.Api.PILean.Trust.Sha256Proofs}
+
+{include 1 PILeanManual.Api.PILean.Trust.Untrusted}
 
 {include 1 PILeanManual.Api.PILean.Trust.Verify}
 

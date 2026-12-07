@@ -129,6 +129,7 @@ import PILean.Text.LetteringSymbols
 import PILean.Text.LetteringTypo
 import PILean.Trust.Attr
 import PILean.Trust.Audit
+import PILean.Trust.AuditOutput
 import PILean.Trust.AuditReplay
 import PILean.Trust.Build
 import PILean.Trust.Figure
@@ -141,6 +142,7 @@ import PILean.Trust.Provenance
 import PILean.Trust.Renderer
 import PILean.Trust.Sha256
 import PILean.Trust.Sha256Proofs
+import PILean.Trust.Untrusted
 import PILean.Trust.Verify
 import PILean.Version
 
@@ -303,6 +305,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Text/LetteringTypo.lean", include_str "../../PILean/Text/LetteringTypo.lean"),
   ("PILean/Trust/Attr.lean", include_str "../../PILean/Trust/Attr.lean"),
   ("PILean/Trust/Audit.lean", include_str "../../PILean/Trust/Audit.lean"),
+  ("PILean/Trust/AuditOutput.lean", include_str "../../PILean/Trust/AuditOutput.lean"),
   ("PILean/Trust/AuditReplay.lean", include_str "../../PILean/Trust/AuditReplay.lean"),
   ("PILean/Trust/AuditSources.lean", include_str "../../PILean/Trust/AuditSources.lean"),
   ("PILean/Trust/Build.lean", include_str "../../PILean/Trust/Build.lean"),
@@ -316,6 +319,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/Renderer.lean", include_str "../../PILean/Trust/Renderer.lean"),
   ("PILean/Trust/Sha256.lean", include_str "../../PILean/Trust/Sha256.lean"),
   ("PILean/Trust/Sha256Proofs.lean", include_str "../../PILean/Trust/Sha256Proofs.lean"),
+  ("PILean/Trust/Untrusted.lean", include_str "../../PILean/Trust/Untrusted.lean"),
   ("PILean/Trust/Verify.lean", include_str "../../PILean/Trust/Verify.lean"),
   ("PILean/Version.lean", include_str "../../PILean/Version.lean"),
   ("PILeanTest/Audit.lean", include_str "../../PILeanTest/Audit.lean"),

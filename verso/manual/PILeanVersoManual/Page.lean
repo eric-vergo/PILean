@@ -120,6 +120,21 @@ private def el (tag cls : String) (content : Html) (attrs : Array (String × Str
     Html :=
   .element tag (#[("class", cls)] ++ attrs) content
 
+/-- A name or a library of the project in a sentence of PILean: a `code` element of the class
+`pilean-standing-name`, whose text the HTML writer escapes. So a name that holds markup, or the
+words of PILean's own sentences, reads as a name in code and cannot pass for those sentences. -/
+def nameCode (n : String) : Html := .element "code" #[("class", "pilean-standing-name")] (.text n)
+
+/-- The sentence `template` with each `{T}` in it replaced by the name `t` in code (`nameCode`).
+The template is one of PILean's own sentences, written with `{T}` for the theorem
+(`PILean.Trust.linkedCheckedText "{T}"` and the others), so no text of the project is split. -/
+def withName (template t : String) : Html :=
+  .seq ((template.splitOn "{T}").map (Html.text ·) |>.intersperse (nameCode t) |>.toArray)
+
+/-- The names, each in code (`nameCode`), separated by a comma and a space. -/
+def namesCode (ns : Array String) : Html :=
+  .seq ((ns.toList.map nameCode).intersperse (.text ", ")).toArray
+
 /-- The summary of the pins that `figure_pins%` wrote into a theorem's statement, on its page. -/
 def pinsSummaryText (n : Nat) : String :=
   s!"The statement also states the values of {n} definitions. figure_pins% writes them into the \
@@ -396,24 +411,26 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
   let lead := el "span" "pilean-standing-lead" (txt claimLead)
   let theoremsSection := fun (ts : Array String) (checkedText : String → String) => do
       let thms ← ts.mapM fun t => do
-        let checked := el "p" "pilean-standing-checked" (.seq #[txt (checkedText t), txt " ",
-          pointer])
+        let checked := el "p" "pilean-standing-checked" (.seq #[withName (checkedText "{T}") t,
+          txt " ", pointer])
         match data.bind (·.theorems.find? (·.decl.name == t)) with
         | some ti =>
-          let axioms := if ti.axioms.isEmpty then "Axioms: none."
-            else s!"Axioms: {", ".intercalate ti.axioms.toList}."
+          let axioms := if ti.axioms.isEmpty then txt "Axioms: none."
+            else .seq #[txt "Axioms: ", namesCode ti.axioms, txt "."]
           let sec ← declSection o s ti.decl (statementOnly := true) (fallback := ti.statement)
-            (note := el "p" "pilean-page-axioms" (txt axioms))
+            (note := el "p" "pilean-page-axioms" axioms)
           pure (Html.seq #[sec, pinsHtml ti, checked])
         | Option.none => pure (.seq #[el "p" "pilean-figure-missing"
-            (txt s!"{t}: no statement recorded."), checked])
+            (.seq #[nameCode t, txt ": no statement recorded."]), checked])
       let names := .seq <| (ts.map fun t => s.decl t).toList.intersperse (txt ", ") |>.toArray
       pure <| el "section" s!"pilean-page-standing pilean-standing-{fig.standing.word}" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
         el "p" "pilean-standing-words" (.seq #[lead, txt " ", txt (standingWords fig.standing),
           txt " ", names]),
         if fig.trusted.isEmpty then .empty
-          else el "p" "pilean-standing-trusted" (txt (trustedLibrariesText fig.trusted)),
+          else el "p" "pilean-standing-trusted" (.seq #[
+            txt ((trustedLibrariesText #["{L}"]).splitOn "{L}").head!, namesCode fig.trusted,
+            txt (((trustedLibrariesText #["{L}"]).splitOn "{L}").getD 1 "")]),
         .seq thms,
         if motion.isSome then el "p" "pilean-standing-scope pilean-motion-linked"
           (txt motionLinkedWords) else .empty,

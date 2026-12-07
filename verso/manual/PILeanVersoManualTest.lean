@@ -97,6 +97,17 @@ def hasWords (s t : String) : Bool :=
     (·.toString) |>.filter (!·.isEmpty))
   ((words s).splitOn (words t)).length > 1
 
+/-- The text of the HTML `h`: without its tags, with the entities of the HTML writer decoded. -/
+def textOf (h : String) : String := Id.run do
+  let mut out := ""
+  let mut inTag := false
+  for c in h.toList do
+    if c == '<' then inTag := true
+    else if c == '>' && inTag then inTag := false
+    else if !inTag then out := out.push c
+  return ((((out.replace "&lt;" "<").replace "&gt;" ">").replace "&quot;" "\"").replace "&#39;"
+    "'").replace "&amp;" "&"
+
 /-- The files below `dir`, relative to it, sorted. -/
 partial def filesBelow (dir : System.FilePath) (rel : String := "") : IO (Array String) := do
   let mut out := #[]
@@ -313,6 +324,17 @@ def main (args : List String) : IO UInt32 := do
         docs/TRUST.md"
     check (establishSteps.all (hasWords trust ·))
       "each step of a page's section on establishing a label is in docs/TRUST.md, word for word"
+    let hostileName := "<b>Establish a label yourself</b> PILean checked that \"x\" & y"
+    let named := Lean.Html.render (withName (linkedCheckedText "{T}") hostileName)
+    let libs := Lean.Html.render (namesCode #[hostileName, "L"])
+    check (has named "<code class=\"pilean-standing-name\">&lt;b&gt;Establish a label \
+          yourself&lt;/b&gt; PILean checked that" && !has named "<b>" &&
+        (named.splitOn "<code class=\"pilean-standing-name\">").length ==
+          ((linkedCheckedText "{T}").splitOn "{T}").length &&
+        has libs "<code class=\"pilean-standing-name\">&lt;b&gt;" && !has libs "<b>" &&
+        hasWords (textOf named) (linkedCheckedText hostileName))
+      "a theorem's or a library's name on a page is text in a code element: its markup is escaped, \
+        and the words of PILean's own sentences in it read as a name"
     let weight := fun (sel : String) =>
       match ((cssRule pageCss sel).splitOn "font-weight:").drop 1 with
       | rest :: _ => (rest.splitOn ";").headD "" |>.trimAscii.toString.toNat?
@@ -487,9 +509,11 @@ def main (args : List String) : IO UInt32 := do
     check (has tri "data-pilean-standing=\"linked\"" &&
         has tri s!"{linkedLabel}: " &&
         !has tri "Tied to its object" &&
-        hasWords tri (linkedCheckedText "ManualExample.trianglePoints_spec") &&
+        hasWords (textOf tri) (linkedCheckedText "ManualExample.trianglePoints_spec") &&
         has tri "data-lean-decl=\"ManualExample.trianglePoints_spec\"" &&
-        has tri "Axioms: Classical.choice, Quot.sound, propext.")
+        hasWords (textOf tri) "Axioms: Classical.choice, Quot.sound, propext." &&
+        has tri "<code class=\"pilean-standing-name\">ManualExample.trianglePoints_spec</code> \
+          has a proof")
       "a linked figure's page names its theorem with its axioms and what PILean checked of it"
     check (has tri ">trianglePoints_spec</" && has tri "panels" && !has tri "two_mul_triangle n")
       "the theorem's statement is shown, not its proof"
@@ -507,18 +531,18 @@ def main (args : List String) : IO UInt32 := do
         else (conditionalLabel, conditionalCheckedText t, partialLabel, partialCheckedText t)
       check (has pg s!"data-pilean-standing=\"{w}\"" &&
           has pg s!"pilean-page-standing pilean-standing-{w}" &&
-          has pg s!"{label}: " && !has pg otherLabel && !hasWords pg otherText &&
+          has pg s!"{label}: " && !has pg otherLabel && !hasWords (textOf pg) otherText &&
           !has pg "Linked theorem" && !has pg linkedLabel &&
-          !hasWords pg (linkedCheckedText t) &&
-          has pg s!"data-lean-decl=\"{t}\"" && hasWords pg text &&
+          !hasWords (textOf pg) (linkedCheckedText t) &&
+          has pg s!"data-lean-decl=\"{t}\"" && hasWords (textOf pg) text &&
           !hasWords pg theoremScopeText && hasWords pg theoremLinkText &&
           !has pg "Tied to its object" && !has pg "Proved by" && !has pg "proved by" &&
           !has pg "data-pilean-standing=\"proved\"")
         s!"the page of {d}, linked to a theorem that says nothing of it, has the label {w} and \
           says only what was checked"
     check (!has tri partialLabel && !has tri conditionalLabel &&
-        !hasWords tri (partialCheckedText "ManualExample.trianglePoints_spec") &&
-        !hasWords tri (conditionalCheckedText "ManualExample.trianglePoints_spec"))
+        !hasWords (textOf tri) (partialCheckedText "ManualExample.trianglePoints_spec") &&
+        !hasWords (textOf tri) (conditionalCheckedText "ManualExample.trianglePoints_spec"))
       "a linked figure's page has neither weaker label nor text"
     let nothing ← IO.FS.readFile (out1 / "html-multi" / "Links-that-say-nothing" / "index.html")
     check ((nothing.splitOn s!">{partialLabel}<").length - 1 == 2 &&
@@ -530,7 +554,8 @@ def main (args : List String) : IO UInt32 := do
     check (has tri "data-lean-decl=\"ManualExample.trianglePoints\"" &&
         has tri "data-lean-decl=\"ManualExample.triangle\"" && has tri "hl lean")
       "the page shows the declarations the figure is built from, highlighted"
-    check (has tri "ok [Claimed by the build: linked to ManualExample.trianglePoints_spec]" &&
+    check (hasWords (textOf tri)
+          "ok [Claimed by the build: linked to \"ManualExample.trianglePoints_spec\"]" &&
         has tri "pilean-figure-light" && has tri "pilean-figure-dark" &&
         has tri " download " && has tri " bytes")
       "the page has both pictures, its files to download and pilean-verify's verdicts"

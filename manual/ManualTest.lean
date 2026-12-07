@@ -146,11 +146,21 @@ unsafe def main : IO UInt32 := do
     "../verso/manual/.lake/build/lib/lean", "--lib", "../.lake/build/lib/lean", "--module",
     "PILeanManual", "--manifest", (figs / "manifest.json").toString]
   let audit ← IO.Process.output { cmd := lake, args := auditArgs }
-  unless audit.exitCode == 0 do IO.println s!"  {audit.stdout.trimAscii} {audit.stderr.trimAscii}"
-  check (audit.exitCode == 0 && (audit.stdout.splitOn "self-check: this run uses the project's \
+  -- the two figures of the chapters' examples that no page shows are registered and not in the
+  -- manifest: the audit lists them, and only them, as not listed
+  let notListed := (audit.stdout.splitOn "\n").filter (·.startsWith "not listed: ")
+  let agrees := audit.exitCode == 1 && notListed ==
+      ["not listed: \"PILeanManual.PdfGuide.powers\" is a figure of the build that the manifest \
+        does not list",
+        "not listed: \"PILeanManual.Builds.tiny\" is a figure of the build that the manifest \
+        does not list"] &&
+    (audit.stdout.splitOn " not-established=0 differences=0 not-registered=0 not-listed=2 \
+      refused-links=0 not-classified=0 refusals=0 exit=1").length > 1
+  unless agrees do IO.println s!"  {audit.stdout.trimAscii} {audit.stderr.trimAscii}"
+  check (agrees && (audit.stdout.splitOn "self-check: this run uses the project's \
       own copy of PILean").length > 1)
     "pilean-audit (self-check) classifies every figure again and agrees with the manifest and its \
-      files"
+      files; it lists the two figures of examples that no page shows as not listed"
   let files ← filesBelow figs
   let svgs := files.filter (·.toString.endsWith ".svg")
   let mut inert : Bool := svgs.size > 0
