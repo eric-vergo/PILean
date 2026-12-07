@@ -174,10 +174,13 @@ def leanPathFolders : IO (Array String) := do
 
 /-- The reason that the `.olean` file `f` is not one that the Lean of this program wrote, as far as
 its first bytes tell, if there is one. Its header must start with `olean`, name the commit of this
-Lean (`Lean.githash`), and give the address of its root object inside the file. Lean reads the rest
+Lean (`Lean.githash`), and, with `checkRoot`, give the address of its root object inside the file.
+The parts `.olean.server` and `.olean.private` of a module of the module system refer to the main
+part, so their root is not checked. Lean reads the rest
 of the file without checks, so this finds a file of another Lean or a cut file, not a crafted
 one. -/
-def oleanHeaderProblem? (f : System.FilePath) : IO (Option String) := do
+def oleanHeaderProblem? (f : System.FilePath) (checkRoot : Bool := true) :
+    IO (Option String) := do
   let size ← try pure (← f.metadata).byteSize catch _ => return some s!"{f} cannot be read"
   let b ← try IO.FS.withFile f .read (·.read 96) catch _ => return some s!"{f} cannot be read"
   let hash := Lean.githash.toUTF8
@@ -188,7 +191,7 @@ def oleanHeaderProblem? (f : System.FilePath) : IO (Option String) := do
   let word := fun (i : Nat) => (List.range 8).foldl (fun acc k => acc + b[i + k]!.toNat * 256 ^ k) 0
   let base := word 0x50
   let root := word 0x58
-  unless base ≤ root && root + 8 ≤ base + size.toNat && root ≥ base + 0x60 do
+  unless !checkRoot || (base ≤ root && root + 8 ≤ base + size.toNat && root ≥ base + 0x60) do
     return some s!"{f} is cut or damaged: its root object is not inside the file"
   return none
 where
@@ -257,9 +260,10 @@ def auditModuleFiles (toolchain pilean : String) (libs : Array String) :
       let a ← moduleArtifacts f
       let mut bad := none
       for part in a.toArrays.flatten do
-        if part.extension == some "olean" || part.toString.endsWith ".olean.server" ||
+        let main := part.extension == some "olean"
+        if main || part.toString.endsWith ".olean.server" ||
             part.toString.endsWith ".olean.private" then
-          if let some why ← oleanHeaderProblem? part then bad := some why
+          if let some why ← oleanHeaderProblem? part (checkRoot := main) then bad := some why
       if let some why := bad then
         out := { out with unread := out.unread.push why }
         continue
@@ -651,8 +655,8 @@ def auditMain (build : AuditBuild) (argv : List String) : IO UInt32 := do
       unless baseSet.contains imp.module do
         let pkg := (modulePackage? env imp.module).getD "PACKAGE"
         return ← refuse s!"--trust: the trusted module {m} imports {imp.module}, which is not of \
-          Lean, of PILean or of a trusted root. Add --trust {imp.module.getRoot}={pkg}, or leave \
-          out the --trust that needs it"
+          Lean, of PILean or of a trusted root. Leave out the --trust that needs it, or add \
+          --trust {imp.module.getRoot}={pkg}"
   let baseImports := baseMods.map ({ module := · })
   let base ← try importModules (arts := files.arts) (loadExts := false) baseImports {}
     catch e => return ← refuse s!"the base of the kernel check cannot be imported: {e}"

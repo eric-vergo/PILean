@@ -16,7 +16,8 @@ import PILean.Trust.AuditSources
   `fig` and a second package of its author, `helper`. Its modules hold an initializer, a
   `builtin_initialize`, an `[init]` declaration under another name, an environment extension whose
   import function writes a file, a lemma of `False` that the kernel never checked, a link that
-  trusts a library, and a statement that takes the classification almost forever. The audit runs from this
+  trusts a library, a figure whose value uses a `match`, and a statement that takes the
+  classification almost forever. The audit runs from this
   repository's build, on the fixture's `.olean` folders.
 * `refusalChecks`: folders that the audit refuses before it imports anything, and a run with the
   project's own copy of PILean.
@@ -57,7 +58,8 @@ def sourcesChecks : IO (Array (String × Bool)) := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := `PILean.Trust.AuditSources }] {} (loadExts := false)
   let imported := env.header.moduleNames
-  let notImported := want.filter (fun p => p == "PILean.lean" || p.startsWith "PILean/") |>.filterMap
+  let library := want.filter fun p => p == "PILean.lean" || p.startsWith "PILean/"
+  let notImported := library.filterMap
     fun p =>
       let m := (p.dropEnd 5).toString.replace "/" "."
       if imported.contains m.toName then none else some m
@@ -127,6 +129,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let run := fun (args : Array String) => audit (libs ++ args) tmp markers
     let honest ← run #["--module", "Fig.Honest", "--manifest",
       (tmp / "fig" / "out-honest" / "manifest.json").toString]
+    let matcher ← run #["--module", "Fig.Match", "--manifest",
+      (tmp / "fig" / "out-match" / "manifest.json").toString]
     let forged := tmp / "fig" / "out-lie" / "forged.json"
     let m ← IO.FS.readFile (tmp / "fig" / "out-lie" / "manifest.json")
     IO.FS.writeFile forged (m.replace "\"standing\":\"illustration\""
@@ -169,6 +173,9 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has honest.stdout "Fig.Honest.fig_spec, as the audit prints it: Eq.{1}" &&
           has honest.stdout "not checked: the picture, the page, and the statement that a page \
             shows" && has honest.stdout s!"pilean-audit, identity {auditIdentity}", honest),
+      ("audit: a figure whose value uses a match is linked to the audit as to the build (the \
+        matcher needs no pin)",
+        matcher.exitCode == 0 && has matcher.stdout "ok: Fig.Match.fig [linked]", matcher),
       ("audit: a manifest that claims a standing the build does not give differs, and none of the \
         author's initializers, [init] declarations, builtin initializers or extensions runs",
         lie.exitCode == 1 && has lie.stdout "standing some \"linked\", the audit gives illustration"

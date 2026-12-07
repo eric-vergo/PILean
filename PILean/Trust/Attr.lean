@@ -1020,8 +1020,8 @@ other types of its group, with their universe parameters and values. These are `
 `ctorIdx`, `ctorElim` and the `elim` of each constructor, `noConfusionType`, `noConfusion` and the
 `noConfusion` of each constructor, `below` and `brecOn`, made in the order that Lean's elaborator
 makes them (`Lean.Elab.Command.mkAuxConstructions`). They are made on a scratch copy of the
-environment, from a copy of the group declared under new names (`rebuildPrefix`), and then named
-back. The scratch environment and every message are discarded. The map is empty for a nested or
+environment, from a copy of the group declared under new names (`rebuildPrefix`) and compiled, and
+then named back. The scratch environment and every message are discarded. The map is empty for a nested or
 unsafe type, and when a construction fails. -/
 def rebuiltConstructions (ind : Name) : MetaM (Std.HashMap Name (List Name × Expr)) := do
   let env ← getEnv
@@ -1046,6 +1046,9 @@ def rebuiltConstructions (ind : Name) : MetaM (Std.HashMap Name (List Name × Ex
           return { name := ren c, type := renameConsts ren ci.type : Constructor }
         return { name := ren n, type := renameConsts ren i.type, ctors := cs : InductiveType }
       addDecl (.inductDecl info.levelParams info.numParams types info.isUnsafe)
+      -- the constructor index needs the compiled type; a program such as `pilean-audit` does not
+      -- compile what it declares unless asked
+      try compileDecls (group.map ren).toArray catch _ => pure ()
       let e ← getEnv
       for n in group do
         if e.contains ``PUnit then mkCasesOn (ren n)

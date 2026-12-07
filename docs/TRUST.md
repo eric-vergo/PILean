@@ -1121,7 +1121,10 @@ independently of the project, and one command.
 A library that the author chose to trust (`figure_links fig thm trusting Mathlib`) is not checked by
 the build. The audit accepts it only with `--trust Mathlib=mathlib`, and then takes its declarations
 as given, without the kernel. It must then also take as given every library that this one imports
-(it names the flag for each). Get such a library's files yourself, for example by building Mathlib
+(it names the flag for each). For Mathlib at the commit that PILean's `mathlib/` package names,
+these are `--trust Mathlib=mathlib --trust ImportGraph=importGraph --trust Batteries=batteries
+--trust Qq=Qq --trust Aesop=aesop --trust ProofWidgets=proofwidgets --trust Plausible=plausible
+--trust LeanSearchClient=LeanSearchClient`. Get such a library's files yourself, for example by building Mathlib
 at the commit that the project's `lake-manifest.json` names in your own checkout, and give that
 folder with `--lib`.
 
@@ -1223,7 +1226,12 @@ own checks run it so: the example's site check (`verso/example/tests/check-site.
   Lean that you installed, and the PILean that you checked out.
 
 **Cost, as measured on one machine (an M2 Ultra).** PILean's gallery, 47 figures of which 36 have a
-theorem, from its own build: 24 seconds and 3.7 GB of memory. MEASURE_MATHLIB
+theorem, from its own build: 24 seconds and 3.7 GB of memory. The 18 figures with a theorem of
+PILean's `mathlib/` package, whose closures reach far into Mathlib: without `--trust`, 72 seconds and
+5.8 GB, and every declaration they rest on, Mathlib's included, is checked again (the three whose
+links trust Mathlib are reported as differences); with `--trust` of Mathlib and of the eight roots
+that it imports, 38 seconds and 8.7 GB. So the kernel check of a Mathlib-sized closure is
+practical. `--trust` is there for a library that the auditor takes as given, not for speed.
 
 ### The audit's identity
 
