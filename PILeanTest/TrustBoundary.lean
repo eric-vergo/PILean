@@ -463,15 +463,4 @@ def checkerChecks : IO (Array (String × Bool)) := do
   return #[(s!"checker: the identity covers the current text of its modules (stale {stale})",
     stale.isEmpty && isFingerprint checkerId && checkerSources.size == 4)]
 
-/-- `pilean-audit` (the sibling of the test driver) on `PILeanTest.TrustSkipKernel`, whose linked
-theorem the kernel never checked: the audit's kernel check refuses it, and the audit fails. -/
-def skipKernelChecks : IO (Array (String × Bool)) := do
-  let audit := ((← IO.appPath).parent.getD ".") / "pilean-audit"
-  let r ← IO.Process.output { cmd := audit.toString, args := #["PILeanTest.TrustSkipKernel"] }
-  let found := (r.stdout.splitOn "the kernel refuses a declaration of the build's own modules: \
-    while replaying declaration 'PILeanTest.TrustSkipKernel.fig_spec'").length > 1
-  unless found && r.exitCode == 1 do IO.eprintln (r.stdout ++ r.stderr)
-  return #[("audit: a linked theorem that the kernel never checked is refused by the audit's \
-    kernel check", found && r.exitCode == 1)]
-
 end PILeanTest.TrustBoundary

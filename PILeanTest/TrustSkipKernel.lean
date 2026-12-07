@@ -10,8 +10,8 @@ import PILean.Trust.Attr
 
 Under the option `debug.skipKernelTC`, Lean adds a declaration without the kernel's check. Here a
 false equation of a figure is "proved" so, and `figure_links` links it: the check in the build
-cannot tell. `pilean-audit` sends the declarations of the build's own modules to the kernel again
-and reports this one (`PILeanTest.TrustBoundary.skipKernelChecks`). No other test module imports
+cannot tell. `pilean-audit` sends everything that the figure's standing rests on to the kernel
+again and reports this one (`PILeanTest.AuditChecks.selfCheckChecks`). No other test module imports
 this one, so no table of figures shows its figure.
 -/
 

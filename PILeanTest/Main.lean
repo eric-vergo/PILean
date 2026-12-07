@@ -46,6 +46,7 @@ import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.Readme
+import PILeanTest.AuditChecks
 
 /-!
 # The test driver
@@ -58,7 +59,7 @@ import PILeanTest.Readme
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
-`PILeanTest.Pdf`, `PILeanTest.Explorers`,
+`PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`,
 `PILeanTest.Compositor`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -196,7 +197,8 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
-    (← TrustBoundary.checkerChecks) ++ (← TrustBoundary.skipKernelChecks) ++
+    (← TrustBoundary.checkerChecks) ++ (← AuditChecks.sourcesChecks) ++
+    (← AuditChecks.fixtureChecks) ++ (← AuditChecks.selfCheckChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

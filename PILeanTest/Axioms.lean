@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
 import PILean.Trust.Attr
-import PILean.Trust.Audit
+import PILean.Trust.AuditSources
 import PILeanTest.ProvedExamples
 import PILeanTest.Color
 import PILeanTest.Units
@@ -51,6 +51,7 @@ import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.Readme
+import PILeanTest.AuditChecks
 
 /-!
 # The axioms of the library, checked by the build
