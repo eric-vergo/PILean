@@ -17,7 +17,7 @@ import PILeanVersoManual.SiteLinks
 2. *Coverage.* Every public declaration of every core module (`PILeanManual.publicDecls`) has
    its docstrings or is on the allow-list (`PILeanManual.apiAllowed?`). The counts are printed;
    any uncovered declaration fails the check, with its name. The environment is the core's, read
-   from its built modules (`PILean`, `PILean.Trust.Attr` and `PILean.Trust.Audit`).
+   from its built modules (`PILean`, `PILean.Trust.Attr` and `PILean.Trust.AuditSources`).
 3. *A generated site.* The generator (`pilean-manual`, built first) writes the site into a scratch
    folder: it must exit 0; every core module must have its page; the figures folder must agree with
    its manifest as `pilean-verify` checks it (`PILean.Trust.verifyDir`: every listed file there, of
@@ -82,12 +82,12 @@ def figureRefs (html : String) : Array String :=
     ((r.splitOn "\"").head!.splitOn "'").head!
 
 /-- The environment of the core's built modules (`PILean`, `PILean.Trust.Attr` and
-`PILean.Trust.Audit`). -/
+`PILean.Trust.AuditSources`, which imports every module of the core). -/
 unsafe def coverageEnv : IO Environment := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
   importModules #[{ module := `PILean }, { module := `PILean.Trust.Attr },
-    { module := `PILean.Trust.Audit }] {} (loadExts := true)
+    { module := `PILean.Trust.AuditSources }] {} (loadExts := true)
 
 /-- The coverage of the core's API in the environment `env`. -/
 def coverage (env : Environment) : IO (Nat × Nat × Nat × Nat × Array Name) := do
