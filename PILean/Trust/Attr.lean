@@ -801,6 +801,10 @@ def kernelAccepts (xs : Array Expr) (type value : Expr) : MetaM Bool := do
     | .ok _ => return true
     | .error _ => return false
 
+/-- The constants of every instance term that `noElementReason?` accepted in this process.
+`pilean-audit` sends them to the kernel again with the rest of what a figure's standing rests on. -/
+initialize elementInstanceConstants : IO.Ref (Std.HashSet Name) ← IO.mkRef {}
+
 /-- The reason that `type` is not known to have an element, if there is one. It has one by an
 instance that instance synthesis finds: an instance of `Nonempty type`, or of `Inhabited type`,
 which gives one. The variables `xs` are the binders in front of `type`. Two checks of the instance
@@ -811,7 +815,8 @@ term follow:
 * the kernel accepts it as a safe definition of `Nonempty type`, closed over `xs`
   (`kernelAccepts`).
 
-A failure or a timeout of the synthesis is a reason. -/
+A failure or a timeout of the synthesis is a reason. The constants of an accepted instance are
+added to `elementInstanceConstants`. -/
 def noElementReason? (xs : Array Expr) (type : Expr) : MetaM (Option MessageData) := do
   try
     let cls ← mkAppM ``Nonempty #[type]
@@ -822,6 +827,7 @@ def noElementReason? (xs : Array Expr) (type : Expr) : MetaM (Option MessageData
     if let some m ← elementProblem? inst then return some m!"its instance is refused: {m}"
     unless ← kernelAccepts xs cls inst do
       return some m!"the kernel does not accept its instance as a safe definition"
+    elementInstanceConstants.modify fun s => inst.getUsedConstants.foldl (·.insert ·) s
     return none
   catch _ => return some m!"Lean finds no instance of Nonempty or Inhabited for it"
 

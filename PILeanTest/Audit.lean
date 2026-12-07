@@ -2,15 +2,20 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Trust.Audit
+import PILean.Trust.AuditSources
 
 /-!
 # `pilean-audit`
 
-`lake exe pilean-audit [--manifest FILE] MODULE...` imports the `.olean` files of a build,
-classifies every link again and compares the standings with a manifest and the records of its
-files; see `PILean.Trust.Audit`.
+`pilean-audit (--project DIR | --lib DIR)... [--manifest FILE] [--trust ROOT=PACKAGE]...`
+establishes the standings of a project's figures again from its `.olean` files, with the Lean and
+the PILean that this program was built with; see `PILean.Trust.Audit`. `pilean-audit --identity`
+prints the identity of its sources (`PILean.Trust.auditIdentity`).
 -/
 
-/-- Audits the build named by the arguments. -/
-unsafe def main (args : List String) : IO UInt32 := PILean.Trust.auditMain args
+open PILean.Trust in
+/-- Audits the project named by the arguments. -/
+def main (args : List String) : IO UInt32 :=
+  auditMain {
+    identity := auditIdentity, sources := auditSources.size, lean := leanVersionLine
+    toolchainDir := buildToolchainDir, pileanDir := buildPileanDir } args

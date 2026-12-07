@@ -49,11 +49,11 @@ information inside each file. -/
 lean_exe «pilean-verify» where
   root := `PILeanTest.Verify
 
-/-- Imports the `.olean` files of a build, classifies every link to a figure again and compares
-the standings with a manifest and the source records of its files. -/
+/-- Establishes the standings of a project's figures again from its `.olean` files, with the Lean
+and the PILean that it was built with, and compares them with a manifest and the source records of
+its files (`PILean.Trust.Audit`). -/
 lean_exe «pilean-audit» where
   root := `PILeanTest.Audit
-  supportInterpreter := true
 
 /-- Decodes one file with a reader's default limits; the test driver runs it under CPU and memory
 limits on hostile inputs. -/
