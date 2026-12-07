@@ -1034,9 +1034,15 @@ Each page ends its standing with the section "Establish a label yourself", which
 2. Get this project at its commit and build it in a sandbox. The build runs the author's code.
 3. Run pilean-audit from your PILean on the project's .olean folders. It runs none of the project's
    code.
-4. Each line “ok” names a label that the audit established. Read each difference and each library
+4. The audit reads the .olean files in a second process. On macOS, the system sandbox prevents that
+   process from writing files, connecting to a network and starting processes. On other systems the
+   audit runs only with --unconfined, without this protection. A crafted .olean file can still take
+   control of that process, and then its lines “ok” can be false. Building the project yourself
+   does not prevent this: the build runs the author's code, and that code can write any .olean
+   file.
+5. Each line “ok” names a label that the audit established. Read each difference and each library
    that it takes as given.
-5. The audit does not yet check the picture, this page, or the statement that this page shows.
+6. The audit does not yet check the picture, this page, or the statement that this page shows.
    Compare the statement that the audit prints with this page.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
@@ -1081,8 +1087,10 @@ independently of the project, and one command.
    that hold its figures). The audit needs the project's `.olean` files: those of the project's own
    library, and those of each package that it requires except PILean. Building runs the author's
    code on your machine: its lakefile, meta code, macros and initializers. Build it in a sandbox or
-   a container. `.olean` files that the project publishes are the author's files too (see the
-   limits of "The audit"). The audit itself runs none of the project's code.
+   a container to protect your machine. That does not make the `.olean` files safe to read: the
+   author's code writes them, so a file that you built yourself can be crafted as much as a file
+   that the project publishes. The audit runs none of the project's code, and it reads the files
+   in a confined process ("Confinement" in "The audit").
 4. Run the audit from your PILean, not from the project:
 
    ```
@@ -1097,6 +1105,9 @@ independently of the project, and one command.
    nothing.
 5. Read the output:
    * the first lines: the audit's identity, the Lean that it runs, and the folder of its PILean;
+   * `confined:`, which says how the files are read and what a crafted file can still do, then
+     `confinement checked inside the confined process:` with the probes that the sandbox denied
+     (with `--unconfined`, the line `unconfined:` instead);
    * `folder:` for each folder of the project that it reads, and `not used:` for the project's copy
      of PILean;
    * `not run:` for the modules with initializers, which the audit does not run;
@@ -1106,13 +1117,17 @@ independently of the project, and one command.
      what is not checked;
    * one line for each difference: a standing, theorems or libraries that the manifest or a file
      records and the audit does not give, a declaration that the kernel refuses, an axiom outside
-     `propext`, `Classical.choice` and `Quot.sound`, a library that the author chose to trust and
-     you did not (with the flag `--trust ROOT=PACKAGE` that would accept it), and a figure that the
-     manifest names and the build does not register.
+     `propext`, `Classical.choice` and `Quot.sound` (also one that a theorem reaches through a
+     library that you take as given), a library that the author chose to trust and you did not
+     (with the folder that its modules come from and the package that they record), and a figure
+     that the manifest names and the build does not register. The audit does not print a filled-in
+     `--trust` flag: the package name is what the author's files record, and that package can be
+     the author's own code. Check where its files come from before you take it as given.
 6. The exit code: 0 when every standing is established and nothing differs, 1 when something
    differs or a standing is not established, 2 when the audit refuses to run (a wrong command line,
-   files that it cannot read as it must, a run with the project's own copy of PILean, or a bound
-   that a classification or a kernel check went past).
+   a process that is not confined, files that it cannot read as it must, a run with the project's
+   own copy of PILean, a bound that a classification, a kernel check or the whole run went past,
+   or a confined process that crashed).
 7. What the audit does not yet check: the pictures, the pages, and the statements that the pages
    show. Compare the statement that the audit prints, raw, with the statement on the page yourself.
    A page can show a statement through the author's notation and delaborators, and a file can hold
@@ -1121,26 +1136,63 @@ independently of the project, and one command.
 A library that the author chose to trust (`figure_links fig thm trusting Mathlib`) is not checked by
 the build. The audit accepts it only with `--trust Mathlib=mathlib`, and then takes its declarations
 as given, without the kernel. It must then also take as given every library that this one imports
-(it names the flag for each). For Mathlib at the commit that PILean's `mathlib/` package names,
-these are `--trust Mathlib=mathlib --trust ImportGraph=importGraph --trust Batteries=batteries
---trust Qq=Qq --trust Aesop=aesop --trust ProofWidgets=proofwidgets --trust Plausible=plausible
---trust LeanSearchClient=LeanSearchClient`. Get such a library's files yourself, for example by building Mathlib
-at the commit that the project's `lake-manifest.json` names in your own checkout, and give that
-folder with `--lib`.
+(it names each one and the package that its files record). It still reports every axiom outside the
+three above that a theorem reaches through such a library: the classification and the kernel check
+both collect the axioms through the declarations of the libraries taken as given too. For Mathlib at
+the commit that PILean's `mathlib/` package names, these are `--trust Mathlib=mathlib --trust
+ImportGraph=importGraph --trust Batteries=batteries --trust Qq=Qq --trust Aesop=aesop --trust
+ProofWidgets=proofwidgets --trust Plausible=plausible --trust LeanSearchClient=LeanSearchClient`.
+Get such a library's files yourself, for example by building Mathlib at the commit that the
+project's `lake-manifest.json` names in your own checkout, and give that folder with `--lib`.
 
 ## The audit
 
 ```
 pilean-audit (--project DIR | --lib DIR)... [--module M]... [--manifest FILE]
-  [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--self-check]
+  [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--wall SECONDS]
+  [--self-check] [--unconfined]
 pilean-audit --identity
 ```
 
 `pilean-audit` (`PILean/Trust/Audit.lean`, `PILean/Trust/AuditReplay.lean`, the program
 `PILeanTest/Audit.lean`) establishes the standings of a project's figures again from its `.olean`
 files. It is built for a third party, who runs it from a PILean and a Lean that they got
-themselves ("Establish a label yourself"). The figure's author controls the project and its build,
-so the audit runs none of the project's code and takes none of its files to be what they claim.
+themselves ("Establish a label yourself"). The figure's author controls the project, its build,
+its compiled files, its copy of PILean and its pages.
+
+Run from a PILean and a Lean that the reader got themselves, the audit classifies each figure again
+with its own code. It runs no code of the project. The one known route around this is a malformed
+`.olean` file, which Lean reads without checks; the audit reads the files in a confined process, so
+such a file can at most make that process crash or print a false result ("Confinement" below). It
+checks again with Lean's kernel every declaration that a standing rests on, except those of the
+libraries given with `--trust`, and it reports every axiom other than `propext`,
+`Classical.choice` and `Quot.sound`. It does not check the pictures, the pages, or the statements
+that the pages show.
+
+**Confinement.** The program that the reader starts reads no file of the project. It starts itself
+again under the macOS sandbox, as `/usr/bin/sandbox-exec -p PROFILE pilean-audit --confined ...`,
+and that second process does all the work below. The profile (`confinementProfile`) denies
+everything by default. It allows only: running the audit's own program; reading that program, the
+folder `/`, `/dev/urandom` and the number of processors, which Lean's runtime needs to start;
+reading Lean's library folder, the audit's PILean folder, the folders of `--lib` and `--project` and
+the manifest's folder; and reading the metadata, not the contents, of the folders that hold them. So
+the second process cannot write a file, connect to a network or start a process. Before it reads a
+file of the project, it tries to write a file in the folder of `TMPDIR`, to bind a socket and
+connect to `127.0.0.1`, to start `/usr/bin/touch`, and to read `/etc/hosts` (or `/usr/bin/true` when
+a folder above holds `/etc/hosts`) (`confinementProbes`). It goes on only when the sandbox denies
+each of them with "operation not permitted", and it prints the probes that were denied. The first
+process reads only the command line and the paths' real names. It starts the second, prints its
+output line by line with every control character escaped, passes on its exit code (2 for a crash),
+and kills it after `--wall` seconds (default 3600). On a system without `/usr/bin/sandbox-exec` the
+audit refuses unless `--unconfined` is given. Then it reads the files in its own process and prints
+"unconfined: this run reads the .olean files in this process, without a sandbox. A crafted .olean
+file can take control of the process. Then it can read and write your files, connect to a network,
+and print any result."
+
+What the first process trusts from the second is its output and its exit code. A crafted `.olean`
+file that takes control of the second process can make it print any result, a false `ok`
+included, or crash it. It cannot change your files, reach a network, start a program, or read your
+files outside the folders above.
 
 **Where each module comes from.** The program holds two folders, fixed when it was compiled
 (`buildToolchainDir`, `buildPileanDir` in `PILean/Trust/AuditSources.lean`): the library folder of
@@ -1173,6 +1225,17 @@ parsers, attributes, compiler passes, linters, widgets, simprocs), keeps its ini
 the extension in which Lean records the axioms of a module's declarations: the audit collects axioms
 from the declarations themselves. Messages are printed raw (`pp.raw`), and the audit evaluates no
 term of the project. The output names the modules whose initializers it did not run.
+
+**Rules and kernel facts.** A standing combines two kinds of check. The kernel checks that each
+proof proves its statement, and the audit collects the axioms of each theorem from the declarations
+that the kernel checked. The classification applies rules of PILean that recognise forms. These
+rules are PILean's code, not the kernel's: whether a binder in front of a statement is a hypothesis;
+whether a leading variable ranges over a type with an element, shown by an instance of `Nonempty` or
+`Inhabited` that the rule finds; whether the figure's value is built without the figure, found by
+the constants that the value's definitions use; and whether a statement has the shape `figure =
+value` and states every definition that the value uses down to the trusted libraries. A mistake in
+these rules can give a label that the kernel facts do not support. The audit runs the rules of the
+reader's own PILean, so the author cannot change them. It does not prove them correct.
 
 **Classification.** Every registered figure is classified again (`figureStandingTrust`, with the
 structural rules and the rule of the files' origin above, where the files are those of the audit's
@@ -1218,21 +1281,37 @@ own checks run it so: the example's site check (`verso/example/tests/check-site.
   statement that the author's notation or delaborators print differently from the kernel's term.
   Compare the statement that the audit prints with the page.
 * The `.olean` files as files: Lean reads an `.olean` file into memory without checking its
-  structure, and the audit checks only its header. A crafted file can make the audit crash, or in
-  principle take control of it. A crash is a failure (exit status not 0). Run the audit in a
-  sandbox, on files that you built yourself in a sandbox.
+  structure, and the audit checks only its header. A crafted file can crash the process that reads
+  it, or take control of it. That process is confined ("Confinement"): it cannot write files,
+  connect to a network, start processes, or read outside its folders. But a crafted file that takes
+  control of it can make it print any result, a false `ok` included. A crash gives the exit
+  status 2. Building the project yourself does not prevent a crafted file: the build runs the
+  author's code, and that code can write any `.olean` file.
+* A run with `--unconfined`: a crafted file can take control of the audit's only process, with your
+  rights.
 * A root of `--trust`: its declarations are taken as given. The output names each one with its
-  package and folder.
-* Lean and PILean themselves: the audit trusts the kernel, the compiler and the libraries of the
-  Lean that you installed, and the PILean that you checked out.
+  package and folder. The axioms that a theorem reaches through it are still reported.
+* The rules of the classification, described in "Rules and kernel facts": the audit applies them
+  again; it does not prove them.
+* Lean, PILean and macOS themselves: the audit trusts the kernel, the compiler and the libraries of
+  the Lean that you installed, the PILean that you checked out, and the macOS sandbox.
 
 **Cost, as measured on one machine (an M2 Ultra).** PILean's gallery, 47 figures of which 36 have a
-theorem, from its own build: 24 seconds and 3.7 GB of memory. The 18 figures with a theorem of
-PILean's `mathlib/` package, whose closures reach far into Mathlib: without `--trust`, 72 seconds and
-5.8 GB, and every declaration they rest on, Mathlib's included, is checked again (the three whose
-links trust Mathlib are reported as differences); with `--trust` of Mathlib and of the eight roots
-that it imports, 38 seconds and 8.7 GB. So the kernel check of a Mathlib-sized closure is
-practical. `--trust` is there for a library that the auditor takes as given, not for speed.
+theorem, from its own build, as PILean's tests run it from the repository's root (a self-check,
+since it uses PILean's own build):
+
+```
+lake build pilean-audit pilean-build
+.lake/build/bin/pilean-audit --lib .lake/build/lib/lean --module PILeanTest.Build --self-check
+```
+
+24 seconds and 3.7 GB of memory (the peak resident memory of the confined process). The 18 figures
+with a theorem of PILean's `mathlib/` package, whose closures reach far into Mathlib: without
+`--trust`, 59 seconds and 5.8 GB, and every declaration they rest on, Mathlib's included, is checked
+again (the three whose links trust Mathlib are reported as differences); with `--trust` of Mathlib
+and of the eight roots that it imports, 47 seconds and 8.7 GB. So the kernel check of a
+Mathlib-sized closure is practical. `--trust` is there for a library that the auditor takes as
+given, not for speed.
 
 ### The audit's identity
 

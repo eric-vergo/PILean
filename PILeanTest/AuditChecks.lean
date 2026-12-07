@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Trust.AuditSources
+import Std.Internal.UV.TCP
 
 /-!
 # The checks of `pilean-audit`
@@ -16,11 +17,20 @@ import PILean.Trust.AuditSources
   `fig` and a second package of its author, `helper`. Its modules hold an initializer, a
   `builtin_initialize`, an `[init]` declaration under another name, an environment extension whose
   import function writes a file, a lemma of `False` that the kernel never checked, a link that
-  trusts a library, a figure whose value uses a `match`, and a statement that takes the
-  classification almost forever. The audit runs from this
-  repository's build, on the fixture's `.olean` folders.
-* `refusalChecks`: folders that the audit refuses before it imports anything, and a run with the
-  project's own copy of PILean.
+  trusts a library, a figure whose value uses a `match`, a statement that takes the
+  classification almost forever, and a theorem that rests on a fact of a trusted library whose
+  proof uses an axiom. The audit runs from this repository's build, on the fixture's `.olean`
+  folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the test on
+  `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says
+  that the sandbox denied each of its probes, no probe leaves a file in that folder, and the
+  listener gets no connection. The same process started without the sandbox refuses before it
+  reads a file of the project, and its probe reaches the listener. Folders that the audit refuses
+  before it imports anything are checked too.
+* `selfCheckChecks`: a run with the project's own copy of PILean.
+* `confinementChecks`: the sandbox profile, the escaping of the confined process's output, and the
+  refusal of a confined process that crashes.
+* `galleryChecks`: the command that `docs/TRUST.md` gives for auditing PILean's gallery, run as it
+  is written.
 -/
 
 open Lean PILean.Trust
@@ -80,12 +90,12 @@ def auditProgram : IO System.FilePath :=
   return ((← IO.appPath).parent.getD ".") / "pilean-audit"
 
 /-- Runs `pilean-audit` with `args` in the folder `cwd`, with the variable that tells the fixture's
-code where to write its files set to `markers`. -/
-def audit (args : Array String) (cwd : System.FilePath) (markers : System.FilePath) :
-    IO IO.Process.Output := do
+code where to write its files set to `markers`, and the variables `env`. -/
+def audit (args : Array String) (cwd : System.FilePath) (markers : System.FilePath)
+    (env : Array (String × Option String) := #[]) : IO IO.Process.Output := do
   IO.Process.output {
     cmd := (← auditProgram).toString, args, cwd
-    env := #[("PILEAN_AUDIT_MARKER_DIR", some markers.toString)] }
+    env := #[("PILEAN_AUDIT_MARKER_DIR", some markers.toString)] ++ env }
 
 /-- True if `s` contains `part`. -/
 def has (s part : String) : Bool := (s.splitOn part).length > 1
@@ -101,6 +111,13 @@ partial def copyTree (src dst : System.FilePath) : IO Unit := do
   for e in ← src.readDir do
     if ← e.path.isDir then copyTree e.path (dst / e.fileName)
     else IO.FS.writeBinFile (dst / e.fileName) (← IO.FS.readBinFile e.path)
+
+/-- The module `Helper.Fact` of the fixture as the test builds it again after the figure's package:
+the same fact, proved by an axiom of the helper's package. -/
+def factWithAxiom : String :=
+  "/-! # A fact proved by an axiom -/\n\n" ++
+    "/-- An axiom of the figure's author. -/\naxiom Helper.extraAx : (1 : Nat) = 1\n\n" ++
+    "/-- The fact, proved by the axiom. -/\ntheorem Helper.fact : (1 : Nat) = 1 := Helper.extraAx\n"
 
 /-- The audit as a third party runs it, on the fixture built in a temporary folder. -/
 def fixtureChecks : IO (Array (String × Bool)) := do
@@ -122,11 +139,29 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     unless built.exitCode == 0 do
       IO.eprintln (built.stdout ++ built.stderr)
       return #[("audit: the fixture builds", false)]
+    -- the fact that a theorem of the figure's package rests on now uses an axiom of its library
+    IO.FS.writeFile (tmp / "helper" / "Helper" / "Fact.lean") factWithAxiom
+    let rebuilt ← IO.Process.output {
+      cmd := lake, args := #["build", "Helper.Fact"], cwd := tmp / "helper" }
+    unless rebuilt.exitCode == 0 do
+      IO.eprintln (rebuilt.stdout ++ rebuilt.stderr)
+      return #[("audit: the fixture's fact builds with an axiom", false)]
     -- the build ran the author's code; the audit must not
     for f in ← markers.readDir do IO.FS.removeFile f.path
+    -- what the probes of the confinement aim at: an empty folder and a listener of this test
+    let probeDir := tmp / "probe"
+    IO.FS.createDirAll probeDir
+    let listener ← Std.Internal.UV.TCP.Socket.new
+    listener.bind (.v4 ⟨⟨#v[127, 0, 0, 1]⟩, 0⟩)
+    listener.listen 16
+    let port := match ← listener.getSockName with
+      | .v4 a => a.port.toNat
+      | .v6 a => a.port.toNat
+    let probeEnv := #[("TMPDIR", some probeDir.toString),
+      ("PILEAN_AUDIT_PROBE_PORT", some (toString port))]
     let libs := #["--lib", (tmp / "fig" / ".lake" / "build" / "lib" / "lean").toString,
       "--lib", (tmp / "helper" / ".lake" / "build" / "lib" / "lean").toString]
-    let run := fun (args : Array String) => audit (libs ++ args) tmp markers
+    let run := fun (args : Array String) => audit (libs ++ args) tmp markers probeEnv
     let honest ← run #["--module", "Fig.Honest", "--manifest",
       (tmp / "fig" / "out-honest" / "manifest.json").toString]
     let matcher ← run #["--module", "Fig.Match", "--manifest",
@@ -143,6 +178,9 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let ownPkg ← run #["--module", "Fig.Trusting", "--trust", "Fig=fig"]
     let slowBeats ← run #["--module", "Fig.Slow", "--heartbeats", "50"]
     let slowWall ← run #["--module", "Fig.Slow", "--timeout", "2"]
+    let slowWhole ← run #["--module", "Fig.Slow", "--wall", "3"]
+    let trustAxiom ← run #["--module", "Fig.TrustAxiom", "--trust", "Helper=helper"]
+    let unconfined ← run #["--module", "Fig.Honest", "--unconfined"]
     let identity ← audit #["--identity"] tmp markers
     -- as `lake exe pilean-audit` in the project starts it: LEAN_PATH names this PILean and the
     -- project's folders
@@ -170,9 +208,53 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     IO.FS.writeBinFile (cut / "Fig" / "Honest.olean") (whole.extract 0 (whole.size / 2))
     let truncated ← audit #["--lib", cut.toString, "--lib",
       (tmp / "helper" / ".lake" / "build" / "lib" / "lean").toString, "--module", "Fig.Honest"]
-      tmp markers
+      tmp markers probeEnv
+    -- after every confined run: no probe left a file, and the listener got no connection
+    let leftInProbe := (← probeDir.readDir).map (·.fileName)
+    let reached ← listener.tryAccept
+    -- the confined process's own program, started without the sandbox, refuses
+    let open_ ← run #["--confined", "--module", "Fig.Honest"]
+    let reachedOpen ← listener.tryAccept
+    let leftOpen := (← probeDir.readDir).map (·.fileName)
+    let probesDenied := fun (o : IO.Process.Output) =>
+      has o.stdout s!"confinement checked inside the confined process: the sandbox denied writing \
+        {probeDir}/pilean-audit-probe-" && has o.stdout "binding a socket to 127.0.0.1" &&
+        has o.stdout s!"connecting to 127.0.0.1:{port}" &&
+        has o.stdout "starting /usr/bin/touch" && has o.stdout "reading /private/etc/hosts"
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
+    let confinedRuns := #[honest, matcher, lie, dep, noTrust, trusted, slowBeats, slowWall,
+      trustAxiom]
     let checks := #[
+      ("audit: the work runs in a confined process: the sandbox denied each probe of writing, \
+        binding, connecting, starting a process and reading outside its folders, and no probe \
+        left a file or reached the test's listener",
+        confinedRuns.all (fun o => has o.stdout confinedText && probesDenied o) &&
+          leftInProbe.isEmpty && (reached matches .ok none),
+        { honest with stdout := s!"{honest.stdout}\nleft in the probes' folder: {leftInProbe}\n\
+          the listener: {if reached matches .ok none then "no connection" else "a connection"}" }),
+      ("audit: the confined process's program started without the sandbox refuses before it reads \
+        a file of the project, and its probes do what the sandbox denies",
+        open_.exitCode == 2 && has open_.stdout "refused: this process is not confined" &&
+          has open_.stdout "pilean-audit-probe-" && has open_.stdout "succeeded; binding" &&
+          has open_.stdout s!"connecting to 127.0.0.1:{port} succeeded" &&
+          has open_.stdout "starting /usr/bin/touch succeeded" &&
+          has open_.stdout "reading /private/etc/hosts succeeded" &&
+          !has open_.stdout "loaded:" && (reachedOpen matches .ok (some _)) && leftOpen.isEmpty,
+        open_),
+      ("audit: the bound on the whole run (--wall) stops the confined process",
+        slowWhole.exitCode == 2 && has slowWhole.stdout "the audit took more than 3 seconds \
+          (--wall); its confined process was stopped", slowWhole),
+      ("audit: --unconfined reads the files in its own process and says what a crafted file can do",
+        unconfined.exitCode == 0 && has unconfined.stdout unconfinedText &&
+          has unconfined.stdout "established for Fig.Honest.fig" &&
+          !has unconfined.stdout "confinement checked", unconfined),
+      ("audit: an axiom that a theorem reaches through a library taken as given (--trust) is \
+        reported, and the audit refuses the link",
+        has trustAxiom.stdout "Fig.TrustAxiom.fig: illustration" &&
+          has trustAxiom.stdout "the audit refuses the link of Fig.TrustAxiom.fig_spec: \
+            Fig.TrustAxiom.fig_spec depends on the axiom Helper.extraAx" &&
+          has trustAxiom.stdout "trusted without a kernel check: Helper" &&
+          !has trustAxiom.stdout "established for", trustAxiom),
       ("audit: an honest figure is established, its theorem printed raw, and what is not checked \
         is said", honest.exitCode == 0 && has honest.stdout "ok: Fig.Honest.fig [linked]" &&
           has honest.stdout "Fig.Honest.fig_spec, as the audit prints it: Eq.{1}" &&
@@ -188,7 +270,10 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       ("audit: a lemma of another package that the kernel never checked is refused by the kernel",
         dep.exitCode == 1 && has dep.stdout "while replaying declaration 'Helper.bogus'", dep),
       ("audit: a library that the author chose to trust needs the auditor's --trust",
-        noTrust.exitCode == 1 && has noTrust.stdout "--trust Helper=helper" &&
+        noTrust.exitCode == 1 && has noTrust.stdout "only when you name it with --trust \
+          ROOT=PACKAGE" && has noTrust.stdout "record the package helper. That package can be \
+          the author's own code: check where its files come from" &&
+          !has noTrust.stdout "--trust Helper=helper" &&
           !has noTrust.stdout "established for", noTrust),
       ("audit: with --trust, the library is taken as given and named",
         trusted.exitCode == 0 && has trusted.stdout "trusted without a kernel check: Helper \
@@ -237,5 +322,62 @@ def selfCheckChecks : IO (Array (String × Bool)) := do
   return #[("audit: a run with the project's own copy of PILean establishes nothing and is refused \
       without --self-check", ok1),
     ("audit: with --self-check, a linked theorem that the kernel never checked is refused", ok2)]
+
+/-- The sandbox profile denies by default and allows no write, network, process or IPC operation;
+a path is quoted so that it cannot end its string; the first process escapes the confined process's
+control characters and keeps the audit's own lines; and a confined process that crashes gives a
+refusal. -/
+def confinementChecks : IO (Array (String × Bool)) := do
+  let profile := confinementProfile "/a/b/pilean-audit" #["/lib/lean", "/p\"q"]
+  let allows := (profile.splitOn "\n").filter (·.startsWith "(allow")
+  let kinds := allows.map fun l => ((l.drop 7).takeWhile (· != ' ')).toString
+  let crashed ← runConfined "/bin/sh" #["-c", "kill -SEGV $$"] 10
+  let plain ← runConfined "/bin/sh" #["-c", "exit 1"] 10
+  return #[
+    ("audit: the sandbox profile denies by default and allows only running the audit, reading and \
+      the number of processors",
+      (profile.startsWith "(version 1)\n(deny default)\n") &&
+        kinds.all
+          (["process-exec", "file-read*", "file-read-metadata", "sysctl-read"].contains ·) &&
+        !has profile "file-write" && !has profile "network" && !has profile "process-fork" &&
+        !has profile "mach" && !has profile "(allow default" &&
+        has profile "(allow process-exec (literal \"/a/b/pilean-audit\"))" &&
+        has profile "(subpath \"/p\\\"q\")" &&
+        has profile "(allow sysctl-read (sysctl-name \"hw.ncpu\"))"),
+    ("audit: the folders that hold an allowed path have their metadata readable, not their \
+      contents",
+      folderAncestors "/a/b/c" == #["/", "/a", "/a/b"] &&
+        has profile
+          "(allow file-read-metadata (literal \"/\") (literal \"/lib\") (literal \"/a\")"),
+    ("audit: the first process escapes the confined process's control characters and keeps the \
+      audit's own lines",
+      relayText "a\x1b[2Jb\u202Ec".toUTF8 == "a\\u{1b}[2Jb\\u{202e}c" &&
+        relayText "ok: A.b [linked] \\n “x”".toUTF8 == "ok: A.b [linked] \\n “x”" &&
+        relayText (ByteArray.mk #[0x61, 0xff, 0x1b]) == "a\\xff\\x1b"),
+    ("audit: a confined process that crashes gives a refusal (exit code 2); another exit code \
+      passes on", crashed == 2 && plain == 1)]
+
+/-- The command for auditing PILean's gallery, as `docs/TRUST.md` writes it in its section "The
+audit": the line that starts with `.lake/build/bin/pilean-audit --lib`. -/
+def galleryCommand : IO (Option (Array String)) := do
+  let doc ← IO.FS.readFile ("docs" / "TRUST.md")
+  let some line := (doc.splitOn "\n").find? (·.startsWith ".lake/build/bin/pilean-audit --lib")
+    | return none
+  return some ((line.splitOn " ").filter (!·.isEmpty)).toArray
+
+/-- The gallery's audit, run from the repository's root as `docs/TRUST.md` writes it: every figure
+that `pilean-build` renders is classified again, and every standing with a theorem is
+established. -/
+def galleryChecks : IO (Array (String × Bool)) := do
+  let some cmd ← galleryCommand | return #[("audit: docs/TRUST.md gives the gallery's command",
+    false)]
+  let o ← IO.Process.output { cmd := cmd[0]!, args := cmd.extract 1 cmd.size }
+  let figures := (o.stdout.splitOn "\n").filter (·.startsWith "PILeanTest.")
+  let established := (o.stdout.splitOn "\n").filter (·.startsWith "  established for ")
+  let ok := o.exitCode == 0 && has o.stdout "confinement checked inside the confined process" &&
+    figures.length == 47 && established.length == 36
+  unless ok do IO.eprintln s!"{cmd}: exit {o.exitCode}\n{o.stdout}{o.stderr}"
+  return #[(s!"audit: the gallery's command of docs/TRUST.md classifies its 47 figures again and \
+    establishes the 36 standings with a theorem ({" ".intercalate cmd.toList})", ok)]
 
 end PILeanTest.AuditChecks

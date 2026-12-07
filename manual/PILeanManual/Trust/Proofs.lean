@@ -385,25 +385,39 @@ yourself ({name}`PILean.Trust.auditMain`):
    `pilean-audit --identity` prints the identity of its sources and of its Lean.
 2. Get the project at its commit and build it in a sandbox or a container. The build runs the
    author's code. The audit needs the project's `.olean` files, and those of each package that it
-   requires except PILean.
+   requires except PILean. The sandbox protects your computer. It does not make the `.olean` files
+   safe: the author's code writes them, so it can write a crafted file.
 3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
    --project PROJECT --manifest PROJECT/figures/manifest.json`. Add `--lib DIR` for the `.olean`
    folder of a package that the project names by a path. Do not run `lake exe pilean-audit` in the
    project: that builds the project's copy of PILean, and the audit then says that it establishes
    nothing.
-4. Read the output. A line `ok: DECL [standing]` names a figure whose standing the audit
-   established. It shows each theorem's statement as the audit prints it, its axioms, and what the
-   audit does not check. Each other line is a difference. The exit code is 0 when nothing differs, 1
-   when something differs, and 2 when the audit refuses to run.
+4. Read the output. The line `confined:` tells how the audit reads the files. A line
+   `ok: DECL [standing]` names a figure whose standing the audit established. It shows each
+   theorem's statement as the audit prints it, its axioms, and what the audit does not check. Each
+   other line is a difference. The exit code is 0 when nothing differs, 1 when something differs,
+   and 2 when the audit refuses to run.
 5. Compare the statement that the audit prints with the statement on the page. The audit does not
    yet check the pictures, the pages, or the statements that the pages show.
+
+The audit reads the `.olean` files in a second process. Lean does not check the structure of an
+`.olean` file, so a crafted file can crash this process or take control of it. On macOS, the
+system sandbox prevents this process from writing files, connecting to a network and starting
+processes. It can read only Lean's library folder, the audit's PILean folder and the folders that
+you give. Before it reads a file of the project, the process tries each of these operations. It
+continues only when the sandbox prevents all of them. A crafted file that takes control of the
+process can still make it print a false result, also a false `ok`. On other systems the audit
+refuses to run, unless you add `--unconfined`. Then the audit has no sandbox, and it says so on each
+run ({name}`PILean.Trust.confinementProfile`, {name}`PILean.Trust.confinementProbes`).
 
 The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
 its own build. It runs none of the project's code: no initializer, no extension, no macro and no
 delaborator of the project. It classifies each figure again. Then it sends everything that the
 standing rests on to the kernel again, also the lemmas of other packages, and collects the axioms
 again. A library that the author chose to trust is taken as given only when you add `--trust
-Mathlib=mathlib`. A crafted `.olean` file can make the audit fail; run it in a sandbox.
+Mathlib=mathlib`. The audit does not give you this flag filled in. The package name comes from the
+author's files, and the package can be the author's own code. Make sure where its files come from
+before you trust it. The audit also shows each axiom that a theorem gets through a trusted library.
 
 The instance that draws the figure must be the same where the link is made and where the table of
 figures is made (`figures%`, `site_figures%`). A scoped, local or other instance at the table makes

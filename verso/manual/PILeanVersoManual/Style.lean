@@ -233,7 +233,7 @@ def pageCss : String := r##"
   font-style: italic;
 }
 .pilean-standing-words, .pilean-standing-trusted { font-weight: 600; }
-.pilean-standing-lead { font-weight: normal; }
+.pilean-standing-lead { font-weight: 600; }
 .pilean-establish-steps { max-width: 44rem; padding-left: 1.2rem; }
 .pilean-standing-scope, .pilean-page-note, .pilean-page-via, .pilean-page-axioms,
 .pilean-page-cut { color: var(--pilean-muted); font-size: 0.92em; max-width: 44rem; }

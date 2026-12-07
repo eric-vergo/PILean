@@ -214,6 +214,12 @@ def establishSteps : Array String := #[
   "Get this project at its commit and build it in a sandbox. The build runs the author's code.",
   "Run pilean-audit from your PILean on the project's .olean folders. It runs none of the \
     project's code.",
+  "The audit reads the .olean files in a second process. On macOS, the system sandbox prevents \
+    that process from writing files, connecting to a network and starting processes. On other \
+    systems the audit runs only with --unconfined, without this protection. A crafted .olean file \
+    can still take control of that process, and then its lines “ok” can be false. Building the \
+    project yourself does not prevent this: the build runs the author's code, and that code can \
+    write any .olean file.",
   "Each line “ok” names a label that the audit established. Read each difference and each \
     library that it takes as given.",
   "The audit does not yet check the picture, this page, or the statement that this page shows. \
@@ -309,8 +315,9 @@ def Standing.checkedText (s : Standing) (t : String) (named : Bool := false) : S
 site checks: `linked`, `partial`, `conditional`, `unchecked`, `illustration` and
 `refusedIllustration` (the labels), `lead` (`claimLead`), `linkedChecked`, `linkedCheckedNamed`,
 `partialChecked` and `conditionalChecked` (the texts with `{T}` for the theorem), `trusted` (with
-`{L}` for the libraries), `claimLimit` (`claimLimitText`), `establish` (`establishTitle`) and
-`checker` (`checkerText`, with `{C}` for the identity). -/
+`{L}` for the libraries), `claimLimit` (`claimLimitText`), `establish` (`establishTitle`),
+`establishSteps` (`establishSteps`, an array) and `checker` (`checkerText`, with `{C}` for the
+identity). -/
 def standingWordsJson : String :=
   let q := fun (v : String) => "\"" ++ v ++ "\""
   "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"partial\":{q partialLabel}",
@@ -324,6 +331,7 @@ def standingWordsJson : String :=
     s!"\"conditionalChecked\":{q (conditionalCheckedText "{T}")}",
     s!"\"lead\":{q claimLead}", s!"\"claimLimit\":{q claimLimitText}",
     s!"\"establish\":{q establishTitle}",
+    s!"\"establishSteps\":[{",".intercalate (establishSteps.map q).toList}]",
     s!"\"checker\":{q (checkerText "{C}")}"] ++ "}\n"
 
 /-- A picture that a web page can put inline (as an `svg` element) instead of a file. It has its

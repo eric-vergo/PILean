@@ -65,10 +65,10 @@ lean_exe «pilean-compositor-bench» where
   root := `PILeanTest.CompositorBench
 
 /-- The test driver: `lake test` runs it from the repository root. It runs the tools, so they are
-built first, and the audit's test reads `PILeanTest.TrustSkipKernel`, which no test module imports,
-so its `.olean` file is built first too. -/
+built first, and the audit's tests read `PILeanTest.TrustSkipKernel` and `PILeanTest.Build`, which
+no test module imports, so their `.olean` files are built first too. -/
 @[test_driver]
 lean_exe «pilean-test» where
   root := `PILeanTest.Main
   needs := #[«pilean-probe», «pilean-info», «pilean-verify», «pilean-audit»,
-    `+PILeanTest.TrustSkipKernel:olean]
+    `+PILeanTest.TrustSkipKernel:olean, `+PILeanTest.Build:olean]

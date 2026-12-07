@@ -5,13 +5,15 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Trust.Attr
 import PILean.Trust.Verify
 import PILean.Trust.AuditReplay
+import Std.Internal.UV.TCP
 
 /-!
 # `pilean-audit`: the standings of a build, established again from its `.olean` files
 
 ```
 pilean-audit (--project DIR | --lib DIR)... [--module M]... [--manifest FILE]
-  [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--self-check]
+  [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--wall SECONDS]
+  [--self-check] [--unconfined]
 pilean-audit --identity
 ```
 
@@ -43,15 +45,28 @@ It does not draw any figure and does not read any page: it does not check the pi
 statements and labels that a page shows. It prints each theorem's statement raw, as the audit
 prints it, for a reader to compare with the page.
 
-The `.olean` files are read into memory as Lean reads them, and Lean does not check that such a
-file is well formed. A crafted file can make the audit fail or behave in a way that this design
-does not control: run the audit in a sandbox too.
+**Confinement.** The `.olean` files are read into memory as Lean reads them, and Lean does not
+check that such a file is well formed: a crafted file can make the process that reads it crash, or
+take control of it. So the program that the reader starts reads no file of the project. It starts
+itself again as a second process under the macOS sandbox (`/usr/bin/sandbox-exec`, with the profile
+`confinementProfile`), and that process does all the work above. The profile denies everything
+except reading Lean's library folder, the audit's PILean folder and the folders on the command
+line: no file can be written, no network connection made and no process started. Before it reads a
+file of the project, the second process tries to write a file, to connect to `127.0.0.1`, to start
+a process and to read a file outside those folders (`confinementProbes`), and it refuses to go on
+unless the sandbox refuses all of them. The first process only reads the command line, starts the
+second, prints its output with every control character escaped, passes on its exit code, and stops
+it at the bound `--wall`. A crafted file that takes control of the second process can still make it
+print any result, a false "ok" included, or crash it. On a system without that sandbox the audit
+refuses to run unless `--unconfined` is given, and then it says on every run that a crafted file
+can take control of the process.
 
 ## Main definitions
 
 * `AuditBuild`, `AuditArgs`, `parseAuditArgs`
 * `auditModuleFiles`, `auditExtensions`, `finalizeAuditExtensions`
 * `auditFigures`, `auditDifferences`
+* `confinementProfile`, `confinementProbes`, `runConfined`
 * `auditMain`: the command line
 -/
 
@@ -91,16 +106,23 @@ structure AuditArgs where
   timeout : Nat := 600
   /-- The bound on the heartbeats of each classification, in thousands. -/
   heartbeats : Nat := 4000000
+  /-- The bound on the whole run, in seconds, that the first process enforces on the confined
+  one. -/
+  wall : Nat := 3600
   /-- True if the run checks the project with the project's own copy of PILean. -/
   selfCheck : Bool := false
   /-- True if the run only prints the identity. -/
   identity : Bool := false
+  /-- True if the auditor asks to read the files in this process, without confinement. -/
+  unconfined : Bool := false
+  /-- True in the confined process that the first process starts (`--confined`). -/
+  confined : Bool := false
 
 /-- The usage line. -/
 def auditUsage : String :=
   "usage: pilean-audit (--project DIR | --lib DIR)... [--module M]... [--manifest FILE] \
-    [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--self-check]\n       \
-    pilean-audit --identity"
+    [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--wall SECONDS] \
+    [--self-check] [--unconfined]\n       pilean-audit --identity"
 
 /-- The command line read, or the reason that it is wrong. -/
 def parseAuditArgs : List String → AuditArgs → Except String AuditArgs
@@ -123,9 +145,25 @@ def parseAuditArgs : List String → AuditArgs → Except String AuditArgs
     | some k => if k == 0 then .error "--heartbeats: give a number above 0"
       else parseAuditArgs rest { a with heartbeats := k }
     | none => .error s!"--heartbeats {n}: not a number"
+  | "--wall" :: n :: rest, a => match n.toNat? with
+    | some k => if k == 0 then .error "--wall: give a number of seconds above 0"
+      else parseAuditArgs rest { a with wall := k }
+    | none => .error s!"--wall {n}: not a number"
   | "--self-check" :: rest, a => parseAuditArgs rest { a with selfCheck := true }
   | "--identity" :: rest, a => parseAuditArgs rest { a with identity := true }
+  | "--unconfined" :: rest, a => parseAuditArgs rest { a with unconfined := true }
+  | "--confined" :: rest, a => parseAuditArgs rest { a with confined := true }
   | x :: _, _ => .error s!"unknown argument {x}"
+
+/-- The arguments of the confined process for the command line `a`: the same folders, modules,
+manifest, roots and bounds, after `--confined`. -/
+def confinedArgv (a : AuditArgs) : Array String :=
+  #["--confined"] ++ a.libs.flatMap (#["--lib", ·]) ++ a.projects.flatMap (#["--project", ·]) ++
+    a.modules.flatMap (#["--module", ·.toString (escape := false)]) ++
+    (a.manifest?.map (#["--manifest", ·])).getD #[] ++
+    a.trust.flatMap (fun (r, p) => #["--trust", s!"{r}={p}"]) ++
+    #["--timeout", toString a.timeout, "--heartbeats", toString a.heartbeats] ++
+    (if a.selfCheck then #["--self-check"] else #[])
 
 /-! ### The files the modules are read from -/
 
@@ -519,31 +557,211 @@ def refuseNow (msg : String) : IO UInt32 := do
   (← IO.getStdout).flush
   IO.Process.exit 2
 
+/-! ### Confinement -/
+
+/-- The program that runs a command under a sandbox profile on macOS. -/
+def sandboxExec : System.FilePath := "/usr/bin/sandbox-exec"
+
+/-- The text `s` as a string of the sandbox profile language: in double quotes, with each backslash
+and double quote escaped. -/
+def sbplString (s : String) : String :=
+  "\"" ++ (s.replace "\\" "\\\\").replace "\"" "\\\"" ++ "\""
+
+/-- The folders that hold the absolute path `p`, from `/` down to its parent. -/
+def folderAncestors (p : String) : Array String := Id.run do
+  let cs := (p.splitOn "/").filter (!·.isEmpty)
+  let mut out := #["/"]
+  let mut acc := ""
+  for c in cs.dropLast do
+    acc := acc ++ "/" ++ c
+    out := out.push acc
+  return out
+
+/-- True if the absolute path `p` is the folder `dir` or inside it. -/
+def isInside (dir p : String) : Bool :=
+  dir == "/" || p == dir || p.startsWith (dir ++ "/")
+
+/-- The folders that the confined process may read for the command line `a` (its paths resolved):
+Lean's library folder and PILean's folder of the program built as `build`, each folder of `--lib`
+and `--project`, and the folder of the manifest. -/
+def confinedReads (build : AuditBuild) (a : AuditArgs) : Array String :=
+  #[build.toolchainDir, build.pileanDir] ++ a.libs ++ a.projects ++
+    (a.manifest?.bind fun m => (System.FilePath.mk m).parent.map (·.toString)).toArray
+
+/-- The sandbox profile under which the confined process runs the program `exe` (an absolute path
+without symbolic links) and reads the folders `reads`. Everything is denied except:
+
+* running `exe` itself, which `sandbox-exec` does once the profile is in force;
+* reading `exe`, the folder `/`, `/dev/urandom` and the number of processors (`hw.ncpu`), which
+  Lean's runtime needs to start;
+* reading the folders `reads` and everything in them;
+* reading the metadata, not the contents, of the folders that hold `exe` and `reads`, which
+  resolving a path needs.
+
+So the process writes no file, makes no network connection and starts no process (the sandbox
+denies `fork`); its output goes only to the pipes that it was started with. -/
+def confinementProfile (exe : String) (reads : Array String) : String :=
+  let lit := fun (s : String) => s!"(literal {sbplString s})"
+  let sub := fun (s : String) => s!"(subpath {sbplString s})"
+  let metas := (reads.push exe).foldl (init := #[]) fun acc r =>
+    acc ++ (folderAncestors r).filter (!acc.contains ·)
+  "(version 1)\n(deny default)\n" ++
+    s!"(allow process-exec {lit exe})\n" ++
+    s!"(allow file-read* {lit exe} {lit "/"} {lit "/dev/urandom"})\n" ++
+    "(allow sysctl-read (sysctl-name \"hw.ncpu\"))\n" ++
+    (if reads.isEmpty then "" else
+      s!"(allow file-read* {" ".intercalate (reads.map sub).toList})\n") ++
+    s!"(allow file-read-metadata {" ".intercalate (metas.map lit).toList})\n"
+
+/-- True if `e` is the error that the sandbox gives for an operation that it denies: `EPERM`,
+"operation not permitted". -/
+def deniedBySandbox (e : IO.Error) : Bool :=
+  e matches .permissionDenied _ 1 _
+
+/-- The result of one probe of the confinement: none when the sandbox denied the operation,
+otherwise what happened. -/
+def probeOutcome (what : String) (act : IO Unit) : IO (Option String) := do
+  try
+    act
+    return some s!"{what} succeeded"
+  catch e =>
+    if deniedBySandbox e then return none
+    return some s!"{what} failed, but not as the sandbox denies it: {e}"
+
+/-- The operations that the confined process tries before it reads a file of the project, each with
+the result of `probeOutcome`. Each must be denied by the sandbox:
+
+* writing the file `pilean-audit-probe-PID` in the folder of the variable `TMPDIR` (or `/tmp`); a
+  file that was written is removed;
+* binding a TCP socket to `127.0.0.1`, and connecting to `127.0.0.1` on the port of the variable
+  `PILEAN_AUDIT_PROBE_PORT` (or 9);
+* starting `/usr/bin/touch` on the file `pilean-audit-probe-PID-started` in the same folder;
+* reading the first of `/private/etc/hosts` and `/usr/bin/true` that is outside the folders
+  `reads`. -/
+def confinementProbes (reads : Array String) : IO (Array (String × Option String)) := do
+  let pid ← IO.Process.getPID
+  let tmp : System.FilePath := (← IO.getEnv "TMPDIR").getD "/tmp"
+  let file := tmp / s!"pilean-audit-probe-{pid}"
+  let started := tmp / s!"pilean-audit-probe-{pid}-started"
+  let port := ((← IO.getEnv "PILEAN_AUDIT_PROBE_PORT").bind (·.toNat?)).getD 9
+  let loopback := fun (p : Nat) =>
+    Std.Net.SocketAddress.v4 ⟨⟨#v[127, 0, 0, 1]⟩, p.toUInt16⟩
+  let target := (#["/private/etc/hosts", "/usr/bin/true"].find? fun p =>
+    !reads.any (isInside · p)).getD "/private/etc/hosts"
+  let write ← probeOutcome s!"writing {file}" do
+    IO.FS.writeFile file "pilean-audit probe\n"
+    try IO.FS.removeFile file catch _ => pure ()
+  let bind ← probeOutcome "binding a socket to 127.0.0.1" do
+    (← Std.Internal.UV.TCP.Socket.new).bind (loopback 0)
+  let connect ← probeOutcome s!"connecting to 127.0.0.1:{port}" do
+    let p ← (← Std.Internal.UV.TCP.Socket.new).connect (loopback port)
+    match ← withinSeconds 10 (IO.wait p.result?) with
+    | some (.ok (some (.error e))) => throw e
+    | _ => pure ()
+  let spawn ← probeOutcome "starting /usr/bin/touch" do
+    let c ← IO.Process.spawn { cmd := "/usr/bin/touch", args := #[started.toString] }
+    let _ ← c.wait
+    try IO.FS.removeFile started catch _ => pure ()
+  let read ← probeOutcome s!"reading {target}" do
+    let _ ← IO.FS.readBinFile target
+  return #[(s!"writing {file}", write), ("binding a socket to 127.0.0.1", bind),
+    (s!"connecting to 127.0.0.1:{port}", connect), ("starting /usr/bin/touch", spawn),
+    (s!"reading {target}", read)]
+
+/-- The line `b` of the confined process's output as the first process prints it: valid UTF-8 with
+each `unsafeChar` written as `\u{..}`, or, for bytes that are not valid UTF-8, each byte that is
+not a printable ASCII character written as `\x..`. The audit's own lines have no `unsafeChar`
+(`escapeControl`), so they pass unchanged. -/
+def relayText (b : ByteArray) : String :=
+  match String.fromUTF8? b with
+  | some s => s.foldl (init := "") fun out c =>
+    if unsafeChar c then out ++ "\\u{" ++ String.ofList (Nat.toDigits 16 c.val.toNat) ++ "}"
+    else out.push c
+  | none => b.foldl (init := "") fun out x =>
+    if 0x20 ≤ x && x < 0x7F then out.push (Char.ofNat x.toNat)
+    else out ++ "\\x" ++ String.ofList (Nat.toDigits 16 x.toNat)
+
+/-- Prints the output of the handle `h` to `out` line by line (`relayText`) until it ends. A line
+longer than 1 MiB is printed in parts. -/
+partial def relayLines (h : IO.FS.Handle) (out : IO.FS.Stream) : IO Unit := do
+  let rec go (pending : ByteArray) : IO Unit := do
+    let chunk ← h.read 65536
+    if chunk.isEmpty then
+      unless pending.isEmpty do out.putStrLn (relayText pending)
+      out.flush
+      return
+    let buf := pending ++ chunk
+    let mut start := 0
+    for i in [pending.size:buf.size] do
+      if buf[i]! == 10 then
+        out.putStrLn (relayText (buf.extract start i))
+        start := i + 1
+    out.flush
+    let rest := buf.extract start buf.size
+    if rest.size > 1024 * 1024 then
+      out.putStrLn (relayText rest)
+      go .empty
+    else go rest
+  go .empty
+
+/-- Runs `cmd` with `args` as the confined process: prints its output and its errors line by line
+(`relayLines`) and gives its exit code. An exit code other than 0, 1 and 2 (a crash) gives a
+refusal with the exit code 2. After `wall` seconds the process is killed (`SIGKILL`) and the result
+is a refusal. -/
+def runConfined (cmd : String) (args : Array String) (wall : Nat) : IO UInt32 := do
+  let child ← IO.Process.spawn { cmd, args, stdin := .null, stdout := .piped, stderr := .piped }
+  let so ← IO.getStdout
+  let se ← IO.getStderr
+  let tOut ← IO.asTask (relayLines child.stdout so) (prio := .dedicated)
+  let tErr ← IO.asTask (relayLines child.stderr se) (prio := .dedicated)
+  let deadline := (← IO.monoMsNow) + wall * 1000
+  repeat
+    if let some code ← child.tryWait then
+      let _ ← IO.wait tOut
+      let _ ← IO.wait tErr
+      if code ≤ 2 then return code
+      return ← refuse s!"the confined process of the audit ended with the exit code {code}: it \
+        crashed, which a crafted .olean file can cause. Nothing is established"
+    if (← IO.monoMsNow) ≥ deadline then
+      let k ← IO.Process.output { cmd := "/bin/kill", args := #["-KILL", toString child.pid] }
+      if k.exitCode != 0 then child.kill
+      let _ ← child.wait
+      let _ ← IO.wait tOut
+      let _ ← IO.wait tErr
+      return ← refuse s!"the audit took more than {wall} seconds (--wall); its confined process \
+        was stopped. Nothing is established"
+    IO.sleep 50
+  return 2
+
+/-- What the first process prints before it starts the confined process. -/
+def confinedText : String :=
+  "confined: the files of the project are read in a second process under the macOS sandbox \
+    (/usr/bin/sandbox-exec). It cannot write files, connect to a network or start processes, and \
+    it can read only Lean's library folder, this audit's PILean folder and the folders given. A \
+    crafted .olean file can still take control of that process. Then it can print any result, a \
+    false “ok” included."
+
+/-- What an unconfined run (`--unconfined`) prints first. -/
+def unconfinedText : String :=
+  "unconfined: this run reads the .olean files in this process, without a sandbox. A crafted \
+    .olean file can take control of the process. Then it can read and write your files, connect \
+    to a network, and print any result."
+
+/-- The paths of the command line `a` resolved (`IO.FS.realPath`) where they exist: the folders of
+`--lib` and `--project` and the manifest. A path that does not exist is kept as given; the audit
+refuses it later. -/
+def resolveAuditPaths (a : AuditArgs) : IO AuditArgs := do
+  let res := fun (p : String) => do
+    try pure (← IO.FS.realPath p).toString catch _ => pure p
+  return { a with
+    libs := ← a.libs.mapM res, projects := ← a.projects.mapM res,
+    manifest? := ← a.manifest?.mapM res }
+
 /-! ### The command line -/
 
-/-- The `main` of `pilean-audit`, for the program built as `build`. The output starts with the
-audit's identity, its Lean and where its PILean comes from. The exit code is 0 when every figure's
-standing is established and nothing differs, 1 when something differs or a standing is not
-established, and 2 on a refusal: a wrong command line, files that cannot be read as the audit
-requires, a run with the project's own copy of PILean without `--self-check`, or a bound that a
-classification or a kernel check went past. -/
-def auditMain (build : AuditBuild) (argv : List String) : IO UInt32 := do
-  let args ← match parseAuditArgs argv {} with
-    | .ok a => pure a
-    | .error e =>
-      IO.eprintln s!"pilean-audit: {e}\n{auditUsage}"
-      return 2
-  if args.identity then
-    IO.println build.identity
-    return 0
-  IO.println s!"pilean-audit, identity {build.identity} ({build.sources} source files and the \
-    version of Lean)"
-  IO.println s!"{build.lean}, library {build.toolchainDir}"
-  IO.println s!"PILean: the library built in {build.pileanDir}"
-  if args.libs.isEmpty && args.projects.isEmpty then
-    IO.eprintln s!"pilean-audit: give the project's folder (--project) or its .olean folders \
-      (--lib)\n{auditUsage}"
-    return 2
+/-- The audit itself, as the confined process (or an unconfined run) does it, for the command line
+`args` of the program built as `build`. -/
+def auditRun (build : AuditBuild) (args : AuditArgs) : IO UInt32 := do
   -- the toolchain and PILean that this program was built with
   let initOlean := System.FilePath.mk build.toolchainDir / "Init.olean"
   if let some why ← oleanHeaderProblem? initOlean then
@@ -653,10 +871,12 @@ def auditMain (build : AuditBuild) (argv : List String) : IO UInt32 := do
     let some d := env.header.moduleData[i]? | continue
     for imp in d.imports do
       unless baseSet.contains imp.module do
-        let pkg := (modulePackage? env imp.module).getD "PACKAGE"
+        let pkg := (modulePackage? env imp.module).getD "none"
         return ← refuse s!"--trust: the trusted module {m} imports {imp.module}, which is not of \
-          Lean, of PILean or of a trusted root. Leave out the --trust that needs it, or add \
-          --trust {imp.module.getRoot}={pkg}"
+          Lean, of PILean or of a trusted root. Leave out the --trust that needs it, or take \
+          {imp.module.getRoot} as given too with --trust ROOT=PACKAGE. Its modules record the \
+          package {pkg}, which can be the author's own code: check where its files come from \
+          before you take it as given"
   let baseImports := baseMods.map ({ module := · })
   let base ← try importModules (arts := files.arts) (loadExts := false) baseImports {}
     catch e => return ← refuse s!"the base of the kernel check cannot be imported: {e}"
@@ -693,9 +913,13 @@ def auditMain (build : AuditBuild) (argv : List String) : IO UInt32 := do
     if let some p := a.recordProblem then lines := lines.push p
     for t in a.trustedRoots do
       unless args.trust.any (·.1 == t) do
-        let pkg := ((n.find? (·.getRoot == t)).bind (modulePackage? env)).getD "PACKAGE"
+        let first := n.find? (·.getRoot == t)
+        let pkg := (first.bind (modulePackage? env)).getD "none"
+        let dir := (first.bind (files.dirs[·]?)).getD "no folder"
         lines := lines.push s!"the author chose to trust {t} for the theorems of {a.decl}. The \
-          audit takes {t} as given only when the auditor asks: --trust {t}={pkg}"
+          audit takes {t} as given only when you name it with --trust ROOT=PACKAGE. Its modules \
+          are read from {dir} and record the package {pkg}. That package can be the author's \
+          own code: check where its files come from before you take it as given"
     if a.theoremDecls.isEmpty then
       problems := problems.insert a.decl lines
       continue
@@ -795,5 +1019,66 @@ def auditMain (build : AuditBuild) (argv : List String) : IO UInt32 := do
         else
           bad := true
   return if bad || failed then 1 else 0
+
+/-- The `main` of `pilean-audit`, for the program built as `build`. The output starts with the
+audit's identity, its Lean and where its PILean comes from, then says how the run is confined. The
+first process starts the confined one (`runConfined`, `confinementProfile`), which tries the
+operations of `confinementProbes` and refuses unless the sandbox denies each one, then runs
+`auditRun`. On a system without `/usr/bin/sandbox-exec` the audit refuses unless `--unconfined` is
+given. The exit code is 0 when every figure's standing is established and nothing differs, 1 when
+something differs or a standing is not established, and 2 on a refusal: a wrong command line, a
+process that is not confined, files that cannot be read as the audit requires, a run with the
+project's own copy of PILean without `--self-check`, a bound that a classification, a kernel check
+or the whole run went past, or a confined process that crashed. -/
+def auditMain (build : AuditBuild) (argv : List String) : IO UInt32 := do
+  let args ← match parseAuditArgs argv {} with
+    | .ok a => pure a
+    | .error e =>
+      IO.eprintln s!"pilean-audit: {e}\n{auditUsage}"
+      return 2
+  if args.identity then
+    IO.println build.identity
+    return 0
+  if args.confined then
+    let probes ← confinementProbes (confinedReads build args)
+    let open_ := probes.filterMap (·.2)
+    unless open_.isEmpty do
+      return ← refuse s!"this process is not confined: {"; ".intercalate open_.toList}. The \
+        audit reads no file of the project outside the sandbox"
+    IO.println s!"confinement checked inside the confined process: the sandbox denied \
+      {", ".intercalate (probes.map (·.1)).toList}"
+    return ← auditRun build args
+  IO.println s!"pilean-audit, identity {build.identity} ({build.sources} source files and the \
+    version of Lean)"
+  IO.println s!"{build.lean}, library {build.toolchainDir}"
+  IO.println s!"PILean: the library built in {build.pileanDir}"
+  if args.libs.isEmpty && args.projects.isEmpty then
+    IO.eprintln s!"pilean-audit: give the project's folder (--project) or its .olean folders \
+      (--lib)\n{auditUsage}"
+    return 2
+  if args.unconfined then
+    IO.println unconfinedText
+    return ← auditRun build args
+  unless System.Platform.isOSX && (← sandboxExec.pathExists) do
+    return ← refuse s!"this system has no sandbox that pilean-audit can use ({sandboxExec} on \
+      macOS). A crafted .olean file can take control of an audit that is not confined. To run it \
+      without confinement, for example inside a sandbox of your own, give --unconfined"
+  let args ← resolveAuditPaths args
+  for d in args.libs do
+    unless ← System.FilePath.isDir d do return ← refuse s!"--lib {d}: no such folder"
+  for d in args.projects do
+    unless ← System.FilePath.isDir d do return ← refuse s!"--project {d}: no such folder"
+  if let some m := args.manifest? then
+    unless (System.FilePath.mk m).isAbsolute do
+      return ← refuse s!"the manifest cannot be read: no such file {m}"
+  let exe := (← IO.FS.realPath (← IO.appPath)).toString
+  let paths := #[exe] ++ confinedReads build args
+  if let some p := paths.find? (·.any unsafeChar) then
+    return ← refuse s!"the path {escapeControl p} has a control character"
+  IO.println confinedText
+  (← IO.getStdout).flush
+  runConfined sandboxExec.toString
+    (#["-p", confinementProfile exe (confinedReads build args), exe] ++ confinedArgv args)
+    args.wall
 
 end PILean.Trust

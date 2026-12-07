@@ -29,8 +29,8 @@ element with `data-pilean-page`), and each page must agree with the manifest:
   `refused`, and none of the others. No page says "Tied to its object" or "proved by";
 * the label follows the lead `lead` ("Claimed by the build:"); a page of a figure with theorems
   says that the build claims the label (`claimLimit`), and every page has its section on how a
-  reader establishes the label (`establish`). No page asks to compare the checker with a published
-  value;
+  reader establishes the label (`establish`), with each of its steps (`establishSteps`, an array)
+  word for word. No page asks to compare the checker with a published value;
 * a figure whose files record a checker (`checker`) names it (`checker`, with the checker for
   `{C}`); the files of one figure record one checker;
 * every verdict of `pilean-verify` it shows is `ok`;
@@ -245,6 +245,9 @@ def main(site, words, figs=None):
             problems.append(f"{where}: does not say that the build claims the label")
         if words["establish"] not in text:
             problems.append(f"{where}: does not say how a reader establishes the label")
+        for step in words["establishSteps"]:
+            if step not in text:
+                problems.append(f"{where}: lacks the step {step!r} of establishing the label")
         if "Compare it with the value that is published" in text:
             problems.append(f"{where}: asks to compare the checker with a published value")
         checker = entries[0].get("checker")
@@ -329,7 +332,10 @@ if __name__ == "__main__":
         usage()
     with open(opts["--words"], encoding="utf-8") as f:
         words = json.load(f)
-    if not all(isinstance(words.get(k), str) and words[k] for k in WORD_KEYS):
+    steps = words.get("establishSteps")
+    if not all(isinstance(words.get(k), str) and words[k] for k in WORD_KEYS) or \
+            not isinstance(steps, list) or not steps or \
+            not all(isinstance(t, str) and t for t in steps):
         print("the words file lacks a label or a text")
         sys.exit(2)
     sys.exit(main(site, words, opts.get("--figures")))

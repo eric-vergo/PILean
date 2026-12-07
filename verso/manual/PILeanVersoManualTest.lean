@@ -311,6 +311,16 @@ def main (args : List String) : IO UInt32 := do
         hasWords trust (trustedLibrariesText #["L₁", "L₂"]))
       "the pages' labels and sentences on what a linked theorem covers are those of \
         docs/TRUST.md"
+    check (establishSteps.all (hasWords trust ·))
+      "each step of a page's section on establishing a label is in docs/TRUST.md, word for word"
+    let weight := fun (sel : String) =>
+      match ((cssRule pageCss sel).splitOn "font-weight:").drop 1 with
+      | rest :: _ => (rest.splitOn ";").headD "" |>.trimAscii.toString.toNat?
+      | [] => none
+    check (match weight ".pilean-standing-lead", weight ".pilean-standing-trusted" with
+        | some lead, some label => label ≥ 600 && lead ≥ label
+        | _, _ => false)
+      "the lead \"Claimed by the build:\" has at least the weight of the label that it precedes"
     check (pageSlug "ManualExample.trianglePlot" == "ManualExample.trianglePlot" &&
         pageSlug "a «b»" != pageSlug "a_b_" && (pageSlug "x/../<y>").all
           (fun c => c.isAlphanum || c == '.' || c == '_' || c == '-') &&

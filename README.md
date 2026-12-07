@@ -125,12 +125,17 @@ $ ~/PILean/.lake/build/bin/pilean-audit --project ~/project --module Quick \
 ```
 
 Build the project in a sandbox: its build runs its author's code. The audit runs none of it. It
+reads the project's `.olean` files in a second process. On macOS, the system sandbox prevents that
+process from writing files, connecting to a network and starting processes; on other systems the
+audit runs only with `--unconfined`, without this protection. A crafted `.olean` file can still take
+control of that process and make it print a false `ok`. Building the project yourself does not
+prevent this: the build runs the author's code, and that code can write any `.olean` file. The audit
 reads Lean's libraries and PILean's library only from its own build, classifies every figure again,
 sends every declaration that a standing rests on to the kernel again, and compares the result with
-the manifest and the files. It prints its identity first (`pilean-audit --identity`), then `ok`
-for each figure whose standing it established, with each theorem's statement as it prints it, and
-one line for each difference. It does not yet check the pictures, the pages, or the statements that
-the pages show ([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
+the manifest and the files. It prints its identity first (`pilean-audit --identity`), then `ok` for
+each figure whose standing it established, with each theorem's statement as it prints it, and one
+line for each difference. It does not yet check the pictures, the pages, or the statements that the
+pages show ([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
 
 The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
 continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.
