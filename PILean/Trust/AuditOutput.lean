@@ -30,6 +30,11 @@ field   := `"` ( printable ASCII other than `"` and `\` | escape )* `"`
 escape  := `\"` | `\\` | `\n` | `\r` | `\t` | `\u{` 1 to 6 lowercase hexadecimal digits `}`
 ```
 
+A line is at most `maxAuditLineBytes` bytes (4 MiB) without its line feed, and a run prints at most
+`maxAuditLines` lines and `maxAuditBytes` bytes. The emitter (`AuditOut` in
+`PILean.Trust.Audit`) holds every line to these bounds, and the fields and lists of a line are cut
+so that no line of the audit comes near the first (`Untrusted.maxShown`, `Untrusted.maxListed`).
+
 The last line is the summary (`AuditCounts.summary`), in the form
 
 ```
@@ -49,9 +54,23 @@ classified`, otherwise 0.
 * `AuditCounts`, `AuditCounts.exitCode`, `AuditCounts.summary`
 * `auditLineTag?`: the tag of a line that follows the grammar; `workLineTag?`: the tag of a line of
   the work, the only lines of the confined process that the first process prints
+* `maxAuditLineBytes`, `maxAuditLines`, `maxAuditBytes`: the bounds of the output
 -/
 
 namespace PILean.Trust
+
+/-! ### Bounds -/
+
+/-- The most bytes of a line of the audit's output, without its line feed: 4 MiB. A field is at most
+`Untrusted.maxShown` bytes and a note, a list at most `Untrusted.maxListed` fields, and no line has
+more than 34 fields, so a line of the audit is below 2.3 MB. -/
+def maxAuditLineBytes : Nat := 4 * 1024 * 1024
+
+/-- The most lines that a run of the audit prints. -/
+def maxAuditLines : Nat := 1000000
+
+/-- The most bytes that a run of the audit prints, line feeds included: 256 MiB. -/
+def maxAuditBytes : Nat := 256 * 1024 * 1024
 
 /-! ### Tags -/
 
@@ -87,8 +106,6 @@ inductive WorkTag where
   | probes
   /-- `folder` -/
   | folder
-  /-- `not read` -/
-  | notRead
   /-- `loaded` -/
   | loaded
   /-- `not audited` -/
@@ -157,7 +174,6 @@ def OwnTag.word : OwnTag → String
 def WorkTag.word : WorkTag → String
   | .probes => "probes"
   | .folder => "folder"
-  | .notRead => "not read"
   | .loaded => "loaded"
   | .notAudited => "not audited"
   | .notRun => "not run"
@@ -187,7 +203,7 @@ def OwnTag.all : List OwnTag :=
 
 /-- Every tag of the work. -/
 def WorkTag.all : List WorkTag :=
-  [.probes, .folder, .notRead, .loaded, .notAudited, .notRun, .trusted, .kernel, .figure,
+  [.probes, .folder, .loaded, .notAudited, .notRun, .trusted, .kernel, .figure,
     .notClassified, .notEstablished, .refusedLink, .established, .statement, .axioms,
     .trustedLibraries, .notChecked, .difference, .notRegistered, .notListed, .ok, .note, .refused,
     .summary]
@@ -262,7 +278,7 @@ def Probe.render : Probe → String
   | .spawn => "starting /usr/bin/touch"
   | .read t => s!"reading {t.quoted}"
 
-/-- Why the audit does not read an `.olean` file of the folders given. -/
+/-- Why the audit cannot read an `.olean` file of the folders given. -/
 inductive HeaderProblem where
   /-- The file cannot be read. -/
   | unreadable (file : Untrusted)
@@ -351,6 +367,8 @@ inductive Difference where
   | recordUnreadable (path message : Untrusted)
   /-- A file of the manifest is missing. -/
   | recordMissing (path : Untrusted)
+  /-- The manifest names a figure of the build that the audit could not classify. -/
+  | unclassified (path : Untrusted)
   /-- The manifest cannot be read as a manifest. -/
   | manifestInvalid (message : Untrusted)
   deriving Inhabited
@@ -366,7 +384,9 @@ def Difference.render : Difference → String
   | .refused s c a =>
     s!"{s.render} claims refused {c}, the audit gives {a}"
   | .recordUnreadable p m => s!"the record of {p.quoted} cannot be read: {m.quoted}"
-  | .recordMissing p => s!"the file {p.quoted} is missing"
+  | .recordMissing p => s!"the file {p.quoted} does not exist in the manifest's folder"
+  | .unclassified p => s!"the manifest's entry {p.quoted} names a figure of the build that the \
+      audit could not classify (the line “not classified” above)"
   | .manifestInvalid m => s!"the manifest is invalid: {m.quoted}"
 
 /-- The kind of folder on the command line. -/
@@ -460,6 +480,25 @@ def auditUsageText : String :=
     [--trust ROOT=PACKAGE]... [--timeout SECONDS] [--heartbeats N] [--wall SECONDS] \
     [--self-check] [--unconfined], or pilean-audit --identity"
 
+/-- An entry that the first process finds in a folder or among the files that it is about to give
+the confined process to read, and that it refuses (`grantProblem?` in `PILean.Trust.Audit`). -/
+inductive EntryProblem where
+  /-- A regular file with more than one name (hard link). -/
+  | hardLink (path : Untrusted) (links : Nat)
+  /-- An entry that is neither a regular file nor a folder: a symbolic link, a FIFO, a socket or a
+  device. -/
+  | notPlain (path : Untrusted)
+  deriving Inhabited
+
+/-- The problem, as the output says it. -/
+def EntryProblem.render : EntryProblem → String
+  | .hardLink p n => s!"the file {p.quoted} has {n} names (hard links). The project's build runs \
+      the author's code as you, and that code can give one of your private files a second name \
+      inside a build folder, where the confined process could read it. Build the project again so \
+      that each file has one name (for example without Lake's cache of build outputs)"
+  | .notPlain p => s!"{p.quoted} is a symbolic link, a FIFO, a socket or a device. The audit \
+      gives the confined process only folders of regular files and folders, and regular files"
+
 /-- Why the audit stops reading a folder of `.olean` files. -/
 inductive WalkProblem where
   /-- A folder cannot be read. -/
@@ -470,6 +509,8 @@ inductive WalkProblem where
   | deep (dir : Untrusted) (bound : Nat)
   /-- The folders have more entries than the bound. -/
   | many (dir : Untrusted) (bound : Nat)
+  /-- An entry that the audit does not read in a folder that it gives the confined process. -/
+  | odd (problem : EntryProblem)
   deriving Inhabited
 
 /-- The problem, as the output says it. -/
@@ -479,6 +520,7 @@ def WalkProblem.render : WalkProblem → String
       while the audit read its folder: {m.quoted}"
   | .deep d b => s!"the folder {d.quoted} has folders more than {b} levels deep"
   | .many d b => s!"the folder {d.quoted} and the folders below it have more than {b} entries"
+  | .odd p => p.render
 
 /-- What the confined process may read, as the first process gives it. -/
 inductive ReadGrant where
@@ -495,6 +537,47 @@ def ReadGrant.render : ReadGrant → String
   | .folder d => s!"the folder {d.quoted} and everything in it"
   | .file f => s!"the file {f.quoted}"
   | .listed n d => s!"{n} files that the manifest lists, each a regular file inside {d.quoted}"
+
+/-- Why the first process prints no line of the confined process (`childVerdict` in
+`PILean.Trust.Audit`). -/
+inductive ChildProblem where
+  /-- A line that does not follow the grammar with a tag of the work. -/
+  | notGrammar (start : Untrusted) (bytes : Nat)
+  /-- A line after the summary. -/
+  | afterSummary (start : Untrusted) (bytes : Nat)
+  /-- A line longer than `maxAuditLineBytes`. -/
+  | tooLong (start : Untrusted)
+  /-- More lines or bytes than the bounds of the output. -/
+  | tooMuch
+  /-- Bytes after the last line feed. -/
+  | unterminated (start : Untrusted)
+  /-- No summary. -/
+  | noSummary
+  /-- A summary that does not count the lines above it or does not give the exit code. -/
+  | summaryDiffers (summary : Untrusted)
+  deriving Inhabited
+
+/-- The most bytes of a line of the confined process that a refusal quotes. -/
+def childShownBytes : Nat := 1024
+
+/-- The start of a line that a refusal quotes, as the output says it. -/
+def startText (start : Untrusted) (bytes : Nat) : String :=
+  if bytes > childShownBytes then s!"{start.quoted} (its first {childShownBytes} of {bytes} bytes)"
+  else start.quoted
+
+/-- The problem, as the output says it. -/
+def ChildProblem.render : ChildProblem → String
+  | .notGrammar l n => s!"the confined process printed a line that is not of the audit's grammar: \
+      {startText l n}"
+  | .afterSummary l n => s!"the confined process printed a line after its summary: {startText l n}"
+  | .tooLong l => s!"the confined process printed a line longer than {maxAuditLineBytes} bytes, which \
+      the audit never prints: its first {childShownBytes} bytes are {l.quoted}"
+  | .tooMuch => s!"the confined process printed more than {maxAuditLines} lines or \
+      {maxAuditBytes} bytes, which the audit never prints"
+  | .unterminated l => s!"the output of the confined process ended inside a line: {l.quoted}"
+  | .noSummary => "the confined process ended without a summary"
+  | .summaryDiffers c => s!"the confined process's summary {c.quoted} does not count the lines that \
+      it printed or does not give its exit code"
 
 /-- Why the audit stops without establishing anything. -/
 inductive Refusal where
@@ -563,11 +646,7 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | wall (secs : Nat)
   /-- See `Refusal.render`. -/
-  | garbled (line : Untrusted)
-  /-- See `Refusal.render`. -/
-  | summaryDiffers (child : Untrusted)
-  /-- See `Refusal.render`. -/
-  | noSummary
+  | childOutput (problem : ChildProblem)
   /-- See `Refusal.render`. -/
   | usage (problem : ArgProblem)
   /-- See `Refusal.render`. -/
@@ -581,9 +660,23 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | manifestNotRegular (path : Untrusted)
   /-- See `Refusal.render`. -/
-  | childStderr (text : Untrusted)
+  | childStderr (text : Untrusted) (code : Nat)
   /-- See `Refusal.render`. -/
   | environmentUnreadable (message : Untrusted)
+  /-- See `Refusal.render`. -/
+  | unreadModule (why : HeaderProblem)
+  /-- See `Refusal.render`. -/
+  | mixedFolder (dir pileanMod other : Untrusted)
+  /-- See `Refusal.render`. -/
+  | notFolder (path : Untrusted)
+  /-- See `Refusal.render`. -/
+  | entry (problem : EntryProblem)
+  /-- See `Refusal.render`. -/
+  | outputBound
+  /-- See `Refusal.render`. -/
+  | sourcesDiffer (root computed : Untrusted)
+  /-- See `Refusal.render`. -/
+  | sourcesUnreadable (root message : Untrusted)
   deriving Inhabited
 
 /-- The reason, as the output says it. -/
@@ -614,7 +707,8 @@ def Refusal.render : Refusal → String
     s!"the folders {Untrusted.list fs} belong to the package or workspace of {h.quoted}. A reader \
       runs pilean-audit from a PILean that they got themselves. The project's own checks pass \
       --self-check"
-  | .noModule => "no module to import: the folders given hold no .olean file"
+  | .noModule => "no module to import: the folders given hold no .olean file other than those of \
+      Lean's and PILean's libraries"
   | .noFolder => "give the project's folder (--project) or its .olean folders (--lib)"
   | .cannotImport m => s!"the modules cannot be imported: {m.quoted}"
   | .missingExtensions ns => s!"this program does not register the extensions {Untrusted.list ns}"
@@ -668,13 +762,9 @@ def Refusal.render : Refusal → String
   | .wall s =>
     s!"the audit took more than {s} seconds (--wall); its confined process was stopped. Nothing \
       is established"
-  | .garbled l =>
-    s!"the confined process printed a line that is not of the audit's grammar: {l.quoted}. \
-      Nothing is established"
-  | .summaryDiffers c =>
-    s!"the confined process's summary {c.quoted} does not count the lines that it printed. \
-      Nothing is established"
-  | .noSummary => "the confined process ended without a summary. Nothing is established"
+  | .childOutput p =>
+    s!"{p.render}. The first process printed no line of the confined process. Nothing is \
+      established"
   | .usage p => s!"{p.render}. The command line is: {auditUsageText}"
   | .systemError m =>
     s!"the audit stopped on an error of the system: {m.quoted}. Nothing is established"
@@ -693,11 +783,32 @@ def Refusal.render : Refusal → String
   | .manifestNotRegular p =>
     s!"the manifest {p.quoted} is not a regular file: it is a symbolic link or another kind of \
       entry. Give the manifest that pilean-build wrote"
-  | .childStderr t =>
-    s!"the confined process wrote to its standard error, which it does only when it fails outside \
-      the audit's own code: {t.quoted}. Nothing is established"
+  | .childStderr t c =>
+    s!"the confined process wrote to its standard error, which the audit's own code never does, \
+      and ended with the exit code {c}: {t.quoted}. The first process printed no line of the \
+      confined process. Nothing is established"
   | .environmentUnreadable m =>
     s!"the audit cannot read the environment that it was started with: {m.quoted}"
+  | .unreadModule why =>
+    s!"{why.render}. A folder that you give is read whole: a file in it that the audit cannot \
+      read means that it cannot audit the project. Nothing is established"
+  | .mixedFolder d p o =>
+    s!"the folder {d.quoted} holds the module {p.quoted} of PILean's library and the module \
+      {o.quoted} of another library. The audit reads PILean's library only from its own build, and \
+      leaves out a folder only when it holds PILean's modules alone (the project's copy of PILean). \
+      Nothing is established"
+  | .notFolder p =>
+    s!"the build folder {p.quoted} exists but is not a folder. Nothing is established"
+  | .entry p => s!"{p.render}. Nothing is established"
+  | .outputBound =>
+    s!"a line of the audit would pass the bounds of its output ({maxAuditLineBytes} bytes a line, \
+      {maxAuditLines} lines, {maxAuditBytes} bytes). Nothing is established"
+  | .sourcesDiffer r c =>
+    s!"the source files in {r.quoted} have the identity {c.quoted}, not the identity that this \
+      program was built from: the checkout changed after the build. Build pilean-audit again"
+  | .sourcesUnreadable r m =>
+    s!"the source files of this program in {r.quoted} cannot be read, so its identity cannot be \
+      checked against them: {m.quoted}. Build pilean-audit again in a checkout of PILean"
 
 /-! ### Lines -/
 
@@ -715,7 +826,7 @@ inductive AuditLine where
   | selfCheckGiven
   /-- A self-check, said again before the summary. -/
   | selfCheckEnd
-  /-- A folder of a project that holds the project's copy of PILean, left out. -/
+  /-- A folder of a project that holds modules of PILean's library and no other, left out. -/
   | notUsed (dir : Untrusted)
   /-- What the confined process may read. -/
   | reads (grant : ReadGrant)
@@ -729,10 +840,6 @@ inductive AuditLine where
   | probes (denied : Array Probe)
   /-- A folder that the modules are read from. -/
   | folder (dir : Untrusted)
-  /-- A file that is not read. -/
-  | notRead (why : HeaderProblem)
-  /-- The number of other files that are not read. -/
-  | notReadMore (n : Nat)
   /-- The modules loaded, by where they come from. -/
   | loaded (total toolchain pilean folders : Nat)
   /-- The modules of the folders given that were not imported (`--module`), with some of them. -/
@@ -779,9 +886,10 @@ inductive AuditLine where
 def confinedText : String :=
   "the files of the project are read in a second process under the macOS sandbox \
     (/usr/bin/sandbox-exec). It cannot write files, connect to a network or start processes. It \
-    can read only what the lines “reads” above name, and the names of the folders that hold \
-    them. A crafted .olean file can still take control of that process. Then it can print any \
-    line of the audit's work, a false “ok” included."
+    can read only what the lines “reads” above name, its own program, the list of names in the \
+    folder /, /dev/urandom, and the metadata of the folders that hold them. A crafted .olean file \
+    can still take control of that process. Then it can print any line of the audit's work, a \
+    false “ok” included."
 
 /-- What an unconfined run (`--unconfined`) prints first. -/
 def unconfinedText : String :=
@@ -789,9 +897,10 @@ def unconfinedText : String :=
     take control of the process. Then it can read and write your files, connect to a network, and \
     print any result."
 
-/-- What a run without a refusal and without a figure prints before its summary. -/
+/-- What a run without a refusal and without a line `figure` prints before its summary. -/
 def nothingEstablishedText : String :=
-  "the audit found no figure in the modules that it imported, so this run establishes nothing"
+  "the audit classified no figure in the modules that it imported, so this run establishes \
+    nothing"
 
 /-- What a self-check given with `--self-check` says, after the first line and before the
 summary. -/
@@ -810,7 +919,7 @@ def selfCheckOwnText : String :=
 def notCheckedText : String := "the picture, the page, and the statement that a page shows"
 
 /-- The most module names that the line `not audited` shows. -/
-def notAuditedShown : Nat := 20
+def notAuditedShown : Nat := Untrusted.maxListed
 
 /-- The tag of the line. -/
 def AuditLine.tag : AuditLine → AuditTag
@@ -825,7 +934,6 @@ def AuditLine.tag : AuditLine → AuditTag
   | .nothingEstablished => .own .nothingEstablished
   | .probes .. => .work .probes
   | .folder .. => .work .folder
-  | .notRead .. | .notReadMore .. => .work .notRead
   | .loaded .. => .work .loaded
   | .notAudited .. => .work .notAudited
   | .notRun .. => .work .notRun
@@ -855,8 +963,8 @@ def AuditLine.body : AuditLine → String
   | .selfCheckOwn => selfCheckOwnText
   | .selfCheckGiven => selfCheckGivenText
   | .selfCheckEnd => selfCheckEndText
-  | .notUsed d => s!"{d.quoted}, which holds modules of PILean's library (the project's copy of \
-      PILean)"
+  | .notUsed d => s!"{d.quoted}, which holds modules of PILean's library and no other (the \
+      project's copy of PILean). The audit reads PILean's library from its own build"
   | .reads g => g.render
   | .confined => confinedText
   | .unconfined => unconfinedText
@@ -865,8 +973,6 @@ def AuditLine.body : AuditLine → String
     s!"checked inside the confined process: the sandbox denied \
       {", ".intercalate (ps.map (·.render)).toList}"
   | .folder d => d.quoted
-  | .notRead why => why.render
-  | .notReadMore n => s!"{n} more files whose header is not of this Lean"
   | .loaded t a b c => s!"{t} modules: {a} of Lean from its library folder, {b} of PILean from its \
       build, {c} from the folders given"
   | .notAudited n ms => s!"{n} modules of the folders given were not imported (--module), so the \
@@ -984,7 +1090,7 @@ def auditBodyOk (body : String) : Bool := Id.run do
   let mut i := 0
   for _ in [0:cs.size + 1] do
     if i ≥ cs.size then return true
-    let c := cs[i]!
+    let some c := cs[i]? | return true
     if c == '"' then
       match quotedFieldEnd? cs i with
       | some j => i := j
@@ -996,9 +1102,9 @@ def auditBodyOk (body : String) : Bool := Id.run do
 /-- The counts and the exit code of a summary line, if `s` has the summary's form exactly. -/
 def auditSummary? (s : String) : Option (AuditCounts × Nat) := do
   let parts := (s.splitOn " ").toArray
-  guard (parts.size == 14 && parts[0]! == "summary:")
-  let field := fun (k : Nat) (key : String) =>
-    parts[k]!.dropPrefix? (key ++ "=") |>.map (·.toString)
+  guard (parts.size == 14 && parts[0]? == some "summary:")
+  let field := fun (k : Nat) (key : String) => do
+    (← parts[k]?).dropPrefix? (key ++ "=") |>.map (·.toString)
   let nat := fun (k : Nat) (key : String) => do
     let w ← field k key
     let v ← w.toNat?

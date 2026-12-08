@@ -382,18 +382,25 @@ A label is established only by the audit that you run from a PILean and a Lean t
 yourself ({name}`PILean.Trust.auditMain`):
 
 1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
-   `pilean-audit --identity` prints the identity of its sources and of its Lean.
-2. Get the project at its commit and build it in a sandbox or a container. The build runs the
-   author's code. The audit needs the project's `.olean` files, and those of each package that it
-   requires except PILean. The sandbox protects your computer. It does not make the `.olean` files
-   safe: the author's code writes them, so it can write a crafted file.
+   `pilean-audit --identity` prints the identity of its sources and of its Lean. Lake builds the
+   program again when one of its source files changes. The program stops when the source files in
+   its checkout do not have its identity.
+2. Get the project at its commit and build it in a sandbox or a container that cannot read your
+   private files. The build runs the author's code as you. Without such a sandbox, that code can
+   read your files. It can also give one of your files a second name (a hard link) in a build
+   folder. The audit stops when it finds such a file. The audit needs the project's `.olean` files,
+   and those of each package that it requires except PILean. The sandbox does not make the
+   `.olean` files safe: the author's code writes them, so it can write a crafted file. Do not keep
+   the project in `~/Documents`, `~/Desktop`, `~/Downloads` or another private folder. The audit
+   does not read these folders. Move or clone the project to a different folder.
 3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
-   --project PROJECT --manifest PROJECT/figures/manifest.json | less -S`. Add `--lib DIR` for the
+   --project PROJECT --manifest PROJECT/figures/manifest.json > audit.txt`. Add `--lib DIR` for the
    `.olean` folder of a package that the project names by a path. Do not run `lake exe pilean-audit`
    in the project: that builds the project's copy of PILean, and the audit then says that it
-   establishes nothing. Read the output with line wrapping off, for example through `less -S`, or
-   with a script that reads it line by line. A terminal wraps a long line, and the part after the
-   wrap is not a line.
+   establishes nothing. Read the output with line wrapping off, for example with `less -S
+   audit.txt`, or with a script that reads it line by line. A terminal wraps a long line, and the
+   part after the wrap is not a line. Read the exit code in the last line (`exit=`). A pipe into a
+   pager does not show the exit code of the program.
 4. Start the program that you built directly, from a clean shell. Do not start it through Lake,
    elan, a script or a command of the project. Such a wrapper runs the author's code before the
    audit starts. It can load code into the first process of the audit, for example with the
@@ -405,23 +412,33 @@ yourself ({name}`PILean.Trust.auditMain`):
 5. Read the output. Each line starts with a word from a fixed set, such as `ok:`, `difference:` or
    `refused:`. Each name and each other text from the project is in double quotes. In the quotes,
    the audit writes each character that can start a line, end a line, or hide text as an escape,
-   for example `\n`. The audit writes only these lines, also when an error of the system stops it.
-   It writes nothing to the standard error. The lines `reads:` tell which folders and files the
-   second process can read. The line `confined:` tells how the audit reads the files. A line
-   `ok: "DECL" standing` names a figure whose standing the audit established. It shows each
-   theorem's statement as the audit prints it, its axioms, and what the audit does not check. A
-   line `not listed:` names a figure that the manifest does not list. A line `not audited:` names
-   the modules that the audit did not import, because you named other modules with `--module`.
-   The last line, `summary:`, counts the lines of each kind and gives the exit code. If the
-   summary says `self-check=yes`, or a line `nothing established:` is there, the run establishes
-   nothing. The exit code is 0 when nothing differs, 1 when something differs or the audit found
-   no figure, and 2 when the audit refuses to run.
-6. For each page, find the line `ok:` of its figure. The word after the name of the figure is the
-   label that the audit established. The labels from strongest to weakest are `linked`, `partial`,
-   `conditional` and `illustration`. If the word is weaker than the label on the page, or if no
-   line `ok:` names the figure, the audit does not establish the label on the page. The page is
-   then false. The line `ok: "X" illustration` tells that the audit found no theorem that is linked
-   to `X`.
+   for example `\n`. The audit's code writes only these lines, also when an error of the system
+   stops it. It writes nothing to the standard error. Only the Lean runtime and the system can
+   write there, with fixed words: for example on a stack overflow, when there is not sufficient
+   memory, or on a panic of the runtime. The lines `reads:` tell which folders and files the
+   second process can read. A line `not used:` names a build folder that holds only the modules of
+   PILean's library: the project's copy of PILean. The audit uses its own PILean. The line
+   `confined:` tells how the audit reads the files. A line `ok: "DECL" standing` names a figure
+   whose standing the audit established. It shows each theorem's statement as the audit prints
+   it, its axioms, and what the audit does not check. A line `not listed:` names a figure that the
+   manifest does not list. A line `not audited:` names the modules that the audit did not import,
+   because you named other modules with `--module`. The last line, `summary:`, counts the lines of
+   each kind and gives the exit code. If the exit code is 2, if the summary says `self-check=yes`,
+   or if a line `nothing established:` is there, the run establishes nothing. The exit code is 0
+   when nothing differs, 1 when something differs or the audit found no figure, and 2 when the
+   audit refuses to run. The audit refuses to run when it cannot read a file in a folder that you
+   give, when a folder has a symbolic link, a FIFO, a socket, a device or a file with more than one
+   name, and when a folder has modules of PILean's library and of another library.
+6. For each page, find the line `ok:` of its figure. The word after the name of the figure must be
+   the label on the page. The theorems that the page names must be the theorems on the line
+   `figure:` of the figure. If not, or if no line `ok:` names the figure, the audit does not
+   establish the label on the page. The labels are not in an order of strength: a partial theorem
+   can say little, and a conditional theorem can say much. Only the same word counts. The line
+   `ok: "X" illustration` tells that the audit found no theorem that is linked to `X`. To compare
+   names: a name that has only printable ASCII characters, such as `Fig.circle_spec`, is the same
+   in the quotes. The audit writes each other character as `\u{H}`, with `H` its code point in
+   lowercase hexadecimal. For example, it writes `Fig.«a b»` as `"Fig.\u{ab}a b\u{bb}"`. Each page
+   also shows the name of its figure as the audit writes it, under Provenance.
 7. Know what the kernel checks. The Lean kernel checks each proof and the axioms that it uses.
    PILean's own rules check the rest: that a statement has no hypothesis, that the type of each
    variable in front of it has an element, that the value is not built from the figure, and that
@@ -437,17 +454,23 @@ of the build, and the manifest and the files that it lists. The first process pr
 on a line `reads:` before it starts the second process. The `.olean` folders are each folder that
 you give with `--lib`, and the build folders of each project that you give with `--project`. A
 build folder that a symbolic link moves outside the project is not read, unless you give it with
-`--lib`. A manifest that is a symbolic link is not read. The audit does not read a folder that is
+`--lib`. A manifest that is a symbolic link is not read. Before the first process gives a folder
+to the second process, it examines each entry of the folder. It stops on a symbolic link, a FIFO,
+a socket, a device, or a file with more than one name. The audit does not read a folder that is
 too broad or private, such as `/`, a folder of the system, a home folder, a folder of another user,
 or `~/.ssh`, `~/Library`, `~/Documents`, `~/Desktop` and `~/Downloads`. Before it reads a file of
 the project, the second process tries each of the operations above. It continues only when the
 sandbox prevents all of them. A crafted file that takes control of the process can still make it
 print a false result, also a false `ok`. It cannot print the lines that only the first process
-prints, such as `reads:`. A process that no crafted file controls cannot print a false line,
-because no text of the project can make a line ({name}`PILean.Trust.AuditLine`,
-{name}`PILean.Trust.Untrusted`). On other systems the audit refuses to run, unless you add
-`--unconfined`. Then the audit has no sandbox, and it says so on each run
-({name}`PILean.Trust.confinementProfile`, {name}`PILean.Trust.confinementProbes`).
+prints, such as `reads:`. The first process reads all of the output of the second process before
+it prints a line of it. It prints the lines only when each line follows the grammar and is not
+longer than 4 MiB, and the last line is a summary that counts them. Otherwise it prints one
+refusal and no line of the second process. A process that no crafted file controls cannot print a
+false line, because each text of the project is in a quoted field of a line
+({name}`PILean.Trust.AuditLine`, {name}`PILean.Trust.Untrusted`, {name}`PILean.Trust.childVerdict`).
+On other systems the audit refuses to run, unless you add `--unconfined`. Then the audit has no
+sandbox, and it says so on each run ({name}`PILean.Trust.confinementProfile`,
+{name}`PILean.Trust.confinementProbes`).
 
 The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
 its own build. It runs none of the project's code: no initializer, no extension, no macro and no

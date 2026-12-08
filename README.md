@@ -121,35 +121,48 @@ $ git clone https://github.com/eric-vergo/PILean ~/PILean && cd ~/PILean && git 
 $ lake build pilean-audit
 $ cd ~/project && lake build Quick
 $ ~/PILean/.lake/build/bin/pilean-audit --project ~/project --module Quick \
-    --manifest ~/project/figures/manifest.json | less -S
+    --manifest ~/project/figures/manifest.json > audit.txt
+$ less -S audit.txt
 ```
 
-Build the project in a sandbox: its build runs its author's code. The audit runs none of it. It
-reads the project's `.olean` files in a second process. On macOS, the system sandbox prevents that
-process from writing files, connecting to a network and starting processes; on other systems the
-audit runs only with `--unconfined`, without this protection. A crafted `.olean` file can still take
-control of that process and make it print a false `ok`. Building the project yourself does not
-prevent this: the build runs the author's code, and that code can write any `.olean` file. The audit
-reads Lean's libraries and PILean's library only from its own build, classifies every figure again,
-sends every declaration that a standing rests on to the kernel again, and compares the result with
-the manifest and the files. It prints its identity first (`pilean-audit --identity`), the folders
-and files that its second process may read (`reads:`), then `ok:` for each figure whose standing it
-established, with each theorem's statement as it prints it, one line for each difference, and last a
-line `summary:` that counts the lines of each kind. Every name and every other text of the project,
-in a line of either process, is a quoted field, and nothing is written outside the audit's lines, an
-error of the system included. Read the output with line wrapping off (`less -S`) or with a script
-that reads it line by line: a terminal wraps a long line, and the part after the wrap is not a line.
-For each page, find the line `ok:` of its figure: the word after the name is the label that the
-audit established, and a page whose label is stronger (linked, then partial, then conditional, then
-illustration) is not established. A line `nothing established:`, or `self-check=yes` in the summary,
-means that the run establishes nothing. Start the program that you built directly, from a clean
-shell, not through Lake, elan or a script of the project: such a wrapper runs the author's code
-before the audit, and the audit refuses to start when it finds a variable whose name starts with
-`DYLD_`, or a variable of Lean, Lake or elan. The kernel checks each proof and its axioms; that a
-statement has no hypothesis, that each variable in front of it ranges over a type with an element,
-that the value is not built from the figure and that the statement has the form of its label are
-checks by PILean's own rules. The audit does not yet check the pictures, the pages, or the
-statements that the pages show ([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
+Build the project in a sandbox that cannot read your private files: its build runs its author's
+code as you. Keep the project outside `Documents`, `Desktop`, `Downloads` and your other private
+folders, which the audit refuses to read: move or clone it to another folder. The audit runs none
+of the project's code. It reads the project's `.olean` files in a second process. On macOS, the
+system sandbox prevents that process from writing files, connecting to a network and starting
+processes; on other systems the audit runs only with `--unconfined`, without this protection. A
+crafted `.olean` file can still take control of that process and make it print a false `ok`.
+Building the project yourself does not prevent this: the build runs the author's code, and that
+code can write any `.olean` file. Before it starts the second process, the first one walks every
+folder that it gives it and refuses a symbolic link, a FIFO, a socket, a device, a file with more
+than one name, and a file of a module that it cannot read. The audit reads Lean's libraries and
+PILean's library only from its own build, classifies every figure again, sends every declaration
+that a standing rests on to the kernel again, and compares the result with the manifest and the
+files. It prints its identity first (`pilean-audit --identity`), the folders and files that its
+second process may read (`reads:`), then `ok:` for each figure whose standing it established, with
+each theorem's statement as it prints it, one line for each difference, and last a line `summary:`
+that counts the lines of each kind and gives the exit code (`exit=`): read the exit code there, as
+a pager hides the program's. The first process prints the second one's lines only after that
+process has ended and all of its output follows the grammar; otherwise it prints one refusal and
+none of them. Every name and every other text of the project, in a line of either process, is a
+quoted field. The audit's code writes nothing to the standard error; only Lean's runtime and the
+system can, with fixed words (a stack overflow, a lack of memory, a panic of the runtime). Read the
+output with line wrapping off (`less -S`) or with a script that reads it line by line: a terminal
+wraps a long line, and the part after the wrap is not a line. For each page, find the line `ok:` of
+its figure: the word after the name must be the label on the page, and the theorems that the page
+names must be those on the audit's line `figure:`; any other outcome means that the audit does not
+establish the label. A name of printable ASCII is the same inside the audit's quotes; any other
+character is written `\u{H}`, and the page shows the audit's quoted form too. Exit code 2, a line
+`nothing established:`, or `self-check=yes` in the summary means that the run establishes nothing.
+Start the program that you built directly, from a clean shell, not through Lake, elan or a script of
+the project: such a wrapper runs the author's code before the audit and can load code into it (for
+example with `DYLD_INSERT_LIBRARIES`), which no check of the audit can prevent; the audit refuses to
+start when it finds a variable whose name starts with `DYLD_`, or a variable of Lean, Lake or elan.
+The kernel checks each proof and its axioms; that a statement has no hypothesis, that each variable
+in front of it ranges over a type with an element, that the value is not built from the figure and
+that the statement has the form of its label are checks by PILean's own rules. The audit does not
+yet check the pictures, the pages, or the statements that the pages show
+([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
 
 The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
 continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.

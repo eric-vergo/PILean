@@ -21,6 +21,42 @@ package pilean where
 @[default_target]
 lean_lib PILean
 
+/-- The source files of PILean's library, whose texts `PILean.Trust.AuditSources` holds. -/
+input_dir pileanSourceFiles where
+  path := "PILean"
+
+/-- The root module of PILean's library, whose text `PILean.Trust.AuditSources` holds. -/
+input_file pileanRootFile where
+  path := "PILean.lean"
+
+/-- The root of the program `pilean-audit`, whose text `PILean.Trust.AuditSources` holds. -/
+input_file auditMainFile where
+  path := "PILeanTest/Audit.lean"
+
+/-- This file, whose text `PILean.Trust.AuditSources` holds. -/
+input_file lakefileFile where
+  path := "lakefile.lean"
+
+/-- The toolchain file, whose text `PILean.Trust.AuditSources` holds. -/
+input_file toolchainFile where
+  path := "lean-toolchain"
+
+/-- The Verso adapters' `site_figures%`, whose text `PILean.Trust.Attr` holds. -/
+input_file siteFiguresFile where
+  path := "verso/manual/PILeanVersoManual/Table.lean"
+
+/-- The two modules of PILean's library that hold the texts of source files (`include_str`):
+`PILean.Trust.AuditSources` (the audit's identity) and `PILean.Trust.Attr` (the checker's identity).
+Lake compiles a module again when its own file or the `.olean` files that it imports change, not
+when a file that it reads with `include_str` changes. So every file whose text these modules hold
+is an input of this library (`needs`): Lake compiles them again when one of those files changes, and
+the identities that they hold are always those of the files. This library is declared after
+`PILean`, so these two modules are its modules. -/
+lean_lib PILeanEmbedded where
+  roots := #[`PILean.Trust.AuditSources, `PILean.Trust.Attr]
+  needs := #[pileanSourceFiles, pileanRootFile, auditMainFile, lakefileFile, toolchainFile,
+    siteFiguresFile]
+
 /-- The test modules, each built on its own (the executables' roots among them, so there is no
 single root module that imports them all). -/
 lean_lib PILeanTest where

@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILeanVersoManual.Common
 import PILeanVersoManual.Highlight
 import PILean.Trust.Verify
+import PILean.Trust.Untrusted
 
 /-!
 # A figure's page
@@ -38,7 +39,8 @@ link to it. From top to bottom it shows:
    the hovers of the genre's Lean code and linked to its source at the build's commit, then the
    declarations of other packages they name; folded in a `details` element, closed, when it is
    longer than `codeFoldAbove` lines;
-6. provenance: each file's fingerprint, renderer and text engine, what `pilean-verify` says of
+6. provenance: the declaration, and its name as `pilean-audit` writes it (`Untrusted.quoted`); each
+   file's fingerprint, renderer and text engine, what `pilean-verify` says of
    the file against the site's manifest, the toolchain and the packages that draw the picture,
    the build's commit and the continuous-integration run;
 7. how to reproduce: the commands that build the site again and check the files.
@@ -535,6 +537,8 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         declPlaceHtml o ((data.map (·.figure)).getD
           { name := decl, module := fig.source.module, file := fig.source.file,
             line := fig.source.line })]),
+      row "In the audit's output" (.element "code" #[("class", "pilean-page-audit-name")]
+        (txt (PILean.Trust.Untrusted.of decl).quoted)),
       row "Lean" (.element "code" #[] (txt pr.toolchain)),
       row "PILean" (.element "code" #[] (txt pr.pileanVersion)),
       row "Packages" (if packages.isEmpty then txt "not recorded"

@@ -52,6 +52,7 @@ import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.Readme
 import PILeanTest.AuditChecks
+import PILeanTest.AuditRelay
 
 /-!
 # The axioms of the library, checked by the build

@@ -42,8 +42,12 @@ def ofName (n : Lean.Name) : Untrusted := ⟨n.toString⟩
 /-- True if the two texts are the same. -/
 def same (a b : Untrusted) : Bool := a.text == b.text
 
-/-- The number of characters of the text that `quoted` shows; a longer text is cut there. -/
+/-- The most bytes of escaped text inside the quotes of a field that `quoted` writes; the rest of a
+longer text is left out. -/
 def maxShown : Nat := 65536
+
+/-- The most texts that `list` shows; it says how many more there are. -/
+def maxListed : Nat := 16
 
 /-- The lowercase hexadecimal digits of `n`. -/
 def hexDigits (n : Nat) : String := String.ofList (Nat.toDigits 16 n)
@@ -69,24 +73,34 @@ def fieldChar (afterSpace : Bool) (c : Char) : String :=
   else if 0x21 ≤ c.val && c.val ≤ 0x7E then c.toString
   else "\\u{" ++ hexDigits c.val.toNat ++ "}"
 
-/-- The text as a quoted field: `"`, each character written by `fieldChar`, `"`. A text of more than
-`maxShown` characters is cut after `maxShown` of them, and the field is followed by
-` (and N more characters)`. This is the only function that reads the text of an `Untrusted`. -/
+/-- The text as a quoted field: `"`, each character written by `fieldChar`, `"`. The characters are
+written while their escaped text stays within `maxShown` bytes; when characters are left out, the
+field is followed by ` (and N more characters)`. So a field is at most `maxShown` bytes and the
+note longer. This is the only function that reads the text of an `Untrusted`. -/
 def quoted (u : Untrusted) : String := Id.run do
   let cs := u.text.toList
   let mut out := "\""
+  let mut used := 0
+  let mut shown := 0
   let mut prevSpace := false
-  for c in cs.take maxShown do
-    out := out ++ fieldChar prevSpace c
+  for c in cs do
+    let e := fieldChar prevSpace c
+    if used + e.utf8ByteSize > maxShown then break
+    out := out ++ e
+    used := used + e.utf8ByteSize
+    shown := shown + 1
     prevSpace := c == ' '
   out := out ++ "\""
-  if cs.length > maxShown then
-    out := out ++ s!" (and {cs.length - maxShown} more characters)"
+  if cs.length > shown then
+    out := out ++ s!" (and {cs.length - shown} more characters)"
   return out
 
-/-- The texts as quoted fields separated by `, `, or `none` when there is none. -/
+/-- The texts as quoted fields separated by `, `, at most `maxListed` of them followed by
+`, and N more` when there are more, or `none` when there is none. -/
 def list (us : Array Untrusted) : String :=
-  if us.isEmpty then "none" else ", ".intercalate (us.map quoted).toList
+  if us.isEmpty then "none" else
+    ", ".intercalate ((us.extract 0 maxListed).map quoted).toList ++
+      (if us.size > maxListed then s!", and {us.size - maxListed} more" else "")
 
 end Untrusted
 
@@ -107,7 +121,7 @@ def quotedFieldEnd? (cs : Array Char) (i : Nat) : Option Nat := Id.run do
         unless cs[j + 2]? == some '{' do return none
         let mut k := j + 3
         let mut digits := 0
-        while k < cs.size && digits ≤ 6 && (cs[k]!.isDigit || ('a' ≤ cs[k]! && cs[k]! ≤ 'f')) do
+        while digits ≤ 6 && (cs[k]?.any fun d => d.isDigit || ('a' ≤ d && d ≤ 'f')) do
           k := k + 1
           digits := digits + 1
         unless 1 ≤ digits && digits ≤ 6 && cs[k]? == some '}' do return none

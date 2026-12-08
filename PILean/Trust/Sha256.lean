@@ -92,21 +92,21 @@ def initialState : State :=
 
 /-- The big-endian word at byte `i` of `d` (bytes past the end read as 0). -/
 @[inline] def wordAt (d : ByteArray) (i : Nat) : UInt32 :=
-  (d.get! i).toUInt32 <<< 24 ||| (d.get! (i + 1)).toUInt32 <<< 16 |||
-    (d.get! (i + 2)).toUInt32 <<< 8 ||| (d.get! (i + 3)).toUInt32
+  (d[i]?.getD 0).toUInt32 <<< 24 ||| (d[i + 1]?.getD 0).toUInt32 <<< 16 |||
+    (d[i + 2]?.getD 0).toUInt32 <<< 8 ||| (d[i + 3]?.getD 0).toUInt32
 
 /-- The message schedule `W₀ … W₆₃` of the 64-byte block of `d` at byte `off`, written into `w`
 (an array of 64 words). -/
 def schedule (d : ByteArray) (off : Nat) (w : Array UInt32) : Array UInt32 := Id.run do
   let mut w := w
   for t in [0:16] do
-    w := w.set! t (wordAt d (off + 4 * t))
+    w := w.setIfInBounds t (wordAt d (off + 4 * t))
   for t in [16:64] do
-    let w2 := w[t - 2]!
-    let w15 := w[t - 15]!
+    let w2 := w[t - 2]?.getD 0
+    let w15 := w[t - 15]?.getD 0
     let s1 := rotr w2 17 ^^^ rotr w2 19 ^^^ (w2 >>> 10)
     let s0 := rotr w15 7 ^^^ rotr w15 18 ^^^ (w15 >>> 3)
-    w := w.set! t (s1 + w[t - 7]! + s0 + w[t - 16]!)
+    w := w.setIfInBounds t (s1 + w[t - 7]?.getD 0 + s0 + w[t - 16]?.getD 0)
   return w
 
 /-- One application of the compression function (section 6.2.2) to a state and a schedule. -/
@@ -115,7 +115,7 @@ def compress (st : State) (w : Array UInt32) : State := Id.run do
   for t in [0:64] do
     let bigS1 := rotr s.e 6 ^^^ rotr s.e 11 ^^^ rotr s.e 25
     let ch := (s.e &&& s.f) ^^^ (~~~s.e &&& s.g)
-    let t1 := s.h + bigS1 + ch + roundConstants[t]! + w[t]!
+    let t1 := s.h + bigS1 + ch + roundConstants[t]?.getD 0 + w[t]?.getD 0
     let bigS0 := rotr s.a 2 ^^^ rotr s.a 13 ^^^ rotr s.a 22
     let maj := (s.a &&& s.b) ^^^ (s.a &&& s.c) ^^^ (s.b &&& s.c)
     let t2 := bigS0 + maj

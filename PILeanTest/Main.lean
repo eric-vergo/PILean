@@ -47,6 +47,7 @@ import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.Readme
 import PILeanTest.AuditChecks
+import PILeanTest.AuditRelay
 
 /-!
 # The test driver
@@ -59,7 +60,7 @@ import PILeanTest.AuditChecks
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
-`PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`,
+`PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -185,7 +186,9 @@ def main (args : List String) : IO UInt32 := do
       ("walk", AuditChecks.walkChecks), ("probes", AuditChecks.probeChecks),
       ("folders", AuditChecks.folderRuleChecks), ("fixture", AuditChecks.fixtureChecks),
       ("boundary", AuditChecks.boundaryChecks), ("self-check", AuditChecks.selfCheckChecks),
-      ("confinement", AuditChecks.confinementChecks), ("gallery", AuditChecks.galleryChecks)]
+      ("confinement", AuditChecks.confinementChecks), ("gallery", AuditChecks.galleryChecks),
+      ("relay", AuditRelay.relayChecks), ("property", AuditRelay.relayPropertyChecks),
+      ("grants", AuditRelay.grantChecks), ("identity", AuditRelay.identityChecks)]
     let mut r := #[]
     for (g, act) in all do
       if groups.isEmpty || groups.contains g then r := r ++ (← act)
@@ -218,6 +221,8 @@ def main (args : List String) : IO UInt32 := do
     (← AuditChecks.folderRuleChecks) ++ (← AuditChecks.boundaryChecks) ++
     (← AuditChecks.fixtureChecks) ++ (← AuditChecks.selfCheckChecks) ++
     (← AuditChecks.confinementChecks) ++ (← AuditChecks.galleryChecks) ++
+    (← AuditRelay.relayChecks) ++ (← AuditRelay.relayPropertyChecks) ++
+    (← AuditRelay.grantChecks) ++ (← AuditRelay.identityChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

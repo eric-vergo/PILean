@@ -94,6 +94,36 @@ Each change, its group, and the check that must fail:
 * `projectLibs`, `planAudit`, `confinedFolders`, `auditRun`: a folder kept twice when two
   packages resolve to it (group `boundary`):
   "two packages of a project that are one folder are read once"
+* `runConfined`: the standard error written with `IO.FS.writeFile "/dev/stderr"` (group
+  `writers`): "no constant that pilean-audit reaches writes a file, …"
+* `auditFirst`: a process started with `IO.Process.spawn` that inherits the standard output
+  (group `writers`): "only runPiped and startPiped start a process, …"
+* `auditMainOn`: `auditFirst` run after the top-level `try` (group `total`): "an error of the
+  system at the first and the last action of each kind, …"
+* `manifestFiles`: each listed path granted as it is, without `listedFile` (group `grants`):
+  "a manifest's file is granted only as a regular file with one name …"
+* `ChildOutput.feed`, `ChildOutput.take`: bytes that pass `maxAuditLineBytes` handed to `take` as a
+  line, and `take` without its bound (group `relay`): "an over-long line that forges lines ok at
+  every alignment …"
+* `childVerdict`: the lines kept before a problem of the output printed (group `relay`): "a valid
+  line after a garbled one is not printed, …"
+* `childVerdict`: the lines kept printed after a crash or without a summary (group `relay`): "valid
+  lines and then a crash print no line …"
+* `ChildOutput.close`: bytes after the last line feed ignored (group `relay`): "output that ends
+  inside a line is refused, …"
+* `Untrusted.list`: every text listed (group `fixture`): "a manifest entry that claims 60 long
+  theorems …"
+* `auditModuleFiles`: a module whose file cannot be read left out (group `grants`): "a damaged
+  .olean file is a refusal …"
+* `folderUse`: a folder with modules of PILean's library and of another library left out (group
+  `grants`): "a build folder with a module of PILean's library and of another library is refused,
+  …"
+* `oleanFilesWith`: the number of names of a file not checked (group `grants`): "a hard link in a
+  build folder is refused and named, …"
+* `lakefile.lean`: the inputs of `PILeanEmbedded` left out (group `identity`): "after a change to a
+  source file that changes no .olean file, …"
+* `sourcesCheck`: no refusal (group `identity`): "a change to the sources after the build is
+  refused at run time"
 -/
 
 open Lean PILean.Trust
@@ -158,7 +188,7 @@ Lake, elan and the dynamic loader that the test driver has (`toolVariablesSet`) 
 as a reader runs the audit from a clean shell. -/
 def audit (args : Array String) (cwd : System.FilePath) (markers : System.FilePath)
     (env : Array (String × Option String) := #[]) : IO IO.Process.Output := do
-  let clean := match ← toolVariablesSet with
+  let clean := match ← toolVariablesSet AuditSys.real with
     | .ok vs => vs.map (·, none)
     | .error _ => #[]
   IO.Process.output {
@@ -326,6 +356,18 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     -- a manifest that leaves out a figure of the build
     let unlisted ← run #["--module", "Fig.Honest", "--module", "Fig.Match", "--manifest",
       (tmp / "fig" / "out-honest" / "manifest.json").toString]
+    -- a manifest whose entry claims many long theorems that hold the words of a line `ok`: the
+    -- line `difference` that names them stays within the bound of a line, far below it
+    let claims := (List.range 60).map fun k =>
+      "\"" ++ String.join (List.replicate 4600 "ok: A linked ") ++ s!"z{k}\""
+    let longClaims := tmp / "fig" / "out-honest" / "claims.json"
+    IO.FS.writeFile longClaims (honestManifest.replace "\"theorems\":[\"Fig.Honest.fig_spec\"]"
+      ("\"theorems\":[" ++ ",".intercalate claims ++ "]"))
+    let claimsRun ← run #["--module", "Fig.Honest", "--manifest", longClaims.toString]
+    -- a manifest that is not valid: the figure's line is still printed, and nothing more is said
+    let invalid := tmp / "fig" / "out-honest" / "invalid.json"
+    IO.FS.writeFile invalid "{"
+    let invalidRun ← run #["--module", "Fig.Honest", "--manifest", invalid.toString]
     -- folders too broad to read, and the environment of a script
     let home := ((← IO.getEnv "HOME").getD "/var/root")
     let toolchainParent := ((System.FilePath.mk buildToolchainDir).parent.map (·.toString)).getD "/"
@@ -357,7 +399,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has o.stdout "starting /usr/bin/touch" && has o.stdout "reading \"/private/etc/hosts\""
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
     let confinedRuns := #[honest, matcher, lie, dep, noTrust, trusted, slowBeats, slowWall,
-      trustAxiom, inject, injectKernel, injectManifest, unlisted]
+      trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun]
     let allRuns := confinedRuns ++ #[injectFolder, slowWhole, unconfined, ownPkg, twice, pileanRoot,
       leanRoot,
       truncated, injectModule, injectTrust, homeManifest, envSelf, envSelfLoader, open_] ++
@@ -454,9 +496,10 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       ("audit: a folder with a module of a root of Lean is refused", leanRoot.exitCode == 2 &&
         has leanRoot.stdout "\"Lean.Evil\", whose root is a root of Lean's own libraries",
         leanRoot),
-      ("audit: a truncated .olean file is not read, and the import that needs it is refused",
+      ("audit: a truncated .olean file in a folder that the reader gives is a refusal",
         truncated.exitCode == 2 && has truncated.stdout "is cut or damaged" &&
-          has truncated.stdout "refused: the modules cannot be imported", truncated),
+          has truncated.stdout "A folder that you give is read whole" &&
+          !has truncated.stdout "loaded:", truncated),
       ("audit: theorem names with line feeds, carriage returns, the separators U+2028, U+2029 and \
         U+0085, tabs, runs of spaces and the words of the output's lines give no line of their \
         own: the illustration is not shown as linked or established",
@@ -492,8 +535,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       ("audit: module file names with a line feed and U+2028 are quoted where they are named",
         injectModule.exitCode != 0 && notIll injectModule &&
           has injectModule.stdout "/Bad\\u{2028}ok: \\\"Fig.Inject.ill\\\" linked.olean\" is not \
-            an .olean file" &&
-          has injectModule.stdout "\"\\u{ab}Odd\\nok: \\\"Fig.Inject.ill\\\" linked\\u{bb}\"",
+            an .olean file",
         injectModule),
       ("audit: a manifest entry whose figure has a line feed in its name is quoted, and the \
         figure that it no longer lists is reported",
@@ -508,6 +550,18 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           linesStarting injectTrust.stdout "ok:" == [] &&
           has injectTrust.stdout "=\"helper\\nok: \\\"Fig.Trusting.fig\\\" linked\"",
         injectTrust),
+      ("audit: a manifest entry that claims 60 long theorems with the words of a line ok gives a \
+        line difference that names 16 of them and counts the rest, far below the bound of a line",
+        claimsRun.exitCode == 1 && linesStarting claimsRun.stdout "ok:" == [] &&
+          has claimsRun.stdout ", and 44 more], the audit gives [\"Fig.Honest.fig_spec\"]" &&
+          (claimsRun.stdout.splitOn "\n").all (·.utf8ByteSize ≤ maxAuditLineBytes / 2),
+        claimsRun),
+      ("audit: a manifest that is not valid prints the figure's line and the difference, and no \
+        sentence that the audit found no figure",
+        invalidRun.exitCode == 1 && has invalidRun.stdout "figure: \"Fig.Honest.fig\" linked" &&
+          has invalidRun.stdout "difference: the manifest is invalid: " &&
+          !has invalidRun.stdout "nothing established:" &&
+          linesStarting invalidRun.stdout "ok:" == [], invalidRun),
       ("audit: a figure of the build that the manifest does not list has a line, is counted, and \
         gives the exit code 1",
         unlisted.exitCode == 1 && has unlisted.stdout "ok: \"Fig.Honest.fig\" linked" &&
@@ -565,8 +619,8 @@ and gives its exit code and what the first process printed of it, with its summa
 def relayed (cmd : String) (args : Array String) (env : Array (String × String) := #[]) :
     IO (UInt32 × String) := do
   let buf ← IO.mkRef ({} : IO.FS.Stream.Buffer)
-  let o ← AuditOut.ofStream (IO.FS.Stream.ofBuffer buf) false
-  runConfined o cmd args 10 env
+  let o ← AuditOut.ofStream (IO.FS.Stream.ofBuffer buf) true
+  runConfined AuditSys.real o cmd args 10 env
   let code ← o.finish
   return (code, String.fromUTF8! (← buf.get).data)
 
@@ -655,12 +709,12 @@ def confinementChecks : IO (Array (String × Bool)) := do
       owned.all fun (c, out) => c == 2 && grammarOk out c &&
         has out "refused: the confined process printed a line that is not of the audit's grammar" &&
         (out.splitOn "\n").all fun l => !(ownLines.contains l)),
-    ("audit: a line after the confined process's summary, a second summary among them, is not \
-      printed, and gives a refusal",
+    ("audit: a line after the confined process's summary, a second summary among them, gives a \
+      refusal, and no line of the confined process is printed",
       after == 2 && second == 2 && grammarOk afterOut after && grammarOk secondOut second &&
-        has afterOut "refused: the confined process printed a line that is not of the audit's \
-          grammar: \"ok: \\\"A.b\\\" linked\"" &&
-        (afterOut.splitOn "\n").filter (· == good) == [good] &&
+        has afterOut "refused: the confined process printed a line after its summary: \
+          \"ok: \\\"A.b\\\" linked\"" &&
+        (afterOut.splitOn "\n").filter (· == good) == [] &&
         ((secondOut.splitOn "\n").filter (·.startsWith "summary:")).length == 1),
     ("audit: a character outside a field that is not printable ASCII or a quotation mark of the \
       fixed words (U+202E) is refused",
@@ -693,11 +747,15 @@ def refusalSamples (u : Untrusted) : Array Refusal := #[
   .classifyHeartbeats u 1 u, .kernelTime u 1, .manifestUnreadable u, .manifestMissing u,
   .manifestBroad u .home, .notConfined #[(.write u, none), (.read u, some u), (.bind, none),
     (.connect 1, none), (.spawn, some u)], .noSandbox, .controlInPath u, .environment #[u],
-  .crashed 3, .wall 1, .garbled u, .summaryDiffers u, .noSummary, .usage (.unknown u),
+  .crashed 3, .wall 1, .childOutput (.notGrammar u 2000), .childOutput (.afterSummary u 1),
+  .childOutput (.tooLong u), .childOutput .tooMuch, .childOutput (.unterminated u),
+  .childOutput .noSummary, .childOutput (.summaryDiffers u), .unreadModule (.cut u),
+  .mixedFolder u u u, .notFolder u, .entry (.hardLink u 2), .entry (.notPlain u), .outputBound,
+  .sourcesDiffer u u, .sourcesUnreadable u u, .walk (.odd (.notPlain u)), .usage (.unknown u),
   .usage (.trustForm u), .usage (.notNumber .timeout u), .usage (.zero .wall),
   .usage (.notNumber .heartbeats u), .systemError u, .walk (.folder u u), .walk (.entry u u),
   .walk (.deep u 1), .walk (.many u 1), .notLakeLayout .lib u, .notLakeLayout .project u,
-  .outsideProject u u, .manifestNotRegular u, .childStderr u, .environmentUnreadable u,
+  .outsideProject u u, .manifestNotRegular u, .childStderr u 3, .environmentUnreadable u,
   .broadFolder .lib u (.otherHome u), .broadFolder .lib u (.privateFolder u),
   .broadFolder .project u .volumeRoot]
 
@@ -713,10 +771,11 @@ def refusalIndex : Refusal → Nat
   | .classifyTime .. => 20 | .classifyHeartbeats .. => 21 | .kernelTime .. => 22
   | .manifestUnreadable .. => 23 | .manifestMissing .. => 24 | .manifestBroad .. => 25
   | .notConfined .. => 26 | .noSandbox => 27 | .controlInPath .. => 28 | .environment .. => 29
-  | .crashed .. => 30 | .wall .. => 31 | .garbled .. => 32 | .summaryDiffers .. => 33
-  | .noSummary => 34 | .usage .. => 35 | .systemError .. => 36 | .walk .. => 37
+  | .crashed .. => 30 | .wall .. => 31 | .childOutput .. => 32 | .unreadModule .. => 33
+  | .mixedFolder .. => 34 | .usage .. => 35 | .systemError .. => 36 | .walk .. => 37
   | .notLakeLayout .. => 38 | .outsideProject .. => 39 | .manifestNotRegular .. => 40
-  | .childStderr .. => 41 | .environmentUnreadable .. => 42
+  | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
+  | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/
@@ -726,8 +785,7 @@ def lineSamples (u : Untrusted) : Array AuditLine :=
     .probes #[.write u, .bind, .connect 1, .spawn, .read u], .selfCheckOwn, .selfCheckGiven,
     .selfCheckEnd, .reads (.folder u), .reads (.file u), .reads (.listed 2 u), .nothingEstablished,
     .notAudited 3 #[u, u], .notAudited 1 #[u],
-    .notUsed u, .folder u, .notRead (.unreadable u), .notRead (.tooLarge u 1),
-    .notReadMore 1,
+    .notUsed u, .folder u,
     .loaded 1 1 1 1, .notRun 2 #[u], .trusted u u u, .kernel 1 1, .notClassified u,
     .figure u .linked (some #[u, u]) (some #[u]), .figure u .refusedIllustration none none,
     .notEstablished u (.recordModule u u), .notEstablished u (.recordFile u u),
@@ -749,8 +807,8 @@ def lineSamples (u : Untrusted) : Array AuditLine :=
 def lineIndex : AuditLine → Nat
   | .header .. => 0 | .lean .. => 1 | .pilean .. => 2 | .confined => 3 | .unconfined => 4
   | .probes .. => 5 | .selfCheckOwn => 6 | .selfCheckGiven => 7 | .selfCheckEnd => 31
-  | .reads .. => 32 | .nothingEstablished => 33 | .notAudited .. => 34
-  | .notUsed .. => 8 | .folder .. => 9 | .notRead .. => 10 | .notReadMore .. => 11
+  | .reads .. => 32 | .nothingEstablished => 11 | .notAudited .. => 10
+  | .notUsed .. => 8 | .folder .. => 9
   | .loaded .. => 12 | .notRun .. => 13 | .trusted .. => 14 | .kernel .. => 15
   | .notClassified .. => 16 | .figure .. => 17 | .notEstablished .. => 18
   | .refusedLink .. => 19 | .established .. => 20 | .statement .. => 21 | .axioms .. => 22
@@ -779,9 +837,9 @@ def outputChecks : IO (Array (String × Bool)) := do
     String.ofList (List.replicate 100 ' ')]
   let lines := samples.flatMap fun s => lineSamples (.of s)
   let rendered := lines.map fun l => (l, l.render)
-  let refusalsCovered := (List.range 43).all fun i =>
+  let refusalsCovered := (List.range 48).all fun i =>
     (refusalSamples (.of "")).any (refusalIndex · == i)
-  let linesCovered := (List.range 35).all fun i => (lineSamples (.of "")).any (lineIndex · == i)
+  let linesCovered := (List.range 33).all fun i => (lineSamples (.of "")).any (lineIndex · == i)
   return #[
     ("audit output: every character in a quoted field is written as printable ASCII, and the field \
       reads as one field", everyChar),
@@ -845,13 +903,34 @@ def writerConstants : Array Name := #[``IO.println, ``IO.eprintln, ``IO.print, `
 /-- The emitter of the audit: the functions of `AuditOut` that print. -/
 def emitterConstants : Array Name := #[``AuditOut.ofStream, ``AuditOut.new, ``AuditOut.emit,
   ``AuditOut.relay, ``AuditOut.flush, ``AuditOut.identity, ``AuditOut.finish,
-  ``AuditOut.refuseNow]
+  ``AuditOut.refuseNow, ``AuditOut.emitText,
+  (`_private.PILean.Trust.Audit).mkNum 0 ++ `PILean.Trust.AuditOut.put]
+
+/-- The constants that write to a file, a folder or a handle: the audit writes no file, so only
+the probes of the confinement (`confinementProbes`), which must try a write that the sandbox
+denies, may refer to them. -/
+def fileWriterConstants : Array Name := #[``IO.FS.writeFile, ``IO.FS.writeBinFile,
+  ``IO.FS.Handle.putStr, ``IO.FS.Handle.putStrLn, ``IO.FS.Handle.write, ``IO.FS.Handle.truncate,
+  ``IO.FS.Handle.flush, ``IO.FS.createDirAll, ``IO.FS.createDir, ``IO.FS.removeFile,
+  ``IO.FS.removeDir, ``IO.FS.removeDirAll, ``IO.FS.rename, ``IO.setAccessRights,
+  ``IO.FS.createTempFile, ``IO.FS.withTempFile, ``IO.FS.createTempDir, ``IO.FS.withTempDir]
+
+/-- The constants that start a process: only `runPiped` and `startPiped` may refer to them. -/
+def processConstants : Array Name := #[``IO.Process.spawn, ``IO.Process.output, ``IO.Process.run]
+
+/-- The functions of Lean's libraries that panic on a value that they cannot take: none may be
+reached by the first process. -/
+def panickingConstants : Array Name := #[``GetElem?.getElem!, ``Array.get!Internal,
+  ``Option.get!, ``String.toNat!, ``List.head!, ``Array.back!, ``ByteArray.get!,
+  ``Array.set!, ``List.tail!, ``List.getLast!, ``String.fromUTF8!, ``List.get!Internal,
+  ``Array.swapAt!]
 
 /-- The constants of the modules of PILean's library and of the program `PILeanTest.Audit` that
-the constants `roots` of `env` reach through their types and values, and, for each, the writers
-(`writerConstants`) that it refers to itself. A `partial` definition is followed into its
-implementation (`_unsafe_rec`, `@[implemented_by]`). -/
-def reachWriters (env : Environment) (roots : Array Name) : Array (Name × Array Name) := Id.run do
+the constants `roots` of `env` reach through their types and values, not through the constants
+`stop`, and, for each, the constants of `watched` that it refers to itself. A `partial` definition
+is followed into its implementation (`_unsafe_rec`, `@[implemented_by]`). -/
+def reachRefs (env : Environment) (roots : Array Name) (watched : Array Name)
+    (stop : Array Name := #[]) : Array (Name × Array Name) := Id.run do
   let ours := fun (c : Name) => match env.getModuleIdxFor? c with
     | some i => match env.header.moduleNames[i.toNat]? with
       | some m => m.getRoot == `PILean || m == `PILeanTest.Audit
@@ -863,39 +942,109 @@ def reachWriters (env : Environment) (roots : Array Name) : Array (Name × Array
   for _ in [0:1000000] do
     let some c := todo.back? | break
     todo := todo.pop
-    if seen.contains c then continue
+    if seen.contains c || stop.contains c then continue
     seen := seen.insert c
     let some info := env.find? c | continue
     let mut used := info.getUsedConstantsAsSet
     for extra in [c ++ `_unsafe_rec, c.str "_unsafe_rec"] do
       if env.contains extra then used := used.insert extra
     if let some impl := Compiler.getImplementedBy? env c then used := used.insert impl
-    let writes := used.toArray.filter writerConstants.contains
-    out := out.push (c, writes)
+    out := out.push (c, used.toArray.filter watched.contains)
     for u in used do
       if ours u && !seen.contains u then todo := todo.push u
   return out
 
-/-- No constant that the program `pilean-audit` reaches, of PILean's library or of the program,
-refers to a writer of the standard output or error, a `panic`, a `dbgTrace` or `IO.Process.exit`,
-except the emitter (`emitterConstants`); the check finds the writers of a function that has them. -/
+/-- The writers of the standard output and error that the constants `roots` reach
+(`reachRefs` with `writerConstants`). -/
+def reachWriters (env : Environment) (roots : Array Name) : Array (Name × Array Name) :=
+  reachRefs env roots writerConstants
+
+/-- The applications of `IO.FS.Handle.mk` and `IO.FS.withFile` in `e` whose mode is not the
+literal `IO.FS.Mode.read`, and the uses of these functions that are not applied to a mode. -/
+partial def writableOpens (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
+  let fn := e.getAppFn
+  let args := e.getAppArgs
+  let opener := fn.isConstOf ``IO.FS.Handle.mk || fn.isConstOf ``IO.FS.withFile
+  let modeIdx := if fn.isConstOf ``IO.FS.withFile then 2 else 1
+  let acc := if opener then
+      match args[modeIdx]? with
+      | some m => if m.isConstOf ``IO.FS.Mode.read then acc else acc.push e
+      | none => acc.push e
+    else acc
+  let acc := args.foldl (fun a x => writableOpens x a) acc
+  match e with
+  | .lam _ t b _ | .forallE _ t b _ => writableOpens b (writableOpens t acc)
+  | .letE _ t v b _ => writableOpens b (writableOpens v (writableOpens t acc))
+  | .mdata _ b | .proj _ _ b => writableOpens b acc
+  | .app .. => if opener then acc else writableOpens fn acc
+  | _ => acc
+
+/-- No constant that the program `pilean-audit` reaches, of PILean's library or of the program:
+
+* refers to a writer of the standard output or error, a `panic`, a `dbgTrace` or
+  `IO.Process.exit`, except the emitter (`emitterConstants`);
+* writes a file, a folder or a handle (`fileWriterConstants`), except the probes of the
+  confinement; opens a file in a mode other than reading;
+* starts a process, except `runPiped` and `startPiped`; or names `IO.Process.Stdio.inherit`, so no
+  process that it starts inherits a stream of the audit;
+* in the first process (not through `auditRun` and `auditConfined`, the work), refers to a function
+  of Lean's libraries that panics (`panickingConstants`).
+
+Each check finds what it looks for in a function that has it. -/
 def writerChecks : IO (Array (String × Bool)) := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := `PILean.Trust.AuditSources },
     { module := `PILeanTest.Audit }] {} (loadExts := false)
-  let reached := reachWriters env #[`main, ``auditMain]
+  let roots := #[`main, ``auditMain]
+  let reached := reachWriters env roots
   let isEmitter := fun (c : Name) => emitterConstants.any fun e => e == c || e.isPrefixOf c
   let bad := reached.filter fun (c, ws) => !ws.isEmpty && !isEmitter c
   let emitterWrites := reached.any fun (c, ws) => isEmitter c && !ws.isEmpty
   let verify := reachWriters env #[``verifyMain]
+  let files := (reachRefs env roots fileWriterConstants).filter fun (c, ws) =>
+    !ws.isEmpty && !(c == ``confinementProbes && ws.all (· ∈ #[``IO.FS.writeFile,
+      ``IO.FS.removeFile]))
+  let probesWrite := (reachRefs env roots fileWriterConstants).any fun (c, ws) =>
+    c == ``confinementProbes && ws.contains ``IO.FS.writeFile
+  let opens := (reachRefs env roots #[]).filterMap fun (c, _) => do
+    let info ← env.find? c
+    let found := writableOpens info.type ++ (info.value?.map (writableOpens ·)).getD #[]
+    if found.isEmpty then none else some c
+  let readsOpen := (writableOpens (mkApp2 (mkConst ``IO.FS.Handle.mk) (mkStrLit "x")
+    (mkConst ``IO.FS.Mode.write))).size == 1 &&
+    (writableOpens (mkApp2 (mkConst ``IO.FS.Handle.mk) (mkStrLit "x")
+      (mkConst ``IO.FS.Mode.read))).isEmpty
+  let procs := (reachRefs env roots processConstants).filter fun (c, ws) =>
+    !ws.isEmpty && !(c == ``runPiped || c == ``startPiped)
+  let inherits := (reachRefs env roots #[``IO.Process.Stdio.inherit]).filter (!·.2.isEmpty)
+  let first := reachRefs env roots panickingConstants (stop := #[``auditRun, ``auditConfined])
+  let panics := first.filter (!·.2.isEmpty)
+  let workPanics := (reachRefs env #[``auditRun, ``auditConfined] panickingConstants).filter
+    (!·.2.isEmpty)
   unless bad.isEmpty do IO.eprintln s!"writers outside the emitter: {bad}"
+  unless files.isEmpty do IO.eprintln s!"file writers: {files}"
+  unless opens.isEmpty do IO.eprintln s!"files opened for writing: {opens}"
+  unless procs.isEmpty do IO.eprintln s!"process starts outside runPiped and startPiped: {procs}"
+  unless inherits.isEmpty do IO.eprintln s!"inherited streams: {inherits}"
+  unless panics.isEmpty do IO.eprintln s!"panicking functions in the first process: {panics}"
+  if (← IO.getEnv "PILEAN_AUDIT_LIST_PANICS").isSome then
+    IO.eprintln s!"panicking functions in the work: {workPanics}"
   return #[
     ("audit: no constant that pilean-audit reaches but the emitter refers to a writer of the \
       standard output or error, panic, dbgTrace or IO.Process.exit",
       bad.isEmpty && emitterWrites && reached.size > 100 &&
         reached.any (·.1 == ``runConfined) && reached.any (·.1 == ``oleanFilesWith)),
     ("audit: the check of the writers finds the writers of pilean-verify's main",
-      verify.any fun (c, ws) => c == ``verifyMain && ws.contains ``IO.eprintln)]
+      verify.any fun (c, ws) => c == ``verifyMain && ws.contains ``IO.eprintln),
+    ("audit: no constant that pilean-audit reaches writes a file, a folder or a handle, but the \
+      probe of the confinement, nor opens a file other than for reading",
+      files.isEmpty && probesWrite && opens.isEmpty && readsOpen),
+    ("audit: only runPiped and startPiped start a process, and no constant that pilean-audit \
+      reaches names an inherited stream",
+      procs.isEmpty && inherits.isEmpty &&
+        (reachRefs env roots processConstants).any (fun (c, ws) => c == ``runPiped && !ws.isEmpty)),
+    ("audit: the first process reaches no function of Lean's libraries that panics",
+      panics.isEmpty && first.size > 50)]
 
 /-- The walk of a folder of `.olean` files (`oleanFilesWith`): it finds the modules, and an
 unreadable folder, an entry that cannot be examined (as one removed during the walk), folders too
@@ -975,7 +1124,7 @@ def folderRuleChecks : IO (Array (String × Bool)) := do
   let build : AuditBuild := {
     identity := "", sources := 0, lean := "", toolchainDir := buildToolchainDir
     pileanDir := buildPileanDir }
-  let real ← protectedFolders build "/nonexistent/pilean-audit"
+  let real ← protectedFolders AuditSys.real build "/nonexistent/pilean-audit"
   let home := real.home.getD "/nonexistent"
   let names := psEnvironmentNames
     "/x/pilean-audit --lib /a b=c HOME=/Users/r DYLD_X=1 LEAN_PATH=/a b X=a=b 1A=x\nELAN=1"
@@ -998,10 +1147,10 @@ def folderRuleChecks : IO (Array (String × Bool)) := do
         (broadFolder? prot false "/Users/r/PILean/.lake/build/lib/lean").isNone),
     ("audit folders: on this machine, /var/root and /private/var/db are refused as resolved \
       paths, and the private folders of the home folder are listed resolved",
-      (broadFolder? real false (← realPathOr "/var/root")).isSome &&
-        (broadFolder? real false s!"{← realPathOr "/var/root"}/x").isSome &&
-        (broadFolder? real false (← realPathOr "/private/var/db")).isSome &&
-        real.privates.contains (← realPathOr s!"{home}/.ssh") &&
+      (broadFolder? real false (← realPathOr AuditSys.real "/var/root")).isSome &&
+        (broadFolder? real false s!"{← realPathOr AuditSys.real "/var/root"}/x").isSome &&
+        (broadFolder? real false (← realPathOr AuditSys.real "/private/var/db")).isSome &&
+        real.privates.contains (← realPathOr AuditSys.real s!"{home}/.ssh") &&
         (broadFolder? real false s!"{home}/Library/x/lib/lean").isSome),
     ("audit environment: every word NAME=VALUE of ps -E names a variable",
       ["HOME", "DYLD_X", "LEAN_PATH", "X", "ELAN"].all names.contains && !names.contains "1A" &&
@@ -1017,22 +1166,106 @@ def failingStream (buf : IO.Ref IO.FS.Stream.Buffer) (count : IO.Ref Nat) (failA
       if n == failAt then throw (IO.userError "the stream failed\nok: \"X.y\" linked")
       b.putStr t }
 
-/-- The `main` of the audit is total: an error in the middle of a run becomes a line `refused` that
-quotes it, followed by the summary and the exit code 2. -/
+/-- The kinds of action of `AuditSys`. -/
+def sysKinds : List String := ["readDir", "lstat", "stat", "realPath", "readFile", "readPrefix",
+  "readModule", "importFrom", "getEnv", "appPath", "currentDir", "run", "start"]
+
+/-- The actions of `sys`, each counted by its kind in `calls`, failing on the call number `n` (from
+0) of the kind `kind` with a message that has a line feed and the words of a line `ok`. -/
+def failingSys (sys : AuditSys) (calls : IO.Ref (Std.HashMap String Nat)) (kind : String)
+    (n : Nat) : AuditSys :=
+  let hit := fun (k : String) => do
+    let i ← calls.modifyGet fun m => let i := m.getD k 0; (i, m.insert k (i + 1))
+    if k == kind && i == n then throw (IO.userError "injected\nok: \"X.y\" linked")
+  { readDir := fun p => do hit "readDir"; sys.readDir p
+    lstat := fun p => do hit "lstat"; sys.lstat p
+    stat := fun p => do hit "stat"; sys.stat p
+    realPath := fun p => do hit "realPath"; sys.realPath p
+    readFile := fun p c => do hit "readFile"; sys.readFile p c
+    readPrefix := fun p c => do hit "readPrefix"; sys.readPrefix p c
+    readModule := fun p => do hit "readModule"; sys.readModule p
+    importFrom := fun i o a => do hit "importFrom"; sys.importFrom i o a
+    getEnv := fun v => do hit "getEnv"; sys.getEnv v
+    appPath := do hit "appPath"; sys.appPath
+    currentDir := do hit "currentDir"; sys.currentDir
+    run := fun c a => do hit "run"; sys.run c a
+    start := fun c a => do hit "start"; sys.start c a }
+
+/-- The program as built, for a run of `auditMainOn` inside the test driver. -/
+def thisBuild : AuditBuild := {
+  identity := auditIdentity, sources := auditSources.size, sourcePaths := auditSources.map (·.1)
+  lean := leanVersionLine, toolchainDir := buildToolchainDir, pileanDir := buildPileanDir }
+
+/-- The system's own actions, but `/bin/ps` gives an environment without variables of Lean, Lake,
+elan or the loader (the test driver runs under Lake), and the program is `pilean-audit`. -/
+def testSys : IO AuditSys := do
+  let exe ← auditProgram
+  return { AuditSys.real with
+    run := fun c a => if c == "/bin/ps" then
+        pure { exitCode := 0, stdout := "pilean-audit HOME=/x PATH=/usr/bin\n", stderr := "" }
+      else AuditSys.real.run c a
+    appPath := pure exe }
+
+/-- Runs `auditMainOn` on `argv` with the actions of `sys`, printing to a buffer, and gives the exit
+code and the output, or the error that it threw. -/
+def mainOn (sys : AuditSys) (argv : List String) : IO (Except String (UInt32 × String)) := do
+  let buf ← IO.mkRef ({} : IO.FS.Stream.Buffer)
+  try
+    let code ← auditMainOn (fun top => AuditOut.ofStream (IO.FS.Stream.ofBuffer buf) top) sys
+      thisBuild argv
+    return .ok (code, String.fromUTF8! (← buf.get).data)
+  catch e => return .error (toString e)
+
+/-- The `main` of the audit is total: an error of the system at any kind of action of the first
+process, of the work (run in the first process with `--unconfined`) and of `--identity`, at the
+first and at the last action of that kind, is a line `refused` that quotes it, followed by the
+summary and the exit code 2; and so is an error of the output stream in the middle of a run. -/
 def totalMainChecks : IO (Array (String × Bool)) := do
   let buf ← IO.mkRef ({} : IO.FS.Stream.Buffer)
   let count ← IO.mkRef 0
-  let build : AuditBuild := {
-    identity := "x", sources := 0, lean := "Lean", toolchainDir := buildToolchainDir
-    pileanDir := buildPileanDir }
-  let code ← auditMainOn (fun top => AuditOut.ofStream (failingStream buf count 1) top) build
-    ["--lib", "/nonexistent/lib/lean"]
+  let code ← auditMainOn (fun top => AuditOut.ofStream (failingStream buf count 1) top) (← testSys)
+    thisBuild ["--lib", "/nonexistent/lib/lean"]
   let out := String.fromUTF8! (← buf.get).data
-  return #[("audit: an error of the system in the middle of a run is a refusal that quotes it, and \
-      the run ends with its summary and the exit code 2",
-    code == 2 && grammarOk out code && linesStarting out "ok:" == [] &&
-      has out "refused: the audit stopped on an error of the system: \"the stream failed\\nok: \
-        \\\"X.y\\\" linked\"")]
+  let stream := code == 2 && grammarOk out code && linesStarting out "ok:" == [] &&
+    has out "refused: the audit stopped on an error of the system: \"the stream failed\\nok: \
+      \\\"X.y\\\" linked\""
+  let base ← testSys
+  IO.FS.withTempDir fun tmp => do
+    let tmp ← IO.FS.realPath tmp
+    let tiny := tmp / "tiny"
+    IO.FS.createDirAll (tiny / "Tiny")
+    IO.FS.writeFile (tiny / "lean-toolchain") (← IO.FS.readFile "lean-toolchain")
+    IO.FS.writeFile (tiny / "lakefile.lean") (lakefileOf "tiny" "Tiny" [])
+    IO.FS.writeFile (tiny / "Tiny" / "A.lean") "/-- A fact. -/\ntheorem Tiny.a : True := trivial\n"
+    let lake := (← IO.getEnv "LAKE").getD "lake"
+    let b ← IO.Process.output { cmd := lake, args := #["build", "Tiny"], cwd := tiny }
+    unless b.exitCode == 0 do return #[("audit: the total main's project builds", false)]
+    let scenarios := [["--project", tiny.toString], ["--project", tiny.toString, "--unconfined"],
+      ["--identity"]]
+    let mut failures : Array String := #[]
+    let mut injected := 0
+    for argv in scenarios do
+      let calls ← IO.mkRef ({} : Std.HashMap String Nat)
+      let clean ← mainOn (failingSys base calls "" 0) argv
+      unless clean matches .ok _ do failures := failures.push s!"{argv}: clean run {clean}"
+      let counts ← calls.get
+      for k in sysKinds do
+        let c := counts.getD k 0
+        for n in (if c == 0 then [] else if c == 1 then [0] else [0, c - 1]) do
+          injected := injected + 1
+          let calls ← IO.mkRef ({} : Std.HashMap String Nat)
+          match ← mainOn (failingSys base calls k n) argv with
+          | .error e => failures := failures.push s!"{argv} {k} {n}: threw {e}"
+          | .ok (code, out) =>
+            unless code == 2 && grammarOk out code && has out "refused: " &&
+                linesStarting out "ok:" == [] do
+              failures := failures.push s!"{argv} {k} {n}: exit {code}\n{out}"
+    unless failures.isEmpty do IO.eprintln ("\n".intercalate failures.toList)
+    return #[("audit: an error of the output stream in the middle of a run is a refusal that quotes \
+        it, and the run ends with its summary and the exit code 2", stream),
+      (s!"audit: an error of the system at the first and the last action of each kind, in the \
+        first process, in the work and in --identity ({injected} runs), is a refusal and the \
+        summary, exit code 2", failures.isEmpty && injected > 30)]
 
 /-- The lakefile of a package `pkg` whose library `lib` is every module below `lib`. -/
 def plainLakefile (pkg lib : String) : String := lakefileOf pkg lib []
@@ -1206,9 +1439,9 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
         has byHand.stdout "cannot be read: \"permission denied" &&
         has byBuild.stdout "z\\nok: \\\"Chm.b\\\" linked\\n/\\nsummary: figures=1" &&
         has byBuild.stdout "cannot be read: \"permission denied", byBuild),
-    ("audit boundary: an unreadable .olean file is not read, and nothing is left to import",
+    ("audit boundary: an unreadable .olean file in a folder that the reader gives is a refusal",
       has uFile.stdout "/Tiny.olean\" cannot be read" &&
-        has uFile.stdout "refused: no module to import", uFile),
+        has uFile.stdout "A folder that you give is read whole" && uFile.exitCode == 2, uFile),
     ("audit boundary: an entry that cannot be examined, as one removed during the walk, is a \
       refusal", has gone.stdout "refused: the entry \"" &&
         has gone.stdout "/V/W.olean\" cannot be examined", gone),
@@ -1266,7 +1499,7 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
       started is a refusal, and what the failed start wrote to its standard error is quoted",
       has bigRun.stdout "reads: 1400 files that the manifest lists" &&
         has bigRun.stdout "refused: the confined process wrote to its standard error" &&
-        has bigRun.stdout "refused: the confined process of the audit ended with the exit code",
+        has bigRun.stdout "and ended with the exit code",
       bigRun),
     ("audit boundary: two packages of a project that are one folder are read once",
       twins.exitCode == 1 && (linesStarting twins.stdout "folder:").length == 1 &&
