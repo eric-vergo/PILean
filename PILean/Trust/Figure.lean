@@ -163,7 +163,26 @@ def Standing.unmarked : Standing → Bool
 /-! ### The words of a standing
 
 Each label and each text below is defined once. The Verso adapters, the tests and the site checks
-(`pilean-info --standing-words`) take them from here. -/
+(`pilean-info --standing-words`) take them from here.
+
+A page or a window can wrap a label at any space. So the labels that claim no check (`partialLabel`,
+`conditionalLabel`, `uncheckedLabel`, `illustrationLabel`, `refusedIllustrationLabel`) are worded so
+that the text after any space does not read as a claim of a check: none of them has a negation
+whose words can be left on the line before (`claimWords`, `labelTailClaims`). -/
+
+/-- The words at the start of a line that read as a claim that a theorem was checked or is linked,
+when a wrapped label leaves the words before them on the line above. -/
+def claimWords : List String :=
+  ["checked", "linked theorem", "theorem is linked", "accepted", "established", "proved",
+    "unconditional", "equation"]
+
+/-- The parts of the label `l` after one of its spaces that begin with words of `claimWords`: what
+a wrapped line could begin with and read as a claim. The labels that claim no check have none. -/
+def labelTailClaims (l : String) : List String :=
+  let ws := l.splitOn " "
+  ((List.range ws.length).drop 1).filterMap fun i =>
+    let tail := " ".intercalate (ws.drop i)
+    if claimWords.any (fun w => tail.toLower.startsWith w) then some tail else none
 
 /-- The label of the standing `linked` on a figure's page. -/
 def linkedLabel : String := "Linked theorem, an unconditional equation of the figure"
@@ -179,14 +198,15 @@ rules. A reader gives it to a record of an older format, whose standing word rea
 (`PILean.Trust.readStanding`). A caption gives it to its theorem when no build of the figure is
 known. -/
 def uncheckedLabel : String :=
-  "Theorem linked by the author, not checked under the present rules"
+  "Theorem linked by the author, unchecked under the present rules"
 
 /-- The label of an illustration on a figure's page. -/
-def illustrationLabel : String := "Illustration: no theorem is linked to it"
+def illustrationLabel : String := "Illustration: it has no theorem"
 
 /-- The label of an illustration to which theorems are linked when the check accepted none of them
 where the table of figures was made. -/
-def refusedIllustrationLabel : String := "Illustration: PILean accepted no linked theorem for it"
+def refusedIllustrationLabel : String :=
+  "Illustration: PILean refused every theorem that the author linked to it"
 
 /-- The lead that a page and a tool put once in front of a standing's label (`Standing.label`): the
 label is what the build that made the files claims. -/

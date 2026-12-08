@@ -244,9 +244,9 @@ target, which on a figure's page leaves the title in view as well). The page's o
    PILean's audit, and links to the page's section "Establish a label yourself". A figure with a theorem of a class must be
    drawn by a `SiteOutputs` instance of Lean's, PILean's or the adapter's library, or of a library
    that its links name, and by the `ToOutputs` instance that its links were checked with;
-   otherwise `site_figures%` fails. An illustration has "Illustration: no theorem is linked to
-   it", or "Illustration: PILean accepted no linked theorem for it" when theorems are linked but
-   the check accepted none. The page also says whether the declaration marks it as one
+   otherwise `site_figures%` fails. An illustration has "Illustration: it has no theorem", or
+   "Illustration: PILean refused every theorem that the author linked to it" when theorems are
+   linked but the check accepted none. The page also says whether the declaration marks it as one
    (`@[figure illustration]`).
 4. **Code**, after everything about the picture (for a motion, after its animation's section):
    the figure's declaration in full; then the declarations of the project that its value

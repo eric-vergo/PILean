@@ -234,6 +234,7 @@ def Manifest.render (es : Array ManifestEntry) : String :=
 * The hashes are in the form of `isFingerprint`.
 * The format is one of `svg`, `png`, `apng`, `gif`, `pdf`.
 * The path is `safePath`.
+* The module and the declaration have the shape of a Lean name (`nameShaped`).
 * The standing with its theorems is well formed (`standingOk`). A standing `proved`, and with
   `older` a standing `linked` or `conditional`, reads as `unchecked` (`readStanding`). An entry
   that writes `unchecked` is refused.
@@ -353,6 +354,8 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
   if !standingOk m.standing m.theorems older trusted refused then
     throw "the standing is not linked, partial or conditional with its theorems, or illustration \
       without any"
+  unless nameShaped m.module && nameShaped m.decl do
+    throw "the module or the declaration does not have the shape of a Lean name"
   if !safePath m.path then throw s!"the path {m.path} is not a safe relative path"
   if (Format.ofName? m.format).isNone then throw s!"the format {m.format} is unknown"
   if !isFingerprint m.sha256 || !isFingerprint m.fingerprint ||

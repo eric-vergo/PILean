@@ -23,7 +23,19 @@ import PILeanTest.AuditChecks
   files of a manifest are located inside its folder and never through a symbolic link.
 * `identityChecks`: in a copy of the repository, a change to a source file that leaves every
   `.olean` file the same still changes the identity after an incremental build, to the identity
-  computed again over the files; and a change after the build is refused at run time.
+  computed again over the files; and a change after the build is refused at run time, by
+  `--identity` and by a run of the audit.
+* `boundChecks`: the bounds of the output at their exact values and one past them: the bytes of a
+  line, the number of lines and the bytes of a run, where the first process reads the confined
+  process's output (`ChildOutput`) and where a process prints (`AuditOut.emitText`, in the program
+  `pilean-audit-emit`).
+* `stopChecks`: how a run of the confined process ends, on stand-ins: at the bound on the whole
+  run a stand-in that ignores `SIGTERM` is stopped with the process that it started; a process
+  that keeps the output open after the stand-in ended does not hold the first process past the
+  bound; and a summary whose exit code is not the exit status is refused.
+* `recordChecks`: the names of a record and of a manifest: the escapes of a record's list of
+  theorems, the shape of a declaration, a theorem and a trusted library, and the folders of the
+  packages of a workspace as Lake names them.
 -/
 
 open Lean PILean.Trust PILeanTest.AuditChecks
@@ -269,6 +281,11 @@ def grantRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   IO.FS.writeFile (out / "linked.json") ("{\"format\":\"pilean-manifest-8\",\"files\":[" ++
     entry "F/link.svg" ++ "]}")
   let linkedGrants ← manifestFiles sysR (out / "linked.json").toString
+  -- a manifest that is a second name of a file outside its folder
+  IO.FS.writeFile (tmp / "secret2") "stand-in secret 16180339\n"
+  run! "/bin/ln" #[(tmp / "secret2").toString, (out / "second.json").toString]
+  let secondRun ← audit #["--project", tiny.toString, "--manifest",
+    (out / "second.json").toString] tmp tmp
   let checks := #[
     ("audit grants: every run gives lines of the grammar, nothing on the standard error, and the \
       summary last",
@@ -310,7 +327,12 @@ def grantRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
         (match grants with
           | .ok fs => fs == #[(out / "manifest.json").toString, (out / "F" / "ok.svg").toString]
           | .error _ => false) &&
-        (linkedGrants matches .error (.entry (.notPlain _))), clean)]
+        (linkedGrants matches .error (.entry (.notPlain _))), clean),
+    ("audit grants: a manifest that has a second name (hard link) is refused and named before \
+      the confined process starts, and it is not read",
+      secondRun.exitCode == 2 && streamsOk secondRun &&
+        has secondRun.stdout "/second.json\" has 2 names (hard links)" &&
+        !has secondRun.stdout "confined:" && !has secondRun.stdout "16180339", secondRun)]
   for (n, ok, o) in checks do
     unless ok do IO.eprintln s!"{n}:\nexit {o.exitCode}\n{o.stdout}{o.stderr}"
   return checks.map fun (n, ok, _) => (n, ok)
@@ -360,16 +382,272 @@ def identityChecks : IO (Array (String × Bool)) := do
     let want ← identityOver copy
     IO.FS.writeFile file ((← IO.FS.readFile file) ++ "-- A change after the build.\n")
     let stale ← IO.Process.output { cmd := exe, args := #["--identity"] }
+    let staleRun ← IO.Process.output { cmd := exe, args := #["--lib", "/nonexistent/lib/lean"] }
     let ok1 := b.exitCode == 0 && after.exitCode == 0 && after.stdout == want ++ "\n" &&
       want != auditIdentity
     let ok2 := stale.exitCode == 2 && grammarOk stale.stdout stale.exitCode &&
       has stale.stdout "not the identity that this program was built from"
-    unless ok1 && ok2 do
+    let ok3 := staleRun.exitCode == 2 && grammarOk staleRun.stdout staleRun.exitCode &&
+      has staleRun.stdout "not the identity that this program was built from" &&
+      !has staleRun.stdout "no such folder" && !has staleRun.stdout "the environment sets"
+    unless ok1 && ok2 && ok3 do
       IO.eprintln s!"{b.stdout}{b.stderr}\n{after.stdout}{after.stderr}\nwant {want}\n\
-        {stale.stdout}{stale.stderr}"
+        {stale.stdout}{stale.stderr}\n{staleRun.stdout}{staleRun.stderr}"
     return #[
       ("audit identity: after a change to a source file that changes no .olean file, an \
         incremental build gives the identity computed again over the files", ok1),
-      ("audit identity: a change to the sources after the build is refused at run time", ok2)]
+      ("audit identity: a change to the sources after the build is refused at run time", ok2),
+      ("audit identity: a run of the audit, not only --identity, refuses after a change to the \
+        sources, before it looks at its command line's folders or the environment", ok3)]
+
+/-! ### The bounds of the output, at their exact values -/
+
+/-- A line `ok` of the grammar of exactly `n` bytes (`n` at least 5). -/
+def okLineOf (n : Nat) : String := "ok: " ++ String.ofList (List.replicate (n - 4) 'a')
+
+/-- Runs the program `pilean-audit-emit` (`PILeanTest.AuditEmit`) with `args`: lines `ok` through
+the audit's emitter, in a process of its own, because the emitter ends the process at a bound. It
+gives the exit code, whether the program printed the refusal of the bounds, and the number of lines
+`ok` that its summary counts. -/
+def emitted (args : Array String) : IO (UInt32 × Bool × Option Nat) := do
+  let exe := ((← IO.appPath).parent.getD ".") / "pilean-audit-emit"
+  let o ← IO.Process.output { cmd := exe.toString, args }
+  let refused := has o.stdout "refused: a line of the audit would pass the bounds of its output"
+  let oks := (linesStarting o.stdout "summary: ").head?.bind fun l =>
+    (auditSummary? l).map (·.1.ok)
+  return (o.exitCode, refused, oks)
+
+set_option compiler.extract_closed false in
+/-- The bounds of the output hold at their exact values and refuse one past them. The large inputs
+are made when the check runs, not when the program starts. -/
+def boundChecks : IO (Array (String × Bool)) := do
+  let nl := ByteArray.mk #[10]
+  let bytesOf := fun (n : Nat) => (okLineOf n).toUTF8
+  -- a line, where the first process reads: judged as a line, and while it waits for its line feed
+  let lineAt := ChildOutput.ofBytes (bytesOf maxAuditLineBytes ++ nl)
+  let lineOver := ChildOutput.ofBytes (bytesOf (maxAuditLineBytes + 1) ++ nl)
+  let pendingAt := ChildOutput.feed {} (bytesOf maxAuditLineBytes)
+  let pendingOver := ChildOutput.feed {} (bytesOf (maxAuditLineBytes + 1))
+  let lineOk := lineAt.problem?.isNone && lineAt.lines.size == 1 &&
+    (lineOver.problem? matches some (.tooLong _)) && lineOver.lines.isEmpty &&
+    pendingAt.problem?.isNone && pendingAt.pending.size == maxAuditLineBytes &&
+    (pendingOver.problem? matches some (.tooLong _))
+  -- the number of lines: the lines kept and the summary are at most `maxAuditLines - 1`
+  let short := "ok: a\n".toUTF8
+  let fill := fun (n : Nat) =>
+    (List.range n).foldl (fun (c : ChildOutput) _ => c.feed short) {}
+  let summary := (oneFigureSummary ++ "\n").toUTF8
+  let most := fill (maxAuditLines - 1)
+  let linesOk := most.problem?.isNone && most.lines.size == maxAuditLines - 1 &&
+    ((most.feed short).problem? matches some .tooMuch) &&
+    ((most.feed summary).problem? matches some .tooMuch) &&
+    (let below := fill (maxAuditLines - 2)
+     (below.feed summary).problem?.isNone && (below.feed summary).summary?.isSome)
+  -- the bytes of a run, line feeds counted
+  let per := maxAuditLineBytes + 1
+  let full := maxAuditBytes / per
+  let rest := maxAuditBytes % per
+  let big := bytesOf maxAuditLineBytes ++ nl
+  let base := (List.range full).foldl (fun (c : ChildOutput) _ => c.feed big) {}
+  let exact := base.feed (bytesOf (rest - 1) ++ nl)
+  let over := base.feed (bytesOf rest ++ nl)
+  let bytesOk := rest > 8 && rest ≤ maxAuditLineBytes && base.problem?.isNone &&
+    exact.problem?.isNone && exact.bytes == maxAuditBytes && exact.lines.size == full + 1 &&
+    (over.problem? matches some .tooMuch) && over.lines.size == full
+  -- where a process prints
+  let (lineCode, lineRefused, lineOks) ← emitted #["work", s!"1x{maxAuditLineBytes}"]
+  let (overCode, overRefused, overOks) ← emitted #["work", s!"1x{maxAuditLineBytes + 1}"]
+  let budgetLines := maxAuditLines - 16
+  let (countCode, countRefused, countOks) ← emitted #["work", s!"{budgetLines}x5"]
+  let (count1Code, count1Refused, count1Oks) ← emitted #["work", s!"{budgetLines + 1}x5"]
+  let budgetBytes := maxAuditBytes - 1024 * 1024
+  let n := budgetBytes / per
+  let m := budgetBytes % per
+  let (sizeCode, sizeRefused, sizeOks) ← emitted
+    #["work", s!"{n}x{maxAuditLineBytes}", s!"1x{m - 1}"]
+  let (size1Code, size1Refused, size1Oks) ← emitted
+    #["work", s!"{n}x{maxAuditLineBytes}", s!"1x{m}"]
+  return #[
+    ("audit bounds: the first process keeps a line of exactly the most bytes of a line and \
+      refuses one byte more, as a complete line and while the line waits for its line feed",
+      lineOk),
+    ("audit bounds: the first process keeps one line fewer than the most lines of a run, with \
+      room for the summary, and refuses the next line and a summary without that room", linesOk),
+    ("audit bounds: the first process keeps lines of exactly the most bytes of a run, line feeds \
+      counted, and refuses one byte more", bytesOk),
+    ("audit bounds: a process of the audit prints a line of exactly the most bytes of a line; \
+      for one byte more it prints the refusal of the bounds and ends with the exit code 2",
+      lineCode != 2 && !lineRefused && lineOks == some 1 &&
+        overCode == 2 && overRefused && overOks == some 0),
+    ("audit bounds: the confined process prints exactly the lines of its budget, and the \
+      refusal of the bounds in place of one line more",
+      countCode != 2 && !countRefused && countOks == some budgetLines &&
+        count1Code == 2 && count1Refused && count1Oks == some budgetLines),
+    ("audit bounds: the confined process prints exactly the bytes of its budget, line feeds \
+      counted, and the refusal of the bounds in place of a line with one byte more",
+      m > 8 && m ≤ maxAuditLineBytes && sizeCode != 2 && !sizeRefused && sizeOks == some (n + 1) &&
+        size1Code == 2 && size1Refused && size1Oks == some n)]
+
+/-! ### How a run of the confined process ends -/
+
+/-- The process ids, one a line, that a stand-in wrote to the file `f`. -/
+def pidsIn (f : System.FilePath) : IO (List String) := do
+  let t ← try IO.FS.readFile f catch _ => pure ""
+  return (t.splitOn "\n").filter (!·.isEmpty)
+
+/-- Stand-ins for the confined process that do not end as the first process expects. Every stand-in
+and every process that it starts ends by itself after a few seconds, and the check waits for them:
+none is left. -/
+def stopChecks : IO (Array (String × Bool)) := do
+  IO.FS.withTempDir fun tmp => do
+    let tmp ← IO.FS.realPath tmp
+    -- past the bound on the whole run, a stand-in that ignores SIGTERM and has started a process
+    let stubbornPids := tmp / "stubborn"
+    let t0 ← IO.monoMsNow
+    let ran ← IO.mkRef (#[] : Array (String × Array String))
+    let recording : AuditSys := { AuditSys.real with
+      run := fun c a => do ran.modify (·.push (c, a)); AuditSys.real.run c a }
+    let (stubborn, stubbornOut) ← relayed "/bin/sh" #["-c", s!"trap '' TERM; echo $$ > \
+      '{stubbornPids}'; /bin/sleep 9 & echo $! >> '{stubbornPids}'; wait"] (wall := 1)
+      (sys := recording)
+    let stubbornMs := (← IO.monoMsNow) - t0
+    let stubbornIds ← pidsIn stubbornPids
+    let stubbornGone ← stubbornIds.allM (goneWithin · 2)
+    -- the group is stopped with SIGKILL by its number, whatever signal the runtime's own kill sends
+    let commands ← ran.get
+    let groupKilled := stubbornIds.head?.any fun leader =>
+      commands.contains ("/bin/kill", #["-KILL", "--", s!"-{leader}"])
+    -- a process that keeps the output open after the stand-in ended with a complete output
+    let heldPids := tmp / "held"
+    let t1 ← IO.monoMsNow
+    let (held, heldOut) ← relayed "/bin/sh" #["-c", s!"/bin/sleep 6 & echo $! > '{heldPids}'; \
+      printf '%s\\n%s\\n%s\\n' '{figLine}' '{okLine}' '{oneFigureSummary}'"] (wall := 2)
+    let heldMs := (← IO.monoMsNow) - t1
+    -- a summary and an exit status that do not agree
+    let unlisted := AuditLine.notListed (.of "A.b")
+    let oneFig := (({} : AuditCounts).add (.work .figure)).add unlisted.tag
+    let body := [figLine, unlisted.render]
+    let (exitLie, exitLieOut) ← relayed "/bin/sh" (standIn (body ++ [oneFig.summary]) 0)
+    let (exitTrue, exitTrueOut) ← relayed "/bin/sh" (standIn (body ++ [oneFig.summary]) 1)
+    let (sumLie, sumLieOut) ← relayed "/bin/sh"
+      (standIn (body ++ [oneFig.summary.replace " exit=1" " exit=0"]) 0)
+    let differs := "does not count the lines that it printed or does not give its exit code"
+    -- every process of the stand-ins has ended before the check returns
+    let all := stubbornIds ++ (← pidsIn heldPids)
+    let allGone ← all.allM (goneWithin · 12)
+    return #[
+      ("audit stop: at the bound on the whole run, a stand-in that ignores SIGTERM and the \
+        process that it started are stopped at once, by /bin/kill -KILL on the group, and the \
+        refusal names the bound",
+        stubborn == 2 && grammarOk stubbornOut stubborn && stubbornMs < 5000 &&
+          stubbornIds.length == 2 && stubbornGone && groupKilled &&
+          has stubbornOut "the audit took more than 1 seconds (--wall)"),
+      ("audit stop: a process that keeps the output open after the stand-in ended does not hold \
+        the first process past the bound on the whole run; the run is a refusal, and no line of \
+        the stand-in is printed",
+        held == 2 && grammarOk heldOut held && heldMs < 4500 && noChildLine heldOut &&
+          has heldOut "the audit took more than 2 seconds (--wall)"),
+      ("audit stop: a summary whose exit code is not the exit status of the confined process, or \
+        not the exit code of its own counts, is refused; one that agrees is printed",
+        oneFig.exitCode == 1 && exitLie == 2 && has exitLieOut differs &&
+          noChildLine exitLieOut && sumLie == 2 && has sumLieOut differs &&
+          noChildLine sumLieOut && exitTrue == 1 && grammarOk exitTrueOut exitTrue &&
+          has exitTrueOut figLine),
+      ("audit stop: every stand-in and every process that one started has ended",
+        all.length == 3 && allGone)]
+
+/-! ### The names of a record and of a manifest -/
+
+/-- A manifest of the present format with one entry of the standing `linked`, the theorems
+`theorems` and the trusted libraries `trusted` (JSON texts), for the declaration `decl`. -/
+def manifestWith (decl theorems : String) (trusted : String := "") : ByteArray :=
+  let zero := String.ofList (List.replicate 64 '0')
+  ("{\"format\":\"" ++ manifestFormat ++ "\",\"files\":[{\"path\":\"F/a.svg\"," ++
+    "\"format\":\"svg\"," ++
+    "\"bytes\":1,\"sha256\":\"" ++ zero ++ "\",\"fingerprint\":\"" ++ zero ++ "\"," ++
+    "\"module\":\"Tiny.A\",\"decl\":\"" ++ decl ++ "\",\"file\":\"Tiny/A.lean\",\"line\":1," ++
+    "\"column\":0,\"version\":\"0.1.0\",\"checker\":\"" ++ zero ++ "\",\"standing\":\"linked\"," ++
+    "\"theorems\":[" ++ theorems ++ "]" ++
+    (if trusted.isEmpty then "" else ",\"trusted\":[" ++ trusted ++ "]") ++ "}]}").toUTF8
+
+/-- The escapes of a record's list of theorems, the shape of the names that the readers of records
+and manifests take, and the folder of a cloned package. -/
+def recordChecks : IO (Array (String × Bool)) := do
+  let controls := "A.«b\x7Fc\u0080d\u0085e\u009Ff\u00A0»"
+  let written := theoremsText #[controls]
+  let raw := "[" ++ controls ++ "]"
+  let fields := fun (decl theorems : String) => Source.ofFields #[("module", "Tiny.A"),
+    ("decl", decl), ("file", "Tiny/A.lean"), ("line", "1"), ("column", "0"), ("version", "0.1.0"),
+    ("record", sourceRecordFormat), ("standing", "linked"), ("theorems", theorems)]
+  let good := ["A.b", "Fig.Twin.fig_spec", "A.«d e»", "M.«the \"fig\"»", "A.b'", "x.1", "A.b?",
+    "_private.M.0.A.b", "A.«x\ny»", "Fig.αβ₁", "«a.b».c"]
+  let bad := ["", "A..b", ".A", "A.", "checked by the kernel", "A b", "A.b is proved", "A\nb",
+    "«»", "A.«b", "A.b»", "A.1b", "A,b", "A.b\u202E", "A.«b».", "A.«b»c"]
+  let roots := ["Helper (package helper)", "PILeanVersoManual (package pilean-verso-manual)",
+    "Mathlib (package mathlib, source https://github.com/leanprover-community/mathlib4 at 0123ab \
+      as the build recorded it, not checked)", "«My Lib» (package «my-lib»)"]
+  let badRoots := ["Helper", "Helper (package the kernel checked this)",
+    "Helper (package helper) and it is proved", "is proved (package helper)",
+    "Helper (package helper, source x\ny at 0 as the build recorded it, not checked)",
+    "Helper (package helper, source x at 0)", "Helper (package )"]
+  let ws ← IO.FS.withTempDir fun tmp => do
+    let tmp ← IO.FS.realPath tmp
+    IO.FS.writeFile (tmp / "lake-manifest.json") "{\"version\": \"1.3.0\", \"packagesDir\": \
+      \".lake/packages\", \"name\": \"«ideil-manual»\", \"packages\": [{\"url\": \
+      \"https://example.org/PILean.git\", \"type\": \"git\", \"subDir\": \"verso/manual\", \
+      \"rev\": \"bfdf\", \"name\": \"«pilean-verso-manual»\"}, {\"url\": \
+      \"https://example.org/verso\", \"type\": \"git\", \"subDir\": null, \"rev\": \"94ce\", \
+      \"name\": \"verso\"}, {\"type\": \"path\", \"name\": \"ideil\", \"dir\": \"..\"}]}\n"
+    let ps ← workspacePackagesIn tmp
+    let pkgs := tmp / ".lake" / "packages"
+    return ps.any (fun (n, d, src) => n == "«pilean-verso-manual»" &&
+        d == (pkgs / "pilean-verso-manual" / "verso" / "manual").toString &&
+        src == some "https://example.org/PILean.git at bfdf") &&
+      ps.any (fun (n, d, _) => n == "verso" && d == (pkgs / "verso").toString) &&
+      !ps.any (fun (_, d, _) => has d "«")
+  return #[
+    ("audit records: a record's list of theorems escapes the control characters U+007F to U+009F \
+      as %XX, and no character above them; a reader takes them escaped and, as earlier writers \
+      wrote them, as they are; a control character below U+0020 as it is, and an escape of a \
+      character that needs none, are refused",
+      written == "[A.«b%7Fc%80d%85e%9Ff\u00A0»]" &&
+        (theoremsOfText written).toOption == some #[controls] &&
+        (theoremsOfText raw).toOption == some #[controls] &&
+        (theoremsOfText "[A.b%A0]").toOption.isNone &&
+        (theoremsOfText "[A.«b\x1Fc»]").toOption.isNone &&
+        (theoremsOfText "[A.b%41]").toOption.isNone &&
+        (theoremsOfText (theoremsText #["A.«b\nc,[d]%\\»"])).toOption ==
+          some #["A.«b\nc,[d]%\\»"]),
+    ("audit records: a text has the shape of a Lean name only as components separated by dots, \
+      each an identifier, a number or a text between guillemets; words with spaces outside \
+      guillemets do not",
+      good.all nameShaped && bad.all (!nameShaped ·)),
+    ("audit records: a trusted library has the shape root, package and, when recorded, source; \
+      other words do not",
+      roots.all trustedRootShaped && badRoots.all (!trustedRootShaped ·) &&
+        roots.all (fun r => r == "«My Lib» (package «my-lib»)" ||
+          (r.splitOn " (package ").head?.any nameShaped)),
+    ("audit records: the reader of a source record refuses a declaration and a theorem that do \
+      not have the shape of a Lean name, and takes those that have it, a quoted name with spaces \
+      among them",
+      (fields "Tiny.a" "[A.b,C.«d e»]").toOption.isSome &&
+        (fields "is checked by the kernel" "[A.b]").toOption.isNone &&
+        (fields "Tiny.a" "[the kernel checked it]").toOption.isNone &&
+        (fields "Tiny.a" "A.b C.d").toOption.isSome &&
+        (fields "Tiny.a" "A.b C..d").toOption.isNone),
+    ("audit records: the reader of a manifest refuses a declaration, a theorem and a trusted \
+      library that do not have their shape, and takes those that have it",
+      (Manifest.parse (manifestWith "Tiny.a" "\"A.b\",\"C.«d e»\"")).toOption.isSome &&
+        (Manifest.parse (manifestWith "Tiny.a" "\"A.b\""
+          "\"Helper (package helper)\"")).toOption.isSome &&
+        (Manifest.parse (manifestWith "the figure is proved" "\"A.b\"")).toOption.isNone &&
+        (Manifest.parse (manifestWith "Tiny.a" "\"A.b is checked\"")).toOption.isNone &&
+        (Manifest.parse (manifestWith "Tiny.a" "\"A.b\""
+          "\"Helper (checked by the kernel)\"")).toOption.isNone),
+    ("audit records: the folder of a package that Lake clones is named without the guillemets \
+      of its name in the manifest, with its folder below the clone (subDir)",
+      clonedPackageDir "/w/.lake/packages" "«pilean-verso-manual»" (some "verso/manual") ==
+          "/w/.lake/packages/pilean-verso-manual/verso/manual" &&
+        clonedPackageDir "/w/.lake/packages" "verso" none == "/w/.lake/packages/verso" && ws)]
 
 end PILeanTest.AuditRelay

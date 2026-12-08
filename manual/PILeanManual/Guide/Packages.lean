@@ -117,7 +117,7 @@ Each figure has its own page, below the page that lists the figures. The page ha
     front of its statement that is not such an equation
   * "Theorem under hypotheses, linked by the author: T", for a theorem with a hypothesis in front
     of its statement
-  * "Illustration: no theorem is linked to it".
+  * "Illustration: it has no theorem".
 
   PILean gives the standing, not the author. The two weaker standings have a dashed rule and
   their words in italics. For a theorem T, the page also shows the statement of T as Lean, the

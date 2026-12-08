@@ -97,11 +97,12 @@ is the standing that the file records, as the readers take it, with each name a 
 * ` [Claimed by the build: linked to "T₁", "T₂"]` (the lead is `claimLead`)
 * ` [Claimed by the build: partial, a partial statement linked by the author: "T₁"]`
 * ` [Claimed by the build: conditional, a theorem under hypotheses linked by the author: "T₁"]`
-* ` [Claimed by the build: unchecked, linked by the author and not checked under the present
-  rules: "T₁"] (an older format)`, for a manifest of an older format, whose standings `linked`
+* ` [Claimed by the build: unchecked under the present rules, linked by the author: "T₁"] (an older
+  format)`, for a manifest of an older format, whose standings `linked`
   and `conditional` read as `unchecked` (`readStanding`)
 * ` [Claimed by the build: illustration]`, or ` [Claimed by the build: illustration, PILean
-  accepted no linked theorem for it]` for one whose linked theorems the check refused.
+  refused every theorem that the author linked to it]` for one whose linked theorems the check
+  refused.
 
 The libraries that the author chose to trust follow as ` (the author chose to trust: "L₁",
 "L₂")` when the file names some, and the checker as ` (PILean checker of the build: "C")` when the
@@ -131,10 +132,10 @@ where
   | some "conditional", some ts =>
     s!" [{key} conditional, a theorem under hypotheses linked by the author: {names ts}]"
   | some "unchecked", some ts =>
-    s!" [{key} unchecked, linked by the author and not checked under the present rules: \
-      {names ts}]"
+    s!" [{key} unchecked under the present rules, linked by the author: {names ts}]"
   | some "illustration", _ =>
-    if m.refused then s!" [{key} illustration, PILean accepted no linked theorem for it]"
+    if m.refused then
+      s!" [{key} illustration, PILean refused every theorem that the author linked to it]"
     else s!" [{key} illustration]"
   | some w, _ => s!" [{key} {(Untrusted.of w).quoted}]"
   | none, _ => ""

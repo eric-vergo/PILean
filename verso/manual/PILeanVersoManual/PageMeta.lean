@@ -121,13 +121,14 @@ partial def statementPinsShown (type : Expr) : MetaM (Nat × Array String) := do
   return (eqs.size, shown)
 
 /-- What a figure's page shows of the Lean code, for the registered figure `r` whose standing is
-`s` (see the module doc). -/
-def figurePageData (r : FigureRecord) (s : Standing) : MetaM FigurePageData := do
+`s` and whose theorems are the declarations `names`, as the classification gives them
+(`PILean.Trust.figureStandingDecls`: a private theorem's standing records the name that its
+declaration gives it, and `names` holds its full name). See the module doc. -/
+def figurePageData (r : FigureRecord) (s : Standing) (names : Array Name) :
+    MetaM FigurePageData := do
   let env ← getEnv
   let roots := #[r.module.getRoot]
   let figure ← codeDecl r.decl 0
-  -- a private theorem's standing records the name its declaration gives it (`theoremName`)
-  let names := s.theorems.map fun t => (linkedTheoremNamed? env r.decl t).getD t.toName
   let theorems ← (s.theorems.zip names).mapM fun (t, n) => do
     let statement ← try pure (capText (toString (← ppExpr (← getConstInfo n).type)))
       catch _ => pure ""

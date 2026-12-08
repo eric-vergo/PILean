@@ -245,7 +245,7 @@ The readers also read the earlier formats:
 The writers of the earlier formats knew no standing `partial`. They checked other things than
 PILean checks now. Thus a reader reads their standings `linked` and `conditional` as `unchecked`,
 and marks the entry as of an older format. A page shows `unchecked` as "Theorem linked by the
-author, not checked under the present rules". `pilean-verify` says "(an older format)" for such an
+author, unchecked under the present rules". `pilean-verify` says "(an older format)" for such an
 entry. A source record of this writer has the key `record` with the value
 `pilean-record-5`. A record with `pilean-record-2`, or without the key, is of an older format,
 read in the same way. `pilean-info` says so after its fields.

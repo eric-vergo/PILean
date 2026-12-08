@@ -42,6 +42,18 @@ PILean can write a record only if each value obeys two limits
 ({name}`PILean.Trust.Source.validate`). The value is 4096 bytes of UTF-8 or less, and it has only
 characters that XML 1.0 can carry.
 
+The module, the declaration and each theorem of a record must have the shape of a Lean name
+({name}`PILean.Trust.nameShaped`). A name has parts with a dot between them. Each part is an
+identifier, a number, or text between `«` and `»`. Each trusted library must have the shape
+`R (package P)`, with the source of the package after `P` when the build recorded it
+({name}`PILean.Trust.trustedRootShaped`). The writers and the readers of records and manifests
+refuse other text. Thus a program that shows a name next to its own words does not show free text
+as a name: words with spaces can only be between `«` and `»`.
+
+In the list of theorems, PILean writes each control character as `%XX`, also the characters U+007F
+to U+009F ({name}`PILean.Trust.escapedInList`). A reader also accepts the characters U+007F to
+U+009F without the escape, because earlier versions of PILean wrote them without it.
+
 * *SVG*: three elements, which are the first children of the root: a `title`, a `desc` and a
   `metadata` element. The `metadata` element holds one `pilean:source` element, whose attributes
   are the fields.

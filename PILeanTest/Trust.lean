@@ -78,7 +78,7 @@ def sample : Source :=
 
 /-- A source with the fields that need escaping or care. -/
 def awkward : Source :=
-  { module := "M", decl := "a\"b<c>&d'e\tf", file := "dir/f&g.lean", line := 1, column := 0,
+  { module := "M", decl := "M.«a\"b<c>&d'e\tf»", file := "dir/f&g.lean", line := 1, column := 0,
     repo := some "javascript:alert(1)", commit := none, version := "1" }
 
 /-- A small figure, written as SVG and PNG by the gallery's code paths. -/
@@ -141,9 +141,9 @@ def svgChecks : Array (String × Bool) :=
         { module := "m", decl := "d", file := "f", line := 3, column := 4, version := "1",
           olderFormat := true }),
     ("svg: unknown attributes are ignored", isOk (Source.read? (hand (ok ++ " x=\"y\"")).toUTF8)),
-    ("svg: character references", readsAs (hand "module=\"&#x41;&#66;&amp;\" decl=\"d\" file=\"f\" \
-      line=\"3\" column=\"4\" version=\"1\"").toUTF8
-      { module := "AB&", decl := "d", file := "f", line := 3, column := 4, version := "1",
+    ("svg: character references", readsAs (hand "module=\"&#x41;&#66;\" decl=\"d\" \
+      file=\"&#x41;&#66;&amp;\" line=\"3\" column=\"4\" version=\"1\"").toUTF8
+      { module := "AB", decl := "d", file := "AB&", line := 3, column := 4, version := "1",
         olderFormat := true }),
     ("svg: single-quoted values", isOk (Source.read? (hand "module='m' decl='d' file='f' \
       line='3' column='4' version='1'").toUTF8)),
@@ -232,7 +232,7 @@ def gifChecks : Array (String × Bool) :=
     | .ok s => some (s.width, s.height, s.frames.map (fun (im : Image) => im.data), s.delays,
         s.loops)
     | .error _ => none
-  let nl : Source := { awkward with decl := "a\nb" }
+  let nl : Source := { awkward with file := "a\nb" }
   let bigSrc : Source := { sample with commit := some (String.ofList (List.replicate 4000 'c')),
                                        repo := some (String.ofList (List.replicate 4000 'r')) }
   let big := okOr (withSourceGif gif bigSrc) ByteArray.empty
@@ -256,8 +256,8 @@ def gifChecks : Array (String × Bool) :=
         "PILean source 1\nmodule=m\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\nother=x\n") with
       | .ok s => s.module == "m" | .error _ => false),
     ("gif: a value may contain =", match Source.read? (comment
-        "PILean source 1\nmodule=a=b\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\n") with
-      | .ok s => s.module == "a=b" | .error _ => false),
+        "PILean source 1\nmodule=m\ndecl=d\nfile=a=b\nline=3\ncolumn=4\nversion=1\n") with
+      | .ok s => s.file == "a=b" | .error _ => false),
     ("gif: a duplicate key is refused", readFails (comment
         "PILean source 1\nmodule=m\nmodule=n\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\n")),
     ("gif: a carriage return, which the writer refuses, is refused", readFails (comment
@@ -319,7 +319,7 @@ def readerChecks : Array (String × Bool) :=
         escapeControl "a\nb\tc\x00d\\e\x1b" == "a\\nb\\tc\\u{0}d\\\\e\\u{1B}"),
     ("info: the lines of a written file", match infoLines
         (okOr (withSource png awkward) ByteArray.empty) with
-      | .ok ls => ls == #["module: M", "decl: a\"b<c>&d'e\\tf", "file: dir/f&g.lean",
+      | .ok ls => ls == #["module: M", "decl: M.«a\"b<c>&d'e\\tf»", "file: dir/f&g.lean",
           "line: 1", "column: 0", "repo: javascript:alert(1)", "version: 1",
           "record: pilean-record-5"]
       | .error _ => false),
