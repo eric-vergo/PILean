@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
 import PILean.Trust.Attr
+import PILean.Trust.AuditSources
 import PILeanTest.ProvedExamples
 import PILeanTest.Color
 import PILeanTest.Units
@@ -37,6 +38,9 @@ import PILeanTest.Diagrams
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
+import PILeanTest.StandingRules
+import PILeanTest.TrustBoundary
+import PILeanTest.TrustStructure
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -46,6 +50,9 @@ import PILeanTest.MotionFigures
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
+import PILeanTest.Readme
+import PILeanTest.AuditChecks
+import PILeanTest.AuditRelay
 
 /-!
 # The axioms of the library, checked by the build
@@ -230,7 +237,9 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
 #assert_figure_links 20
 
 -- Every theorem linked to a figure of the test modules determines the whole figure, except the
--- fixtures of `PILeanTest.Standing`, whose theorems are weak on purpose.
-#assert_figures_pinned PILeanTest except PILeanTest.Standing
+-- fixtures of `PILeanTest.Standing`, `PILeanTest.StandingRules` and `PILeanTest.TrustBoundary`,
+-- whose theorems are weak on purpose.
+#assert_figures_pinned PILeanTest except PILeanTest.Standing PILeanTest.StandingRules
+  PILeanTest.TrustBoundary
 
 end PILeanTest

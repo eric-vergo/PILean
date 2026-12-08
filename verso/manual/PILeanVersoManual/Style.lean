@@ -23,6 +23,10 @@ too long for the column anywhere rather than widen the page. A caption is the au
 shown as written: like every block of a page it is isolated from the text around it, so
 direction controls in it reorder only the caption (the labels drawn in pictures drop them,
 `Plane.labelText`).
+The weaker standings `partial` and `conditional` are shown differently from `linked`: their
+sections on a figure's page have a dashed rule, and their words there and the key in the source
+line are in italics. Their labels tell them apart from each other. The key of a theorem not
+checked (`uncheckedLabel`) is in italics too.
 -/
 
 namespace PILeanVerso
@@ -221,7 +225,16 @@ def pageCss : String := r##"
 .pilean-page-number { font-weight: 600; margin: 1rem 0 0.2rem; }
 .pilean-page-caption-text { margin: 0 0 0.6rem; max-width: 44rem; }
 .pilean-page-standing { border-left: 3px solid var(--pilean-rule); padding-left: 0.9rem; }
-.pilean-standing-words { font-weight: 600; }
+.pilean-page-standing.pilean-standing-partial,
+.pilean-page-standing.pilean-standing-conditional { border-left-style: dashed; }
+.pilean-standing-partial .pilean-standing-words,
+.pilean-standing-conditional .pilean-standing-words,
+.pilean-source-partial, .pilean-source-conditional, .pilean-source-unchecked {
+  font-style: italic;
+}
+.pilean-standing-words, .pilean-standing-trusted { font-weight: 600; }
+.pilean-standing-lead { font-weight: 600; }
+.pilean-establish-steps { max-width: 44rem; padding-left: 1.2rem; }
 .pilean-standing-scope, .pilean-page-note, .pilean-page-via, .pilean-page-axioms,
 .pilean-page-cut { color: var(--pilean-muted); font-size: 0.92em; max-width: 44rem; }
 .pilean-page-decl { margin: 0.9rem 0 1.2rem; min-width: 0; }

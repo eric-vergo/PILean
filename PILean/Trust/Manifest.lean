@@ -31,20 +31,35 @@ def manifestName : String := "manifest.json"
 /-- The value of the manifest's `format` key. In this format, the theorems of a linked figure are a
 JSON array of strings. The files of a motion record it (the keys `kind`, `keys`, `cycle`,
 `captions`, `checks`, `errorsLeft` and `narrow`). An entry with a key that the format does not have
-is refused. -/
-def manifestFormat : String := "pilean-manifest-4"
+is refused. The standings `linked`, `partial` and `conditional` are given as the check classifies
+the linked theorems, by the rules that `docs/TRUST.md` states. An entry names the libraries that
+PILean trusted for them (`trusted`), each with its Lake package, marks an illustration whose linked
+theorems the check refused (`refused`), and names the checker that gave the standing (`checker`).
+The files of one declaration record the same standing, theorems, libraries, mark and checker. -/
+def manifestFormat : String := "pilean-manifest-8"
+
+/-- The format before the standing `partial`, which `Manifest.parse` reads too. It has the same
+entries. Its standings `linked` and `conditional` read as `unchecked` (`readStanding`). -/
+def twoStandingManifestFormat : String := "pilean-manifest-5"
+
+/-- The format before the checks of `figure_links` of `twoStandingManifestFormat`, which
+`Manifest.parse` reads too. It has the same entries. Its standings `linked` and `conditional` read
+as `unchecked` (`readStanding`). -/
+def motionManifestFormat : String := "pilean-manifest-4"
 
 /-- The format before motions, which `Manifest.parse` reads too. It has the same entries without the
-keys of a motion. Other keys are ignored, as its reader ignored them. -/
+keys of a motion. Other keys are ignored, as its reader ignored them. Its standings `linked` and
+`conditional` read as `unchecked`. -/
 def previousManifestFormat : String := "pilean-manifest-3"
 
 /-- The earlier format of the manifests, which `Manifest.parse` reads too. It has the same entries,
-with the theorems of a linked figure as one string of names separated by single spaces. -/
+with the theorems of a linked figure as one string of names separated by single spaces. Its
+standings `linked` and `conditional` read as `unchecked`. -/
 def spacedManifestFormat : String := "pilean-manifest-2"
 
 /-- The format of the manifests that the first writer made, which `Manifest.parse` reads too. It is
 as `spacedManifestFormat`, but the standing of a figure with a linked theorem is written `proved`,
-and its theorems are under the key `proves`. These are read as `linked` and `theorems`. -/
+and its theorems are under the key `proves`. These are read as `unchecked` and `theorems`. -/
 def oldManifestFormat : String := "pilean-manifest-1"
 
 /-- The most entries of a build or of a manifest. -/
@@ -104,6 +119,8 @@ structure ManifestEntry where
   column : Nat
   /-- The version of PILean. -/
   version : String
+  /-- The checker recorded in the file (`Source.checker`), if it records one. -/
+  checker : Option String := none
   /-- The repository, if the build was given one. -/
   repo : Option String := none
   /-- The commit, if the build was given one. -/
@@ -114,10 +131,19 @@ structure ManifestEntry where
   darkColours : Array (String × String) := #[]
   /-- The tint opacities paired the same way. -/
   darkOpacities : Array (String × String) := #[]
-  /-- The figure's standing recorded in the file (`linked` or `illustration`), if it has one. -/
+  /-- The figure's standing recorded in the file (`linked`, `partial`, `conditional` or
+  `illustration`, or `unchecked` as `readStanding` reads an older format), if it has one. -/
   standing : Option String := none
-  /-- The theorems of a linked figure recorded in the file, by full name, in order. -/
+  /-- The theorems of the figure's standing recorded in the file, by full name, in order. -/
   theorems : Option (Array String) := none
+  /-- The libraries that PILean trusted for those theorems, recorded in the file
+  (`Source.trusted`). -/
+  trusted : Option (Array String) := none
+  /-- True for an illustration whose linked theorems the check refused (`Source.refused`). -/
+  refused : Bool := false
+  /-- True if the entry was read from a manifest of a format before `manifestFormat`. Its standing
+  `linked`, `conditional` or `proved` reads as `unchecked` (`readStanding`). -/
+  olderFormat : Bool := false
   /-- For a file of a motion: its record (`Output.motion`, the same as the file's source record
   holds). It is written as the keys `kind` (`motion`), `keys`, `cycle`, `captions`, `checks`,
   `errorsLeft` and `narrow`. It also has `stills` when some key is not a still. -/
@@ -127,8 +153,9 @@ deriving BEq, Repr, Inhabited
 /-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
-    "version", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems", "kind",
-    "keys", "cycle", "captions", "checks", "errorsLeft", "narrow", "stills"]
+    "version", "checker", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems",
+    "trusted", "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow",
+    "stills"]
 
 /-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
 ASCII. -/
@@ -172,12 +199,18 @@ def ManifestEntry.render (m : ManifestEntry) : String :=
   "{" ++ ",".intercalate ([s "path" m.path, s "format" m.format, n "bytes" m.bytes,
     s "sha256" m.sha256, s "fingerprint" m.fingerprint, s "module" m.module, s "decl" m.decl,
     s "file" m.file, n "line" m.line, n "column" m.column, s "version" m.version] ++
-    opt "repo" m.repo ++ opt "commit" m.commit ++ pairs "darkColours" m.darkColours ++
-    pairs "darkOpacities" m.darkOpacities ++ opt "standing" m.standing ++
+    opt "checker" m.checker ++ opt "repo" m.repo ++ opt "commit" m.commit ++
+    pairs "darkColours" m.darkColours ++ pairs "darkOpacities" m.darkOpacities ++
+    opt "standing" m.standing ++
     (match m.theorems with
       | some ts => [s!"\"theorems\":[" ++
           ",".intercalate (ts.toList.map fun t => s!"\"{Json.escape t}\"") ++ "]"]
       | none => []) ++
+    (match m.trusted with
+      | some ts => [s!"\"trusted\":[" ++
+          ",".intercalate (ts.toList.map fun t => s!"\"{Json.escape t}\"") ++ "]"]
+      | none => []) ++
+    (if m.refused then ["\"refused\":true"] else []) ++
     (match m.motion with
       | some mo => [s "kind" "motion", n "keys" mo.keys, s "cycle" (cycleText mo.cycle),
           n "captions" mo.captions, s "checks" mo.checks,
@@ -201,13 +234,16 @@ def Manifest.render (es : Array ManifestEntry) : String :=
 * The hashes are in the form of `isFingerprint`.
 * The format is one of `svg`, `png`, `apng`, `gif`, `pdf`.
 * The path is `safePath`.
-* The standing with its theorems is well formed (`standingOk`). A standing `proved` reads as
-  `linked` (`readStanding`).
+* The standing with its theorems is well formed (`standingOk`). A standing `proved`, and with
+  `older` a standing `linked` or `conditional`, reads as `unchecked` (`readStanding`). An entry
+  that writes `unchecked` is refused.
 
-The theorems are an array of strings when `spaced` is false (`manifestFormat` and
-`previousManifestFormat`). They are one string of names separated by single spaces when it is true
-(the earlier formats, `theoremsOfSpaced`). With `current` (`manifestFormat`), a key outside
-`manifestKeys` is refused, and the keys of a motion are read:
+The theorems are an array of strings when `spaced` is false (`manifestFormat`,
+`twoStandingManifestFormat`, `motionManifestFormat` and `previousManifestFormat`). They are one
+string of names separated by single spaces when it is true (the earlier formats,
+`theoremsOfSpaced`). With `current` (`manifestFormat`, `twoStandingManifestFormat` and
+`motionManifestFormat`), a key outside `manifestKeys` is refused, and the keys of a motion are
+read:
 
 * `kind` is absent or `motion`.
 * With `motion`, the number of keys (at least one) and of captions must be there. So must the cycle
@@ -217,8 +253,8 @@ The theorems are an array of strings when `spaced` is false (`manifestFormat` an
 * Without `motion`, none of them can be there.
 
 The earlier formats have no motion, and their other keys are ignored. -/
-def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := false) :
-    Except String ManifestEntry := do
+def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := false)
+    (older : Bool := false) : Except String ManifestEntry := do
   if current then
     if let .obj kvs := j then
       if let some (k, _) := kvs.find? (!manifestKeys.contains ·.1) then
@@ -254,6 +290,16 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
     | none, some _, false => throw s!"the key {oldTheoremsKey} belongs to an earlier format"
     | _, _, true => throw "the key theorems must be a string in this format"
     | _, _, false => throw "the key theorems must be a list of strings"
+  let trusted ← if !current then pure none else match j.get? "trusted" with
+    | none => pure none
+    | some (.arr xs) => some <$> xs.mapM fun
+      | .str t => pure t
+      | _ => throw "the key trusted must be a list of strings"
+    | some _ => throw "the key trusted must be a list of strings"
+  let refused ← if !current then pure false else match j.get? "refused" with
+    | none => pure false
+    | some (.bool true) => pure true
+    | some _ => throw "the key refused must be true when it is there"
   let motion ← if !current then pure none else
     match j.get? "kind", (j.get? "keys", j.get? "cycle", j.get? "captions"),
         (j.get? "checks", j.get? "errorsLeft", j.get? "narrow") with
@@ -295,16 +341,24 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
     path := ← str "path", format := ← str "format", bytes := ← num "bytes",
     sha256 := ← str "sha256", fingerprint := ← str "fingerprint", module := ← str "module",
     decl := ← str "decl", file := ← str "file", line := ← num "line", column := ← num "column",
-    version := ← str "version", repo := ← opt "repo", commit := ← opt "commit",
+    version := ← str "version", checker := ← (if current then opt "checker" else pure none),
+    repo := ← opt "repo", commit := ← opt "commit",
     darkColours := ← pairs "darkColours", darkOpacities := ← pairs "darkOpacities",
-    standing := (← opt "standing").map readStanding,
-    theorems, motion }
-  if !standingOk m.standing m.theorems then
-    throw "the standing is not linked with its theorems or illustration without any"
+    standing := ← (do
+      let w ← opt "standing"
+      if w == some "unchecked" then
+        throw "the standing unchecked is what a reader gives an older manifest; no writer writes it"
+      return w.map (readStanding · older)),
+    theorems, trusted, refused, motion, olderFormat := older }
+  if !standingOk m.standing m.theorems older trusted refused then
+    throw "the standing is not linked, partial or conditional with its theorems, or illustration \
+      without any"
   if !safePath m.path then throw s!"the path {m.path} is not a safe relative path"
   if (Format.ofName? m.format).isNone then throw s!"the format {m.format} is unknown"
-  if !isFingerprint m.sha256 || !isFingerprint m.fingerprint then
+  if !isFingerprint m.sha256 || !isFingerprint m.fingerprint ||
+      !(m.checker.all isFingerprint) then
     throw "a hash is not 64 lowercase hexadecimal digits"
+  if m.checker.isSome && older then throw "a manifest of an older format names no checker"
   return m
 
 /-- The stem and the key of a key still's path, `X-key-k.svg` or `X-key-k.png` (`X` can end in
@@ -360,22 +414,35 @@ def motionKeyProblem? (decl : String) (mo : MotionSummary) (es : Array ManifestE
       some s!"the files of {decl} record a motion of {mo.keys} keys{stillsWords}, but its key \
         stills of {stem} are not those: missing {missing}, extra {extra}"
 
+/-- What the files of one declaration must record alike: the standing, the theorems, the trusted
+libraries, the mark `refused` and the checker, as one text. -/
+def ManifestEntry.standingKey (m : ManifestEntry) : String :=
+  toString (repr (m.standing, m.theorems, m.trusted, m.refused, m.checker))
+
 /-- Reads a manifest. Its text must be JSON as `Json.parse` reads it: an object with a known
-`format` and a `files` array. The known formats are `manifestFormat` and `previousManifestFormat`.
-They also include the earlier `spacedManifestFormat` and `oldManifestFormat`, whose theorems are one
-string of names separated by single spaces. The `files` array must satisfy these rules:
+`format` and a `files` array. The known formats are `manifestFormat`, `twoStandingManifestFormat`,
+`motionManifestFormat` and `previousManifestFormat`. They also include the earlier
+`spacedManifestFormat` and `oldManifestFormat`, whose theorems are one string of names separated
+by single spaces. The entries of a format other than `manifestFormat` are marked as of an older
+format, and their standings `linked` and `conditional` read as `unchecked`
+(`ManifestEntry.olderFormat`). The `files` array must satisfy these
+rules:
 
 * it has at most `maxManifestFiles` entries that `ManifestEntry.ofJson` accepts
 * no path occurs twice
 * the files of one declaration all record the same motion, or none
+* the files of one declaration all record the same standing, theorems, trusted libraries, mark
+  `refused` and checker (`ManifestEntry.standingKey`)
 * the files of a motion list exactly its key stills (`motionKeyProblem?`). -/
 def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let j ← Json.parse d
-  let (spaced, current) ← match j.get? "format" with
+  let (spaced, current, older) ← match j.get? "format" with
   | some (.str f) =>
-    if f == manifestFormat then pure (false, true)
-    else if f == previousManifestFormat then pure (false, false)
-    else if f == spacedManifestFormat || f == oldManifestFormat then pure (true, false)
+    if f == manifestFormat then pure (false, true, false)
+    else if f == twoStandingManifestFormat || f == motionManifestFormat then
+      pure (false, true, true)
+    else if f == previousManifestFormat then pure (false, false, true)
+    else if f == spacedManifestFormat || f == oldManifestFormat then pure (true, false, true)
     else throw s!"unknown manifest format {f}"
   | _ => throw "the manifest has no format"
   let some (.arr files) := j.get? "files" | throw "the manifest has no files list"
@@ -383,11 +450,18 @@ def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let mut out : Array ManifestEntry := #[]
   let mut seen : Std.HashSet String := {}
   let mut motions : Std.HashMap String (Option MotionSummary) := {}
+  let mut standings : Std.HashMap String String := {}
   for f in files do
-    let m ← ManifestEntry.ofJson f spaced current
+    let m ← ManifestEntry.ofJson f spaced current older
     if seen.contains m.path then throw s!"the path {m.path} is listed twice"
     seen := seen.insert m.path
     let key := m.module ++ "\n" ++ m.decl
+    match standings[key]? with
+    | some k =>
+      if k != m.standingKey then
+        throw s!"the files of {m.decl} do not all record the same standing, theorems, trusted \
+          libraries and checker"
+    | none => standings := standings.insert key m.standingKey
     match motions[key]? with
     | some mo =>
       if mo != m.motion then

@@ -49,12 +49,12 @@ open PILean.Raster (IRect)
 
 /-! ### Blending -/
 
-/-- The blue channel of a packed pixel. -/
+/-- The blue channel of `Pixel.pack b g r a` is `b`. -/
 theorem pack_blue (b g r a : UInt8) : (Pixel.pack b g r a).blue = b := by
   apply UInt8.eq_of_toBitVec_eq
   simp [Pixel.pack, Pixel.blue]
 
-/-- The green channel of a packed pixel. -/
+/-- The green channel of `Pixel.pack b g r a` is `g`. -/
 theorem pack_green (b g r a : UInt8) : (Pixel.pack b g r a).green = g := by
   apply UInt8.eq_of_toBitVec_eq
   simp only [Pixel.pack, Pixel.green]
@@ -63,7 +63,7 @@ theorem pack_green (b g r a : UInt8) : (Pixel.pack b g r a).green = g := by
   simp [show 8 + i < 32 by omega, show ¬ 8 + i < 8 by omega, show 8 + i < 16 by omega,
     show i < 32 by omega, show 8 + i < 24 by omega, BitVec.getLsbD_eq_getElem hi]
 
-/-- The red channel of a packed pixel. -/
+/-- The red channel of `Pixel.pack b g r a` is `r`. -/
 theorem pack_red (b g r a : UInt8) : (Pixel.pack b g r a).red = r := by
   apply UInt8.eq_of_toBitVec_eq
   simp only [Pixel.pack, Pixel.red]
@@ -74,7 +74,7 @@ theorem pack_red (b g r a : UInt8) : (Pixel.pack b g r a).red = r := by
     BitVec.getLsbD_of_ge b.toBitVec (16 + i) (by omega),
     BitVec.getLsbD_of_ge g.toBitVec (16 + i - 8) (by omega), BitVec.getLsbD_eq_getElem hi]
 
-/-- The alpha channel of a packed pixel. -/
+/-- The alpha channel of `Pixel.pack b g r a` is `a`. -/
 theorem pack_alpha (b g r a : UInt8) : (Pixel.pack b g r a).alpha = a := by
   apply UInt8.eq_of_toBitVec_eq
   simp only [Pixel.pack, Pixel.alpha]
@@ -86,7 +86,7 @@ theorem pack_alpha (b g r a : UInt8) : (Pixel.pack b g r a).alpha = a := by
     BitVec.getLsbD_of_ge g.toBitVec (24 + i - 8) (by omega),
     BitVec.getLsbD_of_ge r.toBitVec (24 + i - 16) (by omega), BitVec.getLsbD_eq_getElem hi]
 
-/-- A pixel is the pack of its channels. -/
+/-- Packing the four channels of a pixel gives the pixel back. -/
 theorem pack_channels (p : Pixel) : Pixel.pack p.blue p.green p.red p.alpha = p := by
   apply UInt32.eq_of_toBitVec_eq
   ext i hi
@@ -107,20 +107,21 @@ theorem pack_channels (p : Pixel) : Pixel.pack p.blue p.green p.red p.alpha = p 
   · simp [h8, h16, h24, show ¬ i - 8 < 8 by omega, show ¬ i - 16 < 8 by omega,
       show i - 24 < 8 by omega, show 24 + (i - 24) = i by omega]
 
-/-- An opaque source keeps its channel: `ia = 0`. -/
+/-- With the inverse alpha `0` (an opaque source), the blended channel is the source's `s`. -/
 theorem blendChannel_opaque (s d : UInt8) : blendChannel s d 0 = s := by
   simp [blendChannel, div255]
 
-/-- A transparent source keeps the destination's channel: `s = 0`, `ia = 255`. -/
+/-- With the source channel `0` and the inverse alpha `255`, the blended channel is the
+destination's `d`. -/
 theorem blendChannel_clear (d : UInt8) : blendChannel 0 d 255 = d := by
   revert d; decide
 
-/-- An opaque source over any destination is the source. -/
+/-- A source of alpha 255 over any destination gives the source. -/
 theorem over_opaque (s d : Pixel) (h : s.alpha = 255) : Pixel.over s d = s := by
   have h0 : (255 : UInt32) - s.alpha.toUInt32 = 0 := by rw [h]; decide
   simp only [Pixel.over, h0, blendChannel_opaque, pack_channels]
 
-/-- The transparent pixel over any destination is the destination. -/
+/-- The pixel `0` over any destination gives the destination. -/
 theorem over_transparent (d : Pixel) : Pixel.over 0 d = d := by
   have h0 : (255 : UInt32) - (Pixel.alpha 0).toUInt32 = 255 := by decide
   have hb : Pixel.blue 0 = 0 := by decide
@@ -131,15 +132,15 @@ theorem over_transparent (d : Pixel) : Pixel.over 0 d = d := by
   rw [hb, hg, hr, ha]
   simp only [blendChannel_clear, pack_channels]
 
-/-- A channel times 0 is 0. -/
+/-- A channel times the coverage 0 is 0. -/
 theorem mulChannel_zero (a : UInt8) : mulChannel a 0 = 0 := by
   simp [mulChannel, div255]
 
-/-- A color under a coverage of 0 is transparent. -/
+/-- A color scaled by the coverage 0 is the pixel `0`. -/
 theorem scale_zero (p : Pixel) : p.scale 0 = 0 := by
   simp only [Pixel.scale, mulChannel_zero]; decide
 
-/-- `covered` is `Pixel.scale`. -/
+/-- `covered` gives the same pixel as `Pixel.scale`. -/
 theorem covered_eq (c : Pixel) (k : UInt8) : covered c k = c.scale k := by
   unfold covered; split
   · rename_i h; rw [eq_of_beq h, scale_zero]
@@ -147,7 +148,7 @@ theorem covered_eq (c : Pixel) (k : UInt8) : covered c k = c.scale k := by
 
 /-! ### Writes into the buffer -/
 
-/-- A write with a proof of bounds is the checked write. -/
+/-- A write with a proof of bounds gives the same array as the checked write `set!`. -/
 theorem set_eq_set! (b : ByteArray) (i : Nat) (v : UInt8) (h : i < b.size) :
     b.set i v h = b.set! i v := by
   obtain ⟨bs⟩ := b
@@ -160,7 +161,7 @@ theorem set_self (b : ByteArray) (i : Nat) (h : i < b.size) : b.set i b[i] h = b
   simp only [ByteArray.set, ByteArray.mk.injEq]
   exact Array.set_getElem_self h
 
-/-- `set4` writes only the four bytes of its pixel. -/
+/-- `set4` keeps every byte outside the four bytes of its pixel. -/
 theorem set4_outside (buf : ByteArray) (o : Nat) (v : Pixel) (h : o + 4 ≤ buf.size) (j : Nat)
     (hj : j < o ∨ o + 4 ≤ j) : (set4 buf o v h)[j]! = buf[j]! := by
   simp only [set4, set_eq_set!]
@@ -172,7 +173,7 @@ theorem set4_get4 (buf : ByteArray) (o : Nat) (h : o + 4 ≤ buf.size) :
     set4 buf o (get4 buf o h) h = buf := by
   simp only [set4, get4, pack_blue, pack_green, pack_red, pack_alpha, set_self]
 
-/-- `overPixel` writes only the four bytes of its pixel. -/
+/-- `overPixel` keeps every byte outside the four bytes of its pixel. -/
 theorem overPixel_outside (buf : ByteArray) (o : Nat) (s : Pixel) (h : o + 4 ≤ buf.size)
     (j : Nat) (hj : j < o ∨ o + 4 ≤ j) : (overPixel buf o s h)[j]! = buf[j]! := by
   unfold overPixel
@@ -180,7 +181,7 @@ theorem overPixel_outside (buf : ByteArray) (o : Nat) (s : Pixel) (h : o + 4 ≤
   · rfl
   · split <;> exact set4_outside _ _ _ _ _ hj
 
-/-- The loop of `overSpan` writes only inside `[o, stop)`. -/
+/-- The loop of `overSpan` keeps every byte outside `[o, stop)`. -/
 theorem overSpanGo_outside (src : Nat → Pixel) (stop : Nat) (buf : ByteArray)
     (hs : stop ≤ buf.size) (o x j : Nat) (hj : j < o ∨ stop ≤ j) :
     (overSpanGo src stop buf hs o x)[j]! = buf[j]! := by
@@ -192,7 +193,7 @@ theorem overSpanGo_outside (src : Nat → Pixel) (stop : Nat) (buf : ByteArray)
   · rfl
 termination_by stop - o
 
-/-- `overSpan` writes only inside `[o, stop)`. -/
+/-- `overSpan` keeps every byte outside `[o, stop)`. -/
 theorem overSpan_outside (src : Nat → Pixel) (buf : ByteArray) (o stop x j : Nat)
     (hj : j < o ∨ stop ≤ j) : (overSpan src buf o stop x)[j]! = buf[j]! := by
   unfold overSpan; split
@@ -205,8 +206,8 @@ theorem getElem!_eq_data (b : ByteArray) (j : Nat) : b[j]! = b.data[j]! := by
   · rw [getElem!_pos b j h, getElem!_pos b.data j h]; rfl
   · rw [getElem!_neg b j h, getElem!_neg b.data j h]
 
-/-- `ByteArray.copySlice` from the start of `src` writes only inside `[o, o + len)` when the slice
-fits. -/
+/-- `ByteArray.copySlice` from the start of `src` keeps every byte outside `[o, o + len)`, when
+the slice fits. -/
 theorem copySlice_outside (src dest : ByteArray) (o len j : Nat) (h1 : len ≤ src.size)
     (h2 : o + len ≤ dest.size) (hj : j < o ∨ o + len ≤ j) :
     (src.copySlice 0 dest o len)[j]! = dest[j]! := by
@@ -228,15 +229,15 @@ theorem copySlice_outside (src dest : ByteArray) (o len j : Nat) (h1 : len ≤ s
     · congr 2; omega
     · rw [Array.getElem?_eq_none (show d.size ≤ j by omega)]
 
-/-- `fillSpan` writes only inside `[o, o + len)`. -/
+/-- `fillSpan` keeps every byte outside `[o, o + len)`. -/
 theorem fillSpan_outside (row buf : ByteArray) (o len j : Nat) (hj : j < o ∨ o + len ≤ j) :
     (fillSpan row buf o len)[j]! = buf[j]! := by
   unfold fillSpan; split
   · rename_i h; exact copySlice_outside _ _ _ _ _ h.1 h.2 hj
   · rfl
 
-/-- The write of `overPixel` is the write of `Pixel.over s d`, `d` the pixel that was there:
-its shortcuts change nothing. -/
+/-- `overPixel` writes `Pixel.over s d`, with `d` the pixel that was there. So its shortcuts change
+nothing. -/
 theorem overPixel_eq (buf : ByteArray) (o : Nat) (s : Pixel) (h : o + 4 ≤ buf.size) :
     overPixel buf o s h = set4 buf o (Pixel.over s (get4 buf o h)) h := by
   unfold overPixel
@@ -256,14 +257,14 @@ def _root_.PILean.Raster.IRect.ContainsByte (r : IRect) (w j : Nat) : Prop :=
 def Local (f : Nat → Nat → ByteArray → ByteArray) : Prop :=
   ∀ o stop b j, (j < o ∨ stop ≤ j) → (f o stop b)[j]! = b[j]!
 
-/-- The span of a rectangle writes only inside its run. -/
+/-- The span of a rectangle keeps every byte outside its run (`Local`). -/
 theorem rectSpan_local (c : Pixel) (row : ByteArray) : Local (rectSpan c row) := by
   intro o stop b j hj
   unfold rectSpan; split
   · exact fillSpan_outside _ _ _ _ _ (by omega)
   · exact overSpan_outside _ _ _ _ _ _ hj
 
-/-- A run cut in three by `splitSpan` is written only inside the run when each part is. -/
+/-- A run cut in three by `splitSpan` keeps every byte outside the run, when each part does. -/
 theorem splitSpan_local (left mid right : Nat → Nat → ByteArray → ByteArray) (hl : Local left)
     (hm : Local mid) (hr : Local right) (a b : Nat) :
     Local fun o stop buf => splitSpan left mid right o stop a b buf := by
@@ -283,8 +284,8 @@ theorem forRows_outside (row : Nat → ByteArray → ByteArray) (y y1 : Nat) (bu
   · rfl
 termination_by y1 - y
 
-/-- A byte of the row `y` between the columns `x0` and `x1 ≤ w` belongs to the pixel `(x, y)` with
-`x0 ≤ x < x1`. -/
+/-- Take a byte `j` of row `y` between the columns `x0` and `x1 ≤ w`. Its pixel `j / 4` is in row
+`y`, at a column in `[x0, x1)`. -/
 theorem pixel_of_byte {w y x0 x1 j : Nat} (hx : x1 ≤ w) (h0 : 4 * (y * w + x0) ≤ j)
     (h1 : j < 4 * (y * w + x1)) : j / 4 / w = y ∧ x0 ≤ j / 4 % w ∧ j / 4 % w < x1 := by
   have hp0 : y * w + x0 ≤ j / 4 := by omega
@@ -300,8 +301,8 @@ theorem pixel_of_byte {w y x0 x1 j : Nat} (hx : x1 ≤ w) (h0 : 4 * (y * w + x0)
     exact this
   exact ⟨hdiv, by omega, by omega⟩
 
-/-- `drawRect` writes only the bytes of pixels of its rectangle, given span functions that write
-only inside their runs and a rectangle that ends inside the row (or is empty). -/
+/-- `drawRect` keeps every byte that is not of a pixel of its rectangle. The span functions must
+keep the bytes outside their runs. The rectangle must end inside the row, or be empty. -/
 theorem drawRect_outside (w : Nat) (k : IRect)
     (span : Nat → Nat → Nat → ByteArray → ByteArray) (hs : ∀ y, Local (span y))
     (hk : k.x1 ≤ w ∨ k.x1 ≤ k.x0) (buf : ByteArray) (j : Nat)
@@ -326,7 +327,7 @@ theorem contains_inter {a b : IRect} {x y : Nat} (h : (a.inter b).Contains x y) 
   simp only [PILean.Raster.IRect.Contains, PILean.Raster.IRect.inter] at *
   omega
 
-/-- The span of a quad writes only inside its run. -/
+/-- The span of a quad keeps every byte outside its run (`Local`). -/
 theorem quadSpan_local (tex : Texture) (src dst : IRect) (c : Pixel) (x0 y : Nat) :
     Local (quadSpan tex src dst c x0 y) := by
   intro o stop b j hj
@@ -334,7 +335,7 @@ theorem quadSpan_local (tex : Texture) (src dst : IRect) (c : Pixel) (x0 y : Nat
   dsimp only
   split <;> exact overSpan_outside _ _ _ _ _ _ hj
 
-/-- `midSpan` writes only inside its run. -/
+/-- `midSpan` keeps every byte outside its run (`Local`). -/
 theorem midSpan_local (c : Pixel) (row : ByteArray) (k : UInt8) : Local (midSpan c row k) := by
   intro p q b j hj
   unfold midSpan
@@ -344,7 +345,7 @@ theorem midSpan_local (c : Pixel) (row : ByteArray) (k : UInt8) : Local (midSpan
     · rfl
     · exact overSpan_outside _ _ _ _ _ _ hj
 
-/-- The span of a rounded box writes only inside its run. -/
+/-- The span of a rounded box keeps every byte outside its run (`Local`). -/
 theorem sdfSpan_local (g : BoxGeom) (edge : Edge) (c : Pixel) (row : ByteArray) (x0 y : Nat) :
     Local (sdfSpan g edge c row x0 y) := by
   intro o stop b j hj
@@ -352,7 +353,7 @@ theorem sdfSpan_local (g : BoxGeom) (edge : Edge) (c : Pixel) (row : ByteArray) 
   exact splitSpan_local _ _ _ (fun _ _ _ _ hj => overSpan_outside _ _ _ _ _ _ hj)
     (midSpan_local _ _ _) (fun _ _ _ _ hj => overSpan_outside _ _ _ _ _ _ hj) _ _ _ _ _ _ hj
 
-/-- A primitive keeps the surface's size. -/
+/-- Drawing a primitive keeps the size of the surface's bytes. -/
 theorem draw_width (clip : IRect) (s : Surface) (p : Prim) : (draw clip s p).width = s.width := by
   obtain ⟨w, h, data⟩ := s
   cases p <;> simp only [draw] <;> split <;> rfl
@@ -437,8 +438,8 @@ theorem run_outside (ops : Array Prim) (s : Surface) (clip : IRect) (j : Nat)
   rw [← Array.foldl_toList]
   exact (foldl_within _ _ _ clip ⟨fun _ _ h => h, fun _ h => absurd h List.not_mem_nil⟩ j hj).1
 
-/-- A display list whose clip pushes and pops match: drawing primitives, and groups
-`pushClip r :: body ++ popClip :: rest` with `body` and `rest` balanced. -/
+/-- A display list whose clip pushes and pops match. It is made of drawing primitives and of
+groups `pushClip r :: body ++ popClip :: rest`, with `body` and `rest` balanced. -/
 inductive Balanced : List Prim → Prop where
   /-- The empty list. -/
   | nil : Balanced []

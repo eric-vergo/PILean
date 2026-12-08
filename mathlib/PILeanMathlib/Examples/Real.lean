@@ -42,10 +42,11 @@ with 128 steps and the bound `1/1000`, as its title says; its one panel has the 
 linear and with no domain set (so that they span the data), and one curve, the series of exact
 samples of the Taylor polynomial of degree 15, converted one by one; and the polyline through the
 exact samples is vertically within `1/1000` of the graph of `Real.exp` over `[-2, 2]`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem expFigure_spec :
-    expPlot = (
+    figure_pins% expFigure ∧ (expPlot = (
       { name := "exp x", curve := "Taylor polynomial of degree 15", approx := expTaylor,
         lo := -2, hi := 2, steps := 128, delta := 1 / 1000 } : CertifiedPlot) ∧
     (∀ (x : Rat), expTaylor x = (
@@ -66,7 +67,8 @@ theorem expFigure_spec :
     expPlot.series.points =
       ((Exact.samples expPlot.approx expPlot.lo expPlot.hi
         expPlot.steps).map Exact.toPoint).toArray ∧
-    expPlot.Certifies Real.exp) := by
+    expPlot.Certifies Real.exp)) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, fun _ => rfl, ?_⟩
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide +kernel,
     rfl, Series.ofExact_points .., ?_⟩
@@ -103,10 +105,11 @@ figure_links expFigure expFigure_spec
 and with no domain set (so that they span the data), and one curve, the series of exact samples of
 the Taylor polynomial of degree 16, converted one by one; and the polyline through the exact samples
 is vertically within `1/2000` of the graph of `Real.cos` over `[-3, 3]`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem cosFigure_spec :
-    cosPlot = (
+    figure_pins% cosFigure ∧ (cosPlot = (
       { name := "cos x", curve := "Taylor polynomial of degree 16", approx := cosTaylor,
         lo := -3, hi := 3, steps := 96, delta := 1 / 2000 } : CertifiedPlot) ∧
     (∀ (x : Rat), cosTaylor x = (
@@ -125,7 +128,8 @@ theorem cosFigure_spec :
     cosPlot.series.points =
       ((Exact.samples cosPlot.approx cosPlot.lo cosPlot.hi
         cosPlot.steps).map Exact.toPoint).toArray ∧
-    cosPlot.Certifies Real.cos) := by
+    cosPlot.Certifies Real.cos)) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, fun _ => rfl, ?_⟩
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide +kernel,
     rfl, Series.ofExact_points .., ?_⟩
@@ -156,10 +160,11 @@ with 64 steps and the bound `1/8000`, as its title says; its one panel has the a
 linear and with no domain set (so that they span the data), and one curve, the series of exact
 samples of 20 terms of the logarithm's series at `1`, converted one by one; and the polyline through
 the exact samples is vertically within `1/8000` of the graph of `Real.log` over `[1/2, 3/2]`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem logFigure_spec :
-    logPlot = {
+    figure_pins% logFigure ∧ (logPlot = {
       name := "log x", curve := "20 terms of its series at 1", approx := logApprox,
       lo := 1 / 2, hi := 3 / 2, steps := 64, delta := 1 / 8000 } ∧
     (∀ x, logApprox x = -logSum 20 (1 - x)) ∧
@@ -178,7 +183,8 @@ theorem logFigure_spec :
     logPlot.series.points =
       ((Exact.samples logPlot.approx logPlot.lo logPlot.hi
         logPlot.steps).map Exact.toPoint).toArray ∧
-    logPlot.Certifies Real.log := by
+    logPlot.Certifies Real.log) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, fun _ => rfl, fun n u => ?_, ?_⟩
   · induction n with
     | zero => simp [logSum]
@@ -231,10 +237,11 @@ figure_links logFigure logFigure_spec
 `y`, linear and with no domain set (so that they span the data), and one curve, the series of exact
 samples of 20 terms of the arctangent's series, converted one by one; and the polyline through the
 exact samples is vertically within `1/5000` of the graph of `Real.arctan` over `[-3/4, 3/4]`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem arctanFigure_spec :
-    arctanPlot = {
+    figure_pins% arctanFigure ∧ (arctanPlot = {
       name := "arctan x", curve := "20 terms of its series at 0",
       approx := arctanSum 20, lo := -3 / 4, hi := 3 / 4, steps := 48, delta := 1 / 5000 } ∧
     (∀ n x, arctanSum n x = ∑ i ∈ Finset.range n, (-1) ^ i * x ^ (2 * i + 1) / (2 * i + 1)) ∧
@@ -253,7 +260,8 @@ theorem arctanFigure_spec :
     arctanPlot.series.points =
       ((Exact.samples arctanPlot.approx arctanPlot.lo arctanPlot.hi
         arctanPlot.steps).map Exact.toPoint).toArray ∧
-    arctanPlot.Certifies Real.arctan := by
+    arctanPlot.Certifies Real.arctan) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, fun n x => ?_, ?_⟩
   · induction n with
     | zero => simp [arctanSum]
@@ -299,10 +307,11 @@ with 120 steps and the bound `1/4000`, as its title says; its one panel has the 
 linear and with no domain set (so that they span the data), and one curve, the series of exact
 samples of the square roots to 30 binary digits, converted one by one; and the polyline through the
 exact samples is vertically within `1/4000` of the graph of `Real.sqrt` over `[1/4, 4]`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem sqrtFigure_spec :
-    sqrtPlot = {
+    figure_pins% sqrtFigure ∧ (sqrtPlot = {
       name := "√x", curve := "square roots to 30 binary digits", approx := sqrtApprox,
       lo := 1 / 4, hi := 4, steps := 120, delta := 1 / 4000 } ∧
     (∀ x, sqrtApprox x =
@@ -327,7 +336,8 @@ theorem sqrtFigure_spec :
     sqrtPlot.series.points =
       ((Exact.samples sqrtPlot.approx sqrtPlot.lo sqrtPlot.hi
         sqrtPlot.steps).map Exact.toPoint).toArray ∧
-    sqrtPlot.Certifies Real.sqrt := by
+    sqrtPlot.Certifies Real.sqrt) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, fun _ => rfl, fun f => ?_, ?_⟩
   · induction f with
     | zero => intro lo hi n; rfl

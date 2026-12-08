@@ -82,9 +82,10 @@ The options are:
 * `format`: `svg` by default, `png`, `apng` or `gif`
 * `width`, a CSS length
 * `backdrop`, a picture of the site that the figure is drawn over
-* `links`, a theorem about the figure. It is accepted only under the rule of `figure_links`
-  ({ref "proofs-link"}[Linking a Theorem to a Picture]), and only when a `figure_links` command
-  links the two. `proves` is the same option.
+* `links`, a theorem about the figure. The theorem must name the figure
+  ({ref "proofs-link"}[Linking a Theorem to a Picture]). A `figure_links` or a
+  `figure_links_weak` command must link the two. `proves` is the same option. The
+  caption shows the theorem with the words of the figure's standing.
 
 An empty body uses the docstring of the declaration as the caption. The generator wraps
 `manualMain`, and renders the document that it gets, with the pages of the figures added:
@@ -109,9 +110,19 @@ Each figure has its own page, below the page that lists the figures. The page ha
 
 * the picture at full size, with its files to download
 * its number, its caption and the places that show it
-* its standing. This is "Linked theorem: T", with the statement of T as Lean, the axioms that it
-  uses and what PILean checked of it. Or it is "Illustration: no theorem is linked to it". The generator gets the
-  standing when it is built, from the `figure_links` links that pass their rule again there.
+* its standing, which is one of four:
+  * "Linked theorem, an unconditional equation of the figure: T", for a theorem that is an
+    unconditional equation of the figure
+  * "Partial statement about the figure, linked by the author: T", for a theorem with nothing in
+    front of its statement that is not such an equation
+  * "Theorem under hypotheses, linked by the author: T", for a theorem with a hypothesis in front
+    of its statement
+  * "Illustration: no theorem is linked to it".
+
+  PILean gives the standing, not the author. The two weaker standings have a dashed rule and
+  their words in italics. For a theorem T, the page also shows the statement of T as Lean, the
+  axioms that it uses and what PILean checked of it. The generator gets the standing when it is
+  built, from the links that PILean examines again there.
 * the declaration of the figure in full. Also the definitions of the code of the manual that its
   value and the statements of the theorems use. They are highlighted, with their hovers and links
   to their source.

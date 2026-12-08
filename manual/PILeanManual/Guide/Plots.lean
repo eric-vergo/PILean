@@ -205,7 +205,9 @@ tag := "plot-band"
 %%%
 
 {name}`PILean.Plot.Series.band` fills the region between two curves over the same abscissae
-("fill between"). It can also have a middle line.
+("fill between"). It can also have a middle line. A value of `x`, `lo` or `hi` that is not finite
+splits the band. The band fills only the runs of two or more consecutive abscissae where all three
+values are finite.
 
 ```lean
 /-- The abscissae of the band. -/
@@ -546,7 +548,8 @@ tag := "plot-awkward"
 
 PILean draws a plot from all data that it gets:
 
-* Non-finite values are not used for the extents, and they break a line where they occur.
+* Non-finite values are not used for the extents. They break a line, an area and a band where
+  they occur.
 * A panel without a finite value shows its axes on `[0, 1]` and the note "No data".
 * A constant series gets an interval around its value.
 * Very large values are drawn, with their coordinates clamped in the output, and labeled with

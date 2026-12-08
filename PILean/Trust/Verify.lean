@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Trust.Manifest
 import PILean.Trust.Files
 import PILean.Svg.Inert
+import PILean.Trust.Untrusted
 
 /-!
 # `pilean-verify`
@@ -27,8 +28,12 @@ checks:
 The files of a motion must list exactly its key stills (`motionKeyProblem?`, part of the read of
 the manifest). A file below the directory that the manifest does not list is reported as extra. The
 directory must be listed completely (`listFiles` has a bound on depth and on entries). If it cannot
-be, the answer is an error, never `ok`. Every string from the directory is printed through
-`escapeControl`.
+be, the answer is an error, never `ok`. A path that the manifest's reader accepts (`safePath`: only
+ASCII letters and digits, `.`, `_`, `-` and `/`) is printed as it is; any other path, such as the name of an extra
+file, is printed as a quoted field. Every other text from the directory (a name, a
+library, a checker, a standing's word, a message) is printed as a quoted field
+(`Untrusted.quoted`), in which no character can start a line, move the cursor, or hide or pad
+text.
 
 An answer of `ok` for every file says two things. The files below the directory are exactly those
 that the manifest lists (directories that hold no file are not compared). Each file agrees with its
@@ -81,16 +86,57 @@ def ManifestEntry.matches (m : ManifestEntry) (s : Source) : Bool :=
   s.module == m.module && s.decl == m.decl && s.file == m.file && s.line == m.line &&
     s.column == m.column && s.version == m.version && s.repo == m.repo && s.commit == m.commit &&
     s.fingerprint == some m.fingerprint && s.standing == m.standing && s.theorems == m.theorems &&
-    s.motion == m.motion
+    s.trusted == m.trusted && s.refused == m.refused && s.motion == m.motion &&
+    s.checker == m.checker &&
+    s.olderFormat == m.olderFormat
 
 /-- What a line of `pilean-verify` adds after the path of a file that agrees with its manifest. It
-is the standing that the file records, as recorded: ` [recorded: linked to T₁, T₂]`, with the names
-separated by a comma and a space, or `[recorded: illustration]`. It is nothing for a file that
-records none. It repeats what the file and the manifest say. `pilean-verify` checks no theorem. -/
+is the standing that the file records, as the readers take it, with each name a quoted field
+(`Untrusted.quoted`) and the names separated by a comma and a space:
+
+* ` [Claimed by the build: linked to "T₁", "T₂"]` (the lead is `claimLead`)
+* ` [Claimed by the build: partial, a partial statement linked by the author: "T₁"]`
+* ` [Claimed by the build: conditional, a theorem under hypotheses linked by the author: "T₁"]`
+* ` [Claimed by the build: unchecked, linked by the author and not checked under the present
+  rules: "T₁"] (an older format)`, for a manifest of an older format, whose standings `linked`
+  and `conditional` read as `unchecked` (`readStanding`)
+* ` [Claimed by the build: illustration]`, or ` [Claimed by the build: illustration, PILean
+  accepted no linked theorem for it]` for one whose linked theorems the check refused.
+
+The libraries that the author chose to trust follow as ` (the author chose to trust: "L₁",
+"L₂")` when the file names some, and the checker as ` (PILean checker of the build: "C")` when the
+file names one (`checkerText`).
+
+It is nothing for a file that records none. It repeats what the file and the manifest say.
+`pilean-verify` checks no theorem. -/
 def recordedStanding (m : ManifestEntry) : String :=
+  let older := if m.olderFormat then " (an older format)" else ""
+  let trust := match m.trusted with
+    | some ls => s!" (the author chose to trust: {names ls})"
+    | none => ""
+  let checker := match m.checker with
+    | some c => s!" ({((checkerText (Untrusted.of c).quoted).dropEnd 1).toString})"
+    | none => ""
+  standingWords m ++ older ++ trust ++ checker
+where
+  /-- The names as quoted fields, separated by a comma and a space. -/
+  names (ts : Array String) : String := ", ".intercalate (ts.map (Untrusted.of · |>.quoted)).toList
+  /-- The part of the line before the trusted libraries. -/
+  standingWords (m : ManifestEntry) : String :=
+  let key := claimLead
   match m.standing, m.theorems with
-  | some "linked", some ts => s!" [recorded: linked to {", ".intercalate ts.toList}]"
-  | some w, _ => s!" [recorded: {w}]"
+  | some "linked", some ts => s!" [{key} linked to {names ts}]"
+  | some "partial", some ts =>
+    s!" [{key} partial, a partial statement linked by the author: {names ts}]"
+  | some "conditional", some ts =>
+    s!" [{key} conditional, a theorem under hypotheses linked by the author: {names ts}]"
+  | some "unchecked", some ts =>
+    s!" [{key} unchecked, linked by the author and not checked under the present rules: \
+      {names ts}]"
+  | some "illustration", _ =>
+    if m.refused then s!" [{key} illustration, PILean accepted no linked theorem for it]"
+    else s!" [{key} illustration]"
+  | some w, _ => s!" [{key} {(Untrusted.of w).quoted}]"
   | none, _ => ""
 
 /-- The verdict on one listed file of the directory `root` (already resolved). -/
@@ -179,17 +225,18 @@ def verifyMain (args : List String) : IO UInt32 := do
   try
     match ← verifyDirEntries dir with
     | .error e =>
-      IO.eprintln s!"pilean-verify: {escapeControl e}"
+      IO.eprintln s!"pilean-verify: {(Untrusted.of e).quoted}"
       return 1
     | .ok vs =>
       for (p, v, m) in vs do
         let tail := match v, m with
-          | .ok, some m => escapeControl (recordedStanding m)
+          | .ok, some m => recordedStanding m
           | _, _ => ""
-        IO.println s!"{v.text}: {escapeControl p}{tail}"
+        let shown := if safePath p then p else (Untrusted.of p).quoted
+        IO.println s!"{v.text}: {shown}{tail}"
       return if vs.all (·.2.1 == .ok) then 0 else 1
   catch e =>
-    IO.eprintln s!"pilean-verify: {escapeControl (toString e)}"
+    IO.eprintln s!"pilean-verify: {(Untrusted.of (toString e)).quoted}"
     return 1
 
 end PILean.Trust

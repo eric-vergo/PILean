@@ -2,23 +2,38 @@
 # Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 """Checks the figures' pages of a built site against its figures folder's manifest:
 
-    python3 -I tools/site/page_check.py SITE_DIR [--figures DIR]
+    python3 -I tools/site/page_check.py SITE_DIR --words WORDS [--figures DIR]
 
 SITE_DIR is the generator's `html-multi` folder; the figures folder is
-`SITE_DIR/-verso-data/pilean-figures` unless `--figures` names another. It is one of PILean's
-site checks (`tools/site/`).
+`SITE_DIR/-verso-data/pilean-figures` unless `--figures` names another. WORDS is the JSON file
+that `lake exe pilean-info --standing-words` prints: the labels of the standings and what PILean
+checked of a theorem of each, as PILean defines them (`PILean.Trust.linkedLabel` and the others).
+It is one of PILean's site checks (`tools/site/`).
 
 Every figure the manifest lists (by its declaration) must have exactly one page in the site (an
 element with `data-pilean-page`), and each page must agree with the manifest:
 
 * the files it offers for download are the figure's files, with the manifest's size and SHA-256;
 * the standing it states (`data-pilean-standing`, `data-pilean-theorems`) is the standing every
-  file of the figure records in the manifest (`standing`, `theorems`);
-* its words follow the standing: "Linked theorem" and a section with each theorem's statement
-  for a linked figure, each followed by "PILean checked that T is proved from the standard axioms
-  and that its statement names this figure; it did not check what T says.";
-  "Illustration: no theorem is linked to it" and no "Linked theorem" for an illustration; and no
-  page says "Tied to its object" or "proved by";
+  file of the figure records in the manifest (`standing`, `theorems`). In a manifest of a format
+  before `pilean-manifest-8`, the standings `linked`, `conditional` and `proved` read as
+  `unchecked`, which no page of a present build states;
+* its words follow the standing. A figure whose standing is `linked`, `partial` or `conditional`
+  has the label of WORDS of that name and none of the other labels; only a linked figure says
+  "Linked theorem". It has a section with each theorem's statement, each followed by what PILean
+  checked of it (`linkedChecked`, `partialChecked` or `conditionalChecked`, with the theorem for
+  `{T}`), and not the other two texts. The theorem's name in that text is set apart in a `code`
+  element of the class `pilean-standing-name`, so that a name cannot pass for PILean's words. A linked figure whose files record trusted libraries
+  (`trusted`) has `linkedCheckedNamed` in place of `linkedChecked`. A figure whose files record
+  trusted libraries says so (`trusted`, with the libraries for `{L}`); any other figure does not.
+  An illustration has the label `illustration`, or `refusedIllustration` when its files record
+  `refused`, and none of the others. No page says "Tied to its object" or "proved by";
+* the label follows the lead `lead` ("Claimed by the build:"); a page of a figure with theorems
+  says that the build claims the label (`claimLimit`), and every page has its section on how a
+  reader establishes the label (`establish`), with each of its steps (`establishSteps`, an array)
+  word for word. No page asks to compare the checker with a published value;
+* a figure whose files record a checker (`checker`) names it (`checker`, with the checker for
+  `{C}`); the files of one figure record one checker;
 * every verdict of `pilean-verify` it shows is `ok`;
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
@@ -53,6 +68,8 @@ class Page(html.parser.HTMLParser):
         self.steps = None
         self.in_body = False
         self.keys = 0
+        self.names = []
+        self.name = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -76,13 +93,20 @@ class Page(html.parser.HTMLParser):
             self.steps += 1
         if tag == "li" and "pilean-page-motion-key" in cls:
             self.keys += 1
+        if tag == "code" and "pilean-standing-name" in cls:
+            self.name = []
 
     def handle_endtag(self, tag):
         if tag == "tbody":
             self.in_body = False
+        if tag == "code" and self.name is not None:
+            self.names.append("".join(self.name))
+            self.name = None
 
     def handle_data(self, data):
         self.text.append(data)
+        if self.name is not None:
+            self.name.append(data)
 
 
 def motion_files(stem, keys, narrow, dark, rasters=False):
@@ -111,11 +135,42 @@ def motion_files(stem, keys, narrow, dark, rasters=False):
     return sorted(out)
 
 
-def main(site, figs=None):
+# The manifest format whose standings this check takes as recorded; in the earlier formats the
+# standings `linked` and `conditional` read as `unchecked` (`PILean.Trust.readStanding`).
+FORMAT = "pilean-manifest-8"
+
+# The standings with theorems, each with the keys of its label and of its text in WORDS.
+THEOREM_STANDINGS = {
+    "linked": ("linked", "linkedChecked"),
+    "partial": ("partial", "partialChecked"),
+    "conditional": ("conditional", "conditionalChecked"),
+    "unchecked": ("unchecked", None),
+}
+
+# The keys of WORDS that page_check.py needs.
+WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration",
+             "refusedIllustration", "lead", "linkedChecked", "linkedCheckedNamed",
+             "partialChecked", "conditionalChecked", "trusted", "claimLimit", "establish",
+             "checker")
+
+
+def read_standing(word, older):
+    """A recorded standing as PILean's readers take it."""
+    if word == "proved" or (older and word in ("linked", "conditional")):
+        return "unchecked"
+    return word
+
+
+def main(site, words, figs=None):
     problems = []
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
-        files = json.load(f)["files"]
+        manifest = json.load(f)
+    older = manifest.get("format") != FORMAT
+    files = manifest["files"]
+    for e in files:
+        if "standing" in e:
+            e["standing"] = read_standing(e["standing"], older)
     by_decl = {}
     for e in files:
         by_decl.setdefault(e["decl"], []).append(e)
@@ -156,27 +211,71 @@ def main(site, figs=None):
                 problems.append(f"{where}: states {standing} {theorems!r}, {e['path']} records "
                                 f"{e.get('standing')} {e.get('theorems')!r}")
         text = " ".join(" ".join(p.text).split())
-        linked = "Linked theorem" in text
+        # the text as a reader sees it: the pieces of text side by side, as a name in a `code`
+        # element sits inside its sentence
+        flat = " ".join("".join(p.text).split())
+        trusted = entries[0].get("trusted") or []
+        refused = entries[0].get("refused") is True
+        if any((e.get("trusted") or []) != trusted or (e.get("refused") is True) != refused
+               for e in entries):
+            problems.append(f"{where}: the files of {decl} record different trusted libraries")
+        labels = {s: words[k] in text for s, (k, _) in THEOREM_STANDINGS.items()}
         if "Tied to its object" in text or "proved by" in text.lower():
             problems.append(f"{where}: says that the figure is tied to its object or proved")
-        if standing == "linked":
-            if not linked:
-                problems.append(f"{where}: linked, but does not say so")
+        if standing in THEOREM_STANDINGS:
+            others = [s for s in THEOREM_STANDINGS if s != standing and labels[s]]
+            if not labels[standing] or others or \
+                    (standing != "linked" and "Linked theorem" in text):
+                problems.append(f"{where}: {standing}, but does not say so, or says more "
+                                f"({', '.join(others) or 'its label is missing'})")
             if " ".join(p.decls) != theorems:
                 problems.append(f"{where}: the statements shown are of {p.decls}, not {theorems!r}")
             # the statements shown, by name (a name in guillemets may hold a space)
+            key = THEOREM_STANDINGS[standing][1]
+            if standing == "linked" and trusted:
+                key = "linkedCheckedNamed"
             for t in p.decls:
-                said = (f"PILean checked that {t} is proved from the standard axioms and that its "
-                        f"statement names this figure; it did not check what {t} says.")
-                if said not in text:
+                if key is None or words[key].replace("{T}", t) not in flat:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
+                if t not in p.names:
+                    problems.append(f"{where}: does not set the name {t} apart in code where it "
+                                    "says what PILean checked of it")
+                for s, (_, other) in THEOREM_STANDINGS.items():
+                    if s != standing and other is not None and \
+                            words[other].replace("{T}", t) in text:
+                        problems.append(f"{where}: says what PILean checks of a {s} theorem of {t}")
         else:
             if p.decls:
                 problems.append(f"{where}: an illustration with theorem statements")
-            if linked:
+            if any(labels.values()) or "Linked theorem" in text:
                 problems.append(f"{where}: an illustration that names a linked theorem")
-            if "Illustration: no theorem is linked to it" not in text:
+            label = "refusedIllustration" if refused else "illustration"
+            if words[label] not in text:
                 problems.append(f"{where}: an illustration that does not say so")
+        label_key = THEOREM_STANDINGS[standing][0] if standing in THEOREM_STANDINGS else (
+            "refusedIllustration" if refused else "illustration")
+        if words["lead"] + " " + words[label_key] not in text:
+            problems.append(f"{where}: does not put \"{words['lead']}\" in front of its label")
+        if standing in THEOREM_STANDINGS and standing != "unchecked" and \
+                words["claimLimit"] not in text:
+            problems.append(f"{where}: does not say that the build claims the label")
+        if words["establish"] not in text:
+            problems.append(f"{where}: does not say how a reader establishes the label")
+        for step in words["establishSteps"]:
+            if step not in text:
+                problems.append(f"{where}: lacks the step {step!r} of establishing the label")
+        if "Compare it with the value that is published" in text:
+            problems.append(f"{where}: asks to compare the checker with a published value")
+        checker = entries[0].get("checker")
+        if any(e.get("checker") != checker for e in entries):
+            problems.append(f"{where}: the files of {decl} record different checkers")
+        if checker and words["checker"].replace("{C}", checker) not in text:
+            problems.append(f"{where}: does not name the checker that its files record")
+        if trusted:
+            if words["trusted"].replace("{L}", ", ".join(trusted)) not in flat:
+                problems.append(f"{where}: does not name the libraries that PILean trusted")
+        elif words["trusted"].split("{L}")[0] in text:
+            problems.append(f"{where}: names trusted libraries that its files do not record")
         motion = entries[0].get("kind") == "motion"
         if motion:
             n = entries[0].get("keys")
@@ -232,9 +331,27 @@ def main(site, figs=None):
     return 1 if problems else 0
 
 
+def usage():
+    print("usage: page_check.py SITE_DIR --words WORDS [--figures DIR]")
+    sys.exit(2)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--figures"):
-        print("usage: page_check.py SITE_DIR [--figures DIR]")
+    if not args:
+        usage()
+    site, opts = args[0], args[1:]
+    if len(opts) % 2 or any(k not in ("--words", "--figures") for k in opts[::2]):
+        usage()
+    opts = dict(zip(opts[::2], opts[1::2]))
+    if "--words" not in opts:
+        usage()
+    with open(opts["--words"], encoding="utf-8") as f:
+        words = json.load(f)
+    steps = words.get("establishSteps")
+    if not all(isinstance(words.get(k), str) and words[k] for k in WORD_KEYS) or \
+            not isinstance(steps, list) or not steps or \
+            not all(isinstance(t, str) and t for t in steps):
+        print("the words file lacks a label or a text")
         sys.exit(2)
-    sys.exit(main(args[0], args[2] if len(args) == 3 else None))
+    sys.exit(main(site, words, opts.get("--figures")))

@@ -370,10 +370,11 @@ claim, and nothing else; object `k` is drawn with the name `ℤ/m` and is `ZMod 
 with the label `πₘ` of the reduction to `ZMod m` it is (`Realisation.Names`); its title says so;
 the square commutes in the sense of the drawing (`CommDiagram.Realisation.Commutes`) for
 those maps as morphisms of `Type`, which is `CommSq` of Mathlib.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem commSqFigure_spec :
-    commSqFigure = ({ squareDiagram.figure with
+    figure_pins% commSqFigure ∧ (commSqFigure = ({ squareDiagram.figure with
       title := "A commutative square in the category of types" } : Diagram) ∧
     squareObjects = (#["ℤ/12", "ℤ/6", "ℤ/4", "ℤ/2"] : Array String) ∧
     squareLabels = (#["π₆", "π₄", "π₂", "π₂"] : Array String) ∧
@@ -390,7 +391,8 @@ theorem commSqFigure_spec :
       (TypeCat.ofHom (reduce 12 4)) (TypeCat.ofHom (reduce 6 2))
       (TypeCat.ofHom (reduce 4 2))).Commutes ∧
     CommSq (TypeCat.ofHom (reduce 12 6)) (TypeCat.ofHom (reduce 12 4))
-      (TypeCat.ofHom (reduce 6 2)) (TypeCat.ofHom (reduce 4 2))) := by
+      (TypeCat.ofHom (reduce 6 2)) (TypeCat.ofHom (reduce 4 2)))) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, rfl, rfl, ?_⟩
   have hsq : CommSq (TypeCat.ofHom (reduce 12 6)) (TypeCat.ofHom (reduce 12 4))
       (TypeCat.ofHom (reduce 6 2)) (TypeCat.ofHom (reduce 4 2)) := by
@@ -421,10 +423,11 @@ right, with its arrows written out; and for every short complex `S` of a preaddi
 a zero object, realised on the drawing (`S.f` for `f`, `S.g` for `g`), the marks `↣` and `↠` hold
 (`S.f` is a monomorphism, `S.g` an epimorphism) and `S` is exact exactly when `S` is short exact
 in Mathlib's sense.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem shortExactFigure_spec :
-    shortExactFigure = ({ shortExactDiagram.figure with
+    figure_pins% shortExactFigure ∧ (shortExactFigure = ({ shortExactDiagram.figure with
       title := "A short exact sequence" } : Diagram) ∧
     (shortExactDiagram = CommDiagram.shortExact #["A", "B", "C"] "f" "g" ∧
     shortExactDiagram.Faithful shortExactDiagram.layout shortExactFigure ∧
@@ -433,7 +436,8 @@ theorem shortExactFigure_spec :
     ∀ (C : Type) [Category C] [Preadditive C] [Limits.HasZeroObject C]
       (S : ShortComplex C),
       (CommDiagram.shortExactRealisation #["A", "B", "C"] "f" "g" S).StylesHold ∧ S.Exact ↔
-        S.ShortExact) := by
+        S.ShortExact)) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, ?_⟩
   have h := shortExactDiagram.builder_faithful (by decide)
   refine ⟨rfl, h, rfl, ?_, fun C _ _ _ S => CommDiagram.shortExact_iff _ _ _ S⟩

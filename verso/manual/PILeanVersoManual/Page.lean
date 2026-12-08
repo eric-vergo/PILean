@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILeanVersoManual.Common
 import PILeanVersoManual.Highlight
 import PILean.Trust.Verify
+import PILean.Trust.Untrusted
 
 /-!
 # A figure's page
@@ -19,10 +20,18 @@ link to it. From top to bottom it shows:
    download, with its size (folded in a `details` element above `foldFilesAbove` files);
 2. its number and caption, and every place the document shows it;
 3. its *standing* (`PILean.Trust.Standing`), as `site_figures%` derived it from the environment
-   of the site's generator: "Linked theorem: T" with each theorem's statement as Lean, the axioms
-   it rests on and what PILean checked of it (`linkCheckedText`), then what a linked theorem does
-   and does not cover (`theoremScopeText`, `theoremLinkText`; all three sentences of
-   `docs/TRUST.md`); or "Illustration: no theorem is linked to it";
+   of the site's generator (`standingWords`), after the lead `PILean.Trust.claimLead` ("Claimed by
+   the build:"): the label of the standing `linked` or of the weaker standings `partial` and
+   `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.partialLabel`,
+   `PILean.Trust.conditionalLabel`); directly under it, the libraries that the author chose to
+   trust (`PILean.Trust.trustedLibrariesText`), when there are some; each theorem's statement as
+   Lean, the axioms it rests on and what PILean checked of it (`PILean.Trust.linkedCheckedText`,
+   `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`, each ending with
+   `PILean.Trust.claimLimitText`), linked to the section that says how a reader establishes the
+   label (`PILean.Trust.establishTitle`, `PILean.Trust.establishSteps`); for a linked figure what
+   its theorem does and does not cover (`theoremScopeText`); what a link is (`theoremLinkText`;
+   the sentences of `docs/TRUST.md`); or the label of an illustration
+   (`PILean.Trust.illustrationLabel`);
 4. for a motion (`motionSection`): what the animation is, the table of its steps and its key
    stills with their captions, in a grid whose columns follow the stills' widths;
 5. the code: the figure's declaration in full, then the declarations of the project that its
@@ -30,7 +39,8 @@ link to it. From top to bottom it shows:
    the hovers of the genre's Lean code and linked to its source at the build's commit, then the
    declarations of other packages they name; folded in a `details` element, closed, when it is
    longer than `codeFoldAbove` lines;
-6. provenance: each file's fingerprint, renderer and text engine, what `pilean-verify` says of
+6. provenance: the declaration, and its name as `pilean-audit` writes it (`Untrusted.quoted`); each
+   file's fingerprint, renderer and text engine, what `pilean-verify` says of
    the file against the site's manifest, the toolchain and the packages that draw the picture,
    the build's commit and the continuous-integration run;
 7. how to reproduce: the commands that build the site again and check the files.
@@ -54,17 +64,11 @@ open SubVerso.Highlighting
 
 /-! ### Words -/
 
-/-- What PILean checked of the theorem `t` linked to a figure, and what it did not, in the words
-of `docs/TRUST.md` ("Standing", with `T` for the theorem). -/
-def linkCheckedText (t : String) : String :=
-  s!"PILean checked that {t} is proved from the standard axioms and that its statement names \
-    this figure; it did not check what {t} says."
-
 /-- What a theorem linked to a figure covers, in the words of `docs/TRUST.md` ("Standing"). -/
 def theoremScopeText : String :=
   "What a linked theorem says is in its statement. The theorems of this library state the \
-    figure's data and, where written, its colour roles, texts and title; none says how text is \
-    rendered, which colour values a style gives, or how the exact numbers become pixels."
+    figure's data and, where written, its color roles, texts and title; none says how text is \
+    rendered, which color values a style gives, or how the exact numbers become pixels."
 
 /-- What a link from a figure to a theorem is, in the words of `docs/TRUST.md`. -/
 def theoremLinkText : String :=
@@ -72,14 +76,17 @@ def theoremLinkText : String :=
     picture is correct."
 
 /-- What an illustration is, on its page. -/
-def illustrationText (marked : Bool) : String :=
-  if marked then
+def illustrationText (marked : Bool) (refused : Bool := false) : String :=
+  if refused then
+    "Theorems are linked to it, but PILean accepted none of them in the modules that the site's \
+      generator imports, so no label of a theorem is shown beside the picture."
+  else if marked then
     "Its declaration marks it as an illustration (@[figure illustration]): a picture shown for \
       what it shows, with no theorem about the object it is drawn from."
   else
-    "No theorem is linked to it by figure_links in the modules the site's generator imports, \
-      and its declaration does not mark it as an illustration (pilean-build \
-      --require-standing refuses such a figure)."
+    "PILean links no theorem to it in the modules that the site's generator imports, and its \
+      declaration does not mark it as an illustration (pilean-build --require-standing refuses \
+      such a figure)."
 
 /-- The sentence above the code of the project's declarations. -/
 def relatedIntroText : String :=
@@ -114,6 +121,39 @@ private def txt (s : String) : Html := .text s
 private def el (tag cls : String) (content : Html) (attrs : Array (String × String) := #[]) :
     Html :=
   .element tag (#[("class", cls)] ++ attrs) content
+
+/-- A name or a library of the project in a sentence of PILean: a `code` element of the class
+`pilean-standing-name`, whose text the HTML writer escapes. So a name that holds markup, or the
+words of PILean's own sentences, reads as a name in code and cannot pass for those sentences. -/
+def nameCode (n : String) : Html := .element "code" #[("class", "pilean-standing-name")] (.text n)
+
+/-- The sentence `template` with each `{T}` in it replaced by the name `t` in code (`nameCode`).
+The template is one of PILean's own sentences, written with `{T}` for the theorem
+(`PILean.Trust.linkedCheckedText "{T}"` and the others), so no text of the project is split. -/
+def withName (template t : String) : Html :=
+  .seq ((template.splitOn "{T}").map (Html.text ·) |>.intersperse (nameCode t) |>.toArray)
+
+/-- The names, each in code (`nameCode`), separated by a comma and a space. -/
+def namesCode (ns : Array String) : Html :=
+  .seq ((ns.toList.map nameCode).intersperse (.text ", ")).toArray
+
+/-- The summary of the pins that `figure_pins%` wrote into a theorem's statement, on its page. -/
+def pinsSummaryText (n : Nat) : String :=
+  s!"The statement also states the values of {n} definitions. figure_pins% writes them into the \
+    statement, and the kernel checked them as part of it. Open this to show them."
+
+/-- The pins that `figure_pins%` wrote into a theorem's statement (`TheoremInfo.pins`), folded in a
+`details` element whose summary says that they are part of the statement (`pinsSummaryText`).
+Empty without pins. -/
+def pinsHtml (ti : TheoremInfo) : Html :=
+  if ti.pinCount == 0 then .empty
+  else .element "details" #[("class", "pilean-page-pins")] (.seq #[
+    .element "summary" #[] (txt (pinsSummaryText ti.pinCount)),
+    el "ul" "pilean-page-pins-list" (.seq (ti.pins.map fun p =>
+      .element "li" #[] (.element "code" #[] (txt p)))),
+    if ti.pinCount > ti.pins.size then el "p" "pilean-page-note"
+      (txt s!"There are {ti.pinCount - ti.pins.size} more. A page lists at most {pinListCap}.")
+    else .empty])
 
 /-- A number of bytes with a comma between groups of three digits. -/
 def groupDigits (n : Nat) : String := Id.run do
@@ -358,34 +398,59 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     el "h2" "pilean-page-h" (txt "Where it is shown"), uses])
   -- standing
   let data := site.pages[decl]?
-  let standing ← match fig.standing with
-    | .linked ts => do
+  -- what the build claims, and how a reader establishes it
+  -- the page's `<base>` is the site's root, so the link names the page itself
+  let establishHref := match pageLink? st decl with
+    | some l => s!"{(l.splitOn "#")[0]!}#{idBase}-establish"
+    | Option.none => s!"#{idBase}-establish"
+  let pointer : Html := .element "a" #[("href", establishHref),
+    ("class", "pilean-establish-link")] (txt s!"See “{establishTitle}” below.")
+  let establish := el "section" "pilean-page-establish" (.seq #[
+      el "h3" "pilean-page-decl-title" (txt establishTitle),
+      el "ol" "pilean-establish-steps" (.seq (establishSteps.map fun t =>
+        .element "li" #[] (txt t)))])
+    #[("id", s!"{idBase}-establish")]
+  let lead := el "span" "pilean-standing-lead" (txt claimLead)
+  let theoremsSection := fun (ts : Array String) (checkedText : String → String) => do
       let thms ← ts.mapM fun t => do
-        let checked := el "p" "pilean-standing-checked" (txt (linkCheckedText t))
+        let checked := el "p" "pilean-standing-checked" (.seq #[withName (checkedText "{T}") t,
+          txt " ", pointer])
         match data.bind (·.theorems.find? (·.decl.name == t)) with
         | some ti =>
-          let axioms := if ti.axioms.isEmpty then "Axioms: none."
-            else s!"Axioms: {", ".intercalate ti.axioms.toList}."
+          let axioms := if ti.axioms.isEmpty then txt "Axioms: none."
+            else .seq #[txt "Axioms: ", namesCode ti.axioms, txt "."]
           let sec ← declSection o s ti.decl (statementOnly := true) (fallback := ti.statement)
-            (note := el "p" "pilean-page-axioms" (txt axioms))
-          pure (Html.seq #[sec, checked])
+            (note := el "p" "pilean-page-axioms" axioms)
+          pure (Html.seq #[sec, pinsHtml ti, checked])
         | Option.none => pure (.seq #[el "p" "pilean-figure-missing"
-            (txt s!"{t}: no statement recorded."), checked])
+            (.seq #[nameCode t, txt ": no statement recorded."]), checked])
       let names := .seq <| (ts.map fun t => s.decl t).toList.intersperse (txt ", ") |>.toArray
-      pure <| el "section" "pilean-page-standing pilean-standing-linked" (.seq #[
+      pure <| el "section" s!"pilean-page-standing pilean-standing-{fig.standing.word}" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
-        el "p" "pilean-standing-words" (.seq #[txt (standingWords fig.standing), txt " ", names]),
+        el "p" "pilean-standing-words" (.seq #[lead, txt " ", txt (standingWords fig.standing),
+          txt " ", names]),
+        if fig.trusted.isEmpty then .empty
+          else el "p" "pilean-standing-trusted" (.seq #[
+            txt ((trustedLibrariesText #["{L}"]).splitOn "{L}").head!, namesCode fig.trusted,
+            txt (((trustedLibrariesText #["{L}"]).splitOn "{L}").getD 1 "")]),
         .seq thms,
         if motion.isSome then el "p" "pilean-standing-scope pilean-motion-linked"
           (txt motionLinkedWords) else .empty,
-        el "p" "pilean-standing-scope" (txt theoremScopeText),
-        el "p" "pilean-standing-scope" (txt theoremLinkText)])
+        if fig.standing matches .linked _ then el "p" "pilean-standing-scope" (txt theoremScopeText)
+          else .empty,
+        el "p" "pilean-standing-scope" (txt theoremLinkText), establish])
         #[("id", s!"{idBase}-standing")]
-    | .illustration marked =>
+  let standing ← match fig.standing with
+    | .linked ts => theoremsSection ts (linkedCheckedText · (!fig.trusted.isEmpty))
+    | .partialStatement ts => theoremsSection ts partialCheckedText
+    | .conditional ts => theoremsSection ts conditionalCheckedText
+    | .illustration marked refused =>
       pure <| el "section" "pilean-page-standing pilean-standing-illustration" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
-        el "p" "pilean-standing-words" (txt (standingWords fig.standing ++ ".")),
-        el "p" "pilean-standing-scope" (txt (illustrationText marked))])
+        el "p" "pilean-standing-words" (.seq #[lead, txt " ",
+          txt (standingWords fig.standing ++ ".")]),
+        el "p" "pilean-standing-scope" (.seq #[txt (illustrationText marked refused), txt " ",
+          pointer]), establish])
         #[("id", s!"{idBase}-standing")]
   -- the motion: what it is, its steps and its key frames
   let animation := match motion with
@@ -438,6 +503,9 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         el "h2" "pilean-page-h" (txt "Code"), body]) #[("id", s!"{idBase}-code")]
   -- provenance
   let pr := site.provenance
+  let checkerRow := if fig.checker.isEmpty then Html.empty
+    else .seq #[.element "dt" #[] (txt "Checker"),
+      .element "dd" #[("class", "pilean-page-checker")] (txt (checkerText fig.checker))]
   let row (k : String) (v : Html) : Html := .seq #[.element "dt" #[] (txt k), .element "dd" #[] v]
   let fileRows := verdicts.map fun (f, v) =>
     let entry := f.built.entry
@@ -469,13 +537,16 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         declPlaceHtml o ((data.map (·.figure)).getD
           { name := decl, module := fig.source.module, file := fig.source.file,
             line := fig.source.line })]),
+      row "In the audit's output" (.element "code" #[("class", "pilean-page-audit-name")]
+        (txt (PILean.Trust.Untrusted.of decl).quoted)),
       row "Lean" (.element "code" #[] (txt pr.toolchain)),
       row "PILean" (.element "code" #[] (txt pr.pileanVersion)),
       row "Packages" (if packages.isEmpty then txt "not recorded"
         else .seq ((packages.toList.intersperse (txt "; ")).toArray)),
       row "Commit" commit,
       row "Build" ci,
-      row "Manifest" (.element "a" #[("href", fileUrl manifestName)] (txt manifestName))]),
+      row "Manifest" (.element "a" #[("href", fileUrl manifestName)] (txt manifestName)),
+      checkerRow]),
     el "p" "pilean-page-note" (txt "Each file of the figure, with what pilean-verify says of it \
       against the site's manifest (the file's size, SHA-256, format and source record) and the \
       standing the file records:"),

@@ -23,7 +23,8 @@ hostile graphs are made by the probe (`hostileGraph`), which lays each out and w
 the bounds cover the drawing as well as the layout (the
 100,000 routes of the self-loop case make an SVG of about 36 MB); a DOT file of as many isolated
 nodes as the DOT reader takes (`Dot.Limits.maxItems`, 200,000) is read, laid out and drawn (an
-SVG of about 104 MB).
+SVG of about 104 MB). Plots of data near the largest finite values, whose extent overflows, are
+drawn (`hostilePlot`): their axes are clamped (`Plot.maxAxisMagnitude`).
 
 ## Main definitions
 
@@ -413,7 +414,21 @@ def cases : Array Case :=
     { name := "dot: 200000 isolated nodes (the reader's cap) are laid out in one layer",
       kind := "dot", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
         fun i => s!"n{i};") ++ "}").toUTF8,
-      expect := "ok 200000 nodes 0 routes", maxRss := 1280 <<< 20, maxUserMs := 30000 }]
+      expect := "ok 200000 nodes 0 routes", maxRss := 1280 <<< 20, maxUserMs := 30000 },
+    { name := "plot: a line from 1e308 to -1e308, whose extent overflows, is drawn clamped",
+      kind := "plot", bytes := pure .empty, argv := some #["plot", "line"], expect := "ok svg",
+      maxRss := 128 <<< 20, maxUserMs := 5000 },
+    { name := "plot: the same along the horizontal axis", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "x"], expect := "ok svg", maxRss := 128 <<< 20, maxUserMs := 5000 },
+    { name := "plot: a fixed domain of ±1.7e308", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "domain"], expect := "ok svg", maxRss := 128 <<< 20,
+      maxUserMs := 5000 },
+    { name := "plot: an area over ±1e308", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "area"], expect := "ok svg", maxRss := 128 <<< 20,
+      maxUserMs := 5000 },
+    { name := "plot: a band over ±1e308", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "band"], expect := "ok svg", maxRss := 128 <<< 20,
+      maxUserMs := 5000 }]
 
 /-- The exit status `pilean-probe` gives for a case's answer: 0 for an accepting one (`ok …`), 1
 for a refusal or an error (`error …`). -/

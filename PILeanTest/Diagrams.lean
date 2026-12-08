@@ -363,7 +363,8 @@ def binaryTree : Diagram :=
 /-- The figure draws exactly the eight parent links of the binary search tree, written out,
 vertex `k` named by its key `k + 1` and nothing else drawn; its title says what it is.
 The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+determines the whole figure (`PILean.Trust.figurePinProblem?`). The matchers of the literal
+patterns of `bst` are pinned by `figure_pins%`. -/
 theorem binaryTree_spec :
     binaryTree = ({ bst.figure with
       title := "A binary search tree of 1, …, 9", width := 320 } : Diagram) ∧
@@ -374,11 +375,12 @@ theorem binaryTree_spec :
       right := fun v => match v with
         | 4 => some 7 | 2 => some 3 | 0 => some 1 | 7 => some 8 | _ => none
       names := #["1", "2", "3", "4", "5", "6", "7", "8", "9"] } : BinTree) ∧
+    figure_pins% binaryTree ∧
     (bst.toForest.Faithful bst.layout binaryTree ∧
     binaryTree.title = "A binary search tree of 1, …, 9" ∧
     (List.range 9).map bst.toForest.toFinGraph.label = (List.range 9).map (toString <| · + 1) ∧
     binaryTree.edges = [(0, 1), (2, 0), (2, 3), (4, 2), (4, 7), (6, 5), (7, 6), (7, 8)]) := by
-  refine ⟨rfl, rfl, ?_⟩
+  refine ⟨rfl, rfl, by figure_pins, ?_⟩
   exact ⟨bst.builder_faithful (by decide), rfl, by decide +kernel, by decide +kernel⟩
 
 figure_links binaryTree binaryTree_spec

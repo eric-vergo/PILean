@@ -34,6 +34,9 @@ import PILeanTest.Diagrams
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
+import PILeanTest.StandingRules
+import PILeanTest.TrustBoundary
+import PILeanTest.TrustStructure
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -42,6 +45,9 @@ import PILeanTest.Motion
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
+import PILeanTest.Readme
+import PILeanTest.AuditChecks
+import PILeanTest.AuditRelay
 
 /-!
 # The test driver
@@ -53,7 +59,10 @@ import PILeanTest.Compositor
 `PILeanTest.Graphs`, `PILeanTest.GraphOrder`, `PILeanTest.GraphRoutes`, `PILeanTest.Trust`,
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
-`PILeanTest.Standing`, `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.Compositor`), the
+`PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
+`PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
+`PILeanTest.Compositor`), the
+README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
@@ -170,6 +179,22 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | "--audit-checks" :: groups =>
+    let all : List (String × IO (Array (String × Bool))) := [
+      ("sources", AuditChecks.sourcesChecks), ("output", AuditChecks.outputChecks),
+      ("writers", AuditChecks.writerChecks), ("total", AuditChecks.totalMainChecks),
+      ("walk", AuditChecks.walkChecks), ("probes", AuditChecks.probeChecks),
+      ("folders", AuditChecks.folderRuleChecks), ("fixture", AuditChecks.fixtureChecks),
+      ("boundary", AuditChecks.boundaryChecks), ("self-check", AuditChecks.selfCheckChecks),
+      ("confinement", AuditChecks.confinementChecks), ("gallery", AuditChecks.galleryChecks),
+      ("relay", AuditRelay.relayChecks), ("property", AuditRelay.relayPropertyChecks),
+      ("grants", AuditRelay.grantChecks), ("identity", AuditRelay.identityChecks)]
+    let mut r := #[]
+    for (g, act) in all do
+      if groups.isEmpty || groups.contains g then r := r ++ (← act)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--graph-compare-out", dir] => Graphs.writeCompare dir; return 0
   | "--graph-compare-out" :: _ => IO.eprintln "usage: --graph-compare-out DIR"; return 1
   | _ => pure ()
@@ -187,7 +212,18 @@ def main (args : List String) : IO UInt32 := do
     (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++
-    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ PdfChecks.checks ++
+    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
+    (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
+    (← TrustBoundary.checkerChecks) ++ (← AuditChecks.sourcesChecks) ++
+    (← AuditChecks.outputChecks) ++ (← AuditChecks.writerChecks) ++
+    (← AuditChecks.totalMainChecks) ++
+    (← AuditChecks.walkChecks) ++ (← AuditChecks.probeChecks) ++
+    (← AuditChecks.folderRuleChecks) ++ (← AuditChecks.boundaryChecks) ++
+    (← AuditChecks.fixtureChecks) ++ (← AuditChecks.selfCheckChecks) ++
+    (← AuditChecks.confinementChecks) ++ (← AuditChecks.galleryChecks) ++
+    (← AuditRelay.relayChecks) ++ (← AuditRelay.relayPropertyChecks) ++
+    (← AuditRelay.grantChecks) ++ (← AuditRelay.identityChecks) ++
+    PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++
     (← PdfChecks.goldenChecks (args == ["--update"])) ++ Compositor.checks ++

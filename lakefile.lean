@@ -7,9 +7,10 @@ import Lake
 /-!
 # PILean's package
 
-The library `PILean` (`import PILean` reaches `Init` and `Std` only; `PILean.Trust.Attr`, which imports `Lean`, is imported separately), the gallery generator `pilean-gallery`
-(writes `examples/*.svg`), the tool `pilean-info` (shows the source information of an image), the
-build tools `pilean-build` and `pilean-verify`, and the test driver `lake test` runs.
+The library `PILean` (`import PILean` reaches `Init` and `Std` only; `PILean.Trust.Attr`, which
+imports `Lean`, is imported separately), the gallery generator `pilean-gallery` (writes
+`examples/*.svg`), the tool `pilean-info` (shows the source information of an image), the build
+tools `pilean-build`, `pilean-verify` and `pilean-audit`, and the test driver `lake test` runs.
 -/
 
 open Lake DSL
@@ -20,10 +21,50 @@ package pilean where
 @[default_target]
 lean_lib PILean
 
+/-- The source files of PILean's library, whose texts `PILean.Trust.AuditSources` holds. -/
+input_dir pileanSourceFiles where
+  path := "PILean"
+
+/-- The root module of PILean's library, whose text `PILean.Trust.AuditSources` holds. -/
+input_file pileanRootFile where
+  path := "PILean.lean"
+
+/-- The root of the program `pilean-audit`, whose text `PILean.Trust.AuditSources` holds. -/
+input_file auditMainFile where
+  path := "PILeanTest/Audit.lean"
+
+/-- This file, whose text `PILean.Trust.AuditSources` holds. -/
+input_file lakefileFile where
+  path := "lakefile.lean"
+
+/-- The toolchain file, whose text `PILean.Trust.AuditSources` holds. -/
+input_file toolchainFile where
+  path := "lean-toolchain"
+
+/-- The Verso adapters' `site_figures%`, whose text `PILean.Trust.Attr` holds. -/
+input_file siteFiguresFile where
+  path := "verso/manual/PILeanVersoManual/Table.lean"
+
+/-- The two modules of PILean's library that hold the texts of source files (`include_str`):
+`PILean.Trust.AuditSources` (the audit's identity) and `PILean.Trust.Attr` (the checker's identity).
+Lake compiles a module again when its own file or the `.olean` files that it imports change, not
+when a file that it reads with `include_str` changes. So every file whose text these modules hold
+is an input of this library (`needs`): Lake compiles them again when one of those files changes, and
+the identities that they hold are always those of the files. This library is declared after
+`PILean`, so these two modules are its modules. -/
+lean_lib PILeanEmbedded where
+  roots := #[`PILean.Trust.AuditSources, `PILean.Trust.Attr]
+  needs := #[pileanSourceFiles, pileanRootFile, auditMainFile, lakefileFile, toolchainFile,
+    siteFiguresFile]
+
 /-- The test modules, each built on its own (the executables' roots among them, so there is no
 single root module that imports them all). -/
 lean_lib PILeanTest where
   globs := #[.submodules `PILeanTest]
+
+/-- A second module root of this package for the tests of the trust boundary: PILean trusts none
+of its code, as it trusts none of any root other than its library `PILean`. -/
+lean_lib PILeanTestAux
 
 /-- Writes the example gallery `examples/*.svg` from the specs in `PILean.Examples`. -/
 lean_exe «pilean-gallery» where
@@ -44,6 +85,12 @@ information inside each file. -/
 lean_exe «pilean-verify» where
   root := `PILeanTest.Verify
 
+/-- Establishes the standings of a project's figures again from its `.olean` files, with the Lean
+and the PILean that it was built with, and compares them with a manifest and the source records of
+its files (`PILean.Trust.Audit`). -/
+lean_exe «pilean-audit» where
+  root := `PILeanTest.Audit
+
 /-- Decodes one file with a reader's default limits; the test driver runs it under CPU and memory
 limits on hostile inputs. -/
 lean_exe «pilean-probe» where
@@ -54,8 +101,11 @@ lean_exe «pilean-compositor-bench» where
   root := `PILeanTest.CompositorBench
 
 /-- The test driver: `lake test` runs it from the repository root. It runs the tools, so they are
-built first. -/
+built first, and the audit's tests read `PILeanTest.TrustSkipKernel`, `PILeanTest.Build` and the
+audit's program `PILeanTest.Audit`, which no test module imports, so their `.olean` files are built
+first too. -/
 @[test_driver]
 lean_exe «pilean-test» where
   root := `PILeanTest.Main
-  needs := #[«pilean-probe», «pilean-info», «pilean-verify»]
+  needs := #[«pilean-probe», «pilean-info», «pilean-verify», «pilean-audit»,
+    `+PILeanTest.TrustSkipKernel:olean, `+PILeanTest.Build:olean, `+PILeanTest.Audit:olean]

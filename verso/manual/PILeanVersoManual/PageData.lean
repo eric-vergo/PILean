@@ -46,6 +46,9 @@ def codeLineCap : Nat := 200
 /-- The most characters of a pretty-printed signature or statement a page keeps. -/
 def signatureCap : Nat := 4000
 
+/-- The most pins written by `figure_pins%` that a figure's page lists for one theorem. -/
+def pinListCap : Nat := 200
+
 /-- A declaration a figure's page shows. -/
 structure CodeDecl where
   /-- Its full name. -/
@@ -80,6 +83,11 @@ structure TheoremInfo where
   statement : String
   /-- The axioms it rests on, by name, sorted. -/
   axioms : Array String
+  /-- The pins that `figure_pins%` wrote into its statement (`PILean.Trust.figurePinsKey`), each
+  `c = v` as Lean prints it, at most `signatureCap` characters, and at most `pinListCap` of them. -/
+  pins : Array String := #[]
+  /-- The number of pins that `figure_pins%` wrote into its statement. -/
+  pinCount : Nat := 0
 deriving ToJson, FromJson, Inhabited, Repr
 
 /-- A declaration of another package that the figure or a theorem names: listed, not shown. -/

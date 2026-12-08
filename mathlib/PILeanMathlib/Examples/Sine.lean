@@ -82,10 +82,12 @@ point over every abscissa of `[-3, 3]`, and each of its points `(x, y)` has
 
 The last statement is about the exact samples. The floating-point steps from them to the
 picture are not part of it.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem sineFigure_spec :
-    sineSeries = (.ofExact "Taylor polynomial of degree 15" sineTaylor lo hi steps : Series) ∧
+    figure_pins% sineFigure trusting Mathlib ∧ (
+      sineSeries = (.ofExact "Taylor polynomial of degree 15" sineTaylor lo hi steps : Series) ∧
     (∀ (x : Rat), sineTaylor x = (
       x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 + x ^ 9 / 362880 - x ^ 11 / 39916800
         + x ^ 13 / 6227020800 - x ^ 15 / 1307674368000 : Rat)) ∧
@@ -98,7 +100,8 @@ theorem sineFigure_spec :
       series := #[sineSeries] }] } ∧
     sineFigure.panels.map (·.series) = #[#[sineSeries]] ∧
     sineSeries.points = ((Exact.samples sineTaylor lo hi steps).map Exact.toPoint).toArray ∧
-    IsVerticallyWithin (Exact.plot sineTaylor lo hi steps) Real.sin (Icc (-3) 3) (1 / 2000)) := by
+    IsVerticallyWithin (Exact.plot sineTaylor lo hi steps) Real.sin (Icc (-3) 3) (1 / 2000))) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, fun _ => rfl, rfl, rfl, rfl, ?_⟩
   refine ⟨rfl, by simp [sineFigure], Series.ofExact_points .., ?_⟩
   have hlo : ((lo : ℚ) : ℝ) = -3 := by norm_num [lo]
@@ -115,7 +118,7 @@ theorem sineFigure_spec :
     rw [hlo, hhi] at this
     exact abs_le.2 this
 
-figure_links sineFigure sineFigure_spec
+figure_links sineFigure sineFigure_spec trusting Mathlib
 
 /-- The points of `sineSeries`, a statement that does not name the figure. -/
 theorem sineSeries_points :

@@ -49,7 +49,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
 | `PILean.Anim.Timeline`, `PILean.Anim.Smil` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
 | `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; layering proved, see below |
-| `PILean.Trust` | done: a figure's standing (`linked` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
+| `PILean.Trust` | done: a figure's standing (`linked`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
 
 ## Public API in Pillow's spirit
 
@@ -799,7 +799,8 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   second parameter is the explorer's steps with a name (`Explorer.stepName`), which the page shows
   with a slider beside previous, play and next, so one structure serves step sequences, one
   parameter and two. An explorer over a family gets its standing from a theorem quantified over
-  the grid (`∀ p ∈ grid, …`) that names the explorer, as `figure_links` requires; the gallery's
+  the grid (`∀ p ∈ grid, …`, a conjunct after the equation of the explorer) that names the
+  explorer, as `figure_links` requires; the gallery's
   `cayleyExplorer` and `latticeExplorer` (`PILeanTest/Explorers.lean`) have such linked theorems, with
   bindings to `ZMod n` and `Submodule.span ℤ` in `pilean-mathlib`. Separate controls for each
   parameter, each with its own play button, were the alternative; one played parameter keeps the
@@ -908,10 +909,33 @@ compared with the object. The choices:
   Ulam spiral's positions in linear time by a bit mask, and the factor witnesses of the Gaussian
   integers of the window that are not prime). Kernel-evaluated loops are written by structural
   recursion (`spiralFrom`), since the kernel cannot unfold `while`.
-* **Standing.** Whether a figure is linked is computed where the table of figures is elaborated,
-  from the links `figure_links` recorded, re-checked there, and carried on every `Output` so that
-  the positional constructors of `FigureEntry` and `SourceData` that the Verso adapters use stay
-  as they are.
+* **Standing.** A figure's standing is computed where the table of figures is elaborated, from
+  the links that `figure_links` and `figure_links_weak` recorded (two extensions, so that
+  `#assert_figures_pinned` walks the first only). Each link is classified there (`linkClass`):
+  `linked`, `partial` or `conditional`, by what the check finds, never by the command the author
+  chose; `figure_links` only refuses what is not `linked`. One weaker command, not one per weaker
+  class, keeps the author from choosing a label: a theorem the author takes for partial but that
+  has a hypothesis behind a definition is `conditional`. A figure keeps the strongest class and
+  its theorems only, so a page shows one label. Three labels replace two so that no label says
+  less or more than the check found: a statement with nothing in front of it is not "under
+  hypotheses", and one with a hypothesis is not a "partial statement". A figure whose picture can
+  differ from its value gets no link at all, since no label would be true of the picture. The
+  standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
+  `SourceData` that the Verso adapters use stay as they are.
+* **Formats.** The standing `partial`, the trusted libraries with their Lake packages and the
+  checker's identity need the present record and manifest format (`pilean-record-5`,
+  `pilean-manifest-8`): the earlier formats' `conditional` covered both weaker classes, their
+  `linked` allowed a value that is only the name of another definition, and they did not name the
+  libraries that PILean trusted or the checker. A reader takes their theorem standings as
+  `unchecked`, a fourth word that only readers give, so that an old file is never shown with a
+  label whose check did not run.
+* **The trust boundary.** A label stands beside a picture, so the code that draws the picture is
+  part of what it claims. The first rule trusted every module outside the figure's root, so a
+  helper in a second root of the author's own package, or an instance of the site, counted as
+  library code. Now only Lean's own libraries and PILean's library are trusted, decided by the
+  Lake package recorded in each `.olean` file, plus roots that a link names. The page names those
+  roots, so the reader sees what PILean did not check. Names alone cannot decide trust, since any
+  package can name a module `PILean.X`.
 
 ## PDF
 

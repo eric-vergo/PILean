@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import VersoManual
 import PILean
 import PILean.Trust.Attr
+import PILean.Trust.Audit
 import PILeanTest.ProvedExamples
 import PILeanVersoManual
 import PILeanManual.Meta
@@ -165,16 +166,73 @@ tag := "proofs-animation"
 tag := "proofs-link"
 %%%
 
-The command `figure_links fig thm` links a theorem to a registered figure. The command is an
-error, so the module does not build, unless these conditions are true:
+Two commands link a theorem to a registered figure. PILean examines each linked theorem and
+gives it a class ({name}`PILean.Trust.linkClass`). The author does not choose the class. A theorem
+gets a class only when these conditions are true:
 
 * `thm` is a theorem.
 * It depends on no `sorry`, and on no axiom other than `propext`, `Classical.choice` and
   `Quot.sound`.
 * Its statement names the figure itself.
+* The picture of the figure is drawn from its value by a trusted library
+  ({name}`PILean.Trust.pictureProblem?`, {ref "proofs-trust"}[The Trust Boundary]).
 
-The rule, exactly ({name}`PILean.Trust.statementNamesFigure`, with
-{name}`PILean.Trust.ruleStatement`):
+PILean then gives the first class that applies:
+
+1. *linked*: the statement is an unconditional equation of the figure
+   ({ref "proofs-unconditional"}[The Unconditional Equation]). A page shows "Linked theorem, an
+   unconditional equation of the figure".
+2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
+   cannot show to have an element. PILean reduces the head of the statement first. The same is
+   true when each part of the statement that names the figure is outside the forms that PILean
+   reads as free of hypotheses ({name}`PILean.Trust.conditionProblem?`). A page shows "Theorem
+   under hypotheses, linked by the author".
+3. *partial*: all other theorems. Nothing is in front of the statement, and one part names the
+   figure in a form that PILean reads as free of hypotheses. But the statement is not an
+   unconditional equation of the figure. A page shows "Partial statement about the figure, linked
+   by the author".
+
+The hypotheses of a conditional theorem can be false. Then the theorem says nothing about the
+figure. PILean does not examine what a partial statement says about the figure. A partial
+statement can be trivially true. The pages show the two weaker classes in a different style.
+
+The parts of a statement are its conjuncts and the fields of a structure of propositions. A part
+is free of hypotheses only if it has these forms ({name}`PILean.Trust.plainProblem?`):
+
+* `True`, `False`, and equations, order relations and membership whose terms have no proposition in
+  them
+* `decide q = true`, with `q` of these forms
+* "and", "or", and "there is" or "for all" over a type with an element
+* "not" in front of an equation, a relation, or "or" between them
+* an inductive proposition whose constructors have only data and parts of these forms.
+
+All other forms make the part not free of hypotheses: an implication, `↔`, "not" in front of "and"
+or "there is", and a proposition inside a type or a term. Thus `True ∧ ∀ n : Nat, n < 0 → fig =
+lie`, `¬ (False ∧ fig = lie)` and `Nonempty (PLift (False → fig = lie))` are conditional, and
+`fig ≠ lie` and `fig.title ∈ ["q", "r"]` are partial. This rule errs toward the weaker class: some
+statements outside these forms have no hypothesis in fact, and they are conditional too.
+
+`figure_links fig thm` is an error, so the module does not build, unless the class is linked. Its
+message gives the class that the other command gives. Both commands accept the clause
+`trusting A, B` after the theorem ({ref "proofs-trust"}[The Trust Boundary]). `figure_links_weak fig thm` is an error
+only when the theorem gets no class. `figure_links_under_hypotheses` is another name for
+`figure_links_weak`.
+
+A figure takes the first class of this order that one of its theorems has: linked, partial,
+conditional. Its page shows the theorems of that class only.
+
+`@[figure]` refuses a declaration whose picture is not drawn from the value that the kernel
+checked ({name}`PILean.Trust.figureCodeProblem?`). This is so when the declaration is unsafe,
+partial or opaque, or has `@[implemented_by]` or `@[extern]`. It is also so when its value uses
+such a constant of its own Lake package. `@[figure]` also refuses a `noncomputable` declaration.
+PILean accepts the constructor index `ctorIdx` that Lean makes for a type, which derived `BEq`,
+`DecidableEq` and `Ord` use ({name}`PILean.Trust.isLeanCtorIdx`). It refuses a `partial def` that
+a derive handler makes, and it tells you to write that instance by structural recursion.
+
+`figure_proves` is another name for `figure_links`.
+
+The rule that the statement names the figure, exactly
+({name}`PILean.Trust.statementNamesFigure`, with {name}`PILean.Trust.ruleStatement`):
 
 1. The rule takes the statement of `thm` as Lean elaborates it. It reduces the statement, at all
    positions in the term and until nothing is left to reduce, by three steps and no others:
@@ -202,12 +260,232 @@ These are the results of the rule:
   * a definition that ignores an argument
   * an `if` whose condition decides the branch.
 * The rule is about names. It does not examine what the statement says. A statement that names
-  the figure and says nothing important about it passes. Examples are `fig = fig`, the figure in a
-  hypothesis that is never used, and a property that is true of all figures. The reader of the
-  theorem must decide what it says.
+  the figure and says nothing important about it passes this rule. Examples are `fig = fig`, the
+  figure in a hypothesis that is never used, and a property that is true of all figures.
+  `figure_links` refuses these examples by the next rule. `figure_links_weak` links them, as
+  partial or as conditional. The reader of the theorem must decide what it says.
 
 A link points from a picture to a statement that you must read. It is not a certificate that the
 picture is correct.
+
+## The Unconditional Equation
+%%%
+tag := "proofs-unconditional"
+%%%
+
+`figure_links` also examines the statement after the reduction above
+({name}`PILean.Trust.unconditionalProblem?`). Six conditions must be true.
+
+1. No hypothesis is in front of the statement ({name}`PILean.Trust.leadingBinderProblem?`). The
+   binders in front of the statement are its universal quantifiers and hypotheses. The rule
+   unfolds a reducible definition at the head first. It examines the binders from the left, each
+   in the context of the binders before it only.
+   * A binder whose type is a proposition is a hypothesis. The rule refuses it. For example, it
+     refuses `(h : 2 + 2 = 5) → …` and `∀ n : Nat, n < 0 → …`.
+   * An instance argument whose class mentions a variable before it is a hypothesis about that
+     variable. The rule refuses it. For example, `[Inhabited α]` assumes that `α` has an element.
+   * Any other binder is a variable. Its type must have an element, for all values of the
+     variables before it ({name}`PILean.Trust.noElementReason?`). The rule asks the instance
+     synthesis of Lean for an instance of `Nonempty T`. An instance of `Inhabited T` also gives
+     one. The rule refuses a variable of type `Empty`. It also refuses a variable of a type
+     without such an instance, even when the type has elements.
+2. The rule checks the instance two times. First, no constant that the instance uses, directly
+   or through other constants, is unsafe or depends on `sorry` or on another axiom
+   ({name}`PILean.Trust.elementProblem?`). Second, the kernel must accept the instance as a safe
+   definition ({name}`PILean.Trust.kernelAccepts`). The kernel never checks an unsafe definition,
+   so an unsafe instance of `Nonempty Empty` does not count.
+3. A conjunct of the statement is an equation of the figure: `fig = t` or `t = fig`. For a figure
+   that is a function, it can be `∀ x₁ … xₙ, fig x₁ … xₙ = t`. The value `t` must not contain a
+   variable of the statement.
+4. The value `t` is not built from the figure ({name}`PILean.Trust.valueReaches?`). The rule
+   follows each constant of `t` through the definitions that use the module of the figure. The
+   figure must not be among them. Thus the rule refuses `fig = fig`. It also refuses
+   `fig = alias` when `alias` is defined as `fig`, and a structure of the fields of `fig`.
+5. The picture is drawn from the value that the kernel checked, by a trusted library
+   ({ref "proofs-trust"}[The Trust Boundary]). PILean walks all the code outside the trusted
+   libraries that the value uses. The instance of `ToOutputs` must come from a trusted library
+   ({name}`PILean.Trust.rendererProblem?`). PILean does not check what another instance draws.
+   Thus no command links a theorem to such a figure.
+6. The statement writes out the value ({name}`PILean.Trust.figurePinProblem?`). For each
+   definition outside the trusted libraries that `t` uses, the statement also gives its value.
+   Thus `f39b = f39a` is not linked when `f39b` is defined as the figure `f39a`. With `f39a = …`
+   in the statement too, it is linked. A private definition needs a value too. The definitions
+   that Lean makes from a declaration need none ({name}`PILean.Trust.needsPin`). PILean finds
+   them by their values, not by flags that code can set. It makes `casesOn`, `noConfusion`,
+   `brecOn` and the others again from the type and compares them. A projection must be
+   `fun ps self => self.i`. A matcher must have constructor patterns that do not overlap. Any
+   other definition needs a value in the statement. `figure_pins% fig` writes these values for
+   you, and the tactic `figure_pins` proves them:
+   `theorem t : fig = … ∧ figure_pins% fig := ⟨rfl, by figure_pins⟩`.
+
+When these conditions are true, the theorem gives `fig = t` without a condition. All the
+variables can have a value at the same time, because each type has an element. And `t` depends
+on neither the variables nor the figure.
+
+The rule examines only the binders in front of the statement. A hypothesis inside a conjunct, as
+in `fig = t ∧ (∀ n, P n → Q n)`, is a part of what the statement says. It is not a condition on
+`fig = t`. The command `#assert_figures_pinned` examines the same pins, with the same trusted
+libraries, for all the figures of the modules that a package names (below).
+
+## The Trust Boundary
+%%%
+tag := "proofs-trust"
+%%%
+
+A label stands beside a picture. Thus PILean must know that the picture comes from the value. It
+trusts the code of these libraries without checking it ({name}`PILean.Trust.trustedModules`):
+
+* Lean's own libraries: `Init`, `Std`, `Lean` and `Lake`, from the toolchain.
+* PILean's library: the modules of the root `PILean` in PILean's own Lake package. Its tests and
+  examples are not part of it.
+* For a site, the Verso adapter that draws the pages.
+* The libraries that a link names: `figure_links fig thm trusting Mathlib` also trusts the root
+  `Mathlib`, for this link only.
+
+PILean checks all other code. It walks the code for the picture check, and it asks the linked
+equation to give the value of each definition. Your own package is never trusted. PILean decides
+the package of a module from its `.olean` file, not from its name. It also finds the `.olean` file
+of each module on the search path, as Lean finds it ({name}`PILean.Trust.moduleLibDir?`). A module
+of Lean's own libraries must be the toolchain's file, and a module of PILean's library must be in
+the folder of the check's own module. A folder must hold the files of one package only, and it must
+be inside the folder that `lake-manifest.json` gives for that package
+({name}`PILean.Trust.originProblem?`). Thus a package that names a module `PILean.Evil` gets no
+trust, and neither does a hand-made `.olean` file with the name of a toolchain module. This ties
+trust to the files of this build. It does not tell what a downloaded or prebuilt `.olean` file
+holds.
+
+A named root must come from one Lake package and one folder. That package must not hold the figure
+or the module of the command ({name}`PILean.Trust.namedTrustProblem?`). The records and the page of
+the figure name each trusted root with its package. Directly under the label, the page says "The
+author chose to trust these libraries: Mathlib (package mathlib)." When `lake-manifest.json` gives
+the source of the package, the page shows it too, as the build recorded it. PILean does not check
+that source. PILean cannot tell if a package that calls its modules `Mathlib` is the real Mathlib.
+You must read the names.
+
+The author of a figure controls its build. Code in the build can forge a label, for example a macro
+that replaces `figures%`, and so can a changed copy of PILean. Thus a label on a page is what the
+build claims. The page puts "Claimed by the build:" in front of it
+({name}`PILean.Trust.claimLead`). Each text of what PILean checked ends with these sentences: "The
+build that made this file claims this label. Someone who controls that build can make a false
+label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
+theorem and its proof. It does not yet check the picture or this page."
+({name}`PILean.Trust.claimLimitText`). The page also shows the checker that the build names, as
+"PILean checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
+it is not a check.
+
+## Establish a Label Yourself
+%%%
+tag := "proofs-establish"
+%%%
+
+A label is established only by the audit that you run from a PILean and a Lean that you got
+yourself ({name}`PILean.Trust.auditMain`):
+
+1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
+   `pilean-audit --identity` prints the identity of its sources and of its Lean. Lake builds the
+   program again when one of its source files changes. The program stops when the source files in
+   its checkout do not have its identity.
+2. Get the project at its commit and build it in a sandbox or a container that cannot read your
+   private files. The build runs the author's code as you. Without such a sandbox, that code can
+   read your files. It can also give one of your files a second name (a hard link) in a build
+   folder. The audit stops when it finds such a file. The audit needs the project's `.olean` files,
+   and those of each package that it requires except PILean. The sandbox does not make the
+   `.olean` files safe: the author's code writes them, so it can write a crafted file. Do not keep
+   the project in `~/Documents`, `~/Desktop`, `~/Downloads` or another private folder. The audit
+   does not read these folders. Move or clone the project to a different folder.
+3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
+   --project PROJECT --manifest PROJECT/figures/manifest.json > audit.txt`. Add `--lib DIR` for the
+   `.olean` folder of a package that the project names by a path. Do not run `lake exe pilean-audit`
+   in the project: that builds the project's copy of PILean, and the audit then says that it
+   establishes nothing. Read the output with line wrapping off, for example with `less -S
+   audit.txt`, or with a script that reads it line by line. A terminal wraps a long line, and the
+   part after the wrap is not a line. Read the exit code in the last line (`exit=`). A pipe into a
+   pager does not show the exit code of the program.
+4. Start the program that you built directly, from a clean shell. Do not start it through Lake,
+   elan, a script or a command of the project. Such a wrapper runs the author's code before the
+   audit starts. It can load code into the first process of the audit, for example with the
+   variable `DYLD_INSERT_LIBRARIES`. The system loads that code before the audit starts, so no
+   check of the audit can stop it. The audit reads all of the environment that it was started
+   with. It stops when a variable whose name starts with `DYLD_` is set, or a variable of Lean, of
+   Lake or of elan, and it names the variable. This finds a careless wrapper. It does not find a
+   hostile one, because the loaded code runs before the check.
+5. Read the output. Each line starts with a word from a fixed set, such as `ok:`, `difference:` or
+   `refused:`. Each name and each other text from the project is in double quotes. In the quotes,
+   the audit writes each character that can start a line, end a line, or hide text as an escape,
+   for example `\n`. The audit's code writes only these lines, also when an error of the system
+   stops it. It writes nothing to the standard error. Only the Lean runtime and the system can
+   write there, with fixed words: for example on a stack overflow, when there is not sufficient
+   memory, or on a panic of the runtime. The lines `reads:` tell which folders and files the
+   second process can read. A line `not used:` names a build folder that holds only the modules of
+   PILean's library: the project's copy of PILean. The audit uses its own PILean. The line
+   `confined:` tells how the audit reads the files. A line `ok: "DECL" standing` names a figure
+   whose standing the audit established. It shows each theorem's statement as the audit prints
+   it, its axioms, and what the audit does not check. A line `not listed:` names a figure that the
+   manifest does not list. A line `not audited:` names the modules that the audit did not import,
+   because you named other modules with `--module`. The last line, `summary:`, counts the lines of
+   each kind and gives the exit code. If the exit code is 2, if the summary says `self-check=yes`,
+   or if a line `nothing established:` is there, the run establishes nothing. The exit code is 0
+   when nothing differs, 1 when something differs or the audit found no figure, and 2 when the
+   audit refuses to run. The audit refuses to run when it cannot read a file in a folder that you
+   give, when a folder has a symbolic link, a FIFO, a socket, a device or a file with more than one
+   name, and when a folder has modules of PILean's library and of another library.
+6. For each page, find the line `ok:` of its figure. The word after the name of the figure must be
+   the label on the page. The theorems that the page names must be the theorems on the line
+   `figure:` of the figure. If not, or if no line `ok:` names the figure, the audit does not
+   establish the label on the page. The labels are not in an order of strength: a partial theorem
+   can say little, and a conditional theorem can say much. Only the same word counts. The line
+   `ok: "X" illustration` tells that the audit found no theorem that is linked to `X`. To compare
+   names: a name that has only printable ASCII characters, such as `Fig.circle_spec`, is the same
+   in the quotes. The audit writes each other character as `\u{H}`, with `H` its code point in
+   lowercase hexadecimal. For example, it writes `Fig.«a b»` as `"Fig.\u{ab}a b\u{bb}"`. Each page
+   also shows the name of its figure as the audit writes it, under Provenance.
+7. Know what the kernel checks. The Lean kernel checks each proof and the axioms that it uses.
+   PILean's own rules check the rest: that a statement has no hypothesis, that the type of each
+   variable in front of it has an element, that the value is not built from the figure, and that
+   the statement has the form that its label needs. The kernel does not check these rules.
+8. Compare the statement that the audit prints with the statement on the page. The audit does not
+   yet check the pictures, the pages, or the statements that the pages show.
+
+The audit reads the `.olean` files in a second process. Lean does not check the structure of an
+`.olean` file, so a crafted file can crash this process or take control of it. On macOS, the
+system sandbox prevents this process from writing files, connecting to a network and starting
+processes. It can read only Lean's library folder, the audit's PILean folder, the `.olean` folders
+of the build, and the manifest and the files that it lists. The first process prints each of these
+on a line `reads:` before it starts the second process. The `.olean` folders are each folder that
+you give with `--lib`, and the build folders of each project that you give with `--project`. A
+build folder that a symbolic link moves outside the project is not read, unless you give it with
+`--lib`. A manifest that is a symbolic link is not read. Before the first process gives a folder
+to the second process, it examines each entry of the folder. It stops on a symbolic link, a FIFO,
+a socket, a device, or a file with more than one name. The audit does not read a folder that is
+too broad or private, such as `/`, a folder of the system, a home folder, a folder of another user,
+or `~/.ssh`, `~/Library`, `~/Documents`, `~/Desktop` and `~/Downloads`. Before it reads a file of
+the project, the second process tries each of the operations above. It continues only when the
+sandbox prevents all of them. A crafted file that takes control of the process can still make it
+print a false result, also a false `ok`. It cannot print the lines that only the first process
+prints, such as `reads:`. The first process reads all of the output of the second process before
+it prints a line of it. It prints the lines only when each line follows the grammar and is not
+longer than 4 MiB, and the last line is a summary that counts them. Otherwise it prints one
+refusal and no line of the second process. A process that no crafted file controls cannot print a
+false line, because each text of the project is in a quoted field of a line
+({name}`PILean.Trust.AuditLine`, {name}`PILean.Trust.Untrusted`, {name}`PILean.Trust.childVerdict`).
+On other systems the audit refuses to run, unless you add `--unconfined`. Then the audit has no
+sandbox, and it says so on each run ({name}`PILean.Trust.confinementProfile`,
+{name}`PILean.Trust.confinementProbes`).
+
+The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
+its own build. It runs none of the project's code: no initializer, no extension, no macro and no
+delaborator of the project. It classifies each figure again. Then it sends everything that the
+standing rests on to the kernel again, also the lemmas of other packages, and collects the axioms
+again. A library that the author chose to trust is taken as given only when you add `--trust
+Mathlib=mathlib`. The audit does not give you this flag filled in. The package name comes from the
+author's files, and the package can be the author's own code. Make sure where its files come from
+before you trust it. The audit also shows each axiom that a theorem gets through a trusted library.
+
+The instance that draws the figure must be the same where the link is made and where the table of
+figures is made (`figures%`, `site_figures%`). A scoped, local or other instance at the table makes
+the table fail ({name}`PILean.Trust.figureStandingTrust`).
+
+## Examples
 
 This is the command on the function plot of the gallery. A true statement about a series that the
 plot uses does not name the plot, and it is refused:
@@ -228,17 +506,40 @@ figure_links provedFunction cubicSeries_size_beta
 ```leanResult refusedBeta
 ```
 
-But the empty statement `provedFunction = provedFunction` is accepted. This is why you must still
-read the statement:
+The empty statement `provedFunction = provedFunction` names the plot. But it does not give the
+value of the plot, so `figure_links` refuses it:
 
-```lean (name := emptyLink)
+```lean +error (name := selfLink)
 theorem provedFunction_self : provedFunction = provedFunction := rfl
 
 figure_links provedFunction provedFunction_self
-#eval "accepted"
 ```
 
-```leanResult emptyLink
+```leanResult selfLink
+```
+
+A statement under a false hypothesis can give the plot any value. `figure_links` refuses it:
+
+```lean +error (name := falseLink)
+theorem provedFunction_false (h : 1 = 2) : provedFunction.title = "Another title" :=
+  absurd h (by decide)
+
+figure_links provedFunction provedFunction_false
+```
+
+```leanResult falseLink
+```
+
+`figure_links_weak` links both statements. PILean gives the first the class partial and the
+second the class conditional. You must still read the statement:
+
+```lean (name := conditionalLink)
+figure_links_weak provedFunction provedFunction_self
+figure_links_weak provedFunction provedFunction_false
+#eval "linked: the first as partial, the second as conditional"
+```
+
+```leanResult conditionalLink
 ```
 
 The theorems of the gallery and of the examples say more than the rule asks, and a check makes
@@ -247,8 +548,10 @@ of the modules of the gallery that it uses (`c = …`, or `∀ x, c x = …` for
 the definitions that those use, until only the definitions of the libraries are left.
 
 The command `#assert_figures_pinned A B …` ({name}`PILean.Trust.figurePinProblem?`) fails unless
-each theorem linked to a figure of the modules `A`, `B`, … has this form. Each package runs it in
-its build.
+each theorem that `figure_links` linked to a figure of the modules `A`, `B`, … has this form. It
+also refuses a hypothesis in front of the statement, as `figure_links` does. It does not examine
+the links of `figure_links_weak`. The core's tests, the Mathlib package, the LeAnTeX
+package's tests, the tests of the two Verso examples and this manual run it.
 
 A proved statement of this form gives the whole value of the figure. That is its title,
 description, size, axes, legend and colors by role. It is also each frame of an animation or an
@@ -463,9 +766,12 @@ tag := "proofs-read"
    file is what the declaration renders now ({ref "trust-check"}[What the Answers Establish]).
 2. Read the theorem next to the declaration. It names the exact function, list, relation or time.
    `figure_links picture theorem` links the two. It fails the build unless the theorem is proved
-   from the standard axioms and its statement names the picture itself. That check is about names
-   only. It cannot tell a strong statement from an empty statement that names the picture. Thus
-   you must still read the statement.
+   from the standard axioms and its statement names the picture itself. It also fails unless the
+   statement is an unconditional equation `picture = t` that writes out `t`. That check cannot
+   tell what the rest of the statement says. `figure_links_weak` links other theorems with a
+   weaker label. A partial statement has no hypothesis, but PILean did not examine what it says. A
+   theorem under hypotheses can have false hypotheses, and then it says nothing about the picture.
+   Thus you must still read the statement.
 3. Run `lake build` on that module. The build checks the theorem.
 4. For the part after floating point starts, the tests and `docs/TRUST.md` tell what is compared.
 

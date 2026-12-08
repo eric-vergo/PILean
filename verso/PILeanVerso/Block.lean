@@ -38,8 +38,9 @@ optional:
   must exist, must not depend on `sorryAx` or any axiom other than `propext`, `Classical.choice`
   and `Quot.sound`, and its statement must name the figure itself (PILean's rule,
   `figure_links`): a statement about a series or a relation the figure is built from is refused,
-  so the theorem begins by saying what the figure holds. What the statement says is not
-  checked.
+  so the theorem begins by saying what the figure holds. A `figure_links` or a
+  `figure_links_weak` command must link the two, and the caption names the theorem
+  with the words of the figure's standing. What the rest of the statement says is not checked.
 
 The figure is numbered as the Blueprint numbers its blocks (`verso.blueprint.numbering`,
 `verso.blueprint.subNumberingPrefix`), with its own counter: "Figure 2.1". Its caption ends with a

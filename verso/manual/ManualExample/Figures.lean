@@ -188,7 +188,7 @@ def vacuousOr : Diagram :=
 /-- A statement that names `vacuousOr` and holds whatever it draws. -/
 theorem vacuousOr_spec : True ∨ vacuousOr = vacuousOr := Or.inl trivial
 
-figure_links vacuousOr vacuousOr_spec
+figure_links_weak vacuousOr vacuousOr_spec
 
 open PILean.Diagram in
 /-- A picture whose title claims something false. -/
@@ -198,7 +198,7 @@ def vacuousHypothesis : Diagram := { marks := [], title := "All primes are odd" 
 /-- A statement that names `vacuousHypothesis` only in a hypothesis it does not use. -/
 theorem vacuousHypothesis_spec (_h : vacuousHypothesis = vacuousHypothesis) : 1 = 1 := rfl
 
-figure_links vacuousHypothesis vacuousHypothesis_spec
+figure_links_weak vacuousHypothesis vacuousHypothesis_spec
 
 open PILean.Diagram in
 /-- A second picture whose title claims something false. -/
@@ -208,6 +208,6 @@ def vacuousBound : Diagram := { marks := [], title := "π = 3" }
 /-- A statement that names `vacuousBound` and holds of every diagram. -/
 theorem vacuousBound_spec : vacuousBound.marks.length ≥ 0 := Nat.zero_le _
 
-figure_links vacuousBound vacuousBound_spec
+figure_links_weak vacuousBound vacuousBound_spec
 
 end ManualExample

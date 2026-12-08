@@ -122,6 +122,91 @@ def figures : Array (String × Bool) :=
     ("figure: an empty figure", has ({} : Figure).toSvg "<svg"),
     ("figure: legend entries of grouped bars", groupedBars.legendEntries.size == 3)]
 
+/-- The horizontal coordinates of the commands of the filled paths that a series draws on a
+laid-out panel (`fill`), or of its stroked paths (`!fill`), one array for each path. -/
+def drawnXs (l : PanelLayout) (s : Series) (fill : Bool) : Array (Array Float) :=
+  (drawSeries Style.light l s 0).filterMap fun
+    | .path p f ln _ =>
+      if (fill && f.isSome && ln.isNone) || (!fill && f.isNone && ln.isSome) then
+        some (p.cmds.filterMap fun | .move q | .line q => some q.x | _ => none)
+      else none
+    | _ => none
+
+/-- The laid-out panel of a figure with the one series `s`. -/
+def layoutOf (s : Series) : Option PanelLayout :=
+  ({ panels := #[{ series := #[s] }] } : Figure).layout[0]?
+
+/-- The pixel abscissa of the data abscissa `x` on the panel `l`. -/
+def pxOf (l : PanelLayout) (x : Float) : Float := ((l.toPx ⟨x, 0⟩).map (·.x)).getD (0 / 0)
+
+/-- True if the band over `xs` from `lo` to `hi` fills exactly one region for each list of
+indices of `want`: the upper curve through those abscissae from left to right, then the lower
+curve back. -/
+def bandFills (xs lo hi : Array Float) (want : List (List Nat)) : Bool :=
+  match layoutOf (.band "b" xs lo hi) with
+  | none => false
+  | some l =>
+    let px := fun (i : Nat) => pxOf l (xs[i]?.getD 0)
+    drawnXs l (.band "b" xs lo hi) true ==
+      (want.map fun is => (is.map px ++ (is.map px).reverse).toArray).toArray
+
+/-- The checks of bands, areas and lines with values that are not finite: each is split into the
+runs where its values are finite. An area with a base that is not finite draws its line. The ticks
+of an interval whose length overflows are finite and few. -/
+def gaps : Array (String × Bool) :=
+  let nan : Float := 0 / 0
+  let inf : Float := 1 / 0
+  let xs : Array Float := #[0, 1, 2, 3, 4]
+  let lo : Array Float := #[0, 0, 0, 0, 0]
+  let hi : Array Float := #[1, 1, 1, 1, 1]
+  let area := Series.area "a" #[⟨nan, 1⟩, ⟨1, 1⟩, ⟨2, 2⟩, ⟨3, 1⟩, ⟨4, nan⟩, ⟨5, 1⟩, ⟨6, 2⟩]
+  let line := Series.line "l" #[⟨0, 1⟩, ⟨1, 2⟩, ⟨2, nan⟩, ⟨3, 1⟩, ⟨4, 2⟩]
+  #[("band: finite values fill one region", bandFills xs lo hi [[0, 1, 2, 3, 4]]),
+    ("band: a value that is not a number at the start is left out",
+      bandFills xs (lo.set! 0 nan) hi [[1, 2, 3, 4]]),
+    ("band: an upper value that is not a number in the middle splits the band",
+      bandFills xs lo (hi.set! 2 nan) [[0, 1], [3, 4]]),
+    ("band: a lower value that is not a number in the middle splits the band",
+      bandFills xs (lo.set! 2 nan) hi [[0, 1], [3, 4]]),
+    ("band: an abscissa that is not a number splits the band",
+      bandFills (xs.set! 2 nan) lo hi [[0, 1], [3, 4]]),
+    ("band: an infinite value at the end is left out",
+      bandFills xs lo (hi.set! 4 inf) [[0, 1, 2, 3]] &&
+        bandFills xs (lo.set! 4 (-inf)) hi [[0, 1, 2, 3]]),
+    ("band: a finite triple alone between two gaps fills nothing",
+      bandFills xs (lo.set! 2 nan) (hi.set! 4 nan) [[0, 1]] &&
+        bandFills xs (lo.set! 1 nan) (hi.set! 3 inf) []),
+    ("band: values that are all not finite fill nothing",
+      bandFills xs (lo.map fun _ => nan) hi [] && bandFills xs lo (hi.map fun _ => inf) []),
+    ("band: the values go as far as the shortest array",
+      bandFills xs lo (hi.pop) [[0, 1, 2, 3]]),
+    ("area: a region for each run of finite points, also when the first is not finite",
+      match layoutOf area with
+      | none => false
+      | some l =>
+        let px := pxOf l
+        drawnXs l area true == #[#[px 1, px 1, px 2, px 3, px 3], #[px 5, px 5, px 6, px 6]]),
+    ("line: a line for each run of finite points",
+      match layoutOf line with
+      | none => false
+      | some l => drawnXs l line false == #[#[pxOf l 0, pxOf l 1], #[pxOf l 3, pxOf l 4]]),
+    ("area: a base that is not finite gives the line without the region",
+      [nan, inf, -inf].all fun b =>
+        let a := Series.area "a" #[⟨0, 1⟩, ⟨1, 2⟩, ⟨2, 1⟩] (base := b)
+        match layoutOf a with
+        | none => false
+        | some l => drawnXs l a true == #[] &&
+          drawnXs l a false == #[#[pxOf l 0, pxOf l 1, pxOf l 2]]),
+    ("ticks: an interval whose length overflows is clamped to finite ticks",
+      let t := niceTicks (-1e308) 1e308
+      t.lo.isFinite && t.hi.isFinite && t.lo ≥ -maxAxisMagnitude * 2 &&
+        t.hi ≤ maxAxisMagnitude * 2 && 0 < t.values.size && t.values.size ≤ 20 &&
+        t.values.all Float.isFinite),
+    ("ticks: a fixed interval whose length overflows is clamped to finite ticks",
+      let t := niceTicks (-1.7e308) 1.7e308 (snap := false)
+      t.lo == -maxAxisMagnitude && t.hi == maxAxisMagnitude && t.values.size ≤ 20 &&
+        t.values.all Float.isFinite)]
+
 /-- The checks of the canvas. -/
 def canvas : Array (String × Bool) :=
   let g : Shape := .group #[.path (rect 0 0 10 10) (some (.solid ⟨255, 0, 0, 255⟩))]
@@ -209,6 +294,6 @@ def animBench : IO Unit := do
 
 /-- All the checks. -/
 def checks : Array (String × Bool) :=
-  scales ++ sampler ++ figures ++ canvas ++ animation ++ galleryTicks
+  scales ++ sampler ++ figures ++ gaps ++ canvas ++ animation ++ galleryTicks
 
 end PILeanTest.Plots

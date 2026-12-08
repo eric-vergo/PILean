@@ -49,7 +49,8 @@ structure BuildOptions where
   check : Bool := false
   /-- True if the build refuses to build or check when a figure is an illustration that its
   declaration does not mark as one (`Standing.unmarked`). Every figure must have a linked theorem
-  (`figure_links`) or carry `@[figure illustration]`. -/
+  that passes the checks (`figure_links` or `figure_links_weak`) or carry
+  `@[figure illustration]`. -/
   requireStanding : Bool := false
   /-- True if the build builds motions that were not checked strictly (`MotionSummary.strict`):
   motions built at a check level other than `fail`, or with errors left. It is off by default.
@@ -121,9 +122,11 @@ def renderOutput (e : FigureEntry) (o : Output) (opts : BuildOptions) :
   let m : ManifestEntry := {
     path, format := o.format.name, bytes := bytes.size, sha256 := Sha256.hex (Sha256.hash bytes),
     fingerprint := (src.fingerprint.getD ""), module := e.module, decl := e.decl, file := e.file,
-    line := e.line, column := e.column, version := src.version, repo := opts.repo,
+    line := e.line, column := e.column, version := src.version, checker := src.checker,
+    repo := opts.repo,
     commit := opts.commit, darkColours := (o.theme ()).1, darkOpacities := (o.theme ()).2,
-    standing := src.standing, theorems := src.theorems, motion := o.motion () }
+    standing := src.standing, theorems := src.theorems, trusted := src.trusted,
+    refused := src.refused, motion := o.motion () }
   return { entry := m, bytes }
 
 /-- The declarations of the entries whose figure is an illustration not marked as one

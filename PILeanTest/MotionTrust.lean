@@ -21,7 +21,7 @@ motion that is not checked strictly; a motion at each check level (stopped under
 file, no inline picture and no page data; recorded as `warn` or `ignore` with the errors left;
 a poster out of range never dropping files); ids written twice; the APNG and the GIF only when
 asked; the dark style; the closed constructor of a checked motion. The record of a motion in the
-source record and the manifest (format `pilean-manifest-4`): written and read back, refused when
+source record and the manifest (format `pilean-manifest-8`): written and read back, refused when
 malformed, when it does not read back, when the files of one declaration disagree or do not list
 the key stills it counts; the earlier format still read. The inert scanner on what motions write.
 A build of the gallery's motions into a directory under `.lake`: the files and the manifest, the
@@ -288,10 +288,10 @@ def wordChecks : Array (String × Bool) :=
     ("motion page: the words of a quarter turn",
       ((pageOf (ToOutputs.outputs turnMotion)).map (·.words)) ==
         some "An animation drawn from 3 key frames; the stills are the key figures as drawn. \
-          Between key frames the browser turns drawn items about the stated centres."),
+          Between key frames the browser turns drawn items about the stated centers."),
     ("motion page: turns, slides and an appearance",
       between twoCentresMotion == "Between key frames the browser turns drawn items about the \
-        stated centres, slides drawn items along the stated vectors and fades items in or out."),
+        stated centers, slides drawn items along the stated vectors and fades items in or out."),
     ("motion page: a morph",
       between (morphMotion true) == "Between key frames the browser changes the outlines of \
         drawn items."),
@@ -480,7 +480,7 @@ def recordChecks : Array (String × Bool) :=
   let src : Source :=
     { module := "M", decl := "M.d", file := "M.lean", line := 1, column := 0, version := "0.1.0",
       motion := some warnRecord }
-  #[("motion record: the format is pilean-manifest-4", manifestFormat == "pilean-manifest-4"),
+  #[("motion record: the format is pilean-manifest-8", manifestFormat == "pilean-manifest-8"),
     ("motion record: the text of a record, read back",
       mo.text == "keys=1;cycle=59/10;captions=1;checks=fail;errorsLeft=0;narrow=no" &&
         MotionSummary.ofText? mo.text == some mo && mo.strict && !warnRecord.strict &&
@@ -549,11 +549,14 @@ def recordChecks : Array (String × Bool) :=
       (Manifest.parse (Manifest.render (es ++ narrowEs)).toUTF8) matches .error _ &&
       keyStillOf? "A/b-narrow-key-12.png" == some ("A/b-narrow", 12) &&
         keyStillOf? "A/b-keys.svg" == none),
-    ("motion record: a manifest of the previous format is read, without motions",
+    ("motion record: a manifest of the format before the present checks is read, with motions",
+      (edit manifestFormat motionManifestFormat).toOption ==
+        some (es.map ({ · with olderFormat := true }))),
+    ("motion record: a manifest of the format before motions is read, without motions",
       (edit manifestFormat previousManifestFormat).toOption ==
-        some (es.map ({ · with motion := none }))),
+        some (es.map ({ · with motion := none, olderFormat := true }))),
     ("motion record: an unknown format is refused, so an older reader refuses this one",
-      refused manifestFormat "pilean-manifest-5")]
+      refused manifestFormat "pilean-manifest-9")]
 
 /-- What the inert scanner says of what motions write. -/
 def inertChecks : Array (String × Bool) :=
@@ -651,7 +654,7 @@ def entryOf (decl : String) (m : Motion) (s : Standing) : FigureEntry :=
   { module := "PILeanTest.MotionTrust", decl := s!"PILeanTest.MotionTrust.{decl}",
     file := "PILeanTest/MotionTrust.lean", line := 1, column := 0,
     sourceHash := String.ofList (List.replicate 64 '0'),
-    outputs := fun _ => withStanding s (ToOutputs.outputs m) }
+    outputs := fun _ => withStandingUnchecked s (ToOutputs.outputs m) }
 
 /-- The result of `verifyDir`, as a list of `verdict path` words, or `error`. -/
 def verdicts (dir : System.FilePath) : IO (List String) := do

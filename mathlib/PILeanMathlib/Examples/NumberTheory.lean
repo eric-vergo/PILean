@@ -213,10 +213,11 @@ figure_links divisorFigure divisorFigure_spec
 curve `n / (Hₙ − 1)`, at positive scales; its points are exactly `(n, Nat.primeCounting n)` for
 `2 ≤ n ≤ 100`, and its one curve is the polyline through `(n, n / (harmonic n - 1))` for the same
 `n`, in the second colour.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem primeCountFigure_spec :
-    primeCountFigure =
+    figure_pins% primeCountFigure trusting Mathlib ∧ (primeCountFigure =
       { primeCountPlot.figure with title := "π(n) and n / (Hₙ − 1), 2 ≤ n ≤ 100" } ∧
     primeCountPlot =
       { lo := 2, hi := 100, series := [("π(n)", fun n => primeCount n)],
@@ -234,7 +235,8 @@ theorem primeCountFigure_spec :
     primeCountFigure.marksWhere Part.isCurve =
       [{ part := .curve 0, ink := .series 1 false,
          shape := .polyline ((List.range' 2 99).map fun n =>
-           SeqPlot.point primeCountPlot.layout n ((n : ℚ) / (harmonic n - 1))) }] := by
+           SeqPlot.point primeCountPlot.layout n ((n : ℚ) / (harmonic n - 1))) }]) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, rfl, fun _ => rfl, fun _ => rfl, harmonic'_eq, ?_⟩
   refine ⟨⟨rfl, by unfold primeCountFigure SeqPlot.figure Diagram.capped; split <;> rfl⟩, ?_⟩
   have h : primeCountPlot.Faithful primeCountPlot.layout primeCountFigure :=
@@ -244,7 +246,7 @@ theorem primeCountFigure_spec :
   rw [h.2.2.1]
   simp [SeqPlot.curveMarks, primeCountPlot, SeqPlot.indices, harmonic'_eq]
 
-figure_links primeCountFigure primeCountFigure_spec
+figure_links primeCountFigure primeCountFigure_spec trusting Mathlib
 
 /-- **The primes on the Ulam spiral.** The figure draws the cells faithfully: their numbers are
 `1, …, 441`, each cell next to the one before (one unit across or up or down), no two at one
@@ -346,10 +348,12 @@ figure_links residueFigure residueFigure_spec
 square; its dots are exactly the Gaussian integers `a + b i` with `|a|, |b| ≤ 7`, each at
 `(a, b)`, drawn in accent 1 when `⟨a, b⟩` is prime in `GaussianInt` and in the faint ink when it
 is not.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the pins that `figure_pins%` writes and the figure written out, with the
+definitions it is built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem gaussianFigure_spec :
-    gaussianFigure = ({ gaussianLattice.figure with
+    figure_pins% gaussianFigure trusting Mathlib ∧
+      (gaussianFigure = ({ gaussianLattice.figure with
       title := "The Gaussian primes a + bi with |a|, |b| ≤ 7" } : Diagram) ∧
     gaussianLattice = (
       { w1 := (1, 0), w2 := (0, 1), lo := (-7, -7), hi := (7, 7), marked := gaussianPrime,
@@ -366,7 +370,8 @@ theorem gaussianFigure_spec :
     ∀ (p : QPoint) (col : Ink), (∃ i, (i, p, col) ∈ gaussianFigure.dots) ↔
       ∃ a b : ℤ, |a| ≤ 7 ∧ |b| ≤ 7 ∧ p = ((a : ℚ), (b : ℚ)) ∧
         (col = .accent 1 ∧ Prime (⟨a, b⟩ : GaussianInt) ∨
-          col = .faint ∧ ¬ Prime (⟨a, b⟩ : GaussianInt))) := by
+          col = .faint ∧ ¬ Prime (⟨a, b⟩ : GaussianInt)))) := by
+  refine ⟨by figure_pins, ?_⟩
   refine ⟨rfl, rfl, fun _ _ => rfl, fun _ => rfl, ?_⟩
   refine ⟨⟨rfl, by unfold gaussianFigure PlaneLattice.figure Diagram.capped; split <;> rfl⟩, ?_⟩
   have h : gaussianLattice.Faithful gaussianFigure :=
@@ -406,7 +411,7 @@ theorem gaussianFigure_spec :
     · simp [PlaneLattice.at_, gaussianLattice]
     · exact ((hink m n hm hn col).2 hc).symm
 
-figure_links gaussianFigure gaussianFigure_spec
+figure_links gaussianFigure gaussianFigure_spec trusting Mathlib
 
 /-- **A lattice and its fundamental domain.** The figure draws the lattice faithfully; its dots
 are exactly the points of `Submodule.span ℤ {(1, 0), (1/2, 7/8)}` in the window

@@ -542,6 +542,8 @@ refuses a motion that is not marked.
 
 `figure_links` links a theorem to a motion, and the rule is the same as for all figures. The
 theorem is proved from the standard axioms, and its statement names the constant of the motion.
+It has no hypothesis, and it states the motion as an unconditional equation
+({ref "proofs-link"}[Linking a Theorem to a Picture]).
 
 Such a theorem can state the key figures and the declared moves. These are the actors, the
 centers and exact fractions of the turns, and the vectors of the slides. They are also the

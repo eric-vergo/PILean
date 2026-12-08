@@ -102,22 +102,43 @@ def listedExternal (env : Environment) (n : Name) : Bool :=
     | some m => m.getRoot != `Init
     | none => false
 
+/-- The pins that `figure_pins%` wrote into the statement `type`: their number and each pin as Lean
+prints it (at most `pinListCap`, each at most `signatureCap` characters). The pins are found by the
+annotation `PILean.Trust.figurePinsKey` around the conjunction. -/
+partial def statementPinsShown (type : Expr) : MetaM (Nat × Array String) := do
+  let some e := type.find? fun e => match e with
+      | .mdata d _ => (d.find PILean.Trust.figurePinsKey).isSome
+      | _ => false
+    | return (0, #[])
+  let .mdata _ conj := e | return (0, #[])
+  let rec split (e : Expr) : Array Expr :=
+    match e.and? with
+    | some (a, b) => #[a] ++ split b
+    | none => if e.isConstOf ``True then #[] else #[e]
+  let eqs := split conj.consumeMData
+  let shown ← (eqs.extract 0 pinListCap).mapM fun p => do
+    return capText (toString (← ppExpr p))
+  return (eqs.size, shown)
+
 /-- What a figure's page shows of the Lean code, for the registered figure `r` whose standing is
 `s` (see the module doc). -/
 def figurePageData (r : FigureRecord) (s : Standing) : MetaM FigurePageData := do
   let env ← getEnv
   let roots := #[r.module.getRoot]
   let figure ← codeDecl r.decl 0
-  let theorems ← s.theorems.mapM fun t => do
-    let n := t.toName
+  -- a private theorem's standing records the name its declaration gives it (`theoremName`)
+  let names := s.theorems.map fun t => (linkedTheoremNamed? env r.decl t).getD t.toName
+  let theorems ← (s.theorems.zip names).mapM fun (t, n) => do
     let statement ← try pure (capText (toString (← ppExpr (← getConstInfo n).type)))
       catch _ => pure ""
     let axioms := (← collectAxioms n).map (·.toString) |>.qsort (· < ·)
-    return { decl := ← codeDecl n 0, statement, axioms : TheoremInfo }
+    let (pinCount, pins) ← statementPinsShown (← getConstInfo n).type
+    return { decl := { ← codeDecl n 0 with name := t }, statement, axioms, pins, pinCount :
+      TheoremInfo }
   -- breadth first from the figure and the theorems' statements
   let start := (namedConstants env r.decl).map (·, r.decl) ++
-    s.theorems.flatMap fun t => (namedConstants env t.toName).map (·, t.toName)
-  let mut seen : Std.HashSet Name := (s.theorems.map (·.toName)).foldl (·.insert ·)
+    names.flatMap fun n => (namedConstants env n).map (·, n)
+  let mut seen : Std.HashSet Name := names.foldl (·.insert ·)
     (({} : Std.HashSet Name).insert r.decl)
   let mut found : Array (Name × Nat × Name) := #[]
   let mut external : Array ExternalName := #[]

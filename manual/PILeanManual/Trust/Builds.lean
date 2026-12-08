@@ -207,13 +207,18 @@ REASON`, not a partial listing. The exit status is:
 tag := "trust-manifest"
 %%%
 
-`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-4","files":[…]}`, with one
+`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-8","files":[…]}`, with one
 line for each output, sorted by path. Each line has the path, the format, the size and the SHA-256
 of the bytes of the file. It also has the fingerprint recorded in the file, and the fields of the
 source record. It
-also has the repository and the commit when the build got them. The theorems of a linked figure
-are a JSON array of strings. Thus a name written with `«` and `»` that holds a space or a quote is
-read back without change.
+also has the repository and the commit when the build got them. The standing is `linked`,
+`partial`, `conditional` or `illustration`. The theorems of the standing are a JSON array of
+strings. Thus a name written with `«` and `»` that holds a space or a quote is
+read back without change. `trusted` is the array of the roots of the libraries that PILean trusted
+for those theorems, each with its Lake package, when the links named some. `refused` is `true` for
+an illustration whose linked theorems PILean did not accept. `checker` is the identity of the
+checker that gave the standing. The files of one declaration must all record the same standing,
+theorems, libraries, mark and checker.
 
 Each file of a motion records the motion, in its source record and here, with these keys:
 
@@ -231,9 +236,19 @@ stills that it counts. An entry with a key that this format does not have is ref
 
 The readers also read the earlier formats:
 
+* `pilean-manifest-5`, before the standing `partial`
+* `pilean-manifest-4`, before the checks of `figure_links` of version 5
 * `pilean-manifest-3`, before motions
 * `pilean-manifest-2`, with one string of names separated by single spaces
 * `pilean-manifest-1`, the same as version 2 under the key `proves`.
+
+The writers of the earlier formats knew no standing `partial`. They checked other things than
+PILean checks now. Thus a reader reads their standings `linked` and `conditional` as `unchecked`,
+and marks the entry as of an older format. A page shows `unchecked` as "Theorem linked by the
+author, not checked under the present rules". `pilean-verify` says "(an older format)" for such an
+entry. A source record of this writer has the key `record` with the value
+`pilean-record-5`. A record with `pilean-record-2`, or without the key, is of an older format,
+read in the same way. `pilean-info` says so after its fields.
 
 # `pilean-verify`
 %%%

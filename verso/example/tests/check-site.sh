@@ -5,7 +5,9 @@
 # Checks the example site end to end: it builds, its figures folder matches a fresh render and its
 # manifest, every inline picture is the body of a file the manifest lists, every link reaches its
 # file and element, two builds write the same bytes, the checks fail on damaged folders and pages,
-# and the three link modes write the links they promise; the motions shown inline are their files'
+# and the three link modes write the links they promise; a figure linked with a trusted library
+# names it with its package, a figure whose link the table refused says so, and `pilean-audit`,
+# run as the project's self-check, agrees with the manifest and refuses a forged one; the motions shown inline are their files'
 # moving pictures, their pages say what they are, and each of these checks fails on a page or a
 # folder damaged where it looks; a site of the example's figures without an explorer carries
 # neither the explorers' script nor their stylesheet. It leaves the sites the browser check reads
@@ -35,8 +37,13 @@ fails=0
 check() { if "$@"; then echo "ok: ${desc}"; else echo "FAIL: ${desc}"; fails=$((fails + 1)); fi; }
 
 "$lake" build example-blueprint example-no-explorer example-test >/dev/null
-(cd .. && cd .. && "$lake" build pilean-verify >/dev/null)
+(cd .. && cd .. && "$lake" build pilean-verify pilean-info pilean-audit >/dev/null)
 verify=../../.lake/build/bin/pilean-verify
+# the labels and texts of the standings, as PILean defines them, for page_check.py
+words="$scratch/standing-words.json"
+../../.lake/build/bin/pilean-info --standing-words > "$words"
+word() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))[sys.argv[2]])' "$words" "$1"; }
+illustration_label=$(word illustration)
 (cd ../manual && "$lake" build pilean-site-links pilean-verso-manual-example \
   pilean-verso-manual-test >/dev/null)
 links=../manual/.lake/build/bin/pilean-site-links
@@ -83,11 +90,11 @@ check bash -c "grep -qE 'class=\"pilean-motion( |\")' '$plain/html-multi/Picture
   grep -qF '.pilean-inline-narrow { display: none; }' '$plain/html-multi/Pictures/index.html' &&
   grep -qF '.pilean-inline-narrow { display: none; }' \
     '$plain/html-multi/Figures/Example.windowInline/index.html' &&
-  test \"\$(grep -l 'data-pilean-page=' '$plain'/html-multi/Figures/*/index.html | wc -l | tr -d ' ')\" = 9"
+  test \"\$(grep -l 'data-pilean-page=' '$plain'/html-multi/Figures/*/index.html | wc -l | tr -d ' ')\" = 11"
 desc="without explorers, the site's checks hold (markup, inline pictures, pages, links)"
 check bash -c "python3 -I '$site_checks'/markup_check.py '$plain/html-multi' >/dev/null &&
   python3 -I '$site_checks'/inline_check.py '$plain/html-multi' >/dev/null &&
-  python3 -I '$site_checks'/page_check.py '$plain/html-multi' >/dev/null &&
+  python3 -I '$site_checks'/page_check.py '$plain/html-multi' --words '$words' >/dev/null &&
   '$links' '$plain/html-multi' --all >/dev/null"
 
 page="$scratch/a/html-multi/Pictures-with-proofs/A-function/index.html"
@@ -99,8 +106,8 @@ desc="the page names the theorem"; check grep -q 'lean:decl/Example.cubicPlot_sp
 desc="the page has a dark picture"; check grep -q 'Example.cubicPlot-dark.svg' "$page"
 desc="the animation has its still frame for reduced motion"
 check grep -q 'prefers-reduced-motion: reduce' "$scratch/a/html-multi/Pictures-with-proofs/Motion/index.html"
-desc="the figures page lists twenty-two figures"
-check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 22
+desc="the figures page lists twenty-four figures"
+check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 24
 desc="no inline event handler and no script in the figures' markup"
 check python3 -I "$site_checks"/markup_check.py "$scratch/a/html-multi" --min 5
 desc="every inline picture is the body of a file the manifest lists"
@@ -109,14 +116,66 @@ check python3 -I "$site_checks"/inline_check.py "$scratch/a/html-multi"
 # The figures' pages.
 pages="$scratch/a/html-multi/Figures"
 desc="every figure has a page"
-check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 22
+check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 24
 desc="every figure's page agrees with the manifest (page_check.py)"
-check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi"
+check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words"
+trusted_page="$scratch/a/html-multi/Figures/Example.trustedTitle/index.html"
+refused_page="$scratch/a/html-multi/Figures/Example.refusedTitle/index.html"
+trusted_roots="ExampleTrustLib (package pilean-example-trust), "
+trusted_roots+="ExampleTrustMore (package pilean-example-trust)"
+trusted_sentence=$(python3 -I -c 'import json, sys
+w = json.load(open(sys.argv[1], encoding="utf-8"))
+print(w["trusted"].replace("{L}", sys.argv[2]))' "$words" "$trusted_roots")
+desc="a figure linked with a trusted library names each root with its package on its page"
+check python3 -I -c 'import html, re, sys
+text = html.unescape(re.sub(r"<[^>]*>", "", open(sys.argv[1], encoding="utf-8").read()))
+sys.exit(0 if " ".join(sys.argv[2].split()) in " ".join(text.split()) else 1)' \
+  "$trusted_page" "$trusted_sentence"
+desc="its files record the roots with their package"
+check grep -qF '"trusted":["ExampleTrustLib (package pilean-example-trust)","ExampleTrustMore '\
+'(package pilean-example-trust)"]' "$figs/manifest.json"
+desc="a figure whose only link the table refused says so on its page"
+check bash -c "grep -qF \"$(word refusedIllustration)\" '$refused_page' &&
+  grep -q 'data-pilean-standing=\"illustration\"' '$refused_page' &&
+  grep -q '\"decl\":\"Example.refusedTitle\".*\"refused\":true' '$figs/manifest.json'"
+desc="every figure's page names the checker that its files record"
+checker=$(python3 -I -c 'import json, sys
+print(json.load(open(sys.argv[1]))["files"][0]["checker"])' "$figs/manifest.json")
+check grep -qF "PILean checker of the build: $checker." "$trusted_page"
+
+# The audit: the build's .olean files, classified again and sent to the kernel again, against the
+# manifest and the records. It runs with this repository's own PILean, which is the project's own
+# copy here, so it runs as the project's self-check (`--self-check`) and says that it establishes
+# nothing for a reader; a reader runs it from a PILean of their own (docs/TRUST.md).
+audit=../../.lake/build/bin/pilean-audit
+audit_args=(--self-check --lib .lake/build/lib/lean --lib tests/trustlib/.lake/build/lib/lean
+  --module PictureExample --trust ExampleTrustLib=pilean-example-trust
+  --trust ExampleTrustMore=pilean-example-trust)
+desc="pilean-audit (self-check) classifies every figure again and agrees with the manifest and \
+its files"
+check bash -c "'$audit' ${audit_args[*]} --manifest '$figs/manifest.json' > '$scratch/audit.log' &&
+  grep -q '^self-check: this run uses the project.s own copy of PILean' '$scratch/audit.log'"
+rm -rf "$scratch/forged"; cp -R "$figs" "$scratch/forged"
+python3 -I - "$scratch/forged/manifest.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p, encoding="utf-8"))
+for e in m["files"]:
+    if e["decl"] == "Example.sketch":
+        e["standing"] = "linked"
+        e["theorems"] = ["Example.sketch_spec"]
+json.dump(m, open(p, "w", encoding="utf-8"))
+PY
+desc="pilean-audit (self-check) reports a manifest that claims a standing the build does not give"
+check bash -c "! '$audit' ${audit_args[*]} --manifest '$scratch/forged/manifest.json' \
+    > '$scratch/forged.log' &&
+  grep -q '^difference: .Example.sketch.: the manifest.s entry .PictureExample/Diagrams/Example.sketch.svg. claims the standing .linked., the audit gives illustration' '$scratch/forged.log'"
+rm -rf "$scratch/forged" "$scratch/forged.log" "$scratch/audit.log"
 cubic="$pages/Example.cubicPlot/index.html"
 desc="a figure's source line links its page"
 check grep -q 'class="pilean-page-link" href="Figures/Example.cubicPlot/' "$page"
 desc="the figures page links each figure's page"
-check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 22
+check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 24
 desc="every link PILean writes reaches its file and element (pilean-site-links)"
 check "$links" "$scratch/a/html-multi"
 desc="every link of the site reaches its file and element (pilean-site-links --all)"
@@ -149,7 +208,7 @@ check bash -c "grep -q 'class=\"pilean-page-motion-keys pilean-stills-w540 pilea
   ! grep -q 'style=\"--pilean-still' '$two'"
 sketch="$pages/Example.sketch/index.html"
 desc="an illustration's page says so and never names a linked theorem"
-check bash -c "grep -q 'Illustration: no theorem is linked to it' '$sketch' && ! grep -q 'Linked theorem' '$sketch'"
+check bash -c "grep -qF '$illustration_label' '$sketch' && ! grep -q 'Linked theorem' '$sketch'"
 odd=$(ls -d "$pages"/Example._hasse_* | head -n 1)/index.html
 desc="a name with markup gets a page at an address of safe characters"
 check bash -c "basename \"\$(dirname '$odd')\" | grep -qE '^[A-Za-z0-9._-]+$'"
@@ -172,16 +231,16 @@ check bash -c "'$links' '$scratch/page' |
   grep -q 'Figures/Example.sketch/index.html has no element with the id'"
 tamper_page Example.sketch 'data-pilean-standing="illustration"' 'data-pilean-standing="linked"'
 desc="the page check refuses a page whose standing was changed"
-check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
-tamper_page Example.sketch 'Illustration: no theorem' 'Linked theorem: X. Illustration: no theorem'
+check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
+tamper_page Example.sketch "$illustration_label" "Linked theorem: X. $illustration_label"
 desc="the page check refuses an illustration's page that names a linked theorem"
-check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
-tamper_page Example.cubicPlot 'it did not check what' 'it checked what'
+check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
+tamper_page Example.cubicPlot 'PILean did not check the rest of' 'PILean checked the rest of'
 desc="the page check refuses a linked figure's page without what PILean did not check"
-check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
+check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
 tamper_page Example.cubicPlot 'data-verdict="ok"' 'data-verdict="changed"'
 desc="the page check refuses a page that shows another verdict"
-check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
+check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
 rm -rf "$scratch/page"
 
 # A page whose inline picture differs from its file.
@@ -331,7 +390,7 @@ done
 for how in steps words; do
   tamper_motion "$how"
   desc="the page check refuses a motion's page whose $how were changed"
-  check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' >/dev/null"
+  check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
 done
 rm -rf "$scratch/page"
 odd_motion="$scratch/a/html-multi/Figures/Example.oddMotion/index.html"
@@ -351,6 +410,7 @@ check bash -c "'$gen' --output '$scratch/site' --figure-lean-links site ${flags[
 got=$(sed -n 's/^figures: warning: \(.*\) has no place in the site.*/\1/p' "$warns" | LC_ALL=C sort | tr '\n' '|')
 want='Example.circleAnimation_spec|Example.collatzPlot_spec|Example.divisorGraph_spec|'
 want+='Example.divisorHasse_spec|Example.quarterTurn_spec|Example.reductionSquare_spec|'
+want+='Example.trustedTitle_spec|'
 want+='Example.«hasse <b>"&'"'"'_spec»|'
 want+='Example.«odd "name" <a href=x> & '"'"'more'"'"'»|'
 desc="it warns about exactly the declarations the site has no place for"; check test "$got" = "$want"
@@ -391,6 +451,48 @@ check bash -c "cd ../manual && ./.lake/build/bin/pilean-verso-manual-example \
   --output '$scratch/manual' >/dev/null 2>&1"
 desc="in the Manual adapter's example, every link of the site reaches its target"
 check "$links" "$scratch/manual/html-multi" --all
+desc="in the Manual adapter's example, every figure's page agrees with the manifest (page_check.py)"
+check python3 -I "$site_checks"/page_check.py "$scratch/manual/html-multi" --words "$words"
+# a page whose label is changed: the label of one standing replaced by another's
+relabel() {
+  rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
+  python3 -I - "$scratch/page/Figures/ManualExample.$1/index.html" "$words" "$2" "$3" <<'PY'
+import json, sys
+p = sys.argv[1]
+words = json.load(open(sys.argv[2], encoding="utf-8"))
+s = open(p, encoding="utf-8").read()
+old = words[sys.argv[3]]
+assert old in s
+open(p, "w", encoding="utf-8").write(s.replace(old, words[sys.argv[4]], 1))
+PY
+}
+relabel vacuousOr partial linked
+desc="the page check refuses a partial figure's page worded as a linked theorem"
+check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
+relabel vacuousOr partial conditional
+desc="the page check refuses a partial figure's page worded as a theorem under hypotheses"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.vacuousOr/index.html: partial, but does not say so'"
+relabel vacuousHypothesis conditional partial
+desc="the page check refuses a conditional figure's page worded as a partial statement"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.vacuousHypothesis/index.html: conditional, but does not say so'"
+relabel trianglePlot linked partial
+desc="the page check refuses a linked figure's page worded as a partial statement"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.trianglePlot/index.html: linked, but does not say so'"
+rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
+# that format had no standing partial: its writer wrote conditional
+sed -i.orig -e 's/"format":"pilean-manifest-8"/"format":"pilean-manifest-5"/' \
+  -e 's/"standing":"partial"/"standing":"conditional"/g' -e 's/,"checker":"[0-9a-f]*"//g' \
+  "$scratch/page/-verso-data/pilean-figures/manifest.json"
+desc="read from a manifest of an older format, a linked figure is unchecked, and its page is refused"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'ManualExample.trianglePlot/index.html: states linked'"
+desc="pilean-verify refuses files of the present record format listed by a manifest of an older one"
+check bash -c "out=\$('$verify' '$scratch/page/-verso-data/pilean-figures'); test \$? = 1 &&
+  ! grep -q '^ok' <<< \"\$out\" && grep -q '^source differs' <<< \"\$out\""
+rm -rf "$scratch/page"
 desc="built in GitHub Actions, the figures' pages link the run"
 check bash -c "GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=77 \
   '$gen' --output '$scratch/ci' ${flags[*]} >/dev/null 2>&1 &&
@@ -468,7 +570,7 @@ desc="without its link, the figure's page says it is an illustration"
 check bash -c "'$gen' --output '$scratch/m' ${flags[*]} >/dev/null 2>&1 &&
   grep -q 'data-pilean-standing=\"illustration\"' '$scratch/m/html-multi/Figures/Example.divisorHasse/index.html' &&
   ! grep -q 'Linked theorem' '$scratch/m/html-multi/Figures/Example.divisorHasse/index.html' &&
-  python3 -I '$site_checks'/page_check.py '$scratch/m/html-multi'"
+  python3 -I '$site_checks'/page_check.py '$scratch/m/html-multi' --words '$words'"
 restore; trap - EXIT
 "$lake" build example-blueprint >/dev/null
 rm -rf "$scratch/m" "$scratch/m.log" "$scratch/Diagrams.lean.orig" "$scratch/Chapter.lean.orig"

@@ -488,9 +488,12 @@ def figure_page_checks(c, browser, base, shots):
         sctx.close()
     goto(page, base + "Figures/Example.cubicPlot/")
     text = " ".join(page.locator(".pilean-page-standing").inner_text().split())
+    # the words of the standing are PILean's (`page_check.py` checks them against
+    # `pilean-info --standing-words`); here the page is checked for its standing and theorem
     c.check("a linked figure's page names its linked theorem and shows the statement",
-            "Linked theorem: Example.cubicPlot_spec" in text and
-            "it did not check what Example.cubicPlot_spec says." in text and
+            page.locator("[data-pilean-standing=linked]").count() == 1 and
+            ": Example.cubicPlot_spec" in text and
+            "PILean did not check the rest of Example.cubicPlot_spec." in text and
             "cubicPlot.panels" in text.replace(" ", ""), text[:200])
     goto(page, base + "Figures/Example.sketch/")
     text = page.locator(".pilean-figure-page").inner_text()
@@ -1075,7 +1078,7 @@ def main(argv):
                 str(statuses))
         manifest = page.locator(".pilean-figure-index-intro a").get_attribute("href")
         c.check("the manifest is linked and served",
-                ctx.request.get(base + manifest).json()["format"] == "pilean-manifest-4")
+                ctx.request.get(base + manifest).json()["format"] == "pilean-manifest-5")
         first = items.first.locator(".pilean-index-title a").get_attribute("href")
         page.goto(base + first)
         c.check("the figures page links the figure itself",

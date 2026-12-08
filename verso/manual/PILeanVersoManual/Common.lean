@@ -669,14 +669,28 @@ def declLinkHtml (s : DeclStyle) (l : Links) (n : String) (here : Option String 
     else pure html%{<a class="pilean-site-link" href={h}>{s.decl n}</a>}
 
 open Verso.Output.Html in
+/-- The key of the theorem in a figure's source line, by the figure's standing in the site's
+render (`standing`): the label of the standing `linked` (`linkedLabel`), `partial`
+(`partialLabel`) or `conditional` (`conditionalLabel`), each with its class. Without a render, or
+for a standing without theorems, nothing about the theorem was checked, so the key is
+`uncheckedLabel`. -/
+def theoremKey (standing : Option Standing) : String × String :=
+  match standing with
+  | some (.linked _) => (linkedLabel, "pilean-source-linked")
+  | some (.partialStatement _) => (partialLabel, "pilean-source-partial")
+  | some (.conditional _) => (conditionalLabel, "pilean-source-conditional")
+  | _ => (uncheckedLabel, "pilean-source-unchecked")
+
+open Verso.Output.Html in
 /-- The source line under a figure's caption; the figure's own declaration gets no link to the
-figure itself (`here`). -/
+figure itself (`here`). The key of the theorem follows the figure's `standing` (`theoremKey`). -/
 def sourceLineWith (s : DeclStyle) (l : Links) (st : TraverseState) (p : Placed) (fp : String)
-    (here : Option String := none) : IO Html := do
+    (here : Option String := none) (standing : Option Standing := none) : IO Html := do
   let d := p.data
+  let (key, keyCls) := theoremKey standing
   let thm : Html ← match d.proves with
     | some t => pure html%{<span class="pilean-source-item">
-        <span class="pilean-source-key">{"Linked theorem"}</span>{← declLinkHtml s l t.name}
+        <span class={s!"pilean-source-key {keyCls}"}>{key}</span>{← declLinkHtml s l t.name}
         {s.place t p.theoremHref}</span>}
     | none => pure .empty
   let src : DeclRef := { name := d.decl, module := d.module, file := d.file, line := d.line }
@@ -904,6 +918,7 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
   let cls := if d.explorer then cls ++ " pilean-figure-explorer" else cls
   let role := if d.explorer then #[("role", "group"), ("aria-labelledby", capId)] else #[]
   let source ← sourceLineWith s l st p (shownFingerprint p) (here := placedLink? st p)
+    (standing := (site.bind fun x => x.figures[d.decl]?).map (·.standing))
   let isMotion := (site.bind fun x => x.figures[d.decl]?).any fun f => (motionOf? f.files).isSome
   let cls := if isMotion then cls ++ " pilean-figure-has-motion" else cls
   let note : Html := if isMotion then
@@ -922,16 +937,16 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
 
 /-! ### The figures page and references -/
 
-/-- The words of a figure's standing, as its page and the figures page say them first. -/
+/-- The words of a figure's standing, as its page and the figures page say them first: its label
+(`Standing.label`), followed by a colon when theorems follow it. The standings `linked`,
+`partial` and `conditional` have different labels. -/
 def standingWords (s : Standing) : String :=
-  match s with
-  | .linked #[_] => "Linked theorem:"
-  | .linked _ => "Linked theorems:"
-  | .illustration _ => "Illustration: no theorem is linked to it"
+  if s.theorems.isEmpty then s.label else s.label ++ ":"
 
 open Verso.Output.Html in
-/-- The standing of the figure `decl` in the figures page's list: the words of `standingWords`
-and, for a figure with linked theorems, each theorem with its link and place. -/
+/-- The standing of the figure `decl` in the figures page's list: the lead `claimLead` and the words
+of `standingWords`, and, for a figure with linked theorems, each theorem with its link and
+place. -/
 def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (decl : String) :
     IO Html := do
   let some fig := site.bind (·.figures[decl]?)
@@ -946,7 +961,8 @@ def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (
       | none => .empty
     pure html%{<span class="pilean-standing-theorem">{← declLinkHtml s l t}{place}</span>}
   let cls := s!"pilean-standing pilean-standing-{fig.standing.word}"
-  pure html%{<dt>{"Standing"}</dt><dd class={cls}>{.text (standingWords fig.standing)}
+  let words := claimLead ++ " " ++ standingWords fig.standing
+  pure html%{<dt>{"Standing"}</dt><dd class={cls}>{.text words}
     {if thms.isEmpty then Html.empty else .seq (#[Html.text " "] ++ thms)}</dd>}
 
 /-- The words of a file's name suffix, from its parts (`narrow`, `key`, `2`, `dark`): a key

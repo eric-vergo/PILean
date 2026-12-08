@@ -3,8 +3,8 @@
 PILean is an image library written in Lean 4, in the role that Pillow has in Python. It draws
 plots, plane figures, graphs, diagrams of algebra and combinatorics, and animations, and it
 writes them as SVG, PNG, animated PNG, GIF and PDF. Every picture is the value of a Lean
-declaration, and each file it writes records that declaration, so a picture can be traced back
-to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
+declaration, and each file that a build writes records that declaration, so a picture can be
+traced back to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
 they show.
 
 `import PILean` depends only on Lean's `Init` and `Std` (no Mathlib), so any Lean program can use
@@ -53,9 +53,119 @@ def fig : Figure where
   | none => pure ()
 ```
 
-This plot samples a floating-point function, so it has no theorem. The manual's
-[Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page continues with a
-PNG and a whole program, and its guide has a chapter for each kind of picture.
+These files are plain exports: they have no source record. `lake exe pilean-info sin.svg` says
+`pilean-info: sin.svg: the SVG file has no pilean:source element` and exits with 1.
+
+A recorded export writes each file with a source record and a manifest beside them. Mark the
+declaration with `@[figure]` and build the figures of the file with `PILean.Trust.build`:
+
+```lean
+import PILean
+import PILean.Trust.Attr
+import PILean.Trust.Build
+open PILean PILean.Plot
+
+@[figure]
+def fig : Figure where
+  title := "Trigonometric functions"
+  panels := #[{
+    x := { label := "x" }, y := { label := "y" },
+    series := #[.function "sin x" Float.sin (-3.14) 3.14,
+      .function "cos x" Float.cos (-3.14) 3.14] }]
+
+#eval PILean.Trust.build figures% "figures"
+```
+
+In a file `Quick.lean`, this writes `figures/Quick/fig.svg`, `fig.png`, `fig.pdf` and
+`figures/manifest.json`. Then:
+
+```
+$ lake exe pilean-info figures/Quick/fig.svg
+module: Quick
+decl: fig
+file: Quick.lean
+line: 6
+column: 0
+version: 0.1.0
+fingerprint: <64 hexadecimal digits>
+record: pilean-record-5
+checker: <64 hexadecimal digits> (recorded by the build, not checked here)
+standing: illustration (recorded by the build, not checked here)
+$ lake exe pilean-verify figures
+ok: Quick/fig.pdf [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+```
+
+The checker line names the checker that the build says it used (`PILean.Trust.checkerId`); like
+every value of the record, it is what the build wrote. The fingerprint covers the drawing and its
+declaration, so it changes with them. The record has
+the repository and the commit only when the build is given them
+(`PILean.Trust.build figures% "figures" { repo := some URL, commit := some SHA }`, or
+`lake exe pilean-build --repo URL --commit SHA` for a project's driver). The standing tells what
+was proved. This plot samples a floating-point function, so no theorem is linked to it, and its
+standing is `illustration`. A figure linked to an unconditional equation by `figure_links`
+records `standing: linked` and the theorem's name. `figure_links_weak` links any other proved
+theorem that names the figure, and the check gives it a weaker standing: `standing: partial` when
+no hypothesis is in front of its statement and one part of it names the figure in a form that
+PILean reads as free of hypotheses, and `standing: conditional` otherwise: a hypothesis is in front
+of the statement, or each part that names the figure is outside those forms
+([`docs/TRUST.md`](docs/TRUST.md), "Standing" and "The binders and the parts").
+
+A standing in a record or on a page is what the build claims, and whoever controls the build can
+make it false. A reader establishes it with `pilean-audit`, run from a PILean of their own, never
+from the project. For the quick start, with the project in the folder `project`:
+
+```
+$ git clone https://github.com/eric-vergo/PILean ~/PILean && cd ~/PILean && git checkout REV
+$ lake build pilean-audit
+$ cd ~/project && lake build Quick
+$ ~/PILean/.lake/build/bin/pilean-audit --project ~/project --module Quick \
+    --manifest ~/project/figures/manifest.json > audit.txt
+$ less -S audit.txt
+```
+
+Build the project in a sandbox that cannot read your private files: its build runs its author's
+code as you. Keep the project outside `Documents`, `Desktop`, `Downloads` and your other private
+folders, which the audit refuses to read: move or clone it to another folder. The audit runs none
+of the project's code. It reads the project's `.olean` files in a second process. On macOS, the
+system sandbox prevents that process from writing files, connecting to a network and starting
+processes; on other systems the audit runs only with `--unconfined`, without this protection. A
+crafted `.olean` file can still take control of that process and make it print a false `ok`.
+Building the project yourself does not prevent this: the build runs the author's code, and that
+code can write any `.olean` file. Before it starts the second process, the first one walks every
+folder that it gives it and refuses a symbolic link, a FIFO, a socket, a device, a file with more
+than one name, and a file of a module that it cannot read. The audit reads Lean's libraries and
+PILean's library only from its own build, classifies every figure again, sends every declaration
+that a standing rests on to the kernel again, and compares the result with the manifest and the
+files. It prints its identity first (`pilean-audit --identity`), the folders and files that its
+second process may read (`reads:`), then `ok:` for each figure whose standing it established, with
+each theorem's statement as it prints it, one line for each difference, and last a line `summary:`
+that counts the lines of each kind and gives the exit code (`exit=`): read the exit code there, as
+a pager hides the program's. The first process prints the second one's lines only after that
+process has ended and all of its output follows the grammar; otherwise it prints one refusal and
+none of them. Every name and every other text of the project, in a line of either process, is a
+quoted field. The audit's code writes nothing to the standard error; only Lean's runtime and the
+system can, with fixed words (a stack overflow, a lack of memory, a panic of the runtime). Read the
+output with line wrapping off (`less -S`) or with a script that reads it line by line: a terminal
+wraps a long line, and the part after the wrap is not a line. For each page, find the line `ok:` of
+its figure: the word after the name must be the label on the page, and the theorems that the page
+names must be those on the audit's line `figure:`; any other outcome means that the audit does not
+establish the label. A name of printable ASCII is the same inside the audit's quotes; any other
+character is written `\u{H}`, and the page shows the audit's quoted form too. Exit code 2, a line
+`nothing established:`, or `self-check=yes` in the summary means that the run establishes nothing.
+Start the program that you built directly, from a clean shell, not through Lake, elan or a script of
+the project: such a wrapper runs the author's code before the audit and can load code into it (for
+example with `DYLD_INSERT_LIBRARIES`), which no check of the audit can prevent; the audit refuses to
+start when it finds a variable whose name starts with `DYLD_`, or a variable of Lean, Lake or elan.
+The kernel checks each proof and its axioms; that a statement has no hypothesis, that each variable
+in front of it ranges over a type with an element, that the value is not built from the figure and
+that the statement has the form of its label are checks by PILean's own rules. The audit does not
+yet check the pictures, the pages, or the statements that the pages show
+([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
+
+The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
+continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.
 
 ## What is in it
 
@@ -76,10 +186,11 @@ PNG and a whole program, and its guide has a chapter for each kind of picture.
 - **Diagrams.** Commutative diagrams, Cayley tables and graphs, quivers, Hasse diagrams, Young
   diagrams and tableaux, permutations, trees, Venn diagrams, lattice paths, polyominoes, plots of
   sequences, the Ulam spiral, lattices of the plane, zeros and poles, and domain coloring.
-- **Traceability.** Each file records its Lean declaration, file, line, repository, commit and
-  version. `@[figure]` collects a project's figures; `lake exe pilean-build` renders them with a
-  manifest of fingerprints, and `lake exe pilean-verify` and `lake exe pilean-info` check and read
-  them.
+- **Traceability.** `@[figure]` collects a project's figures; `PILean.Trust.build` and
+  `lake exe pilean-build` render them with a manifest of fingerprints, and `lake exe pilean-verify`
+  and `lake exe pilean-info` check and read them. Each file that a build writes records its Lean
+  declaration, file, line, version, fingerprint and standing, and the repository and commit when
+  the build is given them. A file written with `toSvg` or `toPng` alone has no record.
 
 ## What is proved, and what is only tested
 
@@ -130,7 +241,8 @@ lake test
 DEFLATE with reader fixtures and mutated files, image operations, the rasterizer, the animated
 image codecs, PDF, the graph layouts and the trust layer. It also runs the readers and tools on
 hostile inputs in child processes under limits of CPU time and memory, and compares each gallery
-file with `examples/` byte for byte. `lake exe pilean-test --update` writes those files again
+file with `examples/` byte for byte. It also runs the quick start above as it is written, and
+compares what `pilean-info` and `pilean-verify` print with the lines shown there. `lake exe pilean-test --update` writes those files again
 after an intended change.
 
 The scripts in `tools/` compare the output with programs that are already on a Mac, and with

@@ -73,11 +73,14 @@ inductive Series where
   /-- A step function through points. -/
   | step (label : String) (points : Array Point) (color : Option Rgba := none)
       (at_ : StepAt := .post)
-  /-- The region between a line through points and the value `base`, with the line. -/
+  /-- The region between a line through points and the value `base`, with the line. The line and
+  the region are split at every point that is not finite. A `base` that is not finite gives the
+  line without the region. -/
   | area (label : String) (points : Array Point) (base : Float := 0)
       (color : Option Rgba := none)
   /-- The region between two curves over the same `xs` (fill between), optionally with the
-  middle line `mid`. -/
+  middle line `mid`. The region is split wherever `x`, `lo` or `hi` is not finite
+  (`PanelLayout.bandRegions`), and the middle line wherever `x` or `mid` is not finite. -/
   | band (label : String) (xs lo hi : Array Float) (mid : Option (Array Float) := none)
       (color : Option Rgba := none)
   /-- Bars on a categorical horizontal axis: the categories, and a series of values per group. The
@@ -510,6 +513,21 @@ position. -/
 def PanelLayout.pos (l : PanelLayout) (p : Point) : Option Point :=
   if p.isFinite then l.toPx p else none
 
+/-- The regions of a band (`Series.band`) on a laid-out panel, as closed outlines. The values are
+taken in triples `(x, lo, hi)`, as far as the shortest of the three arrays goes. A triple has a
+place when both `(x, hi)` and `(x, lo)` have a position (`PanelLayout.pos`): so `x`, `lo` and `hi`
+are finite. The band is split at every triple without a place. Each run of two or more
+consecutive triples with a place gives one outline. The outline goes along the upper curve in the
+order of the arrays, then back along the lower curve in the reverse order. For `x` ascending, that
+is from left to right and back. A triple alone between two gaps gives no region. -/
+def PanelLayout.bandRegions (l : PanelLayout) (xs lo hi : Array Float) : Array (Array Point) :=
+  let places := (xs.zip (lo.zip hi)).toList.map fun (x, b, t) =>
+    match l.pos ⟨x, t⟩, l.pos ⟨x, b⟩ with
+    | some top, some bot => some (top, bot)
+    | _, _ => none
+  ((runs places []).map fun run =>
+    (run.map (·.1) ++ (run.map (·.2)).reverse).toArray).toArray
+
 /-- Polylines through the points that have positions, broken where one has none. -/
 def PanelLayout.polylines (l : PanelLayout) (ps : Array Point) : Array (Array Point) :=
   polylinesWith l.pos ps
@@ -612,22 +630,22 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
   | .area _ ps base c =>
     let c := c.getD c0
     let mut out := #[]
-    let some b0 := l.toPx ⟨(ps[0]?.map (·.x)).getD 0, base⟩ | return #[]
+    -- a base that is not finite has no position: the line is drawn without the area
+    let b0 := ps.findSome? fun p => if p.x.isFinite then l.pos ⟨p.x, base⟩ else none
     for pl in l.polylines ps do
-      let first := (pl[0]?).getD ⟨0, 0⟩
-      let last := pl.back?.getD first
-      let region := ((pl.foldl (fun (p : Path) q => p.lineTo q)
-        (Path.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
-      out := out.push (.path region (some (.solid c)) none st.areaOpacity)
+      if let some b0 := b0 then
+        let first := (pl[0]?).getD ⟨0, 0⟩
+        let last := pl.back?.getD first
+        let region := ((pl.foldl (fun (p : Path) q => p.lineTo q)
+          (Path.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
+        out := out.push (.path region (some (.solid c)) none st.areaOpacity)
       out := out.push (.path (Path.polyline pl) none (some (dataLine st c #[])))
     return out
   | .band _ xs lo hi mid c =>
     let c := c.getD c0
-    let tq := (xs.zip hi).filterMap fun (x, y) => toPx ⟨x, y⟩
-    let bq := ((xs.zip lo).filterMap fun (x, y) => toPx ⟨x, y⟩).reverse
     let mut out := #[]
-    if tq.size > 1 && bq.size > 1 then
-      out := out.push (.path (Path.polyline (tq ++ bq)).close (some (.solid c)) none
+    for region in l.bandRegions xs lo hi do
+      out := out.push (.path (Path.polyline region).close (some (.solid c)) none
         (st.areaOpacity * 1.3))
     if let some m := mid then
       for pl in l.polylines ((xs.zip m).map fun (x, y) => ⟨x, y⟩) do
