@@ -648,6 +648,10 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | interrupted (signal : Nat)
   /-- See `Refusal.render`. -/
+  | figuresAlike (name module1 module2 : Untrusted)
+  /-- See `Refusal.render`. -/
+  | recordLayout (module ext : Untrusted) (reads : Nat)
+  /-- See `Refusal.render`. -/
   | childOutput (problem : ChildProblem)
   /-- See `Refusal.render`. -/
   | usage (problem : ArgProblem)
@@ -769,6 +773,15 @@ def Refusal.render : Refusal → String
   | .interrupted n =>
     s!"the audit got the signal {n}, which asks it to end, before its confined process had ended; \
       the confined process was stopped. Nothing is established"
+  | .figuresAlike d a b =>
+    s!"two figures, of the modules {a.quoted} and {b.quoted}, are different declarations whose \
+      names are written alike: {d.quoted}. A line of the audit, a record and a page name a figure \
+      by that text, so the audit cannot say which figure a line is about. Nothing is established"
+  | .recordLayout m e k =>
+    s!"the module {m.quoted} holds records of figures in another layout (the extension \
+      {e.quoted}) than this audit reads (layout {k}): the project was built with another \
+      revision of PILean. Use the newest PILean whose audit reads the layout of the project, or \
+      build the project with a PILean of layout {k}. Nothing is established"
   | .childOutput p =>
     s!"{p.render}. The first process printed no line of the confined process. Nothing is \
       established"
@@ -827,8 +840,9 @@ def Refusal.render : Refusal → String
 
 /-- One line of the audit's output. -/
 inductive AuditLine where
-  /-- The audit's identity and the number of its source files. -/
-  | header (identity : Untrusted) (sources : Nat)
+  /-- The audit's identity, the number of its source files, and the layout of the records of
+  figures that it reads (`PILean.Trust.recordLayout`). -/
+  | header (identity : Untrusted) (sources : Nat) (layout : Nat)
   /-- The Lean of the audit and its library folder. -/
   | lean (version dir : Untrusted)
   /-- The folder of the audit's PILean. -/
@@ -970,7 +984,9 @@ def AuditLine.tag : AuditLine → AuditTag
 
 /-- The words of the line after its tag. -/
 def AuditLine.body : AuditLine → String
-  | .header id n => s!"identity {id.quoted}, of {n} source files and the version of Lean"
+  | .header id n k =>
+    s!"identity {id.quoted}, of {n} source files and the version of Lean; it reads figure \
+      records of layout {k}"
   | .lean v d => s!"{v.quoted}, library {d.quoted}"
   | .pilean d => s!"the library built in {d.quoted}"
   | .selfCheckOwn => selfCheckOwnText

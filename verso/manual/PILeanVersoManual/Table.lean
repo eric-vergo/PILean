@@ -48,13 +48,14 @@ def elabSiteFigures : TermElab := fun _ expected? => do
     | none => pure false
   let mut entries := #[]
   let mut pages : Array FigurePageData := #[]
+  checkFiguresAlike (sortedFigures env)
   for r in sortedFigures env do
     if let some m ← figureCodeProblem? r.decl then
       throwError "site_figures%: the picture of {r.decl} is not drawn from the value that the \
         kernel checked: {m}"
     let (s, trusted, decls) ← figureStandingDecls r
     unless s.theorems.isEmpty do
-      let scope : TrustScope := { named := trusted.map String.toName, renderer := ``SiteOutputs }
+      let scope : TrustScope := { named := trusted, renderer := ``SiteOutputs }
       let mods ← trustedModules scope r.decl
       if let some m ← rendererProblem? ``SiteOutputs r.decl mods then
         throwError "site_figures%: the figure {r.decl} has the standing {s.word}, but the site \

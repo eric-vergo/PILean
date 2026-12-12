@@ -517,6 +517,34 @@ def stopChecks : IO (Array (String × Bool)) := do
     let commands ← ran.get
     let groupKilled := stubbornIds.head?.any fun leader =>
       commands.contains ("/bin/kill", #["-KILL", "--", s!"-{leader}"])
+    -- a signal that asks the first process to end, while a stand-in runs that would run on: the
+    -- stand-in is stopped, also when the stop of its group fails
+    let signalled := fun (name : String) (killFails : Bool) => do
+      let pids := tmp / name
+      let start ← IO.monoMsNow
+      let cmds ← IO.mkRef (#[] : Array (String × Array String))
+      let sys : AuditSys := { AuditSys.real with
+        signals := pure (do return if (← IO.monoMsNow) ≥ start + 1000 then some 15 else none,
+          pure ())
+        run := fun c a => do
+          cmds.modify (·.push (c, a))
+          if killFails && c == "/bin/kill" then throw (IO.userError "operation not permitted")
+          AuditSys.real.run c a }
+      let r ← (relayed "/bin/sh" #["-c", s!"echo $$ > '{pids}'; exec /bin/sleep 9"]
+        (wall := 30) (sys := sys)).toBaseIO
+      let ms := (← IO.monoMsNow) - start
+      let ids ← pidsIn pids
+      let gone ← ids.allM (goneWithin · 1)
+      let ran ← cmds.get
+      let killed := ids.head?.any fun leader =>
+        ran.contains ("/bin/kill", #["-KILL", "--", s!"-{leader}"])
+      let said := match r with
+        | .ok (code, out) => code == 2 && grammarOk out code && noChildLine out &&
+            has out "refused: the audit got the signal 15, which asks it to end"
+        | .error _ => false
+      return (said && ms < 5000 && ids.length == 1 && gone, killed, ids)
+    let (sigOk, sigKilled, sigIds) ← signalled "signalled" false
+    let (sigFailOk, _, sigFailIds) ← signalled "signalled-fail" true
     -- a process that keeps the output open after the stand-in ended with a complete output
     let heldPids := tmp / "held"
     let t1 ← IO.monoMsNow
@@ -533,7 +561,7 @@ def stopChecks : IO (Array (String × Bool)) := do
       (standIn (body ++ [oneFig.summary.replace " exit=1" " exit=0"]) 0)
     let differs := "does not count the lines that it printed or does not give its exit code"
     -- every process of the stand-ins has ended before the check returns
-    let all := stubbornIds ++ (← pidsIn heldPids)
+    let all := stubbornIds ++ (← pidsIn heldPids) ++ sigIds ++ sigFailIds
     let allGone ← all.allM (goneWithin · 12)
     return #[
       ("audit stop: at the bound on the whole run, a stand-in that ignores SIGTERM and the \
@@ -553,8 +581,13 @@ def stopChecks : IO (Array (String × Bool)) := do
           noChildLine exitLieOut && sumLie == 2 && has sumLieOut differs &&
           noChildLine sumLieOut && exitTrue == 1 && grammarOk exitTrueOut exitTrue &&
           has exitTrueOut figLine),
+      ("audit stop: on a signal that asks the first process to end, a stand-in that would run \
+        on is stopped at once, by /bin/kill -KILL on its group, and the refusal names the signal",
+        sigOk && sigKilled),
+      ("audit stop: when the stop of the group fails on such a signal, the stand-in is still \
+        stopped, and the refusal still names the signal, not an error of the system", sigFailOk),
       ("audit stop: every stand-in and every process that one started has ended",
-        all.length == 3 && allGone)]
+        all.length == 5 && allGone)]
 
 /-! ### The names of a record and of a manifest -/
 
@@ -590,6 +623,13 @@ def recordChecks : IO (Array (String × Bool)) := do
     "Helper (package helper) and it is proved", "is proved (package helper)",
     "Helper (package helper, source x\ny at 0 as the build recorded it, not checked)",
     "Helper (package helper, source x at 0)", "Helper (package )"]
+  let alikeFigure := fun (decl : Name) (module : Name) =>
+    ({ decl, module, file := "F.lean", line := 1, column := 0, sourceHash := "" } : FigureRecord)
+  let spaced := alikeFigure `Fig.Z.«x y» `Fig.A
+  let quoted := alikeFigure (.str `Fig.Z "«x y»") `Fig.B
+  let writeSvg := withSourceSvg (PILean.Svg.document 10 10 #[])
+  let source := fun (module decl : String) =>
+    ({ module, decl, file := "M.lean", line := 1, column := 0, version := "1" } : Source)
   let ws ← IO.FS.withTempDir fun tmp => do
     let tmp ← IO.FS.realPath tmp
     IO.FS.writeFile (tmp / "lake-manifest.json") "{\"version\": \"1.3.0\", \"packagesDir\": \
@@ -644,6 +684,29 @@ def recordChecks : IO (Array (String × Bool)) := do
         (Manifest.parse (manifestWith "Tiny.a" "\"A.b is checked\"")).toOption.isNone &&
         (Manifest.parse (manifestWith "Tiny.a" "\"A.b\""
           "\"Helper (checked by the kernel)\"")).toOption.isNone),
+    ("audit records: a writer of source records refuses a module and a declaration that do not \
+      have the shape of a Lean name, and takes those that have it",
+      (writeSvg (source "M" "M.«a b»")).toOption.isSome &&
+        (writeSvg (source "M" "is proved")).toOption.isNone &&
+        (writeSvg (source "checked by the kernel" "M.a")).toOption.isNone),
+    ("audit records: two figures that are different declarations are found to be written alike \
+      when Lean writes their names with the same characters, and not otherwise; a name whose \
+      component holds a closing guillemet is written with the shape of a name",
+      spaced.decl != quoted.decl && spaced.decl.toString == quoted.decl.toString &&
+        (figuresAlike? #[spaced, quoted]).isSome && (figuresAlike? #[spaced, spaced]).isNone &&
+        (figuresAlike? #[spaced, alikeFigure `Fig.Z.other `Fig.B]).isNone &&
+        nameShaped quoted.decl.toString),
+    ("audit records: the extensions of PILean's figures and links have the number of their \
+      layout in their names; a name without a number or with another number is another layout",
+      layoutName `PILean.Trust.figureExt == `PILean.Trust.figureExt.layout2 &&
+        figureExt.toEnvExtension.name == layoutName `PILean.Trust.figureExt &&
+        figureTheoremExt.toEnvExtension.name == layoutName `PILean.Trust.figureTheoremExt &&
+        weakTheoremExt.toEnvExtension.name == layoutName `PILean.Trust.weakTheoremExt &&
+        otherLayout? #[`Lean.declRangeExt, `PILean.Trust.figureTheoremExt] ==
+          some `PILean.Trust.figureTheoremExt &&
+        otherLayout? #[`PILean.Trust.figureExt.layout1] == some `PILean.Trust.figureExt.layout1 &&
+        (otherLayout? #[`Lean.declRangeExt, `PILean.Trust.figureExt.layout2,
+          `PILean.Trust.weakTheoremExt.layout2]).isNone),
     ("audit records: the folder of a package that Lake clones is named without the guillemets \
       of its name in the manifest, with its folder below the clone (subDir)",
       clonedPackageDir "/w/.lake/packages" "«pilean-verso-manual»" (some "verso/manual") ==

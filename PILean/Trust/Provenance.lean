@@ -395,7 +395,10 @@ separated by single dots, each of them one of
 So a text outside `«` and `»` has no white space, no control character and no punctuation other
 than the dot, `_`, `'`, `!` and `?`: a program that shows the name beside words of its own shows
 nothing that reads as more words, unless it is between the guillemets, which mark it as part of
-the name. The text of a name whose component holds `»` is not of this shape. -/
+the name. The shape is a property of the text, not of the name: Lean writes a component that holds
+`»` as it is, without guillemets, so such a name can be written with this shape too, as the name
+whose last component is the text `«x y»`, guillemets included. Two different declarations can thus
+be written alike; `PILean.Trust.figuresAlike?` refuses two such figures. -/
 def nameShaped (t : String) : Bool := Id.run do
   let cs := t.toList.toArray
   if cs.isEmpty then return false

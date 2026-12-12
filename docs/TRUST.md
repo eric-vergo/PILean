@@ -46,7 +46,13 @@ letters, digits, `-`, `_` and `.`, and `S` without a control character and witho
 other than single spaces. The writers and the readers of records and manifests apply these shapes.
 So a program that shows a name beside words of its own shows no free text: words with spaces can be
 only between `«` and `»`, which mark them as part of the name, and a program must show those marks.
-A name whose component holds `»` does not have this shape and cannot be recorded. The
+The shape is a property of the text. Lean writes a component that holds `»` as it is, without
+guillemets, so a name with such a component can be written with this shape too: the name whose last
+component is the text `«x y»`, guillemets included, is written like the name with the component
+`x y`, and `«?a».b` is written like `«?a.b»`. Two different declarations can thus be written alike.
+PILean refuses two registered figures that are written alike (`figuresAlike?`): the table of figures
+fails, with it the build, and the audit refuses the run. Two linked theorems of one figure that are
+recorded alike are refused in the same way ("Standing"). The
 readers refuse a `record` other than `pilean-record-5` and `pilean-record-2`. A record with
 `pilean-record-2`, or without `record`, is of an older format (`Source.olderFormat`). Its writers
 knew no standing `partial` and checked other things than the present rules check, so the record
@@ -1137,12 +1143,20 @@ independently of the project, and one command.
 
 1. Get PILean at a revision that you choose, for example `git clone
    https://github.com/eric-vergo/PILean` and `git checkout REV`. Its `lean-toolchain` names the Lean
-   that it needs; elan installs it. Choose the revision of PILean that the project was built with
-   (its `lake-manifest.json` names one; get that revision from PILean's repository yourself, not
-   from the project). The project's `.olean` files are made for the library of that PILean and for
-   that Lean, and the audit reads the records of the figures in them with the types of its own
-   PILean. The audit is not made to read the files of a project that was built with another
-   revision of PILean: on such files its confined process can crash, which is a refusal.
+   that it needs; elan installs it. Use the newest released PILean whose audit reads the records
+   of the project. Do not take the revision from the project: its author would then choose your
+   auditor, an old one with known faults included. The first line of the audit's output says which
+   layout of records the audit reads ("it reads figure records of layout N", `recordLayout`), and
+   the names of PILean's environment extensions hold that number. When a module of the project
+   holds records of another layout, the audit refuses the run, names the module, the extension and
+   its own layout, and establishes nothing. Then use the newest PILean of the project's layout, if
+   that layout is 2 or later, or ask for a build of the project with a present PILean.
+   **The minimum audit.** An audit whose first line names no layout of records is older than
+   layout 2. It has known faults: it can print `ok` and `established` for a figure whose theorem
+   the kernel never checked (two theorems of one recorded name; two figures that are written
+   alike). An audit by such a PILean establishes nothing. Do not rely on it, whatever it prints.
+   The project's `.olean` files are also made for one Lean: the audit's `lean-toolchain` must name
+   the Lean that built the project.
 2. Build the audit in that checkout: `lake build pilean-audit`. The program is
    `.lake/build/bin/pilean-audit`. It reads Lean's libraries only from the folder of the Lean that
    built it, and PILean's library only from this checkout's build, fixed when it was built. Lake
@@ -1216,7 +1230,8 @@ independently of the project, and one command.
    from a fixed set, and every text that comes from the project, the file system or a message of
    Lean is a quoted field, `"…"`, in which each character that could start, end, pad or hide a line
    is escaped. Read a name only inside its quotes.
-   * the first lines: `pilean-audit:` with the audit's identity, `self-check:` directly after it
+   * the first lines: `pilean-audit:` with the audit's identity and the layout of the records of
+     figures that it reads, `self-check:` directly after it
      when the run is a self-check (it then establishes nothing), `lean:` with the Lean that it runs,
      and `pilean:` with the folder of its PILean;
    * `not used:` for a build folder of the project that holds modules of PILean's library and no
@@ -1601,7 +1616,16 @@ what follows from it:
   or is larger than 1 GiB: a refusal (exit code 2). A build folder that was used with several
   versions of Lean keeps files of the earlier ones. For such a file the refusal says what to do:
   delete the build folder that holds the file (the folder `.lake/build` of its package), build the
-  project again, and run the audit again.
+  project again, and run the audit again. A run names one such file, the first that it finds, and
+  an old tree can hold such files in the build folders of several packages. So for an old tree
+  delete every build folder (`.lake/build` of the project and of each package in
+  `.lake/packages`), or use a new clone, and build once.
+* A module of the project that holds records of figures in another layout than the audit reads
+  (`otherLayout?`): a refusal (exit code 2) that names the module, the extension and the audit's
+  layout, before any figure is classified ("Establish a label yourself", step 1).
+* A `lake-manifest.json` of a project that is not a regular file, such as a symbolic link: a
+  refusal (exit code 2); the first process follows no link of the project to a file that it
+  reads.
 * A module that two of the folders hold, as the root module `Main` of two programs: read from the
   first folder, and refused when the run imports it ("Where each module comes from"). Name the
   modules of the figures with `--module`.
@@ -1641,15 +1665,29 @@ structural rules and the rule of the files' origin above, where the files are th
 own map). From the extensions it takes only names: the figures, their theorems and the roots that
 each link names. The classification gives the standing and, with it, the declarations of the
 standing's theorems by their full names. The audit takes the declarations from that result
-(`auditFigure`). It does not find a declaration again from the text that a record holds: that text
-leaves out the prefix of a private name, so a private theorem and a public one, or two private
-theorems of two modules, can have one text. A figure with two linked theorems of one recorded name,
+(`auditFigure`). It does not find a declaration again from a text. A text does not name one
+declaration: the recorded name of a theorem leaves out the prefix of a private name, so a private
+theorem and a public one, or two private theorems of two modules, can have one text; and Lean
+writes some different names with the same characters ("The record"), so two figures can have one
+text. Every table of the audit has the declaration's `Name` as its key: the problems of a figure,
+the figures whose theorems the kernel checked, and the statements to print. Two registered figures
+that are written alike are a refusal of the run (`figuresAlike?`, exit code 2), because a line of
+the audit, a manifest and a page name a figure by that text. A manifest names a figure by text;
+after that refusal each such text is the text of one figure. A line `established:` is printed only
+with a line `statement:` for each theorem of the figure. A figure with two linked theorems of one
+recorded name,
 whatever their classes, is not classified (`sameRecordedName?`, the line `not classified:`, exit
 code 1). The audit also requires that the name at each place of the standing is the recorded name of
 the declaration at that place. The module that a figure's record names must be the module of its
 declaration. Each
 classification has a bound on heartbeats (`--heartbeats`, in thousands, default 4000000) and on time
-(`--timeout`, in seconds, default 600). Past a bound the audit stops with exit status 2 and names
+(`--timeout`, in seconds, default 600). The one reduction of the classification that unfolds every
+definition at the head of a statement (`headForm`) is done by the kernel (`Kernel.whnf`), which
+watches its own stack: a statement whose reduction is too deep gives the kernel's error "deep
+recursion detected", the link is refused with that reason (`refused link:`), and the run goes on.
+Lean's elaborator does not watch the stack in its own reduction, so a deep reduction there would
+end the process: a crash of the confined process stays a refusal of the run, the last resort.
+Past a bound the audit stops with exit status 2 and names
 the figure.
 
 **Kernel.** For each figure with a theorem, the audit sends to the kernel again every declaration
@@ -1702,7 +1740,9 @@ own checks run it so: the example's site check (`verso/example/tests/check-site.
   status 2. Building the project yourself does not prevent a crafted file: the build runs the
   author's code, and that code can write any `.olean` file.
 * A run with `--unconfined`: a crafted file can take control of the audit's only process, with your
-  rights.
+  rights. A crash of that process ends the run without a line `refused` and without a summary; the
+  exit code is then the one of Lean's runtime (134 after a stack overflow), not 0, 1 or 2. A
+  confined run always ends with a summary of the first process.
 * A root of `--trust`: its declarations are taken as given. The output names each one with its
   package and folder. The axioms that a theorem reaches through it are still reported.
 * The rules of the classification, described in "Rules and kernel facts": the audit applies them

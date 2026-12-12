@@ -390,10 +390,14 @@ A label is established only by the audit that you run from a PILean and a Lean t
 yourself ({name}`PILean.Trust.auditMain`):
 
 1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
-   Use the revision that the project was built with. The project's `lake-manifest.json` names
-   one, and you get it from PILean's repository, not from the project. The audit is not made to
-   read the files of a project that was built with a different revision of PILean. On such files,
-   its second process can stop with a crash, and the audit then refuses.
+   Use the newest released PILean whose audit can read the records of the project. Do not take
+   the revision from the project: then the author selects your audit, and the author can select an
+   old audit with known faults. The first line of the output gives the layout of the records that
+   the audit reads ("it reads figure records of layout N"). When a module of the project has
+   records of a different layout, the audit refuses to run and gives the module and the layouts.
+   An audit whose first line gives no layout is older than layout 2. Such an audit has known
+   faults: it can print `ok` for a figure whose theorem the kernel did not check. An audit by such
+   a PILean establishes nothing.
    `pilean-audit --identity` prints the identity of its sources and of its Lean. Lake builds the
    program again when one of its source files changes. The program stops when the source files in
    its checkout do not have its identity.
@@ -407,8 +411,9 @@ yourself ({name}`PILean.Trust.auditMain`):
    does not read these folders. Move or clone the project to a different folder. Build in a new
    clone, or delete the build folders first (`.lake/build` of the project and of each package). A
    build folder keeps the `.olean` files of earlier builds, also the files that a different version
-   of Lean wrote. The audit stops when it finds such a file, and it names the file. Then delete the
-   build folder that holds the file, build the project again, and run the audit again.
+   of Lean wrote. The audit stops when it finds such a file, and it names the file. A run names
+   only the first such file. Thus, for an old tree, delete all the build folders, or use a new
+   clone. Then build the project again, and run the audit again.
 3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
    --project PROJECT --manifest PROJECT/figures/manifest.json > audit.txt`. `--project` reads the
    build folder of the project and of each package in `PROJECT/.lake/packages`. For a package in a
@@ -520,7 +525,11 @@ checked and the declaration whose statement you read are the same declaration. A
 theorem by a name without the prefix of a private name. Thus two different theorems can have the
 same name in a record. PILean refuses a figure that has links to two such theorems: the table of
 figures fails, and the audit does not classify the figure
-({name}`PILean.Trust.sameRecordedName?`). A library that the author chose to trust is taken as given
+({name}`PILean.Trust.sameRecordedName?`). Lean also writes some different names with the same
+characters. PILean refuses two figures whose names are written with the same characters: the table
+of figures fails, and the audit refuses to run ({name}`PILean.Trust.figuresAlike?`). The audit
+prints a line `established:` only together with a line `statement:` for each theorem. A library that
+the author chose to trust is taken as given
 only when you add `--trust
 Mathlib=mathlib`. The audit does not give you this flag filled in. The package name comes from the
 author's files, and the package can be the author's own code. Make sure where its files come from
