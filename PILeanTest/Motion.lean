@@ -461,7 +461,7 @@ def chainHolding (root : Node) (ids : List String) : Nat :=
     | _ => false).size
 
 /-- The paths of a drawing, at most `fuel` deep (its groups' transforms left out). -/
-def allPaths : Nat → Canvas.Shape → Array Path
+def allPaths : Nat → Canvas.Shape → Array Outline
   | 0, _ => #[]
   | _, .path q .. => #[q]
   | _, .text .. => #[]

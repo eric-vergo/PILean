@@ -65,11 +65,15 @@ def pageModule (m : List String) : List String := ["PILeanManual", "Api"] ++ m
 and the pages of the modules with the most declarations need more than the default. -/
 def pageRecDepth : Nat := 65536
 
+/-- The heartbeats every page allows: a page of a module with many declarations and long
+signatures needs more than the default to elaborate its document. -/
+def pageHeartbeats : Nat := 1600000
+
 /-- The text of the page of module `m`. -/
 def pageText (m : List String) : String :=
   header ++ "import VersoManual\nimport PILeanManual.ApiMeta\nimport " ++ ident m ++ "\n\n" ++
   note ++ "\nopen Verso.Genre Manual\nopen PILeanManual\n\n" ++
-  s!"set_option maxRecDepth {pageRecDepth}\n\n" ++
+  s!"set_option maxRecDepth {pageRecDepth}\nset_option maxHeartbeats {pageHeartbeats}\n\n" ++
   s!"#doc (Manual) \"{dotted m}\" =>\n%%%\ntag := \"api-{dotted m}\"\n" ++
   s!"shortTitle := \"{dotted m}\"\n%%%\n\n" ++ "{apiModule " ++ ident m ++ "}\n"
 

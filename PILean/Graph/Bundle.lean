@@ -416,9 +416,9 @@ def cornerRadii (st : BundleStyle) (routes : Array (Array Point)) (corners : Arr
 /-- The path along a route from `first` (a point on its first segment) to `last` (a point on its
 last segment) through its corners. Each corner is rounded by its radius (a quarter circle as a
 cubic). -/
-def roundedRoute (corners : Array Corner) (radii : Array Float) (first last : Point) : Path :=
+def roundedRoute (corners : Array Corner) (radii : Array Float) (first last : Point) : Outline :=
   Id.run do
-  let mut path := Path.empty.moveTo first
+  let mut path := Outline.empty.moveTo first
   let mut cur := first
   for c in corners, r in radii do
     if r < 0.25 then
@@ -427,7 +427,7 @@ def roundedRoute (corners : Array Corner) (radii : Array Float) (first last : Po
     else
       let a := c.at_ - r * c.inDir
       let b := c.at_ + r * c.outDir
-      let k := Path.kappa * r
+      let k := Outline.kappa * r
       if cur != a then path := path.lineTo a
       path := path.cubicTo (a + k * c.inDir) (b - k * c.outDir) b
       cur := b
@@ -449,7 +449,7 @@ structure BundleGeometry where
 /-- The routes of the edges (in the layers' frame, in the order of travel, simplified). Also the
 paths that each edge draws of its own, and the ports' stems and arrowheads. -/
 def bundleRoutes (b : BundleInput) (tr : BundleTracks) (geo : BundleGeometry) :
-    Array (Array Point) × Array Path × Array PortMark := Id.run do
+    Array (Array Point) × Array Outline × Array PortMark := Id.run do
   let st := b.style
   let m := b.ends.size
   let boxOf := fun (v : Nat) => geo.boxes.getD v ⟨0, 0, 0, 0⟩
@@ -512,7 +512,7 @@ def bundleRoutes (b : BundleInput) (tr : BundleTracks) (geo : BundleGeometry) :
       entryStart := entryStart.modify t fun
         | none => some (y, c.at_.y)
         | some (a, b) => some (min a y, min b c.at_.y)
-  let paths : Array Path := (Array.range m).map fun k =>
+  let paths : Array Outline := (Array.range m).map fun k =>
     let (s, t) := b.ends.getD k (0, 0)
     let pts := routes.getD k #[]
     let cs := corners.getD k #[]
@@ -547,7 +547,7 @@ def bundleRoutes (b : BundleInput) (tr : BundleTracks) (geo : BundleGeometry) :
       match exitEnd.getD v none with
       | some (y, reach) =>
         if outs.getD v 0 ≥ 2 then
-          let stem := (Path.empty.moveTo p).lineTo ⟨x, y⟩
+          let stem := (Outline.empty.moveTo p).lineTo ⟨x, y⟩
           ports := ports.push { node := v, entry := false, stem := some stem,
                                 trunk := (p, ⟨x, reach⟩) }
       | none => pure ()
@@ -556,10 +556,10 @@ def bundleRoutes (b : BundleInput) (tr : BundleTracks) (geo : BundleGeometry) :
       let base : Point := if headAt.getD v false then ⟨x, p.y - cut⟩ else p
       let head := if headAt.getD v false then
           some (arrowPath p ⟨0, 1⟩ geo.arrowLength geo.arrowHalfWidth) else none
-      let (stem, trunk) : Option Path × (Point × Point) := match entryStart.getD v none with
+      let (stem, trunk) : Option Outline × (Point × Point) := match entryStart.getD v none with
         | some (y, reach) =>
           if ins.getD v 0 ≥ 2 then
-            (some ((Path.empty.moveTo ⟨x, y⟩).lineTo base), (⟨x, reach⟩, p))
+            (some ((Outline.empty.moveTo ⟨x, y⟩).lineTo base), (⟨x, reach⟩, p))
           else (none, (p, p))
         | none => (none, (p, p))
       if head.isSome || stem.isSome then

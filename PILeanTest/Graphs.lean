@@ -70,7 +70,7 @@ def moduleGraph (seed n : Nat) (near : Nat := 30) (far : Bool := true) : Graph :
 def finite (l : Layout) : Bool :=
   let ok := fun (x : Float) => !x.isNaN && !x.isInf
   let okBox := fun (b : Box) => ok b.x0 && ok b.y0 && ok b.x1 && ok b.y1
-  let okPath := fun (p : Path) => p.cmds.all fun c => c.points.all fun q => ok q.x && ok q.y
+  let okPath := fun (p : Outline) => p.cmds.all fun c => c.points.all fun q => ok q.x && ok q.y
   ok l.width && ok l.height && l.nodes.all (okBox ·.box) && l.clusters.all (okBox ·.box) &&
     l.edges.all fun e => okPath e.path && e.points.all (fun q => ok q.x && ok q.y) &&
       (e.head.all okPath) && (e.label.all (okBox ·.box))

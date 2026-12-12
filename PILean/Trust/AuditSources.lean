@@ -69,12 +69,28 @@ import PILean.Graph.Web
 import PILean.Image.Basic
 import PILean.Image.Ops
 import PILean.Image.Proofs
-import PILean.Path
+import PILean.Outline
 import PILean.Pdf.Check
 import PILean.Pdf.Figures
 import PILean.Pdf.Object
 import PILean.Pdf.Read
 import PILean.Pdf.Write
+import PILean.Picture
+import PILean.Picture.Basic
+import PILean.Picture.Boolean
+import PILean.Picture.Build
+import PILean.Picture.Faithful
+import PILean.Picture.Floating
+import PILean.Picture.Geometry
+import PILean.Picture.Lawful
+import PILean.Picture.Length
+import PILean.Picture.Marks
+import PILean.Picture.Meet
+import PILean.Picture.Name
+import PILean.Picture.Page
+import PILean.Picture.Resolve
+import PILean.Picture.Scalar
+import PILean.Picture.Style
 import PILean.Plane
 import PILean.Plane.Basic
 import PILean.Plane.Check
@@ -252,12 +268,28 @@ def auditSources : Array (String × String) := #[
   ("PILean/Image/Basic.lean", include_str "../../PILean/Image/Basic.lean"),
   ("PILean/Image/Ops.lean", include_str "../../PILean/Image/Ops.lean"),
   ("PILean/Image/Proofs.lean", include_str "../../PILean/Image/Proofs.lean"),
-  ("PILean/Path.lean", include_str "../../PILean/Path.lean"),
+  ("PILean/Outline.lean", include_str "../../PILean/Outline.lean"),
   ("PILean/Pdf/Check.lean", include_str "../../PILean/Pdf/Check.lean"),
   ("PILean/Pdf/Figures.lean", include_str "../../PILean/Pdf/Figures.lean"),
   ("PILean/Pdf/Object.lean", include_str "../../PILean/Pdf/Object.lean"),
   ("PILean/Pdf/Read.lean", include_str "../../PILean/Pdf/Read.lean"),
   ("PILean/Pdf/Write.lean", include_str "../../PILean/Pdf/Write.lean"),
+  ("PILean/Picture.lean", include_str "../../PILean/Picture.lean"),
+  ("PILean/Picture/Basic.lean", include_str "../../PILean/Picture/Basic.lean"),
+  ("PILean/Picture/Boolean.lean", include_str "../../PILean/Picture/Boolean.lean"),
+  ("PILean/Picture/Build.lean", include_str "../../PILean/Picture/Build.lean"),
+  ("PILean/Picture/Faithful.lean", include_str "../../PILean/Picture/Faithful.lean"),
+  ("PILean/Picture/Floating.lean", include_str "../../PILean/Picture/Floating.lean"),
+  ("PILean/Picture/Geometry.lean", include_str "../../PILean/Picture/Geometry.lean"),
+  ("PILean/Picture/Lawful.lean", include_str "../../PILean/Picture/Lawful.lean"),
+  ("PILean/Picture/Length.lean", include_str "../../PILean/Picture/Length.lean"),
+  ("PILean/Picture/Marks.lean", include_str "../../PILean/Picture/Marks.lean"),
+  ("PILean/Picture/Meet.lean", include_str "../../PILean/Picture/Meet.lean"),
+  ("PILean/Picture/Name.lean", include_str "../../PILean/Picture/Name.lean"),
+  ("PILean/Picture/Page.lean", include_str "../../PILean/Picture/Page.lean"),
+  ("PILean/Picture/Resolve.lean", include_str "../../PILean/Picture/Resolve.lean"),
+  ("PILean/Picture/Scalar.lean", include_str "../../PILean/Picture/Scalar.lean"),
+  ("PILean/Picture/Style.lean", include_str "../../PILean/Picture/Style.lean"),
   ("PILean/Plane.lean", include_str "../../PILean/Plane.lean"),
   ("PILean/Plane/Basic.lean", include_str "../../PILean/Plane/Basic.lean"),
   ("PILean/Plane/Check.lean", include_str "../../PILean/Plane/Check.lean"),

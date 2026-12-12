@@ -94,8 +94,8 @@ Rules that hold in every row:
   say "angle unit: open question 1", and their content holds for either answer.
 
 Names: a reference to a node or a path is a string, as in `"P"`. The path type of the picture
-core is `Path`. The round renames today's floating canvas path `PILean.Path` to `Outline`; in the
-column "PILean today", `Path` is today's canvas type.
+core is `Path`. The floating canvas path that the column "PILean today" calls `Path` has the name
+`PILean.Outline`.
 
 The standings of a figure are `linked`, `partial`, `conditional` and `illustration`
 (`docs/TRUST.md`, "Standing"), and a fifth standing for a picture that mixes exact and floating

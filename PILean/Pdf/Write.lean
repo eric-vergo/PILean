@@ -216,7 +216,7 @@ def pt (p : Point) : String := fmtNum p.x 3 ++ " " ++ fmtNum p.y 3
 
 /-- The path construction operators of a path: `m`, `l`, `c` and `h`. A quadratic piece becomes a
 `c`: the cubic with control points `p₀ + 2/3 (c - p₀)` and `p + 2/3 (c - p)`, the same curve. -/
-def pathOps (p : Path) : String := Id.run do
+def pathOps (p : Outline) : String := Id.run do
   let mut out := ""
   let mut cur : Point := ⟨0, 0⟩
   let mut start : Point := ⟨0, 0⟩
@@ -297,7 +297,7 @@ def shadingName (p : Raster.Paint) : StateM State (Option String) := do
 
 /-- The content of one shape: its fill and its stroke, with the opacities and the stroke's
 parameters. The fill is a color, or a gradient painted inside the path as a clip. -/
-def shapeOps (p : Path) (s : Raster.Style) : StateM State String := do
+def shapeOps (p : Outline) (s : Raster.Style) : StateM State String := do
   if p.cmds.isEmpty then return ""
   let path := pathOps p
   let even := s.rule == .evenOdd
@@ -346,7 +346,8 @@ structure Frame where
 coordinates of the page. `clips` and `grads` are the clip paths and gradients by id. A group with an
 `opacity` below 1 becomes a transparency group (a form drawn at that opacity). A group with a
 `clip-path` is drawn inside `q … Q` with the clip. -/
-def nodesOps (fr : Frame) (clips : Array (String × Path)) (grads : Array (String × Raster.Paint)) :
+def nodesOps (fr : Frame) (clips : Array (String × Outline))
+    (grads : Array (String × Raster.Paint)) :
     Nat → Raster.Style → Array Node → StateM State String
   | 0, _, _ => pure ""
   | fuel + 1, s, nodes => do
@@ -375,7 +376,7 @@ def nodesOps (fr : Frame) (clips : Array (String × Path)) (grads : Array (Strin
           let opacity := if opacity.isNaN then 1 else max 0 opacity
           -- one shape painted once (a fill or a stroke, not both, not a gradient) at a group
           -- opacity is that shape at the opacity times its own: no form is needed
-          let single : Option (Path × Raster.Style) := match children with
+          let single : Option (Outline × Raster.Style) := match children with
             | #[.element cn ca _] =>
               let cs := s.apply ca
               let fills : Bool :=

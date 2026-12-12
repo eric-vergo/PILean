@@ -203,9 +203,9 @@ def circleFrame (t : Float) : Canvas.Shape :=
   let ink : Rgba := ⟨41, 98, 255, 255⟩
   .group #[
     .path (Canvas.circle ⟨120, 120⟩ 80) none (some { ink := ⟨190, 195, 205, 255⟩, width := 2 }),
-    .path (Path.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
+    .path (Outline.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
       (some { ink := ⟨210, 214, 222, 255⟩, width := 1.5 }),
-    .path (Path.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
+    .path (Outline.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
     .path (Canvas.circle c 9) (some (.solid ink)) none]
 
 /-- A point going once round the unit circle in two seconds, 15 frames a second, with its
@@ -232,9 +232,9 @@ theorem circleAnimation_spec (i : Nat) :
       let ink : Rgba := ⟨41, 98, 255, 255⟩
       .group #[
         .path (Canvas.circle ⟨120, 120⟩ 80) none (some { ink := ⟨190, 195, 205, 255⟩, width := 2 }),
-        .path (Path.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
+        .path (Outline.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
           (some { ink := ⟨210, 214, 222, 255⟩, width := 1.5 }),
-        .path (Path.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
+        .path (Outline.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
         .path (Canvas.circle c 9) (some (.solid ink)) none] : Canvas.Shape)) ∧
     (circleAnimation.time i = Exact.toFloat (circleAnimation.exactTime i) ∧
     circleAnimation.exactTime i = i / 15 ∧

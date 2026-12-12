@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Path
+import PILean.Outline
 import PILean.Color
 
 /-!
@@ -23,7 +23,7 @@ out.
 * `fmtNum`: a `Float` as SVG number text.
 * `escapeText`, `escapeAttr`: XML escaping.
 * `Svg.Node`, `Svg.render`, `Svg.document`: the model and the writer.
-* `Svg.pathData`: a `Path` as path data.
+* `Svg.pathData`: an `Outline` as path data.
 * `Svg.rect`, `Svg.line`, `Svg.path`, `Svg.text`, `Svg.group`, `Svg.paint`: element builders.
 
 ## References
@@ -128,7 +128,7 @@ def document (width height : Float) (children : Array Node) : String :=
 
 /-- A path as SVG path data with absolute commands, coordinates to `decimals` decimals:
 `M x y`, `L x y`, `Q cx cy x y`, `C c1x c1y c2x c2y x y`, `Z`, separated by spaces. -/
-def pathData (p : Path) (decimals : Nat := 2) : String :=
+def pathData (p : Outline) (decimals : Nat := 2) : String :=
   let f := fun (x : Float) => fmtNum x decimals
   let pt := fun (q : Point) => f q.x ++ " " ++ f q.y
   " ".intercalate (p.cmds.toList.map fun
@@ -162,7 +162,7 @@ def line (a b : Point) (stroke : Rgba) (width : Float)
     paint "stroke" (some stroke) ++ #[("stroke-width", fmtNum width)] ++ extra)
 
 /-- A path element with its fill and stroke. -/
-def path (p : Path) (fill stroke : Option Rgba) (width : Float := 1)
+def path (p : Outline) (fill stroke : Option Rgba) (width : Float := 1)
     (extra : Array (String × String) := #[]) : Node :=
   el "path" (#[("d", pathData p)] ++ paint "fill" fill ++ paint "stroke" stroke ++
     (if stroke.isSome then #[("stroke-width", fmtNum width)] else #[]) ++ extra)

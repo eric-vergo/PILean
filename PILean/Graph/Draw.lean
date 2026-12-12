@@ -31,11 +31,11 @@ namespace PILean.Graph
 open PILean Canvas
 
 /-- A closed rectangle with rounded corners of radius `r` (cubic quarter arcs). -/
-def roundRectPath (b : Box) (r : Float) : Path :=
+def roundRectPath (b : Box) (r : Float) : Outline :=
   let r := min r (min b.width b.height / 2)
-  let k := Path.kappa * r
+  let k := Outline.kappa * r
   let p := fun (x y : Float) => (⟨x, y⟩ : Point)
-  let path := (Path.empty.moveTo (p (b.x0 + r) b.y0)).lineTo (p (b.x1 - r) b.y0)
+  let path := (Outline.empty.moveTo (p (b.x0 + r) b.y0)).lineTo (p (b.x1 - r) b.y0)
   let path := path.cubicTo (p (b.x1 - r + k) b.y0) (p b.x1 (b.y0 + r - k)) (p b.x1 (b.y0 + r))
   let path := path.lineTo (p b.x1 (b.y1 - r))
   let path := path.cubicTo (p b.x1 (b.y1 - r + k)) (p (b.x1 - r + k) b.y1) (p (b.x1 - r) b.y1)
@@ -50,11 +50,11 @@ def baselineAt (cy size : Float) : Float := cy + size * 0.36
 /-- The shape of a node: its outline (on pixel centers) and its label. -/
 def NodeBox.draw (st : Style) (n : NodeBox) : Shape :=
   let b := n.box.inset 0.5 0.5 0.5 0.5
-  let outline : Path := match n.shape with
-    | .box => Path.rect b.x0 b.y0 b.width b.height
+  let outline : Outline := match n.shape with
+    | .box => Outline.rect b.x0 b.y0 b.width b.height
     | .round => roundRectPath b st.nodeRadius
     | .ellipse =>
-      Path.ellipse ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ (b.width / 2) (b.height / 2)
+      Outline.ellipse ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ (b.width / 2) (b.height / 2)
   let cx := (n.box.x0 + n.box.x1) / 2
   let cy := (n.box.y0 + n.box.y1) / 2
   .group #[.path outline (some (.solid n.fill)) (some { ink := n.stroke, width := 1 }),

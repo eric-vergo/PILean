@@ -18,7 +18,7 @@ the core's figures are `mutations`; the LeAnTeX package checks its own with the 
 
 * `SpecMutation`, `SpecMutation.apply`, `errorLines`, `specLines`, `check`, `checkAll`,
   `diagramMutations`, `algebraMutations`, `numberMutations`, `explorerMutations`,
-  `complexMutations`, `visibleMutations`, `mutations`,
+  `complexMutations`, `visibleMutations`, `pictureMutations`, `mutations`,
   `ioChecks`.
 -/
 
@@ -88,12 +88,18 @@ def errorLines (out : String) (path : String) : Array Nat :=
 
 /-- The lines (from 1) of the specification in `text`: from its docstring (Lean reports an error
 of the whole declaration there) or, without one, its `theorem` line, to the `figure_links` line
-that names it, with or without a clause `trusting`. -/
+that names it, with or without a clause `trusting`. A specification that no `figure_links` line
+names ends at the last line before the first empty line after its `theorem` line. -/
 def specLines (text spec : String) : Option (Nat × Nat) := do
   let ls := (text.splitOn "\n").toArray
   let thm ← ls.findIdx? (·.startsWith s!"theorem {spec} ")
-  let last ← ls.findIdx? fun l =>
+  let linked := ls.findIdx? fun l =>
     l.startsWith "figure_links " && ((l.splitOn " trusting ")[0]!).endsWith s!" {spec}"
+  let last ← match linked with
+    | some i => some i
+    | none =>
+      let blank := (List.range ls.size).find? fun i => thm < i && (ls[i]!).trimAscii.isEmpty
+      blank.map fun i => i - 1
   let above := if thm = 0 then "" else (ls[thm - 1]!).trimAsciiEnd.toString
   let first := if above.endsWith "-/" then
       ((List.range thm).reverse.find? fun i => (ls[i]!).startsWith "/--").getD thm
@@ -468,6 +474,44 @@ def visibleMutations : Array SpecMutation :=
     { file := numbers, what := "the totient's title says n ≤ 99", anchor := "def totient : Diagram",
       edits := [("1 ≤ n ≤ 100\"", "1 ≤ n ≤ 99\"")], spec := "totient_spec" }]
 
+/-- Changes to the sample pictures of the picture core (`PILeanTest.PictureSamples`) that their
+specifications must catch. -/
+def pictureMutations : Array SpecMutation :=
+  let f : System.FilePath := "PILeanTest" / "PictureSamples.lean"
+  #[{ file := f, what := "the vertex C of the triangle moves",
+      anchor := "def triangle : Picture Rat where",
+      edits := [("let C : QPoint := (4, 5)", "let C : QPoint := (3, 5)")], spec := "triangle_spec" },
+    { file := f, what := "the triangle loses its right-angle mark",
+      anchor := "def triangle : Picture Rat where",
+      edits := [("rightAngle C F B,", "")], spec := "triangle_spec" },
+    { file := f, what := "the object A of the square is three units from P",
+      anchor := "def pullback : Picture Rat where",
+      edits := [("|>.rightOf \"P\" 2", "|>.rightOf \"P\" 3")], spec := "pullback_spec" },
+    { file := f, what := "an arrow of the square refers to a name that no object has",
+      anchor := "def pullback : Picture Rat where",
+      edits := [("arrow \"B\" \"C\"", "arrow \"B\" \"D\"")], spec := "pullback_spec" },
+    { file := f, what := "the states of the automaton are 40 points apart",
+      anchor := "def automaton : Picture Rat where",
+      edits := [(".right 48", ".right 40")], spec := "automaton_spec" },
+    { file := f, what := "the control point of the parabola moves",
+      anchor := "def parabola : Picture Rat where",
+      edits := [("quadTo at(1, 0) P", "quadTo at(1, 1) P")], spec := "parabola_spec" },
+    { file := f, what := "the second petal is turned a half turn",
+      anchor := "def rosette : Picture Rat where",
+      edits := [("petal |>.rotate (deg 90)", "petal |>.rotate (deg 180)")],
+      spec := "rosette_spec" },
+    { file := f, what := "the second petal is turned by a turn that the rationals do not hold",
+      anchor := "def rosette : Picture Rat where",
+      edits := [("petal |>.rotate (deg 90)", "petal |>.rotate (deg 45)")],
+      spec := "rosette_spec" },
+    { file := f, what := "the second disk of the lens has the radius 4",
+      anchor := "def lens : Picture Rat where",
+      edits := [("let b := Path.disk B 5", "let b := Path.disk B 4")], spec := "lens_spec" },
+    { file := f, what := "the point X of the lens is the second intersection",
+      anchor := "def lens : Picture Rat where",
+      edits := [("coord \"X\" (.meet \"a\" \"b\")", "coord \"X\" (.meet \"a\" \"b\" 1)")],
+      spec := "lens_spec" }]
+
 /-- The changes to the core's figures with specifications (`PILeanTest.Examples` and
 `PILeanTest.PlaneExact`), with those of the diagrams' galleries, the proved explorers and the
 fields a reader sees (`visibleMutations`). -/
@@ -515,7 +559,7 @@ def mutations : Array SpecMutation :=
       edits := [("Plane.Exact.pointNearDisk (Zeta5.pow j) windowCentre windowRadius \"the window\"",
         "Plane.Exact.point (Zeta5.pow j)")], spec := "zetaSteps_spec" }] ++ diagramMutations ++
     algebraMutations ++ numberMutations ++ explorerMutations ++ complexMutations ++
-    visibleMutations
+    visibleMutations ++ pictureMutations
 
 /-- The checks of `mutations`. -/
 def ioChecks : IO (Array (String × Bool)) := checkAll mutations

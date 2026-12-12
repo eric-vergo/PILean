@@ -114,7 +114,7 @@ def ShapeInfo.svgParts (i : ShapeInfo) : Array (String × String) × Array Svg.N
 /-- A drawing. -/
 inductive Shape where
   /-- A path with an optional fill and stroke, at an opacity. -/
-  | path (p : Path) (fill : Option Fill := none) (line : Option Line := none)
+  | path (p : Outline) (fill : Option Fill := none) (line : Option Line := none)
       (opacity : Float := 1)
   /-- A line of text: its anchor point on the baseline, size, color, anchor, weight (1 is regular)
   and rotation. The rotation is in radians, clockwise on screen, about the anchor point. -/
@@ -123,7 +123,7 @@ inductive Shape where
   /-- Shapes drawn together under a transformation, at an opacity, clipped to a path (in the
   group's coordinates). -/
   | group (children : Array Shape) (transform : Affine := Affine.id) (opacity : Float := 1)
-      (clip : Option Path := none)
+      (clip : Option Outline := none)
   /-- A shape with metadata (see `ShapeInfo`): in SVG a `g` that carries it around the shape's
   nodes, in an image the shape alone. -/
   | tagged (info : ShapeInfo) (child : Shape)
@@ -265,9 +265,9 @@ def Shape.toPng (s : Shape) (w h : Nat) (engine : TextEngine) (bg : Rgba := ⟨0
   (s.toImage w h engine bg space).writePng md
 
 /-- A rectangle path. -/
-def rect (x y w h : Float) : Path := Path.rect x y w h
+def rect (x y w h : Float) : Outline := Outline.rect x y w h
 
 /-- A circle path. -/
-def circle (c : Point) (r : Float) : Path := Path.ellipse c r r
+def circle (c : Point) (r : Float) : Outline := Outline.ellipse c r r
 
 end PILean.Canvas

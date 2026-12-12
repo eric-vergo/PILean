@@ -29,9 +29,9 @@ namespace PILean
 at `(0, 0)` and `y` down. -/
 structure TextShape where
   /-- Closed outlines to fill. -/
-  fill : Path := {}
+  fill : Outline := {}
   /-- Center lines to stroke with round caps and joins. -/
-  strokes : Path := {}
+  strokes : Outline := {}
   /-- The stroke width in pixels. -/
   strokeWidth : Float := 0
 

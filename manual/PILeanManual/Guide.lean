@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import VersoManual
 import PILeanManual.Guide.Colour
 import PILeanManual.Guide.Canvas
+import PILeanManual.Guide.Pictures
 import PILeanManual.Guide.Plots
 import PILeanManual.Guide.Plane
 import PILeanManual.Guide.Graphs
@@ -30,6 +31,7 @@ This part describes the library part by part. It has these chapters:
 
 * colors and the style record
 * geometry, paths and the vector canvas
+* pictures: the general picture type, with exact positions and names
 * each kind of plot
 * plane figures
 * graphs and their layouts
@@ -46,6 +48,8 @@ This part describes the library part by part. It has these chapters:
 {include 1 PILeanManual.Guide.Colour}
 
 {include 1 PILeanManual.Guide.Canvas}
+
+{include 1 PILeanManual.Guide.Pictures}
 
 {include 1 PILeanManual.Guide.Plots}
 

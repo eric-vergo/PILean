@@ -26,6 +26,7 @@ import PILeanMathlib.NumberTheory
 import PILeanMathlib.Examples.NumberTheory
 import PILeanMathlib.Examples.NumberTheoryFigures
 import PILeanMathlib.Polyline
+import PILeanMathlib.PictureNames
 
 /-!
 # The axioms of the library, checked by the build

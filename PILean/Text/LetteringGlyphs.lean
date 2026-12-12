@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Path
+import PILean.Outline
 
 /-!
 # Lettering glyph data: the building blocks and the Latin letters
@@ -82,7 +82,7 @@ def degToRad : Float := 0.017453292519943295
 /-- The cubic arcs of an elliptical arc, added to a path whose current point is the arc's start. The
 arc is given by `cx`, `cy`, `rx`, `ry`, from `a0` to `a1` degrees. There are at most 90° per cubic.
 -/
-def addArc (path : Path) (cx cy rx ry a0 a1 : Float) : Path := Id.run do
+def addArc (path : Outline) (cx cy rx ry a0 a1 : Float) : Outline := Id.run do
   let sweep := a1 - a0
   let c := (sweep.abs / 90 - 1e-9).ceil
   let n := if c < 1 then 1 else c
@@ -109,8 +109,8 @@ def arcEnd (cx cy rx ry a1 : Float) : Point := arcStart cx cy rx ry a1
 
 /-- The stroke as a path: a `move` and then lines and cubic arcs. The path is closed if the stroke
 is closed. -/
-def Stroke.toPath (s : Stroke) : Path := Id.run do
-  let mut path : Path := {}
+def Stroke.toPath (s : Stroke) : Outline := Id.run do
+  let mut path : Outline := {}
   let mut cur : Option Point := none
   for p in s.pieces do
     match p with
@@ -127,7 +127,7 @@ def Stroke.toPath (s : Stroke) : Path := Id.run do
   return if s.closed then path.close else path
 
 /-- The center lines of the design's strokes as one path, unshifted. -/
-def Spec.rawPath (g : Spec) : Path :=
+def Spec.rawPath (g : Spec) : Outline :=
   g.strokes.foldl (fun acc s => acc.append s.toPath) {}
 
 /-- The ellipse as a closed stroke. -/
