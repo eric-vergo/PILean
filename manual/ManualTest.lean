@@ -36,6 +36,10 @@ import PILeanVersoManual.SiteLinks
    with `lean --run` against the core's built library in a scratch folder, and must write its
    four files.
 
+5. *The checklist of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
+   of `docs/TIKZ-RANGE.md`, cell for cell and in the same order (`markdownTables`, `versoTables`).
+   The Markdown file is the master copy, and `tools/range-page.py` writes the page from it.
+
 Each scanner is also run on a planted page that it must report.
 -/
 
@@ -94,6 +98,51 @@ def coverage (env : Environment) : IO (Nat × Nat × Nat × Nat × Array Name) :
   let ctx : Core.Context := { fileName := "<coverage>", fileMap := default }
   let (r, _) ← (coverageCounts.run ctx { env }).toIO (fun _ => IO.userError "coverage failed")
   return r
+
+/-- The cells of a table row of Markdown (`| a | b |`), trimmed. -/
+def markdownCells (line : String) : Array String :=
+  let parts := (line.splitOn "|").map (·.trimAscii.toString)
+  ((parts.drop 1).dropLast).toArray
+
+/-- The tables of a Markdown text: for each run of lines that start with `|`, its rows of
+cells, without the row of dashes under the header. -/
+def markdownTables (text : String) : Array (Array (Array String)) := Id.run do
+  let mut out := #[]
+  let mut cur : Array (Array String) := #[]
+  for line in text.splitOn "\n" ++ [""] do
+    if line.startsWith "|" then
+      let cells := markdownCells line
+      unless cells.all (fun c => c.all (· == '-')) do cur := cur.push cells
+    else if !cur.isEmpty then
+      out := out.push cur
+      cur := #[]
+  return out
+
+/-- The tables of a Verso source (`:::table`): for each table, its rows of cells. A row starts
+with `*`, a cell with `  * `, and a cell goes on in the lines that follow it. -/
+def versoTables (text : String) : Array (Array (Array String)) := Id.run do
+  let mut out := #[]
+  let mut rows : Array (Array String) := #[]
+  let mut inTable := false
+  for line in text.splitOn "\n" do
+    if line.startsWith ":::table" then
+      inTable := true
+      rows := #[]
+    else if inTable && line == ":::" then
+      inTable := false
+      out := out.push rows
+    else if inTable && line == "*" then
+      rows := rows.push #[]
+    else if inTable && line.startsWith "  * " then
+      rows := rows.modify (rows.size - 1) (·.push (line.drop 4).toString)
+    else if inTable && line.startsWith "    " then
+      rows := rows.modify (rows.size - 1) fun r =>
+        r.modify (r.size - 1) (· ++ " " ++ (line.drop 4).toString)
+  return out
+
+/-- The tables that the range page mirrors: all but the tables of words and of packages. -/
+def mirrored (ts : Array (Array (Array String))) : Array (Array (Array String)) :=
+  ts.filter fun t => !(t[0]? >>= (·[0]?)).any (fun h => h == "Word" || h == "Package")
 
 /-- Runs the checks; exit status 0 when all hold. -/
 unsafe def main : IO UInt32 := do
@@ -238,6 +287,21 @@ unsafe def main : IO UInt32 := do
     unless ok do written := false
   check written "the whole program of Getting Started runs and writes its four files"
   IO.FS.removeDirAll run
+  -- 5. the checklist of the range
+  let master := mirrored (markdownTables (← IO.FS.readFile (repo / "docs" / "TIKZ-RANGE.md")))
+  let pageText ← IO.FS.readFile ("PILeanManual" / "Range.lean")
+  let shown := mirrored (versoTables pageText)
+  for i in [0:max master.size shown.size] do
+    let a := master.getD i #[]
+    let b := shown.getD i #[]
+    if a != b then
+      let j := (List.range (max a.size b.size)).find? (fun j => a[j]? != b[j]?) |>.getD 0
+      IO.println s!"  table {i + 1}, row {j + 1}:\n    {a.getD j #[]}\n    {b.getD j #[]}"
+      break
+  check (master == shown && master.size > 30)
+    s!"the {shown.size} tables of the range page are the tables of docs/TIKZ-RANGE.md"
+  check (mirrored (versoTables (pageText.replace "  * exact" "  * exactly")) != master)
+    "a changed cell of the range page is reported"
   let n ← failures.get
   IO.println (if n == 0 then "all checks passed" else s!"{n} checks failed")
   return if n == 0 then 0 else 1
