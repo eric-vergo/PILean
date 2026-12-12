@@ -6,11 +6,13 @@ import PILean.Video.QtRle
 import PILean.Video.QtRleRead
 import PILean.Video.Mov
 import PILean.Video.MovRead
+import PILean.Video.Animation
 
 /-!
 # Video
 
 Exact-frame video written and read in Lean: QuickTime files (`PILean.Video.Mov`,
 `PILean.Video.MovRead`) with the Animation codec (`PILean.Video.QtRle`,
-`PILean.Video.QtRleRead`) or with PNG samples.
+`PILean.Video.QtRleRead`), with PNG samples or with no compression. `Animation.toMov`
+(`PILean.Video.Animation`) writes an animation.
 -/

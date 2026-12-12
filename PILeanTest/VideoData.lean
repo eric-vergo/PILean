@@ -122,12 +122,19 @@ def uneven : FrameSeq :=
   { seqOf ((Array.range 5).map fun k => noise (k.toUInt32 + 41) 4 4) (1, 1) with
     delays := #[(1, 3), (1, 7), (2, 5), (1, 30), (1001, 30000)] }
 
+/-- Three frames with delays of one and two sevenths of a second: the time scale of 600 ticks
+does not hold them. -/
+def sevenths : FrameSeq :=
+  { seqOf ((Array.range 3).map fun k => noise (k.toUInt32 + 51) 2 2) (1, 7) with
+    delays := #[(1, 7), (2, 7), (1, 7)] }
+
 /-- The sequences of the round trips, by name. -/
 def fixtures : Array (String × FrameSeq) :=
   sequences ++ #[("1 x 1", onePixel), ("odd size 7 x 5", oddNoise), ("1 x 9", column),
     ("9 x 1", row), ("lines of 2000 pixels", wide), ("skips at the code limits", skips),
     ("runs at the code limits", runs), ("alpha noise", alphaNoise), ("130 dot frames", longDots),
-    ("uneven delays", uneven)] ++ literals
+    ("uneven delays", uneven),
+    ("delays of sevenths", sevenths)] ++ literals
 
 /-- True if every pixel of every frame is opaque. -/
 def isOpaque (s : FrameSeq) : Bool :=

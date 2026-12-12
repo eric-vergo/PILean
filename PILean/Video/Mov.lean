@@ -19,7 +19,8 @@ frame (`Video.Codec.png`), or the pixels with no compression (`Video.Codec.raw`)
 * `Video.Writer`, `Video.Writer.new`, `Video.Writer.push`, `Video.Writer.finish`: the writer
   that takes one frame at a time. It keeps the samples that it has made and the last frame, not
   the frames before.
-* `FrameSeq.toMov`: the file of a frame sequence.
+* `FrameSeq.toMov`: the file of a frame sequence (`Animation.toMov` is in
+  `PILean.Video.Animation`).
 * `Video.timeScale`: the number of ticks in a second that makes each delay a whole number of
   ticks.
 

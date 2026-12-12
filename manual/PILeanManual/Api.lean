@@ -149,6 +149,12 @@ import PILeanManual.Api.PILean.Trust.Sha256Proofs
 import PILeanManual.Api.PILean.Trust.Untrusted
 import PILeanManual.Api.PILean.Trust.Verify
 import PILeanManual.Api.PILean.Version
+import PILeanManual.Api.PILean.Video
+import PILeanManual.Api.PILean.Video.Animation
+import PILeanManual.Api.PILean.Video.Mov
+import PILeanManual.Api.PILean.Video.MovRead
+import PILeanManual.Api.PILean.Video.QtRle
+import PILeanManual.Api.PILean.Video.QtRleRead
 
 -- Written by `lake exe pilean-manual-pages`; `lake test` fails when it is stale.
 
@@ -326,6 +332,13 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Trust.Sha256Proofs"}[`PILean.Trust.Sha256Proofs`],
   {ref "api-PILean.Trust.Untrusted"}[`PILean.Trust.Untrusted`],
   {ref "api-PILean.Trust.Verify"}[`PILean.Trust.Verify`]
+* *Video*:
+  {ref "api-PILean.Video"}[`PILean.Video`],
+  {ref "api-PILean.Video.Animation"}[`PILean.Video.Animation`],
+  {ref "api-PILean.Video.Mov"}[`PILean.Video.Mov`],
+  {ref "api-PILean.Video.MovRead"}[`PILean.Video.MovRead`],
+  {ref "api-PILean.Video.QtRle"}[`PILean.Video.QtRle`],
+  {ref "api-PILean.Video.QtRleRead"}[`PILean.Video.QtRleRead`]
 
 {include 1 PILeanManual.ApiCoverage}
 
@@ -616,3 +629,15 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.Verify}
 
 {include 1 PILeanManual.Api.PILean.Version}
+
+{include 1 PILeanManual.Api.PILean.Video}
+
+{include 1 PILeanManual.Api.PILean.Video.Animation}
+
+{include 1 PILeanManual.Api.PILean.Video.Mov}
+
+{include 1 PILeanManual.Api.PILean.Video.MovRead}
+
+{include 1 PILeanManual.Api.PILean.Video.QtRle}
+
+{include 1 PILeanManual.Api.PILean.Video.QtRleRead}

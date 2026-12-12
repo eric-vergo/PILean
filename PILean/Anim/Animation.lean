@@ -6,7 +6,6 @@ import PILean.Anim.Apng
 import PILean.Anim.Gif
 import PILean.Canvas
 import PILean.Exact
-import PILean.Video.Mov
 
 /-!
 # Animations
@@ -124,15 +123,6 @@ def toApng : Except Anim.AnimError ByteArray := a.frameSeq.toApng
 
 /-- The animation as a GIF (with Floyd–Steinberg dithering when `dither`). -/
 def toGif (dither : Bool := false) : Except Anim.AnimError ByteArray := a.frameSeq.toGif dither
-
-/-- The animation as a QuickTime movie (`.mov`) with exact frames: see `FrameSeq.toMov`. The
-frames are drawn and stored one at a time, so the frames are never all in memory. -/
-def toMov (codec : Video.Codec := .animation) (alpha : Bool := false)
-    (opts : Video.Options := {}) : Except Anim.AnimError ByteArray := do
-  let mut w ← Video.Writer.new a.width a.height codec alpha opts
-  for i in [0:a.frameCount] do
-    w ← w.push (a.image i) (1, max a.fps 1)
-  w.finish
 
 /-- The poster frame as a still SVG document. -/
 def posterSvg : String :=
