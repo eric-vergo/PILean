@@ -246,4 +246,17 @@ def bench : IO Unit := do
             ++ (if wr.keys.back? == some true then " (key);" else ";")
         IO.println line
 
+/-- Writes 200 frames of noise of 1920 × 1080 pixels as a QuickTime file to `out`, with the
+Animation codec or (`raw`) with no compression at 32 bits, and prints the size of the file. Run
+under `/usr/bin/time -l`, it shows the peak memory of the writer for a file of more than 1 GB. -/
+def memoryRun (raw : Bool) (out : System.FilePath) : IO Unit := do
+  let mut wr ← IO.ofExcept ((Writer.new 1920 1080 (if raw then .raw else .animation) raw).mapError
+    (IO.userError s!"{·}"))
+  for i in [0:200] do
+    let im ← IO.lazyPure fun _ => noise (i.toUInt32 + 1) 1920 1080 raw
+    wr ← IO.ofExcept ((wr.push im (1, 60)).mapError (IO.userError s!"{·}"))
+  let bytes ← IO.ofExcept (wr.finish.mapError (IO.userError s!"{·}"))
+  IO.FS.writeBinFile out bytes
+  IO.println s!"{bytes.size} bytes"
+
 end PILeanTest.VideoSamples

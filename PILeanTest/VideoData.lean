@@ -192,6 +192,11 @@ structure HandMov where
   edits : Array (Nat × Nat × Nat) := #[]
   /-- True if a composition-offset table is present. -/
   ctts : Bool := false
+  /-- True if the edit list has version 1 (64-bit durations and media times). -/
+  elst1 : Bool := false
+  /-- The time scale of the movie header, when it is not the time scale of the media. The
+  durations of the movie and the track headers are in this scale. -/
+  movieScale : Option Nat := none
 
 /-- The file: `free`, `wide`, `mdat` (three unused bytes before every chunk), then `moov`, whose
 atoms are not in the writer's order; a sound track with no tables comes before the video track;
@@ -207,6 +212,8 @@ def HandMov.build (m : HandMov) : ByteArray := Id.run do
       data := data ++ m.samples.getD k ByteArray.empty
       k := k + 1
   let total := m.runs.foldl (fun a r => a + r.1 * r.2) 0
+  let scale := m.movieScale.getD m.timescale
+  let shown := total * scale / max 1 m.timescale
   let entry := atom m.fmt (cat [zeros 6, u16 1, u16 0, u16 0, "hand".toUTF8, u32 0, u32 1024,
     u16 m.w, u16 m.h, u32 0x480000, u32 0x480000, u32 0, u16 1, ⟨#[4]⟩, "test".toUTF8,
     zeros 27, u16 m.depth, u16 0xFFFF, zeros 4])
@@ -241,13 +248,14 @@ def HandMov.build (m : HandMov) : ByteArray := Id.run do
     else atom "mdhd" (cat [u32 0, u32 7, u32 7, u32 m.timescale, u32 total, u32 0])
   let mdia := atom "mdia" (cat [hdlr "mhlr" "vide", minf, mdhd])
   let matrix := cat [u32 0x10000, zeros 12, u32 0x10000, zeros 12, u32 0x40000000]
-  let tkhd := atom "tkhd" (cat [u32 0xF, u32 7, u32 7, u32 2, u32 0, u32 total, zeros 8,
+  let tkhd := atom "tkhd" (cat [u32 0xF, u32 7, u32 7, u32 2, u32 0, u32 shown, zeros 8,
     zeros 8, matrix, u32 (m.w <<< 16), u32 (m.h <<< 16)])
   let edts := if m.edits.isEmpty then ByteArray.empty else
-    atom "edts" (atom "elst" (cat ([u32 0, u32 m.edits.size] ++
-      m.edits.toList.map fun (d, t, r) => cat [u32 d, u32 t, u32 r])))
+    atom "edts" (atom "elst" (cat ([u32 (if m.elst1 then 0x01000000 else 0), u32 m.edits.size] ++
+      m.edits.toList.map fun (d, t, r) =>
+        if m.elst1 then cat [u64 d, u64 t, u32 r] else cat [u32 d, u32 t, u32 r])))
   let sound := atom "trak" (atom "mdia" (hdlr "mhlr" "soun"))
-  let mvhd := atom "mvhd" (cat [u32 0, u32 7, u32 7, u32 m.timescale, u32 total,
+  let mvhd := atom "mvhd" (cat [u32 0, u32 7, u32 7, u32 scale, u32 shown,
     u32 0x10000, u16 0x100, zeros 10, matrix, zeros 24, u32 3])
   let moov := atom "moov" (cat [atom "udta" (zeros 4), sound,
     atom "trak" (cat [mdia, edts, tkhd]), mvhd])

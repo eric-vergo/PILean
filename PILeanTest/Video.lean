@@ -423,6 +423,61 @@ def handChecks (_ : Unit) : Array (String × Bool) :=
       (let long := handSamples.set! 0 (sized [0, 0, 1, 0xFD, 1, 2, 3, 0xFF, 0])
        !isOk (readMov { one with w := 2, samples := long }.build)))]
 
+/-- A file built by hand of `n` frames of `w × h` pixels, each a sample of 7 bytes of the
+Animation codec that changes nothing. -/
+def stillMov (w h n : Nat) : ByteArray :=
+  ({ w, h, samples := Array.replicate n (sized [0, 0, 0]), perChunk := #[n], runs := #[(n, 1)],
+     uniform := true } : HandMov).build
+
+/-- The checks of samples with no compression, of edit lists, and of the limits. -/
+def limitChecks (_ : Unit) : Array (String × Bool) :=
+  let refused := fun (r : Except AnimError ByteArray) =>
+    match r with | .error (.invalidInput _) => true | _ => false
+  let one : HandMov :=
+    { w := 1, h := 1, samples := handSamples, perChunk := #[3], runs := #[(3, 5)] }
+  let ok := fun (m : HandMov) => isOk (readMov m.build)
+  let whole : Nat := 0x10000
+  #[("mov raw: samples with no compression have 32 bits also without alpha",
+      (infoOf (movOf movingSquare .raw false)).map (·.depth) == some 32 &&
+      roundTrip movingSquare .raw false && roundTrip longDots .raw false),
+    ("mov raw: a width that is not a multiple of 8 is refused; 8, 40 and 48 are written",
+      refused (oddNoise.toMov .raw true) && refused (onePixel.toMov .raw false) &&
+      refused (row.toMov .raw true) && !isOk (Writer.new 7 5 .raw) &&
+      !isOk (Writer.new 12 8 .raw true) && isOk (Writer.new 8 5 .raw) &&
+      roundTrip growingBar .raw true && roundTrip movingSquare .raw true &&
+      roundTrip longDots .raw true),
+    ("mov raw: the Animation codec and PNG samples take every width",
+      isOk (Writer.new 7 5) && isOk (Writer.new 7 5 .png)),
+    ("mov reader: an edit list must play the whole media: one tick less or more is refused",
+      ok { one with edits := #[(15, 0, whole)] } && !ok { one with edits := #[(14, 0, whole)] } &&
+      !ok { one with edits := #[(5, 0, whole)] } && !ok { one with edits := #[(16, 0, whole)] } &&
+      !ok { one with edits := #[(0, 0, whole)] }),
+    ("mov reader: the duration of an edit is in the time scale of the movie",
+      ok { one with movieScale := some 600, edits := #[(300, 0, whole)] } &&
+      !ok { one with movieScale := some 600, edits := #[(15, 0, whole)] } &&
+      !ok { one with movieScale := some 600, edits := #[(100, 0, whole)] } &&
+      ok { one with movieScale := some 7, edits := #[(3, 0, whole)] } &&
+      ok { one with movieScale := some 7, edits := #[(4, 0, whole)] } &&
+      !ok { one with movieScale := some 7, edits := #[(2, 0, whole)] }),
+    ("mov reader: an edit list of version 1 is read: the whole media, a part, another start",
+      ok { one with elst1 := true, edits := #[(15, 0, whole)] } &&
+      !ok { one with elst1 := true, edits := #[(5, 0, whole)] } &&
+      !ok { one with elst1 := true, edits := #[(15, 3, whole)] } &&
+      !ok { one with elst1 := true, edits := #[(15, 0, 2 * whole)] } &&
+      !ok { one with elst1 := true, edits := #[(2 ^ 32 + 15, 0, whole)] }),
+    ("mov reader: the default limits read 40 frames of 1920 x 1080 pixels",
+      match readMov (stillMov 1920 1080 40) with
+      | .ok s => s.frames.size == 40 && s.width == 1920
+      | .error _ => false),
+    ("mov: the writer takes 65535 frames and refuses one more; the reader reads them",
+      let im := Image.new .rgba 1 1
+      let full := (Writer.new 1 1).bind fun w0 =>
+        (List.range 65535).foldlM (fun w _ => w.push im (1, 30)) w0
+      match full with
+      | .ok w => !isOk (w.push im (1, 30)) &&
+          ((w.finish.toOption.bind infoOf).map (·.sizes.size)) == some 65535
+      | .error _ => false)]
+
 /-- A copy of `b` with the 32-bit number at `pos` replaced. -/
 def poke32 (b : ByteArray) (pos v : Nat) : ByteArray :=
   b.extract 0 pos ++ u32 v ++ b.extract (pos + 4) b.size
@@ -556,7 +611,8 @@ def galleryChecks (_ : Unit) : Array (String × Bool) := Id.run do
 def groups : Array (String × (Unit → Array (String × Bool))) :=
   #[("codec", rleChecks), ("round trips", roundTripChecks),
     ("time", timeChecks), ("atom tree", structureChecks),
-    ("files built by hand", handChecks), ("refusals", rejectionChecks),
+    ("files built by hand", handChecks), ("raw, edit lists and limits", limitChecks),
+    ("refusals", rejectionChecks),
     ("mutations", mutationChecks), ("digests", digestChecks),
     ("gallery", galleryChecks)]
 

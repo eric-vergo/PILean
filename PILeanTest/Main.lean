@@ -150,6 +150,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--video-out", dir, raw] => VideoSamples.writeSamples dir (some raw); return 0
   | "--video-out" :: _ => IO.eprintln "usage: --video-out DIR [RAWDIR]"; return 1
   | ["--video-bench"] => VideoSamples.bench; return 0
+  | ["--video-memory", "raw", out] => VideoSamples.memoryRun true out; return 0
+  | ["--video-memory", "animation", out] => VideoSamples.memoryRun false out; return 0
   | ["--video-raw", file, out] =>
     match PILean.Video.readMov (← IO.FS.readBinFile file) with
     | .ok q =>
