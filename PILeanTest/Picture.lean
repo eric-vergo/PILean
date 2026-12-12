@@ -143,6 +143,49 @@ def deepPicture (n : Nat) : Picture Rat :=
 
 /-! ### The checks -/
 
+/-- The ids of the floating parts of the elements `es` as a picture over the rationals. -/
+def floatingIds (es : List (Elem Rat)) : List String :=
+  (({ elems := es } : Picture Rat).inexact).map (·.1)
+
+/-- The checks that came from the review of the picture core: each failed before its fix. -/
+def reviewChecks : Array (String × Bool) :=
+  #[("review: a clip path with a coordinate that the field does not hold is a floating part",
+      reasonsOf [segment p(0, 0) p(1, 1) |>.clip (Path.start p(0, 0)
+        |>.lineTo (.polar p(0, 0) 1 (deg 30)) |>.lineTo p(0, 1) |>.close)] == [[.turn]]),
+    ("review: a named coordinate that is floating, and a box that fits around it, are floating",
+      floatingIds [coord "X" (.polar p(0, 0) 1 (deg 30)), coord "Y" p(0, 0),
+        fit "box" ["X", "Y"]] == ["box", "X"]),
+    ("review: an arc whose end the field does not hold is a floating part",
+      reasonsOf [draw (Path.start p(1, 0) |>.arcBy p(0, 0) (deg 30) |>.lineTo p(0, 0) |>.close),
+        draw (Path.start p(1, 0) |>.arcTo p(0, 0) p(1, 1) |>.lineTo p(0, 0)),
+        draw (Path.start p(1, 0) |>.outInTo p(2, 2) (deg 30) (deg 200)),
+        draw (Path.start p(1, 0) |>.arcBy p(0, 0) (deg 90) |>.arcTo p(0, 0) p(-2, 0))] ==
+        [[.turn], [.root], [.turn, .root]]),
+    ("review: a small picture of the picture is resolved: its problems and floating parts count",
+      let pic : Picture Rat :=
+        { pics := [("tile", { body := [segment p(0, 0) "nowhere" |>.rotate (deg 31)] })],
+          elems := [rect p(0, 0) p(1, 1) |>.pattern (.tile "tile")] }
+      pic.problems == [.unknownName "tile/#0.#0" "nowhere"] &&
+        pic.inexact.map (·.1) == ["tile/#0.#0"]),
+    ("review: a scope placed at a point of a curved border is floating, with its reason",
+      reasonsOf [state "A" "a", scope [segment p(0, 0) p(1, 0)]
+        |>.placedAt (anchor "A" .northEast)] == [[.derived]] &&
+        problemsOf [state "A" "a", scope [segment p(0, 0) p(1, 0)]
+          |>.placedAt (anchor "A" .northEast)] == []),
+    ("review: what is computed from a border cut is floating; the cut as an end of an edge is not",
+      floatingIds [state "A" "a", node "B" "b" |>.pos p(3, 1),
+        node "M" "m" |>.pos (.between (.border "A" "B") (.border "B" "A") (1 / 3)),
+        coord "Q" (.move (.polar (anchor "A" (.angle (deg 30))) 2 (deg 90)) (1, 0)),
+        circle "Q" "M", fit "F" ["M", "Q"], node "Z" "z" |>.beside "F" .right 5,
+        coord "foot" (.foot "Q" "A" "B"), dot "foot", arrow "A" "B", loop "A"] ==
+        ["M", "#4", "F", "Z", "#8", "Q", "foot"]),
+    ("review: a node whose place is left to the renderer keeps the anchor that is placed",
+      (({ elems := [state "A" "a", node "B" "b" |>.beside "A" .aboveRight 10] }
+        : Picture Rat).plan.mark? "B").map (fun mk => match mk.shape with
+          | .node (.deferred why c _) _ _ _ a => (why, c, a) == (Reason.derived,
+              Coord.shift (.anchor "A" .northEast) (10, 10), Anchor.southWest)
+          | _ => false) == some true)]
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   let p : QPoint := (0, 0)
@@ -151,6 +194,7 @@ def checks : Array (String × Bool) :=
   let unit : Path (Coord Rat) := Path.disk (0, 0) 1
   let unit2 : Path (Coord (Exact.QSqrt 2)) := Path.disk (⟨0, 0⟩, ⟨0, 0⟩) ⟨1, 0⟩
   let image : Pixels := ⟨1, 1, ⟨#[0, 0, 0, 255]⟩⟩
+  reviewChecks ++
   (samples.map fun (name, pic) =>
     (s!"picture: {name} resolves without a problem or a floating part, and its marks have its ids",
       pic.problems.isEmpty && pic.inexact.isEmpty && (pic.marks stub).map (·.id) == pic.ids &&
@@ -360,7 +404,7 @@ def checks : Array (String × Bool) :=
     ("picture: the modifiers of styles, nodes, paths and scopes apply without a problem",
       let all : List (Elem Rat) :=
         [ node "A" "A" |>.shape (.rounded 2) |>.innerSep 4 |>.outerSep 1 |>.minSize 20 10
-            |>.textSize 9 |>.textInk .faint |>.textWidth 60 .center |>.transformShape
+            |>.textSize 9 |>.textInk .faint |>.textWidth 60 .center
             |>.part "x" { stroke := some (.accent 2) } |>.pin "note" .below |>.shadow,
           node "B" "B" |>.shape (.diamond 2) |>.aboveOf "A" |>.leftOf "A" 3,
           polygon [p, q, r] |>.tint |>.pattern (.bricks) |>.shade (.ball .ink) |>.evenOdd

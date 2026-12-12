@@ -31,7 +31,7 @@ a Lean function that gives an element. A repetition is `List.map`.
   `opacity`, `fillOpacity`, `shadow`, `tips`, `shorten`, `trim`, `decorate`, `onLayer`, `evenOdd`.
 * Nodes: `Elem.shape`, `pos`, `rightOf`, `leftOf`, `aboveOf`, `belowOf`, `beside`, `label`, `pin`,
   `initial`, `accepting`, `innerSep`, `outerSep`, `minSize`, `textSize`, `textInk`, `textWidth`,
-  `transformShape`, `part`.
+  `part`.
 * Paths: `Elem.label`, `mirror`, `bend`.
 * Scopes: `Elem.named`, `xform`, `shift`, `rotate`, `scale`, `scaleXY`, `reflect`, `matrix`,
   `placedAt`, `restyle`, `clip`, `clipOut`, `groupOpacity`, `illustration`.
@@ -291,9 +291,6 @@ def textSize (e : Elem K) (size : Rat) : Elem K := e.style { textSize := some si
 
 /-- The element with text in the ink `i`. -/
 def textInk (e : Elem K) (i : Ink) : Elem K := e.style { textInk := some i }
-
-/-- The node scaled and turned with its scope. -/
-def transformShape (e : Elem K) : Elem K := e.style { transformShape := some true }
 
 /-- The node with the least width `w` and the least height `h`. -/
 def minSize (e : Elem K) (w h : Rat) : Elem K := e.style { minSize := some (w, h) }

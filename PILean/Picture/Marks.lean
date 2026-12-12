@@ -173,26 +173,6 @@ end
 
 /-! ### Floating parts -/
 
-/-- The list without the elements that come again. -/
-def dedup {α : Type} [BEq α] : List α → List α → List α
-  | [], acc => acc.reverse
-  | x :: xs, acc => dedup xs (if acc.contains x then acc else x :: acc)
-
-/-- The reason `raster` for a raster image: no theorem speaks about what it shows. -/
-def Mark.ShapeOf.rasterReason {P B K : Type} : Mark.ShapeOf P B K → List Reason
-  | .raster .. => [.raster]
-  | _ => []
-
-/-- The reasons that a mark is floating: its declared reason, floating numbers, a transformation
-of its scopes that the field does not hold, a raster, and each location left to the renderer for
-a reason that is not a convention of drawing. -/
-def MarkOf.inexact {P B K : Type} [Scalar K] (mk : MarkOf P B K) : List Reason :=
-  (mk.illustration.map Reason.declared).toList ++
-  (if Scalar.floating K then [.floating] else []) ++
-  ((mk.frameWhy.filter fun w => !w.conventional).toList) ++
-  mk.shape.rasterReason ++
-  mk.shape.locs.flatMap LocOf.inexact
-
 /-! ### Finding and changing one element -/
 
 mutual
@@ -261,13 +241,11 @@ layer. -/
 def drawOrder [Scalar K] (pic : Picture K) (m : Measure) : List (Mark K) :=
   (pic.marks m).mergeSort fun a b => a.layer.rank ≤ b.layer.rank
 
-/-- The floating parts of the picture: each mark that has a reason, with its reasons. A picture
-with none is exact. It does not depend on a measure. -/
-def inexact [Scalar K] (pic : Picture K) : List (String × List Reason) :=
-  pic.plan.marks.filterMap fun mk =>
-    match mk.inexact with
-    | [] => none
-    | rs => some (mk.id, dedup rs [])
+/-- The floating parts of the picture: each mark, each clip of a scope, each named coordinate and
+each part of a small picture that has a reason that is not a convention of drawing, with its
+reasons. A picture with none is exact. It does not depend on a measure. A picture with a problem
+(`Picture.problems`) has no standing whatever this list is. -/
+def inexact [Scalar K] (pic : Picture K) : List (String × List Reason) := pic.plan.inexact
 
 /-- The map from world coordinates to the page (in points, `y` down, the origin at the top left
 of the view), when the picture gives its view: it is exact in the field. The scale is the unit of

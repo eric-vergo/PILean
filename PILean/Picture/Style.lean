@@ -545,8 +545,6 @@ structure StyleDelta where
   outerSep : Option Rat := none
   /-- The least width and height of a node. -/
   minSize : Option (Rat × Rat) := none
-  /-- True if a node is scaled and turned with its scope. -/
-  transformShape : Option Bool := none
   /-- The size of text. -/
   textSize : Option Rat := none
   /-- The ink of text. -/
@@ -588,7 +586,6 @@ def over (d base : StyleDelta) : StyleDelta where
   innerSep := d.innerSep.or base.innerSep
   outerSep := d.outerSep.or base.outerSep
   minSize := d.minSize.or base.minSize
-  transformShape := d.transformShape.or base.transformShape
   textSize := d.textSize.or base.textSize
   textInk := d.textInk.or base.textInk
   textWidth := d.textWidth.or base.textWidth

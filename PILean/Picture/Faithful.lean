@@ -144,6 +144,18 @@ omit [Scalar K] in
   · dsimp only
     split <;> rfl
 
+omit [Scalar K] in
+/-- A note does not change the marks. -/
+@[simp] theorem St.note_marks (st : St K) (id : String) (rs : List Reason) :
+    (st.note id rs).marks = st.marks := by
+  cases rs <;> rfl
+
+omit [Scalar K] in
+/-- A note does not change the names. -/
+@[simp] theorem St.note_names (st : St K) (id : String) (rs : List Reason) :
+    (st.note id rs).names = st.names := by
+  cases rs <;> rfl
+
 /-- The group of a scope does not change the marks. -/
 @[simp] theorem St.addGroup_marks (st : St K) (inner : Ctx K) (s : Scope K) (id : String) :
     (st.addGroup inner s id).marks = st.marks := by
@@ -159,8 +171,8 @@ omit [Scalar K] in
 omit [Scalar K] in
 /-- A mark has the id that it is made with. -/
 @[simp] theorem Ctx.mark_id (ctx : Ctx K) (id : String) (shape : Mark.ShapeOf (SPos K) BoxRef K)
-    (d : StyleDelta) (parts : List (String × StyleDelta)) :
-    (ctx.mark id shape d parts).id = id := rfl
+    (d : StyleDelta) (parts : List (String × StyleDelta)) (why : List Reason) :
+    (ctx.mark id shape d parts why).id = id := rfl
 
 omit [Scalar K] in
 /-- The ids of the marks of labels are the ids of the labels. -/
@@ -182,7 +194,8 @@ theorem St.addLeaf_ids (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St K
   | .node .., st => by
     simp only [St.addLeaf, Leaf.idsRev, St.name_marks, St.report_marks, Ctx.labelMarks_ids,
       List.map_cons, Ctx.mark_id]
-  | .coord .., st => by simp only [St.addLeaf, Leaf.idsRev, St.name_marks, St.report_marks]
+  | .coord .., st => by
+    simp only [St.addLeaf, Leaf.idsRev, St.name_marks, St.report_marks, St.note_marks]
   | .fit .., st => by
     simp only [St.addLeaf, Leaf.idsRev, St.name_marks, St.report_marks, List.map_cons,
       Ctx.mark_id]
@@ -241,7 +254,8 @@ variable {K : Type} [Scalar K]
 
 /-- The ids of the marks of the plan are the ids of the picture, in order. -/
 theorem plan_marks_ids (pic : Picture K) : pic.plan.marks.map (·.id) = pic.ids := by
-  simp only [Picture.plan, Picture.ids, List.map_reverse]
+  show (Elem.resolveListInto pic.rootCtx 0 pic.elems {}).marks.reverse.map (·.id) = _
+  simp only [Picture.ids, List.map_reverse]
   rw [Elem.resolveListInto_ids]
   rfl
 
@@ -324,21 +338,39 @@ theorem MarkOf.inexact_map (f : P → Q) (g : B → C) (mk : MarkOf P B K) :
     exact LocOf.inexact_map f l
   have hr : (mk.shape.map f g).rasterReason = mk.shape.rasterReason := by
     cases mk.shape <;> rfl
-  show _ ++ (mk.shape.map f g).rasterReason ++ (mk.shape.map f g).locs.flatMap LocOf.inexact = _
+  show _ ++ (mk.shape.map f g).rasterReason ++ mk.why ++
+    (mk.shape.map f g).locs.flatMap LocOf.inexact = _
   rw [hl, hr]
   rfl
 
+omit [Scalar K] in
+/-- A location with no reason to be floating is exact, or left to the renderer by a convention of
+drawing. -/
+theorem LocOf.sound {l : LocOf P K} (h : l.inexact = []) :
+    ∀ w, l.why? = some w → w.conventional = true := by
+  intro w hw
+  cases l with
+  | exact p => cases hw
+  | deferred why c fr =>
+    cases hw
+    simp only [LocOf.inexact] at h
+    cases hc : w.conventional with
+    | true => rfl
+    | false => simp [hc] at h
+
 /-- A mark with no reason to be floating is not declared an illustration, is not of floating
-numbers, has a transformation that the field holds, and has each location exact or left to the
-renderer by a convention of drawing. -/
+numbers, has a transformation that the field holds, is not a raster, has no reason of its own
+(no arc that the field does not hold, no fitted element that is floating), and has each location
+exact or left to the renderer by a convention of drawing. -/
 theorem MarkOf.sound {mk : MarkOf P B K} (h : mk.inexact = []) :
     mk.illustration = none ∧ Scalar.floating K = false ∧
       (∀ w, mk.frameWhy = some w → w.conventional = true) ∧
+      mk.shape.rasterReason = [] ∧ mk.why = [] ∧
       ∀ l ∈ mk.shape.locs, ∀ w, l.why? = some w → w.conventional = true := by
   unfold MarkOf.inexact at h
   simp only [List.append_eq_nil_iff, List.flatMap_eq_nil_iff] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, -⟩, h5⟩ := h
-  refine ⟨?_, ?_, ?_, ?_⟩
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h6⟩, h5⟩ := h
+  refine ⟨?_, ?_, ?_, h4, h6, fun l hl => LocOf.sound (h5 l hl)⟩
   · cases hi : mk.illustration with
     | none => rfl
     | some s => rw [hi] at h1; cases h1
@@ -350,16 +382,47 @@ theorem MarkOf.sound {mk : MarkOf P B K} (h : mk.inexact = []) :
     cases hc : w.conventional with
     | true => rfl
     | false => simp [Option.filter, hc] at h3
-  · intro l hl w hw
-    have := h5 l hl
-    cases l with
-    | exact p => cases hw
-    | deferred why c fr =>
-      cases hw
-      simp only [LocOf.inexact] at this
-      cases hc : w.conventional with
-      | true => rfl
-      | false => simp [hc] at this
+
+omit [Scalar K] in
+/-- A group with no reason to be floating has no reason of its own, and each location of its clip
+path is exact or left to the renderer by a convention of drawing. -/
+theorem GroupOf.sound {g : GroupOf P K} (h : g.inexact = []) :
+    g.why = [] ∧ ∀ p, g.clip = some p → ∀ l ∈ p.coords, ∀ w, l.why? = some w →
+      w.conventional = true := by
+  unfold GroupOf.inexact at h
+  simp only [List.append_eq_nil_iff] at h
+  refine ⟨h.1, fun p hp l hl => LocOf.sound ?_⟩
+  have h2 := h.2
+  rw [hp] at h2
+  simp only [Option.map_some, Option.getD_some, List.flatMap_eq_nil_iff] at h2
+  exact h2 l hl
+
+/-- A resolved picture has no floating part exactly when no mark, no group and no note of it has
+a reason. -/
+theorem ResolvedOf.inexact_eq_nil_iff (r : ResolvedOf P B K) :
+    r.inexact = [] ↔ (∀ mk ∈ r.marks, mk.inexact = []) ∧ (∀ g ∈ r.groups, g.inexact = []) ∧
+      ∀ n ∈ r.notes, n.2 = [] := by
+  simp only [ResolvedOf.inexact, List.append_eq_nil_iff, List.filterMap_eq_nil_iff]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3⟩
+    refine ⟨fun mk hm => ?_, fun g hg => ?_, fun n hn => ?_⟩
+    · have := h1 mk hm
+      cases hx : mk.inexact with
+      | nil => rfl
+      | cons r rs => rw [hx] at this; cases this
+    · have := h2 g hg
+      cases hx : g.inexact with
+      | nil => rfl
+      | cons r rs => rw [hx] at this; cases this
+    · have := h3 n hn
+      cases hx : n.2 with
+      | nil => rfl
+      | cons r rs => rw [hx] at this; cases this
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨⟨fun mk hm => ?_, fun g hg => ?_⟩, fun n hn => ?_⟩
+    · rw [h1 mk hm]
+    · rw [h2 g hg]
+    · rw [h3 n hn]
 
 end Floating
 
@@ -398,33 +461,48 @@ theorem center?_of_plan {pic : Picture K} {id : String} {w : K × K}
   rw [center?_resolve, h]
   simp only [Option.map_some, LocOf.map_exact, SPos.apply, Page.eval_zero]
 
-/-- A picture has no floating part exactly when no mark of its plan has a reason to be
-floating. -/
+/-- A picture has no floating part exactly when no mark, no group (a scope with a clip) and no
+note (a named coordinate, a part of a small picture) of its plan has a reason to be floating. -/
 theorem inexact_eq_nil_iff (pic : Picture K) :
-    pic.inexact = [] ↔ ∀ mk ∈ pic.plan.marks, mk.inexact = [] := by
-  simp only [Picture.inexact, List.filterMap_eq_nil_iff]
-  constructor
-  · intro h mk hm
-    have := h mk hm
-    cases hx : mk.inexact with
-    | nil => rfl
-    | cons r rs => rw [hx] at this; cases this
-  · intro h mk hm
-    rw [h mk hm]
+    pic.inexact = [] ↔ (∀ mk ∈ pic.plan.marks, mk.inexact = []) ∧
+      (∀ g ∈ pic.plan.groups, g.inexact = []) ∧ ∀ n ∈ pic.plan.notes, n.2 = [] :=
+  ResolvedOf.inexact_eq_nil_iff pic.plan
 
-/-- A picture with no floating part has, for every measure, only marks that are not declared
-illustrations, whose transformations the field holds, and whose locations are exact or left to
-the renderer by a convention of drawing; and its numbers are not floating. -/
+/-- A picture with no floating part has, for every measure: only marks that are not declared
+illustrations, not rasters, with transformations that the field holds, with no arc that the field
+does not hold and no fitted element that is floating, and whose locations are exact or left to
+the renderer by a convention of drawing; only clip paths of the same kind; no named coordinate
+that is floating; no floating part in a small picture; and numbers that are not floating. -/
 theorem inexact_sound {pic : Picture K} (h : pic.inexact = []) (m : Measure) :
-    ∀ mk ∈ pic.marks m, mk.illustration = none ∧ Scalar.floating K = false ∧
+    (∀ mk ∈ pic.marks m, mk.illustration = none ∧ Scalar.floating K = false ∧
       (∀ w, mk.frameWhy = some w → w.conventional = true) ∧
-      ∀ l ∈ mk.shape.locs, ∀ w, l.why? = some w → w.conventional = true := by
-  intro mk hm
-  simp only [Picture.marks, Picture.resolve, Plan.apply, ResolvedOf.map, List.mem_map] at hm
-  obtain ⟨pm, hpm, rfl⟩ := hm
-  apply MarkOf.sound
-  rw [MarkOf.inexact_map]
-  exact (inexact_eq_nil_iff pic).mp h pm hpm
+      mk.shape.rasterReason = [] ∧ mk.why = [] ∧
+      ∀ l ∈ mk.shape.locs, ∀ w, l.why? = some w → w.conventional = true) ∧
+    (∀ g ∈ (pic.resolve m).groups, g.why = [] ∧ ∀ p, g.clip = some p → ∀ l ∈ p.coords,
+      ∀ w, l.why? = some w → w.conventional = true) ∧
+    ∀ n ∈ (pic.resolve m).notes, n.2 = [] := by
+  obtain ⟨h1, h2, h3⟩ := (inexact_eq_nil_iff pic).mp h
+  refine ⟨fun mk hm => ?_, fun g hg => ?_, h3⟩
+  · simp only [Picture.marks, Picture.resolve, Plan.apply, ResolvedOf.map, List.mem_map] at hm
+    obtain ⟨pm, hpm, rfl⟩ := hm
+    apply MarkOf.sound
+    rw [MarkOf.inexact_map]
+    exact h1 pm hpm
+  · simp only [Picture.resolve, Plan.apply, ResolvedOf.map, List.mem_map] at hg
+    obtain ⟨pg, hpg, rfl⟩ := hg
+    have hs := GroupOf.sound (h2 pg hpg)
+    refine ⟨hs.1, fun p hp l hl w hw => ?_⟩
+    cases hc : pg.clip with
+    | none => rw [hc] at hp; cases hp
+    | some q =>
+      rw [hc] at hp
+      simp only [Option.map_some, Option.some.injEq] at hp
+      subst hp
+      rw [Path.coords_map, List.mem_map] at hl
+      obtain ⟨l0, hl0, rfl⟩ := hl
+      cases l0 with
+      | exact p => cases hw
+      | deferred why c fr => exact hs.2 q hc _ hl0 w hw
 
 /-- The drawing order is the marks in another order. -/
 theorem drawOrder_perm (pic : Picture K) (m : Measure) :
@@ -472,7 +550,7 @@ theorem Coord.eval_shift (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = no
     (d : Rat × Rat) {p : SPos K} (hc : c.eval tbl ctx = .exact p) :
     (Coord.shift c d).eval tbl ctx = .exact { p with page := p.page + Page.ofPts d } := by
   simp only [Coord.eval, h] at hc ⊢
-  simp only [Coord.run, Ctx.lift1, hc]
+  simp only [Coord.run, hc]
 
 /-- The center of a node, as a coordinate outside every named scope, resolves to the center that
 the names give. -/
@@ -535,7 +613,9 @@ theorem St.addLeaf_find? (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St
     {v : PEntry K}, st.names.find? k = some v → (st.addLeaf ctx id l).names.find? k = some v
   | .path .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
   | .node .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
-  | .coord .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
+  | .coord .., st, _, _, h => by
+    simp only [St.addLeaf]
+    exact St.name_find? _ _ _ _ _ (by rw [St.report_names, St.note_names]; exact h)
   | .fit .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
   | .annot .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
   | .raster .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
@@ -618,7 +698,7 @@ theorem center?_coord_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K
   have h1 : (pic.planUpTo (n + 1)).names.find? (keyOf name) = some (.coord (.exact ⟨p, 0⟩)) := by
     rw [planUpTo_succ pic n he]
     simp only [coord, Elem.resolveInto, St.addLeaf]
-    exact St.name_find?_self _ _ _ _ _ rfl hv hn
+    exact St.name_find?_self _ _ _ _ _ rfl hv (by rw [St.report_names, St.note_names]; exact hn)
   simp only [ResolvedOf.center?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
 
 /-- A node whose center is placed at a coordinate, outside every scope, has its center at the
