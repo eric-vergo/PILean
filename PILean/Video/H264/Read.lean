@@ -43,7 +43,7 @@ standard: the High 4:4:4 Predictive profile with `qpprime_y_zero_transform_bypas
 
 ## References
 
-* ITU-T H.264 (08/2021): 7.3 and 7.4 (syntax and semantics), 6.4 (neighbours), 8.3 (intra
+* ITU-T H.264 (08/2021): 7.3 and 7.4 (syntax and semantics), 6.4 (neighbors), 8.3 (intra
   prediction), 8.4.1 (motion vectors), 8.4.2.2 (sample interpolation, whole samples only), 8.5
   (residuals with the transform bypass), 9.1 and 9.2 (Exp-Golomb codes and CAVLC).
 -/
@@ -214,7 +214,7 @@ def readSps : ReadM Sps := do
     throw (.unsupported s!"the profile {profile}: only 4:4:4 streams")
   let chroma ← readUeTo 3 "chroma_format_idc"
   if chroma != 3 then throw (.unsupported s!"chroma_format_idc {chroma}: only 4:4:4")
-  if ← readFlag then throw (.unsupported "separate colour planes")
+  if ← readFlag then throw (.unsupported "separate color planes")
   let depthY ← readUeTo 6 "bit_depth_luma_minus8"
   let depthC ← readUeTo 6 "bit_depth_chroma_minus8"
   if depthY != 0 || depthC != 0 then throw (.unsupported "a bit depth above 8")
@@ -526,17 +526,17 @@ def bypassSum (r : Array Int) (n : Nat) (horizontal : Bool) : Array Int := Id.ru
       else r := r.set! (i * n + j) (r[i * n + j]! + r[(i - 1) * n + j]!)
   return r
 
-/-- Availability of the neighbouring macroblocks of the macroblock at `addr` (6.4.10.1 with one
+/-- Availability of the neighboring macroblocks of the macroblock at `addr` (6.4.10.1 with one
 slice): A to the left, B above, C above to the right, D above to the left. -/
-def neighbours (mbw addr : Nat) : Bool × Bool × Bool × Bool :=
+def neighbors (mbw addr : Nat) : Bool × Bool × Bool × Bool :=
   let (x, y) := (addr % mbw, addr / mbw)
   (x > 0, y > 0, y > 0 && x + 1 < mbw, x > 0 && y > 0)
 
-/-- The neighbouring sample `(xN, yN)` of the macroblock at `addr`, relative to its top-left
+/-- The neighboring sample `(xN, yN)` of the macroblock at `addr`, relative to its top-left
 sample, or none if it is not available (6.4.12): outside the picture, in a macroblock to the
 right on or below the current line (not yet decoded), or in a 4 × 4 block of this macroblock
 that comes at or after `blk`. -/
-def neighbourSample (f : Frame) (mbw addr blk : Nat) (c : Nat) (xN yN : Int) : Option Int :=
+def neighborSample (f : Frame) (mbw addr blk : Nat) (c : Nat) (xN yN : Int) : Option Int :=
   let (mx, my) := (addr % mbw, addr / mbw)
   let (px, py) := ((16 * mx : Int) + xN, (16 * my : Int) + yN)
   if px < 0 || py < 0 || px ≥ f.width || py ≥ f.height then none
@@ -549,7 +549,7 @@ def neighbourSample (f : Frame) (mbw addr blk : Nat) (c : Nat) (xN yN : Int) : O
 line, from the decoded samples of `f`; an error if a sample that the mode needs is missing. -/
 def predict4 (f : Frame) (mbw addr blk c mode : Nat) : Except AnimError (Array Int) := do
   let (bx, by_) := blockPos blk
-  let n := fun (x y : Int) => neighbourSample f mbw addr blk c ((bx : Int) + x) ((by_ : Int) + y)
+  let n := fun (x y : Int) => neighborSample f mbw addr blk c ((bx : Int) + x) ((by_ : Int) + y)
   -- p[x, −1] for x = 0..7, with p[3, −1] for x = 4..7 when those are missing (8.3.1.2).
   let above0 := (List.range 8).map fun (x : Nat) => n x (-1)
   let above := if above0[4]!.isNone && above0[3]!.isSome then
@@ -560,7 +560,7 @@ def predict4 (f : Frame) (mbw addr blk c mode : Nat) : Except AnimError (Array I
     if y < 0 then (if x < 0 then corner else above[x.toNat]!) else left[y.toNat]!
   let need := fun (x y : Int) => match P x y with
     | some v => (pure v : Except AnimError Int)
-    | none => throw (.malformed s!"Intra_4x4 mode {mode} without its neighbours")
+    | none => throw (.malformed s!"Intra_4x4 mode {mode} without its neighbors")
   let mut out : Array Int := Array.emptyWithCapacity 16
   for y in [0:4] do
     for x in [0:4] do
@@ -626,11 +626,11 @@ where
 /-- The prediction of `Intra_16x16` mode `mode` for plane `c` of the macroblock at `addr`
 (8.3.3), line by line; an error if a sample that the mode needs is missing. -/
 def predict16 (f : Frame) (mbw addr c mode : Nat) : Except AnimError (Array Int) := do
-  let n := fun (x y : Int) => neighbourSample f mbw addr 16 c x y
+  let n := fun (x y : Int) => neighborSample f mbw addr 16 c x y
   let top := (List.range 16).map fun (x : Nat) => n x (-1)
   let left := (List.range 16).map fun (y : Nat) => n (-1) y
   let corner := n (-1) (-1)
-  let missing : AnimError := .malformed s!"Intra_16x16 mode {mode} without its neighbours"
+  let missing : AnimError := .malformed s!"Intra_16x16 mode {mode} without its neighbors"
   let sum := fun (l : List (Option Int)) => l.foldl (fun a o => a + o.getD 0) 0
   let hasTop := top.all (·.isSome)
   let hasLeft := left.all (·.isSome)
@@ -708,8 +708,8 @@ def median3 (a b c : Int) : Int := a + b + c - min a (min b c) - max a (max b c)
 /-- The motion vector predictor of a 16 × 16 partition (8.4.1.3) and the vector of `P_Skip`
 (8.4.1.1) at `addr`, from the motion of the decoded macroblocks. -/
 def predictMotion (mo : Array Motion) (mbw addr : Nat) : (Int × Int) × (Int × Int) :=
-  let (hasA, hasB, hasC, hasD) := neighbours mbw addr
-  -- (available, refIdx, vector) of a neighbour.
+  let (hasA, hasB, hasC, hasD) := neighbors mbw addr
+  -- (available, refIdx, vector) of a neighbor.
   let info := fun (ok : Bool) (a : Nat) =>
     if !ok then (false, (-1 : Int), ((0 : Int), (0 : Int)))
     else
@@ -847,7 +847,7 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
         stats := { stats with intra16 := stats.intra16.modify s.mode16 (· + 1) }
       | 1 =>
         let mut own : Array Nat := Array.replicate 16 2
-        let (hasA, hasB, _, _) := neighbours mbw addr
+        let (hasA, hasB, _, _) := neighbors mbw addr
         for blk in [0:16] do
           let (bx, by_) := blockPos blk
           -- The predicted mode (8.3.1.1) of the blocks that hold the samples to the left and

@@ -27,7 +27,7 @@ def flatFrame (w h step i : Nat) : Image :=
     else if 3 * h / 4 ≤ y && y < 3 * h / 4 + 3 && x < (i + 1) * w / 12 then ⟨90, 200, 120, 255⟩
     else ⟨24, 32, (48 + y * 64 / max 1 h).toUInt8, 255⟩
 
-/-- A frame of a gradient clip: smooth ramps of the three colours that shift each frame. -/
+/-- A frame of a gradient clip: smooth ramps of the three colors that shift each frame. -/
 def gradientFrame (w h i : Nat) : Image :=
   gen w h fun x y =>
     ⟨((x * 255) / max 1 w + 3 * i).toUInt8, ((y * 255) / max 1 h).toUInt8,
@@ -45,7 +45,7 @@ def noiseClip (w h n : Nat) (seed : Nat := 1) : FrameSeq :=
 def stillClip (w h : Nat) : FrameSeq :=
   clip w h 40 fun k => flatFrame w h 6 (k / 13)
 
-/-- A colour of noise at `(x, y)` from a seed, without a generator's state. -/
+/-- A color of noise at `(x, y)` from a seed, without a generator's state. -/
 def hashColor (x y seed : Nat) : Rgba :=
   let h := (x * 73856093 + y * 19349663 + seed * 83492791) % 4294967291
   ⟨(h % 251).toUInt8, (h / 251 % 241).toUInt8, (h / 60491 % 239).toUInt8, 255⟩
@@ -94,11 +94,11 @@ def playerClips : Array (String × FrameSeq) := #[
   ("flat 1280x720", clip 1280 720 4 (flatFrame 1280 720 8))]
 
 /-- Settings that allow one `Intra_16x16` mode only (no other type but `I_PCM` where the mode
-lacks its neighbours). -/
+lacks its neighbors). -/
 def onlyIntra16 (m : Nat) : Video.Mp4Options :=
   { keyInterval := 1, tools := { intra16 := [m], intra4 := [], pcm := false } }
 
-/-- Settings that allow one `Intra_4x4` mode only (DC where it lacks its neighbours). -/
+/-- Settings that allow one `Intra_4x4` mode only (DC where it lacks its neighbors). -/
 def onlyIntra4 (m : Nat) : Video.Mp4Options :=
   { keyInterval := 1, tools := { intra16 := [], intra4 := [m], pcm := false } }
 

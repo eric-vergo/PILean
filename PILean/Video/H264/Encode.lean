@@ -34,7 +34,7 @@ Entropy coding is CAVLC. Each picture is one slice.
   samples outside the block; the encoder's residual is that difference.
 * Mode choice: for each 4 × 4 block the mode with the least estimated cost; for the
   `Intra_16x16` modes the least estimated cost; motion vectors by a search on the luma plane from
-  candidates (zero, the predicted vector, the neighbours' vectors, the vector of the same
+  candidates (zero, the predicted vector, the neighbors' vectors, the vector of the same
   macroblock in the picture before) and a pattern search around the best. Among the best of each
   type, and `I_PCM`, the macroblock takes the type with the fewest bits, counted exactly. A
   macroblock that the skip vector predicts exactly is skipped.
@@ -42,7 +42,7 @@ Entropy coding is CAVLC. Each picture is one slice.
   predicts from its input.
 * Parameter sets: one of each, sent in the sample description (`avcC`), not in the stream.
   `pic_order_cnt_type` 2 (output order is decoding order), one reference frame, deblocking off
-  (`disable_deblocking_filter_idc` 1), the colour description and the range in the VUI.
+  (`disable_deblocking_filter_idc` 1), the color description and the range in the VUI.
 * All arithmetic is on integers; the output is a function of the input alone.
 
 ## References
@@ -120,7 +120,7 @@ structure Tools where
   /-- The `Intra_16x16` modes that may be chosen (0 vertical, 1 horizontal, 2 DC, 3 plane). -/
   intra16 : List Nat := [0, 1, 2, 3]
   /-- The `Intra_4x4` modes that may be chosen (0 to 8). DC (2) is used where no allowed mode
-  has its neighbours. The list empty: no `Intra_4x4` macroblock. -/
+  has its neighbors. The list empty: no `Intra_4x4` macroblock. -/
   intra4 : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8]
   /-- `P_L0_16x16` may be chosen in P pictures. -/
   inter : Bool := true
@@ -180,7 +180,7 @@ def maxFrameMbs : Nat := 139264
 
 /-- The payload of the sequence parameter set (7.3.2.1.1) for pictures of `w × h` samples at
 `level`: High 4:4:4 Predictive, 4:4:4, 8 bits, lossless, cropping to `w × h`, and a VUI with
-square pixels, the colour description (primaries 1, transfer 13, matrix 1), the range, and the
+square pixels, the color description (primaries 1, transfer 13, matrix 1), the range, and the
 bitstream restriction (no reordering, one frame buffered). -/
 def spsPayload (w h level : Nat) (range : Range) : ByteArray :=
   let (mbw, mbh) := (roundUp16 w / 16, roundUp16 h / 16)
@@ -213,7 +213,7 @@ def ppsPayload : ByteArray :=
 
 /-! ### Intra prediction -/
 
-/-- The DC value of `n` neighbours on each side (`n` is 4 or 16): the mean of the available ones,
+/-- The DC value of `n` neighbors on each side (`n` is 4 or 16): the mean of the available ones,
 or 128. -/
 def dcOf (top left : Option Nat) (n : Nat) : Int :=
   let sh := Nat.log2 n
@@ -226,8 +226,8 @@ def dcOf (top left : Option Nat) (n : Nat) : Int :=
 /-- `v` clamped to 0..255. -/
 @[inline] def clip1 (v : Int) : Int := if v < 0 then 0 else if v > 255 then 255 else v
 
-/-- True if `Intra_16x16` mode `mode` has its neighbours, at a macroblock with the left and the
-top neighbours `left` and `top`. -/
+/-- True if `Intra_16x16` mode `mode` has its neighbors, at a macroblock with the left and the
+top neighbors `left` and `top`. -/
 def i16Available (mode : Nat) (left top : Bool) : Bool :=
   match mode with
   | 0 => top
@@ -237,7 +237,7 @@ def i16Available (mode : Nat) (left top : Bool) : Bool :=
 
 /-- The residual of plane `c` of the macroblock at `(x0, y0)` under `Intra_16x16` mode `mode`,
 line by line (256 values). Vertical and horizontal prediction predict each sample from the
-sample above it or to its left (8.5.15); the mode must have its neighbours. -/
+sample above it or to its left (8.5.15); the mode must have its neighbors. -/
 def i16Residual (p : Picture) (c x0 y0 mode : Nat) : Array Int := Id.run do
   let s := fun (x y : Nat) => (p.at c x y : Int)
   let mut r : Array Int := Array.emptyWithCapacity 256
@@ -274,7 +274,7 @@ def i16Residual (p : Picture) (c x0 y0 mode : Nat) : Array Int := Id.run do
         r := r.push (s (x0 + x) (y0 + y) - pr)
   return r
 
-/-- Which neighbours of a 4 × 4 block are available: to the left, above, above to the right
+/-- Which neighbors of a 4 × 4 block are available: to the left, above, above to the right
 (columns 4 to 7 of the line above), and the corner above to the left. -/
 structure Avail4 where
   /-- The column to the left. -/
@@ -286,7 +286,7 @@ structure Avail4 where
   /-- The sample above to the left. -/
   corner : Bool
 
-/-- True if `Intra_4x4` mode `mode` has its neighbours (8.3.1.2): vertical, diagonal down left
+/-- True if `Intra_4x4` mode `mode` has its neighbors (8.3.1.2): vertical, diagonal down left
 and vertical left need the line above; horizontal and horizontal up the column to the left;
 diagonal down right, vertical right and horizontal down all three. -/
 def i4Available (mode : Nat) (a : Avail4) : Bool :=
@@ -296,7 +296,7 @@ def i4Available (mode : Nat) (a : Avail4) : Bool :=
   | 2 => true
   | _ => a.top && a.left && a.corner
 
-/-- The availability of the neighbours of 4 × 4 block `blk` of the macroblock at `(mbx, mby)`
+/-- The availability of the neighbors of 4 × 4 block `blk` of the macroblock at `(mbx, mby)`
 in a picture of `mbw` macroblocks a line (6.4.11.4 with one slice): the right half of the line
 above is missing for blocks 3, 7, 11, 13 and 15, whose samples there come later or are in the
 macroblock to the right, and for block 5 when there is no macroblock above to the right. -/
@@ -309,10 +309,10 @@ def avail4 (mbw mbx mby blk : Nat) : Avail4 :=
     else y0 > 0
   { left := x0 > 0, top := y0 > 0, topRight, corner := x0 > 0 && y0 > 0 }
 
-/-- The neighbours of the 4 × 4 block of plane `c` at `(x0, y0)` (8.3.1.2): index 0 is the
+/-- The neighbors of the 4 × 4 block of plane `c` at `(x0, y0)` (8.3.1.2): index 0 is the
 corner above to the left, 1 to 8 the line above (columns 4 to 7 repeat column 3 when they are
 missing), 9 to 12 the column to the left; 0 where missing. -/
-def i4Neighbours (p : Picture) (c x0 y0 : Nat) (a : Avail4) : Array Int := Id.run do
+def i4Neighbors (p : Picture) (c x0 y0 : Nat) (a : Avail4) : Array Int := Id.run do
   let mut nb : Array Int := Array.replicate 13 0
   if a.corner then nb := nb.set! 0 (p.at c (x0 - 1) (y0 - 1))
   if a.top then
@@ -329,10 +329,10 @@ def i4Source (p : Picture) (c x0 y0 : Nat) : Array Int := Id.run do
     for x in [0:4] do r := r.push (p.at c (x0 + x) (y0 + y))
   return r
 
-/-- The residual of a 4 × 4 block with the samples `src` and the neighbours `nb`
-(`i4Neighbours`) under `Intra_4x4` mode `mode` (8.3.1.2), line by line (16 values). Vertical
+/-- The residual of a 4 × 4 block with the samples `src` and the neighbors `nb`
+(`i4Neighbors`) under `Intra_4x4` mode `mode` (8.3.1.2), line by line (16 values). Vertical
 and horizontal prediction predict each sample from the sample above it or to its left (8.5.15).
-The mode must have its neighbours. -/
+The mode must have its neighbors. -/
 def i4ResidualOf (src nb : Array Int) (mode : Nat) (a : Avail4) : Array Int := Id.run do
   let t := fun (i : Int) => nb[(i + 1).toNat]!
   let l := fun (j : Int) => if j < 0 then nb[0]! else nb[9 + j.toNat]!
@@ -385,9 +385,9 @@ def i4ResidualOf (src nb : Array Int) (mode : Nat) (a : Avail4) : Array Int := I
   return r
 
 /-- The residual of plane `c` of the 4 × 4 block at `(x0, y0)` under `Intra_4x4` mode `mode`,
-line by line (16 values): `i4ResidualOf` of its samples and neighbours. -/
+line by line (16 values): `i4ResidualOf` of its samples and neighbors. -/
 def i4Residual (p : Picture) (c x0 y0 mode : Nat) (a : Avail4) : Array Int :=
-  i4ResidualOf (i4Source p c x0 y0) (i4Neighbours p c x0 y0 a) mode a
+  i4ResidualOf (i4Source p c x0 y0) (i4Neighbors p c x0 y0 a) mode a
 
 /-! ### CAVLC -/
 
@@ -694,7 +694,7 @@ where
 
 /-- The `Intra_4x4` modes of a macroblock, each block's mode the allowed mode with the least
 estimated cost (residual and the bits of the mode); DC where no allowed mode has its
-neighbours. -/
+neighbors. -/
 def chooseIntra4 (g : Grids) (p : Picture) (mbw mbx mby : Nat) (allowed : List Nat) :
     Array Nat := Id.run do
   let mut chosen : Array Nat := Array.replicate 16 2
@@ -703,7 +703,7 @@ def chooseIntra4 (g : Grids) (p : Picture) (mbw mbx mby : Nat) (allowed : List N
     let y0 := 16 * mby + blockY[blk]!
     let av := avail4 mbw mbx mby blk
     let pm := predMode g chosen mbx mby blk
-    let srcs := (List.range 3).map fun c => (i4Source p c x0 y0, i4Neighbours p c x0 y0 av)
+    let srcs := (List.range 3).map fun c => (i4Source p c x0 y0, i4Neighbors p c x0 y0 av)
     let mut best := 2
     let mut bestCost := 0
     let mut first := true
@@ -719,7 +719,7 @@ def chooseIntra4 (g : Grids) (p : Picture) (mbw mbx mby : Nat) (allowed : List N
   return chosen
 
 /-- The `Intra_16x16` mode with the least estimated cost among the allowed modes that have their
-neighbours, or none. -/
+neighbors, or none. -/
 def chooseIntra16 (p : Picture) (mbx mby : Nat) (allowed : List Nat) : Option Nat := Id.run do
   let mut best : Option (Nat × Nat) := none
   for m in allowed do

@@ -154,6 +154,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--video-bench"] => VideoSamples.bench; return 0
   | ["--h264-out", dir] => H264Data.writeOracleFiles dir; return 0
   | ["--h264-checks"] => return (← VideoH264.run true)
+  | ["--h264-checks", "fast"] => return (← VideoH264.run false)
   | ["--h264-bench"] => H264Data.bench; return 0
   | ["--h264-out", dir, "player"] => H264Data.writeOracleFiles dir true; return 0
   | ["--video-memory", "raw", out] => VideoSamples.memoryRun true out; return 0

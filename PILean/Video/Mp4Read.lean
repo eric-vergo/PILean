@@ -39,7 +39,7 @@ tables.
   `readMp4`, for all frames together) at most `maxBytes` bytes. A crop of 16 samples or more in
   a dimension is `unsupported`, so the coded picture is less than a macroblock larger than the
   frame. A failure is an `AnimError`.
-* The colour conversion is the one that the stream states: the matrix must be ITU-R BT.709 (1)
+* The color conversion is the one that the stream states: the matrix must be ITU-R BT.709 (1)
   or unspecified (2), and the range is `video_full_range_flag`.
 
 ## References

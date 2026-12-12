@@ -13,7 +13,7 @@ The player copy (`FrameSeq.toMp4`) against the reader of `PILean.Video.Mp4Read` 
 with the encoder:
 
 * the conversion: the coefficients from the rational values, and the largest round-trip error,
-  over all 2^24 colours, of `toYcc` then `toRgb` for both ranges;
+  over all 2^24 colors, of `toYcc` then `toRgb` for both ranges;
 * the tables: each code table is a prefix code, and the decoder's search reads each code back;
 * lossless round trips: for every clip of `H264Data.clips` and every setting of
   `H264Data.settings` (each `Intra_16x16` and `Intra_4x4` mode alone, `I_PCM` alone, inter
@@ -45,7 +45,7 @@ taken back. The column "caught by" names a check that failed.
 | `nC` rounds down | `Encode` | round trip, odd noise 7 × 5 |
 | The predicted `Intra_4x4` mode is the greater | `Encode` | forced modes, one pixel, intra4 mode 0 |
 | The motion vector predictor ignores the single-match rule | `Encode` | round trip, flat 64 × 48 |
-| The `P_Skip` vector ignores a still left neighbour | `Encode` | round trip, scroll 128 × 48 |
+| The `P_Skip` vector ignores a still left neighbor | `Encode` | round trip, scroll 128 × 48 |
 | `frame_num` does not advance | `Encode` | round trip, one pixel (the decoder checks `frame_num`) |
 | No emulation prevention before a byte of 3 | `Bits` | round trip, column 1 × 33 |
 | The Cb coefficient of red off by one | `Color` | conversion: the full-range coefficients |
@@ -55,14 +55,14 @@ taken back. The column "caught by" names a check that failed.
 | The horizontal bypass sum runs down the columns | `Read` | round trip, odd noise 7 × 5 |
 | Samples to the right of the macroblock count as available | `Read` | round trip, flat 37 × 23, intra4 mode 3 |
 | Diagonal down left: the corner sample weighs 2 | `Read` | round trip, column 1 × 33, intra4 mode 3 |
-| The `P_Skip` vector ignores a still neighbour above | `Read` | round trip, scroll noise 128 × 48, inter only |
+| The `P_Skip` vector ignores a still neighbor above | `Read` | round trip, scroll noise 128 × 48, inter only |
 | The DC levels of `Intra_16x16` transposed | `Read` | round trip, odd noise 7 × 5, intra16 mode 2 |
 | Key-frame numbers off by one | `Mp4Read` | key frames every 3 frames |
 | Cb and Cr swapped in the RGB | `Mp4Read` | round trip, one pixel |
 
 One more change was tried and is equivalent, so no check can catch it: in the decoder, not
-copying the neighbour A into B and C on the first line of macroblocks (8.4.1.3.1). For a
-16 × 16 partition, A is then the only neighbour with reference index 0 when it is inter, so the
+copying the neighbor A into B and C on the first line of macroblocks (8.4.1.3.1). For a
+16 × 16 partition, A is then the only neighbor with reference index 0 when it is inter, so the
 predictor is its vector either way, and the median of three zero vectors when it is intra.
 -/
 
@@ -76,11 +76,11 @@ open PILean PILean.Anim PILean.Video PILeanTest.AnimData PILeanTest.VideoData
   PILeanTest.H264Data
 
 /-- The largest round-trip error of `toYcc` then `toRgb` with the full range, over all 2^24
-colours. -/
+colors. -/
 def fullBound : Nat := 1
 
 /-- The largest round-trip error of `toYcc` then `toRgb` with the limited range, over all 2^24
-colours. -/
+colors. -/
 def limitedBound : Nat := 2
 
 /-- The largest difference of a component between two RGBA frames (alpha not counted). -/
@@ -93,7 +93,7 @@ def maxDiff (a b : ByteArray) : Nat := Id.run do
       m := max m (if x ≥ y then x - y else y - x)
   return m
 
-/-- The conversion checks. With `exhaustive`, the bounds are checked over all 2^24 colours; if
+/-- The conversion checks. With `exhaustive`, the bounds are checked over all 2^24 colors; if
 not, over every eleventh red value. -/
 def colorChecks (exhaustive : Bool) : Array (String × Bool) :=
   let reds := if exhaustive then List.range 256 else (List.range 24).map (11 * ·)
@@ -201,7 +201,7 @@ def trip (s : FrameSeq) (o : Mp4Options) : Trip :=
     { written := true, lossless, rgbError := err, delays, stats, bytes := b.size }
 
 /-- True if the stats show no type or mode in use that the setting excludes (`I_PCM` stands in
-where a forced `Intra_16x16` mode lacks its neighbours, and DC where a forced `Intra_4x4` mode
+where a forced `Intra_16x16` mode lacks its neighbors, and DC where a forced `Intra_4x4` mode
 does); `tripChecks` checks that each mode is in use somewhere. -/
 def forcedInUse (name : String) (st : H264.Stats) : Bool :=
   if name == "pcm" then st.pcm > 0 && st.intra16.all (· == 0) && st.intra4.all (· == 0)
@@ -492,7 +492,7 @@ def digestChecks (_ : Unit) : Array (String × Bool) :=
     (s!"mp4: the SHA-256 of {nm} is pinned", got == want)
 
 /-- All checks of this module (the conversion over every eleventh red value; `--h264-checks`
-runs it over all colours). -/
+runs it over all colors). -/
 def checks (exhaustive : Bool := false) : Array (String × Bool) :=
   colorChecks exhaustive ++ tableChecks () ++ tripChecks () ++ propertyChecks () ++
     compressionChecks () ++ containerChecks () ++ refusalChecks () ++ levelChecks () ++
