@@ -118,6 +118,11 @@ These are the packages of the work:
   * The shape libraries of TikZ, matrices of nodes, chains, the options that make trees grow,
     and nodes with more than one part.
 *
+  * B1
+  * Regions of two disks: the proof that a point is in the outline of the result of an operation
+    only when the operation is true for the two disks. The package adds an order to the lawful
+    field.
+*
   * G1
   * The gallery.
 *
@@ -205,7 +210,10 @@ These rules apply to each row:
   cyclotomic integers), or uses an approximate point in an enclosure. With a point in an
   enclosure, the picture gets the fifth standing.
 * For the union, the intersection and the difference of paths, a link states the two paths and
-  the operation. A proof about the outline of the result is available only for disks.
+  the operation. For two disks, the picture core calculates the outline of the result, and
+  tests make sure that it is correct. A proof that a point is in the result only when the
+  operation is true for the two disks is planned in the package B1. That package adds an order
+  to the lawful field.
 * An angle is an exact fraction of a turn. A rotation and a bend are exact fractions also. The
   owner of the project has not decided if an exact picture can also use degrees. The rows that
   this decision changes contain "angle unit: open question 1". Their content is correct for
@@ -1276,8 +1284,8 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`)
   * C1 (`Path.op`)
   * G-42 Venn regions
-  * exact: the operands and the operation; the outline of the result: proved for disks only this
-    round, else illustration
+  * exact: the operands and the operation; the outline of the result: computed and tested for two
+    disks, its proof in B1, else illustration
 *
   * Stroke and fill opacity
   * Transparency, Specifying a Uniform Opacity
@@ -3546,8 +3554,8 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs
   * R1; C1 (`Picture.Boolean`) for general paths
   * G-42 Venn regions
-  * exact: the two disks and the operation; the outline of the result: proved for disks; the meeting
-    points: exact with a root, else an enclosure
+  * exact: the two disks and the operation; the outline of the result: computed and tested, its
+    proof in B1; the meeting points: exact with a root, else an enclosure
 *
   * Ellipse by center and axes
   * Drawing (`\tkzDrawEllipse`)
@@ -3969,7 +3977,7 @@ the syntax of these packages.
   * R5; C1 (`Picture.Boolean`) for shaded regions
   * G-42 Venn regions
   * exact: each element is inside exactly the circles of its sets; a shaded region: the operands and
-    the operation, with the outline proved for disks
+    the operation, with the outline computed and tested for two disks, its proof in B1
 *
   * Permutations: one-line, two-line, matrix, cycles, wiring
   * no special package
@@ -4130,9 +4138,8 @@ tag := "range-table-6-6-1-the-example-gallery"
   * partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`)
   * C1 (`Picture.Boolean`)
   * R-05 PathBooleans
-  * exact: the operands and the operation; the outline of the result is proved for disks only this
-    round, so for the ellipses of this scene it is an illustration and the scene takes the fifth
-    standing
+  * exact: the operands and the operation; the outline of the result is computed for two disks only,
+    so for the ellipses of this scene it is an illustration and the scene takes the fifth standing
 *
   * PointMovingOnShapes: a circle grows, a dot moves along it and turns about a point
   * Example Gallery, Animations
@@ -5642,7 +5649,8 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * Venn regions by Boolean operations
   * logic and computer science
   * the eight regions of three sets, each shaded as a Boolean combination
-  * path union, intersection and difference (the outline of the result proved for disks); fill rules
+  * path union, intersection and difference (the outline of the result computed and tested for two
+    disks; its proof in B1); fill rules
   * C1 only
 :::
 

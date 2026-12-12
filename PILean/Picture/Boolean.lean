@@ -153,11 +153,11 @@ def dropRepeats : List (K × K) → List (K × K)
 
 /-- The intersection of the convex polygons `subject` and `clip`, as the vertices of a convex
 polygon: `subject` clipped by each side of `clip` in turn. The empty list when they do not
-overlap, and when `clip` has no inside (fewer than three vertices, or all on one line). The
-vertices of `clip` can go either way round. -/
+overlap, and when `subject` or `clip` has no inside (fewer than three vertices, or all on one
+line). The vertices of `clip` can go either way round. -/
 def convexInter (subject clip : List (K × K)) : List (K × K) :=
   let area := area2 clip
-  if Scalar.isZero area then [] else
+  if Scalar.isZero area || Scalar.isZero (area2 subject) then [] else
   let clip := if Scalar.pos (-area) then clip.reverse else clip
   let out := (sides clip).foldl (fun poly s => clipSide s.1 s.2 poly) subject
   match dropRepeats out with

@@ -118,6 +118,11 @@ These are the packages of the work:
   * The shape libraries of TikZ, matrices of nodes, chains, the options that make trees grow,
     and nodes with more than one part.
 *
+  * B1
+  * Regions of two disks: the proof that a point is in the outline of the result of an operation
+    only when the operation is true for the two disks. The package adds an order to the lawful
+    field.
+*
   * G1
   * The gallery.
 *
@@ -205,7 +210,10 @@ These rules apply to each row:
   cyclotomic integers), or uses an approximate point in an enclosure. With a point in an
   enclosure, the picture gets the fifth standing.
 * For the union, the intersection and the difference of paths, a link states the two paths and
-  the operation. A proof about the outline of the result is available only for disks.
+  the operation. For two disks, the picture core calculates the outline of the result, and
+  tests make sure that it is correct. A proof that a point is in the result only when the
+  operation is true for the two disks is planned in the package B1. That package adds an order
+  to the lawful field.
 * An angle is an exact fraction of a turn. A rotation and a bend are exact fractions also. The
   owner of the project has not decided if an exact picture can also use degrees. The rows that
   this decision changes contain "angle unit: open question 1". Their content is correct for

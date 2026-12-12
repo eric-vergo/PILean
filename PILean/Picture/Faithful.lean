@@ -38,6 +38,10 @@ Floating parts:
   or an arc that the field does not hold, that fits around a floating element, or that has a
   location left to the renderer for a reason other than a convention of drawing; no clip path of
   that kind; no named coordinate that is floating; and no floating part in a small picture.
+* `segsWhy_cons`, `segStep_arcBy`, `segStep_arc`, `segStep_outIn`: the reasons of a path are those
+  of its segments in order, and an arc or a curve by directions with no reason of its own, whose
+  center is not floating itself, starts, turns and ends at points of the field. That the renderer
+  draws the same arc is by construction and test.
 
 Coordinates and placement:
 
@@ -50,6 +54,8 @@ Coordinates and placement:
 * `Picture.plan_names_mono`: an element keeps what its name stands for, whatever comes after it.
 * `Picture.center?_coord_pt`, `Picture.center?_node_pt`: an element placed at a world point is
   there, for every measure.
+* `Picture.center?_node`: a node is at the location of its coordinate in the context that
+  resolution reads (`Picture.ctxAt`), also at an intersection of two named paths.
 * `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`,
   `center?_belowOf`: a node placed from the center of a node by a vector is at that center moved
   by the vector, whatever its style and its labels. These statements are for a node outside every
@@ -72,6 +78,9 @@ Meeting points:
 * `Coord.eval_meet`: outside every named scope, the intersection number `k` of two named paths of
   world points is element `k` of `Path.meets?`. The order of `Path.meets?` (along the first path,
   each point once) is tested, not proved.
+* `Picture.planUpTo_meets`, `Picture.ctxAt_meets`, `Elem.resolveInto_meetsFrom`: every kept
+  meeting point is `Impl.meetResult` of two named paths of the picture, under the ids that a
+  lookup gives them (`MeetsFrom`). That an id is of one element is tested, not proved.
 -/
 
 namespace PILean.Picture
@@ -187,13 +196,13 @@ omit [Scalar K] in
 
 omit [Scalar K] in
 /-- The ids of the marks of labels are the ids of the labels. -/
-theorem Ctx.labelMarks_ids (ctx : Ctx K) (id : String) :
+theorem Ctx.labelMarks_ids (ctx : Ctx K) (id : String) (why : Label → List Reason) :
     ∀ (k : Nat) (ls : List Label) (acc : List (PMark K)),
-      (ctx.labelMarks id k ls acc).map (·.id) = labelIdsRev id k ls (acc.map (·.id))
+      (ctx.labelMarks id why k ls acc).map (·.id) = labelIdsRev id k ls (acc.map (·.id))
   | _, [], _ => rfl
   | k, l :: ls, acc => by
     simp only [Ctx.labelMarks, labelIdsRev]
-    rw [Ctx.labelMarks_ids ctx id (k + 1) ls]
+    rw [Ctx.labelMarks_ids ctx id why (k + 1) ls]
     rfl
 
 /-- The ids of the marks that a leaf adds are the ids of the leaf. -/
@@ -217,8 +226,11 @@ theorem St.addLeaf_ids (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St K
     simp only [St.addLeaf, Leaf.idsRev, St.name_marks, St.report_marks, List.map_cons,
       Ctx.mark_id]
   | .misused m l, st => by
-    simp only [St.addLeaf, Leaf.idsRev, St.report_marks]
-    exact St.addLeaf_ids ctx id l st
+    simp only [St.addLeaf, Leaf.idsRev]
+    split
+    · exact St.addLeaf_ids ctx id l st
+    · rw [St.report_marks]
+      exact St.addLeaf_ids ctx id l st
 
 /-- The computed meeting points do not change the names. -/
 @[simp] theorem St.cacheMeets_names (st : St K) (ctx : Ctx K) (cs : List (Coord K)) :
@@ -395,8 +407,13 @@ theorem LocOf.sound {l : LocOf P K} (h : l.inexact = []) :
 
 /-- A mark with no reason to be floating is not declared an illustration, is not of floating
 numbers, has a transformation that the field holds, is not a raster, has no reason of its own
-(no arc that the field does not hold, no fitted element that is floating), and has each location
-exact or left to the renderer by a convention of drawing. -/
+(`MarkOf.why`), and has each location exact or left to the renderer by a convention of drawing.
+
+What an empty `MarkOf.why` means for a path is stated for each segment: its reasons are those of
+its segments in order (`segsWhy_cons`), and an arc or a curve by directions with no reason starts,
+turns and ends at points of the field (`segStep_arcBy`, `segStep_arc`, `segStep_outIn`). For a
+box that fits around elements, and for a label or a marking along a path, that resolution puts
+the reason in `MarkOf.why` is by construction and test. -/
 theorem MarkOf.sound {mk : MarkOf P B K} (h : mk.inexact = []) :
     mk.illustration = none ∧ Scalar.floating K = false ∧
       (∀ w, mk.frameWhy = some w → w.conventional = true) ∧
@@ -506,10 +523,11 @@ theorem inexact_eq_nil_iff (pic : Picture K) :
   ResolvedOf.inexact_eq_nil_iff pic.plan
 
 /-- A picture with no floating part has, for every measure: only marks that are not declared
-illustrations, not rasters, with transformations that the field holds, with no arc that the field
-does not hold and no fitted element that is floating, and whose locations are exact or left to
-the renderer by a convention of drawing; only clip paths of the same kind; no named coordinate
-that is floating; no floating part in a small picture; and numbers that are not floating. -/
+illustrations, not rasters, with transformations that the field holds, with no reason of their
+own (`MarkOf.why`, `GroupOf.why`: see `MarkOf.sound` for what that means for an arc), and whose
+locations are exact or left to the renderer by a convention of drawing; only clip paths of the
+same kind; no named coordinate that is floating; no floating part in a small picture; and
+numbers that are not floating. -/
 theorem inexact_sound {pic : Picture K} (h : pic.inexact = []) (m : Measure) :
     (∀ mk ∈ pic.marks m, mk.illustration = none ∧ Scalar.floating K = false ∧
       (∀ w, mk.frameWhy = some w → w.conventional = true) ∧
@@ -608,11 +626,12 @@ theorem Coord.eval_nudge (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = no
 /-- The center of a node, as a coordinate outside every named scope, resolves to the center that
 the names give. -/
 theorem Coord.eval_anchor_center (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none)
-    (hs : ctx.scopes = []) (n : String) {q : SPos K} {box : BoxRef} {shape : NodeShape}
-    {t : String} (ho : tbl.find? (keyOf n) = some (.node (.exact q) box shape t)) :
+    (hs : ctx.scopes = []) (hf : ctx.moved = .fixed) (n : String) {q : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String}
+    (ho : tbl.find? (keyOf n) = some (.node (.exact q) box shape t)) :
     (Coord.anchor n .center).eval tbl ctx = .exact q := by
   simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, ho, Option.map_some,
-    anchorOffset?, Page.add_zero]
+    anchorOffset?, Page.add_zero, Ctx.namedEval, Ctx.named, hf]
 
 /-- The intersection number `k` of two named paths of world points, outside every named scope, is
 element `k` of `Path.meets?`: the order of the intersections is the order of the first path. -/
@@ -623,10 +642,10 @@ theorem Coord.eval_meet (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = non
     (hwp : worldPath pp = .ok wp) (hwq : worldPath qq = .ok wq)
     (hps : wp.pieces? = some ps) (hqs : wq.pieces? = some qs)
     (hm : wp.meets? wq = some xs) (hx : xs[k]? = some x)
-    (hc : ctx.meets.lookup (p, q) = none) :
+    (hc : ctx.meets.lookup (p, q) = none) (hf : ctx.moved = .fixed) :
     (Coord.meet p q k).eval tbl ctx = .exact ⟨x, 0⟩ := by
   simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, hp, hq, Option.map_some, hc,
-    Option.getD_none, meetResult, hwp, hwq, hps, hqs, hm, hx]
+    Option.getD_none, meetResult, hwp, hwq, hps, hqs, hm, hx, Ctx.namedEval, Ctx.named, hf]
 
 /-! ### Names stay -/
 
@@ -674,7 +693,10 @@ theorem St.addLeaf_find? (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St
   | .annot .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
   | .raster .., st, _, _, h => by simp only [St.addLeaf]; exact St.name_find? _ _ _ _ _ h
   | .misused _ l, st, _, _, h => by
-    simp only [St.addLeaf, St.report_names]; exact St.addLeaf_find? ctx id l st h
+    simp only [St.addLeaf]
+    split
+    · exact St.addLeaf_find? ctx id l st h
+    · rw [St.report_names]; exact St.addLeaf_find? ctx id l st h
 
 mutual
 
@@ -715,6 +737,278 @@ theorem Elem.resolveListInto_append (ctx : Ctx K) : ∀ (xs ys : List (Elem K)) 
     congr 1
     omega
 
+/-! ### The kept meeting points -/
+
+omit [Scalar K] in
+/-- A lookup finds the same entry in names that keep every entry of `tbl`. -/
+theorem Impl.lookupIn_mono {α : Type} (declared : Trie Unit) {tbl tbl' : Trie α}
+    (h : ∀ k v, tbl.find? k = some v → tbl'.find? k = some v) (n : String) (nk : Key) :
+    ∀ (scopes : List (String × Key)) {x : String × α},
+      lookupIn declared tbl n nk scopes = some x → lookupIn declared tbl' n nk scopes = some x
+  | [], x, hx => by
+    simp only [lookupIn, Option.map_eq_some_iff] at hx ⊢
+    obtain ⟨v, hv, rfl⟩ := hx
+    exact ⟨v, h _ _ hv, rfl⟩
+  | (sid, sk) :: rest, x, hx => by
+    simp only [lookupIn] at hx ⊢
+    cases hd : declared.find? (Key.join sk nk) with
+    | none =>
+      simp only [hd] at hx ⊢
+      exact lookupIn_mono declared h n nk rest hx
+    | some u =>
+      simp only [hd, Option.map_eq_some_iff] at hx ⊢
+      obtain ⟨v, hv, rfl⟩ := hx
+      exact ⟨v, h _ _ hv, rfl⟩
+
+/-- The kept meeting points `ms` are computed from the names `names`: each is the result of
+`meetResult` for two paths that a lookup in `names` gives under the two ids of its key. -/
+def MeetsFrom (names : Trie (PEntry K))
+    (ms : List ((String × String) × Except Reason (List (K × K)))) : Prop :=
+  ∀ e ∈ ms, ∃ (ctx : Ctx K) (p q : String) (pp qq : Path (SLoc K)),
+    ctx.lookup names p = some (e.1.1, .path pp) ∧ ctx.lookup names q = some (e.1.2, .path qq) ∧
+      e.2 = meetResult pp qq
+
+/-- Kept meeting points that are computed from names are computed from names that keep every
+entry. -/
+theorem MeetsFrom.mono {names names' : Trie (PEntry K)}
+    {ms : List ((String × String) × Except Reason (List (K × K)))}
+    (hm : MeetsFrom names ms)
+    (h : ∀ k v, names.find? k = some v → names'.find? k = some v) : MeetsFrom names' ms := by
+  intro e he
+  obtain ⟨ctx, p, q, pp, qq, h1, h2, h3⟩ := hm e he
+  exact ⟨ctx, p, q, pp, qq, lookupIn_mono _ h _ _ _ h1, lookupIn_mono _ h _ _ _ h2, h3⟩
+
+/-- The meeting points that `St.cacheMeets` adds are computed from the names of the state. -/
+theorem St.cacheMeets_meetsFrom (st : St K) (ctx : Ctx K) (cs : List (Coord K))
+    (h : MeetsFrom st.names st.meets) : MeetsFrom st.names (st.cacheMeets ctx cs).meets := by
+  have key : ∀ (pairs : List (String × String))
+      (ms : List ((String × String) × Except Reason (List (K × K)))), MeetsFrom st.names ms →
+      MeetsFrom st.names (pairs.foldl (fun ms (pq : String × String) =>
+        match ctx.lookup st.names pq.1, ctx.lookup st.names pq.2 with
+        | some (fp, .path pp), some (fq, .path qq) =>
+          if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
+        | _, _ => ms) ms) := by
+    intro pairs
+    induction pairs with
+    | nil => exact fun _ h => h
+    | cons pq pairs ih =>
+      intro ms hms
+      simp only [List.foldl_cons]
+      apply ih
+      split
+      · next fp pp fq qq hp hq =>
+        split
+        · exact hms
+        · intro e he
+          rcases List.mem_cons.mp he with rfl | he
+          · exact ⟨ctx, pq.1, pq.2, pp, qq, hp, hq, rfl⟩
+          · exact hms e he
+      · exact hms
+  exact key _ _ h
+
+omit [Scalar K] in
+/-- A report does not change the kept meeting points. -/
+@[simp] theorem St.report_meets (st : St K) (ps : List Problem) :
+    (st.report ps).meets = st.meets := rfl
+
+omit [Scalar K] in
+/-- A name does not change the kept meeting points. -/
+@[simp] theorem St.name_meets (st : St K) (ctx : Ctx K) (name id : String) (e : PEntry K) :
+    (st.name ctx name id e).meets = st.meets := by
+  unfold St.name
+  split
+  · split <;> rfl
+  · dsimp only
+    split <;> rfl
+
+omit [Scalar K] in
+/-- A note does not change the kept meeting points. -/
+@[simp] theorem St.note_meets (st : St K) (id : String) (rs : List Reason) :
+    (st.note id rs).meets = st.meets := by
+  cases rs <;> rfl
+
+/-- The group of a scope does not change the kept meeting points. -/
+@[simp] theorem St.addGroup_meets (st : St K) (inner : Ctx K) (s : Scope K) (id : String) :
+    (st.addGroup inner s id).meets = st.meets := by
+  unfold St.addGroup
+  split <;> rfl
+
+/-- A leaf does not change the kept meeting points. -/
+theorem St.addLeaf_meets (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St K),
+    (st.addLeaf ctx id l).meets = st.meets
+  | .path .., st => by simp only [St.addLeaf, St.name_meets, St.report_meets]
+  | .node .., st => by simp only [St.addLeaf, St.name_meets, St.report_meets]
+  | .coord .., st => by simp only [St.addLeaf, St.name_meets, St.report_meets, St.note_meets]
+  | .fit .., st => by simp only [St.addLeaf, St.name_meets, St.report_meets]
+  | .annot .., st => by simp only [St.addLeaf, St.name_meets, St.report_meets]
+  | .raster .., st => by simp only [St.addLeaf, St.name_meets, St.report_meets]
+  | .misused _ l, st => by
+    simp only [St.addLeaf]
+    split
+    · exact St.addLeaf_meets ctx id l st
+    · rw [St.report_meets]; exact St.addLeaf_meets ctx id l st
+
+mutual
+
+/-- Resolution of an element keeps the invariant of the kept meeting points: each is computed
+from the names (`MeetsFrom`). -/
+theorem Elem.resolveInto_meetsFrom (ctx : Ctx K) (i : Nat) : ∀ (e : Elem K) (st : St K),
+    MeetsFrom st.names st.meets →
+      MeetsFrom (Elem.resolveInto ctx i e st).names (Elem.resolveInto ctx i e st).meets
+  | .leaf l, st, h => by
+    simp only [Elem.resolveInto]
+    rw [St.addLeaf_meets]
+    exact (St.cacheMeets_meetsFrom st ctx _ h).mono fun k v hk =>
+      St.addLeaf_find? _ _ l (st.cacheMeets ctx l.meetCoords) hk
+  | .scope s body, st, h => by
+    simp only [Elem.resolveInto]
+    split
+    · exact h
+    · apply Elem.resolveListInto_meetsFrom
+      rw [St.addGroup_names, St.addGroup_meets, St.name_meets, St.report_meets]
+      exact h.mono fun k v hk => St.name_find? _ _ _ _ _ hk
+
+/-- Resolution of elements keeps the invariant of the kept meeting points. -/
+theorem Elem.resolveListInto_meetsFrom (ctx : Ctx K) (i : Nat) :
+    ∀ (es : List (Elem K)) (st : St K), MeetsFrom st.names st.meets →
+      MeetsFrom (Elem.resolveListInto ctx i es st).names (Elem.resolveListInto ctx i es st).meets
+  | [], _, h => h
+  | e :: es, st, h => by
+    simp only [Elem.resolveListInto]
+    exact Elem.resolveListInto_meetsFrom ctx (i + 1) es _ (Elem.resolveInto_meetsFrom ctx i e st h)
+
+end
+
+/-! ### The reasons of segments -/
+
+/-- The reasons of segments after the reasons `acc` are `acc`, then the reasons of the
+segments. -/
+theorem segsWhyGo_eq : ∀ (ss : List (Seg (SLoc K))) (cur start : Cur K) (acc : List Reason),
+    segsWhyGo ss cur start acc = acc.reverse ++ segsWhyGo ss cur start []
+  | [], _, _, acc => by simp [segsWhyGo]
+  | s :: ss, cur, start, acc => by
+    simp only [segsWhyGo, List.append_nil]
+    rw [segsWhyGo_eq ss _ _ (_ ++ acc), segsWhyGo_eq ss _ _ (List.reverse _)]
+    simp only [List.reverse_append, List.reverse_reverse, List.append_assoc]
+
+/-- No segment has no reason. -/
+@[simp] theorem segsWhy_nil (cur start : Cur K) :
+    segsWhy ([] : List (Seg (SLoc K))) cur start = [] := rfl
+
+/-- The reasons of segments are the reasons of the first segment (`segStep`), then the reasons
+of the rest from the points after it. -/
+theorem segsWhy_cons (s : Seg (SLoc K)) (ss : List (Seg (SLoc K))) (cur start : Cur K) :
+    segsWhy (s :: ss) cur start = (segStep s cur start).why ++
+      segsWhy ss (segStep s cur start).cur (segStep s cur start).start := by
+  simp only [segsWhy, segsWhyGo, List.append_nil]
+  rw [segsWhyGo_eq]
+  simp only [List.reverse_reverse]
+
+omit [Scalar K] in
+/-- A location that is not floating itself and has no reason as the center of an arc is a point
+of the field. -/
+theorem SLoc.world?_of_centerWhy {o : SLoc K} (h : o.centerWhy = []) (ho : o.inexact = []) :
+    ∃ c, o.world? = some c := by
+  cases o with
+  | exact p =>
+    simp only [SLoc.centerWhy] at h
+    simp only [SLoc.world?]
+    split
+    · exact ⟨_, rfl⟩
+    · next hp => simp [hp] at h
+  | deferred why c f =>
+    simp only [SLoc.centerWhy, LocOf.inexact] at h ho
+    cases hc : why.conventional <;> simp [hc] at h ho
+
+/-- An arc through a turn that has no reason of its own, about a center that is not floating
+itself: it starts at a point of the field, its center is a point of the field, and the field
+holds its end, which is the current point after it. So an arc that leaves the field has a reason
+in `Mark.why` or at its center. -/
+theorem segStep_arcBy {o : SLoc K} {sweep : Turn} {cur start : Cur K}
+    (h : (segStep (.arcBy o sweep) cur start).why = []) (ho : o.inexact = []) :
+    ∃ a c e, cur = .at_ a ∧ o.world? = some c ∧ rotate? sweep c a = some e ∧
+      (segStep (.arcBy o sweep) cur start).cur = .at_ e := by
+  have none_ : o.world? = none → o.centerWhy = [] → False := fun hn hw => by
+    obtain ⟨c, hc⟩ := SLoc.world?_of_centerWhy hw ho
+    rw [hn] at hc
+    cases hc
+  cases cur with
+  | at_ a =>
+    cases hc : o.world? with
+    | some c =>
+      cases he : rotate? sweep c a with
+      | some e => exact ⟨a, c, e, rfl, rfl, he, by simp only [segStep, hc, he]⟩
+      | none => simp [segStep, hc, he] at h
+    | none => exact (none_ hc (by simpa [segStep, hc] using h)).elim
+  | given => simp [segStep] at h
+  | other =>
+    cases hc : o.world? with
+    | some c => simp [segStep, hc] at h
+    | none => exact (none_ hc (by simpa [segStep, hc] using h)).elim
+
+/-- An arc toward a point that has no reason of its own, about a center and toward a point that
+are not floating themselves: it starts at a point of the field, its center and the point are
+points of the field, and the field holds its end, which is the current point after it. -/
+theorem segStep_arc {o to : SLoc K} {ccw : Bool} {cur start : Cur K}
+    (h : (segStep (.arc o to ccw) cur start).why = []) (ho : o.inexact = [])
+    (ht : to.inexact = []) :
+    ∃ a c t e, cur = .at_ a ∧ o.world? = some c ∧ to.world? = some t ∧
+      (segStep (.arc o to ccw) cur start).cur = .at_ e := by
+  have none_ : (o.world? = none ∨ to.world? = none) → o.centerWhy ++ to.centerWhy = [] → False :=
+    fun hn hw => by
+      simp only [List.append_eq_nil_iff] at hw
+      obtain ⟨c, hc⟩ := SLoc.world?_of_centerWhy hw.1 ho
+      obtain ⟨t, ht'⟩ := SLoc.world?_of_centerWhy hw.2 ht
+      rcases hn with hn | hn
+      · rw [hn] at hc; cases hc
+      · rw [hn] at ht'; cases ht'
+  cases cur with
+  | at_ a =>
+    cases hc : o.world? with
+    | some c =>
+      cases htt : to.world? with
+      | some t =>
+        simp only [segStep, hc, htt] at h ⊢
+        by_cases hk : keq (radiusSq c a) (radiusSq c t) = true
+        · exact ⟨a, c, t, t, rfl, rfl, rfl, by simp only [hk, ite_true]⟩
+        · by_cases hz : Scalar.isZero (radiusSq c t) = true
+          · simp [hk, hz] at h
+          · cases hs : Scalar.sqrt? (radiusSq c a / radiusSq c t) with
+            | some k =>
+              exact ⟨a, c, t, homothety c k t, rfl, rfl, rfl, by simp only [hk, hz]; rfl⟩
+            | none => simp [hk, hz, hs] at h
+      | none => exact (none_ (.inr htt) (by simpa [segStep, hc, htt] using h)).elim
+    | none =>
+      cases htt : to.world? with
+      | some t => exact (none_ (.inl hc) (by simpa [segStep, hc, htt] using h)).elim
+      | none => exact (none_ (.inl hc) (by simpa [segStep, hc, htt] using h)).elim
+  | given => simp [segStep] at h
+  | other =>
+    cases hc : o.world? with
+    | some c =>
+      cases htt : to.world? with
+      | some t => simp [segStep, hc, htt] at h
+      | none => exact (none_ (.inr htt) (by simpa [segStep, hc, htt] using h)).elim
+    | none =>
+      cases htt : to.world? with
+      | some t => exact (none_ (.inl hc) (by simpa [segStep, hc, htt] using h)).elim
+      | none => exact (none_ (.inl hc) (by simpa [segStep, hc, htt] using h)).elim
+
+/-- A curve by directions that has no reason of its own: the field holds its two directions, and
+between two points of the field it holds their distance, which gives the control points. -/
+theorem segStep_outIn {c : SLoc K} {o i : Turn} {loose : Rat} {cur start : Cur K}
+    (h : (segStep (.outIn c o i loose) cur start).why = []) :
+    (Scalar.unit? (K := K) o).isSome ∧ (Scalar.unit? (K := K) i).isSome ∧
+      ∀ a b, cur = .at_ a → c.cur = .at_ b → (dist? a b).isSome := by
+  simp only [segStep, List.append_eq_nil_iff] at h
+  obtain ⟨h1, h2⟩ := h
+  refine ⟨?_, ?_, ?_⟩
+  · cases hu : Scalar.unit? (K := K) o <;> simp [hu] at h1 ⊢
+  · cases hu : Scalar.unit? (K := K) i <;> simp [hu] at h1 ⊢
+  · intro a b ha hb
+    rw [ha, hb] at h2
+    cases hd : dist? a b <;> simp [hd] at h2 ⊢
+
 end Placement
 
 end PILean.Picture
@@ -746,6 +1040,19 @@ theorem planUpTo_succ (pic : Picture K) (n : Nat) {e : Elem K} (he : pic.elems[n
   simp only [Picture.planUpTo, List.take_add_one, he, Option.toList_some,
     Elem.resolveListInto_append, Elem.resolveListInto]
 
+/-- The meeting points that resolution has kept after the first `n` elements are computed from
+its names: each kept entry is `Impl.meetResult` of two named paths of the picture, under the ids
+that a lookup gives them. (That an id is of one element only is not proved here: it is tested.) -/
+theorem planUpTo_meets (pic : Picture K) (n : Nat) :
+    MeetsFrom (pic.planUpTo n).names (pic.planUpTo n).meets :=
+  Elem.resolveListInto_meetsFrom _ _ _ _ (fun _ h => by cases h)
+
+/-- The meeting points in the context in which element number `n` is resolved are computed from
+the names by then. -/
+theorem ctxAt_meets (pic : Picture K) (n : Nat) (cs : List (Coord K)) :
+    MeetsFrom (pic.planUpTo n).names (pic.ctxAt n cs).meets :=
+  St.cacheMeets_meetsFrom _ _ _ (planUpTo_meets pic n)
+
 /-- A named coordinate at a world point, outside every scope, is at that point: the element
 number `n` of the picture is `coord name at(x, y)`, and no earlier element has the name. -/
 theorem center?_coord_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K)
@@ -761,19 +1068,22 @@ theorem center?_coord_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K
 /-- A node whose center is placed at a coordinate, outside every scope, has its center at the
 location of the coordinate: the element number `n` of the picture is the node, no earlier element
 has its name, and the coordinate resolves to the exact position `q` after the elements before
-it. -/
+it, in the context in which resolution reads it (`Picture.ctxAt`: the meeting points that are
+kept by then are those of `Picture.planUpTo_meets`). For a closed picture the hypothesis `hq` is
+proved by evaluation, also for a node placed at an intersection of two named paths. -/
 theorem center?_node (pic : Picture K) (n : Nat) (name : String) (pos : Coord K) (text : String)
     (style : StyleDelta) (labels : List Label) (parts : List (String × StyleDelta))
     (he : pic.elems[n]? = some (.leaf (.node name pos text .center style labels parts)))
     (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K}
-    (hq : ∀ ms, pos.eval (pic.planUpTo n).names (pic.rootCtx.withMeets ms) = .exact q) :
+    (hq : pos.eval (pic.planUpTo n).names (pic.ctxAt n [pos]) = .exact q) :
     pic.plan.center? name = some (.exact q) := by
   have h1 : ∃ box shape, (pic.planUpTo (n + 1)).names.find? (keyOf name) =
       some (.node (.exact q) box shape text) := by
     rw [planUpTo_succ pic n he]
-    simp only [Elem.resolveInto, St.addLeaf, St.cacheMeets_names, hq, anchorOffset?,
-      Page.sub_zero]
+    simp only [Picture.ctxAt] at hq
+    simp only [Elem.resolveInto, St.addLeaf, St.cacheMeets_names, Leaf.meetCoords, hq,
+      anchorOffset?, Page.sub_zero]
     exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv (by exact hn)⟩
   obtain ⟨box, shape, h1⟩ := h1
   simp only [ResolvedOf.center?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
@@ -786,7 +1096,7 @@ theorem center?_node_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) (m : Measure) :
     (pic.resolve m).center? name = some (.exact { world := p }) :=
   center?_of_plan (center?_node pic n name _ text style labels parts he hv hn
-    (fun _ => Coord.eval_pt _ _ rfl p)) m
+    (Coord.eval_pt _ _ rfl p)) m
 
 /-- A node whose center is placed at the center of the node `of` moved by the vector `v`, outside
 every scope, has its center there, with the offset on the page of `of`: whatever its style, its
@@ -801,7 +1111,7 @@ theorem center?_moved (pic : Picture K) (n : Nat) (name of text : String) (v : K
     (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
     pic.plan.center? name = some (.exact { q with world := vadd q.world v }) :=
   center?_node pic n name _ text style labels parts he hv hn
-    (fun _ => Coord.eval_shift _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
+    (Coord.eval_shift _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl rfl of ho))
 
 /-- A node placed `d` world units to the right of the node `of`, outside every scope, has its
 center at the center of `of` moved by `(d, 0)`, with the same offset on the page. -/
@@ -1110,12 +1420,14 @@ theorem Coord.eval_corner (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = n
 /-- An anchor of a node that its box gives, as a coordinate outside every named scope: the center
 of the node moved on the page by the offset of the anchor. -/
 theorem Coord.eval_anchor (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none)
-    (hs : ctx.scopes = []) (n : String) (a : Anchor) {q : SPos K} {box : BoxRef}
+    (hs : ctx.scopes = []) (hf : ctx.moved = .fixed) (n : String) (a : Anchor) {q : SPos K}
+    {box : BoxRef}
     {shape : NodeShape} {t : String} {off : Page}
     (ho : tbl.find? (keyOf n) = some (.node (.exact q) box shape t))
     (hoff : anchorOffset? ctx.shapes box.index shape a = some off) :
     (Coord.anchor n a).eval tbl ctx = .exact { q with page := q.page + off } := by
-  simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, ho, Option.map_some, hoff]
+  simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, ho, Option.map_some, hoff,
+    Ctx.namedEval, Ctx.named, hf]
 
 omit [Scalar K] in
 /-- An element with a name that is free in its scope gets the name under the key of its scope. -/
@@ -1206,7 +1518,7 @@ theorem center?_node_anchor (pic : Picture K) (n : Nat) (name : String) (pos : C
     (he : pic.elems[n]? = some (.leaf (.node name pos text a style labels parts)))
     (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {off : Page}
-    (hq : ∀ ms, pos.eval (pic.planUpTo n).names (pic.rootCtx.withMeets ms) = .exact q)
+    (hq : pos.eval (pic.planUpTo n).names (pic.ctxAt n [pos]) = .exact q)
     (hoff : anchorOffset? pic.shapes (pic.planUpTo n).nboxes
       ((pic.rootCtx.styleOf style ["every node"]).shape.getD .plain) a = some off) :
     pic.plan.center? name = some (.exact { q with page := q.page - off }) := by
@@ -1215,8 +1527,9 @@ theorem center?_node_anchor (pic : Picture K) (n : Nat) (name : String) (pos : C
     rw [planUpTo_succ pic n he]
     have hoff' : anchorOffset? pic.rootCtx.shapes (pic.planUpTo n).nboxes
         ((pic.rootCtx.styleOf style ["every node"]).shape.getD .plain) a = some off := hoff
+    simp only [Picture.ctxAt] at hq
     simp only [Elem.resolveInto, St.addLeaf, St.cacheMeets_names, St.cacheMeets_nboxes,
-      Ctx.withMeets_styleOf, Ctx.withMeets_shapes, hq, hoff']
+      Ctx.withMeets_styleOf, Ctx.withMeets_shapes, Leaf.meetCoords, hq, hoff']
     exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv (by exact hn)⟩
   obtain ⟨box, shape, h1⟩ := h1
   simp only [ResolvedOf.center?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]

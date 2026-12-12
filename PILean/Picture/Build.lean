@@ -29,10 +29,24 @@ The modifiers apply in the order written, with these rules:
   inside its wrappers. So `node "A" "a" |>.shift v |>.named "B"` names the node.
 * A transformation after a clip moves the clipped element and the clip region together. A clip
   after a transformation clips the moved element to a region in the coordinates around it.
+* A transformation of an element that is not a scope (`shift`, `rotate`, `scale`, `scaleXY`,
+  `reflect`, `matrix`, `placedAt`) moves the whole element. An end that the element takes from a
+  name (the center or an anchor of a node, a named coordinate, a meeting point, a point along a
+  named path) moves with it: the end is the named location under the transformation. So
+  `segment "a" "b" |>.shift v` is the segment between the two named points, moved by `v`.
+* An end that is not an exact position cannot be moved, and the transformation is then the
+  problem `misused`: a cut at the border of a node (an arrow between two nodes: the nodes decide
+  it), an anchor on a curved outline, a point of a fitted box, a floating location, and every
+  named end under a rotation that the field does not hold. So are the outline of a named element
+  (`Path.ofName`) and a box that fits around elements (`fit`) in a transformed element.
 * On a scope that the author made (`scope [...]`), a style is inherited by its elements, `named`
   names the scope, and `label`, `pin`, `pos`, the placements, `bend`, `mirror` and `part` are
-  problems. A small picture that is used again is
-a Lean function that gives an element. A repetition is `List.map`.
+  problems. A transformation of such a scope is a transformation of its coordinates: inside the
+  scope a name keeps its place, as in TikZ, so `scope [segment "a" "b"] |>.shift v` draws the
+  segment between the two named points where they are.
+
+A small picture that is used again is a Lean function that gives an element. A repetition is
+`List.map`.
 
 ## Main definitions
 
@@ -461,20 +475,29 @@ def initial (e : Elem K) (text : String := "") : Elem K :=
 def accepting (e : Elem K) : Elem K := e.double
 
 /-- The element under the transformation `x`: a scope takes `x` after its own transformation, so
-its clip moves with it; another element is put in a scope. -/
+its clip moves with it; another element is put in a scope, a wrapper. The transformation of a
+wrapper moves the whole element, its ends that are given by names too (`Ctx.named`); the
+transformation of a scope that the author made is of its coordinates, and a name inside keeps
+its place. -/
 def xform (e : Elem K) (x : Xform K) : Elem K :=
   match e with
   | .scope s body => .scope { s with xform := x.comp s.xform } body
   | e => .scope { xform := x, wrapper := true } [e]
 
-/-- The element moved by the world vector `v`. -/
+/-- The element moved by the world vector `v`. An element that is not a scope moves as a whole:
+an end given by a name is the named location moved by `v`. An end that is not an exact position
+(a cut at the border of a node, as in an arrow between two nodes) cannot be moved: the problem
+`misused`. -/
 def shift (e : Elem K) (v : K × K) : Elem K := e.xform ⟨[.shift v]⟩
 
-/-- The element turned by `t` about `about`. -/
+/-- The element turned by `t` about `about`. An element that is not a scope turns as a whole, its
+ends that are given by names too (`Elem.shift`); when the field does not hold the turn, a named
+end cannot be turned: the problem `misused`. -/
 def rotate [Scalar K] (e : Elem K) (t : Turn) (about : K × K := origin) : Elem K :=
   e.xform ⟨[.rotate t about]⟩
 
-/-- The element scaled by `k` about the origin. -/
+/-- The element scaled by `k` about the origin. An element that is not a scope is scaled as a
+whole, its ends that are given by names too (`Elem.shift`). -/
 def scale (e : Elem K) (k : K) : Elem K := e.xform ⟨[.scale k k]⟩
 
 /-- The element scaled by `sx` and `sy` about the origin. -/
@@ -486,7 +509,8 @@ def reflect (e : Elem K) (a b : K × K) : Elem K := e.xform ⟨[.reflect a b]⟩
 /-- The element under the linear map with the matrix `(a c; b d)`. -/
 def matrix (e : Elem K) (a b c d : K) : Elem K := e.xform ⟨[.matrix a b c d]⟩
 
-/-- The element in a scope whose origin is at the coordinate `c`. -/
+/-- The element in a scope whose origin is at the coordinate `c`. An element that is not a scope
+moves as a whole, its ends that are given by names too (`Elem.shift`). -/
 def placedAt (e : Elem K) (c : Coord K) : Elem K := e.xform ⟨[.origin c]⟩
 
 /-- The element in a scope where the named style `n` is changed by `d`. -/

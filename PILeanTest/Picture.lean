@@ -17,8 +17,8 @@ and hostile sizes.
 
 * `stub`: a measure for the checks, six points for each character.
 * `randomPicture`: a picture from a seed, with unique names and references to earlier elements.
-* `reviewChecks`, `survivorChecks`, `interfaceChecks`, `checks`: the checks, by name. `ioChecks`: the checks that
-  take a time.
+* `reviewChecks`, `survivorChecks`, `interfaceChecks`, `ruleChecks`, `checks`: the checks, by
+  name. `ioChecks`: the checks that take a time.
 
 ## Changes to the library that the checks catch
 
@@ -316,7 +316,7 @@ def reviewChecks : Array (String × Bool) :=
     ("review: a node whose place is left to the renderer keeps the anchor that is placed",
       (({ elems := [state "A" "a", node "B" "b" |>.beside "A" .aboveRight 10] }
         : Picture Rat).plan.mark? "B").map (fun mk => match mk.shape with
-          | .node (.deferred why c _) _ _ _ a => (why, c, a) == (Reason.derived,
+          | .node (.deferred why c _) _ _ _ a => (why, c, a) == (Reason.outline,
               Coord.nudge (.anchor "A" .northEast) (10, 10), Anchor.southWest)
           | _ => false) == some true),
     ("review: an arc of a turn and a half ends a half turn on, and the next line starts there",
@@ -345,7 +345,7 @@ def reviewChecks : Array (String × Bool) :=
       let pic : Picture Rat := { elems :=
         [node "P" "p", node "A" "a" |>.shift (1, 0) |>.rightOf "P" 2 |>.label "x" |>.pin "y",
           node "x" "x" |>.shift (1, 0) |>.named "B" |>.dashed] }
-      pic.problems == [] && pic.plan.center? "A" == some (.exact ⟨(2, 0), 0⟩) &&
+      pic.problems == [] && pic.plan.center? "A" == some (.exact ⟨(3, 0), 0⟩) &&
         pic.plan.center? "B" == some (.exact ⟨(1, 0), 0⟩) &&
         pic.ids == ["P", "A", "A.#l0", "A.#l1", "B"] &&
         (pic.plan.mark? "B").bind (·.style.dash) == some (.dashed)),
@@ -359,9 +359,9 @@ def reviewChecks : Array (String × Bool) :=
         problemsOf [scope [node "A" "a", node "B" "b"] |>.rightOf "A" |>.beside "A" |>.initial] ==
           [.misused "#0" "a position", .misused "#0" "a pin"] &&
         problemsOf [segment at(0, 0) at(1, 0) |>.innerSep 3 |>.shape .circle] ==
-          [.misused "#0" "the style of a node", .misused "#0" "the style of a node"] &&
+          [.misused "#0" "the style of a node"] &&
         problemsOf [dot at(0, 0) |>.tips {} |>.shorten 1 1] ==
-          [.misused "#0" "the style of a path", .misused "#0" "the style of a path"]),
+          [.misused "#0" "the style of a path"]),
     ("review: a move after a clip moves the clip region; a clip after a move does not",
       let clipOf (e : Elem Rat) : List (Option (SLoc Rat)) :=
         (({ elems := [e] } : Picture Rat).plan.groups.map fun g =>
@@ -597,6 +597,216 @@ def interfaceChecks : Array (String × Bool) :=
           some (node "A" "$x + y$" |>.part "x" { opacity := some 1 } |>.part "y" red) &&
         pic.partIds == ["A.x"])]
 
+/-- The checks of the rule of conventions, of positions along a path, of transformations of an
+element with named ends, and of the floating parts that had no check. -/
+def ruleChecks : Array (String × Bool) :=
+  let ab : List (Elem Rat) := [node "A" "a", node "B" "b" |>.pos at(4, 0)]
+  let cs : List (Elem Rat) := [coord "a" at(0, 0), coord "b" at(2, 0)]
+  let cut : Coord Rat := .border "A" "B"
+  let cutB : Coord Rat := .border "B" "A"
+  let far : Coord Rat := .polar at(0, 0) 1 (deg 30)
+  let sq : Path (Coord Rat) := Path.rect at(0, 0) at(1, 1)
+  let moved := "a transformation (a named end is not an exact position)"
+  let outline := "a transformation (the element takes its outline from named elements)"
+  #[("rule: what is computed from a point that the renderer gives is floating",
+      ([draw (Path.start at(1, 0) |>.arcBy cut (1 / 4) |>.lineTo at(5, 5)),
+        draw (Path.start at(1, 0) |>.arcTo at(0, 0) cut),
+        draw (Path.start at(1, 0) |>.arcTo cut at(0, 3)),
+        circle cut at(1, 0), circle at(1, 0) cut, ellipse at(0, 0) cut at(0, 1),
+        ellipse cut at(1, 0) at(0, 1), ellipse at(0, 0) at(1, 0) cut,
+        draw (Path.start at(0, 3) |>.quadTo cut at(3, 3)),
+        draw (Path.start at(0, 3) |>.cubicTo cut at(1, 1) at(3, 3)),
+        draw (Path.start at(0, 3) |>.cubicTo at(1, 1) cut at(3, 3)),
+        draw (Path.start at(0, 3) |>.conicTo cut at(3, 3) 1),
+        draw (Path.start cut |>.hvTo at(3, 3)), draw (Path.start at(3, 3) |>.hvTo cut),
+        draw (Path.start cut |>.vhTo at(3, 3)), draw (Path.start at(3, 3) |>.vhTo cut),
+        draw (Path.start at(3, 3) |>.lineTo cut |>.arcBy at(3, 2) (1 / 4)),
+        draw (Path.start at(3, 3) |>.lineTo cut |>.arcTo at(3, 2) at(5, 2)),
+        draw (Path.start at(0, 3) |>.cubicTo (.nudge cut (3, 0)) at(1, 1) at(3, 3)),
+        draw (Path.start cut |>.cubicTo at(1, 1) (.border "B" at(9, 9)) cutB),
+        node "C" "c" |>.shape .circle |>.pos at(0, 0) (.angle (1 / 8))].map fun e =>
+          reasonsOf (ab ++ [e])).all (· == [[.derived]])),
+    ("rule: an end of an edge, a marker and a label at a point that the renderer gives stay",
+      ([segment cut cutB, arrow "A" "B" |>.bend, polyline [cut, at(2, 3), cutB],
+        polygon [cut, at(2, 3), at(1, 3)], dot cut, dot (.nudge cut (3, 0)),
+        node "L" "l" |>.pos cut, node "L" "l" |>.pos cut .north, loop "A",
+        draw (Path.start cut |>.outInTo at(3, 3) 0 (1 / 2)),
+        draw (Path.start at(3, 3) |>.outInTo cut 0 (1 / 2)),
+        draw (Path.start cut |>.outInTo cutB (1 / 4) (1 / 4)),
+        draw (Path.start cut |>.lineTo at(3, 3) |>.arcBy at(3, 2) (1 / 4)),
+        draw (Path.start (.nudge cut (3, 0)) |>.cubicTo at(1, 1) (.nudge cutB (0, 3)) cutB),
+        draw (Path.start cut |>.quadTo at(1, 1) cutB),
+        arrow "A" "B" |>.label "f", arrow "A" "B" |>.bend |>.label "f"].map fun e =>
+          reasonsOf (ab ++ [e])).all (· == []) &&
+        reasonsOf [draw (Path.start at(1, 0) |>.arcBy (.nudge at(0, 0) (3, 0)) (1 / 4)),
+          draw (Path.start at(1, 0) |>.arcTo (.nudge at(0, 0) (3, 0)) at(0, 1)),
+          draw (Path.start at(1, 0) |>.arcTo at(0, 0) (.nudge at(0, 1) (3, 0))),
+          draw (Path.start at(1, 0) |>.arcBy at(0, 0) (deg 30) |>.outInTo at(2, 2) 0 (1 / 4))] ==
+          [[.mixed], [.mixed], [.mixed], [.turn, .derived]] &&
+        reasonsOf [state "Q" "q", node "S" "s" |>.beside "Q" .aboveRight 10] == [] &&
+        reasonsOf [node "Q" "q", state "S" "s" |>.beside "Q" .aboveRight 10] == [[.derived]] &&
+        (({ elems := ab ++ [dot cut] } : Picture Rat).plan.mark? "#2").map (fun mk =>
+          match mk.shape with
+          | .node (.deferred why ..) .. => why == .border
+          | _ => false) == some true),
+    ("rule: a point between two cuts, and what is put there or fits around it, are floating",
+      floatingIds (ab ++ [coord "M" (.between cut cutB (1 / 2)), dot "M", coord "X" cut,
+        fit "box" ["X"], fit "g" ["box"], dot (.anchor "box" .north),
+        coord "F" far, fit "h" ["F"], fit "k" ["h"], dot (.anchor "h" .north)]) ==
+        ["#3", "box", "g", "#7", "h", "k", "#11", "M", "F"] &&
+        reasonsOf [coord "F" far, fit "h" ["F"], dot (.anchor "h" .north)] ==
+          [[.turn], [.turn], [.turn]]),
+    ("along: a position at a fraction of a path is exact on a line, and floating by a length",
+      floatingIds (ab ++ [arrow "A" "B" |>.bend |>.label "f" .auto (1 / 4),
+        segment at(0, 0) at(1, 1) |>.label "g" .auto (1 / 3),
+        circle at(0, 0) at(1, 0) |>.label "h" .auto (1 / 4),
+        circle at(0, 0) at(1, 0) |>.label "h" .auto (1 / 3),
+        polyline [at(0, 0), at(1, 1), at(2, 0)] |>.label "x" .auto (1 / 3),
+        polyline [at(0, 0), at(3, 4), at(6, 0)] |>.label "x" .auto (1 / 3),
+        draw (Path.start at(0, 0) |>.quadTo at(1, 1) at(2, 0))
+          |>.decorate { kind := .markings [(1 / 3, .tick)] },
+        segment at(0, 0) at(2, 0) |>.decorate { kind := .markings [(1 / 3, .tick)] },
+        polyline [cut, at(2, 3), cutB] |>.label "y" .auto (1 / 3),
+        arrow "A" "B" |>.label "f" .auto (1 / 3) |>.label "g" .auto (2 / 3),
+        segment at(0, 0) far |>.label "z",
+        draw (Path.start at(0, 0) |>.bendTo at(2, 0)) |>.label "m",
+        draw (Path.start at(0, 0) |>.bendTo at(2, 0)) |>.label "m" .auto (1 / 4),
+        loop "A" |>.label "l", arrow "A" at(3, 3) |>.bend |>.label "n" .auto (1 / 4),
+        arrow at(3, 3) "A" |>.bend |>.label "n" .auto (1 / 4),
+        segment at(0, 0) at(2, 0) |>.decorate { kind := .markings [(1 / 3, .tick)] }
+          |>.clip sq]) ==
+        ["#5.#l0", "#6.#l0", "#8", "#12", "#12.#l0", "#14.#l0"] &&
+        reasonsOf (ab ++ [draw (Path.start cut |>.lineTo far |>.lineTo at(1, 1)) |>.label "w"]) ==
+          [[.turn], [.turn]] &&
+        reasonsOf [draw (Path.start at(0, 0) |>.bendTo at(2, 0)) |>.label "m" .auto (1 / 4),
+          segment at(0, 0) far |>.label "z",
+          draw (Path.start at(0, 0) |>.quadTo at(1, 1) far)
+            |>.decorate { kind := .markings [(1 / 3, .tick)] }] ==
+          [[.length], [.turn], [.turn], [.turn]]),
+    ("transform: a transformation of an element moves its ends that are given by names",
+      shapesOf (cs ++ [segment "a" "b" |>.shift (0, 5)]) ==
+          shapesOf (cs ++ [segment at(0, 5) at(2, 5)]) &&
+        shapesOf (cs ++ [segment "b" at(1, 0) |>.rotate (1 / 4)]) ==
+          shapesOf (cs ++ [segment at(0, 2) at(0, 1)]) &&
+        shapesOf (cs ++ [segment "b" at(1, 0) |>.scale 2 |>.shift (0, 1)]) ==
+          shapesOf (cs ++ [segment at(4, 1) at(2, 1)]) &&
+        shapesOf (cs ++ [segment "b" at(1, 0) |>.shift (0, 1) |>.scale 2]) ==
+          shapesOf (cs ++ [segment at(4, 2) at(2, 2)]) &&
+        shapesOf [coord "a" at(2, 2), scope [segment "a" at(1, 0) |>.shift (0, 5)] |>.scale 2] ==
+          shapesOf [coord "a" at(2, 2), segment at(2, 12) at(2, 10)] &&
+        shapesOf [coord "a" at(2, 2), scope [segment "a" at(1, 0) |>.rotate (1 / 4)]
+            |>.scaleXY 2 1 |>.shift (1, 0)] ==
+          shapesOf [coord "a" at(2, 2), segment at(-3, 1 / 2) at(1, 1)] &&
+        shapesOf (cs ++ [segment "b" at(1, 0) |>.shift (0, 1) |>.clip sq |>.scale 2]) ==
+          shapesOf (cs ++ [segment at(4, 2) at(2, 2)]) &&
+        shapesOf (cs ++ [segment "a" "b" |>.clip sq |>.clip sq |>.shift (0, 5)]) ==
+          shapesOf (cs ++ [segment at(0, 5) at(2, 5)]) &&
+        shapesOf [coord "a" at(2, 2), scope [segment "a" at(1, 0) |>.shift (0, 5)]
+            |>.rotate (1 / 4)] ==
+          shapesOf [coord "a" at(2, 2), segment at(-3, 2) at(-5, 1)] &&
+        centerOf (ab ++ cs ++ [node "X" "x" |>.pos "b" |>.placedAt (.anchor "A" .north)]) "X" ==
+          centerOf (ab ++ cs ++ [node "X" "x" |>.pos (.shift (.anchor "A" .north) (2, 0))]) "X" &&
+        centerOf (ab ++ cs ++ [scope [node "X" "x" |>.pos "b" |>.shift (0, 1)]
+          |>.placedAt (.anchor "A" .north)]) "X" == some (.exact ⟨(2, 1), 0⟩) &&
+        centerOf (ab ++ cs ++ [scope [node "X" "x" |>.pos "b" |>.clip sq |>.shift (0, 1)]
+          |>.placedAt (.anchor "A" .north)]) "X" == some (.exact ⟨(2, 1), 0⟩) &&
+        centerOf (ab ++ [node "X" "x" |>.rightOf "B" |>.shift (0, 1)]) "X" ==
+          some (.exact ⟨(5, 1), 0⟩) &&
+        centerOf (cs ++ [node "X" "x" |>.pos "b" |>.placedAt at(1, 1)]) "X" ==
+          some (.exact ⟨(3, 1), 0⟩) &&
+        centerOf (ab ++ [node "D" "" |>.pos (.anchor "A" .north) |>.shift (1, 0)]) "D" ==
+          centerOf (ab ++ [node "D" "" |>.pos (.shift (.anchor "A" .north) (1, 0))]) "D" &&
+        problemsOf (ab ++ cs ++ [segment "a" "b" |>.shift (0, 5),
+          node "X" "x" |>.rightOf "B" |>.shift (0, 1)]) == []),
+    ("transform: the meeting point and the point along a named path move with the element",
+      let ls : List (Elem Rat) :=
+        [segment at(0, 0) at(2, 0) |>.named "l", segment at(1, -1) at(1, 1) |>.named "m"]
+      shapesOf (ls ++ [segment (.along "l" (1 / 4)) (.meet "l" "m") |>.shift (0, 5)]) ==
+          shapesOf (ls ++ [segment at(1 / 2, 5) at(1, 5)]) &&
+        problemsOf (ls ++ [segment (.along "l" (1 / 4)) (.meet "l" "m") |>.shift (0, 5)]) == []),
+    ("transform: the clip of an element moves with it, its named ends too",
+      (({ elems := cs ++ [segment "a" "b" |>.clip (Path.rect "a" at(1, 1)) |>.shift (0, 5)] }
+          : Picture Rat).plan.groups.map (·.clip)) ==
+        (({ elems := cs ++ [segment "a" "b" |>.clip (Path.rect at(0, 0) at(1, 1))
+          |>.shift (0, 5)] } : Picture Rat).plan.groups.map (·.clip)) &&
+        shapesOf (cs ++ [segment "a" "b" |>.clip sq |>.shift (0, 5)]) ==
+          shapesOf (cs ++ [segment at(0, 5) at(2, 5)])),
+    ("transform: an end that the renderer gives cannot be moved: a problem, told once",
+      problemsOf (ab ++ [arrow "A" "B" |>.shift (0, 5)]) == [.misused "#2.#0" moved] &&
+        problemsOf (ab ++ [segment (.anchor "A" (.angle (1 / 8))) at(1, 1) |>.scale 2]) ==
+          [.misused "#2.#0" moved] &&
+        problemsOf (ab ++ [coord "F" far, segment "F" at(1, 1) |>.shift (0, 5)]) ==
+          [.misused "#3.#0" moved] &&
+        problemsOf (cs ++ [segment "a" "b" |>.rotate (deg 30)]) == [.misused "#2.#0" moved] &&
+        problemsOf (cs ++ [segment at(0, 0) at(1, 1) |>.rotate (deg 30)]) == [] &&
+        problemsOf (cs ++ [segment "a" "nowhere" |>.shift (0, 5)]) ==
+          [.unknownName "#2.#0" "nowhere"] &&
+        problemsOf (cs ++ [segment (.polar "a" 1 (deg 30)) at(1, 1) |>.shift (0, 5)]) ==
+          [.misused "#2.#0" moved] &&
+        problemsOf (cs ++ [segment "a" far |>.shift (0, 5)]) == [] &&
+        problemsOf (cs ++ [segment "a" "b" |>.bend |>.scaleXY 2 1]) == [.misused "#2.#0" moved] &&
+        problemsOf (cs ++ [segment "a" "b" |>.bend |>.scale 2]) == [] &&
+        problemsOf (cs ++ [node "X" "x" |>.shape .circle |>.pos "a" (.angle (1 / 8))
+          |>.shift (0, 1)]) == [.misused "X" moved] &&
+        problemsOf (cs ++ [node "X" "x" |>.shape .circle |>.pos at(0, 0) (.angle (1 / 8))
+          |>.shift (0, 1)]) == [] &&
+        problemsOf (ab ++ [fit "f" ["A", "B"] |>.shift (0, 1)]) == [.misused "f" outline] &&
+        problemsOf (ab ++ [fit "f" ["A", "B"] |>.clip sq]) == [] &&
+        problemsOf [circle at(0, 0) at(1, 0) |>.named "c", fill (.ofName "c") |>.shift (1, 0)] ==
+          [.misused "#1.#0" outline] &&
+        problemsOf [circle at(0, 0) at(1, 0) |>.named "c", fill (.ofName "c") |>.clip sq] == []),
+    ("transform: in a scope that the author made, a name keeps its place",
+      shapesOf (cs ++ [scope [segment "a" "b"] |>.shift (0, 5)]) ==
+          shapesOf (cs ++ [segment at(0, 0) at(2, 0)]) &&
+        shapesOf (cs ++ [scope [scope [segment "a" "b"]] |>.clip sq |>.shift (0, 5)]) ==
+          shapesOf (cs ++ [segment at(0, 0) at(2, 0)]) &&
+        problemsOf (ab ++ [scope [arrow "A" "B", fit "f" ["A", "B"]] |>.shift (0, 5)]) == []),
+    ("floating: the clip of a scope whose transformation the field does not hold",
+      floatingIds [scope [segment at(0, 0) at(1, 1)] |>.clip sq |>.rotate (deg 31)] ==
+        ["#0.#0", "#0"] &&
+        floatingIds [scope [segment at(0, 0) at(1, 1)] |>.clip sq |>.rotate (1 / 4)] == []),
+    ("floating: an arc of a clip path, a curve with one unknown direction, a second operand",
+      reasonsOf [segment at(0, 0) at(1, 1) |>.clip (Path.start at(1, 0)
+          |>.arcBy at(0, 0) (deg 30) |>.lineTo at(0, 0) |>.close)] == [[.turn]] &&
+        reasonsOf [draw (Path.start at(0, 0) |>.outInTo at(3, 4) (deg 30) (1 / 4)),
+          draw (Path.start at(0, 0) |>.outInTo at(3, 4) (1 / 4) (deg 30)),
+          draw (Path.start at(0, 0) |>.outInTo at(3, 4) (1 / 4) (1 / 2)),
+          draw (sq ∪ (Path.start at(1, 0) |>.arcBy at(0, 0) (deg 30))),
+          draw ((Path.start at(1, 0) |>.arcBy at(0, 0) (deg 30)) ∩ sq)] ==
+          [[.turn], [.turn], [.turn], [.turn]] &&
+        floatingIds [coord "X" far] == ["X"]),
+    ("clip: a second clip of a scope is a second group around the first",
+      (({ elems := [scope [dot at(0, 0)] |>.clip sq |>.clip (Path.rect at(0, 0) at(2, 2))] }
+        : Picture Rat).plan.groups.map fun g => (g.id, g.clip.map (·.coords.length))) ==
+        [("#0", some 4), ("#0.#0", some 4)] &&
+        (({ elems := [scope [dot at(0, 0)] |>.clip sq |>.clip (Path.rect at(0, 0) at(2, 2))] }
+          : Picture Rat).plan.groups.map fun g => g.clip.map (·.coords.getLast?)) ==
+          [some (some (.exact ⟨(0, 2), 0⟩)), some (some (.exact ⟨(0, 1), 0⟩))]),
+    ("meets: on a circle in a mirror image the meeting points come in the order of its sense",
+      ({ elems := [scope [circle at(0, 0) at(5, 0) |>.named "c",
+          polygon [at(-3, -4), at(3, -4), at(3, 4), at(-3, 4)] |>.named "q"]
+            |>.reflect (0, 0) (1, 0) |>.named "s"] }
+        : Picture Rat).plan.meets? "s.c" "s.q" == some [(3, -4), (-3, -4), (-3, 4), (3, 4)]),
+    ("silent no more: a baseline that no element names, and an anchor that a shape does not have",
+      ({ elems := ab, baseline := "nosuch" } : Picture Rat).problems ==
+          [.unknownName "the baseline" "nosuch"] &&
+        ({ elems := ab ++ [segment "A" "B" |>.named "p"], baseline := "p" }
+          : Picture Rat).problems == [.wrongKind "the baseline" "p" "a node or a coordinate"] &&
+        ({ elems := ab, baseline := "B" } : Picture Rat).problems == [] &&
+        ({ elems := ab, baseline := "" } : Picture Rat).problems == [] &&
+        problemsOf (ab ++ [node "N" "n" |>.pos cut, dot (.anchor "N" (.named "q"))]) ==
+          [.undefined "#3" "anchor" "q"]),
+    ("a modifier that does not apply, given twice, is told once",
+      problemsOf [draw sq |>.pos at(0, 0) |>.pos at(1, 1)] == [.misused "#0" "a position"] &&
+        problemsOf [draw sq |>.pos at(0, 0) |>.pin "p"] ==
+          [.misused "#0" "a position", .misused "#0" "a pin"] &&
+        problemsOf [scope [] |>.pos at(0, 0) |>.pos at(1, 1)] == [.misused "#0" "a position"]),
+    ("boolean: a polygon without an inside has the empty intersection with every polygon",
+      let big : List QPoint := [(0, 0), (4, 0), (4, 4), (0, 4)]
+      Boolean.convexInter [((0, 0) : QPoint), (1, 1)] big == [] &&
+        Boolean.convexInter [((0, 0) : QPoint), (1, 1), (2, 2)] big == [] &&
+        Boolean.convexInter [((1, 1) : QPoint), (2, 1), (2, 2)] big == [(1, 1), (2, 1), (2, 2)])]
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   let p : QPoint := (0, 0)
@@ -605,7 +815,7 @@ def checks : Array (String × Bool) :=
   let unit : Path (Coord Rat) := Path.disk at(0, 0) 1
   let unit2 : Path (Coord (Exact.QSqrt 2)) := Path.disk at(0, 0) 1
   let image : Pixels := ⟨1, 1, ⟨#[0, 0, 0, 255]⟩⟩
-  reviewChecks ++ survivorChecks ++ interfaceChecks ++
+  reviewChecks ++ survivorChecks ++ interfaceChecks ++ ruleChecks ++
   (samples.map fun (name, pic) =>
     (s!"picture: {name} resolves without a problem or a floating part, and its marks have its ids",
       pic.problems.isEmpty && pic.inexact.isEmpty && (pic.marks stub).map (·.id) == pic.ids &&

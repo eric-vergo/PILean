@@ -167,16 +167,16 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 
 | Problem | When |
 |---|---|
-| `unknownName` | a reference to a name that no element has |
+| `unknownName` | a reference to a name that no element has (also the baseline of the picture, `Picture.baseline`) |
 | `forwardReference` | a reference to a name that only a later element has |
 | `duplicateName` | a second element of one name |
 | `badName` | a text that is not a name |
-| `misused` | a modifier on an element that it does not apply to (`dot A |>.bend`, a label of a scope, the style of a node on a path) |
-| `wrongKind` | a reference to an element of a kind that the coordinate cannot use |
+| `misused` | a modifier on an element that it does not apply to (`dot A |>.bend`, a label of a scope, the style of a node on a path, a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
+| `wrongKind` | a reference to an element of a kind that the coordinate cannot use (also a baseline that is not a node or a coordinate) |
 | `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right) |
 | `noMeet` | an intersection number `k` of two paths that have fewer intersections |
 | `degenerate` | a construction without a result (parallel lines, a line through one point) |
-| `undefined` | a small picture (a pattern tile, a marking), a node shape or a named anchor that the picture does not define |
+| `undefined` | a small picture (a pattern tile, a marking), a node shape or a named anchor that the picture does not define (a named anchor also on a node whose place is left to the renderer) |
 | `styleCycle` | a named style that refers to itself, in the picture or by a change of a scope (`restyle`) |
 | `tooDeep` | a scope nested deeper than `maxDepth` (256); its elements are not resolved |
 
@@ -194,10 +194,13 @@ reverse. Resolution is linear in the size of the picture.
 The meeting points of a pair of named paths are computed once for the picture: resolution keeps
 them by the ids of the two paths (`St.meets`), and a named coordinate, the place of a node, a mark
 of geometry and a corner of an image read them (`Coord.meet`). For two polylines of 1,000
-segments each and two coordinates at their meets, resolution took 50 s before the points were
-kept and 12 s after (one computation of the pair). A coordinate of a path computes them each
-time. The statements about the place of a node (`Picture.center?_node`) hold for every such list
-of kept points.
+segments each and two coordinates at their meets, resolution takes 12 s, which is one
+computation of the pair; a computation for each coordinate takes 50 s. A coordinate of a path
+computes them each time. Every kept entry is the direct computation for two named paths of the
+picture (`Picture.planUpTo_meets`: resolution only adds pairs of a key and `Impl.meetResult` of
+the two paths that a lookup gives under the ids of the key). The statements about the place of a
+node (`Picture.center?_node`, `Picture.center?_node_anchor`) are in the context that resolution
+reads (`Picture.ctxAt`), so they apply to a node placed at an intersection.
 
 ## 4. Positions, measures and the plan
 
@@ -424,6 +427,19 @@ Modifiers apply in the order written.
   scope: each is the problem `misused`. A style of nodes on a path (`shape`, `innerSep`,
   `outerSep`, `minSize`, `textWidth`) and a style of paths on a node (`tips`, `shorten`, `trim`,
   `decorate`) are `misused` too. No modifier is dropped in silence.
+* A transformation of an element that is not a scope (`shift`, `rotate`, `scale`, `scaleXY`,
+  `reflect`, `matrix`, `placedAt`) moves the whole element. An end that the element takes from a
+  name is the named location under the transformation: `segment "a" "b" |>.shift v` is the
+  segment between the two named points, moved by `v`, and `node "X" "x" |>.rightOf "B" |>.shift v`
+  is placed from `B` and then moved. The offset on the page of a named location stays.
+* A named end that is not an exact position cannot be moved, and the transformation is then
+  `misused`: a cut at the border of a node (an arrow between two nodes: the nodes decide it), an
+  anchor on a curved outline, a point of a fitted box, a floating location, and every named end
+  under a rotation that the field does not hold. The outline of a named element (`Path.ofName`)
+  and a box that fits around elements (`fit`) in a transformed element are `misused` too.
+* A transformation of a scope that the author made is a transformation of its coordinates:
+  inside the scope a name keeps its place, as in TikZ. So `scope [segment "a" "b"] |>.shift v`
+  draws the segment between the two named points where they are.
 
 An `Xform` is a list of steps: `shift`, `scale`, `rotate (t : Turn) (about)`, `reflect`, `matrix`,
 and `origin c`, which puts the origin of the scope at a coordinate. The modifiers `shift`,
@@ -432,7 +448,9 @@ and `origin c`, which puts the origin of the scope at a coordinate. The modifier
 
 **An exact location is in the coordinates of the picture.** Resolution composes the steps of the
 scopes into one affine map (`Aff`) and applies it. So a reference to an element inside a turned
-scope gives the turned position. Outside every transformation no arithmetic is done on a point:
+scope gives the turned position. For a named end of a transformed element, resolution carries
+the map of the wrappers to the coordinates of the picture through the map of the scope around
+(`Ctx.moved`): the end is the image of the named location. Outside every transformation no arithmetic is done on a point:
 a point that is written is the point of the mark. The conventions are:
 
 * `corner`, `hv` and `vh` use the coordinates of the picture.
@@ -562,13 +580,33 @@ keeps the authored coordinate with its names made full ids.
 | `declared` | the author declared the part an illustration | no |
 | `unresolved` | the picture has a problem here | no |
 
-**The rule.** A location that only the renderer gives is a convention of drawing when it is used
-as it is: an end of an edge cut at the border of a node, an anchor on a curved outline, a point
-of a fitted box, each also when it is moved on the page by a number of points (`shift`).
-Anything that is computed from such a location is floating, with the reason `derived`: a point
-between two border cuts, a node placed there, a circle through it, a box that fits around it, a
-foot from it, a scope placed at it. A reason that is not a convention stays through every
+**The rule.** A location that only the renderer gives (a cut at the border of a node, an anchor
+on a curved outline, a point of a fitted box) is a convention of drawing only when it is itself
+the end of a straight or bent edge, the place of a marker or a label put exactly there, or such
+a point moved on the page by a number of points (`nudge`; also as a control point of a bent edge
+between two such ends, the loop of a node). Every other use computes from it and is floating,
+with the reason `derived`: the center of an arc or the point that an arc is toward, a circle or
+an ellipse about it or through it, a control point of a quadratic or cubic curve, the corner of
+`hvTo` and `vhTo`, an arc that starts at it, a point between two cuts, a foot from it, a box
+that fits around it, a scope placed at it. A reason that is not a convention stays through every
 construction.
+
+Three cases of the rule, as they are:
+
+* An edge is the drawing of a relation between two nodes, so a line, a bend and a curve by
+  directions between two cuts are conventions, and so is a label or a marking on an edge that is
+  attached to a node: the renderer puts it on the edge that it cuts.
+* A node whose place is such a location keeps the reason of the location: `dot (.border "A" "B")`
+  is a convention.
+* A node that is placed by an anchor on its own curved outline at an exact point is `derived`:
+  the point is exact and only the offset on the page is the renderer's, but a location has no
+  form for that.
+
+**Positions along a path.** A label (`pos`) or a marking at a fraction of the length of a path
+is exact on one straight segment, at the middle of one bent segment, and where the field holds
+the point (`Path.pointAt?`: straight segments whose lengths the field holds, a circle or an arc
+at a turn that the field holds). Elsewhere it is floating, with the reason `length`: the label
+has the reason (its mark has its own id), and a path with a marking has it (`alongWhy`).
 
 ### Floating parts
 
@@ -577,16 +615,23 @@ is not a convention. It is a function of the plan, and it has three sources, whi
 every place where resolution can leave the field:
 
 * the marks: the locations of each mark, its own reasons (`Mark.why`: an arc or a curve by
-  directions whose end the field does not hold, a box that fits around a floating element), a
-  transformation that the field does not hold, a raster, a declared illustration, floating
-  numbers;
+  directions whose end the field does not hold, a curve computed from a point that the renderer
+  gives, a label or a marking at a length that the field does not hold, a box that fits around
+  a floating element), a transformation that the field does not hold, a raster, a declared
+  illustration, floating numbers;
 * the groups: the locations and the arcs of each clip path;
 * the notes (`Plan.notes`): each named coordinate that is floating (it has no mark), and each
   floating part of a small picture (`Picture.pics`), which is resolved as a picture over the
   rationals; its problems are problems of the picture, with ids under its name and `/`.
 
 `Picture.inexact_sound` states what an empty list means for every measure, for the marks, the
-clip paths and the notes. A picture with a problem has no standing, whatever this list is.
+clip paths and the notes. One of its parts is that `Mark.why` is empty. What that means for a
+path is proved for each segment: the reasons of a path are those of its segments in order
+(`segsWhy_cons`), and an arc or a curve by directions with no reason, about a center that is not
+floating itself, starts, turns and ends at points of the field (`segStep_arcBy`, `segStep_arc`,
+`segStep_outIn`). For a fitted box, a label and a marking, that resolution puts the reason in
+`Mark.why` is by construction and test. A picture with a problem has no standing, whatever this
+list is.
 
 The standing of a picture with floating parts is not decided in these modules.
 
@@ -605,18 +650,20 @@ All are in `PILean.Picture.Faithful`, without `sorry` and with the standard axio
 | `Picture.resolve_problems` | the problems do not depend on the measure |
 | `Picture.center?_resolve`, `pathOf?_resolve`, `textOf?_resolve`, `Picture.center?_of_plan` | a read-back for a measure is the read-back of the plan with the measure applied |
 | `Picture.inexact_eq_nil_iff`, `Picture.inexact_sound`, `MarkOf.sound`, `GroupOf.sound`, `MarkOf.inexact_map` | what "no floating part" means, for every measure: marks, clip paths, named coordinates, small pictures |
+| `segsWhy_cons`, `segStep_arcBy`, `segStep_arc`, `segStep_outIn` | the reasons of a path are those of its segments in order; an arc or a curve by directions with no reason, about a center that is not floating itself, starts, turns and ends at points of the field |
 | `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`, `Coord.eval_between`, `Coord.eval_corner`, `Coord.eval_anchor_center`, `Coord.eval_anchor` | the locations of the basic coordinates |
 | `Picture.pathOf?_path`, `Picture.textOf?_node`, `Plan.anchor?_node`, `Picture.center?_node_anchor`, `St.addLeaf_node_find?` | read-backs: a named path is its resolved path; the text of a node is its text; an anchor is the center moved by its offset; a node placed by an anchor; a node in any scope |
 | `Geo.between_collinear`, `Geo.foot_collinear`, `Geo.foot_perp`, `Geo.reflectPoint_opposite`, `Geo.reflectLine_opposite`, `Geo.lineMeet?_collinear` (in `Lawful`) | for every lawful field: the point between is on the line; the foot is on the line and its segment is perpendicular; a reflection is opposite about its center or its foot; the meeting point of two lines is on both |
 | `Picture.plan_names_mono` | an element keeps what its name stands for |
-| `Picture.center?_coord_pt`, `Picture.center?_node_pt`, `Picture.center?_node` | an element placed at a point is there, for every measure |
-| `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`, `center?_belowOf` | a node placed from a node by a vector is at that node's center moved by the vector, whatever its style and labels (outside every scope; `beside`, `pos` with an anchor and nodes in scopes have no such statement) |
+| `Picture.center?_coord_pt`, `Picture.center?_node_pt`, `Picture.center?_node` | an element placed at a point is there, for every measure; a node is at the location of its coordinate in the context that resolution reads (`Picture.ctxAt`), also at an intersection of two named paths |
+| `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`, `center?_belowOf` | a node placed from a node by a vector is at that node's center moved by the vector, whatever its style and labels (outside every scope; `pos` with an anchor is `Picture.center?_node_anchor`; a node in a scope is `St.addLeaf_node_find?`) |
 | `Coord.eval_meet` | outside named scopes, intersection `k` is element `k` of `Path.meets?` (its order is tested) |
+| `Picture.planUpTo_meets`, `Picture.ctxAt_meets`, `Elem.resolveInto_meetsFrom`, `St.cacheMeets_meetsFrom` | every kept meeting point is `Impl.meetResult` of two named paths of the picture, under the ids that a lookup gives them (`MeetsFrom`) |
 | `Picture.modify_id`, `Picture.find?_modify` | the laws of `modify` and `find?` |
 | `Picture.drawOrder_perm`, `Picture.drawOrder_sorted`, `Picture.drawOrder_stable` | the drawing order is a sort of the marks by layer that keeps the order of the picture inside a layer |
 | `StyleDelta.over_assoc`, `Path.map_map`, `Xform.comp_assoc`, `Lin.eval_add`, `Trie.find?_insert_self`, `Trie.find?_insert_of_ne` | the algebra under them |
 
-Not provided, although an earlier form of this note named them: a statement that the ids are
+Not provided: a statement that the ids are
 distinct when there is no problem (tested on random pictures; a proof needs that `joinId` on
 strings is injective, which is tested and not proved); `marks_congr`; the stability of ids under
 `modify` for a whole picture (proved for one element and under a change of style); a statement
@@ -634,6 +681,12 @@ The modules that draw a picture take `Picture.resolve pic m` and:
 
 * evaluate each deferred location in floating point, in its `frame`, with the same rules as
   `Coord.run`;
+* apply no transformation to an exact location: it is in the coordinates of the picture, with
+  the transformations of its scopes applied, and a named end of a transformed element has the
+  transformation of the element applied too. `Mark.frame` is for the deferred locations and for
+  what has a size on the page; applying it to an exact location would move the element twice.
+  A deferred location never has a named end under a transformation of its own element (that is
+  the problem `misused`), so inside a frame a name always gives its place as resolved;
 * cut paths at borders, draw the outlines of node shapes (the box of `nodeBox` is the bounding
   box of the outline), tips, decorations, patterns, shadings and shadows;
 * draw groups (clips, inverse clips, opacity of a scope as a whole), layers and `trim`;

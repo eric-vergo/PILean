@@ -116,8 +116,13 @@ theorem pullback_C :
 ```
 
 An arrow between two nodes stops at the borders of the nodes. The renderer calculates the two
-border points. This is a convention of drawing, and the arrow stays an exact part. A position
-that you calculate from such a border point is not exact.
+border points. This is a convention of drawing, and the arrow stays an exact part. A border point
+is such a convention only as the end of a straight line or of a bent line, or as the position of
+a marker or of a label. Each other use is a calculation, and its result is not exact: the center
+of an arc, a point on a circle, a control point of a curve, the corner of
+{name}`PILean.Picture.Path.hvTo`, a point between two border points. Then
+{name}`PILean.Picture.inexact` lists the element with the reason
+{name}`PILean.Picture.Reason.derived`.
 
 # Sizes on the Page
 %%%
@@ -172,11 +177,16 @@ def parabola : Picture Rat where
     [ rect O P |>.hatch (deg 45) 6 |>.noStroke |>.clip (arc |>.lineTo a |>.close),
       axes 3 (9 / 2),
       segment a P |>.dashed,
-      draw arc |>.accent 0 |>.thick |>.label "$y = x^2$" .left (pos := 3 / 4),
+      draw arc |>.accent 0 |>.thick,
+      node "" "$y = x^2$" |>.pos at(3 / 2, 9 / 4) .southEast,
       brace O a |>.mirror |>.label "$2$" ]
 ```
 
-The arc of the parabola is one quadratic curve, so it is exact. An angle is a fraction of a turn.
+The arc of the parabola is one quadratic curve, so it is exact. The name of the curve is a node
+at a point of the curve. A label at a fraction of the length of a straight line is exact. A label
+at a fraction of the length of a curve is not exact, unless the field has the point:
+{name}`PILean.Picture.inexact` lists the label with the reason
+{name}`PILean.Picture.Reason.length`. An angle is a fraction of a turn.
 {name}`PILean.Picture.deg` changes degrees into a fraction of a turn.
 
 # Scopes and Styles
@@ -277,6 +287,13 @@ element puts the element in a scope. A modifier of the element itself, for examp
 element in that scope. If you clip an element and then move it, the clip region moves with the
 element. If you move an element and then clip it, the clip region does not move.
 
+A transformation of an element moves the full element. If a name gives an end of the element, the
+end moves with the element: `segment "a" "b" |>.shift (0, 5)` is the line between the two named
+points, moved up by 5 units. An arrow between two nodes stops at the borders of the nodes, thus
+the nodes give its ends. You cannot move such an arrow: the transformation is an error. In a
+scope that you write, a transformation changes the coordinates of the scope, and a name keeps its
+position.
+
 ```lean (name := pictureProblems)
 def problemsOf (es : List (Elem Rat)) : List String :=
   (({ elems := es } : Picture Rat).problems).map (·.text)
@@ -285,6 +302,7 @@ def problemsOf (es : List (Elem Rat)) : List String :=
 #eval problemsOf [arrow "A" "B", node "A" "$A$", node "B" "$B$"]
 #eval problemsOf [node "A" "$A$", node "A" "$B$"]
 #eval problemsOf [dot at(0, 0) |>.bend]
+#eval problemsOf [node "A" "$A$", node "B" "$B$" |>.rightOf "A", arrow "A" "B" |>.shift (0, 1)]
 #eval problemsOf [rightAngle at(4, 0) at(0, 0) at(4, 3)]
 ```
 

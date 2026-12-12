@@ -24,6 +24,8 @@ change to a picture breaks its theorem.
 
 * `triangle_spec`, `pullback_spec`, `automaton_spec`, `parabola_spec`, `rosette_spec`,
   `lens_spec`: what each sample is.
+* `meetNode_center`: the statement of the library about the place of a node, for a node at an
+  intersection of two named paths.
 -/
 
 namespace PILeanTest.PictureSamples
@@ -121,8 +123,9 @@ def axes (x y : Rat) : Elem Rat :=
       arrow at(0, -1 / 2) at(0, y) |>.label "$y$" .left (pos := 1) ]
 
 /-- The area under `y = x²` from 0 to 2. The arc of the parabola is one quadratic curve, with its
-control point where the tangents at its ends meet, so the curve is exact. The hatching is a
-hatched rectangle clipped to the region. -/
+control point where the tangents at its ends meet, so the curve is exact. Its name is a node at
+the point `(3/2, 9/4)` of the curve: a label at a fraction of the length of the curve is a
+floating part. The hatching is a hatched rectangle clipped to the region. -/
 def parabola : Picture Rat where
   title := "The area under a parabola"
   elems :=
@@ -133,7 +136,8 @@ def parabola : Picture Rat where
     [ rect O P |>.hatch (deg 45) 6 |>.noStroke |>.clip (arc |>.lineTo a |>.close),
       axes 3 (9 / 2),
       segment a P |>.dashed,
-      draw arc |>.accent 0 |>.thick |>.label "$y = x^2$" .left (pos := 3 / 4),
+      draw arc |>.accent 0 |>.thick,
+      node "" "$y = x^2$" |>.pos at(3 / 2, 9 / 4) .southEast,
       brace O a |>.mirror |>.label "$2$" ]
 
 /-- The picture of the parabola has no problem and no floating part; the hatched rectangle is
@@ -211,5 +215,29 @@ theorem lens_spec :
     (∀ m, (lens.resolve m).center? "X" = some (.exact { world := (3, 4) })) ∧
       lens.problems = [] ∧ lens.inexact = [] :=
   ⟨Picture.center?_of_plan (by decide +kernel), by decide +kernel, by decide +kernel⟩
+
+/-- Two circles and a node at their second meeting point. A coordinate before the node asks for
+the meeting points of the same pair, so resolution has kept them when it places the node. -/
+def meetNode : Picture Rat where
+  elems :=
+    [ draw (Path.disk at(0, 0) 5) |>.named "a",
+      draw (Path.disk at(6, 0) 5) |>.named "b",
+      coord "X" (.meet "a" "b"),
+      .leaf (.node "N" (.meet "a" "b" 1) "$n$") ]
+
+/-- The statement of the library about the place of a node (`Picture.center?_node`) applies to a
+node placed at an intersection: its hypothesis about the coordinate is checked in the context
+that resolution reads, which has the kept meeting points. For every measure, the node is at
+`(3, -4)`. -/
+theorem meetNode_center (m : Measure) :
+    (meetNode.resolve m).center? "N" = some (.exact { world := (3, -4) }) :=
+  Picture.center?_of_plan
+    (Picture.center?_node meetNode 3 "N" (.meet "a" "b" 1) "$n$" {} [] [] (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel)) m
+
+/-- The context in which the node of `meetNode` is placed has the meeting points of the two
+circles, kept when the coordinate before it asked for them. -/
+theorem meetNode_kept :
+    (meetNode.ctxAt 3 [.meet "a" "b" 1]).meets.map (·.1) = [("a", "b")] := by decide +kernel
 
 end PILeanTest.PictureSamples

@@ -52,6 +52,7 @@ The packages, as in the plan and as amended by the owner's decisions of 2026-12-
 | F3 | Algebra and topology pictures. |
 | F4 | Completions: tikz-cd, force-directed layout, node shapes and anchors in all graph drawings. |
 | F5 | TikZ's shape libraries, matrices of nodes, chains, tree-growing options and multipart nodes. |
+| B1 | Boolean regions: the statement that a point is inside the outline of the result of an operation on two disks exactly when the operation holds of the two disks. It adds an order to the lawful field. |
 | G1 | The gallery. |
 | A0 to A6, A8 to A13 | Animation: scene core, motions as clips, web writer, bake, video, morph, formulas, slides, trust, reel, migration, guide. |
 | A7a | Trackers, dependent elements, trails and changing numbers. |
@@ -88,7 +89,9 @@ Rules that hold in every row:
   that holds the needed root (`QSqrt d`, the fifth cyclotomic integers) or takes an enclosed
   approximate point; with an enclosed point the picture takes the fifth standing.
 * For the union, intersection and difference of paths, a link states the operands and the
-  operation. The outline of the result is proved for disks only this round.
+  operation. The outline of the result is computed and tested for two disks. The statement that
+  a point is inside the result exactly when the operation holds of the two disks is planned in
+  the package B1, which adds an order to the lawful field.
 * An angle is an exact fraction of a turn; a rotation and a bend are exact fractions too. Whether
   an exact picture can also be written with degrees is open question 1; the rows that it touches
   say "angle unit: open question 1", and their content holds for either answer.
@@ -315,7 +318,7 @@ part for each area of the manual.
 |---|---|---|---|---|---|
 | Clip a scope to a path | Actions on Paths, Clipping and Fading (Soft Clipping) | present: `Shape.group` clip | C1 | G-06 Steiner chain | exact: the clip path; what stays visible: illustration |
 | Inverse clip | Actions on Paths (the even-odd idiom) | absent | C1 (even-odd fill rule on the clip, or a path difference) | G-25 Trefoil | exact: the clip path |
-| Union, intersection and difference of two paths, as a path | not in TikZ (done there with clips and fill rules; PILean's own) | partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`) | C1 (`Path.op`) | G-42 Venn regions | exact: the operands and the operation; the outline of the result: proved for disks only this round, else illustration |
+| Union, intersection and difference of two paths, as a path | not in TikZ (done there with clips and fill rules; PILean's own) | partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`) | C1 (`Path.op`) | G-42 Venn regions | exact: the operands and the operation; the outline of the result: computed and tested for two disks, its proof in B1, else illustration |
 | Stroke and fill opacity | Transparency, Specifying a Uniform Opacity | present: path opacity, `Item.fillOpacity` | C1 | G-28 Simplicial complex | choice only |
 | Transparency group (a group fades as one) | Transparency, Transparency Groups | present: group opacity | kept (C1) | R-21 Opening | choice only |
 | Blend modes | Transparency, Blend Modes | absent | not supported this round: the result depends on the page color, so one file cannot serve light and dark; an overlap is drawn as a true intersection region | none | none |
@@ -697,7 +700,7 @@ In this table "any field" means any ordered field the picture's point type is bu
 | Arc by center and two points, or by angles, or by radius | Drawing, Drawing arcs (`\tkzDrawArc` with `towards`, `rotate`, `R`, `R with nodes`, `angles`, `delta`, `reverse`) | partial: `Plane.arc` by angles (floating) | C1 (`Seg.arc`), F1 | G-03 Inscribed angle | exact: center and end points; by angles: exact when the field holds the turns, else floating (angle unit: open question 1) |
 | Sector, drawn and filled | Drawing (`\tkzDrawSector`); Filling (`\tkzFillSector`) | present: `Plane.sector` (by floating angles) | R1, F1 | G-16 Root systems (Weyl chamber) | exact: center and end points |
 | Filled disk | Filling, Coloring a disc (`\tkzFillCircle`) | present: `Plane.disk` | R1 | G-42 Venn regions | exact: center and radius |
-| Regions of two disks: lens, union, difference | Clipping different objects (Intersection of disks; done with clips) | present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs | R1; C1 (`Picture.Boolean`) for general paths | G-42 Venn regions | exact: the two disks and the operation; the outline of the result: proved for disks; the meeting points: exact with a root, else an enclosure |
+| Regions of two disks: lens, union, difference | Clipping different objects (Intersection of disks; done with clips) | present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs | R1; C1 (`Picture.Boolean`) for general paths | G-42 Venn regions | exact: the two disks and the operation; the outline of the result: computed and tested, its proof in B1; the meeting points: exact with a root, else an enclosure |
 | Ellipse by center and axes | Drawing (`\tkzDrawEllipse`) | absent in plane figures | F1 (`Seg.conic`) | G-04 Conics | exact: center and axes |
 | Conics by focus, directrix and eccentricity; by five points | not in tkz-euclide (the companion package tkz-elements: name not confirmed) | absent | F1 | G-04 Conics | exact: the conic's equation in any field; decidable: a given rational point lies on it |
 | Locus of a point that depends on a parameter | Examples (a locus is made by repeated construction; this chapter was not compared) | absent | F1 (a list of exact points, joined) | G-04 Conics (locus variant) | exact: each sampled point; the joined curve between samples: illustration |
@@ -769,7 +772,7 @@ none of their syntax.
 | Feynman-style graphs | tikz-feynman | absent | not supported this round as a kind: a physics convention with its own layout; wavy and curly lines come from C1 decorations | none | none |
 | Circuits and physics pictures | circuitikz; tikz optics and physics packages | absent | not supported this round: out of scope | none | none |
 | Number lines with intervals | no special package (tkz-fct, hand drawing) | absent | F2a (a panel with one axis) | G-23 Ford circles (base line); manual: intervals | exact: every marked point and whether each end is open or closed |
-| Venn diagrams of up to three sets | venndiagram | present: `SetSystem.venn` | R5; C1 (`Picture.Boolean`) for shaded regions | G-42 Venn regions | exact: each element is inside exactly the circles of its sets; a shaded region: the operands and the operation, with the outline proved for disks |
+| Venn diagrams of up to three sets | venndiagram | present: `SetSystem.venn` | R5; C1 (`Picture.Boolean`) for shaded regions | G-42 Venn regions | exact: each element is inside exactly the circles of its sets; a shaded region: the operands and the operation, with the outline computed and tested for two disks, its proof in B1 |
 | Permutations: one-line, two-line, matrix, cycles, wiring | no special package | present: `FinPerm` (five drawings) | R5 | P-02 SortingStrands | exact: the crossings are the inversions |
 | Quivers with representations | tikz-cd; quiver (an editor) | present: `FinQuiver`, dimension vectors | R5 | manual: Kronecker quiver | exact: vertices and arrows |
 | Posets and lattices (Hasse diagrams) | no special package | present: `FinPoset` | R5 | G-17 Galois correspondence | exact: the edges are the covering pairs |
@@ -802,7 +805,7 @@ frame number divided by frame rate.
 | BraceAnnotation: a segment with a brace and two labels | Example Gallery, Basic Concepts | absent (no brace) | C1 (brace decoration), C2 | R-02 BraceOnSegment | exact: the segment and the brace's ends; position only for labels |
 | VectorArrow: an arrow on a number plane with labels | Example Gallery, Basic Concepts | partial: `Plane.arrow`, no number plane helper | C1, F2a | R-03 VectorOnGrid | exact: the vector and the grid lines |
 | GradientImageFromArray: a raster made from an array, in a frame | Example Gallery, Basic Concepts | partial: `Image` values; not inside a vector picture in SVG | C1 (`Elem.raster`) | R-04 RasterGradient | exact: the pixel array as data (integers) and its frame; the drawn raster: illustration, so the picture takes the fifth standing |
-| BooleanOperations: union, intersection, difference and exclusion of two ellipses | Example Gallery, Basic Concepts | partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`) | C1 (`Picture.Boolean`) | R-05 PathBooleans | exact: the operands and the operation; the outline of the result is proved for disks only this round, so for the ellipses of this scene it is an illustration and the scene takes the fifth standing |
+| BooleanOperations: union, intersection, difference and exclusion of two ellipses | Example Gallery, Basic Concepts | partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`) | C1 (`Picture.Boolean`) | R-05 PathBooleans | exact: the operands and the operation; the outline of the result is computed for two disks only, so for the ellipses of this scene it is an illustration and the scene takes the fifth standing |
 | PointMovingOnShapes: a circle grows, a dot moves along it and turns about a point | Example Gallery, Animations | partial: turns and slides of `Plane.Motion`; no motion along a path | A0 (turns; motion along a path with the path length of C1) | R-06 DotOnShapes | exact: the pose at rational times for turns; along a path by its length: floating |
 | MovingAround: a square shifts, changes color, scales and rotates in turn | Example Gallery, Animations | partial: slides, turns, fades; no color change, no scale step | A0, A2 (color between named theme colors) | R-07 SquareTour | exact: the poses; choice only for the colors |
 | MovingAngle: a line turns, an angle mark and its label follow a tracked value | Example Gallery, Animations | partial: turning actors, labels that stay upright | A7a (trackers and dependent elements) | R-08 OpeningAngle | exact: the pose at rational times when the tracked turn is rational; position only for the label |
@@ -1044,7 +1047,7 @@ beyond the core (C1, C2) and the themes (S1).
 | G-39 | DFA | logic and computer science | the automaton that accepts binary numerals divisible by 3 | automaton kind, start arrow, double circle for accepting states, loops | F3 |
 | G-40 | Sorting network | logic and computer science | a network of comparators that sorts four inputs | horizontal wires, vertical comparators, hv and vh corners | C1 only |
 | G-41 | Petri net | logic and computer science | a small net of places and transitions with tokens | positioning by distance, node shapes, fit box on a background layer, chains | F5 |
-| G-42 | Venn regions by Boolean operations | logic and computer science | the eight regions of three sets, each shaded as a Boolean combination | path union, intersection and difference (the outline of the result proved for disks); fill rules | C1 only |
+| G-42 | Venn regions by Boolean operations | logic and computer science | the eight regions of three sets, each shaded as a Boolean combination | path union, intersection and difference (the outline of the result computed and tested for two disks; its proof in B1); fill rules | C1 only |
 
 ## The reel list (package A11)
 
@@ -1121,7 +1124,9 @@ The owner took these decisions on 2026-12-11. The tables above follow them.
   shapes and anchors stay in C1. The small core items go to C1 and C2. A7 is A7a, A7b and A7c.
 * Link rules: constructions that leave the rationals are stated over any field, and an enclosed
   point gives the fifth standing; for path union, intersection and difference a link states the
-  operands and the operation, and the outline of the result is proved for disks only; the
+  operands and the operation, and the outline of the result is computed and tested for two
+  disks, with the statement that a point is inside the result exactly when the operation holds
+  of the two disks planned in the package B1, which adds an order to the lawful field; the
   showpiece of the modular group has an exact boundary and an illustrated tiling, so it takes
   the fifth standing.
 * Picture core: names of nodes and paths are strings; the core's path type is `Path` and the

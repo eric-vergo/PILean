@@ -30,6 +30,18 @@ is deferred with the reason `unresolved`. A construction that the field cannot h
 root, a direction, an intersection of curves) is deferred with its reason, and the picture lists
 the part as floating (`Picture.inexact`).
 
+A location that only the renderer gives (a cut at the border of a node, an anchor on a curved
+outline, a point of a fitted box) is a convention of drawing only where it is used as it is: as
+an end of a straight or bent edge, as the place of a marker or a label, or moved on the page.
+Every other use computes from it and is floating, with the reason `derived`
+(`Reason.conventional`, `segStep`). A label or a marking at a fraction of the length of a path
+is exact on a straight segment and where the field holds the point, and floating (`length`)
+elsewhere (`alongWhy`).
+
+A transformation that was applied to one element (not to a scope that the author made) moves
+the whole element: a location that the element takes from a name is moved too (`Ctx.moved`,
+`Ctx.named`), and a named location that is not an exact position is then a problem.
+
 ## Main definitions
 
 * `Measure`, `TextBox`, `NodeBox`, `BoxSpec`, `nodeBox`: text sizes and boxes of nodes.
@@ -40,6 +52,9 @@ the part as floating (`Picture.inexact`).
 * `Aff`: an affine map, the composed transformation of scopes.
 * `Where`: the place of an element in the scopes, which gives its id.
 * `Coord.run`, `Coord.eval`: the location of a coordinate.
+* `Moved`, `Ctx.named`: a named location under the transformation of the element itself.
+* `segStep`, `segsWhy`, `pathWhy`, `alongWhy`: the reasons of a path and of a position along it
+  that are not reasons of its locations.
 * `Picture.plan`, `Plan.apply`, `Picture.resolve`.
 
 ## Implementation notes
@@ -267,8 +282,8 @@ inductive Reason where
   | mixed
   /-- A segment that the transformation of its scope does not carry to a segment of its kind. -/
   | frame
-  /-- A position computed from a location that only the renderer gives (a border cut, an anchor on
-  a curved outline, a point of a fitted box): no theorem can state it. -/
+  /-- A position or a curve computed from a location that only the renderer gives (a border cut,
+  an anchor on a curved outline, a point of a fitted box): no theorem can state it. -/
   | derived
   /-- A raster image. -/
   | raster
@@ -279,7 +294,15 @@ inductive Reason where
   deriving DecidableEq, Repr, Inhabited
 
 /-- True if the reason is a convention of drawing that every picture has: the part still counts as
-exact. The other reasons make the part floating (`Picture.inexact`). -/
+exact. The other reasons make the part floating (`Picture.inexact`).
+
+A location that the renderer gives is a convention only where it is used as it is: as an end of
+a straight or bent edge, as the place of a marker or a label put exactly there, or as such a
+point moved on the page by a number of points (also as a control point of a bent edge between
+two such ends, the loop of a node). Every other use computes from it and has the reason
+`derived`: the center or the direction of an arc, a circle or an ellipse about it or through it,
+a control point of a curve, the corner of `hv` and `vh`, an arc that starts at it, a point
+between it and another, a box that fits around it, a scope placed at it. -/
 def Reason.conventional : Reason → Bool
   | .border | .outline | .fit => true
   | _ => false
@@ -411,8 +434,10 @@ structure MarkOf (P B K : Type) where
   illustration : Option String := none
   /-- The changes of style of named parts of a node's text. -/
   parts : List (String × StyleDelta) := []
-  /-- The reasons that the mark is floating that are not reasons of its locations: an arc whose
-  end the field does not hold, a box that fits around a floating element. -/
+  /-- The reasons that the mark is floating that are not reasons of its locations: an arc or a
+  curve by directions that the field does not hold, a curve computed from a point that the
+  renderer gives, a marking or a label at a fraction of the length of a path that the field does
+  not hold, a box that fits around a floating element. -/
   why : List Reason := []
   deriving DecidableEq, Repr
 
@@ -604,6 +629,17 @@ def withOrigin (m : Aff K) (p : K × K) : Aff K := { m with e := p.1, f := p.2 }
 /-- The determinant of the linear part. -/
 def det (m : Aff K) : K := m.a * m.d - m.b * m.c
 
+/-- The inverse map, when the determinant of the linear part is not zero. -/
+def inv? (m : Aff K) : Option (Aff K) :=
+  let det := m.det
+  if Scalar.isZero det then none
+  else
+    let a := m.d / det
+    let b := -m.b / det
+    let c := -m.c / det
+    let d := m.a / det
+    some ⟨a, b, c, d, -(a * m.e + c * m.f), -(b * m.e + d * m.f)⟩
+
 /-- True if the map is a similarity: it carries circles to circles. -/
 def conformal (m : Aff K) : Bool :=
   keq (m.a * m.a + m.b * m.b) (m.c * m.c + m.d * m.d) && Scalar.isZero (m.a * m.c + m.b * m.d)
@@ -670,6 +706,23 @@ def labelId (id : String) (k : Nat) : String := id ++ ".#l" ++ toString k
 
 /-! ### Contexts -/
 
+/-- How the transformations that were applied to an element itself (those of its wrappers,
+`Scope.wrapper`) move a location that the element takes from a name. -/
+inductive Moved (K : Type) where
+  /-- The element has no transformation of its own: a named location is used as it is. -/
+  | fixed
+  /-- A named location goes through the map `g` of the picture, and its offset on the page takes
+  `page` more. -/
+  | by_ (g : Aff K) (page : Page)
+  /-- The field does not hold the transformation, or the map of the scope around has no inverse:
+  a named location cannot be moved. -/
+  | lost
+
+/-- True if a named location is used as it is. -/
+def Moved.isFixed {K : Type} : Moved K → Bool
+  | .fixed => true
+  | _ => false
+
 /-- What an element inherits from its scopes. -/
 structure Ctx (K : Type) where
   /-- The place of the element. -/
@@ -710,6 +763,13 @@ structure Ctx (K : Type) where
   /-- The meeting points of pairs of named paths that are computed already, by the full ids of
   the two paths: a coordinate that asks for them does not compute them again. -/
   meets : List ((String × String) × Except Reason (List (K × K))) := []
+  /-- The map of the innermost scope that the author made (`aff` without the transformations of
+  the wrappers of the element). -/
+  base : Option (Aff K) := none
+  /-- The offset on the page of the origin of the innermost scope that the author made. -/
+  basePage : Page := 0
+  /-- How the transformations of the element itself move a location given by a name. -/
+  moved : Moved K := .fixed
 
 /-- The result of the evaluation of a coordinate: its location, the coordinate with its names made
 full ids, and the problems found. -/
@@ -772,6 +832,40 @@ def Ctx.lin (ctx : Ctx K) (v : K × K) : K × K :=
 /-- A location left to the renderer for the reason `why`, in the frame of the context. -/
 def Ctx.defer (ctx : Ctx K) (why : Reason) (c : Coord K) : SLoc K := .deferred why c ctx.frame
 
+/-- The modifier in the problem `misused` of a transformation of an element that has an end given
+by a name that is not an exact position. -/
+def Impl.movedEnd : String := "a transformation (a named end is not an exact position)"
+
+/-- The modifier in the problem `misused` of a transformation of an element that takes its outline
+from named elements: the outline of a named path or node, a box that fits around elements. -/
+def Impl.movedOutline : String :=
+  "a transformation (the element takes its outline from named elements)"
+
+/-- The location `l`, which the element `at_` takes from a name by the coordinate `full`, under
+the transformations of the element itself, and the problems: an exact position is moved with the
+element (its offset on the page stays); a location that is not an exact position cannot be moved,
+which is the problem `misused` (the nodes decide a border cut, and the renderer has no rule for
+the rest). Without a transformation of the element, the location is as the name gives it. -/
+def Ctx.named (ctx : Ctx K) (at_ : String) (full : Coord K) (l : SLoc K) :
+    SLoc K × List Problem :=
+  match ctx.moved with
+  | .fixed => (l, [])
+  | .by_ g d =>
+    match l with
+    | .exact p => (.exact ⟨g.apply p.world, p.page + d⟩, [])
+    | .deferred .unresolved .. => (ctx.defer .unresolved full, [])
+    | .deferred .. => (ctx.defer .unresolved full, [.misused at_ movedEnd])
+  | .lost =>
+    match l with
+    | .deferred .unresolved .. => (ctx.defer .unresolved full, [])
+    | _ => (ctx.defer .unresolved full, [.misused at_ movedEnd])
+
+/-- The evaluation of a coordinate `full` that gives the named location `l` (`Ctx.named`), after
+the problems `ps`. -/
+def Ctx.namedEval (ctx : Ctx K) (at_ : String) (full : Coord K) (l : SLoc K)
+    (ps : List Problem := []) : Eval K :=
+  ⟨(ctx.named at_ full l).1, full, ps ++ (ctx.named at_ full l).2⟩
+
 /-- The location computed from one exact location, or deferred as the location is. -/
 def Ctx.lift1 (ctx : Ctx K) (full : Coord K) (a : SLoc K) (f : SPos K → SLoc K) : SLoc K :=
   match a with
@@ -826,11 +920,34 @@ def Coord.meetPairs : Coord K → List (String × String)
   | .lineMeet a b c d => a.meetPairs ++ b.meetPairs ++ c.meetPairs ++ d.meetPairs
   | .meet p q _ => [(p, q)]
 
+/-- True if the coordinate takes a location from a name. -/
+def Coord.hasName : Coord K → Bool
+  | .pt _ => false
+  | .anchor .. | .meet .. | .along .. => true
+  | .border .. => true
+  | .shift c _ | .nudge c _ | .polar c _ _ => c.hasName
+  | .between a b _ | .corner a b => a.hasName || b.hasName
+  | .foot p a b => p.hasName || a.hasName || b.hasName
+  | .lineMeet a b c d => a.hasName || b.hasName || c.hasName || d.hasName
+
+/-- The problem of the element `at_` whose coordinates `cs` resolve to the locations `ls`, when
+the element itself was transformed: a location that is left to the renderer (for a reason other
+than a problem that is told already), with a coordinate that takes a location from a name, is
+`misused`. So no location that the renderer solves has a named end under a transformation of its
+own element. -/
+def Ctx.movedProblems (ctx : Ctx K) (at_ : String) (cs : List (Coord K)) (ls : List (SLoc K)) :
+    List Problem :=
+  if ctx.moved.isFixed then []
+  else if (cs.zip ls).any fun (c, l) => c.hasName && (l.why?.map (· != .unresolved)).getD false
+  then [.misused at_ movedEnd]
+  else []
+
 /-- The evaluation of a coordinate in the names `tbl`, from the context `ctx`, for the element
 `at_`. The kinds that need only the arithmetic of the field give exact positions. A kind that
 needs a root, a direction or an intersection that the field does not hold gives a deferred
 location with the reason. A name that `tbl` does not have gives a deferred location and a
-problem. -/
+problem. A location that a name gives moves with the element when the element itself was
+transformed (`Ctx.named`). -/
 def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K → Eval K
   | .pt p => ⟨.exact (ctx.point p), .pt p, []⟩
   | .anchor n a =>
@@ -841,12 +958,15 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
       match e with
       | .node (.exact p) box shape _ =>
         match anchorOffset? ctx.shapes box.index shape a, a with
-        | some off, _ => ⟨.exact { p with page := p.page + off }, full, []⟩
+        | some off, _ => ctx.namedEval at_ full (.exact { p with page := p.page + off })
         | none, .named an => ⟨ctx.defer .unresolved full, full, [.undefined at_ "anchor" an]⟩
-        | none, _ => ⟨ctx.defer .outline full, full, []⟩
-      | .node (.deferred why ..) .. => ⟨ctx.defer why full, full, []⟩
-      | .coord l => ⟨l, full, []⟩
-      | .fit _ why => ⟨ctx.defer (why.getD .fit) full, full, []⟩
+        | none, _ => ctx.namedEval at_ full (ctx.defer .outline full)
+      | .node (.deferred why ..) box shape _ =>
+        match anchorOffset? ctx.shapes box.index shape a, a with
+        | none, .named an => ⟨ctx.defer .unresolved full, full, [.undefined at_ "anchor" an]⟩
+        | _, _ => ctx.namedEval at_ full (ctx.defer why full)
+      | .coord l => ctx.namedEval at_ full l
+      | .fit _ why => ctx.namedEval at_ full (ctx.defer (why.getD .fit) full)
       | _ => ⟨ctx.defer .unresolved full, full, [.wrongKind at_ fid "a node or a coordinate"]⟩
   | .border n c =>
     let sub := run tbl ctx at_ c
@@ -856,10 +976,12 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     | some (fid, e) =>
       let full := Coord.border fid sub.full
       match e with
-      | .node (.deferred why ..) .. => ⟨ctx.defer (why.worst .border) full, full, sub.problems⟩
+      | .node (.deferred why ..) .. =>
+        ctx.namedEval at_ full (ctx.defer (why.worst .border) full) sub.problems
       | .node .. | .fit .. =>
-        ⟨ctx.defer (((sub.loc.why?).getD .border).worst .border) full, full, sub.problems⟩
-      | .coord l => ⟨l, full, sub.problems⟩
+        ctx.namedEval at_ full (ctx.defer (((sub.loc.why?).getD .border).worst .border) full)
+          sub.problems
+      | .coord l => ctx.namedEval at_ full l sub.problems
       | _ => ⟨ctx.defer .unresolved full, full,
           .wrongKind at_ fid "a node or a coordinate" :: sub.problems⟩
   | .shift c v =>
@@ -934,10 +1056,11 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
         match (ctx.meets.lookup (fp, fq)).getD (meetResult pp qq) with
         | .ok xs =>
           match xs[k]? with
-          | some x => ⟨.exact ⟨x, 0⟩, full, []⟩
+          | some x => ctx.namedEval at_ full (.exact ⟨x, 0⟩)
           | none => ⟨ctx.defer .unresolved full, full, [.noMeet at_ fp fq k xs.length]⟩
-        | .error why => ⟨ctx.defer why full, full, []⟩
-      | .node .., _ | .fit .., _ | _, .node .. | _, .fit .. => ⟨ctx.defer .meet full, full, []⟩
+        | .error why => ctx.namedEval at_ full (ctx.defer why full)
+      | .node .., _ | .fit .., _ | _, .node .. | _, .fit .. =>
+        ctx.namedEval at_ full (ctx.defer .meet full)
       | _, _ => ⟨ctx.defer .unresolved full, full, [.wrongKind at_ (fp ++ ", " ++ fq) "a path"]⟩
     | none, _ => ⟨ctx.defer .unresolved (.meet p q k), .meet p q k, [ctx.missing at_ p]⟩
     | _, none => ⟨ctx.defer .unresolved (.meet p q k), .meet p q k, [ctx.missing at_ q]⟩
@@ -951,9 +1074,10 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
         match worldPath pp with
         | .ok wp =>
           match wp.pointAt? t with
-          | some x => ⟨.exact ⟨x, 0⟩, full, []⟩
-          | none => ⟨ctx.defer .length full, full, []⟩
-        | .error why => ⟨ctx.defer (if why == .meet then .length else why) full, full, []⟩
+          | some x => ctx.namedEval at_ full (.exact ⟨x, 0⟩)
+          | none => ctx.namedEval at_ full (ctx.defer .length full)
+        | .error why =>
+          ctx.namedEval at_ full (ctx.defer (if why == .meet then .length else why) full)
       | _ => ⟨ctx.defer .unresolved full, full, [.wrongKind at_ fid "a path"]⟩
 
 /-- The location of a coordinate in the names `tbl`, from the context `ctx`. In a scope whose
@@ -1007,66 +1131,175 @@ def resolvePath (tbl : Trie (PEntry K)) (ctx : Ctx K) : Path (Coord K) → Path 
     | none => .ofName n
   | .op o p q => .op o (resolvePath tbl ctx p) (resolvePath tbl ctx q)
 
-/-- The problems of an authored path. -/
+/-- The problems of an authored path: those of its coordinates, a name that is not of a path or a
+node, and the outline of a named element in an element that was itself transformed (the named
+element decides the outline, so the transformation is `misused`). -/
 def pathProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) :
     Path (Coord K) → List Problem
-  | .segs ss _ => ss.flatMap fun s => s.coords.flatMap (Coord.problems tbl ctx at_)
+  | .segs ss _ => ss.flatMap fun s => s.coords.flatMap (Coord.problems tbl ctx at_) ++
+      ctx.movedProblems at_ s.coords (resolveSeg tbl ctx s).coords
   | .ofName n =>
     match ctx.lookup tbl n with
-    | some (_, .path _) | some (_, .node ..) | some (_, .fit ..) => []
+    | some (_, .path _) | some (_, .node ..) | some (_, .fit ..) =>
+      if ctx.moved.isFixed then [] else [.misused at_ movedOutline]
     | some (fid, _) => [.wrongKind at_ fid "a path or a node"]
     | none => [ctx.missing at_ n]
   | .op _ p q => pathProblems tbl ctx at_ p ++ pathProblems tbl ctx at_ q
 
-/-- The reasons that the segments `ss` are floating that are not reasons of their locations, from
-the current point `cur` of a subpath that started at `start` (`none` when the point is not an
-exact world point): an arc or a curve given by directions whose end or whose control points the
-field does not hold (`turn`, `root`), and an arc that starts at a point that only the renderer
-gives (`derived`). -/
-def segsWhy : List (Seg (SLoc K)) → Option (K × K) → Option (K × K) → List Reason → List Reason
-  | [], _, _, acc => acc.reverse
-  | .move c :: ss, _, _, acc => segsWhy ss c.world? c.world? acc
-  | .line c :: ss, _, start, acc | .hv c :: ss, _, start, acc | .vh c :: ss, _, start, acc
-  | .quad _ c :: ss, _, start, acc | .cubic _ _ c :: ss, _, start, acc
-  | .conic _ c _ :: ss, _, start, acc | .bend c _ :: ss, _, start, acc =>
-    segsWhy ss c.world? start acc
-  | .close :: ss, _, start, acc => segsWhy ss start start acc
-  | .circle _ s _ :: ss, _, _, acc => segsWhy ss s.world? s.world? acc
-  | .ellipse _ a _ :: ss, _, _, acc => segsWhy ss a.world? a.world? acc
-  | .outIn c o i _ :: ss, cur, start, acc =>
+/-- What the current point of a subpath is, for the reasons of the segments after it. -/
+inductive Impl.Cur (K : Type) where
+  /-- An exact point of the picture, with no offset on the page. -/
+  | at_ (p : K × K)
+  /-- A point that the renderer gives by a convention of drawing: a border cut, an anchor on a
+  curved outline, a point of a fitted box, each also moved on the page. -/
+  | given
+  /-- Another point: a point with an offset on the page, a point left to the renderer for a reason
+  that is not a convention, the end of an arc that the field does not hold. -/
+  | other
+
+/-- True if the renderer gives the point by a convention of drawing. -/
+def Impl.Cur.isGiven : Cur K → Bool
+  | .given => true
+  | _ => false
+
+/-- What a location is as the current point of a subpath. -/
+def SLoc.cur : SLoc K → Cur K
+  | .exact p => if p.page.isZero then .at_ p.world else .other
+  | .deferred why .. => if why.conventional then .given else .other
+
+/-- The reason `derived` for a location that the renderer gives by a convention of drawing, where
+a segment computes from it: a control point, a point of a circle or of an ellipse. A location
+that is floating for another reason has that reason itself (`LocOf.inexact`). -/
+def SLoc.usedWhy : SLoc K → List Reason
+  | .deferred why .. => if why.conventional then [.derived] else []
+  | .exact _ => []
+
+/-- The reason that the center or the direction of an arc at the location is not a point of the
+field: `derived` for a location that the renderer gives by a convention of drawing, `mixed` for
+a position with an offset on the page. A location that is floating for another reason has that
+reason itself (`LocOf.inexact`). -/
+def SLoc.centerWhy : SLoc K → List Reason
+  | .deferred why .. => if why.conventional then [.derived] else []
+  | .exact p => if p.page.isZero then [] else [.mixed]
+
+/-- The reason of a control point of a cubic curve: as `SLoc.usedWhy`, but a point that the
+renderer gives, moved on the page, is a convention when the curve is a bent edge between two
+points that the renderer gives (`edge`): the loop of a node. -/
+def SLoc.ctrlWhy (edge : Bool) : SLoc K → List Reason
+  | .deferred why (.nudge ..) _ => if why.conventional && !edge then [.derived] else []
+  | l => l.usedWhy
+
+/-- The reasons of one segment and the points after it. -/
+structure Impl.SegStep (K : Type) where
+  /-- The reasons that the segment is floating that are not reasons of its locations. -/
+  why : List Reason
+  /-- The current point after the segment. -/
+  cur : Cur K
+  /-- The start of the subpath after the segment. -/
+  start : Cur K
+
+/-- The reasons that the segment `s` is floating that are not reasons of its locations, from the
+current point `cur` of a subpath that started at `start`, and the points after it:
+
+* an arc whose end the field does not hold (`turn`, `root`), and a curve given by directions
+  that the field does not hold (`turn`) or with control points at a distance that it does not
+  hold (`root`);
+* a segment that computes from a point that the renderer gives (`derived`): an arc about it,
+  toward it or from it, a circle or an ellipse about it or through it, a control point, the
+  corner of `hv` and `vh`;
+* an arc about a point, or toward a point, with an offset on the page (`mixed`).
+
+A line, a bend and a curve by directions between two points that the renderer gives have no
+reason: the edge is the drawing of a relation between two nodes. -/
+def segStep (s : Seg (SLoc K)) (cur start : Cur K) : SegStep K :=
+  match s with
+  | .move c => ⟨[], c.cur, c.cur⟩
+  | .line c | .bend c _ => ⟨[], c.cur, start⟩
+  | .hv c | .vh c => ⟨if cur.isGiven || c.cur.isGiven then [.derived] else [], c.cur, start⟩
+  | .quad c1 c | .conic c1 c _ => ⟨c1.usedWhy, c.cur, start⟩
+  | .cubic c1 c2 c =>
+    let edge := cur.isGiven && c.cur.isGiven
+    ⟨c1.ctrlWhy edge ++ c2.ctrlWhy edge, c.cur, start⟩
+  | .close => ⟨[], start, start⟩
+  | .circle o c _ => ⟨o.usedWhy ++ c.usedWhy, c.cur, c.cur⟩
+  | .ellipse o a b => ⟨o.usedWhy ++ a.usedWhy ++ b.usedWhy, a.cur, a.cur⟩
+  | .outIn c o i _ =>
     let turn : List Reason :=
       if (Scalar.unit? (K := K) o).isNone || (Scalar.unit? (K := K) i).isNone then [.turn] else []
-    let root : List Reason := match cur, c.world? with
-      | some a, some b => if (dist? a b).isNone then [.root] else []
-      | none, some _ => [.derived]
-      | _, none => []
-    segsWhy ss c.world? start (root.reverse ++ turn.reverse ++ acc)
-  | .arcBy o sweep :: ss, cur, start, acc =>
+    let root : List Reason := match cur, c.cur with
+      | .at_ a, .at_ b => if (dist? a b).isNone then [.root] else []
+      | .other, .at_ _ => [.derived]
+      | _, _ => []
+    ⟨turn ++ root, c.cur, start⟩
+  | .arcBy o sweep =>
     match cur, o.world? with
-    | some a, some c =>
+    | .at_ a, some c =>
       match rotate? sweep c a with
-      | some e => segsWhy ss (some e) start acc
-      | none => segsWhy ss none start (.turn :: acc)
-    | none, some _ => segsWhy ss none start (.derived :: acc)
-    | _, none => segsWhy ss none start acc
-  | .arc o to _ :: ss, cur, start, acc =>
+      | some e => ⟨[], .at_ e, start⟩
+      | none => ⟨[.turn], .other, start⟩
+    | .given, _ => ⟨[.derived], .other, start⟩
+    | .other, some _ => ⟨[.derived], .other, start⟩
+    | _, none => ⟨o.centerWhy, .other, start⟩
+  | .arc o to _ =>
     match cur, o.world?, to.world? with
-    | some a, some c, some t =>
+    | .at_ a, some c, some t =>
       let r2 := radiusSq c a
       let t2 := radiusSq c t
-      if keq r2 t2 then segsWhy ss (some t) start acc
-      else if Scalar.isZero t2 then segsWhy ss none start (.root :: acc)
+      if keq r2 t2 then ⟨[], .at_ t, start⟩
+      else if Scalar.isZero t2 then ⟨[.root], .other, start⟩
       else match Scalar.sqrt? (r2 / t2) with
-        | some k => segsWhy ss (some (homothety c k t)) start acc
-        | none => segsWhy ss none start (.root :: acc)
-    | none, some _, some _ => segsWhy ss none start (.derived :: acc)
-    | _, _, _ => segsWhy ss none start acc
+        | some k => ⟨[], .at_ (homothety c k t), start⟩
+        | none => ⟨[.root], .other, start⟩
+    | .given, _, _ => ⟨[.derived], .other, start⟩
+    | .other, some _, some _ => ⟨[.derived], .other, start⟩
+    | _, _, _ => ⟨o.centerWhy ++ to.centerWhy, .other, start⟩
+
+/-- The reasons of the segments `ss` from the current point `cur` of a subpath that started at
+`start`, after the reasons `acc` in reverse. -/
+def segsWhyGo : List (Seg (SLoc K)) → Cur K → Cur K → List Reason → List Reason
+  | [], _, _, acc => acc.reverse
+  | s :: ss, cur, start, acc =>
+    segsWhyGo ss (segStep s cur start).cur (segStep s cur start).start
+      ((segStep s cur start).why.reverse ++ acc)
+
+/-- The reasons that the segments `ss` are floating that are not reasons of their locations, from
+the current point `cur` of a subpath that started at `start`: those of each segment in order
+(`segStep`, `segsWhy_cons`). -/
+def segsWhy (ss : List (Seg (SLoc K))) (cur start : Cur K) : List Reason :=
+  segsWhyGo ss cur start []
 
 /-- The reasons that a resolved path is floating that are not reasons of its locations. -/
 def pathWhy : Path (SLoc K) → List Reason
-  | .segs ss _ => segsWhy ss none none []
+  | .segs ss _ => segsWhy ss .other .other
   | .ofName _ => []
   | .op _ p q => pathWhy p ++ pathWhy q
+
+/-- True if the resolved path is an edge attached to a node: its first or its last location is
+given by the renderer by a convention of drawing. -/
+def Impl.attached (q : Path (SLoc K)) : Bool :=
+  let given (l : Option (SLoc K)) : Bool := ((l.bind LocOf.why?).map Reason.conventional).getD false
+  given q.coords.head? || given q.coords.getLast?
+
+/-- The reasons that the position at the fraction `t` of the length of the resolved path `q` is
+floating, for a label or a marking there:
+
+* on one straight segment, and on an edge attached to a node (`Impl.attached`: the renderer puts
+  the label on the edge that it cuts, by the same convention), the reasons of the locations of
+  the path;
+* at the middle of one bent segment between two positions, none (the curve is symmetric);
+* else none when the field holds the point (`Path.pointAt?`), and `length`, or the reason that
+  the path is not a path of points of the field, when it does not. -/
+def alongWhy (q : Path (SLoc K)) (t : Rat) : List Reason :=
+  match q with
+  | .segs [.move a, .line b] _ => a.inexact ++ b.inexact
+  | q =>
+    if attached q then q.coords.flatMap LocOf.inexact
+    else match q, t == 1 / 2 with
+      | .segs [.move a, .bend b _] _, true => a.inexact ++ b.inexact
+      | q, _ =>
+        match worldPath q with
+        | .ok wp => if (wp.pointAt? t).isSome then [] else [.length]
+        | .error why => [if why == .meet then .length else why]
 
 /-! ### Elements -/
 
@@ -1153,12 +1386,13 @@ def Ctx.mark (ctx : Ctx K) (id : String) (shape : Mark.ShapeOf (SPos K) BoxRef K
     frameWhy := ctx.why, groups := ctx.groups, illustration := ctx.illustration, parts, why }
 
 /-- The marks of the labels `ls` of the element `id`, numbered from `k`, in front of `acc` in
-reverse order. -/
-def Ctx.labelMarks (ctx : Ctx K) (id : String) : Nat → List Label → List (PMark K) →
-    List (PMark K)
+reverse order. `why` gives the reasons that the place of a label is floating. -/
+def Ctx.labelMarks (ctx : Ctx K) (id : String) (why : Label → List Reason) :
+    Nat → List Label → List (PMark K) → List (PMark K)
   | _, [], acc => acc
   | k, l :: ls, acc =>
-    ctx.labelMarks id (k + 1) ls (ctx.mark (labelId id k) (.label id l) {} :: acc)
+    ctx.labelMarks id why (k + 1) ls
+      (ctx.mark (labelId id k) (.label id l) {} [] (why l) :: acc)
 
 /-- True if the exact positions `a`, `v`, `b` (with no offset on the page) make a right angle at
 `v`; true also when one of them is not such a position, which the renderer then draws as given,
@@ -1171,15 +1405,25 @@ def rightAngleOk (a v b : SLoc K) : Bool :=
   | _ => true
 
 /-- The state with the leaf `l`, element number `i` of its scope, added: its marks, its name and
-its problems. `id` is the id of the element. -/
+its problems. `id` is the id of the element.
+
+A node whose place is a location left to the renderer keeps the reason of the location: a marker
+or a label put exactly at a border cut is a convention of drawing. A node placed by an anchor on
+its own curved outline is `derived`. A box that fits around elements, in an element that was
+itself transformed, is the problem `misused`: the elements decide the box. A modifier that does
+not apply is told once for the element. -/
 def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
   | .path name p style labels, st =>
     let q := resolvePath st.names ctx p
     let every := ["every path"]
-    let marks := ctx.labelMarks id 0 labels
-      (ctx.mark id (.path q) style [] (pathWhy q) every :: st.marks)
+    let sty : StyleDelta := ctx.styleOf style every
+    let marked : List Reason := match (sty.decoration.map (·.kind) : Option DecorationKind) with
+      | some (.markings ms) => ms.flatMap fun m => alongWhy q m.1
+      | _ => []
+    let marks := ctx.labelMarks id (fun l => alongWhy q l.pos) 0 labels
+      (ctx.mark id (.path q) style [] (pathWhy q ++ marked) every :: st.marks)
     ({ st with marks }.report (pathProblems st.names ctx id p ++
-      ctx.styleProblems id (ctx.styleOf style every))).name ctx name id (.path q)
+      ctx.styleProblems id sty)).name ctx name id (.path q)
   | .node name pos text a style labels parts, st =>
     let sty := ctx.styleOf style ["every node"]
     let box : BoxRef := ⟨st.nboxes, BoxSpec.ofStyle sty text⟩
@@ -1191,14 +1435,16 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
         match anchorOffset? ctx.shapes box.index shape a with
         | some off => .exact { p with page := p.page - off }
         | none => ctx.defer .derived e.full
-      | .deferred why c frame => .deferred why.input c frame
-    let marks := ctx.labelMarks id 0 labels
+      | l => l
+    let marks := ctx.labelMarks id (fun _ => []) 0 labels
       (ctx.mark id (.node center box shape text a) style parts [] ["every node"] :: st.marks)
     ({ st with marks, boxes := box :: st.boxes, nboxes := st.nboxes + 1 }.report
-      (e.problems ++ ctx.styleProblems id sty)).name ctx name id (.node center box shape text)
+      (e.problems ++ ctx.movedProblems id [pos] [center] ++
+        ctx.styleProblems id sty)).name ctx name id (.node center box shape text)
   | .coord name c, st =>
     let l := Coord.eval st.names ctx c
-    ((st.note id l.inexact).report (c.problems st.names ctx id)).name ctx name id (.coord l)
+    ((st.note id l.inexact).report (c.problems st.names ctx id ++
+      ctx.movedProblems id [c] [l])).name ctx name id (.coord l)
   | .fit name around sep style, st =>
     let found := around.map fun n => (n, ctx.lookup st.names n)
     let ids := found.map fun (n, r) => (r.map (·.1)).getD n
@@ -1207,6 +1453,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | none => some (ctx.missing id n)
       | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) => none
       | some (fid, _) => some (.wrongKind id fid "a node or a coordinate")
+    let problems := problems ++ if ctx.moved.isFixed then [] else [.misused id movedOutline]
     let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
     let why : List Reason := found.filterMap fun (_, r) =>
       match r with
@@ -1221,12 +1468,16 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | .rightAngle x v y => if rightAngleOk x v y then [] else [.falseMark id "a right angle"]
       | _ => []
     ({ st with marks := ctx.mark id (.annot b) style :: st.marks }.report
-      (a.coords.flatMap (Coord.problems st.names ctx id) ++ bad)).name ctx name id .other
+      (a.coords.flatMap (Coord.problems st.names ctx id) ++
+        ctx.movedProblems id a.coords b.coords ++ bad)).name ctx name id .other
   | .raster name lo hi image, st =>
     let shape := Mark.ShapeOf.raster (Coord.eval st.names ctx lo) (Coord.eval st.names ctx hi) image
     ({ st with marks := ctx.mark id shape {} :: st.marks }.report
-      (lo.problems st.names ctx id ++ hi.problems st.names ctx id)).name ctx name id .other
-  | .misused modifier l, st => (St.addLeaf ctx id l st).report [.misused id modifier]
+      (lo.problems st.names ctx id ++ hi.problems st.names ctx id ++
+        ctx.movedProblems id [lo, hi] shape.locs)).name ctx name id .other
+  | .misused modifier l, st =>
+    let st := St.addLeaf ctx id l st
+    if st.problems.contains (.misused id modifier) then st else st.report [.misused id modifier]
 
 /-- The transformation of a scope, composed from its steps, after the map `m` (`none` for the
 identity): the affine map of the steps, or the reason `turn` when the field does not hold a
@@ -1248,7 +1499,12 @@ def fullSteps (tbl : Trie (PEntry K)) (ctx : Ctx K) : List (Xform.Step K) → Li
   | s :: ss => s :: fullSteps tbl ctx ss
 
 /-- The context inside the scope `s`, which is element number `i` of the scope of `ctx` and has
-the id `id`. -/
+the id `id`.
+
+A scope that the author made transforms its coordinates: inside it a name keeps its place. A
+wrapper (`Scope.wrapper`) is the transformation of one element: a location that the element takes
+from a name moves with it (`Ctx.moved`, `Ctx.named`), by the map of the wrappers carried to the
+coordinates of the picture through the map of the scope around. -/
 def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id : String) :
     Ctx K :=
   let (local?, org) := stepsAff s.xform.steps none none
@@ -1274,6 +1530,17 @@ def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id 
   let scopes := match nameKey? s.name with
     | some k => (id, Key.join ((ctx.scopes.head?.map (·.2)).getD []) k) :: ctx.scopes
     | none => ctx.scopes
+  let moved : Moved K :=
+    if !s.wrapper then .fixed
+    else if s.xform.steps.isEmpty then ctx.moved
+    else if ctx.why.isSome || turnWhy.isSome || originWhy.isSome then .lost
+    else match aff, ctx.base with
+      | none, _ => .fixed
+      | some a, none => .by_ a (page - ctx.basePage)
+      | some a, some b =>
+        match b.inv? with
+        | some bi => .by_ (a.comp bi) (page - ctx.basePage)
+        | none => .lost
   { place := ctx.place.enter s.name i
     scopes
     declared := ctx.declared
@@ -1289,7 +1556,10 @@ def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id 
     frame := ctx.frame.comp ⟨fullSteps tbl ctx s.xform.steps⟩
     why := (ctx.why.or turnWhy).or originWhy
     groups := if s.clip.isSome || s.opacity.isSome then ctx.groups ++ [id] else ctx.groups
-    illustration := s.illustration.or ctx.illustration }
+    illustration := s.illustration.or ctx.illustration
+    base := if s.wrapper then ctx.base else aff
+    basePage := if s.wrapper then ctx.basePage else page
+    moved }
 
 /-- The state with the group of the scope `s` with the id `id` added, when the scope has a clip or
 an opacity: its clip path is resolved in the context `inner` of its elements. -/
@@ -1400,11 +1670,27 @@ def rootCtx (pic : Picture K) : Ctx K :=
 def planUpTo (pic : Picture K) (n : Nat) : St K :=
   Elem.resolveListInto pic.rootCtx 0 (pic.elems.take n) {}
 
+/-- The context in which element number `n` of the picture is resolved, when it is a leaf outside
+every scope whose coordinates that can ask for meeting points are `cs` (`Leaf.meetCoords`): the
+context at the top, with the meeting points that resolution has kept by then. -/
+def ctxAt (pic : Picture K) (n : Nat) (cs : List (Coord K)) : Ctx K :=
+  pic.rootCtx.withMeets ((pic.planUpTo n).cacheMeets pic.rootCtx cs).meets
+
+/-- The problems of the baseline of the picture in the names `names`: a name that no element has,
+and a name of an element that is not a node or a coordinate. -/
+def baselineProblems (pic : Picture K) (names : Trie (PEntry K)) : List Problem :=
+  if pic.baseline.isEmpty then []
+  else match pic.rootCtx.lookup names pic.baseline with
+    | none => [.unknownName "the baseline" pic.baseline]
+    | some (_, .node ..) | some (_, .coord _) => []
+    | some (fid, _) => [.wrongKind "the baseline" fid "a node or a coordinate"]
+
 /-- The plan of the elements of the picture, without its small pictures. -/
 def planCore (pic : Picture K) : Plan K :=
   let st := Elem.resolveListInto pic.rootCtx 0 pic.elems {}
   { marks := st.marks.reverse, names := st.names, groups := st.groups.reverse,
-    problems := st.problems.reverse ++ (StyleDelta.cyclic pic.styles).map .styleCycle,
+    problems := st.problems.reverse ++ (StyleDelta.cyclic pic.styles).map .styleCycle ++
+      baselineProblems pic st.names,
     boxes := st.boxes.reverse, shapes := pic.shapes, notes := st.notes.reverse }
 
 end Picture
@@ -1495,8 +1781,8 @@ pictures of the picture are resolved too: their problems are problems of the pic
 floating parts are notes of the plan. -/
 def plan (pic : Picture K) : Plan K :=
   let core := pic.planCore
-  { core with problems := core.problems ++ (picsPlan pic.pics).1,
-              notes := core.notes ++ (picsPlan pic.pics).2 }
+  let small := picsPlan pic.pics
+  { core with problems := core.problems ++ small.1, notes := core.notes ++ small.2 }
 
 end Picture
 
