@@ -207,9 +207,10 @@ def readme (entries : Array Entry) : String := Id.run do
     container of every file here, but it has no decoder for the Animation codec or for PNG\n\
     samples. Expect QuickTime Player, Quick Look, Safari and Keynote to refuse those files.\n\
     It decodes the two 'raw ' files and returns every pixel exactly, and it decodes the player\n\
-    copies with each colour component within 2 levels of 255. ffmpeg decodes every file here:\n\
-    the .mov files to the exact frames, the .mp4 files to the exact Y'CbCr samples, so players\n\
-    built on it (VLC) should show them all.\n\n\
+    copies (on test clips) with each colour component within 2 levels of 255. ffmpeg decodes\n\
+    every file here with no warning (the .mov files to the exact frames; on PILean's test clips\n\
+    it decoded the .mp4 files to the exact Y'CbCr samples), so players built on it (VLC) should\n\
+    show them all.\n\n\
     Files\n-----\n\n"
   for e in entries do
     t := t ++ s!"{e.file}\n    codec: {e.codec}; size: {e.width} x {e.height}; frames: {e.frames}; \
