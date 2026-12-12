@@ -472,6 +472,9 @@ def interfaceChecks : Array (String × Bool) :=
         q2.plan.center? "A" == some (.exact ⟨(⟨2, 0⟩, ⟨0, 0⟩), 0⟩)),
     ("interface: a disk about a named node, a region without a line, a move and a nudge",
       problemsOf [node "A" "a", draw (Path.disk "A" 5), disk "A" 2] == [] &&
+        ({ elems := [node "A" "a", draw (Path.disk "A" 5) |>.named "d"] }
+          : Picture Rat).plan.pathOf? "d" ==
+          some (.segs [.circle (.exact ⟨(0, 0), 0⟩) (.exact ⟨(5, 0), 0⟩)]) &&
         ((({ elems := [fill (Path.rect at(0, 0) at(1, 1)), rect at(0, 0) at(1, 1) |>.noStroke,
             rect at(0, 0) at(1, 1) |>.strokeOpacity (1 / 2)] } : Picture Rat).plan.marks).map
           fun mk => (mk.style.stroked, mk.style.width, mk.style.strokeOpacity)) ==
@@ -513,12 +516,18 @@ def interfaceChecks : Array (String × Bool) :=
       pic.problems == [] &&
         (pic.plan.marks.map fun mk => (mk.style.shape, mk.style.width, mk.style.stroke)) ==
           [(some .circle, none, none), (none, some 2, none), (none, some 2, some (.accent 4)),
-            (some .rect, none, none), (some .ellipse, none, none)]),
+            (some .rect, none, none), (some .ellipse, none, none)] &&
+        (pic.plan.marks.head?.map fun mk => match mk.shape with
+          | .node _ b sh .. => (sh, b.spec.shape) == (NodeShape.circle, NodeShape.circle)
+          | _ => false) == some true),
     ("data: the point of a Bézier curve at a parameter, and all the meeting points of two paths",
       Geo.quadPoint ((0, 0) : QPoint) (1, 2) (2, 0) (1 / 2) == (1, 1) &&
         Geo.cubicPoint ((0, 0) : QPoint) (0, 3) (3, 3) (3, 0) (1 / 2) == (3 / 2, 9 / 4) &&
         Geo.cubicPoint ((0, 0) : QPoint) (0, 3) (3, 3) (3, 0) 0 == (0, 0) &&
-        lensPlan.meets? "a" "b" == some [(3, 4), (3, -4)] && lensPlan.meets? "a" "X" == none),
+        lensPlan.meets? "a" "b" == some [(3, 4), (3, -4)] && lensPlan.meets? "a" "X" == none &&
+        ({ elems := [circle at(0, 0) at(5, 0) |>.named "c",
+            polygon [at(-3, -4), at(3, -4), at(3, 4), at(-3, 4)] |>.named "s"] }
+          : Picture Rat).plan.meets? "c" "s" == some [(3, 4), (-3, 4), (-3, -4), (3, -4)]),
     ("data: a part of the text of a node is reached by the id of the node and its name",
       let pic : Picture Rat := { elems := [node "A" "$x + y$" |>.part "x" { opacity := some 1 }] }
       let red : StyleDelta := { stroke := some (.accent 1) }
