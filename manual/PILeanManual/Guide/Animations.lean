@@ -184,10 +184,10 @@ You can write each animation as two files:
 {name}`PILean.Video.Mp4Writer` takes one frame at a time. PILean writes the file itself. It uses
 no other program.
 
-The player copy keeps the frames as H.264 video without loss. Before it encodes a frame, the
-writer changes each pixel from RGB to Y′CbCr with the matrix of ITU-R BT.709. This change is
-the only loss. It uses integers only, so each run gives the same bytes. After the change back to
-RGB, each color component is at most 1 level (of 255) from the exact value. The option
+The player copy keeps the frames as H.264 video. Before it encodes a frame, the writer changes
+each pixel from RGB to Y′CbCr with the matrix of ITU-R BT.709. The H.264 video keeps these
+Y′CbCr values without loss. The change from RGB is the only loss. It uses integers only, so each
+run gives the same bytes. After the change back to RGB, each color component is at most 1 level (of 255) from the exact value. The option
 `range := .limited` uses the limited range (16 to 235); then the difference is at most 2 levels.
 
 ```lean
@@ -203,10 +203,11 @@ frame must be 16880 pixels or less.
 {name}`PILean.Video.readMp4Ycc` gives the decoded Y′CbCr samples. The tests use them to make sure
 that the decoded samples are the encoded samples, without a change.
 
-The video framework of macOS 26 decodes the player copy. It gives each color component back
-within 2 levels of the exact value. It does not decode a video in which a side is smaller than
-50 pixels. Use the exact archive when you must keep each pixel. Use the player copy to show the
-animation.
+The video framework of macOS 26 decodes the player copy (this was measured; the tests do not
+check it). With the full range, it gives each color component back within 2 levels of the exact
+value. With the limited range, it gives each component back within 3 levels. It does not decode
+a video in which a side is 48 pixels or less. A side of 49 pixels decodes. Use the exact archive
+when you must keep each pixel. Use the player copy to show the animation.
 
 # What Is Proved
 %%%

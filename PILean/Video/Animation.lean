@@ -10,8 +10,10 @@ import PILean.Video.Mp4
 # Animations as video
 
 `Animation.toMov` writes an animation as a QuickTime movie with exact frames (the exact
-archive), and `Animation.toMp4` as an MP4 file of lossless H.264 that players decode (the player
-copy), beside `Animation.toApng` and `Animation.toGif`.
+archive), and `Animation.toMp4` as an MP4 file of H.264 (the player copy): lossless in Y′CbCr,
+and in RGB within 1 level of 255 (full range) or 2 (limited range) after the conversion; which
+players decode it is known only as measured (`FrameSeq.toMp4`). Beside them are
+`Animation.toApng` and `Animation.toGif`.
 
 ## Main definitions
 
@@ -20,8 +22,8 @@ copy), beside `Animation.toApng` and `Animation.toGif`.
 
 ## Implementation notes
 
-The frames are drawn and stored one at a time (`Video.Writer`, `Video.Mp4Writer`). Thus the memory in use is the
-samples made until now and one frame, not all frames.
+The frames are drawn and stored one at a time (`Video.Writer`, `Video.Mp4Writer`). Thus the
+memory in use is the samples made until now and one frame, not all frames.
 -/
 
 namespace PILean.Animation
@@ -36,7 +38,9 @@ def toMov (a : Animation) (codec : Video.Codec := .animation) (alpha : Bool := f
     w ← w.push (a.image i) (1, max a.fps 1)
   w.finish
 
-/-- The animation as an MP4 file (`.mp4`), the player copy: see `FrameSeq.toMp4`. Frame `i` is
+/-- The animation as an MP4 file (`.mp4`), the player copy: see `FrameSeq.toMp4` for what it
+keeps (Y′CbCr without loss, RGB within the conversion's bound) and what is known of players.
+Frame `i` is
 the drawing at the time `i / fps`, and it is shown for `1 / fps` seconds. The frames are drawn and
 coded one at a time, so the frames are never all in memory. -/
 def toMp4 (a : Animation) (opts : Video.Mp4Options := {}) : Except Anim.AnimError ByteArray := do

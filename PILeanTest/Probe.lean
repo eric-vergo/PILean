@@ -7,8 +7,8 @@ import PILean
 /-!
 # `pilean-probe`
 
-`pilean-probe png|gif|apng|mov|mp4|mp4-fuzz|zlib|pdf|source|dot FILE` decodes the file with the reader's default
-limits (zlib: an output cap of 256 MiB; `mp4-fuzz`: every truncation of the MP4 file and 2000
+`pilean-probe png|gif|apng|mov|mp4|mp4-fuzz|zlib|pdf|source|dot FILE` decodes the file with the
+reader's default limits (zlib: an output cap of 256 MiB; `mp4-fuzz`: every truncation of the MP4 file and 2000
 copies with random bytes changed, each read; `pdf`: the structural check of PDF files, `Pdf.check`;
 `source`: the source record of any format, `Source.read?`; `dot`: the DOT reader, `Dot.parse`,
 then the layered layout of its graph and its SVG) and prints `ok` with the size of what

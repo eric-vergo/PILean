@@ -47,6 +47,7 @@ parameter sets, a length size of 4, and the chroma format and bit depths), `colr
 * The level of the stream is the least level of H.264 whose limits on the frame size, the
   macroblock rate (at the shortest delay) and the mean bit rate hold (`H264.levelFor`).
 * Frames must be opaque: the player copy has no alpha, and the writer does not change pixels.
+* `Mp4Writer.finish` refuses a frame rate or a mean bit rate that no level permits.
 * A side is at most `Mp4Writer.maxSide` (16880) samples and a picture at most
   `H264.maxFrameMbs` macroblocks: the limits of the largest level.
 * Memory: the samples made so far, one reference picture and the picture being coded.
@@ -108,7 +109,8 @@ def Mp4Writer.maxSide : Nat := 16880
 
 /-- A writer for frames of `width × height` pixels. The result is `AnimError.invalidInput` if a
 side is 0 or more than `Mp4Writer.maxSide`, or if a picture has more macroblocks than the largest
-level of H.264 permits. -/
+level of H.264 permits. Smaller sizes are written as well, but Apple's video framework (macOS 26,
+as measured) gives no frame when a side is 48 pixels or less; 49 decodes. -/
 def Mp4Writer.new (width height : Nat) (opts : Mp4Options := {}) : Except AnimError Mp4Writer := do
   if width == 0 || height == 0 then throw (.invalidInput "zero width or height")
   if width > Mp4Writer.maxSide || height > Mp4Writer.maxSide then
@@ -219,10 +221,14 @@ def Mp4Writer.finish (w : Mp4Writer) : Except AnimError ByteArray := do
 end Video
 
 /-- The MP4 file (`.mp4`) of a frame sequence, the player copy: one H.264 video track, each
-frame converted to Y′CbCr 4:4:4 of ITU-R BT.709 and coded without loss, each frame shown for its
-exact delay. Fails with `AnimError.invalidInput` if `validate` does, if a delay is 0, if a pixel
-is not opaque, if the size is beyond the limits of H.264, or if the delays need a time scale
-beyond 31 bits. -/
+frame converted to Y′CbCr 4:4:4 of ITU-R BT.709 and coded without loss of the Y′CbCr samples,
+each frame shown for its exact delay. In RGB, after the documented inverse conversion, each
+component is within 1 level of 255 of the source (full range) or 2 (limited range). As measured
+(not by the tests): Apple's video framework of macOS 26 decodes these files within 2 levels (full
+range) or 3 (limited range), and gives no frame when a side is 48 pixels or less; ffmpeg decodes
+them to the exact Y′CbCr samples. Fails with `AnimError.invalidInput` if `validate` does, if a
+delay is 0, if a pixel is not opaque, if the size is beyond the limits of H.264, if no level of
+H.264 permits the frame rate or bit rate, or if the delays need a time scale beyond 31 bits. -/
 def FrameSeq.toMp4 (s : FrameSeq) (opts : Video.Mp4Options := {}) :
     Except Anim.AnimError ByteArray := do
   s.validate

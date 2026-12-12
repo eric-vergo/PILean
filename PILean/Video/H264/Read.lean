@@ -843,7 +843,8 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
             let rb := blockResidual lv
             for k in [0:16] do r := r.set! ((by_ + k / 4) * 16 + bx + k % 4) rb[k]!
           if s.mode16 < 2 then r := bypassSum r 16 (s.mode16 == 1)
-          for k in [0:256] do data := data.set! (at_ c (k % 16) (k / 16)) (clip255 (pred[k]! + r[k]!))
+          for k in [0:256] do
+            data := data.set! (at_ c (k % 16) (k / 16)) (clip255 (pred[k]! + r[k]!))
         stats := { stats with intra16 := stats.intra16.modify s.mode16 (· + 1) }
       | 1 =>
         let mut own : Array Nat := Array.replicate 16 2

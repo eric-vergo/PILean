@@ -190,8 +190,8 @@ def writePlayerCopy (dir : System.FilePath) (name : String) (w h n fps : Nat)
 def players : List String :=
   ["QuickTime Player", "Quick Look", "Safari", "Keynote", "VLC", "PowerPoint", "Chrome", "Firefox"]
 
-/-- The text of `README.txt`. -/
-def readme (entries : Array Entry) : String := Id.run do
+/-- The text of `README.txt`; with `reference`, a pointer to the folder `reference-not-pilean`. -/
+def readme (entries : Array Entry) (reference : Bool := false) : String := Id.run do
   let mut t := "PILean video samples\n====================\n\n\
     Video files written by PILean's own writers, in Lean, with no other tool. Each clip comes\n\
     as an exact archive (QuickTime .mov) and as a player copy (.mp4).\n\n\
@@ -201,13 +201,17 @@ def readme (entries : Array Entry) : String := Id.run do
     are sRGB. The files with 32 bits have straight alpha; in flat-640x360-30fps-raw.mov every\n\
     alpha value is 255.\n\n\
     Player copy (*-player.mp4): H.264 coded without loss (High 4:4:4 Predictive) of the frames\n\
-    converted to Y'CbCr of ITU-R BT.709, full range. The conversion is the only loss: each\n\
-    colour component is within 1 level of 255 after the inverse conversion.\n\n\
+    converted to Y'CbCr of ITU-R BT.709, full range. The H.264 coding is lossless in Y'CbCr;\n\
+    the conversion is the only loss: each color component is within 1 level of 255 after the\n\
+    inverse conversion. So a player copy is not exact in RGB.\n\n\
     Measured before this test: the video decoder of macOS 26 (AVFoundation) reads the\n\
     container of every file here, but it has no decoder for the Animation codec or for PNG\n\
     samples. Expect QuickTime Player, Quick Look, Safari and Keynote to refuse those files.\n\
     It decodes the two 'raw ' files and returns every pixel exactly, and it decodes the player\n\
-    copies (on test clips) with each colour component within 2 levels of 255. ffmpeg decodes\n\
+    copies (on test clips) with each color component within 2 levels of 255 (3 with the\n\
+    limited range, which these files do not use); it gives no frame of a player copy with a\n\
+    side of 48 pixels or less. Whether PowerPoint (Windows) and Chrome play this H.264\n\
+    profile (High 4:4:4 Predictive) is not known: it was not checked. ffmpeg decodes\n\
     every file here with no warning (the .mov files to the exact frames; on PILean's test clips\n\
     it decoded the .mp4 files to the exact Y'CbCr samples), so players built on it (VLC) should\n\
     show them all.\n\n\
@@ -228,13 +232,20 @@ def readme (entries : Array Entry) : String := Id.run do
     Test by hand\n------------\n\n\
     For each file and each player, write three answers: opens (yes / no), plays smoothly\n\
     (yes / no), exact colours by eye (yes / no; compare the swatches of the flat clip, and look\n\
-    for a colour shift or a blur of the one-pixel patterns in the detail clip).\n\n"
+    for a colour shift or a blur of the one-pixel patterns in the detail clip). For a player\n\
+    copy (.mp4), the third answer is: the same as the exact archive by eye (yes / no).\n\n"
   for e in entries do
     t := t ++ s!"{e.file}\n"
+    let third := if e.file.endsWith ".mp4" then "same as the exact archive by eye"
+      else "exact colours"
     for p in players do
       t := t ++ s!"    {p}:{"".pushn ' ' (18 - p.length)}opens [   ]  plays smoothly [   ]  \
-        exact colours [   ]\n"
+        {third} [   ]\n"
     t := t ++ "\n"
+  if reference then
+    t := t ++ "Files that PILean did not write\n-------------------------------\n\n\
+      The folder reference-not-pilean/ holds files that other tools made, for comparison;\n\
+      its own README.txt says what they are.\n"
   return t
 
 /-- Writes the sample files and `README.txt` to `dir`. With `raw`, the RGBA samples of the
@@ -259,7 +270,8 @@ def writeSamples (dir : System.FilePath) (raw : Option System.FilePath := none) 
     (detailFrame bg label) both)
   es := es.push (← writePlayerCopy dir "detail-1920x1080-60fps" 1920 1080 180 60
     (detailFrame bg label))
-  IO.FS.writeFile (dir / "README.txt") (readme es)
+  IO.FS.writeFile (dir / "README.txt")
+    (readme es (← (dir / "reference-not-pilean").isDir))
 
 /-- Prints the time and the size of a frame for both codecs at 1280 × 720 and 1920 × 1080: a
 flat-color animation (a key frame, then differences), and frames of noise, where every pixel

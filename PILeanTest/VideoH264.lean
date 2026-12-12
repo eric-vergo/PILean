@@ -19,51 +19,19 @@ with the encoder:
   `H264Data.settings` (each `Intra_16x16` and `Intra_4x4` mode alone, `I_PCM` alone, inter
   without skipping, inter only, key-frame intervals, the limited range), the decoded Y′CbCr is
   the encoder's input exactly, the RGB is within the bound of the conversion, the delays are the
-  same rationals, and the decoder's count of macroblock types shows the forced mode in use;
+  same rationals, and the decoder's count of macroblock types shows no excluded mode in use;
 * property tests over random sizes (1 to 70 on a side) and random clips;
 * long still stretches cost a few bytes a frame (`P_Skip`);
 * the container: the box tree, `moov` before `mdat`, `stss` against the key frames, exact
   durations, `co64` on request;
-* refusals of the writer, typed errors of the reader on truncated, mutated and hostile files,
-  and fuzzing of the reader on mutated files (a value or an error, never a panic);
+* the levels at their limits, the range of vertical motion vectors, and the writer's refusals;
+* the reader on streams built by hand (deblocking, chroma QP offsets, crops, the work limit), on
+  every truncation of a small file, and on files with random bytes changed;
 * pinned SHA-256 digests of three files.
 
-## Planted defects
-
-Each change below was made to the source by a script, one at a time; the checks of this module
-(`pilean-test --h264-checks`) failed for every one of them, and passed again after the change was
-taken back. The column "caught by" names a check that failed.
-
-| Change | File | Caught by |
-|---|---|---|
-| The escape of `level_prefix` 14 one code late | `Encode` | round trip, column 1 × 33 |
-| `suffixLength` grows at the wrong threshold | `Encode` | round trip, one pixel |
-| The first level after the trailing ones not lowered by 2 | `Encode` | round trip, odd noise 7 × 5 |
-| `Intra_4x4` vertical predicts from the line above the block (no sample-wise DPCM) | `Encode` | round trip, column 1 × 33, intra4 mode 0 |
-| `Intra_16x16` horizontal predicts from the column left of the block (no DPCM) | `Encode` | round trip, row 35 × 1, intra16 mode 1 |
-| Block 5 uses the samples above to the right without macroblock C | `Encode` | round trip, column 1 × 33, intra4 mode 3 |
-| `nC` rounds down | `Encode` | round trip, odd noise 7 × 5 |
-| The predicted `Intra_4x4` mode is the greater | `Encode` | forced modes, one pixel, intra4 mode 0 |
-| The motion vector predictor ignores the single-match rule | `Encode` | round trip, flat 64 × 48 |
-| The `P_Skip` vector ignores a still left neighbor | `Encode` | round trip, scroll 128 × 48 |
-| `frame_num` does not advance | `Encode` | round trip, one pixel (the decoder checks `frame_num`) |
-| No emulation prevention before a byte of 3 | `Bits` | round trip, column 1 × 33 |
-| The Cb coefficient of red off by one | `Color` | conversion: the full-range coefficients |
-| `avcC` states lengths of 3 bytes | `Mp4` | round trip, one pixel |
-| The first level after the trailing ones not raised by 2 | `Read` | round trip, odd noise 7 × 5 |
-| `nC` rounds down | `Read` | round trip, odd noise 7 × 5 |
-| The horizontal bypass sum runs down the columns | `Read` | round trip, odd noise 7 × 5 |
-| Samples to the right of the macroblock count as available | `Read` | round trip, flat 37 × 23, intra4 mode 3 |
-| Diagonal down left: the corner sample weighs 2 | `Read` | round trip, column 1 × 33, intra4 mode 3 |
-| The `P_Skip` vector ignores a still neighbor above | `Read` | round trip, scroll noise 128 × 48, inter only |
-| The DC levels of `Intra_16x16` transposed | `Read` | round trip, odd noise 7 × 5, intra16 mode 2 |
-| Key-frame numbers off by one | `Mp4Read` | key frames every 3 frames |
-| Cb and Cr swapped in the RGB | `Mp4Read` | round trip, one pixel |
-
-One more change was tried and is equivalent, so no check can catch it: in the decoder, not
-copying the neighbor A into B and C on the first line of macroblocks (8.4.1.3.1). For a
-16 × 16 partition, A is then the only neighbor with reference index 0 when it is inter, so the
-predictor is its vector either way, and the median of three zero vectors when it is intra.
+The changes to the source that these checks catch (planted defects) are listed in
+`docs/DESIGN.md`. A panic of Lean's runtime is not visible here; `PILeanTest.Bounds` runs the
+reader in a child process that aborts on one.
 -/
 
 namespace PILeanTest.VideoH264
@@ -317,7 +285,8 @@ def containerChecks (_ : Unit) : Array (String × Bool) :=
       | .ok i => i.timeScale == 21000
       | .error _ => false),
     ("mp4: wide offsets give co64 and the same frames",
-      (tree wide).any (·.1 == stblPath ++ "co64") && (readMp4Ycc wide).toOption.map (·.1) == (readMp4Ycc b).toOption.map (·.1) &&
+      (tree wide).any (·.1 == stblPath ++ "co64") &&
+        (readMp4Ycc wide).toOption.map (·.1) == (readMp4Ycc b).toOption.map (·.1) &&
         (readMp4Ycc b).toOption.isSome),
     ("mp4: the size in the file is the frame's size (cropping)",
       match readMp4Info b with
@@ -349,7 +318,8 @@ def refusalChecks (_ : Unit) : Array (String × Bool) :=
     ("mp4 writer: a frame of another size is refused",
       isInvalid ({ s with frames := s.frames.push (Image.new .rgba 9 8 gray)
                           delays := s.delays.push (1, 30) }.toMp4)),
-    ("mp4 writer: no frames are refused", isInvalid ({ s with frames := #[], delays := #[] }.toMp4))]
+    ("mp4 writer: no frames are refused",
+      isInvalid ({ s with frames := #[], delays := #[] }.toMp4))]
 
 /-- The `level_idc` of the sequence parameter set of a file. -/
 def levelOf (b : ByteArray) : Nat :=

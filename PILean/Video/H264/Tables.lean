@@ -34,7 +34,8 @@ namespace PILean.Video.H264
 
 /-- The column of Table 9-5 for `nC`: 0 for `0 ≤ nC < 2`, 1 for `2 ≤ nC < 4`, 2 for
 `4 ≤ nC < 8`, 3 for `8 ≤ nC`. -/
-def tokenTable (nC : Nat) : Nat := if nC < 2 then 0 else if nC < 4 then 1 else if nC < 8 then 2 else 3
+def tokenTable (nC : Nat) : Nat :=
+  if nC < 2 then 0 else if nC < 4 then 1 else if nC < 8 then 2 else 3
 
 /-- The lengths of `coeff_token` (Table 9-5): for each column of `tokenTable`, the entry
 `4 * TotalCoeff + TrailingOnes` (0 where the pair cannot occur). -/

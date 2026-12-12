@@ -249,7 +249,8 @@ def i16Residual (p : Picture) (c x0 y0 mode : Nat) : Array Int := Id.run do
     for y in [0:16] do
       for x in [0:16] do r := r.push (s (x0 + x) (y0 + y) - s (x0 + x - 1) (y0 + y))
   | 2 =>
-    let top := if y0 > 0 then some ((List.range 16).foldl (fun a x => a + p.at c (x0 + x) (y0 - 1)) 0)
+    let top := if y0 > 0 then
+        some ((List.range 16).foldl (fun a x => a + p.at c (x0 + x) (y0 - 1)) 0)
       else none
     let left := if x0 > 0 then
         some ((List.range 16).foldl (fun a y => a + p.at c (x0 - 1) (y0 + y)) 0)

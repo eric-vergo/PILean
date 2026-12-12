@@ -58,8 +58,8 @@ def rampColor (x y : Nat) : Rgba :=
   ⟨v.toUInt8, (v / 2 + 2 * y).toUInt8, (255 - v).toUInt8, 255⟩
 
 /-- A frame of a clip of 128 × 48 pixels in which a smooth texture (`rampColor`) moves 4 pixels
-to the left each frame (with `smooth` false, a texture of noise), except in two macroblocks that hold still noise (column 0 of macroblock line 1 and
-column 5 of lines 1 and 2): around them the skip vector of a still macroblock and the motion
+to the left each frame (with `smooth` false, a texture of noise), except in two macroblocks
+that hold still noise (column 0 of macroblock line 1 and column 5 of lines 1 and 2): around them the skip vector of a still macroblock and the motion
 vector predictor of a moving one differ (8.4.1.1). -/
 def scrollFrame (smooth : Bool) (i : Nat) : Image :=
   gen 128 48 fun x y =>
@@ -209,7 +209,8 @@ def skipRun (mbw mbh n : Nat) : ByteArray :=
 Cb, then Cr. -/
 def yccOf (range : Video.H264.Range) (im : Image) : ByteArray :=
   let d := im.toRgbaData.getD ByteArray.empty
-  (Video.H264.Picture.ofRgba (Video.H264.forwardMatrix range) d im.width im.height).crop im.width im.height
+  (Video.H264.Picture.ofRgba (Video.H264.forwardMatrix range) d im.width im.height).crop
+    im.width im.height
 
 /-- A file name from a test name. -/
 def fileName (s : String) : String := s.map fun c => if c.isAlphanum then c else '-'
