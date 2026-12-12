@@ -54,6 +54,7 @@ import PILeanTest.Readme
 import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
 import PILeanTest.PictureSketch
+import PILeanTest.SceneSketch
 
 /-!
 # The axioms of the library, checked by the build
