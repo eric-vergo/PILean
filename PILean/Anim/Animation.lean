@@ -6,6 +6,7 @@ import PILean.Anim.Apng
 import PILean.Anim.Gif
 import PILean.Canvas
 import PILean.Exact
+import PILean.Video.Mov
 
 /-!
 # Animations
@@ -123,6 +124,12 @@ def toApng : Except Anim.AnimError ByteArray := a.frameSeq.toApng
 
 /-- The animation as a GIF (with Floyd–Steinberg dithering when `dither`). -/
 def toGif (dither : Bool := false) : Except Anim.AnimError ByteArray := a.frameSeq.toGif dither
+
+/-- stub -/
+def toMov (codec : Video.Codec := .animation) (alpha : Bool := false)
+    (opts : Video.Options := {}) : Except Anim.AnimError ByteArray := do
+  let _ := (a, codec, alpha, opts)
+  throw (.unsupported "not written")
 
 /-- The poster frame as a still SVG document. -/
 def posterSvg : String :=

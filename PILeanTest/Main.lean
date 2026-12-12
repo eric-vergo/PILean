@@ -10,6 +10,7 @@ import PILeanTest.Blur
 import PILeanTest.Png
 import PILeanTest.Image
 import PILeanTest.Anim
+import PILeanTest.Video
 import PILeanTest.Plots
 import PILeanTest.Lettering
 import PILeanTest.Graphs
@@ -143,6 +144,12 @@ def main (args : List String) : IO UInt32 := do
   | ["--specimen-out", dir] => Lettering.writeSpecimen dir; return 0
   | "--specimen-out" :: _ => IO.eprintln "usage: --specimen-out DIR"; return 1
   | ["--bench"] => Raster.bench; return 0
+  | ["--video-checks"] =>
+    let r := Video.checks
+    for (name, ok) in r do
+      if !ok then IO.println s!"FAIL {name}"
+    IO.println s!"video checks: {(r.filter (·.2)).size} of {r.size} hold"
+    return (if r.all (·.2) then 0 else 1)
   | ["--anim-bench"] => Plots.animBench; return 0
   | ["--graph-bench"] => Graphs.bench; return 0
   | ["--graph-quality"] => GraphQuality.report none; return 0
