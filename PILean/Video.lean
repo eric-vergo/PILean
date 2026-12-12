@@ -7,6 +7,11 @@ import PILean.Video.QtRle
 import PILean.Video.QtRleRead
 import PILean.Video.Mov
 import PILean.Video.MovRead
+import PILean.Video.H264.Bits
+import PILean.Video.H264.Tables
+import PILean.Video.H264.Color
+import PILean.Video.H264.Encode
+import PILean.Video.Mp4
 import PILean.Video.Animation
 
 /-!
