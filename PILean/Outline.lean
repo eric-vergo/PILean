@@ -14,9 +14,10 @@ closed. An outline is a value. To draw it (to fill or stroke it) is the work of 
 
 ## Main definitions
 
-* `OutlineCmd`, `Outline`: the commands and the path (`PathCmd` and `Path` are other names
-  of them, which PILean does not use). `Outline.moveTo`, `lineTo`, `quadTo`, `cubicTo` and `close` build one. `Outline.rect`, `Outline.roundedRect`, `Outline.polyline` and
-  `Outline.ellipse` give common shapes.
+* `OutlineCmd`, `Outline`: the commands and the path (`PathCmd` and `Path` are other names of
+  them, which PILean does not use). `Outline.moveTo`, `lineTo`, `quadTo`, `cubicTo` and `close`
+  build one. `Outline.rect`, `Outline.roundedRect`, `Outline.polyline` and `Outline.ellipse` give
+  common shapes.
 * `Outline.arc`, `Outline.arcTo`: a circular arc between two angles as cubic Béziers. Each Bézier
   spans at most a quarter turn, within `arcError` of the circle (at most 0.0273 % of the radius).
 * `Outline.transform`: the path under an affine transform (Béziers are affine invariant).
