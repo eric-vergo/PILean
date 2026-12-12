@@ -521,6 +521,20 @@ theorem drawOrder_sorted (pic : Picture K) (m : Measure) :
       exact Int.le_total _ _) (pic.marks m)
   simpa only [Picture.drawOrder, decide_eq_true_eq] using this
 
+/-- Inside a layer, the drawing order is the order of the picture: two marks that are in this
+order in the picture, the first not on a higher layer than the second, are in this order in the
+drawing. -/
+theorem drawOrder_stable (pic : Picture K) (m : Measure) {a b : Mark K}
+    (hab : a.layer.rank ≤ b.layer.rank) (h : [a, b].Sublist (pic.marks m)) :
+    [a, b].Sublist (pic.drawOrder m) :=
+  List.pair_sublist_mergeSort (le := fun (a b : Mark K) => decide (a.layer.rank ≤ b.layer.rank))
+    (fun a b c hab hbc => by
+      simp only [decide_eq_true_eq] at hab hbc ⊢
+      exact Int.le_trans hab hbc)
+    (fun a b => by
+      simp only [Bool.or_eq_true, decide_eq_true_eq]
+      exact Int.le_total _ _) (by simpa using hab) h
+
 end PILean.Picture
 
 namespace PILean.Picture

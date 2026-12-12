@@ -238,6 +238,108 @@ def reviewChecks : Array (String × Bool) :=
         clipOf (scope [dot p(0, 0)] |>.shift (5, 0) |>.clip r) == [some (.exact ⟨(0, 0), 0⟩)] &&
         clipOf (scope [dot p(0, 0)] |>.clip r |>.shift (5, 0)) == [some (.exact ⟨(5, 0), 0⟩)])]
 
+/-- The plan center of the id `id` of the elements `es` as a picture over the rationals. -/
+def centerOf (es : List (Elem Rat)) (id : String) : Option (SLoc Rat) :=
+  ({ elems := es } : Picture Rat).plan.center? id
+
+/-- The shapes of the marks of the elements `es` as a picture over the rationals. -/
+def shapesOf (es : List (Elem Rat)) : List (Mark.ShapeOf (SPos Rat) BoxRef Rat) :=
+  (({ elems := es } : Picture Rat).plan.marks).map (·.shape)
+
+/-- The strokes and the line widths of the marks of a picture. -/
+def strokesOf (pic : Picture Rat) : List (Option Ink × Option Rat) :=
+  pic.plan.marks.map fun mk => (mk.style.stroke, mk.style.width)
+
+/-- Checks that fix what a change to the picture core could alter without another check failing:
+each is there because a mutation of the library survived without it. -/
+def survivorChecks : Array (String × Bool) :=
+  let p0 : QPoint := (0, 0)
+  #[("picture scope: the steps of a scope apply in order, and an inner scope before an outer one",
+      centerOf [scope [coord "c" p(1, 0)] |>.rotate (1 / 4) |>.shift (2, 0) |>.named "s"] "s.c" ==
+          some (.exact ⟨(2, 1), 0⟩) &&
+        centerOf [scope [scope [coord "c" p(1, 0)] |>.scaleXY 2 1 |>.named "i"]
+          |>.rotate (1 / 4) |>.named "o"] "o.i.c" == some (.exact ⟨(0, 2), 0⟩)),
+    ("picture scope: two mirrors are no mirror, and a vector is carried by the scope",
+      shapesOf [scope [scope [draw (Path.start p(0, 0) |>.bendTo p(4, 0) (1 / 5))]
+          |>.reflect (0, 0) (1, 0)] |>.reflect (0, 0) (1, 0)] ==
+          [.path (.segs [.move (.exact ⟨(0, 0), 0⟩), .bend (.exact ⟨(4, 0), 0⟩) (1 / 5)])] &&
+        centerOf [scope [coord "c" (.move p(0, 0) (1, 0))] |>.rotate (1 / 4) |>.named "s"] "s.c"
+          == some (.exact ⟨(0, 1), 0⟩)),
+    ("picture scope: a mirror image turns an arc and a sweep the other way",
+      shapesOf [draw (Path.start p(1, 0) |>.arcTo p(0, 0) p(0, 1) |>.arcBy p(0, 0) (1 / 4))
+          |>.reflect (0, 0) (1, 0)] ==
+        [.path (.segs [.move (.exact ⟨(1, 0), 0⟩),
+          .arc (.exact ⟨(0, 0), 0⟩) (.exact ⟨(0, -1), 0⟩) false,
+          .arcBy (.exact ⟨(0, 0), 0⟩) (-1 / 4)])]),
+    ("picture scope: a scope placed at an anchor has the offset on the page of the anchor",
+      centerOf [node "A" "a" |>.pos p(2, 3), scope [coord "c" p(1, 0)]
+          |>.placedAt (anchor "A" .north) |>.named "s"] "s.c" ==
+        some (.exact ⟨(3, 3), ⟨0, ⟨0, [(1, 1)]⟩⟩⟩)),
+    ("picture scope: a location in a scope that the field does not hold is left to the renderer",
+      (shapesOf [dot p(1, 0) |>.rotate (deg 45)]).map (fun sh => sh.locs.map (·.why?)) ==
+        [[some .turn]]),
+    ("picture names: the name in the scope of the reference comes before the name at the top",
+      centerOf [node "A" "top", scope [node "A" "in" |>.pos p(5, 5), coord "c" "A"]
+        |>.named "w"] "w.c" == some (.exact ⟨(5, 5), 0⟩)),
+    ("picture style: element, then inner scope, then outer scope, then named style",
+      let named : List (String × StyleDelta) :=
+        [("s", { stroke := some (.accent 9), width := some 3 })]
+      let nested : List (Elem Rat) :=
+        [scope [scope [dot p(0, 0) |>.stroke (.accent 3), dot p(1, 0), dot p(2, 0) |>.use "s"]
+          |>.stroke (.accent 2)] |>.stroke (.accent 1) |>.width 7]
+      strokesOf { styles := named, elems := nested } ==
+        [(some (.accent 3), some 7), (some (.accent 2), some 7), (some (.accent 2), some 7)] &&
+        strokesOf { styles := named,
+                    elems := [dot p(2, 0) |>.use "s", dot p(2, 0) |>.use "s" |>.width 1] } ==
+        [(some (.accent 9), some 3), (some (.accent 9), some 1)]),
+    ("picture coordinates: the point between two points, with its offset on the page",
+      centerOf [coord "c" (.between p(0, 0) p(4, 0) (1 / 4))] "c" == some (.exact ⟨(1, 0), 0⟩) &&
+        centerOf [node "A" "a", node "B" "b" |>.pos p(4, 0),
+          coord "c" (.between (anchor "A" .north) "B" (1 / 4))] "c" ==
+          some (.exact ⟨(1, 0), ⟨0, ⟨0, [(1, 3 / 4)]⟩⟩⟩) &&
+        centerOf [coord "c" (.corner p(1, 2) p(3, 4))] "c" == some (.exact ⟨(1, 4), 0⟩)),
+    ("picture placement: left of, above and below a node",
+      let es : List (Elem Rat) := [node "A" "a", node "L" "l" |>.leftOf "A" 2,
+        node "U" "u" |>.aboveOf "A" 3, node "D" "d" |>.belowOf "A"]
+      centerOf es "L" == some (.exact ⟨(-2, 0), 0⟩) && centerOf es "U" == some (.exact ⟨(0, 3), 0⟩)
+        && centerOf es "D" == some (.exact ⟨(0, -1), 0⟩)),
+    ("picture anchors: the base of the text is below the center of a tall text",
+      (pullback.resolve stub).anchor? "C" .base ==
+        some { world := (2, -1), page := (0, -5 / 2) }),
+    ("picture geometry: a horizontal-then-vertical line, the far end of a segment, fractions kept",
+      (Path.segs [.move ((0 : Rat), (0 : Rat)), .hv (2, 2)]).meets?
+          (.segs [.move (1, -1), .line (1, 1)]) == some [(1, 0)] &&
+        (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (1, 0)]).meets?
+          (.segs [.move (2, -1), .line (2, 1)]) == some [] &&
+        (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (4, 0)]).pointAt? 2 == some (4, 0) &&
+        (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (4, 0)]).pointAt? (-1) == some (0, 0) &&
+        circumcenter ((1, 1) : QPoint) (7, 1) (5, 6) == (4, 27 / 10)),
+    ("picture scalar: zero is not positive, and the directions of a sixth and three eighths",
+      !Scalar.pos (⟨0, 0⟩ : Exact.QSqrt 2) && Scalar.pos (⟨-1, 1⟩ : Exact.QSqrt 2) &&
+        (Scalar.unit? (1 / 6) : Option (Exact.QSqrt 3 × Exact.QSqrt 3)) ==
+          some (⟨1 / 2, 0⟩, ⟨0, 1 / 2⟩) &&
+        (Scalar.unit? (3 / 8) : Option (Exact.QSqrt 2 × Exact.QSqrt 2)) ==
+          some (⟨0, -1 / 2⟩, ⟨0, 1 / 2⟩)),
+    ("picture Boolean: a clockwise clip polygon, the two lobes of an exclusion, nested disks",
+      Boolean.convexInter [p0, (4, 0), (4, 4), (0, 4)] [(2, 6), (6, 6), (6, 2), (2, 2)] ==
+          Boolean.convexInter [p0, (4, 0), (4, 4), (0, 4)] [(2, 2), (6, 2), (6, 6), (2, 6)] &&
+        Boolean.diskDisk? .xor p0 (5, 0) (6, 0) (11, 0) ==
+          some (.segs [.move (3, 4), .arc (0, 0) (3, -4) true, .arc (6, 0) (3, 4) false, .close,
+            .move (3, -4), .arc (6, 0) (3, 4) true, .arc (0, 0) (3, -4) false, .close]) &&
+        Boolean.diskDisk? .inter p0 (5, 0) (1, 0) (2, 0) == some (.segs [.circle (1, 0) (2, 0)]) &&
+        Boolean.diskDisk? .union p0 (5, 0) (1, 0) (2, 0) == some (.segs [.circle (0, 0) (5, 0)]) &&
+        Boolean.diskDisk? .inter (1, 0) (2, 0) p0 (5, 0) == some (.segs [.circle (1, 0) (2, 0)])),
+    ("picture reason: an edge to a floating node, and an anchor of a floating node, are floating",
+      reasonsOf [node "A" "a", node "B" "b" |>.pos (.polar p(0, 0) 3 (deg 30)), arrow "A" "B",
+          coord "N" (anchor "B" .north)] == [[.turn], [.turn], [.turn]]),
+    ("picture limit: 256 scopes are resolved, 257 are not",
+      (deepPicture 256).problems.isEmpty && (deepPicture 257).problems.length == 1),
+    ("picture order: inside a layer, the drawing order is the order of the picture",
+      (({ elems := [dot p(0, 0) |>.named "a", dot p(0, 0) |>.named "b" |>.onLayer .background,
+          dot p(0, 0) |>.named "c", dot p(0, 0) |>.named "d" |>.onLayer .background,
+          dot p(0, 0) |>.named "e" |>.onLayer .foreground, dot p(0, 0) |>.named "f"] }
+        : Picture Rat).drawOrder stub).map (·.id) == ["b", "d", "a", "c", "f", "e"])]
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   let p : QPoint := (0, 0)
@@ -246,7 +348,7 @@ def checks : Array (String × Bool) :=
   let unit : Path (Coord Rat) := Path.disk (0, 0) 1
   let unit2 : Path (Coord (Exact.QSqrt 2)) := Path.disk (⟨0, 0⟩, ⟨0, 0⟩) ⟨1, 0⟩
   let image : Pixels := ⟨1, 1, ⟨#[0, 0, 0, 255]⟩⟩
-  reviewChecks ++
+  reviewChecks ++ survivorChecks ++
   (samples.map fun (name, pic) =>
     (s!"picture: {name} resolves without a problem or a floating part, and its marks have its ids",
       pic.problems.isEmpty && pic.inexact.isEmpty && (pic.marks stub).map (·.id) == pic.ids &&
