@@ -15,6 +15,7 @@ import PILean.Pdf.Read
 import PILean.Pdf.Check
 import PILean.Pdf.Figures
 import PILean.Anim
+import PILean.Video
 import PILean.Text.Engine
 import PILean.Style
 import PILean.Canvas

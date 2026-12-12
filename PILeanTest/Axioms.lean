@@ -14,6 +14,8 @@ import PILeanTest.Blur
 import PILeanTest.Png
 import PILeanTest.Image
 import PILeanTest.Anim
+import PILeanTest.Video
+import PILeanTest.VideoSamples
 import PILeanTest.Plots
 import PILeanTest.Lettering
 import PILeanTest.Graphs
