@@ -119,9 +119,31 @@ def checkerId : String :=
   Sha256.hex (Sha256.hashString (checkerSources.foldl (init := "PILean checker 1\n")
     fun acc (path, text) => acc ++ path ++ "\n" ++ toString text.utf8ByteSize ++ "\n" ++ text))
 
+/-- The number of the layout of the entries that PILean's environment extensions keep in an
+`.olean` file: the fields of `FigureRecord` and `LinkRecord`. It is part of each extension's name
+(`layoutName`), so a PILean of another layout does not read these entries as its own: it finds no
+entry under its names. A change to the fields of one of these structures raises this number. -/
+def recordLayout : Nat := 2
+
+/-- The name of the extension `base` for the layout `recordLayout`. -/
+def layoutName (base : Name) : Name := base.str s!"layout{recordLayout}"
+
+/-- The extensions whose entries have a layout (`recordLayout`), by the names of their
+declarations: the registered figures and the links of the two commands. -/
+def layoutExtensions : Array Name :=
+  #[`PILean.Trust.figureExt, `PILean.Trust.figureTheoremExt, `PILean.Trust.weakTheoremExt]
+
+/-- One of the extension names `exts`, as an `.olean` file lists them with its entries, that is an
+extension of `layoutExtensions` in another layout than `recordLayout`, if there is one: the name
+without a layout, as PILean wrote it before the layouts had numbers, or with another number. -/
+def otherLayout? (exts : Array Name) : Option Name :=
+  exts.find? fun e =>
+    layoutExtensions.any fun b => e == b || (e.getPrefix == b && e != layoutName b)
+
 /-- The registered declarations: the entries of this module and of every import. -/
 initialize figureExt : SimplePersistentEnvExtension FigureRecord (Array FigureRecord) ←
   registerSimplePersistentEnvExtension {
+    name := layoutName `PILean.Trust.figureExt
     addEntryFn := fun s e => s.push e
     addImportedFn := fun es => es.foldl (· ++ ·) #[] }
 
@@ -237,14 +259,28 @@ def toolchainLibDir : IO String := do
 initialize workspaceCache : IO.Ref (Option (Array (String × String × Option String))) ←
   IO.mkRef none
 
-/-- The Lake packages of the workspace in the current directory, as its `lake-manifest.json`
+/-- The package names as Lake writes them in a manifest (`«a-b»` for `a-b`) and as Lean records
+them in an `.olean` file can differ in the guillemets. This is the name without them. -/
+def plainPackageName (p : String) : String :=
+  if p.startsWith "«" && p.endsWith "»" then ((p.drop 1).dropEnd 1).toString else p
+
+/-- The folder of a package that Lake clones, as Lake makes it: the folder of the package's name
+without guillemets (`plainPackageName`) in the folder of packages `pkgsDir`, and inside it the
+folder `subDir` when the manifest records one (`require … from git … / "sub/dir"`). -/
+def clonedPackageDir (pkgsDir : System.FilePath) (name : String) (subDir : Option String) :
+    System.FilePath :=
+  let clone := pkgsDir / plainPackageName name
+  match subDir with
+  | some s => if s.isEmpty then clone else clone / s
+  | none => clone
+
+/-- The Lake packages of the workspace in the folder `cwd`, as its `lake-manifest.json`
 records them, each with its folder (resolved, as text) and, for a package that Lake clones, its
-source as `URL at REV`. The root package's folder is the current directory. The file is read as
-data; nothing is run. Empty when there is no such file or it cannot be read. -/
-def workspacePackages : IO (Array (String × String × Option String)) := do
-  if let some ps := ← workspaceCache.get then return ps
-  let ps ← try
-      let cwd ← IO.currentDir
+source as `URL at REV`. The root package's folder is `cwd`, and the folder of a
+package that Lake clones is `clonedPackageDir`. The file is read as data; nothing is run. Empty when
+there is no such file or it cannot be read. -/
+def workspacePackagesIn (cwd : System.FilePath) : IO (Array (String × String × Option String)) := do
+  try
       let text ← IO.FS.readFile (cwd / "lake-manifest.json")
       let .ok j := Json.parse text | pure #[]
       let pkgsDir := (j.getObjValAs? String "packagesDir").toOption.getD ".lake/packages"
@@ -256,7 +292,8 @@ def workspacePackages : IO (Array (String × String × Option String)) := do
         let .ok name := p.getObjValAs? String "name" | continue
         let dir : System.FilePath := match p.getObjValAs? String "dir" with
           | .ok d => if (d : System.FilePath).isAbsolute then d else cwd / d
-          | .error _ => cwd / pkgsDir / name
+          | .error _ =>
+            clonedPackageDir (cwd / pkgsDir) name (p.getObjValAs? String "subDir").toOption
         let src := match p.getObjValAs? String "url", p.getObjValAs? String "rev" with
           | .ok u, .ok r => some s!"{u} at {r}"
           | _, _ => none
@@ -264,13 +301,14 @@ def workspacePackages : IO (Array (String × String × Option String)) := do
         out := out.push (name, real, src)
       pure out
     catch _ => pure #[]
+
+/-- The Lake packages of the workspace in the current directory (`workspacePackagesIn`), read once
+per process. -/
+def workspacePackages : IO (Array (String × String × Option String)) := do
+  if let some ps := ← workspaceCache.get then return ps
+  let ps ← workspacePackagesIn (← IO.currentDir)
   workspaceCache.set (some ps)
   return ps
-
-/-- The package names as Lake writes them in a manifest (`«a-b»` for `a-b`) and as Lean records
-them in an `.olean` file can differ in the guillemets. This is the name without them. -/
-def plainPackageName (p : String) : String :=
-  if p.startsWith "«" && p.endsWith "»" then ((p.drop 1).dropEnd 1).toString else p
 
 /-- True if the module `m` is a module of Lean's own libraries. Its root is one of
 `toolchainRoots`, it is an imported module, no Lake package built it (`modulePackage?`), and the
@@ -851,7 +889,7 @@ where the reduction gives it, is `¬ p`. A negation is a statement, not a hypoth
 def headForm (e : Expr) : MetaM Expr := do
   let e ← whnfR e
   if e.isAppOfArity ``Not 1 then return e
-  let e ← withTransparency .all (whnf e)
+  let e ← ofExceptKernelException (Kernel.whnf (← getEnv) (← getLCtx) (← instantiateMVars e))
   match ← negation? e with
   | some p => return mkNot p
   | none => return e
@@ -1759,6 +1797,7 @@ structure LinkRecord where
 /-- The links recorded by `figure_links`: a figure and an unconditional equation of it. -/
 initialize figureTheoremExt : SimplePersistentEnvExtension LinkRecord (Array LinkRecord) ←
   registerSimplePersistentEnvExtension {
+    name := layoutName `PILean.Trust.figureTheoremExt
     addEntryFn := fun s e => s.push e
     addImportedFn := fun es => es.foldl (· ++ ·) #[] }
 
@@ -1766,6 +1805,7 @@ initialize figureTheoremExt : SimplePersistentEnvExtension LinkRecord (Array Lin
 classifies. -/
 initialize weakTheoremExt : SimplePersistentEnvExtension LinkRecord (Array LinkRecord) ←
   registerSimplePersistentEnvExtension {
+    name := layoutName `PILean.Trust.weakTheoremExt
     addEntryFn := fun s e => s.push e
     addImportedFn := fun es => es.foldl (· ++ ·) #[] }
 
@@ -2115,14 +2155,45 @@ def sortedFigures (env : Environment) : Array FigureRecord :=
     | some p => if p.module == r.module && p.decl == r.decl then out else out.push r
     | none => out.push r
 
+/-- Two registered figures among `figs` that are different declarations whose names are written
+alike (`Name.toString`), if there are two. Lean writes a component that holds `»` as it is, so the
+name with the one component `«x y»` and a name whose last component is the text `«x y»` are
+written alike, and so are `«?a».b` and `«?a.b»`. A record, a page and a line of the audit name a
+figure by that text, so a table of figures with two such figures is refused. -/
+def figuresAlike? (figs : Array FigureRecord) : Option (FigureRecord × FigureRecord) := Id.run do
+  let mut seen : Std.HashMap String FigureRecord := {}
+  for r in figs do
+    match seen[r.decl.toString]? with
+    | some q => if q.decl != r.decl then return some (q, r)
+    | none => seen := seen.insert r.decl.toString r
+  return none
+
+/-- Throws when two registered figures of the environment are written alike (`figuresAlike?`). -/
+def checkFiguresAlike (figs : Array FigureRecord) : MetaM Unit := do
+  if let some (a, b) := figuresAlike? figs then
+    throwError "the figures of the modules {a.module} and {b.module} are different declarations \
+      whose names are written alike, {a.decl.toString}. PILean refuses a table of figures with \
+      them: a record and a page name a figure by that text"
+
 /-- The name of the theorem `t` as a standing records it: its full name, or for a private theorem
 the name that its declaration gives it (`privateToUserName?`). -/
 def theoremName (t : Name) : String := ((privateToUserName? t).getD t).toString
 
+/-- Two different declarations among `ts` that a standing records under one name (`theoremName`),
+if there are two: a private theorem and a public one of that name, or two private theorems of two
+modules. -/
+def sameRecordedName? (ts : Array Name) : Option (Name × Name) := Id.run do
+  let mut seen : Std.HashMap String Name := {}
+  for t in ts do
+    match seen[theoremName t]? with
+    | some u => if u != t then return some (u, t)
+    | none => seen := seen.insert (theoremName t) t
+  return none
+
 /-- The standing of a registered figure in the current environment, with the module roots that
-the links of its theorems trust. Each theorem linked to it, by either command, is classified again
-now (`linkClass`), with the roots that its link names. A theorem that no class applies to now is
-left out. The standing is the first of these with a theorem:
+the links of its theorems trust and the declarations of its theorems. Each theorem linked to it, by
+either command, is classified again now (`linkClass`), with the roots that its link names. A theorem
+that no class applies to now is left out. The standing is the first of these with a theorem:
 
 * `linked`, with the theorems of the class `linked`
 * `partialStatement`, with the theorems of the class `partialStatement`
@@ -2130,17 +2201,27 @@ left out. The standing is the first of these with a theorem:
 * otherwise an illustration, marked as the record says, and `refused` when theorems are linked.
 
 The theorems of the other classes are not recorded. The theorems are those of `figure_links` in
-the order of its links, then those of `figure_links_weak` in the order of its links, each once, by
-`theoremName`. The roots are those of the links of the recorded theorems, in order, each once.
+the order of its links, then those of `figure_links_weak` in the order of its links, each once. The
+standing records each by `theoremName`; the declarations are the theorems themselves, by full name,
+in the same order, so the name at each place of the standing is `theoremName` of the declaration at
+that place. The roots are those of the links of the recorded theorems, in order, each once.
+
+A standing names a theorem by a text, and that text must be the name of one declaration. So it
+throws when two different theorems linked to the figure, whatever their classes, have one recorded
+name (`sameRecordedName?`).
 
 For each link, the instance of `ToOutputs` that Lean finds here must be the instance that it found
 where the link was made (`LinkRecord.renderer`). Otherwise it throws: a scoped, local or other
 instance here would draw another picture than the one that the link was checked for. -/
-def figureStandingTrust (r : FigureRecord) : MetaM (Standing × Array String) := do
+def figureStandingDecls (r : FigureRecord) : MetaM (Standing × Array Name × Array Name) := do
   let env ← getEnv
   let here ← rendererInstance ``ToOutputs r.decl
-  let mut found : Array (LinkClass × String × Array Name) := #[]
+  let mut found : Array (LinkClass × Name × Array Name) := #[]
   let links := strongLinks env r.decl ++ weakLinks env r.decl
+  if let some (a, b) := sameRecordedName? (links.map (·.thm)) then
+    throwError "the figure {r.decl} has links to two theorems, {a} and {b}, that a standing \
+      records under the one name {theoremName a}. PILean refuses a figure with such links: the \
+      name in a record must be the name of one declaration"
   for l in links do
     let inst ← match here with
       | .ok inst => pure (instanceConstants env inst)
@@ -2151,33 +2232,41 @@ def figureStandingTrust (r : FigureRecord) : MetaM (Standing × Array String) :=
         {l.renderer}. PILean refuses a table of figures where another instance draws a linked \
         figure"
     match ← linkClass r.decl l.thm { named := l.trusts } with
-    | .ok c => found := found.push (c, theoremName l.thm, l.trusts)
+    | .ok c => found := found.push (c, l.thm, l.trusts)
     | .error _ => pure ()
   let pick := fun (c : LinkClass) => found.filter (·.1 == c)
-  let names := fun (fs : Array (LinkClass × String × Array Name)) =>
+  let decls := fun (fs : Array (LinkClass × Name × Array Name)) =>
     fs.foldl (init := #[]) fun out f => if out.contains f.2.1 then out else out.push f.2.1
-  let roots := fun (fs : Array (LinkClass × String × Array Name)) =>
+  let roots := fun (fs : Array (LinkClass × Name × Array Name)) =>
     fs.foldl (init := #[]) fun out f =>
-      f.2.2.foldl (init := out) fun o n => if o.contains n.toString then o else o.push n.toString
+      f.2.2.foldl (init := out) fun o n => if o.contains n then o else o.push n
   for c in [LinkClass.linked, .partialStatement, .conditional] do
     let fs := pick c
     unless fs.isEmpty do
+      let ds := decls fs
+      let names := ds.map theoremName
       let s : Standing := match c with
-        | .linked => .linked (names fs)
-        | .partialStatement => .partialStatement (names fs)
-        | .conditional => .conditional (names fs)
-      return (s, roots fs)
-  return (.illustration r.illustration (!links.isEmpty), #[])
+        | .linked => .linked names
+        | .partialStatement => .partialStatement names
+        | .conditional => .conditional names
+      return (s, roots fs, ds)
+  return (.illustration r.illustration (!links.isEmpty), #[], #[])
+
+/-- The standing of a registered figure in the current environment, with the module roots that
+the links of its theorems trust (`figureStandingDecls`). -/
+def figureStandingTrust (r : FigureRecord) : MetaM (Standing × Array String) := do
+  let (s, roots, _) ← figureStandingDecls r
+  return (s, roots.map (·.toString))
 
 /-- How the records and the page name each root of `roots` that the links of a figure trust
 (`trustedRootText`): the root, the Lake package recorded in the `.olean` files of its modules, and
 the package's source as the workspace's `lake-manifest.json` records it, if it does
 (`workspacePackages`). -/
-def trustedRootTexts (roots : Array String) : CoreM (Array String) := do
+def trustedRootTexts (roots : Array Name) : CoreM (Array String) := do
   let env ← getEnv
   let ws ← workspacePackages
-  roots.mapM fun r => do
-    let root := r.toName
+  roots.mapM fun root => do
+    let r := root.toString
     let pkg := (env.header.moduleNames.find? (·.getRoot == root)).bind (modulePackage? env)
     let pkgName := pkg.getD "none"
     let src := (ws.find? (plainPackageName ·.1 == plainPackageName pkgName)).bind (·.2.2)
@@ -2186,11 +2275,6 @@ def trustedRootTexts (roots : Array String) : CoreM (Array String) := do
 /-- The standing of a registered figure in the current environment (`figureStandingTrust`). -/
 def figureStanding (r : FigureRecord) : MetaM Standing :=
   return (← figureStandingTrust r).1
-
-/-- The theorem linked to the figure `fig`, by either command, whose name a standing records as
-`t` (`theoremName`), if there is one. -/
-def linkedTheoremNamed? (env : Environment) (fig : Name) (t : String) : Option Name :=
-  (figureTheorems env fig ++ weakTheorems env fig).find? (theoremName · == t)
 
 /-- The term that builds the standing `s`. -/
 def quoteStanding (s : Standing) : TermElabM Term :=
@@ -2226,11 +2310,12 @@ def elabFigures : TermElab := fun _ expected? => do
   let env ← getEnv
   unless (pendingExt.getState env).isEmpty do
     throwError "figures%: the declaration {(pendingExt.getState env)[0]!} has no source position"
+  checkFiguresAlike (sortedFigures env)
   let entries ← (sortedFigures env).mapM fun r => do
     if let some m ← figureCodeProblem? r.decl then
       throwError "figures%: the picture of {r.decl} is not drawn from the value that the kernel \
         checked: {m}"
-    let (s, trusted) ← figureStandingTrust r
+    let (s, trusted, _) ← figureStandingDecls r
     let standing ← quoteStanding s
     let outputs ← outputsTerm ``ToOutputs ``ToOutputs.outputs r
     let trusted := (← trustedRootTexts trusted).map fun t => (quote t : Term)

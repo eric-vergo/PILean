@@ -498,7 +498,7 @@ def figure_page_checks(c, browser, base, shots):
     goto(page, base + "Figures/Example.sketch/")
     text = page.locator(".pilean-figure-page").inner_text()
     c.check("an illustration's page says so and never names a linked theorem",
-            "Illustration: no theorem is linked to it" in text and
+            "Illustration: it has no theorem" in text and
             "Linked theorem" not in text)
     if odd:
         goto(page, odd)

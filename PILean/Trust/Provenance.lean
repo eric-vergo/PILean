@@ -290,11 +290,18 @@ structure Source where
   olderFormat : Bool := false
 deriving BEq, Repr, Inhabited
 
-/-- True if `c` is one of the characters that a name is escaped from in a source record's list of
-theorems (`theoremsText`). These are `%`, `,`, `[`, `]`, the control characters below 32, and the
-backslash. An inert SVG attribute must not hold a backslash (`PILean.Svg.Inert`). -/
-def escapedInList (c : Char) : Bool :=
+/-- True if `c` is one of the characters that a reader of a source record's list of theorems
+never takes as it is (`unescapeListName`): `%`, `,`, `[`, `]`, the backslash, and the control
+characters below U+0020. An inert SVG attribute must not hold a backslash (`PILean.Svg.Inert`). -/
+def mustEscapeInList (c : Char) : Bool :=
   c == '%' || c == ',' || c == '[' || c == ']' || c == '\\' || c.val < 32
+
+/-- True if `c` is one of the characters that a name is escaped from in a source record's list of
+theorems (`theoremsText`): those of `mustEscapeInList`, and the control characters U+007F to
+U+009F. A reader takes a character of U+007F to U+009F in both forms, escaped, as this writer
+writes it, and as it is, as earlier writers wrote it. -/
+def escapedInList (c : Char) : Bool :=
+  mustEscapeInList c || (0x7F ≤ c.val && c.val ≤ 0x9F)
 
 /-- The two uppercase hexadecimal digits of a number below 256. -/
 def hex2 (n : Nat) : String :=
@@ -312,7 +319,8 @@ def theoremsText (ts : Array String) : String :=
 
 /-- A name of a record's list, read back. Every `%XX` (two uppercase hexadecimal digits) whose
 character is one of `escapedInList` becomes that character. Any other `%`, and any character of
-`escapedInList` written as it is, is an error. -/
+`mustEscapeInList` written as it is, is an error. A control character of U+007F to U+009F written
+as it is stands for itself, as earlier writers wrote it. -/
 def unescapeListName (t : String) : Except String String := do
   let cs := t.toList.toArray
   let hexVal := fun (c : Char) => if '0' ≤ c && c ≤ '9' then some (c.toNat - 48)
@@ -330,7 +338,7 @@ def unescapeListName (t : String) : Except String String := do
         out := out.push d
         i := i + 3
       | _, _ => throw s!"a malformed escape in {t}"
-    else if escapedInList c then throw s!"a character that must be escaped in {t}"
+    else if mustEscapeInList c then throw s!"a character that must be escaped in {t}"
     else
       out := out.push c
       i := i + 1
@@ -377,10 +385,75 @@ def Source.fields (s : Source) : Array (String × String) :=
 /-- The standing words with theorems that a record of the present format can carry. -/
 def theoremStandingWords : List String := ["linked", "partial", "conditional"]
 
-/-- True if a list of names of a record is well formed: non-empty, distinct names, each non-empty
-and made of characters that XML can carry (`xmlChar`). -/
-def namesOk (ts : Array String) : Bool :=
-  !ts.isEmpty && ts.all (fun t => !t.isEmpty && t.all xmlChar) &&
+/-- True if `t` has the shape of a name as Lean writes it (`Lean.Name.toString`): components
+separated by single dots, each of them one of
+
+* an identifier: a first character of `Lean.isIdFirst` and then characters of `Lean.isIdRest`
+* a number: decimal digits
+* a component between `«` and `»`, not empty and without `»`.
+
+So a text outside `«` and `»` has no white space, no control character and no punctuation other
+than the dot, `_`, `'`, `!` and `?`: a program that shows the name beside words of its own shows
+nothing that reads as more words, unless it is between the guillemets, which mark it as part of
+the name. The shape is a property of the text, not of the name: Lean writes a component that holds
+`»` as it is, without guillemets, so such a name can be written with this shape too, as the name
+whose last component is the text `«x y»`, guillemets included. Two different declarations can thus
+be written alike; `PILean.Trust.figuresAlike?` refuses two such figures. -/
+def nameShaped (t : String) : Bool := Id.run do
+  let cs := t.toList.toArray
+  if cs.isEmpty then return false
+  let mut i := 0
+  for _ in [0:cs.size + 1] do
+    -- one component starts at `i`
+    let some c := cs[i]? | return false
+    if c == Lean.idBeginEscape then
+      let mut j := i + 1
+      while j < cs.size && cs[j]? != some Lean.idEndEscape do j := j + 1
+      if j ≥ cs.size || j == i + 1 then return false
+      i := j + 1
+    else
+      let mut j := i
+      while j < cs.size && cs[j]? != some '.' do j := j + 1
+      let part := cs.extract i j
+      let ident := Lean.isIdFirst c && part.all Lean.isIdRest
+      unless ident || (!part.isEmpty && part.all Char.isDigit) do return false
+      i := j
+    if i == cs.size then return true
+    unless cs[i]? == some '.' do return false
+    i := i + 1
+  return false
+
+/-- True if `p` has the shape of the name of a Lake package as a record writes it: a name
+(`nameShaped`), or a text of ASCII letters, digits, `-`, `_` and `.`, as Lean records a package such
+as `my-package` in an `.olean` file. -/
+def packageShaped (p : String) : Bool :=
+  nameShaped p ||
+    (!p.isEmpty && p.all fun c => c.isAlphanum || c == '-' || c == '_' || c == '.')
+
+/-- True if `t` has the shape of a trusted library as a record names it (`trustedRootText`):
+`R (package P)` or `R (package P, source S as the build recorded it, not checked)`, with `R` a name
+(`nameShaped`), `P` the name of a package (`packageShaped`) and `S` a text without white space
+other than single spaces and without a control character. -/
+def trustedRootShaped (t : String) : Bool :=
+  match t.splitOn " (package " with
+  | [root, rest] =>
+    nameShaped root && rest.endsWith ")" &&
+      (let inner := (rest.dropEnd 1).toString
+       match inner.splitOn ", source " with
+       | [pkg] => packageShaped pkg
+       | pkg :: src =>
+         let s := ", source ".intercalate src
+         packageShaped pkg && s.endsWith " as the build recorded it, not checked" &&
+           s.all (fun c => c == ' ' || !(c.isWhitespace || c.val < 32 ||
+             (0x7F ≤ c.val && c.val ≤ 0x9F))) && (s.splitOn "  ").length == 1
+       | [] => false)
+  | _ => false
+
+/-- True if a list of names of a record is well formed: non-empty, distinct names, each made of
+characters that XML can carry (`xmlChar`) and of the shape `shaped` (`nameShaped` for theorems,
+`trustedRootShaped` for trusted libraries). -/
+def namesOk (ts : Array String) (shaped : String → Bool := nameShaped) : Bool :=
+  !ts.isEmpty && ts.all (fun t => t.all xmlChar && shaped t) &&
     ts.toList.eraseDups.length == ts.size
 
 /-- True if a recorded standing, list of theorems, list of trusted libraries and mark `refused`
@@ -390,9 +463,10 @@ are well formed. These are accepted:
 * `illustration` without theorems or libraries, with the mark `refused` or not (in a record of the
   present format)
 * a word of `theoremStandingWords` in a record of the present format, or `unchecked` in a record of
-  an older format (`older`, as `readStanding` gives it), with a list of theorems (`namesOk`),
-  without the mark. In a record of the present format, the libraries are absent or a list
-  (`namesOk`); an older format has none.
+  an older format (`older`, as `readStanding` gives it), with a list of theorems (`namesOk`: each
+  has the shape of a Lean name, `nameShaped`), without the mark. In a record of the present format,
+  the libraries are absent or a list (`namesOk`: each has the shape `trustedRootShaped`); an older
+  format has none.
 
 Anything else is refused. -/
 def standingOk (standing : Option String) (theorems : Option (Array String))
@@ -403,7 +477,8 @@ def standingOk (standing : Option String) (theorems : Option (Array String))
   | some "illustration", none => trusted.isNone && (!refused || !older)
   | some w, some ts =>
     (if older then w == "unchecked" else theoremStandingWords.contains w) && namesOk ts &&
-      !refused && (match trusted with | some ls => !older && namesOk ls | none => true)
+      !refused &&
+      (match trusted with | some ls => !older && namesOk ls trustedRootShaped | none => true)
   | _, _ => false
 
 /-- True if `s` is 64 lowercase hexadecimal digits. -/
@@ -416,14 +491,17 @@ def validValue (v : String) : Bool :=
   v.utf8ByteSize ≤ maxField && v.all xmlChar
 
 /-- Checks that the record can be written to every format. It must have valid values, a fingerprint
-of 64 lowercase hexadecimal digits, and a well-formed standing (`standingOk`). The module,
-declaration and file must be non-empty. A record of an older format is refused. -/
+of 64 lowercase hexadecimal digits, and a well-formed standing (`standingOk`). The module and the
+declaration must have the shape of a Lean name (`nameShaped`), and the file must be non-empty. A
+record of an older format is refused. -/
 def Source.validate (s : Source) : Except String Unit := do
   if s.olderFormat then throw "a source record of an older format is read, not written"
   for (k, v) in s.fields do
     if !validValue v then throw s!"the value of {k} is too long or has a character XML cannot carry"
   if s.module.isEmpty || s.decl.isEmpty || s.file.isEmpty || s.version.isEmpty then
     throw "module, decl, file and version must not be empty"
+  unless nameShaped s.module && nameShaped s.decl do
+    throw "the module or the declaration does not have the shape of a Lean name"
   if let some f := s.fingerprint then
     if !isFingerprint f then throw "the fingerprint is not 64 lowercase hexadecimal digits"
   if let some c := s.checker then
@@ -453,7 +531,8 @@ def Source.validate (s : Source) : Except String Unit := do
   (`standingOk`). A standing `proved`, and in a
   record of an older format a standing `linked` or `conditional`, reads as `unchecked`
   (`readStanding`). A record that writes `unchecked` is refused.
-* `module`, `decl`, `file`, `line`, `column` and `version` must be present. -/
+* `module`, `decl`, `file`, `line`, `column` and `version` must be present, and `module` and `decl`
+  have the shape of a Lean name (`nameShaped`). -/
 def Source.ofFields (kvs : Array (String × String)) : Except String Source := do
   let mut seen : Array String := #[]
   for (k, v) in kvs do
@@ -479,6 +558,8 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
     if !isFingerprint c then throw "the checker is not 64 lowercase hexadecimal digits"
   let m ← req "module"
   let d ← req "decl"
+  unless nameShaped m && nameShaped d do
+    throw "the module or the declaration does not have the shape of a Lean name"
   let f ← req "file"
   let l ← num "line"
   let c ← num "column"

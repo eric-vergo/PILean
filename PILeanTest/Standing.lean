@@ -457,6 +457,17 @@ def checks : Array (String × Bool) :=
         (standingWordsJson.splitOn "\"partial\":").length == 2 &&
         (standingWordsJson.splitOn "\"unchecked\":").length == 2 &&
         (standingWordsJson.splitOn "\"partialChecked\":").length == 2),
+    ("standing: a label that claims no check, wrapped at any of its spaces, leaves no line that \
+        begins with words that read as a claim (checked, linked theorem, theorem is linked, \
+        accepted); the check finds such a line in a label that has one",
+      [partialLabel, conditionalLabel, uncheckedLabel, illustrationLabel,
+          refusedIllustrationLabel].all (fun l => labelTailClaims l == []) &&
+        labelTailClaims "Theorem linked by the author, not checked under the present rules" ==
+          ["checked under the present rules"] &&
+        labelTailClaims "Illustration: no theorem is linked to it" ==
+          ["theorem is linked to it"] &&
+        labelTailClaims "Illustration: PILean accepted no linked theorem for it" ==
+          ["accepted no linked theorem for it", "linked theorem for it"]),
     ("standing: a marked figure is a marked illustration",
       (entryOf "markedSketch").map (·.standing) == some (.illustration true)),
     ("standing: a figure neither linked nor marked is an unmarked illustration",
@@ -624,7 +635,7 @@ def manifestChecks : Array (String × Bool) :=
           (Manifest.parse (conditionalText.replace manifestFormat f).toUTF8).toOption ==
             some #[{ quotedEntry with standing := some "unchecked", olderFormat := true }] &&
           (read.map (·.map recordedStanding)) == some #[" [Claimed by the build: \
-            unchecked, linked by the author and not checked under the present rules: \
+            unchecked under the present rules, linked by the author: \
             \"M.\\u{ab}fig spec\\u{bb}\", \"M.\\u{ab}the \\\"fig\\\"\\u{bb}\", \"M.fig_spec\"] (an older format)"]),
     ("standing: a manifest of the present format reads partial and conditional, and \
         pilean-verify words each; one of an older format cannot carry partial, and none carries \

@@ -563,7 +563,7 @@ def main (args : List String) : IO UInt32 := do
       "the page says how to reproduce"
     let slider ← pageOf "ManualExample.radiusSlider"
     check (has slider "data-pilean-standing=\"illustration\"" &&
-        has slider "Illustration: no theorem is linked to it" &&
+        has slider "Illustration: it has no theorem" &&
         !has slider "Linked theorem" && has slider "pilean-explorer-frame")
       "an illustration's page says so, and an explorer is embedded"
     let triPage := (((tri.splitOn "class=\"pilean-figure-page").getD 1 "").splitOn "</main>").headD ""

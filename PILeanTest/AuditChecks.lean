@@ -18,14 +18,22 @@ import Std.Internal.UV.TCP
   `builtin_initialize`, an `[init]` declaration under another name, an environment extension whose
   import function writes a file, a lemma of `False` that the kernel never checked, a link that
   trusts a library, a figure whose value uses a `match`, a statement that takes the
-  classification almost forever, and a theorem that rests on a fact of a trusted library whose
-  proof uses an axiom. The audit runs from this repository's build, on the fixture's `.olean`
-  folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the test on
+  classification almost forever, a theorem that rests on a fact of a trusted library whose
+  proof uses an axiom, two theorems of one recorded name linked to one figure (a public one that is
+  no equation of the figure and a private one that the kernel never checked), a private linked
+  theorem, a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs of
+  figures whose names are written alike, and a module of the second package with a record in the
+  layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
+  `.olean` folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the
+  test on
   `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says
   that the sandbox denied each of its probes, no probe leaves a file in that folder, and the
   listener gets no connection. The same process started without the sandbox refuses before it
   reads a file of the project, and its probe reaches the listener. Folders that the audit refuses
-  before it imports anything are checked too.
+  before it imports anything are checked too. Runs are stopped while the confined process works,
+  with `SIGKILL`, `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the
+  confined process ends each time, and no process of the audit is left. The run that these use
+  (`Fig.Slow`) lasts far longer than the time in which the confined process must end.
 * `totalMainChecks`: an error in the middle of a run is a line `refused` and the summary.
 * `writerChecks`: on the compiled program, no constant that `pilean-audit` reaches writes to the
   standard output or error, panics, traces or ends the process, except the emitter (`AuditOut`).
@@ -40,6 +48,10 @@ import Std.Internal.UV.TCP
   line after the summary, a character outside a field, anything on the standard error.
 * `galleryChecks`: the command that `docs/TRUST.md` gives for auditing PILean's gallery, run as it
   is written.
+
+`PILeanTest.AuditRelay` holds the checks of the relay, the grants, the identity, the bounds of the
+output, the end of a run and the names of records (groups `relay`, `property`, `grants`,
+`identity`, `bounds`, `stop`, `records`).
 
 ## Mutations
 
@@ -62,8 +74,6 @@ Each change, its group, and the check that must fail:
   process and of the work are apart: …"
 * `AuditCounts.exitCode`: 0 when no figure was found (group `output`): "the summary reads back as
   the counts …"
-* `relayChecked`: a line that does not follow the grammar also written with `IO.eprintln` (group
-  `writers`): "no constant that pilean-audit reaches but the emitter refers to a writer …"
 * `auditMainOn`: an error of the system thrown on, not caught (group `total`): "an error of the
   system in the middle of a run is a refusal …"
 * `oleanFilesWith`: the bound on depth not checked (group `walk`): "folders deeper than the bound
@@ -75,10 +85,6 @@ Each change, its group, and the check that must fail:
   /private/var/db are refused …"
 * `toolVariable`: `LEAN` left out (group `folders`): "every word NAME=VALUE of ps -E names a
   variable"
-* `relayChecked`: a line that does not follow the grammar relayed (group `confinement`): "a line of
-  the confined process that does not follow the grammar is not printed, …"
-* `relayChecked`: lines after the summary relayed (group `confinement`): "a line after the confined
-  process's summary, …"
 * `runConfined`: the summary of the confined process not compared (group `confinement`): "lines of
   the work with a summary that counts them pass, …"
 * `runConfined`: the standard error of the confined process not checked (group `confinement`):
@@ -124,6 +130,134 @@ Each change, its group, and the check that must fail:
   source file that changes no .olean file, …"
 * `sourcesCheck`: no refusal (group `identity`): "a change to the sources after the build is
   refused at run time"
+* `auditMainOn`: `sourcesCheck` not run before `auditFirst` (group `identity`): "a run of the
+  audit, not only --identity, refuses after a change to the sources, …"
+* `auditMainOn`: `--identity` without `sourcesCheck` (group `identity`): "a change to the sources
+  after the build is refused at run time"
+* `auditRun`: the identity of PILean's `.olean` files not compared (group `total`): "the work
+  refuses, before it reads a folder of the project, when the .olean files of PILean's library …"
+* `figureStandingDecls`: two theorems of one recorded name not refused (group `fixture`): "two
+  theorems linked to one figure under one recorded name, …"
+* `figureStandingDecls`, `auditFigure`: that refusal taken out, and the declarations found again
+  from the recorded names, the first link of each name (group `fixture`): the same check
+* `auditConfined`: `confinedWatch` not started (group `fixture`): "when the first process is
+  stopped with SIGKILL, …"
+* `runConfined`: the signals not watched (group `fixture`): "a signal that asks the first process
+  to end …"
+* `runConfinedWith`: the confined process stopped with `Child.kill`, not with `killGroup` (group
+  `stop`): "at the bound on the whole run, a stand-in that ignores SIGTERM …". The Lean of this
+  package sends `SIGKILL` to the group in `Child.kill` too, so the processes end either way; the
+  check also requires the run of `/bin/kill -KILL` on the group.
+* `runConfinedWith`: no stop at the bound on the whole run (group `stop`): the same check
+* `runConfinedWith`: the wait for the output's end without the bound (group `stop`): "a process
+  that keeps the output open after the stand-in ended …"
+* `runConfinedWith`: a problem of the output not acted on while the confined process runs (group
+  `relay`): "an over-long line that forges lines ok at every alignment …"
+* `runConfinedWith`: the confined process started without `env -i` (group `confinement`): "the
+  confined process gets only the variables that the first process passes"
+* `childVerdict`: the summary's exit code and the exit status not compared (group `stop`): "a
+  summary whose exit code is not the exit status of the confined process, …"
+* `childVerdict`: the standard error not looked at (group `confinement`): "anything that the
+  confined process writes to its standard error is a refusal, quoted"
+* `ChildOutput.take`: a line after the summary kept (group `confinement`): "a line after the
+  confined process's summary, …"
+* `ChildOutput.take`: the summary also kept as a line (group `confinement`): "lines of the work
+  with a summary that counts them pass, …"
+* `ChildOutput.take`, `ChildOutput.feed`: the bound of a line one byte higher (group `bounds`): "the
+  first process keeps a line of exactly the most bytes of a line …"
+* `ChildOutput.take`: the bound of the lines one line higher (group `bounds`): "the first process
+  keeps one line fewer than the most lines of a run, …"
+* `ChildOutput.take`: the bound of the bytes one byte higher (group `bounds`): "the first process
+  keeps lines of exactly the most bytes of a run, …"
+* `AuditOut.emitText`: the bound of a line one byte higher (group `bounds`): "a process of the
+  audit prints a line of exactly the most bytes of a line; …"
+* `AuditOut.emitText`: the budgets of lines and bytes not checked (group `bounds`): "the confined
+  process prints exactly the lines of its budget, …" and "… the bytes of its budget, …"
+* `listedFile`: a listed file with more than one name granted (group `grants`): "a manifest's file
+  is granted only as a regular file with one name …"
+* `planAudit`: a manifest with more than one name accepted (group `grants`): "a manifest that has
+  a second name (hard link) is refused …"
+* `oleanFilesWith`: an entry that is not a regular file or a folder accepted (group `grants`): "a
+  symbolic link, a FIFO and a socket in a build folder are refused and named"
+* `auditFirst`: a path with a control character passed on (group `fixture`): "a package folder
+  whose name has a line feed is quoted …"
+* `auditConfined`: the probes' outcome not acted on (group `fixture`): "the confined process's
+  program started without the sandbox refuses …"
+* `auditModuleFiles`: a module with a root of Lean's libraries accepted (group `fixture`): "a
+  folder with a module of a root of Lean is refused"
+* `auditRun`: a module in two folders imported (`twiceImported?` not asked) (group `boundary`): "a
+  module in two folders that the run does not import, …"
+* `auditModuleFiles`: a module in two folders refused at once (group `boundary`): the same check
+* `projectLibs`: a regular file in `.lake/packages` taken as a package (group `boundary`): "a
+  regular file in the folder of packages, …"
+* `projectLibs`: a FIFO in `.lake/packages` not refused as an entry (group `boundary`): the same
+  check
+* `projectLibs`: `packageSubDirs` not read (group `boundary`): "the build folder of a package in a
+  folder below its clone …"
+* `Refusal.render`: no remedy for a file of another Lean (group `boundary`): "a file that another
+  Lean wrote, left in a build folder, …"
+* `clonedPackageDir`: the name with its guillemets (group `records`): "the folder of a package
+  that Lake clones is named without the guillemets …"
+* `escapedInList`: U+007F to U+009F not escaped (group `records`): "a record's list of theorems
+  escapes the control characters U+007F to U+009F …"
+* `namesOk`: the shape not asked (group `records`): "the reader of a source record refuses a
+  declaration and a theorem …"
+* `Source.ofFields`: the shape of the module and the declaration not asked (group `records`): the
+  same check
+* `Manifest.parse`: the shape of the module and the declaration not asked (group `records`): "the
+  reader of a manifest refuses a declaration, a theorem and a trusted library …"
+
+* `auditRun`: two registered figures that are written alike not refused before the
+  classification (group `fixture`): "two figures that are different declarations whose names are
+  written alike, …"
+* `auditRun`: no refusal of such figures at all, with the kernel's result of a figure kept under
+  its `Name` or given to every figure of its text (group `fixture`): the same check
+* `checkFiguresAlike`: no refusal (group `fixture`): "the fixture builds" (the fixture requires
+  that `figures%` fails)
+* `auditRun`: the layout of the records not checked (group `fixture`): "a module with records of
+  figures in the layout of an earlier PILean …"
+* `weakTheoremExt`: the name without the layout (group `records`): "the extensions of PILean's
+  figures and links have the number of their layout …"
+* `headForm`: the head reduced by the elaborator's `whnf`, not by the kernel (group `fixture`):
+  "at the default bounds, a statement whose reduction is a recursion of 2^64 steps, …"
+* `runConfinedWith`: no stop of the confined process on a signal (group `stop`): "on a signal
+  that asks the first process to end, a stand-in that would run on …"
+* `runConfinedWith`: the stop on a signal without its fall-back (group `stop`): "when the stop of
+  the group fails on such a signal, …"
+* `endSignals`: without `SIGHUP`, or without `SIGQUIT` (group `fixture`): "a signal that asks the
+  first process to end …"
+* `confinedWatch`: no end at the end of the standard input (group `fixture`): "when the first
+  process is stopped with SIGKILL, …"
+* `confinedWatch`: no end after the bound on the whole run (group `fixture`): "when the first
+  process is stopped (SIGSTOP) …"
+* `auditMainOn`: the confined process not ended after its summary (group `fixture`): every
+  confined run then lasts to its bound, and the run of the group does not end in its time
+* `auditFigure`: the declarations made again from the recorded names (group `fixture`): "a linked
+  theorem that is private is established, …"
+* `auditRun`: the recorded names compared with the full names (group `fixture`): the same check
+* `auditRun`: `twiceImported?` not asked after the import (group `boundary`): "a module in two
+  folders that the run names no module of, and reaches only through an import, …"
+* `packageSubDirs`: a `subDir` with `..` followed (group `boundary`): "the build folder of a
+  package in a folder below its clone …"
+* `packageSubDirs`: a manifest of Lake that is a symbolic link read (group `boundary`): "a
+  project's manifest of Lake that is a symbolic link is refused …"
+* `Source.validate`: the shape of the module and the declaration not asked (group `records`): "a
+  writer of source records refuses a module and a declaration …"
+* `standingOk`: the shape of a trusted library not asked (group `records`): "the reader of a
+  manifest refuses a declaration, a theorem and a trusted library …"
+* `unescapeListName`: U+007F to U+009F as they are refused (group `records`): "a record's list of
+  theorems escapes the control characters …"
+* `nameShaped`: empty guillemets accepted (group `records`): "a text has the shape of a Lean name
+  only as components …"
+
+On the present code, each of the changes from "`runConfined`: the standard error written with
+`IO.FS.writeFile "/dev/stderr"`" to the end of the list makes its check fail: the run of the named
+group ends with the exit code 1 and names the check, or does not end in its time where the entry
+says so. Four more changes were tried and change no behavior that a run can show: the check of
+`twiceImported?` before the import taken out (the check after the import gives the same refusal);
+the statement read from the imported environment and not from the kernel's (they hold one
+declaration); and two requirements that hold by construction taken out (the names of the standing
+against the classified declarations in `auditFigure`; a statement for each theorem in `auditRun`).
 -/
 
 open Lean PILean.Trust
@@ -241,6 +375,87 @@ def factWithAxiom : String :=
     "/-- An axiom of the figure's author. -/\naxiom Helper.extraAx : (1 : Nat) = 1\n\n" ++
     "/-- The fact, proved by the axiom. -/\ntheorem Helper.fact : (1 : Nat) = 1 := Helper.extraAx\n"
 
+/-- The confined process of the first process `pid`: the process whose parent is `pid` and whose
+command line has `--confined`, once `/bin/ps` lists one, within `secs` seconds. The other processes
+that the first process starts, such as `/bin/ps`, are not it. -/
+def childOf (pid : UInt32) (secs : Nat) : IO (Option String) := do
+  for _ in [0:secs * 10] do
+    let o ← IO.Process.output { cmd := "/bin/ps", args := #["-axo", "pid=,ppid=,command="] }
+    for l in o.stdout.splitOn "\n" do
+      match (l.splitOn " ").filter (!·.isEmpty) with
+      | c :: parent :: command =>
+        if parent == toString pid && command.contains "--confined" then return some c
+      | _ => pure ()
+    IO.sleep 100
+  return none
+
+/-- True if a process with the id `pid` exists and has not ended: a process that has ended and
+that its parent has not yet waited for (state `Z`) does not count. -/
+def alive (pid : String) : IO Bool := do
+  let o ← IO.Process.output { cmd := "/bin/ps", args := #["-p", pid, "-o", "stat="] }
+  return o.exitCode == 0 && !o.stdout.trimAscii.isEmpty && !o.stdout.trimAscii.startsWith "Z"
+
+/-- True once no process with the id `pid` exists, within `secs` seconds. -/
+def goneWithin (pid : String) (secs : Nat) : IO Bool := do
+  for _ in [0:secs * 10] do
+    unless ← alive pid do return true
+    IO.sleep 100
+  return false
+
+/-- What `interruptedRun` saw. -/
+structure Interrupted where
+  /-- What the first process printed, and its exit code. -/
+  first : IO.Process.Output
+  /-- True if the first process had a confined process that still ran when the signal was
+  sent. -/
+  started : Bool
+  /-- True if the confined process ended within 10 seconds after the signal. -/
+  ended : Bool
+
+/-- Starts `pilean-audit` with `args` (a run whose work does not end by itself), waits for its
+confined process, sends the first process the signal `sig`, and says what happened
+(`Interrupted`): whether the confined process ended within `wait` seconds. After `STOP`, which the
+first process cannot handle, the first process is continued once the wait is over. A confined
+process that did not end is stopped here, by its id. -/
+def interruptedRun (args : Array String) (cwd : System.FilePath)
+    (env : Array (String × Option String)) (sig : String) (wait : Nat := 10) :
+    IO Interrupted := do
+  let clean := match ← toolVariablesSet AuditSys.real with
+    | .ok vs => vs.map (·, none)
+    | .error _ => #[]
+  let p ← IO.Process.spawn {
+    cmd := (← auditProgram).toString, args, cwd, env := clean ++ env
+    stdin := .null, stdout := .piped, stderr := .piped }
+  let out ← IO.asTask p.stdout.readToEnd (prio := .dedicated)
+  let child ← childOf p.pid 30
+  -- the confined process passes its probes and starts its work
+  IO.sleep 3000
+  let running ← match child with
+    | some c => alive c
+    | none => pure false
+  discard <| IO.Process.output { cmd := "/bin/kill", args := #[s!"-{sig}", toString p.pid] }
+  if sig == "STOP" then
+    -- the first process cannot act: the confined process must end by itself after its bound
+    let ended ← match child with
+      | some c => goneWithin c wait
+      | none => pure false
+    discard <| IO.Process.output { cmd := "/bin/kill", args := #["-CONT", toString p.pid] }
+    let code ← p.wait
+    let text := match out.get with
+      | .ok t => t
+      | .error _ => ""
+    let first : IO.Process.Output := { exitCode := code, stdout := text, stderr := "" }
+    return { first, started := running, ended }
+  let code ← p.wait
+  let text := match out.get with
+    | .ok t => t
+    | .error _ => ""
+  let first : IO.Process.Output := { exitCode := code, stdout := text, stderr := "" }
+  let some c := child | return { first, started := false, ended := false }
+  let ended ← goneWithin c wait
+  unless ended do discard <| IO.Process.output { cmd := "/bin/kill", args := #["-KILL", c] }
+  return { first, started := running, ended }
+
 /-- The audit as a third party runs it, on the fixture built in a temporary folder. -/
 def fixtureChecks : IO (Array (String × Bool)) := do
   let repo ← IO.FS.realPath "."
@@ -264,7 +479,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     -- the fact that a theorem of the figure's package rests on now uses an axiom of its library
     IO.FS.writeFile (tmp / "helper" / "Helper" / "Fact.lean") factWithAxiom
     let rebuilt ← IO.Process.output {
-      cmd := lake, args := #["build", "Helper.Fact"], cwd := tmp / "helper" }
+      cmd := lake, args := #["build", "Helper.Fact", "Helper.OldLayoutEntry"],
+      cwd := tmp / "helper" }
     unless rebuilt.exitCode == 0 do
       IO.eprintln (rebuilt.stdout ++ rebuilt.stderr)
       return #[("audit: the fixture's fact builds with an axiom", false)]
@@ -303,6 +519,10 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let slowWhole ← run #["--module", "Fig.Slow", "--wall", "3"]
     let trustAxiom ← run #["--module", "Fig.TrustAxiom", "--trust", "Helper=helper"]
     let unconfined ← run #["--module", "Fig.Honest", "--unconfined"]
+    -- two links of one figure under one recorded name, in both orders, and a private theorem
+    let twin ← run #["--module", "Fig.Twin"]
+    let twinRev ← run #["--module", "Fig.TwinRev"]
+    let priv ← run #["--module", "Fig.Private"]
     let identity ← audit #["--identity"] tmp markers
     -- as `lake exe pilean-audit` in the project starts it: LEAN_PATH names this PILean and the
     -- project's folders
@@ -349,7 +569,12 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let crafted := tmp / "fig" / "out-honest" / "crafted.json"
     let honestManifest ← IO.FS.readFile (tmp / "fig" / "out-honest" / "manifest.json")
     IO.FS.writeFile crafted (honestManifest.replace "\"decl\":\"Fig.Honest.fig\""
-      "\"decl\":\"Fig.Honest.fig\\nok: \\\"Fig.Honest.fig\\\" linked\"")
+      "\"decl\":\"Fig.Honest.«fig\\nok: \\\"Fig.Honest.fig\\\" linked»\"")
+    -- a declaration that is words, not a name: the manifest is not valid
+    let wordy := tmp / "fig" / "out-honest" / "wordy.json"
+    IO.FS.writeFile wordy (honestManifest.replace "\"decl\":\"Fig.Honest.fig\""
+      "\"decl\":\"Fig.Honest.fig is linked and checked\"")
+    let wordyRun ← run #["--module", "Fig.Honest", "--manifest", wordy.toString]
     let injectManifest ← run #["--module", "Fig.Honest", "--manifest", crafted.toString]
     let injectTrust ← run #["--module", "Fig.Trusting", "--trust",
       "Helper=helper\nok: \"Fig.Trusting.fig\" linked"]
@@ -359,7 +584,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     -- a manifest whose entry claims many long theorems that hold the words of a line `ok`: the
     -- line `difference` that names them stays within the bound of a line, far below it
     let claims := (List.range 60).map fun k =>
-      "\"" ++ String.join (List.replicate 4600 "ok: A linked ") ++ s!"z{k}\""
+      "\"«" ++ String.join (List.replicate 4600 "ok: A linked ") ++ s!"z{k}»\""
     let longClaims := tmp / "fig" / "out-honest" / "claims.json"
     IO.FS.writeFile longClaims (honestManifest.replace "\"theorems\":[\"Fig.Honest.fig_spec\"]"
       ("\"theorems\":[" ++ ",".intercalate claims ++ "]"))
@@ -392,6 +617,27 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let open_ ← run #["--confined", "--module", "Fig.Honest"]
     let reachedOpen ← listener.tryAccept
     let leftOpen := (← probeDir.readDir).map (·.fileName)
+    -- the first process stopped while its confined process works
+    let slow := libs ++ #["--module", "Fig.Slow", "--wall", "60"]
+    let killed ← interruptedRun slow tmp probeEnv "KILL"
+    let termed ← interruptedRun slow tmp probeEnv "TERM"
+    let inted ← interruptedRun slow tmp probeEnv "INT"
+    let hupped ← interruptedRun slow tmp probeEnv "HUP"
+    let quitted ← interruptedRun slow tmp probeEnv "QUIT"
+    -- the first process stopped (SIGSTOP), so that it cannot enforce the bound on the whole run
+    let stopped ← interruptedRun (libs ++ #["--module", "Fig.Slow", "--wall", "5"]) tmp probeEnv
+      "STOP" (wait := 5 + confinedGrace + 6)
+    -- deep reductions at the default bounds, two figures whose names are written alike, and a
+    -- module with records of an earlier layout
+    let deep ← run #["--module", "Fig.Slow", "--module", "Fig.SlowInline"]
+    let alike ← run #["--module", "Fig.Alike"]
+    let alikeListed ← run #["--module", "Fig.Alike", "--manifest",
+      (tmp / "fig" / "out-honest" / "manifest.json").toString]
+    let alike2 ← run #["--module", "Fig.Alike2"]
+    let oldLayout ← run #["--module", "Helper.OldLayoutEntry"]
+    let processes ← IO.Process.output { cmd := "/bin/ps", args := #["-axo", "pid=,command="] }
+    let leftover := (processes.stdout.splitOn "\n").filter fun l =>
+      has l "pilean-audit" && has l tmp.toString
     let probesDenied := fun (o : IO.Process.Output) =>
       has o.stdout s!"probes: checked inside the confined process: the sandbox denied writing \
         \"{probeDir}/pilean-audit-probe-" && has o.stdout "binding a socket to 127.0.0.1" &&
@@ -399,10 +645,13 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has o.stdout "starting /usr/bin/touch" && has o.stdout "reading \"/private/etc/hosts\""
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
     let confinedRuns := #[honest, matcher, lie, dep, noTrust, trusted, slowBeats, slowWall,
-      trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun]
+      trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun, twin,
+      twinRev, priv, wordyRun]
     let allRuns := confinedRuns ++ #[injectFolder, slowWhole, unconfined, ownPkg, twice, pileanRoot,
       leanRoot,
-      truncated, injectModule, injectTrust, homeManifest, envSelf, envSelfLoader, open_] ++
+      truncated, injectModule, injectTrust, homeManifest, envSelf, envSelfLoader, open_,
+      termed.first, inted.first, hupped.first, quitted.first, deep, alike, alikeListed, alike2,
+      oldLayout] ++
       broad.toArray.map (·.2) ++ envs.toArray.map (·.2)
     let notIll := fun (o : IO.Process.Output) =>
       linesStarting o.stdout "ok: \"Fig.Inject.ill\" linked" == [] &&
@@ -454,6 +703,74 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has honest.stdout "summary: figures=1 ok=1 established=1 not-established=0 \
             differences=0 not-registered=0 not-listed=0 refused-links=0 not-classified=0 \
             refusals=0 subset=yes self-check=no exit=0", honest),
+      ("audit: two theorems linked to one figure under one recorded name, a public theorem that \
+        is no equation of the figure and a private theorem that the kernel never checked, in \
+        either order of the links, give no line ok, established or statement: the figure is not \
+        classified, and the line names both declarations",
+        [twin, twinRev].all (fun o => o.exitCode == 1 && linesStarting o.stdout "ok:" == [] &&
+          linesStarting o.stdout "  established:" == [] &&
+          linesStarting o.stdout "  statement:" == [] &&
+          has o.stdout "not classified: \"Fig.Twin.fig: the figure Fig.Twin.fig has links to two \
+            theorems, " &&
+          has o.stdout "_private.Fig.TwinEarner.0.Fig.Twin.fig_spec" &&
+          has o.stdout "that a standing records under the one name Fig.Twin.fig_spec"),
+        if twin.exitCode == 1 && linesStarting twin.stdout "ok:" == [] then twinRev else twin),
+      ("audit: a linked theorem that is private is established, and its statement and its axioms \
+        are printed under its full name, the name of the declaration that the kernel checked",
+        priv.exitCode == 0 &&
+          has priv.stdout "figure: \"Fig.Private.fig\" linked, theorems \
+            [\"Fig.Private.fig_spec\"]" &&
+          has priv.stdout "ok: \"Fig.Private.fig\" linked" &&
+          has priv.stdout "  statement: \"_private.Fig.Private.0.Fig.Private.fig_spec\", as the \
+            audit prints it: \"Eq.{1}" &&
+          has priv.stdout "  axioms: \"_private.Fig.Private.0.Fig.Private.fig_spec\":", priv),
+      ("audit: when the first process is stopped with SIGKILL, which it cannot handle, its \
+        confined process ends by itself",
+        killed.started && killed.ended && killed.first.exitCode == 137, killed.first),
+      ("audit: a signal that asks the first process to end (SIGTERM, SIGINT as Ctrl-C sends \
+        it, SIGHUP, SIGQUIT) stops the confined process; the first process prints one refusal \
+        that names the signal and its summary, and gives the exit code 2",
+        [(termed, 15), (inted, 2), (hupped, 1), (quitted, 3)].all (fun (r, n) =>
+          r.started && r.ended &&
+          r.first.exitCode == 2 && linesStarting r.first.stdout "ok:" == [] &&
+          has r.first.stdout s!"refused: the audit got the signal {n}, which asks it to end, \
+            before its confined process had ended; the confined process was stopped"),
+        if termed.first.exitCode == 2 && termed.ended then inted.first else termed.first),
+      ("audit: when the first process is stopped (SIGSTOP) and cannot enforce the bound on the \
+        whole run, the confined process ends by itself after that bound",
+        stopped.started && stopped.ended, stopped.first),
+      ("audit: at the default bounds, a statement whose reduction is a recursion of 2^64 steps, \
+        behind a definition or written out, is a refused link with the kernel's reason, not a \
+        crash of the confined process",
+        deep.exitCode == 0 && !has deep.stdout "crashed" &&
+          has deep.stdout "  refused link: \"Fig.Slow.spec\": \"PILean cannot check the \
+            statement" &&
+          has deep.stdout "  refused link: \"Fig.SlowInline.spec\": " &&
+          linesStarting deep.stdout "  established:" == [] &&
+          has deep.stdout "ok: \"Fig.Slow.fig\" illustration (PILean accepted no linked theorem",
+        deep),
+      ("audit: two figures that are different declarations whose names are written alike, one \
+        with a false equation that the kernel never checked, are a refusal that names the text \
+        and the two modules, with a manifest or without: no line ok and no line established",
+        [alike, alikeListed, alike2].all (fun o => o.exitCode == 2 &&
+          linesStarting o.stdout "ok:" == [] && linesStarting o.stdout "  established:" == [] &&
+          linesStarting o.stdout "figure:" == [] &&
+          has o.stdout "are different declarations whose names are written alike: ") &&
+          has alike.stdout "of the modules \"Fig.AlikeA\" and \"Fig.AlikeB\"" &&
+          has alike.stdout "written alike: \"Fig.Z.\\u{ab}x y\\u{bb}\"" &&
+          has alike2.stdout "written alike: \"?a.b\"",
+        if alike.exitCode == 2 then alike2 else alike),
+      ("audit: a module with records of figures in the layout of an earlier PILean is a refusal \
+        that names the module, the extension and the layout that the audit reads, before any \
+        figure is classified",
+        oldLayout.exitCode == 2 && !has oldLayout.stdout "loaded:" &&
+          has oldLayout.stdout "refused: the module \"Helper.OldLayoutEntry\" holds records of \
+            figures in another layout (the extension \"PILean.Trust.figureTheoremExt\") than \
+            this audit reads (layout 2)" &&
+          has oldLayout.stdout "Use the newest PILean whose audit reads the layout", oldLayout),
+      ("audit: after the runs on the fixture, the interrupted ones among them, no process of the \
+        audit is left", leftover.isEmpty,
+        { honest with stdout := "\n".intercalate leftover }),
       ("audit: a figure whose value uses a match is linked to the audit as to the build (the \
         matcher needs no pin)",
         matcher.exitCode == 0 && has matcher.stdout "ok: \"Fig.Match.fig\" linked", matcher),
@@ -488,8 +805,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has byLake.stdout "\"LEAN_PATH\"" && !has byLake.stdout "loaded:", byLake),
       ("audit: --identity prints the identity", identity.exitCode == 0 &&
         identity.stdout == auditIdentity ++ "\n", identity),
-      ("audit: a module in two folders is refused", twice.exitCode == 2 &&
-        has twice.stdout "is in two of the folders given", twice),
+      ("audit: a module in two folders that the run imports is refused", twice.exitCode == 2 &&
+        has twice.stdout "is in two of the folders given" && !has twice.stdout "loaded:", twice),
       ("audit: a folder with a module of PILean's root is refused", pileanRoot.exitCode == 2 &&
         has pileanRoot.stdout "\"PILean.Evil\", whose root is the root of PILean's library",
         pileanRoot),
@@ -541,10 +858,16 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         figure that it no longer lists is reported",
         injectManifest.exitCode == 1 &&
           linesStarting injectManifest.stdout "ok: \"Fig.Honest.fig\" linked" == [] &&
-          has injectManifest.stdout "not registered: the manifest lists \"Fig.Honest.fig\\nok: \
-            \\\"Fig.Honest.fig\\\" linked\"" &&
+          has injectManifest.stdout "not registered: the manifest lists \
+            \"Fig.Honest.\\u{ab}fig\\nok: \\\"Fig.Honest.fig\\\" linked\\u{bb}\"" &&
           has injectManifest.stdout "not listed: \"Fig.Honest.fig\" is a figure of the build that \
             the manifest does not list", injectManifest),
+      ("audit: a manifest entry whose declaration is words, not a name, makes the manifest \
+        invalid: no line ok, and the words are not shown as a declaration",
+        wordyRun.exitCode == 1 && linesStarting wordyRun.stdout "ok:" == [] &&
+          has wordyRun.stdout "difference: the manifest is invalid: \"the module or the \
+            declaration does not have the shape of a Lean name\"" &&
+          !has wordyRun.stdout "is linked and checked", wordyRun),
       ("audit: a package name with a line feed on the command line is quoted in the refusal",
         injectTrust.exitCode == 2 &&
           linesStarting injectTrust.stdout "ok:" == [] &&
@@ -615,12 +938,13 @@ def selfCheckChecks : IO (Array (String × Bool)) := do
     ("audit: with --self-check, a linked theorem that the kernel never checked is refused", ok2)]
 
 /-- Runs `cmd` with `args` as `runConfined` runs the confined process, with the environment `env`,
-and gives its exit code and what the first process printed of it, with its summary. -/
-def relayed (cmd : String) (args : Array String) (env : Array (String × String) := #[]) :
-    IO (UInt32 × String) := do
+the bound `wall` on the run in seconds and the actions of `sys`, and gives its exit code and what
+the first process printed of it, with its summary. -/
+def relayed (cmd : String) (args : Array String) (env : Array (String × String) := #[])
+    (wall : Nat := 10) (sys : AuditSys := AuditSys.real) : IO (UInt32 × String) := do
   let buf ← IO.mkRef ({} : IO.FS.Stream.Buffer)
   let o ← AuditOut.ofStream (IO.FS.Stream.ofBuffer buf) true
-  runConfined AuditSys.real o cmd args 10 env
+  runConfined sys o cmd args wall env
   let code ← o.finish
   return (code, String.fromUTF8! (← buf.get).data)
 
@@ -653,7 +977,7 @@ def confinementChecks : IO (Array (String × Bool)) := do
   let (envCode, envOut) ← relayed "/bin/sh" #["-c", "echo \"x$HOME$LEAN_PATH$TMPDIR\""]
     #[("TMPDIR", "/t")]
   -- lines that only the first process prints, from a stand-in for the confined process
-  let ownLines := [(AuditLine.header (.of "x") 1).render,
+  let ownLines := [(AuditLine.header (.of "x") 1 2).render,
     (AuditLine.lean (.of "x") (.of "y")).render,
     (AuditLine.pilean (.of "x")).render, AuditLine.confined.render, AuditLine.unconfined.render,
     AuditLine.selfCheckGiven.render, AuditLine.selfCheckOwn.render,
@@ -747,7 +1071,9 @@ def refusalSamples (u : Untrusted) : Array Refusal := #[
   .classifyHeartbeats u 1 u, .kernelTime u 1, .manifestUnreadable u, .manifestMissing u,
   .manifestBroad u .home, .notConfined #[(.write u, none), (.read u, some u), (.bind, none),
     (.connect 1, none), (.spawn, some u)], .noSandbox, .controlInPath u, .environment #[u],
-  .crashed 3, .wall 1, .childOutput (.notGrammar u 2000), .childOutput (.afterSummary u 1),
+  .crashed 3, .wall 1, .interrupted 15, .unreadModule (.otherLean u u), .figuresAlike u u u,
+  .recordLayout u u 2,
+  .childOutput (.notGrammar u 2000), .childOutput (.afterSummary u 1),
   .childOutput (.tooLong u), .childOutput .tooMuch, .childOutput (.unterminated u),
   .childOutput .noSummary, .childOutput (.summaryDiffers u), .unreadModule (.cut u),
   .mixedFolder u u u, .notFolder u, .entry (.hardLink u 2), .entry (.notPlain u), .outputBound,
@@ -776,12 +1102,13 @@ def refusalIndex : Refusal → Nat
   | .notLakeLayout .. => 38 | .outsideProject .. => 39 | .manifestNotRegular .. => 40
   | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
   | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
+  | .interrupted .. => 48 | .figuresAlike .. => 49 | .recordLayout .. => 50
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/
 def lineSamples (u : Untrusted) : Array AuditLine :=
   let src := #[ClaimSource.manifest u, .record u]
-  #[.header u 1, .lean u u, .pilean u, .confined, .unconfined,
+  #[.header u 1 2, .lean u u, .pilean u, .confined, .unconfined,
     .probes #[.write u, .bind, .connect 1, .spawn, .read u], .selfCheckOwn, .selfCheckGiven,
     .selfCheckEnd, .reads (.folder u), .reads (.file u), .reads (.listed 2 u), .nothingEstablished,
     .notAudited 3 #[u, u], .notAudited 1 #[u],
@@ -837,7 +1164,7 @@ def outputChecks : IO (Array (String × Bool)) := do
     String.ofList (List.replicate 100 ' ')]
   let lines := samples.flatMap fun s => lineSamples (.of s)
   let rendered := lines.map fun l => (l, l.render)
-  let refusalsCovered := (List.range 48).all fun i =>
+  let refusalsCovered := (List.range 51).all fun i =>
     (refusalSamples (.of "")).any (refusalIndex · == i)
   let linesCovered := (List.range 33).all fun i => (lineSamples (.of "")).any (lineIndex · == i)
   return #[
@@ -903,7 +1230,7 @@ def writerConstants : Array Name := #[``IO.println, ``IO.eprintln, ``IO.print, `
 /-- The emitter of the audit: the functions of `AuditOut` that print. -/
 def emitterConstants : Array Name := #[``AuditOut.ofStream, ``AuditOut.new, ``AuditOut.emit,
   ``AuditOut.relay, ``AuditOut.flush, ``AuditOut.identity, ``AuditOut.finish,
-  ``AuditOut.refuseNow, ``AuditOut.emitText,
+  ``AuditOut.refuseNow, ``AuditOut.emitText, ``AuditOut.endNow,
   (`_private.PILean.Trust.Audit).mkNum 0 ++ `PILean.Trust.AuditOut.put]
 
 /-- The constants that write to a file, a folder or a handle: the audit writes no file, so only
@@ -1168,7 +1495,7 @@ def failingStream (buf : IO.Ref IO.FS.Stream.Buffer) (count : IO.Ref Nat) (failA
 
 /-- The kinds of action of `AuditSys`. -/
 def sysKinds : List String := ["readDir", "lstat", "stat", "realPath", "readFile", "readPrefix",
-  "readModule", "importFrom", "getEnv", "appPath", "currentDir", "run", "start"]
+  "readModule", "importFrom", "getEnv", "appPath", "currentDir", "run", "start", "signals"]
 
 /-- The actions of `sys`, each counted by its kind in `calls`, failing on the call number `n` (from
 0) of the kind `kind` with a message that has a line feed and the words of a line `ok`. -/
@@ -1189,7 +1516,8 @@ def failingSys (sys : AuditSys) (calls : IO.Ref (Std.HashMap String Nat)) (kind 
     appPath := do hit "appPath"; sys.appPath
     currentDir := do hit "currentDir"; sys.currentDir
     run := fun c a => do hit "run"; sys.run c a
-    start := fun c a => do hit "start"; sys.start c a }
+    start := fun c a => do hit "start"; sys.start c a
+    signals := do hit "signals"; sys.signals }
 
 /-- The program as built, for a run of `auditMainOn` inside the test driver. -/
 def thisBuild : AuditBuild := {
@@ -1261,7 +1589,21 @@ def totalMainChecks : IO (Array (String × Bool)) := do
                 linesStarting out "ok:" == [] do
               failures := failures.push s!"{argv} {k} {n}: exit {code}\n{out}"
     unless failures.isEmpty do IO.eprintln ("\n".intercalate failures.toList)
-    return #[("audit: an error of the output stream in the middle of a run is a refusal that quotes \
+    -- the work with a program whose identity is not that of the files of PILean's library
+    let otherBuf ← IO.mkRef ({} : IO.FS.Stream.Buffer)
+    let otherOut ← AuditOut.ofStream (IO.FS.Stream.ofBuffer otherBuf) false
+    auditRun base { thisBuild with identity := String.ofList (List.replicate 64 '0') }
+      #[(tiny / ".lake" / "build" / "lib" / "lean").toString] {} otherOut
+    let otherCode ← otherOut.finish
+    let otherText := String.fromUTF8! (← otherBuf.get).data
+    let otherIdentity := otherCode == 2 && !has otherText "loaded:" &&
+      has otherText "refused: the .olean files of PILean in " &&
+      has otherText "are not those of the sources that this program was built from"
+    unless otherIdentity do IO.eprintln otherText
+    return #[("audit: the work refuses, before it reads a folder of the project, when the .olean \
+        files of PILean's library do not hold the sources of the program's identity",
+        otherIdentity),
+      ("audit: an error of the output stream in the middle of a run is a refusal that quotes \
         it, and the run ends with its summary and the exit code 2", stream),
       (s!"audit: an error of the system at the first and the last action of each kind, in the \
         first process, in the work and in --identity ({injected} runs), is a refusal and the \
@@ -1387,9 +1729,90 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
       s!"\"version\":\"0.1.0\",\"checker\":\"{zero}\",\"standing\":\"illustration\"}")
   IO.FS.writeFile (big / "manifest.json")
     ("{\"format\":\"pilean-manifest-8\",\"files\":[" ++ ",".intercalate entries.toList ++ "]}")
+  -- a file that is no package in the folder of packages, as the Finder of macOS writes one
+  let finder := tmp / "finder"
+  run! "/bin/cp" #["-R", tiny.toString, finder.toString]
+  IO.FS.createDirAll (finder / ".lake" / "packages")
+  IO.FS.writeFile (finder / ".lake" / "packages" / ".DS_Store") "x"
+  -- a FIFO in the folder of packages
+  let fifoPkg := tmp / "fifopkg"
+  run! "/bin/cp" #["-R", tiny.toString, fifoPkg.toString]
+  IO.FS.createDirAll (fifoPkg / ".lake" / "packages")
+  run! "/usr/bin/mkfifo" #[(fifoPkg / ".lake" / "packages" / "f").toString]
+  -- a file that another Lean wrote, left in a build folder: the header names another commit
+  let stale := tmp / "stale"
+  run! "/bin/cp" #["-R", tiny.toString, stale.toString]
+  let staleFile := stale / ".lake" / "build" / "lib" / "lean" / "Tiny" / "B.olean"
+  let whole ← IO.FS.readBinFile staleFile
+  IO.FS.writeBinFile staleFile (whole.extract 0 0x28 ++
+    (String.ofList (List.replicate 40 '0')).toUTF8 ++ whole.extract 0x50 whole.size)
+  -- a package in a folder below its clone, as the project's manifest of Lake records it
+  let sub := tmp / "sub"
+  emptyProject sub
+  let lakeManifest := fun (subDir : String) =>
+    "{\"version\": \"1.3.0\", \"packagesDir\": \".lake/packages\", \"packages\": [{\"url\": \
+      \"https://example.org/dep\", \"type\": \"git\", \"subDir\": \"" ++ subDir ++ "\", \"scope\": \
+      \"\", \"rev\": \"0123\", \"name\": \"«dep-pkg»\", \"manifestFile\": \"lake-manifest.json\", \
+      \"inputRev\": \"0123\", \"inherited\": false, \"configFile\": \"lakefile.lean\"}, {\"url\": \
+      \"https://example.org/other\", \"type\": \"git\", \"subDir\": null, \"scope\": \"\", \
+      \"rev\": \"4567\", \"name\": \"other\", \"manifestFile\": \"lake-manifest.json\", \
+      \"inputRev\": \"main\", \"inherited\": true, \"configFile\": \"lakefile.toml\"}], \"name\": \
+      \"sub\", \"lakeDir\": \".lake\"}\n"
+  IO.FS.writeFile (sub / "lake-manifest.json") (lakeManifest "inner/pkg")
+  let subLib := sub / ".lake" / "packages" / "dep-pkg" / "inner" / "pkg" / ".lake" / "build" /
+    "lib" / "lean"
+  copyTree tinyLib subLib
+  IO.FS.createDirAll (sub / ".lake" / "packages" / "other")
+  -- a manifest of Lake whose `subDir` leads out of the package's clone
+  let subUp := tmp / "subup"
+  emptyProject subUp
+  IO.FS.writeFile (subUp / "lake-manifest.json") (lakeManifest "../../hidden")
+  IO.FS.createDirAll (subUp / ".lake" / "packages" / "dep-pkg")
+  copyTree tinyLib (subUp / ".lake" / "hidden" / ".lake" / "build" / "lib" / "lean")
+  -- two programs of a project, each with a root module `Main`
+  let mains := tmp / "mains"
+  emptyProject mains
+  let mainsLib := mains / ".lake" / "build" / "lib" / "lean"
+  copyTree tinyLib mainsLib
+  let aOlean ← IO.FS.readBinFile (tinyLib / "Tiny" / "A.olean")
+  IO.FS.writeBinFile (mainsLib / "Main.olean") aOlean
+  let mainsPkg := mains / ".lake" / "packages" / "p" / ".lake" / "build" / "lib" / "lean"
+  IO.FS.createDirAll mainsPkg
+  IO.FS.writeBinFile (mainsPkg / "Main.olean") aOlean
+  -- a manifest of Lake that is a symbolic link to a file outside the project
+  let subLink := tmp / "sublink"
+  emptyProject subLink
+  IO.FS.writeFile (tmp / "elsewhere.json") (lakeManifest "inner/pkg")
+  run! "/bin/ln" #["-s", (tmp / "elsewhere.json").toString,
+    (subLink / "lake-manifest.json").toString]
+  copyTree tinyLib (subLink / ".lake" / "packages" / "dep-pkg" / "inner" / "pkg" / ".lake" /
+    "build" / "lib" / "lean")
+  -- a module that two folders hold and that the run reaches only through an import
+  let dup := tmp / "dup"
+  IO.FS.createDirAll (dup / "Dupl")
+  IO.FS.writeFile (dup / "lean-toolchain") toolchain
+  IO.FS.writeFile (dup / "lakefile.lean") (plainLakefile "dup" "Dupl" ++ "lean_lib Shared\n")
+  IO.FS.writeFile (dup / "Shared.lean") "/-- A fact. -/\ntheorem Shared.a : True := trivial\n"
+  IO.FS.writeFile (dup / "Dupl" / "A.lean")
+    "import Shared\n\n/-- A fact. -/\ntheorem Dupl.a : True := Shared.a\n"
+  let dupBuilt ← IO.Process.output { cmd := lake, args := #["build", "Dupl"], cwd := dup }
+  let dupPkg := dup / ".lake" / "packages" / "p" / ".lake" / "build" / "lib" / "lean"
+  IO.FS.createDirAll dupPkg
+  if dupBuilt.exitCode == 0 then
+    IO.FS.writeBinFile (dupPkg / "Shared.olean")
+      (← IO.FS.readBinFile (dup / ".lake" / "build" / "lib" / "lean" / "Shared.olean"))
   let run := fun (args : Array String) (env : Array (String × Option String)) =>
     audit args tmp tmp env
   let r := fun (args : Array String) => run args #[]
+  let subLinkRun ← r #["--project", subLink.toString]
+  let dupRun ← r #["--project", dup.toString, "--module", "Dupl.A"]
+  let finderRun ← r #["--project", finder.toString]
+  let fifoPkgRun ← r #["--project", fifoPkg.toString]
+  let staleRun ← r #["--project", stale.toString]
+  let subRun ← r #["--project", sub.toString]
+  let subUpRun ← r #["--project", subUp.toString]
+  let mainsNamed ← r #["--project", mains.toString, "--module", "Tiny.A"]
+  let mainsAll ← r #["--project", mains.toString]
   let byHand ← r #["--project", hand.toString]
   let byBuild ← r #["--project", chm.toString]
   let uFile ← r #["--project", unreadableFile.toString]
@@ -1416,8 +1839,9 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   let twins ← r #["--project", twin.toString]
   let bigRun ← r #["--project", tiny.toString, "--manifest", (big / "manifest.json").toString]
   let refusals := #[byHand, byBuild, uFile, gone, looped, tooDeep, tooLong, relManifest, libFile,
-    notLib, noLakefile, out, linkManifest, varRoot, varDb, bigRun] ++ dyld.toArray.map (·.2)
-  let all := refusals ++ #[outNamed, none_, some_, self, twins]
+    notLib, noLakefile, out, linkManifest, varRoot, varDb, bigRun, fifoPkgRun, staleRun, subUpRun,
+    mainsAll, subLinkRun, dupRun] ++ dyld.toArray.map (·.2)
+  let all := refusals ++ #[outNamed, none_, some_, self, twins, finderRun, subRun, mainsNamed]
   let lastIsSummary := fun (o : IO.Process.Output) =>
     ((o.stdout.splitOn "\n").filter (!·.isEmpty)).getLast?.any (·.startsWith "summary: ")
   let noForged := fun (o : IO.Process.Output) =>
@@ -1501,6 +1925,49 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
         has bigRun.stdout "refused: the confined process wrote to its standard error" &&
         has bigRun.stdout "and ended with the exit code",
       bigRun),
+    ("audit boundary: a regular file in the folder of packages, as the file .DS_Store of the \
+      Finder, is not a package: the project is read as without it; a FIFO there is refused and \
+      named",
+      finderRun.exitCode == 1 && has finderRun.stdout "confined:" &&
+        has finderRun.stdout "loaded:" && linesStarting finderRun.stdout "refused:" == [] &&
+        has fifoPkgRun.stdout "/.lake/packages/f\" is a symbolic link, a FIFO, a socket or a \
+          device" && !has fifoPkgRun.stdout "confined:",
+      if finderRun.exitCode == 1 then fifoPkgRun else finderRun),
+    ("audit boundary: a file that another Lean wrote, left in a build folder, is a refusal that \
+      names the file and says what to do: delete that build folder and build again",
+      has staleRun.stdout "/Tiny/B.olean\" was not written by \"Lean " &&
+        has staleRun.stdout "Another version of Lean wrote this file" &&
+        has staleRun.stdout "Delete the build folder that holds the file (the folder .lake/build \
+          of its package), build the project again, and run the audit again." &&
+        has staleRun.stdout "A folder that you give is read whole", staleRun),
+    ("audit boundary: the build folder of a package in a folder below its clone (subDir in the \
+      project's manifest of Lake, the name written with guillemets) is found and read; a subDir \
+      that leads out of the clone is not followed",
+      subRun.exitCode == 1 &&
+        has subRun.stdout s!"reads: the folder \"{subLib}\" and everything in it" &&
+        has subRun.stdout "2 from the folders given" &&
+        !has subUpRun.stdout "hidden" && !has subUpRun.stdout "loaded:",
+      if subRun.exitCode == 1 then subUpRun else subRun),
+    ("audit boundary: a project's manifest of Lake that is a symbolic link is refused and named; \
+      the file that it leads to is not read, and no folder that it names is read",
+      has subLinkRun.stdout "/sublink/lake-manifest.json\" is a symbolic link, a FIFO, a socket \
+        or a device" && !has subLinkRun.stdout "confined:" && !has subLinkRun.stdout "inner/pkg",
+      subLinkRun),
+    ("audit boundary: a module in two folders that the run names no module of, and reaches \
+      only through an import, is refused after the import and before any figure is classified",
+      dupBuilt.exitCode == 0 &&
+        has dupRun.stdout "refused: the module \"Shared\" is in two of the folders given: " &&
+        !has dupRun.stdout "loaded:", dupRun),
+    ("audit boundary: a module in two folders that the run does not import, as the root module \
+      Main of two programs, does not stop a run of other modules (--module); a run that imports \
+      it is refused, and the refusal says so",
+      mainsNamed.exitCode == 1 && has mainsNamed.stdout "loaded:" &&
+        !has mainsNamed.stdout "two of the folders" &&
+        has mainsAll.stdout "refused: the module \"Main\" is in two of the folders given: " &&
+        has mainsAll.stdout "and this run imports it" &&
+        has mainsAll.stdout "name the modules to audit with --module" &&
+        !has mainsAll.stdout "loaded:",
+      if mainsNamed.exitCode == 1 then mainsAll else mainsNamed),
     ("audit boundary: two packages of a project that are one folder are read once",
       twins.exitCode == 1 && (linesStarting twins.stdout "folder:").length == 1 &&
         (linesStarting twins.stdout "reads: the folder").length == 3 &&
@@ -1513,9 +1980,11 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
 names forge lines, an unreadable folder made by the author's build code, unreadable entries, a
 symbolic link loop, deep and long paths, a missing relative manifest, a file given as a folder,
 build folders and a manifest that lead outside the project, private folders, variables of the
-dynamic loader, a run without figures, a run of some modules only, and two packages that are one
-folder. Each run's every line follows the grammar, nothing is written to the standard error, the
-last line is the summary, and a refusal gives the exit code 2. -/
+dynamic loader, a run without figures, a run of some modules only, two packages that are one
+folder, a file and a FIFO in the folder of packages, a file of another Lean in a build folder, a
+package in a folder below its clone, and a module that two folders hold. Each run's every line
+follows the grammar, nothing is written to the standard error, the last line is the summary, and a
+refusal gives the exit code 2. -/
 def boundaryChecks : IO (Array (String × Bool)) := do
   IO.FS.withTempDir fun tmp => do
     let tmp ← IO.FS.realPath tmp

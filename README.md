@@ -135,12 +135,25 @@ crafted `.olean` file can still take control of that process and make it print a
 Building the project yourself does not prevent this: the build runs the author's code, and that
 code can write any `.olean` file. Before it starts the second process, the first one walks every
 folder that it gives it and refuses a symbolic link, a FIFO, a socket, a device, a file with more
-than one name, and a file of a module that it cannot read. The audit reads Lean's libraries and
+than one name, and a file of a module that it cannot read. A build folder keeps the files of
+earlier builds: when the audit names a file that another version of Lean wrote, delete that build
+folder, build the project again, and run the audit again. `--project` takes the build folders of
+the project and of the packages in its `.lake/packages`, also a package in a folder below its
+repository (it reads the project's `lake-manifest.json` as data); give the folder of a package that
+the project names by a path with `--lib`, and name the modules of the figures with `--module` when
+two folders hold a module of one name, such as `Main`. When a signal asks the audit to end
+(Ctrl-C), it stops its second process and prints a refusal; when the first process is gone, the
+second one ends by itself. The audit reads Lean's libraries and
 PILean's library only from its own build, classifies every figure again, sends every declaration
 that a standing rests on to the kernel again, and compares the result with the manifest and the
-files. It prints its identity first (`pilean-audit --identity`), the folders and files that its
+files. Use the newest released PILean for the audit, not the revision that the project names: an
+audit whose first line names no layout of figure records is older than the minimum and establishes
+nothing, and an audit refuses a project whose records have another layout than it reads. It prints
+its identity first (`pilean-audit --identity`), the folders and files that its
 second process may read (`reads:`), then `ok:` for each figure whose standing it established, with
-each theorem's statement as it prints it, one line for each difference, and last a line `summary:`
+each theorem's statement as it prints it (the statement of the declaration that it classified and
+that the kernel checked, under its full name), one line for each difference, and last a line
+`summary:`
 that counts the lines of each kind and gives the exit code (`exit=`): read the exit code there, as
 a pager hides the program's. The first process prints the second one's lines only after that
 process has ended and all of its output follows the grammar; otherwise it prints one refusal and

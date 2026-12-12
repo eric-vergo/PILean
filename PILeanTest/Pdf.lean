@@ -214,7 +214,7 @@ def faultChecks : Array (String × Bool) :=
 /-- A source with every field, its values hostile: non-ASCII letters, a character outside the
 basic plane (a surrogate pair in UTF-16), parentheses and backslashes, a line feed, a tab. -/
 def hostileSource : Source :=
-  { module := "Ünïcode.Mod", decl := "Ünïcode.Mod.fig (𝔽) \\ ) (", file := "Ü/Mod.lean",
+  { module := "«Ünïcode».Mod", decl := "«Ünïcode».Mod.«fig (𝔽) \\ ) (»", file := "Ü/Mod.lean",
     line := 12, column := 3, repo := some "https://example.org/r?x=1&y=(2)",
     commit := some "0123abcd", version := "0.1.0", fingerprint := some (String.ofList
       (List.replicate 64 'a')), standing := some "linked", theorems := some #["A.b", "C.«d e»"] }

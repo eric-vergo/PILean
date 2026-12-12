@@ -33,8 +33,9 @@ of the project's code and trusts none of its files to be what they claim:
   of the project, a macro, an elaborator, a delaborator, a parser or a compiler pass of the
   project is not loaded. Messages are printed raw (`pp.raw`), and no term of the project is
   evaluated.
-* **Classification.** Every registered figure is classified again (`figureStandingTrust`) on what
-  the extensions name: only names are taken from them.
+* **Classification.** Every registered figure is classified again (`figureStandingDecls`) on what
+  the extensions name: only names are taken from them. The classification gives the declarations
+  of the standing's theorems by full name, and those are the declarations that go to the kernel.
 * **Kernel.** Everything that a figure's standing rests on is sent to the kernel again, from a base
   that holds only Lean's own libraries, PILean's library and the roots that the auditor names with
   `--trust` (`AuditReplay`). The axioms of each theorem are collected again from the checked
@@ -156,7 +157,11 @@ structure AuditSys where
   /-- Runs a program to its end (`runPiped`). -/
   run : String → Array String → IO IO.Process.Output
   /-- Starts a program (`startPiped`). -/
-  start : String → Array String → IO (IO.Process.Child ⟨.null, .piped, .piped⟩)
+  start : String → Array String → IO (IO.Process.Child ⟨.piped, .piped, .piped⟩)
+  /-- Starts to watch for the signals that ask this process to end, and gives the action that
+  answers the number of one that has arrived, if one has, and the action that ends the watch
+  (`watchSignals`). -/
+  signals : IO (IO (Option Nat) × IO Unit)
 
 /-- Runs the program `cmd` with `args` to its end, with nothing on its standard input, and gives its
 exit code and what it wrote to its standard output and error, which are pipes. With `startPiped`,
@@ -166,12 +171,33 @@ stream of the audit (a test checks that no constant of the audit names `IO.Proce
 def runPiped (cmd : String) (args : Array String) : IO IO.Process.Output :=
   IO.Process.output { cmd, args, stdin := .null, stdout := .piped, stderr := .piped }
 
-/-- Starts the program `cmd` with `args`, with nothing on its standard input and its standard output
-and error to pipes (`runPiped`), in a session and process group of its own, so that the group can
-be stopped as a whole. -/
+/-- Starts the program `cmd` with `args`, with its standard input, output and error to pipes
+(`runPiped`), in a session and process group of its own, so that the group can be stopped as a
+whole. This process writes nothing to the pipe of the standard input and keeps it open for as long
+as it holds the result. So the pipe ends when this process ends, however it ends, and the program
+can tell (`confinedWatch`). -/
 def startPiped (cmd : String) (args : Array String) :
-    IO (IO.Process.Child ⟨.null, .piped, .piped⟩) :=
-  IO.Process.spawn { cmd, args, stdin := .null, stdout := .piped, stderr := .piped, setsid := true }
+    IO (IO.Process.Child ⟨.piped, .piped, .piped⟩) :=
+  IO.Process.spawn {
+    cmd, args, stdin := .piped, stdout := .piped, stderr := .piped, setsid := true }
+
+/-- The signals that ask a process to end and that it can handle: `SIGHUP` (1), `SIGINT` (2, Ctrl-C
+from a terminal), `SIGQUIT` (3) and `SIGTERM` (15). -/
+def endSignals : Array Nat := #[1, 2, 3, 15]
+
+/-- Starts to watch for the signals of `endSignals`, and gives the action that answers the number of
+one that has arrived, if one has, and the action that ends the watch. During the watch such a signal
+does not end this process: the code that watches must end the run (`runConfined`). After the watch,
+a signal ends the process again, as the system does it. -/
+def watchSignals : IO (IO (Option Nat) × IO Unit) := do
+  let watched ← endSignals.mapM fun n => do
+    let s ← Std.Internal.UV.Signal.mk n.toInt32 false
+    return (n, s, ← s.next)
+  let arrived : IO (Option Nat) := do
+    for (n, _, p) in watched do
+      if ← IO.hasFinished p.result? then return some n
+    return none
+  return (arrived, watched.forM fun (_, s, _) => s.stop)
 
 /-- The system's own actions. -/
 def AuditSys.real : AuditSys where
@@ -188,6 +214,7 @@ def AuditSys.real : AuditSys where
   currentDir := IO.currentDir
   run := runPiped
   start := startPiped
+  signals := watchSignals
 
 /-- True if the entry `p` exists (`AuditSys.lstat`); an error other than "no such file" is thrown. -/
 def AuditSys.exists (sys : AuditSys) (p : System.FilePath) : IO Bool := do
@@ -243,14 +270,16 @@ def parseAuditArgs : List String → AuditArgs → Except ArgProblem AuditArgs
 
 /-- The arguments of the confined process for the command line `a`, the `.olean` folders `libs`
 and the manifest `manifest?` that the first process resolved: `--confined`, each folder with
-`--lib`, and the same modules, roots and bounds. -/
+`--lib`, and the same modules, roots and bounds, the bound on the whole run among them
+(`confinedWatch`). -/
 def confinedArgv (a : AuditArgs) (libs : Array String) (manifest? : Option String) :
     Array String :=
   #["--confined"] ++ libs.flatMap (#["--lib", ·]) ++
     a.modules.flatMap (#["--module", ·.toString (escape := false)]) ++
     (manifest?.map (#["--manifest", ·])).getD #[] ++
     a.trust.flatMap (fun (r, p) => #["--trust", s!"{r}={p}"]) ++
-    #["--timeout", toString a.timeout, "--heartbeats", toString a.heartbeats]
+    #["--timeout", toString a.timeout, "--heartbeats", toString a.heartbeats,
+      "--wall", toString a.wall]
 
 /-! ### The files the modules are read from -/
 
@@ -366,6 +395,10 @@ structure ModuleFiles where
   toolchainRoots : Array Name := #[]
   /-- The modules of the folders given (not of the toolchain or of PILean's library). -/
   fromFolders : Array Name := #[]
+  /-- The modules that two of the folders given hold, each with the two folders. The artifacts of
+  such a module are those of the first folder; a run that imports one is refused
+  (`twiceImported?`). -/
+  twice : Array (Name × String × String) := #[]
   deriving Inhabited
 
 /-- The module roots of the library folder `dir` of a toolchain: the name of each file `R.olean`
@@ -386,9 +419,11 @@ def toolchainRootsIn (sys : AuditSys) (dir : System.FilePath) : IO (Array Name) 
 * the modules of PILean's library (`libraryRoots`) from the audit's own folder `pilean`
 * the modules of each folder of `libs`. A module whose root is a toolchain root, or a root of
   PILean's library, is refused, unless the folder is the audit's own folder (a self-check). A module
-  in two of the folders is refused. A file of a module that cannot be read, or whose header is not
-  of this Lean (`oleanHeaderProblem?`), is refused. The folders of `libs` are walked strictly
-  (`oleanFilesWith`). -/
+  in two of the folders is recorded (`ModuleFiles.twice`): a run that imports it is refused
+  (`twiceImported?`), and a run that does not import it goes on, as when two programs of a project
+  each have a root module `Main`. A file of a module that cannot be read, or whose header is not
+  of this Lean (`oleanHeaderProblem?`), is refused, in whichever folder it is. The folders of `libs`
+  are walked strictly (`oleanFilesWith`). -/
 def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array String) :
     IO (Except Refusal ModuleFiles) := do
   let walk := fun (d : String) (strict : Bool) => do
@@ -420,8 +455,6 @@ def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array 
       if libraryRoots.contains m.getRoot then
         if lib == pilean then continue
         return .error (.pileanRoot (.of lib) (.ofName m) (.of pilean))
-      if let some d := out.dirs[m]? then
-        return .error (.moduleTwice (.ofName m) (.of d) (.of lib))
       let a ← moduleArtifacts sys f
       for part in a.toArrays.flatten do
         let main := part.extension == some "olean"
@@ -434,10 +467,22 @@ def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array 
           let some size := size | return .error (.unreadModule (.unreadable (.of part.toString)))
           if size > maxModuleFileBytes then
             return .error (.unreadModule (.tooLarge (.of part.toString) maxModuleFileBytes))
+      if let some d := out.dirs[m]? then
+        out := { out with twice := out.twice.push (m, d, lib) }
+        continue
       out := { out with
         arts := out.arts.insert m a, dirs := out.dirs.insert m lib
         fromFolders := out.fromFolders.push m }
   return .ok out
+
+/-- The refusal when one of the modules `imported` is in two of the folders given
+(`ModuleFiles.twice`), if one is: the audit cannot tell which of the two files the project means.
+The audit asks it of the modules that it is about to import, and again of every module that the
+import loaded. -/
+def twiceImported? (files : ModuleFiles) (imported : Array Name) : Option Refusal :=
+  let set : Std.HashSet Name := imported.foldl (·.insert ·) {}
+  (files.twice.find? (set.contains ·.1)).map fun (m, a, b) =>
+    .moduleTwice (.ofName m) (.of a) (.of b)
 
 /-- True if the absolute path `p` is the folder `dir` or inside it. -/
 def isInside (dir p : String) : Bool :=
@@ -446,24 +491,72 @@ def isInside (dir p : String) : Bool :=
 /-- The most packages in a project's `.lake/packages` that the audit looks at. -/
 def maxPackages : Nat := 4096
 
+/-- The largest `lake-manifest.json` that the first process reads. -/
+def maxLakeManifestBytes : Nat := 4 * 1024 * 1024
+
+/-- The packages of the Lake project in the folder `root` that are in a folder below their clone
+(`require … from git … / "sub/dir"`), each as the name of its clone in `.lake/packages` and the
+components of the folder below it: what the project's `lake-manifest.json` records as `name` and
+`subDir`. The file is the author's. It is read as data with PILean's bounded JSON reader, of at most
+`maxLakeManifestBytes` bytes, and only these two texts of each package are taken from it. A `subDir`
+with a component `.` or `..` is left out. Empty when there is no such file or it is not such a
+manifest. A `lake-manifest.json` that is not a regular file (a symbolic link, a folder, a FIFO) is a
+refusal: the first process follows no link of the project to a file that it reads. -/
+def packageSubDirs (sys : AuditSys) (root : System.FilePath) :
+    IO (Except Refusal (Array (String × List String))) := do
+  let f := root / "lake-manifest.json"
+  match ← (sys.lstat f).toBaseIO with
+  | .ok md => unless md.type == .file do return .error (.entry (.notPlain (.of f.toString)))
+  | .error (.noFileOrDirectory ..) => return .ok #[]
+  | .error e => throw e
+  let .ok bytes ← sys.readFile f maxLakeManifestBytes | return .ok #[]
+  let .ok j := Json.parse bytes | return .ok #[]
+  let some (.arr pkgs) := j.get? "packages" | return .ok #[]
+  let mut out := #[]
+  for p in pkgs do
+    let some (.str name) := p.get? "name" | continue
+    let some (.str sub) := p.get? "subDir" | continue
+    let parts := relComponents sub
+    if parts.isEmpty || parts.any (fun c => c == "." || c == "..") then continue
+    out := out.push (plainPackageName name, parts)
+  return .ok out
+
 /-- The build folders of the Lake project in the folder `dir` (resolved): its own build's
 (`.lake/build/lib/lean`) and that of each package in `.lake/packages`, when they exist, each
-resolved and each once. The first process reads only these names here. A refusal: a build folder
-that resolves outside `dir` and is not one of `named` (the folders of `--lib`), a build folder that
-exists but is not a folder, a path that cannot be examined or resolved, or more than `maxPackages`
-packages. -/
+resolved and each once. The build folder of a package is in the package's folder in
+`.lake/packages`, or, for a package in a folder below its clone, in that folder
+(`packageSubDirs`). An entry of `.lake/packages` that is a regular file, such as the file
+`.DS_Store` that the Finder of macOS writes, is not a package and is left out. The first process
+reads only these names and the project's `lake-manifest.json` here. A refusal: a
+`lake-manifest.json` that is not a regular file, an entry of
+`.lake/packages` that is a FIFO, a socket or a device, a build folder that resolves outside `dir`
+and is not one of `named` (the folders of `--lib`), a build folder that exists but is not a folder,
+a path that cannot be examined or resolved, or more than `maxPackages` packages. -/
 def projectLibs (sys : AuditSys) (dir : String) (named : Array String) :
     IO (Except Refusal (Array String)) := do
   let root := System.FilePath.mk dir
-  let mut cands := #[root / ".lake" / "build" / "lib" / "lean"]
+  let build := fun (p : System.FilePath) => p / ".lake" / "build" / "lib" / "lean"
+  let mut cands := #[build root]
   let pkgs := root / ".lake" / "packages"
   if ← sys.isDir pkgs then
     let es ← match ← (sys.readDir pkgs).toBaseIO with
       | .ok es => pure es
       | .error e => return .error (.walk (.folder (.of pkgs.toString) (.of (toString e))))
     if es.size > maxPackages then return .error (.walk (.many (.of pkgs.toString) maxPackages))
+    let subs ← match ← packageSubDirs sys root with
+      | .ok subs => pure subs
+      | .error r => return .error r
     for e in es.qsort (·.fileName < ·.fileName) do
-      cands := cands.push (e.path / ".lake" / "build" / "lib" / "lean")
+      let md ← match ← (sys.lstat e.path).toBaseIO with
+        | .ok md => pure md
+        | .error err => return .error (.walk (.entry (.of e.path.toString) (.of (toString err))))
+      if md.type == .file then continue
+      unless md.type == .dir || md.type == .symlink do
+        return .error (.entry (.notPlain (.of e.path.toString)))
+      cands := cands.push (build e.path)
+      for (name, parts) in subs do
+        if name == e.fileName then
+          cands := cands.push (build (parts.foldl (fun p (c : String) => p / c) e.path))
   let mut use := #[]
   for c in cands do
     match ← (sys.lstat c).toBaseIO with
@@ -579,8 +672,8 @@ def auditExtensions : List String :=
     "Lean.Meta.recursorAttribute", "Lean.Elab.Structural.eqnInfoExt", "Lean.Elab.WF.eqnInfoExt",
     "Lean.Elab.PartialFixpoint.eqnInfoExt", "Lean.Meta.funIndInfoExt",
     "_private.Lean.Meta.Constructions.SparseCasesOn.0.Lean.Meta.sparseCasesOnInfoExt",
-    "Lean.Elab.ComputedFields.computedFieldAttr", "PILean.Trust.figureExt",
-    "PILean.Trust.figureTheoremExt", "PILean.Trust.weakTheoremExt"]
+    "Lean.Elab.ComputedFields.computedFieldAttr"] ++
+    layoutExtensions.toList.map fun b => (layoutName b).toString
 
 /-- The environment `env`, imported without loading extensions, with the state of each extension
 of `auditExtensions` built from its imported entries by the extension's own function. The names
@@ -621,13 +714,16 @@ structure AuditedFigure where
   decl : String
   /-- The figure's declaration, as a name. -/
   declName : Name
+  /-- The figure's module, as a name. -/
+  moduleName : Name
   /-- The standing's word. -/
   standing : String
   /-- The standing, as the output names it. -/
   kind : AuditStanding
   /-- The theorems of the standing, none for an illustration. -/
   theorems : Option (Array String)
-  /-- The declarations of those theorems. -/
+  /-- The declarations of those theorems, by full name, as the classification gives them
+  (`figureStandingDecls`). -/
   theoremDecls : Array Name := #[]
   /-- The trusted libraries, none when there are none. -/
   trusted : Option (Array String)
@@ -653,8 +749,13 @@ def auditStandingOf : Standing → AuditStanding
   | .conditional _ => .conditional
   | .illustration _ refused => if refused then .refusedIllustration else .illustration
 
-/-- The figure `r` classified again (`figureStandingTrust`). A figure whose table `figures%` would
-refuse (another instance draws it, or its picture is not drawn from its value) gives an error. -/
+/-- The figure `r` classified again (`figureStandingDecls`). A figure whose table `figures%` would
+refuse (another instance draws it, its picture is not drawn from its value, or two of its linked
+theorems have one recorded name) gives an error. The declarations of the standing's theorems
+(`AuditedFigure.theoremDecls`) are the ones that the classification gives, by full name: the
+declarations that got the class are the ones that the kernel checks again and whose statements are
+printed. The name at each place of the standing must be `theoremName` of the declaration at that
+place, or the figure gives an error. -/
 def auditFigure (r : FigureRecord) : MetaM (Except String AuditedFigure) := do
   try
     elementInstanceConstants.set {}
@@ -667,22 +768,25 @@ def auditFigure (r : FigureRecord) : MetaM (Except String AuditedFigure) := do
       else none
     if let some m ← figureCodeProblem? r.decl then
       return .error s!"{r.decl}: {← m.toString}"
-    let (s, roots) ← figureStandingTrust r
+    let (s, roots, decls) ← figureStandingDecls r
+    unless decls.map theoremName == s.theorems do
+      return .error s!"{r.decl}: the theorems of its standing, {s.theorems}, are not the names of \
+        the declarations that were classified, {decls}"
     let texts ← trustedRootTexts roots
     let env ← getEnv
     let mut refusals := #[]
     for l in strongLinks env r.decl ++ weakLinks env r.decl do
       if let .error m ← linkClass r.decl l.thm { named := l.trusts } then
         refusals := refusals.push (l.thm, ← m.toString)
-    let decls := s.theorems.filterMap (linkedTheoremNamed? env r.decl ·)
     let renderer ← match ← rendererInstance ``ToOutputs r.decl with
       | .ok inst => pure inst.getUsedConstants
       | .error _ => pure #[]
     let elements := (← elementInstanceConstants.get).toArray
     return .ok {
       module := r.module.toString, decl := r.decl.toString, declName := r.decl,
+      moduleName := r.module,
       standing := s.word, kind := auditStandingOf s, theorems := s.fields.2, theoremDecls := decls,
-      trusted := if texts.isEmpty then none else some texts, trustedRoots := roots.map (·.toName),
+      trusted := if texts.isEmpty then none else some texts, trustedRoots := roots,
       refused := s matches .illustration _ true, checker := checkerId, refusals,
       extraRoots := renderer ++ elements, recordProblem }
   catch e =>
@@ -826,6 +930,14 @@ without waiting for the work that went past its bound. -/
 def AuditOut.refuseNow (o : AuditOut) (r : Refusal) : IO Unit := do
   o.emit (.refused r)
   let code ← o.finish
+  IO.Process.exit code.toUInt8
+
+/-- Ends the process at once with the exit code `code` and prints nothing. The confined process ends
+so in two cases. When the first process, the only reader of its lines, has ended, or the bound on
+the whole run has passed and the first process did not stop it, the code is 2 (`confinedWatch`).
+After its summary, the code is the summary's: the thread that waits on the standard input for the
+end of the first process must not hold the end of the run (`auditMainOn`). -/
+def AuditOut.endNow (_ : AuditOut) (code : UInt32) : IO Unit :=
   IO.Process.exit code.toUInt8
 
 /-! ### The environment and the folders -/
@@ -1306,17 +1418,27 @@ def finishedBy {α : Type} (t : Task α) (deadline : Nat) : IO Bool := do
     IO.sleep 20
   return true
 
+/-- Stops the process group `pid` with `SIGKILL` (`/bin/kill -KILL -- -pid`): the confined process
+is the leader of a group of its own (`startPiped`), so every process that it started ends with it.
+True if `kill` reported no failure. -/
+def killGroup (sys : AuditSys) (pid : UInt32) : IO Bool := do
+  return (← sys.run "/bin/kill" #["-KILL", "--", s!"-{pid}"]).exitCode == 0
+
 /-- Runs `cmd` with `args` and the environment `env`, nothing else of this process's environment
 (through `/usr/bin/env -i`, which starts `cmd` with exactly the variables `env`), as the confined
 process. Its standard output is read into a `ChildOutput` and its standard error kept; the process
-is stopped with `SIGKILL`, with its process group, at the first problem of its output, or after
-`wall` seconds. Then, and only
+is stopped with `SIGKILL`, with its process group (`killGroup`), at the first problem of its output,
+after `wall` seconds, or when a signal asks this process to end (`signal`, the first action of
+`AuditSys.signals`: this process does not end on such a signal while the confined one runs; it
+stops the confined process and its group and refuses with `Refusal.interrupted`). Then, and only
 then, the first process prints what `childVerdict` gives: the lines of the confined process, each
 as it was read, or one refusal (`Refusal.wall` when it was stopped at the bound, or when its
 standard output stays open past the bound after it ended). No wait has no bound: a process that
-another one keeps the pipes of open cannot hold the first process. -/
-def runConfined (sys : AuditSys) (o : AuditOut) (cmd : String) (args : Array String) (wall : Nat)
-    (env : Array (String × String) := #[]) : IO Unit := do
+another one keeps the pipes of open cannot hold the first process. The pipe of the confined
+process's standard input stays open, with nothing written, until this function returns or this
+process ends. -/
+def runConfinedWith (sys : AuditSys) (o : AuditOut) (signal : IO (Option Nat)) (cmd : String)
+    (args : Array String) (wall : Nat) (env : Array (String × String) := #[]) : IO Unit := do
   let child ← sys.start "/usr/bin/env"
     (#["-i"] ++ env.map (fun (k, v) => s!"{k}={v}") ++ #[cmd] ++ args)
   let tOut ← IO.asTask (readChildOutput child.stdout) (prio := .dedicated)
@@ -1324,8 +1446,7 @@ def runConfined (sys : AuditSys) (o : AuditOut) (cmd : String) (args : Array Str
   let tErr ← IO.asTask (collectErrors child.stderr errs) (prio := .dedicated)
   let deadline := (← IO.monoMsNow) + wall * 1000
   let stop : IO UInt32 := do
-    let k ← sys.run "/bin/kill" #["-KILL", "--", s!"-{child.pid}"]
-    if k.exitCode != 0 then child.kill
+    unless ← killGroup sys child.pid do child.kill
     child.wait
   let verdictOf := fun (code : UInt32) => do
     unless ← finishedBy tOut deadline do return .error (.wall wall)
@@ -1334,7 +1455,12 @@ def runConfined (sys : AuditSys) (o : AuditOut) (cmd : String) (args : Array Str
     return childVerdict out (← errs.get) code
   let mut verdict : Option (Except Refusal (Array (String × WorkTag))) := none
   while verdict.isNone do
-    if let some code ← child.tryWait then verdict := some (← verdictOf code)
+    if let some n ← signal then
+      -- a failure to stop the group must not hide the refusal: the confined process also ends
+      -- when this process ends (`confinedWatch`)
+      try discard stop catch _ => (try child.kill catch _ => pure ())
+      verdict := some (.error (.interrupted n))
+    else if let some code ← child.tryWait then verdict := some (← verdictOf code)
     else if (← IO.monoMsNow) ≥ deadline then
       discard stop
       verdict := some (.error (.wall wall))
@@ -1350,6 +1476,14 @@ def runConfined (sys : AuditSys) (o : AuditOut) (cmd : String) (args : Array Str
   | some (.error r) => o.emit (.refused r)
   | none => o.emit (.refused (.childOutput .noSummary))
   o.flush
+
+/-- Runs the confined process (`runConfinedWith`) while it watches for the signals that ask this
+process to end (`AuditSys.signals`); the watch ends with the run, however it ends. -/
+def runConfined (sys : AuditSys) (o : AuditOut) (cmd : String) (args : Array String) (wall : Nat)
+    (env : Array (String × String) := #[]) : IO Unit := do
+  let (signal, release) ← sys.signals
+  try runConfinedWith sys o signal cmd args wall env
+  finally release
 
 /-- What the first process gives the audit to read, from the command line: the folders of `.olean`
 files (`AuditPlan.libs`), the manifest and its files, and the folders that it leaves out. -/
@@ -1473,12 +1607,20 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
     | .error e => return ← refuse e
   let mods := if args.modules.isEmpty then files.fromFolders else args.modules
   if mods.isEmpty then return ← refuse .noModule
+  if let some r := twiceImported? files mods then return ← refuse r
   -- the import: nothing is found outside the files above, and nothing runs
   searchPathRef.set []
   let opts : Options := (maxHeartbeats.set {} args.heartbeats).setBool `pp.raw true
   let imports := mods.map ({ module := · })
   let env0 ← try sys.importFrom imports opts files.arts
     catch e => return ← refuse (.cannotImport (.of (toString e)))
+  if let some r := twiceImported? files env0.header.moduleNames then return ← refuse r
+  -- the records of the figures in the project's modules must have the layout that this audit reads
+  for h : i in [0:env0.header.moduleNames.size] do
+    let some d := env0.header.moduleData[i]? | continue
+    if let some ext := otherLayout? (d.entries.map (·.1)) then
+      return ← refuse (.recordLayout (.ofName env0.header.moduleNames[i]) (.ofName ext)
+        recordLayout)
   let (env, missing) ← finalizeAuditExtensions env0 opts
   unless missing.isEmpty do return ← refuse (.missingExtensions (untrustedAll missing))
   -- the trust boundary of the classification reads where each module came from
@@ -1498,6 +1640,8 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   unless inits.isEmpty do emit (.notRun inits.size ((inits.extract 0 8).map .ofName))
   -- the roots that the auditor takes as given
   let figs := sortedFigures env
+  if let some (a, b) := figuresAlike? figs then
+    return ← refuse (.figuresAlike (.ofName a.decl) (.ofName a.module) (.ofName b.module))
   let figPkgs := figs.filterMap fun r => modulePackage? env (declModule env r.decl)
   let mut trustedMods : Array Name := #[]
   for (r, p) in args.trust do
@@ -1552,8 +1696,10 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   -- the kernel, from the base, for every figure with a theorem
   let mut kenv := base.toKernelEnv
   let mut checked := 0
-  let mut confirmed : Std.HashSet String := {}
-  let mut problems : Std.HashMap String (Array Problem) := {}
+  -- every table of this function has the declaration's `Name` as its key, never a printed name
+  let mut confirmed : Std.HashSet Name := {}
+  let mut problems : Std.HashMap Name (Array Problem) := {}
+  let mut statements : Std.HashMap Name (Array (Name × String × Array Name)) := {}
   for a in audited do
     let mut lines : Array Problem := #[]
     if let some p := a.recordProblem then lines := lines.push p
@@ -1565,9 +1711,9 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
         lines := lines.push (.authorTrust (.ofName t) (.of dir) (.of pkg))
     let ts := a.theorems.getD #[]
     for t in ts do
-      unless a.theoremDecls.any (·.toString == t) do lines := lines.push (.noDeclaration (.of t))
+      unless a.theoremDecls.any (theoremName · == t) do lines := lines.push (.noDeclaration (.of t))
     if a.theoremDecls.isEmpty then
-      problems := problems.insert a.decl lines
+      problems := problems.insert a.declName lines
       continue
     let roots := #[a.declName] ++ a.theoremDecls ++ a.extraRoots
     match auditClosure env kenv roots with
@@ -1586,51 +1732,68 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
           for ax in kernelAxioms kenv t do
             unless allowedAxioms.contains ax do
               lines := lines.push (.axiom_ (.ofName t) (.ofName ax))
-        if lines.isEmpty then confirmed := confirmed.insert a.decl
-    problems := problems.insert a.decl lines
+        -- the statement of each theorem, as the kernel's environment holds it after the check
+        let mut stated := #[]
+        for t in a.theoremDecls do
+          match kenv.find? t with
+          | some info => stated := stated.push (t, toString info.type, kernelAxioms kenv t)
+          | none => lines := lines.push (.noDeclaration (.ofName t))
+        if lines.isEmpty then
+          confirmed := confirmed.insert a.declName
+          statements := statements.insert a.declName stated
+    problems := problems.insert a.declName lines
   emit (.kernel checked base.header.moduleNames.size)
   -- the lines of each figure
   let figureLines := fun (a : AuditedFigure) => do
     emit (.figure (.of a.decl) a.kind (a.theorems.map untrustedAll) (a.trusted.map untrustedAll))
-    for p in problems.getD a.decl #[] do emit (.notEstablished (.of a.decl) p)
+    for p in problems.getD a.declName #[] do emit (.notEstablished (.of a.decl) p)
     for (t, w) in a.refusals do emit (.refusedLink (.ofName t) (.of w))
   let report := fun (a : AuditedFigure) => do
     emit (.established (.of a.decl))
-    for t in a.theoremDecls do
-      if let some info := env.find? t then
-        emit (.statement (.ofName t) (.of (toString info.type)))
-        emit (.axioms (.ofName t) ((kernelAxioms kenv t).map .ofName))
+    for (t, statement, axioms) in statements.getD a.declName #[] do
+      emit (.statement (.ofName t) (.of statement))
+      emit (.axioms (.ofName t) (axioms.map .ofName))
     if let some ts := a.trusted then emit (.trustedLibraries (untrustedAll ts))
     emit .notChecked
+  -- a figure with a theorem is established only with a statement of each theorem to print
+  let established := fun (a : AuditedFigure) =>
+    confirmed.contains a.declName &&
+      (statements.getD a.declName #[]).map (·.1) == a.theoremDecls
   let clean := fun (a : AuditedFigure) =>
-    (problems.getD a.decl #[]).isEmpty && (a.theoremDecls.isEmpty || confirmed.contains a.decl)
+    (problems.getD a.declName #[]).isEmpty && (a.theoremDecls.isEmpty || established a)
+  -- a manifest names a figure by two texts. `figuresAlike?` above refused two figures of one
+  -- text, so each text names one figure; a second figure under a key is a refusal, not a loss
+  let textKey := fun (a : AuditedFigure) => a.module ++ "\n" ++ a.decl
   let mut found : Std.HashMap String AuditedFigure := {}
-  for a in audited do found := found.insert (a.module ++ "\n" ++ a.decl) a
-  let sorted := found.toArray.qsort (fun x y => x.1 < y.1)
+  for a in audited do
+    if let some b := found[textKey a]? then
+      return ← refuse (.figuresAlike (.of a.decl) (.ofName b.moduleName) (.ofName a.moduleName))
+    found := found.insert (textKey a) a
+  let sorted := audited.qsort (fun x y => textKey x < textKey y)
   let some mf := args.manifest? | do
-    for (_, a) in sorted do
+    for a in sorted do
       figureLines a
       if clean a then
         emit (.ok (.of a.decl) a.kind)
-        if confirmed.contains a.decl then report a
+        if established a then report a
   let bytes ← match ← sys.readFile mf (64 * 1024 * 1024) with
     | .ok b => pure b
     | .error e => return ← refuse (.manifestUnreadable (.of e))
   let entries ← match Manifest.parse bytes with
     | .ok es => pure es
     | .error e =>
-      for (_, a) in sorted do figureLines a
+      for a in sorted do figureLines a
       return ← emit (.difference none (.manifestInvalid (.of e)))
   let root := (System.FilePath.mk mf).parent.getD "."
   let registered : Std.HashSet String :=
     figs.foldl (fun s r => s.insert (r.module.toString ++ "\n" ++ r.decl.toString)) {}
-  let mut seen : Std.HashSet String := {}
+  let mut seen : Std.HashSet Name := {}
   for m in entries do
     let key := m.module ++ "\n" ++ m.decl
     let some a := found[key]? |
       if registered.contains key then emit (.difference (some (.of m.decl)) (.unclassified (.of m.path)))
       else emit (.notRegistered (.of m.decl) (.of m.path))
-    let first := !seen.contains key
+    let first := !seen.contains a.declName
     if first then figureLines a
     let path := Untrusted.of m.path
     let mut diffs := auditDifferences a (.manifest path) m.standing m.theorems m.trusted m.refused
@@ -1648,15 +1811,15 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
     | .error r => diffs := diffs.push (.recordUnreadable path (.of (AuditLine.refused r).render))
     for d in diffs do emit (.difference (some (.of a.decl)) d)
     if first then
-      seen := seen.insert key
+      seen := seen.insert a.declName
       if diffs.isEmpty && clean a then
         emit (.ok (.of a.decl) a.kind)
-        if confirmed.contains a.decl then report a
+        if established a then report a
         if let some c := m.checker then
           if c != a.checker then emit (.checkerNote (.of c) (.of a.checker))
   -- the figures of the build that the manifest does not list
-  for (key, a) in sorted do
-    unless seen.contains key do
+  for a in sorted do
+    unless seen.contains a.declName do
       figureLines a
       emit (.notListed (.of a.decl))
 
@@ -1707,14 +1870,45 @@ def auditFirst (sys : AuditSys) (build : AuditBuild) (args : AuditArgs) (o : Aud
     (#["-p", confinementProfile exe reads plan.files, exe] ++
       confinedArgv args plan.libs plan.manifest?) args.wall env
 
+/-- The seconds after the bound on the whole run at which the confined process ends by itself
+(`confinedWatch`). -/
+def confinedGrace : Nat := 5
+
+/-- Makes the confined process end when the first process is gone, on two threads of their own:
+
+* one reads the standard input, the pipe that the first process keeps open and writes nothing to
+  (`startPiped`). The pipe ends when the first process ends, however it ends, a `SIGKILL` included;
+  then the confined process ends at once (`AuditOut.endNow`);
+* one waits `wall` seconds, the bound on the whole run that the first process passes on, and
+  `confinedGrace` more, and ends the confined process then. The first process stops it at the bound,
+  so this only acts when the first process did not.
+
+Neither prints. -/
+def confinedWatch (o : AuditOut) (wall : Nat) : IO Unit := do
+  let stdin ← IO.getStdin
+  let rec untilEnd : Nat → IO Unit
+    | 0 => pure ()
+    | n + 1 => do
+      let b ← try stdin.read 4096 catch _ => pure ByteArray.empty
+      if b.isEmpty then pure () else untilEnd n
+  discard <| IO.asTask (prio := .dedicated) do
+    untilEnd 1000000
+    o.endNow 2
+  discard <| IO.asTask (prio := .dedicated) do
+    -- `IO.sleep` takes at most `2 ^ 32 - 1` milliseconds at a time
+    for _ in [0:wall + confinedGrace] do IO.sleep 1000
+    o.endNow 2
+
 /-- The confined process's part of a run: it tries the operations of `confinementProbes`, refuses
-unless the sandbox denies each one, and then runs `auditRun` on the folders of `--lib`. -/
+unless the sandbox denies each one, starts to watch for the end of the first process
+(`confinedWatch`), and then runs `auditRun` on the folders of `--lib`. -/
 def auditConfined (sys : AuditSys) (build : AuditBuild) (args : AuditArgs) (o : AuditOut) :
     IO Unit := do
   let probes ← confinementProbes sys (confinedFolders build args.libs)
   let open_ := probes.filterMap fun (p, r) => r.map fun e => (p, e.map .of)
   unless open_.isEmpty do return ← o.emit (.refused (.notConfined open_))
   o.emit (.probes (probes.map (·.1)))
+  confinedWatch o args.wall
   auditRun sys build args.libs args o
 
 /-- The refusal when the source files of the program built as `build`, as they are now in the
@@ -1742,8 +1936,12 @@ the source files next to the program's build have the program's identity (`sourc
 `--identity` it then prints the identity alone. Otherwise the first process prints the audit's
 identity, the line `self-check` when `--self-check` is given, its Lean and where its PILean comes
 from, then a refusal of the command line (`parseAuditArgs`) or the rest of its part (`auditFirst`);
-the confined process (`--confined`) does `auditConfined`. Every run ends with the summary line
-(`AuditCounts.summary`), and the exit code is the summary's (`AuditCounts.exitCode`): 0 when every
+the confined process (`--confined`) does `auditConfined`. Every run that this function ends, ends
+with the summary line (`AuditCounts.summary`; the confined process then ends at once,
+`AuditOut.endNow`). A run that Lean's runtime ends does not: a crash of the confined process, which
+the first process turns into a refusal and its own summary, and, with `--unconfined`, a crash of the
+only process, whose output then ends without a summary and whose exit code is the runtime's. The
+exit code is the summary's (`AuditCounts.exitCode`): 0 when every
 figure's standing is established and nothing differs, 1 when no figure was found, something differs
 or a standing is not established, and 2 on a refusal. -/
 def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : AuditBuild)
@@ -1762,7 +1960,7 @@ def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : Audit
         | some r => o.emit (.refused r)
       else if a.confined then auditConfined sys build a o
       else
-        o.emit (.header (.of build.identity) build.sources)
+        o.emit (.header (.of build.identity) build.sources recordLayout)
         if a.selfCheck then o.emit .selfCheckGiven
         o.emit (.lean (.of build.lean) (.of build.toolchainDir))
         o.emit (.pilean (.of build.pileanDir))
@@ -1770,13 +1968,16 @@ def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : Audit
         | some r => o.emit (.refused r)
         | none => auditFirst sys build a o
     | .error p =>
-      o.emit (.header (.of build.identity) build.sources)
+      o.emit (.header (.of build.identity) build.sources recordLayout)
       o.emit (.lean (.of build.lean) (.of build.toolchainDir))
       o.emit (.pilean (.of build.pileanDir))
       o.emit (.refused (.usage p))
   catch e =>
     try o.emit (.refused (.systemError (.of (toString e)))) catch _ => pure ()
-  try o.finish catch _ => return 2
+  let code ← try o.finish catch _ => pure 2
+  -- the confined process ends here: its threads that watch for the first process still wait
+  unless top do try o.endNow code catch _ => pure ()
+  return code
 
 /-- The `main` of `pilean-audit` (`auditMainOn`), printing to the standard output, with the
 system's own actions. -/

@@ -188,7 +188,9 @@ def main (args : List String) : IO UInt32 := do
       ("boundary", AuditChecks.boundaryChecks), ("self-check", AuditChecks.selfCheckChecks),
       ("confinement", AuditChecks.confinementChecks), ("gallery", AuditChecks.galleryChecks),
       ("relay", AuditRelay.relayChecks), ("property", AuditRelay.relayPropertyChecks),
-      ("grants", AuditRelay.grantChecks), ("identity", AuditRelay.identityChecks)]
+      ("grants", AuditRelay.grantChecks), ("identity", AuditRelay.identityChecks),
+      ("bounds", AuditRelay.boundChecks), ("stop", AuditRelay.stopChecks),
+      ("records", AuditRelay.recordChecks)]
     let mut r := #[]
     for (g, act) in all do
       if groups.isEmpty || groups.contains g then r := r ++ (← act)
@@ -223,6 +225,7 @@ def main (args : List String) : IO UInt32 := do
     (← AuditChecks.confinementChecks) ++ (← AuditChecks.galleryChecks) ++
     (← AuditRelay.relayChecks) ++ (← AuditRelay.relayPropertyChecks) ++
     (← AuditRelay.grantChecks) ++ (← AuditRelay.identityChecks) ++
+    (← AuditRelay.boundChecks) ++ (← AuditRelay.stopChecks) ++ (← AuditRelay.recordChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++

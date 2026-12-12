@@ -13,7 +13,7 @@ import PILeanVersoManual.PageMeta
 The term `site_figures%` is PILean's `figures%` for a site: every declaration with the attribute
 `figure` in the environment where it is used, sorted by module and then name, each with the files
 `SiteOutputs` gives (the light files and, where the figure has them, the dark ones) and with its
-standing (`PILean.Trust.figureStandingTrust`, checked again in this environment, set on every
+standing (`PILean.Trust.figureStandingDecls`, checked again in this environment, set on every
 output with the libraries that its links trust and the checker, as `figures%` does). Each figure's
 picture must be drawn from the value that the kernel checked (`PILean.Trust.figureCodeProblem?`),
 as for `figures%`. A site draws a figure by the `SiteOutputs`
@@ -35,7 +35,7 @@ open Lean Elab Term PILean.Trust
 
 /-- `site_figures%` is the table of every declaration with the attribute `figure` in the imported
 modules and the current one so far, sorted by module and then name, each rendered to its
-`SiteOutputs` files with its standing set (`figureStandingTrust`): a `SiteFigures` with the page
+`SiteOutputs` files with its standing set (`figureStandingDecls`): a `SiteFigures` with the page
 data of each figure where one is expected, an `Array PILean.Trust.FigureEntry` otherwise. -/
 syntax (name := siteFiguresTerm) "site_figures%" : term
 
@@ -48,13 +48,14 @@ def elabSiteFigures : TermElab := fun _ expected? => do
     | none => pure false
   let mut entries := #[]
   let mut pages : Array FigurePageData := #[]
+  checkFiguresAlike (sortedFigures env)
   for r in sortedFigures env do
     if let some m ← figureCodeProblem? r.decl then
       throwError "site_figures%: the picture of {r.decl} is not drawn from the value that the \
         kernel checked: {m}"
-    let (s, trusted) ← figureStandingTrust r
+    let (s, trusted, decls) ← figureStandingDecls r
     unless s.theorems.isEmpty do
-      let scope : TrustScope := { named := trusted.map String.toName, renderer := ``SiteOutputs }
+      let scope : TrustScope := { named := trusted, renderer := ``SiteOutputs }
       let mods ← trustedModules scope r.decl
       if let some m ← rendererProblem? ``SiteOutputs r.decl mods then
         throwError "site_figures%: the figure {r.decl} has the standing {s.word}, but the site \
@@ -67,7 +68,7 @@ def elabSiteFigures : TermElab := fun _ expected? => do
           $(quote r.file) $(quote r.line) $(quote r.column) $(quote r.sourceHash))
         (fun _ => PILean.Trust.withStandingUnchecked $standing $outputs #[$roots,*]
           $(quote checkerId))))
-    if wantsPages then pages := pages.push (← figurePageData r s)
+    if wantsPages then pages := pages.push (← figurePageData r s decls)
   let table ← `(show Array PILean.Trust.FigureEntry from #[$entries,*])
   if wantsPages then
     let json := (toJson pages).compress

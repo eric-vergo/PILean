@@ -120,7 +120,7 @@ def ioChecks : IO (Array (String × Bool)) := do
     r := r ++ readerCapChecks
     -- text that would forge or hide output
     let src : Source :=
-      { module := "M", decl := "d\u202Eevil\u2066x\u200B\uFEFF", file := "F.lean", line := 1,
+      { module := "M", decl := "M.«d\u202Eevil\u2066x\u200B\uFEFF»", file := "F.lean", line := 1,
         column := 0, version := PILean.version }
     let png :=
       (Png.encode { width := 1, height := 1, mode := .l, data := ⟨#[0]⟩ }).toOption.getD .empty

@@ -349,7 +349,10 @@ of each module on the search path, as Lean finds it ({name}`PILean.Trust.moduleL
 of Lean's own libraries must be the toolchain's file, and a module of PILean's library must be in
 the folder of the check's own module. A folder must hold the files of one package only, and it must
 be inside the folder that `lake-manifest.json` gives for that package
-({name}`PILean.Trust.originProblem?`). Thus a package that names a module `PILean.Evil` gets no
+({name}`PILean.Trust.originProblem?`). For a package that Lake clones, this is the folder with the
+name of the package, without the guillemets that the manifest writes around a name such as
+`«my-package»`, and the folder below it when the manifest gives one
+({name}`PILean.Trust.clonedPackageDir`). Thus a package that names a module `PILean.Evil` gets no
 trust, and neither does a hand-made `.olean` file with the name of a toolchain module. This ties
 trust to the files of this build. It does not tell what a downloaded or prebuilt `.olean` file
 holds.
@@ -373,6 +376,11 @@ theorem and its proof. It does not yet check the picture or this page."
 "PILean checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
 it is not a check.
 
+A page or a window can break a label into lines at each space. The labels that claim no check are
+written so that no line of a broken label starts with words that read as a claim, such as
+"checked" or "linked theorem" ({name}`PILean.Trust.labelTailClaims`). A program that shows a label
+must show all of it.
+
 ## Establish a Label Yourself
 %%%
 tag := "proofs-establish"
@@ -382,6 +390,14 @@ A label is established only by the audit that you run from a PILean and a Lean t
 yourself ({name}`PILean.Trust.auditMain`):
 
 1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
+   Use the newest released PILean whose audit can read the records of the project. Do not take
+   the revision from the project: then the author selects your audit, and the author can select an
+   old audit with known faults. The first line of the output gives the layout of the records that
+   the audit reads ("it reads figure records of layout N"). When a module of the project has
+   records of a different layout, the audit refuses to run and gives the module and the layouts.
+   An audit whose first line gives no layout is older than layout 2. Such an audit has known
+   faults: it can print `ok` for a figure whose theorem the kernel did not check. An audit by such
+   a PILean establishes nothing.
    `pilean-audit --identity` prints the identity of its sources and of its Lean. Lake builds the
    program again when one of its source files changes. The program stops when the source files in
    its checkout do not have its identity.
@@ -392,15 +408,28 @@ yourself ({name}`PILean.Trust.auditMain`):
    and those of each package that it requires except PILean. The sandbox does not make the
    `.olean` files safe: the author's code writes them, so it can write a crafted file. Do not keep
    the project in `~/Documents`, `~/Desktop`, `~/Downloads` or another private folder. The audit
-   does not read these folders. Move or clone the project to a different folder.
+   does not read these folders. Move or clone the project to a different folder. Build in a new
+   clone, or delete the build folders first (`.lake/build` of the project and of each package). A
+   build folder keeps the `.olean` files of earlier builds, also the files that a different version
+   of Lean wrote. The audit stops when it finds such a file, and it names the file. A run names
+   only the first such file. Thus, for an old tree, delete all the build folders, or use a new
+   clone. Then build the project again, and run the audit again.
 3. Run the audit from your PILean, not from the project: `~/PILean/.lake/build/bin/pilean-audit
-   --project PROJECT --manifest PROJECT/figures/manifest.json > audit.txt`. Add `--lib DIR` for the
-   `.olean` folder of a package that the project names by a path. Do not run `lake exe pilean-audit`
+   --project PROJECT --manifest PROJECT/figures/manifest.json > audit.txt`. `--project` reads the
+   build folder of the project and of each package in `PROJECT/.lake/packages`. For a package in a
+   folder below its repository, it finds the folder in the project's `lake-manifest.json`, which
+   it reads as data. It ignores a regular file in `PROJECT/.lake/packages`, such as `.DS_Store`.
+   Add `--lib DIR` for the
+   `.olean` folder of a package that the project names by a path: `--project` does not look
+   outside the project's folder. Add `--module M` for each module that has figures when two
+   folders have a module with the same name, for example two programs that each have a module
+   `Main`. The audit refuses a run that imports such a module. Do not run `lake exe pilean-audit`
    in the project: that builds the project's copy of PILean, and the audit then says that it
    establishes nothing. Read the output with line wrapping off, for example with `less -S
    audit.txt`, or with a script that reads it line by line. A terminal wraps a long line, and the
    part after the wrap is not a line. Read the exit code in the last line (`exit=`). A pipe into a
-   pager does not show the exit code of the program.
+   pager does not show the exit code of the program. To stop a run, push Ctrl-C. The audit then
+   stops its second process, prints one refusal that names the signal, and gives the exit code 2.
 4. Start the program that you built directly, from a clean shell. Do not start it through Lake,
    elan, a script or a command of the project. Such a wrapper runs the author's code before the
    audit starts. It can load code into the first process of the audit, for example with the
@@ -420,7 +449,12 @@ yourself ({name}`PILean.Trust.auditMain`):
    PILean's library: the project's copy of PILean. The audit uses its own PILean. The line
    `confined:` tells how the audit reads the files. A line `ok: "DECL" standing` names a figure
    whose standing the audit established. It shows each theorem's statement as the audit prints
-   it, its axioms, and what the audit does not check. A line `not listed:` names a figure that the
+   it, its axioms, and what the audit does not check. The lines `statement:` and `axioms:` give
+   the full name of the theorem. For a private theorem, that name starts with `_private.`, the
+   module and `0`. The line `figure:` gives the name without this prefix, as the records do. A
+   line `not classified:` names a figure that the audit cannot classify, for example a figure with
+   two linked theorems that have the same name in the records. A line `not listed:` names a figure
+   that the
    manifest does not list. A line `not audited:` names the modules that the audit did not import,
    because you named other modules with `--module`. The last line, `summary:`, counts the lines of
    each kind and gives the exit code. If the exit code is 2, if the summary says `self-check=yes`,
@@ -465,7 +499,15 @@ print a false result, also a false `ok`. It cannot print the lines that only the
 prints, such as `reads:`. The first process reads all of the output of the second process before
 it prints a line of it. It prints the lines only when each line follows the grammar and is not
 longer than 4 MiB, and the last line is a summary that counts them. Otherwise it prints one
-refusal and no line of the second process. A process that no crafted file controls cannot print a
+refusal and no line of the second process. The second process does not continue without the first
+process. When a signal tells the first process to stop (Ctrl-C, `SIGTERM`, `SIGHUP`, `SIGQUIT`),
+the first process stops the second process and its process group, and prints a refusal. When the
+first process stops in a different way, for example on `SIGKILL`, the second process finds that its
+standard input is closed, and it stops immediately. The second process also stops 5 seconds after
+the bound `--wall`. These limits stay: the second process starts this check after its probes, and a
+crafted file that takes control of the second process can stop the check. That process stays in the
+sandbox ({name}`PILean.Trust.confinedWatch`, {name}`PILean.Trust.watchSignals`). A process that no
+crafted file controls cannot print a
 false line, because each text of the project is in a quoted field of a line
 ({name}`PILean.Trust.AuditLine`, {name}`PILean.Trust.Untrusted`, {name}`PILean.Trust.childVerdict`).
 On other systems the audit refuses to run, unless you add `--unconfined`. Then the audit has no
@@ -474,16 +516,28 @@ sandbox, and it says so on each run ({name}`PILean.Trust.confinementProfile`,
 
 The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
 its own build. It runs none of the project's code: no initializer, no extension, no macro and no
-delaborator of the project. It classifies each figure again. Then it sends everything that the
-standing rests on to the kernel again, also the lemmas of other packages, and collects the axioms
-again. A library that the author chose to trust is taken as given only when you add `--trust
+delaborator of the project. It classifies each figure again. The classification gives the
+declarations of the theorems by their full names ({name}`PILean.Trust.figureStandingDecls`). The
+audit sends these declarations, and everything that the standing rests on, to the kernel again,
+also the lemmas of other packages, and collects the axioms again. It prints the statements of
+these declarations. Thus the declaration that got the label, the declaration that the kernel
+checked and the declaration whose statement you read are the same declaration. A record gives a
+theorem by a name without the prefix of a private name. Thus two different theorems can have the
+same name in a record. PILean refuses a figure that has links to two such theorems: the table of
+figures fails, and the audit does not classify the figure
+({name}`PILean.Trust.sameRecordedName?`). Lean also writes some different names with the same
+characters. PILean refuses two figures whose names are written with the same characters: the table
+of figures fails, and the audit refuses to run ({name}`PILean.Trust.figuresAlike?`). The audit
+prints a line `established:` only together with a line `statement:` for each theorem. A library that
+the author chose to trust is taken as given
+only when you add `--trust
 Mathlib=mathlib`. The audit does not give you this flag filled in. The package name comes from the
 author's files, and the package can be the author's own code. Make sure where its files come from
 before you trust it. The audit also shows each axiom that a theorem gets through a trusted library.
 
 The instance that draws the figure must be the same where the link is made and where the table of
 figures is made (`figures%`, `site_figures%`). A scoped, local or other instance at the table makes
-the table fail ({name}`PILean.Trust.figureStandingTrust`).
+the table fail ({name}`PILean.Trust.figureStandingDecls`).
 
 ## Examples
 

@@ -10,7 +10,8 @@ import Lake
 The library `PILean` (`import PILean` reaches `Init` and `Std` only; `PILean.Trust.Attr`, which
 imports `Lean`, is imported separately), the gallery generator `pilean-gallery` (writes
 `examples/*.svg`), the tool `pilean-info` (shows the source information of an image), the build
-tools `pilean-build`, `pilean-verify` and `pilean-audit`, and the test driver `lake test` runs.
+tools `pilean-build`, `pilean-verify` and `pilean-audit`, and the test driver `lake test` runs,
+with the small programs that it starts (`pilean-probe`, `pilean-audit-emit`).
 -/
 
 open Lake DSL
@@ -91,6 +92,11 @@ its files (`PILean.Trust.Audit`). -/
 lean_exe «pilean-audit» where
   root := `PILeanTest.Audit
 
+/-- Prints lines through the audit's emitter; the test driver runs it to check the bounds of the
+audit's output at their exact values (`PILeanTest.AuditEmit`). -/
+lean_exe «pilean-audit-emit» where
+  root := `PILeanTest.AuditEmit
+
 /-- Decodes one file with a reader's default limits; the test driver runs it under CPU and memory
 limits on hostile inputs. -/
 lean_exe «pilean-probe» where
@@ -107,5 +113,5 @@ first too. -/
 @[test_driver]
 lean_exe «pilean-test» where
   root := `PILeanTest.Main
-  needs := #[«pilean-probe», «pilean-info», «pilean-verify», «pilean-audit»,
+  needs := #[«pilean-probe», «pilean-info», «pilean-verify», «pilean-audit», «pilean-audit-emit»,
     `+PILeanTest.TrustSkipKernel:olean, `+PILeanTest.Build:olean, `+PILeanTest.Audit:olean]
