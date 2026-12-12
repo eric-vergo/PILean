@@ -103,6 +103,20 @@ import PILean.Trust.Build
 import PILean.Trust.Files
 import PILean.Trust.Verify
 import PILean.Version
+import PILean.Picture
+import PILean.Picture.Basic
+import PILean.Picture.Boolean
+import PILean.Picture.Build
+import PILean.Picture.Faithful
+import PILean.Picture.Geometry
+import PILean.Picture.Length
+import PILean.Picture.Marks
+import PILean.Picture.Meet
+import PILean.Picture.Name
+import PILean.Picture.Page
+import PILean.Picture.Resolve
+import PILean.Picture.Scalar
+import PILean.Picture.Style
 
 /-!
 # PILean

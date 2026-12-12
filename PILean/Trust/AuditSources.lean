@@ -75,6 +75,20 @@ import PILean.Pdf.Figures
 import PILean.Pdf.Object
 import PILean.Pdf.Read
 import PILean.Pdf.Write
+import PILean.Picture
+import PILean.Picture.Basic
+import PILean.Picture.Boolean
+import PILean.Picture.Build
+import PILean.Picture.Faithful
+import PILean.Picture.Geometry
+import PILean.Picture.Length
+import PILean.Picture.Marks
+import PILean.Picture.Meet
+import PILean.Picture.Name
+import PILean.Picture.Page
+import PILean.Picture.Resolve
+import PILean.Picture.Scalar
+import PILean.Picture.Style
 import PILean.Plane
 import PILean.Plane.Basic
 import PILean.Plane.Check
@@ -251,6 +265,20 @@ def auditSources : Array (String × String) := #[
   ("PILean/Pdf/Object.lean", include_str "../../PILean/Pdf/Object.lean"),
   ("PILean/Pdf/Read.lean", include_str "../../PILean/Pdf/Read.lean"),
   ("PILean/Pdf/Write.lean", include_str "../../PILean/Pdf/Write.lean"),
+  ("PILean/Picture.lean", include_str "../../PILean/Picture.lean"),
+  ("PILean/Picture/Basic.lean", include_str "../../PILean/Picture/Basic.lean"),
+  ("PILean/Picture/Boolean.lean", include_str "../../PILean/Picture/Boolean.lean"),
+  ("PILean/Picture/Build.lean", include_str "../../PILean/Picture/Build.lean"),
+  ("PILean/Picture/Faithful.lean", include_str "../../PILean/Picture/Faithful.lean"),
+  ("PILean/Picture/Geometry.lean", include_str "../../PILean/Picture/Geometry.lean"),
+  ("PILean/Picture/Length.lean", include_str "../../PILean/Picture/Length.lean"),
+  ("PILean/Picture/Marks.lean", include_str "../../PILean/Picture/Marks.lean"),
+  ("PILean/Picture/Meet.lean", include_str "../../PILean/Picture/Meet.lean"),
+  ("PILean/Picture/Name.lean", include_str "../../PILean/Picture/Name.lean"),
+  ("PILean/Picture/Page.lean", include_str "../../PILean/Picture/Page.lean"),
+  ("PILean/Picture/Resolve.lean", include_str "../../PILean/Picture/Resolve.lean"),
+  ("PILean/Picture/Scalar.lean", include_str "../../PILean/Picture/Scalar.lean"),
+  ("PILean/Picture/Style.lean", include_str "../../PILean/Picture/Style.lean"),
   ("PILean/Plane.lean", include_str "../../PILean/Plane.lean"),
   ("PILean/Plane/Basic.lean", include_str "../../PILean/Plane/Basic.lean"),
   ("PILean/Plane/Check.lean", include_str "../../PILean/Plane/Check.lean"),

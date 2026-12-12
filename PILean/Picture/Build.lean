@@ -1,0 +1,446 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Picture.Basic
+
+/-!
+# Builders and modifiers of the elements of a picture
+
+Every builder (`node`, `dot`, `segment`, `circle`, `arrow`, `scope`, …) gives an `Elem K`, so a
+list of them is a `List (Elem K)` without a coercion. Every modifier is a function on `Elem K`,
+used with `|>.`:
+
+```
+[ node "P" "$P$",
+  node "A" "$A$" |>.rightOf "P" 2,
+  arrow "P" "A" |>.label "$f$" |>.dashed ]
+```
+
+A modifier that does not apply to an element (a bend of a node) gives the element marked
+`Leaf.misused`, which `Picture.plan` reports as a problem. A small picture that is used again is
+a Lean function that gives an element. A repetition is `List.map`.
+
+## Main definitions
+
+* Builders: `draw`, `fill`, `segment`, `polyline`, `polygon`, `circle`, `ellipse`, `rect`, `disk`,
+  `edge`, `arrow`, `loop`, `brace`, `grid`, `node`, `dot`, `state`, `coord`, `fit`, `raster`,
+  `rightAngle`, `angleMark`, `cornerMark`, `scope`.
+* Styles: `Elem.style`, `use`, `stroke`, `accent`, `faint`, `paint`, `tint`, `hatch`, `shade`,
+  `dashed`, `dotted`, `dash`, `width`, `thick`, `thin`, `double`, `halo`, `rounded`, `cap`, `join`,
+  `opacity`, `fillOpacity`, `shadow`, `tips`, `shorten`, `trim`, `decorate`, `onLayer`, `evenOdd`.
+* Nodes: `Elem.shape`, `pos`, `rightOf`, `leftOf`, `aboveOf`, `belowOf`, `beside`, `label`, `pin`,
+  `initial`, `accepting`, `innerSep`, `minSize`, `textWidth`, `part`.
+* Paths: `Elem.label`, `mirror`, `bend`.
+* Scopes: `Elem.named`, `xform`, `shift`, `rotate`, `scale`, `scaleXY`, `reflect`, `matrix`,
+  `placedAt`, `restyle`, `clip`, `clipOut`, `groupOpacity`, `illustration`.
+-/
+
+namespace PILean.Picture
+
+/-! ### Builders -/
+
+section Builders
+
+variable {K : Type}
+
+/-- The path `p`, stroked. -/
+def draw (p : Path (Coord K)) : Elem K := .leaf (.path "" p)
+
+/-- The region of the path `p`, filled with the ink `i` and not stroked. -/
+def fill (p : Path (Coord K)) (i : Ink := .accent 0) : Elem K :=
+  .leaf (.path "" p { fill := some (.flat i), width := some 0 })
+
+/-- The segment from `a` to `b`. -/
+def segment (a b : Coord K) : Elem K := draw (.segment a b)
+
+/-- The open polyline through the coordinates. -/
+def polyline (cs : List (Coord K)) : Elem K := draw (.polyline cs)
+
+/-- The closed polygon with these vertices. -/
+def polygon (cs : List (Coord K)) : Elem K := draw (.polygon cs)
+
+/-- The circle about `center` through `through`. -/
+def circle (center through : Coord K) : Elem K := draw (.circle center through)
+
+/-- The ellipse about `center` with the conjugate radii to `a` and to `b`. -/
+def ellipse (center a b : Coord K) : Elem K := draw (.ellipse center a b)
+
+/-- The rectangle with the opposite corners `a` and `b`. -/
+def rect (a b : Coord K) : Elem K := draw (.rect a b)
+
+/-- The circle about the world point `center` with the radius `r`. -/
+def disk [Scalar K] (center : K × K) (r : K) : Elem K := draw (.disk center r)
+
+/-- A line from `a` to `b`, cut at the border of each end that is a node. -/
+def edge (a b : Coord K) : Elem K := draw (.segment (a.clipToward b) (b.clipToward a))
+
+/-- An edge with an arrow tip at `b`. -/
+def arrow (a b : Coord K) (tip : Tip := {}) : Elem K :=
+  .leaf (.path "" (.segment (a.clipToward b) (b.clipToward a)) { tips := some { head := [tip] } })
+
+/-- The turn of the direction of a side; a quarter turn up for `center` and `auto`. -/
+def Side.turn : Side → Turn
+  | .right => 0 | .aboveRight => 1 / 8 | .above => 1 / 4 | .aboveLeft => 3 / 8
+  | .left => 1 / 2 | .belowLeft => 5 / 8 | .below => 3 / 4 | .belowRight => 7 / 8
+  | .center | .auto => 1 / 4
+
+/-- A loop at the node `n`, on the side `side`: a cubic curve from its border to its border, with
+an arrow tip at its end. -/
+def loop (n : String) (side : Side := .above) (tip : Tip := {}) : Elem K :=
+  let (dx, dy) := (if side = .center ∨ side = .auto then Side.above else side).dir
+  let t := side.turn
+  let a : Coord K := .anchor n (.angle (t - 1 / 24))
+  let b : Coord K := .anchor n (.angle (t + 1 / 24))
+  .leaf (.path ""
+    (.segs [.move a, .cubic (.shift a (24 * dx + 12 * dy, 24 * dy - 12 * dx))
+      (.shift b (24 * dx - 12 * dy, 24 * dy + 12 * dx)) b])
+    { tips := some { head := [tip] } })
+
+/-- A brace from `a` to `b`, on the left of that direction. -/
+def brace (a b : Coord K) : Elem K :=
+  .leaf (.path "" (.segment a b) { decoration := some { kind := .brace, amplitude := 5 } })
+
+/-- A node with the name `name` and the text `text` (LaTeX), at the origin until it is placed
+(`Elem.pos`, `Elem.rightOf`, …). -/
+def node [Scalar K] (name : String) (text : String) : Elem K :=
+  .leaf (.node name (.pt origin) text)
+
+/-- A marker at `p`. -/
+def dot (p : Coord K) : Elem K := .leaf (.node "" p "" .center { shape := some .dot })
+
+/-- A state of an automaton: a node with a circle around it. -/
+def state [Scalar K] (name : String) (text : String) : Elem K :=
+  .leaf (.node name (.pt origin) text .center { shape := some .circle })
+
+/-- The named coordinate `name` at `c`. -/
+def coord (name : String) (c : Coord K) : Elem K := .leaf (.coord name c)
+
+/-- A frame named `name` around the named nodes and coordinates, with `sep` points of room. -/
+def fit (name : String) (around : List String) (sep : Rat := 4) : Elem K :=
+  .leaf (.fit name around sep)
+
+/-- A raster image between the corners `lo` and `hi`. -/
+def raster (lo hi : Coord K) (image : Pixels) : Elem K := .leaf (.raster "" lo hi image)
+
+/-- A mark of a right angle at `v` between the rays to `a` and to `b`. The picture has a problem
+when the exact coordinates do not make a right angle. -/
+def rightAngle (a v b : Coord K) : Elem K := .leaf (.annot "" (.rightAngle a v b))
+
+/-- A mark of the angle at `v` from the ray to `a` to the ray to `b`. -/
+def angleMark (a v b : Coord K) (arcs : Nat := 1) : Elem K :=
+  .leaf (.annot "" (.angle a v b arcs))
+
+/-- The corner mark of a pullback at the node `at_`, open toward `toward`. -/
+def cornerMark (at_ toward : Coord K) : Elem K := .leaf (.annot "" (.corner at_ toward))
+
+/-- A scope with the elements `body`. -/
+def scope (body : List (Elem K)) : Elem K := .scope {} body
+
+/-- The lines of a grid from `lo` to `hi`, `count.1` steps wide and `count.2` steps high, as a
+scope of segments. -/
+def grid [Scalar K] (lo hi : Rat × Rat) (count : Nat × Nat) : Elem K :=
+  let pt (x y : Rat) : Coord K := .pt (Scalar.ofRat x, Scalar.ofRat y)
+  let xs := (List.range (count.1 + 1)).map fun (i : Nat) =>
+    let x : Rat := lo.1 + (hi.1 - lo.1) * (i : Rat) / ((max count.1 1 : Nat) : Rat)
+    segment (pt x lo.2) (pt x hi.2)
+  let ys := (List.range (count.2 + 1)).map fun (j : Nat) =>
+    let y : Rat := lo.2 + (hi.2 - lo.2) * (j : Rat) / ((max count.2 1 : Nat) : Rat)
+    segment (pt lo.1 y) (pt hi.1 y)
+  .scope {} (xs ++ ys)
+
+end Builders
+
+/-! ### Modifiers -/
+
+namespace Elem
+
+variable {K : Type}
+
+/-- The element with its style changed by `f`: the style of a leaf, or of a scope. -/
+def mapStyle (f : StyleDelta → StyleDelta) : Elem K → Elem K
+  | .leaf l => .leaf (go l)
+  | .scope s body => .scope { s with style := f s.style } body
+where
+  /-- The leaf with its style changed. -/
+  go : Leaf K → Leaf K
+    | .path n p st ls => .path n p (f st) ls
+    | .node n pos t a st ls ps => .node n pos t a (f st) ls ps
+    | .fit n around sep st => .fit n around sep (f st)
+    | .annot n a st => .annot n a (f st)
+    | .misused m l => .misused m (go l)
+    | l => .misused "a style" l
+
+/-- The element with the change of style `d` on top of its own. -/
+def style (e : Elem K) (d : StyleDelta) : Elem K := e.mapStyle d.over
+
+/-- The element with the named style `n` applied. -/
+def use (e : Elem K) (n : String) : Elem K := e.mapStyle fun s => { s with use := s.use ++ [n] }
+
+/-- The element with the name `n`. -/
+def named (e : Elem K) (n : String) : Elem K :=
+  match e with
+  | .leaf (.path _ p st ls) => .leaf (.path n p st ls)
+  | .leaf (.node _ pos t a st ls ps) => .leaf (.node n pos t a st ls ps)
+  | .leaf (.coord _ c) => .leaf (.coord n c)
+  | .leaf (.fit _ around sep st) => .leaf (.fit n around sep st)
+  | .leaf (.annot _ a st) => .leaf (.annot n a st)
+  | .leaf (.raster _ lo hi image) => .leaf (.raster n lo hi image)
+  | .leaf l => .leaf (.misused "a name" l)
+  | .scope s body => .scope { s with name := n } body
+
+/-- The element stroked in the ink `i`. -/
+def stroke (e : Elem K) (i : Ink) : Elem K := e.style { stroke := some i }
+
+/-- The element in accent `k`. -/
+def accent (e : Elem K) (k : Nat) : Elem K := e.stroke (.accent k)
+
+/-- The element in the faint ink. -/
+def faint (e : Elem K) : Elem K := e.stroke .faint
+
+/-- The element filled with the paint `p`. -/
+def paint (e : Elem K) (p : Paint) : Elem K := e.style { fill := some p }
+
+/-- The element tinted with the ink `i`. -/
+def tint (e : Elem K) (i : Ink := .accent 0) : Elem K := e.paint (.flat i)
+
+/-- The element hatched at the turn `angle`, the lines `sep` points apart. -/
+def hatch (e : Elem K) (angle : Turn := 1 / 8) (sep : Rat := 5) (i : Ink := .ink) : Elem K :=
+  e.paint (.hatch i angle sep)
+
+/-- The element filled with the pattern `p` in the ink `i`. -/
+def pattern (e : Elem K) (p : Pattern) (i : Ink := .ink) : Elem K := e.paint (.pattern p i)
+
+/-- The element filled with the shading `s`. -/
+def shade (e : Elem K) (s : Shading) : Elem K := e.paint (.shade s)
+
+/-- The element with a dashed line. -/
+def dashed (e : Elem K) : Elem K := e.style { dash := some (.dashed) }
+
+/-- The element with a dotted line. -/
+def dotted (e : Elem K) : Elem K := e.style { dash := some (.dotted) }
+
+/-- The element with the dash pattern `d`. -/
+def dash (e : Elem K) (d : Dash) : Elem K := e.style { dash := some d }
+
+/-- The element with a line of the width `w` points. -/
+def width (e : Elem K) (w : Rat) : Elem K := e.style { width := some w }
+
+/-- The element with the named style `thick` of the theme. -/
+def thick (e : Elem K) : Elem K := e.use "thick"
+
+/-- The element with the named style `thin` of the theme. -/
+def thin (e : Elem K) : Elem K := e.use "thin"
+
+/-- The element with a double line. -/
+def double (e : Elem K) (gap : Rat := 2) : Elem K := e.style { double := some gap }
+
+/-- The element with a line of the page's color under its line, so that it crosses over the lines
+below it. -/
+def halo (e : Elem K) (w : Rat := 4) : Elem K := e.style { halo := some w }
+
+/-- The element with rounded corners of the radius `r` points. -/
+def rounded (e : Elem K) (r : Rat := 3) : Elem K := e.style { rounded := some r }
+
+/-- The element with the line ends `c`. -/
+def cap (e : Elem K) (c : LineCap) : Elem K := e.style { cap := some c }
+
+/-- The element with the line corners `j`, and the miter limit `limit` when it is given. -/
+def join (e : Elem K) (j : LineJoin) (limit : Option Rat := none) : Elem K :=
+  e.style { join := some j, miterLimit := limit }
+
+/-- The element with the opacity `o` of its line and its fill. -/
+def opacity (e : Elem K) (o : Rat) : Elem K := e.style { opacity := some o }
+
+/-- The element with the opacity `o` of its fill alone. -/
+def fillOpacity (e : Elem K) (o : Rat) : Elem K := e.style { fillOpacity := some o }
+
+/-- The element with a shadow. -/
+def shadow (e : Elem K) (s : Shadow := {}) : Elem K := e.style { shadow := some s }
+
+/-- The element with the tips `t`. -/
+def tips (e : Elem K) (t : Tips) : Elem K := e.style { tips := some t }
+
+/-- The path with the lengths `start` and `end_` cut from its ends. -/
+def shorten (e : Elem K) (start end_ : Rat) : Elem K := e.style { shorten := some (start, end_) }
+
+/-- The path drawn from the fraction `from_` to the fraction `to` of its length. -/
+def trim (e : Elem K) (from_ to : Rat) : Elem K := e.style { trim := some (from_, to) }
+
+/-- The path with the decoration `d`. -/
+def decorate (e : Elem K) (d : Decoration) : Elem K := e.style { decoration := some d }
+
+/-- The element on the layer `l`. -/
+def onLayer (e : Elem K) (l : Layer) : Elem K := e.style { layer := some l }
+
+/-- The element filled by the even-odd rule. -/
+def evenOdd (e : Elem K) : Elem K := e.style { fillRule := some .evenOdd }
+
+/-- The node with the outline `s`. -/
+def shape (e : Elem K) (s : NodeShape) : Elem K := e.style { shape := some s }
+
+/-- The node with `sep` points of room between its text and its outline. -/
+def innerSep (e : Elem K) (sep : Rat) : Elem K := e.style { innerSep := some sep }
+
+/-- The node with the least width `w` and the least height `h`. -/
+def minSize (e : Elem K) (w h : Rat) : Elem K := e.style { minSize := some (w, h) }
+
+/-- The node with its text broken into lines of the width `w`. -/
+def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
+  e.style { textWidth := some w, textAlign := some align }
+
+/-- The element with the text `text` attached: on a path at the fraction `pos` of its length, on
+its left (`side`); beside a node. -/
+def label (e : Elem K) (text : String) (side : Side := .auto) (pos : Rat := 1 / 2)
+    (sloped : Bool := false) : Elem K :=
+  match e with
+  | .leaf (.path n p st ls) =>
+    .leaf (.path n p st
+      (ls ++ [{ text, pos, sloped, side := if side = .auto then .left else side }]))
+  | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st (ls ++ [{ text, side }]) ps)
+  | .leaf l => .leaf (.misused "a label" l)
+  | e => e
+
+/-- The node with the text `text` at the distance `length` points on the side `side`, and a line
+to the node. -/
+def pin (e : Elem K) (text : String) (side : Side := .above) (length : Rat := 18)
+    (arrow : Bool := false) : Elem K :=
+  match e with
+  | .leaf (.node n c t a st ls ps) =>
+    .leaf (.node n c t a st (ls ++ [{ text, side, pin := some length, arrow }]) ps)
+  | .leaf l => .leaf (.misused "a pin" l)
+  | e => e
+
+/-- The side on the other side of a path. -/
+def flipSide : Side → Side
+  | .left => .right | .right => .left | .above => .below | .below => .above | s => s
+
+/-- The path with its labels and its decoration on the other side. -/
+def mirror : Elem K → Elem K
+  | .leaf (.path n p st ls) =>
+    let deco := st.decoration.map fun d => { d with mirror := !d.mirror }
+    .leaf (.path n p { st with decoration := deco }
+      (ls.map fun l => { l with side := flipSide l.side }))
+  | .leaf l => .leaf (.misused "mirror" l)
+  | e => e
+
+/-- The edge curved to the left by the fraction `t` of its length (to the right for a negative
+fraction). -/
+def bend (e : Elem K) (t : Rat := 1 / 5) : Elem K :=
+  match e with
+  | .leaf (.path n (.segs [.move a, .line b] rule) st ls) =>
+    .leaf (.path n (.segs [.move a, .bend b t] rule) st ls)
+  | .leaf l => .leaf (.misused "bend" l)
+  | e => e
+
+/-- The node with the anchor `a` of its box at `c`. -/
+def pos (e : Elem K) (c : Coord K) (a : Anchor := .center) : Elem K :=
+  match e with
+  | .leaf (.node n _ t _ st ls ps) => .leaf (.node n c t a st ls ps)
+  | .leaf l => .leaf (.misused "a position" l)
+  | e => e
+
+/-- The node with the change of style `d` for the part `part` of its text. -/
+def part (e : Elem K) (part : String) (d : StyleDelta) : Elem K :=
+  match e with
+  | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st ls (ps ++ [(part, d)]))
+  | .leaf l => .leaf (.misused "a part" l)
+  | e => e
+
+section Placement
+
+variable [Scalar K]
+
+/-- The node with its center `by_` world units to the right of the center of the node `of`. -/
+def rightOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
+  e.pos (.move (.anchor of) (by_, Scalar.ofRat 0))
+
+/-- The node with its center `by_` world units to the left of the center of the node `of`. -/
+def leftOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
+  e.pos (.move (.anchor of) (-by_, Scalar.ofRat 0))
+
+/-- The node with its center `by_` world units above the center of the node `of`. -/
+def aboveOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
+  e.pos (.move (.anchor of) (Scalar.ofRat 0, by_))
+
+/-- The node with its center `by_` world units below the center of the node `of`. -/
+def belowOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
+  e.pos (.move (.anchor of) (Scalar.ofRat 0, -by_))
+
+end Placement
+
+/-- The node beside the node `of`, their borders `gap` points apart, whatever the scale of the
+picture. -/
+def beside (e : Elem K) (of : String) (side : Side := .right) (gap : Rat := 12) : Elem K :=
+  let (dx, dy) := side.dir
+  let (to, own) := side.anchors
+  e.pos (.shift (.anchor of to) (gap * dx, gap * dy)) own
+
+/-- The state marked as the start: a short arrow into it from the left. -/
+def initial (e : Elem K) (text : String := "") : Elem K :=
+  e.pin text .left 18 true
+
+/-- The state marked as accepting: a double outline. -/
+def accepting (e : Elem K) : Elem K := e.double
+
+/-- The element inside a scope with the transformation `x`; a scope takes `x` after its own. -/
+def xform (e : Elem K) (x : Xform K) : Elem K :=
+  match e with
+  | .scope s body => .scope { s with xform := x.comp s.xform } body
+  | e => .scope { xform := x } [e]
+
+/-- The element moved by the world vector `v`. -/
+def shift (e : Elem K) (v : K × K) : Elem K := e.xform ⟨[.shift v]⟩
+
+/-- The element turned by `t` about `about`. -/
+def rotate [Scalar K] (e : Elem K) (t : Turn) (about : K × K := origin) : Elem K :=
+  e.xform ⟨[.rotate t about]⟩
+
+/-- The element scaled by `k` about the origin. -/
+def scale (e : Elem K) (k : K) : Elem K := e.xform ⟨[.scale k k]⟩
+
+/-- The element scaled by `sx` and `sy` about the origin. -/
+def scaleXY (e : Elem K) (sx sy : K) : Elem K := e.xform ⟨[.scale sx sy]⟩
+
+/-- The element reflected in the line through `a` and `b`. -/
+def reflect (e : Elem K) (a b : K × K) : Elem K := e.xform ⟨[.reflect a b]⟩
+
+/-- The element under the linear map with the matrix `(a c; b d)`. -/
+def matrix (e : Elem K) (a b c d : K) : Elem K := e.xform ⟨[.matrix a b c d]⟩
+
+/-- The element in a scope whose origin is at the coordinate `c`. -/
+def placedAt (e : Elem K) (c : Coord K) : Elem K := e.xform ⟨[.origin c]⟩
+
+/-- The element in a scope where the named style `n` is changed by `d`. -/
+def restyle (e : Elem K) (n : String) (d : StyleDelta) : Elem K :=
+  match e with
+  | .scope s body => .scope { s with styles := (n, d) :: s.styles } body
+  | e => .scope { styles := [(n, d)] } [e]
+
+/-- The element clipped to the path `p`. -/
+def clip (e : Elem K) (p : Path (Coord K)) : Elem K :=
+  match e with
+  | .scope s body => .scope { s with clip := some p, clipInverse := false } body
+  | e => .scope { clip := some p } [e]
+
+/-- The element clipped to the outside of the path `p`. -/
+def clipOut (e : Elem K) (p : Path (Coord K)) : Elem K :=
+  match e with
+  | .scope s body => .scope { s with clip := some p, clipInverse := true } body
+  | e => .scope { clip := some p, clipInverse := true } [e]
+
+/-- The element drawn as one whole at the opacity `o`. -/
+def groupOpacity (e : Elem K) (o : Rat) : Elem K :=
+  match e with
+  | .scope s body => .scope { s with opacity := some o } body
+  | e => .scope { opacity := some o } [e]
+
+/-- The element declared an illustration, for the reason `why`. -/
+def illustration (e : Elem K) (why : String) : Elem K :=
+  match e with
+  | .scope s body => .scope { s with illustration := some why } body
+  | e => .scope { illustration := some why } [e]
+
+end Elem
+
+end PILean.Picture

@@ -1,0 +1,377 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Picture
+import PILean.Picture.Faithful
+import PILean.Picture.Boolean
+import PILeanTest.PictureSamples
+
+/-!
+# Checks of the picture core
+
+The checks of `PILean.Picture`: one for each problem that a picture can have and for each reason
+that a part can be floating, the exact geometry and its orders, the read-backs, random pictures,
+and hostile sizes.
+
+## Main definitions
+
+* `stub`: a measure for the checks, six points for each character.
+* `randomPicture`: a picture from a seed, with unique names and references to earlier elements.
+* `checks`: the checks, by name. `ioChecks`: the checks that take a time.
+-/
+
+namespace PILeanTest.PictureChecks
+
+open PILean PILean.Picture PILeanTest.PictureSamples
+
+/-- A measure for the checks: six points for each character. -/
+def stub : Measure := ⟨fun s _ _ => ⟨6 * s.length, 7, 2⟩, 3, 2, fun _ => 4⟩
+
+/-- Another measure, to check that what is exact does not depend on the measure. -/
+def stub' : Measure := ⟨fun s _ _ => ⟨11 * s.length + 1, 9, 3⟩, 5, 3, fun _ => 5⟩
+
+/-- The sample pictures by name. -/
+def samples : List (String × Picture Rat) :=
+  [("triangle", triangle), ("pullback", pullback), ("automaton", automaton),
+    ("parabola", parabola), ("rosette", rosette), ("lens", lens)]
+
+/-- The problems of the elements `es` as a picture over the rationals. -/
+def problemsOf (es : List (Elem Rat)) : List Problem := ({ elems := es } : Picture Rat).problems
+
+/-- The reasons of the floating parts of the elements `es` as a picture over `K`. -/
+def reasonsIn (K : Type) [Scalar K] (es : List (Elem K)) : List (List Reason) :=
+  (({ elems := es } : Picture K).inexact).map (·.2)
+
+/-- The reasons of the floating parts of the elements `es` as a picture over the rationals. -/
+def reasonsOf (es : List (Elem Rat)) : List (List Reason) := reasonsIn Rat es
+
+/-! ### Literal points
+
+`p(x, y)` is the light form of a world point where a coordinate is expected. A plain pair is not
+accepted there (Lean reads its numerals as natural numbers before it knows the field), and a
+floating number is not a number of an exact picture. -/
+
+example : Elem Rat := segment p(0, 0) p(1, 1 / 2)
+
+example : True := by
+  fail_if_success (have : Elem Rat := segment (0, 0) (1, 1 / 2))
+  trivial
+
+example : True := by
+  fail_if_success (have : Elem Rat := segment p((3 : Float), 0) p(1, 1))
+  trivial
+
+/-- The second coordinate of `p(1, 1 / 2)` in a picture over the rationals is one half: the
+division is of the field, not of the natural numbers. -/
+theorem literal_half : (p(1, 1 / 2) : Coord Rat) = .pt (1, 1 / 2) ∧ (1 / 2 : Rat) ≠ 0 := by
+  decide +kernel
+
+/-! ### Random pictures -/
+
+/-- The next state of a linear congruential generator. -/
+def next (s : Nat) : Nat := (s * 6364136223846793005 + 1442695040888963407) % 2 ^ 64
+
+/-- Elements number `i` and after of a random picture with `n` elements, from the state `s`:
+named nodes at grid points or beside an earlier node, arrows between earlier nodes, markers,
+segments, and scopes turned a quarter turn. Every reference is to an earlier element. -/
+def randomElems (n : Nat) : Nat → Nat → Nat → List (Elem Rat) → List (Elem Rat)
+  | 0, _, _, acc => acc.reverse
+  | fuel + 1, i, s, acc =>
+    let s1 := next s
+    let s2 := next s1
+    let a : Rat := ((s1 / 2 ^ 20 % 17 : Nat) : Rat)
+    let b : Rat := ((s2 / 2 ^ 20 % 13 : Nat) : Rat) / 2
+    let nodes := (i + 2) / 3
+    let ref := s!"n{(s2 / 2 ^ 30) % (max nodes 1)}"
+    let e : Elem Rat :=
+      if i % 3 == 0 then
+        if nodes == 0 || s1 / 2 ^ 40 % 2 == 0 then node s!"n{nodes}" "x" |>.pos p(a, b)
+        else node s!"n{nodes}" "xy" |>.rightOf ref (a + 1)
+      else match s1 / 2 ^ 40 % 5 with
+        | 0 => arrow ref p(a, b) |>.label "f"
+        | 1 => dot p(a, b) |>.label "p"
+        | 2 => segment p(a, b) ref |>.dashed
+        | 3 => scope [segment p(0, 0) p(a, b), dot ref] |>.rotate (1 / 4) |>.named s!"g{i}"
+        | _ => coord s!"c{i}" (.between ref p(a, b) (1 / 3))
+    randomElems n fuel (i + 1) s2 (e :: acc)
+
+/-- A random picture with `n` elements from the seed `seed`. -/
+def randomPicture (seed n : Nat) : Picture Rat := { elems := randomElems n n 0 (next seed) [] }
+
+/-- The number of marks that the elements draw: one for each path, node, fit, mark of geometry
+and raster, and one for each label; none for a named coordinate. -/
+def drawables : List (Elem Rat) → Nat
+  | [] => 0
+  | .leaf (.path _ _ _ ls) :: es => 1 + ls.length + drawables es
+  | .leaf (.node _ _ _ _ _ ls _) :: es => 1 + ls.length + drawables es
+  | .leaf (.coord ..) :: es => drawables es
+  | .leaf _ :: es => 1 + drawables es
+  | .scope _ body :: es => drawables body + drawables es
+
+/-- True if the list has no element twice. -/
+def distinct (xs : List String) : Bool :=
+  let sorted := xs.toArray.qsort (· < ·)
+  (List.range (sorted.size - 1)).all fun i => sorted[i]! != sorted[i + 1]!
+
+/-- The properties of the random picture of a seed: it has no problem; its ids are distinct; its
+marks have its ids, for two measures; it has as many marks as drawables; its floating parts do
+not depend on what comes after them. -/
+def randomOk (seed : Nat) : Bool :=
+  let pic := randomPicture seed 40
+  let more : Picture Rat :=
+    { elems := pic.elems ++ [raster p(0, 0) p(1, 1) ⟨1, 1, ⟨#[0, 0, 0, 255]⟩⟩,
+        dot p(1, 2) |>.illustration "a sketch"] }
+  pic.problems.isEmpty && distinct pic.ids &&
+    (pic.marks stub).map (·.id) == pic.ids && (pic.marks stub').map (·.id) == pic.ids &&
+    pic.ids.length == drawables pic.elems &&
+    more.inexact.take pic.inexact.length == pic.inexact &&
+    more.inexact.length == pic.inexact.length + 2 &&
+    (pic.marks stub).map (·.inexact) == (pic.marks stub').map (·.inexact)
+
+/-! ### Hostile sizes -/
+
+/-- A picture with `n` nodes in a row, each placed from the one before it, and a marker beside
+each. -/
+def longPicture (n : Nat) : Picture Rat :=
+  { elems := (List.range n).flatMap fun i =>
+      [ (if i == 0 then node "n0" "x" else node s!"n{i}" "x" |>.rightOf s!"n{i - 1}"),
+        dot s!"n{i}" ] }
+
+/-- A marker inside `n` scopes, each in the one before it. -/
+def deepPicture (n : Nat) : Picture Rat :=
+  { elems := [(List.range n).foldl (fun e _ => scope [e]) (dot p(0, 0))] }
+
+/-! ### The checks -/
+
+/-- The checks. -/
+def checks : Array (String × Bool) :=
+  let p : QPoint := (0, 0)
+  let q : QPoint := (4, 0)
+  let r : QPoint := (4, 3)
+  let unit : Path (Coord Rat) := Path.disk (0, 0) 1
+  let unit2 : Path (Coord (Exact.QSqrt 2)) := Path.disk (⟨0, 0⟩, ⟨0, 0⟩) ⟨1, 0⟩
+  let image : Pixels := ⟨1, 1, ⟨#[0, 0, 0, 255]⟩⟩
+  (samples.map fun (name, pic) =>
+    (s!"picture: {name} resolves without a problem or a floating part, and its marks have its ids",
+      pic.problems.isEmpty && pic.inexact.isEmpty && (pic.marks stub).map (·.id) == pic.ids &&
+        !pic.ids.isEmpty)).toArray ++
+  #[("picture problem: a name that no element has",
+      problemsOf [node "A" "A", arrow "A" "B"] == [.unknownName "#1" "B"]),
+    ("picture problem: a name that only a later element has",
+      problemsOf [arrow "A" "B", node "A" "A", node "B" "B"] ==
+        [.forwardReference "#0" "A", .forwardReference "#0" "B"]),
+    ("picture problem: a second element of one name, and the first keeps the name",
+      problemsOf [node "A" "A", node "A" "B" |>.pos p(1, 1)] == [.duplicateName "A"] &&
+        ({ elems := [node "A" "A", node "A" "B" |>.pos p(1, 1)] } : Picture Rat).plan.center? "A"
+          == some (.exact ⟨(0, 0), 0⟩)),
+    ("picture problem: a text that is not a name",
+      problemsOf [node "a.b" "x"] == [.badName "#0" "a.b"] &&
+        problemsOf [node "#x" "x"] == [.badName "#0" "#x"] &&
+        problemsOf [segment "" p(0, 0)] == [.badName "#0" ""]),
+    ("picture problem: a modifier that does not apply",
+      problemsOf [dot p |>.bend] == [.misused "#0" "bend"] &&
+        problemsOf [coord "c" p |>.dashed] == [.misused "c" "a style"]),
+    ("picture problem: a reference to an element of the wrong kind",
+      problemsOf [segment p q |>.named "s", dot "s"] ==
+        [.wrongKind "#1" "s" "a node or a coordinate"]),
+    ("picture problem: a false right-angle mark is refused, a true one is not",
+      problemsOf [rightAngle p q r] == [] &&
+        problemsOf [rightAngle q p r] == [.falseMark "#0" "a right angle"]),
+    ("picture problem: an intersection that does not exist",
+      problemsOf [draw (Path.disk (0, 0) 5) |>.named "a", draw (Path.disk (6, 0) 5) |>.named "b",
+          coord "X" (.meet "a" "b" 2)] == [.noMeet "X" "a" "b" 2 2]),
+    ("picture problem: parallel lines have no meeting point, and a line needs two points",
+      problemsOf [coord "X" (.lineMeet p q p(0, 1) p(4, 1))] ==
+          [.degenerate "X" "the lines are parallel"] &&
+        problemsOf [coord "X" (.foot r p p)] == [.degenerate "X" "a line needs two points"]),
+    ("picture problem: a named style that refers to itself",
+      ({ elems := [], styles := [("a", { use := ["b"] }), ("b", { use := ["a"] }),
+          ("c", { use := ["thick"] })] } : Picture Rat).problems ==
+        [.styleCycle "a", .styleCycle "b"]),
+    ("picture problem: a scope nested too deep is reported, and the picture is resolved",
+      (deepPicture (maxDepth + 5)).problems.length == 1 &&
+        (deepPicture maxDepth).problems.isEmpty && (deepPicture maxDepth).ids.length == 1),
+    ("picture reason: a square root that the rationals do not hold; the field ℚ(√2) holds it",
+      reasonsOf [draw unit |>.named "c", segment p(-1, -1) p(1, 1) |>.named "l",
+          dot (.meet "c" "l")] == [[.root]] &&
+        reasonsIn (Exact.QSqrt 2) [draw unit2 |>.named "c",
+          segment (.pt (⟨-1, 0⟩, ⟨-1, 0⟩)) (.pt (⟨1, 0⟩, ⟨1, 0⟩)) |>.named "l",
+          dot (.meet "c" "l")] == []),
+    ("picture reason: an eighth of a turn is not rational; the field ℚ(√2) holds it",
+      reasonsOf [dot p(1, 0) |>.rotate (deg 45)] == [[.turn]] &&
+        reasonsIn (Exact.QSqrt 2) [dot (.pt (⟨1, 0⟩, ⟨0, 0⟩)) |>.rotate (deg 45)] == [] &&
+        reasonsOf [dot (.polar p 1 (deg 30))] == [[.turn]] &&
+        reasonsOf [dot (.polar p 1 (deg 90))] == []),
+    ("picture reason: an intersection with a Bézier curve is floating",
+      reasonsOf [draw (Path.start p |>.quadTo q r) |>.named "c", segment p r |>.named "l",
+          dot (.meet "c" "l")] == [[.meet]]),
+    ("picture reason: a position by the length of a curve is floating; on a segment it is exact",
+      reasonsOf [draw (Path.start p |>.quadTo q r) |>.named "c", dot (.along "c" (1 / 2))] ==
+          [[.length]] &&
+        reasonsOf [segment p r |>.named "l", dot (.along "l" (1 / 2))] == [] &&
+        ({ elems := [segment p r |>.named "l", coord "M" (.along "l" (1 / 2))] }
+          : Picture Rat).plan.center? "M" == some (.exact ⟨(2, 3 / 2), 0⟩)),
+    ("picture reason: a raster, a declared illustration and floating numbers",
+      reasonsOf [raster p q image] == [[.raster]] &&
+        reasonsOf [dot p |>.illustration "a sketch"] == [[.declared "a sketch"]] &&
+        reasonsIn Float [dot (.pt (0, 0))] == [[.floating]]),
+    ("picture reason: an arc under a map that is not a similarity, and a foot between offsets",
+      reasonsOf [draw (Path.start q |>.arcTo p r) |>.scaleXY 2 1] == [[.frame]] &&
+        reasonsOf [draw (Path.start q |>.arcTo p r) |>.scale 2] == [] &&
+        reasonsOf [node "A" "A", dot (.foot (anchor "A" .north) p q)] == [[.mixed]]),
+    ("picture: an end of an arrow cut at the border of a node is not a floating part",
+      reasonsOf [node "A" "A", node "B" "B" |>.rightOf "A", arrow "A" "B"] == []),
+    ("picture: a name in a scope is under the scope's name, and is found from inside",
+      problemsOf [scope [node "A" "A", arrow "A" "A"] |>.named "s", dot "s.A"] == [] &&
+        problemsOf [scope [node "A" "A"] |>.named "s", dot "A"] == [.unknownName "#1" "A"]),
+    ("picture: a reference to an element in a turned scope gives the turned position",
+      ({ elems := [scope [coord "c" p(1, 0)] |>.rotate (1 / 4) |>.named "s",
+          coord "d" (.move "s.c" (1, 0))] } : Picture Rat).plan.center? "d" ==
+        some (.exact ⟨(1, 1), 0⟩)),
+    ("picture: a scope placed at a coordinate has its origin there",
+      ({ elems := [node "A" "A" |>.pos p(2, 3), scope [coord "c" p(1, 0)] |>.placedAt "A"
+          |>.named "s"] } : Picture Rat).plan.center? "s.c" == some (.exact ⟨(3, 3), 0⟩)),
+    ("picture: a circle under a map that is not a similarity is an exact ellipse",
+      (({ elems := [draw unit |>.scaleXY 2 1 |>.named "e"] } : Picture Rat).plan.marks.map
+        (·.shape)) == [.path (.segs [.ellipse (.exact ⟨(0, 0), 0⟩) (.exact ⟨(2, 0), 0⟩)
+          (.exact ⟨(0, 1), 0⟩)])]),
+    ("picture: a mirror image turns a bend the other way",
+      (({ elems := [draw (Path.start p |>.bendTo q (1 / 5)) |>.reflect (0, 0) (1, 0)] }
+        : Picture Rat).plan.marks.map (·.shape)) ==
+        [.path (.segs [.move (.exact ⟨(0, 0), 0⟩), .bend (.exact ⟨(4, 0), 0⟩) (-1 / 5)])]),
+    ("picture: a named style changed in a scope changes that scope's elements only",
+      ((rosette.resolve stub).mark? "w.outline").bind (·.style.stroke) == some (.accent 1) &&
+        ((rosette.resolve stub).mark? "e.outline").bind (·.style.stroke) == some (.accent 0)),
+    ("picture: the background layer is drawn first, and the drawing order is the marks",
+      ((rosette.drawOrder stub).map (·.id)).head? == some "#4" &&
+        (rosette.drawOrder stub).length == (rosette.marks stub).length),
+    ("picture: an anchor of a node is its center moved on the page by its box",
+      (pullback.resolve stub).anchor? "C" .north == some { world := (2, -1), page := (0, 15 / 2) } &&
+        (pullback.resolve stub).anchor? "C" .north ==
+          (pullback.plan.anchor? "C" .north).map (SPos.apply (pullback.plan.env stub))),
+    ("picture: the box of a node is its measured box, and of a polygon the box of its vertices",
+      (pullback.resolve stub).box? "C" ==
+          some ({ world := (2, -1), page := (-12, -15 / 2) },
+            { world := (2, -1), page := (12, 15 / 2) }) &&
+        (({ elems := [polygon [p, q, r] |>.named "t"] } : Picture Rat).resolve stub).box? "t" ==
+          some ({ world := (0, 0) }, { world := (4, 3) }) &&
+        (({ elems := [draw unit |>.named "c"] } : Picture Rat).resolve stub).box? "c" == none),
+    ("picture: the circle of a state holds the box of its text",
+      let b := nodeBox stub { shape := .circle, text := "abcd" }
+      let w : Rat := 15
+      let h : Rat := 15 / 2
+      b.halfWidth == b.halfHeight && b.halfWidth * b.halfWidth ≥ w * w + h * h),
+    ("picture: pictures are compared by value",
+      decide (pullback = pullback) && decide (pullback ≠ automaton)),
+    ("picture: an element is found and changed by its id, and a change of style keeps the ids",
+      (pullback.find? "C").map (·.name) == some "C" &&
+        (rosette.find? "w.outline").map (·.name) == some "outline" &&
+        (pullback.find? "#4").isSome && (pullback.find? "Z").isNone &&
+        (pullback.modify "C" (·.dashed)).ids == pullback.ids &&
+        (pullback.modify "C" (·.dashed)) != pullback &&
+        ((pullback.modify "C" (·.dashed)).find? "C") == (pullback.find? "C").map (·.dashed) &&
+        (pullback.replace "C" (node "D" "$D$")).ids.contains "D"),
+    ("picture: a named element keeps its id in a scope without a name",
+      ({ elems := [scope [node "A" "A"], scope [scope [dot "A" |>.named "d"]]] }
+        : Picture Rat).ids == ["A", "d"]),
+    ("picture geometry: the meeting points of two circles, the left one first",
+      circleCircle? ((0, 0) : QPoint) 25 (6, 0) 25 == some [(3, 4), (3, -4)] &&
+        circleCircle? ((6, 0) : QPoint) 25 (0, 0) 25 == some [(3, -4), (3, 4)] &&
+        circleCircle? ((0, 0) : QPoint) 1 (2, 0) 1 == some [(1, 0)] &&
+        circleCircle? ((0, 0) : QPoint) 1 (3, 0) 1 == some [] &&
+        circleCircle? ((0, 0) : QPoint) 1 (1, 0) 1 == none),
+    ("picture geometry: the meeting points of a line and a circle, in the direction of the line",
+      lineCircle? ((-10, 0) : QPoint) (10, 0) (0, 0) 25 == some [(-5, 0), (5, 0)] &&
+        lineCircle? ((10, 0) : QPoint) (-10, 0) (0, 0) 25 == some [(5, 0), (-5, 0)] &&
+        lineCircle? ((0, 5) : QPoint) (1, 5) (0, 0) 25 == some [(0, 5)] &&
+        lineCircle? ((0, 6) : QPoint) (1, 6) (0, 0) 25 == some [] &&
+        lineCircle? ((0, 0) : QPoint) (1, 1) (0, 0) 1 == none),
+    ("picture geometry: tangent points, feet, reflections, centers and turns",
+      tangentPoints? ((5, 0) : QPoint) (0, 0) 9 == some [(9 / 5, 12 / 5), (9 / 5, -12 / 5)] &&
+        foot ((4, 5) : QPoint) (0, 0) (6, 0) == (4, 0) &&
+        reflectLine ((4, 5) : QPoint) (0, 0) (6, 0) == (4, -5) &&
+        reflectPoint ((4, 5) : QPoint) (1, 1) == (-2, -3) &&
+        homothety ((1, 1) : QPoint) 2 (4, 5) == (7, 9) &&
+        circumcenter ((0, 0) : QPoint) (6, 0) (4, 5) == (3, 17 / 10) &&
+        centroid ((0, 0) : QPoint) (6, 0) (3, 9) == (3, 3) &&
+        orthocenter ((0, 0) : QPoint) (6, 0) (4, 5) == (4, 8 / 5) &&
+        lineMeet? ((0, 0) : QPoint) (2, 2) (0, 2) (2, 0) == some (1, 1) &&
+        lineMeet? ((0, 0) : QPoint) (2, 2) (0, 1) (2, 3) == none &&
+        quarterTurn 1 ((1, 1) : QPoint) (2, 1) == (1, 2) &&
+        rotate? (1 / 2) ((1, 1) : QPoint) (2, 1) == some (0, 1) &&
+        rotate? (1 / 8) ((0, 0) : QPoint) (1, 0) == none &&
+        rotate? (1 / 8) (((⟨0, 0⟩, ⟨0, 0⟩) : Exact.QSqrt 2 × Exact.QSqrt 2)) (⟨1, 0⟩, ⟨0, 0⟩) ==
+          some (⟨0, 1 / 2⟩, ⟨0, 1 / 2⟩)),
+    ("picture geometry: the meeting points of two paths are in the order of the first path",
+      let a : Path QPoint := .segs [.circle (0, 0) (5, 0)]
+      let sq : Path QPoint :=
+        .segs [.move (-3, -4), .line (3, -4), .line (3, 4), .line (-3, 4), .close]
+      a.meets? sq == some [(3, 4), (-3, 4), (-3, -4), (3, -4)] &&
+        sq.meets? a == some [(-3, -4), (3, -4), (3, 4), (-3, 4)] &&
+        (Path.segs [.move ((5 : Rat), (0 : Rat)), .arc (0, 0) (0, 5) true]).meets? sq ==
+          some [(3, 4)] &&
+        (Path.segs [.move ((5 : Rat), (0 : Rat)), .arc (0, 0) (0, 5) false]).meets? sq ==
+          some [(3, -4), (-3, -4), (-3, 4)]),
+    ("picture geometry: exact lengths, and points at a fraction of a length",
+      (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (3, 4), .line (3, 0)]).lengths? ==
+          some [⟨9, []⟩] &&
+        (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (1, 1)]).lengths? == none &&
+        (Path.segs [.circle ((0 : Rat), (0 : Rat)) (5, 0), .move (0, 0), .line (0, 2)]).lengths? ==
+          some [⟨0, [(5, 1)]⟩, ⟨2, []⟩] &&
+        (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (3, 4), .line (3, 0)]).pointAt? (2 / 3) ==
+          some (3, 3) &&
+        (Path.segs [.circle ((0 : Rat), (0 : Rat)) (5, 0)]).pointAt? (1 / 4) == some (0, 5) &&
+        (Path.segs [.circle ((0 : Rat), (0 : Rat)) (5, 0)]).pointAt? (1 / 8) == none),
+    ("picture scalar: square roots and directions of the fields",
+      ratSqrt? (25 / 36) == some (5 / 6) && ratSqrt? 2 == none && ratSqrt? (-4) == none &&
+        natSqrt 1000000 == 1000 && natSqrt 999999 == 999 &&
+        Scalar.sqrt? (⟨3, 2⟩ : Exact.QSqrt 2) == some ⟨1, 1⟩ &&
+        Scalar.sqrt? (⟨8, 0⟩ : Exact.QSqrt 2) == some ⟨0, 2⟩ &&
+        Scalar.sqrt? (⟨3, 0⟩ : Exact.QSqrt 2) == none &&
+        ((⟨1, 1⟩ : Exact.QSqrt 2) / ⟨1, 1⟩) == ⟨1, 0⟩ &&
+        (Scalar.unit? (deg 30) : Option (Exact.QSqrt 3 × Exact.QSqrt 3)) ==
+          some (⟨0, 1 / 2⟩, ⟨1 / 2, 0⟩) &&
+        (Scalar.unit? (deg 30) : Option (Rat × Rat)) == none && deg 22.5 == 1 / 16),
+    ("picture scalar: the floating directions are within 2⁻⁵⁰ of the unit circle",
+      (List.range 97).all fun k =>
+        match (Scalar.unit? ((k : Rat) / 97 - 1 / 3) : Option (Float × Float)) with
+        | some (c, s) => (c * c + s * s - 1).abs < 1e-15
+        | none => false),
+    ("picture names: the ids of a valid name and of an element without a name",
+      validSegment "q0" && !validSegment "" && !validSegment "a.b" && !validSegment "#1" &&
+        validSegment "été" && joinId "" "A" == "A" && joinId "w" "outline" == "w.outline" &&
+        positional 3 == "#3" && keyOf "w.outline" == Key.join (keyOf "w") (keyOf "outline") &&
+        nameKey? "q0" == some (keyOf "q0")),
+    ("picture Boolean: the lens of two disks is two arcs between the two meeting points",
+      Boolean.diskDisk? .inter ((0, 0) : QPoint) (5, 0) (6, 0) (11, 0) ==
+        some (.segs [.move (3, -4), .arc (0, 0) (3, 4) true, .arc (6, 0) (3, -4) true, .close])),
+    ("picture Boolean: the intersection of two convex polygons, by exact clipping",
+      Boolean.convexInter [((0, 0) : QPoint), (4, 0), (4, 4), (0, 4)]
+          [(2, 2), (6, 2), (6, 6), (2, 6)] == [(2, 2), (4, 2), (4, 4), (2, 4)] &&
+        Boolean.convexInter [((0, 0) : QPoint), (4, 0), (0, 4)] [(5, 5), (6, 5), (6, 6)] == []),
+    ("picture property: random pictures resolve without a problem, with distinct ids",
+      (List.range 60).all randomOk),
+    ("picture hostile: a picture of 100,000 elements is resolved",
+      let pic := longPicture 50000
+      pic.problems.isEmpty && (pic.marks stub).length == 100000 && pic.ids.length == 100000 &&
+        pic.inexact.isEmpty &&
+        (pic.resolve stub).center? "n49999" == some (.exact { world := (49999, 0) }) &&
+        (pic.find? "n49999").isSome && (pic.modify "n49999" (·.dashed)).ids.length == 100000),
+    ("picture hostile: a nest of 10,000 scopes is resolved to the depth of the limit",
+      let pic := deepPicture 10000
+      pic.problems.length == 1 && (pic.marks stub).isEmpty && pic.ids.isEmpty &&
+        (pic.find? "#0").isSome && (pic.modify "#0" (·.dashed)).elems.length == 1)]
+
+/-- The checks that take a time: a picture of 100,000 elements is resolved in less than twenty
+seconds. -/
+def ioChecks : IO (Array (String × Bool)) := do
+  let t0 ← IO.monoMsNow
+  let pic := longPicture (50000 + t0 % 1)
+  let n := (pic.marks stub).length + pic.problems.length + pic.inexact.length
+  let t1 ← if n == 100000 then IO.monoMsNow else pure (t0 + 1000000)
+  IO.println s!"picture: 100,000 elements resolved in {t1 - t0} ms"
+  return #[("picture hostile: 100,000 elements are resolved in less than twenty seconds",
+    n == 100000 && t1 - t0 < 20000)]
+
+end PILeanTest.PictureChecks
