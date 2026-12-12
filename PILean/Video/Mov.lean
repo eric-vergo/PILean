@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Video.QtRle
+import PILean.Video.Bytes
 import PILean.Png
 
 /-!
@@ -51,10 +52,15 @@ sample in the file).
   time scale. The writer refuses a delay of 0, and delays that need a time scale or a duration of
   2 ^ 31 ticks or more.
 * All dates are 0, and the output is a function of the arguments alone.
-* Offsets. The offsets have 32 bits (`stco`). When the file is 4 GiB or more, they have 64 bits
-  (`co64`), and `mdat` has a 64-bit size. `Options.wideOffsets` asks for both in every case.
+* Offsets. The offsets have 32 bits (`stco`). When the file is 4 GiB or more
+  (`needsWideOffsets`), they have 64 bits (`co64`), and `mdat` has a 64-bit size.
+  `Options.wideOffsets` asks for both in every case.
+* Memory. The writer keeps each sample in an array of its own. `Writer.finish` makes one array
+  of the size of the file and copies each sample into it one time. Thus the largest memory in
+  use is the samples and the file: two times the size of the file.
 * There is no edit list. The track shows its whole media from time 0.
-* The sample description says what the samples are. The depth is 24, or 32 with alpha. The
+* The sample description says what the samples are. The depth is 24, or 32 with alpha and for
+  samples with no compression. The
   extension `colr` (type `nclc`) gives the primaries of ITU-R BT.709, which are the primaries of
   sRGB, and the transfer function of sRGB; the matrix is the identity, because the samples are
   RGB. `fiel` says that a frame is one field (progressive). `pasp` says that the pixels are
@@ -66,8 +72,12 @@ sample in the file).
   whole frame, and each frame that comes `Options.keyInterval` frames after the last key frame.
   Each PNG sample and each sample with no compression is a key frame.
 * A sample with no compression (`raw `) is the lines of the frame from the top, with no bytes
-  between them: red, green and blue for each pixel at 24 bits, and alpha, red, green and blue at
-  32 bits.
+  between them: alpha, red, green and blue for each pixel. The depth is always 32, and without
+  `alpha` each alpha value is 255. The writer does not write this codec at 24 bits: the decoder
+  of macOS gives such frames back with half the color resolution along each line. The writer
+  refuses a width that is not a multiple of 8: the decoder of macOS gives no frame at another
+  width, and a file with longer lines is not what other readers expect.
+* A video has at most `maxFrames` frames.
 * The loop count of a frame sequence is not stored. A player loops a movie or not as its user
   asks.
 
@@ -84,7 +94,7 @@ namespace PILean
 
 namespace Video
 
-open Anim
+open Anim Bytes
 
 /-- The codec of the samples of a video. -/
 inductive Codec where
@@ -92,7 +102,8 @@ inductive Codec where
   | animation
   /-- One PNG file for each frame (`png `). -/
   | png
-  /-- The pixels of each frame with no compression (`raw `). -/
+  /-- The pixels of each frame with no compression (`raw `), always at 32 bits for each pixel.
+  The width must be a multiple of 8. -/
   | raw
 deriving BEq, Repr, Inhabited, DecidableEq
 
@@ -108,6 +119,15 @@ def Codec.compressor : Codec → String
   | .png => "PNG"
   | .raw => "Uncompressed"
 
+/-- The pixel depth that the sample description states: 32 with alpha and for samples with no
+compression, 24 if not. -/
+def Codec.depth (codec : Codec) (alpha : Bool) : Nat :=
+  if alpha || codec == .raw then 32 else 24
+
+/-- The largest number of frames in a video: the writer refuses one more, and the reader's
+default limits accept as many. -/
+def maxFrames : Nat := 65535
+
 /-- The settings of the video writer. -/
 structure Options where
   /-- The largest number of frames from one key frame of the Animation codec to the next. With 0
@@ -119,59 +139,21 @@ structure Options where
   wideOffsets : Bool := false
 deriving Repr, Inhabited
 
-/-! ### Atoms -/
-
-/-- Two bytes, most significant first. -/
-def be16 (n : Nat) : ByteArray := QtRle.be16 n
-
-/-- Four bytes, most significant first. -/
-def be32 (n : Nat) : ByteArray := Png.be32 n.toUInt32
-
-/-- Eight bytes, most significant first. -/
-def be64 (n : Nat) : ByteArray := be32 (n >>> 32) ++ be32 n
-
-/-- An atom: its size, its type of four characters, and its body. -/
-def atom (kind : String) (body : ByteArray) : ByteArray :=
-  be32 (body.size + 8) ++ kind.toUTF8 ++ body
-
-/-- An atom whose body starts with a version of 0 and 24 bits of flags. -/
-def fullAtom (kind : String) (flags : Nat) (body : ByteArray) : ByteArray :=
-  atom kind (be32 flags ++ body)
-
-/-- A counted string: one byte with the length, then the characters, filled with zero bytes to
-`size` bytes. A string that is too long is cut. -/
-def counted (s : String) (size : Nat) : ByteArray :=
-  let t := s.toUTF8.extract 0 (size - 1)
-  (ByteArray.empty.push t.size.toUInt8 ++ t) ++ Png.filledBytes (size - 1 - t.size)
-
-/-- The matrix of a movie or a track that changes nothing: nine fixed-point numbers. -/
-def unitMatrix : ByteArray :=
-  be32 0x10000 ++ Png.filledBytes 12 ++ be32 0x10000 ++ Png.filledBytes 12 ++ be32 0x40000000
-
-/-- A table of 32-bit numbers (or of 64-bit numbers when `wide`): their count, then the
-numbers. -/
-def table (xs : Array Nat) (wide : Bool := false) : ByteArray := Id.run do
-  let mut out := ByteArray.emptyWithCapacity (4 + xs.size * (if wide then 8 else 4))
-  out := out ++ be32 xs.size
-  for x in xs do
-    if wide then out := out ++ be32 (x >>> 32)
-    out := (((out.push (x >>> 24).toUInt8).push (x >>> 16).toUInt8).push (x >>> 8).toUInt8).push
-      x.toUInt8
-  return out
+/-! ### The sample description -/
 
 /-- The color parameters that the sample description states (`colr` of type `nclc`): the index
 of the primaries (1: ITU-R BT.709, the primaries of sRGB), of the transfer function (13: sRGB) and
 of the matrix (0: the identity, for RGB samples). -/
 def colorParameters : Nat × Nat × Nat := (1, 13, 0)
 
-/-- The sample description of the video: the codec, the size, the depth (24, or 32 with alpha)
+/-- The sample description of the video: the codec, the size, the depth (`Codec.depth`)
 and the extensions `colr`, `fiel` and `pasp`. -/
 def sampleEntry (codec : Codec) (alpha : Bool) (width height : Nat) : ByteArray :=
   let quality := be32 (if codec == .animation then 1024 else 0) ++ be32 1024
   let (primaries, transfer, matrix) := colorParameters
   atom codec.fourcc (Png.filledBytes 6 ++ be16 1 ++ be16 0 ++ be16 0 ++ be32 0 ++ quality ++
     be16 width ++ be16 height ++ be32 0x480000 ++ be32 0x480000 ++ be32 0 ++ be16 1 ++
-    counted codec.compressor 32 ++ be16 (if alpha then 32 else 24) ++ be16 0xFFFF ++
+    counted codec.compressor 32 ++ be16 (codec.depth alpha) ++ be16 0xFFFF ++
     atom "colr" ("nclc".toUTF8 ++ be16 primaries ++ be16 transfer ++ be16 matrix) ++
     atom "fiel" ((ByteArray.empty.push 1).push 0) ++ atom "pasp" (be32 1 ++ be32 1))
 
@@ -207,7 +189,8 @@ def ticksOf (delays : Array (Nat × Nat)) (scale : Nat) : Array Nat :=
 
 /-! ### The writer -/
 
-/-- A video being written. It holds the samples made until now, with their sizes, key-frame
+/-- A video being written. It holds the samples made until now, each in its own array of
+exactly its size, with their sizes, key-frame
 marks and delays, and the last frame, which the next frame is stored against. -/
 structure Writer where
   /-- The width of each frame in pixels. -/
@@ -224,8 +207,10 @@ structure Writer where
   last : ByteArray := ByteArray.empty
   /-- The number of frames after the last key frame. -/
   sinceKey : Nat := 0
-  /-- The samples, one after the other. -/
-  data : ByteArray := ByteArray.empty
+  /-- The samples. -/
+  samples : Array ByteArray := #[]
+  /-- The number of bytes of all samples together. -/
+  bytes : Nat := 0
   /-- The size of each sample. -/
   sizes : Array Nat := #[]
   /-- True for each sample that is a key frame. -/
@@ -234,13 +219,13 @@ structure Writer where
   delays : Array (Nat × Nat) := #[]
 
 /-- True if every pixel of the RGBA samples is opaque. -/
-def isOpaque (d : ByteArray) : Bool := Id.run do
+private def isOpaque (d : ByteArray) : Bool := Id.run do
   for i in [0:d.size / 4] do
     if Png.byteAt d (4 * i + 3) != 255 then return false
   return true
 
 /-- RGBA samples in the order alpha, red, green, blue. -/
-def alphaFirst (d : ByteArray) : ByteArray := Id.run do
+private def alphaFirst (d : ByteArray) : ByteArray := Id.run do
   let mut out := ByteArray.emptyWithCapacity d.size
   for i in [0:d.size / 4] do
     out := (((out.push (Png.byteAt d (4 * i + 3))).push (Png.byteAt d (4 * i))).push
@@ -248,7 +233,7 @@ def alphaFirst (d : ByteArray) : ByteArray := Id.run do
   return out
 
 /-- The RGB samples of RGBA samples. -/
-def dropAlpha (d : ByteArray) : ByteArray := Id.run do
+private def dropAlpha (d : ByteArray) : ByteArray := Id.run do
   let mut out := ByteArray.emptyWithCapacity (d.size / 4 * 3)
   for i in [0:d.size / 4] do
     out := ((out.push (Png.byteAt d (4 * i))).push (Png.byteAt d (4 * i + 1))).push
@@ -258,17 +243,24 @@ def dropAlpha (d : ByteArray) : ByteArray := Id.run do
 /-- True if the smallest rectangle that contains the changes between two frames of `w × h`
 pixels is the whole frame (`Anim.diffRect` gives the whole frame). This is the case exactly when
 the first line, the last line, the first column and the last column each have a change. -/
-def fullChange (a b : ByteArray) (w h : Nat) : Bool :=
+private def fullChange (a b : ByteArray) (w h : Nat) : Bool :=
   let differs := fun (x y : Nat) => QtRle.pixelAt a (y * w + x) != QtRle.pixelAt b (y * w + x)
   !QtRle.sameLine a b w 0 && !QtRle.sameLine a b w (h - 1) &&
     (List.range h).any (differs 0 ·) && (List.range h).any (differs (w - 1) ·)
 
+/-- True if the total size of a file with 32-bit offsets is too large for them: the file then
+gets 64-bit chunk offsets and a 64-bit size of `mdat`. -/
+def needsWideOffsets (total : Nat) : Bool := total ≥ 2 ^ 32
+
 /-- A writer for frames of `width × height` pixels. The result is `AnimError.invalidInput` if a
-side is 0 or more than 65535. -/
+side is 0 or more than 65535, or if the codec is `raw` and the width is not a multiple of 8. -/
 def Writer.new (width height : Nat) (codec : Codec := .animation) (alpha : Bool := false)
     (opts : Options := {}) : Except AnimError Writer := do
   if width == 0 || height == 0 then throw (.invalidInput "zero width or height")
   if width > 65535 || height > 65535 then throw (.invalidInput "a side exceeds 65535")
+  if codec == .raw && width % 8 != 0 then
+    throw (.invalidInput "samples with no compression need a width that is a multiple of 8: \
+      the decoder of macOS gives no frame at another width")
   return { width, height, codec, alpha, opts }
 
 /-- The writer with one more frame, shown for `delay = (numerator, denominator)` seconds. The
@@ -277,9 +269,12 @@ result is `AnimError.invalidInput` in these cases:
 * The frame has another size, or its sample count does not match its size and mode.
 * The delay is 0 or has the denominator 0.
 * The video has no alpha and a pixel of the frame is not opaque.
+* The video has `maxFrames` frames already.
 -/
 def Writer.push (w : Writer) (im : Image) (delay : Nat × Nat) : Except AnimError Writer := do
-  let ⟨width, height, codec, alpha, opts, last, sinceKey, data, sizes, keys, delays⟩ := w
+  let ⟨width, height, codec, alpha, opts, last, sinceKey, samples, bytes, sizes, keys,
+    delays⟩ := w
+  if sizes.size ≥ maxFrames then throw (.invalidInput s!"more than {maxFrames} frames")
   if im.width != width || im.height != height then
     throw (.invalidInput "a frame differs in size from the video")
   let some cur := im.toRgbaData
@@ -296,7 +291,7 @@ def Writer.push (w : Writer) (im : Image) (delay : Nat × Nat) : Except AnimErro
       match Png.encode raw {} opts.pngLevel with
       | .ok b => pure (b, true)
       | .error e => throw (.invalidInput s!"{e}")
-    | .raw => pure (if alpha then alphaFirst cur else dropAlpha cur, true)
+    | .raw => pure (alphaFirst cur, true)
     | .animation =>
       let key := last.isEmpty || sinceKey + 1 ≥ opts.keyInterval ||
         fullChange last cur width height
@@ -305,7 +300,8 @@ def Writer.push (w : Writer) (im : Image) (delay : Nat × Nat) : Except AnimErro
   return { width, height, codec, alpha, opts
            last := if codec == .animation then cur else ByteArray.empty
            sinceKey := if key then 0 else sinceKey + 1
-           data := data ++ sample
+           samples := samples.push sample
+           bytes := bytes + sample.size
            sizes := sizes.push sample.size
            keys := keys.push key
            delays := delays.push delay }
@@ -354,32 +350,36 @@ def Writer.movie (w : Writer) (scale : Nat) (ticks : Array Nat) (wideOff : Bool)
   atom "moov" (mvhd ++ atom "trak" (tkhd ++ mdia))
 
 /-- The file type atom `ftyp`: the brand `qt  `. -/
-def fileType : ByteArray := atom "ftyp" ("qt  ".toUTF8 ++ be32 0x200 ++ "qt  ".toUTF8)
+private def fileType : ByteArray := atom "ftyp" ("qt  ".toUTF8 ++ be32 0x200 ++ "qt  ".toUTF8)
 
 /-- The QuickTime file of the frames that the writer has. The result is
 `AnimError.invalidInput` if there is no frame, or if the delays need a time scale or a duration
-of 2 ^ 31 ticks or more. -/
+of 2 ^ 31 ticks or more. The file is put together in one array of exactly its size, and each
+sample is copied into it one time. -/
 def Writer.finish (w : Writer) : Except AnimError ByteArray := do
   if w.sizes.isEmpty then throw (.invalidInput "no frames")
   let scale := timeScale w.delays
   let ticks := ticksOf w.delays scale
   if scale ≥ 2 ^ 31 || ticks.foldl (· + ·) 0 ≥ 2 ^ 31 then
     throw (.invalidInput "the delays need a time scale or a duration of 2^31 ticks or more")
-  let wideData := w.opts.wideOffsets || w.data.size + 16 ≥ 2 ^ 32
-  let head := if wideData then be32 1 ++ "mdat".toUTF8 ++ be64 (w.data.size + 16)
-    else be32 (w.data.size + 8) ++ "mdat".toUTF8
-  let movieSize := fun (wideOff : Bool) => (w.movie scale ticks wideOff 0).size
-  let wideOff := w.opts.wideOffsets ||
-    fileType.size + movieSize false + head.size + w.data.size ≥ 2 ^ 32
-  let first := fileType.size + movieSize wideOff + head.size
-  return ((fileType ++ w.movie scale ticks wideOff first) ++ head) ++ w.data
+  let wide := w.opts.wideOffsets ||
+    needsWideOffsets (fileType.size + (w.movie scale ticks false 0).size + 8 + w.bytes)
+  let head := if wide then be32 1 ++ "mdat".toUTF8 ++ be64 (w.bytes + 16)
+    else be32 (w.bytes + 8) ++ "mdat".toUTF8
+  let first := fileType.size + (w.movie scale ticks wide 0).size + head.size
+  let mut out := ByteArray.emptyWithCapacity (first + w.bytes)
+  out := ((out ++ fileType) ++ w.movie scale ticks wide first) ++ head
+  for sample in w.samples do
+    out := out ++ sample
+  return out
 
 end Video
 
 /-- The QuickTime file (`.mov`) of a frame sequence: one video track, each frame stored without
-loss by `codec`, at 32 bits for each pixel when `alpha` and at 24 bits if not, each frame shown
-for its exact delay. Fails with `AnimError.invalidInput` if `validate` does, if a delay is 0, if
-`alpha` is false and a pixel is not opaque, or if the delays need a time scale beyond 31 bits. -/
+loss by `codec`, at 32 bits for each pixel when `alpha` (and always for `raw`) and at 24 bits if
+not, each frame shown for its exact delay. Fails with `AnimError.invalidInput` if `validate`
+does, if a delay is 0, if `alpha` is false and a pixel is not opaque, if the codec is `raw` and
+the width is not a multiple of 8, or if the delays need a time scale beyond 31 bits. -/
 def FrameSeq.toMov (s : FrameSeq) (codec : Video.Codec := .animation) (alpha : Bool := false)
     (opts : Video.Options := {}) : Except Anim.AnimError ByteArray := do
   s.validate

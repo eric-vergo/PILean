@@ -147,6 +147,7 @@ import PILean.Trust.Verify
 import PILean.Version
 import PILean.Video
 import PILean.Video.Animation
+import PILean.Video.Bytes
 import PILean.Video.Mov
 import PILean.Video.MovRead
 import PILean.Video.QtRle
@@ -330,6 +331,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Version.lean", include_str "../../PILean/Version.lean"),
   ("PILean/Video.lean", include_str "../../PILean/Video.lean"),
   ("PILean/Video/Animation.lean", include_str "../../PILean/Video/Animation.lean"),
+  ("PILean/Video/Bytes.lean", include_str "../../PILean/Video/Bytes.lean"),
   ("PILean/Video/Mov.lean", include_str "../../PILean/Video/Mov.lean"),
   ("PILean/Video/MovRead.lean", include_str "../../PILean/Video/MovRead.lean"),
   ("PILean/Video/QtRle.lean", include_str "../../PILean/Video/QtRle.lean"),

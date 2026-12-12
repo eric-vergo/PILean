@@ -176,7 +176,13 @@ def rleChecks (_ : Unit) : Array (String × Bool) := Id.run do
 def roundTripChecks (_ : Unit) : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
   for (nm, s) in fixtures do
-    for (cn, codec) in #[("animation", Codec.animation), ("png", Codec.png), ("raw", Codec.raw)] do
+    if s.width % 8 == 0 then
+      r := r.push (s!"mov: {nm} round trips exactly (raw)",
+        roundTrip s .raw true && (!isOpaque s || roundTrip s .raw false))
+    else
+      r := r.push (s!"mov: {nm} has a width that is not a multiple of 8, refused (raw)",
+        match s.toMov .raw true with | .error (.invalidInput _) => true | _ => false)
+    for (cn, codec) in #[("animation", Codec.animation), ("png", Codec.png)] do
       r := r.push (s!"mov: {nm} round trips exactly ({cn}, 32 bits)", roundTrip s codec true)
       if isOpaque s then
         r := r.push (s!"mov: {nm} round trips exactly ({cn}, 24 bits)", roundTrip s codec false)
@@ -315,13 +321,13 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
         match codec with
         | .animation => Png.getBe32 b o == sizes.getD i 0
         | .png => b.extract o (o + 8) == Png.pngSignature
-        | .raw => sizes.getD i 0 == s.width * s.height * (if alpha then 4 else 3)),
+        | .raw => sizes.getD i 0 == s.width * s.height * 4),
     (pre ++ "the sample description states codec, size, depth and one description",
       Png.getBe32 b (stsd + 4) == 1 &&
       b.extract (stsd + 12) (stsd + 16) ==
         (match codec with | .animation => "rle " | .png => "png " | .raw => "raw ").toUTF8 &&
       Png.getBe32 b (stsd + 8 + 32) == (s.width <<< 16) + s.height &&
-      Png.getBe32 b (stsd + 8 + 82) >>> 16 == (if alpha then 32 else 24) &&
+      Png.getBe32 b (stsd + 8 + 82) >>> 16 == (if alpha || codec == .raw then 32 else 24) &&
       Png.getBe32 b (stsd + 8 + 82) % 65536 == 0xFFFF),
     (pre ++ "the description's extensions are colr, fiel and pasp",
       ext == #["colr", "fiel", "pasp"]),
@@ -336,7 +342,7 @@ def structureChecks (_ : Unit) : Array (String × Bool) :=
   structureOf "130 dot frames, animation, 64-bit offsets" longDots .animation false true ++
   structureOf "odd size, png, 64-bit offsets" oddNoise .png true true ++
   structureOf "moving square, raw" movingSquare .raw false false ++
-  structureOf "alpha noise, raw, 32 bits" alphaNoise .raw true false
+  structureOf "growing bar, raw, with alpha" growingBar .raw true false
 
 /-- Three key frames of one pixel, each 13 bytes. -/
 def handSamples : Array ByteArray :=
@@ -469,6 +475,30 @@ def limitChecks (_ : Unit) : Array (String × Bool) :=
       match readMov (stillMov 1920 1080 40) with
       | .ok s => s.frames.size == 40 && s.width == 1920
       | .error _ => false),
+    ("mov: 64-bit offsets start at a file of 2^32 bytes",
+      !needsWideOffsets 0 && !needsWideOffsets (2 ^ 32 - 1) && needsWideOffsets (2 ^ 32) &&
+      needsWideOffsets (2 ^ 33)),
+    ("mov reader: frames one at a time are the frames of `readMov`, with number and delay",
+      fixtures.all fun (_, s) =>
+        let b := movOf s .animation true
+        match readMov b, readMovFrames b (0, #[], #[])
+          (fun (n, fs, ds) i im d => pure (if i == n then n + 1 else 0, fs.push im.data, ds.push d))
+        with
+        | .ok q, .ok (n, fs, ds) => n == q.frames.size && fs == q.frames.map (·.data) &&
+            ds == q.delays && n == s.frames.size
+        | _, _ => false),
+    ("mov reader: one frame at a time needs the byte limit for one frame only; an error of the \
+      function ends the reading",
+      let b := movOf movingSquare
+      let count := fun (lim : Limits) =>
+        (readMovFrames b (0 : Nat) (fun n _ _ _ => pure (n + 1)) lim).toOption
+      count { maxBytes := 48 * 32 * 4 } == some 12 &&
+      count { maxBytes := 48 * 32 * 4 - 1 } == none &&
+      !isOk (readMov b { maxBytes := 48 * 32 * 4 }) &&
+      (match readMovFrames b (0 : Nat)
+          (fun n i _ _ => if i == 3 then throw .truncated else pure (n + 1)) with
+        | .error .truncated => true
+        | _ => false)),
     ("mov: the writer takes 65535 frames and refuses one more; the reader reads them",
       let im := Image.new .rgba 1 1
       let full := (Writer.new 1 1).bind fun w0 =>

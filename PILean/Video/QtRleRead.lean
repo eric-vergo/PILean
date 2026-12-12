@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Anim.Frames
+import PILean.Video.Bytes
 
 /-!
 # The Animation codec: the decoder
@@ -37,11 +38,7 @@ before it and gives the new frame. It reads the depths of 24 bits (red, green, b
 
 namespace PILean.Video.QtRle
 
-open PILean.Anim
-
-/-- The 16-bit number at `i`, most significant byte first. -/
-def getBe16 (d : ByteArray) (i : Nat) : Nat :=
-  (Png.byteAt d i).toNat * 256 + (Png.byteAt d (i + 1)).toNat
+open PILean.Anim Bytes
 
 /-- The frame with `n` pixels from pixel `i` set to the pixel that the sample stores at `pos`, in
 `bpp` bytes: red, green and blue, with alpha before them when `bpp` is 4. -/

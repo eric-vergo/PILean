@@ -16,7 +16,8 @@ The clips:
 
 * `flat`: 640 × 360, 30 frames a second, two seconds. Flat colors only: ten swatches, a square
   that moves, and a bar that grows. A variant with alpha has a transparent background and
-  half-transparent swatches.
+  half-transparent swatches. Only this clip is also written with no compression (32 bits,
+  with and without alpha).
 * `wave`: the travelling wave of the gallery at 1280 × 720, 30 frames a second, two seconds.
 * `detail`: 1920 × 1080, 60 frames a second, three seconds. Lines of one pixel, thin circles,
   a fan of thin lines, text from 9 to 40 pixels, patterns of single pixels; a line, a text label
@@ -162,7 +163,7 @@ def writeClip (dir : System.FilePath) (raw : Option System.FilePath) (name : Str
     IO.FS.writeBinFile (dir / file) bytes
     IO.println s!"{file}: {bytes.size} bytes, {n} frames, encoded in {ms} ms"
     out := out.push
-      { file, codec := s!"{codec.compressor}, {if alpha then 32 else 24} bits", width := w,
+      { file, codec := s!"{codec.compressor}, {codec.depth alpha} bits", width := w,
         height := h, frames := n, fps, bytes := bytes.size, encodeMs := ms }
   return out
 
@@ -176,8 +177,15 @@ def readme (entries : Array Entry) : String := Id.run do
     QuickTime movie files (.mov) written by PILean's own writer, in Lean, with no other tool.\n\
     Every frame is stored without loss. The sample types: Apple's Animation codec (run-length\n\
     codes, 'rle '), one PNG file for each frame ('png '), and pixels with no compression\n\
-    ('raw '; large files, so only the flat clip has it).\n\
-    The pixels are sRGB. The files with 32 bits have straight alpha.\n\nFiles\n-----\n\n"
+    ('raw ', always 32 bits; large files, so only the flat clip has it).\n\
+    The pixels are sRGB. The files with 32 bits have straight alpha; in\n\
+    flat-640x360-30fps-raw.mov every alpha value is 255.\n\n\
+    Measured before this test: the video decoder of macOS 26 (AVFoundation) reads the\n\
+    container of every file here, but it has no decoder for the Animation codec or for PNG\n\
+    samples. Expect QuickTime Player, Quick Look, Safari and Keynote to refuse those files.\n\
+    It decodes the two 'raw ' files and returns every pixel exactly. ffmpeg decodes every\n\
+    file here to the exact frames, so players built on it (VLC) should show them all.\n\n\
+    Files\n-----\n\n"
   for e in entries do
     t := t ++ s!"{e.file}\n    codec: {e.codec}; size: {e.width} x {e.height}; frames: {e.frames}; \
       duration: {e.frames / e.fps} s at {e.fps} frames a second; bytes: {e.bytes}\n"
@@ -239,10 +247,10 @@ def bench : IO Unit := do
         let mut wr ← IO.ofExcept ((Writer.new w h codec).mapError (IO.userError s!"{·}"))
         let mut line := s!"  {w} x {h}, {nm}, {cn}:"
         for f in frames do
-          let before := wr.data.size
+          let before := wr.bytes
           let t0 ← IO.monoMsNow
           wr ← IO.ofExcept ((wr.push f (1, 30)).mapError (IO.userError s!"{·}"))
-          line := line ++ s!" {(← IO.monoMsNow) - t0} ms {wr.data.size - before} B"
+          line := line ++ s!" {(← IO.monoMsNow) - t0} ms {wr.bytes - before} B"
             ++ (if wr.keys.back? == some true then " (key);" else ";")
         IO.println line
 

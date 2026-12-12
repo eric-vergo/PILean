@@ -38,7 +38,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Pdf` (`Object`, `Write`, `Read`, `Check`, `Figures`) | one-page vector PDF 1.7 of any picture, written from the SVG nodes its PNG is drawn from (paths, fills, strokes, opacities, transparency groups, clips, shadings for gradients, text as outlines, raster images with soft masks); a bounded reader of objects, cross-reference tables and the information dictionary; a structural check of PDF files | done; see "PDF" below |
 | `PILean.Png` | PNG writer and reader: CRC-32, Adler-32, DEFLATE (stored, fixed and dynamic Huffman; inflate with every bound checked), filters, `tEXt`/`iTXt`/`zTXt`, `sRGB`, `gAMA`, `pHYs` (written); the reader takes every colour type and depth and Adam7 (the writer does not interlace) | done |
 | `PILean.Anim` | a `FrameSeq` (equally sized RGBA frames, a rational delay each, a loop count) and its codecs. APNG: writer (frame differencing to the changed rectangle, equal frames merged, delays as reduced fractions) and reader (composes `dispose_op` and `blend_op`, any PNG colour type, caps on size, frames and bytes). GIF89a: writer (LZW, one global palette by median cut or the exact colours, optional Floyd–Steinberg dithering, differencing with a transparent index, delays in centiseconds with exact cumulative time, loop extension) and reader (global and local tables, interlacing, disposal 0–3, transparency, caps) | done |
-| `PILean.Video` (`Mov`, `MovRead`, `QtRle`, `QtRleRead`, `Animation`) | video with exact frames: a QuickTime `.mov` writer for one video track (`FrameSeq.toMov`, `Animation.toMov`, and `Video.Writer`, which takes one frame at a time), with samples of the Animation codec (`rle `, run-length codes, frames stored as differences, 24-bit RGB or 32-bit ARGB), one PNG for each frame (`png `) or pixels with no compression (`raw `); exact frame times (a time scale that makes every delay a whole number of ticks); a reader written from the format (`Video.readMov`, `Video.readMovInfo`: atoms in any order, 64-bit sizes and offsets, chunks of several samples, caps on pixels, frames and bytes) | done; not yet tested in players |
+| `PILean.Video` (`Mov`, `MovRead`, `QtRle`, `QtRleRead`, `Animation`, `Bytes`) | video with exact frames: a QuickTime `.mov` writer for one video track (`FrameSeq.toMov`, `Animation.toMov`, and `Video.Writer`, which takes one frame at a time), with samples of the Animation codec (`rle `, run-length codes, frames stored as differences, 24-bit RGB or 32-bit ARGB), one PNG for each frame (`png `) or pixels with no compression (`raw `, 32-bit ARGB, widths that are multiples of 8); exact frame times (a time scale that makes every delay a whole number of ticks); a reader written from the format (`Video.readMov`, `Video.readMovFrames` for one frame at a time, `Video.readMovInfo`: atoms in any order, 64-bit sizes and offsets, chunks of several samples, caps on pixels, frames and bytes) | done; not yet tested in players |
 | `PILean.Canvas`, `PILean.Style` | the vector canvas (`Shape`: paths with fills and strokes, text, groups with transforms, opacity and clips, metadata through `Shape.tagged` and `ShapeInfo`; gradients), written as SVG or drawn as PNG from the same SVG nodes; the `Style` record of every visual constant, `Style.light` and `Style.dark`, with the plane colours and sizes `PlaneStyle` | done |
 | `PILean.Plane` (`Basic`, `Frame`, `Draw`, `Check`, `Render`, `Graph`, `Motion`, `MotionPlan`, `MotionOutput`) | plane figures: elements in world coordinates (`Geom`: points, lines, arcs, regions of disks, ticks, labels, …), looks by role (`Look`, `Tone`, named roles), items with metadata (`Item`), builders and modifiers; the frame (`Frame`, one scale, `y` up) fitted to the items' reaches (`Frame.fit`), clipping (`clipLine`); the figure (`Figure`) drawn on the canvas; layout checks and automatic label placement; outputs (sRGB images, outlined text, narrow renditions); graphs inside plane figures, step animations; motions through exact key frames (turns, slides, fades, morphs) written as SMIL and baked as frames | done; motions are build outputs (`PILean.Trust.Motion`) |
 | `PILean.CheckLevel` | how strictly a figure's checks apply (`ignore`, `warn`, `fail`), shared by plots and plane figures | done |
@@ -1083,8 +1083,8 @@ can come first and a player can start before it has the whole file. `moov` holds
   machine or the run.
 * *Offsets.* Each chunk is one sample, so `stco` has one offset for each frame (this is the
   layout players see most often from other writers). The offsets have 32 bits; a file of 4 GiB
-  or more gets `co64` and a 64-bit size of `mdat`. `Options.wideOffsets` asks for both, so that
-  the tests reach that path.
+  or more (`Video.needsWideOffsets`, tested at 2^32 − 1 and 2^32) gets `co64` and a 64-bit size
+  of `mdat`. `Options.wideOffsets` asks for both, so that the tests reach that path.
 * *No edit list.* The track shows its whole media from time 0, which is what the format says a
   missing edit list means.
 * *What the samples are.* The sample description states the depth (24, or 32 with alpha), and
@@ -1113,9 +1113,17 @@ can come first and a player can start before it has the whole file. `moov` holds
 * `png`: each sample is a whole PNG file of the frame from `Png.encode` (RGB, or RGBA with
   alpha); every sample is a key frame. It brought the container up, and it compresses pictures
   with gradients better than run lengths do, at about twenty times the encoding time.
-* `raw`: the pixels with no compression (`raw `), 3 or 4 bytes for each pixel. Files are large
-  (373 MB for each second of 1920 × 1080 at 60 frames a second), so it is for short clips. It is
-  there because it is the one of the three that Apple's present decoder reads (below).
+* `raw`: the pixels with no compression (`raw `), always alpha, red, green, blue: 4 bytes for
+  each pixel, also without `alpha` (then every alpha value is 255). Files are large (498 MB for
+  each second of 1920 × 1080 at 60 frames a second), so it is for short clips. It is there
+  because it is the one of the three that Apple's present decoder reads, and at 32 bits that
+  decoder returns every pixel exactly (below). Two rules come from that decoder. The writer does
+  not offer `raw ` at 24 bits: the decoder returns such frames with half the colour resolution
+  along each line, and where 24-bit `raw ` is exact (tools built on ffmpeg) the Animation codec
+  is exact too and far smaller. The writer refuses a width that is not a multiple of 8
+  (`invalidInput`): at any other width the decoder gives no frame and no error. Padding the
+  lines to a multiple of 8 was tried and is not offered: ffmpeg then shows a sheared picture and
+  PILean's own reader refuses the sample size.
 
 **Readers** (`PILean/Video/MovRead.lean`, `QtRleRead.lean`). They are written from the format,
 not from the writer: they find atoms by type in any order, read 64-bit atom sizes, version 1 of
@@ -1124,11 +1132,17 @@ all; the Animation decoder reads samples that the encoder never writes (all line
 runs of 128, a frame ended early by a skip byte of 0). Input is untrusted: every atom must lie
 inside its container, every table inside its atom, every sample inside an `mdat` atom, the
 tables must agree on the number of samples, and the caps of `Anim.Limits` on pixels, frames and
-decoded bytes apply before anything is allocated. Composition offsets, more than one sample
-description, other codecs and an edit list that does not play the whole media once are refused
-with `unsupported`, not guessed at.
+decoded bytes apply before anything is allocated. The default caps (`Video.defaultLimits`: 2^24
+pixels a frame, 65535 frames, which is also the most that the writer takes, and 2 GiB of decoded
+frames) read PILean's own sample files. `Video.readMov` returns all frames;
+`Video.readMovFrames` hands the frames to a function one at a time, holds one decoded frame,
+and applies the byte cap to one frame. Composition offsets, more than one sample description,
+other codecs and an edit list that does not play the whole media once are refused with
+`unsupported`, not guessed at: an edit list (version 0 or 1) must be one edit from media time 0
+at the usual speed whose duration, in the time scale of the movie, is the duration of the media
+to less than one tick.
 
-**What is claimed.** Tested, not proved: for both codecs and `raw`, at 24 and 32 bits, the
+**What is claimed.** Tested, not proved: for both codecs at 24 and 32 bits and for `raw`, the
 reader gives back every frame byte for byte and every delay as the same rational number
 (fixtures of 1 × 1 pixel, odd sizes, lines of 2000 pixels, runs, literal runs and skips at and
 around the limits of the codes, frames with no change, a change of only the first or only the
@@ -1140,33 +1154,82 @@ that were encoded, and read the frame rates, durations and colour parameters as 
 
 **What is not claimed.** *Not yet tested in players.* No person has opened these files in
 QuickTime Player, Quick Look, Safari, Keynote, VLC, PowerPoint, Chrome or Firefox; `lake exe
-pilean-test --video-out DIR` writes the sample files and the table for that test. What is known
-from the system's own framework on macOS 26.6 (AVFoundation, asked through a throwaway script):
-it reads the container of every sample file (track, size, frame rate, exact frame times, the
-colour parameters) and it has **no decoder** for the Animation codec or for PNG samples (the
-same answer for files of those codecs that ffmpeg wrote), so players built on it cannot show
-them. It decodes `raw `: at 32 bits every pixel and alpha value came back exact; at 24 bits it
-returned some channels one level off (again the same for ffmpeg's file), which is a property of
-its conversion, not of the file. Browsers are not expected to play any QuickTime file of these
-sample types.
+pilean-test --video-out DIR` writes the sample files and the table for that test. Browsers are
+not expected to play any QuickTime file of these sample types.
+
+What the system's own framework does was measured (AVFoundation of macOS 26.6.2, asked through
+throwaway scripts that are not in the repository; ffmpeg 9.0.2 wrote the files of the formats
+that PILean does not write). It reads the container of every sample file (track, size, frame
+rate, exact frame times, the colour parameters). It has **no decoder** for the Animation codec
+or for PNG samples, also in files of those codecs that ffmpeg wrote, so players built on it
+cannot show them. It decodes `raw `, with two limits: at 32 bits every pixel and alpha value
+comes back exact, but only when the width is a multiple of 8 (at another width it reports the
+track as playable and gives no frame); at 24 bits it halves the colour resolution along each
+line, whatever colour parameters the file states (errors of one level on flat colours and up to
+223 levels of 255 on fine detail). The table gives, for a clip of four frames of noise of
+128 × 64 pixels, the largest difference of a channel from the source after decoding by
+AVFoundation (frames asked for as 8-bit BGRA; in brackets as 16-bit ARGB when that differs) and
+after decoding by ffmpeg. Noise is the hardest case for formats that store colour at a lower
+resolution. Every row was run; "summary" marks rows of which only the result was kept, not the
+log.
+
+| Format, as ffmpeg wrote it | Sample type | AVFoundation | Largest error, AVFoundation | Largest error, ffmpeg | Evidence |
+|---|---|---|---|---|---|
+| Uncompressed ARGB, 32 bits (what `raw` writes) | `raw ` | decodes; width a multiple of 8 only | 0 | 0 | run |
+| Uncompressed BGRA, 32 bits | `BGRA` | decodes; width a multiple of 8 only | 0 | 0 | run |
+| The same two at a width of 101 pixels | `raw `, `BGRA` | reports playable, gives no frame | no frame | 0 | run, summary |
+| Uncompressed RGB, 24 bits | `raw ` | decodes | 223 | 0 | run |
+| Animation codec, 24 and 32 bits | `rle ` | no decoder | no frame | 0 | run |
+| PNG | `png ` | no decoder | no frame | 0 | run |
+| TIFF, JPEG 2000 lossless, FFV1, Ut Video | `tiff`, `mjp2`, `FFV1`, `ULRA` | no decoder | no frame | 0 | run |
+| CineForm, 12 bits | `CFHD` | no decoder | no frame | 3 | run |
+| Motion JPEG 4:4:4, best quality | `jpeg` | reports playable, gives no frame | no frame | 25 | run |
+| H.264 lossless, 4:4:4, 8 bits | `avc1` | decodes | 2 (3) | 2 | run |
+| H.264 lossless, 4:4:4, 10 bits | `avc1` | decodes | 1 | 1 | run |
+| H.264 lossless, stored as RGB | `avc1` | decodes it as Y′CbCr: wrong colours | 135 | 0 | run |
+| H.264 4:4:4, quality `crf 1` | `avc1` | decodes | 11 (12) | 12 | run |
+| H.264 4:2:0 (Baseline, Main, High; also at `qp 0`) | `avc1` | decodes | 249 (252) | 252 | run |
+| HEVC lossless, 4:4:4, 8 bits | `hvc1` | decodes | 2 (3) | 2 | run |
+| HEVC lossless, 4:4:4, 10 bits | `hvc1` | decodes | 1 | 1 | run |
+| HEVC lossless, 4:4:4, 12 bits | `hvc1` | decodes | (0) | not kept | run, summary |
+| HEVC lossless, stored as RGB | `hvc1` | decodes it as Y′CbCr: wrong colours | 135 | 0 | run |
+| HEVC 4:2:0 (Main; also lossless) | `hvc1` | decodes | 249 (255) | 255 | run |
+| ProRes 4444 and 4444 XQ (ffmpeg's encoder) | `ap4h`, `ap4x` | decodes | 2 | 2 | run |
+| ProRes 4444 XQ (the system's encoder, through ffmpeg) | `ap4x` | decodes | 37 | 37 | run |
+| ProRes 422 HQ | `apch` | decodes | 212 | 201 | run |
+| Uncompressed Y′CbCr 4:2:2, 8 and 10 bits | `2vuy`, `v210` | decodes | 194 | 193 | run |
+| Uncompressed RGB, 10 bits | `r210` | decodes | 16 | 0 | run |
+| Uncompressed RGB, 10 bits | `R10k` | decodes | 1 | 0 | run |
+| Uncompressed ARGB, 16 bits | `b64a` | decodes | 1 | 0 | run |
+
+So, of what this framework decodes, only uncompressed 32-bit samples return 8-bit RGB exactly
+(and HEVC lossless at 12 bits, when the frames are asked for at 16 bits). Lossless H.264 and
+HEVC at 4:4:4 come within two levels, and the two levels are the conversion to Y′CbCr before the
+encoder (ffmpeg's own decoding shows the same two), not the framework. No format with 4:2:0 or
+4:2:2 colour keeps fine coloured detail. The errors of ProRes 422, of 4:2:0 and of 4:2:2 are
+large because the clip is noise; on flat colours they are small.
 
 Measured on an M2 Ultra under a load average of about 12 (`lake exe pilean-test --video-bench`;
 drawing the frames is not counted), for one frame:
 
 | | Animation | PNG | no compression |
 |---|---|---|---|
-| 1280 × 720, flat colours, key frame | 7 ms, 40 KB | 167 ms, 4.5 KB | 8 ms, 2.76 MB |
+| 1280 × 720, flat colours, key frame | 7 ms, 40 KB | 167 ms, 4.5 KB | 10 ms, 3.69 MB |
 | 1280 × 720, flat colours, difference | 8 ms, 2.3 KB | as a key frame | as a key frame |
-| 1280 × 720, noise (every pixel changes) | 18 ms, 2.77 MB | 1.5 s, 2.69 MB | 8 ms, 2.76 MB |
-| 1920 × 1080, flat colours, key frame | 15 ms, 87 KB | 380 ms, 8.8 KB | 19 ms, 6.22 MB |
+| 1280 × 720, noise (every pixel changes) | 18 ms, 2.77 MB | 1.5 s, 2.69 MB | 10 ms, 3.69 MB |
+| 1920 × 1080, flat colours, key frame | 15 ms, 87 KB | 380 ms, 8.8 KB | 22 ms, 8.29 MB |
 | 1920 × 1080, flat colours, difference | 18 ms, 3.5 KB | as a key frame | as a key frame |
-| 1920 × 1080, noise | 40 ms, 6.24 MB | 3.4 s, 6.17 MB | 19 ms, 6.22 MB |
+| 1920 × 1080, noise | 40 ms, 6.24 MB | 3.4 s, 6.17 MB | 22 ms, 8.29 MB |
 
 The sample clips: the travelling wave at 1280 × 720 (60 frames) is 1.49 MB with the Animation
 codec (0.5 s to encode) and 3.12 MB as PNG samples (14 s); a 1920 × 1080 clip of 180 frames with
 lines of one pixel and small text is 8.2 MB (3.6 s) and 78.5 MB (161 s). The writer holds the
 samples made so far and the last frame, never all frames: `Animation.toMov` draws, encodes and
-drops one frame at a time.
+drops one frame at a time. `Writer.finish` puts the file together in one array of its exact
+size and copies each sample into it once, so the peak memory of the writer is the samples and
+the file: 2.0 times the size of the file, measured on 200 frames of noise at 1920 × 1080 (a file
+of 1.66 GB with no compression and of 1.25 GB with the Animation codec; `lake exe pilean-test
+--video-memory`).
 
 ### Timelines and SMIL motions
 

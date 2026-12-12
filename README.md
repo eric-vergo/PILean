@@ -191,10 +191,11 @@ continues with a PNG and a whole program, and its guide has a chapter for each k
   reader; one-page vector PDF with a structural checker. All are written in Lean.
 - **Video with exact frames.** `FrameSeq.toMov` and `Animation.toMov` write a QuickTime `.mov`
   file with no outside encoder: every pixel is stored without loss (Apple's Animation codec, one
-  PNG for each frame, or no compression), every frame has its exact rational time, and the same
-  input gives the same bytes. A reader written from the format reads the files back. The files
-  are not yet tested in players, and Apple's present system decoder reads only the files with no
-  compression; see [`docs/DESIGN.md`](docs/DESIGN.md). A compressed video that plays everywhere
+  PNG for each frame, or 32-bit pixels with no compression), every frame has its exact rational
+  time, and the same input gives the same bytes. A reader written from the format reads the
+  files back. The files are not yet tested in players. Apple's present system decoder reads
+  only the files with no compression, and those only at a width that is a multiple of 8, which
+  is the only width that the writer accepts for them; see [`docs/DESIGN.md`](docs/DESIGN.md). A compressed video that plays everywhere
   is not part of the library.
 - **Plots.** Panels, linear and logarithmic axes, lines, scatter, steps, areas and bands, bars,
   histograms, adaptively sampled functions, error bars, light and dark styles.

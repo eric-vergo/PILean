@@ -151,6 +151,7 @@ import PILeanManual.Api.PILean.Trust.Verify
 import PILeanManual.Api.PILean.Version
 import PILeanManual.Api.PILean.Video
 import PILeanManual.Api.PILean.Video.Animation
+import PILeanManual.Api.PILean.Video.Bytes
 import PILeanManual.Api.PILean.Video.Mov
 import PILeanManual.Api.PILean.Video.MovRead
 import PILeanManual.Api.PILean.Video.QtRle
@@ -335,6 +336,7 @@ These are the modules, grouped by their folder:
 * *Video*:
   {ref "api-PILean.Video"}[`PILean.Video`],
   {ref "api-PILean.Video.Animation"}[`PILean.Video.Animation`],
+  {ref "api-PILean.Video.Bytes"}[`PILean.Video.Bytes`],
   {ref "api-PILean.Video.Mov"}[`PILean.Video.Mov`],
   {ref "api-PILean.Video.MovRead"}[`PILean.Video.MovRead`],
   {ref "api-PILean.Video.QtRle"}[`PILean.Video.QtRle`],
@@ -633,6 +635,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Video}
 
 {include 1 PILeanManual.Api.PILean.Video.Animation}
+
+{include 1 PILeanManual.Api.PILean.Video.Bytes}
 
 {include 1 PILeanManual.Api.PILean.Video.Mov}
 

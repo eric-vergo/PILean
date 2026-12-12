@@ -147,10 +147,11 @@ The parameter `codec` selects how the file keeps the frames ({name}`PILean.Video
 * `animation` is the default. It is the Animation codec of QuickTime. It keeps runs of equal
   pixels. For each frame, it keeps only the lines that change.
 * `png` keeps one PNG file for each frame.
-* `raw` keeps the pixels with no compression. The files are large.
+* `raw` keeps the pixels with no compression, always with 32 bits for each pixel. The files
+  are large. The width must be a multiple of 8. The writer refuses a different width.
 
 Set `alpha := true` to keep transparency. The file then has 32 bits for each pixel. Without
-`alpha`, each frame must be opaque. The writer refuses a frame that is not opaque.
+`alpha`, each frame must be opaque, and the two codecs keep 24 bits for each pixel. The writer refuses a frame that is not opaque.
 
 ```lean
 /-- The growing bars as a QuickTime movie. If the writer refuses the frames, there are no
@@ -160,12 +161,15 @@ def growingBarsMov : ByteArray :=
 ```
 
 {name}`PILean.Video.readMov` reads such a file back into a frame sequence.
+{name}`PILean.Video.readMovFrames` gives the frames to a function one at a time.
 {name}`PILean.Video.readMovInfo` gives the codec, the size, and the time of each frame.
 
 These files are not yet tested in players. The program `ffmpeg` decodes all three kinds to the
 exact frames. The video framework of macOS 26 reads the files, but it has no decoder for the
-Animation codec or for PNG frames. It decodes the files with no compression. PILean does not
-write a compressed video for the web.
+Animation codec or for PNG frames. It decodes the files with no compression, and it gives each
+pixel back exactly. It does this only for a width that is a multiple of 8, and only for 32 bits.
+These are the reasons for the two rules of `raw`. PILean does not write a compressed video for
+the web.
 
 # What Is Proved
 %%%
@@ -180,6 +184,7 @@ that time.
 
 Nothing is proved about the drawing function itself or about the number of frames.
 {name}`PILean.Animation.frameCount` rounds the duration times the frame rate as floating-point
-numbers, and this is tested. The encoders, the video writer among them, are tested, not proved. PILean's readers read the
+numbers, and this is tested. The encoders, the video writer among them, are tested, not
+proved. PILean's readers read the
 animations of the gallery back, and the ImageIO of macOS opens them. A headless browser checks
 their animated SVGs ({ref "raster-anim-read"}[Animated PNG and GIF]).

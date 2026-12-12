@@ -18,6 +18,8 @@ at 24 and 32 bits, PNG samples, and samples with no compression at 24 and 32 bit
 * `Video.MovInfo`: what the tables of a file say.
 * `Video.readMovInfo`: the tables of a file, checked against the file.
 * `Video.readMov`: the frames and their exact delays, as a `FrameSeq`.
+* `Video.readMovFrames`: the same frames, given to a function one at a time.
+* `Video.defaultLimits`: the limits that the readers apply by default.
 * `Video.Atom`, `Video.atomsIn`: the atoms in a range of bytes.
 
 ## Implementation notes
@@ -34,11 +36,13 @@ at 24 and 32 bits, PNG samples, and samples with no compression at 24 and 32 bit
   atom. These limits apply before anything is allocated:
   * A frame is at most `Limits.maxPixels` pixels.
   * The number of frames is at most `Limits.maxFrames`.
-  * The decoded frames together are at most `Limits.maxBytes` bytes.
+  * One decoded frame is at most `Limits.maxBytes` bytes, and for `readMov`, which keeps all
+    frames, the decoded frames together are.
 * The size of the input bounds each loop. A failure is an `AnimError`, never a panic.
 * The reader refuses what would change the frames or their times and that it does not have: a
   codec other than `rle `, `png ` and `raw `, more than one sample description, composition offsets
-  (`ctts`), and an edit list that does not play the whole media one time at the usual speed.
+  (`ctts`), and an edit list that does not play the whole media one time at the usual speed
+  (`checkEdits`; edit lists of version 0 and 1 are read).
 * A PNG sample is decoded by `Png.decode`, so the caps and checks of the PNG reader apply to it.
   A sample of the Animation codec is applied to the frame before it (`Video.QtRle.decodeFrame`).
   The frame before the first sample is transparent black at 32 bits and opaque black at 24 bits.
@@ -58,7 +62,7 @@ The reader is written from the specifications.
 
 namespace PILean.Video
 
-open PILean.Anim
+open PILean.Anim Bytes
 
 /-- An atom in a file: the number of its four type characters, and the range of its body. -/
 structure Atom where
@@ -71,10 +75,13 @@ structure Atom where
 deriving Repr, Inhabited
 
 /-- The number of a type of four characters. -/
-def fourcc (s : String) : Nat := Png.getBe32 s.toUTF8 0
+def typeCode (s : String) : Nat := Png.getBe32 s.toUTF8 0
 
-/-- The 64-bit number at `i`, most significant byte first. -/
-def getBe64 (b : ByteArray) (i : Nat) : Nat := Png.getBe32 b i * 2 ^ 32 + Png.getBe32 b (i + 4)
+/-- The default limits of the video reader: frames of at most 2 ^ 24 pixels, at most
+`maxFrames` frames, and at most 2 GiB of decoded frames, which is 259 frames of 1920 × 1080
+pixels. -/
+def defaultLimits : Limits :=
+  { maxPixels := 1 <<< 24, maxFrames := maxFrames, maxBytes := 1 <<< 31 }
 
 /-- The largest number of atoms that the reader accepts in one container. -/
 def maxAtoms : Nat := 4096
@@ -110,14 +117,14 @@ def atomsIn (b : ByteArray) (lo hi : Nat) (top : Bool := false) :
 /-- The one atom of a type among atoms. The result is an error if there is none, or more than
 one. -/
 def theAtom (atoms : Array Atom) (kind : String) : Except AnimError Atom :=
-  match atoms.filter (·.kind == fourcc kind) with
+  match atoms.filter (·.kind == typeCode kind) with
   | #[a] => pure a
   | #[] => throw (.malformed s!"no {kind} atom")
   | _ => throw (.malformed s!"more than one {kind} atom")
 
 /-- The atom of a type among atoms, or none. The result is an error if there is more than one. -/
 def optionalAtom (atoms : Array Atom) (kind : String) : Except AnimError (Option Atom) :=
-  match atoms.filter (·.kind == fourcc kind) with
+  match atoms.filter (·.kind == typeCode kind) with
   | #[a] => pure (some a)
   | #[] => pure none
   | _ => throw (.malformed s!"more than one {kind} atom")
@@ -168,14 +175,24 @@ def handlerOf (b : ByteArray) (trak : Atom) : Except AnimError Nat := do
   if hdlr.start + 12 > hdlr.stop then throw (.malformed "the hdlr atom is too small")
   return Png.getBe32 b (hdlr.start + 8)
 
-/-- Checks the edit list of a track, if there is one: it must be one edit that plays the media
-from its start at the usual speed. -/
-def checkEdits (b : ByteArray) (trakAtoms : Array Atom) : Except AnimError Unit := do
+/-- Checks the edit list of a track, if there is one with an edit: it must be one edit that plays
+the media from its start at the usual speed for the whole duration of the media. `total` is that
+duration in ticks of `mediaScale`. The duration of the edit is in ticks of `movieScale`; it
+must be the duration of the media to less than one tick of the movie. Version 0 has 32-bit
+durations and media times, version 1 has 64-bit ones. -/
+def checkEdits (b : ByteArray) (trakAtoms : Array Atom) (movieScale mediaScale total : Nat) :
+    Except AnimError Unit := do
   let some edts ← optionalAtom trakAtoms "edts" | return
   let some elst ← optionalAtom (← atomsIn b edts.start edts.stop) "elst" | return
-  let (at_, n) ← tableOf b elst "elst" 12
+  let version := (Png.byteAt b elst.start).toNat
+  if version > 1 then throw (.unsupported s!"an edit list of version {version}")
+  let (at_, n) ← tableOf b elst "elst" (if version == 1 then 20 else 12)
   if n == 0 then return
-  if n != 1 || Png.getBe32 b (at_ + 4) != 0 || Png.getBe32 b (at_ + 8) != 0x10000 then
+  let (shown, start, rate) :=
+    if version == 1 then (getBe64 b at_, getBe64 b (at_ + 8), Png.getBe32 b (at_ + 16))
+    else (Png.getBe32 b at_, Png.getBe32 b (at_ + 4), Png.getBe32 b (at_ + 8))
+  let (x, y) := (shown * mediaScale, total * movieScale)
+  if n != 1 || start != 0 || rate != 0x10000 || max x y - min x y ≥ mediaScale then
     throw (.unsupported "an edit list that does not play the whole media at the usual speed")
 
 /-- The duration of each sample from the time-to-sample table: `count` samples in all. -/
@@ -219,9 +236,11 @@ def readOffsets (b : ByteArray) (stsc : Atom) (chunks sizes : Array Nat) :
   return out
 
 /-- The tables of the video track of a QuickTime file, checked against the file and the limits:
-see the module docstring. The result is an `AnimError` if the file is malformed, truncated,
-larger than `lim` permits, or has a feature that the reader does not have. -/
-def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovInfo := do
+see the module docstring. The limit on bytes applies to one decoded frame here. The result is an
+`AnimError` if the file is malformed, truncated, larger than `lim` permits, or has a feature
+that the reader does not have. -/
+def readMovInfo (bytes : ByteArray) (lim : Limits := defaultLimits) :
+    Except AnimError MovInfo := do
   let top ← atomsIn bytes 0 bytes.size (top := true)
   let moov ← theAtom top "moov"
   let movie ← atomsIn bytes moov.start moov.stop
@@ -229,14 +248,13 @@ def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovI
   if mvhd.start + 20 > mvhd.stop then throw (.malformed "the mvhd atom is too small")
   let wideMovie := Png.byteAt bytes mvhd.start == 1
   if wideMovie && mvhd.start + 32 > mvhd.stop then throw (.malformed "the mvhd atom is too small")
-  let traks := movie.filter (·.kind == fourcc "trak")
+  let traks := movie.filter (·.kind == typeCode "trak")
   let mut video : Option Atom := none
   for t in traks do
     if video.isNone then
-      if (← handlerOf bytes t) == fourcc "vide" then video := some t
+      if (← handlerOf bytes t) == typeCode "vide" then video := some t
   let some trak := video | throw (.malformed "no video track")
   let trakAtoms ← atomsIn bytes trak.start trak.stop
-  checkEdits bytes trakAtoms
   let mdiaAtom ← theAtom trakAtoms "mdia"
   let mdia ← atomsIn bytes mdiaAtom.start mdiaAtom.stop
   let mdhd ← theAtom mdia "mdhd"
@@ -256,17 +274,18 @@ def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovI
       entry + Png.getBe32 bytes entry > stsd.stop then
     throw (.malformed "the sample description is too small")
   let format := Png.getBe32 bytes (entry + 4)
-  let codec ← if format == fourcc "rle " then pure Codec.animation
-    else if format == fourcc "png " then pure Codec.png
-    else if format == fourcc "raw " then pure Codec.raw
+  let codec ← if format == typeCode "rle " then pure Codec.animation
+    else if format == typeCode "png " then pure Codec.png
+    else if format == typeCode "raw " then pure Codec.raw
     else
       let name := Png.latin1String (bytes.extract (entry + 4) (entry + 8))
       throw (.unsupported s!"the codec {name}")
-  let width := QtRle.getBe16 bytes (entry + 32)
-  let height := QtRle.getBe16 bytes (entry + 34)
-  let depth := QtRle.getBe16 bytes (entry + 82)
+  let width := getBe16 bytes (entry + 32)
+  let height := getBe16 bytes (entry + 34)
+  let depth := getBe16 bytes (entry + 82)
   if width == 0 || height == 0 then throw (.malformed "zero width or height")
-  if width * height > lim.maxPixels then throw (.tooLarge "frame size")
+  if width * height > lim.maxPixels || width * height * 4 > lim.maxBytes then
+    throw (.tooLarge "frame size")
   if depth != 24 && depth != 32 then throw (.unsupported s!"a pixel depth of {depth}")
   if (← optionalAtom stbl "ctts").isSome then throw (.unsupported "composition offsets")
   -- The sizes of the samples.
@@ -275,13 +294,14 @@ def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovI
   let oneSize := Png.getBe32 bytes (stsz.start + 4)
   if count == 0 then throw (.malformed "no samples")
   if count > lim.maxFrames then throw (.tooLarge "number of frames")
-  if count * (width * height * 4) > lim.maxBytes then throw (.tooLarge "decoded frames")
   if oneSize == 0 && sizeTable + 4 * count > stsz.stop then
     throw (.malformed "the table of stsz does not fit in its atom")
   let sizes := (Array.range count).map fun i =>
     if oneSize == 0 then Png.getBe32 bytes (sizeTable + 4 * i) else oneSize
   -- The durations and the key frames.
   let durations ← readDurations bytes (← theAtom stbl "stts") count
+  let movieTimeScale := Png.getBe32 bytes (mvhd.start + (if wideMovie then 20 else 12))
+  checkEdits bytes trakAtoms movieTimeScale timeScale (durations.foldl (· + ·) 0)
   let mut keys := Array.replicate count true
   if let some stss ← optionalAtom stbl "stss" then
     let (at_, n) ← tableOf bytes stss "stss" 4
@@ -303,55 +323,79 @@ def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovI
     | _, _ => throw (.malformed "the chunk offsets must be one stco atom or one co64 atom")
   if chunks.size > count then throw (.malformed "more chunks than samples")
   let offsets ← readOffsets bytes (← theAtom stbl "stsc") chunks sizes
-  let media := top.filter (·.kind == fourcc "mdat")
+  let media := top.filter (·.kind == typeCode "mdat")
   for (o, s) in offsets.zip sizes do
     if !media.any fun m => m.start ≤ o && o + s ≤ m.stop then
       throw (.malformed "a sample is outside the media data")
-  return { codec, width, height, depth, timeScale, durations, sizes, offsets, keys
-           movieTimeScale := Png.getBe32 bytes (mvhd.start + (if wideMovie then 20 else 12))
+  return { codec, width, height, depth, timeScale, durations, sizes, offsets, keys, movieTimeScale
            movieDuration := if wideMovie then getBe64 bytes (mvhd.start + 24)
              else Png.getBe32 bytes (mvhd.start + 16)
            tracks := traks.size }
 
-/-- Reads the video track of a QuickTime file and decodes each frame. The frames are RGBA
-images. The delays are the durations of the samples in seconds, in lowest terms. `loops` is 1.
-The result is an `AnimError` if the file is malformed, truncated, larger than `lim` permits, or
-has a feature that the reader does not have. -/
-def readMov (bytes : ByteArray) (lim : Limits := {}) : Except AnimError FrameSeq := do
+/-- The frame that sample `i` gives, as RGBA samples: the Animation codec applies the sample
+to `canvas`, the frame before; the other codecs give the frame alone. -/
+def decodeSample (bytes : ByteArray) (info : MovInfo) (lim : Limits) (canvas : ByteArray)
+    (i : Nat) : Except AnimError ByteArray := do
+  let (w, h) := (info.width, info.height)
+  let o := info.offsets.getD i 0
+  let s := info.sizes.getD i 0
+  match info.codec with
+  | .animation => QtRle.decodeFrame canvas w h info.depth (bytes.extract o (o + s))
+  | .raw =>
+    let bpp := info.depth / 8
+    if s != w * h * bpp then
+      throw (.malformed "a sample with no compression has another size than a frame")
+    let mut data := ByteArray.emptyWithCapacity (w * h * 4)
+    for k in [0:w * h] do
+      let p := o + k * bpp + (bpp - 3)
+      let a := if bpp == 4 then Png.byteAt bytes (o + k * bpp) else 255
+      data := (((data.push (Png.byteAt bytes p)).push (Png.byteAt bytes (p + 1))).push
+        (Png.byteAt bytes (p + 2))).push a
+    return data
+  | .png =>
+    let caps : Png.Limits := { maxPixels := lim.maxPixels, maxBytes := lim.maxBytes }
+    let im ← match Png.decode (bytes.extract o (o + s)) caps with
+      | .ok d => pure (Image.ofRaw d.image)
+      | .error (.tooLarge m) => throw (.tooLarge m)
+      | .error e => throw (.malformed s!"a PNG sample: {e}")
+    if im.width != w || im.height != h then
+      throw (.malformed "a PNG sample has another size than the video")
+    let some data := im.toRgbaData | throw (.malformed "the samples of a PNG sample")
+    return data
+
+/-- Reads the video track of a QuickTime file one frame at a time: `step` gets the state, the
+number of the frame from 0, the frame as an RGBA image, and its delay in seconds as a fraction in
+lowest terms. Only one decoded frame is in memory besides what `step` keeps, so the limit on
+bytes applies to one frame. The result is the last state, or an `AnimError` from the reader or
+from `step`. -/
+def readMovFrames {σ : Type} (bytes : ByteArray) (init : σ)
+    (step : σ → Nat → Image → Nat × Nat → Except AnimError σ) (lim : Limits := defaultLimits) :
+    Except AnimError σ := do
   let info ← readMovInfo bytes lim
   let (w, h) := (info.width, info.height)
   let mut canvas := Png.filledBytes (w * h * 4)
   if info.codec == .animation && info.depth == 24 then
     canvas := QtRle.fill canvas 0 (w * h) (Png.filledBytes 3) 0 3
-  let mut frames : Array Image := Array.emptyWithCapacity info.sizes.size
-  for (o, s) in info.offsets.zip info.sizes do
-    let sample := bytes.extract o (o + s)
-    match info.codec with
-    | .animation => canvas ← QtRle.decodeFrame canvas w h info.depth sample
-    | .raw =>
-      let bpp := info.depth / 8
-      if s != w * h * bpp then
-        throw (.malformed "a sample with no compression has another size than a frame")
-      let mut data := ByteArray.emptyWithCapacity (w * h * 4)
-      for i in [0:w * h] do
-        let p := o + i * bpp + (bpp - 3)
-        let a := if bpp == 4 then Png.byteAt bytes (o + i * bpp) else 255
-        data := (((data.push (Png.byteAt bytes p)).push (Png.byteAt bytes (p + 1))).push
-          (Png.byteAt bytes (p + 2))).push a
-      canvas := data
-    | .png =>
-      let caps : Png.Limits := { maxPixels := lim.maxPixels, maxBytes := lim.maxBytes }
-      let im ← match Png.decode sample caps with
-        | .ok d => pure (Image.ofRaw d.image)
-        | .error (.tooLarge m) => throw (.tooLarge m)
-        | .error e => throw (.malformed s!"a PNG sample: {e}")
-      if im.width != w || im.height != h then
-        throw (.malformed "a PNG sample has another size than the video")
-      let some data := im.toRgbaData | throw (.malformed "the samples of a PNG sample")
-      canvas := data
-    frames := frames.push { mode := .rgba, width := w, height := h, data := canvas }
-  return { width := w, height := h, frames
-           delays := info.durations.map fun t => reduceFrac t info.timeScale
-           loops := 1 }
+  let mut state := init
+  for i in [0:info.sizes.size] do
+    canvas ← decodeSample bytes info lim canvas i
+    state ← step state i { mode := .rgba, width := w, height := h, data := canvas }
+      (reduceFrac (info.durations.getD i 0) info.timeScale)
+  return state
+
+/-- Reads the video track of a QuickTime file and decodes each frame. The frames are RGBA
+images. The delays are the durations of the samples in seconds, in lowest terms. `loops` is 1.
+All frames are in memory, so the limit on bytes applies to the frames together
+(`readMovFrames` reads one frame at a time). The result is an `AnimError` if the file is
+malformed, truncated, larger than `lim` permits, or has a feature that the reader does not
+have. -/
+def readMov (bytes : ByteArray) (lim : Limits := defaultLimits) :
+    Except AnimError FrameSeq := do
+  let info ← readMovInfo bytes lim
+  if info.sizes.size * (info.width * info.height * 4) > lim.maxBytes then
+    throw (.tooLarge "decoded frames")
+  let (frames, delays) ← readMovFrames bytes ((#[] : Array Image), (#[] : Array (Nat × Nat)))
+    (fun (fs, ds) _ im d => pure (fs.push im, ds.push d)) lim
+  return { width := info.width, height := info.height, frames, delays, loops := 1 }
 
 end PILean.Video

@@ -153,12 +153,22 @@ def main (args : List String) : IO UInt32 := do
   | ["--video-memory", "raw", out] => VideoSamples.memoryRun true out; return 0
   | ["--video-memory", "animation", out] => VideoSamples.memoryRun false out; return 0
   | ["--video-raw", file, out] =>
-    match PILean.Video.readMov (← IO.FS.readBinFile file) with
-    | .ok q =>
-      IO.FS.writeBinFile out (q.frames.foldl (fun b im => b ++ im.data) ByteArray.empty)
-      IO.println s!"{q.width}x{q.height} frames {q.frames.size}"
-      return 0
-    | .error e => IO.eprintln s!"{file}: {e}"; return 1
+    let bytes ← IO.FS.readBinFile file
+    let info ← match PILean.Video.readMovInfo bytes with
+      | .ok i => pure i
+      | .error e => IO.eprintln s!"{file}: {e}"; return 1
+    let lim := PILean.Video.defaultLimits
+    let h ← IO.FS.Handle.mk out .write
+    let mut canvas := PILean.Png.filledBytes (info.width * info.height * 4)
+    if info.codec == .animation && info.depth == 24 then
+      canvas := PILean.Video.QtRle.fill canvas 0 (info.width * info.height)
+        (PILean.Png.filledBytes 3) 0 3
+    for i in [0:info.sizes.size] do
+      match PILean.Video.decodeSample bytes info lim canvas i with
+      | .ok c => canvas := c; h.write c
+      | .error e => IO.eprintln s!"{file}: frame {i}: {e}"; return 1
+    IO.println s!"{info.width}x{info.height} frames {info.sizes.size}"
+    return 0
   | ["--anim-bench"] => Plots.animBench; return 0
   | ["--graph-bench"] => Graphs.bench; return 0
   | ["--graph-quality"] => GraphQuality.report none; return 0

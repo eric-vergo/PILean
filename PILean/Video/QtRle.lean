@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Anim.Frames
+import PILean.Video.Bytes
 
 /-!
 # The Animation codec: the encoder
@@ -151,10 +152,7 @@ def changedLines (a b : ByteArray) (w h : Nat) : Option (Nat × Nat) := Id.run d
       break
   return some (top, bottom)
 
-/-- Two bytes, most significant first. -/
-def be16 (n : Nat) : ByteArray :=
-  ((ByteArray.emptyWithCapacity 2).push (n >>> 8).toUInt8).push n.toUInt8
-
+open Bytes in
 /-- The sample of the frame `cur` (`w × h` pixels, RGBA samples), at 32 bits for each pixel when
 `alpha` and at 24 bits if not. Without `prev` the sample is a key frame. With `prev`, the frame
 before, the sample holds only the lines from the first to the last changed line, and it skips
