@@ -227,7 +227,7 @@ list each theorem and what it does and does not say.
 | `mathlib/` | optional package `pilean-mathlib`: statements against Mathlib and bounds over ℝ |
 | `verso/` | optional packages `pilean-verso` and `pilean-verso-manual`: PILean figures in Verso Blueprint and Verso manual pages |
 | `docs/` | design notes ([`DESIGN.md`](docs/DESIGN.md)), proofs ([`PROOFS.md`](docs/PROOFS.md)), source records ([`TRUST.md`](docs/TRUST.md)) and the checklist of the TikZ and Manim range ([`TIKZ-RANGE.md`](docs/TIKZ-RANGE.md)) |
-| `tools/` | Python checks that compare PILean's output with other programs (`sips`, Ghostscript, Chromium, Graphviz) |
+| `tools/` | Python checks that compare PILean's output with other programs (`sips`, Ghostscript, Chromium, Graphviz), and `range-page.py`, which writes the manual page of the range checklist from `docs/TIKZ-RANGE.md` |
 | `scripts/` | `docs-publish.sh`, which publishes the manual |
 
 ## Build and test

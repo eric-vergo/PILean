@@ -33,9 +33,11 @@ things:
 PILean gives these capabilities as Lean functions and Lean values. PILean does not read the
 syntax of TikZ, and it has no importer.
 
-The tables on this page mirror the tables of the file {sourceFile}`docs/TIKZ-RANGE.md`. That
-file also contains the questions that the owner of the project answers before the work starts.
-The names of the packages (C1, F2, A7 and the others) are the names in the plan of the work.
+The file {sourceFile}`docs/TIKZ-RANGE.md` is the master copy of the checklist. The program
+{sourceFile}`tools/range-page.py` writes the tables of this page from that file, and the tests of
+the manual fail if the tables of the two files are different. That file also contains the
+decisions of the owner of the project and the questions that are open. At the end of the work, a
+column "done" is added to the two files.
 
 # How to Read the Tables
 %%%
@@ -45,7 +47,11 @@ tag := "range-read"
 Each row is one capability. The tables have these columns:
 
 * *Capability* tells what the user of the reference tool looks for.
-* *Reference* gives the source, and the name of its section, library or example.
+* *Reference* gives the source, and the name of its section, library or example. The names were
+  compared with the sources: the TikZ and PGF manual and the pgfplots manual (tikz.dev), the
+  sources of the documentation of tikz-cd 1.0 and of tkz-euclide 5.15c, the reference pages of
+  Manim Community, and Mathlib at the revision `fc4f59e5`. The words "name not confirmed" tell
+  you that a name was not compared.
 * *PILean today* is `present`, `partial` or `absent`, with the module or the declaration. The
   value `partial` has one of these meanings: a part of the capability is in the library, the
   capability is in only one kind of picture, or the capability is only on the canvas, which uses
@@ -56,12 +62,82 @@ Each row is one capability. The tables have these columns:
 * *Planned example* gives the picture or the animation that will show the capability. An
   identifier that starts with `G-` is a picture of the gallery list. An identifier that starts
   with `R-` or `P-` is a scene of the reel list. An identifier that starts with `X-` is a
-  Mathlib showpiece. The words "S1 style sheet" refer to the style-sheet page of package S1. On
-  that page, a chart shows each variant of an arrow tip, a pattern, a decoration, a shape or a
-  rate. The words "none needed" tell you that the capability is the Lean language
-  itself, or that it has nothing of its own to show.
+  Mathlib showpiece. The words "Charts page" refer to one page of the manual, "Charts". On that
+  page, a chart shows each variant of an arrow tip, a line style, a pattern, a decoration, a
+  shape, an arrow style or a rate. The package that supplies the variants makes the chart, and
+  the style sheet of package S1 shows the page in each theme. The words "S1 style sheet" refer
+  to the style-sheet page. The words "none needed" tell you that the capability is the Lean
+  language itself, or that it has nothing of its own to show.
 * *What a link can state* tells what a theorem that is linked to a picture can state about the
   part of the picture that uses the capability.
+
+These are the packages of the work:
+
+:::table +header
+*
+  * Package
+  * Scope
+*
+  * C1
+  * The picture core. It also contains the base node shapes (rectangle, rounded rectangle,
+    circle, ellipse, coordinate) with their anchors, rounded corners, the miter limit, the dash
+    phase, double lines, inverse clips, the drop shadow that is not blurred, the baseline of a
+    picture, node shapes that the user declares, and three fixed layers.
+*
+  * C2
+  * Text nodes: LeAnTeX labels with measured boxes, text of a given width with line breaks, and
+    text along a path.
+*
+  * T1, S1
+  * Trust, with the fifth standing. Themes and the style sheet.
+*
+  * R1 to R5
+  * The move of plane figures, diagrams, graphs, plots and the kinds of diagrams to the core.
+*
+  * F1
+  * Geometry constructions.
+*
+  * F2a
+  * Plots: axes, ticks, legends and annotations. This includes axis lines through the origin,
+    ticks at given positions with LaTeX labels, a legend in the plot, values at points, free
+    drawing in data coordinates, a second axis and a number line.
+*
+  * F2b
+  * Plots: kinds. This includes smooth curves, box plots, stacked areas, horizontal bars, comb
+    plots, parametric and polar plots, fields, heat maps, contours, fill between two curves and
+    phase coloring.
+*
+  * F3
+  * Pictures of algebra and topology.
+*
+  * F4
+  * Completions: tikz-cd, the force-directed layout, and node shapes and anchors in all graph
+    drawings.
+*
+  * F5
+  * The shape libraries of TikZ, matrices of nodes, chains, the options that make trees grow,
+    and nodes with more than one part.
+*
+  * G1
+  * The gallery.
+*
+  * A0 to A6, A8 to A13
+  * Animation: the scene core, motions as clips, the web writer, the bake, video, morph,
+    formulas, slides, trust, the reel, the migration and the guide.
+*
+  * A7a
+  * Trackers, dependent elements, trails and numbers that change.
+*
+  * A7b
+  * The camera and the zoomed inset.
+*
+  * A7c
+  * Effects.
+*
+  * X0 to X5
+  * Mathlib: the mechanism that draws from a term, the migration, the showpieces and the
+    gallery.
+:::
 
 The last column is strict. A label that says more than the proof shows is the most dangerous
 defect of this project. The last column uses these words:
@@ -72,9 +148,9 @@ defect of this project. The last column uses these words:
   * Meaning
 *
   * exact
-  * The theorem can state the data exactly. The data are coordinates in the exact point type of
-    the picture (rational numbers, or an exact field such as `QSqrt d`), lists of marks, and
-    incidences.
+  * The theorem can state the data exactly. The data are coordinates in the field of numbers of
+    the picture (a picture is `Picture Rat`, or a picture over an exact field such as
+    `QSqrt d`), lists of marks, and incidences.
 *
   * decidable
   * The kernel decides the property on the exact data. Examples are a count, the cells that are
@@ -91,7 +167,14 @@ defect of this project. The last column uses these words:
 *
   * enclosure
   * Certified rational balls give the point at each precision (`Exact.Enclosed`). The theorem can
-    state the balls. It cannot state an exact value.
+    state the balls. It cannot state an exact value. A picture that uses such a point gets the
+    fifth standing. It does not get the standing `linked`.
+*
+  * floating
+  * The renderer finds the location. Examples are a direction or a root that the field does not
+    contain, a position that the length of a curve gives, and an intersection that PILean does
+    not calculate exactly. No theorem states the location. A picture that has such a part and
+    an exact part gets the fifth standing.
 *
   * tested only
   * The step comes after the exact data. Examples are the conversion to floating point, the
@@ -108,6 +191,31 @@ defect of this project. The last column uses these words:
 
 One cell can contain two of these words, each for a different part.
 
+These rules apply to each row:
+
+* No theorem is about the drawing. The drawing includes the point where the border of a node
+  cuts a line, the outline of an arrow tip, of a decoration or of a pattern, the shapes of the
+  glyphs, a sampled curve between its samples, and colors.
+* The border of a node can cut the end of an arrow. This cut is a convention of drawing. No
+  theorem states the point of the cut, and the cut does not make the part floating.
+* A position can depend on the size of a label. A theorem states such a position only if it is
+  true for each measure of the text.
+* A construction can give a point that is not rational. The construction is stated for all
+  fields. The author uses a field that contains the necessary root (`QSqrt d`, the fifth
+  cyclotomic integers), or uses an approximate point in an enclosure. With a point in an
+  enclosure, the picture gets the fifth standing.
+* For the union, the intersection and the difference of paths, a link states the two paths and
+  the operation. A proof about the outline of the result is available only for disks.
+* An angle is an exact fraction of a turn. A rotation and a bend are exact fractions also. The
+  owner of the project has not decided if an exact picture can also use degrees. The rows that
+  this decision changes contain "angle unit: open question 1". Their content is correct for
+  each decision.
+
+A reference to a node or to a path is a string, for example `"P"`. The type of a path in the
+picture core is `Path`. The work gives the name `Outline` to the floating-point path of the
+canvas, which has the name `PILean.Path` now. In the column "PILean today", `Path` is the type
+of the canvas.
+
 A figure has one of the standings `linked`, `partial`, `conditional` and `illustration`. A fifth
 standing is for a picture that mixes exact parts and floating-point parts. The name of the fifth
 standing is not chosen at this time, so this page writes "the fifth standing".
@@ -117,7 +225,7 @@ standing is not chosen at this time, so this page writes "the fifth standing".
 tag := "range-not-supported"
 %%%
 
-The plan of the work excludes these items:
+The owner of the project accepted this list:
 
 1. All work in three dimensions. This includes the `3d` and `perspective` libraries of TikZ, the
    surfaces and the 3D axes of pgfplots, and the 3D scenes, objects and five 3D gallery examples
@@ -127,10 +235,6 @@ The plan of the work excludes these items:
    tilings as illustrations.
 4. Contours that ball arithmetic certifies. Contours have exact signs at the points of the grid.
 5. TikZ syntax, and an importer of TikZ.
-
-The checklist adds these items. The owner of the project can accept each item or put it back
-into the work:
-
 6. Readers of other text formats: SVG path data, SVG files, and table files for plots.
 7. Blend modes, fadings (opacity masks), blurred shadows and glows.
 8. Bilinear shadings, color-wheel shadings and functional shadings as vector paints, and patch
@@ -141,26 +245,37 @@ into the work:
     character of a text along a path.
 11. Libraries that are not for mathematics: mind maps, calendars, paper folding,
     entity-relationship diagrams, circuits and logic gates, and the phylogenetic layout.
-12. In pgfplots: ternary axes, Smith charts, tieline plots, date axes, units, axis
+12. In pgfplots: ternary diagrams, Smith charts, tieline plots, date axes, units, axis
     discontinuities, ColorBrewer palettes and clickable plots.
 13. Feynman-style graphs as a kind of picture.
 14. Outputs: PostScript, EPS and DVI, and a compressed video that all players can play. The plan
     has a later package (A14) for that video.
-15. In Manim: easings that use sine, exponential or elastic functions, text in system fonts, the
-    `Code` object, `AnimatedBoundary`, the flash with a stroke that becomes thin, sound, and live
-    interaction.
+15. In Manim: easings that use sine, exponential, elastic or circular functions, text in system
+    fonts, the `Code` object, `AnimatedBoundary`, the flash with a stroke that becomes thin,
+    sound, and live interaction.
 16. In TikZ: relative coordinates with a rotation along the path, references to the nodes of
     other pictures, and the ampersand syntax and other syntax helpers of tikz-cd.
-17. Mathlib bindings for `DFA`, `Geometry.SimplicialComplex` and `CartanMatrix`. The work
-    supplies the core kinds. The bindings can come in a later round.
+17. Mathlib bindings for `DFA`, simplicial complexes and `CartanMatrix`. The work supplies the
+    core kinds. The bindings can come in a later round.
+18. Warps. A warp moves each point of a grid or of a shape through a function. This includes the
+    nonlinear transformations of TikZ in a still picture, and `Homotopy`,
+    `ApplyPointwiseFunction`, `ApplyComplexFunction` and the warp of the grid in `OpeningManim`
+    in an animation. PILean supports `ApplyMatrix`, which is a linear map.
+
+Two rows contain "not supported this round" and are not in this list: `TransformAnimations` and
+`PhaseFlow` of Manim. The owner of the project must make a decision about these two rows (see
+open question 5).
 
 # Table 1: TikZ and PGF Core
 %%%
 tag := "range-table-1-tikz-and-pgf-core"
 %%%
 
-The references are the names of sections and libraries of the TikZ and PGF manual (tikz.dev). The
-table has one part for each area of that manual.
+The references are the names of chapters, sections and libraries of the TikZ and PGF manual
+(tikz.dev). The words "Path Specifications" refer to the chapter "Syntax for Path Specifications".
+The words "Hierarchical Structures" refer to the chapter "Hierarchical Structures: Package,
+Environments, Scopes, and Styles". The sections of the calc library are in the chapter "Specifying
+Coordinates", in "Coordinate Calculations". The table has one part for each area of that manual.
 
 ## Path Construction
 %%%
@@ -196,10 +311,11 @@ tag := "range-table-1-1-1-path-construction"
     parameters
   * C1 (`Seg.quad`, `Seg.cubic`), R5
   * C1 sample picture 2; G-31 Pullback square
-  * exact: end points and control points, and the curve point at a rational parameter
+  * exact: end points and control points, and the point of the curve at a rational parameter
+    (arithmetic on the data); the drawn curve: tested only
 *
   * Close a path
-  * Path Specifications, Closing a path
+  * Path Specifications, The Line-To Operation: Straight Lines (the `cycle` target)
   * present: `PathCmd.close`
   * C1 (`Seg.close`)
   * G-01 Pythagoras
@@ -223,17 +339,17 @@ tag := "range-table-1-1-1-path-construction"
   * Path Specifications, The Circle and Ellipse Operations
   * partial: `Path.ellipse` (floating), `Plane.circle` and `Plane.disk` (exact center and radius);
     no ellipse in plane figures
-  * C1 (`Seg.conic`, `Seg.arc`), F1
+  * C1 (`Seg.circle`, `Seg.ellipse`, `Seg.conic`), F1
   * G-04 Conics; G-03 Inscribed angle
-  * exact: center, radius or axes
+  * exact: the center and a point of the circle, or the center and the ends of the two axes
 *
   * Circular arc by angles
   * Path Specifications, The Arc Operation
   * present: `Path.arc`, `Plane.arc`, `Plane.sector` (angles floating)
-  * C1 (`Seg.arc`)
+  * C1 (`Seg.arc`, `Seg.arcBy`)
   * G-03 Inscribed angle
-  * exact: center, radius and end points when they are given as points; an angle in radians:
-    illustration
+  * exact: center and end points when the end is given by a point; by a sweep: exact when the field
+    holds the turn, else floating (angle unit: open question 1)
 *
   * Elliptical arc
   * Path Specifications, The Arc Operation
@@ -259,12 +375,12 @@ tag := "range-table-1-1-1-path-construction"
   * Sine and cosine quarter curves
   * Path Specifications, The Sine and Cosine Operation
   * absent
-  * F2 (as a sampled or cubic curve)
+  * F2b (as a sampled or cubic curve)
   * R-14 SineCosinePlot
   * illustration: the curve; exact: its end points
 *
   * Path from SVG path data
-  * Path Specifications, The SVG Operation
+  * Path Specifications, The SVG Operation; SVG-Path Library
   * absent
   * not supported this round: no importer of a text syntax
   * none
@@ -273,17 +389,17 @@ tag := "range-table-1-1-1-path-construction"
   * Plot of points or of a function inside a path
   * Path Specifications, The Plot Operation; Plots of Functions
   * partial: `Plot.Series.function`, `Plot.Exact.ofExact` (in plots only)
-  * F2
+  * F2a
   * G-08 Tangent and secant
   * exact: the values on a stated rational grid; nothing between two samples
 *
   * Curved `to` path with out and in angles, bend, looseness
   * Path Specifications, The To Path Operation; To Path Library
   * partial: bent arrows in `CommDiagram` and `Graph.Fixed`
-  * C1, F4
+  * C1 (`Seg.bend`: a bend by a rational fraction of the chord; out and in directions as turns), F4
   * G-38 Markov chain
-  * exact: end points and the bend as data; control points from an angle in degrees: illustration
-    unless the angle is an exact turn
+  * exact: end points and the bend; control points from out and in directions: exact when the field
+    holds the turns, else floating (angle unit: open question 1)
 *
   * Loops at a node
   * To Path Library, Loops
@@ -306,6 +422,14 @@ tag := "range-table-1-1-1-path-construction"
   * none needed
   * exact
 *
+  * Mathematical expressions in coordinates and options
+  * Mathematical and Object-Oriented Engines; Math Library; Floating Point Unit Library; Fixed Point
+    Arithmetic Library
+  * present: Lean arithmetic (rationals, exact fields, `Float`)
+  * kept (C1)
+  * none needed
+  * exact for arithmetic in the field of the picture
+*
   * Reusable small pictures (`pic`)
   * Pics: Small Pictures on Paths
   * partial: a Lean function that returns items; no named anchors on the result
@@ -316,12 +440,12 @@ tag := "range-table-1-1-1-path-construction"
   * Named paths and named coordinates
   * Specifying Coordinates, Named Coordinates; Intersections Library
   * partial: `Item.withId`, `Item.named` (metadata, not usable in coordinates)
-  * C1 (`Elem.coord`, names, read-backs `pathOf`, `center?`)
+  * C1 (`Elem.coord`; names are strings, as in `"P"`; read-backs `pathOf`, `center?`)
   * C1 sample picture 3
   * exact: the named point or path
 *
   * Bounding box of control hull and tight bounds
-  * Bounding Box library
+  * Actions on Paths, Establishing a Bounding Box (`bbox` library)
   * present: `Path.controlBounds`, `Path.bounds`
   * kept (C1)
   * none needed
@@ -350,17 +474,17 @@ tag := "range-table-1-1-2-actions-on-paths"
   * choice only
 *
   * Miter limit
-  * Actions on Paths, Graphic Parameters: Line Join
+  * Actions on Paths, Graphic Parameters: Line Width, Line Cap, and Line Join
   * partial: the rasterizer has it; `Canvas.Line` does not
   * C1
-  * S1 style sheet
+  * Charts page (line style chart)
   * choice only
 *
   * Dash pattern and dash phase
   * Actions on Paths, Graphic Parameters: Dash Pattern
   * partial: `Line.dash`; no phase on the canvas
   * C1
-  * S1 style sheet
+  * Charts page (line style chart)
   * choice only
 *
   * Named line styles (thin, thick, dashed, dotted, densely and loosely variants)
@@ -371,7 +495,7 @@ tag := "range-table-1-1-2-actions-on-paths"
   * choice only
 *
   * Double line
-  * Actions on Paths, Graphic Parameters: Double Lines
+  * Actions on Paths, Graphic Parameters: Double Lines and Bordered Lines
   * partial: the equality arrow of `CommDiagram`
   * C1
   * G-33 2-cells and pasting
@@ -399,11 +523,18 @@ tag := "range-table-1-1-2-actions-on-paths"
   * choice only
 *
   * Pattern fill
-  * Actions on Paths, Filling a Path: Patterns
+  * Actions on Paths, Graphic Parameters: Fill Pattern
   * absent
-  * C1 (`Picture.Pattern`)
+  * C1 (pattern paints)
   * G-24 Lozenge tiling
   * choice only
+*
+  * Fill a path with a picture (`path picture`)
+  * Actions on Paths, Generalized Filling: Using Arbitrary Pictures to Fill a Path
+  * partial: a group clipped to a path on the canvas
+  * C1 (a scope clipped to the path)
+  * G-24 Lozenge tiling (variant)
+  * exact: the clip path and the elements of the scope; what stays visible: illustration
 *
   * Shade (gradient fill)
   * Actions on Paths, Shading a Path
@@ -413,7 +544,7 @@ tag := "range-table-1-1-2-actions-on-paths"
   * choice only
 *
   * Use a path as a clip
-  * Actions on Paths, Clipping and Fading
+  * Actions on Paths, Clipping and Fading (Soft Clipping)
   * present: clip of `Shape.group`; `Plane` view box
   * C1 (clip on a scope)
   * G-06 Steiner chain
@@ -426,6 +557,13 @@ tag := "range-table-1-1-2-actions-on-paths"
   * S1 style sheet
   * exact: the box as data
 *
+  * View box: a region of the world mapped to a rectangle of the page
+  * Views Library; basic layer, Canvas Transformations: Establishing View Boxes
+  * partial: `Plane.Frame` (one fitted scale)
+  * C1 (fit to width or a fixed unit), A7b (camera)
+  * R-19 CameraFollowsGraph
+  * exact: the view box as data; the page scale: tested only
+*
   * Actions before and after the main action
   * Actions on Paths, Doing Multiple Actions on a Path
   * absent as a key; the same path can be listed twice
@@ -436,7 +574,7 @@ tag := "range-table-1-1-2-actions-on-paths"
   * Arrow tips on a path
   * Actions on Paths, Adding Arrow Tips to a Path
   * partial: one arrowhead kind (`Look.arrowHead`, `Plane.arrow`)
-  * C1 (`Picture.Tips`)
+  * C1 (tips as data of a path)
   * part 1.7
   * see part 1.7
 :::
@@ -458,18 +596,19 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * Cartesian coordinates
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
   * present: `Point` (floating), `Exact.PlanePoint` instances for rationals and integers
-  * C1 (`Coord` absolute, generic point type)
+  * C1 (`Coord` absolute; a picture is over its field of numbers: `Picture Rat`,
+    `Picture (QSqrt 2)`, `Picture Float`)
   * every example
-  * exact in the point type of the picture
+  * exact in the field of the picture
 *
   * Polar coordinates
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
   * partial: `Plane.polar` (floating); exact points on a circle for fifth roots (`Zeta5`) and
     rational points (`circlePoint`)
-  * C1, F1 (exact turn fractions where the field has them)
+  * C1, F1 (directions as exact fractions of a turn)
   * P-04 PentagonTurns
-  * exact when the direction is an exact turn that the point type holds; an angle as a floating
-    number: illustration
+  * exact when the field of the picture holds the direction of the turn; else floating (angle unit:
+    open question 1)
 *
   * Units and scaling of the x and y vectors
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
@@ -479,7 +618,8 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * exact: world coordinates; the page scale: tested only
 *
   * Three-dimensional coordinates
-  * Specifying Coordinates, XYZ; Three Dimensional Drawing Library
+  * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems; Three Dimensional Drawing
+    Library
   * absent
   * not supported this round: no 3D
   * none
@@ -493,25 +633,26 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * exact in any field
 *
   * Node anchor as a coordinate
-  * Specifying Coordinates, Node Coordinate System
+  * Specifying Coordinates, Node Coordinate System; Nodes and Edges, Connecting Nodes: Using Nodes
+    as Coordinates
   * absent
   * C1 (`Coord` anchor)
   * C1 sample picture 3
-  * position only
+  * position only (a cut at the node's border is not stated, and it does not make the part floating)
 *
   * Point on a node's border at an angle
   * Specifying Coordinates, Node Coordinate System
   * absent
-  * C1 for rectangle, circle and ellipse; F4 for the other shapes
+  * C1 for rectangle, circle and ellipse; F5 for the other shapes
   * G-38 Markov chain
-  * position only; an angle in degrees: illustration unless it is an exact turn
+  * position only; the direction is an exact fraction of a turn (angle unit: open question 1)
 *
   * Tangent coordinate system
   * Specifying Coordinates, Tangent Coordinate Systems
   * absent
   * F1
   * G-06 Steiner chain
-  * exact in a field that holds the needed square root, else enclosure
+  * exact in a field that holds the needed square root; else an enclosure, and the fifth standing
 *
   * Perpendicular combination of two coordinates
   * Specifying Coordinates, Coordinates at Intersections: Intersections of Perpendicular Lines
@@ -590,14 +731,14 @@ tag := "range-table-1-1-4-the-calc-library"
   * absent
   * F1 (rotation by an exact turn)
   * G-07 Pentagon construction
-  * exact when the turn is in the field; else illustration
+  * exact when the field holds the turn; else floating (angle unit: open question 1)
 *
   * Point at a given distance along a line
   * Calc Library, The Syntax of Distance Modifiers
   * absent
   * F1
   * G-07 Pentagon construction
-  * exact in a field that holds the length, else enclosure
+  * exact in a field that holds the length; else an enclosure, and the fifth standing
 *
   * Projection of a point on a line
   * Calc Library, The Syntax of Projection Modifiers
@@ -611,8 +752,8 @@ tag := "range-table-1-1-4-the-calc-library"
   * partial: `Point.norm`, `Point.dist` (floating); exact square roots (`SqrtOf`, `QSqrt`)
   * F1
   * Table 4 (measurement)
-  * exact: the squared length; the length: exact in a field with the root, else enclosure; the
-    angle: illustration
+  * exact: the squared length; the length: exact in a field with the root, else an enclosure; the
+    angle as a number: illustration
 :::
 
 ## Nodes
@@ -637,7 +778,7 @@ tag := "range-table-1-1-5-nodes"
   * position only
 *
   * Node text typeset as LaTeX mathematics
-  * Nodes and Edges, The Text of a Node
+  * Nodes and Edges, The Node Text
   * partial: the optional package `pilean-leantex`
   * C2 (LeAnTeX by default; measured boxes)
   * every labeled example
@@ -665,14 +806,21 @@ tag := "range-table-1-1-5-nodes"
   * choice only
 *
   * Text width, alignment and line breaks in a node
-  * Nodes and Edges, Text Parameters: Alignment and Width
+  * Nodes and Edges, Text Parameters: Alignment and Width for Multi-Line Text
   * absent
   * C2 (LeAnTeX paragraph box of a given width)
   * G-41 Petri net
   * position only
 *
+  * Text height and depth set by hand, so that the baselines of nodes agree
+  * Nodes and Edges, Text Parameters: Height and Depth of Text
+  * absent
+  * C2 (the base anchor of a measured box; a strut option)
+  * G-21 Hockey-stick identity
+  * position only
+*
   * Minimum width and height, inner and outer separation
-  * Nodes and Edges, Nodes and Their Shapes: Common Options
+  * Nodes and Edges, Common Options: Separations, Margins, Padding and Border Rotation
   * partial: `Graph.Node.size`
   * C1
   * G-38 Markov chain
@@ -681,12 +829,12 @@ tag := "range-table-1-1-5-nodes"
   * Shapes rectangle, circle, ellipse and coordinate
   * Nodes and Edges, Predefined Shapes
   * partial: `Graph.NodeShape` (`box`, `round`, `ellipse`) in graphs only
-  * C1
+  * C1 (the base shapes and their anchors)
   * G-39 DFA
   * position only; choice only for the shape
 *
   * Compass anchors, center, base and mid anchors
-  * Nodes and Edges, Positioning Nodes: Anchors
+  * Nodes and Edges, Positioning Nodes Using Anchors
   * partial: `Plane.Placement` (eight sides and center) for labels
   * C1 (`anchor?`, `center?`)
   * C1 sample picture 3
@@ -695,7 +843,7 @@ tag := "range-table-1-1-5-nodes"
   * Anchor at any angle of the border
   * Nodes and Edges, Predefined Shapes
   * absent
-  * C1, F4
+  * C1, F5
   * G-38 Markov chain
   * position only
 *
@@ -707,11 +855,12 @@ tag := "range-table-1-1-5-nodes"
   * position only
 *
   * Node on a path at a fraction of it (`pos`, `midway`, `near start`)
-  * Nodes and Edges, Placing Nodes on a Line or Curve Explicitly
+  * Nodes and Edges, Placing Nodes on a Line or Curve Explicitly; Placing Nodes on a Line or Curve
+    Implicitly
   * partial: `labelBeside`, edge labels at the middle
   * C1 (path length and trim)
   * G-31 Pullback square
-  * exact on a line segment at a rational fraction; on a curve by arc length: illustration
+  * exact on a line segment at a rational fraction; on a curve by its length: floating
 *
   * Sloped label that follows the path
   * Nodes and Edges, Placing Nodes on a Line or Curve Explicitly
@@ -728,16 +877,16 @@ tag := "range-table-1-1-5-nodes"
   * position only
 *
   * Quotes syntax for labels
-  * Quotes Library
+  * Nodes and Edges, The Quotes Syntax (`quotes` library)
   * absent as syntax; labels are fields
   * kept: fields of the element, no syntax
   * none needed
   * position only
 *
   * Multipart nodes
-  * Shape Library, Shapes with Multiple Text Parts
+  * Nodes and Edges, Multi-Part Nodes; Shape Library, Shapes with Multiple Text Parts
   * absent
-  * F4 (rectangle split, circle split)
+  * F5 (rectangle split, circle split)
   * G-22 Stern-Brocot tree
   * position only
 *
@@ -749,7 +898,7 @@ tag := "range-table-1-1-5-nodes"
   * position only
 *
   * Nodes drawn late and referenced from other pictures
-  * Nodes and Edges, Referencing Nodes Outside the Current Picture
+  * Nodes and Edges, Referencing Nodes Outside the Current Picture; Late Code and Late Options
   * absent
   * not supported this round: a picture is one value; pages place pictures
   * none
@@ -778,28 +927,28 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
   * What a link can state
 *
   * Place a node above, below, left or right of another by a distance
-  * Positioning Library, Advanced Placement Options
+  * Nodes and Edges, Advanced Placement Options (`positioning` library)
   * absent
   * C1 (`Coord` anchor with shift)
   * G-41 Petri net
   * position only
 *
   * Node distance measured between borders or between centers
-  * Positioning Library (`on grid`)
+  * Nodes and Edges, Advanced Placement Options (`on grid`)
   * absent
   * C1
   * G-41 Petri net
   * exact with centers on a grid; position only between borders
 *
   * Diagonal placement (above left and so on)
-  * Positioning Library
+  * Nodes and Edges, Advanced Placement Options
   * absent
   * C1
   * G-41 Petri net
   * position only
 *
   * Box that fits a set of nodes or points
-  * Fitting Library
+  * Fitting Library; Nodes and Edges, Fitting Nodes to a Set of Coordinates
   * absent
   * C1 (`Elem.fit`)
   * G-41 Petri net
@@ -808,21 +957,21 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
   * Fit as a circle or other shape
   * Fitting Library
   * absent
-  * F4
+  * F5
   * G-38 Markov chain
   * position only
 *
   * Matrix of nodes in rows and columns
   * Matrices and Alignment; Matrix Library
   * partial: the grid of objects of `CommDiagram`, `CellPlot`, Cayley tables
-  * F4 (grid helper)
+  * F5 (matrix of nodes)
   * G-21 Hockey-stick identity
   * exact: row and column of every cell; position only for cell boxes
 *
   * Row and column separation, cell alignment by anchor
-  * Matrices and Alignment, Row and Column Spacing
+  * Matrices and Alignment, Setting and Adjusting Column and Row Spacing
   * absent
-  * F4
+  * F5
   * G-21 Hockey-stick identity
   * choice only for the separations; position only
 *
@@ -834,9 +983,9 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
   * position only
 *
   * Chains of nodes with joins
-  * Chains library
+  * Chains; Nodes and Edges, Advanced Arrangements of Nodes
   * absent
-  * F4 (a helper over positioning)
+  * F5 (a helper over positioning)
   * G-41 Petri net
   * position only
 :::
@@ -860,56 +1009,57 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * partial: end tip (`Look.arrowHead`); `CommDiagram` tail and double tips
   * C1 (`Picture.Tips`)
   * G-31 Pullback square
-  * exact: which end has which tip, and the end point; choice only for the look
+  * exact: which end has which tip, and the authored end point (a cut at a node's border is not
+    stated); choice only for the look
 *
   * Barbed tips: Straight Barb, Arc Barb, Tee Barb, Bar, Bracket, Parenthesis, Hooks
-  * Arrows, Reference: Barbed Arrow Tips
+  * Arrows, Reference: Arrow Tips, Barbed Arrow Tips
   * partial: hook and bar marks of `CommDiagram`
   * C1
-  * S1 style sheet (tip chart)
+  * Charts page (tip chart)
   * choice only
 *
   * Mathematical tips: Computer Modern Rightarrow, Classical TikZ Rightarrow, To, Implies
-  * Arrows, Reference: Mathematical Barbed Arrow Tips
+  * Arrows, Reference: Arrow Tips, Mathematical Barbed Arrow Tips
   * partial: one head; the double line of the equality arrow
   * C1
-  * S1 style sheet (tip chart)
+  * Charts page (tip chart)
   * choice only
 *
   * Geometric tips: Stealth, Latex, Triangle, Kite, Square, Circle, Diamond, Ellipse, Rectangle,
     Turned Square, round variants
-  * Arrows, Reference: Geometric Arrow Tips
+  * Arrows, Reference: Arrow Tips, Geometric Arrow Tips
   * partial: one filled triangle head
   * C1
-  * S1 style sheet (tip chart)
+  * Charts page (tip chart)
   * choice only
 *
   * Cap tips: Butt Cap, Round Cap, Triangle Cap, Fast Round, Fast Triangle
-  * Arrows, Reference: Caps
+  * Arrows, Reference: Arrow Tips, Caps
   * partial: stroke caps butt, round, square
   * C1
-  * S1 style sheet (tip chart)
+  * Charts page (tip chart)
   * choice only
 *
   * Rays tip
-  * Arrows, Reference: Special Arrow Tips
+  * Arrows, Reference: Arrow Tips, Special Arrow Tips
   * absent
   * C1
-  * S1 style sheet (tip chart)
+  * Charts page (tip chart)
   * choice only
 *
   * Tip size: length, width, inset, scale
   * Arrows, Arrow Keys: Size and Scaling
   * partial: one size from the style
   * C1
-  * S1 style sheet
+  * Charts page (tip chart)
   * choice only
 *
   * Tip shape options: open, fill, color, line width, round, sharp, slant, arc angle
   * Arrows, Arrow Keys: Coloring, Line Styling, Slanting, Arc Angles
   * absent
   * C1
-  * S1 style sheet
+  * Charts page (tip chart)
   * choice only
 *
   * Reversed, harpoon (half) and swapped tips
@@ -924,14 +1074,15 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * partial: the two heads of an epimorphism
   * C1
   * G-31 Pullback square
-  * exact: the number and order of tips
+  * exact: the number and order of the tips, as data
 *
   * Tip in the middle of a path
   * Decoration Library, Markings (the usual idiom)
   * absent
-  * C1 (`Picture.Decorate` marks with `Picture.Tips`)
+  * C1 (tips at fractions of the length of a path)
   * G-26 Torus as a square
-  * exact on a line at a rational fraction; on a curve: illustration
+  * exact: the position on a line at a rational fraction; on a curve by its length: floating; the
+    outline of the tip: not stated
 *
   * Tips that bend with a curved path (`bend`, `flex`)
   * Arrows, Arrow Keys: Bending and Flexing
@@ -941,11 +1092,11 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * choice only
 *
   * Shortening a path at its ends
-  * Arrows, Specifying Paddings; `shorten` keys
+  * Arrows, Arrow Tip Specifications: Specifying Paddings; the `shorten` keys
   * partial: arrows cut at label boxes in `CommDiagram`
   * C1 (stroke trim)
   * G-31 Pullback square
-  * exact: the trim length as data; position only when cut at a node border
+  * exact: the trim length as data; a cut at a node's border: not stated, and the part stays exact
 :::
 
 ## Styles, Keys, Scopes
@@ -963,25 +1114,33 @@ tag := "range-table-1-1-8-styles-keys-scopes"
   * What a link can state
 *
   * Named styles
-  * Design Principles, Styles; Actions on Paths
+  * Hierarchical Structures, Using Styles to Manage How Pictures Look
   * partial: `Style`, `PlaneStyle` roles (`Item.role`)
   * S1 (`PILean.Theme` named styles)
   * S1 style sheet
   * choice only: the style's name is data; its values are not stated
 *
   * Styles with parameters
-  * Design Principles, Styles
+  * Hierarchical Structures, Using Styles to Manage How Pictures Look
   * present: Lean functions
   * kept (S1)
   * none needed
   * choice only
 *
   * Scope with options inherited by its content
-  * Design Principles, Scopes; Hierarchical Structures
+  * Hierarchical Structures, Using Scopes to Structure a Picture
   * partial: `Shape.group`, `Plane.group` (no style inheritance)
   * C1 (`Elem.scope`, `StyleDelta` with inheritance)
   * C1 sample picture 4
-  * exact: the resolved style of each element is computed by the total `resolve`
+  * exact: which elements the scope holds; choice only: the resolved style of each element is data
+    that the total `resolve` computes
+*
+  * Baseline of a picture, for a picture in a line of text
+  * Hierarchical Structures, Creating a Picture (`baseline`)
+  * absent
+  * C1 (a named baseline point of a picture)
+  * manual: inline diagram
+  * position only
 *
   * Styles for every node, every path, every edge
   * Nodes and Edges, Common Options
@@ -1045,8 +1204,9 @@ tag := "range-table-1-1-9-transformations"
   * partial: `Affine.rotate` (floating); exact turns in motions
   * C1, F1
   * P-04 PentagonTurns
-  * exact for a turn that the point type holds (quarter turns over the rationals, fifth turns over
-    the fifth cyclotomic integers); else illustration
+  * exact for a turn that the field of the picture holds (quarter turns over the rationals, eighth
+    turns over `QSqrt 2`, twelfth turns over `QSqrt 3`, fifth turns over the fifth cyclotomic
+    integers); else floating (angle unit: open question 1)
 *
   * Slant and general matrix (`cm`)
   * Transformations, Coordinate Transformations
@@ -1063,7 +1223,7 @@ tag := "range-table-1-1-9-transformations"
   * exact
 *
   * Transformations that do not scale line widths and text
-  * Transformations, Coordinate versus Canvas Transformations
+  * Transformations, The Different Coordinate Systems
   * present: pixel sizes stay fixed in plane figures
   * kept (C1)
   * none needed
@@ -1077,11 +1237,11 @@ tag := "range-table-1-1-9-transformations"
   * tested only
 *
   * Nonlinear transformations
-  * Transformations, Nonlinear Transformations
+  * basic layer, Coordinate, Canvas, and Nonlinear Transformations: Nonlinear Transformations
   * absent
-  * A7 (a warp clip, sampled), not in static pictures
-  * R-21 Opening
-  * illustration
+  * not supported this round: no warps (decided by the owner)
+  * none
+  * none
 :::
 
 ## Clipping, Layers, Opacity, Blend
@@ -1099,7 +1259,7 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * What a link can state
 *
   * Clip a scope to a path
-  * Actions on Paths, Clipping and Fading
+  * Actions on Paths, Clipping and Fading (Soft Clipping)
   * present: `Shape.group` clip
   * C1
   * G-06 Steiner chain
@@ -1111,6 +1271,14 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * C1 (even-odd fill rule on the clip, or a path difference)
   * G-25 Trefoil
   * exact: the clip path
+*
+  * Union, intersection and difference of two paths, as a path
+  * not in TikZ (done there with clips and fill rules; PILean's own)
+  * partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`)
+  * C1 (`Path.op`)
+  * G-42 Venn regions
+  * exact: the operands and the operation; the outline of the result: proved for disks only this
+    round, else illustration
 *
   * Stroke and fill opacity
   * Transparency, Specifying a Uniform Opacity
@@ -1135,21 +1303,21 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * none
 *
   * Fadings (opacity masks)
-  * Transparency, Fadings; Fadings library
+  * Transparency, Fadings; Fading Library
   * absent
   * not supported this round: needs masks in three writers; rare in mathematical pictures
   * none
   * none
 *
   * Drawing order by layers (background, main, foreground)
-  * Layered Graphics; Backgrounds Library
+  * basic layer, Layered Graphics; Background Library
   * absent as named layers; order is list order
-  * C1 (three fixed layers; see question 8)
+  * C1 (three fixed layers: background, main, foreground)
   * G-41 Petri net
   * exact: the layer of each element as data
 *
   * Background rectangle, grid or frame behind a picture
-  * Backgrounds Library
+  * Background Library; Hierarchical Structures, Adding a Background
   * partial: page background of a style
   * C1, S1
   * S1 style sheet
@@ -1174,7 +1342,7 @@ tag := "range-table-1-1-11-decorations"
   * Decoration Library, Path Morphing Decorations
   * absent
   * C1 (`Picture.Decorate`)
-  * S1 style sheet (decoration chart)
+  * Charts page (decoration chart)
   * exact: the base path and the parameters; the generated outline: illustration
 *
   * Snake and coil
@@ -1188,7 +1356,7 @@ tag := "range-table-1-1-11-decorations"
   * Decoration Library, Path Morphing Decorations
   * absent
   * C1
-  * S1 style sheet (decoration chart)
+  * Charts page (decoration chart)
   * exact: base path and parameters; outline: illustration
 *
   * Random steps
@@ -1216,32 +1384,32 @@ tag := "range-table-1-1-11-decorations"
   * Decoration Library, Path Replacing Decorations
   * absent
   * C1
-  * S1 style sheet (decoration chart)
+  * Charts page (decoration chart)
   * exact: base path; outline: illustration
 *
   * Waves and expanding waves
   * Decoration Library, Path Replacing Decorations
   * absent
   * C1
-  * S1 style sheet (decoration chart)
+  * Charts page (decoration chart)
   * exact: base path; outline: illustration
 *
   * Marks at positions along a path (arrows, nodes, small pictures)
-  * Decoration Library, Marking Decorations
+  * Decoration Library, Marking Decorations: Arbitrary Markings, Arrow Tip Markings
   * partial: `tickOn`, tips at ends
   * C1 (path length and marks)
   * G-26 Torus as a square
-  * exact on a line at a rational fraction; on a curve by arc length: illustration
+  * exact on a line at a rational fraction; on a curve by its length: floating
 *
   * Shapes along a path: crosses, triangles, any shape
-  * Decoration Library, Shape Decorations
+  * Decoration Library, Marking Decorations: Shape Background Markings
   * absent
   * C1
-  * S1 style sheet (decoration chart)
+  * Charts page (decoration chart)
   * exact: base path and count; outline: illustration
 *
   * Footprints
-  * Decoration Library, Footprint Decorations
+  * Decoration Library, Marking Decorations: Footprint Markings
   * absent
   * not supported this round: a pictogram, not mathematics
   * none
@@ -1261,7 +1429,7 @@ tag := "range-table-1-1-11-decorations"
   * none
   * none
 *
-  * Fractal decorations: Koch curve, Koch snowflake, Cantor set
+  * Fractal decorations: Koch curve of type 1 and of type 2, Koch snowflake, Cantor set
   * Decoration Library, Fractal Decorations
   * absent
   * F3 (L-system and IFS builders, exact)
@@ -1269,18 +1437,26 @@ tag := "range-table-1-1-11-decorations"
   * exact: every vertex, for rules with coordinates in the field
 *
   * Decoration of a part of a path, with pre and post lengths
-  * Decorated Paths, Decorating a Subpath
+  * Decorated Paths, Decorating a Subpath Using the Decorate Path Command; Adjusting Decorations:
+    Starting and Ending Decorations Early or Late
   * absent
   * C1 (stroke trim and path length)
   * R-02 BraceOnSegment
   * exact: the lengths as data
 *
-  * Dashes with their own caps as a morphing
-  * Decoration Library (`lineto`, `moveto`, `curveto` segments)
-  * present: dash patterns
+  * The plain decorations `lineto`, `curveto` and `moveto`, used as parts of other decorations
+  * Decoration Library, Path Morphing Decorations; Path Replacing Decorations
+  * present: a path drawn as it is, or not drawn
   * kept (C1)
   * none needed
-  * choice only
+  * exact: the path
+*
+  * Path construction shown part by part (`show path construction`)
+  * Decoration Library, Path Replacing Decorations
+  * present: Lean functions over the commands of a path (`PathCmd`)
+  * kept (C1)
+  * none needed
+  * exact: the segments
 :::
 
 ## Patterns, Shadings, Shadows
@@ -1308,21 +1484,21 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
   * Pattern Library, Form-Only and Inherently Colored Patterns
   * absent
   * C1
-  * S1 style sheet (pattern chart)
+  * Charts page (pattern chart)
   * choice only
 *
   * Patterns with parameters (distance, angle, line width)
-  * Pattern Library, Customizable Patterns (`patterns.meta`)
+  * Pattern Library, User-Defined Patterns (`patterns.meta`: `Lines`, `Hatch`, `Dots`, `Stars`)
   * absent
   * C1
-  * S1 style sheet (pattern chart)
+  * Charts page (pattern chart)
   * choice only
 *
   * User-defined pattern from a small picture
-  * Pattern Library, Declaring Patterns
+  * Pattern Library, User-Defined Patterns (`\tikzdeclarepattern`)
   * absent
   * C1 (a pattern is a small picture with a period)
-  * S1 style sheet (pattern chart)
+  * Charts page (pattern chart)
   * choice only
 *
   * Axis (linear) shading with several colors
@@ -1343,19 +1519,21 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
   * Shadings Library
   * absent (domain coloring draws a color wheel as a raster)
   * not supported this round as vector paints: SVG has no such gradient; a color wheel is given as a
-    raster by F2
+    raster by F2b
   * none
   * none
 *
-  * Drop shadow (a shifted, faded copy)
-  * Shadows Library
+  * Drop shadow and copy shadow (shifted copies, not blurred)
+  * Shadows Library, Drop Shadows; Copy Shadows
   * partial: `Raster.Draw.dropShadow` (raster only, blurred)
   * C1 (a shifted copy at an opacity, as a style)
   * S1 style sheet (Lecture theme)
   * choice only
 *
   * Blurred shadows and circular glow
-  * Shadows Library
+  * Shadows Library, Shadows for Special Paths and Nodes (circular glow and circular drop shadow,
+    made with fadings); blurred shadows are not in the TikZ manual (the package pgf-blur: name not
+    confirmed)
   * partial: Gaussian blur in the rasterizer only
   * not supported this round: needs a filter in SVG, which the inert check refuses
   * none
@@ -1377,29 +1555,30 @@ tag := "range-table-1-1-13-intersections-through-angles"
   * What a link can state
 *
   * Intersection of two lines
-  * Intersections Library; Specifying Coordinates
+  * Specifying Coordinates, Coordinates at Intersections
   * partial: `Exact.Algebraic` constructions
   * C1 (`Picture.Intersect`), F1
   * G-05 Desargues
   * exact in any field
 *
   * Intersection of a line and a circle, and of two circles
-  * Intersections Library
-  * present: `lineCircle`, `circleCircle` with `Meeting` (two, tangent, none, undecided)
+  * Specifying Coordinates, Intersections of Arbitrary Paths (`intersections` library)
+  * present: `lineCircle`, `circleCircle` with `Meeting` (two, tangent, apart, undecided,
+    degenerate); the points are enclosures
   * F1
   * G-07 Pentagon construction
-  * exact in a field that holds the square root; else enclosure; tangency decided only for
-    radius-zero balls
+  * exact in a field that holds the square root; else an enclosure, and the fifth standing; a
+    tangency is decided only on exact data
 *
   * Intersections of arbitrary paths (curves)
-  * Intersections Library, Intersections of Arbitrary Paths
+  * Specifying Coordinates, Intersections of Arbitrary Paths (`intersections` library)
   * absent
   * C1 (`Picture.Intersect`, floating)
   * G-12 Contours with gradient
-  * illustration
+  * floating: no theorem states the points
 *
   * Choose and name the first, second, or all intersections
-  * Intersections Library (`name intersections`, `sort by`)
+  * Specifying Coordinates, Intersections of Arbitrary Paths (`name intersections`, `sort by`)
   * partial: `Meeting.two` gives an ordered pair
   * C1
   * G-07 Pentagon construction
@@ -1414,7 +1593,8 @@ tag := "range-table-1-1-13-intersections-through-angles"
 *
   * Angle mark with a label
   * Angle Library
-  * present: `Plane.angleMark`, `Item.labelFor`
+  * partial: `Plane.angleMark` (by floating angles); its label is placed by hand (`Item.labelFor`
+    serves point items only)
   * F1 (marks that the data must satisfy)
   * G-03 Inscribed angle
   * exact: the three points; decidable: equal-angle and right-angle marks are checked on the data
@@ -1444,64 +1624,64 @@ tag := "range-table-1-1-14-shape-libraries"
   * Diamond, trapezium, semicircle, isosceles triangle, kite, dart
   * Shape Library, Geometric Shapes
   * absent
-  * F4
-  * S1 style sheet (shape chart)
+  * F5
+  * Charts page (shape chart)
   * position only; choice only for the shape
 *
   * Regular polygon and star
   * Shape Library, Geometric Shapes
   * partial: `Plane.regularPolygon` as an item, not a node shape
-  * F4
+  * F5
   * G-41 Petri net
   * position only
 *
   * Circular sector and cylinder
   * Shape Library, Geometric Shapes
   * absent
-  * F4
-  * S1 style sheet (shape chart)
+  * F5
+  * Charts page (shape chart)
   * position only
 *
   * Rounded rectangle and chamfered rectangle
   * Shape Library, Miscellaneous Shapes
   * partial: `NodeShape.round`
-  * C1 (rounded), F4 (chamfered)
+  * C1 (rounded), F5 (chamfered)
   * G-38 Markov chain
   * position only
 *
   * Cross out and strike out
   * Shape Library, Miscellaneous Shapes
   * absent
-  * F4
+  * F5
   * G-21 Hockey-stick identity
   * position only
 *
   * Rectangle split, circle split, circle solidus, ellipse split
   * Shape Library, Shapes with Multiple Text Parts
   * absent
-  * F4
+  * F5
   * G-22 Stern-Brocot tree
   * position only
 *
   * Single arrow, double arrow, arrow box
   * Shape Library, Arrow Shapes
   * absent
-  * F4
-  * S1 style sheet (shape chart)
+  * F5
+  * Charts page (shape chart)
   * position only
 *
   * Rectangle, ellipse and cloud callouts
   * Shape Library, Callout Shapes
   * absent
-  * F4
+  * F5
   * R-21 Opening
   * position only
 *
   * Cloud, signal, tape
   * Shape Library, Symbol Shapes
   * absent
-  * F4
-  * S1 style sheet (shape chart)
+  * F5
+  * Charts page (shape chart)
   * position only
 *
   * Forbidden signs, magnifying glass, starburst, magnetic tape
@@ -1512,17 +1692,18 @@ tag := "range-table-1-1-14-shape-libraries"
   * none
 *
   * Logic gate shapes and circuit symbols
-  * Shape Library and Circuit Libraries
+  * Shape Library; Circuit Libraries
   * absent
   * not supported this round: circuit packages are out of scope
   * none
   * none
 *
   * New shapes declared by the user
-  * Nodes and Edges; basic layer, Declaring New Shapes
+  * basic layer, Nodes and Shapes: Declaring New Shapes
   * absent
-  * C1 (a shape is a value: outline and anchors as functions of the text box)
-  * S1 style sheet (shape chart)
+  * C1 (a shape is data: its outline and its named anchors in fractions of the box, with offsets in
+    points)
+  * Charts page (shape chart)
   * position only
 :::
 
@@ -1543,37 +1724,38 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * Tree from parent and child data
   * Making Trees Grow
   * present: `Diagram.Forest`, `BinTree`, `Graph.treeLayout`
-  * R5, F4
+  * R5, F5
   * G-22 Stern-Brocot tree
-  * exact: the parent links and every position (tidy layout over the rationals)
+  * exact: the parent links, and every position for nodes of one size (the tidy layout over the
+    rationals); with measured boxes: position only
 *
   * Growth direction, level and sibling distance
-  * Making Trees Grow, Specifying the Placement of Children
+  * Making Trees Grow, Placing Child Nodes: Default Growth Function
   * partial: direction in `LayeredOptions`; fixed distances in `Forest`
-  * F4
+  * F5
   * G-22 Stern-Brocot tree
   * exact
 *
   * Edge from the parent: straight, fork, or a custom path
-  * Making Trees Grow, Edges From the Parent; Trees Library
+  * Making Trees Grow, Edges From the Parent Node; Tree Library, Edges From Parent
   * partial: straight edges
-  * F4
+  * F5
   * G-22 Stern-Brocot tree
   * exact: the edge's ends; choice only for its kind
 *
   * Missing children and labels on tree edges
-  * Making Trees Grow
+  * Making Trees Grow, Placing Child Nodes: Missing Children
   * partial: `BinTree` keeps the side of a lone child
-  * F4
+  * F5
   * G-22 Stern-Brocot tree
   * exact
 *
   * Trees that grow on a circle
-  * Trees Library (`grow cyclic`, `clockwise from`)
+  * Tree Library, Growth Functions (`grow cyclic`, `clockwise from`)
   * absent
-  * F4
+  * F5
   * G-18 Free group Cayley graph
-  * exact for turns in the field; else illustration
+  * exact for turns that the field holds; else floating
 *
   * Graph from lists of nodes and edges
   * Specifying Graphs
@@ -1597,7 +1779,7 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * exact: the edges are those of the Mathlib graph
 *
   * Layered layout
-  * Graph Drawing, Layered Layouts
+  * Graph Drawing, Layered Layouts; Edge Routing
   * present: `PILean.Graph.Layered` (splines, orthogonal, bundled)
   * R3
   * G-38 Markov chain
@@ -1615,15 +1797,16 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * absent
   * F4 (stress majorization, snapped to a dyadic grid)
   * G-20 Fano plane (variant)
-  * exact: the snapped positions are data that the theorem can restate; that they are a good layout:
-    not stated
+  * exact: the snapped positions, once they are written into the figure as rational data; that the
+    layout program gives them: tested only (the kernel does not run floating point); that they are a
+    good layout: not stated
 *
   * Circular layout
   * Graph Drawing, Circular Layouts
   * present: `Graph.circularLayout`, `Layout.circular` (exact)
   * R3
   * G-35 Times table on a circle
-  * exact for `Layout.circular`
+  * exact for `Layout.circular`: its positions are rational data
 *
   * Phylogenetic tree layout
   * Graph Drawing, Phylogenetic Trees
@@ -1635,6 +1818,13 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * Clusters and nested graphs
   * Graph Drawing, Using Graph Drawing in TikZ: sublayouts
   * present: `Graph.Cluster`, `Graph.Compound`, `Nested`
+  * R3
+  * gallery: compiler modules graph
+  * tested only
+*
+  * Connected components laid out apart and packed
+  * Graph Drawing, Using Graph Drawing in TikZ: Packing of Connected Components
+  * present: `Graph.layoutPacked` (`PILean.Graph.Pack`)
   * R3
   * gallery: compiler modules graph
   * tested only
@@ -1661,31 +1851,31 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Planned example
   * What a link can state
 *
-  * Plot handlers: sharp, smooth, constant, comb, bar, marks only
+  * Plot handlers: sharp, smooth, constant, jump, comb, bar, gapped, marks only
   * Plots of Functions; Plot Handler Library
   * partial: line, step (`pre`, `post`, `mid`), bars, scatter; no smooth and no comb
-  * F2
+  * F2b
   * Table 2
   * see Table 2
 *
   * Plot marks
   * Plot Mark Library
   * partial: `MarkerShape` (dot, ring, square, diamond, cross)
-  * F2
+  * F2a
   * Table 2
   * choice only
 *
   * Data visualization system (axes, visualizers, style sheets, legends)
   * Data Visualization
   * present as PILean's own plot model: `Plot.Figure`, `Panel`, `Axis`, `Series`
-  * R4, F2 (one plot model, no second system)
+  * R4, F2a, F2b (one plot model, no second system)
   * Table 2
   * see Table 2
 *
   * Magnified part of a picture
-  * Spy Library: Magnifying Pictures
+  * Spy Library: Magnifying Parts of Pictures
   * absent in static pictures
-  * A7 (zoomed inset; a scope drawn again under a scale and a clip)
+  * A7b (zoomed inset; a scope drawn again under a scale and a clip)
   * R-20 ZoomedInset
   * exact: the region and the scale as data
 *
@@ -1697,7 +1887,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * see Table 6
 *
   * Three-dimensional drawing and perspective
-  * Three Dimensional Drawing Library; Three Point Perspective Library
+  * Three Dimensional Drawing Library; Three Point Perspective Drawing Library
   * absent
   * not supported this round: no 3D
   * none
@@ -1743,14 +1933,15 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * present: `PILean.Trust.build`, `pilean-build` with a manifest
   * kept (T1)
   * every recorded example
-  * exact: the record names the declaration; the fingerprint covers the drawing
+  * tested only: the record names the declaration and the fingerprint identifies the drawing; the
+    audit checks both again; no theorem states them
 *
   * Semantic annotations in the output
-  * RDF Semantic Annotation Library
+  * Resource Description Framework Library
   * present: `Canvas.ShapeInfo` (title, description, class, id, Lean declaration), source records
   * kept (C1, T1)
   * every recorded example
-  * exact: the declaration named by the record
+  * tested only: the build writes the record, and the audit checks it again
 *
   * Raster image inside a vector picture
   * Nodes (included graphics); basic layer, Declaring and Using Images
@@ -1760,7 +1951,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * illustration: the raster; exact: its frame
 *
   * Mind maps, calendars, paper folding, entity-relationship diagrams
-  * Mindmap, Calendar, Paper-Folding, Entity-Relationship libraries
+  * Mindmap Drawing Library; Calendar Library; Paper-Folding Diagrams Library; Entity-Relationship
+    Diagram Drawing Library
   * absent
   * not supported this round: not mathematical pictures
   * none
@@ -1769,7 +1961,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Petri nets
   * Petri-Net Drawing Library
   * absent
-  * F4 (node shapes and tokens; no separate kind)
+  * F5 (node shapes and tokens; no separate kind)
   * G-41 Petri net
   * exact: places, transitions, arcs and token counts as data
 *
@@ -1819,9 +2011,9 @@ tag := "range-table-2-2-1-axes"
   * exact: the data points; the scale to the page: tested only
 *
   * Axis lines through the origin with arrow tips (school axes)
-  * Axis Descriptions, Axis Lines
+  * Axis Descriptions, Axis Lines; Moving Axis Lines
   * absent
-  * F2 (see question 10)
+  * F2a
   * G-08 Tangent and secant
   * choice only for the axis style; exact: the data
 *
@@ -1849,35 +2041,35 @@ tag := "range-table-2-2-1-axes"
   * Symbolic (category) coordinates
   * Symbolic Coordinates and User Transformations
   * partial: categories of `Series.bars` only
-  * F2
+  * F2a
   * G-38 Markov chain (stationary bars)
   * exact: the category list
 *
   * Second y axis on the right
-  * Two Ordinates (y axis) or Multiple Axis Labels
+  * Axis Descriptions, Two Ordinates (y-axis) or Multiple Axes
   * absent
-  * F2
+  * F2a
   * Table 2 sample: two scales
   * exact: the data of each axis
 *
   * Polar axis
   * Related Libraries, Polar Axes
   * absent
-  * F2
+  * F2b
   * G-14 Polar curves
-  * exact: the data in polar form when radius and turn are rational; the page point: illustration
+  * exact: the data in polar form when radius and turn are rational; the page point: floating
 *
-  * Ternary axis
-  * Related Libraries, Ternary Axes
+  * Ternary diagram
+  * Related Libraries, Ternary Diagrams
   * absent
-  * not supported this round: a diagram of chemistry and materials science; see question 2
+  * not supported this round: a diagram of chemistry and materials science, with its own axis system
   * none
   * none
 *
   * Smith chart
   * Related Libraries, Smith Charts
   * absent
-  * not supported this round: an engineering chart; see question 2
+  * not supported this round: an engineering chart, with its own axis system
   * none
   * none
 *
@@ -1905,7 +2097,7 @@ tag := "range-table-2-2-1-axes"
   * Reversed axis and axis direction
   * Scaling Options (`x dir`, `y dir`)
   * absent
-  * F2
+  * F2a
   * Table 2 sample: two scales
   * choice only
 *
@@ -1915,6 +2107,20 @@ tag := "range-table-2-2-1-axes"
   * not supported this round: a broken axis hides scale; a log axis or a second panel is used
   * none
   * none
+*
+  * Width and height of a plot
+  * The Picture's Size: Bounding Box and Clipping; Scaling Options
+  * present: `Figure.width`, `Figure.height`
+  * R4
+  * every plot
+  * tested only
+*
+  * Order of the axis lines, the grid and the plots (layers)
+  * Layers
+  * absent (one fixed order)
+  * F2a
+  * Table 2 sample: horizontal bars
+  * choice only
 :::
 
 ## Plot Kinds
@@ -1939,7 +2145,8 @@ tag := "range-table-2-2-2-plot-kinds"
   * exact: the points
 *
   * Function plot, sampled
-  * Two Dimensional Plot Types, Linear Plots; Computing Coordinates with Mathematical Expressions
+  * Two Dimensional Plot Types, Linear Plots; The `\addplot` Command: Computing Coordinates with
+    Mathematical Expressions
   * present: `Series.function` (adaptive, floating), `Plot.Exact.ofExact` (rational)
   * R4
   * G-08 Tangent and secant
@@ -1956,7 +2163,7 @@ tag := "range-table-2-2-2-plot-kinds"
   * Smooth curve through data points
   * Two Dimensional Plot Types, Smooth Plots
   * absent
-  * F2 (cubic segments with rational control points)
+  * F2b (cubic segments with rational control points)
   * G-36 Normal density
   * exact: the data points and the control points; that the curve is the function: not stated
 *
@@ -1968,7 +2175,7 @@ tag := "range-table-2-2-2-plot-kinds"
   * exact: the points
 *
   * Bar plots, grouped and stacked
-  * Two Dimensional Plot Types, Bar Plots; Stacked Bar Plots
+  * Two Dimensional Plot Types, Bar Plots; Stacked Plots: Stacked Bar Plots and Nodes Near Coords
   * present: `Series.bars`
   * R4
   * G-38 Markov chain (stationary bars)
@@ -1977,21 +2184,21 @@ tag := "range-table-2-2-2-plot-kinds"
   * Horizontal bars
   * Two Dimensional Plot Types, Bar Plots (`xbar`)
   * absent
-  * F2
+  * F2b
   * Table 2 sample: horizontal bars
   * exact: the values
 *
   * Histogram
-  * Two Dimensional Plot Types, Histograms
+  * Two Dimensional Plot Types, Histograms; Related Libraries, Statistics: Histograms
   * present: `Series.histogram`, `histogramBins` (floating)
-  * R4, F2 (exact bins for rational data)
+  * R4, F2b (exact bins for rational data)
   * G-36 Normal density (variant)
   * decidable: the count of each bin for rational data and rational edges
 *
   * Comb (stem) plots
   * Two Dimensional Plot Types, Comb Plots
   * absent
-  * F2
+  * F2b
   * X-06 Sums of two squares (count plot)
   * exact: the points
 *
@@ -2003,9 +2210,9 @@ tag := "range-table-2-2-2-plot-kinds"
   * exact: the points
 *
   * Scatter with color or size from a third value
-  * Providing Color Data: Point Meta
+  * Providing Color Data – Point Meta
   * absent
-  * F2
+  * F2b
   * G-12 Contours with gradient (variant)
   * exact: the third value; choice only for its color
 *
@@ -2019,14 +2226,14 @@ tag := "range-table-2-2-2-plot-kinds"
   * Stacked areas and stacked lines
   * Two Dimensional Plot Types, Stacked Plots
   * absent
-  * F2
+  * F2b
   * Table 2 sample: stacked areas
   * exact: the values and their partial sums
 *
   * Fill between two curves
-  * Related Libraries, Fill between
+  * Related Libraries, Fill between; Area Plots: Filling Under/Between Named Plots
   * partial: `Series.band` between two arrays on shared abscissas
-  * F2 (between any two series, with segments split at crossings)
+  * F2b (between any two series, with segments split at crossings)
   * X-10 Riemann sums; G-09 Epsilon-delta
   * exact: both boundaries; the crossing points: exact for piecewise-linear rational data
 *
@@ -2038,24 +2245,24 @@ tag := "range-table-2-2-2-plot-kinds"
   * exact: the points and the two errors
 *
   * Parametric curve
-  * Three Dimensional Plot Types (2D use of parametric plots); Computing Coordinates with
-    Mathematical Expressions
+  * Three Dimensional Plot Types, Parameterized Plots (used in two dimensions); The `\addplot`
+    Command: Computing Coordinates with Mathematical Expressions
   * absent as a series kind (a line through computed points works)
-  * F2
+  * F2b
   * G-14 Polar curves (variant)
   * exact on a rational parameter grid for a rational map; else illustration
 *
   * Polar plot in a Cartesian or polar axis
   * Two Dimensional Plot Types, Polar Coordinates / Polar Axes
   * absent
-  * F2
+  * F2b
   * G-14 Polar curves
   * exact on the grid when the map is rational; else illustration
 *
   * Vector (quiver) plot
   * Two Dimensional Plot Types, Quiver Plots (Arrows)
   * absent
-  * F2
+  * F2b
   * G-12 Contours with gradient
   * exact: the base point and the vector of each arrow on a rational grid; the drawn length after
     scaling: choice only
@@ -2063,17 +2270,18 @@ tag := "range-table-2-2-2-plot-kinds"
   * Slope field
   * not a pgfplots plot type (done with quiver)
   * absent
-  * F2
+  * F2b
   * G-11 Slope field
   * exact: the slope at each grid point for a rational right-hand side
 *
   * Contour lines of a function of two variables
   * Three Dimensional Plot Types, Contour Plots
   * absent
-  * F2 (marching squares, exact signs)
+  * F2b (marching squares, exact signs)
   * G-12 Contours with gradient
-  * decidable: for each cell, the signs at its corners and so which edges the contour crosses; the
-    curve inside a cell: illustration
+  * decidable: the signs at the corners of each cell, and so which edges of the cell the drawn
+    contour crosses; that the level set of the real function is there: not stated; the curve inside
+    a cell: illustration
 *
   * Contour lines certified by ball arithmetic
   * not in pgfplots
@@ -2083,30 +2291,30 @@ tag := "range-table-2-2-2-plot-kinds"
   * none
 *
   * Filled contours
-  * Three Dimensional Plot Types, Contour Plots (`contour filled`)
+  * Three Dimensional Plot Types, Filled Contour Plots
   * absent
-  * F2
+  * F2b
   * G-12 Contours with gradient (variant)
   * decidable: the level class of each grid value; the region outlines: illustration
 *
   * Heat map (matrix plot)
   * Two Dimensional Plot Types, Image (Matrix) Plots
   * absent (`CellPlot` marks cells in two classes)
-  * F2
+  * F2b
   * X-03 Pascal mod 2 (variant with residues mod 5)
   * exact: the value of each cell; choice only for its color
 *
   * Color maps
-  * Markers, Linestyles, (Background) Colors and Colormaps: Color Maps
+  * Markers, Linestyles, (Background) Colors and Colormaps: Color Maps; Related Libraries, Colormaps
   * absent (domain coloring has a fixed OKLCH map)
-  * F2, S1 (own maps, light and dark)
+  * F2b, S1 (own maps, light and dark)
   * G-13 Phase portrait
   * choice only
 *
   * Color bar
   * Axis Descriptions, Color Bars
   * absent
-  * F2
+  * F2b
   * G-12 Contours with gradient
   * choice only: the map; exact: the tick values
 *
@@ -2121,12 +2329,12 @@ tag := "range-table-2-2-2-plot-kinds"
   * Line colored by a value (1D mesh)
   * Two Dimensional Plot Types, 1D Colored Mesh Plots
   * absent
-  * F2 (one flat color for each segment)
+  * F2b (one flat color for each segment)
   * Table 2 sample: colored curve
   * exact: the value of each segment
 *
   * Patch plots (triangle meshes, with shading)
-  * Two Dimensional Plot Types, Patch Plots; Related Libraries, Patchplots
+  * Two Dimensional Plot Types, Patch Plots; Related Libraries, Patchplots Library
   * absent
   * not supported this round: interpolated shading needs mesh gradients that SVG lacks; flat
     triangles are a simplicial complex of F3
@@ -2148,16 +2356,30 @@ tag := "range-table-2-2-2-plot-kinds"
   * exact: which points are present
 *
   * Box plots
-  * Related Libraries, Statistics: Box Plots
+  * Two Dimensional Plot Types, Box Plots; Related Libraries, Statistics: Box Plots
   * absent
-  * F2 (see question 10)
+  * F2b
   * Table 2 sample: box plots
   * decidable: median and quartiles of rational data by a stated rule
+*
+  * Regression line fitted to data
+  * Fitting Lines – Regression
+  * absent
+  * F2b (least squares over the rationals; open question 4)
+  * Table 2 sample: regression line
+  * decidable: slope and intercept are the least-squares values of the rational data
+*
+  * A raster image as the source of a plot, placed in axis coordinates
+  * The `\addplot` Command: Using External Graphics as Plot Sources
+  * absent
+  * F2b (the raster mechanism of phase coloring)
+  * G-13 Phase portrait
+  * illustration: the raster; exact: its frame in data coordinates
 *
   * Phase (domain) coloring of a complex function
   * not in pgfplots
   * present: `Raster.DomainColouring` (illustration, PNG and PDF)
-  * F2 (raster inside a vector picture, zeros and poles overlaid)
+  * F2b (raster inside a vector picture, zeros and poles overlaid)
   * G-13 Phase portrait
   * illustration: the raster; exact: the overlaid zeros and poles with multiplicities
     (`RationalPlot.Verified`)
@@ -2196,24 +2418,25 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * present: `niceTicks`, `minorValues`, `logTicks`
   * R4
   * every plot
-  * exact: tick values are integer multiples of a step (proved ascending and inside the interval)
+  * decidable: the integer multipliers of the step (proved ascending, each once, inside the range);
+    the tick values as floating numbers: tested only
 *
   * Ticks at given positions with given labels
-  * Tick Options (`xtick`, `xticklabels`)
+  * Tick Options, Tick Coordinates and Label Texts (`xtick`, `xticklabels`)
   * absent
-  * F2 (see question 10)
+  * F2a
   * G-36 Normal density
   * exact: the tick positions; position only for the labels
 *
   * Tick labels in multiples of pi and as fractions
   * Tick Options; Number Formatting Options
   * absent
-  * F2 with C2 (labels are LaTeX)
+  * F2a with C2 (labels are LaTeX)
   * R-14 SineCosinePlot
   * position only; the tick position for pi: illustration (a rational approximation is not pi)
 *
   * Tick label number formats, powers of ten
-  * Number Formatting Options; Tick Options, Tick Scaling
+  * Number Formatting Options; Tick Options, Tick Scaling – Common Factors In Ticks
   * present: `formatTick`, `timesPow10`
   * R4
   * gallery: large values
@@ -2241,25 +2464,27 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * exact: the legend entries are the series labels; position only
 *
   * Legend inside the plot area or at a chosen place
-  * Axis Descriptions, Legends (`legend pos`, `legend style`)
+  * Axis Descriptions, Legends; Legend Appearance (`legend pos`, `legend style`); Legends Outside Of
+    an Axis
   * absent
-  * F2 (see question 10)
+  * F2a
   * G-10 Fourier partial sums
   * position only
 *
   * Direct labels at curves
-  * Custom Annotations (nodes at plot positions)
+  * Custom Annotations, Placing Nodes on Coordinates of a Plot
   * partial: `Annotation.text`, `Annotation.point`
-  * F2
+  * F2a
   * G-08 Tangent and secant
   * position only
 *
   * Nodes near coordinates (values printed at points)
-  * Scatter Plots, Nodes Near Coords
+  * Two Dimensional Plot Types, Scatter Plots (`nodes near coords`); Stacked Bar Plots and Nodes
+    Near Coords
   * absent
-  * F2
+  * F2a
   * Table 2 sample: horizontal bars
-  * exact: the printed value is the datum; position only
+  * exact: the text of each label is the stated format of the datum; position only
 *
   * Lines, bands and points as annotations
   * Custom Annotations
@@ -2271,7 +2496,7 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * Free drawing in axis coordinates
   * Custom Annotations, Accessing Axis Coordinates in Graphical Elements
   * absent
-  * F2 (a panel is a scope of the picture core)
+  * F2a (a panel is a scope of the picture core)
   * G-08 Tangent and secant
   * exact in data coordinates
 *
@@ -2285,7 +2510,7 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * Markers: kinds, sizes, repeat and phase
   * Markers, Linestyles, (Background) Colors and Colormaps: Markers
   * partial: `MarkerShape` (5 kinds), markers on lines
-  * F2
+  * F2a
   * Table 2 sample: markers
   * choice only
 *
@@ -2297,21 +2522,23 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * choice only
 *
   * Clipping of the plot to the axis box, soft clip
-  * Miscellaneous Options (`clip`); Related Libraries, Decoration Soft Clip
+  * The Picture's Size: Bounding Box and Clipping (`clip`); Related Libraries, Decoration: Soft
+    Clipping
   * present: plot area clip
   * R4
   * every plot
   * tested only
 *
   * Filters that skip or change coordinates
-  * Skipping Or Changing Coordinates: Filters
+  * Skipping Or Changing Coordinates – Filters
   * present: Lean functions on the data
   * kept (R4)
   * none needed
   * exact
 *
-  * Data read from a table file
-  * Providing Input Data; PGFPlotsTable
+  * Data read from a table file, or computed by an outside program
+  * The `\addplot` Command: Reading Coordinates From Tables, Computing Coordinates with External
+    Programs (shell); PGFplotsTable
   * absent
   * not supported this round: data are Lean values; a file reader adds an untrusted input path with
     no gain for proofs
@@ -2338,9 +2565,9 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
 tag := "range-table-3-tikz-cd"
 %%%
 
-The references are the names of sections of the tikz-cd documentation. The names of the arrow styles
-are the names that the package uses. The authors wrote this list from their knowledge of the
-documentation of version 1.0. They did not compare each line with it.
+The references are the names of sections of the tikz-cd documentation, version 1.0. The names of the
+arrow styles and of the options were compared with the source of that documentation and with the
+code of the library.
 
 ## Grid and Cells
 %%%
@@ -2357,32 +2584,40 @@ tag := "range-table-3-3-1-grid-and-cells"
   * What a link can state
 *
   * Objects in a matrix of rows and columns
-  * Basic usage, Creating a diagram
-  * present: `CommDiagram` objects at exact positions
+  * Getting started, Creating a diagram
+  * partial: `CommDiagram` objects at exact positions that the author gives; no rows and columns
+    that size themselves
   * R5, F4 (grid helper)
   * G-31 Pullback square
   * exact: the row and column of each object
 *
   * Empty cells
-  * Basic usage, Creating a diagram
+  * Getting started, Creating a diagram
   * present: positions are free
   * R5
   * G-30 Commutative cube
   * exact
 *
   * Cells typeset as mathematics
-  * Basic usage; Options for the diagram (`math mode`)
+  * Getting started, Creating a diagram; General options (`math mode`)
   * partial: text labels; LaTeX with `pilean-leantex`
   * C2, R5
   * G-31 Pullback square
   * position only
 *
   * Cell size from the content (measured boxes)
-  * Basic usage
+  * Getting started, Creating a diagram
   * partial: `labelHalf` estimates a box from the text length
   * R5 (measured boxes replace `labelHalf`)
   * G-30 Commutative cube
   * position only: arrows end at the box for every measure
+*
+  * Cell shape whose center anchor is on the math axis, so that horizontal arrows are level
+  * Additional goodies, The `asymmetrical rectangle` shape (`center yshift`)
+  * present: arrows aim at the exact centers of the objects
+  * R5
+  * G-31 Pullback square
+  * position only
 :::
 
 ## Arrows and their Styles
@@ -2400,152 +2635,163 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
   * What a link can state
 *
   * Arrow by direction letters or by target cell
-  * Basic usage, Inserting arrows
+  * Getting started, Inserting arrows (direction letters); Absolute placement of arrows (`from`,
+    `to`)
   * present: `CDArrow` source and target by index
   * R5, F4
   * G-31 Pullback square
   * exact: source and target of every arrow, in order
 *
   * Plain arrow (`rightarrow`, `leftarrow`, `to head`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Basic arrows
   * present: `ArrowStyle.plain`
   * R5
   * G-31 Pullback square
   * exact: the style of each arrow as data
 *
   * Two-sided arrow (`leftrightarrow`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Basic arrows
   * absent
   * R5
   * G-17 Galois correspondence
   * exact: the style
 *
   * Line without a head (`dash`, `no head`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Non-arrows
   * present: `ArrowStyle.line`
   * R5
   * G-17 Galois correspondence
   * exact: the style
 *
   * Without a tail mark (`no tail`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Non-arrows
   * present: the default
   * R5
   * none needed
   * exact: the style
 *
   * Monomorphism (`tail`, `rightarrowtail`, `leftarrowtail`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Arrows with tail
   * present: `ArrowStyle.mono`
   * R5
   * X-11 Snake lemma
   * exact: the style
 *
   * Epimorphism (`two heads`, `twoheadrightarrow`, `twoheadleftarrow`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Two-headed arrows
   * present: `ArrowStyle.epi`
   * R5
   * X-11 Snake lemma
   * exact: the style
 *
   * Inclusion (`hook`, `hook'`, `hookrightarrow`, `hookleftarrow`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Arrows with hook
   * partial: `ArrowStyle.inclusion` (one side of the hook)
   * R5
   * G-17 Galois correspondence
   * exact: the style and the side
 *
   * Maps-to (`maps to`, `mapsto`, `mapsfrom`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Arrows from bar
   * present: `ArrowStyle.mapsTo`
   * R5
   * G-31 Pullback square (element chase)
   * exact: the style
 *
   * Double-shaft maps-to (`Mapsto`, `Mapsfrom`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Arrows from bar
   * absent
   * R5
-  * S1 style sheet (arrow chart)
+  * Charts page (arrow chart)
   * exact: the style
 *
   * Harpoons (`harpoon`, `harpoon'`, `rightharpoonup`, `rightharpoondown`, `leftharpoonup`,
     `leftharpoondown`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Harpoons
   * absent
   * R5 (half tips of C1)
-  * S1 style sheet (arrow chart)
+  * Charts page (arrow chart)
   * exact: the style and the side
 *
   * Dashed (`dashed`, `dashrightarrow`, `dashleftarrow`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Dashed arrows
   * present: `ArrowStyle.dashed`
   * R5
   * G-31 Pullback square
   * exact: the style
 *
   * Dotted
-  * Options for arrows (a TikZ key)
+  * Controlling the appearance of diagrams (TikZ key `dotted`)
   * absent
   * R5
   * G-30 Commutative cube
   * exact: the style
 *
   * Squiggly (`squiggly`, `rightsquigarrow`, `leftsquigarrow`, `leftrightsquigarrow`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Squiggly arrows
   * absent
   * R5 (snake decoration of C1)
   * G-33 2-cells and pasting
   * exact: the style; the wave outline: illustration
 *
   * Double arrow (`Rightarrow`, `Leftarrow`, `Leftrightarrow`)
-  * Options for arrows, Arrow types
+  * Getting started, Changing arrow tips: Basic arrows
   * partial: the 2-cell arrow
   * R5
   * G-33 2-cells and pasting
   * exact: the style
 *
-  * Equality (`equal`, `equals`)
-  * Options for arrows, Arrow types
+  * Equality (`equal`; the code of the package also has `equals`, which its documentation does not
+    list)
+  * Getting started, Changing arrow tips: Non-arrows
   * present: `ArrowStyle.equality`
   * R5
   * G-32 Zig-zag identities (identity sides)
   * exact: the style
 *
-  * Triple arrow (`Rrightarrow`, `Lleftarrow`)
-  * Options for arrows, Arrow types
+  * Triple arrow
+  * not in tikz-cd: the package has no triple arrow (PILean's own)
   * absent
-  * R5
-  * S1 style sheet (arrow chart)
+  * R5 (open question 4)
+  * Charts page (arrow chart)
   * exact: the style
 *
   * Isomorphism mark on an arrow
-  * Options for labels (a `sim` label; not an arrow style of the package)
+  * Getting started, Inserting arrows (a label such as `\simeq`; not an arrow style of the package)
   * present: `ArrowStyle.iso`
   * R5
   * G-17 Galois correspondence
   * exact: the style
 *
   * Phantom arrow that carries only a label
-  * Options for arrows (`phantom`)
+  * Phantom arrows (`phantom`)
   * absent
   * F4
   * G-31 Pullback square (corner mark by a phantom)
   * exact: the label's two cells; position only
 *
-  * Arrow tips in the font's style or in TikZ's style
-  * Options for the diagram (`arrow style`)
+  * Arrow tips in the style of the math font, of Latin Modern, or of TikZ; tips made from font
+    glyphs
+  * Global options for arrows (`arrow style` with `Latin Modern`, `math font`, `tikz`); Additional
+    goodies, Computer Modern arrow tips, Glyph arrow tips
   * partial: one tip design
-  * C1, S1 (tip designs of the theme)
+  * C1, S1 (tip designs of the theme, drawn as outlines; no tip is taken from a font glyph)
   * S1 style sheet
   * choice only
 *
   * Colored arrows and labels
-  * Options for arrows (TikZ keys)
+  * Getting started, Inserting arrows (TikZ keys such as a color)
   * partial: series colors in Cayley graphs
   * R5
   * G-18 Free group Cayley graph
   * exact: the color role as data
+*
+  * Several styles on one arrow (for example `tail`, `two heads` and `dashed` together)
+  * Getting started, Changing arrow tips
+  * absent: `ArrowStyle` is one choice for each arrow
+  * R5 (the style of an arrow becomes a set of marks: tail, head, shaft; open question 4)
+  * X-11 Snake lemma
+  * exact: the style as data
 :::
 
 ## Labels
@@ -2563,56 +2809,57 @@ tag := "range-table-3-3-3-labels"
   * What a link can state
 *
   * Label on the left of an arrow
-  * Basic usage, Inserting arrows
+  * Getting started, Inserting arrows (the quotes syntax)
   * present: `CDArrow.label`
   * R5, C2
   * G-31 Pullback square
   * exact: the label text; position only
 *
   * Label on the other side (`swap`, `'`)
-  * Options for labels
+  * Getting started, Inserting arrows (`'`); Options for labels (`swap`)
   * present: `swap`
   * R5
   * G-31 Pullback square
   * exact: the side
 *
   * Label on the arrow, over a gap (`description`)
-  * Options for labels
+  * Options for labels (`description`)
   * absent
   * R5
   * G-30 Commutative cube
   * exact: the kind; position only for the gap
 *
   * Mark on the arrow without a gap (`marking`)
-  * Options for labels
+  * Options for labels (`marking`)
   * absent
   * R5
   * G-31 Pullback square (variant)
   * exact: the kind; position only
 *
   * Position along the arrow (`pos`, `near start`, `near end`, `very near start`, `very near end`)
-  * Options for labels (TikZ keys)
+  * Controlling the appearance of diagrams (TikZ keys `pos`, `near start`, `near end`,
+    `very near start`, `very near end`)
   * absent (always the middle)
   * R5
   * G-30 Commutative cube
   * exact: the fraction on a straight arrow; on a bent arrow: the parameter of the curve
 *
   * Several labels on one arrow
-  * Basic usage, Inserting arrows
+  * Getting started, Inserting arrows
   * absent
   * R5
   * G-33 2-cells and pasting
   * exact: the list of labels
 *
   * Sloped labels
-  * Options for labels (TikZ key `sloped`)
+  * Controlling the appearance of diagrams (TikZ key `sloped`)
   * absent
   * R5
   * G-17 Galois correspondence
   * illustration: the rotation
 *
   * Labels typeset in script size mathematics
-  * Options for the diagram (`every label`)
+  * Options for labels (`every label`, `labels`)
   * partial: label size from the style
   * C2, S1
   * G-31 Pullback square
@@ -2634,84 +2881,91 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * What a link can state
 *
   * Bent arrows (`bend left`, `bend right`, with an angle)
-  * Options for arrows; Curved arrows
-  * present: `CDArrow` bend (quadratic)
+  * Controlling the appearance of diagrams (TikZ keys `bend left`, `bend right`); Advanced usage,
+    Tweaking `to` paths
+  * present: `CDArrow.bend`, in steps of one eighth of the length, drawn as a sampled quadratic
   * R5 (cubic arrows)
   * G-33 2-cells and pasting
-  * exact: the control points
+  * exact: the control points (the bend is a rational fraction of the chord)
 *
   * Arrows with out and in angles and looseness
-  * Curved arrows (TikZ `out`, `in`, `looseness`)
+  * Controlling the appearance of diagrams (TikZ keys `out`, `in`); Advanced usage, Tweaking `to`
+    paths
   * absent
   * R5, F4
   * G-31 Pullback square
-  * exact: the control points when the angles are exact turns; else illustration
+  * exact: the control points when the field holds the two directions; else floating (angle unit:
+    open question 1)
 *
   * Loops (`loop`, `loop left`, `loop right`, `loop above`, `loop below`)
-  * Options for arrows; Curved arrows
-  * present: loops as cubics, sizes growing
+  * Controlling the appearance of diagrams (TikZ key `loop`); Advanced usage, Tweaking `to` paths
+    (`loop right` and the like)
+  * partial: loops above or below an object only, as sampled cubics
   * R5
   * G-39 DFA
-  * exact: the loop's vertex and control points
+  * exact: the object and the side of the loop; the size of the loop depends on the box of the
+    label: position only
 *
   * Shifted arrows (`shift left`, `shift right`, `xshift`, `yshift`)
-  * Options for arrows
+  * Fine-tuning the placement of arrows (`shift left`, `shift right`, `shift`, `xshift`, `yshift`)
   * partial: parallel straight arrows stand `1/8` apart (`CDLayout.shift`)
   * R5
   * G-33 2-cells and pasting
   * exact: the shift as data
 *
   * Parallel pairs and triples of arrows between two objects
-  * Basic usage (the shift idiom)
+  * Fine-tuning the placement of arrows (the shift idiom)
   * present: side by side by default
   * R5
   * G-32 Zig-zag identities (adjunction pair)
   * exact
 *
   * Anchors of an arrow's ends (`start anchor`, `end anchor`)
-  * Options for arrows
+  * Fine-tuning the placement of arrows (`start anchor`, `end anchor`)
   * absent
   * F4
   * G-30 Commutative cube
   * position only
 *
   * Shorten an arrow at its ends
-  * Options for arrows (`shorten`, `shorten <`, `shorten >`)
+  * Fine-tuning the placement of arrows (`shorten`; TikZ keys `shorten <`, `shorten >`)
   * absent
   * R5 (stroke trim of C1)
   * G-33 2-cells and pasting
   * exact: the lengths as data
 *
   * Arrow between the centers of cells (`between origins`)
-  * Options for the diagram (`row sep`, `column sep` with `between origins`)
+  * not in the tikz-cd documentation: the TikZ matrix option `between origins` of `row sep` and
+    `column sep` (Matrices and Alignment)
   * present: positions are centers
   * R5
   * G-30 Commutative cube
   * exact
 *
   * 2-cells between arrows
-  * Advanced usage (arrows between arrows, by named nodes on arrows)
+  * Absolute placement of arrows (arrows between named label nodes)
   * present: `TwoCell`
   * R5
   * G-33 2-cells and pasting
   * exact: the two arrows it joins and its label
 *
   * Arrows to and from points on other arrows
-  * Advanced usage (`name` on labels and coordinates on arrows)
+  * Absolute placement of arrows (`name` on a label); Advanced usage, Tweaking `to` paths (a named
+    coordinate on a phantom arrow)
   * partial: 2-cells only
   * F4
   * G-33 2-cells and pasting
   * exact on straight arrows at rational fractions
 *
   * Crossing over (a gap in the arrow below)
-  * Options for arrows (`crossing over`, `crossing over clearance`)
+  * Three-dimensional diagrams (`crossing over`, `crossing over clearance`)
   * absent
   * F4 (cross-over gaps)
   * G-30 Commutative cube
   * exact: which arrow is over which, as data; the gap's width: choice only
 *
   * Pullback and pushout corners
-  * Advanced usage (corner marks by a phantom arrow with a `very near start` label)
+  * Phantom arrows (the example with a corner symbol as a `very near start` label)
   * absent
   * F4
   * G-31 Pullback square
@@ -2719,11 +2973,19 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
     statement about the realisation, in `pilean-mathlib`
 *
   * Arrows with a custom path (`to path`, `controls`)
-  * Advanced usage; TikZ To Path
+  * Advanced usage, Tweaking `to` paths (`to path`, `controls`, `rounded corners`)
   * absent
   * F4
   * G-30 Commutative cube (variant)
   * exact: the control points
+*
+  * Free drawing in a diagram, and the styles of diagrams in a plain picture
+  * Advanced usage, Internals of `tikzcd` and the arrow commands; Drawing diagrams directly with
+    TikZ
+  * absent: a diagram is a closed kind
+  * R2, R5 (a diagram is a scope of the picture core, and other elements can stand beside it)
+  * G-17 Galois correspondence
+  * exact: the elements, as in Table 1
 *
   * Commutation claims of a diagram
   * not in tikz-cd (PILean's own)
@@ -2749,64 +3011,67 @@ tag := "range-table-3-3-5-diagram-wide-options"
   * What a link can state
 *
   * Row and column separation, named sizes from tiny to huge
-  * Options for the diagram (`row sep`, `column sep`, `sep`)
+  * General options (`row sep`, `column sep`, `sep`; the sizes `tiny`, `small`, `scriptsize`,
+    `normal`, `large`, `huge`)
   * partial: positions given by the author
   * F4 (grid helper)
   * G-30 Commutative cube
   * exact: the separations as data
 *
   * Separate separation for one row or column
-  * Basic usage (optional length after a row or column end)
+  * Getting started, Inserting arrows (an example with a length after a cell separator: TikZ matrix
+    syntax)
   * partial: positions are free
   * F4
   * G-30 Commutative cube
   * exact
 *
   * Cramped style
-  * Options for the diagram (`cramped`)
+  * General options (`cramped`)
   * absent
   * C2 (a LeAnTeX math style)
   * S1 style sheet
   * choice only
 *
   * Styles for every arrow, every label, every cell, the whole matrix
-  * Options for the diagram (`arrows`, `labels`, `cells`, `every arrow`, `every label`,
-    `every cell`, `every matrix`, `every diagram`)
+  * General options (`every diagram`, `diagrams`, `every matrix`, `every cell`, `cells`); Global
+    options for arrows (`every arrow`, `arrows`); Options for labels (`every label`, `labels`)
   * partial: one style record
   * C1, S1
   * S1 style sheet
   * choice only
 *
-  * Diagram centered on the math axis or on a row
-  * Options for the diagram (`center yshift`; TikZ `baseline`)
+  * Baseline of a diagram: on the math axis, or on the base of a diagram of one row
+  * General options (`every diagram` sets the TikZ key `baseline`)
   * absent
   * C1 (a named baseline point of a picture)
   * manual: inline diagram
   * position only
 *
   * Background color for gaps of crossing and description labels
-  * Options for the diagram (`background color`)
+  * General options (`background color`)
   * absent
   * C1 (the gap is a true cut of the path, so no background color is needed)
   * G-30 Commutative cube
-  * exact: the cut as data
+  * exact: which arrow is cut and by which arrow, as data; the ends of the cut: not stated
 *
   * Scaling a diagram
-  * Miscellanea (TikZ `scale` with `transform shape`)
+  * not in the tikz-cd documentation (TikZ `scale` with `transform shape`)
   * present: fitted to the page width
   * kept (C1)
   * none needed
   * tested only
 *
   * The ampersand as cell separator, and its replacement
-  * Miscellanea, Using the ampersand
+  * Advanced usage, Issues with active characters (`ampersand replacement`)
   * absent
   * not supported this round: no TikZ syntax
   * none
   * none
 *
-  * Use with external pictures and other syntax helpers
-  * Miscellanea
+  * The other forms of the arrow command (`\arrow{r}{f}`, `\rar`, `\dar` and the like), and use in
+    plain TeX and ConTeXt
+  * Getting started, Alternative syntax for arrows; Usage in plain TeX; Usage in ConTeXt
   * absent
   * not supported this round: no TikZ syntax
   * none
@@ -2818,13 +3083,12 @@ tag := "range-table-3-3-5-diagram-wide-options"
 tag := "range-table-4-tkz-euclide"
 %%%
 
-The references are the names of chapters of the tkz-euclide documentation (version 5), with the
-family of macros. The authors wrote the macro names from their knowledge of the documentation. They
-did not compare each line with it. In this table, "any field" is any ordered field that the point
-type of the picture uses; the rational numbers are the usual field. The words "with a root" refer to
-a field that contains the necessary square root, for example `QSqrt d`. An enclosure is a point that
-certified rational balls give (`Exact.Enclosed`). Package F1 supplies each row, unless the row names
-a different package.
+The references are the names of chapters of the tkz-euclide documentation, version 5.15c, with the
+macros and their options. The names were compared with the sources of that documentation. In this
+table, "any field" is any ordered field that the point type of the picture uses; the rational
+numbers are the usual field. The words "with a root" refer to a field that contains the necessary
+square root, for example `QSqrt d`. An enclosure is a point that certified rational balls give
+(`Exact.Enclosed`). Package F1 supplies each row, unless the row names a different package.
 
 ## Points
 %%%
@@ -2852,7 +3116,7 @@ tag := "range-table-4-4-1-points"
   * partial: `Plane.polar` (floating), `Zeta5`
   * F1
   * G-07 Pentagon construction
-  * exact for a turn in the field; else illustration
+  * exact for a turn that the field holds; else floating (angle unit: open question 1)
 *
   * Point relative to another (`shift`) and several points at once
   * Definition of a point (`\tkzDefShiftPoint`, `\tkzDefPoints`)
@@ -2876,21 +3140,22 @@ tag := "range-table-4-4-1-points"
   * exact in any field
 *
   * Point that divides a segment in a ratio, golden ratio point
-  * Special points (`\tkzDefGoldenRatio`; `\tkzDefPointWith` linear)
+  * Special points (`\tkzDefGoldenRatio`); Defining points using a vector (`\tkzDefPointWith` with
+    `linear`)
   * partial: `Exact.lerp`; `QSqrt5.phi`
   * F1
   * G-07 Pentagon construction
   * exact; the golden point: exact over the rationals with root 5
 *
   * Harmonic conjugate
-  * Special points (`\tkzDefHarmonic`)
+  * Special points (`\tkzDefHarmonic` with `both`, `ext`, `int`)
   * absent
   * F1
   * G-05 Desargues (variant)
   * exact in any field
 *
   * Centers of similitude of two circles
-  * Special points (`\tkzDefSimilitudeCenter`)
+  * Special points (`\tkzDefSimilitudeCenter` with `ext`, `int`)
   * absent
   * F1
   * G-06 Steiner chain
@@ -2901,18 +3166,18 @@ tag := "range-table-4-4-1-points"
   * absent
   * F1
   * G-07 Pentagon construction
-  * exact with a root, else enclosure
+  * exact with a root, else an enclosure
 *
   * Middle of an arc
   * Special points (`\tkzDefMidArc`)
   * absent
   * F1
   * G-03 Inscribed angle
-  * exact with a root, else enclosure
+  * exact with a root, else an enclosure
 *
   * Triangle centers: centroid, circumcenter, orthocenter, nine-point (Euler) center
-  * Special points relating to a triangle (`\tkzDefTriangleCenter` with `centroid`, `circum`,
-    `ortho`, `euler`)
+  * Special points relating to a triangle (`\tkzDefTriangleCenter` with `centroid` or `median`,
+    `circum`, `ortho` or `orthic`, `euler`)
   * absent as helpers
   * F1
   * G-02 Nine-point circle; X-08 Triangle centers
@@ -2925,7 +3190,7 @@ tag := "range-table-4-4-1-points"
   * absent
   * F1
   * X-08 Triangle centers
-  * exact when the three side lengths are in the field (for example a Pythagorean triangle); else
+  * exact when the three side lengths are in the field (for example a Pythagorean triangle); else an
     enclosure
 *
   * Symmedian (Lemoine) point
@@ -2944,11 +3209,12 @@ tag := "range-table-4-4-1-points"
   * exact in any field
 *
   * Point by rotation
-  * Definition of points by transformation (`rotation`, `rotation in rad`)
+  * Definition of points by transformation (`rotation`, `rotation in rad`, `rotation with nodes`)
   * partial: exact turns of motions (fifth turns, quarter turns)
   * F1
   * G-07 Pentagon construction
-  * exact for a turn in the field; an angle in degrees or radians: illustration
+  * exact for a turn that the field holds; `rotation with nodes`: exact with a root; else floating
+    (angle unit: open question 1)
 *
   * Point by inversion in a circle
   * Definition of points by transformation (`inversion`, `inversion negative`)
@@ -2965,26 +3231,27 @@ tag := "range-table-4-4-1-points"
   * exact
 *
   * Point from a vector: collinear, orthogonal, with a given length
-  * Defining points using a vector (`\tkzDefPointWith` with `linear`, `orthogonal`, `colinear`, and
-    the `normed` forms)
+  * Defining points using a vector (`\tkzDefPointWith` with `linear`, `orthogonal`, `colinear`, the
+    `normed` forms and `K`; `\tkzGetVectxy`)
   * absent
   * F1
   * G-01 Pythagoras
-  * exact in any field; the normed forms: exact with a root, else enclosure
+  * exact in any field; the normed forms: exact with a root, else an enclosure
 *
   * Random points on a segment, line, circle, or in a rectangle or disk
-  * Random point definition (`\tkzDefRandPointOn`)
+  * Random points (`\tkzDefRandPointOn`)
   * absent
   * not supported this round: a picture has no randomness; a seeded form can follow
   * none
   * none
 *
   * Point on a line or circle at a parameter
-  * Definition of a point (`\tkzDefPointOnLine`, `\tkzDefPointOnCircle`)
+  * Point on line or circle (`\tkzDefPointOnLine`, `\tkzDefPointOnCircle`)
   * partial: `Exact.lerp`; `circlePoint` (rational points of a circle)
   * F1
   * G-03 Inscribed angle
-  * exact on a line; on a circle: exact by the rational parametrization, by angle: illustration
+  * exact on a line; on a circle: exact by the rational parametrization, or by a turn that the field
+    holds; else floating (angle unit: open question 1)
 :::
 
 ## Lines and Segments
@@ -3002,77 +3269,85 @@ tag := "range-table-4-4-2-lines-and-segments"
   * What a link can state
 *
   * Line, ray and segment through two points, with extensions
-  * The straight lines (`\tkzDrawLine`, `\tkzDrawSegment` with `add`)
+  * Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`)
   * present: `Plane.line`, `ray`, `segment` (lines clipped to the frame)
   * R1, F1
   * G-05 Desargues
   * exact: the two points
 *
+  * Dimension line beside a segment, with a label
+  * Drawing, Draw a segment (`\tkzDrawSegment` with `dim`)
+  * absent
+  * F1 (open question 4)
+  * G-01 Pythagoras (variant)
+  * exact: the two ends and the offset as data; position only for the label
+*
   * Perpendicular bisector (mediator)
-  * The straight lines (`\tkzDefLine` with `mediator`)
+  * Straight lines (`\tkzDefLine` with `mediator`)
   * absent
   * F1
   * G-02 Nine-point circle
   * exact in any field
 *
   * Perpendicular and parallel through a point
-  * The straight lines (`perpendicular`, `orthogonal`, `parallel`)
+  * Straight lines (`perpendicular`, `orthogonal`, `parallel`)
   * partial: `Exact.foot`
   * F1
   * G-01 Pythagoras
   * exact in any field
 *
   * Angle bisector, inner and outer
-  * The straight lines (`bisector`, `bisector out`)
+  * Straight lines (`bisector`, `bisector out`)
   * absent
   * F1
   * G-03 Inscribed angle
-  * exact when the two side lengths are in the field; else enclosure
+  * exact when the two side lengths are in the field; else an enclosure
 *
   * Altitude, median, symmedian and Euler line of a triangle
-  * The straight lines (`altitude`, `symmedian`, `euler`)
+  * Straight lines (`altitude`, `symmedian`, `euler`; `\tkzDefLine` has no option for the median,
+    which is drawn through the midpoint)
   * absent
   * F1
   * G-02 Nine-point circle
   * exact in any field
 *
   * Tangent to a circle at a point
-  * The straight lines (`tangent at`)
+  * Straight lines (`tangent at`)
   * absent
   * F1
   * G-08 Tangent and secant (circle variant)
   * exact in any field
 *
   * Tangents to a circle from a point
-  * The straight lines (`tangent from`)
+  * Straight lines (`tangent from`)
   * absent
   * F1
   * G-06 Steiner chain
-  * exact with a root, else enclosure
+  * exact with a root, else an enclosure
 *
   * Common tangents of two circles
-  * The circles (tangents by similitude centers)
+  * Special points, Internal and external similitude centers (an example builds the common tangents)
   * absent
   * F1
   * G-23 Ford circles
-  * exact with a root, else enclosure
+  * exact with a root, else an enclosure
 *
   * Radical axis of two circles
-  * The circles (`\tkzDefRadicalAxis`)
+  * Miscellaneous and mathematical tools, Radical axis (`\tkzDefRadicalAxis`)
   * absent
   * F1
   * G-06 Steiner chain (variant)
   * exact in any field
 *
-  * Segment marks for equal lengths
-  * Marks (`\tkzMarkSegment`, `\tkzMarkSegments`)
+  * Marks on segments and arcs for equal lengths
+  * Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`)
   * partial: `Plane.tick`, `tickOn`
   * F1
   * G-02 Nine-point circle
   * decidable: two segments carry the same mark only when their squared lengths are equal
 *
   * Marks for parallel lines
-  * Marks (arrow marks on segments)
+  * Predefined styles, How to use arrows (arrows on the middle point of a line segment)
   * absent
   * F1
   * G-01 Pythagoras (variant)
@@ -3105,23 +3380,28 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * absent
   * F1
   * G-03 Inscribed angle
-  * illustration unless the two directions are given as exact slopes
+  * exact when the field holds the two directions; else floating (angle unit: open question 1)
 *
-  * Named triangles: 3-4-5 (`pythagore`, `egyptian`), school, golden, Euclid, Cheops
-  * Triangles (`pythagore`, `school`, `golden`, `euclid`, `gold`, `cheops`)
+  * Named triangles: 3-4-5, school, the golden kinds, Cheops
+  * Triangles (`pythagore`, `pythagoras`, `egyptian`, `school`, `gold`, `euclid`, `golden`,
+    `sublime`, `cheops`; `swap` for the other side)
   * absent
   * F1
   * G-01 Pythagoras
-  * exact: 3-4-5 over the rationals; golden kinds with root 5; school with root 3
+  * exact: 3-4-5 over the rationals; `school` with root 3; `euclid`, `golden` and `sublime` in the
+    fifth cyclotomic integers; `gold` and `cheops` need one more square root: exact in a field that
+    holds it, else an enclosure
 *
-  * Triangles derived from a triangle: medial, orthic, intouch, excentral, extouch, tangential,
-    Euler, Feuerbach
-  * Triangles (`\tkzDefSpcTriangle` with `medial`, `orthic`, `intouch`, `excentral`, `extouch`,
-    `tangential`, `euler`, `feuerbach`)
+  * Triangles derived from a triangle: medial, orthic, incentral, intouch, excentral, extouch,
+    tangential, symmedial, Euler, Feuerbach
+  * Triangles (`\tkzDefSpcTriangle` with `orthic`, `centroid` or `medial`, `in` or `incentral`, `ex`
+    or `excentral`, `extouch`, `intouch` or `contact`, `euler`, `symmedial`, `tangential`,
+    `feuerbach`)
   * absent
   * F1
   * G-02 Nine-point circle
-  * exact in any field for medial, orthic, tangential and Euler; the others as the incenter row
+  * exact in any field for medial, orthic, tangential, symmedial and Euler; the others as the
+    incenter row
 *
   * Square, rectangle and parallelogram from points
   * Definition of polygons (`\tkzDefSquare`, `\tkzDefRectangle`, `\tkzDefParallelogram`)
@@ -3131,7 +3411,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * exact in any field
 *
   * Golden rectangle
-  * Definition of polygons (`\tkzDefGoldenRectangle`)
+  * Definition of polygons (`\tkzDefGoldenRectangle`, `\tkzDefGoldRectangle`)
   * absent
   * F1
   * G-07 Pentagon construction (variant)
@@ -3142,10 +3422,10 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5`
   * F1
   * G-07 Pentagon construction
-  * exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: illustration
+  * exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: floating
 *
   * Draw and fill polygons, polygonal chains
-  * Definition of polygons (`\tkzDrawPolygon`, `\tkzFillPolygon`, `\tkzDrawPolySeg`)
+  * Drawing (`\tkzDrawPolygon`, `\tkzDrawPolySeg`); Filling (`\tkzFillPolygon`)
   * present: `Plane.polygon`, `polyline`, `Item.filled`
   * R1
   * G-01 Pythagoras
@@ -3167,120 +3447,133 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * What a link can state
 *
   * Circle by center and point, or center and radius
-  * The circles (`\tkzDefCircle` with `R`; `\tkzDrawCircle`)
-  * present: `Plane.circle`, `Plane.Exact.circle`
+  * Circles (`\tkzDefCircle` with `R`); Drawing (`\tkzDrawCircle`, `\tkzDrawCircles`)
+  * partial: by center and radius (`Plane.circle`, `Plane.Exact.circle`); no helper for a circle
+    through a point
   * R1, F1
   * G-03 Inscribed angle
   * exact: center and the point; the radius: exact squared, or exact when given
 *
   * Circle on a diameter
-  * The circles (`diameter`)
+  * Circles (`diameter`)
   * absent as a helper
   * F1
   * G-03 Inscribed angle (Thales variant)
   * exact in any field
 *
   * Circumcircle
-  * The circles (`circum`)
+  * Circles (`circum`)
   * absent
   * F1
   * G-02 Nine-point circle
   * exact: center in any field; radius squared in the field
 *
   * Incircle and excircles
-  * The circles (`in`, `ex`)
+  * Circles (`in`, `ex`; `\tkzDefProjExcenter`)
   * absent
   * F1
   * X-08 Triangle centers
   * as the incenter row
 *
   * Nine-point (Euler) circle
-  * The circles (`euler`, `nine`)
+  * Circles (`euler` or `nine`)
   * absent
   * F1
   * G-02 Nine-point circle
   * exact: center and squared radius in any field; decidable: the nine points lie on it
 *
   * Spieker circle
-  * The circles (`spieker`)
+  * Circles (`spieker`)
   * absent
   * F1
   * X-08 Triangle centers (variant)
   * as the incenter row
 *
   * Apollonius circle of two points and a ratio
-  * The circles (`apollonius`)
+  * Circles (`apollonius`)
   * absent
   * F1
   * G-04 Conics (locus variant)
-  * exact: center and squared radius in any field
+  * exact: center and squared radius in any field, for a rational ratio
 *
   * Circle orthogonal to a circle, through one or two points
-  * The circles (`orthogonal from`, `orthogonal through`)
+  * Circles (`orthogonal from`, `orthogonal through`)
   * absent
   * F1
   * G-29 Hyperbolic tiling (one geodesic)
   * exact: center and squared radius in any field
 *
-  * Circle by transformation: translation, homothety, reflection, symmetry, rotation, inversion
-  * The circles (`\tkzDefCircleBy`)
+  * Circle by transformation: translation, homothety, reflection, symmetry, projection, rotation,
+    inversion
+  * Circles by transformation (`\tkzDefCircleBy` with `translation`, `homothety`, `reflection`,
+    `symmetry`, `projection`, `rotation`, `inversion`, `inversion negative`)
   * absent
   * F1
   * G-06 Steiner chain
   * exact in any field (rotation: for a turn in the field)
 *
   * Semicircle
-  * The circles (`\tkzDrawSemiCircle`)
+  * Drawing (`\tkzDrawSemiCircle`, `\tkzDrawSemiCircles`)
   * partial: `Plane.arc`
   * F1
   * G-03 Inscribed angle (Thales variant)
   * exact: the diameter's ends
 *
   * Arc by center and two points, or by angles, or by radius
-  * Sectors and arcs (`\tkzDrawArc` with `towards`, `rotate`, `R`, `R with nodes`, `angles`,
-    `delta`)
+  * Drawing, Drawing arcs (`\tkzDrawArc` with `towards`, `rotate`, `R`, `R with nodes`, `angles`,
+    `delta`, `reverse`)
   * partial: `Plane.arc` by angles (floating)
   * C1 (`Seg.arc`), F1
   * G-03 Inscribed angle
-  * exact: center and end points; by angles: illustration
+  * exact: center and end points; by angles: exact when the field holds the turns, else floating
+    (angle unit: open question 1)
 *
   * Sector, drawn and filled
-  * Sectors and arcs (`\tkzDrawSector`, `\tkzFillSector`)
-  * present: `Plane.sector`
+  * Drawing (`\tkzDrawSector`); Filling (`\tkzFillSector`)
+  * present: `Plane.sector` (by floating angles)
   * R1, F1
   * G-16 Root systems (Weyl chamber)
   * exact: center and end points
 *
+  * Filled disk
+  * Filling, Coloring a disc (`\tkzFillCircle`)
+  * present: `Plane.disk`
+  * R1
+  * G-42 Venn regions
+  * exact: center and radius
+*
   * Regions of two disks: lens, union, difference
-  * not a tkz-euclide macro (done with clips)
+  * Clipping different objects (Intersection of disks; done with clips)
   * present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs
   * R1; C1 (`Picture.Boolean`) for general paths
   * G-42 Venn regions
-  * exact: the two disks and the operation; exact: the meeting points with a root
+  * exact: the two disks and the operation; the outline of the result: proved for disks; the meeting
+    points: exact with a root, else an enclosure
 *
   * Ellipse by center and axes
-  * The circles and other curves (`\tkzDrawEllipse`)
+  * Drawing (`\tkzDrawEllipse`)
   * absent in plane figures
   * F1 (`Seg.conic`)
   * G-04 Conics
   * exact: center and axes
 *
   * Conics by focus, directrix and eccentricity; by five points
-  * not in tkz-euclide (in the companion package tkz-elements)
+  * not in tkz-euclide (the companion package tkz-elements: name not confirmed)
   * absent
   * F1
   * G-04 Conics
   * exact: the conic's equation in any field; decidable: a given rational point lies on it
 *
   * Locus of a point that depends on a parameter
-  * Examples (loci by repeated construction)
+  * Examples (a locus is made by repeated construction; this chapter was not compared)
   * absent
   * F1 (a list of exact points, joined)
   * G-04 Conics (locus variant)
   * exact: each sampled point; the joined curve between samples: illustration
 *
   * Power of a point, radical center
-  * Miscellaneous tools (`\tkzPowerCircle`; radical axes)
+  * Miscellaneous and mathematical tools (`\tkzPowerCircle`; Radical axis; the radical center has no
+    macro)
   * absent
   * F1
   * G-06 Steiner chain (variant)
@@ -3309,28 +3602,29 @@ tag := "range-table-4-4-5-intersections"
   * exact in any field; decidable: parallel lines are refused
 *
   * Intersection of a line and a circle
-  * Intersections (`\tkzInterLC`, with `R`, `with nodes`)
-  * present: `Exact.lineCircle`
+  * Intersections (`\tkzInterLC` with `N`, `R`, `with nodes`)
+  * present: `Exact.lineCircle` (the points are enclosures)
   * F1
   * G-07 Pentagon construction
-  * exact with a root; else enclosure; tangent and none are told apart only when decided
+  * exact with a root; else an enclosure; tangent and apart are told apart only when decided
 *
   * Intersection of two circles
-  * Intersections (`\tkzInterCC`, with `R`, `with nodes`)
-  * present: `Exact.circleCircle`
+  * Intersections (`\tkzInterCC` with `N`, `R`, `with nodes`)
+  * present: `Exact.circleCircle` (the points are enclosures)
   * F1
   * G-07 Pentagon construction
-  * exact with a root; else enclosure
+  * exact with a root; else an enclosure
 *
   * Test if two circles meet, if points are collinear, if lines are orthogonal
-  * Intersections; Miscellaneous tools (`\tkzTestInterCC`, `\tkzIsLinear`, `\tkzIsOrtho`)
+  * Intersections (`\tkzTestInterCC`, `\tkzTestInterLC`); Miscellaneous and mathematical tools
+    (`\tkzIsLinear`, `\tkzIsOrtho`)
   * partial: `Meeting`, `diskIncidence?`
   * F1
   * G-05 Desargues
   * decidable in any field
 *
   * Which of the two intersection points (order by side)
-  * Intersections (options `near`, `common`; the documented order rule)
+  * Intersections (options `common`, `near`; the documented order rule)
   * partial: `Meeting.two` is an ordered pair
   * F1
   * G-07 Pentagon construction
@@ -3352,30 +3646,31 @@ tag := "range-table-4-4-6-angles-and-marks"
   * What a link can state
 *
   * Angle mark: arc, double and triple arcs, with ticks
-  * Angles (`\tkzMarkAngle` with `arc`, `mark`, `mksize`)
+  * Marking (`\tkzMarkAngle` with `arc`, `size`, `mark`, `mksize`, `mkcolor`, `mkpos`;
+    `\tkzMarkAngles`)
   * partial: `Plane.angleMark` (one arc with an arrowhead option)
   * F1
   * G-03 Inscribed angle
-  * exact: the three points; decidable: equal marks only for angles with equal exact cosine and
-    orientation
+  * exact: the three points; decidable: equal marks only for angles with equal exact squared cosine,
+    sign of the cosine and orientation
 *
-  * Right-angle mark, square and dot kinds
-  * Angles (`\tkzMarkRightAngle`)
+  * Right-angle mark: the square kind, and the arc with a dot
+  * Marking (`\tkzMarkRightAngle` with `german`, `size`; `\tkzMarkRightAngles`)
   * absent
   * F1
   * G-01 Pythagoras
   * decidable: only when the dot product is zero
 *
   * Filled angle
-  * Angles (`\tkzFillAngle`)
+  * Filling (`\tkzFillAngle`, `\tkzFillAngles`)
   * partial: `Plane.sector`
   * F1
   * G-03 Inscribed angle
   * exact: the three points
 *
   * Angle label
-  * Angles (`\tkzLabelAngle`)
-  * present: `Item.labelFor` on an angle mark
+  * Labelling angles (`\tkzLabelAngle`, `\tkzLabelAngles`)
+  * partial: `Plane.label` placed by hand (`Item.labelFor` serves point items only)
   * F1, C2
   * G-03 Inscribed angle
   * position only
@@ -3385,8 +3680,8 @@ tag := "range-table-4-4-6-angles-and-marks"
   * absent
   * F1
   * G-03 Inscribed angle (measure shown)
-  * exact: cosine and sine of the angle in a field with the root; the measure in degrees:
-    illustration, or an enclosure by rational balls
+  * exact: the squared cosine and the sign of the dot product in any field; cosine and sine with a
+    root; the measure as a number: illustration
 :::
 
 ## Compass, Labels, Clipping, Measurement
@@ -3404,51 +3699,54 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * What a link can state
 *
   * Compass trace (a short arc through a point)
-  * Compass (`\tkzCompass`, `\tkzCompasss` with `delta`, `length`)
+  * Using the compass (`\tkzCompass`, `\tkzCompasss` with `delta`, `length`)
   * absent
   * F1
   * G-07 Pentagon construction
   * exact: the center and the point; the extent of the trace: choice only
 *
   * Construction traces of a line or of a transformation
-  * Compass (`\tkzShowLine`, `\tkzShowTransformation`)
+  * The Show (`\tkzShowLine`, `\tkzShowTransformation`)
   * absent
   * F1
   * G-07 Pentagon construction
   * exact: the traced centers and points
 *
   * Draw and style points
-  * Drawing points (`\tkzDrawPoint`, `\tkzDrawPoints` with shape and size)
+  * Drawing (`\tkzDrawPoint`, `\tkzDrawPoints` with `shape`, `size`, `color`)
   * present: `Plane.point`, `MarkerShape`, `Item.size`, halo
   * R1
   * every geometry example
   * choice only for the marker; exact: the point
 *
   * Point labels with a side, and automatic sides
-  * Labels (`\tkzLabelPoint`, `\tkzLabelPoints`, `\tkzAutoLabelPoints`)
+  * Labelling points (`\tkzLabelPoint`, `\tkzLabelPoints`, `\tkzAutoLabelPoints`)
   * present: `Plane.label`, `Placement`, `Placement.auto`
   * R1, C2
   * G-02 Nine-point circle
   * position only
 *
   * Labels of segments, lines, circles and arcs
-  * Labels (`\tkzLabelSegment`, `\tkzLabelLine`, `\tkzLabelCircle`, `\tkzLabelArc`)
+  * Labelling segments, lines, circles and arcs (`\tkzLabelSegment`, `\tkzLabelLine`,
+    `\tkzLabelCircle`, `\tkzLabelArc`)
   * partial: `labelBeside`, `Placement.across`
   * F1, C2
   * G-01 Pythagoras
   * position only
 *
   * Clip to the frame, to a polygon, a circle or a sector; clip outside
-  * Clipping (`\tkzClip`, `\tkzClipPolygon`, `\tkzClipCircle`, `\tkzClipSector`, with `out`)
+  * Controlling the bounding box (`\tkzClip`); Clipping different objects (`\tkzClipPolygon`,
+    `\tkzClipCircle`, `\tkzClipSector`, with `out`; reverse clip)
   * partial: frame clip of lines; group clip on the canvas
   * C1
   * G-06 Steiner chain
   * exact: the clip path
 *
   * Frame, bounding box, axes and grid of a figure
-  * Bounding box, axes and grid (`\tkzInit`, `\tkzClipBB`, `\tkzGrid`, `\tkzAxeXY`)
+  * Controlling the bounding box (`\tkzInit`, `\tkzShowBB`, `\tkzClipBB`); the grid and the axes are
+    macros of the companion package tkz-base (`\tkzGrid`; `\tkzAxeXY`: name not confirmed)
   * partial: `Plane.Figure` view; axes in diagrams
-  * F1, F2 (a geometry figure over a panel)
+  * F1, F2a (a geometry figure over a panel)
   * G-04 Conics
   * exact: the box as data
 *
@@ -3457,7 +3755,7 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * partial: `Point.dist` (floating), `SqrtOf`
   * F1
   * G-01 Pythagoras
-  * exact: the squared length; the length with a root, else enclosure
+  * exact: the squared length; the length with a root, else an enclosure
 *
   * Dot product, slope and collinearity as numbers
   * Miscellaneous tools (`\tkzDotProduct`, `\tkzIsLinear`)
@@ -3466,8 +3764,23 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * G-05 Desargues
   * exact and decidable in any field
 *
-  * Protractor and ruler pictograms
-  * Tools (`\tkzProtractor`)
+  * Styles for points, lines, arcs, compass traces and labels
+  * Predefined styles (`\tkzSetUpPoint`, `\tkzSetUpLine`, `\tkzSetUpArc`, `\tkzSetUpCompass`,
+    `\tkzSetUpLabel`, `\tkzSetUpStyle`)
+  * partial: `PlaneStyle` roles
+  * S1 (named styles of the theme)
+  * S1 style sheet
+  * choice only
+*
+  * Coordinates of a point as numbers, and swapped names of points
+  * Miscellaneous and mathematical tools (`\tkzGetPointCoord`, `\tkzSwapPoints`)
+  * present: Lean values
+  * kept (F1)
+  * none needed
+  * exact
+*
+  * Protractor pictogram
+  * Protractor (`\tkzProtractor`)
   * absent
   * not supported this round: pictograms of instruments, not constructions
   * none
@@ -3482,7 +3795,8 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
 *
   * Recorded incidences: a point on or inside an element
   * not in tkz-euclide (PILean's own)
-  * present: `Item.incident`, `diskIncidence?`
+  * partial: `Item.incident` records an incidence, and the layout checks hold it to the drawing;
+    only a point against a disk is decided on exact data (`diskIncidence?`)
   * R1, F1 (marks that the data must satisfy)
   * G-05 Desargues
   * decidable: each recorded incidence is checked on the exact data
@@ -3524,7 +3838,7 @@ the syntax of these packages.
   * Knots from a stored table of diagrams
   * knots; spath3
   * absent
-  * F3 (a table of hand-laid diagrams; see question 17)
+  * F3 (a table of hand-laid diagrams: the prime knots up to seven crossings)
   * G-25 Trefoil and figure-eight
   * exact: the crossing list (which strand is over) as data; the curve shapes: illustration
 *
@@ -3597,8 +3911,8 @@ the syntax of these packages.
   * absent
   * F3, X4
   * X-12 Modular fundamental domain
-  * exact: the boundary lines and the unit-circle arc; the tiling by translates: illustration (see
-    question 12)
+  * exact: the boundary lines and the arc of the unit circle (its corners need root 3); the tiling
+    beyond the domain: illustration; so the picture takes the fifth standing
 *
   * Fractals by iterated function systems and L-systems
   * lindenmayersystems; fractal decorations
@@ -3610,7 +3924,7 @@ the syntax of these packages.
   * Fractals by escape time (Mandelbrot and Julia sets)
   * no TikZ package (rendered outside)
   * absent
-  * F2 (the raster mechanism of phase coloring)
+  * F2b (the raster mechanism of phase coloring)
   * manual: escape-time raster
   * illustration
 *
@@ -3632,7 +3946,7 @@ the syntax of these packages.
   * tikz-feynman
   * absent
   * not supported this round as a kind: a physics convention with its own layout; wavy and curly
-    lines come from C1 decorations (see question 3)
+    lines come from C1 decorations
   * none
   * none
 *
@@ -3646,7 +3960,7 @@ the syntax of these packages.
   * Number lines with intervals
   * no special package (tkz-fct, hand drawing)
   * absent
-  * F2 (a panel with one axis; see question 10)
+  * F2a (a panel with one axis)
   * G-23 Ford circles (base line); manual: intervals
   * exact: every marked point and whether each end is open or closed
 *
@@ -3655,7 +3969,8 @@ the syntax of these packages.
   * present: `SetSystem.venn`
   * R5; C1 (`Picture.Boolean`) for shaded regions
   * G-42 Venn regions
-  * exact: each element is inside exactly the circles of its sets; shaded region: exact for disks
+  * exact: each element is inside exactly the circles of its sets; a shaded region: the operands and
+    the operation, with the outline proved for disks
 *
   * Permutations: one-line, two-line, matrix, cycles, wiring
   * no special package
@@ -3688,7 +4003,7 @@ the syntax of these packages.
   * Trees of derivations and of syntax
   * forest; qtree
   * partial: `Forest` without node text boxes of varying size
-  * F4
+  * F5
   * G-22 Stern-Brocot tree
   * exact: the parent links; position only for boxes
 *
@@ -3723,7 +4038,7 @@ the syntax of these packages.
   * Phase and domain coloring
   * no TikZ package (rendered outside)
   * present: `Raster.DomainColouring` (illustration)
-  * F2
+  * F2b
   * G-13 Phase portrait
   * illustration: the raster; exact: the overlay
 *
@@ -3799,7 +4114,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * VectorArrow: an arrow on a number plane with labels
   * Example Gallery, Basic Concepts
   * partial: `Plane.arrow`, no number plane helper
-  * C1, F2
+  * C1, F2a
   * R-03 VectorOnGrid
   * exact: the vector and the grid lines
 *
@@ -3808,21 +4123,24 @@ tag := "range-table-6-6-1-the-example-gallery"
   * partial: `Image` values; not inside a vector picture in SVG
   * C1 (`Elem.raster`)
   * R-04 RasterGradient
-  * exact: the pixel array as data (integers); its place: exact frame
+  * exact: the pixel array as data (integers) and its frame; the drawn raster: illustration, so the
+    picture takes the fifth standing
 *
   * BooleanOperations: union, intersection, difference and exclusion of two ellipses
   * Example Gallery, Basic Concepts
   * partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`)
   * C1 (`Picture.Boolean`)
   * R-05 PathBooleans
-  * exact: the operands and the operation; the result outline: exact for disks, else illustration
+  * exact: the operands and the operation; the outline of the result is proved for disks only this
+    round, so for the ellipses of this scene it is an illustration and the scene takes the fifth
+    standing
 *
   * PointMovingOnShapes: a circle grows, a dot moves along it and turns about a point
   * Example Gallery, Animations
   * partial: turns and slides of `Plane.Motion`; no motion along a path
-  * A0, A7
+  * A0 (turns; motion along a path with the path length of C1)
   * R-06 DotOnShapes
-  * exact: the pose at rational times for turns; along a path by arc length: illustration
+  * exact: the pose at rational times for turns; along a path by its length: floating
 *
   * MovingAround: a square shifts, changes color, scales and rotates in turn
   * Example Gallery, Animations
@@ -3834,14 +4152,14 @@ tag := "range-table-6-6-1-the-example-gallery"
   * MovingAngle: a line turns, an angle mark and its label follow a tracked value
   * Example Gallery, Animations
   * partial: turning actors, labels that stay upright
-  * A7 (trackers and dependent elements)
+  * A7a (trackers and dependent elements)
   * R-08 OpeningAngle
   * exact: the pose at rational times when the tracked turn is rational; position only for the label
 *
   * MovingDots: two dots move, a line between them follows
   * Example Gallery, Animations
   * partial: slides; no dependent element
-  * A7
+  * A7a
   * R-09 LinkedDots
   * exact: the ends of the line are the dots at every rational time
 *
@@ -3857,19 +4175,20 @@ tag := "range-table-6-6-1-the-example-gallery"
   * absent (no formula parts)
   * A6, L1 (named parts)
   * R-11 FormulaFrameBox
-  * position only: the box surrounds the named part for every measure
+  * position only: the box is the fit of the box of the named part, whatever the measure gives for
+    it; the glyphs: not stated
 *
   * RotationUpdater: a line turns one way, then the other, by an updater
   * Example Gallery, Animations
   * partial: turns by exact fractions
-  * A0, A7
+  * A0, A7a
   * R-12 SpinningLine
   * exact: the turn at every rational time
 *
   * PointWithTrace: a moving dot leaves its path behind it
   * Example Gallery, Animations
   * absent
-  * A7 (trail of a tracked point), C1 (stroke trim)
+  * A7a (trail of a tracked point), C1 (stroke trim)
   * R-13 DotWithTrail
   * exact: the trail is the path of the point up to the time, for piecewise-linear and circular
     moves
@@ -3877,28 +4196,28 @@ tag := "range-table-6-6-1-the-example-gallery"
   * SinAndCosFunctionPlot: axes, two curves, labels, a vertical line (a still)
   * Example Gallery, Plotting with Manim
   * present: `Plot.Figure` with annotations
-  * R4, F2 (ticks in multiples of pi)
+  * R4, F2a (ticks in multiples of pi)
   * R-14 SineCosinePlot
   * illustration: the curves; a bound over the reals with `CertifiedPlot`
 *
   * ArgMinExample: a dot slides on a curve to its minimum
   * Example Gallery, Plotting with Manim
   * absent
-  * A7, F2
+  * A7a, F2a
   * R-15 MinimumSeeker
   * exact: the dot is on the graph at rational times for a rational function
 *
   * GraphAreaPlot: two curves, an area between them, Riemann rectangles (a still)
   * Example Gallery, Plotting with Manim
   * partial: `Series.area`, `band`, bars
-  * F2 (fill between)
+  * F2b (fill between)
   * R-16 AreaAndRectangles
   * exact: the rectangles for rational data; the curves: illustration or certified
 *
   * PolygonOnAxes: a rectangle under a hyperbola changes with a tracked value
   * Example Gallery, Plotting with Manim
   * absent
-  * A7, F2
+  * A7a, F2a
   * R-17 RectangleUnderHyperbola
   * exact: the corner is on the hyperbola and the area is constant, at every rational time
 *
@@ -3912,14 +4231,14 @@ tag := "range-table-6-6-1-the-example-gallery"
   * FollowingGraphCamera: the camera zooms in and follows a dot along a curve
   * Example Gallery, Special Camera Settings
   * absent
-  * A7 (camera)
+  * A7b (camera)
   * R-19 CameraFollowsGraph
-  * exact: the view box at rational times for exact moves; else illustration
+  * exact: the view box at rational times for exact moves; else floating
 *
   * MovingZoomedSceneAround: a zoomed inset of a region, moved and scaled
   * Example Gallery, Special Camera Settings
   * absent
-  * A7 (zoomed inset)
+  * A7b (zoomed inset)
   * R-20 ZoomedInset
   * exact: the region and the scale as data
 *
@@ -3962,14 +4281,15 @@ tag := "range-table-6-6-1-the-example-gallery"
     warped
   * Example Gallery, Advanced Projects
   * absent
-  * A6, A5, A7 (warp clip; see question 15)
-  * R-21 Opening
-  * position only: the formula; illustration: the warp
+  * A6, A5 for the writing, the change of the title and the grid; the warp of the grid is not
+    supported this round (no warps)
+  * R-21 Opening (without the warp)
+  * position only: the formula; exact: the lines of the grid
 *
   * SineCurveUnitCircle: a dot goes round a circle and its height draws a sine curve
   * Example Gallery, Advanced Projects
   * absent
-  * A7
+  * A7a
   * R-22 SineFromCircle
   * illustration for the sine values; exact: the curve point and the dot have the same height in the
     scene's data
@@ -4028,7 +4348,7 @@ tag := "range-table-6-6-2-animation-classes"
   * SpiralIn
   * `animation.creation`
   * absent
-  * A7 (effects)
+  * A7c (effects)
   * R-01 LogoAssembly
   * illustration
 *
@@ -4049,7 +4369,7 @@ tag := "range-table-6-6-2-animation-classes"
   * GrowFromCenter, GrowFromPoint, GrowFromEdge, GrowArrow, SpinInFromNothing
   * `animation.growing`
   * absent
-  * A0 (scale about a point), A7
+  * A0 (scale about a point), A7c
   * R-06 DotOnShapes
   * exact: the scale factor and its center at rational times
 *
@@ -4081,12 +4401,34 @@ tag := "range-table-6-6-2-animation-classes"
   * X-07 Matrix on the grid
   * exact: at time t the map is the stated combination of the identity and the matrix
 *
-  * ApplyFunction, ApplyPointwiseFunction, ApplyPointwiseFunctionToCenter, ApplyComplexFunction
+  * ApplyFunction: the object changes to the result of a function on the whole object
   * `animation.transform`
   * absent
-  * A7 (warp clip, sampled)
-  * R-21 Opening
-  * illustration
+  * A0, A5 (an act to a computed target, or a morph)
+  * R-07 SquareTour (variant)
+  * exact: the two ends; the shapes between them: illustration
+*
+  * ApplyPointwiseFunctionToCenter: the object moves as its center is mapped
+  * `animation.transform`
+  * absent
+  * A0 (a shift to a computed point)
+  * R-10 GroupToTarget (variant)
+  * exact: the shift vector, for a function over the field
+*
+  * ApplyPointwiseFunction, ApplyComplexFunction: every point of an object is mapped by a function
+  * `animation.transform`
+  * absent
+  * not supported this round: no warps (decided by the owner)
+  * none
+  * none
+*
+  * TransformAnimations: one animation changes into another
+  * `animation.transform`
+  * absent
+  * not supported this round: a morph between two running animations has no use in the reel (open
+    question 5)
+  * none
+  * none
 *
   * FadeToColor
   * `animation.transform`
@@ -4121,28 +4463,32 @@ tag := "range-table-6-6-2-animation-classes"
   * absent
   * A6 (matching named parts of LeAnTeX)
   * R-21 Opening
-  * decidable: which part goes to which part; position only for the ends; illustration between
+  * exact: the pairs of part names that the scene states; that the typeset formula has parts of
+    those names: tested only; position only for the ends; illustration between
 *
   * TransformMatchingShapes
   * `animation.transform_matching_parts`
   * absent
   * A6 (matching equal glyph outlines)
   * R-21 Opening (variant)
-  * decidable: the matching; illustration between
+  * choice only: the build computes the matching from the glyph outlines, and no theorem states it;
+    illustration between
 *
   * MoveAlongPath
   * `animation.movement`
   * absent
-  * A0, A7 (path length from C1)
+  * A0 (with the path length of C1)
   * R-06 DotOnShapes
-  * exact on line segments and on circles by exact turns; by arc length on a curve: illustration
+  * exact on line segments and on circles by exact turns; by the length of a curve: floating
 *
-  * Homotopy, ComplexHomotopy, SmoothedVectorizedHomotopy, PhaseFlow
+  * Homotopy, ComplexHomotopy, SmoothedVectorizedHomotopy, PhaseFlow: an object is deformed point by
+    point over time
   * `animation.movement`
   * absent
-  * A7 (warp clip, sampled; PhaseFlow from the vector field of F2)
-  * R-21 Opening
-  * illustration
+  * not supported this round: no warps (decided by the owner); PhaseFlow moves every point of an
+    object along a vector field, which is a warp (open question 5)
+  * none
+  * none
 *
   * Rotate and Rotating
   * `animation.rotation`
@@ -4154,7 +4500,7 @@ tag := "range-table-6-6-2-animation-classes"
   * Indicate, Flash, FocusOn, Circumscribe, ShowPassingFlash, ApplyWave, Wiggle, Blink
   * `animation.indication`
   * absent
-  * A7 (effects)
+  * A7c (effects)
   * R-11 FormulaFrameBox; R-16 AreaAndRectangles
   * choice only: which element is indicated and when; illustration: the effect
 *
@@ -4169,22 +4515,22 @@ tag := "range-table-6-6-2-animation-classes"
   * Broadcast
   * `animation.specialized`
   * absent
-  * A7 (effects)
+  * A7c (effects)
   * R-09 LinkedDots (variant)
   * illustration
 *
   * ChangingDecimal, ChangeDecimalToValue, DecimalNumber and Variable displays
   * `animation.numbers`
   * absent
-  * A7, C2 (the number is typeset again at each shown value)
+  * A7a, C2 (the number is typeset again at each shown value)
   * R-17 RectangleUnderHyperbola
-  * exact: the displayed value at each stated time is the tracked value rounded by a stated rule; on
-    the web the display changes in steps
+  * exact: the displayed value at each stated time is the tracked value rounded by a stated rule; in
+    video and GIF each frame shows the value of its time; on the web the display changes in steps
 *
   * TracedPath
   * `animation.changing`
   * absent
-  * A7
+  * A7a
   * R-13 DotWithTrail
   * exact, as in the PointWithTrace row
 *
@@ -4198,15 +4544,15 @@ tag := "range-table-6-6-2-animation-classes"
   * ValueTracker
   * `mobject.value_tracker`
   * absent
-  * A7
+  * A7a
   * R-08 OpeningAngle
   * exact: the value at rational times (a rational function of time for exact rates)
 *
-  * Updaters and `always_redraw`
-  * mobject updaters; `animation.updaters` (UpdateFromFunc, UpdateFromAlphaFunc,
-    MaintainPositionRelativeTo)
+  * Updaters, `always_redraw`, `always_rotate`, `always_shift`
+  * `animation.updaters.update` (UpdateFromFunc, UpdateFromAlphaFunc, MaintainPositionRelativeTo);
+    `animation.updaters.mobject_update_utils`
   * partial: a figure as a function of a parameter in `Explorer` and `Animation.frame`
-  * A7 (dependent elements: a pure function of the tracked values)
+  * A7a (dependent elements: a pure function of the tracked values)
   * R-09 LinkedDots
   * exact: the dependent element is the stated function of the values at every rational time
 *
@@ -4245,40 +4591,52 @@ tag := "range-table-6-6-2-animation-classes"
   * P-01 ExactClock (variant)
   * exact for polynomial rates
 *
-  * Rate functions: linear, smooth, smoothstep and its higher forms, there-and-back, rush into, rush
-    from, running start, lingering, double smooth
+  * Rate functions that are polynomials in Manim: `linear`, `smoothstep`, `smootherstep`,
+    `smoothererstep`, `running_start`, `lingering`, and the wrappers `squish_rate_func` and
+    `not_quite_there`
   * `utils.rate_functions`
   * partial: cubic Bézier `Easing` (floating between key times)
   * A0 (`Scene.Rate`: polynomial and piecewise-polynomial rates, exact)
-  * S1 style sheet (rate chart)
+  * Charts page (rate chart)
   * exact: progress at every rational time
+*
+  * Rate functions that Manim builds on a sigmoid: `smooth`, `rush_into`, `rush_from`,
+    `double_smooth`, `there_and_back`, `there_and_back_with_pause`
+  * `utils.rate_functions`
+  * partial: cubic Bézier `Easing` (floating between key times)
+  * A0 (polynomial rates of the same shape, from the smoothstep family; the values are not Manim's:
+    open question 6)
+  * Charts page (rate chart)
+  * exact: progress of PILean's rate at every rational time
 *
   * Standard easing family by polynomials: quad, cubic, quart, quint, back, bounce
   * `utils.rate_functions` (the `ease_in_`, `ease_out_`, `ease_in_out_` functions)
   * partial: `Easing` covers some by cubic Bézier
   * A0
-  * S1 style sheet (rate chart)
+  * Charts page (rate chart)
   * exact
 *
-  * Easing by sine, exponential, circular and elastic functions
+  * Easing by sine, exponential, circular and elastic functions (the `ease_` functions of these
+    kinds, `wiggle`, `exponential_decay`, `slow_into`)
   * `utils.rate_functions`
   * absent
-  * not supported this round: they need the platform's math library, and layout bytes must agree on
-    every machine; a cubic Bézier easing gives the look
+  * not supported this round: sine, exponential and elastic functions need the platform's math
+    library, and layout bytes must agree on every machine; a circular easing needs a square root, so
+    its progress is not rational at rational times; a polynomial rate gives the look
   * none
   * none
 *
   * MovingCameraScene: camera frame moved, zoomed, saved and restored
   * `scene.moving_camera_scene`
   * absent
-  * A7 (camera; strokes scale with the zoom)
+  * A7b (camera; strokes scale with the zoom)
   * R-19 CameraFollowsGraph
   * exact: the view box at rational times
 *
   * ZoomedScene
   * `scene.zoomed_scene`
   * absent
-  * A7
+  * A7b
   * R-20 ZoomedInset
   * exact: region and scale
 *
@@ -4399,21 +4757,21 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * DecimalNumber, Integer, Variable
   * `mobject.text.numbers`
   * absent
-  * A7, C2
+  * A7a, C2
   * R-17 RectangleUnderHyperbola
   * exact: the shown value
 *
   * Axes, NumberLine, NumberPlane, ComplexPlane, PolarPlane
   * `mobject.graphing.coordinate_systems`; `mobject.graphing.number_line`
   * partial: plot panels; no free number plane in plane figures
-  * F2
+  * F2a
   * R-03 VectorOnGrid
   * exact: lines and ticks
 *
   * Function graphs, parametric and implicit curves
   * `mobject.graphing.functions`
   * partial: function series
-  * F2 (implicit curves by the contour builder)
+  * F2b (implicit curves by the contour builder)
   * R-14 SineCosinePlot
   * as Table 2
 *
@@ -4427,14 +4785,14 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * Area under a graph, Riemann rectangles, secant and tangent helpers
   * `mobject.graphing.coordinate_systems` (methods of Axes)
   * partial: areas and bars
-  * F2
+  * F2b
   * R-16 AreaAndRectangles
   * exact for rational data
 *
   * VectorField, ArrowVectorField, StreamLines
   * `mobject.vector_field`
   * absent
-  * F2 (fields); stream lines as sampled curves
+  * F2b (fields); stream lines as sampled curves
   * G-11 Slope field
   * exact: the vectors on the grid; stream lines: illustration
 *
@@ -4448,7 +4806,7 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * Table, Matrix and their cell access
   * `mobject.table`; `mobject.matrix`
   * partial: Cayley tables, `CellPlot`
-  * F4 (grid helper), C2
+  * F5 (matrix of nodes), C2
   * X-04 Quaternion and alternating groups
   * exact: the entries
 *
@@ -4457,7 +4815,7 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * partial: `Image` values
   * C1 (`Elem.raster`)
   * R-04 RasterGradient
-  * exact: the pixel data
+  * exact: the pixel data and the frame, as data; the drawn raster: illustration
 *
   * SVGMobject (import of an SVG file)
   * `mobject.svg.svg_mobject`
@@ -4519,7 +4877,7 @@ tag := "range-table-6-6-4-outputs"
   * Play, pause and scrub controls on a page
   * not in Manim
   * partial: explorers have previous, play, next and a slider; animations have none
-  * A2 (standard controls; the animation still plays with script off)
+  * A2 (standard controls on every animation; the animation still plays with scripts off)
   * every reel scene
   * tested only
 *
@@ -4530,12 +4888,19 @@ tag := "range-table-6-6-4-outputs"
   * every reel scene
   * exact: the poster is the picture at a stated time
 *
+  * Key-frame motions of today as a clip of a scene, with the same output bytes
+  * not in Manim (PILean's own)
+  * present: `Plane.Motion`, `Plane.MotionPlan`
+  * A1 (kept; the animations of TDCSG keep their present look)
+  * P-01 ExactClock
+  * exact: the key poses, as today; the files: tested equal byte for byte
+*
   * GIF
   * Output settings (`--format gif`)
   * present: `FrameSeq.toGif` (writer and reader)
   * A3 (bake from a scene)
   * every reel scene
-  * exact: frame `i` is the drawing at time `i / fps`; pixels: tested only
+  * exact: the picture of frame `i` is the scene at time `i / fps`; pixels and file: tested only
 *
   * Animated PNG
   * not in Manim
@@ -4556,8 +4921,8 @@ tag := "range-table-6-6-4-outputs"
   * absent
   * A4 (written in Lean; read back by an independent Lean reader)
   * P-05 FrameExactVideo
-  * exact: the stored frame `i` decodes to the baked frame `i` (round trip tested); pixels: tested
-    only
+  * tested only: the stored frame `i` decodes to the baked frame `i` (round trip by an independent
+    reader); frame times as in the GIF row
 *
   * Compressed video that plays everywhere (H.264 in MP4, or WebM)
   * Output settings (`--format mp4`, `--format webm`)
@@ -4578,7 +4943,7 @@ tag := "range-table-6-6-4-outputs"
   * absent
   * A8 (PDF pages in `Pdf.Write`, numbered stills)
   * P-05 FrameExactVideo
-  * exact: page `k` is the picture at the time of break `k`
+  * exact: the picture of page `k` is the scene at the time of break `k`; the file: tested only
 *
   * Last frame as a still
   * Output settings (`-s`)
@@ -4589,7 +4954,9 @@ tag := "range-table-6-6-4-outputs"
 *
   * Light and dark from one scene file
   * not in Manim
-  * present for plane motions (theme rules, roles)
+  * partial: a motion is drawn in the light or in the dark style (`Style.light`, `Style.dark`,
+    roles), and a page restyles an inline picture (`Style.darkColourPairs`); no animated file holds
+    both
   * A2, S1
   * P-03 OneFileTwoThemes
   * choice only: roles as data
@@ -4618,9 +4985,10 @@ The optional package `pilean-mathlib` states figures in the terms of Mathlib. Th
 a mechanism that draws a figure from a Mathlib term (package X0). The mechanism computes the data of
 the figure from the term. It generates the theorem that the figure agrees with the term, and the
 kernel checks that theorem. It does not use `native_decide`. If the kernel cannot check the theorem,
-the build reports this and the figure gets a weaker standing. The authors made sure that the Mathlib
-names in this table are in Mathlib at the revision that the plan uses (`fc4f59e5`). Packages X0 to
-X4 must confirm the exact statements.
+the build reports this and the figure gets a weaker standing. The Mathlib names in this table are in
+Mathlib at the revision that the plan uses (`fc4f59e5`), and the statements of the declarations of
+the showpieces were read there. A Mathlib object that uses real numbers cannot be computed. For such
+an object, the binding contains a proof that the figure agrees with the object (open question 7).
 
 ## Kinds of the Draw-From-Term Mechanism
 %%%
@@ -4793,14 +5161,16 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * absent
   * X0 (new binding)
   * X-08 Triangle centers
-  * exact: the drawn point is the Mathlib point
+  * exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open
+    question 7)
 *
   * Probability mass functions
   * `PMF` on a finite type with rational masses
   * absent
   * X0 (new binding)
   * manual: binomial distribution (`PMF.binomial`)
-  * exact: each bar's height is the mass, when the masses are rational
+  * exact: each bar's height is the mass, when the masses are rational (the masses of a `PMF` are
+    extended non-negative reals, so the agreement needs a lemma of the binding; open question 7)
 *
   * 2 by 2 matrices acting on the plane
   * `Matrix (Fin 2) (Fin 2) ℚ`
@@ -4818,10 +5188,11 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * none
 *
   * Simplicial complexes
-  * `Geometry.SimplicialComplex`
+  * `AbstractSimplicialComplex`, `Geometry.SimplicialComplex`
   * absent
-  * not supported this round as a binding: F3 delivers the core kind; Mathlib's complexes are
-    geometric and need real points
+  * not supported this round as a binding: F3 delivers the core kind; a binding to
+    `AbstractSimplicialComplex` is a candidate for a later round (`Geometry.SimplicialComplex` needs
+    real points)
   * none
   * none
 *
@@ -4853,9 +5224,9 @@ showpiece.
   * What the link states
 *
   * X-01 Graph families explorer
-  * `SimpleGraph.pathGraph`, `SimpleGraph.cycleGraph`, `completeBipartiteGraph`,
-    `SimpleGraph.circulantGraph`, `SimpleGraph.turanGraph`, `SimpleGraph.hasse`,
-    `⊤ : SimpleGraph (Fin n)`
+  * `SimpleGraph.pathGraph`, `SimpleGraph.cycleGraph`, `completeBipartiteGraph` (on a sum type;
+    drawn through an equivalence with `Fin n`), `SimpleGraph.circulantGraph`,
+    `SimpleGraph.turanGraph`, `SimpleGraph.hasse`, `⊤ : SimpleGraph (Fin n)`
   * an explorer: family on the steps, `n` on the slider
   * X2
   * linked
@@ -4863,19 +5234,21 @@ showpiece.
 *
   * X-02 Catalan objects
   * `catalan`, `DyckWord`, `DyckWord.card_dyckWord_semilength_eq_catalan`,
-    `BinaryTree.treesOfNumNodesEq`, `catalan_eq_centralBinom_div`
+    `BinaryTree.treesOfNumNodesEq`, `BinaryTree.treesOfNumNodesEq_card_eq_catalan`,
+    `catalan_eq_centralBinom_div`
   * all Dyck paths and all binary trees of size `n` side by side, `n` up to 4
   * X2
   * linked
-  * the drawn objects are exactly the elements of the Mathlib finite sets, each once; their number
-    is `catalan n`
+  * the drawn trees are exactly the elements of `treesOfNumNodesEq n`, each once, and the drawn
+    paths are exactly the Dyck words of semilength `n`, each once; the number of each is `catalan n`
 *
   * X-03 Pascal mod 2
-  * `Nat.choose`, `Choose.choose_modEq_choose_mod_mul_choose_div_nat` (Lucas)
+  * `Nat.choose`, `Choose.choose_modEq_choose_mod_mul_choose_div_nat` (Lucas' theorem, for a prime
+    modulus)
   * the first 64 rows of Pascal's triangle, odd entries filled
   * X2
   * linked
-  * cell `(n, k)` is filled exactly when `Nat.choose n k` is odd
+  * cell `(n, k)` is filled exactly when `Nat.choose n k` is odd; Lucas' theorem is cited, not drawn
 *
   * X-04 Quaternion and alternating groups
   * `QuaternionGroup 2`, `alternatingGroup (Fin 4)`, `Subgroup.Normal`
@@ -4885,20 +5258,21 @@ showpiece.
   * the table holds the products; the lattice holds all subgroups; normal ones are in color
 *
   * X-05 Burnside necklaces
-  * `MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group`, `MulAction.orbitRel`, `ZMod n`
-    acting on colorings
+  * `MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group`, `MulAction.orbitRel`, the rotation
+    action of `Multiplicative (ZMod n)` on the colorings `Fin n → Fin k`
   * all necklaces of `n` beads in `k` colors, one for each orbit, with the count
   * X3
   * linked
-  * the drawn necklaces are one from each orbit of the rotation action; their number satisfies
-    Burnside's formula
+  * the drawn necklaces are one from each orbit of the rotation action; the number of orbits times
+    `n` is the sum of the numbers of fixed colorings, which is Burnside's formula as Mathlib states
+    it
 *
   * X-06 Sums of two squares
   * `Nat.Prime.sq_add_sq`, `Nat.eq_sq_add_sq_iff`
   * a grid of `1` to `400`, marked where `n = x² + y²`; the lattice circle for one `n`
   * X3
   * linked
-  * a cell is marked exactly when `n` is a sum of two squares
+  * a cell is marked exactly when `n` is a sum of two squares; the two theorems are cited beside it
 *
   * X-07 Matrix on the grid
   * `Matrix (Fin 2) (Fin 2) ℚ`, `Matrix.mulVec`, `Matrix.det`
@@ -4906,24 +5280,28 @@ showpiece.
   * X3
   * linked for the end poses and for every rational time; the web playback between key times is
     tested, not proved
-  * the pose at time `t` is the stated combination of the identity and the matrix; the image square
-    has area `det`
+  * the pose at time `t` is the stated combination of the identity and the matrix; the shown number
+    is `Matrix.det`; that its absolute value is the area of the image square is cited, not proved
+    for the picture
 *
   * X-08 Triangle centers
-  * `Affine.Simplex.centroid`, `circumcenter`, `orthocenter`, `incenter`, `ninePointCircle`,
-    `eulerPoint`
+  * `Affine.Simplex.centroid`, `Affine.Simplex.circumcenter`, `Affine.Triangle.orthocenter`,
+    `Affine.Simplex.incenter`, `Affine.Simplex.ninePointCircle`, `Affine.Simplex.eulerPoint`,
+    `Affine.Triangle.orthocenter_eq_smul_vsub_vadd_circumcenter`
   * a triangle with its centers, the Euler line and the nine-point circle
   * X3
-  * linked for a triangle whose needed points are in the field; the fifth standing if a point is
-    given by an enclosure
-  * each drawn point is the Mathlib point of the triangle; the centroid, circumcenter and
-    orthocenter are collinear
+  * linked for the points whose coordinate lemma the binding proves (the Mathlib points are
+    noncomputable real points, so nothing is evaluated: open question 7); the fifth standing if a
+    point is given by an enclosure
+  * each drawn point is the Mathlib point of the triangle; the orthocenter is the point that
+    Mathlib's identity gives from the centroid and the circumcenter, so the three are on one line
 *
   * X-09 Bernstein approximation
   * `bernsteinPolynomial`, `bernsteinApproximation`, `bernsteinApproximation_uniform`
   * an explorer over `n`: a function and its Bernstein polynomials
   * X4
-  * linked
+  * linked, for a function whose values at the points `k / n` are rational (the agreement with the
+    real-valued `bernsteinApproximation` needs a lemma of the binding: open question 7)
   * the plotted values on the grid are those of `bernsteinApproximation n f`; nothing is stated
     between samples; the convergence theorem is cited, not drawn
 *
@@ -4931,7 +5309,9 @@ showpiece.
   * `BoxIntegral.integralSum`, `intervalIntegral`
   * an explorer over the number of parts: rectangles under a curve, with the sum
   * X4
-  * linked for the rectangles and the sum; the fifth standing if the curve is a floating plot
+  * linked for the rectangles and the sum as rational data; the equality with
+    `BoxIntegral.integralSum` (boxes in `Fin 1 → ℝ`, a tagged prepartition) needs a lemma of the
+    binding (open question 7); the fifth standing if the curve is a floating plot
   * each rectangle's height is the function at its tag; the shown sum is the Riemann sum
 *
   * X-11 Snake lemma
@@ -4939,16 +5319,17 @@ showpiece.
   * the two-row diagram with kernels, cokernels and the connecting map as a bent arrow
   * X4
   * linked
-  * for every snake input, the drawn arrows are its morphisms, the squares commute and the six-term
-    sequence is exact
+  * for every snake input, the drawn arrows are its morphisms and the squares commute (a
+    realisation); the exactness of the six-term sequence is `snake_lemma`, cited
 *
   * X-12 Modular fundamental domain
   * `ModularGroup.fd`, `ModularGroup.fdo`, `ModularGroup.exists_smul_mem_fd`, `UpperHalfPlane`
   * the domain with its boundary, the points `i` and `ρ`, and its translates
   * X4
-  * the fifth standing: exact boundary, illustration tiling (see question 12)
-  * the boundary is the two lines and the arc that define `ModularGroup.fd`; the translates are an
-    illustration
+  * the fifth standing: the boundary is exact, the tiling beyond it is an illustration
+  * the boundary is the two lines of real part one half and minus one half and the arc of the unit
+    circle between them, which bound the set `ModularGroup.fd` (its corners need root 3); the
+    translates are an illustration
 :::
 
 # The Gallery List (Package G1)
@@ -5025,56 +5406,56 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * analysis
   * secants through a point of a graph approach the tangent
   * function plot, school axes, lines in data coordinates, direct labels
-  * F2
+  * F2a
 *
   * G-09
   * Epsilon-delta picture of a limit
   * analysis
   * a band of height two epsilon about the limit and the matching band of width two delta
   * bands, braces, custom ticks with LaTeX labels
-  * F2
+  * F2a
 *
   * G-10
   * Fourier partial sums of a square wave
   * analysis
   * partial sums approach a square wave, with overshoot at the jumps
   * several function series, legend inside the plot, step series
-  * F2
+  * F2a
 *
   * G-11
   * Slope field with solution curves
   * analysis
   * the direction field of the logistic equation and three solutions
   * slope field, curves over it, equilibria as lines
-  * F2
+  * F2b
 *
   * G-12
   * Contours with gradient
   * analysis
   * level curves of a saddle and its gradient field, orthogonal to them
   * contours by marching squares, vector field, color bar
-  * F2
+  * F2b
 *
   * G-13
   * Phase portrait of a rational function
   * analysis
   * the argument of a rational function as color, with its zeros and poles
   * raster inside a vector picture, exact overlay, color wheel legend
-  * F2
+  * F2b
 *
   * G-14
   * Polar curves
   * analysis
   * a rose, a cardioid and a lemniscate
   * polar axis, polar plots, equal units
-  * F2
+  * F2b
 *
   * G-15
   * Dynkin diagrams
   * algebra
   * the diagrams of the finite types A to G
   * Dynkin kind, multiple bonds with arrows, a matrix of small pictures
-  * F3, F4
+  * F3, F5
 *
   * G-16
   * Root systems of rank 2
@@ -5116,21 +5497,21 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * combinatorics
   * a diagonal run of Pascal's triangle sums to the entry below its end
   * matrix of nodes, highlighted cells, a fit shape around a run
-  * F4
+  * F5
 *
   * G-22
   * Stern-Brocot tree
   * number theory
   * every positive fraction once, by mediants
   * tree layout with LaTeX fractions in nodes, multipart nodes
-  * F4
+  * F5
 *
   * G-23
   * Ford circles
   * number theory
   * circles over the fractions `p/q` of radius `1/(2q²)`; neighbors of a Farey sequence are tangent
   * exact rational circles, tangency decided exactly, number line
-  * F1, F2
+  * F1, F2a
 *
   * G-24
   * Lozenge tiling of a hexagon
@@ -5143,7 +5524,7 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * Trefoil and figure-eight knots
   * topology
   * the two simplest knots as diagrams with crossings
-  * knot table, cross-over gaps, smooth cubic strands
+  * knot table (the prime knots up to seven crossings), cross-over gaps, smooth cubic strands
   * F3
 *
   * G-26
@@ -5221,7 +5602,7 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * probability
   * the standard normal density, the area beyond two standard deviations shaded
   * smooth curve, fill between, ticks at given places with LaTeX labels
-  * F2
+  * F2a, F2b
 *
   * G-37
   * Reflection principle
@@ -5235,7 +5616,7 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * probability
   * a chain of four states with its transition probabilities and stationary distribution
   * graph with loops and bent edges, edge labels, a bar plot beside it
-  * F4, F2
+  * F4, F2a
 *
   * G-39
   * DFA
@@ -5256,13 +5637,13 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * logic and computer science
   * a small net of places and transitions with tokens
   * positioning by distance, node shapes, fit box on a background layer, chains
-  * F4
+  * F5
 *
   * G-42
   * Venn regions by Boolean operations
   * logic and computer science
   * the eight regions of three sets, each shaded as a Boolean combination
-  * true path union, intersection and difference; fill rules
+  * path union, intersection and difference (the outline of the result proved for disks); fill rules
   * C1 only
 :::
 
@@ -5280,7 +5661,7 @@ tag := "range-the-reel-list-package-a11-scenes-that-match-manim-s-two-dimensiona
 %%%
 
 Each scene shows the same idea as the Manim example, with the drawing of PILean. The five 3D
-examples of the Manim gallery have no scene.
+examples of the Manim gallery have no scene. Scene R-21 does not contain the warp of its example.
 
 :::table +header
 *
@@ -5413,8 +5794,9 @@ examples of the Manim gallery have no scene.
   * R-21
   * Opening
   * OpeningManim
-  * a title and a formula are written, the title changes, a grid appears and is warped
-  * formula writing, matching morph, lagged starts, warp clip
+  * a title and a formula are written, the title changes, a grid appears; the warp of the Manim
+    example is left out (warps are not supported this round)
+  * formula writing, matching morph, lagged starts
 *
   * R-22
   * SineFromCircle
@@ -5485,35 +5867,35 @@ counts the rows that name a package. These include the rows with the word "kept"
   * Not supported this round
 *
   * Table 1: TikZ and PGF core
-  * 196
-  * 40
-  * 68
-  * 88
-  * 178
-  * 18
+  * 204
+  * 42
+  * 72
+  * 90
+  * 185
+  * 19
 *
   * Table 2: pgfplots
-  * 69
-  * 27
+  * 73
+  * 28
   * 4
-  * 38
-  * 56
+  * 41
+  * 60
   * 13
 *
   * Table 3: tikz-cd
-  * 56
-  * 21
-  * 12
-  * 23
-  * 54
+  * 59
+  * 20
+  * 14
+  * 25
+  * 57
   * 2
 *
   * Table 4: tkz-euclide
-  * 78
-  * 16
-  * 20
-  * 42
-  * 76
+  * 82
+  * 15
+  * 24
+  * 43
+  * 80
   * 2
 *
   * Table 5: specialized mathematical pictures
@@ -5525,12 +5907,12 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 3
 *
   * Table 6: Manim Community
-  * 110
+  * 115
   * 14
-  * 40
-  * 56
-  * 94
-  * 16
+  * 42
+  * 59
+  * 96
+  * 19
 *
   * Table 7: Mathlib figures
   * 27
@@ -5541,25 +5923,25 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 3
 *
   * All capability tables
-  * 571
-  * 149
-  * 149
-  * 273
-  * 514
-  * 57
+  * 595
+  * 150
+  * 161
+  * 284
+  * 534
+  * 61
 :::
 
 The other lists contain 12 Mathlib showpieces, 42 gallery pictures, 22 reel scenes that match the
 Manim gallery, and 5 scenes of PILean. The Manim gallery has 27 examples: 22 have a scene, and 5 are
 three-dimensional.
 
-# Questions for the Owner
+# Decisions and Open Questions
 %%%
 tag := "range-questions"
 %%%
 
-The file {sourceFile}`docs/TIKZ-RANGE.md` ends with numbered questions for the owner of the
-project. Each question has a recommended answer. The questions are about the rows that the
-checklist marks "not supported this round", and about work that the checklist shows to be
-missing from a package of the plan or too large for it. The work on the capabilities starts
-after the owner answers them.
+The file {sourceFile}`docs/TIKZ-RANGE.md` ends with the decisions of the owner of the project
+and with numbered questions that are open. Each question has a recommended answer. The questions
+are about the unit of angles in an exact picture, the name of the fifth standing, the size of
+the gallery list, rows that are not in the accepted lists, the rate functions of Manim, and the
+showpieces that use real numbers of Mathlib.
