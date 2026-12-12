@@ -145,6 +145,13 @@ import PILean.Trust.Sha256Proofs
 import PILean.Trust.Untrusted
 import PILean.Trust.Verify
 import PILean.Version
+import PILean.Video
+import PILean.Video.Animation
+import PILean.Video.Bytes
+import PILean.Video.Mov
+import PILean.Video.MovRead
+import PILean.Video.QtRle
+import PILean.Video.QtRleRead
 
 /-!
 # The sources that `pilean-audit` is built from
@@ -322,6 +329,13 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/Untrusted.lean", include_str "../../PILean/Trust/Untrusted.lean"),
   ("PILean/Trust/Verify.lean", include_str "../../PILean/Trust/Verify.lean"),
   ("PILean/Version.lean", include_str "../../PILean/Version.lean"),
+  ("PILean/Video.lean", include_str "../../PILean/Video.lean"),
+  ("PILean/Video/Animation.lean", include_str "../../PILean/Video/Animation.lean"),
+  ("PILean/Video/Bytes.lean", include_str "../../PILean/Video/Bytes.lean"),
+  ("PILean/Video/Mov.lean", include_str "../../PILean/Video/Mov.lean"),
+  ("PILean/Video/MovRead.lean", include_str "../../PILean/Video/MovRead.lean"),
+  ("PILean/Video/QtRle.lean", include_str "../../PILean/Video/QtRle.lean"),
+  ("PILean/Video/QtRleRead.lean", include_str "../../PILean/Video/QtRleRead.lean"),
   ("PILeanTest/Audit.lean", include_str "../../PILeanTest/Audit.lean"),
   ("lakefile.lean", include_str "../../lakefile.lean"),
   ("lean-toolchain", include_str "../../lean-toolchain")]

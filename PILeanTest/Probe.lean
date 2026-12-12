@@ -7,7 +7,7 @@ import PILean
 /-!
 # `pilean-probe`
 
-`pilean-probe png|gif|apng|zlib|pdf|source|dot FILE` decodes the file with the reader's default
+`pilean-probe png|gif|apng|mov|zlib|pdf|source|dot FILE` decodes the file with the reader's default
 limits (zlib: an output cap of 256 MiB; `pdf`: the structural check of PDF files, `Pdf.check`;
 `source`: the source record of any format, `Source.read?`; `dot`: the DOT reader, `Dot.parse`,
 then the layered layout of its graph and its SVG) and prints `ok` with the size of what
@@ -89,7 +89,7 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"ok svg {(hostilePlot kind).toSvg.utf8ByteSize} bytes"
     return 0
   let [kind, file] := args | do
-    IO.eprintln "usage: pilean-probe png|gif|apng|zlib|pdf|source|dot FILE"
+    IO.eprintln "usage: pilean-probe png|gif|apng|mov|zlib|pdf|source|dot FILE"
     return 2
   let bytes ← match ← (IO.FS.readBinFile file).toBaseIO with
     | .ok b => pure b
@@ -104,6 +104,9 @@ def main (args : List String) : IO UInt32 := do
       | .ok s => s!"ok {s.width}x{s.height} frames {s.frames.size}"
       | .error e => s!"error {repr e}"
     | "apng" => match Anim.readApng bytes with
+      | .ok s => s!"ok {s.width}x{s.height} frames {s.frames.size}"
+      | .error e => s!"error {repr e}"
+    | "mov" => match Video.readMov bytes with
       | .ok s => s!"ok {s.width}x{s.height} frames {s.frames.size}"
       | .error e => s!"error {repr e}"
     | "pdf" => match Pdf.check bytes with
