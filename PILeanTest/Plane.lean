@@ -7,7 +7,7 @@ import PILeanTest.Examples
 /-!
 # Checks of plane figures, arcs, shape metadata, the plane palette and exact points
 
-* Arcs (`Path.arc`): the pieces, their ends, and the radial error against the stated bound.
+* Arcs (`Outline.arc`): the pieces, their ends, and the radial error against the stated bound.
 * The frame (`Plane.Frame`): the map and its inverse, fitting (everything inside the padding, the
   page used across its width), clipping of lines and rays.
 * Labels: the box of a label stands `offset` pixels from its point in every placement.
@@ -36,7 +36,7 @@ def nearPt (p q : Point) (tol : Float := 1e-9) : Bool := near p.x q.x tol && nea
 
 /-- The largest distance from the circle `(c, r)` of the points of the path's cubics, sampled
 256 times each. -/
-def radialError (c : Point) (r : Float) (p : Path) : Float := Id.run do
+def radialError (c : Point) (r : Float) (p : Outline) : Float := Id.run do
   let mut cur : Point := ⟨0, 0⟩
   let mut worst := 0
   for cmd in p.cmds do
@@ -45,7 +45,7 @@ def radialError (c : Point) (r : Float) (p : Path) : Float := Id.run do
     | .cubic a b q =>
       for i in [0:257] do
         let t := i.toFloat / 256
-        worst := max worst (((Path.bezierAt [cur, a, b, q] t) - c).norm - r).abs
+        worst := max worst (((Outline.bezierAt [cur, a, b, q] t) - c).norm - r).abs
       cur := q
     | _ => pure ()
   return worst
@@ -57,40 +57,40 @@ def arcs : Array (String × Bool) :=
     [(0, 1.5707963267948966), (0.3, 2.9), (-1, -5.5), (2, 2.1), (0, 6.283185307179586),
       (1, 1 - 4.2), (0, 0.001)]
   #[("arc: pieces of at most a quarter turn",
-      Path.arcPieceCount 1.5707963267948966 == 1 && Path.arcPieceCount 1.6 == 2 &&
-      Path.arcPieceCount (-3.2) == 3 && Path.arcPieceCount 6.3 == 4 &&
-      Path.arcPieceCount 100 == 4 && Path.arcPieceCount 0 == 1),
+      Outline.arcPieceCount 1.5707963267948966 == 1 && Outline.arcPieceCount 1.6 == 2 &&
+      Outline.arcPieceCount (-3.2) == 3 && Outline.arcPieceCount 6.3 == 4 &&
+      Outline.arcPieceCount 100 == 4 && Outline.arcPieceCount 0 == 1),
     ("arc: no pieces for a sweep or radius that is not finite",
-      Path.arcPieceCount ((0 : Float) / 0) == 0 &&
-      (Path.arc c 2 0 ((1 : Float) / 0)).cmds.isEmpty &&
-      (Path.arc c ((0 : Float) / 0) 0 1).cmds.isEmpty),
+      Outline.arcPieceCount ((0 : Float) / 0) == 0 &&
+      (Outline.arc c 2 0 ((1 : Float) / 0)).cmds.isEmpty &&
+      (Outline.arc c ((0 : Float) / 0) 0 1).cmds.isEmpty),
     ("arc: the quarter-turn error bound is 2.73e-4 of the radius",
-      near (Path.arcError 1 1.5707963267948966) 2.7253e-4 1e-7),
+      near (Outline.arcError 1 1.5707963267948966) 2.7253e-4 1e-7),
     ("arc: starts and ends on the circle at the given angles",
       sweeps.all fun (a, b) =>
-        let p := Path.arc c 2 a b
+        let p := Outline.arc c 2 a b
         let tau := 6.283185307179586
         let b' := a + max (-tau) (min tau (b - a))
-        match (p.cmds[0]? : Option PathCmd), (p.cmds.back? : Option PathCmd) with
+        match (p.cmds[0]? : Option OutlineCmd), (p.cmds.back? : Option OutlineCmd) with
         | some (.move s), some (.cubic _ _ e) =>
           nearPt s ⟨c.x + 2 * a.cos, c.y + 2 * a.sin⟩ &&
             nearPt e ⟨c.x + 2 * b'.cos, c.y + 2 * b'.sin⟩
         | _, _ => false),
     ("arc: within the stated error of the circle, and near it (not far below the bound)",
       sweeps.all fun (a, b) =>
-        let p := Path.arc c 3 a b
-        let n := Path.arcPieceCount (b - a)
+        let p := Outline.arc c 3 a b
+        let n := Outline.arcPieceCount (b - a)
         let tau := 6.283185307179586
         let δ := (max (-tau) (min tau (b - a))) / n.toFloat
-        let bound := Path.arcError 3 δ
+        let bound := Outline.arcError 3 δ
         let e := radialError c 3 p
         e ≤ bound * 1.0001 + 1e-12 && (bound < 1e-9 || e ≥ bound * 0.5)),
     ("arc: arcTo continues a path with a line to the arc's start",
-      match (((Path.empty.moveTo c).arcTo c 1 0 1).close).cmds.toList with
+      match (((Outline.empty.moveTo c).arcTo c 1 0 1).close).cmds.toList with
       | [.move _, .line q, .cubic .., .close] => nearPt q ⟨c.x + 1, c.y⟩
       | _ => false),
     ("arc: a full turn closes on itself",
-      match (Path.arc c 1 0.5 (0.5 + 6.283185307179586)).cmds.toList with
+      match (Outline.arc c 1 0.5 (0.5 + 6.283185307179586)).cmds.toList with
       | .move s :: rest =>
         rest.length == 4 && (match rest.getLast? with
           | some (.cubic _ _ e) => nearPt s e 1e-12

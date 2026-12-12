@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import VersoManual
 import PILeanManual.ApiMeta
-import PILean.Path
+import PILean.Outline
 
 -- Written by `lake exe pilean-manual-pages`; `lake test` fails when it is stale.
 
@@ -13,10 +13,10 @@ open PILeanManual
 
 set_option maxRecDepth 65536
 
-#doc (Manual) "PILean.Path" =>
+#doc (Manual) "PILean.Outline" =>
 %%%
-tag := "api-PILean.Path"
-shortTitle := "PILean.Path"
+tag := "api-PILean.Outline"
+shortTitle := "PILean.Outline"
 %%%
 
-{apiModule PILean.Path}
+{apiModule PILean.Outline}

@@ -103,7 +103,7 @@ def blurChecks : Array (String × Bool) :=
 
 /-- A disc blurred, the determinism fixture. -/
 def discBlur : Option Mask :=
-  (Mask.ofPath (Path.ellipse ⟨40, 30⟩ 18 12) 80 60).bind (·.blur 5.5)
+  (Mask.ofPath (Outline.ellipse ⟨40, 30⟩ 18 12) 80 60).bind (·.blur 5.5)
 
 /-- The SHA-256 of `discBlur`'s samples, recorded: a change to the kernel or the passes shows
 here. -/
@@ -113,13 +113,13 @@ def discBlurSha : String :=
 /-- Determinism, caps, shadows, rounded rectangles and compositing. -/
 def otherChecks : Array (String × Bool) :=
   let big : Mask := ⟨5000, 5000, .empty⟩
-  let shadowed := (Draw.new 60 60 ⟨0, 0, 0, 0⟩).dropShadow (Path.rect 20 20 10 10) 6 4 2
+  let shadowed := (Draw.new 60 60 ⟨0, 0, 0, 0⟩).dropShadow (Outline.rect 20 20 10 10) 6 4 2
     ⟨0, 0, 0, 255⟩
   let im := shadowed.toImage
   -- the shadow's darkest pixel sits under the moved square's centre
   let at_ := fun (x y : Nat) => (im.getpixel x y).a
   let none_ := (Draw.new 20 20).dropShadow {} 3 3 2 ⟨0, 0, 0, 255⟩
-  let rr := (coverage ((Path.roundedRect 4 6 40 30 8).flatten 0.01 |>.map (·.points)) .nonZero
+  let rr := (coverage ((Outline.roundedRect 4 6 40 30 8).flatten 0.01 |>.map (·.points)) .nonZero
     64 64 ⟨0, 0, 64, 64⟩).getD #[]
   let rrArea := rr.foldl (fun n s => n + s.len * s.alpha.toNat) 0
   let want := (40 * 30 - (4 - 3.141592653589793) * 64) * 255

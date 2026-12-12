@@ -313,7 +313,7 @@ theorem drawGeom_point (e : Env) (l : Look) (p : Point) :
 one end to the image of the other. -/
 theorem drawGeom_segment (e : Env) (l : Look) (a b : Point) (h : l.arrowHead = false) :
     drawGeom e l (.segment a b) =
-      #[e.strokePath l (Path.polyline #[e.frame.toScreen a, e.frame.toScreen b])] := by
+      #[e.strokePath l (Outline.polyline #[e.frame.toScreen a, e.frame.toScreen b])] := by
   simp [drawGeom, h]
 
 /-- A point item in any look is drawn as the marker at the image of the point under the frame.
@@ -445,7 +445,7 @@ theorem point_draw_default (e : Env) (p : α) :
 frame's images of the conversions of its ends. -/
 theorem segment_draw (e : Env) (l : Look) (a b : α) (h : l.arrowHead = false) :
     drawItem e ((segment a b).mapLook fun _ => l) =
-      #[e.strokePath l (Path.polyline
+      #[e.strokePath l (Outline.polyline
         #[e.frame.toScreen (PlanePoint.toPoint a), e.frame.toScreen (PlanePoint.toPoint b)])] := by
   simp [segment, Plane.segment, Item.mapLook, drawItem, ShapeInfo.isEmpty, drawGeom, h]
 

@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Path
+import PILean.Outline
 
 /-!
 # Strokes
@@ -17,7 +17,7 @@ their fill with the non-zero rule gives the stroke without seams.
   * **caps**: butt, round, square
   * **joins**: miter with a miter limit (bevel above the limit, as SVG does), round, bevel
   * **dashes**: lengths alternately on and off, repeated, started `dashOffset` into the pattern.
-* **Curves** are flattened first by `Path.flatten` with the stroke's tolerance (the deviation of
+* **Curves** are flattened first by `Outline.flatten` with the stroke's tolerance (the deviation of
   the flattened curve from the true one, in pixels).
 * **Hairlines on pixel centers**: `crisp` puts a coordinate on the nearest pixel center. Thus a
   one-pixel horizontal or vertical line covers one row or column of pixels exactly.
@@ -262,7 +262,7 @@ def dashPolyline (pts : Array Point) (closed : Bool) (pattern : Array Float) (of
 
 /-- A path's stroke as closed polygons, every one wound positively. Their non-zero fill is the
 stroke. -/
-def strokePolygons (path : Path) (st : Stroke) : Array (Array Point) := Id.run do
+def strokePolygons (path : Outline) (st : Stroke) : Array (Array Point) := Id.run do
   let mut out := #[]
   let mut count := 0
   for pl in path.flatten st.tolerance do

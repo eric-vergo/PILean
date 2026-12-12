@@ -156,7 +156,7 @@ def Mask.blur (m : Mask) (sigma : Float) : Option Mask := Id.run do
 
 /-- The mask of a path's fill (non-zero by default) over a `w × h` image, with curves flattened to
 `tol` pixels. It is `none` when the rasterizer refuses the path (`coverage`). -/
-def Mask.ofPath (p : Path) (w h : Nat) (rule : FillRule := .nonZero) (tol : Float := 0.1) :
+def Mask.ofPath (p : Outline) (w h : Nat) (rule : FillRule := .nonZero) (tol : Float := 0.1) :
     Option Mask :=
   (coverage ((p.flatten tol).map (·.points)) rule w h ⟨0, 0, w, h⟩).map (Mask.ofSpans w h)
 
@@ -198,7 +198,7 @@ def Draw.fillMask (d : Draw) (m : Mask) (paint : Paint) (opacity : Float := 1) :
 coverage moved by `(dx, dy)` pixels, blurred by a Gaussian of standard deviation `sigma` pixels
 (`Mask.blur`). It is composited at the color's alpha. Draw the shape itself afterwards, over its
 shadow. The drawing is unchanged when the path is refused or the blur is beyond its caps. -/
-def Draw.dropShadow (d : Draw) (p : Path) (dx dy sigma : Float) (color : Rgba) : Draw :=
+def Draw.dropShadow (d : Draw) (p : Outline) (dx dy sigma : Float) (color : Rgba) : Draw :=
   let w := d.canvas.width
   let h := d.canvas.height
   match (Mask.ofPath (p.transform (Affine.translate dx dy)) w h).bind (·.blur sigma) with

@@ -538,16 +538,16 @@ def marker (st : Style) (q : Point) (c : Rgba) (r : Float) : Shape :=
 
 /-- A rectangle from `(x0, y0)` to `(x1, y1)` (`y0` above `y1`) with the two corners away from the
 baseline rounded by `rad`. These are the top ones when `up`, else the bottom ones. -/
-def barPath (x0 y0 x1 y1 rad : Float) (up : Bool) : Path :=
+def barPath (x0 y0 x1 y1 rad : Float) (up : Bool) : Outline :=
   let r := max 0 (min rad (min ((x1 - x0) / 2) ((y1 - y0).abs / 2)))
-  let k := Path.kappa * r
-  if r ≤ 0 then Path.rect x0 y0 (x1 - x0) (y1 - y0)
+  let k := Outline.kappa * r
+  if r ≤ 0 then Outline.rect x0 y0 (x1 - x0) (y1 - y0)
   else if up then
-    ((((((Path.empty.moveTo ⟨x0, y1⟩).lineTo ⟨x0, y0 + r⟩).cubicTo ⟨x0, y0 + r - k⟩
+    ((((((Outline.empty.moveTo ⟨x0, y1⟩).lineTo ⟨x0, y0 + r⟩).cubicTo ⟨x0, y0 + r - k⟩
       ⟨x0 + r - k, y0⟩ ⟨x0 + r, y0⟩).lineTo ⟨x1 - r, y0⟩).cubicTo ⟨x1 - r + k, y0⟩
       ⟨x1, y0 + r - k⟩ ⟨x1, y0 + r⟩).lineTo ⟨x1, y1⟩).close
   else
-    ((((((Path.empty.moveTo ⟨x0, y0⟩).lineTo ⟨x0, y1 - r⟩).cubicTo ⟨x0, y1 - r + k⟩
+    ((((((Outline.empty.moveTo ⟨x0, y0⟩).lineTo ⟨x0, y1 - r⟩).cubicTo ⟨x0, y1 - r + k⟩
       ⟨x0 + r - k, y1⟩ ⟨x0 + r, y1⟩).lineTo ⟨x1 - r, y1⟩).cubicTo ⟨x1 - r + k, y1⟩
       ⟨x1, y1 - r + k⟩ ⟨x1, y1 - r⟩).lineTo ⟨x1, y0⟩).close
 
@@ -614,7 +614,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
   | .line _ ps c markers dash =>
     let c := c.getD c0
     let mut out := (l.polylines ps).map fun pl =>
-      Shape.path (Path.polyline pl) none (some (dataLine st c (dashOf dash)))
+      Shape.path (Outline.polyline pl) none (some (dataLine st c (dashOf dash)))
     if markers then
       for p in ps do
         if let some q := toPx p then out := out.push (marker st q c st.markerRadius)
@@ -626,7 +626,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
   | .step _ ps c at_ =>
     let c := c.getD c0
     return (l.polylines (stepPoints ps at_)).map fun pl =>
-      Shape.path (Path.polyline pl) none (some (dataLine st c (dashOf #[])))
+      Shape.path (Outline.polyline pl) none (some (dataLine st c (dashOf #[])))
   | .area _ ps base c =>
     let c := c.getD c0
     let mut out := #[]
@@ -636,20 +636,20 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
       if let some b0 := b0 then
         let first := (pl[0]?).getD ⟨0, 0⟩
         let last := pl.back?.getD first
-        let region := ((pl.foldl (fun (p : Path) q => p.lineTo q)
-          (Path.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
+        let region := ((pl.foldl (fun (p : Outline) q => p.lineTo q)
+          (Outline.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
         out := out.push (.path region (some (.solid c)) none st.areaOpacity)
-      out := out.push (.path (Path.polyline pl) none (some (dataLine st c #[])))
+      out := out.push (.path (Outline.polyline pl) none (some (dataLine st c #[])))
     return out
   | .band _ xs lo hi mid c =>
     let c := c.getD c0
     let mut out := #[]
     for region in l.bandRegions xs lo hi do
-      out := out.push (.path (Path.polyline region).close (some (.solid c)) none
+      out := out.push (.path (Outline.polyline region).close (some (.solid c)) none
         (st.areaOpacity * 1.3))
     if let some m := mid then
       for pl in l.polylines ((xs.zip m).map fun (x, y) => ⟨x, y⟩) do
-        out := out.push (.path (Path.polyline pl) none (some (dataLine st c #[])))
+        out := out.push (.path (Outline.polyline pl) none (some (dataLine st c #[])))
     return out
   | .bars cats groups stacked colors => return drawBars st l cats groups stacked colors index
   | .histogram _ vs bins density c =>
@@ -679,7 +679,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
           (fun (pl : Array Point) =>
             pl.map fun (p : Point) => (⟨p.x, (10 : Float) ^ p.y⟩ : Point))
     return pls.foldl (fun acc pl => acc ++ (l.polylines pl).map fun q =>
-      Shape.path (Path.polyline q) none (some (dataLine st c (dashOf dash)))) #[]
+      Shape.path (Outline.polyline q) none (some (dataLine st c (dashOf dash)))) #[]
   | .errorBars _ ps err c =>
     let c := c.getD c0
     let mut out := #[]
@@ -687,7 +687,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
       match toPx ⟨p.x, p.y - dl⟩, toPx ⟨p.x, p.y + dh⟩, toPx p with
       | some q0, some q1, some q =>
         let cap := st.errorCap
-        let bar := (((((Path.empty.moveTo q0).lineTo q1).moveTo ⟨q0.x - cap, q0.y⟩).lineTo
+        let bar := (((((Outline.empty.moveTo q0).lineTo q1).moveTo ⟨q0.x - cap, q0.y⟩).lineTo
           ⟨q0.x + cap, q0.y⟩).moveTo ⟨q1.x - cap, q1.y⟩).lineTo ⟨q1.x + cap, q1.y⟩
         out := out.push (.path bar none (some { ink := c, width := 1.25, cap := "round" }))
         out := out.push (marker st q c st.markerRadius)
@@ -707,9 +707,9 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
   let xPos := fun (v : Float) => l.sx.map a.x0 a.x1 v
   let yPos := fun (v : Float) => l.sy.map a.y1 a.y0 v
   let hline := fun (y : Float) (c : Rgba) =>
-    Shape.path (Path.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none (some (hairline c))
+    Shape.path (Outline.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none (some (hairline c))
   let vline := fun (x : Float) (c : Rgba) =>
-    Shape.path (Path.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none (some (hairline c))
+    Shape.path (Outline.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none (some (hairline c))
   if st.minorGrid then
     for v in l.sy.minor do
       if let some y := yPos v then grid := grid.push (hline y st.gridMinor)
@@ -724,12 +724,12 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
         if let some x := xPos v then grid := grid.push (vline x st.grid)
   let bottom := crisp a.y1
   let left := crisp a.x0
-  front := front.push (.path (Path.polyline #[⟨left - 0.5, bottom⟩, ⟨a.x1, bottom⟩]) none
+  front := front.push (.path (Outline.polyline #[⟨left - 0.5, bottom⟩, ⟨a.x1, bottom⟩]) none
     (some (hairline st.axis)))
   if l.categories.isEmpty then
-    front := front.push (.path (Path.polyline #[⟨left, a.y0⟩, ⟨left, bottom⟩]) none
+    front := front.push (.path (Outline.polyline #[⟨left, a.y0⟩, ⟨left, bottom⟩]) none
       (some (hairline st.axis)))
-  let mut ticks := Path.empty
+  let mut ticks := Outline.empty
   let labelY := a.y1 + st.tickLength + st.tickLabelGap + st.tickSize * tx.ascent
   if l.categories.isEmpty then
     for v in l.sx.major do
@@ -819,14 +819,14 @@ def drawNotes (st : Style) (l : PanelLayout) (p : Panel) : Array Shape := Id.run
         out := out.push (.text s q st.noteSize st.inkSecondary anchor)
     | .hline y label =>
       if let some y := l.sy.map a.y1 a.y0 y then
-        out := out.push (.path (Path.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none
+        out := out.push (.path (Outline.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none
           (some ref))
         if !label.isEmpty then
           out := out.push (.text label ⟨a.x1 - 4, crisp y - 5⟩ st.noteSize st.inkSecondary
             .finish)
     | .vline x label =>
       if let some x := l.sx.map a.x0 a.x1 x then
-        out := out.push (.path (Path.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none
+        out := out.push (.path (Outline.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none
           (some ref))
         if !label.isEmpty then
           out := out.push (.text label ⟨crisp x + 5, a.y0 + st.noteSize⟩ st.noteSize
@@ -845,7 +845,7 @@ def swatchShapes (st : Style) (x mid : Float) (e : LegendEntry) : Array Shape :=
   let sw := st.swatch
   let ln : Line :=
     { ink := c, width := st.lineWidth, cap := "round", dash := if dashed then #[6, 4] else #[] }
-  let lineShape := Shape.path (Path.polyline #[⟨x, mid⟩, ⟨x + sw, mid⟩]) none (some ln)
+  let lineShape := Shape.path (Outline.polyline #[⟨x, mid⟩, ⟨x + sw, mid⟩]) none (some ln)
   match kind with
   | "fill" => #[.path (barPath x (mid - 5) (x + sw) (mid + 5) 2 true) (some (.solid c)) none]
   | "marker" => #[marker st ⟨x + sw / 2, mid⟩ c st.markerRadius]

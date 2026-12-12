@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Color
 import PILean.Geometry
-import PILean.Path
+import PILean.Outline
 import PILean.Sort
 import PILean.Svg
 import PILean.Svg.Inert

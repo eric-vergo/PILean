@@ -5,23 +5,24 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Geometry
 
 /-!
-# Paths
+# Outlines
 
-Vector outlines: subpaths of lines, quadratic and cubic Béziers, optionally closed. A path is a
-value. To draw it (to fill or stroke it) is the work of the back ends (`PILean.Svg` today, the
-rasterizer later).
+Vector outlines in floating point: subpaths of lines, quadratic and cubic Béziers, optionally
+closed. An outline is a value. To draw it (to fill or stroke it) is the work of the back ends
+(`PILean.Svg` and the rasterizer). The exact path of a picture is another type,
+`PILean.Picture.Path`.
 
 ## Main definitions
 
-* `PathCmd`, `Path`: the commands and the path. `Path.moveTo`, `lineTo`, `quadTo`, `cubicTo` and
-  `close` build one. `Path.rect`, `Path.roundedRect`, `Path.polyline` and `Path.ellipse` give common
-  shapes.
-* `Path.arc`, `Path.arcTo`: a circular arc between two angles as cubic Béziers. Each Bézier spans at
-  most a quarter turn, within `arcError` of the circle (at most 0.0273 % of the radius).
-* `Path.transform`: the path under an affine transform (Béziers are affine invariant).
-* `Path.flatten`: the path as polylines, each curve cut so that no point of the polyline is
+* `OutlineCmd`, `Outline`: the commands and the path. `Outline.moveTo`, `lineTo`, `quadTo`,
+  `cubicTo` and `close` build one. `Outline.rect`, `Outline.roundedRect`, `Outline.polyline` and
+  `Outline.ellipse` give common shapes.
+* `Outline.arc`, `Outline.arcTo`: a circular arc between two angles as cubic Béziers. Each Bézier
+  spans at most a quarter turn, within `arcError` of the circle (at most 0.0273 % of the radius).
+* `Outline.transform`: the path under an affine transform (Béziers are affine invariant).
+* `Outline.flatten`: the path as polylines, each curve cut so that no point of the polyline is
   farther than a tolerance from the curve.
-* `Path.controlBounds`, `Path.bounds`: the box of all points, control points included, and the
+* `Outline.controlBounds`, `Outline.bounds`: the box of all points, control points included, and the
   tight box with the curves' extrema.
 
 ## Implementation notes
@@ -40,13 +41,13 @@ control points of this cubic lie on the tangents at its ends, at the distance `(
 (`δ` the sweep of the piece). That cubic meets the circle at its ends and its middle. In between, it
 keeps within `r (2/27) sin⁶(δ/4) / cos²(δ/4)` of the radius (Goldapp, *Approximation of circular
 arcs by cubic polynomials*, Computer Aided Geometric Design 8, 1991). For a quarter turn this is
-`2.73 × 10⁻⁴ r`, the error that `Path.ellipse` has for its four quarters.
+`2.73 × 10⁻⁴ r`, the error that `Outline.ellipse` has for its four quarters.
 -/
 
 namespace PILean
 
 /-- A path command, in absolute coordinates. -/
-inductive PathCmd where
+inductive OutlineCmd where
   /-- Start a subpath at the point. -/
   | move (p : Point)
   /-- A line to the point. -/
@@ -60,9 +61,9 @@ inductive PathCmd where
   deriving BEq, Inhabited, Repr
 
 /-- A path: commands in order. A command before the first `move` starts at the origin. -/
-structure Path where
+structure Outline where
   /-- The commands. -/
-  cmds : Array PathCmd := #[]
+  cmds : Array OutlineCmd := #[]
   deriving BEq, Inhabited, Repr
 
 /-- A polyline from flattening: its points and whether it is closed. -/
@@ -73,56 +74,56 @@ structure Polyline where
   closed : Bool
   deriving BEq, Inhabited, Repr
 
-namespace PathCmd
+namespace OutlineCmd
 
 /-- The command's points, control points included. -/
-def points : PathCmd → List Point
+def points : OutlineCmd → List Point
   | .move p | .line p => [p]
   | .quad c p => [c, p]
   | .cubic c1 c2 p => [c1, c2, p]
   | .close => []
 
 /-- The command under a transform. -/
-def transform (m : Affine) : PathCmd → PathCmd
+def transform (m : Affine) : OutlineCmd → OutlineCmd
   | .move p => .move (m.apply p)
   | .line p => .line (m.apply p)
   | .quad c p => .quad (m.apply c) (m.apply p)
   | .cubic c1 c2 p => .cubic (m.apply c1) (m.apply c2) (m.apply p)
   | .close => .close
 
-end PathCmd
+end OutlineCmd
 
-namespace Path
+namespace Outline
 
 /-- The empty path. -/
-def empty : Path := {}
+def empty : Outline := {}
 
 /-- The path with a new subpath started at `p`. -/
-def moveTo (path : Path) (p : Point) : Path := ⟨path.cmds.push (.move p)⟩
+def moveTo (path : Outline) (p : Point) : Outline := ⟨path.cmds.push (.move p)⟩
 
 /-- The path with a line to `p`. -/
-def lineTo (path : Path) (p : Point) : Path := ⟨path.cmds.push (.line p)⟩
+def lineTo (path : Outline) (p : Point) : Outline := ⟨path.cmds.push (.line p)⟩
 
 /-- The path with a quadratic Bézier through `c` to `p`. -/
-def quadTo (path : Path) (c p : Point) : Path := ⟨path.cmds.push (.quad c p)⟩
+def quadTo (path : Outline) (c p : Point) : Outline := ⟨path.cmds.push (.quad c p)⟩
 
 /-- The path with a cubic Bézier through `c1`, `c2` to `p`. -/
-def cubicTo (path : Path) (c1 c2 p : Point) : Path := ⟨path.cmds.push (.cubic c1 c2 p)⟩
+def cubicTo (path : Outline) (c1 c2 p : Point) : Outline := ⟨path.cmds.push (.cubic c1 c2 p)⟩
 
 /-- The path with its current subpath closed. -/
-def close (path : Path) : Path := ⟨path.cmds.push .close⟩
+def close (path : Outline) : Outline := ⟨path.cmds.push .close⟩
 
 /-- Both paths' commands, `p` first. -/
-def append (p q : Path) : Path := ⟨p.cmds ++ q.cmds⟩
+def append (p q : Outline) : Outline := ⟨p.cmds ++ q.cmds⟩
 
 /-- An open polyline through the points (the empty path for no points). -/
-def polyline (ps : Array Point) : Path :=
+def polyline (ps : Array Point) : Outline :=
   ⟨(List.range ps.size).toArray.filterMap fun i =>
     ps[i]?.map fun p => if i == 0 then .move p else .line p⟩
 
 /-- The closed rectangle with corners `(x, y)` and `(x + w, y + h)`, drawn clockwise on
 screen. -/
-def rect (x y w h : Float) : Path :=
+def rect (x y w h : Float) : Outline :=
   ((((empty.moveTo ⟨x, y⟩).lineTo ⟨x + w, y⟩).lineTo ⟨x + w, y + h⟩).lineTo ⟨x, y + h⟩).close
 
 /-- The ratio of the control distance to the radius for a cubic quarter circle,
@@ -131,7 +132,7 @@ def kappa : Float := 0.5522847498307936
 
 /-- The closed ellipse with center `c` and radii `rx`, `ry`, as four cubic quarter arcs (radial
 error below 0.03 % of the radius). -/
-def ellipse (c : Point) (rx ry : Float) : Path :=
+def ellipse (c : Point) (rx ry : Float) : Outline :=
   let k := kappa
   let p := fun (dx dy : Float) => (⟨c.x + dx, c.y + dy⟩ : Point)
   (((((empty.moveTo (p rx 0)).cubicTo (p rx (k * ry)) (p (k * rx) ry) (p 0 ry)).cubicTo
@@ -159,7 +160,7 @@ def arcError (r δ : Float) : Float :=
 angle turns clockwise. The sweep `θ₁ - θ₀` is clamped to one full turn either way. The commands
 start where the arc starts (no move). There are no commands when the radius or an angle is not
 finite. -/
-def arcCmds (c : Point) (r θ₀ θ₁ : Float) : Array PathCmd := Id.run do
+def arcCmds (c : Point) (r θ₀ θ₁ : Float) : Array OutlineCmd := Id.run do
   let bad := fun (x : Float) => x.isNaN || x.isInf
   if bad r || bad θ₀ || bad θ₁ then return #[]
   let tau := 2 * 3.141592653589793
@@ -179,14 +180,14 @@ def arcCmds (c : Point) (r θ₀ θ₁ : Float) : Array PathCmd := Id.run do
 /-- The open arc of the circle with center `c` and radius `r` from angle `θ₀` to `θ₁` (see
 `arcCmds`). It starts with a move to its first point. It is the empty path for a sweep or radius
 that is not finite. -/
-def arc (c : Point) (r θ₀ θ₁ : Float) : Path :=
+def arc (c : Point) (r θ₀ θ₁ : Float) : Outline :=
   let cmds := arcCmds c r θ₀ θ₁
   if cmds.isEmpty then empty
   else ⟨#[.move ⟨c.x + r * θ₀.cos, c.y + r * θ₀.sin⟩] ++ cmds⟩
 
 /-- The path continued by the arc from angle `θ₀` to `θ₁` (see `arcCmds`): a line to the arc's first
 point, then the arc. For a sector, use `(empty.moveTo c).arcTo c r θ₀ θ₁ |>.close`. -/
-def arcTo (path : Path) (c : Point) (r θ₀ θ₁ : Float) : Path :=
+def arcTo (path : Outline) (c : Point) (r θ₀ θ₁ : Float) : Outline :=
   let cmds := arcCmds c r θ₀ θ₁
   if cmds.isEmpty then path
   else ⟨path.cmds.push (.line ⟨c.x + r * θ₀.cos, c.y + r * θ₀.sin⟩) ++ cmds⟩
@@ -195,7 +196,7 @@ def arcTo (path : Path) (c : Point) (r θ₀ θ₁ : Float) : Path :=
 quarter circles of radius `r`. The radius is clamped to `0` and to half the shorter side. Each
 corner is a cubic arc (`kappa`), drawn clockwise on screen. Its area is `w h - (4 - π) r²` to within
 the error of the cubic arcs. -/
-def roundedRect (x y w h r : Float) : Path :=
+def roundedRect (x y w h r : Float) : Outline :=
   let r := max 0 (min r (min (w / 2) (h / 2)))
   let k := kappa * r
   let (x1, y1) := (x + w, y + h)
@@ -207,11 +208,11 @@ def roundedRect (x y w h r : Float) : Path :=
     |>.cubicTo ⟨x, y + r - k⟩ ⟨x + r - k, y⟩ ⟨x + r, y⟩ |>.close
 
 /-- The path under the transform. -/
-def transform (m : Affine) (path : Path) : Path := ⟨path.cmds.map (·.transform m)⟩
+def transform (m : Affine) (path : Outline) : Outline := ⟨path.cmds.map (·.transform m)⟩
 
 /-- The box of every point of the path, control points included. It is `none` if there are no
 points. -/
-def controlBounds (path : Path) : Option Box :=
+def controlBounds (path : Outline) : Option Box :=
   Box.ofPoints (path.cmds.foldl (fun acc c => acc ++ c.points.toArray) #[])
 
 /-- The parameters in `(0, 1)` where one coordinate of a Bézier with coefficients `cs` (three or
@@ -247,7 +248,7 @@ def bezierAt (ps : List Point) (t : Float) : Point :=
 
 /-- The tight box of the path: end points and the extrema of every curve. It is `none` if there are
 no points. -/
-def bounds (path : Path) : Option Box := Id.run do
+def bounds (path : Outline) : Option Box := Id.run do
   let mut pts : Array Point := #[]
   let mut cur : Point := ⟨0, 0⟩
   let mut start : Point := ⟨0, 0⟩
@@ -284,7 +285,7 @@ def piecesFor (k tol : Float) : Nat :=
 
 /-- The path as polylines, with every curve within `tol` of its chords (in the units of the path).
 Each subpath becomes one polyline, and `close` marks it closed. -/
-def flatten (path : Path) (tol : Float := 0.1) : Array Polyline := Id.run do
+def flatten (path : Outline) (tol : Float := 0.1) : Array Polyline := Id.run do
   let mut out : Array Polyline := #[]
   let mut cur : Array Point := #[]
   let mut pos : Point := ⟨0, 0⟩
@@ -315,6 +316,6 @@ def flatten (path : Path) (tol : Float := 0.1) : Array Polyline := Id.run do
   if cur.size > 1 then out := out.push ⟨cur, false⟩
   return out
 
-end Path
+end Outline
 
 end PILean

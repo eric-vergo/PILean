@@ -30,7 +30,7 @@ outline, what is exact and what is floating point, and the open choices.
 |---|---|---|
 | `PILean.Color` | `Rgba` (8-bit sRGB, straight alpha), `LinearRgba`, OKLab / OKLCH, gamut mapping, WCAG contrast, hex, `over`, `mixOk` | done |
 | `PILean.Geometry` | `Point`, `Affine`, `Box` | done |
-| `PILean.Path` | `PathCmd`, `Path`, shapes, circular arcs (`arc`, `arcTo`, `arcError`), `transform`, `flatten`, `bounds` | done |
+| `PILean.Outline` | `OutlineCmd`, `Outline`, shapes, circular arcs (`arc`, `arcTo`, `arcError`), `transform`, `flatten`, `bounds` | done |
 | `PILean.Svg` | the SVG document model and writer | done |
 | `PILean.Plot.Ticks`, `Scale`, `Sample`, `Figure`, `Check`, `Proofs` | nice ticks (multipliers proved ascending and inside their interval), linear and logarithmic scales with minor ticks, adaptive sampling of functions, the `Figure` model (panels, axes, series, legends, annotations) drawn on the canvas | done |
 | `PILean.Raster` | anti-aliased scanline fill by area coverage in integers (non-zero and even-odd), clipping to rectangles and paths, the stroker (joins, caps, miter limit, dashes), gradients, compositing in linear light, group opacity, `Draw` (in the spirit of `ImageDraw`), Gaussian blur and drop shadows, SVG nodes drawn | done |
@@ -722,7 +722,7 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   be removed or a label moved without breaking any proof. The strict figure link (`figure_links`:
   the figure's constant occurs in the theorem) holds for each.
 * **Regions, fills, markers, ticks.** The intersection, union and difference of two disks are
-  regions bounded by exact circular arcs of their circles (`regionArcs`, `Path.arcTo`); a shape's
+  regions bounded by exact circular arcs of their circles (`regionArcs`, `Outline.arcTo`); a shape's
   tint (colour, opacity) and outline are styled apart; markers are dots, rings, squares, diamonds
   or crosses on a halo; a tick crosses a line with a length in pixels, resolved at fitting.
 * **One colour space for tints.** The image of a plane figure is composited in sRGB, as browsers
@@ -809,7 +809,7 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   the Verso adapters' inline limit (`--figure-inline-limit`) applies on top. Every frame keeps the problems of its figure's checks, which a build
   reports frame by frame, or which stop the explorer when a frame's level is `fail`;
   `Explorer.toAnimation` gives every step the same number of frames (`Explorer.stepTiming`).
-* **Arcs** (`Path.arc`): at most a quarter turn per cubic, control points on the tangents at
+* **Arcs** (`Outline.arc`): at most a quarter turn per cubic, control points on the tangents at
   `(4/3) tan(δ/4) r`, radial error at most `r (2/27) sin⁶(δ/4) / cos²(δ/4)` (Goldapp 1991), at most
   `2.73 × 10⁻⁴ r`; the tests sample the curves against this bound.
 

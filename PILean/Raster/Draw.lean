@@ -55,36 +55,37 @@ def fillPolygons (d : Draw) (polys : Array (Array Point)) (paint : Paint)
   | none => d
 
 /-- A path filled (curves flattened to `tol` pixels). -/
-def fill (d : Draw) (p : Path) (paint : Paint) (rule : FillRule := .nonZero)
+def fill (d : Draw) (p : Outline) (paint : Paint) (rule : FillRule := .nonZero)
     (opacity : Float := 1) (tol : Float := 0.1) : Draw :=
   d.fillPolygons ((p.flatten tol).map (·.points)) paint rule opacity
 
 /-- A path stroked. -/
-def stroke (d : Draw) (p : Path) (st : Stroke) (paint : Paint) (opacity : Float := 1) : Draw :=
+def stroke (d : Draw) (p : Outline) (st : Stroke) (paint : Paint) (opacity : Float := 1) : Draw :=
   d.fillPolygons (strokePolygons p st) paint .nonZero opacity
 
 /-- A line through points (Pillow's `line`), `width` wide, with butt caps and miter joins by
 default. -/
 def line (d : Draw) (pts : Array Point) (paint : Paint) (width : Float := 1)
     (cap : Cap := .butt) (join : Join := .miter) : Draw :=
-  d.stroke (Path.polyline pts) { width, cap, join } paint
+  d.stroke (Outline.polyline pts) { width, cap, join } paint
 
 /-- A rectangle from `(x0, y0)` to `(x1, y1)` (Pillow's `rectangle`), filled, outlined, or both. The
 outline is drawn inside the rectangle, as Pillow draws it. -/
 def rectangle (d : Draw) (x0 y0 x1 y1 : Float) (fill : Option Paint := none)
     (outline : Option Paint := none) (width : Float := 1) : Draw :=
   let d := match fill with
-    | some f => d.fill (Path.rect x0 y0 (x1 - x0) (y1 - y0)) f
+    | some f => d.fill (Outline.rect x0 y0 (x1 - x0) (y1 - y0)) f
     | none => d
   match outline with
   | some o =>
     let h := width / 2
-    d.stroke (Path.rect (x0 + h) (y0 + h) (x1 - x0 - width) (y1 - y0 - width)) { width } o
+    d.stroke (Outline.rect (x0 + h) (y0 + h) (x1 - x0 - width) (y1 - y0 - width)) { width } o
   | none => d
 
 /-- A rectangle from `(x0, y0)` to `(x1, y1)` with corners rounded to radius `r` (Pillow's
-`rounded_rectangle`): `Path.roundedRect` with corners rather than a size. -/
-def roundedRectPath (x0 y0 x1 y1 r : Float) : Path := Path.roundedRect x0 y0 (x1 - x0) (y1 - y0) r
+`rounded_rectangle`): `Outline.roundedRect` with corners rather than a size. -/
+def roundedRectPath (x0 y0 x1 y1 r : Float) : Outline :=
+  Outline.roundedRect x0 y0 (x1 - x0) (y1 - y0) r
 
 /-- A rounded rectangle, filled, outlined (inside), or both. -/
 def roundedRectangle (d : Draw) (x0 y0 x1 y1 r : Float) (fill : Option Paint := none)
@@ -104,10 +105,10 @@ def ellipse (d : Draw) (x0 y0 x1 y1 : Float) (fill : Option Paint := none)
   let c : Point := ⟨(x0 + x1) / 2, (y0 + y1) / 2⟩
   let (rx, ry) := ((x1 - x0) / 2, (y1 - y0) / 2)
   let d := match fill with
-    | some f => d.fill (Path.ellipse c rx ry) f
+    | some f => d.fill (Outline.ellipse c rx ry) f
     | none => d
   match outline with
-  | some o => d.stroke (Path.ellipse c (rx - width / 2) (ry - width / 2)) { width } o
+  | some o => d.stroke (Outline.ellipse c (rx - width / 2) (ry - width / 2)) { width } o
   | none => d
 
 /-- The points of the arc of the ellipse in the box from angle `start` to `stop`, at most `tol` from
@@ -129,14 +130,14 @@ def arcPoints (x0 y0 x1 y1 start stop : Float) (tol : Float := 0.1) : Array Poin
 def arc (d : Draw) (x0 y0 x1 y1 start stop : Float) (paint : Paint) (width : Float := 1) :
     Draw :=
   let h := width / 2
-  d.stroke (Path.polyline (arcPoints (x0 + h) (y0 + h) (x1 - h) (y1 - h) start stop))
+  d.stroke (Outline.polyline (arcPoints (x0 + h) (y0 + h) (x1 - h) (y1 - h) start stop))
     { width } paint
 
 /-- A polygon (Pillow's `polygon`), filled, outlined, or both. -/
 def polygon (d : Draw) (pts : Array Point) (fill : Option Paint := none)
     (outline : Option Paint := none) (width : Float := 1) (rule : FillRule := .nonZero) :
     Draw :=
-  let p := (Path.polyline pts).close
+  let p := (Outline.polyline pts).close
   let d := match fill with
     | some f => d.fill p f rule
     | none => d
@@ -148,7 +149,7 @@ def polygon (d : Draw) (pts : Array Point) (fill : Option Paint := none)
 def withClip (d : Draw) (r : IRect) : Draw := { d with clip := d.clip.inter r }
 
 /-- Drawing clipped to a path's fill (replacing any clip path in force). -/
-def withClipPath (d : Draw) (p : Path) (rule : FillRule := .nonZero) : Draw :=
+def withClipPath (d : Draw) (p : Outline) (rule : FillRule := .nonZero) : Draw :=
   let w := d.canvas.width
   let h := d.canvas.height
   match coverage ((p.flatten 0.1).map (·.points)) rule w h ⟨0, 0, w, h⟩ with

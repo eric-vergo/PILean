@@ -42,7 +42,7 @@ def orbitFrame (st : Style) (t : Float) : Canvas.Shape :=
   .group #[
     .path (Canvas.rect 0 0 240 180) (some (.solid st.background)),
     .path (Canvas.circle ⟨120, 90⟩ 70) none (some { ink := st.grid, width := 2 }),
-    .path (Path.empty.moveTo ⟨120, 90⟩ |>.lineTo c) none
+    .path (Outline.empty.moveTo ⟨120, 90⟩ |>.lineTo c) none
       (some { ink := st.inkMuted, width := 1.5, dash := #[4, 3] }),
     .path (Canvas.circle c 10) (some (.solid st.palette[0]!))]
 

@@ -154,7 +154,7 @@ Drawn directly with `PILean.Raster.Draw` (`PILeanTest/Examples.lean`, `rasters`)
 
 | Picture | PNG |
 |---|---|
-| **Cards with drop shadows** — `Path.roundedRect` filled over `Draw.dropShadow` (a Gaussian blur of its coverage), one card with a diagonal gradient, mixed in sRGB (`shadow-cards`) | ![](shadow-cards.png) |
+| **Cards with drop shadows** — `Outline.roundedRect` filled over `Draw.dropShadow` (a Gaussian blur of its coverage), one card with a diagonal gradient, mixed in sRGB (`shadow-cards`) | ![](shadow-cards.png) |
 
 ## PDF
 

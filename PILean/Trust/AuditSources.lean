@@ -69,7 +69,7 @@ import PILean.Graph.Web
 import PILean.Image.Basic
 import PILean.Image.Ops
 import PILean.Image.Proofs
-import PILean.Path
+import PILean.Outline
 import PILean.Pdf.Check
 import PILean.Pdf.Figures
 import PILean.Pdf.Object
@@ -245,7 +245,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Image/Basic.lean", include_str "../../PILean/Image/Basic.lean"),
   ("PILean/Image/Ops.lean", include_str "../../PILean/Image/Ops.lean"),
   ("PILean/Image/Proofs.lean", include_str "../../PILean/Image/Proofs.lean"),
-  ("PILean/Path.lean", include_str "../../PILean/Path.lean"),
+  ("PILean/Outline.lean", include_str "../../PILean/Outline.lean"),
   ("PILean/Pdf/Check.lean", include_str "../../PILean/Pdf/Check.lean"),
   ("PILean/Pdf/Figures.lean", include_str "../../PILean/Pdf/Figures.lean"),
   ("PILean/Pdf/Object.lean", include_str "../../PILean/Pdf/Object.lean"),

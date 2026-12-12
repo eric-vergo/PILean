@@ -24,10 +24,10 @@ def nearPt (p q : Point) (eps : Float := 1e-9) : Bool := near p.x q.x eps && nea
 def geometry : Array (String × Bool) :=
   let m := (Affine.translate 10 20).comp (Affine.scale 2 3)
   let r := Affine.rotate (3.141592653589793 / 2)
-  let circle := Path.ellipse ⟨0, 0⟩ 100 100
+  let circle := Outline.ellipse ⟨0, 0⟩ 100 100
   let flat := circle.flatten 0.05
   let pts := flat.foldl (fun acc p => acc ++ p.points) #[]
-  let arch := (Path.empty.moveTo ⟨0, 0⟩).quadTo ⟨2, 4⟩ ⟨4, 0⟩
+  let arch := (Outline.empty.moveTo ⟨0, 0⟩).quadTo ⟨2, 4⟩ ⟨4, 0⟩
   #[("affine: translate after scale", nearPt (m.apply ⟨1, 1⟩) ⟨12, 23⟩),
     ("affine: inverse undoes", match m.inverse? with
       | some i => nearPt (i.apply (m.apply ⟨3, -7⟩)) ⟨3, -7⟩
@@ -39,12 +39,12 @@ def geometry : Array (String × Bool) :=
     ("path: flattened circle within tolerance of the cubic circle (and of the true circle)",
       pts.all fun p => near p.norm 100 0.05),
     ("path: flatten is bounded for a huge curve",
-      (((Path.empty.moveTo ⟨0, 0⟩).cubicTo ⟨1e300, 0⟩ ⟨0, 1e300⟩ ⟨1, 1⟩).flatten 0.1).all
-        (·.points.size ≤ Path.maxPieces + 1)),
+      (((Outline.empty.moveTo ⟨0, 0⟩).cubicTo ⟨1e300, 0⟩ ⟨0, 1e300⟩ ⟨1, 1⟩).flatten 0.1).all
+        (·.points.size ≤ Outline.maxPieces + 1)),
     ("path: tight bounds take the curve's extremum", arch.bounds == some ⟨0, 0, 4, 2⟩),
     ("path: control bounds take the control point", arch.controlBounds == some ⟨0, 0, 4, 4⟩),
-    ("path: rect", (Path.rect 1 2 3 4).bounds == some ⟨1, 2, 4, 6⟩),
-    ("path: transform", ((Path.rect 0 0 1 1).transform m).bounds == some ⟨10, 20, 12, 23⟩)]
+    ("path: rect", (Outline.rect 1 2 3 4).bounds == some ⟨1, 2, 4, 6⟩),
+    ("path: transform", ((Outline.rect 0 0 1 1).transform m).bounds == some ⟨10, 20, 12, 23⟩)]
 
 /-- The checks of the SVG writer. -/
 def svg : Array (String × Bool) :=
@@ -67,7 +67,7 @@ def svg : Array (String × Bool) :=
     ("render: an element with an invalid name is left out", render 0 (el "1x" #[]) == ""),
     ("paint: translucent colours get an opacity",
       paint "fill" (some ⟨255, 0, 0, 128⟩) == #[("fill", "#ff0000"), ("fill-opacity", "0.502")]),
-    ("pathData", pathData (Path.rect 0 0 1.006 2) == "M0 0 L1.01 0 L1.01 2 L0 2 Z")]
+    ("pathData", pathData (Outline.rect 0 0 1.006 2) == "M0 0 L1.01 0 L1.01 2 L0 2 Z")]
 
 /-- The checks of the tick rules. -/
 def ticks : Array (String × Bool) :=

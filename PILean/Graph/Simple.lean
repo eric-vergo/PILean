@@ -47,8 +47,8 @@ def straightEdge (st : Style) (graphDirected : Bool) (a b : NodeBox) (bend : Flo
   let dir := unit (tip - (if curved then ctrl else start))
   let arrow := graphDirected && e.directed
   let finish : Point := if arrow then tip - (arrowLength - 1) * dir else tip
-  let path := if curved then (Path.empty.moveTo start).quadTo ctrl finish
-    else (Path.empty.moveTo start).lineTo finish
+  let path := if curved then (Outline.empty.moveTo start).quadTo ctrl finish
+    else (Outline.empty.moveTo start).lineTo finish
   let mid : Point :=
     if curved then ⟨(start.x + 2 * ctrl.x + tip.x) / 4, (start.y + 2 * ctrl.y + tip.y) / 4⟩
     else start.mid tip

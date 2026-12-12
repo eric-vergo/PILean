@@ -72,7 +72,7 @@ import PILeanManual.Api.PILean.Graph.Web
 import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
-import PILeanManual.Api.PILean.Path
+import PILeanManual.Api.PILean.Outline
 import PILeanManual.Api.PILean.Pdf.Check
 import PILeanManual.Api.PILean.Pdf.Figures
 import PILeanManual.Api.PILean.Pdf.Object
@@ -174,7 +174,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Color"}[`PILean.Color`],
   {ref "api-PILean.Explorer"}[`PILean.Explorer`],
   {ref "api-PILean.Geometry"}[`PILean.Geometry`],
-  {ref "api-PILean.Path"}[`PILean.Path`],
+  {ref "api-PILean.Outline"}[`PILean.Outline`],
   {ref "api-PILean.Sort"}[`PILean.Sort`],
   {ref "api-PILean.Style"}[`PILean.Style`],
   {ref "api-PILean.Version"}[`PILean.Version`]
@@ -463,7 +463,7 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Image.Proofs}
 
-{include 1 PILeanManual.Api.PILean.Path}
+{include 1 PILeanManual.Api.PILean.Outline}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 
