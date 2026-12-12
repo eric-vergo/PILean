@@ -450,8 +450,9 @@ and `origin c`, which puts the origin of the scope at a coordinate. The modifier
 scopes into one affine map (`Aff`) and applies it. So a reference to an element inside a turned
 scope gives the turned position. For a named end of a transformed element, resolution carries
 the map of the wrappers to the coordinates of the picture through the map of the scope around
-(`Ctx.moved`): the end is the image of the named location. Outside every transformation no arithmetic is done on a point:
-a point that is written is the point of the mark. The conventions are:
+(`Ctx.moved`): the end is the image of the named location. Outside every transformation no
+arithmetic is done on a point: a point that is written is the point of the mark. The conventions
+are:
 
 * `corner`, `hv` and `vh` use the coordinates of the picture.
 * A scope that turns the plane over (a reflection) turns every construction with a sense the
