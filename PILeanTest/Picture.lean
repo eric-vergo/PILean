@@ -184,7 +184,29 @@ def reviewChecks : Array (String × Bool) :=
         : Picture Rat).plan.mark? "B").map (fun mk => match mk.shape with
           | .node (.deferred why c _) _ _ _ a => (why, c, a) == (Reason.derived,
               Coord.shift (.anchor "A" .northEast) (10, 10), Anchor.southWest)
-          | _ => false) == some true)]
+          | _ => false) == some true),
+    ("review: an arc of a turn and a half ends a half turn on, and the next line starts there",
+      let pic : Picture Rat := { elems :=
+        [draw (Path.start p(1, 0) |>.arcBy p(0, 0) (3 / 2) |>.lineTo p(-1, 5)) |>.named "a",
+          segment p(-5, 1) p(5, 1) |>.named "h", coord "X" (.meet "a" "h"),
+          coord "Y" (.meet "a" "h" 1)] }
+      pic.plan.center? "X" == some (.exact ⟨(0, 1), 0⟩) &&
+        pic.plan.center? "Y" == some (.exact ⟨(-1, 1), 0⟩) && pic.problems == []),
+    ("review: a circle in a mirror image goes the other way round",
+      let pic : Picture Rat := { elems :=
+        [circle p(0, 0) p(1, 0) |>.named "c", coord "Q" (.along "c" (1 / 4)),
+          scope [circle p(0, 0) p(1, 0) |>.named "c2", coord "Q2" (.along "c2" (1 / 4)),
+            segment p(-2, 0) p(2, 0) |>.named "l", coord "M" (.meet "c2" "l" 1)]
+            |>.reflect (0, 0) (1, 0) |>.named "s"] }
+      pic.plan.center? "Q" == some (.exact ⟨(0, 1), 0⟩) &&
+        pic.plan.center? "s.Q2" == some (.exact ⟨(0, -1), 0⟩) &&
+        pic.plan.center? "s.M" == some (.exact ⟨(-1, 0), 0⟩)),
+    ("review: a clip polygon without an inside gives the empty intersection",
+      let sq : List QPoint := [(0, 0), (4, 0), (4, 4), (0, 4)]
+      Boolean.convexInter sq [] == [] && Boolean.convexInter sq [(0, 0), (1, 1)] == [] &&
+        Boolean.convexInter sq [(0, 0), (1, 1), (2, 2)] == [] &&
+        !isConvex [((0, 0) : QPoint), (1, 1), (2, 2)] && !isConvex [((0, 0) : QPoint), (1, 1)] &&
+        isConvex sq)]
 
 /-- The checks. -/
 def checks : Array (String × Bool) :=

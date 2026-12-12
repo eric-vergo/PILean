@@ -55,8 +55,8 @@ def subpathsGo {C : Type} : List (Seg C) → List (Seg C) → List (List (Seg C)
   | [], cur, acc => (if cur.isEmpty then acc else cur.reverse :: acc).reverse
   | .move c :: ss, cur, acc =>
     subpathsGo ss [.move c] (if cur.isEmpty then acc else cur.reverse :: acc)
-  | .circle o s :: ss, cur, acc =>
-    subpathsGo ss [] ([.circle o s] :: (if cur.isEmpty then acc else cur.reverse :: acc))
+  | .circle o s ccw :: ss, cur, acc =>
+    subpathsGo ss [] ([.circle o s ccw] :: (if cur.isEmpty then acc else cur.reverse :: acc))
   | .ellipse o a b :: ss, cur, acc =>
     subpathsGo ss [] ([.ellipse o a b] :: (if cur.isEmpty then acc else cur.reverse :: acc))
   | s :: ss, cur, acc => subpathsGo ss (s :: cur) acc
@@ -90,7 +90,7 @@ def lengthGo : List (Seg (K × K)) → K × K → K × K → PathLength K → Op
   | .close :: ss, cur, start, acc =>
     (dist? cur start).bind fun l =>
       lengthGo ss start start { acc with straight := acc.straight + l }
-  | .circle o s :: ss, _, _, acc =>
+  | .circle o s _ :: ss, _, _, acc =>
     (dist? o s).bind fun r => lengthGo ss s s { acc with arcs := acc.arcs ++ [(r, 1)] }
   | .arcBy o sweep :: ss, cur, start, acc =>
     (dist? o cur).bind fun r => (rotate? sweep o cur).bind fun e =>
@@ -131,7 +131,7 @@ def pointAtSegs? (ss : List (Seg (K × K))) (t : Rat) : Option (K × K) :=
   let t := clamp01 t
   match ss with
   | [.move a, .line b] => some (vlerp a b t)
-  | [.circle o s] => rotate? t o s
+  | [.circle o s ccw] => rotate? (if ccw then t else -t) o s
   | [.move a, .arcBy o sweep] => rotate? (t * sweep) o a
   | ss =>
     ((piecesGo ss origin origin []).map List.reverse).bind fun ps =>

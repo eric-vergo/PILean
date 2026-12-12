@@ -930,7 +930,7 @@ def Coord.problems (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) (c : Coo
 /-! ### Paths -/
 
 /-- The resolved segment of an authored segment, in the context. The transformation of the scope
-is applied to the points. A mirror image turns a bend and an arc the other way. A transformation
+is applied to the points. A mirror image turns a bend, an arc and a circle the other way. A transformation
 that is not a similarity makes an ellipse of a circle given by two world points, and leaves a
 bend, an arc and a circle given otherwise to the renderer (`Reason.frame`); so does a
 transformation that does not keep directions for a curve given by directions. -/
@@ -946,8 +946,8 @@ def resolveSeg (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Seg (Coord K)) : Seg (
     | .arcBy o sw =>
       if !ctx.conformal then framed s else .arcBy (ev o) (if ctx.mirror then -sw else sw)
     | .outIn .. => if ctx.homothetic then s.map ev else framed s
-    | .circle o c =>
-      if ctx.conformal then .circle (ev o) (ev c)
+    | .circle o c ccw =>
+      if ctx.conformal then .circle (ev o) (ev c) (if ctx.mirror then !ccw else ccw)
       else match o, c with
         | .pt po, .pt pc =>
           .ellipse (ev o) (ev c) (.exact (ctx.point (vadd po (vperp (vsub pc po)))))
@@ -989,7 +989,7 @@ def segsWhy : List (Seg (SLoc K)) → Option (K × K) → Option (K × K) → Li
   | .conic _ c _ :: ss, _, start, acc | .bend c _ :: ss, _, start, acc =>
     segsWhy ss c.world? start acc
   | .close :: ss, _, start, acc => segsWhy ss start start acc
-  | .circle _ s :: ss, _, _, acc => segsWhy ss s.world? s.world? acc
+  | .circle _ s _ :: ss, _, _, acc => segsWhy ss s.world? s.world? acc
   | .ellipse _ a _ :: ss, _, _, acc => segsWhy ss a.world? a.world? acc
   | .outIn c o i _ :: ss, cur, start, acc =>
     let turn : List Reason :=

@@ -19,7 +19,8 @@ hold.
 
 `Path.meets? p q` gives the points in the order of the path `p`: piece by piece in the order of
 its segments, and on one piece from its start to its end (on a circle, from its starting point
-counterclockwise). A point that is found twice (at a corner that two pieces share) is given once,
+in its sense: counterclockwise as authored, clockwise in a mirror image). An arc through a turn
+or more (`arcBy`) is its whole circle once, and the path goes on from the end of the arc. A point that is found twice (at a corner that two pieces share) is given once,
 at its first place. Segments that lie on one line, and circles with one center, give no point.
 The order does not depend on the platform: every comparison is exact in an exact field.
 
@@ -52,7 +53,7 @@ def Seg.traverse {C D : Type} (f : C → Option D) : Seg C → Option (Seg D)
   | .outIn c o i l => (f c).map fun a => .outIn a o i l
   | .arc o c ccw => (f o).bind fun a => (f c).map fun b => .arc a b ccw
   | .arcBy o s => (f o).map fun a => .arcBy a s
-  | .circle o c => (f o).bind fun a => (f c).map fun b => .circle a b
+  | .circle o c ccw => (f o).bind fun a => (f c).map fun b => .circle a b ccw
   | .ellipse o a b => (f o).bind fun x => (f a).bind fun y => (f b).map fun z => .ellipse x y z
   | .close => some .close
 
@@ -101,8 +102,8 @@ def dirLt (ccw : Bool) (u x y : K × K) : Bool :=
 inductive Piece (K : Type) where
   /-- The straight segment from `a` to `b`. -/
   | seg (a b : K × K)
-  /-- The circle about `o` that starts at `s` and goes counterclockwise. -/
-  | circle (o s : K × K)
+  /-- The circle about `o` that starts at `s` and goes counterclockwise when `ccw`. -/
+  | circle (o s : K × K) (ccw : Bool := true)
   /-- The arc of the circle about `o` from `a` to the ray toward `toward`, counterclockwise when
   `ccw`. -/
   | arc (o a toward : K × K) (ccw : Bool)
@@ -120,16 +121,16 @@ def Piece.holds : Piece K → K × K → Bool
 /-- True if `x` comes before `y` on the piece. -/
 def Piece.before : Piece K → K × K → K × K → Bool
   | .seg a b, x, y => let v := vsub b a; klt (vdot (vsub x a) v) (vdot (vsub y a) v)
-  | .circle o s, x, y => ccwLt (vsub s o) (vsub x o) (vsub y o)
+  | .circle o s ccw, x, y => dirLt ccw (vsub s o) (vsub x o) (vsub y o)
   | .arc o a _ ccw, x, y => dirLt ccw (vsub a o) (vsub x o) (vsub y o)
 
 /-- The points where the lines or circles of two pieces meet, or `none` when they need a square
 root that the field does not hold. -/
 def Piece.meetsAll? : Piece K → Piece K → Option (List (K × K))
   | .seg a b, .seg c d => some (lineMeet? a b c d).toList
-  | .seg a b, .circle o s | .circle o s, .seg a b => lineCircle? a b o (radiusSq o s)
+  | .seg a b, .circle o s _ | .circle o s _, .seg a b => lineCircle? a b o (radiusSq o s)
   | .seg a b, .arc o s .. | .arc o s .., .seg a b => lineCircle? a b o (radiusSq o s)
-  | .circle o s, .circle o' s' | .circle o s, .arc o' s' .. | .arc o s .., .circle o' s'
+  | .circle o s _, .circle o' s' _ | .circle o s _, .arc o' s' .. | .arc o s .., .circle o' s' _
   | .arc o s .., .arc o' s' .. => circleCircle? o (radiusSq o s) o' (radiusSq o' s')
 
 /-- The list with `x` put before the first element that it comes before. -/
@@ -155,7 +156,7 @@ def piecesGo : List (Seg (K × K)) → K × K → K × K → List (Piece K) → 
     piecesGo ss c start (.seg (cur.1, c.2) c :: .seg cur (cur.1, c.2) :: acc)
   | .close :: ss, cur, start, acc =>
     piecesGo ss start start (if veq cur start then acc else .seg cur start :: acc)
-  | .circle o s :: ss, _, _, acc => piecesGo ss s s (.circle o s :: acc)
+  | .circle o s ccw :: ss, _, _, acc => piecesGo ss s s (.circle o s ccw :: acc)
   | .arc o to ccw :: ss, cur, start, acc =>
     let r2 := radiusSq o cur
     let t2 := radiusSq o to
@@ -166,10 +167,13 @@ def piecesGo : List (Seg (K × K)) → K × K → K × K → List (Piece K) → 
       | some k => piecesGo ss (homothety o k to) start (piece :: acc)
       | none => none
   | .arcBy o sweep :: ss, cur, start, acc =>
-    if sweep ≥ 1 ∨ sweep ≤ -1 then piecesGo ss cur start (.circle o cur :: acc)
-    else match rotate? sweep o cur with
-      | some e => piecesGo ss e start (.arc o cur e (decide (sweep ≥ 0)) :: acc)
-      | none => none
+    match rotate? sweep o cur with
+    | some e =>
+      let piece : Piece K :=
+        if sweep ≥ 1 ∨ sweep ≤ -1 then .circle o cur (decide (sweep ≥ 0))
+        else .arc o cur e (decide (sweep ≥ 0))
+      piecesGo ss e start (piece :: acc)
+    | none => none
   | _ :: _, _, _, _ => none
 
 /-- The pieces of a path of world points, in order; `none` for a path with a segment that is not

@@ -206,8 +206,9 @@ inductive Seg (C : Type) where
   /-- The arc of the circle about `center` from the current point through the turn `sweep`. -/
   | arcBy (center : C) (sweep : Turn)
   /-- The circle about `center` through `through`, as a closed subpath that starts at `through`
-  and goes counterclockwise. -/
-  | circle (center through : C)
+  and goes counterclockwise when `ccw`. An authored circle goes counterclockwise; its image in a
+  scope that turns the plane over goes clockwise. -/
+  | circle (center through : C) (ccw : Bool := true)
   /-- The ellipse about `center` with the conjugate radii to `a` and to `b`, as a closed
   subpath. -/
   | ellipse (center a b : C)
@@ -232,14 +233,14 @@ def map (f : C → D) : Seg C → Seg D
   | .outIn c o i l => .outIn (f c) o i l
   | .arc o c ccw => .arc (f o) (f c) ccw
   | .arcBy o s => .arcBy (f o) s
-  | .circle o c => .circle (f o) (f c)
+  | .circle o c ccw => .circle (f o) (f c) ccw
   | .ellipse o a b => .ellipse (f o) (f a) (f b)
   | .close => .close
 
 /-- The coordinates of a segment. -/
 def coords : Seg C → List C
   | .move c | .line c | .hv c | .vh c | .bend c _ | .arcBy c _ | .outIn c .. => [c]
-  | .quad c1 c | .conic c1 c _ | .arc c1 c _ | .circle c1 c => [c1, c]
+  | .quad c1 c | .conic c1 c _ | .arc c1 c _ | .circle c1 c _ => [c1, c]
   | .cubic c1 c2 c | .ellipse c1 c2 c => [c1, c2, c]
   | .close => []
 

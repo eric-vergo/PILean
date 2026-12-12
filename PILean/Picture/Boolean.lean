@@ -146,9 +146,12 @@ def dropRepeats : List (K × K) → List (K × K)
 
 /-- The intersection of the convex polygons `subject` and `clip`, as the vertices of a convex
 polygon: `subject` clipped by each side of `clip` in turn. The empty list when they do not
-overlap. The vertices of `clip` can go either way round. -/
+overlap, and when `clip` has no inside (fewer than three vertices, or all on one line). The
+vertices of `clip` can go either way round. -/
 def convexInter (subject clip : List (K × K)) : List (K × K) :=
-  let clip := if Scalar.pos (-(area2 clip)) then clip.reverse else clip
+  let area := area2 clip
+  if Scalar.isZero area then [] else
+  let clip := if Scalar.pos (-area) then clip.reverse else clip
   let out := (sides clip).foldl (fun poly s => clipSide s.1 s.2 poly) subject
   match dropRepeats out with
   | p :: q :: rest => if veq p ((q :: rest).getLast?.getD p) then q :: rest else p :: q :: rest
@@ -188,7 +191,7 @@ variable {K : Type} [Scalar K]
 
 /-- The center and the starting point of a path that is one circle. -/
 def Path.disk? : Path (K × K) → Option ((K × K) × (K × K))
-  | .segs [.circle o s] _ => some (o, s)
+  | .segs [.circle o s _] _ => some (o, s)
   | _ => none
 
 /-- The vertices of the segments of a closed polygon after its first vertex. -/
@@ -202,11 +205,13 @@ def Path.polygon? : Path (K × K) → Option (List (K × K))
   | .segs (.move c :: ss) _ => polygonGo ss [c]
   | _ => none
 
-/-- True if the polygon turns one way at every vertex: it is convex. -/
+/-- True if the polygon has an inside and turns one way at every vertex: it is convex. A polygon
+whose vertices are on one line is not. -/
 def isConvex (poly : List (K × K)) : Bool :=
+  !Scalar.isZero (Boolean.area2 poly) &&
   let turns := ((Boolean.sides poly).zip poly.tail).map fun (s, n) =>
     vcross (vsub s.2 s.1) (vsub n s.2)
-  turns.all (fun t => !Scalar.pos (-t)) || turns.all (fun t => !Scalar.pos t)
+  (turns.all (fun t => !Scalar.pos (-t)) || turns.all (fun t => !Scalar.pos t))
 
 /-- The exact outline of a path of world points, when the picture core computes it in the field:
 the path itself when it has no operation; the outline of an operation on two disks; the
