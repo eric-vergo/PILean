@@ -8,13 +8,14 @@ import PILeanManual.GettingStarted
 import PILeanManual.Guide
 import PILeanManual.Trust
 import PILeanManual.Api
+import PILeanManual.Range
 import PILeanManual.Licences
 
 /-!
 # PILean's manual
 
-The root of the manual: getting started, the guide, trust and proofs, the API reference and the
-list of figures. `Main.lean` generates it.
+The root of the manual: getting started, the guide, trust and proofs, the API reference, the
+checklist of the TikZ and Manim range and the list of figures. `Main.lean` generates it.
 -/
 
 open Verso.Genre Manual
@@ -51,6 +52,8 @@ text do not change.
 {include 1 PILeanManual.Trust}
 
 {include 1 PILeanManual.Api}
+
+{include 1 PILeanManual.Range}
 
 {include 1 PILeanManual.Licences}
 
