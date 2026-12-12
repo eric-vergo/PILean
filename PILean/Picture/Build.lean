@@ -17,8 +17,21 @@ used with `|>.`:
   arrow "P" "A" |>.label "$f$" |>.dashed ]
 ```
 
-A modifier that does not apply to an element (a bend of a node) gives the element marked
-`Leaf.misused`, which `Picture.plan` reports as a problem. A small picture that is used again is
+A modifier that does not apply to an element (a bend of a node, a label of a scope, the style of
+a node on a path) is never dropped: the element is marked (`Leaf.misused`, `Scope.misused`), and
+`Picture.plan` reports the problem `misused`.
+
+The modifiers apply in the order written, with these rules:
+
+* A modifier that moves, clips, restyles or fades an element that is not a scope puts it in a
+  scope (a wrapper). A modifier of the element itself (`named`, `label`, `pin`, `pos`, `rightOf`,
+  `beside`, `bend`, `mirror`, `part`, and every style) applied afterwards reaches the element
+  inside its wrappers. So `node "A" "a" |>.shift v |>.named "B"` names the node.
+* A transformation after a clip moves the clipped element and the clip region together. A clip
+  after a transformation clips the moved element to a region in the coordinates around it.
+* On a scope that the author made (`scope [...]`), a style is inherited by its elements, `named`
+  names the scope, and `label`, `pin`, `pos`, the placements, `bend`, `mirror` and `part` are
+  problems. A small picture that is used again is
 a Lean function that gives an element. A repetition is `List.map`.
 
 ## Main definitions
@@ -158,37 +171,75 @@ namespace Elem
 
 variable {K : Type}
 
-/-- The element with its style changed by `f`: the style of a leaf, or of a scope. -/
-def mapStyle (f : StyleDelta → StyleDelta) : Elem K → Elem K
-  | .leaf l => .leaf (go l)
-  | .scope s body => .scope { s with style := f s.style } body
-where
-  /-- The leaf with its style changed. -/
-  go : Leaf K → Leaf K
-    | .path n p st ls => .path n p (f st) ls
-    | .node n pos t a st ls ps => .node n pos t a (f st) ls ps
-    | .fit n around sep st => .fit n around sep (f st)
-    | .annot n a st => .annot n a (f st)
-    | .misused m l => .misused m (go l)
-    | l => .misused "a style" l
+mutual
+
+/-- The element with `f` applied to the element inside its wrappers: a scope that a modifier made
+around one element (to move it, to clip it) is passed through. -/
+def onElement (f : Elem K → Elem K) : Elem K → Elem K
+  | .leaf l => f (.leaf l)
+  | .scope s body => if s.wrapper then .scope s (onFirst f body) else f (.scope s body)
+
+/-- The elements with `f` applied to the first one, inside its wrappers. -/
+def onFirst (f : Elem K → Elem K) : List (Elem K) → List (Elem K)
+  | [] => []
+  | e :: es => onElement f e :: es
+
+end
+
+/-- The scope marked with a modifier that does not apply to a scope. -/
+def scopeMisused (m : String) (s : Scope K) (body : List (Elem K)) : Elem K :=
+  .scope { s with misused := s.misused ++ [m] } body
+
+/-- The leaf with its style changed by `f`; a leaf without a style is marked `misused`. -/
+def mapStyle.go (f : StyleDelta → StyleDelta) : Leaf K → Leaf K
+  | .path n p st ls => .path n p (f st) ls
+  | .node n pos t a st ls ps => .node n pos t a (f st) ls ps
+  | .fit n around sep st => .fit n around sep (f st)
+  | .annot n a st => .annot n a (f st)
+  | .misused m l => .misused m (mapStyle.go f l)
+  | l => .misused "a style" l
+
+/-- The element with its style changed by `f`: the style of a leaf (inside its wrappers), or the
+style that the elements of a scope inherit. -/
+def mapStyle (f : StyleDelta → StyleDelta) (e : Elem K) : Elem K :=
+  e.onElement fun
+    | .leaf l => .leaf (mapStyle.go f l)
+    | .scope s body => .scope { s with style := f s.style } body
 
 /-- The element with the change of style `d` on top of its own. -/
 def style (e : Elem K) (d : StyleDelta) : Elem K := e.mapStyle d.over
 
+/-- The node with the change of style `d`, which is of nodes only: on a path it is the problem
+`misused`. The nodes of a scope inherit it. -/
+def nodeStyle (e : Elem K) (d : StyleDelta) : Elem K :=
+  e.onElement fun
+    | .leaf (.node n pos t a st ls ps) => .leaf (.node n pos t a (d.over st) ls ps)
+    | .leaf (.fit n around sep st) => .leaf (.fit n around sep (d.over st))
+    | .leaf l => .leaf (.misused "the style of a node" l)
+    | .scope s body => .scope { s with style := d.over s.style } body
+
+/-- The path with the change of style `d`, which is of paths only: on a node it is the problem
+`misused`. The paths of a scope inherit it. -/
+def pathStyle (e : Elem K) (d : StyleDelta) : Elem K :=
+  e.onElement fun
+    | .leaf (.path n p st ls) => .leaf (.path n p (d.over st) ls)
+    | .leaf l => .leaf (.misused "the style of a path" l)
+    | .scope s body => .scope { s with style := d.over s.style } body
+
 /-- The element with the named style `n` applied. -/
 def use (e : Elem K) (n : String) : Elem K := e.mapStyle fun s => { s with use := s.use ++ [n] }
 
-/-- The element with the name `n`. -/
+/-- The element with the name `n`: the element inside its wrappers, or the scope. -/
 def named (e : Elem K) (n : String) : Elem K :=
-  match e with
-  | .leaf (.path _ p st ls) => .leaf (.path n p st ls)
-  | .leaf (.node _ pos t a st ls ps) => .leaf (.node n pos t a st ls ps)
-  | .leaf (.coord _ c) => .leaf (.coord n c)
-  | .leaf (.fit _ around sep st) => .leaf (.fit n around sep st)
-  | .leaf (.annot _ a st) => .leaf (.annot n a st)
-  | .leaf (.raster _ lo hi image) => .leaf (.raster n lo hi image)
-  | .leaf l => .leaf (.misused "a name" l)
-  | .scope s body => .scope { s with name := n } body
+  e.onElement fun
+    | .leaf (.path _ p st ls) => .leaf (.path n p st ls)
+    | .leaf (.node _ pos t a st ls ps) => .leaf (.node n pos t a st ls ps)
+    | .leaf (.coord _ c) => .leaf (.coord n c)
+    | .leaf (.fit _ around sep st) => .leaf (.fit n around sep st)
+    | .leaf (.annot _ a st) => .leaf (.annot n a st)
+    | .leaf (.raster _ lo hi image) => .leaf (.raster n lo hi image)
+    | .leaf l => .leaf (.misused "a name" l)
+    | .scope s body => .scope { s with name := n } body
 
 /-- The element stroked in the ink `i`. -/
 def stroke (e : Elem K) (i : Ink) : Elem K := e.style { stroke := some i }
@@ -260,16 +311,16 @@ def fillOpacity (e : Elem K) (o : Rat) : Elem K := e.style { fillOpacity := some
 def shadow (e : Elem K) (s : Shadow := {}) : Elem K := e.style { shadow := some s }
 
 /-- The element with the tips `t`. -/
-def tips (e : Elem K) (t : Tips) : Elem K := e.style { tips := some t }
+def tips (e : Elem K) (t : Tips) : Elem K := e.pathStyle { tips := some t }
 
 /-- The path with the lengths `start` and `end_` cut from its ends. -/
-def shorten (e : Elem K) (start end_ : Rat) : Elem K := e.style { shorten := some (start, end_) }
+def shorten (e : Elem K) (start end_ : Rat) : Elem K := e.pathStyle { shorten := some (start, end_) }
 
 /-- The path drawn from the fraction `from_` to the fraction `to` of its length. -/
-def trim (e : Elem K) (from_ to : Rat) : Elem K := e.style { trim := some (from_, to) }
+def trim (e : Elem K) (from_ to : Rat) : Elem K := e.pathStyle { trim := some (from_, to) }
 
 /-- The path with the decoration `d`. -/
-def decorate (e : Elem K) (d : Decoration) : Elem K := e.style { decoration := some d }
+def decorate (e : Elem K) (d : Decoration) : Elem K := e.pathStyle { decoration := some d }
 
 /-- The element on the layer `l`. -/
 def onLayer (e : Elem K) (l : Layer) : Elem K := e.style { layer := some l }
@@ -278,13 +329,13 @@ def onLayer (e : Elem K) (l : Layer) : Elem K := e.style { layer := some l }
 def evenOdd (e : Elem K) : Elem K := e.style { fillRule := some .evenOdd }
 
 /-- The node with the outline `s`. -/
-def shape (e : Elem K) (s : NodeShape) : Elem K := e.style { shape := some s }
+def shape (e : Elem K) (s : NodeShape) : Elem K := e.nodeStyle { shape := some s }
 
 /-- The node with `sep` points of room between its text and its outline. -/
-def innerSep (e : Elem K) (sep : Rat) : Elem K := e.style { innerSep := some sep }
+def innerSep (e : Elem K) (sep : Rat) : Elem K := e.nodeStyle { innerSep := some sep }
 
 /-- The node with `sep` points of room between its outline and what is attached to it. -/
-def outerSep (e : Elem K) (sep : Rat) : Elem K := e.style { outerSep := some sep }
+def outerSep (e : Elem K) (sep : Rat) : Elem K := e.nodeStyle { outerSep := some sep }
 
 /-- The element with text of the size `size` points. -/
 def textSize (e : Elem K) (size : Rat) : Elem K := e.style { textSize := some size }
@@ -293,69 +344,70 @@ def textSize (e : Elem K) (size : Rat) : Elem K := e.style { textSize := some si
 def textInk (e : Elem K) (i : Ink) : Elem K := e.style { textInk := some i }
 
 /-- The node with the least width `w` and the least height `h`. -/
-def minSize (e : Elem K) (w h : Rat) : Elem K := e.style { minSize := some (w, h) }
+def minSize (e : Elem K) (w h : Rat) : Elem K := e.nodeStyle { minSize := some (w, h) }
 
 /-- The node with its text broken into lines of the width `w`. -/
 def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
-  e.style { textWidth := some w, textAlign := some align }
+  e.nodeStyle { textWidth := some w, textAlign := some align }
 
 /-- The element with the text `text` attached: on a path at the fraction `pos` of its length, on
-its left (`side`); beside a node. -/
+its left (`side`); beside a node. On a scope it is the problem `misused`. -/
 def label (e : Elem K) (text : String) (side : Side := .auto) (pos : Rat := 1 / 2)
     (sloped : Bool := false) : Elem K :=
-  match e with
-  | .leaf (.path n p st ls) =>
-    .leaf (.path n p st
-      (ls ++ [{ text, pos, sloped, side := if side = .auto then .left else side }]))
-  | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st (ls ++ [{ text, side }]) ps)
-  | .leaf l => .leaf (.misused "a label" l)
-  | e => e
+  e.onElement fun
+    | .leaf (.path n p st ls) =>
+      .leaf (.path n p st
+        (ls ++ [{ text, pos, sloped, side := if side = .auto then .left else side }]))
+    | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st (ls ++ [{ text, side }]) ps)
+    | .leaf l => .leaf (.misused "a label" l)
+    | .scope s body => scopeMisused "a label" s body
 
 /-- The node with the text `text` at the distance `length` points on the side `side`, and a line
 to the node. -/
 def pin (e : Elem K) (text : String) (side : Side := .above) (length : Rat := 18)
     (arrow : Bool := false) : Elem K :=
-  match e with
-  | .leaf (.node n c t a st ls ps) =>
-    .leaf (.node n c t a st (ls ++ [{ text, side, pin := some length, arrow }]) ps)
-  | .leaf l => .leaf (.misused "a pin" l)
-  | e => e
+  e.onElement fun
+    | .leaf (.node n c t a st ls ps) =>
+      .leaf (.node n c t a st (ls ++ [{ text, side, pin := some length, arrow }]) ps)
+    | .leaf l => .leaf (.misused "a pin" l)
+    | .scope s body => scopeMisused "a pin" s body
 
 /-- The side on the other side of a path. -/
 def flipSide : Side → Side
   | .left => .right | .right => .left | .above => .below | .below => .above | s => s
 
 /-- The path with its labels and its decoration on the other side. -/
-def mirror : Elem K → Elem K
-  | .leaf (.path n p st ls) =>
-    let deco := st.decoration.map fun d => { d with mirror := !d.mirror }
-    .leaf (.path n p { st with decoration := deco }
-      (ls.map fun l => { l with side := flipSide l.side }))
-  | .leaf l => .leaf (.misused "mirror" l)
-  | e => e
+def mirror (e : Elem K) : Elem K :=
+  e.onElement fun
+    | .leaf (.path n p st ls) =>
+      let deco := st.decoration.map fun d => { d with mirror := !d.mirror }
+      .leaf (.path n p { st with decoration := deco }
+        (ls.map fun l => { l with side := flipSide l.side }))
+    | .leaf l => .leaf (.misused "mirror" l)
+    | .scope s body => scopeMisused "mirror" s body
 
 /-- The edge curved to the left by the fraction `t` of its length (to the right for a negative
 fraction). -/
 def bend (e : Elem K) (t : Rat := 1 / 5) : Elem K :=
-  match e with
-  | .leaf (.path n (.segs [.move a, .line b] rule) st ls) =>
-    .leaf (.path n (.segs [.move a, .bend b t] rule) st ls)
-  | .leaf l => .leaf (.misused "bend" l)
-  | e => e
+  e.onElement fun
+    | .leaf (.path n (.segs [.move a, .line b] rule) st ls) =>
+      .leaf (.path n (.segs [.move a, .bend b t] rule) st ls)
+    | .leaf l => .leaf (.misused "bend" l)
+    | .scope s body => scopeMisused "bend" s body
 
 /-- The node with the anchor `a` of its box at `c`. -/
 def pos (e : Elem K) (c : Coord K) (a : Anchor := .center) : Elem K :=
-  match e with
-  | .leaf (.node n _ t _ st ls ps) => .leaf (.node n c t a st ls ps)
-  | .leaf l => .leaf (.misused "a position" l)
-  | e => e
+  e.onElement fun
+    | .leaf (.node n _ t _ st ls ps) => .leaf (.node n c t a st ls ps)
+    | .leaf l => .leaf (.misused "a position" l)
+    | .scope s body => scopeMisused "a position" s body
 
 /-- The node with the change of style `d` for the part `part` of its text. -/
 def part (e : Elem K) (part : String) (d : StyleDelta) : Elem K :=
-  match e with
-  | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st ls (ps ++ [(part, d)]))
-  | .leaf l => .leaf (.misused "a part" l)
-  | e => e
+  e.onElement fun
+    | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st ls (ps ++ [(part, d)]))
+    | .leaf l => .leaf (.misused "a part" l)
+    | .scope s body => scopeMisused "a part" s body
 
 section Placement
 
@@ -393,11 +445,12 @@ def initial (e : Elem K) (text : String := "") : Elem K :=
 /-- The state marked as accepting: a double outline. -/
 def accepting (e : Elem K) : Elem K := e.double
 
-/-- The element inside a scope with the transformation `x`; a scope takes `x` after its own. -/
+/-- The element under the transformation `x`: a scope takes `x` after its own transformation, so
+its clip moves with it; another element is put in a scope. -/
 def xform (e : Elem K) (x : Xform K) : Elem K :=
   match e with
   | .scope s body => .scope { s with xform := x.comp s.xform } body
-  | e => .scope { xform := x } [e]
+  | e => .scope { xform := x, wrapper := true } [e]
 
 /-- The element moved by the world vector `v`. -/
 def shift (e : Elem K) (v : K × K) : Elem K := e.xform ⟨[.shift v]⟩
@@ -425,31 +478,36 @@ def placedAt (e : Elem K) (c : Coord K) : Elem K := e.xform ⟨[.origin c]⟩
 def restyle (e : Elem K) (n : String) (d : StyleDelta) : Elem K :=
   match e with
   | .scope s body => .scope { s with styles := (n, d) :: s.styles } body
-  | e => .scope { styles := [(n, d)] } [e]
+  | e => .scope { styles := [(n, d)], wrapper := true } [e]
 
-/-- The element clipped to the path `p`. -/
-def clip (e : Elem K) (p : Path (Coord K)) : Elem K :=
+/-- The element as it is now, clipped to the path `p` (or to its outside when `inverse`), in the
+coordinates around the element: a transformation applied before does not move the clip region,
+and a transformation applied after moves the clipped element and the region together. -/
+def clipWith (e : Elem K) (p : Path (Coord K)) (inverse : Bool) : Elem K :=
   match e with
-  | .scope s body => .scope { s with clip := some p, clipInverse := false } body
-  | e => .scope { clip := some p } [e]
+  | .scope s body =>
+    if s.xform.steps.isEmpty && s.clip.isNone then
+      .scope { s with clip := some p, clipInverse := inverse } body
+    else .scope { clip := some p, clipInverse := inverse, wrapper := true } [.scope s body]
+  | e => .scope { clip := some p, clipInverse := inverse, wrapper := true } [e]
 
-/-- The element clipped to the outside of the path `p`. -/
-def clipOut (e : Elem K) (p : Path (Coord K)) : Elem K :=
-  match e with
-  | .scope s body => .scope { s with clip := some p, clipInverse := true } body
-  | e => .scope { clip := some p, clipInverse := true } [e]
+/-- The element clipped to the path `p` (`Elem.clipWith`). -/
+def clip (e : Elem K) (p : Path (Coord K)) : Elem K := e.clipWith p false
+
+/-- The element clipped to the outside of the path `p` (`Elem.clipWith`). -/
+def clipOut (e : Elem K) (p : Path (Coord K)) : Elem K := e.clipWith p true
 
 /-- The element drawn as one whole at the opacity `o`. -/
 def groupOpacity (e : Elem K) (o : Rat) : Elem K :=
   match e with
   | .scope s body => .scope { s with opacity := some o } body
-  | e => .scope { opacity := some o } [e]
+  | e => .scope { opacity := some o, wrapper := true } [e]
 
 /-- The element declared an illustration, for the reason `why`. -/
 def illustration (e : Elem K) (why : String) : Elem K :=
   match e with
   | .scope s body => .scope { s with illustration := some why } body
-  | e => .scope { illustration := some why } [e]
+  | e => .scope { illustration := some why, wrapper := true } [e]
 
 end Elem
 

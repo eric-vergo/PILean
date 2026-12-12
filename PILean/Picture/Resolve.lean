@@ -1243,7 +1243,8 @@ def Elem.resolveInto (ctx : Ctx K) (i : Nat) : Elem K → St K → St K
     | 0 => st.report [.tooDeep id]
     | _ + 1 =>
       let inner := ctx.enter st.names s i id
-      Elem.resolveListInto inner 0 body ((st.name ctx s.name id .scope).addGroup inner s id)
+      Elem.resolveListInto inner 0 body
+        (((st.report (s.misused.map (.misused id))).name ctx s.name id .scope).addGroup inner s id)
 
 /-- The state with the elements added, numbered from `i`. -/
 def Elem.resolveListInto (ctx : Ctx K) (i : Nat) : List (Elem K) → St K → St K

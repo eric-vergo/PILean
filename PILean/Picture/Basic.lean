@@ -583,6 +583,12 @@ structure Scope (K : Type) where
   /-- Why the scope's elements are an illustration, when the author declares them one: no theorem
   speaks about what they show. -/
   illustration : Option String := none
+  /-- True if a modifier made the scope around one element (to move it, to clip it): a modifier
+  of an element then applies to the element inside. -/
+  wrapper : Bool := false
+  /-- The modifiers that were applied to the scope and do not apply to a scope.
+  `Picture.plan` reports them. -/
+  misused : List String := []
   deriving DecidableEq, Repr
 
 /-- An element of a picture: a leaf, or a scope with its elements. -/

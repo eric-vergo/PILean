@@ -206,7 +206,37 @@ def reviewChecks : Array (String × Bool) :=
       Boolean.convexInter sq [] == [] && Boolean.convexInter sq [(0, 0), (1, 1)] == [] &&
         Boolean.convexInter sq [(0, 0), (1, 1), (2, 2)] == [] &&
         !isConvex [((0, 0) : QPoint), (1, 1), (2, 2)] && !isConvex [((0, 0) : QPoint), (1, 1)] &&
-        isConvex sq)]
+        isConvex sq),
+    ("review: a modifier of an element reaches the element inside a moved or clipped wrapper",
+      let pic : Picture Rat := { elems :=
+        [node "P" "p", node "A" "a" |>.shift (1, 0) |>.rightOf "P" 2 |>.label "x" |>.pin "y",
+          node "x" "x" |>.shift (1, 0) |>.named "B" |>.dashed] }
+      pic.problems == [] && pic.plan.center? "A" == some (.exact ⟨(2, 0), 0⟩) &&
+        pic.plan.center? "B" == some (.exact ⟨(1, 0), 0⟩) &&
+        pic.ids == ["P", "A", "A.#l0", "A.#l1", "B"] &&
+        (pic.plan.mark? "B").bind (·.style.dash) == some (.dashed)),
+    ("review: a modifier that does not apply is a problem, on a leaf and on a scope",
+      problemsOf [node "A" "a" |>.shift (1, 0) |>.bend] == [.misused "A" "bend"] &&
+        problemsOf [scope [dot p(0, 0), dot p(1, 0)] |>.label "x"] == [.misused "#0" "a label"] &&
+        problemsOf [scope [dot p(0, 0), dot p(1, 0)] |>.pin "x" |>.mirror |>.bend
+          |>.pos p(0, 0) |>.part "a" {} |>.named "s"] ==
+          [.misused "s" "a pin", .misused "s" "mirror", .misused "s" "bend",
+            .misused "s" "a position", .misused "s" "a part"] &&
+        problemsOf [scope [node "A" "a", node "B" "b"] |>.rightOf "A" |>.beside "A" |>.initial] ==
+          [.misused "#0" "a position", .misused "#0" "a pin"] &&
+        problemsOf [segment p(0, 0) p(1, 0) |>.innerSep 3 |>.shape .circle] ==
+          [.misused "#0" "the style of a node", .misused "#0" "the style of a node"] &&
+        problemsOf [dot p(0, 0) |>.tips {} |>.shorten 1 1] ==
+          [.misused "#0" "the style of a path", .misused "#0" "the style of a path"]),
+    ("review: a move after a clip moves the clip region; a clip after a move does not",
+      let clipOf (e : Elem Rat) : List (Option (SLoc Rat)) :=
+        (({ elems := [e] } : Picture Rat).plan.groups.map fun g =>
+          (g.clip.bind fun c => c.coords.head?))
+      let r := Path.rect p(0, 0) p(1, 1)
+      clipOf (dot p(0, 0) |>.clip r |>.shift (5, 0)) == [some (.exact ⟨(5, 0), 0⟩)] &&
+        clipOf (dot p(0, 0) |>.shift (5, 0) |>.clip r) == [some (.exact ⟨(0, 0), 0⟩)] &&
+        clipOf (scope [dot p(0, 0)] |>.shift (5, 0) |>.clip r) == [some (.exact ⟨(0, 0), 0⟩)] &&
+        clipOf (scope [dot p(0, 0)] |>.clip r |>.shift (5, 0)) == [some (.exact ⟨(5, 0), 0⟩)])]
 
 /-- The checks. -/
 def checks : Array (String × Bool) :=

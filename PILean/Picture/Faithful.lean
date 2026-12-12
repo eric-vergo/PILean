@@ -229,7 +229,7 @@ theorem Elem.resolveInto_ids (ctx : Ctx K) (i : Nat) : ∀ (e : Elem K) (st : St
     · next n h =>
       simp only [h]
       rw [Elem.resolveListInto_ids]
-      simp only [Ctx.enter_place, St.addGroup_marks, St.name_marks]
+      simp only [Ctx.enter_place, St.addGroup_marks, St.name_marks, St.report_marks]
 
 /-- The ids of the marks that elements add are the ids of the elements. -/
 theorem Elem.resolveListInto_ids (ctx : Ctx K) (i : Nat) : ∀ (es : List (Elem K)) (st : St K),
@@ -852,9 +852,53 @@ theorem Elem.mapStyle.go_idsRev (f : StyleDelta → StyleDelta) (id : String) :
   | .path .., _ | .node .., _ | .fit .., _ | .annot .., _ | .coord .., _ | .raster .., _ => rfl
   | .misused _ l, acc => Elem.mapStyle.go_idsRev f id l acc
 
+/-- A modifier of an element that keeps names keeps the name of what it is applied to, through
+the wrappers. -/
+theorem Elem.onElement_name (f : Elem K → Elem K) (hf : ∀ e, (f e).name = e.name) (e : Elem K) :
+    (e.onElement f).name = e.name := by
+  cases e with
+  | leaf l => simp only [Elem.onElement]; exact hf _
+  | scope s body =>
+    simp only [Elem.onElement]
+    split
+    · rfl
+    · exact hf _
+
+mutual
+
+/-- A modifier of an element that keeps the ids of what it is applied to keeps them through the
+wrappers. -/
+theorem Elem.idsRev_onElement (f : Elem K → Elem K)
+    (hf : ∀ w i e acc, Elem.idsRev w i (f e) acc = Elem.idsRev w i e acc) (w : Where) (i : Nat) :
+    ∀ (e : Elem K) (acc : List String),
+      Elem.idsRev w i (e.onElement f) acc = Elem.idsRev w i e acc
+  | .leaf l, acc => by simp only [Elem.onElement]; exact hf w i _ acc
+  | .scope s body, acc => by
+    simp only [Elem.onElement]
+    split
+    · simp only [Elem.idsRev]
+      split
+      · rfl
+      · exact Elem.idsListRev_onFirst f hf _ 0 body acc
+    · exact hf w i _ acc
+
+/-- The same for the first element of a list. -/
+theorem Elem.idsListRev_onFirst (f : Elem K → Elem K)
+    (hf : ∀ w i e acc, Elem.idsRev w i (f e) acc = Elem.idsRev w i e acc) (w : Where) (i : Nat) :
+    ∀ (es : List (Elem K)) (acc : List String),
+      Elem.idsListRev w i (Elem.onFirst f es) acc = Elem.idsListRev w i es acc
+  | [], _ => rfl
+  | e :: es, acc => by
+    simp only [Elem.onFirst, Elem.idsListRev]
+    rw [Elem.idsRev_onElement f hf w i e acc]
+
+end
+
 /-- A change of style does not change the name of an element. -/
 theorem Elem.mapStyle_name (f : StyleDelta → StyleDelta) (e : Elem K) :
     (e.mapStyle f).name = e.name := by
+  apply Elem.onElement_name
+  intro e
   cases e with
   | leaf l => exact Elem.mapStyle.go_name f l
   | scope s body => rfl
@@ -862,11 +906,13 @@ theorem Elem.mapStyle_name (f : StyleDelta → StyleDelta) (e : Elem K) :
 /-- A change of style does not change the ids of the marks of an element. -/
 theorem Elem.idsRev_mapStyle (f : StyleDelta → StyleDelta) (w : Where) (i : Nat) (e : Elem K)
     (acc : List String) : Elem.idsRev w i (e.mapStyle f) acc = Elem.idsRev w i e acc := by
+  apply Elem.idsRev_onElement
+  intro w i e acc
   cases e with
   | leaf l =>
-    simp only [Elem.mapStyle, Elem.idsRev, Elem.mapStyle.go_name]
+    simp only [Elem.idsRev, Elem.mapStyle.go_name]
     exact Elem.mapStyle.go_idsRev f _ l acc
-  | scope s body => simp only [Elem.mapStyle, Elem.idsRev]
+  | scope s body => simp only [Elem.idsRev]
 
 /-- The empty text is not a name. -/
 theorem validSegment_empty : validSegment "" = false := by decide +kernel
