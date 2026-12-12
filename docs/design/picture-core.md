@@ -115,7 +115,8 @@ Three other forms were tried and not taken:
 | a function `pt 0 0` | works, and is not shorter than `.pt (0, 0)` |
 
 A wrong number of arguments in `p( )` is a syntax error at the place, and a floating number in a
-`Picture Rat` is a type error that names `Float` and `Rat`.
+`Picture Rat` is a type error that names `Float` and `Rat`. Where the namespace is open, `p(` is
+one token: a variable with the name `p` needs a space before a parenthesis after it.
 
 ## 3. Names and resolution
 

@@ -154,7 +154,10 @@ instance {K : Type} : Coe String (Coord K) := ⟨fun n => .anchor n⟩
 
 /-- `p(x, y)` is the world point `(x, y)` where a coordinate is expected: `segment p(0, 0) "A"`.
 The numerals are numbers of the picture's field. A point with a name is a `let`:
-`let A : QPoint := (0, 0)`. -/
+`let A : QPoint := (0, 0)`.
+
+The notation is active where the namespace `PILean.Picture` is open. There, `p(` is one token:
+put a space between a variable with the name `p` and a parenthesis after it. -/
 scoped macro:max "p(" x:term ", " y:term ")" : term => `(Coord.pt ($x, $y))
 
 /-- The anchor `a` of the node `n`. -/
