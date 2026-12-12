@@ -17,7 +17,109 @@ and hostile sizes.
 
 * `stub`: a measure for the checks, six points for each character.
 * `randomPicture`: a picture from a seed, with unique names and references to earlier elements.
-* `checks`: the checks, by name. `ioChecks`: the checks that take a time.
+* `reviewChecks`, `survivorChecks`, `checks`: the checks, by name. `ioChecks`: the checks that
+  take a time.
+
+## Changes to the library that the checks catch
+
+Each line is one change to a function of `PILean/Picture/`, made in a copy of the library, with
+what then fails: the build (a theorem of the library or of `PILeanTest.PictureSamples` no longer
+holds) or a check of this module. Of the 93 changes, 92 are caught. The change marked
+equivalent does not change a result: `meetsOnPiece` puts the points of a piece in order again.
+
+* circleCircle?: the right point first: a check
+* lineCircle?: the far point first: a check
+* Coord.run move: the vector is dropped: the build
+* Coord.run meet: every intersection is left to the renderer: the build
+* Where.idOf: a named element takes the positional scope: the build
+* resolveSeg: a mirror image keeps the side of a bend: a check
+* Reason.conventional: a border cut is floating: the build
+* St.name: the last element of a name takes it: the build
+* Ctx.missing: a forward reference is an unknown name: a check
+* rightAngleOk: every mark is accepted: a check
+* MarkOf.inexact: the locations are not looked at: the build
+* Lin.insert: an atom met again is dropped: the build
+* Lin.add: the terms of the second form are dropped: the build
+* anchorOffset?: north is below: a check
+* ccwLt: the order about a center is reversed: the build
+* Piece.holds: an arc holds every point of its circle: a check
+* diskDisk?: the arcs of the lens are the far arcs: the build
+* clipPairs: a vertex on the left is dropped: a check
+* StyleDelta.over: the base wins: the build
+* natSqrt: one too few digits: the build
+* QSqrt division: the conjugate is forgotten: a check
+* nodeBox: a circle has the radius of the larger half size: a check
+* Resolved.box?: the box of a node is its center: a check
+* pointAlong: the fraction is of the last piece: a check
+* Elem.resolveInto: the depth of scopes is not limited: a check
+* stepsAff: a turn that the field does not hold is the identity: a check
+* FloatField.unit: the series stops at the second term: a check
+* R01 meetsOfPieces: pieces of the first path in reverse order: a check
+* R02 Piece.meets?: order on one piece reversed: nothing: equivalent
+* R03 QSqrt pos: zero is positive: a check
+* R04 QSqrt sqrt?: the root is not made nonnegative: a check
+* R05 Ctx.enter: scope maps composed in the wrong order: a check
+* R06 stepsAff: steps composed in the wrong order: a check
+* R07 lookupIn: the top is looked at before the scopes: a check
+* R08 Reason.conventional: mixed is a convention: a check
+* R09 rasterReason: a raster is not floating: a check
+* R10 boxOffset: the vertical offset uses the half width: a check
+* R11 Coord between: page offsets weighted the wrong way: a check
+* R12 leftOf: to the right: a check
+* R13 aboveOf: below: a check
+* R14 Boolean.leftOf: orientation reversed: a check
+* R15 convexInter: a clockwise clip polygon is not turned: a check
+* R16 drawOrder: the order inside a layer is reversed: the build
+* R17 reportRev: a problem is reported each time: a check
+* R18 maxDepth is 255: a check
+* R19 Coord between: the ends are swapped: a check
+* R20 resolveSeg: a mirror image keeps the sense of an arc: a check
+* R21 resolveSeg: a mirror image keeps the sweep of arcBy: a check
+* R22 Ctx.enter: two mirrors stay a mirror: a check
+* R23 Coord corner: the coordinates are swapped: a check
+* R24 foot: from the second point: the build
+* R25 circumcenter: a sign in the ordinate: a check
+* R26 lineMeet?: the parameter of the other line: a check
+* R27 tangentPoints?: the right point first: a check
+* R28 QSqrt 3 unit: a sixth of a turn is a twelfth: a check
+* R29 Aff.ofStep? reflect: a sign: a check
+* R30 Ctx.enter: a placed scope loses the page offset of its point: a check
+* R31 Coord.eval: a location in a floating scope stays exact: a check
+* R32 dedupPoints: a point found twice is given twice: a check
+* R33 Piece.holds: a segment has no far end: a check
+* R34 anchorOffset?: base is above the center: a check
+* R35 addLeaf node: the anchor offset is added: the build
+* R36 Ctx.styleOf: the scope wins over the element: a check
+* R37 Ctx.enter: the outer scope wins over the inner: a check
+* R38 diskDisk? xor: second lobe arc sense: a check
+* R39 diskDisk?: nested the other way: a check
+* R40 QSqrt 2 unit: three eighths is one eighth: a check
+* R41 Ctx.lin: a vector is not transformed: a check
+* R42 worldPoints: a conventional deferral is passed on as itself: a check
+* R43 Coord border on a deferred node: reason dropped to border: a check
+* R44 Coord anchor on a deferred node: outline: a check
+* R45 piecesGo hv: the corner is vertical first: a check
+* R46 Elem.findAt: a scope's elements are not searched: the build
+* R47 StyleDelta.expand: named styles are not put in place: the build
+* R48 St.name: a duplicate is not reported: a check
+* R49 clamp01 removed: a check
+* R50 Side.anchors: right uses the same anchor for both: the build
+* N01 lift1: a convention carries over to what is computed from it: a check
+* N02 GroupOf.inexact: the clip path is not looked at: the build
+* N03 ResolvedOf.inexact: the notes are not counted: the build
+* N04 segsWhy: an arc by a turn that the field lacks has no reason: a check
+* N05 fit: the reasons of what it fits are dropped: a check
+* N06 picsPlan: small pictures have no floating parts: a check
+* N07 node mark: the anchor is the center: a check
+* N08 piecesGo arcBy: a long arc keeps the current point: a check
+* N09 resolveSeg: a circle keeps its sense in a mirror image: a check
+* N10 convexInter: a clip polygon without an inside clips nothing: a check
+* N11 onElement: a wrapper is not passed through: the build
+* N12 label on a scope is dropped: a check
+* N13 clipWith: a clip after a move joins the moved scope: a check
+* N14 nodeStyle on a path is applied: a check
+* N15 Elem.modifyAt: a leaf is not changed: the build
+* N16 scope origin: a convention carries over: a check
 -/
 
 namespace PILeanTest.PictureChecks
@@ -331,7 +433,11 @@ def survivorChecks : Array (String × Bool) :=
         Boolean.diskDisk? .inter (1, 0) (2, 0) p0 (5, 0) == some (.segs [.circle (1, 0) (2, 0)])),
     ("picture reason: an edge to a floating node, and an anchor of a floating node, are floating",
       reasonsOf [node "A" "a", node "B" "b" |>.pos (.polar p(0, 0) 3 (deg 30)), arrow "A" "B",
-          coord "N" (anchor "B" .north)] == [[.turn], [.turn], [.turn]]),
+          coord "N" (anchor "B" .north)] == [[.turn], [.turn], [.turn]] &&
+        reasonsOf [node "B" "b" |>.pos (.polar p(0, 0) 3 (deg 30)),
+          segment (.border "B" p(9, 9)) p(1, 1)] == [[.turn], [.turn]] &&
+        reasonsOf [node "A" "a", node "B" "b" |>.pos p(4, 0),
+          coord "f" (.foot (.border "A" "B") p(0, 1) p(4, 1))] == [[.derived]]),
     ("picture names: the bytes of an id are the bytes of its segments joined with the separator",
       nameBytes (joinId "w" "outline") == joinBytes [nameBytes "w", nameBytes "outline"] &&
         nameBytes (joinId (joinId "été" "#3") "x") ==

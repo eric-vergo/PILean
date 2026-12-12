@@ -314,7 +314,8 @@ def shadow (e : Elem K) (s : Shadow := {}) : Elem K := e.style { shadow := some 
 def tips (e : Elem K) (t : Tips) : Elem K := e.pathStyle { tips := some t }
 
 /-- The path with the lengths `start` and `end_` cut from its ends. -/
-def shorten (e : Elem K) (start end_ : Rat) : Elem K := e.pathStyle { shorten := some (start, end_) }
+def shorten (e : Elem K) (start end_ : Rat) : Elem K :=
+  e.pathStyle { shorten := some (start, end_) }
 
 /-- The path drawn from the fraction `from_` to the fraction `to` of its length. -/
 def trim (e : Elem K) (from_ to : Rat) : Elem K := e.pathStyle { trim := some (from_, to) }

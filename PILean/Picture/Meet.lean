@@ -20,7 +20,8 @@ hold.
 `Path.meets? p q` gives the points in the order of the path `p`: piece by piece in the order of
 its segments, and on one piece from its start to its end (on a circle, from its starting point
 in its sense: counterclockwise as authored, clockwise in a mirror image). An arc through a turn
-or more (`arcBy`) is its whole circle once, and the path goes on from the end of the arc. A point that is found twice (at a corner that two pieces share) is given once,
+or more (`arcBy`) is its whole circle once, and the path goes on from the end of the arc. A point
+that is found twice (at a corner that two pieces share) is given once,
 at its first place. Segments that lie on one line, and circles with one center, give no point.
 The order does not depend on the platform: every comparison is exact in an exact field.
 

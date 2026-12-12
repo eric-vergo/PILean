@@ -29,7 +29,8 @@ modifier after `|>.`.
 This part of the library does not draw a picture yet. It gives the picture, its exact positions
 and its problems.
 
-The picture core ({PILeanManual.api}`PILean.Picture`) resolves a picture: it finds each name, applies each
+The picture core ({PILeanManual.api}`PILean.Picture`) resolves a picture: it finds each name,
+applies each
 transformation and calculates each position. The result is a list of marks with exact positions.
 A theorem can state the picture, the marks and each position.
 

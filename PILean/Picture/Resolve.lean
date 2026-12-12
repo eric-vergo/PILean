@@ -930,7 +930,8 @@ def Coord.problems (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) (c : Coo
 /-! ### Paths -/
 
 /-- The resolved segment of an authored segment, in the context. The transformation of the scope
-is applied to the points. A mirror image turns a bend, an arc and a circle the other way. A transformation
+is applied to the points. A mirror image turns a bend, an arc and a circle the other way. A
+transformation
 that is not a similarity makes an ellipse of a circle given by two world points, and leaves a
 bend, an arc and a circle given otherwise to the renderer (`Reason.frame`); so does a
 transformation that does not keep directions for a curve given by directions. -/
