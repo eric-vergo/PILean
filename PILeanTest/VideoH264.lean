@@ -30,13 +30,40 @@ with the encoder:
 
 ## Planted defects
 
-Each change below was made by hand to the source, one at a time; the checks of this module
+Each change below was made to the source by a script, one at a time; the checks of this module
 (`pilean-test --h264-checks`) failed for every one of them, and passed again after the change was
 taken back. The column "caught by" names a check that failed.
 
 | Change | File | Caught by |
 |---|---|---|
-| (filled in by the mutation run) | | |
+| The escape of `level_prefix` 14 one code late | `Encode` | round trip, column 1 × 33 |
+| `suffixLength` grows at the wrong threshold | `Encode` | round trip, one pixel |
+| The first level after the trailing ones not lowered by 2 | `Encode` | round trip, odd noise 7 × 5 |
+| `Intra_4x4` vertical predicts from the line above the block (no sample-wise DPCM) | `Encode` | round trip, column 1 × 33, intra4 mode 0 |
+| `Intra_16x16` horizontal predicts from the column left of the block (no DPCM) | `Encode` | round trip, row 35 × 1, intra16 mode 1 |
+| Block 5 uses the samples above to the right without macroblock C | `Encode` | round trip, column 1 × 33, intra4 mode 3 |
+| `nC` rounds down | `Encode` | round trip, odd noise 7 × 5 |
+| The predicted `Intra_4x4` mode is the greater | `Encode` | forced modes, one pixel, intra4 mode 0 |
+| The motion vector predictor ignores the single-match rule | `Encode` | round trip, flat 64 × 48 |
+| The `P_Skip` vector ignores a still left neighbour | `Encode` | round trip, scroll 128 × 48 |
+| `frame_num` does not advance | `Encode` | round trip, one pixel (the decoder checks `frame_num`) |
+| No emulation prevention before a byte of 3 | `Bits` | round trip, column 1 × 33 |
+| The Cb coefficient of red off by one | `Color` | conversion: the full-range coefficients |
+| `avcC` states lengths of 3 bytes | `Mp4` | round trip, one pixel |
+| The first level after the trailing ones not raised by 2 | `Read` | round trip, odd noise 7 × 5 |
+| `nC` rounds down | `Read` | round trip, odd noise 7 × 5 |
+| The horizontal bypass sum runs down the columns | `Read` | round trip, odd noise 7 × 5 |
+| Samples to the right of the macroblock count as available | `Read` | round trip, flat 37 × 23, intra4 mode 3 |
+| Diagonal down left: the corner sample weighs 2 | `Read` | round trip, column 1 × 33, intra4 mode 3 |
+| The `P_Skip` vector ignores a still neighbour above | `Read` | round trip, scroll noise 128 × 48, inter only |
+| The DC levels of `Intra_16x16` transposed | `Read` | round trip, odd noise 7 × 5, intra16 mode 2 |
+| Key-frame numbers off by one | `Mp4Read` | key frames every 3 frames |
+| Cb and Cr swapped in the RGB | `Mp4Read` | round trip, one pixel |
+
+One more change was tried and is equivalent, so no check can catch it: in the decoder, not
+copying the neighbour A into B and C on the first line of macroblocks (8.4.1.3.1). For a
+16 × 16 partition, A is then the only neighbour with reference index 0 when it is inter, so the
+predictor is its vector either way, and the median of three zero vectors when it is intra.
 -/
 
 namespace PILeanTest.VideoH264
@@ -77,8 +104,15 @@ def colorChecks (exhaustive : Bool) : Array (String × Bool) :=
     ("conversion: each row of the limited-range matrix sums to 219/255, 0 and 0 of 2^16",
       l[0]! + l[1]! + l[2]! == H264.fixed 219 255 && l[4]! + l[5]! + l[6]! == 0 &&
         l[8]! + l[9]! + l[10]! == 0),
-    ("conversion: the full-range coefficients of Y′ are 13933, 46871, 4732",
-      f.extract 0 3 == #[13933, 46871, 4732]),
+    ("conversion: the full-range coefficients are those of BT.709 times 2^16, rounded",
+      f == #[13933, 46871, 4732, 0, -7509, -25259, 32768, 8388608,
+        32768, -29763, -3005, 8388608]),
+    ("conversion: the limited-range coefficients are those of BT.709 times 2^16, rounded",
+      l == #[11966, 40254, 4064, 1048576, -6596, -22188, 28784, 8388608,
+        28784, -26145, -2639, 8388608]),
+    ("conversion: the inverse coefficients are those of BT.709 times 2^16, rounded",
+      H264.inverseMatrix .full == #[65536, 103206, 12276, 30679, 121609] &&
+        H264.inverseMatrix .limited == #[76309, 117489, 13975, 34925, 138438]),
     ("conversion: black, white and grays are Y′ = gray, Cb = Cr = 128 (full range)",
       (List.range 256).all fun v => H264.toYcc f v.toUInt8 v.toUInt8 v.toUInt8 ==
         (v.toUInt8, 128, 128)),

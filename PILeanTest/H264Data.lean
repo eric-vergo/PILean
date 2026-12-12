@@ -45,6 +45,28 @@ def noiseClip (w h n : Nat) (seed : Nat := 1) : FrameSeq :=
 def stillClip (w h : Nat) : FrameSeq :=
   clip w h 40 fun k => flatFrame w h 6 (k / 13)
 
+/-- A colour of noise at `(x, y)` from a seed, without a generator's state. -/
+def hashColor (x y seed : Nat) : Rgba :=
+  let h := (x * 73856093 + y * 19349663 + seed * 83492791) % 4294967291
+  ⟨(h % 251).toUInt8, (h / 251 % 241).toUInt8, (h / 60491 % 239).toUInt8, 255⟩
+
+/-- A smooth texture: ramps up and down along each line (a period of 64 pixels), so that the
+motion search finds a displacement of it. -/
+def rampColor (x y : Nat) : Rgba :=
+  let t := x % 64
+  let v := if t < 32 then 4 * t else 4 * (63 - t)
+  ⟨v.toUInt8, (v / 2 + 2 * y).toUInt8, (255 - v).toUInt8, 255⟩
+
+/-- A frame of a clip of 128 × 48 pixels in which a smooth texture (`rampColor`) moves 4 pixels
+to the left each frame (with `smooth` false, a texture of noise), except in two macroblocks that hold still noise (column 0 of macroblock line 1 and
+column 5 of lines 1 and 2): around them the skip vector of a still macroblock and the motion
+vector predictor of a moving one differ (8.4.1.1). -/
+def scrollFrame (smooth : Bool) (i : Nat) : Image :=
+  gen 128 48 fun x y =>
+    let still := (y / 16 == 1 && x / 16 == 0) || (y / 16 ≥ 1 && x / 16 == 5)
+    if still then hashColor x y 99
+    else if smooth then rampColor (x + 4 * i) y else hashColor (x + 4 * i) y 7
+
 /-- The clips of the property tests: sizes of 1 × 1, odd sizes, sizes that are not multiples of
 16, and one that is; flat, gradient, noise and still clips. -/
 def clips : Array (String × FrameSeq) := #[
@@ -56,7 +78,9 @@ def clips : Array (String × FrameSeq) := #[
   ("flat 64x48", clip 64 48 6 (flatFrame 64 48 4)),
   ("gradient 50x34", clip 50 34 4 (gradientFrame 50 34)),
   ("noise 33x17", noiseClip 33 17 3 7),
-  ("still 48x32", stillClip 48 32)]
+  ("still 48x32", stillClip 48 32),
+  ("scroll 128x48", clip 128 48 3 (scrollFrame true)),
+  ("scroll noise 128x48", clip 128 48 3 (scrollFrame false))]
 
 /-- Clips at sizes that Apple's framework decodes (each side 50 or more), for the measurements
 of its decoder outside the tests: widths that are not multiples of 8 or 16 among them. -/

@@ -1305,8 +1305,9 @@ limits of `Anim.Limits` apply before anything is allocated, each loop is bounded
 the picture or the payload, and every failure is an `AnimError`.
 
 **Tests** (`PILeanTest/VideoH264.lean`, `lake exe pilean-test --h264-checks` runs them alone and
-the conversion over all colours). For 9 clips (1 × 1, 7 × 5, 1 × 33, 35 × 1, flat, gradient,
-noise, still) and 20 settings (default; `I_PCM` alone; each `Intra_16x16` and `Intra_4x4` mode
+the conversion over all colours). For 11 clips (1 × 1, 7 × 5, 1 × 33, 35 × 1, flat, gradient,
+noise, still, and two of a texture that moves beside still macroblocks, where the skip vector and
+the predictor differ) and 20 settings (default; `I_PCM` alone; each `Intra_16x16` and `Intra_4x4` mode
 alone; intra only; inter without skipping; inter only; key frames every 3; limited range): the
 decoded Y′CbCr is the input exactly, the RGB is within the bound, the delays are the same
 rationals, and the decoder's counts show only the forced mode (each mode occurs). Then 24 random
@@ -1319,7 +1320,7 @@ caught.
 
 **Measured with other decoders** (outside the tests, on one machine; ffmpeg 9.0.2, AVFoundation
 of macOS 26.6.2 through a throwaway Swift program that opens no window). ffmpeg decoded every
-one of the 180 test files (9 clips, 20 settings) to exactly the encoder's Y′CbCr input
+one of the 220 test files (11 clips, 20 settings) to exactly the encoder's Y′CbCr input
 (`-pix_fmt yuvj444p` for full range), with no warning about the streams. Apple's framework
 reported every file as playable and decodable; it decodes a frame only when each side is 50
 pixels or more (also for x264's files: 49 × 64 and 64 × 49 give no frame, 50 × 50 decodes). The
@@ -1352,7 +1353,12 @@ So PILean's files are 1.0 to 1.4 times x264's with the same tools (CAVLC, no B f
 key-frame interval), and up to 2.9 times x264's defaults; most of the difference on the detail
 clip is the key-frame interval and CABAC. The encoder is far slower than x264 (about 2 to 17 ms
 a frame there, one thread). Memory: the writer holds the samples made so far, the reference
-picture and the picture being coded; MEMORY_LINE
+picture and the picture being coded (three planes of 6.2 MB at 1920 × 1088), and
+`finish` builds the file in one array of its size. Writing the detail clip (`lake exe
+pilean-test --video-memory mp4 OUT`, under `/usr/bin/time -l`) peaked at 1.254 GB, against
+1.253 GB for the same program when it codes only three frames of 1280 × 720: the test program
+holds about 1.25 GB of its own, and the writer's share is a few times the size of the file plus a
+few pictures, below what this measurement can separate.
 
 ### Timelines and SMIL motions
 

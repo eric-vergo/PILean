@@ -670,6 +670,8 @@ structure Decoder where
   ref : Option Frame := none
   /-- The counts of macroblock types and modes. -/
   stats : Stats := {}
+  /-- `frame_num` of the picture decoded before. -/
+  frameNum : Nat := 0
 
 /-- A decoder for the parameter sets `sps` and `pps` (NAL units). The result is `tooLarge` if the
 coded picture has more than `maxSamples` samples in a plane. -/
@@ -720,8 +722,8 @@ def predictMotion (mo : Array Motion) (mbw addr : Nat) : (Int × Int) × (Int ×
     else mvp
   (mvp, skip)
 
-/-- The slice header (7.3.3) up to the slice data: true for a P slice. -/
-def readSliceHeader (d : Decoder) (refIdc : Nat) (idr : Bool) : ReadM Bool := do
+/-- The slice header (7.3.3) up to the slice data: true for a P slice, and `frame_num`. -/
+def readSliceHeader (d : Decoder) (refIdc : Nat) (idr : Bool) : ReadM (Bool × Nat) := do
   let sps := d.sps
   if (← readUe) != 0 then throw (.unsupported "more than one slice in a picture")
   let st ← readUeTo 9 "slice_type"
@@ -729,7 +731,7 @@ def readSliceHeader (d : Decoder) (refIdc : Nat) (idr : Bool) : ReadM Bool := do
   if !pslice && st % 5 != 2 then throw (.unsupported s!"slice_type {st}")
   if idr && pslice then throw (.malformed "a P slice in an IDR picture")
   let _ ← readUeTo 255 "pic_parameter_set_id"
-  let _ ← readBits sps.log2MaxFrameNum
+  let frameNum ← readBits sps.log2MaxFrameNum
   if idr then let _ ← readUeTo 65535 "idr_pic_id"
   if sps.pocType == 0 then let _ ← readBits sps.log2MaxPocLsb
   if pslice then
@@ -751,7 +753,7 @@ def readSliceHeader (d : Decoder) (refIdc : Nat) (idr : Bool) : ReadM Bool := do
       let a ← readSe
       let b ← readSe
       if a.natAbs > 6 || b.natAbs > 6 then throw (.malformed "a deblocking offset beyond 6")
-  return pslice
+  return (pslice, frameNum)
 
 /-- The sample at `(x, y)` of a reference picture displaced by a whole-sample vector, with the
 coordinates clamped into the picture (8.4.2.2.1). -/
@@ -766,7 +768,12 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
   let sps := d.sps
   let (mbw, mbh) := (sps.mbw, sps.mbh)
   let total := mbw * mbh
-  let (pslice, bits0) ← (readSliceHeader d refIdc idr).run (Bits.ofPayload payload)
+  let ((pslice, frameNum), bits0) ← (readSliceHeader d refIdc idr).run (Bits.ofPayload payload)
+  -- Every picture is a reference picture and gaps are not allowed (7.4.3): `frame_num` is 0 at
+  -- an IDR picture and one more than before (modulo its range) at the others.
+  if idr && frameNum != 0 then throw (.malformed "an IDR picture with frame_num other than 0")
+  if !idr && frameNum != (d.frameNum + 1) % (1 <<< sps.log2MaxFrameNum) then
+    throw (.unsupported "a gap in frame_num or a picture that is not a reference")
   let (fw, fh) := (16 * mbw, 16 * mbh)
   let ref : Frame := d.ref.getD { width := fw, height := fh, data := .empty }
   if pslice && d.ref.isNone then throw (.malformed "a P slice with no picture before it")
@@ -875,7 +882,7 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
     if !more then break
   if addr != total then throw (.malformed "a slice that does not cover the picture")
   let f : Frame := { width := fw, height := fh, data }
-  return (f, { d with ref := some f, stats })
+  return (f, { d with ref := some f, stats, frameNum })
 
 /-- Decodes one NAL unit: a slice gives its picture. Parameter sets must be those of the
 decoder; supplemental information, access unit delimiters and filler data are skipped; other
