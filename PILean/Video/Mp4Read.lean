@@ -34,8 +34,11 @@ tables.
   `avcC` says), and holds exactly one picture.
 * The input is untrusted. The limits of `Anim.Limits` apply before anything is allocated: the
   cropped frame has at most `maxPixels` pixels (and the coded frame at most four times as many),
-  at most `maxFrames` frames, and one decoded frame (three planes; four bytes a pixel for
-  `readMp4`, for all frames together) at most `maxBytes` bytes. A failure is an `AnimError`.
+  at most `maxFrames` frames, the coded samples of all frames together at most `maxWork`, and
+  one decoded frame (three planes; four bytes a pixel for
+  `readMp4`, for all frames together) at most `maxBytes` bytes. A crop of 16 samples or more in
+  a dimension is `unsupported`, so the coded picture is less than a macroblock larger than the
+  frame. A failure is an `AnimError`.
 * The colour conversion is the one that the stream states: the matrix must be ITU-R BT.709 (1)
   or unspecified (2), and the range is `video_full_range_flag`.
 
@@ -150,6 +153,7 @@ def readMp4Info (bytes : ByteArray) (lim : Limits := defaultLimits) :
   let oneSize := Png.getBe32 bytes (stsz.start + 4)
   if count == 0 then throw (.malformed "no samples")
   if count > lim.maxFrames then throw (.tooLarge "number of frames")
+  if 3 * 256 * s.mbw * s.mbh * count > lim.maxWork then throw (.tooLarge "decoding work")
   if oneSize == 0 && sizeTable + 4 * count > stsz.stop then
     throw (.malformed "the table of stsz does not fit in its box")
   let sizes := (Array.range count).map fun i =>

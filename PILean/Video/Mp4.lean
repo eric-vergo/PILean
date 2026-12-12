@@ -147,13 +147,24 @@ def Mp4Writer.push (w : Mp4Writer) (im : Image) (delay : Nat × Nat) :
                   sizes := w.sizes.push sample.size, keys := w.keys.push key
                   delays := w.delays.push delay }
 
-/-- The level of the stream: the macroblock rate at the shortest delay, and the mean bit rate
-over the whole duration (`total` ticks of `scale`). -/
-def Mp4Writer.level (w : Mp4Writer) (scale total : Nat) : Nat :=
+/-- What the levels limit, for a duration of `total` ticks of `scale`: the width and height in
+macroblocks, the macroblock rate at the shortest delay (frames a second rounded up), and the mean
+bit rate over the whole duration. -/
+def Mp4Writer.rates (w : Mp4Writer) (scale total : Nat) : Nat × Nat × Nat × Nat :=
   let (mbw, mbh) := (H264.roundUp16 w.width / 16, H264.roundUp16 w.height / 16)
   let rate := w.delays.foldl (fun r d => max r ((d.2 + d.1 - 1) / max d.1 1)) 1
   let bps := (8 * w.bytes * scale + total - 1) / max total 1
-  H264.levelFor mbw mbh (mbw * mbh * rate) bps
+  (mbw, mbh, mbw * mbh * rate, bps)
+
+/-- The level of the stream (`H264.levelFor` of `Mp4Writer.rates`). -/
+def Mp4Writer.level (w : Mp4Writer) (scale total : Nat) : Nat :=
+  let (mbw, mbh, mbps, bps) := w.rates scale total
+  H264.levelFor mbw mbh mbps bps
+
+/-- True if some level of H.264 permits the stream (`H264.levelFits` of `Mp4Writer.rates`). -/
+def Mp4Writer.fits (w : Mp4Writer) (scale total : Nat) : Bool :=
+  let (mbw, mbh, mbps, bps) := w.rates scale total
+  H264.levelFits mbw mbh mbps bps
 
 /-- The decoder configuration `avcC` (ISO/IEC 14496-15, 5.3.3.1): version 1, the profile, the
 constraint flags and the level of the sequence parameter set, lengths of 4 bytes, one sequence
@@ -197,6 +208,8 @@ def Mp4Writer.movie (w : Mp4Writer) (entry : ByteArray) (scale : Nat) (ticks : A
 there is no frame, or if the delays need a time scale or a duration of 2 ^ 31 ticks or more. -/
 def Mp4Writer.finish (w : Mp4Writer) : Except AnimError ByteArray := do
   let (scale, ticks) ← checkedTicks w.delays
+  if !w.fits scale (ticks.foldl (· + ·) 0) then
+    throw (.invalidInput "no level of H.264 permits this frame rate or bit rate at this size")
   let level := w.level scale (ticks.foldl (· + ·) 0)
   let sps := H264.nalUnit 3 7 (H264.spsPayload w.width w.height level w.opts.range)
   let pps := H264.nalUnit 3 8 H264.ppsPayload

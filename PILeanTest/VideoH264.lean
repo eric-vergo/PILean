@@ -351,12 +351,47 @@ def refusalChecks (_ : Unit) : Array (String × Bool) :=
                           delays := s.delays.push (1, 30) }.toMp4)),
     ("mp4 writer: no frames are refused", isInvalid ({ s with frames := #[], delays := #[] }.toMp4))]
 
+/-- The `level_idc` of the sequence parameter set of a file. -/
+def levelOf (b : ByteArray) : Nat :=
+  match readMp4Info b with
+  | .ok i => i.sps[3]!.toNat
+  | .error _ => 0
+
+/-- Checks of the levels (Table A-1) and of the limits that follow from them. -/
+def levelChecks (_ : Unit) : Array (String × Bool) :=
+  let isInvalid := fun (x : Except AnimError ByteArray) => match x with
+    | .error (.invalidInput _) => true
+    | _ => false
+  let fast := clip 16 16 1 (flatFrame 16 16 1)
+  let s720 := { clip 1280 720 2 (flatFrame 1280 720 1) with delays := #[(2, 61), (2, 61)] }
+  let vertical := clip 64 192 4 fun i => gen 64 192 fun x y =>
+    let t := (y + 80 * (3 - i)) % 512
+    ⟨(t / 2).toUInt8, (255 - t / 2).toUInt8, (x * 4).toUInt8, 255⟩
+  let vt := trip vertical { tools := { searchRange := 128 } }
+  #[("levels: 1080p at 60 frames a second is level 4.2", H264.levelFor 120 68 489600 0 == 42),
+    ("levels: 1080p at 1 frame a second needs level 4 for its frame size",
+      H264.levelFor 120 68 8160 0 == 40),
+    ("levels: 720p at 30 frames a second is level 3.1, a little more is 3.2",
+      H264.levelFor 80 45 108000 0 == 31 && H264.levelFor 80 45 111600 0 == 32),
+    ("levels: the bit rate counts with the factor 4 of High 4:4:4 Predictive",
+      H264.levelFor 1 1 1 (4 * 64000) == 10 && H264.levelFor 1 1 1 (4 * 64000 + 1) == 11),
+    ("levels: no level fits 16.8 million macroblocks a second",
+      !H264.levelFits 1 1 16711681 0 && H264.levelFits 1 1 16711680 0),
+    ("levels: a frame rate of 30.5 counts as 31 (720p: level 3.2)",
+      levelOf (s720.toMp4.toOption.getD .empty) == 32),
+    ("mp4 writer: a frame rate that no level permits is refused",
+      isInvalid ({ fast with delays := #[(1, 20000000)] }.toMp4)),
+    ("mp4 writer: vertical motion vectors stay within the range of every level (±64 samples)",
+      vt.written && vt.lossless && vt.stats.maxMvy ≤ 4 * 64)]
+
 /-- A file of the small test clip, and its frames. -/
 def smallFile : ByteArray :=
   ((clip 40 30 4 (flatFrame 40 30 3)).toMp4 { keyInterval := 2 }).toOption.getD .empty
 
-/-- True if the reader gives a value or an error (it is total; this checks that it returns, and
-that an error is one of the reader's kinds). -/
+/-- True if the reader gives a value or an error of one of the reader's kinds. A panic of
+Lean's runtime prints a message and returns a default value, which this check cannot see; the
+reader's bounds (`PILeanTest.Bounds`) run fuzzed and truncated files in a child process that
+aborts on a panic. -/
 def readsOrErrs (b : ByteArray) : Bool :=
   match readMp4Ycc b with
   | .ok _ => true
@@ -385,9 +420,41 @@ def readerChecks (_ : Unit) : Array (String × Bool) := Id.run do
   -- Every truncation of the file.
   let mut truncOk := true
   for k in [0:b.size] do
-    if k % 7 == 0 || k + 64 > b.size then
-      truncOk := truncOk && readsOrErrs (b.extract 0 k) && (readMp4Ycc (b.extract 0 k)).toOption.isNone
-  r := r.push ("mp4 reader: every truncation is an error", truncOk)
+    truncOk := truncOk && readsOrErrs (b.extract 0 k) &&
+      (readMp4Ycc (b.extract 0 k)).toOption.isNone
+  r := r.push (s!"mp4 reader: each of the {b.size} truncations of the small file is an error",
+    truncOk)
+  -- Streams built by hand.
+  let isUnsupported := fun (x : Except AnimError (Array ByteArray × H264.Stats)) => match x with
+    | .error (.unsupported _) => true
+    | _ => false
+  let isMalformed := fun (x : Except AnimError (Array ByteArray × H264.Stats)) => match x with
+    | .error (.malformed _) => true
+    | _ => false
+  let black := ByteArray.mk (Array.replicate (3 * 256) 0)
+  let pcmFile := fun (pps : ByteArray) (deblock : Nat × Int × Int) =>
+    handMp4 16 16 (handSps 1 1 16 16) pps #[pcmIdr 1 0 deblock]
+  r := r ++ #[
+    ("mp4 reader: a hand-built I_PCM picture decodes",
+      (readMp4Ycc (pcmFile (handPps) (1, 0, 0))).toOption.map (·.1) == some #[black]),
+    ("mp4 reader: deblocking on with offsets of ±6 decodes the same samples (at QP 0 it changes \
+      none)",
+      (readMp4Ycc (pcmFile (handPps) (0, 6, -6))).toOption.map (·.1) == some #[black]),
+    ("mp4 reader: a deblocking offset of 7 is malformed",
+      isMalformed (readMp4Ycc (pcmFile (handPps) (0, 7, 0))) &&
+        isMalformed (readMp4Ycc (pcmFile (handPps) (2, 0, -7)))),
+    ("mp4 reader: a chroma QP offset other than 0 is unsupported",
+      isUnsupported (readMp4Ycc (pcmFile (handPps 1) (1, 0, 0))) &&
+        isUnsupported (readMp4Ycc (pcmFile (handPps 0 (some (-2))) (1, 0, 0)))),
+    ("mp4 reader: a picture cropped by 16 samples or more on a side is unsupported",
+      isUnsupported (readMp4Ycc (cropBomb 64 64 3)) &&
+        isUnsupported (readMp4Ycc (handMp4 16 16 (handSps 2 1 16 16) (handPps) #[pcmIdr 2]))),
+    ("mp4 reader: decoding work beyond the limit is refused before decoding",
+      match readMp4Ycc (skipRun 32 32 20) { maxWork := 3 * 512 * 512 * 10 } with
+      | .error (.tooLarge _) => true
+      | _ => false),
+    ("mp4 reader: decoding work within the limit is done",
+      (readMp4Ycc (skipRun 4 4 5) { maxWork := 3 * 64 * 64 * 6 }).toOption.isSome)]
   -- Fuzz: random bytes changed in the file.
   let mut seed : UInt32 := 77
   let mut fuzzOk := true
@@ -428,7 +495,8 @@ def digestChecks (_ : Unit) : Array (String × Bool) :=
 runs it over all colours). -/
 def checks (exhaustive : Bool := false) : Array (String × Bool) :=
   colorChecks exhaustive ++ tableChecks () ++ tripChecks () ++ propertyChecks () ++
-    compressionChecks () ++ containerChecks () ++ refusalChecks () ++ readerChecks () ++
+    compressionChecks () ++ containerChecks () ++ refusalChecks () ++ levelChecks () ++
+    readerChecks () ++
     digestChecks ()
 
 /-- Runs the checks and prints the failures; exit status 1 if any fails. -/

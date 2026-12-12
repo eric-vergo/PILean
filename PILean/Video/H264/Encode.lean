@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude Opus 5.5 (Anthropic)
 import PILean.Video.H264.Bits
 import PILean.Video.H264.Tables
 import PILean.Video.H264.Color
+import PILean.Png.Tables
 
 /-!
 # The H.264 encoder
@@ -155,16 +156,22 @@ def levels : List (Nat × Nat × Nat × Nat) :=
    (50, 589824, 22080, 135000), (51, 983040, 36864, 240000), (52, 2073600, 36864, 240000),
    (60, 4177920, 139264, 240000), (61, 8355840, 139264, 480000), (62, 16711680, 139264, 800000)]
 
-/-- The least level whose limits hold for pictures of `mbw × mbh` macroblocks at `mbps`
-macroblocks a second and `bps` bits a second (with the factor 4 of `cpbBrVclFactor` of the High
-4:4:4 Predictive profile, Table A-2); 62 when no level holds. The frame size, each side
-(`8 * MaxFS ≥ side²`, A.3.1), the macroblock rate and the bit rate are checked. -/
+/-- True if the limits of level `l` (an entry of `levels`) hold for pictures of `mbw × mbh`
+macroblocks at `mbps` macroblocks a second and `bps` bits a second (with the factor 4 of
+`cpbBrVclFactor` of the High 4:4:4 Predictive profile, Table A-2): the frame size, each side
+(`8 * MaxFS ≥ side²`, A.3.1), the macroblock rate and the bit rate. -/
+def levelHolds (l : Nat × Nat × Nat × Nat) (mbw mbh mbps bps : Nat) : Bool :=
+  let (_, maxMbps, maxFs, maxBr) := l
+  mbw * mbh ≤ maxFs && mbw * mbw ≤ 8 * maxFs && mbh * mbh ≤ 8 * maxFs && mbps ≤ maxMbps &&
+    bps ≤ 4 * 1000 * maxBr
+
+/-- True if some level holds (`levelHolds`). -/
+def levelFits (mbw mbh mbps bps : Nat) : Bool :=
+  levels.any (levelHolds · mbw mbh mbps bps)
+
+/-- The least level that holds (`levelHolds`); 62 when none does (`levelFits` is false). -/
 def levelFor (mbw mbh mbps bps : Nat) : Nat :=
-  let fits := fun (l : Nat × Nat × Nat × Nat) =>
-    let (_, maxMbps, maxFs, maxBr) := l
-    mbw * mbh ≤ maxFs && mbw * mbw ≤ 8 * maxFs && mbh * mbh ≤ 8 * maxFs && mbps ≤ maxMbps &&
-      bps ≤ 4 * 1000 * maxBr
-  match levels.find? fits with
+  match levels.find? (levelHolds · mbw mbh mbps bps) with
   | some (l, _, _, _) => l
   | none => 62
 
@@ -488,9 +495,9 @@ structure Grids where
 
 /-- The empty grids for `mbw × mbh` macroblocks. -/
 def Grids.new (mbw mbh : Nat) : Grids :=
-  { gw := 4 * mbw, gh := 4 * mbh, tc := ByteArray.mk (Array.replicate (48 * mbw * mbh) 0)
-    modes := ByteArray.mk (Array.replicate (16 * mbw * mbh) 2)
-    inter := ByteArray.mk (Array.replicate (mbw * mbh) 0)
+  { gw := 4 * mbw, gh := 4 * mbh, tc := Png.filledBytes (48 * mbw * mbh)
+    modes := Png.filledBytes (16 * mbw * mbh) 2
+    inter := Png.filledBytes (mbw * mbh)
     mvx := Array.replicate (mbw * mbh) 0, mvy := Array.replicate (mbw * mbh) 0 }
 
 /-- `luma4x4BlkIdx` of the block at column `bx` and row `by` (0 to 3) of a macroblock. -/
@@ -749,12 +756,14 @@ def sameAs (p ref : Picture) (x0 y0 : Nat) (dx dy : Int) : Bool := Id.run do
 /-- The motion vector, in whole samples, with the least cost (the sum of absolute differences of
 the luma plane and the bits of the vector's difference to `mvp`), from the candidates and a
 pattern search around the best of them with steps from `range` down to 1. Vectors stay within
-`range` samples of a candidate and 2048 samples of the macroblock. -/
+`range` samples of the best candidate and within the ranges that every level permits (Table A-1:
+horizontal −2048 to 2047.75 samples, vertical −64 to 63.75 at level 1), so the vectors of skipped
+macroblocks, medians of these, do too. -/
 def searchMv (p ref : Picture) (x0 y0 : Nat) (mvp : Int × Int) (cands : List (Int × Int))
     (range : Nat) : Int × Int := Id.run do
   let cost := fun (v : Int × Int) (limit : Nat) =>
     sad p ref x0 y0 v.1 v.2 limit + 2 * (seBits (4 * v.1 - mvp.1) + seBits (4 * v.2 - mvp.2))
-  let ok := fun (v : Int × Int) => v.1.natAbs ≤ 2048 && v.2.natAbs ≤ 2048
+  let ok := fun (v : Int × Int) => -2048 ≤ v.1 && v.1 ≤ 2047 && -64 ≤ v.2 && v.2 ≤ 63
   let mut best : Int × Int := (0, 0)
   let mut bestCost := cost (0, 0) (1 <<< 40)
   for v in cands do

@@ -80,7 +80,8 @@ def clips : Array (String × FrameSeq) := #[
   ("noise 33x17", noiseClip 33 17 3 7),
   ("still 48x32", stillClip 48 32),
   ("scroll 128x48", clip 128 48 3 (scrollFrame true)),
-  ("scroll noise 128x48", clip 128 48 3 (scrollFrame false))]
+  ("scroll noise 128x48", clip 128 48 3 (scrollFrame false)),
+  ("black 48x32", clip 48 32 2 fun _ => Image.new .rgba 48 32 ⟨0, 0, 0, 255⟩)]
 
 /-- Clips at sizes that Apple's framework decodes (each side 50 or more), for the measurements
 of its decoder outside the tests: widths that are not multiples of 8 or 16 among them. -/
@@ -114,6 +115,95 @@ def settings : Array (String × Video.Mp4Options) :=
     ("limited range", { range := .limited })] ++
   (Array.range 4).map (fun m => (s!"intra16 mode {m}", onlyIntra16 m)) ++
   (Array.range 9).map (fun m => (s!"intra4 mode {m}", onlyIntra4 m))
+
+/-! ### Streams built by hand
+
+Streams that the encoder never writes, for the reader's refusals and its bounds: parameter sets
+with other values, slices with deblocking parameters, and pictures far larger than their cropped
+size. They are built with the bit writer, not with the encoder's choices. -/
+
+open Video in
+/-- A sequence parameter set like the writer's (High 4:4:4 Predictive, lossless, 8 bits) for a
+coded picture of `mbw × mbh` macroblocks cropped to `w × h`, at `level`, full range. -/
+def handSps (mbw mbh w h : Nat) (level : Nat := 62) : ByteArray :=
+  let b : H264.BitWriter := {}
+  let b := ((b.bits 244 8).bits 0 8).bits level 8
+  let b := b.ue 0 |>.ue 3 |>.flag false |>.ue 0 |>.ue 0 |>.flag true |>.flag false
+  let b := b.ue 4 |>.ue 2 |>.ue 1 |>.flag false
+  let b := b.ue (mbw - 1) |>.ue (mbh - 1) |>.flag true |>.flag true
+  let b := if 16 * mbw == w && 16 * mbh == h then b.flag false
+    else b.flag true |>.ue 0 |>.ue (16 * mbw - w) |>.ue 0 |>.ue (16 * mbh - h)
+  let b := b.flag true |>.flag false |>.flag false |>.flag true |>.bits 5 3 |>.flag true
+    |>.flag false |>.flag false |>.flag false |>.flag false |>.flag false |>.flag false
+    |>.flag false
+  H264.nalUnit 3 7 b.trailing
+
+open Video in
+/-- A picture parameter set like the writer's with `chroma_qp_index_offset` `chroma`, and, when
+`second` is given, the extension with `second_chroma_qp_index_offset`. -/
+def handPps (chroma : Int := 0) (second : Option Int := none) : ByteArray :=
+  let b : H264.BitWriter := {}
+  let b := b.ue 0 |>.ue 0 |>.flag false |>.flag false |>.ue 0 |>.ue 0 |>.ue 0
+  let b := b.flag false |>.bits 0 2 |>.se (-26) |>.se 0 |>.se chroma
+  let b := b.flag true |>.flag false |>.flag false
+  let b := match second with
+    | some c => b.flag false |>.flag false |>.se c
+    | none => b
+  H264.nalUnit 3 8 b.trailing
+
+open Video in
+/-- An IDR slice of `mbs` macroblocks of `I_PCM` with every sample `v`, with
+`disable_deblocking_filter_idc` and the two offsets of `deblock` (1: no offsets). -/
+def pcmIdr (mbs : Nat) (v : UInt8 := 0) (deblock : Nat × Int × Int := (1, 0, 0)) :
+    ByteArray := Id.run do
+  let (idc, a, b) := deblock
+  let mut w : H264.BitWriter := {}
+  w := w.ue 0 |>.ue 7 |>.ue 0 |>.bits 0 8 |>.ue 0 |>.flag false |>.flag false |>.se 0 |>.ue idc
+  if idc != 1 then w := w.se a |>.se b
+  for _ in [0:mbs] do
+    w := (w.ue 25).align
+    for _ in [0:768] do w := w.bits v.toNat 8
+  return H264.nalUnit 3 5 w.trailing
+
+open Video in
+/-- An IDR slice of `mbs` empty `Intra_16x16` macroblocks (DC prediction, no coefficient):
+a few bits for each macroblock. -/
+def emptyIdr (mbs : Nat) : ByteArray := Id.run do
+  let mut w : H264.BitWriter := H264.sliceHeader {} true false 0 0
+  for _ in [0:mbs] do
+    w := w.ue 3 |>.se 0 |>.bits 1 1 |>.bits 1 1 |>.bits 1 1
+  return H264.nalUnit 3 5 w.trailing
+
+open Video in
+/-- A P slice with `frame_num` `k` in which all `mbs` macroblocks are skipped. -/
+def skipSlice (mbs k : Nat) : ByteArray :=
+  H264.nalUnit 2 1 ((H264.sliceHeader {} false true (k % 256) 0).ue mbs).trailing
+
+open Video in
+/-- An MP4 file of `w × h` (the size in the sample entry) with the parameter sets `sps` and `pps`
+and one sample for each NAL unit of `slices`, each shown for 1/30 s; key frames where the unit is
+an IDR slice. -/
+def handMp4 (w h : Nat) (sps pps : ByteArray) (slices : Array ByteArray) : ByteArray :=
+  let samples := slices.map fun n => Bytes.be32 n.size ++ n
+  let entry := avcEntry w h sps pps .full
+  let mw : Mp4Writer :=
+    { width := w, height := h, opts := {}, enc := { width := w, height := h, opts := {} }
+      samples, bytes := samples.foldl (· + ·.size) 0, sizes := samples.map (·.size)
+      keys := slices.map fun n => n[0]! % 32 == 5, delays := slices.map fun _ => (1, 30) }
+  assemble mp4FileType (mw.movie entry 600 (slices.map fun _ => 20)) samples mw.bytes false
+
+/-- A file whose coded picture is `mbw × mbh` macroblocks cropped to 16 × 16 samples: an IDR
+picture of empty macroblocks, then `n` pictures of skipped macroblocks. The file is small and
+the work of decoding it is large. -/
+def cropBomb (mbw mbh n : Nat) : ByteArray :=
+  handMp4 16 16 (handSps mbw mbh 16 16) (handPps)
+    (#[emptyIdr (mbw * mbh)] ++ (Array.range n).map fun k => skipSlice (mbw * mbh) (k + 1))
+
+/-- A file of `mbw × mbh` macroblocks, not cropped, of one IDR picture of empty macroblocks and
+`n` pictures of skipped macroblocks: small, with as much decoding work as output. -/
+def skipRun (mbw mbh n : Nat) : ByteArray :=
+  handMp4 (16 * mbw) (16 * mbh) (handSps mbw mbh (16 * mbw) (16 * mbh)) (handPps)
+    (#[emptyIdr (mbw * mbh)] ++ (Array.range n).map fun k => skipSlice (mbw * mbh) (k + 1))
 
 /-- The Y′CbCr samples that the encoder codes for a frame, inside the frame: the Y′ plane, then
 Cb, then Cr. -/

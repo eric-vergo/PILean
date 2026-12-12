@@ -64,6 +64,10 @@ structure Stats where
   inter : Nat := 0
   /-- `P_Skip` macroblocks. -/
   skip : Nat := 0
+  /-- The largest horizontal motion vector, in quarter samples, without its sign. -/
+  maxMvx : Nat := 0
+  /-- The largest vertical motion vector, in quarter samples, without its sign. -/
+  maxMvy : Nat := 0
 deriving BEq, Repr, Inhabited
 
 /-! ### Bits -/
@@ -231,8 +235,10 @@ def readSps : ReadM Sps := do
   if ← readFlag then
     crop := (← readUe, ← readUe, ← readUe, ← readUe)
   let (cl, cr, ct, cb) := crop
-  if cl + cr ≥ 16 * mbw || ct + cb ≥ 16 * mbh then
-    throw (.malformed "the cropping leaves no sample")
+  -- A writer crops less than a macroblock; more would let a small file cost the work of a
+  -- picture far larger than its frames.
+  if cl + cr ≥ 16 || ct + cb ≥ 16 then
+    throw (.unsupported "a crop of 16 samples or more in a dimension")
   let mut fullRange := false
   let mut matrix := 2
   if ← readFlag then
@@ -281,14 +287,16 @@ def readPps : ReadM Pps := do
   let _ ← readBits 2
   let initQp := 26 + (← readSe)
   let _ ← readSe
-  let _ ← readSe
+  -- With chroma QP offsets of 0, the Cb and Cr planes have QP 0 too (8.5.8 with
+  -- `ChromaArrayType` 3 uses QP′C), which the argument for the deblocking filter below needs.
+  if (← readSe) != 0 then throw (.unsupported "a chroma QP offset other than 0")
   let deblockingControl ← readFlag
   if ← readFlag then throw (.unsupported "constrained intra prediction")
   if ← readFlag then throw (.unsupported "redundant pictures")
   if ← moreData then
     if ← readFlag then throw (.unsupported "the 8x8 transform")
     if ← readFlag then throw (.unsupported "scaling matrices")
-    let _ ← readSe
+    if (← readSe) != 0 then throw (.unsupported "a second chroma QP offset other than 0")
   return ({ refDefault, initQp, deblockingControl } : Pps)
 
 /-- The picture parameter set of a payload (`readPps`). -/
@@ -748,7 +756,9 @@ def readSliceHeader (d : Decoder) (refIdc : Nat) (idr : Bool) : ReadM (Bool × N
   if qp != 0 then throw (.unsupported "a QP other than 0 (the stream is not lossless)")
   if d.pps.deblockingControl then
     let idc ← readUeTo 2 "disable_deblocking_filter_idc"
-    -- At QP 0 the filter changes no sample (8.7.2.2: alpha is 0 for indexA below 16).
+    -- The filter changes no sample here: every macroblock has QP 0 in all three planes (the
+    -- chroma offsets are 0, and I_PCM counts as QP 0), so `indexA` is `FilterOffsetA`, at most
+    -- 12, and alpha′ is 0 for `indexA` below 16 (Table 8-16): no edge is filtered (8.7.2.2).
     if idc != 1 then
       let a ← readSe
       let b ← readSe
@@ -777,11 +787,11 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
   let (fw, fh) := (16 * mbw, 16 * mbh)
   let ref : Frame := d.ref.getD { width := fw, height := fh, data := .empty }
   if pslice && d.ref.isNone then throw (.malformed "a P slice with no picture before it")
-  let mut data := ByteArray.mk (Array.replicate (3 * fw * fh) 0)
+  let mut data := Png.filledBytes (3 * fw * fh)
   let mut bits := bits0
-  let mut totals := ByteArray.mk (Array.replicate (48 * total) 0)
-  let mut kinds := ByteArray.mk (Array.replicate total 0)
-  let mut modes := ByteArray.mk (Array.replicate (16 * total) 2)
+  let mut totals := Png.filledBytes (48 * total)
+  let mut kinds := Png.filledBytes total
+  let mut modes := Png.filledBytes (16 * total) 2
   let mut motion : Array Motion := Array.replicate total {}
   let mut stats := d.stats
   let mut addr := 0
@@ -804,7 +814,8 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
               data := data.set! ((c * fh + my + y) * fw + mx + x) v.toNat.toUInt8
         motion := motion.set! addr { inter := true, x := mv.1, y := mv.2 }
         kinds := kinds.set! addr 5
-        stats := { stats with skip := stats.skip + 1 }
+        stats := { stats with skip := stats.skip + 1, maxMvx := max stats.maxMvx mv.1.natAbs
+                              maxMvy := max stats.maxMvy mv.2.natAbs }
         addr := addr + 1
       if run > 0 then
         more := (← moreData.run bits).1
@@ -874,7 +885,8 @@ def Decoder.decodeSlice (d : Decoder) (refIdc : Nat) (idr : Bool) (payload : Byt
               let p := ref.refAt c ((mx + x : Nat) + mv.1 / 4) ((my + y : Nat) + mv.2 / 4)
               data := data.set! (at_ c x y) (clip255 (p + r[k]!))
         motion := motion.set! addr { inter := true, x := mv.1, y := mv.2 }
-        stats := { stats with inter := stats.inter + 1 }
+        stats := { stats with inter := stats.inter + 1, maxMvx := max stats.maxMvx mv.1.natAbs
+                              maxMvy := max stats.maxMvy mv.2.natAbs }
       kinds := kinds.set! addr s.kind.toUInt8
       for k in [0:48] do totals := totals.set! (48 * addr + k) s.totals[k]!.toUInt8
       addr := addr + 1
