@@ -237,7 +237,8 @@ def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovI
   let some trak := video | throw (.malformed "no video track")
   let trakAtoms ← atomsIn bytes trak.start trak.stop
   checkEdits bytes trakAtoms
-  let mdia ← atomsIn bytes (← theAtom trakAtoms "mdia").start (← theAtom trakAtoms "mdia").stop
+  let mdiaAtom ← theAtom trakAtoms "mdia"
+  let mdia ← atomsIn bytes mdiaAtom.start mdiaAtom.stop
   let mdhd ← theAtom mdia "mdhd"
   let wideMedia := Png.byteAt bytes mdhd.start == 1
   if mdhd.start + (if wideMedia then 32 else 20) > mdhd.stop then
@@ -258,7 +259,9 @@ def readMovInfo (bytes : ByteArray) (lim : Limits := {}) : Except AnimError MovI
   let codec ← if format == fourcc "rle " then pure Codec.animation
     else if format == fourcc "png " then pure Codec.png
     else if format == fourcc "raw " then pure Codec.raw
-    else throw (.unsupported s!"the codec {Png.latin1String (bytes.extract (entry + 4) (entry + 8))}")
+    else
+      let name := Png.latin1String (bytes.extract (entry + 4) (entry + 8))
+      throw (.unsupported s!"the codec {name}")
   let width := QtRle.getBe16 bytes (entry + 32)
   let height := QtRle.getBe16 bytes (entry + 34)
   let depth := QtRle.getBe16 bytes (entry + 82)
@@ -332,11 +335,13 @@ def readMov (bytes : ByteArray) (lim : Limits := {}) : Except AnimError FrameSeq
       let mut data := ByteArray.emptyWithCapacity (w * h * 4)
       for i in [0:w * h] do
         let p := o + i * bpp + (bpp - 3)
+        let a := if bpp == 4 then Png.byteAt bytes (o + i * bpp) else 255
         data := (((data.push (Png.byteAt bytes p)).push (Png.byteAt bytes (p + 1))).push
-          (Png.byteAt bytes (p + 2))).push (if bpp == 4 then Png.byteAt bytes (o + i * bpp) else 255)
+          (Png.byteAt bytes (p + 2))).push a
       canvas := data
     | .png =>
-      let im ← match Png.decode sample { maxPixels := lim.maxPixels, maxBytes := lim.maxBytes } with
+      let caps : Png.Limits := { maxPixels := lim.maxPixels, maxBytes := lim.maxBytes }
+      let im ← match Png.decode sample caps with
         | .ok d => pure (Image.ofRaw d.image)
         | .error (.tooLarge m) => throw (.tooLarge m)
         | .error e => throw (.malformed s!"a PNG sample: {e}")

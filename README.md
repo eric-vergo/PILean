@@ -2,7 +2,8 @@
 
 PILean is an image library written in Lean 4, in the role that Pillow has in Python. It draws
 plots, plane figures, graphs, diagrams of algebra and combinatorics, and animations, and it
-writes them as SVG, PNG, animated PNG, GIF and PDF. Every picture is the value of a Lean
+writes them as SVG, PNG, animated PNG, GIF and PDF, and animations also as QuickTime video with
+exact frames. Every picture is the value of a Lean
 declaration, and each file that a build writes records that declaration, so a picture can be
 traced back to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
 they show.
@@ -188,6 +189,13 @@ continues with a PNG and a whole program, and its guide has a chapter for each k
   integer arithmetic.
 - **Formats.** SVG; PNG (with its own DEFLATE and zlib), APNG and GIF, each with a writer and a
   reader; one-page vector PDF with a structural checker. All are written in Lean.
+- **Video with exact frames.** `FrameSeq.toMov` and `Animation.toMov` write a QuickTime `.mov`
+  file with no outside encoder: every pixel is stored without loss (Apple's Animation codec, one
+  PNG for each frame, or no compression), every frame has its exact rational time, and the same
+  input gives the same bytes. A reader written from the format reads the files back. The files
+  are not yet tested in players, and Apple's present system decoder reads only the files with no
+  compression; see [`docs/DESIGN.md`](docs/DESIGN.md). A compressed video that plays everywhere
+  is not part of the library.
 - **Plots.** Panels, linear and logarithmic axes, lines, scatter, steps, areas and bands, bars,
   histograms, adaptively sampled functions, error bars, light and dark styles.
 - **Plane figures and motions.** Points, lines, circles, disks, arcs, polygons, angle marks and
@@ -300,12 +308,12 @@ branch, which GitHub Pages serves. There is no CI.
 ## Untrusted input
 
 PILean treats its input as untrusted. Text in a figure is escaped before it reaches SVG, and
-`Svg.isInert` checks that an SVG runs no script and loads nothing. The PNG, APNG and GIF readers,
-the DOT reader and the PDF checker check every length and cap their work and output; mutated
-files end in clean errors. The graph layout's work is bounded by budgets. The command-line tools
-read only regular files and follow no symbolic link below the folder they are given.
-[`docs/DESIGN.md`](docs/DESIGN.md) gives the bounds, and [`docs/TRUST.md`](docs/TRUST.md)
-describes the source records and the checkers.
+`Svg.isInert` checks that an SVG runs no script and loads nothing. The PNG, APNG, GIF and QuickTime
+readers, the DOT reader and the PDF checker check every length and cap their work and output;
+mutated files end in clean errors. The graph layout's work is bounded by budgets. The command-line
+tools read only regular files and follow no symbolic link below the folder they are given.
+[`docs/DESIGN.md`](docs/DESIGN.md) gives the bounds, and [`docs/TRUST.md`](docs/TRUST.md) describes
+the source records and the checkers.
 
 ## License
 

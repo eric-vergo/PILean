@@ -37,9 +37,9 @@ def blit (dst src : Image) (x y : Nat) : Image := Id.run do
 
 /-- The swatches of the flat clip. -/
 def swatches : Array Rgba :=
-  #[⟨255, 0, 0, 255⟩, ⟨0, 255, 0, 255⟩, ⟨0, 0, 255, 255⟩, ⟨0, 255, 255, 255⟩, ⟨255, 0, 255, 255⟩,
-    ⟨255, 255, 0, 255⟩, ⟨255, 255, 255, 255⟩, ⟨0, 0, 0, 255⟩, ⟨128, 128, 128, 255⟩,
-    ⟨64, 64, 64, 255⟩]
+  #[⟨255, 0, 0, 255⟩, ⟨0, 255, 0, 255⟩, ⟨0, 0, 255, 255⟩, ⟨0, 255, 255, 255⟩,
+    ⟨255, 0, 255, 255⟩, ⟨255, 255, 0, 255⟩, ⟨255, 255, 255, 255⟩, ⟨0, 0, 0, 255⟩,
+    ⟨128, 128, 128, 255⟩, ⟨64, 64, 64, 255⟩]
 
 /-- Frame `i` of the flat clip at `w × h` pixels (the clip is drawn for 640 × 360 and scaled by
 whole pixels). With `alpha`, the background is transparent and the swatches are half
@@ -54,14 +54,16 @@ def flatFrame (alpha : Bool) (w h i : Nat) : Image :=
       let c := swatches.getD ((x - 40) / 56) bg
       if alpha then { c with a := 128 } else c
     else if 180 ≤ y && y < 260 && 8 * i + 40 ≤ x && x < 8 * i + 120 then ⟨230, 120, 20, 255⟩
-    else if 300 ≤ y && y < 320 && 40 ≤ x && x < 40 + (i + 1) * 560 / 60 then ⟨90, 200, 120, 255⟩
+    else if 300 ≤ y && y < 320 && 40 ≤ x && x < 40 + (i + 1) * 560 / 60 then
+      ⟨90, 200, 120, 255⟩
     else bg
 
 /-- The travelling wave of the gallery at 1280 × 720. -/
 def wave720 : Animation :=
   { Examples.Animations.wave with
     width := 1280, height := 720
-    frame := fun t => ({ Examples.Animations.waveFigure t with width := 1280, height := 720 }).draw }
+    frame := fun t =>
+      ({ Examples.Animations.waveFigure t with width := 1280, height := 720 }).draw }
 
 /-- The ink of the detail clip. -/
 def ink : Rgba := ⟨20, 20, 30, 255⟩
@@ -70,18 +72,22 @@ def ink : Rgba := ⟨20, 20, 30, 255⟩
 def detailBackground : Image :=
   let white : Rgba := ⟨255, 255, 255, 255⟩
   let hair : Line := { ink := ⟨120, 130, 150, 255⟩, width := 1 }
-  let seg := fun (a b : Point) (l : Line) => Shape.path ((Path.empty.moveTo a).lineTo b) none (some l)
+  let seg := fun (a b : Point) (l : Line) =>
+    Shape.path ((Path.empty.moveTo a).lineTo b) none (some l)
   let grid := (Array.range 31).map (fun k => seg ⟨60 * k.toFloat + 60.5, 0⟩
       ⟨60 * k.toFloat + 60.5, 1080⟩ hair) ++
-    (Array.range 17).map fun k => seg ⟨0, 60 * k.toFloat + 60.5⟩ ⟨1920, 60 * k.toFloat + 60.5⟩ hair
+    (Array.range 17).map fun k =>
+      seg ⟨0, 60 * k.toFloat + 60.5⟩ ⟨1920, 60 * k.toFloat + 60.5⟩ hair
   let c : Point := ⟨1440, 560⟩
   let fan := (Array.range 72).map fun k =>
     let t := k.toFloat * 3.141592653589793 / 36
     seg ⟨c.x + 40 * t.cos, c.y + 40 * t.sin⟩ ⟨c.x + 380 * t.cos, c.y + 380 * t.sin⟩
       { ink := ink, width := 0.75 }
   let rings := (Array.range 12).map fun k =>
-    Shape.path (circle c (30 * k.toFloat + 25)) none (some { ink := ⟨0, 90, 160, 255⟩, width := 0.75 })
-  let sample := "Exact frames, written in Lean: the quick brown fox jumps over the lazy dog 0123456789"
+    Shape.path (circle c (30 * k.toFloat + 25)) none
+      (some { ink := ⟨0, 90, 160, 255⟩, width := 0.75 })
+  let sample :=
+    "Exact frames, written in Lean: the quick brown fox jumps over the lazy dog 0123456789"
   let sizes : Array Float := #[9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40]
   let texts := Id.run do
     let mut out : Array Shape := #[]
@@ -93,7 +99,8 @@ def detailBackground : Image :=
   let drawn := (Shape.group (grid ++ fan ++ rings ++ texts)).toImage 1920 1080 TextEngine.lettering
     white .srgb
   let checker := gen 120 120 fun x y => if (x + y) % 2 == 0 then ink else white
-  let stripes := gen 120 120 fun x _ => if x % 2 == 0 then ⟨200, 0, 0, 255⟩ else ⟨0, 0, 200, 255⟩
+  let stripes := gen 120 120 fun x _ =>
+    if x % 2 == 0 then ⟨200, 0, 0, 255⟩ else ⟨0, 0, 200, 255⟩
   let rows := gen 120 120 fun _ y => if y % 2 == 0 then ink else white
   blit (blit (blit drawn checker 90 760) stripes 250 760) rows 410 760
 
@@ -109,7 +116,8 @@ def detailFrame (bg label : Image) (i : Nat) : Image := Id.run do
   f := blit f (Image.new .rgba 2 1076 ⟨220, 0, 0, 255⟩) (60 + 10 * i) 2
   for k in [0:8] do
     let on := (i >>> (7 - k)) % 2 == 1
-    f := blit f (Image.new .rgba 24 24 (if on then ink else ⟨215, 220, 230, 255⟩)) (1600 + 30 * k) 14
+    let square := Image.new .rgba 24 24 (if on then ink else ⟨215, 220, 230, 255⟩)
+    f := blit f square (1600 + 30 * k) 14
   return f
 
 /-- A line of the list of sample files. -/
@@ -153,8 +161,9 @@ def writeClip (dir : System.FilePath) (raw : Option System.FilePath) (name : Str
     let file := s!"{name}-{suffix}.mov"
     IO.FS.writeBinFile (dir / file) bytes
     IO.println s!"{file}: {bytes.size} bytes, {n} frames, encoded in {ms} ms"
-    out := out.push { file, codec := s!"{codec.compressor}, {if alpha then 32 else 24} bits",
-                      width := w, height := h, frames := n, fps, bytes := bytes.size, encodeMs := ms }
+    out := out.push
+      { file, codec := s!"{codec.compressor}, {if alpha then 32 else 24} bits", width := w,
+        height := h, frames := n, fps, bytes := bytes.size, encodeMs := ms }
   return out
 
 /-- The players of the test by hand. -/
@@ -185,11 +194,12 @@ def readme (entries : Array Entry) : String := Id.run do
     Test by hand\n------------\n\n\
     For each file and each player, write three answers: opens (yes / no), plays smoothly\n\
     (yes / no), exact colours by eye (yes / no; compare the swatches of the flat clip, and look\n\
-    for a color shift or a blur of the one-pixel patterns in the detail clip).\n\n"
+    for a colour shift or a blur of the one-pixel patterns in the detail clip).\n\n"
   for e in entries do
     t := t ++ s!"{e.file}\n"
     for p in players do
-      t := t ++ s!"    {p}:{"".pushn ' ' (18 - p.length)}opens [   ]  plays smoothly [   ]  exact colours [   ]\n"
+      t := t ++ s!"    {p}:{"".pushn ' ' (18 - p.length)}opens [   ]  plays smoothly [   ]  \
+        exact colours [   ]\n"
     t := t ++ "\n"
   return t
 
@@ -202,8 +212,8 @@ def writeSamples (dir : System.FilePath) (raw : Option System.FilePath := none) 
     #[("animation", .animation, false), ("png", .png, false)]
   let mut es ← writeClip dir raw "flat-640x360-30fps" 640 360 60 30 (flatFrame false 640 360)
     (both.push ("raw", .raw, false))
-  es := es ++ (← writeClip dir raw "flat-640x360-30fps-argb" 640 360 60 30 (flatFrame true 640 360)
-    #[("animation", .animation, true), ("raw", .raw, true)])
+  es := es ++ (← writeClip dir raw "flat-640x360-30fps-argb" 640 360 60 30
+    (flatFrame true 640 360) #[("animation", .animation, true), ("raw", .raw, true)])
   es := es ++ (← writeClip dir raw "wave-1280x720-30fps" 1280 720 wave720.frameCount 30
     wave720.image both)
   let bg ← IO.lazyPure fun _ => detailBackground
@@ -218,7 +228,8 @@ changes and no two neighbors are equal. Drawing the frames is not counted. -/
 def bench : IO Unit := do
   let load ← try (IO.Process.output { cmd := "sysctl", args := #["-n", "vm.loadavg"] })
     catch _ => pure { exitCode := 1, stdout := "", stderr := "" }
-  IO.println s!"video encoding, milliseconds and bytes for each frame (load {load.stdout.trimAscii}):"
+  IO.println s!"video encoding, milliseconds and bytes for each frame (load \
+    {load.stdout.trimAscii}):"
   for (w, h) in [(1280, 720), (1920, 1080)] do
     let flat ← IO.lazyPure fun _ => (Array.range 5).map (flatFrame false w h)
     let noisy ← IO.lazyPure fun _ => (Array.range 3).map fun k => noise (k.toUInt32 + 1) w h

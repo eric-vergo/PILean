@@ -35,7 +35,8 @@ def noise (seed : UInt32) (w h : Nat) (alpha : Bool := false) : Image := Id.run 
   return { mode := .rgba, width := w, height := h, data := d }
 
 /-- A colour made from a number, opaque. -/
-def tone (k : Nat) : Rgba := ⟨(37 * k + 11).toUInt8, (91 * k + 5).toUInt8, (53 * k + 200).toUInt8, 255⟩
+def tone (k : Nat) : Rgba :=
+  ⟨(37 * k + 11).toUInt8, (91 * k + 5).toUInt8, (53 * k + 200).toUInt8, 255⟩
 
 /-- The dark gray of the backgrounds. -/
 def gray : Rgba := ⟨40, 40, 40, 255⟩
@@ -72,7 +73,8 @@ def wide : FrameSeq :=
   seqOf #[f0, f1, f2, f3, f3, f5, f6, f7] (1, 30)
 
 /-- The lengths at and around the limits of the codes (127 pixels in a run, 254 in a skip). -/
-def edgeLengths : List Nat := [1, 2, 126, 127, 128, 129, 253, 254, 255, 256, 507, 508, 509, 510, 598]
+def edgeLengths : List Nat :=
+  [1, 2, 126, 127, 128, 129, 253, 254, 255, 256, 507, 508, 509, 510, 598]
 
 /-- For each length `g` of `edgeLengths`, a frame with a skip of `g` pixels at the start of the
 first line and a skip of `g` pixels inside the second line, each followed by the unchanged

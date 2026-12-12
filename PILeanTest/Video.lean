@@ -244,9 +244,10 @@ def timeChecks (_ : Unit) : Array (String × Bool) :=
       fixtures.all fun (_, s) =>
         let fs := s.frames.filterMap (·.toRgbaData)
         let full : Rect := { x := 0, y := 0, w := s.width, h := s.height }
-        s.frames.size ≥ 60 || keysOf (movOf s .animation true) == (List.range fs.size).filter fun i =>
-          i == 0 || diffRect (fs.getD (i - 1) .empty) (fs.getD i .empty) s.width s.height 4 ==
-            some full),
+        s.frames.size ≥ 60 ||
+          keysOf (movOf s .animation true) == (List.range fs.size).filter fun i =>
+            i == 0 || diffRect (fs.getD (i - 1) .empty) (fs.getD i .empty) s.width s.height 4 ==
+              some full),
     ("mov: a frame that changes every line and column is a key frame",
       keysOf (movOf oddNoise) == [0, 1, 2, 3] && keysOf (movOf wide) == [0, 2, 7]),
     ("mov: every PNG sample and every sample with no compression is a key frame",
@@ -306,7 +307,8 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
     (pre ++ "the offsets point at the samples, one after the other, to the end of the file",
       offsets.head? == some mdat && mdatEnd == b.size &&
       (List.range n).all (fun i =>
-        offsets.getD i 0 + sizes.getD i 0 == (if i + 1 < n then offsets.getD (i + 1) 0 else b.size))),
+        offsets.getD i 0 + sizes.getD i 0 ==
+          (if i + 1 < n then offsets.getD (i + 1) 0 else b.size))),
     (pre ++ "every sample starts as its codec says",
       (List.range n).all fun i =>
         let o := offsets.getD i 0
@@ -321,7 +323,8 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
       Png.getBe32 b (stsd + 8 + 32) == (s.width <<< 16) + s.height &&
       Png.getBe32 b (stsd + 8 + 82) >>> 16 == (if alpha then 32 else 24) &&
       Png.getBe32 b (stsd + 8 + 82) % 65536 == 0xFFFF),
-    (pre ++ "the description's extensions are colr, fiel and pasp", ext == #["colr", "fiel", "pasp"]),
+    (pre ++ "the description's extensions are colr, fiel and pasp",
+      ext == #["colr", "fiel", "pasp"]),
     (pre ++ "64-bit offsets come with a 64-bit size of mdat, and only when asked for",
       (Png.getBe32 b (mdat - 16) == 1) == wideOff)]
 
@@ -385,8 +388,8 @@ def handChecks (_ : Unit) : Array (String × Bool) :=
     ("mov reader: samples with no compression at 24 and 32 bits; a sample of another size is \
       refused",
       let raw : HandMov :=
-        { w := 2, h := 1, fmt := "raw ", samples := #[⟨#[1, 2, 3, 4, 5, 6]⟩, ⟨#[9, 8, 7, 6, 5, 4]⟩],
-          perChunk := #[1, 1], runs := #[(2, 1)] }
+        { w := 2, h := 1, fmt := "raw ", perChunk := #[1, 1], runs := #[(2, 1)],
+          samples := #[⟨#[1, 2, 3, 4, 5, 6]⟩, ⟨#[9, 8, 7, 6, 5, 4]⟩] }
       let deep := { raw with depth := 32, samples := #[⟨#[7, 1, 2, 3, 0, 4, 5, 6]⟩] ,
                              perChunk := #[1], runs := #[(1, 1)] }
       frames (readMov raw.build) == [px [rgb 1 2 3, rgb 4 5 6], px [rgb 9 8 7, rgb 6 5 4]] &&
@@ -508,12 +511,14 @@ def sha (b : ByteArray) : String := Sha256.hex (Sha256.hash b)
 /-- Determinism and pinned digests. -/
 def digestChecks (_ : Unit) : Array (String × Bool) :=
   #[("mov: two encodings of one sequence are the same bytes",
-      fixtures.all fun (_, s) => (s.toMov .animation true).toOption == (s.toMov .animation true).toOption
-        && (s.toMov .png true).toOption == (s.toMov .png true).toOption),
+      fixtures.all fun (_, s) =>
+        (s.toMov .animation true).toOption == (s.toMov .animation true).toOption &&
+          (s.toMov .png true).toOption == (s.toMov .png true).toOption),
     ("mov: the writer one frame at a time gives the bytes of `toMov`",
       let w := (Writer.new movingSquare.width movingSquare.height).bind fun w0 =>
         (movingSquare.frames.zip movingSquare.delays).foldlM (fun w (f, d) => w.push f d) w0
-      (w.bind Writer.finish).toOption == some (movOf movingSquare) && (movOf movingSquare).size > 0),
+      (w.bind Writer.finish).toOption == some (movOf movingSquare) &&
+        (movOf movingSquare).size > 0),
     ("mov: pinned SHA-256 of the moving square, Animation codec",
       sha (movOf movingSquare) ==
         "a0abfb47643e187eeee07794fec37d7028b48c215b907e3a4f6cebed72be36a4"),
@@ -569,7 +574,8 @@ def run : IO UInt32 := do
       if !ok then IO.println s!"FAIL {name}"
     bad := bad + (r.filter (!·.2)).size
     all := all + r.size
-    IO.println s!"video checks, {nm}: {(r.filter (·.2)).size} of {r.size} hold, {(← IO.monoMsNow) - t0} ms"
+    let ms := (← IO.monoMsNow) - t0
+    IO.println s!"video checks, {nm}: {(r.filter (·.2)).size} of {r.size} hold, {ms} ms"
   IO.println s!"video checks: {all - bad} of {all} hold"
   return (if bad == 0 then 0 else 1)
 

@@ -216,7 +216,8 @@ def main (args : List String) : IO UInt32 := do
   | _ => pure ()
   let checks := Color.checks ++ Units.checks ++ Png.checks ++ (← Png.ioChecks) ++
     Image.checks ++ (← Image.perfChecks) ++ Raster.checks ++ (← Raster.ioChecks) ++ Blur.checks ++
-    Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++ TimelineChecks.checks ++ MotionChecks.checks ++
+    Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++
+    TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++
     Plots.checks ++ Lettering.checks ++
     Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++ GraphQuality.checks ++
