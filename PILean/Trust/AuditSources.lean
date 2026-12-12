@@ -113,6 +113,8 @@ import PILean.Raster.Proofs
 import PILean.Raster.SrgbTables
 import PILean.Raster.Stroke
 import PILean.Raster.SvgRender
+import PILean.Scene.Samples
+import PILean.Scene.Sketch
 import PILean.Sort
 import PILean.Style
 import PILean.Svg
@@ -291,6 +293,8 @@ def auditSources : Array (String × String) := #[
   ("PILean/Raster/SrgbTables.lean", include_str "../../PILean/Raster/SrgbTables.lean"),
   ("PILean/Raster/Stroke.lean", include_str "../../PILean/Raster/Stroke.lean"),
   ("PILean/Raster/SvgRender.lean", include_str "../../PILean/Raster/SvgRender.lean"),
+  ("PILean/Scene/Samples.lean", include_str "../../PILean/Scene/Samples.lean"),
+  ("PILean/Scene/Sketch.lean", include_str "../../PILean/Scene/Sketch.lean"),
   ("PILean/Sort.lean", include_str "../../PILean/Sort.lean"),
   ("PILean/Style.lean", include_str "../../PILean/Style.lean"),
   ("PILean/Svg.lean", include_str "../../PILean/Svg.lean"),
