@@ -24,7 +24,7 @@ and hostile sizes.
 
 Each line is one change to a function of `PILean/Picture/`, made in a copy of the library, with
 what then fails: the build (a theorem of the library or of `PILeanTest.PictureSamples` no longer
-holds) or a check of this module. Of the 118 changes, 117 are caught. The change marked
+holds) or a check of this module. Of the 124 changes, 123 are caught. The change marked
 equivalent does not change a result: `meetsOnPiece` puts the points of a piece in order again.
 
 * circleCircle?: the right point first: a check
@@ -145,6 +145,12 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * U02 reflectLine?: a line through one point has a mirror image: a check
 * U03 circumcenter?: three points on a line have a center: a check
 * U04 orthocenter?: three points on a line have an orthocenter: a check
+* V01 Coord.run meet: the computed points of the other order are read: the build
+* V02 cacheMeets: nothing is kept: a check
+* V03 cacheMeets: the points are kept under the other order: a check
+* V04 meetResult: a root that the field lacks is told as a meet of curves: a check
+* V05 meetCoords: the place of a node is not looked at: a check
+* V06 meetPairs: a meet inside another coordinate is not seen: a check
 -/
 
 namespace PILeanTest.PictureChecks
@@ -553,6 +559,27 @@ def interfaceChecks : Array (String × Bool) :=
         ({ elems := [circle at(0, 0) at(5, 0) |>.named "c",
             polygon [at(-3, -4), at(3, -4), at(3, 4), at(-3, 4)] |>.named "s"] }
           : Picture Rat).plan.meets? "c" "s" == some [(3, 4), (-3, 4), (-3, -4), (3, -4)]),
+    ("meets: the meeting points of a pair of paths are computed once, and each use reads them",
+      let es : List (Elem Rat) :=
+        [draw (Path.disk at(0, 0) 5) |>.named "a", draw (Path.disk at(6, 0) 5) |>.named "b",
+          coord "X" (.meet "a" "b"), coord "Y" (.meet "a" "b" 1),
+          scope [coord "Z" (.between (.meet "a" "b") (.meet "b" "a" 1) (1 / 2))] |>.named "s",
+          node "N" "n" |>.pos (.meet "a" "b" 1),
+          circle at(0, 0) at(5, 0) |>.named "c",
+          polygon [at(-3, -4), at(3, -4), at(3, 4), at(-3, 4)] |>.named "q",
+          node "P" "p" |>.pos (.meet "c" "q"),
+          coord "Q" (.between (.meet "q" "c") (.meet "c" "q") 0)]
+      let st := Elem.resolveListInto ({ elems := es } : Picture Rat).rootCtx 0 es {}
+      st.meets.map (·.1) == [("q", "c"), ("c", "q"), ("b", "a"), ("a", "b")] &&
+        centerOf es "P" == some (.exact ⟨(3, 4), 0⟩) &&
+        centerOf es "Q" == some (.exact ⟨(-3, -4), 0⟩) &&
+        (st.meets.lookup ("a", "b")).map (fun r => match r with
+          | .ok xs => xs
+          | .error _ => []) == some [(3, 4), (3, -4)] &&
+        centerOf es "X" == some (.exact ⟨(3, 4), 0⟩) &&
+        centerOf es "Y" == some (.exact ⟨(3, -4), 0⟩) &&
+        centerOf es "s.Z" == some (.exact ⟨(3, 0), 0⟩) &&
+        centerOf es "N" == some (.exact ⟨(3, -4), 0⟩) && problemsOf es == []),
     ("geometry: a construction without a result gives no point",
       Geo.circumcenter? ((0, 0) : QPoint) (1, 1) (2, 2) == none &&
         Geo.circumcenter? ((0, 0) : QPoint) (6, 0) (4, 5) == some (3, 17 / 10) &&

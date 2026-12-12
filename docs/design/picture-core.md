@@ -191,6 +191,14 @@ key once (the bits of its UTF-8 bytes) and keeps the names in a binary trie. A l
 time in proportion to the length of the name. The lists of marks and problems are built in
 reverse. Resolution is linear in the size of the picture.
 
+The meeting points of a pair of named paths are computed once for the picture: resolution keeps
+them by the ids of the two paths (`St.meets`), and a named coordinate, the place of a node, a mark
+of geometry and a corner of an image read them (`Coord.meet`). For two polylines of 1,000
+segments each and two coordinates at their meets, resolution took 50 s before the points were
+kept and 12 s after (one computation of the pair). A coordinate of a path computes them each
+time. The statements about the place of a node (`Picture.center?_node`) hold for every such list
+of kept points.
+
 ## 4. Positions, measures and the plan
 
 A resolved position is a point of the picture and an offset on the page:

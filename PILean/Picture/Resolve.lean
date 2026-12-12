@@ -707,6 +707,9 @@ structure Ctx (K : Type) where
   groups : List String := []
   /-- The reason of a scope declared an illustration. -/
   illustration : Option String := none
+  /-- The meeting points of pairs of named paths that are computed already, by the full ids of
+  the two paths: a coordinate that asks for them does not compute them again. -/
+  meets : List ((String × String) × Except Reason (List (K × K))) := []
 
 /-- The result of the evaluation of a coordinate: its location, the coordinate with its names made
 full ids, and the problems found. -/
@@ -799,6 +802,29 @@ def Impl.worldPath (p : Path (SLoc K)) : Except Reason (Path (K × K)) :=
     match worldPoints p.coords with
     | .error r => .error r
     | .ok _ => .error .meet
+
+/-- All the meeting points of two resolved paths, in the order of the first, or the reason that
+they are not exact: a location that is not a world point, a segment that is not straight or
+circular (`meet`), a square root that the field does not hold (`root`). -/
+def Impl.meetResult (pp qq : Path (SLoc K)) : Except Reason (List (K × K)) :=
+  match worldPath pp, worldPath qq with
+  | .ok wp, .ok wq =>
+    match wp.pieces?, wq.pieces? with
+    | some _, some _ =>
+      match wp.meets? wq with
+      | some xs => .ok xs
+      | none => .error .root
+    | _, _ => .error .meet
+  | .error why, _ | _, .error why => .error why
+
+/-- The pairs of names of paths whose meeting points a coordinate asks for. -/
+def Coord.meetPairs : Coord K → List (String × String)
+  | .pt _ | .anchor .. | .along .. => []
+  | .border _ c | .shift c _ | .nudge c _ | .polar c _ _ => c.meetPairs
+  | .between a b _ | .corner a b => a.meetPairs ++ b.meetPairs
+  | .foot p a b => p.meetPairs ++ a.meetPairs ++ b.meetPairs
+  | .lineMeet a b c d => a.meetPairs ++ b.meetPairs ++ c.meetPairs ++ d.meetPairs
+  | .meet p q _ => [(p, q)]
 
 /-- The evaluation of a coordinate in the names `tbl`, from the context `ctx`, for the element
 `at_`. The kinds that need only the arithmetic of the field give exact positions. A kind that
@@ -905,18 +931,12 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
       let full := Coord.meet fp fq k
       match ep, eq with
       | .path pp, .path qq =>
-        match worldPath pp, worldPath qq with
-        | .ok wp, .ok wq =>
-          match wp.pieces?, wq.pieces? with
-          | some _, some _ =>
-            match wp.meets? wq with
-            | some xs =>
-              match xs[k]? with
-              | some x => ⟨.exact ⟨x, 0⟩, full, []⟩
-              | none => ⟨ctx.defer .unresolved full, full, [.noMeet at_ fp fq k xs.length]⟩
-            | none => ⟨ctx.defer .root full, full, []⟩
-          | _, _ => ⟨ctx.defer .meet full, full, []⟩
-        | .error why, _ | _, .error why => ⟨ctx.defer why full, full, []⟩
+        match (ctx.meets.lookup (fp, fq)).getD (meetResult pp qq) with
+        | .ok xs =>
+          match xs[k]? with
+          | some x => ⟨.exact ⟨x, 0⟩, full, []⟩
+          | none => ⟨ctx.defer .unresolved full, full, [.noMeet at_ fp fq k xs.length]⟩
+        | .error why => ⟨ctx.defer why full, full, []⟩
       | .node .., _ | .fit .., _ | _, .node .. | _, .fit .. => ⟨ctx.defer .meet full, full, []⟩
       | _, _ => ⟨ctx.defer .unresolved full, full, [.wrongKind at_ (fp ++ ", " ++ fq) "a path"]⟩
     | none, _ => ⟨ctx.defer .unresolved (.meet p q k), .meet p q k, [ctx.missing at_ p]⟩
@@ -1066,6 +1086,8 @@ structure St (K : Type) where
   nboxes : Nat := 0
   /-- The floating parts without a mark, the last first. -/
   notes : List (String × List Reason) := []
+  /-- The meeting points of pairs of named paths that are computed already (`Ctx.meets`). -/
+  meets : List ((String × String) × Except Reason (List (K × K))) := []
 
 /-- The state with the entry `e` at the name `name` of an element with the id `id` in the context:
 nothing for an element without a name; a problem for a text that is not a name, and for a name
@@ -1281,11 +1303,37 @@ def St.addGroup (st : St K) (inner : Ctx K) (s : Scope K) (id : String) : St K :
                   why := ((clip.map (resolvePath st.names inner)).map pathWhy).getD [] ++
                     (inner.why.filter fun w => !w.conventional).toList } :: st.groups }
 
+/-- The context with the computed meeting points `ms`. -/
+def Ctx.withMeets (ctx : Ctx K) (ms : List ((String × String) × Except Reason (List (K × K)))) :
+    Ctx K := { ctx with meets := ms }
+
+/-- The coordinates of a leaf that can ask for the meeting points of two paths: those of a named
+coordinate, of the place of a node, of a mark of geometry and of the corners of an image. (The
+coordinates of a path compute their meeting points each time.) -/
+def Leaf.meetCoords : Leaf K → List (Coord K)
+  | .coord _ c => [c]
+  | .node _ pos .. => [pos]
+  | .annot _ a _ => a.coords
+  | .raster _ lo hi _ => [lo, hi]
+  | .misused _ l => l.meetCoords
+  | _ => []
+
+/-- The state with the meeting points computed for each pair of paths that the coordinates `cs`
+ask for and that the state does not have yet: each pair is computed once for the picture. -/
+def St.cacheMeets (st : St K) (ctx : Ctx K) (cs : List (Coord K)) : St K :=
+  { st with meets := (cs.flatMap Coord.meetPairs).foldl (fun ms (p, q) =>
+      match ctx.lookup st.names p, ctx.lookup st.names q with
+      | some (fp, .path pp), some (fq, .path qq) =>
+        if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
+      | _, _ => ms) st.meets }
+
 mutual
 
 /-- The state with the element `e` added (element number `i` of its scope). -/
 def Elem.resolveInto (ctx : Ctx K) (i : Nat) : Elem K → St K → St K
-  | .leaf l, st => st.addLeaf ctx (ctx.place.idOf l.name i) l
+  | .leaf l, st =>
+    let st := st.cacheMeets ctx l.meetCoords
+    st.addLeaf (ctx.withMeets st.meets) (ctx.place.idOf l.name i) l
   | .scope s body, st =>
     let id := ctx.place.idOf s.name i
     match ctx.place.depth with

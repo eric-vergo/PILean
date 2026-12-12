@@ -220,6 +220,26 @@ theorem St.addLeaf_ids (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St K
     simp only [St.addLeaf, Leaf.idsRev, St.report_marks]
     exact St.addLeaf_ids ctx id l st
 
+/-- The computed meeting points do not change the names. -/
+@[simp] theorem St.cacheMeets_names (st : St K) (ctx : Ctx K) (cs : List (Coord K)) :
+    (st.cacheMeets ctx cs).names = st.names := rfl
+
+/-- The computed meeting points do not change the number of nodes. -/
+@[simp] theorem St.cacheMeets_nboxes (st : St K) (ctx : Ctx K) (cs : List (Coord K)) :
+    (st.cacheMeets ctx cs).nboxes = st.nboxes := rfl
+
+omit [Scalar K] in
+/-- The computed meeting points do not change the style of an element. -/
+@[simp] theorem Ctx.withMeets_styleOf (ctx : Ctx K)
+    (ms : List ((String × String) × Except Reason (List (K × K)))) (d : StyleDelta)
+    (every : List String) : (ctx.withMeets ms).styleOf d every = ctx.styleOf d every := rfl
+
+omit [Scalar K] in
+/-- The computed meeting points do not change the node shapes. -/
+@[simp] theorem Ctx.withMeets_shapes (ctx : Ctx K)
+    (ms : List ((String × String) × Except Reason (List (K × K)))) :
+    (ctx.withMeets ms).shapes = ctx.shapes := rfl
+
 /-- The place of the elements of a scope is the place of the scope, entered. -/
 @[simp] theorem Ctx.enter_place (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat)
     (id : String) : (ctx.enter tbl s i id).place = ctx.place.enter s.name i := rfl
@@ -232,7 +252,7 @@ theorem Elem.resolveInto_ids (ctx : Ctx K) (i : Nat) : ∀ (e : Elem K) (st : St
       Elem.idsRev ctx.place i e (st.marks.map (·.id))
   | .leaf l, st => by
     simp only [Elem.resolveInto, Elem.idsRev]
-    exact St.addLeaf_ids ctx _ l st
+    exact St.addLeaf_ids (ctx.withMeets _) _ l (st.cacheMeets ctx l.meetCoords)
   | .scope s body, st => by
     simp only [Elem.resolveInto, Elem.idsRev]
     split
@@ -602,10 +622,11 @@ theorem Coord.eval_meet (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = non
     (hp : tbl.find? (keyOf p) = some (.path pp)) (hq : tbl.find? (keyOf q) = some (.path qq))
     (hwp : worldPath pp = .ok wp) (hwq : worldPath qq = .ok wq)
     (hps : wp.pieces? = some ps) (hqs : wq.pieces? = some qs)
-    (hm : wp.meets? wq = some xs) (hx : xs[k]? = some x) :
+    (hm : wp.meets? wq = some xs) (hx : xs[k]? = some x)
+    (hc : ctx.meets.lookup (p, q) = none) :
     (Coord.meet p q k).eval tbl ctx = .exact ⟨x, 0⟩ := by
-  simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, hp, hq, Option.map_some, hwp,
-    hwq, hps, hqs, hm, hx]
+  simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, hp, hq, Option.map_some, hc,
+    Option.getD_none, meetResult, hwp, hwq, hps, hqs, hm, hx]
 
 /-! ### Names stay -/
 
@@ -662,7 +683,8 @@ theorem Elem.resolveInto_find? (ctx : Ctx K) (i : Nat) : ∀ (e : Elem K) (st : 
     {v : PEntry K}, st.names.find? k = some v →
       (Elem.resolveInto ctx i e st).names.find? k = some v
   | .leaf l, st, _, _, h => by
-    simp only [Elem.resolveInto]; exact St.addLeaf_find? ctx _ l st h
+    simp only [Elem.resolveInto]
+    exact St.addLeaf_find? (ctx.withMeets _) _ l (st.cacheMeets ctx l.meetCoords) h
   | .scope s body, st, _, _, h => by
     simp only [Elem.resolveInto]
     split
@@ -745,13 +767,14 @@ theorem center?_node (pic : Picture K) (n : Nat) (name : String) (pos : Coord K)
     (he : pic.elems[n]? = some (.leaf (.node name pos text .center style labels parts)))
     (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K}
-    (hq : pos.eval (pic.planUpTo n).names pic.rootCtx = .exact q) :
+    (hq : ∀ ms, pos.eval (pic.planUpTo n).names (pic.rootCtx.withMeets ms) = .exact q) :
     pic.plan.center? name = some (.exact q) := by
   have h1 : ∃ box shape, (pic.planUpTo (n + 1)).names.find? (keyOf name) =
       some (.node (.exact q) box shape text) := by
     rw [planUpTo_succ pic n he]
-    simp only [Elem.resolveInto, St.addLeaf, hq, anchorOffset?, Page.sub_zero]
-    exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv hn⟩
+    simp only [Elem.resolveInto, St.addLeaf, St.cacheMeets_names, hq, anchorOffset?,
+      Page.sub_zero]
+    exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv (by exact hn)⟩
   obtain ⟨box, shape, h1⟩ := h1
   simp only [ResolvedOf.center?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
 
@@ -763,7 +786,7 @@ theorem center?_node_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) (m : Measure) :
     (pic.resolve m).center? name = some (.exact { world := p }) :=
   center?_of_plan (center?_node pic n name _ text style labels parts he hv hn
-    (Coord.eval_pt _ _ rfl p)) m
+    (fun _ => Coord.eval_pt _ _ rfl p)) m
 
 /-- A node whose center is placed at the center of the node `of` moved by the vector `v`, outside
 every scope, has its center there, with the offset on the page of `of`: whatever its style, its
@@ -778,7 +801,7 @@ theorem center?_moved (pic : Picture K) (n : Nat) (name of text : String) (v : K
     (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
     pic.plan.center? name = some (.exact { q with world := vadd q.world v }) :=
   center?_node pic n name _ text style labels parts he hv hn
-    (Coord.eval_shift _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
+    (fun _ => Coord.eval_shift _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
 
 /-- A node placed `d` world units to the right of the node `of`, outside every scope, has its
 center at the center of `of` moved by `(d, 0)`, with the same offset on the page. -/
@@ -1147,9 +1170,11 @@ theorem pathOf?_path (pic : Picture K) (n : Nat) (name : String) (p : Path (Coor
     (he : pic.elems[n]? = some (.leaf (.path name p style labels)))
     (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) :
-    pic.plan.pathOf? name = some (resolvePath (pic.planUpTo n).names pic.rootCtx p) := by
+    pic.plan.pathOf? name = some (resolvePath (pic.planUpTo n).names
+      (pic.rootCtx.withMeets (pic.planUpTo n).meets) p) := by
   have h1 : (pic.planUpTo (n + 1)).names.find? (keyOf name) =
-      some (.path (resolvePath (pic.planUpTo n).names pic.rootCtx p)) := by
+      some (.path (resolvePath (pic.planUpTo n).names
+        (pic.rootCtx.withMeets (pic.planUpTo n).meets) p)) := by
     rw [planUpTo_succ pic n he]
     simp only [Elem.resolveInto, St.addLeaf]
     exact St.name_find?_self _ _ _ _ _ rfl hv hn
@@ -1181,7 +1206,7 @@ theorem center?_node_anchor (pic : Picture K) (n : Nat) (name : String) (pos : C
     (he : pic.elems[n]? = some (.leaf (.node name pos text a style labels parts)))
     (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {off : Page}
-    (hq : pos.eval (pic.planUpTo n).names pic.rootCtx = .exact q)
+    (hq : ∀ ms, pos.eval (pic.planUpTo n).names (pic.rootCtx.withMeets ms) = .exact q)
     (hoff : anchorOffset? pic.shapes (pic.planUpTo n).nboxes
       ((pic.rootCtx.styleOf style ["every node"]).shape.getD .plain) a = some off) :
     pic.plan.center? name = some (.exact { q with page := q.page - off }) := by
@@ -1190,8 +1215,9 @@ theorem center?_node_anchor (pic : Picture K) (n : Nat) (name : String) (pos : C
     rw [planUpTo_succ pic n he]
     have hoff' : anchorOffset? pic.rootCtx.shapes (pic.planUpTo n).nboxes
         ((pic.rootCtx.styleOf style ["every node"]).shape.getD .plain) a = some off := hoff
-    simp only [Elem.resolveInto, St.addLeaf, hq, hoff']
-    exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv hn⟩
+    simp only [Elem.resolveInto, St.addLeaf, St.cacheMeets_names, St.cacheMeets_nboxes,
+      Ctx.withMeets_styleOf, Ctx.withMeets_shapes, hq, hoff']
+    exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv (by exact hn)⟩
   obtain ⟨box, shape, h1⟩ := h1
   simp only [ResolvedOf.center?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
 
