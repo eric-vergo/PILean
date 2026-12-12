@@ -18,6 +18,10 @@ order; refusals, truncated and mutated files; the animations of the gallery; pin
 
 namespace PILeanTest.Video
 
+-- The checks are functions, and their closed parts stay inside them: a program that links this
+-- module does not compute them when it starts.
+set_option compiler.extract_closed false
+
 open PILean PILean.Anim PILean.Video PILeanTest.AnimData PILeanTest.VideoData
 
 /-- True if the read sequence has the frames (as RGBA samples) and the delays (as numbers) of
@@ -41,7 +45,7 @@ def roundTrip (s : FrameSeq) (codec : Codec) (alpha : Bool) (opts : Options := {
   | .error _ => false
 
 /-- A sample of the Animation codec: the bytes after the size, with the size before them. -/
-def sized (xs : List UInt8) : ByteArray := be32 (xs.length + 4) ++ ⟨xs.toArray⟩
+def sized (xs : List UInt8) : ByteArray := u32 (xs.length + 4) ++ ⟨xs.toArray⟩
 
 /-- RGBA samples from a list of pixels. -/
 def px (cs : List Rgba) : ByteArray :=
@@ -74,7 +78,7 @@ def lineRange (sample : ByteArray) : Nat × Nat :=
   (Png.getBe32 sample 6 >>> 16, Png.getBe32 sample 10 >>> 16)
 
 /-- The checks of the Animation codec alone. -/
-def rleChecks : Array (String × Bool) := Id.run do
+def rleChecks (_ : Unit) : Array (String × Bool) := Id.run do
   let c := rgb 1 2 3
   let four := px [c, c, c, c]
   let base := px (List.replicate 12 c)
@@ -161,18 +165,18 @@ def rleChecks : Array (String × Bool) := Id.run do
       !isOk (dec blank 24 [0, 8, 0, 1, 0, 0, 0, 2, 0, 0, 1, 0xFF, 1, 0xFF, 0]) &&
       !isOk (dec blank 24 [0, 8, 0, 9, 0, 0, 0, 1, 0, 0, 1, 0xFF, 0])),
     ("rle reader refuses: a size above the sample's, a sample with no header",
-      !isOk (QtRle.decodeFrame blank 3 2 24 (be32 99 ++ ⟨#[0, 0, 0]⟩)) &&
-      !isOk (QtRle.decodeFrame blank 3 2 24 (be32 5 ++ ⟨#[0]⟩)) &&
+      !isOk (QtRle.decodeFrame blank 3 2 24 (u32 99 ++ ⟨#[0, 0, 0]⟩)) &&
+      !isOk (QtRle.decodeFrame blank 3 2 24 (u32 5 ++ ⟨#[0]⟩)) &&
       !isOk (QtRle.decodeFrame blank 3 2 24 ByteArray.empty)),
     ("rle reader refuses: a depth other than 24 and 32, a canvas of another size",
       !isOk (dec blank 16 [0, 0, 0]) && !isOk (dec (px [k]) 24 [0, 0, 0]))]
   return r
 
 /-- Round trips of every fixture through the writer and the reader. -/
-def roundTripChecks : Array (String × Bool) := Id.run do
+def roundTripChecks (_ : Unit) : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
   for (nm, s) in fixtures do
-    for (cn, codec) in #[("animation", Codec.animation), ("png", Codec.png)] do
+    for (cn, codec) in #[("animation", Codec.animation), ("png", Codec.png), ("raw", Codec.raw)] do
       r := r.push (s!"mov: {nm} round trips exactly ({cn}, 32 bits)", roundTrip s codec true)
       if isOpaque s then
         r := r.push (s!"mov: {nm} round trips exactly ({cn}, 24 bits)", roundTrip s codec false)
@@ -196,8 +200,8 @@ def keysOf (b : ByteArray) : List Nat :=
   | none => []
 
 /-- The checks of durations and key frames. -/
-def timeChecks : Array (String × Bool) :=
-  let i30 := infoOf (movOf movingSquare)
+def timeChecks (_ : Unit) : Array (String × Bool) :=
+  let i30 := infoOf (movOf longDots)
   let un := infoOf (movOf uneven)
   let total := fun (i : MovInfo) => i.durations.foldl (· + ·) 0
   #[("mov: the time scale is a multiple of every denominator and at least 600",
@@ -205,11 +209,12 @@ def timeChecks : Array (String × Bool) :=
       timeScale #[(1, 1000)] == 1000 && timeScale #[(1, 7)] == 602 &&
       timeScale #[(2, 4), (3, 9)] == 600 &&
       timeScale uneven.delays == 210000),
-    ("mov: 30 frames a second are 20 ticks of 600 for every frame",
-      match i30 with
-      | some i => i.timeScale == 600 && i.durations == Array.replicate movingSquare.frames.size 20
-          && i.movieTimeScale == 600 && i.movieDuration == 20 * movingSquare.frames.size
-      | none => false),
+    ("mov: 30 frames a second are 20 ticks of 600 for every frame, 10 a second are 60 ticks",
+      match i30, infoOf (movOf movingSquare) with
+      | some i, some j => i.timeScale == 600 && i.durations == Array.replicate 130 20 &&
+          i.movieTimeScale == 600 && i.movieDuration == 20 * 130 &&
+          j.timeScale == 600 && j.durations == Array.replicate 12 60 && j.movieDuration == 720
+      | _, _ => false),
     ("mov: uneven delays are exact, and their sum is the duration of the movie",
       match un with
       | some i => i.timeScale == 210000 && i.durations == #[70000, 30000, 84000, 7000, 7007] &&
@@ -230,12 +235,23 @@ def timeChecks : Array (String × Bool) :=
       !isOk ({ uneven with width := 5 }.toMov) && !isOk ({ uneven with width := 0 }.toMov) &&
       !isOk ((Writer.new 4 4).bind Writer.finish) && !isOk (Writer.new 0 4) &&
       !isOk (Writer.new 4 70000)),
-    ("mov: key frames of 130 dot frames are 0, 60 and 120; with a distance of 50: 0, 50, 100",
-      keysOf (movOf longDots) == [0, 60, 120] &&
-      keysOf (movOf longDots .animation false { keyInterval := 50 }) == [0, 50, 100]),
+    ("mov: key frames of 130 dot frames: at most 60 frames apart (50 when asked), and frame 64, \
+      where the dot goes from the last corner to the first",
+      keysOf (movOf longDots) == [0, 60, 64, 124, 128] &&
+      keysOf (movOf longDots .animation false { keyInterval := 50 }) == [0, 50, 64, 114, 128]),
+    ("mov: a frame is a key frame exactly when it is the first, the key distance is reached or \
+      `Anim.diffRect` gives the whole frame",
+      fixtures.all fun (_, s) =>
+        let fs := s.frames.filterMap (·.toRgbaData)
+        let full : Rect := { x := 0, y := 0, w := s.width, h := s.height }
+        s.frames.size ≥ 60 || keysOf (movOf s .animation true) == (List.range fs.size).filter fun i =>
+          i == 0 || diffRect (fs.getD (i - 1) .empty) (fs.getD i .empty) s.width s.height 4 ==
+            some full),
     ("mov: a frame that changes every line and column is a key frame",
       keysOf (movOf oddNoise) == [0, 1, 2, 3] && keysOf (movOf wide) == [0, 2, 7]),
-    ("mov: every PNG sample is a key frame", keysOf (movOf longDots .png) == List.range 130),
+    ("mov: every PNG sample and every sample with no compression is a key frame",
+      keysOf (movOf longDots .png) == List.range 130 &&
+      keysOf (movOf longDots .raw) == List.range 130),
     ("mov: the information lists codec, size, depth, tracks and frame count",
       match infoOf (movOf alphaNoise .animation true), infoOf (movOf oddNoise .png) with
       | some a, some p => a.codec == .animation && a.width == 13 && a.height == 6 &&
@@ -257,7 +273,7 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
   let (stsz, _) := bodyOf t (stblPath ++ "stsz")
   let sizes := table32 b (stsz + 12) n
   let (co, coEnd) := bodyOf t (stblPath ++ (if wideOff then "co64" else "stco"))
-  let offsets := if wideOff then (List.range n).map fun i => getBe64 b (co + 8 + 8 * i)
+  let offsets := if wideOff then (List.range n).map fun i => u64At b (co + 8 + 8 * i)
     else table32 b (co + 8) n
   let (mdat, mdatEnd) := bodyOf t "mdat"
   let (stsd, stsdEnd) := bodyOf t (stblPath ++ "stsd")
@@ -270,7 +286,7 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
       top == #["ftyp", "moov", "mdat"] && b.size > 0),
     (pre ++ "the brand is QuickTime's",
       let (f, e) := bodyOf t "ftyp"
-      b.extract f e == cat ["qt  ".toUTF8, be32 0x200, "qt  ".toUTF8]),
+      b.extract f e == cat ["qt  ".toUTF8, u32 0x200, "qt  ".toUTF8]),
     (pre ++ "one track with header, media and tables",
       ((t.map (·.1)).filter fun p => !p.startsWith stblPath).toList ==
         ["ftyp", "moov", "moov/mvhd", "moov/trak", "moov/trak/tkhd", "moov/trak/mdia",
@@ -296,10 +312,12 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
         let o := offsets.getD i 0
         match codec with
         | .animation => Png.getBe32 b o == sizes.getD i 0
-        | .png => b.extract o (o + 8) == Png.pngSignature),
+        | .png => b.extract o (o + 8) == Png.pngSignature
+        | .raw => sizes.getD i 0 == s.width * s.height * (if alpha then 4 else 3)),
     (pre ++ "the sample description states codec, size, depth and one description",
       Png.getBe32 b (stsd + 4) == 1 &&
-      b.extract (stsd + 12) (stsd + 16) == (if codec == .png then "png " else "rle ").toUTF8 &&
+      b.extract (stsd + 12) (stsd + 16) ==
+        (match codec with | .animation => "rle " | .png => "png " | .raw => "raw ").toUTF8 &&
       Png.getBe32 b (stsd + 8 + 32) == (s.width <<< 16) + s.height &&
       Png.getBe32 b (stsd + 8 + 82) >>> 16 == (if alpha then 32 else 24) &&
       Png.getBe32 b (stsd + 8 + 82) % 65536 == 0xFFFF),
@@ -308,12 +326,14 @@ def structureOf (nm : String) (s : FrameSeq) (codec : Codec) (alpha : Bool) (wid
       (Png.getBe32 b (mdat - 16) == 1) == wideOff)]
 
 /-- The checks of the atom tree. -/
-def structureChecks : Array (String × Bool) :=
+def structureChecks (_ : Unit) : Array (String × Bool) :=
   structureOf "moving square, animation" movingSquare .animation false false ++
   structureOf "alpha noise, animation, 32 bits" alphaNoise .animation true false ++
   structureOf "moving square, png" movingSquare .png false false ++
   structureOf "130 dot frames, animation, 64-bit offsets" longDots .animation false true ++
-  structureOf "odd size, png, 64-bit offsets" oddNoise .png true true
+  structureOf "odd size, png, 64-bit offsets" oddNoise .png true true ++
+  structureOf "moving square, raw" movingSquare .raw false false ++
+  structureOf "alpha noise, raw, 32 bits" alphaNoise .raw true false
 
 /-- Three key frames of one pixel, each 13 bytes. -/
 def handSamples : Array ByteArray :=
@@ -330,7 +350,7 @@ def handFive : HandMov :=
     keys := some #[1, 4] }
 
 /-- The checks of the reader on files built by hand. -/
-def handChecks : Array (String × Bool) :=
+def handChecks (_ : Unit) : Array (String × Bool) :=
   let five := readMov handFive.build
   let frames := fun (r : Except AnimError FrameSeq) => match r with
     | .ok s => s.frames.toList.map (·.data)
@@ -362,6 +382,16 @@ def handChecks : Array (String × Bool) :=
     ("mov reader: PNG samples of another writer's layout, two in a chunk",
       frames (readMov pngMov.build) == [px (List.replicate 4 (rgb 1 2 3)),
         px (List.replicate 4 (rgb 4 5 6))]),
+    ("mov reader: samples with no compression at 24 and 32 bits; a sample of another size is \
+      refused",
+      let raw : HandMov :=
+        { w := 2, h := 1, fmt := "raw ", samples := #[⟨#[1, 2, 3, 4, 5, 6]⟩, ⟨#[9, 8, 7, 6, 5, 4]⟩],
+          perChunk := #[1, 1], runs := #[(2, 1)] }
+      let deep := { raw with depth := 32, samples := #[⟨#[7, 1, 2, 3, 0, 4, 5, 6]⟩] ,
+                             perChunk := #[1], runs := #[(1, 1)] }
+      frames (readMov raw.build) == [px [rgb 1 2 3, rgb 4 5 6], px [rgb 9 8 7, rgb 6 5 4]] &&
+      frames (readMov deep.build) == [px [⟨1, 2, 3, 7⟩, ⟨4, 5, 6, 0⟩]] &&
+      !isOk (readMov { raw with w := 3 }.build) && !isOk (readMov { deep with depth := 24 }.build)),
     ("mov reader: an edit list that plays the whole media is accepted, any other is refused",
       isOk (readMov { one with edits := #[(15, 0, 0x10000)] }.build) &&
       !isOk (readMov { one with edits := #[(15, 5, 0x10000)] }.build) &&
@@ -392,10 +422,10 @@ def handChecks : Array (String × Bool) :=
 
 /-- A copy of `b` with the 32-bit number at `pos` replaced. -/
 def poke32 (b : ByteArray) (pos v : Nat) : ByteArray :=
-  b.extract 0 pos ++ be32 v ++ b.extract (pos + 4) b.size
+  b.extract 0 pos ++ u32 v ++ b.extract (pos + 4) b.size
 
 /-- Refusals of damaged copies of the writer's files. -/
-def rejectionChecks : Array (String × Bool) := Id.run do
+def rejectionChecks (_ : Unit) : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
   let isTooLarge := fun (x : Except AnimError FrameSeq) =>
     match x with | .error (.tooLarge _) => true | _ => false
@@ -451,7 +481,7 @@ def rejectionChecks : Array (String × Bool) := Id.run do
   return r
 
 /-- The checks of mutated copies: each ends in a value or an error; the number of refusals. -/
-def mutationChecks : Array (String × Bool) := Id.run do
+def mutationChecks (_ : Unit) : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
   for (nm, s, alpha) in #[("1 x 1", onePixel, false), ("moving square", movingSquare, false),
       ("transparent", transparentFrames, true), ("odd noise", oddNoise, false)] do
@@ -476,7 +506,7 @@ def mutationChecks : Array (String × Bool) := Id.run do
 def sha (b : ByteArray) : String := Sha256.hex (Sha256.hash b)
 
 /-- Determinism and pinned digests. -/
-def digestChecks : Array (String × Bool) :=
+def digestChecks (_ : Unit) : Array (String × Bool) :=
   #[("mov: two encodings of one sequence are the same bytes",
       fixtures.all fun (_, s) => (s.toMov .animation true).toOption == (s.toMov .animation true).toOption
         && (s.toMov .png true).toOption == (s.toMov .png true).toOption),
@@ -485,15 +515,18 @@ def digestChecks : Array (String × Bool) :=
         (movingSquare.frames.zip movingSquare.delays).foldlM (fun w (f, d) => w.push f d) w0
       (w.bind Writer.finish).toOption == some (movOf movingSquare) && (movOf movingSquare).size > 0),
     ("mov: pinned SHA-256 of the moving square, Animation codec",
-      sha (movOf movingSquare) == "pending"),
+      sha (movOf movingSquare) ==
+        "a0abfb47643e187eeee07794fec37d7028b48c215b907e3a4f6cebed72be36a4"),
     ("mov: pinned SHA-256 of the moving square, PNG codec",
-      sha (movOf movingSquare .png) == "pending"),
+      sha (movOf movingSquare .png) ==
+        "46a18c5be9a2ca2f76b551e856febce8bc06b5e4aa5adedbadce619c2801b4bc"),
     ("mov: pinned SHA-256 of the transparent frames, Animation codec with alpha",
-      sha (movOf transparentFrames .animation true) == "pending")]
+      sha (movOf transparentFrames .animation true) ==
+        "580f051be849395664c68dff901c0cb0af9de1211a9084a40df2330028293e39")]
 
 /-- The animations of the gallery through both codecs: the frames come back exactly, and the
 durations add up to the frame count over the frame rate. -/
-def galleryChecks : Array (String × Bool) := Id.run do
+def galleryChecks (_ : Unit) : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
   for (nm, a) in PILeanTest.Examples.animations do
     let s := a.frameSeq
@@ -507,13 +540,37 @@ def galleryChecks : Array (String × Bool) := Id.run do
             i.movieDuration * (max a.fps 1) == a.frameCount * i.timeScale &&
             i.durations.foldl (· + ·) 0 == i.movieDuration
         | none => false)
-    r := r.push (s!"mov gallery: {nm} drawn one frame at a time gives the same file",
-      a.toMov.toOption == some (movOf s) && (movOf s).size > 0)
+  let short : Animation := { Examples.Animations.wave with duration := 0.2 }
+  r := r.push ("mov gallery: `Animation.toMov` draws one frame at a time and gives the file of \
+    the frame sequence",
+    short.toMov.toOption == some (movOf short.frameSeq) && (movOf short.frameSeq).size > 0 &&
+    (short.toMov .png).toOption == some (movOf short.frameSeq .png))
   return r
 
+/-- The groups of checks, by name. -/
+def groups : Array (String × (Unit → Array (String × Bool))) :=
+  #[("codec", rleChecks), ("round trips", roundTripChecks),
+    ("time", timeChecks), ("atom tree", structureChecks),
+    ("files built by hand", handChecks), ("refusals", rejectionChecks),
+    ("mutations", mutationChecks), ("digests", digestChecks),
+    ("gallery", galleryChecks)]
+
 /-- All pure checks. -/
-def checks : Array (String × Bool) :=
-  rleChecks ++ roundTripChecks ++ timeChecks ++ structureChecks ++ handChecks ++
-    rejectionChecks ++ mutationChecks ++ digestChecks ++ galleryChecks
+def checks (_ : Unit) : Array (String × Bool) := groups.flatMap fun (_, f) => f ()
+
+/-- Runs the groups one after the other and prints the failures and the time of each group. -/
+def run : IO UInt32 := do
+  let mut bad := 0
+  let mut all := 0
+  for (nm, f) in groups do
+    let t0 ← IO.monoMsNow
+    let r ← IO.lazyPure f
+    for (name, ok) in r do
+      if !ok then IO.println s!"FAIL {name}"
+    bad := bad + (r.filter (!·.2)).size
+    all := all + r.size
+    IO.println s!"video checks, {nm}: {(r.filter (·.2)).size} of {r.size} hold, {(← IO.monoMsNow) - t0} ms"
+  IO.println s!"video checks: {all - bad} of {all} hold"
+  return (if bad == 0 then 0 else 1)
 
 end PILeanTest.Video

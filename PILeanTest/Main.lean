@@ -11,6 +11,7 @@ import PILeanTest.Png
 import PILeanTest.Image
 import PILeanTest.Anim
 import PILeanTest.Video
+import PILeanTest.VideoSamples
 import PILeanTest.Plots
 import PILeanTest.Lettering
 import PILeanTest.Graphs
@@ -144,12 +145,18 @@ def main (args : List String) : IO UInt32 := do
   | ["--specimen-out", dir] => Lettering.writeSpecimen dir; return 0
   | "--specimen-out" :: _ => IO.eprintln "usage: --specimen-out DIR"; return 1
   | ["--bench"] => Raster.bench; return 0
-  | ["--video-checks"] =>
-    let r := Video.checks
-    for (name, ok) in r do
-      if !ok then IO.println s!"FAIL {name}"
-    IO.println s!"video checks: {(r.filter (·.2)).size} of {r.size} hold"
-    return (if r.all (·.2) then 0 else 1)
+  | ["--video-checks"] => return (← Video.run)
+  | ["--video-out", dir] => VideoSamples.writeSamples dir; return 0
+  | ["--video-out", dir, raw] => VideoSamples.writeSamples dir (some raw); return 0
+  | "--video-out" :: _ => IO.eprintln "usage: --video-out DIR [RAWDIR]"; return 1
+  | ["--video-bench"] => VideoSamples.bench; return 0
+  | ["--video-raw", file, out] =>
+    match PILean.Video.readMov (← IO.FS.readBinFile file) with
+    | .ok q =>
+      IO.FS.writeBinFile out (q.frames.foldl (fun b im => b ++ im.data) ByteArray.empty)
+      IO.println s!"{q.width}x{q.height} frames {q.frames.size}"
+      return 0
+    | .error e => IO.eprintln s!"{file}: {e}"; return 1
   | ["--anim-bench"] => Plots.animBench; return 0
   | ["--graph-bench"] => Graphs.bench; return 0
   | ["--graph-quality"] => GraphQuality.report none; return 0
@@ -209,7 +216,7 @@ def main (args : List String) : IO UInt32 := do
   | _ => pure ()
   let checks := Color.checks ++ Units.checks ++ Png.checks ++ (← Png.ioChecks) ++
     Image.checks ++ (← Image.perfChecks) ++ Raster.checks ++ (← Raster.ioChecks) ++ Blur.checks ++
-    Anim.checks ++ (← Anim.ioChecks) ++ TimelineChecks.checks ++ MotionChecks.checks ++
+    Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++ TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++
     Plots.checks ++ Lettering.checks ++
     Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++ GraphQuality.checks ++

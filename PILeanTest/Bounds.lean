@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
+import PILeanTest.VideoData
 
 /-!
 # Bounded work on hostile input
@@ -309,6 +310,25 @@ structure Case where
 /-- The memory the runtime and the probe use besides the reader's buffers. -/
 def baseRss : Nat := 32 <<< 20
 
+/-- A QuickTime file of `n` frames of 1024 × 1024 pixels, each a sample of 7 bytes of the
+Animation codec that changes nothing. -/
+def movStill (n : Nat) : ByteArray :=
+  let sample := VideoData.u32 7 ++ ⟨#[0, 0, 0]⟩
+  ({ w := 1024, h := 1024, samples := Array.replicate n sample, perChunk := #[n],
+     runs := #[(n, 1)], uniform := true } : VideoData.HandMov).build
+
+/-- A QuickTime file of one frame of 4096 × 4096 pixels: a key frame of the Animation codec with
+33 runs for each line, 134 bytes for 4096 pixels. -/
+def movRuns : ByteArray := Id.run do
+  let mut line : ByteArray := ⟨#[1]⟩
+  for _ in [0:32] do line := line ++ ⟨#[0x81, 9, 9, 9]⟩
+  line := line ++ ⟨#[0xE0, 9, 9, 9, 0xFF]⟩
+  let mut body : ByteArray := ⟨#[0, 0]⟩
+  for _ in [0:4096] do body := body ++ line
+  let sample := VideoData.u32 (body.size + 5) ++ body ++ ⟨#[0]⟩
+  return ({ w := 4096, h := 4096, samples := #[sample], perChunk := #[1], runs := #[(1, 1)] } :
+    VideoData.HandMov).build
+
 /-- The cases. -/
 def cases : Array Case :=
   let big := 8192 * 8191
@@ -337,6 +357,16 @@ def cases : Array Case :=
       kind := "apng", bytes := pure (apngZeros 1024 1024 65),
       expect := "error PILean.Anim.AnimError.tooLarge \"composed frames\"",
       maxRss := baseRss + (1 <<< 28) + 8 * (1024 * 1024 * 4) },
+    { name := "mov: 64 frames of 1024 x 1024 from samples of 7 bytes fill the byte cap",
+      kind := "mov", bytes := pure (movStill 64), expect := "ok 1024x1024 frames 64",
+      maxRss := baseRss + (1 <<< 28) + 8 * (1024 * 1024 * 4) },
+    { name := "mov: the 65th frame is refused before a frame is decoded",
+      kind := "mov", bytes := pure (movStill 65),
+      expect := "error PILean.Anim.AnimError.tooLarge \"decoded frames\"",
+      maxRss := baseRss + (16 <<< 20) },
+    { name := "mov: a 4096 x 4096 frame from 549 KB of runs", kind := "mov",
+      bytes := pure movRuns, expect := "ok 4096x4096 frames 1",
+      maxRss := baseRss + 4096 * 4096 * (4 * 3 + 1) },
     { name := "pdf: a content stream that inflates past the cap is refused without its output",
       kind := "pdf",
       bytes := pure (pdfWith (zerosZlib (Pdf.maxDecoded + 1)) "/Filter /FlateDecode"),

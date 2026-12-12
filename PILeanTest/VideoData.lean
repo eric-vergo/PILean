@@ -136,19 +136,19 @@ def isOpaque (s : FrameSeq) : Bool :=
 /-! ### A builder of QuickTime files that is not the writer -/
 
 /-- Two bytes, most significant first. -/
-def be16 (n : Nat) : ByteArray := ⟨#[(n >>> 8).toUInt8, n.toUInt8]⟩
+def u16 (n : Nat) : ByteArray := ⟨#[(n >>> 8).toUInt8, n.toUInt8]⟩
 
 /-- Four bytes, most significant first. -/
-def be32 (n : Nat) : ByteArray := Png.be32 n.toUInt32
+def u32 (n : Nat) : ByteArray := Png.be32 n.toUInt32
 
 /-- Eight bytes, most significant first. -/
-def be64 (n : Nat) : ByteArray := be32 (n >>> 32) ++ be32 (n % 2 ^ 32)
+def u64 (n : Nat) : ByteArray := u32 (n >>> 32) ++ u32 (n % 2 ^ 32)
 
 /-- The byte arrays joined. -/
 def cat (xs : List ByteArray) : ByteArray := xs.foldl (· ++ ·) ByteArray.empty
 
 /-- An atom: size, type and body. -/
-def atom (ty : String) (body : ByteArray) : ByteArray := cat [be32 (body.size + 8), ty.toUTF8, body]
+def atom (ty : String) (body : ByteArray) : ByteArray := cat [u32 (body.size + 8), ty.toUTF8, body]
 
 /-- `n` zero bytes. -/
 def zeros (n : Nat) : ByteArray := Png.filledBytes n
@@ -198,48 +198,48 @@ def HandMov.build (m : HandMov) : ByteArray := Id.run do
       data := data ++ m.samples.getD k ByteArray.empty
       k := k + 1
   let total := m.runs.foldl (fun a r => a + r.1 * r.2) 0
-  let entry := atom m.fmt (cat [zeros 6, be16 1, be16 0, be16 0, "hand".toUTF8, be32 0, be32 1024,
-    be16 m.w, be16 m.h, be32 0x480000, be32 0x480000, be32 0, be16 1, ⟨#[4]⟩, "test".toUTF8,
-    zeros 27, be16 m.depth, be16 0xFFFF, zeros 4])
-  let stsd := atom "stsd" (cat [be32 0, be32 1, entry])
-  let stts := atom "stts" (cat ([be32 0, be32 m.runs.size] ++
-    m.runs.toList.map fun (c, d) => be32 c ++ be32 d))
+  let entry := atom m.fmt (cat [zeros 6, u16 1, u16 0, u16 0, "hand".toUTF8, u32 0, u32 1024,
+    u16 m.w, u16 m.h, u32 0x480000, u32 0x480000, u32 0, u16 1, ⟨#[4]⟩, "test".toUTF8,
+    zeros 27, u16 m.depth, u16 0xFFFF, zeros 4])
+  let stsd := atom "stsd" (cat [u32 0, u32 1, entry])
+  let stts := atom "stts" (cat ([u32 0, u32 m.runs.size] ++
+    m.runs.toList.map fun (c, d) => u32 c ++ u32 d))
   let stscRuns := Id.run do
     let mut rs : Array (Nat × Nat) := #[]
     for h : i in [0:m.perChunk.size] do
       if (rs.back?.map (·.2)) != some m.perChunk[i] then rs := rs.push (i + 1, m.perChunk[i])
     return rs
-  let stsc := atom "stsc" (cat ([be32 0, be32 stscRuns.size] ++
-    stscRuns.toList.map fun (c, n) => cat [be32 c, be32 n, be32 1]))
+  let stsc := atom "stsc" (cat ([u32 0, u32 stscRuns.size] ++
+    stscRuns.toList.map fun (c, n) => cat [u32 c, u32 n, u32 1]))
   let stsz := atom "stsz" (if m.uniform then
-      cat [be32 0, be32 (m.samples.getD 0 ByteArray.empty).size, be32 m.samples.size]
-    else cat ([be32 0, be32 0, be32 m.samples.size] ++ m.samples.toList.map (be32 ·.size)))
-  let stco := if m.co64 then atom "co64" (cat ([be32 0, be32 offsets.size] ++ offsets.toList.map be64))
-    else atom "stco" (cat ([be32 0, be32 offsets.size] ++ offsets.toList.map be32))
+      cat [u32 0, u32 (m.samples.getD 0 ByteArray.empty).size, u32 m.samples.size]
+    else cat ([u32 0, u32 0, u32 m.samples.size] ++ m.samples.toList.map (u32 ·.size)))
+  let stco := if m.co64 then atom "co64" (cat ([u32 0, u32 offsets.size] ++ offsets.toList.map u64))
+    else atom "stco" (cat ([u32 0, u32 offsets.size] ++ offsets.toList.map u32))
   let stss := match m.keys with
-    | some ks => atom "stss" (cat ([be32 0, be32 ks.size] ++ ks.toList.map be32))
+    | some ks => atom "stss" (cat ([u32 0, u32 ks.size] ++ ks.toList.map u32))
     | none => ByteArray.empty
-  let ctts := if m.ctts then atom "ctts" (cat [be32 0, be32 1, be32 m.samples.size, be32 0])
+  let ctts := if m.ctts then atom "ctts" (cat [u32 0, u32 1, u32 m.samples.size, u32 0])
     else ByteArray.empty
   let stbl := atom "stbl" (cat [stco, stsz, stsc, ctts, stts, stss, stsd])
   let hdlr := fun (kind sub : String) =>
-    atom "hdlr" (cat [be32 0, kind.toUTF8, sub.toUTF8, zeros 12, ⟨#[0]⟩])
-  let dinf := atom "dinf" (atom "dref" (cat [be32 0, be32 1, atom "alis" (be32 1)]))
+    atom "hdlr" (cat [u32 0, kind.toUTF8, sub.toUTF8, zeros 12, ⟨#[0]⟩])
+  let dinf := atom "dinf" (atom "dref" (cat [u32 0, u32 1, atom "alis" (u32 1)]))
   let minf := atom "minf" (cat [stbl, dinf, hdlr "dhlr" "alis",
-    atom "vmhd" (cat [be32 1, zeros 8])])
+    atom "vmhd" (cat [u32 1, zeros 8])])
   let mdhd := if m.mdhd1 then
-      atom "mdhd" (cat [be32 0x01000000, be64 7, be64 7, be32 m.timescale, be64 total, be32 0])
-    else atom "mdhd" (cat [be32 0, be32 7, be32 7, be32 m.timescale, be32 total, be32 0])
+      atom "mdhd" (cat [u32 0x01000000, u64 7, u64 7, u32 m.timescale, u64 total, u32 0])
+    else atom "mdhd" (cat [u32 0, u32 7, u32 7, u32 m.timescale, u32 total, u32 0])
   let mdia := atom "mdia" (cat [hdlr "mhlr" "vide", minf, mdhd])
-  let matrix := cat [be32 0x10000, zeros 12, be32 0x10000, zeros 12, be32 0x40000000]
-  let tkhd := atom "tkhd" (cat [be32 0xF, be32 7, be32 7, be32 2, be32 0, be32 total, zeros 8,
-    zeros 8, matrix, be32 (m.w <<< 16), be32 (m.h <<< 16)])
+  let matrix := cat [u32 0x10000, zeros 12, u32 0x10000, zeros 12, u32 0x40000000]
+  let tkhd := atom "tkhd" (cat [u32 0xF, u32 7, u32 7, u32 2, u32 0, u32 total, zeros 8,
+    zeros 8, matrix, u32 (m.w <<< 16), u32 (m.h <<< 16)])
   let edts := if m.edits.isEmpty then ByteArray.empty else
-    atom "edts" (atom "elst" (cat ([be32 0, be32 m.edits.size] ++
-      m.edits.toList.map fun (d, t, r) => cat [be32 d, be32 t, be32 r])))
+    atom "edts" (atom "elst" (cat ([u32 0, u32 m.edits.size] ++
+      m.edits.toList.map fun (d, t, r) => cat [u32 d, u32 t, u32 r])))
   let sound := atom "trak" (atom "mdia" (hdlr "mhlr" "soun"))
-  let mvhd := atom "mvhd" (cat [be32 0, be32 7, be32 7, be32 m.timescale, be32 total,
-    be32 0x10000, be16 0x100, zeros 10, matrix, zeros 24, be32 3])
+  let mvhd := atom "mvhd" (cat [u32 0, u32 7, u32 7, u32 m.timescale, u32 total,
+    u32 0x10000, u16 0x100, zeros 10, matrix, zeros 24, u32 3])
   let moov := atom "moov" (cat [atom "udta" (zeros 4), sound,
     atom "trak" (cat [mdia, edts, tkhd]), mvhd])
   return cat [atom "free" ByteArray.empty, atom "wide" ByteArray.empty, atom "mdat" data, moov]
@@ -247,7 +247,7 @@ def HandMov.build (m : HandMov) : ByteArray := Id.run do
 /-! ### A walker of the atom tree -/
 
 /-- The 64-bit number at `i`. -/
-def getBe64 (b : ByteArray) (i : Nat) : Nat := (Png.getBe32 b i <<< 32) + Png.getBe32 b (i + 4)
+def u64At (b : ByteArray) (i : Nat) : Nat := (Png.getBe32 b i <<< 32) + Png.getBe32 b (i + 4)
 
 /-- The atoms that hold atoms. -/
 def containers : List String := ["moov", "trak", "mdia", "minf", "dinf", "stbl"]
@@ -265,7 +265,7 @@ def walk (b : ByteArray) (lo hi : Nat) (pre : String := "") :
       if pos == hi then break
       if pos + 8 > hi then return none
       let ty := Png.latin1String (b.extract (pos + 4) (pos + 8))
-      let (sz, hd) := if Png.getBe32 b pos == 1 then (getBe64 b (pos + 8), 16)
+      let (sz, hd) := if Png.getBe32 b pos == 1 then (u64At b (pos + 8), 16)
         else (Png.getBe32 b pos, 8)
       if sz < hd || pos + sz > hi then return none
       out := out.push (pre ++ ty, pos + hd, pos + sz)
