@@ -29,9 +29,14 @@ its result.
 ## Main results
 
 * `Boolean.diskDisk?_inter`, `Boolean.diskDisk?_union`, `Boolean.diskDisk?_diff`: when two circles
-  meet at two points, the outline of each operation is two arcs whose ends are those two points.
+  meet at two points, the outline that `diskDisk?` gives is two arcs whose ends are those two
+  points.
 * `Boolean.mem_clipPairs`: each vertex of a polygon clipped by a line is a vertex of the polygon,
   or the point where the line meets a side of the polygon.
+
+These statements are about the ends of the arcs and the vertices only. That a point is inside the
+outline exactly when it is inside the result of the operation is not proved: it is tested on
+examples.
 -/
 
 namespace PILean.Picture

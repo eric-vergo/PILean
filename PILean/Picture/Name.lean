@@ -16,8 +16,9 @@ A reference to an element of a picture is a string: `"P"`, `"q0"`, `"w.outline"`
 * A **reference** is an id, or the last segments of one: it is looked up in the scope of the
   element that refers, then in the scopes around it, the innermost first.
 
-The text of an id is injective on lists of valid segments (`joinBytes_inj`), so two elements
-with different lists of names never have one id.
+`joinBytes_inj` proves that the bytes of the segments joined with the separator are injective on
+lists of segments without a separator. It is a statement about `joinBytes`, a model of the ids:
+that `joinId` on strings has the bytes that `joinBytes` gives is tested, not proved.
 
 The kernel of Lean compares strings slowly, so the picture core turns each name into a `Key` (the
 bits of its UTF-8 bytes) once, and keeps what the names stand for in a `Trie`: a lookup takes a
@@ -33,8 +34,8 @@ and in the kernel.
 ## Main results
 
 * `Trie.find?_insert_self`, `Trie.find?_insert_of_ne`: the laws of the table.
-* `joinBytes_inj`, `sepFree_of_validSegment`: the text of an id is injective on lists of valid
-  segments.
+* `joinBytes_inj`, `sepFree_of_validSegment`: the joined bytes of segments without a separator
+  are injective; a valid name has no separator.
 -/
 
 namespace PILean.Picture

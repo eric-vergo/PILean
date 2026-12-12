@@ -26,6 +26,9 @@ of the numbers of the picture. A picture over {name}`Rat` is an exact picture. A
 list of elements. A builder makes an element, and a modifier changes an element. You write a
 modifier after `|>.`.
 
+This part of the library does not draw a picture yet. It gives the picture, its exact positions
+and its problems.
+
 The picture core ({PILeanManual.api}`PILean.Picture`) resolves a picture: it finds each name, applies each
 transformation and calculates each position. The result is a list of marks with exact positions.
 A theorem can state the picture, the marks and each position.
@@ -107,7 +110,8 @@ theorem pullback_C :
 ```
 
 An arrow between two nodes stops at the borders of the nodes. The renderer calculates the two
-border points. This is a convention of drawing, and the arrow stays an exact part.
+border points. This is a convention of drawing, and the arrow stays an exact part. A position
+that you calculate from such a border point is not exact.
 
 # Sizes on the Page
 %%%
@@ -255,8 +259,15 @@ Then {name}`PILean.Picture.inexact` lists the element with the reason
 tag := "pictures-problems"
 %%%
 
-The picture core does not guess. Each error in a picture is a value of the type
-{name}`PILean.Picture.Problem`.
+The picture core does not guess. An error that it finds in a picture is a value of the type
+{name}`PILean.Picture.Problem`. A modifier that does not apply to an element is such an error:
+no modifier is ignored.
+
+Modifiers apply in the sequence in which you write them. A modifier that moves or clips an
+element puts the element in a scope. A modifier of the element itself, for example
+{name}`PILean.Picture.Elem.named` or {name}`PILean.Picture.Elem.label`, then applies to the
+element in that scope. If you clip an element and then move it, the clip region moves with the
+element. If you move an element and then clip it, the clip region does not move.
 
 ```lean (name := pictureProblems)
 def problemsOf (es : List (Elem Rat)) : List String :=

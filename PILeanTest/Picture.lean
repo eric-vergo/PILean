@@ -332,6 +332,19 @@ def survivorChecks : Array (String × Bool) :=
     ("picture reason: an edge to a floating node, and an anchor of a floating node, are floating",
       reasonsOf [node "A" "a", node "B" "b" |>.pos (.polar p(0, 0) 3 (deg 30)), arrow "A" "B",
           coord "N" (anchor "B" .north)] == [[.turn], [.turn], [.turn]]),
+    ("picture names: the bytes of an id are the bytes of its segments joined with the separator",
+      nameBytes (joinId "w" "outline") == joinBytes [nameBytes "w", nameBytes "outline"] &&
+        nameBytes (joinId (joinId "été" "#3") "x") ==
+          joinBytes [nameBytes "été", nameBytes "#3", nameBytes "x"] &&
+        nameBytes (joinId "" "A") == joinBytes [nameBytes "A"] &&
+        nameBytes (labelId "w.A" 2) == joinBytes [nameBytes "w", nameBytes "A", nameBytes "#l2"]
+        && nameBytes (({} : Where).idOf "" 7) == nameBytes "#7"),
+    ("picture floating field: a mark of a right angle is not checked in floating point",
+      let A : Float × Float := (0.1, 0.7)
+      let B : Float × Float := (3.3, 1.9)
+      let C : Float × Float := (1.7, 4.1)
+      ({ elems := [rightAngle (.pt C) (.pt (foot C A B)) (.pt B)] } : Picture Float).problems
+        == []),
     ("picture limit: 256 scopes are resolved, 257 are not",
       (deepPicture 256).problems.isEmpty && (deepPicture 257).problems.length == 1),
     ("picture order: inside a layer, the drawing order is the order of the picture",

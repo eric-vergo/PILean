@@ -19,7 +19,8 @@ Ids:
 * `Picture.marks_ids`: the ids of the marks are `Picture.ids`, in order, for every measure. The
   ids are a function of the authored picture alone.
 * `Elem.idsRev_mapStyle`: a change of style does not change an id.
-* `Elem.idsRev_scope_singleton`: a named element keeps its id in a scope without a name.
+* `Where.idOf_named`, `Where.enter_id_of_unnamed`, `Elem.idsRev_scope_singleton`: the id of a
+  named element does not depend on the scopes without a name around it.
 
 Measures:
 
@@ -29,14 +30,14 @@ Measures:
   measure applied.
 * `Picture.center?_of_plan`: a position without an offset on the page in the plan is that
   position for every measure.
-* `Picture.exactly_iff`.
 
 Floating parts:
 
 * `Picture.inexact_eq_nil_iff`, `Picture.inexact_sound`: a picture with no floating part has, for
-  every measure, no mark with a location left to the renderer for a reason other than a
-  convention of drawing, no declared illustration and no transformation that the field does not
-  hold.
+  every measure: no mark that is a declared illustration or a raster, that has a transformation
+  or an arc that the field does not hold, that fits around a floating element, or that has a
+  location left to the renderer for a reason other than a convention of drawing; no clip path of
+  that kind; no named coordinate that is floating; and no floating part in a small picture.
 
 Coordinates and placement:
 
@@ -45,8 +46,11 @@ Coordinates and placement:
 * `Picture.plan_names_mono`: an element keeps what its name stands for, whatever comes after it.
 * `Picture.center?_coord_pt`, `Picture.center?_node_pt`: an element placed at a world point is
   there, for every measure.
-* `Picture.center?_rightOf`: a node placed `d` units to the right of a node is at that node's
-  center moved by `(d, 0)`.
+* `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`,
+  `center?_belowOf`: a node placed from the center of a node by a vector is at that center moved
+  by the vector, whatever its style and its labels. These statements are for a node outside every
+  scope; `beside` and `pos` with an anchor have no such statement (the kernel checks them for one
+  picture through the plan).
 
 Finding and changing:
 
@@ -56,13 +60,14 @@ Finding and changing:
 
 Drawing order:
 
-* `Picture.drawOrder_perm`, `Picture.drawOrder_sorted`: the drawing order is the marks, sorted by
-  layer.
+* `Picture.drawOrder_perm`, `Picture.drawOrder_sorted`, `Picture.drawOrder_stable`: the drawing
+  order is the marks, sorted by layer, and in the order of the picture inside a layer.
 
 Meeting points:
 
-* `Coord.eval_meet`: the intersection number `k` of two named paths is element `k` of
-  `Path.meets?`, whose order is fixed by the first path.
+* `Coord.eval_meet`: outside every named scope, the intersection number `k` of two named paths of
+  world points is element `k` of `Path.meets?`. The order of `Path.meets?` (along the first path,
+  each point once) is tested, not proved.
 -/
 
 namespace PILean.Picture
@@ -744,6 +749,21 @@ theorem center?_node_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K)
   center?_of_plan (center?_node pic n name _ text style labels parts he hv hn
     (Coord.eval_pt _ _ rfl p)) m
 
+/-- A node whose center is placed at the center of the node `of` moved by the vector `v`, outside
+every scope, has its center there, with the offset on the page of `of`: whatever its style, its
+labels and its parts. `rightOf`, `leftOf`, `aboveOf` and `belowOf` place a node so. -/
+theorem center?_moved (pic : Picture K) (n : Nat) (name of text : String) (v : K × K)
+    (style : StyleDelta) (labels : List Label) (parts : List (String × StyleDelta))
+    (he : pic.elems[n]? =
+      some (.leaf (.node name (.move (.anchor of) v) text .center style labels parts)))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String}
+    (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
+    pic.plan.center? name = some (.exact { q with world := vadd q.world v }) :=
+  center?_node pic n name _ text style labels parts he hv hn
+    (Coord.eval_move _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
+
 /-- A node placed `d` world units to the right of the node `of`, outside every scope, has its
 center at the center of `of` moved by `(d, 0)`, with the same offset on the page. -/
 theorem center?_rightOf (pic : Picture K) (n : Nat) (name of text : String) (d : K)
@@ -754,8 +774,43 @@ theorem center?_rightOf (pic : Picture K) (n : Nat) (name of text : String) (d :
     (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
     pic.plan.center? name =
       some (.exact { q with world := vadd q.world (d, Scalar.ofRat 0) }) :=
-  center?_node pic n name _ text {} [] [] he hv hn
-    (Coord.eval_move _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
+  center?_moved pic n name of text _ {} [] [] he hv hn ho
+
+/-- A node placed `d` world units to the left of the node `of`: its center is the center of `of`
+moved by `(-d, 0)`. -/
+theorem center?_leftOf (pic : Picture K) (n : Nat) (name of text : String) (d : K)
+    (he : pic.elems[n]? = some (node name text |>.leftOf of d))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String}
+    (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
+    pic.plan.center? name =
+      some (.exact { q with world := vadd q.world (-d, Scalar.ofRat 0) }) :=
+  center?_moved pic n name of text _ {} [] [] he hv hn ho
+
+/-- A node placed `d` world units above the node `of`: its center is the center of `of` moved by
+`(0, d)`. -/
+theorem center?_aboveOf (pic : Picture K) (n : Nat) (name of text : String) (d : K)
+    (he : pic.elems[n]? = some (node name text |>.aboveOf of d))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String}
+    (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
+    pic.plan.center? name =
+      some (.exact { q with world := vadd q.world (Scalar.ofRat 0, d) }) :=
+  center?_moved pic n name of text _ {} [] [] he hv hn ho
+
+/-- A node placed `d` world units below the node `of`: its center is the center of `of` moved by
+`(0, -d)`. -/
+theorem center?_belowOf (pic : Picture K) (n : Nat) (name of text : String) (d : K)
+    (he : pic.elems[n]? = some (node name text |>.belowOf of d))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String}
+    (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
+    pic.plan.center? name =
+      some (.exact { q with world := vadd q.world (Scalar.ofRat 0, -d) }) :=
+  center?_moved pic n name of text _ {} [] [] he hv hn ho
 
 end PILean.Picture
 
@@ -931,17 +986,28 @@ theorem Elem.idsRev_mapStyle (f : StyleDelta → StyleDelta) (w : Where) (i : Na
 /-- The empty text is not a name. -/
 theorem validSegment_empty : validSegment "" = false := by decide +kernel
 
-/-- A named element keeps its id when it is put in a scope without a name: its id is its name
+/-- The id of a named element is its name under the id of the nearest named scope: it does not
+depend on the number of the element or on the scopes without a name around it. -/
+theorem Where.idOf_named (w : Where) (name : String) (i : Nat) (hv : validSegment name = true) :
+    w.idOf name i = joinId w.id name := by
+  simp only [Where.idOf, hv, ite_true]
+
+/-- Inside a scope without a name, the nearest named scope is the one outside it. -/
+theorem Where.enter_id_of_unnamed (w : Where) (name : String) (i : Nat)
+    (hs : validSegment name = false) : (w.enter name i).id = w.id := by
+  simp [Where.enter, hs]
+
+/-- A named element keeps its id when it is put in any scope without a name: its id is its name
 under the names of the named scopes around it. -/
-theorem Elem.idsRev_scope_singleton (w : Where) (i : Nat) (l : Leaf K) (acc : List String)
-    (hv : validSegment l.name = true) (hd : w.depth ≠ 0) :
-    Elem.idsRev w i (.scope {} [.leaf l]) acc = Elem.idsRev w i (.leaf l) acc := by
+theorem Elem.idsRev_scope_singleton (w : Where) (i : Nat) (s : Scope K) (l : Leaf K)
+    (acc : List String) (hs : validSegment s.name = false) (hv : validSegment l.name = true)
+    (hd : w.depth ≠ 0) :
+    Elem.idsRev w i (.scope s [.leaf l]) acc = Elem.idsRev w i (.leaf l) acc := by
   cases hw : w.depth with
   | zero => exact absurd hw hd
   | succ d =>
-    simp only [Elem.idsRev, hw, Elem.idsListRev, Where.enter, Where.idOf, hv, validSegment_empty,
-      ite_true]
-    rfl
+    simp only [Elem.idsRev, hw, Elem.idsListRev, Where.idOf_named _ _ _ hv,
+      Where.enter_id_of_unnamed _ _ _ hs]
 
 end Change
 

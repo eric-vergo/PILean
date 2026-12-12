@@ -212,9 +212,8 @@ These rules apply to each row:
   each decision.
 
 A reference to a node or to a path is a string, for example `"P"`. The type of a path in the
-picture core is `Path`. The work gives the name `Outline` to the floating-point path of the
-canvas, which has the name `PILean.Path` now. In the column "PILean today", `Path` is the type
-of the canvas.
+picture core is `Path`. The floating-point path of the canvas has the name `PILean.Outline`. In the
+column "PILean today", `Path` is that type of the canvas.
 
 A figure has one of the standings `linked`, `partial`, `conditional` and `illustration`. A fifth
 standing is for a picture that mixes exact parts and floating-point parts. The name of the fifth

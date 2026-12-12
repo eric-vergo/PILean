@@ -1097,8 +1097,11 @@ def Ctx.labelMarks (ctx : Ctx K) (id : String) : Nat → List Label → List (PM
     ctx.labelMarks id (k + 1) ls (ctx.mark (labelId id k) (.label id l) {} :: acc)
 
 /-- True if the exact positions `a`, `v`, `b` (with no offset on the page) make a right angle at
-`v`; true also when one of them is not such a position, which the renderer then draws as given. -/
+`v`; true also when one of them is not such a position, which the renderer then draws as given,
+and in a floating field, where a computed foot is not exactly a foot: there the mark is not
+checked. -/
 def rightAngleOk (a v b : SLoc K) : Bool :=
+  Scalar.floating K ||
   match worldPoints [a, v, b] with
   | .ok [x, y, z] => isRightAngle x y z
   | _ => true
