@@ -24,25 +24,26 @@ and hostile sizes.
 
 Each line is one change to a function of `PILean/Picture/`, made in a copy of the library, with
 what then fails: the build (a theorem of the library or of `PILeanTest.PictureSamples` no longer
-holds) or a check of this module. Of the 124 changes, 123 are caught. The change marked
+holds) or a check of this module. For a change that a theorem of the library catches, the
+theorems that fail were removed from the copy and the checks were run again: `the build, and a
+check` says that a check fails then too. Of the 201 changes, 200 are caught. The change marked
 equivalent does not change a result: `meetsOnPiece` puts the points of a piece in order again.
 
 * circleCircle?: the right point first: a check
 * lineCircle?: the far point first: a check
 * Coord.run move: the vector is dropped: the build
-* Coord.run meet: every intersection is left to the renderer: the build
-* Where.idOf: a named element takes the positional scope: the build
+* Where.idOf: a named element takes the positional scope: the build, and a check
 * resolveSeg: a mirror image keeps the side of a bend: a check
 * Reason.conventional: a border cut is floating: the build
-* St.name: the last element of a name takes it: the build
+* St.name: the last element of a name takes it: the build, and a check
 * rightAngleOk: every mark is accepted: a check
-* MarkOf.inexact: the locations are not looked at: the build
-* Lin.insert: an atom met again is dropped: the build
+* MarkOf.inexact: the locations are not looked at: the build, and a check
+* Lin.insert: an atom met again is dropped: the build, and a check
 * Lin.add: the terms of the second form are dropped: the build
 * anchorOffset?: north is below: a check
 * ccwLt: the order about a center is reversed: the build
 * Piece.holds: an arc holds every point of its circle: a check
-* diskDisk?: the arcs of the lens are the far arcs: the build
+* diskDisk?: the arcs of the lens are the far arcs: the build, and a check
 * clipPairs: a vertex on the left is dropped: a check
 * StyleDelta.over: the base wins: the build
 * natSqrt: one too few digits: the build
@@ -59,26 +60,26 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * R04 QSqrt sqrt?: the root is not made nonnegative: a check
 * R05 Ctx.enter: scope maps composed in the wrong order: a check
 * R06 stepsAff: steps composed in the wrong order: a check
-* R07 lookupIn: the top is looked at before the scopes: a check
+* R07 lookupIn: the top is looked at before the scopes: the build, and a check
 * R08 Reason.conventional: mixed is a convention: a check
 * R09 rasterReason: a raster is not floating: a check
 * R10 boxOffset: the vertical offset uses the half width: a check
-* R11 Coord between: page offsets weighted the wrong way: a check
-* R12 leftOf: to the right: the build
-* R13 aboveOf: below: the build
+* R11 Coord between: page offsets weighted the wrong way: the build, and a check
+* R12 leftOf: to the right: the build, and a check
+* R13 aboveOf: below: the build, and a check
 * R14 Boolean.leftOf: orientation reversed: a check
 * R15 convexInter: a clockwise clip polygon is not turned: a check
-* R16 drawOrder: the order inside a layer is reversed: the build
+* R16 drawOrder: the order inside a layer is reversed: the build, and a check
 * R17 reportRev: a problem is reported each time: a check
 * R18 maxDepth is 255: a check
-* R19 Coord between: the ends are swapped: a check
+* R19 Coord between: the ends are swapped: the build, and a check
 * R20 resolveSeg: a mirror image keeps the sense of an arc: a check
 * R21 resolveSeg: a mirror image keeps the sweep of arcBy: a check
 * R22 Ctx.enter: two mirrors stay a mirror: a check
-* R23 Coord corner: the coordinates are swapped: a check
+* R23 Coord corner: the coordinates are swapped: the build, and a check
 * R24 foot: from the second point: the build
 * R25 circumcenter: a sign in the ordinate: a check
-* R26 lineMeet?: the parameter of the other line: a check
+* R26 lineMeet?: the parameter of the other line: the build, and a check
 * R27 tangentPoints?: the right point first: a check
 * R28 QSqrt 3 unit: a sixth of a turn is a twelfth: a check
 * R29 Aff.ofStep? reflect: a sign: a check
@@ -98,34 +99,46 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * R43 Coord border on a deferred node: reason dropped to border: a check
 * R44 Coord anchor on a deferred node: outline: a check
 * R45 piecesGo hv: the corner is vertical first: a check
-* R46 Elem.findAt: a scope's elements are not searched: the build
+* R46 Elem.findAt: a scope's elements are not searched: the build, and a check
 * R47 StyleDelta.expand: named styles are not put in place: the build
 * R48 St.name: a duplicate is not reported: a check
 * R49 clamp01 removed: a check
 * R50 Side.anchors: right uses the same anchor for both: the build
 * N01 lift1: a convention carries over to what is computed from it: a check
-* N02 GroupOf.inexact: the clip path is not looked at: the build
-* N03 ResolvedOf.inexact: the notes are not counted: the build
-* N04 segsWhy: an arc by a turn that the field lacks has no reason: a check
+* N02 GroupOf.inexact: the clip path is not looked at: the build, and a check
+* N03 ResolvedOf.inexact: the notes are not counted: the build, and a check
+* N04 segsWhy: an arc by a turn that the field lacks has no reason: the build, and a check
 * N05 fit: the reasons of what it fits are dropped: a check
 * N06 picsPlan: small pictures have no floating parts: a check
 * N07 node mark: the anchor is the center: a check
 * N08 piecesGo arcBy: a long arc keeps the current point: a check
 * N09 resolveSeg: a circle keeps its sense in a mirror image: a check
 * N10 convexInter: a clip polygon without an inside clips nothing: a check
-* N11 onElement: a wrapper is not passed through: the build
+* N11 onElement: a wrapper is not passed through: the build, and a check
 * N12 label on a scope is dropped: a check
 * N13 clipWith: a clip after a move joins the moved scope: a check
 * N14 nodeStyle on a path is applied: a check
-* N15 Elem.modifyAt: a leaf is not changed: the build
+* N15 Elem.modifyAt: a leaf is not changed: the build, and a check
 * N16 scope origin: a convention carries over: a check
-* T01 lookupIn: the scope is chosen by what comes before the reference: a check
+* Coord.run meet: every intersection is left to the renderer: the build
+* V01 Coord.run meet: the computed points of the other order are read: the build, and a check
+* V02 cacheMeets: nothing is kept: the build
+* V03 cacheMeets: the points are kept under the other order: the build
+* V04 meetResult: a root that the field lacks is told as a meet of curves: a check
+* V05 meetCoords: the place of a node is not looked at: the build, and a check
+* V06 meetPairs: a meet inside another coordinate is not seen: a check
+* Ctx.missing: a forward reference is an unknown name: a check
+* U01 foot?: a line through one point has a foot: a check
+* U02 reflectLine?: a line through one point has a mirror image: a check
+* U03 circumcenter?: three points on a line have a center: a check
+* U04 orthocenter?: three points on a line have an orthocenter: a check
+* T01 lookupIn: the scope is chosen by what comes before the reference: the build, and a check
 * T02 Ctx.missing: a positional id is a reference: a check
 * T03 styleProblems: an unknown tile is accepted: a check
 * T04 styleProblems: an unknown node shape is accepted: a check
 * T05 an unknown named anchor is an outline anchor: a check
 * T06 a style cycle of a scope is not reported: a check
-* T07 the box of a node does not see the style of every node: a check
+* T07 the box of a node does not see the style of every node: the build, and a check
 * T08 a path does not take the style of every path: a check
 * T09 an edge does not take the style of every edge: a check
 * T10 quadPoint: the last step at another parameter: a check
@@ -137,20 +150,86 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * T16 ResolvedOf.meets?: the order of the second path: a check
 * T17 a name does not reach a leaf that is marked misused: a check
 * T18 noStroke does nothing: a check
-* T19 the stroke opacity of the element is lost: the build
+* T19 the stroke opacity of the element is lost: the build, and a check
 * T20 Coord nudge moves in the world: the build
 * T21 cubicPoint: the first curve twice: a check
-* Ctx.missing: a forward reference is an unknown name: a check
-* U01 foot?: a line through one point has a foot: a check
-* U02 reflectLine?: a line through one point has a mirror image: a check
-* U03 circumcenter?: three points on a line have a center: a check
-* U04 orthocenter?: three points on a line have an orthocenter: a check
-* V01 Coord.run meet: the computed points of the other order are read: the build
-* V02 cacheMeets: nothing is kept: a check
-* V03 cacheMeets: the points are kept under the other order: a check
-* V04 meetResult: a root that the field lacks is told as a meet of curves: a check
-* V05 meetCoords: the place of a node is not looked at: a check
-* V06 meetPairs: a meet inside another coordinate is not seen: a check
+* W01 a node at a point that the renderer gives is derived: a check
+* W02 a scope placed at a conventional location is exact: a check
+* W03 the clip of a scope does not see a floating frame: a check
+* W04 a floating named coordinate has no note: the build, and a check
+* W05 fit around a conventional location is not derived: a check
+* W06 fit of a floating fit is exact: a check
+* W07 an arc that starts at a renderer point has no reason: the build, and a check
+* W08 an arc toward a point at another radius needs no root: the build, and a check
+* W09 outIn: one turn that the field lacks has no reason: the build, and a check
+* W10 pathWhy: the second operand of an operation is not looked at: a check
+* W11 the anchor of a floating fit is a convention: a check
+* W12 small pictures: problems are dropped: a check
+* W13 lookupIn: a later element of the scope lets the outer name through: the build, and a check
+* W14 scopeMisused records nothing: a check
+* W15 clipWith: a second clip replaces the first: a check
+* W16 circle piece order ignores its sense: a check
+* W17 along on a mirrored circle goes counterclockwise: a check
+* W18 rightAngle is checked in a floating field: a check
+* W19 a group with a floating clip is not listed: the build, and a check
+* W20 the arc of a clip path is not looked at: a check
+* X01 Ctx.named: a named end does not move with its element: a check
+* X02 Ctx.named: the offset on the page of a placed element is lost: a check
+* X03 Ctx.named: a border cut of a moved element is no problem: a check
+* X04 Ctx.named: a named end under a turn that the field lacks is no problem: a check
+* X05 Ctx.enter: a scope of the author moves the names: a check
+* X06 Ctx.enter: the map of the scope around is not taken out: a check
+* X07 Ctx.enter: a wrapper is taken as a scope of the author by the wrapper inside: a check
+* X08 Aff.inv?: a sign of the inverse: a check
+* X09 Aff.inv?: the constant of the inverse: a check
+* X10 segStep hv: a corner from a cut has no reason: a check
+* X11 segStep hv: only the start is looked at: a check
+* X12 segStep hv: only the end is looked at: a check
+* X13 segStep quad: a control point at a cut has no reason: a check
+* X14 segStep cubic: the first control point is not looked at: a check
+* X15 segStep cubic: the second control point is not looked at: a check
+* X16 segStep cubic: every curve is a bent edge: a check
+* X17 segStep cubic: no curve is a bent edge: the build
+* X18 segStep circle: the center is not looked at: a check
+* X19 segStep circle: the point is not looked at: a check
+* X20 segStep ellipse: the center is not looked at: a check
+* X21 segStep ellipse: the first radius is not looked at: a check
+* X22 segStep ellipse: the second radius is not looked at: a check
+* X23 segStep arcBy: a center that the renderer gives has no reason: the build, and a check
+* X24 segStep arc: a start that the renderer gives has no reason: the build, and a check
+* X25 segStep arc: the center is not looked at: the build, and a check
+* X26 segStep arc: the point toward is not looked at: the build, and a check
+* X27 centerWhy: a center with an offset on the page has no reason: the build, and a check
+* X28 usedWhy: a point that the renderer gives has no reason: a check
+* X29 segStep outIn: a curve from a lost point has no reason: a check
+* X30 alongWhy: a label on a floating segment has no reason: a check
+* X31 alongWhy: no edge is attached to a node: the build
+* X32 alongWhy: a label on an attached edge that is floating has no reason: a check
+* X33 alongWhy: every fraction of a bent segment is exact: a check
+* X34 alongWhy: the field is not asked for the point: a check
+* X35 addLeaf path: the markings are not looked at: a check
+* X36 addLeaf path: the labels are not looked at: a check
+* X37 labelMarks: the reasons of a label are dropped: a check
+* X38 movedProblems: never a problem: a check
+* X39 hasName: a point by a direction from a name has no name: a check
+* X40 pathProblems: the outline of a named element in a moved element is no problem: a check
+* X41 addLeaf fit: a fitted box in a moved element is no problem: a check
+* X42 addLeaf misused: a modifier given twice is told twice: the build, and a check
+* X43 baselineProblems: an unknown baseline is no problem: a check
+* X44 baselineProblems: a baseline that is a path is no problem: a check
+* X45 Coord.run anchor: a named anchor of a deferred node is not checked: a check
+* X46 convexInter: a subject without an inside is clipped: a check
+* X47 Ctx.enter: a wrapper without a transformation stops the move: a check
+* X48 Ctx.enter: a turn that the field lacks leaves the names in place: a check
+* X49 SLoc.cur: a cut is a lost point: the build
+* X50 attached: only the start is looked at: a check
+* X51 attached: only the end is looked at: a check
+* X52 Ctx.enter: the page offset of the scope around is not taken out: a check
+* X53 Ctx.enter: the page offset follows wrappers: a check
+* X54 plan: the baseline is not looked at: a check
+* X55 ctrlWhy: a nudged control point outside an edge has no reason: a check
+* X56 movedProblems: a location with a problem already told is told again: a check
+* X57 Ctx.named: a named end with a problem already told is told again: a check
 -/
 
 namespace PILeanTest.PictureChecks
@@ -710,6 +789,9 @@ def ruleChecks : Array (String × Bool) :=
           |>.placedAt (.anchor "A" .north)]) "X" == some (.exact ⟨(2, 1), 0⟩) &&
         centerOf (ab ++ cs ++ [scope [node "X" "x" |>.pos "b" |>.clip sq |>.shift (0, 1)]
           |>.placedAt (.anchor "A" .north)]) "X" == some (.exact ⟨(2, 1), 0⟩) &&
+        centerOf (ab ++ cs ++ [node "X" "x" |>.pos "b" |>.shift (0, 1) |>.clip sq
+            |>.placedAt (.anchor "A" .north)]) "X" ==
+          centerOf (ab ++ cs ++ [node "X" "x" |>.pos (.shift (.anchor "A" .north) (2, 1))]) "X" &&
         centerOf (ab ++ [node "X" "x" |>.rightOf "B" |>.shift (0, 1)]) "X" ==
           some (.exact ⟨(5, 1), 0⟩) &&
         centerOf (cs ++ [node "X" "x" |>.pos "b" |>.placedAt at(1, 1)]) "X" ==
@@ -733,6 +815,10 @@ def ruleChecks : Array (String × Bool) :=
           shapesOf (cs ++ [segment at(0, 5) at(2, 5)])),
     ("transform: an end that the renderer gives cannot be moved: a problem, told once",
       problemsOf (ab ++ [arrow "A" "B" |>.shift (0, 5)]) == [.misused "#2.#0" moved] &&
+        reasonsOf (ab ++ [arrow "A" "B" |>.shift (0, 5)]) == [[.unresolved]] &&
+        reasonsOf (cs ++ [segment "a" "b" |>.rotate (deg 30)]) == [[.turn, .unresolved]] &&
+        problemsOf [coord "c" "nowhere", segment "c" at(1, 1) |>.shift (0, 5)] ==
+          [.unknownName "c" "nowhere"] &&
         problemsOf (ab ++ [segment (.anchor "A" (.angle (1 / 8))) at(1, 1) |>.scale 2]) ==
           [.misused "#2.#0" moved] &&
         problemsOf (ab ++ [coord "F" far, segment "F" at(1, 1) |>.shift (0, 5)]) ==
@@ -764,7 +850,12 @@ def ruleChecks : Array (String × Bool) :=
     ("floating: the clip of a scope whose transformation the field does not hold",
       floatingIds [scope [segment at(0, 0) at(1, 1)] |>.clip sq |>.rotate (deg 31)] ==
         ["#0.#0", "#0"] &&
-        floatingIds [scope [segment at(0, 0) at(1, 1)] |>.clip sq |>.rotate (1 / 4)] == []),
+        floatingIds [scope [segment at(0, 0) at(1, 1)] |>.clip sq |>.rotate (1 / 4)] == [] &&
+        floatingIds [circle at(0, 0) at(1, 0) |>.named "c",
+          scope [segment at(0, 0) at(1, 1)] |>.clip (.ofName "c") |>.rotate (deg 31)] ==
+          ["#1.#0", "#1"] &&
+        floatingIds [circle at(0, 0) at(1, 0) |>.named "c",
+          scope [segment at(0, 0) at(1, 1)] |>.clip (.ofName "c") |>.rotate (1 / 4)] == []),
     ("floating: an arc of a clip path, a curve with one unknown direction, a second operand",
       reasonsOf [segment at(0, 0) at(1, 1) |>.clip (Path.start at(1, 0)
           |>.arcBy at(0, 0) (deg 30) |>.lineTo at(0, 0) |>.close)] == [[.turn]] &&
@@ -801,6 +892,12 @@ def ruleChecks : Array (String × Bool) :=
         problemsOf [draw sq |>.pos at(0, 0) |>.pin "p"] ==
           [.misused "#0" "a position", .misused "#0" "a pin"] &&
         problemsOf [scope [] |>.pos at(0, 0) |>.pos at(1, 1)] == [.misused "#0" "a position"]),
+    ("page: the sum of two linear forms adds the coefficients of an atom that both have",
+      Lin.atom 3 + Lin.atom 3 == ⟨0, [(3, 2)]⟩ &&
+        Lin.atom 3 + Lin.atom 1 == ⟨0, [(1, 1), (3, 1)]⟩ &&
+        Lin.atom 3 + Lin.smul (-1) (Lin.atom 3) == ⟨0, []⟩ &&
+        Lin.atom 2 + (⟨5, [(1, 1), (2, 1), (4, 1)]⟩ : Lin) == ⟨5, [(1, 1), (2, 2), (4, 1)]⟩ &&
+        (Lin.atom 2 + Lin.atom 2 + Lin.atom 7).eval (fun a => (a : Rat)) == 11),
     ("boolean: a polygon without an inside has the empty intersection with every polygon",
       let big : List QPoint := [(0, 0), (4, 0), (4, 4), (0, 4)]
       Boolean.convexInter [((0, 0) : QPoint), (1, 1)] big == [] &&
