@@ -1,0 +1,277 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import VersoManual
+import PILean
+import PILeanVersoManual
+import PILeanManual.Meta
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+open PILeanVerso.Manual
+
+#doc (Manual) "Pictures" =>
+%%%
+tag := "pictures"
+%%%
+
+```lean -show
+namespace PictureGuide
+open PILean PILean.Picture
+```
+
+A picture is a value of the type {name}`PILean.Picture`. The type has one parameter: the field
+of the numbers of the picture. A picture over {name}`Rat` is an exact picture. A picture is a
+list of elements. A builder makes an element, and a modifier changes an element. You write a
+modifier after `|>.`.
+
+The picture core ({PILeanManual.api}`PILean.Picture`) resolves a picture: it finds each name, applies each
+transformation and calculates each position. The result is a list of marks with exact positions.
+A theorem can state the picture, the marks and each position.
+
+# Points and Constructions
+%%%
+tag := "pictures-points"
+%%%
+
+A world point is a pair of numbers of the field. Give a name to a point with `let`. The functions
+{name}`PILean.Picture.circumcenter` and {name}`PILean.Picture.foot` calculate in the field, so
+their results are exact points.
+
+```lean
+def triangle : Picture Rat where
+  title := "A triangle, its circumcircle and an altitude"
+  elems :=
+    let A : QPoint := (0, 0)
+    let B : QPoint := (6, 0)
+    let C : QPoint := (4, 5)
+    let O := circumcenter A B C
+    let F := foot C A B
+    [ circle O A |>.faint,
+      polygon [A, B, C],
+      segment C F |>.dashed,
+      rightAngle C F B,
+      dot A |>.label "$A$" .belowLeft,
+      dot B |>.label "$B$" .belowRight,
+      dot C |>.label "$C$" .above,
+      dot F |>.label "$F$" .below,
+      dot O |>.label "$O$" .right |>.faint ]
+```
+
+The element {name}`PILean.Picture.rightAngle` is a mark of a right angle. The picture has a
+problem if the angle is not a right angle. {name}`PILean.Picture.problems` gives the problems of
+a picture, and {name}`PILean.Picture.inexact` gives the parts that are not exact.
+
+```lean (name := triangleChecks)
+#eval triangle.problems.length
+#eval triangle.inexact.length
+#eval circumcenter ((0, 0) : QPoint) (6, 0) (4, 5)
+```
+
+```PILeanManual.leanResult triangleChecks
+```
+
+# Names
+%%%
+tag := "pictures-names"
+%%%
+
+A reference to an element is a string, the name of the element. A name is not empty, has no `.`
+in it, and does not start with `#`. A reference must come after the element that it names.
+
+```lean
+def pullback : Picture Rat where
+  title := "A pullback square"
+  elems :=
+    [ node "P" "$A \\times_C B$",
+      node "A" "$A$" |>.rightOf "P" 2,
+      node "B" "$B$" |>.belowOf "P",
+      node "C" "$C$" |>.belowOf "A",
+      arrow "P" "A" |>.label "$p_1$",
+      arrow "P" "B" |>.label "$p_2$" |>.mirror,
+      arrow "A" "C" |>.label "$f$",
+      arrow "B" "C" |>.label "$g$" |>.mirror,
+      cornerMark "P" "C" ]
+```
+
+The modifier {name}`PILean.Picture.Elem.rightOf` puts the center of a node at a distance in
+world units from the center of a different node. Thus the centers are on a grid, and their
+positions do not change when the size of a label changes. The next theorem states the position
+of the node `C` for each measure of the labels. The kernel of Lean does the calculation.
+
+```lean
+theorem pullback_C :
+    ∀ m, (pullback.resolve m).center? "C" = some (.exact { world := (2, -1) }) :=
+  Picture.center?_of_plan (by decide +kernel)
+```
+
+An arrow between two nodes stops at the borders of the nodes. The renderer calculates the two
+border points. This is a convention of drawing, and the arrow stays an exact part.
+
+# Sizes on the Page
+%%%
+tag := "pictures-page"
+%%%
+
+A length on the page is a number of points. It does not change with the scale of the picture. A
+position has two parts: a world point, and an offset on the page.
+
+```lean
+def automaton : Picture Rat where
+  title := "An automaton with two states"
+  elems :=
+    [ state "q0" "$q_0$" |>.initial,
+      state "q1" "$q_1$" |>.accepting |>.beside "q0" .right 48,
+      arrow "q0" "q1" |>.bend |>.label "$a$",
+      arrow "q1" "q0" |>.bend |>.label "$b$",
+      loop "q0" |>.label "$b$",
+      loop "q1" .right |>.label "$a$",
+      fit "frame" ["q0", "q1"] (sep := 14) |>.dashed |>.onLayer .background ]
+```
+
+The modifier {name}`PILean.Picture.Elem.beside` puts a node 48 points from the border of a
+different node. The offset of the second state is 48 points and the half widths of the two
+states. {name}`PILean.Picture.plan` keeps this offset as a sum, because the widths come from the
+measure of the text.
+
+# Paths, Clips and Patterns
+%%%
+tag := "pictures-paths"
+%%%
+
+A path is a list of segments: lines, Bézier curves, conics, arcs and circles. Where a coordinate
+is necessary and the point has no name, write `p(x, y)`. A small picture that you use again is a
+Lean function that gives an element.
+
+```lean
+def axes (x y : Rat) : Elem Rat :=
+  scope
+    [ arrow p(-1 / 2, 0) p(x, 0) |>.label "$x$" .below (pos := 1),
+      arrow p(0, -1 / 2) p(0, y) |>.label "$y$" .left (pos := 1) ]
+
+def parabola : Picture Rat where
+  title := "The area under a parabola"
+  elems :=
+    let O : QPoint := (0, 0)
+    let a : QPoint := (2, 0)
+    let P : QPoint := (2, 4)
+    let arc := Path.start O |>.quadTo p(1, 0) P
+    [ rect O P |>.hatch (deg 45) 6 |>.width 0 |>.clip (arc |>.lineTo a |>.close),
+      axes 3 (9 / 2),
+      segment a P |>.dashed,
+      draw arc |>.accent 0 |>.thick |>.label "$y = x^2$" .left (pos := 3 / 4),
+      brace O a |>.mirror |>.label "$2$" ]
+```
+
+The arc of the parabola is one quadratic curve, so it is exact. An angle is a fraction of a turn.
+{name}`PILean.Picture.deg` changes degrees into a fraction of a turn.
+
+# Scopes and Styles
+%%%
+tag := "pictures-scopes"
+%%%
+
+A scope is a group of elements with a transformation, a style and a name. The id of an element in
+a named scope is the name of the scope, a `.`, and the name of the element. A rotation by a
+quarter turn is exact over the rational numbers.
+
+```lean
+def petal : Elem Rat :=
+  scope
+    [ draw (Path.start p(0, 0) |>.quadTo p(1, 1) p(3, 0) |>.quadTo p(1, -1) p(0, 0)
+        |>.close) |>.use "petal" |>.named "outline",
+      segment p(0, 0) p(3, 0) |>.use "vein" ]
+
+def rosette : Picture Rat where
+  title := "Four copies of a petal"
+  styles :=
+    [ ("petal", { stroke := some (.accent 0), fill := some (.flat (.accent 0)) }),
+      ("vein", { stroke := some .faint, dash := some (.dashed) }) ]
+  elems :=
+    [ petal |>.named "e",
+      petal |>.rotate (deg 90) |>.named "n",
+      petal |>.rotate (deg 180) |>.named "w"
+        |>.restyle "petal" { stroke := some (.accent 1), fill := some (.flat (.accent 1)) },
+      petal |>.rotate (deg 270) |>.named "s",
+      circle p(0, 0) p(3, 0) |>.faint |>.dashed |>.onLayer .background ]
+```
+
+```lean (name := rosetteIds)
+#eval rosette.ids
+```
+
+```PILeanManual.leanResult rosetteIds
+```
+
+A rotation by a turn that the field does not have is not exact. For example, an eighth of a turn
+is not exact over the rational numbers. It is exact over the field {name}`PILean.Exact.QSqrt` of
+the square root of 2.
+
+# Intersections and Regions
+%%%
+tag := "pictures-meets"
+%%%
+
+The coordinate {name}`PILean.Picture.Coord.meet` is an intersection of two named paths. The
+picture core calculates the intersection in the field if the two paths are lines, circles and
+arcs of circles. The operators `∩`, `∪` and `\` make a region from two paths.
+
+```lean
+def lens : Picture Rat where
+  title := "The lens of two disks"
+  elems :=
+    let A : QPoint := (0, 0)
+    let B : QPoint := (6, 0)
+    let a := Path.disk A 5
+    let b := Path.disk B 5
+    [ fill (a ∩ b) |>.named "lens",
+      draw a |>.named "a",
+      draw b |>.named "b",
+      coord "X" (.meet "a" "b"),
+      segment A "X" |>.dashed,
+      segment B "X" |>.dashed,
+      dot A |>.label "$A$" .below,
+      dot B |>.label "$B$" .below,
+      dot "X" |>.label "$X$" .above ]
+```
+
+The two circles have the intersections `(3, 4)` and `(3, -4)`. The order of the intersections is
+the order along the first path, so `X` is the point `(3, 4)`.
+
+```lean
+theorem lens_X : ∀ m, (lens.resolve m).center? "X" = some (.exact { world := (3, 4) }) :=
+  Picture.center?_of_plan (by decide +kernel)
+
+theorem lens_exact : lens.inexact = [] := by decide +kernel
+```
+
+If an intersection needs a square root that the field does not have, the position is not exact.
+Then {name}`PILean.Picture.inexact` lists the element with the reason
+{name}`PILean.Picture.Reason.root`.
+
+# Problems
+%%%
+tag := "pictures-problems"
+%%%
+
+The picture core does not guess. Each error in a picture is a value of the type
+{name}`PILean.Picture.Problem`.
+
+```lean (name := pictureProblems)
+def problemsOf (es : List (Elem Rat)) : List String :=
+  (({ elems := es } : Picture Rat).problems).map (·.text)
+
+#eval problemsOf [node "A" "$A$", arrow "A" "B"]
+#eval problemsOf [arrow "A" "B", node "A" "$A$", node "B" "$B$"]
+#eval problemsOf [node "A" "$A$", node "A" "$B$"]
+#eval problemsOf [dot p(0, 0) |>.bend]
+#eval problemsOf [rightAngle p(4, 0) p(0, 0) p(4, 3)]
+```
+
+```PILeanManual.leanResult pictureProblems
+```
+
+```lean -show
+end PictureGuide
+```
