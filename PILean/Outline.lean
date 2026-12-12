@@ -14,8 +14,8 @@ closed. An outline is a value. To draw it (to fill or stroke it) is the work of 
 
 ## Main definitions
 
-* `OutlineCmd`, `Outline`: the commands and the path. `Outline.moveTo`, `lineTo`, `quadTo`,
-  `cubicTo` and `close` build one. `Outline.rect`, `Outline.roundedRect`, `Outline.polyline` and
+* `OutlineCmd`, `Outline`: the commands and the path (`PathCmd` and `Path` are deprecated names
+  of them). `Outline.moveTo`, `lineTo`, `quadTo`, `cubicTo` and `close` build one. `Outline.rect`, `Outline.roundedRect`, `Outline.polyline` and
   `Outline.ellipse` give common shapes.
 * `Outline.arc`, `Outline.arcTo`: a circular arc between two angles as cubic Béziers. Each Bézier
   spans at most a quarter turn, within `arcError` of the circle (at most 0.0273 % of the radius).
@@ -65,6 +65,16 @@ structure Outline where
   /-- The commands. -/
   cmds : Array OutlineCmd := #[]
   deriving BEq, Inhabited, Repr
+
+/-- Another name of `OutlineCmd`. A package that is built with PILean uses this name. It is
+deprecated: use `OutlineCmd`. -/
+@[deprecated OutlineCmd (since := "2026-12-12")]
+abbrev PathCmd := OutlineCmd
+
+/-- Another name of `Outline`. A package that is built with PILean uses this name. It is
+deprecated: use `Outline`. The path of a picture is `PILean.Picture.Path`. -/
+@[deprecated Outline (since := "2026-12-12")]
+abbrev Path := Outline
 
 /-- A polyline from flattening: its points and whether it is closed. -/
 structure Polyline where
