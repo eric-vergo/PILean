@@ -74,7 +74,7 @@ def detailBackground : Image :=
   let white : Rgba := ⟨255, 255, 255, 255⟩
   let hair : Line := { ink := ⟨120, 130, 150, 255⟩, width := 1 }
   let seg := fun (a b : Point) (l : Line) =>
-    Shape.path ((Path.empty.moveTo a).lineTo b) none (some l)
+    Shape.path ((Outline.empty.moveTo a).lineTo b) none (some l)
   let grid := (Array.range 31).map (fun k => seg ⟨60 * k.toFloat + 60.5, 0⟩
       ⟨60 * k.toFloat + 60.5, 1080⟩ hair) ++
     (Array.range 17).map fun k =>
