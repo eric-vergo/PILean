@@ -48,6 +48,7 @@ import PILeanTest.Compositor
 import PILeanTest.Readme
 import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
+import PILeanTest.PictureSketch
 
 /-!
 # The test driver
@@ -61,7 +62,7 @@ import PILeanTest.AuditRelay
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
-`PILeanTest.Compositor`), the
+`PILeanTest.Compositor`, `PILeanTest.PictureSketch`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -225,7 +226,7 @@ def main (args : List String) : IO UInt32 := do
     (← AuditRelay.grantChecks) ++ (← AuditRelay.identityChecks) ++
     PdfChecks.checks ++
     Explorers.checks ++
-    ComplexDiagrams.checks ++ standingChecks ++
+    ComplexDiagrams.checks ++ standingChecks ++ PictureSketch.checks ++
     (← PdfChecks.goldenChecks (args == ["--update"])) ++ Compositor.checks ++
     (← Compositor.goldenChecks (args == ["--update"]))
   for (name, ok) in checks do
