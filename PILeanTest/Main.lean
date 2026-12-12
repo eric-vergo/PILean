@@ -158,6 +158,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--h264-out", dir, "player"] => H264Data.writeOracleFiles dir true; return 0
   | ["--video-memory", "raw", out] => VideoSamples.memoryRun true out; return 0
   | ["--video-memory", "animation", out] => VideoSamples.memoryRun false out; return 0
+  | ["--video-memory", "mp4", out] => VideoSamples.memoryMp4 out; return 0
   | ["--video-raw", file, out] =>
     let bytes ← IO.FS.readBinFile file
     let info ← match PILean.Video.readMovInfo bytes with

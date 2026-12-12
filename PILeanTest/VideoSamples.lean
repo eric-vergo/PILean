@@ -8,8 +8,9 @@ import PILeanTest.Examples
 /-!
 # Video sample files and encoding times
 
-`writeSamples` writes the QuickTime sample files for a test by hand in players, with a
-`README.txt` that lists them and has the table to fill in. `bench` prints the time and the size of
+`writeSamples` writes the sample files for a test by hand in players (the QuickTime exact
+archives and the MP4 player copy of each clip), with a `README.txt` that lists them and has the
+table to fill in. `bench` prints the time and the size of
 a frame for the two codecs at 1280 × 720 and 1920 × 1080.
 
 The clips:
@@ -167,6 +168,24 @@ def writeClip (dir : System.FilePath) (raw : Option System.FilePath) (name : Str
         height := h, frames := n, fps, bytes := bytes.size, encodeMs := ms }
   return out
 
+/-- Writes the player copy of one clip as `dir/name-player.mp4` (lossless H.264, Y′CbCr 4:4:4),
+one frame at a time. -/
+def writePlayerCopy (dir : System.FilePath) (name : String) (w h n fps : Nat)
+    (frame : Nat → Image) : IO Entry := do
+  let mut wr ← IO.ofExcept ((Mp4Writer.new w h).mapError (IO.userError s!"{·}"))
+  let mut ms := 0
+  for i in [0:n] do
+    let im ← IO.lazyPure fun _ => frame i
+    let t0 ← IO.monoMsNow
+    wr ← IO.ofExcept ((wr.push im (1, fps)).mapError (IO.userError s!"{·}"))
+    ms := ms + ((← IO.monoMsNow) - t0)
+  let bytes ← IO.ofExcept (wr.finish.mapError (IO.userError s!"{·}"))
+  let file := s!"{name}-player.mp4"
+  IO.FS.writeBinFile (dir / file) bytes
+  IO.println s!"{file}: {bytes.size} bytes, {n} frames, encoded in {ms} ms"
+  return { file, codec := "H.264 lossless, Y'CbCr 4:4:4 (BT.709, full range)", width := w
+           height := h, frames := n, fps, bytes := bytes.size, encodeMs := ms }
+
 /-- The players of the test by hand. -/
 def players : List String :=
   ["QuickTime Player", "Quick Look", "Safari", "Keynote", "VLC", "PowerPoint", "Chrome", "Firefox"]
@@ -174,17 +193,23 @@ def players : List String :=
 /-- The text of `README.txt`. -/
 def readme (entries : Array Entry) : String := Id.run do
   let mut t := "PILean video samples\n====================\n\n\
-    QuickTime movie files (.mov) written by PILean's own writer, in Lean, with no other tool.\n\
-    Every frame is stored without loss. The sample types: Apple's Animation codec (run-length\n\
-    codes, 'rle '), one PNG file for each frame ('png '), and pixels with no compression\n\
-    ('raw ', always 32 bits; large files, so only the flat clip has it).\n\
-    The pixels are sRGB. The files with 32 bits have straight alpha; in\n\
-    flat-640x360-30fps-raw.mov every alpha value is 255.\n\n\
+    Video files written by PILean's own writers, in Lean, with no other tool. Each clip comes\n\
+    as an exact archive (QuickTime .mov) and as a player copy (.mp4).\n\n\
+    Exact archive: every frame is stored without loss. The sample types: Apple's Animation\n\
+    codec (run-length codes, 'rle '), one PNG file for each frame ('png '), and pixels with no\n\
+    compression ('raw ', always 32 bits; large files, so only the flat clip has it). The pixels\n\
+    are sRGB. The files with 32 bits have straight alpha; in flat-640x360-30fps-raw.mov every\n\
+    alpha value is 255.\n\n\
+    Player copy (*-player.mp4): H.264 coded without loss (High 4:4:4 Predictive) of the frames\n\
+    converted to Y'CbCr of ITU-R BT.709, full range. The conversion is the only loss: each\n\
+    colour component is within 1 level of 255 after the inverse conversion.\n\n\
     Measured before this test: the video decoder of macOS 26 (AVFoundation) reads the\n\
     container of every file here, but it has no decoder for the Animation codec or for PNG\n\
     samples. Expect QuickTime Player, Quick Look, Safari and Keynote to refuse those files.\n\
-    It decodes the two 'raw ' files and returns every pixel exactly. ffmpeg decodes every\n\
-    file here to the exact frames, so players built on it (VLC) should show them all.\n\n\
+    It decodes the two 'raw ' files and returns every pixel exactly, and it decodes the player\n\
+    copies with each colour component within 2 levels of 255. ffmpeg decodes every file here:\n\
+    the .mov files to the exact frames, the .mp4 files to the exact Y'CbCr samples, so players\n\
+    built on it (VLC) should show them all.\n\n\
     Files\n-----\n\n"
   for e in entries do
     t := t ++ s!"{e.file}\n    codec: {e.codec}; size: {e.width} x {e.height}; frames: {e.frames}; \
@@ -220,14 +245,19 @@ def writeSamples (dir : System.FilePath) (raw : Option System.FilePath := none) 
     #[("animation", .animation, false), ("png", .png, false)]
   let mut es ← writeClip dir raw "flat-640x360-30fps" 640 360 60 30 (flatFrame false 640 360)
     (both.push ("raw", .raw, false))
+  es := es.push (← writePlayerCopy dir "flat-640x360-30fps" 640 360 60 30 (flatFrame false 640 360))
   es := es ++ (← writeClip dir raw "flat-640x360-30fps-argb" 640 360 60 30
     (flatFrame true 640 360) #[("animation", .animation, true), ("raw", .raw, true)])
   es := es ++ (← writeClip dir raw "wave-1280x720-30fps" 1280 720 wave720.frameCount 30
     wave720.image both)
+  es := es.push (← writePlayerCopy dir "wave-1280x720-30fps" 1280 720 wave720.frameCount 30
+    wave720.image)
   let bg ← IO.lazyPure fun _ => detailBackground
   let label ← IO.lazyPure fun _ => detailLabel
   es := es ++ (← writeClip dir raw "detail-1920x1080-60fps" 1920 1080 180 60
     (detailFrame bg label) both)
+  es := es.push (← writePlayerCopy dir "detail-1920x1080-60fps" 1920 1080 180 60
+    (detailFrame bg label))
   IO.FS.writeFile (dir / "README.txt") (readme es)
 
 /-- Prints the time and the size of a frame for both codecs at 1280 × 720 and 1920 × 1080: a
@@ -266,5 +296,14 @@ def memoryRun (raw : Bool) (out : System.FilePath) : IO Unit := do
   let bytes ← IO.ofExcept (wr.finish.mapError (IO.userError s!"{·}"))
   IO.FS.writeBinFile out bytes
   IO.println s!"{bytes.size} bytes"
+
+/-- Writes the player copy of the detail clip (180 frames of 1920 × 1080) to `out`, and prints the
+size of the file. Run under `/usr/bin/time -l`, it shows the peak memory of the MP4 writer. -/
+def memoryMp4 (out : System.FilePath) : IO Unit := do
+  let bg ← IO.lazyPure fun _ => detailBackground
+  let label ← IO.lazyPure fun _ => detailLabel
+  let e ← writePlayerCopy (out.parent.getD ".") (out.fileStem.getD "detail") 1920 1080 180 60
+    (detailFrame bg label)
+  IO.println s!"{e.bytes} bytes"
 
 end PILeanTest.VideoSamples

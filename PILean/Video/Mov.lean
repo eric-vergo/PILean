@@ -24,6 +24,9 @@ frame (`Video.Codec.png`), or the pixels with no compression (`Video.Codec.raw`)
   `PILean.Video.Animation`).
 * `Video.timeScale`: the number of ticks in a second that makes each delay a whole number of
   ticks.
+* `Video.sampleTable`, `Video.movieHeader`, `Video.trackHeader`, `Video.mediaHeader`,
+  `Video.checkedTicks`, `Video.assemble`: the parts of a file that the MP4 writer
+  (`PILean.Video.Mp4`) shares.
 
 ## The file
 
