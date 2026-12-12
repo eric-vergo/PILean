@@ -121,4 +121,25 @@ def writeOracleFiles (dir : System.FilePath) (player : Bool := false) : IO Unit 
         {if o.range == .full then "full" else "limited"}\n"
   IO.FS.writeFile (dir / "list.txt") list
 
+/-- Prints the time to encode each frame of a clip with the settings `o`, and the size of the
+file. -/
+def timeClip (name : String) (s : FrameSeq) (o : Video.Mp4Options := {}) : IO Unit := do
+  let mut w ← IO.ofExcept ((Video.Mp4Writer.new s.width s.height o).mapError (IO.userError s!"{·}"))
+  let mut line := s!"{name}:"
+  let mut total := 0
+  for (im, d) in s.frames.zip s.delays do
+    let before := w.bytes
+    let t0 ← IO.monoMsNow
+    w ← IO.ofExcept ((w.push im d).mapError (IO.userError s!"{·}"))
+    let dt := (← IO.monoMsNow) - t0
+    total := total + dt
+    line := line ++ s!" {dt}ms/{w.bytes - before}B"
+  IO.println s!"{line}\n  total {total} ms, {w.bytes} bytes"
+
+/-- Times the encoder on flat, gradient and noise frames at 1280 × 720. -/
+def bench : IO Unit := do
+  timeClip "flat 1280x720" (clip 1280 720 4 (flatFrame 1280 720 8))
+  timeClip "gradient 1280x720" (clip 1280 720 2 (gradientFrame 1280 720))
+  timeClip "noise 1280x720" (noiseClip 1280 720 2)
+
 end PILeanTest.H264Data

@@ -302,31 +302,46 @@ def avail4 (mbw mbx mby blk : Nat) : Avail4 :=
     else y0 > 0
   { left := x0 > 0, top := y0 > 0, topRight, corner := x0 > 0 && y0 > 0 }
 
-/-- The residual of plane `c` of the 4 × 4 block at `(x0, y0)` under `Intra_4x4` mode `mode`
-(8.3.1.2), line by line (16 values). Vertical and horizontal prediction predict each sample
-from the sample above it or to its left (8.5.15). The mode must have its neighbours. -/
-def i4Residual (p : Picture) (c x0 y0 mode : Nat) (a : Avail4) : Array Int := Id.run do
-  let s := fun (x y : Nat) => (p.at c (x0 + x) (y0 + y) : Int)
-  -- The neighbours: t i for i = -1 (the corner) to 7, l j for j = 0 to 3.
-  let t := fun (i : Int) =>
-    if i < 0 then (p.at c (x0 - 1) (y0 - 1) : Int)
-    else if i < 4 || a.topRight then (p.at c (x0 + i.toNat) (y0 - 1) : Int)
-    else (p.at c (x0 + 3) (y0 - 1) : Int)
-  let l := fun (j : Int) =>
-    if j < 0 then (p.at c (x0 - 1) (y0 - 1) : Int) else (p.at c (x0 - 1) (y0 + j.toNat) : Int)
+/-- The neighbours of the 4 × 4 block of plane `c` at `(x0, y0)` (8.3.1.2): index 0 is the
+corner above to the left, 1 to 8 the line above (columns 4 to 7 repeat column 3 when they are
+missing), 9 to 12 the column to the left; 0 where missing. -/
+def i4Neighbours (p : Picture) (c x0 y0 : Nat) (a : Avail4) : Array Int := Id.run do
+  let mut nb : Array Int := Array.replicate 13 0
+  if a.corner then nb := nb.set! 0 (p.at c (x0 - 1) (y0 - 1))
+  if a.top then
+    for i in [0:8] do
+      nb := nb.set! (1 + i) (p.at c (x0 + (if i < 4 || a.topRight then i else 3)) (y0 - 1))
+  if a.left then
+    for j in [0:4] do nb := nb.set! (9 + j) (p.at c (x0 - 1) (y0 + j))
+  return nb
+
+/-- The 16 samples of the 4 × 4 block of plane `c` at `(x0, y0)`, line by line. -/
+def i4Source (p : Picture) (c x0 y0 : Nat) : Array Int := Id.run do
+  let mut r : Array Int := Array.emptyWithCapacity 16
+  for y in [0:4] do
+    for x in [0:4] do r := r.push (p.at c (x0 + x) (y0 + y))
+  return r
+
+/-- The residual of a 4 × 4 block with the samples `src` and the neighbours `nb`
+(`i4Neighbours`) under `Intra_4x4` mode `mode` (8.3.1.2), line by line (16 values). Vertical
+and horizontal prediction predict each sample from the sample above it or to its left (8.5.15).
+The mode must have its neighbours. -/
+def i4ResidualOf (src nb : Array Int) (mode : Nat) (a : Avail4) : Array Int := Id.run do
+  let t := fun (i : Int) => nb[(i + 1).toNat]!
+  let l := fun (j : Int) => if j < 0 then nb[0]! else nb[9 + j.toNat]!
+  let dc : Int :=
+    if mode == 2 then
+      dcOf (if a.top then some (nb[1]! + nb[2]! + nb[3]! + nb[4]!).toNat else none)
+        (if a.left then some (nb[9]! + nb[10]! + nb[11]! + nb[12]!).toNat else none) 4
+    else 0
   let mut r : Array Int := Array.emptyWithCapacity 16
   for y in [0:4] do
     for x in [0:4] do
       let (xi, yi) : Int × Int := (x, y)
       let pr : Int := match mode with
-        | 0 => if y == 0 then t xi else s x (y - 1)
-        | 1 => if x == 0 then l yi else s (x - 1) y
-        | 2 =>
-          let top := if a.top then some (p.at c x0 (y0 - 1) + p.at c (x0 + 1) (y0 - 1) +
-            p.at c (x0 + 2) (y0 - 1) + p.at c (x0 + 3) (y0 - 1)) else none
-          let left := if a.left then some (p.at c (x0 - 1) y0 + p.at c (x0 - 1) (y0 + 1) +
-            p.at c (x0 - 1) (y0 + 2) + p.at c (x0 - 1) (y0 + 3)) else none
-          dcOf top left 4
+        | 0 => if y == 0 then t xi else src[4 * (y - 1) + x]!
+        | 1 => if x == 0 then l yi else src[4 * y + x - 1]!
+        | 2 => dc
         | 3 =>
           if x == 3 && y == 3 then (t 6 + 3 * t 7 + 2) / 4
           else (t (xi + yi) + 2 * t (xi + yi + 1) + t (xi + yi + 2) + 2) / 4
@@ -359,8 +374,13 @@ def i4Residual (p : Picture) (c x0 y0 mode : Nat) (a : Avail4) : Array Int := Id
           else if z == 5 then (l 2 + 3 * l 3 + 2) / 4
           else if z % 2 == 0 then (l ys + l (ys + 1) + 1) / 2
           else (l ys + 2 * l (ys + 1) + l (ys + 2) + 2) / 4
-      r := r.push (s x y - pr)
+      r := r.push (src[4 * y + x]! - pr)
   return r
+
+/-- The residual of plane `c` of the 4 × 4 block at `(x0, y0)` under `Intra_4x4` mode `mode`,
+line by line (16 values): `i4ResidualOf` of its samples and neighbours. -/
+def i4Residual (p : Picture) (c x0 y0 mode : Nat) (a : Avail4) : Array Int :=
+  i4ResidualOf (i4Source p c x0 y0) (i4Neighbours p c x0 y0 a) mode a
 
 /-! ### CAVLC -/
 
@@ -676,13 +696,14 @@ def chooseIntra4 (g : Grids) (p : Picture) (mbw mbx mby : Nat) (allowed : List N
     let y0 := 16 * mby + blockY[blk]!
     let av := avail4 mbw mbx mby blk
     let pm := predMode g chosen mbx mby blk
+    let srcs := (List.range 3).map fun c => (i4Source p c x0 y0, i4Neighbours p c x0 y0 av)
     let mut best := 2
     let mut bestCost := 0
     let mut first := true
     for m in allowed do
       if i4Available m av then
-        let cost := (if m == pm then 1 else 4) + costOfAll (i4Residual p 0 x0 y0 m av) +
-          costOfAll (i4Residual p 1 x0 y0 m av) + costOfAll (i4Residual p 2 x0 y0 m av)
+        let cost := srcs.foldl (fun s (src, nb) => s + costOfAll (i4ResidualOf src nb m av))
+          (if m == pm then 1 else 4)
         if first || cost < bestCost then
           best := m
           bestCost := cost

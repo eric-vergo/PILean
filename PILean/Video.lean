@@ -12,6 +12,8 @@ import PILean.Video.H264.Tables
 import PILean.Video.H264.Color
 import PILean.Video.H264.Encode
 import PILean.Video.Mp4
+import PILean.Video.H264.Read
+import PILean.Video.Mp4Read
 import PILean.Video.Animation
 
 /-!
