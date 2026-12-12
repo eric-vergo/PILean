@@ -94,7 +94,8 @@ def lengthGo : List (Seg (K × K)) → K × K → K × K → PathLength K → Op
     (dist? o s).bind fun r => lengthGo ss s s { acc with arcs := acc.arcs ++ [(r, 1)] }
   | .arcBy o sweep :: ss, cur, start, acc =>
     (dist? o cur).bind fun r => (rotate? sweep o cur).bind fun e =>
-      lengthGo ss e start { acc with arcs := acc.arcs ++ [(r, if sweep < 0 then -sweep else sweep)] }
+      let turn := if sweep < 0 then -sweep else sweep
+      lengthGo ss e start { acc with arcs := acc.arcs ++ [(r, turn)] }
   | _ :: _, _, _, _ => none
 
 /-- The length of each subpath of a path of world points, when it is exact: `none` when a subpath

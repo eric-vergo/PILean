@@ -30,7 +30,8 @@ a Lean function that gives an element. A repetition is `List.map`.
   `dashed`, `dotted`, `dash`, `width`, `thick`, `thin`, `double`, `halo`, `rounded`, `cap`, `join`,
   `opacity`, `fillOpacity`, `shadow`, `tips`, `shorten`, `trim`, `decorate`, `onLayer`, `evenOdd`.
 * Nodes: `Elem.shape`, `pos`, `rightOf`, `leftOf`, `aboveOf`, `belowOf`, `beside`, `label`, `pin`,
-  `initial`, `accepting`, `innerSep`, `minSize`, `textWidth`, `part`.
+  `initial`, `accepting`, `innerSep`, `outerSep`, `minSize`, `textSize`, `textInk`, `textWidth`,
+  `transformShape`, `part`.
 * Paths: `Elem.label`, `mirror`, `bend`.
 * Scopes: `Elem.named`, `xform`, `shift`, `rotate`, `scale`, `scaleXY`, `reflect`, `matrix`,
   `placedAt`, `restyle`, `clip`, `clipOut`, `groupOpacity`, `illustration`.
@@ -281,6 +282,18 @@ def shape (e : Elem K) (s : NodeShape) : Elem K := e.style { shape := some s }
 
 /-- The node with `sep` points of room between its text and its outline. -/
 def innerSep (e : Elem K) (sep : Rat) : Elem K := e.style { innerSep := some sep }
+
+/-- The node with `sep` points of room between its outline and what is attached to it. -/
+def outerSep (e : Elem K) (sep : Rat) : Elem K := e.style { outerSep := some sep }
+
+/-- The element with text of the size `size` points. -/
+def textSize (e : Elem K) (size : Rat) : Elem K := e.style { textSize := some size }
+
+/-- The element with text in the ink `i`. -/
+def textInk (e : Elem K) (i : Ink) : Elem K := e.style { textInk := some i }
+
+/-- The node scaled and turned with its scope. -/
+def transformShape (e : Elem K) : Elem K := e.style { transformShape := some true }
 
 /-- The node with the least width `w` and the least height `h`. -/
 def minSize (e : Elem K) (w h : Rat) : Elem K := e.style { minSize := some (w, h) }

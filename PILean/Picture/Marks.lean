@@ -28,6 +28,7 @@ the plan, defined by structural recursion, so the kernel evaluates `pic.inexact 
 * `ResolvedOf.entry?`, `center?`, `pathOf?`, `textOf?`, `mark?`; `Plan.anchor?`,
   `Resolved.anchor?`, `Resolved.box?`.
 * `MarkOf.inexact`, `Picture.inexact`, `Picture.Exactly`.
+* `Picture.viewTransform?`: the exact map to the page of a picture with a view.
 * `Picture.find?`, `Picture.modify`, `Picture.replace`.
 
 ## Implementation notes
@@ -268,9 +269,21 @@ def inexact [Scalar K] (pic : Picture K) : List (String × List Reason) :=
     | [] => none
     | rs => some (mk.id, dedup rs [])
 
+/-- The map from world coordinates to the page (in points, `y` down, the origin at the top left
+of the view), when the picture gives its view: it is exact in the field. The scale is the unit of
+the picture, or the width of the page over the width of the view. `none` when the picture has no
+view: the fit to the elements needs their boxes on the page, and it is the renderer's. -/
+def viewTransform? [Scalar K] (pic : Picture K) : Option (Aff K) :=
+  pic.view.map fun (lo, hi) =>
+    let s : K := match pic.unit with
+      | some u => Scalar.ofRat u
+      | none => Scalar.ofRat pic.width / (hi.1 - lo.1)
+    ⟨s, zero, zero, -s, -(s * lo.1), s * hi.2⟩
+
 /-- The property that the marks of the picture are `ms m` for every measure `m`: a statement of
 everything that the picture draws, glyphs excepted. -/
-def Exactly [Scalar K] (pic : Picture K) (ms : Measure → List (Mark K)) : Prop := ∀ m, pic.marks m = ms m
+def Exactly [Scalar K] (pic : Picture K) (ms : Measure → List (Mark K)) : Prop :=
+  ∀ m, pic.marks m = ms m
 
 /-- The first element with the id `id`: a leaf or a scope, by its name under the names of its
 scopes, or by its number. -/

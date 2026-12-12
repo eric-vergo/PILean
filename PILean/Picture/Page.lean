@@ -87,18 +87,22 @@ def evalTerms (env : Nat → Rat) : List (Nat × Rat) → Rat
 /-- The value of the form for the assignment `env` of the atoms. -/
 def eval (env : Nat → Rat) (x : Lin) : Rat := x.const + evalTerms env x.terms
 
+/-- The value of the form zero is zero. -/
 @[simp] theorem eval_zero (env : Nat → Rat) : eval env 0 = 0 := by
   show (0 : Rat) + 0 = 0
   grind
 
+/-- The value of a constant is the constant. -/
 @[simp] theorem eval_ofRat (env : Nat → Rat) (q : Rat) : eval env (ofRat q) = q := by
   show q + 0 = q
   grind
 
+/-- The value of an atom is what the assignment gives it. -/
 @[simp] theorem eval_atom (env : Nat → Rat) (a : Nat) : eval env (atom a) = env a := by
   show (0 : Rat) + (1 * env a + 0) = env a
   grind
 
+/-- The value of terms with a multiple of an atom added is the sum of the values. -/
 theorem evalTerms_insert (env : Nat → Rat) (a : Nat) (q : Rat) :
     ∀ ts, evalTerms env (insert a q ts) = q * env a + evalTerms env ts
   | [] => by
@@ -120,6 +124,7 @@ theorem evalTerms_insert (env : Nat → Rat) (a : Nat) (q : Rat) :
         · simp only [evalTerms]; grind
       · simp only [evalTerms, evalTerms_insert env a q ts]; grind
 
+/-- The value of the terms of a sum is the sum of the values of the terms. -/
 theorem evalTerms_foldr (env : Nat → Rat) (xs : List (Nat × Rat)) :
     ∀ ys : List (Nat × Rat), evalTerms env (ys.foldr (fun t acc => insert t.1 t.2 acc) xs) =
       evalTerms env xs + evalTerms env ys
@@ -133,6 +138,7 @@ theorem evalTerms_foldr (env : Nat → Rat) (xs : List (Nat × Rat)) :
   show eval env (add x y) = _
   simp only [eval, add, evalTerms_foldr]; grind
 
+/-- The value of terms times a rational is the product. -/
 theorem evalTerms_map (env : Nat → Rat) (k : Rat) :
     ∀ ts : List (Nat × Rat), evalTerms env (ts.map fun t => (t.1, k * t.2)) = k * evalTerms env ts
   | [] => by simp only [List.map, evalTerms]; grind
@@ -192,18 +198,22 @@ def isZero (p : Page) : Bool := p.x.isZero && p.y.isZero
 /-- The offset in points for the assignment `env` of the atoms. -/
 def eval (env : Nat → Rat) (p : Page) : Rat × Rat := (p.x.eval env, p.y.eval env)
 
+/-- The offset zero is zero points. -/
 @[simp] theorem eval_zero (env : Nat → Rat) : eval env 0 = (0, 0) := by
   show (Lin.eval env 0, Lin.eval env 0) = _
   simp
 
+/-- The offset of a constant number of points is that number. -/
 @[simp] theorem eval_ofPts (env : Nat → Rat) (d : Rat × Rat) : eval env (ofPts d) = d := by
   simp [eval, ofPts]
 
+/-- The points of a sum of offsets are the sums of the points. -/
 @[simp] theorem eval_add (env : Nat → Rat) (p q : Page) :
     eval env (p + q) = ((eval env p).1 + (eval env q).1, (eval env p).2 + (eval env q).2) := by
   show eval env (add p q) = _
   simp [eval, add]
 
+/-- The points of a difference of offsets are the differences of the points. -/
 @[simp] theorem eval_sub (env : Nat → Rat) (p q : Page) :
     eval env (p - q) = ((eval env p).1 - (eval env q).1, (eval env p).2 - (eval env q).2) := by
   show eval env (sub p q) = _

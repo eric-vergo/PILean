@@ -108,6 +108,7 @@ import PILean.Picture.Basic
 import PILean.Picture.Boolean
 import PILean.Picture.Build
 import PILean.Picture.Faithful
+import PILean.Picture.Floating
 import PILean.Picture.Geometry
 import PILean.Picture.Length
 import PILean.Picture.Marks

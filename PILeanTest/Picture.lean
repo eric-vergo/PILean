@@ -4,7 +4,6 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture
 import PILean.Picture.Faithful
-import PILean.Picture.Boolean
 import PILeanTest.PictureSamples
 
 /-!
@@ -247,7 +246,8 @@ def checks : Array (String × Bool) :=
       ((rosette.drawOrder stub).map (·.id)).head? == some "#4" &&
         (rosette.drawOrder stub).length == (rosette.marks stub).length),
     ("picture: an anchor of a node is its center moved on the page by its box",
-      (pullback.resolve stub).anchor? "C" .north == some { world := (2, -1), page := (0, 15 / 2) } &&
+      (pullback.resolve stub).anchor? "C" .north ==
+          some { world := (2, -1), page := (0, 15 / 2) } &&
         (pullback.resolve stub).anchor? "C" .north ==
           (pullback.plan.anchor? "C" .north).map (SPos.apply (pullback.plan.env stub))),
     ("picture: the box of a node is its measured box, and of a polygon the box of its vertices",
@@ -262,6 +262,11 @@ def checks : Array (String × Bool) :=
       let w : Rat := 15
       let h : Rat := 15 / 2
       b.halfWidth == b.halfHeight && b.halfWidth * b.halfWidth ≥ w * w + h * h),
+    ("picture: the map to the page of a picture with a view is exact",
+      (({ elems := [], view := some ((0, 0), (4, 3)) } : Picture Rat).viewTransform?.map
+          fun t => (t.apply (0, 3), t.apply (4, 0), t.apply (2, 1))) ==
+        some ((0, 0), (360, 270), (180, 180)) &&
+        ({ elems := [] } : Picture Rat).viewTransform?.isNone),
     ("picture: pictures are compared by value",
       decide (pullback = pullback) && decide (pullback ≠ automaton)),
     ("picture: an element is found and changed by its id, and a change of style keeps the ids",
@@ -321,6 +326,8 @@ def checks : Array (String × Bool) :=
           some [⟨0, [(5, 1)]⟩, ⟨2, []⟩] &&
         (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (3, 4), .line (3, 0)]).pointAt? (2 / 3) ==
           some (3, 3) &&
+        (Path.segs [.move ((0 : Rat), (0 : Rat)), .line (3, 4), .line (3, 0), .close]).pointAt?
+          (7 / 12) == some (3, 2) &&
         (Path.segs [.circle ((0 : Rat), (0 : Rat)) (5, 0)]).pointAt? (1 / 4) == some (0, 5) &&
         (Path.segs [.circle ((0 : Rat), (0 : Rat)) (5, 0)]).pointAt? (1 / 8) == none),
     ("picture scalar: square roots and directions of the fields",
@@ -350,6 +357,29 @@ def checks : Array (String × Bool) :=
       Boolean.convexInter [((0, 0) : QPoint), (4, 0), (4, 4), (0, 4)]
           [(2, 2), (6, 2), (6, 6), (2, 6)] == [(2, 2), (4, 2), (4, 4), (2, 4)] &&
         Boolean.convexInter [((0, 0) : QPoint), (4, 0), (0, 4)] [(5, 5), (6, 5), (6, 6)] == []),
+    ("picture: the modifiers of styles, nodes, paths and scopes apply without a problem",
+      let all : List (Elem Rat) :=
+        [ node "A" "A" |>.shape (.rounded 2) |>.innerSep 4 |>.outerSep 1 |>.minSize 20 10
+            |>.textSize 9 |>.textInk .faint |>.textWidth 60 .center |>.transformShape
+            |>.part "x" { stroke := some (.accent 2) } |>.pin "note" .below |>.shadow,
+          node "B" "B" |>.shape (.diamond 2) |>.aboveOf "A" |>.leftOf "A" 3,
+          polygon [p, q, r] |>.tint |>.pattern (.bricks) |>.shade (.ball .ink) |>.evenOdd
+            |>.rounded 2 |>.cap .round |>.join .miter (some 4) |>.opacity (1 / 2)
+            |>.fillOpacity (1 / 4) |>.double |>.halo |>.dotted |>.dash (.dashDot .loose)
+            |>.width 2 |>.thin |>.stroke (.mix .ink .page (1 / 3)),
+          segment p q |>.tips { tail := [{ kind := .bar }], head := [{ kind := .stealth },
+              { kind := .stealth, reversed := true, half := .left }] }
+            |>.shorten 2 3 |>.trim 0 (1 / 2)
+            |>.decorate { kind := .markings [(1 / 2, .tip {})], pre := 2 },
+          edge "A" "B" |>.label "e" .right (sloped := true),
+          grid (0, 0) (2, 2) (2, 2) |>.faint,
+          ellipse p q p(0, 2) |>.shift (1, 1) |>.scale 2 |>.reflect (0, 0) (1, 1)
+            |>.matrix 1 0 1 1 |>.clipOut (Path.rect p r) |>.groupOpacity (1 / 2)
+            |>.named "g",
+          angleMark q p r 2,
+          disk (1, 1) 2 |>.onLayer .foreground ]
+      problemsOf all == [] &&
+        (({ elems := all } : Picture Rat).plan.groups.map (·.clipInverse)) == [true]),
     ("picture property: random pictures resolve without a problem, with distinct ids",
       (List.range 60).all randomOk),
     ("picture hostile: a picture of 100,000 elements is resolved",
@@ -364,10 +394,12 @@ def checks : Array (String × Bool) :=
         (pic.find? "#0").isSome && (pic.modify "#0" (·.dashed)).elems.length == 1)]
 
 /-- The checks that take a time: a picture of 100,000 elements is resolved in less than twenty
-seconds. -/
+seconds. The size is read at run time, so that the compiler does not resolve the picture before
+the clock starts. -/
 def ioChecks : IO (Array (String × Bool)) := do
+  let extra := if (← IO.getEnv "PILEAN_PICTURE_EXTRA").isSome then 1 else 0
   let t0 ← IO.monoMsNow
-  let pic := longPicture (50000 + t0 % 1)
+  let pic := longPicture (50000 + extra)
   let n := (pic.marks stub).length + pic.problems.length + pic.inexact.length
   let t1 ← if n == 100000 then IO.monoMsNow else pure (t0 + 1000000)
   IO.println s!"picture: 100,000 elements resolved in {t1 - t0} ms"

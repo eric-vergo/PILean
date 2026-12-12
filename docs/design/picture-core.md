@@ -1,0 +1,610 @@
+# The picture core: design
+
+This note gives the design of PILean's general picture type as it is built in
+`PILean/Picture/`. It covers the exact half of the core: the authored picture, the resolution of
+names, the exact marks, the exact geometry, and the statements that are proved of every picture.
+The drawing of a picture (the conversion to the floating-point canvas, text, tips, decorations,
+patterns and the file writers) is not in these modules.
+
+| Module | Contents |
+|---|---|
+| `PILean.Picture.Scalar` | `Turn`, `deg`, the class `Scalar` with its instances for `Rat`, `QSqrt d` and `Float`, vectors |
+| `PILean.Picture.Geometry` | constructions on points in any field: feet, meets, reflections, turns, centers, circles |
+| `PILean.Picture.Name` | the grammar of names, keys, the table of names (`Trie`) |
+| `PILean.Picture.Style` | inks, paints, patterns, shadings, dashes, tips, decorations, node shapes, layers, `StyleDelta` |
+| `PILean.Picture.Basic` | `Anchor`, `Coord`, `Seg`, `Path`, `Xform`, `Leaf`, `Scope`, `Elem`, `Picture` |
+| `PILean.Picture.Build` | the builders and the modifiers |
+| `PILean.Picture.Page` | offsets on the page as linear forms (`Lin`, `Page`) |
+| `PILean.Picture.Meet` | exact meeting points of paths, in a stated order |
+| `PILean.Picture.Length` | exact lengths and points at a fraction of a length |
+| `PILean.Picture.Resolve` | `Measure`, `Pos`, `Loc`, `Mark`, `Problem`, `Picture.plan`, `Picture.resolve` |
+| `PILean.Picture.Marks` | `Picture.marks`, the read-backs, `Picture.inexact`, `Picture.find?`, `Picture.modify` |
+| `PILean.Picture.Boolean` | the exact outlines of Boolean operations, for disks and convex polygons |
+| `PILean.Picture.Faithful` | the statements proved of every picture |
+
+`import PILean.Picture` gives all of them. The six sample pictures are in
+`PILeanTest/PictureSamples.lean`, each with a theorem that states what it is.
+
+## 1. The three levels
+
+| Level | Type | What it is | Who speaks about it |
+|---|---|---|---|
+| Authored picture | `Picture K` | A value. It has no function inside, so pictures are compared with `=`, and a theorem can write one out. | A theorem (`fig = value`) |
+| Exact marks | `Plan K` from `Picture.plan`; `List (Mark K)` from `Picture.marks pic m` | The picture resolved and flattened: names looked up, styles inherited, scopes composed, node boxes measured. | A theorem, for one measure or for all |
+| Drawing | floating point | Fit to the page, colors, glyph outlines, tips, decorations, patterns, writers. | Tests only |
+
+## 2. Numbers, angles and coordinates
+
+### The parameter is the field of numbers
+
+`Picture K` is a picture over the numbers `K`. A world point is a pair `K × K`. World coordinates
+have `y` up. `Picture Rat` is an exact picture; `Picture Float` is a floating picture.
+
+```lean
+class Scalar (K : Type) extends Add K, Sub K, Mul K, Div K, Neg K where
+  ofRat : Rat → K
+  isZero : K → Bool
+  pos : K → Bool                                  -- greater than zero
+  sqrt? : K → Option K := fun _ => none          -- the square roots that the field holds
+  unit? : Turn → Option (K × K) := fun _ => none -- the directions that the field holds
+  floating : Bool := false
+```
+
+`sqrt?` and `unit?` are the capabilities. A construction that needs a root or a direction that
+the field does not hold is not refused and not approximated in silence: its location is left to
+the renderer, with the reason, and `Picture.inexact` lists it (section 12).
+
+| Field | Square roots | Directions |
+|---|---|---|
+| `Rat` | of squares of rationals (`ratSqrt?`) | the quarter turns |
+| `QSqrt d` (`d` not a square) | those that the field holds, found by the norm and checked by squaring | the quarter turns; the eighth turns for `d = 2`; the twelfth turns for `d = 3` |
+| `Float` | every number that is not negative | every turn, by a power series (additions and multiplications only) |
+
+An exact real field that holds the fifth turns is not built. Nothing prevents it: such a field is
+a type with a `Scalar` instance.
+
+No function of the core calls the mathematics library of the platform. The integer square root
+(`natSqrt`) is a structural recursion on the bits, so the kernel evaluates it.
+
+A picture over an exact field also needs `DecidableEq K`, for `decide`.
+
+### Angles
+
+An angle is a `Turn`: a rational fraction of a full turn, counterclockwise. `deg d` is the turn of
+`d` degrees: `deg 90 = 1 / 4`, `deg 22.5 = 1 / 16`. An angle that is not a rational fraction of a
+turn cannot be written in an exact picture. A rotation by a turn that the field does not hold
+makes the part floating (reason `turn`).
+
+### Lengths on the page
+
+A length on the page (a line width, a gap between a label and its point, the size of a node from
+its text, an arrow tip) is a `Rat` in points, with `y` up. It does not change with the scale of
+the picture.
+
+### Coordinates
+
+```lean
+inductive Coord (K : Type)
+  | pt (p : K × K)                              -- a point of the scope
+  | anchor (node : String) (a : Anchor := .center)
+  | border (node : String) (toward : Coord K)   -- where the ray from the center leaves the border
+  | move (c : Coord K) (v : K × K)              -- by a vector of the scope
+  | shift (c : Coord K) (d : Rat × Rat)         -- by points on the page
+  | between (a b : Coord K) (t : Rat)           -- the point t of the way
+  | corner (a b : Coord K)                      -- abscissa of a, ordinate of b
+  | polar (c : Coord K) (r : K) (t : Turn)      -- by a length in a direction
+  | foot (p a b : Coord K)                      -- the foot of the perpendicular
+  | lineMeet (a b c d : Coord K)                -- where two lines meet
+  | meet (p q : String) (k : Nat := 0)          -- intersection k of two named paths
+  | along (path : String) (t : Rat)             -- at a fraction of a path's length
+```
+
+A point `K × K` and a name coerce to a coordinate, so `segment A B` and `arrow "P" "A"` need no
+constructor. A point with a meaning is a Lean `let` with its type: `let A : QPoint := (0, 0)`.
+
+Where a coordinate is expected and the point has no name, the form is `p(x, y)`:
+`segment p(0, 0) p(1, 1 / 2)`. It is a notation of the namespace `PILean.Picture` for
+`Coord.pt (x, y)`. The numerals are numbers of the field of the picture, so `1 / 2` is one half.
+Three other forms were tried and not taken:
+
+| Form | Result |
+|---|---|
+| a plain pair `(0, 0)` with the coercion | Lean reads the numerals as natural numbers before it knows the field, and then refuses the pair |
+| a coercion from pairs of natural numbers | accepted, but `(1, 1 / 2)` is then the point `(1, 0)`: a wrong picture without an error |
+| the anonymous constructor `⟨0, 0⟩` | refused: `Coord` has more than one constructor |
+| a function `pt 0 0` | works, and is not shorter than `.pt (0, 0)` |
+
+A wrong number of arguments in `p( )` is a syntax error at the place, and a floating number in a
+`Picture Rat` is a type error that names `Float` and `Rat`.
+
+## 3. Names and resolution
+
+A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
+
+* A name that an author gives to an element is one **segment**: a string that is not empty, has
+  no `.` in it and does not start with `#` (`validSegment`). Another text is the problem
+  `badName`, and the element then has no name.
+* The **id** of an element is its name under the names of the named scopes around it, joined with
+  `.`: `w.outline`. An element without a name has the id `#i` under the id of its scope, where
+  `i` is its number in its scope: `#3`, `w.#1`, `#2.#0`. A label number `k` of the element `e`
+  has the id `e.#lk`. Thus every mark has an id.
+* The id of a named element does not depend on the scopes without a name around it, and not on
+  its style (`Elem.idsRev_scope_singleton`, `Elem.idsRev_mapStyle`).
+* The text of an id is injective on lists of segments (`joinBytes_inj`).
+* A **reference** is an id or the last segments of one. It is looked up under the innermost named
+  scope of the element that refers, then under the scopes around it, then at the top.
+
+`Picture.plan` is one pass in the order of the picture. It is total.
+
+* A reference must come after the element that it names. The first element of a name keeps the
+  name (`Picture.plan_names_mono`).
+* Nothing is guessed. A failure is a `Problem`, and the location is left to the renderer with the
+  reason `unresolved`.
+
+| Problem | When |
+|---|---|
+| `unknownName` | a reference to a name that no element has |
+| `forwardReference` | a reference to a name that only a later element has |
+| `duplicateName` | a second element of one name |
+| `badName` | a text that is not a name |
+| `misused` | a modifier on an element that it does not apply to (`dot A |>.bend`) |
+| `wrongKind` | a reference to an element of a kind that the coordinate cannot use |
+| `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right) |
+| `noMeet` | an intersection number `k` of two paths that have fewer intersections |
+| `degenerate` | a construction without a result (parallel lines, a line through one point) |
+| `styleCycle` | a named style that refers to itself |
+| `tooDeep` | a scope nested deeper than `maxDepth` (256); its elements are not resolved |
+
+The problems do not depend on a measure (`Picture.problems`).
+
+### The table of names
+
+The kernel of Lean compares two strings in about a third of a millisecond, and turns a string
+literal into its bytes in about one millisecond and a half. So resolution turns each name into a
+key once (the bits of its UTF-8 bytes) and keeps the names in a binary trie. A lookup takes a
+time in proportion to the length of the name. The lists of marks and problems are built in
+reverse. Resolution is linear in the size of the picture.
+
+## 4. Positions, measures and the plan
+
+A resolved position is a point of the picture and an offset on the page:
+
+```lean
+structure Pos (K : Type) where
+  world : K × K
+  page : Rat × Rat := (0, 0)
+```
+
+The anchor of a node is the position of its center, moved on the page by half its box. The two
+parts are kept apart, so the position is exact for every scale of the picture.
+
+The box of a node comes from a parameter, the measure:
+
+```lean
+structure Measure where
+  text : String → Option Rat → Option Rat → TextBox   -- text, size, width of its lines
+  innerSep : Rat
+  dotRadius : Rat
+  exHeight : Option Rat → Rat
+```
+
+Resolution does not need the measure. In a plan, an offset on the page is a **linear form** in
+the dimensions of the boxes of the nodes (`Lin`, `Page`): a rational constant and rational
+multiples of atoms, where the atom `5 k + j` is dimension `j` of the box of node number `k` (half
+width, half height, axis, height of the anchor `mid`, half width of the text). The forms are kept
+in a normal form, so they are compared as values.
+
+* `Picture.plan pic : Plan K` is the picture resolved for every measure.
+* `Picture.resolve pic m : Resolved K` is the plan with every form evaluated and every box
+  measured by `m` (`Plan.apply`). `Picture.marks pic m` is its marks.
+
+So a statement for every measure follows from a statement about the plan, which has no variable
+and which the kernel decides:
+
+```lean
+theorem Picture.center?_of_plan (h : pic.plan.center? id = some (.exact ⟨w, 0⟩)) (m : Measure) :
+    (pic.resolve m).center? id = some (.exact { world := w })
+
+theorem pullback_C : ∀ m, (pullback.resolve m).center? "C" = some (.exact { world := (2, -1) }) :=
+  Picture.center?_of_plan (by decide +kernel)
+```
+
+A position that depends on sizes is stated in the plan too. In the automaton sample, the second
+state is 48 points and two half widths to the right of the first:
+
+```lean
+automaton.plan.center? "q1" = some (.exact ⟨(0, 0), ⟨⟨48, [(0, 1), (5, 1)]⟩, 0⟩⟩)
+```
+
+A default measure with LeAnTeX's boxes is not in these modules: `Picture.resolve` and
+`Picture.marks` take the measure as an argument.
+
+### Boxes of nodes
+
+`nodeBox m spec` is the bounding box of the outline of a node. The box of a text is its measured
+size with the inner separation, not less than the least size. A circle, an ellipse and a diamond
+have rational sizes that hold that box: the radius `max + 0.41422 min` of the half sizes for a
+circle (`0.41422` is above `√2 - 1`), `1.4143` times the half sizes for an ellipse, and the half
+diagonals `w + a h` and `h + w / a` for a diamond of the aspect `a`.
+
+### Anchors
+
+`Anchor` has the center, the eight compass points, `base`, `mid` and their ends on the border,
+`text`, a point of the border at a `Turn`, and an anchor that the node's shape names.
+`anchorOffset?` gives the offset of an anchor as a linear form where the box gives it exactly: all
+of them for a rectangle; the four sides, `base`, `mid` and `text` for a circle and an ellipse; the
+corners of a diamond as the middles of its sides; the quarter turns of `angle`; the named anchors
+of a `ShapeDef`. Another anchor is left to the renderer with the reason `outline`, which is a
+convention of drawing.
+
+## 5. Relative placement
+
+Relative placement is a coordinate built from other coordinates; there is no second mechanism.
+
+* `node "A" "$A$" |>.rightOf "P" 2` puts the center two world units to the right of the center of
+  `P` (`leftOf`, `aboveOf`, `belowOf` likewise; the default distance is one unit). Centers placed
+  so are on a grid, and their positions do not depend on the size of any label
+  (`Picture.center?_rightOf`).
+* `|>.beside "q0" .right 48` puts the node beside another, 48 points from border to border,
+  whatever the scale.
+* `|>.pos c a` puts the anchor `a` of the node at any coordinate `c`.
+
+## 6. Paths
+
+```lean
+inductive Seg (C : Type)
+  | move (c) | line (c) | hv (c) | vh (c)
+  | quad (c1 c) | cubic (c1 c2 c) | conic (c1 c) (w : Rat)
+  | bend (c) (by_ : Rat) | outIn (c) (out in_ : Turn) (loose : Rat := 1)
+  | arc (center to : C) (ccw : Bool := true) | arcBy (center : C) (sweep : Turn)
+  | circle (center through : C) | ellipse (center a b : C)
+  | close
+
+inductive Path (C : Type)
+  | segs (ss : List (Seg C)) (rule : FillRule := .nonzero)
+  | ofName (n : String)               -- the outline of a named path, the border of a named node
+  | op (o : BoolOp) (p q : Path C)    -- union, inter, diff, xor
+```
+
+`C` is the type of the coordinates: `Coord K` in an authored picture and a location in a mark.
+One type serves both levels.
+
+* A circle is given by its center and a point on it, and an arc by its center and the point that
+  its end is toward. These are exact data in every field. `arcBy` turns by a `Turn`.
+  `Path.disk A 5` is the circle about a world point with a radius in the field.
+* `conic` is a rational quadratic curve: it gives arcs of ellipses, parabolas and hyperbolas
+  exactly. An arc of a parabola is one `quad`.
+* `bend` curves a line by a rational fraction of its chord. `outIn` gives the directions at the
+  two ends as turns.
+* The fill rule is part of the path (`nonzero`, `evenOdd`).
+* The Boolean operations are constructors, with the notation of sets: `a ∪ b`, `a ∩ b`, `a \ b`,
+  and `Path.xor`. The mark keeps the operation and its two resolved operands.
+
+A path is built with `Path.start A |>.lineTo B |>.quadTo c B' |>.close`, or with `Path.segment`,
+`Path.polyline`, `Path.polygon`, `Path.circle`, `Path.ellipse`, `Path.rect`, `Path.disk`.
+
+## 7. Elements
+
+```lean
+inductive Leaf (K : Type)
+  | path (name) (path : Path (Coord K)) (style := {}) (labels : List Label := [])
+  | node (name) (pos : Coord K) (text : String) (anchor := .center) (style := {})
+      (labels : List Label := []) (parts : List (String × StyleDelta) := [])
+  | coord (name) (c : Coord K)
+  | fit (name) (around : List String) (sep : Rat := 4) (style := {})
+  | annot (name) (a : Annot (Coord K)) (style := {})   -- right angle, angle, pullback corner
+  | raster (name) (lo hi : Coord K) (image : Pixels)
+  | misused (modifier : String) (l : Leaf K)
+
+inductive Elem (K : Type)
+  | leaf (l : Leaf K)
+  | scope (s : Scope K) (body : List (Elem K))
+
+structure Picture (K : Type) where
+  elems : List (Elem K)
+  styles : List (String × StyleDelta) := []
+  shapes : List (String × ShapeDef) := []
+  pics : List (String × PicDef) := []          -- small pictures for patterns and markings
+  width : Rat := 360
+  unit : Option Rat := none                     -- none: fit to the width
+  view : Option ((K × K) × (K × K)) := none
+  scaleLengths : Bool := false                  -- lengths in points scale with the view
+  baseline : String := ""
+  frame : Option StyleDelta := none
+  title : String := ""
+  description : String := ""
+```
+
+Every builder (`node`, `dot`, `state`, `coord`, `fit`, `segment`, `polyline`, `polygon`, `circle`,
+`ellipse`, `rect`, `disk`, `draw`, `fill`, `edge`, `arrow`, `loop`, `brace`, `grid`, `raster`,
+`rightAngle`, `angleMark`, `cornerMark`, `scope`) returns an `Elem K`. Every modifier is a function
+on `Elem K`, used with `|>.`. A picture is a structure instance, usually with `where`.
+
+A small picture that is used again is a Lean function that returns an element (`axes`, `petal` in
+the samples). A repetition is `List.map`.
+
+A label (`Label`) is a text on a path at a fraction of its length, on its left (the convention of
+tikz-cd; `mirror` puts it on the right), or beside a node; with `pin` it stands at a distance with
+a line or an arrow to the node, which is how `initial` marks the start state of an automaton.
+
+`parts` of a node are changes of style for named parts of its text. The names of the parts come
+from the typesetter, which is not in these modules.
+
+## 8. Styles, inheritance and themes
+
+A `StyleDelta` is a change of style: every field is an `Option`, and `none` leaves the inherited
+value. The fields are the stroke ink, the fill (`Paint`), the fill rule, the line width, the cap,
+the join and the miter limit, the dash, the opacities (all, fill, text), the double line and its
+ink, the halo, rounded corners, the tips, the lengths cut from the ends, the part drawn (`trim`),
+the decoration, the layer, the shadow, and for nodes the outline, the separations, the least size,
+`transformShape`, and the size, ink, width and alignment of the text.
+
+An element takes the theme's values, then the changes of its scopes from the outside in, then its
+own. In one change, the named styles of `use` apply first, in order, then the fields.
+`StyleDelta.over` is this merge; it is associative with the empty change as its unit
+(`StyleDelta.over_assoc`, `over_empty`, `empty_over`).
+
+Named styles are data: `Picture.styles` defines them for the picture, and a scope can change one
+for its own elements (`Scope.styles`, the modifier `restyle`). Resolution puts the picture's
+named styles in place. A name that the picture does not define stays in the mark, for the theme
+(`thick`, `thin`).
+
+A color is an `Ink`: a role of the theme (`Role`: `ink`, `faint`, `page`, `accent k`, `series k`,
+`named n`), a fixed `rgba`, or a mixture. Roles stay roles in the marks, so one picture serves the
+light and the dark theme.
+
+## 9. Scopes, transformations, clips, layers
+
+A `Scope` has a name, a transformation, a clip path (clipped to the inside or to the outside), an
+opacity of the scope as a whole, a change of style, its named styles, and an optional declaration
+that its elements are an illustration.
+
+An `Xform` is a list of steps: `shift`, `scale`, `rotate (t : Turn) (about)`, `reflect`, `matrix`,
+and `origin c`, which puts the origin of the scope at a coordinate. The modifiers `shift`,
+`rotate`, `scale`, `scaleXY`, `reflect`, `matrix`, `placedAt`, `clip`, `clipOut` and
+`groupOpacity` put an element in a scope, or change the scope that it is.
+
+**An exact location is in the coordinates of the picture.** Resolution composes the steps of the
+scopes into one affine map (`Aff`) and applies it. So a reference to an element inside a turned
+scope gives the turned position. Outside every transformation no arithmetic is done on a point:
+a point that is written is the point of the mark. The conventions are:
+
+* `corner`, `hv` and `vh` use the coordinates of the picture.
+* A mirror image turns a bend and an arc the other way.
+* A map that is not a similarity makes an ellipse of a circle given by two world points. A bend,
+  an arc and a circle given otherwise are then left to the renderer (reason `frame`).
+* A node is not turned or scaled by its scope: its box stays upright, as an offset on the page.
+* A rotation by a turn that the field does not hold leaves every location of the scope to the
+  renderer (reason `turn`). The mark keeps the steps (`Mark.frame`), and a deferred location
+  keeps the frame in which its coordinate is written.
+
+A scope with a clip or an opacity is a group: `Plan.groups` has its resolved clip path, and each
+mark lists the ids of its groups from the outside in.
+
+A `Layer` is an integer rank with three named values, `background`, `main` and `foreground`. The
+layer is a field of the style. `Picture.marks` is in the order of the picture.
+`Picture.drawOrder` is the marks by layer, and in the order of the picture inside a layer
+(`Picture.drawOrder_perm`, `Picture.drawOrder_sorted`).
+
+## 10. Tips, decorations, patterns
+
+These are choices recorded as data. Their outlines are the renderer's work.
+
+* `Tips` has a list of `Tip`s at the start (`tail`) and at the end (`head`). `TipKind` has the
+  tips of TikZ's `arrows.meta`: barbs, the tips of mathematics, the geometric tips, the caps,
+  rays, and a glyph. A `Tip` has its length, width and inset, a scale, and the options hollow,
+  fill, ink, line width, round, slant, arc, reversed, half (a harpoon), swapped, separation, and
+  how it follows a curve.
+* `Decoration` has a kind (zigzag, straight zigzag, saw, snake, coil, bumps, bent, brace, ticks,
+  border, waves, expanding waves, crosses, triangles, shapes, markings at fractions of the
+  length, text along the path) and the amplitude, the segment length, the aspect, the angle, the
+  lengths not decorated at the two ends, the side and the distance from the path.
+* `Paint` is `flat`, `pattern` or `shade`. A `Pattern` is lines, a grid, dots, stars, bricks, a
+  checkerboard, or a small picture of the picture repeated with its period. A `Shading` is along
+  an axis, radial, or the ball.
+
+The random-steps and footprints decorations are not supported.
+
+## 11. Exact geometry
+
+`PILean.Picture.Geometry` works in any field: `midpoint`, `between`, `foot`, `perpThrough`,
+`parallelThrough`, `lineMeet?`, `reflectPoint`, `reflectLine`, `homothety`, `quarterTurn`,
+`rotate?`, `centroid`, `circumcenter`, `orthocenter`, `lineCircle?`, `circleCircle?`,
+`tangentPoints?`.
+
+| Operation | Exact when |
+|---|---|
+| midpoint, point between, foot, perpendicular, parallel, reflection in a point or a line, homothety, centroid, circumcenter, orthocenter | always |
+| the point where two lines meet | the lines are not parallel |
+| a quarter turn | always |
+| a turn by `t` | the field holds the direction of `t` |
+| a line with a circle; two circles; tangent points | the discriminant has a square root in the field |
+| two named paths (`Coord.meet`) | both are made of straight segments, circles and circular arcs with world points, and each meeting point has its root in the field |
+| a path with a Bézier curve, a conic or an ellipse | never: the meet is floating |
+| a point at a fraction of a length (`Coord.along`) | on one segment; on straight segments whose lengths the field holds; on one circle or one `arcBy`, when the field holds the direction |
+
+The order of meeting points is fixed:
+
+* a line with a circle: in the direction of the line;
+* two circles: first the point on the left of the direction from the first center to the second;
+* two paths (`Path.meets?`): in the order of the first path, piece by piece, and on one piece from
+  its start to its end (on a circle, from its starting point counterclockwise); a point found
+  twice is given once. `Coord.meet p q k` is element `k` of that list (`Coord.eval_meet`).
+
+In the lens sample the circles about `(0, 0)` and `(6, 0)` with the radius 5 meet at `(3, 4)`
+first, and `lens.inexact = []`.
+
+A length is kept as a straight part in the field and arcs, each a radius and a turn
+(`PathLength`), because the length of an arc has the factor `2π`.
+
+### Boolean operations
+
+`Path.outline?` gives the outline of an operation as an exact path for two disks (all four
+operations) and for the intersection of two convex polygons (`Boolean.diskDisk?`,
+`Boolean.convexInter`). When two circles meet at two points, the outline is two arcs whose ends
+are those points (`Boolean.diskDisk?_inter`, `_union`, `_diff`). A vertex of a clipped polygon is
+a vertex of the polygon or a point where the clipping line meets a side
+(`Boolean.mem_clipPairs`). For every other case the operation stays data.
+
+## 12. What a theorem can pin
+
+A theorem can state:
+
+* the picture value (`fig = { elems := [...] }`);
+* the plan and any read-back of it (`center?`, `anchor?`, `pathOf?`, `textOf?`, `mark?`), and by
+  `Picture.center?_of_plan` the same for every measure;
+* the marks for one measure, and `Picture.Exactly` for all;
+* that the picture has no problem and no floating part.
+
+A closed statement is checked with `decide +kernel`. The module `PILeanTest.PictureKernel` holds a
+picture of 449 elements with four such statements; the kernel checks each in one to two seconds,
+most of which is the conversion of the names to keys.
+
+No theorem speaks about the drawing.
+
+### Locations: exact, or left to the renderer with a reason
+
+```lean
+inductive LocOf (P K : Type)
+  | exact (p : P)
+  | deferred (why : Reason) (c : Coord K) (frame : Xform K := {})
+```
+
+`Loc K` is a location of a resolved picture and `SLoc K` a location of a plan. A deferred location
+keeps the authored coordinate with its names made full ids.
+
+| Reason | Meaning | A convention of drawing |
+|---|---|---|
+| `border` | an end cut at the border of a node | yes |
+| `outline` | an anchor on a curved outline | yes |
+| `fit` | a point of a box that fits around other elements | yes |
+| `floating` | the numbers of the picture are floating point | no |
+| `turn` | a direction that the field does not hold | no |
+| `root` | a square root that the field does not hold | no |
+| `meet` | an intersection of curves | no |
+| `length` | a position by a length that is not in the field | no |
+| `mixed` | a construction on positions with offsets on the page | no |
+| `frame` | a segment that the transformation does not carry to its kind | no |
+| `raster` | a raster image | no |
+| `declared` | the author declared the part an illustration | no |
+| `unresolved` | the picture has a problem here | no |
+
+An end of an arrow cut at the border of a node does not make a part floating.
+
+### Floating parts
+
+`Picture.inexact : Picture K → List (String × List Reason)` lists each mark that has a reason that
+is not a convention. It is a function of the plan. `Picture.inexact_sound` states what an empty
+list means: for every measure, no mark is a declared illustration, no transformation is one that
+the field does not hold, and each location is exact or left to the renderer by a convention.
+
+The standing of a picture with floating parts is not decided in these modules.
+
+There is no `Float` inside a `Picture K` over an exact field. A sampled curve is a polyline
+through exact points inside a scope declared an illustration (`Elem.illustration`).
+
+## 13. The statements proved of every picture
+
+All are in `PILean.Picture.Faithful`, without `sorry` and with the standard axioms only.
+
+| Statement | Content |
+|---|---|
+| `Picture.marks_ids` | the ids of the marks are `Picture.ids`, in order, for every measure |
+| `Elem.idsRev_mapStyle`, `Elem.idsRev_scope_singleton` | a change of style, and a scope without a name, do not change an id |
+| `joinBytes_inj` (in `Name`) | the text of an id is injective |
+| `Picture.resolve_problems` | the problems do not depend on the measure |
+| `Picture.center?_resolve`, `pathOf?_resolve`, `textOf?_resolve`, `Picture.center?_of_plan` | a read-back for a measure is the read-back of the plan with the measure applied |
+| `Picture.exactly_iff` | `Picture.Exactly` unfolded |
+| `Picture.inexact_eq_nil_iff`, `Picture.inexact_sound`, `MarkOf.inexact_map` | what "no floating part" means, for every measure |
+| `Coord.eval_pt`, `Coord.eval_move`, `Coord.eval_shift`, `Coord.eval_anchor_center` | the locations of the basic coordinates |
+| `Picture.plan_names_mono` | an element keeps what its name stands for |
+| `Picture.center?_coord_pt`, `Picture.center?_node_pt`, `Picture.center?_node` | an element placed at a point is there, for every measure |
+| `Picture.center?_rightOf` | `rightOf a d` puts the center at the center of `a` moved by `(d, 0)` |
+| `Coord.eval_meet` | intersection `k` is element `k` of `Path.meets?` |
+| `Picture.modify_id`, `Picture.find?_modify` | the laws of `modify` and `find?` |
+| `Picture.drawOrder_perm`, `Picture.drawOrder_sorted` | the drawing order is a sort of the marks by layer |
+| `StyleDelta.over_assoc`, `Path.map_map`, `Xform.comp_assoc`, `Lin.eval_add`, `Trie.find?_insert_self`, `Trie.find?_insert_of_ne` | the algebra under them |
+
+## 14. What the drawing must do
+
+The modules that draw a picture take `Picture.resolve pic m` and:
+
+* evaluate each deferred location in floating point, in its `frame`, with the same rules as
+  `Coord.run`;
+* cut paths at borders, draw the outlines of node shapes (the box of `nodeBox` is the bounding
+  box of the outline), tips, decorations, patterns, shadings and shadows;
+* draw groups (clips, inverse clips, opacity of a scope as a whole), layers and `trim`;
+* fit the picture to its width or use its unit and view;
+* give the lengths and the points along curves in floating point, without the mathematics library
+  of the platform.
+
+## 15. TikZ concepts and their PILean forms
+
+| TikZ | PILean |
+|---|---|
+| `\begin{tikzpicture}` | a value `def fig : Picture Rat where elems := [...]` |
+| `\coordinate (A) at (1,2);` | `let A : QPoint := (1, 2)`; `coord "A" c` when other elements refer to it |
+| `(1,2)` inline | `p(1, 2)` |
+| `(A)`, `(A.north)` | `"A"`, `anchor "A" .north` |
+| `($(A)!1/3!(B)$)`, `(A -| B)`, `++(1,0)`, `+(2pt,0)` | `.between A B (1/3)`, `.corner A B`, `.move c v`, `.shift c d` |
+| `(30:2)`, `($(A)!(P)!(B)$)` | `.polar c 2 (deg 30)`, `.foot P A B` |
+| `\draw (A) -- (B) -- cycle;` | `polygon [A, B, C]`, or `draw (Path.start A |>.lineTo B |>.close)` |
+| `\fill`, `\filldraw` | `fill p`; `draw p |>.tint` |
+| `.. controls (c) and (d) ..` | `.cubicTo c d B`, `.quadTo c B` |
+| `circle`, `arc`, `ellipse`, `parabola` | `circle O A`, `Path.disk O r`, `.arcTo O B`, `.arcBy O t`, `ellipse O A B`, one `quad` |
+| `-|`, `|-` | `.hvTo`, `.vhTo` |
+| `to[bend left]`, `to[out=30,in=150]`, `loop above` | `|>.bend`, `.outInTo`, `loop "q"` |
+| `\node (A) at (p) {$A$};` | `node "A" "$A$" |>.pos p` |
+| `right=2 of A`, `below=of A` | `|>.rightOf "A" 2`, `|>.belowOf "A"`; `|>.beside "A" .right 12` between borders |
+| `label=above:$x$`, `pin` | `|>.label "$x$" .above`, `|>.pin "$x$"` |
+| `node[midway, above] {$f$}` on a path | `|>.label "$f$"` (`pos`, `side`, `sloped`) |
+| `fit=(a)(b)` | `fit "box" ["a", "b"]` |
+| node shapes, `\pgfdeclareshape` | `NodeShape`; `ShapeDef` in `Picture.shapes` |
+| `[->]`, `arrows.meta` | `arrow a b`, `Tips`, `Tip` |
+| `[dashed, thick, red]` | `|>.dashed |>.thick |>.accent 1`, or `|>.style { ... }` |
+| `mystyle/.style={...}`, `/.append style` | `Picture.styles`, `|>.use "mystyle"`; `|>.restyle` in a scope |
+| `\begin{scope}[shift, rotate, scale]` | `scope [...] |>.shift v |>.rotate (deg 90) |>.scale k` |
+| `\clip`, inverse clip | `|>.clip p`, `|>.clipOut p` |
+| `even odd rule` | `Path.evenOdd`, `|>.evenOdd` |
+| clipping twice for an intersection | `fill (a ∩ b)`; also `a ∪ b`, `a \ b`, `a.xor b` |
+| `on background layer` | `|>.onLayer .background` |
+| `decorate, decoration=brace` | `brace A B |>.mirror`; `|>.decorate { kind := .snake }` |
+| `pattern=north east lines` | `|>.hatch (deg 45) 6`; `|>.pattern (.dots)` |
+| `name path`, `name intersections` | `|>.named "a"`, `.meet "a" "b"` |
+| `\foreach`, `\pic`, `let` | `List.map`, a function that returns an `Elem`, `let` |
+| tikz-cd `\arrow[r, "f"]`, `swap`, `\lrcorner` | `arrow "A" "B" |>.label "$f$"`, `|>.mirror`, `cornerMark "P" "C"` |
+| tkz-euclide right-angle mark | `rightAngle C F B`, a problem when the angle is not right |
+| `automata`: `state`, `initial`, `accepting` | `state`, `|>.initial`, `|>.accepting` |
+| colors `red!30!blue` | `Ink.mix`; roles of the theme |
+| `\includegraphics` in a node | `raster` (always an illustration) |
+| `opacity`, `double`, `rounded corners`, `shorten >` | `|>.opacity`, `|>.double`, `|>.rounded`, `|>.shorten` |
+
+## 16. The surface, and the alternatives that were not taken
+
+**Chosen: one element type, names for references.**
+
+```lean
+[ state "q0" "$q_0$" |>.initial,
+  state "q1" "$q_1$" |>.accepting |>.beside "q0" .right 48,
+  arrow "q0" "q1" |>.bend |>.label "$a$" ]
+```
+
+With one element type, the expected type `Elem Rat` fixes `K` first and each argument is
+elaborated against it. An unknown name and a modifier on the wrong kind are reported problems.
+
+**Not taken: typed handles.** Each kind of element would have its own structure, which coerces to
+an element and to a reference. Lean does not elaborate a list of them without a type on every
+element, each node is written three times, and a reference by value cannot be right: a node
+inside a turned scope has its position from the scope, so the reference must be to the element in
+the picture, which is what a name is.
+
+**Not taken: coordinates through a class with a default instance.** It lets a plain pair
+elaborate, but the dot forms (`.pt`, `.between`) then have no expected type, and an error is a
+failed instance search.
+
+## 17. Names that Lean takes
+
+`at` is a reserved word of Lean, so the constructor of a point is `pt`, the notation is `p( )` and
+the modifier is `pos`. The names `below`, `rec`, `casesOn`, `brecOn` and `noConfusion` are taken
+by definitions that Lean makes for every inductive type, so the placement modifiers are
+`rightOf`, `leftOf`, `aboveOf`, `belowOf`.

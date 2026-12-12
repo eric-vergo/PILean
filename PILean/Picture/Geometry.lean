@@ -37,9 +37,8 @@ circle through a point of the field (`radiusSq`).
 
 ## Main results
 
-* `lineCircle?_comm_order`, `circleCircle?_swap`: the order of two meeting points is reversed
-  when the direction is (over the rationals, on examples the tests give; the general statements
-  are `lineCircle?_length_le`, `circleCircle?_length_le`: there are at most two points).
+* `lineCircle?_length_le`, `circleCircle?_length_le`: a line and a circle, and two circles with
+  different centers, meet in at most two points.
 -/
 
 namespace PILean.Picture

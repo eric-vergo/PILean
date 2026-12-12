@@ -88,12 +88,18 @@ def errorLines (out : String) (path : String) : Array Nat :=
 
 /-- The lines (from 1) of the specification in `text`: from its docstring (Lean reports an error
 of the whole declaration there) or, without one, its `theorem` line, to the `figure_links` line
-that names it, with or without a clause `trusting`. -/
+that names it, with or without a clause `trusting`. A specification that no `figure_links` line
+names ends at the last line before the first empty line after its `theorem` line. -/
 def specLines (text spec : String) : Option (Nat × Nat) := do
   let ls := (text.splitOn "\n").toArray
   let thm ← ls.findIdx? (·.startsWith s!"theorem {spec} ")
-  let last ← ls.findIdx? fun l =>
+  let linked := ls.findIdx? fun l =>
     l.startsWith "figure_links " && ((l.splitOn " trusting ")[0]!).endsWith s!" {spec}"
+  let last ← match linked with
+    | some i => some i
+    | none =>
+      let blank := (List.range ls.size).find? fun i => thm < i && (ls[i]!).trimAscii.isEmpty
+      blank.map fun i => i - 1
   let above := if thm = 0 then "" else (ls[thm - 1]!).trimAsciiEnd.toString
   let first := if above.endsWith "-/" then
       ((List.range thm).reverse.find? fun i => (ls[i]!).startsWith "/--").getD thm

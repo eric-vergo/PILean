@@ -142,7 +142,8 @@ theorem parabola_spec :
     parabola.problems = [] ∧ parabola.inexact = [] ∧
       parabola.plan.groups.map (fun g => (g.id, g.clip)) =
         [("#0", some (.segs [.move (.exact ⟨(0, 0), 0⟩),
-          .quad (.exact ⟨(1, 0), 0⟩) (.exact ⟨(2, 4), 0⟩), .line (.exact ⟨(2, 0), 0⟩), .close]))] := by
+          .quad (.exact ⟨(1, 0), 0⟩) (.exact ⟨(2, 4), 0⟩), .line (.exact ⟨(2, 0), 0⟩),
+          .close]))] := by
   decide +kernel
 
 /-- A petal: a closed outline of two quadratic curves in the named style `petal`, and its middle

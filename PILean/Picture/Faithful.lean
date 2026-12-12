@@ -69,21 +69,25 @@ namespace PILean.Picture
 
 /-! ### Linear forms -/
 
+/-- Adding the form zero changes nothing. -/
 theorem Lin.add_zero (x : Lin) : x + 0 = x := by
   show Lin.add x 0 = x
   cases x with
   | mk c ts => simp only [Lin.add, List.foldr]; congr 1; exact Rat.add_zero c
 
+/-- Subtracting the form zero changes nothing. -/
 theorem Lin.sub_zero (x : Lin) : x - 0 = x := by
   show Lin.add x (Lin.neg 0) = x
   have h : Lin.neg 0 = 0 := by decide +kernel
   rw [h]; exact Lin.add_zero x
 
+/-- Adding the offset zero changes nothing. -/
 theorem Page.add_zero (p : Page) : p + 0 = p := by
   show Page.add p 0 = p
   cases p with
   | mk x y => simp only [Page.add]; congr 1 <;> exact Lin.add_zero _
 
+/-- Subtracting the offset zero changes nothing. -/
 theorem Page.sub_zero (p : Page) : p - 0 = p := by
   show Page.sub p 0 = p
   cases p with
@@ -121,14 +125,17 @@ variable {K : Type} [Scalar K]
 /-! ### Ids -/
 
 omit [Scalar K] in
+/-- A report of problems does not change the marks. -/
 @[simp] theorem St.report_marks (st : St K) (ps : List Problem) :
     (st.report ps).marks = st.marks := rfl
 
 omit [Scalar K] in
+/-- A report of problems does not change the names. -/
 @[simp] theorem St.report_names (st : St K) (ps : List Problem) :
     (st.report ps).names = st.names := rfl
 
 omit [Scalar K] in
+/-- Naming an element does not change the marks. -/
 @[simp] theorem St.name_marks (st : St K) (ctx : Ctx K) (name id : String) (e : PEntry K) :
     (st.name ctx name id e).marks = st.marks := by
   unfold St.name
@@ -137,22 +144,26 @@ omit [Scalar K] in
   · dsimp only
     split <;> rfl
 
+/-- The group of a scope does not change the marks. -/
 @[simp] theorem St.addGroup_marks (st : St K) (inner : Ctx K) (s : Scope K) (id : String) :
     (st.addGroup inner s id).marks = st.marks := by
   unfold St.addGroup
   split <;> rfl
 
+/-- The group of a scope does not change the names. -/
 @[simp] theorem St.addGroup_names (st : St K) (inner : Ctx K) (s : Scope K) (id : String) :
     (st.addGroup inner s id).names = st.names := by
   unfold St.addGroup
   split <;> rfl
 
 omit [Scalar K] in
+/-- A mark has the id that it is made with. -/
 @[simp] theorem Ctx.mark_id (ctx : Ctx K) (id : String) (shape : Mark.ShapeOf (SPos K) BoxRef K)
     (d : StyleDelta) (parts : List (String × StyleDelta)) :
     (ctx.mark id shape d parts).id = id := rfl
 
 omit [Scalar K] in
+/-- The ids of the marks of labels are the ids of the labels. -/
 theorem Ctx.labelMarks_ids (ctx : Ctx K) (id : String) :
     ∀ (k : Nat) (ls : List Label) (acc : List (PMark K)),
       (ctx.labelMarks id k ls acc).map (·.id) = labelIdsRev id k ls (acc.map (·.id))
@@ -185,6 +196,7 @@ theorem St.addLeaf_ids (ctx : Ctx K) (id : String) : ∀ (l : Leaf K) (st : St K
     simp only [St.addLeaf, Leaf.idsRev, St.report_marks]
     exact St.addLeaf_ids ctx id l st
 
+/-- The place of the elements of a scope is the place of the scope, entered. -/
 @[simp] theorem Ctx.enter_place (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat)
     (id : String) : (ctx.enter tbl s i id).place = ctx.place.enter s.name i := rfl
 
@@ -258,6 +270,7 @@ section Measures
 
 variable {P Q B C K : Type}
 
+/-- What an id stands for in a mapped resolved picture is the mapped entry. -/
 theorem ResolvedOf.entry?_map (f : P → Q) (g : B → C) (r : ResolvedOf P B K) (id : String) :
     (r.map f g).entry? id = (r.entry? id).map (·.map f g) := by
   simp only [ResolvedOf.entry?, ResolvedOf.map, Trie.find?_map]
@@ -286,6 +299,7 @@ theorem ResolvedOf.textOf?_map (f : P → Q) (g : B → C) (r : ResolvedOf P B K
   | none => rfl
   | some e => cases e <;> rfl
 
+/-- The locations of a mapped shape are the mapped locations. -/
 theorem Mark.ShapeOf.locs_map (f : P → Q) (g : B → C) (s : Mark.ShapeOf P B K) :
     (s.map f g).locs = s.locs.map (LocOf.map f) := by
   cases s with
@@ -746,11 +760,13 @@ end
 
 /-! ### Ids that do not move -/
 
+/-- A change of style does not change the name of a leaf. -/
 theorem Elem.mapStyle.go_name (f : StyleDelta → StyleDelta) :
     ∀ l : Leaf K, (Elem.mapStyle.go f l).name = l.name
   | .path .. | .node .. | .fit .. | .annot .. | .coord .. | .raster .. => rfl
   | .misused _ l => Elem.mapStyle.go_name f l
 
+/-- A change of style does not change the ids of the marks of a leaf. -/
 theorem Elem.mapStyle.go_idsRev (f : StyleDelta → StyleDelta) (id : String) :
     ∀ (l : Leaf K) (acc : List String), (Elem.mapStyle.go f l).idsRev id acc = l.idsRev id acc
   | .path .., _ | .node .., _ | .fit .., _ | .annot .., _ | .coord .., _ | .raster .., _ => rfl

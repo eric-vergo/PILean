@@ -108,6 +108,7 @@ def joinBytes : List (List Nat) → List Nat
 /-- True if the bytes of a segment have no separator among them. -/
 def sepFree (s : List Nat) : Bool := !s.contains sepByte
 
+/-- Bytes without a separator: the first is not one, and the rest have none. -/
 theorem sepFree_cons {c : Nat} {s : List Nat} (h : sepFree (c :: s) = true) :
     c ≠ sepByte ∧ sepFree s = true := by
   simp only [sepFree, List.contains_cons, Bool.not_or, Bool.and_eq_true, Bool.not_eq_true',
@@ -226,6 +227,7 @@ def insert : Trie α → Key → α → Trie α
   | .node w z o, false :: k, v => .node w (z.insert k v) o
   | .node w z o, true :: k, v => .node w z (o.insert k v)
 
+/-- The empty table has no value. -/
 @[simp] theorem find?_nil (k : Key) : (nil : Trie α).find? k = none := by
   cases k <;> rfl
 

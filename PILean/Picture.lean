@@ -15,6 +15,7 @@ import PILean.Picture.Resolve
 import PILean.Picture.Marks
 import PILean.Picture.Faithful
 import PILean.Picture.Boolean
+import PILean.Picture.Floating
 
 /-!
 # The picture core

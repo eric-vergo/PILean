@@ -323,9 +323,11 @@ def inexact : LocOf P K → List Reason
   | .exact _ => []
   | .deferred why .. => if why.conventional then [] else [why]
 
+/-- The reasons that a location is floating do not change when its position is mapped. -/
 @[simp] theorem inexact_map (f : P → Q) (l : LocOf P K) : (l.map f).inexact = l.inexact := by
   cases l <;> rfl
 
+/-- An exact position, mapped, is the exact mapped position. -/
 @[simp] theorem map_exact (f : P → Q) (p : P) :
     (LocOf.exact p : LocOf P K).map f = .exact (f p) := rfl
 
