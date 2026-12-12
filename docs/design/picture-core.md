@@ -9,6 +9,7 @@ patterns and the file writers) is not in these modules.
 | Module | Contents |
 |---|---|
 | `PILean.Picture.Scalar` | `Turn`, `deg`, the class `Scalar` with its instances for `Rat`, `QSqrt d` and `Float`, vectors |
+| `PILean.Picture.Lawful` | `LawfulScalar`: the laws of a field for the numbers, and the constructions proved under them |
 | `PILean.Picture.Geometry` | constructions on points in any field: feet, meets, reflections, turns, centers, circles |
 | `PILean.Picture.Name` | the grammar of names, keys, the table of names (`Trie`) |
 | `PILean.Picture.Style` | inks, paints, patterns, shadings, dashes, tips, decorations, node shapes, layers, `StyleDelta` |
@@ -596,7 +597,9 @@ All are in `PILean.Picture.Faithful`, without `sorry` and with the standard axio
 | `Picture.resolve_problems` | the problems do not depend on the measure |
 | `Picture.center?_resolve`, `pathOf?_resolve`, `textOf?_resolve`, `Picture.center?_of_plan` | a read-back for a measure is the read-back of the plan with the measure applied |
 | `Picture.inexact_eq_nil_iff`, `Picture.inexact_sound`, `MarkOf.sound`, `GroupOf.sound`, `MarkOf.inexact_map` | what "no floating part" means, for every measure: marks, clip paths, named coordinates, small pictures |
-| `Coord.eval_pt`, `Coord.eval_move`, `Coord.eval_shift`, `Coord.eval_anchor_center` | the locations of the basic coordinates |
+| `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`, `Coord.eval_between`, `Coord.eval_corner`, `Coord.eval_anchor_center`, `Coord.eval_anchor` | the locations of the basic coordinates |
+| `Picture.pathOf?_path`, `Picture.textOf?_node`, `Plan.anchor?_node`, `Picture.center?_node_anchor`, `St.addLeaf_node_find?` | read-backs: a named path is its resolved path; the text of a node is its text; an anchor is the center moved by its offset; a node placed by an anchor; a node in any scope |
+| `Geo.between_collinear`, `Geo.foot_collinear`, `Geo.foot_perp`, `Geo.reflectPoint_opposite`, `Geo.reflectLine_opposite`, `Geo.lineMeet?_collinear` (in `Lawful`) | for every lawful field: the point between is on the line; the foot is on the line and its segment is perpendicular; a reflection is opposite about its center or its foot; the meeting point of two lines is on both |
 | `Picture.plan_names_mono` | an element keeps what its name stands for |
 | `Picture.center?_coord_pt`, `Picture.center?_node_pt`, `Picture.center?_node` | an element placed at a point is there, for every measure |
 | `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`, `center?_belowOf` | a node placed from a node by a vector is at that node's center moved by the vector, whatever its style and labels (outside every scope; `beside`, `pos` with an anchor and nodes in scopes have no such statement) |
@@ -606,10 +609,16 @@ All are in `PILean.Picture.Faithful`, without `sorry` and with the standard axio
 | `StyleDelta.over_assoc`, `Path.map_map`, `Xform.comp_assoc`, `Lin.eval_add`, `Trie.find?_insert_self`, `Trie.find?_insert_of_ne` | the algebra under them |
 
 Not provided, although an earlier form of this note named them: a statement that the ids are
-distinct when there is no problem (tested on random pictures); read-back lemmas for `anchor?`;
-`Coord.eval` of `between` and `corner`; `marks_congr`; the stability of ids under `modify` for a
-whole picture (proved for one element and under a change of style); laws for `Scalar`, so the
-constructions of `Geometry` are tested on the fields and not proved for every lawful field.
+distinct when there is no problem (tested on random pictures; a proof needs that `joinId` on
+strings is injective, which is tested and not proved); `marks_congr`; the stability of ids under
+`modify` for a whole picture (proved for one element and under a change of style); a statement
+for `beside` by name (it is `pos` with a nudged anchor, which `Picture.center?_node_anchor`,
+`Coord.eval_nudge` and `Coord.eval_anchor` cover) and a read-back by id for a node inside a scope
+(`St.addLeaf_node_find?` states it for the names of the resolution); laws for `QSqrt d` (that a
+number that is not zero has an inverse needs that `√d` is irrational, which this library does
+not prove); and that the outline of the intersection of two disks holds exactly the points of
+both disks (the arcs are stated by their ends; a statement about the points inside needs an
+order on the field, which `LawfulScalar` does not have).
 
 ## 14. What the drawing must do
 

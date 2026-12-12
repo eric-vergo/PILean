@@ -85,6 +85,7 @@ import PILeanManual.Api.PILean.Picture.Build
 import PILeanManual.Api.PILean.Picture.Faithful
 import PILeanManual.Api.PILean.Picture.Floating
 import PILeanManual.Api.PILean.Picture.Geometry
+import PILeanManual.Api.PILean.Picture.Lawful
 import PILeanManual.Api.PILean.Picture.Length
 import PILeanManual.Api.PILean.Picture.Marks
 import PILeanManual.Api.PILean.Picture.Meet
@@ -281,6 +282,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Faithful"}[`PILean.Picture.Faithful`],
   {ref "api-PILean.Picture.Floating"}[`PILean.Picture.Floating`],
   {ref "api-PILean.Picture.Geometry"}[`PILean.Picture.Geometry`],
+  {ref "api-PILean.Picture.Lawful"}[`PILean.Picture.Lawful`],
   {ref "api-PILean.Picture.Length"}[`PILean.Picture.Length`],
   {ref "api-PILean.Picture.Marks"}[`PILean.Picture.Marks`],
   {ref "api-PILean.Picture.Meet"}[`PILean.Picture.Meet`],
@@ -534,6 +536,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Picture.Floating}
 
 {include 1 PILeanManual.Api.PILean.Picture.Geometry}
+
+{include 1 PILeanManual.Api.PILean.Picture.Lawful}
 
 {include 1 PILeanManual.Api.PILean.Picture.Length}
 

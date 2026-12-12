@@ -41,6 +41,10 @@ Floating parts:
 
 Coordinates and placement:
 
+* `Coord.eval_between`, `Coord.eval_corner`, `Coord.eval_anchor`, `Picture.pathOf?_path`,
+  `Picture.textOf?_node`, `Plan.anchor?_node`, `Picture.center?_node_anchor`,
+  `St.addLeaf_node_find?`: read-backs of the other coordinates, of paths, texts and anchors, of a
+  node placed by an anchor, and of a node in any scope.
 * `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`: the location of an absolute point, of a
   point moved in the world and of a point moved on the page.
 * `Picture.plan_names_mono`: an element keeps what its name stands for, whatever comes after it.
@@ -1049,5 +1053,146 @@ theorem ids_mapStyle_singleton (e : Elem K) (f : StyleDelta → StyleDelta) (pic
     (h : pic.elems = [e]) :
     ({ pic with elems := [e.mapStyle f] } : Picture K).ids = pic.ids := by
   simp only [Picture.ids, h, Elem.idsListRev, Elem.idsRev_mapStyle]
+
+end PILean.Picture
+
+namespace PILean.Picture
+
+open Vec Geo Impl
+
+section Read
+
+variable {K : Type} [Scalar K]
+
+/-- The point between two exact positions: between the world points, and between the offsets on
+the page. -/
+theorem Coord.eval_between (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none)
+    (a b : Coord K) (t : Rat) {p q : SPos K} (ha : a.eval tbl ctx = .exact p)
+    (hb : b.eval tbl ctx = .exact q) :
+    (Coord.between a b t).eval tbl ctx =
+      .exact ⟨vlerp p.world q.world t, Page.smul (1 - t) p.page + Page.smul t q.page⟩ := by
+  simp only [Coord.eval, h] at ha hb ⊢
+  simp only [Coord.run, Ctx.lift2, ha, hb]
+
+/-- The corner of two exact positions: the abscissa of the first and the ordinate of the second,
+in the world and on the page. -/
+theorem Coord.eval_corner (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none)
+    (a b : Coord K) {p q : SPos K} (ha : a.eval tbl ctx = .exact p)
+    (hb : b.eval tbl ctx = .exact q) :
+    (Coord.corner a b).eval tbl ctx =
+      .exact ⟨(p.world.1, q.world.2), ⟨p.page.x, q.page.y⟩⟩ := by
+  simp only [Coord.eval, h] at ha hb ⊢
+  simp only [Coord.run, Ctx.lift2, ha, hb]
+
+/-- An anchor of a node that its box gives, as a coordinate outside every named scope: the center
+of the node moved on the page by the offset of the anchor. -/
+theorem Coord.eval_anchor (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none)
+    (hs : ctx.scopes = []) (n : String) (a : Anchor) {q : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String} {off : Page}
+    (ho : tbl.find? (keyOf n) = some (.node (.exact q) box shape t))
+    (hoff : anchorOffset? ctx.shapes box.index shape a = some off) :
+    (Coord.anchor n a).eval tbl ctx = .exact { q with page := q.page + off } := by
+  simp only [Coord.eval, h, Coord.run, Ctx.lookup, hs, lookupIn, ho, Option.map_some, hoff]
+
+omit [Scalar K] in
+/-- An element with a name that is free in its scope gets the name under the key of its scope. -/
+theorem St.name_find?_key (st : St K) (ctx : Ctx K) (name id : String) (e : PEntry K) {k : Key}
+    (hk : nameKey? name = some k)
+    (hn : st.names.find? (Key.join ((ctx.scopes.head?.map (·.2)).getD []) k) = none) :
+    (st.name ctx name id e).names.find? (Key.join ((ctx.scopes.head?.map (·.2)).getD []) k) =
+      some e := by
+  unfold St.name
+  simp only [hk, hn, Trie.find?_insert_self]
+
+/-- A node in any scope, named or not, transformed or not: when its coordinate resolves in the
+context of the scope to the exact position `q` (the transformation of the scope applied), the
+names have the node at `q` under the key of its scope. -/
+theorem St.addLeaf_node_find? (ctx : Ctx K) (id name : String) (pos : Coord K) (text : String)
+    (style : StyleDelta) (labels : List Label) (parts : List (String × StyleDelta)) (st : St K)
+    {k : Key} (hk : nameKey? name = some k)
+    (hn : st.names.find? (Key.join ((ctx.scopes.head?.map (·.2)).getD []) k) = none)
+    {q : SPos K} (hq : pos.eval st.names ctx = .exact q) :
+    ∃ box shape, (st.addLeaf ctx id (.node name pos text .center style labels parts)).names.find?
+        (Key.join ((ctx.scopes.head?.map (·.2)).getD []) k) =
+      some (.node (.exact q) box shape text) := by
+  simp only [St.addLeaf, hq, anchorOffset?, Page.sub_zero]
+  exact ⟨_, _, St.name_find?_key _ _ _ _ _ hk hn⟩
+
+end Read
+
+end PILean.Picture
+
+namespace PILean.Picture
+
+open PILean.Picture
+
+open Vec Geo Impl
+
+variable {K : Type} [Scalar K]
+
+omit [Scalar K] in
+/-- The anchor of a node that the plan reads back is its center moved on the page by the offset of
+the anchor. -/
+theorem Plan.anchor?_node (r : Plan K) (id : String) (a : Anchor) {p : SPos K} {box : BoxRef}
+    {shape : NodeShape} {t : String} {off : Page}
+    (h : r.names.find? (keyOf id) = some (.node (.exact p) box shape t))
+    (hoff : anchorOffset? r.shapes box.index shape a = some off) :
+    r.anchor? id a = some { p with page := p.page + off } := by
+  simp only [Plan.anchor?, ResolvedOf.entry?, h, hoff, Option.map_some]
+
+/-- A named path, outside every scope, is read back as its resolved path: the element number `n`
+of the picture is the path, and no earlier element has its name. -/
+theorem pathOf?_path (pic : Picture K) (n : Nat) (name : String) (p : Path (Coord K))
+    (style : StyleDelta) (labels : List Label)
+    (he : pic.elems[n]? = some (.leaf (.path name p style labels)))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) :
+    pic.plan.pathOf? name = some (resolvePath (pic.planUpTo n).names pic.rootCtx p) := by
+  have h1 : (pic.planUpTo (n + 1)).names.find? (keyOf name) =
+      some (.path (resolvePath (pic.planUpTo n).names pic.rootCtx p)) := by
+    rw [planUpTo_succ pic n he]
+    simp only [Elem.resolveInto, St.addLeaf]
+    exact St.name_find?_self _ _ _ _ _ rfl hv hn
+  simp only [ResolvedOf.pathOf?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
+
+/-- The text of a named node, outside every scope, is read back as written, for every measure. -/
+theorem textOf?_node (pic : Picture K) (n : Nat) (name : String) (pos : Coord K) (text : String)
+    (a : Anchor) (style : StyleDelta) (labels : List Label) (parts : List (String × StyleDelta))
+    (he : pic.elems[n]? = some (.leaf (.node name pos text a style labels parts)))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) (m : Measure) :
+    (pic.resolve m).textOf? name = some text := by
+  have h1 : ∃ c box shape, (pic.planUpTo (n + 1)).names.find? (keyOf name) =
+      some (.node c box shape text) := by
+    rw [planUpTo_succ pic n he]
+    simp only [Elem.resolveInto, St.addLeaf]
+    exact ⟨_, _, _, St.name_find?_self _ _ _ _ _ rfl hv hn⟩
+  obtain ⟨c, box, shape, h1⟩ := h1
+  rw [textOf?_resolve]
+  simp only [ResolvedOf.textOf?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
+
+/-- A node whose anchor `a` is placed at a coordinate (`pos c a`), outside every scope, has its
+center at the location of the coordinate moved back on the page by the offset of the anchor in
+its own box: the coordinate resolves to the exact position `q` after the elements before the
+node, and the box of the node gives the anchor. -/
+theorem center?_node_anchor (pic : Picture K) (n : Nat) (name : String) (pos : Coord K)
+    (text : String) (a : Anchor) (style : StyleDelta) (labels : List Label)
+    (parts : List (String × StyleDelta))
+    (he : pic.elems[n]? = some (.leaf (.node name pos text a style labels parts)))
+    (hv : validSegment name = true)
+    (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {off : Page}
+    (hq : pos.eval (pic.planUpTo n).names pic.rootCtx = .exact q)
+    (hoff : anchorOffset? pic.shapes (pic.planUpTo n).nboxes
+      ((pic.rootCtx.styleOf style ["every node"]).shape.getD .plain) a = some off) :
+    pic.plan.center? name = some (.exact { q with page := q.page - off }) := by
+  have h1 : ∃ box shape, (pic.planUpTo (n + 1)).names.find? (keyOf name) =
+      some (.node (.exact { q with page := q.page - off }) box shape text) := by
+    rw [planUpTo_succ pic n he]
+    have hoff' : anchorOffset? pic.rootCtx.shapes (pic.planUpTo n).nboxes
+        ((pic.rootCtx.styleOf style ["every node"]).shape.getD .plain) a = some off := hoff
+    simp only [Elem.resolveInto, St.addLeaf, hq, hoff']
+    exact ⟨_, _, St.name_find?_self _ _ _ _ _ rfl hv hn⟩
+  obtain ⟨box, shape, h1⟩ := h1
+  simp only [ResolvedOf.center?, ResolvedOf.entry?, plan_names_mono pic (n + 1) h1]
 
 end PILean.Picture

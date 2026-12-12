@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture.Scalar
 import PILean.Picture.Geometry
+import PILean.Picture.Lawful
 import PILean.Picture.Name
 import PILean.Picture.Style
 import PILean.Picture.Basic

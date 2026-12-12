@@ -528,6 +528,14 @@ def interfaceChecks : Array (String × Bool) :=
         ({ elems := [circle at(0, 0) at(5, 0) |>.named "c",
             polygon [at(-3, -4), at(3, -4), at(3, 4), at(-3, 4)] |>.named "s"] }
           : Picture Rat).plan.meets? "c" "s" == some [(3, 4), (-3, 4), (-3, -4), (3, -4)]),
+    ("geometry: a construction without a result gives no point",
+      Geo.circumcenter? ((0, 0) : QPoint) (1, 1) (2, 2) == none &&
+        Geo.circumcenter? ((0, 0) : QPoint) (6, 0) (4, 5) == some (3, 17 / 10) &&
+        Geo.orthocenter? ((0, 0) : QPoint) (1, 1) (2, 2) == none &&
+        Geo.foot? ((1, 1) : QPoint) (0, 0) (0, 0) == none &&
+        Geo.foot? ((4, 5) : QPoint) (0, 0) (6, 0) == some (4, 0) &&
+        Geo.reflectLine? ((4, 5) : QPoint) (0, 0) (0, 0) == none &&
+        Geo.reflectLine? ((4, 5) : QPoint) (0, 0) (6, 0) == some (4, -5)),
     ("data: a part of the text of a node is reached by the id of the node and its name",
       let pic : Picture Rat := { elems := [node "A" "$x + y$" |>.part "x" { opacity := some 1 }] }
       let red : StyleDelta := { stroke := some (.accent 1) }

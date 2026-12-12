@@ -82,6 +82,7 @@ import PILean.Picture.Build
 import PILean.Picture.Faithful
 import PILean.Picture.Floating
 import PILean.Picture.Geometry
+import PILean.Picture.Lawful
 import PILean.Picture.Length
 import PILean.Picture.Marks
 import PILean.Picture.Meet
@@ -280,6 +281,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Picture/Faithful.lean", include_str "../../PILean/Picture/Faithful.lean"),
   ("PILean/Picture/Floating.lean", include_str "../../PILean/Picture/Floating.lean"),
   ("PILean/Picture/Geometry.lean", include_str "../../PILean/Picture/Geometry.lean"),
+  ("PILean/Picture/Lawful.lean", include_str "../../PILean/Picture/Lawful.lean"),
   ("PILean/Picture/Length.lean", include_str "../../PILean/Picture/Length.lean"),
   ("PILean/Picture/Marks.lean", include_str "../../PILean/Picture/Marks.lean"),
   ("PILean/Picture/Meet.lean", include_str "../../PILean/Picture/Meet.lean"),

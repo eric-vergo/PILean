@@ -32,6 +32,8 @@ circle through a point of the field (`radiusSq`).
 * `midpoint`, `between`, `foot`, `perpThrough`, `parallelThrough`, `lineMeet?`.
 * `reflectPoint`, `reflectLine`, `homothety`, `quarterTurn`, `rotate?`.
 * `centroid`, `circumcenter`, `orthocenter`.
+* `foot?`, `reflectLine?`, `circumcenter?`, `orthocenter?`: the same, with `none` when there is
+  no result.
 * `radiusSq`, `lineCircle?`, `circleCircle?`, `tangentPoints?`.
 * `isRightAngle`, `collinear`, `onCircle`.
 
@@ -164,6 +166,30 @@ def radiusSq (o p : K × K) : K := vnormSq (vsub p o)
 
 /-- True if `p` is on the circle about `o` with the square radius `q`. -/
 def onCircle (p o : K × K) (q : K) : Bool := keq (radiusSq o p) q
+
+/-! ### Constructions that can have no result
+
+`foot`, `reflectLine`, `circumcenter` and `orthocenter` are total: for points that give no result
+(a line through one point, three points on one line) they divide by zero, which is zero in the
+fields of the core, and give a point without a meaning. The variants here give `none` then. -/
+
+/-- The foot of the perpendicular from `p` to the line through `a` and `b`; `none` when `a` and
+`b` are one point. -/
+def foot? (p a b : K × K) : Option (K × K) :=
+  if Scalar.isZero (vnormSq (vsub b a)) then none else some (foot p a b)
+
+/-- The point `p` reflected in the line through `a` and `b`; `none` when `a` and `b` are one
+point. -/
+def reflectLine? (p a b : K × K) : Option (K × K) :=
+  if Scalar.isZero (vnormSq (vsub b a)) then none else some (reflectLine p a b)
+
+/-- The center of the circle through three points; `none` when they are on one line. -/
+def circumcenter? (a b c : K × K) : Option (K × K) :=
+  if collinear a b c then none else some (circumcenter a b c)
+
+/-- The point where the altitudes of a triangle meet; `none` when its vertices are on one line. -/
+def orthocenter? (a b c : K × K) : Option (K × K) :=
+  if collinear a b c then none else some (orthocenter a b c)
 
 /-! ### Circles -/
 

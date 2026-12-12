@@ -111,6 +111,7 @@ import PILean.Picture.Build
 import PILean.Picture.Faithful
 import PILean.Picture.Floating
 import PILean.Picture.Geometry
+import PILean.Picture.Lawful
 import PILean.Picture.Length
 import PILean.Picture.Marks
 import PILean.Picture.Meet
