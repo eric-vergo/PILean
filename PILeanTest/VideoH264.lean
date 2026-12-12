@@ -166,15 +166,18 @@ def trip (s : FrameSeq) (o : Mp4Options) : Trip :=
       | .error _ => (1000, false)
     { written := true, lossless, rgbError := err, delays, stats, bytes := b.size }
 
-/-- True if the stats show the setting's forced type or mode in use. -/
+/-- True if the stats show no type or mode in use that the setting excludes (`I_PCM` stands in
+where a forced `Intra_16x16` mode lacks its neighbours, and DC where a forced `Intra_4x4` mode
+does); `tripChecks` checks that each mode is in use somewhere. -/
 def forcedInUse (name : String) (st : H264.Stats) : Bool :=
   if name == "pcm" then st.pcm > 0 && st.intra16.all (· == 0) && st.intra4.all (· == 0)
   else if name.startsWith "intra16 mode " then
     let m := (name.drop 13).toNat!
-    st.intra16[m]! > 0 && st.intra4.all (· == 0)
+    (List.range 4).all (fun k => k == m || st.intra16[k]! == 0) && st.intra4.all (· == 0)
   else if name.startsWith "intra4 mode " then
     let m := (name.drop 12).toNat!
-    st.intra4[m]! > 0 && st.intra16.all (· == 0)
+    (List.range 9).all (fun k => k == m || k == 2 || st.intra4[k]! == 0) &&
+      st.intra16.all (· == 0)
   else true
 
 /-- The round trips of every clip with every setting. -/
@@ -189,7 +192,8 @@ def tripChecks (_ : Unit) : Array (String × Bool) := Id.run do
       r := r.push (s!"mp4 {cn}, {sn}: the decoded Y′CbCr is the input, the RGB within \
         {bound}, the delays exact", t.written && t.lossless && t.rgbError ≤ bound && t.delays)
       if forcedInUse sn t.stats then pure () else
-        r := r.push (s!"mp4 {cn}, {sn}: the forced type or mode is in use", false)
+        r := r.push (s!"mp4 {cn}, {sn}: no type or mode that the setting excludes is in use",
+        false)
       modes16 := (modes16.zip t.stats.intra16).map fun (a, b) => a + b
       modes4 := (modes4.zip t.stats.intra4).map fun (a, b) => a + b
   r := r.push ("mp4: every Intra_16x16 mode and every Intra_4x4 mode occurs in the round trips",
@@ -371,17 +375,20 @@ def readerChecks (_ : Unit) : Array (String × Bool) := Id.run do
 
 /-- The SHA-256 of three files, in hexadecimal. -/
 def digests : Array (String × FrameSeq × Mp4Options × String) := #[
-  ("flat 37x23", clip 37 23 5 (flatFrame 37 23 3), {}, ""),
-  ("noise 33x17, intra only", noiseClip 33 17 3 7, { keyInterval := 1 }, ""),
-  ("gradient 50x34, limited range", clip 50 34 4 (gradientFrame 50 34), { range := .limited }, "")]
+  ("flat 37x23", clip 37 23 5 (flatFrame 37 23 3), {},
+    "f21a50e4b866add61824751cdd87593bb38179c1cecca638a6b873c4aaace65b"),
+  ("noise 33x17, intra only", noiseClip 33 17 3 7, { keyInterval := 1 },
+    "fd5f16b713f56f23e5ac38e2483fa43e77139038c493b36c4440823dff98b27a"),
+  ("gradient 50x34, limited range", clip 50 34 4 (gradientFrame 50 34), { range := .limited },
+    "83996810960fc7dbe9962a7f0690e0fb45184520837fbde35a2c7338555ca68c")]
 
 /-- The digest checks. -/
 def digestChecks (_ : Unit) : Array (String × Bool) :=
   digests.map fun (nm, s, o, want) =>
-    (s!"mp4: the SHA-256 of {nm} is pinned",
-      match s.toMp4 o with
-      | .ok b => Sha256.hex (Sha256.hash b) == want
-      | .error _ => false)
+    let got := match s.toMp4 o with
+      | .ok b => Sha256.hex (Sha256.hash b)
+      | .error _ => ""
+    (s!"mp4: the SHA-256 of {nm} is pinned", got == want)
 
 /-- All checks of this module (the conversion over every eleventh red value; `--h264-checks`
 runs it over all colours). -/
