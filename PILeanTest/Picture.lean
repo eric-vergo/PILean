@@ -17,14 +17,14 @@ and hostile sizes.
 
 * `stub`: a measure for the checks, six points for each character.
 * `randomPicture`: a picture from a seed, with unique names and references to earlier elements.
-* `reviewChecks`, `survivorChecks`, `checks`: the checks, by name. `ioChecks`: the checks that
+* `reviewChecks`, `survivorChecks`, `interfaceChecks`, `checks`: the checks, by name. `ioChecks`: the checks that
   take a time.
 
 ## Changes to the library that the checks catch
 
 Each line is one change to a function of `PILean/Picture/`, made in a copy of the library, with
 what then fails: the build (a theorem of the library or of `PILeanTest.PictureSamples` no longer
-holds) or a check of this module. Of the 93 changes, 92 are caught. The change marked
+holds) or a check of this module. Of the 118 changes, 117 are caught. The change marked
 equivalent does not change a result: `meetsOnPiece` puts the points of a piece in order again.
 
 * circleCircle?: the right point first: a check
@@ -35,7 +35,6 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * resolveSeg: a mirror image keeps the side of a bend: a check
 * Reason.conventional: a border cut is floating: the build
 * St.name: the last element of a name takes it: the build
-* Ctx.missing: a forward reference is an unknown name: a check
 * rightAngleOk: every mark is accepted: a check
 * MarkOf.inexact: the locations are not looked at: the build
 * Lin.insert: an atom met again is dropped: the build
@@ -65,8 +64,8 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * R09 rasterReason: a raster is not floating: a check
 * R10 boxOffset: the vertical offset uses the half width: a check
 * R11 Coord between: page offsets weighted the wrong way: a check
-* R12 leftOf: to the right: a check
-* R13 aboveOf: below: a check
+* R12 leftOf: to the right: the build
+* R13 aboveOf: below: the build
 * R14 Boolean.leftOf: orientation reversed: a check
 * R15 convexInter: a clockwise clip polygon is not turned: a check
 * R16 drawOrder: the order inside a layer is reversed: the build
@@ -120,6 +119,32 @@ equivalent does not change a result: `meetsOnPiece` puts the points of a piece i
 * N14 nodeStyle on a path is applied: a check
 * N15 Elem.modifyAt: a leaf is not changed: the build
 * N16 scope origin: a convention carries over: a check
+* T01 lookupIn: the scope is chosen by what comes before the reference: a check
+* T02 Ctx.missing: a positional id is a reference: a check
+* T03 styleProblems: an unknown tile is accepted: a check
+* T04 styleProblems: an unknown node shape is accepted: a check
+* T05 an unknown named anchor is an outline anchor: a check
+* T06 a style cycle of a scope is not reported: a check
+* T07 the box of a node does not see the style of every node: a check
+* T08 a path does not take the style of every path: a check
+* T09 an edge does not take the style of every edge: a check
+* T10 quadPoint: the last step at another parameter: a check
+* T11 Path.disk about a coordinate has the radius zero: a check
+* T12 fill draws a line: a check
+* T13 a numeral of QSqrt has a root part: a check
+* T14 modifyPart does not change a part that is there: a check
+* T15 a problem is told with the id alone: a check
+* T16 ResolvedOf.meets?: the order of the second path: a check
+* T17 a name does not reach a leaf that is marked misused: a check
+* T18 noStroke does nothing: a check
+* T19 the stroke opacity of the element is lost: the build
+* T20 Coord nudge moves in the world: the build
+* T21 cubicPoint: the first curve twice: a check
+* Ctx.missing: a forward reference is an unknown name: a check
+* U01 foot?: a line through one point has a foot: a check
+* U02 reflectLine?: a line through one point has a mirror image: a check
+* U03 circumcenter?: three points on a line have a center: a check
+* U04 orthocenter?: three points on a line have an orthocenter: a check
 -/
 
 namespace PILeanTest.PictureChecks
