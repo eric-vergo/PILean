@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture.Resolve
+import PILean.Picture.Build
 
 /-!
 # The exact marks of a picture, and what is read back from them
@@ -39,6 +40,8 @@ is the renderer's.
 -/
 
 namespace PILean.Picture
+
+open Vec Geo Impl
 
 /-! ### Read-backs -/
 
@@ -105,7 +108,7 @@ section Box
 variable {K : Type} [Scalar K]
 
 /-- The corners `(low, high)` of the box of world points, each compared exactly. -/
-def boundsOf : List (K × K) → Option ((K × K) × (K × K))
+def Impl.boundsOf : List (K × K) → Option ((K × K) × (K × K))
   | [] => none
   | p :: ps =>
     some (ps.foldl (fun (lo, hi) q =>
@@ -114,7 +117,7 @@ def boundsOf : List (K × K) → Option ((K × K) × (K × K))
 
 /-- The world points of exact locations without an offset on the page; `none` if one is not such
 a location. -/
-def worldOf : List (Loc K) → Option (List (K × K))
+def Impl.worldOf : List (Loc K) → Option (List (K × K))
   | [] => some []
   | .exact p :: ls => if p.page = (0, 0) then (worldOf ls).map (p.world :: ·) else none
   | .deferred .. :: _ => none
@@ -134,6 +137,17 @@ def Resolved.box? (r : Resolved K) (id : String) : Option (Pos K × Pos K) :=
   | _ => none
 
 end Box
+
+/-- All the points where the path with the id `p` meets the path with the id `q`, in the order of
+`p` (`Path.meets?`); `none` when an id is not of a path, or when the points are not exact. -/
+def ResolvedOf.meets? {K : Type} [Scalar K] (r : Plan K) (p q : String) :
+    Option (List (K × K)) :=
+  match r.pathOf? p, r.pathOf? q with
+  | some pp, some qq =>
+    match worldPath pp, worldPath qq with
+    | .ok wp, .ok wq => wp.meets? wq
+    | _, _ => none
+  | _, _ => none
 
 /-! ### Ids -/
 
@@ -223,6 +237,8 @@ end Picture
 
 namespace Picture
 
+open Vec Geo Impl
+
 open PILean.Picture
 
 variable {K : Type}
@@ -243,7 +259,9 @@ def drawOrder [Scalar K] (pic : Picture K) (m : Measure) : List (Mark K) :=
 
 /-- The floating parts of the picture: each mark, each clip of a scope, each named coordinate and
 each part of a small picture that has a reason that is not a convention of drawing, with its
-reasons. A picture with none is exact. It does not depend on a measure. A picture with a problem
+reasons: first the marks in the order of the picture, then the clips, then the coordinates and
+the small pictures. A picture with none is exact. It does not depend on a measure. A picture
+with a problem
 (`Picture.problems`) has no standing whatever this list is. -/
 def inexact [Scalar K] (pic : Picture K) : List (String × List Reason) := pic.plan.inexact
 
@@ -272,6 +290,47 @@ def find? (pic : Picture K) (id : String) : Option (Elem K) :=
 one named element of a picture with it. -/
 def modify (pic : Picture K) (id : String) (f : Elem K → Elem K) : Picture K :=
   { pic with elems := Elem.modifyListAt id f {} 0 pic.elems [] }
+
+/-- The kind of an element in words, with its text or its first label when it has one. -/
+def Elem.describe : Elem K → String
+  | .leaf (.path _ _ _ ls) => "path" ++ ((ls.head?.map fun l => s!" (\"{l.text}\")").getD "")
+  | .leaf (.node _ _ t ..) => "node" ++ (if t.isEmpty then "" else s!" (\"{t}\")")
+  | .leaf (.coord ..) => "coordinate"
+  | .leaf (.fit ..) => "box"
+  | .leaf (.annot ..) => "mark"
+  | .leaf (.raster ..) => "image"
+  | .leaf (.misused _ l) => Elem.describe (.leaf l)
+  | .scope .. => "scope"
+
+/-- The element with the id `id` in words: its kind, its id, and its text or first label. -/
+def describe (pic : Picture K) (id : String) : String :=
+  match pic.find? id with
+  | some e =>
+    match (Elem.describe e).splitOn " (" with
+    | [kind] => s!"the {kind} {id}"
+    | kind :: rest => s!"the {kind} {id} (" ++ " (".intercalate rest
+    | [] => id
+  | none => id
+
+/-- The problems of the picture in words, each with the kind, the id and the text of its
+element. -/
+def problemTexts [Scalar K] (pic : Picture K) : List String :=
+  pic.problems.map (·.textWith pic.describe)
+
+/-- The picture with the change of style of the part `part` of the text of the node `id` changed
+by `f` (from the empty change when the node has no change for the part yet). A part of the text
+of a node has the id of the node, a `.`, and the name of the part. -/
+def modifyPart (pic : Picture K) (id part : String) (f : StyleDelta → StyleDelta) : Picture K :=
+  pic.modify id fun e => e.onElement fun
+    | .leaf (.node n c t a st ls ps) =>
+      .leaf (.node n c t a st ls
+        (if (ps.lookup part).isSome then ps.map fun (k, d) => if k == part then (k, f d) else (k, d)
+        else ps ++ [(part, f {})]))
+    | e => e
+
+/-- The ids of the parts of the texts of the nodes of the picture that have a change of style. -/
+def partIds [Scalar K] (pic : Picture K) : List String :=
+  pic.plan.marks.flatMap fun mk => mk.parts.map fun p => mk.id ++ "." ++ p.1
 
 /-- The picture with each element whose id is `id` replaced by `e`. -/
 def replace (pic : Picture K) (id : String) (e : Elem K) : Picture K := pic.modify id fun _ => e

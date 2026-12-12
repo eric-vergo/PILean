@@ -17,7 +17,7 @@ angle is a `Turn`. A reference to an element is a string, its name (`PILean.Pict
 ## Main definitions
 
 * `Anchor`, `Side`: named points of a node's box, and sides.
-* `Coord`: a coordinate, a world point or a point given by other elements. `p(x, y)` is the
+* `Coord`: a coordinate, a world point or a point given by other elements. `at(x, y)` is the
   world point `(x, y)` where a coordinate is expected.
 * `Seg`, `Path`, `BoolOp`: path segments and paths, generic in the type of their coordinates, with
   the Boolean operations `∪`, `∩`, `\` as constructors.
@@ -37,6 +37,8 @@ derive `DecidableEq`; the instance is written out.
 -/
 
 namespace PILean.Picture
+
+open Vec
 
 /-! ### Anchors and sides -/
 
@@ -129,9 +131,9 @@ inductive Coord (K : Type) where
   /-- The point where the ray from the center of `node` toward `toward` leaves its border. -/
   | border (node : String) (toward : Coord K)
   /-- `c` moved by the vector `v` of the scope. -/
-  | move (c : Coord K) (v : K × K)
+  | shift (c : Coord K) (v : K × K)
   /-- `c` moved by `d` points on the page, whatever the scale of the picture. -/
-  | shift (c : Coord K) (d : Rat × Rat)
+  | nudge (c : Coord K) (d : Rat × Rat)
   /-- The point `t` of the way from `a` to `b`. -/
   | between (a b : Coord K) (t : Rat)
   /-- The point with the abscissa of `a` and the ordinate of `b`, in the coordinates of the
@@ -152,13 +154,14 @@ inductive Coord (K : Type) where
 instance {K : Type} : Coe (K × K) (Coord K) := ⟨.pt⟩
 instance {K : Type} : Coe String (Coord K) := ⟨fun n => .anchor n⟩
 
-/-- `p(x, y)` is the world point `(x, y)` where a coordinate is expected: `segment p(0, 0) "A"`.
-The numerals are numbers of the picture's field. A point with a name is a `let`:
-`let A : QPoint := (0, 0)`.
+/-- `at(x, y)` is the world point `(x, y)` where a coordinate is expected:
+`segment at(0, 0) "A"`. The numerals are numbers of the picture's field. A point with a name is a
+`let`: `let A : QPoint := (0, 0)`.
 
-The notation is active where the namespace `PILean.Picture` is open. There, `p(` is one token:
-put a space between a variable with the name `p` and a parenthesis after it. -/
-scoped macro:max "p(" x:term ", " y:term ")" : term => `(Coord.pt ($x, $y))
+The notation is active where the namespace `PILean.Picture` is open. `at` is a reserved word of
+Lean, so no variable and no function has this name, and the notation changes the meaning of no
+other text. -/
+scoped macro:max "at(" x:term ", " y:term ")" : term => `(Coord.pt ($x, $y))
 
 /-- The anchor `a` of the node `n`. -/
 def anchor {K : Type} (n : String) (a : Anchor) : Coord K := .anchor n a
@@ -429,9 +432,12 @@ def ellipse (center a b : Coord K) : Path (Coord K) := .segs [.ellipse center a 
 /-- The rectangle with the opposite corners `a` and `b`. -/
 def rect (a b : Coord K) : Path (Coord K) := polygon [a, .corner b a, b, .corner a b]
 
-/-- The circle about the world point `center` with the radius `r`: the boundary of a disk. -/
-def disk [Scalar K] (center : K × K) (r : K) : Path (Coord K) :=
-  circle (.pt center) (.pt (vadd center (r, Scalar.ofRat 0)))
+/-- The circle about the coordinate `center` with the radius `r`: the boundary of a disk. Its
+starting point is `center` moved by `(r, 0)`. -/
+def disk [Scalar K] (center : Coord K) (r : K) : Path (Coord K) :=
+  match center with
+  | .pt c => circle (.pt c) (.pt (vadd c (r, Scalar.ofRat 0)))
+  | c => circle c (.shift c (r, Scalar.ofRat 0))
 
 end Path
 

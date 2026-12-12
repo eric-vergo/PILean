@@ -43,6 +43,10 @@ circle through a point of the field (`radiusSq`).
 
 namespace PILean.Picture
 
+open Vec
+
+namespace Geo
+
 variable {K : Type} [Scalar K]
 
 /-! ### Points and lines -/
@@ -85,6 +89,16 @@ def lineMeetParams? (a b c d : K × K) : Option (K × K) :=
   let den := vcross u v
   if Scalar.isZero den then none
   else some (vcross (vsub c a) v / den, vcross (vsub c a) u / den)
+
+/-- The point at the parameter `t` of the quadratic Bézier curve from `a` to `b` with the control
+point `c`, by the construction of de Casteljau: exact in the field. -/
+def quadPoint (a c b : K × K) (t : K) : K × K :=
+  between (between a c t) (between c b t) t
+
+/-- The point at the parameter `t` of the cubic Bézier curve from `a` to `b` with the control
+points `c₁` and `c₂`, by the construction of de Casteljau: exact in the field. -/
+def cubicPoint (a c₁ c₂ b : K × K) (t : K) : K × K :=
+  between (quadPoint a c₁ c₂ t) (quadPoint c₁ c₂ b t) t
 
 /-! ### Transformations of a point -/
 
@@ -240,5 +254,7 @@ theorem circleCircle?_length_le {o₁ o₂ : K × K} {q₁ q₂ : K} {ps : List 
         obtain ⟨s, -, rfl⟩ := h
         simp
       · cases h; simp
+
+end Geo
 
 end PILean.Picture

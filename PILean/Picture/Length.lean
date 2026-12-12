@@ -41,6 +41,8 @@ The point at a fraction of the length is exact:
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 /-- The length of a path: `straight + 2π · Σ r t` over the arcs `(r, t)`, a radius and a turn. -/
 structure PathLength (K : Type) where
   /-- The length of the straight segments. -/
@@ -72,7 +74,7 @@ section Length
 variable {K : Type} [Scalar K]
 
 /-- The length of the straight segment from `a` to `b`, when the field holds it. -/
-def dist? (a b : K × K) : Option K := Scalar.sqrt? (vnormSq (vsub b a))
+def Impl.dist? (a b : K × K) : Option K := Scalar.sqrt? (vnormSq (vsub b a))
 
 /-- The length of the segments `ss` from the current point `cur` of a subpath that started at
 `start`, added to `acc`. -/
@@ -124,7 +126,7 @@ def pointAlong (target : K) : List ((K × K) × (K × K) × K) → K → Option 
     else some (between a b ((target - cum) / l))
 
 /-- The fraction `t` kept between 0 and 1. -/
-def clamp01 (t : Rat) : Rat := if t < 0 then 0 else if 1 < t then 1 else t
+def Impl.clamp01 (t : Rat) : Rat := if t < 0 then 0 else if 1 < t then 1 else t
 
 /-- The point at the fraction `t` of the length of the segments of one path, when it is exact. -/
 def pointAtSegs? (ss : List (Seg (K × K))) (t : Rat) : Option (K × K) :=

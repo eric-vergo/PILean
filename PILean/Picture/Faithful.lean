@@ -41,7 +41,7 @@ Floating parts:
 
 Coordinates and placement:
 
-* `Coord.eval_pt`, `Coord.eval_move`, `Coord.eval_shift`: the location of an absolute point, of a
+* `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`: the location of an absolute point, of a
   point moved in the world and of a point moved on the page.
 * `Picture.plan_names_mono`: an element keeps what its name stands for, whatever comes after it.
 * `Picture.center?_coord_pt`, `Picture.center?_node_pt`: an element placed at a world point is
@@ -71,6 +71,8 @@ Meeting points:
 -/
 
 namespace PILean.Picture
+
+open Vec Geo Impl
 
 /-! ### Linear forms -/
 
@@ -176,8 +178,8 @@ omit [Scalar K] in
 omit [Scalar K] in
 /-- A mark has the id that it is made with. -/
 @[simp] theorem Ctx.mark_id (ctx : Ctx K) (id : String) (shape : Mark.ShapeOf (SPos K) BoxRef K)
-    (d : StyleDelta) (parts : List (String × StyleDelta)) (why : List Reason) :
-    (ctx.mark id shape d parts why).id = id := rfl
+    (d : StyleDelta) (parts : List (String × StyleDelta)) (why : List Reason)
+    (every : List String) : (ctx.mark id shape d parts why every).id = id := rfl
 
 omit [Scalar K] in
 /-- The ids of the marks of labels are the ids of the labels. -/
@@ -253,6 +255,8 @@ end PILean.Picture
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 open PILean.Picture
 
 variable {K : Type} [Scalar K]
@@ -282,6 +286,8 @@ theorem exactly_iff (pic : Picture K) (ms : Measure → List (Mark K)) :
 end PILean.Picture
 
 namespace PILean.Picture
+
+open Vec Geo Impl
 
 /-! ### Measures -/
 
@@ -435,6 +441,8 @@ end PILean.Picture
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 open PILean.Picture
 
 variable {K : Type} [Scalar K]
@@ -544,6 +552,8 @@ end PILean.Picture
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 section Placement
 
 variable {K : Type} [Scalar K]
@@ -558,16 +568,16 @@ theorem Coord.eval_pt (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none)
 
 /-- A coordinate moved by a vector resolves to its position moved by the vector, as the
 transformation of the scope carries it. -/
-theorem Coord.eval_move (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none) (c : Coord K)
+theorem Coord.eval_shift (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none) (c : Coord K)
     (v : K × K) {p : SPos K} (hc : c.eval tbl ctx = .exact p) :
-    (Coord.move c v).eval tbl ctx = .exact { p with world := vadd p.world (ctx.lin v) } := by
+    (Coord.shift c v).eval tbl ctx = .exact { p with world := vadd p.world (ctx.lin v) } := by
   simp only [Coord.eval, h] at hc ⊢
   simp only [Coord.run, Ctx.lift1, hc]
 
 /-- A coordinate moved on the page resolves to its position with the move added to its offset. -/
-theorem Coord.eval_shift (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none) (c : Coord K)
+theorem Coord.eval_nudge (tbl : Trie (PEntry K)) (ctx : Ctx K) (h : ctx.why = none) (c : Coord K)
     (d : Rat × Rat) {p : SPos K} (hc : c.eval tbl ctx = .exact p) :
-    (Coord.shift c d).eval tbl ctx = .exact { p with page := p.page + Page.ofPts d } := by
+    (Coord.nudge c d).eval tbl ctx = .exact { p with page := p.page + Page.ofPts d } := by
   simp only [Coord.eval, h] at hc ⊢
   simp only [Coord.run, hc]
 
@@ -685,6 +695,8 @@ end PILean.Picture
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 open PILean.Picture
 
 variable {K : Type} [Scalar K]
@@ -709,7 +721,7 @@ theorem planUpTo_succ (pic : Picture K) (n : Nat) {e : Elem K} (he : pic.elems[n
     Elem.resolveListInto_append, Elem.resolveListInto]
 
 /-- A named coordinate at a world point, outside every scope, is at that point: the element
-number `n` of the picture is `coord name p(x, y)`, and no earlier element has the name. -/
+number `n` of the picture is `coord name at(x, y)`, and no earlier element has the name. -/
 theorem center?_coord_pt (pic : Picture K) (n : Nat) (name : String) (p : K × K)
     (he : pic.elems[n]? = some (coord name (.pt p))) (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) :
@@ -755,14 +767,14 @@ labels and its parts. `rightOf`, `leftOf`, `aboveOf` and `belowOf` place a node 
 theorem center?_moved (pic : Picture K) (n : Nat) (name of text : String) (v : K × K)
     (style : StyleDelta) (labels : List Label) (parts : List (String × StyleDelta))
     (he : pic.elems[n]? =
-      some (.leaf (.node name (.move (.anchor of) v) text .center style labels parts)))
+      some (.leaf (.node name (.shift (.anchor of) v) text .center style labels parts)))
     (hv : validSegment name = true)
     (hn : (pic.planUpTo n).names.find? (keyOf name) = none) {q : SPos K} {box : BoxRef}
     {shape : NodeShape} {t : String}
     (ho : (pic.planUpTo n).names.find? (keyOf of) = some (.node (.exact q) box shape t)) :
     pic.plan.center? name = some (.exact { q with world := vadd q.world v }) :=
   center?_node pic n name _ text style labels parts he hv hn
-    (Coord.eval_move _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
+    (Coord.eval_shift _ _ rfl _ _ (Coord.eval_anchor_center _ _ rfl rfl of ho))
 
 /-- A node placed `d` world units to the right of the node `of`, outside every scope, has its
 center at the center of `of` moved by `(d, 0)`, with the same offset on the page. -/
@@ -815,6 +827,8 @@ theorem center?_belowOf (pic : Picture K) (n : Nat) (name of text : String) (d :
 end PILean.Picture
 
 namespace PILean.Picture
+
+open Vec Geo Impl
 
 section Change
 
@@ -1014,6 +1028,8 @@ end Change
 end PILean.Picture
 
 namespace PILean.Picture
+
+open Vec Geo Impl
 
 open PILean.Picture
 

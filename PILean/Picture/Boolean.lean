@@ -41,6 +41,8 @@ examples.
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 namespace Boolean
 
 variable {K : Type} [Scalar K]

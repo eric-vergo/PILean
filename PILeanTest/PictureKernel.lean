@@ -230,155 +230,155 @@ def chain : Picture Rat where
       arrow "n96" "n97" |>.label "$f$",
       arrow "n97" "n98" |>.label "$f$",
       arrow "n98" "n99" |>.label "$f$",
-      dot p(0, 3) |>.label "$p$" .above,
-      dot p(1, 3) |>.label "$p$" .above,
-      dot p(2, 3) |>.label "$p$" .above,
-      dot p(3, 3) |>.label "$p$" .above,
-      dot p(4, 3) |>.label "$p$" .above,
-      dot p(5, 3) |>.label "$p$" .above,
-      dot p(6, 3) |>.label "$p$" .above,
-      dot p(7, 3) |>.label "$p$" .above,
-      dot p(8, 3) |>.label "$p$" .above,
-      dot p(9, 3) |>.label "$p$" .above,
-      dot p(10, 3) |>.label "$p$" .above,
-      dot p(11, 3) |>.label "$p$" .above,
-      dot p(12, 3) |>.label "$p$" .above,
-      dot p(13, 3) |>.label "$p$" .above,
-      dot p(14, 3) |>.label "$p$" .above,
-      dot p(15, 3) |>.label "$p$" .above,
-      dot p(16, 3) |>.label "$p$" .above,
-      dot p(17, 3) |>.label "$p$" .above,
-      dot p(18, 3) |>.label "$p$" .above,
-      dot p(19, 3) |>.label "$p$" .above,
-      dot p(20, 3) |>.label "$p$" .above,
-      dot p(21, 3) |>.label "$p$" .above,
-      dot p(22, 3) |>.label "$p$" .above,
-      dot p(23, 3) |>.label "$p$" .above,
-      dot p(24, 3) |>.label "$p$" .above,
-      dot p(25, 3) |>.label "$p$" .above,
-      dot p(26, 3) |>.label "$p$" .above,
-      dot p(27, 3) |>.label "$p$" .above,
-      dot p(28, 3) |>.label "$p$" .above,
-      dot p(29, 3) |>.label "$p$" .above,
-      dot p(30, 3) |>.label "$p$" .above,
-      dot p(31, 3) |>.label "$p$" .above,
-      dot p(32, 3) |>.label "$p$" .above,
-      dot p(33, 3) |>.label "$p$" .above,
-      dot p(34, 3) |>.label "$p$" .above,
-      dot p(35, 3) |>.label "$p$" .above,
-      dot p(36, 3) |>.label "$p$" .above,
-      dot p(37, 3) |>.label "$p$" .above,
-      dot p(38, 3) |>.label "$p$" .above,
-      dot p(39, 3) |>.label "$p$" .above,
-      dot p(40, 3) |>.label "$p$" .above,
-      dot p(41, 3) |>.label "$p$" .above,
-      dot p(42, 3) |>.label "$p$" .above,
-      dot p(43, 3) |>.label "$p$" .above,
-      dot p(44, 3) |>.label "$p$" .above,
-      dot p(45, 3) |>.label "$p$" .above,
-      dot p(46, 3) |>.label "$p$" .above,
-      dot p(47, 3) |>.label "$p$" .above,
-      dot p(48, 3) |>.label "$p$" .above,
-      dot p(49, 3) |>.label "$p$" .above,
-      scope [coord "c" p(1, 2), segment p(0, 1) "c" |>.named "s", circle p(0, 1) "c"]
+      dot at(0, 3) |>.label "$p$" .above,
+      dot at(1, 3) |>.label "$p$" .above,
+      dot at(2, 3) |>.label "$p$" .above,
+      dot at(3, 3) |>.label "$p$" .above,
+      dot at(4, 3) |>.label "$p$" .above,
+      dot at(5, 3) |>.label "$p$" .above,
+      dot at(6, 3) |>.label "$p$" .above,
+      dot at(7, 3) |>.label "$p$" .above,
+      dot at(8, 3) |>.label "$p$" .above,
+      dot at(9, 3) |>.label "$p$" .above,
+      dot at(10, 3) |>.label "$p$" .above,
+      dot at(11, 3) |>.label "$p$" .above,
+      dot at(12, 3) |>.label "$p$" .above,
+      dot at(13, 3) |>.label "$p$" .above,
+      dot at(14, 3) |>.label "$p$" .above,
+      dot at(15, 3) |>.label "$p$" .above,
+      dot at(16, 3) |>.label "$p$" .above,
+      dot at(17, 3) |>.label "$p$" .above,
+      dot at(18, 3) |>.label "$p$" .above,
+      dot at(19, 3) |>.label "$p$" .above,
+      dot at(20, 3) |>.label "$p$" .above,
+      dot at(21, 3) |>.label "$p$" .above,
+      dot at(22, 3) |>.label "$p$" .above,
+      dot at(23, 3) |>.label "$p$" .above,
+      dot at(24, 3) |>.label "$p$" .above,
+      dot at(25, 3) |>.label "$p$" .above,
+      dot at(26, 3) |>.label "$p$" .above,
+      dot at(27, 3) |>.label "$p$" .above,
+      dot at(28, 3) |>.label "$p$" .above,
+      dot at(29, 3) |>.label "$p$" .above,
+      dot at(30, 3) |>.label "$p$" .above,
+      dot at(31, 3) |>.label "$p$" .above,
+      dot at(32, 3) |>.label "$p$" .above,
+      dot at(33, 3) |>.label "$p$" .above,
+      dot at(34, 3) |>.label "$p$" .above,
+      dot at(35, 3) |>.label "$p$" .above,
+      dot at(36, 3) |>.label "$p$" .above,
+      dot at(37, 3) |>.label "$p$" .above,
+      dot at(38, 3) |>.label "$p$" .above,
+      dot at(39, 3) |>.label "$p$" .above,
+      dot at(40, 3) |>.label "$p$" .above,
+      dot at(41, 3) |>.label "$p$" .above,
+      dot at(42, 3) |>.label "$p$" .above,
+      dot at(43, 3) |>.label "$p$" .above,
+      dot at(44, 3) |>.label "$p$" .above,
+      dot at(45, 3) |>.label "$p$" .above,
+      dot at(46, 3) |>.label "$p$" .above,
+      dot at(47, 3) |>.label "$p$" .above,
+      dot at(48, 3) |>.label "$p$" .above,
+      dot at(49, 3) |>.label "$p$" .above,
+      scope [coord "c" at(1, 2), segment at(0, 1) "c" |>.named "s", circle at(0, 1) "c"]
         |>.rotate (1 / 4) |>.named "g0",
-      scope [coord "c" p(2, 2), segment p(1, 1) "c" |>.named "s", circle p(1, 1) "c"]
+      scope [coord "c" at(2, 2), segment at(1, 1) "c" |>.named "s", circle at(1, 1) "c"]
         |>.rotate (1 / 4) |>.named "g1",
-      scope [coord "c" p(3, 2), segment p(2, 1) "c" |>.named "s", circle p(2, 1) "c"]
+      scope [coord "c" at(3, 2), segment at(2, 1) "c" |>.named "s", circle at(2, 1) "c"]
         |>.rotate (1 / 4) |>.named "g2",
-      scope [coord "c" p(4, 2), segment p(3, 1) "c" |>.named "s", circle p(3, 1) "c"]
+      scope [coord "c" at(4, 2), segment at(3, 1) "c" |>.named "s", circle at(3, 1) "c"]
         |>.rotate (1 / 4) |>.named "g3",
-      scope [coord "c" p(5, 2), segment p(4, 1) "c" |>.named "s", circle p(4, 1) "c"]
+      scope [coord "c" at(5, 2), segment at(4, 1) "c" |>.named "s", circle at(4, 1) "c"]
         |>.rotate (1 / 4) |>.named "g4",
-      scope [coord "c" p(6, 2), segment p(5, 1) "c" |>.named "s", circle p(5, 1) "c"]
+      scope [coord "c" at(6, 2), segment at(5, 1) "c" |>.named "s", circle at(5, 1) "c"]
         |>.rotate (1 / 4) |>.named "g5",
-      scope [coord "c" p(7, 2), segment p(6, 1) "c" |>.named "s", circle p(6, 1) "c"]
+      scope [coord "c" at(7, 2), segment at(6, 1) "c" |>.named "s", circle at(6, 1) "c"]
         |>.rotate (1 / 4) |>.named "g6",
-      scope [coord "c" p(8, 2), segment p(7, 1) "c" |>.named "s", circle p(7, 1) "c"]
+      scope [coord "c" at(8, 2), segment at(7, 1) "c" |>.named "s", circle at(7, 1) "c"]
         |>.rotate (1 / 4) |>.named "g7",
-      scope [coord "c" p(9, 2), segment p(8, 1) "c" |>.named "s", circle p(8, 1) "c"]
+      scope [coord "c" at(9, 2), segment at(8, 1) "c" |>.named "s", circle at(8, 1) "c"]
         |>.rotate (1 / 4) |>.named "g8",
-      scope [coord "c" p(10, 2), segment p(9, 1) "c" |>.named "s", circle p(9, 1) "c"]
+      scope [coord "c" at(10, 2), segment at(9, 1) "c" |>.named "s", circle at(9, 1) "c"]
         |>.rotate (1 / 4) |>.named "g9",
-      scope [coord "c" p(11, 2), segment p(10, 1) "c" |>.named "s", circle p(10, 1) "c"]
+      scope [coord "c" at(11, 2), segment at(10, 1) "c" |>.named "s", circle at(10, 1) "c"]
         |>.rotate (1 / 4) |>.named "g10",
-      scope [coord "c" p(12, 2), segment p(11, 1) "c" |>.named "s", circle p(11, 1) "c"]
+      scope [coord "c" at(12, 2), segment at(11, 1) "c" |>.named "s", circle at(11, 1) "c"]
         |>.rotate (1 / 4) |>.named "g11",
-      scope [coord "c" p(13, 2), segment p(12, 1) "c" |>.named "s", circle p(12, 1) "c"]
+      scope [coord "c" at(13, 2), segment at(12, 1) "c" |>.named "s", circle at(12, 1) "c"]
         |>.rotate (1 / 4) |>.named "g12",
-      scope [coord "c" p(14, 2), segment p(13, 1) "c" |>.named "s", circle p(13, 1) "c"]
+      scope [coord "c" at(14, 2), segment at(13, 1) "c" |>.named "s", circle at(13, 1) "c"]
         |>.rotate (1 / 4) |>.named "g13",
-      scope [coord "c" p(15, 2), segment p(14, 1) "c" |>.named "s", circle p(14, 1) "c"]
+      scope [coord "c" at(15, 2), segment at(14, 1) "c" |>.named "s", circle at(14, 1) "c"]
         |>.rotate (1 / 4) |>.named "g14",
-      scope [coord "c" p(16, 2), segment p(15, 1) "c" |>.named "s", circle p(15, 1) "c"]
+      scope [coord "c" at(16, 2), segment at(15, 1) "c" |>.named "s", circle at(15, 1) "c"]
         |>.rotate (1 / 4) |>.named "g15",
-      scope [coord "c" p(17, 2), segment p(16, 1) "c" |>.named "s", circle p(16, 1) "c"]
+      scope [coord "c" at(17, 2), segment at(16, 1) "c" |>.named "s", circle at(16, 1) "c"]
         |>.rotate (1 / 4) |>.named "g16",
-      scope [coord "c" p(18, 2), segment p(17, 1) "c" |>.named "s", circle p(17, 1) "c"]
+      scope [coord "c" at(18, 2), segment at(17, 1) "c" |>.named "s", circle at(17, 1) "c"]
         |>.rotate (1 / 4) |>.named "g17",
-      scope [coord "c" p(19, 2), segment p(18, 1) "c" |>.named "s", circle p(18, 1) "c"]
+      scope [coord "c" at(19, 2), segment at(18, 1) "c" |>.named "s", circle at(18, 1) "c"]
         |>.rotate (1 / 4) |>.named "g18",
-      scope [coord "c" p(20, 2), segment p(19, 1) "c" |>.named "s", circle p(19, 1) "c"]
+      scope [coord "c" at(20, 2), segment at(19, 1) "c" |>.named "s", circle at(19, 1) "c"]
         |>.rotate (1 / 4) |>.named "g19",
-      scope [coord "c" p(21, 2), segment p(20, 1) "c" |>.named "s", circle p(20, 1) "c"]
+      scope [coord "c" at(21, 2), segment at(20, 1) "c" |>.named "s", circle at(20, 1) "c"]
         |>.rotate (1 / 4) |>.named "g20",
-      scope [coord "c" p(22, 2), segment p(21, 1) "c" |>.named "s", circle p(21, 1) "c"]
+      scope [coord "c" at(22, 2), segment at(21, 1) "c" |>.named "s", circle at(21, 1) "c"]
         |>.rotate (1 / 4) |>.named "g21",
-      scope [coord "c" p(23, 2), segment p(22, 1) "c" |>.named "s", circle p(22, 1) "c"]
+      scope [coord "c" at(23, 2), segment at(22, 1) "c" |>.named "s", circle at(22, 1) "c"]
         |>.rotate (1 / 4) |>.named "g22",
-      scope [coord "c" p(24, 2), segment p(23, 1) "c" |>.named "s", circle p(23, 1) "c"]
+      scope [coord "c" at(24, 2), segment at(23, 1) "c" |>.named "s", circle at(23, 1) "c"]
         |>.rotate (1 / 4) |>.named "g23",
-      scope [coord "c" p(25, 2), segment p(24, 1) "c" |>.named "s", circle p(24, 1) "c"]
+      scope [coord "c" at(25, 2), segment at(24, 1) "c" |>.named "s", circle at(24, 1) "c"]
         |>.rotate (1 / 4) |>.named "g24",
-      scope [coord "c" p(26, 2), segment p(25, 1) "c" |>.named "s", circle p(25, 1) "c"]
+      scope [coord "c" at(26, 2), segment at(25, 1) "c" |>.named "s", circle at(25, 1) "c"]
         |>.rotate (1 / 4) |>.named "g25",
-      scope [coord "c" p(27, 2), segment p(26, 1) "c" |>.named "s", circle p(26, 1) "c"]
+      scope [coord "c" at(27, 2), segment at(26, 1) "c" |>.named "s", circle at(26, 1) "c"]
         |>.rotate (1 / 4) |>.named "g26",
-      scope [coord "c" p(28, 2), segment p(27, 1) "c" |>.named "s", circle p(27, 1) "c"]
+      scope [coord "c" at(28, 2), segment at(27, 1) "c" |>.named "s", circle at(27, 1) "c"]
         |>.rotate (1 / 4) |>.named "g27",
-      scope [coord "c" p(29, 2), segment p(28, 1) "c" |>.named "s", circle p(28, 1) "c"]
+      scope [coord "c" at(29, 2), segment at(28, 1) "c" |>.named "s", circle at(28, 1) "c"]
         |>.rotate (1 / 4) |>.named "g28",
-      scope [coord "c" p(30, 2), segment p(29, 1) "c" |>.named "s", circle p(29, 1) "c"]
+      scope [coord "c" at(30, 2), segment at(29, 1) "c" |>.named "s", circle at(29, 1) "c"]
         |>.rotate (1 / 4) |>.named "g29",
-      scope [coord "c" p(31, 2), segment p(30, 1) "c" |>.named "s", circle p(30, 1) "c"]
+      scope [coord "c" at(31, 2), segment at(30, 1) "c" |>.named "s", circle at(30, 1) "c"]
         |>.rotate (1 / 4) |>.named "g30",
-      scope [coord "c" p(32, 2), segment p(31, 1) "c" |>.named "s", circle p(31, 1) "c"]
+      scope [coord "c" at(32, 2), segment at(31, 1) "c" |>.named "s", circle at(31, 1) "c"]
         |>.rotate (1 / 4) |>.named "g31",
-      scope [coord "c" p(33, 2), segment p(32, 1) "c" |>.named "s", circle p(32, 1) "c"]
+      scope [coord "c" at(33, 2), segment at(32, 1) "c" |>.named "s", circle at(32, 1) "c"]
         |>.rotate (1 / 4) |>.named "g32",
-      scope [coord "c" p(34, 2), segment p(33, 1) "c" |>.named "s", circle p(33, 1) "c"]
+      scope [coord "c" at(34, 2), segment at(33, 1) "c" |>.named "s", circle at(33, 1) "c"]
         |>.rotate (1 / 4) |>.named "g33",
-      scope [coord "c" p(35, 2), segment p(34, 1) "c" |>.named "s", circle p(34, 1) "c"]
+      scope [coord "c" at(35, 2), segment at(34, 1) "c" |>.named "s", circle at(34, 1) "c"]
         |>.rotate (1 / 4) |>.named "g34",
-      scope [coord "c" p(36, 2), segment p(35, 1) "c" |>.named "s", circle p(35, 1) "c"]
+      scope [coord "c" at(36, 2), segment at(35, 1) "c" |>.named "s", circle at(35, 1) "c"]
         |>.rotate (1 / 4) |>.named "g35",
-      scope [coord "c" p(37, 2), segment p(36, 1) "c" |>.named "s", circle p(36, 1) "c"]
+      scope [coord "c" at(37, 2), segment at(36, 1) "c" |>.named "s", circle at(36, 1) "c"]
         |>.rotate (1 / 4) |>.named "g36",
-      scope [coord "c" p(38, 2), segment p(37, 1) "c" |>.named "s", circle p(37, 1) "c"]
+      scope [coord "c" at(38, 2), segment at(37, 1) "c" |>.named "s", circle at(37, 1) "c"]
         |>.rotate (1 / 4) |>.named "g37",
-      scope [coord "c" p(39, 2), segment p(38, 1) "c" |>.named "s", circle p(38, 1) "c"]
+      scope [coord "c" at(39, 2), segment at(38, 1) "c" |>.named "s", circle at(38, 1) "c"]
         |>.rotate (1 / 4) |>.named "g38",
-      scope [coord "c" p(40, 2), segment p(39, 1) "c" |>.named "s", circle p(39, 1) "c"]
+      scope [coord "c" at(40, 2), segment at(39, 1) "c" |>.named "s", circle at(39, 1) "c"]
         |>.rotate (1 / 4) |>.named "g39",
-      scope [coord "c" p(41, 2), segment p(40, 1) "c" |>.named "s", circle p(40, 1) "c"]
+      scope [coord "c" at(41, 2), segment at(40, 1) "c" |>.named "s", circle at(40, 1) "c"]
         |>.rotate (1 / 4) |>.named "g40",
-      scope [coord "c" p(42, 2), segment p(41, 1) "c" |>.named "s", circle p(41, 1) "c"]
+      scope [coord "c" at(42, 2), segment at(41, 1) "c" |>.named "s", circle at(41, 1) "c"]
         |>.rotate (1 / 4) |>.named "g41",
-      scope [coord "c" p(43, 2), segment p(42, 1) "c" |>.named "s", circle p(42, 1) "c"]
+      scope [coord "c" at(43, 2), segment at(42, 1) "c" |>.named "s", circle at(42, 1) "c"]
         |>.rotate (1 / 4) |>.named "g42",
-      scope [coord "c" p(44, 2), segment p(43, 1) "c" |>.named "s", circle p(43, 1) "c"]
+      scope [coord "c" at(44, 2), segment at(43, 1) "c" |>.named "s", circle at(43, 1) "c"]
         |>.rotate (1 / 4) |>.named "g43",
-      scope [coord "c" p(45, 2), segment p(44, 1) "c" |>.named "s", circle p(44, 1) "c"]
+      scope [coord "c" at(45, 2), segment at(44, 1) "c" |>.named "s", circle at(44, 1) "c"]
         |>.rotate (1 / 4) |>.named "g44",
-      scope [coord "c" p(46, 2), segment p(45, 1) "c" |>.named "s", circle p(45, 1) "c"]
+      scope [coord "c" at(46, 2), segment at(45, 1) "c" |>.named "s", circle at(45, 1) "c"]
         |>.rotate (1 / 4) |>.named "g45",
-      scope [coord "c" p(47, 2), segment p(46, 1) "c" |>.named "s", circle p(46, 1) "c"]
+      scope [coord "c" at(47, 2), segment at(46, 1) "c" |>.named "s", circle at(46, 1) "c"]
         |>.rotate (1 / 4) |>.named "g46",
-      scope [coord "c" p(48, 2), segment p(47, 1) "c" |>.named "s", circle p(47, 1) "c"]
+      scope [coord "c" at(48, 2), segment at(47, 1) "c" |>.named "s", circle at(47, 1) "c"]
         |>.rotate (1 / 4) |>.named "g47",
-      scope [coord "c" p(49, 2), segment p(48, 1) "c" |>.named "s", circle p(48, 1) "c"]
+      scope [coord "c" at(49, 2), segment at(48, 1) "c" |>.named "s", circle at(48, 1) "c"]
         |>.rotate (1 / 4) |>.named "g48",
-      scope [coord "c" p(50, 2), segment p(49, 1) "c" |>.named "s", circle p(49, 1) "c"]
+      scope [coord "c" at(50, 2), segment at(49, 1) "c" |>.named "s", circle at(49, 1) "c"]
         |>.rotate (1 / 4) |>.named "g49" ]
 
 /-- No part of the chain is floating. -/

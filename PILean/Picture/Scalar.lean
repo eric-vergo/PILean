@@ -186,6 +186,13 @@ def unit? (d : Nat) (t : Turn) : Option (QSqrt d × QSqrt d) :=
 
 end QSqrtField
 
+/-- A natural number as a number of ℚ(√d), so that numerals are numbers of a picture over it. -/
+instance {d n : Nat} : OfNat (QSqrt d) n := ⟨⟨n, 0⟩⟩
+
+/-- A decimal numeral as a number of ℚ(√d): the rational that it writes. -/
+instance {d : Nat} : OfScientific (QSqrt d) :=
+  ⟨fun m s e => ⟨OfScientific.ofScientific m s e, 0⟩⟩
+
 /-- The numbers of ℚ(√d), for a `d` that is not a square: the square roots that the field holds,
 the quarter turns, the eighth turns for `d = 2` and the twelfth turns for `d = 3`. -/
 instance {d : Nat} [QSqrt.NonSquare d] : Scalar (QSqrt d) where
@@ -237,7 +244,7 @@ instance : Scalar Float where
 
 /-! ### Vectors -/
 
-section Vec
+namespace Vec
 
 variable {K : Type} [Scalar K]
 
@@ -288,6 +295,8 @@ def klt (a b : K) : Bool := Scalar.pos (b - a)
 def veq (p q : K × K) : Bool := keq p.1 q.1 && keq p.2 q.2
 
 end Vec
+
+open Vec
 
 /-- A point with rational coordinates. -/
 abbrev QPoint := Rat × Rat

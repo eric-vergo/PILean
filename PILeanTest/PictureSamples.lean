@@ -38,8 +38,8 @@ def triangle : Picture Rat where
     let A : QPoint := (0, 0)
     let B : QPoint := (6, 0)
     let C : QPoint := (4, 5)
-    let O := circumcenter A B C
-    let F := foot C A B
+    let O := Geo.circumcenter A B C
+    let F := Geo.foot C A B
     [ circle O A |>.faint,
       polygon [A, B, C],
       segment C F |>.dashed,
@@ -117,8 +117,8 @@ theorem automaton_spec :
 picture that is used again is a function. -/
 def axes (x y : Rat) : Elem Rat :=
   scope
-    [ arrow p(-1 / 2, 0) p(x, 0) |>.label "$x$" .below (pos := 1),
-      arrow p(0, -1 / 2) p(0, y) |>.label "$y$" .left (pos := 1) ]
+    [ arrow at(-1 / 2, 0) at(x, 0) |>.label "$x$" .below (pos := 1),
+      arrow at(0, -1 / 2) at(0, y) |>.label "$y$" .left (pos := 1) ]
 
 /-- The area under `y = x²` from 0 to 2. The arc of the parabola is one quadratic curve, with its
 control point where the tangents at its ends meet, so the curve is exact. The hatching is a
@@ -129,8 +129,8 @@ def parabola : Picture Rat where
     let O : QPoint := (0, 0)
     let a : QPoint := (2, 0)
     let P : QPoint := (2, 4)
-    let arc := Path.start O |>.quadTo p(1, 0) P
-    [ rect O P |>.hatch (deg 45) 6 |>.width 0 |>.clip (arc |>.lineTo a |>.close),
+    let arc := Path.start O |>.quadTo at(1, 0) P
+    [ rect O P |>.hatch (deg 45) 6 |>.noStroke |>.clip (arc |>.lineTo a |>.close),
       axes 3 (9 / 2),
       segment a P |>.dashed,
       draw arc |>.accent 0 |>.thick |>.label "$y = x^2$" .left (pos := 3 / 4),
@@ -150,9 +150,9 @@ theorem parabola_spec :
 line in the named style `vein`. -/
 def petal : Elem Rat :=
   scope
-    [ draw (Path.start p(0, 0) |>.quadTo p(1, 1) p(3, 0) |>.quadTo p(1, -1) p(0, 0) |>.close)
+    [ draw (Path.start at(0, 0) |>.quadTo at(1, 1) at(3, 0) |>.quadTo at(1, -1) at(0, 0) |>.close)
         |>.use "petal" |>.named "outline",
-      segment p(0, 0) p(3, 0) |>.use "vein" ]
+      segment at(0, 0) at(3, 0) |>.use "vein" ]
 
 /-- Four copies of a petal, each turned a quarter turn more (exact over the rationals), in two
 named styles of the picture. The third copy changes the style `petal` for its own elements. A
@@ -168,7 +168,7 @@ def rosette : Picture Rat where
       petal |>.rotate (deg 180) |>.named "w"
         |>.restyle "petal" { stroke := some (.accent 1), fill := some (.flat (.accent 1)) },
       petal |>.rotate (deg 270) |>.named "s",
-      circle p(0, 0) p(3, 0) |>.faint |>.dashed |>.onLayer .background ]
+      circle at(0, 0) at(3, 0) |>.faint |>.dashed |>.onLayer .background ]
 
 /-- The outline of the petal turned a quarter turn is the outline turned exactly; the third copy
 has its own style `petal`; the circle on the background layer is written last; there is no

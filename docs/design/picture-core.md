@@ -89,8 +89,8 @@ inductive Coord (K : Type)
   | pt (p : K × K)                              -- a point of the scope
   | anchor (node : String) (a : Anchor := .center)
   | border (node : String) (toward : Coord K)   -- where the ray from the center leaves the border
-  | move (c : Coord K) (v : K × K)              -- by a vector of the scope
-  | shift (c : Coord K) (d : Rat × Rat)         -- by points on the page
+  | shift (c : Coord K) (v : K × K)             -- by a vector of the scope (world units)
+  | nudge (c : Coord K) (d : Rat × Rat)         -- by points on the page
   | between (a b : Coord K) (t : Rat)           -- the point t of the way
   | corner (a b : Coord K)                      -- abscissa of a, ordinate of b
   | polar (c : Coord K) (r : K) (t : Turn)      -- by a length in a direction
@@ -103,10 +103,14 @@ inductive Coord (K : Type)
 A point `K × K` and a name coerce to a coordinate, so `segment A B` and `arrow "P" "A"` need no
 constructor. A point with a meaning is a Lean `let` with its type: `let A : QPoint := (0, 0)`.
 
-Where a coordinate is expected and the point has no name, the form is `p(x, y)`:
-`segment p(0, 0) p(1, 1 / 2)`. It is a notation of the namespace `PILean.Picture` for
+Where a coordinate is expected and the point has no name, the form is `at(x, y)`:
+`segment at(0, 0) at(1, 1 / 2)`. It is a notation of the namespace `PILean.Picture` for
 `Coord.pt (x, y)`. The numerals are numbers of the field of the picture, so `1 / 2` is one half.
-Four other forms were tried and not taken:
+`at` is a reserved word of Lean: no variable and no function can have this name, so the notation
+changes the meaning of no other text (a notation `p(x, y)` would break a variable `p` before a
+parenthesis). The word for a move in world units is `shift` everywhere (`Coord.shift`,
+`Elem.shift`, `Xform.Step.shift`); the word for an offset on the page is `nudge`
+(`Coord.nudge`). Five other forms were tried and not taken:
 
 | Form | Result |
 |---|---|
@@ -114,11 +118,18 @@ Four other forms were tried and not taken:
 | a coercion from pairs of natural numbers | accepted, but `(1, 1 / 2)` is then the point `(1, 0)`: a wrong picture without an error |
 | the anonymous constructor `⟨0, 0⟩` | refused: `Coord` has more than one constructor |
 | a function `pt 0 0` | works, and is not shorter than `.pt (0, 0)` |
+| the notation `p(x, y)` | works, but `p(` becomes one token where the namespace is open, which breaks a variable or a function with the name `p` before a parenthesis |
 
-A wrong number of arguments in `p( )` is a syntax error at the place, and a value of the type
+A wrong number of arguments in `at( )` is a syntax error at the place, and a value of the type
 `Float` in a `Picture Rat` is a type error that names `Float` and `Rat`. A decimal numeral is a
-rational number there: `p(1.5, 2)` is the point `(3 / 2, 2)`. Where the namespace is open, `p(` is
-one token: a variable with the name `p` needs a space before a parenthesis after it.
+rational number there: `at(1.5, 2)` is the point `(3 / 2, 2)`. Numerals are numbers of every
+field of the core: in a `Picture (QSqrt 2)`, `at(0, 0)` and `rightOf "P" 2` are accepted.
+
+Opening `PILean.Picture` brings the types, the builders and the modifiers into scope, and no
+general helper: the vectors are in `PILean.Picture.Vec`, the constructions of geometry in
+`PILean.Picture.Geo` (`Geo.foot`, `Geo.midpoint`), and the helpers of the implementation in
+`PILean.Picture.Impl`. A file that imports Mathlib and opens `PILean.Picture` has no clash with
+Mathlib's `Path` and `midpoint` (`mathlib/PILeanMathlib/PictureNames.lean` checks it).
 
 ## 3. Names and resolution
 
@@ -138,8 +149,13 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
   tested.
 * A positional id is not a reference that an author writes: it changes when an element is put
   in front. Give an element a name to refer to it.
-* A **reference** is an id or the last segments of one. It is looked up under the innermost named
-  scope of the element that refers, then under the scopes around it, then at the top.
+* A **reference** is a name, or names of scopes and a name joined with `.`. It stands for the
+  element of that name in the innermost named scope around the reference in which the picture
+  declares the name, anywhere, else for the element of that name at the top. The scope is chosen
+  by what the whole picture declares, not by what comes before the reference; so a reference
+  does not change its meaning when another element is added. When the chosen element comes after
+  the reference, the reference is the problem `forwardReference`. A positional id (`#3`) in a
+  reference is the problem `badName`.
 
 `Picture.plan` is one pass in the order of the picture. It is total.
 
@@ -159,10 +175,12 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 | `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right) |
 | `noMeet` | an intersection number `k` of two paths that have fewer intersections |
 | `degenerate` | a construction without a result (parallel lines, a line through one point) |
-| `styleCycle` | a named style that refers to itself |
+| `undefined` | a small picture (a pattern tile, a marking), a node shape or a named anchor that the picture does not define |
+| `styleCycle` | a named style that refers to itself, in the picture or by a change of a scope (`restyle`) |
 | `tooDeep` | a scope nested deeper than `maxDepth` (256); its elements are not resolved |
 
-The problems do not depend on a measure (`Picture.problems`).
+The problems do not depend on a measure (`Picture.problems`). `Picture.problemTexts` tells each problem with
+the kind, the id and the text of its element.
 
 ### The table of names
 
@@ -283,7 +301,7 @@ One type serves both levels.
 
 * A circle is given by its center and a point on it, and an arc by its center and the point that
   its end is toward. These are exact data in every field. `arcBy` turns by a `Turn`.
-  `Path.disk A 5` is the circle about a world point with a radius in the field.
+  `Path.disk A 5` is the circle about a coordinate (a point, a node) with a radius in the field.
 * `conic` is a rational quadratic curve: it gives arcs of ellipses, parabolas and hyperbolas
   exactly. An arc of a parabola is one `quad`.
 * `bend` curves a line by a rational fraction of its chord. `outIn` gives the directions at the
@@ -339,7 +357,9 @@ A label (`Label`) is a text on a path at a fraction of its length, on its left (
 tikz-cd; `mirror` puts it on the right), or beside a node; with `pin` it stands at a distance with
 a line or an arrow to the node, which is how `initial` marks the start state of an automaton.
 
-`parts` of a node are changes of style for named parts of its text. The names of the parts come
+`parts` of a node are changes of style for named parts of its text. A part has the id of its
+node, a `.`, and its name; `Picture.modifyPart` changes the style of one part, and
+`Picture.partIds` lists the parts. The names of the parts come
 from the typesetter, which is not in these modules.
 
 ## 8. Styles, inheritance and themes
@@ -360,6 +380,12 @@ Named styles are data: `Picture.styles` defines them for the picture, and a scop
 for its own elements (`Scope.styles`, the modifier `restyle`). Resolution puts the picture's
 named styles in place. A name that the picture does not define stays in the mark, for the theme
 (`thick`, `thin`).
+
+The named styles `every node`, `every path` and `every edge` apply to every node (and fitted
+box), every path, and every edge made by `edge`, `arrow` and `loop`, before every other style:
+define them in `Picture.styles`, change them in a scope with `restyle`, or leave them to the
+theme. `stroked := some false` (`noStroke`) is a region without a line; `strokeOpacity` and
+`fillOpacity` are apart.
 
 A color is an `Ink`: a role of the theme (`Role`: `ink`, `faint`, `page`, `accent k`, `series k`,
 `named n`), a fixed `rgba`, or a mixture. Roles stay roles in the marks, so one picture serves the
@@ -424,7 +450,7 @@ These are choices recorded as data. Their outlines are the renderer's work.
 
 * `Tips` has a list of `Tip`s at the start (`tail`) and at the end (`head`). `TipKind` has the
   tips of TikZ's `arrows.meta`: barbs, the tips of mathematics, the geometric tips, the caps,
-  rays, and a glyph. A `Tip` has its length, width and inset, a scale, and the options hollow,
+  and rays (no tip is taken from a glyph of a font). A `Tip` has its length, width and inset, a scale, and the options hollow,
   fill, ink, line width, round, slant, arc, reversed, half (a harpoon), swapped, separation, and
   how it follows a curve.
 * `Decoration` has a kind (zigzag, straight zigzag, saw, snake, coil, bumps, bent, brace, ticks,
@@ -439,7 +465,8 @@ The random-steps and footprints decorations are not supported.
 
 ## 11. Exact geometry
 
-`PILean.Picture.Geometry` works in any field: `midpoint`, `between`, `foot`, `perpThrough`,
+`PILean.Picture.Geometry` (the namespace `PILean.Picture.Geo`) works in any field: `quadPoint`
+and `cubicPoint` (the point of a Bézier curve at a parameter), `midpoint`, `between`, `foot`, `perpThrough`,
 `parallelThrough`, `lineMeet?`, `reflectPoint`, `reflectLine`, `homothety`, `quarterTurn`,
 `rotate?`, `centroid`, `circumcenter`, `orthocenter`, `lineCircle?`, `circleCircle?`,
 `tangentPoints?`.
@@ -609,9 +636,9 @@ The modules that draw a picture take `Picture.resolve pic m` and:
 |---|---|
 | `\begin{tikzpicture}` | a value `def fig : Picture Rat where elems := [...]` |
 | `\coordinate (A) at (1,2);` | `let A : QPoint := (1, 2)`; `coord "A" c` when other elements refer to it |
-| `(1,2)` inline | `p(1, 2)` |
+| `(1,2)` inline | `at(1, 2)` |
 | `(A)`, `(A.north)` | `"A"`, `anchor "A" .north` |
-| `($(A)!1/3!(B)$)`, `(A -| B)`, `++(1,0)`, `+(2pt,0)` | `.between A B (1/3)`, `.corner A B`, `.move c v`, `.shift c d` |
+| `($(A)!1/3!(B)$)`, `(A -| B)`, `++(1,0)`, `+(2pt,0)` | `.between A B (1/3)`, `.corner A B`, `.shift c v`, `.nudge c d` |
 | `(30:2)`, `($(A)!(P)!(B)$)` | `.polar c 2 (deg 30)`, `.foot P A B` |
 | `\draw (A) -- (B) -- cycle;` | `polygon [A, B, C]`, or `draw (Path.start A |>.lineTo B |>.close)` |
 | `\fill`, `\filldraw` | `fill p`; `draw p |>.tint` |
@@ -669,7 +696,7 @@ failed instance search.
 
 ## 17. Names that Lean takes
 
-`at` is a reserved word of Lean, so the constructor of a point is `pt`, the notation is `p( )` and
-the modifier is `pos`. The names `below`, `rec`, `casesOn`, `brecOn` and `noConfusion` are taken
+`at` is a reserved word of Lean, so the constructor of a point is `pt` and the modifier is `pos`;
+the notation of a point uses the word, as `at(x, y)`, because no name can clash with it. The names `below`, `rec`, `casesOn`, `brecOn` and `noConfusion` are taken
 by definitions that Lean makes for every inductive type, so the placement modifiers are
 `rightOf`, `leftOf`, `aboveOf`, `belowOf`.

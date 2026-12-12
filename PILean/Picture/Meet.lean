@@ -39,6 +39,8 @@ The order does not depend on the platform: every comparison is exact in an exact
 
 namespace PILean.Picture
 
+open Vec Geo
+
 /-! ### Mapping a path with a function that can fail -/
 
 /-- The segment with each coordinate mapped by `f`, or `none` if `f` fails on one. -/
@@ -59,9 +61,11 @@ def Seg.traverse {C D : Type} (f : C → Option D) : Seg C → Option (Seg D)
   | .close => some .close
 
 /-- The list with each element mapped by `f`, or `none` if `f` fails on one. -/
-def traverseList {α β : Type} (f : α → Option β) : List α → Option (List β)
+def Impl.traverseList {α β : Type} (f : α → Option β) : List α → Option (List β)
   | [] => some []
   | a :: as => (f a).bind fun b => (traverseList f as).map fun bs => b :: bs
+
+open Impl
 
 /-- The path with each coordinate mapped by `f`, or `none` if `f` fails on one. -/
 def Path.traverse {C D : Type} (f : C → Option D) : Path C → Option (Path D)
@@ -76,22 +80,22 @@ variable {K : Type} [Scalar K]
 /-! ### Angles about a center, compared exactly -/
 
 /-- True if the direction `v` is the direction `u` (the angle zero from `u`). -/
-def sameDir (u v : K × K) : Bool := Scalar.isZero (vcross u v) && Scalar.pos (vdot u v)
+def Impl.sameDir (u v : K × K) : Bool := Scalar.isZero (vcross u v) && Scalar.pos (vdot u v)
 
 /-- True if the angle of `v` from `u`, counterclockwise, is at least a half turn. -/
-def farHalf (u v : K × K) : Bool :=
+def Impl.farHalf (u v : K × K) : Bool :=
   let c := vcross u v
   if Scalar.isZero c then !Scalar.pos (vdot u v) else !Scalar.pos c
 
 /-- True if the angle of `x` from `u`, counterclockwise, is less than the angle of `y`. -/
-def ccwLt (u x y : K × K) : Bool :=
+def Impl.ccwLt (u x y : K × K) : Bool :=
   let hx := farHalf u x
   let hy := farHalf u y
   if hx == hy then Scalar.pos (vcross x y) else !hx
 
 /-- True if the angle of `x` from `u` is less than the angle of `y`, counterclockwise when `ccw`
 and clockwise otherwise. -/
-def dirLt (ccw : Bool) (u x y : K × K) : Bool :=
+def Impl.dirLt (ccw : Bool) (u x y : K × K) : Bool :=
   if ccw then ccwLt u x y
   else if sameDir u x then !sameDir u y
   else if sameDir u y then false
@@ -135,7 +139,7 @@ def Piece.meetsAll? : Piece K → Piece K → Option (List (K × K))
   | .arc o s .., .arc o' s' .. => circleCircle? o (radiusSq o s) o' (radiusSq o' s')
 
 /-- The list with `x` put before the first element that it comes before. -/
-def insertBy {α : Type} (lt : α → α → Bool) (x : α) : List α → List α
+def Impl.insertBy {α : Type} (lt : α → α → Bool) (x : α) : List α → List α
   | [] => [x]
   | y :: ys => if lt x y then x :: y :: ys else y :: insertBy lt x ys
 
@@ -184,7 +188,7 @@ def Path.pieces? : Path (K × K) → Option (List (Piece K))
   | _ => none
 
 /-- The list without the points that come again. -/
-def dedupPoints : List (K × K) → List (K × K) → List (K × K)
+def Impl.dedupPoints : List (K × K) → List (K × K) → List (K × K)
   | [], acc => acc.reverse
   | x :: xs, acc => dedupPoints xs (if acc.any (veq x) then acc else x :: acc)
 

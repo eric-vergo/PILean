@@ -40,7 +40,8 @@ tag := "pictures-points"
 %%%
 
 A world point is a pair of numbers of the field. Give a name to a point with `let`. The functions
-{name}`PILean.Picture.circumcenter` and {name}`PILean.Picture.foot` calculate in the field, so
+{name}`PILean.Picture.Geo.circumcenter` and {name}`PILean.Picture.Geo.foot` calculate in the
+field, so
 their results are exact points.
 
 ```lean
@@ -50,8 +51,8 @@ def triangle : Picture Rat where
     let A : QPoint := (0, 0)
     let B : QPoint := (6, 0)
     let C : QPoint := (4, 5)
-    let O := circumcenter A B C
-    let F := foot C A B
+    let O := Geo.circumcenter A B C
+    let F := Geo.foot C A B
     [ circle O A |>.faint,
       polygon [A, B, C],
       segment C F |>.dashed,
@@ -70,7 +71,7 @@ a picture, and {name}`PILean.Picture.inexact` gives the parts that are not exact
 ```lean (name := triangleChecks)
 #eval triangle.problems.length
 #eval triangle.inexact.length
-#eval circumcenter ((0, 0) : QPoint) (6, 0) (4, 5)
+#eval Geo.circumcenter ((0, 0) : QPoint) (6, 0) (4, 5)
 ```
 
 ```PILeanManual.leanResult triangleChecks
@@ -83,6 +84,10 @@ tag := "pictures-names"
 
 A reference to an element is a string, the name of the element. A name is not empty, has no `.`
 in it, and does not start with `#`. A reference must come after the element that it names.
+In a named scope, a reference to a name
+that the scope has is a reference to the element of the scope. If the scope does not have the
+name, the reference is to the element with that name outside the scope. An id of an element
+without a name, for example `#3`, is not a reference: give a name to an element to refer to it.
 
 ```lean
 def pullback : Picture Rat where
@@ -146,14 +151,16 @@ tag := "pictures-paths"
 %%%
 
 A path is a list of segments: lines, Bézier curves, conics, arcs and circles. Where a coordinate
-is necessary and the point has no name, write `p(x, y)`. A small picture that you use again is a
+is necessary and the point has no name, write `at(x, y)`. The word `at` is a reserved word of Lean.
+Thus the notation cannot change the meaning of a name of yours. A small picture that you use
+again is a
 Lean function that gives an element.
 
 ```lean
 def axes (x y : Rat) : Elem Rat :=
   scope
-    [ arrow p(-1 / 2, 0) p(x, 0) |>.label "$x$" .below (pos := 1),
-      arrow p(0, -1 / 2) p(0, y) |>.label "$y$" .left (pos := 1) ]
+    [ arrow at(-1 / 2, 0) at(x, 0) |>.label "$x$" .below (pos := 1),
+      arrow at(0, -1 / 2) at(0, y) |>.label "$y$" .left (pos := 1) ]
 
 def parabola : Picture Rat where
   title := "The area under a parabola"
@@ -161,8 +168,8 @@ def parabola : Picture Rat where
     let O : QPoint := (0, 0)
     let a : QPoint := (2, 0)
     let P : QPoint := (2, 4)
-    let arc := Path.start O |>.quadTo p(1, 0) P
-    [ rect O P |>.hatch (deg 45) 6 |>.width 0 |>.clip (arc |>.lineTo a |>.close),
+    let arc := Path.start O |>.quadTo at(1, 0) P
+    [ rect O P |>.hatch (deg 45) 6 |>.noStroke |>.clip (arc |>.lineTo a |>.close),
       axes 3 (9 / 2),
       segment a P |>.dashed,
       draw arc |>.accent 0 |>.thick |>.label "$y = x^2$" .left (pos := 3 / 4),
@@ -184,9 +191,9 @@ quarter turn is exact over the rational numbers.
 ```lean
 def petal : Elem Rat :=
   scope
-    [ draw (Path.start p(0, 0) |>.quadTo p(1, 1) p(3, 0) |>.quadTo p(1, -1) p(0, 0)
+    [ draw (Path.start at(0, 0) |>.quadTo at(1, 1) at(3, 0) |>.quadTo at(1, -1) at(0, 0)
         |>.close) |>.use "petal" |>.named "outline",
-      segment p(0, 0) p(3, 0) |>.use "vein" ]
+      segment at(0, 0) at(3, 0) |>.use "vein" ]
 
 def rosette : Picture Rat where
   title := "Four copies of a petal"
@@ -199,7 +206,7 @@ def rosette : Picture Rat where
       petal |>.rotate (deg 180) |>.named "w"
         |>.restyle "petal" { stroke := some (.accent 1), fill := some (.flat (.accent 1)) },
       petal |>.rotate (deg 270) |>.named "s",
-      circle p(0, 0) p(3, 0) |>.faint |>.dashed |>.onLayer .background ]
+      circle at(0, 0) at(3, 0) |>.faint |>.dashed |>.onLayer .background ]
 ```
 
 ```lean (name := rosetteIds)
@@ -277,8 +284,8 @@ def problemsOf (es : List (Elem Rat)) : List String :=
 #eval problemsOf [node "A" "$A$", arrow "A" "B"]
 #eval problemsOf [arrow "A" "B", node "A" "$A$", node "B" "$B$"]
 #eval problemsOf [node "A" "$A$", node "A" "$B$"]
-#eval problemsOf [dot p(0, 0) |>.bend]
-#eval problemsOf [rightAngle p(4, 0) p(0, 0) p(4, 3)]
+#eval problemsOf [dot at(0, 0) |>.bend]
+#eval problemsOf [rightAngle at(4, 0) at(0, 0) at(4, 3)]
 ```
 
 ```PILeanManual.leanResult pictureProblems

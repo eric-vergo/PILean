@@ -52,6 +52,8 @@ a Lean function that gives an element. A repetition is `List.map`.
 
 namespace PILean.Picture
 
+open Vec
+
 /-! ### Builders -/
 
 section Builders
@@ -63,7 +65,7 @@ def draw (p : Path (Coord K)) : Elem K := .leaf (.path "" p)
 
 /-- The region of the path `p`, filled with the ink `i` and not stroked. -/
 def fill (p : Path (Coord K)) (i : Ink := .accent 0) : Elem K :=
-  .leaf (.path "" p { fill := some (.flat i), width := some 0 })
+  .leaf (.path "" p { fill := some (.flat i), stroked := some false })
 
 /-- The segment from `a` to `b`. -/
 def segment (a b : Coord K) : Elem K := draw (.segment a b)
@@ -83,15 +85,17 @@ def ellipse (center a b : Coord K) : Elem K := draw (.ellipse center a b)
 /-- The rectangle with the opposite corners `a` and `b`. -/
 def rect (a b : Coord K) : Elem K := draw (.rect a b)
 
-/-- The circle about the world point `center` with the radius `r`. -/
-def disk [Scalar K] (center : K × K) (r : K) : Elem K := draw (.disk center r)
+/-- The circle about the coordinate `center` with the radius `r`. -/
+def disk [Scalar K] (center : Coord K) (r : K) : Elem K := draw (.disk center r)
 
 /-- A line from `a` to `b`, cut at the border of each end that is a node. -/
-def edge (a b : Coord K) : Elem K := draw (.segment (a.clipToward b) (b.clipToward a))
+def edge (a b : Coord K) : Elem K :=
+  .leaf (.path "" (.segment (a.clipToward b) (b.clipToward a)) { use := ["every edge"] })
 
 /-- An edge with an arrow tip at `b`. -/
 def arrow (a b : Coord K) (tip : Tip := {}) : Elem K :=
-  .leaf (.path "" (.segment (a.clipToward b) (b.clipToward a)) { tips := some { head := [tip] } })
+  .leaf (.path "" (.segment (a.clipToward b) (b.clipToward a))
+    { use := ["every edge"], tips := some { head := [tip] } })
 
 /-- The turn of the direction of a side; a quarter turn up for `center` and `auto`. -/
 def Side.turn : Side → Turn
@@ -107,9 +111,9 @@ def loop (n : String) (side : Side := .above) (tip : Tip := {}) : Elem K :=
   let a : Coord K := .anchor n (.angle (t - 1 / 24))
   let b : Coord K := .anchor n (.angle (t + 1 / 24))
   .leaf (.path ""
-    (.segs [.move a, .cubic (.shift a (24 * dx + 12 * dy, 24 * dy - 12 * dx))
-      (.shift b (24 * dx - 12 * dy, 24 * dy + 12 * dx)) b])
-    { tips := some { head := [tip] } })
+    (.segs [.move a, .cubic (.nudge a (24 * dx + 12 * dy, 24 * dy - 12 * dx))
+      (.nudge b (24 * dx - 12 * dy, 24 * dy + 12 * dx)) b])
+    { use := ["every edge"], tips := some { head := [tip] } })
 
 /-- A brace from `a` to `b`, on the left of that direction. -/
 def brace (a b : Coord K) : Elem K :=
@@ -229,16 +233,20 @@ def pathStyle (e : Elem K) (d : StyleDelta) : Elem K :=
 /-- The element with the named style `n` applied. -/
 def use (e : Elem K) (n : String) : Elem K := e.mapStyle fun s => { s with use := s.use ++ [n] }
 
+/-- The leaf with the name `n`. -/
+def setName (n : String) : Leaf K → Leaf K
+  | .path _ p st ls => .path n p st ls
+  | .node _ pos t a st ls ps => .node n pos t a st ls ps
+  | .coord _ c => .coord n c
+  | .fit _ around sep st => .fit n around sep st
+  | .annot _ a st => .annot n a st
+  | .raster _ lo hi image => .raster n lo hi image
+  | .misused m l => .misused m (setName n l)
+
 /-- The element with the name `n`: the element inside its wrappers, or the scope. -/
 def named (e : Elem K) (n : String) : Elem K :=
   e.onElement fun
-    | .leaf (.path _ p st ls) => .leaf (.path n p st ls)
-    | .leaf (.node _ pos t a st ls ps) => .leaf (.node n pos t a st ls ps)
-    | .leaf (.coord _ c) => .leaf (.coord n c)
-    | .leaf (.fit _ around sep st) => .leaf (.fit n around sep st)
-    | .leaf (.annot _ a st) => .leaf (.annot n a st)
-    | .leaf (.raster _ lo hi image) => .leaf (.raster n lo hi image)
-    | .leaf l => .leaf (.misused "a name" l)
+    | .leaf l => .leaf (setName n l)
     | .scope s body => .scope { s with name := n } body
 
 /-- The element stroked in the ink `i`. -/
@@ -303,6 +311,12 @@ def join (e : Elem K) (j : LineJoin) (limit : Option Rat := none) : Elem K :=
 
 /-- The element with the opacity `o` of its line and its fill. -/
 def opacity (e : Elem K) (o : Rat) : Elem K := e.style { opacity := some o }
+
+/-- The element without a line: its outline is not drawn. -/
+def noStroke (e : Elem K) : Elem K := e.style { stroked := some false }
+
+/-- The element with the opacity `o` of its line alone. -/
+def strokeOpacity (e : Elem K) (o : Rat) : Elem K := e.style { strokeOpacity := some o }
 
 /-- The element with the opacity `o` of its fill alone. -/
 def fillOpacity (e : Elem K) (o : Rat) : Elem K := e.style { fillOpacity := some o }
@@ -416,19 +430,19 @@ variable [Scalar K]
 
 /-- The node with its center `by_` world units to the right of the center of the node `of`. -/
 def rightOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
-  e.pos (.move (.anchor of) (by_, Scalar.ofRat 0))
+  e.pos (.shift (.anchor of) (by_, Scalar.ofRat 0))
 
 /-- The node with its center `by_` world units to the left of the center of the node `of`. -/
 def leftOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
-  e.pos (.move (.anchor of) (-by_, Scalar.ofRat 0))
+  e.pos (.shift (.anchor of) (-by_, Scalar.ofRat 0))
 
 /-- The node with its center `by_` world units above the center of the node `of`. -/
 def aboveOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
-  e.pos (.move (.anchor of) (Scalar.ofRat 0, by_))
+  e.pos (.shift (.anchor of) (Scalar.ofRat 0, by_))
 
 /-- The node with its center `by_` world units below the center of the node `of`. -/
 def belowOf (e : Elem K) (of : String) (by_ : K := Scalar.ofRat 1) : Elem K :=
-  e.pos (.move (.anchor of) (Scalar.ofRat 0, -by_))
+  e.pos (.shift (.anchor of) (Scalar.ofRat 0, -by_))
 
 end Placement
 
@@ -437,7 +451,7 @@ picture. -/
 def beside (e : Elem K) (of : String) (side : Side := .right) (gap : Rat := 12) : Elem K :=
   let (dx, dy) := side.dir
   let (to, own) := side.anchors
-  e.pos (.shift (.anchor of to) (gap * dx, gap * dy)) own
+  e.pos (.nudge (.anchor of to) (gap * dx, gap * dy)) own
 
 /-- The state marked as the start: a short arrow into it from the left. -/
 def initial (e : Elem K) (text : String := "") : Elem K :=

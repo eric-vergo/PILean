@@ -40,6 +40,8 @@ deriving instance DecidableEq for Rgba
 
 namespace Picture
 
+open Vec
+
 /-! ### Inks -/
 
 /-- A role of the theme: a color that the theme gives when the picture is drawn, so that one
@@ -254,8 +256,6 @@ inductive TipKind where
   | fastTriangle
   /-- `n` rays from the end point. -/
   | rays (n : Nat := 4)
-  /-- A glyph of the text font as a tip. -/
-  | glyph (text : String)
   deriving DecidableEq, Repr, Inhabited
 
 /-- Which half of a tip is drawn. -/
@@ -496,6 +496,10 @@ structure StyleDelta where
   use : List String := []
   /-- The ink of the line. -/
   stroke : Option Ink := none
+  /-- False if the line is not drawn at all (a region that is only filled). -/
+  stroked : Option Bool := none
+  /-- The opacity of the line alone. -/
+  strokeOpacity : Option Rat := none
   /-- The fill. -/
   fill : Option Paint := none
   /-- The fill rule, when it is not the rule of the path. -/
@@ -562,6 +566,8 @@ The named styles of `base` come first. -/
 def over (d base : StyleDelta) : StyleDelta where
   use := base.use ++ d.use
   stroke := d.stroke.or base.stroke
+  stroked := d.stroked.or base.stroked
+  strokeOpacity := d.strokeOpacity.or base.strokeOpacity
   fill := d.fill.or base.fill
   fillRule := d.fillRule.or base.fillRule
   width := d.width.or base.width

@@ -52,6 +52,8 @@ scope is a problem and its elements are not resolved.
 
 namespace PILean.Picture
 
+open Vec Geo Impl
+
 /-! ### Measures and boxes -/
 
 /-- The size of a text: its width, its height above the baseline and its depth below it, in
@@ -483,25 +485,33 @@ inductive Problem where
   /-- A construction has no result: parallel lines have no meeting point, a line needs two
   points. -/
   | degenerate (at_ what : String)
+  /-- The element uses a thing of the kind `kind` (a small picture, a node shape, an anchor) with
+  a name that the picture does not define. -/
+  | undefined (at_ kind name : String)
   /-- A named style refers to itself. -/
   | styleCycle (n : String)
   /-- A scope is nested deeper than `maxDepth`: its elements are not resolved. -/
   | tooDeep (at_ : String)
   deriving DecidableEq, Repr
 
-/-- The problem in words. -/
-def Problem.text : Problem → String
-  | .unknownName a r => s!"{a} refers to {r}, which no element names"
-  | .forwardReference a r => s!"{a} refers to {r}, which only a later element names"
+/-- The problem in words, with the element of the id `a` told as `d a`. -/
+def Problem.textWith (d : String → String) : Problem → String
+  | .unknownName a r => s!"{d a} refers to {r}, which no element names"
+  | .forwardReference a r => s!"{d a} refers to {r}, which only a later element names"
   | .duplicateName n => s!"two elements have the name {n}"
-  | .badName a n => s!"{a}: \"{n}\" is not a name"
-  | .misused a m => s!"{m} does not apply to {a}"
-  | .wrongKind a r e => s!"{a} refers to {r}, which is not {e}"
-  | .falseMark a w => s!"{a} marks {w}, which the coordinates do not have"
-  | .noMeet a p q k n => s!"{a}: {p} and {q} have {n} intersections, so none has the number {k}"
-  | .degenerate a w => s!"{a}: {w}"
+  | .badName a n => s!"{d a}: \"{n}\" is not a name of an element"
+  | .misused a m => s!"{m} does not apply to {d a}"
+  | .wrongKind a r e => s!"{d a} refers to {r}, which is not {e}"
+  | .falseMark a w => s!"{d a} marks {w}, which the coordinates do not have"
+  | .noMeet a p q k n =>
+    s!"{d a}: {p} and {q} have {n} intersections, so none has the number {k}"
+  | .degenerate a w => s!"{d a}: {w}"
+  | .undefined a k n => s!"{d a} uses the {k} {n}, which the picture does not define"
   | .styleCycle n => s!"the style {n} refers to itself"
-  | .tooDeep a => s!"the scope {a} is nested too deep"
+  | .tooDeep a => s!"the scope {d a} is nested too deep"
+
+/-- The problem in words, with the id of its element. -/
+def Problem.text (p : Problem) : String := p.textWith id
 
 /-- A resolved picture, with positions of the type `P` and boxes of the type `B`: its marks in
 the order of the picture, its names, its groups and its problems. -/
@@ -671,6 +681,8 @@ structure Ctx (K : Type) where
   declared : Trie Unit := .nil
   /-- The node shapes of the picture. -/
   shapes : List (String × ShapeDef) := []
+  /-- The names of the small pictures of the picture. -/
+  pics : List String := []
   /-- The change of style of the scopes. -/
   style : StyleDelta := {}
   /-- The named styles, those of the innermost scope first. -/
@@ -710,25 +722,33 @@ section Resolve
 
 variable {K : Type} [Scalar K]
 
-/-- The entry that the reference `n` stands for from inside the scopes `scopes`, with its full id:
-the name under the innermost scope that has it, or at the top. -/
-def lookupIn {α : Type} (tbl : Trie α) (n : String) (nk : Key) :
+/-- The entry in `tbl` that the reference `n` stands for from inside the named scopes `scopes`
+(the innermost first), with its full id. The reference stands for the name under the innermost
+scope in which the picture declares that name anywhere (`declared` has the keys of all the names
+of the picture), else for the name at the top. The scope is chosen by what the whole picture
+declares, not by what comes before the reference: so a reference does not change its meaning
+when an element is added before or after it. When the chosen element comes later, `tbl` does not
+have it yet and the result is `none`. -/
+def Impl.lookupIn {α : Type} (declared : Trie Unit) (tbl : Trie α) (n : String) (nk : Key) :
     List (String × Key) → Option (String × α)
   | [] => (tbl.find? nk).map fun e => (n, e)
   | (sid, sk) :: rest =>
-    match tbl.find? (Key.join sk nk) with
-    | some e => some (joinId sid n, e)
-    | none => lookupIn tbl n nk rest
+    match declared.find? (Key.join sk nk) with
+    | some _ => (tbl.find? (Key.join sk nk)).map fun e => (joinId sid n, e)
+    | none => lookupIn declared tbl n nk rest
 
-/-- The entry that the reference `n` stands for from the context `ctx`, with its full id. -/
+/-- The entry that the reference `n` stands for from the context `ctx`, with its full id
+(`Impl.lookupIn`). -/
 def Ctx.lookup (ctx : Ctx K) (tbl : Trie (PEntry K)) (n : String) : Option (String × PEntry K) :=
-  lookupIn tbl n (keyOf n) ctx.scopes
+  lookupIn ctx.declared tbl n (keyOf n) ctx.scopes
 
-/-- The problem of a reference `n` that the names do not have: a name that is not a name, a name
-that only a later element has, or a name that no element has. -/
+/-- The problem of a reference `n` that the names do not have: a text that is not a name (the
+empty text, or a positional id such as `#3`, which is not a reference), a name that only a later
+element has, or a name that no element has. -/
 def Ctx.missing (ctx : Ctx K) (at_ n : String) : Problem :=
-  if n.isEmpty then .badName at_ n
-  else if (lookupIn ctx.declared n (keyOf n) ctx.scopes).isSome then .forwardReference at_ n
+  if n.isEmpty || (n.splitOn ".").any (·.startsWith "#") then .badName at_ n
+  else if (lookupIn ctx.declared ctx.declared n (keyOf n) ctx.scopes).isSome then
+    .forwardReference at_ n
   else .unknownName at_ n
 
 /-- The location, in the context, of the exact position `p` of the picture. -/
@@ -765,14 +785,14 @@ def Ctx.lift2 (ctx : Ctx K) (full : Coord K) (a b : SLoc K) (f : SPos K → SPos
 
 /-- The world points of exact locations without an offset on the page, or the reason that one is
 not such a location. -/
-def worldPoints : List (SLoc K) → Except Reason (List (K × K))
+def Impl.worldPoints : List (SLoc K) → Except Reason (List (K × K))
   | [] => .ok []
   | .exact p :: ls =>
     if p.page.isZero then (worldPoints ls).map (p.world :: ·) else .error .mixed
   | .deferred why .. :: _ => .error why.input
 
 /-- The path of world points of a resolved path, or the reason that it has none. -/
-def worldPath (p : Path (SLoc K)) : Except Reason (Path (K × K)) :=
+def Impl.worldPath (p : Path (SLoc K)) : Except Reason (Path (K × K)) :=
   match p.traverse SLoc.world? with
   | some q => .ok q
   | none =>
@@ -794,9 +814,10 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
       let full := Coord.anchor fid a
       match e with
       | .node (.exact p) box shape _ =>
-        match anchorOffset? ctx.shapes box.index shape a with
-        | some off => ⟨.exact { p with page := p.page + off }, full, []⟩
-        | none => ⟨ctx.defer .outline full, full, []⟩
+        match anchorOffset? ctx.shapes box.index shape a, a with
+        | some off, _ => ⟨.exact { p with page := p.page + off }, full, []⟩
+        | none, .named an => ⟨ctx.defer .unresolved full, full, [.undefined at_ "anchor" an]⟩
+        | none, _ => ⟨ctx.defer .outline full, full, []⟩
       | .node (.deferred why ..) .. => ⟨ctx.defer why full, full, []⟩
       | .coord l => ⟨l, full, []⟩
       | .fit _ why => ⟨ctx.defer (why.getD .fit) full, full, []⟩
@@ -815,14 +836,14 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
       | .coord l => ⟨l, full, sub.problems⟩
       | _ => ⟨ctx.defer .unresolved full, full,
           .wrongKind at_ fid "a node or a coordinate" :: sub.problems⟩
-  | .move c v =>
+  | .shift c v =>
     let sub := run tbl ctx at_ c
-    let full := Coord.move sub.full v
+    let full := Coord.shift sub.full v
     ⟨ctx.lift1 full sub.loc fun p => .exact { p with world := vadd p.world (ctx.lin v) }, full,
       sub.problems⟩
-  | .shift c d =>
+  | .nudge c d =>
     let sub := run tbl ctx at_ c
-    let full := Coord.shift sub.full d
+    let full := Coord.nudge sub.full d
     let loc : SLoc K := match sub.loc with
       | .exact p => .exact { p with page := p.page + Page.ofPts d }
       | .deferred why .. => ctx.defer why full
@@ -860,7 +881,7 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     | .ok [x, y, z] =>
       if veq y z then
         ⟨ctx.defer .unresolved full, full, problems ++ [.degenerate at_ "a line needs two points"]⟩
-      else ⟨.exact ⟨PILean.Picture.foot x y z, 0⟩, full, problems⟩
+      else ⟨.exact ⟨Geo.foot x y z, 0⟩, full, problems⟩
     | .ok _ => ⟨ctx.defer .unresolved full, full, problems⟩
     | .error why => ⟨ctx.defer why full, full, problems⟩
   | .lineMeet a b c d =>
@@ -1059,7 +1080,7 @@ def St.name (st : St K) (ctx : Ctx K) (name id : String) (e : PEntry K) : St K :
     | none => { st with names := st.names.insert fk e }
 
 /-- The problems `ps` in reverse order, each once (`seen` are those met), in front of `acc`. -/
-def reportRev : List Problem → List Problem → List Problem → List Problem
+def Impl.reportRev : List Problem → List Problem → List Problem → List Problem
   | [], _, acc => acc
   | p :: ps, seen, acc =>
     if seen.contains p then reportRev ps seen acc else reportRev ps (p :: seen) (p :: acc)
@@ -1077,15 +1098,35 @@ def St.note (st : St K) (id : String) (rs : List Reason) : St K :=
 
 /-- The style of an element with the change `d` in the context: the changes of the scopes, then
 `d`, with the named styles of the picture put in place. -/
-def Ctx.styleOf (ctx : Ctx K) (d : StyleDelta) : StyleDelta :=
-  (d.over ctx.style).expand ctx.styles ctx.styles.length
+def Ctx.styleOf (ctx : Ctx K) (d : StyleDelta) (every : List String := []) : StyleDelta :=
+  let s := d.over ctx.style
+  { s with use := every ++ s.use }.expand ctx.styles ctx.styles.length
+
+/-- The problems of the style `sty` of the element `id`: a pattern or a marking with a small
+picture, or a node shape, that the picture does not define. -/
+def Ctx.styleProblems (ctx : Ctx K) (id : String) (sty : StyleDelta) : List Problem :=
+  let pic (n : String) : List Problem :=
+    if ctx.pics.contains n then [] else [.undefined id "small picture" n]
+  (match sty.fill with
+    | some (.pattern (.tile n) _) => pic n
+    | _ => []) ++
+  (match sty.decoration.map (·.kind) with
+    | some (.markings ms) => ms.flatMap fun m =>
+      match m.2 with
+      | .pic n => pic n
+      | _ => []
+    | _ => []) ++
+  (match sty.shape with
+    | some (.named n) =>
+      if (ctx.shapes.lookup n).isSome then [] else [.undefined id "node shape" n]
+    | _ => [])
 
 /-- The mark of an element with the id `id`, the shape `shape` and the change of style `d`, in
 the context. -/
 def Ctx.mark (ctx : Ctx K) (id : String) (shape : Mark.ShapeOf (SPos K) BoxRef K)
-    (d : StyleDelta) (parts : List (String × StyleDelta) := []) (why : List Reason := []) :
-    PMark K :=
-  let st := ctx.styleOf d
+    (d : StyleDelta) (parts : List (String × StyleDelta) := []) (why : List Reason := [])
+    (every : List String := []) : PMark K :=
+  let st := ctx.styleOf d every
   { id, shape, style := st, layer := st.layer.getD .main, frame := ctx.frame,
     frameWhy := ctx.why, groups := ctx.groups, illustration := ctx.illustration, parts, why }
 
@@ -1112,10 +1153,13 @@ its problems. `id` is the id of the element. -/
 def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
   | .path name p style labels, st =>
     let q := resolvePath st.names ctx p
-    let marks := ctx.labelMarks id 0 labels (ctx.mark id (.path q) style [] (pathWhy q) :: st.marks)
-    ({ st with marks }.report (pathProblems st.names ctx id p)).name ctx name id (.path q)
+    let every := ["every path"]
+    let marks := ctx.labelMarks id 0 labels
+      (ctx.mark id (.path q) style [] (pathWhy q) every :: st.marks)
+    ({ st with marks }.report (pathProblems st.names ctx id p ++
+      ctx.styleProblems id (ctx.styleOf style every))).name ctx name id (.path q)
   | .node name pos text a style labels parts, st =>
-    let sty := ctx.styleOf style
+    let sty := ctx.styleOf style ["every node"]
     let box : BoxRef := ⟨st.nboxes, BoxSpec.ofStyle sty text⟩
     let shape := sty.shape.getD .plain
     let e := pos.run st.names ctx id
@@ -1127,9 +1171,9 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
         | none => ctx.defer .derived e.full
       | .deferred why c frame => .deferred why.input c frame
     let marks := ctx.labelMarks id 0 labels
-      (ctx.mark id (.node center box shape text a) style parts :: st.marks)
+      (ctx.mark id (.node center box shape text a) style parts [] ["every node"] :: st.marks)
     ({ st with marks, boxes := box :: st.boxes, nboxes := st.nboxes + 1 }.report
-      e.problems).name ctx name id (.node center box shape text)
+      (e.problems ++ ctx.styleProblems id sty)).name ctx name id (.node center box shape text)
   | .coord name c, st =>
     let l := Coord.eval st.names ctx c
     ((st.note id l.inexact).report (c.problems st.names ctx id)).name ctx name id (.coord l)
@@ -1141,14 +1185,14 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | none => some (ctx.missing id n)
       | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) => none
       | some (fid, _) => some (.wrongKind id fid "a node or a coordinate")
-    let shape := (ctx.styleOf style).shape.getD .rect
+    let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
     let why : List Reason := found.filterMap fun (_, r) =>
       match r with
       | some (_, .node c ..) | some (_, .coord c) => c.why?.map Reason.input
       | some (_, .fit _ w) => w
       | _ => none
-    ({ st with marks := ctx.mark id (.fit ids sep shape) style [] why :: st.marks }.report
-      problems).name ctx name id (.fit ids why.head?)
+    ({ st with marks := ctx.mark id (.fit ids sep shape) style [] why ["every node"]
+        :: st.marks }.report problems).name ctx name id (.fit ids why.head?)
   | .annot name a style, st =>
     let b := a.map (Coord.eval st.names ctx)
     let bad := match b with
@@ -1212,6 +1256,7 @@ def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id 
     scopes
     declared := ctx.declared
     shapes := ctx.shapes
+    pics := ctx.pics
     style := s.style.over ctx.style
     styles := s.styles.map (fun (n, d) => (n, d.over ((ctx.styles.lookup n).getD {}))) ++ ctx.styles
     aff
@@ -1247,8 +1292,12 @@ def Elem.resolveInto (ctx : Ctx K) (i : Nat) : Elem K → St K → St K
     | 0 => st.report [.tooDeep id]
     | _ + 1 =>
       let inner := ctx.enter st.names s i id
+      let cycles := if s.styles.isEmpty then []
+        else (StyleDelta.cyclic inner.styles).eraseDups.filter fun n =>
+          !(StyleDelta.cyclic ctx.styles).contains n
       Elem.resolveListInto inner 0 body
-        (((st.report (s.misused.map (.misused id))).name ctx s.name id .scope).addGroup inner s id)
+        (((st.report (s.misused.map (.misused id) ++ cycles.map .styleCycle)).name ctx s.name id
+          .scope).addGroup inner s id)
 
 /-- The state with the elements added, numbered from `i`. -/
 def Elem.resolveListInto (ctx : Ctx K) (i : Nat) : List (Elem K) → St K → St K
@@ -1288,6 +1337,8 @@ end Picture
 
 namespace Picture
 
+open Vec Geo Impl
+
 open PILean.Picture
 
 variable {K : Type} [Scalar K]
@@ -1295,7 +1346,7 @@ variable {K : Type} [Scalar K]
 /-- The context at the top of the picture. -/
 def rootCtx (pic : Picture K) : Ctx K :=
   { declared := Elem.declareListInto [] maxDepth pic.elems .nil, shapes := pic.shapes,
-    styles := pic.styles }
+    pics := pic.pics.map (·.1), styles := pic.styles }
 
 /-- The state of the resolution after the first `n` elements of the picture. -/
 def planUpTo (pic : Picture K) (n : Nat) : St K :=
@@ -1312,6 +1363,8 @@ end Picture
 
 namespace Picture
 
+open Vec Geo Impl
+
 /-- The problem with the id of its element under the name `pre` of a small picture. -/
 def Problem.under (pre : String) : Problem → Problem
   | .unknownName a r => .unknownName (pre ++ a) r
@@ -1323,6 +1376,7 @@ def Problem.under (pre : String) : Problem → Problem
   | .falseMark a w => .falseMark (pre ++ a) w
   | .noMeet a p q k n => .noMeet (pre ++ a) p q k n
   | .degenerate a w => .degenerate (pre ++ a) w
+  | .undefined a k n => .undefined (pre ++ a) k n
   | .styleCycle n => .styleCycle (pre ++ n)
   | .tooDeep a => .tooDeep (pre ++ a)
 
@@ -1348,7 +1402,7 @@ def GroupOf.inexact {P K : Type} (g : GroupOf P K) : List Reason :=
   g.why ++ ((g.clip.map fun p => p.coords.flatMap LocOf.inexact).getD [])
 
 /-- The list without the elements that come again. -/
-def dedup {α : Type} [BEq α] : List α → List α → List α
+def Impl.dedup {α : Type} [BEq α] : List α → List α → List α
   | [], acc => acc.reverse
   | x :: xs, acc => dedup xs (if acc.contains x then acc else x :: acc)
 
@@ -1372,6 +1426,8 @@ def ResolvedOf.inexact {P B K : Type} [Scalar K] (r : ResolvedOf P B K) :
 end Picture
 
 namespace Picture
+
+open Vec Geo Impl
 
 open PILean.Picture
 
@@ -1397,6 +1453,8 @@ def plan (pic : Picture K) : Plan K :=
 end Picture
 
 namespace Picture
+
+open Vec Geo Impl
 
 /-- The dimensions of the boxes `boxes` as an assignment of the atoms of linear forms. -/
 def boxEnv (boxes : Array NodeBox) (a : Nat) : Rat := (boxes.getD (a / 5) default).dim (a % 5)

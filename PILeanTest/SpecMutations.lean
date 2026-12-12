@@ -495,7 +495,7 @@ def pictureMutations : Array SpecMutation :=
       edits := [(".right 48", ".right 40")], spec := "automaton_spec" },
     { file := f, what := "the control point of the parabola moves",
       anchor := "def parabola : Picture Rat where",
-      edits := [("quadTo p(1, 0) P", "quadTo p(1, 1) P")], spec := "parabola_spec" },
+      edits := [("quadTo at(1, 0) P", "quadTo at(1, 1) P")], spec := "parabola_spec" },
     { file := f, what := "the second petal is turned a half turn",
       anchor := "def rosette : Picture Rat where",
       edits := [("petal |>.rotate (deg 90)", "petal |>.rotate (deg 180)")],
