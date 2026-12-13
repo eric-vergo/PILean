@@ -302,14 +302,14 @@ tag := "range-table-1-1-1-path-construction"
   * Path Specifications, The Move-To and Line-To Operations
   * present: `PILean.Path` (floating), `Diagram.Shape.path` and `Plane.polyline` (exact points)
   * C1 (`Seg.line`)
-  * C1 sample picture 1; G-05 Desargues
+  * C1 sample picture 1; G-05 Desargues; built (C1): picture-triangle, picture-parabola
   * exact: every end point
 *
   * Horizontal-then-vertical and vertical-then-horizontal line-to
   * Path Specifications, Horizontal and Vertical Lines
   * absent (graph routes have orthogonal edges, no path operation)
   * C1 (`Seg` hv and vh)
-  * G-40 Sorting network
+  * G-40 Sorting network; built (C1): picture-triangle, picture-parabola
   * exact: both ends and the corner
 *
   * Cubic curve-to with one or two control points
@@ -317,7 +317,7 @@ tag := "range-table-1-1-1-path-construction"
   * partial: `Path.cubicTo` and `quadTo` (floating); `CommDiagram` samples its curves at exact
     parameters
   * C1 (`Seg.quad`, `Seg.cubic`), R5
-  * C1 sample picture 2; G-31 Pullback square
+  * C1 sample picture 2; G-31 Pullback square; built (C1): picture-triangle, picture-parabola
   * exact: end points and control points, and the point of the curve at a rational parameter
     (arithmetic on the data); the drawn curve: tested only
 *
@@ -325,21 +325,21 @@ tag := "range-table-1-1-1-path-construction"
   * Path Specifications, The Line-To Operation: Straight Lines (the `cycle` target)
   * present: `PathCmd.close`
   * C1 (`Seg.close`)
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (C1): picture-triangle, picture-parabola
   * exact
 *
   * Rectangle
   * Path Specifications, The Rectangle Operation
   * present: `Path.rect`, `Plane.polygon`
   * C1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (C1): picture-triangle, picture-parabola
   * exact: the corners
 *
   * Rounded corners on any path
   * Path Specifications, Rounding Corners
   * partial: `Path.roundedRect` only
   * C1 (a style of a path)
-  * G-41 Petri net
+  * G-41 Petri net; built (C1): picture-triangle, picture-parabola
   * exact: the corner points and the radius as data; the rounded outline: illustration
 *
   * Circle and ellipse
@@ -347,14 +347,14 @@ tag := "range-table-1-1-1-path-construction"
   * partial: `Path.ellipse` (floating), `Plane.circle` and `Plane.disk` (exact center and radius);
     no ellipse in plane figures
   * C1 (`Seg.circle`, `Seg.ellipse`, `Seg.conic`), F1
-  * G-04 Conics; G-03 Inscribed angle
+  * G-04 Conics; G-03 Inscribed angle; built (C1): picture-triangle, picture-parabola
   * exact: the center and a point of the circle, or the center and the ends of the two axes
 *
   * Circular arc by angles
   * Path Specifications, The Arc Operation
   * present: `Path.arc`, `Plane.arc`, `Plane.sector` (angles floating)
   * C1 (`Seg.arc`, `Seg.arcBy`)
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (C1): picture-triangle, picture-parabola
   * exact: center and end points when the end is given by a point; by a sweep: exact when the field
     holds the turn, else floating (angle unit: open question 1)
 *
@@ -362,21 +362,21 @@ tag := "range-table-1-1-1-path-construction"
   * Path Specifications, The Arc Operation
   * absent
   * C1 (`Seg.conic`)
-  * G-04 Conics
+  * G-04 Conics; built (C1): picture-triangle, picture-parabola
   * exact: the conic and the two end points
 *
   * Grid of lines
   * Path Specifications, The Grid Operation
   * partial: plot grids, `CellPlot`, `Layout.grid`; no path operation
   * C1 (a helper that makes line elements)
-  * R-03 VectorOnGrid
+  * R-03 VectorOnGrid; built (C1): picture-triangle, picture-parabola
   * exact: every line
 *
   * Parabola through points
   * Path Specifications, The Parabola Operation
   * absent
   * C1 (`Seg.conic`; a parabola arc is one quadratic segment)
-  * G-04 Conics
+  * G-04 Conics; built (C1): picture-triangle, picture-parabola
   * exact: the control points
 *
   * Sine and cosine quarter curves
@@ -404,7 +404,7 @@ tag := "range-table-1-1-1-path-construction"
   * Path Specifications, The To Path Operation; To Path Library
   * partial: bent arrows in `CommDiagram` and `Graph.Fixed`
   * C1 (`Seg.bend`: a bend by a rational fraction of the chord; out and in directions as turns), F4
-  * G-38 Markov chain
+  * G-38 Markov chain; built (C1): picture-triangle, picture-parabola
   * exact: end points and the bend; control points from out and in directions: exact when the field
     holds the turns, else floating (angle unit: open question 1)
 *
@@ -419,14 +419,14 @@ tag := "range-table-1-1-1-path-construction"
   * Repeating Things: Foreach
   * present: Lean functions, `List.map`, `Array.map`
   * kept (C1)
-  * G-35 Times table on a circle
+  * G-35 Times table on a circle; built (C1): picture-triangle, picture-parabola
   * exact (the list is a Lean value)
 *
   * Local computation in a path (`let`)
   * Path Specifications, The Let Operation
   * present: Lean `let`
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-triangle, picture-parabola
   * exact
 *
   * Mathematical expressions in coordinates and options
@@ -434,28 +434,28 @@ tag := "range-table-1-1-1-path-construction"
     Arithmetic Library
   * present: Lean arithmetic (rationals, exact fields, `Float`)
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-triangle, picture-parabola
   * exact for arithmetic in the field of the picture
 *
   * Reusable small pictures (`pic`)
   * Pics: Small Pictures on Paths
   * partial: a Lean function that returns items; no named anchors on the result
   * C1 (`Elem.scope` with names)
-  * G-19 Young's lattice
+  * G-19 Young's lattice; built (C1): picture-triangle, picture-parabola
   * exact: the scope's elements under its transform
 *
   * Named paths and named coordinates
   * Specifying Coordinates, Named Coordinates; Intersections Library
   * partial: `Item.withId`, `Item.named` (metadata, not usable in coordinates)
   * C1 (`Elem.coord`; names are strings, as in `"P"`; read-backs `pathOf`, `center?`)
-  * C1 sample picture 3
+  * C1 sample picture 3; built (C1): picture-triangle, picture-parabola
   * exact: the named point or path
 *
   * Bounding box of control hull and tight bounds
   * Actions on Paths, Establishing a Bounding Box (`bbox` library)
   * present: `Path.controlBounds`, `Path.bounds`
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-triangle, picture-parabola
   * tested only
 :::
 
@@ -477,21 +477,21 @@ tag := "range-table-1-1-2-actions-on-paths"
   * Actions on Paths, Drawing a Path
   * present: `Canvas.Line`, `Plane.Look`
   * C1 (`StyleDelta`)
-  * S1 style sheet
+  * S1 style sheet; built (C1): picture-range-fills, picture-parabola
   * choice only
 *
   * Miter limit
   * Actions on Paths, Graphic Parameters: Line Width, Line Cap, and Line Join
   * partial: the rasterizer has it; `Canvas.Line` does not
   * C1
-  * Charts page (line style chart)
+  * Charts page (line style chart); built (C1): the miter limit of every line of a picture file
   * choice only
 *
   * Dash pattern and dash phase
   * Actions on Paths, Graphic Parameters: Dash Pattern
   * partial: `Line.dash`; no phase on the canvas
   * C1
-  * Charts page (line style chart)
+  * Charts page (line style chart); built (C1): picture-range-fills, picture-parabola
   * choice only
 *
   * Named line styles (thin, thick, dashed, dotted, densely and loosely variants)
@@ -505,84 +505,85 @@ tag := "range-table-1-1-2-actions-on-paths"
   * Actions on Paths, Graphic Parameters: Double Lines and Bordered Lines
   * partial: the equality arrow of `CommDiagram`
   * C1
-  * G-33 2-cells and pasting
+  * G-33 2-cells and pasting; built (C1): picture-range-fills, picture-parabola
   * choice only
 *
   * Fill with a color
   * Actions on Paths, Filling a Path
   * present: `Canvas.Fill.solid`, `Item.filled`
   * C1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (C1): picture-range-fills, picture-parabola
   * choice only for the color; exact: the filled path
 *
   * Fill rules nonzero and even-odd
   * Actions on Paths, Graphic Parameters: Interior Rules
   * partial: the rasterizer and the PDF writer know both; the canvas uses nonzero only
   * C1 (fill rule in canvas, SVG, PDF, PNG)
-  * G-28 Simplicial complex
+  * G-28 Simplicial complex; built (C1): picture-range-fills, picture-parabola
   * choice only for the rule; exact: the path
 *
   * Fill and stroke in one action, with separate colors and opacities
   * Actions on Paths, Drawing and Filling
   * present: `Shape.path` with fill and line; `Item.fillTone`, `fillOpacity`
   * C1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (C1): picture-range-fills, picture-parabola
   * choice only
 *
   * Pattern fill
   * Actions on Paths, Graphic Parameters: Fill Pattern
   * absent
   * C1 (pattern paints)
-  * G-24 Lozenge tiling
+  * G-24 Lozenge tiling; built (C1): picture-range-fills, picture-parabola
   * choice only
 *
   * Fill a path with a picture (`path picture`)
   * Actions on Paths, Generalized Filling: Using Arbitrary Pictures to Fill a Path
   * partial: a group clipped to a path on the canvas
   * C1 (a scope clipped to the path)
-  * G-24 Lozenge tiling (variant)
+  * G-24 Lozenge tiling (variant); built (C1): picture-range-fills, picture-parabola
   * exact: the clip path and the elements of the scope; what stays visible: illustration
 *
   * Shade (gradient fill)
   * Actions on Paths, Shading a Path
   * partial: linear and radial `Raster.Paint` on the canvas only
   * C1
-  * S1 style sheet
+  * S1 style sheet; built (C1): picture-range-fills, picture-parabola
   * choice only
 *
   * Use a path as a clip
   * Actions on Paths, Clipping and Fading (Soft Clipping)
   * present: clip of `Shape.group`; `Plane` view box
   * C1 (clip on a scope)
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (C1): picture-range-fills, picture-parabola
   * exact: the clip path; what stays visible: illustration
 *
   * Set the bounding box by hand
   * Actions on Paths, Establishing a Bounding Box
   * partial: `Plane.Figure` view
   * C1 (fit to width, or a fixed unit and box)
-  * S1 style sheet
+  * S1 style sheet; built (C1): a check of `PILeanTest.PictureRender`
   * exact: the box as data
 *
   * View box: a region of the world mapped to a rectangle of the page
   * Views Library; basic layer, Canvas Transformations: Establishing View Boxes
   * partial: `Plane.Frame` (one fitted scale)
   * C1 (fit to width or a fixed unit), A7b (camera)
-  * R-19 CameraFollowsGraph
+  * R-19 CameraFollowsGraph; built (C1): a check of `PILeanTest.PictureRender`
   * exact: the view box as data; the page scale: tested only
 *
   * Actions before and after the main action
   * Actions on Paths, Doing Multiple Actions on a Path
   * absent as a key; the same path can be listed twice
   * C1 (two elements that share one path value)
-  * G-25 Trefoil (white under-stroke at a crossing)
+  * G-25 Trefoil (white under-stroke at a crossing); built (C1): picture-range-fills,
+    picture-parabola
   * exact: both elements name the same path
 *
   * Arrow tips on a path
   * Actions on Paths, Adding Arrow Tips to a Path
   * partial: one arrowhead kind (`Look.arrowHead`, `Plane.arrow`)
   * C1 (tips as data of a path)
-  * part 1.7
+  * part 1.7; built (C1): picture-range-tips
   * see part 1.7
 :::
 
@@ -605,7 +606,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * present: `Point` (floating), `Exact.PlanePoint` instances for rationals and integers
   * C1 (`Coord` absolute; a picture is over its field of numbers: `Picture Rat`,
     `Picture (QSqrt 2)`, `Picture Float`)
-  * every example
+  * every example; built (C1): picture-triangle, picture-lens
   * exact in the field of the picture
 *
   * Polar coordinates
@@ -613,7 +614,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * partial: `Plane.polar` (floating); exact points on a circle for fifth roots (`Zeta5`) and
     rational points (`circlePoint`)
   * C1, F1 (directions as exact fractions of a turn)
-  * P-04 PentagonTurns
+  * P-04 PentagonTurns; built (C1): picture-triangle, picture-lens
   * exact when the field of the picture holds the direction of the turn; else floating (angle unit:
     open question 1)
 *
@@ -621,7 +622,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
   * partial: `Plane.Frame` (one scale, fitted)
   * C1 (fit to width by default, optional fixed unit)
-  * S1 style sheet
+  * S1 style sheet; built (C1): picture-triangle, picture-lens
   * exact: world coordinates; the page scale: tested only
 *
   * Three-dimensional coordinates
@@ -644,14 +645,14 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
     as Coordinates
   * absent
   * C1 (`Coord` anchor)
-  * C1 sample picture 3
+  * C1 sample picture 3; built (C1): picture-triangle, picture-lens
   * position only (a cut at the node's border is not stated, and it does not make the part floating)
 *
   * Point on a node's border at an angle
   * Specifying Coordinates, Node Coordinate System
   * absent
   * C1 for rectangle, circle and ellipse; F5 for the other shapes
-  * G-38 Markov chain
+  * G-38 Markov chain; built (C1): picture-triangle, picture-lens
   * position only; the direction is an exact fraction of a turn (angle unit: open question 1)
 *
   * Tangent coordinate system
@@ -665,7 +666,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * Specifying Coordinates, Coordinates at Intersections: Intersections of Perpendicular Lines
   * absent
   * C1 (the corner of an hv or vh segment, as a coordinate)
-  * G-40 Sorting network
+  * G-40 Sorting network; built (C1): picture-triangle, picture-lens
   * exact
 *
   * Intersection of two lines as a coordinate
@@ -673,21 +674,21 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * partial: `Exact.Algebraic` (`foot`, `lineCircle`, `circleCircle`) outside any coordinate
     language
   * C1 (`Coord` meet), F1
-  * G-05 Desargues
+  * G-05 Desargues; built (C1): picture-triangle, picture-lens
   * exact in any field
 *
   * Relative coordinate that moves the current point
   * Specifying Coordinates, Relative and Incremental Coordinates
   * absent
   * C1 (`Coord` move)
-  * C1 sample picture 1
+  * C1 sample picture 1; built (C1): picture-triangle, picture-lens
   * exact
 *
   * Relative coordinate that does not move the current point
   * Specifying Coordinates, Relative and Incremental Coordinates
   * absent
   * C1 (`Coord` shift)
-  * C1 sample picture 1
+  * C1 sample picture 1; built (C1): picture-triangle, picture-lens
   * exact
 *
   * Relative coordinates with rotation along the path
@@ -701,7 +702,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * Transformations
   * partial: `Shape.group` transform (floating)
   * C1 (scope transform, exact for affine maps over the point type)
-  * G-18 Free group Cayley graph
+  * G-18 Free group Cayley graph; built (C1): picture-triangle, picture-lens
   * exact
 :::
 
@@ -723,14 +724,14 @@ tag := "range-table-1-1-4-the-calc-library"
   * Calc Library, Coordinate Calculations
   * present: Lean arithmetic on points (`Point`, rational pairs)
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-triangle
   * exact
 *
   * Point partway between two points
   * Calc Library, The Syntax of Partway Modifiers
   * present: `Point.lerp`, `Exact.midpointQ`, `Exact.lerp`
   * C1 (`Coord` between)
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (C1): picture-triangle
   * exact
 *
   * Partway point with a rotation about the first point
@@ -781,7 +782,7 @@ tag := "range-table-1-1-5-nodes"
   * Nodes and Edges, Nodes and Their Shapes
   * partial: `Plane.label`, `Shape.text`, node labels of graphs
   * C1 (`Elem.node`), C2
-  * C1 sample picture 3
+  * C1 sample picture 3; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Node text typeset as LaTeX mathematics
@@ -809,7 +810,7 @@ tag := "range-table-1-1-5-nodes"
   * Nodes and Edges, Text Parameters: Color and Opacity
   * partial: `Tone` of a label (color; no opacity of its own)
   * C1, S1
-  * S1 style sheet
+  * S1 style sheet; built (C1): picture-pullback, picture-automaton
   * choice only
 *
   * Text width, alignment and line breaks in a node
@@ -830,35 +831,35 @@ tag := "range-table-1-1-5-nodes"
   * Nodes and Edges, Common Options: Separations, Margins, Padding and Border Rotation
   * partial: `Graph.Node.size`
   * C1
-  * G-38 Markov chain
+  * G-38 Markov chain; built (C1): picture-pullback, picture-automaton
   * exact: the separations as data; position only for the box
 *
   * Shapes rectangle, circle, ellipse and coordinate
   * Nodes and Edges, Predefined Shapes
   * partial: `Graph.NodeShape` (`box`, `round`, `ellipse`) in graphs only
   * C1 (the base shapes and their anchors)
-  * G-39 DFA
+  * G-39 DFA; built (C1): picture-pullback, picture-automaton
   * position only; choice only for the shape
 *
   * Compass anchors, center, base and mid anchors
   * Nodes and Edges, Positioning Nodes Using Anchors
   * partial: `Plane.Placement` (eight sides and center) for labels
   * C1 (`anchor?`, `center?`)
-  * C1 sample picture 3
+  * C1 sample picture 3; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Anchor at any angle of the border
   * Nodes and Edges, Predefined Shapes
   * absent
   * C1, F5
-  * G-38 Markov chain
+  * G-38 Markov chain; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Node placed with an anchor at a point, with shifts
   * Nodes and Edges, Positioning Nodes: Basic Placement Options
   * partial: `Placement` and `offset` of a label
   * C1
-  * C1 sample picture 3
+  * C1 sample picture 3; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Node on a path at a fraction of it (`pos`, `midway`, `near start`)
@@ -866,21 +867,21 @@ tag := "range-table-1-1-5-nodes"
     Implicitly
   * partial: `labelBeside`, edge labels at the middle
   * C1 (path length and trim)
-  * G-31 Pullback square
+  * G-31 Pullback square; built (C1): picture-pullback, picture-automaton
   * exact on a line segment at a rational fraction; on a curve by its length: floating
 *
   * Sloped label that follows the path
   * Nodes and Edges, Placing Nodes on a Line or Curve Explicitly
   * partial: rotation of `Shape.text`
   * C1
-  * G-26 Torus as a square
+  * G-26 Torus as a square; built (C1): a check of `PILeanTest.PictureRender`
   * illustration: the rotation; position only for the anchor
 *
   * Label and pin attached to a node
   * Nodes and Edges, The Label and Pin Options
   * partial: `Item.labelFor` with automatic side
   * C1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Quotes syntax for labels
@@ -901,7 +902,7 @@ tag := "range-table-1-1-5-nodes"
   * Nodes and Edges, Transformations
   * absent
   * C1
-  * G-18 Free group Cayley graph
+  * G-18 Free group Cayley graph; not built in C1: a node is upright (design note, section 4)
   * position only
 *
   * Nodes drawn late and referenced from other pictures
@@ -937,28 +938,28 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
   * Nodes and Edges, Advanced Placement Options (`positioning` library)
   * absent
   * C1 (`Coord` anchor with shift)
-  * G-41 Petri net
+  * G-41 Petri net; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Node distance measured between borders or between centers
   * Nodes and Edges, Advanced Placement Options (`on grid`)
   * absent
   * C1
-  * G-41 Petri net
+  * G-41 Petri net; built (C1): picture-pullback, picture-automaton
   * exact with centers on a grid; position only between borders
 *
   * Diagonal placement (above left and so on)
   * Nodes and Edges, Advanced Placement Options
   * absent
   * C1
-  * G-41 Petri net
+  * G-41 Petri net; built (C1): picture-pullback, picture-automaton
   * position only
 *
   * Box that fits a set of nodes or points
   * Fitting Library; Nodes and Edges, Fitting Nodes to a Set of Coordinates
   * absent
   * C1 (`Elem.fit`)
-  * G-41 Petri net
+  * G-41 Petri net; built (C1): picture-pullback, picture-automaton
   * position only: the box holds the fitted boxes for every measure
 *
   * Fit as a circle or other shape
@@ -1015,7 +1016,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * Arrows, Where and When Arrow Tips Are Placed
   * partial: end tip (`Look.arrowHead`); `CommDiagram` tail and double tips
   * C1 (`Picture.Tips`)
-  * G-31 Pullback square
+  * G-31 Pullback square; built (C1): picture-range-tips
   * exact: which end has which tip, and the authored end point (a cut at a node's border is not
     stated); choice only for the look
 *
@@ -1023,14 +1024,14 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * Arrows, Reference: Arrow Tips, Barbed Arrow Tips
   * partial: hook and bar marks of `CommDiagram`
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips
   * choice only
 *
   * Mathematical tips: Computer Modern Rightarrow, Classical TikZ Rightarrow, To, Implies
   * Arrows, Reference: Arrow Tips, Mathematical Barbed Arrow Tips
   * partial: one head; the double line of the equality arrow
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips
   * choice only
 *
   * Geometric tips: Stealth, Latex, Triangle, Kite, Square, Circle, Diamond, Ellipse, Rectangle,
@@ -1038,56 +1039,56 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * Arrows, Reference: Arrow Tips, Geometric Arrow Tips
   * partial: one filled triangle head
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips
   * choice only
 *
   * Cap tips: Butt Cap, Round Cap, Triangle Cap, Fast Round, Fast Triangle
   * Arrows, Reference: Arrow Tips, Caps
   * partial: stroke caps butt, round, square
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips
   * choice only
 *
   * Rays tip
   * Arrows, Reference: Arrow Tips, Special Arrow Tips
   * absent
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips
   * choice only
 *
   * Tip size: length, width, inset, scale
   * Arrows, Arrow Keys: Size and Scaling
   * partial: one size from the style
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips
   * choice only
 *
   * Tip shape options: open, fill, color, line width, round, sharp, slant, arc angle
   * Arrows, Arrow Keys: Coloring, Line Styling, Slanting, Arc Angles
   * absent
   * C1
-  * Charts page (tip chart)
+  * Charts page (tip chart); built (C1): picture-range-tips; the arc angle is not built
   * choice only
 *
   * Reversed, harpoon (half) and swapped tips
   * Arrows, Arrow Keys: Reversing, Halving, Swapping
   * absent
   * C1
-  * Table 3 (harpoon arrows)
+  * Table 3 (harpoon arrows); built (C1): picture-range-tips
   * choice only
 *
   * Several tips in a row with separation
   * Arrows, Arrow Tip Specifications: Syntax
   * partial: the two heads of an epimorphism
   * C1
-  * G-31 Pullback square
+  * G-31 Pullback square; built (C1): picture-range-tips
   * exact: the number and order of the tips, as data
 *
   * Tip in the middle of a path
   * Decoration Library, Markings (the usual idiom)
   * absent
   * C1 (tips at fractions of the length of a path)
-  * G-26 Torus as a square
+  * G-26 Torus as a square; built (C1): picture-range-tips
   * exact: the position on a line at a rational fraction; on a curve by its length: floating; the
     outline of the tip: not stated
 *
@@ -1095,14 +1096,14 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * Arrows, Arrow Keys: Bending and Flexing
   * absent (a tip follows the last piece of the path)
   * C1 (flex: the tip is turned to the tangent at the end; no bending of the tip outline)
-  * G-33 2-cells and pasting
+  * G-33 2-cells and pasting; built (C1): picture-range-tips
   * choice only
 *
   * Shortening a path at its ends
   * Arrows, Arrow Tip Specifications: Specifying Paddings; the `shorten` keys
   * partial: arrows cut at label boxes in `CommDiagram`
   * C1 (stroke trim)
-  * G-31 Pullback square
+  * G-31 Pullback square; built (C1): picture-range-tips
   * exact: the trim length as data; a cut at a node's border: not stated, and the part stays exact
 :::
 
@@ -1138,7 +1139,7 @@ tag := "range-table-1-1-8-styles-keys-scopes"
   * Hierarchical Structures, Using Scopes to Structure a Picture
   * partial: `Shape.group`, `Plane.group` (no style inheritance)
   * C1 (`Elem.scope`, `StyleDelta` with inheritance)
-  * C1 sample picture 4
+  * C1 sample picture 4; built (C1): picture-rosette
   * exact: which elements the scope holds; choice only: the resolved style of each element is data
     that the total `resolve` computes
 *
@@ -1146,14 +1147,14 @@ tag := "range-table-1-1-8-styles-keys-scopes"
   * Hierarchical Structures, Creating a Picture (`baseline`)
   * absent
   * C1 (a named baseline point of a picture)
-  * manual: inline diagram
+  * manual: inline diagram; built (C1): a check of `PILeanTest.PictureRender`
   * position only
 *
   * Styles for every node, every path, every edge
   * Nodes and Edges, Common Options
   * absent
   * C1, S1
-  * S1 style sheet
+  * S1 style sheet; built (C1): picture-rosette
   * choice only
 *
   * Light and dark from one picture
@@ -1196,21 +1197,21 @@ tag := "range-table-1-1-9-transformations"
   * Transformations, Coordinate Transformations
   * partial: `Affine.translate` on the canvas (floating)
   * C1 (exact over the point type)
-  * G-18 Free group Cayley graph
+  * G-18 Free group Cayley graph; built (C1): picture-rosette
   * exact
 *
   * Scale, separate x and y scale
   * Transformations, Coordinate Transformations
   * partial: `Affine.scale` (floating)
   * C1
-  * G-18 Free group Cayley graph
+  * G-18 Free group Cayley graph; built (C1): picture-rosette
   * exact
 *
   * Rotate about the origin or about a point
   * Transformations, Coordinate Transformations
   * partial: `Affine.rotate` (floating); exact turns in motions
   * C1, F1
-  * P-04 PentagonTurns
+  * P-04 PentagonTurns; built (C1): picture-rosette
   * exact for a turn that the field of the picture holds (quarter turns over the rationals, eighth
     turns over `QSqrt 2`, twelfth turns over `QSqrt 3`, fifth turns over the fifth cyclotomic
     integers); else floating (angle unit: open question 1)
@@ -1219,28 +1220,28 @@ tag := "range-table-1-1-9-transformations"
   * Transformations, Coordinate Transformations
   * partial: `Affine` (floating)
   * C1
-  * X-07 Matrix on the grid
+  * X-07 Matrix on the grid; built (C1): picture-rosette
   * exact
 *
   * Reflection
   * Transformations (by a negative scale); tkz-euclide
   * absent in exact form
   * C1, F1
-  * G-37 Reflection principle
+  * G-37 Reflection principle; built (C1): picture-rosette
   * exact
 *
   * Transformations that do not scale line widths and text
   * Transformations, The Different Coordinate Systems
   * present: pixel sizes stay fixed in plane figures
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-rosette
   * tested only
 *
   * Canvas transformation that scales everything
   * Transformations, Canvas Transformations
   * present: `Shape.group` transform scales strokes
   * C1 (camera zoom scales strokes)
-  * R-20 ZoomedInset
+  * R-20 ZoomedInset; built (C1): a check of `PILeanTest.PictureRender` (`scaleLengths`)
   * tested only
 *
   * Nonlinear transformations
@@ -1269,21 +1270,21 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * Actions on Paths, Clipping and Fading (Soft Clipping)
   * present: `Shape.group` clip
   * C1
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (C1): picture-parabola, picture-range-fills
   * exact: the clip path; what stays visible: illustration
 *
   * Inverse clip
   * Actions on Paths (the even-odd idiom)
   * absent
   * C1 (even-odd fill rule on the clip, or a path difference)
-  * G-25 Trefoil
+  * G-25 Trefoil; built (C1): picture-parabola, picture-range-fills
   * exact: the clip path
 *
   * Union, intersection and difference of two paths, as a path
   * not in TikZ (done there with clips and fill rules; PILean's own)
   * partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`)
   * C1 (`Path.op`)
-  * G-42 Venn regions
+  * G-42 Venn regions; built (C1): picture-parabola, picture-range-fills
   * exact: the operands and the operation; the outline of the result: computed and tested for two
     disks, its proof in B1, else illustration
 *
@@ -1291,14 +1292,14 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * Transparency, Specifying a Uniform Opacity
   * present: path opacity, `Item.fillOpacity`
   * C1
-  * G-28 Simplicial complex
+  * G-28 Simplicial complex; built (C1): picture-parabola, picture-range-fills
   * choice only
 *
   * Transparency group (a group fades as one)
   * Transparency, Transparency Groups
   * present: group opacity
   * kept (C1)
-  * R-21 Opening
+  * R-21 Opening; built (C1): picture-parabola, picture-range-fills
   * choice only
 *
   * Blend modes
@@ -1320,14 +1321,14 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * basic layer, Layered Graphics; Background Library
   * absent as named layers; order is list order
   * C1 (three fixed layers: background, main, foreground)
-  * G-41 Petri net
+  * G-41 Petri net; built (C1): picture-parabola, picture-range-fills
   * exact: the layer of each element as data
 *
   * Background rectangle, grid or frame behind a picture
   * Background Library; Hierarchical Structures, Adding a Background
   * partial: page background of a style
   * C1, S1
-  * S1 style sheet
+  * S1 style sheet; built (C1): a check of `PILeanTest.PictureRender` (`Picture.frame`)
   * choice only
 :::
 
@@ -1349,21 +1350,21 @@ tag := "range-table-1-1-11-decorations"
   * Decoration Library, Path Morphing Decorations
   * absent
   * C1 (`Picture.Decorate`)
-  * Charts page (decoration chart)
+  * Charts page (decoration chart); built (C1): picture-range-decorations
   * exact: the base path and the parameters; the generated outline: illustration
 *
   * Snake and coil
   * Decoration Library, Path Morphing Decorations
   * absent
   * C1
-  * G-33 2-cells and pasting (squiggly arrow)
+  * G-33 2-cells and pasting (squiggly arrow); built (C1): picture-range-decorations
   * exact: base path and parameters; outline: illustration
 *
   * Bumps and bent
   * Decoration Library, Path Morphing Decorations
   * absent
   * C1
-  * Charts page (decoration chart)
+  * Charts page (decoration chart); built (C1): picture-range-decorations
   * exact: base path and parameters; outline: illustration
 *
   * Random steps
@@ -1377,42 +1378,42 @@ tag := "range-table-1-1-11-decorations"
   * Decoration Library, Path Replacing Decorations
   * absent
   * C1
-  * R-02 BraceOnSegment; G-34 Lattice-point count
+  * R-02 BraceOnSegment; G-34 Lattice-point count; built (C1): picture-range-decorations
   * exact: the two ends and the side; outline: illustration
 *
   * Ticks along a path
   * Decoration Library, Path Replacing Decorations
   * partial: `Plane.tick`, `tickOn`
   * C1
-  * G-36 Normal density
+  * G-36 Normal density; built (C1): picture-range-decorations
   * exact on a line at rational positions
 *
   * Border (hatched side of a line)
   * Decoration Library, Path Replacing Decorations
   * absent
   * C1
-  * Charts page (decoration chart)
+  * Charts page (decoration chart); built (C1): picture-range-decorations
   * exact: base path; outline: illustration
 *
   * Waves and expanding waves
   * Decoration Library, Path Replacing Decorations
   * absent
   * C1
-  * Charts page (decoration chart)
+  * Charts page (decoration chart); built (C1): picture-range-decorations
   * exact: base path; outline: illustration
 *
   * Marks at positions along a path (arrows, nodes, small pictures)
   * Decoration Library, Marking Decorations: Arbitrary Markings, Arrow Tip Markings
   * partial: `tickOn`, tips at ends
   * C1 (path length and marks)
-  * G-26 Torus as a square
+  * G-26 Torus as a square; built (C1): picture-range-decorations
   * exact on a line at a rational fraction; on a curve by its length: floating
 *
   * Shapes along a path: crosses, triangles, any shape
   * Decoration Library, Marking Decorations: Shape Background Markings
   * absent
   * C1
-  * Charts page (decoration chart)
+  * Charts page (decoration chart); built (C1): picture-range-decorations
   * exact: base path and count; outline: illustration
 *
   * Footprints
@@ -1448,21 +1449,21 @@ tag := "range-table-1-1-11-decorations"
     Starting and Ending Decorations Early or Late
   * absent
   * C1 (stroke trim and path length)
-  * R-02 BraceOnSegment
+  * R-02 BraceOnSegment; built (C1): picture-range-decorations
   * exact: the lengths as data
 *
   * The plain decorations `lineto`, `curveto` and `moveto`, used as parts of other decorations
   * Decoration Library, Path Morphing Decorations; Path Replacing Decorations
   * present: a path drawn as it is, or not drawn
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-range-decorations
   * exact: the path
 *
   * Path construction shown part by part (`show path construction`)
   * Decoration Library, Path Replacing Decorations
   * present: Lean functions over the commands of a path (`PathCmd`)
   * kept (C1)
-  * none needed
+  * none needed; built (C1): picture-range-decorations
   * exact: the segments
 :::
 
@@ -1484,42 +1485,42 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
   * Pattern Library, Form-Only Patterns
   * absent
   * C1 (`Picture.Pattern`)
-  * G-24 Lozenge tiling
+  * G-24 Lozenge tiling; built (C1): picture-range-fills
   * choice only
 *
   * Dot and star patterns, bricks, checkerboard
   * Pattern Library, Form-Only and Inherently Colored Patterns
   * absent
   * C1
-  * Charts page (pattern chart)
+  * Charts page (pattern chart); built (C1): picture-range-fills
   * choice only
 *
   * Patterns with parameters (distance, angle, line width)
   * Pattern Library, User-Defined Patterns (`patterns.meta`: `Lines`, `Hatch`, `Dots`, `Stars`)
   * absent
   * C1
-  * Charts page (pattern chart)
+  * Charts page (pattern chart); built (C1): picture-range-fills
   * choice only
 *
   * User-defined pattern from a small picture
   * Pattern Library, User-Defined Patterns (`\tikzdeclarepattern`)
   * absent
   * C1 (a pattern is a small picture with a period)
-  * Charts page (pattern chart)
+  * Charts page (pattern chart); built (C1): a check of `PILeanTest.PictureRender`
   * choice only
 *
   * Axis (linear) shading with several colors
   * Shadings Library; Actions on Paths, Shading a Path
   * partial: `Raster.Paint.linear` on the canvas
   * C1
-  * S1 style sheet
+  * S1 style sheet; built (C1): picture-range-fills
   * choice only
 *
   * Radial shading and the ball shading
   * Shadings Library
   * partial: `Raster.Paint.radial`
   * C1
-  * R-01 LogoAssembly
+  * R-01 LogoAssembly; built (C1): picture-range-fills
   * choice only
 *
   * Bilinear, color wheel and functional shadings
@@ -1534,7 +1535,7 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
   * Shadows Library, Drop Shadows; Copy Shadows
   * partial: `Raster.Draw.dropShadow` (raster only, blurred)
   * C1 (a shifted copy at an opacity, as a style)
-  * S1 style sheet (Lecture theme)
+  * S1 style sheet (Lecture theme); built (C1): picture-range-fills
   * choice only
 *
   * Blurred shadows and circular glow
@@ -1565,7 +1566,7 @@ tag := "range-table-1-1-13-intersections-through-angles"
   * Specifying Coordinates, Coordinates at Intersections
   * partial: `Exact.Algebraic` constructions
   * C1 (`Picture.Intersect`), F1
-  * G-05 Desargues
+  * G-05 Desargues; built (C1): picture-lens
   * exact in any field
 *
   * Intersection of a line and a circle, and of two circles
@@ -1581,14 +1582,14 @@ tag := "range-table-1-1-13-intersections-through-angles"
   * Specifying Coordinates, Intersections of Arbitrary Paths (`intersections` library)
   * absent
   * C1 (`Picture.Intersect`, floating)
-  * G-12 Contours with gradient
+  * G-12 Contours with gradient; built (C1): picture-lens
   * floating: no theorem states the points
 *
   * Choose and name the first, second, or all intersections
   * Specifying Coordinates, Intersections of Arbitrary Paths (`name intersections`, `sort by`)
   * partial: `Meeting.two` gives an ordered pair
   * C1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (C1): picture-lens
   * exact for lines and circles: the order is fixed by the data
 *
   * Circle through a point
@@ -1653,7 +1654,7 @@ tag := "range-table-1-1-14-shape-libraries"
   * Shape Library, Miscellaneous Shapes
   * partial: `NodeShape.round`
   * C1 (rounded), F5 (chamfered)
-  * G-38 Markov chain
+  * G-38 Markov chain; built (C1): picture-range-fills
   * position only
 *
   * Cross out and strike out
@@ -1710,7 +1711,7 @@ tag := "range-table-1-1-14-shape-libraries"
   * absent
   * C1 (a shape is data: its outline and its named anchors in fractions of the box, with offsets in
     points)
-  * Charts page (shape chart)
+  * Charts page (shape chart); built (C1): a check of `PILeanTest.PictureRender`
   * position only
 :::
 
@@ -1904,14 +1905,14 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Supported Formats
   * present: `PILean.Svg`, inert check
   * kept (C1, R1 to R4)
-  * every example
+  * every example; built (C1): every picture file of `examples/`
   * tested only
 *
   * Output as PDF, one page
   * Supported Formats
   * present: `PILean.Pdf`
   * kept (C1)
-  * every example
+  * every example; built (C1): every picture file of `examples/`
   * tested only
 *
   * Output as PDF, several pages
@@ -1925,7 +1926,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Supported Formats (through conversion)
   * partial: `Shape.toPng` at a size; no scale option
   * C1 (`pngScale`, default 2)
-  * every example
+  * every example; built (C1): every picture file of `examples/`
   * tested only
 *
   * PostScript, EPS and DVI output
@@ -1947,14 +1948,15 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Resource Description Framework Library
   * present: `Canvas.ShapeInfo` (title, description, class, id, Lean declaration), source records
   * kept (C1, T1)
-  * every recorded example
+  * every recorded example; built (C1): the title of every SVG picture file
   * tested only: the build writes the record, and the audit checks it again
 *
   * Raster image inside a vector picture
   * Nodes (included graphics); basic layer, Declaring and Using Images
   * partial: the PDF writer embeds rasters; the SVG inert check refuses them
   * C1 (`Elem.raster`)
-  * G-13 Phase portrait; R-04 RasterGradient
+  * G-13 Phase portrait; R-04 RasterGradient; built (C1): a check of `PILeanTest.PictureRender`
+    (cells of the vector canvas)
   * illustration: the raster; exact: its frame
 *
   * Mind maps, calendars, paper folding, entity-relationship diagrams

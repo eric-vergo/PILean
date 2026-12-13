@@ -118,15 +118,15 @@ def Side.turn : Side → Turn
   | .center | .auto => 1 / 4
 
 /-- A loop at the node `n`, on the side `side`: a cubic curve from its border to its border, with
-an arrow tip at its end. -/
+an arrow tip at its end. The loop goes clockwise, so a label on its left is outside it. -/
 def loop (n : String) (side : Side := .above) (tip : Tip := {}) : Elem K :=
   let (dx, dy) := (if side = .center ∨ side = .auto then Side.above else side).dir
   let t := side.turn
-  let a : Coord K := .anchor n (.angle (t - 1 / 24))
-  let b : Coord K := .anchor n (.angle (t + 1 / 24))
+  let a : Coord K := .anchor n (.angle (t + 1 / 24))
+  let b : Coord K := .anchor n (.angle (t - 1 / 24))
   .leaf (.path ""
-    (.segs [.move a, .cubic (.nudge a (24 * dx + 12 * dy, 24 * dy - 12 * dx))
-      (.nudge b (24 * dx - 12 * dy, 24 * dy + 12 * dx)) b])
+    (.segs [.move a, .cubic (.nudge a (28 * dx - 14 * dy, 28 * dy + 14 * dx))
+      (.nudge b (28 * dx + 14 * dy, 28 * dy - 14 * dx)) b])
     { use := ["every edge"], tips := some { head := [tip] } })
 
 /-- A brace from `a` to `b`, on the left of that direction. -/
@@ -380,13 +380,17 @@ def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
   e.nodeStyle { textWidth := some w, textAlign := some align }
 
 /-- The element with the text `text` attached: on a path at the fraction `pos` of its length, on
-its left (`side`); beside a node. On a scope it is the problem `misused`. -/
+its left (`side`), or on its right when the decoration of the path is mirrored, so that the label
+of a brace stands at the point of the brace; beside a node. On a scope it is the problem
+`misused`. -/
 def label (e : Elem K) (text : String) (side : Side := .auto) (pos : Rat := 1 / 2)
     (sloped : Bool := false) : Elem K :=
   e.onElement fun
     | .leaf (.path n p st ls) =>
+      let mirrored := (st.decoration.map (·.mirror)).getD false
       .leaf (.path n p st
-        (ls ++ [{ text, pos, sloped, side := if side = .auto then .left else side }]))
+        (ls ++ [{ text, pos, sloped,
+                  side := if side = .auto then (if mirrored then .right else .left) else side }]))
     | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st (ls ++ [{ text, side }]) ps)
     | .leaf l => .leaf (.misused "a label" l)
     | .scope s body => scopeMisused "a label" s body

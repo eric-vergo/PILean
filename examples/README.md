@@ -46,6 +46,26 @@ the vector canvas; colours by role from `Style.plane`, light and dark (`-dark`).
 | **The reference figure, narrow** — the same figure drawn at a narrow width of 360 pixels (`plane-reference-narrow`) | ![](plane-reference-narrow.svg) | ![](plane-reference-narrow-dark.svg) |
 | **A graph among other geometry** — vertices at given exact points, a window disk over some of them, each vertex clear of the disk's boundary (`plane-graph`) | ![](plane-graph.svg) | ![](plane-graph-dark.svg) |
 
+## Pictures of the picture core
+
+Pictures written with the general picture type `Picture K` (`PILeanTest/PictureSamples.lean`,
+each with a theorem that states what it is, and the pictures of the range in
+`PILeanTest/PictureRender.lean`), drawn by `Picture.drawing` in the light and in the dark theme
+(`-dark`). `lake exe pilean-test --picture-update` writes them, each also as a PDF file and a PNG
+file, and `lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
+| **A triangle** — its circumcircle, an altitude and the right angle at its foot; every point rational (`picture-triangle`) | ![](picture-triangle.svg) | ![](picture-triangle-dark.svg) |
+| **A pullback square** — objects on a grid, arrows cut at the borders of the objects, labels on the left of their arrows, the corner mark (`picture-pullback`) | ![](picture-pullback.svg) | ![](picture-pullback-dark.svg) |
+| **An automaton** — two states placed border to border, bent edges, loops, an accepting state, a frame that fits around the states (`picture-automaton`) | ![](picture-automaton.svg) | ![](picture-automaton-dark.svg) |
+| **The area under a parabola** — one quadratic curve, a hatched rectangle clipped to the region, a brace (`picture-parabola`) | ![](picture-parabola.svg) | ![](picture-parabola-dark.svg) |
+| **Four copies of a petal** — scopes turned by quarter turns, named styles, a layer behind (`picture-rosette`) | ![](picture-rosette.svg) | ![](picture-rosette-dark.svg) |
+| **The lens of two disks** — the intersection of two regions with its exact outline, and the point where the circles meet (`picture-lens`) | ![](picture-lens.svg) | ![](picture-lens-dark.svg) |
+| **Arrow tips** — each kind of tip, several tips at one end, a tip on a curve, a double line, a hollow, a half and a reversed tip (`picture-range-tips`) | ![](picture-range-tips.svg) | ![](picture-range-tips-dark.svg) |
+| **Decorations** — zigzags, saw, snake, coil, bumps, bent, brace, ticks, border, waves, crosses, triangles, shapes, marks at fractions of a path, on straight and on curved paths (`picture-range-decorations`) | ![](picture-range-decorations.svg) | ![](picture-range-decorations-dark.svg) |
+| **Fills, node shapes and Boolean operations** — patterns, shadings, flat fills, the node shapes, the union, the difference and the symmetric difference of a disk and a rectangle, a shadow (`picture-range-fills`) | ![](picture-range-fills.svg) | ![](picture-range-fills-dark.svg) |
+
 ## Graphs
 
 Graphs are Lean values (`PILeanTest/Examples.lean`, `GraphFigures`), laid out by

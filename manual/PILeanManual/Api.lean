@@ -82,18 +82,27 @@ import PILeanManual.Api.PILean.Picture
 import PILeanManual.Api.PILean.Picture.Basic
 import PILeanManual.Api.PILean.Picture.Boolean
 import PILeanManual.Api.PILean.Picture.Build
+import PILeanManual.Api.PILean.Picture.Curve
+import PILeanManual.Api.PILean.Picture.Decorate
 import PILeanManual.Api.PILean.Picture.Faithful
 import PILeanManual.Api.PILean.Picture.Floating
 import PILeanManual.Api.PILean.Picture.Geometry
+import PILeanManual.Api.PILean.Picture.Intersect
 import PILeanManual.Api.PILean.Picture.Lawful
 import PILeanManual.Api.PILean.Picture.Length
 import PILeanManual.Api.PILean.Picture.Marks
 import PILeanManual.Api.PILean.Picture.Meet
 import PILeanManual.Api.PILean.Picture.Name
 import PILeanManual.Api.PILean.Picture.Page
+import PILeanManual.Api.PILean.Picture.Pattern
+import PILeanManual.Api.PILean.Picture.Place
+import PILeanManual.Api.PILean.Picture.Region
+import PILeanManual.Api.PILean.Picture.Render
 import PILeanManual.Api.PILean.Picture.Resolve
 import PILeanManual.Api.PILean.Picture.Scalar
 import PILeanManual.Api.PILean.Picture.Style
+import PILeanManual.Api.PILean.Picture.Theme
+import PILeanManual.Api.PILean.Picture.Tips
 import PILeanManual.Api.PILean.Plane
 import PILeanManual.Api.PILean.Plane.Basic
 import PILeanManual.Api.PILean.Plane.Check
@@ -286,18 +295,27 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Basic"}[`PILean.Picture.Basic`],
   {ref "api-PILean.Picture.Boolean"}[`PILean.Picture.Boolean`],
   {ref "api-PILean.Picture.Build"}[`PILean.Picture.Build`],
+  {ref "api-PILean.Picture.Curve"}[`PILean.Picture.Curve`],
+  {ref "api-PILean.Picture.Decorate"}[`PILean.Picture.Decorate`],
   {ref "api-PILean.Picture.Faithful"}[`PILean.Picture.Faithful`],
   {ref "api-PILean.Picture.Floating"}[`PILean.Picture.Floating`],
   {ref "api-PILean.Picture.Geometry"}[`PILean.Picture.Geometry`],
+  {ref "api-PILean.Picture.Intersect"}[`PILean.Picture.Intersect`],
   {ref "api-PILean.Picture.Lawful"}[`PILean.Picture.Lawful`],
   {ref "api-PILean.Picture.Length"}[`PILean.Picture.Length`],
   {ref "api-PILean.Picture.Marks"}[`PILean.Picture.Marks`],
   {ref "api-PILean.Picture.Meet"}[`PILean.Picture.Meet`],
   {ref "api-PILean.Picture.Name"}[`PILean.Picture.Name`],
   {ref "api-PILean.Picture.Page"}[`PILean.Picture.Page`],
+  {ref "api-PILean.Picture.Pattern"}[`PILean.Picture.Pattern`],
+  {ref "api-PILean.Picture.Place"}[`PILean.Picture.Place`],
+  {ref "api-PILean.Picture.Region"}[`PILean.Picture.Region`],
+  {ref "api-PILean.Picture.Render"}[`PILean.Picture.Render`],
   {ref "api-PILean.Picture.Resolve"}[`PILean.Picture.Resolve`],
   {ref "api-PILean.Picture.Scalar"}[`PILean.Picture.Scalar`],
-  {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`]
+  {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`],
+  {ref "api-PILean.Picture.Theme"}[`PILean.Picture.Theme`],
+  {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`]
 * *Plane*:
   {ref "api-PILean.Plane"}[`PILean.Plane`],
   {ref "api-PILean.Plane.Basic"}[`PILean.Plane.Basic`],
@@ -545,11 +563,17 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Picture.Build}
 
+{include 1 PILeanManual.Api.PILean.Picture.Curve}
+
+{include 1 PILeanManual.Api.PILean.Picture.Decorate}
+
 {include 1 PILeanManual.Api.PILean.Picture.Faithful}
 
 {include 1 PILeanManual.Api.PILean.Picture.Floating}
 
 {include 1 PILeanManual.Api.PILean.Picture.Geometry}
+
+{include 1 PILeanManual.Api.PILean.Picture.Intersect}
 
 {include 1 PILeanManual.Api.PILean.Picture.Lawful}
 
@@ -563,11 +587,23 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Picture.Page}
 
+{include 1 PILeanManual.Api.PILean.Picture.Pattern}
+
+{include 1 PILeanManual.Api.PILean.Picture.Place}
+
+{include 1 PILeanManual.Api.PILean.Picture.Region}
+
+{include 1 PILeanManual.Api.PILean.Picture.Render}
+
 {include 1 PILeanManual.Api.PILean.Picture.Resolve}
 
 {include 1 PILeanManual.Api.PILean.Picture.Scalar}
 
 {include 1 PILeanManual.Api.PILean.Picture.Style}
+
+{include 1 PILeanManual.Api.PILean.Picture.Theme}
+
+{include 1 PILeanManual.Api.PILean.Picture.Tips}
 
 {include 1 PILeanManual.Api.PILean.Plane}
 

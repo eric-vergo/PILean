@@ -1,0 +1,768 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Picture
+import PILeanTest.PictureSamples
+
+/-!
+# Checks of the drawing of a picture
+
+The checks of the modules that draw a picture (`PILean.Picture.Place`, `Render`, `Tips`,
+`Decorate`, `Pattern`, `Intersect`, `Region`, `Curve`, `Theme`) and of the fill rule in the
+canvas and its three writers.
+
+The first group checks the agreement of the drawing with the resolution on what is written: the
+outline that the drawing has for a mark goes through `Layout.place` of the resolved positions of
+the mark, bit for bit, and the SVG file has those points; an element in a transformed scope is
+drawn where it is resolved, and is not transformed again.
+
+## Main definitions
+
+* `agrees`, `written`: the agreement of a drawing with the resolved picture.
+* `checks`: the checks, by name. `goldenChecks`: the files of the sample pictures in `examples/`.
+* `sourceChecks`: no module of the drawing calls the mathematics library of the platform.
+
+## Changes to the library that the checks catch
+
+Each line is one change to a function of the modules that draw a picture, made in a copy of the
+library, with the checks of this module that then fail. The table is written by the run of
+`scratch` mutations that the pull request reports; a change that the checks do not catch is
+marked.
+
+MUTATION-TABLE
+-/
+
+namespace PILeanTest.PictureRender
+
+open PILean PILean.Exact PILean.Picture PILeanTest.PictureSamples
+
+/-- The points of the `move` and `line` commands of an outline. -/
+def vertices (o : Outline) : List Point :=
+  o.cmds.toList.filterMap fun
+    | .move p | .line p => some p
+    | _ => none
+
+/-- The last points of all the commands of an outline. -/
+def ends (o : Outline) : List Point :=
+  o.cmds.toList.filterMap fun
+    | .move p | .line p | .quad _ p | .cubic _ _ p => some p
+    | .close => none
+
+/-- True if two points are the same floating-point numbers. -/
+def same (p q : Point) : Bool := p.x == q.x && p.y == q.y
+
+/-- True if two points are within `tol` of each other. -/
+def near (p q : Point) (tol : Float := 1e-6) : Bool := (p - q).norm < tol
+
+/-- True if two numbers are within `tol` of each other. -/
+def close (a b : Float) (tol : Float := 1e-6) : Bool := (a - b).abs < tol
+
+/-- True if the text `t` is in the text `s`. -/
+def has (s t : String) : Bool := (s.splitOn t).length > 1
+
+/-- The agreement of the drawing `d` of the picture `pic` by the measure `m` with the resolved
+picture: for each mark, each exact location of a `move`, a `line`, a curve end and a circle of
+its path is a point of the outline that the drawing has for the mark, at `Layout.place` of its
+resolved position, bit for bit; and the center of a node with an exact center is at its place. -/
+def agrees (pic : Picture Rat) (m : Measure) (d : Drawing) : Bool :=
+  (pic.resolve m).marks.all fun mk =>
+    match d.items.find? (·.id == mk.id), mk.shape with
+    | some it, .path (.segs ss _) =>
+      ss.all fun s => match s with
+        | .move (.exact p) | .line (.exact p) | .quad _ (.exact p) | .cubic _ _ (.exact p)
+        | .circle _ (.exact p) _ =>
+          (ends it.outline).any (same (d.layout.place p))
+        | _ => true
+    | some it, .node (.exact p) .. => (it.center.map (same (d.layout.place p))).getD false
+    | none, _ => false
+    | _, _ => true
+
+/-- True if the SVG file of the drawing has each point of the page of `pts`, as the writer
+writes a point of a path. -/
+def written (d : Drawing) (pts : List Point) : Bool :=
+  let svg := d.toSvg
+  pts.all fun p =>
+    let q := d.toCanvas.apply p
+    has svg (fmtNum q.x 2 ++ " " ++ fmtNum q.y 2)
+
+/-- A measure for the checks: six points for each character. -/
+def stub : Measure := ⟨fun s _ _ => ⟨6 * s.length, 7, 2⟩, 3, 2, fun _ => 4⟩
+
+/-- A measure that gives a negative width, as a typesetter that cannot set a text can. -/
+def negative : Measure := ⟨fun _ _ _ => ⟨-40, 7, 2⟩, 3, 2, fun _ => 4⟩
+
+/-- The sample pictures by name. -/
+def samples : List (String × Picture Rat) :=
+  [("triangle", triangle), ("pullback", pullback), ("automaton", automaton),
+    ("parabola", parabola), ("rosette", rosette), ("lens", lens)]
+
+/-- A square in a scope turned a quarter turn about `(1, 0)` and moved: its corners are resolved
+exactly, and the frame of its mark has the two steps. -/
+def turned : Picture Rat where
+  unit := some 10
+  elems := [scope [polygon [at(0, 0), at(2, 0), at(2, 1)]] |>.rotate (deg 90) (1, 0) |>.shift (5, 0)]
+
+/-- A segment in a scope turned by a twelfth of a turn, which the rationals do not hold, placed
+at `(2, 3)`: its ends are left to the renderer. -/
+def turnedFloat : Picture Rat where
+  unit := some 10
+  elems := [scope [segment at(0, 0) at(1, 0)] |>.placedAt at(2, 3) |>.rotate (deg 30)]
+
+/-- Two nodes and an arrow between them, with a fixed unit. -/
+def twoNodes : Picture Rat where
+  unit := some 20
+  elems :=
+    [ node "A" "a" |>.shape .rect, node "B" "b" |>.shape .circle |>.rightOf "A" 5,
+      arrow "A" "B" |>.named "e" ]
+
+/-- A ring with the even-odd rule: two squares, one inside the other. -/
+def ring : Picture Rat where
+  unit := some 10
+  elems :=
+    [ fill ((Path.polygon [at(0, 0), at(4, 0), at(4, 4), at(0, 4)]
+        |>.moveTo at(1, 1) |>.lineTo at(3, 1) |>.lineTo at(3, 3) |>.lineTo at(1, 3)
+        |>.close).evenOdd) (.rgba ⟨0, 0, 0, 255⟩) |>.paint (.flat (.rgba ⟨0, 0, 0, 255⟩) true) ]
+
+/-- A square that is clipped to the outside of a smaller square. -/
+def clippedOut : Picture Rat where
+  unit := some 10
+  elems :=
+    [ fill (Path.polygon [at(0, 0), at(4, 0), at(4, 4), at(0, 4)]) (.rgba ⟨0, 0, 0, 255⟩)
+        |>.paint (.flat (.rgba ⟨0, 0, 0, 255⟩) true)
+        |>.clipOut (Path.polygon [at(1, 1), at(3, 1), at(3, 3), at(1, 3)]) ]
+
+/-- The alpha of the pixel of an image at a point of the page of a drawing. -/
+def alphaAt (d : Drawing) (im : Image) (scale : Nat) (p : Point) : Nat :=
+  let q := d.toCanvas.apply p
+  let x := (q.x * scale.toFloat).floor.toUInt64.toNat
+  let y := (q.y * scale.toFloat).floor.toUInt64.toNat
+  (im.data[4 * (y * im.width + x) + 3]?.getD 0).toNat
+
+/-- The area of the polygons of an outline. -/
+def area (o : Outline) : Float := Id.run do
+  let mut s := 0
+  for pl in o.flatten 0.001 do
+    let n := pl.points.size
+    for i in [0:n] do
+      let a := pl.points[i]?.getD ⟨0, 0⟩
+      let b := pl.points[(i + 1) % n]?.getD ⟨0, 0⟩
+      s := s + (a.x * b.y - a.y * b.x) / 2
+  return s
+
+/-- A square outline. -/
+def sq (x y w : Float) : Outline := Outline.rect x y w w
+
+/-- A circle outline. -/
+def disc (x y r : Float) : Outline := ⟨Curve.circle ⟨x, y⟩ ⟨x + r, y⟩⟩
+
+/-- The box of the shapes of the tip `t` at the end of the segment from `(0, 0)` to `(40, 0)`, and
+the length cut from the line. -/
+def tipBox (t : Tip) (w : Float := 0.8) : Option Box × Float :=
+  let s : Curve.Sub := ⟨#[⟨#[⟨0, 0⟩, ⟨40, 0⟩]⟩], false⟩
+  let (pieces, cut) := Tips.place [t] w s
+  (pieces.foldl (fun acc pc => match acc, pc.outline.bounds with
+    | some a, some b => some (a.union b)
+    | a, none => a
+    | none, b => b) none, cut)
+
+/-- The tip kinds. -/
+def tipKinds : List TipKind :=
+  [.straightBarb, .arcBarb, .teeBarb, .bar, .bracket, .parenthesis, .hooks, .cmRightarrow,
+    .classical, .to, .implies, .stealth, .latex, .triangle, .kite, .square, .circle, .diamond,
+    .ellipse, .rectangle, .turnedSquare, .buttCap, .roundCap, .triangleCap, .fastRound,
+    .fastTriangle, .rays 4]
+
+/-- The decoration kinds that draw a line through the path. -/
+def lineKinds : List DecorationKind :=
+  [.zigzag, .straightZigzag, .saw, .snake, .coil, .bumps, .bent, .brace]
+
+/-- Pictures of the range of the drawing that the samples do not show, to look at: tips,
+decorations, patterns, shadings, node shapes and Boolean operations. -/
+def extras : List (String × Picture Rat) :=
+  let row : Rat → List (Rat → Rat → Elem Rat) → List (Elem Rat) := fun y es =>
+    (es.zip (List.range es.length)).map fun (e, i) => e (2 * (i : Rat)) y
+  let tip : TipKind → Rat → Rat → Elem Rat := fun k x y =>
+    segment at(x, y) at(x + 3 / 2, y) |>.tips { head := [{ kind := k }] }
+  let deco : DecorationKind → Rat → Rat → Elem Rat := fun k x y =>
+    segment at(x, y) at(x + 3 / 2, y) |>.decorate { kind := k, amplitude := 3, segment := 8 }
+  let pat : Paint → Rat → Rat → Elem Rat := fun p x y =>
+    rect at(x, y) at(x + 3 / 2, y + 1) |>.paint p
+  let shp : NodeShape → Rat → Rat → Elem Rat := fun s x y =>
+    node "" "ab" |>.shape s |>.pos at(x + 3 / 4, y)
+  let st : Tip := { kind := .stealth }
+  let tips : List (Elem Rat) :=
+      row 0 (tipKinds.take 7 |>.map tip) ++ row 1 ((tipKinds.drop 7).take 7 |>.map tip) ++
+      row 2 ((tipKinds.drop 14).take 7 |>.map tip) ++ row 3 ((tipKinds.drop 21).map tip) ++
+      [ segment at(0, 4) at(3 / 2, 4) |>.tips { head := [st, st], tail := [{ kind := .bar }] },
+        draw (Path.start at(2, 4) |>.arcBy at(2, 5) (1 / 6)) |>.tips { head := [{ kind := .latex }] },
+        segment at(4, 4) at(11 / 2, 4) |>.double 2 |>.tips { head := [{ kind := .implies }] },
+        segment at(6, 4) at(15 / 2, 4) |>.thick |>.tips { head := [{ kind := .stealth }] },
+        segment at(8, 4) at(19 / 2, 4) |>.tips { head := [{ kind := .triangle, hollow := true }] },
+        segment at(10, 4) at(23 / 2, 4) |>.tips { head := [{ kind := .to, half := .left }] },
+        segment at(12, 4) at(27 / 2, 4)
+          |>.tips { head := [{ kind := .stealth, reversed := true }] } ]
+  let decorations : List (Elem Rat) :=
+      row 0 ([.zigzag, .straightZigzag, .saw, .snake, .coil, .bumps].map deco) ++
+      row 1 ([.bent, .brace, .ticks, .border, .waves, .crosses].map deco) ++
+      row 2 ([DecorationKind.triangles, .shapes .circle, .expandingWaves,
+        .markings [(1 / 4, .tick 6), (1 / 2, .tip {}), (3 / 4, .cross 5)],
+        .markings [(1 / 2, .shape .diamond 5)], .text "path"].map deco) ++
+      [ draw (Path.start at(0, 3) |>.cubicTo at(1, 5) at(3, 2) at(4, 4))
+          |>.decorate { kind := .snake, amplitude := 2, segment := 8, pre := 6, post := 6 }
+          |>.tips { head := [{}] },
+        draw (Path.start at(5, 3) |>.cubicTo at(6, 5) at(8, 2) at(9, 4))
+          |>.decorate { kind := .coil, amplitude := 3, segment := 5 } ]
+  let fills : List (Elem Rat) :=
+      row 0 ([Paint.hatch, .crosshatch, .pattern (.dots), .pattern (.stars), .pattern (.bricks),
+        .pattern (.checkerboard)].map pat) ++
+      row (3 / 2) ([Paint.shade (.axis [(0, .accent 0), (1, .accent 1)]),
+        .shade (.axis [(0, .page), (1, .ink)] (1 / 4)), .shade (.radial [(0, .page), (1, .accent 2)]),
+        .shade (.ball (.accent 0)), .flat (.accent 1), .flat (.accent 2) true].map pat) ++
+      row (13 / 4) ([NodeShape.rect, .rounded 3, .circle, .ellipse, .diamond 1, .plain].map shp) ++
+      [ fill ((Path.disk at(1, 5) 1) ∪ (Path.rect at(1, 4) at(3, 5))) |>.named "u",
+        draw (.ofName "u"),
+        fill ((Path.disk at(5, 5) 1) \ (Path.rect at(5, 4) at(7, 5))) |>.named "d",
+        draw (.ofName "d"),
+        fill ((Path.disk at(9, 5) 1).xor (Path.rect at(9, 4) at(11, 5))) |>.named "x",
+        draw (.ofName "x"),
+        disk at(13, 5) 1 |>.paint (.flat (.accent 0)) |>.shadow |>.dashed ]
+  [("range-tips", { elems := tips }), ("range-decorations", { elems := decorations }),
+    ("range-fills", { elems := fills })]
+
+/-- The checks of the agreement of the drawing with the resolution. -/
+def agreementChecks : Array (String × Bool) :=
+  let light : DrawOptions := {}
+  let dTurned := turned.drawWith stub
+  let dFloat := turnedFloat.drawWith stub
+  let dTwo := twoNodes.drawWith stub
+  #[ ("agreement: each sample is drawn through the places of its resolved positions",
+      samples.all fun (_, p) => agrees p (light.theme.measure light.engine) (p.drawing light)),
+    ("agreement: the same for another measure and the dark theme",
+      samples.all fun (_, p) => agrees p stub (p.drawWith stub { theme := .dark })),
+    ("agreement: place is the unit times the world point, plus the offset on the page",
+      same ((⟨10⟩ : Layout).place ({ world := ((3 : Rat), (-2 : Rat)), page := (1 / 2, 4) } : Pos Rat))
+        ⟨30.5, -16⟩),
+    ("agreement: the SVG file of the triangle has the places of its corners",
+      let d := triangle.drawing light
+      written d [d.layout.place { world := ((0 : Rat), (0 : Rat)) },
+        d.layout.place { world := ((6 : Rat), (0 : Rat)) },
+        d.layout.place { world := ((4 : Rat), (5 : Rat)) }]),
+    ("agreement: a polygon in a turned and moved scope is drawn where it is resolved",
+      agrees turned stub dTurned &&
+        (turned.resolve stub).marks.map (·.frame.steps.length) == [2] &&
+        ((((dTurned.items[0]?.map fun it => vertices it.outline).getD []).zip
+          [(⟨60, -10⟩ : Point), ⟨60, 10⟩, ⟨50, 10⟩]).all fun (p, q) => same p q)),
+    ("agreement: the frame of a mark is not applied to an exact location in the written file",
+      written dTurned [⟨60, -10⟩, ⟨60, 10⟩, ⟨50, 10⟩] && !written dTurned [⟨0, 0⟩]),
+    ("deferred: a segment in a scope turned by a twelfth of a turn and placed at a point",
+      (turnedFloat.inexact.map (·.1)) == ["#0.#0"] &&
+        match dFloat.items[0]?.map fun it => vertices it.outline with
+        | some [a, b] => near a ⟨20, 30⟩ 1e-9 && near b ⟨20 + 10 * 0.8660254037844386, 35⟩ 1e-9
+        | _ => false),
+    ("deferred: an arrow between two nodes is cut at their borders, on the line of their centers",
+      match dTwo.items.find? (·.id == "e") |>.map fun it => vertices it.outline with
+      | some [a, b] =>
+        -- the rectangle: half width 3 + 6 / 2 = 6, and the room of half a line width
+        close a.x (6 + 0.4) && close a.y 0 && close b.y 0 &&
+          -- the circle: radius max + slack * min of the half sizes 6 and 7.5
+          close b.x (100 - (7.5 + 0.41422 * 6) - 0.4)
+      | _ => false),
+    ("fit: a picture without a unit is as wide as its width",
+      (samples.all fun (n, p) =>
+        n == "automaton" || close ((p.drawing light).width / pxPerPt) 360 0.01) &&
+        -- a picture without a width in the world has the unit of the theme
+        close (automaton.drawing light).layout.unit 28),
+    ("fit: a picture with a unit has that unit, and the page has the margin of the theme",
+      close dTurned.layout.unit 10 && close (dTurned.width / pxPerPt) (10 + 2 * 2 + 0.8) 1e-6),
+    ("fit: a view is the page",
+      let d := ({ turned with view := some ((0, 0), (8, 4)), unit := none, width := 160 }
+        : Picture Rat).drawWith stub
+      close d.layout.unit 20 && close (d.width / pxPerPt) 160 && close (d.height / pxPerPt) 80),
+    ("fit: scaled lengths make the whole drawing the width",
+      let d := ({ turned with scaleLengths := true, width := 200 } : Picture Rat).drawWith stub
+      close (d.width / pxPerPt) 200 && close d.layout.unit 10),
+    ("drawing: the same bytes each time",
+      samples.all fun (_, p) =>
+        (p.drawing light).toSvg == (p.drawing light).toSvg &&
+          (p.drawing light).toPdf.data == (p.drawing light).toPdf.data),
+    ("drawing: the samples have no error, in the light and in the dark theme",
+      samples.all fun (_, p) =>
+        (p.drawing light).errors.isEmpty && (p.drawing { theme := .dark }).errors.isEmpty),
+    ("drawing: a problem of the picture, a style that is not defined and a style of the theme \
+      that sets a field of a box are errors",
+      let bad : Picture Rat := { elems := [segment "nobody" at(1, 1) |>.use "wobbly"] }
+      let th : Theme := { Theme.light with styles := [("wide", { minSize := some (40, 10) })] }
+      (bad.drawWith stub).errors.length == 3 &&
+        (triangle.drawWith stub { theme := th }).errors.length == 1) ]
+
+/-- The checks of the fill rule, the clips and the groups, in the three writers. -/
+def ruleChecks : Array (String × Bool) :=
+  let d := ring.drawWith stub { background := false }
+  let im := d.toImage 2
+  let dc := clippedOut.drawWith stub { background := false }
+  let imc := dc.toImage 2
+  #[ ("fill rule: the SVG file of an even-odd path has fill-rule, a non-zero path does not",
+      has d.toSvg "fill-rule=\"evenodd\"" && !has (triangle.drawing {}).toSvg "fill-rule"),
+    ("fill rule: the image of an even-odd ring has a hole, and is filled on the ring",
+      alphaAt d im 2 ⟨20, 20⟩ == 0 && alphaAt d im 2 ⟨5, 5⟩ == 255),
+    ("fill rule: the canvas writes clip-rule for a clip by the even-odd rule, and the rasterizer \
+      reads it",
+      let clip := (sq 0 0 40).append (sq 10 10 20)
+      let s := Canvas.Shape.group #[.path (sq 0 0 40) (some (.solid ⟨0, 0, 0, 255⟩))] Affine.id 1
+        (some clip) .evenOdd
+      let px := fun (im : Image) (x y : Nat) => (im.data[4 * (y * im.width + x) + 3]?.getD 0).toNat
+      has (s.toSvg 40 40 "sans-serif") "clip-rule=\"evenodd\"" &&
+        px (s.toImage 40 40 TextEngine.lettering) 20 20 == 0 &&
+        px (s.toImage 40 40 TextEngine.lettering) 5 5 == 255 &&
+        px ((Canvas.Shape.group #[.path (sq 0 0 40) (some (.solid ⟨0, 0, 0, 255⟩))] Affine.id 1
+          (some clip) .nonZero).toImage 40 40 TextEngine.lettering) 20 20 == 255),
+    ("fill rule: the rule of a style replaces the rule of its path",
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [fill (Path.polygon [at(0, 0), at(4, 0), at(4, 4), at(0, 4)]
+          |>.moveTo at(1, 1) |>.lineTo at(3, 1) |>.lineTo at(3, 3) |>.lineTo at(1, 3) |>.close)
+          |>.evenOdd] }
+      has (pic.drawWith stub).toSvg "fill-rule=\"evenodd\""),
+    ("clip: a clip inside a clip is the part of both, in the image",
+      let black : Canvas.Fill := .solid ⟨0, 0, 0, 255⟩
+      let inner := Canvas.Shape.group #[.path (sq 0 0 40) (some black)] Affine.id 1
+        (some (Outline.rect 0 0 40 20))
+      let s := Canvas.Shape.group #[inner] Affine.id 1 (some (Outline.rect 0 0 20 40))
+      let im := s.toImage 40 40 TextEngine.lettering
+      let px := fun (x y : Nat) => (im.data[4 * (y * im.width + x) + 3]?.getD 0).toNat
+      px 5 5 == 255 && px 30 5 == 0 && px 5 30 == 0 && px 30 30 == 0),
+    ("clip: an inverse clip leaves the inside clear and the outside filled",
+      alphaAt dc imc 2 ⟨20, 20⟩ == 0 && alphaAt dc imc 2 ⟨5, 5⟩ == 255 &&
+        (clippedOut.resolve stub).groups.map (·.clipInverse) == [true]),
+    ("layers: the background circle of the rosette is drawn first",
+      let d := rosette.drawing {}
+      let svg := d.toSvg
+      -- the dashed circle is written last and drawn first: its dash array is before the fills
+      match svg.splitOn "stroke-dasharray", svg.splitOn "fill-opacity" with
+      | a :: _ :: _, b :: _ :: _ => a.length < b.length
+      | _, _ => false) ]
+
+/-- The checks of the curves, the intersections and the Boolean operations in floating point. -/
+def curveChecks : Array (String × Bool) :=
+  let c := disc 0 0 5
+  let c2 := disc 6 0 5
+  let sub := (Curve.subs c)[0]?.getD default
+  let pi : Float := 3.141592653589793
+  #[ ("curve: the length of a circle of the radius 5",
+      close sub.length (2 * pi * 5) 0.01),
+    ("curve: the point and the direction at a quarter of a circle",
+      let (p, dir) := sub.pointAt (sub.length / 4)
+      near p ⟨0, 5⟩ 0.01 && near dir ⟨-1, 0⟩ 0.01),
+    ("curve: a cut has the length of its part, and starts and ends on the curve",
+      let part := sub.cut 2 9
+      close part.length 7 0.01 && close ((part.first).norm) 5 0.01 &&
+        close ((part.last).norm) 5 0.01),
+    ("curve: an arc by a turn and an arc toward a point stay on their circle and end right",
+      let by_ := Curve.arcBy ⟨0, 0⟩ ⟨5, 0⟩ (1 / 3)
+      let (toward, e) := Curve.arcToward ⟨0, 0⟩ ⟨5, 0⟩ ⟨-3, -3⟩ true
+      (ends ⟨by_⟩).all (fun p => close p.norm 5 1e-9) &&
+        ((ends ⟨by_⟩).getLast?.map (near · ⟨-2.5, 4.330127018922193⟩ 1e-9)).getD false &&
+        (ends ⟨toward⟩).all (fun p => close p.norm 5 1e-9) && toward.size == 3 &&
+        near e ⟨-3.5355339059327378, -3.5355339059327378⟩ 1e-9 &&
+        -- clockwise, the same end is reached the short way
+        (Curve.arcToward ⟨0, 0⟩ ⟨5, 0⟩ ⟨-3, -3⟩ false).1.size == 2),
+    ("curve: a conic with the weight of a quarter circle is on the circle",
+      let o : Outline := ⟨#[.move ⟨5, 0⟩] ++ Curve.conic ⟨5, 0⟩ ⟨5, 5⟩ ⟨0, 5⟩ 0.7071067811865476⟩
+      ((o.flatten 0.001)[0]?.map fun pl => pl.points.all fun p => close p.norm 5 0.01).getD false),
+    ("curve: rounded corners keep the straight parts and start after the first corner",
+      let r := Curve.roundCorners (sq 0 0 10) 2
+      close (area r) (100 - (4 - pi) * 4 * 0.3333 * 3 / 3.4336) 2 &&
+        (vertices r).head?.map (same · ⟨2, 0⟩) == some true),
+    ("intersect: two circles meet where the exact operation says, in its order",
+      match (Intersect.meets c c2 0.0002).toList,
+        (Path.segs [.circle ((0 : Rat), (0 : Rat)) (5, 0)]).meets?
+          (Path.segs [.circle ((6 : Rat), (0 : Rat)) (11, 0)]) with
+      | [p, q], some [x, y] =>
+        near p ⟨toFloat x.1, toFloat x.2⟩ 0.005 && near q ⟨toFloat y.1, toFloat y.2⟩ 0.005
+      | _, _ => false),
+    ("intersect: a line and a cubic curve, which the exact operation does not give",
+      let curve : Outline := ⟨#[.move ⟨0, 0⟩, .cubic ⟨0, 10⟩ ⟨10, 10⟩ ⟨10, 0⟩]⟩
+      let line : Outline := ⟨#[.move ⟨-5, 3.75⟩, .line ⟨15, 3.75⟩]⟩
+      -- the curve is at the height 7.5 * 4 t (1 - t): 3.75 at t = (1 ± √½) / 2
+      (Intersect.meets line curve).size == 2 &&
+        (Intersect.meets line curve).all (fun p => close p.y 3.75 1e-9)),
+    ("region: union, intersection, difference and symmetric difference of two squares",
+      close (area (Region.combine .union (sq 0 0 2) (sq 1 1 2))) 7 &&
+        close (area (Region.combine .inter (sq 0 0 2) (sq 1 1 2))) 1 &&
+        close (area (Region.combine .diff (sq 0 0 2) (sq 1 1 2))) 3 &&
+        close (area (Region.combine .xor (sq 0 0 2) (sq 1 1 2))) 6),
+    ("region: squares with a common side, a hole, and a square with itself",
+      close (area (Region.combine .union (sq 0 0 2) (sq 2 0 2))) 8 &&
+        close (area (Region.combine .inter (sq 0 0 2) (sq 2 0 2))) 0 &&
+        close (area (Region.combine .diff (sq 0 0 4) (sq 1 1 2))) 12 &&
+        (Region.combine .diff (sq 0 0 4) (sq 1 1 2)).cmds.size == 10 &&
+        close (area (Region.combine .diff (sq 0 0 2) (sq 0 0 2))) 0 &&
+        close (area (Region.combine .union (sq 0 0 2) (sq 0 0 2))) 4),
+    ("region: a disk and a square, curved outlines",
+      -- the quarter of the disk of the radius 5 in the square
+      close (area (Region.combine .inter c (sq 0 0 10) (tol := 0.001))) (pi * 25 / 4) 0.02 &&
+        close (area (Region.combine .diff (sq 0 0 10) c (tol := 0.001))) (100 - pi * 25 / 4) 0.02 &&
+        close (area (Region.combine .union c c2 (tol := 0.001)))
+          (2 * pi * 25 - 2 * (25 * 0.9272952180016122 - 12)) 0.05),
+    ("region: the fill rules of the operands",
+      let two := (sq 0 0 4).append (sq 1 1 2)
+      close (area (Region.combine .inter two (sq 0 0 4) .evenOdd)) 12 &&
+        close (area (Region.combine .inter two (sq 0 0 4) .nonZero)) 16),
+    ("region: the lens of the sample is drawn by its exact outline, with arcs",
+      let d := lens.drawing {}
+      match d.items.find? (·.id == "lens") with
+      | some it => it.outline.cmds.any (fun c => match c with | .cubic .. => true | _ => false)
+      | none => false),
+    ("region: a Boolean operation that has no exact outline is drawn by its polygons",
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [fill ((Path.disk at(0, 0) 2) \ (Path.polygon [at(0, 0), at(3, 0), at(3, 3), at(0, 3)]))
+          |>.named "r"] }
+      match (pic.drawWith stub).items.find? (·.id == "r") with
+      | some it => close (area it.outline) (300 * pi) 1 && pic.inexact.isEmpty
+      | none => false) ]
+
+/-- The checks of the tips, the decorations and the patterns. -/
+def styleChecks : Array (String × Bool) :=
+  let straight : Curve.Sub := ⟨#[⟨#[⟨0, 0⟩, ⟨40, 0⟩]⟩], false⟩
+  #[ ("tips: each kind ends at the end of the path, and no tip goes beyond it",
+      tipKinds.all fun k =>
+        match tipBox { kind := k } with
+        | (some b, _) =>
+          -- the bar of a tee barb is behind the end of the line, which goes on to the end
+          (k == .teeBarb || close b.x1 40 0.45) && b.x1 ≤ 40 + 1e-9 && b.x0 < 40
+        | _ => false),
+    ("tips: the line is cut inside the tip, and never more than the tip is long",
+      tipKinds.all fun k =>
+        let (b, cut) := tipBox { kind := k }
+        let len := (Tips.shape { kind := k } 0.8).length
+        cut ≥ 0 && cut ≤ len + 1e-9 && (b.map fun b => decide (40 - cut ≥ b.x0 - 1e-9)).getD false),
+    ("tips: a tip is larger for a wider line, and for a larger scale",
+      (Tips.shape { kind := .stealth } 2).length > (Tips.shape { kind := .stealth } 0.8).length &&
+        close (Tips.shape { kind := .stealth, scale := 2 } 0.8).length
+          (2 * (Tips.shape { kind := .stealth } 0.8).length)),
+    ("tips: a reversed tip has its point at its back, and a half tip is on one side",
+      (match tipBox { kind := .stealth, reversed := true } with
+        | (some b, _) => close b.x1 40 1e-9
+        | _ => false) &&
+      (match tipBox { kind := .stealth, half := .left }, tipBox { kind := .to, half := .right } with
+        | (some a, _), (some b, _) => a.y0 ≥ -1e-6 && a.y1 > 1 && b.y1 ≤ 0.5 && b.y0 < -1
+        | _, _ => false)),
+    ("tips: two tips at one end stand one after the other, and the line stops at the first",
+      let (two, cut) := Tips.place [{ kind := .stealth }, { kind := .stealth }] 0.8 straight
+      let (_, one) := Tips.place [{ kind := .stealth }] 0.8 straight
+      two.size == 2 && close cut one &&
+        ((two[1]?.bind fun pc => pc.outline.bounds).map fun b =>
+          close b.x1 (40 - (Tips.shape { kind := .stealth } 0.8).length)).getD false),
+    ("tips: on a curve a tip is on the chord of its length, and on the tangent when it is quick",
+      let arc : Curve.Sub := (Curve.subs ⟨#[.move ⟨10, 0⟩] ++ Curve.arcBy ⟨0, 0⟩ ⟨10, 0⟩ (1 / 4)⟩)[0]?.getD
+        default
+      let tipOf := fun (fit : TipFit) =>
+        ((Tips.place [{ kind := .triangle, fit }] 0.8 arc).1[0]?.map fun pc => vertices pc.outline)
+      match tipOf .flex, tipOf .quick with
+      | some (p :: a :: b :: _), some (q :: c :: d :: _) =>
+        -- the point of the tip is the end of the path; the middle of the back of the flexed tip
+        -- is on the circle, and that of the quick tip is on the tangent
+        near p ⟨0, 10⟩ 1e-6 && near q ⟨0, 10⟩ 1e-6 &&
+          close (a.mid b).norm 10 0.02 && close (c.mid d).y 10 1e-6
+      | _, _ => false),
+    ("tips: the arrow of a drawing ends at its target, and its line stops before it",
+      let d := twoNodes.drawWith stub
+      -- the middle of the line of the barbs is half a line width before the border cut
+      let target : Point := ⟨100 - (7.5 + 0.41422 * 6) - 0.4, 0⟩
+      written d [⟨target.x - 0.4, 0⟩] && !written d [target]),
+    ("decorations: each line decoration starts and ends on the path, and leaves it between",
+      lineKinds.all fun k =>
+        let r := Decorate.decorate { kind := k, amplitude := 3 } straight 0.8
+        match (ends r.line).head?, (ends r.line).getLast? with
+        | some a, some b =>
+          near a ⟨0, 0⟩ && near b ⟨40, 0⟩ &&
+            ((r.line.bounds.map fun bx => bx.y1 > 1 || bx.y0 < -1).getD false)
+        | _, _ => false),
+    ("decorations: a brace is on the left of its path, and on the right when mirrored",
+      let b := Decorate.decorate { kind := .brace, amplitude := 5 } straight 0.8
+      let m := Decorate.decorate { kind := .brace, amplitude := 5, mirror := true } straight 0.8
+      ((b.line.bounds.map fun bx => close bx.y1 5 1e-9 && bx.y0 ≥ -1e-9).getD false) &&
+        ((m.line.bounds.map fun bx => close bx.y0 (-5) 1e-9 && bx.y1 ≤ 1e-9).getD false) &&
+        (ends b.line).any (near · ⟨20, 5⟩)),
+    ("decorations: a whole number of periods, and the ends that are not decorated",
+      let z := Decorate.decorate { kind := .zigzag, segment := 8, pre := 5, post := 5 } straight 0.8
+      -- 30 points decorated: four periods of 7.5 (the nearest whole number to 30 / 8), three
+      -- points each, after two points of the start
+      (ends z.line).length == 2 + 12 + 1 && (ends z.line).any (near · ⟨5, 0⟩) &&
+        (ends z.line).any (near · ⟨35, 0⟩)),
+    ("decorations: marks along the path at fractions of its length",
+      let r := Decorate.decorate { kind := .markings [(1 / 4, .tick 6), (1 / 2, .tip {}),
+        (3 / 4, .text "x")] } straight 0.8
+      r.pieces.size == 3 && r.texts.size == 1 &&
+        ((r.pieces[0]?.bind fun pc => pc.outline.bounds).map fun b =>
+          close b.x0 10 && close b.y0 (-3) && close b.y1 3).getD false &&
+        (r.texts[0]?.map fun (_, p, dir) => near p ⟨30, 0⟩ && near dir ⟨1, 0⟩).getD false),
+    ("decorations: ticks, crosses and waves at equal steps",
+      (Decorate.decorate { kind := .ticks, segment := 10 } straight 0.8).pieces.size == 5 &&
+        (Decorate.decorate { kind := .crosses, segment := 10 } straight 0.8).pieces.size == 10 &&
+        (Decorate.decorate { kind := .waves, segment := 10 } straight 0.8).pieces.size == 4),
+    ("patterns: parallel lines at fixed places of the page, over the box",
+      let d := (Pattern.lines 0 5).draw ⟨0, 1, 20, 12⟩
+      (vertices d.lines).map (·.y) == [5, 5, 10, 10] && close d.width 0.4),
+    ("patterns: a grid, dots, stars, bricks and a checkerboard have their figures",
+      ((Pattern.grid 0 5).draw ⟨0, 0, 20, 12⟩).lines.cmds.size == 2 * (3 + 5) &&
+        ((Pattern.dots 5 1).draw ⟨1, 1, 9, 9⟩).figures.cmds.size == 9 * 6 &&
+        ((Pattern.stars 8 2 5).draw ⟨1, 1, 7, 7⟩).figures.cmds.size == 4 * 11 &&
+        ((Pattern.checkerboard 4).draw ⟨0, 0, 8, 8⟩).figures.cmds.size > 0 &&
+        ((Pattern.bricks 8 4).draw ⟨0, 0, 16, 8⟩).lines.cmds.size > 6),
+    ("patterns: a pattern with a very small period is drawn with a bounded number of figures",
+      ((Pattern.lines 0 (1 / 1000000)).draw ⟨0, 0, 1000000, 1000000⟩).lines.cmds.size
+        ≤ 2 * Pattern.maxCount),
+    ("patterns: the hatching of the parabola is clipped to its region, inside the clip of its \
+      scope",
+      let svg := (parabola.drawing {}).toSvg
+      (svg.splitOn "<clipPath").length == 3),
+    ("shadings: an axis shading goes across the box, and a ball has its light at the top left",
+      (match Shading.paint .light (.axis [(0, .ink), (1, .page)] 0) ⟨0, 0, 10, 4⟩ with
+        | .linear a b stops => same a ⟨0, 2⟩ && same b ⟨10, 2⟩ && stops.size == 2
+        | _ => false) &&
+      (match Shading.paint .light (.ball (.accent 0)) ⟨0, 0, 10, 10⟩ with
+        | .radial c _ stops => c.x < 5 && c.y > 5 && stops.size == 3
+        | _ => false)),
+    ("theme: colors of roles, a mixture, and one picture in two themes",
+      Theme.light.color (.accent 4) == Theme.light.color (.accent 1) &&
+        Theme.light.rgba (.mix (.rgba ⟨0, 0, 0, 255⟩) (.rgba ⟨255, 255, 255, 255⟩) (1 / 2)) ==
+          ⟨128, 128, 128, 255⟩ &&
+        (triangle.drawing {}).toSvg != (triangle.drawing { theme := .dark }).toSvg &&
+        has (triangle.drawing { theme := .dark }).toSvg "#18181b"),
+    ("theme: named widths of the theme, and a text of simple LaTeX as plain text",
+      (Theme.light.expand { use := ["thick"] }).width == some (8 / 5) &&
+        plainText "$A \\times_C B$" == "A ×C B" && plainText "$y = x^2$" == "y = x²" &&
+        plainText "$q_0$" == "q₀" && plainText "\\alpha\\to\\beta" == "α→β") ]
+
+/-- The checks of nodes, labels, text widths, rasters and lengths. -/
+def nodeChecks : Array (String × Bool) :=
+  let box := nodeBox negative { text := "x" }
+  let geo : NodeGeom := { center := ⟨10, 20⟩, hw := 8, hh := 6, axis := 1, mid := 2, textHalf := 5 }
+  let anchors : List Anchor := [.center, .north, .south, .east, .west, .northEast, .southWest,
+    .base, .mid, .text, .baseWest, .midEast, .angle (1 / 4), .angle (1 / 2)]
+  let nb : NodeBox := { halfWidth := 8, halfHeight := 6, axis := 1, mid := 2, textHalfWidth := 5 }
+  #[ ("negative width: the box of a node takes a negative text width as zero",
+      box.halfWidth == 3 && box.textHalfWidth == 0 &&
+        (nodeBox negative { text := "x", shape := .circle }).halfWidth > 0),
+    ("negative width: a node with such a text is drawn, with its outline around its center",
+      let pic : Picture Rat := { unit := some 10, elems := [node "A" "x" |>.shape .rect] }
+      let d := pic.drawWith negative
+      d.errors.isEmpty &&
+        ((d.items[0]?.bind fun it => it.outline.bounds).map fun b =>
+          close b.x0 (-3) && close b.x1 3).getD false),
+    ("negative width: the canvas anchors a text of a negative width as a text without width",
+      let eng : TextEngine := { TextEngine.lettering with measure := fun _ _ => -50 }
+      let s := Canvas.Shape.text "x" ⟨20, 20⟩ 10 ⟨0, 0, 0, 255⟩ .finish
+      let t := Canvas.Shape.text "x" ⟨20, 20⟩ 10 ⟨0, 0, 0, 255⟩ .start
+      s.toSvg 40 40 "f" (some eng) == t.toSvg 40 40 "f" (some eng)),
+    ("nodes: an anchor that the box gives is the center moved by the exact offset",
+      anchors.all fun a =>
+        match nb.offset? [] .rect a with
+        | some (dx, dy) => near (({ geo with shape := .rect } : NodeGeom).anchor [] a)
+            ⟨10 + toFloat dx, 20 + toFloat dy⟩ 1e-9
+        | none => false),
+    ("nodes: the border of each shape in a direction, and an anchor on a curved outline",
+      let on := fun (shape : NodeShape) (toward : Point) =>
+        ({ geo with shape } : NodeGeom).border [] toward
+      near (on .rect ⟨100, 20⟩) ⟨18, 20⟩ && near (on .rect ⟨10, 100⟩) ⟨10, 26⟩ &&
+        near (on .rect ⟨26, 32⟩) ⟨18, 26⟩ &&
+        near (on .circle ⟨10, 100⟩) ⟨10, 28⟩ && near (on .ellipse ⟨100, 20⟩) ⟨18, 20⟩ &&
+        near (on .diamond ⟨18, 26⟩) ⟨14, 23⟩ &&
+        near (on (.rounded 2) ⟨100, 20⟩) ⟨18, 20⟩ 0.01 &&
+        near (({ geo with shape := .circle, hh := 8 } : NodeGeom).anchor [] .northEast)
+          ⟨10 + 8 * 0.7071067811865476, 20 + 8 * 0.7071067811865476⟩ 1e-9),
+    ("nodes: the outline of each shape has the box of the node",
+      [NodeShape.rect, .rounded 2, .circle, .ellipse, .diamond 1].all fun shape =>
+        let g : NodeGeom := { geo with shape, hh := if shape == .circle then 8 else 6 }
+        ((g.outline []).bounds.map fun b =>
+          close b.x0 2 0.01 && close b.x1 18 0.01 && close b.y1 (20 + g.hh) 0.01).getD false),
+    ("nodes: a fitted box is around its nodes, with its room",
+      let d := automaton.drawWith stub
+      match d.items.find? (·.id == "frame") |>.bind (·.outline.bounds),
+        d.items.find? (·.id == "q0") |>.bind (·.outline.bounds),
+        d.items.find? (·.id == "q1") |>.bind (·.outline.bounds) with
+      | some f, some a, some b =>
+        close f.x0 (a.x0 - 14) && close f.x1 (b.x1 + 14) && close f.y1 (max a.y1 b.y1 + 14)
+      | _, _, _ => false),
+    ("labels: a label of a path is on its left, and on its right when mirrored",
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [segment at(0, 0) at(10, 0) |>.label "ab", segment at(0, 0) at(10, 0) |>.label "ab" .right] }
+      let d := pic.drawWith stub
+      match (d.items.find? (·.id == "#0.#l0")).bind (·.outline.bounds),
+        (d.items.find? (·.id == "#1.#l0")).bind (·.outline.bounds) with
+      | some l, some r =>
+        -- above the line at the distance of the theme, and below it; at the middle of the line
+        d.errors.isEmpty && l.y0 > 2.9 && l.y1 < 13 && r.y1 < -2.9 &&
+          close ((l.x0 + l.x1) / 2) 50 1.5
+      | _, _ => false),
+    ("labels: the label of a node is on its side, and the label of a brace is beyond its point",
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [dot at(0, 0) |>.label "ab" .right, brace at(0, 5) at(10, 5) |>.mirror |>.label "ab"] }
+      let d := pic.drawWith stub
+      match (d.items.find? (·.id == "#0.#l0")).bind (·.outline.bounds),
+        (d.items.find? (·.id == "#1.#l0")).bind (·.outline.bounds) with
+      | some a, some b => a.x0 > 2 + 2.9 && a.y1 > 0 && a.y0 < 0 && b.y1 < 50 - 5 - 2.9
+      | _, _ => false),
+    ("raster: runs of one color are one cell, and a clear pixel is not drawn",
+      let im : Pixels := ⟨3, 2, ⟨#[255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255,
+        0, 0, 0, 0, 0, 255, 0, 255, 0, 255, 0, 255]⟩⟩
+      (rasterShapes ⟨0, 0⟩ ⟨30, 20⟩ im).size == 3 &&
+        -- the first row of the image is at the top: its run of two red pixels
+        (match (rasterShapes ⟨0, 0⟩ ⟨30, 20⟩ im)[0]? with
+          | some (Canvas.Shape.path p ..) => (p.bounds.map fun b =>
+              close b.x0 0 && close b.y1 20 && b.y0 < 10.01 && b.x1 > 19.99 && b.x1 < 20.5).getD false
+          | _ => false) &&
+        (triangle.inexact.isEmpty) &&
+        (({ unit := some 10, elems := [raster at(0, 0) at(3, 2) im] } : Picture Rat).inexact.map
+          (·.2)) == [[.raster]]),
+    ("lengths: the length of a path and a point of it, as the drawing measures them",
+      (match turned.pathLength stub "#0.#0" with
+        | some ls => ls.size == 1 && close (ls[0]?.getD 0) (20 + 10 + 22.360679774997898) 1e-6
+        | none => false) &&
+      (match turned.pointAt stub "#0.#0" 0 0 with
+        | some (x, y) => close x 60 && close y (-10)
+        | none => false) &&
+      turned.pathLength stub "nobody" == none),
+    ("trim: half of a path is drawn",
+      let pic : Picture Rat := { unit := some 10, elems := [segment at(0, 0) at(10, 0) |>.trim 0 (1 / 2)] }
+      let d := pic.drawWith stub
+      written d [⟨50, 0⟩] && !written d [⟨100, 0⟩]) ]
+
+/-- The checks of the parts of the range that the samples do not use. -/
+def rangeChecks : Array (String × Bool) :=
+  let count := fun (svg t : String) => (svg.splitOn t).length - 1
+  #[ ("range: the frame of a picture is drawn, and its baseline is the base of its node",
+      let frame : Option StyleDelta := some { stroke := some (.rgba ⟨1, 2, 3, 255⟩) }
+      let elems : List (Elem Rat) := [node "A" "ab" |>.pos at(1, 1)]
+      let pic : Picture Rat := { unit := some 10, baseline := "A", frame, elems }
+      let d := pic.drawWith stub
+      -- the base of the node is its center lowered by its axis, (7 - 2) / 2
+      d.errors.isEmpty && has d.toSvg "stroke=\"#010203\"" &&
+        (d.baseline.map (close · (d.toCanvas.apply ⟨10, 7.5⟩).y)).getD false),
+    ("range: a sloped label is set along its path",
+      let pic := fun (sloped : Bool) => ({ unit := some 10, elems :=
+        [segment at(0, 0) at(4, 3) |>.label "ab" .left (1 / 2) sloped] } : Picture Rat)
+      (pic true).problems.isEmpty && ((pic true).drawWith stub).toSvg != ((pic false).drawWith stub).toSvg),
+    ("range: a pattern of a small picture, and a small picture as a mark on a path",
+      let pics : List (String × PicDef) :=
+        [("tick", { body := [segment at(0, 0) at(2, 2)], period := (5, 5) })]
+      let elems : List (Elem Rat) :=
+        [rect at(0, 0) at(2, 2) |>.pattern (.tile "tick") |>.noStroke,
+          segment at(0, 4) at(2, 4) |>.decorate { kind := .markings [(1 / 2, .pic "tick")] }]
+      let pic : Picture Rat := { unit := some 10, pics, elems }
+      let d := pic.drawWith stub { background := false }
+      -- six by six tiles: at the five multiples of the period in the box of 20 points and one
+      -- before it, each way; the clip path of the region; the line and its mark
+      d.errors.isEmpty && count d.toSvg "<path" == 36 + 1 + 1 + 1),
+    ("range: a node shape that the picture defines has its outline and its anchor",
+      let outline : List (Seg BoxPt) :=
+        [.move ⟨-1, -1, 0, 0⟩, .line ⟨1, -1, 0, 0⟩, .line ⟨0, 1, 0, 0⟩, .close]
+      let shapes : List (String × ShapeDef) :=
+        [("tri", { outline, anchors := [("apex", ⟨0, 1, 0, 0⟩)] })]
+      let elems : List (Elem Rat) :=
+        [node "T" "x" |>.shape (.named "tri"),
+          segment (anchor "T" (.named "apex")) at(0, 3) |>.named "s"]
+      let pic : Picture Rat := { unit := some 10, shapes, elems }
+      let d := pic.drawWith stub
+      d.errors.isEmpty &&
+        ((d.items.find? (·.id == "T")).map fun it => vertices it.outline) ==
+          some [⟨-6, -7.5⟩, ⟨6, -7.5⟩, ⟨0, 7.5⟩] &&
+        ((d.items.find? (·.id == "s")).map fun it => vertices it.outline) ==
+          some [⟨0, 7.5⟩, ⟨0, 30⟩]),
+    ("range: a picture over the floating-point numbers and over the numbers with a square root",
+      let f : Picture Float := { unit := some 10, elems := [segment at(0, 0) at(1.5, 2)] }
+      let q : Picture (QSqrt 2) := { unit := some 10, elems := [segment at(0, 0) at(⟨0, 1⟩, 2)] }
+      ((f.drawWith stub).items[0]?.map fun it => vertices it.outline) == some [⟨0, 0⟩, ⟨15, 20⟩] &&
+        (((q.drawWith stub).items[0]?.map fun it => vertices it.outline).map fun vs =>
+          vs.zip [(⟨0, 0⟩ : Point), ⟨14.142135623730951, 20⟩] |>.all fun (a, b) => near a b 1e-12)
+          == some true),
+    ("range: a scope that fades as one, and a raster image as cells",
+      let im : Pixels := ⟨2, 1, ⟨#[255, 0, 0, 255, 0, 0, 255, 255]⟩⟩
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [scope [segment at(0, 0) at(1, 0), segment at(0, 1) at(1, 1)] |>.groupOpacity (1 / 2),
+          raster at(0, 2) at(2, 3) im] }
+      let svg := (pic.drawWith stub { background := false }).toSvg
+      has svg "opacity=\"0.5\"" && has svg "fill=\"#ff0000\"" && has svg "fill=\"#0000ff\""),
+    ("range: a path of a quarter circle, an arc toward a point, a conic and an ellipse is drawn \
+      through its exact ends",
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [draw (Path.start at(5, 0) |>.arcBy at(0, 0) (1 / 4) |>.arcTo at(0, 0) at(-1, 0)
+          |>.conicTo at(-5, -5) at(0, -5) (1 / 2) |>.bendTo at(5, 0) (1 / 4)) |>.named "p",
+          ellipse at(0, 0) at(2, 0) at(0, 1) |>.named "e"] }
+      let d := pic.drawWith stub
+      match d.items.find? (·.id == "p") |>.map fun it => ends it.outline with
+      | some es =>
+        pic.inexact.isEmpty && [(⟨50, 0⟩ : Point), ⟨0, 50⟩, ⟨-50, 0⟩, ⟨0, -50⟩].all fun p =>
+          es.any (near · p 1e-9)
+      | none => false) ]
+
+/-- The checks, by name. -/
+def checks : Array (String × Bool) :=
+  agreementChecks ++ ruleChecks ++ curveChecks ++ styleChecks ++ nodeChecks ++ rangeChecks
+
+/-- The modules that draw a picture. -/
+def modules : List String :=
+  ["Curve", "Intersect", "Region", "Theme", "Place", "Tips", "Decorate", "Pattern", "Render",
+    "Floating"]
+
+/-- The checks of the sources: no module that draws a picture calls a function of the
+mathematics library of the platform (sine, cosine, tangent, their inverses, exponential,
+logarithm, power), so the bytes of a drawing are the same on every machine. -/
+def sourceChecks : IO (Array (String × Bool)) := do
+  let banned := ["sin", "cos", "tan", "atan", "atan2", "asin", "acos", "exp", "exp2", "log",
+    "log2", "log10", "pow", "sinh", "cosh", "tanh", "cbrt"]
+  -- a call is `.name` or `Float.name` with no letter after the name; `^` is the power
+  let calls := fun (code : String) (name : String) =>
+    ((code.splitOn ("." ++ name)).drop 1).any fun rest =>
+      !((rest.toList.head?.map fun c => c.isAlphanum || c == '_' || c == '?').getD false)
+  let mut r := #[]
+  for m in modules do
+    let path : System.FilePath := "PILean" / "Picture" / s!"{m}.lean"
+    let text ← if ← path.pathExists then IO.FS.readFile path else pure ".sin"
+    -- the text outside the comments of the module
+    let code := "\n".intercalate ((text.splitOn "\n").filter fun l =>
+      !(l.trimAsciiStart.toString.startsWith "--") && !(l.trimAsciiStart.toString.startsWith "/--"))
+    r := r.push (s!"no call of the mathematics library in PILean.Picture.{m}",
+      banned.all (fun b => !calls code b) && !has code " ^ ")
+  return r
+
+/-- The golden files of the sample pictures and of the pictures of the range: the SVG, PDF and
+PNG files of each in the light and in the dark theme, in `examples/`. `update` writes them. -/
+def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
+  let mut r := #[]
+  for (name, pic) in samples ++ extras do
+    for (suffix, theme) in [("", Theme.light), ("-dark", Theme.dark)] do
+      let d := pic.drawing { theme }
+      let stem := s!"picture-{name}{suffix}"
+      let files : List (String × ByteArray) :=
+        [(s!"{stem}.svg", d.toSvg.toUTF8), (s!"{stem}.pdf", d.toPdf),
+          (s!"{stem}.png", (d.toPng 2).toOption.getD .empty)]
+      for (file, bytes) in files do
+        let path : System.FilePath := "examples" / file
+        if update then
+          IO.FS.writeBinFile path bytes
+          IO.println s!"wrote {path}"
+        else
+          let old ← if ← path.pathExists then IO.FS.readBinFile path else pure .empty
+          r := r.push (s!"picture golden {path}: same", !bytes.isEmpty && old.data == bytes.data)
+  return r
+
+/-- Writes the files of the sample pictures and of the pictures of the range of the drawing to
+`dir`, with the time of each drawing, to look at them. -/
+def writeFiles (dir : System.FilePath) : IO Unit := do
+  IO.FS.createDirAll dir
+  for (name, pic) in samples ++ extras do
+    for (suffix, theme) in [("", Theme.light), ("-dark", Theme.dark)] do
+      let t0 ← IO.monoMsNow
+      let d := pic.drawing { theme }
+      IO.FS.writeFile (dir / s!"{name}{suffix}.svg") d.toSvg
+      let t1 ← IO.monoMsNow
+      IO.FS.writeBinFile (dir / s!"{name}{suffix}.pdf") d.toPdf
+      let t2 ← IO.monoMsNow
+      IO.FS.writeBinFile (dir / s!"{name}{suffix}.png") ((d.toPng 2).toOption.getD .empty)
+      let t3 ← IO.monoMsNow
+      IO.println s!"{name}{suffix}: {d.width} x {d.height}, errors {d.errors}; drawing and SVG \
+        {t1 - t0} ms, PDF {t2 - t1} ms, PNG {t3 - t2} ms"
+
+end PILeanTest.PictureRender

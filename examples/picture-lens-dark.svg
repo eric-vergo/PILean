@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="302.4" viewBox="0 0 480 302.4">
+  <g>
+    <title>The lens of two disks</title>
+    <path d="M0 302.4 L480 302.4 L480 0 L0 0 Z" fill="#18181b"/>
+    <path d="M240 269.6 C305.39 220.56 318.64 127.79 269.6 62.4 C261.19 51.18 251.22 41.21 240 32.8 C174.61 81.84 161.36 174.61 210.4 240 C218.81 251.22 228.78 261.19 240 269.6 Z" fill="#5ab4f0" fill-opacity="0.2"/>
+    <path d="M299.2 151.2 C299.2 69.46 232.94 3.2 151.2 3.2 C69.46 3.2 3.2 69.46 3.2 151.2 C3.2 232.94 69.46 299.2 151.2 299.2 C232.94 299.2 299.2 232.94 299.2 151.2 Z" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M476.8 151.2 C476.8 69.46 410.54 3.2 328.8 3.2 C247.06 3.2 180.8 69.46 180.8 151.2 C180.8 232.94 247.06 299.2 328.8 299.2 C410.54 299.2 476.8 232.94 476.8 151.2 Z" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M151.2 151.2 L240 32.8" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10" stroke-dasharray="4 4"/>
+    <path d="M328.8 151.2 L240 32.8" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10" stroke-dasharray="4 4"/>
+    <path d="M153.6 151.2 C153.6 149.87 152.53 148.8 151.2 148.8 C149.87 148.8 148.8 149.87 148.8 151.2 C148.8 152.53 149.87 153.6 151.2 153.6 C152.53 153.6 153.6 152.53 153.6 151.2 Z" fill="#e8e8ec"/>
+    <path d="M147.47 166.95 L151.2 158.65 L154.93 166.95 M148.53 164.6 L153.87 164.6" fill="none" stroke="#e8e8ec" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M331.2 151.2 C331.2 149.87 330.13 148.8 328.8 148.8 C327.47 148.8 326.4 149.87 326.4 151.2 C326.4 152.53 327.47 153.6 328.8 153.6 C330.13 153.6 331.2 152.53 331.2 151.2 Z" fill="#e8e8ec"/>
+    <path d="M326.37 166.95 L326.37 158.65 L329.03 158.65 C330.14 158.65 331.03 159.58 331.03 160.72 C331.03 161.86 330.14 162.79 329.03 162.79 L326.37 162.79 M326.37 162.79 L329.23 162.79 C330.49 162.79 331.5 163.72 331.5 164.87 C331.5 166.02 330.49 166.95 329.23 166.95 L326.37 166.95" fill="none" stroke="#e8e8ec" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M242.4 32.8 C242.4 31.47 241.33 30.4 240 30.4 C238.67 30.4 237.6 31.47 237.6 32.8 C237.6 34.13 238.67 35.2 240 35.2 C241.33 35.2 242.4 34.13 242.4 32.8 Z" fill="#e8e8ec"/>
+    <path d="M237.13 14.92 L242.87 23.21 M242.87 14.92 L237.13 23.21" fill="none" stroke="#e8e8ec" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -326,7 +326,7 @@ def exact : Array (String × Bool) :=
         let q := fig.env.frame.toScreen (PlanePoint.toPoint z)
         (drawItem fig.env (Plane.Exact.point z)).all fun s =>
           match s with
-          | .path p _ _ _ => match p.bounds with
+          | .path p _ _ _ _ => match p.bounds with
             | some b => nearPt ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ q 1e-9
             | none => false
           | _ => false),
@@ -546,7 +546,7 @@ def styleChecks : Array (String × Bool) :=
       [MarkerShape.dot, .ring, .square, .diamond, .cross].all fun m => [true, false].all fun h =>
         let sh := lensF.env.marker { marker := m, halo := h } ⟨50, 50⟩
         sh.size == (if h then 2 else 1) && sh.all fun s => match s with
-          | .path p _ _ _ => match p.bounds with
+          | .path p _ _ _ _ => match p.bounds with
             | some b => nearPt ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ ⟨50, 50⟩ 1e-6
             | none => false
           | _ => false),

@@ -144,7 +144,9 @@ a square of the theme's radius. The box of a text is its measured size with the 
 around it, not less than the least size. A circle has the radius `max + circleSlack * min` of the
 half sizes of that box, an ellipse has `ellipseSlack` times them, and a diamond with the aspect
 `a` has the half diagonals `w + a h` and `h + w / a`: each outline holds the box of the text, and
-its size is rational. -/
+its size is rational. A measure can give a negative width for a text that it cannot set: the box
+takes such a width as zero, so the box of a node is never narrower than its inner separations,
+and the half width of its text is never negative. -/
 def nodeBox (m : Measure) (s : BoxSpec) : NodeBox :=
   match s.shape with
   | .dot => { halfWidth := m.dotRadius, halfHeight := m.dotRadius }
@@ -152,7 +154,8 @@ def nodeBox (m : Measure) (s : BoxSpec) : NodeBox :=
   | shape =>
     let t := m.text s.text s.textSize s.textWidth
     let sep := s.innerSep.getD m.innerSep
-    let w := max (t.width + 2 * sep) ((s.minSize.map (·.1)).getD 0) / 2
+    let tw := max t.width 0
+    let w := max (tw + 2 * sep) ((s.minSize.map (·.1)).getD 0) / 2
     let h := max (t.height + t.depth + 2 * sep) ((s.minSize.map (·.2)).getD 0) / 2
     let (bw, bh) : Rat × Rat := match shape with
       | .circle => let r := max w h + circleSlack * min w h; (r, r)
@@ -161,7 +164,7 @@ def nodeBox (m : Measure) (s : BoxSpec) : NodeBox :=
       | _ => (w, h)
     let axis := (t.height - t.depth) / 2
     { halfWidth := bw, halfHeight := bh, axis, mid := m.exHeight s.textSize / 2 - axis,
-      textHalfWidth := t.width / 2 }
+      textHalfWidth := tw / 2 }
 
 /-- The dimension number `dim` of a box: 0 the half width, 1 the half height, 2 the axis, 3 the
 height of `mid`, 4 the half width of the text. -/
@@ -1492,11 +1495,25 @@ def stepsAff : List (Xform.Step K) → Option (Aff K) → Option (Coord K) →
     | some n, none => stepsAff ss (some n) o
     | none, _ => (.error .turn, o)
 
-/-- The steps with the coordinate of each `origin` step given its full names. -/
-def fullSteps (tbl : Trie (PEntry K)) (ctx : Ctx K) : List (Xform.Step K) → List (Xform.Step K)
-  | [] => []
-  | .origin c :: ss => .origin (c.run tbl ctx "").full :: fullSteps tbl ctx ss
-  | s :: ss => s :: fullSteps tbl ctx ss
+/-- The last `origin` step of the steps, which is the one that places the scope (`stepsAff`). -/
+def lastOrigin : List (Xform.Step K) → Option (Coord K) → Option (Coord K)
+  | [], o => o
+  | .origin c :: ss, _ => lastOrigin ss (some c)
+  | _ :: ss, o => lastOrigin ss o
+
+/-- The steps of one scope as its frame has them: the steps that are not `origin` steps, in
+order, then the `origin` step that places the scope (the last one), with its coordinate given
+its full names. The map of a scope does not depend on where its `origin` step stands among its
+steps (`stepsAff`); in a frame it is the last step of its scope, so the steps after it are those
+of the scopes around, in whose coordinates its coordinate is written. -/
+def fullSteps (tbl : Trie (PEntry K)) (ctx : Ctx K) (ss : List (Xform.Step K)) :
+    List (Xform.Step K) :=
+  (ss.filter fun
+    | .origin _ => false
+    | _ => true) ++
+  match lastOrigin ss none with
+  | some c => [.origin (c.run tbl ctx "").full]
+  | none => []
 
 /-- The context inside the scope `s`, which is element number `i` of the scope of `ctx` and has
 the id `id`.

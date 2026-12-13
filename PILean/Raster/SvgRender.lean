@@ -17,7 +17,7 @@ What is drawn, as SVG 1.1 specifies it:
   through a clip mask
 * `rect` (with `rx`), `line`, `circle`, `ellipse`, `polyline`, `polygon`
 * `path`: the commands `M L H V Q T C S Z` and their relative forms
-* `clipPath` in `defs`
+* `clipPath` in `defs`, with the `clip-rule` of its shapes
 * the attributes `fill`, `stroke` (`#rgb`, `#rrggbb` or `none`), `fill-opacity`, `stroke-opacity`,
   `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`,
   `stroke-dashoffset`, `fill-rule`.
@@ -288,16 +288,22 @@ def shapeOf (name : String) (attrs : Array (String × String)) : Option Outline 
   | "path" => some (parsePathData ((attr? attrs "d").getD ""))
   | _ => none
 
-/-- The clip paths defined in a node, by id: the union of their shapes. Nodes nested more than
-`fuel` deep are not searched. -/
-def clipPaths (fuel : Nat) (n : Node) : Array (String × Outline) :=
+/-- The clip paths defined in a node, by id: the union of their shapes, with the rule that gives
+the points inside (even-odd when the `clipPath` or one of its shapes has `clip-rule="evenodd"`).
+Nodes nested more than `fuel` deep are not searched. -/
+def clipPaths (fuel : Nat) (n : Node) : Array (String × Outline × FillRule) :=
   match fuel, n with
   | 0, _ => #[]
   | _ + 1, .element "clipPath" attrs children =>
     match attr? attrs "id" with
-    | some id => #[(id, children.foldl (fun p c => match c with
-        | .element name as _ => (shapeOf name as).map p.append |>.getD p
-        | _ => p) Outline.empty)]
+    | some id =>
+      let even := fun (as : Array (String × String)) => attr? as "clip-rule" == some "evenodd"
+      #[(id, children.foldl (fun p c => match c with
+          | .element name as _ => (shapeOf name as).map p.append |>.getD p
+          | _ => p) Outline.empty,
+        if even attrs || children.any (fun c => match c with
+          | .element _ as _ => even as
+          | _ => false) then .evenOdd else .nonZero)]
     | none => #[]
   | fuel + 1, .element _ _ children => children.foldl (fun acc c => acc ++ clipPaths fuel c) #[]
   | _ + 1, .text _ => #[]
@@ -326,7 +332,7 @@ def gradients (fuel : Nat) (n : Node) : Array (String × Paint) :=
 
 /-- Draws nodes nested at most `fuel` deep (deeper ones are skipped), `grads` the gradients a
 `fill="url(#…)"` can name. -/
-def drawNodes (clips : Array (String × Outline)) (grads : Array (String × Paint)) (fuel : Nat)
+def drawNodes (clips : Array (String × Outline × FillRule)) (grads : Array (String × Paint)) (fuel : Nat)
     (d : Draw) (s : Style) (nodes : Array Node) : Draw :=
   match fuel with
   | 0 => d
@@ -350,7 +356,7 @@ def drawNodes (clips : Array (String × Outline)) (grads : Array (String × Pain
           (clips.find? (·.1 == id)).map (·.2)
         let opacity := ((attr? attrs "opacity").bind parseNumber?).getD 1
         let saved := d.mask
-        let d := match clip with | some p => d.withClipPath p | none => d
+        let d := match clip with | some (p, rule) => d.withClipPath p rule | none => d
         let d := if opacity < 1 then
             d.group opacity fun g => drawNodes clips grads fuel g s children
           else drawNodes clips grads fuel d s children
