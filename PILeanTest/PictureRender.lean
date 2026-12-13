@@ -25,43 +25,43 @@ drawn where it is resolved, and is not transformed again.
 
 ## Changes to the library that the checks catch
 
-Each line is one change to a function of the modules that draw a picture, made in a copy of the
-library, with what then fails: the build (a theorem of `PILean.Picture.Place` no longer holds), or
-checks of this module (the golden files are not counted). Of the 60 changes, 59 are caught by
-the build or by a check. No check catches the change D42: in every case of the checks, a
-crossing at an end of a side cuts both sides already, and the rule that D42 removes is a
-safeguard for a crossing that the arithmetic just misses.
+Each line is one change to a function of the modules that draw a picture (or of a module that
+they changed), made in a copy of the library, with what then fails: the build (a theorem of
+`PILean.Picture.Place` no longer holds), or checks of this module (the golden files are not
+counted). The changes `D` are those of the author, the changes `R` those of the review of the
+drawing, and the changes `N` are for the fixes after the review. Of the 113 changes, 112 are
+caught by the build or by a check; no check catches D42.
 
 * D01 Layout.place: the offset on the page is dropped: a check
-* D02 Layout.place: the ordinate takes the abscissa of the world point: 17 checks
+* D02 Layout.place: the ordinate takes the abscissa of the world point: 24 checks
 * D03 Picture.placed: positions are placed with another unit: the build
-* D04 OnPage.frame: the steps are composed in the wrong order: a check
-* D05 OnPage.frame: an origin step does not place the scope: a check
+* D04 OnPage.frame: the steps are composed in the wrong order: 4 checks
+* D05 OnPage.frame: an origin step does not place the scope: 2 checks
 * D06 NodeGeom.border: a rectangle is cut as a square: 2 checks
-* D07 NodeGeom.border: the outer separation is not added: 2 checks
+* D07 NodeGeom.border: the outer separation is not added: 4 checks
 * D08 NodeGeom.anchor: north is below: a check
-* D09 segCmds: hv goes vertical first: a check
-* D10 FillRule.raster: the even-odd rule is the non-zero rule: 3 checks
+* D09 segCmds: hv goes vertical first: 2 checks
+* D10 FillRule.raster: the even-odd rule is the non-zero rule: 4 checks
 * D11 pathOutline: the exact outline of a Boolean operation is not used: a check
 * D12 BoolOp.region: a difference is an intersection: a check
-* D13 OnPage.loc: an exact location is moved: 13 checks
+* D13 OnPage.loc: an exact location is moved: 17 checks
 * D14 OnPage.coord: a shift is not in the frame: a check
-* D15 OnPage.coord: a world point left to the renderer is not in its frame: a check
+* D15 OnPage.coord: a world point left to the renderer is not in its frame: 4 checks
 * D16 Pass.add: a node with an exact center is moved by its anchor again: 2 checks
-* D17 drawWith: the canvas has y up: a check
-* D18 fitUnit: the unit is not corrected: a check
+* D17 drawWith: the canvas has y up: 2 checks
+* D18 fitUnit: the unit is not corrected: 2 checks
 * D19 strokeSub: the line is not cut for its tips: a check
 * D20 Cx.outline: the fill rule of the style is not used: a check
 * D21 GroupTree.shapes: an inverse clip is a clip: a check
 * D22 Impl.page: the layers are not used: a check
 * D23 rasterShapes: the rows are upside down: a check
 * D24 labelShapes: a label of a path is on its right: a check
-* D25 labelShapes: a label is not beyond the decoration: a check
+* D25 labelShapes: a label is not beyond the decoration: 2 checks
 * D26 strokeSub: trim is not applied: a check
-* D27 drawWith: the margin is not in the width: a check
+* D27 drawWith: the margin is not in the width: 2 checks
 * D28 Pass.add: a style that is not defined is no error: a check
 * D29 drawWith: a style of the theme that sets a box is no error: a check
-* D30 Tips.place: a tip points away from the path: 5 checks
+* D30 Tips.place: a tip points away from the path: 6 checks
 * D31 Tips.place: the second tip is on the first: a check
 * D32 Tips.place: a tip on a curve is always on the tangent: a check
 * D33 Tips.shape: a reversed tip is not reversed: a check
@@ -84,14 +84,68 @@ safeguard for a crossing that the arithmetic just misses.
 * D50 Theme.expand: the named styles of the theme are not put in place: 2 checks
 * D51 Theme.color: an accent is the ink: a check
 * D52 nodeBox: a negative text width is used as it is: 2 checks
-* D53 fullSteps: the origin step stays where it is written: a check
+* D53 fullSteps: the origin step stays where it is written: 2 checks
 * D54 Canvas.renderAt: a negative text width is used as it is: a check
 * D55 Canvas.renderAt: the fill rule is not written: 3 checks
-* D56 Canvas.renderAt: the rule of a clip is not written: a check
+* D56 Canvas.renderAt: the rule of a clip is not written: 2 checks
 * D57 Raster.drawNodes: the rule of a clip is not read: a check
 * D58 Draw.withClipPath: a clip inside a clip replaces it: a check
-* D59 Elem.label: the label of a path with a mirrored decoration is on its left: a check
+* D59 labelShapes: the label of a path with a mirrored decoration is on its left: 2 checks
 * D60 Picture.pointAt: the fraction is taken as a length: a check
+* R01 Layout.place: the abscissa takes the vertical offset on the page: 2 checks
+* R02 Approx Rat: a number is a little larger: 20 checks
+* R03 Approx QSqrt: the root is not taken: a check
+* R04 OnPage.loc: an unresolved location is drawn: a check
+* R05 segCmds: vh goes horizontal first: a check
+* R06 segCmds: close leaves the current point: a check
+* R07 segCmds: a move does not start a subpath: a check
+* R08 segCmds: a circle is always counterclockwise: a check
+* R09 Pass.add: a node with a deferred center is not moved by its anchor: a check
+* R10 GroupTree.shapes: the clip of a scope is dropped: 4 checks
+* R11 GroupTree.shapes: the rule of the clip of a scope is dropped: a check
+* R12 GroupTree.shapes: the opacity of a group is not used: a check
+* R13 groupTrees: marks of the next group are put in this group: a check
+* R14 drawWith: the drawing is not clipped to the view: a check
+* R15 drawWith: the left side of the view is not at the unit: a check
+* R16 drawWith: scaleLengths does not scale: a check
+* R17 nodeBox: the box (not the text half width) uses a negative width: 2 checks
+* R18 lastOrigin: the first origin step places the scope in a frame: 2 checks
+* R19 OnPage.frame: an origin step adds to the place of the scopes around: a check
+* R20 pathOutline: the outline of a named node is empty: a check
+* R21 Mask.inter: the union of two masks: a check
+* R22 clipPaths: the clip-rule of a shape of a clipPath is not read: 2 checks
+* R23 Pdf: an even-odd clip is written W: a check
+* R24 Pass.add: a fitted box uses the half width for the bottom: a check
+* R25 Pass.add: a path is not kept for later elements: 5 checks
+* R26 pathLength: an element that is not a path has a length: a check
+* R27 OnPage.coord: a nudge on the page is transformed by the frame: a check
+* R28 Impl.page: the layers are in reverse order, and the order inside a layer is reversed: a check
+* R29 drawWith: the problems of the picture are not errors of the drawing: 2 checks
+* R30 Pass.add: a mark that is not drawn is no error: 2 checks
+* N01 Exact.toFloat: the numerator is not shifted before the division: 2 checks
+* N02 Exact.toFloat: the two parts are always converted before the division: 2 checks
+* N03 OnPage.frame: a frame deeper than the depth is the unit alone: a check
+* N04 Impl.page: the depth does not follow the longest frame: a check
+* N05 Pass.add: a place that is not finite is drawn: a check
+* N06 Drawing.check: a drawing with an error gives a file: 4 checks
+* N07 Cx.fill: a fill that is not solid is the ink itself: 2 checks
+* N08 Tips.shape: a hollow tip is not moved back by half its line: a check
+* N09 Tips.shape: the line stops at the length of a hollow tip, not at its back: a check
+* N10 Tips.shape: the lines of a double line do not stop at the barbs: a check
+* N11 OnPage.pagePath: a bent edge is cut toward the other node: a check
+* N12 drawWith: groups nested too deep are no error: a check
+* N13 Drawing.toImage: the number of pixels has no limit: the check program ends without a
+  result (it cannot make an image of that size)
+* N14 Region.combine?: the number of sides has no limit: a check
+* N15 Impl.shapeBox: the sharp corners of a line are not in the box: a check
+* N16 Cx.outline: a shadow has the dashes of its element: a check
+* N17 stepsAff: after a turn that the field does not hold, a later origin step is not seen: a check
+* N18 Cx.width: a negative width is used as it is: a check
+* N19 Decorate.maxPeriods: the periods of a decoration have no bound: a check
+* N20 Impl.imageSize: a size a little over a whole number is one more: a check
+* N21 flipSide: the other side of `auto` is `auto`: a check
+* N22 GroupTree.shapes: a scope whose clip path has no outline is drawn without the clip: a check
+* N23 drawWith: a page of any size is written: a check
 -/
 
 namespace PILeanTest.PictureRender
@@ -279,7 +333,8 @@ def rangePaths : Picture Rat where
       cell 3 0 [draw (Path.start at(0, 0) |>.quadTo at(1, 0) at(2, 3 / 2))],
       cell 4 0 [rect at(0, 0) at(2, 3 / 2)],
       cell 5 0 [tri |>.rounded 8],
-      cell 6 0 [circle at(1 / 2, 3 / 4) at(1, 3 / 4), ellipse at(3 / 2, 3 / 4) at(2, 3 / 4) at(3 / 2, 3 / 2)],
+      cell 6 0 [circle at(1 / 2, 3 / 4) at(1, 3 / 4),
+        ellipse at(3 / 2, 3 / 4) at(2, 3 / 4) at(3 / 2, 3 / 2)],
       cell 7 0 [grid (0, 0) (2, 3 / 2) (4, 3)],
       cell 0 1 [draw (Path.start at(2, 0) |>.arcBy at(1, 0) (1 / 3))],
       cell 1 1 [draw (Path.start at(2, 0) |>.arcTo at(1, 0) at(0, 2)), dot at(0, 2) |>.faint],
@@ -308,7 +363,8 @@ def rangePaths : Picture Rat where
       cell 4 2 [fill ((Path.polygon [at(0, 0), at(2, 0), at(2, 3 / 2), at(0, 3 / 2)]
         |>.moveTo at(1 / 2, 1 / 2) |>.lineTo at(3 / 2, 1 / 2) |>.lineTo at(3 / 2, 1)
         |>.lineTo at(1 / 2, 1) |>.close).evenOdd)],
-      cell 5 2 [scope [grid (0, 0) (2, 3 / 2) (8, 6)] |>.clip (Path.circle at(1, 3 / 4) at(7 / 4, 3 / 4))],
+      cell 5 2 [scope [grid (0, 0) (2, 3 / 2) (8, 6)]
+        |>.clip (Path.circle at(1, 3 / 4) at(7 / 4, 3 / 4))],
       cell 6 2 [dot at(0, 0), dot (.shift at(0, 0) (1, 1)) |>.accent 0,
         dot (.nudge at(0, 0) (12, 0)) |>.accent 1],
       cell 7 2 [segment at(0, 0) at(2, 3 / 2), segment at(0, 3 / 2) at(2, 0) |>.halo 3],
@@ -358,7 +414,8 @@ def rangeNodes : Picture Rat where
         |>.label "b" .left (1 / 2) |>.label "c" .right (3 / 4)],
       cell 1 1 [segment at(0, 0) at(2, 1) |>.label "sloped" .left (1 / 2) true],
       cell 2 1 [dot at(1, 1 / 2) |>.label "label" .below |>.pin "pin" .aboveRight 14],
-      cell 3 1 [node "p" "p" |>.shape .rect |>.pos at(0, 1), node "" "r" |>.shape .rect |>.rightOf "p",
+      cell 3 1 [node "p" "p" |>.shape .rect |>.pos at(0, 1),
+        node "" "r" |>.shape .rect |>.rightOf "p",
         node "" "b" |>.shape .rect |>.belowOf "p",
         node "" "d" |>.shape .rect |>.pos (.shift "p" (1, -1))],
       cell 4 1 [node "q" "wide node" |>.shape .rect |>.pos at(0, 1 / 2),
@@ -367,7 +424,8 @@ def rangeNodes : Picture Rat where
       cell 5 1 [node "f1" "a" |>.pos at(0, 0), node "f2" "b" |>.pos at(3 / 2, 1),
         fit "box" ["f1", "f2"] |>.dashed],
       cell 0 2 [scope [node "" "a" |>.pos at(0, 1 / 2), node "" "b" |>.pos at(1, 1 / 2),
-        scope [node "" "c" |>.pos at(2, 1 / 2)] |>.restyle "every node" { stroke := some (.accent 1) }]
+        scope [node "" "c" |>.pos at(2, 1 / 2)]
+          |>.restyle "every node" { stroke := some (.accent 1) }]
           |>.restyle "every node" { shape := some .rect, stroke := some (.accent 0) }],
       cell 1 2 [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arch",
         coord "mid" (.between at(0, 0) at(2, 0) (1 / 2)), dot "mid",
@@ -1036,7 +1094,8 @@ def reviewChecks : Array (String × Bool) :=
         { background := false }
       let im := d.image 2
       ((d.svg.splitOn "clip-path=\"url").length == 3) &&
-        alphaAt d im 2 ⟨5, 5⟩ == 255 && alphaAt d im 2 ⟨25, 5⟩ == 255 && alphaAt d im 2 ⟨15, 5⟩ == 0),
+        alphaAt d im 2 ⟨5, 5⟩ == 255 && alphaAt d im 2 ⟨25, 5⟩ == 255
+          && alphaAt d im 2 ⟨15, 5⟩ == 0),
     ("view: the drawing is clipped to the view, and the view starts at its corner",
       let pic : Picture Rat :=
         { unit := some 10, view := some ((1, 0), (3, 2)), elems := [square] }
@@ -1075,11 +1134,14 @@ def fixChecks : Array (String × Bool) :=
         toFloat (-7 / 2) == -3.5 && toFloat (1 / 3) == 1 / 3),
     ("numbers: a picture with such a coordinate is drawn at its place",
       let d := (unit10 [segment at(0, 0) at((big + 1) / (big + 3), 0) |>.named "s"]).drawWith stub
-      d.errors.isEmpty && (vertices (outlineOf d "s")).getLast?.map (near · ⟨10, 0⟩ 1e-9) == some true),
+      d.errors.isEmpty &&
+        (vertices (outlineOf d "s")).getLast?.map (near · ⟨10, 0⟩ 1e-9) == some true),
     ("numbers: a place that is not a finite number is an error, and no file is written",
       let pic := unit10 [segment at(0, 0) at(big, 0), segment at(0, 0) at(1, 1)]
       let d := pic.drawWith stub
       !d.errors.isEmpty && isError pic.toSvg && isError pic.toPdf && isError pic.toPng &&
+        -- the mark with the place is named, and it is not drawn; the other mark is drawn
+        d.errors.any (has · "#0: a place on the page") && (d.svg.splitOn "stroke=").length == 2 &&
         isError ({ elems := [segment at(0, 0) at(big, 1)] } : Picture Rat).toSvg),
     ("depth: sixty scopes around a turned scope are drawn at their place",
       let inner : Elem Rat := scope [segment at(0, 0) at(1, 0)] |>.rotate (deg 30)
@@ -1118,7 +1180,8 @@ def fixChecks : Array (String × Bool) :=
         | (some b, cut) =>
           -- the middle of the line of the outline is half a line width before the end
           close b.x1 39.6 1e-9 &&
-            (k != .stealth || close cut ((Tips.shape { kind := .stealth } 0.8).length * 0.675 + 0.4))
+            (k != .stealth || close cut
+              ((Tips.shape { kind := .stealth } 0.8).length * 0.675 + 0.4))
             && (k == .stealth || close cut (40 - b.x0))
         | _ => false),
     ("tips: the two lines of a double line stop where the barbs of an implication cross them",
@@ -1154,15 +1217,30 @@ def fixChecks : Array (String × Bool) :=
     ("bounds: an image over the limit of pixels is an error, and the size of an image is whole",
       let d := triangle.drawing {}
       isError (d.toPng 100000) && (imageSize d 2).1 == 960),
+    ("bounds: a page larger than the limit is an error",
+      let huge : Rat := (10 : Rat) ^ 300
+      isError ({ elems := [segment at(0, 0) at(huge, 1), segment at(0, 0) at(1, 1)] }
+        : Picture Rat).toSvg &&
+        isError ({ unit := some 10, elems := [segment at(0, 0) at(1, 1000000)] }
+          : Picture Rat).toPdf),
     ("bounds: a decoration has a bounded number of periods",
       let long : Curve.Sub := ⟨#[⟨#[⟨0, 0⟩, ⟨10000000, 0⟩]⟩], false⟩
       (Decorate.decorate { kind := .zigzag, segment := 1 / 2 } long 0.8).line.cmds.size
-        ≤ 3 * Decorate.maxPeriods + 2),
+        ≤ 3 * 20000 + 2),
     ("bounds: a Boolean operation over the limit of sides is refused, and is an error",
       (Region.combine? .union (disc 0 0 1e9) (sq 0 0 1)).isNone &&
         (Region.combine? .union (disc 0 0 5) (sq 0 0 1)).isSome &&
         !(({ unit := some 100000000, elems := [fill ((Path.disk at(0, 0) 10) ∪
             (Path.rect at(0, 0) at(20, 20)))] } : Picture Rat).drawWith stub).errors.isEmpty),
+    ("bounds: a scope whose clip path is refused is not drawn, and a fitted box has the height       of its nodes",
+      let clip : Path (Coord Rat) := (Path.disk at(0, 0) 10) ∪ (Path.rect at(0, 0) at(20, 20))
+      let d := (({ unit := some 100000000, elems := [segment at(0, 0) at(1, 1) |>.clip clip] }
+        : Picture Rat)).drawWith stub
+      let fitted := (unit10 [node "A" "abcd" |>.shape .rect, fit "f" ["A"]]).drawWith stub
+      !d.errors.isEmpty && !has d.svg "stroke=" &&
+        -- the node is 30 wide and 15 high; the box has 4 points of room
+        ((outlineOf fitted "f").bounds.map fun b =>
+          close b.y0 (-11.5) && close b.y1 11.5 && close b.x0 (-19)) == some true),
     ("box: the page holds the sharp corners of a line, and a shadow has no dashes",
       let d := (unit10 [polyline [at(0, 0), at(10, 3), at(0, 6)]]).drawWith stub
       let sharp := (unit10 [polyline [at(0, 0), at(10, 1), at(0, 2)]]).drawWith stub

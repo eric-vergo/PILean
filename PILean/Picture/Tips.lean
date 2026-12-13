@@ -234,7 +234,8 @@ def shape (t : Tip) (w : Float) (gap : Float := 0) : Geom :=
       if pc.fill then
         let big := 4 * l + 4 * lw + 8
         let halfPlane := polygon [⟨-big, 0⟩, ⟨big, 0⟩, ⟨big, s * big⟩, ⟨-big, s * big⟩]
-        some { pc with outline := Region.combine .inter pc.outline halfPlane .nonZero .nonZero 0.01 }
+        some { pc with outline :=
+          Region.combine .inter pc.outline halfPlane .nonZero .nonZero 0.01 }
       else
         -- a stroked piece is kept when it is on the side
         let on := pc.outline.cmds.all fun c => c.points.all fun p => s * p.y ≥ -1e-9

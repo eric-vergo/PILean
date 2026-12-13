@@ -52,7 +52,11 @@ Pictures written with the general picture type `Picture K` (`PILeanTest/PictureS
 each with a theorem that states what it is, and the pictures of the range in
 `PILeanTest/PictureRender.lean`), drawn by `Picture.drawing` in the light and in the dark theme
 (`-dark`). `lake exe pilean-test --picture-update` writes them, each also as a PDF file and a PNG
-file, and `lake test` checks that every file is reproduced byte for byte.
+file, and `lake test` checks that every file is reproduced byte for byte. A fill that is not
+solid is an opaque mixture with the color of the page, so the SVG, the PDF and the PNG file of a
+picture show the same colors; where a picture has an opacity or a shadow (`picture-range-paths`,
+`picture-range-fills`), the PNG file mixes the colors in linear light and differs there from the
+two other files.
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -64,6 +68,8 @@ file, and `lake test` checks that every file is reproduced byte for byte.
 | **The lens of two disks** — the intersection of two regions with its exact outline, and the point where the circles meet (`picture-lens`) | ![](picture-lens.svg) | ![](picture-lens-dark.svg) |
 | **Arrow tips** — each kind of tip, several tips at one end, a tip on a curve, a double line, a hollow, a half and a reversed tip (`picture-range-tips`) | ![](picture-range-tips.svg) | ![](picture-range-tips-dark.svg) |
 | **Decorations** — zigzags, saw, snake, coil, bumps, bent, brace, ticks, border, waves, crosses, triangles, shapes, marks at fractions of a path, on straight and on curved paths (`picture-range-decorations`) | ![](picture-range-decorations.svg) | ![](picture-range-decorations-dark.svg) |
+| **Path operations, actions, coordinates and transformations** — one in each cell, in the rows and cells that `docs/TIKZ-RANGE.md` names (`picture-range-paths`) | ![](picture-range-paths.svg) | ![](picture-range-paths-dark.svg) |
+| **Nodes, anchors, placement and styles** — one subject in each cell (`picture-range-nodes`) | ![](picture-range-nodes.svg) | ![](picture-range-nodes-dark.svg) |
 | **Fills, node shapes and Boolean operations** — patterns, shadings, flat fills, the node shapes, the union, the difference and the symmetric difference of a disk and a rectangle, a shadow (`picture-range-fills`) | ![](picture-range-fills.svg) | ![](picture-range-fills-dark.svg) |
 
 ## Graphs

@@ -382,8 +382,8 @@ def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
 /-- The element with the text `text` attached: on a path at the fraction `pos` of its length, on
 its left (`side`); beside a node. A label with the side `auto` keeps it: the renderer puts it on
 the left of the path, or on the right when the decoration of the path is mirrored, so that the
-label of a brace stands at the point of the brace whatever the order of the modifiers. On a scope it is the problem
-`misused`. -/
+label of a brace stands at the point of the brace whatever the order of the modifiers. On a
+scope it is the problem `misused`. -/
 def label (e : Elem K) (text : String) (side : Side := .auto) (pos : Rat := 1 / 2)
     (sloped : Bool := false) : Elem K :=
   e.onElement fun

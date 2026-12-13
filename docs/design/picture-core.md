@@ -38,8 +38,8 @@ PILean (`TextEngine`); the typesetter LeAnTeX is not used in these modules.
 `import PILean.Picture` gives all of them. The six sample pictures are in
 `PILeanTest/PictureSamples.lean`, each with a theorem that states what it is; their drawings in
 the light and in the dark theme are the files `examples/picture-*.svg`, `.pdf` and `.png`, with
-three pictures of the range of the drawing (`picture-range-tips`, `picture-range-decorations`,
-`picture-range-fills`).
+five pictures of the range of the drawing (`picture-range-paths`, `picture-range-nodes`,
+`picture-range-tips`, `picture-range-decorations`, `picture-range-fills`).
 
 ## 1. The three levels
 
@@ -838,8 +838,9 @@ page has the lengths of the picture in points.
 * `scaleLengths` draws at the unit and scales the whole drawing to `width`.
 * The page is the view, or the box of the drawing with the margin of the theme. The box has the
   sharp corners of the lines (a corner sharper than the miter limit is cut).
-* An image of more than 64,000,000 pixels is an error, and so is a drawing whose groups are
-  nested deeper than the writers read (60).
+* An image of more than 64,000,000 pixels is an error, and so are a page of more than
+  1,000,000 pixels in a direction and a drawing whose groups are nested deeper than the writers
+  read (60).
   `Drawing.baseline` is the height of the baseline of the picture on the canvas.
 * A PNG image has `DrawOptions.pngScale` pixels to a pixel of the canvas (2 by default).
 

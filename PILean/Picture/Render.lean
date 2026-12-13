@@ -792,6 +792,11 @@ and the image and the PDF read nodes to the depth 64 of SVG elements, and a grou
 is at most one element. -/
 def Impl.maxGroupDepth : Nat := 60
 
+/-- The greatest width and height of the canvas of a drawing, in pixels. A larger page (a
+picture with a very large coordinate and a unit, or one that the fit to the width cannot fit) is
+an error of the drawing. -/
+def Impl.maxPageSize : Float := 1000000
+
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
 def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
   let th := opts.theme
@@ -847,8 +852,11 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     else []
   let finite := if width.isFinite && height.isFinite && unit.isFinite && unit > 0 then []
     else ["the size of the page or the unit is not a finite number"]
+  let large := if width > maxPageSize || height > maxPageSize then
+      [s!"the page is larger than {maxPageSize} pixels"]
+    else []
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
-    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite }
+    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large }
 
 /-- The drawing of the picture with the options `opts`: by the measure of the theme with the
 text engine of the options (`Theme.measure`). -/
