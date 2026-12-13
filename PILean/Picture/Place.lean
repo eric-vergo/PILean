@@ -34,7 +34,7 @@ These statements are about the places that the drawing starts from. That the wri
 outline through those places is tested (`PILeanTest.PictureRender`), not proved.
 
 A location that is left to the renderer (`LocOf.deferred`) is evaluated in floating point by
-`Geo.coord`, in the transformation of its frame, by the rules of `Coord.run`. No theorem speaks
+`OnPage.coord`, in the transformation of its frame, by the rules of `Coord.run`. No theorem speaks
 about such a point.
 
 ## Main definitions
@@ -42,9 +42,9 @@ about such a point.
 * `Approx`: a number of the field of a picture as a floating-point number.
 * `Layout`, `Layout.place`, `Placed`, `Picture.placed`.
 * `NodeGeom`, `NodeGeom.anchor`, `NodeGeom.border`, `NodeGeom.outline`: a node on the page.
-* `Geo`, `Geo.coord`, `Geo.loc`, `Geo.frame`: the evaluation of the locations that are left to
+* `OnPage`, `OnPage.coord`, `OnPage.loc`, `OnPage.frame`: the evaluation of the locations that are left to
   the renderer.
-* `segCmds`, `Geo.outline`: the outline on the page of a resolved path.
+* `Impl.segCmds`, `OnPage.outline`: the outline on the page of a resolved path.
 
 ## Main results
 
@@ -54,7 +54,7 @@ about such a point.
 
 namespace PILean.Picture
 
-open PILean.Exact
+open PILean.Exact Impl
 
 /-- A number of the field of a picture as a floating-point number, for the drawing. -/
 class Approx (K : Type) where
@@ -142,7 +142,7 @@ end Agreement
 
 /-- The commands of the segment `s` of points of the page (`y` up), from the current point `cur`
 of a subpath that started at `start`, and the two points after it. -/
-def segCmds (s : Seg Point) (cur start : Point) : Array OutlineCmd × Point × Point :=
+def Impl.segCmds (s : Seg Point) (cur start : Point) : Array OutlineCmd × Point × Point :=
   match s with
   | .move c => (#[.move c], c, c)
   | .line c => (#[.line c], c, start)
@@ -172,7 +172,7 @@ def segCmds (s : Seg Point) (cur start : Point) : Array OutlineCmd × Point × P
 
 /-- The outline of segments of points of the page. A path that does not start with a `move`
 starts at the origin. -/
-def segsOutline (ss : List (Seg Point)) : Outline := Id.run do
+def Impl.segsOutline (ss : List (Seg Point)) : Outline := Id.run do
   let mut cmds : Array OutlineCmd := #[]
   let mut cur : Point := ⟨0, 0⟩
   let mut start : Point := ⟨0, 0⟩
@@ -313,7 +313,7 @@ end NodeGeom
 /-- What the evaluation of a location that is left to the renderer reads: the layout, the names
 of the placed picture, and the nodes and the outlines of the paths that are placed already, by
 their ids. -/
-structure Geo (K : Type) where
+structure OnPage (K : Type) where
   /-- The layout. -/
   L : Layout
   /-- What the ids stand for. -/
@@ -326,17 +326,17 @@ structure Geo (K : Type) where
   paths : Std.HashMap String Outline := {}
 
 /-- The depth to which the evaluation of a location follows names and frames. -/
-def Geo.fuel : Nat := 48
+def OnPage.fuel : Nat := 48
 
 section Eval
 
 variable {K : Type} [Scalar K] [Approx K]
 
 /-- The point of a pair of numbers of the field. -/
-def pointOf (p : K × K) : Point := ⟨approx p.1, approx p.2⟩
+def Impl.pointOf (p : K × K) : Point := ⟨approx p.1, approx p.2⟩
 
 /-- The affine map of a step that is not an `origin` step, in floating point. -/
-def stepAffine : Xform.Step K → Affine
+def Impl.stepAffine : Xform.Step K → Affine
   | .shift v => Affine.translate (approx v.1) (approx v.2)
   | .scale sx sy => Affine.scale (approx sx) (approx sy)
   | .rotate t o =>
@@ -362,7 +362,7 @@ mutual
 /-- The point of the page of the coordinate `c`, whose world points are in the coordinates of the
 map `F` to the page: the rules of `Coord.run`, in floating point. A name gives its place as it
 is placed. `none` for a name that has no place, and when the depth `fuel` is used up. -/
-def Geo.coord (g : Geo K) : Nat → Affine → Coord K → Option Point
+def OnPage.coord (g : OnPage K) : Nat → Affine → Coord K → Option Point
   | 0, _, _ => none
   | fuel + 1, F, c =>
     match c with
@@ -424,7 +424,7 @@ def Geo.coord (g : Geo K) : Nat → Affine → Coord K → Option Point
 /-- The point of the page of a location: its place when it is exact, and the evaluation of its
 coordinate in its frame when it is left to the renderer. `none` for a location that has a
 problem. -/
-def Geo.loc (g : Geo K) : Nat → PLoc K → Option Point
+def OnPage.loc (g : OnPage K) : Nat → PLoc K → Option Point
   | _, .exact p => some p
   | 0, .deferred .. => none
   | fuel + 1, .deferred why c frame =>
@@ -435,7 +435,7 @@ order (the first step is applied first, so the steps after a step are those of t
 around it). An `origin` step is the last step of its scope (`fullSteps`): it puts the origin at
 the place of its coordinate, which is in the coordinates of the steps after it, and it keeps
 the linear part of those steps. -/
-def Geo.frame (g : Geo K) : Nat → List (Xform.Step K) → Affine
+def OnPage.frame (g : OnPage K) : Nat → List (Xform.Step K) → Affine
   | _, [] => Affine.scale g.L.unit g.L.unit
   | 0, _ => Affine.scale g.L.unit g.L.unit
   | fuel + 1, s :: outer =>
@@ -449,21 +449,21 @@ def Geo.frame (g : Geo K) : Nat → List (Xform.Step K) → Affine
 
 end
 
-/-- The point of the page of a location, to the depth `Geo.fuel`. -/
-def Geo.point (g : Geo K) (l : PLoc K) : Option Point := g.loc Geo.fuel l
+/-- The point of the page of a location, to the depth `OnPage.fuel`. -/
+def OnPage.point (g : OnPage K) (l : PLoc K) : Option Point := g.loc OnPage.fuel l
 
 /-- The segments of points of the page of the resolved segments `ss`, from the current point
 `cur` of a subpath that started at `start`; `none` when a location has no point. A curved
 segment that the transformation of its scope does not carry to its kind (`Reason.frame`) is
 built in the coordinates of its frame and carried to the page as cubic curves. -/
-def Geo.segs (g : Geo K) : List (Seg (PLoc K)) → Point → Point → Option (List (Seg Point))
+def OnPage.segs (g : OnPage K) : List (Seg (PLoc K)) → Point → Point → Option (List (Seg Point))
   | [], _, _ => some []
   | s :: ss, cur, start =>
     match s.traverse g.point with
     | none => none
     | some sp =>
       let framed : Option Affine := match s.coords.head? with
-        | some (.deferred .frame _ frame) => some (g.frame Geo.fuel frame.steps)
+        | some (.deferred .frame _ frame) => some (g.frame OnPage.fuel frame.steps)
         | _ => none
       let (here, cur', start') : List (Seg Point) × Point × Point :=
         match framed.bind (fun F => F.inverse?.map (F, ·)) with
@@ -483,7 +483,7 @@ def Geo.segs (g : Geo K) : List (Seg (PLoc K)) → Point → Point → Option (L
       (g.segs ss cur' start').map (here ++ ·)
 
 /-- The path of points of the page of a resolved path; `none` when a location has no point. -/
-def Geo.pagePath (g : Geo K) : Path (PLoc K) → Option (Path Point)
+def OnPage.pagePath (g : OnPage K) : Path (PLoc K) → Option (Path Point)
   | .segs ss r => (g.segs ss ⟨0, 0⟩ ⟨0, 0⟩).map (.segs · r)
   | .ofName n => some (.ofName n)
   | .op o p q =>
@@ -507,7 +507,7 @@ def BoolOp.region : BoolOp → Region.Op
   placed (`paths`, `nodes`);
 * a Boolean operation is drawn by the outline that `Path.outline?` gives for it in floating
   point (two disks, two convex polygons), and in every other case by `Region.combine`. -/
-def pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap String NodeGeom)
+def Impl.pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap String NodeGeom)
     (paths : Std.HashMap String Outline) : Path Point → Outline × Raster.FillRule
   | .segs ss r => (segsOutline ss, r.raster)
   | .ofName n =>
@@ -528,7 +528,7 @@ def pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap String
 
 /-- The outline on the page, with its fill rule, of a resolved path; `none` when a location has
 no point. -/
-def Geo.outline {K : Type} [Scalar K] [Approx K] (g : Geo K) (p : Path (PLoc K)) :
+def OnPage.outline {K : Type} [Scalar K] [Approx K] (g : OnPage K) (p : Path (PLoc K)) :
     Option (Outline × Raster.FillRule) :=
   (g.pagePath p).map (pathOutline g.shapes g.nodes g.paths)
 

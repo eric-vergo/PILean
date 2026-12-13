@@ -28,7 +28,7 @@ Lengths on the page are points, with `y` up. The canvas has pixels with `y` down
 * A picture with a `unit` has that many points to a world unit.
 * A picture with a `view` and no unit shows the view at its `width`.
 * Another picture is fitted to its `width`: the unit is the one at which the drawing, with its
-  labels and its line widths, is as wide as `width` (`fitUnit`). Lengths in points do not change
+  labels and its line widths, is as wide as `width` (`Impl.fitUnit`). Lengths in points do not change
   with the unit.
 * `scaleLengths` draws the picture at its unit (the unit of the theme when it gives none) and
   then scales the whole drawing to `width`.
@@ -53,7 +53,7 @@ drawing (`Drawing.errors`), and so is a style of the theme that sets a field of 
 
 namespace PILean.Picture
 
-open PILean PILean.Exact Canvas
+open PILean PILean.Exact Canvas Impl
 
 /-- The pixels of the canvas to a point. -/
 def pxPerPt : Float := 4 / 3
@@ -108,12 +108,12 @@ structure Drawing where
 /-! ### Styles on the page -/
 
 /-- A color at an opacity. -/
-def fade (c : Rgba) (o : Float) : Rgba :=
+def Impl.fade (c : Rgba) (o : Float) : Rgba :=
   let o := if o.isNaN then 1 else max 0 (min 1 o)
   { c with a := (c.a.toNat.toFloat * o).round.toUInt8 }
 
 /-- What the drawing of one element reads. -/
-structure Cx where
+structure Impl.Cx where
   /-- The theme. -/
   th : Theme
   /-- The text engine. -/
@@ -126,7 +126,7 @@ structure Cx where
   their period. -/
   pics : List (String × Array Shape × (Float × Float)) := []
 
-namespace Cx
+namespace Impl.Cx
 
 /-- The line width of a style. -/
 def width (cx : Cx) (st : StyleDelta) : Float := toFloat (st.width.getD cx.th.lineWidth)
@@ -327,14 +327,14 @@ def outline (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule)
     | none => #[]
   shadow ++ draw st
 
-end Cx
+end Impl.Cx
 
 /-! ### The marks -/
 
 /-- The state of the drawing of the marks of a picture, in the order of the picture. -/
-structure Pass (K : Type) where
+structure Impl.Pass (K : Type) where
   /-- What is placed already. -/
-  geo : Geo K
+  geo : OnPage K
   /-- The shapes of each mark. -/
   out : Array (Array Shape) := #[]
   /-- What was drawn for each mark. -/
@@ -349,24 +349,24 @@ section Marks
 variable {K : Type} [Scalar K] [Approx K]
 
 /-- The sign of a number: -1, 0 or 1. -/
-def signum (x : Float) : Float := if x > 0 then 1 else if x < 0 then -1 else 0
+def Impl.signum (x : Float) : Float := if x > 0 then 1 else if x < 0 then -1 else 0
 
 /-- The center of a box of the half sizes `hw` and `hh` that touches the point `p` and lies in
 the direction `n` from it (a unit vector), at the distance `dist`. -/
-def boxBeside (p n : Point) (dist hw hh : Float) : Point :=
+def Impl.boxBeside (p n : Point) (dist hw hh : Float) : Point :=
   p + ((dist + n.x.abs * hw + n.y.abs * hh) * n)
 
 /-- The center of a box of the half sizes `hw` and `hh` on the side `dir` of the point `p`
 (a step of a `Side`): the box is moved by its half sizes in the directions of the side, and by
 the distance `dist` along the side. -/
-def boxOnSide (p : Point) (dir : Rat × Rat) (dist hw hh : Float) : Point :=
+def Impl.boxOnSide (p : Point) (dir : Rat × Rat) (dist hw hh : Float) : Point :=
   let d : Point := ⟨toFloat dir.1, toFloat dir.2⟩
   let n := Curve.unit d ⟨0, 0⟩
   ⟨p.x + dist * n.x + signum d.x * hw, p.y + dist * n.y + signum d.y * hh⟩
 
 /-- The shapes of the label `l` of the element `of`, in the style `st`: beside a node, or on a
 path at a fraction of its length. -/
-def labelShapes (cx : Cx) (g : Geo K) (st : StyleDelta) (of : String) (l : Label)
+def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l : Label)
     (deco : Option Decoration := none) : Array Shape :=
   let (tw, th, td) := cx.textBox st l.text
   let hw := tw / 2
@@ -431,7 +431,7 @@ def labelShapes (cx : Cx) (g : Geo K) (st : StyleDelta) (of : String) (l : Label
           cx.textAt st l.text c
 
 /-- The shapes of a mark of geometry. -/
-def annotShapes (cx : Cx) (g : Geo K) (items : Array Drawing.Item) (st : StyleDelta)
+def Impl.annotShapes (cx : Cx) (g : OnPage K) (items : Array Drawing.Item) (st : StyleDelta)
     (a : Annot (PLoc K)) : Array Shape :=
   match a.map g.point with
   | .rightAngle (some a) (some v) (some b) =>
@@ -466,12 +466,12 @@ def annotShapes (cx : Cx) (g : Geo K) (items : Array Drawing.Item) (st : StyleDe
   | _ => #[]
 
 /-- The most cells of a raster image that is drawn as cells of the vector canvas. -/
-def maxRasterCells : Nat := 65536
+def Impl.maxRasterCells : Nat := 65536
 
 /-- The shapes of a raster image between the corners `lo` and `hi` of the page: one rectangle
 for each run of pixels of one color in a row. A rectangle of an opaque color is a little longer
 and taller than its run, so that no line of the page shows between two cells. -/
-def rasterShapes (lo hi : Point) (im : Pixels) : Array Shape := Id.run do
+def Impl.rasterShapes (lo hi : Point) (im : Pixels) : Array Shape := Id.run do
   let w := im.width
   let h := im.height
   if w == 0 || h == 0 || im.rgba.size < 4 * w * h then return #[]
@@ -502,7 +502,7 @@ def rasterShapes (lo hi : Point) (im : Pixels) : Array Shape := Id.run do
 
 /-- The pass with the mark `mk` drawn: its node or its path is placed, and its shapes are
 added. -/
-def Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run do
+def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run do
   let g := ps.geo
   let st0 := cx.th.expand mk.style
   let unknown := (st0.use.filter fun n => !n.startsWith "every ").map fun n =>
@@ -592,7 +592,7 @@ end Marks
 
 /-- The box of a shape of the page: the boxes of its outlines, made larger by half the widths of
 their lines, inside the clips of its groups. `fuel` is the depth of groups that is followed. -/
-def shapeBox : Nat → Shape → Option Box
+def Impl.shapeBox : Nat → Shape → Option Box
   | 0, _ => none
   | fuel + 1, s =>
     match s with
@@ -618,7 +618,7 @@ def shapeBox : Nat → Shape → Option Box
     | .tagged _ c => shapeBox fuel c
 
 /-- A tree of the shapes of marks in their groups. -/
-inductive GroupTree where
+inductive Impl.GroupTree where
   /-- The shapes of one mark. -/
   | leaf (shapes : Array Shape)
   /-- The group with the id `id`, and what is in it. -/
@@ -628,7 +628,7 @@ inductive GroupTree where
 /-- The trees of the marks `ms` (each with the ids of its groups from the outside in, and its
 shapes), in order: marks that follow each other in one group are in one tree of that group.
 `depth` is the number of groups that are opened already. -/
-partial def groupTrees (depth : Nat) (ms : List (List String × Array Shape)) :
+partial def Impl.groupTrees (depth : Nat) (ms : List (List String × Array Shape)) :
     Array GroupTree :=
   match ms with
   | [] => #[]
@@ -643,7 +643,7 @@ partial def groupTrees (depth : Nat) (ms : List (List String × Array Shape)) :
 
 /-- The shapes of a tree of groups: a group is clipped to its clip path (to the outside of it
 for an inverse clip: the region of a large box without the path) and drawn at its opacity. -/
-partial def GroupTree.shapes {K : Type} [Scalar K] [Approx K] (g : Geo K)
+partial def Impl.GroupTree.shapes {K : Type} [Scalar K] [Approx K] (g : OnPage K)
     (groups : List (GroupOf Point K)) : GroupTree → Array Shape
   | .leaf shapes => shapes
   | .node id children =>
@@ -664,7 +664,7 @@ partial def GroupTree.shapes {K : Type} [Scalar K] [Approx K] (g : Geo K)
 
 /-- The drawing of a picture on the page, before it is put on the canvas: the shapes in the
 order of drawing (in points, `y` up), their box, and what was drawn for each mark. -/
-structure PageDraw (K : Type) where
+structure Impl.PageDraw (K : Type) where
   /-- The shapes. -/
   shapes : Array Shape := #[]
   /-- The box of the shapes. -/
@@ -674,17 +674,17 @@ structure PageDraw (K : Type) where
   /-- The errors. -/
   errors : List String := []
   /-- What is placed. -/
-  geo : Geo K
+  geo : OnPage K
 
 section Draw
 
 variable {K : Type} [Scalar K] [Approx K]
 
 /-- The picture drawn on the page by the measure of `cx`, with `unit` points to a world unit. -/
-def page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
+def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
   let L : Layout := ⟨unit⟩
   let placed := pic.placed cx.m L
-  let geo0 : Geo K := { L, names := placed.names, shapes := placed.shapes }
+  let geo0 : OnPage K := { L, names := placed.names, shapes := placed.shapes }
   let pass := placed.marks.foldl (Pass.add cx) ({ geo := geo0 } : Pass K)
   -- the order of drawing: by layer, and in the order of the picture inside a layer
   let indexed := (placed.marks.zip (List.range placed.marks.length))
@@ -699,7 +699,7 @@ drawing is the world width of the picture times the unit, plus lengths in points
 widths, node boxes), so it is nearly a linear function of the unit: the unit is found from the
 widths at two units, and corrected twice. A picture without a width in the world has the unit
 of the theme. -/
-def fitUnit (pic : Picture K) (cx : Cx) (target : Float) : Float := Id.run do
+def Impl.fitUnit (pic : Picture K) (cx : Cx) (target : Float) : Float := Id.run do
   let width := fun (u : Float) => (((page pic cx u).box.map Box.width).getD 0)
   let u0 := toFloat cx.th.unit
   let mut a := u0
@@ -763,7 +763,7 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     else
       let p : Option Point := match pg.geo.nodes[pic.baseline]? with
         | some nd => some (nd.anchor pic.shapes .base)
-        | none => pg.geo.coord Geo.fuel (Affine.scale unit unit) (.anchor pic.baseline)
+        | none => pg.geo.coord OnPage.fuel (Affine.scale unit unit) (.anchor pic.baseline)
       p.map fun p => (toCanvas.apply p).y
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors }

@@ -35,7 +35,7 @@ MUTATION-TABLE
 
 namespace PILeanTest.PictureRender
 
-open PILean PILean.Exact PILean.Picture PILeanTest.PictureSamples
+open PILean PILean.Exact PILean.Picture PILean.Picture.Impl PILeanTest.PictureSamples
 
 /-- The points of the `move` and `line` commands of an outline. -/
 def vertices (o : Outline) : List Point :=
@@ -107,7 +107,9 @@ def turned : Picture Rat where
 at `(2, 3)`: its ends are left to the renderer. -/
 def turnedFloat : Picture Rat where
   unit := some 10
-  elems := [scope [segment at(0, 0) at(1, 0)] |>.placedAt at(2, 3) |>.rotate (deg 30)]
+  elems :=
+    [scope [segment at(0, 0) at(1, 0), segment at(0, 0) (.shift at(0, 0) (1, 0))]
+      |>.placedAt at(2, 3) |>.rotate (deg 30)]
 
 /-- Two nodes and an arrow between them, with a fixed unit. -/
 def twoNodes : Picture Rat where
@@ -255,11 +257,23 @@ def agreementChecks : Array (String × Bool) :=
           [(⟨60, -10⟩ : Point), ⟨60, 10⟩, ⟨50, 10⟩]).all fun (p, q) => same p q)),
     ("agreement: the frame of a mark is not applied to an exact location in the written file",
       written dTurned [⟨60, -10⟩, ⟨60, 10⟩, ⟨50, 10⟩] && !written dTurned [⟨0, 0⟩]),
+    ("agreement: the canvas has y down, and the top left of the drawing is at the margin",
+      -- the corner (50, 10) of the page is the top left of the triangle: the margin of two
+      -- points and half a line width from the corner of the canvas
+      near (dTurned.toCanvas.apply ⟨50, 10⟩) ⟨pxPerPt * 2.4, pxPerPt * 2.4⟩ 1e-9 &&
+        near (dTurned.toCanvas.apply ⟨60, -10⟩) ⟨pxPerPt * 12.4, pxPerPt * 22.4⟩ 1e-9),
+    ("paths: a horizontal-then-vertical line has its corner, and the other way",
+      let pic : Picture Rat := { unit := some 10, elems :=
+        [draw (Path.start at(0, 0) |>.hvTo at(2, 1)), draw (Path.start at(0, 0) |>.vhTo at(2, 1))] }
+      (pic.drawWith stub).items.toList.map (fun it => vertices it.outline) ==
+        [[⟨0, 0⟩, ⟨20, 0⟩, ⟨20, 10⟩], [⟨0, 0⟩, ⟨0, 10⟩, ⟨20, 10⟩]]),
     ("deferred: a segment in a scope turned by a twelfth of a turn and placed at a point",
-      (turnedFloat.inexact.map (·.1)) == ["#0.#0"] &&
-        match dFloat.items[0]?.map fun it => vertices it.outline with
-        | some [a, b] => near a ⟨20, 30⟩ 1e-9 && near b ⟨20 + 10 * 0.8660254037844386, 35⟩ 1e-9
-        | _ => false),
+      (turnedFloat.inexact.map (·.1)) == ["#0.#0", "#0.#1"] &&
+        -- the second segment ends at its start moved by a vector of the scope: the same point
+        dFloat.items.toList.all fun it =>
+          match vertices it.outline with
+          | [a, b] => near a ⟨20, 30⟩ 1e-9 && near b ⟨20 + 10 * 0.8660254037844386, 35⟩ 1e-9
+          | _ => false),
     ("deferred: an arrow between two nodes is cut at their borders, on the line of their centers",
       match dTwo.items.find? (·.id == "e") |>.map fun it => vertices it.outline with
       | some [a, b] =>
@@ -385,7 +399,11 @@ def curveChecks : Array (String × Bool) :=
       let line : Outline := ⟨#[.move ⟨-5, 3.75⟩, .line ⟨15, 3.75⟩]⟩
       -- the curve is at the height 7.5 * 4 t (1 - t): 3.75 at t = (1 ± √½) / 2
       (Intersect.meets line curve).size == 2 &&
-        (Intersect.meets line curve).all (fun p => close p.y 3.75 1e-9)),
+        (Intersect.meets line curve).all (fun p => close p.y 3.75 1e-9) &&
+        -- two points on one straight piece are in its order
+        (match (Intersect.meets line curve).toList with
+          | [a, b] => a.x < b.x
+          | _ => false)),
     ("region: union, intersection, difference and symmetric difference of two squares",
       close (area (Region.combine .union (sq 0 0 2) (sq 1 1 2))) 7 &&
         close (area (Region.combine .inter (sq 0 0 2) (sq 1 1 2))) 1 &&
@@ -397,7 +415,10 @@ def curveChecks : Array (String × Bool) :=
         close (area (Region.combine .diff (sq 0 0 4) (sq 1 1 2))) 12 &&
         (Region.combine .diff (sq 0 0 4) (sq 1 1 2)).cmds.size == 10 &&
         close (area (Region.combine .diff (sq 0 0 2) (sq 0 0 2))) 0 &&
-        close (area (Region.combine .union (sq 0 0 2) (sq 0 0 2))) 4),
+        close (area (Region.combine .union (sq 0 0 2) (sq 0 0 2))) 4 &&
+        -- a square on a part of a side of another: the side is cut at the ends of the part
+        close (area (Region.combine .union (sq 0 0 2) (sq 2 0.5 1))) 5 &&
+        close (area (Region.combine .diff (sq 0 0 2) (sq 2 0.5 1))) 4),
     ("region: a disk and a square, curved outlines",
       -- the quarter of the disk of the radius 5 in the square
       close (area (Region.combine .inter c (sq 0 0 10) (tol := 0.001))) (pi * 25 / 4) 0.02 &&
@@ -441,9 +462,13 @@ def styleChecks : Array (String × Bool) :=
         close (Tips.shape { kind := .stealth, scale := 2 } 0.8).length
           (2 * (Tips.shape { kind := .stealth } 0.8).length)),
     ("tips: a reversed tip has its point at its back, and a half tip is on one side",
-      (match tipBox { kind := .stealth, reversed := true } with
-        | (some b, _) => close b.x1 40 1e-9
-        | _ => false) &&
+      -- the widest part of a stealth tip is its back: at the end of the path when reversed
+      (let widest := fun (t : Tip) =>
+        let s : Curve.Sub := ⟨#[⟨#[⟨0, 0⟩, ⟨40, 0⟩]⟩], false⟩
+        (((Tips.place [t] 0.8 s).1[0]?.map fun pc => vertices pc.outline).getD []).foldl
+          (fun (acc : Point) p => if p.y > acc.y then p else acc) ⟨0, 0⟩
+      close (widest { kind := .stealth, reversed := true }).x 40 1e-9 &&
+        (widest { kind := .stealth }).x < 35) &&
       (match tipBox { kind := .stealth, half := .left }, tipBox { kind := .to, half := .right } with
         | (some a, _), (some b, _) => a.y0 ≥ -1e-6 && a.y1 > 1 && b.y1 ≤ 0.5 && b.y0 < -1
         | _, _ => false)),
@@ -526,6 +551,8 @@ def styleChecks : Array (String × Bool) :=
         | _ => false)),
     ("theme: colors of roles, a mixture, and one picture in two themes",
       Theme.light.color (.accent 4) == Theme.light.color (.accent 1) &&
+        Theme.light.color (.accent 0) != Theme.light.ink &&
+        Theme.light.color (.accent 0) != Theme.light.color (.accent 1) &&
         Theme.light.rgba (.mix (.rgba ⟨0, 0, 0, 255⟩) (.rgba ⟨255, 255, 255, 255⟩) (1 / 2)) ==
           ⟨128, 128, 128, 255⟩ &&
         (triangle.drawing {}).toSvg != (triangle.drawing { theme := .dark }).toSvg &&
@@ -622,6 +649,10 @@ def nodeChecks : Array (String × Bool) :=
         | none => false) &&
       (match turned.pointAt stub "#0.#0" 0 0 with
         | some (x, y) => close x 60 && close y (-10)
+        | none => false) &&
+      (match ({ unit := some 10, elems := [segment at(0, 0) at(10, 0)] } : Picture Rat).pointAt stub
+          "#0" 0 (1 / 4) with
+        | some (x, y) => close x 25 && close y 0
         | none => false) &&
       turned.pathLength stub "nobody" == none),
     ("trim: half of a path is drawn",

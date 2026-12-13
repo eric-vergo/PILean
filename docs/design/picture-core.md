@@ -751,8 +751,8 @@ exact end of a segment of a path is a point of the outline that the drawing has 
 (`PILeanTest.PictureRender`: `agrees`, `written`). An element in a turned and moved scope is
 drawn where it is resolved and nowhere else.
 
-A location that is left to the renderer is evaluated in floating point by `Geo.coord`, with the
-rules of `Coord.run`: a world point goes through the map of its frame (`Geo.frame`), and a name
+A location that is left to the renderer is evaluated in floating point by `OnPage.coord`, with the
+rules of `Coord.run`: a world point goes through the map of its frame (`OnPage.frame`), and a name
 gives its place as it is placed. In a frame, the `origin` step of a scope is its last step
 (`fullSteps`), so the steps after it are those of the scopes around. A curved segment that the
 transformation of its scope does not carry to its kind (`Reason.frame`) is built in the
@@ -765,7 +765,7 @@ page has the lengths of the picture in points.
 
 * A picture with a `unit` has that unit. A picture with a `view` and no unit shows the view at
   its `width`. Another picture is fitted: the unit is the one at which the drawing, with its
-  labels and line widths, is as wide as `width` (`fitUnit`; the width is nearly linear in the
+  labels and line widths, is as wide as `width` (`Impl.fitUnit`; the width is nearly linear in the
   unit, so two drawings and two corrections find it). A picture without a width in the world (an
   automaton placed by `beside`) has the unit of the theme.
 * `scaleLengths` draws at the unit and scales the whole drawing to `width`.
@@ -775,7 +775,7 @@ page has the lengths of the picture in points.
 
 ### What is drawn
 
-* **Paths.** Every segment kind (`segCmds`): arcs and circles as cubic curves without a call of
+* **Paths.** Every segment kind (`Impl.segCmds`): arcs and circles as cubic curves without a call of
   the mathematics library of the platform (quarter turns, and the rest of an arc from square
   roots), conics by subdivision, bends and curves by directions. The fill rule of the path, or of
   the style, is carried by the canvas and written by the three writers (`fill-rule`, `f*`).
