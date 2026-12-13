@@ -148,12 +148,26 @@ def polygon (d : Draw) (pts : Array Point) (fill : Option Paint := none)
 /-- Drawing clipped to a rectangle (as well as to the clip in force). -/
 def withClip (d : Draw) (r : IRect) : Draw := { d with clip := d.clip.inter r }
 
-/-- Drawing clipped to a path's fill (replacing any clip path in force). -/
+/-- The mask that is the product of two masks of one size: the coverage of the part that both
+cover. -/
+def _root_.PILean.Raster.Mask.inter (a b : Mask) : Mask := Id.run do
+  let mut data := a.data
+  for i in [0:data.size] do
+    let x := (data[i]?.getD 0).toNat * (b.data[i]?.getD 0).toNat
+    data := data.set! i ((x + 127) / 255).toUInt8
+  return ⟨a.width, a.height, data⟩
+
+/-- Drawing clipped to a path's fill, inside the clip path in force: a clip inside a clip is the
+part of both, as in SVG and in PDF. -/
 def withClipPath (d : Draw) (p : Outline) (rule : FillRule := .nonZero) : Draw :=
   let w := d.canvas.width
   let h := d.canvas.height
   match coverage ((p.flatten 0.1).map (·.points)) rule w h ⟨0, 0, w, h⟩ with
-  | some spans => { d with mask := some (Mask.ofSpans w h spans) }
+  | some spans =>
+    let m := Mask.ofSpans w h spans
+    { d with mask := some (match d.mask with
+        | some old => if old.data.size == m.data.size then old.inter m else m
+        | none => m) }
   | none => d
 
 /-- A group: `body` drawn on a transparent layer of the same size and clip, then composited

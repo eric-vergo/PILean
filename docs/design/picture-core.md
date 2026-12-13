@@ -1,10 +1,12 @@
 # The picture core: design
 
 This note gives the design of PILean's general picture type as it is built in
-`PILean/Picture/`. It covers the exact half of the core: the authored picture, the resolution of
-names, the exact marks, the exact geometry, and the statements that are proved of every picture.
-The drawing of a picture (the conversion to the floating-point canvas, text, tips, decorations,
-patterns and the file writers) is not in these modules.
+`PILean/Picture/`. It has two halves. The exact half is the authored picture, the resolution of
+names, the exact marks, the exact geometry, and the statements that are proved of every picture
+(sections 1 to 13). The drawing half makes the floating-point canvas from the resolved picture:
+places, tips, decorations, patterns, Boolean operations on any outlines, and the SVG, PDF and
+PNG writers (section 14). The text of a node is measured and shaped by the text engine of
+PILean (`TextEngine`); the typesetter LeAnTeX is not used in these modules.
 
 | Module | Contents |
 |---|---|
@@ -22,10 +24,22 @@ patterns and the file writers) is not in these modules.
 | `PILean.Picture.Marks` | `Picture.marks`, the read-backs, `Picture.inexact`, `Picture.find?`, `Picture.modify` |
 | `PILean.Picture.Boolean` | the exact outlines of Boolean operations, for disks and convex polygons |
 | `PILean.Picture.Faithful` | the statements proved of every picture |
-| `PILean.Picture.Floating` | the declarations of the two floating functions for lengths along curves |
+| `PILean.Picture.Curve` | floating: the pieces of an outline, lengths, the part between two lengths, arcs, conics, rounded corners |
+| `PILean.Picture.Intersect` | floating: the meeting points of any two outlines |
+| `PILean.Picture.Region` | floating: union, intersection, difference and symmetric difference of any two outlines |
+| `PILean.Picture.Theme` | `Theme` (colors of the roles, widths, dashes, metrics, named styles), `Theme.measure`, `plainText` |
+| `PILean.Picture.Place` | `Approx`, `Layout`, `Layout.place`, `Picture.placed` and its statements; `NodeGeom`; the evaluation of the locations that are left to the renderer |
+| `PILean.Picture.Tips` | the outlines of the arrow tips and their places at the ends of a path |
+| `PILean.Picture.Decorate` | the outlines of the decorations |
+| `PILean.Picture.Pattern` | patterns and shadings |
+| `PILean.Picture.Render` | `Picture.drawWith`, `Picture.drawing`, `Drawing`, `Picture.toSvg`, `toPdf`, `toPng` |
+| `PILean.Picture.Floating` | `Picture.pathLength`, `Picture.pointAt`: opaque, with their implementations |
 
 `import PILean.Picture` gives all of them. The six sample pictures are in
-`PILeanTest/PictureSamples.lean`, each with a theorem that states what it is.
+`PILeanTest/PictureSamples.lean`, each with a theorem that states what it is; their drawings in
+the light and in the dark theme are the files `examples/picture-*.svg`, `.pdf` and `.png`, with
+five pictures of the range of the drawing (`picture-range-paths`, `picture-range-nodes`,
+`picture-range-tips`, `picture-range-decorations`, `picture-range-fills`).
 
 ## 1. The three levels
 
@@ -33,7 +47,7 @@ patterns and the file writers) is not in these modules.
 |---|---|---|---|
 | Authored picture | `Picture K` | A value. It has no function inside, so pictures are compared with `=`, and a theorem can write one out. | A theorem (`fig = value`) |
 | Exact marks | `Plan K` from `Picture.plan`; `List (Mark K)` from `Picture.marks pic m` | The picture resolved and flattened: names looked up, styles inherited, scopes composed, node boxes measured. | A theorem, for one measure or for all |
-| Drawing | floating point | Fit to the page, colors, glyph outlines, tips, decorations, patterns, writers. | Tests only |
+| Drawing | `Placed K` from `Picture.placed`; `Drawing` from `Picture.drawWith` | Fit to the page, colors, glyph outlines, tips, decorations, patterns, writers. Floating point. | Theorems state that the places are the resolved positions (section 14); the rest is tested |
 
 ## 2. Numbers, angles and coordinates
 
@@ -253,8 +267,8 @@ state is 48 points and two half widths to the right of the first:
 automaton.plan.center? "q1" = some (.exact ⟨(0, 0), ⟨⟨48, [(0, 1), (5, 1)]⟩, 0⟩⟩)
 ```
 
-A default measure with LeAnTeX's boxes is not in these modules: `Picture.resolve` and
-`Picture.marks` take the measure as an argument.
+`Picture.resolve` and `Picture.marks` take the measure as an argument. `Theme.measure` is the
+measure of a theme with a text engine; a measure with LeAnTeX's boxes is not in these modules.
 
 ### Boxes of nodes
 
@@ -474,7 +488,8 @@ layer is a field of the style. `Picture.marks` is in the order of the picture.
 
 ## 10. Tips, decorations, patterns
 
-These are choices recorded as data. Their outlines are the renderer's work.
+These are choices recorded as data. Their outlines are the renderer's work
+(`PILean.Picture.Tips`, `Decorate`, `Pattern`; section 14).
 
 * `Tips` has a list of `Tip`s at the start (`tail`) and at the end (`head`). `TipKind` has the
   tips of TikZ's `arrows.meta`: barbs, the tips of mathematics, the geometric tips, the caps,
@@ -489,7 +504,12 @@ These are choices recorded as data. Their outlines are the renderer's work.
   checkerboard, or a small picture of the picture repeated with its period. A `Shading` is along
   an axis, radial, or the ball.
 
-The random-steps and footprints decorations are not supported.
+The random-steps and footprints decorations are not supported. A label of a path stands on the
+left of the path, and on its right when the decoration of the path is mirrored (`Elem.label`), so
+the label of a brace is at the point of the brace. The label keeps the side `auto` in the
+picture, and the renderer decides from the decoration that the path has in the end, so the order
+of the modifiers does not matter. A loop of a node (`loop`) goes clockwise, so its label is
+outside it.
 
 ## 11. Exact geometry
 
@@ -535,7 +555,8 @@ that `diskDisk?` gives end at those points (`Boolean.diskDisk?_inter`, `_union`,
 vertex of a clipped polygon is a vertex of the polygon or a point where the clipping line meets a
 side (`Boolean.mem_clipPairs`). That the outline holds exactly the points of the result is
 tested, not proved. A clip polygon without an inside gives the empty intersection. For every
-other case the operation stays data.
+other case the operation stays data in the mark, and the renderer computes the outline of the
+result in floating point for any two operands, curved or not (`Region.combine`, section 14).
 
 ## 12. What a theorem can pin
 
@@ -551,7 +572,74 @@ A closed statement is checked with `decide +kernel`. The module `PILeanTest.Pict
 picture of 449 elements with four such statements; the kernel checks each in one to two seconds,
 most of which is the conversion of the names to keys.
 
-No theorem speaks about the drawing.
+No theorem speaks about what the drawing shows beyond the places of the exact positions
+(section 14).
+
+What a theorem linked to a picture can state about a part that the renderer shapes:
+
+| Part | A theorem can state | The renderer's, in floating point |
+|---|---|---|
+| A path with tips | the path of the mark with its exact ends, and the `Tips` of its style: which end has which tips, in which order | the outline and the size of a tip, the length cut from the line under it, the turn of a tip on a curve |
+| `shorten`, `trim` | the lengths and the fractions, as data of the style | the part of the line that is drawn |
+| A decorated path | the path of the mark (the path that is decorated) and the `Decoration` of its style | the outline of the decoration; the number of its periods |
+| A mark or a label at a fraction of a path | its place when the picture holds it (`alongWhy` has no reason); else the part is floating, with the reason `length` | its place on a curve by length |
+| A pattern, a flat fill | the path of the region and the `Paint` of its style | the lines and the figures of the pattern, the colors of the theme |
+| A shading | the path of the region and the `Shading` | everything that the shading shows |
+| A Boolean operation | the operation and its two resolved operands; the exact outline for two disks and for two convex polygons (`Path.outline?`) | the outline of every other result |
+| An intersection of paths | the exact point (`Coord.meet`, `Path.meets?`) for straight segments, circles and arcs whose roots the field holds | every other meeting point: the part is floating (`meet`, `root`), and the point is found by `Intersect.meets` |
+| A raster image | its two corners; the pixels as data | what it shows (the part is floating, `raster`) |
+| A node | its center, its box as a function of the measure, its shape and its text | the outline, the glyphs |
+
+None of these parts makes a location exact that resolution left to the renderer, and none hides
+a reason: tips, decorations, patterns, shadings and Boolean operations are fields of the style
+or constructors of the path of a mark, which a theorem states as they are, and they add no
+location to a mark. So `Picture.inexact` has no entry for them. This holds for locations only: a
+coordinate that is computed from such a part (an intersection with the outline of a Boolean
+operation, a point at a fraction of the length of a curve) is floating by the rules above. It
+says nothing about what a reader of the drawing sees.
+
+### What a style can hide or add: input for the trust package
+
+`Picture.inexact` and the statements of section 13 are about locations. A picture with exact
+marks can still be drawn so that an exact mark is not seen, or so that a thing is seen that no
+mark of the statement has. Each route is data of the picture or of the options of the drawing,
+so a rule can read it. The trust package (T1) refuses these for a linked figure; nothing in the
+picture core refuses them. The routes that were found:
+
+1. a clip of a scope (`clip`) that leaves a mark outside;
+2. an inverse clip (`clipOut`) that covers a mark;
+3. an opacity of zero, of a scope (`groupOpacity`) or of an element (`opacity`,
+   `strokeOpacity`, `fillOpacity`, `textOpacity`);
+4. a line or a fill in the color of the page (the role `page`, or a fixed color equal to it in
+   one theme);
+5. a line width of zero;
+6. a dash pattern that draws almost nothing (a long gap, a phase);
+7. a mark on a later place of the order or on a higher layer that covers another mark;
+8. `trim` and `shorten` that cut a line to nothing;
+9. a decoration that draws no line: a text decoration with an empty text, markings without a
+   marking, and a decoration that replaces the line by marks;
+10. `raise` of a decoration with the amplitude zero, which moves the line away from its path;
+11. a shadow, which draws a second copy of an element at another place;
+12. a double line, whose middle is the color of the page;
+13. a halo, which paints the color of the page over the marks under it;
+14. a very large radius of rounded corners, which changes an outline;
+15. a view (`Picture.view`) that leaves marks outside the page, and a very small unit
+    (`Picture.unit`) that makes the picture a point;
+16. a sharp corner of a wide line, whose miter is far from the path;
+17. a small picture (`Picture.pics`) as a pattern tile or as a marking (`Marking.pic`), which
+    draws elements that are no marks of the picture;
+18. a node shape of the picture (`ShapeDef`) with offsets in points, whose outline can be
+    anywhere on the page;
+19. a tip that is very large (`Tip.length`, `Tip.scale`) or filled with the color of the page,
+    and a reversed tip, which points the other way;
+20. the distance of a label (`Label.distance`), which puts a text far from its element;
+21. the style of the frame of the picture (`Picture.frame`), which can fill the page over
+    nothing or in a color.
+
+The options of the drawing and the instances are open too: the theme (`DrawOptions.theme`: its
+colors, widths, named styles and lengths), the text engine (`DrawOptions.engine`), the measure
+of `Picture.drawWith`, and an instance of `Scalar K` or `Approx K` for a field of a user (an
+`Approx` instance decides where every exact position of that field is drawn).
 
 ### Locations: exact, or left to the renderer with a reason
 
@@ -676,30 +764,166 @@ not prove); and that the outline of the intersection of two disks holds exactly 
 both disks (the arcs are stated by their ends; a statement about the points inside needs an
 order on the field, which `LawfulScalar` does not have).
 
-## 14. What the drawing must do
+## 14. The drawing
 
-The modules that draw a picture take `Picture.resolve pic m` and:
+`Picture.drawWith pic m opts` draws a picture by a measure; `Picture.drawing pic opts` uses the
+measure of the theme with the text engine of the options (`Theme.measure`). The result is a
+`Drawing`: a shape of the vector canvas (`Canvas.Shape`), the size of the canvas, the layout,
+what was drawn for each mark (`Drawing.items`) and the errors. `Picture.toSvg`, `Picture.toPdf`
+and `Picture.toPng` give the files, or the errors of the drawing: a drawing with an error
+(a problem of the picture, a style that is not defined, a location without a point, a place that
+is not a finite number) gives no file, so a picture is never written with a part left out.
 
-* evaluate each deferred location in floating point, in its `frame`, with the same rules as
-  `Coord.run`;
-* apply no transformation to an exact location: it is in the coordinates of the picture, with
-  the transformations of its scopes applied, and a named end of a transformed element has the
-  transformation of the element applied too. `Mark.frame` is for the deferred locations and for
-  what has a size on the page; applying it to an exact location would move the element twice.
-  A deferred location never has a named end under a transformation of its own element (that is
-  the problem `misused`), so inside a frame a name always gives its place as resolved;
-* cut paths at borders, draw the outlines of node shapes (the box of `nodeBox` is the bounding
-  box of the outline), tips, decorations, patterns, shadings and shadows;
-* draw groups (clips, inverse clips, opacity of a scope as a whole), layers and `trim`;
-* fit the picture to its width or use its unit and view;
-* give the lengths and the points along curves in floating point, without the mathematics library
-  of the platform;
-* place a node whose center is deferred by the anchor that its mark has;
-* take the box of a node as the plan computed it: a named style of the picture is put in place
-  at plan time, but a style of the theme (a name left in `use`) is not seen by the plan, so a
-  theme style must set no field of the box (shape, separations, least size, size and width of
-  the text). The renderer must treat such a field in a theme style as an error. The least size
-  is applied to the box of the text before a circle or an ellipse is put around it.
+The three files are written from the same nodes. They show the same drawing where every paint is
+opaque. Where a paint is not opaque (an opacity of a style or of a scope, a shadow), the PNG
+image mixes the colors in linear light, and a viewer of the SVG file or of the PDF file mixes
+them in sRGB: those places differ in color between the image and the two files. A fill that is
+not solid (`Paint.flat`, the modifiers `tint` and `fill`) is an opaque mixture of its ink with
+the color of the page, as `blue!20` in TikZ, so it is the same in the three.
+
+### Places: the agreement with the resolution
+
+A `Layout` is the length of a world unit in points. `Layout.place` is the only way from an exact
+position to the page:
+
+`place p = unit · p.world + p.page` (points, `y` up).
+
+`Picture.placed pic m L` is `Picture.resolve pic m` with every exact position mapped by
+`Layout.place` and nothing else changed. The drawing reads only this value. These statements are
+proved (`PILean.Picture.Place`):
+
+| Statement | Content |
+|---|---|
+| `Picture.placed_marks` | the marks of the placed picture are the marks of the resolved picture, in order, each with its exact positions mapped by `Layout.place` |
+| `Picture.placed_locs`, `Picture.placed_exact` | the locations of a placed mark are those of the resolved mark; an exact location `p` is `.exact (Layout.place p)`, and a location left to the renderer is unchanged |
+| `Picture.placed_frame` | a placed mark keeps its frame, its id, its style and its groups: placement applies the transformation of the scopes to nothing |
+| `Picture.placed_center?`, `Picture.placed_pathOf?` | a center and a named path, read back from the placed picture, are the resolved ones at their places |
+
+That the written file has an outline through those places is tested: for every sample and
+every picture of the range, each exact end of a straight segment of a path whose style does not
+cut its line is a point of an outline of the shape that the writers write, at the place of the
+resolved position (`PILeanTest.PictureRender`: `agreesWritten`; `agrees` compares the outline
+that the drawing records for each mark, bit for bit, and `written` reads the SVG text). An
+element in a turned and moved scope is drawn where it is resolved and nowhere else.
+
+The places are where the drawing starts. The style of an element then changes what is drawn of
+it: rounded corners, `shorten`, `trim`, the cut of a line under a tip, a decoration, a double
+line and a shadow all draw a line that is not the path of the mark. The mark keeps its path.
+
+A number of the field becomes a floating-point number by `Approx`. For a rational it is
+`Exact.toFloat`, which computes the quotient in whole numbers when a part has more than 53 bits,
+so a numerator and a denominator of any size give the right number. A place that is not a
+finite number is an error of the drawing.
+
+A location that is left to the renderer is evaluated in floating point by `OnPage.coord`, with the
+rules of `Coord.run`: a world point goes through the map of its frame (`OnPage.frame`), and a name
+gives its place as it is placed. In a frame, the `origin` step of a scope is its last step
+(`fullSteps`), so the steps after it are those of the scopes around. The evaluation follows
+names and the steps of a frame to a depth that the drawing sets from the longest frame of the
+picture (`OnPage.depth`); a location that needs more has no point, which is an error of the
+drawing. Nothing is drawn at a wrong place. A curved segment that the
+transformation of its scope does not carry to its kind (`Reason.frame`) is built in the
+coordinates of its frame and carried to the page as cubic curves.
+
+### The page
+
+Lengths are points, with `y` up; the canvas has `4 / 3` pixels to a point (`pxPerPt`), so a PDF
+page has the lengths of the picture in points.
+
+* A picture with a `unit` has that unit. A picture with a `view` and no unit shows the view at
+  its `width`. Another picture is fitted: the unit is the one at which the drawing, with its
+  labels and line widths, is as wide as `width` (`Impl.fitUnit`; the width is nearly linear in the
+  unit, so two drawings and two corrections find it). A picture without a width in the world (an
+  automaton placed by `beside`) has the unit of the theme.
+* `scaleLengths` draws at the unit and scales the whole drawing to `width`.
+* The page is the view, or the box of the drawing with the margin of the theme. The box has the
+  sharp corners of the lines (a corner sharper than the miter limit is cut).
+* An image of more than 64,000,000 pixels is an error, and so are a page of more than
+  1,000,000 pixels in a direction and a drawing whose groups are nested deeper than the writers
+  read (60).
+  `Drawing.baseline` is the height of the baseline of the picture on the canvas.
+* A PNG image has `DrawOptions.pngScale` pixels to a pixel of the canvas (2 by default).
+
+### What is drawn
+
+* **Paths.** Every segment kind (`Impl.segCmds`): arcs and circles as cubic curves without a call of
+  the mathematics library of the platform (quarter turns, and the rest of an arc from square
+  roots), conics by subdivision, bends and curves by directions. The fill rule of the path, or of
+  the style, is carried by the canvas and written by the three writers (`fill-rule`, `f*`).
+* **Styles.** The values of the theme, then the style of the mark, with the named styles of the
+  theme put in place (`Theme.expand`): ink, width, cap, join, miter limit, dash and phase,
+  opacities, double line, halo, rounded corners, shadow, tips, `shorten`, `trim`, decoration,
+  fill, text size and ink. A name that neither the picture nor the theme defines is an error of
+  the drawing, and so is a style of the theme that sets a field of the box of a node
+  (`Theme.boxErrors`).
+* **Nodes.** The outlines of `plain`, `rect`, `rounded`, `circle`, `ellipse`, `diamond`, `dot`,
+  `point` and of a shape that the picture defines; the box is the box that the plan computed. A
+  path that is attached to a node ends on its outline, made larger by its outer separation (half
+  a line width by default). Only `edge`, `arrow` and `loop` attach a path to a node: a plain
+  `segment "n" p` goes to the center of the node, as a line between two points (TikZ cuts
+  `(n) -- (p)` at the border; write `edge "n" p` for that). A bent edge leaves its node where
+  its curve does: the cut is toward the control point of the curve, not toward the other node. An anchor on a curved outline is the point of the outline in its
+  direction. A node whose center is left to the renderer is placed by the anchor of its mark.
+* **Labels, pins, fitted boxes, marks of geometry.** A label of a path is at its fraction of the
+  length of the path as it is drawn; `sloped` sets it along the path.
+* **Groups and layers.** Marks are drawn by layer and in the order of the picture inside a
+  layer. A scope with a clip or an opacity is a group of the canvas; a clip inside a clip is the
+  part of both in the three writers; an inverse clip is the region of a large box without the
+  clip path.
+* **Raster images** are drawn as cells of the vector canvas, one rectangle for each run of one
+  color, so the SVG file stays inert (no `image` element); an image of more than 65,536 pixels
+  is an error of the drawing.
+* **Tips** (`Tips.shape`, `Tips.place`): every kind of `TipKind`, with length, width, inset,
+  scale, hollow, fill, ink, line width, round, slant, reversed, half and swapped, and several
+  tips at one end. The tip end is the end of the path as it is drawn (after `shorten` and
+  `trim`), and the line stops inside the tip; a hollow tip is the line of its outline with round
+  corners, moved back so that the line ends there, and a tee barb is a bar behind the end. On a
+  curve a tip is on the chord of its length (`flex`) or on the tangent (`quick`). `Tip.arc` is
+  not used, and `bend` is drawn as `flex`.
+* **Decorations** (`Decorate.decorate`): all kinds of `DecorationKind`; a text along a path is
+  set at the start of the path in its direction, not letter by letter.
+* **Patterns and shadings** (`Pattern.draw`, `Shading.paint`): lines, grid, dots, stars, bricks,
+  checkerboard, and a small picture of the picture repeated with its period; axis, radial and
+  ball shadings as gradients of the canvas.
+* **Boolean operations.** The exact outline where `Path.outline?` gives one (computed in
+  floating point from the placed operands, so the arcs stay arcs), and `Region.combine` in every
+  other case: the outlines are made polygons within a tolerance, their sides are cut where they
+  meet, and the parts that have the result on one side are joined. The work grows with the
+  square of the number of sides (more than ten seconds near 15,000 sides or 40,000 crossings in
+  a measurement), so operands of more than 8,000 sides together (`Region.maxSides`) are an
+  error of the drawing.
+
+Not drawn: the changes of style of the parts of a text (`parts`), which need the parts of the
+typesetter; a width at which a text is broken into lines (the present text engine sets one
+line); a node that turns or scales with its scope (a node is upright).
+
+### Text
+
+A text is measured by the measure (`Measure.text`) and shaped by the text engine as outlines; the
+drawing has no `text` element. For a text engine whose strings are plain text (the built-in
+lettering), a text of simple LaTeX is read as plain text (`plainText`). A measure can give a
+negative width for a text that it cannot set: `nodeBox` takes such a width as zero, and the
+canvas anchors such a text as a text without width.
+
+### Lengths for animations
+
+`Picture.pathLength` and `Picture.pointAt` are opaque; compiled code runs their implementations,
+which read the drawing in the light theme. `StyleDelta.trim` draws the part of a path between
+two fractions of its length, with its tips at the ends of the part.
+
+### Determinism
+
+A test reads the sources of the ten modules of the drawing (`Curve`, `Intersect`, `Region`,
+`Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) for calls of the
+mathematics library of the platform (sine, cosine, tangent, their inverses, exponential,
+logarithm, power), and finds none (`PictureRender.sourceChecks`). That is all that is checked.
+The ten modules call other modules of PILean that do use such functions: the built-in lettering
+draws the arcs of its glyphs with sines and cosines (`Text/LetteringGlyphs`, `addArc`), the
+rasterizer draws round joins and caps with them (`Raster/Stroke`), the color module uses powers
+(`Color`), and the SVG writer formats a number with a power of ten (`Svg.fmtNum`). So the places
+and the outlines of a drawing do not depend on the mathematics library, and the glyphs of a
+text, the pixels of an image and the last digit of a written number can. The same picture gives
+the same bytes on one machine; that is tested.
 
 ## 15. TikZ concepts and their PILean forms
 
@@ -723,7 +947,7 @@ The modules that draw a picture take `Picture.resolve pic m` and:
 | `node[midway, above] {$f$}` on a path | `|>.label "$f$"` (`pos`, `side`, `sloped`) |
 | `fit=(a)(b)` | `fit "box" ["a", "b"]` |
 | node shapes, `\pgfdeclareshape` | `NodeShape`; `ShapeDef` in `Picture.shapes` |
-| `[->]`, `arrows.meta` | `arrow a b`, `Tips`, `Tip` |
+| `[->]`, `arrows.meta` | `arrow a b`, `Tips`, `Tip`; `|>.tips { head := [{ kind := .stealth }] }` |
 | `[dashed, thick, red]` | `|>.dashed |>.thick |>.accent 1`, or `|>.style { ... }` |
 | `mystyle/.style={...}`, `/.append style` | `Picture.styles`, `|>.use "mystyle"`; `|>.restyle` in a scope |
 | `\begin{scope}[shift, rotate, scale]` | `scope [...] |>.shift v |>.rotate (deg 90) |>.scale k` |
@@ -741,6 +965,7 @@ The modules that draw a picture take `Picture.resolve pic m` and:
 | colors `red!30!blue` | `Ink.mix`; roles of the theme |
 | `\includegraphics` in a node | `raster` (always an illustration) |
 | `opacity`, `double`, `rounded corners`, `shorten >` | `|>.opacity`, `|>.double`, `|>.rounded`, `|>.shorten` |
+| compiling to PDF, `standalone` | `pic.toSvg`, `pic.toPdf`, `pic.toPng`, with `{ theme := .dark }` for the dark theme |
 
 ## 16. The surface, and the alternatives that were not taken
 

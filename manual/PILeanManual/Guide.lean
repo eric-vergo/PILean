@@ -6,6 +6,7 @@ import VersoManual
 import PILeanManual.Guide.Colour
 import PILeanManual.Guide.Canvas
 import PILeanManual.Guide.Pictures
+import PILeanManual.Guide.PictureDrawing
 import PILeanManual.Guide.Plots
 import PILeanManual.Guide.Plane
 import PILeanManual.Guide.Graphs
@@ -50,6 +51,8 @@ This part describes the library part by part. It has these chapters:
 {include 1 PILeanManual.Guide.Canvas}
 
 {include 1 PILeanManual.Guide.Pictures}
+
+{include 1 PILeanManual.Guide.PictureDrawing}
 
 {include 1 PILeanManual.Guide.Plots}
 

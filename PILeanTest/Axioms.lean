@@ -44,6 +44,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.Picture
 import PILeanTest.PictureKernel
+import PILeanTest.PictureRender
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure

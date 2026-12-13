@@ -19,7 +19,7 @@ fonts.
 What is written, as the rasterizer reads the nodes (`PILean.Raster.Svg.rasterize`):
 
 * `g`: its presentation attributes inherited, its `opacity` as a transparency group, its `clip-path`
-  as a clipping path
+  as a clipping path, by the non-zero or the even-odd rule (`clip-rule`)
 * `rect` (with `rx`), `line`, `circle`, `ellipse`, `polyline`, `polygon`
 * `path`, with quadratic pieces raised to cubics, exactly
 * `clipPath` and gradients in `defs`
@@ -346,7 +346,7 @@ structure Frame where
 coordinates of the page. `clips` and `grads` are the clip paths and gradients by id. A group with an
 `opacity` below 1 becomes a transparency group (a form drawn at that opacity). A group with a
 `clip-path` is drawn inside `q … Q` with the clip. -/
-def nodesOps (fr : Frame) (clips : Array (String × Outline))
+def nodesOps (fr : Frame) (clips : Array (String × Outline × Raster.FillRule))
     (grads : Array (String × Raster.Paint)) :
     Nat → Raster.Style → Array Node → StateM State String
   | 0, _, _ => pure ""
@@ -396,8 +396,8 @@ def nodesOps (fr : Frame) (clips : Array (String × Outline))
           else
             let saved := (← get).gs
             out := out ++ "q\n"
-            if let some p := clip then
-              out := out ++ pathOps p ++ "W n\n"
+            if let some (p, rule) := clip then
+              out := out ++ pathOps p ++ (if rule == .evenOdd then "W* n\n" else "W n\n")
             if opacity < 1 then
               -- the children as a form of their own, painted at the group's opacity
               modify fun st => { st with gs := {} }

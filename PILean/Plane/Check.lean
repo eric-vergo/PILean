@@ -229,7 +229,7 @@ def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
   match lf.geom with
   | .point _ | .label .. => #[]
   | g => (drawGeom e lf.look g).flatMap fun s => match s with
-    | .path p _ _ _ => (p.flatten 0.25).flatMap polylineSegments
+    | .path p _ _ _ _ => (p.flatten 0.25).flatMap polylineSegments
     | _ => #[]
 
 /-- The page center and radius (ring included) of the marker of a point. -/
@@ -360,7 +360,7 @@ def Look.finite (l : Look) : Bool :=
 flattened. -/
 def regionPolylines (e : Env) (lf : Leaf) : Array Polyline :=
   (drawGeom e lf.look lf.geom).flatMap fun s => match s with
-    | .path p _ _ _ => p.flatten 0.25
+    | .path p _ _ _ _ => p.flatten 0.25
     | _ => #[]
 
 /-- At most `n` points spread evenly along a stroke's segments (their midpoints). -/

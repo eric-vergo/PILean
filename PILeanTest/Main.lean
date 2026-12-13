@@ -40,6 +40,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.Picture
 import PILeanTest.PictureKernel
+import PILeanTest.PictureRender
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -67,7 +68,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
-`PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`), the
+`PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
+`PILeanTest.PictureRender`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -143,6 +145,14 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | "--motion-out" :: _ => IO.eprintln "usage: --motion-out DIR"; return 1
+  | ["--picture-render"] =>
+    let r := PictureRender.checks ++ (← PictureRender.sourceChecks) ++
+      (← PictureRender.goldenChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
+  | ["--picture-out", dir] => PictureRender.writeFiles dir; return 0
   | ["--compare-out", dir] => Raster.writeCompare dir; return 0
   | ["--pdf-out", dir] => PdfChecks.writeCompare dir; return 0
   | "--pdf-out" :: _ => IO.eprintln "usage: --pdf-out DIR"; return 1
@@ -251,6 +261,8 @@ def main (args : List String) : IO UInt32 := do
     (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
+    PictureRender.checks ++ (← PictureRender.sourceChecks) ++
+    (← PictureRender.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
     (← TrustBoundary.checkerChecks) ++ (← AuditChecks.sourcesChecks) ++

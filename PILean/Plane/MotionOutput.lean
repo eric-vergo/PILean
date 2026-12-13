@@ -137,14 +137,14 @@ most `fuel` deep. What is drawn at an opacity of zero is left out. Curves are fl
 `0.01` px. -/
 def drawnOf : Nat → Affine → Float → Shape → Array Drawn
   | 0, _, _, _ => #[]
-  | _, M, o, .path q fill line op =>
+  | _, M, o, .path q fill line op _ =>
     if o * op < 1e-6 then #[]
     else #[.path (paintText fill line M.maxScale (o * op)) ((q.transform M).flatten 0.01)]
   | _, M, o, .text str at_ size ink anchor w rot =>
     if o < 1e-6 then #[]
     else #[.text s!"{str} {fmtNum (size * M.maxScale) 3} {ink.rgbHex}/{ink.a} {reprStr anchor} \
       {fmtNum w 3} {fmtNum o 4}" (M.apply at_) (rot + Float.atan2 M.b M.a)]
-  | fuel + 1, M, o, .group cs t op _ => cs.flatMap (drawnOf fuel (M.comp t) (o * op))
+  | fuel + 1, M, o, .group cs t op _ _ => cs.flatMap (drawnOf fuel (M.comp t) (o * op))
   | fuel + 1, M, o, .tagged _ c => drawnOf fuel M o c
 
 /-- The farthest a point of the polylines `a` is from the polylines `b` (their segments, closing
@@ -344,7 +344,7 @@ def shapePoints : Nat → Affine → Shape → Array Point
   | 0, _, _ => #[]
   | _, M, .path q .. => ((q.transform M).flatten 0.5).flatMap (·.points)
   | _, M, .text _ at_ .. => #[M.apply at_]
-  | fuel + 1, M, .group cs t _ _ => cs.flatMap (shapePoints fuel (M.comp t))
+  | fuel + 1, M, .group cs t _ _ _ => cs.flatMap (shapePoints fuel (M.comp t))
   | fuel + 1, M, .tagged _ c => shapePoints fuel M c
 
 /-- How far outside its box a drawn point can be (pixels). -/

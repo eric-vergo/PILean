@@ -118,15 +118,15 @@ def Side.turn : Side → Turn
   | .center | .auto => 1 / 4
 
 /-- A loop at the node `n`, on the side `side`: a cubic curve from its border to its border, with
-an arrow tip at its end. -/
+an arrow tip at its end. The loop goes clockwise, so a label on its left is outside it. -/
 def loop (n : String) (side : Side := .above) (tip : Tip := {}) : Elem K :=
   let (dx, dy) := (if side = .center ∨ side = .auto then Side.above else side).dir
   let t := side.turn
-  let a : Coord K := .anchor n (.angle (t - 1 / 24))
-  let b : Coord K := .anchor n (.angle (t + 1 / 24))
+  let a : Coord K := .anchor n (.angle (t + 1 / 24))
+  let b : Coord K := .anchor n (.angle (t - 1 / 24))
   .leaf (.path ""
-    (.segs [.move a, .cubic (.nudge a (24 * dx + 12 * dy, 24 * dy - 12 * dx))
-      (.nudge b (24 * dx - 12 * dy, 24 * dy + 12 * dx)) b])
+    (.segs [.move a, .cubic (.nudge a (28 * dx - 14 * dy, 28 * dy + 14 * dx))
+      (.nudge b (28 * dx + 14 * dy, 28 * dy - 14 * dx)) b])
     { use := ["every edge"], tips := some { head := [tip] } })
 
 /-- A brace from `a` to `b`, on the left of that direction. -/
@@ -380,13 +380,15 @@ def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
   e.nodeStyle { textWidth := some w, textAlign := some align }
 
 /-- The element with the text `text` attached: on a path at the fraction `pos` of its length, on
-its left (`side`); beside a node. On a scope it is the problem `misused`. -/
+its left (`side`); beside a node. A label with the side `auto` keeps it: the renderer puts it on
+the left of the path, or on the right when the decoration of the path is mirrored, so that the
+label of a brace stands at the point of the brace whatever the order of the modifiers. On a
+scope it is the problem `misused`. -/
 def label (e : Elem K) (text : String) (side : Side := .auto) (pos : Rat := 1 / 2)
     (sloped : Bool := false) : Elem K :=
   e.onElement fun
     | .leaf (.path n p st ls) =>
-      .leaf (.path n p st
-        (ls ++ [{ text, pos, sloped, side := if side = .auto then .left else side }]))
+      .leaf (.path n p st (ls ++ [{ text, pos, sloped, side }]))
     | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st (ls ++ [{ text, side }]) ps)
     | .leaf l => .leaf (.misused "a label" l)
     | .scope s body => scopeMisused "a label" s body
@@ -401,9 +403,10 @@ def pin (e : Elem K) (text : String) (side : Side := .above) (length : Rat := 18
     | .leaf l => .leaf (.misused "a pin" l)
     | .scope s body => scopeMisused "a pin" s body
 
-/-- The side on the other side of a path. -/
+/-- The side on the other side of a path. The side `auto` of a label of a path is its left, so
+its other side is the right. -/
 def flipSide : Side → Side
-  | .left => .right | .right => .left | .above => .below | .below => .above | s => s
+  | .left | .auto => .right | .right => .left | .above => .below | .below => .above | s => s
 
 /-- The path with its labels and its decoration on the other side. -/
 def mirror (e : Elem K) : Elem K :=

@@ -20,6 +20,9 @@ the two agree. Plots and graphs are built on it, and it can be used directly.
   light). A gradient is written to SVG with stops sampled so that SVG's own interpolation shows the
   same colors (`Raster.gradientNode`).
 * **Clips** are paths, transformed with their group and written as `clipPath` elements.
+* **Fill rules**: a path is filled, and a group is clipped, by the non-zero rule or by the even-odd
+  rule (`Raster.FillRule`). SVG writes `fill-rule` and `clip-rule`; the image and the PDF read
+  them from the same nodes.
 * **Text** is a placeholder that the output resolves. It becomes SVG text in the style's font family
   (`TextMode.native`), or shapes from a `TextEngine` (`TextMode.shapes`), which is how text reaches
   images. Its position is its anchor point on the baseline.
@@ -61,6 +64,10 @@ structure Line where
   join : String := "miter"
   /-- The dash pattern (empty for solid). -/
   dash : Array Float := #[]
+  /-- Where in the dash pattern the stroke starts. -/
+  dashOffset : Float := 0
+  /-- The miter limit, in widths; `none` is SVG's default, 4. -/
+  miterLimit : Option Float := none
   deriving Inhabited
 
 /-- Metadata of a shape, all optional (empty strings are left out). It has an accessible title and
@@ -113,17 +120,18 @@ def ShapeInfo.svgParts (i : ShapeInfo) : Array (String × String) × Array Svg.N
 
 /-- A drawing. -/
 inductive Shape where
-  /-- A path with an optional fill and stroke, at an opacity. -/
+  /-- A path with an optional fill and stroke, at an opacity. The fill holds the points that the
+  rule `rule` gives. -/
   | path (p : Outline) (fill : Option Fill := none) (line : Option Line := none)
-      (opacity : Float := 1)
+      (opacity : Float := 1) (rule : Raster.FillRule := .nonZero)
   /-- A line of text: its anchor point on the baseline, size, color, anchor, weight (1 is regular)
   and rotation. The rotation is in radians, clockwise on screen, about the anchor point. -/
   | text (s : String) (at_ : Point) (size : Float) (ink : Rgba) (anchor : Anchor := .start)
       (weight : Float := 1) (rotation : Float := 0)
   /-- Shapes drawn together under a transformation, at an opacity, clipped to a path (in the
-  group's coordinates). -/
+  group's coordinates) by the rule `clipRule`. -/
   | group (children : Array Shape) (transform : Affine := Affine.id) (opacity : Float := 1)
-      (clip : Option Outline := none)
+      (clip : Option Outline := none) (clipRule : Raster.FillRule := .nonZero)
   /-- A shape with metadata (see `ShapeInfo`): in SVG a `g` that carries it around the shape's
   nodes, in an image the shape alone. -/
   | tagged (info : ShapeInfo) (child : Shape)
@@ -149,7 +157,9 @@ structure RenderState where
   /-- The next id's number. -/
   next : Nat := 0
 
-/-- A text's horizontal offset for its anchor, given its width. -/
+/-- A text's horizontal offset for its anchor, given its width. A caller gives a width that is
+not negative: a text engine can report a negative width for a text that it cannot set, and such a
+text is anchored as a text without width (`renderAt` clamps the width at zero). -/
 def anchorOffset (a : Anchor) (w : Float) : Float :=
   match a with
   | .start => 0 | .middle => -w / 2 | .finish => -w
@@ -159,14 +169,19 @@ def lineAttrs (l : Line) (k : Float) : Array (String × String) :=
   paint "stroke" (some l.ink) ++ #[("stroke-width", fmtNum (l.width * k))] ++
     (if l.cap != "butt" then #[("stroke-linecap", l.cap)] else #[]) ++
     (if l.join != "miter" then #[("stroke-linejoin", l.join)] else #[]) ++
+    (match l.miterLimit with
+      | some m => #[("stroke-miterlimit", fmtNum m)]
+      | none => #[]) ++
     (if l.dash.isEmpty then #[] else
-      #[("stroke-dasharray", " ".intercalate (l.dash.toList.map fun d => fmtNum (d * k)))])
+      #[("stroke-dasharray", " ".intercalate (l.dash.toList.map fun d => fmtNum (d * k)))]) ++
+    (if l.dash.isEmpty || l.dashOffset == 0 then #[] else
+      #[("stroke-dashoffset", fmtNum (l.dashOffset * k))])
 
 /-- The nodes of a shape under transformation `m`, nested at most `fuel` deep. -/
 def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState (Array Node)
   | 0, _, _ => pure #[]
   | fuel + 1, m, s => match s with
-    | .path p fill line opacity => do
+    | .path p fill line opacity rule => do
       let q := p.transform m
       let k := m.maxScale
       let fillAttrs ← match fill with
@@ -185,7 +200,8 @@ def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState
         | some l => lineAttrs l k
         | none => #[]
       let op := if opacity < 1 then #[("opacity", fmtNum (max 0 opacity) 3)] else #[]
-      let node := el "path" (#[("d", pathData q)] ++ fillAttrs ++ strokeAttrs)
+      let ruleAttr := if rule == .evenOdd && fill.isSome then #[("fill-rule", "evenodd")] else #[]
+      let node := el "path" (#[("d", pathData q)] ++ fillAttrs ++ ruleAttr ++ strokeAttrs)
       return #[if op.isEmpty then node else el "g" op #[node]]
     | .text str at_ size ink anchor weight rot => do
       let p := m.apply at_
@@ -201,7 +217,7 @@ def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState
       | .shapes eng =>
         let sz := size * k
         let shp := eng.shape str sz weight
-        let dx := anchorOffset anchor (eng.measure str sz)
+        let dx := anchorOffset anchor (max 0 (eng.measure str sz))
         let place := ((Affine.translate p.x p.y).comp (Affine.rotate rot)).comp
           (Affine.translate dx 0)
         let mut out := #[]
@@ -214,7 +230,7 @@ def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState
             #[("stroke-width", fmtNum shp.strokeWidth 3), ("stroke-linecap", "round"),
               ("stroke-linejoin", "round")]))
         return out
-    | .group children t opacity clip => do
+    | .group children t opacity clip clipRule => do
       let m' := m.comp t
       let mut inner : Array Node := #[]
       for c in children do inner := inner ++ (← renderAt mode fuel m' c)
@@ -222,8 +238,10 @@ def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState
       if let some cp := clip then
         let st ← get
         let id := s!"c{st.next}"
-        set { st with defs := st.defs.push (el "clipPath" #[("id", id)]
-          #[el "path" #[("d", pathData (cp.transform m'))]]), next := st.next + 1 }
+        let ruleAttr := if clipRule == .evenOdd then #[("clip-rule", "evenodd")] else #[]
+        let clipNode := el "clipPath" #[("id", id)]
+          #[el "path" (#[("d", pathData (cp.transform m'))] ++ ruleAttr)]
+        set { st with defs := st.defs.push clipNode, next := st.next + 1 }
         attrs := attrs.push ("clip-path", s!"url(#{id})")
       if opacity < 1 then attrs := attrs.push ("opacity", fmtNum (max 0 opacity) 3)
       return if attrs.isEmpty then inner else #[el "g" attrs inner]

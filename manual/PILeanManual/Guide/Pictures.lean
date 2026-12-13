@@ -26,8 +26,8 @@ of the numbers of the picture. A picture over {name}`Rat` is an exact picture. A
 list of elements. A builder makes an element, and a modifier changes an element. You write a
 modifier after `|>.`.
 
-This part of the library does not draw a picture yet. It gives the picture, its exact positions
-and its problems.
+This page tells you how to write a picture and what a theorem can state about it. The page
+"Drawing a Picture" tells you how to write the files of a picture.
 
 The picture core ({PILeanManual.api}`PILean.Picture`) resolves a picture: it finds each name,
 applies each
@@ -142,7 +142,7 @@ def automaton : Picture Rat where
       arrow "q1" "q0" |>.bend |>.label "$b$",
       loop "q0" |>.label "$b$",
       loop "q1" .right |>.label "$a$",
-      fit "frame" ["q0", "q1"] (sep := 14) |>.dashed |>.onLayer .background ]
+      fit "frame" ["q0", "q1"] (sep := 22) |>.dashed |>.onLayer .background ]
 ```
 
 The modifier {name}`PILean.Picture.Elem.beside` puts a node 48 points from the border of a

@@ -126,7 +126,7 @@ def figures : Array (String × Bool) :=
 laid-out panel (`fill`), or of its stroked paths (`!fill`), one array for each path. -/
 def drawnXs (l : PanelLayout) (s : Series) (fill : Bool) : Array (Array Float) :=
   (drawSeries Style.light l s 0).filterMap fun
-    | .path p f ln _ =>
+    | .path p f ln _ _ =>
       if (fill && f.isSome && ln.isNone) || (!fill && f.isNone && ln.isSome) then
         some (p.cmds.filterMap fun | .move q | .line q => some q.x | _ => none)
       else none

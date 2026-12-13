@@ -220,7 +220,9 @@ continues with a PNG and a whole program, and its guide has a chapter for each k
   coordinates given by other elements, paths with Boolean operations, scopes with exact
   transformations, styles as data. `Picture.plan` resolves a picture to marks with exact
   positions for every measure of its labels, and lists each part that is not exact with the
-  reason. These modules do not draw a picture yet ([`docs/design/picture-core.md`](docs/design/picture-core.md)).
+  reason. `Picture.toSvg`, `Picture.toPdf` and `Picture.toPng` draw a picture in a light or a dark
+  theme, with arrow tips, decorations, patterns and Boolean operations on paths; the drawing
+  starts from the resolved positions, and a picture with a problem gives an error and no file ([`docs/design/picture-core.md`](docs/design/picture-core.md)).
 - **Traceability.** `@[figure]` collects a project's figures; `PILean.Trust.build` and
   `lake exe pilean-build` render them with a manifest of fingerprints, and `lake exe pilean-verify`
   and `lake exe pilean-info` check and read them. Each file that a build writes records its Lean
