@@ -1331,7 +1331,7 @@ frame and a small file cannot ask for far more decoding than its frames. Each lo
 the size of the picture or of the payload, and every failure is an `AnimError`.
 
 **Tests** (`PILeanTest/VideoH264.lean`; `lake exe pilean-test --h264-checks` runs them alone,
-with the conversion over all colors). For 13 clips (1 × 1, 7 × 5, 1 × 33, 35 × 1, flat,
+with the conversion over all colors). For 12 clips (1 × 1, 7 × 5, 1 × 33, 35 × 1, flat,
 gradient, noise, still, black (long runs of zero bytes in `I_PCM`), and two of a texture that
 moves beside still macroblocks, where the skip vector and the predictor differ) and 20 settings
 (default; `I_PCM` alone; each `Intra_16x16` and `Intra_4x4` mode alone; intra only; inter without
@@ -1354,11 +1354,46 @@ frames of 1024 × 1024 are decoded within a memory bound.
 `--h264-checks` fail (the check named is one that fails); the run that shows it is not part of
 the gate.
 
-PLANTED
+| Change | File | A check that fails |
+|---|---|---|
+| The escape of `level_prefix` 14 one code late | `Encode` | round trip, column 1 × 33 |
+| `suffixLength` grows at the wrong threshold | `Encode` | round trip, one pixel |
+| The first level after the trailing ones not lowered by 2 | `Encode` | round trip, odd noise 7 × 5 |
+| `Intra_4x4` vertical predicts from the line above the block (no sample-wise DPCM) | `Encode` | round trip, column 1 × 33, intra4 mode 0 |
+| `Intra_16x16` horizontal predicts from the column left of the block (no DPCM) | `Encode` | round trip, row 35 × 1, intra16 mode 1 |
+| Block 5 uses the samples above to the right without macroblock C | `Encode` | round trip, column 1 × 33, intra4 mode 3 |
+| `nC` rounds down | `Encode` | round trip, odd noise 7 × 5 |
+| The predicted `Intra_4x4` mode is the greater | `Encode` | forced modes, one pixel, intra4 mode 0 |
+| The motion vector predictor ignores the single-match rule | `Encode` | round trip, flat 64 × 48 |
+| The `P_Skip` vector ignores a still left neighbor | `Encode` | round trip, scroll 128 × 48 |
+| `frame_num` does not advance | `Encode` | round trip, one pixel |
+| The frame size is left out of the level's limits | `Encode` | levels: 1080p at 1 frame a second |
+| The frame rate is rounded down for the level | `Mp4` | levels: a frame rate of 30.5 |
+| No emulation prevention before a byte of 3 | `Bits` | round trip, column 1 × 33 |
+| The count of zero bytes is not reset after an emulation prevention byte | `Bits` | round trip, black 48 × 32, `I_PCM` |
+| The Cb coefficient of red off by one | `Color` | conversion: the full-range coefficients |
+| `avcC` states lengths of 3 bytes | `Mp4` | round trip, one pixel |
+| The first level after the trailing ones not raised by 2 | `Read` | round trip, odd noise 7 × 5 |
+| `nC` rounds down | `Read` | round trip, odd noise 7 × 5 |
+| The horizontal bypass sum runs down the columns | `Read` | round trip, odd noise 7 × 5 |
+| Samples to the right of the macroblock count as available | `Read` | round trip, flat 37 × 23, intra4 mode 3 |
+| Diagonal down left: the corner sample weighs 2 | `Read` | round trip, column 1 × 33, intra4 mode 3 |
+| The `P_Skip` vector ignores a still neighbor above | `Read` | round trip, scroll noise 128 × 48, inter only |
+| The DC levels of `Intra_16x16` transposed | `Read` | round trip, odd noise 7 × 5, intra16 mode 2 |
+| Deblocking offsets accepted up to 12 | `Read` | reader: a deblocking offset of 7 |
+| Key-frame numbers off by one | `Mp4Read` | key frames every 3 frames |
+| Cb and Cr swapped in the RGB | `Mp4Read` | round trip, one pixel |
+
+Two more changes are equivalent, so no check can catch them. In the decoder, not copying the
+neighbor A into B and C on the first line of macroblocks (8.4.1.3.1): for a 16 × 16 partition, A
+is then the only neighbor with reference index 0 when it is inter, so the predictor is its vector
+either way, and the median of three zero vectors when it is intra. In the encoder, taking the
+corner sample as available at the left edge of the picture: every mode that reads the corner also
+needs the column to the left, which is missing there.
 
 **Measured with other decoders** (outside the tests, on one machine; ffmpeg 9.0.2, AVFoundation
 of macOS 26.6.2 through a throwaway Swift program that opens no window). ffmpeg decoded every
-one of the 220 test files of 11 clips and 20 settings to exactly the encoder's Y′CbCr input
+one of the 240 test files of 12 clips and 20 settings to exactly the encoder's Y′CbCr input
 (`-pix_fmt yuvj444p` for full range), with no warning about the streams. Apple's framework
 reported every file as playable and decodable; it decodes a frame only when each side is 49
 pixels or more (also for x264's files: 49 × 49, 300 × 49, 49 × 64 and 64 × 49 decode, a side of
@@ -1383,12 +1418,17 @@ drawing not counted, on an M2 Ultra):
 
 | Clip | PILean player copy | x264 default | x264 CAVLC, no B frames, key every 60 | Exact archive |
 |---|---|---|---|---|
-SIZEROWS
+| flat 640 × 360, 60 frames | 5,412 B (35 ms a frame) | 5,644 B | — | 91,991 B |
+| wave 1280 × 720, 60 frames | 1,138,962 B (211 ms) | 685,779 B | 816,712 B | 1,489,241 B |
+| detail 1920 × 1080, 180 frames | 3,067,726 B (344 ms) | 1,076,433 B | 2,536,645 B | 8,245,848 B |
 
 x264's default is CABAC, B frames and a key frame every 250 frames (1,958,189 B for the detail
 clip with a key frame every 60); the exact archive is the Animation codec. So PILean's files are
-RATIOS The encoder is far slower than x264 (about 2 to 17 ms a frame there, one thread). Its
-worst case is noise, where every macroblock ends as `I_PCM` after every type was tried: WORST
+1.0 to 1.4 times x264's with the same tools (CAVLC, no B frames, the same key-frame interval), and
+up to 2.9 times x264's defaults; most of the difference on the detail clip is the key-frame
+interval and CABAC. The encoder is far slower than x264 (about 2 to 17 ms a frame there, one thread). Its
+worst case is noise, where every macroblock ends as `I_PCM` after every type was tried: 3.0 s for a key frame and 4.4 s for a P frame of noise at
+1280 × 720 (`lake exe pilean-test --h264-bench`, under a load average of about 7).
 Memory: the writer holds the samples made so far, the reference picture and the picture being
 coded (three planes of 6.2 MB at 1920 × 1088), and `finish` builds the file in one array of its
 size. Writing the detail clip (`lake exe pilean-test --video-memory mp4 OUT`, under
