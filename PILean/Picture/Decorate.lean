@@ -64,6 +64,10 @@ def smooth (ps : Array Point) : Array OutlineCmd := Id.run do
       p2)
   return out
 
+/-- The most periods of a decoration on one subpath. A decoration with more (a period that is
+very short for its path) is drawn with this many, longer, periods. -/
+def maxPeriods : Nat := 20000
+
 /-- The decoration `d` of the subpath `s`, for a line of the width `w`. -/
 def decorate (d : Decoration) (s : Curve.Sub) (w : Float)
     (shapes : List (String × ShapeDef) := []) : Result := Id.run do
@@ -82,7 +86,7 @@ def decorate (d : Decoration) (s : Curve.Sub) (w : Float)
   let whole := Curve.ofSubs #[s]
   if !(span > 0) || !(total > 0) then return { line := whole }
   let seg := max 0.5 (toFloat d.segment)
-  let n := max 1 ((span / seg).round.toUInt64.toNat)
+  let n := min maxPeriods (max 1 ((span / seg).round.toUInt64.toNat))
   let p := span / n.toFloat
   let head := (s.cut 0 pre).cmds
   let tail := (s.cut (total - post) total).cmds

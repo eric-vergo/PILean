@@ -39,11 +39,32 @@ namespace PILean
 
 namespace Exact
 
-/-- The quotient of the numerator and the denominator of the rational number (in lowest terms),
-each converted to a `Float`. When both have at most 53 significant bits, the two conversions are
-exact. Then the result is their quotient as floating-point division rounds it. Nothing here proves
-that (see `docs/PROOFS.md`). This is where floating point begins. -/
-def toFloat (q : Rat) : Float := Float.ofInt q.num / q.den.toFloat
+/-- The rational number (in lowest terms) as a `Float`.
+
+When the numerator and the denominator both have at most 53 significant bits, the two are
+converted to `Float` exactly, and the result is their quotient as floating-point division rounds
+it.
+
+Else the quotient is computed in whole numbers first, so that a numerator and a denominator of
+any size give the right number (the two conversions alone would give infinity over infinity for
+parts beyond about 10³⁰⁸): the numerator is shifted so that the whole-number quotient has at least
+64 significant bits, the quotient is cut to its first 64 bits, that number is converted (one
+rounding to the nearest, of a number below 2⁶⁴), and the result is scaled by the power of two.
+The cut comes before the rounding, so the result is within one unit in the last place of the
+quotient; it is not always the nearest `Float`. A quotient beyond the range of `Float` is an
+infinity.
+
+Nothing here proves that (see `docs/PROOFS.md`). This is where floating point begins. -/
+def toFloat (q : Rat) : Float :=
+  let n := q.num.natAbs
+  let d := q.den
+  if n.log2 < 53 && d.log2 < 53 then Float.ofInt q.num / d.toFloat
+  else
+    let shift := (64 + d.log2) - n.log2
+    let quotient := (n <<< shift) / d
+    let cut := quotient.log2 - 63
+    let x := (quotient >>> cut).toFloat.scaleB ((cut : Int) - (shift : Int))
+    if q.num < 0 then -x else x
 
 /-! ### Sample grids -/
 

@@ -380,17 +380,15 @@ def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
   e.nodeStyle { textWidth := some w, textAlign := some align }
 
 /-- The element with the text `text` attached: on a path at the fraction `pos` of its length, on
-its left (`side`), or on its right when the decoration of the path is mirrored, so that the label
-of a brace stands at the point of the brace; beside a node. On a scope it is the problem
+its left (`side`); beside a node. A label with the side `auto` keeps it: the renderer puts it on
+the left of the path, or on the right when the decoration of the path is mirrored, so that the
+label of a brace stands at the point of the brace whatever the order of the modifiers. On a scope it is the problem
 `misused`. -/
 def label (e : Elem K) (text : String) (side : Side := .auto) (pos : Rat := 1 / 2)
     (sloped : Bool := false) : Elem K :=
   e.onElement fun
     | .leaf (.path n p st ls) =>
-      let mirrored := (st.decoration.map (·.mirror)).getD false
-      .leaf (.path n p st
-        (ls ++ [{ text, pos, sloped,
-                  side := if side = .auto then (if mirrored then .right else .left) else side }]))
+      .leaf (.path n p st (ls ++ [{ text, pos, sloped, side }]))
     | .leaf (.node n c t a st ls ps) => .leaf (.node n c t a st (ls ++ [{ text, side }]) ps)
     | .leaf l => .leaf (.misused "a label" l)
     | .scope s body => scopeMisused "a label" s body
@@ -405,9 +403,10 @@ def pin (e : Elem K) (text : String) (side : Side := .above) (length : Rat := 18
     | .leaf l => .leaf (.misused "a pin" l)
     | .scope s body => scopeMisused "a pin" s body
 
-/-- The side on the other side of a path. -/
+/-- The side on the other side of a path. The side `auto` of a label of a path is its left, so
+its other side is the right. -/
 def flipSide : Side → Side
-  | .left => .right | .right => .left | .above => .below | .below => .above | s => s
+  | .left | .auto => .right | .right => .left | .above => .below | .below => .above | s => s
 
 /-- The path with its labels and its decoration on the other side. -/
 def mirror (e : Elem K) : Elem K :=

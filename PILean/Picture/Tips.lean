@@ -95,10 +95,17 @@ def shape (t : Tip) (w : Float) (gap : Float := 0) : Geom :=
   let len := fun (d : Float) => k * (t.length.map toFloat).getD d
   let wid := fun (d : Float) => k * (t.width.map toFloat).getD d
   let ins := fun (d : Float) => k * (t.inset.map toFloat).getD d
-  let filled := fun (o : Outline) (l lineEnd : Float) =>
-    ({ pieces := #[{ outline := o, fill := !t.hollow, stroke := if t.hollow then lw else 0,
-                     round := t.round }],
-       length := l, lineEnd := if t.hollow then l else lineEnd } : Geom)
+  -- a hollow tip is the line of its outline, with round corners: the outline is moved back by
+  -- half the line, so that the line ends at the tip end, and the line of the path stops at the
+  -- back of the outline (`back` from the tip end)
+  let filledTo := fun (o : Outline) (l lineEnd back : Float) =>
+    if t.hollow then
+      ({ pieces := #[{ outline := mapPoints (fun p => ⟨p.x - lw / 2, p.y⟩) o, stroke := lw }],
+         length := l + lw / 2, lineEnd := back + lw / 2 } : Geom)
+    else
+      ({ pieces := #[{ outline := o, fill := true, round := t.round }], length := l, lineEnd }
+        : Geom)
+  let filled := fun (o : Outline) (l lineEnd : Float) => filledTo o l lineEnd l
   let stroked := fun (os : List Outline) (l lineEnd : Float) =>
     ({ pieces := os.toArray.map fun o => { outline := o, stroke := lw }, length := l, lineEnd }
       : Geom)
@@ -108,8 +115,8 @@ def shape (t : Tip) (w : Float) (gap : Float := 0) : Geom :=
       let l := len (size 3 4.5 w)
       let wd := wid (0.75 * l)
       let i := ins (0.325 * l)
-      filled (polygon [⟨0, 0⟩, ⟨-l, wd / 2⟩, ⟨-l + i, 0⟩, ⟨-l, -wd / 2⟩])
-        l (max (w * l / wd) (l - i - 0.15 * l))
+      filledTo (polygon [⟨0, 0⟩, ⟨-l, wd / 2⟩, ⟨-l + i, 0⟩, ⟨-l, -wd / 2⟩])
+        l (max (w * l / wd) (l - i - 0.15 * l)) (l - i)
     | .latex | .classical =>
       let l := len (size 3 4.5 w)
       let wd := wid (0.75 * l)
@@ -162,8 +169,16 @@ def shape (t : Tip) (w : Float) (gap : Float := 0) : Geom :=
       let p := fun (x y : Float) => (⟨(x - 0.75) * u * sx - h, y * u * sy⟩ : Point)
       let barb := fun (s : Float) => (⟨#[.move (p (-3) (4 * s)),
         .cubic (p (-2.75) (2.5 * s)) (p 0 (0.25 * s)) (p 0.75 0)]⟩ : Outline)
+      -- the two lines of a double line stop where the barbs cross them
+      let rail := (gap + w) / 2
+      let cross : Float := Id.run do
+        let b : Curve.Bez := ⟨#[p (-3) 4, p (-2.75) 2.5, p 0 0.25, p 0.75 0]⟩
+        for i in [0:65] do
+          let q := b.at_ (i.toFloat / 64)
+          if q.y ≤ rail then return -q.x
+        return h
       stroked [barb 1, barb (-1)] (3.75 * u * sx + h)
-        (if t.kind == .implies then 1.2 * u * sx + h else h)
+        (if t.kind == .implies && gap > 0 then cross else h)
     | .arcBarb | .parenthesis =>
       let l := len (size 1.5 3 w)
       let wd := wid (size 3 4 w)
@@ -219,7 +234,7 @@ def shape (t : Tip) (w : Float) (gap : Float := 0) : Geom :=
       if pc.fill then
         let big := 4 * l + 4 * lw + 8
         let halfPlane := polygon [⟨-big, 0⟩, ⟨big, 0⟩, ⟨big, s * big⟩, ⟨-big, s * big⟩]
-        some { pc with outline := Region.combine .inter pc.outline halfPlane (tol := 0.01) }
+        some { pc with outline := Region.combine .inter pc.outline halfPlane .nonZero .nonZero 0.01 }
       else
         -- a stroked piece is kept when it is on the side
         let on := pc.outline.cmds.all fun c => c.points.all fun p => s * p.y ≥ -1e-9

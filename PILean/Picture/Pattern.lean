@@ -78,10 +78,11 @@ nothing here: the renderer repeats the small picture. -/
 def draw (p : Pattern) (box : Box) : Drawn :=
   match p with
   | .lines angle sep width =>
-    { lines := ⟨parallel angle (max 0.25 (toFloat sep)) box⟩, width := toFloat width }
+    { lines := ⟨parallel angle (max 0.25 (toFloat sep)) box⟩, width := max 0 (toFloat width) }
   | .grid angle sep width =>
     let s := max 0.25 (toFloat sep)
-    { lines := ⟨parallel angle s box ++ parallel (angle + 1 / 4) s box⟩, width := toFloat width }
+    { lines := ⟨parallel angle s box ++ parallel (angle + 1 / 4) s box⟩,
+      width := max 0 (toFloat width) }
   | .dots sep radius =>
     let s := max 0.25 (toFloat sep)
     let r := toFloat radius
@@ -113,7 +114,7 @@ def draw (p : Pattern) (box : Box) : Drawn :=
       let shift := if odd then bw / 2 else 0
       ((multiples (box.x0 - shift) (box.x1 - shift) bw).take (maxCount / max 1 rows.length)
         ).toArray.flatMap fun x => #[OutlineCmd.move ⟨x + shift, y⟩, .line ⟨x + shift, y + bh⟩]
-    { lines := ⟨courses ++ joints⟩, width := toFloat width }
+    { lines := ⟨courses ++ joints⟩, width := max 0 (toFloat width) }
   | .checkerboard size =>
     let s := max 0.5 (toFloat size)
     let xs := multiples (box.x0 - s) box.x1 s

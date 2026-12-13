@@ -38,6 +38,14 @@ The result has the non-zero fill rule (it is also right under the even-odd rule)
 
 * `Region.Op`, `Region.winding`, `Region.inside`.
 * `Region.combine`: the outline of an operation on two outlines.
+* `Region.combine?`, `Region.maxSides`: the same, refused over a number of sides.
+
+## Cost
+
+Every side is compared with every other side, so the work grows with the square of the number
+of sides: on the machine of the measurement, an operation took more than ten seconds near
+15,000 sides or 40,000 crossings. `Region.combine?` gives nothing for operands of more than
+`Region.maxSides` sides together, and the drawing then has an error.
 -/
 
 namespace PILean.Picture.Region
@@ -221,5 +229,16 @@ def combine (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero
     for i in [1:poly.size] do cmds := cmds.push (.line (poly[i]?.getD ⟨0, 0⟩))
     cmds := cmds.push .close
   return ⟨cmds⟩
+
+/-- The most sides of the polygons of the two operands together for which `combine?` computes
+an operation. -/
+def maxSides : Nat := 8000
+
+/-- The outline of the operation (`combine`), or `none` when the polygons of the two operands
+have more than `maxSides` sides together. -/
+def combine? (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero)
+    (tol : Float := 0.02) : Option Outline :=
+  let count := fun (o : Outline) => (polygons o tol).foldl (fun n poly => n + poly.size) 0
+  if count p + count q > maxSides then none else some (combine op p q ruleP ruleQ tol)
 
 end PILean.Picture.Region

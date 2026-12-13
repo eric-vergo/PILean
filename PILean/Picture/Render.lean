@@ -14,7 +14,15 @@ import PILean.Picture.Pattern
 `Picture.drawWith` draws a picture: it resolves the picture by a measure, places it on the page
 (`Picture.placed`), and makes a shape of the vector canvas (`Canvas.Shape`), from which the SVG
 file, the PDF file and the PNG image are written (`Picture.toSvg`, `Picture.toPdf`,
-`Picture.toPng`). The three show one drawing.
+`Picture.toPng`). The three are written from the same nodes. They show the same drawing where
+every paint is opaque. Where a paint is not opaque (an opacity of a style or of a scope, a
+shadow), the PNG image mixes the colors in linear light and a viewer of the SVG file or the PDF
+file mixes them in sRGB, so those places differ in color between the image and the two files.
+A fill that is not solid (`Paint.flat`) is an opaque mixture of its ink with the color of the
+page, so it is the same in the three.
+
+A drawing with an error (`Drawing.errors`) gives no file: `Picture.toSvg`, `Picture.toPdf` and
+`Picture.toPng` give the errors.
 
 The drawing is floating point, and no theorem speaks about it. It starts from the placed
 picture, in which every exact location is `Layout.place` of its resolved position
@@ -128,8 +136,8 @@ structure Impl.Cx where
 
 namespace Impl.Cx
 
-/-- The line width of a style. -/
-def width (cx : Cx) (st : StyleDelta) : Float := toFloat (st.width.getD cx.th.lineWidth)
+/-- The line width of a style; a negative width is zero. -/
+def width (cx : Cx) (st : StyleDelta) : Float := max 0 (toFloat (st.width.getD cx.th.lineWidth))
 
 /-- The opacity of the line of a style. -/
 def strokeAlpha (st : StyleDelta) : Float :=
@@ -157,7 +165,8 @@ def dash (cx : Cx) (st : StyleDelta) : Array Float × Float :=
   | .dashDotDot d => (#[on, gap * k d, w, gap * k d, w, gap * k d], 0)
   | .pattern ls phase =>
     let ls := ls.map toFloat
-    (if ls.all (· ≥ 0) && ls.any (· > 0) then ls.toArray else #[], toFloat phase)
+    -- a pattern with a negative length, or shorter than a tenth of a point in all, is solid
+    (if ls.all (· ≥ 0) && ls.foldl (· + ·) 0 ≥ 0.1 then ls.toArray else #[], toFloat phase)
 
 /-- The line of a style, of the width `w`. -/
 def line (cx : Cx) (st : StyleDelta) (w : Float) (ink : Rgba) : Line :=
@@ -223,8 +232,9 @@ def fill (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule) : Ar
   match st.fill.getD .none, o.bounds with
   | .none, _ | _, none => #[]
   | .flat i solid, _ =>
-    let c := fade (cx.th.rgba i) (alpha * (if solid then 1 else toFloat cx.th.tint))
-    #[Shape.path o (some (.solid c)) none 1 rule]
+    -- a fill that is not solid is the opaque mixture of the page and the ink
+    let ink := if solid then i else Ink.mix .page i cx.th.tint
+    #[Shape.path o (some (.solid (fade (cx.th.rgba ink) alpha))) none 1 rule]
   | .shade s, some box => #[Shape.path o (some (.paint (s.paint cx.th box))) none alpha rule]
   | .pattern p i, some box =>
     let c := fade (cx.th.rgba i) alpha
@@ -253,7 +263,7 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) : A
   Id.run do
     let w := cx.width st
     let ink := cx.ink st
-    let gap := (st.double.map toFloat).getD 0
+    let gap := max 0 ((st.double.map toFloat).getD 0)
     let full := if st.double.isSome then 2 * w + gap else w
     -- the part of the subpath that is drawn
     let mut s := s
@@ -280,7 +290,7 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) : A
     if !deco.line.cmds.isEmpty then
       if let some h := st.halo then
         out := out.push (Shape.path deco.line none
-          (some (cx.line { st with dash := none } (full + 2 * toFloat h) cx.th.page)))
+          (some (cx.line { st with dash := none } (full + 2 * max 0 (toFloat h)) cx.th.page)))
       out := out.push (Shape.path deco.line none (some (cx.line st full ink)))
       if st.double.isSome then
         let inner := cx.th.rgba (st.doubleInk.getD .page)
@@ -318,6 +328,7 @@ def outline (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule)
       let ink := sh.ink
       let st' : StyleDelta := { st with
         shadow := none
+        dash := none
         stroke := ink.or st.stroke
         fill := match ink, st.fill with
           | some i, some (.flat _ _) => some (.flat i true)
@@ -399,14 +410,17 @@ def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l
       match (Curve.subs o)[0]? with
       | none => #[]
       | some s =>
+        -- the side `auto` is the left of the path, or its right when its decoration is mirrored
+        let mirrored := (deco.map (·.mirror)).getD false
+        let side : Side := if l.side == .auto then (if mirrored then .right else .left) else l.side
         let t := toFloat (if l.pos < 0 then 0 else if l.pos > 1 then 1 else l.pos)
         let (p, dir) := s.pointAt (t * s.length)
         let left := Curve.perp dir
         -- a label on the side of the decoration of its path stands beyond the decoration
         let dist := match deco with
           | some d =>
-            let onRight := l.side == .right
-            if (l.side == .left || l.side == .auto || onRight) && d.mirror == onRight then
+            let onRight := side == .right
+            if (side == .left || onRight) && d.mirror == onRight then
               dist + toFloat (d.amplitude + d.raise)
             else dist
           | none => dist
@@ -415,7 +429,7 @@ def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l
           let flip := dir.x < 0
           let along : Point := if flip then ⟨-dir.x, -dir.y⟩ else dir
           let up := Curve.perp along
-          let sideSign : Float := match l.side with
+          let sideSign : Float := match side with
             | .right | .below | .belowLeft | .belowRight => -1
             | .center => 0
             | _ => 1
@@ -424,7 +438,7 @@ def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l
           cx.text l.text (cx.textSize st) (cx.textInk st)
             (c - (hw * along) - (((th - td) / 2) * up)) along
         else
-          let c := match l.side with
+          let c := match side with
             | .auto | .left => boxBeside p left dist hw hh
             | .right => boxBeside p (⟨0, 0⟩ - left) dist hw hh
             | .center => p
@@ -502,6 +516,23 @@ def Impl.rasterShapes (lo hi : Point) (im : Pixels) : Array Shape := Id.run do
       i := e
   return out
 
+/-- True if every point of the shape is a finite number. -/
+partial def Impl.finiteShape : Shape → Bool
+  | .path p _ line _ _ =>
+    p.cmds.all (fun c => c.points.all Point.isFinite) &&
+      ((line.map fun l => l.width.isFinite).getD true)
+  | .text _ at_ size .. => at_.isFinite && size.isFinite
+  | .group children t _ clip _ =>
+    children.all finiteShape && (t.apply ⟨1, 1⟩).isFinite &&
+      ((clip.map fun c => c.cmds.all fun k => k.points.all Point.isFinite).getD true)
+  | .tagged _ c => finiteShape c
+
+/-- The depth of the groups of a shape. -/
+partial def Impl.shapeDepth : Shape → Nat
+  | .group children .. => 1 + children.foldl (fun d c => max d (shapeDepth c)) 0
+  | .tagged _ c => 1 + shapeDepth c
+  | _ => 1
+
 /-- The pass with the mark `mk` drawn: its node or its path is placed, and its shapes are
 added. -/
 def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run do
@@ -512,6 +543,11 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
   let st := st0
   let finish := fun (ps : Pass K) (shapes : Array Shape) (item : Drawing.Item)
       (errs : List String) =>
+    -- a place that is not a finite number is an error, and the mark is not drawn
+    let finite := shapes.all finiteShape
+    let shapes := if finite then shapes else #[]
+    let errs := if finite then errs
+      else errs ++ [s!"{mk.id}: a place on the page is not a finite number"]
     { ps with out := ps.out.push shapes, items := ps.items.push item,
               errors := ps.errors ++ unknown.toArray ++ errs.toArray }
   let done := fun (ps : Pass K) (shapes : Array Shape) (item : Drawing.Item) =>
@@ -592,32 +628,54 @@ end Marks
 
 /-! ### Groups, layers and the box of the drawing -/
 
+/-- The points of the sharp corners of the line of the outline `o`, of the width `w`, with the
+miter limit `limit`: at a corner between two pieces, the point where the two outer sides of the
+line meet, when it is not farther from the corner than the limit allows (else the corner is
+cut, inside the half width). -/
+def Impl.miterTips (o : Outline) (w limit : Float) : Array Point := Id.run do
+  let mut out := #[]
+  for s in Curve.subs o do
+    let n := s.pieces.size
+    for i in [0:n] do
+      if i + 1 < n || s.closed then
+        let a := s.pieces[i]?.getD default
+        let b := s.pieces[(i + 1) % n]?.getD default
+        let v := a.dir 1 - b.dir 0
+        let half := 1 - Curve.dot v v / 4
+        -- `half` is the square of the sine of half the angle of the corner
+        if half > 0 && v.norm > 1e-9 && 1 ≤ limit * limit * half then
+          out := out.push (a.last + ((w / 2 / half.sqrt) * Curve.unit v))
+  return out
+
 /-- The box of a shape of the page: the boxes of its outlines, made larger by half the widths of
-their lines, inside the clips of its groups. `fuel` is the depth of groups that is followed. -/
-def Impl.shapeBox : Nat → Shape → Option Box
-  | 0, _ => none
-  | fuel + 1, s =>
-    match s with
-    | .path p _ line _ _ =>
-      p.bounds.map fun b =>
-        let h := ((line.map (·.width)).getD 0) / 2
-        ⟨b.x0 - h, b.y0 - h, b.x1 + h, b.y1 + h⟩
-    | .text .. => none
-    | .group children t _ clip _ =>
-      let inner := children.foldl (fun acc c =>
-        match acc, shapeBox fuel c with
-        | some a, some b => some (a.union b)
-        | a, none => a
-        | none, b => b) none
-      let moved := inner.bind fun b =>
-        Box.ofPoints #[t.apply ⟨b.x0, b.y0⟩, t.apply ⟨b.x1, b.y0⟩, t.apply ⟨b.x1, b.y1⟩,
-          t.apply ⟨b.x0, b.y1⟩]
-      match moved, clip.bind fun c => (c.transform t).bounds with
-      | some b, some c =>
-        let r : Box := ⟨max b.x0 c.x0, max b.y0 c.y0, min b.x1 c.x1, min b.y1 c.y1⟩
-        if r.x1 ≥ r.x0 && r.y1 ≥ r.y0 then some r else none
-      | b, _ => b
-    | .tagged _ c => shapeBox fuel c
+their lines and by the sharp corners of their lines, inside the clips of its groups. -/
+partial def Impl.shapeBox : Shape → Option Box
+  | .path p _ line _ _ =>
+    p.bounds.map fun b =>
+      let h := ((line.map (·.width)).getD 0) / 2
+      let box : Box := ⟨b.x0 - h, b.y0 - h, b.x1 + h, b.y1 + h⟩
+      match line with
+      | some l =>
+        if l.join == "miter" then
+          (miterTips p l.width (l.miterLimit.getD 4)).foldl Box.add box
+        else box
+      | none => box
+  | .text .. => none
+  | .group children t _ clip _ =>
+    let inner := children.foldl (fun acc c =>
+      match acc, shapeBox c with
+      | some a, some b => some (a.union b)
+      | a, none => a
+      | none, b => b) none
+    let moved := inner.bind fun b =>
+      Box.ofPoints #[t.apply ⟨b.x0, b.y0⟩, t.apply ⟨b.x1, b.y0⟩, t.apply ⟨b.x1, b.y1⟩,
+        t.apply ⟨b.x0, b.y1⟩]
+    match moved, clip.bind fun c => (c.transform t).bounds with
+    | some b, some c =>
+      let r : Box := ⟨max b.x0 c.x0, max b.y0 c.y0, min b.x1 c.x1, min b.y1 c.y1⟩
+      if r.x1 ≥ r.x0 && r.y1 ≥ r.y0 then some r else none
+    | b, _ => b
+  | .tagged _ c => shapeBox c
 
 /-- A tree of the shapes of marks in their groups. -/
 inductive Impl.GroupTree where
@@ -643,24 +701,31 @@ partial def Impl.groupTrees (depth : Nat) (ms : List (List String × Array Shape
       let after := ((gs, shapes) :: rest).dropWhile same
       #[GroupTree.node id (groupTrees (depth + 1) run)] ++ groupTrees depth after
 
-/-- The shapes of a tree of groups: a group is clipped to its clip path (to the outside of it
-for an inverse clip: the region of a large box without the path) and drawn at its opacity. -/
+/-- The shapes of a tree of groups, and the errors: a group is clipped to its clip path (to the
+outside of it for an inverse clip: the region of a large box without the path) and drawn at its
+opacity. A clip path without an outline is an error, and its group is not drawn. -/
 partial def Impl.GroupTree.shapes {K : Type} [Scalar K] [Approx K] (g : OnPage K)
-    (groups : List (GroupOf Point K)) : GroupTree → Array Shape
-  | .leaf shapes => shapes
+    (groups : List (GroupOf Point K)) : GroupTree → Array Shape × List String
+  | .leaf shapes => (shapes, [])
   | .node id children =>
-    let inner := children.flatMap (GroupTree.shapes g groups)
+    let parts := children.map (GroupTree.shapes g groups)
+    let inner := parts.flatMap (·.1)
+    let errors := parts.toList.flatMap (·.2)
     match groups.find? (·.id == id) with
-    | none => inner
+    | none => (inner, errors)
     | some gr =>
-      let clip : Option (Outline × Raster.FillRule) := gr.clip.bind fun p =>
-        (g.outline p).map fun (o, rule) =>
-          if gr.clipInverse then
-            (Region.combine .diff (Outline.rect (-20000) (-20000) 40000 40000) o .nonZero rule,
-              Raster.FillRule.nonZero)
-          else (o, rule)
       let opacity := (gr.opacity.map toFloat).getD 1
-      #[Shape.group inner Affine.id opacity (clip.map (·.1)) ((clip.map (·.2)).getD .nonZero)]
+      match gr.clip with
+      | none => (#[Shape.group inner Affine.id opacity], errors)
+      | some p =>
+        let clip : Option (Outline × Raster.FillRule) := (g.outline p).bind fun (o, rule) =>
+          if gr.clipInverse then
+            (Region.combine? .diff (Outline.rect (-20000) (-20000) 40000 40000) o .nonZero
+              rule).map fun out => (out, Raster.FillRule.nonZero)
+          else some (o, rule)
+        match clip with
+        | some (o, rule) => (#[Shape.group inner Affine.id opacity (some o) rule], errors)
+        | none => (#[], errors ++ [s!"{id}: the clip path of the scope has no outline"])
 
 /-! ### The drawing -/
 
@@ -686,15 +751,19 @@ variable {K : Type} [Scalar K] [Approx K]
 def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
   let L : Layout := ⟨unit⟩
   let placed := pic.placed cx.m L
-  let geo0 : OnPage K := { L, names := placed.names, shapes := placed.shapes }
+  -- the depth of the evaluation: enough for the longest frame of the picture
+  let longest := placed.marks.foldl (fun n mark => max n mark.frame.steps.length) 0
+  let geo0 : OnPage K :=
+    { L, names := placed.names, shapes := placed.shapes, depth := 256 + 2 * longest }
   let pass := placed.marks.foldl (Pass.add cx) ({ geo := geo0 } : Pass K)
   -- the order of drawing: by layer, and in the order of the picture inside a layer
   let indexed := (placed.marks.zip (List.range placed.marks.length))
   let ordered := indexed.mergeSort fun a b => a.1.layer.rank ≤ b.1.layer.rank
   let trees := groupTrees 0 (ordered.map fun (mark, i) => (mark.groups, pass.out[i]?.getD #[]))
-  let shapes := trees.flatMap (GroupTree.shapes pass.geo placed.groups)
-  { shapes, box := shapeBox 64 (.group shapes), items := pass.items,
-    errors := pass.errors.toList, geo := pass.geo }
+  let grouped := trees.map (GroupTree.shapes pass.geo placed.groups)
+  let shapes := grouped.flatMap (·.1)
+  { shapes, box := shapeBox (.group shapes), items := pass.items,
+    errors := pass.errors.toList ++ grouped.toList.flatMap (·.2), geo := pass.geo }
 
 /-- The unit at which the drawing of the picture is `target` points wide. The width of the
 drawing is the world width of the picture times the unit, plus lengths in points (labels, line
@@ -717,6 +786,11 @@ def Impl.fitUnit (pic : Picture K) (cx : Cx) (target : Float) : Float := Id.run 
     b := u; wb := width u
     if (wb - target).abs < 1e-7 then return b
   return b
+
+/-- The depth of groups that the drawing allows: the SVG writer follows groups to the depth 256
+and the image and the PDF read nodes to the depth 64 of SVG elements, and a group of the drawing
+is at most one element. -/
+def Impl.maxGroupDepth : Nat := 60
 
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
 def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
@@ -765,10 +839,16 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     else
       let p : Option Point := match pg.geo.nodes[pic.baseline]? with
         | some nd => some (nd.anchor pic.shapes .base)
-        | none => pg.geo.coord OnPage.fuel (Affine.scale unit unit) (.anchor pic.baseline)
+        | none => pg.geo.coord pg.geo.depth (Affine.scale unit unit) (.anchor pic.baseline)
       p.map fun p => (toCanvas.apply p).y
+  -- the writers follow groups to a depth; a deeper drawing is an error, not a cut drawing
+  let deep := if shapeDepth shape > maxGroupDepth then
+      [s!"the groups of the drawing are nested deeper than {maxGroupDepth}"]
+    else []
+  let finite := if width.isFinite && height.isFinite && unit.isFinite && unit > 0 then []
+    else ["the size of the page or the unit is not a finite number"]
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
-    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors }
+    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite }
 
 /-- The drawing of the picture with the options `opts`: by the measure of the theme with the
 text engine of the options (`Theme.measure`). -/
@@ -777,26 +857,70 @@ def drawing (pic : Picture K) (opts : DrawOptions := {}) : Drawing :=
 
 end Draw
 
-namespace Drawing
+namespace Impl
 
-/-- The drawing as an SVG document. -/
-def toSvg (d : Drawing) : String :=
+/-- The SVG document of a drawing, whatever its errors. -/
+def svgOf (d : Drawing) : String :=
   d.shape.toSvg d.width d.height "sans-serif" (some TextEngine.lettering)
 
-/-- The drawing as a one-page PDF file: the page has the lengths of the picture in points. -/
-def toPdf (d : Drawing) : ByteArray :=
+/-- The one-page PDF file of a drawing, whatever its errors. -/
+def pdfOf (d : Drawing) : ByteArray :=
   Pdf.ofSvgNodes d.width d.height (d.shape.render (.shapes TextEngine.lettering))
 
-/-- The drawing as an image of `scale` pixels to a pixel of the canvas, on a clear ground. -/
-def toImage (d : Drawing) (scale : Nat := 2) : Image :=
+/-- The width and the height in pixels of the image of a drawing at `scale` pixels to a pixel of
+the canvas. A size that is a whole number of pixels but for the rounding of the arithmetic is
+that whole number. -/
+def imageSize (d : Drawing) (scale : Nat) : Nat × Nat :=
   let s := (max 1 scale).toFloat
-  let w := (d.width * s).ceil.toUInt64.toNat
-  let h := (d.height * s).ceil.toUInt64.toNat
+  let px := fun (x : Float) =>
+    if x.isFinite && x > 0 then (x * s - 1e-6).ceil.toUInt64.toNat else 0
+  (px d.width, px d.height)
+
+/-- The image of a drawing at `scale` pixels to a pixel of the canvas, on a clear ground,
+whatever its errors. -/
+def imageOf (d : Drawing) (scale : Nat := 2) : Image :=
+  let s := (max 1 scale).toFloat
+  let (w, h) := imageSize d scale
   (Shape.group #[d.shape] (Affine.scale s s)).toImage w h TextEngine.lettering
 
+end Impl
+
+namespace Drawing
+
+/-- The most pixels of an image of a drawing. -/
+def maxPixels : Nat := 64000000
+
+/-- Nothing for a drawing without an error; else its errors in one text. A drawing with an error
+is not written: a picture is never written with a part left out. -/
+def check (d : Drawing) : Except String Unit :=
+  if d.errors.isEmpty then .ok ()
+  else .error ("the picture is not drawn: " ++ "; ".intercalate d.errors)
+
+/-- The drawing as an SVG document; its errors when it has one. -/
+def toSvg (d : Drawing) : Except String String := do
+  d.check
+  return svgOf d
+
+/-- The drawing as a one-page PDF file (the page has the lengths of the picture in points); its
+errors when it has one. -/
+def toPdf (d : Drawing) : Except String ByteArray := do
+  d.check
+  return pdfOf d
+
+/-- The drawing as an image of `scale` pixels to a pixel of the canvas, on a clear ground; its
+errors when it has one, and an error for an image of more than `maxPixels` pixels. -/
+def toImage (d : Drawing) (scale : Nat := 2) : Except String Image := do
+  d.check
+  let (w, h) := imageSize d scale
+  if w * h > maxPixels then
+    throw s!"the image of {w} by {h} pixels has more than {maxPixels} pixels"
+  return imageOf d scale
+
 /-- The drawing as PNG bytes (`toImage`). -/
-def toPng (d : Drawing) (scale : Nat := 2) : Except Png.PngError ByteArray :=
-  (d.toImage scale).writePng
+def toPng (d : Drawing) (scale : Nat := 2) : Except String ByteArray := do
+  match (← d.toImage scale).writePng with
+  | .ok bytes => return bytes
+  | .error _ => throw "the image cannot be written as a PNG file"
 
 end Drawing
 
@@ -804,15 +928,19 @@ section Files
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- The picture as an SVG document, with the options `opts`. -/
-def toSvg (pic : Picture K) (opts : DrawOptions := {}) : String := (pic.drawing opts).toSvg
+/-- The picture as an SVG document, with the options `opts`; the errors of its drawing when it
+has one (a problem of the picture, a place without a point). -/
+def toSvg (pic : Picture K) (opts : DrawOptions := {}) : Except String String :=
+  (pic.drawing opts).toSvg
 
-/-- The picture as a one-page PDF file, with the options `opts`. -/
-def toPdf (pic : Picture K) (opts : DrawOptions := {}) : ByteArray := (pic.drawing opts).toPdf
+/-- The picture as a one-page PDF file, with the options `opts`; the errors of its drawing when
+it has one. -/
+def toPdf (pic : Picture K) (opts : DrawOptions := {}) : Except String ByteArray :=
+  (pic.drawing opts).toPdf
 
 /-- The picture as PNG bytes, with the options `opts`: `DrawOptions.pngScale` pixels to a pixel
-of the canvas. -/
-def toPng (pic : Picture K) (opts : DrawOptions := {}) : Except Png.PngError ByteArray :=
+of the canvas; the errors of its drawing when it has one. -/
+def toPng (pic : Picture K) (opts : DrawOptions := {}) : Except String ByteArray :=
   (pic.drawing opts).toPng opts.pngScale
 
 end Files

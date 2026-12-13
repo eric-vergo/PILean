@@ -1482,9 +1482,16 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let st := St.addLeaf ctx id l st
     if st.problems.contains (.misused id modifier) then st else st.report [.misused id modifier]
 
+/-- The last `origin` step of the steps, which is the one that places the scope (`stepsAff`). -/
+def lastOrigin : List (Xform.Step K) → Option (Coord K) → Option (Coord K)
+  | [], o => o
+  | .origin c :: ss, _ => lastOrigin ss (some c)
+  | _ :: ss, o => lastOrigin ss o
+
 /-- The transformation of a scope, composed from its steps, after the map `m` (`none` for the
 identity): the affine map of the steps, or the reason `turn` when the field does not hold a
-rotation, and the coordinate of the last `origin` step. -/
+rotation, and the coordinate of the last `origin` step (the last of all the steps also when a
+rotation is not held, as `fullSteps` has it in the frame). -/
 def stepsAff : List (Xform.Step K) → Option (Aff K) → Option (Coord K) →
     Except Reason (Option (Aff K)) × Option (Coord K)
   | [], m, o => (.ok m, o)
@@ -1493,13 +1500,7 @@ def stepsAff : List (Xform.Step K) → Option (Aff K) → Option (Coord K) →
     match Aff.ofStep? s, m with
     | some n, some m => stepsAff ss (some (n.comp m)) o
     | some n, none => stepsAff ss (some n) o
-    | none, _ => (.error .turn, o)
-
-/-- The last `origin` step of the steps, which is the one that places the scope (`stepsAff`). -/
-def lastOrigin : List (Xform.Step K) → Option (Coord K) → Option (Coord K)
-  | [], o => o
-  | .origin c :: ss, _ => lastOrigin ss (some c)
-  | _ :: ss, o => lastOrigin ss o
+    | none, _ => (.error .turn, lastOrigin ss o)
 
 /-- The steps of one scope as its frame has them: the steps that are not `origin` steps, in
 order, then the `origin` step that places the scope (the last one), with its coordinate given

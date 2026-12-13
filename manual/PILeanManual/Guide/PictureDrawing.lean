@@ -21,9 +21,9 @@ namespace PictureDrawingGuide
 open PILean PILean.Picture
 ```
 
-The picture core draws a picture as an SVG file, a PDF file and a PNG image. The three files show
-the same drawing. This page tells you how to write the files, how the size of the page is found,
-and which parts of a drawing a theorem can state.
+The picture core draws a picture as an SVG file, a PDF file and a PNG image. The three files
+come from the same drawing. This page tells you how to write the files, how the size of the page
+is found, and which parts of a drawing a theorem can state.
 
 # The Files
 %%%
@@ -35,6 +35,9 @@ the bytes of a PDF file with one page. {name}`PILean.Picture.toPng` gives the by
 image. Each function has an optional argument of the type
 {name}`PILean.Picture.DrawOptions`: the theme, the text engine and the scale of the PNG image.
 
+Each function gives an error, and no file, if the drawing has an error. A problem of the picture
+is an error. Thus the picture core does not write a picture with a part that is not there.
+
 ```lean
 def square : Picture Rat where
   title := "A square and its diagonal"
@@ -44,14 +47,28 @@ def square : Picture Rat where
       dot at(2, 2) |>.label "$P$" .aboveRight ]
 
 def writeFiles : IO Unit := do
-  IO.FS.writeFile "square.svg" square.toSvg
-  IO.FS.writeBinFile "square.pdf" square.toPdf
-  IO.FS.writeFile "square-dark.svg" (square.toSvg { theme := .dark })
-  if let .ok png := square.toPng then IO.FS.writeBinFile "square.png" png
+  let files := do
+    let svg ← square.toSvg
+    let dark ← square.toSvg { theme := .dark }
+    let pdf ← square.toPdf
+    let png ← square.toPng
+    pure (svg, dark, pdf, png)
+  match files with
+  | .ok (svg, dark, pdf, png) =>
+    IO.FS.writeFile "square.svg" svg
+    IO.FS.writeFile "square-dark.svg" dark
+    IO.FS.writeBinFile "square.pdf" pdf
+    IO.FS.writeBinFile "square.png" png
+  | .error e => throw (IO.userError e)
 ```
 
 A PNG image has two pixels for each pixel of the canvas. Thus it is sharp on a dense display.
 Set `pngScale` in the options to change this number.
+
+The three files show the same drawing where each color is opaque. If a color is not opaque (an
+opacity, a shadow), the PNG image and the other two files mix the colors in different ways, and
+those areas have different colors. A fill that you make with `tint` or `fill` is opaque: it is a
+mixture of its color and the color of the page.
 
 The files of the sample pictures are in the folder `examples/` of the repository: for example
 `picture-triangle.svg`, `picture-pullback.pdf` and `picture-automaton-dark.png`. The files
@@ -90,9 +107,14 @@ arrow tip are lengths on the page. They do not change with the scale of the pict
 tag := "picture-drawing-places"
 %%%
 
-The picture core draws each exact position at one place. The place is the world point times the
+The picture core puts each exact position at one place. The place is the world point times the
 unit, moved by the offset on the page of the position. The function
-{name}`PILean.Picture.Layout.place` gives this place. No other function moves an exact position.
+{name}`PILean.Picture.Layout.place` gives this place. No other function gives a place to an exact
+position.
+
+The style of an element then changes what you see of it. Rounded corners, `shorten`, `trim`, an
+arrow tip, a decoration, a double line and a shadow draw a line that is not the path of the
+element. The path of the element stays at its places.
 
 {name}`PILean.Picture.placed` is the resolved picture with each exact position at its place.
 The drawing reads only this value. The theorem {name}`PILean.Picture.placed_marks` states that
@@ -133,12 +155,17 @@ def styled : Picture Rat where
       disk at(8, 1) 1 |>.shade (.ball (.accent 0)) ]
 ```
 
-* The point of an arrow tip is at the end of its path. The line of the path stops in the tip.
+* The point of an arrow tip is at the end of the line of its path. If you shorten the path, the
+  tip moves with the end. The line of the path stops in the tip. A tee barb is a bar behind the
+  end of the line.
+* An arrow between two nodes (`arrow`, `edge`) stops at the borders of the nodes. A `segment`
+  to a node goes to the center of the node.
 * A decoration follows its path by the length of the path. A full number of periods is on the
   path.
 * A pattern has lengths in points. The lines of a pattern are at fixed positions of the page.
 * The union, the intersection and the difference of two paths are paths: `a ∪ b`, `a ∩ b` and
-  `a \ b`. The picture core draws the result for all pairs of paths.
+  `a \ b`. The picture core draws the result for all pairs of paths. Paths with more than 8,000
+  sides together are an error.
 
 A theorem can state the path of an element, its tips, its decoration and its fill, because these
 are values. A theorem cannot state the outline of a tip, of a decoration or of a pattern, or the
@@ -159,8 +186,8 @@ A text engine measures each text and gives its shape. The built-in lettering rea
 plain text. It changes a text of simple LaTeX to plain text: `$q_0$` becomes the text q₀.
 
 The drawing has a list of errors ({name}`PILean.Picture.Drawing.errors`): the problems of the
-picture, a style without a definition, and a position that has no place. Examine this list
-before you use a file.
+picture, a style without a definition, and a position that has no place. If the list is not
+empty, the functions that give a file give these errors and no file.
 
 ```lean (name := drawingErrors)
 #eval (square.drawing).errors

@@ -324,9 +324,10 @@ structure OnPage (K : Type) where
   nodes : Std.HashMap String NodeGeom := {}
   /-- The outlines of the paths on the page. -/
   paths : Std.HashMap String Outline := {}
-
-/-- The depth to which the evaluation of a location follows names and frames. -/
-def OnPage.fuel : Nat := 48
+  /-- The depth to which the evaluation of a location follows names and the steps of frames.
+  The drawing sets it from the longest frame of the picture. A location that needs more has no
+  point, which is an error of the drawing: nothing is drawn at a wrong place. -/
+  depth : Nat := 256
 
 section Eval
 
@@ -428,29 +429,30 @@ def OnPage.loc (g : OnPage K) : Nat → PLoc K → Option Point
   | _, .exact p => some p
   | 0, .deferred .. => none
   | fuel + 1, .deferred why c frame =>
-    if why == .unresolved then none else g.coord fuel (g.frame fuel frame.steps) c
+    if why == .unresolved then none
+    else (g.frame fuel frame.steps).bind fun F => g.coord fuel F c
 
 /-- The map from the coordinates of a frame to the page, for the steps of the frame in their
 order (the first step is applied first, so the steps after a step are those of the scopes
 around it). An `origin` step is the last step of its scope (`fullSteps`): it puts the origin at
 the place of its coordinate, which is in the coordinates of the steps after it, and it keeps
-the linear part of those steps. -/
-def OnPage.frame (g : OnPage K) : Nat → List (Xform.Step K) → Affine
-  | _, [] => Affine.scale g.L.unit g.L.unit
-  | 0, _ => Affine.scale g.L.unit g.L.unit
+the linear part of those steps. `none` when the depth `fuel` is used up before the last step, or
+when the coordinate of an `origin` step has no point. -/
+def OnPage.frame (g : OnPage K) : Nat → List (Xform.Step K) → Option Affine
+  | _, [] => some (Affine.scale g.L.unit g.L.unit)
+  | 0, _ => none
   | fuel + 1, s :: outer =>
-    let F := g.frame fuel outer
-    match s with
-    | .origin c =>
-      match g.coord fuel F c with
-      | some p => { F with e := p.x, f := p.y }
-      | none => F
-    | s => F.comp (stepAffine s)
+    match g.frame fuel outer with
+    | none => none
+    | some F =>
+      match s with
+      | .origin c => (g.coord fuel F c).map fun p => { F with e := p.x, f := p.y }
+      | s => some (F.comp (stepAffine s))
 
 end
 
-/-- The point of the page of a location, to the depth `OnPage.fuel`. -/
-def OnPage.point (g : OnPage K) (l : PLoc K) : Option Point := g.loc OnPage.fuel l
+/-- The point of the page of a location, to the depth of `g`. -/
+def OnPage.point (g : OnPage K) (l : PLoc K) : Option Point := g.loc g.depth l
 
 /-- The segments of points of the page of the resolved segments `ss`, from the current point
 `cur` of a subpath that started at `start`; `none` when a location has no point. A curved
@@ -463,7 +465,7 @@ def OnPage.segs (g : OnPage K) : List (Seg (PLoc K)) → Point → Point → Opt
     | none => none
     | some sp =>
       let framed : Option Affine := match s.coords.head? with
-        | some (.deferred .frame _ frame) => some (g.frame OnPage.fuel frame.steps)
+        | some (.deferred .frame _ frame) => g.frame g.depth frame.steps
         | _ => none
       let (here, cur', start') : List (Seg Point) × Point × Point :=
         match framed.bind (fun F => F.inverse?.map (F, ·)) with
@@ -482,9 +484,26 @@ def OnPage.segs (g : OnPage K) : List (Seg (PLoc K)) → Point → Point → Opt
           ([sp], c, st)
       (g.segs ss cur' start').map (here ++ ·)
 
+/-- A bent edge between two nodes: one bent segment from a cut at the border of a node to a cut
+at the border of another. Each end is where the curve itself leaves its node: the cut is toward
+the control point of the curve between the two centers, not toward the center of the other
+node. `none` for other segments. -/
+def OnPage.bentEdge? (g : OnPage K) : List (Seg (PLoc K)) → Option (List (Seg Point))
+  | [.move (.deferred .border (.border a _) _), .bend (.deferred .border (.border b _) _) t] =>
+    match g.nodes[a]?, g.nodes[b]? with
+    | some na, some nb =>
+      let ctrl := na.center.mid nb.center +
+        ((2 * toFloat t) * Curve.perp (nb.center - na.center))
+      some [.move (na.border g.shapes ctrl), .quad ctrl (nb.border g.shapes ctrl)]
+    | _, _ => none
+  | _ => none
+
 /-- The path of points of the page of a resolved path; `none` when a location has no point. -/
 def OnPage.pagePath (g : OnPage K) : Path (PLoc K) → Option (Path Point)
-  | .segs ss r => (g.segs ss ⟨0, 0⟩ ⟨0, 0⟩).map (.segs · r)
+  | .segs ss r =>
+    match g.bentEdge? ss with
+    | some bent => some (.segs bent r)
+    | none => (g.segs ss ⟨0, 0⟩ ⟨0, 0⟩).map (.segs · r)
   | .ofName n => some (.ofName n)
   | .op o p q =>
     match g.pagePath p, g.pagePath q with
@@ -506,30 +525,33 @@ def BoolOp.region : BoolOp → Region.Op
 * the outline of a named element is the outline of the path, or the border of the node, as it is
   placed (`paths`, `nodes`);
 * a Boolean operation is drawn by the outline that `Path.outline?` gives for it in floating
-  point (two disks, two convex polygons), and in every other case by `Region.combine`. -/
+  point (two disks, two convex polygons), and in every other case by `Region.combine?`.
+
+`none` when a Boolean operation has operands of more sides than `Region.maxSides`. -/
 def Impl.pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap String NodeGeom)
-    (paths : Std.HashMap String Outline) : Path Point → Outline × Raster.FillRule
-  | .segs ss r => (segsOutline ss, r.raster)
+    (paths : Std.HashMap String Outline) : Path Point → Option (Outline × Raster.FillRule)
+  | .segs ss r => some (segsOutline ss, r.raster)
   | .ofName n =>
     match paths[n]?, nodes[n]? with
-    | some o, _ => (o, .nonZero)
-    | none, some nd => (nd.outline shapes, .nonZero)
-    | none, none => ({}, .nonZero)
+    | some o, _ => some (o, .nonZero)
+    | none, some nd => some (nd.outline shapes, .nonZero)
+    | none, none => some ({}, .nonZero)
   | .op o p q =>
     let pair := fun (x : Point) => ((x.x, x.y) : Float × Float)
     let exact : Option (Path Point) :=
       ((Path.op o p q).map pair).outline?.map (·.map fun (x : Float × Float) => ⟨x.1, x.2⟩)
     match exact with
-    | some (.segs ss r) => (segsOutline ss, r.raster)
+    | some (.segs ss r) => some (segsOutline ss, r.raster)
     | _ =>
-      let (a, ra) := pathOutline shapes nodes paths p
-      let (b, rb) := pathOutline shapes nodes paths q
-      (Region.combine o.region a b ra rb, .nonZero)
+      match pathOutline shapes nodes paths p, pathOutline shapes nodes paths q with
+      | some (a, ra), some (b, rb) =>
+        (Region.combine? o.region a b ra rb).map fun out => (out, Raster.FillRule.nonZero)
+      | _, _ => none
 
 /-- The outline on the page, with its fill rule, of a resolved path; `none` when a location has
-no point. -/
+no point, and when a Boolean operation has too many sides. -/
 def OnPage.outline {K : Type} [Scalar K] [Approx K] (g : OnPage K) (p : Path (PLoc K)) :
     Option (Outline × Raster.FillRule) :=
-  (g.pagePath p).map (pathOutline g.shapes g.nodes g.paths)
+  (g.pagePath p).bind (pathOutline g.shapes g.nodes g.paths)
 
 end PILean.Picture
