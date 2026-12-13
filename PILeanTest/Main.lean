@@ -12,6 +12,8 @@ import PILeanTest.Image
 import PILeanTest.Anim
 import PILeanTest.Video
 import PILeanTest.VideoSamples
+import PILeanTest.H264Data
+import PILeanTest.VideoH264
 import PILeanTest.Plots
 import PILeanTest.Lettering
 import PILeanTest.Graphs
@@ -152,8 +154,14 @@ def main (args : List String) : IO UInt32 := do
   | ["--video-out", dir, raw] => VideoSamples.writeSamples dir (some raw); return 0
   | "--video-out" :: _ => IO.eprintln "usage: --video-out DIR [RAWDIR]"; return 1
   | ["--video-bench"] => VideoSamples.bench; return 0
+  | ["--h264-out", dir] => H264Data.writeOracleFiles dir; return 0
+  | ["--h264-checks"] => return (← VideoH264.run true)
+  | ["--h264-checks", "fast"] => return (← VideoH264.run false)
+  | ["--h264-bench"] => H264Data.bench; return 0
+  | ["--h264-out", dir, "player"] => H264Data.writeOracleFiles dir true; return 0
   | ["--video-memory", "raw", out] => VideoSamples.memoryRun true out; return 0
   | ["--video-memory", "animation", out] => VideoSamples.memoryRun false out; return 0
+  | ["--video-memory", "mp4", out] => VideoSamples.memoryMp4 out; return 0
   | ["--video-raw", file, out] =>
     let bytes ← IO.FS.readBinFile file
     let info ← match PILean.Video.readMovInfo bytes with
@@ -230,7 +238,7 @@ def main (args : List String) : IO UInt32 := do
   | _ => pure ()
   let checks := Color.checks ++ Units.checks ++ Png.checks ++ (← Png.ioChecks) ++
     Image.checks ++ (← Image.perfChecks) ++ Raster.checks ++ (← Raster.ioChecks) ++ Blur.checks ++
-    Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++
+    Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++ VideoH264.checks ++
     TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++
     Plots.checks ++ Lettering.checks ++

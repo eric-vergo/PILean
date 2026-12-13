@@ -168,8 +168,15 @@ import PILeanManual.Api.PILean.Version
 import PILeanManual.Api.PILean.Video
 import PILeanManual.Api.PILean.Video.Animation
 import PILeanManual.Api.PILean.Video.Bytes
+import PILeanManual.Api.PILean.Video.H264.Bits
+import PILeanManual.Api.PILean.Video.H264.Color
+import PILeanManual.Api.PILean.Video.H264.Encode
+import PILeanManual.Api.PILean.Video.H264.Read
+import PILeanManual.Api.PILean.Video.H264.Tables
 import PILeanManual.Api.PILean.Video.Mov
 import PILeanManual.Api.PILean.Video.MovRead
+import PILeanManual.Api.PILean.Video.Mp4
+import PILeanManual.Api.PILean.Video.Mp4Read
 import PILeanManual.Api.PILean.Video.QtRle
 import PILeanManual.Api.PILean.Video.QtRleRead
 
@@ -370,8 +377,15 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Video"}[`PILean.Video`],
   {ref "api-PILean.Video.Animation"}[`PILean.Video.Animation`],
   {ref "api-PILean.Video.Bytes"}[`PILean.Video.Bytes`],
+  {ref "api-PILean.Video.H264.Bits"}[`PILean.Video.H264.Bits`],
+  {ref "api-PILean.Video.H264.Color"}[`PILean.Video.H264.Color`],
+  {ref "api-PILean.Video.H264.Encode"}[`PILean.Video.H264.Encode`],
+  {ref "api-PILean.Video.H264.Read"}[`PILean.Video.H264.Read`],
+  {ref "api-PILean.Video.H264.Tables"}[`PILean.Video.H264.Tables`],
   {ref "api-PILean.Video.Mov"}[`PILean.Video.Mov`],
   {ref "api-PILean.Video.MovRead"}[`PILean.Video.MovRead`],
+  {ref "api-PILean.Video.Mp4"}[`PILean.Video.Mp4`],
+  {ref "api-PILean.Video.Mp4Read"}[`PILean.Video.Mp4Read`],
   {ref "api-PILean.Video.QtRle"}[`PILean.Video.QtRle`],
   {ref "api-PILean.Video.QtRleRead"}[`PILean.Video.QtRleRead`]
 
@@ -703,9 +717,23 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Video.Bytes}
 
+{include 1 PILeanManual.Api.PILean.Video.H264.Bits}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Color}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Encode}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Read}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Tables}
+
 {include 1 PILeanManual.Api.PILean.Video.Mov}
 
 {include 1 PILeanManual.Api.PILean.Video.MovRead}
+
+{include 1 PILeanManual.Api.PILean.Video.Mp4}
+
+{include 1 PILeanManual.Api.PILean.Video.Mp4Read}
 
 {include 1 PILeanManual.Api.PILean.Video.QtRle}
 

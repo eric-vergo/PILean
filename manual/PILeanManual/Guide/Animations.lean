@@ -168,8 +168,46 @@ These files are not yet tested in players. The program `ffmpeg` decodes all thre
 exact frames. The video framework of macOS 26 reads the files, but it has no decoder for the
 Animation codec or for PNG frames. It decodes the files with no compression, and it gives each
 pixel back exactly. It does this only for a width that is a multiple of 8, and only for 32 bits.
-These are the reasons for the two rules of `raw`. PILean does not write a compressed video for
-the web.
+These are the reasons for the two rules of `raw`.
+
+## Two Files: The Exact Archive and the Player Copy
+
+You can write each animation as two files:
+
+* The *exact archive* is the QuickTime file of {name}`PILean.Animation.toMov`. It keeps each
+  pixel exactly. Many players cannot show it.
+* The *player copy* is the MP4 file of {name}`PILean.Animation.toMp4`. It is for players: the
+  video framework of macOS decodes it. Its colors can differ from the exact colors by a small
+  amount. It is not yet tested in players.
+
+{name}`PILean.FrameSeq.toMp4` writes the player copy of a frame sequence.
+{name}`PILean.Video.Mp4Writer` takes one frame at a time. PILean writes the file itself. It uses
+no other program.
+
+The player copy keeps the frames as H.264 video. Before it encodes a frame, the writer changes
+each pixel from RGB to Y′CbCr with the matrix of ITU-R BT.709. The H.264 video keeps these
+Y′CbCr values without loss. The change from RGB is the only loss. It uses integers only, so each
+run gives the same bytes. After the change back to RGB, each color component is at most 1 level (of 255) from the exact value. The option
+`range := .limited` uses the limited range (16 to 235); then the difference is at most 2 levels.
+
+```lean
+/-- The growing bars as an MP4 file. If the writer refuses the frames, there are no bytes. -/
+def growingBarsMp4 : ByteArray :=
+  (growingBars.toMp4).toOption.getD ByteArray.empty
+```
+
+Each frame must be opaque. The writer refuses a frame with transparent pixels. Each side of a
+frame must be 16880 pixels or less.
+
+{name}`PILean.Video.readMp4` reads a player copy back into a frame sequence.
+{name}`PILean.Video.readMp4Ycc` gives the decoded Y′CbCr samples. The tests use them to make sure
+that the decoded samples are the encoded samples, without a change.
+
+The video framework of macOS 26 decodes the player copy (this was measured; the tests do not
+check it). With the full range, it gives each color component back within 2 levels of the exact
+value. With the limited range, it gives each component back within 3 levels. It does not decode
+a video in which a side is 48 pixels or less. A side of 49 pixels decodes. Use the exact archive
+when you must keep each pixel. Use the player copy to show the animation.
 
 # What Is Proved
 %%%

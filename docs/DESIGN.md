@@ -39,6 +39,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Png` | PNG writer and reader: CRC-32, Adler-32, DEFLATE (stored, fixed and dynamic Huffman; inflate with every bound checked), filters, `tEXt`/`iTXt`/`zTXt`, `sRGB`, `gAMA`, `pHYs` (written); the reader takes every colour type and depth and Adam7 (the writer does not interlace) | done |
 | `PILean.Anim` | a `FrameSeq` (equally sized RGBA frames, a rational delay each, a loop count) and its codecs. APNG: writer (frame differencing to the changed rectangle, equal frames merged, delays as reduced fractions) and reader (composes `dispose_op` and `blend_op`, any PNG colour type, caps on size, frames and bytes). GIF89a: writer (LZW, one global palette by median cut or the exact colours, optional Floyd–Steinberg dithering, differencing with a transparent index, delays in centiseconds with exact cumulative time, loop extension) and reader (global and local tables, interlacing, disposal 0–3, transparency, caps) | done |
 | `PILean.Video` (`Mov`, `MovRead`, `QtRle`, `QtRleRead`, `Animation`, `Bytes`) | video with exact frames: a QuickTime `.mov` writer for one video track (`FrameSeq.toMov`, `Animation.toMov`, and `Video.Writer`, which takes one frame at a time), with samples of the Animation codec (`rle `, run-length codes, frames stored as differences, 24-bit RGB or 32-bit ARGB), one PNG for each frame (`png `) or pixels with no compression (`raw `, 32-bit ARGB, widths that are multiples of 8); exact frame times (a time scale that makes every delay a whole number of ticks); a reader written from the format (`Video.readMov`, `Video.readMovFrames` for one frame at a time, `Video.readMovInfo`: atoms in any order, 64-bit sizes and offsets, chunks of several samples, caps on pixels, frames and bytes) | done; not yet tested in players |
+| `PILean.Video.H264` (`Encode`, `Read`, `Color`, `Tables`, `Bits`), `PILean.Video` (`Mp4`, `Mp4Read`) | the player copy: an MP4 writer (`FrameSeq.toMp4`, `Animation.toMp4`, `Video.Mp4Writer`) of H.264 (High 4:4:4 Predictive, CAVLC, `I_PCM`, `Intra_16x16`, `Intra_4x4`, `P_Skip`, `P_L0_16x16` with whole-sample motion search) of Y′CbCr 4:4:4 of ITU-R BT.709 converted in integers, lossless in Y′CbCr and within 1 level of 255 in RGB (2 with the limited range); an MP4 reader and an H.264 decoder written from the standard (`Video.readMp4`, `readMp4Ycc`, `readMp4Frames`, `readMp4Info`) | done; decoded by Apple's framework and by ffmpeg, as measured; not yet tested in players |
 | `PILean.Canvas`, `PILean.Style` | the vector canvas (`Shape`: paths with fills and strokes, text, groups with transforms, opacity and clips, metadata through `Shape.tagged` and `ShapeInfo`; gradients), written as SVG or drawn as PNG from the same SVG nodes; the `Style` record of every visual constant, `Style.light` and `Style.dark`, with the plane colours and sizes `PlaneStyle` | done |
 | `PILean.Plane` (`Basic`, `Frame`, `Draw`, `Check`, `Render`, `Graph`, `Motion`, `MotionPlan`, `MotionOutput`) | plane figures: elements in world coordinates (`Geom`: points, lines, arcs, regions of disks, ticks, labels, …), looks by role (`Look`, `Tone`, named roles), items with metadata (`Item`), builders and modifiers; the frame (`Frame`, one scale, `y` up) fitted to the items' reaches (`Frame.fit`), clipping (`clipLine`); the figure (`Figure`) drawn on the canvas; layout checks and automatic label placement; outputs (sRGB images, outlined text, narrow renditions); graphs inside plane figures, step animations; motions through exact key frames (turns, slides, fades, morphs) written as SMIL and baked as frames | done; motions are build outputs (`PILean.Trust.Motion`) |
 | `PILean.CheckLevel` | how strictly a figure's checks apply (`ignore`, `warn`, `fail`), shared by plots and plane figures | done |
@@ -1063,8 +1064,8 @@ saves little here (the growing-bars animation is 63 KB as APNG).
 outside encoder. The aim is exactness before reach: every stored pixel is the rasteriser's pixel,
 every frame is shown for its exact rational time, and the same input gives the same bytes. The
 samples are RGB (or RGB with alpha), never Y′CbCr, so there is no colour conversion, no chroma
-subsampling and no quantisation between the picture and the file. A compressed copy that plays
-everywhere is a separate, later piece of work; it cannot be exact.
+subsampling and no quantisation between the picture and the file. The compressed copy for
+players is the MP4 file of the next section; it cannot be exact in RGB.
 
 **Container** (`PILean/Video/Mov.lean`; `Animation.toMov` is in `PILean/Video/Animation.lean`,
 so that the modules of the renderer do not depend on the video writer). One video track. The atoms are `ftyp` (brand `qt  `),
@@ -1231,6 +1232,211 @@ size and copies each sample into it once, so the peak memory of the writer is th
 the file: 2.0 times the size of the file, measured on 200 frames of noise at 1920 × 1080 (a file
 of 1.66 GB with no compression and of 1.25 GB with the Animation codec; `lake exe pilean-test
 --video-memory`).
+
+### The player copy: H.264 in MP4, lossless in Y′CbCr
+
+The exact archive (above) keeps every pixel, but the players built on Apple's framework decode
+none of its compressed codecs. So each animation can also be written as a *player copy*:
+`FrameSeq.toMp4`, `Animation.toMp4` and `Video.Mp4Writer` write an MP4 file of H.264 in Lean,
+with no outside encoder. The survey above chose the format: H.264 coded without loss at 4:4:4 in
+8 bits comes back through Apple's framework within a few levels; H.264 coded as RGB is decoded
+as Y′CbCr, so the stream must be Y′CbCr with the right color description.
+
+**What is and is not claimed.** The H.264 stream is lossless in Y′CbCr: the decoded Y′CbCr
+samples are the encoder's input exactly (tested, below). The conversion from RGB is the only
+loss; after the documented inverse every component is within 1 level of 255 of the source
+(full range; 2 levels with `range := .limited`), computed over all 2^24 colors by the tests.
+The player copy is therefore not exact in RGB. What Apple's framework returns is measured outside
+the tests (below): within 2 levels (full range) or 3 (limited range), and nothing when a side is
+48 pixels or less. No person has played these files in QuickTime Player, Safari or another
+player, and the gate does not run any player or decoder but PILean's own.
+
+**Color** (`PILean/Video/H264/Color.lean`). The matrix of ITU-R BT.709 (`K_R = 0.2126`,
+`K_B = 0.0722`) with coefficients scaled by 2^16 and rounded to the nearest whole number; the
+green coefficient of each row is the remainder, so that grays have `Cb = Cr = 128` exactly. A
+component is the sum of products plus 2^15, divided by 2^16 rounded down, clamped to 0..255. The
+inverse is written the same way. Full range is the default: of the two ranges, it came back
+from Apple's framework closer to the source (table below), and its own round trip is the closer
+too (1 level against 2, both exhaustive). The stream says what the samples are, twice: the VUI
+has `video_full_range_flag`, primaries 1 (BT.709, the primaries of sRGB), transfer 13 (sRGB) and
+matrix 1 (BT.709), and the sample entry has a `colr` box of type `nclx` with the same values.
+
+**Stream** (`PILean/Video/H264/Encode.lean`). High 4:4:4 Predictive (`profile_idc` 244),
+`chroma_format_idc` 3, 8 bits, `qpprime_y_zero_transform_bypass_flag` 1 and QP 0, so that the
+residual of each sample is stored as it is (the transform bypass). CAVLC; one slice for each
+picture; `pic_order_cnt_type` 2 (output order is decoding order); one reference frame;
+deblocking off. The parameter sets are in the `avcC` box only. Sizes that are not multiples of
+16 are padded by repeating the last column and line and cropped in the sequence parameter set; a
+side is at most 16880 samples and a frame at most 139264 macroblocks (the largest level).
+
+* *Macroblock types.* `I_PCM`; `Intra_16x16` (vertical, horizontal, DC, plane); `Intra_4x4` (all
+  nine modes); in P pictures `P_Skip` and `P_L0_16x16`. In 4:4:4 the Cb and Cr planes use the
+  luma mode and are coded like luma.
+* *Lossless prediction.* With the transform bypass, vertical and horizontal prediction work
+  sample by sample (8.5.15 of the standard): the decoder sums the residual down each column or
+  along each line, so each sample is predicted from the sample above it or to its left, inside
+  the block as well as at its edge. The encoder's residual is that difference.
+* *Choices.* Each 4 × 4 block takes the mode with the least estimated cost; the `Intra_16x16`
+  mode likewise. Motion vectors (whole samples) come from candidates (zero, the predictor, the
+  neighbors, the vector of the same macroblock in the frame before) and a pattern search
+  (steps of 16 down to 1). A macroblock that the skip vector predicts exactly is skipped; among
+  the others, the macroblock takes the type with the fewest bits, counted exactly by the CAVLC
+  writer in a counting mode. `I_PCM` is the last resort (it wins on noise).
+* *Motion vector range.* The level is known only when the file is finished, so vectors stay in
+  the range that every level permits (Table A-1): −2048 to 2047 samples horizontally and −64 to
+  63 vertically. The vectors of skipped macroblocks are medians of these and stay in range too.
+* *Levels.* The level is the least level of Table A-1 whose limits on frame size, sides
+  (`8 · MaxFS ≥ side²`), macroblock rate (at the shortest delay, frames a second rounded up) and
+  mean bit rate (with the factor 4 of `cpbBrVclFactor` for this profile) hold. `finish` refuses a
+  file that no level permits (`invalidInput`); the sizes that `Mp4Writer.new` accepts fit level
+  6.2, so what is refused is a frame rate or a mean bit rate beyond it.
+* *Not checked: the buffer model.* The stream has no HRD parameters, and the encoder does not
+  check the coded picture buffer of its level (`MaxCPB`, the size of each access unit over time)
+  or the minimum compression ratio of A.3.1. A key frame of noise is about as large as the raw
+  picture and can exceed those limits; a file is read whole by its player rather than streamed at
+  the level's bit rate, and the decoders measured below decode such files. A strict checker of
+  conformance can still flag them.
+* *Key frames.* An IDR picture every `Mp4Options.keyInterval` (60) frames.
+* *Not used.* CABAC, B pictures, partitions below 16 × 16, quarter-sample motion, more than one
+  reference frame, the 8 × 8 transform. CABAC would make the files smaller (by about a tenth to a
+  fifth on such content, judging by x264's sizes with and without it below), at the cost of an
+  arithmetic coder with its context tables in both the encoder and the decoder.
+
+**Code tables** (`PILean/Video/H264/Tables.lean`). The values are those of the standard's Tables
+8-13, 9-4, 9-5, 9-7, 9-8 and 9-10, written from memory of the standard and checked: each code
+table is a prefix code that the decoder's search reads back (tests), and ffmpeg decoded every test
+stream to the encoder's input (below). The arrangement of `coeff_token` as two arrays per range of
+`nC`, of lengths and of codes indexed by `4 · TotalCoeff + TrailingOnes`, is the arrangement that
+other decoders use as well (ffmpeg's tables have this shape); no code of another codebase was
+copied, but the shape of these arrays matches one.
+
+**Container** (`PILean/Video/Mp4.lean`). `ftyp` (`isom`; `isom`, `iso2`, `avc1`, `mp41`), then
+`moov`, then `mdat` (fast start). The parts that the QuickTime writer has too are shared, not
+copied: the sample table (`Video.sampleTable`), `mvhd`, `tkhd`, `mdhd`, the time scale with
+exact rational frame times, and the assembly of the file with `co64` when needed
+(`Video.assemble`). Each sample is one NAL unit with a 4-byte length.
+
+**Reader** (`PILean/Video/Mp4Read.lean`, `PILean/Video/H264/Read.lean`). The decoder is written
+from the standard, not from the encoder: it shares only the constant tables. It parses the
+parameter sets and slice headers in general, and decodes I and P slices with the macroblock
+types above; it reconstructs as the standard is written (prediction, then the residual summed for
+vertical and horizontal modes, then `Clip1`). Anything else (CABAC, other profiles, a QP other
+than 0, chroma QP offsets other than 0, quarter-sample vectors, other partitions, more slices, a
+gap in `frame_num`) is `unsupported`. With every QP 0 in all three planes, the deblocking filter
+changes no sample whatever its offsets (alpha′ is 0 below `indexA` 16, and the offsets reach 12),
+so a stream with the filter on decodes the same; offsets beyond the standard's ±6 are
+`malformed`. Input is untrusted: the limits of `Anim.Limits` apply before anything is allocated,
+among them `maxWork`, the coded samples of all pictures together; a crop of 16 samples or more in
+a dimension is `unsupported`, so the coded picture is less than a macroblock larger than the
+frame and a small file cannot ask for far more decoding than its frames. Each loop is bounded by
+the size of the picture or of the payload, and every failure is an `AnimError`.
+
+**Tests** (`PILeanTest/VideoH264.lean`; `lake exe pilean-test --h264-checks` runs them alone,
+with the conversion over all colors). For 12 clips (1 × 1, 7 × 5, 1 × 33, 35 × 1, flat,
+gradient, noise, still, black (long runs of zero bytes in `I_PCM`), and two of a texture that
+moves beside still macroblocks, where the skip vector and the predictor differ) and 20 settings
+(default; `I_PCM` alone; each `Intra_16x16` and `Intra_4x4` mode alone; intra only; inter without
+skipping; inter only; key frames every 3; limited range): the decoded Y′CbCr is the input
+exactly, the RGB is within the bound, the delays are the same rationals, and the decoder's counts
+show only the forced mode (each mode occurs). Then 24 random clips of random sizes (1 to 70) and
+settings; still frames cost at most 12 bytes; motion search pays; the box tree, key frames, time
+scale, `co64` and cropping; the levels at their limits; vertical vectors within ±64 samples with
+a search that reaches farther; the writer's refusals (a frame rate no level permits among them);
+streams built by hand (deblocking on, its offsets, chroma QP offsets, crops, the work limit);
+each truncation of a small file is an error; 400 files with random bytes changed each give a value
+or an error; three pinned SHA-256 digests. In-process checks cannot see a panic of Lean's runtime
+(it prints and returns a default value), so the bounds of the readers (`PILeanTest/Bounds.lean`)
+run the probe with `LEAN_ABORT_ON_PANIC=1`: there, every truncation of a file and 2000 damaged
+copies are read with no panic, a coded picture of 8192 × 8192 cropped to 16 × 16 is refused at
+once, 65535 frames of 4096 × 4096 from skipped macroblocks are refused by the work limit, and 21
+frames of 1024 × 1024 are decoded within a memory bound.
+
+**Planted defects.** Each change below, made to the source one at a time, makes the checks of
+`--h264-checks` fail (the check named is one that fails); the run that shows it is not part of
+the gate.
+
+| Change | File | A check that fails |
+|---|---|---|
+| The escape of `level_prefix` 14 one code late | `Encode` | round trip, column 1 × 33 |
+| `suffixLength` grows at the wrong threshold | `Encode` | round trip, one pixel |
+| The first level after the trailing ones not lowered by 2 | `Encode` | round trip, odd noise 7 × 5 |
+| `Intra_4x4` vertical predicts from the line above the block (no sample-wise DPCM) | `Encode` | round trip, column 1 × 33, intra4 mode 0 |
+| `Intra_16x16` horizontal predicts from the column left of the block (no DPCM) | `Encode` | round trip, row 35 × 1, intra16 mode 1 |
+| Block 5 uses the samples above to the right without macroblock C | `Encode` | round trip, column 1 × 33, intra4 mode 3 |
+| `nC` rounds down | `Encode` | round trip, odd noise 7 × 5 |
+| The predicted `Intra_4x4` mode is the greater | `Encode` | forced modes, one pixel, intra4 mode 0 |
+| The motion vector predictor ignores the single-match rule | `Encode` | round trip, flat 64 × 48 |
+| The `P_Skip` vector ignores a still left neighbor | `Encode` | round trip, scroll 128 × 48 |
+| `frame_num` does not advance | `Encode` | round trip, one pixel |
+| The frame size is left out of the level's limits | `Encode` | levels: 1080p at 1 frame a second |
+| The frame rate is rounded down for the level | `Mp4` | levels: a frame rate of 30.5 |
+| No emulation prevention before a byte of 3 | `Bits` | round trip, column 1 × 33 |
+| The count of zero bytes is not reset after an emulation prevention byte | `Bits` | round trip, black 48 × 32, `I_PCM` |
+| The Cb coefficient of red off by one | `Color` | conversion: the full-range coefficients |
+| `avcC` states lengths of 3 bytes | `Mp4` | round trip, one pixel |
+| The first level after the trailing ones not raised by 2 | `Read` | round trip, odd noise 7 × 5 |
+| `nC` rounds down | `Read` | round trip, odd noise 7 × 5 |
+| The horizontal bypass sum runs down the columns | `Read` | round trip, odd noise 7 × 5 |
+| Samples to the right of the macroblock count as available | `Read` | round trip, flat 37 × 23, intra4 mode 3 |
+| Diagonal down left: the corner sample weighs 2 | `Read` | round trip, column 1 × 33, intra4 mode 3 |
+| The `P_Skip` vector ignores a still neighbor above | `Read` | round trip, scroll noise 128 × 48, inter only |
+| The DC levels of `Intra_16x16` transposed | `Read` | round trip, odd noise 7 × 5, intra16 mode 2 |
+| Deblocking offsets accepted up to 12 | `Read` | reader: a deblocking offset of 7 |
+| Key-frame numbers off by one | `Mp4Read` | key frames every 3 frames |
+| Cb and Cr swapped in the RGB | `Mp4Read` | round trip, one pixel |
+
+Two more changes are equivalent, so no check can catch them. In the decoder, not copying the
+neighbor A into B and C on the first line of macroblocks (8.4.1.3.1): for a 16 × 16 partition, A
+is then the only neighbor with reference index 0 when it is inter, so the predictor is its vector
+either way, and the median of three zero vectors when it is intra. In the encoder, taking the
+corner sample as available at the left edge of the picture: every mode that reads the corner also
+needs the column to the left, which is missing there.
+
+**Measured with other decoders** (outside the tests, on one machine; ffmpeg 9.0.2, AVFoundation
+of macOS 26.6.2 through a throwaway Swift program that opens no window). ffmpeg decoded every
+one of the 240 test files of 12 clips and 20 settings to exactly the encoder's Y′CbCr input
+(`-pix_fmt yuvj444p` for full range), with no warning about the streams. Apple's framework
+reported every file as playable and decodable; it decodes a frame only when each side is 49
+pixels or more (also for x264's files: 49 × 49, 300 × 49, 49 × 64 and 64 × 49 decode, a side of
+48 or less gives no frame). The largest difference of a component from the source RGB, frames
+asked for as 8-bit BGRA (in brackets as 16-bit ARGB, scaled to 255):
+
+| Clip | Full range (default) | Limited range | `I_PCM` alone (full range) |
+|---|---|---|---|
+| noise 128 × 64 | 2 (1.42) | 3 (2.71) | 2 |
+| noise 101 × 77 (width not a multiple of 8) | 2 | 3 | 2 |
+| flat 50 × 50 | 2 | 2 | 2 |
+| flat 330 × 186 | 2 | 2 | 2 |
+| gradient 642 × 362 | 2 | 2 | 2 |
+| flat 1280 × 720 | 2 | 2 | 2 |
+
+Apple's framework attached the matrix, primaries and transfer function that the file states
+(BT.709, BT.709, sRGB) to the decoded frames.
+
+**Size and speed** (the sample clips of `--video-out`; the same Y′CbCr frames given to x264
+through ffmpeg 9.0.2, `-qp 0 -pix_fmt yuv444p`, one thread; encoding times of PILean per frame,
+drawing not counted, on an M2 Ultra):
+
+| Clip | PILean player copy | x264 default | x264 CAVLC, no B frames, key every 60 | Exact archive |
+|---|---|---|---|---|
+| flat 640 × 360, 60 frames | 5,412 B (35 ms a frame) | 5,644 B | — | 91,991 B |
+| wave 1280 × 720, 60 frames | 1,138,962 B (211 ms) | 685,779 B | 816,712 B | 1,489,241 B |
+| detail 1920 × 1080, 180 frames | 3,067,726 B (344 ms) | 1,076,433 B | 2,536,645 B | 8,245,848 B |
+
+x264's default is CABAC, B frames and a key frame every 250 frames (1,958,189 B for the detail
+clip with a key frame every 60); the exact archive is the Animation codec. So PILean's files are
+1.0 to 1.4 times x264's with the same tools (CAVLC, no B frames, the same key-frame interval), and
+up to 2.9 times x264's defaults; most of the difference on the detail clip is the key-frame
+interval and CABAC. The encoder is far slower than x264 (about 2 to 17 ms a frame there, one thread). Its
+worst case is noise, where every macroblock ends as `I_PCM` after every type was tried: 3.0 s for a key frame and 4.4 s for a P frame of noise at
+1280 × 720 (`lake exe pilean-test --h264-bench`, under a load average of about 7).
+Memory: the writer holds the samples made so far, the reference picture and the picture being
+coded (three planes of 6.2 MB at 1920 × 1088), and `finish` builds the file in one array of its
+size. Writing the detail clip (`lake exe pilean-test --video-memory mp4 OUT`, under
+`/usr/bin/time -l`) peaked at 1.254 GB, against 1.253 GB for the same program when it codes only
+three frames of 1280 × 720: the test program holds about 1.25 GB of its own, and the writer's
+share is a few times the size of the file plus a few pictures, below what this measurement can
+separate.
 
 ### Timelines and SMIL motions
 

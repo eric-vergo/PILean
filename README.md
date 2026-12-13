@@ -2,8 +2,8 @@
 
 PILean is an image library written in Lean 4, in the role that Pillow has in Python. It draws
 plots, plane figures, graphs, diagrams of algebra and combinatorics, and animations, and it
-writes them as SVG, PNG, animated PNG, GIF and PDF, and animations also as QuickTime video with
-exact frames. Every picture is the value of a Lean
+writes them as SVG, PNG, animated PNG, GIF and PDF, and animations also as video: a QuickTime
+file with exact frames and an MP4 player copy. Every picture is the value of a Lean
 declaration, and each file that a build writes records that declaration, so a picture can be
 traced back to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
 they show.
@@ -195,8 +195,16 @@ continues with a PNG and a whole program, and its guide has a chapter for each k
   time, and the same input gives the same bytes. A reader written from the format reads the
   files back. The files are not yet tested in players. Apple's present system decoder reads
   only the files with no compression, and those only at a width that is a multiple of 8, which
-  is the only width that the writer accepts for them; see [`docs/DESIGN.md`](docs/DESIGN.md). A compressed video that plays everywhere
-  is not part of the library.
+  is the only width that the writer accepts for them; see [`docs/DESIGN.md`](docs/DESIGN.md).
+- **Player copy.** `FrameSeq.toMp4` and `Animation.toMp4` write an MP4 file of H.264 (High
+  4:4:4 Predictive, CAVLC, intra and motion-compensated prediction) of the frames converted to
+  Y′CbCr of ITU-R BT.709 in integer arithmetic. The H.264 coding is lossless in Y′CbCr; the
+  conversion is the only loss: after the documented inverse, each RGB component is within 1 level
+  of 255 (full range, the default) or 2 (limited range). As measured, not by the tests: Apple's
+  video framework (macOS 26) decodes these files within 2 levels (full range) or 3 (limited
+  range), and gives no frame when a side is 48 pixels or less. A decoder written in Lean from the
+  standard checks in the tests that the decoded Y′CbCr is the encoded Y′CbCr exactly. Not yet
+  tested in players; see [`docs/DESIGN.md`](docs/DESIGN.md).
 - **Plots.** Panels, linear and logarithmic axes, lines, scatter, steps, areas and bands, bars,
   histograms, adaptively sampled functions, error bars, light and dark styles.
 - **Plane figures and motions.** Points, lines, circles, disks, arcs, polygons, angle marks and
