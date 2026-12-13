@@ -142,7 +142,7 @@ def automaton : Picture Rat where
       arrow "q1" "q0" |>.bend |>.label "$b$",
       loop "q0" |>.label "$b$",
       loop "q1" .right |>.label "$a$",
-      fit "frame" ["q0", "q1"] (sep := 14) |>.dashed |>.onLayer .background ]
+      fit "frame" ["q0", "q1"] (sep := 22) |>.dashed |>.onLayer .background ]
 ```
 
 The modifier {name}`PILean.Picture.Elem.beside` puts a node 48 points from the border of a

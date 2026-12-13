@@ -486,15 +486,20 @@ def OnPage.segs (g : OnPage K) : List (Seg (PLoc K)) → Point → Point → Opt
 
 /-- A bent edge between two nodes: one bent segment from a cut at the border of a node to a cut
 at the border of another. Each end is where the curve itself leaves its node: the cut is toward
-the control point of the curve between the two centers, not toward the center of the other
-node. `none` for other segments. -/
+the control point of the curve, not toward the center of the other node. The control point is
+that of the bend between the two cuts (`Seg.bend`), so the cuts and the control point depend on
+each other: they are found by four steps from the cuts toward the centers, which is enough for
+the page. `none` for other segments. -/
 def OnPage.bentEdge? (g : OnPage K) : List (Seg (PLoc K)) → Option (List (Seg Point))
   | [.move (.deferred .border (.border a _) _), .bend (.deferred .border (.border b _) _) t] =>
     match g.nodes[a]?, g.nodes[b]? with
     | some na, some nb =>
-      let ctrl := na.center.mid nb.center +
-        ((2 * toFloat t) * Curve.perp (nb.center - na.center))
-      some [.move (na.border g.shapes ctrl), .quad ctrl (nb.border g.shapes ctrl)]
+      let control := fun (a b : Point) => a.mid b + ((2 * toFloat t) * Curve.perp (b - a))
+      let (a, b) := (List.range 4).foldl (fun (ab : Point × Point) _ =>
+          let c := control ab.1 ab.2
+          (na.border g.shapes c, nb.border g.shapes c))
+        (na.border g.shapes nb.center, nb.border g.shapes na.center)
+      some [.move a, .quad (control a b) b]
     | _, _ => none
   | _ => none
 

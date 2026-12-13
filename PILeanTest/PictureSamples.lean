@@ -103,7 +103,7 @@ def automaton : Picture Rat where
       arrow "q1" "q0" |>.bend |>.label "$b$",
       loop "q0" |>.label "$b$",
       loop "q1" .right |>.label "$a$",
-      fit "frame" ["q0", "q1"] (sep := 14) |>.dashed |>.onLayer .background ]
+      fit "frame" ["q0", "q1"] (sep := 22) |>.dashed |>.onLayer .background ]
 
 /-- The second state of the automaton is at the world point of the first, moved to the right on
 the page by 48 points and the half widths of the two states (the atoms 0 and 5 are the half

@@ -818,8 +818,8 @@ def nodeChecks : Array (String × Bool) :=
         d.items.find? (·.id == "q0") |>.bind (·.outline.bounds),
         d.items.find? (·.id == "q1") |>.bind (·.outline.bounds) with
       | some f, some a, some b =>
-        close f.x0 (a.x0 - 14) && close f.x1 (b.x1 + 14) && close f.y1 (max a.y1 b.y1 + 14) &&
-          close f.y0 (min a.y0 b.y0 - 14)
+        close f.x0 (a.x0 - 22) && close f.x1 (b.x1 + 22) && close f.y1 (max a.y1 b.y1 + 22) &&
+          close f.y0 (min a.y0 b.y0 - 22)
       | _, _, _ => false),
     ("labels: a label of a path is on its left, and on its right when mirrored",
       let pic : Picture Rat := { unit := some 10, elems :=
@@ -1128,8 +1128,14 @@ def fixChecks : Array (String × Bool) :=
     ("edges: a bent edge leaves its node in the direction of its curve",
       let d := (unit10 [node "A" "a" |>.shape .rect, node "B" "b" |>.shape .rect |>.rightOf "A" 10,
         arrow "A" "B" |>.bend |>.named "e"]).drawWith stub
-      -- the control point is (50, 40): the cut of the box of the half sizes 6.4 and 7.9 toward it
-      (vertices (outlineOf d "e")).head?.map (near · ⟨6.4, 5.12⟩ 1e-9) == some true),
+      -- the first end is the cut of the box of the first node toward the control point of the
+      -- bend between the two ends, above the line of the centers
+      match ends (outlineOf d "e") with
+      | [a, b] =>
+        let c := a.mid b + ((0.4 : Float) * Curve.perp (b - a))
+        let box : NodeGeom := { hw := 6, hh := 7.5, grow := 0.4, shape := .rect }
+        near a (box.border [] c) 0.01 && a.y > 1 && close a.x 6.4
+      | _ => false),
     ("labels: the side of a label does not depend on the order of the modifiers",
       let deco : Decoration := { kind := .brace, amplitude := 5, mirror := true }
       let a := (unit10 [segment at(0, 5) at(10, 5) |>.decorate deco |>.label "ab"]).drawWith stub
