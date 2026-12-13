@@ -1232,7 +1232,8 @@ def fixChecks : Array (String × Bool) :=
         (Region.combine? .union (disc 0 0 5) (sq 0 0 1)).isSome &&
         !(({ unit := some 100000000, elems := [fill ((Path.disk at(0, 0) 10) ∪
             (Path.rect at(0, 0) at(20, 20)))] } : Picture Rat).drawWith stub).errors.isEmpty),
-    ("bounds: a scope whose clip path is refused is not drawn, and a fitted box has the height       of its nodes",
+    ("bounds: a scope whose clip path is refused is not drawn, and a fitted box has the height \
+      of its nodes",
       let clip : Path (Coord Rat) := (Path.disk at(0, 0) 10) ∪ (Path.rect at(0, 0) at(20, 20))
       let d := (({ unit := some 100000000, elems := [segment at(0, 0) at(1, 1) |>.clip clip] }
         : Picture Rat)).drawWith stub
