@@ -888,7 +888,7 @@ def layoutPlan (g : Graph) (o : LayeredOptions) (st : Style) : Plan := Id.run do
   let extra : Array (Nat × Nat × Int × Int) := (Array.range g.clusters.size).filterMap fun c =>
     (bs.firstBorders.getD c none).map fun (lv, rv) =>
       let need := if lr then 2 * pad
-        else st.text.measure (g.clusters.getD c default).name st.noteSize + 2 * pad
+        else st.text.width (g.clusters.getD c default).name st.noteSize + 2 * pad
       (lv, rv, toHalf need, 1)
   -- the width of every layer counts in the total that the coordinates minimise
   let vars := if clustered then borderVariable bs else #[]

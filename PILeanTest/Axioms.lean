@@ -5,6 +5,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean
 import PILean.Trust.Attr
 import PILean.Trust.AuditSources
+import PILean.Trust.Opacity
+import PILean.Text.TeXFull
 import PILeanTest.ProvedExamples
 import PILeanTest.Color
 import PILeanTest.Units
@@ -60,6 +62,8 @@ import PILeanTest.Compositor
 import PILeanTest.Readme
 import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
+import PILeanTest.TeX
+import PILeanTest.TeXExamples
 
 /-!
 # The axioms of the library, checked by the build
@@ -87,7 +91,9 @@ with the modules this file was compiled against, so a new library file that noth
 reported even when the build of this file comes from the cache.
 
 `Axioms.ioChecks` also reads the `import` lines of the sources and fails if `import PILean` reaches
-`Lean` or `PILean.Trust.Attr`, or any module outside `Init` and `Std`.
+`Lean` or `PILean.Trust.Attr`, or any module outside `Init`, `Std` and LeAnTeX, and if the modules
+of LeAnTeX that it reaches (read in `.lake/packages/leantex`) reach any module outside `Init` and
+`Std`.
 
 `#assert_figure_links` checks every link made by `figure_links` in the imported modules again,
 by the check of `figure_links` (`PILean.Trust.figureTheoremProblem?`).
@@ -190,10 +196,11 @@ def headerImports (src : String) : Array Name := Id.run do
       break
   return out
 
-/-- The modules `root` imports, directly or not, among those whose sources are found from the
-current folder (`A.B` as `A/B.lean`), and the modules outside that tree that they import
-(`Init`, `Std` and the like). -/
-partial def importClosure (root : Name) : IO (Array Name × Array Name) := do
+/-- The modules `root` imports, directly or not, among those whose names start with a name of
+`roots` (`root` by default) and whose sources are found from the folder `base` (`A.B` as
+`A/B.lean`), and the modules outside that tree that they import (`Init`, `Std` and the like). -/
+partial def importClosure (root : Name) (base : System.FilePath := ".")
+    (roots : Array Name := #[root]) : IO (Array Name × Array Name) := do
   let mut seen : Array Name := #[]
   let mut external : Array Name := #[]
   let mut todo := #[root]
@@ -202,9 +209,9 @@ partial def importClosure (root : Name) : IO (Array Name × Array Name) := do
     todo := todo.pop
     unless seen.contains m do
       seen := seen.push m
-      let file : System.FilePath := (m.components.foldl (· / ·.toString) "." : System.FilePath)
+      let file : System.FilePath := (m.components.foldl (· / ·.toString) base : System.FilePath)
         |>.withExtension "lean"
-      if root.isPrefixOf m && (← file.pathExists) then
+      if roots.any (·.isPrefixOf m) && (← file.pathExists) then
         todo := todo ++ headerImports (← IO.FS.readFile file)
       else
         external := external.push m
@@ -227,8 +234,23 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
       unknownModules (dir / "X") `X #[`X.A]
     finally IO.FS.removeDirAll dir
   let (closure, external) ← importClosure `PILean
-  let leanFree := external.all fun m => m == `Init || m == `Std || (`Std).isPrefixOf m
+  let initStd := fun (m : Name) => m == `Init || m == `Std || (`Std).isPrefixOf m
+  let leantex := fun (m : Name) => (`LeAnTeX).isPrefixOf m || (`LeAnTeXFonts).isPrefixOf m
+  let leanFree := external.all fun m => initStd m || leantex m
+  -- LeAnTeX's modules that PILean imports, followed in LeAnTeX's own sources
+  let (texClosure, texExternal) ← importClosure `LeAnTeX (".lake" / "packages" / "leantex")
+    #[`LeAnTeX, `LeAnTeXFonts]
+  let texRoots := (external.filter leantex)
+  let (texClosure, texExternal) ← texRoots.foldlM (init := (texClosure, texExternal))
+    fun (c, e) m => do
+      let (c', e') ← importClosure m (".lake" / "packages" / "leantex") #[`LeAnTeX, `LeAnTeXFonts]
+      return (c ++ c', e ++ e')
   return #[
+    ("imports: `import PILean` reaches Init, Std and LeAnTeX only, not Lean",
+      leanFree && closure.size > 50 && !external.isEmpty && !closure.contains `PILean.Trust.Attr &&
+        !texRoots.isEmpty),
+    ("imports: the modules of LeAnTeX that PILean imports reach Init and Std only",
+      texClosure.size > 50 && texExternal.all initStd),
     ("imports: `import PILean` reaches Init and Std only, not Lean",
       leanFree && closure.size > 50 && !external.isEmpty && !closure.contains `PILean.Trust.Attr),
     ("imports: the module with the attribute `figure` imports Lean",
@@ -240,6 +262,8 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
 #assert_modules_imported PILean
 
 #assert_standard_axioms PILean PILeanTest
+
+#assert_typesetter_opaque PILean PILeanTest
 
 #assert_figure_links 20
 

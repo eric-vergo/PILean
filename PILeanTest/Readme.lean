@@ -76,12 +76,21 @@ def ioChecks (bin : Option System.FilePath := none) : IO (Array (String × Bool)
   IO.FS.createDirAll scratch
   let lean := (← Lean.findSysroot) / "bin" / "lean"
   let lib ← IO.FS.realPath (".lake" / "build" / "lib" / "lean")
+  -- LeAnTeX's modules, and its precompiled libraries loaded as Lake loads them, so that the
+  -- quick start's `#eval`s run LeAnTeX as compiled code
+  let texBuild ← IO.FS.realPath (".lake" / "packages" / "leantex" / ".lake" / "build" / "lib")
+  let texLib := texBuild / "lean"
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  let dynlibs := #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
+    s!"--load-dynlib={(texBuild / s!"{f}.{ext}").toString}"
   let bin := bin.getD ((← IO.appPath).parent.getD ".")
   let compile := fun (name : String) (code : String) => do
     IO.FS.writeFile (scratch / s!"{name}.lean") code
     let r ← IO.Process.output
-      { cmd := lean.toString, cwd := scratch, args := #["--root=.", s!"{name}.lean"],
-        env := #[("LEAN_PATH", some lib.toString)] }
+      { cmd := lean.toString, cwd := scratch, args := dynlibs ++ #["--root=.", s!"{name}.lean"],
+        env := #[("LEAN_PATH", some s!"{texLib}:{lib}")] }
+    unless r.exitCode == 0 do IO.eprintln s!"readme: {name}.lean: {r.stdout}{r.stderr}"
     return r.exitCode == 0
   let plainOk ← match files[0]? with
     | some code => compile "Plain" code

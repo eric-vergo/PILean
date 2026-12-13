@@ -3,7 +3,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import LeAnTeX
-import PILean
+import PILean.Outline
+import PILean.Raster.SvgRender
 
 /-!
 # Display lists as outlines
@@ -20,15 +21,19 @@ line at `(0, 0)` and `y` down.
   data, mapped into their rectangle by their `viewBox` and `preserveAspectRatio`, flattened and
   clipped to the rectangle and to the item's own clip, as the nested `svg` elements of the SVG
   back end clip them.
-* **Colours and images** are not drawn apart: the shape is filled with one paint, and a label
+* **Colors and images** are not drawn apart: the shape is filled with one paint, and a label
   carries no images.
+
+`pieceOutline` gives the outline of one piece of a label (`LeAnTeX.Label.pieces`) in the same
+units, clipped to its rectangle as `outline` clips a path picture.
 
 ## Main definitions
 
 * `outline`: a display list as a path, given the size of its em in pixels.
+* `pieceOutline`: the outline of a piece.
 -/
 
-namespace PILeanLeAnTeX
+namespace PILean.Text.TeX
 
 open PILean
 open LeAnTeX LeAnTeX.Backend
@@ -189,4 +194,21 @@ def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Ou
       | .image .. => pure ()
   return out
 
-end PILeanLeAnTeX
+/-- The outline of a piece of a label (in sp, `y` down) as a path in pixels for `k` pixels per
+sp, clipped to the rectangle of the piece when it has one. -/
+def pieceOutline (outlineSp : LeAnTeX.Path Int) (clip : Option (LeAnTeX.Bounds Int)) (k : Float) :
+    PILean.Outline :=
+  let pt := fun (q : LeAnTeX.Point Int) =>
+    (⟨Float.ofInt q.x * k, Float.ofInt q.y * k⟩ : PILean.Point)
+  let p : PILean.Outline := ⟨outlineSp.cmds.map fun
+    | .move q => .move (pt q)
+    | .line q => .line (pt q)
+    | .quad a q => .quad (pt a) (pt q)
+    | .cubic a b q => .cubic (pt a) (pt b) (pt q)
+    | .close => .close⟩
+  match clip with
+  | some b => clipPath p ⟨Float.ofInt b.xMin * k, Float.ofInt b.yMin * k,
+      Float.ofInt b.xMax * k, Float.ofInt b.yMax * k⟩
+  | none => p
+
+end PILean.Text.TeX

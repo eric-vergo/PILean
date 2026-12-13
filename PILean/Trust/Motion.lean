@@ -250,13 +250,16 @@ def CheckedMotion.page (c : CheckedMotion) (r : MotionRendition) : MotionData :=
 /-! ### The contact sheet -/
 
 /-- The words of `s` in lines no wider than `width` at the size `size` of the text engine `e`. The
-words are kept whole and in order. A word wider than `width` gets a line of its own. -/
+words are kept whole and in order. A word wider than `width` gets a line of its own. A word that
+would make the line narrower (a text of negative width, `TextEngine.width`) starts a new line, so
+that the measure of a line never falls as it grows. -/
 def wrapText (e : TextEngine) (size width : Float) (s : String) : Array String := Id.run do
   let mut lines : Array String := #[]
   let mut cur := ""
   for w in (s.splitOn " ").filter (!·.isEmpty) do
     let next := if cur.isEmpty then w else cur ++ " " ++ w
-    if cur.isEmpty || e.measure next size ≤ width then cur := next
+    if cur.isEmpty || (e.width next size ≤ width && e.width cur size ≤ e.width next size) then
+      cur := next
     else
       lines := lines.push cur
       cur := w
@@ -429,7 +432,11 @@ def motionOutputs (c : CheckedMotion) (rasters : Bool := false) (fps : Nat := 30
     | some r =>
       (#[animated "-narrow" r] ++ stills "-narrow" r).map (stoppedBy (c.stops ++ r.stops))
     | none => #[]
-  (wide.map (stoppedBy c.stops) ++ narrow).map fun o => { o with motion := fun _ => summary }
+  -- a text of a still or of the contact sheet that the engine cannot set stops every output
+  let shapes := fun (_ : Unit) => c.main.stills.map (·.drawing) ++
+    ((c.narrow.map (·.stills.map (·.drawing))).getD #[]) ++ #[c.sheet.drawing]
+  (wide.map (stoppedBy c.stops) ++ narrow).map fun o =>
+    { o with motion := fun _ => summary, bytes := fun _ => textChecked c.style.text shapes o.bytes }
 
 /-- A motion with the choices of its outputs: the outputs of `motionOutputs`. -/
 instance {α : Type} [ToCheckedMotion α] : ToOutputs (MotionFigure α) where

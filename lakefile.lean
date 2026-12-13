@@ -16,6 +16,10 @@ with the small programs that it starts (`pilean-probe`, `pilean-audit-emit`).
 
 open Lake DSL
 
+/-- LeAnTeX, which sets the text of figures (`PILean.Text.TeX`), at a fixed revision. -/
+require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
+  "4963eacb35ab5dbfd7b220b45b765d8c5b0e6045"
+
 package pilean where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
@@ -102,6 +106,11 @@ limits on hostile inputs. -/
 lean_exe «pilean-probe» where
   root := `PILeanTest.Probe
 
+/-- Draws a figure whose title is a hostile label with the LeAnTeX engine; the test driver runs it
+under CPU and memory limits (`PILeanTest.TeX`). -/
+lean_exe «pilean-tex-probe» where
+  root := `PILeanTest.TeXProbe
+
 /-- Times the compositor (`PILean.Compositor`) on editor-shaped display lists at Retina size. -/
 lean_exe «pilean-compositor-bench» where
   root := `PILeanTest.CompositorBench
@@ -113,5 +122,6 @@ first too. -/
 @[test_driver]
 lean_exe «pilean-test» where
   root := `PILeanTest.Main
-  needs := #[«pilean-probe», «pilean-info», «pilean-verify», «pilean-audit», «pilean-audit-emit»,
+  needs := #[«pilean-probe», «pilean-tex-probe», «pilean-info», «pilean-verify», «pilean-audit»,
+    «pilean-audit-emit»,
     `+PILeanTest.TrustSkipKernel:olean, `+PILeanTest.Build:olean, `+PILeanTest.Audit:olean]

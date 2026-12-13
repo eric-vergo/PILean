@@ -143,6 +143,9 @@ import PILean.Text.LetteringMath
 import PILean.Text.LetteringScripts
 import PILean.Text.LetteringSymbols
 import PILean.Text.LetteringTypo
+import PILean.Text.TeX
+import PILean.Text.TeXFull
+import PILean.Text.TeXOutline
 import PILean.Trust.Attr
 import PILean.Trust.Audit
 import PILean.Trust.AuditOutput
@@ -154,6 +157,7 @@ import PILean.Trust.Fingerprint
 import PILean.Trust.Json
 import PILean.Trust.Manifest
 import PILean.Trust.Motion
+import PILean.Trust.Opacity
 import PILean.Trust.Provenance
 import PILean.Trust.Renderer
 import PILean.Trust.Sha256
@@ -198,7 +202,7 @@ modules of Lean's own libraries and of PILean's library from these folders only.
 ## Main definitions
 
 * `auditSources`, `auditIdentity`
-* `buildToolchainDir`, `buildPileanDir`
+* `buildToolchainDir`, `buildPileanDir`, `buildLeantexDir`
 -/
 
 open Lean Elab Term
@@ -358,6 +362,9 @@ def auditSources : Array (String × String) := #[
   ("PILean/Text/LetteringScripts.lean", include_str "../../PILean/Text/LetteringScripts.lean"),
   ("PILean/Text/LetteringSymbols.lean", include_str "../../PILean/Text/LetteringSymbols.lean"),
   ("PILean/Text/LetteringTypo.lean", include_str "../../PILean/Text/LetteringTypo.lean"),
+  ("PILean/Text/TeX.lean", include_str "../../PILean/Text/TeX.lean"),
+  ("PILean/Text/TeXFull.lean", include_str "../../PILean/Text/TeXFull.lean"),
+  ("PILean/Text/TeXOutline.lean", include_str "../../PILean/Text/TeXOutline.lean"),
   ("PILean/Trust/Attr.lean", include_str "../../PILean/Trust/Attr.lean"),
   ("PILean/Trust/Audit.lean", include_str "../../PILean/Trust/Audit.lean"),
   ("PILean/Trust/AuditOutput.lean", include_str "../../PILean/Trust/AuditOutput.lean"),
@@ -370,6 +377,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/Json.lean", include_str "../../PILean/Trust/Json.lean"),
   ("PILean/Trust/Manifest.lean", include_str "../../PILean/Trust/Manifest.lean"),
   ("PILean/Trust/Motion.lean", include_str "../../PILean/Trust/Motion.lean"),
+  ("PILean/Trust/Opacity.lean", include_str "../../PILean/Trust/Opacity.lean"),
   ("PILean/Trust/Provenance.lean", include_str "../../PILean/Trust/Provenance.lean"),
   ("PILean/Trust/Renderer.lean", include_str "../../PILean/Trust/Renderer.lean"),
   ("PILean/Trust/Sha256.lean", include_str "../../PILean/Trust/Sha256.lean"),
@@ -410,6 +418,13 @@ def folderLiteral (dir : System.FilePath) : TermElabM Expr := do
 the running `lean`), as a string literal. -/
 elab "build_toolchain_dir%" : term => do folderLiteral (← getLibDir (← getBuildDir))
 
+/-- `build_leantex_dir%` is the folder that the `.olean` file of `LeAnTeX` is found in where the
+term is compiled, as a string literal: the folder of LeAnTeX's modules that PILean imports. -/
+elab "build_leantex_dir%" : term => do
+  let file ← findOLean `LeAnTeX
+  let some dir := file.parent | throwError "no folder for {file}"
+  folderLiteral dir
+
 /-- `build_pilean_dir%` is the folder that the `.olean` file of `PILean.Trust.Audit` is found in
 where the term is compiled, without the module's own part `PILean/Trust/Audit.olean`, as a string
 literal. -/
@@ -425,5 +440,8 @@ def buildToolchainDir : String := build_toolchain_dir%
 
 /-- The folder of the `.olean` files of PILean's library that this module was compiled with. -/
 def buildPileanDir : String := build_pilean_dir%
+
+/-- The folder of the `.olean` files of LeAnTeX that this module was compiled with. -/
+def buildLeantexDir : String := build_leantex_dir%
 
 end PILean.Trust

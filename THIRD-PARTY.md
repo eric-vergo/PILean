@@ -27,13 +27,54 @@ parsing). No Pillow code is used.
 The single-stroke lettering (`PILean/Text/Lettering*.lean`) is PILean's own design, drawn for it;
 it copies no font's data.
 
-## The package `pilean-leantex` (`leantex/`)
+## LeAnTeX and the fonts New Computer Modern
 
-It requires [LeAnTeX](https://github.com/eric-vergo/LeAnTeX) (Apache License 2.0) at a fixed
-commit, and reads at run time the New Computer Modern fonts LeAnTeX carries (GUST Font License,
-see LeAnTeX's `fonts/README.md`); none of LeAnTeX's code or fonts is copied into this
-repository. The images of `leantex/examples/` contain glyph shapes of New Computer Modern drawn
-as paths, as any document typeset in a font does.
+PILean requires [LeAnTeX](https://github.com/eric-vergo/LeAnTeX) (Apache License 2.0) at the fixed
+commit that `lakefile.lean` names (`PILean.Text.TeX.leantexRevision`). None of LeAnTeX's code is
+copied into this repository. LeAnTeX's own code includes work derived from KaTeX (MIT License);
+LeAnTeX's `THIRD-PARTY.md`, `LICENSE-KaTeX` and `LICENSE-KaTeX-fonts` give it.
+
+**The fonts are in every program built with PILean.** The module `PILean.Text.TeX` imports
+LeAnTeX's library `LeAnTeXFonts.Figure`, which holds the bytes of fifteen font files of New
+Computer Modern, version 8.1.1, by Antonis Tsolomitis, as values of the program
+(`LeAnTeX.Fonts.figureFiles`): `NewCM10-Book`, `NewCM10-BookItalic`, `NewCM10-Bold`,
+`NewCM10-BoldItalic`, `NewCMMath-Book`, `NewCMMath-Bold`, `NewCM08-Book`, `NewCM08-BookItalic`,
+`NewCMSans08-Book`, `NewCMSans08-BookOblique`, `NewCMSans10-Book`, `NewCMSans10-BookOblique`,
+`NewCMSans10-Bold`, `NewCMSans10-BoldOblique` and `NewCMSansMath-Regular` (`.otf`). A program
+that imports `PILean.Text.TeXFull` also holds the four typewriter files of
+`LeAnTeX.Fonts.monoFiles`. Each file is the file of the package, unmodified and under its own
+name; the bytes are checked against the SHA-256 of LeAnTeX's `fonts/MANIFEST.tsv` before they are
+used.
+
+These fonts are distributed under the GUST Font License, version 1.0, which is the LaTeX Project
+Public License, version 1.3c or later, with a request (not a requirement) that modified fonts be
+renamed; none is modified. A program with the fonts in it distributes a selection of the files of
+the package, which the LaTeX Project Public License counts as a modified version (its clause 2),
+so its clause 6 applies to such a program: it must carry a notice that says what the files are,
+that the selection is the only change, and where the complete package is, and the authors of the
+fonts give no support for it. That notice is `LeAnTeX.Fonts.noticeFor` of the files, and the two
+license texts are `LeAnTeX.Fonts.licenseTexts`; every program built with PILean has both.
+`pilean-info --fonts` prints them, and `pilean-info --fonts DIR` also writes the font files and
+the license texts into the folder `DIR`. The notice:
+
+> This program contains font files of New Computer Modern, version 8.1.1, by Antonis Tsolomitis.
+> The files are a selection of the files of the package. Each file is unmodified and has its own
+> name. The selection of files is the only change to the package.
+>
+> The fonts are distributed under the GUST Font License, version 1.0, which is the LaTeX Project
+> Public License, version 1.3c or later.
+>
+> The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern.
+>
+> The authors of the fonts give no support for this program or for this copy of the fonts.
+
+The license texts are in LeAnTeX's repository (`fonts/GUST-FONT-LICENSE.txt`,
+`fonts/LPPL-1.3c.txt`, with the package's `License.txt` and `README`), and in every program built
+with PILean. The reading of the license that this follows, and what is not certain in it, is in
+LeAnTeX's `docs/font-licence-summary.md`.
+
+The images of `examples/` and of the manual hold the outlines of the glyphs that they show, drawn
+as paths: no font file, and no other part of a font.
 
 ## The package `pilean-mathlib` (`mathlib/`)
 

@@ -16,6 +16,7 @@ import PILeanTest.H264Data
 import PILeanTest.VideoH264
 import PILeanTest.Plots
 import PILeanTest.Lettering
+import PILeanTest.TeX
 import PILeanTest.Graphs
 import PILeanTest.GraphOrder
 import PILeanTest.GraphQuality
@@ -279,7 +280,8 @@ def main (args : List String) : IO UInt32 := do
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++
     (← PdfChecks.goldenChecks (args == ["--update"])) ++ Compositor.checks ++
-    (← Compositor.goldenChecks (args == ["--update"]))
+    (← Compositor.goldenChecks (args == ["--update"])) ++ TeX.checks ++
+    (← TeX.ioChecks (args == ["--update"]))
   for (name, ok) in checks do
     if !ok then IO.eprintln s!"FAIL {name}"; failed := failed + 1
   IO.println s!"checks: {checks.size - failed} of {checks.size} hold"

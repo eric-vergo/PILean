@@ -596,6 +596,8 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | pileanRoot (dir mod pilean : Untrusted)
   /-- See `Refusal.render`. -/
+  | leantexRoot (dir mod leantex : Untrusted)
+  /-- See `Refusal.render`. -/
   | moduleTwice (mod dir1 dir2 : Untrusted)
   /-- See `Refusal.render`. -/
   | ownCopy (folders : Array Untrusted) (home : Untrusted)
@@ -707,6 +709,9 @@ def Refusal.render : Refusal → String
     s!"the folder {d.quoted} holds the module {m.quoted}, whose root is the root of PILean's \
       library. The audit reads PILean's library only from its own build, {p.quoted}. Do not give \
       the folder of the project's copy of PILean"
+  | .leantexRoot d m l =>
+    s!"the folder {d.quoted} holds the module {m.quoted}, whose root is a root of LeAnTeX, which \
+      PILean's library imports. The audit reads LeAnTeX only from its own build, {l.quoted}"
   | .moduleTwice m a b => s!"the module {m.quoted} is in two of the folders given: {a.quoted} and \
       {b.quoted}, and this run imports it. The audit reads a module from one folder only. If the \
       figures do not need this module, name the modules to audit with --module; otherwise give \

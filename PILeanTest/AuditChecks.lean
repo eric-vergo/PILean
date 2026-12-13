@@ -1064,7 +1064,8 @@ def refusalSamples (u : Untrusted) : Array Refusal := #[
   .pileanNotThose u, .pileanMissing u, .noSuchFolder .lib u, .noSuchFolder .project u,
   .broadFolder .lib u .root, .broadFolder .lib u .system, .broadFolder .lib u .home,
   .broadFolder .lib u (.holdsHome u), .broadFolder .lib u .holdsToolchain,
-  .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u, .moduleTwice u u u,
+  .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u,
+  .leantexRoot u u u, .moduleTwice u u u,
   .ownCopy #[u, u] u, .noModule, .noFolder, .cannotImport u, .missingExtensions #[u],
   .trustBuiltin u u, .trustNoModule u u, .trustPackage u u u u, .trustFolders u u,
   .trustFigurePackage u u, .trustImports u u u u, .baseImport u, .classifyTime u 1,
@@ -1103,6 +1104,7 @@ def refusalIndex : Refusal → Nat
   | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
   | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
   | .interrupted .. => 48 | .figuresAlike .. => 49 | .recordLayout .. => 50
+  | .leantexRoot .. => 51
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/

@@ -111,6 +111,9 @@ structure Drawing where
   /-- The errors of the drawing: the problems of the picture, a style that is not defined, a
   location without a point, a style of the theme that sets a field of a box. -/
   errors : List String := []
+  /-- The warnings of the text engine for the texts of the picture (an overfull line, a character
+  that no font has). They do not stop the drawing. -/
+  warnings : List String := []
   deriving Inhabited
 
 /-! ### Styles on the page -/
@@ -179,13 +182,18 @@ def line (cx : Cx) (st : StyleDelta) (w : Float) (ink : Rgba) : Line :=
     miterLimit := some (toFloat (st.miterLimit.getD 10)) }
 
 /-- The shapes of the text `s` of the size `size`, in the ink `ink`, with the left end of its
-baseline at `origin` and its baseline in the direction `dir` (a unit vector; `y` up). -/
+baseline at `origin` and its baseline in the direction `dir` (a unit vector; `y` up). A
+typesetter breaks its lines at the width `width` when there is one; an estimator sets one line. -/
 def text (cx : Cx) (s : String) (size : Float) (ink : Rgba) (origin : Point)
-    (dir : Point := ⟨1, 0⟩) : Array Shape :=
+    (dir : Point := ⟨1, 0⟩) (width : Option Rat := none) : Array Shape :=
   let str := if cx.engine.native then plainText s else s
   if str.isEmpty then #[]
   else
-    let shp := cx.engine.shape str size 1
+    let shp := match cx.engine.set?, width with
+      | some f, some w => match f str { size := TextEngine.ratOfSize size, width := some w } with
+        | .ok t => t.shape.get
+        | .error _ => cx.engine.shape str size 1
+      | _, _ => cx.engine.shape str size 1
     let up := Curve.perp dir
     let f := fun (p : Point) => origin + (p.x * dir) - (p.y * up)
     (if shp.fill.cmds.isEmpty then #[]
@@ -211,6 +219,7 @@ def textBox (cx : Cx) (st : StyleDelta) (s : String) : Float × Float × Float :
 def textAt (cx : Cx) (st : StyleDelta) (s : String) (c : Point) : Array Shape :=
   let (w, h, d) := cx.textBox st s
   cx.text s (cx.textSize st) (cx.textInk st) ⟨c.x - w / 2, c.y - (h - d) / 2⟩
+    (width := st.textWidth)
 
 /-- The pieces of tips and of decorations as shapes, in the ink `ink`. -/
 def pieces (cx : Cx) (ps : Array Tips.Piece) (ink : Rgba) : Array Shape :=
@@ -797,6 +806,23 @@ picture with a very large coordinate and a unit, or one that the fit to the widt
 an error of the drawing. -/
 def Impl.maxPageSize : Float := 1000000
 
+/-- The errors and the warnings of the text engine of `cx` for the texts of the nodes and the
+labels of the picture resolved by `m`, each at the size of its style: a text that the engine
+cannot set is an error of the drawing (never a text that is left out), each text once. -/
+def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × List String :=
+  let texts : List (String × Float) := (pic.marks m).filterMap fun mk =>
+    let st := cx.th.expand mk.style
+    match mk.shape with
+    | .node _ _ _ t _ => if t.isEmpty then none else some (t, cx.textSize st)
+    | .label _ l => if l.text.isEmpty then none else some (l.text, cx.textSize st)
+    | _ => none
+  let texts := texts.eraseDups
+  let errs := texts.filterMap fun (t, size) =>
+    (cx.engine.problem? t size).map (TextEngine.describe t)
+  let warns := texts.flatMap fun (t, size) =>
+    (cx.engine.warnings t size).toList.map fun w => s!"the text {repr t}: {w}"
+  (errs.eraseDups, warns.eraseDups)
+
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
 def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
   let th := opts.theme
@@ -855,8 +881,11 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   let large := if width > maxPageSize || height > maxPageSize then
       [s!"the page is larger than {maxPageSize} pixels"]
     else []
+  let (textErrors, textWarnings) := textReport pic m cx
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
-    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large }
+    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
+      textErrors,
+    warnings := textWarnings }
 
 /-- The drawing of the picture with the options `opts`: by the measure of the theme with the
 text engine of the options (`Theme.measure`). -/
