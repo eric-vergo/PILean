@@ -26,11 +26,72 @@ drawn where it is resolved, and is not transformed again.
 ## Changes to the library that the checks catch
 
 Each line is one change to a function of the modules that draw a picture, made in a copy of the
-library, with the checks of this module that then fail. The table is written by the run of
-`scratch` mutations that the pull request reports; a change that the checks do not catch is
-marked.
+library, with what then fails: the build (a theorem of `PILean.Picture.Place` no longer holds), or
+checks of this module (the golden files are not counted). Of the 60 changes, 59 are caught by
+the build or by a check. No check catches the change D42: in every case of the checks, a
+crossing at an end of a side cuts both sides already, and the rule that D42 removes is a
+safeguard for a crossing that the arithmetic just misses.
 
-MUTATION-TABLE
+* D01 Layout.place: the offset on the page is dropped: a check
+* D02 Layout.place: the ordinate takes the abscissa of the world point: 17 checks
+* D03 Picture.placed: positions are placed with another unit: the build
+* D04 OnPage.frame: the steps are composed in the wrong order: a check
+* D05 OnPage.frame: an origin step does not place the scope: a check
+* D06 NodeGeom.border: a rectangle is cut as a square: 2 checks
+* D07 NodeGeom.border: the outer separation is not added: 2 checks
+* D08 NodeGeom.anchor: north is below: a check
+* D09 segCmds: hv goes vertical first: a check
+* D10 FillRule.raster: the even-odd rule is the non-zero rule: 3 checks
+* D11 pathOutline: the exact outline of a Boolean operation is not used: a check
+* D12 BoolOp.region: a difference is an intersection: a check
+* D13 OnPage.loc: an exact location is moved: 13 checks
+* D14 OnPage.coord: a shift is not in the frame: a check
+* D15 OnPage.coord: a world point left to the renderer is not in its frame: a check
+* D16 Pass.add: a node with an exact center is moved by its anchor again: 2 checks
+* D17 drawWith: the canvas has y up: a check
+* D18 fitUnit: the unit is not corrected: a check
+* D19 strokeSub: the line is not cut for its tips: a check
+* D20 Cx.outline: the fill rule of the style is not used: a check
+* D21 GroupTree.shapes: an inverse clip is a clip: a check
+* D22 Impl.page: the layers are not used: a check
+* D23 rasterShapes: the rows are upside down: a check
+* D24 labelShapes: a label of a path is on its right: a check
+* D25 labelShapes: a label is not beyond the decoration: a check
+* D26 strokeSub: trim is not applied: a check
+* D27 drawWith: the margin is not in the width: a check
+* D28 Pass.add: a style that is not defined is no error: a check
+* D29 drawWith: a style of the theme that sets a box is no error: a check
+* D30 Tips.place: a tip points away from the path: 5 checks
+* D31 Tips.place: the second tip is on the first: a check
+* D32 Tips.place: a tip on a curve is always on the tangent: a check
+* D33 Tips.shape: a reversed tip is not reversed: a check
+* D34 Tips.shape: the scale is not used: a check
+* D35 Decorate.decorate: mirror is not used: a check
+* D36 Decorate.decorate: the number of periods is rounded down: a check
+* D37 Decorate.decorate: the start that is not decorated is decorated: a check
+* D38 Pattern.multiples: the lines start at the box, not at fixed places of the page: a check
+* D39 Pattern.multiples: the number of lines has no bound: a check
+* D40 Region.Op.holds: a difference is an intersection: 5 checks
+* D41 Region.inside: the even-odd rule is the non-zero rule: a check
+* D42 Region.cutSides: a side is not cut at an end of another side on it: nothing
+* D43 Region.combine: a part is not turned to have the result on its left: 6 checks
+* D44 Intersect.meets: the points of one piece are in reverse order: a check
+* D45 Intersect.segMeet: a segment has no far end: 2 checks
+* D46 Curve.arcBy: the pieces turn the other way: a check
+* D47 Curve.arcToward: a clockwise arc goes counterclockwise: 2 checks
+* D48 Curve.conic: the weight of a half is the weight of the whole: a check
+* D49 Curve.Sub.cut: the end of the part is the end of its piece: 4 checks
+* D50 Theme.expand: the named styles of the theme are not put in place: 2 checks
+* D51 Theme.color: an accent is the ink: a check
+* D52 nodeBox: a negative text width is used as it is: 2 checks
+* D53 fullSteps: the origin step stays where it is written: a check
+* D54 Canvas.renderAt: a negative text width is used as it is: a check
+* D55 Canvas.renderAt: the fill rule is not written: 3 checks
+* D56 Canvas.renderAt: the rule of a clip is not written: a check
+* D57 Raster.drawNodes: the rule of a clip is not read: a check
+* D58 Draw.withClipPath: a clip inside a clip replaces it: a check
+* D59 Elem.label: the label of a path with a mirrored decoration is on its left: a check
+* D60 Picture.pointAt: the fraction is taken as a length: a check
 -/
 
 namespace PILeanTest.PictureRender
@@ -101,7 +162,8 @@ def samples : List (String × Picture Rat) :=
 exactly, and the frame of its mark has the two steps. -/
 def turned : Picture Rat where
   unit := some 10
-  elems := [scope [polygon [at(0, 0), at(2, 0), at(2, 1)]] |>.rotate (deg 90) (1, 0) |>.shift (5, 0)]
+  elems :=
+    [scope [polygon [at(0, 0), at(2, 0), at(2, 1)]] |>.rotate (deg 90) (1, 0) |>.shift (5, 0)]
 
 /-- A segment in a scope turned by a twelfth of a turn, which the rationals do not hold, placed
 at `(2, 3)`: its ends are left to the renderer. -/
@@ -197,7 +259,8 @@ def extras : List (String × Picture Rat) :=
       row 0 (tipKinds.take 7 |>.map tip) ++ row 1 ((tipKinds.drop 7).take 7 |>.map tip) ++
       row 2 ((tipKinds.drop 14).take 7 |>.map tip) ++ row 3 ((tipKinds.drop 21).map tip) ++
       [ segment at(0, 4) at(3 / 2, 4) |>.tips { head := [st, st], tail := [{ kind := .bar }] },
-        draw (Path.start at(2, 4) |>.arcBy at(2, 5) (1 / 6)) |>.tips { head := [{ kind := .latex }] },
+        draw (Path.start at(2, 4) |>.arcBy at(2, 5) (1 / 6))
+          |>.tips { head := [{ kind := .latex }] },
         segment at(4, 4) at(11 / 2, 4) |>.double 2 |>.tips { head := [{ kind := .implies }] },
         segment at(6, 4) at(15 / 2, 4) |>.thick |>.tips { head := [{ kind := .stealth }] },
         segment at(8, 4) at(19 / 2, 4) |>.tips { head := [{ kind := .triangle, hollow := true }] },
@@ -219,7 +282,8 @@ def extras : List (String × Picture Rat) :=
       row 0 ([Paint.hatch, .crosshatch, .pattern (.dots), .pattern (.stars), .pattern (.bricks),
         .pattern (.checkerboard)].map pat) ++
       row (3 / 2) ([Paint.shade (.axis [(0, .accent 0), (1, .accent 1)]),
-        .shade (.axis [(0, .page), (1, .ink)] (1 / 4)), .shade (.radial [(0, .page), (1, .accent 2)]),
+        .shade (.axis [(0, .page), (1, .ink)] (1 / 4)),
+        .shade (.radial [(0, .page), (1, .accent 2)]),
         .shade (.ball (.accent 0)), .flat (.accent 1), .flat (.accent 2) true].map pat) ++
       row (13 / 4) ([NodeShape.rect, .rounded 3, .circle, .ellipse, .diamond 1, .plain].map shp) ++
       [ fill ((Path.disk at(1, 5) 1) ∪ (Path.rect at(1, 4) at(3, 5))) |>.named "u",
@@ -243,7 +307,8 @@ def agreementChecks : Array (String × Bool) :=
     ("agreement: the same for another measure and the dark theme",
       samples.all fun (_, p) => agrees p stub (p.drawWith stub { theme := .dark })),
     ("agreement: place is the unit times the world point, plus the offset on the page",
-      same ((⟨10⟩ : Layout).place ({ world := ((3 : Rat), (-2 : Rat)), page := (1 / 2, 4) } : Pos Rat))
+      same ((⟨10⟩ : Layout).place
+        ({ world := ((3 : Rat), (-2 : Rat)), page := (1 / 2, 4) } : Pos Rat))
         ⟨30.5, -16⟩),
     ("agreement: the SVG file of the triangle has the places of its corners",
       let d := triangle.drawing light
@@ -479,7 +544,8 @@ def styleChecks : Array (String × Bool) :=
         ((two[1]?.bind fun pc => pc.outline.bounds).map fun b =>
           close b.x1 (40 - (Tips.shape { kind := .stealth } 0.8).length)).getD false),
     ("tips: on a curve a tip is on the chord of its length, and on the tangent when it is quick",
-      let arc : Curve.Sub := (Curve.subs ⟨#[.move ⟨10, 0⟩] ++ Curve.arcBy ⟨0, 0⟩ ⟨10, 0⟩ (1 / 4)⟩)[0]?.getD
+      let arc : Curve.Sub :=
+        (Curve.subs ⟨#[.move ⟨10, 0⟩] ++ Curve.arcBy ⟨0, 0⟩ ⟨10, 0⟩ (1 / 4)⟩)[0]?.getD
         default
       let tipOf := fun (fit : TipFit) =>
         ((Tips.place [{ kind := .triangle, fit }] 0.8 arc).1[0]?.map fun pc => vertices pc.outline)
@@ -614,7 +680,8 @@ def nodeChecks : Array (String × Bool) :=
       | _, _, _ => false),
     ("labels: a label of a path is on its left, and on its right when mirrored",
       let pic : Picture Rat := { unit := some 10, elems :=
-        [segment at(0, 0) at(10, 0) |>.label "ab", segment at(0, 0) at(10, 0) |>.label "ab" .right] }
+        [segment at(0, 0) at(10, 0) |>.label "ab",
+         segment at(0, 0) at(10, 0) |>.label "ab" .right] }
       let d := pic.drawWith stub
       match (d.items.find? (·.id == "#0.#l0")).bind (·.outline.bounds),
         (d.items.find? (·.id == "#1.#l0")).bind (·.outline.bounds) with
@@ -638,7 +705,8 @@ def nodeChecks : Array (String × Bool) :=
         -- the first row of the image is at the top: its run of two red pixels
         (match (rasterShapes ⟨0, 0⟩ ⟨30, 20⟩ im)[0]? with
           | some (Canvas.Shape.path p ..) => (p.bounds.map fun b =>
-              close b.x0 0 && close b.y1 20 && b.y0 < 10.01 && b.x1 > 19.99 && b.x1 < 20.5).getD false
+              close b.x0 0 && close b.y1 20 && b.y0 < 10.01
+                && b.x1 > 19.99 && b.x1 < 20.5).getD false
           | _ => false) &&
         (triangle.inexact.isEmpty) &&
         (({ unit := some 10, elems := [raster at(0, 0) at(3, 2) im] } : Picture Rat).inexact.map
@@ -656,7 +724,8 @@ def nodeChecks : Array (String × Bool) :=
         | none => false) &&
       turned.pathLength stub "nobody" == none),
     ("trim: half of a path is drawn",
-      let pic : Picture Rat := { unit := some 10, elems := [segment at(0, 0) at(10, 0) |>.trim 0 (1 / 2)] }
+      let pic : Picture Rat :=
+        { unit := some 10, elems := [segment at(0, 0) at(10, 0) |>.trim 0 (1 / 2)] }
       let d := pic.drawWith stub
       written d [⟨50, 0⟩] && !written d [⟨100, 0⟩]) ]
 
@@ -674,7 +743,8 @@ def rangeChecks : Array (String × Bool) :=
     ("range: a sloped label is set along its path",
       let pic := fun (sloped : Bool) => ({ unit := some 10, elems :=
         [segment at(0, 0) at(4, 3) |>.label "ab" .left (1 / 2) sloped] } : Picture Rat)
-      (pic true).problems.isEmpty && ((pic true).drawWith stub).toSvg != ((pic false).drawWith stub).toSvg),
+      (pic true).problems.isEmpty &&
+        ((pic true).drawWith stub).toSvg != ((pic false).drawWith stub).toSvg),
     ("range: a pattern of a small picture, and a small picture as a mark on a path",
       let pics : List (String × PicDef) :=
         [("tick", { body := [segment at(0, 0) at(2, 2)], period := (5, 5) })]

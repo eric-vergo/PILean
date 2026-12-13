@@ -28,8 +28,8 @@ Lengths on the page are points, with `y` up. The canvas has pixels with `y` down
 * A picture with a `unit` has that many points to a world unit.
 * A picture with a `view` and no unit shows the view at its `width`.
 * Another picture is fitted to its `width`: the unit is the one at which the drawing, with its
-  labels and its line widths, is as wide as `width` (`Impl.fitUnit`). Lengths in points do not change
-  with the unit.
+  labels and its line widths, is as wide as `width` (`Impl.fitUnit`). Lengths in points do not
+  change with the unit.
 * `scaleLengths` draws the picture at its unit (the unit of the theme when it gives none) and
   then scales the whole drawing to `width`.
 
@@ -206,7 +206,8 @@ def textAt (cx : Cx) (st : StyleDelta) (s : String) (c : Point) : Array Shape :=
 /-- The pieces of tips and of decorations as shapes, in the ink `ink`. -/
 def pieces (cx : Cx) (ps : Array Tips.Piece) (ink : Rgba) : Array Shape :=
   ps.map fun pc =>
-    let fillInk := (pc.fillInk.map fun i => fade (cx.th.rgba i) (ink.a.toNat.toFloat / 255)).getD ink
+    let fillInk := (pc.fillInk.map fun i => fade (cx.th.rgba i)
+      (ink.a.toNat.toFloat / 255)).getD ink
     let lineInk := (pc.ink.map fun i => fade (cx.th.rgba i) (ink.a.toNat.toFloat / 255)).getD ink
     let join := if pc.round then "round" else "miter"
     Shape.path pc.outline (if pc.fill then some (.solid fillInk) else none)
@@ -493,7 +494,8 @@ def Impl.rasterShapes (lo hi : Point) (im : Pixels) : Array Shape := Id.run do
         let over := if c.a == 255 then 0.2 else 0
         let last := j + 1 == h
         out := out.push (Shape.path
-          (Outline.rect (x0 + cw * i.toFloat) (y1 - ch * (j + 1).toFloat - (if last then 0 else over))
+          (Outline.rect (x0 + cw * i.toFloat)
+            (y1 - ch * (j + 1).toFloat - (if last then 0 else over))
             (cw * (e - i).toFloat + (if e == w then 0 else over))
             (ch + (if last then 0 else over)))
           (some (.solid c)))

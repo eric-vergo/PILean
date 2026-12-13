@@ -42,8 +42,8 @@ about such a point.
 * `Approx`: a number of the field of a picture as a floating-point number.
 * `Layout`, `Layout.place`, `Placed`, `Picture.placed`.
 * `NodeGeom`, `NodeGeom.anchor`, `NodeGeom.border`, `NodeGeom.outline`: a node on the page.
-* `OnPage`, `OnPage.coord`, `OnPage.loc`, `OnPage.frame`: the evaluation of the locations that are left to
-  the renderer.
+* `OnPage`, `OnPage.coord`, `OnPage.loc`, `OnPage.frame`: the evaluation of the locations that
+  are left to the renderer.
 * `Impl.segCmds`, `OnPage.outline`: the outline on the page of a resolved path.
 
 ## Main results

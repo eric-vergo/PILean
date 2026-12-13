@@ -59,7 +59,8 @@ def smooth (ps : Array Point) : Array OutlineCmd := Id.run do
     let p1 := at_ i
     let p2 := at_ (i + 1)
     let p3 := at_ (i + 2)
-    out := out.push (.cubic (p1 + ((1 / 6 : Float) * (p2 - p0))) (p2 - ((1 / 6 : Float) * (p3 - p1)))
+    out := out.push (.cubic (p1 + ((1 / 6 : Float) * (p2 - p0)))
+      (p2 - ((1 / 6 : Float) * (p3 - p1)))
       p2)
   return out
 
@@ -111,7 +112,8 @@ def decorate (d : Decoration) (s : Curve.Sub) (w : Float)
     return through (periods fun l =>
       #[.cubic (at_ (l + p / 12) (k * a)) (at_ (l + p / 6) a) (at_ (l + p / 4) a),
         .cubic (at_ (l + p / 3) a) (at_ (l + 5 * p / 12) (k * a)) (at_ (l + p / 2) 0),
-        .cubic (at_ (l + 7 * p / 12) (-k * a)) (at_ (l + 2 * p / 3) (-a)) (at_ (l + 3 * p / 4) (-a)),
+        .cubic (at_ (l + 7 * p / 12) (-k * a)) (at_ (l + 2 * p / 3) (-a))
+          (at_ (l + 3 * p / 4) (-a)),
         .cubic (at_ (l + 5 * p / 6) (-a)) (at_ (l + 11 * p / 12) (-k * a)) (at_ (l + p) 0)])
   | .coil =>
     -- a helix seen from the side: twelve points of each turn, joined by a smooth curve
