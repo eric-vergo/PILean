@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
 import PILeanTest.VideoData
+import PILeanTest.H264Data
 
 /-!
 # Bounded work on hostile input
@@ -266,6 +267,7 @@ def runLimited (exe : String) (args : Array String) (cpuS wallMs : Nat)
   let mac := System.Platform.isOSX
   let flag := if mac then "-l" else "-v"
   let script := s!"ulimit -t {cpuS}; o=$1; e=$2; t=$3; shift 3; export o e; " ++
+    "LEAN_ABORT_ON_PANIC=1; export LEAN_ABORT_ON_PANIC; " ++
     s!"exec /usr/bin/time {flag} /bin/sh -c 'exec \"$@\" > \"$o\" 2> \"$e\"' sh \"$@\" " ++
     "2> \"$t\""
   let shArgs := #["-c", script, "sh", outF.toString, errF.toString, timeF.toString,
@@ -364,6 +366,22 @@ def cases : Array Case :=
       kind := "mov", bytes := pure (movStill 513),
       expect := "error PILean.Anim.AnimError.tooLarge \"decoded frames\"",
       maxRss := baseRss + (16 <<< 20) },
+    { name := "mp4: a coded 8192 x 8192 picture cropped to 16 x 16 is refused before decoding",
+      kind := "mp4", bytes := pure (H264Data.cropBomb 512 512 8),
+      expect := "error PILean.Anim.AnimError.unsupported", maxRss := baseRss + (64 <<< 20),
+      maxUserMs := 5000 },
+    { name := "mp4: 65535 frames of 4096 x 4096 from skipped macroblocks exceed the work limit",
+      kind := "mp4", bytes := pure (H264Data.skipRun 256 256 65534),
+      expect := "error PILean.Anim.AnimError.tooLarge \"decoding work\"",
+      maxRss := baseRss + (64 <<< 20), maxUserMs := 10000 },
+    { name := "mp4: 21 frames of 1024 x 1024 are decoded one at a time", kind := "mp4",
+      bytes := pure (H264Data.skipRun 64 64 20), expect := "ok 1024x1024 frames 21",
+      maxRss := baseRss + 8 * (3 * 1024 * 1024) + (32 <<< 20), maxUserMs := 60000 },
+    { name := "mp4: every truncation and 2000 damaged copies are read without a panic",
+      kind := "mp4-fuzz",
+      bytes := pure (((H264Data.clip 40 30 4 (H264Data.flatFrame 40 30 3)).toMp4
+        { keyInterval := 2 }).toOption.getD .empty),
+      expect := "ok fuzz", maxRss := baseRss + (64 <<< 20), maxUserMs := 60000 },
     { name := "mov: a 4096 x 4096 frame from 549 KB of runs", kind := "mov",
       bytes := pure movRuns, expect := "ok 4096x4096 frames 1",
       maxRss := baseRss + 4096 * 4096 * (4 * 3 + 1) },

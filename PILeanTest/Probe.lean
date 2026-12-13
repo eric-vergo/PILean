@@ -7,8 +7,9 @@ import PILean
 /-!
 # `pilean-probe`
 
-`pilean-probe png|gif|apng|mov|zlib|pdf|source|dot FILE` decodes the file with the reader's default
-limits (zlib: an output cap of 256 MiB; `pdf`: the structural check of PDF files, `Pdf.check`;
+`pilean-probe png|gif|apng|mov|mp4|mp4-fuzz|zlib|pdf|source|dot FILE` decodes the file with the
+reader's default limits (zlib: an output cap of 256 MiB; `mp4-fuzz`: every truncation of the MP4 file and 2000
+copies with random bytes changed, each read; `pdf`: the structural check of PDF files, `Pdf.check`;
 `source`: the source record of any format, `Source.read?`; `dot`: the DOT reader, `Dot.parse`,
 then the layered layout of its graph and its SVG) and prints `ok` with the size of what
 was decoded and exits with status 0, or `error` with the reason and exits with status 1 (also
@@ -109,6 +110,28 @@ def main (args : List String) : IO UInt32 := do
     | "mov" => match Video.readMov bytes with
       | .ok s => s!"ok {s.width}x{s.height} frames {s.frames.size}"
       | .error e => s!"error {repr e}"
+    | "mp4" =>
+      match Video.readMp4Info bytes, Video.readMp4Frames bytes 0 (fun n _ _ _ => pure (n + 1)) with
+      | .ok i, .ok (n, _) => s!"ok {i.width}x{i.height} frames {n}"
+      | .error e, _ | _, .error e => s!"error {repr e}"
+    | "mp4-fuzz" =>
+      -- Every truncation of the file, then 2000 copies with one to four random bytes changed:
+      -- each is read (a panic aborts the probe when it runs with LEAN_ABORT_ON_PANIC=1).
+      Id.run do
+        let mut decoded := 0
+        for k in [0:bytes.size] do
+          if (Video.readMp4Ycc (bytes.extract 0 k)).toOption.isSome then decoded := decoded + 1
+        let mut seed : UInt32 := 2024
+        for _ in [0:2000] do
+          let mut m := bytes
+          seed := seed * 1664525 + 1013904223
+          for _ in [0:1 + (seed >>> 16).toNat % 4] do
+            seed := seed * 1664525 + 1013904223
+            let pos := (seed >>> 8).toNat % max 1 bytes.size
+            seed := seed * 1664525 + 1013904223
+            m := m.set! pos (seed >>> 16).toUInt8
+          if (Video.readMp4Ycc m).toOption.isSome then decoded := decoded + 1
+        return s!"ok fuzz {bytes.size + 2000} read, {decoded} decoded"
     | "pdf" => match Pdf.check bytes with
       | .ok s => s!"ok pages {s.pages} objects {s.objects} operators {s.operators} decoded \
         {s.decoded}"

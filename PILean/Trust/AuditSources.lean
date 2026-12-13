@@ -148,8 +148,15 @@ import PILean.Version
 import PILean.Video
 import PILean.Video.Animation
 import PILean.Video.Bytes
+import PILean.Video.H264.Bits
+import PILean.Video.H264.Color
+import PILean.Video.H264.Encode
+import PILean.Video.H264.Read
+import PILean.Video.H264.Tables
 import PILean.Video.Mov
 import PILean.Video.MovRead
+import PILean.Video.Mp4
+import PILean.Video.Mp4Read
 import PILean.Video.QtRle
 import PILean.Video.QtRleRead
 
@@ -332,8 +339,15 @@ def auditSources : Array (String × String) := #[
   ("PILean/Video.lean", include_str "../../PILean/Video.lean"),
   ("PILean/Video/Animation.lean", include_str "../../PILean/Video/Animation.lean"),
   ("PILean/Video/Bytes.lean", include_str "../../PILean/Video/Bytes.lean"),
+  ("PILean/Video/H264/Bits.lean", include_str "../../PILean/Video/H264/Bits.lean"),
+  ("PILean/Video/H264/Color.lean", include_str "../../PILean/Video/H264/Color.lean"),
+  ("PILean/Video/H264/Encode.lean", include_str "../../PILean/Video/H264/Encode.lean"),
+  ("PILean/Video/H264/Read.lean", include_str "../../PILean/Video/H264/Read.lean"),
+  ("PILean/Video/H264/Tables.lean", include_str "../../PILean/Video/H264/Tables.lean"),
   ("PILean/Video/Mov.lean", include_str "../../PILean/Video/Mov.lean"),
   ("PILean/Video/MovRead.lean", include_str "../../PILean/Video/MovRead.lean"),
+  ("PILean/Video/Mp4.lean", include_str "../../PILean/Video/Mp4.lean"),
+  ("PILean/Video/Mp4Read.lean", include_str "../../PILean/Video/Mp4Read.lean"),
   ("PILean/Video/QtRle.lean", include_str "../../PILean/Video/QtRle.lean"),
   ("PILean/Video/QtRleRead.lean", include_str "../../PILean/Video/QtRleRead.lean"),
   ("PILeanTest/Audit.lean", include_str "../../PILeanTest/Audit.lean"),

@@ -68,6 +68,10 @@ structure Limits where
   /-- The largest accepted size, in bytes, of all composed frames together (4 bytes per pixel
   and frame) and of any decompressed data. -/
   maxBytes : Nat := 1 <<< 28
+  /-- The largest accepted decoding work of a reader whose work can exceed its output: for the
+  H.264 reader, the coded samples of the three planes of all pictures together. The other readers
+  do not use it. -/
+  maxWork : Nat := 1 <<< 36
 deriving Repr, Inhabited
 
 /-! ### Rational delays -/

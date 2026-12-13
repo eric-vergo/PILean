@@ -24,6 +24,9 @@ frame (`Video.Codec.png`), or the pixels with no compression (`Video.Codec.raw`)
   `PILean.Video.Animation`).
 * `Video.timeScale`: the number of ticks in a second that makes each delay a whole number of
   ticks.
+* `Video.sampleTable`, `Video.movieHeader`, `Video.trackHeader`, `Video.mediaHeader`,
+  `Video.checkedTicks`, `Video.assemble`: the parts of a file that the MP4 writer
+  (`PILean.Video.Mp4`) shares.
 
 ## The file
 
@@ -219,7 +222,7 @@ structure Writer where
   delays : Array (Nat × Nat) := #[]
 
 /-- True if every pixel of the RGBA samples is opaque. -/
-private def isOpaque (d : ByteArray) : Bool := Id.run do
+def opaqueSamples (d : ByteArray) : Bool := Id.run do
   for i in [0:d.size / 4] do
     if Png.byteAt d (4 * i + 3) != 255 then return false
   return true
@@ -281,7 +284,7 @@ def Writer.push (w : Writer) (im : Image) (delay : Nat × Nat) : Except AnimErro
     | throw (.invalidInput "a frame's sample count does not match its size and mode")
   if delay.2 == 0 then throw (.invalidInput "a delay has denominator 0")
   if delay.1 == 0 then throw (.invalidInput "a frame has a delay of 0")
-  if !alpha && !isOpaque cur then
+  if !alpha && !opaqueSamples cur then
     throw (.invalidInput "a frame has a pixel that is not opaque, and the video has no alpha")
   let (sample, key) ← match codec with
     | .png =>
@@ -306,39 +309,59 @@ def Writer.push (w : Writer) (im : Image) (delay : Nat × Nat) : Except AnimErro
            keys := keys.push key
            delays := delays.push delay }
 
-/-- The sample table `stbl` for durations in ticks, with the first sample at the offset `first`
-of the file. -/
-def Writer.sampleTable (w : Writer) (ticks : Array Nat) (wideOff : Bool) (first : Nat) :
-    ByteArray := Id.run do
-  let mut offsets : Array Nat := Array.emptyWithCapacity w.sizes.size
+/-- The sample table `stbl` of a track whose sample description is `entry`, for samples of
+`sizes` bytes with the key-frame marks `keys` and durations in ticks, with the first sample at the
+offset `first` of the file and the others after it. `stss` is left out when every sample is a key
+frame; each chunk is one sample; the offsets have 64 bits (`co64`) when `wideOff`. -/
+def sampleTable (entry : ByteArray) (sizes : Array Nat) (keys : Array Bool) (ticks : Array Nat)
+    (wideOff : Bool) (first : Nat) : ByteArray := Id.run do
+  let mut offsets : Array Nat := Array.emptyWithCapacity sizes.size
   let mut pos := first
-  for s in w.sizes do
+  for s in sizes do
     offsets := offsets.push pos
     pos := pos + s
   let mut keyNumbers : Array Nat := #[]
-  for h : i in [0:w.keys.size] do
-    if w.keys[i] then keyNumbers := keyNumbers.push (i + 1)
+  for h : i in [0:keys.size] do
+    if keys[i] then keyNumbers := keyNumbers.push (i + 1)
   let runs := durationRuns ticks
-  let stss := if w.keys.all (·) then ByteArray.empty else fullAtom "stss" 0 (table keyNumbers)
+  let stss := if keys.all (·) then ByteArray.empty else fullAtom "stss" 0 (table keyNumbers)
   return atom "stbl" (
-    fullAtom "stsd" 0 (be32 1 ++ sampleEntry w.codec w.alpha w.width w.height) ++
+    fullAtom "stsd" 0 (be32 1 ++ entry) ++
     fullAtom "stts" 0 (be32 (runs.size / 2) ++ (table runs).extract 4 (4 + 4 * runs.size)) ++
     stss ++
     fullAtom "stsc" 0 (be32 1 ++ be32 1 ++ be32 1 ++ be32 1) ++
-    fullAtom "stsz" 0 (be32 0 ++ table w.sizes) ++
+    fullAtom "stsz" 0 (be32 0 ++ table sizes) ++
     (if wideOff then fullAtom "co64" 0 (table offsets true) else fullAtom "stco" 0 (table offsets)))
+
+/-- The movie header `mvhd` for the time scale `scale` and a duration of `total` ticks; the next
+track number is 2. -/
+def movieHeader (scale total : Nat) : ByteArray :=
+  fullAtom "mvhd" 0 (be32 0 ++ be32 0 ++ be32 scale ++ be32 total ++ be32 0x10000 ++
+    be16 0x100 ++ Png.filledBytes 10 ++ unitMatrix ++ Png.filledBytes 24 ++ be32 2)
+
+/-- The header `tkhd` of track 1 with the flags `flags`, a duration of `total` ticks, and a size
+of `width × height`. -/
+def trackHeader (flags total width height : Nat) : ByteArray :=
+  fullAtom "tkhd" flags (be32 0 ++ be32 0 ++ be32 1 ++ be32 0 ++ be32 total ++
+    Png.filledBytes 8 ++ be16 0 ++ be16 0 ++ be16 0 ++ be16 0 ++ unitMatrix ++
+    be32 (width <<< 16) ++ be32 (height <<< 16))
+
+/-- The media header `mdhd` for the time scale `scale`, a duration of `total` ticks and the
+language code `language`. -/
+def mediaHeader (scale total language : Nat) : ByteArray :=
+  fullAtom "mdhd" 0 (be32 0 ++ be32 0 ++ be32 scale ++ be32 total ++ be16 language ++ be16 0)
+
+/-- The sample table `stbl` of the writer's samples for durations in ticks, with the first
+sample at the offset `first` of the file. -/
+def Writer.sampleTable (w : Writer) (ticks : Array Nat) (wideOff : Bool) (first : Nat) :
+    ByteArray :=
+  Video.sampleTable (sampleEntry w.codec w.alpha w.width w.height) w.sizes w.keys ticks wideOff
+    first
 
 /-- The movie atom `moov` for the time scale `scale` and durations in ticks. -/
 def Writer.movie (w : Writer) (scale : Nat) (ticks : Array Nat) (wideOff : Bool) (first : Nat) :
     ByteArray :=
   let total := ticks.foldl (· + ·) 0
-  let mvhd := fullAtom "mvhd" 0 (be32 0 ++ be32 0 ++ be32 scale ++ be32 total ++ be32 0x10000 ++
-    be16 0x100 ++ Png.filledBytes 10 ++ unitMatrix ++ Png.filledBytes 24 ++ be32 2)
-  let tkhd := fullAtom "tkhd" 0xF (be32 0 ++ be32 0 ++ be32 1 ++ be32 0 ++ be32 total ++
-    Png.filledBytes 8 ++ be16 0 ++ be16 0 ++ be16 0 ++ be16 0 ++ unitMatrix ++
-    be32 (w.width <<< 16) ++ be32 (w.height <<< 16))
-  let mdhd := fullAtom "mdhd" 0 (be32 0 ++ be32 0 ++ be32 scale ++ be32 total ++ be16 0x7FFF ++
-    be16 0)
   let handler := fun (kind sub name : String) =>
     fullAtom "hdlr" 0 (kind.toUTF8 ++ sub.toUTF8 ++ Png.filledBytes 12 ++
       counted name (name.utf8ByteSize + 1))
@@ -346,32 +369,49 @@ def Writer.movie (w : Writer) (scale : Nat) (ticks : Array Nat) (wideOff : Bool)
   let dinf := atom "dinf" (fullAtom "dref" 0 (be32 1 ++ fullAtom "url " 1 ByteArray.empty))
   let minf := atom "minf" (vmhd ++ handler "dhlr" "url " "DataHandler" ++ dinf ++
     w.sampleTable ticks wideOff first)
-  let mdia := atom "mdia" (mdhd ++ handler "mhlr" "vide" "VideoHandler" ++ minf)
-  atom "moov" (mvhd ++ atom "trak" (tkhd ++ mdia))
+  let mdia := atom "mdia" (mediaHeader scale total 0x7FFF ++
+    handler "mhlr" "vide" "VideoHandler" ++ minf)
+  atom "moov" (movieHeader scale total ++
+    atom "trak" (trackHeader 0xF total w.width w.height ++ mdia))
 
 /-- The file type atom `ftyp`: the brand `qt  `. -/
 private def fileType : ByteArray := atom "ftyp" ("qt  ".toUTF8 ++ be32 0x200 ++ "qt  ".toUTF8)
+
+/-- The time scale of delays and each delay in its ticks. The result is
+`AnimError.invalidInput` if there is no delay, or if the delays need a time scale or a duration
+of 2 ^ 31 ticks or more. -/
+def checkedTicks (delays : Array (Nat × Nat)) : Except AnimError (Nat × Array Nat) := do
+  if delays.isEmpty then throw (.invalidInput "no frames")
+  let scale := timeScale delays
+  let ticks := ticksOf delays scale
+  if scale ≥ 2 ^ 31 || ticks.foldl (· + ·) 0 ≥ 2 ^ 31 then
+    throw (.invalidInput "the delays need a time scale or a duration of 2^31 ticks or more")
+  return (scale, ticks)
+
+/-- A file of the atom `head` (the file type), the movie atom that `movie wide first` gives (with
+64-bit offsets when `wide`, the first sample at `first`), and `mdat` with the samples, which
+have `bytes` bytes together. The offsets have 64 bits when `wideOpt` or when the file needs them.
+The file is put together in one array of exactly its size, and each sample is copied into it one
+time. -/
+def assemble (head : ByteArray) (movie : Bool → Nat → ByteArray) (samples : Array ByteArray)
+    (bytes : Nat) (wideOpt : Bool) : ByteArray := Id.run do
+  let wide := wideOpt || needsWideOffsets (head.size + (movie false 0).size + 8 + bytes)
+  let mdat := if wide then be32 1 ++ "mdat".toUTF8 ++ be64 (bytes + 16)
+    else be32 (bytes + 8) ++ "mdat".toUTF8
+  let first := head.size + (movie wide 0).size + mdat.size
+  let mut out := ByteArray.emptyWithCapacity (first + bytes)
+  out := ((out ++ head) ++ movie wide first) ++ mdat
+  for sample in samples do
+    out := out ++ sample
+  return out
 
 /-- The QuickTime file of the frames that the writer has. The result is
 `AnimError.invalidInput` if there is no frame, or if the delays need a time scale or a duration
 of 2 ^ 31 ticks or more. The file is put together in one array of exactly its size, and each
 sample is copied into it one time. -/
 def Writer.finish (w : Writer) : Except AnimError ByteArray := do
-  if w.sizes.isEmpty then throw (.invalidInput "no frames")
-  let scale := timeScale w.delays
-  let ticks := ticksOf w.delays scale
-  if scale ≥ 2 ^ 31 || ticks.foldl (· + ·) 0 ≥ 2 ^ 31 then
-    throw (.invalidInput "the delays need a time scale or a duration of 2^31 ticks or more")
-  let wide := w.opts.wideOffsets ||
-    needsWideOffsets (fileType.size + (w.movie scale ticks false 0).size + 8 + w.bytes)
-  let head := if wide then be32 1 ++ "mdat".toUTF8 ++ be64 (w.bytes + 16)
-    else be32 (w.bytes + 8) ++ "mdat".toUTF8
-  let first := fileType.size + (w.movie scale ticks wide 0).size + head.size
-  let mut out := ByteArray.emptyWithCapacity (first + w.bytes)
-  out := ((out ++ fileType) ++ w.movie scale ticks wide first) ++ head
-  for sample in w.samples do
-    out := out ++ sample
-  return out
+  let (scale, ticks) ← checkedTicks w.delays
+  return assemble fileType (w.movie scale ticks) w.samples w.bytes w.opts.wideOffsets
 
 end Video
 
