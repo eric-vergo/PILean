@@ -12,6 +12,7 @@ open Verso.Genre Manual
 open PILeanManual
 
 set_option maxRecDepth 65536
+set_option maxHeartbeats 1600000
 
 #doc (Manual) "PILean.Anim.Smil" =>
 %%%

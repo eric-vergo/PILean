@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Graph.Model
 import PILean.Style
-import PILean.Path
+import PILean.Outline
 
 /-!
 # Graph layouts: the result and what the layouts share
@@ -190,9 +190,9 @@ structure RoutedEdge where
   all the same). -/
   reversed : Bool
   /-- The curve, from the source to the target. -/
-  path : Path
+  path : Outline
   /-- The arrowhead (a closed path to fill), when the edge has one. -/
-  head : Option Path
+  head : Option Outline
   /-- The label, when the edge has one. -/
   label : Option EdgeLabel
   /-- The route's points from the source's outline to the target's (dummy points of long edges
@@ -211,9 +211,9 @@ structure PortMark where
   /-- The stem. It goes from the port to the last point where an edge leaves it. Or it goes from the
   first point where an edge joins it to the arrowhead. It is `none` when one edge uses the port. The
   path of that edge then reaches the port. -/
-  stem : Option Path := none
+  stem : Option Outline := none
   /-- The arrowhead (a closed path to fill), at an entry port that a directed edge reaches. -/
-  head : Option Path := none
+  head : Option Outline := none
   /-- The trunk that the edges of the port share, as a segment from the port to an edge corner. This
   is the corner of the edge that leaves the port last or joins it first. The trunk is the stem with
   the roundings of those corners. No two edges share a segment elsewhere. -/
@@ -276,12 +276,12 @@ def arrowHalfWidth : Float := 2.8
 /-- The arrowhead (a triangle) with its tip at `tip`, pointing along the unit vector `dir`,
 `length` long and twice `half` wide. -/
 def arrowPath (tip dir : Point) (length : Float := arrowLength)
-    (half : Float := arrowHalfWidth) : Path :=
+    (half : Float := arrowHalfWidth) : Outline :=
   let base : Point := ⟨tip.x - length * dir.x, tip.y - length * dir.y⟩
   let n : Point := ⟨-dir.y, dir.x⟩
   let l : Point := ⟨base.x + half * n.x, base.y + half * n.y⟩
   let r : Point := ⟨base.x - half * n.x, base.y - half * n.y⟩
-  (((Path.empty.moveTo tip).lineTo l).lineTo r).close
+  (((Outline.empty.moveTo tip).lineTo l).lineTo r).close
 
 /-- The unit vector along `v` (the zero vector for a zero or non-finite one). -/
 def unit (v : Point) : Point :=
@@ -294,11 +294,11 @@ abbrev Piece := Point × Point × Point × Point
 /-- The path of the pieces in order (they are joined end to start). A piece whose control points lie
 on the segment between its ends is written as a line. A piece that is a parabola (a quadratic curve
 written as a cubic) is written as a quadratic curve. It is the same curve in fewer numbers. -/
-def piecesPath (ps : Array Piece) : Path :=
+def piecesPath (ps : Array Piece) : Outline :=
   match ps[0]? with
   | none => {}
   | some (p0, _, _, _) =>
-    ps.foldl (init := Path.empty.moveTo p0) fun path (a, c1, c2, d) =>
+    ps.foldl (init := Outline.empty.moveTo p0) fun path (a, c1, c2, d) =>
       let v := d - a
       let l2 := v.x * v.x + v.y * v.y
       -- on the segment: no distance from its line, and between its ends
@@ -352,10 +352,10 @@ def splinePieces (ps : Array Point) : Array Piece := Id.run do
   return out
 
 /-- A polyline with its corners rounded by radius `r` (less where a side is short). -/
-def roundedPolyline (pts : Array Point) (r : Float) : Path := Id.run do
+def roundedPolyline (pts : Array Point) (r : Float) : Outline := Id.run do
   let n := pts.size
   if n == 0 then return {}
-  let mut path : Path := Path.empty.moveTo (pts.getD 0 ⟨0, 0⟩)
+  let mut path : Outline := Outline.empty.moveTo (pts.getD 0 ⟨0, 0⟩)
   for i in [1:n] do
     let v := pts.getD i ⟨0, 0⟩
     if i + 1 < n then
@@ -374,14 +374,14 @@ def roundedPolyline (pts : Array Point) (r : Float) : Path := Id.run do
 
 /-- A self-loop on the high side of the first coordinate of `box`: the curve (ending where the
 arrowhead starts when `directed`) and the arrowhead. -/
-def loopGeometry (box : Box) (directed : Bool) : Path × Option Path :=
+def loopGeometry (box : Box) (directed : Bool) : Outline × Option Outline :=
   let cy := (box.y0 + box.y1) / 2
   let q := min (box.height / 4) 8
   let l := 16
   let x1 := box.x1
   let tip : Point := ⟨x1, cy + q⟩
   let finish : Point := if directed then ⟨x1 + arrowLength - 1, cy + q⟩ else tip
-  let path := (Path.empty.moveTo ⟨x1, cy - q⟩).cubicTo ⟨x1 + 1.5 * l, cy - 2.2 * q⟩
+  let path := (Outline.empty.moveTo ⟨x1, cy - q⟩).cubicTo ⟨x1 + 1.5 * l, cy - 2.2 * q⟩
     ⟨x1 + 1.5 * l, cy + 2.2 * q⟩ finish
   (path, if directed then some (arrowPath tip ⟨-1, 0⟩) else none)
 

@@ -1121,11 +1121,11 @@ def seamAt (t : Float) : Float :=
   | none => 1
 
 /-- `a` and `b` interpolated with `f`, when their commands agree. -/
-def lerpPath (a b : Path) (f : Float) : Option Path :=
+def lerpPath (a b : Outline) (f : Float) : Option Outline :=
   if a.cmds.size != b.cmds.size then none
   else
-    (a.cmds.zip b.cmds |>.mapM fun (pr : PathCmd × PathCmd) => match pr with
-      | (.move x, .move y) => some (PathCmd.move (x.lerp y f))
+    (a.cmds.zip b.cmds |>.mapM fun (pr : OutlineCmd × OutlineCmd) => match pr with
+      | (.move x, .move y) => some (OutlineCmd.move (x.lerp y f))
       | (.line x, .line y) => some (.line (x.lerp y f))
       | (.quad c x, .quad d y) => some (.quad (c.lerp d f) (x.lerp y f))
       | (.cubic c₁ c₂ x, .cubic d₁ d₂ y) =>

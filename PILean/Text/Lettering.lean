@@ -54,7 +54,7 @@ namespace PILean.Lettering
 its advance. -/
 structure Glyph where
   /-- The center lines. -/
-  strokes : Path
+  strokes : Outline
   /-- The advance in em units. -/
   advance : Float
   deriving Inhabited
@@ -100,7 +100,7 @@ def spec? (c : Char) : Option Spec :=
 
 /-- The glyph box drawn for a character the typeface lacks: a rectangle of advance `600`. -/
 def missingGlyph : Glyph :=
-  { strokes := ((Path.rect 60 39 480 622)), advance := missingAdvance }
+  { strokes := ((Outline.rect 60 39 480 622)), advance := missingAdvance }
 
 /-- The glyph of a character: its design, or the missing-glyph box. -/
 def glyph (c : Char) : Glyph :=
@@ -158,12 +158,12 @@ def measure (s : String) (size : Float) (tracking : Float := 0) : Float :=
 `(0, 0)`. `tracking` is extra space in pixels between neighboring characters. It is the empty path
 for an empty string or an unusable size. -/
 def shape (s : String) (size : Float) (weight : Float := 1) (tracking : Float := 0) :
-    Path × Float :=
+    Outline × Float :=
   if !validSize size then ({}, 0)
   else
     let k := size / 1000
     let track := if tracking.isFinite then tracking else 0
-    let (path, _) := s.foldl (init := (({} : Path), (0 : Float))) fun (acc, pen) c =>
+    let (path, _) := s.foldl (init := (({} : Outline), (0 : Float))) fun (acc, pen) c =>
       let g := glyph c
       let m : Affine := ⟨k, 0, 0, -k, pen, 0⟩
       (acc.append (g.strokes.transform m), pen + g.advance * k + track)

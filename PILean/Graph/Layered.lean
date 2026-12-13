@@ -1238,12 +1238,12 @@ def routeOne (pl : Plan) (k i : Nat) (e : Graph.Edge) : RoutedEdge :=
     let (pieces, dir) : Array Piece × Point :=
       if !arrow then (curve, ⟨0, 1⟩)
       else if rev then shortenStart curve cut else shortenEnd curve cut
-    let path : Path := match pl.routing with
+    let path : Outline := match pl.routing with
       | .spline | .bundled => piecesPath (if rev then reversePieces pieces else pieces)
       | .orthogonal =>
         let vs := orthVertices (#[first] ++ centres ++ #[last]) (pl.runs.getD k #[])
         roundedPolyline (if rev then vs.reverse else vs) 8
-    let head : Option Path :=
+    let head : Option Outline :=
       if !arrow then none
       else
         let tip : Point := if rev then ⟨sx, sy⟩ else ⟨ex, ey⟩

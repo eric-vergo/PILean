@@ -216,7 +216,7 @@ def angleAt (k : Nat) : Float := 72 * k.toFloat
 def pathAt (k : Nat) : String := pathData (rect' (10 * k.toFloat) 0 20 20)
 where
   /-- A rectangle as a path. -/
-  rect' (x y w h : Float) : Path :=
+  rect' (x y w h : Float) : Outline :=
     { cmds := #[.move ⟨x, y⟩, .line ⟨x + w, y⟩, .line ⟨x + w, y + h⟩, .line ⟨x, y + h⟩, .close] }
 
 /-- The value the timeline gives at the time `t` for a quantity with the value `valueAt k` in key

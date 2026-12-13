@@ -86,14 +86,14 @@ def angleOf (v : Point) : Float := Float.atan2 v.y v.x
 /-- The page points of an arc of the circle with page center `c` and page radius `r`, from world
 angle `θ₀` to `θ₁`. The page angles are the world angles negated, because the `y` of the page
 points down. -/
-def screenArc (c : Point) (r θ₀ θ₁ : Float) : Path := Path.arc c r (-θ₀) (-θ₁)
+def screenArc (c : Point) (r θ₀ θ₁ : Float) : Outline := Outline.arc c r (-θ₀) (-θ₁)
 
 /-- A filled arrowhead with its tip at `tip`, which points along the unit page vector `u`. It is
 `len` pixels long and `2 hw` wide at its base. -/
 def arrowHead (tip u : Point) (len hw : Float) (c : Rgba) : Shape :=
   let n : Point := ⟨-u.y, u.x⟩
   let base := tip - len * u
-  .path ((((Path.empty.moveTo tip).lineTo (base + hw * n)).lineTo (base - hw * n)).close)
+  .path ((((Outline.empty.moveTo tip).lineTo (base + hw * n)).lineTo (base - hw * n)).close)
     (some (.solid c))
 
 /-- The unit vector of `v`, or `(1, 0)` for a zero vector. -/
@@ -129,14 +129,14 @@ def outlineOf (e : Env) (l : Look) : Option Line := if l.outline then some (e.st
 
 /-- The outline of a marker of radius `r` at `q`: a square, a diamond or a cross, or a circle if
 not. -/
-def markerPath (m : MarkerShape) (q : Point) (r : Float) : Path :=
+def markerPath (m : MarkerShape) (q : Point) (r : Float) : Outline :=
   match m with
-  | .square => Path.rect (q.x - r * 0.9) (q.y - r * 0.9) (1.8 * r) (1.8 * r)
-  | .diamond => (Path.polyline #[⟨q.x, q.y - 1.25 * r⟩, ⟨q.x + 1.25 * r, q.y⟩,
+  | .square => Outline.rect (q.x - r * 0.9) (q.y - r * 0.9) (1.8 * r) (1.8 * r)
+  | .diamond => (Outline.polyline #[⟨q.x, q.y - 1.25 * r⟩, ⟨q.x + 1.25 * r, q.y⟩,
       ⟨q.x, q.y + 1.25 * r⟩, ⟨q.x - 1.25 * r, q.y⟩]).close
   | .cross =>
     let k := r * 1.1
-    (((Path.empty.moveTo ⟨q.x - k, q.y - k⟩).lineTo ⟨q.x + k, q.y + k⟩).moveTo
+    (((Outline.empty.moveTo ⟨q.x - k, q.y - k⟩).lineTo ⟨q.x + k, q.y + k⟩).moveTo
       ⟨q.x - k, q.y + k⟩).lineTo ⟨q.x + k, q.y - k⟩
   | _ => Canvas.circle q r
 
@@ -163,7 +163,7 @@ def marker (e : Env) (l : Look) (q : Point) : Array Shape :=
   if l.halo then #[haloShape, body] else #[body]
 
 /-- A stroked page path. -/
-def strokePath (e : Env) (l : Look) (p : Path) : Shape := .path p none (some (e.stroke l))
+def strokePath (e : Env) (l : Look) (p : Outline) : Shape := .path p none (some (e.stroke l))
 
 /-- The page segment from `a` to `b` with an arrowhead at `b`: the stroke stops at the base of
 the head. -/
@@ -171,12 +171,12 @@ def arrowTo (e : Env) (l : Look) (a b : Point) : Array Shape :=
   let u := unitOf (b - a)
   let len := e.ps.arrowLength
   let shaft := max 0 ((b - a).norm - len * 0.8)
-  #[e.strokePath l (Path.polyline #[a, a + shaft * u]),
+  #[e.strokePath l (Outline.polyline #[a, a + shaft * u]),
     arrowHead b u len e.ps.arrowHalfWidth (e.ink l)]
 
 /-- An arc on the page with center `c` and radius `r` (pixels), from world angle `θ₀` to `θ₁`.
 With `head`, it has an arrowhead at `θ₁`. The arc then stops at the base of the head, and the
-head points along the direction of the arc there. An arc is at most one turn (`Path.arc`). Thus a
+head points along the direction of the arc there. An arc is at most one turn (`Outline.arc`). Thus a
 sweep of more than a full turn is drawn as the full turn that ends at `θ₁`. The head stays on the
 end of the arc. -/
 def arcShapes (e : Env) (l : Look) (c : Point) (r θ₀ θ₁ : Float) (head : Bool) : Array Shape :=
@@ -235,11 +235,11 @@ def regionArcs (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ : Point) (r�
     | .union => #[#[(c₁, r₁, φ + h₁, φ + 2 * pi - h₁), (c₂, r₂, φ + pi + h₂, φ + 3 * pi - h₂)]]
     | .difference => #[#[(c₁, r₁, φ + h₁, φ + 2 * pi - h₁), (c₂, r₂, φ + pi + h₂, φ + pi - h₂)]]
 
-/-- The page path of a region of two disks: each boundary its arcs (`Path.arcTo`, exact circular
+/-- The page path of a region of two disks: each boundary its arcs (`Outline.arcTo`, exact circular
 arcs), closed. -/
 def regionPath (f : Frame) (op : RegionOp) (c₁ : Point) (r₁ : Float) (c₂ : Point) (r₂ : Float) :
-    Path :=
-  (regionArcs op c₁ r₁ c₂ r₂).foldl (init := Path.empty) fun p arcs =>
+    Outline :=
+  (regionArcs op c₁ r₁ c₂ r₂).foldl (init := Outline.empty) fun p arcs =>
     let p := match arcs[0]? with
       | some (c, r, θ, _) => p.moveTo (f.toScreen (c + polar r θ))
       | none => p
@@ -251,17 +251,17 @@ def drawGeom (e : Env) (l : Look) : Geom → Array Shape
   | .point p => e.marker l (e.frame.toScreen p)
   | .segment a b =>
     if l.arrowHead then e.arrowTo l (e.frame.toScreen a) (e.frame.toScreen b)
-    else #[e.strokePath l (Path.polyline #[e.frame.toScreen a, e.frame.toScreen b])]
+    else #[e.strokePath l (Outline.polyline #[e.frame.toScreen a, e.frame.toScreen b])]
   | .line a b =>
     match clipLine (e.frame.toScreen a) (e.frame.toScreen b)
         ⟨0, 0, e.frame.width, e.frame.height⟩ with
-    | some (p, q) => #[e.strokePath l (Path.polyline #[p, q])]
+    | some (p, q) => #[e.strokePath l (Outline.polyline #[p, q])]
     | none => #[]
   | .ray a b =>
     match clipLine (e.frame.toScreen a) (e.frame.toScreen b)
         ⟨0, 0, e.frame.width, e.frame.height⟩ (ray := true) with
     | some (p, q) =>
-      if l.arrowHead then e.arrowTo l p q else #[e.strokePath l (Path.polyline #[p, q])]
+      if l.arrowHead then e.arrowTo l p q else #[e.strokePath l (Outline.polyline #[p, q])]
     | none => #[]
   | .arrow a b => e.arrowTo l (e.frame.toScreen a) (e.frame.toScreen b)
   | .circle c r =>
@@ -278,19 +278,19 @@ def drawGeom (e : Env) (l : Look) : Geom → Array Shape
     if !radiusOk r then #[] else
     let q := e.frame.toScreen c
     let r := e.frame.scale * r
-    let p := ((Path.empty.moveTo q).arcTo q r (-θ₀) (-θ₁)).close
+    let p := ((Outline.empty.moveTo q).arcTo q r (-θ₀) (-θ₁)).close
     #[.path p (if l.filled then some (e.tint l) else none) (e.outlineOf l)]
   | .polygon vs =>
     if vs.isEmpty then #[] else
-    #[.path (Path.polyline (vs.map e.frame.toScreen)).close
+    #[.path (Outline.polyline (vs.map e.frame.toScreen)).close
       (if l.filled then some (e.tint l) else none) (e.outlineOf l)]
   | .polyline vs =>
     if l.arrowHead && vs.size ≥ 2 then
       let qs := vs.map e.frame.toScreen
-      #[e.strokePath l (Path.polyline qs.pop)] ++
+      #[e.strokePath l (Outline.polyline qs.pop)] ++
         e.arrowTo l (qs[qs.size - 2]!) (qs[qs.size - 1]!)
     else if vs.isEmpty then #[]
-    else #[e.strokePath l (Path.polyline (vs.map e.frame.toScreen))]
+    else #[e.strokePath l (Outline.polyline (vs.map e.frame.toScreen))]
   | .angleMark c θ₀ θ₁ radius =>
     if !radius.all radiusOk then #[] else
     e.arcShapes l (e.frame.toScreen c) (radius.getD e.ps.angleRadius) θ₀ θ₁ true
@@ -310,7 +310,7 @@ def drawGeom (e : Env) (l : Look) : Geom → Array Shape
     let d := unitOf (e.frame.toScreen (p + dir) - q)
     let n : Point := ⟨-d.y, d.x⟩
     let h := len.getD e.ps.tickLength / 2
-    #[e.strokePath { l with dash := #[] } (Path.polyline #[q - h * n, q + h * n])]
+    #[e.strokePath { l with dash := #[] } (Outline.polyline #[q - h * n, q + h * n])]
   | .disks op c₁ r₁ c₂ r₂ =>
     if !(radiusOk r₁ && radiusOk r₂) then #[] else
     #[.path (regionPath e.frame op c₁ r₁ c₂ r₂) (if l.noFill then none else some (e.tint l))

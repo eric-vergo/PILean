@@ -147,7 +147,7 @@ def palette : PILeanManual.Drawing where
   draw st := .group (#[.path (rect 0 0 480 96) (some (.solid st.background))] ++
     st.palette.mapIdx fun i c =>
       .group #[
-        .path (Path.roundedRect (16 + 76 * i.toFloat) 16 64 40 6) (some (.solid c)),
+        .path (Outline.roundedRect (16 + 76 * i.toFloat) 16 64 40 6) (some (.solid c)),
         .text c.hex ⟨48 + 76 * i.toFloat, 78⟩ 11 st.inkSecondary .middle])
 ```
 

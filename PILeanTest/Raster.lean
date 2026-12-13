@@ -41,10 +41,10 @@ def coverageChecks : Array (String × Bool) :=
   let sq := cov #[square 10 10 8]
   let half := cov #[square 10.5 10.5 8]
   let tri := cov #[#[⟨0, 0⟩, ⟨20, 0⟩, ⟨0, 20⟩]]
-  let circle := (Path.ellipse ⟨32, 32⟩ 20 20).flatten 0.01 |>.map (·.points)
-  let ring := cov ((Path.ellipse ⟨32, 32⟩ 20 20).append (Path.ellipse ⟨32, 32⟩ 10 10)
+  let circle := (Outline.ellipse ⟨32, 32⟩ 20 20).flatten 0.01 |>.map (·.points)
+  let ring := cov ((Outline.ellipse ⟨32, 32⟩ 20 20).append (Outline.ellipse ⟨32, 32⟩ 10 10)
     |>.flatten 0.01 |>.map (·.points)) .evenOdd
-  let ringNz := cov ((Path.ellipse ⟨32, 32⟩ 20 20).append (Path.ellipse ⟨32, 32⟩ 10 10)
+  let ringNz := cov ((Outline.ellipse ⟨32, 32⟩ 20 20).append (Outline.ellipse ⟨32, 32⟩ 10 10)
     |>.flatten 0.01 |>.map (·.points)) .nonZero
   #[("coverage: an aligned 8 × 8 square covers 64 pixels exactly",
       area sq == 64 * 255 && sq.all (·.alpha == 255)),
@@ -76,12 +76,12 @@ def coverageChecks : Array (String × Bool) :=
       (cov #[#[⟨1, 1⟩], #[⟨1, 1⟩, ⟨5, 5⟩], #[⟨1, 1⟩, ⟨5, 1⟩, ⟨9, 1⟩]]).isEmpty)]
 
 /-- The coverage of a stroke of a path in a 64 × 64 image. -/
-def strokeCov (p : Path) (st : Stroke) : Array Span := cov (strokePolygons p st)
+def strokeCov (p : Outline) (st : Stroke) : Array Span := cov (strokePolygons p st)
 
 /-- The stroke checks. -/
 def strokeChecks : Array (String × Bool) :=
-  let seg := Path.polyline #[⟨10, 20.5⟩, ⟨30, 20.5⟩]
-  let corner := Path.polyline #[⟨10, 10⟩, ⟨30, 10⟩, ⟨30, 30⟩]
+  let seg := Outline.polyline #[⟨10, 20.5⟩, ⟨30, 20.5⟩]
+  let corner := Outline.polyline #[⟨10, 10⟩, ⟨30, 10⟩, ⟨30, 30⟩]
   #[("stroke: a one-pixel hairline on a pixel centre covers one row exactly",
       let s := strokeCov seg { width := 1 }
       area s == 20 * 255 && s.all (fun sp => sp.y == 20 && sp.alpha == 255)),
@@ -101,21 +101,21 @@ def strokeChecks : Array (String × Bool) :=
       let r := area (strokeCov corner { width := 4, join := .round })
       r > 158 * 255 + 64 && r < 160 * 255 - 64),
     ("stroke: a sharp miter beyond the limit falls back to a bevel",
-      let sharp := Path.polyline #[⟨10, 10⟩, ⟨50, 12⟩, ⟨10, 14⟩]
+      let sharp := Outline.polyline #[⟨10, 10⟩, ⟨50, 12⟩, ⟨10, 14⟩]
       area (strokeCov sharp { width := 4, join := .miter, miterLimit := 2 }) ==
         area (strokeCov sharp { width := 4, join := .bevel })),
     ("stroke: dashes 5 on 5 off cover half the length",
-      area (strokeCov (Path.polyline #[⟨0, 20.5⟩, ⟨40, 20.5⟩]) { width := 1, dash := #[5, 5] })
+      area (strokeCov (Outline.polyline #[⟨0, 20.5⟩, ⟨40, 20.5⟩]) { width := 1, dash := #[5, 5] })
         == 20 * 255),
     ("stroke: a dash offset shifts the pattern",
-      let s := strokeCov (Path.polyline #[⟨0, 20.5⟩, ⟨40, 20.5⟩])
+      let s := strokeCov (Outline.polyline #[⟨0, 20.5⟩, ⟨40, 20.5⟩])
         { width := 1, dash := #[5, 5], dashOffset := 5 }
       spansAlpha s 2 20 == 0 && spansAlpha s 7 20 == 255),
     ("stroke: a closed square outline's corners are filled",
-      area (strokeCov (Path.rect 10 10 20 20) { width := 2 }) == (22 * 22 - 18 * 18) * 255),
+      area (strokeCov (Outline.rect 10 10 20 20) { width := 2 }) == (22 * 22 - 18 * 18) * 255),
     ("stroke: zero width and zero-length paths stroke nothing",
       (strokeCov seg { width := 0 }).isEmpty &&
-        (strokeCov (Path.polyline #[⟨5, 5⟩, ⟨5, 5⟩]) { width := 3 }).isEmpty),
+        (strokeCov (Outline.polyline #[⟨5, 5⟩, ⟨5, 5⟩]) { width := 3 }).isEmpty),
     ("stroke: a round-capped dot is a disc",
       near (area (cov (polylinePieces { width := 10, cap := .round } #[⟨20, 20⟩, ⟨20, 20⟩] false)))
         (79 * 255) 255)]
@@ -136,16 +136,16 @@ def gradientNodes : Array Svg.Node :=
 def paintChecks : Array (String × Bool) :=
   let red : Rgba := ⟨255, 0, 0, 255⟩
   let blue : Rgba := ⟨0, 0, 255, 255⟩
-  let solidRed := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).fill (Path.rect 0 0 4 4) (.solid red)
-  let halfA := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).fill (Path.rect 0 0 4 4)
+  let solidRed := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).fill (Outline.rect 0 0 4 4) (.solid red)
+  let halfA := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).fill (Outline.rect 0 0 4 4)
     (.solid ⟨0, 0, 0, 128⟩)
   let g := Paint.linear ⟨1, 0⟩ ⟨101, 0⟩ #[⟨0, red⟩, ⟨1, blue⟩]
   let grp := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).group 0.5 fun d =>
-    (d.fill (Path.rect 0 0 4 4) (.solid red)).fill (Path.rect 0 0 4 4) (.solid red)
-  let half := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).fill (Path.rect 0 0 4 4) (.solid red)
+    (d.fill (Outline.rect 0 0 4 4) (.solid red)).fill (Outline.rect 0 0 4 4) (.solid red)
+  let half := (Draw.new 4 4 ⟨255, 255, 255, 255⟩).fill (Outline.rect 0 0 4 4) (.solid red)
     (opacity := 0.5)
   let twice := half.fill
-    (Path.rect 0 0 4 4) (.solid red) (opacity := 0.5)
+    (Outline.rect 0 0 4 4) (.solid red) (opacity := 0.5)
   #[("paint: an opaque fill replaces the background", (solidRed.canvas.get 1 1).toRgba == red),
     ("paint: black at alpha 128 over white mixes in linear light (sRGB 187, not 127)",
       let c := (halfA.canvas.get 1 1).toRgba
@@ -166,8 +166,8 @@ def paintChecks : Array (String × Bool) :=
     ("paint: group opacity does not let the group's parts show through each other",
       (grp.canvas.get 1 1).toRgba != (twice.canvas.get 1 1).toRgba),
     ("paint: a clip path limits painting",
-      let d := ((Draw.new 10 10 ⟨255, 255, 255, 255⟩).withClipPath (Path.rect 0 0 5 10)).fill
-        (Path.rect 0 0 10 10) (.solid red)
+      let d := ((Draw.new 10 10 ⟨255, 255, 255, 255⟩).withClipPath (Outline.rect 0 0 5 10)).fill
+        (Outline.rect 0 0 10 10) (.solid red)
       (d.canvas.get 2 2).toRgba == red && (d.canvas.get 7 2).toRgba == ⟨255, 255, 255, 255⟩),
     ("paint: an RGB image of an opaque drawing", (solidRed.toImage .rgb).getpixel 0 0 == red),
     ("paint: an SVG gradient (sampled stops) draws as the gradient itself, within 2 levels",

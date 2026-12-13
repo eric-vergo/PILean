@@ -48,24 +48,24 @@ pixel. {api}`PILean.Geometry` has the {name}`PILean.Point`, the affine transform
 tag := "paths"
 %%%
 
-A {name}`PILean.Path` is a list of commands: move, line, quadratic and cubic Bézier, and close.
+A {name}`PILean.Outline` is a list of commands: move, line, quadratic and cubic Bézier, and close.
 A path is a value. You can make a path in two ways:
 
-* with {name}`PILean.Path.moveTo`, {name}`PILean.Path.lineTo`, {name}`PILean.Path.quadTo`,
-  {name}`PILean.Path.cubicTo` and {name}`PILean.Path.close`
-* from the usual shapes: {name}`PILean.Path.rect`, {name}`PILean.Path.roundedRect`,
-  {name}`PILean.Path.ellipse`, {name}`PILean.Path.polyline`, and the circular arcs
-  {name}`PILean.Path.arc` and {name}`PILean.Path.arcTo`.
+* with {name}`PILean.Outline.moveTo`, {name}`PILean.Outline.lineTo`, {name}`PILean.Outline.quadTo`,
+  {name}`PILean.Outline.cubicTo` and {name}`PILean.Outline.close`
+* from the usual shapes: {name}`PILean.Outline.rect`, {name}`PILean.Outline.roundedRect`,
+  {name}`PILean.Outline.ellipse`, {name}`PILean.Outline.polyline`, and the circular arcs
+  {name}`PILean.Outline.arc` and {name}`PILean.Outline.arcTo`.
 
 An arc is made of cubic pieces of a quarter turn or less. Each piece is in
-{name}`PILean.Path.arcError` of the circle, which is 0.0273 % of the radius or less.
+{name}`PILean.Outline.arcError` of the circle, which is 0.0273 % of the radius or less.
 
-You can transform a path ({name}`PILean.Path.transform`). Béziers are affine invariant, so only
+You can transform a path ({name}`PILean.Outline.transform`). Béziers are affine invariant, so only
 the points move. You can also get the bounds of a path, and flatten it:
 
 ```lean (name := pathEx)
-def wave : Path :=
-  Path.empty |>.moveTo ⟨0, 50⟩ |>.cubicTo ⟨30, 0⟩ ⟨70, 100⟩ ⟨100, 50⟩
+def wave : Outline :=
+  Outline.empty |>.moveTo ⟨0, 50⟩ |>.cubicTo ⟨30, 0⟩ ⟨70, 100⟩ ⟨100, 50⟩
 
 #eval wave.controlBounds.map fun b => (b.x0, b.y0, b.x1, b.y1)
 #eval wave.bounds.map fun b => (b.y0, b.y1)
@@ -76,13 +76,13 @@ def wave : Path :=
 ```leanResult pathEx
 ```
 
-{name}`PILean.Path.controlBounds` is the box of all points, with the control points.
-{name}`PILean.Path.bounds` is the tight box, with the extrema of the curves.
+{name}`PILean.Outline.controlBounds` is the box of all points, with the control points.
+{name}`PILean.Outline.bounds` is the tight box, with the extrema of the curves.
 
 Flattening cuts each curve into equal steps of its parameter. It uses the smallest number of
 steps that keeps each point of the polyline in the tolerance of the curve. The second
 differences of the curve give the number of steps. The number is never more than
-{name}`PILean.Path.maxPieces` for each curve. Thus a very large or non-finite curve uses a
+{name}`PILean.Outline.maxPieces` for each curve. Thus a very large or non-finite curve uses a
 limited amount of work.
 
 # Drawings
@@ -123,7 +123,7 @@ def shapes : PILeanManual.Drawing where
     let c2 := st.palette[2]!
     .group #[
       .path (rect 0 0 480 200) (some (.solid st.background)),
-      .path (Path.roundedRect 20 30 120 120 14)
+      .path (Outline.roundedRect 20 30 120 120 14)
         (some (.paint (.linear ⟨20, 0⟩ ⟨140, 0⟩ #[⟨0, c0⟩, ⟨1, c2⟩]))),
       .group #[.path (circle ⟨240, 90⟩ 60) (some (.solid c1))]
         (transform := (Affine.translate 240 90).comp

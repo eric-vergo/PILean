@@ -214,7 +214,7 @@ routes from port to port) cross. -/
 def routeCrossings (l : Layout) : Nat :=
   GraphQuality.crossingPairs
     { l with edges := l.edges.map fun e =>
-        { e with path := e.points.foldl (fun (p : Path) q => if p.cmds.isEmpty then p.moveTo q
+        { e with path := e.points.foldl (fun (p : Outline) q => if p.cmds.isEmpty then p.moveTo q
           else p.lineTo q) {} } }
 
 /-- The total length of the routes (as polylines). -/

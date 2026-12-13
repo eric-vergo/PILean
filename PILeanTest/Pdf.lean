@@ -35,9 +35,9 @@ open PILean PILean.Trust PILean.Canvas
 at an opacity, a dashed stroke with round caps and joins, a square cap, a bevel join, a path
 filled by the even-odd rule, quadratic and cubic pieces, and a translucent fill. -/
 def sampler : Shape :=
-  let star := Path.polyline #[⟨60, 10⟩, ⟨90, 110⟩, ⟨10, 45⟩, ⟨110, 45⟩, ⟨30, 110⟩] |>.close
+  let star := Outline.polyline #[⟨60, 10⟩, ⟨90, 110⟩, ⟨10, 45⟩, ⟨110, 45⟩, ⟨30, 110⟩] |>.close
   let stops := #[(⟨0, ⟨230, 30, 30, 255⟩⟩ : Raster.Stop), ⟨1, ⟨20, 60, 220, 255⟩⟩]
-  let curve := Path.empty.moveTo ⟨130, 100⟩ |>.quadTo ⟨170, 10⟩ ⟨210, 100⟩
+  let curve := Outline.empty.moveTo ⟨130, 100⟩ |>.quadTo ⟨170, 10⟩ ⟨210, 100⟩
     |>.cubicTo ⟨230, 140⟩ ⟨260, 20⟩ ⟨290, 100⟩
   .group #[
     .path (rect 0 0 320 200) (some (.solid ⟨250, 250, 245, 255⟩)),
@@ -50,7 +50,7 @@ def sampler : Shape :=
     .path curve none
       (some { ink := ⟨40, 40, 40, 255⟩, width := 4, cap := "round", join := "round",
               dash := #[12, 6] }),
-    .path (Path.polyline #[⟨200, 20⟩, ⟨250, 60⟩, ⟨300, 20⟩]) none
+    .path (Outline.polyline #[⟨200, 20⟩, ⟨250, 60⟩, ⟨300, 20⟩]) none
       (some { ink := ⟨120, 0, 120, 255⟩, width := 8, cap := "square", join := "bevel" }),
     .path (rect 260 120 40 40) (some (.solid ⟨0, 0, 0, 255⟩)) (opacity := 0.3)]
 

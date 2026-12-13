@@ -104,9 +104,9 @@ def pathTokens (d : String) : Array (Sum Char Float) := Id.run do
 /-- SVG path data as a path (`M L H V Q T C S Z`, absolute and relative), read up to the first
 error. The smooth curves `S` and `T` reflect the previous curve's last control point. They start at
 the current point when the previous command was not a curve of their kind. -/
-def parsePathData (d : String) : Path := Id.run do
+def parsePathData (d : String) : Outline := Id.run do
   let toks := pathTokens d
-  let mut p := Path.empty
+  let mut p := Outline.empty
   let mut cmd := 'M'
   let mut cur : Point := ⟨0, 0⟩
   let mut start : Point := ⟨0, 0⟩
@@ -264,7 +264,7 @@ def Style.apply (s : Style) (attrs : Array (String × String)) : Style := Id.run
   return s
 
 /-- An element's shape as a path, if it is a shape. -/
-def shapeOf (name : String) (attrs : Array (String × String)) : Option Path :=
+def shapeOf (name : String) (attrs : Array (String × String)) : Option Outline :=
   let n := fun (k : String) => ((attr? attrs k).bind parseNumber?).getD 0
   let pts := fun (k : String) =>
     let vs := ((attr? attrs k).getD "").split (fun c => c == ',' || c == ' ')
@@ -279,25 +279,25 @@ def shapeOf (name : String) (attrs : Array (String × String)) : Option Path :=
       let rx := n "rx"
       let ry := ((attr? attrs "ry").bind parseNumber?).getD rx
       if rx > 0 || ry > 0 then some (Draw.roundedRectPath x y (x + w) (y + h) (max rx ry))
-      else some (Path.rect x y w h)
-  | "line" => some (Path.polyline #[⟨n "x1", n "y1"⟩, ⟨n "x2", n "y2"⟩])
-  | "circle" => some (Path.ellipse ⟨n "cx", n "cy"⟩ (n "r") (n "r"))
-  | "ellipse" => some (Path.ellipse ⟨n "cx", n "cy"⟩ (n "rx") (n "ry"))
-  | "polyline" => some (Path.polyline (pts "points"))
-  | "polygon" => some (Path.polyline (pts "points")).close
+      else some (Outline.rect x y w h)
+  | "line" => some (Outline.polyline #[⟨n "x1", n "y1"⟩, ⟨n "x2", n "y2"⟩])
+  | "circle" => some (Outline.ellipse ⟨n "cx", n "cy"⟩ (n "r") (n "r"))
+  | "ellipse" => some (Outline.ellipse ⟨n "cx", n "cy"⟩ (n "rx") (n "ry"))
+  | "polyline" => some (Outline.polyline (pts "points"))
+  | "polygon" => some (Outline.polyline (pts "points")).close
   | "path" => some (parsePathData ((attr? attrs "d").getD ""))
   | _ => none
 
 /-- The clip paths defined in a node, by id: the union of their shapes. Nodes nested more than
 `fuel` deep are not searched. -/
-def clipPaths (fuel : Nat) (n : Node) : Array (String × Path) :=
+def clipPaths (fuel : Nat) (n : Node) : Array (String × Outline) :=
   match fuel, n with
   | 0, _ => #[]
   | _ + 1, .element "clipPath" attrs children =>
     match attr? attrs "id" with
     | some id => #[(id, children.foldl (fun p c => match c with
         | .element name as _ => (shapeOf name as).map p.append |>.getD p
-        | _ => p) Path.empty)]
+        | _ => p) Outline.empty)]
     | none => #[]
   | fuel + 1, .element _ _ children => children.foldl (fun acc c => acc ++ clipPaths fuel c) #[]
   | _ + 1, .text _ => #[]
@@ -326,7 +326,7 @@ def gradients (fuel : Nat) (n : Node) : Array (String × Paint) :=
 
 /-- Draws nodes nested at most `fuel` deep (deeper ones are skipped), `grads` the gradients a
 `fill="url(#…)"` can name. -/
-def drawNodes (clips : Array (String × Path)) (grads : Array (String × Paint)) (fuel : Nat)
+def drawNodes (clips : Array (String × Outline)) (grads : Array (String × Paint)) (fuel : Nat)
     (d : Draw) (s : Style) (nodes : Array Node) : Draw :=
   match fuel with
   | 0 => d

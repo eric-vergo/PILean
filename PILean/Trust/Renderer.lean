@@ -80,7 +80,7 @@ def rendererSources : Array (String × String) :=
     ("PILean.Graph.Route", include_str "../Graph/Route.lean"),
     ("PILean.Graph.Simplex", include_str "../Graph/Simplex.lean"),
     ("PILean.Image.Basic", include_str "../Image/Basic.lean"),
-    ("PILean.Path", include_str "../Path.lean"),
+    ("PILean.Outline", include_str "../Outline.lean"),
     ("PILean.Pdf.Figures", include_str "../Pdf/Figures.lean"),
     ("PILean.Pdf.Object", include_str "../Pdf/Object.lean"),
     ("PILean.Pdf.Read", include_str "../Pdf/Read.lean"),

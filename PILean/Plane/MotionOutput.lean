@@ -170,7 +170,7 @@ def linesApart (a b : Array Polyline) (tol : Float) : Float :=
 for each path and text, plus `5.5e-4 r` for each path. Here `r` is half the larger side of the
 box of the path (the radius of a circle).
 The second term is the most that two cubic approximations of one circle can differ. Each is at
-most `2.73e-4 r` from the circle (`Path.arc`). A circle or arc turned by a move is not drawn by
+most `2.73e-4 r` from the circle (`Outline.arc`). A circle or arc turned by a move is not drawn by
 the same cubics as the next key draws it.
 The comparison is between outlines. It does not see the phase of a dash pattern. Thus a dashed
 circle turned about its own center passes while its dashes move. -/

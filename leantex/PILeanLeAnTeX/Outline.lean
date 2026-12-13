@@ -8,7 +8,7 @@ import PILean
 /-!
 # Display lists as outlines
 
-LeAnTeX's display list (glyphs, rules and path pictures at TeX's positions) as one PILean `Path`
+LeAnTeX's display list (glyphs, rules and path pictures at TeX's positions) as one PILean `Outline`
 to fill: the shapes its SVG back end draws, in pixels, with the baseline origin of the first
 line at `(0, 0)` and `y` down.
 
@@ -83,9 +83,9 @@ def clipPolygon (ps : Array Point) (r : Rect) : Array Point :=
   clipEdge c (·.y ≤ r.y1) (atY r.y1)
 
 /-- A path flattened (to `tol` pixels) and clipped to a rectangle, as closed polygons. -/
-def clipPath (p : Path) (r : Rect) (tol : Float := 0.05) : Path := Id.run do
+def clipPath (p : Outline) (r : Rect) (tol : Float := 0.05) : Outline := Id.run do
   if r.x1 ≤ r.x0 || r.y1 ≤ r.y0 then return {}
-  let mut out : Path := {}
+  let mut out : Outline := {}
   for pl in p.flatten tol do
     let q := clipPolygon pl.points r
     if q.size < 3 then continue
@@ -93,7 +93,7 @@ def clipPath (p : Path) (r : Rect) (tol : Float := 0.05) : Path := Id.run do
   return out
 
 /-- A glyph outline (in 1/65536 font units, `y` up) as a PILean path in font units, `y` down. -/
-def glyphPath (p : LeAnTeX.Path Int) : PILean.Path :=
+def glyphPath (p : LeAnTeX.Path Int) : PILean.Outline :=
   let pt := fun (q : LeAnTeX.Point Int) => (⟨Float.ofInt q.x / 65536, -Float.ofInt q.y / 65536⟩ :
     PILean.Point)
   ⟨p.cmds.map fun
@@ -104,9 +104,9 @@ def glyphPath (p : LeAnTeX.Path Int) : PILean.Path :=
     | .close => .close⟩
 
 /-- The missing-glyph box in thousandths of an em, `y` down (`LeAnTeX.Backend.notdefPath`). -/
-def notdefPath : PILean.Path :=
-  (PILean.Path.rect 50 (-700) 500 700).append <|
-    PILean.Path.empty.moveTo ⟨110, -60⟩ |>.lineTo ⟨110, -640⟩ |>.lineTo ⟨490, -640⟩
+def notdefPath : PILean.Outline :=
+  (PILean.Outline.rect 50 (-700) 500 700).append <|
+    PILean.Outline.empty.moveTo ⟨110, -60⟩ |>.lineTo ⟨110, -640⟩ |>.lineTo ⟨490, -640⟩
       |>.lineTo ⟨490, -60⟩ |>.close
 
 /-- The alignment of `preserveAspectRatio` on one axis: 0 for `Min`, ½ for `Mid`, 1 for `Max`. -/
@@ -141,9 +141,9 @@ def mirroredAt (dl : DisplayList) (i : Nat) : Bool :=
 
 /-- The display list `dl`, whose em is `em` sp, as one path to fill, in pixels for `k` pixels
 per sp (see the module docstring). -/
-def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Path := Id.run do
+def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Outline := Id.run do
   let sp := fun (e : Em) => Float.ofInt (spOf em e)
-  let mut out : PILean.Path := {}
+  let mut out : PILean.Outline := {}
   for (line, lxI, lyI) in linePlacement dl em do
     let (lx, ly) := (Float.ofInt lxI, Float.ofInt lyI)
     for i in [line.start:line.stop] do
@@ -154,7 +154,7 @@ def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Pa
         let (dx, dy) := if shadow then (s * 0.02, s * 0.01) else (0, 0)
         let ox := lx + sp x + dx
         let oy := ly + sp y + dy
-        let drawn : Option (PILean.Path × Float) := do
+        let drawn : Option (PILean.Outline × Float) := do
           let r ← fs.resolve face c
           let f ← fs.fonts[r.font]?
           let p ← match f.outline r.glyph with
@@ -172,7 +172,7 @@ def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Pa
                             f := (oy - Float.ofInt pl.dy * ks) * k }
         out := out.append (shape.transform m)
       | .rule x y w h _ _ =>
-        out := out.append (PILean.Path.rect ((lx + sp x) * k) ((ly + sp y) * k) (sp w * k)
+        out := out.append (PILean.Outline.rect ((lx + sp x) * k) ((ly + sp y) * k) (sp w * k)
           (sp h * k))
       | .path data vb par x y w h clip _ _ =>
         let some box := viewBoxOf vb | continue

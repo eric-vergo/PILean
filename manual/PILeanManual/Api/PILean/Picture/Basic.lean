@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import VersoManual
 import PILeanManual.ApiMeta
-import PILean.Path
+import PILean.Picture.Basic
 
 -- Written by `lake exe pilean-manual-pages`; `lake test` fails when it is stale.
 
@@ -12,11 +12,12 @@ open Verso.Genre Manual
 open PILeanManual
 
 set_option maxRecDepth 65536
+set_option maxHeartbeats 1600000
 
-#doc (Manual) "PILean.Path" =>
+#doc (Manual) "PILean.Picture.Basic" =>
 %%%
-tag := "api-PILean.Path"
-shortTitle := "PILean.Path"
+tag := "api-PILean.Picture.Basic"
+shortTitle := "PILean.Picture.Basic"
 %%%
 
-{apiModule PILean.Path}
+{apiModule PILean.Picture.Basic}

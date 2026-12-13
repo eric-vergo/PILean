@@ -211,7 +211,7 @@ def checks : Array (String × Bool) :=
   let (lowerTop, _) := clusterExtent twoClusters two 1
   -- a planted fault: the first edge of the layout drawn back up through the drawing
   let bent : Layout := { l with edges := l.edges.modify 0 fun e =>
-    { e with path := ((Path.empty.moveTo ⟨10, 400⟩).lineTo ⟨900, 10⟩).lineTo ⟨900, 500⟩ } }
+    { e with path := ((Outline.empty.moveTo ⟨10, 400⟩).lineTo ⟨900, 10⟩).lineTo ⟨900, 500⟩ } }
   let star := Graph.ofPairs ((List.range 60).map fun i => (0, i + 1))
   let wide := star.layout
   let wrapped := star.layout { maxLayerWidth := 600 }

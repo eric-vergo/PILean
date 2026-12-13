@@ -153,7 +153,7 @@ a path with no fill and one line style. -/
 theorem drawSeries_line_unmarked (st : Style) (l : PanelLayout) (label : String)
     (ps : Array Point) (c : Option Rgba) (dash : Array Float) (index : Nat) :
     ∃ ln : Line, drawSeries st l (.line label ps c false dash) index =
-      (l.polylines ps).map fun pl => Shape.path (Path.polyline pl) none (some ln) := by
+      (l.polylines ps).map fun pl => Shape.path (Outline.polyline pl) none (some ln) := by
   exact ⟨dataLine st (c.getD (st.seriesColor index).1)
     (if !dash.isEmpty then dash else if (st.seriesColor index).2 then #[6, 4] else #[]),
     by simp [drawSeries]⟩
@@ -266,7 +266,7 @@ theorem ofSamples_draw (st : Style) (l : PanelLayout) (label : String) (ps : Lis
     (h : ∀ p ∈ ps, (l.pos (Exact.toPoint p)).isSome) :
     ∃ ln : Line, drawSeries st l (ofSamples label ps c d) index =
       if 1 < ps.length then
-        #[Shape.path (Path.polyline
+        #[Shape.path (Outline.polyline
           (ps.map fun p => (l.pos (Exact.toPoint p)).getD ⟨0, 0⟩).toArray) none (some ln)]
       else #[] := by
   obtain ⟨ln, e⟩ := drawSeries_line_unmarked st l label (ps.map Exact.toPoint).toArray c d index
@@ -289,7 +289,7 @@ theorem ofExact_draw (st : Style) (l : PanelLayout) (label : String) (f : Rat �
     (h : ∀ p ∈ Exact.samples f lo hi n, (l.pos (Exact.toPoint p)).isSome) :
     ∃ ln : Line, drawSeries st l (ofExact label f lo hi n c d) index =
       if 0 < n then
-        #[Shape.path (Path.polyline
+        #[Shape.path (Outline.polyline
           ((Exact.samples f lo hi n).map fun p => (l.pos (Exact.toPoint p)).getD ⟨0, 0⟩).toArray)
           none (some ln)]
       else #[] := by

@@ -135,11 +135,11 @@ structure WebOptions where
   deriving Inhabited
 
 /-- A rectangle with a tab on its top left corner. -/
-def tabPath (b : Box) : Path :=
+def tabPath (b : Box) : Outline :=
   let t := min 6 (b.height / 4)
   let w := min 22 (b.width / 3)
   let p := fun (x y : Float) => (⟨x, y⟩ : Point)
-  (((((((Path.empty.moveTo (p b.x0 (b.y0 - t))).lineTo (p (b.x0 + w) (b.y0 - t))).lineTo
+  (((((((Outline.empty.moveTo (p b.x0 (b.y0 - t))).lineTo (p (b.x0 + w) (b.y0 - t))).lineTo
     (p (b.x0 + w + t) b.y0)).lineTo (p b.x1 b.y0)).lineTo (p b.x1 b.y1)).lineTo
     (p b.x0 b.y1)).close)
 
@@ -182,7 +182,7 @@ def Layout.toWebSvg (l : Layout) (nodes : Array WebNode) (edges : Array WebEdge)
     let outline := match w.shape with
       | .ellipse => Svg.el "ellipse" (#[("cx", num cx), ("cy", num cy), ("rx", num (b.width / 2)),
           ("ry", num (b.height / 2))] ++ paint)
-      | .box => Svg.el "path" (#[("d", Svg.pathData (Path.rect b.x0 b.y0 b.width b.height) 1)] ++
+      | .box => Svg.el "path" (#[("d", Svg.pathData (Outline.rect b.x0 b.y0 b.width b.height) 1)] ++
           paint)
       | .round => Svg.el "path" (#[("d", Svg.pathData (roundRectPath b o.radius) 1)] ++ paint)
       | .tab => Svg.el "path" (#[("d", Svg.pathData (tabPath b) 1)] ++ paint)

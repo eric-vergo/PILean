@@ -451,7 +451,7 @@ def attrText (a : Attrs) : String :=
     " [" ++ ", ".intercalate (a.toList.map fun (k, v) => s!"{quote k}={quote v}") ++ "]"
 
 /-- The control points of a path as cubic pieces (lines become cubics), the first point first. -/
-def cubicPoints (p : Path) : Array Point := Id.run do
+def cubicPoints (p : Outline) : Array Point := Id.run do
   let mut out : Array Point := #[]
   let mut cur : Point := ⟨0, 0⟩
   for c in p.cmds do

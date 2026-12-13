@@ -69,7 +69,7 @@ tag := "raster-draw"
 Pillow does. It has these operations:
 
 * lines, rectangles and rounded rectangles, ellipses and arcs, and polygons
-* each {name}`PILean.Path`, with the non-zero rule or the even-odd rule
+* each {name}`PILean.Outline`, with the non-zero rule or the even-odd rule
 * clipping to rectangles and paths
 * groups at an opacity
 * solid, linear and radial paints.
@@ -104,16 +104,16 @@ open PILean.Raster in
 def cards : Image := Id.run do
   let mut d := Draw.new 360 200 ⟨244, 245, 248, 255⟩
   for (x, c) in [(30, (⟨0, 114, 178, 255⟩ : Rgba)), (190, ⟨213, 94, 0, 255⟩)] do
-    let card := Path.roundedRect x.toFloat 30 140 100 12
+    let card := Outline.roundedRect x.toFloat 30 140 100 12
     d := d.dropShadow card 0 6 8 ⟨0, 0, 0, 90⟩
     d := d.fill card (.solid ⟨255, 255, 255, 255⟩)
-    d := d.fill (Path.roundedRect x.toFloat 30 140 24 12) (.solid c)
-  d := d.stroke (Path.polyline (Draw.arcPoints 40 140 320 260 200 340))
+    d := d.fill (Outline.roundedRect x.toFloat 30 140 24 12) (.solid c)
+  d := d.stroke (Outline.polyline (Draw.arcPoints 40 140 320 260 200 340))
     { width := 3, dash := #[9, 6] } (.solid ⟨72, 72, 80, 255⟩)
   let star := (List.range 5).toArray.map fun i =>
     let a := 4 * 3.141592653589793 * i.toFloat / 5 - 1.5707963267948966
     (⟨180 + 34 * a.cos, 150 + 34 * a.sin⟩ : Point)
-  d := d.fill (Path.polyline star |>.close) (.solid ⟨0, 158, 115, 255⟩) .evenOdd
+  d := d.fill (Outline.polyline star |>.close) (.solid ⟨0, 158, 115, 255⟩) .evenOdd
   return d.toImage
 
 /-- The cards, for the manual. -/
