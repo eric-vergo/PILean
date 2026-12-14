@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import LeAnTeXFonts.Figure
 import PILean.Text.Engine
 import PILean.Text.TeXOutline
+import PILean.Trust.LeantexBuild
 
 /-!
 # Text set by LeAnTeX
@@ -23,9 +24,10 @@ PDF and PNG files show the same glyphs and need no font.
   do not break lines: such a text has one line that is too wide, and a warning. With a width
   (`TextStyle.width`), the text is a paragraph of that width.
 * **Failure.** A text that LeAnTeX cannot set is an error, with LeAnTeX's reason, and so is a
-  text with a command that links, loads or styles something outside it (`refusedCommands`:
-  `\href`, `\includegraphics`, …), which LeAnTeX's math layout would draw as its name. Some
-  of LeAnTeX's reasons:
+  text with a command that writes a link, a class, a style or an image into the output (`\href`,
+  `\url`, `\includegraphics`, `\htmlClass`, `\htmlStyle`): LeAnTeX refuses such a command after
+  it expands the macros (`LeAnTeX.Settings.refuseUntrusted`, `labelSettings`), so a macro or a
+  group does not hide it. Some of LeAnTeX's reasons:
   a source that is too long or too deep for the limits of `LeAnTeX.Label.settings`, a line at or
   beyond `\maxdimen`, a formula that breaks its lines with `\\` outside an environment
   (`$x\\y$`), typewriter text (the fonts have no typewriter face; `PILean.Text.TeXFull` has), and
@@ -54,7 +56,7 @@ implementations (`#assert_typesetter_opaque`, `PILean.Trust.Opacity`, run in `PI
 
 ## Main definitions
 
-* `leantexRevision`, `fontsIdentity`, `fontNotice`, `fontReadme`, `writeFonts`.
+* `leantexRevision`, `labelSettings`, `fontsIdentity`, `fontNotice`, `fontReadme`, `writeFonts`.
 * `set`, `pieces`: a text set by LeAnTeX, and its pieces.
 * `TextEngine.tex`, `TextEngine.texSans`: the engines, with roman and with sans-serif text.
 -/
@@ -63,9 +65,10 @@ namespace PILean.Text.TeX
 
 open PILean
 
-/-- The LeAnTeX revision that PILean requires: the revision of `lakefile.lean`, which the tests
-check against `lake-manifest.json`. -/
-def leantexRevision : String := "4963eacb35ab5dbfd7b220b45b765d8c5b0e6045"
+/-- The revision of the LeAnTeX that the build uses: the commit of its folder, or the revision of
+the workspace's manifest (`PILean.Trust.leantexBuild`). The tests check it against
+`lake-manifest.json` and `lakefile.lean`. -/
+def leantexRevision : String := Trust.leantexBuild.revision
 
 /-- A length in scaled points (`1/65536` of the unit), rounded to the nearest. -/
 def spOf (q : Rat) : Int := (q * 65536 + 1 / 2).floor
@@ -73,9 +76,18 @@ def spOf (q : Rat) : Int := (q * 65536 + 1 / 2).floor
 /-- A length of scaled points in the unit. -/
 def ofSp (n : Int) : Rat := (n : Rat) / 65536
 
+/-- The settings of LeAnTeX for a text: the limits of a label (`LeAnTeX.Label.settings`), and a
+command that writes a link, a class, a style or an image into the output is an error, also when a
+macro or a group hides it (`LeAnTeX.Settings.refuseUntrusted`). `\htmlId` and `\htmlData` name
+the pieces of a formula and are accepted. -/
+def labelSettings : LeAnTeX.Text.Settings :=
+  { LeAnTeX.Label.settings with
+    math := { LeAnTeX.Label.settings.math with refuseUntrusted := true, trust := false } }
+
 /-- The style of LeAnTeX for a text style and a family. -/
 def labelStyle (family : LeAnTeX.Text.Family) (st : TextStyle) : LeAnTeX.LabelStyle :=
-  { size := spOf st.size, family, bold := st.bold, width := st.width.map spOf }
+  { size := spOf st.size, family, bold := st.bold, width := st.width.map spOf,
+    settings := labelSettings }
 
 /-- The superscript and subscript signs of Unicode with the characters that they raise or lower. -/
 def scriptSigns : List (Char × Char × Bool) :=
@@ -134,35 +146,11 @@ def commentWarning (s : String) : Array String := Id.run do
     slashes := if c == '\\' then slashes + 1 else 0
   return #[]
 
-/-- The commands that a text may not use: the commands of KaTeX that link, load or style
-something outside the text (`\href`, `\url`, `\includegraphics`, `\htmlClass`, `\htmlStyle`,
-`\class`, `\cssId`, `\style`). LeAnTeX refuses them in a label, but its math layout draws their
-names when they come through a macro or a group; PILean refuses the text in every case.
-`\htmlId` and `\htmlData` name the pieces of a formula and are accepted. -/
-def refusedCommands : List String :=
-  ["href", "url", "includegraphics", "htmlClass", "htmlStyle", "class", "cssId", "style"]
-
-/-- The first command of `refusedCommands` in the text `s`: a backslash, not after another one,
-then the name, then a character that is not a letter. -/
-def refusedCommand? (s : String) : Option String := Id.run do
-  let cs := s.toList.toArray
-  let mut slashes := 0
-  for h : i in [0:cs.size] do
-    let c := cs[i]
-    if c == '\\' && slashes % 2 == 0 then
-      let name := String.ofList ((cs.extract (i + 1) cs.size).toList.takeWhile Char.isAlpha)
-      if refusedCommands.contains name then return some name
-    slashes := if c == '\\' then slashes + 1 else 0
-  return none
-
 /-- A text set by LeAnTeX with the fonts `fonts` in the family `family`, or the reason that it
 cannot be set (see the module docstring). The implementation of `set`. -/
 def setImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts)) (family : LeAnTeX.Text.Family)
     (s : String) (st : TextStyle) : Except String TextSet := do
   let fonts ← fonts.get.mapError ("the fonts: " ++ ·)
-  if let some c := refusedCommand? s then
-    throw s!"the command \\{c} links, loads or styles something outside the text, and is not \
-      accepted"
   let l ← (LeAnTeX.typesetLabel fonts (scriptsAsFormulas s) (labelStyle family st)).mapError
     (·.message)
   -- a character that no font has would be drawn as a box: it is an error, as for the lettering
@@ -184,9 +172,6 @@ def piecesImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts))
     (family : LeAnTeX.Text.Family) (s : String) (st : TextStyle) :
     Except String (Array TextPiece) := do
   let fonts ← fonts.get.mapError ("the fonts: " ++ ·)
-  if let some c := refusedCommand? s then
-    throw s!"the command \\{c} links, loads or styles something outside the text, and is not \
-      accepted"
   let l ← (LeAnTeX.typesetLabel fonts (scriptsAsFormulas s) (labelStyle family st)).mapError
     (·.message)
   return (LeAnTeX.Label.pieces l).map fun p =>
@@ -209,12 +194,16 @@ def fallbackText (s : String) : String :=
   if s.length > maxFallback then (s.take maxFallback).toString ++ "…" else s
 
 /-- A text that names font files: the version of New Computer Modern, and the name and the
-SHA-256 of each file, as LeAnTeX's manifest gives them. The fonts of a program are those bytes,
-or no text is set (`LeAnTeX.Fonts.Embedded.bytes`), so the text names the fonts of every text
-that is set. It is computed without reading the fonts. -/
+SHA-256 of each file as the build computed it from the file's bytes (`Trust.leantexFontHash?`).
+A file that the build's record does not have, or whose hash there is not the hash of LeAnTeX's
+manifest, is named with `unchecked` and the manifest's hash: the fonts of a program are the bytes
+of the manifest's hash, or no text is set (`LeAnTeX.Fonts.Embedded.bytes`), so the text names the
+fonts of every text that is set. It is computed without reading the fonts. -/
 def fontsIdentity (files : List LeAnTeX.Fonts.Embedded) : String :=
   s!"New Computer Modern {LeAnTeX.Fonts.packageVersion}: " ++
-    ", ".intercalate (files.map fun f => s!"{f.name} {f.sha256}")
+    ", ".intercalate (files.map fun f =>
+      if Trust.leantexFontHash? f.name == some f.sha256 then s!"{f.name} {f.sha256}"
+      else s!"{f.name} unchecked {f.sha256}")
 
 /-- The fonts of the embedded files `files` (`LeAnTeX.Fonts.ofEmbedded`), with the sans-serif
 faces for the formulas when `sans` (`LeAnTeX.Backend.Fonts.sans`). -/
@@ -227,11 +216,12 @@ with sans-serif formulas when `sans`. Its fonts are made from the files that its
 the identity names the fonts that set its texts. `name` is put in front of its identity. Strings
 that LeAnTeX cannot set are measured and drawn by the lettering in `measure` and `shape` (cut to
 `maxFallback` characters), which do not fail; `set?` gives the error, and a figure with such a text
-cannot be drawn. -/
+cannot be drawn. The identity names LeAnTeX's revision and the identity of the build's record of
+LeAnTeX (`Trust.leantexIdentity`: its sources, fonts and `.olean` files). -/
 def engine (files : List LeAnTeX.Fonts.Embedded) (family : LeAnTeX.Text.Family) (sans : Bool)
     (name : String) : TextEngine :=
   let fonts := fontsOf files sans
-  let id := s!"{name}LeAnTeX {leantexRevision}; {fontsIdentity files}"
+  let id := s!"{name}LeAnTeX {leantexRevision} {Trust.leantexIdentity}; {fontsIdentity files}"
   { measure := fun s size =>
       match set fonts family s (TextEngine.styleOf size 1) with
       | .ok t => toFloat t.width

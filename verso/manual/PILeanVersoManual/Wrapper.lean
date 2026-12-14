@@ -254,10 +254,12 @@ figure with linked theorems must hold each theorem of the standing, and no other
 def pageDataProblem? (decl : String) (fig : SiteFigure) (data : Option FigurePageData) :
     Option String :=
   match fig.standing, data with
-  | .linked ts, some d | .partialStatement ts, some d | .conditional ts, some d =>
+  | .linked ts, some d | .linkedFloating ts, some d | .partialStatement ts, some d
+  | .conditional ts, some d =>
     if d.theorems.map (·.decl.name) == ts then none
     else some s!"{decl}: the page data's theorems are not those of the figure's standing"
-  | .linked _, Option.none | .partialStatement _, Option.none | .conditional _, Option.none =>
+  | .linked _, Option.none | .linkedFloating _, Option.none | .partialStatement _, Option.none
+  | .conditional _, Option.none =>
     some s!"{decl}: it has linked theorems, but the table of figures holds no page data for it \
       (use site_figures%)"
   | .illustration .., some d =>

@@ -98,6 +98,11 @@ entry without outputs gets an unmarked illustration. -/
 def FigureEntry.standing (e : FigureEntry) : Standing :=
   ((e.outputs ())[0]?.map (·.standing)).getD (.illustration false)
 
+/-- The parts of the entry's picture that the renderer places in floating point (`Output.floating`),
+taken from the first output as `FigureEntry.standing` is. -/
+def FigureEntry.floating (e : FigureEntry) : Array (String × Array String) :=
+  ((e.outputs ())[0]?.map (·.floating ())).getD #[]
+
 /-- The libraries that PILean trusted for the theorems of the entry's standing (`Output.trusted`),
 taken from the first output as `FigureEntry.standing` is. -/
 def FigureEntry.trusted (e : FigureEntry) : Array String :=

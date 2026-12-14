@@ -639,6 +639,22 @@ def isOwnProjectFolder (home : String × Option String) (lib : String) : Bool :=
   lib == home.1 || lib.startsWith (home.1 ++ "/") ||
     home.2.any fun w => lib == w || lib.startsWith (w ++ "/")
 
+/-- The most bytes of one `.olean` file of LeAnTeX that `leantexFilesProblem?` reads. -/
+def maxLeantexOlean : Nat := 1024 * 1024 * 1024
+
+/-- The first `.olean` file of the build's record of LeAnTeX (`b`, by default
+`PILean.Trust.leantexBuild`) that the folder `leantex` does not hold with the record's SHA-256, if
+there is one: the `.olean` files of LeAnTeX that the audit reads must be those that its PILean was
+compiled against. A record without files names the record itself. -/
+def leantexFilesProblem? (sys : AuditSys) (leantex : String) (b : LeantexBuild := leantexBuild) :
+    IO (Option String) := do
+  if b.oleans.isEmpty then return some "the build's record of LeAnTeX"
+  for (p, h) in b.oleans do
+    match ← (sys.readFile (System.FilePath.mk leantex / p) maxLeantexOlean).toBaseIO with
+    | .ok (.ok bytes) => unless Sha256.hex (Sha256.hash bytes) == h do return some p
+    | _ => return some p
+  return none
+
 /-- The identity of the sources `srcs` with the Lean version `lean`: the lowercase hexadecimal
 SHA-256 of the header `PILean audit 1` and a line feed, the line `lean` and a line feed, then for
 each source, in the order of their paths, its path and a line feed, the length of its text in bytes
@@ -774,6 +790,7 @@ deriving Inhabited
 /-- The standing `s`, as the output names it. -/
 def auditStandingOf : Standing → AuditStanding
   | .linked _ => .linked
+  | .linkedFloating _ => .linkedFloating
   | .partialStatement _ => .partialStatement
   | .conditional _ => .conditional
   | .illustration _ refused => if refused then .refusedIllustration else .illustration
@@ -1628,6 +1645,9 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   | some id =>
     unless id == build.identity do return ← refuse (.pileanNotThose (.of build.pileanDir))
   | none => return ← refuse (.pileanMissing (.of build.pileanDir))
+  unless build.leantexDir.isEmpty do
+    if let some f ← leantexFilesProblem? sys build.leantexDir then
+      return ← refuse (.leantexNotThose (.of build.leantexDir) (.of f))
   -- the folders of the project
   let mut libs : Array String := #[]
   for d in libs0 do
@@ -1998,6 +2018,9 @@ def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : Audit
         if a.selfCheck then o.emit .selfCheckGiven
         o.emit (.lean (.of build.lean) (.of build.toolchainDir))
         o.emit (.pilean (.of build.pileanDir))
+        unless build.leantexDir.isEmpty do
+          o.emit (.leantex (.of leantexBuild.revision) (.of leantexIdentity)
+            (.of build.leantexDir))
         match ← sourcesCheck sys build with
         | some r => o.emit (.refused r)
         | none => auditFirst sys build a o
@@ -2005,6 +2028,8 @@ def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : Audit
       o.emit (.header (.of build.identity) build.sources recordLayout)
       o.emit (.lean (.of build.lean) (.of build.toolchainDir))
       o.emit (.pilean (.of build.pileanDir))
+      unless build.leantexDir.isEmpty do
+        o.emit (.leantex (.of leantexBuild.revision) (.of leantexIdentity) (.of build.leantexDir))
       o.emit (.refused (.usage p))
   catch e =>
     try o.emit (.refused (.systemError (.of (toString e)))) catch _ => pure ()

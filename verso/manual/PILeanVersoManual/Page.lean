@@ -21,12 +21,14 @@ link to it. From top to bottom it shows:
 2. its number and caption, and every place the document shows it;
 3. its *standing* (`PILean.Trust.Standing`), as `site_figures%` derived it from the environment
    of the site's generator (`standingWords`), after the lead `PILean.Trust.claimLead` ("Claimed by
-   the build:"): the label of the standing `linked` or of the weaker standings `partial` and
-   `conditional` (`PILean.Trust.linkedLabel`, `PILean.Trust.partialLabel`,
-   `PILean.Trust.conditionalLabel`); directly under it, the libraries that the author chose to
+   the build:"): the label of the standing `linked`, `linked-floating`, or of the weaker
+   standings `partial` and `conditional` (`PILean.Trust.linkedLabel`,
+   `PILean.Trust.linkedFloatingLabel`, `PILean.Trust.partialLabel`,
+   `PILean.Trust.conditionalLabel`); for a picture with floating parts, the parts with their
+   reasons (`PILean.Trust.floatingPartsText`); directly under it, the libraries that the author chose to
    trust (`PILean.Trust.trustedLibrariesText`), when there are some; each theorem's statement as
    Lean, the axioms it rests on and what PILean checked of it (`PILean.Trust.linkedCheckedText`,
-   `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`, each ending with
+   `PILean.Trust.linkedFloatingCheckedText`, `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`, each ending with
    `PILean.Trust.claimLimitText`), linked to the section that says how a reader establishes the
    label (`PILean.Trust.establishTitle`, `PILean.Trust.establishSteps`); for a linked figure what
    its theorem does and does not cover (`theoremScopeText`); what a link is (`theoremLinkText`;
@@ -436,12 +438,15 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         .seq thms,
         if motion.isSome then el "p" "pilean-standing-scope pilean-motion-linked"
           (txt motionLinkedWords) else .empty,
-        if fig.standing matches .linked _ then el "p" "pilean-standing-scope" (txt theoremScopeText)
-          else .empty,
+        if fig.standing matches .linked _ || fig.standing matches .linkedFloating _ then
+          el "p" "pilean-standing-scope" (txt theoremScopeText) else .empty,
+        if fig.floating.isEmpty then .empty
+          else el "p" "pilean-standing-floating" (txt (floatingPartsText fig.floating)),
         el "p" "pilean-standing-scope" (txt theoremLinkText), establish])
         #[("id", s!"{idBase}-standing")]
   let standing ← match fig.standing with
     | .linked ts => theoremsSection ts (linkedCheckedText · (!fig.trusted.isEmpty))
+    | .linkedFloating ts => theoremsSection ts (linkedFloatingCheckedText · (!fig.trusted.isEmpty))
     | .partialStatement ts => theoremsSection ts partialCheckedText
     | .conditional ts => theoremsSection ts conditionalCheckedText
     | .illustration marked refused =>

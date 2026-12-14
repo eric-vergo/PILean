@@ -84,6 +84,8 @@ inductive OwnTag where
   | lean
   /-- `pilean` -/
   | pilean
+  /-- `leantex` -/
+  | leantex
   /-- `self-check` -/
   | selfCheck
   /-- `not used` -/
@@ -163,6 +165,7 @@ def OwnTag.word : OwnTag → String
   | .header => "pilean-audit"
   | .lean => "lean"
   | .pilean => "pilean"
+  | .leantex => "leantex"
   | .selfCheck => "self-check"
   | .notUsed => "not used"
   | .reads => "reads"
@@ -198,7 +201,7 @@ def WorkTag.word : WorkTag → String
 
 /-- Every tag of the first process. -/
 def OwnTag.all : List OwnTag :=
-  [.header, .lean, .pilean, .selfCheck, .notUsed, .reads, .confined, .unconfined,
+  [.header, .lean, .pilean, .leantex, .selfCheck, .notUsed, .reads, .confined, .unconfined,
     .nothingEstablished]
 
 /-- Every tag of the work. -/
@@ -238,6 +241,8 @@ def AuditTag.lead (t : AuditTag) : String :=
 inductive AuditStanding where
   /-- `linked` -/
   | linked
+  /-- `linked-floating` -/
+  | linkedFloating
   /-- `partial` -/
   | partialStatement
   /-- `conditional` -/
@@ -251,6 +256,7 @@ inductive AuditStanding where
 /-- The standing's word, as the records write it; a refused illustration adds what was refused. -/
 def AuditStanding.word : AuditStanding → String
   | .linked => "linked"
+  | .linkedFloating => "linked-floating"
   | .partialStatement => "partial"
   | .conditional => "conditional"
   | .illustration => "illustration"
@@ -588,6 +594,8 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | pileanMissing (dir : Untrusted)
   /-- See `Refusal.render`. -/
+  | leantexNotThose (dir file : Untrusted)
+  /-- See `Refusal.render`. -/
   | noSuchFolder (flag : FolderFlag) (dir : Untrusted)
   /-- See `Refusal.render`. -/
   | broadFolder (flag : FolderFlag) (dir : Untrusted) (why : BroadFolder)
@@ -698,6 +706,10 @@ def Refusal.render : Refusal → String
   | .pileanMissing d =>
     s!"the folder {d.quoted} does not hold the .olean files of PILean that this program was \
       built with. Build pilean-audit again"
+  | .leantexNotThose d f =>
+    s!"the .olean file {f.quoted} of LeAnTeX in {d.quoted} is missing or is not the file that \
+      the build's record of LeAnTeX names (PILean.Trust.leantexBuild), against which this \
+      program's PILean was compiled. Build pilean-audit again"
   | .noSuchFolder f d => s!"{f.render} {d.quoted}: no such folder"
   | .broadFolder f d why =>
     s!"{f.render} {d.quoted}: {why.render}. The audit reads only the folders of a project. Give \
@@ -852,6 +864,10 @@ inductive AuditLine where
   | lean (version dir : Untrusted)
   /-- The folder of the audit's PILean. -/
   | pilean (dir : Untrusted)
+  /-- The LeAnTeX of the audit, which PILean trusts as its typesetter: its revision, the identity
+  of the build's record of it (`PILean.Trust.leantexIdentity`) and the folder of its `.olean`
+  files. -/
+  | leantex (revision identity dir : Untrusted)
   /-- A self-check: the project's own copy of PILean is used. -/
   | selfCheckOwn
   /-- A self-check asked for with `--self-check`. -/
@@ -958,6 +974,7 @@ def AuditLine.tag : AuditLine → AuditTag
   | .header .. => .own .header
   | .lean .. => .own .lean
   | .pilean .. => .own .pilean
+  | .leantex .. => .own .leantex
   | .selfCheckOwn | .selfCheckGiven | .selfCheckEnd => .own .selfCheck
   | .notUsed .. => .own .notUsed
   | .reads .. => .own .reads
@@ -994,6 +1011,8 @@ def AuditLine.body : AuditLine → String
       records of layout {k}"
   | .lean v d => s!"{v.quoted}, library {d.quoted}"
   | .pilean d => s!"the library built in {d.quoted}"
+  | .leantex r i d => s!"{r.quoted}, record {i.quoted}, the library built in {d.quoted}, which \
+      PILean trusts as its typesetter"
   | .selfCheckOwn => selfCheckOwnText
   | .selfCheckGiven => selfCheckGivenText
   | .selfCheckEnd => selfCheckEndText

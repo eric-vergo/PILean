@@ -181,6 +181,9 @@ structure SiteFigure where
   trusted : Array String := #[]
   /-- The checker that gave the standing (`Output.checker`), empty when none is recorded. -/
   checker : String := ""
+  /-- The parts of a picture that the renderer places in floating point (`Output.floating`), which
+  its page names (`floatingPartsText`). -/
+  floating : Array (String × Array String) := #[]
 
 /-- The figures of a site, rendered. -/
 structure SiteRender where
@@ -333,7 +336,7 @@ def renderSite (entries : Array FigureEntry) (used : Array FigureUse) (opts : Si
               if !errors.contains why then errors := errors.push why
       let fig : SiteFigure :=
         { source := e.toSourceData, files := fs, standing := e.standing, trusted := e.trusted,
-          checker := e.checker }
+          checker := e.checker, floating := e.floating }
       figures := figures.insert n fig
       files := files ++ fs.map (·.built)
   files := files.qsort (fun a b => a.entry.path < b.entry.path)

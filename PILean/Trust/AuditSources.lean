@@ -162,6 +162,7 @@ import PILean.Trust.Figure
 import PILean.Trust.Files
 import PILean.Trust.Fingerprint
 import PILean.Trust.Json
+import PILean.Trust.LeantexBuild
 import PILean.Trust.Manifest
 import PILean.Trust.Motion
 import PILean.Trust.Opacity
@@ -191,7 +192,9 @@ import PILean.Video.QtRleRead
 # The sources that `pilean-audit` is built from
 
 `auditSources` pairs the path of every source file of PILean's library, of the audit's executable
-and of the package's build configuration with its text as it was when this module was compiled
+and of the package's build configuration, and the build's record of LeAnTeX
+(`.lake/build/leantex/BUILD`, `PILean.Trust.leantexBuildText`: its revision and the SHA-256 of its
+sources, fonts and `.olean` files), with its text as it was when this module was compiled
 (`include_str`). This module imports every other module of the library, so Lake compiles it again
 when one of them changes. A test compares the list with the files in the repository
 (`PILeanTest.AuditChecks`), so a new file cannot be left out.
@@ -219,6 +222,7 @@ namespace PILean.Trust
 /-- The path (from the repository's root) and the text of every file that the audit's identity
 covers, sorted by path, as the files were when this module was compiled. -/
 def auditSources : Array (String × String) := #[
+  (".lake/build/leantex/BUILD", include_str "../../.lake/build/leantex/BUILD"),
   ("PILean.lean", include_str "../../PILean.lean"),
   ("PILean/Anim.lean", include_str "../../PILean/Anim.lean"),
   ("PILean/Anim/Animation.lean", include_str "../../PILean/Anim/Animation.lean"),

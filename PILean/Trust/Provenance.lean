@@ -212,17 +212,24 @@ def keys : Array String :=
     "record", "checker", "standing", "theorems", "trusted", "refused", "motion"]
 
 /-- The value of the key `record` that this writer gives every source record. A record with it
-gives the standings `linked`, `partial` and `conditional` as the check classifies the linked
-theorems, by the rules that `docs/TRUST.md` states. It names the libraries that PILean trusted for
+gives the standings `linked`, `linked-floating`, `partial` and `conditional` as the check classifies
+the linked theorems, by the rules that `docs/TRUST.md` states. It names the libraries that PILean trusted for
 them (`trusted`), with the Lake package of each, and says when the check accepted none of the linked
 theorems of an illustration (`refused`). It names the checker that gave the standing (`checker`).
 A record with another known value, or without the key, is of an older format
 (`olderSourceRecordFormats`, `readStanding`). -/
-def sourceRecordFormat : String := "pilean-record-5"
+def sourceRecordFormat : String := "pilean-record-6"
 
-/-- The values of the key `record` of the older formats that the readers read. Their writers knew
-no standing `partial`, and their checks were not those of the present format. -/
-def olderSourceRecordFormats : List String := ["pilean-record-2"]
+/-- The values of the key `record` of the older formats that the readers read. Their checks were not
+those of the present format: their writers knew no standing `linked-floating` and did not refuse
+the features that hide a mark (`PILean.Picture.hidden`), and the writers of `pilean-record-2` knew no
+standing `partial` either. -/
+def olderSourceRecordFormats : List String := ["pilean-record-5", "pilean-record-2"]
+
+/-- The older formats that carry the standing `partial`, the trusted libraries, the mark `refused`
+and the checker (`pilean-record-5`). Their standings with theorems read as `unchecked`
+(`readStanding`). -/
+def richSourceRecordFormats : List String := ["pilean-record-5"]
 
 /-- The key that an earlier writer gave the theorems of a figure's standing. The readers take it for
 `theorems`. -/
@@ -232,13 +239,16 @@ def oldTheoremsKey : String := "proves"
 
 * `proved`, the word that the first writer gave the standing of a figure with a linked theorem,
   reads as `unchecked`.
-* `linked` and `conditional` in a record of an older format (`older`) read as `unchecked` too.
-  Their writers checked other things than the present rules check, and they knew no standing
+* `linked` and `conditional` in a record of an older format (`older`) read as `unchecked` too, and
+  so does `partial` in an older format that has it (`rich`). Their writers checked other things than
+  the present rules check: they knew no standing `linked-floating`, and some knew no standing
   `partial`. A record of an older format does not say which of the present standings its theorems
   have. Thus `unchecked` (`uncheckedLabel`) claims no check.
-* Any other word is kept. -/
-def readStanding (w : String) (older : Bool) : String :=
-  if w == "proved" || (older && (w == "linked" || w == "conditional")) then "unchecked" else w
+* Any other word is kept, and compared whole: `linked-floating` is not `linked`, and in a record of
+  an older format it is not a standing that the format has (`standingOk` refuses it). -/
+def readStanding (w : String) (older : Bool) (rich : Bool := false) : String :=
+  if w == "proved" || (older && (w == "linked" || w == "conditional" || (rich && w == "partial")))
+  then "unchecked" else w
 
 /-- Where an image came from: the Lean declaration that built it. -/
 structure Source where
@@ -265,8 +275,8 @@ structure Source where
   theorems and write the standing, as the PILean library that the build used was compiled from
   them. -/
   checker : Option String := none
-  /-- The figure's standing as the build recorded it: `linked`, `partial`, `conditional` or
-  `illustration` (`PILean.Trust.Standing.word`). In a record of an older format, `unchecked` as the
+  /-- The figure's standing as the build recorded it: `linked`, `linked-floating`, `partial`,
+  `conditional` or `illustration` (`PILean.Trust.Standing.word`). In a record of an older format, `unchecked` as the
   readers take it (`readStanding`). -/
   standing : Option String := none
   /-- For a figure with linked theorems, the theorems of its standing, by full name, in order.
@@ -382,8 +392,9 @@ def Source.fields (s : Source) : Array (String × String) :=
   (if s.refused then #[("refused", "true")] else #[]) ++
   (match s.motion with | some m => #[("motion", m.text)] | none => #[])
 
-/-- The standing words with theorems that a record of the present format can carry. -/
-def theoremStandingWords : List String := ["linked", "partial", "conditional"]
+/-- The standing words with theorems that a record of the present format can carry. A reader
+compares a recorded word with them whole (`List.contains`), never by a part of it. -/
+def theoremStandingWords : List String := ["linked", "linked-floating", "partial", "conditional"]
 
 /-- True if `t` has the shape of a name as Lean writes it (`Lean.Name.toString`): components
 separated by single dots, each of them one of
@@ -466,19 +477,21 @@ are well formed. These are accepted:
   an older format (`older`, as `readStanding` gives it), with a list of theorems (`namesOk`: each
   has the shape of a Lean name, `nameShaped`), without the mark. In a record of the present format,
   the libraries are absent or a list (`namesOk`: each has the shape `trustedRootShaped`); an older
-  format has none.
+  format has none, unless it is one that carries them (`rich`).
 
 Anything else is refused. -/
 def standingOk (standing : Option String) (theorems : Option (Array String))
-    (older : Bool := false) (trusted : Option (Array String) := none) (refused : Bool := false) :
-    Bool :=
+    (older : Bool := false) (trusted : Option (Array String) := none) (refused : Bool := false)
+    (rich : Bool := false) : Bool :=
   match standing, theorems with
   | none, none => trusted.isNone && !refused
-  | some "illustration", none => trusted.isNone && (!refused || !older)
+  | some "illustration", none => trusted.isNone && (!refused || !older || rich)
   | some w, some ts =>
     (if older then w == "unchecked" else theoremStandingWords.contains w) && namesOk ts &&
       !refused &&
-      (match trusted with | some ls => !older && namesOk ls trustedRootShaped | none => true)
+      (match trusted with
+        | some ls => (!older || rich) && namesOk ls trustedRootShaped
+        | none => true)
   | _, _ => false
 
 /-- True if `s` is 64 lowercase hexadecimal digits. -/
@@ -507,8 +520,8 @@ def Source.validate (s : Source) : Except String Unit := do
   if let some c := s.checker then
     if !isFingerprint c then throw "the checker is not 64 lowercase hexadecimal digits"
   if !standingOk s.standing s.theorems (trusted := s.trusted) (refused := s.refused) then
-    throw "the standing is not linked, partial or conditional with its theorems, or illustration \
-      without any"
+    throw "the standing is not linked, linked-floating, partial or conditional with its theorems, \
+      or illustration without any"
   if let some m := s.motion then
     if !m.recordable then
       throw s!"the record of the motion ({m.text}) does not read back: its cycle has more than 18 \
@@ -570,11 +583,12 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
       if r == sourceRecordFormat then pure false
       else if olderSourceRecordFormats.contains r then pure true
       else throw s!"the record format {r} is unknown"
-  if checker.isSome && olderFormat then
+  let rich := (find "record").any richSourceRecordFormats.contains
+  if checker.isSome && olderFormat && !rich then
     throw "a record of an older format names no checker"
   if find "standing" == some "unchecked" then
     throw "the standing unchecked is what a reader gives an older record; no writer writes it"
-  let standing := (find "standing").map (readStanding · olderFormat)
+  let standing := (find "standing").map (readStanding · olderFormat rich)
   let theorems ← match find "theorems", find oldTheoremsKey with
     | some t, none => some <$> theoremsOfText t
     | none, some t => some <$> theoremsOfSpaced t
@@ -587,9 +601,9 @@ def Source.ofFields (kvs : Array (String × String)) : Except String Source := d
     | some "true" => pure true
     | some v => throw s!"the value of refused is {v}, not true"
     | none => pure false
-  if !standingOk standing theorems olderFormat trusted refused then
-    throw "the standing is not linked, partial or conditional with its theorems, or illustration \
-      without any"
+  if !standingOk standing theorems olderFormat trusted refused rich then
+    throw "the standing is not linked, linked-floating, partial or conditional with its theorems, \
+      or illustration without any"
   let motion ← match find "motion" with
     | some t => match MotionSummary.ofText? t with
       | some mo => pure (some mo)
@@ -1115,7 +1129,7 @@ def withSource (d : ByteArray) (s : Source) : Except String ByteArray :=
 /-- What `pilean-info` prints for a source record of an older format, after its fields. -/
 def olderRecordLine : String :=
   s!"record: an older format, not {sourceRecordFormat}; a standing that it wrote linked, \
-    conditional or proved is read as unchecked"
+    partial, conditional or proved is read as unchecked"
 
 /-- The keys of a record that hold what the build recorded of a figure's standing. `pilean-info`
 marks each as recorded, not checked: it reads the record and checks no theorem. -/

@@ -275,7 +275,8 @@ partial def expectedSources : IO (Array String) := do
       else if e.fileName.endsWith ".lean" then out := out.push s!"{rel}/{e.fileName}"
     return out
   let files := (← walk "PILean" "PILean") ++
-    #["PILean.lean", "PILeanTest/Audit.lean", "lakefile.lean", "lean-toolchain"]
+    #["PILean.lean", "PILeanTest/Audit.lean", "lakefile.lean", "lean-toolchain",
+      ".lake/build/leantex/BUILD"]
   return files.qsort (· < ·)
 
 /-- The list of the audit's sources is the list of the files, sorted, each with its current text,
@@ -1072,7 +1073,7 @@ def hostile : String :=
 def refusalSamples (u : Untrusted) : Array Refusal := #[
   .toolchainNotLean u u (.unreadable u), .toolchainNotLean u u (.notOlean u),
   .toolchainNotLean u u (.otherLean u u), .toolchainNotLean u u (.cut u),
-  .pileanNotThose u, .pileanMissing u, .noSuchFolder .lib u, .noSuchFolder .project u,
+  .pileanNotThose u, .pileanMissing u, .leantexNotThose u u, .noSuchFolder .lib u, .noSuchFolder .project u,
   .broadFolder .lib u .root, .broadFolder .lib u .system, .broadFolder .lib u .home,
   .broadFolder .lib u (.holdsHome u), .broadFolder .lib u .holdsToolchain,
   .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u,
@@ -1115,13 +1116,13 @@ def refusalIndex : Refusal → Nat
   | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
   | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
   | .interrupted .. => 48 | .figuresAlike .. => 49 | .recordLayout .. => 50
-  | .leantexRoot .. => 51
+  | .leantexRoot .. => 51 | .leantexNotThose .. => 52
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/
 def lineSamples (u : Untrusted) : Array AuditLine :=
   let src := #[ClaimSource.manifest u, .record u]
-  #[.header u 1 2, .lean u u, .pilean u, .confined, .unconfined,
+  #[.header u 1 2, .lean u u, .pilean u, .leantex u u u, .confined, .unconfined,
     .probes #[.write u, .bind, .connect 1, .spawn, .read u], .selfCheckOwn, .selfCheckGiven,
     .selfCheckEnd, .reads (.folder u), .reads (.file u), .reads (.listed 2 u), .nothingEstablished,
     .notAudited 3 #[u, u], .notAudited 1 #[u],
@@ -1154,7 +1155,7 @@ def lineIndex : AuditLine → Nat
   | .refusedLink .. => 19 | .established .. => 20 | .statement .. => 21 | .axioms .. => 22
   | .trustedLibraries .. => 23 | .notChecked => 24 | .difference .. => 25
   | .notRegistered .. => 26 | .notListed .. => 27 | .ok .. => 28 | .checkerNote .. => 29
-  | .refused .. => 30
+  | .refused .. => 30 | .leantex .. => 33
 
 /-- True if every character of `s` is printable ASCII. -/
 def printableAscii (s : String) : Bool := s.all fun c => 0x20 ≤ c.val && c.val ≤ 0x7E

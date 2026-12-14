@@ -219,6 +219,36 @@ def libraryRoots : List Name := [`PILean]
 def pileanPackage? (env : Environment) : Option String :=
   modulePackage? env (declModule env ``FigureRecord)
 
+/-- The roots of the modules of LeAnTeX, PILean's typesetter (`PILean.Text.TeX`), which PILean's
+library imports and a check trusts without a clause (`builtinLibraries`). -/
+def leantexLibraryRoots : List Name := [`LeAnTeX, `LeAnTeXFonts]
+
+/-- A library whose code a check trusts without a clause, besides Lean's own libraries: its name,
+the roots of its modules, the Lake package that must have built them (`none` for PILean's own
+package, `pileanPackage?`), the module whose folder of `.olean` files must hold all of them, and its
+revision as the build recorded it, when it has one. -/
+structure TrustedLibrary where
+  /-- The name, as the texts say it. -/
+  name : String
+  /-- The roots of its modules. -/
+  roots : List Name
+  /-- The Lake package that built its modules; `none` for the package of this check. -/
+  package : Option String
+  /-- The module whose folder holds its modules. -/
+  anchor : Name
+  /-- The revision, as the build recorded it. -/
+  revision : Option String := none
+  deriving Inhabited, Repr
+
+/-- The libraries that a check trusts without a clause: PILean's library, from the package and the
+folder of this check's module, and LeAnTeX at the revision of the build's record
+(`PILean.Trust.leantexBuild`), from the package `leantex` and the folder of its module `LeAnTeX`.
+`trustedModules` holds each to these origins. -/
+def builtinLibraries : Array TrustedLibrary :=
+  #[{ name := "PILean", roots := libraryRoots, package := none, anchor := `PILean.Trust.Attr },
+    { name := "LeAnTeX", roots := leantexLibraryRoots, package := some "leantex",
+      anchor := `LeAnTeX, revision := some leantexBuild.revision }]
+
 /-! ### The files that the modules were loaded from -/
 
 /-- What `moduleLibDir?` found for each module, by name. -/
@@ -384,9 +414,9 @@ def namedTrustProblem? (env : Environment) (scope : TrustScope) (fig : Name) :
   let others := [some (← toolchainLibDir), ← moduleLibDir? (declModule env ``FigureRecord),
     ← moduleLibDir? (declModule env fig)]
   for r in scope.named do
-    if toolchainRoots.contains r || libraryRoots.contains r then
-      return some m!"{r} is a root of Lean's own libraries or of PILean's library, which PILean \
-        trusts without a clause"
+    if toolchainRoots.contains r || builtinLibraries.any (·.roots.contains r) then
+      return some m!"{r} is a root of Lean's own libraries, of PILean's library or of LeAnTeX, \
+        which PILean trusts without a clause"
     let mods := env.header.moduleNames.filter (·.getRoot == r)
     let some first := mods[0]? | return some m!"no module of the root {r} is imported"
     let some p := modulePackage? env first |
@@ -417,6 +447,9 @@ must agree with its Lake package (`originProblem?`), and:
   library folder)
 * the modules of PILean's library: the roots `libraryRoots`, of PILean's own Lake package, loaded
   from the folder that the module of this check was loaded from
+* the modules of LeAnTeX: the roots `leantexLibraryRoots`, of the Lake package `leantex`, loaded
+  from the folder of the module `LeAnTeX`, which is neither the toolchain's, PILean's nor the
+  figure's (`builtinLibraries`)
 * the modules of the renderer's package (`TrustScope.renderer`) with the root of the renderer's
   module, loaded from the folder of that module
 * the modules of the roots that `scope` names.
@@ -432,6 +465,13 @@ def trustedModules (scope : TrustScope) (fig : Name) : CoreM (Std.HashSet Name) 
   let rDir ← moduleLibDir? rmod
   let figMod := declModule env fig
   let dirs ← libDirPackages env
+  -- LeAnTeX: the package `leantex`, from the folder of its module `LeAnTeX`, which is not a
+  -- folder of the toolchain, of PILean or of the figure
+  let texPkg := modulePackage? env `LeAnTeX
+  let texDir ← moduleLibDir? `LeAnTeX
+  let texOk := (env.getModuleIdx? `LeAnTeX).isSome && texPkg.map plainPackageName == some "leantex" &&
+    texDir.isSome && texDir != pileanDir && texDir != some (← toolchainLibDir) &&
+    texDir != (← moduleLibDir? figMod)
   let mut out : Std.HashSet Name := {}
   for m in env.header.moduleNames do
     if m == figMod then continue
@@ -440,6 +480,7 @@ def trustedModules (scope : TrustScope) (fig : Name) : CoreM (Std.HashSet Name) 
     let ok ← if toolchainRoots.contains m.getRoot then isToolchainModule env m
       else pure ((pkg.isSome && pkg == pilean && libraryRoots.contains m.getRoot &&
           dir.isSome && dir == pileanDir) ||
+        (texOk && leantexLibraryRoots.contains m.getRoot && pkg == texPkg && dir == texDir) ||
         (rpkg.isSome && pkg == rpkg && m.getRoot == rmod.getRoot && dir.isSome && dir == rDir) ||
         scope.named.contains m.getRoot)
     if ok && (← originProblem? env dirs m).isNone then out := out.insert m
@@ -552,6 +593,34 @@ def isLeanCtorIdx (c : Name) : MetaM Bool := do
       (mkApp2 (mkConst ``getObjTagNat [← getLevel indType]) indType discr))
   return impl == some iv.value
 
+/-- The constants through which PILean's library reaches LeAnTeX (`opaqueConstants`), each with the
+implementation that PILean's library gives it. -/
+def opaqueImplementations : Array (Name × Name) :=
+  #[(`PILean.Text.TeX.set, `PILean.Text.TeX.setImpl),
+    (`PILean.Text.TeX.pieces, `PILean.Text.TeX.piecesImpl)]
+
+/-- True if the module `m` is a module of PILean's library as a check trusts it: of the root
+`PILean`, built by PILean's own Lake package (`pileanPackage?`), and loaded from the folder of the
+module of this check. -/
+def isLibraryModule (env : Environment) (m : Name) : IO Bool := do
+  return libraryRoots.contains m.getRoot && (env.getModuleIdx? m).isSome &&
+    modulePackage? env m == pileanPackage? env && (pileanPackage? env).isSome &&
+    (← moduleLibDir? m) == (← moduleLibDir? (declModule env ``FigureRecord))
+
+/-- The reason that the constant `c`, outside PILean's library, uses one of the opaque constants of
+the typesetter (`opaqueConstants`) itself, if it does. Their result is what LeAnTeX's compiled code
+gives, not a value that the kernel checked; only PILean's library may call them, to set the texts
+that it draws. A figure whose own code calls them is refused. -/
+def typesetterUseProblem? (c : Name) : MetaM (Option MessageData) := do
+  let env ← getEnv
+  let some info := env.find? c | return none
+  let some v := info.value? (allowOpaque := true) | return none
+  let some d := v.getUsedConstants.find? opaqueConstants.contains | return none
+  if ← isLibraryModule env (declModule env c) then return none
+  return some m!"{c} uses {d}, through which PILean's library sets texts with LeAnTeX: its result \
+    is what LeAnTeX's compiled code gives, not a value that the kernel checked. Only PILean's \
+    library may use it"
+
 /-- The reason that the code which runs for `c` can differ from the value that the kernel checked
 (`implementationProblem?`), except for a constructor index as Lean makes it (`isLeanCtorIdx`), and
 except for the opaque constants through which PILean's library reaches LeAnTeX's typesetter
@@ -559,10 +628,18 @@ except for the opaque constants through which PILean's library reaches LeAnTeX's
 LeAnTeX's code runs for these two constants by design: they give the boxes and the glyphs of the
 texts, which no theorem can state (the kernel cannot unfold them, and
 `#assert_typesetter_opaque` checks that no theorem depends on their implementations), so the data
-of the figure are still the value that the kernel checked. -/
+of the figure are still the value that the kernel checked. The exemption holds only for the
+constants of PILean's library itself: declared in `PILean.Text.TeX`, a module of PILean's own Lake
+package loaded from the folder of this check's module (`isLibraryModule`), each implemented by its
+implementation of that module (`opaqueImplementations`). A constant of another package or folder
+with one of these names, or with another implementation, is refused as any other opaque constant.
+That the figure's own code does not call them is `typesetterUseProblem?`. -/
 def runProblem? (c : Name) : MetaM (Option MessageData) := do
   let env ← getEnv
-  if opaqueConstants.contains c && declModule env c == `PILean.Text.TeX then return none
+  if let some (_, impl) := opaqueImplementations.find? (·.1 == c) then
+    if declModule env c == `PILean.Text.TeX && Compiler.getImplementedBy? env c == some impl &&
+        declModule env impl == `PILean.Text.TeX && (← isLibraryModule env `PILean.Text.TeX) then
+      return none
   let some m := implementationProblem? env c | return none
   if (Compiler.getImplementedBy? env c).isSome && (← isLeanCtorIdx c) then return none
   return some m
@@ -592,6 +669,7 @@ def codeProblem? (follow : Name → Bool) (start : Array Name) : MetaM (Option M
     if seen.contains c then continue
     seen := seen.insert c
     if let some m ← runProblem? c then return some m
+    if let some m ← typesetterUseProblem? c then return some m
     let some info := env.find? c | continue
     if info matches .thmInfo _ then continue
     let some v := info.value? (allowOpaque := true) | continue
@@ -1391,6 +1469,65 @@ def pictureProblem? (fig : Name) (trusted : Std.HashSet Name) (cls : Name := ``T
     return some m!"the picture of {fig} is not drawn from its value by a trusted library: {m}"
   return none
 
+/-! ### Pictures: floating parts and features that hide a mark -/
+
+/-- The field `K` of the figure `fig` when its type is a picture, `PILean.Picture K`. -/
+def pictureField? (fig : Name) : MetaM (Option Expr) := do
+  let info ← getConstInfo fig
+  let ty ← whnfR (← instantiateMVars info.type)
+  return if ty.isAppOfArity ``PILean.Picture 1 then some ty.appArg! else none
+
+/-- True if the kernel accepts the closed proposition `p` by evaluation: `of_decide_eq_true` with
+the instance of `Decidable p` that synthesis finds, checked on a copy of the environment that is not
+kept. A synthesis that fails, a term that the kernel does not reduce to `true`, and a check that
+runs past the heartbeats give false. No compiled code runs. -/
+def kernelDecides (p : Expr) : MetaM Bool := do
+  try
+    let inst ← synthInstance (mkApp (mkConst ``Decidable) p)
+    let refl := mkApp2 (mkConst ``Eq.refl [levelOne]) (mkConst ``Bool) (mkConst ``Bool.true)
+    let proof := mkApp3 (mkConst ``of_decide_eq_true) p inst refl
+    let ty ← instantiateMVars p
+    let val ← instantiateMVars proof
+    if ty.hasFVar || ty.hasMVar || val.hasFVar || val.hasMVar then return false
+    let name ← mkFreshUserName `_pilean_decide
+    let decl := Declaration.thmDecl { name, levelParams := [], type := ty, value := val }
+    let maxHeartbeats := (Core.getMaxHeartbeats (← getOptions)).toUSize
+    let maxDepth := (maxRecDepth.get (← getOptions)).toUSize
+    withoutModifyingEnv do
+      match (← getEnv).addDeclCore maxHeartbeats maxDepth decl none with
+      | .ok _ => return true
+      | .error _ => return false
+  catch _ => return false
+
+/-- The proposition `f fig = []` for the function `f` of pictures (`PILean.Picture.inexact`,
+`PILean.Picture.hidden`), for the picture `fig` over the field `k`. -/
+def pictureListEmpty (f fig : Name) (k : Expr) : MetaM Expr := do
+  let info ← getConstInfo fig
+  let figE := Lean.mkConst fig (info.levelParams.map fun _ => levelZero)
+  let lhs ← mkAppOptM f #[some k, none, some figE]
+  mkEq lhs (← mkAppOptM ``List.nil #[some (← inferType lhs).appArg!])
+
+/-- True if the figure `fig` is a picture that may have floating parts: the kernel does not decide
+that `PILean.Picture.inexact fig = []`. A figure that is not a picture has none. The figure then has
+the standing `linked-floating` where it would be `linked`. -/
+def pictureFloating (fig : Name) : MetaM Bool := do
+  let some k ← pictureField? fig | return false
+  try return !(← kernelDecides (← pictureListEmpty ``PILean.Picture.inexact fig k))
+  catch _ => return true
+
+/-- The reason that the picture `fig` may hide a mark or show a thing that no mark has, if there is
+one: the kernel does not decide that `PILean.Picture.hidden fig = []` (`PILean.Picture.Hiding`: a
+clip, an opacity below a quarter, an ink in the color of the page, a filled mark over another
+mark, a shadow, and the other routes). A figure that is not a picture has none. -/
+def pictureHidingProblem? (fig : Name) : MetaM (Option MessageData) := do
+  let some k ← pictureField? fig | return none
+  let ok ← try kernelDecides (← pictureListEmpty ``PILean.Picture.hidden fig k)
+    catch _ => pure false
+  if ok then return none
+  return some m!"the picture {fig} has a feature that can hide a mark or show a thing that no mark \
+    has: the kernel does not decide that {fig}.hidden = [] (`#eval {fig}.hidden` lists the places \
+    and the routes; docs/TRUST.md, \"What a picture can hide\")"
+
 /-- What prevents the theorem `thm` from being an unconditional equation of the figure `fig`, if
 anything. The modules `trusted` are those whose code the check trusts (`trustedModules`). The
 statement, as the rule reads it (`ruleStatement`), must satisfy these conditions:
@@ -1404,6 +1541,7 @@ statement, as the rule reads it (`ruleStatement`), must satisfy these conditions
   declarations, is `fig` (`valueReaches?`).
 * The picture of `fig` is drawn from the value that the kernel checked, by an instance of
   `ToOutputs` of the trusted modules (`pictureProblem?`).
+* A picture has no feature that hides a mark or adds one (`pictureHidingProblem?`).
 * The statement also pins each definition outside the trusted modules that `t` uses, directly or
   through other such definitions (`figurePinProblem?`). Thus the value is written out in the
   statement down to the definitions of trusted libraries, and a page that shows the statement shows
@@ -1426,6 +1564,7 @@ def unconditionalProblem? (fig thm : Name) (trusted : Std.HashSet Name) :
     return some m!"the equation of {fig} in {thm} has a value {how}, so it holds whatever {fig} \
       is"
   if let some m ← pictureProblem? fig trusted then return some m
+  if let some m ← pictureHidingProblem? fig then return some m
   if let some m ← figurePinProblem? (!trusted.contains ·) fig thm then
     return some m!"the value of {fig} in {thm} is not written out down to the definitions of \
       trusted libraries: {m}"
@@ -2253,10 +2392,11 @@ def figureStandingDecls (r : FigureRecord) : MetaM (Standing × Array Name × Ar
     unless fs.isEmpty do
       let ds := decls fs
       let names := ds.map theoremName
-      let s : Standing := match c with
-        | .linked => .linked names
-        | .partialStatement => .partialStatement names
-        | .conditional => .conditional names
+      let s : Standing ← match c with
+        | .linked =>
+          if ← pictureFloating r.decl then pure (.linkedFloating names) else pure (.linked names)
+        | .partialStatement => pure (.partialStatement names)
+        | .conditional => pure (.conditional names)
       return (s, roots fs, ds)
   return (.illustration r.illustration (!links.isEmpty), #[], #[])
 
@@ -2289,6 +2429,7 @@ def quoteStanding (s : Standing) : TermElabM Term :=
   let names := fun (ts : Array String) => ts.map fun t => (quote t : Term)
   match s with
   | .linked ts => `(PILean.Trust.Standing.linked #[$(names ts),*])
+  | .linkedFloating ts => `(PILean.Trust.Standing.linkedFloating #[$(names ts),*])
   | .partialStatement ts => `(PILean.Trust.Standing.partialStatement #[$(names ts),*])
   | .conditional ts => `(PILean.Trust.Standing.conditional #[$(names ts),*])
   | .illustration m r => `(PILean.Trust.Standing.illustration $(quote m) $(quote r))

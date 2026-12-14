@@ -11,6 +11,9 @@ import PILean.Diagram.Basic
 import PILean.Pdf.Figures
 import PILean.Raster.DomainColouring
 import PILean.Trust.Provenance
+import PILean.Trust.LeantexBuild
+import PILean.Picture
+import PILean.Picture.Hiding
 
 /-!
 # Renderable figures
@@ -35,8 +38,9 @@ It covers the values that a function takes where the figure samples it, not the 
 * `Format`, `Output`, `ToOutputs`
 * `Standing`: how the theorems linked to a figure stand, as the check classifies them, or that the
   figure is an illustration
-* `linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
-  `refusedIllustrationLabel`, `claimLead`, `linkedCheckedText`, `partialCheckedText`,
+* `linkedLabel`, `linkedFloatingLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`,
+  `illustrationLabel`, `refusedIllustrationLabel`, `claimLead`, `auditedLead`, `auditedText`,
+  `linkedCheckedText`, `linkedFloatingCheckedText`, `floatingPartsText`, `partialCheckedText`,
   `conditionalCheckedText`, `claimLimitText`, `trustedLibrariesText`, `checkerText`,
   `establishTitle`, `establishSteps`: the words of a standing, each defined once
 * `InlineSvg`, `FrameSet`: pictures and families of frames a web page puts inline
@@ -44,7 +48,7 @@ It covers the values that a function takes where the figure samples it, not the 
   show a motion. Its record, `MotionSummary`, is in `PILean.Trust.Provenance`, and its outputs are
   in `PILean.Trust.Motion`.
 * instances for `Plot.Figure`, `Plane.Figure`, `Explorer`, `Graph`, `GraphFigure`,
-  `Animation`, `Diagram.Diagram` and `DomainColouring`
+  `Animation`, `Diagram.Diagram`, `DomainColouring` and `Picture K`
 -/
 
 namespace PILean.Trust
@@ -97,7 +101,12 @@ is elaborated (`PILean.Trust.linkClass`). The author does not choose the standin
   hypothesis in front of its statement. Each variable in front of its statement ranges over a type
   with an element. It states `fig = t`, and `t` is not built from the figure. It also states the
   value of each definition outside the trusted libraries that `t` uses, directly or through other
-  definitions.
+  definitions. A picture (`PILean.Picture`) has no floating part (`Picture.inexact` is empty, as
+  the kernel decides) and no feature that hides a mark or adds one (`Picture.hidden` is empty).
+* `linkedFloating`: as `linked`, but the figure is a picture with parts that the renderer places
+  in floating point (`Picture.inexact` is not empty, or the kernel does not decide that it is
+  empty). The theorem states the whole value, the coordinates of those parts included; no theorem
+  states where those parts are drawn.
 * `partialStatement`: no theorem is linked, and at least one theorem passes the checks of the
   binders and of its parts. It is proved from the standard axioms and names the figure. It has no
   hypothesis in front of its statement, also after PILean unfolds the definitions at the head of
@@ -116,7 +125,9 @@ For each class, the picture check passed: the code that draws the figure runs th
 kernel checked, and a trusted library draws it (`PILean.Trust.pictureProblem?`). The trusted
 libraries are Lean's own, PILean's, and those that a link names (`Output.trusted`).
 
-The order is `linked`, then `partialStatement`, then `conditional`. A figure takes the first
+The order is `linked`, then `linkedFloating`, then `partialStatement`, then `conditional`. A
+figure with theorems of the class `linked` is `linkedFloating` when it has floating parts, and
+`linked` otherwise. A figure takes the first
 standing of this order that one of its theorems has, and it records the theorems of that standing
 only. The standing says that such a theorem exists, not all that it states. What a theorem says is
 in its statement, and its reader must judge it (`docs/PROOFS.md`). -/
@@ -124,6 +135,9 @@ inductive Standing where
   /-- The theorems that are unconditional equations of the figure, by full name. Never empty for a
   figure that `figures%` makes. -/
   | linked (theorems : Array String)
+  /-- The theorems that are unconditional equations of a picture with floating parts, by full name
+  (see the docstring of `Standing`). Never empty for a figure that `figures%` makes. -/
+  | linkedFloating (theorems : Array String)
   /-- The theorems that pass the checks of the binders and of the parts, but are not unconditional
   equations of the figure, by full name, when no theorem is `linked`. Each has no hypothesis in
   front of its statement and a part that names the figure without a hypothesis in it. Never empty
@@ -139,10 +153,12 @@ inductive Standing where
   | illustration (marked : Bool) (refused : Bool := false)
 deriving BEq, Repr, Inhabited
 
-/-- The standing's word, as source records and manifests write it: `linked`, `partial`,
-`conditional` or `illustration`. -/
+/-- The standing's word, as source records and manifests write it: `linked`, `linked-floating`,
+`partial`, `conditional` or `illustration`. A reader compares the whole word, never a part of it:
+`linked-floating` is not `linked`. -/
 def Standing.word : Standing → String
   | .linked _ => "linked"
+  | .linkedFloating _ => "linked-floating"
   | .partialStatement _ => "partial"
   | .conditional _ => "conditional"
   | .illustration _ _ => "illustration"
@@ -150,6 +166,7 @@ def Standing.word : Standing → String
 /-- The theorems of a standing, by full name. It is empty for an illustration. -/
 def Standing.theorems : Standing → Array String
   | .linked ts => ts
+  | .linkedFloating ts => ts
   | .partialStatement ts => ts
   | .conditional ts => ts
   | .illustration _ _ => #[]
@@ -186,6 +203,12 @@ def labelTailClaims (l : String) : List String :=
 
 /-- The label of the standing `linked` on a figure's page. -/
 def linkedLabel : String := "Linked theorem, an unconditional equation of the figure"
+
+/-- The label of the standing `linked-floating` on a figure's page. It begins with the words of
+`linkedLabel` and says at once what differs. -/
+def linkedFloatingLabel : String :=
+  "Linked theorem with floating parts: an unconditional equation of the figure, and the renderer \
+    places some parts in floating point"
 
 /-- The label of the standing `partial` on a figure's page. -/
 def partialLabel : String := "Partial statement about the figure, linked by the author"
@@ -265,6 +288,13 @@ def establishSteps : Array String := #[
   "The audit does not yet check the picture, this page, or the statement that this page shows. \
     Compare the statement that the audit prints with this page."]
 
+/-- The libraries that a check trusts without a clause, as the checked texts name them: Lean's own
+libraries, PILean's libraries, and LeAnTeX, which sets the text, at the revision of the build's
+record (`PILean.Trust.leantexBuild`). -/
+def builtinLibrariesWords : String :=
+  s!"Lean's own libraries, PILean's libraries and LeAnTeX at revision {leantexBuild.revision}, \
+    which sets the text"
+
 /-- Who draws the picture from the figure's value, in the checked texts: PILean's renderer, or also
 a trusted library when a link names one (`any`). -/
 def rendererWords (any : Bool) : String :=
@@ -280,11 +310,53 @@ def linkedCheckedText (t : String) (named : Bool := false) : String :=
     {t} states this figure as an equation, figure = value. The value is not built from the \
     figure, directly or through other definitions. {t} also states the value of each definition \
     that the value uses, directly or not, except the definitions of trusted libraries. The \
-    trusted libraries are Lean's own libraries and PILean's libraries\
+    trusted libraries are {builtinLibrariesWords}\
     {if named then ", and the libraries that the author chose to trust" else ""}. Definitions \
     that Lean makes from a declaration need no statement. The build claims that \
     {rendererWords named} drew the picture from that value. PILean did not check the rest of \
     {t}. {claimLimitText}"
+
+/-- What PILean checked of the theorem `t` of a figure whose standing is `linked-floating`, and what
+it did not check: the text of `linked`, with the sentence on the parts in floating point before the
+sentences that end every checked text. -/
+def linkedFloatingCheckedText (t : String) (named : Bool := false) : String :=
+  s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
+    its statement. Each variable in front of its statement ranges over a type with an element. \
+    {t} states this figure as an equation, figure = value. The value is not built from the \
+    figure, directly or through other definitions. {t} also states the value of each definition \
+    that the value uses, directly or not, except the definitions of trusted libraries. The \
+    trusted libraries are {builtinLibrariesWords}\
+    {if named then ", and the libraries that the author chose to trust" else ""}. Definitions \
+    that Lean makes from a declaration need no statement. The build claims that \
+    {rendererWords named} drew the picture from that value. The renderer places some parts of \
+    the picture in floating point: {t} states their coordinates, but no theorem states where \
+    they are drawn. PILean did not check the rest of {t}. {claimLimitText}"
+
+/-- What a figure's page says of the parts of a picture that the renderer places in floating point
+(`Output.floating`): each part by its id, with its reasons. It is empty without such parts. -/
+def floatingPartsText (parts : Array (String × Array String)) : String :=
+  if parts.isEmpty then ""
+  else s!"The renderer places these parts in floating point: {"; ".intercalate (parts.toList.map
+    fun (p, rs) => s!"{p} ({", ".intercalate rs.toList})")}."
+
+/-- The lead that a figure's page puts in front of its label, in place of `claimLead`, when the
+release that published the page ran PILean's audit on the build's compiled files and the audit gave
+this label (`auditedText` says it in full). It states its condition: a compiled file that is not
+what Lean writes can take control of the audit. -/
+def auditedLead : String :=
+  "Checked by the publisher's audit, if the build's compiled files are well formed:"
+
+/-- What a page with the lead `auditedLead` says directly under the label, with the same weight:
+which audit ran (`identity`, the audit's identity; `revision`, the PILean that the publisher
+chose), what it checked, the condition, and what it did not check. -/
+def auditedText (identity revision : String) : String :=
+  s!"The release ran PILean's audit (identity {identity}, PILean {revision}, which the \
+    publisher chose) on the compiled files of this build, and the audit gave this label; Lean's \
+    kernel checked the theorem and its proof again. This holds only if every compiled file that \
+    the audit read is as Lean writes it: the build runs the author's code, which can write a \
+    malformed compiled file that takes control of the audit and makes it print a false label. \
+    The audit does not check the picture, this page, or the statement that this page shows. To \
+    establish the label independently, run your own audit."
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `partial`, and what it did
 not check. -/
@@ -334,6 +406,7 @@ def checkerText (id : String) : String :=
 than one theorem, the number of theorems follows the label in parentheses. -/
 def Standing.label : Standing → String
   | .linked ts => linkedLabel ++ count ts
+  | .linkedFloating ts => linkedFloatingLabel ++ count ts
   | .partialStatement ts => partialLabel ++ count ts
   | .conditional ts => conditionalLabel ++ count ts
   | .illustration _ refused => if refused then refusedIllustrationLabel else illustrationLabel
@@ -347,6 +420,7 @@ libraries. It is empty for an illustration. -/
 def Standing.checkedText (s : Standing) (t : String) (named : Bool := false) : String :=
   match s with
   | .linked _ => linkedCheckedText t named
+  | .linkedFloating _ => linkedFloatingCheckedText t named
   | .partialStatement _ => partialCheckedText t
   | .conditional _ => conditionalCheckedText t
   | .illustration _ _ => ""
@@ -363,24 +437,31 @@ def jsonText (v : String) : String :=
     else out.push c
 
 /-- The labels and texts as one JSON object, which `pilean-info --standing-words` prints for the
-site checks: `linked`, `partial`, `conditional`, `unchecked`, `illustration` and
-`refusedIllustration` (the labels), `lead` (`claimLead`), `linkedChecked`, `linkedCheckedNamed`,
-`partialChecked` and `conditionalChecked` (the texts with `{T}` for the theorem), `trusted` (with
-`{L}` for the libraries), `claimLimit` (`claimLimitText`), `establish` (`establishTitle`),
-`establishSteps` (`establishSteps`, an array) and `checker` (`checkerText`, with `{C}` for the
-identity). -/
+site checks: `linked`, `linkedFloating`, `partial`, `conditional`, `unchecked`, `illustration`
+and `refusedIllustration` (the labels), `lead` (`claimLead`), `auditedLead` (`auditedLead`),
+`audited` (`auditedText`, with `{I}` for the audit's identity and `{R}` for the revision),
+`linkedChecked`, `linkedCheckedNamed`, `linkedFloatingChecked`, `linkedFloatingCheckedNamed`,
+`partialChecked` and `conditionalChecked` (the texts with `{T}` for the theorem), `floating`
+(`floatingPartsText`, with `{P}` for a part and `{W}` for its reasons), `trusted` (with `{L}` for
+the libraries), `claimLimit` (`claimLimitText`), `establish` (`establishTitle`), `establishSteps`
+(`establishSteps`, an array) and `checker` (`checkerText`, with `{C}` for the identity). -/
 def standingWordsJson : String :=
   let q := fun (v : String) => "\"" ++ jsonText v ++ "\""
-  "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}", s!"\"partial\":{q partialLabel}",
+  "{" ++ ",".intercalate [s!"\"linked\":{q linkedLabel}",
+    s!"\"linkedFloating\":{q linkedFloatingLabel}", s!"\"partial\":{q partialLabel}",
     s!"\"conditional\":{q conditionalLabel}", s!"\"unchecked\":{q uncheckedLabel}",
     s!"\"illustration\":{q illustrationLabel}",
     s!"\"refusedIllustration\":{q refusedIllustrationLabel}",
     s!"\"linkedChecked\":{q (linkedCheckedText "{T}")}",
     s!"\"linkedCheckedNamed\":{q (linkedCheckedText "{T}" true)}",
+    s!"\"linkedFloatingChecked\":{q (linkedFloatingCheckedText "{T}")}",
+    s!"\"linkedFloatingCheckedNamed\":{q (linkedFloatingCheckedText "{T}" true)}",
+    s!"\"floating\":{q (floatingPartsText #[("{P}", #["{W}"])])}",
     s!"\"trusted\":{q (trustedLibrariesText #["{L}"])}",
     s!"\"partialChecked\":{q (partialCheckedText "{T}")}",
     s!"\"conditionalChecked\":{q (conditionalCheckedText "{T}")}",
-    s!"\"lead\":{q claimLead}", s!"\"claimLimit\":{q claimLimitText}",
+    s!"\"lead\":{q claimLead}", s!"\"auditedLead\":{q auditedLead}",
+    s!"\"audited\":{q (auditedText "{I}" "{R}")}", s!"\"claimLimit\":{q claimLimitText}",
     s!"\"establish\":{q establishTitle}",
     s!"\"establishSteps\":[{",".intercalate (establishSteps.map q).toList}]",
     s!"\"checker\":{q (checkerText "{C}")}"] ++ "}\n"
@@ -673,6 +754,11 @@ structure Output where
   /-- The identity of the checker that gave the standing (`PILean.Trust.checkerId`). `figures%`
   sets it with the standing; it is empty otherwise. -/
   checker : String := ""
+  /-- For a picture: its parts that the renderer places in floating point
+  (`PILean.Picture.inexact`), each by its id with its reasons, for a page to name them
+  (`floatingPartsText`). It is computed by the program that writes the files; the standing
+  `linked-floating` is decided by the kernel where the table of figures is made. -/
+  floating : Unit → Array (String × Array String) := fun _ => #[]
 
 /-- An empty SVG output that cannot be rendered (for indexing arrays of outputs). -/
 instance : Inhabited Output :=
@@ -859,6 +945,42 @@ instance : ToOutputs DomainColouring where
         bytes := fun _ => match im.bind Pdf.ofImage with
           | some b => .ok b
           | none => none' }]
+
+/-- The words of the reasons of a floating part (`PILean.Picture.Reason`), as a page names them. -/
+def reasonWords (rs : List Picture.Reason) : Array String :=
+  rs.toArray.map fun r => (reprStr r).replace "PILean.Picture.Reason." ""
+
+/-- Pictures (`PILean.Picture`, over a field with an instance of `Scalar` and of `Approx` of
+PILean's library): the SVG, the PNG and the PDF, drawn with the default options (the light theme,
+the text set by LeAnTeX). The drawing (`Picture.drawing`) is made once for the three. A picture
+whose drawing has an error (a problem of the picture, a style that is not defined, a place that is
+not a finite number, a text that LeAnTeX cannot set) gives no file: each output returns the errors
+(`Drawing.check`), and `pilean-build` exits with status 1 having written nothing. The warnings of
+the drawing (`Drawing.warnings`, the warnings of the text engine) are the problems of the SVG, which
+a build prints and records. The parts that the renderer places in floating point
+(`Picture.inexact`) are on every output (`Output.floating`), for the page. The specification is the
+SVG document, which has its text as outlines. -/
+instance {K : Type} [Picture.Scalar K] [Picture.Approx K] : ToOutputs (Picture K) where
+  outputs pic :=
+    let d := pic.drawing
+    let svg := d.toSvg
+    let spec := match svg with
+      | .ok t => t.toUTF8
+      | .error e => e.toUTF8
+    let floating := fun (_ : Unit) =>
+      (pic.inexact.map fun (p, rs) => (p, reasonWords rs)).toArray
+    let warnings := fun (_ : Unit) => d.warnings.toArray
+    let id := TextEngine.tex.id
+    #[{ name := "", format := .svg, bytes := fun _ => svg.map String.toUTF8, spec,
+        textEngine := id, problems := warnings, floating,
+        inline := fun _ => if d.errors.isEmpty then
+          some { width := d.width, height := d.height,
+                 nodes := d.shape.render (.shapes TextEngine.lettering) }
+          else none },
+      { name := "", format := .png, bytes := fun _ => d.toPng 2, spec, textEngine := id,
+        floating },
+      { name := "", format := .pdf, bytes := fun _ => d.toPdf, spec, textEngine := id,
+        floating }]
 
 /-- A graph with how it is laid out and drawn. -/
 structure GraphFigure where

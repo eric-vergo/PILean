@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Trust.Figure
+import PILean.Trust.LeantexBuild
 import PILean.Trust.Motion
 import PILean.Trust.Provenance
 import PILean.Trust.Sha256
@@ -17,7 +18,7 @@ the library is compiled with. The modules are these:
 * the plots, plane figures, graphs and animations
 * the motions of plane figures and their outputs
 * the SVG writer, the rasterizer, the lettering and the text set by LeAnTeX (`PILean.Text.TeX`;
-  the identity of LeAnTeX and of its fonts is the engine's, `rendererWith`)
+  the identity of LeAnTeX and of its fonts is also the engine's, `rendererWith`)
 * the PNG, APNG, GIF and PDF writers
 * the source records.
 
@@ -28,6 +29,8 @@ this module whenever one of those files changes, because they are its imports.
 ## Main definitions
 
 * `rendererSources`: the modules and their source text.
+* `rendererInputs`: those, and the build's record of LeAnTeX (`PILean.Trust.leantexBuildText`:
+  its revision and the SHA-256 of its sources, fonts and `.olean` files).
 * `rendererInput`, `rendererId`: the hashed bytes and the identity.
 
 ## Implementation notes
@@ -39,7 +42,8 @@ text is the file's current content. The bytes hashed are these:
 
 1. the header `PILean renderer 1` and a line feed
 2. `Lean.versionString` and a line feed
-3. for each module, in the order of its name:
+3. for each module, in the order of its name, and then for the record of LeAnTeX
+   (`rendererInputs`, under the name `leantex/BUILD`):
    * the name and a line feed
    * the length of the text in bytes and a line feed
    * the text.
@@ -136,6 +140,7 @@ def rendererSources : Array (String × String) :=
     ("PILean.Text.TeX", include_str "../Text/TeX.lean"),
     ("PILean.Text.TeXOutline", include_str "../Text/TeXOutline.lean"),
     ("PILean.Trust.Figure", include_str "../Trust/Figure.lean"),
+    ("PILean.Trust.LeantexBuild", include_str "../Trust/LeantexBuild.lean"),
     ("PILean.Trust.Motion", include_str "../Trust/Motion.lean"),
     ("PILean.Trust.Provenance", include_str "../Trust/Provenance.lean"),
     ("PILean.Trust.Sha256", include_str "../Trust/Sha256.lean"),
@@ -148,9 +153,15 @@ def rendererInput (sources : Array (String × String))
   sources.foldl (init := ("PILean renderer 1\n" ++ toolchain ++ "\n").toUTF8) fun acc (m, t) =>
     acc ++ s!"{m}\n{t.utf8ByteSize}\n".toUTF8 ++ t.toUTF8
 
+/-- The texts that `rendererId` covers: `rendererSources`, then the build's record of LeAnTeX
+(`leantexBuildText`) under the name `leantex/BUILD`. Thus the identity changes with LeAnTeX's
+revision, sources, fonts and `.olean` files too. -/
+def rendererInputs : Array (String × String) :=
+  rendererSources.push ("leantex/BUILD", leantexBuildText)
+
 /-- The identity of the renderer: 64 lowercase hexadecimal digits (see the module
 documentation). -/
-def rendererId : String := Sha256.hex (Sha256.hash (rendererInput rendererSources))
+def rendererId : String := Sha256.hex (Sha256.hash (rendererInput rendererInputs))
 
 /-- The renderer of an output drawn with the text engine whose identity is `engine`
 (`TextEngine.id`). It is `rendererId` for the built-in lettering (an empty identity). Otherwise it
