@@ -113,6 +113,34 @@ def prepared (g : Graph) (st : Style) (scales : Array Float := #[1]) : Style :=
   { st with text := st.text.prepare (scales.flatMap fun k =>
       texts.map fun (s, size, w) => (s, TextEngine.styleOf (size * k) w)) }
 
+/-- The labels of the graph that a text engine sets: its node labels, its edge labels and its
+cluster names, without the empty ones. -/
+def labels (g : Graph) : Array String :=
+  (g.nodes.map (·.label) ++ g.edges.map (·.label) ++ g.clusters.map (·.name)).filter (!·.isEmpty)
+
+/-- Why the text engine of `st` would set too much for the graph `g` under the options `o`: a
+typesetter (`TextEngine.set?`, LeAnTeX by default) sets at most `o.maxTypesetLabels` labels and
+`o.maxTypesetChars` characters for a graph, since each label costs it about a millisecond and its
+outlines make a large SVG (`docs/design/text.md`, "Costs"). The message names the choice. An
+estimator (the lettering) has no such limit. -/
+def textBudgetProblem? (g : Graph) (o : LayeredOptions) (st : Style) : Option String :=
+  if st.text.set?.isNone then none
+  else
+    let ls := g.labels
+    let chars := ls.foldl (· + ·.length) 0
+    if ls.size ≤ o.maxTypesetLabels && chars ≤ o.maxTypesetChars then none
+    else some s!"the graph has {ls.size} labels ({chars} characters), and its text engine, a \
+      typesetter, sets at most {o.maxTypesetLabels} labels and {o.maxTypesetChars} characters \
+      for a graph: select the lettering (`text := .lettering` in the style), or raise \
+      `maxTypesetLabels` and `maxTypesetChars` in the layout options"
+
+/-- The most bytes of the SVG file of a graph's output (`Trust.GraphFigure`). -/
+def maxSvgBytes : Nat := 256 * 1024 * 1024
+
+/-- The most pixels of the PNG image of a graph's output (`Trust.GraphFigure`), as for a
+picture. -/
+def maxPixels : Nat := 64000000
+
 /-- The layered layout of the graph, drawn. -/
 def draw (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Shape :=
   let st := g.prepared st

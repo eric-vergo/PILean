@@ -870,25 +870,50 @@ structure GraphFigure where
   style : Style := {}
   /-- The scale of the PNG relative to the SVG. -/
   scale : Float := 1
+  /-- The most bytes of its SVG file (`Graph.maxSvgBytes` by default). -/
+  maxSvgBytes : Nat := Graph.maxSvgBytes
+  /-- The most pixels of its PNG image (`Graph.maxPixels` by default). -/
+  maxPixels : Nat := Graph.maxPixels
 
 /-- A graph with the layout and style of the default `GraphFigure`: the SVG, the PNG and the
-PDF. -/
+PDF. A graph whose labels are more than its typesetter sets (`Graph.textBudgetProblem?`), an SVG
+of more than `maxSvgBytes` bytes and a PNG of more than `maxPixels` pixels are errors.
+-/
 instance : ToOutputs GraphFigure where
   outputs f :=
     let g := f.graph
+    match g.textBudgetProblem? f.options f.style with
+    | some m =>
+      -- a graph whose labels are more than the typesetter sets: an error before any is set
+      #[Format.svg, .png, .pdf].map fun format =>
+        { name := "", format, bytes := fun _ => .error m, spec := m.toUTF8,
+          textEngine := f.style.text.id }
+    | none =>
     -- the texts set once for all outputs, at the size of the SVG and at that of the PNG
     let st := g.prepared f.style #[1, f.scale]
     let drawn := fun (_ : Unit) =>
       let sh := g.draw f.options st
       #[sh, Canvas.Shape.group #[sh] (Affine.scale f.scale f.scale)]
     let ok := textChecked st.text drawn
-    #[{ name := "", format := .svg, bytes := fun _ => ok fun _ => .ok (g.toSvg f.options st).toUTF8,
+    let svgCapped := fun (_ : Unit) =>
+      let b := (g.toSvg f.options st).toUTF8
+      if b.size > f.maxSvgBytes then
+        (.error s!"the SVG of the graph has {b.size} bytes, more than {f.maxSvgBytes}" :
+          Except String ByteArray)
+      else .ok b
+    let png := fun (_ : Unit) =>
+      let l := g.layout f.options st
+      let px := (l.width * f.scale).ceil * (l.height * f.scale).ceil
+      if !px.isFinite || px > f.maxPixels.toFloat then
+        (.error s!"the PNG of the graph would have {px} pixels, more than {f.maxPixels}" :
+          Except String ByteArray)
+      else match g.toPng f.options st f.scale with
+        | .ok b => .ok b
+        | .error e => .error (toString e)
+    #[{ name := "", format := .svg, bytes := fun _ => ok svgCapped,
         spec := (g.toSvg f.options st).toUTF8, textEngine := f.style.text.id,
         problems := fun _ => textWarningsOf st.text drawn },
-      { name := "", format := .png,
-        bytes := fun _ => ok fun _ => match g.toPng f.options st f.scale with
-          | .ok b => .ok b
-          | .error e => .error (toString e),
+      { name := "", format := .png, bytes := fun _ => ok png,
         spec := (g.toSvg f.options st (outlines := true)).toUTF8,
         textEngine := f.style.text.id },
       { name := "", format := .pdf, bytes := fun _ => ok fun _ => .ok (g.toPdf f.options st),

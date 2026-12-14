@@ -126,6 +126,13 @@ structure LayeredOptions where
   Sometimes the edges' spans need more dummy nodes. Then long edges are drawn without them, straight
   between their ends, so they can cross other nodes. This keeps the work linear in the graph. -/
   maxLayoutNodes : Nat := 200000
+  /-- The most labels (node labels, edge labels, cluster names) that a typesetter, such as
+  LeAnTeX, sets for an output of the graph (`Graph.textBudgetProblem?`). A larger graph is an
+  error that names the choice: the lettering, or a larger limit. -/
+  maxTypesetLabels : Nat := 20000
+  /-- The most characters, in all, of the labels that a typesetter sets for an output of the
+  graph. -/
+  maxTypesetChars : Nat := 400000
   /-- The work allowed to the network simplex layering (in the units of `simplexComponent`):
   when it is used up, the best layering so far is kept. -/
   layerWork : Nat := 100000000

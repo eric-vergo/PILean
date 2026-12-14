@@ -205,7 +205,8 @@ def grantRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   IO.FS.writeFile (tiny / "lakefile.lean") (plainLakefile "tiny" "Tiny")
   IO.FS.writeFile (tiny / "Tiny" / "A.lean") "/-- A fact. -/\ntheorem Tiny.a : True := trivial\n"
   IO.FS.writeFile (tiny / "Tiny" / "B.lean") "/-- A fact. -/\ntheorem Tiny.b : True := trivial\n"
-  let b ← IO.Process.output { cmd := lake, args := #["build", "Tiny"], cwd := tiny }
+  let b ← IO.Process.output
+    { cmd := lake, args := #["build", "Tiny"], cwd := tiny, env := noNetwork }
   unless b.exitCode == 0 do
     IO.eprintln (b.stdout ++ b.stderr)
     return #[("audit grants: the project builds", false)]
@@ -381,7 +382,7 @@ def identityChecks : IO (Array (String × Bool)) := do
     -- git may use local files only: a build that fetched a package would fail
     let b ← IO.Process.output
       { cmd := lake, args := #["build", "pilean-audit"], cwd := copy,
-        env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
+        env := noNetwork }
     let exe := (copy / ".lake" / "build" / "bin" / "pilean-audit").toString
     let after ← IO.Process.output { cmd := exe, args := #["--identity"] }
     let want ← identityOver copy

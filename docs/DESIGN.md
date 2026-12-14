@@ -1008,7 +1008,8 @@ depth; in the other kinds (plots, plane figures, graphs, motions), the width, wh
 take the height and the depth as fractions of the size (`TextEngine.ascent`, `descent`), so a
 tall formula can reach outside the room that they give it. A text that LeAnTeX refuses is an error of
 the drawing and of every output (`Trust.textChecked`), never a missing text; LeAnTeX's warnings
-reach the build. Such an engine is not `native`, so SVG writes its text as paths (no font needed,
+reach the build for plots, plane figures, diagrams, graphs, explorers, animations and motions,
+and stay in `Drawing.warnings` for a picture until pictures have outputs of a build (package T1). Such an engine is not `native`, so SVG writes its text as paths (no font needed,
 and the document stays inert). The engine's identity names the LeAnTeX revision that PILean requires
 and the SHA-256 of every font file of its fonts; the fingerprint of a figure covers it
 (`Trust.rendererWith`). The revision is PILean's constant, not read from the LeAnTeX that was

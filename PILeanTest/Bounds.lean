@@ -467,6 +467,15 @@ def cases : Array Case :=
         every setting costs a busy loop (`slowTex`) stay within the time of one setting a label",
       kind := "graph", bytes := pure .empty, argv := some #["graph", "sparse", "1000", "tex-slow"],
       expect := "ok 1000 nodes", maxRss := 512 <<< 20, maxUserMs := 12000 },
+    { name := "dot: 2000 labelled nodes and 2000 edges set by LeAnTeX, the default engine",
+      kind := "dot-tex", bytes := pure ("digraph{" ++ String.join ((List.range 2000).map
+        fun i => s!"n{i} [label=\"Node {i}\"]; n{i} -> n{(i * 7 + 1) % 2000};") ++ "}").toUTF8,
+      expect := "ok 2000 nodes", maxRss := 512 <<< 20, maxUserMs := 20000 },
+    { name := "dot: 200000 labelled nodes (the reader's cap) with LeAnTeX are refused before any \
+        label is set, and the refusal names the choice of the lettering",
+      kind := "dot-tex", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
+        fun i => s!"n{i} [label=\"Node {i}\"];") ++ "}").toUTF8,
+      expect := "error the graph has 200000 labels", maxRss := 1280 <<< 20, maxUserMs := 30000 },
     { name := "dot: 200000 isolated nodes (the reader's cap) are laid out in one layer",
       kind := "dot", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
         fun i => s!"n{i};") ++ "}").toUTF8,

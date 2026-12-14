@@ -340,6 +340,13 @@ def ruleChecks : Array (String × Bool) :=
       (narrow.drawing {}).warnings.any (has · "overfull")),
     ("rules: a refused label in a key that is not a still stops every output of the motion",
       allFail (Trust.ToOutputs.outputs moving)),
+    ("rules: a refused label in a key of a picture of panels that is not a still stops every \
+      output",
+      let panels : Plane.MotionPanels :=
+        { panels := #[{ title := "$p$", motion := { moving with info := {} } }],
+          captions := #["A.", "B.", "C."], keyOptions := #[{}, { still := false }, {}],
+          info := { title := "t" } }
+      allFail (Trust.ToOutputs.outputs panels)),
     ("rules: the warnings of a motion's texts are problems of its animated SVG",
       warnsOf (Trust.ToOutputs.outputs pct)),
     ("rules: the warnings of an animation's texts are problems of its SVG",
@@ -350,12 +357,39 @@ def ruleChecks : Array (String × Bool) :=
       TextEngine.tex.problem? wide 11 == none && TextEngine.tex.problem? wide 22 != none &&
         allFail (Trust.ToOutputs.outputs
           ({ graph, style := { tex with nodeLabelSize := 11 }, scale := 2 } : Trust.GraphFigure))),
+    ("rules: a graph whose labels are more than the typesetter's budget is an error that names \
+      the lettering, and the lettering draws it",
+      let many := Graph.ofRelation (List.range 30) (fun a b => b == a + 1) fun d => s!"$n_{d}$"
+      let o : Graph.LayeredOptions := { maxTypesetLabels := 10 }
+      let os := Trust.ToOutputs.outputs ({ graph := many, options := o, style := tex } :
+        Trust.GraphFigure)
+      !os.isEmpty && os.all (fun o => match o.bytes () with
+        | .error m => has m "30 labels" && has m "text := .lettering"
+        | .ok _ => false) &&
+        let lettered : Trust.GraphFigure :=
+          { graph := many, options := o, style := { tex with text := .lettering } }
+        (Trust.ToOutputs.outputs lettered).all fun o => (o.bytes ()).isOk),
+    ("rules: a graph's SVG over its byte cap and PNG over its pixel cap are errors",
+      let small := Graph.ofRelation [1, 2] (fun a b => a < b) fun d => s!"$x_{d}$"
+      let capped : Trust.GraphFigure :=
+        { graph := small, style := tex, maxSvgBytes := 100, maxPixels := 100 }
+      let os := Trust.ToOutputs.outputs capped
+      let err := fun (i : Nat) => match os[i]? with
+        | some o => match o.bytes () with
+          | .error m => m
+          | .ok _ => ""
+        | none => ""
+      has (err 0) "bytes, more than 100" && has (err 1) "pixels, more than 100"),
     ("rules: Unicode scripts inside a formula are left to the math layout",
       ["$x²$", "$a₁ + a₂$", "$e^{x²}$", "$\\text{x²}$"].all fun t =>
         TextEngine.tex.problem? t 10 == none && scriptsAsFormulas t == t),
     ("rules: a caption is broken only at spaces outside its formulas",
       lines.size > 1 && lines.all (TextEngine.tex.problem? · Trust.sheetCaptionSize == none) &&
         lines.any (has · "$x^2 + y^2 = r^2$")),
+    ("rules: a caption is broken only at spaces outside its groups in braces",
+      Trust.captionWords "a \\textbf{two words} b" == #["a", "\\textbf{two words}", "b"] &&
+        (Trust.wrapText .tex Trust.sheetCaptionSize 20 "a \\textbf{two words} b").any
+          (has · "\\textbf{two words}")),
     ("rules: a bold text is measured in the bold face",
       match TextEngine.tex.set? with
       | some f => match f "The point P turns" { size := 15, bold := true },

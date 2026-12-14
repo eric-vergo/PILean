@@ -361,6 +361,11 @@ def lakefileOf (pkg lib : String) (reqs : List String) : String :=
   "import Lake\nopen Lake DSL\n" ++ s!"package {pkg}\n" ++ String.join reqs ++
     s!"lean_lib {lib} where\n  globs := #[.submodules `{lib}]\n"
 
+/-- The environment of every Lake process that the tests start: git may use local files only, so
+that a build which would fetch a package from the network fails instead (the tests need no
+network). -/
+def noNetwork : Array (String × Option String) := #[("GIT_ALLOW_PROTOCOL", some "file")]
+
 /-- Copies the folder `src` to `dst`, recursively. -/
 partial def copyTree (src dst : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dst
@@ -466,13 +471,19 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     copyTree ("tools" / "fixtures" / "audit") tmp
     let toolchain ← IO.FS.readFile "lean-toolchain"
     for p in ["fig", "helper"] do IO.FS.writeFile (tmp / p / "lean-toolchain") toolchain
+    -- PILean's packages (LeAnTeX) with their builds, so that the fixture's build fetches nothing
+    IO.FS.createDirAll (tmp / "fig" / ".lake")
+    let cp ← IO.Process.output
+      { cmd := "/bin/cp", args := #["-c", "-R", (repo / ".lake" / "packages").toString,
+          (tmp / "fig" / ".lake" / "packages").toString] }
+    unless cp.exitCode == 0 do return #[("audit: the fixture gets PILean's packages", false)]
     IO.FS.writeFile (tmp / "helper" / "lakefile.lean") (lakefileOf "helper" "Helper" [])
     IO.FS.writeFile (tmp / "fig" / "lakefile.lean") (lakefileOf "fig" "Fig"
       [s!"require pilean from \"{repo}\"\n", "require helper from \"../helper\"\n"])
     let lake := (← IO.getEnv "LAKE").getD "lake"
     let built ← IO.Process.output {
       cmd := lake, args := #["build", "Fig"], cwd := tmp / "fig"
-      env := #[("PILEAN_AUDIT_MARKER_DIR", some markers.toString)] }
+      env := noNetwork.push ("PILEAN_AUDIT_MARKER_DIR", some markers.toString) }
     unless built.exitCode == 0 do
       IO.eprintln (built.stdout ++ built.stderr)
       return #[("audit: the fixture builds", false)]
@@ -480,7 +491,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     IO.FS.writeFile (tmp / "helper" / "Helper" / "Fact.lean") factWithAxiom
     let rebuilt ← IO.Process.output {
       cmd := lake, args := #["build", "Helper.Fact", "Helper.OldLayoutEntry"],
-      cwd := tmp / "helper" }
+      cwd := tmp / "helper", env := noNetwork }
     unless rebuilt.exitCode == 0 do
       IO.eprintln (rebuilt.stdout ++ rebuilt.stderr)
       return #[("audit: the fixture's fact builds with an axiom", false)]
@@ -1568,7 +1579,8 @@ def totalMainChecks : IO (Array (String × Bool)) := do
     IO.FS.writeFile (tiny / "lakefile.lean") (lakefileOf "tiny" "Tiny" [])
     IO.FS.writeFile (tiny / "Tiny" / "A.lean") "/-- A fact. -/\ntheorem Tiny.a : True := trivial\n"
     let lake := (← IO.getEnv "LAKE").getD "lake"
-    let b ← IO.Process.output { cmd := lake, args := #["build", "Tiny"], cwd := tiny }
+    let b ← IO.Process.output
+      { cmd := lake, args := #["build", "Tiny"], cwd := tiny, env := noNetwork }
     unless b.exitCode == 0 do return #[("audit: the total main's project builds", false)]
     let scenarios := [["--project", tiny.toString], ["--project", tiny.toString, "--unconfined"],
       ["--identity"]]
@@ -1650,7 +1662,7 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
     "self-check=no exit=0\\n\"\n" ++
     "  IO.FS.createDirAll d\n  IO.setAccessRights d {}\n")
   for (d, lib) in [(tiny, "Tiny"), (chm, "Chm")] do
-    let b ← IO.Process.output { cmd := lake, args := #["build", lib], cwd := d }
+    let b ← IO.Process.output { cmd := lake, args := #["build", lib], cwd := d, env := noNetwork }
     unless b.exitCode == 0 do
       IO.eprintln (b.stdout ++ b.stderr)
       return #[(s!"audit boundary: the project {d} builds", false)]
@@ -1813,7 +1825,8 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   IO.FS.writeFile (dup / "Shared.lean") "/-- A fact. -/\ntheorem Shared.a : True := trivial\n"
   IO.FS.writeFile (dup / "Dupl" / "A.lean")
     "import Shared\n\n/-- A fact. -/\ntheorem Dupl.a : True := Shared.a\n"
-  let dupBuilt ← IO.Process.output { cmd := lake, args := #["build", "Dupl"], cwd := dup }
+  let dupBuilt ← IO.Process.output
+    { cmd := lake, args := #["build", "Dupl"], cwd := dup, env := noNetwork }
   let dupPkg := dup / ".lake" / "packages" / "p" / ".lake" / "build" / "lib" / "lean"
   IO.FS.createDirAll dupPkg
   if dupBuilt.exitCode == 0 then

@@ -194,7 +194,9 @@ unsafe def main : IO UInt32 := do
   let auditArgs := #["exe", "pilean-audit", "--self-check", "--project", ".", "--lib",
     "../verso/manual/.lake/build/lib/lean", "--lib", "../.lake/build/lib/lean", "--module",
     "PILeanManual", "--manifest", (figs / "manifest.json").toString]
-  let audit ← IO.Process.output { cmd := lake, args := auditArgs }
+  -- git may use local files only: the run fetches nothing
+  let audit ← IO.Process.output
+    { cmd := lake, args := auditArgs, env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
   -- the two figures of the chapters' examples that no page shows are registered and not in the
   -- manifest: the audit lists them, and only them, as not listed
   let notListed := (audit.stdout.splitOn "\n").filter (·.startsWith "not listed: ")

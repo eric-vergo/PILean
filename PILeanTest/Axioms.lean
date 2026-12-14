@@ -263,7 +263,7 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
 
 #assert_standard_axioms PILean PILeanTest
 
-#assert_typesetter_opaque PILean PILeanTest
+#assert_typesetter_opaque PILean PILeanTest PILeanTestAux
 
 -- Statements that depend on LeAnTeX are reported: a theorem on the implementation of the measure,
 -- a private one, definitions whose type is a proposition (an instance of a class of propositions

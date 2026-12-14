@@ -201,7 +201,13 @@ def tableKey (s : String) (st : TextStyle) : String :=
 `set?`, `measure`, `shape`, `problem?`, `warnings` and `width` read, so that a figure that measures,
 draws and checks each text several times sets it once. A text that is not in the table is set
 by `e`. It is a value like any other (no cache of the process): the table belongs to the figure
-whose texts it holds. The engine of an estimator is returned as it is. -/
+whose texts it holds. The engine of an estimator is returned as it is.
+
+The prepared engine gives the same results as `e` for every text, by construction (stated here,
+not proved): the table holds `f s st` under `tableKey s st`, and that key determines `s` and `st`
+(the size, the boldness and the width, none of whose texts holds the separator `\x00`, come
+before the text), so a lookup finds `f s st` or nothing, and nothing gives `f s st` too. `measure`
+and `shape` are those of `e` made from the same results. -/
 def prepare (e : TextEngine) (texts : Array (String × TextStyle)) : TextEngine :=
   match e.set? with
   | none => e

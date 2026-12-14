@@ -172,7 +172,12 @@ def main (args : List String) : IO UInt32 := do
       | some t => match Graph.Dot.parse t with
         | .ok d =>
           let g := d.toGraph
-          let st := if kind == "dot-tex" then g.prepared {} else probeStyle
+          -- the budget before any label is set
+          let st0 : Style := if kind == "dot-tex" then {} else probeStyle
+          match g.textBudgetProblem? d.options st0 with
+          | some m => s!"error {m}"
+          | none =>
+          let st := if kind == "dot-tex" then g.prepared st0 else st0
           let l := g.layout d.options st
           s!"ok {l.nodes.size} nodes {l.edges.size} routes svg \
             {(l.toSvg st).utf8ByteSize} bytes"
