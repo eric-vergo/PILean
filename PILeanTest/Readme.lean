@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Lean.Util.Path
+import PILeanTest.Bounds
 
 /-!
 # The quick start of the README
@@ -78,12 +79,9 @@ def ioChecks (bin : Option System.FilePath := none) : IO (Array (String × Bool)
   let lib ← IO.FS.realPath (".lake" / "build" / "lib" / "lean")
   -- LeAnTeX's modules, and its precompiled libraries loaded as Lake loads them, so that the
   -- quick start's `#eval`s run LeAnTeX as compiled code
-  let texBuild ← IO.FS.realPath (".lake" / "packages" / "leantex" / ".lake" / "build" / "lib")
-  let texLib := texBuild / "lean"
-  let ext := if System.Platform.isWindows then "dll"
-    else if System.Platform.isOSX then "dylib" else "so"
-  let dynlibs := #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
-    s!"--load-dynlib={(texBuild / s!"{f}.{ext}").toString}"
+  let texLib ← IO.FS.realPath
+    (".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean")
+  let dynlibs ← Bounds.leantexDynlibArgs
   let bin := bin.getD ((← IO.appPath).parent.getD ".")
   let compile := fun (name : String) (code : String) => do
     IO.FS.writeFile (scratch / s!"{name}.lean") code

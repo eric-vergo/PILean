@@ -23,6 +23,10 @@ reader costs.
 
 open PILean
 
+/-- The style of the graphs that the probe lays out: the built-in lettering, so that the bounds are
+those of the reader and the layout. `pilean-tex-probe` bounds LeAnTeX's work on hostile texts. -/
+def probeStyle : Style := { text := .lettering }
+
 /-- A hostile graph of the given kind and size: `fan` (a chain with an edge from its first node
 to every other, so edges span up to `n` layers), `dense` (every pair `i < j`), `loops` (`n` nodes
 with ten self-loops each), `multi` (`n` parallel edges and `n` reversed ones between two nodes),
@@ -81,8 +85,8 @@ def main (args : List String) : IO UInt32 := do
       | ["bundled"] => { routing := .bundled }
       | [sw, cw] => { sweeps := sw.toNat!, coordinateWork := cw.toNat! }
       | _ => {}
-    let l := Graph.layout g o
-    let svg := l.toSvg {}
+    let l := Graph.layout g o probeStyle
+    let svg := l.toSvg probeStyle
     IO.println s!"ok {l.nodes.size} nodes {l.edges.size} routes {l.width}x{l.height} \
       svg {svg.utf8ByteSize} bytes"
     return 0
@@ -143,8 +147,9 @@ def main (args : List String) : IO UInt32 := do
       | none => "error the file is not UTF-8"
       | some t => match Graph.Dot.parse t with
         | .ok d =>
-          let l := d.toGraph.layout d.options
-          s!"ok {l.nodes.size} nodes {l.edges.size} routes svg {(l.toSvg {}).utf8ByteSize} bytes"
+          let l := d.toGraph.layout d.options probeStyle
+          s!"ok {l.nodes.size} nodes {l.edges.size} routes svg \
+            {(l.toSvg probeStyle).utf8ByteSize} bytes"
         | .error e => s!"error {e}"
     | _ => match Png.zlibDecompress bytes (1 <<< 28) with
       | .ok o => s!"ok {o.size}"

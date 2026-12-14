@@ -28,9 +28,10 @@ PDF and PNG files show the same glyphs and need no font.
   (`$x\\y$`), typewriter text (the fonts have no typewriter face; `PILean.Text.TeXFull` has), and
   fonts whose bytes are not those of LeAnTeX's manifest. A figure with such a text cannot be
   drawn: the error is an error of the drawing or of the build, never a missing text.
-* **Warnings** of LeAnTeX (an overfull line, a character that no font has) are the warnings of
-  the text (`TextSet.warnings`). A `%` without a backslash starts a comment in TeX, so the rest
-  of its line is not set: such a text has a warning too (`commentWarning`).
+* **Warnings** of LeAnTeX (an overfull line) are the warnings of the text (`TextSet.warnings`).
+  A character that no font has is an error, not a box in its place, as for the lettering. A `%`
+  without a backslash starts a comment in TeX, so the rest of its line is not set: such a text
+  has a warning too (`commentWarning`).
 * **Unicode scripts.** The fonts have glyphs for few of the superscript and subscript signs of
   Unicode, so a run of them is set as a script of a formula (`scriptsAsFormulas`): the tick
   label `10⁻³` is set as `10${}^{-3}$`.
@@ -121,8 +122,11 @@ def setImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts)) (family : LeAn
   let fonts ← fonts.get.mapError ("the fonts: " ++ ·)
   let l ← (LeAnTeX.typesetLabel fonts (scriptsAsFormulas s) (labelStyle family st)).mapError
     (·.message)
+  -- a character that no font has would be drawn as a box: it is an error, as for the lettering
+  if let some w := l.warnings.find? (·.startsWith "no font has the character") then throw w
   return { width := ofSp l.box.width, height := ofSp l.box.height, depth := ofSp l.box.depth
-           shape := Thunk.mk fun _ => { fill := outline l.fonts l.list LeAnTeX.Label.em (1 / 65536) }
+           shape := Thunk.mk fun _ =>
+             { fill := outline l.fonts l.list LeAnTeX.Label.em (1 / 65536) }
            warnings := commentWarning s ++ l.warnings }
 
 /-- A text set by LeAnTeX (`setImpl`). It is opaque: the kernel cannot unfold it (see the module
@@ -170,22 +174,24 @@ def fontsIdentity (files : List LeAnTeX.Fonts.Embedded) : String :=
 `family`. `name` is put in front of its identity. Strings that LeAnTeX cannot set are measured
 and drawn by the lettering in `measure` and `shape` (cut to `maxFallback` characters), which do
 not fail; `set?` gives the error, and a figure with such a text cannot be drawn. -/
-def engine (fonts : Thunk (Except String LeAnTeX.Backend.Fonts)) (files : List LeAnTeX.Fonts.Embedded)
-    (family : LeAnTeX.Text.Family) (name : String) : TextEngine where
-  measure s size :=
-    match set fonts family s (TextEngine.styleOf size 1) with
-    | .ok t => toFloat t.width
-    | .error _ => TextEngine.lettering.measure (fallbackText s) size
-  ascent := 0.75
-  descent := 0.25
-  shape s size weight :=
-    match set fonts family s (TextEngine.styleOf size weight) with
-    | .ok t => t.shape.get
-    | .error _ => TextEngine.lettering.shape (fallbackText s) size weight
-  id := s!"{name}LeAnTeX {leantexRevision}; {fontsIdentity files}"
-  native := false
-  set? := some (set fonts family)
-  pieces? := some (pieces fonts family)
+def engine (fonts : Thunk (Except String LeAnTeX.Backend.Fonts))
+    (files : List LeAnTeX.Fonts.Embedded) (family : LeAnTeX.Text.Family) (name : String) :
+    TextEngine :=
+  let id := s!"{name}LeAnTeX {leantexRevision}; {fontsIdentity files}"
+  { measure := fun s size =>
+      match set fonts family s (TextEngine.styleOf size 1) with
+      | .ok t => toFloat t.width
+      | .error _ => TextEngine.lettering.measure (fallbackText s) size
+    ascent := 0.75
+    descent := 0.25
+    shape := fun s size weight =>
+      match set fonts family s (TextEngine.styleOf size weight) with
+      | .ok t => t.shape.get
+      | .error _ => TextEngine.lettering.shape (fallbackText s) size weight
+    id
+    native := false
+    set? := some (set fonts family)
+    pieces? := some (pieces fonts family) }
 where
   /-- A rational number as a floating-point number. -/
   toFloat (q : Rat) : Float := Float.ofInt q.num / Float.ofNat q.den

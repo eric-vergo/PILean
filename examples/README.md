@@ -6,9 +6,24 @@ own rasteriser and PNG encoder (`Figure.toPng`), both drawn from the same canvas
 (`Figure.draw`), in the light style and the dark one (`Style.dark`). `lake test` checks that every
 file is reproduced byte for byte.
 
-The SVG files carry their text as SVG text in the style's font family; the PNG files draw it with
-PILean's built-in single-stroke lettering ([specimen](lettering-specimen.png)), so they look the
-same everywhere.
+Every text is LaTeX set by LeAnTeX and drawn as the outlines of the glyphs of New Computer Modern,
+in SVG, PNG and PDF alike, so the files look the same everywhere and need no font. The built-in
+single-stroke lettering ([specimen](lettering-specimen.png)) is selectable:
+`lake exe pilean-gallery --lettering DIR` writes the plots, plane figures and graphs with it.
+
+## LaTeX labels
+
+The figures of [`PILeanTest/TeXExamples.lean`](../PILeanTest/TeXExamples.lean), with formulas in
+their titles, axis labels, legend entries and node labels; the plane figure also with sans-serif
+mathematics (`TextEngine.texSans`).
+
+| Figure | Light | Dark |
+|---|---|---|
+| **Normal densities** (`leantex-densities`) | ![](leantex-densities.svg) | ![](leantex-densities-dark.svg) |
+| **The Basel problem** (`leantex-basel`) | ![](leantex-basel.svg) | ![](leantex-basel-dark.svg) |
+| **Two disks**, with `planeDisks_spec` (`leantex-plane`) | ![](leantex-plane.svg) | ![](leantex-plane-dark.svg) |
+| **Two disks**, sans-serif (`leantex-plane-sans`) | ![](leantex-plane-sans.svg) | ![](leantex-plane-sans-dark.svg) |
+| **Subgroups of ℤ/12ℤ** (`leantex-subgroups`) | ![](leantex-subgroups.svg) | ![](leantex-subgroups-dark.svg) |
 
 ## Plots
 

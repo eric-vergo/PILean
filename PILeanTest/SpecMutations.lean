@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILeanTest.Bounds
 
 /-!
 # Changes to a figure that must break its specification
@@ -108,7 +109,8 @@ def specLines (text spec : String) : Option (Nat × Nat) := do
 
 /-- Runs the `lean` of the build on a file; its exit code and its output. -/
 def compile (lean : String) (path : System.FilePath) : IO (UInt32 × String) := do
-  let r ← IO.Process.output { cmd := lean, args := #[path.toString] }
+  let r ← IO.Process.output
+    { cmd := lean, args := (← Bounds.leantexDynlibArgs) ++ #[path.toString] }
   return (r.exitCode, r.stdout ++ r.stderr)
 
 /-- Checks that the change breaks the specification and nothing else: the copy with the edits fails
@@ -436,7 +438,7 @@ def visibleMutations : Array SpecMutation :=
       anchor := "def clockFrame (t : Float)",
       edits := [("100 + 70 * a.sin", "100 - 70 * a.sin")], spec := "provedClock_spec" },
     { file := proved, what := "the cubic's legend reads x^3 + x",
-      anchor := "def cubicSeries : Series", edits := [("\"x^3 - x\"", "\"x^3 + x\"")],
+      anchor := "def cubicSeries : Series", edits := [("\"$x^3 - x$\"", "\"$x^3 + x$\"")],
       spec := "provedFunction_spec" },
     { file := proved, what := "the parabola is drawn solid",
       anchor := "def parabolaSeries : Series",

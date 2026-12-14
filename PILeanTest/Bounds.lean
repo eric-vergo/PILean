@@ -544,4 +544,19 @@ def ioChecks : IO (Array (String × Bool)) := do
     IO.FS.removeDirAll scratch
   return verdictChecks ++ r
 
+/-- The arguments that load LeAnTeX's precompiled libraries into a `lean` process, as Lake loads
+them into every process that elaborates a module of PILean: `--load-dynlib` with each shared
+library of LeAnTeX (`LeAnTeX`, then `LeAnTeXFonts`). They are found beside the folder of LeAnTeX's
+modules on `LEAN_PATH` (`…/.lake/build/lib/lean`, the libraries in `…/.lake/build/lib`). Without
+them, a `lean --run` or `#eval` that sets a text reads the fonts in the interpreter, for tens of
+seconds. -/
+def leantexDynlibArgs : IO (Array String) := do
+  let path := System.SearchPath.parse ((← IO.getEnv "LEAN_PATH").getD "")
+  let some dir ← path.findM? fun p => (p / "LeAnTeXFonts.olean").pathExists | return #[]
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  let lib := dir.parent.getD dir
+  return #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
+    s!"--load-dynlib={(lib / s!"{f}.{ext}").toString}"
+
 end PILeanTest.Bounds

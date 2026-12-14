@@ -454,7 +454,9 @@ def extensionChecks : Array (String × Bool) :=
   #[("plot: equal aspect gives as many pixels per unit across as down",
       (ppx - ppy).abs ≤ 1),
     ("plot: bands drawn under the series, in SVG and PNG",
-      has Examples.equalAxes.toSvg "|y| ≤ 1/2" && Examples.equalAxes.toPng.isSome &&
+      let lettered := { Examples.equalAxes with
+        style := { Examples.equalAxes.style with text := .lettering } }
+      has lettered.toSvg "|y| ≤ 1/2" && Examples.equalAxes.toPng.isSome &&
       has (Examples.dark Examples.equalAxes).toSvg (Svg.rgbHex Style.dark.inkMuted)),
     ("graph: the fixed layout keeps the given positions",
       let c0 := centre lay.nodes[0]!.box
@@ -606,8 +608,10 @@ def styleChecks : Array (String × Bool) :=
       narrowOuts.map (·.name) == #["", "", "", "-narrow", "-narrow"] &&
       (ref.narrow.map fun n => n.frame.width == 360 && n.style.plane.labelSize == 15).getD false &&
       (ref.narrow.map (·.problems.isEmpty)).getD false),
-    ("I: SVG text is drawn as shapes by default",
-      !has ref.toSvg "<text" && has (ref.toSvg (outlines := false)) "<text"),
+    ("I: SVG text is drawn as shapes by default, and always with LeAnTeX",
+      let lettered := { ref with style := { ref.style with text := .lettering } }
+      !has lettered.toSvg "<text" && has (lettered.toSvg (outlines := false)) "<text" &&
+        !has (ref.toSvg (outlines := false)) "<text"),
     ("J: a label beside a segment clears it, at the least offset",
       beside.problems.isEmpty &&
       (beside.autoPlaced.leaves.any fun lf => match lf.geom with

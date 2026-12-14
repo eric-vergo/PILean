@@ -30,7 +30,7 @@ determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem rationalFigure_roots :
     rationalFigure = (rationalData.figure : Diagram) ∧
     rationalData = ({
-      name := "f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))"
+      name := "$f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}{(z^2 - 2z + 2)(z + \\frac32)}$"
       num := [1 / 4, -1, 5 / 4, -1, 1]
       den := [3, -1, -1 / 2, 1]
       zeros := [((0, 1), 1), ((0, -1), 1), ((1 / 2, 0), 2)]
@@ -45,7 +45,8 @@ theorem rationalFigure_roots :
       [{ part := .entry 0 2, shape := .text "2" (1 / 2 + 1 / 15, 1 / 15) .aboveRight,
          ink := .accent 0 }] ∧
     rationalFigure.title =
-      "Zeros and poles of f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))" ∧
+      "Zeros and poles of $f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}\
+        {(z^2 - 2z + 2)(z + \\frac32)}$" ∧
     (∀ zm ∈ rationalData.zeros, (ofCoeffsC rationalData.num).rootMultiplicity (toC zm.1) = zm.2) ∧
     (∀ zm ∈ rationalData.poles, (ofCoeffsC rationalData.den).rootMultiplicity (toC zm.1) = zm.2) ∧
     (∀ w : ℂ, (ofCoeffsC rationalData.num).IsRoot w → ∃ zm ∈ rationalData.zeros, w = toC zm.1) ∧

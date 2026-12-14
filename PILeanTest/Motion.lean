@@ -768,7 +768,8 @@ def outputChecks : Array (String × Bool) := Id.run do
       (drawingDiff (textMoved 0 0.01) lstill).isSome &&
       (drawingDiff (textMoved 0.02 0) lstill).isNone)
   let native : Motion :=
-    { turnMotion with keys := turnMotion.keys.map ({ · with textAsShapes := false }) }
+    { turnMotion with keys := turnMotion.keys.map fun k =>
+        { k with textAsShapes := false, style := { k.style with text := .lettering } } }
   r := r.push ("motion: a motion written with SVG text elements passes its checks",
     native.problems.isEmpty && has native.toSvgUnchecked "<text")
   -- recorded incidences describe a key, not the drawing

@@ -53,7 +53,7 @@ def start : Point := ⟨0.1, 0.5⟩
 
 /-- The point `P` with its label, an actor. -/
 def pointP (p : Point) : Item :=
-  (group #[Plane.point p |>.accent 0, Plane.label "P" p .aboveRight |>.accent 0]).actor "P"
+  (group #[Plane.point p |>.accent 0, Plane.label "P" p .right |>.accent 0]).actor "P"
 
 /-- The positions of the point in the left panel at the five keys: turned a fifth about `A`,
 then about `B`, then not at all (an idle step), then about `A` again. -/
@@ -632,11 +632,11 @@ def sweepChecks : Array (String × Bool) := Id.run do
     hasError { turnSlide with gap := -10 } "the gap between the panels (-10 px)")
   -- titles on a narrow share: made smaller to fit, or refused
   out := out.push ("panels: a title wider than its panel is made smaller to fit it",
-    let P := titled "Turning the point"
+    let P := titled "The point P turns"
     let r := P.report
     let pl := r.layout.places[0]!
     let st := r.style
-    let w := st.text.measure "Turning the point" pl.titleSize
+    let w := st.text.measure "The point P turns" pl.titleSize
     P.problems.isEmpty && pl.titleSize < st.panelTitleSize && pl.titleFits &&
       pl.titleAt.x - w / 2 ≥ pl.x && pl.titleAt.x + w / 2 ≤ pl.x + pl.frame.width)
   out := out.push ("panels: a title too wide even at the smallest size is an error",

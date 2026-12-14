@@ -21,8 +21,8 @@ import PILeanTest.TeXExamples
   width keep their widths; a line beyond `\maxdimen`, a formula that breaks lines with `\\`,
   typewriter text (with the fonts for figures) and a source that is too long are refused, each
   with LeAnTeX's reason; the engine with all fonts sets typewriter text; warnings pass through
-  (an overfull line of `\hsize`, a missing glyph, a `%` comment); Unicode scripts are set as
-  formulas; the measure of a picture is the engine's box; the pieces carry tags, boxes and
+  (an overfull line of `\hsize`, a `%` comment); a missing glyph is refused; Unicode scripts
+  are set as formulas; the measure of a picture is the engine's box; the pieces carry tags, boxes and
   outlines.
 * **errors surface** (`errorChecks`): a figure of each kind (plot, plane figure, graph, explorer,
   animation, motion, picture) with a text that LeAnTeX refuses has outputs that are errors, and
@@ -115,15 +115,14 @@ def engineChecks : Array (String × Bool) :=
       | .ok t, .ok u => t.warnings.any (has · "overfull") && t.height == u.height &&
           t.depth == u.depth
       | _, _ => false),
-    ("engine: a character that no font has is a warning",
-      match setTex "snow ☃" with
-      | .ok t => t.warnings.any (has · "U+2603")
-      | .error _ => false),
+    ("engine: a character that no font has is refused, not drawn as a box",
+      refused "snow ☃" "U+2603"),
     ("engine: a % without a backslash is a warning, \\% is not",
       match setTex "50% done", setTex "50\\% done" with
       | .ok t, .ok u => t.warnings.any (has · "comment") && u.warnings.isEmpty
       | _, _ => false),
-    ("engine: Unicode superscripts are set as a formula", scriptsAsFormulas "10⁻³" == "10${}^{-3}$" &&
+    ("engine: Unicode superscripts are set as a formula",
+      scriptsAsFormulas "10⁻³" == "10${}^{-3}$" &&
       match setTex "10⁻³" with
       | .ok t => t.warnings.isEmpty && t.width > 0
       | .error _ => false),
@@ -404,8 +403,8 @@ def fontChecks : IO (Array (String × Bool)) := do
     return #[("fonts: pilean-info --fonts prints the notice of the fonts",
         r.exitCode == 0 && has r.stdout "New Computer Modern, version 8.1.1" &&
           has r.stdout "GUST Font License" && has r.stdout "LaTeX Project Public License"),
-      ("fonts: pilean-info --fonts DIR writes each font with its SHA-256, the license texts and the \
-        notice", same && licenses && notice == fontNotice)]
+      ("fonts: pilean-info --fonts DIR writes each font with its SHA-256, the license texts \
+        and the notice", same && licenses && notice == fontNotice)]
   finally
     IO.FS.removeDirAll dir
 

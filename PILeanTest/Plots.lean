@@ -102,7 +102,9 @@ def sampler : Array (String × Bool) :=
 /-- The checks of histograms and the figure model. -/
 def figures : Array (String × Bool) :=
   let bins := histogramBins (normals 7 2000) none
-  let nanFig : Figure := { panels := #[{ series := #[.line "x" #[⟨0 / 0, 1⟩, ⟨1, 1 / 0⟩]] }] }
+  -- the lettering writes SVG text, which these checks read
+  let nanFig : Figure := { panels := #[{ series := #[.line "x" #[⟨0 / 0, 1⟩, ⟨1, 1 / 0⟩]] }],
+                           style := { text := .lettering } }
   let huge : Figure := { panels := #[{ series := #[.line "x" #[⟨0, 1e300⟩, ⟨1, -1e300⟩]] }] }
   let one : Figure := { panels := #[{ series := #[.line "only" #[⟨0, 0⟩, ⟨1, 1⟩]] }] }
   let svg := functions.toSvg
@@ -117,7 +119,8 @@ def figures : Array (String × Bool) :=
     ("figure: huge values give finite output", !has huge.toSvg "NaN" && !has huge.toSvg "inf"),
     ("figure: one series has no legend", !one.showsLegend && functions.showsLegend),
     ("figure: deterministic", svg == functions.toSvg),
-    ("figure: text is escaped", has ({ title := "a<b & c" } : Figure).toSvg "a&lt;b &amp; c"),
+    ("figure: text is escaped", has ({ title := "a<b & c", style := { text := .lettering } } :
+      Figure).toSvg "a&lt;b &amp; c"),
     ("figure: the dark style's page", has (dark functions).toSvg "#16181c"),
     ("figure: an empty figure", has ({} : Figure).toSvg "<svg"),
     ("figure: legend entries of grouped bars", groupedBars.legendEntries.size == 3)]

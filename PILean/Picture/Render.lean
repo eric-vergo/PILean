@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Canvas
+import PILean.Text.TeX
 import PILean.Pdf.Write
 import PILean.Picture.Place
 import PILean.Picture.Decorate
@@ -70,8 +71,9 @@ def pxPerPt : Float := 4 / 3
 structure DrawOptions where
   /-- The theme. -/
   theme : Theme := .light
-  /-- The text engine that shapes the texts, and that measures them in `Picture.drawing`. -/
-  engine : TextEngine := .lettering
+  /-- The text engine that shapes the texts, and that measures them in `Picture.drawing`: LeAnTeX
+  by default (`TextEngine.tex`); `.lettering` selects the built-in single-stroke lettering. -/
+  engine : TextEngine := .tex
   /-- The pixels of a PNG image to a pixel of the canvas: 2 is an image for a dense display. -/
   pngScale : Nat := 2
   /-- True if the page is painted in the color of the page of the theme. -/

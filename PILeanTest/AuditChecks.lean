@@ -1972,7 +1972,8 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
       if mainsNamed.exitCode == 1 then mainsAll else mainsNamed),
     ("audit boundary: two packages of a project that are one folder are read once",
       twins.exitCode == 1 && (linesStarting twins.stdout "folder:").length == 1 &&
-        (linesStarting twins.stdout "reads: the folder").length == 3 &&
+        -- Lean's library, PILean's build, LeAnTeX's build and the one folder of the twins
+        (linesStarting twins.stdout "reads: the folder").length == 4 &&
         !has twins.stdout "two of the folders", twins)]
   for (n, ok, o) in checks do
     unless ok do IO.eprintln s!"{n}:\n{show_ o}"
