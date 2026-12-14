@@ -45,6 +45,8 @@ import PILeanTest.Standing
 import PILeanTest.Picture
 import PILeanTest.PictureKernel
 import PILeanTest.PictureRender
+import PILeanTest.Scenes
+import PILeanTest.SceneChecks
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure

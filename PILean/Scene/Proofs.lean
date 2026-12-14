@@ -1,0 +1,1335 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Picture.Faithful
+import PILean.Scene.Build
+
+/-!
+# What is proved of every scene
+
+The statements of the scene core. Each is about the definitions of `PILean.Scene.Rate`, `Clip`
+and `Semantics` as they run: none has a hypothesis that no scene satisfies, and the checks of
+`PILeanTest.Scenes` use each on a scene.
+
+## Main results
+
+Rates:
+
+* `Rate.eval_zero`, `Rate.eval_of_one_le`: the progress is 0 at the start of a clip, and the
+  final progress from its end on.
+* `Rate.smooth_eval`, `Rate.linear_eval`: the default rate is `3 x² - 2 x³`, and the linear rate
+  is `x`, at every rational `x` of `[0, 1]`.
+* `Rate.smooth_mono`, `Rate.smooth_mem`: the default rate does not go back, and stays in
+  `[0, 1]`.
+
+Times:
+
+* `Clip.dur_nonneg`, `Scene.dur_nonneg`: no clip lasts less than zero.
+* `Clip.spansSeq_tile`, `Scene.steps_tile`: the clips of a sequence tile its time.
+* `Clip.lagStarts_uniform`: child `i` of a lagged group of clips of one duration `d` starts
+  `i * (r * d)` after the group.
+* `Clip.cuesLag_one`, `Clip.cuesLag_zero`, `Clip.lagDur_one`, `Clip.lagDur_zero`: a lagged group
+  of the ratio 1 is the sequence, and of the ratio 0 the clips together.
+* `Clip.cues_bounds`: every cue of a clip starts and ends inside the clip.
+* `Clip.rate_dur`, `Clip.reverse_dur`: a rate does not change the duration of a clip, and
+  neither does its reverse.
+* `Scene.boundaries_pairwise`, `Scene.boundaries_head`, `Scene.boundaries_last`,
+  `Scene.segments_tile`: the boundaries of a scene increase strictly from 0 to its duration, and
+  the segments between them tile the scene: no gap and no overlap.
+
+The denotation:
+
+* `Scene.at_of_le_zero`, `Scene.at_of_dur_le`: before its start a scene shows its first picture,
+  and after its end its last.
+* `Scene.atAll_eq`, `Scene.frame'_eq`: a baker's pictures are `Scene.at` at the times of the
+  frames.
+* `Cue.applyTo_of_lt`, `Cue.applyTo_of_stop_le`, `progress_start`: a cue that has not started
+  changes nothing, a cue that has ended has its final effect at every later time, and a clip
+  starts at the progress 0.
+* `Track.at_split`: the state of an object in a clip is that clip applied to the final effects of
+  the clips before it. With `Act.step_pose_turn`, `Act.step_pose_slide`, `Act.step_pose_scale`
+  and `Act.step_pose_apply` this gives the exact pose at every rational time.
+* `Scene.deltaAt_eq`, `Scene.deltaAt_of_track`, `Track.at_single`: the state of an object of a
+  scene is the state of its track; for a track of one act it is that act at its progress.
+* `progress_linear`, `progress_smooth`: the progress under the linear rate and under the default
+  rate, as a function of the time.
+* `Scene.closes_of_stateAt_eq`: a scene whose last state is its first state closes.
+
+What a scene claims:
+
+* `Row.not_floatingAt_start`, `Row.not_floatingAt_stop`: at its start and at its end every clip
+  is exact.
+* `Scene.standingAt_of_floating`: while a clip that is an illustration runs, the scene does not
+  claim that its picture is exact.
+* `Scene.at_inexact_nil`: the picture of a scene of free paths under exact moves has no floating
+  part, at every rational time.
+-/
+
+namespace PILean.Scene
+
+open Picture Vec
+
+/-! ### Rationals -/
+
+/-- A quotient of a number that is not negative by a positive number is not negative. -/
+theorem div_nonneg' {a d : Rat} (ha : 0 ≤ a) (hd : 0 < d) : 0 ≤ a / d := by
+  rw [Rat.div_def]
+  exact Rat.mul_nonneg ha (Rat.le_of_lt (Rat.inv_pos.2 hd))
+
+/-- A quotient by a positive number that is not less is at most one. -/
+theorem div_le_one' {a d : Rat} (hd : 0 < d) (h : a ≤ d) : a / d ≤ 1 := by
+  refine Rat.not_lt.1 fun hlt => ?_
+  have := (Rat.lt_div_iff hd).1 hlt
+  grind
+
+/-! ### Rates -/
+
+namespace Rate
+
+/-- The progress is 0 at the start of a clip, under every rate. -/
+@[simp] theorem eval_zero (r : Rate) : r.eval 0 = 0 := by simp [eval]
+
+/-- The progress is 0 before the start of a clip. -/
+theorem eval_of_nonpos (r : Rate) {x : Rat} (h : x ≤ 0) : r.eval x = 0 := by simp [eval, h]
+
+/-- From the time of the last knot on, the progress is the value of the last knot. -/
+theorem evalFrom_of_le (t₀ v₀ : Rat) (ks : List Knot) {x : Rat} (h : ∀ k ∈ ks, k.time ≤ x) :
+    evalFrom t₀ v₀ ks x = ks.foldl (fun _ k => k.value) v₀ := by
+  induction ks generalizing t₀ v₀ with
+  | nil => rfl
+  | cons k ks ih =>
+    have hk : ¬ x < k.time := Rat.not_lt.2 (h k (by simp))
+    simp only [evalFrom, hk, ↓reduceIte, List.foldl_cons]
+    exact ih _ _ fun k' hk' => h k' (by simp [hk'])
+
+/-- The times of the knots of a well-formed rate are at most 1. -/
+theorem time_le_one_of_wellFormedFrom (t₀ : Rat) (ks : List Knot)
+    (h : wellFormedFrom t₀ ks = true) : t₀ ≤ 1 ∧ ∀ k ∈ ks, k.time ≤ 1 := by
+  induction ks generalizing t₀ with
+  | nil => simp only [wellFormedFrom, beq_iff_eq] at h; subst h; simp
+  | cons k ks ih =>
+    simp only [wellFormedFrom, Bool.and_eq_true, decide_eq_true_eq] at h
+    have := ih k.time h.2
+    refine ⟨by grind, fun k' hk' => ?_⟩
+    rcases List.mem_cons.1 hk' with rfl | hk'
+    · exact this.1
+    · exact this.2 k' hk'
+
+/-- From the end of a clip on, the progress of a well-formed rate is its final progress. -/
+theorem eval_of_one_le (r : Rate) (h : r.wellFormed = true) {x : Rat} (hx : 1 ≤ x) :
+    r.eval x = r.final := by
+  simp only [wellFormed, Bool.and_eq_true] at h
+  have hk := (time_le_one_of_wellFormedFrom 0 r.knots h.2).2
+  have h1 : ¬ (1 : Rat) ≤ 0 := by decide
+  have hx0 : ¬ x ≤ 0 := by grind
+  simp only [final, eval, hx0, h1, ↓reduceIte]
+  rw [evalFrom_of_le 0 0 r.knots fun k hk' => Rat.le_trans (hk k hk') hx,
+    evalFrom_of_le 0 0 r.knots hk]
+
+/-- The default rate is smoothstep: `3 x² - 2 x³` at every rational `x` of `[0, 1]`. -/
+theorem smooth_eval {x : Rat} (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+    smooth.eval x = 3 * x * x - 2 * x * x * x := by
+  by_cases hx : x ≤ 0
+  · have : x = 0 := by grind
+    subst this; decide +kernel
+  · by_cases hx1 : x < 1
+    · simp [eval, smooth, ofPiece, evalFrom, hx, hx1, Piece.smooth, Piece.eval, bernstein,
+        casteljau, lerpPairs]
+      grind
+    · have : x = 1 := by grind
+      subst this; decide +kernel
+
+/-- The linear rate is the identity at every rational `x` of `[0, 1]`. -/
+theorem linear_eval {x : Rat} (h0 : 0 ≤ x) (h1 : x ≤ 1) : linear.eval x = x := by
+  by_cases hx : x ≤ 0
+  · have : x = 0 := by grind
+    subst this; decide +kernel
+  · by_cases hx1 : x < 1
+    · have h10 : ¬ (1 : Rat) ≤ 0 := by decide
+      simp [eval, linear, ofPiece, evalFrom, hx, hx1, h10, Piece.linear, Piece.eval, bernstein,
+        casteljau, lerpPairs]
+      grind
+    · have : x = 1 := by grind
+      subst this; decide +kernel
+
+/-- The default rate does not go back: it is monotone on `[0, 1]`. -/
+theorem smooth_mono {x y : Rat} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
+    smooth.eval x ≤ smooth.eval y := by
+  rw [smooth_eval hx (by grind), smooth_eval (by grind) hy]
+  have h1 : 0 ≤ x * (3 - 2 * x - y) := Rat.mul_nonneg hx (by grind)
+  have h2 : 0 ≤ y * (3 - 2 * y - x) := Rat.mul_nonneg (by grind) (by grind)
+  have h3 : 0 ≤ (y - x) * (x * (3 - 2 * x - y) + y * (3 - 2 * y - x)) :=
+    Rat.mul_nonneg (by grind) (by grind)
+  grind
+
+/-- The default rate stays between 0 and 1 on `[0, 1]`. -/
+theorem smooth_mem {x : Rat} (hx : 0 ≤ x) (hx1 : x ≤ 1) :
+    0 ≤ smooth.eval x ∧ smooth.eval x ≤ 1 := by
+  have h0 := smooth_mono (Rat.le_refl) hx hx1
+  have h1 := smooth_mono hx hx1 (Rat.le_refl)
+  rw [eval_zero] at h0
+  have : smooth.eval 1 = 1 := by decide +kernel
+  rw [this] at h1
+  exact ⟨h0, h1⟩
+
+end Rate
+
+/-! ### The times of clips -/
+
+section Times
+
+variable {K : Type}
+
+mutual
+
+/-- No clip lasts less than zero. -/
+theorem Clip.dur_nonneg : ∀ c : Clip K, 0 ≤ c.dur
+  | .act .. | .set .. | .camera .. | .wait _ | .custom .. | .motion .. => by
+    simp only [Clip.dur]; grind
+  | .pause .. => by simp [Clip.dur]
+  | .seq cs => by simpa only [Clip.dur] using Clip.sumDur_nonneg cs
+  | .par cs => by simpa only [Clip.dur] using Clip.maxDur_nonneg cs
+  | .lag r cs => by simpa only [Clip.dur] using Clip.lagDur_nonneg _ cs
+  | .times n c => by
+    simp only [Clip.dur]
+    exact Rat.mul_nonneg (by exact_mod_cast Nat.zero_le n) (Clip.dur_nonneg c)
+  | .invalid _ c => by simpa only [Clip.dur] using Clip.dur_nonneg c
+
+/-- Clips one after the other do not last less than zero. -/
+theorem Clip.sumDur_nonneg : ∀ cs : List (Clip K), 0 ≤ Clip.sumDur cs
+  | [] => by simp [Clip.sumDur]
+  | c :: cs => by
+    have := Clip.dur_nonneg c
+    have := Clip.sumDur_nonneg cs
+    simp only [Clip.sumDur]; grind
+
+/-- Clips together do not last less than zero. -/
+theorem Clip.maxDur_nonneg : ∀ cs : List (Clip K), 0 ≤ Clip.maxDur cs
+  | [] => by simp [Clip.maxDur]
+  | c :: cs => by
+    have := Clip.dur_nonneg c
+    simp only [Clip.maxDur]; grind
+
+/-- Clips with lagged starts do not last less than zero. -/
+theorem Clip.lagDur_nonneg (r : Rat) : ∀ cs : List (Clip K), 0 ≤ Clip.lagDur r cs
+  | [] => by simp [Clip.lagDur]
+  | c :: cs => by
+    have := Clip.dur_nonneg c
+    simp only [Clip.lagDur]; grind
+
+end
+
+/-- The clips of a sequence tile its time: each starts where the one before it ends, and the last
+ends at the end of the sequence. -/
+theorem Clip.spansSeq_tile (s : Rat) (cs : List (Clip K)) :
+    Tile s (Clip.spansSeq s cs) (s + (Clip.seq cs).dur) := by
+  induction cs generalizing s with
+  | nil => simp only [Clip.spansSeq, Clip.dur, Clip.sumDur, Rat.add_zero]; exact .nil s
+  | cons c cs ih =>
+    have h := ih (s + c.dur)
+    have hc := Clip.dur_nonneg c
+    simp only [Clip.dur] at h
+    simp only [Clip.spansSeq, Clip.dur, Clip.sumDur]
+    rw [Rat.add_assoc] at h
+    exact .cons (by grind) h
+
+/-- In a lagged group of the ratio `r` that starts at `s`, whose clips all last `d` seconds,
+clip `i` starts at `s + i * (r * d)`. -/
+theorem Clip.lagStarts_uniform (r s d : Rat) (cs : List (Clip K)) (h : ∀ c ∈ cs, c.dur = d)
+    (i : Nat) (hi : i < cs.length) :
+    (Clip.lagStarts r s cs)[i]? = some (s + i * (r * d)) := by
+  induction cs generalizing s i with
+  | nil => simp at hi
+  | cons c cs ih =>
+    have hc : c.dur = d := h c (by simp)
+    cases i with
+    | zero => simp [Clip.lagStarts, Rat.zero_mul, Rat.add_zero]
+    | succ i =>
+      have := ih (s + r * d) (fun x hx => h x (by simp [hx])) i (by simpa using hi)
+      simp only [Clip.lagStarts, List.getElem?_cons_succ, hc, this, Option.some.injEq]
+      grind
+
+/-- A lagged group of the ratio 1 has the cues of the sequence. -/
+theorem Clip.cuesLag_one (s : Rat) (cs : List (Clip K)) :
+    Clip.cuesLag 1 s cs = Clip.cuesSeq s cs := by
+  induction cs generalizing s with
+  | nil => simp [Clip.cuesLag, Clip.cuesSeq]
+  | cons c cs ih => simp [Clip.cuesLag, Clip.cuesSeq, ih, Rat.one_mul]
+
+/-- A lagged group of the ratio 0 has the cues of the clips together. -/
+theorem Clip.cuesLag_zero (s : Rat) (cs : List (Clip K)) :
+    Clip.cuesLag 0 s cs = Clip.cuesPar s cs := by
+  induction cs generalizing s with
+  | nil => simp [Clip.cuesLag, Clip.cuesPar]
+  | cons c cs ih => simp [Clip.cuesLag, Clip.cuesPar, ih, Rat.zero_mul, Rat.add_zero]
+
+/-- A lagged group of the ratio 1 lasts as long as the sequence. -/
+theorem Clip.lagDur_one (cs : List (Clip K)) : Clip.lagDur 1 cs = Clip.sumDur cs := by
+  induction cs with
+  | nil => simp [Clip.lagDur, Clip.sumDur]
+  | cons c cs ih =>
+    have := Clip.sumDur_nonneg cs
+    simp only [Clip.lagDur, Clip.sumDur, ih]; grind
+
+/-- A lagged group of the ratio 0 lasts as long as the clips together. -/
+theorem Clip.lagDur_zero (cs : List (Clip K)) : Clip.lagDur 0 cs = Clip.maxDur cs := by
+  induction cs with
+  | nil => simp [Clip.lagDur, Clip.maxDur]
+  | cons c cs ih => simp only [Clip.lagDur, Clip.maxDur, ih]; grind
+
+/-- The end of a cue is not before its start. -/
+theorem Cue.start_le_stop (q : Cue K) : q.start ≤ q.stop := by
+  have := Clip.dur_nonneg q.clip
+  simp only [Cue.stop]; grind
+
+mutual
+
+/-- Every cue of a clip that starts at `s` starts at `s` or later, and ends at the end of the
+clip or before. -/
+theorem Clip.cues_bounds : ∀ (c : Clip K) (s : Rat), ∀ q ∈ c.cues s,
+    s ≤ q.start ∧ q.stop ≤ s + c.dur
+  | .seq cs, s, q, hq => by
+    simp only [Clip.cues] at hq
+    simpa only [Clip.dur] using Clip.cuesSeq_bounds cs s q hq
+  | .par cs, s, q, hq => by
+    simp only [Clip.cues] at hq
+    simpa only [Clip.dur] using Clip.cuesPar_bounds cs s q hq
+  | .lag r cs, s, q, hq => by
+    simp only [Clip.cues] at hq
+    simpa only [Clip.dur] using Clip.cuesLag_bounds (max r 0) (by grind) cs s q hq
+  | .times n c, s, q, hq => by
+    simp only [Clip.cues, List.mem_flatMap, List.mem_range, List.mem_map] at hq
+    obtain ⟨i, hi, q', hq', rfl⟩ := hq
+    have hb := Clip.cues_bounds c 0 q' hq'
+    have hd := Clip.dur_nonneg c
+    have hi0 : (0 : Rat) ≤ (i : Rat) := by exact_mod_cast Nat.zero_le i
+    have h1 : 0 ≤ (i : Rat) * c.dur := Rat.mul_nonneg hi0 hd
+    have h2 : ((i : Rat) + 1) * c.dur ≤ (n : Rat) * c.dur :=
+      Rat.mul_le_mul_of_nonneg_right (by exact_mod_cast hi) hd
+    simp only [Cue.delay, Cue.stop, Clip.dur] at hb ⊢
+    grind
+  | .wait _, _, q, hq => by simp [Clip.cues] at hq
+  | .act n a d r, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+  | .set x v d r, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+  | .camera v a d r, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+  | .pause n c, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+  | .motion n m, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+  | .custom n d f, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+  | .invalid w c, s, q, hq => by
+    simp only [Clip.cues, List.mem_singleton] at hq; subst hq
+    exact ⟨Rat.le_refl, Rat.le_refl⟩
+
+/-- The cues of a sequence are inside the sequence. -/
+theorem Clip.cuesSeq_bounds : ∀ (cs : List (Clip K)) (s : Rat), ∀ q ∈ Clip.cuesSeq s cs,
+    s ≤ q.start ∧ q.stop ≤ s + Clip.sumDur cs
+  | [], _, q, hq => by simp [Clip.cuesSeq] at hq
+  | c :: cs, s, q, hq => by
+    simp only [Clip.cuesSeq, List.mem_append] at hq
+    have hc := Clip.dur_nonneg c
+    have hs := Clip.sumDur_nonneg cs
+    simp only [Clip.sumDur]
+    rcases hq with hq | hq
+    · have := Clip.cues_bounds c s q hq; grind
+    · have := Clip.cuesSeq_bounds cs (s + c.dur) q hq; grind
+
+/-- The cues of clips together are inside the group. -/
+theorem Clip.cuesPar_bounds : ∀ (cs : List (Clip K)) (s : Rat), ∀ q ∈ Clip.cuesPar s cs,
+    s ≤ q.start ∧ q.stop ≤ s + Clip.maxDur cs
+  | [], _, q, hq => by simp [Clip.cuesPar] at hq
+  | c :: cs, s, q, hq => by
+    simp only [Clip.cuesPar, List.mem_append] at hq
+    simp only [Clip.maxDur]
+    rcases hq with hq | hq
+    · have := Clip.cues_bounds c s q hq; grind
+    · have := Clip.cuesPar_bounds cs s q hq; grind
+
+/-- The cues of clips with lagged starts are inside the group. -/
+theorem Clip.cuesLag_bounds (r : Rat) (hr : 0 ≤ r) : ∀ (cs : List (Clip K)) (s : Rat),
+    ∀ q ∈ Clip.cuesLag r s cs, s ≤ q.start ∧ q.stop ≤ s + Clip.lagDur r cs
+  | [], _, q, hq => by simp [Clip.cuesLag] at hq
+  | c :: cs, s, q, hq => by
+    simp only [Clip.cuesLag, List.mem_append] at hq
+    have hc : 0 ≤ r * c.dur := Rat.mul_nonneg hr (Clip.dur_nonneg c)
+    simp only [Clip.lagDur]
+    rcases hq with hq | hq
+    · have := Clip.cues_bounds c s q hq; grind
+    · have := Clip.cuesLag_bounds r hr cs (s + r * c.dur) q hq; grind
+
+end
+
+mutual
+
+/-- A change of the leaf clips that keeps the duration of each keeps the duration of the clip. -/
+theorem Clip.mapLeaves_dur (f : Clip K → Clip K) (hf : ∀ c, (f c).dur = c.dur) :
+    ∀ c : Clip K, (c.mapLeaves f).dur = c.dur
+  | .seq cs => by simp only [Clip.mapLeaves, Clip.dur]; exact Clip.mapLeavesList_sumDur f hf cs
+  | .par cs => by simp only [Clip.mapLeaves, Clip.dur]; exact Clip.mapLeavesList_maxDur f hf cs
+  | .lag r cs => by simp only [Clip.mapLeaves, Clip.dur]; exact Clip.mapLeavesList_lagDur f hf _ cs
+  | .times n c => by simp only [Clip.mapLeaves, Clip.dur, Clip.mapLeaves_dur f hf c]
+  | .invalid w c => by simp only [Clip.mapLeaves, Clip.dur, Clip.mapLeaves_dur f hf c]
+  | .act .. | .set .. | .camera .. | .wait _ | .pause .. | .motion .. | .custom .. => by
+    simp only [Clip.mapLeaves, hf]
+
+/-- The duration of a sequence under a change of the leaf clips that keeps durations. -/
+theorem Clip.mapLeavesList_sumDur (f : Clip K → Clip K) (hf : ∀ c, (f c).dur = c.dur) :
+    ∀ cs : List (Clip K), Clip.sumDur (Clip.mapLeavesList f cs) = Clip.sumDur cs
+  | [] => rfl
+  | c :: cs => by
+    simp only [Clip.mapLeavesList, Clip.sumDur, Clip.mapLeaves_dur f hf c,
+      Clip.mapLeavesList_sumDur f hf cs]
+
+/-- The duration of clips together under a change of the leaf clips that keeps durations. -/
+theorem Clip.mapLeavesList_maxDur (f : Clip K → Clip K) (hf : ∀ c, (f c).dur = c.dur) :
+    ∀ cs : List (Clip K), Clip.maxDur (Clip.mapLeavesList f cs) = Clip.maxDur cs
+  | [] => rfl
+  | c :: cs => by
+    simp only [Clip.mapLeavesList, Clip.maxDur, Clip.mapLeaves_dur f hf c,
+      Clip.mapLeavesList_maxDur f hf cs]
+
+/-- The duration of a lagged group under a change of the leaf clips that keeps durations. -/
+theorem Clip.mapLeavesList_lagDur (f : Clip K → Clip K) (hf : ∀ c, (f c).dur = c.dur) (r : Rat) :
+    ∀ cs : List (Clip K), Clip.lagDur r (Clip.mapLeavesList f cs) = Clip.lagDur r cs
+  | [] => rfl
+  | c :: cs => by
+    simp only [Clip.mapLeavesList, Clip.lagDur, Clip.mapLeaves_dur f hf c,
+      Clip.mapLeavesList_lagDur f hf r cs]
+
+end
+
+/-- A rate changes the progress of a clip and never its duration. -/
+theorem Clip.rate_dur (c : Clip K) (r : Rate) : (c.rate r).dur = c.dur := by
+  refine Clip.mapLeaves_dur _ (fun l => ?_) c
+  cases l <;> rfl
+
+/-- No clip of a group lasts longer than the clips together. -/
+theorem Clip.le_maxDur : ∀ (cs : List (Clip K)), ∀ c ∈ cs, c.dur ≤ Clip.maxDur cs
+  | [], _, h => by simp at h
+  | x :: xs, c, h => by
+    simp only [Clip.maxDur]
+    rcases List.mem_cons.1 h with rfl | h
+    · grind
+    · have := Clip.le_maxDur xs c h; grind
+
+mutual
+
+/-- A clip backward lasts as long as the clip. -/
+theorem Clip.reverse_dur [Scalar K] : ∀ c : Clip K, c.reverse.dur = c.dur
+  | .act n a d r => by
+    simp only [Clip.reverse]
+    split <;> rfl
+  | .set .. | .wait _ | .pause .. | .motion .. | .custom .. | .invalid .. => rfl
+  | .camera v a d r => by
+    simp only [Clip.reverse]
+    split <;> rfl
+  | .seq cs => by
+    simp only [Clip.reverse, Clip.dur, Clip.reverseSeq_sumDur cs [], Clip.sumDur]
+    grind
+  | .par cs => by
+    simp only [Clip.reverse, Clip.dur]
+    rw [Clip.reversePar_maxDur cs (Clip.maxDur cs) (Clip.le_maxDur cs) (Clip.maxDur_nonneg cs)]
+    cases cs <;> simp [Clip.maxDur]
+  | .lag r cs => by
+    simp only [Clip.reverse, Clip.dur]
+    rw [Clip.reverseLag_maxDur (max r 0) (by grind) cs _ 0 (by grind)]
+    cases cs <;> simp [Clip.lagDur] <;> grind
+  | .times n c => by simp only [Clip.reverse, Clip.dur, Clip.reverse_dur c]
+
+/-- The reverses of the clips of a sequence, one after the other, last as long as the
+sequence. -/
+theorem Clip.reverseSeq_sumDur [Scalar K] : ∀ (cs acc : List (Clip K)),
+    Clip.sumDur (Clip.reverseSeq cs acc) = Clip.sumDur cs + Clip.sumDur acc
+  | [], acc => by simp only [Clip.reverseSeq, Clip.sumDur]; grind
+  | c :: cs, acc => by
+    simp only [Clip.reverseSeq, Clip.reverseSeq_sumDur cs (c.reverse :: acc), Clip.sumDur,
+      Clip.reverse_dur c]
+    grind
+
+/-- The reverses of clips that ran together for `total` seconds last `total` seconds. -/
+theorem Clip.reversePar_maxDur [Scalar K] : ∀ (cs : List (Clip K)) (total : Rat),
+    (∀ c ∈ cs, c.dur ≤ total) → 0 ≤ total →
+    Clip.maxDur (Clip.reversePar total cs) = if cs.isEmpty then 0 else total
+  | [], _, _, _ => rfl
+  | c :: cs, total, h, h0 => by
+    have hc := h c (by simp)
+    have ih := Clip.reversePar_maxDur cs total (fun x hx => h x (by simp [hx])) h0
+    simp only [Clip.reversePar, Clip.maxDur, Clip.dur, Clip.sumDur, Clip.reverse_dur c, ih,
+      List.isEmpty_cons]
+    split <;> grind
+
+/-- The reverses of clips that ran with lagged starts, the first of them from `s`, last from
+`s` to the end of the group. -/
+theorem Clip.reverseLag_maxDur [Scalar K] (r : Rat) (hr : 0 ≤ r) : ∀ (cs : List (Clip K))
+    (total s : Rat), s + Clip.lagDur r cs ≤ total →
+    Clip.maxDur (Clip.reverseLag r total s cs) = if cs.isEmpty then 0 else total - s
+  | [], _, _, _ => rfl
+  | c :: cs, total, s, h => by
+    have hd := Clip.dur_nonneg c
+    have hrd : 0 ≤ r * c.dur := Rat.mul_nonneg hr hd
+    simp only [Clip.lagDur] at h
+    have ih := Clip.reverseLag_maxDur r hr cs total (s + r * c.dur) (by grind)
+    simp only [Clip.reverseLag, Clip.maxDur, Clip.dur, Clip.sumDur, Clip.reverse_dur c, ih,
+      List.isEmpty_cons]
+    split <;> grind
+
+end
+
+end Times
+
+/-! ### The timeline of a scene -/
+
+section Timeline
+
+variable {K : Type} (s : Scene K)
+
+/-- A scene does not last less than zero. -/
+theorem dur_nonneg : 0 ≤ s.dur := Clip.dur_nonneg _
+
+/-- The clips of the play tile the scene: the first starts at 0, each starts where the one before
+it ends, and the last ends at the end of the scene. -/
+theorem steps_tile : Tile 0 s.spans s.dur := by
+  have h := Clip.spansSeq_tile 0 s.play
+  rwa [Rat.zero_add] at h
+
+/-- A time of a list with one more time is that time or a time of the list. -/
+theorem mem_insertTime {x y : Rat} : ∀ {l : List Rat}, y ∈ insertTime x l → y = x ∨ y ∈ l
+  | [], h => by simpa [insertTime] using h
+  | z :: zs, h => by
+    simp only [insertTime] at h
+    split at h
+    · simpa using h
+    · split at h
+      · exact .inr h
+      · rcases List.mem_cons.1 h with rfl | h
+        · simp
+        · rcases mem_insertTime h with rfl | h
+          · simp
+          · simp [h]
+
+/-- A list of times that increases strictly still does with one more time. -/
+theorem insertTime_pairwise (x : Rat) : ∀ {l : List Rat}, l.Pairwise (· < ·) →
+    (insertTime x l).Pairwise (· < ·)
+  | [], _ => by simp [insertTime]
+  | z :: zs, h => by
+    have hz := List.pairwise_cons.1 h
+    simp only [insertTime]
+    split
+    · next hxz =>
+      refine List.pairwise_cons.2 ⟨fun y hy => ?_, h⟩
+      rcases List.mem_cons.1 hy with rfl | hy
+      · exact hxz
+      · have := hz.1 y hy; grind
+    · split
+      · exact h
+      · next h1 h2 =>
+        refine List.pairwise_cons.2 ⟨fun y hy => ?_, insertTime_pairwise x hz.2⟩
+        rcases mem_insertTime hy with rfl | hy
+        · grind
+        · exact hz.1 y hy
+
+/-- A time that is not before the first time of a list does not change its first time. -/
+theorem insertTime_head {x a : Rat} (hx : a ≤ x) : ∀ {l : List Rat}, l.head? = some a →
+    (insertTime x l).head? = some a
+  | [], h => by simp at h
+  | z :: zs, h => by
+    simp only [List.head?_cons, Option.some.injEq] at h
+    subst h
+    simp only [insertTime]
+    have : ¬ x < z := by grind
+    simp only [this, ↓reduceIte]
+    split <;> rfl
+
+/-- A time that is not after the last time of a list does not change its last time. -/
+theorem insertTime_last {x b : Rat} (hx : x ≤ b) : ∀ {l : List Rat}, l.getLast? = some b →
+    (insertTime x l).getLast? = some b
+  | [], h => by simp at h
+  | [z], h => by
+    simp only [List.getLast?_singleton, Option.some.injEq] at h
+    subst h
+    simp only [insertTime]
+    split
+    · simp
+    · split
+      · simp
+      · next h1 h2 => exact absurd (by grind : x = z) h2
+  | z :: w :: zs, h => by
+    rw [List.getLast?_cons_cons] at h
+    have ih := insertTime_last hx h
+    simp only [insertTime] at ih ⊢
+    split
+    · simpa [List.getLast?_cons_cons] using h
+    · split
+      · simpa [List.getLast?_cons_cons] using h
+      · generalize (if x < w then x :: w :: zs else if x = w then w :: zs
+          else w :: insertTime x zs) = l at ih ⊢
+        cases l with
+        | nil => simp at ih
+        | cons a l => rw [List.getLast?_cons_cons]; exact ih
+
+/-- The time `t` brought into the scene is in the scene. -/
+theorem clampTime_mem (t : Rat) : 0 ≤ s.clampTime t ∧ s.clampTime t ≤ s.dur := by
+  have := s.dur_nonneg
+  simp only [clampTime]; grind
+
+/-- The three properties of the boundaries of a scene that last `d` seconds. -/
+def Bounded (d : Rat) (l : List Rat) : Prop :=
+  l.Pairwise (· < ·) ∧ l.head? = some 0 ∧ l.getLast? = some d
+
+/-- The properties of the boundaries stay when times of the scene are put in. -/
+theorem bounded_foldl (xs : List Rat) : ∀ {l : List Rat}, Bounded s.dur l →
+    Bounded s.dur (xs.foldl (fun acc x => insertTime (s.clampTime x) acc) l) := by
+  induction xs with
+  | nil => exact fun h => h
+  | cons x xs ih =>
+    intro l h
+    have hm := s.clampTime_mem x
+    exact ih ⟨insertTime_pairwise _ h.1, insertTime_head hm.1 h.2.1, insertTime_last hm.2 h.2.2⟩
+
+/-- The boundaries of a scene have the three properties. -/
+theorem boundaries_bounded : Bounded s.dur s.boundaries := by
+  refine s.bounded_foldl _ ?_
+  have hd := s.dur_nonneg
+  refine ⟨insertTime_pairwise _ (by simp), insertTime_head hd rfl, ?_⟩
+  simp only [insertTime]
+  split
+  · next h => exact absurd h (by grind)
+  · split
+    · next h => simp [h]
+    · simp
+
+/-- The boundaries of a scene increase strictly: no two are equal. -/
+theorem boundaries_pairwise : s.boundaries.Pairwise (· < ·) := s.boundaries_bounded.1
+
+/-- The first boundary of a scene is 0. -/
+theorem boundaries_head : s.boundaries.head? = some 0 := s.boundaries_bounded.2.1
+
+/-- The last boundary of a scene is its duration. -/
+theorem boundaries_last : s.boundaries.getLast? = some s.dur := s.boundaries_bounded.2.2
+
+/-- The spans between the neighbors of a list of times that increases tile the time from its
+first time to its last. -/
+theorem spansOf_tile : ∀ (a : Rat) (rest : List Rat) (b : Rat),
+    (a :: rest).getLast? = some b → (a :: rest).Pairwise (· < ·) →
+    Tile a (spansOf (a :: rest)) b
+  | a, [], b, h, _ => by
+    have : a = b := by simpa using h
+    subst this
+    exact .nil a
+  | a, c :: rest, b, h, hp => by
+    rw [List.getLast?_cons_cons] at h
+    have hc := List.pairwise_cons.1 hp
+    exact .cons (Rat.le_of_lt (hc.1 c (by simp))) (spansOf_tile c rest b h hc.2)
+
+/-- The segments of a scene tile it: the first starts at 0, each starts where the one before it
+ends, and the last ends at the end of the scene. So the timeline has no gap and no overlap. -/
+theorem segments_tile : Tile 0 s.segments s.dur := by
+  have hb := s.boundaries_bounded
+  simp only [segments]
+  cases hl : s.boundaries with
+  | nil => rw [hl] at hb; simp [Bounded] at hb
+  | cons a rest =>
+    rw [hl] at hb
+    have ha : a = 0 := by simpa using hb.2.1
+    subst ha
+    exact spansOf_tile 0 rest s.dur hb.2.2 hb.1
+
+end Timeline
+
+/-! ### The denotation -/
+
+section Denotation
+
+variable {K : Type} [Scalar K]
+
+/-- A clip that has ended is at its final progress. -/
+theorem progress_of_stop_le (a d : Rat) (r : Rate) {t : Rat} (h : a + max d 0 ≤ t) :
+    progress a d r t = r.final := by
+  simp only [progress]
+  by_cases hd : d ≤ 0
+  · simp only [hd, ↓reduceIte]
+  · have : a + d ≤ t := by grind
+    simp only [hd, this, ↓reduceIte]
+
+/-- A clip that takes time starts at the progress 0. -/
+theorem progress_start (a : Rat) {d : Rat} (r : Rate) (hd : 0 < d) : progress a d r a = 0 := by
+  have h1 : ¬ d ≤ 0 := by grind
+  have h2 : ¬ a + d ≤ a := by grind
+  have h3 : (a - a) / d = 0 := by grind
+  simp [progress, h1, h2, h3]
+
+/-- A cue that has not started changes nothing. -/
+theorem Cue.applyTo_of_lt (n : String) (c₀ : Option (K × K)) {t : Rat} (c : Cue K)
+    (δ : Delta K) (h : t < c.start) : c.applyTo n c₀ t δ = δ := by
+  simp [Cue.applyTo, h]
+
+/-- A cue that has ended has, at every later time, the effect that it has at its end. -/
+theorem Cue.applyTo_of_stop_le (n : String) (c₀ : Option (K × K)) {t : Rat} (c : Cue K)
+    (δ : Delta K) (h : c.stop ≤ t) : c.applyTo n c₀ t δ = c.applyTo n c₀ c.stop δ := by
+  have hs := c.start_le_stop
+  have h1 : ¬ t < c.start := by grind
+  have h2 : ¬ c.stop < c.start := by grind
+  obtain ⟨start, clip⟩ := c
+  simp only [Cue.applyTo, h1, h2, ↓reduceIte]
+  cases clip with
+  | act m a d r =>
+    simp only [Cue.stop, Clip.dur] at h ⊢
+    rw [progress_of_stop_le start d r h, progress_of_stop_le start d r (Rat.le_refl)]
+  | custom m d f =>
+    simp only [Cue.stop, Clip.dur] at h ⊢
+    have e1 : min (t - start) (max d 0) = max d 0 := by grind
+    have e2 : min (start + max d 0 - start) (max d 0) = max d 0 := by grind
+    rw [e1, e2]
+  | motion m e =>
+    simp only [Cue.stop, Clip.dur] at h ⊢
+    have e1 : min (t - start) (max e.dur 0) = max e.dur 0 := by grind
+    have e2 : min (start + max e.dur 0 - start) (max e.dur 0) = max e.dur 0 := by grind
+    rw [e1, e2]
+  | _ => rfl
+
+/-- Cues that have not started change nothing. -/
+theorem foldl_applyTo_of_lt (n : String) (c₀ : Option (K × K)) {t : Rat} :
+    ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, t < c.start) →
+      cs.foldl (fun δ c => c.applyTo n c₀ t δ) δ = δ
+  | [], _, _ => rfl
+  | c :: cs, δ, h => by
+    rw [List.foldl_cons, Cue.applyTo_of_lt n c₀ c δ (h c (by simp))]
+    exact foldl_applyTo_of_lt n c₀ cs δ fun c' hc' => h c' (by simp [hc'])
+
+/-- Cues that have ended have their final effects. -/
+theorem foldl_applyTo_of_stop_le (n : String) (c₀ : Option (K × K)) {t : Rat} :
+    ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, c.stop ≤ t) →
+      cs.foldl (fun δ c => c.applyTo n c₀ t δ) δ =
+        cs.foldl (fun δ c => c.applyTo n c₀ c.stop δ) δ
+  | [], _, _ => rfl
+  | c :: cs, δ, h => by
+    rw [List.foldl_cons, List.foldl_cons, Cue.applyTo_of_stop_le n c₀ c δ (h c (by simp))]
+    exact foldl_applyTo_of_stop_le n c₀ cs _ fun c' hc' => h c' (by simp [hc'])
+
+/-- The state of an object while the clip `q` runs, when the clips `pre` of its track have ended
+and the clips `post` have not started: `q` at its progress, applied to the final effects of the
+clips before it. The state before `q` does not depend on the time. -/
+theorem Track.at_split (tr : Track K) (pre post : List (Cue K)) (q : Cue K) {t : Rat}
+    (h : tr.cues = pre ++ q :: post) (hpre : ∀ c ∈ pre, c.stop ≤ t)
+    (hpost : ∀ c ∈ post, t < c.start) :
+    tr.at t = q.applyTo tr.name tr.center t
+      (pre.foldl (fun δ c => c.applyTo tr.name tr.center c.stop δ) { present := tr.present }) := by
+  simp only [Track.at, h, List.foldl_append, List.foldl_cons]
+  rw [foldl_applyTo_of_lt tr.name tr.center post _ hpost,
+    foldl_applyTo_of_stop_le tr.name tr.center pre _ hpre]
+
+/-- The pose after a turn about a given point: the turn by the fraction `p` of its angle, after
+the pose before. -/
+theorem Act.step_pose_turn (c₀ : Option (K × K)) (q : Turn) (c : K × K) (p : Rat) (δ : Delta K) :
+    ((Act.turn q (some c)).step c₀ p δ).pose = pushMove (.turn (q * p) c) δ.pose := rfl
+
+/-- The pose after a slide: the translation by the fraction `p` of its vector, after the pose
+before. -/
+theorem Act.step_pose_slide (c₀ : Option (K × K)) (v : K × K) (p : Rat) (δ : Delta K) :
+    ((Act.slide v).step c₀ p δ).pose =
+      pushMove (.shift (Scalar.ofRat p * v.1, Scalar.ofRat p * v.2)) δ.pose := rfl
+
+/-- The pose after a scaling about a given point: the scaling by `1 + (k - 1) p`, after the pose
+before. -/
+theorem Act.step_pose_scale (c₀ : Option (K × K)) (k : Rat) (c : K × K) (p : Rat) (δ : Delta K) :
+    ((Act.scale k (some c)).step c₀ p δ).pose =
+      pushMove (.scale (Scalar.ofRat (1 + (k - 1) * p)) c) δ.pose := rfl
+
+/-- The pose after a linear map: the map `(1 - p) I + p M`, after the pose before. -/
+theorem Act.step_pose_apply (c₀ : Option (K × K)) (a b c d : K) (p : Rat) (δ : Delta K) :
+    ((Act.apply a b c d).step c₀ p δ).pose =
+      pushMove (.matrix (Scalar.ofRat (1 - p) + Scalar.ofRat p * a) (Scalar.ofRat p * b)
+        (Scalar.ofRat p * c) (Scalar.ofRat (1 - p) + Scalar.ofRat p * d)) δ.pose := rfl
+
+/-- The progress of a clip under the linear rate is the fraction of its time that has passed. -/
+theorem progress_linear {a d t : Rat} (hd : 0 < d) (h0 : a ≤ t) (h1 : t ≤ a + d) :
+    progress a d .linear t = (t - a) / d := by
+  have hd' : ¬ d ≤ 0 := by grind
+  simp only [progress, hd', ↓reduceIte]
+  split
+  · have e : (t - a) / d = 1 := by
+      have : t = a + d := by grind
+      subst this; grind
+    rw [e]; decide +kernel
+  · exact Rate.linear_eval (div_nonneg' (by grind) hd) (div_le_one' hd (by grind))
+
+/-- The progress of a clip under the default rate is smoothstep of the fraction of its time that
+has passed. -/
+theorem progress_smooth {a d t : Rat} (hd : 0 < d) (h0 : a ≤ t) (h1 : t ≤ a + d) :
+    progress a d .smooth t =
+      3 * ((t - a) / d) * ((t - a) / d) - 2 * ((t - a) / d) * ((t - a) / d) * ((t - a) / d) := by
+  have hd' : ¬ d ≤ 0 := by grind
+  simp only [progress, hd', ↓reduceIte]
+  split
+  · have e : (t - a) / d = 1 := by
+      have : t = a + d := by grind
+      subst this; grind
+    rw [e]; decide +kernel
+  · exact Rate.smooth_eval (div_nonneg' (by grind) hd) (div_le_one' hd (by grind))
+
+omit [Scalar K] in
+/-- A cue that is an act on an object is the cue of its start, its object, its act, its duration
+and its rate. -/
+theorem Cue.eq_of_act? {c : Cue K} {a d : Rat} {m : String} {act : Act K} {r : Rate}
+    (h : c.act? = some ⟨a, m, act, d, r⟩) : c = ⟨a, .act m act d r⟩ := by
+  obtain ⟨start, clip⟩ := c
+  cases clip <;> simp [Cue.act?] at h
+  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := h
+  rfl
+
+/-- The state of an object whose track is one act on it, from the start of the act on: the act
+at its progress, from the first state. -/
+theorem Track.at_single (tr : Track K) {a d : Rat} {act : Act K} {r : Rate}
+    (h : tr.cues.map Cue.act? = [some ⟨a, tr.name, act, d, r⟩]) {t : Rat} (ht : a ≤ t) :
+    tr.at t = act.step tr.center (progress a d r t) { present := tr.present } := by
+  have ht' : ¬ t < a := by grind
+  cases hc : tr.cues with
+  | nil => rw [hc] at h; simp at h
+  | cons c cs =>
+    rw [hc] at h
+    simp only [List.map_cons, List.cons.injEq, List.map_eq_nil_iff] at h
+    obtain ⟨h1, rfl⟩ := h
+    have := Cue.eq_of_act? h1
+    subst this
+    simp [Track.at, hc, Cue.applyTo, ht']
+
+omit [Scalar K] in
+/-- The state of an object of a prepared scene, by the name of its track. -/
+theorem lookup_tracks_eq_find (tracks : List (Track K)) (f : Track K → Delta K) (n : String) :
+    (tracks.map fun tr => (tr.name, f tr)).lookup n =
+      (tracks.find? fun tr => n == tr.name).map f := by
+  induction tracks with
+  | nil => rfl
+  | cons tr trs ih =>
+    simp only [List.map_cons, List.lookup_cons, List.find?_cons]
+    cases n == tr.name <;> simp [ih]
+
+variable (s : Scene K)
+
+/-- The state of an object of a scene at a time is the state of the track of its name. -/
+theorem deltaAt_of_track (n : String) (t : Rat) {tr : Track K}
+    (h : s.prepare.tracks.find? (fun tr => n == tr.name) = some tr) :
+    s.deltaAt n t = tr.at (s.clampTime t) := by
+  simp only [deltaAt, stateAt, Prepared.stateAt, lookup_tracks_eq_find, h, Option.map_some,
+    Option.getD_some]
+
+/-- The state of an object of a scene at a time is the state of its track at that time, brought
+into the scene. -/
+theorem deltaAt_eq (n : String) (t : Rat) :
+    s.deltaAt n t =
+      ((s.prepare.tracks.map fun tr => (tr.name, tr.at (s.clampTime t))).lookup n).getD {} := rfl
+
+/-- Before its start, a scene shows its first picture. -/
+theorem at_of_le_zero {t : Rat} (h : t ≤ 0) : s.at t = s.at 0 := by
+  have hd := s.dur_nonneg
+  have e : s.clampTime t = s.clampTime 0 := by simp only [clampTime]; grind
+  simp only [Scene.at, stateAt, e]
+
+/-- After its end, a scene shows its last picture. -/
+theorem at_of_dur_le {t : Rat} (h : s.dur ≤ t) : s.at t = s.at s.dur := by
+  have hd := s.dur_nonneg
+  have e : s.clampTime t = s.clampTime s.dur := by simp only [clampTime]; grind
+  simp only [Scene.at, stateAt, e]
+
+/-- The pictures that a baker makes with the scene prepared once are the pictures of the scene
+at the times. -/
+theorem atAll_eq (ts : List Rat) : s.atAll ts = ts.map s.at := rfl
+
+/-- Frame `i` of a baked output at `fps` frames per second is the scene at the time `i / fps`. -/
+theorem frame'_eq (i fps : Nat) : s.frame' i fps = s.at ((i : Rat) / max fps 1) := rfl
+
+/-- A scene whose last state is its first state ends as it starts. -/
+theorem closes_of_stateAt_eq (h : s.stateAt s.dur = s.stateAt 0) : s.Closes := by
+  simp only [Closes, Scene.at, h]
+
+/-! ### What a scene claims -/
+
+/-- At its start, every clip is exact. -/
+theorem Row.not_floatingAt_start (r : Row) : r.floatingAt r.start = false := by
+  simp [Row.floatingAt, Rat.lt_irrefl]
+
+/-- At its end, every clip is exact. -/
+theorem Row.not_floatingAt_stop (r : Row) : r.floatingAt r.stop = false := by
+  simp [Row.floatingAt, Rat.lt_irrefl]
+
+/-- While a clip that is an illustration runs, the scene does not claim that its picture is
+exact, whatever the picture core finds in the picture. -/
+theorem standingAt_of_floating (t : Rat) (r : Row) (hr : r ∈ s.table)
+    (h : r.floatingAt (s.clampTime t) = true) : (s.standingAt t).exact = false := by
+  have hm : r ∈ s.table.filter (·.floatingAt (s.clampTime t)) := List.mem_filter.2 ⟨hr, h⟩
+  have hne : s.floatingAt t ≠ [] := by
+    intro he
+    simp only [floatingAt, List.map_eq_nil_iff] at he
+    rw [he] at hm
+    simp at hm
+  simp only [Standing.exact, standingAt]
+  cases hc : s.floatingAt t with
+  | nil => exact absurd hc hne
+  | cons => simp
+
+end Denotation
+
+/-! ### Exact moves keep the marks exact -/
+
+section Exact
+
+variable {K : Type} [Scalar K]
+
+/-- True if the segment is of a free path: a move, a line or a curve through points that the
+author gives. -/
+def freeSeg : Seg (Coord K) → Bool
+  | .move (.pt _) | .line (.pt _) | .quad (.pt _) (.pt _) | .cubic (.pt _) (.pt _) (.pt _)
+  | .conic (.pt _) (.pt _) _ | .close => true
+  | _ => false
+
+/-- True if the leaf is a free path: a path of free segments, with no label and no
+decoration. -/
+def freeLeaf : Leaf K → Bool
+  | .path _ (.segs ss _) st [] => ss.all freeSeg && st.decoration.isNone
+  | _ => false
+
+/-- True if the element is a free path. -/
+def freeElem : Elem K → Bool
+  | .leaf l => freeLeaf l
+  | .scope .. => false
+
+/-- True if the act is an exact move or an exact change of style: under it, the marks of a free
+path stay in the field. A turn is not one: the field does not hold the direction of a turn that
+is not a multiple of a quarter. -/
+def exactAct : Act K → Bool
+  | .slide _ | .scale .. | .apply .. | .fade _ | .fadeIn | .fadeOut | .trim .. | .create
+  | .uncreate | .paint _ | .setZ _ | .appear | .vanish => true
+  | _ => false
+
+/-- True if the cue is of an exact act. -/
+def exactCue (c : Cue K) : Bool :=
+  match c.clip with
+  | .act _ a _ _ => exactAct a
+  | .motion .. | .custom .. => false
+  | _ => true
+
+end Exact
+
+/-- True if the scene is of free paths under exact moves: its stage is a list of free paths, it
+has no dependent element, no named style and no small picture, and every cue of an object is a
+slide, a scaling, a linear map, a fade, a trim, a paint, a change of layer, an entrance or an
+exit. For a given scene, `decide` checks it. -/
+def exactMoves {K : Type} [Scalar K] (s : Scene K) : Bool :=
+  s.stage.all freeElem && s.derived.isEmpty && s.styles.isEmpty && s.pics.isEmpty &&
+    s.prepare.extras.isEmpty && s.prepare.parts.isEmpty &&
+    s.prepare.tracks.all fun tr => tr.cues.all exactCue
+
+section Exact
+
+variable {K : Type} [Scalar K]
+
+/-- True if the move is not a turn. -/
+def Move.noTurn : Move K → Bool
+  | .turn .. => false
+  | _ => true
+
+/-- The state of an object of a free path under exact moves: its shape is its own, and no move
+of its pose is a turn. -/
+structure Delta.Plain (δ : Delta K) : Prop where
+  /-- No element replaced the object. -/
+  shape : δ.shape = none
+  /-- No morph runs. -/
+  morph : δ.morph = none
+  /-- The text is the object's own. -/
+  text : δ.text = none
+  /-- No change of text runs. -/
+  textTo : δ.textTo = none
+  /-- No writing runs. -/
+  written : δ.written = none
+  /-- The object is not on a path. -/
+  place : δ.place = none
+  /-- No move is a turn. -/
+  pose : ∀ m ∈ δ.pose, m.noTurn = true
+
+/-- Two moves that are not turns merge into a move that is not a turn. -/
+theorem Move.noTurn_merge {a b x : Move K} (ha : a.noTurn = true) (hb : b.noTurn = true)
+    (h : a.merge? b = some x) : x.noTurn = true := by
+  cases a <;> cases b <;> simp_all [Move.merge?, Move.noTurn]
+  all_goals (first | (subst h; rfl) | (obtain ⟨_, rfl⟩ := h; rfl))
+
+/-- A pose without a turn has none after a move that is not a turn. -/
+theorem pushMove_noTurn {m : Move K} (hm : m.noTurn = true) : ∀ {l : List (Move K)},
+    (∀ x ∈ l, x.noTurn = true) → ∀ x ∈ pushMove m l, x.noTurn = true
+  | [], _, x, hx => by
+    simp only [pushMove] at hx
+    split at hx
+    · simp at hx
+    · simp only [List.mem_singleton] at hx; subst hx; exact hm
+  | a :: rest, h, x, hx => by
+    simp only [pushMove] at hx
+    split at hx
+    · next y hy =>
+      split at hx
+      · exact h x (by simp [hx])
+      · rcases List.mem_cons.1 hx with rfl | hx
+        · exact Move.noTurn_merge (h a (by simp)) hm hy
+        · exact h x (by simp [hx])
+    · split at hx
+      · exact h x hx
+      · rcases List.mem_cons.1 hx with rfl | hx
+        · exact hm
+        · exact h x hx
+
+/-- An exact act keeps the state plain. -/
+theorem Act.step_plain (c₀ : Option (K × K)) {a : Act K} (ha : exactAct a = true) (p : Rat)
+    {δ : Delta K} (h : δ.Plain) : (a.step c₀ p δ).Plain := by
+  cases a <;> simp only [exactAct, Bool.false_eq_true] at ha <;>
+    first
+    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place,
+        pushMove_noTurn rfl h.pose⟩
+    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place, h.pose⟩
+    | (simp only [Act.step]; split <;>
+        exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place, h.pose⟩)
+
+/-- A cue of an exact act keeps the state plain. -/
+theorem Cue.applyTo_plain (n : String) (c₀ : Option (K × K)) (t : Rat) {c : Cue K}
+    (hc : exactCue c = true) {δ : Delta K} (h : δ.Plain) : (c.applyTo n c₀ t δ).Plain := by
+  obtain ⟨start, clip⟩ := c
+  simp only [Cue.applyTo]
+  split
+  · exact h
+  · cases clip with
+    | act m a d r =>
+      simp only [exactCue] at hc
+      simp only
+      split
+      · exact Act.step_plain c₀ hc _ h
+      · cases a <;> simp only [exactAct, Bool.false_eq_true] at hc <;> exact h
+    | motion m e => simp [exactCue] at hc
+    | custom m d f => simp [exactCue] at hc
+    | _ => exact h
+
+/-- The state of a track of exact acts is plain at every time. -/
+theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (t : Rat) :
+    (tr.at t).Plain := by
+  have key : ∀ (cs : List (Cue K)) (δ : Delta K), cs.all exactCue = true → δ.Plain →
+      (cs.foldl (fun δ c => c.applyTo tr.name tr.center t δ) δ).Plain := by
+    intro cs
+    induction cs with
+    | nil => exact fun _ _ h => h
+    | cons c cs ih =>
+      intro δ hc hδ
+      simp only [List.all_cons, Bool.and_eq_true] at hc
+      exact ih _ hc.2 (Cue.applyTo_plain _ _ _ hc.1 hδ)
+  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl, by simp⟩
+
+/-- True if the step is a translation, a scaling or a linear map: the field holds it. -/
+def plainStep : Xform.Step K → Bool
+  | .shift _ | .scale .. | .matrix .. => true
+  | _ => false
+
+/-- An element that resolution keeps exact: a free path, in scopes that are transformations of
+it by steps that the field holds. -/
+inductive Good : Elem K → Prop where
+  /-- A free path. -/
+  | leaf (l : Leaf K) : freeLeaf l = true → Good (.leaf l)
+  /-- A good element under translations, scalings and linear maps. -/
+  | wrap (x : Xform K) (e : Elem K) : (∀ st ∈ x.steps, plainStep st = true) → Good e →
+      Good (.scope { xform := x, wrapper := true } [e])
+
+omit [Scalar K] in
+/-- A free path whose style changes, with its decoration kept, is a free path. -/
+theorem freeLeaf_mapStyle {l : Leaf K} (h : freeLeaf l = true) (g : StyleDelta → StyleDelta)
+    (hg : ∀ st, (g st).decoration = st.decoration) : freeLeaf (Elem.mapStyle.go g l) = true := by
+  unfold freeLeaf at h
+  split at h
+  · simp only [Elem.mapStyle.go, freeLeaf, hg]; exact h
+  · simp at h
+
+omit [Scalar K] in
+/-- A change of the style of a free path that keeps its decoration gives a free path. -/
+theorem freeElem_mapStyle {e : Elem K} (h : freeElem e = true) (g : StyleDelta → StyleDelta)
+    (hg : ∀ st, (g st).decoration = st.decoration) : freeElem (e.mapStyle g) = true := by
+  cases e with
+  | leaf l => simpa [Elem.mapStyle, Elem.onElement, freeElem] using freeLeaf_mapStyle h g hg
+  | scope sc body => simp [freeElem] at h
+
+omit [Scalar K] in
+/-- A free path at an opacity is a free path. -/
+theorem freeElem_fade (o : Rat) {e : Elem K} (h : freeElem e = true) :
+    freeElem (fadeElem o e) = true := by
+  cases e with
+  | leaf l =>
+    simpa [fadeElem, Elem.onElement, freeElem] using
+      freeLeaf_mapStyle h (fun st => { st with opacity := some (o * st.opacity.getD 1) })
+        (fun _ => rfl)
+  | scope sc body => simp [freeElem] at h
+
+/-- The steps of a move that is not a turn are steps that the field holds. -/
+theorem Move.steps_plain {m : Move K} (hm : m.noTurn = true) : ∀ st ∈ m.steps,
+    plainStep st = true := by
+  cases m <;> simp_all [Move.steps, Move.noTurn, plainStep]
+
+/-- The element of a free path in a plain state is good. -/
+theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain) {e : Elem K}
+    (he : freeElem e = true) : Good (δ.apply id e) := by
+  have free_good : ∀ {e : Elem K}, freeElem e = true → Good e := by
+    intro e h
+    cases e with
+    | leaf l => exact .leaf l h
+    | scope sc body => simp [freeElem] at h
+  simp only [Delta.apply]
+  split
+  · exact free_good (freeElem_fade 0 he)
+  · have h1 : δ.reshape id e = e := by
+      simp [Delta.reshape, hδ.shape, hδ.text, hδ.textTo, hδ.morph, hδ.written]
+    have h2 : freeElem (δ.painted e) = true := by
+      simp only [Delta.painted]
+      split
+      · exact he
+      · exact freeElem_mapStyle he _ (fun _ => rfl)
+    have h3 : freeElem (δ.trimmed (δ.painted e)) = true := by
+      simp only [Delta.trimmed]
+      split
+      · exact h2
+      · exact freeElem_mapStyle h2 _ (fun _ => rfl)
+    have h4 : freeElem (δ.layered (δ.trimmed (δ.painted e))) = true := by
+      simp only [Delta.layered]
+      split
+      · exact freeElem_mapStyle h3 _ (fun _ => rfl)
+      · exact h3
+    have h5 : freeElem (δ.faded (δ.layered (δ.trimmed (δ.painted e)))) = true := by
+      simp only [Delta.faded]
+      split
+      · exact h4
+      · exact freeElem_fade _ h4
+    rw [h1]
+    generalize δ.faded (δ.layered (δ.trimmed (δ.painted e))) = e' at h5
+    simp only [applyPose, hδ.place]
+    split
+    · exact free_good h5
+    · cases e' with
+      | leaf l =>
+        refine .wrap _ _ (fun st hst => ?_) (.leaf l h5)
+        simp only [poseXform, List.mem_flatMap, List.mem_reverse] at hst
+        obtain ⟨m, hm, hst⟩ := hst
+        exact Move.steps_plain (hδ.pose m hm) st hst
+      | scope sc body => simp [freeElem] at h5
+
+omit [Scalar K] in
+/-- The elements of a stage of free paths, each changed by a function that gives a good element,
+are good. -/
+theorem applyListAt_good (look : String → Option (Elem K → Elem K))
+    (hl : ∀ id f, look id = some f → ∀ e : Elem K, freeElem e = true → Good (f e)) (w : Where) :
+    ∀ (es : List (Elem K)) (i : Nat), es.all freeElem = true →
+      ∀ e ∈ Elem.applyListAt look w i es, Good e
+  | [], _, _, e, he => by simp [Elem.applyListAt] at he
+  | x :: xs, i, h, e, he => by
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    simp only [Elem.applyListAt, List.mem_cons] at he
+    rcases he with rfl | he
+    · cases x with
+      | leaf l =>
+        simp only [Elem.applyAt]
+        split
+        · split
+          · next f hf => exact hl _ f hf _ h.1
+          · exact .leaf l h.1
+        · exact .leaf l h.1
+      | scope sc body => simp [freeElem] at h
+    · exact applyListAt_good look hl w xs (i + 1) h.2 e he
+
+/-! #### Resolution of good elements -/
+
+open Picture.Impl in
+/-- A state of resolution without a floating part. -/
+structure CleanSt (st : St K) : Prop where
+  /-- No mark has a reason. -/
+  marks : ∀ mk ∈ st.marks, mk.inexact = []
+  /-- No scope has a clip or an opacity. -/
+  groups : st.groups = []
+  /-- No note. -/
+  notes : st.notes = []
+
+/-- A context in which a free path resolves to exact positions. -/
+structure CleanCtx (ctx : Ctx K) : Prop where
+  /-- The transformation is exact. -/
+  why : ctx.why = none
+  /-- No scope is declared an illustration. -/
+  illustration : ctx.illustration = none
+  /-- The scopes change no style. -/
+  style : ctx.style = {}
+  /-- No named style. -/
+  styles : ctx.styles = []
+
+/-- A report of problems changes no mark, no group and no note. -/
+theorem cleanSt_report {st : St K} (h : CleanSt st) (ps : List Picture.Problem) :
+    CleanSt (st.report ps) := by
+  unfold St.report
+  exact ⟨h.marks, h.groups, h.notes⟩
+
+/-- A name changes no mark, no group and no note. -/
+theorem cleanSt_name {st : St K} (h : CleanSt st) (ctx : Ctx K) (name id : String)
+    (e : PEntry K) : CleanSt (st.name ctx name id e) := by
+  unfold St.name
+  split
+  · split <;> exact ⟨h.marks, h.groups, h.notes⟩
+  · dsimp only
+    split <;> exact ⟨h.marks, h.groups, h.notes⟩
+
+/-- A free segment resolves to a segment whose locations are exact positions, and that has no
+reason of its own. -/
+theorem freeSeg_resolve (tbl : Trie (PEntry K)) {ctx : Ctx K} (hc : ctx.why = none)
+    {s : Seg (Coord K)} (hs : freeSeg s = true) :
+    (resolveSeg tbl ctx s).coords.flatMap LocOf.inexact = [] ∧
+      ∀ cur start, (segStep (resolveSeg tbl ctx s) cur start).why = [] := by
+  unfold freeSeg at hs
+  split at hs <;>
+    simp_all [resolveSeg, Seg.map, Seg.coords, Coord.eval_pt, LocOf.inexact, segStep,
+      SLoc.usedWhy, SLoc.ctrlWhy]
+
+/-- Free segments resolve to segments without a reason. -/
+theorem freeSegs_resolve (tbl : Trie (PEntry K)) {ctx : Ctx K} (hc : ctx.why = none) :
+    ∀ (ss : List (Seg (Coord K))), ss.all freeSeg = true →
+      ((ss.map (resolveSeg tbl ctx)).flatMap Seg.coords).flatMap LocOf.inexact = [] ∧
+        ∀ cur start, segsWhy (ss.map (resolveSeg tbl ctx)) cur start = []
+  | [], _ => by simp [segsWhy, segsWhyGo]
+  | s :: ss, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    have h1 := freeSeg_resolve tbl hc h.1
+    have h2 := freeSegs_resolve tbl hc ss h.2
+    refine ⟨by simp [h1.1, h2.1], fun cur start => ?_⟩
+    rw [List.map_cons, segsWhy_cons, h1.2, h2.2]
+    rfl
+
+/-- A free path adds a mark without a reason. -/
+theorem cleanSt_addLeaf (hK : Scalar.floating K = false) {ctx : Ctx K} (hc : CleanCtx ctx)
+    (id : String) {l : Leaf K} (hl : freeLeaf l = true) {st : St K} (h : CleanSt st) :
+    CleanSt (st.addLeaf ctx id l) := by
+  unfold freeLeaf at hl
+  split at hl
+  · next n ss r sty =>
+    simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at hl
+    have hr := freeSegs_resolve st.names hc.why ss hl.1
+    have hd : (ctx.styleOf sty ["every path"]).decoration = none := by
+      simp [Ctx.styleOf, hc.style, hc.styles, StyleDelta.expand, StyleDelta.over, hl.2]
+    simp only [St.addLeaf, hd, Option.map_none, Ctx.labelMarks, List.append_nil]
+    apply cleanSt_name
+    apply cleanSt_report
+    refine ⟨fun mk hmk => ?_, h.groups, h.notes⟩
+    rcases List.mem_cons.1 hmk with rfl | hmk
+    · simp [MarkOf.inexact, Ctx.mark, hc.why, hc.illustration, hK, Mark.ShapeOf.rasterReason,
+        Mark.ShapeOf.locs, resolvePath, pathWhy, Path.coords, hr.1, hr.2]
+    · exact h.marks mk hmk
+  · simp at hl
+
+/-- Steps that the field holds compose to an affine map, with no reason and no origin. -/
+theorem stepsAff_plain : ∀ (ss : List (Xform.Step K)) (m : Option (Aff K)),
+    (∀ st ∈ ss, plainStep st = true) → ∃ m', stepsAff ss m none = (.ok m', none)
+  | [], m, _ => ⟨m, rfl⟩
+  | st :: ss, m, h => by
+    have hs := h st (by simp)
+    have ih := fun m' => stepsAff_plain ss m' fun x hx => h x (by simp [hx])
+    cases st <;> simp only [plainStep, Bool.false_eq_true] at hs <;> cases m <;>
+      simp only [stepsAff, Aff.ofStep?] <;> exact ih _
+
+/-- The context inside a scope that is a transformation by steps that the field holds is as
+clean as the context around it. -/
+theorem cleanCtx_enter {ctx : Ctx K} (hc : CleanCtx ctx) (tbl : Trie (PEntry K)) (x : Xform K)
+    (hx : ∀ st ∈ x.steps, plainStep st = true) (i : Nat) (id : String) :
+    CleanCtx (ctx.enter tbl { xform := x, wrapper := true } i id) := by
+  obtain ⟨m', hm⟩ := stepsAff_plain x.steps none hx
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    simp [Ctx.enter, hm, hc.why, hc.illustration, hc.style, hc.styles]
+
+/-- A good element adds no floating part. -/
+theorem cleanSt_resolveInto (hK : Scalar.floating K = false) : ∀ {e : Elem K}, Good e →
+    ∀ {ctx : Ctx K}, CleanCtx ctx → ∀ (i : Nat) {st : St K}, CleanSt st →
+      CleanSt (Elem.resolveInto ctx i e st) := by
+  intro e he
+  induction he with
+  | leaf l hl =>
+    intro ctx hc i st h
+    simp only [Elem.resolveInto]
+    refine cleanSt_addLeaf hK (ctx := ctx.withMeets _) ?_ _ hl (st := st.cacheMeets ctx _) ?_
+    · exact ⟨hc.why, hc.illustration, hc.style, hc.styles⟩
+    · exact ⟨h.marks, h.groups, h.notes⟩
+  | wrap x e hx _ ih =>
+    intro ctx hc i st h
+    simp only [Elem.resolveInto]
+    split
+    · exact cleanSt_report h _
+    · simp only [Elem.resolveListInto, St.addGroup]
+      exact ih (cleanCtx_enter hc _ x hx i _) 0 (cleanSt_name (cleanSt_report h _) _ _ _ _)
+
+/-- Good elements add no floating part. -/
+theorem cleanSt_resolveListInto (hK : Scalar.floating K = false) {ctx : Ctx K}
+    (hc : CleanCtx ctx) : ∀ (es : List (Elem K)) (i : Nat) {st : St K}, (∀ e ∈ es, Good e) →
+      CleanSt st → CleanSt (Elem.resolveListInto ctx i es st)
+  | [], _, _, _, h => by simpa [Elem.resolveListInto] using h
+  | e :: es, i, st, hg, h => by
+    simp only [Elem.resolveListInto]
+    exact cleanSt_resolveListInto hK hc es (i + 1) (fun x hx => hg x (by simp [hx]))
+      (cleanSt_resolveInto hK (hg e (by simp)) hc i h)
+
+/-- A picture of good elements, with no named style and no small picture, over an exact field,
+has no floating part. -/
+theorem inexact_nil_of_good (hK : Scalar.floating K = false) (pic : Picture K)
+    (hs : pic.styles = []) (hp : pic.pics = []) (hg : ∀ e ∈ pic.elems, Good e) :
+    pic.inexact = [] := by
+  have hc : CleanCtx pic.rootCtx := ⟨rfl, rfl, rfl, by simp [Picture.rootCtx, hs]⟩
+  have h := cleanSt_resolveListInto hK hc pic.elems 0 hg
+    (st := {}) ⟨by simp, rfl, rfl⟩
+  have hm : ∀ mk ∈ (Elem.resolveListInto pic.rootCtx 0 pic.elems {}).marks.reverse,
+      mk.inexact = [] := fun mk hmk => h.marks mk (List.mem_reverse.1 hmk)
+  simp only [Picture.inexact, Picture.plan, Picture.planCore, hp, Picture.picsPlan,
+    List.foldr_nil, List.append_nil, ResolvedOf.inexact, h.groups, h.notes, List.reverse_nil,
+    List.filterMap_nil]
+  refine List.filterMap_eq_nil_iff.2 fun mk hmk => ?_
+  simp [hm mk hmk]
+
+/-- The state of an object of a prepared scene is the state of one of its tracks. -/
+theorem lookup_tracks {tracks : List (Track K)} {t : Rat} {id : String} {δ : Delta K}
+    (h : (tracks.map fun tr => (tr.name, tr.at t)).lookup id = some δ) :
+    ∃ tr ∈ tracks, δ = tr.at t := by
+  induction tracks with
+  | nil => simp at h
+  | cons tr trs ih =>
+    simp only [List.map_cons, List.lookup_cons] at h
+    split at h
+    · exact ⟨tr, by simp, by simpa using h.symm⟩
+    · obtain ⟨tr', h1, h2⟩ := ih h
+      exact ⟨tr', by simp [h1], h2⟩
+
+/-- **Exact moves keep the marks exact.** The picture of a scene of free paths under exact moves
+(`Scene.exactMoves`: slides, scalings, linear maps, fades, trims, paints, entrances and exits of
+paths through given points), over an exact field, has no floating part at any rational time:
+every mark of `s.at t` is at exact positions of the field, under every rate. A turn is not an
+exact move in this sense (`Scene.poseAt` states the turn, and the picture core lists the reason
+`turn` for the mark while the turn is not a multiple of a quarter). -/
+theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
+    (hs : s.exactMoves = true) (t : Rat) : (s.at t).inexact = [] := by
+  simp only [exactMoves, Bool.and_eq_true, List.isEmpty_iff] at hs
+  obtain ⟨⟨⟨⟨⟨⟨hstage, hder⟩, hsty⟩, hpics⟩, hext⟩, hparts⟩, htr⟩ := hs
+  refine inexact_nil_of_good hK _ ?_ ?_ ?_
+  · simp [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, basePicture, hsty]
+  · simp [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, basePicture,
+      hpics]
+  · intro e he
+    simp only [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, hext,
+      basePicture, hder, List.map_nil, List.append_nil, List.foldl_nil] at he
+    refine applyListAt_good _ (fun id f hf e he => ?_) {} s.stage 0 hstage e he
+    simp only [Option.map_eq_some_iff] at hf
+    obtain ⟨δ, hδ, rfl⟩ := hf
+    obtain ⟨tr, htr', rfl⟩ := lookup_tracks hδ
+    exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _) he
+
+end Exact
+
+end PILean.Scene

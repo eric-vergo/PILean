@@ -87,6 +87,13 @@ import PILean.Raster.Stroke
 import PILean.Raster.Draw
 import PILean.Raster.Blur
 import PILean.Raster.SvgRender
+import PILean.Scene
+import PILean.Scene.Basic
+import PILean.Scene.Build
+import PILean.Scene.Clip
+import PILean.Scene.Proofs
+import PILean.Scene.Rate
+import PILean.Scene.Semantics
 import PILean.Raster.Proofs
 import PILean.Compositor.Pixel
 import PILean.Compositor.Span

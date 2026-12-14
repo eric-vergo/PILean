@@ -127,6 +127,13 @@ import PILean.Raster.Proofs
 import PILean.Raster.SrgbTables
 import PILean.Raster.Stroke
 import PILean.Raster.SvgRender
+import PILean.Scene
+import PILean.Scene.Basic
+import PILean.Scene.Build
+import PILean.Scene.Clip
+import PILean.Scene.Proofs
+import PILean.Scene.Rate
+import PILean.Scene.Semantics
 import PILean.Sort
 import PILean.Style
 import PILean.Svg
@@ -342,6 +349,13 @@ def auditSources : Array (String × String) := #[
   ("PILean/Raster/SrgbTables.lean", include_str "../../PILean/Raster/SrgbTables.lean"),
   ("PILean/Raster/Stroke.lean", include_str "../../PILean/Raster/Stroke.lean"),
   ("PILean/Raster/SvgRender.lean", include_str "../../PILean/Raster/SvgRender.lean"),
+  ("PILean/Scene.lean", include_str "../../PILean/Scene.lean"),
+  ("PILean/Scene/Basic.lean", include_str "../../PILean/Scene/Basic.lean"),
+  ("PILean/Scene/Build.lean", include_str "../../PILean/Scene/Build.lean"),
+  ("PILean/Scene/Clip.lean", include_str "../../PILean/Scene/Clip.lean"),
+  ("PILean/Scene/Proofs.lean", include_str "../../PILean/Scene/Proofs.lean"),
+  ("PILean/Scene/Rate.lean", include_str "../../PILean/Scene/Rate.lean"),
+  ("PILean/Scene/Semantics.lean", include_str "../../PILean/Scene/Semantics.lean"),
   ("PILean/Sort.lean", include_str "../../PILean/Sort.lean"),
   ("PILean/Style.lean", include_str "../../PILean/Style.lean"),
   ("PILean/Svg.lean", include_str "../../PILean/Svg.lean"),
