@@ -800,9 +800,10 @@ tag := "range-table-1-1-5-nodes"
 *
   * Node text typeset as LaTeX mathematics
   * Nodes and Edges, The Node Text
-  * built (C2): `PILean.Text.TeX`, the default text engine
+  * partial: the optional package `pilean-leantex`
   * C2 (LeAnTeX by default; measured boxes)
-  * every labeled example
+  * every labeled example; built (C2): `PILean.Text.TeX`, the default text engine, and the check
+    "engine: the box is LeAnTeX's box in sp divided by 65536, exactly" of `PILeanTest/TeX.lean`
   * position only: the anchor and facts true for all measures; the glyphs: illustration
 *
   * Single-stroke lettering as an alternative text style
