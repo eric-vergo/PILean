@@ -1336,7 +1336,10 @@ def exactPlanChecks : Array (String × Bool) :=
         field, and the drawing has an error",
       (placedInTurn Rat).problems == [.misused "#1.#0" movedOrigin] &&
         (placedInTurn (QSqrt 2)).problems == [.misused "#1.#0" movedOrigin] &&
-        !((placedInTurn Rat).drawWith stub).errors.isEmpty) ]
+        !((placedInTurn Rat).drawWith stub).errors.isEmpty),
+    ("origin: a scope placed at a name that the picture does not have is a problem of the picture",
+      let pic : Picture Rat := { elems := [scope [dot at(0, 0)] |>.placedAt "nowhere" |>.named "s"] }
+      pic.problems == [.unknownName "s" "nowhere"]) ]
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=

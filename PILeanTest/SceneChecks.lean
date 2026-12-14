@@ -459,6 +459,13 @@ def checks : Array (String × Bool) :=
         decide (row.frame' 3 10 = row.at (3 / 10)) &&
         decide (movingAround.atAll [0, 1 / 2, 7 / 2, 9] =
           [0, 1 / 2, 7 / 2, 9].map movingAround.at)),
+    ("scene: a crossfade adds its time to the cycle of a scene, and the frames cover the cycle",
+      let s : Scene Rat := { onSquare [slide "sq" (1, 0)] with loop := some (.crossfade (1 / 2)) }
+      s.dur == 1 && s.cycle == 3 / 2 && (s.frameTimes 10).length == 15 &&
+        ({ s with loop := some .cut } : Scene Rat).cycle == 1),
+    ("scene: inside a morph, the shape before it fades out as the shape after it fades in",
+      (styleAt squareToCircle (5 / 4) "shape").bind (·.opacity) == some (27 / 32) &&
+        (styleAt squareToCircle 2 "shape").bind (·.opacity) == none),
     ("scene: before its start a scene shows its first picture, and after its end its last",
       decide (movingAround.at (-1) = movingAround.at 0) &&
         decide (movingAround.at 9 = movingAround.at 4) &&
