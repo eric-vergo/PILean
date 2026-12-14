@@ -1,0 +1,144 @@
+# Text in figures: LeAnTeX, measured boxes and what a theorem can say
+
+Every text of a figure (the text of a node, a label, a title, an axis label, a tick label, a
+legend entry, a caption) is a short text of LaTeX with formulas in `$…$`. PILean sets it with
+LeAnTeX by default and draws the outlines of its glyphs. This note gives the design, the rules for
+widths and errors, and the limits of the theorems about text.
+
+## The engine
+
+`PILean.TextEngine` is the interface of a typesetter. It has two kinds of implementations:
+
+| | Typesetter | Estimator |
+|---|---|---|
+| Engine | `TextEngine.tex` (default), `texSans`, `texFull` (`PILean.Text.TeX`, `PILean.Text.TeXFull`) | `TextEngine.lettering` (single-stroke lettering) |
+| Box | exact: LeAnTeX's box in scaled points divided by `65536` (`TextEngine.set?`) | `measure`, and `ascent` and `descent` as fractions of the size |
+| Failure | a text can be refused, with LeAnTeX's reason | never |
+| Pieces | named glyphs and groups (`TextEngine.pieces?`) | none |
+| Strings | LaTeX | plain text (`plainText` reads simple LaTeX as plain text) |
+
+The lettering stays selectable: put `engine := .lettering` in the options of a picture
+(`Picture.DrawOptions`) or `text := .lettering` in the style of a plot, plane figure, graph,
+explorer, animation or motion (`Style.text`).
+
+### The fonts
+
+`TextEngine.tex` uses LeAnTeX's fonts for figures (`LeAnTeX.Fonts.builtinFigure`: the roman faces
+of New Computer Modern in the 8-point and 10-point designs, the sans-serif faces and the math
+fonts, 15 files). The bytes of the files are part of the program, checked against the SHA-256 of
+LeAnTeX's manifest when they are first read. A figure needs no font file, and its SVG, PDF and PNG
+files have the glyphs as outlines: they need no font either. Typewriter text needs the
+typewriter faces: `TextEngine.texFull` (`import PILean.Text.TeXFull`, `LeAnTeX.Fonts.builtinFull`).
+
+The identity of an engine (`TextEngine.id`, which the fingerprint of every output covers through
+`Trust.rendererWith`) names the LeAnTeX revision and the name and SHA-256 of each font file. It is
+computed from the manifest values in the program, without reading the fonts: the fonts that set a
+text are those bytes, or no text is set.
+
+### Size, bold, width
+
+A text at the size `s` (points in a picture, pixels in the other kinds) is set in the font of the
+size `s` points: `65536 s` scaled points, rounded. A weight above `TextEngine.boldWeight` is bold.
+Without a width, the lines end only at forced breaks (`\\`, `\break`) and at the ends of
+paragraphs; `\hsize`, `\parshape` and a hanging indentation do not break lines and give one
+overfull line with a warning. With a width (`StyleDelta.textWidth` in a picture), the text is a
+paragraph of that width and its box has that width.
+
+### What LeAnTeX's text layer changes in a text
+
+* A run of Unicode superscript or subscript signs (`10⁻³`, as tick labels of logarithmic axes
+  write) is set as a script of a formula (`Text.TeX.scriptsAsFormulas`); the fonts have glyphs for
+  few of these signs.
+* A `%` without a backslash starts a comment: the rest of the line is not set. Such a text has a
+  warning (`Text.TeX.commentWarning`). Write `\%` for a percent sign.
+* `_`, `^`, `&`, `#` and `\` have their meanings of LaTeX: `x_1` outside a formula is refused
+  ("Missing $ inserted"). Write `$x_1$`.
+
+## Widths: zero and negative
+
+LeAnTeX sets a text at its natural width, which can be zero (`\hspace{0pt}`, an empty text) or
+negative (`a\hspace{-2em}b` is `-618660` sp wide at ten points): the ink is then outside the box.
+The measure of a picture keeps that width (`Theme.measure`). Every reader of a width takes a
+negative width as zero:
+
+| Reader | Behavior with a width `w < 0` |
+|---|---|
+| `TextEngine.width` (the width that the figure kinds read) | `0`; also for a width that is not a number |
+| `Picture.nodeBox` | the box of the node is that of a text of width `0`, never narrower than its inner separations |
+| `Picture.Impl.Cx.textBox` (the drawing of a picture) | `0` |
+| `Canvas.anchorOffset` | `0` for every anchor: the text starts at its point, never on the wrong side |
+| `Plane.labelBox` | a box of width `0` about the point, never inverted |
+| `Plane.titleFit` | the title fits at the size of the style when the room is not negative; no division by a width that is not positive |
+| `Plot.legendRows`, the tick labels of plots | `0` |
+| `Graph.nodeSize`, `Graph.plateSize`, the room of a cluster's name (`Graph.Layered`) | `0`, so the least size or the padding |
+| `Trust.wrapText` (captions of a contact sheet) | a word that would make the line narrower starts a new line: the measure of a line never falls as it grows |
+
+`PILeanTest.TeX.widthChecks` tests each row with an engine whose every width is `-50`.
+
+## Errors and warnings
+
+A text that the engine cannot set is an error, never a text that is left out:
+
+* a picture: an error of the drawing (`Drawing.errors`), so `Picture.toSvg`, `toPdf` and `toPng`
+  give the error and no file;
+* a plot, plane figure, diagram, graph, explorer, animation and motion: every output of the figure
+  is an error (`Trust.textChecked`), so `pilean-build` and the pages do not write the figure;
+* the functions without errors (`Figure.toSvg`, `Graph.toSvg`, …) draw such a text with the
+  lettering, so a program that calls them directly sees the text, not a gap.
+
+Some reasons: a source that is longer, deeper or costlier than the limits of
+`LeAnTeX.Label.settings`; a line at or beyond `\maxdimen`; a formula that breaks lines with `\\`
+outside an environment (`$x\\y$`); typewriter text with the fonts for figures; text with
+`_` outside a formula; fonts whose bytes are not those of the manifest.
+
+A character that no font has is an error too, as for the lettering: no box is drawn in its place.
+
+Warnings (an overfull line, a `%` comment) are the warnings of a
+picture's drawing (`Drawing.warnings`) and the problems of the SVG output of the other kinds, which
+`pilean-build` reports.
+
+## Pieces
+
+`TextEngine.pieces?` gives the pieces of a text (`LeAnTeX.Label.pieces`): each glyph (a leaf, with
+its outline) and each group of a formula (a fraction, a base with its scripts, a number, a tag),
+with an id, the index of its group, its source text and its box, in the unit of the size with
+`y` down from the baseline origin. Ids are `#name` for `\htmlId{name}{…}`, the source text (`x`,
+`x#2` for the second `x`), or `@path` for a position. A tag is the only id that no other edit of
+the formula changes; a symbol that a macro builds (`\neq`) has a source text, the pieces inside it
+have positions only. The animation of formulas uses the pieces (part id to box and outline); this
+package does not animate them.
+
+## What a theorem can and cannot say about text
+
+Resolution takes the measure as a parameter (`Picture.Measure`). The theorems of the picture core
+and of the figure kinds hold for every measure: they say where a node is, what its text is, which
+anchors its edges use, for any box that a typesetter gives.
+
+The measure of LeAnTeX is opaque to the kernel. `Text.TeX.set` and `Text.TeX.pieces` are opaque
+constants (`implemented_by` LeAnTeX in compiled code), so:
+
+* a proof cannot unfold them: no `rfl`, `decide` or `simp` can compute a box of LeAnTeX, and no
+  proof makes the kernel run the typesetter;
+* a theorem can mention them (a theorem for every measure, applied to the measure of a theme with
+  `TextEngine.tex`), but it learns nothing about the boxes from them;
+* `#assert_typesetter_opaque PILean PILeanTest` (in `PILeanTest.Axioms`, from
+  `PILean.Trust.Opacity`) fails the build if one of them is not opaque, if a default engine
+  reaches LeAnTeX's typesetting functions other than through them, or if a theorem depends on
+  `setImpl`, `piecesImpl`, `LeAnTeX.typesetLabel`, `measureLabel`, `typesetMath` or
+  `LeAnTeX.Text.typeset`, in its statement or its proof, through definitions to any depth. The
+  Mathlib package runs it on its own modules.
+
+So a theorem can state:
+
+* the text of a node or a label, as written (`Picture.textOf?_resolve`);
+* positions that hold for every measure (a node placed at a point is there);
+* positions as functions of the measured boxes (a node right of another is at the other's border
+  plus the boxes' half widths), with the box left as a variable.
+
+A theorem cannot state:
+
+* the size of a box of LeAnTeX, or a position that depends on one with its value;
+* that a text is set without error, or without warning;
+* anything about the glyphs, their outlines, the fonts, or the pixels.
+
+The standing of a figure is about its data and its positions; its glyphs are an illustration.

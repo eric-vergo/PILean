@@ -424,7 +424,7 @@ half a turn about a far centre, alone and as a panel; the check that nothing lea
 * The gallery's two disks (`PILeanTest/Examples.lean`, `disks_spec`), the house-style reference
   figure (`PILeanTest/PlaneExact.lean`, `reference_spec`), the gallery's `zetaSteps`
   (`PILeanTest/PlaneExact.lean`, `zetaSteps_spec`) and the LeAnTeX example
-  (`leantex/PILeanLeAnTeX/Examples.lean`, `planeDisks_spec`) each write out the figure's item
+  (`PILeanTest/TeXExamples.lean`, `planeDisks_spec`) each write out the figure's item
   list in drawing order, proved by `rfl`: every item as the builder and modifiers that make it,
   so with its exact data, its colour (accent, role, `faint` or the ink), its title, its width,
   marker, dash and fill where it sets them, the incidences it records, and every label with its

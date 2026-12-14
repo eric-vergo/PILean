@@ -7,12 +7,12 @@ outline, what is exact and what is floating point, and the open choices.
 
 ## Principles
 
-1. **Pure Lean, `Init` and `Std` only.** The drawing library (`import PILean`) imports nothing
-   else; the module of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`,
-   imports `Lean` and is imported only by code that uses them. No FFI, no Mathlib, no large
-   dependencies. Text in images goes through an interface (`TextEngine`) with a built-in
-   lettering; LeAnTeX implements it in a separate package of this repository (`leantex/`, "Text
-   in images").
+1. **Pure Lean, `Init`, `Std` and LeAnTeX only.** The drawing library (`import PILean`) imports
+   `Init`, `Std` and LeAnTeX (pure Lean, `Init` and `Std` only, at a fixed revision); the module
+   of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`, imports `Lean` and
+   is imported only by code that uses them. No FFI, no Mathlib. Text in images goes through an
+   interface (`TextEngine`): LeAnTeX sets every text by default, and a built-in lettering is
+   selectable ("Text in images").
 2. **Values first.** An image, a figure, a drawing or a graph is a Lean value; output is a
    function of it. The same value gives the same bytes on every run (deterministic number
    formatting, stable ordering, no clocks or randomness), and on every machine as far as the
@@ -48,7 +48,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Faithful`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks and read-backs, exact geometry, and the statements proved of every picture; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; text is set by the text engine of PILean, not yet by LeAnTeX |
 | `PILean.Diagram` (`Basic`, `Graph`, `Hasse`, `Young`, `Perm`, `Tree`, `SetSystem`, `Path`, `CommDiagram`, `Group`, `Quiver`) | diagrams of finite combinatorial objects and orders drawn from their data: exact marks tagged with the part they depict, read back by `Faithful` predicates with theorems for every kind, drawn as plane figures | done; faithfulness proved for every kind, see [`PROOFS.md`](PROOFS.md) |
 | `PILean.Graph.Fixed` | graphs at given positions (page, world or exact), edges straight or bent around nodes | done |
-| `PILean.Text` | `TextEngine` (measure, ascent, descent, shapes, identity, whether its strings are plain text) and the built-in single-stroke lettering that draws text into images; LeAnTeX implements it in the package `pilean-leantex` (`leantex/`) | done |
+| `PILean.Text` | `TextEngine` (exact boxes and errors of a typesetter, or measure, ascent and descent of an estimator; shapes, pieces, identity, whether its strings are plain text); `TextEngine.tex` (LeAnTeX, the default; `Text.TeX`, `Text.TeXFull`) and the built-in single-stroke lettering | done |
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
 | `PILean.Anim.Timeline`, `PILean.Anim.Smil` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
 | `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; layering proved, see below |
@@ -670,8 +670,8 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   marks are in pixels at every scale; only world lengths (radii of circles, disks, arcs) scale.
 * **Labels** are attached to a point with a placement (centred, one of eight sides, or a
   direction) and an offset: the label's box stands `offset` pixels from the point, measured with
-  the style's text engine, so a label follows its point and LaTeX labels (`pilean-leantex`) are
-  placed by their own measure.
+  the style's text engine, so a label follows its point and LaTeX labels (LeAnTeX, the default)
+  are placed by their own measure.
 * **Colours** are roles of `Style.plane`: the ink, three accents (Okabe and Ito's blue,
   vermilion and bluish green, adjusted per background), a faint construction colour and the
   opacity of tinted fills. The light and the dark values meet WCAG contrast on their backgrounds
@@ -993,36 +993,39 @@ allocated).
 
 ## Text in images
 
-Text reaches images through an interface, `TextEngine` (measure, ascent, descent, and shapes:
-outlines to fill and centre lines to stroke; an identity; whether its strings are plain text),
-with one implementation built in: a single-stroke lettering drawn for PILean (430 characters:
-ASCII, Latin-1, Greek, scripts, math signs, arrows; tabular digits; stroke 78/1000 of the size,
-drawn at least a pixel wide). With the lettering, SVG output keeps real `<text>` elements in the
-style's font family (selectable, small); the layout measures text with the engine, so an SVG font
-may run a little wider or narrower than the measurement. `Figure.toSvg (outlines := true)` writes
-the lettering's shapes into SVG instead.
+Text reaches images through an interface, `TextEngine`: the box of a text and its shape
+(outlines to fill and centre lines to stroke), an identity, and whether its strings are plain
+text. `docs/design/text.md` is the design note.
 
-**LaTeX labels through LeAnTeX.** The package `pilean-leantex` in the folder `leantex/`
-(`leantex/README.md`) implements the interface with [LeAnTeX](https://github.com/eric-vergo/LeAnTeX):
-every title, axis label, tick label, legend entry and node label is LaTeX, set on one line by
-LeAnTeX's text layer with formulas in `$…$` by its KaTeX-compatible math layout, and drawn as
-New Computer Modern's glyph outlines. Such an engine is not `native`, so SVG writes its text as
-paths (no font needed, and the document stays inert: no `text`, `use` or font reference), and
-PNG goes through PILean's rasteriser. A string LeAnTeX rejects, or one longer than 1,000
-characters, is drawn by the lettering instead; each string is typeset under tight caps on
-tokens, expansions, nesting and line-breaking work, and the tests run hostile labels in child
-processes under CPU and memory bounds. The engine's identity names the LeAnTeX commit and the
-SHA-256 of every font file it reads; the fingerprint of a figure drawn with it covers that
-identity (`Trust.rendererWith`), so a new LeAnTeX revision or a changed font changes the
-fingerprint. Reading the fonts and hashing them takes a few seconds once per program run.
+**LeAnTeX, the default.** `TextEngine.tex` (`PILean.Text.TeX`) sets every title, axis label,
+tick label, legend entry, node label and text of a picture as LaTeX with
+[LeAnTeX](https://github.com/eric-vergo/LeAnTeX) (`typesetLabel`, at the revision that
+`lakefile.lean` requires), and draws the glyph outlines of New Computer Modern. The fonts are
+part of the program (`LeAnTeX.Fonts.builtinFigure`, checked against LeAnTeX's manifest when
+first read), so no font file is read at run time and none is needed by the outputs. Its boxes
+are exact (LeAnTeX's scaled points divided by 65536). A text that LeAnTeX refuses is an error of
+the drawing and of every output (`Trust.textChecked`), never a missing text; LeAnTeX's warnings
+reach the build. Such an engine is not `native`, so SVG writes its text as paths (no font needed,
+and the document stays inert). The engine's identity names the LeAnTeX commit and the SHA-256 of
+every font file; the fingerprint of a figure covers it (`Trust.rendererWith`). The measure is
+opaque to the kernel (`Text.TeX.set`), so no theorem depends on how a text is set
+(`#assert_typesetter_opaque`). The fonts cost about a quarter to a half of a second once per
+process, and about 15 MB in each program built with PILean; `THIRD-PARTY.md` has their notice
+(`pilean-info --fonts`).
 
-*Why a separate package and not a dependency of PILean itself:* PILean's first principle is
-`Init` and `Std` only for the drawing library, so that any Lean program can use it without a large dependency. LeAnTeX
-is a large library with about 20 MB of fonts that a program reads at run time; making it a
-dependency of the core would put that weight on every user, including those who need no LaTeX.
-The interface was designed for this split: the core knows only `TextEngine`, and the package in
-`leantex/` (as `verso/` does for Verso) adds the dependency for those who ask for it. The
-built-in lettering stays the default and needs nothing.
+**The lettering.** `TextEngine.lettering` is a single-stroke lettering drawn for PILean (430
+characters: ASCII, Latin-1, Greek, scripts, math signs, arrows; tabular digits; stroke 78/1000 of
+the size, drawn at least a pixel wide), selected with `text := .lettering` in a style or
+`engine := .lettering` in a picture's options. With the lettering, SVG output keeps real
+`<text>` elements in the style's font family (selectable, small); the layout measures text with
+the engine, so an SVG font may run a little wider or narrower than the measurement.
+`Figure.toSvg (outlines := true)` writes the lettering's shapes into SVG instead. The lettering
+reads simple LaTeX as plain text (`Picture.plainText`).
+
+*Why LeAnTeX is a dependency of the core:* the owner decided that every figure has LaTeX labels
+with measured boxes by default. LeAnTeX is pure Lean and imports `Init` and `Std` only, so
+PILean's first principle holds with one pinned library added; its fonts are values of the
+program, so nothing is read at run time.
 
 ## Animations
 
@@ -1990,10 +1993,11 @@ Each question has a current default, which the code follows until the question i
 
 1. **Text in SVG: outlines or `<text>`.** Outlines look the same everywhere and need no installed
    font, but are larger and not selectable; `<text>` is smaller and selectable. *Default:*
-   `<text>` in SVG, outlines in PNG (and in SVG on request, `outlines := true`).
-2. **Default text family.** *Default:* the built-in lettering in images, a system sans-serif stack
-   in SVG; LaTeX labels in New Computer Modern with the `pilean-leantex` engine, drawn as
-   outlines in both.
+   outlines everywhere, since LeAnTeX's strings are LaTeX; with the lettering selected, `<text>`
+   in SVG, outlines in PNG (and in SVG on request, `outlines := true`).
+2. **Default text family.** *Default:* LaTeX labels in New Computer Modern set by LeAnTeX, drawn as
+   outlines in SVG, PDF and PNG; with the lettering selected, the lettering in images and a system
+   sans-serif stack in SVG.
 3. **Pixel model.** Straight or premultiplied alpha in `Image`. *Default:* straight alpha in the
    public `Image` (as Pillow's `RGBA`), premultiplied inside the rasteriser.
 4. **Anti-aliasing.** Analytic area coverage or sub-row sampling. *Default:* analytic coverage

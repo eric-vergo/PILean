@@ -5,8 +5,9 @@ This note gives the design of PILean's general picture type as it is built in
 names, the exact marks, the exact geometry, and the statements that are proved of every picture
 (sections 1 to 13). The drawing half makes the floating-point canvas from the resolved picture:
 places, tips, decorations, patterns, Boolean operations on any outlines, and the SVG, PDF and
-PNG writers (section 14). The text of a node is measured and shaped by the text engine of
-PILean (`TextEngine`); the typesetter LeAnTeX is not used in these modules.
+PNG writers (section 14). The text of a node is measured and shaped by the text engine of the
+options (`DrawOptions.engine`): LeAnTeX by default (`TextEngine.tex`), whose measure is opaque to
+the kernel (`docs/design/text.md`).
 
 | Module | Contents |
 |---|---|
@@ -268,7 +269,9 @@ automaton.plan.center? "q1" = some (.exact ⟨(0, 0), ⟨⟨48, [(0, 1), (5, 1)]
 ```
 
 `Picture.resolve` and `Picture.marks` take the measure as an argument. `Theme.measure` is the
-measure of a theme with a text engine; a measure with LeAnTeX's boxes is not in these modules.
+measure of a theme with a text engine: with LeAnTeX (`TextEngine.tex`), the exact boxes of
+LeAnTeX, through constants that the kernel cannot unfold (`docs/design/text.md`). So a theorem
+about a picture holds for every measure, and no proof depends on how LeAnTeX sets a text.
 
 ### Boxes of nodes
 
@@ -769,10 +772,11 @@ order on the field, which `LawfulScalar` does not have).
 `Picture.drawWith pic m opts` draws a picture by a measure; `Picture.drawing pic opts` uses the
 measure of the theme with the text engine of the options (`Theme.measure`). The result is a
 `Drawing`: a shape of the vector canvas (`Canvas.Shape`), the size of the canvas, the layout,
-what was drawn for each mark (`Drawing.items`) and the errors. `Picture.toSvg`, `Picture.toPdf`
+what was drawn for each mark (`Drawing.items`), the errors, and the warnings of the text engine
+for the texts of the picture (`Drawing.warnings`). `Picture.toSvg`, `Picture.toPdf`
 and `Picture.toPng` give the files, or the errors of the drawing: a drawing with an error
 (a problem of the picture, a style that is not defined, a location without a point, a place that
-is not a finite number) gives no file, so a picture is never written with a part left out.
+is not a finite number, a text that the text engine cannot set) gives no file, so a picture is never written with a part left out.
 
 The three files are written from the same nodes. They show the same drawing where every paint is
 opaque. Where a paint is not opaque (an opacity of a style or of a scope, a shadow), the PNG
@@ -893,17 +897,21 @@ page has the lengths of the picture in points.
   a measurement), so operands of more than 8,000 sides together (`Region.maxSides`) are an
   error of the drawing.
 
-Not drawn: the changes of style of the parts of a text (`parts`), which need the parts of the
-typesetter; a width at which a text is broken into lines (the present text engine sets one
-line); a node that turns or scales with its scope (a node is upright).
+Not drawn: the changes of style of the parts of a text (`parts`), which need the pieces of the
+typesetter (`TextEngine.pieces?` gives them; the drawing does not use them yet); a node that turns
+or scales with its scope (a node is upright). A width at which a text is broken into lines
+(`textWidth`) is drawn by a typesetter; the lettering sets one line.
 
 ### Text
 
 A text is measured by the measure (`Measure.text`) and shaped by the text engine as outlines; the
-drawing has no `text` element. For a text engine whose strings are plain text (the built-in
-lettering), a text of simple LaTeX is read as plain text (`plainText`). A measure can give a
-negative width for a text that it cannot set: `nodeBox` takes such a width as zero, and the
-canvas anchors such a text as a text without width.
+drawing has no `text` element. LeAnTeX (`TextEngine.tex`, the default) sets it as LaTeX, with
+exact boxes; a text that it cannot set is an error of the drawing, and its warnings are the
+warnings of the drawing. For a text engine whose strings are plain text (the built-in lettering,
+`DrawOptions.engine := .lettering`), a text of simple LaTeX is read as plain text (`plainText`).
+A measure can give a negative or zero width (LeAnTeX sets `a\hspace{-2em}b` at its natural
+width, which is negative): `nodeBox` and the drawing take a negative width as zero, and the
+canvas anchors such a text as a text without width. `docs/design/text.md` has the rules.
 
 ### Lengths for animations
 

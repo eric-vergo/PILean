@@ -282,9 +282,10 @@ every explorer frame drawn from one.
 The specification of an output is the SVG document that PILean's deterministic writer
 (`Svg.render`) makes from the figure's drawing, as UTF-8, before any source information is added:
 
-* SVG outputs: the SVG document of the output itself, with text as `<text>` (as shapes when the
-  text engine's strings are not plain text, such as LeAnTeX's, and, by default, for plane figures,
-  `Plane.Figure.textAsShapes`).
+* SVG outputs: the SVG document of the output itself, with text as shapes when the text engine's
+  strings are not plain text (LeAnTeX's, the default) and, by default, for plane figures
+  (`Plane.Figure.textAsShapes`); with the lettering selected, other SVG outputs have text as
+  `<text>`.
 * PNG and PDF outputs of a figure or a graph: the SVG document with text drawn as shapes, which
   is the drawing the PNG is rasterised from and the PDF is written from (the rasteriser and the
   PDF writer are not part of the specification; they are covered by the renderer's identity, see
@@ -1814,8 +1815,8 @@ this byte string:
 The renderer, `PILean.Trust.rendererId` (`PILean/Trust/Renderer.lean`), is the SHA-256 of the
 Lean toolchain's version and of the source files of every library module that turns a figure into
 bytes (the plots, plane figures, graphs and animations, the motions of plane figures and their
-outputs, the SVG writer, the rasteriser, the lettering, the PNG, APNG, GIF and PDF writers, the
-source records: the modules `Renderer.lean` imports, listed in `rendererSources`). It is computed
+outputs, the SVG writer, the rasteriser, the lettering, PILean's part of the text set by LeAnTeX
+(`PILean.Text.TeX`), the PNG, APNG, GIF and PDF writers, the source records: the modules `Renderer.lean` imports, listed in `rendererSources`). It is computed
 from the files' text as it was when the library was compiled (`include_str`), so nobody has to
 remember to change it: any change to that code changes every fingerprint, even a change to a
 comment, and a change to the rasteriser that leaves the SVG specification alone still changes the
@@ -1826,8 +1827,8 @@ An output drawn with a text engine other than the built-in lettering records tha
 identity (`Output.textEngine`, from `TextEngine.id`), and its renderer field is
 `rendererWith id`: the SHA-256 of `rendererId`, a line feed and the identity (for the lettering,
 whose code `rendererId` already covers, it is `rendererId` itself). The LeAnTeX engine's identity
-names the LeAnTeX commit and the SHA-256 of every font file it reads (`leantex/README.md`), so
-the fingerprint changes with either.
+(`TextEngine.tex`, the default) names the LeAnTeX commit and the SHA-256 of every font file in
+the program (`PILean.Text.TeX`), so the fingerprint changes with either.
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
 text, the position, the library version or the renderer changes it. The repository and the commit
