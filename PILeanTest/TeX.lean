@@ -42,6 +42,26 @@ import PILeanTest.TeXExamples
 * **bounds** (`boundChecks`): hostile labels drawn by `pilean-tex-probe` in child processes under
   a CPU limit, a wall-clock limit and a memory bound.
 * **the specification** (`planeMutations`): each change to `planeDisks` breaks `planeDisks_spec`.
+
+## Changes that the checks catch
+
+Each rule was changed once in the library, and a check failed each time:
+
+| Change | Caught by |
+|---|---|
+| `Canvas.anchorOffset` keeps a negative width | `widthChecks` (anchor) |
+| `TextEngine.width` keeps a negative width | `widthChecks` |
+| `Plane.labelBox`, `Plot.legendRows`, `Graph.plateSize`, `Graph.nodeSize` read the raw measure | `widthChecks` (one check each) |
+| `Plane.titleFit` divides by a width that is not positive | `widthChecks` (title) |
+| `Trust.wrapText` lets a line get narrower | `widthChecks` (caption) |
+| `Picture.nodeBox` keeps a negative width | `widthChecks` (node of a picture) |
+| `Trust.textChecked` never fails | `errorChecks` |
+| a picture drops its text errors, or its warnings | `errorChecks` |
+| a motion drops its text errors | `errorChecks` (motion) |
+| the `%` warning is dropped; Unicode scripts are not made formulas; a missing glyph is drawn as a box | `engineChecks` |
+| the measure is not the engine's box; the box is not divided by `65536` | `engineChecks` |
+| `Text.TeX.set` is a definition; an engine calls `setImpl`; a theorem uses `setImpl` | `#assert_typesetter_opaque` (`PILeanTest.Axioms`) |
+| `@[figure]` accepts every `@[implemented_by]` constant | the fixtures of `PILeanTest.TrustBoundary` |
 -/
 
 open PILean PILean.Plot PILean.Text.TeX
@@ -241,13 +261,24 @@ def widthChecks : Array (String × Bool) :=
     ("width: the title of panels fits at the size of the style",
       Plane.titleFit st "x" 100 == (st.panelTitleSize, true) &&
         Plane.titleFit st "x" (-10) == (st.panelTitleSize, false)),
-    ("width: a legend entry of negative width keeps its row",
-      (legendRows st #[("a", default), ("b", default), ("c", default)] 1000).size == 1),
+    ("width: a legend entry of negative width keeps its row, and the entries go right",
+      match legendRows st #[("a", default), ("b", default), ("c", default)] 1000 with
+      | #[row] => (row.map (·.1)) == #[0, st.swatch + 6 + st.legendGap,
+          2 * (st.swatch + 6 + st.legendGap)]
+      | _ => false),
     ("width: the plate of an edge label is never narrower than its padding",
       (Graph.plateSize st "x").1 ≥ 10),
-    ("width: the box of a graph node is never narrower than its least width",
+    ("width: the box of a graph node is never narrower than its least width or its padding",
       let o : Graph.LayeredOptions := {}
-      (Graph.nodeSize st o { label := "x" }).1 ≥ o.minNodeWidth),
+      (Graph.nodeSize st o { label := "x" }).1 ≥ o.minNodeWidth &&
+        (Graph.nodeSize st { o with minNodeWidth := 0 } { label := "x" }).1 ≥
+          2 * o.nodePadding),
+    ("width: the box of a node of a picture takes a negative width as zero",
+      let m : Picture.Measure :=
+        { text := fun _ _ _ => ⟨-50, 8, 2⟩, innerSep := 3, dotRadius := 2,
+          exHeight := fun _ => 4 }
+      let b := Picture.nodeBox m { text := "x" }
+      b.halfWidth == 3 && b.textHalfWidth == 0),
     ("width: a caption's line never gets narrower as it grows",
       let w : TextEngine := { TextEngine.lettering with
         measure := fun s size => if has s "neg" then -100 else TextEngine.lettering.measure s size }
