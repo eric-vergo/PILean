@@ -202,8 +202,9 @@ def lagged (ratio : Rat) (cs : List (Clip K)) : Clip K := .lag ratio cs
 /-- A key-frame motion as the object `n` (`Scene.Embedded`). -/
 def motion (n : String) (m : Embedded K) : Clip K := .motion n m
 
-/-- The object is `f t` at `t` seconds into the clip: the way out of the model, always an
-illustration. -/
+/-- The object is `f t` at `t` seconds into the clip: the way out of the model. A function of
+time is exact as the value that it gives: the table lists it as exact, and the picture core lists
+the floating parts of the element `f t` at each time. -/
 def custom (n : String) (d : Rat) (f : Rat → Elem K) : Clip K := .custom n d f
 
 /-! ### Emphasis and entrances made of acts -/

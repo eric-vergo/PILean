@@ -1347,14 +1347,23 @@ def exactPlanChecks : Array (String × Bool) :=
             scope [dot at(0, 0)] |>.xform ⟨[.origin (.anchor "nowhere"), .origin (.anchor "n")]⟩
               |>.named "s"] }
       pic.problems == [.unknownName "s" "nowhere"]),
-    ("corner: a rectangle with a named corner under a map that does not keep the axes or swap them \
-        is misused; under a translation, a scaling along the axes or a quarter turn it is drawn",
+    ("corner: a rectangle with a named corner, and a lone corner of names, under a map that is not \
+        diagonal (a shear, a turn, a quarter turn, a swap of the axes) are misused; under a \
+        translation, a scaling along the axes or a reflection in an axis they are drawn",
       let named (f : Elem Rat → Elem Rat) : Picture Rat :=
         { elems := [coord "a" at(0, 0), coord "b" at(2, 1), f (rect "a" "b" |>.named "r")] }
+      let lone (f : Elem Rat → Elem Rat) : Picture Rat :=
+        { elems := [coord "a" at(0, 0), coord "b" at(2, 1),
+            f (dot (.corner (.anchor "a") (.anchor "b")) |>.named "m")] }
       (named (·.matrix 1 0 1 1)).problems == [.misused "r" slantedCorner] &&
         (named (·.rotate (1 / 8))).problems.contains (.misused "r" slantedCorner) &&
+        (named (·.rotate (1 / 4))).problems == [.misused "r" slantedCorner] &&
+        (named (·.matrix 0 1 1 0)).problems == [.misused "r" slantedCorner] &&
+        (lone (·.rotate (1 / 4))).problems == [.misused "m" slantedCorner] &&
+        (lone (·.matrix 0 1 1 0)).problems == [.misused "m" slantedCorner] &&
         (named id).problems.isEmpty && (named (·.shift (1, 1))).problems.isEmpty &&
-        (named (·.scaleXY 2 3)).problems.isEmpty && (named (·.rotate (1 / 4))).problems.isEmpty) ]
+        (named (·.scaleXY 2 3)).problems.isEmpty && (named (·.scaleXY (-1) 1)).problems.isEmpty &&
+        (lone (·.scaleXY 2 (-3))).problems.isEmpty) ]
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=

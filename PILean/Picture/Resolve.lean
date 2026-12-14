@@ -839,9 +839,9 @@ def Ctx.defer (ctx : Ctx K) (why : Reason) (c : Coord K) : SLoc K := .deferred w
 by a name that is not an exact position. -/
 def Impl.movedEnd : String := "a transformation (a named end is not an exact position)"
 
-/-- The modifier in the problem `misused` of a map that does not keep the axes or swap them, around
-a corner (`Coord.corner`, the corners of `Path.rect` given by names) of a location given by a
-name. -/
+/-- The modifier in the problem `misused` of a map that is not diagonal (that does not keep each
+axis on itself), around a corner (`Coord.corner`, the corners of `Path.rect` given by names) of a
+location given by a name. -/
 def Impl.slantedCorner : String :=
   "a transformation that does not keep the axes (a corner of a location given by a name)"
 
@@ -1022,11 +1022,12 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     let eb := run tbl ctx at_ b
     let full := Coord.corner ea.full eb.full
     -- a corner in the coordinates of the picture of a location given by a name, under a map that
-    -- does not keep the axes or swap them (or that the field does not hold): the corner is not
-    -- the corner of the transformed element, and a rectangle through it collapses
+    -- is not diagonal (or that the field does not hold): the corner is not the corner of the
+    -- transformed element. Under a slanted map a rectangle through it collapses; under a quarter
+    -- turn or a swap of the axes the corner is the opposite one, and a rectangle is traced the
+    -- other way
     let slanted : Bool := match ctx.aff with
-      | some m =>
-        !((Scalar.isZero m.b && Scalar.isZero m.c) || (Scalar.isZero m.a && Scalar.isZero m.d))
+      | some m => !(Scalar.isZero m.b && Scalar.isZero m.c)
       | none => ctx.why.isSome
     let bad : List Problem :=
       if (a.hasName || b.hasName) && slanted then [.misused at_ slantedCorner] else []

@@ -471,10 +471,14 @@ are:
 * `corner`, `hv` and `vh` use the coordinates of the picture. A rectangle (`Path.rect`) whose two
   corners are points takes its other two corners as points of its scope, so it turns with the
   scope as a polygon through its four corners does; with a corner given by a name, the other
-  corners are `corner` coordinates. A `corner` of a location given by a name, under a map that
-  neither keeps the axes nor swaps them (a turn that is not a whole number of quarter turns, a
-  shear) or that the field does not hold, is `misused` (`Impl.slantedCorner`): the corner in the coordinates of the picture is not
-  the corner of the transformed element, and a rectangle through it would collapse.
+  corners are `corner` coordinates. A `corner` of a location given by a name, alone or as a
+  corner of a rectangle, under a map that is not diagonal (that does not keep each axis on
+  itself: a turn, a swap of the axes, a shear) or that the field does not hold, is `misused`
+  (`Impl.slantedCorner`): the corner in the coordinates of the picture is not the corner of the
+  transformed element. Under a slanted map a rectangle through it would collapse; under a quarter
+  turn or a swap of the axes the corner is the opposite one, and the rectangle is traced the
+  other way. Under a diagonal map (a translation, a scaling along the axes, a reflection in an
+  axis) the corner of the images is the image of the corner.
 * An `origin` step whose coordinate takes a location from a name places its scope at the named
   location as the name gives it. Inside a wrapper with steps around the scope (`Ctx.moved` is
   not `fixed`), the wrapper would move that location, which the renderer cannot do in its

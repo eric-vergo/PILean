@@ -213,6 +213,24 @@ def rates : List Rate :=
 def onSquare (play : List (Clip Rat)) : Scene Rat :=
   { stage := [box (-1, -1) (1, 1) |>.tint |>.named "sq"], play }
 
+/-- A scene of `n` squares in rows of twenty. Each enters, slides, turns as it is painted, and
+exits: five cues for each object, with lagged starts. With `drawn`, each square is drawn in
+(`create`) and out (`uncreate`) instead of fading, so the table reads the lengths of each. -/
+def crowd (n : Nat) (drawn : Bool := false) : Scene Rat :=
+  let names := (List.range n).map fun i => s!"b{i}"
+  { title := "A crowd of squares"
+    frame := { height := 24 }
+    stage := names.zipIdx.map fun (name, i) =>
+      let x : Rat := ((i % 20 : Nat) : Rat) - 10
+      let y : Rat := ((i / 20 : Nat) : Rat) - 7
+      box (x, y) (x + 3 / 5, y + 3 / 5) |>.tint |>.named name
+    play :=
+      [ lagged (1 / 50) (names.map fun name => if drawn then create name else fadeIn name),
+        together (names.map (slide · (1, 1 / 2))),
+        lagged (1 / 50)
+          (names.map fun name => together [turnAbout name (0, 0) (1 / 4), paint name (.accent 1)]),
+        together (names.map fun name => if drawn then uncreate name else fadeOut name) ] }
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   let sq : Elem Rat := box (-1, -1) (1, 1) |>.named "sq"
@@ -681,6 +699,54 @@ def checks : Array (String × Bool) :=
         !(onSquare [become "sq" (box (0, 0) (1, 1))]).exactMoves &&
         decide ((onSquare [appear "sq"]).at (-1) = (onSquare [appear "sq"]).at 0) &&
         decide ((onSquare [appear "sq"]).at (-1) ≠ ({ stage := [sq], play := [] } : Scene Rat).at 0)),
+    ("review A: a part of an outline and a place on a path are by length when a transformation \
+        around the path in the stage does not keep the ratios of lengths by a factor that the \
+        field holds (a shear, a scaling by two factors, a similarity of factor √2), in the table \
+        and in the standing alike; a translation, a scaling by one factor, a turn, a reflection \
+        and a similarity of factor 5, turning or reflecting, keep them exact",
+      let bent : Elem Rat := polyline [at(0, 0), at(1, 0), at(1, 1)]
+      let created (f : Elem Rat → Elem Rat) : Scene Rat :=
+        { stage := [f bent |>.named "p"], play := [create "p" |>.rate .linear] }
+      let inScope (f : Elem Rat → Elem Rat) : Scene Rat :=
+        { stage := [f (scope [bent |>.named "p"]) |>.named "g"],
+          play := [create "g.p" |>.rate .linear] }
+      let moved (f : Elem Rat → Elem Rat) : Scene Rat :=
+        { stage := [f bent |>.named "p", dot at(0, 0) |>.named "d"],
+          play := [along "d" "p" |>.rate .linear] }
+      let agrees (s : Scene Rat) (exact : Bool) : Bool :=
+        s.problems.isEmpty && s.table.all (·.exact == exact) &&
+          (s.floatingAt (1 / 2)).isEmpty == exact
+      agrees (created (·.matrix 1 0 1 1)) false && agrees (inScope (·.scaleXY 1 2)) false &&
+        ((created (·.matrix 1 0 1 1)).standingAt 0).exact &&
+        !((created (·.matrix 1 0 1 1)).standingAt (1 / 2)).exact &&
+        agrees (moved (·.matrix 1 0 1 1)) false &&
+        !((moved (·.matrix 1 0 1 1)).standingAt (1 / 2)).exact &&
+        agrees (created (·.scaleXY 2 1)) false && agrees (created (·.matrix 1 1 (-1) 1)) false &&
+        agrees (created id) true && agrees (created (·.shift (1, 1))) true &&
+        agrees (created (·.scale 2)) true && agrees (created (·.scaleXY 2 (-2))) true &&
+        agrees (created (·.rotate (1 / 4))) true && agrees (created (·.reflect (0, 0) (1, 1))) true &&
+        agrees (created (·.matrix 3 4 (-4) 3)) true && agrees (created (·.matrix 3 4 4 (-3))) true &&
+        agrees (inScope (·.scale 3)) true &&
+        agrees (moved (·.scale 2)) true),
+    ("table: a part of an outline after a clip that changes the shape of the object (a custom \
+        clip, a morph, a linear map) is by length; the target of a replacement only fades in, and \
+        its lengths stay held",
+      let two : List (Elem Rat) := [box (-1, -1) (1, 1) |>.named "a", box (2, 2) (3, 3) |>.named "b"]
+      let after (c : Clip Rat) : Scene Rat :=
+        { stage := two, play := [c, create "a", create "b"] }
+      let lens (s : Scene Rat) : List (List Why) :=
+        (s.table.filter fun r => r.kind == "create").map (·.whys)
+      lens (after (custom "a" 1 fun _ => box (0, 0) (1, 1))) == [[.length], []] &&
+        lens (after (morph "a" (circle at(0, 0) at(1, 0)))) == [[.length], []] &&
+        lens (after (applyMatrix "a" 1 0 0 1)) == [[.length], []] &&
+        lens (after (replace "a" "b")) == [[.length], []] &&
+        lens (after (wait 1)) == [[], []]),
+    ("review B: the table of a scene whose objects are drawn in and out reads the lengths once: \
+        it agrees with `Scene.lengthsHeld` object by object",
+      let s := crowd 12 (drawn := true)
+      s.table.length == 60 && s.table.all (·.exact) &&
+        (s.table.filter fun r => r.kind == "create" || r.kind == "uncreate").all fun r =>
+          s.lengthsHeld r.object r.stop),
     ("review N18: a scaling that names no center, of an object whose coordinates give none, is \
         reported",
       problemsOf [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arc"]
@@ -705,28 +771,12 @@ def checks : Array (String × Bool) :=
 
 /-! ### The cost of the denotation -/
 
-/-- A scene of `n` squares in rows of twenty. Each enters, slides, turns as it is painted, and
-exits: five cues for each object, with lagged starts. -/
-def crowd (n : Nat) : Scene Rat :=
-  let names := (List.range n).map fun i => s!"b{i}"
-  { title := "A crowd of squares"
-    frame := { height := 24 }
-    stage := names.zipIdx.map fun (name, i) =>
-      let x : Rat := ((i % 20 : Nat) : Rat) - 10
-      let y : Rat := ((i / 20 : Nat) : Rat) - 7
-      box (x, y) (x + 3 / 5, y + 3 / 5) |>.tint |>.named name
-    play :=
-      [ lagged (1 / 50) (names.map fadeIn),
-        together (names.map (slide · (1, 1 / 2))),
-        lagged (1 / 50)
-          (names.map fun name => together [turnAbout name (0, 0) (1 / 4), paint name (.accent 1)]),
-        together (names.map fadeOut) ] }
-
 /-- Prints the measured cost of `Scene.at` for a scene of 300 objects: the time to prepare the
 scene, the time for a picture at each of 1000 times with the scene prepared once, the time for
 `Scene.at` called at each of 100 times (the scene prepared each time), for comparison the time to
 resolve and to draw one of the pictures, and the time for the boundaries, the problems and the
-standing at one time. -/
+standing at one time; then the time for the table and the standing of the same scene with its
+objects drawn in and out. -/
 def printCost : IO Unit := do
   let s := crowd 300
   let t0 ← IO.monoNanosNow
@@ -764,5 +814,13 @@ def printCost : IO Unit := do
   IO.println s!"Scene.boundaries: {ms t5 t6} ms"
   IO.println s!"Scene.problems: {ms t6 t7} ms"
   IO.println s!"Scene.standingAt (one time): {ms t7 t8} ms"
+  let w := crowd 300 (drawn := true)
+  let t9 ← IO.monoNanosNow
+  IO.println s!"drawn in and out: table of {w.table.length} rows"
+  let t10 ← IO.monoNanosNow
+  IO.println s!"drawn in and out: standing exact at the middle: {(w.standingAt (w.dur / 2)).exact}"
+  let t11 ← IO.monoNanosNow
+  IO.println s!"Scene.table, drawn in and out: {ms t9 t10} ms"
+  IO.println s!"Scene.standingAt (one time), drawn in and out: {ms t10 t11} ms"
 
 end PILeanTest.SceneChecks

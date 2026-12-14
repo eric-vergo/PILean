@@ -242,10 +242,13 @@ example : movingAround.poseAt "square" (7 / 2) =
 ```
 
 Some clips are illustrations between their ends: a clip under a CSS rate, a morph, writing, and
-a part of an outline or a move along a path when the field does not hold the lengths (for
-example on a circle). A custom clip, a dependent element and a key-frame motion are functions of
-time: the picture at a time is the value of the function, and it is exact. A key-frame motion
-that gives a reason for its pictures between its key frames is exact at its key frames only.
+a part of an outline or a move along a path when the field does not hold the lengths where the
+path is drawn. Examples are a circle, and a path under a shear or under a scaling by two
+factors. A custom clip, a dependent element and a key-frame motion are functions of time: the
+picture at a time is the value of the function. The table shows such a clip as exact. The
+picture at a time is exact when the picture core finds no floating part in the value, for
+example no turn that the field does not hold. A key-frame motion that gives a reason for its
+pictures between its key frames is exact at its key frames only.
 {name}`PILean.Scene.table` lists each clip with its times and its reasons.
 {name}`PILean.Scene.standingAt` tells if the picture at a time is exact. The scene does not claim
 an exact picture while an illustration runs.

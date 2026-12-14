@@ -187,11 +187,17 @@ the marks of that state exactly is its own question (`Picture.inexact`, section 
 | Matching morph | `matchTo n tex keys` | the two formulas cross-fade (package A6 matches the parts) | shape | illustration (`glyphs`) |
 
 **Lengths.** The end of the drawn part of an outline and a place on a path are at a fraction of
-a length. They are exact when the outline is one path of straight segments between points whose
-lengths the field holds (`Elem.lengthsHeld`) and no clip that starts before the end of the act
-changes its shape or applies a linear map to it or to a scope around it (`Scene.lengthsHeld`): a
-square of side 2 is drawn exactly; a right triangle with a side of length √2 and a circle are
-not.
+a length, measured where the outline is drawn. They are exact when the outline is one path of
+straight segments between points whose lengths the field holds (`Elem.lengthsHeld`), every step
+of the scopes and the wrappers around it in the stage keeps the ratios of lengths by a factor
+that the field holds (`keepsRatios`: a translation, a turn, a reflection, a scaling by one factor,
+a similarity such as `(3 −4; 4 3)`), and no clip that starts before the end of the act changes its
+shape or applies a linear map to it or to a scope around it (`Scene.lengthsHeld`). A square of
+side 2 is drawn exactly. A right triangle with a side of length √2, a circle, and a path of held
+lengths under a shear, under a scaling by two factors or under `(1 −1; 1 1)` (a similarity of
+factor √2) are not: there the drawn end is not a point of the field. The moves of the scene
+(turns, slides, scalings by one factor) and the camera keep the ratios of lengths. The table and
+the standing read the same rule, so they agree.
 
 **Centers.** A turn or a scaling that names no center (`turn`, `scale`) is about the center of the
 object's box, moved by the pose so far: the box of the element's points as it is drawn at that
@@ -386,8 +392,10 @@ Statements about the samples (`PILeanTest/SceneTheorems.lean`), by what they are
 
 * about every rational time of a clip, through the general statements: `movingAround_turn`,
   `exactClock_minute`, `exactClock_hour`, `tour_exact`, `minimumSeeker_rest`;
-* about the resolved pictures at stated times (`decide +kernel`): `spinningLine_exact` and
-  `exactClock_minute_exact` (no floating part at the quarter times), `groupToTarget_arrives`,
+* about the resolved pictures at stated times (`decide +kernel`): `spinningLine_exact` (no
+  floating part at its quarter times), `exactClock_minute_exact` (the minute hand is not a
+  floating part at the quarter times; the hour hand and the ticks between the quarters are),
+  `groupToTarget_arrives`,
   `rectangleUnderHyperbola_area` (at each second, the corner dot is on `x y = 2` and the
   rectangle is the rectangle from the origin to it), `minimumSeeker_on_graph` (at each half
   second, the dot is the point of the drawn curve of the graph at its parameter);
@@ -461,7 +469,10 @@ picture at each boundary.
 
 `PILeanTest.SceneChecks.printCost` measures a scene of 300 squares and 1,500 cues (each square
 enters, slides, turns as it is painted, and exits, with lagged starts), on an Apple M2 Ultra. The
-same scene with 1,000 squares and 5,000 cues was measured by the program of the review.
+column of 1,000 squares and 5,000 cues is the same scene, measured by the same steps. The rows
+"drawn in and out" are of the same scene with each square drawn in (`create`) and out
+(`uncreate`) in place of the fades (`crowd n (drawn := true)`): its table reads the lengths of
+each square.
 
 | Step | 300 objects | 1,000 objects |
 |---|---|---|
@@ -471,13 +482,15 @@ same scene with 1,000 squares and 5,000 cues was measured by the program of the 
 | `Scene.boundaries` | 19 ms | 194 ms |
 | `Scene.problems` | 34 ms | 337 ms |
 | `Scene.standingAt`, one time | 38 ms | 314 ms |
+| `Scene.table`, drawn in and out | TABLE300 ms | TABLE1000 ms |
+| `Scene.standingAt`, one time, drawn in and out | STAND300 ms | STAND1000 ms |
 | For comparison: `Picture.plan` of one picture | 47 ms | |
 | For comparison: `Picture.drawing` of one picture | 23 ms | |
 
-`Scene.boundaries` and `Scene.standingAt` compute the duration of the scene once. When they
-computed it for each time that they handled, they took 1,326 ms and 689 ms at 300 objects, and
-14,692 ms and 7,635 ms at 1,000. The center of an object of the stage is computed once, when the
-scene is prepared; computed at each act, it doubled the time of `Scene.at` (4.6 ms at 300).
+`Scene.boundaries` and `Scene.standingAt` compute the duration of the scene once. The center of
+an object of the stage is computed once, when the scene is prepared. The table reads the stage and
+the cues for the lengths once (`Scene.lengths`), not once for each clip; the standing at a time
+is then mostly the picture at that time.
 
 A baker calls `Scene.atAll`, so the state of a scene costs a few percent of the drawing of its
 picture. Incremental evaluation can come later in three steps, each justified by a proved
@@ -511,9 +524,11 @@ are exact (`PILeanTest.PictureRender.exactPlanChecks`):
 1. `Picture.rect` with two points as corners takes its other corners in the coordinates of its
    scope, so it turns with the scope.
 2. A corner (`Coord.corner`, the corners of `Picture.rect` given by names) of a location given by
-   a name, under a map that neither keeps nor swaps the axes, or that the field does not hold, is
-   the problem `misused`: the corner in the coordinates of the picture is not the corner of the
-   transformed element, and a rectangle through it collapses.
+   a name, under a map that is not diagonal (a turn, a quarter turn, a swap of the axes, a shear),
+   or that the field does not hold, is the problem `misused`: the corner in the coordinates of the
+   picture is not the corner of the transformed element. Under a slanted map a rectangle through
+   it collapses; under a quarter turn or a swap the corner is the opposite one and the rectangle
+   is traced the other way.
 3. A scope placed at a name (an `origin` step) inside a wrapper with steps is the problem
    `misused`: the renderer places it at the name as the name gives it. Every origin step of a
    scope is checked, and its coordinate's problems are reported.

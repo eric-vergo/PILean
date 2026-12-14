@@ -47,8 +47,8 @@ where they are, so an element drawn from them does not move when the object exit
 * `Scene.Problem`, `Scene.problems`: what a scene must not do; `Problem.notBuilt` covers what the
   scene core does not draw yet (a camera that follows, insets).
 * `Scene.Row`, `Scene.table`, `Scene.inexact`, `Scene.Standing`, `Scene.standingAt`: what is
-  exact and what is an illustration, clip by clip and time by time; `Scene.lengthsHeld` for
-  parts of outlines and places on paths.
+  exact and what is an illustration, clip by clip and time by time; `Scene.lengthsHeld` and
+  `Scene.lengths` for parts of outlines and places on paths.
 * `Scene.exactMoves`, `Scene.turnsHeldAt`: the scenes and the times of `Scene.at_inexact_nil`.
 -/
 
@@ -1041,7 +1041,9 @@ def Row.floatingAt (r : Row) (t : Rat) : Bool :=
   !r.whys.isEmpty && r.start < t && t < r.stop && !r.keys.contains t
 
 /-- True if the outline of the element is one path of straight segments between points whose
-lengths the field holds: the point at every rational fraction of its length is then exact. -/
+lengths the field holds: the point at every rational fraction of its length is then exact in the
+coordinates of the element. `Scene.lengthsHeld` asks in addition that the transformations around
+it keep the ratios of lengths. -/
 def Elem.lengthsHeld : Elem K → Bool
   | .leaf (.path _ p _ _) =>
     match p.traverse coordPt? with
@@ -1058,27 +1060,81 @@ def Act.changesLengths {K : Type} : Act K → Bool
   | .morph _ | .replace _ | .become _ | .matchTo .. | .apply .. => true
   | _ => false
 
-/-- True if the lengths of the object `n` of the stage are field values up to the time `upTo`: its
-element is one path of straight segments whose lengths the field holds (`Elem.lengthsHeld`), and
-no clip that starts before `upTo` changes the shape or the lengths of it or of a scope around
-it. -/
-def lengthsHeld (s : Scene K) (n : String) (upTo : Rat) : Bool :=
-  let reaches (m : String) : Bool := m == n || n.startsWith (m ++ ".")
-  match (targetsList {} 0 s.stage).lookup n with
-  | some e =>
-    Elem.lengthsHeld e && !s.cues.any fun c =>
-      c.start < upTo && match c.clip with
-      | .act m a _ _ =>
-        (reaches m && a.changesLengths) || match a with
-          | .replace b => reaches b
-          | _ => false
-      | .motion m _ | .custom m _ _ => reaches m
-      | _ => false
-  | none => false
+/-- True if the step keeps the ratios of lengths, by a factor that the field holds: a translation,
+a turn, a reflection, a placing at a coordinate, a scaling by one factor along both axes (up to a
+sign), and a linear map that is a similarity whose factor, the square root of `a² + b²`, the field
+holds. Under such a step, the point at a fraction of the length of a path goes to the point at
+that fraction of the length of its image; a shear or a scaling by two factors moves it. -/
+def keepsRatios : Xform.Step K → Bool
+  | .scale sx sy => Scalar.isZero (sx - sy) || Scalar.isZero (sx + sy)
+  | .matrix a b c d =>
+    ((Scalar.isZero (a - d) && Scalar.isZero (b + c)) ||
+      (Scalar.isZero (a + d) && Scalar.isZero (b - c))) &&
+      (Scalar.sqrt? (a * a + b * b)).isSome
+  | _ => true
+
+mutual
+
+/-- The objects of the element (element number `i` of the scope at `w`), as `targetsOf` lists
+them, each with `true` when its lengths are field values where it is drawn: it is one path of
+straight segments whose lengths the field holds (`Elem.lengthsHeld`), and every step of the scopes
+and the wrappers around it keeps the ratios of lengths (`keepsRatios`). `kept` is true when the
+steps around the element do. -/
+def heldOf (w : Where) (i : Nat) (kept : Bool) : Elem K → List (String × Bool)
+  | .leaf l =>
+    if validSegment l.name then [(w.idOf l.name i, kept && Elem.lengthsHeld (.leaf l))] else []
+  | .scope s body =>
+    (if validSegment s.name then [(w.idOf s.name i, false)] else []) ++
+      match w.depth with
+      | 0 => []
+      | _ + 1 => heldList (w.enter s.name i) 0 (kept && s.xform.steps.all keepsRatios) body
+
+/-- The objects of the elements, numbered from `i`, as `heldOf` gives them. -/
+def heldList (w : Where) (i : Nat) (kept : Bool) : List (Elem K) → List (String × Bool)
+  | [] => []
+  | e :: es => heldOf w i kept e ++ heldList w (i + 1) kept es
+
+end
+
+/-- What `Scene.lengthsHeld` reads of a scene, computed once for all its objects: the objects of
+the stage whose lengths are field values where they are drawn, and the clips that change the
+shape or the lengths of an object. -/
+structure Lengths where
+  /-- The objects of the stage whose lengths are field values where they are drawn
+  (`heldList`). -/
+  held : List String
+  /-- The start of each clip that changes the shape or the lengths of an object, with the
+  object. -/
+  changes : List (Rat × String)
+
+/-- What `Scene.lengthsHeld` reads of the scene. The target of a replacement only fades in: its
+lengths do not change. -/
+def lengths (s : Scene K) : Lengths where
+  held := ((heldList {} 0 true s.stage).filter (·.2)).map (·.1)
+  changes := s.cues.filterMap fun c =>
+    match c.clip with
+    | .act m a _ _ => if a.changesLengths then some (c.start, m) else none
+    | .motion m _ | .custom m _ _ => some (c.start, m)
+    | _ => none
+
+/-- True if the lengths of the object `n` are field values where it is drawn, up to the time
+`upTo`, by what `Scene.lengths` gives. -/
+def Lengths.at (l : Lengths) (n : String) (upTo : Rat) : Bool :=
+  l.held.contains n &&
+    !l.changes.any fun (t, m) => t < upTo && (m == n || n.startsWith (m ++ "."))
+
+/-- True if the lengths of the object `n` of the stage are field values where it is drawn, up to
+the time `upTo`: its element is one path of straight segments whose lengths the field holds
+(`Elem.lengthsHeld`), every step of the scopes and the wrappers around it keeps the ratios of
+lengths by a factor that the field holds (`keepsRatios`), and no clip that starts before `upTo`
+changes the shape or the lengths of it or of a scope around it. The moves of the scene (turns,
+slides, scalings by one factor) and the camera keep the ratios of lengths. -/
+def lengthsHeld (s : Scene K) (n : String) (upTo : Rat) : Bool := s.lengths.at n upTo
 
 /-- The row of a cue, when its clip does something; `held n u` is true when the lengths of the
-outline of the object `n` are field values up to the time `u` (`Scene.lengthsHeld`). A part of an outline and a place
-on a path are by length: they have the reason `length` unless the lengths are held. A custom clip
+outline of the object `n` are field values where it is drawn, up to the time `u`
+(`Scene.lengthsHeld`). A part of an outline and a place on a path are by length: they have the
+reason `length` unless the lengths are held. A custom clip
 and a key-frame motion are functions of time: exact, except for the reasons that the motion gives
 for its drawing between its key frames, and then exact at its key frames. -/
 def Cue.row? (held : String → Rat → Bool) (c : Cue K) : Option Row :=
@@ -1101,7 +1157,9 @@ def Cue.row? (held : String → Rat → Bool) (c : Cue K) : Option Row :=
 
 /-- The table of the clips of the scene, in the order of the play: each leaf clip with its times
 and with what it is, exact or an illustration with its reasons. -/
-def table (s : Scene K) : List Row := s.cues.filterMap (Cue.row? s.lengthsHeld)
+def table (s : Scene K) : List Row :=
+  let l := s.lengths
+  s.cues.filterMap (Cue.row? l.at)
 
 /-- The illustrations of the scene: for each clip that is one, its start, its object and the
 reasons. -/
