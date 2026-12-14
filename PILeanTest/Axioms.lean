@@ -266,8 +266,8 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
     ("imports: the module of the build's record of LeAnTeX imports no module and is a library of \
         its own, so that PILean's shared library and its own do not need each other",
       (headerImports (← IO.FS.readFile "PILean/Trust/LeantexBuild.lean")).isEmpty &&
-        ((← IO.FS.readFile "lakefile.lean").splitOn
-          "lean_lib PILeanLeantexBuild where\n  roots := #[`PILean.Trust.LeantexBuild]").length == 2),
+        ((← IO.FS.readFile "lakefile.lean").splitOn ("lean_lib PILeanLeantexBuild where\n" ++
+          "  roots := #[`PILean.Trust.LeantexBuild]")).length == 2),
     ("axioms: every module below PILean/ is covered by the axiom check",
       missing.isEmpty && checkedModules.contains `PILean.Trust.Attr),
     ("axioms: a module file that is not imported is reported", stray == #[`X.B.C])]

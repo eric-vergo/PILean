@@ -1484,7 +1484,7 @@ runs past the heartbeats give false. No compiled code runs. -/
 def kernelDecides (p : Expr) : MetaM Bool := do
   try
     let inst ← synthInstance (mkApp (mkConst ``Decidable) p)
-    let refl := mkApp2 (mkConst ``Eq.refl [levelOne]) (mkConst ``Bool) (mkConst ``Bool.true)
+    let refl := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Bool) (mkConst ``Bool.true)
     let proof := mkApp3 (mkConst ``of_decide_eq_true) p inst refl
     let ty ← instantiateMVars p
     let val ← instantiateMVars proof
@@ -1503,7 +1503,7 @@ def kernelDecides (p : Expr) : MetaM Bool := do
 `PILean.Picture.hidden`), for the picture `fig` over the field `k`. -/
 def pictureListEmpty (f fig : Name) (k : Expr) : MetaM Expr := do
   let info ← getConstInfo fig
-  let figE := Lean.mkConst fig (info.levelParams.map fun _ => levelZero)
+  let figE := Lean.mkConst fig (info.levelParams.map fun _ => Level.zero)
   let lhs ← mkAppOptM f #[some k, none, some figE]
   mkEq lhs (← mkAppOptM ``List.nil #[some (← inferType lhs).appArg!])
 
