@@ -265,6 +265,45 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
 
 #assert_typesetter_opaque PILean PILeanTest
 
+-- Statements that depend on LeAnTeX are reported: a theorem on the implementation of the measure,
+-- a private one, definitions whose type is a proposition (an instance of a class of propositions
+-- among them), and theorems on LeAnTeX's math layout, on the pieces of a label and on its font
+-- data. The declarations are made and checked inside `withoutModifyingEnv`.
+#guard_msgs in
+run_cmd do
+  let bad ← withoutModifyingEnv do
+    let impl := "PILean.Text.TeX.setImpl LeAnTeX.Fonts.builtinFigure .roman \"x\" { size := 10 }"
+    for src in [
+        s!"theorem _root_.PILeanTest.Planted.impl : {impl} = {impl} := rfl",
+        s!"private theorem _root_.PILeanTest.Planted.priv : {impl} = {impl} := rfl",
+        s!"def _root_.PILeanTest.Planted.propDef : {impl} = {impl} := rfl",
+        s!"abbrev _root_.PILeanTest.Planted.propAbbrev : {impl} = {impl} := rfl",
+        "class _root_.PILeanTest.Planted.Fact (p : Prop) : Prop where out : p",
+        s!"instance _root_.PILeanTest.Planted.inst : \
+          _root_.PILeanTest.Planted.Fact ({impl} = {impl}) := ⟨rfl⟩",
+        "theorem _root_.PILeanTest.Planted.layout : LeAnTeX.layout \"x\" {} = \
+          LeAnTeX.layout \"x\" {} := rfl",
+        "theorem _root_.PILeanTest.Planted.pieces (l : LeAnTeX.Label) : LeAnTeX.Label.pieces l = \
+          LeAnTeX.Label.pieces l := rfl",
+        "theorem _root_.PILeanTest.Planted.fonts : LeAnTeX.Fonts.builtinFigure = \
+          LeAnTeX.Fonts.builtinFigure := rfl",
+        "theorem _root_.PILeanTest.Planted.clean : PILean.TextEngine.tex = \
+          PILean.TextEngine.tex := rfl",
+        "theorem _root_.PILeanTest.Planted.files : LeAnTeX.Fonts.figureFiles.length = \
+          LeAnTeX.Fonts.figureFiles.length := rfl"] do
+      match Parser.runParserCategory (← getEnv) `command src with
+      | .ok stx => elabCommand stx
+      | .error e => throwError e
+    let sts ← liftTermElabM (statementsOf #[`PILeanTest.Planted])
+    return typesetterProblems (← getEnv)
+      (sts.filter fun n => ((toString n).splitOn "PILeanTest.Planted.").length > 1)
+  let says := fun (part : String) => bad.any fun b => (b.splitOn part).length > 1
+  for n in ["Planted.impl ", "Planted.priv ", "Planted.propDef ", "Planted.propAbbrev ",
+      "Planted.inst ", "Planted.layout ", "Planted.pieces ", "Planted.fonts "] do
+    unless says n do throwError "{n} was not reported: {bad}"
+  if says "Planted.clean " || says "Planted.files " then
+    throwError "a statement on the engine or on the identity data of the fonts was reported: {bad}"
+
 #assert_figure_links 20
 
 -- Every theorem linked to a figure of the test modules determines the whole figure, except the

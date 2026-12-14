@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
+import PILean.Text.TeXFull
 
 /-!
 # `pilean-info`
@@ -18,9 +19,11 @@ read or has no source information (a message goes to standard error), 2 on a wro
 `lake exe pilean-info --standing-words` prints the labels and texts of the standings as one JSON
 object (`standingWordsJson`), for the site checks (`tools/site/page_check.py --words`).
 
-`lake exe pilean-info --fonts` prints the notice of the fonts that this program holds
-(`PILean.Text.TeX.fontNotice`) and their two license texts; `pilean-info --fonts DIR` also writes
-the font files, the license texts and the notice into the folder `DIR` (`THIRD-PARTY.md`).
+`lake exe pilean-info --fonts` prints the notice of the fifteen font files of a program that
+imports `PILean` (`PILean.Text.TeX.fontNotice`) and their two license texts; `--fonts-full` that
+of the nineteen of a program that imports `PILean.Text.TeXFull` too (`fullFontNotice`), such as
+this one, `pilean-audit` and `pilean-test`. With a folder `DIR` after either, it also writes those
+font files, the license texts and `README.txt` into `DIR` (`THIRD-PARTY.md`).
 -/
 
 open PILean.Trust
@@ -31,17 +34,20 @@ def main (args : List String) : IO UInt32 := do
   if args == ["--standing-words"] then
     IO.print standingWordsJson
     return 0
-  if args.head? == some "--fonts" then
-    IO.println PILean.Text.TeX.fontNotice
+  if args.head? == some "--fonts" || args.head? == some "--fonts-full" then
+    let full := args.head? == some "--fonts-full"
+    IO.println (if full then PILean.Text.TeX.fullFontNotice else PILean.Text.TeX.fontNotice)
     for (n, t) in LeAnTeX.Fonts.licenseTexts do
       IO.println s!"===== {n}\n{t}"
     if let [_, dir] := args then
-      match ← PILean.Text.TeX.writeFonts dir with
+      let files := if full then LeAnTeX.Fonts.fullFiles else LeAnTeX.Fonts.figureFiles
+      match ← PILean.Text.TeX.writeFonts dir files with
       | .ok () => IO.eprintln s!"pilean-info: the fonts are written into {escapeControl dir}"
       | .error e => IO.eprintln s!"pilean-info: {escapeControl e}"; return 1
     return 0
   let [file] := args | do
-    IO.eprintln "usage: pilean-info FILE | pilean-info --standing-words | pilean-info --fonts [DIR]"
+    IO.eprintln "usage: pilean-info FILE | pilean-info --standing-words | \
+      pilean-info --fonts [DIR] | pilean-info --fonts-full [DIR]"
     return 2
   match ← readRegular file maxInput with
   | .error e =>

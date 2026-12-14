@@ -221,7 +221,7 @@ def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState
       | .shapes eng =>
         let sz := size * k
         let shp := eng.shape str sz weight
-        let dx := anchorOffset anchor (eng.measure str sz)
+        let dx := anchorOffset anchor (eng.width str sz weight)
         let place := ((Affine.translate p.x p.y).comp (Affine.rotate rot)).comp
           (Affine.translate dx 0)
         let mut out := #[]

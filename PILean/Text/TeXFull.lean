@@ -16,13 +16,17 @@ it.
 
 ## Main definitions
 
-* `TextEngine.texFull`.
+* `TextEngine.texFull`, `Text.TeX.fullFontNotice`.
 -/
 
 namespace PILean.TextEngine
 
 /-- The engine of LeAnTeX with the fonts for figures and the typewriter fonts. -/
 def texFull : TextEngine :=
-  Text.TeX.engine LeAnTeX.Fonts.builtinFull LeAnTeX.Fonts.fullFiles .roman "full; "
+  Text.TeX.engine LeAnTeX.Fonts.fullFiles .roman false "full; "
 
 end PILean.TextEngine
+
+/-- The statement that goes with the font files in a program that imports this module: the fonts
+for figures and the typewriter fonts (`LeAnTeX.Fonts.fullFiles`). -/
+def PILean.Text.TeX.fullFontNotice : String := LeAnTeX.Fonts.noticeFor LeAnTeX.Fonts.fullFiles

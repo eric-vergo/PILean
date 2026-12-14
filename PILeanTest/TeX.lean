@@ -36,7 +36,9 @@ import PILeanTest.TeXExamples
   `examples/`, and drawing them twice gives the same bytes; their SVG documents have no `text`
   element and are inert.
 * **the fonts** (`fontChecks`): `pilean-info --fonts DIR` prints the notice and writes the
-  fonts, each with the SHA-256 of LeAnTeX's manifest, and the license texts.
+  fonts, each with the SHA-256 of LeAnTeX's manifest, the license texts and `README.txt`;
+  `pilean-info --fonts-full` prints the notice of the nineteen files of a program with the
+  typewriter fonts.
 * **the pin** (`pinChecks`): `leantexRevision` is the revision of `lake-manifest.json` and
   `lakefile.lean`.
 * **bounds** (`boundChecks`): hostile labels drawn by `pilean-tex-probe` in child processes under
@@ -62,6 +64,26 @@ Each rule was changed once in the library, and a check failed each time:
 | the measure is not the engine's box; the box is not divided by `65536` | `engineChecks` |
 | `Text.TeX.set` is a definition; an engine calls `setImpl`; a theorem uses `setImpl` | `#assert_typesetter_opaque` (`PILeanTest.Axioms`) |
 | `@[figure]` accepts every `@[implemented_by]` constant | the fixtures of `PILeanTest.TrustBoundary` |
+
+
+More changes, and the checks that catch them:
+
+* the audit takes a project's copy of LeAnTeX for a library of its own: `AuditChecks` (group
+  `boundary`)
+* a picture does not check the texts of decorations or of small pictures, or a width that is not
+  positive: `ruleChecks`
+* a motion does not check its keys that are not stills: `ruleChecks`
+* the opacity check scans no private theorem, no definition whose type is a proposition, only
+  PILean's modules, or uses a deny-list: the planted fixtures of `PILeanTest.Axioms`,
+  `packageChecks`
+* an explorer, an animation or a motion drops its text warnings; a `%` after `\\` is no comment:
+  `ruleChecks`
+* Unicode scripts in formulas are rewritten; captions are split in formulas; bold is measured
+  regular: `ruleChecks`
+* `\href` and the other commands of `Text.TeX.refusedCommands` are accepted: `ruleChecks`
+* a graph is checked at the size of its SVG only: `ruleChecks`
+* a graph sets each label at each reading: `PILeanTest.Bounds` (the slow engine)
+* the copy of the relay check has no packages: `AuditRelay.identityChecks` (no network)
 -/
 
 open PILean PILean.Plot PILean.Text.TeX
@@ -153,6 +175,26 @@ def engineChecks : Array (String × Bool) :=
     ("engine: a width that is not positive is refused",
       (setTex "x" { size := 10, width := some 0 }).isOk == false &&
         (setTex "x" { size := 0 }).isOk == false),
+    ("engine: plain text, ligatures and the Unicode minus are set",
+      (setTex "office −1.5").isOk && (setTex "fi ffl").isOk),
+    ("engine: the slash of \\ne lies over its equals sign, not left of the label",
+      -- the equals sign's ink is from 0.056 em to 0.722 em; the slash is centred on it
+      match (e.shape "$\\ne$" 20 1).fill.bounds, (e.shape "$=$" 20 1).fill.bounds with
+      | some n, some q => n.x0 ≥ q.x0 - 0.5 && n.x1 ≤ q.x1 + 0.5
+      | _, _ => false),
+    ("engine: a refused string is measured and drawn by the lettering, which does not fail",
+      let rejected := "$\\frac{1}{"
+      e.problem? rejected 16 != none &&
+        e.measure rejected 16 == TextEngine.lettering.measure rejected 16 &&
+        (e.shape rejected 16 1).strokes == (TextEngine.lettering.shape rejected 16 1).strokes),
+    ("engine: a refused string over maxFallback characters is cut for the lettering",
+      let long := String.ofList (List.replicate (maxFallback + 50) 'M') ++ "$x\\\\y$"
+      e.measure long 10 == TextEngine.lettering.measure (fallbackText long) 10 &&
+        (fallbackText long).length == maxFallback + 1),
+    ("sans: Greek letters are drawn from the sans-serif math font",
+      (TextEngine.texSans.shape "$\\zeta\\varphi$" 20 1).fill !=
+        (e.shape "$\\zeta\\varphi$" 20 1).fill),
+    ("sans: plain Latin text keeps its measure", TextEngine.texSans.measure "abc" 10 > 0),
     ("measure: the measure of a theme is the engine's box, at the theme's size",
       let m := Picture.Theme.light.measure e
       match setTex "$x$" { size := Picture.Theme.light.textSize } with
@@ -244,6 +286,95 @@ def errorChecks : Array (String × Bool) :=
     ("errors: a refused text is still drawn, as lettering, by the calls without errors",
       (plotWith bad).toSvg.length > 0 && TextEngine.tex.width bad 10 > 0)]
 
+/-- The checks of the texts of decorations, widths of lines, keys that are not
+stills, warnings of each kind of figure, graphs at the size of their PNG, scripts in formulas,
+captions with formulas, bold widths and the commands that are refused. -/
+def ruleChecks : Array (String × Bool) :=
+  open Picture in
+  let tex : Style := { Style.light with text := .tex }
+  let deco : Picture Rat :=
+    { unit := some 10, elems := [segment at(0, 0) at(4, 0) |>.decorate { kind := .text "a_b" }] }
+  let marked : Picture Rat :=
+    { unit := some 10, elems := [segment at(0, 0) at(4, 0) |>.decorate
+        { kind := .markings [(1 / 2, .text bad)] }] }
+  let zeroWidth : Picture Rat :=
+    { unit := some 10, elems := [Picture.node "n" "hello world" |>.textWidth 0] }
+  let narrow : Picture Rat :=
+    { unit := some 10, elems := [Picture.node "n" "aaaaaaaaaa bbbbbbbbbb" |>.textWidth 5] }
+  let key := fun (l : String) => ({ width := 200, style := tex,
+                                     items := #[Plane.Exact.label l (Exact.Zeta5.ofInt 0) .auto] } :
+    Plane.Figure)
+  let moving : Plane.Motion :=
+    { keys := #[key "$x$", key bad, key "$x$"], captions := #["A.", "B.", "C."],
+      steps := #[Plane.MotionStep.idle, Plane.MotionStep.idle],
+      keyOptions := #[{}, { still := false }, {}], info := { title := "t" } }
+  let pct : Plane.Motion :=
+    { keys := #[key "$x$", key "50% done"], captions := #["A.", "B."],
+      steps := #[Plane.MotionStep.idle], info := { title := "t" } }
+  let anim : Animation :=
+    { width := 80, height := 20, duration := 0.1, fps := 10, text := .tex,
+      frame := fun _ => .text "50% done" ⟨2, 12⟩ 10 ⟨0, 0, 0, 255⟩ }
+  let ep : ExplorerParam Nat := { name := "k", values := #[0, 1], label := toString }
+  let explorer := Explorer.family ep fun k =>
+    ExplorerFrame.ofPlane (key (if k == 1 then "50% done" else "$x$"))
+  let warnsOf := fun (os : Array Trust.Output) =>
+    (os[0]?.map fun o => (o.problems ()).any (has · "comment")).getD false
+  let wide := "a\\hspace{1000em}b"
+  let graph : Graph := Graph.ofRelation [1, 2] (fun a b => a < b) fun d =>
+    if d == 1 then wide else "$y$"
+  let cap := "The point turns by $\\frac{2\\pi}{5}$ about $A$, so that $x^2 + y^2 = r^2$ holds."
+  let lines := Trust.wrapText .tex Trust.sheetCaptionSize 200 cap
+  #[("rules: a text along a path that LeAnTeX refuses is an error of the picture",
+      ((deco.drawing {}).errors.any (has · "cannot be set")) && (Picture.toSvg deco).isOk == false),
+    ("rules: a text of a marking that LeAnTeX refuses is an error of the picture",
+      (marked.drawing {}).errors.any (has · "cannot be set")),
+    ("rules: a text of a small picture that LeAnTeX refuses is an error of the picture",
+      let withPic : Picture Rat :=
+        { unit := some 10, pics := [("p", { body := [Picture.node "a" bad] })],
+          elems := [segment at(0, 0) at(4, 0) |>.decorate
+            { kind := .markings [(1 / 2, .pic "p")] }] }
+      (withPic.drawing {}).errors.any (has · "cannot be set")),
+    ("rules: a width of lines that is not positive is an error of the picture",
+      (zeroWidth.drawing {}).errors.any (has · "width of its lines is not positive")),
+    ("rules: the warnings of a text set in its width (an overfull line) are the drawing's",
+      (narrow.drawing {}).warnings.any (has · "overfull")),
+    ("rules: a refused label in a key that is not a still stops every output of the motion",
+      allFail (Trust.ToOutputs.outputs moving)),
+    ("rules: the warnings of a motion's texts are problems of its animated SVG",
+      warnsOf (Trust.ToOutputs.outputs pct)),
+    ("rules: the warnings of an animation's texts are problems of its SVG",
+      warnsOf (Trust.ToOutputs.outputs anim)),
+    ("rules: the warnings of an explorer's texts are problems of its poster's SVG",
+      warnsOf (Trust.ToOutputs.outputs explorer)),
+    ("rules: a graph's texts are checked at the size of its PNG too",
+      TextEngine.tex.problem? wide 11 == none && TextEngine.tex.problem? wide 22 != none &&
+        allFail (Trust.ToOutputs.outputs
+          ({ graph, style := { tex with nodeLabelSize := 11 }, scale := 2 } : Trust.GraphFigure))),
+    ("rules: Unicode scripts inside a formula are left to the math layout",
+      ["$x²$", "$a₁ + a₂$", "$e^{x²}$", "$\\text{x²}$"].all fun t =>
+        TextEngine.tex.problem? t 10 == none && scriptsAsFormulas t == t),
+    ("rules: a caption is broken only at spaces outside its formulas",
+      lines.size > 1 && lines.all (TextEngine.tex.problem? · Trust.sheetCaptionSize == none) &&
+        lines.any (has · "$x^2 + y^2 = r^2$")),
+    ("rules: a bold text is measured in the bold face",
+      match TextEngine.tex.set? with
+      | some f => match f "The point P turns" { size := 15, bold := true },
+          f "The point P turns" { size := 15 } with
+        | .ok b, .ok r => TextEngine.tex.width "The point P turns" 15 1.3 ==
+            Exact.toFloat b.width && b.width > r.width
+        | _, _ => false
+      | none => false),
+    ("rules: commands that link, load or style outside the text are refused",
+      ["$\\href{javascript:alert(1)}{x}$", "$\\includegraphics{/etc/passwd}$",
+        "$\\htmlStyle{color:red}{x}$", "$\\htmlClass{a}{x}$", "$\\url{http://a}$",
+        "\\href{http://e}{x}"].all fun t =>
+          ((TextEngine.tex.problem? t 10).map (has · "is not accepted")).getD false),
+    ("rules: \\htmlId and an escaped command name are accepted",
+      TextEngine.tex.problem? "$\\htmlId{a}{x}$" 10 == none &&
+        refusedCommand? "a\\\\href" == none),
+    ("rules: \\% after a line break starts a comment, \\% alone does not",
+      !(commentWarning "a\\\\% b").isEmpty && (commentWarning "a\\% b").isEmpty)]
+
 /-- An engine whose every width is `-50`. -/
 def negative : TextEngine := { TextEngine.lettering with measure := fun _ _ => -50 }
 
@@ -314,7 +445,8 @@ def trustChecks : Array (String × Bool) :=
       | none => false)]
 
 /-- All pure checks. -/
-def checks : Array (String × Bool) := engineChecks ++ errorChecks ++ widthChecks ++ trustChecks
+def checks : Array (String × Bool) :=
+  engineChecks ++ errorChecks ++ ruleChecks ++ widthChecks ++ trustChecks
 
 /-- Compares the gallery of `TeXExamples` with `examples/` (or rewrites it with `update`). -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
@@ -430,12 +562,56 @@ def fontChecks : IO (Array (String × Bool)) := do
       unless LeAnTeX.Fonts.sha256 b == f.sha256 do same := false
     let licenses ← LeAnTeX.Fonts.licenseTexts.allM fun (n, t) => do
       return (← try IO.FS.readFile (dir / n) catch _ => pure "") == t
-    let notice ← try IO.FS.readFile (dir / "NOTICE.txt") catch _ => pure ""
-    return #[("fonts: pilean-info --fonts prints the notice of the fonts",
+    let notice ← try IO.FS.readFile (dir / "README.txt") catch _ => pure ""
+    let full ← IO.Process.output { cmd := exe.toString, args := #["--fonts-full"] }
+    return #[("fonts: pilean-info --fonts-full prints the notice of the nineteen files",
+        full.exitCode == 0 && has full.stdout "NewCMMono10-Book.otf" &&
+          has full.stdout "NewCM10-Book.otf" && has full.stdout "GUST Font License" &&
+          !has r.stdout "NewCMMono10-Book.otf"),
+      ("fonts: pilean-info --fonts prints the notice of the fonts",
         r.exitCode == 0 && has r.stdout "New Computer Modern, version 8.1.1" &&
           has r.stdout "GUST Font License" && has r.stdout "LaTeX Project Public License"),
       ("fonts: pilean-info --fonts DIR writes each font with its SHA-256, the license texts \
-        and the notice", same && licenses && notice == fontNotice)]
+        and the notice", same && licenses && notice == fontReadme LeAnTeX.Fonts.figureFiles &&
+          has notice "GUST license except")]
+  finally
+    IO.FS.removeDirAll dir
+
+/-- `#assert_typesetter_opaque Foo` in a package of its own, outside PILean's modules: a theorem of
+the module `Foo.A` that depends on the implementation of the measure is reported when `Foo.B`
+runs the check, and a module that does not depend on it passes. -/
+def packageChecks : IO (Array (String × Bool)) := do
+  let some lean ← IO.getEnv "LEAN"
+    | return #[("opacity: a package of its own is checked (LEAN is not set)", false)]
+  let dir ← IO.FS.createTempDir
+  try
+    let path := ((← IO.getEnv "LEAN_PATH").getD "")
+    let sep := toString System.SearchPath.separator
+    let env := #[("LEAN_PATH", some s!"{dir / "out"}{sep}{path}")]
+    let dyn ← PILeanTest.Bounds.leantexDynlibArgs
+    IO.FS.createDirAll (dir / "src" / "Foo")
+    IO.FS.createDirAll (dir / "out" / "Foo")
+    let impl := "PILean.Text.TeX.setImpl LeAnTeX.Fonts.builtinFigure .roman \"x\" { size := 10 }"
+    IO.FS.writeFile (dir / "src" / "Foo" / "A.lean")
+      s!"import PILean\n/-- A theorem on the implementation. -/\n\
+        theorem Foo.bad : {impl} = {impl} := rfl\n"
+    IO.FS.writeFile (dir / "src" / "Foo" / "Clean.lean")
+      "import PILean\n/-- A theorem on the engine. -/\n\
+        theorem Foo.good : PILean.TextEngine.tex.id = PILean.TextEngine.tex.id := rfl\n"
+    for (m, f) in [("A", "B"), ("Clean", "C")] do
+      IO.FS.writeFile (dir / "src" / "Foo" / s!"{f}.lean")
+        s!"import Foo.{m}\nimport PILean.Trust.Opacity\n#assert_typesetter_opaque Foo\n"
+    let run := fun (args : Array String) => IO.Process.output
+      { cmd := lean, cwd := dir / "src", env, args := dyn ++ #["--root=."] ++ args }
+    let a ← run #["-o", (dir / "out" / "Foo" / "A.olean").toString, "Foo/A.lean"]
+    let b ← run #["Foo/B.lean"]
+    let c0 ← run #["-o", (dir / "out" / "Foo" / "Clean.olean").toString, "Foo/Clean.lean"]
+    let c ← run #["Foo/C.lean"]
+    return #[("opacity: a theorem of another package on the implementation of the measure is \
+        reported when that package runs the check",
+        a.exitCode == 0 && b.exitCode != 0 && has b.stdout "the statement Foo.bad depends on"),
+      ("opacity: a theorem of another package on the engine passes the check",
+        c0.exitCode == 0 && c.exitCode == 0)]
   finally
     IO.FS.removeDirAll dir
 
@@ -443,7 +619,7 @@ def fontChecks : IO (Array (String × Bool)) := do
 def ioChecks (update : Bool) : IO (Array (String × Bool)) := do
   let g ← goldenChecks update
   if update then return g
-  return g ++ (← pinChecks) ++ (← fontChecks) ++ (← boundChecks) ++
+  return g ++ (← pinChecks) ++ (← fontChecks) ++ (← packageChecks) ++ (← boundChecks) ++
     (← PILeanTest.SpecMutations.checkAll planeMutations)
 
 end PILeanTest.TeX

@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Text.Lettering
+import Std.Data.HashMap
 
 /-!
 # The text engine interface
@@ -38,7 +39,8 @@ wrong way, and a division by the width never takes place with a width that is no
 * `TextShape`: the shape of a string: outlines to fill, center lines to stroke, the stroke width.
 * `TextStyle`, `TextSet`, `TextPiece`: a request to a typesetter, and its results.
 * `TextEngine`: the interface. `TextEngine.width`, `TextEngine.problem?`,
-  `TextEngine.warnings`: what PILean reads of an engine.
+  `TextEngine.warnings`: what PILean reads of an engine. `TextEngine.prepare`: the texts of a
+  figure set once.
 * `TextEngine.lettering`: the built-in lettering as an engine.
 -/
 
@@ -141,12 +143,6 @@ def lettering : TextEngine where
       (max weight (if size > 0 then 1.05 / (0.078 * size) else weight))
     { strokes := p, strokeWidth := w }
 
-/-- The width of a string at a size in pixels, as a reader of a box takes it: the engine's
-measure, and zero for a measure that is negative or not a number (see the module docstring). -/
-def width (e : TextEngine) (s : String) (size : Float) : Float :=
-  let w := e.measure s size
-  if w.isNaN || w < 0 then 0 else w
-
 /-- The weight above which a typesetter sets a string in bold. -/
 def boldWeight : Float := 1.15
 
@@ -161,6 +157,22 @@ def ratOfSize (x : Float) : Rat :=
 /-- The style of a string at a size in pixels and a weight. -/
 def styleOf (size weight : Float) : TextStyle :=
   { size := ratOfSize size, bold := weight > boldWeight }
+
+/-- The width of a string at a size in pixels and a weight (1 is regular), as a reader of a box
+takes it: for a typesetter, the width of the face that is drawn (bold above `boldWeight`); for an
+estimator, its measure; and zero for a width that is negative or not a number (see the module
+docstring). -/
+def width (e : TextEngine) (s : String) (size : Float) (weight : Float := 1) : Float :=
+  let w := match e.set? with
+    | some f => if weight > boldWeight then
+        match f s (styleOf size weight) with
+        | .ok t => Float.ofInt t.width.num / Float.ofNat t.width.den
+        | .error _ => e.measure s size
+      else e.measure s size
+    | none => e.measure s size
+  if w.isNaN || w < 0 then 0 else w
+
+
 
 /-- The reason that the engine cannot set the string at a size in pixels and a weight, or `none`
 when it can. An estimator never fails. -/
@@ -180,6 +192,33 @@ def warnings (e : TextEngine) (s : String) (size : Float) (weight : Float := 1) 
   | some f => match f s (styleOf size weight) with
     | .ok t => t.warnings
     | .error _ => #[]
+
+/-- The key of a text and its style in the table of `prepare`. -/
+def tableKey (s : String) (st : TextStyle) : String :=
+  s!"{st.size}\x00{st.bold}\x00{st.width}\x00{s}"
+
+/-- The engine `e` with the texts `texts` set once, in advance: a table of their results that
+`set?`, `measure`, `shape`, `problem?`, `warnings` and `width` read, so that a figure that measures,
+draws and checks each text several times sets it once. A text that is not in the table is set
+by `e`. It is a value like any other (no cache of the process): the table belongs to the figure
+whose texts it holds. The engine of an estimator is returned as it is. -/
+def prepare (e : TextEngine) (texts : Array (String × TextStyle)) : TextEngine :=
+  match e.set? with
+  | none => e
+  | some f =>
+    let table : Std.HashMap String (Except String TextSet) :=
+      texts.foldl (init := {}) fun m (s, st) =>
+        let k := tableKey s st
+        if m.contains k then m else m.insert k (f s st)
+    let g := fun (s : String) (st : TextStyle) => (table[tableKey s st]?).getD (f s st)
+    { e with
+      set? := some g
+      measure := fun s size => match g s (styleOf size 1) with
+        | .ok t => Float.ofInt t.width.num / Float.ofNat t.width.den
+        | .error _ => e.measure s size
+      shape := fun s size weight => match g s (styleOf size weight) with
+        | .ok t => t.shape.get
+        | .error _ => e.shape s size weight }
 
 /-- A text and what is wrong with it, for a message: the text cut to 60 characters. -/
 def describe (s : String) (m : String) : String :=

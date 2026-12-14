@@ -824,10 +824,10 @@ def Refusal.render : Refusal → String
     s!"{why.render}.{remedy} A folder that you give is read whole: a file in it that the audit \
       cannot read means that it cannot audit the project. Nothing is established"
   | .mixedFolder d p o =>
-    s!"the folder {d.quoted} holds the module {p.quoted} of PILean's library and the module \
-      {o.quoted} of another library. The audit reads PILean's library only from its own build, and \
-      leaves out a folder only when it holds PILean's modules alone (the project's copy of PILean). \
-      Nothing is established"
+    s!"the folder {d.quoted} holds the module {p.quoted} of PILean's library or of LeAnTeX and \
+      the module {o.quoted} of another library. The audit reads PILean's library and LeAnTeX only \
+      from its own build, and leaves out a folder only when it holds the modules of one of them \
+      alone (the project's copy). Nothing is established"
   | .notFolder p =>
     s!"the build folder {p.quoted} exists but is not a folder. Nothing is established"
   | .entry p => s!"{p.render}. Nothing is established"
@@ -997,8 +997,8 @@ def AuditLine.body : AuditLine → String
   | .selfCheckOwn => selfCheckOwnText
   | .selfCheckGiven => selfCheckGivenText
   | .selfCheckEnd => selfCheckEndText
-  | .notUsed d => s!"{d.quoted}, which holds modules of PILean's library and no other (the \
-      project's copy of PILean). The audit reads PILean's library from its own build"
+  | .notUsed d => s!"{d.quoted}, which holds modules of PILean's library, or of LeAnTeX, and no \
+      other (the project's copy). The audit reads PILean's library and LeAnTeX from its own build"
   | .reads g => g.render
   | .confined => confinedText
   | .unconfined => unconfinedText

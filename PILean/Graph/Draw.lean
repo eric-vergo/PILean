@@ -102,8 +102,20 @@ def Layout.draw (l : Layout) (st : Style) : Shape :=
     l.clusters.map (·.draw st) ++ l.edges.map (·.draw st) ++ l.ports.map (·.draw st) ++
     l.nodes.map (·.draw st))
 
+/-- The style `st` with the texts of the graph `g` (its node labels, edge labels and cluster
+names) set once by its text engine (`TextEngine.prepare`), at the scales `scales` of the drawing,
+so that the layout, the drawing and the checks of a large graph set each text once. -/
+def prepared (g : Graph) (st : Style) (scales : Array Float := #[1]) : Style :=
+  let texts : Array (String × Float × Float) :=
+    g.nodes.map (fun n => (n.label, st.nodeLabelSize, 1)) ++
+    (g.edges.filter (!·.label.isEmpty)).map (fun e => (e.label, st.noteSize, 1)) ++
+    g.clusters.map (fun c => (c.name, st.noteSize, 1.15))
+  { st with text := st.text.prepare (scales.flatMap fun k =>
+      texts.map fun (s, size, w) => (s, TextEngine.styleOf (size * k) w)) }
+
 /-- The layered layout of the graph, drawn. -/
 def draw (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Shape :=
+  let st := g.prepared st
   (g.layout o st).draw st
 
 /-- A layout as an SVG document, with text as SVG text. Text is shapes when `outlines` holds, or
@@ -121,11 +133,13 @@ def Layout.toImage (l : Layout) (st : Style) (scale : Float := 1) : Image :=
 /-- The layered layout of the graph as an SVG document. -/
 def toSvg (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (outlines : Bool := false) :
     String :=
+  let st := g.prepared st
   (g.layout o st).toSvg st outlines
 
 /-- The layered layout of the graph as an image `scale` times its size. -/
 def toImage (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (scale : Float := 1) :
     Image :=
+  let st := g.prepared st #[1, scale]
   (g.layout o st).toImage st scale
 
 /-- The layered layout of the graph as PNG bytes. -/

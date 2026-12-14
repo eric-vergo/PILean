@@ -808,21 +808,53 @@ picture with a very large coordinate and a unit, or one that the fit to the widt
 an error of the drawing. -/
 def Impl.maxPageSize : Float := 1000000
 
-/-- The errors and the warnings of the text engine of `cx` for the texts of the nodes and the
-labels of the picture resolved by `m`, each at the size of its style: a text that the engine
-cannot set is an error of the drawing (never a text that is left out), each text once. -/
-def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × List String :=
-  let texts : List (String × Float) := (pic.marks m).filterMap fun mk =>
-    let st := cx.th.expand mk.style
-    match mk.shape with
-    | .node _ _ _ t _ => if t.isEmpty then none else some (t, cx.textSize st)
-    | .label _ l => if l.text.isEmpty then none else some (l.text, cx.textSize st)
+/-- The texts of a decoration: the text set along a path, and the texts of its markings. -/
+def Impl.decorationTexts (d : Decoration) : List String :=
+  match d.kind with
+  | .text t => [t]
+  | .markings ms => ms.filterMap fun
+    | (_, .text t) => some t
     | _ => none
-  let texts := texts.eraseDups
-  let errs := texts.filterMap fun (t, size) =>
-    (cx.engine.problem? t size).map (TextEngine.describe t)
-  let warns := texts.flatMap fun (t, size) =>
-    (cx.engine.warnings t size).toList.map fun w => s!"the text {repr t}: {w}"
+  | _ => []
+
+/-- The texts that the drawing of the marks `ms` sets, each with its size and the width of its
+lines: the texts of the nodes, of the labels and of the decorations (a text along a path, the
+texts of markings). -/
+def Impl.markTexts (cx : Cx) (ms : List (Mark K)) : List (String × Float × Option Rat) :=
+  ms.flatMap fun mk =>
+    let st := cx.th.expand mk.style
+    let size := cx.textSize st
+    let own : List (String × Float × Option Rat) := match mk.shape with
+      | .node _ _ _ t _ => if t.isEmpty then [] else [(t, size, st.textWidth)]
+      | .label _ l => if l.text.isEmpty then [] else [(l.text, size, none)]
+      | _ => []
+    let deco := ((st.decoration.map decorationTexts).getD []).filter (!·.isEmpty) |>.map
+      fun t => (t, size, none)
+    own ++ deco
+
+/-- The errors and the warnings of the text engine of `cx` for the texts of the picture resolved
+by `m` and of its small pictures (`markTexts`), each at the size of its style and with the width
+of its lines: a text that the engine cannot set is an error of the drawing (never a text that is
+left out), and so is a width of lines that is not positive; each text once. -/
+def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × List String :=
+  let subs := pic.pics.map fun (_, d) =>
+    ({ elems := d.body, styles := pic.styles, shapes := pic.shapes } : Picture Rat)
+  let texts := (markTexts cx (pic.marks m) ++ subs.flatMap (fun sub => markTexts cx (sub.marks m)))
+    |>.eraseDups
+  let result := fun (t : String) (size : Float) (w : Option Rat) =>
+    (match w, cx.engine.set? with
+    | some w, _ =>
+      if w ≤ 0 then some (.error "the width of its lines is not positive")
+      else cx.engine.set?.map fun f =>
+        f t { size := TextEngine.ratOfSize size, width := some w }
+    | none, some f => some (f t (TextEngine.styleOf size 1))
+    | none, none => none : Option (Except String TextSet))
+  let errs := texts.filterMap fun (t, size, w) => match result t size w with
+    | some (.error e) => some (TextEngine.describe t e)
+    | _ => none
+  let warns := texts.flatMap fun (t, size, w) => match result t size w with
+    | some (.ok r) => r.warnings.toList.map fun x => s!"the text {repr t}: {x}"
+    | _ => []
   (errs.eraseDups, warns.eraseDups)
 
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
@@ -889,9 +921,23 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
       textErrors,
     warnings := textWarnings }
 
+/-- The text engine of the options with the texts of the picture and of its small pictures set
+once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the
+drawing then read one table. The texts are read from the marks of the picture resolved by any
+measure, since a measure changes their places, not their texts or their styles. -/
+def Impl.preparedEngine (pic : Picture K) (opts : DrawOptions) : TextEngine :=
+  let cx : Cx := { th := opts.theme, engine := opts.engine, m := default }
+  let subs := pic.pics.map fun (_, d) =>
+    ({ elems := d.body, styles := pic.styles, shapes := pic.shapes } : Picture Rat)
+  let texts := markTexts cx (pic.marks default) ++
+    subs.flatMap (fun sub => markTexts cx (sub.marks default))
+  opts.engine.prepare (texts.toArray.map fun (t, size, w) =>
+    (t, { size := TextEngine.ratOfSize size, width := w }))
+
 /-- The drawing of the picture with the options `opts`: by the measure of the theme with the
-text engine of the options (`Theme.measure`). -/
+text engine of the options (`Theme.measure`), each text set once (`Impl.preparedEngine`). -/
 def drawing (pic : Picture K) (opts : DrawOptions := {}) : Drawing :=
+  let opts := { opts with engine := Impl.preparedEngine pic opts }
   pic.drawWith (opts.theme.measure opts.engine) opts
 
 end Draw

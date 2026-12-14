@@ -135,7 +135,7 @@ def residues : List (Int × Int) :=
 def provedData : Figure where
   title := "Squares modulo 17"
   panels := #[{
-      x := { label := "$k$" }, y := { label := "$k^2 \\bmod 17 - 8$" },
+      x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }]
 
 /-- The figure `provedData` has its title and one panel. The panel has the names of its two axes
@@ -153,7 +153,7 @@ theorem provedData_spec :
     provedData = ({
       title := "Squares modulo 17"
       panels := #[{
-          x := { label := "$k$" }, y := { label := "$k^2 \\bmod 17 - 8$" },
+          x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
           series := #[.ofIntPoints "line" residues,
           .scatterOfIntPoints "points" residues] }] } : Figure) ∧
     residues =
@@ -161,7 +161,7 @@ theorem provedData_spec :
       Int.ofNat (k * k % 17) - 8) : List (Int × Int)) ∧
     (provedData.title = "Squares modulo 17" ∧
     provedData.panels = #[{
-      x := { label := "$k$" }, y := { label := "$k^2 \\bmod 17 - 8$" },
+      x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }] ∧
     provedData.panels.map (·.series) =
         #[#[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues]] ∧

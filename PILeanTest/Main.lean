@@ -98,7 +98,8 @@ the lettering specimen sheet (`lettering-specimen.svg` and `.png`); `--anim-benc
 120-frame animation in each format.
 `PILeanTest.Bounds` runs the readers on hostile inputs in child processes (`pilean-probe`)
 under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools on hostile
-folders; `--bounds` runs only these two.
+folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
+LeAnTeX (`PILeanTest.TeX`).
 `lake exe pilean-test --png-out DIR` writes the PNG writer's files to `DIR` for
 `tools/png-check.py`.
 `lake exe pilean-test --anim-out DIR` writes sample GIF and APNG files to `DIR` for other software
@@ -215,6 +216,11 @@ def main (args : List String) : IO UInt32 := do
     | .ok out => IO.print out; return 0
     | .error e => IO.eprintln s!"{file}: {e}"; return 1
   | ["--dot-sample"] => IO.print GraphDot.sample; return 0
+  | ["--tex-checks"] =>
+    let r := TeX.checks ++ (← TeX.ioChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--bounds"] =>
     let r := (← Bounds.ioChecks) ++ (← Tools.ioChecks)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"

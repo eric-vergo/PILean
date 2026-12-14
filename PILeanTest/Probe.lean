@@ -11,7 +11,8 @@ import PILean
 reader's default limits (zlib: an output cap of 256 MiB; `mp4-fuzz`: every truncation of the MP4 file and 2000
 copies with random bytes changed, each read; `pdf`: the structural check of PDF files, `Pdf.check`;
 `source`: the source record of any format, `Source.read?`; `dot`: the DOT reader, `Dot.parse`,
-then the layered layout of its graph and its SVG) and prints `ok` with the size of what
+then the layered layout of its graph and its SVG, with the lettering; `dot-tex` the same with
+LeAnTeX) and prints `ok` with the size of what
 was decoded and exits with status 0, or `error` with the reason and exits with status 1 (also
 for a file that cannot be read); `pilean-probe graph KIND N` lays out a generated graph and exits
 with status 0; `pilean-probe plot CASE` draws a plot of data near the largest finite values
@@ -22,6 +23,24 @@ reader costs.
 -/
 
 open PILean
+
+/-- A busy loop of `n` steps whose result depends on `seed`, so that it is not computed away. -/
+def spin (n : Nat) (seed : UInt64) : UInt64 := Id.run do
+  let mut x := seed
+  for _ in [0:n] do x := x * 6364136223846793005 + 1442695040888963407
+  return x
+
+/-- The default text engine made slow: each text that it sets costs a busy loop first. A graph
+drawn with it costs about the loop once per label when the graph sets each label once
+(`Graph.prepared`), and several times as much when it sets a label at each reading. -/
+def slowTex : TextEngine :=
+  let e := TextEngine.tex
+  match e.set? with
+  | some f =>
+    let slow := fun (s : String) (st : TextStyle) =>
+      if spin 3000000 s.length.toUInt64 == 0 then Except.error "never" else f s st
+    { e with set? := some slow }
+  | none => e
 
 /-- The style of the graphs that the probe lays out: the built-in lettering, so that the bounds are
 those of the reader and the layout. `pilean-tex-probe` bounds LeAnTeX's work on hostile texts. -/
@@ -75,8 +94,10 @@ def hostilePlot (kind : String) : Plot.Figure :=
 the number of text entries it returned) and exits with status 0 on `ok`, 1 on `error`, or with
 `graph KIND N` lays out and draws a hostile graph (`hostileGraph`), prints its size and exits with
 status 0; `graph KIND N SWEEPS WORK` sets two of the layout's
-budgets, `graph KIND N orthogonal` routes the edges orthogonally and `graph KIND N bundled` in
-bundles (`Routing.bundled`). -/
+budgets, `graph KIND N orthogonal` routes the edges orthogonally, `graph KIND N bundled` in
+bundles (`Routing.bundled`), `graph KIND N tex` sets the labels with the default text engine,
+LeAnTeX, instead of the lettering, and `graph KIND N tex-slow` with that engine made slow
+(`slowTex`). -/
 def main (args : List String) : IO UInt32 := do
   if let "graph" :: kind :: n :: rest := args then
     let g := hostileGraph kind n.toNat!
@@ -85,8 +106,11 @@ def main (args : List String) : IO UInt32 := do
       | ["bundled"] => { routing := .bundled }
       | [sw, cw] => { sweeps := sw.toNat!, coordinateWork := cw.toNat! }
       | _ => {}
-    let l := Graph.layout g o probeStyle
-    let svg := l.toSvg probeStyle
+    -- `tex`: the default text engine, each text set once for the figure (`Graph.prepared`)
+    let st := if rest == ["tex"] then g.prepared {}
+      else if rest == ["tex-slow"] then g.prepared { text := slowTex } else probeStyle
+    let l := Graph.layout g o st
+    let svg := l.toSvg st
     IO.println s!"ok {l.nodes.size} nodes {l.edges.size} routes {l.width}x{l.height} \
       svg {svg.utf8ByteSize} bytes"
     return 0
@@ -143,13 +167,15 @@ def main (args : List String) : IO UInt32 := do
     | "source" => match Trust.Source.read? bytes with
       | .ok s => s!"ok {s.decl}"
       | .error e => s!"error {e}"
-    | "dot" => match String.fromUTF8? bytes with
+    | "dot" | "dot-tex" => match String.fromUTF8? bytes with
       | none => "error the file is not UTF-8"
       | some t => match Graph.Dot.parse t with
         | .ok d =>
-          let l := d.toGraph.layout d.options probeStyle
+          let g := d.toGraph
+          let st := if kind == "dot-tex" then g.prepared {} else probeStyle
+          let l := g.layout d.options st
           s!"ok {l.nodes.size} nodes {l.edges.size} routes svg \
-            {(l.toSvg probeStyle).utf8ByteSize} bytes"
+            {(l.toSvg st).utf8ByteSize} bytes"
         | .error e => s!"error {e}"
     | _ => match Png.zlibDecompress bytes (1 <<< 28) with
       | .ok o => s!"ok {o.size}"

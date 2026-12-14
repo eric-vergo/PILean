@@ -825,7 +825,8 @@ instance : ToOutputs Explorer where
           { axisName := x.axisName, axisValues := x.axisValues,
             stepCaptions := x.stepCaptions, stepName := x.stepName,
             frames := x.frames.map (·.inline), poster := x.poster },
-        problems := fun _ => if x.problemsFail then #[] else x.problems },
+        problems := fun _ => (if x.problemsFail then #[] else x.problems) ++
+          textWarningsOf p.style.text fun _ => x.frames.map (·.drawing) },
       { name := "", format := .png,
         bytes := fun _ => ok fun _ => match p.toPng with
           | some b => .ok b
@@ -875,18 +876,23 @@ PDF. -/
 instance : ToOutputs GraphFigure where
   outputs f :=
     let g := f.graph
-    let ok := textChecked f.style.text fun _ => #[g.draw f.options f.style]
-    #[{ name := "", format := .svg, bytes := fun _ => ok fun _ => .ok (g.toSvg f.options f.style).toUTF8,
-        spec := (g.toSvg f.options f.style).toUTF8, textEngine := f.style.text.id,
-        problems := fun _ => textWarningsOf f.style.text fun _ => #[g.draw f.options f.style] },
+    -- the texts set once for all outputs, at the size of the SVG and at that of the PNG
+    let st := g.prepared f.style #[1, f.scale]
+    let drawn := fun (_ : Unit) =>
+      let sh := g.draw f.options st
+      #[sh, Canvas.Shape.group #[sh] (Affine.scale f.scale f.scale)]
+    let ok := textChecked st.text drawn
+    #[{ name := "", format := .svg, bytes := fun _ => ok fun _ => .ok (g.toSvg f.options st).toUTF8,
+        spec := (g.toSvg f.options st).toUTF8, textEngine := f.style.text.id,
+        problems := fun _ => textWarningsOf st.text drawn },
       { name := "", format := .png,
-        bytes := fun _ => ok fun _ => match g.toPng f.options f.style f.scale with
+        bytes := fun _ => ok fun _ => match g.toPng f.options st f.scale with
           | .ok b => .ok b
           | .error e => .error (toString e),
-        spec := (g.toSvg f.options f.style (outlines := true)).toUTF8,
+        spec := (g.toSvg f.options st (outlines := true)).toUTF8,
         textEngine := f.style.text.id },
-      { name := "", format := .pdf, bytes := fun _ => ok fun _ => .ok (g.toPdf f.options f.style),
-        spec := (g.toSvg f.options f.style (outlines := true)).toUTF8,
+      { name := "", format := .pdf, bytes := fun _ => ok fun _ => .ok (g.toPdf f.options st),
+        spec := (g.toSvg f.options st (outlines := true)).toUTF8,
         textEngine := f.style.text.id }]
 
 /-- A graph is rendered with the default layered layout and light style, scale 1. -/
@@ -908,7 +914,9 @@ instance : ToOutputs Animation where
       r.mapError toString
     let t := a.text.id
     #[{ name := "", format := .svg, bytes := fun _ => ok fun _ => .ok svg, spec := svg,
-        textEngine := t, problems := fun _ => if a.problemsFail then #[] else a.problems () },
+        textEngine := t,
+        problems := fun _ => (if a.problemsFail then #[] else a.problems ()) ++
+          textWarningsOf a.text frames },
       { name := "", format := .apng, bytes := fun _ => ok fun _ => toErr a.toApng, spec := svg,
         textEngine := t },
       { name := "", format := .gif, bytes := fun _ => ok fun _ => toErr a.toGif, spec := svg,

@@ -1714,6 +1714,22 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   let pa := twin / ".lake" / "packages" / "a" / ".lake" / "build" / "lib" / "lean"
   copyTree tinyLib pa
   run! "/bin/ln" #["-s", "a", (twin / ".lake" / "packages" / "b").toString]
+  -- a project that depends on PILean, outside the workspace: its own copy of LeAnTeX's build
+  let dep := tmp / "dependent"
+  emptyProject dep
+  copyTree tinyLib (dep / ".lake" / "build" / "lib" / "lean")
+  let depTex := dep / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean"
+  IO.FS.createDirAll depTex
+  let ownTex : System.FilePath := ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" /
+    "lean"
+  for f in ["LeAnTeX.olean", "LeAnTeXFonts.olean", "LeAnTeXEmbed.olean"] do
+    IO.FS.writeBinFile (depTex / f) (← IO.FS.readBinFile (ownTex / f))
+  -- the same copy of LeAnTeX given with --lib, and mixed with a module of another library
+  let mixedTex := tmp / "mixedtex" / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" /
+    "lean"
+  emptyProject (tmp / "mixedtex")
+  copyTree depTex mixedTex
+  copyTree tinyLib mixedTex
   -- a manifest that lists so many files with long paths that the sandbox profile is longer than
   -- a command line can be: starting the confined process fails with an error of the system
   let big := tmp / "big"
@@ -1806,6 +1822,9 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   let run := fun (args : Array String) (env : Array (String × Option String)) =>
     audit args tmp tmp env
   let r := fun (args : Array String) => run args #[]
+  let depRun ← r #["--project", dep.toString]
+  let depLib ← r #["--lib", depTex.toString]
+  let mixedRun ← r #["--project", (tmp / "mixedtex").toString]
   let subLinkRun ← r #["--project", subLink.toString]
   let dupRun ← r #["--project", dup.toString, "--module", "Dupl.A"]
   let finderRun ← r #["--project", finder.toString]
@@ -1970,6 +1989,16 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
         has mainsAll.stdout "name the modules to audit with --module" &&
         !has mainsAll.stdout "loaded:",
       if mainsNamed.exitCode == 1 then mainsAll else mainsNamed),
+    ("audit boundary: a project that depends on PILean, outside its workspace, is read with \
+      its own build; its copy of LeAnTeX is not used, as its copy of PILean would not be",
+      depRun.exitCode == 1 && has depRun.stdout "not used: " &&
+        has depRun.stdout "/.lake/packages/leantex/.lake/build/lib/lean\", which holds" &&
+        !has depRun.stdout "refused:" && has depRun.stdout "loaded:", depRun),
+    ("audit boundary: a copy of LeAnTeX given with --lib, or mixed with another library in a \
+      project's folder, is refused",
+      depLib.exitCode == 2 && has depLib.stdout "whose root is a root of LeAnTeX" &&
+        mixedRun.exitCode == 2 && has mixedRun.stdout "refused: " &&
+        has mixedRun.stdout "LeAnTeX", if depLib.exitCode == 2 then mixedRun else depLib),
     ("audit boundary: two packages of a project that are one folder are read once",
       twins.exitCode == 1 && (linesStarting twins.stdout "folder:").length == 1 &&
         -- Lean's library, PILean's build, LeAnTeX's build and the one folder of the twins

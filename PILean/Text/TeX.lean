@@ -12,7 +12,7 @@ import PILean.Text.TeXOutline
 The text engine of every figure by default: a title, an axis label, a tick label, a legend entry,
 the text of a node or of a label is a short text of LaTeX with formulas in `$…$`, set by LeAnTeX
 (`LeAnTeX.typesetLabel`) and drawn as the outlines of the glyphs of New Computer Modern. The fonts
-are part of the program (`LeAnTeX.Fonts.builtinFigure`): a figure needs no font file, and its SVG,
+are part of the program (`LeAnTeX.Fonts.figureFiles`): a figure needs no font file, and its SVG,
 PDF and PNG files show the same glyphs and need no font.
 
 * **The box** of a text is the box that LeAnTeX gives (`LeAnTeX.BoxSp`), in scaled points,
@@ -22,7 +22,10 @@ PDF and PNG files show the same glyphs and need no font.
   `\break`) and at the ends of its paragraphs. `\hsize`, `\parshape` and a hanging indentation
   do not break lines: such a text has one line that is too wide, and a warning. With a width
   (`TextStyle.width`), the text is a paragraph of that width.
-* **Failure.** A text that LeAnTeX cannot set is an error, with LeAnTeX's reason. Some of these:
+* **Failure.** A text that LeAnTeX cannot set is an error, with LeAnTeX's reason, and so is a
+  text with a command that links, loads or styles something outside it (`refusedCommands`:
+  `\href`, `\includegraphics`, …), which LeAnTeX's math layout would draw as its name. Some
+  of LeAnTeX's reasons:
   a source that is too long or too deep for the limits of `LeAnTeX.Label.settings`, a line at or
   beyond `\maxdimen`, a formula that breaks its lines with `\\` outside an environment
   (`$x\\y$`), typewriter text (the fonts have no typewriter face; `PILean.Text.TeXFull` has), and
@@ -47,11 +50,11 @@ PDF and PNG files show the same glyphs and need no font.
 `set` and `pieces` are opaque: compiled code runs LeAnTeX (`setImpl`, `piecesImpl`), and the
 kernel cannot unfold them. So a theorem about a figure holds for every measure of its text, and no
 proof can depend on how LeAnTeX sets a text; a test checks that no theorem refers to the
-implementations (`PILeanTest.TeXOpacity`).
+implementations (`#assert_typesetter_opaque`, `PILean.Trust.Opacity`, run in `PILeanTest.Axioms`).
 
 ## Main definitions
 
-* `leantexRevision`, `fontsIdentity`, `fontNotice`, `writeFonts`.
+* `leantexRevision`, `fontsIdentity`, `fontNotice`, `fontReadme`, `writeFonts`.
 * `set`, `pieces`: a text set by LeAnTeX, and its pieces.
 * `TextEngine.tex`, `TextEngine.texSans`: the engines, with roman and with sans-serif text.
 -/
@@ -80,15 +83,24 @@ def scriptSigns : List (Char × Char × Bool) :=
   ("₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₕₖₗₘₙₚₛₜ".toList.zip "0123456789+-=()aeoxhklmnpst".toList).map
     (fun (a, b) => (a, b, false))
 
-/-- The text with each run of superscript signs of Unicode written as a superscript of a formula
-(`10⁻³` as `10${}^{-3}$`), and each run of subscript signs as a subscript, since the fonts have
-glyphs for few of these signs. A text without such signs is unchanged. -/
+/-- The text with each run of superscript signs of Unicode outside formulas written as a
+superscript of a formula (`10⁻³` as `10${}^{-3}$`), and each run of subscript signs as a
+subscript, since the fonts of the text have glyphs for few of these signs. Inside a formula
+(`$…$`, `$$…$$`, `\(…\)`, `\[…\]`) the signs are left as they are: the math layout reads them
+itself (`$x²$`). A `$` after an odd number of backslashes (`\$`) is a dollar sign. A text without
+such signs is unchanged. -/
 def scriptsAsFormulas (s : String) : String := Id.run do
   if !s.any (fun c => scriptSigns.any (·.1 == c)) then return s
   let mut out := ""
   let mut run : Option (Bool × String) := none
+  let mut slashes := 0
+  -- the number of open formulas: `$` toggles, `\(` and `\[` open, `\)` and `\]` close
+  let mut dollar := false
+  let mut paren := 0
   for c in s.toList do
-    match scriptSigns.find? (·.1 == c), run with
+    let escaped := slashes % 2 == 1
+    let inMath := dollar || paren > 0
+    match (if inMath then none else scriptSigns.find? (·.1 == c)), run with
     | some (_, d, up), some (up', r) =>
       if up == up' then run := some (up, r.push d)
       else
@@ -99,6 +111,10 @@ def scriptsAsFormulas (s : String) : String := Id.run do
       out := (out ++ close up' r).push c
       run := none
     | none, none => out := out.push c
+    if c == '$' && !escaped then dollar := !dollar
+    if escaped && (c == '(' || c == '[') then paren := paren + 1
+    if escaped && (c == ')' || c == ']') then paren := paren - 1
+    slashes := if c == '\\' then slashes + 1 else 0
   if let some (up, r) := run then out := out ++ close up r
   return out
 where
@@ -106,20 +122,47 @@ where
   close (up : Bool) (r : String) : String :=
     if up then "${}^{" ++ r ++ "}$" else "${}_{" ++ r ++ "}$"
 
-/-- The warning for a text with a `%` that has no backslash before it: TeX reads the rest of the
-line as a comment. -/
-def commentWarning (s : String) : Array String :=
+/-- The warning for a text with a `%` that starts a comment: a `%` after an even number of
+backslashes (none, or `\\`, a line break), so that TeX reads the rest of the line as a comment. A
+`%` after an odd number (`\%`) is a percent sign. -/
+def commentWarning (s : String) : Array String := Id.run do
+  let mut slashes := 0
+  for c in s.toList do
+    if c == '%' && slashes % 2 == 0 then
+      return #["a % without a backslash starts a comment, and the rest of the line is not set; \
+        write \\% for a percent sign"]
+    slashes := if c == '\\' then slashes + 1 else 0
+  return #[]
+
+/-- The commands that a text may not use: the commands of KaTeX that link, load or style
+something outside the text (`\href`, `\url`, `\includegraphics`, `\htmlClass`, `\htmlStyle`,
+`\class`, `\cssId`, `\style`). LeAnTeX refuses them in a label, but its math layout draws their
+names when they come through a macro or a group; PILean refuses the text in every case.
+`\htmlId` and `\htmlData` name the pieces of a formula and are accepted. -/
+def refusedCommands : List String :=
+  ["href", "url", "includegraphics", "htmlClass", "htmlStyle", "class", "cssId", "style"]
+
+/-- The first command of `refusedCommands` in the text `s`: a backslash, not after another one,
+then the name, then a character that is not a letter. -/
+def refusedCommand? (s : String) : Option String := Id.run do
   let cs := s.toList.toArray
-  let bare := (List.range cs.size).any fun i =>
-    cs[i]! == '%' && (i == 0 || cs[i - 1]! != '\\')
-  if bare then #["a % without a backslash starts a comment, and the rest of the line is not \
-    set; write \\% for a percent sign"] else #[]
+  let mut slashes := 0
+  for h : i in [0:cs.size] do
+    let c := cs[i]
+    if c == '\\' && slashes % 2 == 0 then
+      let name := String.ofList ((cs.extract (i + 1) cs.size).toList.takeWhile Char.isAlpha)
+      if refusedCommands.contains name then return some name
+    slashes := if c == '\\' then slashes + 1 else 0
+  return none
 
 /-- A text set by LeAnTeX with the fonts `fonts` in the family `family`, or the reason that it
 cannot be set (see the module docstring). The implementation of `set`. -/
 def setImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts)) (family : LeAnTeX.Text.Family)
     (s : String) (st : TextStyle) : Except String TextSet := do
   let fonts ← fonts.get.mapError ("the fonts: " ++ ·)
+  if let some c := refusedCommand? s then
+    throw s!"the command \\{c} links, loads or styles something outside the text, and is not \
+      accepted"
   let l ← (LeAnTeX.typesetLabel fonts (scriptsAsFormulas s) (labelStyle family st)).mapError
     (·.message)
   -- a character that no font has would be drawn as a box: it is an error, as for the lettering
@@ -141,6 +184,9 @@ def piecesImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts))
     (family : LeAnTeX.Text.Family) (s : String) (st : TextStyle) :
     Except String (Array TextPiece) := do
   let fonts ← fonts.get.mapError ("the fonts: " ++ ·)
+  if let some c := refusedCommand? s then
+    throw s!"the command \\{c} links, loads or styles something outside the text, and is not \
+      accepted"
   let l ← (LeAnTeX.typesetLabel fonts (scriptsAsFormulas s) (labelStyle family st)).mapError
     (·.message)
   return (LeAnTeX.Label.pieces l).map fun p =>
@@ -170,13 +216,21 @@ def fontsIdentity (files : List LeAnTeX.Fonts.Embedded) : String :=
   s!"New Computer Modern {LeAnTeX.Fonts.packageVersion}: " ++
     ", ".intercalate (files.map fun f => s!"{f.name} {f.sha256}")
 
-/-- The engine of LeAnTeX with the fonts `fonts` (whose files are named by `files`) in the family
-`family`. `name` is put in front of its identity. Strings that LeAnTeX cannot set are measured
-and drawn by the lettering in `measure` and `shape` (cut to `maxFallback` characters), which do
-not fail; `set?` gives the error, and a figure with such a text cannot be drawn. -/
-def engine (fonts : Thunk (Except String LeAnTeX.Backend.Fonts))
-    (files : List LeAnTeX.Fonts.Embedded) (family : LeAnTeX.Text.Family) (name : String) :
-    TextEngine :=
+/-- The fonts of the embedded files `files` (`LeAnTeX.Fonts.ofEmbedded`), with the sans-serif
+faces for the formulas when `sans` (`LeAnTeX.Backend.Fonts.sans`). -/
+def fontsOf (files : List LeAnTeX.Fonts.Embedded) (sans : Bool) :
+    Thunk (Except String LeAnTeX.Backend.Fonts) :=
+  Thunk.mk fun _ => (LeAnTeX.Fonts.ofEmbedded files).map fun f => if sans then f.sans else f
+
+/-- The engine of LeAnTeX with the fonts of the files `files` (`fontsOf`) in the family `family`,
+with sans-serif formulas when `sans`. Its fonts are made from the files that its identity names, so
+the identity names the fonts that set its texts. `name` is put in front of its identity. Strings
+that LeAnTeX cannot set are measured and drawn by the lettering in `measure` and `shape` (cut to
+`maxFallback` characters), which do not fail; `set?` gives the error, and a figure with such a text
+cannot be drawn. -/
+def engine (files : List LeAnTeX.Fonts.Embedded) (family : LeAnTeX.Text.Family) (sans : Bool)
+    (name : String) : TextEngine :=
+  let fonts := fontsOf files sans
   let id := s!"{name}LeAnTeX {leantexRevision}; {fontsIdentity files}"
   { measure := fun s size =>
       match set fonts family s (TextEngine.styleOf size 1) with
@@ -201,9 +255,19 @@ the LaTeX Project Public License; `THIRD-PARTY.md`): `LeAnTeX.Fonts.noticeFor` o
 figures. -/
 def fontNotice : String := LeAnTeX.Fonts.noticeFor LeAnTeX.Fonts.figureFiles
 
-/-- Writes the font files of `files` (checked against their SHA-256) and the license texts of the
-fonts into the folder `dir`, which is made if it is not there; or gives the reason that a file
-cannot be written. -/
+/-- The text of `README.txt` beside the font files that `writeFonts` writes: the statement of
+`LeAnTeX.Fonts.noticeFor` and the statement of the package's `License.txt` on which of its fonts
+are under which license. -/
+def fontReadme (files : List LeAnTeX.Fonts.Embedded) : String :=
+  LeAnTeX.Fonts.noticeFor files ++ "\nThe package's License.txt states: \"All fonts are \
+    distributed under the GUST license except NewCM10-Regular, all NewCMUncial, and all \
+    NewCM*Devanagari which are distributed with GPL3 or later plus Font Exception (FE) plus \
+    Distribution Exception (DE)\". None of those files is here. The complete package, with its \
+    License.txt and README, is at the address above.\n"
+
+/-- Writes the font files of `files` (checked against their SHA-256), the license texts of the
+fonts, and `README.txt` (`fontReadme`) into the folder `dir`, which is made if it is not there;
+or gives the reason that a file cannot be written. -/
 def writeFonts (dir : System.FilePath)
     (files : List LeAnTeX.Fonts.Embedded := LeAnTeX.Fonts.figureFiles) :
     IO (Except String Unit) := do
@@ -214,26 +278,21 @@ def writeFonts (dir : System.FilePath)
     | .error e => return .error e
   for (n, t) in LeAnTeX.Fonts.licenseTexts do
     IO.FS.writeFile (dir / n) t
-  IO.FS.writeFile (dir / "NOTICE.txt") (LeAnTeX.Fonts.noticeFor files)
+  IO.FS.writeFile (dir / "README.txt") (fontReadme files)
   return .ok ()
-
-/-- The fonts for figures with sans-serif text faces and formulas drawn with the sans-serif math
-font. -/
-def sansFonts : Thunk (Except String LeAnTeX.Backend.Fonts) :=
-  Thunk.mk fun _ => LeAnTeX.Fonts.builtinFigure.get.map (·.sans)
 
 end PILean.Text.TeX
 
 namespace PILean.TextEngine
 
-/-- The engine of LeAnTeX with the fonts for figures (`LeAnTeX.Fonts.builtinFigure`): roman text
+/-- The engine of LeAnTeX with the fonts for figures (`LeAnTeX.Fonts.figureFiles`): roman text
 of each size, and all formulas. The default text engine of every figure. -/
 def tex : TextEngine :=
-  Text.TeX.engine LeAnTeX.Fonts.builtinFigure LeAnTeX.Fonts.figureFiles .roman ""
+  Text.TeX.engine LeAnTeX.Fonts.figureFiles .roman false ""
 
 /-- The engine of LeAnTeX with sans-serif text, and formulas drawn with the sans-serif math font
 of New Computer Modern. -/
 def texSans : TextEngine :=
-  Text.TeX.engine Text.TeX.sansFonts LeAnTeX.Fonts.figureFiles .sans "sans; "
+  Text.TeX.engine LeAnTeX.Fonts.figureFiles .sans true "sans; "
 
 end PILean.TextEngine

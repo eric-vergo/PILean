@@ -443,7 +443,8 @@ def titleFloor : Float := 0.75
 tells if it fits.
 
 * The size is the `panelTitleSize` of the style. Or it is smaller in proportion, until the title
-  is as wide as the panel less 2 px on each side. The text engine of the style measures the width.
+  is as wide as the panel less 2 px on each side. The text engine of the style measures the width
+  in the face that is drawn (`titleWeight`).
 * The size is not below `titleFloor` of the `panelTitleSize`.
 * The title fits when it is no wider than that width at the size chosen.
 * A width that is negative is zero (`TextEngine.width`): such a title fits at the size of the style,
@@ -453,12 +454,12 @@ def titleFit (st : Style) (title : String) (w : Float) : Float × Bool :=
   let size := st.panelTitleSize
   let text := labelText title
   let room := w - 4
-  let wide := st.text.width text size
+  let wide := st.text.width text size st.titleWeight
   if text.isEmpty || wide ≤ room then (size, true)
   else if wide ≤ 0 then (size, false)
   else
     let s := max (titleFloor * size) (size * room / wide)
-    (s, st.text.width text s ≤ room)
+    (s, st.text.width text s st.titleWeight ≤ room)
 
 namespace MotionPanels
 
