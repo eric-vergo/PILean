@@ -61,6 +61,9 @@ inductive Role where
   | named (n : String)
   deriving DecidableEq, Repr, Inhabited
 
+/-- The highlight of a theme: its second accent. An emphasis paints an object in it. -/
+def Role.highlight : Role := .accent 1
+
 /-- A color: a role of the theme, a fixed color, or a mixture. Roles stay roles in the marks. -/
 inductive Ink where
   /-- A role of the theme. -/

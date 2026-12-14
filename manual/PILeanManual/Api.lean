@@ -139,6 +139,13 @@ import PILeanManual.Api.PILean.Raster.Proofs
 import PILeanManual.Api.PILean.Raster.SrgbTables
 import PILeanManual.Api.PILean.Raster.Stroke
 import PILeanManual.Api.PILean.Raster.SvgRender
+import PILeanManual.Api.PILean.Scene
+import PILeanManual.Api.PILean.Scene.Basic
+import PILeanManual.Api.PILean.Scene.Build
+import PILeanManual.Api.PILean.Scene.Clip
+import PILeanManual.Api.PILean.Scene.Proofs
+import PILeanManual.Api.PILean.Scene.Rate
+import PILeanManual.Api.PILean.Scene.Semantics
 import PILeanManual.Api.PILean.Sort
 import PILeanManual.Api.PILean.Style
 import PILeanManual.Api.PILean.Svg
@@ -356,6 +363,14 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Raster.SrgbTables"}[`PILean.Raster.SrgbTables`],
   {ref "api-PILean.Raster.Stroke"}[`PILean.Raster.Stroke`],
   {ref "api-PILean.Raster.SvgRender"}[`PILean.Raster.SvgRender`]
+* *Scene*:
+  {ref "api-PILean.Scene"}[`PILean.Scene`],
+  {ref "api-PILean.Scene.Basic"}[`PILean.Scene.Basic`],
+  {ref "api-PILean.Scene.Build"}[`PILean.Scene.Build`],
+  {ref "api-PILean.Scene.Clip"}[`PILean.Scene.Clip`],
+  {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
+  {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
+  {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`]
 * *Svg*:
   {ref "api-PILean.Svg"}[`PILean.Svg`],
   {ref "api-PILean.Svg.Inert"}[`PILean.Svg.Inert`]
@@ -676,6 +691,20 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Raster.Stroke}
 
 {include 1 PILeanManual.Api.PILean.Raster.SvgRender}
+
+{include 1 PILeanManual.Api.PILean.Scene}
+
+{include 1 PILeanManual.Api.PILean.Scene.Basic}
+
+{include 1 PILeanManual.Api.PILean.Scene.Build}
+
+{include 1 PILeanManual.Api.PILean.Scene.Clip}
+
+{include 1 PILeanManual.Api.PILean.Scene.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Scene.Rate}
+
+{include 1 PILeanManual.Api.PILean.Scene.Semantics}
 
 {include 1 PILeanManual.Api.PILean.Sort}
 

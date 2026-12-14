@@ -1928,7 +1928,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Animations
   * partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script)
   * A0, A2 (one scene model)
-  * Table 6
+  * Table 6; built (A0): `Scene.at`, the scene model that the writers read; not built in A0: the SVG
+    writer (A2)
   * see Table 6
 *
   * Three-dimensional drawing and perspective
@@ -4186,14 +4187,15 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * partial: turns and slides of `Plane.Motion`; no motion along a path
   * A0 (turns; motion along a path with the path length of C1)
-  * R-06 DotOnShapes
+  * R-06 DotOnShapes; built (A0): `dotOnShapes`
   * exact: the pose at rational times for turns; along a path by its length: floating
 *
   * MovingAround: a square shifts, changes color, scales and rotates in turn
   * Example Gallery, Animations
   * partial: slides, turns, fades; no color change, no scale step
   * A0, A2 (color between named theme colors)
-  * R-07 SquareTour
+  * R-07 SquareTour; built (A0): `movingAround`, `movingAround_pose`, `movingAround_turn`; the
+    colors cross-fade in the SVG writer (A2)
   * exact: the poses; choice only for the colors
 *
   * MovingAngle: a line turns, an angle mark and its label follow a tracked value
@@ -4214,7 +4216,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * partial: an actor can be a group
   * A0
-  * R-10 GroupToTarget
+  * R-10 GroupToTarget; built (A0): `groupToTarget`, `groupToTarget_arrives`
   * exact: the shift vector is the difference of the two points
 *
   * MovingFrameBox: a box moves from one part of a formula to another
@@ -4229,7 +4231,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * partial: turns by exact fractions
   * A0, A7a
-  * R-12 SpinningLine
+  * R-12 SpinningLine; built (A0): `spinningLine`, `spinningLine_closes`
   * exact: the turn at every rational time
 *
   * PointWithTrace: a moving dot leaves its path behind it
@@ -4360,7 +4362,11 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A0, A2 (stroke trim; `stroke-dashoffset` on the web)
-  * R-06 DotOnShapes
+  * R-06 DotOnShapes; built (A0): `squareToCircle` (`create`); `uncreate` as the reverse of `create`
+    (check "the reverse of a group runs its clips backward"); the drawn part is exact on outlines of
+    straight segments whose lengths the field holds where they are drawn (under no shear and no
+    scaling by two factors), else the clip has the reason `length` (check "a part of an outline or a
+    place on a path is by length")
   * exact: the drawn fraction at rational times; its end point on a curve: illustration
 *
   * Write and Unwrite: text or a formula is written stroke by stroke
@@ -4374,14 +4380,16 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A0, A2
-  * R-01 LogoAssembly
+  * R-01 LogoAssembly; built (A0): `create`, whose fill has the opacity of the drawn fraction (check
+    "the fill of an outline that is being drawn"); not built in A0: a fill that starts when the
+    outline is drawn
   * exact: the two phases and their times
 *
   * ShowIncreasingSubsets, ShowSubmobjectsOneByOne
   * `animation.creation`
   * partial: actors appear and vanish at keys
   * A0 (lag starts)
-  * R-16 AreaAndRectangles
+  * R-16 AreaAndRectangles; built (A0): `row` (`lagged` entrances), `row_starts`
   * exact: which elements are shown at each rational time
 *
   * AddTextLetterByLetter, RemoveTextLetterByLetter, AddTextWordByWord, TypeWithCursor,
@@ -4403,21 +4411,24 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A0 (stroke trim between two fractions)
-  * R-13 DotWithTrail
+  * R-13 DotWithTrail; built (A0): `trim n lo hi` (check "a trim goes from the drawn part to the
+    part between two fractions"); exact on outlines of straight segments whose lengths the field
+    holds where they are drawn, else the reason `length`
   * exact: the two fractions
 *
   * FadeIn and FadeOut, with shift and scale
   * `animation.fading`
   * partial: fades of `Plane.Motion` (opacity only)
   * A0, A2
-  * R-21 Opening
+  * R-21 Opening; built (A0): `fadeIn`, `fadeOut` with `together` (`row`, `growFrom`)
   * exact: the opacity at rational times; choice only for how it looks
 *
   * GrowFromCenter, GrowFromPoint, GrowFromEdge, GrowArrow, SpinInFromNothing
   * `animation.growing`
   * absent
   * A0 (scale about a point), A7c
-  * R-06 DotOnShapes
+  * R-06 DotOnShapes; built (A0): `growFrom` (check "an object that grows from a point"); not built
+    in A0: GrowArrow, SpinInFromNothing
   * exact: the scale factor and its center at rational times
 *
   * Transform, ReplacementTransform, TransformFromCopy
@@ -4438,28 +4449,30 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform`
   * partial: a step states the next key figure
   * A0 (an act from the present pose to a target pose)
-  * R-07 SquareTour
+  * R-07 SquareTour; built (A0): `slide`, `scaleAbout`, `turnAbout` in `movingAround`
   * exact: the target pose
 *
   * ApplyMatrix
   * `animation.transform`
   * absent
   * A0 (a linear act, exact)
-  * X-07 Matrix on the grid
+  * X-07 Matrix on the grid; built (A0): `applyMatrix` in `tour` (`tour_exact`)
   * exact: at time t the map is the stated combination of the identity and the matrix
 *
   * ApplyFunction: the object changes to the result of a function on the whole object
   * `animation.transform`
   * absent
   * A0, A5 (an act to a computed target, or a morph)
-  * R-07 SquareTour (variant)
+  * R-07 SquareTour (variant); built (A0): `become` (check "a turn about the center of an object
+    uses the shape as it is drawn") and `morph` (`squareToCircle`); not built in A0: the shapes
+    between the ends (A5)
   * exact: the two ends; the shapes between them: illustration
 *
   * ApplyPointwiseFunctionToCenter: the object moves as its center is mapped
   * `animation.transform`
   * absent
   * A0 (a shift to a computed point)
-  * R-10 GroupToTarget (variant)
+  * R-10 GroupToTarget (variant); built (A0): `slide` by a computed vector (`groupToTarget`)
   * exact: the shift vector, for a function over the field
 *
   * ApplyPointwiseFunction, ApplyComplexFunction: every point of an object is mapped by a function
@@ -4488,14 +4501,15 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform`
   * absent
   * A0
-  * R-20 ZoomedInset
+  * R-20 ZoomedInset; built (A0): `scale` about the center of the object, `shrinkTo`, `Clip.reverse`
+    (checks "a turn and a scaling that name no center", "a clip and then its reverse")
   * exact
 *
   * Swap, CyclicReplace
   * `animation.transform`
   * partial: slides
   * A0
-  * P-02 SortingStrands
+  * P-02 SortingStrands; built (A0): `slide`; not built in A0: P-02 (A9)
   * exact: the permutation of the places
 *
   * FadeTransform, FadeTransformPieces
@@ -4525,7 +4539,10 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.movement`
   * absent
   * A0 (with the path length of C1)
-  * R-06 DotOnShapes
+  * R-06 DotOnShapes; built (A0): `along` in `dotOnShapes` (check "an object on a path"), exact on
+    straight paths whose lengths the field holds where they are drawn (check "a part of an outline
+    or a place on a path is by length"); not built in A0: a place on a circle is exact only at the
+    fractions where the field holds the turn, so on a circle the clip has the reason `length`
   * exact on line segments and on circles by exact turns; by the length of a curve: floating
 *
   * Homotopy, ComplexHomotopy, SmoothedVectorizedHomotopy, PhaseFlow: an object is deformed point by
@@ -4541,7 +4558,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.rotation`
   * present: turns by exact fractions about a center (`Plane.Motion`)
   * A0, A1
-  * P-01 ExactClock
+  * P-01 ExactClock; built (A0): `exactClock`, `exactClock_minute`, `exactClock_hour`,
+    `exactClock_minute_exact`, `spinningLine_exact`; not built in A0: motions as clips (A1)
   * exact: the turn at every rational time, as a fraction of a full turn
 *
   * Indicate, Flash, FocusOn, Circumscribe, ShowPassingFlash, ApplyWave, Wiggle, Blink
@@ -4607,35 +4625,37 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.composition`
   * partial: moves of one step run together; panels on one clock
   * A0 (clips in parallel)
-  * R-07 SquareTour
+  * R-07 SquareTour; built (A0): `together` in `exactClock`, `linkedDots`
   * exact: start and end time of every clip
 *
   * Succession
   * `animation.composition`
   * partial: steps in order on a `Timeline`
   * A0 (clips in sequence; tiling proved)
-  * R-07 SquareTour
+  * R-07 SquareTour; built (A0): the play and `seq`, `Scene.steps_tile`
   * exact: clip times tile the scene
 *
   * LaggedStart and LaggedStartMap
   * `animation.composition`
   * absent
   * A0 (lag starts)
-  * R-21 Opening
+  * R-21 Opening; built (A0): `lagged` in `row`, `twoThemes`; `row_starts`, `Clip.lagStarts_uniform`
   * exact: each start time
 *
   * Wait and Add
   * `animation.animation`
   * present: rests of a `Timeline` (`Pacing.hold`)
   * A0
-  * every scene
+  * every scene; built (A0): `wait` in `minimumSeeker`, `minimumSeeker_rest`; `appear` and `vanish`
+    (checks "an object that appears is absent before", "an object that vanishes is not drawn after")
   * exact: the times
 *
   * ChangeSpeed
   * `animation.speedmodifier`
   * absent
   * A0 (a rate on a group of clips)
-  * P-01 ExactClock (variant)
+  * P-01 ExactClock (variant); built (A0): `Clip.speed`, `Clip.during`, `Clip.rate` (check "`during`
+    stretches a group of clips")
   * exact for polynomial rates
 *
   * Rate functions that are polynomials in Manim: `linear`, `smoothstep`, `smootherstep`,
@@ -4644,7 +4664,9 @@ tag := "range-table-6-6-2-animation-classes"
   * `utils.rate_functions`
   * partial: cubic Bézier `Easing` (floating between key times)
   * A0 (`Scene.Rate`: polynomial and piecewise-polynomial rates, exact)
-  * Charts page (rate chart)
+  * Charts page (rate chart); built (A0): `Rate.linear`, `smooth`, `smoother`, `smoothest`,
+    `runningStart`, `lingering`, `squish`, `scaled` (check "the rates by name"); not built in A0:
+    the rate chart
   * exact: progress at every rational time
 *
   * Rate functions that Manim builds on a sigmoid: `smooth`, `rush_into`, `rush_from`,
@@ -4653,14 +4675,17 @@ tag := "range-table-6-6-2-animation-classes"
   * partial: cubic Bézier `Easing` (floating between key times)
   * A0 (polynomial rates of the same shape, from the smoothstep family; the values are not Manim's:
     open question 6)
-  * Charts page (rate chart)
+  * Charts page (rate chart); built (A0): `Rate.rushInto`, `rushFrom`, `doubleSmooth`,
+    `thereAndBack`, `thereAndBackWithPause` (check "the rates by name"); not built in A0: the rate
+    chart
   * exact: progress of PILean's rate at every rational time
 *
   * Standard easing family by polynomials: quad, cubic, quart, quint, back, bounce
   * `utils.rate_functions` (the `ease_in_`, `ease_out_`, `ease_in_out_` functions)
   * partial: `Easing` covers some by cubic Bézier
   * A0
-  * Charts page (rate chart)
+  * Charts page (rate chart); built (A0): `Rate.powIn`, `powOut`, `backIn`, `backOut`, `bounceOut`
+    (`bounceOut_knots`); not built in A0: the rate chart
   * exact
 *
   * Easing by sine, exponential, circular and elastic functions (the `ease_` functions of these
@@ -4698,7 +4723,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `scene.section`
   * partial: captions for the steps of a motion
   * A0, A8 (named clips give the slide breaks)
-  * P-05 FrameExactVideo
+  * P-05 FrameExactVideo; built (A0): `pause`, `Scene.slides` in `pythagoras` (`pythagoras_pauses`);
+    not built in A0: the slides (A8)
   * exact: the times of the breaks
 *
   * Sound and voice tracks
