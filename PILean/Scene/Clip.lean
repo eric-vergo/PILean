@@ -198,9 +198,29 @@ scoped infixl:60 " ∥ " => fun a b => Clip.par [a, b]
 
 /-! ### A clip backward -/
 
+/-- True if the act changes its object at the start of its clip, with no transition: `appear`,
+`vanish`, `become`, a change of layer. -/
+def Act.instant : Act K → Bool
+  | .appear | .vanish | .become _ | .setZ _ => true
+  | _ => false
+
+/-- The act that undoes `a` when its rate ended at 1: the exit of an entrance, the entrance of an
+exit, the move along a path back to its start. `none` for the other acts. -/
+def Act.inverseAt1 : Act K → Option (Act K)
+  | .along p lo hi => some (.along p hi lo)
+  | .fadeIn => some .fadeOut
+  | .fadeOut => some .fadeIn
+  | .create => some .uncreate
+  | .uncreate => some .create
+  | .write => some .unwrite
+  | .unwrite => some .write
+  | _ => none
+
 /-- The act that undoes `a` when `a` ended at the progress `fin`: under the reversed rate
-(`Rate.reversed`), the two acts one after the other show `a` backward in time. An entrance and
-its exit are inverses for a rate that ends at 1. `none` for an act that goes to a value from the
+(`Rate.reversed`), the two acts one after the other show `a` backward in time. A move (a turn, a
+slide, a scaling, a linear map) is undone for every final progress. An act that sets a value from
+its progress alone (a move along a path, an entrance, an exit) is undone only when its rate ends
+at 1 (`Act.inverseAt1`): `none` otherwise. `none` for an act that goes to a value from the
 present one (a fade to an opacity, a trim, a paint, a morph, a layer): its start is not in the
 clip. -/
 def Act.inverse? [Scalar K] (fin : Rat) : Act K → Option (Act K)
@@ -221,16 +241,9 @@ def Act.inverse? [Scalar K] (fin : Rat) : Act K → Option (Act K)
       let (ea, eb, ec, ed) := (a - one, b, c, d - one)
       some (.apply (one - (ea * ia + ec * ib)) (-(eb * ia + ed * ib)) (-(ea * ic + ec * id))
         (one - (eb * ic + ed * id)))
-  | .along p lo hi u => some (.along p hi lo u)
-  | .fadeIn => some .fadeOut
-  | .fadeOut => some .fadeIn
-  | .create => some .uncreate
-  | .uncreate => some .create
-  | .write => some .unwrite
-  | .unwrite => some .write
   | .appear => some .vanish
   | .vanish => some .appear
-  | _ => none
+  | a => if fin = 1 then a.inverseAt1 else none
 
 /-- The camera act that undoes `a` when `a` ended at the progress `fin`. -/
 def CameraAct.inverse? (fin : Rat) : CameraAct → Option CameraAct
@@ -254,7 +267,10 @@ result is an invalid clip, a problem of the scene. -/
 def Clip.reverse [Scalar K] : Clip K → Clip K
   | .act n a d r =>
     match a.inverse? r.final with
-    | some b => .act n b d r.reversed
+    | some b =>
+      -- an entrance or an exit with no transition happens at the start of its clip, so its
+      -- inverse happens at the end of the reversed clip
+      if a.instant then .seq [.wait d, .act n b 0 r.reversed] else .act n b d r.reversed
     | none => .invalid notReversible (.act n a d r)
   | .set x v d r => .invalid notReversible (.set x v d r)
   | .camera v a d r =>

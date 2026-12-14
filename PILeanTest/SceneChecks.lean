@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Scene.Proofs
+import PILean.Scene
 import PILeanTest.Scenes
 
 /-!
@@ -134,208 +134,6 @@ namespace PILeanTest.SceneChecks
 
 open PILean PILean.Picture PILean.Scene PILeanTest.Scenes
 
-/-! ### Statements about the scenes -/
-
-/-- The scene `row` ends as it starts: no dot is drawn at the start, and none at the end. So it
-can loop with a cut. -/
-theorem row_closes : row.Closes := by decide +kernel
-
-/-- The scene `spinningLine` ends as it starts: its second clip is its first clip backward. -/
-theorem spinningLine_closes : spinningLine.Closes := by decide +kernel
-
-/-- The scene `linkedDots` ends as it starts. -/
-theorem linkedDots_closes : linkedDots.Closes := by decide +kernel
-
-/-- The pose of the square of `movingAround` at `7 / 2` seconds, half a second into its turn
-under the default rate: the slide, the scaling about `(-3, 0)`, and a turn by half of a tenth of
-a turn about `(-3, 0)`. -/
-theorem movingAround_pose :
-    movingAround.poseAt "square" (7 / 2) =
-      [.shift (-3, 0), .scale (3 / 10) (-3, 0), .turn (1 / 20) (-3, 0)] := by
-  decide +kernel
-
-/-- The tracked abscissa of `tangent` starts at `-2`, is `1 / 2` one second into its move (a
-quarter of the clip under `Rate.thereAndBack`), is `3` at the middle of the clip, and is `-2`
-again at the end. -/
-theorem tangent_value :
-    tangent.valueAt "x" 0 = -2 ∧ tangent.valueAt "x" (7 / 2) = 1 / 2 ∧
-      tangent.valueAt "x" (9 / 2) = 3 ∧ tangent.valueAt "x" (13 / 2) = -2 := by
-  decide +kernel
-
-/-- The pause points of `pythagoras` are at 1 second and at 3 seconds. -/
-theorem pythagoras_pauses :
-    pythagoras.pauses.map (fun p => (p.1, p.2.1)) = [("stated", 1), ("solved", 3)] := by
-  decide +kernel
-
-/-- The dots of `row` start a tenth of a second apart: the ratio `1 / 5` of a fade of half a
-second. -/
-theorem row_starts (i : Nat) (h : i < 5) :
-    (Clip.lagStarts (1 / 5) 0 (dots.map (fadeIn (K := Rat))))[i]? =
-      some ((0 : Rat) + (i : Rat) * (1 / 5 * (1 / 2))) :=
-  Clip.lagStarts_uniform (1 / 5) 0 (1 / 2) (dots.map (fadeIn (K := Rat))) (by decide +kernel) i
-    (by simpa [dots] using h)
-
-/-- The segments of `row` are the spans between its boundaries, and they tile its `14 / 5`
-seconds (`Scene.segments_tile`). -/
-theorem row_segments_tile :
-    row.boundaries = [0, 1 / 10, 1 / 5, 3 / 10, 2 / 5, 1 / 2, 3 / 5, 7 / 10, 4 / 5, 9 / 10,
-      19 / 10, 2, 21 / 10, 11 / 5, 23 / 10, 12 / 5, 5 / 2, 13 / 5, 27 / 10, 14 / 5] ∧
-      row.dur = 14 / 5 ∧ Tile 0 row.segments row.dur :=
-  ⟨by decide +kernel, by decide +kernel, row.segments_tile⟩
-
-/-- The long hand of `exactClock` at every rational time `t` of the twelve seconds: it has
-turned by `t / 12` of a turn clockwise about the center. (At a time when that is a whole number
-of turns, the pose has no move: `pushMove` keeps no move that changes nothing.) -/
-theorem exactClock_minute (t : Rat) (h0 : 0 ≤ t) (h1 : t ≤ 12) :
-    exactClock.poseAt "minute" t = (pushMove (.turn (-1 * (t / 12)) (0, 0)) []).reverse := by
-  have hd : exactClock.clampTime t = t := by
-    have : exactClock.dur = 12 := by decide +kernel
-    simp only [Scene.clampTime, this]; grind
-  have hf : (exactClock.prepare.tracks.find? fun tr => "minute" == tr.name).map
-      (fun tr => (tr.name, tr.present, tr.cues.map Cue.act?)) =
-      some ("minute", true, [some ⟨0, "minute", .turn (-1) (some (0, 0)), 12, .linear⟩]) := by
-    decide +kernel
-  cases hc : exactClock.prepare.tracks.find? fun tr => "minute" == tr.name with
-  | none => rw [hc] at hf; simp at hf
-  | some tr =>
-    rw [hc] at hf
-    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hf
-    obtain ⟨hn, hp, hcues⟩ := hf
-    rw [← hn] at hcues
-    have hp' : progress 0 12 .linear t = t / 12 := by
-      rw [progress_linear (by decide) h0 (by grind)]; grind
-    rw [Scene.poseAt, exactClock.deltaAt_of_track "minute" t hc, hd, tr.at_single hcues h0,
-      Act.step_pose_turn, hp']
-
-/-- The short hand of `exactClock` at every rational time `t` of the twelve seconds: it has
-turned by `t / 144` of a turn clockwise about the center. -/
-theorem exactClock_hour (t : Rat) (h0 : 0 ≤ t) (h1 : t ≤ 12) :
-    exactClock.poseAt "hour" t = (pushMove (.turn (-1 / 12 * (t / 12)) (0, 0)) []).reverse := by
-  have hd : exactClock.clampTime t = t := by
-    have : exactClock.dur = 12 := by decide +kernel
-    simp only [Scene.clampTime, this]; grind
-  have hf : (exactClock.prepare.tracks.find? fun tr => "hour" == tr.name).map
-      (fun tr => (tr.name, tr.present, tr.cues.map Cue.act?)) =
-      some ("hour", true, [some ⟨0, "hour", .turn (-1 / 12) (some (0, 0)), 12, .linear⟩]) := by
-    decide +kernel
-  cases hc : exactClock.prepare.tracks.find? fun tr => "hour" == tr.name with
-  | none => rw [hc] at hf; simp at hf
-  | some tr =>
-    rw [hc] at hf
-    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hf
-    obtain ⟨hn, hp, hcues⟩ := hf
-    rw [← hn] at hcues
-    have hp' : progress 0 12 .linear t = t / 12 := by
-      rw [progress_linear (by decide) h0 (by grind)]; grind
-    rw [Scene.poseAt, exactClock.deltaAt_of_track "hour" t hc, hd, tr.at_single hcues h0,
-      Act.step_pose_turn, hp']
-
-/-- A scene of free paths under exact moves: a square slides, is painted and shrinks; then a
-curve is sheared as the square fades out. -/
-def tour : Scene Rat where
-  title := "Free paths under exact moves"
-  stage :=
-    [ box (-1, -1) (1, 1) |>.tint |>.named "square",
-      draw (Path.start at(2, 0) |>.quadTo at(3, 2) at(4, 0)) |>.accent 2 |>.named "arc" ]
-  play :=
-    [ slide "square" (-3, 0),
-      paint "square" (.accent 1),
-      scaleAbout "square" (-3, 0) (3 / 10),
-      together [applyMatrix "arc" 1 0 1 1, fadeOut "square"] ]
-
-/-- At every rational time, the picture of `tour` has no floating part: every mark is at exact
-positions of the rationals (`Scene.at_inexact_nil`). -/
-theorem tour_exact (t : Rat) : (tour.at t).inexact = [] :=
-  at_inexact_nil tour rfl (by decide +kernel) t
-
-/-- The third dot of the group of `groupToTarget` ends on the target. -/
-theorem groupToTarget_arrives :
-    (groupToTarget.at 2).plan.center? "group.d2" = some (.exact { world := target }) := by
-  decide +kernel
-
-/-- The rectangle of `rectangleUnderHyperbola` has the area 2 for every abscissa that is not
-zero: its width times its height. -/
-theorem underHyperbola_area (x : Rat) (hx : x ≠ 0) : x * (area / x) = area := by
-  simp only [area]; grind
-
-/-- The tracked abscissa of `minimumSeeker` ends at 0, where the parabola has its minimum: its
-height is not less at any other abscissa. -/
-theorem minimumSeeker_arrives :
-    minimumSeeker.valueAt "x" 4 = 0 ∧ ∀ x : Rat, height 0 ≤ height x := by
-  refine ⟨by decide +kernel, fun x => ?_⟩
-  have h : 0 ≤ x * x := by
-    rcases Rat.le_total (a := 0) (b := x) with h | h
-    · exact Rat.mul_nonneg h h
-    · have := Rat.mul_nonneg (a := -x) (b := -x) (by grind) (by grind); grind
-  simp only [height]; grind
-
-/-- Inside its morph, `squareToCircle` does not claim an exact picture: the clip is an
-illustration there (`Scene.standingAt_of_floating`). -/
-theorem squareToCircle_morph_not_exact : (squareToCircle.standingAt (3 / 2)).exact = false :=
-  squareToCircle.standingAt_of_floating (3 / 2) ⟨1, 2, "shape", "morph", [.between], []⟩
-    (by decide +kernel) (by decide +kernel)
-
-/-- In the last half second of `minimumSeeker` no clip runs, so its picture does not change
-(`Scene.at_rest`). -/
-theorem minimumSeeker_rest (t : Rat) (h0 : 7 / 2 ≤ t) (h1 : t ≤ 4) :
-    minimumSeeker.at t = minimumSeeker.at (7 / 2) :=
-  minimumSeeker.at_rest (by decide +kernel) (by decide +kernel) h0 h1 fun q hq => by
-    have h := List.all_eq_true.1 (by decide +kernel :
-      minimumSeeker.cues.all (fun q => decide (q.stop ≤ 7 / 2 ∨ 4 < q.start)) = true) q hq
-    simpa using h
-
-/-- The rate `Rate.bounceOut` has the value of each of its seven knots at its time
-(`Rate.eval_knot`). -/
-theorem bounceOut_knots : ∀ k ∈ Rate.bounceOut.knots, Rate.bounceOut.eval k.time = k.value :=
-  Rate.eval_knot (by decide +kernel) (by decide +kernel)
-
-/-- The pose of the square of `movingAround` at every rational time `t` of its last clip: the slide
-and the scaling of the clips before it, then the turn by `1 / 10` of a turn about `(-3, 0)` at the
-progress of the default rate (`Scene.poseAt_split`). At `t = 3` the turn is by zero and the pose
-has no turn (`pushMove`). -/
-theorem movingAround_turn (t : Rat) (h3 : 3 ≤ t) (h4 : t ≤ 4) :
-    movingAround.poseAt "square" t =
-      (pushMove (.turn (1 / 10 * progress 3 1 .smooth t) (-3, 0))
-        [.scale (3 / 10) (-3, 0), .shift (-3, 0)]).reverse := by
-  have hd : movingAround.clampTime t = t := by
-    have : movingAround.dur = 4 := by decide +kernel
-    simp only [Scene.clampTime, this]; grind
-  have hf : (movingAround.prepare.tracks.find? fun tr => "square" == tr.name).map
-      (fun tr => (tr.name, tr.present, tr.cues.map Cue.act?)) =
-      some ("square", true,
-        [some ⟨0, "square", .slide (-3, 0), 1, .smooth⟩,
-          some ⟨1, "square", .paint (.accent 1), 1, .smooth⟩,
-          some ⟨2, "square", .scale (3 / 10) (some (-3, 0)), 1, .smooth⟩,
-          some ⟨3, "square", .turn (1 / 10) (some (-3, 0)), 1, .smooth⟩]) := by
-    decide +kernel
-  have hc0 : (movingAround.prepare.tracks.find? fun tr => "square" == tr.name).map (·.center) =
-      some (some (0, 0)) := by
-    decide +kernel
-  cases hc : movingAround.prepare.tracks.find? fun tr => "square" == tr.name with
-  | none => rw [hc] at hf; simp at hf
-  | some tr =>
-    rw [hc] at hf hc0
-    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hf hc0
-    obtain ⟨hn, hp, hcues⟩ := hf
-    have hs := Cue.eq_of_map_act? (as := [⟨0, "square", .slide (-3, 0), 1, .smooth⟩,
-      ⟨1, "square", .paint (.accent 1), 1, .smooth⟩,
-      ⟨2, "square", .scale (3 / 10) (some (-3, 0)), 1, .smooth⟩,
-      ⟨3, "square", .turn (1 / 10) (some (-3, 0)), 1, .smooth⟩]) hcues
-    simp only [List.map_cons, List.map_nil] at hs
-    rw [movingAround.poseAt_split "square" t hc (pre := [_, _, _]) (post := []) hs
-      (by intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-          rcases hc with rfl | rfl | rfl <;> simp [ActCue.cue, Cue.stop, Clip.dur, hd] <;> grind)
-      (by simp), hd, hn, hc0, hp]
-    simp only [ActCue.cue]
-    rw [Cue.applyTo_act _ _ _ _ _ h3, Act.step_pose_turn]
-    have : (List.foldl
-        (fun (δ : Delta Rat) (c : Cue Rat) => c.applyTo "square" (some (0, 0)) c.stop δ)
-        ({} : Delta Rat) [⟨0, .act "square" (.slide (-3, 0)) 1 .smooth⟩,
-          ⟨1, .act "square" (.paint (.accent 1)) 1 .smooth⟩,
-          ⟨2, .act "square" (.scale (3 / 10) (some (-3, 0))) 1 .smooth⟩]).pose =
-        ([.scale (3 / 10) (-3, 0), .shift (-3, 0)] : List (Move Rat)) := by decide +kernel
-    rw [this]
-
 /-! ### Checks -/
 
 /-- The style of the mark `id` of the scene at the time `t`. -/
@@ -466,7 +264,8 @@ def checks : Array (String × Bool) :=
       movingAround.inexact.isEmpty && row.inexact.isEmpty && exactClock.inexact.isEmpty &&
         squareToCircle.inexact == [(1, "shape", [.between])] &&
         migration.inexact == [(0, "title", [.glyphs]), (1, "turn", [.keyFrames])] &&
-        dotOnShapes.inexact == [(1, "dot", [.length]), (3 / 2, "dot", [.length])] &&
+        dotOnShapes.inexact ==
+          [(0, "circle", [.length]), (1, "dot", [.length]), (3 / 2, "dot", [.length])] &&
         (onSquare [slide "sq" (1, 0) |>.rate .standard]).inexact == [(0, "sq", [.spline])]),
     ("scene: the table of the clips has one row for each leaf clip, with its times",
       movingAround.table.map (fun r => (r.start, r.stop, r.object, r.kind, r.exact)) ==
@@ -489,7 +288,8 @@ def checks : Array (String × Bool) :=
         [("turn", [.keyFrames])]),
     ("scene: a scene of free paths under exact moves has no floating part at any checked time, \
         and a scene with a turn is not such a scene",
-      tour.exactMoves && !movingAround.exactMoves && !tangent.exactMoves &&
+      tour.exactMoves && movingAround.exactMoves && !movingAround.turnsHeldAt (7 / 2) &&
+        movingAround.turnsHeldAt 3 && !tangent.exactMoves &&
         ((List.range 41).all fun (i : Nat) => (tour.at ((i : Rat) / 10)).inexact.isEmpty)),
     ("scene: an object that the stage does not have is reported",
       problemsOf [sq] [fadeIn "sq", fadeOut "circle"] == [.unknownObject (1 / 2) "circle"]),
@@ -506,7 +306,8 @@ def checks : Array (String × Bool) :=
     ("scene: a second pause point of one name is reported",
       problemsOf [sq] [pause "a", wait, pause "a"] == [.duplicatePause "a"]),
     ("scene: a camera that follows an object that the scene does not have is reported",
-      problemsOf [sq] [follow "circle"] == [.unknownObject 0 "circle"]),
+      problemsOf [sq] [follow "circle"] ==
+        [.unknownObject 0 "circle", .notBuilt 0 "a camera that follows an object"]),
     ("scene: an object that appears is absent before and on the stage after, and an object that \
         is replaced has left the stage",
       let s := onSquare [wait 1, appear "sq"]
@@ -543,18 +344,20 @@ def checks : Array (String × Bool) :=
         ({ stage := [sq], play := [slide "sq" (1, 0)],
            loop := some (.crossfade (1 / 2)) } : Scene Rat).check == []),
     ("scene: a paint of a part of a text is a change of style of that part",
-      ((pythagoras.at 2).find? "eq").map (fun
+      let s : Scene Rat :=
+        { stage := [formula "eq" "a + b"], play := [paint (part "eq" "a") .highlight] }
+      ((s.at 1).find? "eq").map (fun
         | .leaf (.node _ _ _ _ _ _ ps) => ps.map (·.1)
-        | _ => []) == some ["c^2"]),
+        | _ => []) == some ["a"]),
     ("scene: the slides of a scene are its pictures at its pause points",
       pythagoras.slides.map (fun sl => (sl.1, sl.2.1)) ==
         [("stated", "The theorem of Pythagoras."),
-          ("solved", "The same statement, solved for $c$.")] &&
+          ("solved", "The same statement, solved for $a^2$.")] &&
         (pythagoras.slides.map fun sl => sl.2.2.plan.textOf? "eq") ==
-          [some "$a^2 + b^2 = c^2$", some "$c = \\sqrt{a^2 + b^2}$"]),
+          [some "$a^2 + b^2 = c^2$", some "$a^2 = c^2 - b^2$"]),
     ("scene: frame `i` of a baked output is the scene at `i / fps`, and the pictures of a \
         scene prepared once are its pictures",
-      (row.frameTimes 10).length == 28 && (row.frameTimes 10)[3]? == some (3 / 10) &&
+      (row.frameTimes 10).length == 33 && (row.frameTimes 10)[3]? == some (3 / 10) &&
         decide (row.frame' 3 10 = row.at (3 / 10)) &&
         decide (movingAround.atAll [0, 1 / 2, 7 / 2, 9] =
           [0, 1 / 2, 7 / 2, 9].map movingAround.at)),
@@ -574,9 +377,12 @@ def checks : Array (String × Bool) :=
       [row, movingAround, tangent, linkedDots, groupToTarget, twoThemes].all fun s =>
         (checkTimes s ++ [s.dur / 3, s.dur * 5 / 7]).all fun t =>
           decide (s.at t = atByModify s t)),
-    ("scene: the scenes that loop with a cut end as they start",
-      decide row.Closes && decide spinningLine.Closes && decide linkedDots.Closes &&
-        decide rectangleUnderHyperbola.Closes && !decide movingAround.Closes),
+    ("scene: the scenes that loop with a cut end as they start, and a scene whose objects end \
+        turned does not, though none of them is drawn at its ends",
+      scenes.all (fun (_, s) => s.loop != some .cut || decide s.Closes) &&
+        decide spinningLine.Closes && decide linkedDots.Closes &&
+        decide rectangleUnderHyperbola.Closes && !decide movingAround.Closes &&
+        !decide row.Closes && row.loop == some (.crossfade (1 / 2))),
     ("scene: a clip and then its reverse show the clip backward: the pose at a time after the \
         middle is the pose at the mirrored time",
       let s := onSquare [seq [slide "sq" (2, 1), scaleAbout "sq" (2, 1) 3 |>.rate .easeIn,
@@ -652,16 +458,171 @@ def checks : Array (String × Bool) :=
       s.problems == [.overlap "sq" .opacity 0] &&
         (s.deltaAt "sq" 1).opacity == (1 + (1 / 2 - 1) * (1 / 2)) * (1 - 1 / 2) &&
         (s.deltaAt "sq" 2).opacity == 0),
-    ("scene: a camera that follows is an illustration, and the scene core leaves its frame as it \
-        is (the camera package gives it)",
+    ("scene: a camera that follows, a camera move of an inset and an inset are not built: each is \
+        a problem, and the scene is not written",
       let s := onSquare [slide "sq" (2, 0), follow "sq"]
-      s.table.map (·.whys) == [[], [.follow]] && s.frameAt (3 / 2) == s.frame &&
-        !(s.standingAt (3 / 2)).exact),
+      let i : Scene Rat :=
+        { onSquare [(zoom 2).inView "zoomed"] with
+          insets := [{ name := "zoomed", source := {}, lo := (0, 0), hi := (1 / 3, 1 / 3) }] }
+      let j : Scene Rat :=
+        { onSquare [wait] with
+          insets := [{ name := "zoomed", source := {}, lo := (0, 0), hi := (1 / 3, 1 / 3) }] }
+      s.problems == [.notBuilt 1 "a camera that follows an object"] &&
+        i.problems == [.notBuilt 0 "an inset", .notBuilt 0 "a camera move of an inset"] &&
+        j.problems == [.notBuilt 0 "an inset"] && s.table.map (·.whys) == [[], [.follow]]),
     ("scene: the camera of `tangent` pans with its point: the abscissa of the center of the view \
         is the abscissa of the point at every eighth of a second of the pan",
       (List.range 33).all fun (i : Nat) =>
         let t : Rat := 5 / 2 + (i : Rat) / 8
         (centerAt tangent t "P").map (·.1) == some (tangent.frameAt t).center.1),
+    -- the findings of the review of the scene core, each a check that failed on the reviewed head
+    ("review H1: a function of time is exact as the value that it gives, whether it is a custom \
+        clip, a dependent element of a tracked value or a key-frame motion with no reason; a \
+        motion that gives the reason `keyFrames` is exact at its key frames only",
+      let w (t : Rat) : Elem Rat := dot (.pt (t, t * t * t - t)) |>.named "w"
+      let c : Scene Rat := { play := [custom "w" 1 w] }
+      let d : Scene Rat :=
+        { trackers := [("t", 0)], derived := [fun v => w (v "t")], play := [set "t" 1 |>.rate .linear] }
+      let m : Scene Rat := { play := [motion "w" { dur := 1, keys := [1 / 2], draw := w }] }
+      let k : Scene Rat :=
+        { play := [motion "w" { dur := 1, keys := [1 / 2], draw := w, between := [.keyFrames] }] }
+      c.inexact.isEmpty && d.inexact.isEmpty && m.inexact.isEmpty &&
+        decide (c.at (1 / 3) = d.at (1 / 3)) && (c.standingAt (1 / 3)).exact &&
+        (d.standingAt (1 / 3)).exact && (k.standingAt (1 / 2)).exact &&
+        !(k.standingAt (1 / 3)).exact),
+    ("review H2: a part of an outline or a place on a path is by length: exact on straight paths \
+        whose lengths the field holds, the reason `length` on curves, on a side of length √2, and \
+        after a linear map",
+      let tri : Scene Rat :=
+        { stage := [polygon [at(0, 0), at(1, 0), at(0, 1)] |>.named "t"], play := [create "t"] }
+      let circ : Scene Rat := { stage := [circle at(0, 0) at(1, 0) |>.named "c"], play := [create "c"] }
+      let line : Scene Rat :=
+        { stage := [segment at(0, 0) at(4, 0) |>.named "s", dot at(0, 0) |>.named "d"],
+          play := [alongPart "d" "s" 0 (1 / 2)] }
+      (onSquare [create "sq"]).inexact.isEmpty && tri.inexact == [(0, "t", [.length])] &&
+        circ.inexact == [(0, "c", [.length])] && line.inexact.isEmpty &&
+        (line.standingAt (1 / 2)).exact &&
+        (onSquare [applyMatrix "sq" 1 0 1 1, uncreate "sq"]).inexact == [(1, "sq", [.length])]),
+    ("review H3: an object that is not drawn keeps its pose: a segment drawn from it by name does \
+        not jump when it fades out",
+      let s : Scene Rat :=
+        { stage := [dot at(-3, -1) |>.named "A", dot at(3, -1) |>.named "B",
+            segment "A" "B" |>.named "link"],
+          play := [slide "A" (0, 3), fadeOut "A" |>.rate .linear] }
+      let ends (t : Rat) := ((s.at t).plan.pathOf? "link").map (·.coords.map LocOf.pos?)
+      ends 1 == ends (3 / 2) && ends 2 == some [some { world := (-3, 2) }, some { world := (3, -1) }]),
+    ("review H4: a turn about the center of an object uses the shape as it is drawn: a dependent \
+        element at the tracked value of that time, the element that `become` put in",
+      let f9 : Scene Rat :=
+        { trackers := [("x", 0)],
+          derived := [fun v => segment (.pt (v "x", 0)) (.pt (v "x" + 2, 0)) |>.named "L"],
+          play := [set "x" 4, turn "L" (1 / 4)] }
+      f9.problems.isEmpty && f9.poseAt "L" 2 == [.turn (1 / 4) (5, 0)] &&
+        (onSquare [become "sq" (box (4, 4) (6, 6)), turn "sq" (1 / 4)]).poseAt "sq" 1 ==
+          [.turn (1 / 4) (5, 5)]),
+    ("review H4: a turn or a scaling about the center of a node placed by another anchor, or while \
+        another turn of the object runs, has no exact center and is reported",
+      ({ stage := [node "n" "W" |>.pos at(0, 0) .south], play := [turn "n" (1 / 2)] } :
+          Scene Rat).problems == [.noCenter 0 "n"] &&
+        (onSquare [together [turnAbout "sq" (5, 0) (1 / 4), turn "sq" (1 / 4)]]).problems ==
+          [.noCenter 0 "sq"] &&
+        (onSquare [together [turnAbout "sq" (5, 0) (1 / 4), scale "sq" 2]]).problems ==
+          [.noCenter 0 "sq"] &&
+        (onSquare [turnAbout "sq" (5, 0) (1 / 4), turn "sq" (1 / 4)]).problems.isEmpty),
+    ("review M5: a height of the camera, a zoom or a frame that is not positive is reported",
+      (onSquare [cameraTo (1, 1) 0]).problems == [.badValue 0 "a height of the camera"] &&
+        (onSquare [zoom 0]).problems == [.badValue 0 "a zoom"] &&
+        (onSquare [zoom (-1)]).problems == [.badValue 0 "a zoom"] &&
+        ({ onSquare [] with frame := { aspect := 0 } } : Scene Rat).problems ==
+          [.badValue 0 "the height or the aspect of the frame of the camera"] &&
+        (onSquare [zoom 2, cameraTo (1, 1) 2]).problems.isEmpty),
+    ("review M6: a move along a path, an entrance or an exit under a rate that does not end at 1 \
+        has no reverse; a move under such a rate has one; an instant act is undone at the end of \
+        its reversed clip",
+      let c : Clip Rat := create "sq" |>.rate (Rate.smooth.scaled (1 / 2))
+      let m : Clip Rat := slide "sq" (2, 0) |>.rate (Rate.smooth.scaled (1 / 2))
+      let v : Clip Rat := vanish "sq" |>.during 1
+      (onSquare [c, c.reverse]).problems == [.invalid 1 notReversible] &&
+        (onSquare [m, m.reverse]).problems.isEmpty && decide (onSquare [m, m.reverse]).Closes &&
+        (onSquare [v, v.reverse]).problems.isEmpty &&
+        !((onSquare [v, v.reverse]).deltaAt "sq" (3 / 2)).present &&
+        ((onSquare [v, v.reverse]).deltaAt "sq" 2).present),
+    ("review M7: acts on one property at one time are reported: a replacement and a fade of the \
+        object that enters, two changes into other elements, a paint of a scope and of an element \
+        in it, two moves along paths",
+      let two : List (Elem Rat) := [box (-1, -1) (1, 1) |>.named "sq", circle at(0, 0) at(1, 0) |>.named "b"]
+      ({ stage := two, play := [together [replace "sq" "b", fadeOut "b" |>.during 1]] } :
+          Scene Rat).problems == [.overlap "b" .opacity 0] &&
+        (onSquare [together [become "sq" (circle at(0, 0) at(1, 0)), become "sq" (box (0, 0) (3, 3))]]).problems
+          == [.overlap "sq" .shape 0] &&
+        ({ stage := [scope [dot at(0, 0) |>.named "d"] |>.named "g"],
+           play := [together [paint "g" (.accent 1), paint "g.d" (.accent 2)]] } :
+          Scene Rat).problems == [.overlap "g" .paint 0] &&
+        ({ stage := [segment at(0, 0) at(4, 0) |>.named "s", dot at(0, 0) |>.named "d"],
+           play := [together [alongPart "d" "s" 0 1, alongPart "d" "s" 1 0]] } :
+          Scene Rat).problems == [.overlap "d" .place 0]),
+    ("review M7: clips that only touch do not overlap, in either order, and an instant act at the \
+        end of a clip touches it",
+      (onSquare [fade "sq" (1 / 2), fadeOut "sq"]).problems.isEmpty &&
+        (onSquare [fadeOut "sq", fade "sq" (1 / 2)]).problems.isEmpty &&
+        (onSquare [lagged 1 [fadeOut "sq", fadeIn "sq"]]).problems.isEmpty &&
+        (onSquare [paint "sq" (.accent 1), become "sq" (box (0, 0) (1, 1)), morph "sq" (box (0, 0) (2, 2))]).problems.isEmpty &&
+        (onSquare [together [morph "sq" (box (0, 0) (2, 2)), seq [wait (1 / 2), become "sq" (box (0, 0) (1, 1))]]]).problems
+          == [.overlap "sq" .shape (1 / 2)]),
+    ("review M11: an opacity, a drawn part or a fraction of a path outside its range is reported",
+      (onSquare [fade "sq" 3]).problems == [.badValue 0 "an opacity"] &&
+        (onSquare [trim "sq" (3 / 4) (1 / 4)]).problems == [.badValue 0 "a drawn part"] &&
+        ({ stage := [segment at(0, 0) at(4, 0) |>.named "s", dot at(0, 0) |>.named "d"],
+           play := [alongPart "d" "s" 0 2] } : Scene Rat).problems ==
+          [.badValue 0 "a fraction of a path"] &&
+        (onSquare [motion "m" { dur := 1, keys := [2], draw := fun _ => dot at(0, 0) }]).problems
+          == [.badValue 0 "a key time of a motion"]),
+    ("review LOW: a scene of no duration has one frame; a time in the seam of a crossfade is not \
+        claimed exact; squish brings its fractions into [0, 1]",
+      ({ onSquare [] with } : Scene Rat).frameTimes == [0] &&
+        !(({ onSquare [slide "sq" (1, 0)] with loop := some (.crossfade 1) } : Scene Rat).standingAt
+          (3 / 2)).exact &&
+        (({ onSquare [slide "sq" (1, 0)] with loop := some (.crossfade 1) } : Scene Rat).standingAt
+          (1 / 2)).exact &&
+        Rate.thereAndBack.squish (-1 / 4) (1 / 2) == Rate.thereAndBack.squish 0 (1 / 2)),
+    ("review N02 N03 N04 N06: a tracked value and a camera move under a CSS rate, a replacement \
+        and an exit by unwriting are illustrations",
+      ({ trackers := [("x", 0)], play := [set "x" 1 |>.rate .standard] } : Scene Rat).inexact ==
+          [(0, "x", [.spline])] &&
+        (onSquare [pan (1, 0) |>.rate .standard]).inexact == [(0, "", [.spline])] &&
+        ({ stage := [sq, circle at(0, 0) at(1, 0) |>.named "b"], play := [replace "sq" "b"] } :
+          Scene Rat).inexact == [(0, "sq", [.between])] &&
+        ({ stage := [formula "eq" "a"], play := [unwrite "eq"] } : Scene Rat).inexact ==
+          [(0, "eq", [.glyphs])]),
+    ("review N07: when the order of the play is not the order of the starts, the moves of a pose \
+        are in the order of the starts",
+      let ord := onSquare [together [seq [wait 1, turnAbout "sq" (2, 0) (1 / 4)],
+        slide "sq" (1, 0) |>.during 3]]
+      ord.cues.map (·.start) == [1, 0] && ord.poseAt "sq" 3 == [.shift (1, 0), .turn (1 / 4) (2, 0)]),
+    ("review N12 N13 N14: scalings about two centers stay two moves, matrices compose in the order \
+        of time, and the center of an object moves with its pose in that order",
+      (onSquare [scaleAbout "sq" (0, 0) 2, scaleAbout "sq" (1, 0) 3]).poseAt "sq" 2 ==
+          [.scale 2 (0, 0), .scale 3 (1, 0)] &&
+        (onSquare [applyMatrix "sq" 1 0 1 1, applyMatrix "sq" 2 0 0 1]).poseAt "sq" 2 ==
+          [.matrix 2 0 2 1] &&
+        (onSquare [slide "sq" (4, 2), scaleAbout "sq" (0, 0) 2, turn "sq" (1 / 4)]).poseAt "sq" 3 ==
+          [.shift (4, 2), .scale 2 (0, 0), .turn (1 / 4) (8, 4)]),
+    ("review N18: a scaling that names no center, of an object whose coordinates give none, is \
+        reported",
+      problemsOf [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arc"]
+        [scale "arc" 2] == [.noCenter 0 "arc"]),
+    ("review M53: a fade multiplies the opacity of the element itself",
+      let s : Scene Rat :=
+        { stage := [box (-1, -1) (1, 1) |>.opacity (1 / 2) |>.named "sq"],
+          play := [fadeOut "sq" |>.rate .linear] }
+      (styleAt s (1 / 8) "sq").bind (·.opacity) == some (3 / 8)),
+    ("review 16: an object that vanishes is not drawn after, a change of layer is in the style, and \
+        a zoom divides the height of the frame",
+      (styleAt (onSquare [wait 1, vanish "sq"]) (1 / 2) "sq").bind (·.opacity) == none &&
+        (styleAt (onSquare [wait 1, vanish "sq"]) 2 "sq").bind (·.opacity) == some 0 &&
+        (styleAt (onSquare [toLayer "sq" .foreground]) 0 "sq").bind (·.layer) == some .foreground &&
+        (onSquare [zoom 2 |>.rate .linear]).frameAt (1 / 2) == { height := 16 / 3 } &&
+        (onSquare [zoom 2]).frameAt 1 == { height := 4 }),
     ("scene: one scene draws in the light and in the dark theme, and the two differ",
       match (twoThemes.at 2).toSvg { theme := .light }, (twoThemes.at 2).toSvg { theme := .dark }
       with
@@ -689,8 +650,9 @@ def crowd (n : Nat) : Scene Rat :=
 
 /-- Prints the measured cost of `Scene.at` for a scene of 300 objects: the time to prepare the
 scene, the time for a picture at each of 1000 times with the scene prepared once, the time for
-`Scene.at` called at each of 100 times (the scene prepared each time), and, for comparison, the
-time to resolve and to draw one of the pictures. -/
+`Scene.at` called at each of 100 times (the scene prepared each time), for comparison the time to
+resolve and to draw one of the pictures, and the time for the boundaries, the problems and the
+standing at one time. -/
 def printCost : IO Unit := do
   let s := crowd 300
   let t0 ← IO.monoNanosNow
@@ -713,11 +675,20 @@ def printCost : IO Unit := do
   let d := pic.drawing {}
   IO.println s!"one drawing: {d.items.size} items, errors {d.errors}"
   let t5 ← IO.monoNanosNow
+  IO.println s!"boundaries {s.boundaries.length}"
+  let t6 ← IO.monoNanosNow
+  IO.println s!"problems {s.problems.length}"
+  let t7 ← IO.monoNanosNow
+  IO.println s!"standing exact at the middle: {(s.standingAt (s.dur / 2)).exact}"
+  let t8 ← IO.monoNanosNow
   let ms (a b : Nat) : Float := (b - a).toFloat / 1000000
   IO.println s!"prepare: {ms t0 t1} ms"
   IO.println s!"Scene.at, scene prepared once: {ms t1 t2 / 1000} ms for each picture"
   IO.println s!"Scene.at, scene prepared each time: {ms t2 t3 / 100} ms for each picture"
   IO.println s!"Picture.plan of one picture: {ms t3 t4} ms"
   IO.println s!"Picture.drawing of one picture: {ms t4 t5} ms"
+  IO.println s!"Scene.boundaries: {ms t5 t6} ms"
+  IO.println s!"Scene.problems: {ms t6 t7} ms"
+  IO.println s!"Scene.standingAt (one time): {ms t7 t8} ms"
 
 end PILeanTest.SceneChecks

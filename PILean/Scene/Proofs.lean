@@ -515,7 +515,11 @@ mutual
 theorem Clip.reverse_dur [Scalar K] : ∀ c : Clip K, c.reverse.dur = c.dur
   | .act n a d r => by
     simp only [Clip.reverse]
-    split <;> rfl
+    split
+    · split
+      · simp only [Clip.dur, Clip.sumDur]; grind
+      · rfl
+    · rfl
   | .set .. | .wait _ | .pause .. | .motion .. | .custom .. | .invalid .. => rfl
   | .camera v a d r => by
     simp only [Clip.reverse]
@@ -902,20 +906,20 @@ theorem progress_start (a : Rat) {d : Rat} (r : Rate) (hd : 0 < d) : progress a 
   simp [progress, h1, h2, h3]
 
 /-- A cue that has not started changes nothing. -/
-theorem Cue.applyTo_of_lt (n : String) (c₀ : Option (K × K)) {t : Rat} (c : Cue K)
-    (δ : Delta K) (h : t < c.start) : c.applyTo n c₀ t δ = δ := by
+theorem Cue.applyTo_of_lt (n : String) (ctr : Delta K → Option (K × K)) {t : Rat} (c : Cue K)
+    (δ : Delta K) (h : t < c.start) : c.applyTo n ctr t δ = δ := by
   simp [Cue.applyTo, h]
 
 /-- A cue of an act on its own object that has started is the act at its progress. -/
-theorem Cue.applyTo_act (n : String) (c₀ : Option (K × K)) {t st d : Rat} (a : Act K) (r : Rate)
-    (δ : Delta K) (h : st ≤ t) :
-    Cue.applyTo n c₀ t ⟨st, .act n a d r⟩ δ = a.step c₀ (progress st d r t) δ := by
+theorem Cue.applyTo_act (n : String) (ctr : Delta K → Option (K × K)) {t st d : Rat} (a : Act K)
+    (r : Rate) (δ : Delta K) (h : st ≤ t) :
+    Cue.applyTo n ctr t ⟨st, .act n a d r⟩ δ = a.step (ctr δ) (progress st d r t) δ := by
   have : ¬ t < st := Rat.not_lt.2 h
   simp [Cue.applyTo, this]
 
 /-- A cue that has ended has, at every later time, the effect that it has at its end. -/
-theorem Cue.applyTo_of_stop_le (n : String) (c₀ : Option (K × K)) {t : Rat} (c : Cue K)
-    (δ : Delta K) (h : c.stop ≤ t) : c.applyTo n c₀ t δ = c.applyTo n c₀ c.stop δ := by
+theorem Cue.applyTo_of_stop_le (n : String) (ctr : Delta K → Option (K × K)) {t : Rat} (c : Cue K)
+    (δ : Delta K) (h : c.stop ≤ t) : c.applyTo n ctr t δ = c.applyTo n ctr c.stop δ := by
   have hs := c.start_le_stop
   have h1 : ¬ t < c.start := by grind
   have h2 : ¬ c.stop < c.start := by grind
@@ -938,35 +942,35 @@ theorem Cue.applyTo_of_stop_le (n : String) (c₀ : Option (K × K)) {t : Rat} (
   | _ => rfl
 
 /-- Cues that have not started change nothing. -/
-theorem foldl_applyTo_of_lt (n : String) (c₀ : Option (K × K)) {t : Rat} :
+theorem foldl_applyTo_of_lt (n : String) (ctr : Delta K → Option (K × K)) {t : Rat} :
     ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, t < c.start) →
-      cs.foldl (fun δ c => c.applyTo n c₀ t δ) δ = δ
+      cs.foldl (fun δ c => c.applyTo n ctr t δ) δ = δ
   | [], _, _ => rfl
   | c :: cs, δ, h => by
-    rw [List.foldl_cons, Cue.applyTo_of_lt n c₀ c δ (h c (by simp))]
-    exact foldl_applyTo_of_lt n c₀ cs δ fun c' hc' => h c' (by simp [hc'])
+    rw [List.foldl_cons, Cue.applyTo_of_lt n ctr c δ (h c (by simp))]
+    exact foldl_applyTo_of_lt n ctr cs δ fun c' hc' => h c' (by simp [hc'])
 
 /-- Cues that have ended have their final effects. -/
-theorem foldl_applyTo_of_stop_le (n : String) (c₀ : Option (K × K)) {t : Rat} :
+theorem foldl_applyTo_of_stop_le (n : String) (ctr : Delta K → Option (K × K)) {t : Rat} :
     ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, c.stop ≤ t) →
-      cs.foldl (fun δ c => c.applyTo n c₀ t δ) δ =
-        cs.foldl (fun δ c => c.applyTo n c₀ c.stop δ) δ
+      cs.foldl (fun δ c => c.applyTo n ctr t δ) δ =
+        cs.foldl (fun δ c => c.applyTo n ctr c.stop δ) δ
   | [], _, _ => rfl
   | c :: cs, δ, h => by
-    rw [List.foldl_cons, List.foldl_cons, Cue.applyTo_of_stop_le n c₀ c δ (h c (by simp))]
-    exact foldl_applyTo_of_stop_le n c₀ cs _ fun c' hc' => h c' (by simp [hc'])
+    rw [List.foldl_cons, List.foldl_cons, Cue.applyTo_of_stop_le n ctr c δ (h c (by simp))]
+    exact foldl_applyTo_of_stop_le n ctr cs _ fun c' hc' => h c' (by simp [hc'])
 
 /-- The state of an object while the clip `q` runs, when the clips `pre` of its track have ended
 and the clips `post` have not started: `q` at its progress, applied to the final effects of the
 clips before it. The state before `q` does not depend on the time. -/
-theorem Track.at_split (tr : Track K) (pre post : List (Cue K)) (q : Cue K) {t : Rat}
-    (h : tr.cues = pre ++ q :: post) (hpre : ∀ c ∈ pre, c.stop ≤ t)
+theorem Track.at_split (tr : Track K) (v : String → Rat) (pre post : List (Cue K)) (q : Cue K)
+    {t : Rat} (h : tr.cues = pre ++ q :: post) (hpre : ∀ c ∈ pre, c.stop ≤ t)
     (hpost : ∀ c ∈ post, t < c.start) :
-    tr.at t = q.applyTo tr.name tr.center t
-      (pre.foldl (fun δ c => c.applyTo tr.name tr.center c.stop δ) { present := tr.present }) := by
+    tr.at v t = q.applyTo tr.name (tr.ctr v) t
+      (pre.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) c.stop δ) { present := tr.present }) := by
   simp only [Track.at, h, List.foldl_append, List.foldl_cons]
-  rw [foldl_applyTo_of_lt tr.name tr.center post _ hpost,
-    foldl_applyTo_of_stop_le tr.name tr.center pre _ hpre]
+  rw [foldl_applyTo_of_lt tr.name (tr.ctr v) post _ hpost,
+    foldl_applyTo_of_stop_le tr.name (tr.ctr v) pre _ hpre]
 
 /-- The pose after a turn about a given point: the turn by the fraction `p` of its angle, after
 the pose before. -/
@@ -1042,9 +1046,10 @@ theorem Cue.eq_of_map_act? : ∀ {cs : List (Cue K)} {as : List (ActCue K)},
 
 /-- The state of an object whose track is one act on it, from the start of the act on: the act
 at its progress, from the first state. -/
-theorem Track.at_single (tr : Track K) {a d : Rat} {act : Act K} {r : Rate}
+theorem Track.at_single (tr : Track K) (v : String → Rat) {a d : Rat} {act : Act K} {r : Rate}
     (h : tr.cues.map Cue.act? = [some ⟨a, tr.name, act, d, r⟩]) {t : Rat} (ht : a ≤ t) :
-    tr.at t = act.step tr.center (progress a d r t) { present := tr.present } := by
+    tr.at v t = act.step (tr.ctr v { present := tr.present }) (progress a d r t)
+      { present := tr.present } := by
   have ht' : ¬ t < a := by grind
   cases hc : tr.cues with
   | nil => rw [hc] at h; simp at h
@@ -1069,20 +1074,21 @@ theorem lookup_tracks_eq_find (tracks : List (Track K)) (f : Track K → Delta K
 
 /-- A cue that has ended by `a`, or that starts after `b`, has one effect at every time from `a`
 to `b`. -/
-theorem Cue.applyTo_rest (n : String) (c₀ : Option (K × K)) {a b t : Rat} (c : Cue K)
-    (δ : Delta K) (hat : a ≤ t) (htb : t ≤ b) (hc : c.stop ≤ a ∨ b < c.start) :
-    c.applyTo n c₀ t δ = c.applyTo n c₀ a δ := by
+theorem Cue.applyTo_rest (n : String) (ctr : Delta K → Option (K × K)) {a b t : Rat}
+    (c : Cue K) (δ : Delta K) (hat : a ≤ t) (htb : t ≤ b) (hc : c.stop ≤ a ∨ b < c.start) :
+    c.applyTo n ctr t δ = c.applyTo n ctr a δ := by
   rcases hc with hc | hc
-  · rw [Cue.applyTo_of_stop_le n c₀ c δ (Rat.le_trans hc hat), Cue.applyTo_of_stop_le n c₀ c δ hc]
-  · rw [Cue.applyTo_of_lt n c₀ c δ (by grind), Cue.applyTo_of_lt n c₀ c δ (by grind)]
+  · rw [Cue.applyTo_of_stop_le n ctr c δ (Rat.le_trans hc hat),
+      Cue.applyTo_of_stop_le n ctr c δ hc]
+  · rw [Cue.applyTo_of_lt n ctr c δ (by grind), Cue.applyTo_of_lt n ctr c δ (by grind)]
 
 /-- If every cue of a track has ended by `a` or starts after `b`, the object has one state from
 `a` to `b`. -/
-theorem Track.at_rest (tr : Track K) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b)
-    (h : ∀ c ∈ tr.cues, c.stop ≤ a ∨ b < c.start) : tr.at t = tr.at a := by
+theorem Track.at_rest (tr : Track K) (v : String → Rat) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b)
+    (h : ∀ c ∈ tr.cues, c.stop ≤ a ∨ b < c.start) : tr.at v t = tr.at v a := by
   have key : ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
-      cs.foldl (fun δ c => c.applyTo tr.name tr.center t δ) δ =
-        cs.foldl (fun δ c => c.applyTo tr.name tr.center a δ) δ := by
+      cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) t δ) δ =
+        cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) a δ) δ := by
     intro cs
     induction cs with
     | nil => intro _ _; rfl
@@ -1157,7 +1163,7 @@ variable (s : Scene K)
 /-- The state of an object of a scene at a time is the state of the track of its name. -/
 theorem deltaAt_of_track (n : String) (t : Rat) {tr : Track K}
     (h : s.prepare.tracks.find? (fun tr => n == tr.name) = some tr) :
-    s.deltaAt n t = tr.at (s.clampTime t) := by
+    s.deltaAt n t = tr.at (s.prepare.valueFn (s.clampTime t)) (s.clampTime t) := by
   simp only [deltaAt, stateAt, Prepared.stateAt, lookup_tracks_eq_find, h, Option.map_some,
     Option.getD_some]
 
@@ -1165,7 +1171,9 @@ theorem deltaAt_of_track (n : String) (t : Rat) {tr : Track K}
 into the scene. -/
 theorem deltaAt_eq (n : String) (t : Rat) :
     s.deltaAt n t =
-      ((s.prepare.tracks.map fun tr => (tr.name, tr.at (s.clampTime t))).lookup n).getD {} := rfl
+      ((s.prepare.tracks.map fun tr =>
+        (tr.name, tr.at (s.prepare.valueFn (s.clampTime t)) (s.clampTime t))).lookup n).getD
+        {} := rfl
 
 /-- Before its start, a scene shows its first picture. -/
 theorem at_of_le_zero {t : Rat} (h : t ≤ 0) : s.at t = s.at 0 := by
@@ -1208,12 +1216,18 @@ theorem at_rest {a b t : Rat} (ha : 0 ≤ a) (hb : b ≤ s.dur) (hat : a ≤ t) 
     (h : ∀ q ∈ s.cues, q.stop ≤ a ∨ b < q.start) : s.at t = s.at a := by
   have et : s.clampTime t = t := by simp only [clampTime]; grind
   have ea : s.clampTime a = a := by have := s.dur_nonneg; simp only [clampTime]; grind
-  simp only [Scene.at, stateAt, et, ea, Prepared.stateAt]
+  have hv : s.prepare.values.map (fun (x, v, cs) => (x, valueOf v cs t)) =
+      s.prepare.values.map (fun (x, v, cs) => (x, valueOf v cs a)) := by
+    refine List.map_congr_left fun ⟨y, v, cs⟩ hx => ?_
+    simp only
+    rw [valueOf_rest _ hat htb _ fun c hc =>
+      h c (s.mem_cues_of_prepare (.inr (.inl ⟨(y, v, cs), hx, hc⟩)))]
+  have hf : s.prepare.valueFn t = s.prepare.valueFn a := by
+    simp only [Prepared.valueFn, hv]
+  simp only [Scene.at, stateAt, et, ea, Prepared.stateAt, hf, hv]
   congr 2
   · refine List.map_congr_left fun tr htr => ?_
-    rw [tr.at_rest hat htb fun c hc => h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))]
-  · refine List.map_congr_left fun x hx => ?_
-    rw [valueOf_rest _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inl ⟨x, hx, hc⟩)))]
+    rw [tr.at_rest _ hat htb fun c hc => h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))]
   · exact frameOf_rest _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inr hc)))
 
 
@@ -1226,10 +1240,56 @@ theorem poseAt_split (n : String) (t : Rat) {tr : Track K}
     (htr : s.prepare.tracks.find? (fun tr => n == tr.name) = some tr) {pre post : List (Cue K)}
     {q : Cue K} (hs : tr.cues = pre ++ q :: post) (hpre : ∀ c ∈ pre, c.stop ≤ s.clampTime t)
     (hpost : ∀ c ∈ post, s.clampTime t < c.start) :
-    s.poseAt n t = (q.applyTo tr.name tr.center (s.clampTime t)
-      (pre.foldl (fun δ c => c.applyTo tr.name tr.center c.stop δ)
-        { present := tr.present })).pose.reverse := by
-  rw [poseAt, s.deltaAt_of_track n t htr, tr.at_split pre post q hs hpre hpost]
+    s.poseAt n t =
+      let ctr := tr.ctr (s.prepare.valueFn (s.clampTime t))
+      (q.applyTo tr.name ctr (s.clampTime t)
+        (pre.foldl (fun δ c => c.applyTo tr.name ctr c.stop δ)
+          { present := tr.present })).pose.reverse := by
+  rw [poseAt, s.deltaAt_of_track n t htr, tr.at_split _ pre post q hs hpre hpost]
+
+/-- True if the cue is a turn or a scaling about the center of its object: the only cues that
+read the center (`Cue.applyTo`). -/
+def Cue.usesCenter (c : Cue K) : Bool :=
+  match c.clip with
+  | .act _ (.turn _ none) _ _ | .act _ (.scale _ none) _ _ => true
+  | _ => false
+
+/-- The center of an object matters only to a turn or a scaling about it. -/
+theorem Cue.applyTo_center (n : String) (ctr ctr' : Delta K → Option (K × K)) (t : Rat)
+    {c : Cue K} (h : c.usesCenter = false) (δ : Delta K) :
+    c.applyTo n ctr t δ = c.applyTo n ctr' t δ := by
+  obtain ⟨st, clip⟩ := c
+  simp only [Cue.applyTo]
+  split
+  · rfl
+  · cases clip with
+    | act m a d r =>
+      simp only
+      split
+      · cases a with
+        | turn q c =>
+          cases c with
+          | none => simp [Cue.usesCenter] at h
+          | some c => rfl
+        | scale k c =>
+          cases c with
+          | none => simp [Cue.usesCenter] at h
+          | some c => rfl
+        | _ => rfl
+      · rfl
+    | _ => rfl
+
+/-- Cues that do not read the center of their object give one state whatever the center is, each
+cue `c` applied at the time `tm c`. -/
+theorem foldl_applyTo_center (n : String) (ctr ctr' : Delta K → Option (K × K))
+    (tm : Cue K → Rat) : ∀ (cs : List (Cue K)) (δ : Delta K), cs.all (!·.usesCenter) = true →
+      cs.foldl (fun δ c => c.applyTo n ctr (tm c) δ) δ =
+        cs.foldl (fun δ c => c.applyTo n ctr' (tm c) δ) δ
+  | [], _, _ => rfl
+  | c :: cs, δ, h => by
+    simp only [List.all_cons, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+    rw [List.foldl_cons, List.foldl_cons, Cue.applyTo_center n ctr ctr' (tm c) h.1]
+    exact foldl_applyTo_center n ctr ctr' tm cs _ (by simpa using h.2)
 
 /-! ### What a scene claims -/
 
@@ -1245,10 +1305,11 @@ theorem Row.not_floatingAt_stop (r : Row) : r.floatingAt r.stop = false := by
 exact, whatever the picture core finds in the picture. -/
 theorem standingAt_of_floating (t : Rat) (r : Row) (hr : r ∈ s.table)
     (h : r.floatingAt (s.clampTime t) = true) : (s.standingAt t).exact = false := by
-  have hm : r ∈ s.table.filter (·.floatingAt (s.clampTime t)) := List.mem_filter.2 ⟨hr, h⟩
+  have hm : (r.object, r.whys) ∈ s.floatingAt t := by
+    simp only [floatingAt, List.mem_append, List.mem_map, List.mem_filter]
+    exact .inl ⟨r, ⟨hr, h⟩, rfl⟩
   have hne : s.floatingAt t ≠ [] := by
     intro he
-    simp only [floatingAt, List.map_eq_nil_iff] at he
     rw [he] at hm
     simp at hm
   simp only [Standing.exact, standingAt]
@@ -1264,61 +1325,8 @@ section Exact
 
 variable {K : Type} [Scalar K]
 
-/-- True if the segment is of a free path: a move, a line or a curve through points that the
-author gives. -/
-def freeSeg : Seg (Coord K) → Bool
-  | .move (.pt _) | .line (.pt _) | .quad (.pt _) (.pt _) | .cubic (.pt _) (.pt _) (.pt _)
-  | .conic (.pt _) (.pt _) _ | .close => true
-  | _ => false
-
-/-- True if the leaf is a free path: a path of free segments, with no label and no
-decoration. -/
-def freeLeaf : Leaf K → Bool
-  | .path _ (.segs ss _) st [] => ss.all freeSeg && st.decoration.isNone
-  | _ => false
-
-/-- True if the element is a free path. -/
-def freeElem : Elem K → Bool
-  | .leaf l => freeLeaf l
-  | .scope .. => false
-
-/-- True if the act is an exact move or an exact change of style: under it, the marks of a free
-path stay in the field. A turn is not one: the field does not hold the direction of a turn that
-is not a multiple of a quarter. -/
-def exactAct : Act K → Bool
-  | .slide _ | .scale .. | .apply .. | .fade _ | .fadeIn | .fadeOut | .trim .. | .create
-  | .uncreate | .paint _ | .setZ _ | .appear | .vanish => true
-  | _ => false
-
-/-- True if the cue is of an exact act. -/
-def exactCue (c : Cue K) : Bool :=
-  match c.clip with
-  | .act _ a _ _ => exactAct a
-  | .motion .. | .custom .. => false
-  | _ => true
-
-end Exact
-
-/-- True if the scene is of free paths under exact moves: its stage is a list of free paths, it
-has no dependent element, no named style and no small picture, and every cue of an object is a
-slide, a scaling, a linear map, a fade, a trim, a paint, a change of layer, an entrance or an
-exit. For a given scene, `decide` checks it. -/
-def exactMoves {K : Type} [Scalar K] (s : Scene K) : Bool :=
-  s.stage.all freeElem && s.derived.isEmpty && s.styles.isEmpty && s.pics.isEmpty &&
-    s.prepare.extras.isEmpty && s.prepare.parts.isEmpty &&
-    s.prepare.tracks.all fun tr => tr.cues.all exactCue
-
-section Exact
-
-variable {K : Type} [Scalar K]
-
-/-- True if the move is not a turn. -/
-def Move.noTurn : Move K → Bool
-  | .turn .. => false
-  | _ => true
-
-/-- The state of an object of a free path under exact moves: its shape is its own, and no move
-of its pose is a turn. -/
+/-- The state of an object of a free path under exact moves: its shape and its text are its own,
+no change runs, and it is not on a path. Its pose is any list of moves. -/
 structure Delta.Plain (δ : Delta K) : Prop where
   /-- No element replaced the object. -/
   shape : δ.shape = none
@@ -1332,52 +1340,19 @@ structure Delta.Plain (δ : Delta K) : Prop where
   written : δ.written = none
   /-- The object is not on a path. -/
   place : δ.place = none
-  /-- No move is a turn. -/
-  pose : ∀ m ∈ δ.pose, m.noTurn = true
-
-/-- Two moves that are not turns merge into a move that is not a turn. -/
-theorem Move.noTurn_merge {a b x : Move K} (ha : a.noTurn = true) (hb : b.noTurn = true)
-    (h : a.merge? b = some x) : x.noTurn = true := by
-  cases a <;> cases b <;> simp_all [Move.merge?, Move.noTurn]
-  all_goals (first | (subst h; rfl) | (obtain ⟨_, rfl⟩ := h; rfl))
-
-/-- A pose without a turn has none after a move that is not a turn. -/
-theorem pushMove_noTurn {m : Move K} (hm : m.noTurn = true) : ∀ {l : List (Move K)},
-    (∀ x ∈ l, x.noTurn = true) → ∀ x ∈ pushMove m l, x.noTurn = true
-  | [], _, x, hx => by
-    simp only [pushMove] at hx
-    split at hx
-    · simp at hx
-    · simp only [List.mem_singleton] at hx; subst hx; exact hm
-  | a :: rest, h, x, hx => by
-    simp only [pushMove] at hx
-    split at hx
-    · next y hy =>
-      split at hx
-      · exact h x (by simp [hx])
-      · rcases List.mem_cons.1 hx with rfl | hx
-        · exact Move.noTurn_merge (h a (by simp)) hm hy
-        · exact h x (by simp [hx])
-    · split at hx
-      · exact h x hx
-      · rcases List.mem_cons.1 hx with rfl | hx
-        · exact hm
-        · exact h x hx
 
 /-- An exact act keeps the state plain. -/
 theorem Act.step_plain (c₀ : Option (K × K)) {a : Act K} (ha : exactAct a = true) (p : Rat)
     {δ : Delta K} (h : δ.Plain) : (a.step c₀ p δ).Plain := by
   cases a <;> simp only [exactAct, Bool.false_eq_true] at ha <;>
     first
-    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place,
-        pushMove_noTurn rfl h.pose⟩
-    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place, h.pose⟩
+    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place⟩
     | (simp only [Act.step]; split <;>
-        exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place, h.pose⟩)
+        exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place⟩)
 
 /-- A cue of an exact act keeps the state plain. -/
-theorem Cue.applyTo_plain (n : String) (c₀ : Option (K × K)) (t : Rat) {c : Cue K}
-    (hc : exactCue c = true) {δ : Delta K} (h : δ.Plain) : (c.applyTo n c₀ t δ).Plain := by
+theorem Cue.applyTo_plain (n : String) (ctr : Delta K → Option (K × K)) (t : Rat) {c : Cue K}
+    (hc : exactCue c = true) {δ : Delta K} (h : δ.Plain) : (c.applyTo n ctr t δ).Plain := by
   obtain ⟨start, clip⟩ := c
   simp only [Cue.applyTo]
   split
@@ -1387,17 +1362,17 @@ theorem Cue.applyTo_plain (n : String) (c₀ : Option (K × K)) (t : Rat) {c : C
       simp only [exactCue] at hc
       simp only
       split
-      · exact Act.step_plain c₀ hc _ h
+      · exact Act.step_plain _ hc _ h
       · cases a <;> simp only [exactAct, Bool.false_eq_true] at hc <;> exact h
     | motion m e => simp [exactCue] at hc
     | custom m d f => simp [exactCue] at hc
     | _ => exact h
 
 /-- The state of a track of exact acts is plain at every time. -/
-theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (t : Rat) :
-    (tr.at t).Plain := by
+theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (v : String → Rat)
+    (t : Rat) : (tr.at v t).Plain := by
   have key : ∀ (cs : List (Cue K)) (δ : Delta K), cs.all exactCue = true → δ.Plain →
-      (cs.foldl (fun δ c => c.applyTo tr.name tr.center t δ) δ).Plain := by
+      (cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) t δ) δ).Plain := by
     intro cs
     induction cs with
     | nil => exact fun _ _ h => h
@@ -1405,11 +1380,13 @@ theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (t : Rat
       intro δ hc hδ
       simp only [List.all_cons, Bool.and_eq_true] at hc
       exact ih _ hc.2 (Cue.applyTo_plain _ _ _ hc.1 hδ)
-  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl, by simp⟩
+  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- True if the step is a translation, a scaling or a linear map: the field holds it. -/
+/-- True if the field holds the step: a translation, a scaling, a linear map, or a turn whose
+direction the field holds. -/
 def plainStep : Xform.Step K → Bool
   | .shift _ | .scale .. | .matrix .. => true
+  | .rotate q _ => (Scalar.unit? (K := K) q).isSome
   | _ => false
 
 /-- An element that resolution keeps exact: a free path, in scopes that are transformations of
@@ -1417,7 +1394,7 @@ it by steps that the field holds. -/
 inductive Good : Elem K → Prop where
   /-- A free path. -/
   | leaf (l : Leaf K) : freeLeaf l = true → Good (.leaf l)
-  /-- A good element under translations, scalings and linear maps. -/
+  /-- A good element under translations, scalings, linear maps and held turns. -/
   | wrap (x : Xform K) (e : Elem K) : (∀ st ∈ x.steps, plainStep st = true) → Good e →
       Good (.scope { xform := x, wrapper := true } [e])
 
@@ -1449,22 +1426,36 @@ theorem freeElem_fade (o : Rat) {e : Elem K} (h : freeElem e = true) :
         (fun _ => rfl)
   | scope sc body => simp [freeElem] at h
 
-/-- The steps of a move that is not a turn are steps that the field holds. -/
-theorem Move.steps_plain {m : Move K} (hm : m.noTurn = true) : ∀ st ∈ m.steps,
+/-- The steps of a move that the field holds are steps that the field holds. -/
+theorem Move.steps_plain {m : Move K} (hm : m.held = true) : ∀ st ∈ m.steps,
     plainStep st = true := by
-  cases m <;> simp_all [Move.steps, Move.noTurn, plainStep]
+  cases m <;> simp_all [Move.steps, Move.held, plainStep]
 
-/-- The element of a free path in a plain state is good. -/
-theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain) {e : Elem K}
-    (he : freeElem e = true) : Good (δ.apply id e) := by
-  have free_good : ∀ {e : Elem K}, freeElem e = true → Good e := by
-    intro e h
-    cases e with
-    | leaf l => exact .leaf l h
-    | scope sc body => simp [freeElem] at h
+/-- A free path under a pose that the field holds is good. -/
+theorem applyPose_good {pose : List (Move K)} (hp : ∀ m ∈ pose, m.held = true) {e : Elem K}
+    (he : freeElem e = true) : Good (applyPose pose none e) := by
+  simp only [applyPose]
+  split
+  · cases e with
+    | leaf l => exact .leaf l he
+    | scope sc body => simp [freeElem] at he
+  · cases e with
+    | leaf l =>
+      refine .wrap _ _ (fun st hst => ?_) (.leaf l he)
+      simp only [poseXform, List.mem_flatMap, List.mem_reverse] at hst
+      obtain ⟨m, hm, hst⟩ := hst
+      exact Move.steps_plain (hp m hm) st hst
+    | scope sc body => simp [freeElem] at he
+
+/-- The element of a free path in a plain state whose pose the field holds is good. -/
+theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
+    (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true) :
+    Good (δ.apply id e) := by
   simp only [Delta.apply]
   split
-  · exact free_good (freeElem_fade 0 he)
+  · have hs : δ.shaped id e = e := by simp [Delta.shaped, hδ.shape, hδ.text]
+    rw [hs, hδ.place]
+    exact applyPose_good hp (freeElem_fade 0 he)
   · have h1 : δ.reshape id e = e := by
       simp [Delta.reshape, hδ.shape, hδ.text, hδ.textTo, hδ.morph, hδ.written]
     have h2 : freeElem (δ.painted e) = true := by
@@ -1487,20 +1478,9 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain) {e : Elem
       split
       · exact h4
       · exact freeElem_fade _ h4
-    rw [h1]
-    generalize δ.faded (δ.layered (δ.trimmed (δ.painted e))) = e' at h5
-    simp only [applyPose, hδ.place]
-    split
-    · exact free_good h5
-    · cases e' with
-      | leaf l =>
-        refine .wrap _ _ (fun st hst => ?_) (.leaf l h5)
-        simp only [poseXform, List.mem_flatMap, List.mem_reverse] at hst
-        obtain ⟨m, hm, hst⟩ := hst
-        exact Move.steps_plain (hδ.pose m hm) st hst
-      | scope sc body => simp [freeElem] at h5
+    rw [h1, hδ.place]
+    exact applyPose_good hp h5
 
-omit [Scalar K] in
 /-- The elements of a stage of free paths, each changed by a function that gives a good element,
 are good. -/
 theorem applyListAt_good (look : String → Option (Elem K → Elem K))
@@ -1614,8 +1594,14 @@ theorem stepsAff_plain : ∀ (ss : List (Xform.Step K)) (m : Option (Aff K)),
   | st :: ss, m, h => by
     have hs := h st (by simp)
     have ih := fun m' => stepsAff_plain ss m' fun x hx => h x (by simp [hx])
-    cases st <;> simp only [plainStep, Bool.false_eq_true] at hs <;> cases m <;>
-      simp only [stepsAff, Aff.ofStep?] <;> exact ih _
+    cases st with
+    | rotate q o =>
+      simp only [plainStep] at hs
+      obtain ⟨u, hu⟩ := Option.isSome_iff_exists.1 hs
+      cases m <;> simp only [stepsAff, Aff.ofStep?, hu, Option.map_some] <;> exact ih _
+    | _ =>
+      simp only [plainStep, Bool.false_eq_true] at hs <;> cases m <;>
+        simp only [stepsAff, Aff.ofStep?] <;> exact ih _
 
 /-- The context inside a scope that is a transformation by steps that the field holds is as
 clean as the context around it. -/
@@ -1672,10 +1658,115 @@ theorem inexact_nil_of_good (hK : Scalar.floating K = false) (pic : Picture K)
   refine List.filterMap_eq_nil_iff.2 fun mk hmk => ?_
   simp [hm mk hmk]
 
+/-- True if the move is not a turn. -/
+def Move.noTurn : Move K → Bool
+  | .turn .. => false
+  | _ => true
+
+/-- Two moves that are not turns merge into a move that is not a turn. -/
+theorem Move.noTurn_merge {a b x : Move K} (ha : a.noTurn = true) (hb : b.noTurn = true)
+    (h : a.merge? b = some x) : x.noTurn = true := by
+  cases a <;> cases b <;> simp_all [Move.merge?, Move.noTurn]
+  all_goals (first | (subst h; rfl) | (obtain ⟨_, rfl⟩ := h; rfl))
+
+/-- A pose without a turn has none after a move that is not a turn. -/
+theorem pushMove_noTurn {m : Move K} (hm : m.noTurn = true) : ∀ {l : List (Move K)},
+    (∀ x ∈ l, x.noTurn = true) → ∀ x ∈ pushMove m l, x.noTurn = true
+  | [], _, x, hx => by
+    simp only [pushMove] at hx
+    split at hx
+    · simp at hx
+    · simp only [List.mem_singleton] at hx; subst hx; exact hm
+  | a :: rest, h, x, hx => by
+    simp only [pushMove] at hx
+    split at hx
+    · next y hy =>
+      split at hx
+      · exact h x (by simp [hx])
+      · rcases List.mem_cons.1 hx with rfl | hx
+        · exact Move.noTurn_merge (h a (by simp)) hm hy
+        · exact h x (by simp [hx])
+    · split at hx
+      · exact h x hx
+      · rcases List.mem_cons.1 hx with rfl | hx
+        · exact hm
+        · exact h x hx
+
+/-- True if the cue is not a turn. -/
+def Cue.noTurn (c : Cue K) : Bool :=
+  match c.clip with
+  | .act _ (.turn ..) _ _ => false
+  | _ => true
+
+/-- A cue that is not a turn puts no turn into a pose without one. -/
+theorem Cue.applyTo_noTurn (n : String) (ctr : Delta K → Option (K × K)) (t : Rat) {c : Cue K}
+    (hc : c.noTurn = true) {δ : Delta K} (h : ∀ m ∈ δ.pose, m.noTurn = true) :
+    ∀ m ∈ (c.applyTo n ctr t δ).pose, m.noTurn = true := by
+  obtain ⟨st, clip⟩ := c
+  simp only [Cue.applyTo]
+  split
+  · exact h
+  · cases clip with
+    | act m a d r =>
+      simp only
+      split
+      · cases a with
+        | turn => simp [Cue.noTurn] at hc
+        | slide v => exact pushMove_noTurn rfl h
+        | scale k c => exact pushMove_noTurn rfl h
+        | apply a b c d => exact pushMove_noTurn rfl h
+        | paint => simp only [Act.step]; split <;> exact h
+        | morph => simp only [Act.step]; split <;> (try split) <;> exact h
+        | matchTo => simp only [Act.step]; split <;> (try split) <;> exact h
+        | _ => exact h
+      · split <;> (try split) <;> exact h
+    | motion m e => simp only; split <;> exact h
+    | custom m d f => simp only; split <;> exact h
+    | _ => exact h
+
+/-- At every time, the pose of a scene none of whose cues is a turn has no turn, so the field
+holds it. -/
+theorem turnsHeldAt_of_noTurn (s : Scene K) (h : s.cues.all Cue.noTurn = true) (t : Rat) :
+    s.turnsHeldAt t = true := by
+  simp only [turnsHeldAt, stateAt, Prepared.stateAt, List.all_eq_true, List.mem_map]
+  rintro ⟨id, δ⟩ ⟨tr, htr, he⟩
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨-, rfl⟩ := he
+  have key : ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, c.noTurn = true) →
+      (∀ m ∈ δ.pose, m.noTurn = true) →
+      ∀ m ∈ (cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr (s.prepare.valueFn
+        (s.clampTime t))) (s.clampTime t) δ) δ).pose, m.noTurn = true := by
+    intro cs
+    induction cs with
+    | nil => exact fun _ _ h => h
+    | cons c cs ih =>
+      intro δ hc hδ
+      exact ih _ (fun c' hc' => hc c' (by simp [hc'])) (Cue.applyTo_noTurn _ _ _ (hc c (by simp)) hδ)
+  have hn := key tr.cues { present := tr.present }
+    (fun c hc => List.all_eq_true.1 h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))) (by simp)
+  simp only
+  intro m hm
+  have := hn m hm
+  cases m <;> simp_all [Move.held, Move.noTurn]
+
+omit [Scalar K] in
+/-- A value that a lookup finds is in the list, under some key. -/
+theorem lookup_some_mem {β : Type} {l : List (String × β)} {a : String} {b : β}
+    (h : l.lookup a = some b) : ∃ k, (k, b) ∈ l := by
+  induction l with
+  | nil => simp at h
+  | cons x xs ih =>
+    obtain ⟨k, v⟩ := x
+    simp only [List.lookup_cons] at h
+    split at h
+    · exact ⟨k, by simp at h; simp [h]⟩
+    · obtain ⟨k', hk⟩ := ih h
+      exact ⟨k', List.mem_cons_of_mem _ hk⟩
+
 /-- The state of an object of a prepared scene is the state of one of its tracks. -/
-theorem lookup_tracks {tracks : List (Track K)} {t : Rat} {id : String} {δ : Delta K}
-    (h : (tracks.map fun tr => (tr.name, tr.at t)).lookup id = some δ) :
-    ∃ tr ∈ tracks, δ = tr.at t := by
+theorem lookup_tracks {tracks : List (Track K)} {v : String → Rat} {t : Rat} {id : String}
+    {δ : Delta K} (h : (tracks.map fun tr => (tr.name, tr.at v t)).lookup id = some δ) :
+    ∃ tr ∈ tracks, δ = tr.at v t := by
   induction tracks with
   | nil => simp at h
   | cons tr trs ih =>
@@ -1686,15 +1777,17 @@ theorem lookup_tracks {tracks : List (Track K)} {t : Rat} {id : String} {δ : De
       exact ⟨tr', by simp [h1], h2⟩
 
 /-- **Exact moves keep the marks exact.** The picture of a scene of free paths under exact moves
-(`Scene.exactMoves`: slides, scalings, linear maps, fades, trims, paints, entrances and exits of
-paths through given points), over an exact field, has no floating part at any rational time:
-every mark of `s.at t` is at exact positions of the field, under every rate. A turn is not an
-exact move in this sense (`Scene.poseAt` states the turn, and the picture core lists the reason
-`turn` for the mark while the turn is not a multiple of a quarter). -/
+(`Scene.exactMoves`: turns, slides, scalings, linear maps, fades, trims, paints, entrances and
+exits of paths through given points), over an exact field, has no floating part at a rational
+time `t` at which the field holds every turn of every pose (`Scene.turnsHeldAt`): every mark of
+`s.at t` is at exact positions of the field, under every rate. Over the rationals, a turn is held
+when it is a whole number of quarter turns. -/
 theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
-    (hs : s.exactMoves = true) (t : Rat) : (s.at t).inexact = [] := by
+    (hs : s.exactMoves = true) (t : Rat) (ht : s.turnsHeldAt t = true) :
+    (s.at t).inexact = [] := by
   simp only [exactMoves, Bool.and_eq_true, List.isEmpty_iff] at hs
   obtain ⟨⟨⟨⟨⟨⟨hstage, hder⟩, hsty⟩, hpics⟩, hext⟩, hparts⟩, htr⟩ := hs
+  simp only [turnsHeldAt, stateAt, Prepared.stateAt, List.all_eq_true] at ht
   refine inexact_nil_of_good hK _ ?_ ?_ ?_
   · simp [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, basePicture, hsty]
   · simp [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, basePicture,
@@ -1705,8 +1798,10 @@ theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
     refine applyListAt_good _ (fun id f hf e he => ?_) {} s.stage 0 hstage e he
     simp only [Option.map_eq_some_iff] at hf
     obtain ⟨δ, hδ, rfl⟩ := hf
+    obtain ⟨k, hmem⟩ := lookup_some_mem hδ
+    have hp := ht _ hmem
     obtain ⟨tr, htr', rfl⟩ := lookup_tracks hδ
-    exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _) he
+    exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _ _) hp he
 
 end Exact
 

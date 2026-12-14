@@ -244,8 +244,11 @@ def css (x₁ y₁ x₂ y₂ : Rat) : Rate := ofPiece (.spline x₁ y₁ x₂ y�
 def standard : Rate := css (42 / 100) 0 (58 / 100) 1
 
 /-- The rate `r` run between the fractions `a` and `b` of the time, with a rest before and a rest
-after. Manim: `squish_rate_func`. -/
+after. `a` and `b` are brought into `[0, 1]` first; with `a = b` the rate is not well formed.
+Manim: `squish_rate_func`. -/
 def squish (r : Rate) (a b : Rat) : Rate :=
+  let a := clamp01 a
+  let b := clamp01 b
   ⟨(if 0 < a then [{ time := a, value := 0, piece := .linear }] else []) ++
     r.knots.map (fun k => { k with time := a + (b - a) * k.time }) ++
     (if b < 1 then [{ time := 1, value := r.final, piece := .linear }] else [])⟩

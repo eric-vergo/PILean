@@ -839,6 +839,11 @@ def Ctx.defer (ctx : Ctx K) (why : Reason) (c : Coord K) : SLoc K := .deferred w
 by a name that is not an exact position. -/
 def Impl.movedEnd : String := "a transformation (a named end is not an exact position)"
 
+/-- The modifier in the problem `misused` of a map that does not keep the axes, around a corner
+(`Coord.corner`, the corners of `Path.rect` given by names) of a location given by a name. -/
+def Impl.slantedCorner : String :=
+  "a transformation that does not keep the axes (a corner of a location given by a name)"
+
 /-- The modifier in the problem `misused` of a transformation of an element that is a scope placed
 at a location given by a name (an `origin` step with a name). -/
 def Impl.movedOrigin : String :=
@@ -1015,9 +1020,17 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     let ea := run tbl ctx at_ a
     let eb := run tbl ctx at_ b
     let full := Coord.corner ea.full eb.full
+    -- a corner in the coordinates of the picture of a location given by a name, under a map that
+    -- does not keep the axes (or that the field does not hold): the corner is not the corner of
+    -- the transformed element, and a rectangle through it collapses
+    let slanted : Bool := match ctx.aff with
+      | some m => !(Scalar.isZero m.b && Scalar.isZero m.c)
+      | none => ctx.why.isSome
+    let bad : List Problem :=
+      if (a.hasName || b.hasName) && slanted then [.misused at_ slantedCorner] else []
     ⟨ctx.lift2 full ea.loc eb.loc fun p q =>
         .exact ⟨(p.world.1, q.world.2), ⟨p.page.x, q.page.y⟩⟩,
-      full, ea.problems ++ eb.problems⟩
+      full, ea.problems ++ eb.problems ++ bad⟩
   | .polar c r t =>
     let sub := run tbl ctx at_ c
     let full := Coord.polar sub.full r t
@@ -1620,18 +1633,18 @@ def St.cacheMeets (st : St K) (ctx : Ctx K) (cs : List (Coord K)) : St K :=
         if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
       | _, _ => ms) st.meets }
 
-/-- The problems of the `origin` step that places the scope `s` with the id `id` (`lastOrigin`),
-whose coordinate is written in the context `ctx` around the scope: the problems of the coordinate,
-or `misused` when the coordinate takes a location from a name and a wrapper around the scope
-moves it (`Ctx.moved`). The renderer puts the scope at the named location as the name gives it,
+/-- The problems of the `origin` steps of the scope `s` with the id `id` (the last one places the
+scope, `lastOrigin`), whose coordinates are written in the context `ctx` around the scope: the
+problems of each coordinate, or `misused` when a coordinate takes a location from a name and a
+wrapper around the scope moves it (`Ctx.moved`). The renderer puts the scope at the named location as the name gives it,
 so a wrapper cannot move that location; the problem keeps the drawing and the plan the same. -/
 def Scope.originProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Scope K) (id : String) :
     List Problem :=
-  match lastOrigin s.xform.steps none with
-  | none => []
-  | some c =>
-    if c.hasName && !ctx.moved.isFixed then [.misused id movedOrigin]
-    else (c.run tbl ctx id).problems
+  let cs := s.xform.steps.filterMap fun
+    | .origin c => some c
+    | _ => none
+  if cs.any (·.hasName) && !ctx.moved.isFixed then [.misused id movedOrigin]
+  else cs.flatMap fun c => (c.run tbl ctx id).problems
 
 mutual
 

@@ -167,11 +167,12 @@ def segsPts? (ss : List (Seg (Coord K))) : Option (List (K × K)) :=
 
 mutual
 
-/-- Points whose box is the box of the element, when its coordinates give them: a node or a
-named coordinate at a point, a path of straight lines between points, a circle, a scope without
-a transformation of such elements. -/
+/-- Points whose box is the box of the element, when its coordinates give them: a node placed
+by its center or a named coordinate at a point, a path of straight lines between points, a
+circle, a scope without a transformation of such elements. A node placed by another anchor has
+none: its center depends on the measure of its text. -/
 def boxPts? : Elem K → Option (List (K × K))
-  | .leaf (.node _ pos ..) => (coordPt? pos).map ([·])
+  | .leaf (.node _ pos _ a ..) => if a == .center then (coordPt? pos).map ([·]) else none
   | .leaf (.coord _ c) => (coordPt? c).map ([·])
   | .leaf (.path _ (.segs ss _) ..) => segsPts? ss
   | .leaf _ => none
@@ -264,7 +265,7 @@ def Act.step (c₀ : Option (K × K)) (a : Act K) (p : Rat) (δ : Delta K) : Del
   | .apply a b c d =>
     δ.move (.matrix (ofRat (1 - p) + ofRat p * a) (ofRat p * b) (ofRat p * c)
       (ofRat (1 - p) + ofRat p * d))
-  | .along path lo hi _ => { δ with place := some (path, lo + (hi - lo) * p) }
+  | .along path lo hi => { δ with place := some (path, lo + (hi - lo) * p) }
   | .fade to => { δ with opacity := δ.opacity + (to - δ.opacity) * p }
   | .fadeIn => { δ with present := true, opacity := p }
   | .fadeOut => { δ with opacity := δ.opacity * (1 - p) }
@@ -342,16 +343,16 @@ def Cue.act? (c : Cue K) : Option (ActCue K) :=
 /-- The cue of an act on an object. -/
 def ActCue.cue (a : ActCue K) : Cue K := ⟨a.start, .act a.target a.act a.dur a.rate⟩
 
-/-- The state of the object `n` after the cue at the time `t`, from the state `δ`; `c₀` is the
-center of the object on the stage. A cue that has not started, and a cue of another object,
-changes nothing. -/
-def Cue.applyTo [Scalar K] (n : String) (c₀ : Option (K × K)) (t : Rat) (c : Cue K)
+/-- The state of the object `n` after the cue at the time `t`, from the state `δ`; `ctr δ` is
+the center of the object's shape in the state `δ`, before its pose. A cue that has not started,
+and a cue of another object, changes nothing. -/
+def Cue.applyTo [Scalar K] (n : String) (ctr : Delta K → Option (K × K)) (t : Rat) (c : Cue K)
     (δ : Delta K) : Delta K :=
   if t < c.start then δ
   else match c.clip with
     | .act m a d r =>
       let p := progress c.start d r t
-      if m == n then a.step c₀ p δ
+      if m == n then a.step (ctr δ) p δ
       else match a with
         | .replace b => if b == n then { δ with present := true, opacity := p } else δ
         | _ => δ
@@ -376,8 +377,11 @@ def sortCues (cs : List (Cue K)) : List (Cue K) := cs.foldl (fun acc c => insert
 structure Track (K : Type) where
   /-- The id of the object. -/
   name : String
-  /-- The center of the object on the stage, when its coordinates give it (`centerOf?`). -/
+  /-- The center of the element of the stage of the object (`centerOf?`), computed once. -/
   center : Option (K × K) := none
+  /-- For a dependent element, the center of the element at the tracked values; `none` for an
+  element of the stage and for the object of a motion or a custom clip. -/
+  centerAt : Option ((String → Rat) → Option (K × K)) := none
   /-- True if the object is on the stage at the start. -/
   present : Bool := true
   /-- The cues that change the object, in the order of their starts. -/
@@ -475,11 +479,15 @@ def insertTime (x : Rat) : List Rat → List Rat
   | [] => [x]
   | y :: ys => if x < y then x :: y :: ys else if x = y then y :: ys else y :: insertTime x ys
 
+/-- The times `xs` brought into `[0, d]` and put into the list `[0, d]`, in increasing order,
+each once. -/
+def boundariesOf (d : Rat) (xs : List Rat) : List Rat :=
+  xs.foldl (fun acc x => insertTime (max 0 (min x d)) acc) (insertTime d [0])
+
 /-- The boundaries of the scene: 0, its duration, and the start and the end of every cue, in
-increasing order, each once. Between two neighbors no clip starts and none ends. -/
-def boundaries : List Rat :=
-  (s.cues.flatMap fun q => [q.start, q.stop]).foldl
-    (fun acc x => insertTime (s.clampTime x) acc) (insertTime s.dur [0])
+increasing order, each once. Between two neighbors no clip starts and none ends. The duration
+is computed once. -/
+def boundaries : List Rat := boundariesOf s.dur (s.cues.flatMap fun q => [q.start, q.stop])
 
 /-- The spans between the neighbors of an increasing list of times. -/
 def spansOf : List Rat → List (Rat × Rat)
@@ -490,10 +498,11 @@ def spansOf : List Rat → List (Rat × Rat)
 def segments : List (Rat × Rat) := spansOf s.boundaries
 
 /-- The times of the frames of a baked output at `fps` frames per second: `i / fps` for each
-frame `i` that starts before the end of the cycle. -/
+frame `i` that starts before the end of the cycle, and at least the frame at 0 (a scene of no
+duration has one frame). -/
 def frameTimes (fps : Nat := s.fps) : List Rat :=
   let f := max fps 1
-  (List.range (s.cycle * f).ceil.toNat).map fun i : Nat => (i : Rat) / (f : Rat)
+  (List.range (max 1 (s.cycle * f).ceil.toNat)).map fun i : Nat => (i : Rat) / (f : Rat)
 
 end Times
 
@@ -528,6 +537,7 @@ object of a motion or of a custom clip are not on the stage at the start. -/
 def prepare : Prepared K :=
   let sorted := sortCues s.cues
   let targets := s.targets
+  let onStage := targetsList {} 0 s.stage
   let names := dedupNames (sorted.flatMap Cue.names) []
   let track (n : String) : Track K :=
     let cues := sorted.filter fun c => c.names.contains n
@@ -535,7 +545,13 @@ def prepare : Prepared K :=
       | some (.act m a _ _) => m == n && !a.enters
       | some (.motion ..) | some (.custom ..) => false
       | _ => true
-    { name := n, center := (targets.lookup n).bind centerOf?, present, cues }
+    let (center, centerAt) : Option (K × K) × Option ((String → Rat) → Option (K × K)) :=
+      match onStage.lookup n with
+      | some e => (centerOf? e, none)
+      | none =>
+        (none, some fun v =>
+          ((targetsList {} 0 (s.stage ++ s.derived.map (· v))).lookup n).bind centerOf?)
+    { name := n, center, centerAt, present, cues }
   { dur := s.dur
     tracks := names.map track
     values := s.trackers.map fun (x, v) =>
@@ -575,9 +591,19 @@ section Apply
 
 variable {K : Type} [Scalar K]
 
-/-- The state of the object of the track at the time `t`. -/
-def Track.at (tr : Track K) (t : Rat) : Delta K :=
-  tr.cues.foldl (fun δ c => c.applyTo tr.name tr.center t δ) { present := tr.present }
+/-- The center of the object of the track in the state `δ`, at the tracked values `v`, before its
+pose: the center of the element that replaced it, or of its own element at those values
+(`centerOf?`). -/
+def Track.ctr (tr : Track K) (v : String → Rat) (δ : Delta K) : Option (K × K) :=
+  match δ.shape, tr.centerAt with
+  | some e, _ => centerOf? e
+  | none, some f => f v
+  | none, none => tr.center
+
+/-- The state of the object of the track at the time `t`, at the tracked values `v` of that
+time. -/
+def Track.at (tr : Track K) (v : String → Rat) (t : Rat) : Delta K :=
+  tr.cues.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) t δ) { present := tr.present }
 
 /-- The value at the time `t` of a tracked value that starts at `v` and that the cues `cs`
 change, in order: each goes from the present value to its target. -/
@@ -686,11 +712,22 @@ def Delta.layered (δ : Delta K) (e : Elem K) : Elem K :=
 def Delta.faded (δ : Delta K) (e : Elem K) : Elem K :=
   if δ.opacity == 1 then e else fadeElem δ.opacity e
 
+/-- The element with the shape that replaced the object `id` and the text that it has, with no
+change that runs: what the names of an object that is not drawn give. -/
+def Delta.shaped (id : String) (δ : Delta K) (e : Elem K) : Elem K :=
+  let e := match δ.shape with
+    | some sh => sh.named (lastSegment id)
+    | none => e
+  match δ.text with
+  | some tex => withText tex e
+  | none => e
+
 /-- The element `e` of the object with the id `id`, as the acts have left it: its shape, its
-paints, its drawn part, its layer and its opacity, then its pose. An object of which nothing is
-drawn is its own element at opacity 0, so that the names it gives stay. -/
+paints, its drawn part, its layer and its opacity, then its pose and its place. An object of
+which nothing is drawn keeps its shape, its pose and its place at opacity 0: the names that it
+gives stay where they are, so an element drawn from them does not jump when the object exits. -/
 def Delta.apply (id : String) (δ : Delta K) (e : Elem K) : Elem K :=
-  if !δ.visible then fadeElem 0 e
+  if !δ.visible then applyPose δ.pose δ.place (fadeElem 0 (δ.shaped id e))
   else applyPose δ.pose δ.place (δ.faded (δ.layered (δ.trimmed (δ.painted (δ.reshape id e)))))
 
 mutual
@@ -723,10 +760,17 @@ def Elem.applyListAt (look : String → Option (Elem K → Elem K)) (w : Where) 
 
 end
 
+/-- The tracked values of the prepared scene at the time `t`, as a function (0 for a name that is
+not tracked). -/
+def Prepared.valueFn (p : Prepared K) (t : Rat) : String → Rat :=
+  let values := p.values.map fun (x, v, cs) => (x, valueOf v cs t)
+  fun x => (values.lookup x).getD 0
+
 /-- The state of the prepared scene at the time `t` of the scene, for a camera whose frame
 starts as `frame`. -/
 def Prepared.stateAt (p : Prepared K) (frame : Frame) (t : Rat) : State K :=
-  { objs := p.tracks.map fun tr => (tr.name, tr.at t)
+  let v := p.valueFn t
+  { objs := p.tracks.map fun tr => (tr.name, tr.at v t)
     values := p.values.map fun (x, v, cs) => (x, valueOf v cs t)
     frame := frameOf frame p.camera t
     extras := p.extras
@@ -773,7 +817,8 @@ def «at» (t : Rat) : Picture K := s.pictureOf (s.stateAt t)
 calls. It is `ts.map s.at`. -/
 def atAll (ts : List Rat) : List (Picture K) :=
   let p := s.prepare
-  ts.map fun t => s.pictureOf (p.stateAt s.frame (s.clampTime t))
+  let d := s.dur
+  ts.map fun t => s.pictureOf (p.stateAt s.frame (max 0 (min t d)))
 
 /-- The tracked value `x` at the time `t` (0 for a name that is not tracked). -/
 def valueAt (x : String) (t : Rat) : Rat := ((s.stateAt t).values.lookup x).getD 0
@@ -828,6 +873,11 @@ inductive Problem where
   | noCenter (at_ : Rat) (n : String)
   /-- An act at the time `at_` on the part `n` of the text of a node that is not a paint. -/
   | partAct (at_ : Rat) (n : String)
+  /-- A value of a clip at the time `at_` is outside its range: `what` says which. -/
+  | badValue (at_ : Rat) (what : String)
+  /-- A clip at the time `at_`, or the scene, asks for something that the scene core does not
+  draw: `what` says what. -/
+  | notBuilt (at_ : Rat) (what : String)
   /-- The scene loops with a cut and does not end as it starts. -/
   | notClosed
   deriving DecidableEq, Repr
@@ -845,6 +895,33 @@ def objects (s : Scene K) : List String :=
       | .motion n _ | .custom n _ _ => some n
       | _ => none
 
+/-- The properties of objects that a cue changes: the property of its act (and, for a
+replacement, the opacity of the object that enters), and the shape of the object of a key-frame
+motion or of a custom clip. -/
+def Cue.touches (c : Cue K) : List (String × Channel) :=
+  match c.clip with
+  | .act n a _ _ =>
+    (n, a.channel) :: match a with
+      | .replace b => [(b, .opacity)]
+      | _ => []
+  | .motion n _ | .custom n _ _ => [(n, .shape)]
+  | _ => []
+
+/-- True if the change of `n` and the change of `n'` on the channel `ch` reach one element: the
+same object, or, for a channel that a scope passes to its elements (paint, trim, layer, shape),
+a scope and an element inside it. -/
+def related (ch : Channel) (n n' : String) : Bool :=
+  n == n' ||
+    ((ch == .paint || ch == .trim || ch == .layer || ch == .shape) &&
+      (n'.startsWith (n ++ ".") || n.startsWith (n' ++ ".")))
+
+/-- True if the clip from `a` to `b` and the clip from `a'` to `b'` run at one time: their times
+share more than a point, or one takes no time and is at the time of the other, inside it or at
+the same instant. Clips that only touch (one ends where the other starts) do not. -/
+def runTogether (a b a' b' : Rat) : Bool :=
+  (a < b' && a' < b) || (a == b && a' == b' && a == a') || (a == b && a' < a && a < b') ||
+    (a' == b' && a < a' && a' < b)
+
 /-- The problems of the scene. A part of the text of a node is named under its node; the name of
 the part is not checked here (the text package gives the parts). -/
 def problems (s : Scene K) : List Problem :=
@@ -853,10 +930,21 @@ def problems (s : Scene K) : List Problem :=
   let known (n : String) : Bool := objs.contains n
   let isPart (n : String) : Bool := !known n && ((splitPart n).map fun p => known p.1).getD false
   let cs := s.cues
+  let unit01 (x : Rat) : Bool := 0 ≤ x && x ≤ 1
   let durRate (c : Cue K) (d : Rat) (r : Rate) : List Problem :=
     (if d < 0 then [.negative c.start] else []) ++
       (if r.wellFormed then [] else [.badRate c.start])
-  let perCue := cs.flatMap fun c =>
+  let valuesAt (t : Rat) (x : String) : Rat :=
+    ((prep.values.map fun (y, v, qs) => (y, valueOf v qs t)).lookup x).getD 0
+  let turnsWith (i : Nat) (n : String) (c : Cue K) : Bool :=
+    cs.zipIdx.any fun (c', j) => j != i && match c'.clip with
+      | .act m (.turn ..) _ _ => m == n && runTogether c.start c.stop c'.start c'.stop
+      | _ => false
+  let scene : List Problem :=
+    (if 0 < s.frame.height && 0 < s.frame.aspect then []
+      else [.badValue 0 "the height or the aspect of the frame of the camera"]) ++
+    (if s.insets.isEmpty then [] else [.notBuilt 0 "an inset"])
+  let perCue := cs.zipIdx.flatMap fun (c, i) =>
     match c.clip with
     | .act n a d r =>
       (if known n then []
@@ -867,34 +955,49 @@ def problems (s : Scene K) : List Problem :=
         else [.unknownObject c.start n]) ++
       (match a with
         | .replace b => if known b then [] else [.unknownObject c.start b]
-        | .along p .. => if known p then [] else [.unknownObject c.start p]
+        | .along p lo hi =>
+          (if known p then [] else [.unknownObject c.start p]) ++
+            (if unit01 lo && unit01 hi then [] else [.badValue c.start "a fraction of a path"])
         | .turn _ none | .scale _ none =>
           let tr := (prep.tracks.find? (·.name == n)).getD { name := n }
-          if (tr.center.bind (poseImage? (tr.at c.start).pose)).isSome then []
-          else [.noCenter c.start n]
+          let δ := tr.at (valuesAt c.start) c.start
+          if ((tr.ctr (valuesAt c.start) δ).bind (poseImage? δ.pose)).isSome && !turnsWith i n c
+          then [] else [.noCenter c.start n]
+        | .fade to => if unit01 to then [] else [.badValue c.start "an opacity"]
+        | .trim lo hi =>
+          if 0 ≤ lo && lo ≤ hi && hi ≤ 1 then [] else [.badValue c.start "a drawn part"]
         | _ => []) ++ durRate c d r
     | .set x _ d r =>
       (if (s.trackers.lookup x).isSome then [] else [.unknownTracker c.start x]) ++ durRate c d r
     | .camera v a d r =>
-      (if v == "" || s.insets.any (·.name == v) then [] else [.unknownObject c.start v]) ++
+      (if v == "" then [] else
+        (if s.insets.any (·.name == v) then [] else [.unknownObject c.start v]) ++
+          [.notBuilt c.start "a camera move of an inset"]) ++
       (match a with
-        | .follow n => if known n then [] else [.unknownObject c.start n]
-        | _ => []) ++ durRate c d r
+        | .follow n =>
+          (if known n then [] else [.unknownObject c.start n]) ++
+            [.notBuilt c.start "a camera that follows an object"]
+        | .to _ h => if 0 < h then [] else [.badValue c.start "a height of the camera"]
+        | .zoom k => if 0 < k then [] else [.badValue c.start "a zoom"]
+        | .pan _ => []) ++ durRate c d r
     | .custom _ d _ => if d < 0 then [.negative c.start] else []
-    | .motion _ m => if m.dur < 0 then [.negative c.start] else []
+    | .motion _ m =>
+      (if m.dur < 0 then [.negative c.start] else []) ++
+        (if m.keys.all fun k => 0 ≤ k && k ≤ m.dur then []
+          else [.badValue c.start "a key time of a motion"])
     | .invalid why _ => [.invalid c.start why]
     | _ => []
-  let acts : List (String × Channel × Rat × Rat) := cs.filterMap fun c =>
-    match c.clip with
-    | .act n a _ _ => if a.channel == .pose then none else some (n, a.channel, c.start, c.stop)
-    | _ => none
+  let acts : List (String × Channel × Rat × Rat) := cs.flatMap fun c =>
+    (c.touches.filter (·.2 != .pose)).map fun (n, ch) => (n, ch, c.start, c.stop)
   let overlaps := acts.zipIdx.flatMap fun ((n, ch, a, b), i) =>
     (acts.drop (i + 1)).filterMap fun (n', ch', a', b') =>
-      if n == n' && ch == ch' && a < b' && a' < b then some (.overlap n ch (max a a')) else none
+      if ch == ch' && related ch n n' && runTogether a b a' b' then
+        some (.overlap n ch (max a a'))
+      else none
   let names := s.pauses.map (·.1)
   let dups := (names.zipIdx.filter fun (n, i) => (names.take i).contains n).map
     fun (n, _) => Problem.duplicatePause n
-  perCue ++ overlaps ++ dups
+  scene ++ perCue ++ overlaps ++ dups
 
 /-- The problems of the scene, and the problem of a loop with a cut that does not close. -/
 def check [DecidableEq K] (s : Scene K) : List Problem :=
@@ -930,22 +1033,68 @@ exact. -/
 def Row.floatingAt (r : Row) (t : Rat) : Bool :=
   !r.whys.isEmpty && r.start < t && t < r.stop && !r.keys.contains t
 
-/-- The row of a cue, when its clip does something. -/
-def Cue.row? (c : Cue K) : Option Row :=
+/-- True if the outline of the element is one path of straight segments between points whose
+lengths the field holds: the point at every rational fraction of its length is then exact. -/
+def Elem.lengthsHeld : Elem K → Bool
+  | .leaf (.path _ p _ _) =>
+    match p.traverse coordPt? with
+    | some q =>
+      match q.lengths? with
+      | some ls => ls.all (·.arcs.isEmpty)
+      | none => false
+    | none => false
+  | _ => false
+
+/-- True if the act changes the shape or the lengths of its object: a morph, a replacement, a
+change into another element, a change of text, a linear map. -/
+def Act.changesLengths {K : Type} : Act K → Bool
+  | .morph _ | .replace _ | .become _ | .matchTo .. | .apply .. => true
+  | _ => false
+
+/-- True if the lengths of the object `n` of the stage are field values up to the time `upTo`: its
+element is one path of straight segments whose lengths the field holds (`Elem.lengthsHeld`), and
+no clip that starts before `upTo` changes the shape or the lengths of it or of a scope around
+it. -/
+def lengthsHeld (s : Scene K) (n : String) (upTo : Rat) : Bool :=
+  let reaches (m : String) : Bool := m == n || n.startsWith (m ++ ".")
+  match (targetsList {} 0 s.stage).lookup n with
+  | some e =>
+    Elem.lengthsHeld e && !s.cues.any fun c =>
+      c.start < upTo && match c.clip with
+      | .act m a _ _ =>
+        (reaches m && a.changesLengths) || match a with
+          | .replace b => reaches b
+          | _ => false
+      | .motion m _ | .custom m _ _ => reaches m
+      | _ => false
+  | none => false
+
+/-- The row of a cue, when its clip does something; `held n u` is true when the lengths of the
+outline of the object `n` are field values up to the time `u` (`Scene.lengthsHeld`). A part of an outline and a place
+on a path are by length: they have the reason `length` unless the lengths are held. A custom clip
+and a key-frame motion are functions of time: exact, except for the reasons that the motion gives
+for its drawing between its key frames, and then exact at its key frames. -/
+def Cue.row? (held : String → Rat → Bool) (c : Cue K) : Option Row :=
   let spline (r : Rate) : List Why := if r.exact then [] else [.spline]
   match c.clip with
-  | .act n a _ r => some ⟨c.start, c.stop, n, a.kind, spline r ++ a.whys, []⟩
+  | .act n a _ r =>
+    let len : List Why := match a with
+      | .create | .uncreate | .trim .. => if held n c.stop then [] else [.length]
+      | .along p .. => if held p c.stop then [] else [.length]
+      | _ => []
+    some ⟨c.start, c.stop, n, a.kind, spline r ++ a.whys ++ len, []⟩
   | .set x _ _ r => some ⟨c.start, c.stop, x, "tracked value", spline r, []⟩
   | .camera v (.follow _) _ _ => some ⟨c.start, c.stop, v, "camera follows", [.follow], []⟩
   | .camera v _ _ r => some ⟨c.start, c.stop, v, "camera", spline r, []⟩
-  | .custom n _ _ => some ⟨c.start, c.stop, n, "function of time", [.sampled], []⟩
+  | .custom n _ _ => some ⟨c.start, c.stop, n, "function of time", [], []⟩
   | .motion n m =>
-    some ⟨c.start, c.stop, n, "key-frame motion", [.keyFrames], m.keys.map (c.start + ·)⟩
+    some ⟨c.start, c.stop, n, "key-frame motion", m.between,
+      if m.between.isEmpty then [] else m.keys.map (c.start + ·)⟩
   | _ => none
 
 /-- The table of the clips of the scene, in the order of the play: each leaf clip with its times
 and with what it is, exact or an illustration with its reasons. -/
-def table (s : Scene K) : List Row := s.cues.filterMap Cue.row?
+def table (s : Scene K) : List Row := s.cues.filterMap (Cue.row? s.lengthsHeld)
 
 /-- The illustrations of the scene: for each clip that is one, its start, its object and the
 reasons. -/
@@ -965,14 +1114,77 @@ structure Standing where
 no clip is an illustration then. -/
 def Standing.exact (st : Standing) : Bool := st.picture.isEmpty && st.clips.isEmpty
 
-/-- The clips of the scene that are illustrations at the time `t`. -/
+/-- The clips of the scene that are illustrations at the time `t`, and the seam of a loop with a
+crossfade when `t` is inside it: there the writers blend the last and the first picture, while
+`Scene.at t` is the last picture. -/
 def floatingAt (s : Scene K) (t : Rat) : List (String × List Why) :=
-  (s.table.filter (·.floatingAt (s.clampTime t))).map fun r => (r.object, r.whys)
+  let d := s.dur
+  let t' := max 0 (min t d)
+  let seam : List (String × List Why) := match s.loop with
+    | some (.crossfade c) => if d < t && t < d + c then [("seam", [.seam])] else []
+    | _ => []
+  (s.table.filter (·.floatingAt t')).map (fun r => (r.object, r.whys)) ++ seam
 
 /-- The standing of the picture of the scene at the time `t`. A scene claims that its picture at
 `t` is exact only when this is exact. -/
 def standingAt (s : Scene K) (t : Rat) : Standing :=
   { picture := (s.at t).inexact, clips := s.floatingAt t }
+
+/-! ### Scenes of free paths under exact moves -/
+
+/-- True if the segment is of a free path: a move, a line or a curve through points that the
+author gives. -/
+def freeSeg : Seg (Coord K) → Bool
+  | .move (.pt _) | .line (.pt _) | .quad (.pt _) (.pt _) | .cubic (.pt _) (.pt _) (.pt _)
+  | .conic (.pt _) (.pt _) _ | .close => true
+  | _ => false
+
+/-- True if the leaf is a free path: a path of free segments, with no label and no
+decoration. -/
+def freeLeaf : Leaf K → Bool
+  | .path _ (.segs ss _) st [] => ss.all freeSeg && st.decoration.isNone
+  | _ => false
+
+/-- True if the element is a free path. -/
+def freeElem : Elem K → Bool
+  | .leaf l => freeLeaf l
+  | .scope .. => false
+
+/-- True if the act is a move or a change of style whose parameters are in the field: under it,
+the marks of a free path stay in the field when every turn of the pose is held by the field
+(`Scene.turnsHeldAt`). -/
+def exactAct : Act K → Bool
+  | .turn .. | .slide _ | .scale .. | .apply .. | .fade _ | .fadeIn | .fadeOut | .trim ..
+  | .create | .uncreate | .paint _ | .setZ _ | .appear | .vanish => true
+  | _ => false
+
+/-- True if the cue is of an exact act. -/
+def exactCue (c : Cue K) : Bool :=
+  match c.clip with
+  | .act _ a _ _ => exactAct a
+  | .motion .. | .custom .. => false
+  | _ => true
+
+/-- True if the scene is of free paths under exact moves: its stage is a list of free paths, it
+has no dependent element, no named style and no small picture, and every cue of an object is a
+turn, a slide, a scaling, a linear map, a fade, a trim, a paint, a change of layer, an entrance
+or an exit. For a given scene, `decide` checks it. -/
+def exactMoves (s : Scene K) : Bool :=
+  s.stage.all freeElem && s.derived.isEmpty && s.styles.isEmpty && s.pics.isEmpty &&
+    s.prepare.extras.isEmpty && s.prepare.parts.isEmpty &&
+    s.prepare.tracks.all fun tr => tr.cues.all exactCue
+
+/-- True if the field holds the move: a turn whose direction it holds (`Scalar.unit?`), and every
+translation, scaling and linear map. -/
+def Move.held : Move K → Bool
+  | .turn q _ => (Scalar.unit? (K := K) q).isSome
+  | _ => true
+
+/-- True if, at the time `t`, the field holds every move of the pose of every object of the scene:
+then the picture core places its marks at exact positions. Over the rationals, a turn is held at
+the times when it is a whole number of quarter turns. -/
+def turnsHeldAt (s : Scene K) (t : Rat) : Bool :=
+  (s.stateAt t).objs.all fun (_, δ) => δ.pose.all Move.held
 
 end Checks
 

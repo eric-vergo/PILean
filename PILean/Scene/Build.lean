@@ -92,15 +92,17 @@ def slide (n : String) (v : K × K) : Clip K := .act n (.slide v) clipDur .smoot
 /-- The object turns by `by_` of a full turn about its center. Manim: `Rotate`. -/
 def turn (n : String) (by_ : Turn) : Clip K := .act n (.turn by_ none) clipDur .smooth
 
-/-- The object turns by `by_` of a full turn about the world point `c`. Manim: `Rotate` with
-`about_point`. -/
+/-- The object turns by `by_` of a full turn about the point `c` of its coordinates: a world
+point, or, while the object is on a path, a point relative to its place there. Manim: `Rotate`
+with `about_point`. -/
 def turnAbout (n : String) (c : K × K) (by_ : Turn) : Clip K :=
   .act n (.turn by_ (some c)) clipDur .smooth
 
 /-- The object is scaled by `k` about its center. Manim: `.animate.scale`, `ScaleInPlace`. -/
 def scale (n : String) (k : Rat) : Clip K := .act n (.scale k none) clipDur .smooth
 
-/-- The object is scaled by `k` about the world point `c`. Manim: `.animate.scale` with
+/-- The object is scaled by `k` about the point `c` of its coordinates: a world point, or, while
+the object is on a path, a point relative to its place there. Manim: `.animate.scale` with
 `about_point`. -/
 def scaleAbout (n : String) (c : K × K) (k : Rat) : Clip K :=
   .act n (.scale k (some c)) clipDur .smooth
@@ -171,11 +173,13 @@ def pan (v : Rat × Rat) : Clip K := .camera "" (.pan v) clipDur .smooth
 /-- The camera zooms by `k`. Manim: `camera.frame.animate.scale (1 / k)`. -/
 def zoom (k : Rat) : Clip K := .camera "" (.zoom k) clipDur .smooth
 
-/-- For the time of the clip, the camera's center is the center of the object `n`. Manim: an
-updater on `camera.frame`. -/
+/-- For the time of the clip, the camera's center is the center of the object `n`. The scene core
+does not draw it yet: a scene with this clip has the problem `notBuilt` and is not written.
+Manim: an updater on `camera.frame`. -/
 def follow (n : String) : Clip K := .camera "" (.follow n) clipDur .linear
 
-/-- The clip for the camera of the inset `view`. -/
+/-- The clip for the camera of the inset `view`. The scene core does not draw insets yet: a scene
+with this clip has the problem `notBuilt` and is not written. -/
 def Clip.inView (c : Clip K) (view : String) : Clip K :=
   c.mapLeaves fun
     | .camera _ a d r => .camera view a d r
@@ -208,7 +212,9 @@ def custom (n : String) (d : Rat) (f : Rat → Elem K) : Clip K := .custom n d f
 def indicate (n : String) (k : Rat := 6 / 5) : Clip K :=
   (Clip.par [scale n k, paint n .highlight]).rate .thereAndBack
 
-/-- The object turns a little to each side and returns. Manim: `Wiggle`. -/
+/-- The object turns a little to each side and returns. Manim: `Wiggle`. Over the rationals, the
+turn by `1 / 100` of a turn is not held between the ends, so the pictures there have the floating
+reason `turn`. -/
 def wiggle (n : String) (by_ : Turn := 1 / 100) : Clip K := (turn n by_).rate .wiggle
 
 /-- The object grows by `k` and returns, with no change of color. -/
@@ -231,9 +237,8 @@ def shrinkTo (n : String) (c : K × K) (to : Rat := 1 / 100) : Clip K :=
 
 /-! ### Shapes -/
 
-/-- The rectangle with the opposite corners `lo` and `hi`, as a polygon through its four corners.
-Under a turn it stays a rectangle. (The corners of `Picture.rect` are taken in the coordinates of
-the picture, so that shape does not turn.) -/
+/-- The rectangle with the opposite corners `lo` and `hi`, as a polygon through its four corners:
+under a turn it stays a rectangle, as `Picture.rect` with two points as corners does. -/
 def box (lo hi : K × K) : Elem K :=
   polygon [.pt lo, .pt (hi.1, lo.2), .pt hi, .pt (lo.1, hi.2)]
 

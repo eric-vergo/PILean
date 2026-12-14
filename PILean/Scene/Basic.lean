@@ -33,9 +33,6 @@ holds the types; nothing here computes.
 
 namespace PILean
 
-/-- The highlight of a theme: its second accent. A paint goes to it in an emphasis. -/
-def Picture.Role.highlight : Picture.Role := .accent 1
-
 namespace Scene
 
 open Picture
@@ -58,9 +55,8 @@ inductive Act (K : Type) where
   `(1 - p) I + p M`. -/
   | apply (a b c d : K)
   /-- A move along the named path of the stage: at the progress `p`, the origin of the object is
-  at the fraction `lo + (hi - lo) p` of the length of the path. The object keeps its direction
-  when `upright`. -/
-  | along (path : String) (lo : Rat := 0) (hi : Rat := 1) (upright : Bool := true)
+  at the fraction `lo + (hi - lo) p` of the length of the path. The object keeps its direction. -/
+  | along (path : String) (lo : Rat := 0) (hi : Rat := 1)
   /-- A change of the opacity to `to`. -/
   | fade (to : Rat)
   /-- An entrance: the opacity goes from 0 to 1. -/
@@ -109,6 +105,8 @@ time are a problem of the scene, except on the pose, where they compose. -/
 inductive Channel where
   /-- The transformation of the object. -/
   | pose
+  /-- The place of the object on a path. -/
+  | place
   /-- The opacity. -/
   | opacity
   /-- The drawn part of the outline. -/
@@ -125,10 +123,12 @@ inductive Channel where
 
 /-- The property that the act changes. -/
 def Act.channel {K : Type} : Act K → Channel
-  | .turn .. | .slide _ | .scale .. | .apply .. | .along .. => .pose
+  | .turn .. | .slide _ | .scale .. | .apply .. => .pose
+  | .along .. => .place
   | .fade _ | .fadeIn | .fadeOut => .opacity
   | .trim .. | .create | .uncreate | .write | .unwrite => .trim
-  | .morph _ | .replace _ | .become _ | .matchTo .. => .shape
+  | .morph _ | .become _ | .matchTo .. => .shape
+  | .replace _ => .opacity
   | .paint _ => .paint
   | .setZ _ => .layer
   | .appear | .vanish => .presence
@@ -147,8 +147,8 @@ a theorem about the scene can state from the parameters of the clip. -/
 inductive Why where
   /-- A rate with a spline piece: the progress is a rational approximation. -/
   | spline
-  /-- A position by the length of a path. The picture core says where the position is exact
-  (`Picture.inexact`). -/
+  /-- A position by the length of a path or of an outline whose lengths the field does not hold:
+  the end of the drawn part of a curve, a place on a curve. -/
   | length
   /-- The shapes between the two ends of a morph or a replacement. -/
   | between
@@ -156,15 +156,18 @@ inductive Why where
   | glyphs
   /-- A camera that follows an object. -/
   | follow
-  /-- A clip given by a function of time. -/
-  | sampled
-  /-- A key-frame motion: its key frames are exact, and its in-betweens are declared. -/
+  /-- A key-frame motion whose pictures between its key frames are its own illustration: its key
+  frames are exact. -/
   | keyFrames
+  /-- The seam of a loop with a crossfade: the writers blend the last and the first picture. -/
+  | seam
   deriving DecidableEq, Repr, Inhabited
 
-/-- The reasons that the act is an illustration between its start and its end. -/
+/-- The reasons that the act is an illustration between its start and its end, whatever its
+object is. The table of a scene (`Scene.table`) adds `length` to the acts that draw a part of an
+outline whose lengths the field does not hold, and takes it from a move along a path whose
+lengths it holds. -/
 def Act.whys {K : Type} : Act K → List Why
-  | .along .. => [.length]
   | .morph _ | .replace _ => [.between]
   | .write | .unwrite | .matchTo .. => [.glyphs]
   | _ => []
@@ -215,17 +218,23 @@ structure Inset where
 
 /-! ### Clips -/
 
-/-- What a scene needs of a key-frame motion: its duration, the times of its key frames, and its
-drawing at each time. The key-frame motions of `PILean.Plane` give this value (the embedding of
-their timeline), with their key frames, steps and proofs as they are. -/
+/-- What a scene needs of a key-frame motion: its duration, the times of its key frames, its
+drawing at each time, and the reasons that its drawing between its key frames is an
+illustration. Like a custom clip, a motion is a function of time: the picture at `t` is
+`draw t`, and with no reason (`between = []`) it is exact at every time. The key-frame motions of
+`PILean.Plane` give this value with their key frames, steps and proofs as they are, and with the
+reason `keyFrames` when their pictures between the key frames are drawn by an easing that is not
+exact. Reasons can only take exactness away, so the key times of a motion claim nothing that its
+drawing does not give. -/
 structure Embedded (K : Type) where
   /-- The duration, in seconds. -/
   dur : Rat
-  /-- The times of the key frames, in seconds from the start of the motion. The drawing at a
-  key frame is the key figure. -/
+  /-- The times of the key frames, in seconds from the start of the motion, in `[0, dur]`. -/
   keys : List Rat := []
   /-- The drawing at `t` seconds into the motion. -/
   draw : Rat → Elem K
+  /-- The reasons that the drawing between two key frames is an illustration. -/
+  between : List Why := []
 
 /-- A clip: something that takes time in a scene. The start of a clip comes from the clips
 around it, never from its rate. A negative duration counts as zero. -/
@@ -252,7 +261,8 @@ inductive Clip (K : Type) where
   /-- A key-frame motion, as the object `name`: it enters on its first key and stays on its last
   key. -/
   | motion (name : String) (m : Embedded K)
-  /-- The object `name` is `f t` at `t` seconds into the clip. It is always an illustration. -/
+  /-- The object `name` is `f t` at `t` seconds into the clip: a function of time, exact at every
+  time as the value that `f` gives (the picture core says which parts of `f t` are floating). -/
   | custom (name : String) (dur : Rat) (f : Rat → Elem K)
   /-- A clip that a combinator could not make, for the reason `why`: it takes the time of `c`,
   changes nothing, and is a problem of the scene. -/

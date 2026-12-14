@@ -1340,7 +1340,21 @@ def exactPlanChecks : Array (String × Bool) :=
     ("origin: a scope placed at a name that the picture does not have is a problem of the picture",
       let pic : Picture Rat :=
         { elems := [scope [dot at(0, 0)] |>.placedAt "nowhere" |>.named "s"] }
-      pic.problems == [.unknownName "s" "nowhere"]) ]
+      pic.problems == [.unknownName "s" "nowhere"]),
+    ("origin: every origin step of a scope is checked, not only the last one",
+      let pic : Picture Rat :=
+        { elems := [node "n" "" |>.pos at(3, 0),
+            scope [dot at(0, 0)] |>.xform ⟨[.origin (.anchor "nowhere"), .origin (.anchor "n")]⟩
+              |>.named "s"] }
+      pic.problems == [.unknownName "s" "nowhere"]),
+    ("corner: a rectangle with a named corner under a map that does not keep the axes is misused; \
+        under a translation or a scaling along the axes it is drawn",
+      let named (f : Elem Rat → Elem Rat) : Picture Rat :=
+        { elems := [coord "a" at(0, 0), coord "b" at(2, 1), f (rect "a" "b" |>.named "r")] }
+      (named (·.matrix 1 0 1 1)).problems == [.misused "r" slantedCorner] &&
+        (named (·.rotate (1 / 4))).problems == [.misused "r" slantedCorner] &&
+        (named id).problems.isEmpty && (named (·.shift (1, 1))).problems.isEmpty &&
+        (named (·.scaleXY 2 3)).problems.isEmpty) ]
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=

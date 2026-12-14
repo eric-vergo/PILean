@@ -53,20 +53,20 @@ def movingAround : Scene Rat where
       scaleAbout "square" (-3, 0) (3 / 10),
       turnAbout "square" (-3, 0) (1 / 10) ]
 
-/-- The theorem of Pythagoras is written, one part is painted, and the formula is rearranged.
-The two pause points are the two slides of the scene.
+/-- The theorem of Pythagoras is written, painted in the highlight, and rearranged. The two pause
+points are the two slides of the scene. Both formulas need only exponents, which every text
+engine of PILean draws.
 
-Manim: `Write`, `Scene.next_section`, `.animate.set_color` on a part of a `MathTex`,
-`TransformMatchingTex`. -/
+Manim: `Write`, `Scene.next_section`, `.animate.set_color`, `TransformMatchingTex`. -/
 def pythagoras : Scene Rat where
   title := "The theorem of Pythagoras, rearranged"
   stage := [ formula "eq" "a^2 + b^2 = c^2" |>.textSize 28 ]
   play :=
     [ write "eq",
       pause "stated" "The theorem of Pythagoras.",
-      paint (part "eq" "c^2") .highlight,
-      matchTo "eq" "c = \\sqrt{a^2 + b^2}" (keys := [("c^2", "c")]),
-      pause "solved" "The same statement, solved for $c$." ]
+      paint "eq" .highlight,
+      matchTo "eq" "a^2 = c^2 - b^2",
+      pause "solved" "The same statement, solved for $a^2$." ]
 
 /-- The height of the parabola `y = x² / 4` at `x`. -/
 def height (x : Rat) : Rat := x * x / 4
@@ -92,7 +92,7 @@ def tangent : Scene Rat where
     [ fun v => let x := v "x"
         segment at(x - 2, height x - x) at(x + 2, height x + x) |>.accent 1 |>.named "line",
       fun v => dot at(v "x", height (v "x")) |>.named "P",
-      fun _ => node "name" "P" |>.beside "P" .aboveLeft 4 ]
+      fun _ => node "name" "P" |>.beside "P" .above 4 ]
   play :=
     [ create "graph",
       together [fadeIn "line", fadeIn "P", fadeIn "name"],
@@ -106,24 +106,28 @@ def tangent : Scene Rat where
 def dots : List String := ["dot0", "dot1", "dot2", "dot3", "dot4"]
 
 /-- Five dots in a row appear one after the other, turn together by half a turn about the middle
-of the row, and vanish one after the other. The scene ends as it starts, so it loops with a cut.
+of the row, and vanish one after the other. No dot is drawn at the start or at the end, but the
+dots end half a turn round, so the scene does not close (`Scene.Closes`): it loops with a
+crossfade.
 
 Manim: `LaggedStart` (`LaggedStartMap`), `AnimationGroup` of `Rotate` about a common point. -/
 def row : Scene Rat where
   title := "A row of dots turns"
-  stage := dots.zipIdx.map fun (n, i) => dot at((i : Rat) - 2, 0) |>.named n
+  stage := dots.zipIdx.map fun (n, i) => disk at((i : Rat) - 2, 0) (1 / 6) |>.tint |>.named n
   play :=
     [ lagged (1 / 5) (dots.map fadeIn),
       together (dots.map (turnAbout · (0, 0) (1 / 2))),
       lagged (1 / 5) (dots.map fadeOut) ]
-  loop := some .cut
+  loop := some (.crossfade (1 / 2))
 
 /-- A triangle that turns a quarter of a turn about the origin, as a scene sees a key-frame
-motion: four seconds, with key frames at the ends of its two rests, and the drawing at each
-time. -/
+motion: four seconds, with key frames at the ends of its two rests, the drawing at each time,
+and the reason `keyFrames` for its pictures between the key frames, as a motion of `PILean.Plane`
+gives it. -/
 def quarterTurn : Embedded Rat where
   dur := 4
   keys := [0, 1, 3, 4]
+  between := [.keyFrames]
   draw t :=
     polygon [at(1, 0), at(3, 0), at(1, 1)] |>.tint |>.rotate (Rate.smooth.eval ((t - 1) / 2) / 4)
 
@@ -131,11 +135,24 @@ def quarterTurn : Embedded Rat where
 and the title fades out. -/
 def migration : Scene Rat where
   title := "A key-frame motion inside a scene"
-  stage := [ formula "title" "T \\mapsto R_{1/4} T" |>.pos at(0, 7 / 2) |>.textSize 20 ]
+  stage := [ node "title" "a quarter turn" |>.pos at(0, 7 / 2) |>.textSize 20 ]
   play :=
     [ write "title",
       motion "turn" quarterTurn,
       fadeOut "title" ]
+
+/-- A scene of free paths under exact moves: a square slides, is painted and shrinks; then a
+curve is sheared as the square fades out. -/
+def tour : Scene Rat where
+  title := "Free paths under exact moves"
+  stage :=
+    [ box (-1, -1) (1, 1) |>.tint |>.named "square",
+      draw (Path.start at(2, 0) |>.quadTo at(3, 2) at(4, 0)) |>.accent 2 |>.named "arc" ]
+  play :=
+    [ slide "square" (-3, 0),
+      paint "square" (.accent 1),
+      scaleAbout "square" (-3, 0) (3 / 10),
+      together [applyMatrix "arc" 1 0 1 1, fadeOut "square"] ]
 
 /-! ### Scenes of the reel -/
 
