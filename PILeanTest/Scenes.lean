@@ -135,7 +135,7 @@ def quarterTurn : Embedded Rat where
 and the title fades out. -/
 def migration : Scene Rat where
   title := "A key-frame motion inside a scene"
-  stage := [ node "title" "a quarter turn" |>.pos at(0, 7 / 2) |>.textSize 20 ]
+  stage := [ node "title" "a $\\frac{1}{4}$ turn" |>.pos at(0, 7 / 2) |>.textSize 20 ]
   play :=
     [ write "title",
       motion "turn" quarterTurn,

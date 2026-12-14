@@ -37,7 +37,8 @@ Each row is one capability. The columns are:
   built it: a file of `examples/` (without its extension; for the pictures `picture-range-paths`
   and `picture-range-nodes` with the row and the cell of the picture, counted from the top left),
   or a check of the test module. "built (A0):" names, for the scene core, a scene of
-  `PILeanTest/Scenes.lean`, or a theorem or a check of `PILeanTest/SceneChecks.lean`. "not built
+  `PILeanTest/Scenes.lean`, or a theorem or a check of `PILeanTest/SceneChecks.lean`. "built
+  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "not built
   in C1" and "not built in A0" mark a row, or a part of a row, of that package that it did not
   build.
 * **What a link can state**: what a theorem linked to a picture can pin about the part of the
@@ -240,7 +241,7 @@ part for each area of the manual.
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
 | Text node at a point | Nodes and Edges, Nodes and Their Shapes | partial: `Plane.label`, `Shape.text`, node labels of graphs | C1 (`Elem.node`), C2 | C1 sample picture 3; built (C1): `picture-range-nodes` (row 1, cell 1) | position only |
-| Node text typeset as LaTeX mathematics | Nodes and Edges, The Node Text | partial: the optional package `pilean-leantex` | C2 (LeAnTeX by default; measured boxes) | every labeled example | position only: the anchor and facts true for all measures; the glyphs: illustration |
+| Node text typeset as LaTeX mathematics | Nodes and Edges, The Node Text | partial: the optional package `pilean-leantex` | C2 (LeAnTeX by default; measured boxes) | every labeled example; built (C2): `PILean.Text.TeX`, the default text engine, and the check "engine: the box is LeAnTeX's box in sp divided by 65536, exactly" of `PILeanTest/TeX.lean` | position only: the anchor and facts true for all measures; the glyphs: illustration |
 | Single-stroke lettering as an alternative text style | not in TikZ (PILean's own) | present: `PILean.Text.Lettering` | kept (C2, selectable) | S1 style sheet | position only |
 | Font size, weight and shape of node text | Nodes and Edges, Text Parameters: Font | partial: `Item.size`, `bold`, `italic` | C2, S1 (text style of the theme) | S1 style sheet | choice only |
 | Text color and text opacity | Nodes and Edges, Text Parameters: Color and Opacity | partial: `Tone` of a label (color; no opacity of its own) | C1, S1 | S1 style sheet; built (C1): `picture-range-nodes` (row 1, cell 5) | choice only |
@@ -547,7 +548,7 @@ code of the library.
 |---|---|---|---|---|---|
 | Objects in a matrix of rows and columns | Getting started, Creating a diagram | partial: `CommDiagram` objects at exact positions that the author gives; no rows and columns that size themselves | R5, F4 (grid helper) | G-31 Pullback square | exact: the row and column of each object |
 | Empty cells | Getting started, Creating a diagram | present: positions are free | R5 | G-30 Commutative cube | exact |
-| Cells typeset as mathematics | Getting started, Creating a diagram; General options (`math mode`) | partial: text labels; LaTeX with `pilean-leantex` | C2, R5 | G-31 Pullback square | position only |
+| Cells typeset as mathematics | Getting started, Creating a diagram; General options (`math mode`) | partial: cells set by LeAnTeX (C2); the rules of tikz-cd's cells in R5 | C2, R5 | G-31 Pullback square | position only |
 | Cell size from the content (measured boxes) | Getting started, Creating a diagram | partial: `labelHalf` estimates a box from the text length | R5 (measured boxes replace `labelHalf`) | G-30 Commutative cube | position only: arrows end at the box for every measure |
 | Cell shape whose center anchor is on the math axis, so that horizontal arrows are level | Additional goodies, The `asymmetrical rectangle` shape (`center yshift`) | present: arrows aim at the exact centers of the objects | R5 | G-31 Pullback square | position only |
 
@@ -899,7 +900,7 @@ frame number divided by frame rate.
 | Angle and right-angle marks | `mobject.geometry.line` (Angle, RightAngle) | partial: `Plane.angleMark` | F1 | R-08 OpeningAngle | exact: the three points |
 | Brace and brace with label | `mobject.svg.brace` | absent | C1, C2 | R-02 BraceOnSegment | exact: the ends |
 | SurroundingRectangle, BackgroundRectangle, Underline, Cross | `mobject.geometry.shape_matchers` | absent | C1 (`Elem.fit`) | R-11 FormulaFrameBox | position only |
-| MathTex and Tex | `mobject.text.tex_mobject` | partial: `pilean-leantex` | C2, A6 | R-21 Opening | position only |
+| MathTex and Tex | `mobject.text.tex_mobject` | partial: text set by LeAnTeX, with named pieces (C2); their animation in A6 | C2, A6 | R-21 Opening | position only |
 | Text and MarkupText in system fonts | `mobject.text.text_mobject` | partial: the built-in lettering; SVG text in a font family | not supported this round for system fonts: labels are LeAnTeX in the embedded New Computer Modern, or the built-in lettering; both give the same bytes on every machine | none | none |
 | Code with syntax colors | `mobject.text.code_mobject` | absent | not supported this round: source code on pages is shown by Verso | none | none |
 | Title, BulletedList, Paragraph | `mobject.text` | absent | C2 (LeAnTeX paragraphs in a node) | R-21 Opening | position only |

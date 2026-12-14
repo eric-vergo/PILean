@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Lean
 import PILean.Trust.Fingerprint
+import PILean.Trust.Opacity
 
 /-!
 # The `@[figure]` attribute and `figures%`
@@ -552,9 +553,16 @@ def isLeanCtorIdx (c : Name) : MetaM Bool := do
   return impl == some iv.value
 
 /-- The reason that the code which runs for `c` can differ from the value that the kernel checked
-(`implementationProblem?`), except for a constructor index as Lean makes it (`isLeanCtorIdx`). -/
+(`implementationProblem?`), except for a constructor index as Lean makes it (`isLeanCtorIdx`), and
+except for the opaque constants through which PILean's library reaches LeAnTeX's typesetter
+(`opaqueConstants`, `PILean.Trust.Opacity`). A figure's value names its text engine, and
+LeAnTeX's code runs for these two constants by design: they give the boxes and the glyphs of the
+texts, which no theorem can state (the kernel cannot unfold them, and
+`#assert_typesetter_opaque` checks that no theorem depends on their implementations), so the data
+of the figure are still the value that the kernel checked. -/
 def runProblem? (c : Name) : MetaM (Option MessageData) := do
   let env ← getEnv
+  if opaqueConstants.contains c && declModule env c == `PILean.Text.TeX then return none
   let some m := implementationProblem? env c | return none
   if (Compiler.getImplementedBy? env c).isSome && (← isLeanCtorIdx c) then return none
   return some m

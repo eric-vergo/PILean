@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Canvas
+import PILean.Text.TeX
 import PILean.Pdf.Write
 import PILean.Picture.Place
 import PILean.Picture.Decorate
@@ -70,8 +71,9 @@ def pxPerPt : Float := 4 / 3
 structure DrawOptions where
   /-- The theme. -/
   theme : Theme := .light
-  /-- The text engine that shapes the texts, and that measures them in `Picture.drawing`. -/
-  engine : TextEngine := .lettering
+  /-- The text engine that shapes the texts, and that measures them in `Picture.drawing`: LeAnTeX
+  by default (`TextEngine.tex`); `.lettering` selects the built-in single-stroke lettering. -/
+  engine : TextEngine := .tex
   /-- The pixels of a PNG image to a pixel of the canvas: 2 is an image for a dense display. -/
   pngScale : Nat := 2
   /-- True if the page is painted in the color of the page of the theme. -/
@@ -111,6 +113,9 @@ structure Drawing where
   /-- The errors of the drawing: the problems of the picture, a style that is not defined, a
   location without a point, a style of the theme that sets a field of a box. -/
   errors : List String := []
+  /-- The warnings of the text engine for the texts of the picture (an overfull line, a character
+  that no font has). They do not stop the drawing. -/
+  warnings : List String := []
   deriving Inhabited
 
 /-! ### Styles on the page -/
@@ -179,13 +184,18 @@ def line (cx : Cx) (st : StyleDelta) (w : Float) (ink : Rgba) : Line :=
     miterLimit := some (toFloat (st.miterLimit.getD 10)) }
 
 /-- The shapes of the text `s` of the size `size`, in the ink `ink`, with the left end of its
-baseline at `origin` and its baseline in the direction `dir` (a unit vector; `y` up). -/
+baseline at `origin` and its baseline in the direction `dir` (a unit vector; `y` up). A
+typesetter breaks its lines at the width `width` when there is one; an estimator sets one line. -/
 def text (cx : Cx) (s : String) (size : Float) (ink : Rgba) (origin : Point)
-    (dir : Point := ⟨1, 0⟩) : Array Shape :=
+    (dir : Point := ⟨1, 0⟩) (width : Option Rat := none) : Array Shape :=
   let str := if cx.engine.native then plainText s else s
   if str.isEmpty then #[]
   else
-    let shp := cx.engine.shape str size 1
+    let shp := match cx.engine.set?, width with
+      | some f, some w => match f str { size := TextEngine.ratOfSize size, width := some w } with
+        | .ok t => t.shape.get
+        | .error _ => cx.engine.shape str size 1
+      | _, _ => cx.engine.shape str size 1
     let up := Curve.perp dir
     let f := fun (p : Point) => origin + (p.x * dir) - (p.y * up)
     (if shp.fill.cmds.isEmpty then #[]
@@ -211,6 +221,7 @@ def textBox (cx : Cx) (st : StyleDelta) (s : String) : Float × Float × Float :
 def textAt (cx : Cx) (st : StyleDelta) (s : String) (c : Point) : Array Shape :=
   let (w, h, d) := cx.textBox st s
   cx.text s (cx.textSize st) (cx.textInk st) ⟨c.x - w / 2, c.y - (h - d) / 2⟩
+    (width := st.textWidth)
 
 /-- The pieces of tips and of decorations as shapes, in the ink `ink`. -/
 def pieces (cx : Cx) (ps : Array Tips.Piece) (ink : Rgba) : Array Shape :=
@@ -797,6 +808,55 @@ picture with a very large coordinate and a unit, or one that the fit to the widt
 an error of the drawing. -/
 def Impl.maxPageSize : Float := 1000000
 
+/-- The texts of a decoration: the text set along a path, and the texts of its markings. -/
+def Impl.decorationTexts (d : Decoration) : List String :=
+  match d.kind with
+  | .text t => [t]
+  | .markings ms => ms.filterMap fun
+    | (_, .text t) => some t
+    | _ => none
+  | _ => []
+
+/-- The texts that the drawing of the marks `ms` sets, each with its size and the width of its
+lines: the texts of the nodes, of the labels and of the decorations (a text along a path, the
+texts of markings). -/
+def Impl.markTexts (cx : Cx) (ms : List (Mark K)) : List (String × Float × Option Rat) :=
+  ms.flatMap fun mk =>
+    let st := cx.th.expand mk.style
+    let size := cx.textSize st
+    let own : List (String × Float × Option Rat) := match mk.shape with
+      | .node _ _ _ t _ => if t.isEmpty then [] else [(t, size, st.textWidth)]
+      | .label _ l => if l.text.isEmpty then [] else [(l.text, size, none)]
+      | _ => []
+    let deco := ((st.decoration.map decorationTexts).getD []).filter (!·.isEmpty) |>.map
+      fun t => (t, size, none)
+    own ++ deco
+
+/-- The errors and the warnings of the text engine of `cx` for the texts of the picture resolved
+by `m` and of its small pictures (`markTexts`), each at the size of its style and with the width
+of its lines: a text that the engine cannot set is an error of the drawing (never a text that is
+left out), and so is a width of lines that is not positive; each text once. -/
+def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × List String :=
+  let subs := pic.pics.map fun (_, d) =>
+    ({ elems := d.body, styles := pic.styles, shapes := pic.shapes } : Picture Rat)
+  let texts := (markTexts cx (pic.marks m) ++ subs.flatMap (fun sub => markTexts cx (sub.marks m)))
+    |>.eraseDups
+  let result := fun (t : String) (size : Float) (w : Option Rat) =>
+    (match w, cx.engine.set? with
+    | some w, _ =>
+      if w ≤ 0 then some (.error "the width of its lines is not positive")
+      else cx.engine.set?.map fun f =>
+        f t { size := TextEngine.ratOfSize size, width := some w }
+    | none, some f => some (f t (TextEngine.styleOf size 1))
+    | none, none => none : Option (Except String TextSet))
+  let errs := texts.filterMap fun (t, size, w) => match result t size w with
+    | some (.error e) => some (TextEngine.describe t e)
+    | _ => none
+  let warns := texts.flatMap fun (t, size, w) => match result t size w with
+    | some (.ok r) => r.warnings.toList.map fun x => s!"the text {repr t}: {x}"
+    | _ => []
+  (errs.eraseDups, warns.eraseDups)
+
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
 def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
   let th := opts.theme
@@ -855,12 +915,29 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   let large := if width > maxPageSize || height > maxPageSize then
       [s!"the page is larger than {maxPageSize} pixels"]
     else []
+  let (textErrors, textWarnings) := textReport pic m cx
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
-    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large }
+    errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
+      textErrors,
+    warnings := textWarnings }
+
+/-- The text engine of the options with the texts of the picture and of its small pictures set
+once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the
+drawing then read one table. The texts are read from the marks of the picture resolved by any
+measure, since a measure changes their places, not their texts or their styles. -/
+def Impl.preparedEngine (pic : Picture K) (opts : DrawOptions) : TextEngine :=
+  let cx : Cx := { th := opts.theme, engine := opts.engine, m := default }
+  let subs := pic.pics.map fun (_, d) =>
+    ({ elems := d.body, styles := pic.styles, shapes := pic.shapes } : Picture Rat)
+  let texts := markTexts cx (pic.marks default) ++
+    subs.flatMap (fun sub => markTexts cx (sub.marks default))
+  opts.engine.prepare (texts.toArray.map fun (t, size, w) =>
+    (t, { size := TextEngine.ratOfSize size, width := w }))
 
 /-- The drawing of the picture with the options `opts`: by the measure of the theme with the
-text engine of the options (`Theme.measure`). -/
+text engine of the options (`Theme.measure`), each text set once (`Impl.preparedEngine`). -/
 def drawing (pic : Picture K) (opts : DrawOptions := {}) : Drawing :=
+  let opts := { opts with engine := Impl.preparedEngine pic opts }
   pic.drawWith (opts.theme.measure opts.engine) opts
 
 end Draw

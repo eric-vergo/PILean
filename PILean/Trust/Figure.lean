@@ -697,19 +697,36 @@ def checkedBytes (fail : Bool) (problems : Unit → Array String)
   let ps := if fail then problems () else #[]
   if ps.isEmpty then bytes () else .error ("problems: " ++ "; ".intercalate ps.toList)
 
+/-- The bytes of an output, or an error when the text engine `e` cannot set a text of the shapes
+`shapes` (`Canvas.textProblems`): a figure with such a text cannot be written, at every checks
+level. An estimator (the lettering) never fails, and its shapes are not made for the check. -/
+def textChecked (e : TextEngine) (shapes : Unit → Array Canvas.Shape)
+    (bytes : Unit → Except String ByteArray) : Except String ByteArray :=
+  if e.set?.isNone then bytes ()
+  else
+    let ps := Canvas.textProblems e (shapes ())
+    if ps.isEmpty then bytes () else .error ("text: " ++ "; ".intercalate ps.toList)
+
+/-- The warnings of the text engine `e` for the texts of the shapes `shapes`
+(`Canvas.textWarnings`); none for an estimator. -/
+def textWarningsOf (e : TextEngine) (shapes : Unit → Array Canvas.Shape) : Array String :=
+  if e.set?.isNone then #[] else Canvas.textWarnings e (shapes ())
+
 /-- Figures: the SVG, the PNG when the figure has pixels, and the PDF. The SVG has the problems of
 its checks (`PILean.Plot.Check`), which the figure's `checks` level reports as warnings. Under the
 level `ignore`, these are only its clamped axes (`Plot.Figure.checkMessages`). A figure whose
 `checks` level is `fail` and that has such problems cannot be rendered. -/
 instance : ToOutputs Plot.Figure where
   outputs fig :=
-    let ok := checkedBytes (fig.checks == .fail) fun _ => fig.checkMessages
+    let ok := fun (b : Unit → Except String ByteArray) => textChecked fig.style.text
+      (fun _ => #[fig.draw]) fun _ => checkedBytes (fig.checks == .fail) (fun _ => fig.checkMessages) b
     #[{ name := "", format := .svg, bytes := fun _ => ok fun _ => .ok fig.toSvg.toUTF8,
         spec := fig.toSvg.toUTF8, textEngine := fig.style.text.id,
         inline := fun _ => some (InlineSvg.ofStyle fig.width fig.height
           (fig.draw.render (.forSvg fig.style.text fig.style.fontFamily)) fig.style),
         theme := fun _ => InlineSvg.themeOf fig.style,
-        problems := fun _ => if fig.checks == .fail then #[] else fig.checkMessages },
+        problems := fun _ => (if fig.checks == .fail then #[] else fig.checkMessages) ++
+          textWarningsOf fig.style.text fun _ => #[fig.draw] },
       { name := "", format := .png,
         bytes := fun _ => ok fun _ => match fig.toPng with
           | some b => .ok b
@@ -719,10 +736,12 @@ instance : ToOutputs Plot.Figure where
         spec := (fig.toSvg (outlines := true)).toUTF8, textEngine := fig.style.text.id }]
 
 /-- The bytes of a plane figure's output, or the figure's layout problems as an error when its
-`checks` level is `fail` and it has some. -/
+`checks` level is `fail` and it has some, or a text that its text engine cannot set
+(`textChecked`). -/
 def planeBytes (fig : Plane.Figure) (bytes : Unit → Except String ByteArray) :
     Except String ByteArray :=
-  checkedBytes (fig.checks == .fail) (fun _ => fig.checkMessages) bytes
+  textChecked fig.style.text (fun _ => #[fig.autoPlaced.draw]) fun _ =>
+    checkedBytes (fig.checks == .fail) (fun _ => fig.checkMessages) bytes
 
 /-- The plane figure as a picture that a page puts inline. It has its SVG nodes (its `auto` labels
 placed) at its page size, with the theme of its style. -/
@@ -739,7 +758,8 @@ def planeOutputs (fig : Plane.Figure) (suffix : String) (warn : Bool) (pdf : Boo
       spec := fig.toSvg.toUTF8, textEngine := fig.style.text.id,
       inline := fun _ => some fig.inline,
       theme := fun _ => InlineSvg.themeOf fig.style,
-      problems := fun _ => if warn && fig.checks == .warn then fig.checkMessages else #[] },
+      problems := fun _ => (if warn && fig.checks == .warn then fig.checkMessages else #[]) ++
+        (if warn then textWarningsOf fig.style.text fun _ => #[fig.autoPlaced.draw] else #[]) },
     { name := suffix, format := .png,
       bytes := fun _ => planeBytes fig fun _ => match fig.toPng with
         | some b => .ok b
@@ -786,7 +806,8 @@ instance : ToOutputs Explorer where
       if !x.valid then .error s!"the explorer has {x.frames.size} frames for \
         {x.values} values and {x.steps} steps (at most {Explorer.maxFrames}), or its poster \
         {x.poster} is not among them"
-      else checkedBytes x.problemsFail (fun _ => x.problems) b
+      else textChecked p.style.text (fun _ => x.frames.map (·.drawing)) fun _ =>
+        checkedBytes x.problemsFail (fun _ => x.problems) b
     let okAll := fun (b : Unit → Except String ByteArray) => ok fun _ =>
       let n := x.svgBytes
       if n > Explorer.maxBytes then
@@ -804,7 +825,8 @@ instance : ToOutputs Explorer where
           { axisName := x.axisName, axisValues := x.axisValues,
             stepCaptions := x.stepCaptions, stepName := x.stepName,
             frames := x.frames.map (·.inline), poster := x.poster },
-        problems := fun _ => if x.problemsFail then #[] else x.problems },
+        problems := fun _ => (if x.problemsFail then #[] else x.problems) ++
+          textWarningsOf p.style.text fun _ => x.frames.map (·.drawing) },
       { name := "", format := .png,
         bytes := fun _ => ok fun _ => match p.toPng with
           | some b => .ok b
@@ -848,22 +870,54 @@ structure GraphFigure where
   style : Style := {}
   /-- The scale of the PNG relative to the SVG. -/
   scale : Float := 1
+  /-- The most bytes of its SVG file (`Graph.maxSvgBytes` by default). -/
+  maxSvgBytes : Nat := Graph.maxSvgBytes
+  /-- The most pixels of its PNG image (`Graph.maxPixels` by default). -/
+  maxPixels : Nat := Graph.maxPixels
 
 /-- A graph with the layout and style of the default `GraphFigure`: the SVG, the PNG and the
-PDF. -/
+PDF. A graph whose labels are more than its typesetter sets (`Graph.textBudgetProblem?`), an SVG
+of more than `maxSvgBytes` bytes and a PNG of more than `maxPixels` pixels are errors.
+-/
 instance : ToOutputs GraphFigure where
   outputs f :=
     let g := f.graph
-    #[{ name := "", format := .svg, bytes := fun _ => .ok (g.toSvg f.options f.style).toUTF8,
-        spec := (g.toSvg f.options f.style).toUTF8, textEngine := f.style.text.id },
-      { name := "", format := .png,
-        bytes := fun _ => match g.toPng f.options f.style f.scale with
-          | .ok b => .ok b
-          | .error e => .error (toString e),
-        spec := (g.toSvg f.options f.style (outlines := true)).toUTF8,
+    match g.textBudgetProblem? f.options f.style with
+    | some m =>
+      -- a graph whose labels are more than the typesetter sets: an error before any is set
+      #[Format.svg, .png, .pdf].map fun format =>
+        { name := "", format, bytes := fun _ => .error m, spec := m.toUTF8,
+          textEngine := f.style.text.id }
+    | none =>
+    -- the texts set once for all outputs, at the size of the SVG and at that of the PNG
+    let st := g.prepared f.style #[1, f.scale]
+    let drawn := fun (_ : Unit) =>
+      let sh := g.draw f.options st
+      #[sh, Canvas.Shape.group #[sh] (Affine.scale f.scale f.scale)]
+    let ok := textChecked st.text drawn
+    let svgCapped := fun (_ : Unit) =>
+      let b := (g.toSvg f.options st).toUTF8
+      if b.size > f.maxSvgBytes then
+        (.error s!"the SVG of the graph has {b.size} bytes, more than {f.maxSvgBytes}" :
+          Except String ByteArray)
+      else .ok b
+    let png := fun (_ : Unit) =>
+      let l := g.layout f.options st
+      let px := (l.width * f.scale).ceil * (l.height * f.scale).ceil
+      if !px.isFinite || px > f.maxPixels.toFloat then
+        (.error s!"the PNG of the graph would have {px} pixels, more than {f.maxPixels}" :
+          Except String ByteArray)
+      else match g.toPng f.options st f.scale with
+        | .ok b => .ok b
+        | .error e => .error (toString e)
+    #[{ name := "", format := .svg, bytes := fun _ => ok svgCapped,
+        spec := (g.toSvg f.options st).toUTF8, textEngine := f.style.text.id,
+        problems := fun _ => textWarningsOf st.text drawn },
+      { name := "", format := .png, bytes := fun _ => ok png,
+        spec := (g.toSvg f.options st (outlines := true)).toUTF8,
         textEngine := f.style.text.id },
-      { name := "", format := .pdf, bytes := fun _ => .ok (g.toPdf f.options f.style),
-        spec := (g.toSvg f.options f.style (outlines := true)).toUTF8,
+      { name := "", format := .pdf, bytes := fun _ => ok fun _ => .ok (g.toPdf f.options st),
+        spec := (g.toSvg f.options st (outlines := true)).toUTF8,
         textEngine := f.style.text.id }]
 
 /-- A graph is rendered with the default layered layout and light style, scale 1. -/
@@ -876,12 +930,18 @@ problems stop it (`Animation.problemsFail`) cannot be rendered. -/
 instance : ToOutputs Animation where
   outputs a :=
     let svg := a.toSvg.toUTF8
-    let ok := checkedBytes a.problemsFail a.problems
+    let frames := fun (_ : Unit) =>
+      (Array.range a.frameCount).map (fun i => a.frame (a.time i)) ++
+        #[a.frame (a.posterTime.getD 0)]
+    let ok := fun (b : Unit → Except String ByteArray) => textChecked a.text frames fun _ =>
+      checkedBytes a.problemsFail a.problems b
     let toErr := fun {ε : Type} [ToString ε] (r : Except ε ByteArray) =>
       r.mapError toString
     let t := a.text.id
     #[{ name := "", format := .svg, bytes := fun _ => ok fun _ => .ok svg, spec := svg,
-        textEngine := t, problems := fun _ => if a.problemsFail then #[] else a.problems () },
+        textEngine := t,
+        problems := fun _ => (if a.problemsFail then #[] else a.problems ()) ++
+          textWarningsOf a.text frames },
       { name := "", format := .apng, bytes := fun _ => ok fun _ => toErr a.toApng, spec := svg,
         textEngine := t },
       { name := "", format := .gif, bytes := fun _ => ok fun _ => toErr a.toGif, spec := svg,

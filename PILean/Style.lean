@@ -3,7 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Color
-import PILean.Text.Engine
+import PILean.Text.TeX
 
 /-!
 # Styles
@@ -155,8 +155,10 @@ structure Style where
     ⟨213, 94, 0, 255⟩, ⟨204, 121, 167, 255⟩, ⟨86, 180, 233, 255⟩]
   /-- The font family of SVG text. -/
   fontFamily : String := "Inter, \"Helvetica Neue\", Helvetica, Arial, sans-serif"
-  /-- The engine that measures text (for layout) and draws it as shapes (for images). -/
-  text : TextEngine := TextEngine.lettering
+  /-- The engine that measures text (for layout) and draws it as shapes (for images): LeAnTeX by
+  default (`TextEngine.tex`), which sets each text as LaTeX; `TextEngine.lettering` selects the
+  built-in single-stroke lettering. -/
+  text : TextEngine := TextEngine.tex
   /-- Title size. -/
   titleSize : Float := 15
   /-- Weight of titles (1 is the regular stroke). -/

@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanManual
 import PILeanVersoManual
+import PILean.Trust.Opacity
 
 /-!
 # `pilean-manual`
@@ -18,6 +19,9 @@ open Verso.Genre.Manual
 -- Every theorem linked to a figure of the manual writes out the whole figure, with every
 -- definition of the manual it is built from (`PILean.Trust.figurePinProblem?`).
 #assert_figures_pinned PILeanManual
+
+-- No statement of the manual depends on how LeAnTeX sets a text (`PILean.Trust.Opacity`).
+#assert_typesetter_opaque PILeanManual
 
 /-- Generates the manual with its figures. -/
 def main (args : List String) : IO UInt32 :=

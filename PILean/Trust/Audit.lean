@@ -96,6 +96,9 @@ structure AuditBuild where
   /-- The folder of the `.olean` files of PILean's library that the program was built with
   (`buildPileanDir`). -/
   pileanDir : String
+  /-- The folder of the `.olean` files of LeAnTeX, which PILean's library imports, that the
+  program was built with (`buildLeantexDir`); empty for none. -/
+  leantexDir : String := ""
 
 /-- What the command line asks for. -/
 structure AuditArgs where
@@ -413,19 +416,26 @@ def toolchainRootsIn (sys : AuditSys) (dir : System.FilePath) : IO (Array Name) 
       unless r.isEmpty || r.contains '.' || out.contains r.toName do out := out.push r.toName
   return out
 
+/-- The roots of the modules of LeAnTeX's package, whose library PILean's library imports: its
+libraries, its font program and its tests, which its build folder holds. -/
+def leantexRoots : List Name := [`LeAnTeX, `LeAnTeXFonts, `LeAnTeXEmbed, `LeAnTeXTest]
+
 /-- Where every module is read from (`ModuleFiles`), or the reason for a refusal:
 
 * the modules of the toolchain's library folder `toolchain`, by their roots
 * the modules of PILean's library (`libraryRoots`) from the audit's own folder `pilean`
-* the modules of each folder of `libs`. A module whose root is a toolchain root, or a root of
-  PILean's library, is refused, unless the folder is the audit's own folder (a self-check). A module
+* the modules of LeAnTeX (`leantexRoots`), which PILean's library imports, from the folder
+  `leantex` of the audit's own build
+* the modules of each folder of `libs`. A module whose root is a toolchain root, a root of
+  PILean's library or a root of LeAnTeX, is refused, unless the folder is the audit's own folder
+  (a self-check). A module
   in two of the folders is recorded (`ModuleFiles.twice`): a run that imports it is refused
   (`twiceImported?`), and a run that does not import it goes on, as when two programs of a project
   each have a root module `Main`. A file of a module that cannot be read, or whose header is not
   of this Lean (`oleanHeaderProblem?`), is refused, in whichever folder it is. The folders of `libs`
   are walked strictly (`oleanFilesWith`). -/
-def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array String) :
-    IO (Except Refusal ModuleFiles) := do
+def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array String)
+    (leantex : String := "") : IO (Except Refusal ModuleFiles) := do
   let walk := fun (d : String) (strict : Bool) => do
     match ← oleanFilesBelow sys d strict with
     | .ok fs => pure (Except.ok fs)
@@ -445,6 +455,14 @@ def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array 
     if libraryRoots.contains m.getRoot then
       let a ← moduleArtifacts sys f
       out := { out with arts := out.arts.insert m a, dirs := out.dirs.insert m pilean }
+  unless leantex.isEmpty do
+    let lfs ← match ← walk leantex false with
+      | .ok fs => pure fs
+      | .error e => return .error e
+    for (m, f) in lfs do
+      if leantexRoots.contains m.getRoot then
+        let a ← moduleArtifacts sys f
+        out := { out with arts := out.arts.insert m a, dirs := out.dirs.insert m leantex }
   for lib in libs do
     let fs ← match ← walk lib true with
       | .ok fs => pure fs
@@ -455,6 +473,9 @@ def auditModuleFiles (sys : AuditSys) (toolchain pilean : String) (libs : Array 
       if libraryRoots.contains m.getRoot then
         if lib == pilean then continue
         return .error (.pileanRoot (.of lib) (.ofName m) (.of pilean))
+      if !leantex.isEmpty && leantexRoots.contains m.getRoot then
+        if lib == leantex then continue
+        return .error (.leantexRoot (.of lib) (.ofName m) (.of leantex))
       let a ← moduleArtifacts sys f
       for part in a.toArrays.flatten do
         let main := part.extension == some "olean"
@@ -573,24 +594,32 @@ def projectLibs (sys : AuditSys) (dir : String) (named : Array String) :
   return .ok use
 
 /-- What the first process does with a folder of `.olean` files that it is about to give the
-confined process, from the modules that its walk found:
+confined process, from the modules that its walk found. The modules of PILean's library
+(`libraryRoots`) and of LeAnTeX, which PILean's library imports (`leantexRoots`), are the audit's
+own: it reads them from its own build (`pilean`, `leantex`).
 
-* a folder without a module of PILean's library (`libraryRoots`) is read;
-* the audit's own PILean folder (`own`, a self-check) is read, without its modules of PILean's
-  library, which the audit reads from its own build anyway;
-* a build folder of a project (`project`) whose modules are all of PILean's library is the
-  project's copy of PILean: it is left out (`none`), and the line `not used` names it;
-* any other folder with a module of PILean's library is refused: a project's folder that holds
-  modules of PILean's library and of another library (`Refusal.mixedFolder`), and a folder of
-  `--lib` (`Refusal.pileanRoot`). -/
-def folderUse (dir pilean : String) (mods : Array Name) (project own : Bool) :
-    Except Refusal Bool :=
-  match mods.find? (libraryRoots.contains ·.getRoot) with
+* a folder without such a module is read;
+* the audit's own PILean or LeAnTeX folder (`own`, a self-check) is read, without its modules of
+  PILean's library or of LeAnTeX, which the audit reads from its own build anyway;
+* a build folder of a project (`project`) whose modules are all of PILean's library, or all of
+  LeAnTeX, is the project's copy of PILean or of LeAnTeX: it is left out (`none`), and the line
+  `not used` names it;
+* any other folder with such a module is refused: a project's folder that holds such modules and
+  modules of another library (`Refusal.mixedFolder`), and a folder of `--lib` (`Refusal.pileanRoot`,
+  `Refusal.leantexRoot`). -/
+def folderUse (dir pilean : String) (mods : Array Name) (project own : Bool)
+    (leantex : String := "") : Except Refusal Bool :=
+  let ours := fun (m : Name) =>
+    libraryRoots.contains m.getRoot || (!leantex.isEmpty && leantexRoots.contains m.getRoot)
+  match mods.find? ours with
   | none => .ok true
   | some p =>
     if own then .ok true
-    else if !project then .error (.pileanRoot (.of dir) (.ofName p) (.of pilean))
-    else match mods.find? (!libraryRoots.contains ·.getRoot) with
+    else if !project then
+      if libraryRoots.contains p.getRoot then
+        .error (.pileanRoot (.of dir) (.ofName p) (.of pilean))
+      else .error (.leantexRoot (.of dir) (.ofName p) (.of leantex))
+    else match mods.find? (!ours ·) with
       | none => .ok false
       | some o => .error (.mixedFolder (.of dir) (.ofName p) (.ofName o))
 
@@ -1076,7 +1105,8 @@ def protectedFolders (sys : AuditSys) (build : AuditBuild) (exe : String) : IO P
     volumes := volumes
     temp := temp
     toolchain := build.toolchainDir
-    audit := #[exe, build.pileanDir] }
+    audit := #[exe, build.pileanDir] ++ (if build.leantexDir.isEmpty then #[] else
+      #[build.leantexDir]) }
   return prot
 
 /-- Why the folder `p` (resolved) is not one that the audit reads as a whole, if it is not. It must
@@ -1125,11 +1155,12 @@ def folderAncestors (p : String) : Array String := Id.run do
 
 
 /-- The folders that the confined process reads for the command line `a` (its paths resolved):
-Lean's library folder and PILean's folder of the program built as `build`, and each folder of
-`--lib` and `--project`. -/
+Lean's library folder, PILean's folder and LeAnTeX's folder of the program built as `build`, and
+each folder of `--lib` and `--project`. -/
 def confinedFolders (build : AuditBuild) (libs : Array String) : Array String :=
   libs.foldl (fun out l => if out.contains l then out else out.push l)
-    #[build.toolchainDir, build.pileanDir]
+    (#[build.toolchainDir, build.pileanDir] ++
+      if build.leantexDir.isEmpty then #[] else #[build.leantexDir])
 
 /-- Where the relative path `rel` of a manifest is below the folder `root`, for the confined process
 to read it: `.ok (some p)` if every component but the last is a folder and the last a regular file
@@ -1492,8 +1523,8 @@ structure AuditPlan where
   of each project (`projectLibs`), each walked (`oleanFilesWith`, strictly) and kept
   (`folderUse`). -/
   libs : Array String := #[]
-  /-- The build folders of the projects that hold only modules of PILean's library, left out
-  (`folderUse`). -/
+  /-- The build folders of the projects that hold only modules of PILean's library, or only
+  modules of LeAnTeX, left out (`folderUse`). -/
   notUsed : Array String := #[]
   /-- The folders that belong to the PILean package of the audit or to its workspace
   (`isOwnProjectFolder`). -/
@@ -1551,7 +1582,9 @@ def planAudit (sys : AuditSys) (build : AuditBuild) (args : AuditArgs) (prot : P
     let mods ← match ← oleanFilesBelow sys l (strict := true) with
       | .ok fs => pure (fs.map (·.1))
       | .error w => return .error (.walk w)
-    match folderUse l build.pileanDir mods project (l == build.pileanDir) with
+    match folderUse l build.pileanDir mods project
+        (l == build.pileanDir || (!build.leantexDir.isEmpty && l == build.leantexDir))
+        build.leantexDir with
     | .error r => return .error r
     | .ok true => kept := kept.push l
     | .ok false => notUsed := notUsed.push l
@@ -1602,7 +1635,8 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
     let r := (← sys.realPath d).toString
     unless libs.contains r do libs := libs.push r
   for l in libs do emit (.folder (.of l))
-  let files ← match ← auditModuleFiles sys build.toolchainDir build.pileanDir libs with
+  let files ← match ← auditModuleFiles sys build.toolchainDir build.pileanDir libs
+      build.leantexDir with
     | .ok f => pure f
     | .error e => return ← refuse e
   let mods := if args.modules.isEmpty then files.fromFolders else args.modules

@@ -44,11 +44,6 @@ require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" 
   * Verso, Verso Blueprint
   * The same for Verso Blueprint sites.
 *
-  * `pilean-leantex`
-  * {sourceFile}`leantex`
-  * LeAnTeX
-  * A text engine that typesets every label as LaTeX ({ref "text-engines"}[Other Engines]).
-*
   * `pilean-mathlib`
   * {sourceFile}`mathlib`
   * Mathlib

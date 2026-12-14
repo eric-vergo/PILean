@@ -171,9 +171,10 @@ theorem Layout.draw_edges (l : Layout) (st : Style) :
       none] ++ l.clusters.map (·.draw st) ++ l.edges.map (·.draw st) ++
       l.ports.map (·.draw st) ++ l.nodes.map (·.draw st)) := rfl
 
-/-- The picture of a graph is the drawing of its layered layout. -/
+/-- The picture of a graph is the drawing of its layered layout, in the style with the graph's
+texts set once (`Graph.prepared`). -/
 theorem draw_eq (g : Graph) (o : LayeredOptions) (st : Style) :
-    g.draw o st = (g.layout o st).draw st := rfl
+    g.draw o st = (g.layout o (g.prepared st)).draw (g.prepared st) := rfl
 
 /-- When every edge joins two nodes, the routes of the layered layout are the edges, in order. Route
 `i` has index `i` and the ends of `edges[i]`. -/

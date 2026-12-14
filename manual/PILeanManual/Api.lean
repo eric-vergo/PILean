@@ -162,6 +162,9 @@ import PILeanManual.Api.PILean.Text.LetteringMath
 import PILeanManual.Api.PILean.Text.LetteringScripts
 import PILeanManual.Api.PILean.Text.LetteringSymbols
 import PILeanManual.Api.PILean.Text.LetteringTypo
+import PILeanManual.Api.PILean.Text.TeX
+import PILeanManual.Api.PILean.Text.TeXFull
+import PILeanManual.Api.PILean.Text.TeXOutline
 import PILeanManual.Api.PILean.Trust.Attr
 import PILeanManual.Api.PILean.Trust.Audit
 import PILeanManual.Api.PILean.Trust.AuditOutput
@@ -174,6 +177,7 @@ import PILeanManual.Api.PILean.Trust.Fingerprint
 import PILeanManual.Api.PILean.Trust.Json
 import PILeanManual.Api.PILean.Trust.Manifest
 import PILeanManual.Api.PILean.Trust.Motion
+import PILeanManual.Api.PILean.Trust.Opacity
 import PILeanManual.Api.PILean.Trust.Provenance
 import PILeanManual.Api.PILean.Trust.Renderer
 import PILeanManual.Api.PILean.Trust.Sha256
@@ -386,7 +390,10 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Text.LetteringMath"}[`PILean.Text.LetteringMath`],
   {ref "api-PILean.Text.LetteringScripts"}[`PILean.Text.LetteringScripts`],
   {ref "api-PILean.Text.LetteringSymbols"}[`PILean.Text.LetteringSymbols`],
-  {ref "api-PILean.Text.LetteringTypo"}[`PILean.Text.LetteringTypo`]
+  {ref "api-PILean.Text.LetteringTypo"}[`PILean.Text.LetteringTypo`],
+  {ref "api-PILean.Text.TeX"}[`PILean.Text.TeX`],
+  {ref "api-PILean.Text.TeXFull"}[`PILean.Text.TeXFull`],
+  {ref "api-PILean.Text.TeXOutline"}[`PILean.Text.TeXOutline`]
 * *Trust*:
   {ref "api-PILean.Trust.Attr"}[`PILean.Trust.Attr`],
   {ref "api-PILean.Trust.Audit"}[`PILean.Trust.Audit`],
@@ -400,6 +407,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Trust.Json"}[`PILean.Trust.Json`],
   {ref "api-PILean.Trust.Manifest"}[`PILean.Trust.Manifest`],
   {ref "api-PILean.Trust.Motion"}[`PILean.Trust.Motion`],
+  {ref "api-PILean.Trust.Opacity"}[`PILean.Trust.Opacity`],
   {ref "api-PILean.Trust.Provenance"}[`PILean.Trust.Provenance`],
   {ref "api-PILean.Trust.Renderer"}[`PILean.Trust.Renderer`],
   {ref "api-PILean.Trust.Sha256"}[`PILean.Trust.Sha256`],
@@ -738,6 +746,12 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Text.LetteringTypo}
 
+{include 1 PILeanManual.Api.PILean.Text.TeX}
+
+{include 1 PILeanManual.Api.PILean.Text.TeXFull}
+
+{include 1 PILeanManual.Api.PILean.Text.TeXOutline}
+
 {include 1 PILeanManual.Api.PILean.Trust.Attr}
 
 {include 1 PILeanManual.Api.PILean.Trust.Audit}
@@ -761,6 +775,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.Manifest}
 
 {include 1 PILeanManual.Api.PILean.Trust.Motion}
+
+{include 1 PILeanManual.Api.PILean.Trust.Opacity}
 
 {include 1 PILeanManual.Api.PILean.Trust.Provenance}
 

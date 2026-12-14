@@ -80,8 +80,8 @@ it to the width that it gets.
 \end{figure}
 ```
 
-The text is drawn as outlines of the text engine of the style: the built-in lettering, or the New
-Computer Modern of LeAnTeX with `pilean-leantex`. Thus the PDF contains no font, and it shows the
+The text is drawn as outlines of the text engine of the style: the New Computer Modern of
+LeAnTeX by default, or the built-in lettering. Thus the PDF contains no font, and it shows the
 same letters in all viewers. The bytes are deterministic. The same picture gives the same file on
 each run, with no date in it, and with a document ID calculated from its content.
 

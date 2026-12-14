@@ -8,8 +8,13 @@ declaration, and each file that a build writes records that declaration, so a pi
 traced back to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
 they show.
 
-`import PILean` depends only on Lean's `Init` and `Std` (no Mathlib), so any Lean program can use
-it.
+`import PILean` depends only on Lean's `Init` and `Std` and on
+[LeAnTeX](https://github.com/eric-vergo/LeAnTeX) at a fixed revision (no Mathlib), so any Lean
+program can use it. LeAnTeX sets every text of a figure as LaTeX, with formulas in `$…$`, and
+PILean draws the glyphs of New Computer Modern as outlines: the fonts are part of the program, and
+no output needs a font. The built-in single-stroke lettering is selectable
+(`text := .lettering`). Each program built with PILean holds the font files; `THIRD-PARTY.md`
+gives their license, and `lake exe pilean-info --fonts` prints their notice.
 
 **Manual:** <https://eric-vergo.github.io/PILean/>. It has a getting-started page, a guide with a
 chapter for each kind of picture, chapters on trust and proofs, and an API reference with a page
@@ -19,9 +24,8 @@ for each module.
 |---|---|---|
 | ![Two circles about ±1 with their lens shaded and a chord in three colored pieces](examples/plane-reference.svg) | ![A layered graph of a compiler's modules](examples/graph-compiler.svg) | ![Three functions plotted on one panel](examples/function-plot.svg) |
 
-More pictures: [`examples/`](examples/README.md) (the gallery),
-[`mathlib/`](mathlib/README.md) (certified plots and figures stated against Mathlib) and
-[`leantex/`](leantex/README.md) (LaTeX labels).
+More pictures: [`examples/`](examples/README.md) (the gallery) and
+[`mathlib/`](mathlib/README.md) (certified plots and figures stated against Mathlib).
 
 ## Quick start
 
@@ -265,7 +269,6 @@ list each theorem and what it does and does not say.
 | `PILeanTest/` | the test driver, the gallery's figures and the command-line tools |
 | `examples/` | the gallery, written by `lake exe pilean-gallery` and checked byte for byte by `lake test` |
 | `manual/` | the manual, a Verso site |
-| `leantex/` | optional package `pilean-leantex`: LaTeX labels typeset with [LeAnTeX](https://github.com/eric-vergo/LeAnTeX) |
 | `mathlib/` | optional package `pilean-mathlib`: statements against Mathlib and bounds over ℝ |
 | `verso/` | optional packages `pilean-verso` and `pilean-verso-manual`: PILean figures in Verso Blueprint and Verso manual pages |
 | `docs/` | design notes ([`DESIGN.md`](docs/DESIGN.md)), proofs ([`PROOFS.md`](docs/PROOFS.md)), source records ([`TRUST.md`](docs/TRUST.md)) and the checklist of the TikZ and Manim range ([`TIKZ-RANGE.md`](docs/TIKZ-RANGE.md)) |

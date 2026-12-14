@@ -126,6 +126,13 @@ structure LayeredOptions where
   Sometimes the edges' spans need more dummy nodes. Then long edges are drawn without them, straight
   between their ends, so they can cross other nodes. This keeps the work linear in the graph. -/
   maxLayoutNodes : Nat := 200000
+  /-- The most labels (node labels, edge labels, cluster names) that a typesetter, such as
+  LeAnTeX, sets for an output of the graph (`Graph.textBudgetProblem?`). A larger graph is an
+  error that names the choice: the lettering, or a larger limit. -/
+  maxTypesetLabels : Nat := 20000
+  /-- The most characters, in all, of the labels that a typesetter sets for an output of the
+  graph. -/
+  maxTypesetChars : Nat := 400000
   /-- The work allowed to the network simplex layering (in the units of `simplexComponent`):
   when it is used up, the best layering so far is kept. -/
   layerWork : Nat := 100000000
@@ -257,7 +264,7 @@ label's width plus padding, in whole even numbers of pixels. An ellipse is large
 A node with a `size` of its own has that size, made whole and even. -/
 def nodeSize (st : Style) (o : LayeredOptions) (n : Graph.Node) : Float × Float :=
   if let some (w, h) := n.size then (evenUp (max 2 w), evenUp (max 2 h)) else
-  let w := st.text.measure n.label st.nodeLabelSize
+  let w := st.text.width n.label st.nodeLabelSize
   let k : Float := if n.shapeOf == .ellipse then 1.3 else 1
   (evenUp (max (o.minNodeWidth * k) ((w + 2 * o.nodePadding) * k)), evenUp (o.nodeHeight * k))
 
@@ -385,9 +392,10 @@ def loopGeometry (box : Box) (directed : Bool) : Outline × Option Outline :=
     ⟨x1 + 1.5 * l, cy + 2.2 * q⟩ finish
   (path, if directed then some (arrowPath tip ⟨-1, 0⟩) else none)
 
-/-- The width and height of the plate behind an edge label, from the style's text engine. -/
+/-- The width and height of the plate behind an edge label, from the style's text engine (a width
+that is negative is zero, `TextEngine.width`). -/
 def plateSize (st : Style) (label : String) : Float × Float :=
-  (evenUp (st.text.measure label st.noteSize + 10), evenUp (st.noteSize * 1.5))
+  (evenUp (st.text.width label st.noteSize + 10), evenUp (st.noteSize * 1.5))
 
 /-- Where the ray from the center of `box` towards `toward` leaves the outline (a box or an
 ellipse inscribed in it). -/

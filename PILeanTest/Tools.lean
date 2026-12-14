@@ -232,7 +232,8 @@ def ioChecks : IO (Array (String × Bool)) := do
       (missing {missing}, not imported {extra}) with their current text (stale {stale})",
       missing.isEmpty && extra.isEmpty && stale.isEmpty && isFingerprint rendererId)
     -- a figure whose text the lettering cannot draw is refused, not drawn with boxes
-    let fig : Plot.Figure := { width := 200, height := 120, title := "snow \u2603" }
+    let fig : Plot.Figure :=
+      { width := 200, height := 120, title := "snow \u2603", style := { text := .lettering } }
     let entry : FigureEntry :=
       { module := "M", decl := "M.f", file := "M.lean", line := 1, column := 0,
         sourceHash := String.ofList (List.replicate 64 '0'),
@@ -241,8 +242,17 @@ def ioChecks : IO (Array (String × Bool)) := do
       match renderOutput entry o {} with
       | .error e => (e.splitOn "no glyph for \u2603").length > 1
       | .ok _ => false
+    -- with LeAnTeX, such a character is a text that cannot be set
+    let texFig : Plot.Figure := { width := 200, height := 120, title := "snow \u2603" }
+    let texEntry : FigureEntry := { entry with outputs := fun _ => ToOutputs.outputs texFig }
+    let texRefused := (texEntry.outputs ()).all fun o =>
+      match renderOutput texEntry o {} with
+      | .error e => (e.splitOn "U+2603").length > 1
+      | .ok _ => false
     r := r.push ("build: a figure with a character the lettering lacks is refused, naming it",
       refused)
+    r := r.push ("build: a figure with a character that LeAnTeX's fonts lack is refused, naming it",
+      texRefused)
     -- the bounded reader
     IO.FS.writeFile (scratch / "ten") "0123456789"
     let r10 ← readRegular (scratch / "ten") 10

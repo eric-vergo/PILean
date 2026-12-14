@@ -16,7 +16,8 @@ the library is compiled with. The modules are these:
 
 * the plots, plane figures, graphs and animations
 * the motions of plane figures and their outputs
-* the SVG writer, the rasterizer and the lettering
+* the SVG writer, the rasterizer, the lettering and the text set by LeAnTeX (`PILean.Text.TeX`;
+  the identity of LeAnTeX and of its fonts is the engine's, `rendererWith`)
 * the PNG, APNG, GIF and PDF writers
 * the source records.
 
@@ -132,6 +133,8 @@ def rendererSources : Array (String × String) :=
     ("PILean.Text.LetteringScripts", include_str "../Text/LetteringScripts.lean"),
     ("PILean.Text.LetteringSymbols", include_str "../Text/LetteringSymbols.lean"),
     ("PILean.Text.LetteringTypo", include_str "../Text/LetteringTypo.lean"),
+    ("PILean.Text.TeX", include_str "../Text/TeX.lean"),
+    ("PILean.Text.TeXOutline", include_str "../Text/TeXOutline.lean"),
     ("PILean.Trust.Figure", include_str "../Trust/Figure.lean"),
     ("PILean.Trust.Motion", include_str "../Trust/Motion.lean"),
     ("PILean.Trust.Provenance", include_str "../Trust/Provenance.lean"),

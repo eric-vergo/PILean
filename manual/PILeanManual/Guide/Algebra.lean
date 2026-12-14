@@ -244,7 +244,7 @@ These properties are tested:
 * that the pictures are good: arrows away from the labels, parallel arrows apart, and the layout
   checks of plane figures in the two themes
 * the estimate of the box of a label from its length
-* the text itself: lettering, or the typesetting of LeAnTeX with the package `pilean-leantex`
+* the text itself: the typesetting of LeAnTeX, or the lettering
 * the values of the colors, floating point and the pixels.
 
 ```lean -show

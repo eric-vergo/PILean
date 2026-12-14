@@ -19,4 +19,5 @@ def main (args : List String) : IO UInt32 :=
   auditMain {
     identity := auditIdentity, sources := auditSources.size, lean := leanVersionLine
     sourcePaths := auditSources.map (·.1)
-    toolchainDir := buildToolchainDir, pileanDir := buildPileanDir } args
+    toolchainDir := buildToolchainDir, pileanDir := buildPileanDir,
+    leantexDir := buildLeantexDir } args

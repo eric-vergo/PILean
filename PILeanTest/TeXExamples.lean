@@ -2,19 +2,19 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILeanLeAnTeX.Engine
+import PILean
 import PILean.Trust.Attr
 
 /-!
 # Gallery figures with LaTeX labels
 
 Figures whose titles, axis labels, legend entries, node labels and plane-figure labels are
-LaTeX, typeset by LeAnTeX through `PILeanLeAnTeX.engine`. They are functions of the engine, which
-is read from font files at run time; `lake exe pilean-leantex-gallery` writes them to `examples/`
-and `lake test` compares them with those files.
+LaTeX with formulas, set by LeAnTeX (`PILean.TextEngine.tex`, and `PILean.TextEngine.texSans` for
+sans-serif mathematics). `lake exe pilean-gallery` writes them to `examples/` (files
+`leantex-*`), and `lake test` compares them with those files.
 -/
 
-namespace PILeanLeAnTeX.Examples
+namespace PILeanTest.TeXExamples
 
 open PILean PILean.Plot
 
@@ -173,9 +173,10 @@ theorem planeDisks_spec :
 
 figure_links planeDisks planeDisks_spec
 
-/-- The plane figures with the engine, light and dark, and, with the sans-serif engine
-(`PILeanLeAnTeX.loadSans`), in sans-serif mathematics: file stem and figure. -/
-def planes (e : TextEngine) (sans : Option TextEngine := none) : Array (String × Plane.Figure) :=
+/-- The plane figures with the engine `e`, light and dark, and, with the sans-serif engine `sans`,
+in sans-serif mathematics: file stem and figure. -/
+def planes (e : TextEngine := .tex) (sans : Option TextEngine := some .texSans) :
+    Array (String × Plane.Figure) :=
   #[("leantex-plane", { planeDisks with style := { Style.light with text := e } }),
     ("leantex-plane-dark", { planeDisks with style := { Style.dark with text := e } })] ++
   match sans with
@@ -184,19 +185,19 @@ def planes (e : TextEngine) (sans : Option TextEngine := none) : Array (String �
   | none => #[]
 
 /-- The figures with a style, each light and dark: file stem and figure. -/
-def figures (e : TextEngine) : Array (String × Figure) :=
+def figures (e : TextEngine := .tex) : Array (String × Figure) :=
   let named := #[("leantex-densities", densities), ("leantex-basel", basel)]
   named.flatMap fun (n, f) =>
     #[(n, { f with style := { Style.light with text := e } }),
       (n ++ "-dark", { f with style := { Style.dark with text := e } })]
 
 /-- The graphs with a style: file stem, graph and style. -/
-def graphs (e : TextEngine) : Array (String × Graph × Style) :=
+def graphs (e : TextEngine := .tex) : Array (String × Graph × Style) :=
   #[("leantex-subgroups", subgroups, { Style.light with text := e }),
     ("leantex-subgroups-dark", subgroups, { Style.dark with text := e })]
 
 /-- Every file of the gallery: name and bytes, in a fixed order. -/
-def files (e : TextEngine) (sans : Option TextEngine := none) :
+def files (e : TextEngine := .tex) (sans : Option TextEngine := some .texSans) :
     Array (String × Except String ByteArray) := Id.run do
   let mut out := #[]
   for (n, f) in figures e do
@@ -214,4 +215,4 @@ def files (e : TextEngine) (sans : Option TextEngine := none) :
     out := out.push (n ++ ".png", (g.toPng {} st).mapError toString)
   return out
 
-end PILeanLeAnTeX.Examples
+end PILeanTest.TeXExamples

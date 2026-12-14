@@ -348,7 +348,7 @@ def legendRows (st : Style) (entries : Array LegendEntry) (width : Float) :
   let mut row := #[]
   let mut x : Float := 0
   for e in entries do
-    let w := st.swatch + 6 + st.text.measure e.1 st.legendSize
+    let w := st.swatch + 6 + st.text.width e.1 st.legendSize
     if x > 0 && x + w > width then
       rows := rows.push row; row := #[]; x := 0
     row := row.push (x, e)
@@ -439,7 +439,7 @@ def Figure.layout (fig : Figure) : Array PanelLayout := Id.run do
     points := points.push (p.series.any fun s => match s with
       | .function .. | .bars .. | .histogram .. => false | _ => true)
     let sy := Scale.ofDomain p.y.scale yd.1 yd.2 (tickTarget st cellH) yfixed
-    let widest := sy.major.foldl (fun m v => max m (tx.measure (formatTick sy v) st.tickSize)) 0
+    let widest := sy.major.foldl (fun m v => max m (tx.width (formatTick sy v) st.tickSize)) 0
     leftG := max leftG widest
     scales := scales.push (sx, sy, cats, hasData)
   let left := leftG + st.tickLength + st.tickLabelGap +
@@ -766,7 +766,7 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
     front := front.push (.text p.x.label ⟨(a.x0 + a.x1) / 2, y⟩ st.labelSize st.inkSecondary
       .middle)
   if l.yLabels && !p.y.label.isEmpty then
-    let widest := l.sy.major.foldl (fun m v => max m (tx.measure (formatTick l.sy v) st.tickSize))
+    let widest := l.sy.major.foldl (fun m v => max m (tx.width (formatTick l.sy v) st.tickSize))
       0
     let x := tickX - widest - st.labelGap - st.labelSize * tx.descent
     front := front.push (.text p.y.label ⟨x, (a.y0 + a.y1) / 2⟩ st.labelSize st.inkSecondary

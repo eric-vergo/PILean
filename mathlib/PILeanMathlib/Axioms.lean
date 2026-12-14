@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Trust.Attr
+import PILean.Trust.Opacity
 import PILeanMathlib.Category
 import PILeanMathlib.CertifiedPlot
 import PILeanMathlib.CertifiedPlotBound
@@ -50,7 +51,11 @@ Mathlib's terms), writes out the whole figure, with every definition of those mo
 from (`PILean.Trust.figurePinProblem?`); the definitions of the libraries and of Mathlib are its
 vocabulary.
 
-The commands are PILean's (`PILean.Trust.Attr`), the same that check PILean itself.
+`#assert_typesetter_opaque PILeanMathlib` fails if a theorem of this library depends on how
+LeAnTeX sets a text (`PILean.Trust.Opacity`): the measure of LeAnTeX stays opaque to every proof.
+
+The commands are PILean's (`PILean.Trust.Attr`, `PILean.Trust.Opacity`), the same that check
+PILean itself.
 -/
 
 open Lean Elab Command PILean.Trust
@@ -79,6 +84,8 @@ run_cmd do
 #assert_modules_imported PILeanMathlib
 
 #assert_standard_axioms PILeanMathlib
+
+#assert_typesetter_opaque PILeanMathlib
 
 -- Every theorem linked to a figure of the examples, or to a figure of the core's tests that the
 -- examples state in Mathlib's terms, writes out the whole figure, with every definition of the

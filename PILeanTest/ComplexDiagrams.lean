@@ -35,7 +35,7 @@ open PILean PILean.Diagram
 `z⁴ − z³ + 5/4 z² − z + 1/4`, the denominator `z³ − 1/2 z² − z + 3`, the zeros and poles
 supplied, the window `[-2, 2] × [-3/2, 3/2]`. -/
 def rationalData : RationalPlot where
-  name := "f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))"
+  name := "$f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}{(z^2 - 2z + 2)(z + \\frac32)}$"
   num := [1 / 4, -1, 5 / 4, -1, 1]
   den := [3, -1, -1 / 2, 1]
   zeros := [((0, 1), 1), ((0, -1), 1), ((1 / 2, 0), 2)]
@@ -60,7 +60,7 @@ determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem rationalFigure_spec :
     rationalFigure = (rationalData.figure : Diagram) ∧
     rationalData = ({
-      name := "f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))"
+      name := "$f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}{(z^2 - 2z + 2)(z + \\frac32)}$"
       num := [1 / 4, -1, 5 / 4, -1, 1]
       den := [3, -1, -1 / 2, 1]
       zeros := [((0, 1), 1), ((0, -1), 1), ((1 / 2, 0), 2)]
@@ -76,7 +76,8 @@ theorem rationalFigure_spec :
       [{ part := .entry 0 2, shape := .text "2" (1 / 2 + 1 / 15, 1 / 15) .aboveRight,
          ink := .accent 0 }] ∧
     rationalFigure.title =
-      "Zeros and poles of f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))") := by
+      "Zeros and poles of $f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}\
+        {(z^2 - 2z + 2)(z + \\frac32)}$") := by
   refine ⟨rfl, rfl, ?_⟩
   have h : rationalData.Faithful rationalFigure := rationalData.builder_faithful (by decide +kernel)
   refine ⟨rfl, rfl, rfl, rfl, by decide +kernel, by decide +kernel, h, ?_, ?_⟩
@@ -108,7 +109,8 @@ def fFloat (x y : Float) : Float × Float :=
 in floating point, with no theorem. -/
 @[figure illustration]
 def domainColouring : DomainColouring :=
-  { name := "f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))", f := fFloat,
+  { name := "$f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}{(z^2 - 2z + 2)(z + \\frac32)}$",
+    f := fFloat,
     lo := ⟨-2, -1.5⟩, hi := ⟨2, 1.5⟩, width := 480, height := 360 }
 
 /-- The figures by file stem. -/
