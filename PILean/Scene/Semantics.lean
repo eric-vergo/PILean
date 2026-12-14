@@ -849,6 +849,7 @@ def objects (s : Scene K) : List String :=
 the part is not checked here (the text package gives the parts). -/
 def problems (s : Scene K) : List Problem :=
   let objs := s.objects
+  let prep := s.prepare
   let known (n : String) : Bool := objs.contains n
   let isPart (n : String) : Bool := !known n && ((splitPart n).map fun p => known p.1).getD false
   let cs := s.cues
@@ -868,7 +869,7 @@ def problems (s : Scene K) : List Problem :=
         | .replace b => if known b then [] else [.unknownObject c.start b]
         | .along p .. => if known p then [] else [.unknownObject c.start p]
         | .turn _ none | .scale _ none =>
-          let tr := (s.prepare.tracks.find? (·.name == n)).getD { name := n }
+          let tr := (prep.tracks.find? (·.name == n)).getD { name := n }
           if (tr.center.bind (poseImage? (tr.at c.start).pose)).isSome then []
           else [.noCenter c.start n]
         | _ => []) ++ durRate c d r

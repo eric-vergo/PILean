@@ -9,8 +9,8 @@ import PILean.Scene.Build
 # What is proved of every scene
 
 The statements of the scene core. Each is about the definitions of `PILean.Scene.Rate`, `Clip`
-and `Semantics` as they run: none has a hypothesis that no scene satisfies, and the checks of
-`PILeanTest.Scenes` use each on a scene.
+and `Semantics` as they run, and none has a hypothesis that no scene satisfies: the theorems of
+`PILeanTest.SceneChecks` use the main results on the sample scenes.
 
 ## Main results
 
@@ -154,8 +154,7 @@ theorem linear_eval {x : Rat} (h0 : 0 ≤ x) (h1 : x ≤ 1) : linear.eval x = x 
   · have : x = 0 := by grind
     subst this; decide +kernel
   · by_cases hx1 : x < 1
-    · have h10 : ¬ (1 : Rat) ≤ 0 := by decide
-      simp [eval, linear, ofPiece, evalFrom, hx, hx1, h10, Piece.linear, Piece.eval, bernstein,
+    · simp [eval, linear, ofPiece, evalFrom, hx, hx1, Piece.linear, Piece.eval, bernstein,
         casteljau, lerpPairs]
       grind
     · have : x = 1 := by grind
@@ -231,9 +230,8 @@ theorem evalFrom_self {t v : Rat} : ∀ {ks : List Knot}, wellFormedFrom t ks = 
   | k :: rest, h, he => by
     simp only [wellFormedFrom, Bool.and_eq_true, decide_eq_true_eq] at h
     simp only [List.all_cons, Bool.and_eq_true] at he
-    have h1 : ¬ k.time ≤ t := Rat.not_le.2 h.1
     have e : (t - t) / (k.time - t) = 0 := by rw [Rat.sub_self, Rat.div_def, Rat.zero_mul]
-    simp only [evalFrom, h.1, h1, ↓reduceIte, e, Piece.eval_zero_of_exact he.1, Rat.mul_zero,
+    simp only [evalFrom, h.1, ↓reduceIte, e, Piece.eval_zero_of_exact he.1, Rat.mul_zero,
       Rat.add_zero]
 
 /-- At the time of each knot, the progress is the value of the knot, when the pieces are

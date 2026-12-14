@@ -129,13 +129,12 @@ structure Rate where
 namespace Rate
 
 /-- The progress at `x`, from the knot at the time `t₀` with the value `v₀` through the knots
-`ks`. -/
+`ks`. `Rate.eval` calls it with `t₀ ≤ x`, and each step keeps that, so the knot whose piece is
+used is after `t₀`. -/
 def evalFrom (t₀ v₀ : Rat) : List Knot → Rat → Rat
   | [], _ => v₀
   | k :: ks, x =>
-    if x < k.time then
-      if k.time ≤ t₀ then k.value
-      else v₀ + (k.value - v₀) * k.piece.eval ((x - t₀) / (k.time - t₀))
+    if x < k.time then v₀ + (k.value - v₀) * k.piece.eval ((x - t₀) / (k.time - t₀))
     else evalFrom k.time k.value ks x
 
 /-- The progress at the fraction `x` of the clip's time: 0 up to `x = 0`, and the value of the

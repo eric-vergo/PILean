@@ -493,6 +493,11 @@ def checks : Array (String × Bool) :=
       [indicate (K := Rat) "sq", wiggle "sq", pulse "sq", flash "sq"].all fun c =>
         let s := onSquare [c]
         s.check.isEmpty && decide (s.at 1 = s.at 0) && decide (s.at (1 / 4) ≠ s.at 0)),
+    ("scene: the pose is drawn in its order: the corners of the square of `movingAround` after its \
+        slide and its scaling about `(-3, 0)`",
+      ((movingAround.at 3).plan.pathOf? "square").map (·.coords.map LocOf.pos?) ==
+        some [some { world := (-33 / 10, -3 / 10) }, some { world := (-27 / 10, -3 / 10) },
+          some { world := (-27 / 10, 3 / 10) }, some { world := (-33 / 10, 3 / 10) }]),
     ("scene: a turn and a scaling that name no center are about the center of the object, \
         moved with it",
       (onSquare [slide "sq" (4, 2), turn "sq" (1 / 4)]).poseAt "sq" 2 ==
@@ -511,6 +516,14 @@ def checks : Array (String × Bool) :=
       s.check.isEmpty && (styleAt s 0 "sq").bind (·.opacity) == some 0 &&
         s.poseAt "sq" (1 / 2) == [.scale (101 / 200) (0, 0)] && s.poseAt "sq" 1 == [] &&
         (styleAt s 1 "sq").bind (·.opacity) == none),
+    ("scene: a trim goes from the drawn part to the part between two fractions of the outline, \
+        and an object that shrinks to a point exits there",
+      let s := onSquare [trim "sq" (1 / 4) (3 / 4) |>.rate .linear]
+      let t := onSquare [shrinkTo "sq" (0, 0)]
+      s.check.isEmpty && (styleAt s (1 / 2) "sq").bind (·.trim) == some (1 / 8, 7 / 8) &&
+        (styleAt s 1 "sq").bind (·.trim) == some (1 / 4, 3 / 4) &&
+        t.check.isEmpty && t.poseAt "sq" 1 == [.scale (1 / 100) (0, 0)] &&
+        (styleAt t 1 "sq").bind (·.opacity) == some 0),
     ("scene: an object on a path has its origin at the fraction of the length of the path",
       centerAt dotOnShapes (2 : Rat) "dot" == some (0, 2) &&
         centerAt dotOnShapes (5 / 2 : Rat) "dot" == some (-2, 0) &&

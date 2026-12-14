@@ -1,0 +1,270 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import VersoManual
+import PILean
+import PILeanVersoManual
+import PILeanManual.Meta
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+open PILeanVerso.Manual
+open PILeanManual
+
+#doc (Manual) "Scenes" =>
+%%%
+tag := "scenes"
+%%%
+
+```lean -show
+namespace PILeanManual.Scenes
+open PILean PILean.Picture PILean.Scene
+```
+
+A scene is an animation as a value. It has a stage and a play. The stage is a list of elements of
+a {ref "pictures"}[picture]. The play is a list of clips. {name}`PILean.Scene.at` gives the
+picture of the scene at each rational time, in seconds. Each output of a scene is this picture at
+some times.
+
+All times of a scene are rational numbers. A turn is a rational fraction of a full turn. Thus a
+theorem can state the picture of a scene at a time, and the kernel can check it.
+
+# A Scene
+%%%
+tag := "scenes-first"
+%%%
+
+This scene moves a square to the left, changes its color, makes it smaller and turns it.
+
+```lean
+def movingAround : Scene Rat where
+  title := "A square moves around"
+  stage := [ box (-1, -1) (1, 1) |>.tint |>.named "square" ]
+  play :=
+    [ slide "square" (-3, 0),
+      paint "square" (.accent 1),
+      scaleAbout "square" (-3, 0) (3 / 10),
+      turnAbout "square" (-3, 0) (1 / 10) ]
+```
+
+Each clip of the play starts when the clip before it ends. Each clip of this scene takes one
+second. Thus the scene takes four seconds.
+
+```lean (name := scenesFirst)
+#eval movingAround.dur
+#eval movingAround.spans
+#eval movingAround.poseAt "square" (7 / 2)
+```
+
+```leanResult scenesFirst
+```
+
+The pose at 7/2 seconds has three moves: the slide, the scaling, and half of the turn. The
+default rate is exact, so each move has rational parameters.
+
+# Objects
+%%%
+tag := "scenes-objects"
+%%%
+
+An object is an element of the stage that has a name. A clip names its object by that name. For
+an element in a named scope, use the full id, for example `"group.d2"`.
+
+These rules apply to objects:
+
+* If the first clip of an object is an entrance (`create`, `fadeIn`, `appear`, `write`), the
+  object is not on the stage before that clip starts.
+* All other objects are on the stage from the start.
+* An object that is not on the stage stays in the picture at opacity 0. Thus its name stays, and
+  an element that refers to it still has a place.
+* An element that refers to an object by its name follows the object. For example, a segment
+  between two named dots follows the dots.
+
+# Clips
+%%%
+tag := "scenes-clips"
+%%%
+
+Each function below gives a clip. A clip that does not name a duration takes one second. A fade
+takes half a second. `appear`, `vanish`, `become` and `toLayer` take no time.
+
+* Entrances and exits: `create`, `uncreate`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`,
+  `unwrite`, `growFrom`, `shrinkTo`.
+* Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
+  `alongPart`.
+* Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
+* Emphasis: `indicate`, `wiggle`, `pulse`, `flash`. Each returns the object to its state.
+* Values, camera and time: `set`, `cameraTo`, `pan`, `zoom`, `follow`, `wait`, `pause`.
+* Groups: `seq`, `together`, `lagged`.
+
+A modifier follows a clip:
+
+* `c.during d`: the clip takes `d` seconds. A group of clips is stretched to `d` seconds.
+* `c.rate r`: each act of the clip takes the rate `r`.
+* `c.speed k`: each duration is divided by `k`.
+* `c.repeated n`: the clip `n` times.
+* `c.reverse`: the clip backward in time.
+
+A paint goes to a role of the theme (for example `.accent 1`), never to a fixed color. Thus one
+scene draws in the light theme and in the dark theme.
+
+```lean (name := scenesClips)
+def row : Scene Rat where
+  stage := ["a", "b", "c"].zipIdx.map fun (n, i) => dot (.pt ((i : Rat) - 1, 0)) |>.named n
+  play :=
+    [ lagged (1 / 2) (["a", "b", "c"].map fadeIn),
+      together (["a", "b", "c"].map (turnAbout · (0, 0) (1 / 2))),
+      lagged (1 / 2) (["a", "b", "c"].map fadeOut) ]
+  loop := some .cut
+
+#eval row.cues.map (·.start)
+#eval row.dur
+#eval decide row.Closes
+```
+
+```leanResult scenesClips
+```
+
+In a lagged group, each clip starts when the clip before it has run for the given fraction of its
+duration. A scene that loops with a cut must end as it starts ({name}`PILean.Scene.Closes`).
+
+# Rates
+%%%
+tag := "scenes-rates"
+%%%
+
+A rate gives the progress of a clip as a function of the fraction of its time.
+{name}`PILean.Scene.Rate.smooth` is the default rate. It is the polynomial `3 x² − 2 x³`.
+
+A rate is a list of knots. Each knot has a time, a value and a piece. A piece is a polynomial,
+or a cubic Bézier curve of CSS. A polynomial piece gives an exact rational value at each rational
+time. A CSS piece gives an approximate value, and a clip under it is an illustration.
+
+```lean (name := scenesRates)
+#eval Rate.smooth.eval (1 / 4)
+#eval Rate.overshoot.eval (7 / 10)
+#eval Rate.thereAndBack.final
+#eval (Rate.smooth.exact, Rate.standard.exact)
+```
+
+```leanResult scenesRates
+```
+
+PILean has no rates by sine, exponential or elastic functions. Their values at rational times are
+not rational numbers.
+
+# Tracked Values and Dependent Elements
+%%%
+tag := "scenes-trackers"
+%%%
+
+A tracked value is a named rational number. The clip `set x v` moves it to `v`. A dependent
+element is a function of the tracked values. The picture at a time applies the functions to the
+values at that time.
+
+```lean (name := scenesTrackers)
+def seeker : Scene Rat where
+  trackers := [("x", 3)]
+  stage := [ draw (Path.start at(-4, 3) |>.quadTo at(0, -5) at(4, 3)) |>.named "graph" ]
+  derived := [ fun v => dot (.pt (v "x", v "x" * v "x" / 4 - 1)) |>.named "P" ]
+  play := [ set "x" 0 |>.during 2 |>.rate .linear ]
+
+#eval (seeker.valueAt "x" 0, seeker.valueAt "x" 1, seeker.valueAt "x" 2)
+```
+
+```leanResult scenesTrackers
+```
+
+# The Camera
+%%%
+tag := "scenes-camera"
+%%%
+
+The camera is a frame: a center, a height and a ratio of width to height. The default frame is
+eight units high, about the origin, with the ratio 16 to 9. The clips `pan`, `zoom` and `cameraTo`
+move the frame exactly. Lines scale with the zoom of the camera.
+
+The clip `follow` is a declared clip. The scene core does not move the frame for it, and the
+table of clips shows it as an illustration.
+
+# Problems
+%%%
+tag := "scenes-problems"
+%%%
+
+{name}`PILean.Scene.problems` gives the problems of a scene. Do not write a scene that has a
+problem. These are problems:
+
+* a clip that names an object or a tracked value that the scene does not have
+* a negative duration, or a rate whose knots are not in order
+* two clips that change one property of one object at the same time (two moves are permitted)
+* two pause points with the same name
+* the reverse of a clip that goes to a value from the present value, for example a fade to an
+  opacity
+* a turn or a scaling about the center of an object whose center is not exact.
+
+```lean (name := scenesProblems)
+#eval ({ stage := [box (-1, -1) (1, 1) |>.named "sq"],
+         play := [fadeIn "sq", fadeOut "circle"] } : Scene Rat).problems
+```
+
+```leanResult scenesProblems
+```
+
+# What a Theorem Can State
+%%%
+tag := "scenes-claims"
+%%%
+
+A theorem can state the scene as a value: its clips, their times, the pose and the opacity of an
+object at a rational time, the tracked values and the frame. The theorems of
+`PILean.Scene.Proofs` hold for every scene. For example, the clips of a play tile its time, and
+the picture does not change where no clip runs.
+
+```lean
+example : movingAround.poseAt "square" (7 / 2) =
+    [.shift (-3, 0), .scale (3 / 10) (-3, 0), .turn (1 / 20) (-3, 0)] := by
+  decide +kernel
+```
+
+Some clips are illustrations between their ends: a clip under a CSS rate, a move along a curve, a
+morph, writing, a camera that follows, a custom clip and a key-frame motion.
+{name}`PILean.Scene.table` lists each clip with its times and its reasons.
+{name}`PILean.Scene.standingAt` tells if the picture at a time is exact. The scene does not claim
+an exact picture while an illustration runs.
+
+```lean (name := scenesClaims)
+def squareToCircle : Scene Rat where
+  stage := [ box (-1, -1) (1, 1) |>.named "shape" ]
+  play := [ create "shape", morph "shape" (circle at(0, 0) at(1, 0)), fadeOut "shape" ]
+
+#eval squareToCircle.inexact
+#eval (squareToCircle.standingAt (3 / 2)).exact
+#eval (squareToCircle.standingAt 2).exact
+```
+
+```leanResult scenesClaims
+```
+
+A statement about a value does not tell what a reader sees. An object can be at opacity 0, in
+the color of the page, under another object or outside the view, and a statement about its pose
+is still true. A page that links a theorem to a scene must also show that the object is visible
+at those times.
+
+# Outputs
+%%%
+tag := "scenes-outputs"
+%%%
+
+The scene core gives the picture at each time. It does not write files. The writers of the web
+file, of the frames, of the video and of the slides use {name}`PILean.Scene.at`:
+
+* Frame `i` at `fps` frames per second is the picture at `i / fps`
+  ({name}`PILean.Scene.frame'`).
+* A slide is the picture at a pause point ({name}`PILean.Scene.slides`).
+* {name}`PILean.Scene.atAll` gives the pictures at many times and prepares the scene only once.
+
+```lean -show
+end PILeanManual.Scenes
+```

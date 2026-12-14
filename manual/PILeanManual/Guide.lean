@@ -15,6 +15,7 @@ import PILeanManual.Guide.Algebra
 import PILeanManual.Guide.NumberTheory
 import PILeanManual.Guide.Animations
 import PILeanManual.Guide.Motions
+import PILeanManual.Guide.Scenes
 import PILeanManual.Guide.Raster
 import PILeanManual.Guide.Pdf
 import PILeanManual.Guide.Explorers
@@ -40,6 +41,7 @@ This part describes the library part by part. It has these chapters:
 * diagrams of algebra and categories
 * plots of sequences, grids of numbers and lattices (analysis and number theory)
 * animations, and motions of plane figures between exact key frames
+* scenes: animations as values, with exact rational times
 * raster images, the image writers, and the readers with their limits
 * vector PDF for papers
 * explorers, which are figures on a page as functions of one or two parameters
@@ -69,6 +71,8 @@ This part describes the library part by part. It has these chapters:
 {include 1 PILeanManual.Guide.Animations}
 
 {include 1 PILeanManual.Guide.Motions}
+
+{include 1 PILeanManual.Guide.Scenes}
 
 {include 1 PILeanManual.Guide.Raster}
 
