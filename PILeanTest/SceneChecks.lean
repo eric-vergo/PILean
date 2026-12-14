@@ -41,10 +41,93 @@ time use the statements of `PILean.Scene.Proofs`.
 
 ## Changes that the checks and the theorems catch
 
-Each rule of the scene core was changed in a copy of the sources, and the checks and the
-theorems were run again. The table gives, for each change, what fails.
+Each line is one change to a rule of the scene core (or of the two rules of the picture core that
+this package fixed), made in a copy of the library, with what then fails: the build (a theorem of
+`PILean.Scene.Proofs` or of this module no longer holds), or checks of this module and of
+`PILeanTest.PictureRender.exactPlanChecks`. Of the 71 changes, 71 are caught.
 
-MUTATION-TABLE
+* M01 Rate.lerpPairs: the point between two numbers is at the square of the fraction: the build
+  (`PILean.Scene.Proofs`)
+* M02 Rate.evalFrom: a piece is evaluated from the start of the clip, not from the knot before: the
+  build (`PILean.Scene.Proofs`)
+* M03 Rate.Piece.smooth: the default piece is of degree 4: the build (`PILean.Scene.Proofs`)
+* M04 Rate.thereAndBack: the act is not undone at the end: the build (this module)
+* M05 Rate.Piece.reversed: a polynomial piece is not run backward: 2 checks
+* M06 Rate.reversedGo: the values are not measured from the end: the build (this module)
+* M07 Rate.wellFormedFrom: two knots at one time are well formed: the build (`PILean.Scene.Proofs`)
+* M08 Rate.exact: a spline piece is exact: the build (`PILean.Scene.Proofs`)
+* M09 Rate.squish: the knots are not put between a and b: 2 checks
+* M10 Rate.eval: the start of a clip is evaluated by its first piece: the build
+  (`PILean.Scene.Proofs`)
+* M11 Clip.dur: a negative duration is not counted as zero: the build (`PILean.Scene.Proofs`)
+* M12 Clip.lagDur: the last clip of a lagged group may end after the group: the build
+  (`PILean.Scene.Proofs`)
+* M13 Clip.cuesSeq: the clips of a sequence start together: the build (`PILean.Scene.Proofs`)
+* M14 Clip.cuesLag: a lagged start is by the ratio, not by the duration before: the build
+  (`PILean.Scene.Proofs`)
+* M15 Clip.cues: the repetitions of a clip start together: a check
+* M16 Clip.during: a group is stretched by d, not to d: a check
+* M17 Clip.rate: a rate changes the duration of an act: the build (`PILean.Scene.Proofs`)
+* M18 Act.inverse?: the inverse of a slide is the slide: 2 checks
+* M19 Clip.reverseSeq: the reverse of a sequence keeps its order: the build (`PILean.Scene.Proofs`)
+* M20 Clip.reversePar: the reverses of clips together start together: the build
+  (`PILean.Scene.Proofs`)
+* M21 pushMove: a merged move that changes nothing is kept: the build (`PILean.Scene.Proofs`)
+* M22 Move.merge?: two turns about one center multiply: the build (this module)
+* M23 Move.steps: a scaling is about the origin: a check
+* M24 Act.step: a turn is done in full from its start: the build (`PILean.Scene.Proofs`)
+* M25 Act.step: the second coordinate of a slide is not at the progress: the build
+  (`PILean.Scene.Proofs`)
+* M26 Act.step: a fade out fades in: the build (this module)
+* M27 Act.step: create draws the whole outline at once: 3 checks
+* M28 Act.step: a paint is done in full from its start: a check
+* M29 progress: a clip at its end is evaluated by its rate: the build (`PILean.Scene.Proofs`)
+* M30 progress: a clip of no duration stays at progress 0: the build (`PILean.Scene.Proofs`)
+* M31 Cue.applyTo: a cue at its start has not started: the build (`PILean.Scene.Proofs`)
+* M32 insertCue: a cue goes before the cues of its start: the build (`PILean.Scene.Proofs`)
+* M33 Scene.prepare: an object whose first act is an entrance is on the stage: the build (this
+  module)
+* M34 Delta.visible: a transparent object counts as drawn: the build (this module)
+* M35 applyPose: the pose of an object is not applied: the build (`PILean.Scene.Proofs`)
+* M36 poseXform: the moves are applied last first: a check
+* M37 valueOf: a tracked value goes from 0, not from its present value: the build (this module)
+* M38 CameraAct.apply: a pan is done in full in its first coordinate: 2 checks
+* M39 Scene.basePicture: lengths on the page do not scale with the camera: a check
+* M40 Scene.boundaries: times are not brought into the scene: the build (`PILean.Scene.Proofs`)
+* M41 insertTime: a time already there is put in again: the build (`PILean.Scene.Proofs`)
+* M42 Row.floatingAt: an illustration is floating at its start: the build (`PILean.Scene.Proofs`)
+* M43 Cue.row?: a rate with a spline piece is exact: a check
+* M44 Act.whys: a morph is exact: the build (this module)
+* M45 Scene.standingAt: the clips that are illustrations are not counted: the build
+  (`PILean.Scene.Proofs`)
+* M46 exactAct: a turn is an exact move: the build (`PILean.Scene.Proofs`)
+* M47 Scene.problems: overlaps are not reported: 2 checks
+* M48 Scene.problems: a duration between -1 and 0 is not reported: a check
+* M49 Scene.problems: two pause points of one name are not reported: a check
+* M50 Scene.check: a loop with a cut that does not close is not reported: a check
+* M51 Delta.trimmed: the fill does not come with the drawn outline: a check
+* M52 paintStyle: a finished paint stays a mixture: a check
+* M53 fadeElem: the opacity of the element itself is dropped: the build (`PILean.Scene.Proofs`)
+* M54 Scene.frameTimes: frame i is at i seconds: a check
+* M55 Scene.clampTime: a time before 0 is not brought into the scene: the build
+  (`PILean.Scene.Proofs`)
+* M56 Scene.cycle: the crossfade does not add to the cycle: a check
+* M57 boxCenter?: the center of a box is its low corner: the build (this module)
+* M58 morphElem: the shape before a morph does not fade out: a check
+* M59 Path.rect: the corners are in the coordinates of the picture: a check
+* M60 Scope.originProblems: an origin by name under a moving wrapper is no problem: a check
+* M61 Scope.originProblems: an origin at a name that the picture does not have is no problem: a
+  check
+* M62 fadeDur: a fade takes one second: the build (this module)
+* M63 indicate: the emphasis does not return: a check
+* M64 growFrom: the object does not start small: a check
+* M65 box: a corner of the rectangle is wrong: a check
+* M66 Scene.problems: a camera that follows an object that is not there is no problem: a check
+* M67 Act.step: appear does not put the object on the stage: a check
+* M68 Act.step: the object that is replaced stays on the stage: a check
+* M69 sortCues: the cues are not put in the order of their starts: the build (`PILean.Scene.Proofs`)
+* M70 Delta.center: the center of an object does not move with its pose: a check
+* M71 Act.step: a move along a path is not between its two fractions: a check
 -/
 
 namespace PILeanTest.SceneChecks
@@ -422,6 +505,22 @@ def checks : Array (String × Bool) :=
         (slide (K := Rat) "sq" (1, 0) |>.during (-1)).dur == 0),
     ("scene: a second pause point of one name is reported",
       problemsOf [sq] [pause "a", wait, pause "a"] == [.duplicatePause "a"]),
+    ("scene: a camera that follows an object that the scene does not have is reported",
+      problemsOf [sq] [follow "circle"] == [.unknownObject 0 "circle"]),
+    ("scene: an object that appears is absent before and on the stage after, and an object that \
+        is replaced has left the stage",
+      let s := onSquare [wait 1, appear "sq"]
+      let r : Scene Rat :=
+        { stage := [sq, circle at(0, 0) at(1, 0) |>.named "c"], play := [replace "sq" "c"] }
+      (styleAt s (1 / 2) "sq").bind (·.opacity) == some 0 &&
+        (styleAt s 2 "sq").bind (·.opacity) == none &&
+        !(r.deltaAt "sq" 1).present && (r.deltaAt "c" 1).present),
+    ("scene: a move along a part of a path goes between its two fractions of the length",
+      let s : Scene Rat :=
+        { stage := [circle at(0, 0) at(2, 0) |>.named "c", dot at(0, 0) |>.named "d"],
+          play := [alongPart "d" "c" (1 / 4) (3 / 4) |>.rate .linear] }
+      s.check.isEmpty && (s.deltaAt "d" (1 / 2)).place == some ("c", 1 / 2) &&
+        (s.deltaAt "d" 1).place == some ("c", 3 / 4)),
     ("scene: a value that the scene does not track is reported",
       problemsOf [sq] [set "x" 1] == [.unknownTracker 0 "x"]),
     ("scene: the reverse of a clip that goes to a value from the present one is reported, and \
