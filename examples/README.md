@@ -226,7 +226,7 @@ A fifth picture has a theorem over the real numbers. It belongs to the optional 
 
 | Picture | Theorem |
 |---|---|
-| ![sine](../mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 143.5 pixels, so `δ` is 0.072 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
+| ![sine](../mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 142.5 pixels, so `δ` is 0.071 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
 
 The PNG of each has the same name with `.png`; the animation's other files are
 `proved-clock.png`, `proved-clock.gif` and `proved-clock-poster.png`.
