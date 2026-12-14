@@ -36,7 +36,7 @@ relies on, made in a copy of the library. For each change, the checks of this mo
 (`PILean.Scene.Proofs` and `PILeanTest.SceneTheorems`) were built. A line says whether checks fail
 and whether the proofs fail too. The changes `M` are those of the author and the changes `N` those
 of the review; `N07b` and `N19` change a proof script with the rule, keeping the statement. Of the
-120 changes, 117 are caught by a check. 3 are caught by the proofs only; for each of them the line
+131 changes, 128 are caught by a check. 3 are caught by the proofs only; for each of them the line
 says whether a statement becomes false or only a proof script breaks (2 are equivalent changes,
 which no check can catch).
 
@@ -147,6 +147,20 @@ which no check can catch).
 * M99 Move.held: every turn counts as held: checks and the proofs
 * M100 plainStep: every turn counts as held (a lemma of the proof): the proofs, a lemma of the proof
   becomes false (`stepsAff_plain`); nothing outside the proofs reads `plainStep`
+* M101 keepsRatios: a scaling by two factors keeps the ratios of lengths: checks
+* M102 keepsRatios: every linear map keeps the ratios of lengths: checks
+* M103 keepsRatios: a similarity whose factor the field does not hold keeps the lengths in the
+  field: checks
+* M104 heldOf: the transformations of the scopes and the wrappers do not count: checks
+* M105 heldOf: the leaf is read without the transformations around it: checks
+* M106 keepsRatios: a scaling by a factor and its negative does not keep the ratios: checks
+* M107 keepsRatios: a similarity that reflects does not keep the ratios: checks
+* M108 Scene.lengths: a custom clip and a motion do not change the lengths: checks
+* M110 Scene.lengths: an act that changes the shape does not change the lengths: checks
+* M111 Scene.lengths: a replacement changes the lengths of its target, not of the replaced object:
+  checks
+* M109 Coord.run: a corner of a name under a quarter turn or a swap of the axes is no problem:
+  checks
 * N01 Cue.row?: a custom clip is an illustration: checks
 * N02 Cue.row?: a tracked value under a spline rate is exact: checks
 * N03 Cue.row?: a camera move under a spline rate is exact: checks

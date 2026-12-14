@@ -482,8 +482,8 @@ each square.
 | `Scene.boundaries` | 19 ms | 194 ms |
 | `Scene.problems` | 34 ms | 337 ms |
 | `Scene.standingAt`, one time | 38 ms | 314 ms |
-| `Scene.table`, drawn in and out | TABLE300 ms | TABLE1000 ms |
-| `Scene.standingAt`, one time, drawn in and out | STAND300 ms | STAND1000 ms |
+| `Scene.table`, drawn in and out | 6 ms | 23 ms |
+| `Scene.standingAt`, one time, drawn in and out | 43 ms | 329 ms |
 | For comparison: `Picture.plan` of one picture | 47 ms | |
 | For comparison: `Picture.drawing` of one picture | 23 ms | |
 
