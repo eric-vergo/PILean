@@ -30,6 +30,10 @@ time use the statements of `PILean.Scene.Proofs`.
   abscissa.
 * `squareToCircle_morph_not_exact`: inside its morph, `squareToCircle` does not claim an exact
   picture.
+* `movingAround_turn`: the pose of the square of `movingAround` at every rational time of its
+  last clip, after three other clips.
+* `minimumSeeker_rest`: where no clip runs, the picture of `minimumSeeker` does not change.
+* `bounceOut_knots`: a rate of seven pieces has the value of each knot at its time.
 * `tangent_value`, `pythagoras_pauses`, `row_starts`, `row_segments_tile`.
 
 `printCost` measures the cost of `Scene.at` on a scene of 300 objects (`lake test --
@@ -187,6 +191,67 @@ illustration there (`Scene.standingAt_of_floating`). -/
 theorem squareToCircle_morph_not_exact : (squareToCircle.standingAt (3 / 2)).exact = false :=
   squareToCircle.standingAt_of_floating (3 / 2) ⟨1, 2, "shape", "morph", [.between], []⟩
     (by decide +kernel) (by decide +kernel)
+
+/-- In the last half second of `minimumSeeker` no clip runs, so its picture does not change
+(`Scene.at_rest`). -/
+theorem minimumSeeker_rest (t : Rat) (h0 : 7 / 2 ≤ t) (h1 : t ≤ 4) :
+    minimumSeeker.at t = minimumSeeker.at (7 / 2) :=
+  minimumSeeker.at_rest (by decide +kernel) (by decide +kernel) h0 h1 fun q hq => by
+    have h := List.all_eq_true.1 (by decide +kernel :
+      minimumSeeker.cues.all (fun q => decide (q.stop ≤ 7 / 2 ∨ 4 < q.start)) = true) q hq
+    simpa using h
+
+/-- The rate `Rate.bounceOut` has the value of each of its seven knots at its time
+(`Rate.eval_knot`). -/
+theorem bounceOut_knots : ∀ k ∈ Rate.bounceOut.knots, Rate.bounceOut.eval k.time = k.value :=
+  Rate.eval_knot (by decide +kernel) (by decide +kernel)
+
+/-- The pose of the square of `movingAround` at every rational time `t` of its last clip: the slide
+and the scaling of the clips before it, then the turn by `1 / 10` of a turn about `(-3, 0)` at the
+progress of the default rate (`Scene.poseAt_split`). At `t = 3` the turn is by zero and the pose
+has no turn (`pushMove`). -/
+theorem movingAround_turn (t : Rat) (h3 : 3 ≤ t) (h4 : t ≤ 4) :
+    movingAround.poseAt "square" t =
+      (pushMove (.turn (1 / 10 * progress 3 1 .smooth t) (-3, 0))
+        [.scale (3 / 10) (-3, 0), .shift (-3, 0)]).reverse := by
+  have hd : movingAround.clampTime t = t := by
+    have : movingAround.dur = 4 := by decide +kernel
+    simp only [Scene.clampTime, this]; grind
+  have hf : (movingAround.prepare.tracks.find? fun tr => "square" == tr.name).map
+      (fun tr => (tr.name, tr.present, tr.cues.map Cue.act?)) =
+      some ("square", true,
+        [some ⟨0, "square", .slide (-3, 0), 1, .smooth⟩,
+          some ⟨1, "square", .paint (.accent 1), 1, .smooth⟩,
+          some ⟨2, "square", .scale (3 / 10) (some (-3, 0)), 1, .smooth⟩,
+          some ⟨3, "square", .turn (1 / 10) (some (-3, 0)), 1, .smooth⟩]) := by
+    decide +kernel
+  have hc0 : (movingAround.prepare.tracks.find? fun tr => "square" == tr.name).map (·.center) =
+      some (some (0, 0)) := by
+    decide +kernel
+  cases hc : movingAround.prepare.tracks.find? fun tr => "square" == tr.name with
+  | none => rw [hc] at hf; simp at hf
+  | some tr =>
+    rw [hc] at hf hc0
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hf hc0
+    obtain ⟨hn, hp, hcues⟩ := hf
+    have hs := Cue.eq_of_map_act? (as := [⟨0, "square", .slide (-3, 0), 1, .smooth⟩,
+      ⟨1, "square", .paint (.accent 1), 1, .smooth⟩,
+      ⟨2, "square", .scale (3 / 10) (some (-3, 0)), 1, .smooth⟩,
+      ⟨3, "square", .turn (1 / 10) (some (-3, 0)), 1, .smooth⟩]) hcues
+    simp only [List.map_cons, List.map_nil] at hs
+    rw [movingAround.poseAt_split "square" t hc (pre := [_, _, _]) (post := []) hs
+      (by intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+          rcases hc with rfl | rfl | rfl <;> simp [ActCue.cue, Cue.stop, Clip.dur, hd] <;> grind)
+      (by simp), hd, hn, hc0, hp]
+    simp only [ActCue.cue]
+    rw [Cue.applyTo_act _ _ _ _ _ h3, Act.step_pose_turn]
+    have : (List.foldl
+        (fun (δ : Delta Rat) (c : Cue Rat) => c.applyTo "square" (some (0, 0)) c.stop δ)
+        ({} : Delta Rat) [⟨0, .act "square" (.slide (-3, 0)) 1 .smooth⟩,
+          ⟨1, .act "square" (.paint (.accent 1)) 1 .smooth⟩,
+          ⟨2, .act "square" (.scale (3 / 10) (some (-3, 0))) 1 .smooth⟩]).pose =
+        ([.scale (3 / 10) (-3, 0), .shift (-3, 0)] : List (Move Rat)) := by decide +kernel
+    rw [this]
 
 /-! ### Checks -/
 
@@ -457,6 +522,27 @@ def checks : Array (String × Bool) :=
         (styleAt s 1 "sq").bind (·.opacity) == some 0 &&
         (styleAt s 1 "c").bind (·.opacity) == none &&
         (styleAt s (1 / 2) "c").bind (·.opacity) == some (1 / 2)),
+    ("scene: the start and the end of every cue are boundaries of its scene",
+      scenes.all fun (_, s) =>
+        s.cues.all fun q => s.boundaries.contains q.start && s.boundaries.contains q.stop),
+    ("scene: two acts on one property of one object at one time have a defined result: each goes \
+        from the value that the acts before it leave at that time, in the order of the starts and \
+        then of the play; the scene reports the overlap",
+      let s := onSquare [together [fade "sq" (1 / 2) |>.during 2 |>.rate .linear,
+        fadeOut "sq" |>.during 2 |>.rate .linear]]
+      s.problems == [.overlap "sq" .opacity 0] &&
+        (s.deltaAt "sq" 1).opacity == (1 + (1 / 2 - 1) * (1 / 2)) * (1 - 1 / 2) &&
+        (s.deltaAt "sq" 2).opacity == 0),
+    ("scene: a camera that follows is an illustration, and the scene core leaves its frame as it \
+        is (the camera package gives it)",
+      let s := onSquare [slide "sq" (2, 0), follow "sq"]
+      s.table.map (·.whys) == [[], [.follow]] && s.frameAt (3 / 2) == s.frame &&
+        !(s.standingAt (3 / 2)).exact),
+    ("scene: the camera of `tangent` pans with its point: the abscissa of the center of the view \
+        is the abscissa of the point at every eighth of a second of the pan",
+      (List.range 33).all fun (i : Nat) =>
+        let t : Rat := 5 / 2 + (i : Rat) / 8
+        (centerAt tangent t "P").map (·.1) == some (tangent.frameAt t).center.1),
     ("scene: one scene draws in the light and in the dark theme, and the two differ",
       match (twoThemes.at 2).toSvg { theme := .light }, (twoThemes.at 2).toSvg { theme := .dark }
       with

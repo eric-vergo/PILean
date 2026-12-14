@@ -22,6 +22,8 @@ Rates:
   is `x`, at every rational `x` of `[0, 1]`.
 * `Rate.smooth_mono`, `Rate.smooth_mem`: the default rate does not go back, and stays in
   `[0, 1]`.
+* `Rate.eval_knot`: at the time of each knot, a well-formed rate of polynomial pieces has the
+  value of the knot.
 
 Times:
 
@@ -37,6 +39,10 @@ Times:
 * `Scene.boundaries_pairwise`, `Scene.boundaries_head`, `Scene.boundaries_last`,
   `Scene.segments_tile`: the boundaries of a scene increase strictly from 0 to its duration, and
   the segments between them tile the scene: no gap and no overlap.
+* `Scene.mem_boundaries`: the start and the end of every cue are boundaries, so a writer that
+  puts a key time at each boundary has one at each start and at each end.
+* `sortCues_sorted`, `mem_sortCues`, `sortCues_filter`: the cues are put in the order of their
+  starts, none is lost, and the cues of one start keep the order of the play.
 
 The denotation:
 
@@ -47,9 +53,11 @@ The denotation:
 * `Cue.applyTo_of_lt`, `Cue.applyTo_of_stop_le`, `progress_start`: a cue that has not started
   changes nothing, a cue that has ended has its final effect at every later time, and a clip
   starts at the progress 0.
-* `Track.at_split`: the state of an object in a clip is that clip applied to the final effects of
-  the clips before it. With `Act.step_pose_turn`, `Act.step_pose_slide`, `Act.step_pose_scale`
-  and `Act.step_pose_apply` this gives the exact pose at every rational time.
+* `Track.at_split`, `Scene.poseAt_split`: the state of an object in a clip is that clip applied
+  to the final effects of the clips before it. With `Act.step_pose_turn`, `Act.step_pose_slide`,
+  `Act.step_pose_scale` and `Act.step_pose_apply` this gives the exact pose at every rational
+  time.
+* `Scene.at_rest`: where no clip runs, the picture does not change.
 * `Scene.deltaAt_eq`, `Scene.deltaAt_of_track`, `Track.at_single`: the state of an object of a
   scene is the state of its track; for a track of one act it is that act at its progress.
 * `progress_linear`, `progress_smooth`: the progress under the linear rate and under the default
@@ -172,6 +180,86 @@ theorem smooth_mem {x : Rat} (hx : 0 ≤ x) (hx1 : x ≤ 1) :
   have : smooth.eval 1 = 1 := by decide +kernel
   rw [this] at h1
   exact ⟨h0, h1⟩
+
+/-- A step of the algorithm of de Casteljau has one number less. -/
+theorem length_lerpPairs (s : Rat) : ∀ l : List Rat, (lerpPairs s l).length = l.length - 1
+  | [] => rfl
+  | [_] => rfl
+  | a :: b :: rest => by
+    simp only [lerpPairs, List.length_cons, length_lerpPairs s (b :: rest)]
+    omega
+
+/-- At the fraction 0, the algorithm of de Casteljau gives the first number. -/
+theorem casteljau_zero : ∀ (n : Nat) (l : List Rat), n < l.length → l.head? = some 0 →
+    casteljau 0 n l = 0
+  | 0, l, _, h => by
+    cases l with
+    | nil => simp at h
+    | cons a l => simp at h; simp [casteljau, h]
+  | n + 1, l, hl, h => by
+    simp only [casteljau]
+    match l, hl, h with
+    | a :: b :: rest, hl, h =>
+      refine casteljau_zero n _ ?_ ?_
+      · rw [length_lerpPairs]; simp at hl ⊢; omega
+      · simp only [List.head?_cons, Option.some.injEq] at h
+        simp [lerpPairs, h, Rat.add_zero]
+
+/-- A polynomial piece starts at progress 0. -/
+theorem Piece.eval_zero_of_exact {p : Piece} (h : p.exact = true) : p.eval 0 = 0 := by
+  cases p with
+  | poly ys =>
+    simp only [Piece.eval, bernstein]
+    exact casteljau_zero _ _ (by simp) (by simp)
+  | spline x₁ y₁ x₂ y₂ => simp [Piece.exact] at h
+
+/-- The knots of a well-formed rate are after the time `t₀` they start from. -/
+theorem lt_of_wellFormedFrom {t₀ : Rat} : ∀ {ks : List Knot}, wellFormedFrom t₀ ks = true →
+    ∀ k ∈ ks, t₀ < k.time
+  | [], _, k, hk => by simp at hk
+  | k' :: rest, h, k, hk => by
+    simp only [wellFormedFrom, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases List.mem_cons.1 hk with rfl | hk
+    · exact h.1
+    · have := lt_of_wellFormedFrom h.2 k hk; grind
+
+/-- At the time of the knot it starts from, the progress is the value of that knot, when the
+pieces are polynomials. -/
+theorem evalFrom_self {t v : Rat} : ∀ {ks : List Knot}, wellFormedFrom t ks = true →
+    ks.all (·.piece.exact) = true → evalFrom t v ks t = v
+  | [], _, _ => rfl
+  | k :: rest, h, he => by
+    simp only [wellFormedFrom, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [List.all_cons, Bool.and_eq_true] at he
+    have h1 : ¬ k.time ≤ t := Rat.not_le.2 h.1
+    have e : (t - t) / (k.time - t) = 0 := by rw [Rat.sub_self, Rat.div_def, Rat.zero_mul]
+    simp only [evalFrom, h.1, h1, ↓reduceIte, e, Piece.eval_zero_of_exact he.1, Rat.mul_zero,
+      Rat.add_zero]
+
+/-- At the time of each knot, the progress is the value of the knot, when the pieces are
+polynomials. -/
+theorem evalFrom_knot {t₀ v₀ : Rat} : ∀ {ks : List Knot}, wellFormedFrom t₀ ks = true →
+    ks.all (·.piece.exact) = true → ∀ k ∈ ks, evalFrom t₀ v₀ ks k.time = k.value
+  | [], _, _, k, hk => by simp at hk
+  | k' :: rest, h, he, k, hk => by
+    simp only [wellFormedFrom, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [List.all_cons, Bool.and_eq_true] at he
+    rcases List.mem_cons.1 hk with rfl | hk
+    · simp only [evalFrom, Rat.lt_irrefl, ↓reduceIte]
+      exact evalFrom_self h.2 he.2
+    · have h1 : ¬ k.time < k'.time := Rat.not_lt.2 (Rat.le_of_lt (lt_of_wellFormedFrom h.2 k hk))
+      simp only [evalFrom, h1, ↓reduceIte]
+      exact evalFrom_knot h.2 he.2 k hk
+
+/-- At the time of each of its knots, a well-formed rate whose pieces are polynomials has the
+value of the knot. -/
+theorem eval_knot {r : Rate} (h : r.wellFormed = true) (he : r.exact = true) :
+    ∀ k ∈ r.knots, r.eval k.time = k.value := by
+  intro k hk
+  simp only [wellFormed, Bool.and_eq_true] at h
+  have hpos : ¬ k.time ≤ 0 := Rat.not_le.2 (lt_of_wellFormedFrom h.2 k hk)
+  simp only [eval, hpos, ↓reduceIte]
+  exact evalFrom_knot h.2 he k hk
 
 end Rate
 
@@ -488,6 +576,105 @@ end
 
 end Times
 
+/-! ### The order of the cues -/
+
+section Order
+
+variable {K : Type}
+
+/-- A cue of a list with one more cue is that cue or a cue of the list. -/
+theorem mem_insertCue {c d : Cue K} : ∀ {l : List (Cue K)}, d ∈ insertCue c l ↔ d = c ∨ d ∈ l
+  | [] => by simp [insertCue]
+  | x :: xs => by
+    simp only [insertCue]
+    split
+    · simp
+    · simp only [List.mem_cons, mem_insertCue]; grind
+
+/-- The cues in the order of their starts are the cues. -/
+theorem mem_sortCues {cs : List (Cue K)} {c : Cue K} : c ∈ sortCues cs ↔ c ∈ cs := by
+  have key : ∀ (l acc : List (Cue K)),
+      c ∈ l.foldl (fun acc c => insertCue c acc) acc ↔ c ∈ acc ∨ c ∈ l := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons x xs ih =>
+      intro acc
+      simp only [List.foldl_cons, ih, mem_insertCue, List.mem_cons]
+      grind
+  simpa [sortCues] using key cs []
+
+/-- A list of cues in the order of their starts stays in that order with one more cue. -/
+theorem insertCue_sorted (c : Cue K) : ∀ {l : List (Cue K)}, l.Pairwise (·.start ≤ ·.start) →
+    (insertCue c l).Pairwise (·.start ≤ ·.start)
+  | [], _ => by simp [insertCue]
+  | x :: xs, h => by
+    have hx := List.pairwise_cons.1 h
+    simp only [insertCue]
+    split
+    · next hlt =>
+      refine List.pairwise_cons.2 ⟨fun y hy => ?_, h⟩
+      rcases List.mem_cons.1 hy with rfl | hy
+      · exact Rat.le_of_lt hlt
+      · exact Rat.le_trans (Rat.le_of_lt hlt) (hx.1 y hy)
+    · next hge =>
+      refine List.pairwise_cons.2 ⟨fun y hy => ?_, insertCue_sorted c hx.2⟩
+      rcases mem_insertCue.1 hy with rfl | hy
+      · exact Rat.not_lt.1 hge
+      · exact hx.1 y hy
+
+/-- `sortCues` puts the cues in the order of their starts. -/
+theorem sortCues_sorted (cs : List (Cue K)) : (sortCues cs).Pairwise (·.start ≤ ·.start) := by
+  have key : ∀ (l acc : List (Cue K)), acc.Pairwise (·.start ≤ ·.start) →
+      (l.foldl (fun acc c => insertCue c acc) acc).Pairwise (·.start ≤ ·.start) := by
+    intro l
+    induction l with
+    | nil => exact fun _ h => h
+    | cons x xs ih => exact fun acc h => ih _ (insertCue_sorted x h)
+  exact key cs [] List.Pairwise.nil
+
+/-- A cue put into a list in the order of the starts comes after the cues of its start. -/
+theorem insertCue_filter (p : Rat) (c : Cue K) : ∀ {l : List (Cue K)},
+    l.Pairwise (·.start ≤ ·.start) →
+    (insertCue c l).filter (·.start == p) =
+      l.filter (·.start == p) ++ (if c.start == p then [c] else [])
+  | [], _ => by cases h : c.start == p <;> simp [insertCue, h]
+  | x :: xs, h => by
+    have hx := List.pairwise_cons.1 h
+    simp only [insertCue]
+    split
+    · next hlt =>
+      by_cases hc : c.start = p
+      · have hnil : (x :: xs).filter (·.start == p) = [] := by
+          refine List.filter_eq_nil_iff.2 fun y hy => ?_
+          rcases List.mem_cons.1 hy with rfl | hy
+          · simp only [beq_iff_eq]; grind
+          · have := hx.1 y hy; simp only [beq_iff_eq]; grind
+        rw [List.filter_cons_of_pos (by simpa using hc), hnil]
+        simp [hc]
+      · have : (c.start == p) = false := by simpa using hc
+        simp [List.filter_cons (x := c), this]
+    · rw [List.filter_cons, List.filter_cons, insertCue_filter p c hx.2]
+      split <;> simp
+
+/-- **Determinism of the order.** The cues of one start keep the order of the play: so the state of
+an object depends on the play and the time only. -/
+theorem sortCues_filter (p : Rat) (cs : List (Cue K)) :
+    (sortCues cs).filter (·.start == p) = cs.filter (·.start == p) := by
+  have key : ∀ (l acc : List (Cue K)), acc.Pairwise (·.start ≤ ·.start) →
+      (l.foldl (fun acc c => insertCue c acc) acc).filter (·.start == p) =
+        acc.filter (·.start == p) ++ l.filter (·.start == p) := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons x xs ih =>
+      intro acc h
+      rw [List.foldl_cons, ih _ (insertCue_sorted x h), insertCue_filter p x h, List.filter_cons]
+      split <;> simp_all
+  simpa [sortCues] using key cs [] List.Pairwise.nil
+
+end Order
+
 /-! ### The timeline of a scene -/
 
 section Timeline
@@ -645,6 +832,53 @@ theorem segments_tile : Tile 0 s.segments s.dur := by
     subst ha
     exact spansOf_tile 0 rest s.dur hb.2.2 hb.1
 
+/-- A time put into a list is in the list. -/
+theorem mem_insertTime_self (x : Rat) : ∀ (l : List Rat), x ∈ insertTime x l
+  | [] => by simp [insertTime]
+  | y :: ys => by
+    simp only [insertTime]
+    split
+    · simp
+    · split
+      · next h => simp [h]
+      · exact List.mem_cons_of_mem _ (mem_insertTime_self x ys)
+
+/-- A time of a list stays in it when a time is put in. -/
+theorem mem_insertTime_of_mem {x y : Rat} : ∀ {l : List Rat}, y ∈ l → y ∈ insertTime x l
+  | [], h => by simp at h
+  | z :: zs, h => by
+    simp only [insertTime]
+    split
+    · exact List.mem_cons_of_mem _ h
+    · split
+      · exact h
+      · rcases List.mem_cons.1 h with rfl | h
+        · simp
+        · exact List.mem_cons_of_mem _ (mem_insertTime_of_mem h)
+
+/-- The start and the end of every cue of a scene are boundaries of the scene. -/
+theorem mem_boundaries {q : Cue K} (hq : q ∈ s.cues) :
+    q.start ∈ s.boundaries ∧ q.stop ∈ s.boundaries := by
+  have hb := Clip.cues_bounds s.clip 0 q hq
+  have hs := q.start_le_stop
+  have e1 : s.clampTime q.start = q.start := by simp only [clampTime, dur]; grind
+  have e2 : s.clampTime q.stop = q.stop := by simp only [clampTime, dur]; grind
+  have key : ∀ (xs acc : List Rat) (y : Rat), (y ∈ acc ∨ ∃ x ∈ xs, s.clampTime x = y) →
+      y ∈ xs.foldl (fun acc x => insertTime (s.clampTime x) acc) acc := by
+    intro xs
+    induction xs with
+    | nil => intro acc y h; simpa using h
+    | cons x xs ih =>
+      intro acc y h
+      refine ih _ y ?_
+      rcases h with h | ⟨x', hx', rfl⟩
+      · exact .inl (mem_insertTime_of_mem h)
+      · rcases List.mem_cons.1 hx' with rfl | hx'
+        · exact .inl (mem_insertTime_self _ _)
+        · exact .inr ⟨x', hx', rfl⟩
+  refine ⟨key _ _ _ (.inr ⟨q.start, ?_, e1⟩), key _ _ _ (.inr ⟨q.stop, ?_, e2⟩)⟩ <;>
+    exact List.mem_flatMap.2 ⟨q, hq, by simp⟩
+
 end Timeline
 
 /-! ### The denotation -/
@@ -673,6 +907,13 @@ theorem progress_start (a : Rat) {d : Rat} (r : Rate) (hd : 0 < d) : progress a 
 theorem Cue.applyTo_of_lt (n : String) (c₀ : Option (K × K)) {t : Rat} (c : Cue K)
     (δ : Delta K) (h : t < c.start) : c.applyTo n c₀ t δ = δ := by
   simp [Cue.applyTo, h]
+
+/-- A cue of an act on its own object that has started is the act at its progress. -/
+theorem Cue.applyTo_act (n : String) (c₀ : Option (K × K)) {t st d : Rat} (a : Act K) (r : Rate)
+    (δ : Delta K) (h : st ≤ t) :
+    Cue.applyTo n c₀ t ⟨st, .act n a d r⟩ δ = a.step c₀ (progress st d r t) δ := by
+  have : ¬ t < st := Rat.not_lt.2 h
+  simp [Cue.applyTo, this]
 
 /-- A cue that has ended has, at every later time, the effect that it has at its end. -/
 theorem Cue.applyTo_of_stop_le (n : String) (c₀ : Option (K × K)) {t : Rat} (c : Cue K)
@@ -788,6 +1029,19 @@ theorem Cue.eq_of_act? {c : Cue K} {a d : Rat} {m : String} {act : Act K} {r : R
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := h
   rfl
 
+omit [Scalar K] in
+/-- Cues that are acts on objects are the cues of their data. -/
+theorem Cue.eq_of_map_act? : ∀ {cs : List (Cue K)} {as : List (ActCue K)},
+    cs.map Cue.act? = as.map some → cs = as.map ActCue.cue
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | c :: cs, ⟨st, m, act, d, r⟩ :: as, h => by
+    simp only [List.map_cons, List.cons.injEq] at h
+    obtain ⟨h1, h2⟩ := h
+    rw [Cue.eq_of_act? h1, Cue.eq_of_map_act? h2]
+    rfl
+
 /-- The state of an object whose track is one act on it, from the start of the act on: the act
 at its progress, from the first state. -/
 theorem Track.at_single (tr : Track K) {a d : Rat} {act : Act K} {r : Rate}
@@ -814,6 +1068,91 @@ theorem lookup_tracks_eq_find (tracks : List (Track K)) (f : Track K → Delta K
   | cons tr trs ih =>
     simp only [List.map_cons, List.lookup_cons, List.find?_cons]
     cases n == tr.name <;> simp [ih]
+
+/-- A cue that has ended by `a`, or that starts after `b`, has one effect at every time from `a`
+to `b`. -/
+theorem Cue.applyTo_rest (n : String) (c₀ : Option (K × K)) {a b t : Rat} (c : Cue K)
+    (δ : Delta K) (hat : a ≤ t) (htb : t ≤ b) (hc : c.stop ≤ a ∨ b < c.start) :
+    c.applyTo n c₀ t δ = c.applyTo n c₀ a δ := by
+  rcases hc with hc | hc
+  · rw [Cue.applyTo_of_stop_le n c₀ c δ (Rat.le_trans hc hat), Cue.applyTo_of_stop_le n c₀ c δ hc]
+  · rw [Cue.applyTo_of_lt n c₀ c δ (by grind), Cue.applyTo_of_lt n c₀ c δ (by grind)]
+
+/-- If every cue of a track has ended by `a` or starts after `b`, the object has one state from
+`a` to `b`. -/
+theorem Track.at_rest (tr : Track K) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b)
+    (h : ∀ c ∈ tr.cues, c.stop ≤ a ∨ b < c.start) : tr.at t = tr.at a := by
+  have key : ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
+      cs.foldl (fun δ c => c.applyTo tr.name tr.center t δ) δ =
+        cs.foldl (fun δ c => c.applyTo tr.name tr.center a δ) δ := by
+    intro cs
+    induction cs with
+    | nil => intro _ _; rfl
+    | cons c cs ih =>
+      intro δ hc
+      simp only [List.foldl_cons]
+      rw [Cue.applyTo_rest _ _ c δ hat htb (hc c (by simp))]
+      exact ih _ fun c' hc' => hc c' (by simp [hc'])
+  exact key _ _ h
+
+/-- A clip that has ended by `a` has one progress from `a` on. -/
+theorem progress_rest {st d : Rat} (r : Rate) {a t : Rat} (hat : a ≤ t)
+    (hc : st + max d 0 ≤ a) : progress st d r t = progress st d r a := by
+  rw [progress_of_stop_le st d r (Rat.le_trans hc hat), progress_of_stop_le st d r hc]
+
+omit [Scalar K] in
+/-- If every cue of a tracked value has ended by `a` or starts after `b`, the value is one value
+from `a` to `b`. -/
+theorem valueOf_rest (v : Rat) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b) :
+    ∀ (cs : List (Cue K)), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
+      valueOf v cs t = valueOf v cs a := by
+  intro cs h
+  simp only [valueOf]
+  induction cs generalizing v with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [List.foldl_cons]
+    rw [← ih _ fun c' hc' => h c' (by simp [hc'])]
+    congr 1
+    obtain ⟨st, clip⟩ := c
+    rcases h ⟨st, clip⟩ (by simp) with hc | hc
+    · simp only [Cue.stop] at hc
+      have h1 : ¬ t < st := by have := Clip.dur_nonneg clip; grind
+      have h2 : ¬ a < st := by have := Clip.dur_nonneg clip; grind
+      simp only [h1, h2, ↓reduceIte]
+      cases clip with
+      | set x to d r => simp only [Clip.dur] at hc; simp only [progress_rest r hat hc]
+      | _ => rfl
+    · have h1 : t < st := by grind
+      have h2 : a < st := by grind
+      simp [h1, h2]
+
+omit [Scalar K] in
+/-- If every cue of the camera has ended by `a` or starts after `b`, the frame is one frame from
+`a` to `b`. -/
+theorem frameOf_rest (f : Frame) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b) :
+    ∀ (cs : List (Cue K)), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
+      frameOf f cs t = frameOf f cs a := by
+  intro cs h
+  simp only [frameOf]
+  induction cs generalizing f with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [List.foldl_cons]
+    rw [← ih _ fun c' hc' => h c' (by simp [hc'])]
+    congr 1
+    obtain ⟨st, clip⟩ := c
+    rcases h ⟨st, clip⟩ (by simp) with hc | hc
+    · simp only [Cue.stop] at hc
+      have h1 : ¬ t < st := by have := Clip.dur_nonneg clip; grind
+      have h2 : ¬ a < st := by have := Clip.dur_nonneg clip; grind
+      simp only [h1, h2, ↓reduceIte]
+      cases clip with
+      | camera v act d r => simp only [Clip.dur] at hc; simp only [progress_rest r hat hc]
+      | _ => rfl
+    · have h1 : t < st := by grind
+      have h2 : a < st := by grind
+      simp [h1, h2]
 
 variable (s : Scene K)
 
@@ -852,6 +1191,47 @@ theorem frame'_eq (i fps : Nat) : s.frame' i fps = s.at ((i : Rat) / max fps 1) 
 /-- A scene whose last state is its first state ends as it starts. -/
 theorem closes_of_stateAt_eq (h : s.stateAt s.dur = s.stateAt 0) : s.Closes := by
   simp only [Closes, Scene.at, h]
+
+/-- The cues of the tracks, of the tracked values and of the camera of a prepared scene are cues
+of the scene. -/
+theorem mem_cues_of_prepare {c : Cue K} :
+    ((∃ tr ∈ s.prepare.tracks, c ∈ tr.cues) ∨ (∃ x ∈ s.prepare.values, c ∈ x.2.2) ∨
+      c ∈ s.prepare.camera) → c ∈ s.cues := by
+  intro h
+  simp only [prepare, List.mem_map, List.mem_filter] at h
+  rcases h with ⟨tr, ⟨n, _, rfl⟩, hc⟩ | ⟨x, ⟨y, _, rfl⟩, hc⟩ | hc
+  · simp only [List.mem_filter] at hc; exact mem_sortCues.1 hc.1
+  · simp only [List.mem_filter] at hc; exact mem_sortCues.1 hc.1
+  · exact mem_sortCues.1 hc.1
+
+/-- **Rests.** If no cue runs between the times `a` and `b` of a scene (each has ended by `a` or
+starts after `b`), the scene shows one picture from `a` to `b`. -/
+theorem at_rest {a b t : Rat} (ha : 0 ≤ a) (hb : b ≤ s.dur) (hat : a ≤ t) (htb : t ≤ b)
+    (h : ∀ q ∈ s.cues, q.stop ≤ a ∨ b < q.start) : s.at t = s.at a := by
+  have et : s.clampTime t = t := by simp only [clampTime]; grind
+  have ea : s.clampTime a = a := by have := s.dur_nonneg; simp only [clampTime]; grind
+  simp only [Scene.at, stateAt, et, ea, Prepared.stateAt]
+  congr 2
+  · refine List.map_congr_left fun tr htr => ?_
+    rw [tr.at_rest hat htb fun c hc => h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))]
+  · refine List.map_congr_left fun x hx => ?_
+    rw [valueOf_rest _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inl ⟨x, hx, hc⟩)))]
+  · exact frameOf_rest _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inr hc)))
+
+
+/-- **The pose while a clip runs.** The pose of the object `n` at the time `t`, when its track is
+the cues `pre`, then `q`, then `post`, the cues `pre` have ended and the cues `post` have not
+started: the pose that `q` gives at `t`, from the state that the cues `pre` leave at their ends.
+With `Act.step_pose_turn`, `Act.step_pose_slide`, `Act.step_pose_scale` and
+`Act.step_pose_apply`, this is the exact pose at every rational time of the clip. -/
+theorem poseAt_split (n : String) (t : Rat) {tr : Track K}
+    (htr : s.prepare.tracks.find? (fun tr => n == tr.name) = some tr) {pre post : List (Cue K)}
+    {q : Cue K} (hs : tr.cues = pre ++ q :: post) (hpre : ∀ c ∈ pre, c.stop ≤ s.clampTime t)
+    (hpost : ∀ c ∈ post, s.clampTime t < c.start) :
+    s.poseAt n t = (q.applyTo tr.name tr.center (s.clampTime t)
+      (pre.foldl (fun δ c => c.applyTo tr.name tr.center c.stop δ)
+        { present := tr.present })).pose.reverse := by
+  rw [poseAt, s.deltaAt_of_track n t htr, tr.at_split pre post q hs hpre hpost]
 
 /-! ### What a scene claims -/
 

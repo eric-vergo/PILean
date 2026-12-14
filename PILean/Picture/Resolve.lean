@@ -839,6 +839,11 @@ def Ctx.defer (ctx : Ctx K) (why : Reason) (c : Coord K) : SLoc K := .deferred w
 by a name that is not an exact position. -/
 def Impl.movedEnd : String := "a transformation (a named end is not an exact position)"
 
+/-- The modifier in the problem `misused` of a transformation of an element that is a scope placed
+at a location given by a name (an `origin` step with a name). -/
+def Impl.movedOrigin : String :=
+  "a transformation (the element is a scope placed at a location given by a name)"
+
 /-- The modifier in the problem `misused` of a transformation of an element that takes its outline
 from named elements: the outline of a named path or node, a box that fits around elements. -/
 def Impl.movedOutline : String :=
@@ -1615,6 +1620,19 @@ def St.cacheMeets (st : St K) (ctx : Ctx K) (cs : List (Coord K)) : St K :=
         if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
       | _, _ => ms) st.meets }
 
+/-- The problems of the `origin` step that places the scope `s` with the id `id` (`lastOrigin`),
+whose coordinate is written in the context `ctx` around the scope: the problems of the coordinate,
+or `misused` when the coordinate takes a location from a name and a wrapper around the scope
+moves it (`Ctx.moved`). The renderer puts the scope at the named location as the name gives it,
+so a wrapper cannot move that location; the problem keeps the drawing and the plan the same. -/
+def Scope.originProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Scope K) (id : String) :
+    List Problem :=
+  match lastOrigin s.xform.steps none with
+  | none => []
+  | some c =>
+    if c.hasName && !ctx.moved.isFixed then [.misused id movedOrigin]
+    else (c.run tbl ctx id).problems
+
 mutual
 
 /-- The state with the element `e` added (element number `i` of its scope). -/
@@ -1632,8 +1650,8 @@ def Elem.resolveInto (ctx : Ctx K) (i : Nat) : Elem K → St K → St K
         else (StyleDelta.cyclic inner.styles).eraseDups.filter fun n =>
           !(StyleDelta.cyclic ctx.styles).contains n
       Elem.resolveListInto inner 0 body
-        (((st.report (s.misused.map (.misused id) ++ cycles.map .styleCycle)).name ctx s.name id
-          .scope).addGroup inner s id)
+        (((st.report (s.misused.map (.misused id) ++ cycles.map .styleCycle ++
+          s.originProblems st.names ctx id)).name ctx s.name id .scope).addGroup inner s id)
 
 /-- The state with the elements added, numbered from `i`. -/
 def Elem.resolveListInto (ctx : Ctx K) (i : Nat) : List (Elem K) → St K → St K

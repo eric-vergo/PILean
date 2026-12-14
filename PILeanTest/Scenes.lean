@@ -77,7 +77,8 @@ def axes (w h : Rat) : Elem Rat :=
 
 /-- A point of a parabola and the tangent line there follow a tracked abscissa, which goes from
 `-2` to `3` and back. The label follows the point because it is placed beside it by name. The
-camera moves in on the point and moves out.
+camera moves in on the point, pans with it under the same rate, and moves out: the abscissa of
+the center of the view is the abscissa of the point at every time of the pan.
 
 Manim: `ValueTracker`, `always_redraw`, `add_updater` (`next_to`), the rate function
 `there_and_back`, `MovingCameraScene`. -/
@@ -98,7 +99,7 @@ def tangent : Scene Rat where
       cameraTo (-2, 1) 4,
       together
         [ set "x" 3 |>.during 4 |>.rate .thereAndBack,
-          follow "P" |>.during 4 ],
+          pan (5, 5 / 4) |>.during 4 |>.rate .thereAndBack ],
       cameraTo (0, 0) 8 ]
 
 /-- The names of the five dots of `row`. -/
@@ -130,7 +131,7 @@ def quarterTurn : Embedded Rat where
 and the title fades out. -/
 def migration : Scene Rat where
   title := "A key-frame motion inside a scene"
-  stage := [ formula "title" "T \\mapsto R_{1/4} T" |>.pos at(0, 3) |>.textSize 20 ]
+  stage := [ formula "title" "T \\mapsto R_{1/4} T" |>.pos at(0, 7 / 2) |>.textSize 20 ]
   play :=
     [ write "title",
       motion "turn" quarterTurn,

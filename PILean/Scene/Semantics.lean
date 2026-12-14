@@ -339,6 +339,9 @@ def Cue.act? (c : Cue K) : Option (ActCue K) :=
   | .act m a d r => some ⟨c.start, m, a, d, r⟩
   | _ => none
 
+/-- The cue of an act on an object. -/
+def ActCue.cue (a : ActCue K) : Cue K := ⟨a.start, .act a.target a.act a.dur a.rate⟩
+
 /-- The state of the object `n` after the cue at the time `t`, from the state `δ`; `c₀` is the
 center of the object on the stage. A cue that has not started, and a cue of another object,
 changes nothing. -/

@@ -88,7 +88,8 @@ def Clip.cues (s : Rat) : Clip K → List (Cue K)
   | .seq cs => Clip.cuesSeq s cs
   | .par cs => Clip.cuesPar s cs
   | .lag r cs => Clip.cuesLag (max r 0) s cs
-  | .times n c => (List.range n).flatMap fun (i : Nat) => (c.cues 0).map (Cue.delay (s + (i : Rat) * c.dur))
+  | .times n c =>
+    (List.range n).flatMap fun (i : Nat) => (c.cues 0).map (Cue.delay (s + (i : Rat) * c.dur))
   | .wait _ => []
   | c => [⟨s, c⟩]
 
