@@ -19,29 +19,40 @@ The rules are conservative: a feature is refused where it can hide or add someth
 this picture it does not. The thresholds are named below; a picture that needs more is an
 illustration, or its theorem is linked with `figure_links_weak`.
 
-| Route | Refused |
-|---|---|
-| 1 `clip` | every clip of a scope |
-| 2 `clipOut` | every inverse clip |
-| 3 `opacity` | an opacity of a scope, or `opacity`, `strokeOpacity`, `fillOpacity`, `textOpacity`, below `minOpacity` |
-| 4 `pageInk` | an ink, a fill, a text ink, a tip's ink or fill, a shadow's ink or a stop of a shading that is the role `page`, a fixed color equal to the page of the light or the dark theme, or a mixture with either (the middle of a double line is the page by design, route 12) |
-| 5 `thin` | a line width below `minLineWidth`; a path that is neither stroked nor filled; a text size below `minTextSize` |
-| 6 `dash` | a dash pattern whose gaps are more than three times its dashes, with a gap longer than `maxDashGap`, without a dash, or with a phase |
-| 7 `covers` | a filled mark (not a dot or a point) drawn after another mark, unless the filled mark is a path of exact points, of straight segments and Bézier curves only, and every location of the other mark is an exact point outside the box of those points |
-| 8 `cut` | a `trim` that keeps less than `minTrim` of the path; a `shorten` longer than `maxShorten` at an end |
-| 9 `lineless` | a decoration that replaces the line by marks (`waves`, `expandingWaves`, `crosses`, `triangles`, `shapes`, `text`), and markings without a marking |
-| 10 `raise` | a decoration raised off its path |
-| 11 `shadow` | every shadow |
-| 12 `double` | a double line whose two lines are more than `maxDouble` apart (its middle is the color of the page and covers what is under it, as a wide line does) |
-| 13 `halo` | every halo |
-| 14 `rounded` | rounded corners of a radius above `maxRounded`, as a style or a node shape |
-| 15 `view` | a view that leaves an exact point of a mark outside; a unit below `minUnit`; a width below `minPageWidth` |
-| 16 `miter` | a miter limit above `maxMiter` |
-| 17 `pic` | a small picture as a pattern tile or as a marking |
-| 18 `shapeOffset` | a node shape of the picture with an offset in points |
-| 19 `tip` | a tip longer or wider than `maxTipLength`, scaled above `maxTipScale`, or reversed |
-| 20 `labelDistance` | a label farther than `maxLabelDistance` from its element |
-| 21 `frame` | a frame of the picture with a fill |
+The routes, and what is refused:
+
+1. `clip`: every clip of a scope.
+2. `clipOut`: every inverse clip.
+3. `opacity`: an opacity of a scope, or `opacity`, `strokeOpacity`, `fillOpacity`, `textOpacity`,
+   below `minOpacity`.
+4. `pageInk`: an ink, a fill, a text ink, a tip's ink or fill, a shadow's ink or a stop of a
+   shading that is the role `page`, a fixed color equal to the page of the light or the dark
+   theme, or a mixture with either (the middle of a double line is the page by design, route 12).
+5. `thin`: a line width below `minLineWidth`; a path that is neither stroked nor filled; a text
+   size below `minTextSize`.
+6. `dash`: a dash pattern whose gaps are more than three times its dashes, with a gap longer than
+   `maxDashGap`, without a dash, or with a phase.
+7. `covers`: a filled mark (not a dot or a point) drawn after another mark, unless the filled mark
+   is a path of exact points, of straight segments and Bézier curves only, and every location of
+   the other mark is an exact point outside the box of those points.
+8. `cut`: a `trim` that keeps less than `minTrim` of the path; a `shorten` longer than
+   `maxShorten` at an end.
+9. `lineless`: a decoration that replaces the line by marks (`waves`, `expandingWaves`,
+   `crosses`, `triangles`, `shapes`, `text`), and markings without a marking.
+10. `raise`: a decoration raised off its path.
+11. `shadow`: every shadow.
+12. `double`: a double line whose two lines are more than `maxDouble` apart (its middle is the
+    color of the page and covers what is under it, as a wide line does).
+13. `halo`: every halo.
+14. `rounded`: rounded corners of a radius above `maxRounded`, as a style or a node shape.
+15. `view`: a view that leaves an exact point of a mark outside; a unit below `minUnit`; a width
+    below `minPageWidth`.
+16. `miter`: a miter limit above `maxMiter`.
+17. `pic`: a small picture as a pattern tile or as a marking.
+18. `shapeOffset`: a node shape of the picture with an offset in points.
+19. `tip`: a tip longer or wider than `maxTipLength`, scaled above `maxTipScale`, or reversed.
+20. `labelDistance`: a label farther than `maxLabelDistance` from its element.
+21. `frame`: a frame of the picture with a fill.
 
 The styles checked are the style of every mark (its scopes' changes and its own, as resolution
 merged them), every named style of the picture (`Picture.styles`), the style of the frame, and the
@@ -116,8 +127,8 @@ def word : Hide → String
 /-- The least opacity of a scope or a style. -/
 def minOpacity : Rat := 1 / 4
 
-/-- The least line width, in points. -/
-def minLineWidth : Rat := 1 / 5
+/-- The least line width, in points: TikZ's `ultra thin`. -/
+def minLineWidth : Rat := 1 / 10
 
 /-- The least text size, in points. -/
 def minTextSize : Rat := 4

@@ -304,7 +304,7 @@ def randomElems (n : Nat) : Nat → Nat → Nat → List (Elem Rat) → List (El
         | 0 => arrow ref at(a, b) |>.label "f"
         | 1 => dot at(a, b) |>.label "p"
         | 2 => segment at(a, b) ref |>.dashed
-        | 3 => scope [segment at(0, 0) at(a, b), dot ref] |>.rotate (1 / 4) |>.named s!"g{i}"
+        | 3 => scope [segment at(0, 0) at(a, b), dot at(a, b)] |>.rotate (1 / 4) |>.named s!"g{i}"
         | _ => coord s!"c{i}" (.between ref at(a, b) (1 / 3))
     randomElems n fuel (i + 1) s2 (e :: acc)
 
@@ -841,12 +841,18 @@ def ruleChecks : Array (String × Bool) :=
         problemsOf [circle at(0, 0) at(1, 0) |>.named "c", fill (.ofName "c") |>.shift (1, 0)] ==
           [.misused "#1.#0" outline] &&
         problemsOf [circle at(0, 0) at(1, 0) |>.named "c", fill (.ofName "c") |>.clip sq] == []),
-    ("transform: in a scope that the author made, a name keeps its place",
-      shapesOf (cs ++ [scope [segment "a" "b"] |>.shift (0, 5)]) ==
-          shapesOf (cs ++ [segment at(0, 0) at(2, 0)]) &&
-        shapesOf (cs ++ [scope [scope [segment "a" "b"]] |>.clip sq |>.shift (0, 5)]) ==
-          shapesOf (cs ++ [segment at(0, 0) at(2, 0)]) &&
-        problemsOf (ab ++ [scope [arrow "A" "B", fit "f" ["A", "B"]] |>.shift (0, 5)]) == []),
+    ("transform: in a scope that the author made and transformed, an element that takes a \
+        location from a name outside the scope is misused; a name of the scope moves with it",
+      let outside := fun (ps : List Problem) => ps.any fun p => match p with
+        | .misused _ m => m == Impl.scopeName
+        | _ => false
+      outside (problemsOf (cs ++ [scope [segment "a" "b"] |>.shift (0, 5)])) &&
+        outside (problemsOf (cs ++ [scope [scope [segment "a" "b"]] |>.clip sq |>.shift (0, 5)])) &&
+        outside (problemsOf (ab ++ [scope [arrow "A" "B", fit "f" ["A", "B"]] |>.shift (0, 5)])) &&
+        problemsOf [scope [coord "a" at(0, 0), coord "b" at(2, 0), segment "a" "b"] |>.named "s"
+          |>.shift (0, 5)] == [] &&
+        shapesOf [scope [coord "a" at(0, 0), coord "b" at(2, 0), segment "a" "b"] |>.named "s"
+          |>.shift (0, 5)] == shapesOf [segment at(0, 5) at(2, 5)]),
     ("floating: the clip of a scope whose transformation the field does not hold",
       floatingIds [scope [segment at(0, 0) at(1, 1)] |>.clip sq |>.rotate (deg 31)] ==
         ["#0.#0", "#0"] &&
@@ -977,7 +983,8 @@ def checks : Array (String × Bool) :=
     ("picture reason: a raster, a declared illustration and floating numbers",
       reasonsOf [raster p q image] == [[.raster]] &&
         reasonsOf [dot p |>.illustration "a sketch"] == [[.declared "a sketch"]] &&
-        reasonsIn Float [dot (.pt (0, 0))] == [[.floating]]),
+        reasonsIn Float [dot (.pt (0, 0))] == [[.floating], [.floating]] &&
+        reasonsIn Float [coord "A" (.pt (1 / 3, 0))] == [[.floating]]),
     ("picture reason: an arc under a map that is not a similarity, and a foot between offsets",
       reasonsOf [draw (Path.start q |>.arcTo p r) |>.scaleXY 2 1] == [[.frame]] &&
         reasonsOf [draw (Path.start q |>.arcTo p r) |>.scale 2] == [] &&

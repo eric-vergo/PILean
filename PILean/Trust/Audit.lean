@@ -1673,6 +1673,9 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   for h : i in [0:env0.header.moduleNames.size] do
     let some d := env0.header.moduleData[i]? | continue
     if let some ext := otherLayout? (d.entries.map (·.1)) then
+      if layoutExtensions.contains ext then
+        return ← refuse (.recordUnnumbered (.ofName env0.header.moduleNames[i]) (.ofName ext)
+          recordLayout)
       return ← refuse (.recordLayout (.ofName env0.header.moduleNames[i]) (.ofName ext)
         recordLayout)
   let (env, missing) ← finalizeAuditExtensions env0 opts

@@ -67,6 +67,9 @@ import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
 import PILeanTest.TeX
 import PILeanTest.TeXExamples
+import PILeanTest.HidingChecks
+import PILeanTest.PictureTrust
+import PILeanTest.LeantexTrust
 
 /-!
 # The axioms of the library, checked by the build

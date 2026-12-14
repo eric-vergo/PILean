@@ -340,9 +340,7 @@ def renderSite (entries : Array FigureEntry) (used : Array FigureUse) (opts : Si
       figures := figures.insert n fig
       files := files ++ fs.map (·.built)
   files := files.qsort (fun a b => a.entry.path < b.entry.path)
-  for i in [1:files.size] do
-    if files[i - 1]!.entry.path == files[i]!.entry.path then
-      errors := errors.push s!"two outputs have the path {files[i]!.entry.path}"
+  errors := errors ++ pathClashes (files.map (·.entry.path))
   if !errors.isEmpty then throw ("\n".intercalate errors.toList)
   return { options := opts, figures, files, manifest := Manifest.render (files.map (·.entry)),
            warnings }

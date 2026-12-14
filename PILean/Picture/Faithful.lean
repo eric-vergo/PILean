@@ -315,9 +315,16 @@ theorem marks_ids (pic : Picture K) (m : Measure) : (pic.marks m).map (·.id) = 
 theorem resolve_problems (pic : Picture K) (m : Measure) :
     (pic.resolve m).problems = pic.problems := rfl
 
-/-- `Picture.Exactly` unfolded. -/
-theorem exactly_iff (pic : Picture K) (ms : Measure → List (Mark K)) :
-    pic.Exactly ms ↔ ∀ m, pic.marks m = ms m := Iff.rfl
+/-- `Picture.MarksExactly` unfolded. -/
+theorem marksExactly_iff (pic : Picture K) (ms : Measure → List (Mark K)) :
+    pic.MarksExactly ms ↔ ∀ m, pic.marks m = ms m := Iff.rfl
+
+/-- Two pictures that draw the same have the same marks for every measure: `Picture.SameDrawing`
+is stronger than `Picture.MarksExactly`. -/
+theorem SameDrawing.marksExactly {pic pic' : Picture K} (h : pic.SameDrawing pic') :
+    pic.MarksExactly pic'.marks := by
+  intro m
+  simp only [Picture.marks, Picture.resolve, h.1]
 
 end PILean.Picture
 
@@ -449,15 +456,19 @@ theorem GroupOf.sound {g : GroupOf P K} (h : g.inexact = []) :
   simp only [Option.map_some, Option.getD_some, List.flatMap_eq_nil_iff] at h2
   exact h2 l hl
 
-/-- A resolved picture has no floating part exactly when no mark, no group and no note of it has
-a reason. -/
+/-- A resolved picture has no floating part exactly when its numbers are not floating point and no
+mark, no group and no note of it has a reason. The first condition does not depend on the marks:
+a picture over a floating field with no mark is floating too. -/
 theorem ResolvedOf.inexact_eq_nil_iff (r : ResolvedOf P B K) :
-    r.inexact = [] ↔ (∀ mk ∈ r.marks, mk.inexact = []) ∧ (∀ g ∈ r.groups, g.inexact = []) ∧
-      ∀ n ∈ r.notes, n.2 = [] := by
+    r.inexact = [] ↔ Scalar.floating K = false ∧ (∀ mk ∈ r.marks, mk.inexact = []) ∧
+      (∀ g ∈ r.groups, g.inexact = []) ∧ ∀ n ∈ r.notes, n.2 = [] := by
   simp only [ResolvedOf.inexact, List.append_eq_nil_iff, List.filterMap_eq_nil_iff]
   constructor
-  · rintro ⟨⟨h1, h2⟩, h3⟩
-    refine ⟨fun mk hm => ?_, fun g hg => ?_, fun n hn => ?_⟩
+  · rintro ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
+    refine ⟨?_, fun mk hm => ?_, fun g hg => ?_, fun n hn => ?_⟩
+    · cases hf : Scalar.floating K with
+      | false => rfl
+      | true => rw [hf] at h0; cases h0
     · have := h1 mk hm
       cases hx : mk.inexact with
       | nil => rfl
@@ -470,8 +481,9 @@ theorem ResolvedOf.inexact_eq_nil_iff (r : ResolvedOf P B K) :
       cases hx : n.2 with
       | nil => rfl
       | cons r rs => rw [hx] at this; cases this
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨⟨fun mk hm => ?_, fun g hg => ?_⟩, fun n hn => ?_⟩
+  · rintro ⟨h0, h1, h2, h3⟩
+    refine ⟨⟨⟨?_, fun mk hm => ?_⟩, fun g hg => ?_⟩, fun n hn => ?_⟩
+    · rw [h0]; rfl
     · rw [h1 mk hm]
     · rw [h2 g hg]
     · rw [h3 n hn]
@@ -515,20 +527,23 @@ theorem center?_of_plan {pic : Picture K} {id : String} {w : K × K}
   rw [center?_resolve, h]
   simp only [Option.map_some, LocOf.map_exact, SPos.apply, Page.eval_zero]
 
-/-- A picture has no floating part exactly when no mark, no group (a scope with a clip) and no
-note (a named coordinate, a part of a small picture) of its plan has a reason to be floating. -/
+/-- A picture has no floating part exactly when its numbers are not floating point and no mark,
+no group (a scope with a clip) and no note (a named coordinate, a part of a small picture) of its
+plan has a reason to be floating. -/
 theorem inexact_eq_nil_iff (pic : Picture K) :
-    pic.inexact = [] ↔ (∀ mk ∈ pic.plan.marks, mk.inexact = []) ∧
+    pic.inexact = [] ↔ Scalar.floating K = false ∧
+      (∀ mk ∈ pic.plan.marks, mk.inexact = []) ∧
       (∀ g ∈ pic.plan.groups, g.inexact = []) ∧ ∀ n ∈ pic.plan.notes, n.2 = [] :=
   ResolvedOf.inexact_eq_nil_iff pic.plan
 
-/-- A picture with no floating part has, for every measure: only marks that are not declared
-illustrations, not rasters, with transformations that the field holds, with no reason of their
-own (`MarkOf.why`, `GroupOf.why`: see `MarkOf.sound` for what that means for an arc), and whose
-locations are exact or left to the renderer by a convention of drawing; only clip paths of the
-same kind; no named coordinate that is floating; no floating part in a small picture; and
-numbers that are not floating. -/
+/-- A picture with no floating part has numbers that are not floating point, whatever marks it
+has, and, for every measure: only marks that are not declared illustrations, not rasters, with
+transformations that the field holds, with no reason of their own (`MarkOf.why`, `GroupOf.why`:
+see `MarkOf.sound` for what that means for an arc), and whose locations are exact or left to the
+renderer by a convention of drawing; only clip paths of the same kind; no named coordinate that is
+floating; and no floating part in a small picture. -/
 theorem inexact_sound {pic : Picture K} (h : pic.inexact = []) (m : Measure) :
+    Scalar.floating K = false ∧
     (∀ mk ∈ pic.marks m, mk.illustration = none ∧ Scalar.floating K = false ∧
       (∀ w, mk.frameWhy = some w → w.conventional = true) ∧
       mk.shape.rasterReason = [] ∧ mk.why = [] ∧
@@ -536,8 +551,8 @@ theorem inexact_sound {pic : Picture K} (h : pic.inexact = []) (m : Measure) :
     (∀ g ∈ (pic.resolve m).groups, g.why = [] ∧ ∀ p, g.clip = some p → ∀ l ∈ p.coords,
       ∀ w, l.why? = some w → w.conventional = true) ∧
     ∀ n ∈ (pic.resolve m).notes, n.2 = [] := by
-  obtain ⟨h1, h2, h3⟩ := (inexact_eq_nil_iff pic).mp h
-  refine ⟨fun mk hm => ?_, fun g hg => ?_, h3⟩
+  obtain ⟨h0, h1, h2, h3⟩ := (inexact_eq_nil_iff pic).mp h
+  refine ⟨h0, fun mk hm => ?_, fun g hg => ?_, h3⟩
   · simp only [Picture.marks, Picture.resolve, Plan.apply, ResolvedOf.map, List.mem_map] at hm
     obtain ⟨pm, hpm, rfl⟩ := hm
     apply MarkOf.sound

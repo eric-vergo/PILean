@@ -22,9 +22,9 @@ the Lean object it shows, and what stays tested or trusted, is on
 | `commit` | the commit the image was built from | no |
 | `version` | the version of PILean (`PILean.version`) | yes |
 | `fingerprint` | 64 lowercase hexadecimal digits (a SHA-256) | no |
-| `record` | `pilean-record-5`, the format of the record (`sourceRecordFormat`); every record this writer makes has it. A record with `pilean-record-2`, or without the key, is of an older format, and its standings `linked` and `conditional` read as `unchecked` | no |
+| `record` | `pilean-record-6`, the format of the record (`sourceRecordFormat`); every record this writer makes has it. A record with `pilean-record-5` or `pilean-record-2`, or without the key, is of an older format: its standings `linked` and `conditional` (and `partial` in `pilean-record-5`) read as `unchecked` | no |
 | `checker` | 64 lowercase hexadecimal digits: the identity of the checker that gave the standing (`checkerId`, "The checker's identity" below); only in a record of the present format | no |
-| `standing` | `linked`, `partial`, `conditional` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `unchecked`, and so do `linked` and `conditional` in a record of an older format) | no |
+| `standing` | `linked`, `linked-floating`, `partial`, `conditional` or `illustration`: the figure's standing as the build recorded it ("Standing" below; `proved` reads as `unchecked`, and so do `linked` and `conditional`, and `partial` in `pilean-record-5`, in a record of an older format). The readers compare the whole word: `linked-floating` is never `linked` | no |
 | `motion` | for a file of a motion, its record as one value: `keys=N;cycle=C;captions=N;checks=L;errorsLeft=E;narrow=yes|no`, with the cycle in seconds as `n` or `n/d` in lowest terms (at most 18 digits each), the level `fail`, `warn` or `ignore`, the number of problems the strict level treats as errors that did not stop the motion (`0` at `fail`), and whether it has a narrow rendition (`MotionSummary.text`; "Motions") | no |
 | `theorems` | for a figure with linked theorems, the theorems of its standing, by full name, as a list: `[`, the names separated by `,`, `]`, each name with `%`, `,`, `[`, `]`, the backslash and the control characters (those below U+0020, and U+007F to U+009F) written `%XX` (two uppercase hexadecimal digits), such as `[A.b,C.«d e»]` (`theoremsText`, `escapedInList`); a reader also takes a character of U+007F to U+009F that is written as it is, as earlier writers wrote it; a value that does not begin with `[` is read in the earlier form, names separated by single spaces, and so is the earlier key `proves` | with `standing` `linked`, `partial` or `conditional` only |
 | `trusted` | the libraries that PILean trusted without checking their code for the theorems of the standing, the roots that their links name, each with its Lake package as `Root (package P)`, and with the package's source as the workspace's manifest records it when it does (`trustedRootText`, "The trust boundary"), as a list in the form of `theorems` | no; with `standing` `linked`, `partial` or `conditional` only |
@@ -33,8 +33,8 @@ the Lean object it shows, and what stays tested or trusted, is on
 A record can be written only if every value is at most 4096 bytes of UTF-8 and has only
 characters XML 1.0 can carry (so no NUL and no other control character except tab, line feed and
 carriage return), a fingerprint has the form above, and the standing is well formed: none,
-`illustration` without `theorems` or `trusted` (with `refused` or not), or `linked`, `partial` or
-`conditional` with a non-empty list of distinct names, without `refused`, and with
+`illustration` without `theorems` or `trusted` (with `refused` or not), or `linked`,
+`linked-floating`, `partial` or `conditional` with a non-empty list of distinct names, without `refused`, and with
 `trusted` absent or a non-empty list of distinct libraries (`Source.validate`, `standingOk`; the
 readers refuse anything else, after reading `proves` as `theorems`, and refuse a record with both
 `theorems` and `proves`). The module, the declaration and each theorem must have the shape of a
@@ -53,13 +53,16 @@ component is the text `«x y»`, guillemets included, is written like the name w
 PILean refuses two registered figures that are written alike (`figuresAlike?`): the table of figures
 fails, with it the build, and the audit refuses the run. Two linked theorems of one figure that are
 recorded alike are refused in the same way ("Standing"). The
-readers refuse a `record` other than `pilean-record-5` and `pilean-record-2`. A record with
-`pilean-record-2`, or without `record`, is of an older format (`Source.olderFormat`). Its writers
-knew no standing `partial` and checked other things than the present rules check, so the record
-does not say which of the present standings its theorems have. Its standings `linked`,
-`conditional` and `proved` read as `unchecked` (`readStanding`), it cannot carry `partial`,
-`trusted` or `refused`, and
-`pilean-info` ends its lines with one that says so. A record of the present format cannot carry
+readers refuse a `record` other than `pilean-record-6`, `pilean-record-5` and `pilean-record-2`. A
+record with `pilean-record-5` or `pilean-record-2`, or without `record`, is of an older format
+(`Source.olderFormat`). Its writers knew no standing `linked-floating` and did not refuse the
+features that hide a mark ("What a picture can hide"), and those of `pilean-record-2` knew no
+standing `partial`, so the record does not say which of the present standings its theorems have.
+Its standings `linked`, `conditional` and `proved`, and `partial` in `pilean-record-5`, read as
+`unchecked` (`readStanding`); it cannot carry `linked-floating`; a record of `pilean-record-5` can
+carry `trusted`, `refused` and `checker` (`richSourceRecordFormats`), one of `pilean-record-2`
+cannot carry `partial`, `trusted`, `refused` or `checker`; and `pilean-info` ends its lines with one
+that says so. A record of the present format cannot carry
 `unchecked` or `proved`. The writer refuses a record of an older format. A
 name may hold any character a record can carry, a space or a quote included (Lean writes a name
 whose component needs it between `«` and `»`); the list's escapes make every list of names one
@@ -250,6 +253,7 @@ SVG what a page needs to show it (`motionPage`; see "Motions" below).
 | `Animation` | animated SVG; APNG (file extension `png`); GIF; poster frame (PNG and PDF, suffix `-poster`) |
 | `Plane.Motion`, `Plane.MotionPanels`, or `MotionFigure` (a motion, whether to write the APNG and GIF, frames a second) | animated SVG; the poster key's still (PNG and PDF, suffix `-poster`); the contact sheet (SVG, PNG and PDF, suffix `-keys`); each key `k`'s still (SVG and PNG, suffix `-key-k`); with a narrow rendition, the animated SVG and the stills with the suffix `-narrow`; the APNG and the GIF only with `MotionFigure.rasters` (see "Motions") |
 | `Diagram.Diagram` | those of its plane figure (`Diagram.toPlane`) |
+| `Picture K` (`PILean.Picture`, over a field with PILean's `Scalar` and `Approx`) | SVG; PNG; PDF, from one drawing (`Picture.drawing` with the light theme and LeAnTeX); a drawing with an error gives an error for every output and no file; the drawing's warnings are the problems of the SVG; every output carries the picture's floating parts (`Output.floating`, from `Picture.inexact`) for its page |
 
 ### Checks
 
@@ -294,6 +298,8 @@ The specification of an output is the SVG document that PILean's deterministic w
   (PNG and PDF): the SVG document of the poster frame.
 * An explorer: the poster's SVG, PNG and PDF as for a figure; each frame's SVG, the SVG document
   of that frame.
+* A picture: the SVG document of its drawing, with every text as outlines, for its SVG, PNG and
+  PDF.
 * A motion: the animated SVG and, when written, the APNG and the GIF: the animated SVG document of
   the checked route; each key still and the poster: those of the key figure, as for a plane
   figure; the contact sheet as for a frame of an explorer.
@@ -500,6 +506,24 @@ it in the same module), sorted by module and then declaration name. Each entry h
 data and the figure's outputs, drawn by the instance of `ToOutputs` that Lean finds there. That
 instance is written into the term, so the instance that the check saw is the instance that draws.
 
+### The typesetter
+
+LeAnTeX's code sets the texts of a figure: compiled code runs it for two opaque constants of
+PILean's library, `PILean.Text.TeX.set` and `PILean.Text.TeX.pieces` (`implemented_by` their
+implementations). The code walk accepts these two and no others (`runProblem?`): the constant must
+be declared in `PILean.Text.TeX`, a module of PILean's own Lake package loaded from the folder of
+the module of the check (`isLibraryModule`), and implemented by its implementation of that module
+(`opaqueImplementations`). A constant of another package or folder with one of these names, or one
+with another implementation, is refused as any opaque constant. A figure's own code may not use
+them (`typesetterUseProblem?`): their result is what LeAnTeX's compiled code gives, not a value
+that the kernel checked. `#assert_typesetter_opaque` checks that no theorem depends on their
+implementations.
+
+The limit: a figure's value can still use PILean's functions that measure a text
+(`TextEngine.measure`, `TextEngine.width`), which reach the typesetter inside PILean's library. Such
+a value names the measure in its statement, and the kernel cannot evaluate it; what it gives is
+LeAnTeX's, as the boxes and glyphs of every text are.
+
 ### Compiler-made constants
 
 Lean makes some constants from a declaration. The checks accept these by their structure, not by
@@ -561,6 +585,12 @@ A check trusts the code of these modules only, and walks every other constant (`
   the module that holds the check, loaded from the folder that module was loaded from
   (`libraryRoots`, `pileanPackage?`). PILean's tests (`PILeanTest`, `PILeanTestAux`), its examples
   and its other packages are not trusted.
+* LeAnTeX, PILean's typesetter: the modules of the roots `LeAnTeX` and `LeAnTeXFonts` that the
+  Lake package `leantex` built, loaded from the folder of its module `LeAnTeX`, which is not the
+  toolchain's, PILean's or the figure's folder (`leantexLibraryRoots`, `trustedModules`). PILean
+  names it with the revision of the build's record of it (`builtinLibraries`, "The LeAnTeX of the
+  build" below), and the checked texts name it. A clause `trusting LeAnTeX` is refused: PILean
+  trusts it without one.
 * The renderer of a site: for `site_figures%`, the modules of the Verso adapter's package that have
   the root of the module of `SiteOutputs`, loaded from the folder of that module
   (`TrustScope.renderer`).
@@ -628,7 +658,8 @@ they got themselves ("Establish a label yourself" and "The audit" below).
 
 A named root must pass these checks (`namedTrustProblem?`):
 
-* It is not a root of Lean's own libraries or of PILean's library, which need no clause.
+* It is not a root of Lean's own libraries, of PILean's library or of LeAnTeX, which need no
+  clause.
 * At least one imported module has it, and all its modules come from one Lake package.
 * That package is not the package of the figure's module or of the current module. PILean checks
   the author's own code; it does not trust it.
@@ -752,7 +783,7 @@ correct.
 
 ### The unconditional equation
 
-The class `linked` asks six more things, of the statement as the rule above reduces it and of the
+The class `linked` asks seven more things, of the statement as the rule above reduces it and of the
 figure (`unconditionalProblem?`):
 
 1. *No hypothesis is in front of the statement* (`leadingBinderProblem?`). The binders in front
@@ -815,6 +846,9 @@ annotation (`figurePinsKey`) with the number of pins. A figure's page shows the 
 `figure_pins%`, and then the pins folded: "The statement also states the values of N definitions.
 figure_pins% writes them into the statement, and the kernel checked them as part of it. Open this
 to show them." Opened, it lists each pin as Lean prints it.
+
+7. *A picture hides no mark and adds none* (`pictureHidingProblem?`): for a figure that is a
+   picture, the kernel accepts `Picture.hidden fig = []` ("What a picture can hide").
 
 Then the theorem gives `fig = t` without condition, and `t` does not depend on `fig`. The kernel
 checked the theorem and the instances. It also checked each constant that they depend on, except
@@ -888,13 +922,18 @@ These stay `partial`:
 
 ## Standing
 
-A figure is *linked*, *partial*, *conditional* or an *illustration* (`PILean.Trust.Standing`).
+A figure is *linked*, *linked with floating parts* (`linked-floating`), *partial*, *conditional* or
+an *illustration* (`PILean.Trust.Standing`).
 The standing is found again where the build's table of figures (`figures%`) is elaborated
 (`figureStandingDecls`). There, each theorem linked to the figure by either command is classified
 again (`linkClass`), with the roots that its link names. A theorem that no class applies to there
 is left out.
 
-* It is `linked` when at least one theorem has the class `linked`. It is recorded with the names
+* It is `linked` when at least one theorem has the class `linked` and the figure is not a picture
+  with floating parts. It is `linked-floating` when at least one theorem has the class `linked` and
+  the figure is a picture (`PILean.Picture`) for which the kernel does not decide that it has no
+  floating part (`Picture.inexact fig = []`, `pictureFloating`; "Pictures" below). Either is
+  recorded with the names
   of those theorems; a private theorem is recorded under the name its declaration gives it
   (`theoremName`), without the prefix that Lean gives a private name.
 * Otherwise it is `partial` when at least one theorem has the class `partial`, recorded with the
@@ -904,7 +943,7 @@ is left out.
 * Otherwise it is an illustration. When theorems are linked to it but none has a class there, it
   is marked `refused`.
 
-The order is `linked`, `partial`, `conditional`; it is not an order of strength ("The link
+The order is `linked`, `linked-floating`, `partial`, `conditional`; it is not an order of strength ("The link
 commands"). A figure with theorems of several classes has the
 first, and records and shows the theorems of that class only. The theorems are those of
 `figure_links`, in the order of its links, then those of `figure_links_weak`. The trusted roots are
@@ -955,6 +994,8 @@ a figure so marked.
   itself is refused when the files of one declaration (its SVG, PNG and PDF) do not all record the
   same standing, theorems, trusted roots, mark and checker. It ends each `ok` line with the
   standing the file records, after the lead (` [Claimed by the build: linked to T]`, ` [Claimed by
+  the build: linked with floating parts, the renderer places some parts in floating point: T]`,
+  ` [Claimed by
   the build: partial, a partial statement linked by the author: T]`, ` [Claimed by the build:
   conditional, a theorem under hypotheses linked by the author: T]`, ` [Claimed by the build:
   illustration]`, ` [Claimed by the build: illustration, PILean refused every theorem that the
@@ -1005,8 +1046,9 @@ a figure so marked.
   the same option) that the standing does not record, and when a page's standing differs from the
   files the build wrote.
 * Each label and each of the sentences below is defined once, in `PILean/Trust/Figure.lean`
-  (`linkedLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`, `illustrationLabel`,
-  `refusedIllustrationLabel`, `claimLead`, `linkedCheckedText`, `partialCheckedText`,
+  (`linkedLabel`, `linkedFloatingLabel`, `partialLabel`, `conditionalLabel`, `uncheckedLabel`,
+  `illustrationLabel`, `refusedIllustrationLabel`, `claimLead`, `auditedLead`, `auditedText`,
+  `linkedCheckedText`, `linkedFloatingCheckedText`, `floatingPartsText`, `partialCheckedText`,
   `conditionalCheckedText`, `claimLimitText`, `trustedRootText`, `trustedLibrariesText`,
   `checkerText`, `establishTitle`, `establishSteps`). The adapters and the tests take them from
   there, and the site checks from `lake exe pilean-info --standing-words`.
@@ -1028,8 +1070,9 @@ PILean checked that T has a proof from the standard axioms and no hypothesis in 
 statement. Each variable in front of its statement ranges over a type with an element. T states this
 figure as an equation, figure = value. The value is not built from the figure, directly or through
 other definitions. T also states the value of each definition that the value uses, directly or not,
-except the definitions of trusted libraries. The trusted libraries are Lean's own libraries and
-PILean's libraries. Definitions that Lean makes from a declaration need no statement. The build
+except the definitions of trusted libraries. The trusted libraries are Lean's own libraries,
+PILean's libraries and LeAnTeX at revision R, which sets the text. Definitions that Lean makes from
+a declaration need no statement. The build
 claims that PILean's renderer drew the picture from that value. PILean did not check the rest of T.
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
@@ -1041,9 +1084,9 @@ PILean checked that T has a proof from the standard axioms and no hypothesis in 
 statement. Each variable in front of its statement ranges over a type with an element. T states this
 figure as an equation, figure = value. The value is not built from the figure, directly or through
 other definitions. T also states the value of each definition that the value uses, directly or not,
-except the definitions of trusted libraries. The trusted libraries are Lean's own libraries and
-PILean's libraries, and the libraries that the author chose to trust. Definitions that Lean makes
-from a declaration need no statement. The build claims that PILean's renderer or a library that the
+except the definitions of trusted libraries. The trusted libraries are Lean's own libraries,
+PILean's libraries and LeAnTeX at revision R, which sets the text, and the libraries that the author
+chose to trust. Definitions that Lean makes from a declaration need no statement. The build claims that PILean's renderer or a library that the
 author chose to trust drew the picture from that value. PILean did not check the rest of T.
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
@@ -1136,6 +1179,98 @@ figure again with its own checker, and it adds a note when the build names anoth
 who wants to know which code established a label compares the audit's identity ("The audit's
 identity" below), which the reader's own audit prints.
 
+### Pictures
+
+A picture (`PILean.Picture`, `docs/design/picture-core.md`) is a figure like any other: its
+outputs are its SVG, PNG and PDF ("Renderable figures"). Two rules of the class `linked` read its
+value, and the kernel decides both, so neither depends on compiled code:
+
+* **Floating parts.** `Picture.inexact` lists every part that the renderer places in floating
+  point (an intersection of curves, a point by a length, a square root that the field does not
+  hold, a raster, a scope declared an illustration, floating numbers). Where the table of figures
+  is made, and in the audit, the check asks the kernel to accept `Picture.inexact fig = []` by
+  evaluation (`kernelDecides`). When it does not (the list is not empty, or the kernel does not
+  finish within the heartbeats), a figure with a theorem of the class `linked` has the standing
+  `linked-floating`, never `linked`. Its theorem states the whole value, the coordinates of
+  those parts included; no theorem states where they are drawn. Its page names them, with their
+  reasons (`Output.floating`, `floatingPartsText`).
+* **What a picture can hide.** A theorem of a picture that the kernel does not show to be free of
+  the features of "What a picture can hide" (`Picture.hidden fig = []`) does not have the class
+  `linked` (`pictureHidingProblem?`, item 7 of "The unconditional equation"): `figure_links`
+  refuses it, and `figure_links_weak` gives it `partial`.
+
+The page of a `linked-floating` figure says:
+
+Claimed by the build: Linked theorem with floating parts: an unconditional equation of the figure,
+and the renderer places some parts in floating point
+
+and of each theorem T the text of `linked` with one sentence more, before the sentences that end
+every checked text: "The renderer places some parts of the picture in floating point: T states
+their coordinates, but no theorem states where they are drawn." Then the parts: "The renderer
+places these parts in floating point: P₁ (length); P₂ (meet)."
+
+### What a picture can hide
+
+A picture with exact marks can still be drawn so that an exact mark is not seen, or so that a thing
+is seen that no mark has. `Picture.hidden` (`PILean/Picture/Hiding.lean`) lists every use of a
+feature by which that can happen, with its place (a mark's id, a group's id, a named style, a
+shape, `picture`) and its route. The rules are conservative: a feature is refused where it can
+hide or add something, also when in the picture at hand it does not. A picture that needs more is
+an illustration, or its theorem is linked with `figure_links_weak`.
+
+| Route | Refused |
+|---|---|
+| `clip` | every clip of a scope |
+| `clipOut` | every inverse clip |
+| `opacity` | an opacity of a scope or of a style (`opacity`, `strokeOpacity`, `fillOpacity`, `textOpacity`) below 1/4 |
+| `pageInk` | an ink, a fill, a text ink, a tip's ink or fill, a shadow's ink or a stop of a shading that is the role `page`, a fixed color equal to the page of the light or the dark theme, or a mixture with one of them |
+| `thin` | a line width below 1/10 pt (TikZ's `ultra thin`); a path that is neither stroked nor filled; a text size below 4 pt |
+| `dash` | a dash pattern whose gaps are more than three times its dashes, with a gap longer than 10 pt, without a dash, or with a phase |
+| `covers` | a filled mark (not a dot or a point) drawn after another mark, unless it is a path of exact points, of straight segments and Bézier curves only, and every location of the other mark is an exact point outside the box of those points |
+| `cut` | a `trim` that keeps less than half of the path; a `shorten` longer than 5 pt at an end |
+| `lineless` | a decoration that replaces the line by marks (`waves`, `expandingWaves`, `crosses`, `triangles`, `shapes`, `text`), and markings without a marking |
+| `raise` | a decoration raised off its path |
+| `shadow` | every shadow |
+| `double` | a double line whose two lines are more than 3 pt apart |
+| `halo` | every halo |
+| `rounded` | rounded corners of a radius above 10 pt, as a style or a node shape |
+| `view` | a view that leaves an exact point of a mark outside; a unit below 1 pt; a width below 36 pt |
+| `miter` | a miter limit above 10 |
+| `pic` | a small picture as a pattern tile or as a marking |
+| `shapeOffset` | a node shape of the picture with an offset in points |
+| `tip` | a tip longer or wider than 10 pt, scaled above 3, or reversed |
+| `labelDistance` | a label farther than 10 pt from its element |
+| `frame` | a frame of the picture with a fill |
+
+The styles checked are the style of every mark (the changes of its scopes and its own, as
+resolution merged them), every named style of the picture, the style of its frame and the styles of
+the parts of a text. The options of the drawing are fixed: `ToOutputs` draws with the light theme
+and LeAnTeX, and a test checks that the named styles of the light and the dark theme use no route.
+An instance of `Scalar` or `Approx` for another field is refused by the check of the instance that
+draws the figure (`rendererProblem?`).
+
+What stays open: a location left to the renderer is not judged by `covers` and `view` (a filled
+mark drawn after a mark with such a location is refused); a label's place on its element is a
+convention of drawing; the text engine's glyphs are not judged.
+
+### A page of a release that ran the audit
+
+A page whose release ran PILean's audit on the build's compiled files, and whose label the audit
+gave, may show the lead `auditedLead` in place of `claimLead`, with `auditedText` directly under the
+label, with the same weight:
+
+Checked by the publisher's audit, if the build's compiled files are well formed:
+
+The release ran PILean's audit (identity I, PILean R, which the publisher chose) on the compiled
+files of this build, and the audit gave this label; Lean's kernel checked the theorem and its proof
+again. This holds only if every compiled file that the audit read is as Lean writes it: the build
+runs the author's code, which can write a malformed compiled file that takes control of the audit
+and makes it print a false label. The audit does not check the picture, this page, or the statement
+that this page shows. To establish the label independently, run your own audit.
+
+PILean's adapters write `claimLead`; a release that ran the audit puts these words in its place
+(`pilean-info --standing-words` gives them as `auditedLead` and `audited`).
+
 ## Establish a label yourself
 
 A label on a page or in a record is what the figure's build claims. Its author controls that build.
@@ -1144,8 +1279,9 @@ independently of the project, and one command.
 
 1. Get PILean at a revision that you choose, for example `git clone
    https://github.com/eric-vergo/PILean` and `git checkout REV`. Its `lean-toolchain` names the Lean
-   that it needs; elan installs it. Use the newest released PILean whose audit reads the records
-   of the project. Do not take the revision from the project: its author would then choose your
+   that it needs; elan installs it. PILean has no tagged releases: use the newest commit of the
+   branch `main` of https://github.com/eric-vergo/PILean whose audit reads the records of the
+   project, and note its commit beside the result. Do not take the revision from the project: its author would then choose your
    auditor, an old one with known faults included. The first line of the audit's output says which
    layout of records the audit reads ("it reads figure records of layout N", `recordLayout`), and
    the names of PILean's environment extensions hold that number. When a module of the project
@@ -1569,7 +1705,9 @@ the commit of the Lean that the program runs (`oleanHeaderProblem?`), and that t
   `Std`, `Lean`, `Lake` and the others of that Lean) comes from that folder only;
 * a module of the root `PILean` comes from the program's PILean folder only;
 * a module of the roots `LeAnTeX` and `LeAnTeXFonts` comes from the program's LeAnTeX folder only.
-  The audit does not check the identity of these files (as it checks PILean's); that is open;
+  Before it reads anything, the audit checks that each `.olean` file of the build's record of
+  LeAnTeX is in that folder with the record's SHA-256 (`leantexFilesProblem?`), and refuses the run
+  otherwise; its line `leantex:` names the revision, the identity of the record and the folder;
 * every other module comes from one of the folders that `--project` and `--lib` give. A folder that
   holds a module with a toolchain root, the root `PILean` or a root of LeAnTeX is refused, with
   one exception: a build folder of a project that holds only modules of PILean's library, or only
@@ -1783,8 +1921,8 @@ header `PILean audit 1` and a line feed, the line `Lean V, commit C` of the Lean
 runs and a line feed, then, for each file of `auditSources` in the order of their paths, its path
 and a line feed, the length of its text in bytes and a line feed, and the text (`auditIdentityOf`).
 The files are `PILean.lean`, every `.lean` file below `PILean/`, the program's root
-`PILeanTest/Audit.lean`, `lakefile.lean` and `lean-toolchain`, as they were when the program was
-compiled (`include_str`). Lake compiles a module again when its own file or the `.olean` files that
+`PILeanTest/Audit.lean`, `lakefile.lean`, `lean-toolchain` and the build's record of LeAnTeX
+(`.lake/build/leantex/BUILD`), as they were when the program was compiled (`include_str`). Lake compiles a module again when its own file or the `.olean` files that
 it imports change, not when a file that it reads with `include_str` changes; so the lakefile names
 every one of these files as an input of the library `PILeanEmbedded`, which holds the module of the
 identity (and that of the checker's identity), and Lake compiles it again when one of them changes.
@@ -1835,22 +1973,32 @@ An output drawn with a text engine other than the built-in lettering records tha
 identity (`Output.textEngine`, from `TextEngine.id`), and its renderer field is
 `rendererWith id`: the SHA-256 of `rendererId`, a line feed and the identity (for the lettering,
 whose code `rendererId` already covers, it is `rendererId` itself). The LeAnTeX engine's identity
-(`TextEngine.tex`, the default) names two things (`PILean.Text.TeX`):
+(`TextEngine.tex`, the default) names (`PILean.Text.TeX`):
 
-* the LeAnTeX revision that PILean requires (`leantexRevision`, a constant of PILean's source that
-  the tests compare with PILean's own `lakefile.lean` and `lake-manifest.json`). It is not read
-  from the LeAnTeX that the program was built with: a project's workspace can resolve LeAnTeX at
-  another revision (Verso Blueprint, for one, requires another), and the identity still names
-  PILean's;
-* the name and SHA-256 of each font file, as the built LeAnTeX's embedded files give them
-  (`LeAnTeX.Fonts.Embedded.sha256`). The engine's fonts are made from those files
-  (`Text.TeX.fontsOf`), and their bytes are checked against those hashes before a text is set.
+* the revision of the LeAnTeX that the build uses and the identity of the build's record of it
+  (`leantexRevision`, `leantexIdentity`; "The LeAnTeX of the build" below);
+* the name and SHA-256 of each font file, as the build's record gives it, computed from the file's
+  bytes; a file whose recorded hash is not the hash of LeAnTeX's manifest is named `unchecked` with
+  the manifest's hash. The engine's fonts are made from the embedded files (`Text.TeX.fontsOf`),
+  and their bytes are checked against the manifest's hashes before a text is set.
 
-A value of `TextEngine` can be written by hand with any identity; the identity is a claim of the
-engine, as the rest of a figure's value is the author's. Open, for the trust clause of LeAnTeX:
-the audit does not check the identity of LeAnTeX's `.olean` files (as it checks PILean's), and
-LeAnTeX's sources and the font bytes are not among `rendererSources` and `auditSources`, so the
-renderer's identity and the audit's do not change with them.
+`rendererId` covers the record of LeAnTeX too (`rendererInputs`), so a change of LeAnTeX's revision,
+sources, fonts or `.olean` files changes every fingerprint. A value of `TextEngine` can be written by
+hand with any identity; the identity is a claim of the engine, as the rest of a figure's value is
+the author's.
+
+### The LeAnTeX of the build
+
+The Lake target `leantexBuild` runs `pilean-leantex-build` (`PILeanTest/LeantexBuild.lean`) after
+LeAnTeX's libraries are built and before PILean's library is compiled. It writes
+`.lake/build/leantex/BUILD`: the form of the record, LeAnTeX's revision (the commit of its folder's
+`.git/HEAD`, else the `rev` of the workspace's manifest; it fails when both are there and differ,
+or when neither is), and one line for each source file of LeAnTeX's libraries, each font file of
+`fonts/newcomputermodern/` and each `.olean` file of LeAnTeX's libraries, with its SHA-256 computed
+from the bytes. Lake runs it again when one of those files changes. `PILean.Trust.LeantexBuild`
+holds the text (`include_str`); the engine's identity, `rendererId` and the audit's identity cover
+it, and the audit reads LeAnTeX's `.olean` files only when they are the recorded ones
+(`leantexFilesProblem?`).
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
 text, the position, the library version or the renderer changes it. The repository and the commit
@@ -1907,7 +2055,7 @@ pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standi
 
 ### The manifest
 
-`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-8","files":[ ... ]}`, with one
+`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-9","files":[ ... ]}`, with one
 line for each output, sorted by `path`, every object with the keys in this order:
 
 | Key | Meaning |
@@ -1923,6 +2071,7 @@ line for each output, sorted by `path`, every object with the keys in this order
 | `darkColours`, `darkOpacities` | for a file a page can put inline: the theme's color pairs |
 | `standing`, `theorems` | the standing recorded in the file, and its theorems as a JSON array of strings ("Standing"; a manifest of the format `pilean-manifest-2` has one string of names separated by single spaces, and one of the format `pilean-manifest-1` has it under `proves`, read as `theorems`; `Manifest.parse` reads all of them and refuses an array in those two formats and a string in the later ones) |
 | `trusted`, `refused` | the trusted roots recorded in the file, each with its package, as a JSON array of strings, and `true` for a refused illustration; only when the file records them |
+| `warnings` | the warnings that the build printed for the file's figure (`Output.problems`: the problems of its checks that do not stop it, and the warnings of its text engine, such as those of a picture's drawing, `Drawing.warnings`), at most 64, each at most 4096 bytes; only when there are some, and not in an older format |
 | `kind`, `keys`, `cycle`, `captions`, `checks`, `errorsLeft`, `narrow` | only for a file of a motion, the record its source record holds: `kind` is `motion`, `keys` the number of key frames (at least one), `cycle` the length of one cycle in seconds, exactly, as a string `n` or `n/d` in lowest terms, `captions` the number of captions, `checks` the level (`fail`, `warn`, `ignore`), `errorsLeft` the number of problems the strict level treats as errors that did not stop it (`0` at `fail`), `narrow` a boolean, whether it has a narrow rendition ("Motions") |
 
 `Manifest.parse` refuses an entry whose module, declaration or theorem does not have the shape of a
@@ -1934,13 +2083,15 @@ written otherwise, a manifest in which the files of one declaration do not all r
 motion (or all none), one in which they do not all record the same standing, theorems, trusted
 roots, mark `refused` and checker (`ManifestEntry.standingKey`), and one in which the files of a
 motion do not list exactly the key stills it counts (the SVG and the PNG `-key-k` for each key, at
-each width). It reads the format before the trusted roots and the standing `partial`,
+each width). It reads the format before the standing `linked-floating`, `pilean-manifest-8`, with
+the same keys: its standings `linked`, `partial` and `conditional` read as `unchecked`, and
+`linked-floating` is refused. It reads the format before the trusted roots and the standing `partial`,
 `pilean-manifest-5`, and the one before it, `pilean-manifest-4`, with the same keys and without
 `trusted` and `refused`; the format before motions, `pilean-manifest-3`, as before (its other keys
 ignored, no motion); and the earlier ones. In every earlier format the standings `linked` and
 `conditional` read as `unchecked`, and `partial` is refused ("Standing"). A reader of an earlier
-format refuses this one by its `format`, so no older reader takes a motion's files or the standing
-`partial` for something else.
+format refuses this one by its `format`, so no older reader takes a motion's files, the standing
+`partial` or the standing `linked-floating` for something else.
 
 Strings are escaped as in JSON (`\"`, `\\`, `\n`, `\r`, `\t`, `\u00XX` for other control
 characters).

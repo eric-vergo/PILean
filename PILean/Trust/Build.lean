@@ -126,7 +126,8 @@ def renderOutput (e : FigureEntry) (o : Output) (opts : BuildOptions) :
     repo := opts.repo,
     commit := opts.commit, darkColours := (o.theme ()).1, darkOpacities := (o.theme ()).2,
     standing := src.standing, theorems := src.theorems, trusted := src.trusted,
-    refused := src.refused, motion := o.motion () }
+    refused := src.refused, motion := o.motion (),
+    warnings := manifestWarnings (o.problems ()) }
   return { entry := m, bytes }
 
 /-- The declarations of the entries whose figure is an illustration not marked as one
@@ -141,6 +142,22 @@ def uncheckedMotions (entries : Array FigureEntry) : Array String :=
   entries.filterMap fun e => ((e.outputs ()).findSome? fun o =>
     (o.motion ()).bind fun mo => if mo.strict then none else some mo).map (uncheckedWords e.decl)
 
+/-- The problems of the paths `paths` of one build: two outputs with one path, and two outputs whose
+paths differ only in the case of ASCII letters, which a file system that ignores case (that of
+macOS by default) writes to one file. -/
+def pathClashes (paths : Array String) : Array String := Id.run do
+  let mut seen : Std.HashMap String String := {}
+  let mut out : Array String := #[]
+  for p in paths do
+    let k := p.toLower
+    match seen[k]? with
+    | some q =>
+      out := out.push (if q == p then s!"two outputs have the path {p}"
+        else s!"two outputs have the paths {q} and {p}, which differ only in the case of letters: \
+          a file system that ignores case writes them to one file")
+    | none => seen := seen.insert k p
+  return out
+
 /-- Every file of a build, sorted by path. Unless `opts.allowUnchecked`, it fails first, before
 anything is rendered, with one message for each motion of `uncheckedMotions`. With
 `opts.requireStanding`, it fails first, before anything is rendered, with one message for each
@@ -150,7 +167,8 @@ figure of `unmarkedIllustrations`. It fails with all the messages (one per line)
   before anything is rendered)
 * a figure cannot be rendered
 * a file is too large or not of its format
-* two files have the same path. -/
+* two files have the same path, or paths that differ only in the case of letters
+  (`pathClashes`). -/
 def renderAll (entries : Array FigureEntry) (opts : BuildOptions := {}) :
     IO (Except String (Array BuiltFile)) := do
   if entries.size > maxEntries then
@@ -176,9 +194,7 @@ def renderAll (entries : Array FigureEntry) (opts : BuildOptions := {}) :
       | .ok f => files := files.push f
       | .error err => errors := errors.push err
   files := files.sortStable fun a b => a.entry.path < b.entry.path
-  for i in [1:files.size] do
-    if files[i - 1]!.entry.path == files[i]!.entry.path then
-      errors := errors.push s!"two outputs have the path {files[i]!.entry.path}"
+  errors := errors ++ pathClashes (files.map (·.entry.path))
   if errors.isEmpty then return .ok files else return .error ("\n".intercalate errors.toList)
 
 /-- True if the file at `rel` below `root` holds exactly `bytes`. It must be a regular file with no

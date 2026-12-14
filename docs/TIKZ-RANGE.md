@@ -107,9 +107,10 @@ Names: a reference to a node or a path is a string, as in `"P"`. The path type o
 core is `Path`. The floating canvas path that the column "PILean today" calls `Path` has the name
 `PILean.Outline`.
 
-The standings of a figure are `linked`, `partial`, `conditional` and `illustration`
-(`docs/TRUST.md`, "Standing"), and a fifth standing for a picture that mixes exact and floating
-parts. Package T1 chooses the fifth word; this document writes "the fifth standing".
+The standings of a figure are `linked`, `linked-floating`, `partial`, `conditional` and
+`illustration` (`docs/TRUST.md`, "Standing"). The fifth standing, `linked-floating` ("Linked theorem
+with floating parts"), is that of a picture that mixes exact and floating parts and has a theorem
+of the class `linked`; this document writes "the fifth standing" for it.
 
 ## Rows marked "not supported this round"
 

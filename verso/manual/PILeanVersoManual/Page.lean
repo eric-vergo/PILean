@@ -25,10 +25,12 @@ link to it. From top to bottom it shows:
    standings `partial` and `conditional` (`PILean.Trust.linkedLabel`,
    `PILean.Trust.linkedFloatingLabel`, `PILean.Trust.partialLabel`,
    `PILean.Trust.conditionalLabel`); for a picture with floating parts, the parts with their
-   reasons (`PILean.Trust.floatingPartsText`); directly under it, the libraries that the author chose to
+   reasons (`PILean.Trust.floatingPartsText`); directly under it, the libraries that the author
+   chose to
    trust (`PILean.Trust.trustedLibrariesText`), when there are some; each theorem's statement as
    Lean, the axioms it rests on and what PILean checked of it (`PILean.Trust.linkedCheckedText`,
-   `PILean.Trust.linkedFloatingCheckedText`, `PILean.Trust.partialCheckedText`, `PILean.Trust.conditionalCheckedText`, each ending with
+   `PILean.Trust.linkedFloatingCheckedText`, `PILean.Trust.partialCheckedText`,
+   `PILean.Trust.conditionalCheckedText`, each ending with
    `PILean.Trust.claimLimitText`), linked to the section that says how a reader establishes the
    label (`PILean.Trust.establishTitle`, `PILean.Trust.establishSteps`); for a linked figure what
    its theorem does and does not cover (`theoremScopeText`); what a link is (`theoremLinkText`;

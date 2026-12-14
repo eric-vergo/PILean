@@ -181,7 +181,13 @@ PILean then gives the first class that applies:
 
 1. *linked*: the statement is an unconditional equation of the figure
    ({ref "proofs-unconditional"}[The Unconditional Equation]). A page shows "Linked theorem, an
-   unconditional equation of the figure".
+   unconditional equation of the figure". For a picture, the kernel must also show that the
+   picture has no floating part ({name}`PILean.Picture.inexact`). If it does not, the figure gets
+   the standing *linked-floating*, and a page shows "Linked theorem with floating parts: an
+   unconditional equation of the figure, and the renderer places some parts in floating point". A
+   picture that uses a feature that can hide a mark ({name}`PILean.Picture.hidden`: a clip, an
+   opacity below one quarter, an ink of the color of the page, a filled mark over another mark,
+   and the other routes) cannot have this class.
 2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
    cannot show to have an element. PILean reduces the head of the statement first. The same is
    true when each part of the statement that names the figure is outside the forms that PILean
@@ -390,7 +396,9 @@ A label is established only by the audit that you run from a PILean and a Lean t
 yourself ({name}`PILean.Trust.auditMain`):
 
 1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
-   Use the newest released PILean whose audit can read the records of the project. Do not take
+   PILean has no tagged releases. Use the newest commit of the branch `main` of
+   https://github.com/eric-vergo/PILean whose audit can read the records of the project, and
+   write down that commit with the result. Do not take
    the revision from the project: then the author selects your audit, and the author can select an
    old audit with known faults. The first line of the output gives the layout of the records that
    the audit reads ("it reads figure records of layout N"). When a module of the project has

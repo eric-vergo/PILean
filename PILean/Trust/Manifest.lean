@@ -156,14 +156,30 @@ structure ManifestEntry where
   holds). It is written as the keys `kind` (`motion`), `keys`, `cycle`, `captions`, `checks`,
   `errorsLeft` and `narrow`. It also has `stills` when some key is not a still. -/
   motion : Option MotionSummary := none
+  /-- The warnings that the build printed for the file's figure (`Output.problems`: the problems
+  of its checks that do not stop it, and the warnings of its text engine), at most
+  `maxManifestWarnings`, each at most `maxField` bytes. Empty for a file without any, and in a
+  manifest of an older format. -/
+  warnings : Array String := #[]
 deriving BEq, Repr, Inhabited
+
+/-- The most warnings of one entry of a manifest. -/
+def maxManifestWarnings : Nat := 64
+
+/-- The warnings `ws` as an entry records them: the first `maxManifestWarnings`, each cut to
+`maxField` bytes at a character. -/
+def manifestWarnings (ws : Array String) : Array String :=
+  (ws.extract 0 maxManifestWarnings).map fun w =>
+    if w.utf8ByteSize ≤ maxField then w
+    else w.toList.foldl (init := "") fun acc c =>
+      if (acc.push c).utf8ByteSize ≤ maxField then acc.push c else acc
 
 /-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
     "version", "checker", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems",
     "trusted", "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow",
-    "stills"]
+    "stills", "warnings"]
 
 /-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
 ASCII. -/
@@ -226,7 +242,10 @@ def ManifestEntry.render (m : ManifestEntry) : String :=
           (match mo.stills with
             | some ks => [s!"\"stills\":[{",".intercalate (ks.toList.map toString)}]"]
             | none => [])
-      | none => [])) ++ "}"
+      | none => []) ++
+    (if m.warnings.isEmpty then [] else
+      [s!"\"warnings\":[" ++
+        ",".intercalate (m.warnings.toList.map fun w => s!"\"{Json.escape w}\"") ++ "]"])) ++ "}"
 
 /-- The manifest text of a list of entries (in the given order). -/
 def Manifest.render (es : Array ManifestEntry) : String :=
@@ -305,6 +324,18 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
       | .str t => pure t
       | _ => throw "the key trusted must be a list of strings"
     | some _ => throw "the key trusted must be a list of strings"
+  let warnings ← match j.get? "warnings" with
+    | none => pure #[]
+    | some (.arr xs) =>
+      if older then throw "the key warnings is not one of this format"
+      if xs.size > maxManifestWarnings then throw "the entry has too many warnings"
+      xs.mapM fun
+        | .str w =>
+          if w.utf8ByteSize > maxField || !w.all xmlChar then
+            throw "a warning is too long or has a character XML cannot carry"
+          else pure w
+        | _ => throw "the key warnings must be a list of strings"
+    | some _ => throw "the key warnings must be a list of strings"
   let refused ← if !current then pure false else match j.get? "refused" with
     | none => pure false
     | some (.bool true) => pure true
@@ -358,7 +389,7 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
       if w == some "unchecked" then
         throw "the standing unchecked is what a reader gives an older manifest; no writer writes it"
       return w.map (readStanding · older rich)),
-    theorems, trusted, refused, motion, olderFormat := older }
+    theorems, trusted, refused, motion, olderFormat := older, warnings }
   if !standingOk m.standing m.theorems older trusted refused rich then
     throw "the standing is not linked, linked-floating, partial or conditional with its theorems, \
       or illustration without any"
@@ -433,7 +464,8 @@ def ManifestEntry.standingKey (m : ManifestEntry) : String :=
 
 /-- Reads a manifest. Its text must be JSON as `Json.parse` reads it: an object with a known
 `format` and a `files` array. The known formats are `manifestFormat`, `richManifestFormat`,
-`twoStandingManifestFormat`, `motionManifestFormat` and `previousManifestFormat`. They also include the earlier
+`twoStandingManifestFormat`, `motionManifestFormat` and `previousManifestFormat`. They also include
+the earlier
 `spacedManifestFormat` and `oldManifestFormat`, whose theorems are one string of names separated
 by single spaces. The entries of a format other than `manifestFormat` are marked as of an older
 format, and their standings `linked` and `conditional` (and `partial` in `richManifestFormat`) read

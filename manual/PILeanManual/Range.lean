@@ -223,9 +223,9 @@ A reference to a node or to a path is a string, for example `"P"`. The type of a
 picture core is `Path`. The floating-point path of the canvas has the name `PILean.Outline`. In the
 column "PILean today", `Path` is that type of the canvas.
 
-A figure has one of the standings `linked`, `partial`, `conditional` and `illustration`. A fifth
-standing is for a picture that mixes exact parts and floating-point parts. The name of the fifth
-standing is not chosen at this time, so this page writes "the fifth standing".
+A figure has one of the standings `linked`, `linked-floating`, `partial`, `conditional` and
+`illustration`. The fifth standing, `linked-floating`, is for a picture that mixes exact parts and
+floating-point parts and has a linked theorem. This page writes "the fifth standing" for it.
 
 # Rows Marked Not Supported This Round
 %%%

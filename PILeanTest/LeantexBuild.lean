@@ -108,7 +108,8 @@ def main (args : List String) : IO UInt32 := do
   let fontDir := dir / "fonts" / "newcomputermodern"
   let fonts := ((← fontDir.readDir).filter (·.fileName.endsWith ".otf")).map (·.fileName)
   let oleans := #["LeAnTeX.olean", "LeAnTeXFonts.olean"] ++
-    (← filesBelow lib (lib / "LeAnTeX") ".olean") ++ (← filesBelow lib (lib / "LeAnTeXFonts") ".olean")
+    (← filesBelow lib (lib / "LeAnTeX") ".olean") ++
+    (← filesBelow lib (lib / "LeAnTeXFonts") ".olean")
   for p in sources ++ fonts ++ oleans do
     if p.any Char.isWhitespace then
       IO.eprintln s!"pilean-leantex-build: the path {p} has white space"

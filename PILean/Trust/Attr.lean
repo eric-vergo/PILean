@@ -469,9 +469,9 @@ def trustedModules (scope : TrustScope) (fig : Name) : CoreM (Std.HashSet Name) 
   -- folder of the toolchain, of PILean or of the figure
   let texPkg := modulePackage? env `LeAnTeX
   let texDir ← moduleLibDir? `LeAnTeX
-  let texOk := (env.getModuleIdx? `LeAnTeX).isSome && texPkg.map plainPackageName == some "leantex" &&
-    texDir.isSome && texDir != pileanDir && texDir != some (← toolchainLibDir) &&
-    texDir != (← moduleLibDir? figMod)
+  let texOk := (env.getModuleIdx? `LeAnTeX).isSome &&
+    texPkg.map plainPackageName == some "leantex" && texDir.isSome && texDir != pileanDir &&
+    texDir != some (← toolchainLibDir) && texDir != (← moduleLibDir? figMod)
   let mut out : Std.HashSet Name := {}
   for m in env.header.moduleNames do
     if m == figMod then continue

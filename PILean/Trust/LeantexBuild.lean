@@ -69,8 +69,9 @@ def LeantexBuild.parse? (t : String) : Option LeantexBuild := do
       guard (lowerHex 64 h)
       b := { b with sources := b.sources.push (p, h) }
     | ["font", n, s, h] =>
-      guard (lowerHex 64 h && !s.isEmpty && s.all Char.isDigit)
-      b := { b with fonts := b.fonts.push (n, s.toNat!, h) }
+      guard (lowerHex 64 h)
+      let size ← s.toNat?
+      b := { b with fonts := b.fonts.push (n, size, h) }
     | ["olean", p, h] =>
       guard (lowerHex 64 h)
       b := { b with oleans := b.oleans.push (p, h) }

@@ -596,6 +596,8 @@ inductive Refusal where
   /-- See `Refusal.render`. -/
   | leantexNotThose (dir file : Untrusted)
   /-- See `Refusal.render`. -/
+  | recordUnnumbered (mod ext : Untrusted) (layout : Nat)
+  /-- See `Refusal.render`. -/
   | noSuchFolder (flag : FolderFlag) (dir : Untrusted)
   /-- See `Refusal.render`. -/
   | broadFolder (flag : FolderFlag) (dir : Untrusted) (why : BroadFolder)
@@ -794,6 +796,11 @@ def Refusal.render : Refusal → String
     s!"two figures, of the modules {a.quoted} and {b.quoted}, are different declarations whose \
       names are written alike: {d.quoted}. A line of the audit, a record and a page name a figure \
       by that text, so the audit cannot say which figure a line is about. Nothing is established"
+  | .recordUnnumbered m e k =>
+    s!"the module {m.quoted} holds records of figures without a layout number (the extension \
+      {e.quoted}): the project was built with a PILean older than layout 2, whose audit \
+      establishes nothing (the minimum audit, in PILean's docs/TRUST.md). Build the project with a \
+      PILean of layout {k}, the layout that this audit reads. Nothing is established"
   | .recordLayout m e k =>
     s!"the module {m.quoted} holds records of figures in another layout (the extension \
       {e.quoted}) than this audit reads (layout {k}): the project was built with another \

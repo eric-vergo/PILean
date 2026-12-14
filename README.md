@@ -93,7 +93,7 @@ line: 6
 column: 0
 version: 0.1.0
 fingerprint: <64 hexadecimal digits>
-record: pilean-record-5
+record: pilean-record-6
 checker: <64 hexadecimal digits> (recorded by the build, not checked here)
 standing: illustration (recorded by the build, not checked here)
 $ lake exe pilean-verify figures
@@ -151,7 +151,8 @@ two folders hold a module of one name, such as `Main`. When a signal asks the au
 second one ends by itself. The audit reads Lean's libraries and
 PILean's library only from its own build, classifies every figure again, sends every declaration
 that a standing rests on to the kernel again, and compares the result with the manifest and the
-files. Use the newest released PILean for the audit, not the revision that the project names: an
+files. PILean has no tagged releases: use the newest commit of the branch `main` of this
+repository for the audit, not the revision that the project names: an
 audit whose first line names no layout of figure records is older than the minimum and establishes
 nothing, and an audit refuses a project whose records have another layout than it reads. It prints
 its identity first (`pilean-audit --identity`), the folders and files that its

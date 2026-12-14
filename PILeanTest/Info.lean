@@ -20,7 +20,8 @@ read or has no source information (a message goes to standard error), 2 on a wro
 object (`standingWordsJson`), for the site checks (`tools/site/page_check.py --words`).
 
 `lake exe pilean-info --fonts` prints the notice of the fifteen font files of a program that
-imports `PILean` (`PILean.Text.TeX.fontNotice`) and their two license texts; `--fonts-full` that
+imports `PILean` (`PILean.Text.TeX.fontNotice`), their two license texts and the package's
+`License.txt`; `--fonts-full` that
 of the nineteen of a program that imports `PILean.Text.TeXFull` too (`fullFontNotice`), such as
 this one, `pilean-audit` and `pilean-test`. With a folder `DIR` after either, it also writes those
 font files, the license texts and `README.txt` into `DIR` (`THIRD-PARTY.md`).

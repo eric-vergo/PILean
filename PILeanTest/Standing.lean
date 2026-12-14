@@ -551,7 +551,7 @@ def checks : Array (String × Bool) :=
         matches .error _),
     ("standing: every record this writer makes names its format",
       valid.fields.contains ("record", sourceRecordFormat) &&
-        sourceRecordFormat == "pilean-record-5"),
+        sourceRecordFormat == "pilean-record-6"),
     ("standing: a record of an older format, without the key record or of pilean-record-2, reads \
         linked, conditional and proved as unchecked and says that it is of an older format; it \
         cannot carry partial",
@@ -577,7 +577,7 @@ def checks : Array (String × Bool) :=
     ("standing: a record of an unknown format is refused, and one of an older format is not \
         written",
       (Source.ofFields ((valid.fields.filter (·.1 != "record")) ++
-        #[("record", "pilean-record-6"), ("standing", "linked"), ("theorems", "[A]")])
+        #[("record", "pilean-record-7"), ("standing", "linked"), ("theorems", "[A]")])
         matches .error _) &&
         (Source.validate { valid with olderFormat := true } matches .error _))]
 

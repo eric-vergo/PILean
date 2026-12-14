@@ -188,7 +188,7 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 | `badName` | a text that is not a name |
 | `misused` | a modifier on an element that it does not apply to (`dot A |>.bend`, a label of a scope, the style of a node on a path, a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
 | `wrongKind` | a reference to an element of a kind that the coordinate cannot use (also a baseline that is not a node or a coordinate) |
-| `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right) |
+| `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right). Without offsets on the page the check is in the coordinates of the picture; with constant offsets in points it is on the page, when the picture fixes the length of its unit there (`unit`, or a view and a width; `pageScale?`). A mark whose check needs a measure, a scale that only the renderer gives, or a location left to the renderer is not checked and has the reason `unchecked` |
 | `noMeet` | an intersection number `k` of two paths that have fewer intersections |
 | `degenerate` | a construction without a result (parallel lines, a line through one point) |
 | `undefined` | a small picture (a pattern tile, a marking), a node shape or a named anchor that the picture does not define (a named anchor also on a node whose place is left to the renderer) |
@@ -454,9 +454,12 @@ Modifiers apply in the order written.
   anchor on a curved outline, a point of a fitted box, a floating location, and every named end
   under a rotation that the field does not hold. The outline of a named element (`Path.ofName`)
   and a box that fits around elements (`fit`) in a transformed element are `misused` too.
-* A transformation of a scope that the author made is a transformation of its coordinates:
-  inside the scope a name keeps its place, as in TikZ. So `scope [segment "a" "b"] |>.shift v`
-  draws the segment between the two named points where they are.
+* A transformation of a scope that the author made is a transformation of its coordinates. A name
+  of an element inside the scope moves with the scope. A name of an element outside it keeps its
+  place, so an element that takes a location from such a name would not move with the scope, and
+  it is `misused` (`Ctx.ownScope`): `scope [segment "a" "b"] |>.shift v` is refused, and
+  `segment "a" "b" |>.shift v` moves the segment. A scope placed by `placedAt` at a named point
+  takes that name for its own origin, which is not one of its elements.
 
 An `Xform` is a list of steps: `shift`, `scale`, `rotate (t : Turn) (about)`, `reflect`, `matrix`,
 and `origin c`, which puts the origin of the scope at a coordinate. The modifiers `shift`,
@@ -584,7 +587,10 @@ A theorem can state:
 * the picture value (`fig = { elems := [...] }`);
 * the plan and any read-back of it (`center?`, `anchor?`, `pathOf?`, `textOf?`, `mark?`), and by
   `Picture.center?_of_plan` the same for every measure;
-* the marks for one measure, and `Picture.Exactly` for all;
+* the marks for one measure, and `Picture.MarksExactly` for all: a statement of the marks only,
+  which does not see the clips and opacities of scopes, the view, the unit, the width, the frame,
+  the named styles or the small pictures; `Picture.SameDrawing` compares the whole plan and those
+  fields (two segments clipped to different windows have the same marks and differ there);
 * that the picture has no problem and no floating part.
 
 A closed statement is checked with `decide +kernel`. The module `PILeanTest.PictureKernel` holds a
@@ -622,8 +628,10 @@ says nothing about what a reader of the drawing sees.
 `Picture.inexact` and the statements of section 13 are about locations. A picture with exact
 marks can still be drawn so that an exact mark is not seen, or so that a thing is seen that no
 mark of the statement has. Each route is data of the picture or of the options of the drawing,
-so a rule can read it. The trust package (T1) refuses these for a linked figure; nothing in the
-picture core refuses them. The routes that were found:
+so a rule can read it. `Picture.hidden` (`PILean/Picture/Hiding.lean`) lists each use of such a
+feature with its route and its place; the trust package refuses the class `linked` for a picture
+whose list the kernel does not show to be empty (`docs/TRUST.md`, "What a picture can hide", has
+the rule and the bounds of each route). The routes:
 
 1. a clip of a scope (`clip`) that leaves a mark outside;
 2. an inverse clip (`clipOut`) that covers a mark;
@@ -687,6 +695,7 @@ keeps the authored coordinate with its names made full ids.
 | `raster` | a raster image | no |
 | `declared` | the author declared the part an illustration | no |
 | `unresolved` | the picture has a problem here | no |
+| `unchecked` | a mark of geometry whose property (a right angle) depends on a measure, on a scale that only the renderer gives, or on a location left to the renderer: it is not checked | no |
 
 **The rule.** A location that only the renderer gives (a cut at the border of a node, an anchor
 on a curved outline, a point of a fitted box) is a convention of drawing only when it is itself
@@ -701,9 +710,14 @@ construction.
 
 Three cases of the rule, as they are:
 
-* An edge is the drawing of a relation between two nodes, so a line, a bend and a curve by
-  directions between two cuts are conventions, and so is a label or a marking on an edge that is
-  attached to a node: the renderer puts it on the edge that it cuts.
+* An edge is the drawing of a relation between two nodes, so a line, a bend, a curve by
+  directions (`outIn`) and a quadratic or cubic curve whose control points are exact points of the
+  picture, between two cuts, are conventions. So is a label or a marking on an edge whose first or
+  last location the renderer gives, also on a bent edge or a loop: the renderer puts it on the
+  edge that it cuts, and the theorem states which edge and which text. This reads the rule above
+  ("a point between two cuts" is `derived`) for edges: the owner chose to keep these conventions,
+  since otherwise nearly every diagram with a labelled edge would be floating. The control points
+  of a loop are nudged from its node, the stated exception of the rule.
 * A node whose place is such a location keeps the reason of the location: `dot (.border "A" "B")`
   is a convention.
 * A node that is placed by an anchor on its own curved outline at an exact point is `derived`:
@@ -741,7 +755,14 @@ floating itself, starts, turns and ends at points of the field (`segStep_arcBy`,
 `Mark.why` is by construction and test. A picture with a problem has no standing, whatever this
 list is.
 
-The standing of a picture with floating parts is not decided in these modules.
+The trust package decides the standing of a picture with floating parts: a picture whose list the
+kernel does not show to be empty, with a theorem of the class `linked`, has the standing
+`linked-floating` (`docs/TRUST.md`, "Pictures").
+
+A picture over a field whose numbers are floating point (`Scalar.floating`) has the entry
+`#picture` with the reason `floating`, whatever marks it has: a picture of one named coordinate
+over `Float` is floating too. `Picture.inexact_sound` states `Scalar.floating K = false` outside the
+statements about the marks.
 
 There is no `Float` inside a `Picture K` over an exact field. A sampled curve is a polyline
 through exact points inside a scope declared an illustration (`Elem.illustration`).
@@ -759,14 +780,14 @@ All are in `PILean.Picture.Faithful`, without `sorry` and with the standard axio
 | `Picture.center?_resolve`, `pathOf?_resolve`, `textOf?_resolve`, `Picture.center?_of_plan` | a read-back for a measure is the read-back of the plan with the measure applied |
 | `Picture.inexact_eq_nil_iff`, `Picture.inexact_sound`, `MarkOf.sound`, `GroupOf.sound`, `MarkOf.inexact_map` | what "no floating part" means, for every measure: marks, clip paths, named coordinates, small pictures |
 | `segsWhy_cons`, `segStep_arcBy`, `segStep_arc`, `segStep_outIn` | the reasons of a path are those of its segments in order; an arc or a curve by directions with no reason, about a center that is not floating itself, starts, turns and ends at points of the field |
-| `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`, `Coord.eval_between`, `Coord.eval_corner`, `Coord.eval_anchor_center`, `Coord.eval_anchor` | the locations of the basic coordinates |
+| `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`, `Coord.eval_between`, `Coord.eval_corner`, `Coord.eval_anchor_center`, `Coord.eval_anchor` | the locations of the basic coordinates; the statements for a name (`eval_anchor_center`, `eval_anchor`) hold where the element is not itself transformed (`ctx.moved = .fixed`): a transformed element moves its named ends |
 | `Picture.pathOf?_path`, `Picture.textOf?_node`, `Plan.anchor?_node`, `Picture.center?_node_anchor`, `St.addLeaf_node_find?` | read-backs: a named path is its resolved path; the text of a node is its text; an anchor is the center moved by its offset; a node placed by an anchor; a node in any scope |
 | `Geo.between_collinear`, `Geo.foot_collinear`, `Geo.foot_perp`, `Geo.reflectPoint_opposite`, `Geo.reflectLine_opposite`, `Geo.lineMeet?_collinear` (in `Lawful`) | for every lawful field: the point between is on the line; the foot is on the line and its segment is perpendicular; a reflection is opposite about its center or its foot; the meeting point of two lines is on both |
 | `Picture.plan_names_mono` | an element keeps what its name stands for |
 | `Picture.center?_coord_pt`, `Picture.center?_node_pt`, `Picture.center?_node` | an element placed at a point is there, for every measure; a node is at the location of its coordinate in the context that resolution reads (`Picture.ctxAt`), also at an intersection of two named paths |
 | `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`, `center?_belowOf` | a node placed from a node by a vector is at that node's center moved by the vector, whatever its style and labels (outside every scope; `pos` with an anchor is `Picture.center?_node_anchor`; a node in a scope is `St.addLeaf_node_find?`) |
-| `Coord.eval_meet` | outside named scopes, intersection `k` is element `k` of `Path.meets?` (its order is tested) |
-| `Picture.planUpTo_meets`, `Picture.ctxAt_meets`, `Elem.resolveInto_meetsFrom`, `St.cacheMeets_meetsFrom` | every kept meeting point is `Impl.meetResult` of two named paths of the picture, under the ids that a lookup gives them (`MeetsFrom`) |
+| `Coord.eval_meet` | outside named scopes and where the element is not itself transformed (`ctx.moved = .fixed`), intersection `k` is element `k` of `Path.meets?` (its order is tested) |
+| `Picture.planUpTo_meets`, `Picture.ctxAt_meets`, `Elem.resolveInto_meetsFrom`, `St.cacheMeets_meetsFrom` | every kept meeting point is `Impl.meetResult` of two named paths of the picture, under the ids that a lookup gives them (`MeetsFrom`); that one id names one element is tested, not proved (it needs that the joined ids are injective on strings, which is tested) |
 | `Picture.modify_id`, `Picture.find?_modify` | the laws of `modify` and `find?` |
 | `Picture.drawOrder_perm`, `Picture.drawOrder_sorted`, `Picture.drawOrder_stable` | the drawing order is a sort of the marks by layer that keeps the order of the picture inside a layer |
 | `StyleDelta.over_assoc`, `Path.map_map`, `Xform.comp_assoc`, `Lin.eval_add`, `Trie.find?_insert_self`, `Trie.find?_insert_of_ne` | the algebra under them |

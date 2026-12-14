@@ -213,17 +213,18 @@ def keys : Array String :=
 
 /-- The value of the key `record` that this writer gives every source record. A record with it
 gives the standings `linked`, `linked-floating`, `partial` and `conditional` as the check classifies
-the linked theorems, by the rules that `docs/TRUST.md` states. It names the libraries that PILean trusted for
-them (`trusted`), with the Lake package of each, and says when the check accepted none of the linked
-theorems of an illustration (`refused`). It names the checker that gave the standing (`checker`).
+the linked theorems, by the rules that `docs/TRUST.md` states. It names the libraries that PILean
+trusted for them (`trusted`), with the Lake package of each, and says when the check accepted none
+of the linked theorems of an illustration (`refused`). It names the checker that gave the standing
+(`checker`).
 A record with another known value, or without the key, is of an older format
 (`olderSourceRecordFormats`, `readStanding`). -/
 def sourceRecordFormat : String := "pilean-record-6"
 
 /-- The values of the key `record` of the older formats that the readers read. Their checks were not
 those of the present format: their writers knew no standing `linked-floating` and did not refuse
-the features that hide a mark (`PILean.Picture.hidden`), and the writers of `pilean-record-2` knew no
-standing `partial` either. -/
+the features that hide a mark (`PILean.Picture.hidden`), and the writers of `pilean-record-2` knew
+no standing `partial` either. -/
 def olderSourceRecordFormats : List String := ["pilean-record-5", "pilean-record-2"]
 
 /-- The older formats that carry the standing `partial`, the trusted libraries, the mark `refused`
@@ -276,8 +277,8 @@ structure Source where
   them. -/
   checker : Option String := none
   /-- The figure's standing as the build recorded it: `linked`, `linked-floating`, `partial`,
-  `conditional` or `illustration` (`PILean.Trust.Standing.word`). In a record of an older format, `unchecked` as the
-  readers take it (`readStanding`). -/
+  `conditional` or `illustration` (`PILean.Trust.Standing.word`). In a record of an older format,
+  `unchecked` as the readers take it (`readStanding`). -/
   standing : Option String := none
   /-- For a figure with linked theorems, the theorems of its standing, by full name, in order.
   Names are as Lean writes a name, so with `«` and `»` around a component that needs them. They

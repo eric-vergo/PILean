@@ -511,7 +511,10 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       ("PILEAN_AUDIT_PROBE_PORT", some (toString port))]
     let libs := #["--lib", (tmp / "fig" / ".lake" / "build" / "lib" / "lean").toString,
       "--lib", (tmp / "helper" / ".lake" / "build" / "lib" / "lean").toString]
-    let run := fun (args : Array String) => audit (libs ++ args) tmp markers probeEnv
+    -- each run is bounded far below the default wall (3600 s), so that a run that does not end
+    -- (a confined process that never stops) fails the check soon instead of hanging the tests
+    let run := fun (args : Array String) => audit (libs ++ args ++
+      (if args.contains "--wall" then #[] else #["--wall", "120"])) tmp markers probeEnv
     let honest ← run #["--module", "Fig.Honest", "--manifest",
       (tmp / "fig" / "out-honest" / "manifest.json").toString]
     let matcher ← run #["--module", "Fig.Match", "--manifest",
@@ -772,14 +775,14 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has alike.stdout "written alike: \"Fig.Z.\\u{ab}x y\\u{bb}\"" &&
           has alike2.stdout "written alike: \"?a.b\"",
         if alike.exitCode == 2 then alike2 else alike),
-      ("audit: a module with records of figures in the layout of an earlier PILean is a refusal \
-        that names the module, the extension and the layout that the audit reads, before any \
-        figure is classified",
+      ("audit: a module with records of figures without a layout number (an earlier PILean) is a \
+        refusal that names the module and the extension, says that such an audit establishes \
+        nothing, and names the layout that the audit reads, before any figure is classified",
         oldLayout.exitCode == 2 && !has oldLayout.stdout "loaded:" &&
           has oldLayout.stdout "refused: the module \"Helper.OldLayoutEntry\" holds records of \
-            figures in another layout (the extension \"PILean.Trust.figureTheoremExt\") than \
-            this audit reads (layout 2)" &&
-          has oldLayout.stdout "Use the newest PILean whose audit reads the layout", oldLayout),
+            figures without a layout number (the extension \"PILean.Trust.figureTheoremExt\")" &&
+          has oldLayout.stdout "whose audit establishes nothing" &&
+          has oldLayout.stdout "Build the project with a PILean of layout 2", oldLayout),
       ("audit: after the runs on the fixture, the interrupted ones among them, no process of the \
         audit is left", leftover.isEmpty,
         { honest with stdout := "\n".intercalate leftover }),
@@ -1073,7 +1076,8 @@ def hostile : String :=
 def refusalSamples (u : Untrusted) : Array Refusal := #[
   .toolchainNotLean u u (.unreadable u), .toolchainNotLean u u (.notOlean u),
   .toolchainNotLean u u (.otherLean u u), .toolchainNotLean u u (.cut u),
-  .pileanNotThose u, .pileanMissing u, .leantexNotThose u u, .noSuchFolder .lib u, .noSuchFolder .project u,
+  .pileanNotThose u, .pileanMissing u, .leantexNotThose u u, .noSuchFolder .lib u,
+  .noSuchFolder .project u,
   .broadFolder .lib u .root, .broadFolder .lib u .system, .broadFolder .lib u .home,
   .broadFolder .lib u (.holdsHome u), .broadFolder .lib u .holdsToolchain,
   .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u,
@@ -1085,7 +1089,7 @@ def refusalSamples (u : Untrusted) : Array Refusal := #[
   .manifestBroad u .home, .notConfined #[(.write u, none), (.read u, some u), (.bind, none),
     (.connect 1, none), (.spawn, some u)], .noSandbox, .controlInPath u, .environment #[u],
   .crashed 3, .wall 1, .interrupted 15, .unreadModule (.otherLean u u), .figuresAlike u u u,
-  .recordLayout u u 2,
+  .recordLayout u u 2, .recordUnnumbered u u 2,
   .childOutput (.notGrammar u 2000), .childOutput (.afterSummary u 1),
   .childOutput (.tooLong u), .childOutput .tooMuch, .childOutput (.unterminated u),
   .childOutput .noSummary, .childOutput (.summaryDiffers u), .unreadModule (.cut u),
@@ -1116,7 +1120,7 @@ def refusalIndex : Refusal → Nat
   | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
   | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
   | .interrupted .. => 48 | .figuresAlike .. => 49 | .recordLayout .. => 50
-  | .leantexRoot .. => 51 | .leantexNotThose .. => 52
+  | .leantexRoot .. => 51 | .leantexNotThose .. => 52 | .recordUnnumbered .. => 53
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/
@@ -1759,7 +1763,7 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
       s!"\"decl\":\"Tiny.f{k}\",\"file\":\"Tiny/A.lean\",\"line\":1,\"column\":0," ++
       s!"\"version\":\"0.1.0\",\"checker\":\"{zero}\",\"standing\":\"illustration\"}")
   IO.FS.writeFile (big / "manifest.json")
-    ("{\"format\":\"pilean-manifest-8\",\"files\":[" ++ ",".intercalate entries.toList ++ "]}")
+    ("{\"format\":\"pilean-manifest-9\",\"files\":[" ++ ",".intercalate entries.toList ++ "]}")
   -- a file that is no package in the folder of packages, as the Finder of macOS writes one
   let finder := tmp / "finder"
   run! "/bin/cp" #["-R", tiny.toString, finder.toString]

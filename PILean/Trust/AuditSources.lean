@@ -82,6 +82,7 @@ import PILean.Picture.Build
 import PILean.Picture.Faithful
 import PILean.Picture.Floating
 import PILean.Picture.Geometry
+import PILean.Picture.Hiding
 import PILean.Picture.Lawful
 import PILean.Picture.Length
 import PILean.Picture.Marks
@@ -305,6 +306,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Picture/Faithful.lean", include_str "../../PILean/Picture/Faithful.lean"),
   ("PILean/Picture/Floating.lean", include_str "../../PILean/Picture/Floating.lean"),
   ("PILean/Picture/Geometry.lean", include_str "../../PILean/Picture/Geometry.lean"),
+  ("PILean/Picture/Hiding.lean", include_str "../../PILean/Picture/Hiding.lean"),
   ("PILean/Picture/Intersect.lean", include_str "../../PILean/Picture/Intersect.lean"),
   ("PILean/Picture/Lawful.lean", include_str "../../PILean/Picture/Lawful.lean"),
   ("PILean/Picture/Length.lean", include_str "../../PILean/Picture/Length.lean"),
@@ -393,6 +395,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/Files.lean", include_str "../../PILean/Trust/Files.lean"),
   ("PILean/Trust/Fingerprint.lean", include_str "../../PILean/Trust/Fingerprint.lean"),
   ("PILean/Trust/Json.lean", include_str "../../PILean/Trust/Json.lean"),
+  ("PILean/Trust/LeantexBuild.lean", include_str "../../PILean/Trust/LeantexBuild.lean"),
   ("PILean/Trust/Manifest.lean", include_str "../../PILean/Trust/Manifest.lean"),
   ("PILean/Trust/Motion.lean", include_str "../../PILean/Trust/Motion.lean"),
   ("PILean/Trust/Opacity.lean", include_str "../../PILean/Trust/Opacity.lean"),
