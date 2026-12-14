@@ -407,6 +407,21 @@ def main (args : List String) : IO UInt32 := do
     check (has numbers "alt=\"A line through the points") "the text alternative is the given one"
     check (has numbers "pilean-figure-has-dark" && has numbers "trianglePlot-dark.svg")
       "a figure has its dark picture"
+    -- The stylesheets are files of the site, copies of the files of `static/`, and the head of a
+    -- page has no `style` element of the adapter.
+    let head := (numbers.splitOn "</head>").headD ""
+    check (has head "<link rel=\"stylesheet\" href=\"-verso-data/pilean-figure.css\"/>" &&
+        has head "<link rel=\"stylesheet\" href=\"-verso-data/pilean-motion.css\"/>" &&
+        !has head "pilean-motion-stage" && !has head "--pilean-muted")
+      "a page links the adapter's stylesheets and carries none of their rules"
+    let data := out1 / "html-multi" / "-verso-data"
+    check ((← IO.FS.readFile (data / "pilean-figure.css")) == figureCss &&
+        (← IO.FS.readFile (data / "pilean-page.css")) == pageCss &&
+        (← IO.FS.readFile (data / "pilean-inline.css")) == inlineCss &&
+        (← IO.FS.readFile (data / "pilean-explorer.css")) == explorerCss)
+      "the stylesheets' files are written"
+    check motionCssFileAgrees
+      "static/pilean-motion.css holds motionCss: write it out again after a change of the rules"
     -- The text of a code panel is Verso's text colour (`#dfe2e7` on `#16181d` in its dark
     -- theme, near black on white in its light one), so the panels and the muted and faint text follow the
     -- theme in both of the dark rules, at 4.5:1 or more; the faint text stays fainter than the
@@ -600,7 +615,7 @@ def main (args : List String) : IO UInt32 := do
       s!"no page or file of a manual without explorers names their script or stylesheet \
         ({named.take 3})"
     let pics ← IO.FS.readFile (out3 / "html-multi" / "Pictures" / "index.html")
-    check (has pics ".pilean-inline-narrow { display: none; }" && has pics "pilean-inline-frame" &&
+    check (has pics "href=\"-verso-data/pilean-inline.css\"" && has pics "pilean-inline-frame" &&
       has pics "class=\"pilean-motion")
       "without explorers, the inline picture keeps its stylesheet and the motion is shown"
     check (has ex "html[data-theme=\"dark\"] #radius-x-f0 [fill=\"#ffffff\"]{fill:#16181c}" &&
