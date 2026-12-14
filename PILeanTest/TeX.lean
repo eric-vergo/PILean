@@ -369,6 +369,12 @@ def ruleChecks : Array (String × Bool) :=
         let lettered : Trust.GraphFigure :=
           { graph := many, options := o, style := { tex with text := .lettering } }
         (Trust.ToOutputs.outputs lettered).all fun o => (o.bytes ()).isOk),
+    ("rules: the DOT reader refuses a graph over the typesetter's budget before any label is set",
+      let dot := "digraph { " ++ " ".intercalate ((List.range 20001).map fun k => s!"n{k};") ++
+        " }"
+      match Graph.layoutDot dot tex with
+      | .error m => has m "20001 labels" && has m "text := .lettering"
+      | .ok _ => false),
     ("rules: a graph's SVG over its byte cap and PNG over its pixel cap are errors",
       let small := Graph.ofRelation [1, 2] (fun a b => a < b) fun d => s!"$x_{d}$"
       let capped : Trust.GraphFigure :=
