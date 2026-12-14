@@ -68,10 +68,11 @@ def labelText (s : String) : String := s.toList.filter (!invisibleChar ·) |> St
 
 /--  The box of a label relative to the page position of its point (`y` down). It also gives the
 offset of the middle of the baseline of the text from the point. The box holds text `size` pixels
-high. The text engine of the style measures its width, of `labelText s` (the text as drawn). The box
+high. The text engine of the style measures its width, of `labelText s` (the text as drawn); a
+width that is negative is zero (`TextEngine.width`), so the box is never inverted. The box
 is `offset` pixels away in the direction of `place`. -/
 def labelBox (st : Style) (s : String) (size offset : Float) (place : Placement) : Box × Point :=
-  let w := st.text.measure (labelText s) size
+  let w := st.text.width (labelText s) size
   let asc := size * st.text.ascent
   let desc := size * st.text.descent
   let d := place.screenDir

@@ -75,7 +75,7 @@ are in `PILean.Trust.Attr`. That module imports `Lean`. Thus only the code that 
 attribute or the commands imports it, with a separate `import`.
 
 Each optional package of the repository is in its own folder. To add an optional package, write
-its folder after the commit (`/ "verso/manual"`, `/ "leantex"`, …). Refer to
+its folder after the commit (`/ "verso/manual"`, `/ "mathlib"`, …). Refer to
 {ref "packages"}[Optional Packages].
 
 # A First Plot

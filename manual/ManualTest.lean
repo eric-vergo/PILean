@@ -194,7 +194,9 @@ unsafe def main : IO UInt32 := do
   let auditArgs := #["exe", "pilean-audit", "--self-check", "--project", ".", "--lib",
     "../verso/manual/.lake/build/lib/lean", "--lib", "../.lake/build/lib/lean", "--module",
     "PILeanManual", "--manifest", (figs / "manifest.json").toString]
-  let audit ← IO.Process.output { cmd := lake, args := auditArgs }
+  -- git may use local files only: the run fetches nothing
+  let audit ← IO.Process.output
+    { cmd := lake, args := auditArgs, env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
   -- the two figures of the chapters' examples that no page shows are registered and not in the
   -- manifest: the audit lists them, and only them, as not listed
   let notListed := (audit.stdout.splitOn "\n").filter (·.startsWith "not listed: ")
@@ -272,9 +274,17 @@ unsafe def main : IO UInt32 := do
   IO.FS.createDirAll run
   let lean := (← findSysroot) / "bin" / "lean"
   let mainFile ← IO.FS.realPath ("FirstProgram" / "Main.lean")
-  let libPath := (repo / ".lake" / "build" / "lib" / "lean").toString
+  -- PILean's build, and LeAnTeX's build with its precompiled libraries loaded as Lake loads them
+  let texBuild := repo / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib"
+  let sep := toString System.SearchPath.separator
+  let libPath := (texBuild / "lean").toString ++ sep ++
+    (repo / ".lake" / "build" / "lib" / "lean").toString
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  let dynlibs := #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
+    s!"--load-dynlib={(texBuild / s!"{f}.{ext}").toString}"
   let prog ← IO.Process.output
-    { cmd := lean.toString, cwd := run, args := #["--run", mainFile.toString],
+    { cmd := lean.toString, cwd := run, args := dynlibs ++ #["--run", mainFile.toString],
       env := #[("LEAN_PATH", some libPath)] }
   unless prog.exitCode == 0 do IO.println s!"  {prog.stderr.trimAscii}"
   let mut written := prog.exitCode == 0

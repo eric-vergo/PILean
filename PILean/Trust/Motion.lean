@@ -181,6 +181,9 @@ structure CheckedMotion where private mk ::
   errorsLeft : Nat
   /-- The motion as baked frames at a number of frames a second, or what stops it. -/
   animation : Nat → Except (Array String) Animation
+  /-- The drawing of every key, stills or not, of every rendition: the texts of the motion that
+  the text engine must set (`motionOutputs`). -/
+  keyDrawings : Unit → Array Shape := fun _ => #[]
 
 /-- Values that are rendered as motions: the checked motion of their report. -/
 class ToCheckedMotion (α : Type) where
@@ -249,14 +252,40 @@ def CheckedMotion.page (c : CheckedMotion) (r : MotionRendition) : MotionData :=
 
 /-! ### The contact sheet -/
 
-/-- The words of `s` in lines no wider than `width` at the size `size` of the text engine `e`. The
-words are kept whole and in order. A word wider than `width` gets a line of its own. -/
+/-- The words of `s`: the parts between its spaces at the top level, outside formulas (`$…$`, with
+`\$` a dollar sign) and outside groups in braces, so that a formula or a group is never split
+across lines. Empty parts are left out. -/
+def captionWords (s : String) : Array String := Id.run do
+  let mut out : Array String := #[]
+  let mut cur := ""
+  let mut slashes := 0
+  let mut dollar := false
+  let mut depth := 0
+  for c in s.toList do
+    let escaped := slashes % 2 == 1
+    if c == ' ' && !dollar && depth == 0 then
+      if !cur.isEmpty then out := out.push cur
+      cur := ""
+    else
+      cur := cur.push c
+      if c == '$' && !escaped then dollar := !dollar
+      if c == '{' && !escaped then depth := depth + 1
+      if c == '}' && !escaped && depth > 0 then depth := depth - 1
+    slashes := if c == '\\' then slashes + 1 else 0
+  if !cur.isEmpty then out := out.push cur
+  return out
+
+/-- The words of `s` (`captionWords`) in lines no wider than `width` at the size `size` of the text
+engine `e`. The words are kept whole and in order. A word wider than `width` gets a line of its own.
+A word that would make the line narrower (a text of negative width, `TextEngine.width`) starts a new
+line, so that the measure of a line never falls as it grows. -/
 def wrapText (e : TextEngine) (size width : Float) (s : String) : Array String := Id.run do
   let mut lines : Array String := #[]
   let mut cur := ""
-  for w in (s.splitOn " ").filter (!·.isEmpty) do
+  for w in captionWords s do
     let next := if cur.isEmpty then w else cur ++ " " ++ w
-    if cur.isEmpty || e.measure next size ≤ width then cur := next
+    if cur.isEmpty || (e.width next size ≤ width && e.width cur size ≤ e.width next size) then
+      cur := next
     else
       lines := lines.push cur
       cur := w
@@ -423,13 +452,19 @@ def motionOutputs (c : CheckedMotion) (rasters : Bool := false) (fps : Nat := 30
         spec := (sh.toSvg (outlines := true)).toUTF8, textEngine := t },
       { name := "-keys", format := .pdf, bytes := fun _ => .ok sh.toPdf,
         spec := (sh.toSvg (outlines := true)).toUTF8, textEngine := t }]
-  let wide := #[{ main with problems := fun _ => c.warnings }] ++ raster ++ poster ++ sheet ++
-    stills "" c.main
+  -- a text of a key (a still or not) or of the contact sheet that the engine cannot set stops
+  -- every output; the warnings of the engine are warnings of the animated SVG
+  let shapes := fun (_ : Unit) => c.keyDrawings () ++ c.main.stills.map (·.drawing) ++
+    ((c.narrow.map (·.stills.map (·.drawing))).getD #[]) ++ #[c.sheet.drawing]
+  let wide := #[{ main with
+      problems := fun _ => c.warnings ++ textWarningsOf c.style.text shapes }] ++
+    raster ++ poster ++ sheet ++ stills "" c.main
   let narrow := match c.narrow with
     | some r =>
       (#[animated "-narrow" r] ++ stills "-narrow" r).map (stoppedBy (c.stops ++ r.stops))
     | none => #[]
-  (wide.map (stoppedBy c.stops) ++ narrow).map fun o => { o with motion := fun _ => summary }
+  (wide.map (stoppedBy c.stops) ++ narrow).map fun o =>
+    { o with motion := fun _ => summary, bytes := fun _ => textChecked c.style.text shapes o.bytes }
 
 /-- A motion with the choices of its outputs: the outputs of `motionOutputs`. -/
 instance {α : Type} [ToCheckedMotion α] : ToOutputs (MotionFigure α) where
@@ -604,6 +639,8 @@ def Motion.checked (m : Motion) : CheckedMotion :=
               live := if !stops.isEmpty then #[] else liveNodes (m.svgRootIn r.keys r.plan),
               stills := m.stillKeys.map fun k =>
                 MotionStill.ofFrame (ExplorerFrame.ofPlane (r.keys.figure k)) },
+    keyDrawings := fun _ => (Array.range m.keys.size).map fun k =>
+      (ExplorerFrame.ofPlane (r.keys.figure k)).drawing,
     narrow := none,
     steps := m.stepRows r.keys, rests := m.restRows r.keys,
     crossfades := crossfadesIn m (m.versions r.keys r.keys.env).1 m.keys.size,
@@ -726,6 +763,8 @@ def MotionPanels.checked (P : MotionPanels) : CheckedMotion :=
     checks := P.checks,
     main := r.rendition stops,
     narrow := narrow.map fun n => n.rendition (narrowStops n),
+    keyDrawings := fun _ => (Array.range P.keyCount).flatMap fun k =>
+      #[r.stillShape k] ++ ((narrow.map fun n => #[n.stillShape k]).getD #[]),
     steps := r.tableRows, rests := r.restRows,
     crossfades := r.panels.any fun pr =>
       crossfadesIn pr.motion (pr.motion.versions pr.keys pr.keys.env).1 pr.motion.keys.size,

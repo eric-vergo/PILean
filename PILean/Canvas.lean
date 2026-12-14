@@ -38,6 +38,8 @@ the two agree. Plots and graphs are built on it, and it can be used directly.
 
 * `Fill`, `Line`, `ShapeInfo`, `Shape`, `TextMode`.
 * `Shape.render`, `Shape.toSvg`, `Shape.toImage`, `Shape.toPng`.
+* `Shape.texts`, `textProblems`, `textWarnings`: the texts of a shape, and what an engine finds
+  wrong with them.
 -/
 
 namespace PILean.Canvas
@@ -157,10 +159,12 @@ structure RenderState where
   /-- The next id's number. -/
   next : Nat := 0
 
-/-- A text's horizontal offset for its anchor, given its width. A caller gives a width that is
-not negative: a text engine can report a negative width for a text that it cannot set, and such a
-text is anchored as a text without width (`renderAt` clamps the width at zero). -/
+/-- A text's horizontal offset for its anchor, given its width. A width that is negative or not a
+number is taken as zero (`PILean.TextEngine`, "The width of a box"): such a text is anchored as a
+text without width, at its start for every anchor, so that an anchor never moves a text the wrong
+way. -/
 def anchorOffset (a : Anchor) (w : Float) : Float :=
+  let w := if w.isNaN || w < 0 then 0 else w
   match a with
   | .start => 0 | .middle => -w / 2 | .finish => -w
 
@@ -217,7 +221,7 @@ def renderAt (mode : TextMode) : Nat → Affine → Shape → StateM RenderState
       | .shapes eng =>
         let sz := size * k
         let shp := eng.shape str sz weight
-        let dx := anchorOffset anchor (max 0 (eng.measure str sz))
+        let dx := anchorOffset anchor (eng.width str sz weight)
         let place := ((Affine.translate p.x p.y).comp (Affine.rotate rot)).comp
           (Affine.translate dx 0)
         let mut out := #[]
@@ -256,6 +260,44 @@ where
     | .solid c => .solid c
     | .linear a b stops => .linear (m.apply a) (m.apply b) stops
     | .radial c r stops => .radial (m.apply c) (r * m.maxScale) stops
+
+/-- The texts of a shape, each with its size under the transformations of its groups and its
+weight, nested at most `fuel` deep (as `renderAt` follows them). -/
+def textsAt : Nat → Affine → Shape → Array (String × Float × Float)
+  | 0, _, _ => #[]
+  | fuel + 1, m, s => match s with
+    | .path .. => #[]
+    | .text str _ size _ _ weight _ => #[(str, size * m.maxScale, weight)]
+    | .group children t .. => children.foldl (init := #[]) fun acc c => acc ++ textsAt fuel (m.comp t) c
+    | .tagged _ child => textsAt fuel m child
+
+/-- The texts of a shape: string, size and weight. -/
+def Shape.texts (s : Shape) : Array (String × Float × Float) := textsAt 256 Affine.id s
+
+/-- What is wrong with the texts of the shapes `ss` for the engine `e`: one message for each text
+that the engine cannot set (`TextEngine.problem?`), each text once. A figure with such a text
+cannot be written (`PILean.Trust.ToOutputs`). -/
+def textProblems (e : TextEngine) (ss : Array Shape) : Array String := Id.run do
+  let mut out := #[]
+  let mut seen : Array (String × Float × Float) := #[]
+  for s in ss do
+    for t@(str, size, weight) in s.texts do
+      if seen.contains t then continue
+      seen := seen.push t
+      if let some m := e.problem? str size weight then
+        let msg := TextEngine.describe str m
+        if !out.contains msg then out := out.push msg
+  return out
+
+/-- The warnings of the engine `e` for the texts of the shapes `ss`, each once. -/
+def textWarnings (e : TextEngine) (ss : Array Shape) : Array String := Id.run do
+  let mut out := #[]
+  for s in ss do
+    for (str, size, weight) in s.texts do
+      for w in e.warnings str size weight do
+        let msg := s!"the text {repr str}: {w}"
+        if !out.contains msg then out := out.push msg
+  return out
 
 /-- A shape's nodes: its definitions (in a `defs` element) and its body. -/
 def Shape.render (s : Shape) (mode : TextMode) : Array Node :=

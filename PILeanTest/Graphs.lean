@@ -227,8 +227,9 @@ def written : Array (String × Bool) :=
   let evil : Graph :=
     { nodes := #[{ label := "<script>alert(1)</script>" }, { label := "a&b" }],
       edges := #[{ src := 0, dst := 1, label := "\"x\" <b>" }] }
-  let svg := evil.toSvg
-  let svgOutlined := evil.toSvg {} {} true
+  -- the lettering writes SVG text, which these checks read
+  let svg := evil.toSvg {} { text := .lettering }
+  let svgOutlined := evil.toSvg {} { text := .lettering } true
   let big := (Graph.ofPairs [(0, 1), (1, 2)]).toPng {} {} 2
   #[("graph: labels are escaped in SVG", !has svg "<script" && has svg "&lt;script&gt;" &&
       has svg "a&amp;b" && !has svg "<b>"),

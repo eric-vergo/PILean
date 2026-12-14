@@ -579,7 +579,7 @@ def constructions : Plane.Figure where
     label "N" ⟨2.3, 1.3⟩ .above |>.size 12, label "S" ⟨2.3, 1.3⟩ .below |>.size 12,
     label "E" ⟨2.3, 1.3⟩ .right |>.size 12, label "W" ⟨2.3, 1.3⟩ .left |>.size 12,
     point ⟨2.3, 1.3⟩ |>.faint,
-    label "O" ⟨0, 0⟩ .belowLeft, label "P" (polar 1.6 (deg 45)) .aboveRight |>.accent 2]
+    label "O" ⟨0, 0⟩ .left, label "P" (polar 1.6 (deg 45)) .aboveRight |>.accent 2]
   info := { title := "The elements of a plane figure" }
 
 /-- The vertices of a small graph in a window, exact in ℚ(√3)²: the centre and a hexagonal ring of

@@ -459,6 +459,23 @@ def cases : Array Case :=
     { name := "graph: 20000 nodes, 40000 random edges", kind := "graph", bytes := pure .empty,
       argv := some #["graph", "sparse", "20000"], expect := "ok 20000 nodes",
       maxRss := 512 <<< 20, maxUserMs := 40000 },
+    { name := "graph: 20000 nodes, 40000 random edges, labels set by LeAnTeX (the default engine, \
+        each label set once)", kind := "graph", bytes := pure .empty,
+      argv := some #["graph", "sparse", "20000", "tex"], expect := "ok 20000 nodes",
+      maxRss := 1280 <<< 20, maxUserMs := 40000 },
+    { name := "graph: each label is set once for the figure: 1000 nodes with an engine whose \
+        every setting costs a busy loop (`slowTex`) stay within the time of one setting a label",
+      kind := "graph", bytes := pure .empty, argv := some #["graph", "sparse", "1000", "tex-slow"],
+      expect := "ok 1000 nodes", maxRss := 512 <<< 20, maxUserMs := 12000 },
+    { name := "dot: 2000 labelled nodes and 2000 edges set by LeAnTeX, the default engine",
+      kind := "dot-tex", bytes := pure ("digraph{" ++ String.join ((List.range 2000).map
+        fun i => s!"n{i} [label=\"Node {i}\"]; n{i} -> n{(i * 7 + 1) % 2000};") ++ "}").toUTF8,
+      expect := "ok 2000 nodes", maxRss := 512 <<< 20, maxUserMs := 20000 },
+    { name := "dot: 200000 labelled nodes (the reader's cap) with LeAnTeX are refused before any \
+        label is set, and the refusal names the choice of the lettering",
+      kind := "dot-tex", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
+        fun i => s!"n{i} [label=\"Node {i}\"];") ++ "}").toUTF8,
+      expect := "error the graph has 200000 labels", maxRss := 1280 <<< 20, maxUserMs := 30000 },
     { name := "dot: 200000 isolated nodes (the reader's cap) are laid out in one layer",
       kind := "dot", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
         fun i => s!"n{i};") ++ "}").toUTF8,
@@ -543,5 +560,24 @@ def ioChecks : IO (Array (String × Bool)) := do
   finally
     IO.FS.removeDirAll scratch
   return verdictChecks ++ r
+
+/-- The arguments that load LeAnTeX's precompiled libraries into a `lean` process, as Lake loads
+them into every process that elaborates a module of PILean: `--load-dynlib` with each shared
+library of LeAnTeX (`LeAnTeX`, then `LeAnTeXFonts`). They are found beside the folder of LeAnTeX's
+modules on `LEAN_PATH` (`…/.lake/build/lib/lean`, the libraries in `…/.lake/build/lib`), which
+must exist (an error otherwise); none when LeAnTeX is not on `LEAN_PATH`. Without
+them, a `lean --run` or `#eval` that sets a text reads the fonts in the interpreter, for tens of
+seconds. -/
+def leantexDynlibArgs : IO (Array String) := do
+  let path := System.SearchPath.parse ((← IO.getEnv "LEAN_PATH").getD "")
+  let some dir ← path.findM? fun p => (p / "LeAnTeXFonts.olean").pathExists | return #[]
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  let lib := dir.parent.getD dir
+  #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].mapM fun f => do
+    let file := lib / s!"{f}.{ext}"
+    unless ← file.pathExists do
+      throw (IO.userError s!"LeAnTeX's library {file} is not built (lake build builds it)")
+    return s!"--load-dynlib={file.toString}"
 
 end PILeanTest.Bounds

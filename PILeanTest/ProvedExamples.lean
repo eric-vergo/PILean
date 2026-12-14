@@ -48,10 +48,10 @@ def hi : Rat := 3 / 2
 def steps : Nat := 24
 
 /-- The cubic's series: a line through its 25 exact samples. -/
-def cubicSeries : Series := .ofExact "x^3 - x" cubic lo hi steps
+def cubicSeries : Series := .ofExact "$x^3 - x$" cubic lo hi steps
 
 /-- The parabola's series. -/
-def parabolaSeries : Series := .ofExact "x^2 - 1" parabola lo hi steps (dash := #[5, 4])
+def parabolaSeries : Series := .ofExact "$x^2 - 1$" parabola lo hi steps (dash := #[5, 4])
 
 /-- Two polynomials, plotted from exact samples. -/
 @[figure]
@@ -86,8 +86,8 @@ theorem provedFunction_spec :
       panels := #[{
           x := { label := "x" }, y := { label := "y" },
           series := #[cubicSeries, parabolaSeries] }] } : Figure) ∧
-    cubicSeries = (.ofExact "x^3 - x" cubic lo hi steps : Series) ∧
-    parabolaSeries = (.ofExact "x^2 - 1" parabola lo hi steps (dash := #[5, 4]) : Series) ∧
+    cubicSeries = (.ofExact "$x^3 - x$" cubic lo hi steps : Series) ∧
+    parabolaSeries = (.ofExact "$x^2 - 1$" parabola lo hi steps (dash := #[5, 4]) : Series) ∧
     (∀ (x : Rat), cubic x = (x * x * x - x : Rat)) ∧
     lo = (-3 / 2 : Rat) ∧
     hi = (3 / 2 : Rat) ∧
@@ -135,7 +135,7 @@ def residues : List (Int × Int) :=
 def provedData : Figure where
   title := "Squares modulo 17"
   panels := #[{
-      x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
+      x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }]
 
 /-- The figure `provedData` has its title and one panel. The panel has the names of its two axes
@@ -153,7 +153,7 @@ theorem provedData_spec :
     provedData = ({
       title := "Squares modulo 17"
       panels := #[{
-          x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
+          x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
           series := #[.ofIntPoints "line" residues,
           .scatterOfIntPoints "points" residues] }] } : Figure) ∧
     residues =
@@ -161,7 +161,7 @@ theorem provedData_spec :
       Int.ofNat (k * k % 17) - 8) : List (Int × Int)) ∧
     (provedData.title = "Squares modulo 17" ∧
     provedData.panels = #[{
-      x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
+      x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }] ∧
     provedData.panels.map (·.series) =
         #[#[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues]] ∧

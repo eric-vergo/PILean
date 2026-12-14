@@ -311,12 +311,12 @@ approximant at the grid points. The second is `M h² / 8`, the error of segments
   * `cos`
   * `[−3, 3]`, 96
   * Taylor polynomial of degree 16
-  * `1/2000` (0.072)
+  * `1/2000` (0.071)
 *
   * `log`
   * `[1/2, 3/2]`, 64
   * 20 terms of its series at 1
-  * `1/8000` (0.026)
+  * `1/8000` (0.025)
 *
   * `arctan`
   * `[−3/4, 3/4]`, 48
@@ -331,7 +331,7 @@ approximant at the grid points. The second is `M h² / 8`, the error of segments
   * `sin`
   * `[−3, 3]`, 96
   * Taylor polynomial of degree 15
-  * `1/2000` (0.072)
+  * `1/2000` (0.071)
 :::
 
 The bound is loose where `|f''|` is smaller than its maximum over the interval. The tests of the

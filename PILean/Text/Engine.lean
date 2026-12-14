@@ -3,23 +3,44 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Text.Lettering
+import Std.Data.HashMap
 
 /-!
 # The text engine interface
 
-What a plot needs of a typesetter: the width of a string, the ascent and descent, and the shape of a
-string. The shape is given as filled outlines, as center lines to stroke, or both. The built-in
-single-stroke lettering implements it. The package `pilean-leantex` (the folder `leantex/`)
-implements it with LeAnTeX, which reads its strings as LaTeX.
+What a figure needs of a typesetter: the box of a text (its width, its height above the baseline
+and its depth below it), the shape of the text, and, where the typesetter can fail, the reason. The
+shape is given as filled outlines, as center lines to stroke, or both.
+
+Two kinds of engine implement the interface:
+
+* **Typesetters** with exact boxes (`TextEngine.set?`), such as LeAnTeX (`PILean.Text.TeX`, the
+  default of every figure). Such an engine sets a text, or gives the reason that it cannot. Its
+  box is rational, in the unit of the size of the text. It can also give the named pieces of a
+  text (`TextEngine.pieces?`).
+* **Estimators** without exact boxes, such as the built-in single-stroke lettering
+  (`TextEngine.lettering`). The width is `measure`, the height and the depth are fractions of the
+  size (`ascent`, `descent`), and the engine never fails.
 
 An engine also says who it is (`id`, which the fingerprint of a figure drawn with it covers). It
 also says whether its strings are plain text that an SVG document can keep as `text` elements
 (`native`). The text of an engine whose strings are markup is always written as shapes.
 
+## The width of a box
+
+The width of a box can be zero or negative: a typesetter sets material that overlaps its
+neighbors (`\rlap{x}`) or a space of negative width (`a\hspace{-2em}b`) at its natural width, and
+the ink is then outside the box. Every reader of a width in PILean takes a negative width as zero
+(`TextEngine.width`): a box is never narrower than nothing, an anchor never moves the text the
+wrong way, and a division by the width never takes place with a width that is not positive.
+
 ## Main definitions
 
 * `TextShape`: the shape of a string: outlines to fill, center lines to stroke, the stroke width.
-* `TextEngine`: the interface.
+* `TextStyle`, `TextSet`, `TextPiece`: a request to a typesetter, and its results.
+* `TextEngine`: the interface. `TextEngine.width`, `TextEngine.problem?`,
+  `TextEngine.warnings`: what PILean reads of an engine. `TextEngine.prepare`: the texts of a
+  figure set once.
 * `TextEngine.lettering`: the built-in lettering as an engine.
 -/
 
@@ -35,7 +56,55 @@ structure TextShape where
   /-- The stroke width in pixels. -/
   strokeWidth : Float := 0
 
-/-- A text engine: measures strings and shapes them. -/
+/-- How a typesetter sets a text: the size of its font, bold or not, and the width of its lines.
+Lengths are in one unit, which the box of the result has too (points for a picture). -/
+structure TextStyle where
+  /-- The size of the font (the length of one em). -/
+  size : Rat
+  /-- True for the bold face. -/
+  bold : Bool := false
+  /-- The width of the lines of a paragraph, or `none` for the natural width of the text, whose
+  lines end only where the text ends them. -/
+  width : Option Rat := none
+  deriving DecidableEq, Repr, Inhabited
+
+/-- A text as a typesetter sets it, in the unit of its size: its box, its shape and the warnings
+of the typesetter. -/
+structure TextSet where
+  /-- The width. It can be zero or negative (see the module docstring). -/
+  width : Rat
+  /-- The height above the baseline. -/
+  height : Rat
+  /-- The depth below the baseline. -/
+  depth : Rat
+  /-- The shape, with the baseline origin of the first line at `(0, 0)` and `y` down, made when it
+  is read. -/
+  shape : Thunk TextShape := Thunk.pure {}
+  /-- What the typesetter warns of: an overfull line, a character that no font has. -/
+  warnings : Array String := #[]
+
+/-- A named piece of a set text: a glyph (a leaf), or a group of pieces. Lengths are in the unit
+of the size of the text, with the baseline origin of the first line at `(0, 0)` and `y` down. -/
+structure TextPiece where
+  /-- The name of the piece, which no other piece of the text has: `#name` for a tag of the text,
+  the source text of the piece (with `#k` for the `k`th of several), or `@path` for a position in
+  the text. -/
+  id : String
+  /-- The tag that the text gave the piece, if any. -/
+  tag : Option String := none
+  /-- True for a group of pieces, false for a leaf. -/
+  group : Bool := false
+  /-- The index of the group that the piece is in. -/
+  parent : Option Nat := none
+  /-- The source text of the piece, if it has one. -/
+  text : Option String := none
+  /-- The box of the outline of the piece (of its leaves, for a group): left, top, right,
+  bottom. -/
+  box : Rat × Rat × Rat × Rat
+  /-- The outline of a leaf, to fill; a group has none of its own. -/
+  outline : Outline := {}
+
+/-- A text engine: measures strings and shapes them (see the module docstring). -/
 structure TextEngine where
   /-- The advance width of a string at a size in pixels. -/
   measure : String → Float → Float
@@ -54,6 +123,12 @@ structure TextEngine where
   /-- True if a string is plain text that SVG can write as a `text` element in a font family. It is
   `false` for an engine whose strings are markup, whose SVG text is always shapes. -/
   native : Bool := true
+  /-- For a typesetter: a string set in a style, exactly, or the reason that the engine cannot set
+  it. `none` for an engine whose box is `measure`, `ascent` and `descent`. -/
+  set? : Option (String → TextStyle → Except String TextSet) := none
+  /-- For a typesetter that names the pieces of a text: the pieces of a string set in a style, or
+  the reason that the engine cannot set it. -/
+  pieces? : Option (String → TextStyle → Except String (Array TextPiece)) := none
 
 namespace TextEngine
 
@@ -67,6 +142,94 @@ def lettering : TextEngine where
     let (p, w) := Lettering.shape s size
       (max weight (if size > 0 then 1.05 / (0.078 * size) else weight))
     { strokes := p, strokeWidth := w }
+
+/-- The weight above which a typesetter sets a string in bold. -/
+def boldWeight : Float := 1.15
+
+/-- A size in pixels as a rational number, to `1/65536` (a scaled point of a point). -/
+def ratOfSize (x : Float) : Rat :=
+  if !x.isFinite then 0
+  else
+    let y := (x * 65536).round
+    let n : Int := if y < 0 then -((-y).toUInt64.toNat : Int) else (y.toUInt64.toNat : Int)
+    n / 65536
+
+/-- The style of a string at a size in pixels and a weight. -/
+def styleOf (size weight : Float) : TextStyle :=
+  { size := ratOfSize size, bold := weight > boldWeight }
+
+/-- The width of a string at a size in pixels and a weight (1 is regular), as a reader of a box
+takes it: for a typesetter, the width of the face that is drawn (bold above `boldWeight`); for an
+estimator, its measure; and zero for a width that is negative or not a number (see the module
+docstring). -/
+def width (e : TextEngine) (s : String) (size : Float) (weight : Float := 1) : Float :=
+  let w := match e.set? with
+    | some f => if weight > boldWeight then
+        match f s (styleOf size weight) with
+        | .ok t => Float.ofInt t.width.num / Float.ofNat t.width.den
+        | .error _ => e.measure s size
+      else e.measure s size
+    | none => e.measure s size
+  if w.isNaN || w < 0 then 0 else w
+
+
+
+/-- The reason that the engine cannot set the string at a size in pixels and a weight, or `none`
+when it can. An estimator never fails. -/
+def problem? (e : TextEngine) (s : String) (size : Float) (weight : Float := 1) :
+    Option String :=
+  match e.set? with
+  | none => none
+  | some f => match f s (styleOf size weight) with
+    | .ok _ => none
+    | .error m => some m
+
+/-- What the engine warns of when it sets the string at a size in pixels and a weight. -/
+def warnings (e : TextEngine) (s : String) (size : Float) (weight : Float := 1) :
+    Array String :=
+  match e.set? with
+  | none => #[]
+  | some f => match f s (styleOf size weight) with
+    | .ok t => t.warnings
+    | .error _ => #[]
+
+/-- The key of a text and its style in the table of `prepare`. -/
+def tableKey (s : String) (st : TextStyle) : String :=
+  s!"{st.size}\x00{st.bold}\x00{st.width}\x00{s}"
+
+/-- The engine `e` with the texts `texts` set once, in advance: a table of their results that
+`set?`, `measure`, `shape`, `problem?`, `warnings` and `width` read, so that a figure that measures,
+draws and checks each text several times sets it once. A text that is not in the table is set
+by `e`. It is a value like any other (no cache of the process): the table belongs to the figure
+whose texts it holds. The engine of an estimator is returned as it is.
+
+The prepared engine gives the same results as `e` for every text, by construction (stated here,
+not proved): the table holds `f s st` under `tableKey s st`, and that key determines `s` and `st`
+(the size, the boldness and the width, none of whose texts holds the separator `\x00`, come
+before the text), so a lookup finds `f s st` or nothing, and nothing gives `f s st` too. `measure`
+and `shape` are those of `e` made from the same results. -/
+def prepare (e : TextEngine) (texts : Array (String × TextStyle)) : TextEngine :=
+  match e.set? with
+  | none => e
+  | some f =>
+    let table : Std.HashMap String (Except String TextSet) :=
+      texts.foldl (init := {}) fun m (s, st) =>
+        let k := tableKey s st
+        if m.contains k then m else m.insert k (f s st)
+    let g := fun (s : String) (st : TextStyle) => (table[tableKey s st]?).getD (f s st)
+    { e with
+      set? := some g
+      measure := fun s size => match g s (styleOf size 1) with
+        | .ok t => Float.ofInt t.width.num / Float.ofNat t.width.den
+        | .error _ => e.measure s size
+      shape := fun s size weight => match g s (styleOf size weight) with
+        | .ok t => t.shape.get
+        | .error _ => e.shape s size weight }
+
+/-- A text and what is wrong with it, for a message: the text cut to 60 characters. -/
+def describe (s : String) (m : String) : String :=
+  let t := if s.length > 60 then (s.take 60).toString ++ "…" else s
+  s!"the text {repr t} cannot be set: {m}"
 
 end TextEngine
 

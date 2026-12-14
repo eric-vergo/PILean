@@ -361,6 +361,11 @@ def lakefileOf (pkg lib : String) (reqs : List String) : String :=
   "import Lake\nopen Lake DSL\n" ++ s!"package {pkg}\n" ++ String.join reqs ++
     s!"lean_lib {lib} where\n  globs := #[.submodules `{lib}]\n"
 
+/-- The environment of every Lake process that the tests start: git may use local files only, so
+that a build which would fetch a package from the network fails instead (the tests need no
+network). -/
+def noNetwork : Array (String × Option String) := #[("GIT_ALLOW_PROTOCOL", some "file")]
+
 /-- Copies the folder `src` to `dst`, recursively. -/
 partial def copyTree (src dst : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dst
@@ -466,13 +471,19 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     copyTree ("tools" / "fixtures" / "audit") tmp
     let toolchain ← IO.FS.readFile "lean-toolchain"
     for p in ["fig", "helper"] do IO.FS.writeFile (tmp / p / "lean-toolchain") toolchain
+    -- PILean's packages (LeAnTeX) with their builds, so that the fixture's build fetches nothing
+    IO.FS.createDirAll (tmp / "fig" / ".lake")
+    let cp ← IO.Process.output
+      { cmd := "/bin/cp", args := #["-c", "-R", (repo / ".lake" / "packages").toString,
+          (tmp / "fig" / ".lake" / "packages").toString] }
+    unless cp.exitCode == 0 do return #[("audit: the fixture gets PILean's packages", false)]
     IO.FS.writeFile (tmp / "helper" / "lakefile.lean") (lakefileOf "helper" "Helper" [])
     IO.FS.writeFile (tmp / "fig" / "lakefile.lean") (lakefileOf "fig" "Fig"
       [s!"require pilean from \"{repo}\"\n", "require helper from \"../helper\"\n"])
     let lake := (← IO.getEnv "LAKE").getD "lake"
     let built ← IO.Process.output {
       cmd := lake, args := #["build", "Fig"], cwd := tmp / "fig"
-      env := #[("PILEAN_AUDIT_MARKER_DIR", some markers.toString)] }
+      env := noNetwork.push ("PILEAN_AUDIT_MARKER_DIR", some markers.toString) }
     unless built.exitCode == 0 do
       IO.eprintln (built.stdout ++ built.stderr)
       return #[("audit: the fixture builds", false)]
@@ -480,7 +491,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     IO.FS.writeFile (tmp / "helper" / "Helper" / "Fact.lean") factWithAxiom
     let rebuilt ← IO.Process.output {
       cmd := lake, args := #["build", "Helper.Fact", "Helper.OldLayoutEntry"],
-      cwd := tmp / "helper" }
+      cwd := tmp / "helper", env := noNetwork }
     unless rebuilt.exitCode == 0 do
       IO.eprintln (rebuilt.stdout ++ rebuilt.stderr)
       return #[("audit: the fixture's fact builds with an axiom", false)]
@@ -1064,7 +1075,8 @@ def refusalSamples (u : Untrusted) : Array Refusal := #[
   .pileanNotThose u, .pileanMissing u, .noSuchFolder .lib u, .noSuchFolder .project u,
   .broadFolder .lib u .root, .broadFolder .lib u .system, .broadFolder .lib u .home,
   .broadFolder .lib u (.holdsHome u), .broadFolder .lib u .holdsToolchain,
-  .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u, .moduleTwice u u u,
+  .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u,
+  .leantexRoot u u u, .moduleTwice u u u,
   .ownCopy #[u, u] u, .noModule, .noFolder, .cannotImport u, .missingExtensions #[u],
   .trustBuiltin u u, .trustNoModule u u, .trustPackage u u u u, .trustFolders u u,
   .trustFigurePackage u u, .trustImports u u u u, .baseImport u, .classifyTime u 1,
@@ -1103,6 +1115,7 @@ def refusalIndex : Refusal → Nat
   | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
   | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
   | .interrupted .. => 48 | .figuresAlike .. => 49 | .recordLayout .. => 50
+  | .leantexRoot .. => 51
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/
@@ -1566,7 +1579,8 @@ def totalMainChecks : IO (Array (String × Bool)) := do
     IO.FS.writeFile (tiny / "lakefile.lean") (lakefileOf "tiny" "Tiny" [])
     IO.FS.writeFile (tiny / "Tiny" / "A.lean") "/-- A fact. -/\ntheorem Tiny.a : True := trivial\n"
     let lake := (← IO.getEnv "LAKE").getD "lake"
-    let b ← IO.Process.output { cmd := lake, args := #["build", "Tiny"], cwd := tiny }
+    let b ← IO.Process.output
+      { cmd := lake, args := #["build", "Tiny"], cwd := tiny, env := noNetwork }
     unless b.exitCode == 0 do return #[("audit: the total main's project builds", false)]
     let scenarios := [["--project", tiny.toString], ["--project", tiny.toString, "--unconfined"],
       ["--identity"]]
@@ -1648,7 +1662,7 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
     "self-check=no exit=0\\n\"\n" ++
     "  IO.FS.createDirAll d\n  IO.setAccessRights d {}\n")
   for (d, lib) in [(tiny, "Tiny"), (chm, "Chm")] do
-    let b ← IO.Process.output { cmd := lake, args := #["build", lib], cwd := d }
+    let b ← IO.Process.output { cmd := lake, args := #["build", lib], cwd := d, env := noNetwork }
     unless b.exitCode == 0 do
       IO.eprintln (b.stdout ++ b.stderr)
       return #[(s!"audit boundary: the project {d} builds", false)]
@@ -1712,6 +1726,22 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   let pa := twin / ".lake" / "packages" / "a" / ".lake" / "build" / "lib" / "lean"
   copyTree tinyLib pa
   run! "/bin/ln" #["-s", "a", (twin / ".lake" / "packages" / "b").toString]
+  -- a project that depends on PILean, outside the workspace: its own copy of LeAnTeX's build
+  let dep := tmp / "dependent"
+  emptyProject dep
+  copyTree tinyLib (dep / ".lake" / "build" / "lib" / "lean")
+  let depTex := dep / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean"
+  IO.FS.createDirAll depTex
+  let ownTex : System.FilePath := ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" /
+    "lean"
+  for f in ["LeAnTeX.olean", "LeAnTeXFonts.olean", "LeAnTeXEmbed.olean"] do
+    IO.FS.writeBinFile (depTex / f) (← IO.FS.readBinFile (ownTex / f))
+  -- the same copy of LeAnTeX given with --lib, and mixed with a module of another library
+  let mixedTex := tmp / "mixedtex" / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" /
+    "lean"
+  emptyProject (tmp / "mixedtex")
+  copyTree depTex mixedTex
+  copyTree tinyLib mixedTex
   -- a manifest that lists so many files with long paths that the sandbox profile is longer than
   -- a command line can be: starting the confined process fails with an error of the system
   let big := tmp / "big"
@@ -1795,7 +1825,8 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   IO.FS.writeFile (dup / "Shared.lean") "/-- A fact. -/\ntheorem Shared.a : True := trivial\n"
   IO.FS.writeFile (dup / "Dupl" / "A.lean")
     "import Shared\n\n/-- A fact. -/\ntheorem Dupl.a : True := Shared.a\n"
-  let dupBuilt ← IO.Process.output { cmd := lake, args := #["build", "Dupl"], cwd := dup }
+  let dupBuilt ← IO.Process.output
+    { cmd := lake, args := #["build", "Dupl"], cwd := dup, env := noNetwork }
   let dupPkg := dup / ".lake" / "packages" / "p" / ".lake" / "build" / "lib" / "lean"
   IO.FS.createDirAll dupPkg
   if dupBuilt.exitCode == 0 then
@@ -1804,6 +1835,9 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   let run := fun (args : Array String) (env : Array (String × Option String)) =>
     audit args tmp tmp env
   let r := fun (args : Array String) => run args #[]
+  let depRun ← r #["--project", dep.toString]
+  let depLib ← r #["--lib", depTex.toString]
+  let mixedRun ← r #["--project", (tmp / "mixedtex").toString]
   let subLinkRun ← r #["--project", subLink.toString]
   let dupRun ← r #["--project", dup.toString, "--module", "Dupl.A"]
   let finderRun ← r #["--project", finder.toString]
@@ -1968,9 +2002,20 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
         has mainsAll.stdout "name the modules to audit with --module" &&
         !has mainsAll.stdout "loaded:",
       if mainsNamed.exitCode == 1 then mainsAll else mainsNamed),
+    ("audit boundary: a project that depends on PILean, outside its workspace, is read with \
+      its own build; its copy of LeAnTeX is not used, as its copy of PILean would not be",
+      depRun.exitCode == 1 && has depRun.stdout "not used: " &&
+        has depRun.stdout "/.lake/packages/leantex/.lake/build/lib/lean\", which holds" &&
+        !has depRun.stdout "refused:" && has depRun.stdout "loaded:", depRun),
+    ("audit boundary: a copy of LeAnTeX given with --lib, or mixed with another library in a \
+      project's folder, is refused",
+      depLib.exitCode == 2 && has depLib.stdout "whose root is a root of LeAnTeX" &&
+        mixedRun.exitCode == 2 && has mixedRun.stdout "refused: " &&
+        has mixedRun.stdout "LeAnTeX", if depLib.exitCode == 2 then mixedRun else depLib),
     ("audit boundary: two packages of a project that are one folder are read once",
       twins.exitCode == 1 && (linesStarting twins.stdout "folder:").length == 1 &&
-        (linesStarting twins.stdout "reads: the folder").length == 3 &&
+        -- Lean's library, PILean's build, LeAnTeX's build and the one folder of the twins
+        (linesStarting twins.stdout "reads: the folder").length == 4 &&
         !has twins.stdout "two of the folders", twins)]
   for (n, ok, o) in checks do
     unless ok do IO.eprintln s!"{n}:\n{show_ o}"

@@ -17,6 +17,7 @@ import PILean.Pdf.Figures
 import PILean.Anim
 import PILean.Video
 import PILean.Text.Engine
+import PILean.Text.TeX
 import PILean.Style
 import PILean.Canvas
 import PILean.Image.Basic

@@ -7,8 +7,8 @@ import Lake
 /-!
 # PILean's package
 
-The library `PILean` (`import PILean` reaches `Init` and `Std` only; `PILean.Trust.Attr`, which
-imports `Lean`, is imported separately), the gallery generator `pilean-gallery` (writes
+The library `PILean` (`import PILean` reaches `Init`, `Std` and LeAnTeX only; `PILean.Trust.Attr`,
+which imports `Lean`, is imported separately), the gallery generator `pilean-gallery` (writes
 `examples/*.svg`), the tool `pilean-info` (shows the source information of an image), the build
 tools `pilean-build`, `pilean-verify` and `pilean-audit`, and the test driver `lake test` runs,
 with the small programs that it starts (`pilean-probe`, `pilean-audit-emit`).
@@ -16,11 +16,39 @@ with the small programs that it starts (`pilean-probe`, `pilean-audit-emit`).
 
 open Lake DSL
 
+/-- LeAnTeX, which sets the text of figures (`PILean.Text.TeX`), at a fixed revision. -/
+require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
+  "4963eacb35ab5dbfd7b220b45b765d8c5b0e6045"
+
 package pilean where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
+/-- The modules of LeAnTeX's fonts that PILean imports and that LeAnTeX's library `LeAnTeXFonts`
+leaves out of its shared library (whose root imports only the default fonts). -/
+def leantexFontModules : Array Lean.Name :=
+  #[`LeAnTeXFonts.Small, `LeAnTeXFonts.Sans, `LeAnTeXFonts.Figure, `LeAnTeXFonts.Mono,
+    `LeAnTeXFonts.Full, `LeAnTeXFonts.NewCM08Book, `LeAnTeXFonts.NewCM08BookItalic,
+    `LeAnTeXFonts.NewCMSans08Book, `LeAnTeXFonts.NewCMSans08BookOblique,
+    `LeAnTeXFonts.NewCMSans10Book, `LeAnTeXFonts.NewCMSans10BookOblique,
+    `LeAnTeXFonts.NewCMSans10Bold, `LeAnTeXFonts.NewCMSans10BoldOblique,
+    `LeAnTeXFonts.NewCMSansMathRegular, `LeAnTeXFonts.NewCMMono10Book,
+    `LeAnTeXFonts.NewCMMono10BookItalic, `LeAnTeXFonts.NewCMMono10Bold,
+    `LeAnTeXFonts.NewCMMono10BoldOblique]
+
+/-- The object files of `leantexFontModules` as one static library. PILean's shared library links
+it, so that a package which precompiles its modules and imports PILean (Verso Blueprint) loads
+the fonts for figures with it. The linker takes from it only what is not defined elsewhere, so a
+program that links these modules itself gets them once. -/
+target leantexFonts pkg : System.FilePath := do
+  let ws ← getWorkspace
+  let jobs ← leantexFontModules.mapM fun n => do
+    let some m := ws.findModule? n | error s!"LeAnTeX has no module {n}"
+    m.oExport.fetch
+  buildStaticLib (pkg.staticLibDir / "libpilean_leantexfonts.a") jobs
+
 @[default_target]
-lean_lib PILean
+lean_lib PILean where
+  moreLinkObjs := #[leantexFonts]
 
 /-- The source files of PILean's library, whose texts `PILean.Trust.AuditSources` holds. -/
 input_dir pileanSourceFiles where
@@ -102,6 +130,11 @@ limits on hostile inputs. -/
 lean_exe «pilean-probe» where
   root := `PILeanTest.Probe
 
+/-- Draws a figure whose title is a hostile label with the LeAnTeX engine; the test driver runs it
+under CPU and memory limits (`PILeanTest.TeX`). -/
+lean_exe «pilean-tex-probe» where
+  root := `PILeanTest.TeXProbe
+
 /-- Times the compositor (`PILean.Compositor`) on editor-shaped display lists at Retina size. -/
 lean_exe «pilean-compositor-bench» where
   root := `PILeanTest.CompositorBench
@@ -113,5 +146,6 @@ first too. -/
 @[test_driver]
 lean_exe «pilean-test» where
   root := `PILeanTest.Main
-  needs := #[«pilean-probe», «pilean-info», «pilean-verify», «pilean-audit», «pilean-audit-emit»,
+  needs := #[«pilean-probe», «pilean-tex-probe», «pilean-info», «pilean-verify», «pilean-audit»,
+    «pilean-audit-emit»,
     `+PILeanTest.TrustSkipKernel:olean, `+PILeanTest.Build:olean, `+PILeanTest.Audit:olean]

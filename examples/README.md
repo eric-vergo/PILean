@@ -6,9 +6,24 @@ own rasteriser and PNG encoder (`Figure.toPng`), both drawn from the same canvas
 (`Figure.draw`), in the light style and the dark one (`Style.dark`). `lake test` checks that every
 file is reproduced byte for byte.
 
-The SVG files carry their text as SVG text in the style's font family; the PNG files draw it with
-PILean's built-in single-stroke lettering ([specimen](lettering-specimen.png)), so they look the
-same everywhere.
+Every text is LaTeX set by LeAnTeX and drawn as the outlines of the glyphs of New Computer Modern,
+in SVG, PNG and PDF alike, so the files look the same everywhere and need no font. The built-in
+single-stroke lettering ([specimen](lettering-specimen.png)) is selectable:
+`lake exe pilean-gallery --lettering DIR` writes the plots, plane figures and graphs with it.
+
+## LaTeX labels
+
+The figures of [`PILeanTest/TeXExamples.lean`](../PILeanTest/TeXExamples.lean), with formulas in
+their titles, axis labels, legend entries and node labels; the plane figure also with sans-serif
+mathematics (`TextEngine.texSans`).
+
+| Figure | Light | Dark |
+|---|---|---|
+| **Normal densities** (`leantex-densities`) | ![](leantex-densities.svg) | ![](leantex-densities-dark.svg) |
+| **The Basel problem** (`leantex-basel`) | ![](leantex-basel.svg) | ![](leantex-basel-dark.svg) |
+| **Two disks**, with `planeDisks_spec` (`leantex-plane`) | ![](leantex-plane.svg) | ![](leantex-plane-dark.svg) |
+| **Two disks**, sans-serif (`leantex-plane-sans`) | ![](leantex-plane-sans.svg) | ![](leantex-plane-sans-dark.svg) |
+| **Subgroups of ℤ/12ℤ** (`leantex-subgroups`) | ![](leantex-subgroups.svg) | ![](leantex-subgroups-dark.svg) |
 
 ## Plots
 
@@ -211,7 +226,7 @@ A fifth picture has a theorem over the real numbers. It belongs to the optional 
 
 | Picture | Theorem |
 |---|---|
-| ![sine](../mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 143.5 pixels, so `δ` is 0.072 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
+| ![sine](../mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 142.5 pixels, so `δ` is 0.071 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
 
 The PNG of each has the same name with `.png`; the animation's other files are
 `proved-clock.png`, `proved-clock.gif` and `proved-clock-poster.png`.

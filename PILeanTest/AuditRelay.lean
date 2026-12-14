@@ -205,7 +205,8 @@ def grantRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
   IO.FS.writeFile (tiny / "lakefile.lean") (plainLakefile "tiny" "Tiny")
   IO.FS.writeFile (tiny / "Tiny" / "A.lean") "/-- A fact. -/\ntheorem Tiny.a : True := trivial\n"
   IO.FS.writeFile (tiny / "Tiny" / "B.lean") "/-- A fact. -/\ntheorem Tiny.b : True := trivial\n"
-  let b ← IO.Process.output { cmd := lake, args := #["build", "Tiny"], cwd := tiny }
+  let b ← IO.Process.output
+    { cmd := lake, args := #["build", "Tiny"], cwd := tiny, env := noNetwork }
   unless b.exitCode == 0 do
     IO.eprintln (b.stdout ++ b.stderr)
     return #[("audit grants: the project builds", false)]
@@ -311,9 +312,9 @@ def grantRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
     ("audit grants: a build folder with a module of PILean's library and of another library is \
       refused; one with PILean's modules alone is not used, and said so",
       mixedRun.exitCode == 2 && has mixedRun.stdout "holds the module \"PILean\" of PILean's \
-        library and the module \"Tiny." && onlyRun.exitCode == 1 &&
+        library or of LeAnTeX and the module \"Tiny." && onlyRun.exitCode == 1 &&
         has onlyRun.stdout "not used: \"" &&
-        has onlyRun.stdout "which holds modules of PILean's library and no other",
+        has onlyRun.stdout "which holds modules of PILean's library, or of LeAnTeX, and no other",
       if mixedRun.exitCode != 2 then mixedRun else onlyRun),
     ("audit grants: a build folder that exists but is not a folder is refused",
       notDirRun.exitCode == 2 && has notDirRun.stdout "exists but is not a folder", notDirRun),
@@ -374,9 +375,14 @@ def identityChecks : IO (Array (String × Bool)) := do
     run! "/bin/cp" #["verso/manual/PILeanVersoManual/Table.lean",
       (copy / "verso" / "manual" / "PILeanVersoManual" / "Table.lean").toString]
     run! "/bin/cp" #["-c", "-R", ".lake/build", (copy / ".lake" / "build").toString]
+    -- the packages (LeAnTeX) with their builds, so that the build needs no network
+    run! "/bin/cp" #["-c", "-R", ".lake/packages", (copy / ".lake" / "packages").toString]
     let file := copy / "PILean" / "Trust" / "Sha256Proofs.lean"
     IO.FS.writeFile file ((← IO.FS.readFile file) ++ "\n-- A comment that changes no `.olean` file.\n")
-    let b ← IO.Process.output { cmd := lake, args := #["build", "pilean-audit"], cwd := copy }
+    -- git may use local files only: a build that fetched a package would fail
+    let b ← IO.Process.output
+      { cmd := lake, args := #["build", "pilean-audit"], cwd := copy,
+        env := noNetwork }
     let exe := (copy / ".lake" / "build" / "bin" / "pilean-audit").toString
     let after ← IO.Process.output { cmd := exe, args := #["--identity"] }
     let want ← identityOver copy

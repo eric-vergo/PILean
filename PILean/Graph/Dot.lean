@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Graph.Layered
+import PILean.Graph.Draw
 
 /-!
 # Graphviz DOT in and out
@@ -538,11 +538,14 @@ namespace PILean.Graph
 
 /-- Lays out a DOT graph. It reads the graph (`Dot.parse`, with `lim`), and lays it out with
 PILean's layered layout (`Graph.layout`, the options that the document asks for and `st`). It writes
-the laid out DOT (`Dot.write`), or the reader's error. -/
+the laid out DOT (`Dot.write`), or the reader's error, or the error of a graph whose labels are
+more than its text engine sets (`Graph.textBudgetProblem?`). -/
 def layoutDot (input : String) (st : Style := {}) (lim : Dot.Limits := {}) :
     Except String String := do
   let d ← Dot.parse input lim
   let g := d.toGraph
+  if let some m := g.textBudgetProblem? d.options st then throw m
+  let st := g.prepared st
   return Dot.write d (g.layout d.options st)
 
 end PILean.Graph

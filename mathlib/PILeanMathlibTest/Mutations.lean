@@ -282,7 +282,7 @@ def complexMutations : Array SpecMutation :=
     { file := f, what := "the pole −3/2 is −1/2", anchor := "def rationalData : RationalPlot",
       edits := [("((-3 / 2, 0), 1)]", "((-1 / 2, 0), 1)]")], spec := "rationalFigure_roots" },
     { file := f, what := "the title names another function", anchor := "def rationalFigure : Diagram",
-      edits := [("(z + 3/2))\"", "(z + 1/2))\"")], spec := "rationalFigure_roots" }]
+      edits := [("(z + \\\\frac32)}$\"", "(z + \\\\frac12)}$\"")], spec := "rationalFigure_roots" }]
 
 /-- The changes to the explorers that the theorems in Mathlib's terms must catch: a parameter's
 name, a value of a grid, the generator, the window, a title. -/

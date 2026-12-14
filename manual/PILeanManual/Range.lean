@@ -802,7 +802,8 @@ tag := "range-table-1-1-5-nodes"
   * Nodes and Edges, The Node Text
   * partial: the optional package `pilean-leantex`
   * C2 (LeAnTeX by default; measured boxes)
-  * every labeled example
+  * every labeled example; built (C2): `PILean.Text.TeX`, the default text engine, and the check
+    "engine: the box is LeAnTeX's box in sp divided by 65536, exactly" of `PILeanTest/TeX.lean`
   * position only: the anchor and facts true for all measures; the glyphs: illustration
 *
   * Single-stroke lettering as an alternative text style
@@ -2649,7 +2650,7 @@ tag := "range-table-3-3-1-grid-and-cells"
 *
   * Cells typeset as mathematics
   * Getting started, Creating a diagram; General options (`math mode`)
-  * partial: text labels; LaTeX with `pilean-leantex`
+  * partial: cells set by LeAnTeX (C2); the rules of tikz-cd's cells in R5
   * C2, R5
   * G-31 Pullback square
   * position only
@@ -4800,7 +4801,7 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
 *
   * MathTex and Tex
   * `mobject.text.tex_mobject`
-  * partial: `pilean-leantex`
+  * partial: text set by LeAnTeX, with named pieces (C2); their animation in A6
   * C2, A6
   * R-21 Opening
   * position only

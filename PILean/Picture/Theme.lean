@@ -195,18 +195,42 @@ where
        ("otimes", "⊗"), ("oplus", "⊕"), ("circ", "∘"), ("pm", "±")]
     ((signs.lookup (String.ofList w.reverse)).getD "").toList
 
-/-- The measure of a theme with the text engine `engine`: the size of a text as the engine
-measures it (as plain text when the strings of the engine are plain text), in points, with the
-node metrics of the theme. A width that the engine reports as negative is taken as it is: the
-box of a node does not use a negative width (`nodeBox`). -/
-def Theme.measure (th : Theme) (engine : TextEngine) : Measure where
-  text s size _ :=
-    let sz := toFloat (size.getD th.textSize)
-    let str := if engine.native then plainText s else s
-    ⟨Theme.ratOf (engine.measure str sz), Theme.ratOf (engine.ascent * sz),
-      Theme.ratOf (engine.descent * sz)⟩
-  innerSep := th.innerSep
-  dotRadius := th.dotRadius
-  exHeight size := (size.getD th.textSize) * 51 / 100
+/-- The measure of a theme with the text engine `engine`, in points, with the node metrics of the
+theme.
+
+* A typesetter (`TextEngine.set?`, LeAnTeX by default) gives the exact box of a text at its size
+  and the width of its lines, and the height of the letter `x` is the height of its box. A text
+  that it cannot set has the box `0 × 0`; the drawing reports it as an error
+  (`Picture.drawWith`).
+* An estimator (the built-in lettering) gives the width of the text as plain text (`plainText`),
+  the height and the depth as fractions of the size, and the height of a lowercase letter as `51`
+  hundredths of the size; it does not break lines.
+
+A width that the engine gives as negative is kept: the box of a node takes it as zero
+(`nodeBox`). The measure is a parameter of resolution: a theorem about a picture holds for every
+measure, and the measure of LeAnTeX is opaque to the kernel (`PILean.Text.TeX.set`). -/
+def Theme.measure (th : Theme) (engine : TextEngine) : Measure :=
+  match engine.set? with
+  | some f =>
+    { text s size width :=
+        match f s { size := size.getD th.textSize, width } with
+        | .ok t => ⟨t.width, t.height, t.depth⟩
+        | .error _ => ⟨0, 0, 0⟩
+      innerSep := th.innerSep
+      dotRadius := th.dotRadius
+      exHeight size :=
+        let sz := size.getD th.textSize
+        match f "x" { size := sz } with
+        | .ok t => t.height
+        | .error _ => sz * 51 / 100 }
+  | none =>
+    { text s size _ :=
+        let sz := toFloat (size.getD th.textSize)
+        let str := if engine.native then plainText s else s
+        ⟨Theme.ratOf (engine.measure str sz), Theme.ratOf (engine.ascent * sz),
+          Theme.ratOf (engine.descent * sz)⟩
+      innerSep := th.innerSep
+      dotRadius := th.dotRadius
+      exHeight size := (size.getD th.textSize) * 51 / 100 }
 
 end PILean.Picture
