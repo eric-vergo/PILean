@@ -30,6 +30,14 @@ LeAnTeX's manifest when they are first read. A figure needs no font file, and it
 files have the glyphs as outlines: they need no font either. Typewriter text needs the
 typewriter faces: `TextEngine.texFull` (`import PILean.Text.TeXFull`, `LeAnTeX.Fonts.builtinFull`).
 
+**Packages that precompile their modules.** LeAnTeX's library `LeAnTeXFonts` puts only the
+modules that its root imports (the default fonts) into its shared library. A package that
+precompiles its modules and imports PILean (Verso Blueprint, in `verso/`) loads PILean's shared
+library, which refers to the fonts for figures. So PILean's lakefile builds the object files of
+the other font modules into a static library (`leantexFonts`) that PILean's shared library links
+(`moreLinkObjs`). A change to LeAnTeX's lakefile (`LeAnTeXFonts` with all its submodules) would
+make this target unnecessary.
+
 The identity of an engine (`TextEngine.id`, which the fingerprint of every output covers through
 `Trust.rendererWith`) names the LeAnTeX revision and the name and SHA-256 of each font file. It is
 computed from the manifest values in the program, without reading the fonts: the fonts that set a

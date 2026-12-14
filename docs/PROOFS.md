@@ -660,8 +660,8 @@ it.
 * **The example**, `sineFigure` with `sineFigure_spec`. The figure plots the Taylor polynomial of
   the sine of degree 15, which has rational coefficients, on the grid of 96 steps from −3 to 3.
   The theorem says that the polyline through its 97 exact samples is vertically within `1/2000`
-  of the graph of the real sine over `[−3, 3]`. At the gallery size (640 × 400, 143.5 pixels for
-  one unit of the ordinate) that is 0.072 pixel.
+  of the graph of the real sine over `[−3, 3]`. At the gallery size (640 × 400, 142.5 pixels for
+  one unit of the ordinate) that is 0.071 pixel.
 
 What this does not prove: anything after the exact samples. The conversion of each sample to a
 floating-point number, the position on the page and the rasteriser are the same tested,
@@ -689,7 +689,7 @@ points). The bounds are mostly the interpolation term `M h² / 8` with `M` the m
 over the interval, loose where `|f''|` is smaller. `lake test` compiles changed copies (a bound,
 an interval, a number of steps, a name, a coefficient, a number of terms) that must fail inside
 the theorems, and checks in floating point that each bound is under a tenth of a pixel in the
-gallery's 640 × 400 pixel picture (at most 0.072 of a pixel; tested, not proved).
+gallery's 640 × 400 pixel picture (at most 0.071 of a pixel; tested, not proved).
 
 ## Combinatorics against Mathlib
 

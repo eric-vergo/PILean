@@ -23,8 +23,32 @@ require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
 package pilean where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
+/-- The modules of LeAnTeX's fonts that PILean imports and that LeAnTeX's library `LeAnTeXFonts`
+leaves out of its shared library (whose root imports only the default fonts). -/
+def leantexFontModules : Array Lean.Name :=
+  #[`LeAnTeXFonts.Small, `LeAnTeXFonts.Sans, `LeAnTeXFonts.Figure, `LeAnTeXFonts.Mono,
+    `LeAnTeXFonts.Full, `LeAnTeXFonts.NewCM08Book, `LeAnTeXFonts.NewCM08BookItalic,
+    `LeAnTeXFonts.NewCMSans08Book, `LeAnTeXFonts.NewCMSans08BookOblique,
+    `LeAnTeXFonts.NewCMSans10Book, `LeAnTeXFonts.NewCMSans10BookOblique,
+    `LeAnTeXFonts.NewCMSans10Bold, `LeAnTeXFonts.NewCMSans10BoldOblique,
+    `LeAnTeXFonts.NewCMSansMathRegular, `LeAnTeXFonts.NewCMMono10Book,
+    `LeAnTeXFonts.NewCMMono10BookItalic, `LeAnTeXFonts.NewCMMono10Bold,
+    `LeAnTeXFonts.NewCMMono10BoldOblique]
+
+/-- The object files of `leantexFontModules` as one static library. PILean's shared library links
+it, so that a package which precompiles its modules and imports PILean (Verso Blueprint) loads
+the fonts for figures with it. The linker takes from it only what is not defined elsewhere, so a
+program that links these modules itself gets them once. -/
+target leantexFonts pkg : System.FilePath := do
+  let ws ← getWorkspace
+  let jobs ← leantexFontModules.mapM fun n => do
+    let some m := ws.findModule? n | error s!"LeAnTeX has no module {n}"
+    m.oExport.fetch
+  buildStaticLib (pkg.staticLibDir / "libpilean_leantexfonts.a") jobs
+
 @[default_target]
-lean_lib PILean
+lean_lib PILean where
+  moreLinkObjs := #[leantexFonts]
 
 /-- The source files of PILean's library, whose texts `PILean.Trust.AuditSources` holds. -/
 input_dir pileanSourceFiles where
