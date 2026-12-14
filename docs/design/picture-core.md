@@ -471,7 +471,23 @@ the map of the wrappers to the coordinates of the picture through the map of the
 arithmetic is done on a point: a point that is written is the point of the mark. The conventions
 are:
 
-* `corner`, `hv` and `vh` use the coordinates of the picture.
+* `corner`, `hv` and `vh` use the coordinates of the picture. A rectangle (`Path.rect`) whose two
+  corners are points takes its other two corners as points of its scope, so it turns with the
+  scope as a polygon through its four corners does; with a corner given by a name, the other
+  corners are `corner` coordinates. A `corner` of a location given by a name, alone or as a
+  corner of a rectangle, under a map that is not diagonal (that does not keep each axis on
+  itself: a turn, a swap of the axes, a shear) or that the field does not hold, is `misused`
+  (`Impl.slantedCorner`): the corner in the coordinates of the picture is not the corner of the
+  transformed element. Under a slanted map a rectangle through it would collapse; under a quarter
+  turn or a swap of the axes the corner is the opposite one, and the rectangle is traced the
+  other way. Under a diagonal map (a translation, a scaling along the axes, a reflection in an
+  axis) the corner of the images is the image of the corner.
+* An `origin` step whose coordinate takes a location from a name places its scope at the named
+  location as the name gives it. Inside a wrapper with steps around the scope (`Ctx.moved` is
+  not `fixed`), the wrapper would move that location, which the renderer cannot do in its
+  frames: the scope is then `misused` (`Scope.originProblems`). Every `origin` step of a scope is
+  checked, not only the last one that places it: the problems of each coordinate are reported. The scene core puts the place of
+  an object on a path as the last step of the object's own scope, after its pose.
 * A scope that turns the plane over (a reflection) turns every construction with a sense the
   other way: a bend, an arc, a sweep, and a circle (`Seg.circle` has its sense), so `along` on a
   circle and the order of meeting points follow the mirror image.

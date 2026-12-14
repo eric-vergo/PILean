@@ -429,8 +429,13 @@ def circle (center through : Coord K) : Path (Coord K) := .segs [.circle center 
 /-- The ellipse about `center` with the conjugate radii to `a` and to `b`. -/
 def ellipse (center a b : Coord K) : Path (Coord K) := .segs [.ellipse center a b]
 
-/-- The rectangle with the opposite corners `a` and `b`. -/
-def rect (a b : Coord K) : Path (Coord K) := polygon [a, .corner b a, b, .corner a b]
+/-- The rectangle with the opposite corners `a` and `b`. When both corners are points, the other
+two corners are points of the scope too, so the rectangle turns with its scope. When a corner is
+given by a name, the other two corners are `Coord.corner`, in the coordinates of the picture. -/
+def rect (a b : Coord K) : Path (Coord K) :=
+  match a, b with
+  | .pt p, .pt q => polygon [a, .pt (q.1, p.2), b, .pt (p.1, q.2)]
+  | _, _ => polygon [a, .corner b a, b, .corner a b]
 
 /-- The circle about the coordinate `center` with the radius `r`: the boundary of a disk. Its
 starting point is `center` moved by `(r, 0)`. -/

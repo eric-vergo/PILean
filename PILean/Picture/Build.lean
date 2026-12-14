@@ -96,7 +96,8 @@ def circle (center through : Coord K) : Elem K := draw (.circle center through)
 /-- The ellipse about `center` with the conjugate radii to `a` and to `b`. -/
 def ellipse (center a b : Coord K) : Elem K := draw (.ellipse center a b)
 
-/-- The rectangle with the opposite corners `a` and `b`. -/
+/-- The rectangle with the opposite corners `a` and `b` (`Path.rect`): with two points as
+corners, it turns with its scope. -/
 def rect (a b : Coord K) : Elem K := draw (.rect a b)
 
 /-- The circle about the coordinate `center` with the radius `r`. -/

@@ -1252,10 +1252,123 @@ def fixChecks : Array (String × Bool) :=
         close (sharp.width / pxPerPt) (100 + 0.8 + 4) 1e-6 &&
         (shadowed.svg.splitOn "stroke-dasharray").length == 2) ]
 
+/-! ### The exact plan over ℚ(√2) against the drawing over ℚ -/
+
+/-- The world point `(x, y)` with rational coordinates, in any field. -/
+def wpt {K : Type} [Scalar K] (x y : Rat) : Coord K := .pt (Scalar.ofRat x, Scalar.ofRat y)
+
+/-- The exact world points that the plan of `pic` gives for the mark `id`: its center for a node,
+the ends of the segments of its path for a path. `none` when one of them is not exact. -/
+def exactPoints {K : Type} [Scalar K] [Approx K] (pic : Picture K) (id : String) :
+    Option (List Point) :=
+  let plan := pic.plan
+  let pt (l : LocOf (SPos K) K) : Option Point := match l with
+    | .exact p => if p.page.isZero then some ⟨approx p.world.1, approx p.world.2⟩ else none
+    | _ => none
+  match plan.center? id, plan.pathOf? id with
+  | some l, _ => (pt l).map ([·])
+  | none, some (.segs ss _) =>
+    (ss.filterMap fun s => match s with
+      | .move l | .line l => some l
+      | _ => none).mapM pt
+  | _, _ => none
+
+/-- The points of the page that the drawing has for the mark `id`, divided by the unit: world
+points when the picture has no offset on the page. -/
+def drawnPoints (d : Drawing) (id : String) : List Point :=
+  match d.items.find? (·.id == id) with
+  | some it =>
+    ((it.center.map ([·])).getD (vertices it.outline)).map fun p =>
+      ⟨p.x / d.layout.unit, p.y / d.layout.unit⟩
+  | none => []
+
+/-- True if the drawing over ℚ of `pic` puts each mark of `ids` where the exact plan over ℚ(√2)
+puts it, to `1e-9` of a world unit. Over ℚ the turns by eighths are left to the renderer, which
+evaluates them in floating point; over ℚ(√2) the plan has them exactly. -/
+def planAgrees (pic : (K : Type) → [Scalar K] → Picture K) (ids : List String) : Bool :=
+  let d := (pic Rat).drawWith stub
+  d.errors.isEmpty && ids.all fun id =>
+    match exactPoints (pic (QSqrt 2)) id with
+    | some ps => !ps.isEmpty && ps.all fun p => (drawnPoints d id).any (near · p 1e-9)
+    | none => false
+
+/-- A dot named `d` turned by an eighth of a turn about `(1, 0)` and placed at the node `n`, in
+one scope: the form in which the scene core places an object on its path. -/
+def placedTurn (K : Type) [Scalar K] : Picture K where
+  elems :=
+    [ node "n" "" |>.pos (wpt 3 0),
+      (dot (wpt 0 0) |>.named "d") |>.xform ⟨[.rotate (1 / 8) (Scalar.ofRat 1, Scalar.ofRat 0),
+        .origin (.anchor "n")]⟩ ]
+
+/-- A dot placed at the node `n`, inside a wrapper of its own that turns it by an eighth of a
+turn about `(1, 0)`. -/
+def placedInTurn (K : Type) [Scalar K] : Picture K where
+  elems :=
+    [ node "n" "" |>.pos (wpt 3 0),
+      .scope { xform := ⟨[.rotate (1 / 8) (Scalar.ofRat 1, Scalar.ofRat 0)]⟩, wrapper := true }
+        [(dot (wpt 0 0) |>.named "d") |>.placedAt (.anchor "n")] ]
+
+/-- Two rectangles turned by an eighth of a turn: one with two points as corners, one with named
+corners. -/
+def turnedRects (K : Type) [Scalar K] : Picture K where
+  elems :=
+    [ rect (wpt (-1) (-1)) (wpt 1 1) |>.rotate (1 / 8) |>.named "r",
+      polygon [wpt (-1) (-1), wpt 1 (-1), wpt 1 1, wpt (-1) 1] |>.rotate (1 / 8) |>.named "p",
+      coord "a" (wpt 2 0), coord "b" (wpt 4 1), rect "a" "b" |>.named "q" ]
+
+/-- The checks of the exact plan against the drawing. -/
+def exactPlanChecks : Array (String × Bool) :=
+  #[ ("rectangle: a rectangle with two points as corners turns with its scope, as a polygon \
+        through its corners does",
+      planAgrees turnedRects ["r", "p", "q"] &&
+        exactPoints (turnedRects (QSqrt 2)) "r" == exactPoints (turnedRects (QSqrt 2)) "p" &&
+        ((turnedRects Rat).plan.pathOf? "q").map (·.coords.map LocOf.pos?) ==
+          some [some { world := (2, 0) }, some { world := (4, 0) }, some { world := (4, 1) },
+            some { world := (2, 1) }]),
+    ("origin: a turn and an origin step by name in one scope are drawn where the exact plan has \
+        them",
+      -- the dot is at `(3, 0) + (1, 0) - (cos 45°, sin 45°)`: the turn about `(1, 0)`, then the
+      -- origin moved to the node
+      planAgrees placedTurn ["n", "d"] &&
+        ((exactPoints (placedTurn (QSqrt 2)) "d").map fun ps =>
+          ps.map (near · ⟨4 - Float.sqrt 2 / 2, -(Float.sqrt 2 / 2)⟩ 1e-12)) == some [true]),
+    ("origin: a scope placed at a name inside a wrapper that turns it is misused, over every \
+        field, and the drawing has an error",
+      (placedInTurn Rat).problems == [.misused "#1.#0" movedOrigin] &&
+        (placedInTurn (QSqrt 2)).problems == [.misused "#1.#0" movedOrigin] &&
+        !((placedInTurn Rat).drawWith stub).errors.isEmpty),
+    ("origin: a scope placed at a name that the picture does not have is a problem of the picture",
+      let pic : Picture Rat :=
+        { elems := [scope [dot at(0, 0)] |>.placedAt "nowhere" |>.named "s"] }
+      pic.problems == [.unknownName "s" "nowhere"]),
+    ("origin: every origin step of a scope is checked, not only the last one",
+      let pic : Picture Rat :=
+        { elems := [node "n" "" |>.pos at(3, 0),
+            scope [dot at(0, 0)] |>.xform ⟨[.origin (.anchor "nowhere"), .origin (.anchor "n")]⟩
+              |>.named "s"] }
+      pic.problems == [.unknownName "s" "nowhere"]),
+    ("corner: a rectangle with a named corner, and a lone corner of names, under a map that is not \
+        diagonal (a shear, a turn, a quarter turn, a swap of the axes) are misused; under a \
+        translation, a scaling along the axes or a reflection in an axis they are drawn",
+      let named (f : Elem Rat → Elem Rat) : Picture Rat :=
+        { elems := [coord "a" at(0, 0), coord "b" at(2, 1), f (rect "a" "b" |>.named "r")] }
+      let lone (f : Elem Rat → Elem Rat) : Picture Rat :=
+        { elems := [coord "a" at(0, 0), coord "b" at(2, 1),
+            f (dot (.corner (.anchor "a") (.anchor "b")) |>.named "m")] }
+      (named (·.matrix 1 0 1 1)).problems == [.misused "r" slantedCorner] &&
+        (named (·.rotate (1 / 8))).problems.contains (.misused "r" slantedCorner) &&
+        (named (·.rotate (1 / 4))).problems == [.misused "r" slantedCorner] &&
+        (named (·.matrix 0 1 1 0)).problems == [.misused "r" slantedCorner] &&
+        (lone (·.rotate (1 / 4))).problems == [.misused "m" slantedCorner] &&
+        (lone (·.matrix 0 1 1 0)).problems == [.misused "m" slantedCorner] &&
+        (named id).problems.isEmpty && (named (·.shift (1, 1))).problems.isEmpty &&
+        (named (·.scaleXY 2 3)).problems.isEmpty && (named (·.scaleXY (-1) 1)).problems.isEmpty &&
+        (lone (·.scaleXY 2 (-3))).problems.isEmpty) ]
+
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=
   agreementChecks ++ ruleChecks ++ curveChecks ++ styleChecks ++ nodeChecks ++ rangeChecks ++
-    reviewChecks ++ fixChecks
+    reviewChecks ++ fixChecks ++ exactPlanChecks
 
 /-- The modules that draw a picture. -/
 def modules : List String :=
