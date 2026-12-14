@@ -607,6 +607,9 @@ def checks : Array (String × Bool) :=
           [.matrix 2 0 2 1] &&
         (onSquare [slide "sq" (4, 2), scaleAbout "sq" (0, 0) 2, turn "sq" (1 / 4)]).poseAt "sq" 3 ==
           [.shift (4, 2), .scale 2 (0, 0), .turn (1 / 4) (8, 4)]),
+    ("review 10: a paint of a formula paints its text, which has the ink of the theme before",
+      (styleAt pythagoras (1 / 2) "eq").bind (·.textInk) == none &&
+        (styleAt pythagoras 3 "eq").bind (·.textInk) == some (.role .highlight)),
     ("review N18: a scaling that names no center, of an object whose coordinates give none, is \
         reported",
       problemsOf [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arc"]

@@ -10,7 +10,7 @@ import PILean.Scene.Build
 
 The statements of the scene core. Each is about the definitions of `PILean.Scene.Rate`, `Clip`
 and `Semantics` as they run, and none has a hypothesis that no scene satisfies: the theorems of
-`PILeanTest.SceneChecks` use the main results on the sample scenes.
+`PILeanTest.SceneTheorems` use the main results on the sample scenes.
 
 ## Main results
 
@@ -63,6 +63,8 @@ The denotation:
 * `progress_linear`, `progress_smooth`: the progress under the linear rate and under the default
   rate, as a function of the time.
 * `Scene.closes_of_stateAt_eq`: a scene whose last state is its first state closes.
+* `Cue.applyTo_center`, `foldl_applyTo_center`: the center of an object matters only to a turn
+  or a scaling about it.
 
 What a scene claims:
 
@@ -71,7 +73,8 @@ What a scene claims:
 * `Scene.standingAt_of_floating`: while a clip that is an illustration runs, the scene does not
   claim that its picture is exact.
 * `Scene.at_inexact_nil`: the picture of a scene of free paths under exact moves has no floating
-  part, at every rational time.
+  part at a rational time at which the field holds every turn of every pose.
+* `Scene.turnsHeldAt_of_noTurn`: in a scene with no turn, that is every time.
 -/
 
 namespace PILean.Scene

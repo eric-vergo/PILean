@@ -17,19 +17,22 @@ theorem can state the picture of a scene at a time.
 ## How the picture at a time is made
 
 1. The cues of the scene (`Clip.cues`) are put in the order of their starts (`sortCues`).
-2. Each object that a cue names has a track: its cues, its center on the stage, and whether it is
-   on the stage at the start (`Scene.prepare`). This does not depend on the time: a baker
+2. Each object that a cue names has a track: its cues, the center of its element (computed once
+   for an element of the stage, at the tracked values for a dependent element), and whether it
+   is on the stage at the start (`Scene.prepare`). This does not depend on the time: a baker
    prepares a scene once.
-3. At the time `t`, the cues of a track that have started change the object's `Delta` in order,
-   each at the progress of its clip (`Cue.applyTo`, `progress`, `Act.step`). Tracked values and
-   the camera's frame are made the same way.
+3. At the time `t`, the tracked values are made first, then the cues of a track that have
+   started change the object's `Delta` in order, each at the progress of its clip
+   (`Cue.applyTo`, `progress`, `Act.step`). A turn or a scaling about the center of its object
+   takes the center of the element as it is then (`Track.ctr`). The camera's frame is made the
+   same way.
 4. The picture is the stage and the dependent elements at the tracked values, with the frame as
    its view, and each object changed by its `Delta` (`Delta.apply`) in one pass
    (`Elem.applyAt`).
 
 An object of which nothing is drawn (absent, transparent, or with an empty drawn part) stays an
-element of the picture with opacity 0, whatever its pose is: its names stay, and two states that
-draw the same thing give equal pictures.
+element of the picture with opacity 0, with its shape, its pose and its place: its names stay
+where they are, so an element drawn from them does not move when the object exits.
 
 ## Main definitions
 
@@ -41,9 +44,12 @@ draw the same thing give equal pictures.
 * `Scene.dur`, `Scene.cues`, `Scene.spans`, `Scene.pauses`, `Scene.boundaries`.
 * `Scene.stateAt`, `Scene.at`, `Scene.poseAt`, `Scene.valueAt`, `Scene.frameAt`,
   `Scene.slides`, `Scene.frameTimes`, `Scene.frame'`, `Scene.Closes`.
-* `Scene.Problem`, `Scene.problems`.
+* `Scene.Problem`, `Scene.problems`: what a scene must not do; `Problem.notBuilt` covers what the
+  scene core does not draw yet (a camera that follows, insets).
 * `Scene.Row`, `Scene.table`, `Scene.inexact`, `Scene.Standing`, `Scene.standingAt`: what is
-  exact and what is an illustration, clip by clip and time by time.
+  exact and what is an illustration, clip by clip and time by time; `Scene.lengthsHeld` for
+  parts of outlines and places on paths.
+* `Scene.exactMoves`, `Scene.turnsHeldAt`: the scenes and the times of `Scene.at_inexact_nil`.
 -/
 
 namespace PILean
@@ -636,7 +642,8 @@ def withText (tex : String) (e : Elem K) : Elem K :=
     | .leaf (.node n pos _ a st ls ps) => .leaf (.node n pos ("$" ++ tex ++ "$") a st ls ps)
     | e => e
 
-/-- The style with the paints applied to its line, its flat fill and its text. -/
+/-- The style with the paints applied to its line, its flat fill and its text (the ink of a line
+and of a text that the style does not set is the ink of the theme). -/
 def paintStyle (paints : List (Role × Rat)) (st : StyleDelta) : StyleDelta :=
   let mix (i : Ink) : Ink :=
     paints.foldl (fun i (r, p) => if p == 1 then .role r else .mix i (.role r) p) i
@@ -645,7 +652,7 @@ def paintStyle (paints : List (Role × Rat)) (st : StyleDelta) : StyleDelta :=
     fill := st.fill.map fun
       | .flat i solid => .flat (mix i) solid
       | f => f
-    textInk := st.textInk.map mix }
+    textInk := some (mix (st.textInk.getD .ink)) }
 
 /-- The reason that the picture core lists for the elements inside a morph. -/
 def morphWhy : String := "the shapes between the two ends of a morph"
