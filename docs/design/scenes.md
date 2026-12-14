@@ -4,9 +4,10 @@ This note describes PILean's scene model as it is built: one model of animation 
 core (`docs/design/picture-core.md`). The modules are `PILean/Scene/Rate.lean` (rates),
 `Basic.lean` (the types), `Clip.lean` (times and combinators), `Semantics.lean` (the denotation,
 the problems and the table of clips), `Build.lean` (the surface) and `Proofs.lean` (what is
-proved of every scene); `import PILean.Scene` gives all of them. The sample scenes and the scenes
-of the reel are in `PILeanTest/Scenes.lean`, and their checks and theorems in
-`PILeanTest/SceneChecks.lean`.
+proved of every scene); `import PILean.Scene` gives all of them but the proofs. The sample scenes
+and the scenes of the reel are in `PILeanTest/Scenes.lean`, their checks in
+`PILeanTest/SceneChecks.lean` (which does not import the proofs) and their theorems in
+`PILeanTest/SceneTheorems.lean`.
 
 The writers (web, bake, video, slides), the key-frame motions as clips, the morph, the formulas,
 the camera that follows and the insets are later packages (A1 to A9). They read the values that
@@ -52,19 +53,24 @@ is the handle. An element of `derived` with a name is an object too.
 `Scene.at` changes each object by its state, a `Delta`: whether it is on the stage, its shape if
 a clip replaced it, its pose (a list of exact moves), its place on a path, its opacity, the drawn
 part of its outline, its paints and its layer. `Delta.apply` writes them into the element: the
-pose as the steps of one transformation of the element (a wrapper for a leaf, the scope's own
-steps for a scope; the id does not change), the others as changes of style.
+pose and the place as the steps of one transformation of the element (a wrapper for a leaf, the
+scope's own steps for a scope; the id does not change), the others as changes of style.
 
 **Presence.** An object whose first act is an entrance (`create`, `write`, `fadeIn`, `appear`) is
 not on the stage before that act starts; so is the target of a replacement, and the object of a
-key-frame motion or of a custom clip. Every other object is on the stage from the start. An object
-of which nothing is drawn (absent, transparent, or with an empty drawn part) stays its own element
-at opacity 0, whatever its pose is: its names stay, so an element that refers to it still
-resolves, and two states that draw the same thing give equal pictures.
+key-frame motion or of a custom clip. Every other object is on the stage from the start.
+
+**Objects that are not drawn.** An object of which nothing is drawn (absent, transparent, with an
+empty drawn part, or not yet written) stays its own element at opacity 0, with its shape, its
+pose and its place. Its names stay where the object is, so an element that refers to it does not
+move when the object exits: a segment between two dots stays where the first dot was when that
+dot fades out.
 
 **Parts of a formula** are named under the formula: `part "eq" "c^2"` is the id `"eq.c^2"`.
 `Scene.at` reaches a part by `Picture.modifyPart`; a part takes a paint, and another act on a part
-is a problem (`partAct`) until package A6 gives the parts their shapes.
+is a problem (`partAct`) until package A6 gives the parts their shapes. With the built-in
+lettering, a paint of a part is in the picture but is not drawn: the lettering draws a text in
+one ink.
 
 ## 3. Clips and combinators
 
@@ -74,7 +80,7 @@ is a problem (`partAct`) until package A6 gives the parts their shapes.
 |---|---|---|
 | An act on an object | `create n`, `slide n v`, … (section 5) | 1 second (`clipDur`); a fade 1/2 (`fadeDur`); `appear`, `vanish`, `become`, `toLayer` 0 |
 | A tracked value goes to a value | `set x v` | 1 second |
-| A camera move | `cameraTo c h`, `pan v`, `zoom k`, `follow n` | 1 second |
+| A camera move | `cameraTo c h`, `pan v`, `zoom k` | 1 second |
 | A wait | `wait`, `wait d` | 1 second, or `d` |
 | A pause point | `pause name caption` | 0 |
 | Sequence | `seq [a, b, c]`, `a ++ b` | the sum |
@@ -92,22 +98,35 @@ Modifiers follow a clip, as the modifiers of the picture core follow an element:
   (`Clip.stretch`).
 * `c.rate r`: every act, tracked value and camera move of `c` takes the rate `r`.
 * `c.speed k`: every duration divided by `k`; a speed that is not positive gives an invalid clip.
-* `c.repeated n`, `c.reverse`, `c.inView v`.
+* `c.repeated n`, `c.reverse`.
 
 **Times come from the tree.** `Clip.dur` is defined by recursion on the clip, and `Clip.cues s c`
 gives every leaf clip with its start when `c` starts at `s`. A rate never changes a start or an
 end (`Clip.rate_dur`). A negative duration counts as zero and is a problem.
 
 **Reverse.** `c.reverse` runs `c` backward: its clips in the opposite order of time, each act
-undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`). A clip and then
-its reverse return every moved object to its place, and an entrance is reversed into its exit. An
-act that goes to a value from the present one (a fade to an opacity, a trim, a paint, a morph, a
-tracked value, a camera move to a frame) has no reverse: the result is an invalid clip, which is a
-problem of the scene.
+undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`).
+
+* A move (a turn, a slide, a scaling, a linear map) is undone for every rate, also one that does
+  not end at 1: a clip and then its reverse return the object to its place.
+* An act that sets a value from its progress alone (a move along a path, an entrance, an exit) is
+  undone only when its rate ends at 1; under another rate its reverse is an invalid clip.
+* An act with no transition (`appear`, `vanish`) is undone at the end of its reversed clip, the
+  time at which it was done, seen backward.
+* An act that goes to a value from the present one (a fade to an opacity, a trim, a paint, a
+  morph, a change of layer, a tracked value, a camera move to a frame) has no reverse: an invalid
+  clip, which is a problem of the scene.
+* Clips together, or with lagged starts that overlap, of which two move one object have no
+  reverse either: the moves of a pose compose in the order of their starts, and the inverse
+  moves, which start in the opposite order of the ends, would not undo them (a slide and a
+  scaling that run together, reversed, leave the object displaced). Clips in sequence, and
+  clips together that move other objects, have a reverse.
 
 **Loops.** `Scene.loop : Option Scene.Seam`: `none` plays the scene once, `some .cut` jumps from
 the end to the start and needs `Scene.Closes` (else the problem `notClosed`), `some (.crossfade d)`
-adds `d` to the cycle (`Scene.cycle`).
+adds `d` to the cycle (`Scene.cycle`). A time inside the seam of a crossfade gives the last
+picture from `Scene.at`; the writers blend the last and the first picture there, so the scene does
+not claim an exact picture in the seam (`Why.seam`).
 
 ## 4. Rates
 
@@ -135,7 +154,7 @@ piece is not exact (`Rate.exact`), and a clip under it is an illustration betwee
 | `wiggle` | `(1/4, 1)`, `(3/4, −1)`, `(1, 0)` | |
 | `runningStart`, `lingering`, `backIn`, `backOut`, `bounceOut` | polynomial pieces | `running_start`, `lingering`, the back and bounce easings |
 | `css x₁ y₁ x₂ y₂`, `standard` | one spline piece; not exact | the easings of the existing motions |
-| `r.squish a b`, `r.scaled k`, `r.reversed` | rates made from rates | `squish_rate_func`, `not_quite_there` |
+| `r.squish a b`, `r.scaled k`, `r.reversed` | rates made from rates; `squish` brings `a` and `b` into `[0, 1]` | `squish_rate_func`, `not_quite_there` |
 
 An overshoot and a return are knots, not control values outside `[0, 1]`, so the timing of an
 overshoot is exact: `Rate.overshoot.eval (7 / 10) = 11 / 10`. The final progress `Rate.final` is
@@ -148,7 +167,8 @@ rational times are not rational, and they need the platform's mathematics librar
 
 An `Act K` is data with no function inside. At the progress `p` of its clip, an act is done to
 the fraction `p`. "Exact" means that the state at every rational time under an exact rate is a
-value with parameters in the field that a theorem can state.
+value with parameters in the field that a theorem can state; whether the picture core places
+the marks of that state exactly is its own question (`Picture.inexact`, section 13).
 
 | Act | Clip | At the progress `p` | Channel | Between its ends |
 |---|---|---|---|---|
@@ -156,37 +176,52 @@ value with parameters in the field that a theorem can state.
 | Slide | `slide n v` | `shift (p · v)` | pose | exact |
 | Scale | `scaleAbout n c k`, `scale n k` | scaling by `1 + (k − 1) p` about `c` | pose | exact |
 | Linear map | `applyMatrix n a b c d` | the map `(1 − p) I + p M` | pose | exact |
-| Along a path | `along n path`, `alongPart n path lo hi` | the origin of the object at the fraction `lo + (hi − lo) p` of the length of the path | pose | illustration (`length`) |
+| Along a path | `along n path`, `alongPart n path lo hi` | the origin of the object at the fraction `lo + (hi − lo) p` of the length of the path; the object keeps its direction | place | exact on a path of straight segments whose lengths the field holds; else `length` |
 | Fade | `fadeIn n`, `fadeOut n`, `fade n to` | the opacity | opacity | exact |
-| Trim | `create n`, `uncreate n`, `trim n lo hi` | the drawn fractions of the outline; the fill has the opacity of the drawn fraction | trim | exact |
-| Morph | `morph n e`, `replace n m` | the two shapes cross-fade (package A5 matches their points) | shape | illustration (`between`) |
-| Paint | `paint n role` | the mixture of the present ink and the role, at `p` | paint | exact |
+| Trim | `create n`, `uncreate n`, `trim n lo hi` | the drawn fractions of the outline; the fill has the opacity of the drawn fraction | trim | exact on an outline of straight segments whose lengths the field holds; else `length` |
+| Morph | `morph n e`, `replace n m` | the two shapes cross-fade (package A5 matches their points) | shape; opacity for `replace` | illustration (`between`) |
+| Paint | `paint n role` | the mixture of the present ink and the role, at `p`, for the line, the flat fill and the text | paint | exact |
 | Layer | `toLayer n l` | the layer | layer | exact |
 | Become, enter, exit | `become n e`, `appear n`, `vanish n` | from the start of the clip | shape, presence | exact |
 | Write | `write n`, `unwrite n` | the strokes and the text fade in with the drawn fraction | trim | illustration (`glyphs`) |
 | Matching morph | `matchTo n tex keys` | the two formulas cross-fade (package A6 matches the parts) | shape | illustration (`glyphs`) |
 
-A turn or a scaling that names no center (`turn`, `scale`) is about the center of the object's
-box, moved by the pose so far. The center is exact when the coordinates of the object give it
-(`centerOf?`: nodes, named coordinates, paths of straight lines between points, circles); else
-the act is a problem (`noCenter`) and no picture is written.
+**Lengths.** The end of the drawn part of an outline and a place on a path are at a fraction of
+a length. They are exact when the outline is one path of straight segments between points whose
+lengths the field holds (`Elem.lengthsHeld`) and no clip that starts before the end of the act
+changes its shape or applies a linear map to it or to a scope around it (`Scene.lengthsHeld`): a
+square of side 2 is drawn exactly; a right triangle with a side of length √2 and a circle are
+not.
+
+**Centers.** A turn or a scaling that names no center (`turn`, `scale`) is about the center of the
+object's box, moved by the pose so far: the box of the element's points as it is drawn at that
+time, that is of the element that a `become` put in, or of a dependent element at the tracked
+values of that time (`Track.ctr`, `centerOf?`). The center is exact when the coordinates give it:
+nodes placed by their center, named coordinates, paths of straight lines between points,
+circles. A node placed by another anchor (its center depends on the measure of its text), a
+center that the field does not give, and a turn or a scaling about the center while another turn
+of the object runs (the center then turns by a turn that the field does not hold between the
+ends) are the problem `noCenter`, and the scene is not written.
 
 A paint goes only to a `Role` of the theme (`ink`, `faint`, `page`, `accent k`, `series k`,
-`named n`); the type has no fixed color, so a scene cannot state one, and one scene draws in the
-light and in the dark theme.
+`named n`; `Role.highlight` is the second accent); the type has no fixed color, so a scene cannot
+state one, and one scene draws in the light and in the dark theme.
 
 There are no warps: no act deforms an object point by point. Manim's `Homotopy`,
 `ApplyPointwiseFunction` and grid warps are not supported.
 
-**Emphasis** is made of acts: `indicate n` is a scaling and a paint to the highlight together
-under `thereAndBack`; `wiggle n` is a small turn under `Rate.wiggle`; `pulse n` is a scaling and
-`flash n` a paint under `thereAndBack`. Each returns the object to its state. `growFrom n c` and
-`shrinkTo n c` are a scaling about a point with a fade.
+**Emphasis** is made of acts: `indicate n` is a scaling by 6/5 and a paint to the highlight
+together under `thereAndBack`; `wiggle n` is a turn by 1/100 of a turn under `Rate.wiggle`;
+`pulse n` is a scaling by 6/5 and `flash n` a paint under `thereAndBack`. Each returns the object
+to its state. Over the rationals, the turn of `wiggle` is not held between its ends, so the
+pictures there have the floating reason `turn` (`Picture.inexact`). `growFrom n c` and
+`shrinkTo n c` are a scaling about a point with a fade. The defaults are tuned on the style sheet
+(package S1).
 
-**Shapes that turn.** `box lo hi` is a rectangle as a polygon through its four corners.
+**Shapes that turn.** `box lo hi` is a rectangle as a polygon through its four corners, and
 `Picture.rect` with two points as corners turns with its scope too (section 15).
 
-## 6. Trackers and dependent elements
+## 6. Trackers, dependent elements and functions of time
 
 A tracker is a named rational with a start value: `trackers := [("x", -2)]`. The clip `set "x" 3`
 moves it from its present value. `Scene.valueAt x t` is its value: a rational function of time
@@ -196,6 +231,16 @@ A dependent element is a pure function of the tracked values: `derived` is a lis
 `(String → Rat) → Elem K`, drawn after the stage. This is Manim's `always_redraw`. There is no
 updater that runs frame by frame: the picture at `t` is the functions applied to the values at
 `t`. A clip can act on a dependent element by its name.
+
+**A function of time is exact as the value that it gives.** A dependent element, a custom clip
+(`custom n d f`: the object is `f t`) and a key-frame motion (`Scene.Embedded`: the object is
+`draw t`) give at each rational time the element that their function gives, with no
+approximation by the scene core: a theorem can state it from the function. The three forms are
+one rule, and a picture is classified the same way through each of them. What the function
+draws is judged by the picture core (`Picture.inexact`). A key-frame motion that is drawn between
+its key frames by an easing that is not exact gives its reasons in `Embedded.between` (package A1
+gives `keyFrames`); then it is exact at its key frames only. Reasons only take exactness away, so
+key times claim nothing that the drawing does not give.
 
 **Following is a reference by name.** A label placed beside an object by `beside` follows it,
 because `Scene.at` resolves the picture again at each time. An element of the stage that refers
@@ -209,17 +254,21 @@ frame's box into `Picture.view` and sets `Picture.scaleLengths`, so strokes scal
 | Clip | At the progress `p` | In the scene core |
 |---|---|---|
 | `pan v` | the center moves by `p · v` | exact |
-| `zoom k` | the height is divided by `1 + (k − 1) p` | exact |
-| `cameraTo c h` | the center goes to `c` linearly; the zoom factor `1 / height` goes to `1 / h` linearly | exact |
-| `follow n` | the center is the center of the object `n` | declared: an illustration (`follow`); the frame is left as it is until package A7b |
-| `c.inView v` | the same moves for the inset `v` | declared: package A7b draws insets |
+| `zoom k` | the height is divided by `1 + (k − 1) p` | exact; `k` must be positive |
+| `cameraTo c h` | the center goes to `c` linearly; the zoom factor `1 / height` goes to `1 / h` linearly | exact; `h` must be positive |
+| `follow n` | the center is the center of the object `n` | not built: the problem `notBuilt`, the scene is not written |
+| `c.inView v`, an inset | the same moves for the inset `v`, drawn in a box of the page | not built: the problem `notBuilt` |
+
+A height, a zoom, or a frame height or aspect that is not positive is the problem `badValue`.
+The camera package (A7b) builds `follow` and the insets; the frame then needs a center in the
+field of the scene, or a rational center for the object.
 
 The sample `tangent` pans with its point under the rate of the tracked value, so the abscissa of
 the center of the view is the abscissa of the point at every time of the pan (a check).
 
 ## 8. Pause points, slides and the poster
 
-`pause name caption` marks a time and takes none. `Scene.pauses` lists the pause points with
+`pause name "caption"` marks a time and takes none. `Scene.pauses` lists the pause points with
 their times; `Scene.slides` gives the picture at each, with its caption. Two pause points of one
 name are a problem. The still for reduced motion is the picture at `Scene.poster`, by default at
 the end.
@@ -233,13 +282,14 @@ def Scene.at (s : Scene K) (t : Rat) : Picture K
 1. The cues of the play (`Scene.cues`) are put in the order of their starts (`sortCues`, an
    insertion that keeps the order of the play among cues of one start).
 2. `Scene.prepare` makes, once for every time, a track for each object that a cue names (its
-   cues, its center on the stage, whether it is on the stage at the start), the cues of each
-   tracked value and of the camera, the objects of motions and custom clips that the stage does
-   not have, and the parts of formulas that a cue names.
-3. At the time `t` (brought into `[0, dur]`), the cues of a track that have started change the
-   object's `Delta` in order, each at its progress (`progress`: 0 at the start, the rate's value
-   inside, `rate.final` from the end on and for a clip of no duration). Tracked values and the
-   frame are made the same way.
+   cues, the center of its element: once for an element of the stage, at the tracked values for
+   a dependent element, and whether it is on the stage at the start), the cues of each tracked
+   value and of the camera, the objects of motions and custom clips that the stage does not
+   have, and the parts of formulas that a cue names.
+3. At the time `t` (brought into `[0, dur]`), the tracked values are made first; then the cues of
+   a track that have started change the object's `Delta` in order, each at its progress
+   (`progress`: 0 at the start, the rate's value inside, `rate.final` from the end on and for a
+   clip of no duration). The frame is made the same way.
 4. The picture is the stage and the dependent elements at the tracked values, with the frame as
    its view, and each object changed by its `Delta` in one pass (`Elem.applyAt`). A check states
    that this pass gives the picture that one `Picture.modify` for each object gives.
@@ -250,15 +300,30 @@ pictures with the scene prepared once (`Scene.atAll_eq`).
 
 **Overlaps have a defined result.** Moves on the pose compose: two acts on the pose at one time
 are two moves, in the order of their starts and then of the play, and moves of one kind about one
-center merge (`pushMove`). Two acts on another channel of one object at one time also have a
-defined result: each goes from the value that the acts before it leave at that time. The scene
-reports them (`overlap`) all the same, because the author rarely means it.
+center merge (`pushMove`). Two acts on another channel at one time also have a defined result:
+each goes from the value that the acts before it leave at that time. The scene reports them
+(`overlap`) all the same, because the author rarely means it. Two clips run at one time when
+their times share more than a point, or when one takes no time and is inside the other or at the
+same instant as another of no time; clips that only touch do not. The channels are those of the
+acts (`Act.channel`), and a replacement also changes the opacity of the object that enters. A
+paint, a trim, a layer or a shape of a scope reaches the elements inside it, so such an act on a
+scope and one on an element in it at one time overlap. Two moves along paths at one time are on
+the channel `place` and overlap.
 
-**Problems.** `Scene.problems` reports an object, a tracked value or an inset that the scene does
-not have, a negative duration, a rate whose knots are out of order or do not end at 1, two acts
-on one channel of one object at one time, two pause points of one name, an invalid clip (a
-reverse that does not exist, a speed that is not positive), a turn or a scaling about a center
-that the field does not give, and an act other than a paint on a part of a formula.
+**Problems.** `Scene.problems` reports:
+
+* an object, a tracked value or an inset that the scene does not have;
+* a negative duration, and a rate whose knots are out of order or do not end at 1;
+* two acts on one channel at one time (above), and two pause points of one name;
+* an invalid clip (a reverse that does not exist, a speed that is not positive);
+* a turn or a scaling about a center that is not exact (`noCenter`, section 5);
+* an act other than a paint on a part of a formula;
+* a value outside its range (`badValue`): an opacity outside `[0, 1]`, a drawn part that is not
+  `0 ≤ lo ≤ hi ≤ 1`, a fraction of a path outside `[0, 1]`, a key time of a motion outside the
+  motion, a height of the camera, a zoom or a frame that is not positive;
+* what the scene core does not draw (`notBuilt`): a camera that follows, an inset, a camera move
+  of an inset.
+
 `Scene.check` adds `notClosed` for a loop with a cut that does not close. A scene with a problem
 is not written. The pictures have their own problems (`Picture.problems`), which the checks read
 at every boundary of every sample.
@@ -270,7 +335,7 @@ Every output is `Scene.at` at some times.
 | Output | Times | Writer |
 |---|---|---|
 | Web: animated SVG | every time, by the browser's interpolation between key times | `Scene/Web.lean` (A2) |
-| GIF, APNG, PNG sequence | `i / fps` for each frame `i` (`Scene.frameTimes`, `Scene.frame'`) | A3 |
+| GIF, APNG, PNG sequence | `i / fps` for each frame `i` (`Scene.frameTimes`, `Scene.frame'`; a scene of no duration has one frame) | A3 |
 | Video with exact frames | the same | A4, written in Lean |
 | Slides | the pause points (`Scene.slides`) | A8 |
 
@@ -283,16 +348,16 @@ dark classes, the controls of a page) is the input of package A2 and is not repe
 ## 11. Key-frame motions as a clip
 
 `Clip.motion name m` plays the slot `m : Scene.Embedded K` as the object `name`: a duration, the
-times of its key frames, and the element at each time. The object enters on the first key and
-stays on the last. Package A1 fills the slot from `Plane.Motion` and `Plane.MotionPanels` with
-their key frames, steps and proofs unchanged, by the embedding of their timeline
-(`Anim.Timeline.embed`), and with the gate that the motion files of PILean and TDCSG stay the same
-byte for byte. A motion is exact at its key frames and an illustration between them (`keyFrames`).
+times of its key frames, the element at each time, and the reasons that its drawing between its
+key frames is an illustration. The object enters on the first key and stays on the last. Package
+A1 fills the slot from `Plane.Motion` and `Plane.MotionPanels` with their key frames, steps and
+proofs unchanged, by the embedding of their timeline (`Anim.Timeline.embed`), and with the gate
+that the motion files of PILean and TDCSG stay the same byte for byte.
 
 ## 12. Statements
 
-Every statement below is proved in `PILean/Scene/Proofs.lean` with the standard axioms; none has a
-hypothesis that no scene meets, and `PILeanTest/SceneChecks.lean` uses each on a scene.
+Every statement of `PILean/Scene/Proofs.lean` is proved with the standard axioms; none has a
+hypothesis that no scene meets.
 
 | Statement | Name |
 |---|---|
@@ -309,24 +374,38 @@ hypothesis that no scene meets, and `PILeanTest/SceneChecks.lean` uses each on a
 | At each knot, a rate of polynomial pieces has the knot's value | `Rate.eval_knot` |
 | Smoothstep and the linear rate as polynomials; smoothstep is monotone in `[0, 1]` | `Rate.smooth_eval`, `Rate.linear_eval`, `Rate.smooth_mono`, `Rate.smooth_mem` |
 | A cue not started changes nothing; an ended cue has its final effect | `Cue.applyTo_of_lt`, `Cue.applyTo_of_stop_le` |
+| The center of an object matters only to a turn or a scaling about it | `Cue.applyTo_center`, `foldl_applyTo_center` |
 | The pose while a clip runs is the clip's move after the final moves of the clips before | `Track.at_split`, `Scene.poseAt_split`, `Act.step_pose_turn`, `_slide`, `_scale`, `_apply` |
 | Where no clip runs, the picture does not change | `Scene.at_rest` |
 | Before the start the first picture, after the end the last | `Scene.at_of_le_zero`, `Scene.at_of_dur_le` |
 | Frames and the baker's pictures are `Scene.at` | `Scene.frame'_eq`, `Scene.atAll_eq` |
-| Free paths under exact moves have no floating part at any rational time | `Scene.at_inexact_nil` |
+| Free paths under exact moves have no floating part at a time at which the field holds every turn of every pose | `Scene.at_inexact_nil`, `Scene.turnsHeldAt_of_noTurn` |
 | While an illustration runs, the scene does not claim an exact picture | `Scene.standingAt_of_floating` |
 
-Statements about the samples (`PILeanTest/SceneChecks.lean`): `row_closes`,
-`spinningLine_closes`, `linkedDots_closes` (`decide +kernel`); `movingAround_pose` at one time and
-`movingAround_turn` at every rational time of its last clip; `exactClock_minute` and
-`exactClock_hour` at every rational time; `tangent_value`; `pythagoras_pauses`; `row_starts`;
-`row_segments_tile`; `tour_exact`; `groupToTarget_arrives`; `underHyperbola_area`;
-`minimumSeeker_arrives`, `minimumSeeker_rest`; `bounceOut_knots`;
-`squareToCircle_morph_not_exact`.
+Statements about the samples (`PILeanTest/SceneTheorems.lean`), by what they are about:
+
+* about every rational time of a clip, through the general statements: `movingAround_turn`,
+  `exactClock_minute`, `exactClock_hour`, `tour_exact`, `minimumSeeker_rest`;
+* about the resolved pictures at stated times (`decide +kernel`): `spinningLine_exact` and
+  `exactClock_minute_exact` (no floating part at the quarter times), `groupToTarget_arrives`,
+  `rectangleUnderHyperbola_area` (at each second, the corner dot is on `x y = 2` and the
+  rectangle is the rectangle from the origin to it), `minimumSeeker_on_graph` (at each half
+  second, the dot is the point of the drawn curve of the graph at its parameter);
+* about the scenes as values (`decide +kernel`): `row_not_closes`, `row_ends_undrawn`,
+  `spinningLine_closes`, `linkedDots_closes`, `movingAround_pose`, `tangent_value`,
+  `minimumSeeker_value`, `pythagoras_pauses`, `row_starts`, `row_segments_tile`,
+  `squareToCircle_morph_not_exact`, `bounceOut_knots`.
+
+The statements of `PILean/Scene/Proofs.lean` that no theorem about a sample uses are lemmas of
+the ones above. The checks of `PILeanTest/SceneChecks.lean` test the rules again on the scenes,
+without the proofs, and the table of changes in its docstring says which change each check and
+each theorem catches.
 
 `Scene.Closes` is `s.at s.dur = s.at 0`, decidable for every field with decidable equality. It
 is sufficient and not necessary: a figure that a turn maps onto itself closes for the eye and not
-for `Closes`; such a loop takes a crossfade. `Scene.closes_of_stateAt_eq` gives it from the states.
+for `Closes`, and so does a scene whose objects end turned but are not drawn at either end (the
+sample `row`); such a loop takes a crossfade. `Scene.closes_of_stateAt_eq` gives `Closes` from
+the states.
 
 ## 13. What a scene can claim
 
@@ -344,9 +423,10 @@ is pixels. Both are tested by the writers' packages and never proved.
 
 **The table of clips.** `Scene.table` has a row for each leaf clip: its times, its object, its
 kind, and the reasons that it is an illustration between its ends (`Why`): `spline`, `length`,
-`between`, `glyphs`, `follow`, `sampled`, `keyFrames`. `Scene.inexact` lists the rows with a
-reason. A clip is exact at its start and at its end (`Row.not_floatingAt_start`,
-`Row.not_floatingAt_stop`), and a key-frame motion at its key frames.
+`between`, `glyphs`, `follow`, `keyFrames`; and `seam` for a time in the seam of a crossfade.
+`Scene.inexact` lists the rows with a reason. A clip is exact at its start and at its end
+(`Row.not_floatingAt_start`, `Row.not_floatingAt_stop`), and a key-frame motion with reasons at
+its key frames.
 
 **The standing at a time.** `Scene.standingAt s t` has the floating parts that the picture core
 finds in `s.at t` (`Picture.inexact`; a turn that the field does not hold is one) and the clips
@@ -368,7 +448,7 @@ of them by its acts, at any time:
 5. a camera move (`pan`, `zoom`, `cameraTo`) can leave marks outside the view, and a zoom can
    make the picture small;
 6. a morph, a replacement and `become` change the shape that the marks describe;
-7. the dependent elements and a custom clip draw what their functions give.
+7. the dependent elements, a custom clip and a motion draw what their functions give.
 
 So "the pose of `n` at `t` is `m`" can be true while `n` is invisible at `t`. Nothing in the scene
 core refuses these routes. The trust package (A9) is to refuse them for a clip that is linked: in
@@ -380,16 +460,24 @@ picture at each boundary.
 ## 14. Cost
 
 `PILeanTest.SceneChecks.printCost` measures a scene of 300 squares and 1,500 cues (each square
-enters, slides, turns as it is painted, and exits, with lagged starts), on the machine of the
-author (Apple M2 Ultra):
+enters, slides, turns as it is painted, and exits, with lagged starts), on an Apple M2 Ultra. The
+same scene with 1,000 squares and 5,000 cues was measured by the program of the review.
 
-| Step | Time |
-|---|---|
-| `Scene.prepare` (sorting 1,500 cues, making 300 tracks) | about 27 ms |
-| `Scene.at` with the scene prepared once (`Scene.atAll`), each picture | about 2.3 ms |
-| `Scene.at` called alone (it prepares the scene each time), each picture | about 28 ms |
-| `Picture.plan` of one picture (for comparison) | about 45 ms |
-| `Picture.drawing` of one picture (for comparison) | about 22 ms |
+| Step | 300 objects | 1,000 objects |
+|---|---|---|
+| `Scene.prepare` (sorting the cues, making the tracks) | 26 ms | 270 ms |
+| `Scene.at` with the scene prepared once (`Scene.atAll`), each picture | 1.9 ms | 18 ms |
+| `Scene.at` called alone (it prepares the scene each time), each picture | 26 ms | 270 ms |
+| `Scene.boundaries` | 19 ms | 194 ms |
+| `Scene.problems` | 34 ms | 337 ms |
+| `Scene.standingAt`, one time | 38 ms | 314 ms |
+| For comparison: `Picture.plan` of one picture | 47 ms | |
+| For comparison: `Picture.drawing` of one picture | 23 ms | |
+
+`Scene.boundaries` and `Scene.standingAt` compute the duration of the scene once. When they
+computed it for each time that they handled, they took 1,326 ms and 689 ms at 300 objects, and
+14,692 ms and 7,635 ms at 1,000. The center of an object of the stage is computed once, when the
+scene is prepared; computed at each act, it doubled the time of `Scene.at` (4.6 ms at 300).
 
 A baker calls `Scene.atAll`, so the state of a scene costs a few percent of the drawing of its
 picture. Incremental evaluation can come later in three steps, each justified by a proved
@@ -408,24 +496,27 @@ scenes become much larger.
   when an element is put in an unnamed scope or its style changes.
 * Exact transformations: `Xform.Step` with rational turns; a pose is a list of steps of one scope.
 * `Xform.Step.origin (.along path t)` for the place of an object on a path, as the last step of
-  the object's own scope.
-* The style fields `opacity`, `trim`, `fillOpacity`, `textOpacity`, `layer`, and `Ink.mix` of two
-  roles; the scope's opacity for a group.
+  the object's own scope, after its pose.
+* `Path.lengths?` and `Path.pointAt?` for the lengths of outlines and places on paths.
+* The style fields `opacity`, `trim`, `fillOpacity`, `textOpacity`, `textInk`, `layer`, and
+  `Ink.mix` of two roles; the scope's opacity for a group; `Role` and `Role.highlight`.
 * `Picture.view` and `Picture.scaleLengths` for the camera.
 * `Picture.modifyPart` for the parts of a formula.
 * `Picture.inexact`, `Picture.problems` and the drawing's errors.
 
-Two defects of the picture core were found with the samples and fixed here, each with a check
-that compares the drawing over ℚ with the exact plan over ℚ(√2), where eighth turns are exact
-(`PILeanTest.PictureRender.exactPlanChecks`):
+Three rules of the picture core keep the plan and the drawing the same where a scene moves
+elements; checks compare the drawing over ℚ with the exact plan over ℚ(√2), where turns by eighths
+are exact (`PILeanTest.PictureRender.exactPlanChecks`):
 
-1. `Picture.rect` took its two other corners in the coordinates of the picture, so a rectangle
-   under a turn by an eighth became a line. With two points as corners, the corners are now in
-   the coordinates of the scope.
-2. A scope placed at a name (an `origin` step) inside a wrapper with steps was drawn at the
-   unmoved name, while the plan moves the name with the wrapper. Such a scope is now the problem
-   `misused`, and the scene core puts the place last in the object's own scope, where the plan
-   and the drawing agree.
+1. `Picture.rect` with two points as corners takes its other corners in the coordinates of its
+   scope, so it turns with the scope.
+2. A corner (`Coord.corner`, the corners of `Picture.rect` given by names) of a location given by
+   a name, under a map that neither keeps nor swaps the axes, or that the field does not hold, is
+   the problem `misused`: the corner in the coordinates of the picture is not the corner of the
+   transformed element, and a rectangle through it collapses.
+3. A scope placed at a name (an `origin` step) inside a wrapper with steps is the problem
+   `misused`: the renderer places it at the name as the name gives it. Every origin step of a
+   scope is checked, and its coordinate's problems are reported.
 
 ## 16. Manim concepts and their PILean forms
 
@@ -458,23 +549,18 @@ that compares the drawing over ℚ with the exact plan over ℚ(√2), where eig
 | `Homotopy`, `ApplyPointwiseFunction`, grid warps | not supported |
 | `ThreeDScene`, sound | not supported |
 
-## 17. Choices of the surface
+## 17. The surface
 
-The owner approved the form of a scene on 2026-12-11: a record with a stage list and a play list,
-with names as strings. These choices were then taken as the design recommended:
+A scene is a record with a stage list and a play list, with names as strings; the samples, the
+manual and the guides use the lists. These are the rules of the surface:
 
-* `++` (then) and the scoped `∥` (together) exist beside `seq` and `together`; the samples use
-  the lists.
-* The presence rule: an object is absent before its first entrance; there is no `hidden` list.
-* Both `turn n q` (about the object's own center, exact where its coordinates give the center,
-  else a problem) and `turnAbout n c q`.
-* Spline rates (`Rate.css`) are kept, as illustrations.
+* `++` (then) and the scoped `∥` (together) exist beside `seq` and `together`.
+* The presence rule (section 2); there is no `hidden` list.
+* Both `turn n q` (about the object's own center, section 5) and `turnAbout n c q`.
+* Spline rates (`Rate.css`) exist, as illustrations.
 * Default times: clips 1 second, fades 1/2, waits 1; no default lag ratio.
 * Slides are the pause points only.
-* Scenes over any field `K`; a `Scene Float` is an illustration throughout.
+* Scenes over any field `K`; a `Scene Float` has floating parts in every picture.
 * The field names `stage`, `play`, `trackers`, `derived`.
-
-Choices that the build made where the design left room are listed for the owner in the report of
-package A0: the camera of the sample `tangent` (a pan in place of `follow`), the parameters of the
-emphasis helpers, the rule for a scope placed at a name under a moving wrapper, and the rectangle
-that turns with its scope.
+* The camera parts that are not built (`follow`, insets) are problems until package A7b builds
+  them.

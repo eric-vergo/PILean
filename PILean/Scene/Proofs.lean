@@ -531,13 +531,19 @@ theorem Clip.reverse_dur [Scalar K] : ∀ c : Clip K, c.reverse.dur = c.dur
     simp only [Clip.reverse, Clip.dur, Clip.reverseSeq_sumDur cs [], Clip.sumDur]
     grind
   | .par cs => by
-    simp only [Clip.reverse, Clip.dur]
-    rw [Clip.reversePar_maxDur cs (Clip.maxDur cs) (Clip.le_maxDur cs) (Clip.maxDur_nonneg cs)]
-    cases cs <;> simp [Clip.maxDur]
+    simp only [Clip.reverse]
+    split
+    · rfl
+    · simp only [Clip.dur]
+      rw [Clip.reversePar_maxDur cs (Clip.maxDur cs) (Clip.le_maxDur cs) (Clip.maxDur_nonneg cs)]
+      cases cs <;> simp [Clip.maxDur]
   | .lag r cs => by
-    simp only [Clip.reverse, Clip.dur]
-    rw [Clip.reverseLag_maxDur (max r 0) (by grind) cs _ 0 (by grind)]
-    cases cs <;> simp [Clip.lagDur] <;> grind
+    simp only [Clip.reverse]
+    split
+    · rfl
+    · simp only [Clip.dur]
+      rw [Clip.reverseLag_maxDur (max r 0) (by grind) cs _ 0 (by grind)]
+      cases cs <;> simp [Clip.lagDur] <;> grind
   | .times n c => by simp only [Clip.reverse, Clip.dur, Clip.reverse_dur c]
 
 /-- The reverses of the clips of a sequence, one after the other, last as long as the

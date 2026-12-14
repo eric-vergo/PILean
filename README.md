@@ -224,10 +224,10 @@ continues with a PNG and a whole program, and its guide has a chapter for each k
   theme, with arrow tips, decorations, patterns and Boolean operations on paths; the drawing
   starts from the resolved positions, and a picture with a problem gives an error and no file ([`docs/design/picture-core.md`](docs/design/picture-core.md)).
 - **Scenes.** `Scene K`, an animation as a value: a stage of named elements of a picture and a
-  play of clips with exact rational times and exact polynomial rates. `Scene.at` gives the
-  picture at each rational time, so a theorem can state a pose at a time and the kernel checks
-  it; the table of clips says which clips are exact and which are illustrations
-  ([`docs/design/scenes.md`](docs/design/scenes.md)).
+  play of clips with exact rational times; rates by polynomials are exact, and rates by CSS
+  curves are illustrations. `Scene.at` gives the picture at each rational time, so a theorem can
+  state a pose at a time and the kernel checks it; the table of clips says which clips are exact
+  and which are illustrations ([`docs/design/scenes.md`](docs/design/scenes.md)).
 - **Traceability.** `@[figure]` collects a project's figures; `PILean.Trust.build` and
   `lake exe pilean-build` render them with a manifest of fingerprints, and `lake exe pilean-verify`
   and `lake exe pilean-info` check and read them. Each file that a build writes records its Lean

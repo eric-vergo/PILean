@@ -73,11 +73,14 @@ an element in a named scope, use the full id, for example `"group.d2"`.
 
 These rules apply to objects:
 
-* If the first clip of an object is an entrance (`create`, `fadeIn`, `appear`, `write`), the
-  object is not on the stage before that clip starts.
+* If the first act on an object is an entrance (`create`, `fadeIn`, `appear`, `write`), the
+  object is not on the stage before that act starts.
+* The object that a replacement brings in, and the object of a key-frame motion or of a custom
+  clip, are not on the stage before their clip starts.
 * All other objects are on the stage from the start.
-* An object that is not on the stage stays in the picture at opacity 0. Thus its name stays, and
-  an element that refers to it still has a place.
+* An object that is not drawn stays in the picture at opacity 0, with its shape, its pose and its
+  place. Thus its name stays where the object is, and an element that refers to it does not move
+  when the object exits.
 * An element that refers to an object by its name follows the object. For example, a segment
   between two named dots follows the dots.
 
@@ -101,10 +104,13 @@ takes half a second. `appear`, `vanish`, `become` and `toLayer` take no time.
 A modifier follows a clip:
 
 * `c.during d`: the clip takes `d` seconds. A group of clips is stretched to `d` seconds.
-* `c.rate r`: each act of the clip takes the rate `r`.
+* `c.rate r`: each act, each tracked value and each camera move of the clip takes the rate `r`.
 * `c.speed k`: each duration is divided by `k`.
 * `c.repeated n`: the clip `n` times.
-* `c.reverse`: the clip backward in time.
+* `c.reverse`: the clip backward in time. A move has a reverse under each rate. A move along a
+  path, an entrance and an exit have a reverse only when the rate ends at 1. A clip that goes to
+  a value from the present value, for example a fade to an opacity, has no reverse. Clips
+  together that move one object have no reverse.
 
 A paint goes to a role of the theme (for example `.accent 1`), never to a fixed color. Thus one
 scene draws in the light theme and in the dark theme.
@@ -114,7 +120,7 @@ def row : Scene Rat where
   stage := ["a", "b", "c"].zipIdx.map fun (n, i) => dot (.pt ((i : Rat) - 1, 0)) |>.named n
   play :=
     [ lagged (1 / 2) (["a", "b", "c"].map fadeIn),
-      together (["a", "b", "c"].map (turnAbout · (0, 0) (1 / 2))),
+      together (["a", "b", "c"].map (turnAbout · (0, 0) 1)),
       lagged (1 / 2) (["a", "b", "c"].map fadeOut) ]
   loop := some .cut
 
@@ -127,7 +133,10 @@ def row : Scene Rat where
 ```
 
 In a lagged group, each clip starts when the clip before it has run for the given fraction of its
-duration. A scene that loops with a cut must end as it starts ({name}`PILean.Scene.Closes`).
+duration. A scene that loops with a cut must end as it starts ({name}`PILean.Scene.Closes`). Here
+the dots turn by a full turn, so they end where they start. An object that is not drawn keeps its
+pose: if the dots turned by half a turn, the scene would not close, though no dot is drawn at the
+end. Such a scene loops with a crossfade.
 
 # Rates
 %%%
@@ -185,8 +194,9 @@ The camera is a frame: a center, a height and a ratio of width to height. The de
 eight units high, about the origin, with the ratio 16 to 9. The clips `pan`, `zoom` and `cameraTo`
 move the frame exactly. Lines scale with the zoom of the camera.
 
-The clip `follow` is a declared clip. The scene core does not move the frame for it, and the
-table of clips shows it as an illustration.
+The scene core does not draw the clip `follow` or an inset yet. A scene that has one of them has
+a problem, and the scene is not written. The height, the zoom and the ratio of a frame must be
+more than 0.
 
 # Problems
 %%%
@@ -198,11 +208,14 @@ problem. These are problems:
 
 * a clip that names an object or a tracked value that the scene does not have
 * a negative duration, or a rate whose knots are not in order
-* two clips that change one property of one object at the same time (two moves are permitted)
+* two clips that change one property of one object at the same time (two moves are permitted;
+  two clips that only touch are permitted)
 * two pause points with the same name
-* the reverse of a clip that goes to a value from the present value, for example a fade to an
-  opacity
-* a turn or a scaling about the center of an object whose center is not exact.
+* the reverse of a clip that has no reverse
+* a turn or a scaling about the center of an object whose center is not exact: a node placed by
+  an anchor that is not its center, or an object that another turn turns at the same time
+* a value out of its range, for example an opacity more than 1 or a frame height of 0
+* a camera that follows an object, or an inset: the scene core does not draw them yet.
 
 ```lean (name := scenesProblems)
 #eval ({ stage := [box (-1, -1) (1, 1) |>.named "sq"],
@@ -228,8 +241,11 @@ example : movingAround.poseAt "square" (7 / 2) =
   decide +kernel
 ```
 
-Some clips are illustrations between their ends: a clip under a CSS rate, a move along a curve, a
-morph, writing, a camera that follows, a custom clip and a key-frame motion.
+Some clips are illustrations between their ends: a clip under a CSS rate, a morph, writing, and
+a part of an outline or a move along a path when the field does not hold the lengths (for
+example on a circle). A custom clip, a dependent element and a key-frame motion are functions of
+time: the picture at a time is the value of the function, and it is exact. A key-frame motion
+that gives a reason for its pictures between its key frames is exact at its key frames only.
 {name}`PILean.Scene.table` lists each clip with its times and its reasons.
 {name}`PILean.Scene.standingAt` tells if the picture at a time is exact. The scene does not claim
 an exact picture while an illustration runs.

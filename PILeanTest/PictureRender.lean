@@ -1347,14 +1347,14 @@ def exactPlanChecks : Array (String × Bool) :=
             scope [dot at(0, 0)] |>.xform ⟨[.origin (.anchor "nowhere"), .origin (.anchor "n")]⟩
               |>.named "s"] }
       pic.problems == [.unknownName "s" "nowhere"]),
-    ("corner: a rectangle with a named corner under a map that does not keep the axes is misused; \
-        under a translation or a scaling along the axes it is drawn",
+    ("corner: a rectangle with a named corner under a map that does not keep the axes or swap them \
+        is misused; under a translation, a scaling along the axes or a quarter turn it is drawn",
       let named (f : Elem Rat → Elem Rat) : Picture Rat :=
         { elems := [coord "a" at(0, 0), coord "b" at(2, 1), f (rect "a" "b" |>.named "r")] }
       (named (·.matrix 1 0 1 1)).problems == [.misused "r" slantedCorner] &&
-        (named (·.rotate (1 / 4))).problems == [.misused "r" slantedCorner] &&
+        (named (·.rotate (1 / 8))).problems.contains (.misused "r" slantedCorner) &&
         (named id).problems.isEmpty && (named (·.shift (1, 1))).problems.isEmpty &&
-        (named (·.scaleXY 2 3)).problems.isEmpty) ]
+        (named (·.scaleXY 2 3)).problems.isEmpty && (named (·.rotate (1 / 4))).problems.isEmpty) ]
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=

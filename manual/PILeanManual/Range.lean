@@ -4363,7 +4363,9 @@ tag := "range-table-6-6-2-animation-classes"
   * absent
   * A0, A2 (stroke trim; `stroke-dashoffset` on the web)
   * R-06 DotOnShapes; built (A0): `squareToCircle` (`create`); `uncreate` as the reverse of `create`
-    (check "the reverse of a group runs its clips backward")
+    (check "the reverse of a group runs its clips backward"); the drawn part is exact on outlines of
+    straight segments whose lengths the field holds, else the clip has the reason `length` (check "a
+    part of an outline or a place on a path is by length")
   * exact: the drawn fraction at rational times; its end point on a curve: illustration
 *
   * Write and Unwrite: text or a formula is written stroke by stroke
@@ -4408,8 +4410,9 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A0 (stroke trim between two fractions)
-  * R-13 DotWithTrail; built (A0): `trim n lo hi` (check "an object is not drawn before its
-    entrance, and is drawn in part during it")
+  * R-13 DotWithTrail; built (A0): `trim n lo hi` (check "a trim goes from the drawn part to the
+    part between two fractions"); exact on outlines of straight segments whose lengths the field
+    holds, else the reason `length`
   * exact: the two fractions
 *
   * FadeIn and FadeOut, with shift and scale
@@ -4459,8 +4462,9 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform`
   * absent
   * A0, A5 (an act to a computed target, or a morph)
-  * R-07 SquareTour (variant); built (A0): `become` and `morph` (`squareToCircle`); not built in A0:
-    the shapes between the ends (A5)
+  * R-07 SquareTour (variant); built (A0): `become` (check "a turn about the center of an object
+    uses the shape as it is drawn") and `morph` (`squareToCircle`); not built in A0: the shapes
+    between the ends (A5)
   * exact: the two ends; the shapes between them: illustration
 *
   * ApplyPointwiseFunctionToCenter: the object moves as its center is mapped
@@ -4534,7 +4538,10 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.movement`
   * absent
   * A0 (with the path length of C1)
-  * R-06 DotOnShapes; built (A0): `along` in `dotOnShapes` (check "an object on a path")
+  * R-06 DotOnShapes; built (A0): `along` in `dotOnShapes` (check "an object on a path"), exact on
+    straight paths whose lengths the field holds (check "a part of an outline or a place on a path
+    is by length"); not built in A0: a place on a circle is exact only at the fractions where the
+    field holds the turn, so on a circle the clip has the reason `length`
   * exact on line segments and on circles by exact turns; by the length of a curve: floating
 *
   * Homotopy, ComplexHomotopy, SmoothedVectorizedHomotopy, PhaseFlow: an object is deformed point by
@@ -4550,8 +4557,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.rotation`
   * present: turns by exact fractions about a center (`Plane.Motion`)
   * A0, A1
-  * P-01 ExactClock; built (A0): `exactClock`, `exactClock_minute`, `exactClock_hour`; not built in
-    A0: motions as clips (A1)
+  * P-01 ExactClock; built (A0): `exactClock`, `exactClock_minute`, `exactClock_hour`,
+    `exactClock_minute_exact`, `spinningLine_exact`; not built in A0: motions as clips (A1)
   * exact: the turn at every rational time, as a fraction of a full turn
 *
   * Indicate, Flash, FocusOn, Circumscribe, ShowPassingFlash, ApplyWave, Wiggle, Blink
@@ -4638,7 +4645,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.animation`
   * present: rests of a `Timeline` (`Pacing.hold`)
   * A0
-  * every scene; built (A0): `wait` and `appear` in `minimumSeeker`; `minimumSeeker_rest`
+  * every scene; built (A0): `wait` in `minimumSeeker`, `minimumSeeker_rest`; `appear` and `vanish`
+    (checks "an object that appears is absent before", "an object that vanishes is not drawn after")
   * exact: the times
 *
   * ChangeSpeed

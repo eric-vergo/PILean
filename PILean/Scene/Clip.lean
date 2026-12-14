@@ -257,13 +257,31 @@ def CameraAct.inverse? (fin : Rat) : CameraAct → Option CameraAct
 /-- The reason of an invalid clip that `Clip.reverse` makes. -/
 def notReversible : String := "the reverse of a clip that goes to a value from the present one"
 
+/-- The reason of an invalid clip that `Clip.reverse` makes of clips that move one object at one
+time: the moves of a pose compose in the order of their starts, so the inverse moves, which start
+in the opposite order of the ends, would not undo them. -/
+def notReversibleTogether : String := "the reverse of clips that move one object at one time"
+
+/-- The objects whose pose or place the clip changes. -/
+def Clip.movedObjects (c : Clip K) : List String :=
+  (c.cues 0).filterMap fun q =>
+    match q.clip with
+    | .act n a _ _ => if a.channel == .pose || a.channel == .place then some n else none
+    | _ => none
+
+/-- True if two of the clips move one object. -/
+def Clip.shareMoves (cs : List (Clip K)) : Bool :=
+  cs.zipIdx.any fun (c, i) =>
+    (cs.drop (i + 1)).any fun c' => c.movedObjects.any (c'.movedObjects.contains ·)
+
 mutual
 
 /-- The clip backward: its clips in the opposite order of time, each act undone under the
 reversed rate. After a clip, its reverse returns every object that the clip moved to its place,
 and every object that entered leaves. A clip that goes to a value from the present one (a fade to
-an opacity, a paint, a morph, a tracked value, a camera move to a frame) has no reverse: the
-result is an invalid clip, a problem of the scene. -/
+an opacity, a paint, a morph, a tracked value, a camera move to a frame) has no reverse, and
+neither have clips together, or with lagged starts that overlap, of which two move one object:
+the result is an invalid clip, a problem of the scene. -/
 def Clip.reverse [Scalar K] : Clip K → Clip K
   | .act n a d r =>
     match a.inverse? r.final with
@@ -280,8 +298,12 @@ def Clip.reverse [Scalar K] : Clip K → Clip K
   | .wait d => .wait d
   | .pause n c => .pause n c
   | .seq cs => .seq (Clip.reverseSeq cs [])
-  | .par cs => .par (Clip.reversePar (Clip.maxDur cs) cs)
-  | .lag r cs => .par (Clip.reverseLag (max r 0) (Clip.lagDur (max r 0) cs) 0 cs)
+  | .par cs =>
+    if Clip.shareMoves cs then .invalid notReversibleTogether (.par cs)
+    else .par (Clip.reversePar (Clip.maxDur cs) cs)
+  | .lag r cs =>
+    if max r 0 < 1 && Clip.shareMoves cs then .invalid notReversibleTogether (.lag r cs)
+    else .par (Clip.reverseLag (max r 0) (Clip.lagDur (max r 0) cs) 0 cs)
   | .times n c => .times n c.reverse
   | .motion n m =>
     .motion n { dur := m.dur, keys := (m.keys.map (max m.dur 0 - ·)).reverse,

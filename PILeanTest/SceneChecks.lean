@@ -610,6 +610,21 @@ def checks : Array (String × Bool) :=
     ("review 10: a paint of a formula paints its text, which has the ink of the theme before",
       (styleAt pythagoras (1 / 2) "eq").bind (·.textInk) == none &&
         (styleAt pythagoras 3 "eq").bind (·.textInk) == some (.role .highlight)),
+    ("table: a rate with two knots at one time is not well formed and is reported",
+      problemsOf [sq] [slide "sq" (1, 0) |>.rate ⟨[{ time := 1 / 2, value := 1 },
+        { time := 1 / 2, value := 1 / 2 }, { time := 1, value := 1 }]⟩] == [.badRate 0]),
+    ("table: the reverse of clips together that move other objects ends them together, seen \
+        backward; clips together that move one object have no reverse",
+      let c : Clip Rat := together [slide "sq" (2, 0) |>.during 2, scaleAbout "b" (0, 0) 2]
+      let s : Scene Rat := { stage := [sq, box (2, 2) (3, 3) |>.named "b"], play := [c, c.reverse] }
+      let d : Clip Rat := together [slide "sq" (2, 0) |>.during 2, scaleAbout "sq" (0, 0) 2]
+      s.check.isEmpty &&
+        ((List.range 17).all fun (i : Nat) =>
+          decide (s.poseAt "sq" (2 + (i : Rat) / 8) = s.poseAt "sq" (2 - (i : Rat) / 8)) &&
+          decide (s.poseAt "b" (2 + (i : Rat) / 8) = s.poseAt "b" (2 - (i : Rat) / 8))) &&
+        (onSquare [d, d.reverse]).problems == [.invalid 2 notReversibleTogether] &&
+        (onSquare [lagged 1 [slide "sq" (1, 0), turn "sq" (1 / 4)],
+          (lagged 1 [slide "sq" (1, 0), turn "sq" (1 / 4)]).reverse]).problems.isEmpty),
     ("review N18: a scaling that names no center, of an object whose coordinates give none, is \
         reported",
       problemsOf [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arc"]
