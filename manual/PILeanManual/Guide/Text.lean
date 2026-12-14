@@ -87,14 +87,20 @@ LeAnTeX can refuse a text. Some examples:
 * `_` or `^` outside a formula: write `$x_1$`, not `x_1`
 * typewriter text with the default engine.
 
-A text that LeAnTeX refuses is an error. The figure is not written: {name}`PILean.Picture.toSvg`
-gives the error, and `pilean-build` reports it. The text is never left out without an error.
+A text that LeAnTeX refuses is an error, wherever it is: a node, a label, a text along a path,
+a marking, a title, a legend, a key of a motion. The figure is not written:
+{name}`PILean.Picture.toSvg` gives the error, and `pilean-build` reports it. A text with a width
+of lines that is not positive is an error of a picture too. Commands that link, load or style
+something outside the text (`\href`, `\url`, `\includegraphics`, `\htmlClass`, `\htmlStyle`)
+are errors.
 
 A character that no font has is also an error: PILean does not draw a box in its place.
 
 LeAnTeX also gives warnings: a line that is too wide, and a `%`
 without a backslash (TeX starts a comment there, so the rest of the line is not set). Write `\%`
-for a percent sign. A build reports the warnings.
+for a percent sign. A build reports the warnings of plots, plane figures, diagrams, graphs,
+explorers, animations and motions. A picture has its warnings in its drawing
+({name}`PILean.Picture.Drawing.warnings`).
 
 ## What a Theorem Can State
 %%%
@@ -104,16 +110,19 @@ tag := "text-theorems"
 The kernel of Lean cannot calculate a box of LeAnTeX: the measure of LeAnTeX is opaque. A theorem
 about a figure is true for each measure. Thus a theorem can state the text of a node and the
 positions that do not depend on a box. A theorem cannot state the size of a box, the glyphs, the
-fonts or the pixels. The build checks that no theorem depends on the code of LeAnTeX
-(`#assert_typesetter_opaque`).
+fonts or the pixels. The build of PILean checks that none of its theorems depends on the code
+of LeAnTeX (`#assert_typesetter_opaque`). A package that uses PILean runs the same command on its
+own modules to check its theorems.
 
 ## The Fonts
 %%%
 tag := "text-fonts"
 %%%
 
-Each program built with PILean contains font files of New Computer Modern. The fonts are
-distributed under the GUST Font License, which is the LaTeX Project Public License. Run
+Each program built with PILean contains 15 font files of New Computer Modern, and 4 more when it
+imports `PILean.Text.TeXFull`. The fonts are distributed under the GUST Font License, which is
+the LaTeX Project Public License. If you give such a program to other people, give them the
+notice too ({name}`PILean.Text.TeX.fontNotice`, {name}`PILean.Text.TeX.writeFonts`). Run
 `lake exe pilean-info --fonts` to show the notice and the license texts. Run
 `lake exe pilean-info --fonts DIR` to also write the font files into the folder `DIR`.
 
@@ -126,8 +135,9 @@ tag := "text-lettering"
 characters: ASCII, Latin-1, Greek, scripts, mathematical signs, arrows and typographic
 punctuation. Its digits are tabular. Its stroke is 78/1000 of the size, and never thinner than a
 pixel. It uses no font file. To select it, put `text := .lettering` in a style, or
-`engine := .lettering` in the options of a picture. The lettering reads simple LaTeX as plain
-text.
+`engine := .lettering` in the options of a picture. In a picture, the lettering reads simple
+LaTeX as plain text. In the other kinds of figures, it draws each text as it is written, so a
+label `$k$` shows its dollar signs.
 
 ```lean (name := letteringEx)
 #eval TextEngine.lettering.measure "Lean 4" 12

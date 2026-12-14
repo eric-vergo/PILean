@@ -1236,7 +1236,8 @@ independently of the project, and one command.
      when the run is a self-check (it then establishes nothing), `lean:` with the Lean that it runs,
      and `pilean:` with the folder of its PILean;
    * `not used:` for a build folder of the project that holds modules of PILean's library and no
-     other (the project's copy of PILean, which the audit replaces with its own), and `reads:` for
+     other, or modules of LeAnTeX and no other (the project's copy of PILean or of LeAnTeX, which
+     the audit replaces with its own), and `reads:` for
      each folder and file that the confined process may read, printed by the process that you
      started before the confined one starts. A file of a folder that the audit cannot read, an
      entry that is not a regular file or a folder, a file with more than one name, and a folder
@@ -1382,10 +1383,11 @@ file, with PILean's bounded reader (`Manifest.parse`), to find the files that it
   code can give one of your private files a second name inside a build folder on the same volume;
   the sandbox grants a folder with everything in it, so the first process refuses such a file
   before it grants the folder;
-* a build folder of a project that holds modules of PILean's library and no other is the project's
-  copy of PILean: it is left out (`not used:`); a folder that holds modules of PILean's library and
-  of another library is refused, and so is a folder of `--lib` with a module of PILean's library,
-  unless it is the audit's own PILean folder;
+* a build folder of a project that holds modules of PILean's library and no other, or modules of
+  LeAnTeX and no other, is the project's copy of PILean or of LeAnTeX: it is left out
+  (`not used:`); a folder that holds such modules and modules of another library is refused, and so
+  is a folder of `--lib` with a module of PILean's library or of LeAnTeX, unless it is the audit's
+  own PILean or LeAnTeX folder;
 * the manifest must be a regular file with one name, not a symbolic link, and the files that it
   lists must be regular files with one name inside its folder, reached without a symbolic link
   (`listedFile`); a listed path that is a symbolic link, a FIFO, a socket, a device or a file with
@@ -1554,10 +1556,11 @@ of the first, a refusal of an error of the system among them. A terminal wraps a
 part after the wrap is not a line: read the output with wrapping off (`less -S`), or let a script
 read it by the grammar, and compare the counts of the summary.
 
-**Where each module comes from.** The program holds two folders, fixed when it was compiled
-(`buildToolchainDir`, `buildPileanDir` in `PILean/Trust/AuditSources.lean`): the library folder of
-the Lean that compiled it, and the folder of the `.olean` files of PILean's library that it was
-compiled with. Before it reads anything, it checks that the toolchain folder's `Init.olean` names
+**Where each module comes from.** The program holds three folders, fixed when it was compiled
+(`buildToolchainDir`, `buildPileanDir`, `buildLeantexDir` in `PILean/Trust/AuditSources.lean`):
+the library folder of the Lean that compiled it, the folder of the `.olean` files of PILean's
+library that it was compiled with, and the folder of the `.olean` files of LeAnTeX, which PILean's
+library imports. Before it reads anything, it checks that the toolchain folder's `Init.olean` names
 the commit of the Lean that the program runs (`oleanHeaderProblem?`), and that the `.olean` file of
 `PILean.Trust.AuditSources` in its PILean folder holds the sources of its own identity
 (`pileanFilesIdentity`). Then it maps every module to one file (`auditModuleFiles`):
@@ -1565,8 +1568,13 @@ the commit of the Lean that the program runs (`oleanHeaderProblem?`), and that t
 * a module whose root is the name of a file or folder of the toolchain's library folder (`Init`,
   `Std`, `Lean`, `Lake` and the others of that Lean) comes from that folder only;
 * a module of the root `PILean` comes from the program's PILean folder only;
+* a module of the roots `LeAnTeX` and `LeAnTeXFonts` comes from the program's LeAnTeX folder only.
+  The audit does not check the identity of these files (as it checks PILean's); that is open;
 * every other module comes from one of the folders that `--project` and `--lib` give. A folder that
-  holds a module with a toolchain root or the root `PILean` is refused. A module that two of the
+  holds a module with a toolchain root, the root `PILean` or a root of LeAnTeX is refused, with
+  one exception: a build folder of a project that holds only modules of PILean's library, or only
+  modules of LeAnTeX, is the project's copy of that library, and is left out with the line
+  `not used:` (`folderUse`). A module that two of the
   folders hold is refused when the run imports it: when it is one of the modules to import (those
   of `--module`, or every module of the folders without that flag), and when the import loaded it
   for another module (`twiceImported?`). A run that does not import it goes on; its line
@@ -1600,10 +1608,10 @@ what follows from it:
   such a manifest the folder is not found: give it with `--lib`.
 * A package that the project names by a path outside its folder: not found by `--project`. Give
   its `.olean` folder with `--lib`, or the modules that need it cannot be imported (a refusal).
-* A build folder of a project that holds modules of PILean's library and no other: the project's
-  copy of PILean, left out by design and named on a line `not used:`; the audit reads PILean's
-  library from its own build. A folder with modules of PILean's library and of another library: a
-  refusal (exit code 2).
+* A build folder of a project that holds modules of PILean's library and no other, or modules of
+  LeAnTeX and no other: the project's copy of PILean or of LeAnTeX, left out by design and named on
+  a line `not used:`; the audit reads PILean's library and LeAnTeX from its own build. A folder
+  with such modules and modules of another library: a refusal (exit code 2).
 * The audit's own PILean folder (`--lib` of PILean's own build, a self-check): read, but its
   modules of PILean's library come from the audit's build, which is the same folder. The run says
   `self-check:`, and without `--self-check` it is refused.
@@ -1827,8 +1835,22 @@ An output drawn with a text engine other than the built-in lettering records tha
 identity (`Output.textEngine`, from `TextEngine.id`), and its renderer field is
 `rendererWith id`: the SHA-256 of `rendererId`, a line feed and the identity (for the lettering,
 whose code `rendererId` already covers, it is `rendererId` itself). The LeAnTeX engine's identity
-(`TextEngine.tex`, the default) names the LeAnTeX commit and the SHA-256 of every font file in
-the program (`PILean.Text.TeX`), so the fingerprint changes with either.
+(`TextEngine.tex`, the default) names two things (`PILean.Text.TeX`):
+
+* the LeAnTeX revision that PILean requires (`leantexRevision`, a constant of PILean's source that
+  the tests compare with PILean's own `lakefile.lean` and `lake-manifest.json`). It is not read
+  from the LeAnTeX that the program was built with: a project's workspace can resolve LeAnTeX at
+  another revision (Verso Blueprint, for one, requires another), and the identity still names
+  PILean's;
+* the name and SHA-256 of each font file, as the built LeAnTeX's embedded files give them
+  (`LeAnTeX.Fonts.Embedded.sha256`). The engine's fonts are made from those files
+  (`Text.TeX.fontsOf`), and their bytes are checked against those hashes before a text is set.
+
+A value of `TextEngine` can be written by hand with any identity; the identity is a claim of the
+engine, as the rest of a figure's value is the author's. Open, for the trust clause of LeAnTeX:
+the audit does not check the identity of LeAnTeX's `.olean` files (as it checks PILean's), and
+LeAnTeX's sources and the font bytes are not among `rendererSources` and `auditSources`, so the
+renderer's identity and the audit's do not change with them.
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
 text, the position, the library version or the renderer changes it. The repository and the commit

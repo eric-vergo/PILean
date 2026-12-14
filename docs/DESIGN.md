@@ -1001,13 +1001,18 @@ text. `docs/design/text.md` is the design note.
 tick label, legend entry, node label and text of a picture as LaTeX with
 [LeAnTeX](https://github.com/eric-vergo/LeAnTeX) (`typesetLabel`, at the revision that
 `lakefile.lean` requires), and draws the glyph outlines of New Computer Modern. The fonts are
-part of the program (`LeAnTeX.Fonts.builtinFigure`, checked against LeAnTeX's manifest when
+part of the program (`LeAnTeX.Fonts.figureFiles`, checked against LeAnTeX's manifest when
 first read), so no font file is read at run time and none is needed by the outputs. Its boxes
-are exact (LeAnTeX's scaled points divided by 65536). A text that LeAnTeX refuses is an error of
+are exact (LeAnTeX's scaled points divided by 65536): in a picture, the width, the height and the
+depth; in the other kinds (plots, plane figures, graphs, motions), the width, while their layouts
+take the height and the depth as fractions of the size (`TextEngine.ascent`, `descent`), so a
+tall formula can reach outside the room that they give it. A text that LeAnTeX refuses is an error of
 the drawing and of every output (`Trust.textChecked`), never a missing text; LeAnTeX's warnings
 reach the build. Such an engine is not `native`, so SVG writes its text as paths (no font needed,
-and the document stays inert). The engine's identity names the LeAnTeX commit and the SHA-256 of
-every font file; the fingerprint of a figure covers it (`Trust.rendererWith`). The measure is
+and the document stays inert). The engine's identity names the LeAnTeX revision that PILean requires
+and the SHA-256 of every font file of its fonts; the fingerprint of a figure covers it
+(`Trust.rendererWith`). The revision is PILean's constant, not read from the LeAnTeX that was
+built (`docs/TRUST.md`, "The fingerprint"). The measure is
 opaque to the kernel (`Text.TeX.set`), so no theorem depends on how a text is set
 (`#assert_typesetter_opaque`). The fonts cost about a quarter to a half of a second once per
 process, and about 15 MB in each program built with PILean; `THIRD-PARTY.md` has their notice

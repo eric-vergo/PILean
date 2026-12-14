@@ -42,7 +42,8 @@ Computer Modern, version 8.1.1, by Antonis Tsolomitis, as values of the program
 `NewCMSans08-Book`, `NewCMSans08-BookOblique`, `NewCMSans10-Book`, `NewCMSans10-BookOblique`,
 `NewCMSans10-Bold`, `NewCMSans10-BoldOblique` and `NewCMSansMath-Regular` (`.otf`). A program
 that imports `PILean.Text.TeXFull` also holds the four typewriter files of
-`LeAnTeX.Fonts.monoFiles`. Each file is the file of the package, unmodified and under its own
+`LeAnTeX.Fonts.monoFiles`, nineteen files in all; PILean's own `pilean-audit` and `pilean-test`,
+and the manual's program, are such programs. Each file is the file of the package, unmodified and under its own
 name; the bytes are checked against the SHA-256 of LeAnTeX's `fonts/MANIFEST.tsv` before they are
 used.
 
@@ -52,10 +53,16 @@ renamed; none is modified. A program with the fonts in it distributes a selectio
 the package, which the LaTeX Project Public License counts as a modified version (its clause 2),
 so its clause 6 applies to such a program: it must carry a notice that says what the files are,
 that the selection is the only change, and where the complete package is, and the authors of the
-fonts give no support for it. That notice is `LeAnTeX.Fonts.noticeFor` of the files, and the two
-license texts are `LeAnTeX.Fonts.licenseTexts`; every program built with PILean has both.
-`pilean-info --fonts` prints them, and `pilean-info --fonts DIR` also writes the font files and
-the license texts into the folder `DIR`. The notice:
+fonts give no support for it. That notice is `LeAnTeX.Fonts.noticeFor` of the files it holds
+(`PILean.Text.TeX.fontNotice` for the fifteen files, `fullFontNotice` for the nineteen), and the
+two license texts are `LeAnTeX.Fonts.licenseTexts`; every program built with PILean can show
+them, and a program that is given to other people must. `PILean.Text.TeX.writeFonts` writes the
+font files, the license texts and a `README.txt` with the notice and the package's statement of
+its licenses into a folder. `pilean-info --fonts [DIR]` does it for the fifteen files and
+`pilean-info --fonts-full [DIR]` for the nineteen. PILean's other programs (`pilean-audit`,
+`pilean-test`, the manual's program) are tools that are built from the repository, not
+distributed as programs, so they do not print the notice themselves: `pilean-audit` may write
+only its own lines (`docs/TRUST.md`, "The audit"). The notice:
 
 > This program contains font files of New Computer Modern, version 8.1.1, by Antonis Tsolomitis.
 > The files are a selection of the files of the package. Each file is unmodified and has its own
@@ -70,7 +77,8 @@ the license texts into the folder `DIR`. The notice:
 
 The license texts are in LeAnTeX's repository (`fonts/GUST-FONT-LICENSE.txt`,
 `fonts/LPPL-1.3c.txt`, with the package's `License.txt` and `README`), and in every program built
-with PILean. The reading of the license that this follows, and what is not certain in it, is in
+with PILean (the two license texts only: the package's `License.txt` and `README` are not in the
+program; `README.txt` quotes `License.txt`'s statement of which fonts are under which license). The reading of the license that this follows, and what is not certain in it, is in
 LeAnTeX's `docs/font-licence-summary.md`.
 
 The images of `examples/` and of the manual hold the outlines of the glyphs that they show, drawn
