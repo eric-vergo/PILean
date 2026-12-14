@@ -1995,10 +1995,14 @@ LeAnTeX's libraries are built and before PILean's library is compiled. It writes
 `.git/HEAD`, else the `rev` of the workspace's manifest; it fails when both are there and differ,
 or when neither is), and one line for each source file of LeAnTeX's libraries, each font file of
 `fonts/newcomputermodern/` and each `.olean` file of LeAnTeX's libraries, with its SHA-256 computed
-from the bytes. Lake runs it again when one of those files changes. `PILean.Trust.LeantexBuild`
-holds the text (`include_str`); the engine's identity, `rendererId` and the audit's identity cover
-it, and the audit reads LeAnTeX's `.olean` files only when they are the recorded ones
-(`leantexFilesProblem?`).
+from the bytes. Lake runs it again when one of those files, the workspace's manifest or the commit
+of LeAnTeX's folder changes (a new pin is a new revision even when no file of LeAnTeX's libraries
+changed). `PILean.Trust.LeantexBuild`
+holds the text (`include_str`); it is the library `PILeanLeantexBuild` of its own, with the record
+as an input, and imports no module of PILean, so that PILean's shared library and its own do not
+need each other (a package that precompiles its modules, such as Verso Blueprint, loads both). The
+engine's identity, `rendererId` and the audit's identity cover the record, and the audit reads
+LeAnTeX's `.olean` files only when they are the recorded ones (`leantexFilesProblem?`).
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
 text, the position, the library version or the renderer changes it. The repository and the commit

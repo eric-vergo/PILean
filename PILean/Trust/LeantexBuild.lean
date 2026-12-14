@@ -2,8 +2,6 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Trust.Sha256
-
 /-!
 # The LeAnTeX that the build uses
 
@@ -14,7 +12,9 @@ record of it that the build wrote (`.lake/build/leantex/BUILD`, the Lake target 
 LeAnTeX's revision, from the commit of its folder or from the workspace's manifest, and the SHA-256
 of each of its source files, font files and `.olean` files, each computed from the bytes. Lake
 runs the target again when LeAnTeX's sources, fonts or `.olean` files change, and compiles this
-module again when the record changes.
+module again when the record changes. The module is the library `PILeanLeantexBuild` of its own
+and imports no module of PILean (the lakefile says why); the identity of the record,
+`PILean.Trust.leantexIdentity`, is in `PILean.Text.TeX`.
 
 * The text engine of LeAnTeX names the revision, the identity of the record and the SHA-256 of its
   fonts in its identity (`TextEngine.tex`), so every fingerprint of a figure covers them
@@ -27,7 +27,7 @@ module again when the record changes.
 
 ## Main definitions
 
-* `leantexBuildText`, `LeantexBuild`, `LeantexBuild.parse?`, `leantexBuild`, `leantexIdentity`.
+* `leantexBuildText`, `LeantexBuild`, `LeantexBuild.parse?`, `leantexBuild`, `leantexFontHash?`.
 -/
 
 namespace PILean.Trust
@@ -82,10 +82,6 @@ def LeantexBuild.parse? (t : String) : Option LeantexBuild := do
 /-- The record of the LeAnTeX that this build uses. A test checks that the build's text reads
 (`LeantexBuild.parse?`); an empty record names no revision. -/
 def leantexBuild : LeantexBuild := (LeantexBuild.parse? leantexBuildText).getD {}
-
-/-- The identity of the LeAnTeX of this build: the lowercase hexadecimal SHA-256 of the text of its
-record. -/
-def leantexIdentity : String := Sha256.hex (Sha256.hashString leantexBuildText)
 
 /-- The SHA-256 of the font file `name` as the build computed it from the file's bytes, if the
 record has the file. -/

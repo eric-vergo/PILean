@@ -18,7 +18,7 @@ open Lake DSL
 
 /-- LeAnTeX, which sets the text of figures (`PILean.Text.TeX`), at a fixed revision. -/
 require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
-  "5af8f06805870978ba7248a810e5979d2b935777"
+  "f1b42d6c6f3940d79b5af2e761fb1b5c54f36ecd"
 
 package pilean where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
@@ -58,7 +58,9 @@ lean_exe «pilean-leantex-build» where
 `PILean.Trust.LeantexBuild` holds: LeAnTeX's revision, and the SHA-256 of each of its source
 files, font files and `.olean` files, computed from the bytes by `pilean-leantex-build`
 (`PILeanTest.LeantexBuild`). The target runs after LeAnTeX's libraries are built, and again when
-one of their `.olean` files, a source file or a font file changes. -/
+one of their `.olean` files, a source file or a font file changes, or the workspace's manifest or
+the commit of LeAnTeX's folder (`.git/HEAD`) changes: a new pin is a new revision even when no
+file of LeAnTeX's libraries changed. -/
 target leantexBuild pkg : System.FilePath := do
   let exe ← «pilean-leantex-build».fetch
   let ws ← getWorkspace
@@ -74,23 +76,38 @@ target leantexBuild pkg : System.FilePath := do
     (fun p => p.extension == some "lean")
   let fonts ← inputDir (tex.dir / "fonts") false (fun _ => true)
   let manifest := ws.root.dir / "lake-manifest.json"
-  let deps := (Job.collectArray oleans).mix (sources.mix (fontSources.mix fonts))
+  let head := tex.dir / ".git" / "HEAD"
+  let mut revs := #[← inputFile manifest true]
+  if ← head.pathExists then revs := revs.push (← inputFile head true)
+  let deps := (Job.collectArray oleans).mix (sources.mix (fontSources.mix fonts)) |>.mix
+    (Job.collectArray revs)
   let out := pkg.buildDir / "leantex" / "BUILD"
   buildFileAfterDep out (exe.zipWith (fun e _ => e) deps) (text := true) fun exe =>
     proc { cmd := exe.toString,
            args := #[out.toString, tex.dir.toString, tex.leanLibDir.toString,
              manifest.toString] }
 
-/-- The three modules of PILean's library that hold the texts of files (`include_str`):
-`PILean.Trust.AuditSources` (the audit's identity), `PILean.Trust.Attr` (the checker's identity)
-and `PILean.Trust.LeantexBuild` (the record of LeAnTeX, `leantexBuild`).
+/-- The module of PILean's library that holds the build's record of LeAnTeX (`include_str`),
+`PILean.Trust.LeantexBuild`. Lake compiles a module again when its own file or the `.olean` files
+that it imports change, not when a file that it reads with `include_str` changes; so the record is
+an input of this library (`needs`), and Lake compiles the module again when the record changes.
+The module imports no module of PILean: PILean's modules import it, and the shared library of a
+library links the shared libraries of the libraries that its modules import, so a package that
+loads PILean's shared library (Verso Blueprint precompiles its modules) loads this one first.
+This library is declared after `PILean`, so the module is its module. -/
+lean_lib PILeanLeantexBuild where
+  roots := #[`PILean.Trust.LeantexBuild]
+  needs := #[leantexBuild]
+
+/-- The two modules of PILean's library that hold the texts of files (`include_str`):
+`PILean.Trust.AuditSources` (the audit's identity) and `PILean.Trust.Attr` (the checker's identity).
 Lake compiles a module again when its own file or the `.olean` files that it imports change, not
 when a file that it reads with `include_str` changes. So every file whose text these modules hold
 is an input of this library (`needs`): Lake compiles them again when one of those files changes, and
 the identities that they hold are always those of the files. This library is declared after
-`PILean`, so these three modules are its modules. -/
+`PILean`, so these two modules are its modules. -/
 lean_lib PILeanEmbedded where
-  roots := #[`PILean.Trust.AuditSources, `PILean.Trust.Attr, `PILean.Trust.LeantexBuild]
+  roots := #[`PILean.Trust.AuditSources, `PILean.Trust.Attr]
   needs := #[pileanSourceFiles, pileanRootFile, auditMainFile, lakefileFile, toolchainFile,
     siteFiguresFile, leantexBuild]
 

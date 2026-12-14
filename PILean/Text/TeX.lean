@@ -6,6 +6,7 @@ import LeAnTeXFonts.Figure
 import PILean.Text.Engine
 import PILean.Text.TeXOutline
 import PILean.Trust.LeantexBuild
+import PILean.Trust.Sha256
 
 /-!
 # Text set by LeAnTeX
@@ -56,10 +57,19 @@ implementations (`#assert_typesetter_opaque`, `PILean.Trust.Opacity`, run in `PI
 
 ## Main definitions
 
-* `leantexRevision`, `labelSettings`, `fontsIdentity`, `fontNotice`, `fontReadme`, `writeFonts`.
+* `PILean.Trust.leantexIdentity`, `leantexRevision`, `labelSettings`, `fontsIdentity`, `fontNotice`,
+  `fontReadme`, `writeFonts`.
 * `set`, `pieces`: a text set by LeAnTeX, and its pieces.
 * `TextEngine.tex`, `TextEngine.texSans`: the engines, with roman and with sans-serif text.
 -/
+
+namespace PILean.Trust
+
+/-- The identity of the LeAnTeX of this build: the lowercase hexadecimal SHA-256 of the text of the
+build's record of it (`leantexBuildText`). -/
+def leantexIdentity : String := Sha256.hex (Sha256.hashString leantexBuildText)
+
+end PILean.Trust
 
 namespace PILean.Text.TeX
 
