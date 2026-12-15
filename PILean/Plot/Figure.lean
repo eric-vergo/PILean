@@ -404,21 +404,14 @@ private def closeRange (s : Scale) : Bool :=
   span > 0 && a.abs ≥ 10 * span
 
 /-- Subtract a common origin only if the labels get shorter and the caption fits.
-The linear step determines the decimal places of the differences. -/
+The data step determines the decimal places of the differences. -/
 private def compactTicks (st : Style) (s : Scale) (axis : String) (room : Float) : TickText :=
   let full : TickText := { label := formatTick s }
   let origin := s.major[0]?.getD 0
-  let span := s.major.back?.getD origin - origin
-  if s.kind != .linear || !closeRange s ||
-      span < origin.abs * 1e-12 then full else
+  if !closeRange s then full else
   let sign := if origin > 0 then "+" else ""
   let caption := axis ++ " offset " ++ sign ++ full.label origin
-  let k := stepExponent span
-  let e := stepExponent (s.major[1]?.getD origin - origin)
-  let label := fun (v : Float) =>
-    if k ≥ -3 && k < 6 then fmtFixed (v - origin) s.decimals
-    else timesPow10 (v - origin) e
-  let short : TickText := { label, caption }
+  let short : TickText := { label := formatDifference s, caption }
   if st.text.width caption st.tickSize ≤ room && short.width st s < full.width st s then short
   else full
 

@@ -48,10 +48,11 @@ private def labelsFit (st : Style) : Bool := Id.run do
 
 /-- A narrow plot needs signed offsets on both axes. Its tick labels, captions and axis
 titles all use the same drawing as the SVG, PNG and PDF exporters. -/
-private def offsetLabelsFit (st : Style) (inkExpected : Rgba) : Bool := Id.run do
+private def offsetLabelsFit (st : Style) (inkExpected : Rgba) (kind := ScaleKind.linear) :
+    Bool := Id.run do
   let st := { st with tickDensity := 10 }
   let p : Panel := {
-    x := { domain := some (1000000, 1000100), label := "Time" }
+    x := { scale := kind, domain := some (1000000, 1000100), label := "Time" }
     y := { domain := some (-100000000100, -100000000000), label := "Value" }
     series := #[.line "" #[⟨1000000, -100000000100⟩, ⟨1000100, -100000000000⟩]] }
   let fig : Figure := { width := 275, height := 210, style := st, panels := #[p] }
@@ -100,7 +101,27 @@ def scales : Array (String × Bool) :=
   #[("labels: separate signed offsets preserve the ticks on both axes",
       let custom := { Style.light with inkMuted := ⟨40, 50, 90, 255⟩ }
       offsetLabelsFit .light Style.light.inkSecondary &&
-        offsetLabelsFit .dark Style.dark.inkSecondary && offsetLabelsFit custom custom.inkMuted),
+        offsetLabelsFit .dark Style.dark.inkSecondary &&
+        offsetLabelsFit .light Style.light.inkSecondary .log &&
+        offsetLabelsFit custom custom.inkMuted),
+    ("log: widening across a power of ten contains the full data extent",
+      let s := Scale.ofDomain .log 9.999999999 10.000000001 5 false
+      s.lo ≤ 9.999999999 && s.hi ≥ 10.000000001),
+    ("labels: adjacent floats retain both ticks with a shared offset",
+      let a := 1e150
+      let b := a * (1 + 2e-16)
+      let p : Panel := {
+        x := { label := "Time", domain := some (a, b) }, y := { label := "Value" }
+        series := #[.line "" #[⟨a, 0⟩, ⟨b, 1⟩]] }
+      let f : Figure := { width := 210, height := 210, panels := #[p] }
+      match f.draw with
+      | .group shapes .. =>
+        let names := shapes.filterMap fun shape => match shape with
+          | .text s _ _ _ .middle .. => some s
+          | .text s _ _ _ .finish .. => if has s "offset" then some s else none
+          | _ => none
+        names.toList.take 3 == ["0", "2×10¹³⁴", "x offset +10¹⁵⁰"]
+      | _ => false),
     ("labels: the light and dark export frames fit the labels on their ticks",
       labelsFit .light && labelsFit .dark),
     ("labels: neighboring floats have two distinct labels and positions",

@@ -160,7 +160,13 @@ def Scale.ofDomain (kind : ScaleKind) (lo hi : Float) (target : Nat) (fixed : Bo
     let lo := if lo > 0 && !lo.isInf then lo else if hi > 0 && !hi.isInf then hi / 10 else 1
     let hi := if hi > lo && !hi.isInf then hi else lo * 10
     let (lo, hi) := if fixed then (lo, hi)
-      else (pow10 (floorInt (lo.log10 + 1e-9)), pow10 (ceilInt (hi.log10 - 1e-9)))
+      else
+        let l := pow10 (floorInt (lo.log10 + 1e-9))
+        let h := pow10 (ceilInt (hi.log10 - 1e-9))
+        -- The tolerance must never discard data just across a power of ten.
+        let left := if l > lo then l / 10 else l
+        let right := if h < hi then h * 10 else h
+        (if left > 0 then left else lo, if right.isFinite then right else hi)
     let hi := if hi ≤ lo then lo * 10 else hi
     let (major, minor) := logTicks lo hi target
     { kind, lo, hi, major, minor }
@@ -180,6 +186,14 @@ def trimmed (m : Float) (d : Nat) : String :=
     String.ofList (if t.getLast? == some '.' then t.dropLast else t)
   else ms
 
+/-- Round the magnitude in units of `10^e`, without an intermediate float division. -/
+private def magnitudeUnits (v : Float) (e : Int) : Nat :=
+  let (f, k) := v.abs.frExp
+  let shift := k - 53
+  let num := (f.scaleB 53).toUInt64.toNat * 2 ^ shift.toNat * 10 ^ (-e).toNat
+  let den := 2 ^ (-shift).toNat * 10 ^ e.toNat
+  (num + den / 2) / den
+
 /-- Write the signed mantissa of `v × 10⁻ᵉ` to at most `d` places. For closely spaced
 ticks use the binary significand directly to avoid a second rounding from division. -/
 private def powerLabel (v : Float) (e : Int) (d : Nat) : String := Id.run do
@@ -187,12 +201,7 @@ private def powerLabel (v : Float) (e : Int) (d : Nat) : String := Id.run do
   if e < -324 || e > 308 then return fmtFixed v d
   let sign := if v < 0 then "−" else ""
   let ms := if d ≤ 12 && e ≥ -308 then trimmed (v.abs / pow10 e) d else
-    let (f, k) := v.abs.frExp
-    let shift := k - 53
-    let places := (d : Int) - e
-    let num := (f.scaleB 53).toUInt64.toNat * 2 ^ shift.toNat * 10 ^ places.toNat
-    let den := 2 ^ (-shift).toNat * 10 ^ (-places).toNat
-    let n := (num + den / 2) / den
+    let n := magnitudeUnits v (e - d)
     let p := 10 ^ d
     let digits := Nat.toDigits 10 (n % p)
     let frac := List.replicate (d - digits.length) '0' ++ digits
@@ -222,6 +231,24 @@ private def labelStep (s : Scale) (e : Int) : Int :=
     if e - k ≥ 14 then e - 16 else k
   | _, _ => -(s.decimals : Int)
 
+/-- The decimal place at which the labels are rounded. -/
+private def lastPlace (s : Scale) (big : Float) (e : Int) : Int :=
+  if big > maxAxisMagnitude then e - 16 else labelStep s e
+
+/-- A tick relative to the first tick on a narrow, one-sign axis with steps in data values.
+Subtract the rounded magnitudes in integer units so the offset and label add to the displayed
+full value even when the ticks are adjacent floats. -/
+def formatDifference (s : Scale) (v : Float) : String :=
+  let a := s.major[0]?.getD v
+  let big := max a.abs (s.major.back?.getD a).abs
+  let k := lastPlace s big (stepExponent big)
+  let u := magnitudeUnits a k
+  let w := magnitudeUnits v k
+  let n := max u w - min u w
+  if n == 0 then "0"
+  else if k ≥ -3 && k < 6 then fmtFixed (n.toFloat * pow10 k) (-k).toNat
+  else (if n == 1 then "" else toString n ++ "×") ++ "10" ++ superscript k
+
 /-- Format one tick. Decades use superscripts outside the plain range. Equally spaced values
 use enough places for the step. Prefer full values for close ticks at moderate magnitudes.
 Otherwise write each mantissa with its power, so that every label carries its scale. -/
@@ -234,7 +261,7 @@ def formatTick (s : Scale) (v : Float) : String := Id.run do
     return fmtFixed v s.decimals
   let big := s.major.foldl (fun m x => max m x.abs) 0
   let e := if big > 0 then stepExponent big else 0
-  let k := if big > maxAxisMagnitude then e - 16 else labelStep s e
+  let k := lastPlace s big e
   let d := (e - k).toNat
   if e ≥ -4 && e ≤ 11 && (e < 6 || d > 2) && d ≤ 12 then return fmtFixed v (-k).toNat
   return powerLabel v e (max 2 d)
