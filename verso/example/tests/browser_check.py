@@ -1067,7 +1067,7 @@ def main(argv):
 
         page.goto(base + "Figures/")
         items = page.locator(".pilean-figure-index > li")
-        c.check("the figures page lists twenty-two figures", items.count() == 22,
+        c.check("the figures page lists twenty-six figures", items.count() == 26,
                 str(items.count()))
         thumbs = page.evaluate("""() => [...document.querySelectorAll('.pilean-index-thumb img')]
             .every(i => i.complete && i.naturalWidth > 0)""")
@@ -1078,7 +1078,7 @@ def main(argv):
                 str(statuses))
         manifest = page.locator(".pilean-figure-index-intro a").get_attribute("href")
         c.check("the manifest is linked and served",
-                ctx.request.get(base + manifest).json()["format"] == "pilean-manifest-5")
+                ctx.request.get(base + manifest).json()["format"] == "pilean-manifest-9")
         first = items.first.locator(".pilean-index-title a").get_attribute("href")
         page.goto(base + first)
         c.check("the figures page links the figure itself",

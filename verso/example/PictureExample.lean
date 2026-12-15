@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PictureExample.Figures
 import PictureExample.Diagrams
 import PictureExample.Motions
+import PictureExample.Blocks
 import PictureExample.Trusted
 import PictureExample.Refused
 import PILean.Trust.Opacity
@@ -13,7 +14,8 @@ import PILean.Trust.Opacity
 # The example's figures and theorems
 
 The library of the example Blueprint: the figures and the theorems about them
-(`PictureExample.Figures`, `PictureExample.Diagrams`), its motions (`PictureExample.Motions`), a
+(`PictureExample.Figures`, `PictureExample.Diagrams`), its motions (`PictureExample.Motions`),
+two figures with theorems in code blocks of a chapter (`PictureExample.Blocks`), a
 figure linked with a trusted library (`PictureExample.Trusted`) and a figure whose link the site's
 table refuses (`PictureExample.Refused`).
 -/

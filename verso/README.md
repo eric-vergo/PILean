@@ -280,8 +280,32 @@ The code is read from SubVerso's `highlighted` module facet: the wrapper runs on
 `lake exe` sets), and reads `.lake/build/highlighted/<Module>.json` (a regular file of at most
 64 MiB, for module names whose components are plain). Without `LAKE`, with
 `--figure-code signatures`, or when that build fails, the pages show each declaration's signature
-as Lean prints it and say so, and the build prints a warning. With `--figure-code required` such a
-failure is an error instead, and the build stops.
+as Lean prints it and say so, and the build prints a warning. A declaration made in a Lean code
+block of a document (a theorem stated in a chapter's code block, for instance) is shown by its own
+lines of the block, its doc string and attributes included, and nothing else of the block: no
+fence, no other declaration or command. Those lines come from the document's copy of the block,
+highlighted with hovers when the document was elaborated (the facet holds the whole block as one
+command, with its code as lines of text); when the document the generator renders does not hold
+the block, they are cut from the facet's command and shown as text. A page's code is checked by
+`tools/site/page_check.py` (below) to be its declaration's alone.
+For publication, use `--figure-code required` or `--strict-figures`. Either option requires
+source for every displayed declaration, even if another option requests signatures. The wrapper
+clears loaded modules before each generation. A failed Lake command discards the entire result.
+After a successful build, the selected code must match the source in Lean's declaration range
+and its SHA-256 digest at generator build time. Rebuild the generator after editing a declaration.
+Use `lake exe` so that Lake supplies the source search path for dependencies. When Lake builds
+the generator with only the compiled search path, the adapter can find a dependency's sources
+in its package root or its `src` directory next to `.lake/build/lib/lean`. For custom source roots,
+build with the workspace's `LEAN_SRC_PATH` (for example, `lake env lake build`). In a local preview
+the page explains why it shows a signature when the source cannot be confirmed.
+
+Before rendering the pages, the generator records the names and SHA-256 digests of the
+declarations to display, in order, in `<output>/pilean-sources.json`. A linked theorem's
+statement is shown in full. For publication, run
+`python3 -I tools/site/page_check.py <output>/html-multi --words WORDS --sources <output>/pilean-sources.json`
+with the output of `lake exe pilean-info --standing-words` in `WORDS`. The check compares the
+text in the finished HTML and the copy of the index under `-verso-data` with the separate
+build record. Without `--sources` the check uses only the site's copy.
 
 Everything a page shows of the project (names, captions, code, paths) is text that the HTML
 writer escapes; the pictures are the site's inert files. A page adds no script: an explorer uses
@@ -353,7 +377,10 @@ lake build example-blueprint
 lake exe example-blueprint --output _out/site
 ```
 
-It also has explorers, inline pictures, a figure and an explorer inside a Blueprint entry, and
+It also has two figures whose theorems are stated in the Lean code blocks of a chapter
+(`ExampleBlueprint.Blocks`: one block with a definition, two theorems and the commands around
+them, one block with a single theorem), explorers, inline pictures, a figure and an explorer
+inside a Blueprint entry, and
 captions, names and ids that a page must escape (among them a figure whose declaration's name and
 caption hold markup, and a motion whose title, captions, labels, panel titles and actor ids do),
 and motions of plane figures on the pages "Motion" and "Escaping". `example/tests/` has the checks

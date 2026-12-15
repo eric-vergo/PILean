@@ -9,13 +9,14 @@ import VersoBlueprint.Commands.Summary
 import PILeanVerso
 import ExampleBlueprint.Pictures
 import ExampleBlueprint.Diagrams
+import ExampleBlueprint.Blocks
 
 /-!
 # The example Blueprint
 
 The document of the example: a chapter of pictures (`ExampleBlueprint.Pictures`), a chapter of
-diagrams (`ExampleBlueprint.Diagrams`) and the
-Blueprint's summary.
+diagrams (`ExampleBlueprint.Diagrams`), a chapter whose theorems are stated in its Lean code blocks
+(`ExampleBlueprint.Blocks`) and the Blueprint's summary.
 -/
 
 open Verso.Genre
@@ -31,6 +32,8 @@ about what it shows.
 {include 0 ExampleBlueprint.Pictures}
 
 {include 0 ExampleBlueprint.Diagrams}
+
+{include 0 ExampleBlueprint.Blocks}
 
 {blueprint_summary}
 

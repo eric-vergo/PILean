@@ -161,7 +161,7 @@ def leftPanel : Motion where
   keys := leftPositions.map fun p =>
     { items := #[Plane.circle centreA radius |>.faint, Plane.circle centreB radius |>.faint,
         Plane.point centreA, Plane.label "A" centreA .below, Plane.point centreB,
-        Plane.label "B" centreB .below, pointP p] }
+        Plane.label "B" centreB .above, pointP p] }
   steps := #[{ moves := #[("P", .turn centreA (1 / 5))] },
     { moves := #[("P", .turn centreB (1 / 5))] }, MotionStep.idle,
     { moves := #[("P", .turn centreA (1 / 5))] }]
@@ -229,11 +229,11 @@ as text. -/
 def oddMotion : MotionPanels where
   panels := #[
     { title := "<script>alert(1)</script> \"q\" ]]> --",
-      motion := oddPanel "<script>alert(3)</script>\"&'" "<i>P</i> & \"Q\"" },
-    { title := "</style> url(#x) <!--", motion := oddPanel "]]> -- url(#a)" "</desc> ]]>" }]
-  captions := #["<script>alert(1)</script> one.", "\"Quotes\" & 'marks' ]]> -- two.",
-    "</style><b>three</b> url(#x)."]
-  info := { title := "<title>]]></title> & \"odd\"",
+      motion := oddPanel "<script>alert(3)</script>\"&'" "<i>P</i> \\& \"Q\"" },
+    { title := "</style> url(\\#x) <!--", motion := oddPanel "]]> -- url(#a)" "</desc> ]]>" }]
+  captions := #["<script>alert(1)</script> one.", "\"Quotes\" \\& 'marks' ]]> -- two.",
+    "</style><b>three</b> url(\\#x)."]
+  info := { title := "<title>]]></title> \\& \"odd\"",
             description := "</desc><script>alert(2)</script> -- <!-- url(#x)" }
 
 /-! ### Marks that announce the next turn -/

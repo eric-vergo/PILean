@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 #
 # Checks the example site end to end: it builds, its figures folder matches a fresh render and its
 # manifest, every inline picture is the body of a file the manifest lists, every link reaches its
@@ -55,7 +55,8 @@ check bash -c "./.lake/build/bin/example-test --motion-out '$scratch/motions' >/
   (cd ../manual && ./.lake/build/bin/pilean-verso-manual-test --motion-out '$scratch/motions') \
     >/dev/null"
 rm -rf "$scratch/a" "$scratch/b"
-desc="the site builds"; check "$gen" --output "$scratch/a" "${flags[@]}"
+desc="the site builds with confirmed source"
+check "$gen" --output "$scratch/a" --figure-code required "${flags[@]}"
 figs="$scratch/a/html-multi/-verso-data/pilean-figures"
 desc="the figures folder has its manifest"; check test -f "$figs/manifest.json"
 desc="pilean-verify accepts the folder"; check "$verify" "$figs"
@@ -69,12 +70,25 @@ check diff -r -q "$scratch/a" "$scratch/b"
 # The explorers' script and stylesheet: on every page of a site with an explorer, in no page or
 # file of a site without one (`example-no-explorer`: the diagrams, a plot, an inline picture, an
 # animation and motions).
+# A real stylesheet link on both pages and the exact rule in the linked file.
+linked_rule() {
+  local root="$1" css="$2" rule="$3"
+  shift 3
+  grep -qFx "$rule" "$root/-verso-data/$css" || return 1
+  for page in "$@"; do
+    grep -qF "<link rel=\"stylesheet\" href=\"-verso-data/$css\"" "$root/$page/index.html" ||
+      return 1
+  done
+}
+desc="the explorer pages load the rule that hides inactive frames"
+check linked_rule "$scratch/a/html-multi" pilean-explorer.css \
+  '.pilean-explorer-live .pilean-explorer-frame { display: none; }' \
+  Pictures-with-proofs/Explorers Figures/Example.radiusExplorer
 desc="a site with explorers loads their script on its pages and has its file"
 check bash -c "grep -q '<script src=\"-verso-data/pilean-explorer.js\" defer=\"defer\">' \
     '$scratch/a/html-multi/Pictures-with-proofs/Explorers/index.html' &&
   grep -q '<script src=\"-verso-data/pilean-explorer.js\"' \
     '$scratch/a/html-multi/Figures/Example.radiusExplorer/index.html' &&
-  grep -q '\.pilean-explorer-frame' '$scratch/a/html-multi/Pictures-with-proofs/Explorers/index.html' &&
   test -f '$scratch/a/html-multi/-verso-data/pilean-explorer.js'"
 plain="$scratch/no-explorer"
 rm -rf "$plain"
@@ -84,12 +98,12 @@ desc="without explorers, no page or file of the site names the explorers' script
 check bash -c "test -f '$plain/html-multi/index.html' && ! grep -rlI 'pilean-explorer' '$plain' >/dev/null"
 desc="without explorers, the site has no file of the explorers' script"
 check bash -c "test -z \"\$(find '$plain' -name '*pilean-explorer*')\""
+desc="the pages without explorers load the rule that hides the narrow inline picture"
+check linked_rule "$plain/html-multi" pilean-inline.css \
+  '.pilean-inline-narrow { display: none; }' Pictures Figures/Example.windowInline
 desc="without explorers, the motions, the inline picture with its stylesheet and the figures' pages are there"
 check bash -c "grep -qE 'class=\"pilean-motion( |\")' '$plain/html-multi/Pictures/index.html' &&
   grep -q 'class=\"pilean-inline-frame' '$plain/html-multi/Pictures/index.html' &&
-  grep -qF '.pilean-inline-narrow { display: none; }' '$plain/html-multi/Pictures/index.html' &&
-  grep -qF '.pilean-inline-narrow { display: none; }' \
-    '$plain/html-multi/Figures/Example.windowInline/index.html' &&
   test \"\$(grep -l 'data-pilean-page=' '$plain'/html-multi/Figures/*/index.html | wc -l | tr -d ' ')\" = 11"
 desc="without explorers, the site's checks hold (markup, inline pictures, pages, links)"
 check bash -c "python3 -I '$site_checks'/markup_check.py '$plain/html-multi' >/dev/null &&
@@ -106,8 +120,8 @@ desc="the page names the theorem"; check grep -q 'lean:decl/Example.cubicPlot_sp
 desc="the page has a dark picture"; check grep -q 'Example.cubicPlot-dark.svg' "$page"
 desc="the animation has its still frame for reduced motion"
 check grep -q 'prefers-reduced-motion: reduce' "$scratch/a/html-multi/Pictures-with-proofs/Motion/index.html"
-desc="the figures page lists twenty-four figures"
-check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 24
+desc="the figures page lists twenty-six figures"
+check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 26
 desc="no inline event handler and no script in the figures' markup"
 check python3 -I "$site_checks"/markup_check.py "$scratch/a/html-multi" --min 5
 desc="every inline picture is the body of a file the manifest lists"
@@ -116,9 +130,10 @@ check python3 -I "$site_checks"/inline_check.py "$scratch/a/html-multi"
 # The figures' pages.
 pages="$scratch/a/html-multi/Figures"
 desc="every figure has a page"
-check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 24
+check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 26
 desc="every figure's page agrees with the manifest (page_check.py)"
-check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words"
+check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words" \
+  --sources "$scratch/a/pilean-sources.json"
 trusted_page="$scratch/a/html-multi/Figures/Example.trustedTitle/index.html"
 refused_page="$scratch/a/html-multi/Figures/Example.refusedTitle/index.html"
 trusted_roots="ExampleTrustLib (package pilean-example-trust), "
@@ -148,13 +163,18 @@ check grep -qF "PILean checker of the build: $checker." "$trusted_page"
 # copy here, so it runs as the project's self-check (`--self-check`) and says that it establishes
 # nothing for a reader; a reader runs it from a PILean of their own (docs/TRUST.md).
 audit=../../.lake/build/bin/pilean-audit
-audit_args=(--self-check --lib .lake/build/lib/lean --lib tests/trustlib/.lake/build/lib/lean
-  --module PictureExample --trust ExampleTrustLib=pilean-example-trust
+# The chapter imports PictureExample and registers the links for its two document theorems.
+audit_args=(--self-check --project . --lib ../manual/.lake/build/lib/lean
+  --lib ../.lake/build/lib/lean --lib tests/trustlib/.lake/build/lib/lean
+  --module ExampleBlueprint.Blocks --trust ExampleTrustLib=pilean-example-trust
   --trust ExampleTrustMore=pilean-example-trust)
 desc="pilean-audit (self-check) classifies every figure again and agrees with the manifest and \
 its files"
 check bash -c "'$audit' ${audit_args[*]} --manifest '$figs/manifest.json' > '$scratch/audit.log' &&
   grep -q '^self-check: this run uses the project.s own copy of PILean' '$scratch/audit.log'"
+desc="the audit refuses only the link with an incomplete set of library roots"
+check bash -c "grep -q ' refused-links=1 ' '$scratch/audit.log' &&
+  grep -q '^  refused link: \"Example\.refusedTitle_spec\": .*ExampleTrustMore\.Note,' '$scratch/audit.log'"
 rm -rf "$scratch/forged"; cp -R "$figs" "$scratch/forged"
 python3 -I - "$scratch/forged/manifest.json" <<'PY'
 import json, sys
@@ -175,7 +195,7 @@ cubic="$pages/Example.cubicPlot/index.html"
 desc="a figure's source line links its page"
 check grep -q 'class="pilean-page-link" href="Figures/Example.cubicPlot/' "$page"
 desc="the figures page links each figure's page"
-check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 24
+check test "$(grep -o 'class="pilean-page-link"' "$pages/index.html" | wc -l | tr -d ' ')" = 26
 desc="every link PILean writes reaches its file and element (pilean-site-links)"
 check "$links" "$scratch/a/html-multi"
 desc="every link of the site reaches its file and element (pilean-site-links --all)"
@@ -264,6 +284,134 @@ tamper_manifest pilean-manifest-99 ''
 desc="the page check refuses a manifest of an unknown format"
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
   grep -q 'unknown format'"
+rm -rf "$scratch/page"
+
+# Keep the theorem's name. Damage its statement alone, or change the site index.
+# Neither the structure of a declaration nor a second copy inside the site suffices.
+desc="publication checks the theorem against this build's source outside the site"
+rm -rf "$scratch/page"; cp -R "$scratch/a/html-multi" "$scratch/page"
+check python3 -I - "$site_checks/page_check.py" "$scratch/page" "$words" \
+    "$scratch/a/pilean-sources.json" <<'PY'
+import re, subprocess, sys
+from pathlib import Path
+checker, site, words, sources = sys.argv[1:]
+pages = Path(site) / "Figures"
+young = pages / "Example.blockYoung/index.html"
+hook = pages / "Example.blockHook/index.html"
+index = Path(site) / "-verso-data/pilean-sources.json"
+original = young.read_text(encoding="utf-8")
+pattern = re.compile(r'<section class="pilean-page-decl pilean-page-theorem".*?</section>', re.S)
+section = pattern.search(original)[0]
+other = pattern.search(hook.read_text(encoding="utf-8"))[0]
+
+# Verify the reason as well as the exit status, including a positive control.
+def expect(reason="", reference=sources):
+    run = subprocess.run([sys.executable, "-I", checker, site, "--words", words,
+                          "--sources", reference], capture_output=True, text=True)
+    assert run.returncode == int(bool(reason)) and reason in run.stdout, run
+
+expect()
+expect("cannot read source index", sources + ".missing")
+header, delimiter, body = section.partition(">:</span>")
+assert delimiter and ">140</span>" in body
+for damaged in [section.replace(">140</span>", ">141</span>"),
+                header + delimiter + "</code></div></section>",
+                header + delimiter + other.split(delimiter, 1)[1]]:
+    assert section != damaged
+    young.write_text(original.replace(section, damaged), encoding="utf-8")
+    expect("displayed source differs from the build for Example.blockYoung")
+young.write_text(original, encoding="utf-8")
+index.write_text("{}", encoding="utf-8")
+expect("the site source index differs from the build")
+index.unlink()
+expect("cannot read source index")
+PY
+rm -rf "$scratch/page"
+
+# A failed highlight build with valid files still present cannot show cached code. Check
+# a declaration from a module and a theorem that also has a copy inside a document.
+desc="a failed highlight build shows signatures and explains the omission"
+check bash -c "LAKE=/usr/bin/false '$gen' --output '$scratch/preview' >'$scratch/preview.log' 2>&1 &&
+  grep -q 'building the highlighted source failed' '$scratch/preview.log' &&
+  grep -q 'Shown by its signature' '$scratch/preview/html-multi/Figures/Example.blockYoung/index.html' &&
+  ! grep -q 'class=\"pilean-page-code\"' '$scratch/preview/html-multi/Figures/Example.blockYoung/index.html'"
+desc="a failed highlight build cannot publish cached source"
+check bash -c "! LAKE=/usr/bin/false '$gen' --figure-code required --output '$scratch/required' \
+    >'$scratch/required.log' 2>&1 &&
+  grep -q 'error: building the highlighted source failed' '$scratch/required.log'"
+rm -rf "$scratch/preview"
+
+# A successful command may still leave valid files for a different build. Keep the highlighted
+# files and change a declaration without changing its name, truncate another file and give a
+# third module the highlighted output of its neighbor. Use a copy to leave the build untouched.
+copy=$(mktemp -d "$scratch/source-copy.XXXXXXXX")
+mkdir -p "$copy/.lake/build"
+cp -R lean-toolchain lake-manifest.json PictureExample ExampleBlueprint "$copy/"
+cp -R .lake/build/highlighted "$copy/.lake/build/"
+sed -i.orig 's/x \* x \* x - 3 \* x/x * x * x - 4 * x/' "$copy/PictureExample/Figures.lean"
+: > "$copy/ExampleBlueprint/Blocks.lean"
+hl="$copy/.lake/build/highlighted/PictureExample"
+cp "$hl/Figures.json" "$hl/Diagrams.json"
+# Supply only these sources. A cached document block cannot stand in for a missing theorem.
+copied_source() (
+  local exe="$PWD/$gen"
+  cd "$copy"
+  unset LEAN_SRC_PATH LEAN_PATH
+  LAKE=/usr/bin/true "$exe" "$@"
+)
+# Require all three diagnostics in each mode, and a real preview with some confirmed code.
+source_omissions() {
+  local mode="$1" log="$copy/$1.log" level=warning
+  local pages="$copy/$mode/html-multi/Figures"
+  if [ "$mode" = required ]; then
+    level=error
+    if copied_source --figure-code "$mode" --output "$mode" >"$log" 2>&1; then return 1; fi
+    test ! -d "$pages" || return 1
+  else
+    copied_source --figure-code "$mode" --output "$mode" >"$log" 2>&1 || return 1
+    grep -q 'Shown by its signature' "$pages/Example.cubicPlot/index.html" || return 1
+    grep -q 'class="pilean-page-code"' "$pages/Example.cubicPlot/index.html" || return 1
+    grep -q 'Shown by its signature' "$pages/Example.blockYoung/index.html" || return 1
+  fi
+  for decl in Example.cubic Example.blockYoung_spec Example.divisorHasse; do
+    grep -qF "figures: $level: $decl: no matching source" "$log" || return 1
+  done
+}
+desc="a preview identifies omitted declarations and shows confirmed code"
+check source_omissions highlight
+desc="publication refuses changed, truncated and mismatched sources after a successful build"
+check source_omissions required
+rm -rf "$copy"
+
+# The theorems stated in the code blocks of a chapter: each page shows the theorem's own lines,
+# and the page check refuses a page whose code holds a fence, another command or another
+# declaration.
+code='<code class="hl lean block" data-lean-context="pilean-figure-page">'
+for fig in Example.blockYoung Example.blockHook; do
+  desc="$fig's page shows its theorem's lines of the code block and nothing else of it"
+  check bash -c "python3 -I - '$scratch/a/html-multi/Figures/$fig/index.html' <<'PY'
+import html, re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+m = re.search(r'<section class=\"pilean-page-decl pilean-page-theorem\".*?</section>', s, re.S)
+text = html.unescape(re.sub(r'<[^>]+>', '', m.group(0)))
+assert 'theorem ' in text and 'Faithful' in text, text
+for other in ['\x60\x60\x60', 'namespace', 'figure_links', 'end Example', 'blockYoung_rows',
+              'blockCells :']:
+    assert other not in text, other
+PY"
+done
+for how in fence command declaration; do
+  case "$how" in
+    fence) extra='\x60\x60\x60Verso.Genre.Manual.InlineLean.lean' ;;
+    command) extra='namespace Example' ;;
+    declaration) extra='theorem blockYoung_rows : True' ;;
+  esac
+  tamper_page Example.blockYoung "$code" "$code$(printf "$extra")
+"
+  desc="the page check refuses a page whose code holds a $how besides the declaration"
+  check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+    grep -q 'the code of Example.blockYoung_spec'"
+done
 rm -rf "$scratch/page"
 
 # A page whose inline picture differs from its file.
@@ -419,7 +567,7 @@ rm -rf "$scratch/page"
 odd_motion="$scratch/a/html-multi/Figures/Example.oddMotion/index.html"
 desc="a motion's strings are text in its step table and captions"
 check bash -c "grep -qF '<code>&lt;script&gt;alert(3)&lt;/script&gt;\"&amp;'\"'\"'</code>' '$odd_motion' &&
-  grep -qF '<span class=\"pilean-motion-panel\">&lt;/style&gt; url(#x) &lt;!--</span>' '$odd_motion' &&
+  grep -qF '<span class=\"pilean-motion-panel\">&lt;/style&gt; url(\\#x) &lt;!--</span>' '$odd_motion' &&
   grep -qF 'Step 1 of 3: &lt;script&gt;alert(1)&lt;/script&gt; one.' '$odd_motion' &&
   ! grep -q '<script>alert' '$odd_motion'"
 desc="a motion's caption links the motion switch"
@@ -505,13 +653,23 @@ desc="the page check refuses a linked figure's page worded as a partial statemen
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
   grep -q 'ManualExample.trianglePlot/index.html: linked, but does not say so'"
 rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
-# that format had no standing partial: its writer wrote conditional
-sed -i.orig -e 's/"format":"pilean-manifest-8"/"format":"pilean-manifest-5"/' \
-  -e 's/"standing":"partial"/"standing":"conditional"/g' -e 's/,"checker":"[0-9a-f]*"//g' \
-  "$scratch/page/-verso-data/pilean-figures/manifest.json"
+# Format 5 has only linked, conditional and illustration. It has no checker or warnings.
+python3 -I - "$scratch/page/-verso-data/pilean-figures/manifest.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+manifest = json.load(open(path, encoding="utf-8"))
+assert manifest["format"] == "pilean-manifest-9"
+manifest["format"] = "pilean-manifest-5"
+for entry in manifest["files"]:
+    if entry["standing"] == "partial":
+        entry["standing"] = "conditional"
+    entry.pop("checker", None)
+    entry.pop("warnings", None)
+json.dump(manifest, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+PY
 desc="read from a manifest of an older format, a linked figure is unchecked, and its page is refused"
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
-  grep -q 'ManualExample.trianglePlot/index.html: states linked'"
+  grep -q 'ManualExample.trianglePlot/index.html: states linked .* records unchecked'"
 desc="pilean-verify refuses files of the present record format listed by a manifest of an older one"
 check bash -c "out=\$('$verify' '$scratch/page/-verso-data/pilean-figures'); test \$? = 1 &&
   ! grep -q '^ok' <<< \"\$out\" && grep -q '^source differs' <<< \"\$out\""
@@ -595,7 +753,7 @@ check bash -c "'$gen' --output '$scratch/m' ${flags[*]} >/dev/null 2>&1 &&
   ! grep -q 'Linked theorem' '$scratch/m/html-multi/Figures/Example.divisorHasse/index.html' &&
   python3 -I '$site_checks'/page_check.py '$scratch/m/html-multi' --words '$words'"
 restore; trap - EXIT
-"$lake" build example-blueprint >/dev/null
+"$lake" build example-blueprint +PictureExample.Diagrams:highlighted >/dev/null
 rm -rf "$scratch/m" "$scratch/m.log" "$scratch/Diagrams.lean.orig" "$scratch/Chapter.lean.orig"
 
 # A theorem weakened so that it no longer names the figure cannot be linked to it.

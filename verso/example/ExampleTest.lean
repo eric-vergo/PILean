@@ -1,9 +1,11 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILeanVerso
 import PictureExample
+import ExampleBlueprint.Blocks
 import PILeanTest.Motion
 import PILeanTest.MotionPanels
 
@@ -78,6 +80,57 @@ run_meta do
   unless (← msg.toString).startsWith "Example.cubicPlot has the type" do
     throwError "unexpected message {msg}"
 
+-- A figure's page shows a theorem stated in a Lean code block of a document by the theorem's own
+-- lines of the block, highlighted with hovers from the document's copy of the block: in a block
+-- with a definition, another theorem and the commands around them (`blockYoung_spec`) and alone
+-- in its block (`blockHook_spec`). Nothing else of the block is shown: no fence, no command, no
+-- other declaration.
+open SubVerso.Highlighting in
+#guard_msgs in
+run_meta do
+  docCodeRef.set (docCodes (%doc ExampleBlueprint.Blocks))
+  for (n, fig, start, head) in [
+      (``Example.blockYoung_spec, ``Example.blockYoung,
+        "/-- The figure draws exactly the cells of the shape `(2, 2, 1)`",
+        "theorem blockYoung_spec :"),
+      (``Example.blockHook_spec, ``Example.blockHook,
+        "/-- The figure draws exactly the cells of the hook `(3, 1)`",
+        "theorem Example.blockHook_spec :")] do
+    let d ← codeDecl n 0
+    let some fm ← moduleSource? d.module.toName | throwError "{n}: no source"
+    let some hl := blockCode? (← docCodeRef.get) d (d.source fm) | throwError "{n}: no code"
+    if (blockCode? (← docCodeRef.get) d "theorem other : True := trivial").isSome then
+      throwError "accepted the wrong theorem for {n}"
+    let leaves := plainCode hl
+    let text := String.join (leaves.toList.map leafText)
+    unless text.startsWith start && (text.splitOn head).length == 2 &&
+        text.endsWith "decide +kernel" do
+      throwError "{n}: the code is not the declaration's lines:\n{text}"
+    for other in ["```", "namespace", "open ", "figure_links", "end Example", "blockYoung_rows",
+        "def blockCells"] do
+      if (text.splitOn other).length > 1 then throwError "{n}: the code holds {other}:\n{text}"
+    unless leaves.any (fun | .token ⟨.const c .., _⟩ => c == fig | _ => false) do
+      throwError "{n}: no hover of {fig} in the code"
+  docCodeRef.set #[]
+
+/-- A Lean code block as a module's highlighted source has it, from the blank line before it (on
+line 20): the fence and each line of the code as one token of the document's syntax. -/
+def blockAsCommand : Array SubVerso.Highlighting.Highlighted :=
+  let line (s : String) : SubVerso.Highlighting.Highlighted :=
+    .token ⟨.keyword (some `Lean.Doc.Parser.versoCodeLine) none none, s⟩
+  #[.text "\n\n", .token ⟨.unknown, "```"⟩, .token ⟨.unknown, "lean"⟩, .text "\n",
+    line "namespace X\n", .token ⟨.unknown, "\n"⟩, line "/-- A. -/\n",
+    line "theorem a : True := trivial\n", .token ⟨.unknown, "\n"⟩,
+    line "theorem b : True := trivial\n", line "end X\n", .token ⟨.unknown, "```"⟩]
+
+/-- The text of the lines `first` to `last` of `blockAsCommand`, whose fence is on line 21, cut
+as `declCode?` cuts them, and whether every leaf left is text. -/
+def blockLines (first last : Nat) : String × Bool :=
+  let leaves := blockAsCommand.map codeLineAsText
+  let cut := sliceLines leaves (originLine leaves 21) first last
+  (String.join (cut.toList.map leafText),
+    cut.all fun | .text _ => true | _ => false)
+
 /-- The figures of the example, rendered for a site. -/
 def table : Array FigureEntry := site_figures%
 
@@ -137,7 +190,19 @@ def checks : Array (String × Bool) := #[
     (Style.darkVariant? { Style.light with lineWidth := 3 }).map (·.lineWidth) == some 3),
   ("dark: the colours are the dark style's",
     (Style.darkVariant? Style.light).map (·.background) == some Style.dark.background),
-  ("table: twenty-four figures", table.size == 24),
+  ("table: twenty-six figures", table.size == 26),
+  ("code: a declaration's lines cut from a code block as a module's source has it",
+    blockLines 24 25 == ("/-- A. -/\ntheorem a : True := trivial", true) &&
+      blockLines 27 27 == ("theorem b : True := trivial", true)),
+  ("code: a code block's file and lines read from its block data",
+    match DocCode.ofData? (Lean.Json.arr #[Lean.Json.null, Lean.Json.arr #[],
+        "/p/ExampleBlueprint/Blocks.lean", Lean.Json.parse
+          "{\"start\": {\"line\": 30, \"character\": 0}, \"end\": {\"line\": 52, \"character\": 0}}"
+          |>.toOption.getD .null]) with
+    | some c => c.firstLine == 31 && c.lastLine == 53 &&
+        fileIs c.file "ExampleBlueprint/Blocks.lean" && !fileIs c.file "Blocks/Blocks.lean" &&
+        !fileIs c.file "ExampleBlueprint/Other.lean"
+    | none => false),
   ("standing: a figure linked with a trusted library names the library with its package",
     standingOf "Example.trustedTitle" == some (.linked #["Example.trustedTitle_spec"]) &&
     ((table.find? (·.decl == "Example.trustedTitle")).map (·.trusted)) ==
@@ -277,6 +342,11 @@ def checks : Array (String × Bool) := #[
   ("arguments: an unknown link mode is refused",
     (parseWrapperArgs {} ["--figure-lean-links", "web"]).toOption.isNone &&
       (parseWrapperArgs {} ["--figure-lean-links"]).toOption.isNone),
+  ("arguments: the source requirement cannot be disabled by a later option",
+    [["--figure-code", "required"], ["--strict-figures"]].all fun flags =>
+      match parseWrapperArgs {} (flags ++ ["--figure-code", "signatures"]) with
+      | .ok w => w.highlight && w.highlightRequired
+      | .error _ => false),
   ("arguments: the last output folder counts",
     outputDir ["--output", "a", "x", "--output", "b"] == "b" && outputDir [] == "_out")]
 
@@ -299,6 +369,33 @@ def writePanels (dir : System.FilePath) (name : String) (P : Plane.MotionPanels)
     IO.FS.writeBinFile (dir / s!"{file}-poster.png") ((r.keyStillPng Q.poster).getD .empty)
     IO.FS.writeFile (dir / s!"{file}.json") (PILeanTest.MotionPanelsChecks.expectations file r)
 
+/-- Test the lookup with adjacent declarations. A wrong name, a changed file, a changed
+highlight or another generation must not provide source for this declaration. -/
+def checkSource : IO Bool := do
+  let text := "def a := 1"
+  let fm := FileMap.ofString (text ++ " def b := 2")
+  let d : CodeDecl := {
+    name := "a", module := "Test", file := "Test.lean",
+    line := 1, endLine := 1, endColumn := text.length }
+  let d := { d with sourceHash := d.digest fm }
+  let item : SubVerso.Module.ModuleItem := {
+    range := some (⟨1, 0⟩, ⟨1, text.length⟩), defines := #[`a],
+    kind := `Lean.Parser.Command.declaration, code := .text text }
+  let load := fun (i : SubVerso.Module.ModuleItem) =>
+    highlightedRef.set (({} : Std.HashMap _ _).insert `Test (some ⟨#[i]⟩))
+  sourcesRef.set (({} : Std.HashMap _ _).insert `Test fm)
+  load item
+  unless (← declCode? d).isSome do return false
+  if (← declCode? { d with name := "b" }).isSome then return false
+  load { item with code := .text "def a := 3" }
+  if (← declCode? d).isSome then return false
+  load item
+  sourcesRef.set (({} : Std.HashMap _ _).insert `Test (FileMap.ofString "def a := 4"))
+  if (← declCode? d).isSome then return false
+  sourcesRef.set (({} : Std.HashMap _ _).insert `Test fm)
+  discard <| prepare #[]
+  return (← declCode? d).isNone
+
 /-- Runs the checks, exit status 1 if one fails; with `--motion-out DIR`, writes the files of the
 example's motions for the browser checks instead. -/
 def main (args : List String) : IO UInt32 := do
@@ -313,6 +410,9 @@ def main (args : List String) : IO UInt32 := do
     writePanels dir "Example.oddMotion" Example.oddMotion
     IO.println s!"motion files written to {dir}"
     return 0
+  unless ← checkSource do
+    IO.eprintln "FAIL source identity"
+    return 1
   let failed := checks.filter (!·.2)
   for (n, _) in failed do IO.eprintln s!"FAIL {n}"
   IO.println s!"checks: {checks.size - failed.size} of {checks.size} hold"
