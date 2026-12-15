@@ -397,13 +397,19 @@ private structure TickText where
 private def TickText.width (t : TickText) (st : Style) (s : Scale) : Float :=
   s.major.foldl (fun w v => max w (st.text.width (t.label v) st.tickSize)) 0
 
+/-- A narrow range away from zero can have many leading digits in common. -/
+private def closeRange (s : Scale) : Bool :=
+  let a := s.major[0]?.getD 0
+  let span := s.major.back?.getD a - a
+  span > 0 && a.abs ≥ 10 * span
+
 /-- Subtract a common origin only if the labels get shorter and the caption fits.
 The linear step determines the decimal places of the differences. -/
 private def compactTicks (st : Style) (s : Scale) (axis : String) (room : Float) : TickText :=
   let full : TickText := { label := formatTick s }
   let origin := s.major[0]?.getD 0
   let span := s.major.back?.getD origin - origin
-  if s.kind != .linear || span ≤ 0 || origin.abs < 10 * span ||
+  if s.kind != .linear || !closeRange s ||
       span < origin.abs * 1e-12 then full else
   let sign := if origin > 0 then "+" else ""
   let caption := axis ++ " offset " ++ sign ++ full.label origin
@@ -429,7 +435,7 @@ private def crowded (st : Style) (s : Scale) (width : Float) : Bool := Id.run do
 /-- Use stronger stock ink on axes that carry many digits. Keep custom palettes intact. -/
 private def tickInk (st : Style) (s : Scale) : Rgba :=
   if (st.sameColours .light || st.sameColours .dark) &&
-      ((s.kind == .linear && s.needsPowers) ||
+      ((s.kind == .linear && s.needsPowers && closeRange s) ||
         (s.kind == .log && s.major.any (fun x => pow10 (stepExponent x) != x))) then
     st.inkSecondary
   else st.inkMuted
