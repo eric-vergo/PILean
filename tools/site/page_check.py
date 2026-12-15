@@ -91,6 +91,7 @@ class Page(html.parser.HTMLParser):
         self.in_body = False
         self.keys = 0
         # each declaration shown with its code: [name, code text]
+        self.sections = []
         self.code = []
         self.section = None
         self.code_depth = 0
@@ -113,6 +114,7 @@ class Page(html.parser.HTMLParser):
             self.decls.append(a.get("data-lean-decl"))
         if tag == "section" and "pilean-page-decl" in cls:
             self.section = a.get("data-lean-decl")
+            self.sections.append(self.section)
         if tag == "div" and self.code_depth:
             self.code_depth += 1
         elif tag == "div" and "pilean-page-code" in cls:
@@ -434,7 +436,12 @@ def main(site, words, figs=None):
                                 "stills")
         elif p.steps is not None or "An animation drawn from" in text:
             problems.append(f"{where}: motion words on the page of a figure that is no motion")
+        if decl not in p.sections or p.sections != [name for name, _ in p.code]:
+            problems.append(f"{where}: each declaration must have its own highlighted source")
         for name, parts in p.code:
+            if not name:
+                problems.append(f"{where}: code without a declaration name")
+                continue
             for problem in code_problems(name, "".join(parts)):
                 problems.append(f"{where}: {problem}")
         for v in p.verdicts:

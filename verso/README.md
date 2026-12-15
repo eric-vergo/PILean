@@ -288,7 +288,13 @@ highlighted with hovers when the document was elaborated (the facet holds the wh
 command, with its code as lines of text); when the document the generator renders does not hold
 the block, they are cut from the facet's command and shown as text. A page's code is checked by
 `tools/site/page_check.py` (below) to be its declaration's alone.
-With `--figure-code required`, a failure stops the build.
+For publication, use `--figure-code required` or `--strict-figures`. Either option requires
+source for every displayed declaration, even if another option requests signatures. The wrapper
+clears loaded modules before each generation. A failed Lake command discards the entire result.
+After a successful build, the selected code must match the source in Lean's declaration range
+and its SHA-256 digest at generator build time. Rebuild the generator after editing a declaration.
+Use `lake exe` so that Lake supplies the source search path for dependencies. In a local preview
+the page explains why it shows a signature when the source cannot be confirmed.
 
 Everything a page shows of the project (names, captions, code, paths) is text that the HTML
 writer escapes; the pictures are the site's inert files. A page adds no script: an explorer uses

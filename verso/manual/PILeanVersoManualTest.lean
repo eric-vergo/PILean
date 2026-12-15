@@ -349,9 +349,10 @@ def main (args : List String) : IO UInt32 := do
     check (codeMode [] == some (true, false) &&
         codeMode ["--figure-code", "required"] == some (true, true) &&
         codeMode ["--figure-code", "required", "--figure-code", "signatures"] ==
-          some (false, false) &&
+          some (true, true) &&
+        codeMode ["--figure-code", "signatures"] == some (false, false) &&
         (parseWrapperArgs {} ["--figure-code", "always"]).toOption.isNone)
-      "--figure-code takes highlight, required or signatures, the last one given"
+      "--figure-code required takes precedence over a request for signatures"
     -- with `required`, a highlighted source that cannot be built stops the build
     let failing ← IO.Process.output
       { cmd := "./.lake/build/bin/pilean-verso-manual-example",

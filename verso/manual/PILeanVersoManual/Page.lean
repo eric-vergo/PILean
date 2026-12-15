@@ -100,8 +100,8 @@ def relatedIntroText : String :=
 
 /-- The sentence of a declaration shown only by its signature. -/
 def signatureOnlyText : String :=
-  "Shown by its signature: the highlighted source of its module was not available when the \
-    site was built."
+  "Shown by its signature: the highlighted source of its module was unavailable, disabled, \
+    or could not be matched to this declaration when the site was built."
 
 /-! ### What a page states, for the check after the build -/
 

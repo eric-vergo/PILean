@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import Lean
 import PILean.Trust.Attr
@@ -69,12 +70,15 @@ def codeDecl (n : Name) (depth : Nat) (via : String := "") : MetaM CodeDecl := d
   let ranges ← findDeclarationRanges? n
   let signature ← try pure (capText (toString (← PrettyPrinter.ppSignature n).fmt))
     catch _ => pure ""
-  return {
+  let d : CodeDecl := {
     name := n.toString, module := mod.toString, file := moduleFile mod,
     line := (ranges.map (·.range.pos.line)).getD 0,
     column := (ranges.map (·.range.pos.column)).getD 0,
     endLine := (ranges.map (·.range.endPos.line)).getD 0,
+    endColumn := (ranges.map (·.range.endPos.column)).getD 0,
     kind := declKind env n, signature, depth, via }
+  let some fm ← moduleSource? mod | return d
+  return { d with sourceHash := d.digest fm }
 
 /-- The constants a declaration names, for the search: a definition's type and value, a
 theorem's statement only, an inductive type's constructors' types, an opaque constant's type. -/
@@ -128,7 +132,7 @@ def figurePageData (r : FigureRecord) (s : Standing) (names : Array Name) :
     MetaM FigurePageData := do
   let env ← getEnv
   let roots := #[r.module.getRoot]
-  let figure ← codeDecl r.decl 0
+  let figure := { ← codeDecl r.decl 0 with sourceHash := r.sourceHash }
   let theorems ← (s.theorems.zip names).mapM fun (t, n) => do
     let statement ← try pure (capText (toString (← ppExpr (← getConstInfo n).type)))
       catch _ => pure ""

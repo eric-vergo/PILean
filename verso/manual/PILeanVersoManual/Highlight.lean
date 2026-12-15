@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import SubVerso.Module
 import SubVerso.Module.Decl
@@ -26,8 +27,8 @@ document the generator renders), and cut to the declaration's lines; without suc
 declaration's lines are cut from the module's command, as text.
 
 Each module file is read only if it is a regular file of at most `maxHighlightedBytes`, and only
-for a module name whose components are neither empty nor `.` nor `..` and hold no `/`, so a page
-reads nothing outside the build folder.
+for a module name whose components are neither empty nor `.` nor `..` and hold no `/`. The source
+comes from the module search path. Each declaration must match its recorded SHA-256 digest.
 
 ## Main definitions
 
@@ -41,17 +42,6 @@ reads nothing outside the build folder.
 namespace PILeanVerso
 
 open Lean SubVerso.Highlighting SubVerso.Module
-
-/-- The largest highlighted-module file a page reads. -/
-def maxHighlightedBytes : Nat := 64 * 1024 * 1024
-
-/-- True if a module name can name a file of the build folder: every component is a non-empty
-string other than `.` and `..`, without `/`, `\` or a NUL. -/
-def safeModuleName (m : Name) : Bool :=
-  !m.isAnonymous && m.components.all fun c => match c with
-    | .str .anonymous s => !s.isEmpty && s != "." && s != ".." &&
-        !s.any (fun ch => ch == '/' || ch == '\\' || ch == '\x00')
-    | _ => false
 
 /-- The file the `highlighted` facet writes for the module `m` in the workspace at `root`. -/
 def highlightedPath (root : System.FilePath) (m : Name) : System.FilePath :=
@@ -74,38 +64,41 @@ def readModule (p : System.FilePath) : IO (Except String SubVerso.Module.Module)
     | .ok j => return SubVerso.Module.Module.fromJson? j
   catch e => return .error (toString e)
 
-/-- Builds and loads the highlighted source of the modules `mods` (those not loaded yet) of the
-workspace in the working directory. Returns the warnings: why a module has no highlighted source.
-Without `LAKE` in the environment nothing is built and every module is left without one. -/
+/-- Source files of this generation only, used for comparison with Lean's ranges. -/
+initialize sourcesRef : IO.Ref (Std.HashMap Name FileMap) ← IO.mkRef {}
+
+/-- Build and read the modules of this generation. A failed build confirms no files, even
+when the output directory contains valid JSON. -/
 def prepare (mods : Array Name) : IO (Array String) := do
-  let loaded ← highlightedRef.get
+  highlightedRef.set {}
+  sourcesRef.set {}
   let todo := mods.foldl (init := #[]) fun acc m =>
-    if loaded.contains m || acc.contains m || !safeModuleName m then acc else acc.push m
+    if acc.contains m || !safeModuleName m then acc else acc.push m
   if todo.isEmpty then return #[]
   let some lake ← IO.getEnv "LAKE"
-    | highlightedRef.modify fun h => todo.foldl (fun h m => h.insert m none) h
-      return #["the highlighted source was not built: LAKE is not set (run the generator with \
-        lake exe); the figures' pages show signatures"]
-  let out ← IO.Process.output {
-    cmd := lake, args := #["build", "--no-ansi"] ++ todo.map (s!"+{·}:highlighted") }
-  let mut warnings := #[]
-  let failed := out.exitCode != 0
-  let root ← IO.currentDir
-  let mut h := ← highlightedRef.get
-  let mut missing := #[]
-  for m in todo do
-    match ← readModule (highlightedPath root m) with
-    | .ok mod => h := h.insert m (some mod)
-    | .error e =>
-      if failed then missing := missing.push m else warnings := warnings.push s!"{m}: {e}"
-      h := h.insert m none
-  highlightedRef.set h
-  if failed then
-    let names := ", ".intercalate ((missing.extract 0 10).toList.map toString)
-    warnings := warnings.push s!"building the highlighted source failed (exit {out.exitCode}); \
-      the pages of the figures in {missing.size} modules show signatures: {names}\
-      {if missing.size > 10 then ", …" else ""} (`lake build +M:highlighted` says why)"
-  return warnings
+    | return #["LAKE is not set. Run the generator with lake exe for highlighted source."]
+  try
+    let out ← IO.Process.output {
+      cmd := lake, args := #["build", "--no-ansi"] ++ todo.map (s!"+{·}:highlighted") }
+    if out.exitCode != 0 then
+      return #[s!"building the highlighted source failed (exit {out.exitCode})"]
+    let root ← IO.currentDir
+    let mut warnings := #[]
+    let mut modules := ← highlightedRef.get
+    let mut sources := ← sourcesRef.get
+    for m in todo do
+      let some fm ← moduleSource? m
+        | warnings := warnings.push s!"{m}: source file unavailable"
+          continue
+      match ← readModule (highlightedPath root m) with
+      | .ok mod =>
+        modules := modules.insert m (some mod)
+        sources := sources.insert m fm
+      | .error e => warnings := warnings.push s!"{m}: {e}"
+    highlightedRef.set modules
+    sourcesRef.set sources
+    return warnings
+  catch e => return #[s!"could not prepare highlighted source: {e}"]
 
 /-! ### Code blocks of documents -/
 
@@ -217,26 +210,42 @@ def originLine (hs : Array Highlighted) (start : Nat) : Nat :=
   let lead := text.takeWhile Char.isWhitespace
   start - ((lead.toString.splitOn "\n").length - 1)
 
-/-- The highlighted code that declares `d`: from the code block of the document that holds its
-lines, when there is one (`docCodeRef`); otherwise from its module's highlighted source, if it
-was loaded: the command that declares it, or, when that command holds more than the declaration's
-lines (a code block of a document module, found by position), those lines, as text. -/
+/-- Check the entire selected text, including the first and last columns. -/
+def matchesSource (hs : Array Highlighted) (source : String) : Bool :=
+  (String.join (hs.toList.map leafText)).trimAscii == source.trimAscii
+
+/-- The code from the document's block, only when it agrees with the declaration's source. -/
+def blockCode? (blocks : Array DocCode) (d : CodeDecl) (source : String) : Option Highlighted := do
+  let c ← blocks.find? fun c =>
+    fileIs c.file d.file && c.firstLine ≤ d.line && d.endLine ≤ c.lastLine
+  let hl : Highlighted ← (fromJson? c.code).toOption
+  let hs := sliceLines (plainCode hl) c.firstLine d.line d.endLine
+  guard (matchesSource hs source)
+  return .seq hs
+
+/-- The declaration from this build only. Both the module item and any document block used
+for hovers must match the exact source recorded at elaboration. A position at the exclusive
+end of a command does not belong to that command. -/
 def declCode? (d : CodeDecl) : IO (Option Highlighted) := do
-  let known := d.line > 0 && d.endLine ≥ d.line
-  if known then
-    let blocks ← docCodeRef.get
-    if let some c := blocks.find? fun c =>
-        fileIs c.file d.file && c.firstLine ≤ d.line && d.endLine ≤ c.lastLine then
-      if let .ok (hl : Highlighted) := fromJson? c.code then
-        return some (.seq (sliceLines (plainCode hl) c.firstLine d.line d.endLine))
-  let some (some mod) := (← highlightedRef.get)[d.module.toName]? | return none
-  let pos : Option Lean.Position := if d.line > 0 then some ⟨d.line, d.column⟩ else none
-  let some src := mod.findDecl? d.name.toName pos | return none
-  if let some (s, e) := src.range then
-    if known && src.owner?.isNone && (s.line < d.line || d.endLine < e.line) then
-      let leaves := (plainCode src.code).map codeLineAsText
-      return some (.seq (sliceLines leaves (originLine leaves s.line) d.line d.endLine))
-  return some src.code
+  let m := d.module.toName
+  let some (some mod) := (← highlightedRef.get)[m]? | return none
+  let some fm := (← sourcesRef.get)[m]? | return none
+  if d.sourceHash.isEmpty || d.digest fm != d.sourceHash then return none
+  let source := d.source fm
+  let some src := mod.findDecl? d.name.toName (some ⟨d.line, d.column⟩) | return none
+  if let some matched := src.owner? then
+    if matched != d.name.toName then return none
+  else if !src.defines.isEmpty then return none
+  let some (s, e) := src.range | return none
+  if s.line > d.line || (s.line == d.line && s.column > d.column) ||
+      e.line < d.endLine || (e.line == d.endLine && e.column < d.endColumn) then
+    return none
+  let leaves := plainCode src.code
+  let hs := if matchesSource leaves source then leaves else
+    sliceLines (leaves.map codeLineAsText) (originLine leaves s.line) d.line d.endLine
+  unless matchesSource hs source do return none
+  if let some block := blockCode? (← docCodeRef.get) d source then return some block
+  return some (.seq hs)
 
 /-- The first `n` lines of the code, and whether lines were left out. -/
 def takeLines (n : Nat) (hs : Array Highlighted) : Array Highlighted × Bool := Id.run do

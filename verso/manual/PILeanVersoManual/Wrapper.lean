@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILeanVersoManual.Page
 
@@ -111,11 +112,11 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
     | "--strict-figures" :: r => w := { w with strict := true }; rest := r
     | "--figure-allow-unchecked" :: r => w := { w with options.allowUnchecked := true }; rest := r
     | "--figure-code" :: "highlight" :: r =>
-      w := { w with highlight := true, highlightRequired := false }; rest := r
+      w := { w with highlight := true }; rest := r
     | "--figure-code" :: "required" :: r =>
       w := { w with highlight := true, highlightRequired := true }; rest := r
     | "--figure-code" :: "signatures" :: r =>
-      w := { w with highlight := false, highlightRequired := false }; rest := r
+      w := { w with highlight := false }; rest := r
     | "--figure-code" :: m :: _ =>
       throw s!"--figure-code {m}: expected highlight, required or signatures"
     | "--figure-inline-limit" :: n :: r =>
@@ -130,7 +131,10 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
     | a@"--check-figures" :: [] | a@"--figure-inline-limit" :: []
     | a@"--figure-lean-links" :: [] | a@"--figure-code" :: [] => throw s!"{a} needs a value"
     | a :: r => kept := kept.push a; rest := r
-  return { w with rest := kept.toList }
+  let required := w.highlightRequired || w.strict
+  return { w with
+    rest := kept.toList, highlightRequired := required,
+    highlight := required || w.highlight }
 
 /-- The folder the generator writes with `args` (`--output DIR`, the last one; `_out` without). -/
 def outputDir (args : List String) : System.FilePath := Id.run do
@@ -346,7 +350,8 @@ the render, the written manifest or `pilean-verify` (`checkPages`). `options` ar
 the command-line options, `ciRun` finds the continuous-integration run. With the link mode `site`,
 a declaration the pages name and the site has no place for is reported as a warning. A module
 whose highlighted source cannot be built or read is reported as a warning, and fails the build
-with `--figure-code required`. -/
+with `--figure-code required` or `--strict-figures`. The same applies to a declaration whose
+text does not match the source in the range that Lean recorded. -/
 def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigures)
     (args : List String) (generate : Part Manual → List String → IO UInt32)
     (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 := do
@@ -378,12 +383,20 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     for l in lines do IO.println (escapeControl l)
     if lines.isEmpty then IO.println s!"ok: {site.files.size} figure files match"
     return if lines.isEmpty then 0 else 1
+  docCodeRef.set #[]
+  let mut problems ← prepare (if w.highlight then pageModules site decls else #[])
   if w.highlight && !decls.isEmpty then
-    let problems ← prepare (pageModules site decls)
+    docCodeRef.set (docCodes doc)
+    for name in decls do
+      let some p := site.pages[name]?
+        | problems := problems.push s!"{name}: missing page data"
+          continue
+      for d in #[p.figure] ++ p.theorems.map (·.decl) ++ p.related do
+        if (← declCode? d).isNone then
+          problems := problems.push s!"{d.name}: no matching source for {d.file} at line {d.line}"
     let kind := if w.highlightRequired then "error" else "warning"
     for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"
     if w.highlightRequired && !problems.isEmpty then return 1
-    docCodeRef.set (docCodes doc)
   let generator := ((← IO.appPath).fileName.getD "").takeWhile
     (fun c => c.isAlphanum || c == '-' || c == '_' || c == '.') |>.toString
   let site := { site with provenance := {
@@ -394,9 +407,12 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
   unlinkedRef.set {}
   pageStatedRef.set {}
   let explorers := usedDecls (used.filter (·.explorer))
-  let code ← generate (withPages blocks doc decls explorers) w.rest
-  siteRef.set none
-  docCodeRef.set #[]
+  let code ← try generate (withPages blocks doc decls explorers) w.rest
+    finally
+      siteRef.set none
+      docCodeRef.set #[]
+      highlightedRef.set {}
+      sourcesRef.set {}
   let unlinked := (← unlinkedRef.get).toArray.qsort (· < ·)
   unlinkedRef.set {}
   for n in unlinked do
