@@ -628,9 +628,13 @@ outputs are written from that drawing.
   of ten in a logarithmic domain, the steps apply to the values and the map stays logarithmic.
   Near the resolution limit, the endpoints replace unrepresentable intermediate ticks.
   The step sets the label precision. Close values can use full decimal labels above a million.
-  Scientific labels include their power on every tick so that all exports are self-contained.
+  A scientific label includes its power. When horizontal labels overlap or vertical labels
+  exceed a quarter of the panel width, a linear axis can use differences from its first tick.
+  Each such axis has a separate line below the plot with the axis name and signed offset.
+  This requires shorter labels, room for the offset, and enough precision for subtraction.
   The frame uses the text engine's widths to reserve space at the ends and omit labels that
-  would overlap, while keeping the ticks and grid lines.
+  would overlap, while keeping the ticks and grid lines. The offsets belong to the drawing
+  shared by the image exporters and animation frames.
 * **Functions** are sampled for the picture (`sampleFunction`): 64 pieces halved while the
   midpoint is more than a quarter pixel off the chord or the piece is wider than 8 pixels, down to
   14 halvings, within 6000 evaluations; values far outside the visible range are clamped first,

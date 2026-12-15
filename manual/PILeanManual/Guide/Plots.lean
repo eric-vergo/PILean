@@ -458,8 +458,13 @@ For example, a domain from 2.1 to 2.9 can show 2.2, 2.4, 2.6 and 2.8. The plot o
 values at or below zero on a logarithmic axis.
 
 Close ticks can show full values such as 1000000 and 1000020. A scientific label includes
-its power of ten. When labels need more space, the plot can omit some labels and keep the
-tick marks. Near the precision limit of the data, the plot can use the two ends as ticks.
+its power of ten. If the full numbers need too much space, a linear axis can show an offset
+below the plot. Add the signed offset to the tick value. For example, with
+`x offset +1000000`, the tick `20` means 1000020. With `y offset −1000100`, the tick `20`
+means −1000080. Each offset is part of the drawing in all output formats.
+
+The plot can omit labels that do not fit and keep the tick marks. Near the precision limit
+of the data, the plot can use the two ends as ticks.
 
 ```lean
 /-- `n!`, `2ⁿ` and `n³` on a logarithmic axis. -/

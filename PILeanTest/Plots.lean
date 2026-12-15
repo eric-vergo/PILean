@@ -46,12 +46,62 @@ private def labelsFit (st : Style) : Bool := Id.run do
     | _ => pure ()
   return count ≥ 2 && vertical ≥ 2
 
+/-- A narrow plot needs signed offsets on both axes. Its tick labels, captions and axis
+titles all use the same drawing as the SVG, PNG and PDF exporters. -/
+private def offsetLabelsFit (st : Style) (inkExpected : Rgba) : Bool := Id.run do
+  let st := { st with tickDensity := 10 }
+  let p : Panel := {
+    x := { domain := some (1000000, 1000100), label := "Time" }
+    y := { domain := some (-100000000100, -100000000000), label := "Value" }
+    series := #[.line "" #[⟨1000000, -100000000100⟩, ⟨1000100, -100000000000⟩]] }
+  let fig : Figure := { width := 275, height := 210, style := st, panels := #[p] }
+  let some l := fig.layout[0]? | return false
+  let .group shapes .. := fig.draw | return false
+  let mut xs := #[]
+  let mut captions := #[]
+  let mut ys := #[]
+  let mut edge : Float := 0
+  let mut base : Float := 0
+  for shape in shapes do
+    match shape with
+    | .text s pt size ink .middle .. =>
+      if s == "Value" then continue
+      if s == "Time" then
+        if pt.y ≤ base then return false
+      else
+        let half := st.text.width s size / 2
+        if pt.x - half < edge || pt.x + half > fig.width then return false
+        let some v := l.sx.major[xs.size]? | return false
+        if (l.sx.map l.area.x0 l.area.x1 v).map crisp != some pt.x then return false
+        if ink != inkExpected then return false
+        edge := pt.x + half + st.tickLabelGap
+        xs := xs.push s
+        base := pt.y
+    | .text s pt size _ .finish .. =>
+      if has s "offset" then
+        if pt.x < st.text.width s size || pt.x > fig.width || pt.y ≥ fig.height ||
+            pt.y < base + size then return false
+        captions := captions.push s
+        base := pt.y
+      else
+        let some v := l.sy.major[ys.size]? | return false
+        let some y := l.sy.map l.area.y1 l.area.y0 v | return false
+        if crisp y + size * 0.36 != pt.y then return false
+        ys := ys.push s
+    | _ => pure ()
+  return xs == #["0", "20", "40", "60", "80", "100"] &&
+    ys == #["0", "50", "100"] && captions == #["x offset +1000000", "y offset −100000000100"]
+
 /-- The checks of scales and ticks. -/
 def scales : Array (String × Bool) :=
   let lg := Scale.ofDomain .log 3 4000 6 false
   let ln := Scale.ofDomain .linear 0 1 6 false
   let labels := fun (s : Scale) => s.major.map (formatTick s)
-  #[("labels: the light and dark export frames fit the labels on their ticks",
+  #[("labels: separate signed offsets preserve the ticks on both axes",
+      let custom := { Style.light with inkMuted := ⟨40, 50, 90, 255⟩ }
+      offsetLabelsFit .light Style.light.inkSecondary &&
+        offsetLabelsFit .dark Style.dark.inkSecondary && offsetLabelsFit custom custom.inkMuted),
+    ("labels: the light and dark export frames fit the labels on their ticks",
       labelsFit .light && labelsFit .dark),
     ("labels: neighboring floats have two distinct labels and positions",
       [ScaleKind.linear, .log].all fun kind =>
