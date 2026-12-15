@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 #
 # Checks the example site end to end: it builds, its figures folder matches a fresh render and its
 # manifest, every inline picture is the body of a file the manifest lists, every link reaches its
@@ -70,12 +70,25 @@ check diff -r -q "$scratch/a" "$scratch/b"
 # The explorers' script and stylesheet: on every page of a site with an explorer, in no page or
 # file of a site without one (`example-no-explorer`: the diagrams, a plot, an inline picture, an
 # animation and motions).
+# A real stylesheet link on both pages and the exact rule in the linked file.
+linked_rule() {
+  local root="$1" css="$2" rule="$3"
+  shift 3
+  grep -qFx "$rule" "$root/-verso-data/$css" || return 1
+  for page in "$@"; do
+    grep -qF "<link rel=\"stylesheet\" href=\"-verso-data/$css\"" "$root/$page/index.html" ||
+      return 1
+  done
+}
+desc="the explorer pages load the rule that hides inactive frames"
+check linked_rule "$scratch/a/html-multi" pilean-explorer.css \
+  '.pilean-explorer-live .pilean-explorer-frame { display: none; }' \
+  Pictures-with-proofs/Explorers Figures/Example.radiusExplorer
 desc="a site with explorers loads their script on its pages and has its file"
 check bash -c "grep -q '<script src=\"-verso-data/pilean-explorer.js\" defer=\"defer\">' \
     '$scratch/a/html-multi/Pictures-with-proofs/Explorers/index.html' &&
   grep -q '<script src=\"-verso-data/pilean-explorer.js\"' \
     '$scratch/a/html-multi/Figures/Example.radiusExplorer/index.html' &&
-  grep -q '\.pilean-explorer-frame' '$scratch/a/html-multi/Pictures-with-proofs/Explorers/index.html' &&
   test -f '$scratch/a/html-multi/-verso-data/pilean-explorer.js'"
 plain="$scratch/no-explorer"
 rm -rf "$plain"
@@ -85,12 +98,12 @@ desc="without explorers, no page or file of the site names the explorers' script
 check bash -c "test -f '$plain/html-multi/index.html' && ! grep -rlI 'pilean-explorer' '$plain' >/dev/null"
 desc="without explorers, the site has no file of the explorers' script"
 check bash -c "test -z \"\$(find '$plain' -name '*pilean-explorer*')\""
+desc="the pages without explorers load the rule that hides the narrow inline picture"
+check linked_rule "$plain/html-multi" pilean-inline.css \
+  '.pilean-inline-narrow { display: none; }' Pictures Figures/Example.windowInline
 desc="without explorers, the motions, the inline picture with its stylesheet and the figures' pages are there"
 check bash -c "grep -qE 'class=\"pilean-motion( |\")' '$plain/html-multi/Pictures/index.html' &&
   grep -q 'class=\"pilean-inline-frame' '$plain/html-multi/Pictures/index.html' &&
-  grep -qF '.pilean-inline-narrow { display: none; }' '$plain/html-multi/Pictures/index.html' &&
-  grep -qF '.pilean-inline-narrow { display: none; }' \
-    '$plain/html-multi/Figures/Example.windowInline/index.html' &&
   test \"\$(grep -l 'data-pilean-page=' '$plain'/html-multi/Figures/*/index.html | wc -l | tr -d ' ')\" = 11"
 desc="without explorers, the site's checks hold (markup, inline pictures, pages, links)"
 check bash -c "python3 -I '$site_checks'/markup_check.py '$plain/html-multi' >/dev/null &&
@@ -149,13 +162,18 @@ check grep -qF "PILean checker of the build: $checker." "$trusted_page"
 # copy here, so it runs as the project's self-check (`--self-check`) and says that it establishes
 # nothing for a reader; a reader runs it from a PILean of their own (docs/TRUST.md).
 audit=../../.lake/build/bin/pilean-audit
-audit_args=(--self-check --lib .lake/build/lib/lean --lib tests/trustlib/.lake/build/lib/lean
-  --module PictureExample --trust ExampleTrustLib=pilean-example-trust
+# The chapter imports PictureExample and registers the links for its two document theorems.
+audit_args=(--self-check --project . --lib ../manual/.lake/build/lib/lean
+  --lib ../.lake/build/lib/lean --lib tests/trustlib/.lake/build/lib/lean
+  --module ExampleBlueprint.Blocks --trust ExampleTrustLib=pilean-example-trust
   --trust ExampleTrustMore=pilean-example-trust)
 desc="pilean-audit (self-check) classifies every figure again and agrees with the manifest and \
 its files"
 check bash -c "'$audit' ${audit_args[*]} --manifest '$figs/manifest.json' > '$scratch/audit.log' &&
   grep -q '^self-check: this run uses the project.s own copy of PILean' '$scratch/audit.log'"
+desc="the audit refuses only the link with an incomplete set of library roots"
+check bash -c "grep -q ' refused-links=1 ' '$scratch/audit.log' &&
+  grep -q '^  refused link: \"Example\.refusedTitle_spec\": .*ExampleTrustMore\.Note,' '$scratch/audit.log'"
 rm -rf "$scratch/forged"; cp -R "$figs" "$scratch/forged"
 python3 -I - "$scratch/forged/manifest.json" <<'PY'
 import json, sys
@@ -550,13 +568,23 @@ desc="the page check refuses a linked figure's page worded as a partial statemen
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
   grep -q 'ManualExample.trianglePlot/index.html: linked, but does not say so'"
 rm -rf "$scratch/page"; cp -R "$scratch/manual/html-multi" "$scratch/page"
-# that format had no standing partial: its writer wrote conditional
-sed -i.orig -e 's/"format":"pilean-manifest-8"/"format":"pilean-manifest-5"/' \
-  -e 's/"standing":"partial"/"standing":"conditional"/g' -e 's/,"checker":"[0-9a-f]*"//g' \
-  "$scratch/page/-verso-data/pilean-figures/manifest.json"
+# Format 5 has only linked, conditional and illustration. It has no checker or warnings.
+python3 -I - "$scratch/page/-verso-data/pilean-figures/manifest.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+manifest = json.load(open(path, encoding="utf-8"))
+assert manifest["format"] == "pilean-manifest-9"
+manifest["format"] = "pilean-manifest-5"
+for entry in manifest["files"]:
+    if entry["standing"] == "partial":
+        entry["standing"] = "conditional"
+    entry.pop("checker", None)
+    entry.pop("warnings", None)
+json.dump(manifest, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+PY
 desc="read from a manifest of an older format, a linked figure is unchecked, and its page is refused"
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
-  grep -q 'ManualExample.trianglePlot/index.html: states linked'"
+  grep -q 'ManualExample.trianglePlot/index.html: states linked .* records unchecked'"
 desc="pilean-verify refuses files of the present record format listed by a manifest of an older one"
 check bash -c "out=\$('$verify' '$scratch/page/-verso-data/pilean-figures'); test \$? = 1 &&
   ! grep -q '^ok' <<< \"\$out\" && grep -q '^source differs' <<< \"\$out\""
