@@ -293,7 +293,10 @@ source for every displayed declaration, even if another option requests signatur
 clears loaded modules before each generation. A failed Lake command discards the entire result.
 After a successful build, the selected code must match the source in Lean's declaration range
 and its SHA-256 digest at generator build time. Rebuild the generator after editing a declaration.
-Use `lake exe` so that Lake supplies the source search path for dependencies. In a local preview
+Use `lake exe` so that Lake supplies the source search path for dependencies. When Lake builds
+the generator with only the compiled search path, the adapter can find a dependency's sources
+in its package root or its `src` directory next to `.lake/build/lib/lean`. For custom source roots,
+build with the workspace's `LEAN_SRC_PATH` (for example, `lake env lake build`). In a local preview
 the page explains why it shows a signature when the source cannot be confirmed.
 
 Everything a page shows of the project (names, captions, code, paths) is text that the HTML

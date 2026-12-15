@@ -63,13 +63,26 @@ def safeModuleName (m : Name) : Bool :=
         !s.any (fun ch => ch == '/' || ch == '\\' || ch == '\x00')
     | _ => false
 
+/-- Lake sets the compiled search path when it builds the generator. When it did not supply
+the source path, look in the package that contains the compiled module. Only the standard
+Lake layout is inferred. Custom source folders need the source search path from `lake env`. -/
+private def packageSource? (m : Name) : IO (Option System.FilePath) := do
+  for dir in ← searchPathRef.get do
+    unless [".lake", "build", "lib", "lean"].isSuffixOf dir.components do continue
+    unless ← (modToFilePath dir m "olean").pathExists do continue
+    let root := dir / ".." / ".." / ".." / ".."
+    return ← SubVerso.Module.findModuleSource? [root, root / "src"] m
+  return none
+
 /-- Read the module in the source search path of this Lake workspace. A direct launch can
 also find a file in the working directory. -/
 def moduleSource? (m : Name) : IO (Option FileMap) := do
   unless safeModuleName m do return none
   try
     let roots := (← getSrcSearchPath) ++ [System.FilePath.mk "."]
-    let some path ← SubVerso.Module.findModuleSource? roots m
+    let some path ← (SubVerso.Module.findModuleSource? roots m >>= fun
+      | some p => pure (some p)
+      | none => packageSource? m)
       | return none
     let md ← path.symlinkMetadata
     if md.type != .file || md.byteSize.toNat > maxHighlightedBytes then return none
