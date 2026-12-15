@@ -18,37 +18,13 @@ open Lake DSL
 
 /-- LeAnTeX, which sets the text of figures (`PILean.Text.TeX`), at a fixed revision. -/
 require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
-  "4963eacb35ab5dbfd7b220b45b765d8c5b0e6045"
+  "cfc71d513fdc6c2d364cc618d2cdd922aab20f11"
 
 package pilean where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
-/-- The modules of LeAnTeX's fonts that PILean imports and that LeAnTeX's library `LeAnTeXFonts`
-leaves out of its shared library (whose root imports only the default fonts). -/
-def leantexFontModules : Array Lean.Name :=
-  #[`LeAnTeXFonts.Small, `LeAnTeXFonts.Sans, `LeAnTeXFonts.Figure, `LeAnTeXFonts.Mono,
-    `LeAnTeXFonts.Full, `LeAnTeXFonts.NewCM08Book, `LeAnTeXFonts.NewCM08BookItalic,
-    `LeAnTeXFonts.NewCMSans08Book, `LeAnTeXFonts.NewCMSans08BookOblique,
-    `LeAnTeXFonts.NewCMSans10Book, `LeAnTeXFonts.NewCMSans10BookOblique,
-    `LeAnTeXFonts.NewCMSans10Bold, `LeAnTeXFonts.NewCMSans10BoldOblique,
-    `LeAnTeXFonts.NewCMSansMathRegular, `LeAnTeXFonts.NewCMMono10Book,
-    `LeAnTeXFonts.NewCMMono10BookItalic, `LeAnTeXFonts.NewCMMono10Bold,
-    `LeAnTeXFonts.NewCMMono10BoldOblique]
-
-/-- The object files of `leantexFontModules` as one static library. PILean's shared library links
-it, so that a package which precompiles its modules and imports PILean (Verso Blueprint) loads
-the fonts for figures with it. The linker takes from it only what is not defined elsewhere, so a
-program that links these modules itself gets them once. -/
-target leantexFonts pkg : System.FilePath := do
-  let ws ← getWorkspace
-  let jobs ← leantexFontModules.mapM fun n => do
-    let some m := ws.findModule? n | error s!"LeAnTeX has no module {n}"
-    m.oExport.fetch
-  buildStaticLib (pkg.staticLibDir / "libpilean_leantexfonts.a") jobs
-
 @[default_target]
-lean_lib PILean where
-  moreLinkObjs := #[leantexFonts]
+lean_lib PILean
 
 /-- The source files of PILean's library, whose texts `PILean.Trust.AuditSources` holds. -/
 input_dir pileanSourceFiles where
@@ -74,7 +50,71 @@ input_file toolchainFile where
 input_file siteFiguresFile where
   path := "verso/manual/PILeanVersoManual/Table.lean"
 
-/-- The two modules of PILean's library that hold the texts of source files (`include_str`):
+/-- Writes the record of LeAnTeX's sources, fonts and `.olean` files (`pilean-leantex-build`). -/
+lean_exe «pilean-leantex-build» where
+  root := `PILeanTest.LeantexBuild
+
+/-- The record of the LeAnTeX that PILean's workspace builds (`.lake/build/leantex/BUILD`), which
+`PILean.Trust.LeantexBuild` holds: LeAnTeX's revision, and the SHA-256 of each of its source
+files, font files and `.olean` files, computed from the bytes by `pilean-leantex-build`
+(`PILeanTest.LeantexBuild`). The target runs after LeAnTeX's libraries are built, and again when
+one of their `.olean` files, a source file or a font file changes, or the manifest or the commit of
+LeAnTeX's folder (`.git/HEAD`) changes: a new pin is a new revision even when no file of LeAnTeX's
+libraries changed.
+
+The LeAnTeX is that of the workspace of PILean's package, with its manifest, when that package has
+one built (`.lake/packages/leantex` in it), as `PILean.Trust.ownLeantexDir?` finds it for the
+audit: a project inside PILean's repository that requires PILean by its path writes this record in
+PILean's own build folder, so it records the same LeAnTeX as PILean's workspace. Otherwise (a
+project that requires PILean as a package) it is the LeAnTeX of the workspace that builds. -/
+target leantexBuild pkg : System.FilePath := do
+  let exe ← «pilean-leantex-build».fetch
+  let ws ← getWorkspace
+  let some tex := ws.findPackageByName? `leantex
+    | error "the workspace has no package leantex"
+  let own := pkg.dir / ".lake" / "packages" / "leantex"
+  let ownLib := own / ".lake" / "build" / "lib" / "lean"
+  let ownReal ← try some <$> IO.FS.realPath own catch _ => pure none
+  let useOwn := ownReal.isSome && ownReal != some (← IO.FS.realPath tex.dir) &&
+    (← (ownLib / "LeAnTeX.olean").pathExists)
+  let texDir := if useOwn then own else tex.dir
+  let texLib := if useOwn then ownLib else tex.leanLibDir
+  let mut oleans : Array (Job Unit) := #[]
+  if useOwn then
+    oleans := #[(← inputDir ownLib false (fun p => p.extension == some "olean")).map (fun _ => ())]
+  else
+    for n in [`LeAnTeX, `LeAnTeXFonts] do
+      let some lib := tex.findLeanLib? n | error s!"LeAnTeX has no library {n}"
+      let mods ← (← lib.modules.fetch).await
+      for m in mods do oleans := oleans.push ((← m.olean.fetch).map (fun _ => ()))
+  let sources ← inputDir (texDir / "LeAnTeX") false (fun p => p.extension == some "lean")
+  let fontSources ← inputDir (texDir / "LeAnTeXFonts") false
+    (fun p => p.extension == some "lean")
+  let fonts ← inputDir (texDir / "fonts") false (fun _ => true)
+  let manifest := (if useOwn then pkg.dir else ws.root.dir) / "lake-manifest.json"
+  let head := texDir / ".git" / "HEAD"
+  let mut revs := #[← inputFile manifest true]
+  if ← head.pathExists then revs := revs.push (← inputFile head true)
+  let deps := (Job.collectArray oleans).mix (sources.mix (fontSources.mix fonts)) |>.mix
+    (Job.collectArray revs)
+  let out := pkg.buildDir / "leantex" / "BUILD"
+  buildFileAfterDep out (exe.zipWith (fun e _ => e) deps) (text := true) fun exe =>
+    proc { cmd := exe.toString,
+           args := #[out.toString, texDir.toString, texLib.toString, manifest.toString] }
+
+/-- The module of PILean's library that holds the build's record of LeAnTeX (`include_str`),
+`PILean.Trust.LeantexBuild`. Lake compiles a module again when its own file or the `.olean` files
+that it imports change, not when a file that it reads with `include_str` changes; so the record is
+an input of this library (`needs`), and Lake compiles the module again when the record changes.
+The module imports no module of PILean: PILean's modules import it, and the shared library of a
+library links the shared libraries of the libraries that its modules import, so a package that
+loads PILean's shared library (Verso Blueprint precompiles its modules) loads this one first.
+This library is declared after `PILean`, so the module is its module. -/
+lean_lib PILeanLeantexBuild where
+  roots := #[`PILean.Trust.LeantexBuild]
+  needs := #[leantexBuild]
+
+/-- The two modules of PILean's library that hold the texts of files (`include_str`):
 `PILean.Trust.AuditSources` (the audit's identity) and `PILean.Trust.Attr` (the checker's identity).
 Lake compiles a module again when its own file or the `.olean` files that it imports change, not
 when a file that it reads with `include_str` changes. So every file whose text these modules hold
@@ -84,7 +124,7 @@ the identities that they hold are always those of the files. This library is dec
 lean_lib PILeanEmbedded where
   roots := #[`PILean.Trust.AuditSources, `PILean.Trust.Attr]
   needs := #[pileanSourceFiles, pileanRootFile, auditMainFile, lakefileFile, toolchainFile,
-    siteFiguresFile]
+    siteFiguresFile, leantexBuild]
 
 /-- The test modules, each built on its own (the executables' roots among them, so there is no
 single root module that imports them all). -/
@@ -147,5 +187,5 @@ first too. -/
 lean_exe «pilean-test» where
   root := `PILeanTest.Main
   needs := #[«pilean-probe», «pilean-tex-probe», «pilean-info», «pilean-verify», «pilean-audit»,
-    «pilean-audit-emit»,
+    «pilean-audit-emit», «pilean-leantex-build»,
     `+PILeanTest.TrustSkipKernel:olean, `+PILeanTest.Build:olean, `+PILeanTest.Audit:olean]

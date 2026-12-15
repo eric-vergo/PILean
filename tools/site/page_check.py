@@ -16,11 +16,11 @@ element with `data-pilean-page`), and each page must agree with the manifest:
 * the files it offers for download are the figure's files, with the manifest's size and SHA-256;
 * the standing it states (`data-pilean-standing`, `data-pilean-theorems`) is the standing every
   file of the figure records in the manifest (`standing`, `theorems`). In a manifest of a format
-  before `pilean-manifest-8`, the standings `linked`, `conditional` and `proved` read as
-  `unchecked`, which no page of a present build states;
-* its words follow the standing. A figure whose standing is `linked`, `partial` or `conditional`
-  has the label of WORDS of that name and none of the other labels; only a linked figure says
-  "Linked theorem". It has a section with each theorem's statement, each followed by what PILean
+  before `pilean-manifest-9`, the standings `linked`, `conditional` and `proved` (and `partial` in
+  `pilean-manifest-8`) read as `unchecked`, which no page of a present build states;
+* its words follow the standing. A figure whose standing is `linked`, `linked-floating`, `partial`
+  or `conditional` has the label of WORDS of that name and none of the other labels; only a linked
+  figure (`linked` or `linked-floating`) says "Linked theorem". It has a section with each theorem's statement, each followed by what PILean
   checked of it (`linkedChecked`, `partialChecked` or `conditionalChecked`, with the theorem for
   `{T}`), and not the other two texts. The theorem's name in that text is set apart in a `code`
   element of the class `pilean-standing-name`, so that a name cannot pass for PILean's words. A linked figure whose files record trusted libraries
@@ -136,27 +136,42 @@ def motion_files(stem, keys, narrow, dark, rasters=False):
 
 
 # The manifest format whose standings this check takes as recorded; in the earlier formats the
-# standings `linked` and `conditional` read as `unchecked` (`PILean.Trust.readStanding`).
-FORMAT = "pilean-manifest-8"
+# standings `linked` and `conditional`, and `partial` in RICH_FORMAT, read as `unchecked`
+# (`PILean.Trust.readStanding`). A standing word is compared whole: `linked-floating` is not
+# `linked`.
+FORMAT = "pilean-manifest-9"
+
+# The earlier format that has the standing `partial`.
+RICH_FORMAT = "pilean-manifest-8"
+
+# Every earlier format that PILean's reader reads (`PILean.Trust.Manifest.parse`); a manifest of
+# another format is refused, as the reader refuses it.
+OLDER_FORMATS = (RICH_FORMAT, "pilean-manifest-5", "pilean-manifest-4", "pilean-manifest-3",
+                 "pilean-manifest-2", "pilean-manifest-1")
 
 # The standings with theorems, each with the keys of its label and of its text in WORDS.
 THEOREM_STANDINGS = {
     "linked": ("linked", "linkedChecked"),
+    "linked-floating": ("linkedFloating", "linkedFloatingChecked"),
     "partial": ("partial", "partialChecked"),
     "conditional": ("conditional", "conditionalChecked"),
     "unchecked": ("unchecked", None),
 }
 
 # The keys of WORDS that page_check.py needs.
-WORD_KEYS = ("linked", "partial", "conditional", "unchecked", "illustration",
+WORD_KEYS = ("linked", "linkedFloating", "partial", "conditional", "unchecked", "illustration",
              "refusedIllustration", "lead", "linkedChecked", "linkedCheckedNamed",
-             "partialChecked", "conditionalChecked", "trusted", "claimLimit", "establish",
-             "checker")
+             "linkedFloatingChecked", "linkedFloatingCheckedNamed", "partialChecked",
+             "conditionalChecked", "trusted", "claimLimit", "establish", "checker")
 
 
-def read_standing(word, older):
-    """A recorded standing as PILean's readers take it."""
-    if word == "proved" or (older and word in ("linked", "conditional")):
+def read_standing(word, older, rich=False):
+    """A recorded standing as PILean's readers take it, or None for a standing that the format does
+    not have: `linked-floating` in an earlier format. The word is compared whole."""
+    if older and word == "linked-floating":
+        return None
+    if word == "proved" or (older and word in ("linked", "conditional")) or \
+            (older and rich and word == "partial"):
         return "unchecked"
     return word
 
@@ -166,11 +181,21 @@ def main(site, words, figs=None):
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
-    older = manifest.get("format") != FORMAT
+    fmt = manifest.get("format")
+    if fmt != FORMAT and fmt not in OLDER_FORMATS:
+        print(f"manifest: unknown format {fmt!r}")
+        return 1
+    older = fmt != FORMAT
+    rich = fmt == RICH_FORMAT
     files = manifest["files"]
     for e in files:
         if "standing" in e:
-            e["standing"] = read_standing(e["standing"], older)
+            word = read_standing(e["standing"], older, rich)
+            if word is None:
+                problems.append(f"manifest: {e.get('decl')}: the standing {e['standing']!r} in a "
+                                f"manifest of the format {fmt!r}, which does not have it")
+                word = "unchecked"
+            e["standing"] = word
     by_decl = {}
     for e in files:
         by_decl.setdefault(e["decl"], []).append(e)
@@ -225,7 +250,7 @@ def main(site, words, figs=None):
         if standing in THEOREM_STANDINGS:
             others = [s for s in THEOREM_STANDINGS if s != standing and labels[s]]
             if not labels[standing] or others or \
-                    (standing != "linked" and "Linked theorem" in text):
+                    (standing not in ("linked", "linked-floating") and "Linked theorem" in text):
                 problems.append(f"{where}: {standing}, but does not say so, or says more "
                                 f"({', '.join(others) or 'its label is missing'})")
             if " ".join(p.decls) != theorems:
@@ -234,6 +259,8 @@ def main(site, words, figs=None):
             key = THEOREM_STANDINGS[standing][1]
             if standing == "linked" and trusted:
                 key = "linkedCheckedNamed"
+            if standing == "linked-floating" and trusted:
+                key = "linkedFloatingCheckedNamed"
             for t in p.decls:
                 if key is None or words[key].replace("{T}", t) not in flat:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
@@ -307,7 +334,8 @@ def main(site, words, figs=None):
             strict = entries[0].get("checks") == "fail" and entries[0].get("errorsLeft") == 0
             if not strict and "It was built at the check level" not in text:
                 problems.append(f"{where}: a motion not checked strictly that does not say so")
-            if standing == "linked" and "A theorem about a motion can state its key figures" \
+            if standing in ("linked", "linked-floating") and \
+                    "A theorem about a motion can state its key figures" \
                     not in text:
                 problems.append(f"{where}: a linked motion without what its theorem can state")
             if p.steps != n - 1:

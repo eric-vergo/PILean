@@ -116,6 +116,19 @@ structure Drawing where
   /-- The warnings of the text engine for the texts of the picture (an overfull line, a character
   that no font has). They do not stop the drawing. -/
   warnings : List String := []
+  /-- The places where the ink of a text is not where the picture puts the text
+  (`Drawing.inkProblems`): outside the box of a node's text, farther from a label's place than
+  the label's distance and the size of its text, or outside the view. They do not stop the
+  drawing; a build refuses a figure of a trusted standing with one. -/
+  inkProblems : List String := []
+  /-- Each mark in the order of the picture: its id, whether it draws anything, and a box on the
+  page (in points, `y` up) that holds its ink (`Impl.markBox`), `none` when a part of its ink has
+  no box. -/
+  markInk : Array (String × Bool × Option Box) := #[]
+  /-- The shape of the drawing with only the marks whose places in the order of the picture
+  `keep` selects, on the same page, at the same unit and in the same canvas as `shape`
+  (`Drawing.visibility` compares the two). -/
+  select : (Nat → Bool) → Shape := fun _ => .group #[]
   deriving Inhabited
 
 /-! ### Styles on the page -/
@@ -366,6 +379,10 @@ structure Impl.Pass (K : Type) where
   errors : Array String := #[]
   /-- The decorations of the paths that have one, by their ids. -/
   decorations : Std.HashMap String Decoration := {}
+  /-- The places where the ink of a text is not where the picture puts it. -/
+  ink : Array String := #[]
+  /-- The box of the ink of each text, by the id of its mark. -/
+  inks : Array (String × Box) := #[]
 
 section Marks
 
@@ -387,10 +404,41 @@ def Impl.boxOnSide (p : Point) (dir : Rat × Rat) (dist hw hh : Float) : Point :
   let n := Curve.unit d ⟨0, 0⟩
   ⟨p.x + dist * n.x + signum d.x * hw, p.y + dist * n.y + signum d.y * hh⟩
 
-/-- The shapes of the label `l` of the element `of`, in the style `st`: beside a node, or on a
-path at a fraction of its length. -/
-def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l : Label)
-    (deco : Option Decoration := none) : Array Shape :=
+/-- The box of the ink of the shapes of a text: the bounds of their outlines, made larger by half
+the width of a line. `none` when the text draws nothing. -/
+def Impl.inkBox (shapes : Array Shape) : Option Box :=
+  shapes.foldl (init := none) fun acc s => match s with
+    | .path p _ line _ _ => match p.bounds with
+      | some b =>
+        let h := ((line.map (·.width)).getD 0) / 2
+        let bx : Box := ⟨b.x0 - h, b.y0 - h, b.x1 + h, b.y1 + h⟩
+        some ((acc.map (·.union bx)).getD bx)
+      | none => acc
+    | _ => acc
+
+/-- The distance from the point `p` to the box `b`: zero inside it. -/
+def Impl.boxDistance (p : Point) (b : Box) : Float :=
+  let dx := max 0 (max (b.x0 - p.x) (p.x - b.x1))
+  let dy := max 0 (max (b.y0 - p.y) (p.y - b.y1))
+  (dx * dx + dy * dy).sqrt
+
+/-- A label as drawn: the shapes of its pin's line, the shapes of its text, the place that the
+text stands at (the point of the path, the point of the node's border, the far end of the pin, or
+the node's center), and its distance from that place. -/
+structure Impl.LabelDraw where
+  /-- The shapes of the line of a pin. -/
+  line : Array Shape := #[]
+  /-- The shapes of the text. -/
+  text : Array Shape := #[]
+  /-- The place of the text. -/
+  place : Option Point := none
+  /-- The distance of the text from its place, in points. -/
+  dist : Float := 0
+
+/-- The label `l` of the element `of` drawn in the style `st`: beside a node, or on a path at a
+fraction of its length (`Impl.LabelDraw`). -/
+def Impl.labelDraw (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l : Label)
+    (deco : Option Decoration := none) : LabelDraw :=
   let (tw, th, td) := cx.textBox st l.text
   let hw := tw / 2
   let hh := (th + td) / 2
@@ -398,28 +446,32 @@ def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l
   match g.nodes[of]? with
   | some nd =>
     let side := if l.side == .auto then Side.above else l.side
-    if side == .center then cx.textAt st l.text nd.center
+    if side == .center then
+      { text := cx.textAt st l.text nd.center, place := some nd.center, dist := 0 }
     else
       let d : Point := ⟨toFloat side.dir.1, toFloat side.dir.2⟩
       let n := Curve.unit d
       let at_ := { nd with grow := 0 }.border cx.shapes (nd.center + d)
       match l.pin with
-      | none => cx.textAt st l.text (boxOnSide at_ side.dir dist hw hh)
+      | none =>
+        { text := cx.textAt st l.text (boxOnSide at_ side.dir dist hw hh), place := some at_,
+          dist }
       | some len =>
         let len := toFloat len
         let far := at_ + ((len + dist) * n)
         let near := at_ + (dist * n)
         let tips : Option Tips := if l.arrow then some { head := [{}] } else none
         let lineSt : StyleDelta := { stroke := st.stroke, width := st.width, tips }
-        cx.strokeSub lineSt ⟨#[⟨#[far, near]⟩], false⟩ false true ++
-          (if l.text.isEmpty then #[]
-            else cx.textAt st l.text (boxOnSide far side.dir dist hw hh))
+        { line := cx.strokeSub lineSt ⟨#[⟨#[far, near]⟩], false⟩ false true,
+          text := if l.text.isEmpty then #[]
+            else cx.textAt st l.text (boxOnSide far side.dir dist hw hh),
+          place := some far, dist }
   | none =>
     match g.paths[of]? with
-    | none => #[]
+    | none => {}
     | some o =>
       match (Curve.subs o)[0]? with
-      | none => #[]
+      | none => {}
       | some s =>
         -- the side `auto` is the left of the path, or its right when its decoration is mirrored
         let mirrored := (deco.map (·.mirror)).getD false
@@ -446,15 +498,15 @@ def Impl.labelShapes (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l
             | _ => 1
           let off := sideSign * (if flip then -1 else 1)
           let c := p + ((off * (dist + hh)) * up)
-          cx.text l.text (cx.textSize st) (cx.textInk st)
-            (c - (hw * along) - (((th - td) / 2) * up)) along
+          { text := cx.text l.text (cx.textSize st) (cx.textInk st)
+              (c - (hw * along) - (((th - td) / 2) * up)) along, place := some p, dist }
         else
           let c := match side with
             | .auto | .left => boxBeside p left dist hw hh
             | .right => boxBeside p (⟨0, 0⟩ - left) dist hw hh
             | .center => p
             | side => boxOnSide p side.dir dist hw hh
-          cx.textAt st l.text c
+          { text := cx.textAt st l.text c, place := some p, dist }
 
 /-- The shapes of a mark of geometry. -/
 def Impl.annotShapes (cx : Cx) (g : OnPage K) (items : Array Drawing.Item) (st : StyleDelta)
@@ -584,12 +636,37 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
             { st with fill, stroked := some false, tips := none, decoration := none }
           cx.outline dotSt o .nonZero false
         | _ => cx.outline { st with tips := none } o .nonZero false
-      let shapes := outlineShapes ++ cx.textAt st text c
+      let textShapes := cx.textAt st text c
+      let shapes := outlineShapes ++ textShapes
+      -- the ink of the text must lie in the box of the text, with half its size of room
+      let (tw, th', td) := cx.textBox st text
+      let room := cx.textSize st / 2
+      let ps := match inkBox textShapes with
+        | some ib =>
+          let inside := ib.x0 ≥ c.x - tw / 2 - room && ib.x1 ≤ c.x + tw / 2 + room &&
+            ib.y0 ≥ c.y - (th' + td) / 2 - room && ib.y1 ≤ c.y + (th' + td) / 2 + room
+          { ps with inks := ps.inks.push (mk.id, ib),
+                    ink := if inside then ps.ink else
+                      ps.ink.push s!"{mk.id}: the ink of the text of the node leaves the box of \
+                        the text" }
+        | none => ps
       return done { ps with geo := { g with nodes := g.nodes.insert mk.id nd } } shapes
         { id := mk.id, center := some c, outline := o }
   | .label of l =>
     let deco := ps.decorations[of]?
-    let shapes := labelShapes cx g st of l deco
+    let ld := labelDraw cx g st of l deco
+    let shapes := ld.line ++ ld.text
+    -- the ink of the text must be near its place: within its distance and its size
+    let ps := match inkBox ld.text, ld.place with
+      | some ib, some p =>
+        let far := boxDistance p ib
+        let most := ld.dist.abs + cx.textSize st
+        { ps with inks := ps.inks.push (mk.id, ib),
+                  ink := if far ≤ most then ps.ink else
+                    ps.ink.push s!"{mk.id}: the ink of the text of the label is {far} points from \
+                      its place, more than its distance and its size ({most} points)" }
+      | some ib, none => { ps with inks := ps.inks.push (mk.id, ib) }
+      | none, _ => ps
     -- the outline of a label is the outline of its text
     let outline : Outline := shapes.foldl (fun acc s => match s with
       | .path p .. => acc.append p
@@ -688,6 +765,36 @@ partial def Impl.shapeBox : Shape → Option Box
     | b, _ => b
   | .tagged _ c => shapeBox c
 
+/-- A box that holds all the ink of a shape of the page, for the render check
+(`PILean.Picture.visibility`): the boxes of its outlines made larger by the farthest that a line
+can reach from its outline, inside the clips of its groups. That is half the width times the miter
+limit for a mitered line, and else times 3/2, which holds a square cap at a slanted end. The image
+renderer joins the pieces of a flattened curve, so a mitered line reaches that far also at a cusp
+of a curve, where `shapeBox`, which follows the curve's own tangents, adds nothing. -/
+partial def Impl.markBox : Shape → Option Box
+  | .path p _ line _ _ =>
+    p.bounds.map fun b =>
+      let h := match line with
+        | some l => l.width / 2 * (if l.join == "miter" then max (l.miterLimit.getD 4) 1.5 else 1.5)
+        | none => 0
+      ⟨b.x0 - h, b.y0 - h, b.x1 + h, b.y1 + h⟩
+  | .text .. => none
+  | .group children t _ clip _ =>
+    let inner := children.foldl (fun acc c =>
+      match acc, markBox c with
+      | some a, some b => some (a.union b)
+      | a, none => a
+      | none, b => b) none
+    let moved := inner.bind fun b =>
+      Box.ofPoints #[t.apply ⟨b.x0, b.y0⟩, t.apply ⟨b.x1, b.y0⟩, t.apply ⟨b.x1, b.y1⟩,
+        t.apply ⟨b.x0, b.y1⟩]
+    match moved, clip.bind fun c => (c.transform t).bounds with
+    | some b, some c =>
+      let r : Box := ⟨max b.x0 c.x0, max b.y0 c.y0, min b.x1 c.x1, min b.y1 c.y1⟩
+      if r.x1 ≥ r.x0 && r.y1 ≥ r.y0 then some r else none
+    | b, _ => b
+  | .tagged _ c => markBox c
+
 /-- A tree of the shapes of marks in their groups. -/
 inductive Impl.GroupTree where
   /-- The shapes of one mark. -/
@@ -751,6 +858,14 @@ structure Impl.PageDraw (K : Type) where
   items : Array Drawing.Item := #[]
   /-- The errors. -/
   errors : List String := []
+  /-- The places where the ink of a text is not where the picture puts it (`Impl.Pass.ink`). -/
+  ink : List String := []
+  /-- The box of the ink of each text, by the id of its mark. -/
+  inks : Array (String × Box) := #[]
+  /-- Each mark: its id, whether it draws anything, and the box of its ink. -/
+  marks : Array (String × Bool × Option Box) := #[]
+  /-- The shapes of the marks that a predicate on their places selects, grouped as `shapes`. -/
+  select : (Nat → Bool) → Array Shape := fun _ => #[]
   /-- What is placed. -/
   geo : OnPage K
 
@@ -773,8 +888,21 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
   let trees := groupTrees 0 (ordered.map fun (mark, i) => (mark.groups, pass.out[i]?.getD #[]))
   let grouped := trees.map (GroupTree.shapes pass.geo placed.groups)
   let shapes := grouped.flatMap (·.1)
+  let select := fun (keep : Nat → Bool) =>
+    let ts := groupTrees 0 (ordered.map fun (mark, i) =>
+      (mark.groups, if keep i then pass.out[i]?.getD #[] else #[]))
+    (ts.map (GroupTree.shapes pass.geo placed.groups)).flatMap (·.1)
+  let marks := (placed.marks.zip (List.range placed.marks.length)).toArray.map fun (mark, i) =>
+    let out := pass.out[i]?.getD #[]
+    let boxes := out.map markBox
+    (mark.id, !out.isEmpty, if boxes.any Option.isNone then none
+      else boxes.foldl (fun acc b => match acc, b with
+        | some a, some c => some (a.union c)
+        | none, c => c
+        | a, none => a) none)
   { shapes, box := shapeBox (.group shapes), items := pass.items,
-    errors := pass.errors.toList ++ grouped.toList.flatMap (·.2), geo := pass.geo }
+    errors := pass.errors.toList ++ grouped.toList.flatMap (·.2), ink := pass.ink.toList,
+    inks := pass.inks, marks, select, geo := pass.geo }
 
 /-- The unit at which the drawing of the picture is `target` points wide. The width of the
 drawing is the world width of the picture times the unit, plus lengths in points (labels, line
@@ -899,6 +1027,9 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   let body := Shape.group pg.shapes Affine.id 1 (viewBox.map fun _ => pageRect)
   let info : ShapeInfo := { title := pic.title, description := pic.description }
   let shape := Shape.tagged info (Shape.group (back ++ frame ++ #[body]) toCanvas)
+  let select := fun (keep : Nat → Bool) =>
+    Shape.tagged info (Shape.group (back ++ frame ++
+      #[Shape.group (pg.select keep) Affine.id 1 (viewBox.map fun _ => pageRect)]) toCanvas)
   let baseline : Option Float :=
     if pic.baseline.isEmpty then none
     else
@@ -916,10 +1047,16 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
       [s!"the page is larger than {maxPageSize} pixels"]
     else []
   let (textErrors, textWarnings) := textReport pic m cx
+  -- with a view, the ink of every text must be in it, with half a point of room
+  let outside := match viewBox with
+    | some v => (pg.inks.filter fun (_, b) =>
+        b.x0 < v.x0 - 0.5 || b.y0 < v.y0 - 0.5 || b.x1 > v.x1 + 0.5 || b.y1 > v.y1 + 0.5).toList.map
+        fun (id, _) => s!"{id}: the ink of the text is not inside the view"
+    | none => []
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
       textErrors,
-    warnings := textWarnings }
+    warnings := textWarnings, inkProblems := pg.ink ++ outside, markInk := pg.marks, select }
 
 /-- The text engine of the options with the texts of the picture and of its small pictures set
 once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the

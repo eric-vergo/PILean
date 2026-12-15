@@ -127,6 +127,9 @@ where
   let key := claimLead
   match m.standing, m.theorems with
   | some "linked", some ts => s!" [{key} linked to {names ts}]"
+  | some "linked-floating", some ts =>
+    s!" [{key} linked with floating parts, the renderer places some parts in floating point: \
+      {names ts}]"
   | some "partial", some ts =>
     s!" [{key} partial, a partial statement linked by the author: {names ts}]"
   | some "conditional", some ts =>

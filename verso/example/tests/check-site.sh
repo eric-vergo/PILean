@@ -241,6 +241,29 @@ check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words
 tamper_page Example.cubicPlot 'data-verdict="ok"' 'data-verdict="changed"'
 desc="the page check refuses a page that shows another verdict"
 check bash -c "! python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' >/dev/null"
+# the manifest of the copy, with its format and the standing of its first entry with theorems set
+tamper_manifest() {
+  rm -rf "$scratch/page"; cp -R "$scratch/a/html-multi" "$scratch/page"
+  python3 -I - "$scratch/page/-verso-data/pilean-figures/manifest.json" "$1" "$2" <<'PY'
+import json, sys
+p, fmt, standing = sys.argv[1:]
+m = json.load(open(p, encoding="utf-8"))
+m["format"] = fmt
+decl = next(e["decl"] for e in m["files"] if "theorems" in e)
+for e in m["files"]:
+    if e["decl"] == decl and standing:
+        e["standing"] = standing
+json.dump(m, open(p, "w", encoding="utf-8"))
+PY
+}
+tamper_manifest pilean-manifest-8 linked-floating
+desc="the page check refuses linked-floating in a manifest of an earlier format"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'which does not have it'"
+tamper_manifest pilean-manifest-99 ''
+desc="the page check refuses a manifest of an unknown format"
+check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
+  grep -q 'unknown format'"
 rm -rf "$scratch/page"
 
 # A page whose inline picture differs from its file.

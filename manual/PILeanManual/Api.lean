@@ -87,6 +87,7 @@ import PILeanManual.Api.PILean.Picture.Decorate
 import PILeanManual.Api.PILean.Picture.Faithful
 import PILeanManual.Api.PILean.Picture.Floating
 import PILeanManual.Api.PILean.Picture.Geometry
+import PILeanManual.Api.PILean.Picture.Hiding
 import PILeanManual.Api.PILean.Picture.Intersect
 import PILeanManual.Api.PILean.Picture.Lawful
 import PILeanManual.Api.PILean.Picture.Length
@@ -103,6 +104,7 @@ import PILeanManual.Api.PILean.Picture.Scalar
 import PILeanManual.Api.PILean.Picture.Style
 import PILeanManual.Api.PILean.Picture.Theme
 import PILeanManual.Api.PILean.Picture.Tips
+import PILeanManual.Api.PILean.Picture.Visibility
 import PILeanManual.Api.PILean.Plane
 import PILeanManual.Api.PILean.Plane.Basic
 import PILeanManual.Api.PILean.Plane.Check
@@ -171,10 +173,12 @@ import PILeanManual.Api.PILean.Trust.AuditOutput
 import PILeanManual.Api.PILean.Trust.AuditReplay
 import PILeanManual.Api.PILean.Trust.AuditSources
 import PILeanManual.Api.PILean.Trust.Build
+import PILeanManual.Api.PILean.Trust.Decode
 import PILeanManual.Api.PILean.Trust.Figure
 import PILeanManual.Api.PILean.Trust.Files
 import PILeanManual.Api.PILean.Trust.Fingerprint
 import PILeanManual.Api.PILean.Trust.Json
+import PILeanManual.Api.PILean.Trust.LeantexBuild
 import PILeanManual.Api.PILean.Trust.Manifest
 import PILeanManual.Api.PILean.Trust.Motion
 import PILeanManual.Api.PILean.Trust.Opacity
@@ -311,6 +315,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Faithful"}[`PILean.Picture.Faithful`],
   {ref "api-PILean.Picture.Floating"}[`PILean.Picture.Floating`],
   {ref "api-PILean.Picture.Geometry"}[`PILean.Picture.Geometry`],
+  {ref "api-PILean.Picture.Hiding"}[`PILean.Picture.Hiding`],
   {ref "api-PILean.Picture.Intersect"}[`PILean.Picture.Intersect`],
   {ref "api-PILean.Picture.Lawful"}[`PILean.Picture.Lawful`],
   {ref "api-PILean.Picture.Length"}[`PILean.Picture.Length`],
@@ -326,7 +331,8 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Scalar"}[`PILean.Picture.Scalar`],
   {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`],
   {ref "api-PILean.Picture.Theme"}[`PILean.Picture.Theme`],
-  {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`]
+  {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`],
+  {ref "api-PILean.Picture.Visibility"}[`PILean.Picture.Visibility`]
 * *Plane*:
   {ref "api-PILean.Plane"}[`PILean.Plane`],
   {ref "api-PILean.Plane.Basic"}[`PILean.Plane.Basic`],
@@ -401,10 +407,12 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Trust.AuditReplay"}[`PILean.Trust.AuditReplay`],
   {ref "api-PILean.Trust.AuditSources"}[`PILean.Trust.AuditSources`],
   {ref "api-PILean.Trust.Build"}[`PILean.Trust.Build`],
+  {ref "api-PILean.Trust.Decode"}[`PILean.Trust.Decode`],
   {ref "api-PILean.Trust.Figure"}[`PILean.Trust.Figure`],
   {ref "api-PILean.Trust.Files"}[`PILean.Trust.Files`],
   {ref "api-PILean.Trust.Fingerprint"}[`PILean.Trust.Fingerprint`],
   {ref "api-PILean.Trust.Json"}[`PILean.Trust.Json`],
+  {ref "api-PILean.Trust.LeantexBuild"}[`PILean.Trust.LeantexBuild`],
   {ref "api-PILean.Trust.Manifest"}[`PILean.Trust.Manifest`],
   {ref "api-PILean.Trust.Motion"}[`PILean.Trust.Motion`],
   {ref "api-PILean.Trust.Opacity"}[`PILean.Trust.Opacity`],
@@ -596,6 +604,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Picture.Geometry}
 
+{include 1 PILeanManual.Api.PILean.Picture.Hiding}
+
 {include 1 PILeanManual.Api.PILean.Picture.Intersect}
 
 {include 1 PILeanManual.Api.PILean.Picture.Lawful}
@@ -627,6 +637,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Picture.Theme}
 
 {include 1 PILeanManual.Api.PILean.Picture.Tips}
+
+{include 1 PILeanManual.Api.PILean.Picture.Visibility}
 
 {include 1 PILeanManual.Api.PILean.Plane}
 
@@ -764,6 +776,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Trust.Build}
 
+{include 1 PILeanManual.Api.PILean.Trust.Decode}
+
 {include 1 PILeanManual.Api.PILean.Trust.Figure}
 
 {include 1 PILeanManual.Api.PILean.Trust.Files}
@@ -771,6 +785,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.Fingerprint}
 
 {include 1 PILeanManual.Api.PILean.Trust.Json}
+
+{include 1 PILeanManual.Api.PILean.Trust.LeantexBuild}
 
 {include 1 PILeanManual.Api.PILean.Trust.Manifest}
 

@@ -30,18 +30,19 @@ LeAnTeX's manifest when they are first read. A figure needs no font file, and it
 files have the glyphs as outlines: they need no font either. Typewriter text needs the
 typewriter faces: `TextEngine.texFull` (`import PILean.Text.TeXFull`, `LeAnTeX.Fonts.builtinFull`).
 
-**Packages that precompile their modules.** LeAnTeX's library `LeAnTeXFonts` puts only the
-modules that its root imports (the default fonts) into its shared library. A package that
-precompiles its modules and imports PILean (Verso Blueprint, in `verso/`) loads PILean's shared
-library, which refers to the fonts for figures. So PILean's lakefile builds the object files of
-the other font modules into a static library (`leantexFonts`) that PILean's shared library links
-(`moreLinkObjs`). A change to LeAnTeX's lakefile (`LeAnTeXFonts` with all its submodules) would
-make this target unnecessary.
+**Packages that precompile their modules.** LeAnTeX's library `LeAnTeXFonts` has every module
+below `LeAnTeXFonts` (its lakefile's `globs`), so its shared library holds the code of every font
+module, the fonts for figures and the full set included. A package that precompiles its modules
+and imports PILean (Verso Blueprint, in `verso/`) loads that library with PILean's; PILean links
+no font module itself.
 
 The identity of an engine (`TextEngine.id`, which the fingerprint of every output covers through
-`Trust.rendererWith`) names the LeAnTeX revision and the name and SHA-256 of each font file. It is
-computed from the manifest values in the program, without reading the fonts: the fonts that set a
-text are those bytes, or no text is set.
+`Trust.rendererWith`) names the LeAnTeX revision, the identity of the build's record of LeAnTeX
+(`Trust.leantexIdentity`: the SHA-256 of its sources, fonts and `.olean` files, computed from the
+bytes when PILean is built), and the name and SHA-256 of each font file as that record gives it. It
+is computed without reading the fonts at run time: the fonts that set a text are the bytes of
+LeAnTeX's manifest, or no text is set, and a font whose recorded hash differs from the manifest's is
+named `unchecked`.
 
 ### Size, bold, width
 
@@ -62,10 +63,12 @@ paragraph of that width and its box has that width.
 * A `%` after an even number of backslashes (none, or `\\`, a line break) starts a comment: the
   rest of the line is not set. Such a text has a warning (`Text.TeX.commentWarning`). Write `\%`
   for a percent sign.
-* The commands of KaTeX that link, load or style something outside the text (`\href`, `\url`,
-  `\includegraphics`, `\htmlClass`, `\htmlStyle`, `\class`, `\cssId`, `\style`) are refused
-  (`Text.TeX.refusedCommands`): LeAnTeX's math layout would draw their names. `\htmlId` and
-  `\htmlData` name pieces and are accepted.
+* The commands that write a link, a class, a style or an image into the output (`\href`, `\url`,
+  `\includegraphics`, `\htmlClass`, `\htmlStyle`) are errors: LeAnTeX refuses them after it
+  expands the macros (`LeAnTeX.Settings.refuseUntrusted`, `Text.TeX.labelSettings`), so a macro
+  (`\def`, `\newcommand`, `\let`) or a group does not hide them. `\htmlId` and `\htmlData` name
+  pieces and are accepted. `\class`, `\cssId` and `\style` are not commands of LeAnTeX: they are
+  errors as any undefined command is.
 * `_`, `^`, `&`, `#` and `\` have their meanings of LaTeX: `x_1` outside a formula is refused
   ("Missing $ inserted"). Write `$x_1$`.
 
@@ -202,8 +205,9 @@ workspaces would avoid it; Lake gives each workspace its own folder of packages.
 ## What a project that uses PILean needs
 
 1. A `leantex` entry in its `lake-manifest.json` (`lake update pilean`). A workspace has one
-   LeAnTeX: PILean requires `4963eacb…`, and Verso Blueprint requires `be3eb1be…`; choose
-   deliberately (PILean's workspaces take PILean's).
+   LeAnTeX: PILean requires the revision that its `lakefile.lean` names, and Verso Blueprint
+   requires `be3eb1be…`; choose deliberately (PILean's workspaces take PILean's). PILean's build
+   fails when LeAnTeX's folder is at another commit than the manifest names (`leantexBuild`).
 2. Every text is LaTeX: `_ ^ & # \ $ { }` have their meanings, and a wrong use is an error; a `%`
    cuts the rest of its line (with a warning). A project that must keep its pictures byte for byte
    sets `text := .lettering` in its styles and `engine := .lettering` in the options of its

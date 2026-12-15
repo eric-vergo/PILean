@@ -67,6 +67,11 @@ import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
 import PILeanTest.TeX
 import PILeanTest.TeXExamples
+import PILeanTest.HidingChecks
+import PILeanTest.PictureTrust
+import PILeanTest.LeantexTrust
+import PILeanTest.VisibilityChecks
+import PILeanTest.DecodeChecks
 
 /-!
 # The axioms of the library, checked by the build
@@ -96,7 +101,9 @@ reported even when the build of this file comes from the cache.
 `Axioms.ioChecks` also reads the `import` lines of the sources and fails if `import PILean` reaches
 `Lean` or `PILean.Trust.Attr`, or any module outside `Init`, `Std` and LeAnTeX, and if the modules
 of LeAnTeX that it reaches (read in `.lake/packages/leantex`) reach any module outside `Init` and
-`Std`.
+`Std`; and if `PILean.Trust.LeantexBuild` imports a module or is not the library
+`PILeanLeantexBuild` of its own (a precompiling package, such as Verso Blueprint, would then find a
+cycle between PILean's shared library and the one that holds the module).
 
 `#assert_figure_links` checks every link made by `figure_links` in the imported modules again,
 by the check of `figure_links` (`PILean.Trust.figureTheoremProblem?`).
@@ -258,6 +265,11 @@ def Axioms.ioChecks : IO (Array (String × Bool)) := do
       leanFree && closure.size > 50 && !external.isEmpty && !closure.contains `PILean.Trust.Attr),
     ("imports: the module with the attribute `figure` imports Lean",
       headerImports (← IO.FS.readFile "PILean/Trust/Attr.lean") |>.contains `Lean),
+    ("imports: the module of the build's record of LeAnTeX imports no module and is a library of \
+        its own, so that PILean's shared library and its own do not need each other",
+      (headerImports (← IO.FS.readFile "PILean/Trust/LeantexBuild.lean")).isEmpty &&
+        ((← IO.FS.readFile "lakefile.lean").splitOn ("lean_lib PILeanLeantexBuild where\n" ++
+          "  roots := #[`PILean.Trust.LeantexBuild]")).length == 2),
     ("axioms: every module below PILean/ is covered by the axiom check",
       missing.isEmpty && checkedModules.contains `PILean.Trust.Attr),
     ("axioms: a module file that is not imported is reported", stray == #[`X.B.C])]

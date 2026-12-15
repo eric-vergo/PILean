@@ -28,7 +28,7 @@ the plan, defined by structural recursion, so the kernel evaluates `pic.inexact 
 * `Picture.marks`, `Picture.problems`, `Picture.ids`, `Picture.drawOrder`.
 * `ResolvedOf.entry?`, `center?`, `pathOf?`, `textOf?`, `mark?`; `Plan.anchor?`,
   `Resolved.anchor?`, `Resolved.box?`.
-* `MarkOf.inexact`, `Picture.inexact`, `Picture.Exactly`.
+* `MarkOf.inexact`, `Picture.inexact`, `Picture.MarksExactly`, `Picture.SameDrawing`.
 * `Picture.viewTransform?`: the exact map to the page of a picture with a view.
 * `Picture.find?`, `Picture.modify`, `Picture.replace`.
 
@@ -276,10 +276,27 @@ def viewTransform? [Scalar K] (pic : Picture K) : Option (Aff K) :=
       | none => Scalar.ofRat pic.width / (hi.1 - lo.1)
     ⟨s, zero, zero, -s, -(s * lo.1), s * hi.2⟩
 
-/-- The property that the marks of the picture are `ms m` for every measure `m`: a statement of
-everything that the picture draws, glyphs excepted. -/
-def Exactly [Scalar K] (pic : Picture K) (ms : Measure → List (Mark K)) : Prop :=
+/-- The property that the marks of the picture are `ms m` for every measure `m`: a statement of the
+marks only. A mark names the groups of its scopes, but the groups themselves are not marks: the
+clip of a scope, its opacity and its inverse clip, and the picture's view, unit, width, frame,
+named styles and small pictures, are not part of it. Two pictures whose segments are clipped to
+different windows can have the same marks. `Picture.SameDrawing` compares all of these. -/
+def MarksExactly [Scalar K] (pic : Picture K) (ms : Measure → List (Mark K)) : Prop :=
   ∀ m, pic.marks m = ms m
+
+/-- The property that two pictures draw the same, as far as their values decide it: the same plan
+(the marks, the groups with their clips, inverse clips and opacities, the names, the problems,
+the boxes, the shapes and the notes), and the same view, unit, width, scaling of the lengths,
+frame, baseline, named styles and small pictures. The options of the drawing (the theme, the
+text engine) are not part of a picture. Unlike `Picture.MarksExactly`, it tells apart two
+pictures whose marks are clipped to different windows. -/
+def SameDrawing [Scalar K] (pic pic' : Picture K) : Prop :=
+  pic.plan = pic'.plan ∧ pic.view = pic'.view ∧ pic.unit = pic'.unit ∧
+    pic.width = pic'.width ∧ pic.scaleLengths = pic'.scaleLengths ∧ pic.frame = pic'.frame ∧
+    pic.baseline = pic'.baseline ∧ pic.styles = pic'.styles ∧ pic.pics = pic'.pics
+
+instance [Scalar K] [DecidableEq K] (pic pic' : Picture K) : Decidable (pic.SameDrawing pic') :=
+  inferInstanceAs (Decidable (_ ∧ _))
 
 /-- The first element with the id `id`: a leaf or a scope, by its name under the names of its
 scopes, or by its number. -/

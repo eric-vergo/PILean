@@ -275,11 +275,11 @@ def grantRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
       String.ofList (List.replicate 64 '0') ++ "\",\"module\":\"Tiny.A\",\"decl\":\"Tiny.a\"," ++
       "\"file\":\"Tiny/A.lean\",\"line\":1,\"column\":0,\"version\":\"0.1.0\",\"checker\":\"" ++
       String.ofList (List.replicate 64 '0') ++ "\",\"standing\":\"illustration\"}"
-  IO.FS.writeFile (out / "manifest.json") ("{\"format\":\"pilean-manifest-8\",\"files\":[" ++
+  IO.FS.writeFile (out / "manifest.json") ("{\"format\":\"pilean-manifest-9\",\"files\":[" ++
     ",".intercalate (["F/ok.svg", "F/none.svg", "F/sub/ok.svg"].map entry) ++
     "]}")
   let grants ← manifestFiles sysR (out / "manifest.json").toString
-  IO.FS.writeFile (out / "linked.json") ("{\"format\":\"pilean-manifest-8\",\"files\":[" ++
+  IO.FS.writeFile (out / "linked.json") ("{\"format\":\"pilean-manifest-9\",\"files\":[" ++
     entry "F/link.svg" ++ "]}")
   let linkedGrants ← manifestFiles sysR (out / "linked.json").toString
   -- a manifest that is a second name of a file outside its folder
@@ -346,8 +346,8 @@ def grantChecks : IO (Array (String × Bool)) :=
     catch e => pure #[(s!"audit grants: the checks ran to their end ({e})", false)]
 
 /-- The identity of the audit's sources in the folder `root`, computed again over its files:
-`PILean.lean`, every `.lean` file below `PILean`, the program's root, the lakefile and the
-toolchain file (`auditIdentityOf`). -/
+`PILean.lean`, every `.lean` file below `PILean`, the program's root, the lakefile, the
+toolchain file and the build's record of LeAnTeX (`auditIdentityOf`). -/
 partial def identityOver (root : System.FilePath) : IO String := do
   let rec walk (dir : System.FilePath) (rel : String) : IO (Array String) := do
     let mut out := #[]
@@ -356,7 +356,8 @@ partial def identityOver (root : System.FilePath) : IO String := do
       else if e.fileName.endsWith ".lean" then out := out.push s!"{rel}/{e.fileName}"
     return out
   let files := (← walk (root / "PILean") "PILean") ++
-    #["PILean.lean", "PILeanTest/Audit.lean", "lakefile.lean", "lean-toolchain"]
+    #["PILean.lean", "PILeanTest/Audit.lean", "lakefile.lean", "lean-toolchain",
+      ".lake/build/leantex/BUILD"]
   let srcs ← files.mapM fun (p : String) => return (p, ← IO.FS.readFile (root / p))
   return auditIdentityOf leanVersionLine srcs
 

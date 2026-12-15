@@ -6,6 +6,7 @@ import PILean.Trust.Attr
 import PILean.Trust.Verify
 import PILean.Trust.AuditReplay
 import PILean.Trust.AuditOutput
+import PILean.Trust.Decode
 import Std.Internal.UV.TCP
 
 /-!
@@ -43,7 +44,8 @@ of the project's code and trusts none of its files to be what they claim:
 * **Comparison.** The standing, its theorems and the trusted libraries of each figure are compared
   with the manifest and the source record of each of its files.
 
-It does not draw any figure and does not read any page: it does not check the pictures, nor the
+It does not draw any figure and does not read any page: it checks the value of a picture (its
+floating parts and the features that can hide a mark, by the kernel), not the drawing, nor the
 statements and labels that a page shows. It prints each theorem's statement raw, as the audit
 prints it, for a reader to compare with the page.
 
@@ -639,6 +641,33 @@ def isOwnProjectFolder (home : String × Option String) (lib : String) : Bool :=
   lib == home.1 || lib.startsWith (home.1 ++ "/") ||
     home.2.any fun w => lib == w || lib.startsWith (w ++ "/")
 
+/-- The most bytes of one `.olean` file of LeAnTeX that `leantexFilesProblem?` reads. -/
+def maxLeantexOlean : Nat := 1024 * 1024 * 1024
+
+/-- The first `.olean` file of the build's record of LeAnTeX (`b`, by default
+`PILean.Trust.leantexBuild`) that the folder `leantex` does not hold with the record's SHA-256, if
+there is one: the `.olean` files of LeAnTeX that the audit reads must be those that its PILean was
+compiled against. A file of the roots of LeAnTeX's libraries (`LeAnTeX`, `LeAnTeXFonts`) in the
+folder that the record does not list is named too: a module that the record does not know could
+take the place of one that is not imported. A record without files names the record itself, and a
+folder that cannot be read completely names the folder. -/
+def leantexFilesProblem? (sys : AuditSys) (leantex : String) (b : LeantexBuild := leantexBuild) :
+    IO (Option String) := do
+  if b.oleans.isEmpty then return some "the build's record of LeAnTeX"
+  for (p, h) in b.oleans do
+    match ← (sys.readFile (System.FilePath.mk leantex / p) maxLeantexOlean).toBaseIO with
+    | .ok (.ok bytes) => unless Sha256.hex (Sha256.hash bytes) == h do return some p
+    | _ => return some p
+  let found ← match ← oleanFilesBelow sys (System.FilePath.mk leantex) with
+    | .ok fs => pure fs
+    | .error _ => return some leantex
+  let listed := b.oleans.map (·.1)
+  for (m, _) in found do
+    if leantexLibraryRoots.contains m.getRoot then
+      let rel := "/".intercalate (m.components.map (·.toString)) ++ ".olean"
+      unless listed.contains rel do return some rel
+  return none
+
 /-- The identity of the sources `srcs` with the Lean version `lean`: the lowercase hexadecimal
 SHA-256 of the header `PILean audit 1` and a line feed, the line `lean` and a line feed, then for
 each source, in the order of their paths, its path and a line feed, the length of its text in bytes
@@ -769,14 +798,36 @@ structure AuditedFigure where
   extraRoots : Array Name := #[]
   /-- What is wrong with the figure's record, if something is. -/
   recordProblem : Option Problem := none
+  /-- For a picture of the standing `linked` or `linked-floating`: its marks that are not seen
+  when the audit draws it (`pictureUnseen`). -/
+  unseen : Array String := #[]
+  /-- For a picture of the standing `linked` or `linked-floating` that the audit could not rebuild
+  from the kernel's term of its value: why (`PILean.Trust.Decode.rebuild`). -/
+  notRebuilt : Option String := none
 deriving Inhabited
 
 /-- The standing `s`, as the output names it. -/
 def auditStandingOf : Standing → AuditStanding
   | .linked _ => .linked
+  | .linkedFloating _ => .linkedFloating
   | .partialStatement _ => .partialStatement
   | .conditional _ => .conditional
   | .illustration _ refused => if refused then .refusedIllustration else .illustration
+
+/-- The marks of the picture `fig` that are not seen when the audit draws it with its own renderer
+(`PILean.Picture.visibility`), or `none` when `fig` is not a picture drawn by PILean's instance of
+`ToOutputs`. No code of the project runs: the picture is rebuilt from the kernel's term of its value
+(`PILean.Trust.Decode.rebuild`), with the field and the instances of `Scalar` and `Approx` of the
+accepted instance of `ToOutputs` (`PILean.Trust.instToOutputsPicture`). A picture that the decoder
+does not rebuild gives the error that says why. -/
+def pictureUnseen (fig : Name) : MetaM (Option (Except String (Array String))) := do
+  let .ok inst ← rendererInstance ``ToOutputs fig | return none
+  unless inst.isAppOfArity ``instToOutputsPicture 3 do return none
+  let args := inst.getAppArgs
+  let info ← getConstInfo fig
+  let figE := Lean.mkConst fig (info.levelParams.map fun _ => Level.zero)
+  return some ((Decode.rebuild (← getEnv) args[0]! args[1]! args[2]! figE).map
+    (·.visibility.toArray))
 
 /-- The figure `r` classified again (`figureStandingDecls`). A figure whose table `figures%` would
 refuse (another instance draws it, its picture is not drawn from its value, or two of its linked
@@ -811,13 +862,19 @@ def auditFigure (r : FigureRecord) : MetaM (Except String AuditedFigure) := do
       | .ok inst => pure inst.getUsedConstants
       | .error _ => pure #[]
     let elements := (← elementInstanceConstants.get).toArray
+    let drawn ← if s matches .linked _ | .linkedFloating _ then pictureUnseen r.decl
+      else pure none
+    let (unseen, notRebuilt) := match drawn with
+      | some (.ok xs) => (xs, none)
+      | some (.error why) => (#[], some why)
+      | none => (#[], none)
     return .ok {
       module := r.module.toString, decl := r.decl.toString, declName := r.decl,
       moduleName := r.module,
       standing := s.word, kind := auditStandingOf s, theorems := s.fields.2, theoremDecls := decls,
       trusted := if texts.isEmpty then none else some texts, trustedRoots := roots,
       refused := s matches .illustration _ true, checker := checkerId, refusals,
-      extraRoots := renderer ++ elements, recordProblem }
+      extraRoots := renderer ++ elements, recordProblem, unseen, notRebuilt }
   catch e =>
     if e.isMaxHeartbeat then throw e
     return .error s!"{r.decl}: {← e.toMessageData.toString}"
@@ -1628,6 +1685,9 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   | some id =>
     unless id == build.identity do return ← refuse (.pileanNotThose (.of build.pileanDir))
   | none => return ← refuse (.pileanMissing (.of build.pileanDir))
+  unless build.leantexDir.isEmpty do
+    if let some f ← leantexFilesProblem? sys build.leantexDir then
+      return ← refuse (.leantexNotThose (.of build.leantexDir) (.of f))
   -- the folders of the project
   let mut libs : Array String := #[]
   for d in libs0 do
@@ -1653,6 +1713,9 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   for h : i in [0:env0.header.moduleNames.size] do
     let some d := env0.header.moduleData[i]? | continue
     if let some ext := otherLayout? (d.entries.map (·.1)) then
+      if layoutExtensions.contains ext then
+        return ← refuse (.recordUnnumbered (.ofName env0.header.moduleNames[i]) (.ofName ext)
+          recordLayout)
       return ← refuse (.recordLayout (.ofName env0.header.moduleNames[i]) (.ofName ext)
         recordLayout)
   let (env, missing) ← finalizeAuditExtensions env0 opts
@@ -1737,6 +1800,8 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   for a in audited do
     let mut lines : Array Problem := #[]
     if let some p := a.recordProblem then lines := lines.push p
+    for u in a.unseen do lines := lines.push (.notSeen (.of u))
+    if let some why := a.notRebuilt then lines := lines.push (.notRebuilt (.of why))
     for t in a.trustedRoots do
       unless args.trust.any (·.1 == t) do
         let first := n.find? (·.getRoot == t)
@@ -1998,6 +2063,9 @@ def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : Audit
         if a.selfCheck then o.emit .selfCheckGiven
         o.emit (.lean (.of build.lean) (.of build.toolchainDir))
         o.emit (.pilean (.of build.pileanDir))
+        unless build.leantexDir.isEmpty do
+          o.emit (.leantex (.of leantexBuild.revision) (.of leantexIdentity)
+            (.of build.leantexDir))
         match ← sourcesCheck sys build with
         | some r => o.emit (.refused r)
         | none => auditFirst sys build a o
@@ -2005,6 +2073,8 @@ def auditMainOn (out : Bool → BaseIO AuditOut) (sys : AuditSys) (build : Audit
       o.emit (.header (.of build.identity) build.sources recordLayout)
       o.emit (.lean (.of build.lean) (.of build.toolchainDir))
       o.emit (.pilean (.of build.pileanDir))
+      unless build.leantexDir.isEmpty do
+        o.emit (.leantex (.of leantexBuild.revision) (.of leantexIdentity) (.of build.leantexDir))
       o.emit (.refused (.usage p))
   catch e =>
     try o.emit (.refused (.systemError (.of (toString e)))) catch _ => pure ()

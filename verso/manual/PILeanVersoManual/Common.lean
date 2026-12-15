@@ -670,13 +670,15 @@ def declLinkHtml (s : DeclStyle) (l : Links) (n : String) (here : Option String 
 
 open Verso.Output.Html in
 /-- The key of the theorem in a figure's source line, by the figure's standing in the site's
-render (`standing`): the label of the standing `linked` (`linkedLabel`), `partial`
-(`partialLabel`) or `conditional` (`conditionalLabel`), each with its class. Without a render, or
+render (`standing`): the label of the standing `linked` (`linkedLabel`), `linked-floating`
+(`linkedFloatingLabel`), `partial` (`partialLabel`) or `conditional` (`conditionalLabel`), each
+with its class. Without a render, or
 for a standing without theorems, nothing about the theorem was checked, so the key is
 `uncheckedLabel`. -/
 def theoremKey (standing : Option Standing) : String × String :=
   match standing with
   | some (.linked _) => (linkedLabel, "pilean-source-linked")
+  | some (.linkedFloating _) => (linkedFloatingLabel, "pilean-source-linked-floating")
   | some (.partialStatement _) => (partialLabel, "pilean-source-partial")
   | some (.conditional _) => (conditionalLabel, "pilean-source-conditional")
   | _ => (uncheckedLabel, "pilean-source-unchecked")

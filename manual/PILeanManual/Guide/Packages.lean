@@ -105,9 +105,12 @@ Each figure has its own page, below the page that lists the figures. The page ha
 
 * the picture at full size, with its files to download
 * its number, its caption and the places that show it
-* its standing, which is one of four:
+* its standing, which is one of five:
   * "Linked theorem, an unconditional equation of the figure: T", for a theorem that is an
     unconditional equation of the figure
+  * "Linked theorem with floating parts: an unconditional equation of the figure, and the renderer
+    places some parts in floating point: T", for such a theorem of a picture that has parts that
+    the renderer places in floating point. The page names these parts.
   * "Partial statement about the figure, linked by the author: T", for a theorem with nothing in
     front of its statement that is not such an equation
   * "Theorem under hypotheses, linked by the author: T", for a theorem with a hypothesis in front

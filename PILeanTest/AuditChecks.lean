@@ -17,21 +17,26 @@ import Std.Internal.UV.TCP
   `fig` and a second package of its author, `helper`. Its modules hold an initializer, a
   `builtin_initialize`, an `[init]` declaration under another name, an environment extension whose
   import function writes a file, a lemma of `False` that the kernel never checked, a link that
-  trusts a library, a figure whose value uses a `match`, a statement that takes the
-  classification almost forever, a theorem that rests on a fact of a trusted library whose
-  proof uses an axiom, two theorems of one recorded name linked to one figure (a public one that is
-  no equation of the figure and a private one that the kernel never checked), a private linked
-  theorem, a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs of
-  figures whose names are written alike, and a module of the second package with a record in the
+  trusts a library, a figure whose value uses a `match`, a statement that takes the classification
+  almost forever, a theorem that rests on a fact of a trusted library whose proof uses an axiom, two
+  theorems of one recorded name linked to one figure (a public one that is no equation of the figure
+  and a private one that the kernel never checked), a private linked theorem, two pictures with an
+  axiom and an instance of `Decidable` of the author for the checks of a picture (`Fig.Decide`, also
+  with a manifest changed to claim `linked`), four pictures whose marks are drawn so that they are
+  not seen (`Fig.Invisible`), six pictures of the second review whose marks are covered, collapsed
+  or pushed away (`Fig.Cover`), a picture whose mark only the render check finds (`Fig.Unseen`), a
+  picture whose compiled code a command replaced by the code of another picture (`Fig.Swap`) and one
+  whose compiled code a command replaced by code that prints lines of the audit's output
+  (`Fig.Run`), a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs
+  of figures whose names are written alike, and a module of the second package with a record in the
   layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
-  `.olean` folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the
-  test on
-  `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says
-  that the sandbox denied each of its probes, no probe leaves a file in that folder, and the
-  listener gets no connection. The same process started without the sandbox refuses before it
-  reads a file of the project, and its probe reaches the listener. Folders that the audit refuses
-  before it imports anything are checked too. Runs are stopped while the confined process works,
-  with `SIGKILL`, `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the
+  `.olean` folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the test
+  on `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process
+  says that the sandbox denied each of its probes, no probe leaves a file in that folder, and the
+  listener gets no connection. The same process started without the sandbox refuses before it reads
+  a file of the project, and its probe reaches the listener. Folders that the audit refuses before
+  it imports anything are checked too. Runs are stopped while the confined process works, with
+  `SIGKILL`, `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the
   confined process ends each time, and no process of the audit is left. The run that these use
   (`Fig.Slow`) lasts far longer than the time in which the confined process must end.
 * `totalMainChecks`: an error in the middle of a run is a line `refused` and the summary.
@@ -275,7 +280,8 @@ partial def expectedSources : IO (Array String) := do
       else if e.fileName.endsWith ".lean" then out := out.push s!"{rel}/{e.fileName}"
     return out
   let files := (← walk "PILean" "PILean") ++
-    #["PILean.lean", "PILeanTest/Audit.lean", "lakefile.lean", "lean-toolchain"]
+    #["PILean.lean", "PILeanTest/Audit.lean", "lakefile.lean", "lean-toolchain",
+      ".lake/build/leantex/BUILD"]
   return files.qsort (· < ·)
 
 /-- The list of the audit's sources is the list of the files, sorted, each with its current text,
@@ -487,6 +493,17 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     unless built.exitCode == 0 do
       IO.eprintln (built.stdout ++ built.stderr)
       return #[("audit: the fixture builds", false)]
+    -- the project requires PILean by its path, as the manual and `verso/` do: a term of PILean's
+    -- that names LeAnTeX's folder for the audit, elaborated here, names the folder of PILean's own
+    -- workspace, not the project's copy of LeAnTeX
+    let printer := tmp / "leantexDir.lean"
+    IO.FS.writeFile printer
+      "import PILean.Trust.AuditSources\n#eval IO.println build_leantex_dir%\n"
+    let printed ← IO.Process.output {
+      cmd := lake, args := #["env", "lean", printer.toString], cwd := tmp / "fig"
+      env := noNetwork }
+    let ownLeantex ← IO.FS.realPath (repo / ".lake" / "packages" / "leantex" / ".lake" / "build" /
+      "lib" / "lean")
     -- the fact that a theorem of the figure's package rests on now uses an axiom of its library
     IO.FS.writeFile (tmp / "helper" / "Helper" / "Fact.lean") factWithAxiom
     let rebuilt ← IO.Process.output {
@@ -510,7 +527,10 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       ("PILEAN_AUDIT_PROBE_PORT", some (toString port))]
     let libs := #["--lib", (tmp / "fig" / ".lake" / "build" / "lib" / "lean").toString,
       "--lib", (tmp / "helper" / ".lake" / "build" / "lib" / "lean").toString]
-    let run := fun (args : Array String) => audit (libs ++ args) tmp markers probeEnv
+    -- each run is bounded far below the default wall (3600 s), so that a run that does not end
+    -- (a confined process that never stops) fails the check soon instead of hanging the tests
+    let run := fun (args : Array String) => audit (libs ++ args ++
+      (if args.contains "--wall" then #[] else #["--wall", "120"])) tmp markers probeEnv
     let honest ← run #["--module", "Fig.Honest", "--manifest",
       (tmp / "fig" / "out-honest" / "manifest.json").toString]
     let matcher ← run #["--module", "Fig.Match", "--manifest",
@@ -521,6 +541,21 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       "\"standing\":\"linked\",\"theorems\":[\"Fig.Lie.fig_spec\"]")
     let lie ← run #["--module", "Fig.Lie", "--manifest", forged.toString]
     let ran := (← markers.readDir).map (·.fileName)
+    -- an axiom and an instance of `Decidable` of the author for the checks of a picture, and marks
+    -- drawn so that they are not seen
+    let decideManifest := tmp / "fig" / "out-decide" / "manifest.json"
+    let decide ← run #["--module", "Fig.Decide", "--manifest", decideManifest.toString]
+    let decideForged := tmp / "fig" / "out-decide" / "forged.json"
+    let claimCov := "\"standing\":\"linked\",\"theorems\":[\"Fig.Decide.cov_spec\"]"
+    IO.FS.writeFile decideForged (((← IO.FS.readFile decideManifest).replace
+      "\"standing\":\"linked-floating\"" "\"standing\":\"linked\"").replace
+      "\"standing\":\"illustration\"" claimCov)
+    let decideLie ← run #["--module", "Fig.Decide", "--manifest", decideForged.toString]
+    let invisible ← run #["--module", "Fig.Invisible"]
+    let cover ← run #["--module", "Fig.Cover"]
+    let unseen ← run #["--module", "Fig.Unseen"]
+    let swap ← run #["--module", "Fig.Swap"]
+    let runCode ← run #["--module", "Fig.Run"]
     let dep ← run #["--module", "Fig.Dep"]
     let noTrust ← run #["--module", "Fig.Trusting"]
     let trusted ← run #["--module", "Fig.Trusting", "--trust", "Helper=helper"]
@@ -656,7 +691,10 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has o.stdout s!"connecting to 127.0.0.1:{port}" &&
         has o.stdout "starting /usr/bin/touch" && has o.stdout "reading \"/private/etc/hosts\""
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
-    let confinedRuns := #[honest, matcher, lie, dep, noTrust, trusted, slowBeats, slowWall,
+    let confinedRuns := #[honest, matcher, lie, decide, decideLie, invisible, cover, unseen, swap,
+      runCode, dep,
+      noTrust, trusted,
+      slowBeats, slowWall,
       trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun, twin,
       twinRev, priv, wordyRun]
     let allRuns := confinedRuns ++ #[injectFolder, slowWhole, unconfined, ownPkg, twice, pileanRoot,
@@ -710,8 +748,9 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         is said", honest.exitCode == 0 && has honest.stdout "ok: \"Fig.Honest.fig\" linked" &&
           has honest.stdout "  statement: \"Fig.Honest.fig_spec\", as the audit prints it: \
             \"Eq.{1}" &&
-          has honest.stdout "  not checked: the picture, the page, and the statement that a page \
-            shows" && has honest.stdout s!"pilean-audit: identity \"{auditIdentity}\"" &&
+          has honest.stdout "  not checked: the drawing (of a picture, only that each mark is \
+            seen), the page, and the statement that a page shows" &&
+          has honest.stdout s!"pilean-audit: identity \"{auditIdentity}\"" &&
           has honest.stdout "summary: figures=1 ok=1 established=1 not-established=0 \
             differences=0 not-registered=0 not-listed=0 refused-links=0 not-classified=0 \
             refusals=0 subset=yes self-check=no exit=0", honest),
@@ -772,14 +811,14 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has alike.stdout "written alike: \"Fig.Z.\\u{ab}x y\\u{bb}\"" &&
           has alike2.stdout "written alike: \"?a.b\"",
         if alike.exitCode == 2 then alike2 else alike),
-      ("audit: a module with records of figures in the layout of an earlier PILean is a refusal \
-        that names the module, the extension and the layout that the audit reads, before any \
-        figure is classified",
+      ("audit: a module with records of figures without a layout number (an earlier PILean) is a \
+        refusal that names the module and the extension, says that such an audit establishes \
+        nothing, and names the layout that the audit reads, before any figure is classified",
         oldLayout.exitCode == 2 && !has oldLayout.stdout "loaded:" &&
           has oldLayout.stdout "refused: the module \"Helper.OldLayoutEntry\" holds records of \
-            figures in another layout (the extension \"PILean.Trust.figureTheoremExt\") than \
-            this audit reads (layout 2)" &&
-          has oldLayout.stdout "Use the newest PILean whose audit reads the layout", oldLayout),
+            figures without a layout number (the extension \"PILean.Trust.figureTheoremExt\")" &&
+          has oldLayout.stdout "whose audit establishes nothing" &&
+          has oldLayout.stdout "Build the project with a PILean of layout 2", oldLayout),
       ("audit: after the runs on the fixture, the interrupted ones among them, no process of the \
         audit is left", leftover.isEmpty,
         { honest with stdout := "\n".intercalate leftover }),
@@ -791,6 +830,52 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         lie.exitCode == 1 && has lie.stdout "claims the standing \"linked\", the audit gives \
           illustration" && ran.isEmpty && has lie.stdout "not run: the initializers of 3 modules",
         lie),
+      ("audit: in a project that requires PILean by its path, the folder of LeAnTeX for the audit \
+        is that of PILean's own workspace",
+        printed.exitCode == 0 && printed.stdout.trimAscii.toString == ownLeantex.toString,
+        printed),
+      ("audit: an axiom and an instance of Decidable of the author take no part in the checks of a \
+        picture: the floating figure is linked-floating and the covered one an illustration, as \
+        in the build, and a manifest that claims linked for both differs",
+        decide.exitCode == 0 && has decide.stdout "ok: \"Fig.Decide.fig\" linked-floating" &&
+          has decide.stdout "ok: \"Fig.Decide.cov\" illustration" &&
+          !has decide.stdout "ok: \"Fig.Decide.fig\" linked\n" &&
+          decideLie.exitCode == 1 &&
+          has decideLie.stdout "claims the standing \"linked\", the audit gives linked-floating" &&
+          has decideLie.stdout "claims the standing \"linked\", the audit gives illustration",
+        { decide with stdout := decide.stdout ++ decideLie.stdout }),
+      ("audit: marks drawn in an ink of alpha zero, at a low opacity as a product, in a scope \
+        scaled to a point, and a label moved off the view are illustrations, whose links the \
+        build refused",
+        invisible.exitCode == 0 && ["alpha", "faint", "collapsed", "off"].all (fun f =>
+          has invisible.stdout s!"ok: \"Fig.Invisible.{f}\" illustration"), invisible),
+      ("audit: a wide line, a double line and a large glyph over marks, a flat view, a segment on \
+        a fill of its ink and a label pushed off the view are illustrations, whose links the \
+        build refused",
+        cover.exitCode == 0 && ["wide", "doubled", "glyph", "flat", "under", "far"].all (fun f =>
+          has cover.stdout s!"ok: \"Fig.Cover.{f}\" illustration"), cover),
+      ("audit: a picture whose rules hold but whose mark is not seen is not established: the audit \
+        draws it with its own renderer",
+        unseen.exitCode == 1 &&
+          has unseen.stdout "not established: \"Fig.Unseen.short\": the audit drew the picture \
+            with its own renderer, and a mark is not seen" &&
+          !has unseen.stdout "ok: \"Fig.Unseen.short\"", unseen),
+      ("audit: a linked picture over Float, which the kernel's term does not rebuild, is not \
+        established",
+        has unseen.stdout "not established: \"Fig.Unseen.floaty\": the audit could not rebuild \
+          the picture from the kernel's term of its value, so it did not draw it" &&
+          !has unseen.stdout "ok: \"Fig.Unseen.floaty\"", unseen),
+      ("audit: a picture whose compiled code a command replaced is drawn from the kernel's term: \
+        its unseen mark is found",
+        swap.exitCode == 1 &&
+          has swap.stdout "not established: \"Fig.Swap.short\": the audit drew the picture with \
+            its own renderer, and a mark is not seen" &&
+          !has swap.stdout "ok: \"Fig.Swap.short\"", swap),
+      ("audit: the author's code put in place of a figure's compiled code does not run in the \
+        audit",
+        runCode.exitCode == 0 && has runCode.stdout "ok: \"Fig.Run.plain\" linked" &&
+          !has runCode.stdout "Fig.Run.ghost" && !has runCode.stderr "INJECTED-CODE-RAN" &&
+          !has runCode.stdout "not classified", runCode),
       ("audit: a lemma of another package that the kernel never checked is refused by the kernel",
         dep.exitCode == 1 && has dep.stdout "while replaying declaration 'Helper.bogus'", dep),
       ("audit: a library that the author chose to trust needs the auditor's --trust",
@@ -1073,7 +1158,8 @@ def hostile : String :=
 def refusalSamples (u : Untrusted) : Array Refusal := #[
   .toolchainNotLean u u (.unreadable u), .toolchainNotLean u u (.notOlean u),
   .toolchainNotLean u u (.otherLean u u), .toolchainNotLean u u (.cut u),
-  .pileanNotThose u, .pileanMissing u, .noSuchFolder .lib u, .noSuchFolder .project u,
+  .pileanNotThose u, .pileanMissing u, .leantexNotThose u u, .noSuchFolder .lib u,
+  .noSuchFolder .project u,
   .broadFolder .lib u .root, .broadFolder .lib u .system, .broadFolder .lib u .home,
   .broadFolder .lib u (.holdsHome u), .broadFolder .lib u .holdsToolchain,
   .broadFolder .lib u .holdsAudit, .broadFolder .project u .holdsTemp, .toolchainRoot u u u, .pileanRoot u u u,
@@ -1085,7 +1171,7 @@ def refusalSamples (u : Untrusted) : Array Refusal := #[
   .manifestBroad u .home, .notConfined #[(.write u, none), (.read u, some u), (.bind, none),
     (.connect 1, none), (.spawn, some u)], .noSandbox, .controlInPath u, .environment #[u],
   .crashed 3, .wall 1, .interrupted 15, .unreadModule (.otherLean u u), .figuresAlike u u u,
-  .recordLayout u u 2,
+  .recordLayout u u 2, .recordUnnumbered u u 2,
   .childOutput (.notGrammar u 2000), .childOutput (.afterSummary u 1),
   .childOutput (.tooLong u), .childOutput .tooMuch, .childOutput (.unterminated u),
   .childOutput .noSummary, .childOutput (.summaryDiffers u), .unreadModule (.cut u),
@@ -1116,13 +1202,13 @@ def refusalIndex : Refusal → Nat
   | .childStderr .. => 41 | .environmentUnreadable .. => 42 | .notFolder .. => 43
   | .entry .. => 44 | .outputBound => 45 | .sourcesDiffer .. => 46 | .sourcesUnreadable .. => 47
   | .interrupted .. => 48 | .figuresAlike .. => 49 | .recordLayout .. => 50
-  | .leantexRoot .. => 51
+  | .leantexRoot .. => 51 | .leantexNotThose .. => 52 | .recordUnnumbered .. => 53
 
 /-- One value of each constructor of `AuditLine`, with `u` in each of its texts, and every
 `Problem`, `Difference` and `Refusal`. -/
 def lineSamples (u : Untrusted) : Array AuditLine :=
   let src := #[ClaimSource.manifest u, .record u]
-  #[.header u 1 2, .lean u u, .pilean u, .confined, .unconfined,
+  #[.header u 1 2, .lean u u, .pilean u, .leantex u u u, .confined, .unconfined,
     .probes #[.write u, .bind, .connect 1, .spawn, .read u], .selfCheckOwn, .selfCheckGiven,
     .selfCheckEnd, .reads (.folder u), .reads (.file u), .reads (.listed 2 u), .nothingEstablished,
     .notAudited 3 #[u, u], .notAudited 1 #[u],
@@ -1155,7 +1241,7 @@ def lineIndex : AuditLine → Nat
   | .refusedLink .. => 19 | .established .. => 20 | .statement .. => 21 | .axioms .. => 22
   | .trustedLibraries .. => 23 | .notChecked => 24 | .difference .. => 25
   | .notRegistered .. => 26 | .notListed .. => 27 | .ok .. => 28 | .checkerNote .. => 29
-  | .refused .. => 30
+  | .refused .. => 30 | .leantex .. => 33
 
 /-- True if every character of `s` is printable ASCII. -/
 def printableAscii (s : String) : Bool := s.all fun c => 0x20 ≤ c.val && c.val ≤ 0x7E
@@ -1320,6 +1406,16 @@ partial def writableOpens (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
   | .app .. => if opener then acc else writableOpens fn acc
   | _ => acc
 
+/-- The functions of Lean's libraries that run compiled code of an environment, or code that a
+module or a dynamic library brings: evaluation of expressions, constants and terms, the
+initializers of modules, and the loading of dynamic libraries. -/
+def evaluatorConstants : Array Name :=
+  #[``Lean.Meta.evalExpr, ``Lean.Meta.evalExpr', ``Lean.Meta.evalExprCore,
+    ``Lean.Environment.evalConst, ``Lean.Environment.evalConstCheck,
+    ``Lean.evalConst, ``Lean.evalConstCheck,
+    ``Lean.Elab.Term.evalTerm, ``Lean.enableInitializersExecution, ``Lean.loadDynlib,
+    ``Lean.Elab.Command.elabCommand]
+
 /-- No constant that the program `pilean-audit` reaches, of PILean's library or of the program:
 
 * refers to a writer of the standard output or error, a `panic`, a `dbgTrace` or
@@ -1329,7 +1425,10 @@ partial def writableOpens (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
 * starts a process, except `runPiped` and `startPiped`; or names `IO.Process.Stdio.inherit`, so no
   process that it starts inherits a stream of the audit;
 * in the first process (not through `auditRun` and `auditConfined`, the work), refers to a function
-  of Lean's libraries that panics (`panickingConstants`).
+  of Lean's libraries that panics (`panickingConstants`);
+* runs compiled code of the environment or of a dynamic library (`evaluatorConstants`): the audit
+  rebuilds pictures from the kernel's terms (`PILean.Trust.Decode`). The check finds them where
+  the build uses them (`PILean.Trust.compiledPictureProblem?`).
 
 Each check finds what it looks for in a function that has it. -/
 def writerChecks : IO (Array (String × Bool)) := do
@@ -1362,12 +1461,17 @@ def writerChecks : IO (Array (String × Bool)) := do
   let panics := first.filter (!·.2.isEmpty)
   let workPanics := (reachRefs env #[``auditRun, ``auditConfined] panickingConstants).filter
     (!·.2.isEmpty)
+  let evals := (reachRefs env roots evaluatorConstants).filter (!·.2.isEmpty)
+  let wrappers := #[``Lean.Meta.evalExpr, ``Lean.Meta.evalExpr']
+  let wrapperEvals := reachRefs env wrappers evaluatorConstants
+  let buildEvals := reachRefs env #[``PILean.Trust.compiledPictureProblem?] evaluatorConstants
   unless bad.isEmpty do IO.eprintln s!"writers outside the emitter: {bad}"
   unless files.isEmpty do IO.eprintln s!"file writers: {files}"
   unless opens.isEmpty do IO.eprintln s!"files opened for writing: {opens}"
   unless procs.isEmpty do IO.eprintln s!"process starts outside runPiped and startPiped: {procs}"
   unless inherits.isEmpty do IO.eprintln s!"inherited streams: {inherits}"
   unless panics.isEmpty do IO.eprintln s!"panicking functions in the first process: {panics}"
+  unless evals.isEmpty do IO.eprintln s!"functions that run compiled code: {evals}"
   if (← IO.getEnv "PILEAN_AUDIT_LIST_PANICS").isSome then
     IO.eprintln s!"panicking functions in the work: {workPanics}"
   return #[
@@ -1385,7 +1489,15 @@ def writerChecks : IO (Array (String × Bool)) := do
       procs.isEmpty && inherits.isEmpty &&
         (reachRefs env roots processConstants).any (fun (c, ws) => c == ``runPiped && !ws.isEmpty)),
     ("audit: the first process reaches no function of Lean's libraries that panics",
-      panics.isEmpty && first.size > 50)]
+      panics.isEmpty && first.size > 50),
+    ("audit: the check finds evalExprCore in both evalExpr and evalExpr'",
+      wrappers.all fun w => wrapperEvals.any fun (c, refs) =>
+        c == w && refs.contains ``Lean.Meta.evalExprCore),
+    ("audit: no constant that pilean-audit reaches runs compiled code of the environment or of a \
+      dynamic library; the check finds the evaluation of the build's check of compiled code",
+      evals.isEmpty && evaluatorConstants.all env.contains &&
+        buildEvals.any (·.2.contains ``Lean.Meta.evalExpr) &&
+        (reachRefs env roots #[]).any (·.1 == ``PILean.Trust.Decode.rebuild))]
 
 /-- The walk of a folder of `.olean` files (`oleanFilesWith`): it finds the modules, and an
 unreadable folder, an entry that cannot be examined (as one removed during the walk), folders too
@@ -1759,7 +1871,7 @@ def boundaryRuns (tmp : System.FilePath) : IO (Array (String × Bool)) := do
       s!"\"decl\":\"Tiny.f{k}\",\"file\":\"Tiny/A.lean\",\"line\":1,\"column\":0," ++
       s!"\"version\":\"0.1.0\",\"checker\":\"{zero}\",\"standing\":\"illustration\"}")
   IO.FS.writeFile (big / "manifest.json")
-    ("{\"format\":\"pilean-manifest-8\",\"files\":[" ++ ",".intercalate entries.toList ++ "]}")
+    ("{\"format\":\"pilean-manifest-9\",\"files\":[" ++ ",".intercalate entries.toList ++ "]}")
   -- a file that is no package in the folder of packages, as the Finder of macOS writes one
   let finder := tmp / "finder"
   run! "/bin/cp" #["-R", tiny.toString, finder.toString]

@@ -36,7 +36,7 @@ syntax of TikZ, and it has no importer.
 The file {sourceFile}`docs/TIKZ-RANGE.md` is the master copy of the checklist. The program
 {sourceFile}`tools/range-page.py` writes the tables of this page from that file, and the tests of
 the manual fail if the tables of the two files are different. That file also contains the
-decisions of the owner of the project and the questions that are open. At the end of the work, a
+decisions of scope and the questions that are open. At the end of the work, a
 column "done" is added to the two files.
 
 # How to Read the Tables
@@ -215,7 +215,7 @@ These rules apply to each row:
   operation is true for the two disks is planned in the package B1. That package adds an order
   to the lawful field.
 * An angle is an exact fraction of a turn. A rotation and a bend are exact fractions also. The
-  owner of the project has not decided if an exact picture can also use degrees. The rows that
+  question if an exact picture can also use degrees is open. The rows that
   this decision changes contain "angle unit: open question 1". Their content is correct for
   each decision.
 
@@ -232,7 +232,7 @@ standing is not chosen at this time, so this page writes "the fifth standing".
 tag := "range-not-supported"
 %%%
 
-The owner of the project accepted this list:
+These capabilities are not supported:
 
 1. All work in three dimensions. This includes the `3d` and `perspective` libraries of TikZ, the
    surfaces and the 3D axes of pgfplots, and the 3D scenes, objects and five 3D gallery examples
@@ -270,8 +270,7 @@ The owner of the project accepted this list:
     in an animation. PILean supports `ApplyMatrix`, which is a linear map.
 
 Two rows contain "not supported this round" and are not in this list: `TransformAnimations` and
-`PhaseFlow` of Manim. The owner of the project must make a decision about these two rows (see
-open question 5).
+`PhaseFlow` of Manim (see open question 5).
 
 # Table 1: TikZ and PGF Core
 %%%
@@ -1269,7 +1268,7 @@ tag := "range-table-1-1-9-transformations"
   * Nonlinear transformations
   * basic layer, Coordinate, Canvas, and Nonlinear Transformations: Nonlinear Transformations
   * absent
-  * not supported this round: no warps (decided by the owner)
+  * not supported this round: no warps
   * none
   * none
 :::
@@ -2336,7 +2335,7 @@ tag := "range-table-2-2-2-plot-kinds"
   * Contour lines certified by ball arithmetic
   * not in pgfplots
   * absent
-  * not supported this round: decided by the owner
+  * not supported this round
   * none
   * none
 *
@@ -3902,7 +3901,7 @@ the syntax of these packages.
   * Knot laid out from an arbitrary code
   * no TikZ package does this
   * absent
-  * not supported this round: decided by the owner
+  * not supported this round
   * none
   * none
 *
@@ -3952,7 +3951,7 @@ the syntax of these packages.
   * Hyperbolic tilings in the disk
   * no special package
   * absent
-  * F3 as an illustration; exact form not supported this round: decided by the owner
+  * F3 as an illustration; exact form not supported this round
   * G-29 Hyperbolic tiling
   * illustration
 *
@@ -4479,7 +4478,7 @@ tag := "range-table-6-6-2-animation-classes"
   * ApplyPointwiseFunction, ApplyComplexFunction: every point of an object is mapped by a function
   * `animation.transform`
   * absent
-  * not supported this round: no warps (decided by the owner)
+  * not supported this round: no warps
   * none
   * none
 *
@@ -4550,8 +4549,8 @@ tag := "range-table-6-6-2-animation-classes"
     point over time
   * `animation.movement`
   * absent
-  * not supported this round: no warps (decided by the owner); PhaseFlow moves every point of an
-    object along a vector field, which is a warp (open question 5)
+  * not supported this round: no warps; PhaseFlow moves every point of an object along a vector
+    field, which is a warp (open question 5)
   * none
   * none
 *
@@ -6015,7 +6014,7 @@ three-dimensional.
 tag := "range-questions"
 %%%
 
-The file {sourceFile}`docs/TIKZ-RANGE.md` ends with the decisions of the owner of the project
+The file {sourceFile}`docs/TIKZ-RANGE.md` ends with the decisions of scope
 and with numbered questions that are open. Each question has a recommended answer. The questions
 are about the unit of angles in an exact picture, the name of the fifth standing, the size of
 the gallery list, rows that are not in the accepted lists, the rate functions of Manim, and the

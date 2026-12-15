@@ -29,14 +29,21 @@ namespace PILean.Trust
 def manifestName : String := "manifest.json"
 
 /-- The value of the manifest's `format` key. In this format, the theorems of a linked figure are a
-JSON array of strings. The files of a motion record it (the keys `kind`, `keys`, `cycle`,
+JSON array of strings, and a standing is `linked`, `linked-floating`, `partial`, `conditional` or
+`illustration`. The files of a motion record it (the keys `kind`, `keys`, `cycle`,
 `captions`, `checks`, `errorsLeft` and `narrow`). An entry with a key that the format does not have
 is refused. The standings `linked`, `partial` and `conditional` are given as the check classifies
 the linked theorems, by the rules that `docs/TRUST.md` states. An entry names the libraries that
 PILean trusted for them (`trusted`), each with its Lake package, marks an illustration whose linked
 theorems the check refused (`refused`), and names the checker that gave the standing (`checker`).
 The files of one declaration record the same standing, theorems, libraries, mark and checker. -/
-def manifestFormat : String := "pilean-manifest-8"
+def manifestFormat : String := "pilean-manifest-9"
+
+/-- The format before the standing `linked-floating` and the refusal of the features that hide a
+mark, which `Manifest.parse` reads too. It has the same entries. Its standings with theorems
+(`linked`, `partial`, `conditional`) read as `unchecked` (`readStanding` with `rich`); its trusted
+libraries, marks `refused` and checkers are read. -/
+def richManifestFormat : String := "pilean-manifest-8"
 
 /-- The format before the standing `partial`, which `Manifest.parse` reads too. It has the same
 entries. Its standings `linked` and `conditional` read as `unchecked` (`readStanding`). -/
@@ -131,8 +138,9 @@ structure ManifestEntry where
   darkColours : Array (String × String) := #[]
   /-- The tint opacities paired the same way. -/
   darkOpacities : Array (String × String) := #[]
-  /-- The figure's standing recorded in the file (`linked`, `partial`, `conditional` or
-  `illustration`, or `unchecked` as `readStanding` reads an older format), if it has one. -/
+  /-- The figure's standing recorded in the file (`linked`, `linked-floating`, `partial`,
+  `conditional` or `illustration`, or `unchecked` as `readStanding` reads an older format), if it
+  has one. -/
   standing : Option String := none
   /-- The theorems of the figure's standing recorded in the file, by full name, in order. -/
   theorems : Option (Array String) := none
@@ -148,14 +156,30 @@ structure ManifestEntry where
   holds). It is written as the keys `kind` (`motion`), `keys`, `cycle`, `captions`, `checks`,
   `errorsLeft` and `narrow`. It also has `stills` when some key is not a still. -/
   motion : Option MotionSummary := none
+  /-- The warnings that the build printed for the file's figure (`Output.problems`: the problems
+  of its checks that do not stop it, and the warnings of its text engine), at most
+  `maxManifestWarnings`, each at most `maxField` bytes. Empty for a file without any, and in a
+  manifest of an older format. -/
+  warnings : Array String := #[]
 deriving BEq, Repr, Inhabited
+
+/-- The most warnings of one entry of a manifest. -/
+def maxManifestWarnings : Nat := 64
+
+/-- The warnings `ws` as an entry records them: the first `maxManifestWarnings`, each cut to
+`maxField` bytes at a character. -/
+def manifestWarnings (ws : Array String) : Array String :=
+  (ws.extract 0 maxManifestWarnings).map fun w =>
+    if w.utf8ByteSize ≤ maxField then w
+    else w.toList.foldl (init := "") fun acc c =>
+      if (acc.push c).utf8ByteSize ≤ maxField then acc.push c else acc
 
 /-- The keys an entry of a manifest of the format `manifestFormat` can have. -/
 def manifestKeys : Array String :=
   #["path", "format", "bytes", "sha256", "fingerprint", "module", "decl", "file", "line", "column",
     "version", "checker", "repo", "commit", "darkColours", "darkOpacities", "standing", "theorems",
     "trusted", "refused", "kind", "keys", "cycle", "captions", "checks", "errorsLeft", "narrow",
-    "stills"]
+    "stills", "warnings"]
 
 /-- True if `c` is a character that a file name can have: a letter, a digit, `.`, `_`, `-`. All are
 ASCII. -/
@@ -218,7 +242,10 @@ def ManifestEntry.render (m : ManifestEntry) : String :=
           (match mo.stills with
             | some ks => [s!"\"stills\":[{",".intercalate (ks.toList.map toString)}]"]
             | none => [])
-      | none => [])) ++ "}"
+      | none => []) ++
+    (if m.warnings.isEmpty then [] else
+      [s!"\"warnings\":[" ++
+        ",".intercalate (m.warnings.toList.map fun w => s!"\"{Json.escape w}\"") ++ "]"])) ++ "}"
 
 /-- The manifest text of a list of entries (in the given order). -/
 def Manifest.render (es : Array ManifestEntry) : String :=
@@ -255,7 +282,7 @@ read:
 
 The earlier formats have no motion, and their other keys are ignored. -/
 def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := false)
-    (older : Bool := false) : Except String ManifestEntry := do
+    (older : Bool := false) (rich : Bool := false) : Except String ManifestEntry := do
   if current then
     if let .obj kvs := j then
       if let some (k, _) := kvs.find? (!manifestKeys.contains ·.1) then
@@ -297,6 +324,18 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
       | .str t => pure t
       | _ => throw "the key trusted must be a list of strings"
     | some _ => throw "the key trusted must be a list of strings"
+  let warnings ← match j.get? "warnings" with
+    | none => pure #[]
+    | some (.arr xs) =>
+      if older then throw "the key warnings is not one of this format"
+      if xs.size > maxManifestWarnings then throw "the entry has too many warnings"
+      xs.mapM fun
+        | .str w =>
+          if w.utf8ByteSize > maxField || !w.all xmlChar then
+            throw "a warning is too long or has a character XML cannot carry"
+          else pure w
+        | _ => throw "the key warnings must be a list of strings"
+    | some _ => throw "the key warnings must be a list of strings"
   let refused ← if !current then pure false else match j.get? "refused" with
     | none => pure false
     | some (.bool true) => pure true
@@ -349,11 +388,11 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
       let w ← opt "standing"
       if w == some "unchecked" then
         throw "the standing unchecked is what a reader gives an older manifest; no writer writes it"
-      return w.map (readStanding · older)),
-    theorems, trusted, refused, motion, olderFormat := older }
-  if !standingOk m.standing m.theorems older trusted refused then
-    throw "the standing is not linked, partial or conditional with its theorems, or illustration \
-      without any"
+      return w.map (readStanding · older rich)),
+    theorems, trusted, refused, motion, olderFormat := older, warnings }
+  if !standingOk m.standing m.theorems older trusted refused rich then
+    throw "the standing is not linked, linked-floating, partial or conditional with its theorems, \
+      or illustration without any"
   unless nameShaped m.module && nameShaped m.decl do
     throw "the module or the declaration does not have the shape of a Lean name"
   if !safePath m.path then throw s!"the path {m.path} is not a safe relative path"
@@ -361,7 +400,8 @@ def ManifestEntry.ofJson (j : Json) (spaced : Bool := false) (current : Bool := 
   if !isFingerprint m.sha256 || !isFingerprint m.fingerprint ||
       !(m.checker.all isFingerprint) then
     throw "a hash is not 64 lowercase hexadecimal digits"
-  if m.checker.isSome && older then throw "a manifest of an older format names no checker"
+  if m.checker.isSome && older && !rich then
+    throw "a manifest of an older format names no checker"
   return m
 
 /-- The stem and the key of a key still's path, `X-key-k.svg` or `X-key-k.png` (`X` can end in
@@ -423,11 +463,13 @@ def ManifestEntry.standingKey (m : ManifestEntry) : String :=
   toString (repr (m.standing, m.theorems, m.trusted, m.refused, m.checker))
 
 /-- Reads a manifest. Its text must be JSON as `Json.parse` reads it: an object with a known
-`format` and a `files` array. The known formats are `manifestFormat`, `twoStandingManifestFormat`,
-`motionManifestFormat` and `previousManifestFormat`. They also include the earlier
+`format` and a `files` array. The known formats are `manifestFormat`, `richManifestFormat`,
+`twoStandingManifestFormat`, `motionManifestFormat` and `previousManifestFormat`. They also include
+the earlier
 `spacedManifestFormat` and `oldManifestFormat`, whose theorems are one string of names separated
 by single spaces. The entries of a format other than `manifestFormat` are marked as of an older
-format, and their standings `linked` and `conditional` read as `unchecked`
+format, and their standings `linked` and `conditional` (and `partial` in `richManifestFormat`) read
+as `unchecked`
 (`ManifestEntry.olderFormat`). The `files` array must satisfy these
 rules:
 
@@ -442,7 +484,8 @@ def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let (spaced, current, older) ← match j.get? "format" with
   | some (.str f) =>
     if f == manifestFormat then pure (false, true, false)
-    else if f == twoStandingManifestFormat || f == motionManifestFormat then
+    else if f == richManifestFormat || f == twoStandingManifestFormat ||
+        f == motionManifestFormat then
       pure (false, true, true)
     else if f == previousManifestFormat then pure (false, false, true)
     else if f == spacedManifestFormat || f == oldManifestFormat then pure (true, false, true)
@@ -456,6 +499,7 @@ def Manifest.parse (d : ByteArray) : Except String (Array ManifestEntry) := do
   let mut standings : Std.HashMap String String := {}
   for f in files do
     let m ← ManifestEntry.ofJson f spaced current older
+      (rich := match j.get? "format" with | some (.str f) => f == richManifestFormat | _ => false)
     if seen.contains m.path then throw s!"the path {m.path} is listed twice"
     seen := seen.insert m.path
     let key := m.module ++ "\n" ++ m.decl

@@ -9,8 +9,9 @@ outline, what is exact and what is floating point, and the open choices.
 
 1. **Pure Lean, `Init`, `Std` and LeAnTeX only.** The drawing library (`import PILean`) imports
    `Init`, `Std` and LeAnTeX (pure Lean, `Init` and `Std` only, at a fixed revision); the module
-   of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`, imports `Lean` and
-   is imported only by code that uses them. No FFI, no Mathlib. Text in images goes through an
+   of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`, imports `Lean`, as
+   do the modules of the checks that it imports and the audit's modules, and is imported only by
+   code that uses them. No FFI, no Mathlib. Text in images goes through an
    interface (`TextEngine`): LeAnTeX sets every text by default, and a built-in lettering is
    selectable ("Text in images").
 2. **Values first.** An image, a figure, a drawing or a graph is a Lean value; output is a
@@ -53,7 +54,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
 | `PILean.Anim.Timeline`, `PILean.Anim.Smil` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
 | `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; layering proved, see below |
-| `PILean.Trust` | done: a figure's standing (`linked`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
+| `PILean.Trust` | done: a figure's standing (`linked`, `linked-floating`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
 
 ## Public API in Pillow's spirit
 
@@ -926,9 +927,21 @@ compared with the object. The choices:
   differ from its value gets no link at all, since no label would be true of the picture. The
   standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
   `SourceData` that the Verso adapters use stay as they are.
-* **Formats.** The standing `partial`, the trusted libraries with their Lake packages and the
-  checker's identity need the present record and manifest format (`pilean-record-5`,
-  `pilean-manifest-8`): the earlier formats' `conditional` covered both weaker classes, their
+* **Pictures.** A picture's theorem can state its whole value, but not where the renderer puts a
+  part that it places in floating point; and its style can hide a mark or add one. Both are data
+  of the value, so the kernel decides them where the standing is computed (`Picture.inexact`,
+  `Picture.hidden`), never compiled code, and with no instance of the author's: a picture whose
+  floating parts the kernel does not rule out is `linked-floating`, and one whose hiding features
+  it does not rule out has no `linked` theorem. Where the typesetter decides the place of ink, the
+  build checks the drawing of a figure of a trusted standing (`Drawing.inkProblems`), and every
+  picture of a trusted standing is drawn to check that each mark is seen (`Picture.visibility`,
+  compiled code that the audit runs again with its own renderer). The fifth word puts its qualifier in the word itself, because the readers of records
+  ignore keys that they do not know: `linked-floating` beside a key `floating=yes` would read as
+  `linked` to an older reader, and the new formats make older readers refuse such a record.
+* **Formats.** The standing `linked-floating` needs the present record and manifest format
+  (`pilean-record-6`, `pilean-manifest-9`); the format before them (`pilean-record-5`,
+  `pilean-manifest-8`) brought the standing `partial`, the trusted libraries with their Lake
+  packages and the checker's identity: the earlier formats' `conditional` covered both weaker classes, their
   `linked` allowed a value that is only the name of another definition, and they did not name the
   libraries that PILean trusted or the checker. A reader takes their theorem standings as
   `unchecked`, a fourth word that only readers give, so that an old file is never shown with a
@@ -936,8 +949,9 @@ compared with the object. The choices:
 * **The trust boundary.** A label stands beside a picture, so the code that draws the picture is
   part of what it claims. The first rule trusted every module outside the figure's root, so a
   helper in a second root of the author's own package, or an instance of the site, counted as
-  library code. Now only Lean's own libraries and PILean's library are trusted, decided by the
-  Lake package recorded in each `.olean` file, plus roots that a link names. The page names those
+  library code. Now only Lean's own libraries, PILean's library and LeAnTeX (PILean's typesetter,
+  at the revision of the build's record of it) are trusted, decided by the Lake package recorded
+  in each `.olean` file and the folder that holds it, plus roots that a link names. The page names those
   roots, so the reader sees what PILean did not check. Names alone cannot decide trust, since any
   package can name a module `PILean.X`.
 
@@ -1029,8 +1043,8 @@ the engine, so an SVG font may run a little wider or narrower than the measureme
 `Figure.toSvg (outlines := true)` writes the lettering's shapes into SVG instead. The lettering
 reads simple LaTeX as plain text (`Picture.plainText`).
 
-*Why LeAnTeX is a dependency of the core:* the owner decided that every figure has LaTeX labels
-with measured boxes by default. LeAnTeX is pure Lean and imports `Init` and `Std` only, so
+*Why LeAnTeX is a dependency of the core:* every figure has LaTeX labels with measured boxes by
+default. LeAnTeX is pure Lean and imports `Init` and `Std` only, so
 PILean's first principle holds with one pinned library added; its fonts are values of the
 program, so nothing is read at run time.
 

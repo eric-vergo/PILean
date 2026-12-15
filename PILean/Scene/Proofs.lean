@@ -1663,7 +1663,7 @@ theorem inexact_nil_of_good (hK : Scalar.floating K = false) (pic : Picture K)
       mk.inexact = [] := fun mk hmk => h.marks mk (List.mem_reverse.1 hmk)
   simp only [Picture.inexact, Picture.plan, Picture.planCore, hp, Picture.picsPlan,
     List.foldr_nil, List.append_nil, ResolvedOf.inexact, h.groups, h.notes, List.reverse_nil,
-    List.filterMap_nil]
+    List.filterMap_nil, hK, Bool.false_eq_true, ite_false, List.nil_append]
   refine List.filterMap_eq_nil_iff.2 fun mk hmk => ?_
   simp [hm mk hmk]
 

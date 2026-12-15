@@ -294,6 +294,10 @@ inductive Reason where
   | declared (why : String)
   /-- The picture has a problem here (`Picture.problems`). -/
   | unresolved
+  /-- A mark of geometry whose property (a right angle) depends on offsets on the page that a
+  measure gives, or on a scale of the page that only the renderer gives: the property is not
+  checked. -/
+  | unchecked
   deriving DecidableEq, Repr, Inhabited
 
 /-- True if the reason is a convention of drawing that every picture has: the part still counts as
@@ -773,6 +777,15 @@ structure Ctx (K : Type) where
   basePage : Page := 0
   /-- How the transformations of the element itself move a location given by a name. -/
   moved : Moved K := .fixed
+  /-- The length of a unit of the picture on the page, in points, when the picture fixes it: its
+  `unit`, or the width of the page over the width of its view. With it, a position with a constant
+  offset on the page has a place on the page that the field holds (`rightAngleCheck`). -/
+  pageScale : Option K := none
+  /-- The innermost scope around that the author made and transformed (not a wrapper of one
+  element): its id, and the names that were resolved before it. A location that an element in it
+  takes from such a name keeps its place, so the element is `misused`
+  (`Ctx.scopeNameProblems`). -/
+  ownScope : Option (String × Trie (PEntry K)) := none
 
 /-- The result of the evaluation of a coordinate: its location, the coordinate with its names made
 full ids, and the problems found. -/
@@ -838,6 +851,13 @@ def Ctx.defer (ctx : Ctx K) (why : Reason) (c : Coord K) : SLoc K := .deferred w
 /-- The modifier in the problem `misused` of a transformation of an element that has an end given
 by a name that is not an exact position. -/
 def Impl.movedEnd : String := "a transformation (a named end is not an exact position)"
+
+/-- What is misused when an element of a scope that the author transformed takes a location from
+a name outside that scope: the name keeps its place, so the element would not move with the scope
+(`Ctx.ownScope`). -/
+def Impl.scopeName : String :=
+  "a name outside a transformed scope (the name keeps its place, so the element would not move \
+    with the scope; name an element inside the scope, or transform the element itself)"
 
 /-- The modifier in the problem `misused` of a map that is not diagonal (that does not keep each
 axis on itself), around a corner (`Coord.corner`, the corners of `Path.rect` given by names) of a
@@ -933,6 +953,17 @@ def Coord.meetPairs : Coord K → List (String × String)
   | .foot p a b => p.meetPairs ++ a.meetPairs ++ b.meetPairs
   | .lineMeet a b c d => a.meetPairs ++ b.meetPairs ++ c.meetPairs ++ d.meetPairs
   | .meet p q _ => [(p, q)]
+
+/-- The names that the coordinate takes locations from. -/
+def Coord.nameRefs : Coord K → List String
+  | .pt _ => []
+  | .anchor n _ | .border n _ => [n]
+  | .meet p q _ => [p, q]
+  | .along p _ => [p]
+  | .shift c _ | .nudge c _ | .polar c _ _ => c.nameRefs
+  | .between a b _ | .corner a b => a.nameRefs ++ b.nameRefs
+  | .foot p a b => p.nameRefs ++ a.nameRefs ++ b.nameRefs
+  | .lineMeet a b c d => a.nameRefs ++ b.nameRefs ++ c.nameRefs ++ d.nameRefs
 
 /-- True if the coordinate takes a location from a name. -/
 def Coord.hasName : Coord K → Bool
@@ -1418,15 +1449,53 @@ def Ctx.labelMarks (ctx : Ctx K) (id : String) (why : Label → List Reason) :
     ctx.labelMarks id why (k + 1) ls
       (ctx.mark (labelId id k) (.label id l) {} [] (why l) :: acc)
 
-/-- True if the exact positions `a`, `v`, `b` (with no offset on the page) make a right angle at
-`v`; true also when one of them is not such a position, which the renderer then draws as given,
-and in a floating field, where a computed foot is not exactly a foot: there the mark is not
-checked. -/
-def rightAngleOk (a v b : SLoc K) : Bool :=
-  Scalar.floating K ||
-  match worldPoints [a, v, b] with
-  | .ok [x, y, z] => isRightAngle x y z
-  | _ => true
+/-- The place on the page, in points, of the exact position `l` whose offset on the page is a
+constant, for the length `s` of a unit: `s · world + offset`. None for a location left to the
+renderer and for an offset that depends on a measure (the size of a box). -/
+def pagePoint? (s : K) : SLoc K → Option (K × K)
+  | .exact p =>
+    if p.page.x.terms.isEmpty && p.page.y.terms.isEmpty then
+      some (s * p.world.1 + Scalar.ofRat p.page.x.const,
+        s * p.world.2 + Scalar.ofRat p.page.y.const)
+    else none
+  | _ => none
+
+/-- Whether the positions `a`, `v`, `b` of a right-angle mark make a right angle at `v`: `some
+true` or `some false` when the field decides it, in the coordinates of the picture when no
+position has an offset on the page, and on the page when the scale of the page is known
+(`Ctx.pageScale`) and every offset is a constant; `none` when it depends on a measure, on a scale
+that only the renderer gives, or on a location left to the renderer: the mark is then not checked
+and has the reason `unchecked`. In a floating field, where a computed foot is not exactly a foot,
+the mark is not checked either; the picture is floating there anyway. -/
+def rightAngleCheck (scale : Option K) (a v b : SLoc K) : Option Bool :=
+  if Scalar.floating K then some true
+  else match worldPoints [a, v, b] with
+  | .ok [x, y, z] => some (isRightAngle x y z)
+  | _ =>
+    match scale with
+    | some s => match pagePoint? s a, pagePoint? s v, pagePoint? s b with
+      | some x, some y, some z => some (isRightAngle x y z)
+      | _, _, _ => none
+    | none => none
+
+/-- True if the right-angle mark is not refused by `rightAngleCheck`: the field decides that it is a
+right angle, or it is not checked. -/
+def rightAngleOk (scale : Option K) (a v b : SLoc K) : Bool :=
+  rightAngleCheck scale a v b != some false
+
+/-- The problem of the element `at_` in a scope that the author transformed (`Ctx.ownScope`) when
+one of its coordinates `cs`, or one of the outlines `outlines` that its path takes, names an element
+that was resolved before the scope began, outside it: the name keeps its place, so the element
+would not move with the scope, and it is `misused` (`scopeName`). A name of an element inside the
+scope moves with it. -/
+def Ctx.scopeNameProblems (ctx : Ctx K) (at_ : String) (cs : List (Coord K))
+    (outlines : List String := []) : List Problem :=
+  match ctx.ownScope with
+  | none => []
+  | some (_, before) =>
+    if (cs.flatMap Coord.nameRefs ++ outlines).any (fun n => (ctx.lookup before n).isSome) then
+      [.misused at_ scopeName]
+    else []
 
 /-- The state with the leaf `l`, element number `i` of its scope, added: its marks, its name and
 its problems. `id` is the id of the element.
@@ -1447,6 +1516,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let marks := ctx.labelMarks id (fun l => alongWhy q l.pos) 0 labels
       (ctx.mark id (.path q) style [] (pathWhy q ++ marked) every :: st.marks)
     ({ st with marks }.report (pathProblems st.names ctx id p ++
+      ctx.scopeNameProblems id p.coords p.names ++
       ctx.styleProblems id sty)).name ctx name id (.path q)
   | .node name pos text a style labels parts, st =>
     let sty := ctx.styleOf style ["every node"]
@@ -1464,11 +1534,13 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       (ctx.mark id (.node center box shape text a) style parts [] ["every node"] :: st.marks)
     ({ st with marks, boxes := box :: st.boxes, nboxes := st.nboxes + 1 }.report
       (e.problems ++ ctx.movedProblems id [pos] [center] ++
+        ctx.scopeNameProblems id [pos] ++
         ctx.styleProblems id sty)).name ctx name id (.node center box shape text)
   | .coord name c, st =>
     let l := Coord.eval st.names ctx c
     ((st.note id l.inexact).report (c.problems st.names ctx id ++
-      ctx.movedProblems id [c] [l])).name ctx name id (.coord l)
+      ctx.movedProblems id [c] [l] ++ ctx.scopeNameProblems id [c])).name ctx name id
+      (.coord l)
   | .fit name around sep style, st =>
     let found := around.map fun n => (n, ctx.lookup st.names n)
     let ids := found.map fun (n, r) => (r.map (·.1)).getD n
@@ -1477,7 +1549,8 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | none => some (ctx.missing id n)
       | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) => none
       | some (fid, _) => some (.wrongKind id fid "a node or a coordinate")
-    let problems := problems ++ if ctx.moved.isFixed then [] else [.misused id movedOutline]
+    let problems := problems ++ (if ctx.moved.isFixed then [] else [.misused id movedOutline]) ++
+      ctx.scopeNameProblems id [] around
     let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
     let why : List Reason := found.filterMap fun (_, r) =>
       match r with
@@ -1488,17 +1561,21 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
         :: st.marks }.report problems).name ctx name id (.fit ids why.head?)
   | .annot name a style, st =>
     let b := a.map (Coord.eval st.names ctx)
-    let bad := match b with
-      | .rightAngle x v y => if rightAngleOk x v y then [] else [.falseMark id "a right angle"]
-      | _ => []
-    ({ st with marks := ctx.mark id (.annot b) style :: st.marks }.report
+    let check := match b with
+      | .rightAngle x v y => rightAngleCheck ctx.pageScale x v y
+      | _ => some true
+    let bad := if check == some false then [.falseMark id "a right angle"] else []
+    let why : List Reason := if check.isNone then [.unchecked] else []
+    ({ st with marks := ctx.mark id (.annot b) style [] why :: st.marks }.report
       (a.coords.flatMap (Coord.problems st.names ctx id) ++
-        ctx.movedProblems id a.coords b.coords ++ bad)).name ctx name id .other
+        ctx.movedProblems id a.coords b.coords ++ ctx.scopeNameProblems id a.coords ++
+        bad)).name ctx name id .other
   | .raster name lo hi image, st =>
     let shape := Mark.ShapeOf.raster (Coord.eval st.names ctx lo) (Coord.eval st.names ctx hi) image
     ({ st with marks := ctx.mark id shape {} :: st.marks }.report
       (lo.problems st.names ctx id ++ hi.problems st.names ctx id ++
-        ctx.movedProblems id [lo, hi] shape.locs)).name ctx name id .other
+        ctx.movedProblems id [lo, hi] shape.locs ++
+        ctx.scopeNameProblems id [lo, hi])).name ctx name id .other
   | .misused modifier l, st =>
     let st := St.addLeaf ctx id l st
     if st.problems.contains (.misused id modifier) then st else st.report [.misused id modifier]
@@ -1540,8 +1617,10 @@ def fullSteps (tbl : Trie (PEntry K)) (ctx : Ctx K) (ss : List (Xform.Step K)) :
 /-- The context inside the scope `s`, which is element number `i` of the scope of `ctx` and has
 the id `id`.
 
-A scope that the author made transforms its coordinates: inside it a name keeps its place. A
-wrapper (`Scope.wrapper`) is the transformation of one element: a location that the element takes
+A scope that the author made transforms its coordinates: inside it a name of an element outside the
+scope keeps its place, and an element that takes a location from such a name is `misused`
+(`Ctx.ownScope`, `Ctx.scopeNameProblems`). A wrapper (`Scope.wrapper`) is the transformation of one
+element: a location that the element takes
 from a name moves with it (`Ctx.moved`, `Ctx.named`), by the map of the wrappers carried to the
 coordinates of the picture through the map of the scope around. -/
 def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id : String) :
@@ -1598,7 +1677,9 @@ def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id 
     illustration := s.illustration.or ctx.illustration
     base := if s.wrapper then ctx.base else aff
     basePage := if s.wrapper then ctx.basePage else page
-    moved }
+    moved
+    pageScale := ctx.pageScale
+    ownScope := if !s.wrapper && !s.xform.steps.isEmpty then some (id, tbl) else ctx.ownScope }
 
 /-- The state with the group of the scope `s` with the id `id` added, when the scope has a clip or
 an opacity: its clip path is resolved in the context `inner` of its elements. -/
@@ -1713,10 +1794,26 @@ open PILean.Picture
 
 variable {K : Type} [Scalar K]
 
+/-- The length of a unit of the picture on the page, in points, when the picture fixes it (see
+`Ctx.pageScale`): its `unit`; or, without a unit and with a view, the width of the page over the
+width of the view, when that width is not zero. None when the renderer fits the picture to its
+width, and when it scales the whole drawing (`scaleLengths`). -/
+def pageScale? (pic : Picture K) : Option K :=
+  if pic.scaleLengths then none
+  else match pic.unit, pic.view with
+    | some u, _ => some (Scalar.ofRat u)
+    | none, some (lo, hi) =>
+      let w := hi.1 - lo.1
+      if Scalar.isZero w then none
+      else
+        let w' := if Scalar.pos w then w else -w
+        some (Scalar.ofRat pic.width / w')
+    | none, none => none
+
 /-- The context at the top of the picture. -/
 def rootCtx (pic : Picture K) : Ctx K :=
   { declared := Elem.declareListInto [] maxDepth pic.elems .nil, shapes := pic.shapes,
-    pics := pic.pics.map (·.1), styles := pic.styles }
+    pics := pic.pics.map (·.1), styles := pic.styles, pageScale := pic.pageScale? }
 
 /-- The state of the resolution after the first `n` elements of the picture. -/
 def planUpTo (pic : Picture K) (n : Nat) : St K :=
@@ -1792,10 +1889,17 @@ def Impl.dedup {α : Type} [BEq α] : List α → List α → List α
   | [], acc => acc.reverse
   | x :: xs, acc => dedup xs (if acc.contains x then acc else x :: acc)
 
-/-- The floating parts of a plan: each mark, each group and each note that has a reason, with its
-reasons, each reason once. -/
+/-- The id under which `ResolvedOf.inexact` lists a picture whose numbers are floating point
+(`Scalar.floating`): no element has it, since a name does not start with `#` and a place
+(`#3`) is a number. -/
+def floatingFieldId : String := "#picture"
+
+/-- The floating parts of a plan: the whole picture when its numbers are floating point
+(`floatingFieldId`, with the reason `floating`, whatever marks it has), then each mark, each group
+and each note that has a reason, with its reasons, each reason once. -/
 def ResolvedOf.inexact {P B K : Type} [Scalar K] (r : ResolvedOf P B K) :
     List (String × List Reason) :=
+  (if Scalar.floating K then [(floatingFieldId, [.floating])] else []) ++
   (r.marks.filterMap fun mk =>
     match mk.inexact with
     | [] => none

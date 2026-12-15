@@ -30,7 +30,8 @@ it copies no font's data.
 ## LeAnTeX and the fonts New Computer Modern
 
 PILean requires [LeAnTeX](https://github.com/eric-vergo/LeAnTeX) (Apache License 2.0) at the fixed
-commit that `lakefile.lean` names (`PILean.Text.TeX.leantexRevision`). None of LeAnTeX's code is
+commit that `lakefile.lean` names (`PILean.Text.TeX.leantexRevision`, from the build's record of
+LeAnTeX). None of LeAnTeX's code is
 copied into this repository. LeAnTeX's own code includes work derived from KaTeX (MIT License);
 LeAnTeX's `THIRD-PARTY.md`, `LICENSE-KaTeX` and `LICENSE-KaTeX-fonts` give it.
 
@@ -55,7 +56,7 @@ so its clause 6 applies to such a program: it must carry a notice that says what
 that the selection is the only change, and where the complete package is, and the authors of the
 fonts give no support for it. That notice is `LeAnTeX.Fonts.noticeFor` of the files it holds
 (`PILean.Text.TeX.fontNotice` for the fifteen files, `fullFontNotice` for the nineteen), and the
-two license texts are `LeAnTeX.Fonts.licenseTexts`; every program built with PILean can show
+two license texts and the package's `License.txt` are `LeAnTeX.Fonts.licenseTexts`; every program built with PILean can show
 them, and a program that is given to other people must. `PILean.Text.TeX.writeFonts` writes the
 font files, the license texts and a `README.txt` with the notice and the package's statement of
 its licenses into a folder. `pilean-info --fonts [DIR]` does it for the fifteen files and
@@ -72,13 +73,17 @@ only its own lines (`docs/TRUST.md`, "The audit"). The notice:
 > Public License, version 1.3c or later.
 >
 > The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern.
+> Version 8.1.1, as CTAN published it, is kept at
+> https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip
+> (SHA-256 9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a).
 >
 > The authors of the fonts give no support for this program or for this copy of the fonts.
 
 The license texts are in LeAnTeX's repository (`fonts/GUST-FONT-LICENSE.txt`,
 `fonts/LPPL-1.3c.txt`, with the package's `License.txt` and `README`), and in every program built
-with PILean (the two license texts only: the package's `License.txt` and `README` are not in the
-program; `README.txt` quotes `License.txt`'s statement of which fonts are under which license). The reading of the license that this follows, and what is not certain in it, is in
+with PILean (the two license texts and the package's `License.txt`; the package's `README` is not
+in the program, and `README.txt` quotes `License.txt`'s statement of which fonts are under which
+license). The reading of the license that this follows, and what is not certain in it, is in
 LeAnTeX's `docs/font-licence-summary.md`.
 
 The images of `examples/` and of the manual hold the outlines of the glyphs that they show, drawn

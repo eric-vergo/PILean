@@ -80,7 +80,8 @@ More changes, and the checks that catch them:
   `ruleChecks`
 * Unicode scripts in formulas are rewritten; captions are split in formulas; bold is measured
   regular: `ruleChecks`
-* `\href` and the other commands of `Text.TeX.refusedCommands` are accepted: `ruleChecks`
+* `\href` and the other commands that write a link, a class, a style or an image are accepted, also
+  through a macro, `\let` or a group (`labelSettings`): `ruleChecks`
 * a graph is checked at the size of its SVG only: `ruleChecks`
 * a graph sets each label at each reading: `PILeanTest.Bounds` (the slow engine)
 * the copy of the relay check has no packages: `AuditRelay.identityChecks` (no network)
@@ -406,12 +407,18 @@ def ruleChecks : Array (String × Bool) :=
       | none => false),
     ("rules: commands that link, load or style outside the text are refused",
       ["$\\href{javascript:alert(1)}{x}$", "$\\includegraphics{/etc/passwd}$",
-        "$\\htmlStyle{color:red}{x}$", "$\\htmlClass{a}{x}$", "$\\url{http://a}$",
-        "\\href{http://e}{x}"].all fun t =>
-          ((TextEngine.tex.problem? t 10).map (has · "is not accepted")).getD false),
+        "$\\htmlStyle{color:red}{x}$", "$\\htmlClass{a}{x}$", "$\\url{http://a}$"].all
+          fun t => ((TextEngine.tex.problem? t 10).map (has · "not permitted")).getD false &&
+        (TextEngine.tex.problem? "\\href{http://e}{x}" 10).isSome),
+    ("rules: a macro, a definition, \\let or a group does not hide a refused command",
+      ["$\\def\\h{\\href}\\h{http://a}{x}$", "\\def\\h{\\href}$\\h{http://a}{x}$",
+        "$\\newcommand{\\h}{\\htmlClass}\\h{a}{x}$", "$\\let\\h=\\url\\h{http://a}$",
+        "${{\\htmlStyle{color:red}{x}}}$", "$\\mathbf{\\includegraphics{a.png}}$"].all fun t =>
+          (TextEngine.tex.problem? t 10).isSome &&
+        labelSettings.math.refuseUntrusted && !labelSettings.math.trust),
     ("rules: \\htmlId and an escaped command name are accepted",
       TextEngine.tex.problem? "$\\htmlId{a}{x}$" 10 == none &&
-        refusedCommand? "a\\\\href" == none),
+        TextEngine.tex.problem? "a\\\\href" 10 == none),
     ("rules: \\% after a line break starts a comment, \\% alone does not",
       !(commentWarning "a\\\\% b").isEmpty && (commentWarning "a\\% b").isEmpty)]
 

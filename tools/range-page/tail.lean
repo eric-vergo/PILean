@@ -3,7 +3,7 @@
 tag := "range-questions"
 %%%
 
-The file {sourceFile}`docs/TIKZ-RANGE.md` ends with the decisions of the owner of the project
+The file {sourceFile}`docs/TIKZ-RANGE.md` ends with the decisions of scope
 and with numbered questions that are open. Each question has a recommended answer. The questions
 are about the unit of angles in an exact picture, the name of the fifth standing, the size of
 the gallery list, rows that are not in the accepted lists, the rate functions of Manim, and the

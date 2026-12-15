@@ -181,7 +181,14 @@ PILean then gives the first class that applies:
 
 1. *linked*: the statement is an unconditional equation of the figure
    ({ref "proofs-unconditional"}[The Unconditional Equation]). A page shows "Linked theorem, an
-   unconditional equation of the figure".
+   unconditional equation of the figure". For a picture, the kernel must also show that the
+   picture has no floating part ({name}`PILean.Picture.inexact`). If it does not, the figure gets
+   the standing *linked-floating*, and a page shows "Linked theorem with floating parts: an
+   unconditional equation of the figure, and the renderer places some parts in floating point". A
+   picture that uses a feature that can hide a mark ({name}`PILean.Picture.hidden`: a clip, a low
+   opacity, an ink near the color of the page, a filled mark over another mark, a scope that
+   makes marks very small, a text command that moves ink, and the other routes) cannot have this
+   class.
 2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
    cannot show to have an element. PILean reduces the head of the statement first. The same is
    true when each part of the statement that names the figure is outside the forms that PILean
@@ -371,9 +378,12 @@ build claims. The page puts "Claimed by the build:" in front of it
 ({name}`PILean.Trust.claimLead`). Each text of what PILean checked ends with these sentences: "The
 build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. It does not yet check the picture or this page."
-({name}`PILean.Trust.claimLimitText`). The page also shows the checker that the build names, as
-"PILean checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
+theorem and its proof. For a picture, ..." ({name}`PILean.Trust.claimLimitText`): for a picture,
+the audit also checks the features of PILean's list that can hide a mark, rebuilds the picture from
+the kernel's term of its value, and draws it with its own renderer to check that each mark changes
+enough pixels to count as seen (a mark that others cover in part counts as seen). That check is
+compiled code, not a proof. The page also shows the checker that the build names, as "PILean
+checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
 it is not a check.
 
 A page or a window can break a label into lines at each space. The labels that claim no check are
@@ -390,7 +400,9 @@ A label is established only by the audit that you run from a PILean and a Lean t
 yourself ({name}`PILean.Trust.auditMain`):
 
 1. Get PILean at a revision that you choose, and build its program: `lake build pilean-audit`.
-   Use the newest released PILean whose audit can read the records of the project. Do not take
+   PILean has no tagged releases. Use the newest commit of the branch `main` of
+   https://github.com/eric-vergo/PILean whose audit can read the records of the project, and
+   write down that commit with the result. Do not take
    the revision from the project: then the author selects your audit, and the author can select an
    old audit with known faults. The first line of the output gives the layout of the records that
    the audit reads ("it reads figure records of layout N"). When a module of the project has
@@ -515,8 +527,12 @@ sandbox, and it says so on each run ({name}`PILean.Trust.confinementProfile`,
 {name}`PILean.Trust.confinementProbes`).
 
 The audit reads Lean's libraries only from the Lean that built it, and PILean's library only from
-its own build. It runs none of the project's code: no initializer, no extension, no macro and no
-delaborator of the project. It classifies each figure again. The classification gives the
+its own build. It runs none of the project's code: no initializer, no extension, no macro, no
+delaborator, and none of the compiled code that the project's `.olean` files hold, which a command
+of the project can replace. To draw a picture it has the kernel reduce the picture's value and
+rebuilds the picture from the kernel's term ({name}`PILean.Trust.Decode.rebuild`); the build checks
+that its own compiled code gives that picture ({name}`PILean.Trust.compiledPictureProblem?`). It
+classifies each figure again. The classification gives the
 declarations of the theorems by their full names ({name}`PILean.Trust.figureStandingDecls`). The
 audit sends these declarations, and everything that the standing rests on, to the kernel again,
 also the lemmas of other packages, and collects the axioms again. It prints the statements of

@@ -82,6 +82,7 @@ import PILean.Picture.Build
 import PILean.Picture.Faithful
 import PILean.Picture.Floating
 import PILean.Picture.Geometry
+import PILean.Picture.Hiding
 import PILean.Picture.Lawful
 import PILean.Picture.Length
 import PILean.Picture.Marks
@@ -158,10 +159,12 @@ import PILean.Trust.Audit
 import PILean.Trust.AuditOutput
 import PILean.Trust.AuditReplay
 import PILean.Trust.Build
+import PILean.Trust.Decode
 import PILean.Trust.Figure
 import PILean.Trust.Files
 import PILean.Trust.Fingerprint
 import PILean.Trust.Json
+import PILean.Trust.LeantexBuild
 import PILean.Trust.Manifest
 import PILean.Trust.Motion
 import PILean.Trust.Opacity
@@ -191,7 +194,9 @@ import PILean.Video.QtRleRead
 # The sources that `pilean-audit` is built from
 
 `auditSources` pairs the path of every source file of PILean's library, of the audit's executable
-and of the package's build configuration with its text as it was when this module was compiled
+and of the package's build configuration, and the build's record of LeAnTeX
+(`.lake/build/leantex/BUILD`, `PILean.Trust.leantexBuildText`: its revision and the SHA-256 of its
+sources, fonts and `.olean` files), with its text as it was when this module was compiled
 (`include_str`). This module imports every other module of the library, so Lake compiles it again
 when one of them changes. A test compares the list with the files in the repository
 (`PILeanTest.AuditChecks`), so a new file cannot be left out.
@@ -204,7 +209,11 @@ PILean's repository with the same Lean get the same identity, and `lake exe pile
 
 `buildToolchainDir` and `buildPileanDir` are the folders of the `.olean` files of Lean and of
 PILean's library that this module was compiled with, fixed at that time. The audit loads the
-modules of Lean's own libraries and of PILean's library from these folders only.
+modules of Lean's own libraries and of PILean's library from these folders only. `buildLeantexDir`
+is the folder of LeAnTeX's `.olean` files of the workspace of PILean's package
+(`ownLeantexDir?`): a project inside PILean's repository that requires PILean by its path (the
+manual, `verso/`, `mathlib/`) compiles this module again in PILean's own build folder, and the
+folder stays that of PILean's workspace, not the project's.
 
 ## Main definitions
 
@@ -219,6 +228,7 @@ namespace PILean.Trust
 /-- The path (from the repository's root) and the text of every file that the audit's identity
 covers, sorted by path, as the files were when this module was compiled. -/
 def auditSources : Array (String × String) := #[
+  (".lake/build/leantex/BUILD", include_str "../../.lake/build/leantex/BUILD"),
   ("PILean.lean", include_str "../../PILean.lean"),
   ("PILean/Anim.lean", include_str "../../PILean/Anim.lean"),
   ("PILean/Anim/Animation.lean", include_str "../../PILean/Anim/Animation.lean"),
@@ -301,6 +311,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Picture/Faithful.lean", include_str "../../PILean/Picture/Faithful.lean"),
   ("PILean/Picture/Floating.lean", include_str "../../PILean/Picture/Floating.lean"),
   ("PILean/Picture/Geometry.lean", include_str "../../PILean/Picture/Geometry.lean"),
+  ("PILean/Picture/Hiding.lean", include_str "../../PILean/Picture/Hiding.lean"),
   ("PILean/Picture/Intersect.lean", include_str "../../PILean/Picture/Intersect.lean"),
   ("PILean/Picture/Lawful.lean", include_str "../../PILean/Picture/Lawful.lean"),
   ("PILean/Picture/Length.lean", include_str "../../PILean/Picture/Length.lean"),
@@ -317,6 +328,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Picture/Style.lean", include_str "../../PILean/Picture/Style.lean"),
   ("PILean/Picture/Theme.lean", include_str "../../PILean/Picture/Theme.lean"),
   ("PILean/Picture/Tips.lean", include_str "../../PILean/Picture/Tips.lean"),
+  ("PILean/Picture/Visibility.lean", include_str "../../PILean/Picture/Visibility.lean"),
   ("PILean/Plane.lean", include_str "../../PILean/Plane.lean"),
   ("PILean/Plane/Basic.lean", include_str "../../PILean/Plane/Basic.lean"),
   ("PILean/Plane/Check.lean", include_str "../../PILean/Plane/Check.lean"),
@@ -385,10 +397,12 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/AuditReplay.lean", include_str "../../PILean/Trust/AuditReplay.lean"),
   ("PILean/Trust/AuditSources.lean", include_str "../../PILean/Trust/AuditSources.lean"),
   ("PILean/Trust/Build.lean", include_str "../../PILean/Trust/Build.lean"),
+  ("PILean/Trust/Decode.lean", include_str "../../PILean/Trust/Decode.lean"),
   ("PILean/Trust/Figure.lean", include_str "../../PILean/Trust/Figure.lean"),
   ("PILean/Trust/Files.lean", include_str "../../PILean/Trust/Files.lean"),
   ("PILean/Trust/Fingerprint.lean", include_str "../../PILean/Trust/Fingerprint.lean"),
   ("PILean/Trust/Json.lean", include_str "../../PILean/Trust/Json.lean"),
+  ("PILean/Trust/LeantexBuild.lean", include_str "../../PILean/Trust/LeantexBuild.lean"),
   ("PILean/Trust/Manifest.lean", include_str "../../PILean/Trust/Manifest.lean"),
   ("PILean/Trust/Motion.lean", include_str "../../PILean/Trust/Motion.lean"),
   ("PILean/Trust/Opacity.lean", include_str "../../PILean/Trust/Opacity.lean"),
@@ -432,9 +446,27 @@ def folderLiteral (dir : System.FilePath) : TermElabM Expr := do
 the running `lean`), as a string literal. -/
 elab "build_toolchain_dir%" : term => do folderLiteral (← getLibDir (← getBuildDir))
 
-/-- `build_leantex_dir%` is the folder that the `.olean` file of `LeAnTeX` is found in where the
-term is compiled, as a string literal: the folder of LeAnTeX's modules that PILean imports. -/
+/-- The folder of LeAnTeX's `.olean` files of the workspace of PILean's package, when PILean's
+package has one: the package's folder is the one above `.lake/build/lib/lean` of the folder
+`pileanLib` of PILean's `.olean` files, and the folder is
+`.lake/packages/leantex/.lake/build/lib/lean` in it, when it holds `LeAnTeX.olean`. A project that
+requires PILean as a package of its own workspace has none: its LeAnTeX is a package beside
+PILean's. -/
+def ownLeantexDir? (pileanLib : System.FilePath) : IO (Option System.FilePath) := do
+  let some pkg := (List.range 4).foldl (init := some pileanLib) fun p _ => p.bind (·.parent)
+    | return none
+  let dir := pkg / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean"
+  return if ← (dir / "LeAnTeX.olean").pathExists then some dir else none
+
+/-- `build_leantex_dir%` is the folder of LeAnTeX's `.olean` files that PILean imports, as a string
+literal: the folder of the workspace of PILean's package (`ownLeantexDir?`), or else the folder
+that the `.olean` file of `LeAnTeX` is found in where the term is compiled. -/
 elab "build_leantex_dir%" : term => do
+  let audit ← findOLean `PILean.Trust.Audit
+  let some lib := (`PILean.Trust.Audit).components.foldl (init := some audit)
+      fun p _ => p.bind (·.parent)
+    | throwError "no folder for {audit}"
+  if let some dir ← ownLeantexDir? lib then return ← folderLiteral dir
   let file ← findOLean `LeAnTeX
   let some dir := file.parent | throwError "no folder for {file}"
   folderLiteral dir

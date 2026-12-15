@@ -39,6 +39,13 @@ input_dir pileanStatic where
 lean_lib PILeanVersoManual where
   needs := #[pileanStatic]
 
+/-- Checks of the adapter that are made where a module is compiled (`#guard_msgs`): a table of
+figures that `site_figures%` refuses. No module of the adapter imports them, and the build compiles
+them. -/
+@[default_target]
+lean_lib PILeanVersoManualChecks where
+  globs := #[.submodules `PILeanVersoManualChecks]
+
 /-- A small manual with three figures (`ManualExample`), its figures and what they show. -/
 lean_lib ManualExample where
   roots := #[`ManualExample]
