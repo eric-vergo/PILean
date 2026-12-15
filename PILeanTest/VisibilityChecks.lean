@@ -96,8 +96,10 @@ def gallery : List (String × Picture Rat) := samples ++ [("chain", PictureKerne
 
 /-- The checks of the attacks and of the clean picture. -/
 def checks : Array (String × Bool) :=
-  (attacks.map fun (n, p) => (s!"visibility: {n}: a mark is named", !p.visibility.isEmpty)).toArray ++
-  (partly.map fun (n, p) => (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
+  (attacks.map fun (n, p) =>
+    (s!"visibility: {n}: a mark is named", !p.visibility.isEmpty)).toArray ++
+  (partly.map fun (n, p) =>
+    (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
   #[("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty)]
 
 /-- The checks of the two forms of leaving a mark out, on the sample pictures, in both themes, at

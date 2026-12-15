@@ -380,8 +380,9 @@ build that made this file claims this label. Someone who controls that build can
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
 theorem and its proof. For a picture, ..." ({name}`PILean.Trust.claimLimitText`): for a picture,
 the audit also checks the features of PILean's list that can hide a mark, and draws the picture
-with its own renderer to check that every mark is seen. That check is compiled code, not a proof. The page also shows the checker that the build names, as
-"PILean checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
+with its own renderer to check that every mark is seen. That check is compiled code, not a proof.
+The page also shows the checker that the build names, as "PILean checker of the build: C"
+({name}`PILean.Trust.checkerId`). This tells what the build says;
 it is not a check.
 
 A page or a window can break a label into lines at each space. The labels that claim no check are

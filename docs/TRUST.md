@@ -1308,11 +1308,14 @@ another, a mark too small or outside the page. So a picture of the standing `lin
 
 * It is drawn in the light and in the dark theme, with LeAnTeX, at 4 pixels to a point
   (`Visibility.scale`).
-* For each mark that draws anything, the same page is drawn without that mark. The mark is seen when
-  at least 4 pixels (`Visibility.minPixels`) differ by at least 12 of luma
-  (`(299 r + 587 g + 114 b) / 1000` of the 8-bit values, `Visibility.minLuma`, below the 16 that
-  route `pageInk` asks of a fill). Otherwise the build refuses the figure, with a sentence that
-  names the mark and the theme (`Output.unseen`, `standingRenderProblems`), and writes no file.
+* For each mark that draws anything, the same page is drawn without that mark. A pixel changes when
+  it differs by at least 12 of luma (`(299 r + 587 g + 114 b) / 1000` of the 8-bit values,
+  `Visibility.minLuma`, below the 16 that route `pageInk` asks of a fill). The mark is seen when at
+  least 4 pixels change (`Visibility.minPixels`), and at least a quarter of the pixels that it
+  changes when it is drawn alone on the page (`Visibility.minShare`): a mark that another covers
+  changes only the smoothed pixels at the edges that the two share. Otherwise the build refuses the
+  figure, with a sentence that names the mark and the theme (`Output.unseen`,
+  `standingRenderProblems`), and writes no file.
 * A mark changes pixels only inside the box of its own ink, so the check draws that box with a
   margin of 2 pixels, and only the marks whose ink can reach it. A test compares this with drawing
   the whole page twice for each mark, on PILean's sample pictures, in both themes
@@ -1320,9 +1323,17 @@ another, a mark too small or outside the page. So a picture of the standing `lin
 * A mark that draws nothing (a node without text and without an outline, a point) is not checked.
   A mark drawn twice in one place is seen as one: the smoothing at the edges of the two layers
   differs, so neither copy is named.
+* A mark is seen when a part of it is: a mark that another covers only in part is not named (route
+  `covers` judges what is drawn over it). A node's fill, outline and text are one mark, so the
+  check does not see a text that its own node's fill hides (route `under` judges it); a label is a
+  mark of its own.
 * The audit repeats the check with its own renderer: it evaluates the picture's value by the
   compiled code of its definitions, which the check of the code ties to the values that the kernel
-  checked, and draws it (`pictureUnseen`); a mark that is not seen is a line `not established`.
+  checked, and draws it (`pictureUnseen`); a mark that is not seen is a line `not established`. It
+  runs that code in its confined process, and only for a figure that it classifies as `linked` or
+  `linked-floating`, whose code the check of the code accepted. That code comes from the project's
+  `.olean` files, so a crafted `.olean` file can make this check draw another picture, as it can
+  take control of that process (above).
 
 This check is compiled code, not a proof: it is what PILean's renderer draws at that resolution. It
 applies to pictures (`PILean.Picture`); the other kinds of figure state their items in their own

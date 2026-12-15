@@ -201,7 +201,8 @@ def reviewVariants : List (String × Picture Rat) :=
     ("a double line on a segment", { elems := [seg, mark, seg.double 3] }),
     ("a glyph at 200 points over two segments",
       { elems := [seg, mark, node "n" "■" |>.pos at(2, 1 / 2) |>.textSize 200] }),
-    ("a row of block glyphs at the normal size", { elems := [seg, node "n" "████" |>.pos at(2, 0)] }),
+    ("a row of block glyphs at the normal size",
+      { elems := [seg, node "n" "████" |>.pos at(2, 0)] }),
     ("a view that makes the picture flat", flatView),
     ("a segment on a fill of its ink", underInk),
     ("a gray segment on a gray fill", { elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style

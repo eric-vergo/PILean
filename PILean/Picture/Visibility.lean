@@ -32,7 +32,9 @@ inside it, and a clip only removes ink), so the check renders only that box, wit
 (`Drawing.leaveOneOut`).
 
 A mark that draws nothing (a node without text and without an outline, a point) is not checked:
-it has no ink to hide. A mark whose ink lies wholly outside the page is not seen.
+it has no ink to hide. A mark whose ink lies wholly outside the page is not seen. A mark is seen
+when a part of it is; a node's fill, outline and text are one mark, so a text that its own node's
+fill hides is left to the rules (route `under`).
 
 ## Main definitions
 

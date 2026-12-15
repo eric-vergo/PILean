@@ -91,7 +91,8 @@ figure_links flat flat_spec
 /-- A polygon filled in ink, a segment in ink on it, and a segment that is seen. -/
 def underValue : Picture Rat where
   elems := [polygon [at(-1, -1), at(5, -1), at(5, 1), at(-1, 1)]
-    |>.style { fill := some (.flat .ink true) }, segment at(0, 0) at(4, 0), segment at(0, 3) at(4, 3)]
+    |>.style { fill := some (.flat .ink true) }, segment at(0, 0) at(4, 0),
+    segment at(0, 3) at(4, 3)]
 
 /-- A figure. -/
 @[figure] def under : Picture Rat := underValue
