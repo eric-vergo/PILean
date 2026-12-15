@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 #
 # Builds the manual on this machine and publishes it to the `gh-pages` branch, which GitHub
 # Pages serves at https://eric-vergo.github.io/PILean/. There is no CI: this script is the only
@@ -59,9 +59,13 @@ rev=$(git rev-parse --short HEAD)
 
 # 2. Build and check the site from a clean output folder.
 site="$root/manual/_out/html-multi"
+sources="$root/manual/_out/pilean-sources.json"
 rm -rf "$site"
+rm -f "$sources"
 (cd manual && lake build pilean-manual && lake exe pilean-manual --output _out && lake test)
 test -f "$site/index.html"
+words="$root/manual/_out/pilean-words.json"
+lake exe pilean-info --standing-words > "$words"
 
 # 3. No address from the server's root.
 q="[\"']?"
@@ -96,6 +100,8 @@ fi
 find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$site"/. "$wt"/
 touch "$wt/.nojekyll"
+# Check the staged pages against the declaration ranges from this build.
+python3 -I tools/site/page_check.py "$wt" --words "$words" --sources "$sources"
 
 git -C "$wt" add -A
 if git -C "$wt" diff --cached --quiet; then

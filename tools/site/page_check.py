@@ -1,13 +1,16 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 """Checks the figures' pages of a built site against its figures folder's manifest:
 
-    python3 -I tools/site/page_check.py SITE_DIR --words WORDS [--figures DIR]
+    python3 -I tools/site/page_check.py SITE_DIR --words WORDS [--figures DIR] [--sources JSON]
 
 SITE_DIR is the generator's `html-multi` folder; the figures folder is
 `SITE_DIR/-verso-data/pilean-figures` unless `--figures` names another. WORDS is the JSON file
 that `lake exe pilean-info --standing-words` prints: the labels of the standings and what PILean
 checked of a theorem of each, as PILean defines them (`PILean.Trust.linkedLabel` and the others).
+SOURCES is the generator's pilean-sources.json from outside the site, required for publishing.
+Without --sources the check uses the copy under SITE_DIR/-verso-data. Its ordered declaration
+names and SHA-256 digests come from the verified source ranges before the generator runs.
 It is one of PILean's site checks (`tools/site/`).
 
 Every figure the manifest lists (by its declaration) must have exactly one page in the site (an
@@ -35,6 +38,14 @@ element with `data-pilean-page`), and each page must agree with the manifest:
 * a figure whose files record a checker (`checker`) names it (`checker`, with the checker for
   `{C}`); the files of one figure record one checker;
 * every verdict of `pilean-verify` it shows is `ok`;
+* the highlighted code of each declaration it shows (a `section.pilean-page-decl` with its
+  `data-lean-decl` and its code in `.pilean-page-code`) is that declaration's alone: no line of it
+  opens or closes a code block (a fence of three backticks or tildes), and outside comments
+  exactly one line at the left margin declares something (`theorem`, `def`, `instance`, … after
+  any attributes and modifiers), the declaration itself, by its name, and no line there is
+  another command (`namespace`, `section`, `end`, `open`, `variable`, `set_option`,
+  `figure_links`, `#…`, …; an `open` or `set_option` that ends in `in` belongs to the
+  declaration);
 * for a motion (its files record `kind` `motion`): the motion's sentence, "An animation drawn
   from N key frames; the stills are the key figures as drawn.", with N the manifest's `keys` (and
   ", S of them shown as stills" after "key frames" when the manifest lists the S keys that are
@@ -49,10 +60,25 @@ It prints one line per problem and exits 1 if there is any, 0 otherwise.
 """
 
 import glob
+import hashlib
 import html.parser
 import json
 import os
+import re
 import sys
+
+# a line at the left margin that declares something: attributes, modifiers, the keyword and the
+# name (none for an anonymous instance)
+DECLARES = re.compile(
+    r"(?:@\[[^\]]*\]\s*)*"
+    r"(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped|local)\s+)*"
+    r"(class\s+inductive|theorem|lemma|def|abbrev|instance|structure|inductive|class|opaque|"
+    r"axiom|example|irreducible_def)\b(?:\s+(?!:)((?:«[^»]*»|[^\s:({\[⦃«])+))?")
+# a line at the left margin that is another command
+COMMAND = re.compile(
+    r"(namespace|section|end|open|variable|universe|set_option|figure_links|mutual|attribute|"
+    r"export|omit|include)\b|#\w")
+FENCE = re.compile(r"\s*(```|~~~)")
 
 
 class Page(html.parser.HTMLParser):
@@ -68,6 +94,11 @@ class Page(html.parser.HTMLParser):
         self.steps = None
         self.in_body = False
         self.keys = 0
+        # each declaration shown with its code: [name, code text]
+        self.sections = []
+        self.code = []
+        self.section = None
+        self.code_depth = 0
         self.names = []
         self.name = None
 
@@ -85,6 +116,14 @@ class Page(html.parser.HTMLParser):
             self.verdicts.append(a.get("data-verdict"))
         if tag == "section" and "pilean-page-theorem" in cls:
             self.decls.append(a.get("data-lean-decl"))
+        if tag == "section" and "pilean-page-decl" in cls:
+            self.section = a.get("data-lean-decl")
+            self.sections.append(self.section)
+        if tag == "div" and self.code_depth:
+            self.code_depth += 1
+        elif tag == "div" and "pilean-page-code" in cls:
+            self.code_depth = 1
+            self.code.append([self.section, []])
         if tag == "table" and "pilean-motion-steps" in cls:
             self.steps = 0
         if tag == "tbody" and self.steps is not None:
@@ -103,10 +142,65 @@ class Page(html.parser.HTMLParser):
             self.names.append("".join(self.name))
             self.name = None
 
+        if tag == "div" and self.code_depth:
+            self.code_depth -= 1
+        if tag == "section":
+            self.section = None
+
     def handle_data(self, data):
         self.text.append(data)
         if self.name is not None:
             self.name.append(data)
+        if self.code_depth:
+            self.code[-1][1].append(data)
+
+
+def without_comments(code):
+    """The code with its comments (`-- …` to the end of the line, `/- … -/` nested, doc
+    comments included) replaced by spaces, its line breaks kept."""
+    out, i, depth = [], 0, 0
+    while i < len(code):
+        if code.startswith("/-", i):
+            depth += 1
+            i += 2
+            out.append("  ")
+        elif depth and code.startswith("-/", i):
+            depth -= 1
+            i += 2
+            out.append("  ")
+        elif not depth and code.startswith("--", i):
+            j = code.find("\n", i)
+            j = len(code) if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        else:
+            out.append(code[i] if code[i] == "\n" or not depth else " ")
+            i += 1
+    return "".join(out)
+
+
+def code_problems(decl, code):
+    """Why the code shown for the declaration `decl` is not that declaration's alone."""
+    problems = []
+    if any(FENCE.match(line) for line in code.split("\n")):
+        problems.append(f"the code of {decl} holds a code fence")
+    declared, other = [], []
+    for line in without_comments(code).split("\n"):
+        if not line or line[0].isspace():
+            continue
+        m = DECLARES.match(line)
+        if m:
+            declared.append((m.group(2) or "").replace("«", "").replace("»", ""))
+        elif COMMAND.match(line) and not line.rstrip().endswith(" in"):
+            other.append(line.split()[0])
+    if other:
+        problems.append(f"the code of {decl} holds other commands: {other[:4]}")
+    plain = decl.replace("«", "").replace("»", "")
+    if len(declared) != 1:
+        problems.append(f"the code of {decl} declares {len(declared)} things: {declared[:4]}")
+    elif declared[0] and not (plain == declared[0] or plain.endswith("." + declared[0])):
+        problems.append(f"the code of {decl} declares {declared[0]}")
+    return problems
 
 
 def motion_files(stem, keys, narrow, dark, rasters=False):
@@ -176,11 +270,23 @@ def read_standing(word, older, rich=False):
     return word
 
 
-def main(site, words, figs=None):
+def main(site, words, figs=None, sources=None):
     problems = []
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
+    index = os.path.join(site, "-verso-data", "pilean-sources.json")
+    try:
+        with open(index, encoding="utf-8") as f:
+            expected = json.load(f)
+        if sources is not None:
+            with open(sources, encoding="utf-8") as f:
+                if expected != json.load(f):
+                    print("the site source index differs from the build")
+                    return 1
+    except (OSError, ValueError) as e:
+        print(f"cannot read source index: {e}")
+        return 1
     fmt = manifest.get("format")
     if fmt != FORMAT and fmt not in OLDER_FORMATS:
         print(f"manifest: unknown format {fmt!r}")
@@ -199,6 +305,9 @@ def main(site, words, figs=None):
     by_decl = {}
     for e in files:
         by_decl.setdefault(e["decl"], []).append(e)
+    if not isinstance(expected, dict) or set(expected) != set(by_decl):
+        print("the source index does not cover exactly the figures")
+        return 1
     seen = {}
     for path in sorted(glob.glob(os.path.join(site, "**", "index.html"), recursive=True)):
         p = Page()
@@ -346,6 +455,18 @@ def main(site, words, figs=None):
                                 "stills")
         elif p.steps is not None or "An animation drawn from" in text:
             problems.append(f"{where}: motion words on the page of a figure that is no motion")
+        if decl not in p.sections or p.sections != [name for name, _ in p.code]:
+            problems.append(f"{where}: each declaration must have its own highlighted source")
+        rows = [[name, hashlib.sha256("".join(parts).strip(" \t\r\n").encode()).hexdigest()]
+                for name, parts in p.code]
+        if rows != expected[decl]:
+            problems.append(f"{where}: displayed source differs from the build for {decl}")
+        for name, parts in p.code:
+            if not name:
+                problems.append(f"{where}: code without a declaration name")
+                continue
+            for problem in code_problems(name, "".join(parts)):
+                problems.append(f"{where}: {problem}")
         for v in p.verdicts:
             if v != "ok":
                 problems.append(f"{where}: shows the verdict {v}")
@@ -360,7 +481,7 @@ def main(site, words, figs=None):
 
 
 def usage():
-    print("usage: page_check.py SITE_DIR --words WORDS [--figures DIR]")
+    print("usage: page_check.py SITE_DIR --words WORDS [--figures DIR] [--sources JSON]")
     sys.exit(2)
 
 
@@ -369,7 +490,7 @@ if __name__ == "__main__":
     if not args:
         usage()
     site, opts = args[0], args[1:]
-    if len(opts) % 2 or any(k not in ("--words", "--figures") for k in opts[::2]):
+    if len(opts) % 2 or any(k not in ("--words", "--figures", "--sources") for k in opts[::2]):
         usage()
     opts = dict(zip(opts[::2], opts[1::2]))
     if "--words" not in opts:
@@ -382,4 +503,4 @@ if __name__ == "__main__":
             not all(isinstance(t, str) and t for t in steps):
         print("the words file lacks a label or a text")
         sys.exit(2)
-    sys.exit(main(site, words, opts.get("--figures")))
+    sys.exit(main(site, words, opts.get("--figures"), opts.get("--sources")))

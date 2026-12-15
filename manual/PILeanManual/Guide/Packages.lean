@@ -123,7 +123,10 @@ Each figure has its own page, below the page that lists the figures. The page ha
   built, from the links that PILean examines again there.
 * the declaration of the figure in full. Also the definitions of the code of the manual that its
   value and the statements of the theorems use. They are highlighted, with their hovers and links
-  to their source.
+  to their source. For a declaration in a code block of a document, the page shows only the
+  lines of that declaration. Use `--figure-code required` to publish the site. The build stops
+  if the code does not match the source recorded when you built the generator. In a local
+  preview, the page shows a signature and a note if it cannot confirm the source.
 * the fingerprint, the renderer, the text engine and the `pilean-verify` verdict of each file
 * the toolchain, the packages, the commit and the continuous-integration run
 * the commands that build the files again and check them.

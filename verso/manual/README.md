@@ -76,7 +76,8 @@ page link to it, at an empty anchor at the start of the page. What each section 
 the standing is derived and checked and where the code comes from are in the [Verso Blueprint
 adapter's README](../README.md#figure-pages); the two adapters share the pages
 (`PILeanVersoManual.Page`, `PILeanVersoManual.Wrapper`). `--figure-code signatures` shows signatures
-instead of highlighted source and runs no `lake build`.
+for a local preview and runs no `lake build`. For publication use `--figure-code required` or
+`--strict-figures`. Either option requires matching source for each displayed declaration.
 
 ## What the build checks
 

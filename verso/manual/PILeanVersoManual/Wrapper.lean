@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILeanVersoManual.Page
 
@@ -9,13 +10,15 @@ import PILeanVersoManual.Page
 
 `withFiguresFor` is what both adapters' `withFigures` do around a site's generator: it finds the
 figures the document uses, renders them, adds a page for each below the figures page
-(`withPages`), builds the highlighted source those pages show (`prepare`), runs the generator on
+(`withPages`), builds the highlighted source those pages show (`prepare`; the declarations made in
+the document's own Lean code blocks are shown from those blocks, `docCodes`), runs the generator on
 that document and then checks what it wrote: the figures folder against a fresh render, and each
 figure's page against the render, the written manifest and `pilean-verify` (`checkPages`).
 
 ## Main definitions
 
 * `partFigures`: the figures a document's blocks use
+* `docCodes`: the Lean code blocks of a document
 * `parseWrapperArgs`: the wrapper's own command-line options
 * `withPages`, `checkPages`, `withFiguresFor`
 * `ciRunHref?`, `drawingPackages`: what the pages say about the build
@@ -53,6 +56,28 @@ partial def partFigures (names : Array Name) (p : Part Manual) : Array FigureUse
   p.subParts.foldl (fun acc s => acc ++ partFigures names s)
     (p.content.foldl (blockFigures names) #[])
 
+open Verso.Genre (Manual) in
+/-- The Lean code blocks among the blocks of `b` (`DocCode`), appended to `acc`. -/
+partial def blockCode (acc : Array DocCode) (b : Doc.Block Manual) : Array DocCode :=
+  match b with
+  | .other container contents =>
+    let acc := if container.name == leanBlockName then
+        match DocCode.ofData? container.data with
+        | some c => acc.push c
+        | Option.none => acc
+      else acc
+    contents.foldl blockCode acc
+  | .ul items | .ol _ items => items.foldl (fun a i => i.contents.foldl blockCode a) acc
+  | .dl items => items.foldl (fun a i => i.desc.foldl blockCode a) acc
+  | .blockquote bs | .concat bs => bs.foldl blockCode acc
+  | .para _ | .code _ => acc
+
+open Verso.Genre (Manual) in
+/-- The Lean code blocks of a document, in document order: where the declarations made in a
+document's code blocks are shown from (`declCode?`). -/
+partial def docCodes (p : Part Manual) : Array DocCode :=
+  p.subParts.foldl (fun acc s => acc ++ docCodes s) (p.content.foldl blockCode #[])
+
 /-- What a generator wrapper takes from the command line. -/
 structure WrapperArgs where
   /-- The options of the site's figures. -/
@@ -87,11 +112,11 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
     | "--strict-figures" :: r => w := { w with strict := true }; rest := r
     | "--figure-allow-unchecked" :: r => w := { w with options.allowUnchecked := true }; rest := r
     | "--figure-code" :: "highlight" :: r =>
-      w := { w with highlight := true, highlightRequired := false }; rest := r
+      w := { w with highlight := true }; rest := r
     | "--figure-code" :: "required" :: r =>
       w := { w with highlight := true, highlightRequired := true }; rest := r
     | "--figure-code" :: "signatures" :: r =>
-      w := { w with highlight := false, highlightRequired := false }; rest := r
+      w := { w with highlight := false }; rest := r
     | "--figure-code" :: m :: _ =>
       throw s!"--figure-code {m}: expected highlight, required or signatures"
     | "--figure-inline-limit" :: n :: r =>
@@ -106,7 +131,10 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
     | a@"--check-figures" :: [] | a@"--figure-inline-limit" :: []
     | a@"--figure-lean-links" :: [] | a@"--figure-code" :: [] => throw s!"{a} needs a value"
     | a :: r => kept := kept.push a; rest := r
-  return { w with rest := kept.toList }
+  let required := w.highlightRequired || w.strict
+  return { w with
+    rest := kept.toList, highlightRequired := required,
+    highlight := required || w.highlight }
 
 /-- The folder the generator writes with `args` (`--output DIR`, the last one; `_out` without). -/
 def outputDir (args : List String) : System.FilePath := Id.run do
@@ -322,7 +350,8 @@ the render, the written manifest or `pilean-verify` (`checkPages`). `options` ar
 the command-line options, `ciRun` finds the continuous-integration run. With the link mode `site`,
 a declaration the pages name and the site has no place for is reported as a warning. A module
 whose highlighted source cannot be built or read is reported as a warning, and fails the build
-with `--figure-code required`. -/
+with `--figure-code required` or `--strict-figures`. The same applies to a declaration whose
+text does not match the source in the range that Lean recorded. -/
 def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigures)
     (args : List String) (generate : Part Manual → List String → IO UInt32)
     (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 := do
@@ -354,8 +383,27 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     for l in lines do IO.println (escapeControl l)
     if lines.isEmpty then IO.println s!"ok: {site.files.size} figure files match"
     return if lines.isEmpty then 0 else 1
+  docCodeRef.set #[]
+  let mut problems ← prepare (if w.highlight then pageModules site decls else #[])
+  -- Record the exact source before running the generator. A signature in a preview
+  -- cannot serve as evidence of highlighted code.
+  let mut sources := #[]
   if w.highlight && !decls.isEmpty then
-    let problems ← prepare (pageModules site decls)
+    docCodeRef.set (docCodes doc)
+    for name in decls do
+      let some p := site.pages[name]?
+        | problems := problems.push s!"{name}: missing page data"
+          continue
+      let mut rows : Array (String × String) := #[]
+      let ds := p.theorems.map (·.decl) ++ #[p.figure] ++ p.related
+      for d in ds, i in [:ds.size] do
+        let some hl ← declCode? d
+          | problems := problems.push s!"{d.name}: no matching source for {d.file} at line {d.line}"
+            continue
+        let (leaves, _) := shownCode hl (i < p.theorems.size)
+        let text := (String.join (leaves.toList.map leafText)).trimAscii.toString
+        rows := rows.push (d.name, Sha256.hex (Sha256.hashString text))
+      sources := sources.push (name, toJson rows)
     let kind := if w.highlightRequired then "error" else "warning"
     for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"
     if w.highlightRequired && !problems.isEmpty then return 1
@@ -369,8 +417,12 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
   unlinkedRef.set {}
   pageStatedRef.set {}
   let explorers := usedDecls (used.filter (·.explorer))
-  let code ← generate (withPages blocks doc decls explorers) w.rest
-  siteRef.set none
+  let code ← try generate (withPages blocks doc decls explorers) w.rest
+    finally
+      siteRef.set none
+      docCodeRef.set #[]
+      highlightedRef.set {}
+      sourcesRef.set {}
   let unlinked := (← unlinkedRef.get).toArray.qsort (· < ·)
   unlinkedRef.set {}
   for n in unlinked do
@@ -396,6 +448,11 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     for l in ← checkPages site decls out do
       IO.eprintln s!"figures: page: {escapeControl l}"
       failed := true
+  if !failed && (← (out / "html-multi").pathExists) then
+    -- The publisher checks the staged site against the copy outside the site.
+    let expected := (Json.mkObj sources.toList).compress
+    IO.FS.writeFile (out / "pilean-sources.json") expected
+    IO.FS.writeFile (out / "html-multi" / "-verso-data" / "pilean-sources.json") expected
   pageStatedRef.set {}
   return if failed then 1 else code
 

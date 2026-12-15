@@ -1,8 +1,11 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import Lean.Data.Json
+import Lean.Data.Position
+import SubVerso.Module.Source
 import PILean.Trust.Fingerprint
 
 /-!
@@ -49,6 +52,43 @@ def signatureCap : Nat := 4000
 /-- The most pins written by `figure_pins%` that a figure's page lists for one theorem. -/
 def pinListCap : Nat := 200
 
+/-- The largest highlighted-module file a page reads. -/
+def maxHighlightedBytes : Nat := 64 * 1024 * 1024
+
+/-- True if a module name can name a file of the build folder: every component is a non-empty
+string other than `.` and `..`, without `/`, `\` or a NUL. -/
+def safeModuleName (m : Name) : Bool :=
+  !m.isAnonymous && m.components.all fun c => match c with
+    | .str .anonymous s => !s.isEmpty && s != "." && s != ".." &&
+        !s.any (fun ch => ch == '/' || ch == '\\' || ch == '\x00')
+    | _ => false
+
+/-- Lake sets the compiled search path when it builds the generator. When it did not supply
+the source path, look in the package that contains the compiled module. Only the standard
+Lake layout is inferred. Custom source folders need the source search path from `lake env`. -/
+private def packageSource? (m : Name) : IO (Option System.FilePath) := do
+  for dir in ← searchPathRef.get do
+    unless [".lake", "build", "lib", "lean"].isSuffixOf dir.components do continue
+    unless ← (modToFilePath dir m "olean").pathExists do continue
+    let root := dir / ".." / ".." / ".." / ".."
+    return ← SubVerso.Module.findModuleSource? [root, root / "src"] m
+  return none
+
+/-- Read the module in the source search path of this Lake workspace. A direct launch can
+also find a file in the working directory. -/
+def moduleSource? (m : Name) : IO (Option FileMap) := do
+  unless safeModuleName m do return none
+  try
+    let roots := (← getSrcSearchPath) ++ [System.FilePath.mk "."]
+    let some path ← (SubVerso.Module.findModuleSource? roots m >>= fun
+      | some p => pure (some p)
+      | none => packageSource? m)
+      | return none
+    let md ← path.symlinkMetadata
+    if md.type != .file || md.byteSize.toNat > maxHighlightedBytes then return none
+    return some (FileMap.ofString (← IO.FS.readFile path))
+  catch _ => return none
+
 /-- A declaration a figure's page shows. -/
 structure CodeDecl where
   /-- Its full name. -/
@@ -63,6 +103,10 @@ structure CodeDecl where
   column : Nat := 0
   /-- The line where it ends (0 if unknown). -/
   endLine : Nat := 0
+  /-- The exclusive end column of the declaration. -/
+  endColumn : Nat := 0
+  /-- SHA-256 of the source in Lean's range at table elaboration, empty if unavailable. -/
+  sourceHash : String := ""
   /-- Its kind: `def`, `theorem`, `instance`, `structure`, `inductive`, `opaque` or `axiom`. -/
   kind : String := "def"
   /-- Its signature as Lean prints it, at most `signatureCap` characters: shown when the
@@ -74,6 +118,17 @@ structure CodeDecl where
   /-- The declaration through which the search reached it. -/
   via : String := ""
 deriving ToJson, FromJson, Inhabited, Repr, BEq
+
+/-- The text in Lean's half-open range. Empty or unknown ranges cannot confirm source. -/
+def CodeDecl.source (d : CodeDecl) (fm : FileMap) : String :=
+  if d.line == 0 || d.endLine < d.line then ""
+  else String.Pos.Raw.extract fm.source (fm.ofPosition ⟨d.line, d.column⟩)
+    (fm.ofPosition ⟨d.endLine, d.endColumn⟩)
+
+/-- The digest of a nonempty declaration, or the empty string for an unknown range. -/
+def CodeDecl.digest (d : CodeDecl) (fm : FileMap) : String :=
+  let text := d.source fm
+  if text.isEmpty then "" else PILean.Sha256.hex (PILean.Sha256.hashString text)
 
 /-- A theorem that ties a figure to its object. -/
 structure TheoremInfo where

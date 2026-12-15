@@ -1092,6 +1092,7 @@ a figure so marked.
   "Establish a label yourself"), reads as a name in code, not as a sentence of PILean;
   `tools/site/page_check.py` checks that each theorem's name is set apart so.
 
+In the following quotations, R is the LeAnTeX revision in the Lake manifest.
 A linked figure's page says of each of its theorems T:
 
 PILean checked that T has a proof from the standard axioms and no hypothesis in front of its
@@ -1177,8 +1178,7 @@ Each page ends its standing with the section "Establish a label yourself", which
    Keep the project outside Documents, Desktop, Downloads and your other private folders: the audit
    refuses to read them. Move or clone the project to another folder.
 3. Run pilean-audit from your PILean on the project's .olean folders. It runs none of the project's
-   code: it draws a picture rebuilt from the kernel's term of its value, not by the project's
-   compiled code. Start the program that you built directly, from a clean shell, not through Lake,
+   code. Start the program that you built directly, from a clean shell, not through Lake,
    elan or a script or command of the project. Such a wrapper can load code into the audit before it
    starts, for example with the variable DYLD_INSERT_LIBRARIES, and the audit cannot prevent that.
    Read its output with line wrapping off, for example in a file through less -S, or with a script
@@ -1209,6 +1209,9 @@ Each page ends its standing with the section "Establish a label yourself", which
    compiled code, not a proof. Only the build checks where the ink of each text lands. The audit
    does not check this page or the statement that this page shows. Compare the statement that the
    audit prints with this page.
+
+For step 3, the audit draws a picture that it rebuilds from the kernel's term for the value.
+It does not call the project's compiled renderer.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
 data and, where written, its color roles, texts and title; none says how text is rendered, which

@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import PILean
@@ -763,6 +763,14 @@ percent opacity that is missing or of a different color. Another example is a li
 contrast that moved. It also does not find most shapes moved by 1 pixel. The anchor checks, at 0.05 px, are the
 precise instrument, and they examine only the anchors of the actors and the upright marks. The
 check runs outside `lake test`, because it uses a browser.
+
+The check samples the opacity of each appearance and disappearance from the browser's style
+(within 0.02). In the first loop it also measures opacity from pixels it can attribute to the
+mark (within 0.03). Where there are no such pixels, it counts a skipped measurement unless
+the expected opacity is zero. In that case the picture must match the picture without the mark
+to within one level. The test examples include a mark at opacity 0.05 and one at full opacity
+in the wrong place. Both must fail the check. Chromium runs with partial raster off. This makes it draw the full picture again. The check compares a paused picture after
+the measurements with the same moment on a page that it loads again.
 
 # File Names
 %%%
