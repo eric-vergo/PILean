@@ -385,15 +385,25 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     return if lines.isEmpty then 0 else 1
   docCodeRef.set #[]
   let mut problems ← prepare (if w.highlight then pageModules site decls else #[])
+  -- Record the exact source before running the generator. A signature in a preview
+  -- cannot serve as evidence of highlighted code.
+  let mut sources := #[]
   if w.highlight && !decls.isEmpty then
     docCodeRef.set (docCodes doc)
     for name in decls do
       let some p := site.pages[name]?
         | problems := problems.push s!"{name}: missing page data"
           continue
-      for d in #[p.figure] ++ p.theorems.map (·.decl) ++ p.related do
-        if (← declCode? d).isNone then
-          problems := problems.push s!"{d.name}: no matching source for {d.file} at line {d.line}"
+      let mut rows : Array (String × String) := #[]
+      let ds := p.theorems.map (·.decl) ++ #[p.figure] ++ p.related
+      for d in ds, i in [:ds.size] do
+        let some hl ← declCode? d
+          | problems := problems.push s!"{d.name}: no matching source for {d.file} at line {d.line}"
+            continue
+        let (leaves, _) := shownCode hl (i < p.theorems.size)
+        let text := (String.join (leaves.toList.map leafText)).trimAscii.toString
+        rows := rows.push (d.name, Sha256.hex (Sha256.hashString text))
+      sources := sources.push (name, toJson rows)
     let kind := if w.highlightRequired then "error" else "warning"
     for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"
     if w.highlightRequired && !problems.isEmpty then return 1
@@ -438,6 +448,11 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     for l in ← checkPages site decls out do
       IO.eprintln s!"figures: page: {escapeControl l}"
       failed := true
+  if !failed && (← (out / "html-multi").pathExists) then
+    -- The publisher checks the staged site against the copy outside the site.
+    let expected := (Json.mkObj sources.toList).compress
+    IO.FS.writeFile (out / "pilean-sources.json") expected
+    IO.FS.writeFile (out / "html-multi" / "-verso-data" / "pilean-sources.json") expected
   pageStatedRef.set {}
   return if failed then 1 else code
 

@@ -132,7 +132,8 @@ pages="$scratch/a/html-multi/Figures"
 desc="every figure has a page"
 check test "$(grep -l 'data-pilean-page=' "$pages"/*/index.html | wc -l | tr -d ' ')" = 26
 desc="every figure's page agrees with the manifest (page_check.py)"
-check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words"
+check python3 -I "$site_checks"/page_check.py "$scratch/a/html-multi" --words "$words" \
+  --sources "$scratch/a/pilean-sources.json"
 trusted_page="$scratch/a/html-multi/Figures/Example.trustedTitle/index.html"
 refused_page="$scratch/a/html-multi/Figures/Example.refusedTitle/index.html"
 trusted_roots="ExampleTrustLib (package pilean-example-trust), "
@@ -283,6 +284,48 @@ tamper_manifest pilean-manifest-99 ''
 desc="the page check refuses a manifest of an unknown format"
 check bash -c "python3 -I '$site_checks'/page_check.py '$scratch/page' --words '$words' |
   grep -q 'unknown format'"
+rm -rf "$scratch/page"
+
+# Keep the theorem's name. Damage its statement alone, or change the site index.
+# Neither the structure of a declaration nor a second copy inside the site suffices.
+desc="publication checks the theorem against this build's source outside the site"
+rm -rf "$scratch/page"; cp -R "$scratch/a/html-multi" "$scratch/page"
+check python3 -I - "$site_checks/page_check.py" "$scratch/page" "$words" \
+    "$scratch/a/pilean-sources.json" <<'PY'
+import re, subprocess, sys
+from pathlib import Path
+checker, site, words, sources = sys.argv[1:]
+pages = Path(site) / "Figures"
+young = pages / "Example.blockYoung/index.html"
+hook = pages / "Example.blockHook/index.html"
+index = Path(site) / "-verso-data/pilean-sources.json"
+original = young.read_text(encoding="utf-8")
+pattern = re.compile(r'<section class="pilean-page-decl pilean-page-theorem".*?</section>', re.S)
+section = pattern.search(original)[0]
+other = pattern.search(hook.read_text(encoding="utf-8"))[0]
+
+# Verify the reason as well as the exit status, including a positive control.
+def expect(reason="", reference=sources):
+    run = subprocess.run([sys.executable, "-I", checker, site, "--words", words,
+                          "--sources", reference], capture_output=True, text=True)
+    assert run.returncode == int(bool(reason)) and reason in run.stdout, run
+
+expect()
+expect("cannot read source index", sources + ".missing")
+header, delimiter, body = section.partition(">:</span>")
+assert delimiter and ">140</span>" in body
+for damaged in [section.replace(">140</span>", ">141</span>"),
+                header + delimiter + "</code></div></section>",
+                header + delimiter + other.split(delimiter, 1)[1]]:
+    assert section != damaged
+    young.write_text(original.replace(section, damaged), encoding="utf-8")
+    expect("displayed source differs from the build for Example.blockYoung")
+young.write_text(original, encoding="utf-8")
+index.write_text("{}", encoding="utf-8")
+expect("the site source index differs from the build")
+index.unlink()
+expect("cannot read source index")
+PY
 rm -rf "$scratch/page"
 
 # A failed highlight build with valid files still present cannot show cached code. Check
@@ -710,7 +753,7 @@ check bash -c "'$gen' --output '$scratch/m' ${flags[*]} >/dev/null 2>&1 &&
   ! grep -q 'Linked theorem' '$scratch/m/html-multi/Figures/Example.divisorHasse/index.html' &&
   python3 -I '$site_checks'/page_check.py '$scratch/m/html-multi' --words '$words'"
 restore; trap - EXIT
-"$lake" build example-blueprint >/dev/null
+"$lake" build example-blueprint +PictureExample.Diagrams:highlighted >/dev/null
 rm -rf "$scratch/m" "$scratch/m.log" "$scratch/Diagrams.lean.orig" "$scratch/Chapter.lean.orig"
 
 # A theorem weakened so that it no longer names the figure cannot be linked to it.

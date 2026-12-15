@@ -1,13 +1,16 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 """Checks the figures' pages of a built site against its figures folder's manifest:
 
-    python3 -I tools/site/page_check.py SITE_DIR --words WORDS [--figures DIR]
+    python3 -I tools/site/page_check.py SITE_DIR --words WORDS [--figures DIR] [--sources JSON]
 
 SITE_DIR is the generator's `html-multi` folder; the figures folder is
 `SITE_DIR/-verso-data/pilean-figures` unless `--figures` names another. WORDS is the JSON file
 that `lake exe pilean-info --standing-words` prints: the labels of the standings and what PILean
 checked of a theorem of each, as PILean defines them (`PILean.Trust.linkedLabel` and the others).
+SOURCES is the generator's pilean-sources.json from outside the site, required for publishing.
+Without --sources the check uses the copy under SITE_DIR/-verso-data. Its ordered declaration
+names and SHA-256 digests come from the verified source ranges before the generator runs.
 It is one of PILean's site checks (`tools/site/`).
 
 Every figure the manifest lists (by its declaration) must have exactly one page in the site (an
@@ -57,6 +60,7 @@ It prints one line per problem and exits 1 if there is any, 0 otherwise.
 """
 
 import glob
+import hashlib
 import html.parser
 import json
 import os
@@ -266,11 +270,23 @@ def read_standing(word, older, rich=False):
     return word
 
 
-def main(site, words, figs=None):
+def main(site, words, figs=None, sources=None):
     problems = []
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
+    index = os.path.join(site, "-verso-data", "pilean-sources.json")
+    try:
+        with open(index, encoding="utf-8") as f:
+            expected = json.load(f)
+        if sources is not None:
+            with open(sources, encoding="utf-8") as f:
+                if expected != json.load(f):
+                    print("the site source index differs from the build")
+                    return 1
+    except (OSError, ValueError) as e:
+        print(f"cannot read source index: {e}")
+        return 1
     fmt = manifest.get("format")
     if fmt != FORMAT and fmt not in OLDER_FORMATS:
         print(f"manifest: unknown format {fmt!r}")
@@ -289,6 +305,9 @@ def main(site, words, figs=None):
     by_decl = {}
     for e in files:
         by_decl.setdefault(e["decl"], []).append(e)
+    if not isinstance(expected, dict) or set(expected) != set(by_decl):
+        print("the source index does not cover exactly the figures")
+        return 1
     seen = {}
     for path in sorted(glob.glob(os.path.join(site, "**", "index.html"), recursive=True)):
         p = Page()
@@ -438,6 +457,10 @@ def main(site, words, figs=None):
             problems.append(f"{where}: motion words on the page of a figure that is no motion")
         if decl not in p.sections or p.sections != [name for name, _ in p.code]:
             problems.append(f"{where}: each declaration must have its own highlighted source")
+        rows = [[name, hashlib.sha256("".join(parts).strip(" \t\r\n").encode()).hexdigest()]
+                for name, parts in p.code]
+        if rows != expected[decl]:
+            problems.append(f"{where}: displayed source differs from the build for {decl}")
         for name, parts in p.code:
             if not name:
                 problems.append(f"{where}: code without a declaration name")
@@ -458,7 +481,7 @@ def main(site, words, figs=None):
 
 
 def usage():
-    print("usage: page_check.py SITE_DIR --words WORDS [--figures DIR]")
+    print("usage: page_check.py SITE_DIR --words WORDS [--figures DIR] [--sources JSON]")
     sys.exit(2)
 
 
@@ -467,7 +490,7 @@ if __name__ == "__main__":
     if not args:
         usage()
     site, opts = args[0], args[1:]
-    if len(opts) % 2 or any(k not in ("--words", "--figures") for k in opts[::2]):
+    if len(opts) % 2 or any(k not in ("--words", "--figures", "--sources") for k in opts[::2]):
         usage()
     opts = dict(zip(opts[::2], opts[1::2]))
     if "--words" not in opts:
@@ -480,4 +503,4 @@ if __name__ == "__main__":
             not all(isinstance(t, str) and t for t in steps):
         print("the words file lacks a label or a text")
         sys.exit(2)
-    sys.exit(main(site, words, opts.get("--figures")))
+    sys.exit(main(site, words, opts.get("--figures"), opts.get("--sources")))

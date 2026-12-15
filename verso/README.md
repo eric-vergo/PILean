@@ -299,6 +299,14 @@ in its package root or its `src` directory next to `.lake/build/lib/lean`. For c
 build with the workspace's `LEAN_SRC_PATH` (for example, `lake env lake build`). In a local preview
 the page explains why it shows a signature when the source cannot be confirmed.
 
+Before rendering the pages, the generator records the names and SHA-256 digests of the
+declarations to display, in order, in `<output>/pilean-sources.json`. A linked theorem's
+statement is shown in full. For publication, run
+`python3 -I tools/site/page_check.py <output>/html-multi --words WORDS --sources <output>/pilean-sources.json`
+with the output of `lake exe pilean-info --standing-words` in `WORDS`. The check compares the
+text in the finished HTML and the copy of the index under `-verso-data` with the separate
+build record. Without `--sources` the check uses only the site's copy.
+
 Everything a page shows of the project (names, captions, code, paths) is text that the HTML
 writer escapes; the pictures are the site's inert files. A page adds no script: an explorer uses
 the script it uses where it is shown, and the code the hovers of the genre's Lean code.

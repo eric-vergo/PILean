@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILeanVersoManual.Common
 import PILeanVersoManual.Highlight
@@ -208,8 +208,15 @@ def codeBlock {m : Type → Type} [Monad m] (hs : Array Highlighted) :
 def plainBlock (s : String) : Html :=
   el "pre" "pilean-page-plain" (.element "code" #[] (txt s))
 
+/-- The source a page must display. The line limit applies to definitions and related
+declarations. A linked statement must be shown in full. -/
+def shownCode (hl : Highlighted) (statementOnly : Bool) : Array Highlighted × Bool :=
+  let leaves := plainCode hl
+  if statementOnly then ((statementPart leaves).getD leaves, false)
+  else takeLines codeLineCap leaves
+
 /-- A declaration's section: its kind, name and place, then its source as highlighted Lean (at
-most `codeLineCap` lines), or its signature when its module's highlighted source is not there.
+most `codeLineCap` lines except for statements), or its signature when the source is unavailable.
 `statementOnly` shows a theorem's statement only, in a section of the class `pilean-page-theorem`.
 -/
 def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions)
@@ -219,9 +226,7 @@ def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions
   let code? ← (declCode? d : IO _)
   let body : Html ← match code? with
     | some hl =>
-      let leaves := plainCode hl
-      let shown := if statementOnly then (statementPart leaves).getD leaves else leaves
-      let (shown, cut) := takeLines codeLineCap shown
+      let (shown, cut) := shownCode hl statementOnly
       let code ← codeBlock shown
       pure (.seq #[el "div" "pilean-page-code" code,
         if cut then el "p" "pilean-page-cut"
