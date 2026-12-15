@@ -532,7 +532,10 @@ implementations.
 The limit: a figure's value can still use PILean's functions that measure or set a text
 (`TextEngine.measure`, `TextEngine.width`, `TextEngine.set?`, `TextEngine.pieces?`), which reach the
 typesetter inside PILean's library. Such a value names the function in its statement, and the
-kernel cannot evaluate it; what it gives is LeAnTeX's, as the boxes and glyphs of every text are.
+kernel cannot evaluate it; what it gives is LeAnTeX's, as the boxes and glyphs of every text are. A
+picture (`PILean.Picture`) whose value uses one of them cannot have the standing `linked` or
+`linked-floating`: its value does not rebuild from the kernel's term, so the build refuses it and
+the audit does not establish it ("The render check").
 
 ### Compiler-made constants
 
