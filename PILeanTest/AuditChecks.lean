@@ -562,10 +562,11 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let priv ← run #["--module", "Fig.Private"]
     let identity ← audit #["--identity"] tmp markers
     -- as `lake exe pilean-audit` in the project starts it: LEAN_PATH names this PILean and the
-    -- project's folders
-    let byLake ← IO.Process.output {
-      cmd := (← auditProgram).toString, args := libs ++ #["--module", "Fig.Honest"], cwd := tmp
-      env := #[("LEAN_PATH", some s!"{repo}/.lake/build/lib/lean:{libs[1]!}:{libs[3]!}")] }
+    -- project's folders. Like the other runs, it gets none of the variables of Lean, Lake and elan
+    -- that these checks have (`audit`) but LEAN_PATH, so that the refusal lists LEAN_PATH whatever
+    -- the shell that runs the checks sets (the list stops after 16 names).
+    let byLake ← audit (libs ++ #["--module", "Fig.Honest"]) tmp markers
+      #[("LEAN_PATH", some s!"{repo}/.lake/build/lib/lean:{libs[1]!}:{libs[3]!}")]
     -- folders that the audit refuses before it imports anything
     let lib := tmp / "fig" / ".lake" / "build" / "lib" / "lean"
     let helperLib := tmp / "helper" / ".lake" / "build" / "lib" / "lean"

@@ -40,7 +40,7 @@ block_extension Block.figureList where
     let site ← (siteRef.get : IO _)
     (figureListHtmlWith style "pilean-math" (← HtmlT.state) site : IO Html)
   toTeX := some fun _ _ _ _ _ => pure (.text "The list of figures is in the HTML version.")
-  extraCss := [figureCss]
+  extraCssFiles := {figureCssFile}
 
 -- The block of a figure's page; its data is the figure's declaration.
 block_extension Block.figurePage (decl : String) via withHighlighting where
@@ -58,7 +58,7 @@ block_extension Block.figurePage (decl : String) via withHighlighting where
     let st ← HtmlT.state
     figurePageHtmlWith style "pilean-math" st site decl (st.htmlId id)
   toTeX := some fun _ _ _ _ _ => pure (.text "The figure's page is in the HTML version.")
-  extraCss := [figureCss, inlineCss, motionCss, pageCss]
+  extraCssFiles := {figureCssFile, inlineCssFile, motionCssFile, pageCssFile}
 
 -- The block of the page of a figure shown as an explorer somewhere in the document: the page
 -- block with the explorers' script and stylesheet (see `Block.explorer`).
@@ -67,7 +67,7 @@ block_extension Block.explorerPage (decl : String) via withHighlighting where
   traverse := Block.figurePage.descr.traverse
   toHtml := Block.figurePage.descr.toHtml
   toTeX := Block.figurePage.descr.toTeX
-  extraCss := [figureCss, inlineCss, explorerCss, pageCss]
+  extraCssFiles := {figureCssFile, inlineCssFile, explorerCssFile, pageCssFile}
   extraJsFiles := {explorerJsFile}
 
 open Verso Doc Elab Syntax in

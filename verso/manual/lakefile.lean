@@ -29,8 +29,15 @@ require pilean from "../.."
 package «pilean-verso-manual» where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]
 
+/-- The adapter's style sheets, which `PILeanVersoManual` reads with `include_str`: an input of
+its build, so that an edit of a sheet builds the library again. -/
+input_dir pileanStatic where
+  path := "static"
+  text := true
+
 @[default_target]
-lean_lib PILeanVersoManual
+lean_lib PILeanVersoManual where
+  needs := #[pileanStatic]
 
 /-- Checks of the adapter that are made where a module is compiled (`#guard_msgs`): a table of
 figures that `site_figures%` refuses. No module of the adapter imports them, and the build compiles

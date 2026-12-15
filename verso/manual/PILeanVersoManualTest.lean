@@ -152,6 +152,104 @@ def contrast (a b : String) : Float :=
   let (x, y) := (luminance a, luminance b)
   (max x y + 0.05) / (min x y + 0.05)
 
+/-- The parts of `s` between the characters for which `sep` holds, without empty parts. -/
+def wordsBy (s : String) (sep : Char → Bool) : List String := Id.run do
+  let mut out : Array String := #[]
+  let mut cur := ""
+  for c in s.toList do
+    if sep c then
+      if !cur.isEmpty then out := out.push cur
+      cur := ""
+    else cur := cur.push c
+  if !cur.isEmpty then out := out.push cur
+  return out.toList
+
+/-- `css` without its comments. -/
+partial def cssWithoutComments (css : String) : String :=
+  match css.splitOn "/*" with
+  | [] => ""
+  | first :: rest => first ++ "".intercalate (rest.map fun r => ((r.splitOn "*/").drop 1 |> "*/".intercalate))
+
+/-- The declarations of the style sheet `css`: for each selector of each rule, its media
+conditions (the preludes of the enclosing at-rules, joined), the selector with its white space
+folded, and each property with its value. -/
+partial def cssDeclarations (css : String) (media : String := "") :
+    Array (String × String × String × String) := Id.run do
+  let mut out := #[]
+  let mut rest := css
+  while true do
+    let parts := rest.splitOn "{"
+    let some prelude := parts.head? | break
+    if parts.length < 2 then break
+    -- the body runs to the brace that closes this one
+    let after := "{".intercalate (parts.drop 1)
+    let mut depth := 1
+    let mut body := ""
+    let mut tail := ""
+    let mut i := 0
+    let cs := after.toList
+    for c in cs do
+      i := i + 1
+      if c == '{' then depth := depth + 1
+      if c == '}' then depth := depth - 1
+      if depth == 0 then
+        tail := String.ofList (cs.drop i)
+        break
+      body := body.push c
+    let prelude := " ".intercalate (wordsBy prelude Char.isWhitespace)
+    if prelude.startsWith "@" then
+      out := out ++ cssDeclarations body (media ++ prelude)
+    else
+      for sel in prelude.splitOn "," do
+        let sel := sel.trimAscii.toString
+        for d in body.splitOn ";" do
+          match d.splitOn ":" with
+          | p :: v => if !p.trimAscii.isEmpty then
+              out := out.push (media, sel, p.trimAscii.toString.toLower, (":".intercalate v).trimAscii.toString)
+          | [] => pure ()
+    rest := tail
+  return out
+
+/-- The specificity of a selector without `:is`, `:where` or `:not` lists: the numbers of ids,
+of classes, attributes and pseudo-classes, and of element names and pseudo-elements. -/
+def selectorSpecificity (sel : String) : Nat × Nat × Nat := Id.run do
+  let mut ids := 0
+  let mut classes := 0
+  let mut elems := 0
+  let mut prev := ' '
+  let cs := sel.toList
+  for h : i in [0:cs.length] do
+    let c := cs[i]
+    if c == '#' then ids := ids + 1
+    else if c == '.' || c == '[' then classes := classes + 1
+    else if c == ':' then
+      if prev == ':' then classes := classes - 1; elems := elems + 1
+      else classes := classes + 1
+    else if c.isAlpha && (prev == ' ' || prev == '>' || prev == '+' || prev == '~' || i == 0) then
+      elems := elems + 1
+    prev := c
+  return (ids, classes, elems)
+
+/-- The last compound selector of `sel`: what the rule applies to. -/
+def selectorSubject (sel : String) : String :=
+  (wordsBy sel fun c => c == ' ' || c == '>' || c == '+' || c == '~').getLast?.getD sel
+
+/-- The pairs of rules of two different sheets of `sheets` whose result depends on the order of the
+sheets: the same media conditions, the same subject, the same specificity, a property that both
+set to different values. -/
+def sheetOrderConflicts (sheets : List (String × String)) : List String := Id.run do
+  let decls := sheets.map fun (name, css) => (name, cssDeclarations (cssWithoutComments css))
+  let mut out := []
+  for (n1, d1) in decls do
+    for (n2, d2) in decls do
+      if n1 < n2 then
+        for (m1, s1, p1, v1) in d1 do
+          for (m2, s2, p2, v2) in d2 do
+            if m1 == m2 && p1 == p2 && v1 != v2 && selectorSubject s1 == selectorSubject s2 &&
+                selectorSpecificity s1 == selectorSpecificity s2 then
+              out := out ++ [s!"{n1}: {s1} \{{p1}: {v1}} / {n2}: {s2} \{{p2}: {v2}}"]
+  return out
+
 /-- True if `t` has an attribute that looks like an inline event handler (` on…=`). -/
 def hasHandler (t : String) : Bool := ((t.splitOn " on").drop 1).any fun rest =>
   let name := (rest.takeWhile Char.isAlpha).toString
@@ -407,6 +505,27 @@ def main (args : List String) : IO UInt32 := do
     check (has numbers "alt=\"A line through the points") "the text alternative is the given one"
     check (has numbers "pilean-figure-has-dark" && has numbers "trianglePlot-dark.svg")
       "a figure has its dark picture"
+    -- The stylesheets are files of the site, copies of the files of `static/`, and the head of a
+    -- page has no `style` element of the adapter.
+    let head := (numbers.splitOn "</head>").headD ""
+    check (has head "<link rel=\"stylesheet\" href=\"-verso-data/pilean-figure.css\"/>" &&
+        has head "<link rel=\"stylesheet\" href=\"-verso-data/pilean-motion.css\"/>" &&
+        !has head "pilean-motion-stage" && !has head "--pilean-muted")
+      "a page links the adapter's stylesheets and carries none of their rules"
+    let data := out1 / "html-multi" / "-verso-data"
+    check ((← IO.FS.readFile (data / "pilean-figure.css")) == figureCss &&
+        (← IO.FS.readFile (data / "pilean-page.css")) == pageCss &&
+        (← IO.FS.readFile (data / "pilean-inline.css")) == inlineCss &&
+        (← IO.FS.readFile (data / "pilean-explorer.css")) == explorerCss)
+      "the stylesheets' files are written"
+    let orderConflicts := sheetOrderConflicts [("pilean-figure.css", figureCss),
+      ("pilean-page.css", pageCss), ("pilean-inline.css", inlineCss),
+      ("pilean-explorer.css", explorerCss), ("pilean-motion.css", motionCssFile.contents.css)]
+    check orderConflicts.isEmpty
+      s!"no rule of one of the adapter's style sheets depends on the order of the sheets for an \
+        element that a rule of another sheet sets too ({orderConflicts.take 3})"
+    check motionCssFileAgrees
+      "static/pilean-motion.css holds motionCss: write it out again after a change of the rules"
     -- The text of a code panel is Verso's text colour (`#dfe2e7` on `#16181d` in its dark
     -- theme, near black on white in its light one), so the panels and the muted and faint text follow the
     -- theme in both of the dark rules, at 4.5:1 or more; the faint text stays fainter than the
@@ -600,7 +719,7 @@ def main (args : List String) : IO UInt32 := do
       s!"no page or file of a manual without explorers names their script or stylesheet \
         ({named.take 3})"
     let pics ← IO.FS.readFile (out3 / "html-multi" / "Pictures" / "index.html")
-    check (has pics ".pilean-inline-narrow { display: none; }" && has pics "pilean-inline-frame" &&
+    check (has pics "href=\"-verso-data/pilean-inline.css\"" && has pics "pilean-inline-frame" &&
       has pics "class=\"pilean-motion")
       "without explorers, the inline picture keeps its stylesheet and the motion is shown"
     check (has ex "html[data-theme=\"dark\"] #radius-x-f0 [fill=\"#ffffff\"]{fill:#16181c}" &&
