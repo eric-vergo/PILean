@@ -706,7 +706,11 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   sign under a square root the same way, and answer what the balls do not decide with `none` or
   `Meeting.undecided` (tangency is decided only for data whose balls have radius 0, rationals and
   integers, where the deciding number is exactly 0). The square root is `√(max x 0)`, total.
-  Refinement says when it did not reach the radius asked (`refine`, `Enclosed.meetsPrecision`).
+  The flag from `refine` says whether the search reached its internal stopping threshold.
+  `Enclosed.meetsPrecision k` tests the actual radii after rounding, including when the search
+  exhausted its budget. It does not certify containment. Construct a point as
+  `{ re := f, im := g : Enclosed }` and call `p.meetsPrecision k`. Omit a named
+  `meetsPrecision := ...` argument. A third positional argument remains an advisory hint.
   A radius is taken as given, not through its square: a radius not decided to be positive is
   `Meeting.degenerate` (and `diskIncidence?` is `none`), so `-r` is never read as `r`; reading
   it as `|r|` was the alternative rejected, since a negative radius is a mistake in the data, not

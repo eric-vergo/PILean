@@ -350,7 +350,7 @@ roots at precision `k + 1`. -/
 instance {α : Type} [RealValue α] : RealValue (SqrtOf α) where
   ball s k := (RealValue.ball s.radicand (2 * k + 4)).sqrt (k + 1)
 
-/-- A point given by its balls at each precision `k`. It also records if each ball reached its
+/-- A point given by its balls at each precision `k`. It checks if each ball reached its
 precision: `meetsPrecision k` means that the two radii are at most `2⁻ᵏ`. Each ball that the
 constructions here make holds the point, when the balls of the inputs hold their values. A ball
 that did not reach its precision is wider than requested, and `meetsPrecision` says so. This
@@ -360,10 +360,24 @@ structure Enclosed where
   re : Nat → RatBall
   /-- The ball of the ordinate at precision `k`. -/
   im : Nat → RatBall
-  /-- True if both balls at precision `k` have radius at most `2⁻ᵏ`. -/
-  meetsPrecision : Nat → Bool := fun _ => true
+  /-- Optional advice for positional constructors. The radius check ignores this advice. -/
+  precisionHint : Nat → Bool := fun _ => false
 
-instance : Inhabited Enclosed := ⟨⟨fun _ => ⟨0, 0⟩, fun _ => ⟨0, 0⟩, fun _ => true⟩⟩
+instance : Inhabited Enclosed := ⟨{ re := fun _ => ⟨0, 0⟩, im := fun _ => ⟨0, 0⟩ }⟩
+
+/-- Check the two returned radii against the interval from zero through `2⁻ᵏ`.
+This does not check that the balls contain an intended point. -/
+def Enclosed.meetsPrecision (p : Enclosed) (k : Nat) : Bool :=
+  let within := fun (b : RatBall) => 0 ≤ b.radius && b.radius * 2 ^ k ≤ 1
+  within (p.re k) && within (p.im k)
+
+/-- The precision check succeeds exactly when each radius is nonnegative and its product
+with `2ᵏ` is at most one. -/
+theorem Enclosed.meetsPrecision_iff (p : Enclosed) (k : Nat) :
+    p.meetsPrecision k = true ↔
+      (0 ≤ (p.re k).radius ∧ (p.re k).radius * 2 ^ k ≤ 1) ∧
+      (0 ≤ (p.im k).radius ∧ (p.im k).radius * 2 ^ k ≤ 1) := by
+  simp only [meetsPrecision, Bool.and_eq_true, decide_eq_true_eq]
 
 /-- An enclosed point is a point. It has no `LawfulPlanePoint` instance, because it is possible
 that a ball does not reach its precision (`Enclosed.meetsPrecision`). -/
@@ -387,8 +401,7 @@ def refine (f : Nat → RatBall) (k : Nat) : RatBall × Bool := Id.run do
 
 /-- An enclosed point from functions of the working precision, refined (`refine`). -/
 def Enclosed.ofBalls (re im : Nat → RatBall) : Enclosed :=
-  ⟨fun k => (refine re k).1, fun k => (refine im k).1,
-    fun k => (refine re k).2 && (refine im k).2⟩
+  { re := fun k => (refine re k).1, im := fun k => (refine im k).1 }
 
 /-- Where two curves meet, as far as the balls of their data decide it (at `signPrecisions`).
 The result is one of these:
