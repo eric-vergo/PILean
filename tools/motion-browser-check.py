@@ -1,5 +1,5 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 #
 # Loads the golden motions of plane figures and pictures of panels (with their narrow
 # renditions) in a headless Chromium (through Playwright), each standalone SVG file opened
@@ -99,7 +99,8 @@
 # in the page before seeking, and samples must be found off ("caught"); the measure from the
 # pixels is shown to refuse, where a layer is expected at opacity 0, the layer drawn at 0.05 and
 # drawn at full opacity a quarter of the picture's width away (`drawn_mutation`, by the ratio
-# over the pixels the layer owns and by its absence, each where a motion has such a sample); and
+# over the pixels the layer owns and by its absence, with a low-contrast fixture when no motion
+# tests the latter); and
 # the raster control (`raster_control`) requires the picture of a page that measured a motion's
 # samples, sought back to the first, to be the picture of a freshly loaded page within 1 level.
 # The last line gives the motions, the opacity samples asserted and the failures.
@@ -987,7 +988,9 @@ def drawn_mutation(browser, root, names, scan=200):
     layer owns none, measured as the picture without the layer (among the first `scan` such
     samples, each in a fresh page), each a layer that differs from the picture without it by 48
     levels or more when held at opacity 1, so that at 0.05 it is more than `ABSENT_TOL` from it.
-    Returns whether every mutation tried was refused and at least one sample was found."""
+    If every sampled layer owns pixels, the fixture has contrast 48, below the threshold
+    of 64 for ownership. Its true absence must pass and both mutations must fail.
+    Returns whether a motion had a measurable layer and every mutation was refused."""
     found = {}
     for k, (name, path, e, t) in enumerate(absent_samples(root, names)):
         if k >= scan or len(found) == 2:
@@ -1004,6 +1007,15 @@ def drawn_mutation(browser, root, names, scan=200):
     if not found:
         print("drawn mutation: no layer at opacity 0 measured from the pixels -> FAILED")
         return False
+    if "absence" not in found:
+        path = os.path.join(FIXTURES, "low-contrast.svg")
+        page, clip = paused_page(browser, path)
+        o, pixels, strength = drawn_opacity(page, clip, 1, "faint", 0, 0.0, contrast=True)
+        page.close()
+        if o != 0 or pixels != 0 or strength != 48:
+            print(f"absence control: {o=}, {pixels=}, {strength=} -> FAILED")
+            return False
+        found["absence"] = ("low-contrast", path, {"id": "faint", "nth": 0}, 1)
     good = True
     for way, (name, path, e, t) in sorted(found.items()):
         for what, words in [("faint", "drawn at opacity 0.05"),
