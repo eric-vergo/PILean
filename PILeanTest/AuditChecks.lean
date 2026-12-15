@@ -1410,8 +1410,9 @@ partial def writableOpens (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
 module or a dynamic library brings: evaluation of expressions, constants and terms, the
 initializers of modules, and the loading of dynamic libraries. -/
 def evaluatorConstants : Array Name :=
-  #[``Lean.Meta.evalExpr, ``Lean.Meta.evalExpr', ``Lean.Environment.evalConst,
-    ``Lean.Environment.evalConstCheck, ``Lean.evalConst, ``Lean.evalConstCheck,
+  #[``Lean.Meta.evalExpr, ``Lean.Meta.evalExpr', ``Lean.Meta.evalExprCore,
+    ``Lean.Environment.evalConst, ``Lean.Environment.evalConstCheck,
+    ``Lean.evalConst, ``Lean.evalConstCheck,
     ``Lean.Elab.Term.evalTerm, ``Lean.enableInitializersExecution, ``Lean.loadDynlib,
     ``Lean.Elab.Command.elabCommand]
 
@@ -1461,6 +1462,8 @@ def writerChecks : IO (Array (String × Bool)) := do
   let workPanics := (reachRefs env #[``auditRun, ``auditConfined] panickingConstants).filter
     (!·.2.isEmpty)
   let evals := (reachRefs env roots evaluatorConstants).filter (!·.2.isEmpty)
+  let wrappers := #[``Lean.Meta.evalExpr, ``Lean.Meta.evalExpr']
+  let wrapperEvals := reachRefs env wrappers evaluatorConstants
   let buildEvals := reachRefs env #[``PILean.Trust.compiledPictureProblem?] evaluatorConstants
   unless bad.isEmpty do IO.eprintln s!"writers outside the emitter: {bad}"
   unless files.isEmpty do IO.eprintln s!"file writers: {files}"
@@ -1487,6 +1490,9 @@ def writerChecks : IO (Array (String × Bool)) := do
         (reachRefs env roots processConstants).any (fun (c, ws) => c == ``runPiped && !ws.isEmpty)),
     ("audit: the first process reaches no function of Lean's libraries that panics",
       panics.isEmpty && first.size > 50),
+    ("audit: the check finds evalExprCore in both evalExpr and evalExpr'",
+      wrappers.all fun w => wrapperEvals.any fun (c, refs) =>
+        c == w && refs.contains ``Lean.Meta.evalExprCore),
     ("audit: no constant that pilean-audit reaches runs compiled code of the environment or of a \
       dynamic library; the check finds the evaluation of the build's check of compiled code",
       evals.isEmpty && evaluatorConstants.all env.contains &&
