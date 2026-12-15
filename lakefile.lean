@@ -54,29 +54,45 @@ input_file siteFiguresFile where
 lean_exe «pilean-leantex-build» where
   root := `PILeanTest.LeantexBuild
 
-/-- The record of the LeAnTeX that this workspace builds (`.lake/build/leantex/BUILD`), which
+/-- The record of the LeAnTeX that PILean's workspace builds (`.lake/build/leantex/BUILD`), which
 `PILean.Trust.LeantexBuild` holds: LeAnTeX's revision, and the SHA-256 of each of its source
 files, font files and `.olean` files, computed from the bytes by `pilean-leantex-build`
 (`PILeanTest.LeantexBuild`). The target runs after LeAnTeX's libraries are built, and again when
-one of their `.olean` files, a source file or a font file changes, or the workspace's manifest or
-the commit of LeAnTeX's folder (`.git/HEAD`) changes: a new pin is a new revision even when no
-file of LeAnTeX's libraries changed. -/
+one of their `.olean` files, a source file or a font file changes, or the manifest or the commit of
+LeAnTeX's folder (`.git/HEAD`) changes: a new pin is a new revision even when no file of LeAnTeX's
+libraries changed.
+
+The LeAnTeX is that of the workspace of PILean's package, with its manifest, when that package has
+one built (`.lake/packages/leantex` in it), as `PILean.Trust.ownLeantexDir?` finds it for the
+audit: a project inside PILean's repository that requires PILean by its path writes this record in
+PILean's own build folder, so it records the same LeAnTeX as PILean's workspace. Otherwise (a
+project that requires PILean as a package) it is the LeAnTeX of the workspace that builds. -/
 target leantexBuild pkg : System.FilePath := do
   let exe ← «pilean-leantex-build».fetch
   let ws ← getWorkspace
   let some tex := ws.findPackageByName? `leantex
     | error "the workspace has no package leantex"
-  let mut oleans : Array (Job System.FilePath) := #[]
-  for n in [`LeAnTeX, `LeAnTeXFonts] do
-    let some lib := tex.findLeanLib? n | error s!"LeAnTeX has no library {n}"
-    let mods ← (← lib.modules.fetch).await
-    for m in mods do oleans := oleans.push (← m.olean.fetch)
-  let sources ← inputDir (tex.dir / "LeAnTeX") false (fun p => p.extension == some "lean")
-  let fontSources ← inputDir (tex.dir / "LeAnTeXFonts") false
+  let own := pkg.dir / ".lake" / "packages" / "leantex"
+  let ownLib := own / ".lake" / "build" / "lib" / "lean"
+  let ownReal ← try some <$> IO.FS.realPath own catch _ => pure none
+  let useOwn := ownReal.isSome && ownReal != some (← IO.FS.realPath tex.dir) &&
+    (← (ownLib / "LeAnTeX.olean").pathExists)
+  let texDir := if useOwn then own else tex.dir
+  let texLib := if useOwn then ownLib else tex.leanLibDir
+  let mut oleans : Array (Job Unit) := #[]
+  if useOwn then
+    oleans := #[(← inputDir ownLib false (fun p => p.extension == some "olean")).map (fun _ => ())]
+  else
+    for n in [`LeAnTeX, `LeAnTeXFonts] do
+      let some lib := tex.findLeanLib? n | error s!"LeAnTeX has no library {n}"
+      let mods ← (← lib.modules.fetch).await
+      for m in mods do oleans := oleans.push ((← m.olean.fetch).map (fun _ => ()))
+  let sources ← inputDir (texDir / "LeAnTeX") false (fun p => p.extension == some "lean")
+  let fontSources ← inputDir (texDir / "LeAnTeXFonts") false
     (fun p => p.extension == some "lean")
-  let fonts ← inputDir (tex.dir / "fonts") false (fun _ => true)
-  let manifest := ws.root.dir / "lake-manifest.json"
-  let head := tex.dir / ".git" / "HEAD"
+  let fonts ← inputDir (texDir / "fonts") false (fun _ => true)
+  let manifest := (if useOwn then pkg.dir else ws.root.dir) / "lake-manifest.json"
+  let head := texDir / ".git" / "HEAD"
   let mut revs := #[← inputFile manifest true]
   if ← head.pathExists then revs := revs.push (← inputFile head true)
   let deps := (Job.collectArray oleans).mix (sources.mix (fontSources.mix fonts)) |>.mix
@@ -84,8 +100,7 @@ target leantexBuild pkg : System.FilePath := do
   let out := pkg.buildDir / "leantex" / "BUILD"
   buildFileAfterDep out (exe.zipWith (fun e _ => e) deps) (text := true) fun exe =>
     proc { cmd := exe.toString,
-           args := #[out.toString, tex.dir.toString, tex.leanLibDir.toString,
-             manifest.toString] }
+           args := #[out.toString, texDir.toString, texLib.toString, manifest.toString] }
 
 /-- The module of PILean's library that holds the build's record of LeAnTeX (`include_str`),
 `PILean.Trust.LeantexBuild`. Lake compiles a module again when its own file or the `.olean` files

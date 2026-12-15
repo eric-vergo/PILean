@@ -971,7 +971,7 @@ def selfCheckOwnText : String :=
   "this run uses the project's own copy of PILean; it establishes nothing for a reader"
 
 /-- What the audit does not check, on the line `not checked`. -/
-def notCheckedText : String := "the picture, the page, and the statement that a page shows"
+def notCheckedText : String := "the drawing, the page, and the statement that a page shows"
 
 /-- The most module names that the line `not audited` shows. -/
 def notAuditedShown : Nat := Untrusted.maxListed

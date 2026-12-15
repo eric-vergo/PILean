@@ -329,8 +329,9 @@ def linkedFloatingCheckedText (t : String) (named : Bool := false) : String :=
     {if named then ", and the libraries that the author chose to trust" else ""}. Definitions \
     that Lean makes from a declaration need no statement. The build claims that \
     {rendererWords named} drew the picture from that value. The renderer places some parts of \
-    the picture in floating point: {t} states their coordinates, but no theorem states where \
-    they are drawn. PILean did not check the rest of {t}. {claimLimitText}"
+    the picture in floating point: {t} states how these parts are constructed; no theorem states \
+    their coordinates or where they are drawn. PILean did not check the rest of {t}. \
+    {claimLimitText}"
 
 /-- What a figure's page says of the parts of a picture that the renderer places in floating point
 (`Output.floating`): each part by its id, with its reasons. It is empty without such parts. -/
@@ -355,8 +356,9 @@ def auditedText (identity revision : String) : String :=
     kernel checked the theorem and its proof again. This holds only if every compiled file that \
     the audit read is as Lean writes it: the build runs the author's code, which can write a \
     malformed compiled file that takes control of the audit and makes it print a false label. \
-    The audit does not check the picture, this page, or the statement that this page shows. To \
-    establish the label independently, run your own audit."
+    The audit checks the floating parts and the features that can hide a mark in the picture's \
+    value, not the drawing, this page, or the statement that this page shows. To establish the \
+    label independently, run your own audit."
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `partial`, and what it did
 not check. -/
@@ -759,18 +761,57 @@ structure Output where
   (`floatingPartsText`). It is computed by the program that writes the files; the standing
   `linked-floating` is decided by the kernel where the table of figures is made. -/
   floating : Unit → Array (String × Array String) := fun _ => #[]
+  /-- For a picture: the places where the ink of a text is not where the picture puts the text
+  (`PILean.Picture.Drawing.inkProblems`). The kernel cannot see the boxes that the typesetter
+  gives the texts, so the build checks them: a figure of the standing `linked` or
+  `linked-floating` with such a place is not written (`standingRenderProblems`). -/
+  inkProblems : Unit → Array String := fun _ => #[]
 
 /-- An empty SVG output that cannot be rendered (for indexing arrays of outputs). -/
 instance : Inhabited Output :=
   ⟨{ name := "", format := .svg, bytes := fun _ => .error "no output", spec := .empty }⟩
 
+/-- What the drawing of an output shows against its standing `s`, which the kernel could not
+check, for the standings `linked` and `linked-floating`:
+
+* each place where the ink of a text is not where the picture puts it (`Output.inkProblems`);
+* for `linked`, the parts that the renderer places in floating point (`Output.floating`): the
+  kernel computed that there are none, so the compiled code and the kernel differ;
+* for `linked-floating`, no such part: the kernel did not decide that there are none (it ran out of
+  heartbeats, or the picture is drawn by an instance other than PILean's), and the renderer names
+  none, so the page would name no part.
+
+It is empty for the other standings. -/
+def standingRenderProblems (s : Standing) (o : Output) : Array String :=
+  let ink := (o.inkProblems ()).map fun p => s!"{p}"
+  match s with
+  | .linked _ =>
+    let fl := o.floating ()
+    (if fl.isEmpty then #[] else
+      #[s!"the renderer places parts in floating point ({", ".intercalate (fl.toList.map (·.1))}) \
+        but the kernel computed that it places none"]) ++ ink
+  | .linkedFloating _ =>
+    (if (o.floating ()).isEmpty then
+      #["the kernel did not decide that the renderer places no part in floating point, and the \
+        renderer names none: give the link more heartbeats (set_option maxHeartbeats), or link \
+        the theorem with figure_links_weak"] else #[]) ++ ink
+  | _ => #[]
+
 /-- The outputs with the standing `s`, the trusted libraries `trusted` and the checker `checker` set
 on each, unchecked. The terms that `figures%` and `site_figures%` make apply it to a figure's
 outputs with what the check gave. Any other code can call it, or set the fields, with any standing,
-and nothing in the outputs tells the two apart (`docs/TRUST.md`, "The audit"). -/
+and nothing in the outputs tells the two apart (`docs/TRUST.md`, "The audit"). An output whose
+drawing does not agree with the standing (`standingRenderProblems`) gives an error for its bytes, so
+a build writes no file for it. -/
 def withStandingUnchecked (s : Standing) (os : Array Output) (trusted : Array String := #[])
     (checker : String := "") : Array Output :=
-  os.map ({ · with standing := s, trusted, checker })
+  os.map fun o =>
+    { o with standing := s, trusted, checker
+             bytes := fun u =>
+               let ps := standingRenderProblems s o
+               if ps.isEmpty then o.bytes u
+               else .error s!"the drawing does not agree with the standing {s.word}: \
+                 {"; ".intercalate ps.toList}" }
 
 /-- Values that PILean can render to files. -/
 class ToOutputs (α : Type) where
@@ -960,7 +1001,8 @@ the drawing (`Drawing.warnings`, the warnings of the text engine) are the proble
 a build prints and records. The parts that the renderer places in floating point
 (`Picture.inexact`) are on every output (`Output.floating`), for the page. The specification is the
 SVG document, which has its text as outlines. -/
-instance {K : Type} [Picture.Scalar K] [Picture.Approx K] : ToOutputs (Picture K) where
+instance instToOutputsPicture {K : Type} [Picture.Scalar K] [Picture.Approx K] :
+    ToOutputs (Picture K) where
   outputs pic :=
     let d := pic.drawing
     let svg := d.toSvg
@@ -970,17 +1012,18 @@ instance {K : Type} [Picture.Scalar K] [Picture.Approx K] : ToOutputs (Picture K
     let floating := fun (_ : Unit) =>
       (pic.inexact.map fun (p, rs) => (p, reasonWords rs)).toArray
     let warnings := fun (_ : Unit) => d.warnings.toArray
+    let inkProblems := fun (_ : Unit) => d.inkProblems.toArray
     let id := TextEngine.tex.id
     #[{ name := "", format := .svg, bytes := fun _ => svg.map String.toUTF8, spec,
-        textEngine := id, problems := warnings, floating,
+        textEngine := id, problems := warnings, floating, inkProblems,
         inline := fun _ => if d.errors.isEmpty then
           some { width := d.width, height := d.height,
                  nodes := d.shape.render (.shapes TextEngine.lettering) }
           else none },
       { name := "", format := .png, bytes := fun _ => d.toPng 2, spec, textEngine := id,
-        floating },
+        floating, inkProblems },
       { name := "", format := .pdf, bytes := fun _ => d.toPdf, spec, textEngine := id,
-        floating }]
+        floating, inkProblems }]
 
 /-- A graph with how it is laid out and drawn. -/
 structure GraphFigure where

@@ -45,7 +45,7 @@ Each row is one capability. The columns are:
   picture that uses this capability. This column is strict on purpose: a label that says more
   than was proved is the most serious defect this project can have.
 
-The packages, as in the plan and as amended by the owner's decisions of 2026-12-11:
+The packages:
 
 | Package | Scope |
 |---|---|
@@ -114,8 +114,6 @@ of the class `linked`; this document writes "the fifth standing" for it.
 
 ## Rows marked "not supported this round"
 
-The owner accepted this list on 2026-12-11.
-
 1. Everything in three dimensions (TikZ `3d` and `perspective`, pgfplots surfaces and 3D axes,
    Manim's five 3D gallery examples and its 3D scenes and objects).
 2. Layout of a knot from an arbitrary code.
@@ -148,8 +146,8 @@ The owner accepted this list on 2026-12-11.
     `ApplyPointwiseFunction`, `ApplyComplexFunction`, and the grid warp of `OpeningManim`).
     `ApplyMatrix`, a linear map, is supported.
 
-Two rows marked "not supported this round" are not on this list and wait for the owner (open
-question 5): Manim's `TransformAnimations`, and `PhaseFlow` as a warp.
+Two rows marked "not supported this round" are not on this list (open question 5): Manim's
+`TransformAnimations`, and `PhaseFlow` as a warp.
 
 ## Table 1: TikZ and PGF core
 
@@ -318,7 +316,7 @@ part for each area of the manual.
 | Reflection | Transformations (by a negative scale); tkz-euclide | absent in exact form | C1, F1 | G-37 Reflection principle; built (C1): `picture-range-paths` (row 4, cell 5) | exact |
 | Transformations that do not scale line widths and text | Transformations, The Different Coordinate Systems | present: pixel sizes stay fixed in plane figures | kept (C1) | none needed; built (C1): `picture-range-paths` (row 4, cell 2) (the line of the scaled copy keeps its width) | tested only |
 | Canvas transformation that scales everything | Transformations, Canvas Transformations | present: `Shape.group` transform scales strokes | C1 (camera zoom scales strokes) | R-20 ZoomedInset; built (C1): the check "fit: scaled lengths make the whole drawing the width" of `PILeanTest.PictureRender` | tested only |
-| Nonlinear transformations | basic layer, Coordinate, Canvas, and Nonlinear Transformations: Nonlinear Transformations | absent | not supported this round: no warps (decided by the owner) | none | none |
+| Nonlinear transformations | basic layer, Coordinate, Canvas, and Nonlinear Transformations: Nonlinear Transformations | absent | not supported this round: no warps | none | none |
 
 ### 1.10 Clipping, layers, opacity, blend
 
@@ -495,7 +493,7 @@ A plot of a floating-point function is an illustration in every row.
 | Vector (quiver) plot | Two Dimensional Plot Types, Quiver Plots (Arrows) | absent | F2b | G-12 Contours with gradient | exact: the base point and the vector of each arrow on a rational grid; the drawn length after scaling: choice only |
 | Slope field | not a pgfplots plot type (done with quiver) | absent | F2b | G-11 Slope field | exact: the slope at each grid point for a rational right-hand side |
 | Contour lines of a function of two variables | Three Dimensional Plot Types, Contour Plots | absent | F2b (marching squares, exact signs) | G-12 Contours with gradient | decidable: the signs at the corners of each cell, and so which edges of the cell the drawn contour crosses; that the level set of the real function is there: not stated; the curve inside a cell: illustration |
-| Contour lines certified by ball arithmetic | not in pgfplots | absent | not supported this round: decided by the owner | none | none |
+| Contour lines certified by ball arithmetic | not in pgfplots | absent | not supported this round | none | none |
 | Filled contours | Three Dimensional Plot Types, Filled Contour Plots | absent | F2b | G-12 Contours with gradient (variant) | decidable: the level class of each grid value; the region outlines: illustration |
 | Heat map (matrix plot) | Two Dimensional Plot Types, Image (Matrix) Plots | absent (`CellPlot` marks cells in two classes) | F2b | X-03 Pascal mod 2 (variant with residues mod 5) | exact: the value of each cell; choice only for its color |
 | Color maps | Markers, Linestyles, (Background) Colors and Colormaps: Color Maps; Related Libraries, Colormaps | absent (domain coloring has a fixed OKLCH map) | F2b, S1 (own maps, light and dark) | G-13 Phase portrait | choice only |
@@ -764,14 +762,14 @@ none of their syntax.
 | Root systems of rank 2 with chambers | rank-2-roots | absent | F3 | G-16 Root systems | exact: every root, in the rationals with root 3 where needed; decidable: closed under its reflections |
 | Knots from a stored table of diagrams | knots; spath3 | absent | F3 (a table of hand-laid diagrams: the prime knots up to seven crossings) | G-25 Trefoil and figure-eight | exact: the crossing list (which strand is over) as data; the curve shapes: illustration |
 | Torus knots | knots (by a parametric curve) | absent | F3 | G-25 Trefoil (as the torus knot of type 2, 3) | exact: the parameters and the crossing pattern; the curve: illustration |
-| Knot laid out from an arbitrary code | no TikZ package does this | absent | not supported this round: decided by the owner | none | none |
+| Knot laid out from an arbitrary code | no TikZ package does this | absent | not supported this round | none | none |
 | Braids | braids | partial: `FinPerm.wiring` (straight strands, crossings without over and under) | F3 | G-27 Braid and its closure | exact: the braid word; decidable: the permutation of the strands |
 | String diagrams of monoidal categories | no single standard package (drawn with TikZ nodes and curves) | absent | F3 | G-32 Zig-zag identities | exact: the boxes, wires and their connections as data; wire shapes: illustration |
 | Young diagrams and tableaux | ytableau; youngtab | present: `Diagram.YoungShape`, `Tableau` (English and French) | R5 | G-19 Young's lattice | exact: the cells and entries |
 | Skew shapes and colored cells in tableaux | ytableau | absent | R5 | G-19 Young's lattice (variant) | exact: the cells |
 | Plane lattices with a fundamental domain | no special package | present: `Diagram.PlaneLattice` | R5 | G-34 Lattice-point count | exact: the dots are the lattice points of the window |
 | Euclidean tilings: regular, lozenge, domino | no special package | partial: `Polyomino` cells | F3 | G-24 Lozenge tiling | exact: every tile's vertices; decidable: tiles cover the region with no overlap, for polygons on a lattice |
-| Hyperbolic tilings in the disk | no special package | absent | F3 as an illustration; exact form not supported this round: decided by the owner | G-29 Hyperbolic tiling | illustration |
+| Hyperbolic tilings in the disk | no special package | absent | F3 as an illustration; exact form not supported this round | G-29 Hyperbolic tiling | illustration |
 | Modular fundamental domain | no special package | absent | F3, X4 | X-12 Modular fundamental domain | exact: the boundary lines and the arc of the unit circle (its corners need root 3); the tiling beyond the domain: illustration; so the picture takes the fifth standing |
 | Fractals by iterated function systems and L-systems | lindenmayersystems; fractal decorations | absent | F3 | G-18 Free group Cayley graph (same builder); manual: Koch curve | exact: every vertex at a stated depth, for maps over the field |
 | Fractals by escape time (Mandelbrot and Julia sets) | no TikZ package (rendered outside) | absent | F2b (the raster mechanism of phase coloring) | manual: escape-time raster | illustration |
@@ -856,7 +854,7 @@ frame number divided by frame rate.
 | ApplyMatrix | `animation.transform` | absent | A0 (a linear act, exact) | X-07 Matrix on the grid; built (A0): `applyMatrix` in `tour` (`tour_exact`) | exact: at time t the map is the stated combination of the identity and the matrix |
 | ApplyFunction: the object changes to the result of a function on the whole object | `animation.transform` | absent | A0, A5 (an act to a computed target, or a morph) | R-07 SquareTour (variant); built (A0): `become` (check "a turn about the center of an object uses the shape as it is drawn") and `morph` (`squareToCircle`); not built in A0: the shapes between the ends (A5) | exact: the two ends; the shapes between them: illustration |
 | ApplyPointwiseFunctionToCenter: the object moves as its center is mapped | `animation.transform` | absent | A0 (a shift to a computed point) | R-10 GroupToTarget (variant); built (A0): `slide` by a computed vector (`groupToTarget`) | exact: the shift vector, for a function over the field |
-| ApplyPointwiseFunction, ApplyComplexFunction: every point of an object is mapped by a function | `animation.transform` | absent | not supported this round: no warps (decided by the owner) | none | none |
+| ApplyPointwiseFunction, ApplyComplexFunction: every point of an object is mapped by a function | `animation.transform` | absent | not supported this round: no warps | none | none |
 | TransformAnimations: one animation changes into another | `animation.transform` | absent | not supported this round: a morph between two running animations has no use in the reel (open question 5) | none | none |
 | FadeToColor | `animation.transform` | absent | A2 (between named theme colors, by overlay cross-fade) | R-07 SquareTour | choice only |
 | ScaleInPlace, ShrinkToCenter, Restore | `animation.transform` | absent | A0 | R-20 ZoomedInset; built (A0): `scale` about the center of the object, `shrinkTo`, `Clip.reverse` (checks "a turn and a scaling that name no center", "a clip and then its reverse") | exact |
@@ -865,7 +863,7 @@ frame number divided by frame rate.
 | TransformMatchingTex | `animation.transform_matching_parts` | absent | A6 (matching named parts of LeAnTeX) | R-21 Opening | exact: the pairs of part names that the scene states; that the typeset formula has parts of those names: tested only; position only for the ends; illustration between |
 | TransformMatchingShapes | `animation.transform_matching_parts` | absent | A6 (matching equal glyph outlines) | R-21 Opening (variant) | choice only: the build computes the matching from the glyph outlines, and no theorem states it; illustration between |
 | MoveAlongPath | `animation.movement` | absent | A0 (with the path length of C1) | R-06 DotOnShapes; built (A0): `along` in `dotOnShapes` (check "an object on a path"), exact on straight paths whose lengths the field holds where they are drawn (check "a part of an outline or a place on a path is by length"); not built in A0: a place on a circle is exact only at the fractions where the field holds the turn, so on a circle the clip has the reason `length` | exact on line segments and on circles by exact turns; by the length of a curve: floating |
-| Homotopy, ComplexHomotopy, SmoothedVectorizedHomotopy, PhaseFlow: an object is deformed point by point over time | `animation.movement` | absent | not supported this round: no warps (decided by the owner); PhaseFlow moves every point of an object along a vector field, which is a warp (open question 5) | none | none |
+| Homotopy, ComplexHomotopy, SmoothedVectorizedHomotopy, PhaseFlow: an object is deformed point by point over time | `animation.movement` | absent | not supported this round: no warps; PhaseFlow moves every point of an object along a vector field, which is a warp (open question 5) | none | none |
 | Rotate and Rotating | `animation.rotation` | present: turns by exact fractions about a center (`Plane.Motion`) | A0, A1 | P-01 ExactClock; built (A0): `exactClock`, `exactClock_minute`, `exactClock_hour`, `exactClock_minute_exact`, `spinningLine_exact`; not built in A0: motions as clips (A1) | exact: the turn at every rational time, as a fraction of a full turn |
 | Indicate, Flash, FocusOn, Circumscribe, ShowPassingFlash, ApplyWave, Wiggle, Blink | `animation.indication` | absent | A7c (effects) | R-11 FormulaFrameBox; R-16 AreaAndRectangles | choice only: which element is indicated and when; illustration: the effect |
 | ShowPassingFlashWithThinningStrokeWidth | `animation.indication` | absent | not supported this round: a stroke of varying width is not in the core; ShowPassingFlash covers the use | none | none |
@@ -1122,9 +1120,9 @@ Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.
 Of the 27 examples of Manim's gallery, 22 have a scene and 5 are three-dimensional.
 
-## Decisions of the owner
+## Decisions of scope
 
-The owner took these decisions on 2026-12-11. The tables above follow them.
+The tables above follow these decisions.
 
 * The list of rows marked "not supported this round" is accepted, and warps are added to it.
 * Plots get the school and statistics basics, in packages F2a and F2b. Package F5 has TikZ's
@@ -1148,7 +1146,7 @@ The owner took these decisions on 2026-12-11. The tables above follow them.
 * The variant charts are on one manual page, "Charts". This Markdown file is the master copy of
   the checklist, and a column "done" is added at the end of the round.
 
-## Open questions for the owner
+## Open questions
 
 Each question has a recommended answer. Questions 4 to 9 are about rows and facts that the
 comparison of this checklist with the sources shows.
@@ -1157,8 +1155,8 @@ comparison of this checklist with the sources shows.
    Recommended: also accept a whole or rational number of degrees, which is such a fraction
    (30 degrees is one twelfth of a turn), through a small helper; never a floating angle in an
    exact picture. The rows marked "angle unit: open question 1" hold for either answer.
-2. **The fifth standing's word.** Recommended: package T1 puts two or three words to the owner,
-   as planned; until then the documents write "the fifth standing".
+2. **The fifth standing's word.** Settled: `linked-floating`, with the label "Linked theorem with
+   floating parts" (`PILean.Trust.linkedFloatingLabel`).
 3. **The gallery list has 42 pictures.** Recommended: keep 42; they avoid the twelve
    showpieces' subjects. Name any picture to drop or to add.
 4. **Four rows that are not in the plan's lists.** (a) A regression line through data

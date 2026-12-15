@@ -929,9 +929,10 @@ compared with the object. The choices:
 * **Pictures.** A picture's theorem can state its whole value, but not where the renderer puts a
   part that it places in floating point; and its style can hide a mark or add one. Both are data
   of the value, so the kernel decides them where the standing is computed (`Picture.inexact`,
-  `Picture.hidden`), never compiled code: a picture whose floating parts the kernel does not rule
-  out is `linked-floating`, and one whose hiding features it does not rule out has no `linked`
-  theorem. The fifth word puts its qualifier in the word itself, because the readers of records
+  `Picture.hidden`), never compiled code, and with no instance of the author's: a picture whose
+  floating parts the kernel does not rule out is `linked-floating`, and one whose hiding features
+  it does not rule out has no `linked` theorem. Where the typesetter decides the place of ink, the
+  build checks the drawing of a figure of a trusted standing (`Drawing.inkProblems`). The fifth word puts its qualifier in the word itself, because the readers of records
   ignore keys that they do not know: `linked-floating` beside a key `floating=yes` would read as
   `linked` to an older reader, and the new formats make older readers refuse such a record.
 * **Formats.** The standing `linked-floating` needs the present record and manifest format
@@ -1039,8 +1040,8 @@ the engine, so an SVG font may run a little wider or narrower than the measureme
 `Figure.toSvg (outlines := true)` writes the lettering's shapes into SVG instead. The lettering
 reads simple LaTeX as plain text (`Picture.plainText`).
 
-*Why LeAnTeX is a dependency of the core:* the owner decided that every figure has LaTeX labels
-with measured boxes by default. LeAnTeX is pure Lean and imports `Init` and `Std` only, so
+*Why LeAnTeX is a dependency of the core:* every figure has LaTeX labels with measured boxes by
+default. LeAnTeX is pure Lean and imports `Init` and `Std` only, so
 PILean's first principle holds with one pinned library added; its fonts are values of the
 program, so nothing is read at run time.
 

@@ -185,9 +185,10 @@ PILean then gives the first class that applies:
    picture has no floating part ({name}`PILean.Picture.inexact`). If it does not, the figure gets
    the standing *linked-floating*, and a page shows "Linked theorem with floating parts: an
    unconditional equation of the figure, and the renderer places some parts in floating point". A
-   picture that uses a feature that can hide a mark ({name}`PILean.Picture.hidden`: a clip, an
-   opacity below one quarter, an ink of the color of the page, a filled mark over another mark,
-   and the other routes) cannot have this class.
+   picture that uses a feature that can hide a mark ({name}`PILean.Picture.hidden`: a clip, a low
+   opacity, an ink near the color of the page, a filled mark over another mark, a scope that
+   makes marks very small, a text command that moves ink, and the other routes) cannot have this
+   class.
 2. *conditional*: the statement has a hypothesis in front of it, or a variable whose type PILean
    cannot show to have an element. PILean reduces the head of the statement first. The same is
    true when each part of the statement that names the figure is outside the forms that PILean

@@ -208,7 +208,11 @@ PILean's repository with the same Lean get the same identity, and `lake exe pile
 
 `buildToolchainDir` and `buildPileanDir` are the folders of the `.olean` files of Lean and of
 PILean's library that this module was compiled with, fixed at that time. The audit loads the
-modules of Lean's own libraries and of PILean's library from these folders only.
+modules of Lean's own libraries and of PILean's library from these folders only. `buildLeantexDir`
+is the folder of LeAnTeX's `.olean` files of the workspace of PILean's package
+(`ownLeantexDir?`): a project inside PILean's repository that requires PILean by its path (the
+manual, `verso/`, `mathlib/`) compiles this module again in PILean's own build folder, and the
+folder stays that of PILean's workspace, not the project's.
 
 ## Main definitions
 
@@ -439,9 +443,27 @@ def folderLiteral (dir : System.FilePath) : TermElabM Expr := do
 the running `lean`), as a string literal. -/
 elab "build_toolchain_dir%" : term => do folderLiteral (← getLibDir (← getBuildDir))
 
-/-- `build_leantex_dir%` is the folder that the `.olean` file of `LeAnTeX` is found in where the
-term is compiled, as a string literal: the folder of LeAnTeX's modules that PILean imports. -/
+/-- The folder of LeAnTeX's `.olean` files of the workspace of PILean's package, when PILean's
+package has one: the package's folder is the one above `.lake/build/lib/lean` of the folder
+`pileanLib` of PILean's `.olean` files, and the folder is
+`.lake/packages/leantex/.lake/build/lib/lean` in it, when it holds `LeAnTeX.olean`. A project that
+requires PILean as a package of its own workspace has none: its LeAnTeX is a package beside
+PILean's. -/
+def ownLeantexDir? (pileanLib : System.FilePath) : IO (Option System.FilePath) := do
+  let some pkg := (List.range 4).foldl (init := some pileanLib) fun p _ => p.bind (·.parent)
+    | return none
+  let dir := pkg / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean"
+  return if ← (dir / "LeAnTeX.olean").pathExists then some dir else none
+
+/-- `build_leantex_dir%` is the folder of LeAnTeX's `.olean` files that PILean imports, as a string
+literal: the folder of the workspace of PILean's package (`ownLeantexDir?`), or else the folder
+that the `.olean` file of `LeAnTeX` is found in where the term is compiled. -/
 elab "build_leantex_dir%" : term => do
+  let audit ← findOLean `PILean.Trust.Audit
+  let some lib := (`PILean.Trust.Audit).components.foldl (init := some audit)
+      fun p _ => p.bind (·.parent)
+    | throwError "no folder for {audit}"
+  if let some dir ← ownLeantexDir? lib then return ← folderLiteral dir
   let file ← findOLean `LeAnTeX
   let some dir := file.parent | throwError "no folder for {file}"
   folderLiteral dir

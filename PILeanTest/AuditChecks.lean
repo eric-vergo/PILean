@@ -21,9 +21,11 @@ import Std.Internal.UV.TCP
   classification almost forever, a theorem that rests on a fact of a trusted library whose
   proof uses an axiom, two theorems of one recorded name linked to one figure (a public one that is
   no equation of the figure and a private one that the kernel never checked), a private linked
-  theorem, a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs of
-  figures whose names are written alike, and a module of the second package with a record in the
-  layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
+  theorem, two pictures with an axiom and an instance of `Decidable` of the author for the checks of
+  a picture (`Fig.Decide`, also with a manifest changed to claim `linked`), four pictures whose
+  marks are drawn so that they are not seen (`Fig.Invisible`), a statement whose reduction is a
+  recursion of `2 ^ 64` steps written out, two pairs of figures whose names are written alike, and
+  a module of the second package with a record in the layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
   `.olean` folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the
   test on
   `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says
@@ -488,6 +490,15 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     unless built.exitCode == 0 do
       IO.eprintln (built.stdout ++ built.stderr)
       return #[("audit: the fixture builds", false)]
+    -- the project requires PILean by its path, as the manual and `verso/` do: a term of PILean's
+    -- that names LeAnTeX's folder for the audit, elaborated here, names the folder of PILean's own
+    -- workspace, not the project's copy of LeAnTeX
+    let printer := tmp / "leantexDir.lean"
+    IO.FS.writeFile printer "import PILean.Trust.AuditSources\n#eval IO.println build_leantex_dir%\n"
+    let printed ← IO.Process.output {
+      cmd := lake, args := #["env", "lean", printer.toString], cwd := tmp / "fig", env := noNetwork }
+    let ownLeantex ← IO.FS.realPath (repo / ".lake" / "packages" / "leantex" / ".lake" / "build" /
+      "lib" / "lean")
     -- the fact that a theorem of the figure's package rests on now uses an axiom of its library
     IO.FS.writeFile (tmp / "helper" / "Helper" / "Fact.lean") factWithAxiom
     let rebuilt ← IO.Process.output {
@@ -525,6 +536,17 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       "\"standing\":\"linked\",\"theorems\":[\"Fig.Lie.fig_spec\"]")
     let lie ← run #["--module", "Fig.Lie", "--manifest", forged.toString]
     let ran := (← markers.readDir).map (·.fileName)
+    -- an axiom and an instance of `Decidable` of the author for the checks of a picture, and marks
+    -- drawn so that they are not seen
+    let decideManifest := tmp / "fig" / "out-decide" / "manifest.json"
+    let decide ← run #["--module", "Fig.Decide", "--manifest", decideManifest.toString]
+    let decideForged := tmp / "fig" / "out-decide" / "forged.json"
+    let claimCov := "\"standing\":\"linked\",\"theorems\":[\"Fig.Decide.cov_spec\"]"
+    IO.FS.writeFile decideForged (((← IO.FS.readFile decideManifest).replace
+      "\"standing\":\"linked-floating\"" "\"standing\":\"linked\"").replace
+      "\"standing\":\"illustration\"" claimCov)
+    let decideLie ← run #["--module", "Fig.Decide", "--manifest", decideForged.toString]
+    let invisible ← run #["--module", "Fig.Invisible"]
     let dep ← run #["--module", "Fig.Dep"]
     let noTrust ← run #["--module", "Fig.Trusting"]
     let trusted ← run #["--module", "Fig.Trusting", "--trust", "Helper=helper"]
@@ -659,7 +681,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has o.stdout s!"connecting to 127.0.0.1:{port}" &&
         has o.stdout "starting /usr/bin/touch" && has o.stdout "reading \"/private/etc/hosts\""
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
-    let confinedRuns := #[honest, matcher, lie, dep, noTrust, trusted, slowBeats, slowWall,
+    let confinedRuns := #[honest, matcher, lie, decide, decideLie, invisible, dep, noTrust, trusted,
+      slowBeats, slowWall,
       trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun, twin,
       twinRev, priv, wordyRun]
     let allRuns := confinedRuns ++ #[injectFolder, slowWhole, unconfined, ownPkg, twice, pileanRoot,
@@ -713,7 +736,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         is said", honest.exitCode == 0 && has honest.stdout "ok: \"Fig.Honest.fig\" linked" &&
           has honest.stdout "  statement: \"Fig.Honest.fig_spec\", as the audit prints it: \
             \"Eq.{1}" &&
-          has honest.stdout "  not checked: the picture, the page, and the statement that a page \
+          has honest.stdout "  not checked: the drawing, the page, and the statement that a page \
             shows" && has honest.stdout s!"pilean-audit: identity \"{auditIdentity}\"" &&
           has honest.stdout "summary: figures=1 ok=1 established=1 not-established=0 \
             differences=0 not-registered=0 not-listed=0 refused-links=0 not-classified=0 \
@@ -794,6 +817,25 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         lie.exitCode == 1 && has lie.stdout "claims the standing \"linked\", the audit gives \
           illustration" && ran.isEmpty && has lie.stdout "not run: the initializers of 3 modules",
         lie),
+      ("audit: in a project that requires PILean by its path, the folder of LeAnTeX for the audit is \
+        that of PILean's own workspace",
+        printed.exitCode == 0 && printed.stdout.trimAscii.toString == ownLeantex.toString,
+        printed),
+      ("audit: an axiom and an instance of Decidable of the author take no part in the checks of a \
+        picture: the floating figure is linked-floating and the covered one an illustration, as \
+        in the build, and a manifest that claims linked for both differs",
+        decide.exitCode == 0 && has decide.stdout "ok: \"Fig.Decide.fig\" linked-floating" &&
+          has decide.stdout "ok: \"Fig.Decide.cov\" illustration" &&
+          !has decide.stdout "ok: \"Fig.Decide.fig\" linked\n" &&
+          decideLie.exitCode == 1 &&
+          has decideLie.stdout "claims the standing \"linked\", the audit gives linked-floating" &&
+          has decideLie.stdout "claims the standing \"linked\", the audit gives illustration",
+        { decide with stdout := decide.stdout ++ decideLie.stdout }),
+      ("audit: marks drawn in an ink of alpha zero, at a low opacity as a product, in a scope \
+        scaled to a point, and a label moved off the view are illustrations, whose links the \
+        build refused",
+        invisible.exitCode == 0 && ["alpha", "faint", "collapsed", "off"].all (fun f =>
+          has invisible.stdout s!"ok: \"Fig.Invisible.{f}\" illustration"), invisible),
       ("audit: a lemma of another package that the kernel never checked is refused by the kernel",
         dep.exitCode == 1 && has dep.stdout "while replaying declaration 'Helper.bogus'", dep),
       ("audit: a library that the author chose to trust needs the auditor's --trust",

@@ -36,7 +36,7 @@ syntax of TikZ, and it has no importer.
 The file {sourceFile}`docs/TIKZ-RANGE.md` is the master copy of the checklist. The program
 {sourceFile}`tools/range-page.py` writes the tables of this page from that file, and the tests of
 the manual fail if the tables of the two files are different. That file also contains the
-decisions of the owner of the project and the questions that are open. At the end of the work, a
+decisions of scope and the questions that are open. At the end of the work, a
 column "done" is added to the two files.
 
 # How to Read the Tables
@@ -215,7 +215,7 @@ These rules apply to each row:
   operation is true for the two disks is planned in the package B1. That package adds an order
   to the lawful field.
 * An angle is an exact fraction of a turn. A rotation and a bend are exact fractions also. The
-  owner of the project has not decided if an exact picture can also use degrees. The rows that
+  question if an exact picture can also use degrees is open. The rows that
   this decision changes contain "angle unit: open question 1". Their content is correct for
   each decision.
 
@@ -232,7 +232,7 @@ standing is not chosen at this time, so this page writes "the fifth standing".
 tag := "range-not-supported"
 %%%
 
-The owner of the project accepted this list:
+These capabilities are not supported:
 
 1. All work in three dimensions. This includes the `3d` and `perspective` libraries of TikZ, the
    surfaces and the 3D axes of pgfplots, and the 3D scenes, objects and five 3D gallery examples
@@ -270,5 +270,4 @@ The owner of the project accepted this list:
     in an animation. PILean supports `ApplyMatrix`, which is a linear map.
 
 Two rows contain "not supported this round" and are not in this list: `TransformAnimations` and
-`PhaseFlow` of Manim. The owner of the project must make a decision about these two rows (see
-open question 5).
+`PhaseFlow` of Manim (see open question 5).

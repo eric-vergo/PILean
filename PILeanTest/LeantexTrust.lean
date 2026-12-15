@@ -17,7 +17,10 @@ import PILean.Trust.AuditSources
 * **The identities.** The text engine names the revision and the identity of the record, and no
   font is `unchecked`; `rendererId` and the audit's identity cover the record.
 * **The audit** reads LeAnTeX's `.olean` files only when they are the recorded ones
-  (`leantexFilesProblem?`): it finds a changed hash and a missing file.
+  (`leantexFilesProblem?`): it finds a changed hash, a missing file, and a file of LeAnTeX's roots
+  that the record does not list. Its folder of LeAnTeX is that of PILean's own workspace
+  (`ownLeantexDir?`): the folder of `.lake/packages/leantex` of PILean's package when it holds
+  `LeAnTeX.olean`, and no folder otherwise.
 * **The program** `pilean-leantex-build` refuses a folder whose commit differs from the manifest,
   a folder without a revision, and a usage error.
 
@@ -74,6 +77,21 @@ def ioChecks : IO (Array (String × Bool)) := do
   let own ← leantexFilesProblem? sys dir
   let bad ← leantexFilesProblem? sys dir changed
   let gone ← leantexFilesProblem? sys dir missing
+  let some (unlisted, _) := leantexBuild.oleans.back?
+    | return #[("leantex: the record has files", false)]
+  let fewer : LeantexBuild := { leantexBuild with oleans := leantexBuild.oleans.pop }
+  let extra ← leantexFilesProblem? sys dir fewer
+  -- the folder of LeAnTeX of PILean's own workspace
+  let ownDir ← IO.FS.realPath ".lake/packages/leantex/.lake/build/lib/lean"
+  let pkgTmp ← IO.FS.createTempDir
+  let pkgLib := pkgTmp / ".lake" / "build" / "lib" / "lean"
+  let pkgTex := pkgTmp / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean"
+  IO.FS.createDirAll pkgLib
+  IO.FS.createDirAll pkgTex
+  let without ← ownLeantexDir? pkgLib
+  IO.FS.writeFile (pkgTex / "LeAnTeX.olean") ""
+  let with_ ← ownLeantexDir? pkgLib
+  IO.FS.removeDirAll pkgTmp
   -- the program on small folders
   let tmp ← IO.FS.createTempDir
   let exe := ((← IO.appPath).parent.getD ".") / "pilean-leantex-build"
@@ -115,6 +133,11 @@ def ioChecks : IO (Array (String × Bool)) := do
         Text.TeX.leantexRevision == leantexBuild.revision),
     ("leantex: the audit reads LeAnTeX's .olean files of its build, and refuses a changed hash and \
         a missing file", own.isNone && bad == some p && gone == some "LeAnTeX/Nope.olean"),
+    ("leantex: the audit refuses a file of LeAnTeX's roots in its folder that the record does not \
+        list", extra == some unlisted),
+    ("leantex: the audit's folder of LeAnTeX is that of PILean's own workspace, found from the \
+        folder of PILean's .olean files",
+      buildLeantexDir == ownDir.toString && without.isNone && with_ == some pkgTex),
     ("leantex: pilean-leantex-build refuses a commit that differs from the manifest, no revision, \
         and a usage error; it takes the commit of the folder",
       differ.exitCode == 1 && neither.exitCode == 1 && usage.exitCode == 2 &&

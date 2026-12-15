@@ -519,10 +519,10 @@ them (`typesetterUseProblem?`): their result is what LeAnTeX's compiled code giv
 that the kernel checked. `#assert_typesetter_opaque` checks that no theorem depends on their
 implementations.
 
-The limit: a figure's value can still use PILean's functions that measure a text
-(`TextEngine.measure`, `TextEngine.width`), which reach the typesetter inside PILean's library. Such
-a value names the measure in its statement, and the kernel cannot evaluate it; what it gives is
-LeAnTeX's, as the boxes and glyphs of every text are.
+The limit: a figure's value can still use PILean's functions that measure or set a text
+(`TextEngine.measure`, `TextEngine.width`, `TextEngine.set?`, `TextEngine.pieces?`), which reach the
+typesetter inside PILean's library. Such a value names the function in its statement, and the
+kernel cannot evaluate it; what it gives is LeAnTeX's, as the boxes and glyphs of every text are.
 
 ### Compiler-made constants
 
@@ -848,11 +848,22 @@ figure_pins% writes them into the statement, and the kernel checked them as part
 to show them." Opened, it lists each pin as Lean prints it.
 
 7. *A picture hides no mark and adds none* (`pictureHidingProblem?`): for a figure that is a
-   picture, the kernel accepts `Picture.hidden fig = []` ("What a picture can hide").
+   picture, the kernel computes that `(Picture.hidden fig).isEmpty` is `true`, with the instance of
+   `Scalar` that draws the picture and no instance of the author's ("What a picture can hide",
+   "Pictures").
 
 Then the theorem gives `fig = t` without condition, and `t` does not depend on `fig`. The kernel
 checked the theorem and the instances. It also checked each constant that they depend on, except
 what Lean itself trusts.
+
+The checks look for an instance in the author's environment in three places, and none decides a
+standing by itself: the instance of `ToOutputs` (or of a site's class) that draws the figure, whose
+constants must all be of trusted modules (`rendererProblem?`), and which must be the same where the
+table of figures is made (`figureStandingDecls`); an instance of `Nonempty` for the type of a
+variable in front of a statement, which the kernel checks as a definition and which must use no
+axiom other than the standard ones (`noElementReason?`); and the instance of `ToOutputs` that a
+type needs to be registered at all (`@[figure]`). The decisions about a picture take their instance
+of `Scalar` from the accepted instance of `ToOutputs` and synthesize none (`pictureScalar?`).
 
 ### The binders and the parts
 
@@ -931,10 +942,9 @@ is left out.
 
 * It is `linked` when at least one theorem has the class `linked` and the figure is not a picture
   with floating parts. It is `linked-floating` when at least one theorem has the class `linked` and
-  the figure is a picture (`PILean.Picture`) for which the kernel does not decide that it has no
-  floating part (`Picture.inexact fig = []`, `pictureFloating`; "Pictures" below). Either is
-  recorded with the names
-  of those theorems; a private theorem is recorded under the name its declaration gives it
+  the figure is a picture (`PILean.Picture`) for which the kernel does not compute that it has no
+  floating part (`(Picture.inexact fig).isEmpty = true`, `pictureFloating`; "Pictures" below).
+  Either is recorded with the names of those theorems; a private theorem is recorded under the name its declaration gives it
   (`theoremName`), without the prefix that Lean gives a private name.
 * Otherwise it is `partial` when at least one theorem has the class `partial`, recorded with the
   names of those theorems.
@@ -1188,16 +1198,27 @@ value, and the kernel decides both, so neither depends on compiled code:
 * **Floating parts.** `Picture.inexact` lists every part that the renderer places in floating
   point (an intersection of curves, a point by a length, a square root that the field does not
   hold, a raster, a scope declared an illustration, floating numbers). Where the table of figures
-  is made, and in the audit, the check asks the kernel to accept `Picture.inexact fig = []` by
-  evaluation (`kernelDecides`). When it does not (the list is not empty, or the kernel does not
-  finish within the heartbeats), a figure with a theorem of the class `linked` has the standing
-  `linked-floating`, never `linked`. Its theorem states the whole value, the coordinates of
-  those parts included; no theorem states where they are drawn. Its page names them, with their
-  reasons (`Output.floating`, `floatingPartsText`).
-* **What a picture can hide.** A theorem of a picture that the kernel does not show to be free of
-  the features of "What a picture can hide" (`Picture.hidden fig = []`) does not have the class
-  `linked` (`pictureHidingProblem?`, item 7 of "The unconditional equation"): `figure_links`
-  refuses it, and `figure_links_weak` gives it `partial`.
+  is made, and in the audit, the check asks the kernel to accept `Eq.refl true` as a proof that
+  `(Picture.inexact fig).isEmpty = true` (`kernelComputesTrue`). The term is built from PILean's
+  own constants, the figure and the instance of `Scalar` that draws the picture, taken from the
+  instance of `ToOutputs` that the check of the renderer accepted (`pictureScalar?`): no instance
+  is looked for in the author's environment, so an instance of `Decidable` that the author
+  declares (with an axiom, say) takes no part. When the kernel does not accept it (the list is not
+  empty, or the kernel does not finish within the heartbeats), a figure with a theorem of the class
+  `linked` has the standing `linked-floating`, never `linked`. Its theorem states how those parts
+  are constructed; no theorem states their coordinates or where they are drawn. Its page names
+  them, with their reasons (`Output.floating`, `floatingPartsText`).
+* **What a picture can hide.** A theorem of a picture whose `(Picture.hidden fig).isEmpty` the
+  kernel does not compute to be `true`, in the same way, does not have the class `linked`
+  (`pictureHidingProblem?`, item 7 of "The unconditional equation"): `figure_links` refuses it,
+  and `figure_links_weak` gives it `partial`.
+* **What the value does not show.** The kernel cannot see the boxes that the typesetter gives the
+  texts. When the build draws a figure of the standing `linked` or `linked-floating`, the ink of
+  each text must lie in the box of its text (a node), within its distance and its size of its
+  place (a label or a pin), and in the view (`Drawing.inkProblems`); a figure of the standing
+  `linked` must have no part that the renderer places in floating point, and one of the standing
+  `linked-floating` must name one (`standingRenderProblems`). Otherwise the output gives an error
+  and the build writes nothing (`withStandingUnchecked`).
 
 The page of a `linked-floating` figure says:
 
@@ -1205,53 +1226,61 @@ Claimed by the build: Linked theorem with floating parts: an unconditional equat
 and the renderer places some parts in floating point
 
 and of each theorem T the text of `linked` with one sentence more, before the sentences that end
-every checked text: "The renderer places some parts of the picture in floating point: T states
-their coordinates, but no theorem states where they are drawn." Then the parts: "The renderer
-places these parts in floating point: P₁ (length); P₂ (meet)."
+every checked text: "The renderer places some parts of the picture in floating point: T states how
+these parts are constructed; no theorem states their coordinates or where they are drawn." Then the
+parts: "The renderer places these parts in floating point: P₁ (length); P₂ (meet)." A page of the
+standing `linked` names no such part.
 
 ### What a picture can hide
 
 A picture with exact marks can still be drawn so that an exact mark is not seen, or so that a thing
 is seen that no mark has. `Picture.hidden` (`PILean/Picture/Hiding.lean`) lists every use of a
-feature by which that can happen, with its place (a mark's id, a group's id, a named style, a
-shape, `picture`) and its route. The rules are conservative: a feature is refused where it can
-hide or add something, also when in the picture at hand it does not. A picture that needs more is
-an illustration, or its theorem is linked with `figure_links_weak`.
+feature that the rules below find, with its place (a mark's id, a group's id, a named style, a
+shape, `picture`) and its route. The rules judge what is drawn: the color of an ink as each of
+PILean's two themes gives it, with the page and every opacity on the way to it; the size that the
+transformations of the scopes give a mark; the place of every location in the view; the commands of
+every text. They are conservative: a feature is refused where it can hide or add something, also
+when in the picture at hand it does not. A picture that needs more is an illustration, or its
+theorem is linked with `figure_links_weak`.
 
 | Route | Refused |
 |---|---|
 | `clip` | every clip of a scope |
 | `clipOut` | every inverse clip |
-| `opacity` | an opacity of a scope or of a style (`opacity`, `strokeOpacity`, `fillOpacity`, `textOpacity`) below 1/4 |
-| `pageInk` | an ink, a fill, a text ink, a tip's ink or fill, a shadow's ink or a stop of a shading that is the role `page`, a fixed color equal to the page of the light or the dark theme, or a mixture with one of them |
+| `opacity` | an opacity of a line, a fill or a text below 1/4, where the opacity is the product of the opacities of the scopes around the mark, its `opacity` and its `strokeOpacity`, `fillOpacity` or `textOpacity`; a scope of an opacity below 1/4 |
+| `pageInk` | an ink that differs too little from the page: the difference of luma (`(299 r + 587 g + 114 b) / 1000`, values 0 to 255) of its color and of the page, times its alpha and its opacity (a fill that is not solid is the theme's tint, a fifth, of its ink over the page), below 80 for a line, a text or a tip, or below 16 for a fill, a pattern or a stop of a shading, on the light or the dark page; a role that a theme names (its color is the site's) |
 | `thin` | a line width below 1/10 pt (TikZ's `ultra thin`); a path that is neither stroked nor filled; a text size below 4 pt |
 | `dash` | a dash pattern whose gaps are more than three times its dashes, with a gap longer than 10 pt, without a dash, or with a phase |
-| `covers` | a filled mark (not a dot or a point) drawn after another mark, unless it is a path of exact points, of straight segments and Bézier curves only, and every location of the other mark is an exact point outside the box of those points |
-| `cut` | a `trim` that keeps less than half of the path; a `shorten` longer than 5 pt at an end |
+| `covers` | a filled mark (not a dot or a point) drawn after another mark, unless it is a path of exact points, of straight segments and Bézier curves only, and every location of the other mark is an exact point outside the box of those points; a dot or a point with a least size above 10 pt |
+| `cut` | a `trim` that keeps less than half of the path or reaches outside it; a `shorten` longer than 5 pt at an end, either way |
 | `lineless` | a decoration that replaces the line by marks (`waves`, `expandingWaves`, `crosses`, `triangles`, `shapes`, `text`), and markings without a marking |
-| `raise` | a decoration raised off its path |
+| `raise` | a decoration raised off its path, or of an amplitude above 10 pt either way |
 | `shadow` | every shadow |
 | `double` | a double line whose two lines are more than 3 pt apart |
 | `halo` | every halo |
 | `rounded` | rounded corners of a radius above 10 pt, as a style or a node shape |
-| `view` | a view that leaves an exact point of a mark outside; a unit below 1 pt; a width below 36 pt |
+| `view` | with a view, a location of a mark not shown to lie in it (an exact point whose offset on the page is a constant, turned into units by the length of a unit that the picture fixes); a unit below 1 pt; a width below 36 pt |
 | `miter` | a miter limit above 10 |
 | `pic` | a small picture as a pattern tile or as a marking |
 | `shapeOffset` | a node shape of the picture with an offset in points |
-| `tip` | a tip longer or wider than 10 pt, scaled above 3, or reversed |
-| `labelDistance` | a label farther than 10 pt from its element |
+| `tip` | a tip longer or wider than 10 pt or of a negative length or width, of a scale not above 0 or above 3, or reversed |
+| `labelDistance` | a label farther than 10 pt from its element on either side, or a pin longer than 30 pt |
 | `frame` | a frame of the picture with a fill |
+| `collapse` | a mark whose scopes' transformations may make it smaller than 1/10 of its size in some direction: a lower bound of the square of the least singular value of the composed linear map (the product over the steps of the lesser square factor of a scaling, of `det M ^ 2 / ‖M‖ ^ 2` for a matrix, and of 1 for a translation, a rotation or a reflection) below 1/100 |
+| `text` | a text of a node, a label or a pin with a control word outside `Hide.textCommands` (symbols, fonts, fractions, roots, accents, delimiters, positive spaces, `\htmlId`), a control symbol outside `Hide.textSymbols` (`\!` is not in it), or `^^`; so no `\rule`, `\kern`, `\hspace`, `\mkern`, `\mskip`, `\raisebox`, `\phantom`, `\smash`, lap, color, size or definition command, and no macro that stands for one |
 
 The styles checked are the style of every mark (the changes of its scopes and its own, as
 resolution merged them), every named style of the picture, the style of its frame and the styles of
 the parts of a text. The options of the drawing are fixed: `ToOutputs` draws with the light theme
-and LeAnTeX, and a test checks that the named styles of the light and the dark theme use no route.
+and LeAnTeX, and a test checks that the named styles of the light and the dark theme use no route
+and that every role of the two themes has the contrast of a line, and its tint that of a fill.
 An instance of `Scalar` or `Approx` for another field is refused by the check of the instance that
 draws the figure (`rendererProblem?`).
 
-What stays open: a location left to the renderer is not judged by `covers` and `view` (a filled
-mark drawn after a mark with such a location is refused); a label's place on its element is a
-convention of drawing; the text engine's glyphs are not judged.
+What stays open: a location left to the renderer is not judged by `covers` (a filled mark drawn
+after a mark with such a location is refused); with a view, such a location is refused by `view`; a
+label's place on its element is a convention of drawing; the glyphs of the text engine are judged
+only by where their ink lands (above).
 
 ### A page of a release that ran the audit
 
@@ -1265,8 +1294,9 @@ The release ran PILean's audit (identity I, PILean R, which the publisher chose)
 files of this build, and the audit gave this label; Lean's kernel checked the theorem and its proof
 again. This holds only if every compiled file that the audit read is as Lean writes it: the build
 runs the author's code, which can write a malformed compiled file that takes control of the audit
-and makes it print a false label. The audit does not check the picture, this page, or the statement
-that this page shows. To establish the label independently, run your own audit.
+and makes it print a false label. The audit checks the floating parts and the features that can hide
+a mark in the picture's value, not the drawing, this page, or the statement that this page shows. To
+establish the label independently, run your own audit.
 
 PILean's adapters write `claimLead`; a release that ran the audit puts these words in its place
 (`pilean-info --standing-words` gives them as `auditedLead` and `audited`).
@@ -1479,8 +1509,9 @@ with its own code. It runs no code of the project. The one known route around th
 such a file can at most make that process crash or print a false result ("Confinement" below). It
 checks again with Lean's kernel every declaration that a standing rests on, except those of the
 libraries given with `--trust`, and it reports every axiom other than `propext`,
-`Classical.choice` and `Quot.sound`. It does not check the pictures, the pages, or the statements
-that the pages show.
+`Classical.choice` and `Quot.sound`. For a picture it decides again, with the kernel, its floating
+parts and the features that can hide a mark, from the picture's value; it does not check the
+drawings, the pages, or the statements that the pages show.
 
 **Confinement.** The program that the reader starts reads no `.olean` file. It starts itself again
 under the macOS sandbox, as `/usr/bin/sandbox-exec -p PROFILE pilean-audit --confined ...`, and that
@@ -1856,7 +1887,7 @@ the mark `refused` with the manifest's entries and with the source record of eac
 manifest's folder. It prints `ok: "DECL" standing` for each figure that agrees and whose standing it
 established, followed by what it established, each theorem's statement as the audit prints it (the
 kernel's term, raw), its axioms, the libraries that the author chose to trust, and the line "not
-checked: the picture, the page, and the statement that a page shows". It prints one line for each
+checked: the drawing, the page, and the statement that a page shows". It prints one line for each
 difference, `not registered:` for an entry whose figure the build does not register, and `not
 listed:` for a figure of the build that the manifest does not list; each of these gives the exit
 code 1. Without `--manifest`, it prints `ok:` for each figure whose standing it established.

@@ -442,7 +442,9 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
           (txt motionLinkedWords) else .empty,
         if fig.standing matches .linked _ || fig.standing matches .linkedFloating _ then
           el "p" "pilean-standing-scope" (txt theoremScopeText) else .empty,
-        if fig.floating.isEmpty then .empty
+        -- a `linked` figure has no floating part (`PILean.Trust.standingRenderProblems`), and its
+        -- page names none
+        if fig.floating.isEmpty || fig.standing matches .linked _ then .empty
           else el "p" "pilean-standing-floating" (txt (floatingPartsText fig.floating)),
         el "p" "pilean-standing-scope" (txt theoremLinkText), establish])
         #[("id", s!"{idBase}-standing")]

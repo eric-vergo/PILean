@@ -43,7 +43,8 @@ of the project's code and trusts none of its files to be what they claim:
 * **Comparison.** The standing, its theorems and the trusted libraries of each figure are compared
   with the manifest and the source record of each of its files.
 
-It does not draw any figure and does not read any page: it does not check the pictures, nor the
+It does not draw any figure and does not read any page: it checks the value of a picture (its
+floating parts and the features that can hide a mark, by the kernel), not the drawing, nor the
 statements and labels that a page shows. It prints each theorem's statement raw, as the audit
 prints it, for a reader to compare with the page.
 
@@ -645,7 +646,10 @@ def maxLeantexOlean : Nat := 1024 * 1024 * 1024
 /-- The first `.olean` file of the build's record of LeAnTeX (`b`, by default
 `PILean.Trust.leantexBuild`) that the folder `leantex` does not hold with the record's SHA-256, if
 there is one: the `.olean` files of LeAnTeX that the audit reads must be those that its PILean was
-compiled against. A record without files names the record itself. -/
+compiled against. A file of the roots of LeAnTeX's libraries (`LeAnTeX`, `LeAnTeXFonts`) in the
+folder that the record does not list is named too: a module that the record does not know could
+take the place of one that is not imported. A record without files names the record itself, and a
+folder that cannot be read completely names the folder. -/
 def leantexFilesProblem? (sys : AuditSys) (leantex : String) (b : LeantexBuild := leantexBuild) :
     IO (Option String) := do
   if b.oleans.isEmpty then return some "the build's record of LeAnTeX"
@@ -653,6 +657,14 @@ def leantexFilesProblem? (sys : AuditSys) (leantex : String) (b : LeantexBuild :
     match ← (sys.readFile (System.FilePath.mk leantex / p) maxLeantexOlean).toBaseIO with
     | .ok (.ok bytes) => unless Sha256.hex (Sha256.hash bytes) == h do return some p
     | _ => return some p
+  let found ← match ← oleanFilesBelow sys (System.FilePath.mk leantex) with
+    | .ok fs => pure fs
+    | .error _ => return some leantex
+  let listed := b.oleans.map (·.1)
+  for (m, _) in found do
+    if leantexLibraryRoots.contains m.getRoot then
+      let rel := "/".intercalate (m.components.map (·.toString)) ++ ".olean"
+      unless listed.contains rel do return some rel
   return none
 
 /-- The identity of the sources `srcs` with the Lean version `lean`: the lowercase hexadecimal

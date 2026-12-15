@@ -23,10 +23,23 @@ import PILeanTest.HidingChecks
   `figure_links` refuses it); the routes themselves are checked in `PILeanTest.HidingChecks`.
 * **Builds.** Two outputs whose paths differ only in the case of letters are refused; the warnings
   of a figure are in its manifest entry.
+* **What the kernel does not see.** A label whose text puts its ink far from its place (spaces
+  that no command makes) has no route, and its drawing has an ink problem; so has a text whose ink
+  leaves the view. An output of the standing `linked` or `linked-floating` with an ink problem
+  gives an error and a build of it writes nothing; an illustration with it is written. An output
+  of the standing `linked` whose renderer places parts in floating point, and one of the standing
+  `linked-floating` whose renderer names none, give an error.
 * **Words.** `linked-floating` is read whole: never as `linked`, by the records, the manifests,
   `pilean-verify` and the audit.
-* **The typesetter.** A figure whose own code calls the opaque typesetter is refused; a link may
-  not name LeAnTeX's roots in `trusting`, which PILean trusts without a clause.
+* **The typesetter.** A figure whose own code calls the opaque typesetter (`set` or `pieces`) is
+  refused; a link may not name LeAnTeX's roots in `trusting`, which PILean trusts without a clause.
+  The exemption of the typesetter's two constants from the check of their code needs each of its
+  conditions (`opaqueExempt`): the module of the constant and of its implementation, the
+  implementation itself, and PILean's library.
+* **Synonyms.** A figure whose type is an abbreviation of a picture is a picture for the checks: a
+  floating one is `linked-floating`.
+* **Older manifests.** A manifest of the format before the present one reads `partial` as
+  `unchecked`, as the records do.
 
 ## Main definitions
 
@@ -48,6 +61,19 @@ def floatingValue : Picture Rat where
   elems := [draw (Path.start at(0, 0) |>.cubicTo at(1, 2) at(3, 2) at(4, 0)) |>.label "$c$" .auto
     (1 / 3)]
 
+/-- A segment with a label whose text puts its ink far from its place: spaces of no command. -/
+def inkFarValue : Picture Rat where
+  elems := [segment at(0, 0) at(4, 0) |>.label (String.ofList (List.replicate 40 '~') ++ "x")]
+
+/-- A segment with a label at its end whose text reaches outside the view. -/
+def inkOutValue : Picture Rat where
+  elems := [segment at(0, 0) at(4, 0) |>.label ("x" ++ String.ofList (List.replicate 40 '~') ++ "x")
+    .right 1]
+  view := some ((-1, -1), (5, 1))
+
+/-- An abbreviation of a picture. -/
+abbrev SynPicture := Picture Rat
+
 /-! ### Registered figures and their links -/
 
 /-- The clean picture as a figure. -/
@@ -67,6 +93,14 @@ theorem floating_spec : floating = floatingValue ∧ figure_pins% floating :=
 
 figure_links floating floating_spec
 
+/-- The floating picture as a figure whose type is an abbreviation of a picture. -/
+@[figure] def synonym : SynPicture := floatingValue
+
+/-- The figure of the abbreviation, written out. -/
+theorem synonym_spec : synonym = floatingValue ∧ figure_pins% synonym := ⟨rfl, by figure_pins⟩
+
+figure_links synonym synonym_spec
+
 /-- A figure that covers its segment with a filled rectangle drawn after it (route 7). -/
 @[figure] def covered : Picture Rat := HidingChecks.covered
 
@@ -75,7 +109,7 @@ theorem covered_spec : covered = HidingChecks.covered ∧ figure_pins% covered :
   ⟨rfl, by figure_pins⟩
 
 /--
-error: the picture PILeanTest.PictureTrust.covered has a feature that can hide a mark or show a thing that no mark has: the kernel does not decide that PILeanTest.PictureTrust.covered.hidden = [] (`#eval PILeanTest.PictureTrust.covered.hidden` lists the places and the routes; docs/TRUST.md, "What a picture can hide"). figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
+error: the picture PILeanTest.PictureTrust.covered has a feature that can hide a mark or show a thing that no mark has: the kernel does not compute that (PILeanTest.PictureTrust.covered.hidden).isEmpty is true (`#eval PILeanTest.PictureTrust.covered.hidden` lists the places and the routes; docs/TRUST.md, "What a picture can hide"). figure_links_weak links it with the label "Partial statement about the figure, linked by the author"
 -/
 #guard_msgs in
 figure_links covered covered_spec
@@ -146,6 +180,40 @@ info: "refused: PILeanTest.PictureTrust.measuredWidth uses PILean.Text.TeX.set, 
 -/
 #guard_msgs in #eval typesetterRefusal
 
+/-- A number that the figure's own code asks of the typesetter's pieces. -/
+def measuredPieces : Nat :=
+  match Text.TeX.pieces LeAnTeX.Fonts.builtinFigure .roman "x" { size := 10 } with
+  | .ok ps => ps.size
+  | .error _ => 0
+
+/-- The refusal of a figure whose own code calls the typesetter's pieces. -/
+def piecesRefusal : MetaM String := do
+  match ← typesetterUseProblem? ``measuredPieces with
+  | some m => return s!"refused: {← m.toString}"
+  | none => return "accepted"
+
+/--
+info: "refused: PILeanTest.PictureTrust.measuredPieces uses PILean.Text.TeX.pieces, through which PILean's library sets texts with LeAnTeX: its result is what LeAnTeX's compiled code gives, not a value that the kernel checked. Only PILean's library may use it"
+-/
+#guard_msgs in #eval piecesRefusal
+
+/-- True if the typesetter's two constants are exempt from the check of their code in this
+environment, and the exemption needs each of its conditions (`opaqueExempt`). -/
+def exemptionHolds : MetaM Bool := do
+  let set := ``PILean.Text.TeX.set
+  let impl := ``PILean.Text.TeX.setImpl
+  let tex := `PILean.Text.TeX
+  return (← runProblem? set).isNone && (← runProblem? ``PILean.Text.TeX.pieces).isNone &&
+    opaqueExempt tex (some impl) impl tex true &&
+    !opaqueExempt tex (some ``PILean.Text.TeX.piecesImpl) impl tex true &&
+    !opaqueExempt tex none impl tex true &&
+    !opaqueExempt tex (some impl) impl tex false &&
+    !opaqueExempt `Other (some impl) impl tex true &&
+    !opaqueExempt tex (some impl) impl `Other true
+
+/-- info: true -/
+#guard_msgs in #eval exemptionHolds
+
 /-- The refusal of a clause `trusting LeAnTeX`, as the check of the named roots gives it. -/
 def leantexClause : MetaM String := do
   match ← namedTrustProblem? (← getEnv) { named := #[`LeAnTeX] } ``clean with
@@ -200,12 +268,36 @@ def checks : Array (String × Bool) :=
     ("standing: an exact picture is linked, a floating one linked-floating, by the kernel",
       standingOf "clean" == some ("linked", #[thm "clean_spec"]) &&
         standingOf "floating" == some ("linked-floating", #[thm "floating_spec"])),
+    ("standing: a figure whose type is an abbreviation of a picture is a picture: floating, it is \
+        linked-floating",
+      standingOf "synonym" == some ("linked-floating", #[thm "synonym_spec"])),
     ("standing: a picture that hides a mark is not linked: figure_links_weak gives partial",
       standingOf "covered" == some ("partial", #[thm "covered_spec"]) &&
         standingOf "clipped" == some ("partial", #[thm "clipped_spec"]) &&
         standingOf "invisible" == some ("partial", #[thm "invisible_spec"])),
     ("hiding: the clean and the floating pictures use no route",
       cleanValue.hidden == [] && floatingValue.hidden == []),
+    ("ink: a label whose spaces put its ink far from its place has no route, and an ink problem; \
+        so has a text that leaves the view; a clean picture has none",
+      inkFarValue.hidden == [] && !inkFarValue.drawing.inkProblems.isEmpty &&
+        inkOutValue.hidden == [] &&
+        inkOutValue.drawing.inkProblems.any
+          (fun p => (p.splitOn "not inside the view").length > 1) &&
+        cleanValue.drawing.inkProblems.isEmpty && floatingValue.drawing.inkProblems.isEmpty),
+    ("ink: an output of a trusted standing with an ink problem gives an error; an illustration \
+        with it does not",
+      (withStandingUnchecked (.linked #["A.t"]) (outputsOf inkFarValue)).all (fun o =>
+        (o.bytes ()) matches .error _) &&
+      (withStandingUnchecked (.linkedFloating #["A.t"]) (outputsOf inkFarValue)).all (fun o =>
+        (o.bytes ()) matches .error _) &&
+      (withStandingUnchecked (.illustration false) (outputsOf inkFarValue)).all (fun o =>
+        (o.bytes ()) matches .ok _)),
+    ("standing: a linked output with floating parts, and a linked-floating output with none, give \
+        an error; the matching pairs do not",
+      !(standingRenderProblems (.linked #["A.t"]) (outputsOf floatingValue)[0]!).isEmpty &&
+        !(standingRenderProblems (.linkedFloating #["A.t"]) (outputsOf cleanValue)[0]!).isEmpty &&
+        (standingRenderProblems (.linked #["A.t"]) (outputsOf cleanValue)[0]!).isEmpty &&
+        (standingRenderProblems (.linkedFloating #["A.t"]) (outputsOf floatingValue)[0]!).isEmpty),
     ("build: two outputs whose paths differ only in the case of letters are refused",
       (pathClashes #["a/Fig.svg", "a/fig.svg"]).size == 1 &&
         (pathClashes #["a.svg", "b.svg"]).isEmpty &&
@@ -253,6 +345,17 @@ def wordChecks : Array (String × Bool) :=
     ("words: the label of linked-floating says floating parts in its first line",
       linkedFloatingLabel.startsWith "Linked theorem with floating parts:" &&
         (Standing.linkedFloating #["A.t"]).label != linkedLabel),
+    ("words: a manifest of the format before the present one reads partial as unchecked",
+      let e : ManifestEntry :=
+        { path := "a.svg", format := "svg", bytes := 0,
+          sha256 := String.ofList (List.replicate 64 '0'),
+          fingerprint := String.ofList (List.replicate 64 '0'), module := "A", decl := "A.f",
+          file := "A.lean", line := 1, column := 0, version := "0", standing := some "partial",
+          theorems := some #["A.t"] }
+      let older := (Manifest.render #[e]).replace manifestFormat richManifestFormat
+      ((Manifest.parse older.toUTF8).toOption.map (·.map (·.standing))) == some #[some "unchecked"]
+        && ((Manifest.parse (Manifest.render #[e]).toUTF8).toOption.map (·.map (·.standing))) ==
+          some #[some "partial"]),
     ("words: the audited lead states its condition",
       auditedLead == "Checked by the publisher's audit, if the build's compiled files are well \
         formed:" && ((auditedText "I" "R").splitOn "malformed compiled file").length == 2)]
@@ -269,6 +372,11 @@ def ioChecks : IO (Array (String × Bool)) := do
       sourceHash := String.ofList (List.replicate 64 '0'),
       outputs := fun _ => outputsOf { elems := [node "n" "a\\hsize=1em b c d e f g"] } }
   let r3 ← renderAll #[warned]
+  let inkFar : FigureEntry :=
+    { warned with decl := "PILeanTest.PictureTrust.inkFar",
+                  outputs := fun _ =>
+                    withStandingUnchecked (.linked #["A.t"]) (outputsOf inkFarValue) }
+  let r4 ← renderAll #[inkFar]
   let warnings := match r3 with
     | .ok fs => fs.foldl (fun acc (f : BuiltFile) => acc ++ f.entry.warnings) #[]
     | .error _ => #[]
@@ -283,6 +391,8 @@ def ioChecks : IO (Array (String × Bool)) := do
       | .ok fs => fs.size == 3
       | .error _ => false),
     ("build: the warnings of a figure are in its manifest entry, and read back",
-      !warnings.isEmpty && roundTrip)]
+      !warnings.isEmpty && roundTrip),
+    ("build: a build of a linked figure with an ink problem fails and makes no file",
+      r4 matches .error _)]
 
 end PILeanTest.PictureTrust

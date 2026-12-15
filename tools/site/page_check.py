@@ -144,6 +144,11 @@ FORMAT = "pilean-manifest-9"
 # The earlier format that has the standing `partial`.
 RICH_FORMAT = "pilean-manifest-8"
 
+# Every earlier format that PILean's reader reads (`PILean.Trust.Manifest.parse`); a manifest of
+# another format is refused, as the reader refuses it.
+OLDER_FORMATS = (RICH_FORMAT, "pilean-manifest-5", "pilean-manifest-4", "pilean-manifest-3",
+                 "pilean-manifest-2", "pilean-manifest-1")
+
 # The standings with theorems, each with the keys of its label and of its text in WORDS.
 THEOREM_STANDINGS = {
     "linked": ("linked", "linkedChecked"),
@@ -161,7 +166,10 @@ WORD_KEYS = ("linked", "linkedFloating", "partial", "conditional", "unchecked", 
 
 
 def read_standing(word, older, rich=False):
-    """A recorded standing as PILean's readers take it."""
+    """A recorded standing as PILean's readers take it, or None for a standing that the format does
+    not have: `linked-floating` in an earlier format. The word is compared whole."""
+    if older and word == "linked-floating":
+        return None
     if word == "proved" or (older and word in ("linked", "conditional")) or \
             (older and rich and word == "partial"):
         return "unchecked"
@@ -173,12 +181,21 @@ def main(site, words, figs=None):
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
-    older = manifest.get("format") != FORMAT
-    rich = manifest.get("format") == RICH_FORMAT
+    fmt = manifest.get("format")
+    if fmt != FORMAT and fmt not in OLDER_FORMATS:
+        print(f"manifest: unknown format {fmt!r}")
+        return 1
+    older = fmt != FORMAT
+    rich = fmt == RICH_FORMAT
     files = manifest["files"]
     for e in files:
         if "standing" in e:
-            e["standing"] = read_standing(e["standing"], older, rich)
+            word = read_standing(e["standing"], older, rich)
+            if word is None:
+                problems.append(f"manifest: {e.get('decl')}: the standing {e['standing']!r} in a "
+                                f"manifest of the format {fmt!r}, which does not have it")
+                word = "unchecked"
+            e["standing"] = word
     by_decl = {}
     for e in files:
         by_decl.setdefault(e["decl"], []).append(e)

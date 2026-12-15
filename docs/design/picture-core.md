@@ -629,23 +629,28 @@ says nothing about what a reader of the drawing sees.
 marks can still be drawn so that an exact mark is not seen, or so that a thing is seen that no
 mark of the statement has. Each route is data of the picture or of the options of the drawing,
 so a rule can read it. `Picture.hidden` (`PILean/Picture/Hiding.lean`) lists each use of such a
-feature with its route and its place; the trust package refuses the class `linked` for a picture
-whose list the kernel does not show to be empty (`docs/TRUST.md`, "What a picture can hide", has
-the rule and the bounds of each route). The routes:
+feature that its rules find, with its route and its place; the trust package refuses the class
+`linked` for a picture whose list the kernel does not compute to be empty (`docs/TRUST.md`, "What
+a picture can hide", has the rule and the bounds of each route). The rules judge the effective
+value: an ink by its contrast with the page of each theme after every opacity on the way to it, a
+mark by the size that its scopes' transformations give it, a location by its place in the view, a
+text by its commands. The routes:
 
 1. a clip of a scope (`clip`) that leaves a mark outside;
 2. an inverse clip (`clipOut`) that covers a mark;
-3. an opacity of zero, of a scope (`groupOpacity`) or of an element (`opacity`,
-   `strokeOpacity`, `fillOpacity`, `textOpacity`);
-4. a line or a fill in the color of the page (the role `page`, or a fixed color equal to it in
-   one theme);
+3. a low opacity, as the product of the opacities of the scopes (`groupOpacity`) and of the
+   element (`opacity`, `strokeOpacity`, `fillOpacity`, `textOpacity`);
+4. an ink that differs too little from the page: its luma against the page's, times its alpha and
+   its opacity, in the light and the dark theme (the role `page`, a near-page or transparent fixed
+   color, a mixture that comes near the page, a role that a site's theme names);
 5. a line width of zero;
 6. a dash pattern that draws almost nothing (a long gap, a phase);
 7. a mark on a later place of the order or on a higher layer that covers another mark;
-8. `trim` and `shorten` that cut a line to nothing;
+8. `trim` and `shorten` that cut a line to nothing, or draw it past its end (a negative
+   `shorten`, a `trim` outside the path);
 9. a decoration that draws no line: a text decoration with an empty text, markings without a
    marking, and a decoration that replaces the line by marks;
-10. `raise` of a decoration with the amplitude zero, which moves the line away from its path;
+10. `raise` of a decoration, which moves the line away from its path, and a large amplitude;
 11. a shadow, which draws a second copy of an element at another place;
 12. a double line, whose middle is the color of the page;
 13. a halo, which paints the color of the page over the marks under it;
@@ -657,11 +662,21 @@ the rule and the bounds of each route). The routes:
     draws elements that are no marks of the picture;
 18. a node shape of the picture (`ShapeDef`) with offsets in points, whose outline can be
     anywhere on the page;
-19. a tip that is very large (`Tip.length`, `Tip.scale`) or filled with the color of the page,
-    and a reversed tip, which points the other way;
-20. the distance of a label (`Label.distance`), which puts a text far from its element;
+19. a tip that is very large or of a scale not above zero (`Tip.length`, `Tip.scale`) or filled
+    with an ink near the page, and a reversed tip, which points the other way;
+20. the distance of a label (`Label.distance`), either way, and a long pin (`Label.pin`), which
+    put a text far from its element;
 21. the style of the frame of the picture (`Picture.frame`), which can fill the page over
-    nothing or in a color.
+    nothing or in a color;
+22. a transformation of a scope that makes a mark too small to see (a small or zero scaling,
+    `scaleXY 1 0`, a matrix of a small determinant);
+23. a text command that moves, covers, hides, colors or resizes ink (`\rule`, `\kern`,
+    `\raisebox`, `\phantom`, the lap commands, `\color`, `\tiny`, a macro definition), refused
+    by a list of the commands that a text may use;
+
+and, where the typesetter decides it, the ink of a text away from its box or its place, or
+outside the view, which the build checks for a figure of a trusted standing
+(`Drawing.inkProblems`).
 
 The options of the drawing and the instances are open too: the theme (`DrawOptions.theme`: its
 colors, widths, named styles and lengths), the text engine (`DrawOptions.engine`), the measure
@@ -715,8 +730,8 @@ Three cases of the rule, as they are:
   picture, between two cuts, are conventions. So is a label or a marking on an edge whose first or
   last location the renderer gives, also on a bent edge or a loop: the renderer puts it on the
   edge that it cuts, and the theorem states which edge and which text. This reads the rule above
-  ("a point between two cuts" is `derived`) for edges: the owner chose to keep these conventions,
-  since otherwise nearly every diagram with a labelled edge would be floating. The control points
+  ("a point between two cuts" is `derived`) for edges: these conventions are kept, since otherwise
+  nearly every diagram with a labelled edge would be floating. The control points
   of a loop are nudged from its node, the stated exception of the rule.
 * A node whose place is such a location keeps the reason of the location: `dot (.border "A" "B")`
   is a convention.

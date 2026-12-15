@@ -621,6 +621,17 @@ def typesetterUseProblem? (c : Name) : MetaM (Option MessageData) := do
     is what LeAnTeX's compiled code gives, not a value that the kernel checked. Only PILean's \
     library may use it"
 
+/-- True if an opaque constant of the typesetter (`opaqueImplementations`) is exempt from the check
+of its code (`runProblem?`), given what the environment says of it: it is declared in the module
+`cModule`, implemented by `implementedBy`, its implementation in PILean's library is `impl`,
+declared in the module `implModule`, and `library` says whether `PILean.Text.TeX` is a module of
+PILean's library as the check trusts it (`isLibraryModule`). Each condition is needed: the module of
+the constant and of its implementation, the implementation itself, and the library. -/
+def opaqueExempt (cModule : Name) (implementedBy : Option Name) (impl implModule : Name)
+    (library : Bool) : Bool :=
+  cModule == `PILean.Text.TeX && implementedBy == some impl && implModule == `PILean.Text.TeX &&
+    library
+
 /-- The reason that the code which runs for `c` can differ from the value that the kernel checked
 (`implementationProblem?`), except for a constructor index as Lean makes it (`isLeanCtorIdx`), and
 except for the opaque constants through which PILean's library reaches LeAnTeX's typesetter
@@ -637,8 +648,8 @@ That the figure's own code does not call them is `typesetterUseProblem?`. -/
 def runProblem? (c : Name) : MetaM (Option MessageData) := do
   let env ← getEnv
   if let some (_, impl) := opaqueImplementations.find? (·.1 == c) then
-    if declModule env c == `PILean.Text.TeX && Compiler.getImplementedBy? env c == some impl &&
-        declModule env impl == `PILean.Text.TeX && (← isLibraryModule env `PILean.Text.TeX) then
+    if opaqueExempt (declModule env c) (Compiler.getImplementedBy? env c) impl
+        (declModule env impl) (← isLibraryModule env `PILean.Text.TeX) then
       return none
   let some m := implementationProblem? env c | return none
   if (Compiler.getImplementedBy? env c).isSome && (← isLeanCtorIdx c) then return none
@@ -1477,18 +1488,34 @@ def pictureField? (fig : Name) : MetaM (Option Expr) := do
   let ty ← whnfR (← instantiateMVars info.type)
   return if ty.isAppOfArity ``PILean.Picture 1 then some ty.appArg! else none
 
-/-- True if the kernel accepts the closed proposition `p` by evaluation: `of_decide_eq_true` with
-the instance of `Decidable p` that synthesis finds, checked on a copy of the environment that is not
-kept. A synthesis that fails, a term that the kernel does not reduce to `true`, and a check that
-runs past the heartbeats give false. No compiled code runs. -/
-def kernelDecides (p : Expr) : MetaM Bool := do
+/-- The field `K` of the picture `fig` and the instance of `PILean.Picture.Scalar K` that draws it:
+the arguments of PILean's instance of `ToOutputs` for pictures (`instToOutputsPicture`) that Lean
+finds for the figure's type (`rendererInstance`), when every constant of that instance is of the
+modules `trusted` (`isTrustedConst`). The kernel's decisions about a picture (`pictureListIsEmpty`)
+use this instance and no other: no instance is looked for in the author's environment for them, so
+an instance that the author declares (with a higher priority, or for the proposition that is
+decided) takes no part. `none` when the figure is not a picture, or when its instance of
+`ToOutputs` is not PILean's or not trusted. -/
+def pictureScalar? (fig : Name) (trusted : Std.HashSet Name) : MetaM (Option (Expr × Expr)) := do
+  let some _ ← pictureField? fig | return none
+  let .ok inst ← rendererInstance ``ToOutputs fig | return none
+  unless inst.isAppOfArity ``instToOutputsPicture 3 do return none
+  let env ← getEnv
+  if (instanceConstants env inst).any (!isTrustedConst env trusted ·) then return none
+  let args := inst.getAppArgs
+  return some (args[0]!, args[1]!)
+
+/-- True if the kernel computes `true` for the Boolean `b`: it accepts `Eq.refl true` as a proof of
+`b = true`, checked on a copy of the environment that is not kept. The proof is that one term, so
+no instance is synthesized and no axiom is used; the kernel reduces `b` itself. No compiled code
+runs. A term that the kernel does not reduce to `true`, and a check that runs past the heartbeats,
+give false. -/
+def kernelComputesTrue (b : Expr) : MetaM Bool := do
   try
-    let inst ← synthInstance (mkApp (mkConst ``Decidable) p)
-    let refl := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Bool) (mkConst ``Bool.true)
-    let proof := mkApp3 (mkConst ``of_decide_eq_true) p inst refl
-    let ty ← instantiateMVars p
-    let val ← instantiateMVars proof
-    if ty.hasFVar || ty.hasMVar || val.hasFVar || val.hasMVar then return false
+    let ty ← instantiateMVars (mkApp3 (mkConst ``Eq [Level.one]) (mkConst ``Bool) b
+      (mkConst ``Bool.true))
+    if ty.hasFVar || ty.hasMVar then return false
+    let val := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Bool) (mkConst ``Bool.true)
     let name ← mkFreshUserName `_pilean_decide
     let decl := Declaration.thmDecl { name, levelParams := [], type := ty, value := val }
     let maxHeartbeats := (Core.getMaxHeartbeats (← getOptions)).toUSize
@@ -1499,34 +1526,53 @@ def kernelDecides (p : Expr) : MetaM Bool := do
       | .error _ => return false
   catch _ => return false
 
-/-- The proposition `f fig = []` for the function `f` of pictures (`PILean.Picture.inexact`,
-`PILean.Picture.hidden`), for the picture `fig` over the field `k`. -/
-def pictureListEmpty (f fig : Name) (k : Expr) : MetaM Expr := do
+/-- The Boolean `(f fig).isEmpty` for the function `f` of pictures (`PILean.Picture.inexact`,
+`PILean.Picture.hidden`), for the picture `fig` over the field `k` with the instance `s` of
+`Scalar k` (`pictureScalar?`). The term is built from `f`, `List.isEmpty`, `fig`, `k` and `s`
+alone; it fails unless every constant in it other than `fig` is of the modules `trusted`. -/
+def pictureListIsEmpty (f fig : Name) (k s : Expr) (trusted : Std.HashSet Name) :
+    MetaM Expr := do
   let info ← getConstInfo fig
   let figE := Lean.mkConst fig (info.levelParams.map fun _ => Level.zero)
-  let lhs ← mkAppOptM f #[some k, none, some figE]
-  mkEq lhs (← mkAppOptM ``List.nil #[some (← inferType lhs).appArg!])
+  let list := mkApp3 (mkConst f) k s figE
+  let ty ← whnfR (← inferType list)
+  unless ty.isAppOfArity ``List 1 do throwError "{f} {fig} is not a list"
+  let b := mkApp2 (mkConst ``List.isEmpty [Level.zero]) ty.appArg! list
+  let env ← getEnv
+  if let some c := b.getUsedConstants.find? (fun c => c != fig && !isTrustedConst env trusted c)
+  then throwError "the decision about {fig} would use {c}, which is not trusted"
+  return b
 
-/-- True if the figure `fig` is a picture that may have floating parts: the kernel does not decide
-that `PILean.Picture.inexact fig = []`. A figure that is not a picture has none. The figure then has
-the standing `linked-floating` where it would be `linked`. -/
-def pictureFloating (fig : Name) : MetaM Bool := do
-  let some k ← pictureField? fig | return false
-  try return !(← kernelDecides (← pictureListEmpty ``PILean.Picture.inexact fig k))
+/-- True if the figure `fig` is a picture that may have floating parts: the kernel does not compute
+that `(PILean.Picture.inexact fig).isEmpty` is `true`, with the instance of `Scalar` that draws the
+picture (`pictureScalar?`, `kernelComputesTrue`). A figure that is not a picture has none; a
+picture whose instance is not PILean's trusted one may have some. The figure then has the standing
+`linked-floating` where it would be `linked`. -/
+def pictureFloating (fig : Name) (trusted : Std.HashSet Name) : MetaM Bool := do
+  let some _ ← pictureField? fig | return false
+  let some (k, s) ← pictureScalar? fig trusted | return true
+  try
+    return !(← kernelComputesTrue (← pictureListIsEmpty ``PILean.Picture.inexact fig k s trusted))
   catch _ => return true
 
 /-- The reason that the picture `fig` may hide a mark or show a thing that no mark has, if there is
-one: the kernel does not decide that `PILean.Picture.hidden fig = []` (`PILean.Picture.Hiding`: a
-clip, an opacity below a quarter, an ink in the color of the page, a filled mark over another
-mark, a shadow, and the other routes). A figure that is not a picture has none. -/
-def pictureHidingProblem? (fig : Name) : MetaM (Option MessageData) := do
-  let some k ← pictureField? fig | return none
-  let ok ← try kernelDecides (← pictureListEmpty ``PILean.Picture.hidden fig k)
-    catch _ => pure false
+one: the kernel does not compute that `(PILean.Picture.hidden fig).isEmpty` is `true`, with the
+instance of `Scalar` that draws the picture (`pictureScalar?`, `kernelComputesTrue`;
+`PILean.Picture.Hiding`: a clip, an ink that differs too little from the page, a low opacity, a
+filled mark over another mark, a transformation that makes marks too small, a text with a command
+that can move or hide its ink, and the other routes). A figure that is not a picture has none. -/
+def pictureHidingProblem? (fig : Name) (trusted : Std.HashSet Name) :
+    MetaM (Option MessageData) := do
+  let some _ ← pictureField? fig | return none
+  let ok ← match ← pictureScalar? fig trusted with
+    | none => pure false
+    | some (k, s) =>
+      try kernelComputesTrue (← pictureListIsEmpty ``PILean.Picture.hidden fig k s trusted)
+      catch _ => pure false
   if ok then return none
   return some m!"the picture {fig} has a feature that can hide a mark or show a thing that no mark \
-    has: the kernel does not decide that {fig}.hidden = [] (`#eval {fig}.hidden` lists the places \
-    and the routes; docs/TRUST.md, \"What a picture can hide\")"
+    has: the kernel does not compute that ({fig}.hidden).isEmpty is true (`#eval {fig}.hidden` \
+    lists the places and the routes; docs/TRUST.md, \"What a picture can hide\")"
 
 /-- What prevents the theorem `thm` from being an unconditional equation of the figure `fig`, if
 anything. The modules `trusted` are those whose code the check trusts (`trustedModules`). The
@@ -1564,7 +1610,7 @@ def unconditionalProblem? (fig thm : Name) (trusted : Std.HashSet Name) :
     return some m!"the equation of {fig} in {thm} has a value {how}, so it holds whatever {fig} \
       is"
   if let some m ← pictureProblem? fig trusted then return some m
-  if let some m ← pictureHidingProblem? fig then return some m
+  if let some m ← pictureHidingProblem? fig trusted then return some m
   if let some m ← figurePinProblem? (!trusted.contains ·) fig thm then
     return some m!"the value of {fig} in {thm} is not written out down to the definitions of \
       trusted libraries: {m}"
@@ -2394,7 +2440,9 @@ def figureStandingDecls (r : FigureRecord) : MetaM (Standing × Array Name × Ar
       let names := ds.map theoremName
       let s : Standing ← match c with
         | .linked =>
-          if ← pictureFloating r.decl then pure (.linkedFloating names) else pure (.linked names)
+          let trusted ← trustedModules { named := roots fs } r.decl
+          if ← pictureFloating r.decl trusted then pure (.linkedFloating names)
+          else pure (.linked names)
         | .partialStatement => pure (.partialStatement names)
         | .conditional => pure (.conditional names)
       return (s, roots fs, ds)
