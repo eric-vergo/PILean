@@ -713,6 +713,38 @@ deferred. -/
 def explorerJsFile : JsFile :=
   { filename := "pilean-explorer.js", defer := true, contents := ⟨explorerJs⟩, sourceMap? := none }
 
+/-! The stylesheets are files of the site too, each a copy of a file of the folder `static`, so a
+page has no `style` element of the adapter in its head. -/
+
+open Verso.Genre.Manual in
+/-- The stylesheet of the figure blocks and the figures page (`figureCss`), `pilean-figure.css`. -/
+def figureCssFile : CssFile := { filename := "pilean-figure.css", contents := ⟨figureCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of a figure's page (`pageCss`), `pilean-page.css`. -/
+def pageCssFile : CssFile := { filename := "pilean-page.css", contents := ⟨pageCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of inline pictures (`inlineCss`), `pilean-inline.css`. -/
+def inlineCssFile : CssFile := { filename := "pilean-inline.css", contents := ⟨inlineCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of explorers (`explorerCss`), `pilean-explorer.css`. -/
+def explorerCssFile : CssFile := { filename := "pilean-explorer.css", contents := ⟨explorerCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of motions, `pilean-motion.css`: the file `static/pilean-motion.css`, which
+holds `motionCss` written out on one line (`motionCssFileAgrees`). -/
+def motionCssFile : CssFile :=
+  { filename := "pilean-motion.css", contents := ⟨include_str "../static/pilean-motion.css"⟩ }
+
+/-- Does `static/pilean-motion.css` hold `motionCss`, after its comments? The adapter's checks
+(`lake test`) require it. -/
+def motionCssFileAgrees : Bool :=
+  let text := motionCssFile.contents.css
+  let rules := (text.splitOn "*/").getLast?.getD ""
+  rules.trimAscii.toString == motionCss
+
 /-- The id a figure's elements are named after: its anchor's id, or one from its declaration and
 its place in the document. -/
 def figureDomId (p : Placed) (idAttr : Array (String × String)) : String :=

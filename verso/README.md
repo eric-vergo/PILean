@@ -156,20 +156,22 @@ A link is never put inside another.
   screens up to 560 px wide, when it has one): the titles of its elements show on hover, the
   elements that name a declaration link to it (see "Links to Lean"), and one picture serves both
   themes through a `style` element inside it. No script is needed for an inline picture.
-* Order of the stylesheets: Verso keeps the stylesheets of its extensions, the adapters' among
-  them, in a hash set, and writes them in the set's order, so the place of one of them among the
-  `<style>` elements of the head depends on its text and changes when its text does. Two builds
-  of the same sources write the same order (the example's check builds twice and compares the
-  bytes). A site's own rule that is
-  meant to override one of PILean's must therefore win by its selector's specificity, not by
-  coming later.
-* Content policy: the figures' stylesheets are `<style>` elements in the page's head (as Verso
-  writes the CSS of its extensions), and each inline picture has its own `style` element; a
-  policy must allow all of them, with `style-src 'unsafe-inline'` or the hash of each `<style>`
-  element of the page (the example's browser check serves the pages so). A `width :=` is a
-  `style` attribute (`style-src-attr`); Verso's own math markup has some too. A motion's grid of
-  stills needs none: its widths are classes defined by a `style` element beside it. Scripts come
-  from the site's files only.
+* The stylesheets are files of the site in Verso's data folder (`-verso-data/pilean-figure.css`,
+  `pilean-page.css`, `pilean-inline.css`, `pilean-explorer.css`, `pilean-motion.css`), each a
+  copy of a file of the folder `manual/static`, and the head of a page links them; it has no
+  `style` element of the adapter.
+* Order of the stylesheets: the adapter's sheets give the same result in any order. Where rules
+  of two sheets could set the same property of one element, the winner is more specific, or both
+  rules are in one sheet in the order that decides between them; the checks of `lake test`
+  require that no two sheets hold rules that only their order decides between. A site's own
+  rule that is meant to override one of PILean's must win by its selector's specificity, not by
+  coming later, since the place of PILean's sheets among a page's stylesheets is Verso's.
+* Content policy: the figures' stylesheets are files of the site (`style-src 'self'`), but each
+  inline picture has its own `style` element, and so does a motion's grid of stills (its widths
+  are classes that this element defines); a policy for pages with either must allow them, with
+  `style-src 'unsafe-inline'` or the hash of each `<style>` element of the page (the example's
+  browser check serves the pages so). A `width :=` is a `style` attribute (`style-src-attr`);
+  Verso's own math markup has some too. Scripts come from the site's files only.
 * An explorer: every frame is in the page. The site's script `pilean-explorer.js` (a file of the
   site, loaded deferred; no network, no `eval`, no `innerHTML`) shows one frame at a time with a
   slider for the parameter (named "Value of <axis> in Figure <n>", its value said by the slider
