@@ -298,6 +298,48 @@ check bash -c "! LAKE=/usr/bin/false '$gen' --figure-code required --output '$sc
   grep -q 'error: building the highlighted source failed' '$scratch/required.log'"
 rm -rf "$scratch/preview"
 
+# A successful command may still leave valid files for a different build. Keep the highlighted
+# files and change a declaration without changing its name, truncate another file and give a
+# third module the highlighted output of its neighbor. Use a copy to leave the build untouched.
+copy=$(mktemp -d "$scratch/source-copy.XXXXXXXX")
+mkdir -p "$copy/.lake/build"
+cp -R lean-toolchain lake-manifest.json PictureExample ExampleBlueprint "$copy/"
+cp -R .lake/build/highlighted "$copy/.lake/build/"
+sed -i.orig 's/x \* x \* x - 3 \* x/x * x * x - 4 * x/' "$copy/PictureExample/Figures.lean"
+: > "$copy/ExampleBlueprint/Blocks.lean"
+hl="$copy/.lake/build/highlighted/PictureExample"
+cp "$hl/Figures.json" "$hl/Diagrams.json"
+# Supply only these sources. A cached document block cannot stand in for a missing theorem.
+copied_source() (
+  local exe="$PWD/$gen"
+  cd "$copy"
+  unset LEAN_SRC_PATH LEAN_PATH
+  LAKE=/usr/bin/true "$exe" "$@"
+)
+# Require all three diagnostics in each mode, and a real preview with some confirmed code.
+source_omissions() {
+  local mode="$1" log="$copy/$1.log" level=warning
+  local pages="$copy/$mode/html-multi/Figures"
+  if [ "$mode" = required ]; then
+    level=error
+    if copied_source --figure-code "$mode" --output "$mode" >"$log" 2>&1; then return 1; fi
+    test ! -d "$pages" || return 1
+  else
+    copied_source --figure-code "$mode" --output "$mode" >"$log" 2>&1 || return 1
+    grep -q 'Shown by its signature' "$pages/Example.cubicPlot/index.html" || return 1
+    grep -q 'class="pilean-page-code"' "$pages/Example.cubicPlot/index.html" || return 1
+    grep -q 'Shown by its signature' "$pages/Example.blockYoung/index.html" || return 1
+  fi
+  for decl in Example.cubic Example.blockYoung_spec Example.divisorHasse; do
+    grep -qF "figures: $level: $decl: no matching source" "$log" || return 1
+  done
+}
+desc="a preview identifies omitted declarations and shows confirmed code"
+check source_omissions highlight
+desc="publication refuses changed, truncated and mismatched sources after a successful build"
+check source_omissions required
+rm -rf "$copy"
+
 # The theorems stated in the code blocks of a chapter: each page shows the theorem's own lines,
 # and the page check refuses a page whose code holds a fence, another command or another
 # declaration.
