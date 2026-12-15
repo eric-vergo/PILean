@@ -554,7 +554,8 @@ and the focused stage has a ring in `--pilean-focus`. Motion is off under the pa
 grid whose columns follow the stills' widths (`stillColumnCss`). The narrow rendition is shown
 on small screens (the plane figures' breakpoint, 560 pixels), the wide one elsewhere
 (`motionHiddenRendition`). No rule needs a script, and none depends on the Blueprint's own
-classes. -/
+classes. The rules for the stills' pictures name their stage or their list too, so that they win
+over the figures page's rules for pictures (`figureCss`) whatever the order of the two sheets. -/
 def motionCss : String :=
   ".pilean-motion{position:relative;width:100%;max-width:100%;min-width:0}\
   .pilean-motion-stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;\
@@ -567,7 +568,8 @@ def motionCss : String :=
   @media (max-width: 560px){.pilean-motion-has-narrow svg.pilean-motion-wide" ++
     motionHiddenRendition ++ "}\
   .pilean-motion-still{position:absolute;inset:0;opacity:0;pointer-events:none}\
-  .pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;height:100%}\
+  .pilean-motion-stage .pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;\
+    height:100%}\
   @media (hover: hover){\
     .pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}\
     .pilean-motion-stage:hover .pilean-motion-still{opacity:1}}\
@@ -578,8 +580,8 @@ def motionCss : String :=
     white-space:nowrap}\
   .pilean-motion-key{margin:0;min-width:0;max-width:100%;text-align:center}\
   .pilean-motion-key-pic{display:none}\
-  .pilean-motion-key-pic img{display:block;max-width:100%;height:auto;margin:0 auto;\
-    border-radius:4px}\
+  .pilean-motion-keys .pilean-motion-key-pic img{display:block;max-width:100%;height:auto;\
+    margin:0 auto;border-radius:4px}\
   .pilean-motion-key-caption{margin:0.2rem 0 0;font-size:0.85em;overflow-wrap:anywhere}\
   .pilean-motion-note{display:block;font-size:0.85em;color:var(--pilean-muted, inherit)}" ++
   stillColumnCss ++

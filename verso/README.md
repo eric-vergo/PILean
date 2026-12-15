@@ -160,13 +160,12 @@ A link is never put inside another.
   `pilean-page.css`, `pilean-inline.css`, `pilean-explorer.css`, `pilean-motion.css`), each a
   copy of a file of the folder `manual/static`, and the head of a page links them; it has no
   `style` element of the adapter.
-* Order of the stylesheets: Verso keeps the stylesheet files of its extensions, the adapters'
-  among them, in a hash set, and links them in the set's order, so the place of one of them among
-  the stylesheets of the head depends on its name and text and changes when they do. Two builds
-  of the same sources write the same order (the example's check builds twice and compares the
-  bytes). A site's own rule that is
-  meant to override one of PILean's must therefore win by its selector's specificity, not by
-  coming later.
+* Order of the stylesheets: the adapter's sheets give the same result in any order. Where rules
+  of two sheets could set the same property of one element, the winner is more specific, or both
+  rules are in one sheet in the order that decides between them; the checks of `lake test`
+  require that no two sheets hold rules that only their order decides between. A site's own
+  rule that is meant to override one of PILean's must win by its selector's specificity, not by
+  coming later, since the place of PILean's sheets among a page's stylesheets is Verso's.
 * Content policy: the figures' stylesheets are files of the site (`style-src 'self'`), but each
   inline picture has its own `style` element, and so does a motion's grid of stills (its widths
   are classes that this element defines); a policy for pages with either must allow them, with
