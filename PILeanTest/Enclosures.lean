@@ -101,7 +101,18 @@ of the asked radius. -/
 def refineChecks : Array (String × Bool) :=
   let stuck : Nat → RatBall := fun _ => ⟨1, 1⟩
   let shrinking : Nat → RatBall := fun w => ⟨1, 1 / 2 ^ w⟩
-  #[("refine: a ball that does not shrink is returned with false, and still holds its number",
+  let limit : Nat → RatBall := fun _ => ⟨1 / 3, 3 / 4096⟩
+  #[("precision: both supplied radii count, including after a record update",
+      let p : Enclosed := { re := stuck, im := shrinking }
+      let q : Enclosed := ⟨shrinking, stuck, fun _ => true⟩
+      !p.meetsPrecision 10 && !q.meetsPrecision 10 &&
+        ({ q with im := shrinking } : Enclosed).meetsPrecision 10 &&
+        !(⟨shrinking, fun _ => ⟨0, -1⟩, fun _ => true⟩ : Enclosed).meetsPrecision 10),
+    ("precision: the rounded radius can meet the bound even after refinement runs out",
+      let p := Enclosed.ofBalls limit limit
+      p.meetsPrecision 10 && (p.re 10).radius == 1 / 1024 &&
+        (p.re 10).contains (1 / 3 - 3 / 4096) && (p.im 10).contains (1 / 3 + 3 / 4096)),
+    ("refine: a ball that does not shrink is returned with false, and still holds its number",
       let (b, ok) := refine stuck 10
       !ok && b.contains 0 && b.contains 2),
     ("refine: a ball that shrinks meets the precision",
@@ -121,7 +132,16 @@ def meetingChecks : Array (String × Bool) :=
   -- the unit circles about 0 and 1 meet at (1/2, ±√3/2)
   let unitPair := circleCircle o (one, zero) one one
   let phi : QSqrt5 := QSqrt5.phi
-  #[("circles: centres 2⁻⁶⁰ apart, decided from balls that hold 0 at low precision",
+  #[("circles: translated and scaled crossings contain both rational points",
+      ([1, 1 / 3, 1000, 1 / 2 ^ 35] : List Rat).all fun d =>
+        let a : Rat × Rat := (1 / 3, 2 / 7)
+        let holds := fun (p : Enclosed) (y : Rat) =>
+          [0, 1, 8, 20, 40, 70].all fun k =>
+            (p.re k).contains (a.1 + 3 * d) && (p.im k).contains y && p.meetsPrecision k
+        match circleCircle a (a.1 + 6 * d, a.2) (5 * d) (5 * d) with
+        | .two p q => holds p (a.2 + 4 * d) && holds q (a.2 - 4 * d)
+        | _ => false),
+    ("circles: centres 2⁻⁶⁰ apart, decided from balls that hold 0 at low precision",
       match nearCentres with
       | .two p q =>
         -- the points are (√5 + 2⁻⁶¹, ±√(1 - 2⁻¹²²))

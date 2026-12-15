@@ -26,7 +26,8 @@ namespace PILean.Plot
 
 /-- `10 ^ k` for an integer `k`. -/
 def pow10 (k : Int) : Float :=
-  if k ≥ 0 then (10 : Float) ^ k.toNat.toFloat else 1 / (10 : Float) ^ (-k).toNat.toFloat
+  if k < -308 then (10 : Float) ^ Float.ofInt k
+  else if k ≥ 0 then (10 : Float) ^ k.toNat.toFloat else 1 / (10 : Float) ^ (-k).toNat.toFloat
 
 /-- `⌊x⌋` as an integer. It is 0 for a non-finite value, and magnitudes are clamped at 2⁶². -/
 def floorInt (x : Float) : Int :=

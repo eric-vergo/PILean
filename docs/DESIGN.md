@@ -624,11 +624,19 @@ outputs are written from that drawing.
 * **Scales.** Linear axes take 1-2-5 steps (`niceTicks`) with the target number of ticks scaled
   by the axis length, and minor ticks (five or four per step); logarithmic axes take decades,
   thinned when there are many, with 2–9 times each as minor ticks. A domain from data is widened
-  to whole ticks; a given domain (or the interval of function series alone) is kept. Tick labels
-  have one style per axis: plain numbers, or, when a tick needs a power of ten (10⁶ and above,
-  below 10⁻⁴), every tick as a multiple of the largest tick's power (`0.5×10¹⁰`, `10¹⁰`); a
-  logarithmic axis labels its decades as numbers between 10⁻³ and 10⁴ and otherwise every one as
-  `10ⁿ`, the exponents in superscript digits.
+  to whole ticks; a given domain (or the interval of function series alone) is kept. With fewer than two powers
+  of ten in a logarithmic domain, the steps apply to the values and the map stays logarithmic.
+  Near the resolution limit, the endpoints replace unrepresentable intermediate ticks.
+  The step sets the label precision. Close values can use full decimal labels above a million.
+  A scientific label includes its power. When horizontal labels overlap or vertical labels
+  exceed a quarter of the panel width, an axis with steps in data values can use differences
+  from its first tick.
+  Each such axis has a separate line below the plot with the axis name and signed offset.
+  This requires shorter labels and room for the offset. The differences use integer units of
+  the last decimal place to avoid rounding a small difference twice.
+  The frame uses the text engine's widths to reserve space at the ends and omit labels that
+  would overlap, while keeping the ticks and grid lines. The offsets belong to the drawing
+  shared by the image exporters and animation frames.
 * **Functions** are sampled for the picture (`sampleFunction`): 64 pieces halved while the
   midpoint is more than a quarter pixel off the chord or the piece is wider than 8 pixels, down to
   14 halvings, within 6000 evaluations; values far outside the visible range are clamped first,
@@ -706,7 +714,11 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   sign under a square root the same way, and answer what the balls do not decide with `none` or
   `Meeting.undecided` (tangency is decided only for data whose balls have radius 0, rationals and
   integers, where the deciding number is exactly 0). The square root is `√(max x 0)`, total.
-  Refinement says when it did not reach the radius asked (`refine`, `Enclosed.meetsPrecision`).
+  The flag from `refine` says whether the search reached its internal stopping threshold.
+  `Enclosed.meetsPrecision k` tests the actual radii after rounding, including when the search
+  exhausted its budget. It does not certify containment. Construct a point as
+  `{ re := f, im := g : Enclosed }` and call `p.meetsPrecision k`. Omit a named
+  `meetsPrecision := ...` argument. A third positional argument remains an advisory hint.
   A radius is taken as given, not through its square: a radius not decided to be positive is
   `Meeting.degenerate` (and `diskIncidence?` is `none`), so `-r` is never read as `r`; reading
   it as `|r|` was the alternative rejected, since a negative radius is a mistake in the data, not
