@@ -14,10 +14,11 @@ picture in the light and the dark theme at `Visibility.scale` pixels to a point,
 that draws anything it renders the same page without that mark. A pixel changes when it differs by
 at least `Visibility.minLuma` of luma (the luma `(299 r + 587 g + 114 b) / 1000` of the 8-bit
 values of the colors, as the contrast of the rules of `PILean.Picture.Hiding` reads them). The mark
-is seen when at least `Visibility.minPixels` pixels change, and at least `Visibility.minShare` of
-the pixels that the mark changes when it is drawn alone on the page. Otherwise the mark is named.
-The share is what tells a mark under another from a mark beside it: a mark covered by another
-changes only the smoothed pixels at the edges that the two share.
+is seen when at least `Visibility.minPixels` pixels change, and at least `Visibility.minArea`
+pixels or a `Visibility.minShare`th of the pixels that the mark changes when it is drawn alone on
+the page. Otherwise the mark is named. The share is what tells a mark under another from a small
+mark: a mark that another covers changes only the smoothed pixels at the edges that the two share.
+The area keeps a large mark that other marks cover in part, but not wholly, seen.
 
 This is compiled code, not a proof: the result is that of PILean's renderer at that resolution.
 The trust package refuses the standings `linked` and `linked-floating` to a picture with such a
@@ -25,22 +26,23 @@ mark (`PILean.Trust.standingRenderProblems` in the build, and the audit again wi
 renderer).
 
 **Leaving one mark out.** The plain form renders the whole page twice for each mark. A mark's
-pixels can change only inside the box of its own ink (an opacity of a group composes the marks
-inside it, and a clip only removes ink), so the check renders only that box, with a margin of
-`Visibility.margin` pixels, and only the marks whose ink can reach it
+pixels can change only inside a box that holds its ink (`Impl.markBox`; an opacity of a group
+composes the marks inside it, and a clip only removes ink), so the check renders only that box,
+with a margin of `Visibility.margin` pixels, and only the marks whose ink can reach it
 (`Drawing.visibilityProblems`). A test compares the two forms on PILean's sample pictures
-(`Drawing.leaveOneOut`).
+(`Drawing.leaveOneOut`): every mark has the same verdict, and the numbers of pixels agree but for
+the rounding of the renderer where the smaller image cuts lines (`Drawing.formsAgree`).
 
 A mark that draws nothing (a node without text and without an outline, a point) is not checked:
 it has no ink to hide. A mark whose ink lies wholly outside the page is not seen. A mark is seen
-when a part of it is; a node's fill, outline and text are one mark, so a text that its own node's
-fill hides is left to the rules (route `under`).
+when a large enough part of it is; a node's fill, outline and text are one mark, so a text that its
+own node's fill hides is left to the rules (route `under`).
 
 ## Main definitions
 
 * `Visibility.scale`, `Visibility.minLuma`, `Visibility.minPixels`, `Visibility.minShare`,
-  `Visibility.margin`.
-* `Drawing.visibilityProblems`, `Drawing.leaveOneOut`, `Picture.visibility`.
+  `Visibility.minArea`, `Visibility.margin`.
+* `Drawing.visibilityProblems`, `Drawing.leaveOneOut`, `Drawing.formsAgree`, `Picture.visibility`.
 -/
 
 namespace PILean.Picture
@@ -61,8 +63,12 @@ def minLuma : Float := 12
 def minPixels : Nat := 4
 
 /-- The least share of the pixels that a mark changes alone on the page that must change when it
-is left out of the drawing, in quarters: a quarter. -/
+is left out of the drawing, unless `minArea` pixels change: a quarter (`1 / minShare`). -/
 def minShare : Nat := 4
+
+/-- The number of changed pixels by which a mark is seen whatever share of its own pixels they are:
+two square points at `scale`. -/
+def minArea : Nat := 32
 
 /-- The pixels around the box of a mark's ink that the check renders too (the edges that
 smoothing draws). -/
@@ -171,14 +177,26 @@ def visibilityCounts (d : Drawing) (bg : Rgba) (s : Nat := scale) :
   return out
 
 /-- True if a mark that changes `left` pixels when it is left out, and `alone` pixels drawn alone,
-is seen: at least `minPixels`, and at least a `minShare`th of `alone`. -/
-def seen (left alone : Nat) : Bool := left ≥ minPixels && left * minShare ≥ alone
+is seen: at least `minPixels`, and at least `minArea` or a `minShare`th of `alone`. -/
+def seen (left alone : Nat) : Bool :=
+  left ≥ minPixels && (left ≥ minArea || left * minShare ≥ alone)
 
 /-- The marks of the drawing `d` that are not seen on the page of the color `bg`
 (`visibilityCounts`, `seen`), each with its id and the two numbers of pixels. -/
 def visibilityProblems (d : Drawing) (bg : Rgba) : List (String × Nat × Nat) :=
   (d.visibilityCounts bg).toList.filterMap fun (id, n?) => n?.bind fun (n, a) =>
     if seen n a then none else some (id, n, a)
+
+/-- True if the numbers `a` of one mark in the box and `b` on the whole page agree: the same
+verdict (`seen`), and each number within 2 pixels and a two hundredth of the larger. Rendering a
+smaller image moves the points where the renderer cuts the lines at its edges, and with them the
+smoothed pixels of a line by a little. -/
+def formsAgree (a b : Option (Nat × Nat)) : Bool :=
+  let near := fun (x y : Nat) => max x y - min x y ≤ 2 + max x y / 200
+  match a, b with
+  | some (n, m), some (n', m') => seen n m == seen n' m' && near n n' && near m m'
+  | none, none => true
+  | _, _ => false
 
 /-- The numbers of `visibilityCounts` drawn on the whole page for each mark: the plain form, for the
 test that compares the two. -/
@@ -208,7 +226,7 @@ def visibility (pic : Picture K) : List String :=
     else (d.visibilityProblems th.page).map fun (id, n, a) =>
       s!"{id}: the mark is not seen in the {name} theme: without it, {n} pixels change by \
         {Visibility.minLuma.toUInt64} of luma at {Visibility.scale} pixels to a point, of the \
-        {a} that it changes alone; it needs {Visibility.minPixels} and a share of \
-        1/{Visibility.minShare}"
+        {a} that it changes alone; it needs {Visibility.minPixels}, and {Visibility.minArea} or \
+        a share of 1/{Visibility.minShare}"
 
 end PILean.Picture

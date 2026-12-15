@@ -16,9 +16,10 @@ import PILeanTest.PictureKernel
   `Picture.visibility` names a mark of each. A picture of segments, a dot and a text names none,
   nor do segments that a glyph covers in part, nor a segment drawn twice (seen as one).
 * **The two forms.** For each sample picture of PILean (`PictureRender.samples`,
-  `PictureRender.extras`), in both themes, the number of pixels that change without each mark is
-  the same when the check renders only the box of the mark's ink (`Drawing.visibilityCounts`) as
-  when it renders the whole page twice (`Drawing.leaveOneOut`).
+  `PictureRender.extras`), in both themes, each mark has the same verdict when the check renders
+  only the box of the mark's ink (`Drawing.visibilityCounts`) as when it renders the whole page
+  (`Drawing.leaveOneOut`), and the numbers of pixels agree but for rounding
+  (`Drawing.formsAgree`); `pilean-test --visibility-forms` runs these alone.
 * **The samples.** Which sample pictures have a mark that is not seen (`gallery`); `costReport`
   prints the time of the check for each, the chain of 449 elements among them
   (`pilean-test --visibility-cost`).
@@ -100,30 +101,50 @@ def checks : Array (String × Bool) :=
     (s!"visibility: {n}: a mark is named", !p.visibility.isEmpty)).toArray ++
   (partly.map fun (n, p) =>
     (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
-  #[("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty)]
+  #[("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty),
+    ("visibility: a mark is seen by 4 pixels that are a quarter of its own, or by 32 pixels; not \
+        by fewer, nor by 3",
+      Drawing.seen 5 20 && Drawing.seen 40 1000 && !Drawing.seen 20 1000 &&
+        !Drawing.seen 3 3),
+    ("visibility: the two forms agree when the counts differ by rounding and the verdicts match",
+      Drawing.formsAgree (some (1000, 1000)) (some (1004, 1006)) &&
+        Drawing.formsAgree (some (3, 3)) (some (2, 2)) && Drawing.formsAgree none none),
+    ("visibility: the two forms differ when a verdict differs, a count differs by more than \
+        rounding, or one form draws the mark and the other does not",
+      !Drawing.formsAgree (some (3, 4)) (some (4, 4)) &&
+        !Drawing.formsAgree (some (40, 40)) (some (40, 200)) &&
+        !Drawing.formsAgree (some (1000, 1000)) (some (1100, 1100)) &&
+        !Drawing.formsAgree none (some (0, 0)))]
 
 /-- The checks of the two forms of leaving a mark out, on the sample pictures, in both themes, at
-`scale` pixels to a point. -/
-def formChecks (scale : Nat := Visibility.scale) : Array (String × Bool) :=
-  (samples.toArray.flatMap fun (n, p) =>
-    #[("light", Theme.light), ("dark", Theme.dark)].map fun (tn, th) =>
+`scale` pixels to a point: one task for each picture and theme, which `ioChecks` waits for. -/
+def formChecks (scale : Nat := Visibility.scale) : Array (Task (String × Bool)) :=
+  samples.toArray.flatMap fun (n, p) =>
+    #[("light", Theme.light), ("dark", Theme.dark)].map fun (tn, th) => Task.spawn fun _ =>
       let d := p.drawing { theme := th }
-      (s!"visibility: {n} ({tn}): the box of each mark gives the counts of the whole page",
-        d.visibilityCounts th.page scale == d.leaveOneOut th.page scale))
+      let boxes := d.visibilityCounts th.page scale
+      let whole := d.leaveOneOut th.page scale
+      let differ := (boxes.zip whole).filter (fun ((i, a), (j, b)) =>
+        i != j || !Drawing.formsAgree a b) |>.map fun ((id, a), (_, b)) =>
+          s!"{id}: {a} in the box, {b} on the whole page"
+      (s!"visibility: {n} ({tn}): the box of each mark gives the verdicts and the counts of the \
+          whole page" ++ (if differ.isEmpty then "" else s!"; not so for {differ.toList.take 4}"),
+        boxes.size == whole.size && differ.isEmpty)
 
-/-- The checks that take a time: the two forms on the samples. -/
-def ioChecks : IO (Array (String × Bool)) := do
-  return formChecks
+/-- The checks that take a time: the two forms on the samples, each picture and theme in a task of
+its own. -/
+def ioChecks : IO (Array (String × Bool)) :=
+  return formChecks.map Task.get
 
 /-- Prints, for each picture of the gallery, its number of marks, the time of the check in both
-themes, and the marks that it names. -/
+themes, and the marks that it names, one to a line. -/
 def costReport : IO Unit := do
   for (n, p) in gallery do
     let marks := (p.drawing).markInk.size
     let t0 ← IO.monoMsNow
     let problems ← IO.lazyPure fun _ => p.visibility
-    let count := problems.length
     let t1 ← IO.monoMsNow
-    IO.println s!"{n}: {marks} marks, {t1 - t0} ms, {count} not seen {problems.take 3}"
+    IO.println s!"{n}: {marks} marks, {t1 - t0} ms, {problems.length} not seen"
+    for m in problems do IO.println s!"  {m}"
 
 end PILeanTest.VisibilityChecks

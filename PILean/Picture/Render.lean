@@ -121,8 +121,9 @@ structure Drawing where
   the label's distance and the size of its text, or outside the view. They do not stop the
   drawing; a build refuses a figure of a trusted standing with one. -/
   inkProblems : List String := []
-  /-- Each mark in the order of the picture: its id, whether it draws anything, and the box of its
-  ink on the page (in points, `y` up), `none` when a part of its ink has no box. -/
+  /-- Each mark in the order of the picture: its id, whether it draws anything, and a box on the
+  page (in points, `y` up) that holds its ink (`Impl.markBox`), `none` when a part of its ink has
+  no box. -/
   markInk : Array (String × Bool × Option Box) := #[]
   /-- The shape of the drawing with only the marks whose places in the order of the picture
   `keep` selects, on the same page, at the same unit and in the same canvas as `shape`
@@ -764,6 +765,36 @@ partial def Impl.shapeBox : Shape → Option Box
     | b, _ => b
   | .tagged _ c => shapeBox c
 
+/-- A box that holds all the ink of a shape of the page, for the render check
+(`PILean.Picture.visibility`): the boxes of its outlines made larger by the farthest that a line
+can reach from its outline, inside the clips of its groups. That is half the width times the miter
+limit for a mitered line, and else times 3/2, which holds a square cap at a slanted end. The image
+renderer joins the pieces of a flattened curve, so a mitered line reaches that far also at a cusp
+of a curve, where `shapeBox`, which follows the curve's own tangents, adds nothing. -/
+partial def Impl.markBox : Shape → Option Box
+  | .path p _ line _ _ =>
+    p.bounds.map fun b =>
+      let h := match line with
+        | some l => l.width / 2 * (if l.join == "miter" then max (l.miterLimit.getD 4) 1.5 else 1.5)
+        | none => 0
+      ⟨b.x0 - h, b.y0 - h, b.x1 + h, b.y1 + h⟩
+  | .text .. => none
+  | .group children t _ clip _ =>
+    let inner := children.foldl (fun acc c =>
+      match acc, markBox c with
+      | some a, some b => some (a.union b)
+      | a, none => a
+      | none, b => b) none
+    let moved := inner.bind fun b =>
+      Box.ofPoints #[t.apply ⟨b.x0, b.y0⟩, t.apply ⟨b.x1, b.y0⟩, t.apply ⟨b.x1, b.y1⟩,
+        t.apply ⟨b.x0, b.y1⟩]
+    match moved, clip.bind fun c => (c.transform t).bounds with
+    | some b, some c =>
+      let r : Box := ⟨max b.x0 c.x0, max b.y0 c.y0, min b.x1 c.x1, min b.y1 c.y1⟩
+      if r.x1 ≥ r.x0 && r.y1 ≥ r.y0 then some r else none
+    | b, _ => b
+  | .tagged _ c => markBox c
+
 /-- A tree of the shapes of marks in their groups. -/
 inductive Impl.GroupTree where
   /-- The shapes of one mark. -/
@@ -863,7 +894,7 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
     (ts.map (GroupTree.shapes pass.geo placed.groups)).flatMap (·.1)
   let marks := (placed.marks.zip (List.range placed.marks.length)).toArray.map fun (mark, i) =>
     let out := pass.out[i]?.getD #[]
-    let boxes := out.map shapeBox
+    let boxes := out.map markBox
     (mark.id, !out.isEmpty, if boxes.any Option.isNone then none
       else boxes.foldl (fun acc b => match acc, b with
         | some a, some c => some (a.union c)

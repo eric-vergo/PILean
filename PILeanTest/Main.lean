@@ -162,6 +162,11 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--visibility-cost"] => VisibilityChecks.costReport; return 0
+  | ["--visibility-forms"] =>
+    let r ← VisibilityChecks.ioChecks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--trust-checks"] =>
     let r := HidingChecks.checks ++ PictureTrust.checks ++ PictureTrust.wordChecks ++
       (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++

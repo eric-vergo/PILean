@@ -1311,22 +1311,27 @@ another, a mark too small or outside the page. So a picture of the standing `lin
 * For each mark that draws anything, the same page is drawn without that mark. A pixel changes when
   it differs by at least 12 of luma (`(299 r + 587 g + 114 b) / 1000` of the 8-bit values,
   `Visibility.minLuma`, below the 16 that route `pageInk` asks of a fill). The mark is seen when at
-  least 4 pixels change (`Visibility.minPixels`), and at least a quarter of the pixels that it
-  changes when it is drawn alone on the page (`Visibility.minShare`): a mark that another covers
-  changes only the smoothed pixels at the edges that the two share. Otherwise the build refuses the
-  figure, with a sentence that names the mark and the theme (`Output.unseen`,
-  `standingRenderProblems`), and writes no file.
-* A mark changes pixels only inside the box of its own ink, so the check draws that box with a
-  margin of 2 pixels, and only the marks whose ink can reach it. A test compares this with drawing
-  the whole page twice for each mark, on PILean's sample pictures, in both themes
-  (`PILeanTest.VisibilityChecks`): the counts are the same.
+  least 4 pixels change (`Visibility.minPixels`), and at least 32 pixels, two square points
+  (`Visibility.minArea`), or a quarter of the pixels that it changes when it is drawn alone on the
+  page (`Visibility.minShare`): a mark that another covers changes only the smoothed pixels at the
+  edges that the two share, and a large mark that others cover in part stays seen by its area.
+  Otherwise the build refuses the figure, with a sentence that names the mark and the theme
+  (`Output.unseen`, `standingRenderProblems`), and writes no file.
+* A mark changes pixels only inside a box that holds its ink (its outlines, made larger by half the
+  width of its line times the miter limit, or times 3/2 for a line that is not mitered:
+  `Impl.markBox`), so the check draws that box with a margin of 2 pixels, and only the marks whose
+  ink can reach it. A test compares this with drawing the whole page for each mark, on PILean's
+  sample pictures, in both themes (`PILeanTest.VisibilityChecks`): every mark has the same verdict,
+  and the numbers of pixels agree within 2 pixels and a two hundredth (the renderer cuts lines at
+  the edges of the smaller image, which moves their smoothed pixels by a little;
+  `Drawing.formsAgree`).
 * A mark that draws nothing (a node without text and without an outline, a point) is not checked.
   A mark drawn twice in one place is seen as one: the smoothing at the edges of the two layers
   differs, so neither copy is named.
-* A mark is seen when a part of it is: a mark that another covers only in part is not named (route
-  `covers` judges what is drawn over it). A node's fill, outline and text are one mark, so the
-  check does not see a text that its own node's fill hides (route `under` judges it); a label is a
-  mark of its own.
+* A mark is seen when a large enough part of it is (above): a mark that another covers only in part
+  is not named (route `covers` judges what is drawn over it). A node's fill, outline and text are
+  one mark, so the check does not see a text that its own node's fill hides (route `under` judges
+  it); a label is a mark of its own.
 * The audit repeats the check with its own renderer: it evaluates the picture's value by the
   compiled code of its definitions, which the check of the code ties to the values that the kernel
   checked, and draws it (`pictureUnseen`); a mark that is not seen is a line `not established`. It
