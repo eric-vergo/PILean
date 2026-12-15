@@ -9,8 +9,9 @@ outline, what is exact and what is floating point, and the open choices.
 
 1. **Pure Lean, `Init`, `Std` and LeAnTeX only.** The drawing library (`import PILean`) imports
    `Init`, `Std` and LeAnTeX (pure Lean, `Init` and `Std` only, at a fixed revision); the module
-   of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`, imports `Lean` and
-   is imported only by code that uses them. No FFI, no Mathlib. Text in images goes through an
+   of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`, imports `Lean`, as
+   do the modules of the checks that it imports and the audit's modules, and is imported only by
+   code that uses them. No FFI, no Mathlib. Text in images goes through an
    interface (`TextEngine`): LeAnTeX sets every text by default, and a built-in lettering is
    selectable ("Text in images").
 2. **Values first.** An image, a figure, a drawing or a graph is a Lean value; output is a

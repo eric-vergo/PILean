@@ -475,11 +475,12 @@ never one of the routes that end in `Unchecked`.
 
 ## The attribute `figure` and `figures%`
 
-`PILean/Trust/Attr.lean` is the only part of PILean that imports `Lean`; the library proper does
-not. `@[figure]` on a definition whose type has a `ToOutputs` instance records the figure in an
-environment extension, which is exported with the module. It is an error for a private
-declaration, for a `noncomputable` one (no code draws its picture), and for a type without such an
-instance.
+`PILean/Trust/Attr.lean`, the modules of the checks that it imports (`PILean/Trust/Opacity.lean`,
+`PILean/Trust/Decode.lean`) and the audit's modules are the parts of PILean that import `Lean`; the
+library proper does not. `@[figure]` on a definition whose type has a `ToOutputs` instance records
+the figure in an environment extension, which is exported with the module. It is an error for a
+private declaration, for a `noncomputable` one (no code draws its picture), and for a type without
+such an instance.
 
 It is an error too when the picture would not be drawn from the value that the kernel checked
 (`figureCodeProblem?`). The check walks the declaration and every constant of the figure's own Lake
@@ -487,7 +488,16 @@ package that its value uses, directly or through other values. It refuses a cons
 unsafe, a `partial def`, opaque, or has `@[implemented_by]` or `@[extern]`. The code that runs for
 such a constant is not the value that theorems about the figure describe. A link walks further: it
 walks every constant outside the trusted libraries ("The trust boundary" below). `figures%` checks
-the figure again and fails on such a figure. The attribute records:
+the figure again and fails on such a figure.
+
+The check of the code reads declarations; it cannot see the compiled code itself, which a module
+stores in its `.olean` file apart from the declarations. A command of the module can replace it
+(`Lean.IR.declMapExt`), so that the code that runs for a figure gives another picture than the value
+that the kernel checked. So for a picture (`PILean.Picture`) of the standing `linked` or
+`linked-floating`, `figures%` and `site_figures%` also rebuild the picture from the kernel's term of
+its value (`PILean.Trust.Decode`, as the audit does) and run its compiled code, and fail when the
+two pictures differ (`compiledPictureProblem?`). The build then draws by compiled code that gives
+the picture that the audit draws. The attribute records:
 
 * the module, the declaration's name, and the file (the module's name with `/` for `.` and
   `.lean`: `PILeanTest/Examples.lean`; never an absolute path);
@@ -652,10 +662,11 @@ the build:" in front of it (`claimLead`), and every checked text ends with these
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
 theorem and its proof. For a picture, the audit also decides again with the kernel its floating
-parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
-4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
-the build checks where the ink of each text lands. The audit does not check this page or the
-statement that this page shows.
+parts and the features of PILean's list that can hide a mark. It rebuilds the picture from the
+kernel's term of its value and draws it with its own renderer at 4 pixels to a point, to check that
+each mark changes enough pixels to count as seen (a mark that others cover in part counts as seen);
+that check is compiled code, not a proof. Only the build checks where the ink of each text lands.
+The audit does not check this page or the statement that this page shows.
 
 A label is established only by `pilean-audit` that a third party runs from a PILean and a Lean that
 they got themselves ("Establish a label yourself" and "The audit" below).
@@ -1086,15 +1097,16 @@ figure as an equation, figure = value. The value is not built from the figure, d
 other definitions. T also states the value of each definition that the value uses, directly or not,
 except the definitions of trusted libraries. The trusted libraries are Lean's own libraries,
 PILean's libraries and LeAnTeX at revision R, which sets the text. Definitions that Lean makes from
-a declaration need no statement. The build
-claims that PILean's renderer drew the picture from that value. PILean did not check the rest of T.
-The build that made this file claims this label. Someone who controls that build can make a false
-label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. For a picture, the audit also decides again with the kernel its floating
-parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
-4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
-the build checks where the ink of each text lands. The audit does not check this page or the
-statement that this page shows.
+a declaration need no statement. The build claims that PILean's renderer drew the picture from that
+value. PILean did not check the rest of T. The build that made this file claims this label. Someone
+who controls that build can make a false label. To establish it, get PILean yourself and run its
+audit on this project. The audit checks the theorem and its proof. For a picture, the audit also
+decides again with the kernel its floating parts and the features of PILean's list that can hide a
+mark. It rebuilds the picture from the kernel's term of its value and draws it with its own renderer
+at 4 pixels to a point, to check that each mark changes enough pixels to count as seen (a mark that
+others cover in part counts as seen); that check is compiled code, not a proof. Only the build
+checks where the ink of each text lands. The audit does not check this page or the statement that
+this page shows.
 
 When a link of the figure names trusted libraries, the page says instead:
 
@@ -1104,15 +1116,17 @@ figure as an equation, figure = value. The value is not built from the figure, d
 other definitions. T also states the value of each definition that the value uses, directly or not,
 except the definitions of trusted libraries. The trusted libraries are Lean's own libraries,
 PILean's libraries and LeAnTeX at revision R, which sets the text, and the libraries that the author
-chose to trust. Definitions that Lean makes from a declaration need no statement. The build claims that PILean's renderer or a library that the
-author chose to trust drew the picture from that value. PILean did not check the rest of T.
-The build that made this file claims this label. Someone who controls that build can make a false
-label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. For a picture, the audit also decides again with the kernel its floating
-parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
-4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
-the build checks where the ink of each text lands. The audit does not check this page or the
-statement that this page shows.
+chose to trust. Definitions that Lean makes from a declaration need no statement. The build claims
+that PILean's renderer or a library that the author chose to trust drew the picture from that value.
+PILean did not check the rest of T. The build that made this file claims this label. Someone who
+controls that build can make a false label. To establish it, get PILean yourself and run its audit
+on this project. The audit checks the theorem and its proof. For a picture, the audit also decides
+again with the kernel its floating parts and the features of PILean's list that can hide a mark. It
+rebuilds the picture from the kernel's term of its value and draws it with its own renderer at 4
+pixels to a point, to check that each mark changes enough pixels to count as seen (a mark that
+others cover in part counts as seen); that check is compiled code, not a proof. Only the build
+checks where the ink of each text lands. The audit does not check this page or the statement that
+this page shows.
 
 The definitions that Lean makes from a declaration are matchers, projections, constructor indices
 and the other constructions of an inductive type. The declaration fixes them, and PILean finds each
@@ -1128,9 +1142,13 @@ joined by “and”, “or”, and by “there is” and “for all” over type
 front of equations and relations, and of “or” between them. PILean did not check what T states about
 the figure. The statement can be trivially true. The build that made this file claims this label.
 Someone who controls that build can make a false label. To establish it, get PILean yourself and run
-its audit on this project. The audit checks the theorem and its proof. For a picture, it also checks
-the features of PILean's list and, by rendering, that every mark is seen; it does not check the
-picture or this page.
+its audit on this project. The audit checks the theorem and its proof. For a picture, the audit also
+decides again with the kernel its floating parts and the features of PILean's list that can hide a
+mark. It rebuilds the picture from the kernel's term of its value and draws it with its own renderer
+at 4 pixels to a point, to check that each mark changes enough pixels to count as seen (a mark that
+others cover in part counts as seen); that check is compiled code, not a proof. Only the build
+checks where the ink of each text lands. The audit does not check this page or the statement that
+this page shows.
 
 A conditional figure's page says of each of its theorems T:
 
@@ -1141,11 +1159,12 @@ hypothesis. A form that PILean does not read can be free of hypotheses, but PILe
 label. The hypotheses can be false, or the type can be empty, and then T says nothing about the
 figure. The build that made this file claims this label. Someone who controls that build can make a
 false label. To establish it, get PILean yourself and run its audit on this project. The audit
-checks the theorem and its proof. For a picture, the audit also decides again with the kernel its floating
-parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
-4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
-the build checks where the ink of each text lands. The audit does not check this page or the
-statement that this page shows.
+checks the theorem and its proof. For a picture, the audit also decides again with the kernel its
+floating parts and the features of PILean's list that can hide a mark. It rebuilds the picture from
+the kernel's term of its value and draws it with its own renderer at 4 pixels to a point, to check
+that each mark changes enough pixels to count as seen (a mark that others cover in part counts as
+seen); that check is compiled code, not a proof. Only the build checks where the ink of each text
+lands. The audit does not check this page or the statement that this page shows.
 
 Each page ends its standing with the section "Establish a label yourself", which says:
 
@@ -1155,11 +1174,12 @@ Each page ends its standing with the section "Establish a label yourself", which
    Keep the project outside Documents, Desktop, Downloads and your other private folders: the audit
    refuses to read them. Move or clone the project to another folder.
 3. Run pilean-audit from your PILean on the project's .olean folders. It runs none of the project's
-   code. Start the program that you built directly, from a clean shell, not through Lake, elan or a
-   script or command of the project. Such a wrapper can load code into the audit before it starts,
-   for example with the variable DYLD_INSERT_LIBRARIES, and the audit cannot prevent that. Read its
-   output with line wrapping off, for example in a file through less -S, or with a script that reads
-   it line by line. A wrapped line can look like two lines.
+   code: it draws a picture rebuilt from the kernel's term of its value, not by the project's
+   compiled code. Start the program that you built directly, from a clean shell, not through Lake,
+   elan or a script or command of the project. Such a wrapper can load code into the audit before it
+   starts, for example with the variable DYLD_INSERT_LIBRARIES, and the audit cannot prevent that.
+   Read its output with line wrapping off, for example in a file through less -S, or with a script
+   that reads it line by line. A wrapped line can look like two lines.
 4. The audit reads the .olean files in a second process. On macOS, the system sandbox prevents that
    process from writing files, connecting to a network and starting processes. On other systems the
    audit runs only with --unconfined, without this protection. A crafted .olean file can still take
@@ -1180,10 +1200,12 @@ Each page ends its standing with the section "Establish a label yourself", which
    that the value is not built from the figure, and that the statement has the form that its label
    needs. The kernel does not check these rules.
 8. For a picture, the audit also decides again with the kernel its floating parts and the features
-   of PILean's list that can hide a mark, and draws it with its own renderer at 4 pixels to a point
-   to check that every mark is seen; that check is compiled code, not a proof. Only the build checks
-   where the ink of each text lands. The audit does not check this page or the statement that this
-   page shows. Compare the statement that the audit prints with this page.
+   of PILean's list that can hide a mark. It rebuilds the picture from the kernel's term of its
+   value and draws it with its own renderer at 4 pixels to a point, to check that each mark changes
+   enough pixels to count as seen (a mark that others cover in part counts as seen); that check is
+   compiled code, not a proof. Only the build checks where the ink of each text lands. The audit
+   does not check this page or the statement that this page shows. Compare the statement that the
+   audit prints with this page.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
 data and, where written, its color roles, texts and title; none says how text is rendered, which
@@ -1332,13 +1354,22 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   is not named (route `covers` judges what is drawn over it). A node's fill, outline and text are
   one mark, so the check does not see a text that its own node's fill hides (route `under` judges
   it); a label is a mark of its own.
-* The audit repeats the check with its own renderer: it evaluates the picture's value by the
-  compiled code of its definitions, which the check of the code ties to the values that the kernel
-  checked, and draws it (`pictureUnseen`); a mark that is not seen is a line `not established`. It
-  runs that code in its confined process, and only for a figure that it classifies as `linked` or
-  `linked-floating`, whose code the check of the code accepted. That code comes from the project's
-  `.olean` files, so a crafted `.olean` file can make this check draw another picture, as it can
-  take control of that process (above).
+* The audit repeats the check with its own renderer, for a figure that it classifies as `linked` or
+  `linked-floating` (`pictureUnseen`). It runs none of the project's code: the kernel reduces the
+  figure's value (`Lean.Kernel.whnf`), one constructor at a time, and PILean's decoder builds the
+  picture from the constructors of PILean's types of pictures and of Lean's types of data, with
+  their literals (`PILean.Trust.Decode.rebuild`). Any other constant at the head of a term, a term
+  that the kernel does not reduce to a constructor, and a value that needs more than four million
+  reductions (`Decode.maxSteps`) make the line `not established: … the audit could not rebuild the
+  picture from the kernel's term of its value`; the audit's time bound (`--wall`) ends a reduction
+  that takes too long, and the run then establishes nothing. The audit draws pictures over `Rat`
+  and over `ℚ(√d)` with PILean's instances; a picture over another field (`Float`) cannot have one
+  of these standings: the build refuses it (below) and the audit does not establish it. A mark
+  that is not seen is a line `not established`.
+* The build draws by the figure's compiled code, after it checked that this code gives the picture
+  that the kernel's term gives (`compiledPictureProblem?`, "The `@[figure]` attribute"), so the
+  build and the audit draw the same picture. `pilean-test --visibility-cost` prints the time of
+  rebuilding the gallery's pictures from the kernel's terms.
 
 This check is compiled code, not a proof: it is what PILean's renderer draws at that resolution. It
 applies to pictures (`PILean.Picture`); the other kinds of figure state their items in their own
@@ -1349,6 +1380,21 @@ What stays open: a location left to the renderer is not judged by `covers` (a fi
 after a mark with such a location is refused); with a view, such a location is refused by `view`; a
 label's place on its element is a convention of drawing; the glyphs of the text engine are judged
 only by where their ink lands (above).
+
+Known limits of the render check, which a review found with pictures that the rules accept and the
+check counts as seen:
+
+* **Partial cover.** A mark that other marks cover but for a part of 32 pixels, or of a quarter of
+  its own pixels, is seen: a line 2 points wide over all but the last 0.05 units of a line 1 point
+  wide leaves that line seen. The check asks that each mark be seen, not that it be seen whole.
+* **An exact cover of the same shape.** A mark under a mark of the same path and width in another
+  color is seen by the smoothed pixels at the edges, where the two colors mix.
+* **Tiny marks.** A mark of a few pixels is seen as what it draws: a segment a quarter of a point
+  long, or a row of dots along a line, is ink on the page, and the check does not ask whether it
+  reads as a segment.
+* **Other kinds of figure.** The routes and the render check judge pictures (`PILean.Picture`). A
+  figure of another kind (`Plane.Figure`, `Diagram`, `Plot.Figure`, …) states its items in its own
+  statements, and neither judges what its drawing hides.
 
 ### A page of a release that ran the audit
 
@@ -1363,10 +1409,12 @@ files of this build, and the audit gave this label; Lean's kernel checked the th
 again. This holds only if every compiled file that the audit read is as Lean writes it: the build
 runs the author's code, which can write a malformed compiled file that takes control of the audit
 and makes it print a false label. For a picture, the audit also decides again with the kernel its
-floating parts and the features of PILean's list that can hide a mark, and draws it with its own
-renderer at 4 pixels to a point to check that every mark is seen; that check is compiled code, not a
-proof. Only the build checks where the ink of each text lands. The audit does not check this page or
-the statement that this page shows. To establish the label independently, run your own audit.
+floating parts and the features of PILean's list that can hide a mark. It rebuilds the picture from
+the kernel's term of its value and draws it with its own renderer at 4 pixels to a point, to check
+that each mark changes enough pixels to count as seen (a mark that others cover in part counts as
+seen); that check is compiled code, not a proof. Only the build checks where the ink of each text
+lands. The audit does not check this page or the statement that this page shows. To establish the
+label independently, run your own audit.
 
 PILean's adapters write `claimLead`; a release that ran the audit puts these words in its place
 (`pilean-info --standing-words` gives them as `auditedLead` and `audited`).
@@ -1407,18 +1455,18 @@ independently of the project, and one command.
    code on your machine, as you: its lakefile, meta code, macros and initializers. Build it in a
    sandbox or a container that cannot read your private files: otherwise that code can read them,
    and it can also give one of them a second name (a hard link) inside a build folder, where the
-   audit would let its confined process read it (the audit refuses such a file, "Confinement").
-   Keep the project outside your private folders (`Documents`, `Desktop`, `Downloads` and the
-   others that "Confinement" lists): the audit refuses to read them, so move or clone the project
-   to another folder. A sandbox does not make the `.olean` files safe to read: the
-   author's code writes them, so a file that you built yourself can be crafted as much as a file
-   that the project publishes. The audit runs none of the project's code, and it reads the files
-   in a confined process ("Confinement" in "The audit"). Build in a new clone, or delete the build
-   folders first (`.lake/build` of the project and of each package in `.lake/packages`). A build
-   folder keeps the `.olean` files of modules that an earlier build made, also after the project
-   moved to another version of Lean, and the audit reads a folder whole: it refuses a folder with a
-   file that another Lean wrote and names the file. The remedy is to delete the build folder that
-   holds the file, build the project again, and run the audit again.
+   audit would let its confined process read it (the audit refuses such a file, "Confinement"). Keep
+   the project outside your private folders (`Documents`, `Desktop`, `Downloads` and the others that
+   "Confinement" lists): the audit refuses to read them, so move or clone the project to another
+   folder. A sandbox does not make the `.olean` files safe to read: the author's code writes them,
+   so a file that you built yourself can be crafted as much as a file that the project publishes.
+   The audit runs none of the project's code (it draws a picture rebuilt from the kernel's term of
+   its value), and it reads the files in a confined process ("Confinement" in "The audit"). Build in
+   a new clone, or delete the build folders first (`.lake/build` of the project and of each package
+   in `.lake/packages`). A build folder keeps the `.olean` files of modules that an earlier build
+   made, also after the project moved to another version of Lean, and the audit reads a folder
+   whole: it refuses a folder with a file that another Lean wrote and names the file. The remedy is
+   to delete the build folder that holds the file, build the project again, and run the audit again.
 4. Run the audit from your PILean, not from the project:
 
    ```
@@ -1575,14 +1623,17 @@ themselves ("Establish a label yourself"). The figure's author controls the proj
 its compiled files, its copy of PILean and its pages.
 
 Run from a PILean and a Lean that the reader got themselves, the audit classifies each figure again
-with its own code. It runs no code of the project. The one known route around this is a malformed
-`.olean` file, which Lean reads without checks; the audit reads the files in a confined process, so
-such a file can at most make that process crash or print a false result ("Confinement" below). It
-checks again with Lean's kernel every declaration that a standing rests on, except those of the
-libraries given with `--trust`, and it reports every axiom other than `propext`,
-`Classical.choice` and `Quot.sound`. For a picture it decides again, with the kernel, its floating
-parts and the features that can hide a mark, from the picture's value; it does not check the
-drawings, the pages, or the statements that the pages show.
+with its own code. It runs no code of the project: not the compiled code that the project's `.olean`
+files hold, which a command of the project can replace, nor its initializers or extensions (below).
+The one known route around this is a malformed `.olean` file, which Lean reads without checks; the
+audit reads the files in a confined process, so such a file can at most make that process crash or
+print a false result ("Confinement" below). It checks again with Lean's kernel every declaration
+that a standing rests on, except those of the libraries given with `--trust`, and it reports every
+axiom other than `propext`, `Classical.choice` and `Quot.sound`. For a picture it decides again,
+with the kernel, its floating parts and the features that can hide a mark, from the picture's value.
+For a picture of the standing `linked` or `linked-floating` it also rebuilds the picture from the
+kernel's term of its value and draws it, to check that each mark is seen ("The render check").
+Otherwise it does not check the drawings, the pages, or the statements that the pages show.
 
 **Confinement.** The program that the reader starts reads no `.olean` file. It starts itself again
 under the macOS sandbox, as `/usr/bin/sandbox-exec -p PROFILE pilean-audit --confined ...`, and that
@@ -1896,7 +1947,12 @@ project, and every extension whose import evaluates declarations (macros, elabor
 parsers, attributes, compiler passes, linters, widgets, simprocs), keeps its initial state. So does
 the extension in which Lean records the axioms of a module's declarations: the audit collects axioms
 from the declarations themselves. Messages are printed raw (`pp.raw`), and the audit evaluates no
-term of the project. The output names the modules whose initializers it did not run.
+term of the project: the value of a picture that it draws is reduced by the kernel
+(`Lean.Kernel.whnf`), constructor by constructor, and rebuilt by PILean's decoder
+(`PILean.Trust.Decode`). The kernel of the Lean that PILean pins evaluates no compiled code (that
+Lean has no `Lean.reduceBool`), and a test checks that no function that the program `pilean-audit`
+reaches calls one of Lean's functions that run compiled code (`evaluatorConstants` in
+`PILeanTest.AuditChecks`). The output names the modules whose initializers it did not run.
 
 **Rules and kernel facts.** A standing combines two kinds of check. The kernel checks that each
 proof proves its statement, and the audit collects the axioms of each theorem from the declarations
@@ -1958,7 +2014,8 @@ the mark `refused` with the manifest's entries and with the source record of eac
 manifest's folder. It prints `ok: "DECL" standing` for each figure that agrees and whose standing it
 established, followed by what it established, each theorem's statement as the audit prints it (the
 kernel's term, raw), its axioms, the libraries that the author chose to trust, and the line "not
-checked: the drawing, the page, and the statement that a page shows". It prints one line for each
+checked: the drawing (of a picture, only that each mark is seen), the page, and the statement that
+a page shows". It prints one line for each
 difference, `not registered:` for an entry whose figure the build does not register, and `not
 listed:` for a figure of the build that the manifest does not list; each of these gives the exit
 code 1. Without `--manifest`, it prints `ok:` for each figure whose standing it established.

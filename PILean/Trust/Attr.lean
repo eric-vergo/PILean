@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import Lean
 import PILean.Trust.Fingerprint
 import PILean.Trust.Opacity
+import PILean.Trust.Decode
 
 /-!
 # The `@[figure]` attribute and `figures%`
@@ -62,14 +63,17 @@ No link command links a theorem to a figure whose picture can differ from its va
 standing of the order `linked`, `partial`, `conditional` that one of its theorems has. Without a
 link that passes, the figure is an illustration, marked or not, and `refused` when theorems are
 linked to it. The instance that draws a linked figure there must be the one its links were checked
-with (`figureStandingTrust`).
+with (`figureStandingTrust`). For a picture of the standing `linked` or `linked-floating`, the value
+that its compiled code gives there must be the picture rebuilt from the kernel's term of its value
+(`compiledPictureProblem?`, `PILean.Trust.Decode`), as the audit rebuilds it.
 
 `#assert_standard_axioms A` checks the axioms of every declaration of the modules whose names start
 with `A`. It walks the modules, not a list of names. `#assert_modules_imported A` checks that every
 file below the folder `A` is among the modules that such a check sees. A package that builds on
 PILean can run both on its own modules.
 
-This is the only part of `PILean` that imports `Lean`. The library proper does not import it.
+This module, the modules of the checks that it imports (`PILean.Trust.Opacity`,
+`PILean.Trust.Decode`) and the audit's modules import `Lean`. The library proper does not import it.
 -/
 
 open Lean Elab Term Meta
@@ -1574,6 +1578,35 @@ def pictureHidingProblem? (fig : Name) (trusted : Std.HashSet Name) :
     has: the kernel does not compute that ({fig}.hidden).isEmpty is true (`#eval {fig}.hidden` \
     lists the places and the routes; docs/TRUST.md, \"What a picture can hide\")"
 
+/-- Why the compiled code of the picture `fig` may not give the value that the kernel checked, if it
+may not: its value rebuilt from the kernel's term (`PILean.Trust.Decode.rebuild`, as the audit
+rebuilds it) must equal the value of its compiled code, which this function runs
+(`Lean.Meta.evalExpr`). `none` also when `fig` is not a picture drawn by PILean's instance of
+`ToOutputs`. A command of a module can replace the compiled code of a definition, so the code that
+the build runs is checked against the kernel's term in the environment where the build takes it.
+The audit does not call this function: it runs no compiled code of the project. -/
+unsafe def compiledPictureProblemImpl (fig : Name) : MetaM (Option String) := do
+  let .ok inst ← rendererInstance ``ToOutputs fig | return none
+  unless inst.isAppOfArity ``instToOutputsPicture 3 do return none
+  let args := inst.getAppArgs
+  let info ← getConstInfo fig
+  let figE := Lean.mkConst fig (info.levelParams.map fun _ => Level.zero)
+  let ty := mkApp (mkConst ``PILean.Picture) args[0]!
+  let differs := "its compiled code gives another picture than the kernel's term of its value"
+  try
+    match Decode.rebuild (← getEnv) args[0]! args[1]! args[2]! figE with
+    | .error why => return some s!"its value cannot be rebuilt from the kernel's term: {why}"
+    | .ok (.rat p) =>
+      let q ← Meta.evalExpr (PILean.Picture Rat) ty figE
+      return if p == q then none else some differs
+    | .ok (.qsqrt d _ p) =>
+      let q ← Meta.evalExpr (PILean.Picture (PILean.Exact.QSqrt d)) ty figE
+      return if p == q then none else some differs
+  catch e => return some s!"its compiled code does not run here: {← e.toMessageData.toString}"
+
+@[implemented_by compiledPictureProblemImpl, inherit_doc compiledPictureProblemImpl]
+opaque compiledPictureProblem? (fig : Name) : MetaM (Option String)
+
 /-- What prevents the theorem `thm` from being an unconditional equation of the figure `fig`, if
 anything. The modules `trusted` are those whose code the check trusts (`trustedModules`). The
 statement, as the rule reads it (`ruleStatement`), must satisfy these conditions:
@@ -2498,7 +2531,9 @@ def outputsTerm (cls method : Name) (r : FigureRecord) : TermElabM Term := do
 The outputs of each carry its standing, the libraries that its links trust with their Lake packages
 (`figureStandingTrust`, `trustedRootTexts`) and the checker (`checkerId`). Each figure is drawn by
 the instance of `ToOutputs` that Lean finds here, which must be the instance that each of its
-accepted links was checked with. -/
+accepted links was checked with. A picture of the standing `linked` or `linked-floating` whose
+compiled code here gives another picture than the kernel's term of its value fails the term
+(`compiledPictureProblem?`). -/
 syntax (name := figuresTerm) "figures%" : term
 
 /-- The elaborator of `figures%`. -/
@@ -2513,6 +2548,9 @@ def elabFigures : TermElab := fun _ expected? => do
       throwError "figures%: the picture of {r.decl} is not drawn from the value that the kernel \
         checked: {m}"
     let (s, trusted, _) ← figureStandingDecls r
+    if s matches .linked _ | .linkedFloating _ then
+      if let some m ← compiledPictureProblem? r.decl then
+        throwError "figures%: the picture of {r.decl} has the standing {s.word}, but {m}"
     let standing ← quoteStanding s
     let outputs ← outputsTerm ``ToOutputs ``ToOutputs.outputs r
     let trusted := (← trustedRootTexts trusted).map fun t => (quote t : Term)

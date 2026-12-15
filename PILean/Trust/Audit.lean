@@ -6,6 +6,7 @@ import PILean.Trust.Attr
 import PILean.Trust.Verify
 import PILean.Trust.AuditReplay
 import PILean.Trust.AuditOutput
+import PILean.Trust.Decode
 import Std.Internal.UV.TCP
 
 /-!
@@ -800,6 +801,9 @@ structure AuditedFigure where
   /-- For a picture of the standing `linked` or `linked-floating`: its marks that are not seen
   when the audit draws it (`pictureUnseen`). -/
   unseen : Array String := #[]
+  /-- For a picture of the standing `linked` or `linked-floating` that the audit could not rebuild
+  from the kernel's term of its value: why (`PILean.Trust.Decode.rebuild`). -/
+  notRebuilt : Option String := none
 deriving Inhabited
 
 /-- The standing `s`, as the output names it. -/
@@ -810,33 +814,20 @@ def auditStandingOf : Standing → AuditStanding
   | .conditional _ => .conditional
   | .illustration _ refused => if refused then .refusedIllustration else .illustration
 
-/-- The field of the values of a picture that the audit draws, whatever field the picture has: the
-check of the drawing (`PILean.Picture.visibility`) is the same code for every field, which takes
-its numbers through the instances of `Scalar` and `Approx` that it is given. -/
-opaque AnyField : Type
-
 /-- The marks of the picture `fig` that are not seen when the audit draws it with its own renderer
 (`PILean.Picture.visibility`), or `none` when `fig` is not a picture drawn by PILean's instance of
-`ToOutputs`. The picture's value is evaluated by the compiled code of its definitions, which the
-check of the code (`figureCodeProblem?`) ties to the values that the kernel checked; the instances
-of `Scalar` and `Approx` are those of the accepted instance of `ToOutputs`
-(`PILean.Trust.instToOutputsPicture`). -/
-unsafe def pictureUnseenImpl (fig : Name) : MetaM (Option (Array String)) := do
+`ToOutputs`. No code of the project runs: the picture is rebuilt from the kernel's term of its value
+(`PILean.Trust.Decode.rebuild`), with the field and the instances of `Scalar` and `Approx` of the
+accepted instance of `ToOutputs` (`PILean.Trust.instToOutputsPicture`). A picture that the decoder
+does not rebuild gives the error that says why. -/
+def pictureUnseen (fig : Name) : MetaM (Option (Except String (Array String))) := do
   let .ok inst ← rendererInstance ``ToOutputs fig | return none
   unless inst.isAppOfArity ``instToOutputsPicture 3 do return none
   let args := inst.getAppArgs
-  let k := args[0]!
   let info ← getConstInfo fig
   let figE := Lean.mkConst fig (info.levelParams.map fun _ => Level.zero)
-  let pic ← Meta.evalExpr (Picture AnyField) (mkApp (mkConst ``PILean.Picture) k) figE
-  let sv ← Meta.evalExpr (Picture.Scalar AnyField) (mkApp (mkConst ``PILean.Picture.Scalar) k)
-    args[1]!
-  let av ← Meta.evalExpr (Picture.Approx AnyField) (mkApp (mkConst ``PILean.Picture.Approx) k)
-    args[2]!
-  return some (@Picture.visibility AnyField sv av pic).toArray
-
-@[implemented_by pictureUnseenImpl, inherit_doc pictureUnseenImpl]
-opaque pictureUnseen (fig : Name) : MetaM (Option (Array String))
+  return some ((Decode.rebuild (← getEnv) args[0]! args[1]! args[2]! figE).map
+    (·.visibility.toArray))
 
 /-- The figure `r` classified again (`figureStandingDecls`). A figure whose table `figures%` would
 refuse (another instance draws it, its picture is not drawn from its value, or two of its linked
@@ -871,16 +862,19 @@ def auditFigure (r : FigureRecord) : MetaM (Except String AuditedFigure) := do
       | .ok inst => pure inst.getUsedConstants
       | .error _ => pure #[]
     let elements := (← elementInstanceConstants.get).toArray
-    let unseen ← if s matches .linked _ | .linkedFloating _ then
-        pure ((← pictureUnseen r.decl).getD #[])
-      else pure #[]
+    let drawn ← if s matches .linked _ | .linkedFloating _ then pictureUnseen r.decl
+      else pure none
+    let (unseen, notRebuilt) := match drawn with
+      | some (.ok xs) => (xs, none)
+      | some (.error why) => (#[], some why)
+      | none => (#[], none)
     return .ok {
       module := r.module.toString, decl := r.decl.toString, declName := r.decl,
       moduleName := r.module,
       standing := s.word, kind := auditStandingOf s, theorems := s.fields.2, theoremDecls := decls,
       trusted := if texts.isEmpty then none else some texts, trustedRoots := roots,
       refused := s matches .illustration _ true, checker := checkerId, refusals,
-      extraRoots := renderer ++ elements, recordProblem, unseen }
+      extraRoots := renderer ++ elements, recordProblem, unseen, notRebuilt }
   catch e =>
     if e.isMaxHeartbeat then throw e
     return .error s!"{r.decl}: {← e.toMessageData.toString}"
@@ -1807,6 +1801,7 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
     let mut lines : Array Problem := #[]
     if let some p := a.recordProblem then lines := lines.push p
     for u in a.unseen do lines := lines.push (.notSeen (.of u))
+    if let some why := a.notRebuilt then lines := lines.push (.notRebuilt (.of why))
     for t in a.trustedRoots do
       unless args.trust.any (·.1 == t) do
         let first := n.find? (·.getRoot == t)

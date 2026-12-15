@@ -13,7 +13,8 @@ import PILean.Trust.Attr
 A segment ten thousand times shorter than a unit has no feature of `PILean.Picture.Hiding`, so its
 theorem is linked, but the segment is not seen when the picture is drawn. A build refuses to write
 the figure (`PILean.Trust.standingRenderProblems`), so this module builds none; the audit draws the
-picture with its own renderer and does not establish the label.
+picture with its own renderer and does not establish the label. The picture `floaty` is over
+`Float`: the audit cannot rebuild it from the kernel's term, and does not establish its label.
 -/
 
 open PILean PILean.Picture PILean.Trust
@@ -32,5 +33,17 @@ def shortValue : Picture Rat where
 theorem short_spec : short = shortValue ∧ figure_pins% short := ⟨rfl, by figure_pins⟩
 
 figure_links short short_spec
+
+/-- A segment over `Float`, whose numbers the kernel does not compute. -/
+def floatyValue : Picture Float where
+  elems := [segment at(0, 1) at(4, 1)]
+
+/-- A figure over `Float`. -/
+@[figure] def floaty : Picture Float := floatyValue
+
+/-- Its equation. -/
+theorem floaty_spec : floaty = floatyValue ∧ figure_pins% floaty := ⟨rfl, by figure_pins⟩
+
+figure_links floaty floaty_spec
 
 end Fig.Unseen

@@ -75,7 +75,8 @@ correctly.
 tag := "trust-attr"
 %%%
 
-{api}`PILean.Trust.Attr` is the only part of PILean that imports `Lean`. Put `@[figure]` on a
+{api}`PILean.Trust.Attr`, the modules of the checks that it imports and the audit's modules are the
+parts of PILean that import `Lean`. Put `@[figure]` on a
 definition whose type has a `ToOutputs` instance. The attribute then records these values in an
 environment extension that is exported with the module:
 

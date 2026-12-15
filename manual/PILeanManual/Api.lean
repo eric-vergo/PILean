@@ -173,6 +173,7 @@ import PILeanManual.Api.PILean.Trust.AuditOutput
 import PILeanManual.Api.PILean.Trust.AuditReplay
 import PILeanManual.Api.PILean.Trust.AuditSources
 import PILeanManual.Api.PILean.Trust.Build
+import PILeanManual.Api.PILean.Trust.Decode
 import PILeanManual.Api.PILean.Trust.Figure
 import PILeanManual.Api.PILean.Trust.Files
 import PILeanManual.Api.PILean.Trust.Fingerprint
@@ -406,6 +407,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Trust.AuditReplay"}[`PILean.Trust.AuditReplay`],
   {ref "api-PILean.Trust.AuditSources"}[`PILean.Trust.AuditSources`],
   {ref "api-PILean.Trust.Build"}[`PILean.Trust.Build`],
+  {ref "api-PILean.Trust.Decode"}[`PILean.Trust.Decode`],
   {ref "api-PILean.Trust.Figure"}[`PILean.Trust.Figure`],
   {ref "api-PILean.Trust.Files"}[`PILean.Trust.Files`],
   {ref "api-PILean.Trust.Fingerprint"}[`PILean.Trust.Fingerprint`],
@@ -773,6 +775,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.AuditSources}
 
 {include 1 PILeanManual.Api.PILean.Trust.Build}
+
+{include 1 PILeanManual.Api.PILean.Trust.Decode}
 
 {include 1 PILeanManual.Api.PILean.Trust.Figure}
 

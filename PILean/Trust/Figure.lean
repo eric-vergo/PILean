@@ -241,14 +241,17 @@ def establishTitle : String := "Establish a label yourself"
 
 /-- What the audit checks of a picture besides the theorem, and what it does not check, as
 `claimLimitText` and `auditedText` both say it: the features of PILean's list that the kernel
-decides, the render check at `Picture.Visibility.scale` pixels to a point (compiled code, not a
-proof), the check of the ink of the texts that only the build makes, and the page. -/
+decides, the render check at `Picture.Visibility.scale` pixels to a point of the picture rebuilt
+from the kernel's term (compiled code of PILean, not a proof, which counts a mark covered in part as
+seen), the check of the ink of the texts that only the build makes, and the page. -/
 def auditPictureText : String :=
   s!"For a picture, the audit also decides again with the kernel its floating parts and the \
-    features of PILean's list that can hide a mark, and draws it with its own renderer at \
-    {Picture.Visibility.scale} pixels to a point to check that every mark is seen; that check is \
-    compiled code, not a proof. Only the build checks where the ink of each text lands. The audit \
-    does not check this page or the statement that this page shows."
+    features of PILean's list that can hide a mark. It rebuilds the picture from the kernel's term \
+    of its value and draws it with its own renderer at {Picture.Visibility.scale} pixels to a \
+    point, to check that each mark changes enough pixels to count as seen (a mark that others \
+    cover in part counts as seen); that check is compiled code, not a proof. Only the build checks \
+    where the ink of each text lands. The audit does not check this page or the statement that \
+    this page shows."
 
 /-- What every checked text says last, for each class: the build claims the label, the build's
 author can make a false one, and only an audit that the reader runs establishes it; what the audit

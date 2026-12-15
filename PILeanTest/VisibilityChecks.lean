@@ -6,6 +6,7 @@ import PILean.Picture
 import PILean.Picture.Hiding
 import PILeanTest.PictureRender
 import PILeanTest.PictureKernel
+import PILean.Trust.Decode
 
 /-!
 # Every mark is seen: the render check on attacks and on the sample pictures
@@ -14,7 +15,8 @@ import PILeanTest.PictureKernel
   line, a double line and a large glyph over marks, a picture made flat by its view, a segment on
   a fill of its ink, a node pushed off the view, a segment too short to see, an invisible ink.
   `Picture.visibility` names a mark of each. A picture of segments, a dot and a text names none,
-  nor do segments that a glyph covers in part, nor a segment drawn twice (seen as one).
+  nor do segments that a glyph covers in part, nor a segment drawn twice (seen as one). A segment
+  in the color of the dark page is named in the dark theme and not in the light one.
 * **The two forms.** For each sample picture of PILean (`PictureRender.samples`,
   `PictureRender.extras`), in both themes, each mark has the same verdict when the check renders
   only the box of the mark's ink (`Drawing.visibilityCounts`) as when it renders the whole page
@@ -77,6 +79,10 @@ def attacks : List (String × Picture Rat) :=
     ("a segment too short to see", short),
     ("an ink of alpha zero", { elems := [mark, seg.stroke (.rgba ⟨0, 0, 0, 0⟩)] }) ]
 
+/-- A segment in the color of the dark theme's page: seen on the light page only. -/
+def darkOnly : Picture Rat where
+  elems := [mark, seg.stroke (.rgba Theme.dark.page)]
+
 /-- A picture whose marks are all seen. -/
 def clean : Picture Rat where
   elems := [seg, mark, dot at(2, 1 / 2), node "n" "$x$" |>.pos at(2, 2)]
@@ -102,6 +108,8 @@ def checks : Array (String × Bool) :=
   (partly.map fun (n, p) =>
     (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
   #[("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty),
+    ("visibility: a segment in the color of the dark page is named in the dark theme only",
+      darkOnly.visibility.length == 1 && darkOnly.visibility.all (·.contains "the dark theme")),
     ("visibility: a mark is seen by 4 pixels that are a quarter of its own, or by 32 pixels; not \
         by fewer, nor by 3",
       Drawing.seen 5 20 && Drawing.seen 40 1000 && !Drawing.seen 20 1000 &&
@@ -136,8 +144,29 @@ its own. -/
 def ioChecks : IO (Array (String × Bool)) :=
   return formChecks.map Task.get
 
+/-- Prints the time that rebuilding the pictures of the gallery from the kernel's terms takes, as
+the audit rebuilds them (`PILean.Trust.Decode`): the list of the gallery, and the chain alone. It
+reads the `.olean` files of this module, so it runs where Lake sets the search path (`lake env`). -/
+def decodeCost : IO Unit := do
+  Lean.initSearchPath (← Lean.findSysroot)
+  let env ← Lean.importModules #[{ module := `PILeanTest.VisibilityChecks }] {} (loadExts := false)
+  let pic := PILean.Trust.Decode.gen.PILean.Picture PILean.Trust.Decode.rat
+  let list := PILean.Trust.Decode.list (PILean.Trust.Decode.prod PILean.Trust.Decode.string pic)
+  let t0 ← IO.monoMsNow
+  let g ← IO.lazyPure fun _ => PILean.Trust.Decode.run env (list (Lean.mkConst ``gallery))
+  let t1 ← IO.monoMsNow
+  let c ← IO.lazyPure fun _ =>
+    PILean.Trust.Decode.run env (pic (Lean.mkConst ``PILeanTest.PictureKernel.chain))
+  let t2 ← IO.monoMsNow
+  let said := fun {α : Type} (r : Except String α) => match r with
+    | .ok _ => "rebuilt"
+    | .error e => s!"error: {e}"
+  IO.println s!"the gallery from the kernel's term: {t1 - t0} ms, {said g}"
+  IO.println s!"the chain from the kernel's term: {t2 - t1} ms, {said c}"
+
 /-- Prints, for each picture of the gallery, its number of marks, the time of the check in both
-themes, and the marks that it names, one to a line. -/
+themes, and the marks that it names, one to a line; then the time of rebuilding them from the
+kernel's terms (`decodeCost`). -/
 def costReport : IO Unit := do
   for (n, p) in gallery do
     let marks := (p.drawing).markInk.size
@@ -146,5 +175,6 @@ def costReport : IO Unit := do
     let t1 ← IO.monoMsNow
     IO.println s!"{n}: {marks} marks, {t1 - t0} ms, {problems.length} not seen"
     for m in problems do IO.println s!"  {m}"
+  decodeCost
 
 end PILeanTest.VisibilityChecks

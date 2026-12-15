@@ -325,6 +325,9 @@ inductive Problem where
   | noDeclaration (thm : Untrusted)
   /-- A mark of the picture is not seen when the audit draws it (`PILean.Picture.visibility`). -/
   | notSeen (what : Untrusted)
+  /-- The audit could not rebuild the picture from the kernel's term of its value, so it did not
+  draw it (`PILean.Trust.Decode.rebuild`). -/
+  | notRebuilt (why : Untrusted)
   deriving Inhabited
 
 /-- The reason, as the output says it. -/
@@ -343,6 +346,8 @@ def Problem.render : Problem → String
   | .noDeclaration t => s!"the audit finds no declaration of its theorem {t.quoted}"
   | .notSeen w => s!"the audit drew the picture with its own renderer, and a mark is not seen: \
       {w.quoted}. This check is compiled code, not a proof"
+  | .notRebuilt w => s!"the audit could not rebuild the picture from the kernel's term of its \
+      value, so it did not draw it: {w.quoted}"
 
 /-- Where a claim that the audit compares comes from: the manifest's entry or the source record of
 a file, each by the file's path in the manifest. -/
@@ -975,7 +980,9 @@ def selfCheckOwnText : String :=
   "this run uses the project's own copy of PILean; it establishes nothing for a reader"
 
 /-- What the audit does not check, on the line `not checked`. -/
-def notCheckedText : String := "the drawing, the page, and the statement that a page shows"
+def notCheckedText : String :=
+  "the drawing (of a picture, only that each mark is seen), the page, and the statement that a \
+    page shows"
 
 /-- The most module names that the line `not audited` shows. -/
 def notAuditedShown : Nat := Untrusted.maxListed

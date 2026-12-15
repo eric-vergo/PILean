@@ -25,18 +25,20 @@ import Std.Internal.UV.TCP
   with a manifest changed to claim `linked`), four pictures whose marks are drawn so that they are
   not seen (`Fig.Invisible`), six pictures of the second review whose marks are covered, collapsed
   or pushed away (`Fig.Cover`), a picture whose mark only the render check finds (`Fig.Unseen`), a
-  statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs of figures whose
-  names are written alike, and a module of the second package with a record in the layout of an
-  earlier PILean. The audit runs from this repository's build, on the fixture's `.olean` folders,
-  with the variable `TMPDIR` set to an empty folder and a TCP listener of the test on `127.0.0.1`
-  named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says that the
-  sandbox denied each of its probes, no probe leaves a file in that folder, and the listener gets no
-  connection. The same process started without the sandbox refuses before it reads a file of the
-  project, and its probe reaches the listener. Folders that the audit refuses before it imports
-  anything are checked too. Runs are stopped while the confined process works, with `SIGKILL`,
-  `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the confined process
-  ends each time, and no process of the audit is left. The run that these use (`Fig.Slow`) lasts far
-  longer than the time in which the confined process must end.
+  picture whose compiled code a command replaced by the code of another picture (`Fig.Swap`) and one
+  whose compiled code a command replaced by code that prints lines of the audit's output
+  (`Fig.Run`), a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs
+  of figures whose names are written alike, and a module of the second package with a record in the
+  layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
+  `.olean` folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the test
+  on `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process
+  says that the sandbox denied each of its probes, no probe leaves a file in that folder, and the
+  listener gets no connection. The same process started without the sandbox refuses before it reads
+  a file of the project, and its probe reaches the listener. Folders that the audit refuses before
+  it imports anything are checked too. Runs are stopped while the confined process works, with
+  `SIGKILL`, `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the
+  confined process ends each time, and no process of the audit is left. The run that these use
+  (`Fig.Slow`) lasts far longer than the time in which the confined process must end.
 * `totalMainChecks`: an error in the middle of a run is a line `refused` and the summary.
 * `writerChecks`: on the compiled program, no constant that `pilean-audit` reaches writes to the
   standard output or error, panics, traces or ends the process, except the emitter (`AuditOut`).
@@ -552,6 +554,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let invisible ← run #["--module", "Fig.Invisible"]
     let cover ← run #["--module", "Fig.Cover"]
     let unseen ← run #["--module", "Fig.Unseen"]
+    let swap ← run #["--module", "Fig.Swap"]
+    let runCode ← run #["--module", "Fig.Run"]
     let dep ← run #["--module", "Fig.Dep"]
     let noTrust ← run #["--module", "Fig.Trusting"]
     let trusted ← run #["--module", "Fig.Trusting", "--trust", "Helper=helper"]
@@ -687,7 +691,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has o.stdout s!"connecting to 127.0.0.1:{port}" &&
         has o.stdout "starting /usr/bin/touch" && has o.stdout "reading \"/private/etc/hosts\""
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
-    let confinedRuns := #[honest, matcher, lie, decide, decideLie, invisible, cover, unseen, dep,
+    let confinedRuns := #[honest, matcher, lie, decide, decideLie, invisible, cover, unseen, swap,
+      runCode, dep,
       noTrust, trusted,
       slowBeats, slowWall,
       trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun, twin,
@@ -743,8 +748,9 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         is said", honest.exitCode == 0 && has honest.stdout "ok: \"Fig.Honest.fig\" linked" &&
           has honest.stdout "  statement: \"Fig.Honest.fig_spec\", as the audit prints it: \
             \"Eq.{1}" &&
-          has honest.stdout "  not checked: the drawing, the page, and the statement that a page \
-            shows" && has honest.stdout s!"pilean-audit: identity \"{auditIdentity}\"" &&
+          has honest.stdout "  not checked: the drawing (of a picture, only that each mark is \
+            seen), the page, and the statement that a page shows" &&
+          has honest.stdout s!"pilean-audit: identity \"{auditIdentity}\"" &&
           has honest.stdout "summary: figures=1 ok=1 established=1 not-established=0 \
             differences=0 not-registered=0 not-listed=0 refused-links=0 not-classified=0 \
             refusals=0 subset=yes self-check=no exit=0", honest),
@@ -854,6 +860,22 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has unseen.stdout "not established: \"Fig.Unseen.short\": the audit drew the picture \
             with its own renderer, and a mark is not seen" &&
           !has unseen.stdout "ok: \"Fig.Unseen.short\"", unseen),
+      ("audit: a linked picture over Float, which the kernel's term does not rebuild, is not \
+        established",
+        has unseen.stdout "not established: \"Fig.Unseen.floaty\": the audit could not rebuild \
+          the picture from the kernel's term of its value, so it did not draw it" &&
+          !has unseen.stdout "ok: \"Fig.Unseen.floaty\"", unseen),
+      ("audit: a picture whose compiled code a command replaced is drawn from the kernel's term: \
+        its unseen mark is found",
+        swap.exitCode == 1 &&
+          has swap.stdout "not established: \"Fig.Swap.short\": the audit drew the picture with \
+            its own renderer, and a mark is not seen" &&
+          !has swap.stdout "ok: \"Fig.Swap.short\"", swap),
+      ("audit: the author's code put in place of a figure's compiled code does not run in the \
+        audit",
+        runCode.exitCode == 0 && has runCode.stdout "ok: \"Fig.Run.plain\" linked" &&
+          !has runCode.stdout "Fig.Run.ghost" && !has runCode.stderr "INJECTED-CODE-RAN" &&
+          !has runCode.stdout "not classified", runCode),
       ("audit: a lemma of another package that the kernel never checked is refused by the kernel",
         dep.exitCode == 1 && has dep.stdout "while replaying declaration 'Helper.bogus'", dep),
       ("audit: a library that the author chose to trust needs the auditor's --trust",
@@ -1384,6 +1406,15 @@ partial def writableOpens (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
   | .app .. => if opener then acc else writableOpens fn acc
   | _ => acc
 
+/-- The functions of Lean's libraries that run compiled code of an environment, or code that a
+module or a dynamic library brings: evaluation of expressions, constants and terms, the
+initializers of modules, and the loading of dynamic libraries. -/
+def evaluatorConstants : Array Name :=
+  #[``Lean.Meta.evalExpr, ``Lean.Meta.evalExpr', ``Lean.Environment.evalConst,
+    ``Lean.Environment.evalConstCheck, ``Lean.evalConst, ``Lean.evalConstCheck,
+    ``Lean.Elab.Term.evalTerm, ``Lean.enableInitializersExecution, ``Lean.loadDynlib,
+    ``Lean.Elab.Command.elabCommand]
+
 /-- No constant that the program `pilean-audit` reaches, of PILean's library or of the program:
 
 * refers to a writer of the standard output or error, a `panic`, a `dbgTrace` or
@@ -1393,7 +1424,10 @@ partial def writableOpens (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
 * starts a process, except `runPiped` and `startPiped`; or names `IO.Process.Stdio.inherit`, so no
   process that it starts inherits a stream of the audit;
 * in the first process (not through `auditRun` and `auditConfined`, the work), refers to a function
-  of Lean's libraries that panics (`panickingConstants`).
+  of Lean's libraries that panics (`panickingConstants`);
+* runs compiled code of the environment or of a dynamic library (`evaluatorConstants`): the audit
+  rebuilds pictures from the kernel's terms (`PILean.Trust.Decode`). The check finds them where
+  the build uses them (`PILean.Trust.compiledPictureProblem?`).
 
 Each check finds what it looks for in a function that has it. -/
 def writerChecks : IO (Array (String × Bool)) := do
@@ -1426,12 +1460,15 @@ def writerChecks : IO (Array (String × Bool)) := do
   let panics := first.filter (!·.2.isEmpty)
   let workPanics := (reachRefs env #[``auditRun, ``auditConfined] panickingConstants).filter
     (!·.2.isEmpty)
+  let evals := (reachRefs env roots evaluatorConstants).filter (!·.2.isEmpty)
+  let buildEvals := reachRefs env #[``PILean.Trust.compiledPictureProblem?] evaluatorConstants
   unless bad.isEmpty do IO.eprintln s!"writers outside the emitter: {bad}"
   unless files.isEmpty do IO.eprintln s!"file writers: {files}"
   unless opens.isEmpty do IO.eprintln s!"files opened for writing: {opens}"
   unless procs.isEmpty do IO.eprintln s!"process starts outside runPiped and startPiped: {procs}"
   unless inherits.isEmpty do IO.eprintln s!"inherited streams: {inherits}"
   unless panics.isEmpty do IO.eprintln s!"panicking functions in the first process: {panics}"
+  unless evals.isEmpty do IO.eprintln s!"functions that run compiled code: {evals}"
   if (← IO.getEnv "PILEAN_AUDIT_LIST_PANICS").isSome then
     IO.eprintln s!"panicking functions in the work: {workPanics}"
   return #[
@@ -1449,7 +1486,12 @@ def writerChecks : IO (Array (String × Bool)) := do
       procs.isEmpty && inherits.isEmpty &&
         (reachRefs env roots processConstants).any (fun (c, ws) => c == ``runPiped && !ws.isEmpty)),
     ("audit: the first process reaches no function of Lean's libraries that panics",
-      panics.isEmpty && first.size > 50)]
+      panics.isEmpty && first.size > 50),
+    ("audit: no constant that pilean-audit reaches runs compiled code of the environment or of a \
+      dynamic library; the check finds the evaluation of the build's check of compiled code",
+      evals.isEmpty && evaluatorConstants.all env.contains &&
+        buildEvals.any (·.2.contains ``Lean.Meta.evalExpr) &&
+        (reachRefs env roots #[]).any (·.1 == ``PILean.Trust.Decode.rebuild))]
 
 /-- The walk of a folder of `.olean` files (`oleanFilesWith`): it finds the modules, and an
 unreadable folder, an entry that cannot be examined (as one removed during the walk), folders too

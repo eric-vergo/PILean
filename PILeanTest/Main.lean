@@ -59,6 +59,7 @@ import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.PictureTrust
 import PILeanTest.HidingChecks
+import PILeanTest.DecodeChecks
 import PILeanTest.LeantexTrust
 import PILeanTest.Readme
 import PILeanTest.AuditChecks

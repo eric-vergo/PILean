@@ -159,6 +159,7 @@ import PILean.Trust.Audit
 import PILean.Trust.AuditOutput
 import PILean.Trust.AuditReplay
 import PILean.Trust.Build
+import PILean.Trust.Decode
 import PILean.Trust.Figure
 import PILean.Trust.Files
 import PILean.Trust.Fingerprint
@@ -396,6 +397,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/AuditReplay.lean", include_str "../../PILean/Trust/AuditReplay.lean"),
   ("PILean/Trust/AuditSources.lean", include_str "../../PILean/Trust/AuditSources.lean"),
   ("PILean/Trust/Build.lean", include_str "../../PILean/Trust/Build.lean"),
+  ("PILean/Trust/Decode.lean", include_str "../../PILean/Trust/Decode.lean"),
   ("PILean/Trust/Figure.lean", include_str "../../PILean/Trust/Figure.lean"),
   ("PILean/Trust/Files.lean", include_str "../../PILean/Trust/Files.lean"),
   ("PILean/Trust/Fingerprint.lean", include_str "../../PILean/Trust/Fingerprint.lean"),
