@@ -452,11 +452,14 @@ pixels), and there are minor ticks. A domain from the data is made larger to who
 given `domain` does not change.
 
 A logarithmic axis (`scale := .log`) has ticks at decades, with fewer decades when there are many.
-Its minor ticks are at 2 to 9 times each decade. Values at or below zero have no position on a
-logarithmic axis, so the plot leaves them out.
+Its minor ticks are at 2 to 9 times each decade. If the domain contains fewer than two powers
+of ten, the ticks use steps in the data values. The axis keeps its logarithmic scale.
+For example, a domain from 2.1 to 2.9 can show 2.2, 2.4, 2.6 and 2.8. The plot omits
+values at or below zero on a logarithmic axis.
 
-Tick labels are plain numbers. If a tick must use a power of ten, all ticks of the axis are
-written as multiples of the same power.
+Close ticks can show full values such as 1000000 and 1000020. A scientific label includes
+its power of ten. When labels need more space, the plot can omit some labels and keep the
+tick marks. Near the precision limit of the data, the plot can use the two ends as ticks.
 
 ```lean
 /-- `n!`, `2ⁿ` and `n³` on a logarithmic axis. -/

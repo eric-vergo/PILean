@@ -414,6 +414,7 @@ def Figure.layout (fig : Figure) : Array PanelLayout := Id.run do
   let mut zeroBased : Array Bool := #[]
   let mut points : Array Bool := #[]
   let mut leftG : Float := 0
+  let mut overhang : Float := 0
   let anyPanelTitle := fig.panels.any (!·.title.isEmpty)
   let anyXLabel := fig.panels.any (!·.x.label.isEmpty)
   let anyYLabel := fig.panels.any (!·.y.label.isEmpty)
@@ -441,15 +442,18 @@ def Figure.layout (fig : Figure) : Array PanelLayout := Id.run do
     let sy := Scale.ofDomain p.y.scale yd.1 yd.2 (tickTarget st cellH) yfixed
     let widest := sy.major.foldl (fun m v => max m (tx.width (formatTick sy v) st.tickSize)) 0
     leftG := max leftG widest
+    if !fig.shareX || i + cols ≥ n then
+      for v in sx.major do
+        overhang := max overhang (tx.width (formatTick sx v) st.tickSize / 2 + 2 - st.margin)
     scales := scales.push (sx, sy, cats, hasData)
-  let left := leftG + st.tickLength + st.tickLabelGap +
-    (if anyYLabel then lineHeight st st.labelSize + st.labelGap else 0)
+  let left := max overhang (leftG + st.tickLength + st.tickLabelGap +
+    (if anyYLabel then lineHeight st st.labelSize + st.labelGap else 0))
   let bottom := st.tickLength + st.tickLabelGap + lineHeight st st.tickSize +
     (if anyXLabel then lineHeight st st.labelSize + st.labelGap * 0.5 else 0)
   let titleH := if anyPanelTitle then lineHeight st st.panelTitleSize + st.titleGap * 0.6
     else 0
   -- the last horizontal tick label reaches past the area's right edge
-  let right := st.tickSize * 1.4
+  let right := max overhang (st.tickSize * 1.4)
   -- rows whose horizontal tick labels are hidden (a shared axis) keep no room for them: the
   -- plot areas share the height that is left, so every row's area is as tall as the others
   let showXOf := fun (i : Nat) => !fig.shareX || i / cols == rows - 1 || i + cols ≥ n
@@ -732,12 +736,21 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
   let mut ticks := Outline.empty
   let labelY := a.y1 + st.tickLength + st.tickLabelGap + st.tickSize * tx.ascent
   if l.categories.isEmpty then
+    -- Keep the two outer labels when possible, and fit inner labels in the space between.
+    let lastLeft := (l.sx.major.back?.bind fun v => (xPos v).map fun x =>
+      crisp x - tx.width (formatTick l.sx v) st.tickSize / 2).getD a.x1
+    let mut nextX : Option Float := none
     for v in l.sx.major do
       if let some x := xPos v then
         ticks := (ticks.moveTo ⟨crisp x, bottom⟩).lineTo ⟨crisp x, bottom + st.tickLength⟩
         if l.xLabels then
-          front := front.push (.text (formatTick l.sx v) ⟨crisp x, labelY⟩ st.tickSize
-            st.inkMuted .middle)
+          let label := formatTick l.sx v
+          let half := tx.width label st.tickSize / 2
+          let edge := crisp x + half + st.tickLabelGap
+          if nextX.isNone || (crisp x - half ≥ nextX.getD 0 &&
+              (some v == l.sx.major.back? || edge ≤ lastLeft)) then
+            front := front.push (.text label ⟨crisp x, labelY⟩ st.tickSize st.inkMuted .middle)
+            nextX := some edge
     if st.minorTicks then
       for v in l.sx.minor do
         if let some x := xPos v then
@@ -749,11 +762,13 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
       front := front.push (.text l.categories[i] ⟨a.x0 + band * (i.toFloat + 0.5), labelY⟩
         st.tickSize st.inkMuted .middle)
   let tickX := left - st.tickLength - st.tickLabelGap
+  let mut nextY := a.y1 + 1
   for v in l.sy.major do
     if let some y := yPos v then
       if l.categories.isEmpty then
         ticks := (ticks.moveTo ⟨left - st.tickLength, crisp y⟩).lineTo ⟨left, crisp y⟩
-      if l.yLabels then
+      if l.yLabels && crisp y ≤ nextY then
+        nextY := crisp y - lineHeight st st.tickSize
         front := front.push (.text (formatTick l.sy v) ⟨tickX, crisp y + st.tickSize * 0.36⟩
           st.tickSize st.inkMuted .finish)
   if st.minorTicks && l.categories.isEmpty then

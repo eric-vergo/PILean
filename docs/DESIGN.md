@@ -624,11 +624,13 @@ outputs are written from that drawing.
 * **Scales.** Linear axes take 1-2-5 steps (`niceTicks`) with the target number of ticks scaled
   by the axis length, and minor ticks (five or four per step); logarithmic axes take decades,
   thinned when there are many, with 2–9 times each as minor ticks. A domain from data is widened
-  to whole ticks; a given domain (or the interval of function series alone) is kept. Tick labels
-  have one style per axis: plain numbers, or, when a tick needs a power of ten (10⁶ and above,
-  below 10⁻⁴), every tick as a multiple of the largest tick's power (`0.5×10¹⁰`, `10¹⁰`); a
-  logarithmic axis labels its decades as numbers between 10⁻³ and 10⁴ and otherwise every one as
-  `10ⁿ`, the exponents in superscript digits.
+  to whole ticks; a given domain (or the interval of function series alone) is kept. With fewer than two powers
+  of ten in a logarithmic domain, the steps apply to the values and the map stays logarithmic.
+  Near the resolution limit, the endpoints replace unrepresentable intermediate ticks.
+  The step sets the label precision. Close values can use full decimal labels above a million.
+  Scientific labels include their power on every tick so that all exports are self-contained.
+  The frame uses the text engine's widths to reserve space at the ends and omit labels that
+  would overlap, while keeping the ticks and grid lines.
 * **Functions** are sampled for the picture (`sampleFunction`): 64 pieces halved while the
   midpoint is more than a quarter pixel off the chord or the piece is wider than 8 pixels, down to
   14 halvings, within 6000 evaluations; values far outside the visible range are clamped first,

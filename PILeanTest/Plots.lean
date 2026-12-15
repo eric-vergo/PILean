@@ -18,11 +18,67 @@ open PILean PILean.Plot PILean.Canvas PILeanTest.Examples
 /-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
+/-- The labels in the shared export frame have room and stay centered on their own ticks. -/
+private def labelsFit (st : Style) : Bool := Id.run do
+  let p : Panel := {
+    x := { domain := some (-1.00001e-90, -1e-90) },
+    y := { scale := .log, domain := some (2.1, 2.9) },
+    series := #[.line "series" #[⟨-1.00001e-90, 2.1⟩, ⟨-1e-90, 2.9⟩]] }
+  let fig : Figure := { width := 320, height := 210, style := st, panels := #[p] }
+  let some l := fig.layout[0]? | return false
+  let mut edge : Float := 0
+  let mut count := 0
+  let mut vertical := 0
+  for shape in (drawFrame st l p).2 do
+    match shape with
+    | .text s pt size _ .middle .. =>
+      let half := st.text.width s size / 2
+      if pt.x - half < edge || pt.x + half > fig.width then return false
+      if !l.sx.major.any (fun v => formatTick l.sx v == s &&
+          (l.sx.map l.area.x0 l.area.x1 v).map crisp == some pt.x) then return false
+      edge := pt.x + half + st.tickLabelGap
+      count := count + 1
+    | .text s pt size _ .finish .. =>
+      if !l.sy.major.any (fun v => formatTick l.sy v == s &&
+          (l.sy.map l.area.y1 l.area.y0 v).map (fun y => crisp y + size * 0.36) == some pt.y)
+        then return false
+      vertical := vertical + 1
+    | _ => pure ()
+  return count ≥ 2 && vertical ≥ 2
+
 /-- The checks of scales and ticks. -/
 def scales : Array (String × Bool) :=
   let lg := Scale.ofDomain .log 3 4000 6 false
   let ln := Scale.ofDomain .linear 0 1 6 false
-  #[("log: decades widened to whole powers of ten",
+  let labels := fun (s : Scale) => s.major.map (formatTick s)
+  #[("labels: the light and dark export frames fit the labels on their ticks",
+      labelsFit .light && labelsFit .dark),
+    ("labels: neighboring floats have two distinct labels and positions",
+      [ScaleKind.linear, .log].all fun kind =>
+        let s := Scale.ofDomain kind 1e150 (1e150 * (1 + 2e-16)) 5 true
+        s.major == #[s.lo, s.hi] && (labels s).toList.eraseDups.length == 2 &&
+          s.map 0 100 s.lo == some 0 && s.map 0 100 s.hi == some 100),
+    ("labels: full values at close ticks of either sign",
+      labels (.ofDomain .linear 1000000 1000100 5 true) ==
+        #["1000000", "1000020", "1000040", "1000060", "1000080", "1000100"] &&
+      labels (.ofDomain .linear (-1000100) (-1000000) 5 true) ==
+        #["−1000100", "−1000080", "−1000060", "−1000040", "−1000020", "−1000000"]),
+    ("labels: signed mantissas, no double minus, and sufficient places at extreme scales",
+      timesPow10 (-2.5e8) 8 == "−2.5×10⁸" && timesPow10 (-1e8) 8 == "−10⁸" &&
+      [1e-150, 1e150].all fun m =>
+        let s := Scale.ofDomain .linear m (1.00001 * m) 5 true
+        let xs := labels s
+        xs.size ≥ 3 && xs.toList.eraseDups.length == xs.size),
+    ("log: a fixed interval inside a decade has distinct values on a logarithmic map",
+      [(2, 8), (2.1, 2.9), (2.1e-8, 2.9e-8)].all fun (a, b) =>
+        let s := Scale.ofDomain .log a b 5 true
+        s.lo == a && s.hi == b && s.major.size ≥ 2 &&
+          (labels s).toList.eraseDups.length == s.major.size &&
+          s.major.all (fun v => v ≥ a && v ≤ b && !s.minor.contains v) &&
+          (s.map 0 1 ((a + b) / 2)).getD 0 > 0.5),
+    ("log: fractional values retain their decimal places",
+      labels (.ofDomain .log 2.1 2.9 5 true) == #["2.2", "2.4", "2.6", "2.8"]),
+    ("log: decades widened to whole powers of ten",
       lg.lo == 1 && lg.hi == 10000 && lg.major == #[1, 10, 100, 1000, 10000]),
     ("log: minor ticks at 2–9 times each decade", lg.minor.size == 32 &&
       lg.minor.all fun v => v > 1 && v < 10000),
