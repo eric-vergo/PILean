@@ -797,6 +797,9 @@ structure AuditedFigure where
   extraRoots : Array Name := #[]
   /-- What is wrong with the figure's record, if something is. -/
   recordProblem : Option Problem := none
+  /-- For a picture of the standing `linked` or `linked-floating`: its marks that are not seen
+  when the audit draws it (`pictureUnseen`). -/
+  unseen : Array String := #[]
 deriving Inhabited
 
 /-- The standing `s`, as the output names it. -/
@@ -806,6 +809,34 @@ def auditStandingOf : Standing → AuditStanding
   | .partialStatement _ => .partialStatement
   | .conditional _ => .conditional
   | .illustration _ refused => if refused then .refusedIllustration else .illustration
+
+/-- The field of the values of a picture that the audit draws, whatever field the picture has: the
+check of the drawing (`PILean.Picture.visibility`) is the same code for every field, which takes
+its numbers through the instances of `Scalar` and `Approx` that it is given. -/
+opaque AnyField : Type
+
+/-- The marks of the picture `fig` that are not seen when the audit draws it with its own renderer
+(`PILean.Picture.visibility`), or `none` when `fig` is not a picture drawn by PILean's instance of
+`ToOutputs`. The picture's value is evaluated by the compiled code of its definitions, which the
+check of the code (`figureCodeProblem?`) ties to the values that the kernel checked; the instances
+of `Scalar` and `Approx` are those of the accepted instance of `ToOutputs`
+(`PILean.Trust.instToOutputsPicture`). -/
+unsafe def pictureUnseenImpl (fig : Name) : MetaM (Option (Array String)) := do
+  let .ok inst ← rendererInstance ``ToOutputs fig | return none
+  unless inst.isAppOfArity ``instToOutputsPicture 3 do return none
+  let args := inst.getAppArgs
+  let k := args[0]!
+  let info ← getConstInfo fig
+  let figE := Lean.mkConst fig (info.levelParams.map fun _ => Level.zero)
+  let pic ← Meta.evalExpr (Picture AnyField) (mkApp (mkConst ``PILean.Picture) k) figE
+  let sv ← Meta.evalExpr (Picture.Scalar AnyField) (mkApp (mkConst ``PILean.Picture.Scalar) k)
+    args[1]!
+  let av ← Meta.evalExpr (Picture.Approx AnyField) (mkApp (mkConst ``PILean.Picture.Approx) k)
+    args[2]!
+  return some (@Picture.visibility AnyField sv av pic).toArray
+
+@[implemented_by pictureUnseenImpl, inherit_doc pictureUnseenImpl]
+opaque pictureUnseen (fig : Name) : MetaM (Option (Array String))
 
 /-- The figure `r` classified again (`figureStandingDecls`). A figure whose table `figures%` would
 refuse (another instance draws it, its picture is not drawn from its value, or two of its linked
@@ -840,13 +871,16 @@ def auditFigure (r : FigureRecord) : MetaM (Except String AuditedFigure) := do
       | .ok inst => pure inst.getUsedConstants
       | .error _ => pure #[]
     let elements := (← elementInstanceConstants.get).toArray
+    let unseen ← if s matches .linked _ | .linkedFloating _ then
+        pure ((← pictureUnseen r.decl).getD #[])
+      else pure #[]
     return .ok {
       module := r.module.toString, decl := r.decl.toString, declName := r.decl,
       moduleName := r.module,
       standing := s.word, kind := auditStandingOf s, theorems := s.fields.2, theoremDecls := decls,
       trusted := if texts.isEmpty then none else some texts, trustedRoots := roots,
       refused := s matches .illustration _ true, checker := checkerId, refusals,
-      extraRoots := renderer ++ elements, recordProblem }
+      extraRoots := renderer ++ elements, recordProblem, unseen }
   catch e =>
     if e.isMaxHeartbeat then throw e
     return .error s!"{r.decl}: {← e.toMessageData.toString}"
@@ -1772,6 +1806,7 @@ def auditRun (sys : AuditSys) (build : AuditBuild) (libs0 : Array String) (args 
   for a in audited do
     let mut lines : Array Problem := #[]
     if let some p := a.recordProblem then lines := lines.push p
+    for u in a.unseen do lines := lines.push (.notSeen (.of u))
     for t in a.trustedRoots do
       unless args.trust.any (·.1 == t) do
         let first := n.find? (·.getRoot == t)

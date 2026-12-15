@@ -932,7 +932,9 @@ compared with the object. The choices:
   `Picture.hidden`), never compiled code, and with no instance of the author's: a picture whose
   floating parts the kernel does not rule out is `linked-floating`, and one whose hiding features
   it does not rule out has no `linked` theorem. Where the typesetter decides the place of ink, the
-  build checks the drawing of a figure of a trusted standing (`Drawing.inkProblems`). The fifth word puts its qualifier in the word itself, because the readers of records
+  build checks the drawing of a figure of a trusted standing (`Drawing.inkProblems`), and every
+  picture of a trusted standing is drawn to check that each mark is seen (`Picture.visibility`,
+  compiled code that the audit runs again with its own renderer). The fifth word puts its qualifier in the word itself, because the readers of records
   ignore keys that they do not know: `linked-floating` beside a key `floating=yes` would read as
   `linked` to an older reader, and the new formats make older readers refuse such a record.
 * **Formats.** The standing `linked-floating` needs the present record and manifest format

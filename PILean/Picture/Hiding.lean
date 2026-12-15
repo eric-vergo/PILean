@@ -42,8 +42,9 @@ The routes, and what is refused:
    `maxDashGap`, without a dash, or with a phase.
 7. `covers`: a filled mark (not a dot or a point) drawn after another mark, unless the filled mark
    is a path of exact points, of straight segments and Bézier curves only, and every location of
-   the other mark is an exact point outside the box of those points; a dot or a point with a least
-   size above `maxDotSize`.
+   the other mark is an exact point outside the box of those points; a line wider than
+   `maxThinWidth`, a double line, or a text larger than `maxPlainTextSize`, drawn after any other
+   mark; a dot or a point with a least size above `maxDotSize`.
 8. `cut`: a `trim` that keeps less than `minTrim` of the path, or reaches outside it (below 0 or
    above 1); a `shorten` longer than `maxShorten` at an end, either way (a negative `shorten`
    draws the line past its end).
@@ -58,8 +59,9 @@ The routes, and what is refused:
 14. `rounded`: rounded corners of a radius above `maxRounded`, as a style or a node shape.
 15. `view`: with a view, a location of a mark that is not shown to lie in it: each location must
     be an exact point whose offset on the page is a constant, and the picture must fix the length
-    of its unit on the page when an offset is not zero (`pageScale?`); a unit below `minUnit`; a
-    width below `minPageWidth`.
+    of its unit on the page when an offset is not zero (`pageScale?`); a unit below `minUnit`,
+    given or as the width over the view's width; a page below `minPageHeight` high; sides of the
+    page whose ratio is above `maxAspect`; a width below `minPageWidth`.
 16. `miter`: a miter limit above `maxMiter`.
 17. `pic`: a small picture as a pattern tile or as a marking.
 18. `shapeOffset`: a node shape of the picture with an offset in points.
@@ -75,23 +77,30 @@ The routes, and what is refused:
     Frobenius norm), and of 1 for a translation, a rotation or a reflection. A scaling by zero,
     `scaleXY 1 0` and the zero matrix are refused.
 23. `text`: a text (of a node, a label or a pin) with a control word that is not in
-    `textCommands`, a control symbol that is not in `textSymbols`, or `^^`. The listed commands set
-    symbols, fonts, fractions, roots, accents, delimiters and positive spaces; none moves, covers,
-    hides, colors or resizes ink, and none defines a command, so no macro of the text can stand
-    for a command that the list leaves out.
+    `textCommands`, a control symbol that is not in `textSymbols`, `^^`, or more than
+    `Hide.maxTextSpaces` spaces. The listed commands set symbols, fonts, fractions, roots, accents
+    and delimiters; none moves, covers, hides, colors or resizes ink, and none defines a command,
+    so no macro of the text can stand for a command that the list leaves out.
+24. `wide`: a line wider than `maxLineWidth`, or than a fortieth of the picture's width.
+25. `glyph`: a text larger than `maxTextSize`, or with a character that fills a block or draws a
+    box (`Hide.blockChar`).
+26. `under`: a line, a text, or the fill of a mark without a line, drawn on the fill of an earlier
+    mark that may cover it, in a color whose contrast with that fill is below the threshold of
+    route 4, in either theme; the text of a node on its own fill likewise.
 
 The styles checked are the style of every mark (its scopes' changes and its own, as resolution
 merged them), every named style of the picture (`Picture.styles`), the style of the frame, and the
 styles of the parts of a text. The named styles of a theme are PILean's: a test checks that those
 of the light and the dark theme use no such feature.
 
-What the value does not show, the boxes that the typesetter gives the texts, is checked when the
-build draws a figure of the standing `linked` or `linked-floating`: the ink of each text must lie in
-its box, and its box near its place and in the view (`PILean.Picture.Drawing.inkProblems`).
+What the value does not show is checked when the build draws a figure of the standing `linked` or
+`linked-floating`: the ink of each text must lie in its box, near its place and in the view
+(`PILean.Picture.Drawing.inkProblems`), and every mark must be seen when the picture is drawn
+(`PILean.Picture.visibility`, a render check in compiled code, which the audit repeats).
 
 ## Main definitions
 
-* `Hide`, `Hide.word`, and the thresholds from `Hide.minOpacity` to `Hide.textSymbols`.
+* `Hide`, `Hide.word`, and the thresholds from `Hide.minOpacity` to `Hide.maxAspect`.
 * `Hide.textHides`, `Hide.contrast?`, `Hide.faint`, `Hide.scaleSq`.
 * `StyleDelta.hides`, `Picture.hidden`.
 -/
@@ -147,6 +156,12 @@ inductive Hide where
   | collapse
   /-- A text with a command that can move, cover, hide, color or resize its ink. -/
   | text
+  /-- A line too wide for the drawing. -/
+  | wide
+  /-- A text too large, or with a glyph that fills a block. -/
+  | glyph
+  /-- A mark drawn on an earlier fill whose color differs too little from its own. -/
+  | under
   deriving DecidableEq, Repr, Inhabited
 
 namespace Hide
@@ -158,7 +173,8 @@ def word : Hide → String
   | .lineless => "lineless" | .raise => "raise" | .shadow => "shadow" | .double => "double"
   | .halo => "halo" | .rounded => "rounded" | .view => "view" | .miter => "miter" | .pic => "pic"
   | .shapeOffset => "shapeOffset" | .tip => "tip" | .labelDistance => "labelDistance"
-  | .frame => "frame" | .collapse => "collapse" | .text => "text"
+  | .frame => "frame" | .collapse => "collapse" | .text => "text" | .wide => "wide"
+  | .glyph => "glyph" | .under => "under"
 
 /-- The least opacity of a line, a fill, a text or a scope, as a product (route 3). -/
 def minOpacity : Rat := 1 / 4
@@ -224,8 +240,29 @@ def maxPinLength : Rat := 30
 /-- The least factor by which the transformations of a mark's scopes may scale it (route 22). -/
 def minScale : Rat := 1 / 10
 
+/-- The widest line, in points (route 24); a line may not be wider than a fortieth of the width of
+the picture either. -/
+def maxLineWidth : Rat := 4
+
+/-- The widest line, in points, that does not count as covering what is under it (route 7). -/
+def maxThinWidth : Rat := 2
+
+/-- The largest text size, in points (route 25). -/
+def maxTextSize : Rat := 30
+
+/-- The largest text size, in points, that does not count as covering what is under it (route 7). -/
+def maxPlainTextSize : Rat := 12
+
+/-- The least height of the page, in points (route 15). -/
+def minPageHeight : Rat := 12
+
+/-- The largest ratio of the width of the page to its height, or of its height to its width
+(route 15). -/
+def maxAspect : Rat := 40
+
 /-- The control words that a text may use (route 23): symbols, fonts, fractions, roots, accents,
-delimiters, positive spaces, and `htmlId`, which names a piece of the text and draws nothing. -/
+delimiters, and `htmlId`, which names a piece of the text and draws nothing. `quad` and `qquad`
+are not among them: a run of wide spaces can put ink far from its place or draw a long bar. -/
 def textCommands : List String :=
   ["alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta", "vartheta",
     "iota", "kappa", "lambda", "mu", "nu", "xi", "pi", "varpi", "rho", "varrho", "sigma",
@@ -255,9 +292,9 @@ def textCommands : List String :=
     "left", "right", "middle", "big", "Big", "bigg", "Bigg", "bigl", "bigr", "Bigl", "Bigr",
     "langle", "rangle", "lfloor", "rfloor", "lceil", "rceil", "lvert", "rvert", "lVert",
     "rVert", "vert", "Vert", "backslash",
-    "quad", "qquad", "htmlId"]
+    "htmlId"]
 
-/-- The control symbols that a text may use (route 23): positive spaces, a line break, and
+/-- The control symbols that a text may use (route 23): thin positive spaces, a line break, and
 characters written with a backslash. The negative space `\!` is not among them. -/
 def textSymbols : List Char := [',', ';', ':', ' ', '\\', '{', '}', '|', '%', '$', '&', '#', '_']
 
@@ -291,11 +328,31 @@ def Hide.textTokens : List Char → Option (List Char) → Bool → List String 
       if c == '\\' then Hide.textTokens rest (some []) false (ws, ss, h)
       else Hide.textTokens rest none (c == '^') (ws, ss, h)
 
+/-- True if the character fills a block or draws a box: the Unicode blocks Box Drawing
+(U+2500 to U+257F), Block Elements (U+2580 to U+259F) and Geometric Shapes (U+25A0 to U+25FF), and
+the full block and squares of the Miscellaneous Symbols and Arrows (U+2B1B to U+2B1C). -/
+def Hide.blockChar (c : Char) : Bool :=
+  (0x2500 ≤ c.val && c.val ≤ 0x25FF) || (0x2B1B ≤ c.val && c.val ≤ 0x2B1C)
+
+/-- The most spaces that a text may have (route 23): the control symbols `\,`, `\;`, `\:` and
+`\ `, the character `~`, and the space characters of Unicode other than the plain space (no-break,
+en, em and the other wide spaces), each a space that TeX does not drop. -/
+def Hide.maxTextSpaces : Nat := 8
+
+/-- True if the character is `~` or a space character of Unicode other than the plain space:
+U+00A0, U+1680, U+2000 to U+200B, U+202F, U+205F, U+3000. -/
+def Hide.spaceChar (c : Char) : Bool :=
+  c == '~' || c.val == 0xA0 || c.val == 0x1680 || (0x2000 ≤ c.val && c.val ≤ 0x200B) ||
+    c.val == 0x202F || c.val == 0x205F || c.val == 0x3000
+
 /-- True if the text `s` has a control word that is not in `Hide.textCommands`, a control symbol
-that is not in `Hide.textSymbols`, or `^^` (route 23). -/
+that is not in `Hide.textSymbols`, `^^`, or more than `Hide.maxTextSpaces` spaces (route 23). -/
 def Hide.textHides (s : String) : Bool :=
   let (ws, ss, hat) := Hide.textTokens s.toList none false ([], [], false)
-  hat || ws.any (!Hide.textCommands.contains ·) || ss.any (!Hide.textSymbols.contains ·)
+  let spaces := (ss.filter fun c => c == ',' || c == ';' || c == ':' || c == ' ').length +
+    (s.toList.filter Hide.spaceChar).length
+  hat || ws.any (!Hide.textCommands.contains ·) || ss.any (!Hide.textSymbols.contains ·) ||
+    spaces > Hide.maxTextSpaces
 
 /-- A color as rationals: red, green and blue from 0 to 255, and the alpha from 0 to 1. -/
 structure Hide.Color where
@@ -336,6 +393,37 @@ def Hide.contrast? (th : Theme) (i : Ink) (alpha : Rat) : Option Rat := do
   let c ← Hide.inkColor? th i
   let d := Hide.luma c - Hide.luma (Hide.colorOf th.page)
   some (alpha * c.a * (if d < 0 then -d else d))
+
+/-- The color that the paint `p` drawn at the opacity `alpha` gives a region on the page of the
+theme `th`: each color that it can give, composed over the page (a fill that is not solid is the
+theme's tint of its ink over the page; a pattern its ink; a shading each of its stops). `none` for
+a color that is the site's. -/
+def Hide.paintColors? (th : Theme) (p : Paint) (alpha : Rat) : Option (List Hide.Color) := do
+  let page := Hide.colorOf th.page
+  let over := fun (i : Ink) => do
+    let c ← Hide.inkColor? th i
+    let a := alpha * c.a
+    some (⟨page.r + a * (c.r - page.r), page.g + a * (c.g - page.g),
+      page.b + a * (c.b - page.b), 1⟩ : Hide.Color)
+  match p with
+  | .none => some []
+  | .flat i true => (over i).map ([·])
+  | .flat i false => (over (.mix .page i th.tint)).map ([·])
+  | .pattern _ i => (over i).map ([·])
+  | .shade (.axis stops _) => stops.mapM (over ·.2)
+  | .shade (.radial stops _) => stops.mapM (over ·.2)
+  | .shade (.ball i) => (over i).map ([·])
+
+/-- True if the ink `i` drawn at the opacity `alpha` on the paint `p` (drawn at the opacity
+`fillAlpha`) has a contrast below `least` with a color of that paint, in the light or the dark
+theme, or a color that is the site's (route 26). -/
+def Hide.faintOn (i : Ink) (alpha : Rat) (p : Paint) (fillAlpha least : Rat) : Bool :=
+  [Theme.light, Theme.dark].any fun th =>
+    match Hide.inkColor? th i, Hide.paintColors? th p fillAlpha with
+    | some c, some bgs => bgs.any fun bg =>
+      let d := Hide.luma c - Hide.luma bg
+      alpha * c.a * (if d < 0 then -d else d) < least
+    | _, _ => true
 
 /-- True if the ink `i` drawn at the opacity `alpha` has a contrast below `least` with the page of
 the light or of the dark theme, or a color that is the site's (route 4). -/
@@ -423,6 +511,8 @@ def StyleDelta.hides (s : StyleDelta) (outer : Rat := 1) : List Hide :=
     else []) ++
   (if s.width.any (· < Hide.minLineWidth) || s.textSize.any (· < Hide.minTextSize) ||
       (s.stroked == some false && !(s.fill.any Paint.fills)) then [.thin] else []) ++
+  (if s.width.any (· > Hide.maxLineWidth) then [.wide] else []) ++
+  (if s.textSize.any (· > Hide.maxTextSize) then [.glyph] else []) ++
   (s.dash.map Dash.hides).getD [] ++
   (if s.trim.any (fun (a, b) => b - a < Hide.minTrim || a < 0 || b > 1) ||
       s.shorten.any (fun (a, b) => a > Hide.maxShorten || b > Hide.maxShorten ||
@@ -552,11 +642,53 @@ def Hide.texts (mk : PMark K) : List String :=
   | .label _ l => [l.text]
   | _ => []
 
+/-- True if the mark `mk` draws a line: a path, a box that fits, a mark of geometry, or a node with
+an outline, when its style strokes. -/
+def Hide.drawsLine (mk : PMark K) : Bool :=
+  mk.style.stroked != some false &&
+    match mk.shape with
+    | .node _ _ s .. => !(s matches .plain | .point)
+    | .label .. | .raster .. => false
+    | _ => true
+
+/-- True if the mark `mk` can cover any mark drawn before it whatever their places (route 7): a
+line wider than `Hide.maxThinWidth`, a double line (its middle is the color of the page), or a text
+larger than `Hide.maxPlainTextSize`. -/
+def Hide.coversAround (mk : PMark K) : Bool :=
+  (Hide.drawsLine mk && mk.style.width.any (· > Hide.maxThinWidth)) || mk.style.double.isSome ||
+    (!(Hide.texts mk).isEmpty && mk.style.textSize.any (· > Hide.maxPlainTextSize))
+
+/-- The opacity of the fill of the mark `mk` inside the plan's groups `groups`. -/
+def Hide.fillAlpha (groups : List (GroupOf (SPos K) K)) (mk : PMark K) : Rat :=
+  Hide.groupOpacity groups mk.groups * mk.style.opacity.getD 1 * mk.style.fillOpacity.getD 1
+
+/-- True if the mark `mk` is drawn on the fill of the earlier mark `f` in a color that differs too
+little from it (route 26): its line (at `Hide.minContrast`), its text (at `Hide.minContrast`), or,
+for a mark that fills and draws no line, its fill (at `Hide.minFillContrast`). -/
+def Hide.faintOnFill (groups : List (GroupOf (SPos K) K)) (mk f : PMark K) : Bool :=
+  match f.style.fill with
+  | none => false
+  | some fp =>
+    let fa := Hide.fillAlpha groups f
+    let outer := Hide.groupOpacity groups mk.groups
+    let op := outer * mk.style.opacity.getD 1
+    (Hide.drawsLine mk &&
+      Hide.faintOn (mk.style.stroke.getD .ink) (op * mk.style.strokeOpacity.getD 1) fp fa
+        Hide.minContrast) ||
+    (!(Hide.texts mk).isEmpty &&
+      Hide.faintOn (mk.style.textInk.getD .ink) (op * mk.style.textOpacity.getD 1) fp fa
+        Hide.minContrast) ||
+    (!Hide.drawsLine mk && match mk.style.fill with
+      | some (.flat i _) =>
+        Hide.faintOn i (op * mk.style.fillOpacity.getD 1) fp fa Hide.minFillContrast
+      | _ => false)
+
 /-- The routes of the mark `mk` at place `j` of the plan's marks `ms`, inside the plan's groups
-`groups` (see the module docstring). -/
+`groups`, in a picture `width` points wide (see the module docstring). -/
 def Hide.markHides (groups : List (GroupOf (SPos K) K)) (ms : List (PMark K)) (mk : PMark K)
-    (j : Nat) : List Hide :=
+    (j : Nat) (width : Rat := 360) : List Hide :=
   let outer := Hide.groupOpacity groups mk.groups
+  let before := Hide.drawnBefore ms j mk
   mk.style.hides outer ++ mk.parts.flatMap (·.2.hides outer) ++
     (match mk.shape with
       | .node _ _ s .. => s.hides ++
@@ -570,11 +702,38 @@ def Hide.markHides (groups : List (GroupOf (SPos K) K)) (ms : List (PMark K)) (m
           [.labelDistance]
         else []
       | _ => []) ++
-    (if Hide.filled mk && (Hide.drawnBefore ms j mk).any (Hide.mayCover mk ·) then [.covers]
+    (if (Hide.filled mk && before.any (Hide.mayCover mk ·)) ||
+        (Hide.coversAround mk && !before.isEmpty) then [.covers]
       else []) ++
     (if Hide.le (Scalar.ofRat (Hide.minScale * Hide.minScale)) (Hide.scaleSq mk.frame) then []
       else [.collapse]) ++
-    (if (Hide.texts mk).any Hide.textHides then [.text] else [])
+    (if (Hide.texts mk).any Hide.textHides then [.text] else []) ++
+    (if mk.style.width.any (· > width / 40) then [.wide] else []) ++
+    (if (Hide.texts mk).any (·.toList.any Hide.blockChar) then [.glyph] else []) ++
+    (if (Hide.filled mk && !(Hide.texts mk).isEmpty && Hide.faintOnFill groups
+          { mk with style := { mk.style with stroked := some false, fill := none } } mk) ||
+        (before.any fun f => Hide.filled f && Hide.mayCover f mk && Hide.faintOnFill groups mk f)
+      then [.under] else [])
+
+/-- The routes of the view of the picture (route 15): with a view, its unit on the page (the
+picture's unit, or its width over the view's width) must be at least `Hide.minUnit`, the page at
+least `Hide.minPageHeight` high, and the ratio of the page's sides at most `Hide.maxAspect`. -/
+def Hide.viewHides (pic : Picture K) : List Hide :=
+  match pic.view with
+  | none => []
+  | some (lo, hi) =>
+    let abs := fun (x : K) => if Hide.le x (Scalar.ofRat 0) then Scalar.ofRat 0 - x else x
+    let vw := abs (hi.1 - lo.1)
+    let vh := abs (hi.2 - lo.2)
+    let unit : K := match pic.unit with
+      | some u => Scalar.ofRat u
+      | none => if Scalar.isZero vw then Scalar.ofRat 0 else Scalar.ofRat pic.width / vw
+    if Scalar.isZero vw || Scalar.isZero vh ||
+        !Hide.le (Scalar.ofRat Hide.minUnit) unit ||
+        !Hide.le (Scalar.ofRat Hide.minPageHeight) (unit * vh) ||
+        !Hide.le vw (Scalar.ofRat Hide.maxAspect * vh) ||
+        !Hide.le vh (Scalar.ofRat Hide.maxAspect * vw) then [.view]
+    else []
 
 /-- The places of the picture that hide a mark or add a thing that no mark has, each with its
 route (see the module docstring): the marks, by id; the scopes, by the id of their group; the
@@ -584,7 +743,8 @@ def hidden (pic : Picture K) : List (String × Hide) :=
   let plan := pic.plan
   let ms := plan.marks
   let at_ := fun (place : String) (hs : List Hide) => hs.map (place, ·)
-  let marks := ms.zipIdx.flatMap fun (m, j) => at_ m.id (Hide.markHides plan.groups ms m j)
+  let marks := ms.zipIdx.flatMap fun (m, j) =>
+    at_ m.id (Hide.markHides plan.groups ms m j pic.width)
   let groups := plan.groups.flatMap fun g =>
     at_ g.id ((match g.clip with
         | some _ => if g.clipInverse then [.clipOut] else [.clip]
@@ -598,6 +758,7 @@ def hidden (pic : Picture K) : List (String × Hide) :=
       | some v => if Hide.inView v pic.pageScale? ms then [] else [.view]
       | none => []) ++
     (if pic.unit.any (· < Hide.minUnit) || pic.width < Hide.minPageWidth then [.view] else []) ++
+    Hide.viewHides pic ++
     (match pic.frame with
       | some st => (if st.fill.any Paint.fills then [.frame] else []) ++ st.hides
       | none => []))

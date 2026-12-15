@@ -323,6 +323,8 @@ inductive Problem where
   | axiom_ (thm ax : Untrusted)
   /-- A theorem of the standing has no declaration. -/
   | noDeclaration (thm : Untrusted)
+  /-- A mark of the picture is not seen when the audit draws it (`PILean.Picture.visibility`). -/
+  | notSeen (what : Untrusted)
   deriving Inhabited
 
 /-- The reason, as the output says it. -/
@@ -339,6 +341,8 @@ def Problem.render : Problem → String
   | .axiom_ t a => s!"{t.quoted} depends on the axiom {a.quoted}, as the audit collects the axioms \
       from the checked declarations"
   | .noDeclaration t => s!"the audit finds no declaration of its theorem {t.quoted}"
+  | .notSeen w => s!"the audit drew the picture with its own renderer, and a mark is not seen: \
+      {w.quoted}. This check is compiled code, not a proof"
 
 /-- Where a claim that the audit compares comes from: the manifest's entry or the source record of
 a file, each by the file's path in the manifest. -/

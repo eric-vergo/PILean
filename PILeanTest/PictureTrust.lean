@@ -36,6 +36,8 @@ import PILeanTest.HidingChecks
   The exemption of the typesetter's two constants from the check of their code needs each of its
   conditions (`opaqueExempt`): the module of the constant and of its implementation, the
   implementation itself, and PILean's library.
+* **Trusted decisions.** The decisions about a picture find their instance of `Scalar` and build
+  their term only from trusted modules (`pictureScalar?`, `pictureListIsEmpty`).
 * **Synonyms.** A figure whose type is an abbreviation of a picture is a picture for the checks: a
   floating one is `linked-floating`.
 * **Older manifests.** A manifest of the format before the present one reads `partial` as
@@ -73,6 +75,11 @@ def inkOutValue : Picture Rat where
 
 /-- An abbreviation of a picture. -/
 abbrev SynPicture := Picture Rat
+
+/-- A segment that is seen and a segment too short to see, in a view. -/
+def unseenValue : Picture Rat where
+  elems := [segment at(0, 1) at(4, 1), segment at(2, 0) at(2 + 1 / 10000, 0)]
+  view := some ((-1, -1), (5, 2))
 
 /-! ### Registered figures and their links -/
 
@@ -214,6 +221,23 @@ def exemptionHolds : MetaM Bool := do
 /-- info: true -/
 #guard_msgs in #eval exemptionHolds
 
+/-- True if the decisions about a picture use only trusted instances and constants: with the
+modules that a link trusts, `pictureScalar?` finds the instance of `Scalar` and
+`pictureListIsEmpty` builds its term; with no module trusted, the first finds none and the second
+refuses. -/
+def decisionTrustHolds : MetaM Bool := do
+  let t ← trustedModules {} ``clean
+  let some (k, sInst) ← pictureScalar? ``clean t | return false
+  if (← pictureScalar? ``clean {}).isSome then return false
+  let built ← try pure (some (← pictureListIsEmpty ``PILean.Picture.hidden ``clean k sInst t))
+    catch _ => pure none
+  let refused ← try pure (some (← pictureListIsEmpty ``PILean.Picture.hidden ``clean k sInst {}))
+    catch _ => pure none
+  return built.isSome && refused.isNone
+
+/-- info: true -/
+#guard_msgs in #eval decisionTrustHolds
+
 /-- The refusal of a clause `trusting LeAnTeX`, as the check of the named roots gives it. -/
 def leantexClause : MetaM String := do
   match ← namedTrustProblem? (← getEnv) { named := #[`LeAnTeX] } ``clean with
@@ -277,10 +301,9 @@ def checks : Array (String × Bool) :=
         standingOf "invisible" == some ("partial", #[thm "invisible_spec"])),
     ("hiding: the clean and the floating pictures use no route",
       cleanValue.hidden == [] && floatingValue.hidden == []),
-    ("ink: a label whose spaces put its ink far from its place has no route, and an ink problem; \
-        so has a text that leaves the view; a clean picture has none",
-      inkFarValue.hidden == [] && !inkFarValue.drawing.inkProblems.isEmpty &&
-        inkOutValue.hidden == [] &&
+    ("ink: a label whose spaces put its ink far from its place has an ink problem; so has a text \
+        that leaves the view; a clean picture has none",
+      !inkFarValue.drawing.inkProblems.isEmpty &&
         inkOutValue.drawing.inkProblems.any
           (fun p => (p.splitOn "not inside the view").length > 1) &&
         cleanValue.drawing.inkProblems.isEmpty && floatingValue.drawing.inkProblems.isEmpty),
@@ -291,6 +314,12 @@ def checks : Array (String × Bool) :=
       (withStandingUnchecked (.linkedFloating #["A.t"]) (outputsOf inkFarValue)).all (fun o =>
         (o.bytes ()) matches .error _) &&
       (withStandingUnchecked (.illustration false) (outputsOf inkFarValue)).all (fun o =>
+        (o.bytes ()) matches .ok _)),
+    ("visibility: an output of a trusted standing with a mark that is not seen gives an error; an \
+        illustration with it does not",
+      (withStandingUnchecked (.linked #["A.t"]) (outputsOf unseenValue)).all (fun o =>
+        (o.bytes ()) matches .error _) &&
+      (withStandingUnchecked (.illustration false) (outputsOf unseenValue)).all (fun o =>
         (o.bytes ()) matches .ok _)),
     ("standing: a linked output with floating parts, and a linked-floating output with none, give \
         an error; the matching pairs do not",

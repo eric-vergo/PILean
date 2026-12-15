@@ -70,6 +70,7 @@ import PILeanTest.TeXExamples
 import PILeanTest.HidingChecks
 import PILeanTest.PictureTrust
 import PILeanTest.LeantexTrust
+import PILeanTest.VisibilityChecks
 
 /-!
 # The axioms of the library, checked by the build

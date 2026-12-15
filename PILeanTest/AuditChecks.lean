@@ -17,25 +17,26 @@ import Std.Internal.UV.TCP
   `fig` and a second package of its author, `helper`. Its modules hold an initializer, a
   `builtin_initialize`, an `[init]` declaration under another name, an environment extension whose
   import function writes a file, a lemma of `False` that the kernel never checked, a link that
-  trusts a library, a figure whose value uses a `match`, a statement that takes the
-  classification almost forever, a theorem that rests on a fact of a trusted library whose
-  proof uses an axiom, two theorems of one recorded name linked to one figure (a public one that is
-  no equation of the figure and a private one that the kernel never checked), a private linked
-  theorem, two pictures with an axiom and an instance of `Decidable` of the author for the checks of
-  a picture (`Fig.Decide`, also with a manifest changed to claim `linked`), four pictures whose
-  marks are drawn so that they are not seen (`Fig.Invisible`), a statement whose reduction is a
-  recursion of `2 ^ 64` steps written out, two pairs of figures whose names are written alike, and
-  a module of the second package with a record in the layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
-  `.olean` folders, with the variable `TMPDIR` set to an empty folder and a TCP listener of the
-  test on
-  `127.0.0.1` named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says
-  that the sandbox denied each of its probes, no probe leaves a file in that folder, and the
-  listener gets no connection. The same process started without the sandbox refuses before it
-  reads a file of the project, and its probe reaches the listener. Folders that the audit refuses
-  before it imports anything are checked too. Runs are stopped while the confined process works,
-  with `SIGKILL`, `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the
-  confined process ends each time, and no process of the audit is left. The run that these use
-  (`Fig.Slow`) lasts far longer than the time in which the confined process must end.
+  trusts a library, a figure whose value uses a `match`, a statement that takes the classification
+  almost forever, a theorem that rests on a fact of a trusted library whose proof uses an axiom, two
+  theorems of one recorded name linked to one figure (a public one that is no equation of the figure
+  and a private one that the kernel never checked), a private linked theorem, two pictures with an
+  axiom and an instance of `Decidable` of the author for the checks of a picture (`Fig.Decide`, also
+  with a manifest changed to claim `linked`), four pictures whose marks are drawn so that they are
+  not seen (`Fig.Invisible`), six pictures of the second review whose marks are covered, collapsed
+  or pushed away (`Fig.Cover`), a picture whose mark only the render check finds (`Fig.Unseen`), a
+  statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs of figures whose
+  names are written alike, and a module of the second package with a record in the layout of an
+  earlier PILean. The audit runs from this repository's build, on the fixture's `.olean` folders,
+  with the variable `TMPDIR` set to an empty folder and a TCP listener of the test on `127.0.0.1`
+  named by `PILEAN_AUDIT_PROBE_PORT`. Every run is confined: the confined process says that the
+  sandbox denied each of its probes, no probe leaves a file in that folder, and the listener gets no
+  connection. The same process started without the sandbox refuses before it reads a file of the
+  project, and its probe reaches the listener. Folders that the audit refuses before it imports
+  anything are checked too. Runs are stopped while the confined process works, with `SIGKILL`,
+  `SIGTERM`, `SIGINT`, `SIGHUP`, `SIGQUIT` and `SIGSTOP` to the first process: the confined process
+  ends each time, and no process of the audit is left. The run that these use (`Fig.Slow`) lasts far
+  longer than the time in which the confined process must end.
 * `totalMainChecks`: an error in the middle of a run is a line `refused` and the summary.
 * `writerChecks`: on the compiled program, no constant that `pilean-audit` reaches writes to the
   standard output or error, panics, traces or ends the process, except the emitter (`AuditOut`).
@@ -494,9 +495,11 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     -- that names LeAnTeX's folder for the audit, elaborated here, names the folder of PILean's own
     -- workspace, not the project's copy of LeAnTeX
     let printer := tmp / "leantexDir.lean"
-    IO.FS.writeFile printer "import PILean.Trust.AuditSources\n#eval IO.println build_leantex_dir%\n"
+    IO.FS.writeFile printer
+      "import PILean.Trust.AuditSources\n#eval IO.println build_leantex_dir%\n"
     let printed ← IO.Process.output {
-      cmd := lake, args := #["env", "lean", printer.toString], cwd := tmp / "fig", env := noNetwork }
+      cmd := lake, args := #["env", "lean", printer.toString], cwd := tmp / "fig"
+      env := noNetwork }
     let ownLeantex ← IO.FS.realPath (repo / ".lake" / "packages" / "leantex" / ".lake" / "build" /
       "lib" / "lean")
     -- the fact that a theorem of the figure's package rests on now uses an axiom of its library
@@ -547,6 +550,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       "\"standing\":\"illustration\"" claimCov)
     let decideLie ← run #["--module", "Fig.Decide", "--manifest", decideForged.toString]
     let invisible ← run #["--module", "Fig.Invisible"]
+    let cover ← run #["--module", "Fig.Cover"]
+    let unseen ← run #["--module", "Fig.Unseen"]
     let dep ← run #["--module", "Fig.Dep"]
     let noTrust ← run #["--module", "Fig.Trusting"]
     let trusted ← run #["--module", "Fig.Trusting", "--trust", "Helper=helper"]
@@ -682,7 +687,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         has o.stdout s!"connecting to 127.0.0.1:{port}" &&
         has o.stdout "starting /usr/bin/touch" && has o.stdout "reading \"/private/etc/hosts\""
     let show_ := fun (o : IO.Process.Output) => s!"exit {o.exitCode}\n{o.stdout}{o.stderr}"
-    let confinedRuns := #[honest, matcher, lie, decide, decideLie, invisible, dep, noTrust, trusted,
+    let confinedRuns := #[honest, matcher, lie, decide, decideLie, invisible, cover, unseen, dep,
+      noTrust, trusted,
       slowBeats, slowWall,
       trustAxiom, inject, injectKernel, injectManifest, unlisted, claimsRun, invalidRun, twin,
       twinRev, priv, wordyRun]
@@ -818,8 +824,8 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         lie.exitCode == 1 && has lie.stdout "claims the standing \"linked\", the audit gives \
           illustration" && ran.isEmpty && has lie.stdout "not run: the initializers of 3 modules",
         lie),
-      ("audit: in a project that requires PILean by its path, the folder of LeAnTeX for the audit is \
-        that of PILean's own workspace",
+      ("audit: in a project that requires PILean by its path, the folder of LeAnTeX for the audit \
+        is that of PILean's own workspace",
         printed.exitCode == 0 && printed.stdout.trimAscii.toString == ownLeantex.toString,
         printed),
       ("audit: an axiom and an instance of Decidable of the author take no part in the checks of a \
@@ -837,6 +843,17 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         build refused",
         invisible.exitCode == 0 && ["alpha", "faint", "collapsed", "off"].all (fun f =>
           has invisible.stdout s!"ok: \"Fig.Invisible.{f}\" illustration"), invisible),
+      ("audit: a wide line, a double line and a large glyph over marks, a flat view, a segment on \
+        a fill of its ink and a label pushed off the view are illustrations, whose links the \
+        build refused",
+        cover.exitCode == 0 && ["wide", "doubled", "glyph", "flat", "under", "far"].all (fun f =>
+          has cover.stdout s!"ok: \"Fig.Cover.{f}\" illustration"), cover),
+      ("audit: a picture whose rules hold but whose mark is not seen is not established: the audit \
+        draws it with its own renderer",
+        unseen.exitCode == 1 &&
+          has unseen.stdout "not established: \"Fig.Unseen.short\": the audit drew the picture \
+            with its own renderer, and a mark is not seen" &&
+          !has unseen.stdout "ok: \"Fig.Unseen.short\"", unseen),
       ("audit: a lemma of another package that the kernel never checked is refused by the kernel",
         dep.exitCode == 1 && has dep.stdout "while replaying declaration 'Helper.bogus'", dep),
       ("audit: a library that the author chose to trust needs the auditor's --trust",

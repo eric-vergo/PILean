@@ -239,13 +239,24 @@ def claimLead : String := "Claimed by the build:"
 establish a label, and of the section of a figure's page that says it in short. -/
 def establishTitle : String := "Establish a label yourself"
 
+/-- What the audit checks of a picture besides the theorem, and what it does not check, as
+`claimLimitText` and `auditedText` both say it: the features of PILean's list that the kernel
+decides, the render check at `Picture.Visibility.scale` pixels to a point (compiled code, not a
+proof), the check of the ink of the texts that only the build makes, and the page. -/
+def auditPictureText : String :=
+  s!"For a picture, the audit also decides again with the kernel its floating parts and the \
+    features of PILean's list that can hide a mark, and draws it with its own renderer at \
+    {Picture.Visibility.scale} pixels to a point to check that every mark is seen; that check is \
+    compiled code, not a proof. Only the build checks where the ink of each text lands. The audit \
+    does not check this page or the statement that this page shows."
+
 /-- What every checked text says last, for each class: the build claims the label, the build's
-author can make a false one, and only an audit that the reader runs establishes it. The audit
-checks the theorem and its proof, not yet the picture or the page. -/
+author can make a false one, and only an audit that the reader runs establishes it; what the audit
+checks of a picture (`auditPictureText`). -/
 def claimLimitText : String :=
   "The build that made this file claims this label. Someone who controls that build can make a \
     false label. To establish it, get PILean yourself and run its audit on this project. The \
-    audit checks the theorem and its proof. It does not yet check the picture or this page."
+    audit checks the theorem and its proof. " ++ auditPictureText
 
 /-- Where a tool points a reader to the section `establishTitle`. A page links to its own section
 of that title instead. -/
@@ -285,8 +296,7 @@ def establishSteps : Array String := #[
     rest: that a statement has no hypothesis, that the type of each variable in front of it has \
     an element, that the value is not built from the figure, and that the statement has the form \
     that its label needs. The kernel does not check these rules.",
-  "The audit does not yet check the picture, this page, or the statement that this page shows. \
-    Compare the statement that the audit prints with this page."]
+  s!"{auditPictureText} Compare the statement that the audit prints with this page."]
 
 /-- The libraries that a check trusts without a clause, as the checked texts name them: Lean's own
 libraries, PILean's libraries, and LeAnTeX, which sets the text, at the revision of the build's
@@ -356,9 +366,7 @@ def auditedText (identity revision : String) : String :=
     kernel checked the theorem and its proof again. This holds only if every compiled file that \
     the audit read is as Lean writes it: the build runs the author's code, which can write a \
     malformed compiled file that takes control of the audit and makes it print a false label. \
-    The audit checks the floating parts and the features that can hide a mark in the picture's \
-    value, not the drawing, this page, or the statement that this page shows. To establish the \
-    label independently, run your own audit."
+    {auditPictureText} To establish the label independently, run your own audit."
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `partial`, and what it did
 not check. -/
@@ -766,6 +774,12 @@ structure Output where
   gives the texts, so the build checks them: a figure of the standing `linked` or
   `linked-floating` with such a place is not written (`standingRenderProblems`). -/
   inkProblems : Unit → Array String := fun _ => #[]
+  /-- For a picture: its marks that are not seen when it is drawn (`PILean.Picture.visibility`:
+  each mark left out of a drawing at `Visibility.scale` pixels to a point, in the light and the
+  dark theme). This is compiled code, not a proof: a figure of the standing `linked` or
+  `linked-floating` with such a mark is not written (`standingRenderProblems`), and the audit runs
+  the check again with its own renderer. -/
+  unseen : Unit → Array String := fun _ => #[]
 
 /-- An empty SVG output that cannot be rendered (for indexing arrays of outputs). -/
 instance : Inhabited Output :=
@@ -775,6 +789,7 @@ instance : Inhabited Output :=
 check, for the standings `linked` and `linked-floating`:
 
 * each place where the ink of a text is not where the picture puts it (`Output.inkProblems`);
+* each mark that is not seen when the picture is drawn (`Output.unseen`);
 * for `linked`, the parts that the renderer places in floating point (`Output.floating`): the
   kernel computed that there are none, so the compiled code and the kernel differ;
 * for `linked-floating`, no such part: the kernel did not decide that there are none (it ran out of
@@ -783,7 +798,7 @@ check, for the standings `linked` and `linked-floating`:
 
 It is empty for the other standings. -/
 def standingRenderProblems (s : Standing) (o : Output) : Array String :=
-  let ink := (o.inkProblems ()).map fun p => s!"{p}"
+  let ink := o.inkProblems () ++ o.unseen ()
   match s with
   | .linked _ =>
     let fl := o.floating ()
@@ -1013,17 +1028,19 @@ instance instToOutputsPicture {K : Type} [Picture.Scalar K] [Picture.Approx K] :
       (pic.inexact.map fun (p, rs) => (p, reasonWords rs)).toArray
     let warnings := fun (_ : Unit) => d.warnings.toArray
     let inkProblems := fun (_ : Unit) => d.inkProblems.toArray
+    let seen := Thunk.mk fun _ => pic.visibility.toArray
+    let unseen := fun (_ : Unit) => seen.get
     let id := TextEngine.tex.id
     #[{ name := "", format := .svg, bytes := fun _ => svg.map String.toUTF8, spec,
-        textEngine := id, problems := warnings, floating, inkProblems,
+        textEngine := id, problems := warnings, floating, inkProblems, unseen,
         inline := fun _ => if d.errors.isEmpty then
           some { width := d.width, height := d.height,
                  nodes := d.shape.render (.shapes TextEngine.lettering) }
           else none },
       { name := "", format := .png, bytes := fun _ => d.toPng 2, spec, textEngine := id,
-        floating, inkProblems },
+        floating, inkProblems, unseen },
       { name := "", format := .pdf, bytes := fun _ => d.toPdf, spec, textEngine := id,
-        floating, inkProblems }]
+        floating, inkProblems, unseen }]
 
 /-- A graph with how it is laid out and drawn. -/
 structure GraphFigure where

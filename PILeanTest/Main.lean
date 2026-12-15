@@ -41,6 +41,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.Picture
 import PILeanTest.PictureKernel
+import PILeanTest.VisibilityChecks
 import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
@@ -160,10 +161,11 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | ["--visibility-cost"] => VisibilityChecks.costReport; return 0
   | ["--trust-checks"] =>
     let r := HidingChecks.checks ++ PictureTrust.checks ++ PictureTrust.wordChecks ++
       (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++
-      TeX.checks
+      TeX.checks ++ VisibilityChecks.checks
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
@@ -293,7 +295,8 @@ def main (args : List String) : IO UInt32 := do
     (← PictureRender.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
-    (← Readme.ioChecks) ++ HidingChecks.checks ++ PictureTrust.checks ++
+    (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
+    (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
     PictureTrust.wordChecks ++
     (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++
     (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++

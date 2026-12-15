@@ -26,6 +26,7 @@ import PILean.Picture.Decorate
 import PILean.Picture.Pattern
 import PILean.Picture.Render
 import PILean.Picture.Floating
+import PILean.Picture.Visibility
 
 /-!
 # The picture core

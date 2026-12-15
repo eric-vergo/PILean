@@ -327,6 +327,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Picture/Style.lean", include_str "../../PILean/Picture/Style.lean"),
   ("PILean/Picture/Theme.lean", include_str "../../PILean/Picture/Theme.lean"),
   ("PILean/Picture/Tips.lean", include_str "../../PILean/Picture/Tips.lean"),
+  ("PILean/Picture/Visibility.lean", include_str "../../PILean/Picture/Visibility.lean"),
   ("PILean/Plane.lean", include_str "../../PILean/Plane.lean"),
   ("PILean/Plane/Basic.lean", include_str "../../PILean/Plane/Basic.lean"),
   ("PILean/Plane/Check.lean", include_str "../../PILean/Plane/Check.lean"),

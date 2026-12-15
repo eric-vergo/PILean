@@ -651,7 +651,11 @@ the build:" in front of it (`claimLead`), and every checked text ends with these
 
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. It does not yet check the picture or this page.
+theorem and its proof. For a picture, the audit also decides again with the kernel its floating
+parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
+4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
+the build checks where the ink of each text lands. The audit does not check this page or the
+statement that this page shows.
 
 A label is established only by `pilean-audit` that a third party runs from a PILean and a Lean that
 they got themselves ("Establish a label yourself" and "The audit" below).
@@ -1086,7 +1090,11 @@ a declaration need no statement. The build
 claims that PILean's renderer drew the picture from that value. PILean did not check the rest of T.
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. It does not yet check the picture or this page.
+theorem and its proof. For a picture, the audit also decides again with the kernel its floating
+parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
+4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
+the build checks where the ink of each text lands. The audit does not check this page or the
+statement that this page shows.
 
 When a link of the figure names trusted libraries, the page says instead:
 
@@ -1100,7 +1108,11 @@ chose to trust. Definitions that Lean makes from a declaration need no statement
 author chose to trust drew the picture from that value. PILean did not check the rest of T.
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. It does not yet check the picture or this page.
+theorem and its proof. For a picture, the audit also decides again with the kernel its floating
+parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
+4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
+the build checks where the ink of each text lands. The audit does not check this page or the
+statement that this page shows.
 
 The definitions that Lean makes from a declaration are matchers, projections, constructor indices
 and the other constructions of an inductive type. The declaration fixes them, and PILean finds each
@@ -1116,7 +1128,8 @@ joined by “and”, “or”, and by “there is” and “for all” over type
 front of equations and relations, and of “or” between them. PILean did not check what T states about
 the figure. The statement can be trivially true. The build that made this file claims this label.
 Someone who controls that build can make a false label. To establish it, get PILean yourself and run
-its audit on this project. The audit checks the theorem and its proof. It does not yet check the
+its audit on this project. The audit checks the theorem and its proof. For a picture, it also checks
+the features of PILean's list and, by rendering, that every mark is seen; it does not check the
 picture or this page.
 
 A conditional figure's page says of each of its theorems T:
@@ -1128,7 +1141,11 @@ hypothesis. A form that PILean does not read can be free of hypotheses, but PILe
 label. The hypotheses can be false, or the type can be empty, and then T says nothing about the
 figure. The build that made this file claims this label. Someone who controls that build can make a
 false label. To establish it, get PILean yourself and run its audit on this project. The audit
-checks the theorem and its proof. It does not yet check the picture or this page.
+checks the theorem and its proof. For a picture, the audit also decides again with the kernel its floating
+parts and the features of PILean's list that can hide a mark, and draws it with its own renderer at
+4 pixels to a point to check that every mark is seen; that check is compiled code, not a proof. Only
+the build checks where the ink of each text lands. The audit does not check this page or the
+statement that this page shows.
 
 Each page ends its standing with the section "Establish a label yourself", which says:
 
@@ -1162,8 +1179,11 @@ Each page ends its standing with the section "Establish a label yourself", which
    that a statement has no hypothesis, that the type of each variable in front of it has an element,
    that the value is not built from the figure, and that the statement has the form that its label
    needs. The kernel does not check these rules.
-8. The audit does not yet check the picture, this page, or the statement that this page shows.
-   Compare the statement that the audit prints with this page.
+8. For a picture, the audit also decides again with the kernel its floating parts and the features
+   of PILean's list that can hide a mark, and draws it with its own renderer at 4 pixels to a point
+   to check that every mark is seen; that check is compiled code, not a proof. Only the build checks
+   where the ink of each text lands. The audit does not check this page or the statement that this
+   page shows. Compare the statement that the audit prints with this page.
 
 What a linked theorem says is in its statement. The theorems of this library state the figure's
 data and, where written, its color roles, texts and title; none says how text is rendered, which
@@ -1251,7 +1271,7 @@ theorem is linked with `figure_links_weak`.
 | `pageInk` | an ink that differs too little from the page: the difference of luma (`(299 r + 587 g + 114 b) / 1000`, values 0 to 255) of its color and of the page, times its alpha and its opacity (a fill that is not solid is the theme's tint, a fifth, of its ink over the page), below 80 for a line, a text or a tip, or below 16 for a fill, a pattern or a stop of a shading, on the light or the dark page; a role that a theme names (its color is the site's) |
 | `thin` | a line width below 1/10 pt (TikZ's `ultra thin`); a path that is neither stroked nor filled; a text size below 4 pt |
 | `dash` | a dash pattern whose gaps are more than three times its dashes, with a gap longer than 10 pt, without a dash, or with a phase |
-| `covers` | a filled mark (not a dot or a point) drawn after another mark, unless it is a path of exact points, of straight segments and Bézier curves only, and every location of the other mark is an exact point outside the box of those points; a dot or a point with a least size above 10 pt |
+| `covers` | a filled mark (not a dot or a point) drawn after another mark, unless it is a path of exact points, of straight segments and Bézier curves only, and every location of the other mark is an exact point outside the box of those points; a line wider than 2 pt, a double line, or a text larger than 12 pt drawn after any other mark; a dot or a point with a least size above 10 pt |
 | `cut` | a `trim` that keeps less than half of the path or reaches outside it; a `shorten` longer than 5 pt at an end, either way |
 | `lineless` | a decoration that replaces the line by marks (`waves`, `expandingWaves`, `crosses`, `triangles`, `shapes`, `text`), and markings without a marking |
 | `raise` | a decoration raised off its path, or of an amplitude above 10 pt either way |
@@ -1259,7 +1279,7 @@ theorem is linked with `figure_links_weak`.
 | `double` | a double line whose two lines are more than 3 pt apart |
 | `halo` | every halo |
 | `rounded` | rounded corners of a radius above 10 pt, as a style or a node shape |
-| `view` | with a view, a location of a mark not shown to lie in it (an exact point whose offset on the page is a constant, turned into units by the length of a unit that the picture fixes); a unit below 1 pt; a width below 36 pt |
+| `view` | with a view, a location of a mark not shown to lie in it (an exact point whose offset on the page is a constant, turned into units by the length of a unit that the picture fixes); a unit below 1 pt, given or as the width over the view's width; a page below 12 pt high; sides of the page whose ratio is above 40; a width below 36 pt |
 | `miter` | a miter limit above 10 |
 | `pic` | a small picture as a pattern tile or as a marking |
 | `shapeOffset` | a node shape of the picture with an offset in points |
@@ -1267,7 +1287,10 @@ theorem is linked with `figure_links_weak`.
 | `labelDistance` | a label farther than 10 pt from its element on either side, or a pin longer than 30 pt |
 | `frame` | a frame of the picture with a fill |
 | `collapse` | a mark whose scopes' transformations may make it smaller than 1/10 of its size in some direction: a lower bound of the square of the least singular value of the composed linear map (the product over the steps of the lesser square factor of a scaling, of `det M ^ 2 / ‖M‖ ^ 2` for a matrix, and of 1 for a translation, a rotation or a reflection) below 1/100 |
-| `text` | a text of a node, a label or a pin with a control word outside `Hide.textCommands` (symbols, fonts, fractions, roots, accents, delimiters, positive spaces, `\htmlId`), a control symbol outside `Hide.textSymbols` (`\!` is not in it), or `^^`; so no `\rule`, `\kern`, `\hspace`, `\mkern`, `\mskip`, `\raisebox`, `\phantom`, `\smash`, lap, color, size or definition command, and no macro that stands for one |
+| `text` | a text of a node, a label or a pin with a control word outside `Hide.textCommands` (symbols, fonts, fractions, roots, accents, delimiters, `\htmlId`), a control symbol outside `Hide.textSymbols` (`\!` is not in it), `^^`, or more than 8 spaces (`\,`, `\;`, `\:`, `\ `, `~`); so no `\rule`, `\kern`, `\hspace`, `\mkern`, `\mskip`, `\quad`, `\raisebox`, `\phantom`, `\smash`, lap, color, size or definition command, and no macro that stands for one |
+| `wide` | a line wider than 4 pt, or than a fortieth of the picture's width |
+| `glyph` | a text larger than 30 pt; a text with a character of the Box Drawing, Block Elements or Geometric Shapes blocks (U+2500 to U+25FF) or U+2B1B, U+2B1C |
+| `under` | a line, a text, or the fill of a mark without a line, drawn on the fill of an earlier mark (one that may cover it) in a color whose contrast with that fill, as route `pageInk` computes it against the page, is below its threshold, in either theme; the text of a node on the node's own fill likewise |
 
 The styles checked are the style of every mark (the changes of its scopes and its own, as
 resolution merged them), every named style of the picture, the style of its frame and the styles of
@@ -1276,6 +1299,35 @@ and LeAnTeX, and a test checks that the named styles of the light and the dark t
 and that every role of the two themes has the contrast of a line, and its tint that of a fill.
 An instance of `Scalar` or `Approx` for another field is refused by the check of the instance that
 draws the figure (`rendererProblem?`).
+
+### The render check
+
+The rules above judge the value. What they do not find, the drawing can still hide: a mark under
+another, a mark too small or outside the page. So a picture of the standing `linked` or
+`linked-floating` is drawn and checked (`PILean.Picture.visibility`, `PILean/Picture/Visibility.lean`):
+
+* It is drawn in the light and in the dark theme, with LeAnTeX, at 4 pixels to a point
+  (`Visibility.scale`).
+* For each mark that draws anything, the same page is drawn without that mark. The mark is seen when
+  at least 4 pixels (`Visibility.minPixels`) differ by at least 12 of luma
+  (`(299 r + 587 g + 114 b) / 1000` of the 8-bit values, `Visibility.minLuma`, below the 16 that
+  route `pageInk` asks of a fill). Otherwise the build refuses the figure, with a sentence that
+  names the mark and the theme (`Output.unseen`, `standingRenderProblems`), and writes no file.
+* A mark changes pixels only inside the box of its own ink, so the check draws that box with a
+  margin of 2 pixels, and only the marks whose ink can reach it. A test compares this with drawing
+  the whole page twice for each mark, on PILean's sample pictures, in both themes
+  (`PILeanTest.VisibilityChecks`): the counts are the same.
+* A mark that draws nothing (a node without text and without an outline, a point) is not checked.
+  A mark drawn twice in one place is seen as one: the smoothing at the edges of the two layers
+  differs, so neither copy is named.
+* The audit repeats the check with its own renderer: it evaluates the picture's value by the
+  compiled code of its definitions, which the check of the code ties to the values that the kernel
+  checked, and draws it (`pictureUnseen`); a mark that is not seen is a line `not established`.
+
+This check is compiled code, not a proof: it is what PILean's renderer draws at that resolution. It
+applies to pictures (`PILean.Picture`); the other kinds of figure state their items in their own
+statements and are not drawn by it. Its cost on PILean's sample pictures and on a picture of 449
+elements is in `pilean-test --visibility-cost`.
 
 What stays open: a location left to the renderer is not judged by `covers` (a filled mark drawn
 after a mark with such a location is refused); with a view, such a location is refused by `view`; a
@@ -1294,9 +1346,11 @@ The release ran PILean's audit (identity I, PILean R, which the publisher chose)
 files of this build, and the audit gave this label; Lean's kernel checked the theorem and its proof
 again. This holds only if every compiled file that the audit read is as Lean writes it: the build
 runs the author's code, which can write a malformed compiled file that takes control of the audit
-and makes it print a false label. The audit checks the floating parts and the features that can hide
-a mark in the picture's value, not the drawing, this page, or the statement that this page shows. To
-establish the label independently, run your own audit.
+and makes it print a false label. For a picture, the audit also decides again with the kernel its
+floating parts and the features of PILean's list that can hide a mark, and draws it with its own
+renderer at 4 pixels to a point to check that every mark is seen; that check is compiled code, not a
+proof. Only the build checks where the ink of each text lands. The audit does not check this page or
+the statement that this page shows. To establish the label independently, run your own audit.
 
 PILean's adapters write `claimLead`; a release that ran the audit puts these words in its place
 (`pilean-info --standing-words` gives them as `auditedLead` and `audited`).
@@ -1471,8 +1525,9 @@ independently of the project, and one command.
    library and of another library, source files of the audit that changed after its build, a
    signal that asked the audit to end, or an error of the system). A refusal establishes nothing,
    whatever lines and counts are above it.
-8. What the audit does not yet check: the pictures, the pages, and the statements that the pages
-   show. Compare the statement that the audit prints, raw, with the statement on the page yourself.
+8. What the audit does not check: the pages, the statements that the pages show, where the ink of
+   a text lands (the build checks it), and anything that its render check at 4 pixels to a point
+   does not see (that check is compiled code, not a proof). Compare the statement that the audit prints, raw, with the statement on the page yourself.
    A page can show a statement through the author's notation and delaborators, and a file can hold
    another picture than the figure's value gives.
 
@@ -2033,7 +2088,11 @@ holds the text (`include_str`); it is the library `PILeanLeantexBuild` of its ow
 as an input, and imports no module of PILean, so that PILean's shared library and its own do not
 need each other (a package that precompiles its modules, such as Verso Blueprint, loads both). The
 engine's identity, `rendererId` and the audit's identity cover the record, and the audit reads
-LeAnTeX's `.olean` files only when they are the recorded ones (`leantexFilesProblem?`).
+LeAnTeX's `.olean` files only when they are the recorded ones (`leantexFilesProblem?`). In PILean's
+own repository the record and the audit's folder of LeAnTeX name the LeAnTeX of PILean's own
+workspace (`.lake/packages/leantex`, `ownLeantexDir?`), also when a project in the repository that
+requires PILean by its path (the manual, `verso/`, `mathlib/`) compiled PILean's modules last. All
+of these workspaces pin one LeAnTeX today, so their LeAnTeX folders hold the same files.
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
 text, the position, the library version or the renderer changes it. The repository and the commit

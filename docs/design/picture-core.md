@@ -670,13 +670,19 @@ text by its commands. The routes:
     nothing or in a color;
 22. a transformation of a scope that makes a mark too small to see (a small or zero scaling,
     `scaleXY 1 0`, a matrix of a small determinant);
-23. a text command that moves, covers, hides, colors or resizes ink (`\rule`, `\kern`,
+23. a text command that moves, covers, hides, colors or resizes ink (`\rule`, `\kern`, `\quad`,
     `\raisebox`, `\phantom`, the lap commands, `\color`, `\tiny`, a macro definition), refused
-    by a list of the commands that a text may use;
+    by a list of the commands that a text may use, and more than eight spaces;
+24. a line too wide for the drawing;
+25. a text too large, or with a glyph that fills a block;
+26. a mark drawn on an earlier fill of too close a color;
 
 and, where the typesetter decides it, the ink of a text away from its box or its place, or
 outside the view, which the build checks for a figure of a trusted standing
-(`Drawing.inkProblems`).
+(`Drawing.inkProblems`). Behind the list is a render check (`Picture.visibility`): the picture is
+drawn in both themes at 4 pixels to a point, and each mark is left out in turn; a mark whose
+removal changes too few pixels is not seen, and a picture with one has no trusted standing. It is
+compiled code, which the audit runs again with its own renderer.
 
 The options of the drawing and the instances are open too: the theme (`DrawOptions.theme`: its
 colors, widths, named styles and lengths), the text engine (`DrawOptions.engine`), the measure

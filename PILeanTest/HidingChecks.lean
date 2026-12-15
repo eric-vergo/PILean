@@ -11,7 +11,7 @@ import PILean.Picture.Hiding
 The checks of the picture core that the trust package relies on, in a module that imports the
 core only (so that a change to one of these rules is checked again quickly):
 
-* **The routes.** One picture for each of the 23 routes of `PILean.Picture.Hiding`:
+* **The routes.** One picture for each of the 26 routes of `PILean.Picture.Hiding`:
   `Picture.hidden` names that route and no other (a low opacity makes the ink faint too, so the
   route `pageInk` comes with `opacity`); a picture that uses a feature within its bounds
   names none; the named styles of the light and the dark theme use none, and every role of the two
@@ -58,9 +58,10 @@ def tiled : Picture Rat where
 def covered : Picture Rat where
   elems := [seg, draw (.rect at(-1, -1) at(5, 1)) |>.style { fill := some (.flat .ink true) }]
 
-/-- The segment and the filled rectangle in the other order: the rectangle is drawn first. -/
+/-- The segment and a rectangle filled with the tint of an accent in the other order: the rectangle
+is drawn first, and the segment is seen on it. -/
 def underneath : Picture Rat where
-  elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style { fill := some (.flat .ink true) }, seg]
+  elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style { fill := some (.flat (.accent 0)) }, seg]
 
 /-- The fixture of each route: the route, and a picture that uses it. -/
 def routeFixtures : List (Hide × Picture Rat) :=
@@ -87,7 +88,12 @@ def routeFixtures : List (Hide × Picture Rat) :=
         [{ text := "$x$", distance := some 50 }])] }),
     (.frame, { elems := [seg], frame := some { fill := some (.flat .ink) } }),
     (.collapse, { elems := [scope [seg] |>.scale (1 / 20)] }),
-    (.text, { elems := [seg.label "$\\kern-80em x$"] }) ]
+    (.text, { elems := [seg.label "$\\kern-80em x$"] }),
+    (.wide, styled { width := some 6 }),
+    (.glyph, { elems := [seg.label "■"] }),
+    (.under, { elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style
+      { fill := some (.flat (.rgba ⟨100, 100, 100, 255⟩) true), stroked := some false },
+      seg.stroke (.rgba ⟨110, 110, 110, 255⟩) |>.width 1] }) ]
 
 /-- Pictures that use a feature of a route within its bounds: a double line, a dashed line, a
 short `shorten` either way, rounded corners of a small radius, a filled region drawn first, a dot
@@ -106,7 +112,10 @@ def withinBounds : List (Picture Rat) :=
     { elems := [.leaf (.path "" (.segment at(0, 0) at(4, 0)) {}
         [{ text := "$x$", distance := some (-5) }])] },
     { elems := [node "n" "a" |>.pos at(0, 0) |>.pin "p" .above 20] },
-    styled { tips := some { head := [{}] } } ]
+    styled { tips := some { head := [{}] } },
+    { elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style { fill := some (.flat (.accent 0)) },
+      seg, node "n" "$x$" |>.pos at(2, 1 / 2)] },
+    styled { width := some 3 }, { elems := [seg], view := some ((-1, -1), (5, 1)) } ]
 
 /-- A segment and a node at its end moved `dx` points to the right on the page, in a view to the
 end of the segment, with ten points to a unit. -/
@@ -114,6 +123,30 @@ def offsetNode (dx : Rat) : Picture Rat where
   elems := [seg, node "n" "x" |>.pos (.nudge (.pt (4, 0)) (dx, 0))]
   view := some ((-1, -1), (5, 1))
   unit := some 10
+
+/-- A second segment. -/
+def mark : Elem Rat := segment at(0, 1) at(4, 1)
+
+/-- Two segments in a view so wide that the page is 0.014 points high. -/
+def flatView : Picture Rat where
+  elems := [seg, mark]
+  view := some ((-1, -1), (100000, 2))
+
+/-- A segment in ink on a polygon filled in ink and drawn first. -/
+def underInk : Picture Rat where
+  elems := [polygon [at(-1, -1), at(5, -1), at(5, 1), at(-1, 1)]
+    |>.style { fill := some (.flat .ink true) }, seg, mark |>.shift (0, 2)]
+
+/-- A line two points wide in a picture forty points wide. -/
+def narrowWide : Picture Rat where
+  elems := [seg.width 2]
+  width := 40
+
+/-- A segment in a view `w` wide and `h` high from the origin, on a page `width` points wide. -/
+def viewWith (w h width : Rat) : Picture Rat where
+  elems := [segment at(0, 0) at(1, 1)]
+  view := some ((0, 0), (w, h))
+  width := width
 
 /-- The variants of the review of the routes: each must give an entry of `Picture.hidden`. -/
 def reviewVariants : List (String × Picture Rat) :=
@@ -154,7 +187,30 @@ def reviewVariants : List (String × Picture Rat) :=
       styled { tips := some { head := [{ ink := some .page, fill := some .page }] } }),
     ("a text with ^^", { elems := [seg.label "$^^5chref$"] }),
     ("a negative space", { elems := [seg.label "$a\\!\\!\\!b$"] }),
+    ("a wide space", { elems := [seg.label "$a\\qquad b$"] }),
+    ("a line wider than a fortieth of a narrow picture", narrowWide),
+    ("a text of 40 points alone", { elems := [node "n" "x" |>.pos at(0, 0) |>.textSize 40] }),
+    ("a view whose sides differ more than 40 times", viewWith 50 1 2000),
+    ("a view whose page is 10 points high", viewWith 30 1 300),
+    ("a view whose unit is half a point", viewWith 200 100 100),
+    ("nine em spaces", { elems := [seg.label (String.ofList (List.replicate 9 '\u2003') ++ "x")] }),
+    ("nine thin spaces", { elems := [seg.label "$\\,\\,\\,\\,\\,\\,\\,\\,\\,x$"] }),
     ("a node outside its view by an offset", offsetNode 100),
+    ("a line 100 points wide over two segments",
+      { elems := [seg, mark, segment at(0, 1 / 2) at(4, 1 / 2) |>.width 100] }),
+    ("a double line on a segment", { elems := [seg, mark, seg.double 3] }),
+    ("a glyph at 200 points over two segments",
+      { elems := [seg, mark, node "n" "■" |>.pos at(2, 1 / 2) |>.textSize 200] }),
+    ("a row of block glyphs at the normal size", { elems := [seg, node "n" "████" |>.pos at(2, 0)] }),
+    ("a view that makes the picture flat", flatView),
+    ("a segment on a fill of its ink", underInk),
+    ("a gray segment on a gray fill", { elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style
+      { fill := some (.flat (.rgba ⟨130, 130, 130, 255⟩) true), stroked := some false },
+      seg.stroke (.rgba ⟨130, 130, 130, 255⟩)] }),
+    ("a node's text on its own fill of its ink", { elems := [node "n" "$x = 1$" |>.pos at(0, 0)
+      |>.style { fill := some (.flat .ink true) }] }),
+    ("a gray ink of alpha zero, which has contrast on both pages",
+      styled { stroke := some (.rgba ⟨150, 150, 150, 0⟩) }),
     ("a tinted fill of a light gray",
       { elems := [draw (.rect at(0, 0) at(1, 1)) |>.style
         { fill := some (.flat (.rgba ⟨200, 200, 200, 255⟩)) }] }) ]
@@ -216,8 +272,8 @@ def checks : Array (String × Bool) :=
         p.hidden.all fun (_, r) => r == h || (h, r) == (.opacity, .pageInk))
     ).toArray ++
   (reviewVariants.map fun (n, p) => (s!"hiding: {n} gives an entry", !p.hidden.isEmpty)).toArray ++
-  #[("hiding: the 23 routes have a fixture each",
-      routeFixtures.length == 23 && (routeFixtures.map (·.1)).eraseDups.length == 23),
+  #[("hiding: the 26 routes have a fixture each",
+      routeFixtures.length == 26 && (routeFixtures.map (·.1)).eraseDups.length == 26),
     ("hiding: a feature within its bounds is no route", withinBounds.all (·.hidden == [])),
     ("hiding: a node inside its view by an offset is no route", (offsetNode 5).hidden == []),
     ("hiding: the named styles of the light and the dark theme use no route",

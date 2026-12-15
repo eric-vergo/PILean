@@ -104,6 +104,7 @@ import PILeanManual.Api.PILean.Picture.Scalar
 import PILeanManual.Api.PILean.Picture.Style
 import PILeanManual.Api.PILean.Picture.Theme
 import PILeanManual.Api.PILean.Picture.Tips
+import PILeanManual.Api.PILean.Picture.Visibility
 import PILeanManual.Api.PILean.Plane
 import PILeanManual.Api.PILean.Plane.Basic
 import PILeanManual.Api.PILean.Plane.Check
@@ -329,7 +330,8 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Scalar"}[`PILean.Picture.Scalar`],
   {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`],
   {ref "api-PILean.Picture.Theme"}[`PILean.Picture.Theme`],
-  {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`]
+  {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`],
+  {ref "api-PILean.Picture.Visibility"}[`PILean.Picture.Visibility`]
 * *Plane*:
   {ref "api-PILean.Plane"}[`PILean.Plane`],
   {ref "api-PILean.Plane.Basic"}[`PILean.Plane.Basic`],
@@ -633,6 +635,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Picture.Theme}
 
 {include 1 PILeanManual.Api.PILean.Picture.Tips}
+
+{include 1 PILeanManual.Api.PILean.Picture.Visibility}
 
 {include 1 PILeanManual.Api.PILean.Plane}
 

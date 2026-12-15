@@ -121,6 +121,13 @@ structure Drawing where
   the label's distance and the size of its text, or outside the view. They do not stop the
   drawing; a build refuses a figure of a trusted standing with one. -/
   inkProblems : List String := []
+  /-- Each mark in the order of the picture: its id, whether it draws anything, and the box of its
+  ink on the page (in points, `y` up), `none` when a part of its ink has no box. -/
+  markInk : Array (String × Bool × Option Box) := #[]
+  /-- The shape of the drawing with only the marks whose places in the order of the picture
+  `keep` selects, on the same page, at the same unit and in the same canvas as `shape`
+  (`Drawing.visibility` compares the two). -/
+  select : (Nat → Bool) → Shape := fun _ => .group #[]
   deriving Inhabited
 
 /-! ### Styles on the page -/
@@ -824,6 +831,10 @@ structure Impl.PageDraw (K : Type) where
   ink : List String := []
   /-- The box of the ink of each text, by the id of its mark. -/
   inks : Array (String × Box) := #[]
+  /-- Each mark: its id, whether it draws anything, and the box of its ink. -/
+  marks : Array (String × Bool × Option Box) := #[]
+  /-- The shapes of the marks that a predicate on their places selects, grouped as `shapes`. -/
+  select : (Nat → Bool) → Array Shape := fun _ => #[]
   /-- What is placed. -/
   geo : OnPage K
 
@@ -846,9 +857,21 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
   let trees := groupTrees 0 (ordered.map fun (mark, i) => (mark.groups, pass.out[i]?.getD #[]))
   let grouped := trees.map (GroupTree.shapes pass.geo placed.groups)
   let shapes := grouped.flatMap (·.1)
+  let select := fun (keep : Nat → Bool) =>
+    let ts := groupTrees 0 (ordered.map fun (mark, i) =>
+      (mark.groups, if keep i then pass.out[i]?.getD #[] else #[]))
+    (ts.map (GroupTree.shapes pass.geo placed.groups)).flatMap (·.1)
+  let marks := (placed.marks.zip (List.range placed.marks.length)).toArray.map fun (mark, i) =>
+    let out := pass.out[i]?.getD #[]
+    let boxes := out.map shapeBox
+    (mark.id, !out.isEmpty, if boxes.any Option.isNone then none
+      else boxes.foldl (fun acc b => match acc, b with
+        | some a, some c => some (a.union c)
+        | none, c => c
+        | a, none => a) none)
   { shapes, box := shapeBox (.group shapes), items := pass.items,
     errors := pass.errors.toList ++ grouped.toList.flatMap (·.2), ink := pass.ink.toList,
-    inks := pass.inks, geo := pass.geo }
+    inks := pass.inks, marks, select, geo := pass.geo }
 
 /-- The unit at which the drawing of the picture is `target` points wide. The width of the
 drawing is the world width of the picture times the unit, plus lengths in points (labels, line
@@ -973,6 +996,9 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   let body := Shape.group pg.shapes Affine.id 1 (viewBox.map fun _ => pageRect)
   let info : ShapeInfo := { title := pic.title, description := pic.description }
   let shape := Shape.tagged info (Shape.group (back ++ frame ++ #[body]) toCanvas)
+  let select := fun (keep : Nat → Bool) =>
+    Shape.tagged info (Shape.group (back ++ frame ++
+      #[Shape.group (pg.select keep) Affine.id 1 (viewBox.map fun _ => pageRect)]) toCanvas)
   let baseline : Option Float :=
     if pic.baseline.isEmpty then none
     else
@@ -999,7 +1025,7 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
       textErrors,
-    warnings := textWarnings, inkProblems := pg.ink ++ outside }
+    warnings := textWarnings, inkProblems := pg.ink ++ outside, markInk := pg.marks, select }
 
 /-- The text engine of the options with the texts of the picture and of its small pictures set
 once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the
