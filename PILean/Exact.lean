@@ -10,8 +10,8 @@ Everything a plot or an animation says about a *value* can be stated exactly, be
 floating-point number appears. This file is that exact layer: the sample grid of a function, over
 the rational numbers `Rat` of Lean's core library.
 
-* `Rat` is a fraction in lowest terms, so two rationals are the same number exactly when they
-  are equal (`=`), and every theorem here is an equality.
+* `Rat` is a fraction in lowest terms. Thus two rationals are the same number exactly when they
+  are equal (`=`). Every theorem here is an equality.
 * `Exact.grid lo hi n` is the list of the `n + 1` points `lo + k (hi - lo) / n`, `k = 0, …, n`
   (the single point `lo` when `n = 0`), and `Exact.samples f lo hi n` pairs each with the value
   of `f`.
@@ -39,11 +39,32 @@ namespace PILean
 
 namespace Exact
 
-/-- The quotient of the numerator and the denominator of the rational number (in lowest terms),
-each converted to a `Float`. When both have at most 53 significant bits the two conversions are
-exact and the result is their quotient as floating-point division rounds it; nothing here proves
-that (see `docs/PROOFS.md`). This is where floating point begins. -/
-def toFloat (q : Rat) : Float := Float.ofInt q.num / q.den.toFloat
+/-- The rational number (in lowest terms) as a `Float`.
+
+When the numerator and the denominator both have at most 53 significant bits, the two are
+converted to `Float` exactly, and the result is their quotient as floating-point division rounds
+it.
+
+Else the quotient is computed in whole numbers first, so that a numerator and a denominator of
+any size give the right number (the two conversions alone would give infinity over infinity for
+parts beyond about 10³⁰⁸): the numerator is shifted so that the whole-number quotient has at least
+64 significant bits, the quotient is cut to its first 64 bits, that number is converted (one
+rounding to the nearest, of a number below 2⁶⁴), and the result is scaled by the power of two.
+The cut comes before the rounding, so the result is within one unit in the last place of the
+quotient; it is not always the nearest `Float`. A quotient beyond the range of `Float` is an
+infinity.
+
+Nothing here proves that (see `docs/PROOFS.md`). This is where floating point begins. -/
+def toFloat (q : Rat) : Float :=
+  let n := q.num.natAbs
+  let d := q.den
+  if n.log2 < 53 && d.log2 < 53 then Float.ofInt q.num / d.toFloat
+  else
+    let shift := (64 + d.log2) - n.log2
+    let quotient := (n <<< shift) / d
+    let cut := quotient.log2 - 63
+    let x := (quotient >>> cut).toFloat.scaleB ((cut : Int) - (shift : Int))
+    if q.num < 0 then -x else x
 
 /-! ### Sample grids -/
 
@@ -75,8 +96,8 @@ theorem grid_getElem (lo hi : Rat) (n k : Nat) (h : k < (grid lo hi n).length) :
 theorem gridStep_eq (lo hi : Rat) (n : Nat) (hn : 0 < n) : gridStep lo hi n = (hi - lo) / n := by
   rw [gridStep, Nat.max_eq_left hn]
 
-/-- For `0 < n` the `k`-th grid point is `lo + k · (hi - lo) / n` (for every `k`; the grid
-uses `k ≤ n`). -/
+/-- For `0 < n`, the `k`-th grid point is `lo + k · (hi - lo) / n`. This is true for each `k`,
+and the grid uses `k ≤ n`. -/
 theorem gridPoint_eq (lo hi : Rat) (n k : Nat) (hn : 0 < n) :
     gridPoint lo hi n k = lo + k * ((hi - lo) / n) := by
   rw [gridPoint, gridStep_eq lo hi n hn]
@@ -98,8 +119,8 @@ theorem gridPoint_succ (lo hi : Rat) (n k : Nat) :
   push_cast
   grind
 
-/-- A pair is an exact sample exactly when its first part is a point of the grid and its second
-part is the value of `f` there. -/
+/-- A pair `p` is an exact sample exactly when `p.1` is a point of the grid and `p.2` is the
+value `f p.1`. -/
 theorem mem_samples (f : Rat → Rat) (lo hi : Rat) (n : Nat) (p : Rat × Rat) :
     p ∈ samples f lo hi n ↔ p.1 ∈ grid lo hi n ∧ p.2 = f p.1 := by
   simp only [samples, List.mem_map]

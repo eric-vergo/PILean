@@ -4,11 +4,14 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanManual
 import PILeanVersoManual
+import PILean.Trust.Opacity
 
 /-!
 # `pilean-manual`
 
-Generates the manual: `lake exe pilean-manual --output _out`.
+Generates the manual: `lake exe pilean-manual --output _out`. The figures' pages must show their
+highlighted source: a module whose source cannot be highlighted fails the build
+(`--figure-code required`).
 -/
 
 open Verso.Genre.Manual
@@ -17,7 +20,11 @@ open Verso.Genre.Manual
 -- definition of the manual it is built from (`PILean.Trust.figurePinProblem?`).
 #assert_figures_pinned PILeanManual
 
+-- No statement of the manual depends on how LeAnTeX sets a text (`PILean.Trust.Opacity`).
+#assert_typesetter_opaque PILeanManual
+
 /-- Generates the manual with its figures. -/
 def main (args : List String) : IO UInt32 :=
-  PILeanVerso.Manual.withFigures (%doc PILeanManual) site_figures% args fun doc args =>
+  PILeanVerso.Manual.withFigures (%doc PILeanManual) site_figures%
+      ("--figure-code" :: "required" :: args) fun doc args =>
     manualMain doc (options := args)

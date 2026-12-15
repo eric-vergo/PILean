@@ -8,18 +8,18 @@ import PILean.Plot.Ticks
 # Theorems about ticks
 
 The ticks of every axis are integer multiples of a step, `k · step` for the multipliers `k` of
-`tickMultipliers a b` (`niceTicks`, `minorValues`, `logTicks` all take them from there). Proved
+`tickMultipliers a b`. `niceTicks`, `minorValues` and `logTicks` all take them from there. Proved
 about that function:
 
-* `tickMultipliers_strictlyIncreasing`: the multipliers ascend strictly, so no tick repeats and
-  they come in order;
-* `mem_tickMultipliers`: they are exactly the integers of `[a, b]`, so every tick lies between
-  the first and the last multiple of the step inside the axis's range;
+* `tickMultipliers_strictlyIncreasing`: the multipliers ascend strictly, so no tick repeats and they
+  come in order.
+* `mem_tickMultipliers`: they are exactly the integers of `[a, b]`. Thus every tick lies between the
+  first and the last multiple of the step inside the axis's range.
 * `tickMultipliers_length`: there are `b - a + 1` of them (none when `b < a`).
 
-The conversion to `Float` (`k · step`) is tested, not proved: floating-point multiplication by a
-positive step preserves the order of the multipliers, and the tests check the values' order and
-bounds on every gallery axis. Axioms: `propext`, `Classical.choice`, `Quot.sound` only.
+The conversion to `Float` (`k · step`) is tested, not proved. Floating-point multiplication by a
+positive step keeps the order of the multipliers. The tests check the values' order and bounds on
+every gallery axis. Axioms: `propext`, `Classical.choice`, `Quot.sound` only.
 -/
 
 namespace PILean.Plot

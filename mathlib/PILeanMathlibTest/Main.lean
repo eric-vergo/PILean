@@ -18,7 +18,7 @@ the theorems do not cover:
   have the abscissae `-3 + k / 16`, lie within `1e-6` of the platform's `Float.sin`, the
   midpoints of consecutive points lie within `1 / 2000` of it, and every point has a position
   on the page;
-* **pixels**: one unit of the ordinate is 143.5 pixels at the gallery size, the number the
+* **pixels**: one unit of the ordinate is 142.5 pixels at the gallery size, the number the
   documents use to state the bound in pixels;
 * **certified plots**: the points of the plots of the exponential, the cosine, the logarithm, the
   arctangent and the square root are as many as the grid's, within `1e-6` of the platform's
@@ -40,7 +40,7 @@ open PILean PILean.Plot PILeanMathlib PILeanMathlib.Examples
 
 namespace PILeanMathlibTest
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The checks on the floating-point points of the figure and on its page. -/
@@ -58,8 +58,8 @@ def floatChecks : Array (String × Bool) :=
       match sineFigure.layout[0]? with
       | some l => ps.all fun p => (l.pos p).isSome
       | none => false),
-    ("pixels: one unit of the ordinate is 143.5 pixels, so 1/2000 is under a tenth of a pixel",
-      pixelsPerUnit == 143.5 && pixelsPerUnit / 2000 < 0.1)]
+    ("pixels: one unit of the ordinate is 142.5 pixels, so 1/2000 is under a tenth of a pixel",
+      (pixelsPerUnit - 142.5).abs < 1e-6 && pixelsPerUnit / 2000 < 0.1)]
 
 /-- The certified plots with the platform's floating-point function of each. -/
 def certified : Array (CertifiedPlot × (Float → Float)) :=

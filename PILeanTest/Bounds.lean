@@ -3,6 +3,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
+import PILeanTest.VideoData
+import PILeanTest.H264Data
 
 /-!
 # Bounded work on hostile input
@@ -23,7 +25,8 @@ hostile graphs are made by the probe (`hostileGraph`), which lays each out and w
 the bounds cover the drawing as well as the layout (the
 100,000 routes of the self-loop case make an SVG of about 36 MB); a DOT file of as many isolated
 nodes as the DOT reader takes (`Dot.Limits.maxItems`, 200,000) is read, laid out and drawn (an
-SVG of about 104 MB).
+SVG of about 104 MB). Plots of data near the largest finite values, whose extent overflows, are
+drawn (`hostilePlot`): their axes are clamped (`Plot.maxAxisMagnitude`).
 
 ## Main definitions
 
@@ -264,6 +267,7 @@ def runLimited (exe : String) (args : Array String) (cpuS wallMs : Nat)
   let mac := System.Platform.isOSX
   let flag := if mac then "-l" else "-v"
   let script := s!"ulimit -t {cpuS}; o=$1; e=$2; t=$3; shift 3; export o e; " ++
+    "LEAN_ABORT_ON_PANIC=1; export LEAN_ABORT_ON_PANIC; " ++
     s!"exec /usr/bin/time {flag} /bin/sh -c 'exec \"$@\" > \"$o\" 2> \"$e\"' sh \"$@\" " ++
     "2> \"$t\""
   let shArgs := #["-c", script, "sh", outF.toString, errF.toString, timeF.toString,
@@ -308,6 +312,25 @@ structure Case where
 /-- The memory the runtime and the probe use besides the reader's buffers. -/
 def baseRss : Nat := 32 <<< 20
 
+/-- A QuickTime file of `n` frames of 1024 × 1024 pixels, each a sample of 7 bytes of the
+Animation codec that changes nothing. -/
+def movStill (n : Nat) : ByteArray :=
+  let sample := VideoData.u32 7 ++ ⟨#[0, 0, 0]⟩
+  ({ w := 1024, h := 1024, samples := Array.replicate n sample, perChunk := #[n],
+     runs := #[(n, 1)], uniform := true } : VideoData.HandMov).build
+
+/-- A QuickTime file of one frame of 4096 × 4096 pixels: a key frame of the Animation codec with
+33 runs for each line, 134 bytes for 4096 pixels. -/
+def movRuns : ByteArray := Id.run do
+  let mut line : ByteArray := ⟨#[1]⟩
+  for _ in [0:32] do line := line ++ ⟨#[0x81, 9, 9, 9]⟩
+  line := line ++ ⟨#[0xE0, 9, 9, 9, 0xFF]⟩
+  let mut body : ByteArray := ⟨#[0, 0]⟩
+  for _ in [0:4096] do body := body ++ line
+  let sample := VideoData.u32 (body.size + 5) ++ body ++ ⟨#[0]⟩
+  return ({ w := 4096, h := 4096, samples := #[sample], perChunk := #[1], runs := #[(1, 1)] } :
+    VideoData.HandMov).build
+
 /-- The cases. -/
 def cases : Array Case :=
   let big := 8192 * 8191
@@ -336,6 +359,32 @@ def cases : Array Case :=
       kind := "apng", bytes := pure (apngZeros 1024 1024 65),
       expect := "error PILean.Anim.AnimError.tooLarge \"composed frames\"",
       maxRss := baseRss + (1 <<< 28) + 8 * (1024 * 1024 * 4) },
+    { name := "mov: 512 frames of 1024 x 1024 from samples of 7 bytes fill the byte cap",
+      kind := "mov", bytes := pure (movStill 512), expect := "ok 1024x1024 frames 512",
+      maxRss := baseRss + (1 <<< 31) + 8 * (1024 * 1024 * 4) },
+    { name := "mov: the 513th frame is refused before a frame is decoded",
+      kind := "mov", bytes := pure (movStill 513),
+      expect := "error PILean.Anim.AnimError.tooLarge \"decoded frames\"",
+      maxRss := baseRss + (16 <<< 20) },
+    { name := "mp4: a coded 8192 x 8192 picture cropped to 16 x 16 is refused before decoding",
+      kind := "mp4", bytes := pure (H264Data.cropBomb 512 512 8),
+      expect := "error PILean.Anim.AnimError.unsupported", maxRss := baseRss + (64 <<< 20),
+      maxUserMs := 5000 },
+    { name := "mp4: 65535 frames of 4096 x 4096 from skipped macroblocks exceed the work limit",
+      kind := "mp4", bytes := pure (H264Data.skipRun 256 256 65534),
+      expect := "error PILean.Anim.AnimError.tooLarge \"decoding work\"",
+      maxRss := baseRss + (64 <<< 20), maxUserMs := 10000 },
+    { name := "mp4: 21 frames of 1024 x 1024 are decoded one at a time", kind := "mp4",
+      bytes := pure (H264Data.skipRun 64 64 20), expect := "ok 1024x1024 frames 21",
+      maxRss := baseRss + 8 * (3 * 1024 * 1024) + (32 <<< 20), maxUserMs := 60000 },
+    { name := "mp4: every truncation and 2000 damaged copies are read without a panic",
+      kind := "mp4-fuzz",
+      bytes := pure (((H264Data.clip 40 30 4 (H264Data.flatFrame 40 30 3)).toMp4
+        { keyInterval := 2 }).toOption.getD .empty),
+      expect := "ok fuzz", maxRss := baseRss + (64 <<< 20), maxUserMs := 60000 },
+    { name := "mov: a 4096 x 4096 frame from 549 KB of runs", kind := "mov",
+      bytes := pure movRuns, expect := "ok 4096x4096 frames 1",
+      maxRss := baseRss + 4096 * 4096 * (4 * 3 + 1) },
     { name := "pdf: a content stream that inflates past the cap is refused without its output",
       kind := "pdf",
       bytes := pure (pdfWith (zerosZlib (Pdf.maxDecoded + 1)) "/Filter /FlateDecode"),
@@ -410,16 +459,47 @@ def cases : Array Case :=
     { name := "graph: 20000 nodes, 40000 random edges", kind := "graph", bytes := pure .empty,
       argv := some #["graph", "sparse", "20000"], expect := "ok 20000 nodes",
       maxRss := 512 <<< 20, maxUserMs := 40000 },
+    { name := "graph: 20000 nodes, 40000 random edges, labels set by LeAnTeX (the default engine, \
+        each label set once)", kind := "graph", bytes := pure .empty,
+      argv := some #["graph", "sparse", "20000", "tex"], expect := "ok 20000 nodes",
+      maxRss := 1280 <<< 20, maxUserMs := 40000 },
+    { name := "graph: each label is set once for the figure: 1000 nodes with an engine whose \
+        every setting costs a busy loop (`slowTex`) stay within the time of one setting a label",
+      kind := "graph", bytes := pure .empty, argv := some #["graph", "sparse", "1000", "tex-slow"],
+      expect := "ok 1000 nodes", maxRss := 512 <<< 20, maxUserMs := 12000 },
+    { name := "dot: 2000 labelled nodes and 2000 edges set by LeAnTeX, the default engine",
+      kind := "dot-tex", bytes := pure ("digraph{" ++ String.join ((List.range 2000).map
+        fun i => s!"n{i} [label=\"Node {i}\"]; n{i} -> n{(i * 7 + 1) % 2000};") ++ "}").toUTF8,
+      expect := "ok 2000 nodes", maxRss := 512 <<< 20, maxUserMs := 20000 },
+    { name := "dot: 200000 labelled nodes (the reader's cap) with LeAnTeX are refused before any \
+        label is set, and the refusal names the choice of the lettering",
+      kind := "dot-tex", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
+        fun i => s!"n{i} [label=\"Node {i}\"];") ++ "}").toUTF8,
+      expect := "error the graph has 200000 labels", maxRss := 1280 <<< 20, maxUserMs := 30000 },
     { name := "dot: 200000 isolated nodes (the reader's cap) are laid out in one layer",
       kind := "dot", bytes := pure ("digraph{" ++ String.join ((List.range 200000).map
         fun i => s!"n{i};") ++ "}").toUTF8,
-      expect := "ok 200000 nodes 0 routes", maxRss := 1280 <<< 20, maxUserMs := 30000 }]
+      expect := "ok 200000 nodes 0 routes", maxRss := 1280 <<< 20, maxUserMs := 30000 },
+    { name := "plot: a line from 1e308 to -1e308, whose extent overflows, is drawn clamped",
+      kind := "plot", bytes := pure .empty, argv := some #["plot", "line"], expect := "ok svg",
+      maxRss := 128 <<< 20, maxUserMs := 5000 },
+    { name := "plot: the same along the horizontal axis", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "x"], expect := "ok svg", maxRss := 128 <<< 20, maxUserMs := 5000 },
+    { name := "plot: a fixed domain of ±1.7e308", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "domain"], expect := "ok svg", maxRss := 128 <<< 20,
+      maxUserMs := 5000 },
+    { name := "plot: an area over ±1e308", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "area"], expect := "ok svg", maxRss := 128 <<< 20,
+      maxUserMs := 5000 },
+    { name := "plot: a band over ±1e308", kind := "plot", bytes := pure .empty,
+      argv := some #["plot", "band"], expect := "ok svg", maxRss := 128 <<< 20,
+      maxUserMs := 5000 }]
 
 /-- The exit status `pilean-probe` gives for a case's answer: 0 for an accepting one (`ok …`), 1
 for a refusal or an error (`error …`). -/
 def expectedStatus (c : Case) : UInt32 := if c.expect.startsWith "ok" then 0 else 1
 
-/-- Whether a run of a case passed: it exited with the status of its answer (`expectedStatus`) and
+/-- True if a run of a case passed: it exited with the status of its answer (`expectedStatus`) and
 the expected answer, and its peak memory and CPU time were both measured and within the case's
 bounds. A measurement that is missing fails the case: a bound that was not checked is not a bound
 that held. A refusal that exits with status 0, or with any status but 1 (a crash, a signal), fails
@@ -480,5 +560,24 @@ def ioChecks : IO (Array (String × Bool)) := do
   finally
     IO.FS.removeDirAll scratch
   return verdictChecks ++ r
+
+/-- The arguments that load LeAnTeX's precompiled libraries into a `lean` process, as Lake loads
+them into every process that elaborates a module of PILean: `--load-dynlib` with each shared
+library of LeAnTeX (`LeAnTeX`, then `LeAnTeXFonts`). They are found beside the folder of LeAnTeX's
+modules on `LEAN_PATH` (`…/.lake/build/lib/lean`, the libraries in `…/.lake/build/lib`), which
+must exist (an error otherwise); none when LeAnTeX is not on `LEAN_PATH`. Without
+them, a `lean --run` or `#eval` that sets a text reads the fonts in the interpreter, for tens of
+seconds. -/
+def leantexDynlibArgs : IO (Array String) := do
+  let path := System.SearchPath.parse ((← IO.getEnv "LEAN_PATH").getD "")
+  let some dir ← path.findM? fun p => (p / "LeAnTeXFonts.olean").pathExists | return #[]
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  let lib := dir.parent.getD dir
+  #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].mapM fun f => do
+    let file := lib / s!"{f}.{ext}"
+    unless ← file.pathExists do
+      throw (IO.userError s!"LeAnTeX's library {file} is not built (lake build builds it)")
+    return s!"--load-dynlib={file.toString}"
 
 end PILeanTest.Bounds

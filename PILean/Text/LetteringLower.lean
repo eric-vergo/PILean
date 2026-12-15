@@ -8,7 +8,7 @@ import PILean.Text.LetteringGlyphs
 # Lettering glyph data: lowercase letters and digits
 
 The designs of the lowercase Latin letters and the ten digits of the built-in single-stroke
-typeface (the glyph shapes are the authors' own design). The digits are centred in one advance of
+typeface (the glyph shapes are the authors' own design). The digits are centered in one advance of
 `560` units so that columns of numbers align.
 
 ## Main definitions
@@ -59,7 +59,7 @@ def lowercase : Char → Option Spec
   | 'z' => some (spec [stroke [pt 0 471, pt 360 471, pt 0 39, pt 360 39]] 45 45)
   | _ => none
 
-/-- The digits, centred in an advance of `560`. -/
+/-- The digits, centered in an advance of `560`. -/
 def digits : Char → Option Spec
   | '0' => some (centred 560 [ring 190 350 190 321])
   | '1' => some (centred 560 [stroke [pt 0 500, pt 190 661, pt 190 39]])

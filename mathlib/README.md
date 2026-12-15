@@ -3,8 +3,8 @@
 `pilean-mathlib` is an optional package beside PILean. It holds what PILean's core cannot say,
 because the core has no real numbers: a specification, over ℝ, of what it means for a plotted
 curve to be near the graph of a function, and theorems that connect PILean's exact computations
-to that specification. It began with one specification, one general theorem and one figure, and now also ties
-PILean's combinatorial diagrams to Mathlib's objects ("Combinatorial objects" below).
+to that specification: one general theorem, and certified plots of six functions with their bounds.
+It also ties PILean's diagrams to Mathlib's objects ("Combinatorial objects" below).
 
 PILean itself has no dependencies, and nobody who uses PILean needs this package. It lives in
 its own folder, requires [Mathlib](https://github.com/leanprover-community/mathlib4) (pinned in
@@ -66,7 +66,7 @@ The bound is `3¹⁷ / 17! + (1/16)² / 8`, rounded up: about `3.6 · 10⁻⁷` 
 grid points (`PILeanMathlib.abs_sin_sub_taylor_le`, from Mathlib's Taylor theorem with the Lagrange
 remainder) and `1/2048` for joining samples `1/16` apart by straight segments, the second
 derivative of the sine being at most 1 in absolute value. At the gallery size, 640 × 400, one
-unit of the ordinate is 143.5 pixels, so δ is 0.072 pixel.
+unit of the ordinate is 142.5 pixels, so δ is 0.071 pixel.
 
 The theorem is stated about the figure and the definitions it is built from (`sineFigure`,
 `sineSeries`, `sineTaylor`, `lo`, `hi`, `steps`). Changing the polynomial, the interval, the
@@ -96,8 +96,8 @@ title and the one curve, and proves `Certifies`.
 | Figure | Approximant | Bound | Pixels at the gallery size | Light | Dark |
 |---|---|---|---|---|---|
 | `exp` on `[−2, 2]`, 128 steps | Taylor polynomial of degree 15 | `1/1000` | 0.036 | ![](examples/exp-proved.svg) | ![](examples/exp-proved-dark.svg) |
-| `cos` on `[−3, 3]`, 96 steps | Taylor polynomial of degree 16 | `1/2000` | 0.072 | ![](examples/cos-proved.svg) | ![](examples/cos-proved-dark.svg) |
-| `log` on `[1/2, 3/2]`, 64 steps | 20 terms of the series at 1 | `1/8000` | 0.026 | ![](examples/log-proved.svg) | ![](examples/log-proved-dark.svg) |
+| `cos` on `[−3, 3]`, 96 steps | Taylor polynomial of degree 16 | `1/2000` | 0.071 | ![](examples/cos-proved.svg) | ![](examples/cos-proved-dark.svg) |
+| `log` on `[1/2, 3/2]`, 64 steps | 20 terms of the series at 1 | `1/8000` | 0.025 | ![](examples/log-proved.svg) | ![](examples/log-proved-dark.svg) |
 | `arctan` on `[−3/4, 3/4]`, 48 steps | 20 terms of the series at 0 | `1/5000` | 0.029 | ![](examples/arctan-proved.svg) | ![](examples/arctan-proved-dark.svg) |
 | `√` on `[1/4, 4]`, 120 steps | square roots to 30 binary digits (squares checked by the kernel at the 121 grid points) | `1/4000` | 0.048 | ![](examples/sqrt-proved.svg) | ![](examples/sqrt-proved-dark.svg) |
 
@@ -115,7 +115,7 @@ rational approximant cannot use the irrational constants (`log 2`, `π`) that wo
 * **From the exact numbers to the pixels.** The theorem is about the exact samples, which are
   rational numbers, and the polyline through them in the real plane. PILean then converts each
   sample to a floating-point number, maps it to the page and rasterises the line; that last step
-  is floating point and tested, not proved. So the statement is not "the pixels are within 0.072
+  is floating point and tested, not proved. So the statement is not "the pixels are within 0.071
   pixel of the sine"; it is "the exact polyline is within 1/2000 of the sine, and the picture is
   drawn from the exact polyline by tested floating-point code".
 * The curve drawn is a line of a certain width; nothing is said about its width or its ends.

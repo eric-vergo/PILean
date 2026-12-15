@@ -22,6 +22,9 @@ import VersoManual
   is left out), shown as a code block. The file must exist when the manual is built, so the page
   shows what the file holds. The manual's `lake test` runs the one file Getting Started shows
   this way, `manual/FirstProgram/Main.lean`; other files shown with it are not elaborated.
+* ```` ```wholeFileText "path" ``` ```` (an empty code block): the whole text of a file of the
+  repository, by its path from the repository's root, shown as a code block. The Licenses page
+  shows the license files with it. The file must exist when the manual is built.
 * `{toolchain}[]`: the toolchain named in the repository's `lean-toolchain`, read when the
   manual is built, as code.
 * `{inSource "path"}` followed by a declaration name in backticks: a declaration of one of the
@@ -124,6 +127,17 @@ def fileText : CodeBlockExpanderOf FileTextArgs
       throwErrorAt str "fileText shows a file of the repository: leave the block empty"
     let text := fromFirstImport (← IO.FS.readFile (← repoFile str path))
     if text.trimAscii.isEmpty then throwErrorAt str "{path} has no import line"
+    ``(Verso.Doc.Block.code $(quote text))
+
+/-- Shows the whole text of a file of the repository (see the module docstring). The block's own
+text must be empty. -/
+@[code_block]
+def wholeFileText : CodeBlockExpanderOf FileTextArgs
+  | ⟨path⟩, str => do
+    unless str.getVersoCodeBlock.trimAscii.isEmpty do
+      throwErrorAt str "wholeFileText shows a file of the repository: leave the block empty"
+    let text ← IO.FS.readFile (← repoFile str path)
+    if text.trimAscii.isEmpty then throwErrorAt str "{path} is empty"
     ``(Verso.Doc.Block.code $(quote text))
 
 /-- The toolchain named in the repository's `lean-toolchain` (see the module docstring); the

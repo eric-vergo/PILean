@@ -12,31 +12,35 @@ import PILean.CheckLevel
 /-!
 # Figures
 
-A figure is a Lean value: a size, a title, a style and panels in a grid; each panel has two
-axes, series and annotations. `Figure.draw` lays it out as a drawing on the vector canvas
-(`PILean.Canvas`), from which `Figure.toSvg` and `Figure.toPng` write the same picture.
+A figure is a Lean value: a size, a title, a style and panels in a grid. Each panel has two axes,
+series and annotations. `Figure.draw` lays it out as a drawing on the vector canvas
+(`PILean.Canvas`). From this drawing, `Figure.toSvg` and `Figure.toPng` write the same picture.
 
 * **Series**: lines (with markers), scatter points, steps, areas and bands (fill between two
-  curves), bars (grouped or stacked, on a categorical axis), histograms, graphs of functions
-  (sampled adaptively, broken at poles and jumps: `sampleFunction`) and error bars.
-* **Axes**: linear or logarithmic (`ScaleKind`), domains from the data widened to whole ticks
-  or given, major ticks with labels, minor ticks, a grid, an axis label.
-* **Panels** in a grid of `columns`, with shared horizontal or vertical axes: one domain for all
-  panels, tick labels only on the outer panels; a panel with `equalAspect` gives one unit as
-  many pixels across as down (its plot area narrowed or shortened, centred).
-* **Legend**: one row (wrapped when long) under the title, each series' label after a swatch of
-  its mark, drawn when a figure has more than one labelled series.
-* **Annotations**: text at a point, horizontal and vertical reference lines with labels, a
-  labelled point, shaded horizontal and vertical bands with labels (drawn under the series).
-* **Craft**: plot areas on whole pixels and one-pixel lines on pixel centres; text measured with
-  the style's text engine; nothing drawn in a series colour but the series' marks.
+  curves), and bars (grouped or stacked, on a categorical axis). Also histograms, graphs of
+  functions (sampled adaptively, broken at poles and jumps: `sampleFunction`) and error bars.
+* **Axes**: linear or logarithmic (`ScaleKind`). They have domains from the data widened to whole
+  ticks, or given domains. They have major ticks with labels, minor ticks, a grid, and an axis
+  label.
+* **Panels** in a grid of `columns`, with shared horizontal or vertical axes. Shared axes have one
+  domain for all panels, and tick labels only on the outer panels. A panel with `equalAspect` gives
+  one unit as many pixels across as down. Its plot area is narrowed or shortened, and centered.
+* **Legend**: one row (wrapped when long) under the title, with each series' label after a swatch of
+  its mark. It is drawn when a figure has more than one labeled series.
+* **Annotations**: text at a point, horizontal and vertical reference lines with labels, and a
+  labeled point. Also shaded horizontal and vertical bands with labels, drawn under the series.
+* **Craft**: plot areas on whole pixels and one-pixel lines on pixel centers. Text is measured with
+  the style's text engine. Nothing is drawn in a series color but the series' marks.
 
-**Data that does not fit.** Non-finite values are left out (a line is broken there); points at
-or below zero are left out on a logarithmic axis; a panel without a single finite value shows its
-axes on `[0, 1]` and the note "No data"; a constant series gets an interval around its value
-(`niceTicks`); huge values are drawn (coordinates are clamped in the output) and labelled in
-E-notation; a function's automatic vertical domain leaves out the extreme 2 % of its samples at
-each end when they lie far beyond the rest (a pole would otherwise flatten the curve).
+**Data that does not fit.** These rules apply:
+
+* Non-finite values are left out (a line is broken there).
+* Points at or below zero are left out on a logarithmic axis.
+* A panel without a single finite value shows its axes on `[0, 1]` and the note "No data".
+* A constant series gets an interval around its value (`niceTicks`).
+* Huge values are drawn (coordinates are clamped in the output) and labeled in E-notation.
+* A function's automatic vertical domain leaves out the extreme 2 % of its samples at each end when
+  they lie far beyond the rest. Otherwise a pole can flatten the curve.
 
 ## Main definitions
 
@@ -69,15 +73,18 @@ inductive Series where
   /-- A step function through points. -/
   | step (label : String) (points : Array Point) (color : Option Rgba := none)
       (at_ : StepAt := .post)
-  /-- The region between a line through points and the value `base`, with the line. -/
+  /-- The region between a line through points and the value `base`, with the line. The line and
+  the region are split at every point that is not finite. A `base` that is not finite gives the
+  line without the region. -/
   | area (label : String) (points : Array Point) (base : Float := 0)
       (color : Option Rgba := none)
   /-- The region between two curves over the same `xs` (fill between), optionally with the
-  middle line `mid`. -/
+  middle line `mid`. The region is split wherever `x`, `lo` or `hi` is not finite
+  (`PanelLayout.bandRegions`), and the middle line wherever `x` or `mid` is not finite. -/
   | band (label : String) (xs lo hi : Array Float) (mid : Option (Array Float) := none)
       (color : Option Rgba := none)
-  /-- Bars on a categorical horizontal axis: the categories, and a series of values per group;
-  grouped side by side, or stacked. -/
+  /-- Bars on a categorical horizontal axis: the categories, and a series of values per group. The
+  bars are grouped side by side, or stacked. -/
   | bars (categories : Array String) (groups : Array (String × Array Float))
       (stacked : Bool := false) (colors : Array Rgba := #[])
   /-- A histogram of values: `bins` bins (by default from the number of values), counts or a
@@ -97,15 +104,15 @@ inductive Series where
 inductive Annotation where
   /-- Text with its anchor at a point. -/
   | text (at_ : Point) (s : String) (anchor : Svg.Anchor := .start)
-  /-- A horizontal reference line at `y`, labelled at its right end. -/
+  /-- A horizontal reference line at `y`, labeled at its right end. -/
   | hline (y : Float) (label : String := "")
-  /-- A vertical reference line at `x`, labelled at its top. -/
+  /-- A vertical reference line at `x`, labeled at its top. -/
   | vline (x : Float) (label : String := "")
-  /-- A point, marked and labelled. -/
+  /-- A point, marked and labeled. -/
   | point (at_ : Point) (label : String)
-  /-- A shaded horizontal band from `lo` to `hi` on the vertical axis, across the panel, drawn
-  under the series, labelled at its top left; in the style's muted ink unless a colour is given
-  (drawn at the style's `areaOpacity`). -/
+  /-- A shaded horizontal band from `lo` to `hi` on the vertical axis, across the panel, drawn under
+  the series and labeled at its top left. It is in the style's muted ink unless a color is given. It
+  is drawn at the style's `areaOpacity`. -/
   | hband (lo hi : Float) (label : String := "") (color : Option Rgba := none)
   /-- A shaded vertical band from `lo` to `hi` on the horizontal axis, likewise. -/
   | vband (lo hi : Float) (label : String := "") (color : Option Rgba := none)
@@ -117,9 +124,9 @@ structure Axis where
   label : String := ""
   /-- The scale's kind. -/
   scale : ScaleKind := .linear
-  /-- A fixed domain; by default the data's extent widened to whole ticks. -/
+  /-- A fixed domain. By default, the domain is the data's extent widened to whole ticks. -/
   domain : Option (Float × Float) := none
-  /-- Whether the domain includes zero (bars and areas include their base anyway). -/
+  /-- True if the domain includes zero (bars and areas include their base anyway). -/
   includeZero : Bool := false
   deriving Inhabited
 
@@ -135,11 +142,11 @@ structure Panel where
   series : Array Series := #[]
   /-- The annotations, drawn over the series (bands under them). -/
   notes : Array Annotation := #[]
-  /-- Whether one unit takes as many pixels across as down (both axes linear): the plot area is
-  narrowed or shortened, centred in its cell, to make it so. -/
+  /-- True if one unit takes as many pixels across as down (both axes linear). To make it so, the
+  plot area is narrowed or shortened, centered in its cell. -/
   equalAspect : Bool := false
-  /-- Whether the panel is bare on purpose: without axis labels, and with several series that
-  neither a legend nor direct labels name (`PILean.Plot.Check` does not ask for them). -/
+  /-- True if the panel is bare on purpose. A bare panel has no axis labels, and it can have several
+  series that neither a legend nor direct labels name. `PILean.Plot.Check` does not ask for them. -/
   bare : Bool := false
   deriving Inhabited
 
@@ -155,15 +162,15 @@ structure Figure where
   panels : Array Panel := #[]
   /-- The number of columns of the grid. -/
   columns : Nat := 1
-  /-- Whether the panels share one horizontal domain. -/
+  /-- True if the panels share one horizontal domain. -/
   shareX : Bool := false
-  /-- Whether the panels share one vertical domain. -/
+  /-- True if the panels share one vertical domain. -/
   shareY : Bool := false
-  /-- Whether the legend is drawn (when there is more than one labelled series). -/
+  /-- True if the legend is drawn (when there is more than one labeled series). -/
   legend : Bool := true
   /-- The style. -/
   style : Style := Style.light
-  /-- How the labelling checks (`PILean.Plot.Check`) are applied when the figure is rendered. -/
+  /-- How the labeling checks (`PILean.Plot.Check`) are applied when the figure is rendered. -/
   checks : CheckLevel := .warn
   deriving Inhabited
 
@@ -223,7 +230,7 @@ def Series.points : Series → Array Point
   | .function _ _ x0 x1 _ _ => #[⟨x0, 0⟩, ⟨x1, 0⟩]
 
 /-- A series' horizontal and vertical extents on axes of kinds `xk` and `yk` (values that have no
-position left out); a function series has no vertical extent of its own here. -/
+position are left out). A function series has no vertical extent of its own here. -/
 def Series.extent (s : Series) (xk yk : ScaleKind) :
     Option (Float × Float) × Option (Float × Float) :=
   let okX := fun (v : Float) => Float.isFinite v && (xk != .log || v > 0)
@@ -241,8 +248,8 @@ def unionExt : Option (Float × Float) → Option (Float × Float) → Option (F
   | some e, none | none, some e => some e
   | none, none => none
 
-/-- The vertical extent of a function's samples over `[x0, x1]` (400 equal steps), leaving out
-the extreme 2 % at each end when they lie far beyond the rest. -/
+/-- The vertical extent of a function's samples over `[x0, x1]` (400 equal steps). It leaves out the
+extreme 2 % at each end when they lie far beyond the rest. -/
 def functionExtent (f : Float → Float) (x0 x1 : Float) (yk : ScaleKind) :
     Option (Float × Float) := Id.run do
   if !(Float.isFinite x0 && Float.isFinite x1) || x1 < x0 then return none
@@ -263,17 +270,17 @@ def functionExtent (f : Float → Float) (x0 x1 : Float) (yk : ScaleKind) :
 structure PanelLayout where
   /-- The plot area. -/
   area : Box
-  /-- The horizontal scale (for bars, the categories' indices `0 … n - 1` at band centres). -/
+  /-- The horizontal scale (for bars, the categories' indices `0 … n - 1` at band centers). -/
   sx : Scale
   /-- The vertical scale. -/
   sy : Scale
   /-- The categories of a bar panel. -/
   categories : Array String := #[]
-  /-- Whether the horizontal tick labels and axis label show. -/
+  /-- True if the horizontal tick labels and axis label show. -/
   xLabels : Bool := true
-  /-- Whether the vertical tick labels and axis label show. -/
+  /-- True if the vertical tick labels and axis label show. -/
   yLabels : Bool := true
-  /-- Whether the panel has data. -/
+  /-- True if the panel has data. -/
   hasData : Bool := true
   deriving Inhabited
 
@@ -283,7 +290,7 @@ def Panel.extents (p : Panel) : Option (Float × Float) × Option (Float × Floa
     let (a, b) := s.extent p.x.scale p.y.scale
     (unionExt ex a, unionExt ey b)
 
-/-- A panel's vertical extent including its functions' samples over the horizontal domain. -/
+/-- A panel's vertical extent, with its functions' samples included, over the horizontal domain. -/
 def Panel.yExtent (p : Panel) (xd : Float × Float) : Option (Float × Float) :=
   p.series.foldl (init := p.extents.2) fun acc s => match s with
     | .function _ f x0 x1 _ _ =>
@@ -300,11 +307,11 @@ def Panel.categories (p : Panel) : Array String :=
 def tickTarget (st : Style) (len : Float) : Nat :=
   max 2 ((st.tickDensity.toFloat * len / 400).round.toUInt64.toNat)
 
-/-- A legend entry: label, colour, dashed, and the swatch's kind (`line`, `line-marker`,
+/-- A legend entry: label, color, dashed, and the swatch's kind (`line`, `line-marker`,
 `marker`, `fill`). -/
 abbrev LegendEntry := String × Rgba × Bool × String
 
-/-- The labelled series of a figure for its legend, in order, without repeats. -/
+/-- The labeled series of a figure for its legend, in order, without repeats. -/
 def Figure.legendEntries (fig : Figure) : Array LegendEntry := Id.run do
   let mut out : Array LegendEntry := #[]
   for p in fig.panels do
@@ -341,7 +348,7 @@ def legendRows (st : Style) (entries : Array LegendEntry) (width : Float) :
   let mut row := #[]
   let mut x : Float := 0
   for e in entries do
-    let w := st.swatch + 6 + st.text.measure e.1 st.legendSize
+    let w := st.swatch + 6 + st.text.width e.1 st.legendSize
     if x > 0 && x + w > width then
       rows := rows.push row; row := #[]; x := 0
     row := row.push (x, e)
@@ -353,7 +360,7 @@ def legendRows (st : Style) (entries : Array LegendEntry) (width : Float) :
 def lineHeight (st : Style) (size : Float) : Float :=
   size * (st.text.ascent + st.text.descent) * 1.15
 
-/-- Whether a figure draws its legend. -/
+/-- True if a figure draws its legend. -/
 def Figure.showsLegend (fig : Figure) : Bool := fig.legend && fig.legendEntries.size > 1
 
 /-- The top of the panel grid: below the title and the legend. -/
@@ -366,9 +373,9 @@ def Figure.gridTop (fig : Figure) : Float := Id.run do
     top := top + rws.size.toFloat * lineHeight st st.legendSize * 1.25 + st.titleGap * 0.5
   return top
 
-/-- The part of a plot area, centred in it and with whole-pixel edges, in which spans `dx` across
-and `dy` down take the same number of pixels per unit (the area itself for spans that are not
-positive and finite). -/
+/-- The part of a plot area in which spans `dx` across and `dy` down take the same number of pixels
+per unit. The part is centered in the area and has whole-pixel edges. For spans that are not
+positive and finite, the part is the area itself. -/
 def equalAspectArea (a : Box) (dx dy : Float) : Box :=
   if !(dx > 0) || !(dy > 0) || dx.isInf || dy.isInf then a
   else
@@ -432,7 +439,7 @@ def Figure.layout (fig : Figure) : Array PanelLayout := Id.run do
     points := points.push (p.series.any fun s => match s with
       | .function .. | .bars .. | .histogram .. => false | _ => true)
     let sy := Scale.ofDomain p.y.scale yd.1 yd.2 (tickTarget st cellH) yfixed
-    let widest := sy.major.foldl (fun m v => max m (tx.measure (formatTick sy v) st.tickSize)) 0
+    let widest := sy.major.foldl (fun m v => max m (tx.width (formatTick sy v) st.tickSize)) 0
     leftG := max leftG widest
     scales := scales.push (sx, sy, cats, hasData)
   let left := leftG + st.tickLength + st.tickLabelGap +
@@ -478,15 +485,15 @@ def Figure.layout (fig : Figure) : Array PanelLayout := Id.run do
 
 /-! ### Drawing -/
 
-/-- The pixel of a data point on a laid-out panel (`none` when it has no position); coordinates
-far outside the area are clamped, so that output numbers stay finite and small. -/
+/-- The pixel of a data point on a laid-out panel (`none` when it has no position). Coordinates far
+outside the area are clamped, so that output numbers stay finite and small. -/
 def PanelLayout.toPx (l : PanelLayout) (p : Point) : Option Point := do
   let x ← l.sx.map l.area.x0 l.area.x1 p.x
   let y ← l.sy.map l.area.y1 l.area.y0 p.y
   let cl := fun (v lo hi : Float) => max (lo - 1e5) (min (hi + 1e5) v)
   some ⟨cl x l.area.x0 l.area.x1, cl y l.area.y0 l.area.y1⟩
 
-/-- A one-pixel line's coordinate on the pixel centre nearest `v`. -/
+/-- A one-pixel line's coordinate on the pixel center nearest `v`. -/
 def crisp (v : Float) : Float := v.floor + 0.5
 
 /-- The runs of present values in a list, each of at least two values, broken at every `none`
@@ -496,8 +503,8 @@ def runs {α : Type} : List (Option α) → List α → List (List α)
   | none :: xs, cur => (if 1 < cur.length then [cur.reverse] else []) ++ runs xs []
   | some a :: xs, cur => runs xs (a :: cur)
 
-/-- Polylines through the points that `pos` gives a position, broken where one has none; a run of
-a single point is dropped. -/
+/-- Polylines through the points that `pos` gives a position, broken where one has none. A run of a
+single point is dropped. -/
 def polylinesWith (pos : Point → Option Point) (ps : Array Point) : Array (Array Point) :=
   ((runs (ps.toList.map pos) []).map List.toArray).toArray
 
@@ -506,26 +513,41 @@ position. -/
 def PanelLayout.pos (l : PanelLayout) (p : Point) : Option Point :=
   if p.isFinite then l.toPx p else none
 
+/-- The regions of a band (`Series.band`) on a laid-out panel, as closed outlines. The values are
+taken in triples `(x, lo, hi)`, as far as the shortest of the three arrays goes. A triple has a
+place when both `(x, hi)` and `(x, lo)` have a position (`PanelLayout.pos`): so `x`, `lo` and `hi`
+are finite. The band is split at every triple without a place. Each run of two or more
+consecutive triples with a place gives one outline. The outline goes along the upper curve in the
+order of the arrays, then back along the lower curve in the reverse order. For `x` ascending, that
+is from left to right and back. A triple alone between two gaps gives no region. -/
+def PanelLayout.bandRegions (l : PanelLayout) (xs lo hi : Array Float) : Array (Array Point) :=
+  let places := (xs.zip (lo.zip hi)).toList.map fun (x, b, t) =>
+    match l.pos ⟨x, t⟩, l.pos ⟨x, b⟩ with
+    | some top, some bot => some (top, bot)
+    | _, _ => none
+  ((runs places []).map fun run =>
+    (run.map (·.1) ++ (run.map (·.2)).reverse).toArray).toArray
+
 /-- Polylines through the points that have positions, broken where one has none. -/
 def PanelLayout.polylines (l : PanelLayout) (ps : Array Point) : Array (Array Point) :=
   polylinesWith l.pos ps
 
-/-- A marker: a disc of the series' colour with a ring of the page colour. -/
+/-- A marker: a disc of the series' color with a ring of the page color. -/
 def marker (st : Style) (q : Point) (c : Rgba) (r : Float) : Shape :=
   .path (circle q r) (some (.solid c)) (some { ink := st.background, width := st.markerRing })
 
 /-- A rectangle from `(x0, y0)` to `(x1, y1)` (`y0` above `y1`) with the two corners away from the
-baseline rounded by `rad`: the top ones when `up`, else the bottom ones. -/
-def barPath (x0 y0 x1 y1 rad : Float) (up : Bool) : Path :=
+baseline rounded by `rad`. These are the top ones when `up`, else the bottom ones. -/
+def barPath (x0 y0 x1 y1 rad : Float) (up : Bool) : Outline :=
   let r := max 0 (min rad (min ((x1 - x0) / 2) ((y1 - y0).abs / 2)))
-  let k := Path.kappa * r
-  if r ≤ 0 then Path.rect x0 y0 (x1 - x0) (y1 - y0)
+  let k := Outline.kappa * r
+  if r ≤ 0 then Outline.rect x0 y0 (x1 - x0) (y1 - y0)
   else if up then
-    ((((((Path.empty.moveTo ⟨x0, y1⟩).lineTo ⟨x0, y0 + r⟩).cubicTo ⟨x0, y0 + r - k⟩
+    ((((((Outline.empty.moveTo ⟨x0, y1⟩).lineTo ⟨x0, y0 + r⟩).cubicTo ⟨x0, y0 + r - k⟩
       ⟨x0 + r - k, y0⟩ ⟨x0 + r, y0⟩).lineTo ⟨x1 - r, y0⟩).cubicTo ⟨x1 - r + k, y0⟩
       ⟨x1, y0 + r - k⟩ ⟨x1, y0 + r⟩).lineTo ⟨x1, y1⟩).close
   else
-    ((((((Path.empty.moveTo ⟨x0, y0⟩).lineTo ⟨x0, y1 - r⟩).cubicTo ⟨x0, y1 - r + k⟩
+    ((((((Outline.empty.moveTo ⟨x0, y0⟩).lineTo ⟨x0, y1 - r⟩).cubicTo ⟨x0, y1 - r + k⟩
       ⟨x0 + r - k, y1⟩ ⟨x0 + r, y1⟩).lineTo ⟨x1 - r, y1⟩).cubicTo ⟨x1 - r + k, y1⟩
       ⟨x1, y1 - r + k⟩ ⟨x1, y1 - r⟩).lineTo ⟨x1, y0⟩).close
 
@@ -546,7 +568,7 @@ def stepPoints (ps : Array Point) (at_ : StepAt) : Array Point := Id.run do
 def dataLine (st : Style) (c : Rgba) (dash : Array Float) : Line :=
   { ink := c, width := st.lineWidth, cap := "round", join := "round", dash }
 
-/-- The shapes of bars on a laid-out panel; `index` is the first group's colour slot. -/
+/-- The shapes of bars on a laid-out panel. `index` is the first group's color slot. -/
 def drawBars (st : Style) (l : PanelLayout) (cats : Array String)
     (groups : Array (String × Array Float)) (stacked : Bool) (colors : Array Rgba)
     (index : Nat) : Array Shape := Id.run do
@@ -581,7 +603,7 @@ def drawBars (st : Style) (l : PanelLayout) (cats : Array String)
         (some (.solid c)) none)
   return out
 
-/-- The shapes of one series on a laid-out panel; `index` is its colour slot. -/
+/-- The shapes of one series on a laid-out panel. `index` is its color slot. -/
 def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array Shape :=
   Id.run do
   let (c0, dashed0) := st.seriesColor index
@@ -592,7 +614,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
   | .line _ ps c markers dash =>
     let c := c.getD c0
     let mut out := (l.polylines ps).map fun pl =>
-      Shape.path (Path.polyline pl) none (some (dataLine st c (dashOf dash)))
+      Shape.path (Outline.polyline pl) none (some (dataLine st c (dashOf dash)))
     if markers then
       for p in ps do
         if let some q := toPx p then out := out.push (marker st q c st.markerRadius)
@@ -604,30 +626,30 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
   | .step _ ps c at_ =>
     let c := c.getD c0
     return (l.polylines (stepPoints ps at_)).map fun pl =>
-      Shape.path (Path.polyline pl) none (some (dataLine st c (dashOf #[])))
+      Shape.path (Outline.polyline pl) none (some (dataLine st c (dashOf #[])))
   | .area _ ps base c =>
     let c := c.getD c0
     let mut out := #[]
-    let some b0 := l.toPx ⟨(ps[0]?.map (·.x)).getD 0, base⟩ | return #[]
+    -- a base that is not finite has no position: the line is drawn without the area
+    let b0 := ps.findSome? fun p => if p.x.isFinite then l.pos ⟨p.x, base⟩ else none
     for pl in l.polylines ps do
-      let first := (pl[0]?).getD ⟨0, 0⟩
-      let last := pl.back?.getD first
-      let region := ((pl.foldl (fun (p : Path) q => p.lineTo q)
-        (Path.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
-      out := out.push (.path region (some (.solid c)) none st.areaOpacity)
-      out := out.push (.path (Path.polyline pl) none (some (dataLine st c #[])))
+      if let some b0 := b0 then
+        let first := (pl[0]?).getD ⟨0, 0⟩
+        let last := pl.back?.getD first
+        let region := ((pl.foldl (fun (p : Outline) q => p.lineTo q)
+          (Outline.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
+        out := out.push (.path region (some (.solid c)) none st.areaOpacity)
+      out := out.push (.path (Outline.polyline pl) none (some (dataLine st c #[])))
     return out
   | .band _ xs lo hi mid c =>
     let c := c.getD c0
-    let tq := (xs.zip hi).filterMap fun (x, y) => toPx ⟨x, y⟩
-    let bq := ((xs.zip lo).filterMap fun (x, y) => toPx ⟨x, y⟩).reverse
     let mut out := #[]
-    if tq.size > 1 && bq.size > 1 then
-      out := out.push (.path (Path.polyline (tq ++ bq)).close (some (.solid c)) none
+    for region in l.bandRegions xs lo hi do
+      out := out.push (.path (Outline.polyline region).close (some (.solid c)) none
         (st.areaOpacity * 1.3))
     if let some m := mid then
       for pl in l.polylines ((xs.zip m).map fun (x, y) => ⟨x, y⟩) do
-        out := out.push (.path (Path.polyline pl) none (some (dataLine st c #[])))
+        out := out.push (.path (Outline.polyline pl) none (some (dataLine st c #[])))
     return out
   | .bars cats groups stacked colors => return drawBars st l cats groups stacked colors index
   | .histogram _ vs bins density c =>
@@ -657,7 +679,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
           (fun (pl : Array Point) =>
             pl.map fun (p : Point) => (⟨p.x, (10 : Float) ^ p.y⟩ : Point))
     return pls.foldl (fun acc pl => acc ++ (l.polylines pl).map fun q =>
-      Shape.path (Path.polyline q) none (some (dataLine st c (dashOf dash)))) #[]
+      Shape.path (Outline.polyline q) none (some (dataLine st c (dashOf dash)))) #[]
   | .errorBars _ ps err c =>
     let c := c.getD c0
     let mut out := #[]
@@ -665,7 +687,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
       match toPx ⟨p.x, p.y - dl⟩, toPx ⟨p.x, p.y + dh⟩, toPx p with
       | some q0, some q1, some q =>
         let cap := st.errorCap
-        let bar := (((((Path.empty.moveTo q0).lineTo q1).moveTo ⟨q0.x - cap, q0.y⟩).lineTo
+        let bar := (((((Outline.empty.moveTo q0).lineTo q1).moveTo ⟨q0.x - cap, q0.y⟩).lineTo
           ⟨q0.x + cap, q0.y⟩).moveTo ⟨q1.x - cap, q1.y⟩).lineTo ⟨q1.x + cap, q1.y⟩
         out := out.push (.path bar none (some { ink := c, width := 1.25, cap := "round" }))
         out := out.push (marker st q c st.markerRadius)
@@ -685,9 +707,9 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
   let xPos := fun (v : Float) => l.sx.map a.x0 a.x1 v
   let yPos := fun (v : Float) => l.sy.map a.y1 a.y0 v
   let hline := fun (y : Float) (c : Rgba) =>
-    Shape.path (Path.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none (some (hairline c))
+    Shape.path (Outline.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none (some (hairline c))
   let vline := fun (x : Float) (c : Rgba) =>
-    Shape.path (Path.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none (some (hairline c))
+    Shape.path (Outline.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none (some (hairline c))
   if st.minorGrid then
     for v in l.sy.minor do
       if let some y := yPos v then grid := grid.push (hline y st.gridMinor)
@@ -702,12 +724,12 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
         if let some x := xPos v then grid := grid.push (vline x st.grid)
   let bottom := crisp a.y1
   let left := crisp a.x0
-  front := front.push (.path (Path.polyline #[⟨left - 0.5, bottom⟩, ⟨a.x1, bottom⟩]) none
+  front := front.push (.path (Outline.polyline #[⟨left - 0.5, bottom⟩, ⟨a.x1, bottom⟩]) none
     (some (hairline st.axis)))
   if l.categories.isEmpty then
-    front := front.push (.path (Path.polyline #[⟨left, a.y0⟩, ⟨left, bottom⟩]) none
+    front := front.push (.path (Outline.polyline #[⟨left, a.y0⟩, ⟨left, bottom⟩]) none
       (some (hairline st.axis)))
-  let mut ticks := Path.empty
+  let mut ticks := Outline.empty
   let labelY := a.y1 + st.tickLength + st.tickLabelGap + st.tickSize * tx.ascent
   if l.categories.isEmpty then
     for v in l.sx.major do
@@ -744,7 +766,7 @@ def drawFrame (st : Style) (l : PanelLayout) (p : Panel) : Array Shape × Array 
     front := front.push (.text p.x.label ⟨(a.x0 + a.x1) / 2, y⟩ st.labelSize st.inkSecondary
       .middle)
   if l.yLabels && !p.y.label.isEmpty then
-    let widest := l.sy.major.foldl (fun m v => max m (tx.measure (formatTick l.sy v) st.tickSize))
+    let widest := l.sy.major.foldl (fun m v => max m (tx.width (formatTick l.sy v) st.tickSize))
       0
     let x := tickX - widest - st.labelGap - st.labelSize * tx.descent
     front := front.push (.text p.y.label ⟨x, (a.y0 + a.y1) / 2⟩ st.labelSize st.inkSecondary
@@ -797,14 +819,14 @@ def drawNotes (st : Style) (l : PanelLayout) (p : Panel) : Array Shape := Id.run
         out := out.push (.text s q st.noteSize st.inkSecondary anchor)
     | .hline y label =>
       if let some y := l.sy.map a.y1 a.y0 y then
-        out := out.push (.path (Path.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none
+        out := out.push (.path (Outline.polyline #[⟨a.x0, crisp y⟩, ⟨a.x1, crisp y⟩]) none
           (some ref))
         if !label.isEmpty then
           out := out.push (.text label ⟨a.x1 - 4, crisp y - 5⟩ st.noteSize st.inkSecondary
             .finish)
     | .vline x label =>
       if let some x := l.sx.map a.x0 a.x1 x then
-        out := out.push (.path (Path.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none
+        out := out.push (.path (Outline.polyline #[⟨crisp x, a.y0⟩, ⟨crisp x, a.y1⟩]) none
           (some ref))
         if !label.isEmpty then
           out := out.push (.text label ⟨crisp x + 5, a.y0 + st.noteSize⟩ st.noteSize
@@ -823,7 +845,7 @@ def swatchShapes (st : Style) (x mid : Float) (e : LegendEntry) : Array Shape :=
   let sw := st.swatch
   let ln : Line :=
     { ink := c, width := st.lineWidth, cap := "round", dash := if dashed then #[6, 4] else #[] }
-  let lineShape := Shape.path (Path.polyline #[⟨x, mid⟩, ⟨x + sw, mid⟩]) none (some ln)
+  let lineShape := Shape.path (Outline.polyline #[⟨x, mid⟩, ⟨x + sw, mid⟩]) none (some ln)
   match kind with
   | "fill" => #[.path (barPath x (mid - 5) (x + sw) (mid + 5) 2 true) (some (.solid c)) none]
   | "marker" => #[marker st ⟨x + sw / 2, mid⟩ c st.markerRadius]
@@ -867,8 +889,8 @@ def Figure.draw (fig : Figure) : Shape := Id.run do
     out := out ++ drawNotes st l p
   return .group out
 
-/-- The figure as an SVG document, text as SVG text (or as shapes when `outlines`, or when the
-style's text engine is not plain text, `TextMode.forSvg`). -/
+/-- The figure as an SVG document, with text as SVG text. Text is shapes when `outlines` holds, or
+when the style's text engine is not plain text (`TextMode.forSvg`). -/
 def Figure.toSvg (fig : Figure) (outlines : Bool := false) : String :=
   Svg.document fig.width fig.height
     (fig.draw.render (.forSvg fig.style.text fig.style.fontFamily outlines))
@@ -880,7 +902,7 @@ def Figure.toImage (fig : Figure) : Image :=
   (Raster.Svg.rasterize w h (fig.draw.render (.shapes fig.style.text)) fig.style.background
     ).toImage .rgb
 
-/-- The figure as PNG bytes (deterministic); `none` for a figure of no pixels. -/
+/-- The figure as PNG bytes (deterministic). It is `none` for a figure of no pixels. -/
 def Figure.toPng (fig : Figure) (md : Png.Metadata := {}) : Option ByteArray :=
   match fig.toImage.writePng md with
   | .ok b => some b

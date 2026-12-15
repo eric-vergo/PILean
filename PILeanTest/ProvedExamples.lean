@@ -16,14 +16,14 @@ from (see `docs/PROOFS.md`):
   (`provedFunction_spec`).
 * `provedData`: a data plot. The line and the markers are drawn through the integer list
   `residues`, point for point (`provedData_spec`).
-* `provedGraph`: a graph. Its nodes are the numbers 1 to 12 and its edges are exactly the pairs
-  `a < b` with `a ∣ b`; the layout draws one route for each (`provedGraph_spec`).
+* `provedGraph`: a graph. Its nodes are the numbers 1 to 12. Its edges are exactly the pairs
+  `a < b` with `a ∣ b`, and the layout draws one route for each (`provedGraph_spec`).
 * `provedClock`: an animation. Frame `i` is the drawing at the time `i / 10`
   (`provedClock_spec`).
 
-Each theorem names its figure: the plots' theorems say which series the figure holds, the
-graph's and the animation's are statements about the figure itself. So a change to a figure
-changes what is proved, and a figure that no longer satisfies its theorem does not build.
+Each theorem names its figure. The theorems of the plots say which series the figure holds. The
+theorems of the graph and of the animation are statements about the figure itself. So a change to
+a figure changes what is proved, and a figure that no longer satisfies its theorem does not build.
 -/
 
 namespace PILeanTest.ProvedExamples
@@ -48,10 +48,10 @@ def hi : Rat := 3 / 2
 def steps : Nat := 24
 
 /-- The cubic's series: a line through its 25 exact samples. -/
-def cubicSeries : Series := .ofExact "x^3 - x" cubic lo hi steps
+def cubicSeries : Series := .ofExact "$x^3 - x$" cubic lo hi steps
 
 /-- The parabola's series. -/
-def parabolaSeries : Series := .ofExact "x^2 - 1" parabola lo hi steps (dash := #[5, 4])
+def parabolaSeries : Series := .ofExact "$x^2 - 1$" parabola lo hi steps (dash := #[5, 4])
 
 /-- Two polynomials, plotted from exact samples. -/
 @[figure]
@@ -64,23 +64,30 @@ def provedFunction : Figure where
 /-- The step of the grid is `1/8`. -/
 theorem gridStep_lo_hi : Exact.gridStep lo hi steps = 1 / 8 := by decide +kernel
 
-/-- The figure `provedFunction` has its title and one panel, with the axes `x` and `y` and no
-other setting, whose series are `cubicSeries` and `parabolaSeries` and no other. The points of each are the exact samples converted one by one, and
-nothing else: 25 points, the abscissae the grid `-3/2 + k/8` (`k = 0, …, 24`, from `lo` to `hi`)
-in order, the ordinates the exact values of `cubic` (of `parabola`) there; the conversion is
-`Exact.toPoint`. The statement is about the points the series hold: nothing is said here about
-how they are drawn (`Series.ofExact_draw`, under its hypotheses), about the axes, or about the
-curve between two samples.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure `provedFunction` has its title and one panel. The panel has the axes `x` and `y`
+and no other setting. Its series are `cubicSeries` and `parabolaSeries`, and no other series.
+
+The points of each series are the exact samples, converted one by one, and nothing more:
+
+* There are 25 points.
+* The abscissae are the grid `-3/2 + k/8` (`k = 0, …, 24`, from `lo` to `hi`), in order.
+* The ordinates are the exact values of `cubic` (or of `parabola`) at those abscissae.
+* The conversion is `Exact.toPoint`.
+
+The statement is about the points that the series hold. It says nothing about how they are drawn
+(`Series.ofExact_draw`, under its hypotheses), about the axes, or about the curve between two
+samples.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedFunction_spec :
     provedFunction = ({
       title := "Two polynomials from exact samples"
       panels := #[{
           x := { label := "x" }, y := { label := "y" },
           series := #[cubicSeries, parabolaSeries] }] } : Figure) ∧
-    cubicSeries = (.ofExact "x^3 - x" cubic lo hi steps : Series) ∧
-    parabolaSeries = (.ofExact "x^2 - 1" parabola lo hi steps (dash := #[5, 4]) : Series) ∧
+    cubicSeries = (.ofExact "$x^3 - x$" cubic lo hi steps : Series) ∧
+    parabolaSeries = (.ofExact "$x^2 - 1$" parabola lo hi steps (dash := #[5, 4]) : Series) ∧
     (∀ (x : Rat), cubic x = (x * x * x - x : Rat)) ∧
     lo = (-3 / 2 : Rat) ∧
     hi = (3 / 2 : Rat) ∧
@@ -111,8 +118,8 @@ theorem provedFunction_spec :
   rw [Exact.gridPoint, gridStep_lo_hi, lo]
   grind
 
-/-- The statement has content: the grid is not degenerate, its first three points are `-3/2`,
-`-11/8` and `-5/4`, and the values at `-3/2` are `-15/8` (the cubic) and `5/4` (the parabola). -/
+/-- The statement has content. The grid is not degenerate: its first three points are `-3/2`,
+`-11/8` and `-5/4`. The values at `-3/2` are `-15/8` (the cubic) and `5/4` (the parabola). -/
 example : (Exact.grid lo hi steps).take 3 = [-3 / 2, -11 / 8, -5 / 4] ∧ cubic lo = -15 / 8 ∧
     parabola lo = 5 / 4 := by
   decide +kernel
@@ -128,20 +135,25 @@ def residues : List (Int × Int) :=
 def provedData : Figure where
   title := "Squares modulo 17"
   panels := #[{
-      x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
+      x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }]
 
-/-- The figure `provedData` has its title and one panel, with its two axes' names and no other
-setting, whose series are a line and markers over the list `residues` and no other. The points of both are the input list converted point for point: as many
-points as given, in the given order, none added, dropped or changed (the integers are recovered
-from the exact points); floating point enters only through `Exact.toFloat`.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure `provedData` has its title and one panel. The panel has the names of its two axes
+and no other setting. Its series are a line and markers over the list `residues`, and no other
+series.
+
+The points of the two series are the input list, converted point for point. They have the same
+number of points as the list, in the same order, with no point added, removed or changed. The
+integers can be read back from the exact points. Floating point comes in only through
+`Exact.toFloat`.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedData_spec :
     provedData = ({
       title := "Squares modulo 17"
       panels := #[{
-          x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
+          x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
           series := #[.ofIntPoints "line" residues,
           .scatterOfIntPoints "points" residues] }] } : Figure) ∧
     residues =
@@ -149,7 +161,7 @@ theorem provedData_spec :
       Int.ofNat (k * k % 17) - 8) : List (Int × Int)) ∧
     (provedData.title = "Squares modulo 17" ∧
     provedData.panels = #[{
-      x := { label := "k" }, y := { label := "k^2 mod 17, minus 8" },
+      x := { label := "$k$" }, y := { label := "$(k^2 \\bmod 17) - 8$" },
       series := #[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues] }] ∧
     provedData.panels.map (·.series) =
         #[#[.ofIntPoints "line" residues, .scatterOfIntPoints "points" residues]] ∧
@@ -172,7 +184,7 @@ example : residues.take 3 = [(0, -8), (1, -7), (2, -4)] := by decide +kernel
 /-- The nodes: the numbers 1 to 12. -/
 def numbers : List Nat := (List.range 12).map (· + 1)
 
-/-- Divisibility: `a` is joined to `b` when `a < b` and `a` divides `b`. -/
+/-- True if `a` is joined to `b` by divisibility: `a < b` and `a` divides `b`. -/
 def properDivisor (a b : Nat) : Bool := a < b && b % a == 0
 
 /-- The numbers 1 to 12 with the relation "is a proper divisor of". -/
@@ -180,12 +192,15 @@ def properDivisor (a b : Nat) : Bool := a < b && b % a == 0
 def provedGraph : PILean.Graph :=
   Graph.ofRelation numbers properDivisor toString
 
-/-- The graph is the relation `properDivisor` on `numbers`; its nodes are the numbers 1 to 12
-(as labels, in order), its edges are exactly the pairs of positions whose numbers are related,
-each once, and the layout draws one route for each of them, in order: route `i` has index `i`
-and the ends of the `i`-th edge (a route over several layers is still one route).
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The graph is the relation `properDivisor` on `numbers`:
+
+* Its nodes are the numbers 1 to 12, as labels, in order.
+* Its edges are exactly the pairs of positions whose numbers are related, each one time.
+* The layout draws one route for each edge, in order. Route `i` has index `i` and the ends of the
+  `i`-th edge. A route over more than one layer is still one route.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedGraph_spec (o : Graph.LayeredOptions) (st : Style) :
     numbers = ((List.range 12).map (· + 1) : List Nat) ∧
     (∀ (a b : Nat), properDivisor a b = (a < b && b % a == 0 : Bool)) ∧
@@ -225,12 +240,13 @@ def provedClock : Animation :=
   { width := 200, height := 200, fps := 10, duration := 1, loops := 1, frame := clockFrame,
     text := Style.light.text, fontFamily := Style.light.fontFamily }
 
-/-- The clock is the animation of its size, rate, duration and loop count, drawn with
-`clockFrame`, and frame `i` is that drawing at the time
-`i / 10`: the time the writers pass is the conversion of the exact rational number `i / 10`, and
-both the raster frames and the SVG frames are built from that drawing at that time.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The clock is the animation with its size, rate, duration and loop count, drawn with
+`clockFrame`. Frame `i` is that drawing at the time `i / 10`. The time that the writers give is
+the conversion of the exact rational number `i / 10`. The raster frames and the SVG frames are
+both built from that drawing at that time.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem provedClock_spec (i : Nat) :
     (∀ (t : Float), clockFrame t = (
       let a := 2 * 3.141592653589793 * t
@@ -263,9 +279,12 @@ example : provedClock.exactTime 5 = 1 / 2 := by decide +kernel
 /-! ### The links from the pictures to their theorems
 
 Each link is checked when this module is built: the theorem is proved from the standard axioms
-and its statement names the picture itself. A theorem of another picture, a true statement
-about a series the picture uses, and statements that name the picture only in an unused `let` or
-as the argument of a `fun` that discards it are refused below. -/
+and its statement names the picture itself. The examples below show that these links are
+refused:
+* a theorem of another picture;
+* a true statement about a series the picture uses;
+* statements that name the picture only in an unused `let`, or only as the argument of a `fun`
+  that discards it. -/
 
 figure_links provedFunction provedFunction_spec
 figure_links provedData provedData_spec

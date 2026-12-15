@@ -30,21 +30,21 @@ precision 60, so a division by `|c₂ - c₁|²` at a lower precision divides by
 def nearCentres : Meeting :=
   circleCircle (q5 s5 ⟨0, 0⟩) (q5 (s5 + ⟨1 / 2 ^ 60, 0⟩) ⟨0, 0⟩) (1 : Rat) (1 : Rat)
 
-/-- Whether a ball holds `√q`, checked by squaring its ends. -/
+/-- True if a ball holds `√q`, checked by squaring its ends. -/
 def holdsSqrt (q : Rat) (b : RatBall) : Bool := sqrtCertified q b
 
-/-- Whether the abscissa and ordinate balls of `p` at the precisions `ks` hold `x` and `y` of
+/-- True if the abscissa and ordinate balls of `p` at the precisions `ks` hold `x` and `y` of
 ℚ(√5)² and have radius at most `2⁻ᵏ`. -/
 def holdsQ5 (p : Enclosed) (x y : QSqrt5) (ks : List Nat := [8, 20, 40, 70]) : Bool :=
   ks.all fun k =>
     x.certifies (p.re k) && y.certifies (p.im k) && p.meetsPrecision k &&
       (p.re k).radius * 2 ^ k ≤ 1 && (p.im k).radius * 2 ^ k ≤ 1
 
-/-- Whether the abscissa ball of `p` holds `x` of ℚ(√3) at the precisions `ks`. -/
+/-- True if the abscissa ball of `p` holds `x` of ℚ(√3) at the precisions `ks`. -/
 def reHoldsQ3 (p : Enclosed) (x : QSqrt 3) (ks : List Nat := [8, 20, 40]) : Bool :=
   ks.all fun k => x.certifies (p.re k)
 
-/-- Whether the ordinate ball of `p` holds `y` of ℚ(√3) at the precisions `ks`. -/
+/-- True if the ordinate ball of `p` holds `y` of ℚ(√3) at the precisions `ks`. -/
 def imHoldsQ3 (p : Enclosed) (y : QSqrt 3) (ks : List Nat := [8, 20, 40]) : Bool :=
   ks.all fun k => y.certifies (p.im k)
 

@@ -132,7 +132,7 @@ def gaussianWitness (a b : ℤ) : Option (ℤ × ℤ × ℤ × ℤ) :=
     if 1 < n && c * e - d * f == a && c * f + d * e == b && 1 < e * e + f * f then
       some (c, d, e, f) else none
 
-/-- Whether `a + b i` is shown not to be prime: it is `0`, a unit, or has a factor witness. -/
+/-- True if `a + b i` is shown not to be prime: it is `0`, a unit, or has a factor witness. -/
 def notPrimeShown (a b : ℤ) : Bool :=
   (a == 0 && b == 0) || a * a + b * b == 1 || (gaussianWitness a b).isSome
 
@@ -178,13 +178,13 @@ theorem prime_of_unit_mul {k x : GaussianInt} (hk : Prime k) (c d : ℤ) (hu : c
 /-- The index of a point of the box `[-r, r]²` in a grid of `(2 r + 1)²` places. -/
 def boxIndex (r : ℕ) (p : ℤ × ℤ) : ℕ := (p.1 + r).toNat * (2 * r + 1) + (p.2 + r).toNat
 
-/-- Whether a point lies in the box `[-r, r]²`. -/
+/-- True if a point lies in the box `[-r, r]²`. -/
 def inBox (r : ℕ) (p : ℤ × ℤ) : Bool :=
   decide (-(r : ℤ) ≤ p.1) && decide (p.1 ≤ r) && decide (-(r : ℤ) ≤ p.2) && decide (p.2 ≤ r)
 
-/-- Whether the points lie in the box `[-r, r]²`, no two at one place: each is checked against
-the bit mask `m` of the places taken before it, in time linear in the number of points (the
-kernel evaluates the bit operations on numbers directly). -/
+/-- True if the points lie in the box `[-r, r]²`, no two at one place: each is checked against the
+bit mask `m` of the places taken before it, in time linear in the number of points (the kernel
+evaluates the bit operations on numbers directly). -/
 def distinctInBox (r : ℕ) : List (ℤ × ℤ) → (m : ℕ := 0) → Bool
   | [], _ => true
   | p :: ps, m => inBox r p && !m.testBit (boxIndex r p) &&

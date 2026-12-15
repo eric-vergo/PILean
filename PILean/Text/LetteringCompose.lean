@@ -9,14 +9,14 @@ import PILean.Text.LetteringGlyphs
 
 Transformations of a glyph design (scale, shift, mirror, turn, flip) and the diacritical marks of
 the built-in single-stroke typeface. The scripts, the accented letters and the composed signs are
-generated from the regular designs with these, so that they keep the regular stroke width and
-shapes. All coordinates are centre-line coordinates in em units of 1000, `y` up.
+generated from the regular designs with these transformations. Thus they keep the regular stroke
+width and shapes. All coordinates are center-line coordinates in em units of 1000, `y` up.
 
 ## Main definitions
 
 * `Lettering.Piece.affine`, `Spec.scaled`, `Spec.shifted`, `Spec.mirrored`, `Spec.turned`,
   `Spec.flipped`: the transformations (the stroke width is not changed by any of them).
-* `Lettering.Spec.centreX`: the horizontal centre of a design's centre lines.
+* `Lettering.Spec.centreX`: the horizontal center of a design's center lines.
 * `Lettering.Mark`, `Lettering.Mark.strokes`: the diacritics and their strokes.
 -/
 
@@ -47,10 +47,10 @@ def Piece.flip (h : Float) : Piece → Piece
 /-- The stroke with `f` applied to every piece. -/
 def Stroke.map (f : Piece → Piece) (s : Stroke) : Stroke := { s with pieces := s.pieces.map f }
 
-/-- The design with `f` applied to every piece of every stroke; the bearings are kept. -/
+/-- The design with `f` applied to every piece of every stroke. The bearings are kept. -/
 def Spec.map (f : Piece → Piece) (g : Spec) : Spec := { g with strokes := g.strokes.map (·.map f) }
 
-/-- The design scaled by `k > 0` and shifted by `(dx, dy)`. The stroke width is not scaled; the
+/-- The design scaled by `k > 0` and shifted by `(dx, dy)`. The stroke width is not scaled. The
 bearings are scaled and widened by `10` units, and a fixed advance by `50`, so that the smaller
 forms keep room for their strokes. -/
 def Spec.scaled (g : Spec) (k dx dy : Float) : Spec :=
@@ -77,7 +77,7 @@ def Spec.withStrokes (g : Spec) (ss : List Stroke) : Spec := { g with strokes :=
 /-- The design with the strokes of another design (the bearings are the first design's). -/
 def Spec.append (g h : Spec) : Spec := { g with strokes := g.strokes ++ h.strokes }
 
-/-- The horizontal centre of the design's centre lines (`0` for an empty design). -/
+/-- The horizontal center of the design's center lines (`0` for an empty design). -/
 def Spec.centreX (g : Spec) : Float :=
   match g.rawPath.bounds with
   | some b => (b.x0 + b.x1) / 2
@@ -101,9 +101,9 @@ inductive Mark where
   | cedilla
   deriving DecidableEq
 
-/-- The strokes of a mark centred at `x = cx`: above the x-height of a lowercase letter, or
-(`cap`) above the cap height; the cedilla hangs below the baseline either way. The ring above a
-capital sits on the stroke ends of the letter, so that it stays within `900` units. -/
+/-- The strokes of a mark centered at `x = cx`: above the x-height of a lowercase letter, or (`cap`)
+above the cap height. The cedilla hangs below the baseline either way. The ring above a capital sits
+on the stroke ends of the letter, so that it stays within `900` units. -/
 def Mark.strokes (m : Mark) (cx : Float) (cap : Bool) : List Stroke :=
   let u : Float := if cap then 175 else 0
   match m with

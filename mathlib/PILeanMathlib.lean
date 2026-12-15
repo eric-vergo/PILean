@@ -26,6 +26,7 @@ import PILeanMathlib.NumberTheory
 import PILeanMathlib.Examples.NumberTheory
 import PILeanMathlib.Examples.NumberTheoryFigures
 import PILeanMathlib.Polyline
+import PILeanMathlib.PictureNames
 
 /-!
 # PILean's plots against the real numbers

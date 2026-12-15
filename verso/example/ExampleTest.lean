@@ -32,7 +32,7 @@ open Lean Elab PILean PILean.Trust PILeanVerso
 -- definition of the example it is built from (`PILean.Trust.figurePinProblem?`).
 #assert_figures_pinned PictureExample
 
-/-- Whether `checkTheorem fig thm` accepts the theorem. -/
+/-- True if `checkTheorem fig thm` accepts the theorem. -/
 def accepts (fig thm : Name) : CoreM Bool := do
   try
     discard <| checkTheorem fig (mkIdent thm)
@@ -162,7 +162,7 @@ def inlineBytes : Nat :=
     | none => 0
   | .error _ => 0
 
-/-- Whether rendering `used` fails with a message that contains `what`. -/
+/-- True if rendering `used` fails with a message that contains `what`. -/
 def failsWith (used : Array FigureUse) (opts : SiteOptions) (what : String) : Bool :=
   match renderSite table used opts with
   | .ok _ => false
@@ -199,6 +199,15 @@ def checks : Array (String × Bool) := #[
         fileIs c.file "ExampleBlueprint/Blocks.lean" && !fileIs c.file "Blocks/Blocks.lean" &&
         !fileIs c.file "ExampleBlueprint/Other.lean"
     | none => false),
+  ("standing: a figure linked with a trusted library names the library with its package",
+    standingOf "Example.trustedTitle" == some (.linked #["Example.trustedTitle_spec"]) &&
+    ((table.find? (·.decl == "Example.trustedTitle")).map (·.trusted)) ==
+      some #["ExampleTrustLib (package pilean-example-trust)",
+        "ExampleTrustMore (package pilean-example-trust)"]),
+  ("standing: a figure whose only link the table refuses is a refused illustration",
+    standingOf "Example.refusedTitle" == some (.illustration false true)),
+  ("standing: every figure with a standing records the checker",
+    table.all fun e => (e.outputs ()).all (·.checker == checkerId)),
   ("standing: a figure linked by figure_links has the standing linked, with its theorem",
     standingOf "Example.divisorHasse" == some (.linked #["Example.divisorHasse_spec"]) &&
     standingOf "Example.reductionSquare" == some (.linked #["Example.reductionSquare_spec"])),

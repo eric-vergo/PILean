@@ -21,7 +21,7 @@ def frameAt (r : Except AnimError FrameSeq) (i : Nat) : Image :=
   | .ok s => s.frames.getD i (Image.new .rgba 1 1 ⟨1, 2, 3, 4⟩)
   | .error _ => Image.new .rgba 1 1 ⟨1, 2, 3, 4⟩
 
-/-- Whether the pixel at `(x, y)` of frame `i` is `c`. -/
+/-- True if the pixel at `(x, y)` of frame `i` is `c`. -/
 def pixelIs (r : Except AnimError FrameSeq) (i x y : Nat) (c : Rgba) : Bool :=
   (frameAt r i).getpixel x y == c
 

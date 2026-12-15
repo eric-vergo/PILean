@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Color
 import PILean.Geometry
-import PILean.Path
+import PILean.Outline
 import PILean.Sort
 import PILean.Svg
 import PILean.Svg.Inert
@@ -15,7 +15,9 @@ import PILean.Pdf.Read
 import PILean.Pdf.Check
 import PILean.Pdf.Figures
 import PILean.Anim
+import PILean.Video
 import PILean.Text.Engine
+import PILean.Text.TeX
 import PILean.Style
 import PILean.Canvas
 import PILean.Image.Basic
@@ -86,7 +88,18 @@ import PILean.Raster.Stroke
 import PILean.Raster.Draw
 import PILean.Raster.Blur
 import PILean.Raster.SvgRender
+import PILean.Scene
+import PILean.Scene.Basic
+import PILean.Scene.Build
+import PILean.Scene.Clip
+import PILean.Scene.Proofs
+import PILean.Scene.Rate
+import PILean.Scene.Semantics
 import PILean.Raster.Proofs
+import PILean.Compositor.Pixel
+import PILean.Compositor.Span
+import PILean.Compositor.Draw
+import PILean.Compositor.Proofs
 import PILean.Trust.Sha256
 import PILean.Trust.Sha256Proofs
 import PILean.Trust.Provenance
@@ -99,12 +112,34 @@ import PILean.Trust.Build
 import PILean.Trust.Files
 import PILean.Trust.Verify
 import PILean.Version
+import PILean.Picture
+import PILean.Picture.Basic
+import PILean.Picture.Boolean
+import PILean.Picture.Build
+import PILean.Picture.Faithful
+import PILean.Picture.Floating
+import PILean.Picture.Geometry
+import PILean.Picture.Lawful
+import PILean.Picture.Length
+import PILean.Picture.Marks
+import PILean.Picture.Meet
+import PILean.Picture.Name
+import PILean.Picture.Page
+import PILean.Picture.Resolve
+import PILean.Picture.Scalar
+import PILean.Picture.Style
 
 /-!
 # PILean
 
-A pure-Lean image library: colours, geometry, paths, images, a rasteriser with paints and
-compositing, PNG and SVG output, plots, plane figures, graphs, and diagrams of combinatorial
-objects and orders drawn from their data (`PILean.Diagram`). See `README.md` and
-`docs/DESIGN.md`.
+An image library written only in Lean. It has these parts:
+
+* colors, geometry, paths and images
+* a rasterizer with paints and compositing
+* a compositor of display lists into BGRA pixel buffers (`PILean.Compositor`)
+* PNG and SVG output
+* plots, plane figures and graphs
+* diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`).
+
+Refer to `README.md` and `docs/DESIGN.md`.
 -/

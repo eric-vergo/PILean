@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Trust.Figure
+import PILean.Trust.LeantexBuild
 import PILean.Trust.Motion
 import PILean.Trust.Provenance
 import PILean.Trust.Sha256
@@ -10,28 +11,42 @@ import PILean.Trust.Sha256
 /-!
 # The identity of the renderer
 
-`rendererId` names the code that turns a figure into bytes: the SHA-256 of the source text of
-every PILean module this module imports, directly or not (the plots, plane figures, graphs,
-animations, the motions of plane figures and their outputs, the SVG writer, the rasteriser, the
-lettering, the PNG, APNG, GIF and PDF writers and the source records), and of the Lean version
-the library is compiled with. The texts are read when this module is compiled (`include_str`), so
-the identity changes with any change to that code, comments included, and nobody has to remember
-to change it: Lake recompiles this module whenever one of those files changes, because they are
-its imports.
+`rendererId` names the code that turns a figure into bytes. It is the SHA-256 of the source text of
+every PILean module that this module imports, directly or not. It also covers the Lean version that
+the library is compiled with. The modules are these:
+
+* the plots, plane figures, graphs and animations
+* the motions of plane figures and their outputs
+* the SVG writer, the rasterizer, the lettering and the text set by LeAnTeX (`PILean.Text.TeX`;
+  the identity of LeAnTeX and of its fonts is also the engine's, `rendererWith`)
+* the PNG, APNG, GIF and PDF writers
+* the source records.
+
+The texts are read when this module is compiled (`include_str`). Thus the identity changes with any
+change to that code, comments included, and nobody has to remember to change it. Lake recompiles
+this module whenever one of those files changes, because they are its imports.
 
 ## Main definitions
 
 * `rendererSources`: the modules and their source text.
+* `rendererInputs`: those, and the build's record of LeAnTeX (`PILean.Trust.leantexBuildText`:
+  its revision and the SHA-256 of its sources, fonts and `.olean` files).
 * `rendererInput`, `rendererId`: the hashed bytes and the identity.
 
 ## Implementation notes
 
-The list of modules is written out here, because finding the imported modules while compiling
-needs the `Lean` package at run time; the tests check that the list is exactly the modules this
-file imports, directly or not (parsing the `import` lines of the sources), and that each text is
-the file's current content. The bytes hashed are the header `PILean renderer 1`, a line feed,
-`Lean.versionString` and a line feed, then for each module in the order of its name: the name,
-a line feed, the length of the text in bytes, a line feed and the text.
+The list of modules is written out here, because to find the imported modules while compiling needs
+the `Lean` package at run time. The tests check that the list is exactly the modules that this file
+imports, directly or not (they parse the `import` lines of the sources). They also check that each
+text is the file's current content. The bytes hashed are these:
+
+1. the header `PILean renderer 1` and a line feed
+2. `Lean.versionString` and a line feed
+3. for each module, in the order of its name, and then for the record of LeAnTeX
+   (`rendererInputs`, under the name `leantex/BUILD`):
+   * the name and a line feed
+   * the length of the text in bytes and a line feed
+   * the text.
 -/
 
 namespace PILean.Trust
@@ -53,6 +68,7 @@ def rendererSources : Array (String × String) :=
     ("PILean.Color", include_str "../Color.lean"),
     ("PILean.Diagram.Basic", include_str "../Diagram/Basic.lean"),
     ("PILean.Exact", include_str "../Exact.lean"),
+    ("PILean.Exact.Algebraic", include_str "../Exact/Algebraic.lean"),
     ("PILean.Exact.Plane", include_str "../Exact/Plane.lean"),
     ("PILean.Explorer", include_str "../Explorer.lean"),
     ("PILean.Geometry", include_str "../Geometry.lean"),
@@ -70,11 +86,38 @@ def rendererSources : Array (String × String) :=
     ("PILean.Graph.Route", include_str "../Graph/Route.lean"),
     ("PILean.Graph.Simplex", include_str "../Graph/Simplex.lean"),
     ("PILean.Image.Basic", include_str "../Image/Basic.lean"),
-    ("PILean.Path", include_str "../Path.lean"),
+    ("PILean.Outline", include_str "../Outline.lean"),
     ("PILean.Pdf.Figures", include_str "../Pdf/Figures.lean"),
     ("PILean.Pdf.Object", include_str "../Pdf/Object.lean"),
     ("PILean.Pdf.Read", include_str "../Pdf/Read.lean"),
     ("PILean.Pdf.Write", include_str "../Pdf/Write.lean"),
+    ("PILean.Picture", include_str "../Picture.lean"),
+    ("PILean.Picture.Basic", include_str "../Picture/Basic.lean"),
+    ("PILean.Picture.Boolean", include_str "../Picture/Boolean.lean"),
+    ("PILean.Picture.Build", include_str "../Picture/Build.lean"),
+    ("PILean.Picture.Curve", include_str "../Picture/Curve.lean"),
+    ("PILean.Picture.Decorate", include_str "../Picture/Decorate.lean"),
+    ("PILean.Picture.Faithful", include_str "../Picture/Faithful.lean"),
+    ("PILean.Picture.Floating", include_str "../Picture/Floating.lean"),
+    ("PILean.Picture.Geometry", include_str "../Picture/Geometry.lean"),
+    ("PILean.Picture.Hiding", include_str "../Picture/Hiding.lean"),
+    ("PILean.Picture.Intersect", include_str "../Picture/Intersect.lean"),
+    ("PILean.Picture.Lawful", include_str "../Picture/Lawful.lean"),
+    ("PILean.Picture.Length", include_str "../Picture/Length.lean"),
+    ("PILean.Picture.Marks", include_str "../Picture/Marks.lean"),
+    ("PILean.Picture.Meet", include_str "../Picture/Meet.lean"),
+    ("PILean.Picture.Name", include_str "../Picture/Name.lean"),
+    ("PILean.Picture.Page", include_str "../Picture/Page.lean"),
+    ("PILean.Picture.Pattern", include_str "../Picture/Pattern.lean"),
+    ("PILean.Picture.Place", include_str "../Picture/Place.lean"),
+    ("PILean.Picture.Region", include_str "../Picture/Region.lean"),
+    ("PILean.Picture.Render", include_str "../Picture/Render.lean"),
+    ("PILean.Picture.Resolve", include_str "../Picture/Resolve.lean"),
+    ("PILean.Picture.Scalar", include_str "../Picture/Scalar.lean"),
+    ("PILean.Picture.Style", include_str "../Picture/Style.lean"),
+    ("PILean.Picture.Theme", include_str "../Picture/Theme.lean"),
+    ("PILean.Picture.Tips", include_str "../Picture/Tips.lean"),
+    ("PILean.Picture.Visibility", include_str "../Picture/Visibility.lean"),
     ("PILean.Plane", include_str "../Plane.lean"),
     ("PILean.Plane.Basic", include_str "../Plane/Basic.lean"),
     ("PILean.Plane.Check", include_str "../Plane/Check.lean"),
@@ -122,7 +165,10 @@ def rendererSources : Array (String × String) :=
     ("PILean.Text.LetteringScripts", include_str "../Text/LetteringScripts.lean"),
     ("PILean.Text.LetteringSymbols", include_str "../Text/LetteringSymbols.lean"),
     ("PILean.Text.LetteringTypo", include_str "../Text/LetteringTypo.lean"),
+    ("PILean.Text.TeX", include_str "../Text/TeX.lean"),
+    ("PILean.Text.TeXOutline", include_str "../Text/TeXOutline.lean"),
     ("PILean.Trust.Figure", include_str "../Trust/Figure.lean"),
+    ("PILean.Trust.LeantexBuild", include_str "../Trust/LeantexBuild.lean"),
     ("PILean.Trust.Motion", include_str "../Trust/Motion.lean"),
     ("PILean.Trust.Provenance", include_str "../Trust/Provenance.lean"),
     ("PILean.Trust.Sha256", include_str "../Trust/Sha256.lean"),
@@ -135,14 +181,20 @@ def rendererInput (sources : Array (String × String))
   sources.foldl (init := ("PILean renderer 1\n" ++ toolchain ++ "\n").toUTF8) fun acc (m, t) =>
     acc ++ s!"{m}\n{t.utf8ByteSize}\n".toUTF8 ++ t.toUTF8
 
+/-- The texts that `rendererId` covers: `rendererSources`, then the build's record of LeAnTeX
+(`leantexBuildText`) under the name `leantex/BUILD`. Thus the identity changes with LeAnTeX's
+revision, sources, fonts and `.olean` files too. -/
+def rendererInputs : Array (String × String) :=
+  rendererSources.push ("leantex/BUILD", leantexBuildText)
+
 /-- The identity of the renderer: 64 lowercase hexadecimal digits (see the module
 documentation). -/
-def rendererId : String := Sha256.hex (Sha256.hash (rendererInput rendererSources))
+def rendererId : String := Sha256.hex (Sha256.hash (rendererInput rendererInputs))
 
 /-- The renderer of an output drawn with the text engine whose identity is `engine`
-(`TextEngine.id`): `rendererId` for the built-in lettering (an empty identity), else the SHA-256
-of `rendererId`, a line feed and the engine's identity, so that the fingerprint covers the
-engine's code and data as well as PILean's. -/
+(`TextEngine.id`). It is `rendererId` for the built-in lettering (an empty identity). Otherwise it
+is the SHA-256 of `rendererId`, a line feed and the engine's identity. Thus the fingerprint covers
+the engine's code and data as well as PILean's. -/
 def rendererWith (engine : String) : String :=
   if engine.isEmpty then rendererId
   else Sha256.hex (Sha256.hash (rendererId ++ "\n" ++ engine).toUTF8)

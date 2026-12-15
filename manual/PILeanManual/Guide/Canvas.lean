@@ -29,10 +29,10 @@ open PILean
 tag := "geometry"
 %%%
 
-Coordinates are those of SVG and of raster images: `x` grows to the right, `y` downwards, one
-unit a pixel at the identity transform. {api}`PILean.Geometry` has the
-{name}`PILean.Point`, the affine transform {name}`PILean.Affine` (SVG's
-`matrix(a b c d e f)`) and the axis-aligned {name}`PILean.Box`.
+PILean uses the coordinates of SVG and of raster images. The value of `x` increases to the
+right, and the value of `y` increases downward. At the identity transform, one unit is one
+pixel. {api}`PILean.Geometry` has the {name}`PILean.Point`, the affine transform
+{name}`PILean.Affine` (SVG's `matrix(a b c d e f)`) and the axis-aligned {name}`PILean.Box`.
 
 ```lean (name := geomEx)
 #eval (Affine.rotate (3.141592653589793 / 2)).apply ⟨1, 0⟩
@@ -48,19 +48,24 @@ unit a pixel at the identity transform. {api}`PILean.Geometry` has the
 tag := "paths"
 %%%
 
-A {name}`PILean.Path` is a list of commands: move, line, quadratic and cubic Bézier, close. It is
-a value, built with {name}`PILean.Path.moveTo`, {name}`PILean.Path.lineTo`,
-{name}`PILean.Path.quadTo`, {name}`PILean.Path.cubicTo` and {name}`PILean.Path.close`, or taken
-from the common shapes ({name}`PILean.Path.rect`, {name}`PILean.Path.roundedRect`,
-{name}`PILean.Path.ellipse`, {name}`PILean.Path.polyline`, and the circular arcs
-{name}`PILean.Path.arc` and {name}`PILean.Path.arcTo`: cubic pieces of at most a quarter turn,
-within {name}`PILean.Path.arcError` of the circle, at most 0.0273 % of the radius). A path can be
-transformed ({name}`PILean.Path.transform`; Béziers are affine invariant, so only the points
-move), bounded and flattened:
+A {name}`PILean.Outline` is a list of commands: move, line, quadratic and cubic Bézier, and close.
+A path is a value. You can make a path in two ways:
+
+* with {name}`PILean.Outline.moveTo`, {name}`PILean.Outline.lineTo`, {name}`PILean.Outline.quadTo`,
+  {name}`PILean.Outline.cubicTo` and {name}`PILean.Outline.close`
+* from the usual shapes: {name}`PILean.Outline.rect`, {name}`PILean.Outline.roundedRect`,
+  {name}`PILean.Outline.ellipse`, {name}`PILean.Outline.polyline`, and the circular arcs
+  {name}`PILean.Outline.arc` and {name}`PILean.Outline.arcTo`.
+
+An arc is made of cubic pieces of a quarter turn or less. Each piece is in
+{name}`PILean.Outline.arcError` of the circle, which is 0.0273 % of the radius or less.
+
+You can transform a path ({name}`PILean.Outline.transform`). Béziers are affine invariant, so only
+the points move. You can also get the bounds of a path, and flatten it:
 
 ```lean (name := pathEx)
-def wave : Path :=
-  Path.empty |>.moveTo ⟨0, 50⟩ |>.cubicTo ⟨30, 0⟩ ⟨70, 100⟩ ⟨100, 50⟩
+def wave : Outline :=
+  Outline.empty |>.moveTo ⟨0, 50⟩ |>.cubicTo ⟨30, 0⟩ ⟨70, 100⟩ ⟨100, 50⟩
 
 #eval wave.controlBounds.map fun b => (b.x0, b.y0, b.x1, b.y1)
 #eval wave.bounds.map fun b => (b.y0, b.y1)
@@ -71,30 +76,39 @@ def wave : Path :=
 ```leanResult pathEx
 ```
 
-{name}`PILean.Path.controlBounds` is the box of every point, control points included;
-{name}`PILean.Path.bounds` is the tight box, with the extrema of the curves. Flattening cuts each
-curve into equal steps of its parameter, as few as keep every point of the polyline within the
-tolerance of the curve (the step count follows from the curve's second differences), and never
-more than {name}`PILean.Path.maxPieces` per curve, so that a huge or non-finite curve costs a
-bounded amount of work.
+{name}`PILean.Outline.controlBounds` is the box of all points, with the control points.
+{name}`PILean.Outline.bounds` is the tight box, with the extrema of the curves.
+
+Flattening cuts each curve into equal steps of its parameter. It uses the smallest number of
+steps that keeps each point of the polyline in the tolerance of the curve. The second
+differences of the curve give the number of steps. The number is never more than
+{name}`PILean.Outline.maxPieces` for each curve. Thus a very large or non-finite curve uses a
+limited amount of work.
 
 # Drawings
 %%%
 tag := "shapes"
 %%%
 
-The vector canvas ({api}`PILean.Canvas`) is a small composable drawing model. A
-{name}`PILean.Canvas.Shape` is a path with a fill and a stroke, a line of text, or a group of
-shapes under a transformation, at an opacity, clipped to a path. Fills are colours or gradients
-({name}`PILean.Raster.Paint`: linear or radial, interpolated in linear light); strokes
-({name}`PILean.Canvas.Line`) have a colour, a width, caps, joins and dashes.
+The vector canvas ({api}`PILean.Canvas`) is a small model of drawings that you can compose. A
+{name}`PILean.Canvas.Shape` is one of these:
 
-A drawing is written as SVG ({name}`PILean.Canvas.Shape.toSvg`) or drawn as an image
-({name}`PILean.Canvas.Shape.toImage`, {name}`PILean.Canvas.Shape.toPng`) from the same SVG nodes
-({name}`PILean.Canvas.Shape.render`), so the two agree. Transformations are applied to the
-geometry when the drawing is written: the SVG has no `transform` attributes (except to rotate
-text), so every renderer draws it alike. Ids of clips and gradients are numbered in drawing order,
-so the output is deterministic.
+* a path with a fill and a stroke
+* a line of text
+* a group of shapes under a transformation, at an opacity, clipped to a path.
+
+A fill is a color or a gradient ({name}`PILean.Raster.Paint`). A gradient is linear or radial,
+and it is interpolated in linear light. A stroke ({name}`PILean.Canvas.Line`) has a color, a
+width, caps, joins and dashes.
+
+PILean writes a drawing as SVG ({name}`PILean.Canvas.Shape.toSvg`), or draws it as an image
+({name}`PILean.Canvas.Shape.toImage`, {name}`PILean.Canvas.Shape.toPng`). The two outputs come
+from the same SVG nodes ({name}`PILean.Canvas.Shape.render`), so they agree.
+
+PILean applies the transformations to the geometry when it writes the drawing. Thus the SVG has
+no `transform` attributes, except to rotate text, and all renderers draw it in the same way.
+The ids of clips and gradients have numbers in the order of the drawing, so the output is
+deterministic.
 
 ```lean
 open PILean.Canvas in
@@ -109,7 +123,7 @@ def shapes : PILeanManual.Drawing where
     let c2 := st.palette[2]!
     .group #[
       .path (rect 0 0 480 200) (some (.solid st.background)),
-      .path (Path.roundedRect 20 30 120 120 14)
+      .path (Outline.roundedRect 20 30 120 120 14)
         (some (.paint (.linear ⟨20, 0⟩ ⟨140, 0⟩ #[⟨0, c0⟩, ⟨1, c2⟩]))),
       .group #[.path (circle ⟨240, 90⟩ 60) (some (.solid c1))]
         (transform := (Affine.translate 240 90).comp
@@ -120,30 +134,32 @@ def shapes : PILeanManual.Drawing where
       .text "a clipped, rotated disc" ⟨240, 180⟩ 12 st.inkSecondary .middle]
 ```
 
-:::figure PILeanManual.CanvasGuide.shapes (alt := "From left to right: a rounded square filled with a gradient from blue to green, a band of an orange disc cut out by a rotated clip rectangle with the caption 'a clipped, rotated disc' under it, and a dashed S-shaped curve.")
+:::figure PILeanManual.CanvasGuide.shapes (alt := "From left to right, three shapes. First, a rounded square filled with a gradient from blue to green. Second, a band of an orange disc cut out by a rotated clip rectangle, with the caption 'a clipped, rotated disc' under it. Third, a dashed S-shaped curve.")
 :::
 
-A shape can carry metadata ({name}`PILean.Canvas.ShapeInfo`, through
-{name}`PILean.Canvas.Shape.tagged`): an accessible title and description, CSS classes, an id and
-the name of a Lean declaration. SVG writes them as a `g` with `title` and `desc` children and
-`class`, `id` and `data-lean-decl` attributes; an image draws the shape alone. Ids and classes
-are reduced to ASCII letters, digits, `_`, `-` and `.`.
+A shape can have metadata ({name}`PILean.Canvas.ShapeInfo`, added with
+{name}`PILean.Canvas.Shape.tagged`). The metadata is an accessible title and description, CSS
+classes, an id and the name of a Lean declaration. SVG writes them as a `g` with `title` and
+`desc` children and with `class`, `id` and `data-lean-decl` attributes. An image draws only the
+shape. PILean removes all characters from ids and classes except ASCII letters, digits, `_`,
+`-` and `.`.
 
-Text in a drawing is a placeholder that the output resolves ({name}`PILean.Canvas.TextMode`): SVG
-text in a font family, or shapes from a text engine, which is how text reaches images
-({ref "text"}[Text Engines]).
+Text in a drawing is a placeholder, and the output decides its form
+({name}`PILean.Canvas.TextMode`). The form is SVG text in a font family, or shapes from a text
+engine. Text gets into images as shapes from a text engine ({ref "text"}[Text Engines]).
 
 # SVG
 %%%
 tag := "svg"
 %%%
 
-Every SVG document PILean writes goes through one writer ({api}`PILean.Svg`): a typed tree of
-elements ({name}`PILean.Svg.Node`), written by {name}`PILean.Svg.render` with every number
-through one formatter ({name}`PILean.fmtNum`: a fixed number of decimals, no exponent,
-magnitudes beyond 10¹² clamped, a non-finite value written `0`), so the output is byte for byte the
-same on every run. Text and attribute values are escaped, and
-characters XML cannot carry are dropped:
+Each SVG document that PILean writes goes through one writer ({api}`PILean.Svg`). The writer
+uses a typed tree of elements ({name}`PILean.Svg.Node`). {name}`PILean.Svg.render` writes the
+tree, and it writes each number with one formatter ({name}`PILean.fmtNum`).
+
+The formatter writes a fixed number of decimals and no exponent. It clamps magnitudes above 10¹², and it writes a
+non-finite value as `0`. Thus the output is the same, byte for byte, on each run. The writer
+escapes text and attribute values, and it removes the characters that XML cannot carry:
 
 ```lean (name := svgEx)
 #eval escapeText "x < y & \"z\""
@@ -155,12 +171,12 @@ characters XML cannot carry are dropped:
 ```leanResult svgEx
 ```
 
-{name}`PILean.Svg.isInert` answers whether an SVG document can be shown in a web page without
-running script, loading anything from outside the document or carrying event handlers. It is a
-strict, bounded scan of the text, not an XML parser: it accepts what PILean writes (figures,
-graphs, animations, files with a source record) and refuses anything else that could be active
-(the rules are in `docs/TRUST.md`, "Inert SVG"). It is tested against hand-written hostile
-documents, not proved.
+{name}`PILean.Svg.isInert` tells if a web page can show an SVG document safely. A safe document
+runs no script, loads nothing from outside the document, and has no event handlers. It is a strict, bounded
+scan of the text, not an XML parser. It accepts what PILean writes: figures, graphs, animations
+and files with a source record. It refuses all other text that can be active. The rules are in
+`docs/TRUST.md`, "Inert SVG". This scan is tested against hostile documents written by hand,
+but it is not proved.
 
 ```lean (name := inertEx)
 #eval Svg.isInert (shapes.svg Style.light)

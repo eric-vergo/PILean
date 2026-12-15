@@ -78,29 +78,30 @@ def sample : Source :=
 
 /-- A source with the fields that need escaping or care. -/
 def awkward : Source :=
-  { module := "M", decl := "a\"b<c>&d'e\tf", file := "dir/f&g.lean", line := 1, column := 0,
+  { module := "M", decl := "M.«a\"b<c>&d'e\tf»", file := "dir/f&g.lean", line := 1, column := 0,
     repo := some "javascript:alert(1)", commit := none, version := "1" }
 
 /-- A small figure, written as SVG and PNG by the gallery's code paths. -/
 def figure : Plot.Figure := { PILeanTest.Examples.functions with width := 240, height := 160 }
 
-/-- Whether a result is a value. -/
+/-- True if a result is a value. -/
 def isOk {α ε : Type} (r : Except ε α) : Bool := match r with | .ok _ => true | .error _ => false
 
 /-- The value of a result, or a default. -/
 def okOr {α ε : Type} (r : Except ε α) (d : α) : α := match r with | .ok v => v | .error _ => d
 
-/-- Whether reading gives exactly `s`. -/
+/-- True if reading gives exactly `s`. -/
 def readsAs (d : ByteArray) (s : Source) : Bool :=
   match Source.read? d with | .ok r => r == s | .error _ => false
 
-/-- Whether reading fails. -/
+/-- True if reading fails. -/
 def readFails (d : ByteArray) : Bool := !isOk (Source.read? d)
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Reading a prefix of the file either gives a value or an error (the result is forced). -/
+/-- True if the read of each prefix of the file gives a value or an error (the result is
+forced). -/
 def prefixesClean (d : ByteArray) : Bool :=
   (List.range (d.size / 7 + 1)).all fun k =>
     match Source.read? (d.extract 0 (k * 7)) with | .ok _ => true | .error _ => true
@@ -135,12 +136,15 @@ def svgChecks : Array (String × Bool) :=
       has selfClosed "</svg>"),
     ("svg: a second source is refused", !isOk (withSourceSvg out sample)),
     ("svg: no root element is refused", !isOk (withSourceSvg "<g/>" sample)),
-    ("svg: hand-written element", readsAs (hand ok).toUTF8
-      { module := "m", decl := "d", file := "f", line := 3, column := 4, version := "1" }),
+    ("svg: hand-written element, without the key record, read as of an older format",
+      readsAs (hand ok).toUTF8
+        { module := "m", decl := "d", file := "f", line := 3, column := 4, version := "1",
+          olderFormat := true }),
     ("svg: unknown attributes are ignored", isOk (Source.read? (hand (ok ++ " x=\"y\"")).toUTF8)),
-    ("svg: character references", readsAs (hand "module=\"&#x41;&#66;&amp;\" decl=\"d\" file=\"f\" \
-      line=\"3\" column=\"4\" version=\"1\"").toUTF8
-      { module := "AB&", decl := "d", file := "f", line := 3, column := 4, version := "1" }),
+    ("svg: character references", readsAs (hand "module=\"&#x41;&#66;\" decl=\"d\" \
+      file=\"&#x41;&#66;&amp;\" line=\"3\" column=\"4\" version=\"1\"").toUTF8
+      { module := "AB", decl := "d", file := "AB&", line := 3, column := 4, version := "1",
+        olderFormat := true }),
     ("svg: single-quoted values", isOk (Source.read? (hand "module='m' decl='d' file='f' \
       line='3' column='4' version='1'").toUTF8)),
     ("svg: an unknown entity is refused", readFails (hand "module=\"&bogus;\" decl=\"d\" \
@@ -197,8 +201,8 @@ def pngChecks : Array (String × Bool) :=
   let chunkAt := fun (d : ByteArray) (ty : String) => (findBytes d ty.toUTF8).getD d.size
   #[("png: source round trip", readsAs out sample),
     ("png: the image decodes to the same pixels", same png out),
-    ("png: the writer's own reader sees nine text entries, all PILean keywords",
-      texts.size == 9 && texts.all (fun (k : String) => k.startsWith "PILean:")),
+    ("png: the writer's own reader sees ten text entries, all PILean keywords",
+      texts.size == 10 && texts.all (fun (k : String) => k.startsWith "PILean:")),
     ("png: the source chunks come before IDAT, after IHDR",
       chunkAt out "iTXt" < chunkAt out "IDAT" && chunkAt out "IHDR" < chunkAt out "iTXt"),
     ("png: awkward values round trip", readsAs aw awkward),
@@ -228,7 +232,7 @@ def gifChecks : Array (String × Bool) :=
     | .ok s => some (s.width, s.height, s.frames.map (fun (im : Image) => im.data), s.delays,
         s.loops)
     | .error _ => none
-  let nl : Source := { awkward with decl := "a\nb" }
+  let nl : Source := { awkward with file := "a\nb" }
   let bigSrc : Source := { sample with commit := some (String.ofList (List.replicate 4000 'c')),
                                        repo := some (String.ofList (List.replicate 4000 'r')) }
   let big := okOr (withSourceGif gif bigSrc) ByteArray.empty
@@ -252,8 +256,8 @@ def gifChecks : Array (String × Bool) :=
         "PILean source 1\nmodule=m\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\nother=x\n") with
       | .ok s => s.module == "m" | .error _ => false),
     ("gif: a value may contain =", match Source.read? (comment
-        "PILean source 1\nmodule=a=b\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\n") with
-      | .ok s => s.module == "a=b" | .error _ => false),
+        "PILean source 1\nmodule=m\ndecl=d\nfile=a=b\nline=3\ncolumn=4\nversion=1\n") with
+      | .ok s => s.file == "a=b" | .error _ => false),
     ("gif: a duplicate key is refused", readFails (comment
         "PILean source 1\nmodule=m\nmodule=n\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\n")),
     ("gif: a carriage return, which the writer refuses, is refused", readFails (comment
@@ -266,7 +270,7 @@ def gifChecks : Array (String × Bool) :=
         "module=m\ndecl=d\nfile=f\nline=3\ncolumn=4\nversion=1\n")),
     ("gif: truncated copies are values or errors", prefixesClean out)]
 
-/-- Whether every element of `xs` is `none`-free (used to force a list). -/
+/-- True if every element of `xs` is `none`-free (used to force a list). -/
 def allOk (xs : List Bool) : Bool := xs.all id
 
 /-- The validation, the link rule, the escaping and the size cap. -/
@@ -315,8 +319,9 @@ def readerChecks : Array (String × Bool) :=
         escapeControl "a\nb\tc\x00d\\e\x1b" == "a\\nb\\tc\\u{0}d\\\\e\\u{1B}"),
     ("info: the lines of a written file", match infoLines
         (okOr (withSource png awkward) ByteArray.empty) with
-      | .ok ls => ls == #["module: M", "decl: a\"b<c>&d'e\\tf", "file: dir/f&g.lean",
-          "line: 1", "column: 0", "repo: javascript:alert(1)", "version: 1"]
+      | .ok ls => ls == #["module: M", "decl: M.«a\"b<c>&d'e\\tf»", "file: dir/f&g.lean",
+          "line: 1", "column: 0", "repo: javascript:alert(1)", "version: 1",
+          "record: pilean-record-6"]
       | .error _ => false),
     ("info: a file without a source is an error", !isOk (infoLines png))]
 

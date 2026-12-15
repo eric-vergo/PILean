@@ -1,0 +1,256 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Scene.Semantics
+
+/-!
+# The surface of a scene
+
+What an author writes. A scene is a record with a stage and a play:
+
+```
+def movingAround : Scene Rat where
+  stage := [ box (-1, -1) (1, 1) |>.tint |>.named "square" ]
+  play :=
+    [ slide "square" (-3, 0),
+      paint "square" (.accent 1),
+      scaleAbout "square" (-3, 0) (3 / 10),
+      turnAbout "square" (-3, 0) (1 / 10) ]
+```
+
+The stage is a list of elements of the picture core, with its builders and modifiers; a named
+element is an object. The play is a list of clips, one after the other. Each function of this
+module gives a clip: an act on an object by its name (`create`, `fadeIn`, `slide`, `turnAbout`,
+`paint`, …), a change of a tracked value (`set`), a camera move (`cameraTo`, `pan`, `zoom`,
+`follow`), a wait, a pause point, or a group of clips (`seq`, `together`, `lagged`). A modifier
+follows a clip, as a modifier of the picture core follows an element:
+`slide "a" (1, 0) |>.during 2 |>.rate .linear`, `c.repeated 3`, `c.reverse`, `c.speed 2`.
+
+A clip that names no duration takes `clipDur` (1 second); a fade takes `fadeDur` (1/2); `appear`,
+`vanish`, `become` and `toLayer` take none. The rate of a clip that names none is `Rate.smooth`.
+
+## Main definitions
+
+* Entrances and exits: `create`, `uncreate`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`,
+  `unwrite`, `growFrom`, `shrinkTo`.
+* Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
+  `alongPart`.
+* Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
+* Emphasis: `indicate`, `wiggle`, `pulse`, `flash`.
+* Values, camera, time: `set`, `cameraTo`, `pan`, `zoom`, `follow`, `Clip.inView`, `wait`,
+  `pause`.
+* Groups: `seq`, `together`, `lagged`.
+* Slots: `motion`, `custom`.
+* `box`: a rectangle that turns.
+* `formula`, `part`: a formula as a node, and the id of one of its parts.
+-/
+
+namespace PILean.Scene
+
+open Picture Vec
+
+variable {K : Type}
+
+/-- The duration of a clip that names none, in seconds. -/
+def clipDur : Rat := 1
+
+/-- The duration of a fade that names none, in seconds. -/
+def fadeDur : Rat := 1 / 2
+
+/-! ### Entrances and exits -/
+
+/-- The object's outline is drawn, and its fill comes with it (an entrance). Manim: `Create`. -/
+def create (n : String) : Clip K := .act n .create clipDur .smooth
+
+/-- The object's outline is undone (an exit). Manim: `Uncreate`. -/
+def uncreate (n : String) : Clip K := .act n .uncreate clipDur .smooth
+
+/-- The object fades in (an entrance). Manim: `FadeIn`. -/
+def fadeIn (n : String) : Clip K := .act n .fadeIn fadeDur .smooth
+
+/-- The object fades out (an exit). Manim: `FadeOut`. -/
+def fadeOut (n : String) : Clip K := .act n .fadeOut fadeDur .smooth
+
+/-- The object enters with no transition. Manim: `Scene.add`. -/
+def appear (n : String) : Clip K := .act n .appear 0 .smooth
+
+/-- The object exits with no transition. Manim: `Scene.remove`. -/
+def vanish (n : String) : Clip K := .act n .vanish 0 .smooth
+
+/-- The formula is written (an entrance). Manim: `Write`. -/
+def write (n : String) : Clip K := .act n .write clipDur .smooth
+
+/-- The formula is unwritten (an exit). Manim: `Unwrite`. -/
+def unwrite (n : String) : Clip K := .act n .unwrite clipDur .smooth
+
+/-! ### Moves -/
+
+/-- The object slides along the world vector `v`. Manim: `.animate.shift`. -/
+def slide (n : String) (v : K × K) : Clip K := .act n (.slide v) clipDur .smooth
+
+/-- The object turns by `by_` of a full turn about its center. Manim: `Rotate`. -/
+def turn (n : String) (by_ : Turn) : Clip K := .act n (.turn by_ none) clipDur .smooth
+
+/-- The object turns by `by_` of a full turn about the point `c` of its coordinates: a world
+point, or, while the object is on a path, a point relative to its place there. Manim: `Rotate`
+with `about_point`. -/
+def turnAbout (n : String) (c : K × K) (by_ : Turn) : Clip K :=
+  .act n (.turn by_ (some c)) clipDur .smooth
+
+/-- The object is scaled by `k` about its center. Manim: `.animate.scale`, `ScaleInPlace`. -/
+def scale (n : String) (k : Rat) : Clip K := .act n (.scale k none) clipDur .smooth
+
+/-- The object is scaled by `k` about the point `c` of its coordinates: a world point, or, while
+the object is on a path, a point relative to its place there. Manim: `.animate.scale` with
+`about_point`. -/
+def scaleAbout (n : String) (c : K × K) (k : Rat) : Clip K :=
+  .act n (.scale k (some c)) clipDur .smooth
+
+/-- The object goes to its image under the matrix `(a c; b d)`. Manim: `ApplyMatrix`. -/
+def applyMatrix (n : String) (a b c d : K) : Clip K := .act n (.apply a b c d) clipDur .smooth
+
+/-- The origin of the object moves along the named path, from its start to its end by its
+length. While an object is on a path, its other moves are about its origin there. Manim:
+`MoveAlongPath`. -/
+def along (n path : String) : Clip K := .act n (.along path) clipDur .smooth
+
+/-- The origin of the object moves along the named path from the fraction `lo` to the fraction
+`hi` of its length. -/
+def alongPart (n path : String) (lo hi : Rat) : Clip K :=
+  .act n (.along path lo hi) clipDur .smooth
+
+/-! ### Changes -/
+
+/-- The object's opacity goes to `to`. -/
+def fade (n : String) (to : Rat) : Clip K := .act n (.fade to) fadeDur .smooth
+
+/-- The drawn part of the object's outline goes to the fractions from `lo` to `hi` of its length.
+Manim: `ShowPartial`. -/
+def trim (n : String) (lo hi : Rat) : Clip K := .act n (.trim lo hi) clipDur .smooth
+
+/-- The object changes color to the role `role` of the theme. Manim: `FadeToColor`,
+`.animate.set_color`. -/
+def paint (n : String) (role : Role) : Clip K := .act n (.paint role) clipDur .smooth
+
+/-- The object goes to the layer `layer`. Manim: `set_z_index`. -/
+def toLayer (n : String) (layer : Layer) : Clip K := .act n (.setZ layer) 0 .smooth
+
+/-- The object becomes the element `e`. Manim: `Mobject.become`. -/
+def become (n : String) (e : Elem K) : Clip K := .act n (.become e) 0 .smooth
+
+/-- The object changes shape into `to` and keeps its name. The shapes between the two ends are
+an illustration. Manim: `Transform`. -/
+def morph (n : String) (to : Elem K) : Clip K := .act n (.morph to) clipDur .smooth
+
+/-- The object changes into the object `by_`, which takes its place. Manim:
+`ReplacementTransform`. -/
+def replace (n by_ : String) : Clip K := .act n (.replace by_) clipDur .smooth
+
+/-- The formula changes into the formula `tex`, part by part. Manim: `TransformMatchingTex`. -/
+def matchTo (n : String) (tex : String) (keys : List (String × String) := []) : Clip K :=
+  .act n (.matchTo tex keys) clipDur .smooth
+
+/-! ### Values, camera, time -/
+
+/-- The tracked value `x` goes to `to`. Manim: `ValueTracker.animate.set_value`. -/
+def set (x : String) (to : Rat) : Clip K := .set x to clipDur .smooth
+
+/-- Nothing changes for `d` seconds. Manim: `Scene.wait`. -/
+def wait (d : Rat := 1) : Clip K := .wait d
+
+/-- A pause point with a caption: a slide. Manim: `Scene.next_section`. -/
+def pause (name : String) (caption : String := "") : Clip K := .pause name caption
+
+/-- The camera moves to the frame about `center` of the height `height`. Manim:
+`camera.frame.animate.move_to`, `.set(height := …)`. -/
+def cameraTo (center : Rat × Rat) (height : Rat) : Clip K :=
+  .camera "" (.to center height) clipDur .smooth
+
+/-- The camera moves along `v`. -/
+def pan (v : Rat × Rat) : Clip K := .camera "" (.pan v) clipDur .smooth
+
+/-- The camera zooms by `k`. Manim: `camera.frame.animate.scale (1 / k)`. -/
+def zoom (k : Rat) : Clip K := .camera "" (.zoom k) clipDur .smooth
+
+/-- For the time of the clip, the camera's center is the center of the object `n`. The scene core
+does not draw it yet: a scene with this clip has the problem `notBuilt` and is not written.
+Manim: an updater on `camera.frame`. -/
+def follow (n : String) : Clip K := .camera "" (.follow n) clipDur .linear
+
+/-- The clip for the camera of the inset `view`. The scene core does not draw insets yet: a scene
+with this clip has the problem `notBuilt` and is not written. -/
+def Clip.inView (c : Clip K) (view : String) : Clip K :=
+  c.mapLeaves fun
+    | .camera _ a d r => .camera view a d r
+    | l => l
+
+/-! ### Groups -/
+
+/-- The clips one after the other. Manim: `Succession`. -/
+def seq (cs : List (Clip K)) : Clip K := .seq cs
+
+/-- The clips together. Manim: `AnimationGroup`, several animations in one `play`. -/
+def together (cs : List (Clip K)) : Clip K := .par cs
+
+/-- The clips with lagged starts: each starts when the one before it has run for the fraction
+`ratio` of its duration. Manim: `LaggedStart`. -/
+def lagged (ratio : Rat) (cs : List (Clip K)) : Clip K := .lag ratio cs
+
+/-! ### Slots -/
+
+/-- A key-frame motion as the object `n` (`Scene.Embedded`). -/
+def motion (n : String) (m : Embedded K) : Clip K := .motion n m
+
+/-- The object is `f t` at `t` seconds into the clip: the way out of the model. A function of
+time is exact as the value that it gives: the table lists it as exact, and the picture core lists
+the floating parts of the element `f t` at each time. -/
+def custom (n : String) (d : Rat) (f : Rat → Elem K) : Clip K := .custom n d f
+
+/-! ### Emphasis and entrances made of acts -/
+
+/-- The object grows and takes the highlight color, then returns. Manim: `Indicate`. -/
+def indicate (n : String) (k : Rat := 6 / 5) : Clip K :=
+  (Clip.par [scale n k, paint n .highlight]).rate .thereAndBack
+
+/-- The object turns a little to each side and returns. Manim: `Wiggle`. Over the rationals, the
+turn by `1 / 100` of a turn is not held between the ends, so the pictures there have the floating
+reason `turn`. -/
+def wiggle (n : String) (by_ : Turn := 1 / 100) : Clip K := (turn n by_).rate .wiggle
+
+/-- The object grows by `k` and returns, with no change of color. -/
+def pulse (n : String) (k : Rat := 6 / 5) : Clip K := (scale n k).rate .thereAndBack
+
+/-- The object takes the color of the role and returns. Manim: `Flash` on the object itself. -/
+def flash (n : String) (role : Role := .highlight) : Clip K :=
+  (paint n role).rate .thereAndBack
+
+/-- The object grows from the point `c` as it fades in (an entrance): it starts at the fraction
+`from_` of its size. Manim: `GrowFromPoint`, `GrowFromCenter`. -/
+def growFrom [Scalar K] (n : String) (c : K × K) (from_ : Rat := 1 / 100) : Clip K :=
+  .par [.act n .fadeIn clipDur .smooth, .act n (.scale from_ (some c)) 0 .smooth,
+    .act n (.scale (1 / from_) (some c)) clipDur .smooth]
+
+/-- The object shrinks to the point `c` as it fades out (an exit): it ends at the fraction `to`
+of its size. Manim: `ShrinkToCenter`. -/
+def shrinkTo (n : String) (c : K × K) (to : Rat := 1 / 100) : Clip K :=
+  .par [.act n (.scale to (some c)) clipDur .smooth, .act n .fadeOut clipDur .smooth]
+
+/-! ### Shapes -/
+
+/-- The rectangle with the opposite corners `lo` and `hi`, as a polygon through its four corners:
+under a turn it stays a rectangle, as `Picture.rect` with two points as corners does. -/
+def box (lo hi : K × K) : Elem K :=
+  polygon [.pt lo, .pt (hi.1, lo.2), .pt hi, .pt (lo.1, hi.2)]
+
+/-! ### Formulas -/
+
+/-- A formula as a node with the name `n`: the LaTeX source `tex` in mathematics mode. -/
+def formula [Scalar K] (n : String) (tex : String) : Elem K := node n ("$" ++ tex ++ "$")
+
+/-- The id of a part of the formula `f`: occurrence `k` of the source text `src`, or the part
+with the tag `src`. -/
+def part (f : String) (src : String) (k : Nat := 0) : String :=
+  if k = 0 then f ++ "." ++ src else f ++ "." ++ src ++ "#" ++ toString k
+
+end PILean.Scene

@@ -10,8 +10,13 @@ import PILeanTest.Blur
 import PILeanTest.Png
 import PILeanTest.Image
 import PILeanTest.Anim
+import PILeanTest.Video
+import PILeanTest.VideoSamples
+import PILeanTest.H264Data
+import PILeanTest.VideoH264
 import PILeanTest.Plots
 import PILeanTest.Lettering
+import PILeanTest.TeX
 import PILeanTest.Graphs
 import PILeanTest.GraphOrder
 import PILeanTest.GraphQuality
@@ -34,6 +39,16 @@ import PILeanTest.Diagrams
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
+import PILeanTest.Picture
+import PILeanTest.PictureKernel
+import PILeanTest.VisibilityChecks
+import PILeanTest.PictureRender
+import PILeanTest.Scenes
+import PILeanTest.SceneChecks
+import PILeanTest.SceneTheorems
+import PILeanTest.StandingRules
+import PILeanTest.TrustBoundary
+import PILeanTest.TrustStructure
 import PILeanTest.Pdf
 import PILeanTest.Explorers
 import PILeanTest.ComplexDiagrams
@@ -41,6 +56,14 @@ import PILeanTest.Timeline
 import PILeanTest.Motion
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
+import PILeanTest.Compositor
+import PILeanTest.PictureTrust
+import PILeanTest.HidingChecks
+import PILeanTest.DecodeChecks
+import PILeanTest.LeantexTrust
+import PILeanTest.Readme
+import PILeanTest.AuditChecks
+import PILeanTest.AuditRelay
 
 /-!
 # The test driver
@@ -52,7 +75,12 @@ import PILeanTest.MotionPanels
 `PILeanTest.Graphs`, `PILeanTest.GraphOrder`, `PILeanTest.GraphRoutes`, `PILeanTest.Trust`,
 `PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
-`PILeanTest.Standing`, `PILeanTest.Pdf`, `PILeanTest.Explorers`), the
+`PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
+`PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
+`PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
+`PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
+README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
@@ -79,7 +107,8 @@ the lettering specimen sheet (`lettering-specimen.svg` and `.png`); `--anim-benc
 120-frame animation in each format.
 `PILeanTest.Bounds` runs the readers on hostile inputs in child processes (`pilean-probe`)
 under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools on hostile
-folders; `--bounds` runs only these two.
+folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
+LeAnTeX (`PILeanTest.TeX`).
 `lake exe pilean-test --png-out DIR` writes the PNG writer's files to `DIR` for
 `tools/png-check.py`.
 `lake exe pilean-test --anim-out DIR` writes sample GIF and APNG files to `DIR` for other software
@@ -127,12 +156,70 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | "--motion-out" :: _ => IO.eprintln "usage: --motion-out DIR"; return 1
+  | ["--picture-render"] =>
+    let r := PictureRender.checks ++ (← PictureRender.sourceChecks) ++
+      (← PictureRender.goldenChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--visibility-cost"] => VisibilityChecks.costReport; return 0
+  | ["--visibility-forms"] =>
+    let r ← VisibilityChecks.ioChecks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--trust-checks"] =>
+    let r := HidingChecks.checks ++ PictureTrust.checks ++ PictureTrust.wordChecks ++
+      (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++
+      TeX.checks ++ VisibilityChecks.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--scene-checks"] =>
+    let r := SceneChecks.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
+  | ["--scene-cost"] => SceneChecks.printCost; return 0
+  | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
+  | ["--picture-out", dir] => PictureRender.writeFiles dir; return 0
   | ["--compare-out", dir] => Raster.writeCompare dir; return 0
   | ["--pdf-out", dir] => PdfChecks.writeCompare dir; return 0
   | "--pdf-out" :: _ => IO.eprintln "usage: --pdf-out DIR"; return 1
   | ["--specimen-out", dir] => Lettering.writeSpecimen dir; return 0
   | "--specimen-out" :: _ => IO.eprintln "usage: --specimen-out DIR"; return 1
   | ["--bench"] => Raster.bench; return 0
+  | ["--video-checks"] => return (← Video.run)
+  | ["--video-out", dir] => VideoSamples.writeSamples dir; return 0
+  | ["--video-out", dir, raw] => VideoSamples.writeSamples dir (some raw); return 0
+  | "--video-out" :: _ => IO.eprintln "usage: --video-out DIR [RAWDIR]"; return 1
+  | ["--video-bench"] => VideoSamples.bench; return 0
+  | ["--h264-out", dir] => H264Data.writeOracleFiles dir; return 0
+  | ["--h264-checks"] => return (← VideoH264.run true)
+  | ["--h264-checks", "fast"] => return (← VideoH264.run false)
+  | ["--h264-bench"] => H264Data.bench; return 0
+  | ["--h264-out", dir, "player"] => H264Data.writeOracleFiles dir true; return 0
+  | ["--video-memory", "raw", out] => VideoSamples.memoryRun true out; return 0
+  | ["--video-memory", "animation", out] => VideoSamples.memoryRun false out; return 0
+  | ["--video-memory", "mp4", out] => VideoSamples.memoryMp4 out; return 0
+  | ["--video-raw", file, out] =>
+    let bytes ← IO.FS.readBinFile file
+    let info ← match PILean.Video.readMovInfo bytes with
+      | .ok i => pure i
+      | .error e => IO.eprintln s!"{file}: {e}"; return 1
+    let lim := PILean.Video.defaultLimits
+    let h ← IO.FS.Handle.mk out .write
+    let mut canvas := PILean.Png.filledBytes (info.width * info.height * 4)
+    if info.codec == .animation && info.depth == 24 then
+      canvas := PILean.Video.QtRle.fill canvas 0 (info.width * info.height)
+        (PILean.Png.filledBytes 3) 0 3
+    for i in [0:info.sizes.size] do
+      match PILean.Video.decodeSample bytes info lim canvas i with
+      | .ok c => canvas := c; h.write c
+      | .error e => IO.eprintln s!"{file}: frame {i}: {e}"; return 1
+    IO.println s!"{info.width}x{info.height} frames {info.sizes.size}"
+    return 0
   | ["--anim-bench"] => Plots.animBench; return 0
   | ["--graph-bench"] => Graphs.bench; return 0
   | ["--graph-quality"] => GraphQuality.report none; return 0
@@ -158,6 +245,11 @@ def main (args : List String) : IO UInt32 := do
     | .ok out => IO.print out; return 0
     | .error e => IO.eprintln s!"{file}: {e}"; return 1
   | ["--dot-sample"] => IO.print GraphDot.sample; return 0
+  | ["--tex-checks"] =>
+    let r := TeX.checks ++ (← TeX.ioChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--bounds"] =>
     let r := (← Bounds.ioChecks) ++ (← Tools.ioChecks)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
@@ -169,12 +261,31 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | "--audit-checks" :: groups =>
+    let all : List (String × IO (Array (String × Bool))) := [
+      ("sources", AuditChecks.sourcesChecks), ("output", AuditChecks.outputChecks),
+      ("writers", AuditChecks.writerChecks), ("total", AuditChecks.totalMainChecks),
+      ("walk", AuditChecks.walkChecks), ("probes", AuditChecks.probeChecks),
+      ("folders", AuditChecks.folderRuleChecks), ("fixture", AuditChecks.fixtureChecks),
+      ("boundary", AuditChecks.boundaryChecks), ("self-check", AuditChecks.selfCheckChecks),
+      ("confinement", AuditChecks.confinementChecks), ("gallery", AuditChecks.galleryChecks),
+      ("relay", AuditRelay.relayChecks), ("property", AuditRelay.relayPropertyChecks),
+      ("grants", AuditRelay.grantChecks), ("identity", AuditRelay.identityChecks),
+      ("bounds", AuditRelay.boundChecks), ("stop", AuditRelay.stopChecks),
+      ("records", AuditRelay.recordChecks)]
+    let mut r := #[]
+    for (g, act) in all do
+      if groups.isEmpty || groups.contains g then r := r ++ (← act)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--graph-compare-out", dir] => Graphs.writeCompare dir; return 0
   | "--graph-compare-out" :: _ => IO.eprintln "usage: --graph-compare-out DIR"; return 1
   | _ => pure ()
   let checks := Color.checks ++ Units.checks ++ Png.checks ++ (← Png.ioChecks) ++
     Image.checks ++ (← Image.perfChecks) ++ Raster.checks ++ (← Raster.ioChecks) ++ Blur.checks ++
-    Anim.checks ++ (← Anim.ioChecks) ++ TimelineChecks.checks ++ MotionChecks.checks ++
+    Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++ VideoH264.checks ++
+    TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++
     Plots.checks ++ Lettering.checks ++
     Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++ GraphQuality.checks ++
@@ -185,11 +296,32 @@ def main (args : List String) : IO UInt32 := do
     PlaneChecks.checks ++ (← Bounds.ioChecks) ++ (← Tools.ioChecks) ++ (← Axioms.ioChecks) ++
     (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
-    NumberDiagrams.checks ++
-    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ PdfChecks.checks ++
+    NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
+    PictureRender.checks ++ (← PictureRender.sourceChecks) ++
+    (← PictureRender.goldenChecks (args == ["--update"])) ++
+    SceneChecks.checks ++
+    Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
+    (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
+    (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
+    PictureTrust.wordChecks ++
+    (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++
+    (← TrustBoundary.swapChecks) ++ (← TrustBoundary.squatChecks) ++
+    (← TrustBoundary.checkerChecks) ++ (← AuditChecks.sourcesChecks) ++
+    (← AuditChecks.outputChecks) ++ (← AuditChecks.writerChecks) ++
+    (← AuditChecks.totalMainChecks) ++
+    (← AuditChecks.walkChecks) ++ (← AuditChecks.probeChecks) ++
+    (← AuditChecks.folderRuleChecks) ++ (← AuditChecks.boundaryChecks) ++
+    (← AuditChecks.fixtureChecks) ++ (← AuditChecks.selfCheckChecks) ++
+    (← AuditChecks.confinementChecks) ++ (← AuditChecks.galleryChecks) ++
+    (← AuditRelay.relayChecks) ++ (← AuditRelay.relayPropertyChecks) ++
+    (← AuditRelay.grantChecks) ++ (← AuditRelay.identityChecks) ++
+    (← AuditRelay.boundChecks) ++ (← AuditRelay.stopChecks) ++ (← AuditRelay.recordChecks) ++
+    PdfChecks.checks ++
     Explorers.checks ++
     ComplexDiagrams.checks ++ standingChecks ++
-    (← PdfChecks.goldenChecks (args == ["--update"]))
+    (← PdfChecks.goldenChecks (args == ["--update"])) ++ Compositor.checks ++
+    (← Compositor.goldenChecks (args == ["--update"])) ++ TeX.checks ++
+    (← TeX.ioChecks (args == ["--update"]))
   for (name, ok) in checks do
     if !ok then IO.eprintln s!"FAIL {name}"; failed := failed + 1
   IO.println s!"checks: {checks.size - failed} of {checks.size} hold"

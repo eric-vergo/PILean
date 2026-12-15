@@ -152,8 +152,8 @@ example : collatzSteps 500 27 = 111 ∧ collatzData.take 3 = [(1, 0), (2, 1), (3
 /-- The divisors of 24. -/
 def divisors24 : List Nat := [1, 2, 3, 4, 6, 8, 12, 24]
 
-/-- `b` covers `a` in divisibility: `a` is a proper divisor of `b` with no divisor of 24 strictly
-between them. -/
+/-- True if `b` covers `a` in divisibility: `a` is a proper divisor of `b` with no divisor of 24
+strictly between them. -/
 def covers (a b : Nat) : Bool :=
   a < b && b % a == 0 &&
     divisors24.all fun c => !(a < c && c < b && c % a == 0 && b % c == 0)
@@ -203,9 +203,9 @@ def circleFrame (t : Float) : Canvas.Shape :=
   let ink : Rgba := ⟨41, 98, 255, 255⟩
   .group #[
     .path (Canvas.circle ⟨120, 120⟩ 80) none (some { ink := ⟨190, 195, 205, 255⟩, width := 2 }),
-    .path (Path.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
+    .path (Outline.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
       (some { ink := ⟨210, 214, 222, 255⟩, width := 1.5 }),
-    .path (Path.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
+    .path (Outline.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
     .path (Canvas.circle c 9) (some (.solid ink)) none]
 
 /-- A point going once round the unit circle in two seconds, 15 frames a second, with its
@@ -232,9 +232,9 @@ theorem circleAnimation_spec (i : Nat) :
       let ink : Rgba := ⟨41, 98, 255, 255⟩
       .group #[
         .path (Canvas.circle ⟨120, 120⟩ 80) none (some { ink := ⟨190, 195, 205, 255⟩, width := 2 }),
-        .path (Path.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
+        .path (Outline.polyline #[⟨32, 120⟩, ⟨208, 120⟩]) none
           (some { ink := ⟨210, 214, 222, 255⟩, width := 1.5 }),
-        .path (Path.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
+        .path (Outline.polyline #[c, ⟨c.x, 120⟩]) none (some { ink, width := 2, dash := #[4, 3] }),
         .path (Canvas.circle c 9) (some (.solid ink)) none] : Canvas.Shape)) ∧
     (circleAnimation.time i = Exact.toFloat (circleAnimation.exactTime i) ∧
     circleAnimation.exactTime i = i / 15 ∧

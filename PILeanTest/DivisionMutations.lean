@@ -13,7 +13,8 @@ sound must stop the motion at every check level, promptly (`PILean.Plane.unsound
 `PILean/Plane/MotionPlan.lean` that makes some divisions unsound, with the test motions it
 reaches. `check` compiles a copy of the file with the change into a search path that has the
 package's build for everything else (symbolic links), and for each motion it reaches runs
-`PILeanTest/DivisionMutationsRun.lean` with Lean's interpreter on that search path, under a CPU
+`PILeanTest/DivisionMutationsRun.lean` with Lean's interpreter on that search path, with
+LeAnTeX's precompiled libraries loaded (`Bounds.leantexDynlibArgs`), under a CPU
 limit and a wall-clock watchdog: the interpreter runs the imported code of the motions against
 the changed writer. Each run must print only `ok:` lines and exit with status 0, within
 `maxUserMs` of user CPU time; a failed run is reported with its cause (the CPU limit, the
@@ -128,7 +129,7 @@ def runBounded (cmd : String) (args : Array String) (env : Array (String × Opti
   let tm ← try IO.FS.readFile timeF catch _ => pure ""
   return { status, out, userMs := userTime tm }
 
-/-- Whether the change `m` stops every motion it reaches, promptly: the copy of the writer with
+/-- Checks that the change `m` stops every motion it reaches, promptly: the copy of the writer with
 the change compiles (with the `lean` of the build, `lean`, on the search path `path`, whose entry
 `lib` is the package's build), and each motion's run passes within the bounds. The copies are
 made in `scratch`. -/
@@ -157,7 +158,8 @@ def check (lean : String) (lib : System.FilePath) (path : List System.FilePath)
   let others := path.filter (· != lib)
   let runPath := sep.intercalate ((dir :: others).map toString)
   for name in m.motions do
-    let r ← runBounded lean #["--run", "PILeanTest/DivisionMutationsRun.lean", name]
+    let r ← runBounded lean ((← Bounds.leantexDynlibArgs) ++
+        #["--run", "PILeanTest/DivisionMutationsRun.lean", name])
       #[("LEAN_PATH", some runPath)] (maxUserMs / 1000) maxWallMs scratch s!"run{k}-{name}"
     let fails := (r.out.splitOn "\n").filter (!·.startsWith "ok:") |>.filter (!·.isEmpty)
     if r.status != some 0 || !fails.isEmpty then

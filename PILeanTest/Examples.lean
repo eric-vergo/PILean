@@ -579,7 +579,7 @@ def constructions : Plane.Figure where
     label "N" ⟨2.3, 1.3⟩ .above |>.size 12, label "S" ⟨2.3, 1.3⟩ .below |>.size 12,
     label "E" ⟨2.3, 1.3⟩ .right |>.size 12, label "W" ⟨2.3, 1.3⟩ .left |>.size 12,
     point ⟨2.3, 1.3⟩ |>.faint,
-    label "O" ⟨0, 0⟩ .belowLeft, label "P" (polar 1.6 (deg 45)) .aboveRight |>.accent 2]
+    label "O" ⟨0, 0⟩ .left, label "P" (polar 1.6 (deg 45)) .aboveRight |>.accent 2]
   info := { title := "The elements of a plane figure" }
 
 /-- The vertices of a small graph in a window, exact in ℚ(√3)²: the centre and a hexagonal ring of
@@ -645,11 +645,11 @@ def planes : Array (String × Plane.Figure) :=
 
 Pictures drawn directly with `PILean.Raster.Draw`, written as PNG only. -/
 
-/-- Rounded cards with soft drop shadows (`Draw.dropShadow`, `Path.roundedRect`) on a light and a
+/-- Rounded cards with soft drop shadows (`Draw.dropShadow`, `Outline.roundedRect`) on a light and a
 dark ground, one card filled with a diagonal gradient: 480 × 200 pixels. -/
 def shadowCards : Image :=
   let card := fun (d : Raster.Draw) (x y : Float) (fill : Raster.Paint) (shadow : Rgba) =>
-    let p := Path.roundedRect x y 120 120 22
+    let p := Outline.roundedRect x y 120 120 22
     (d.dropShadow p 0 8 9 shadow).fill p fill
   let gold : Raster.Paint := .linear ⟨300, 40⟩ ⟨420, 160⟩
     #[⟨0, ⟨255, 217, 138, 255⟩⟩, ⟨1, ⟨217, 149, 43, 255⟩⟩]

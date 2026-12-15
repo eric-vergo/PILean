@@ -1,89 +1,44 @@
 # PILean
 
-A pure-Lean image library, in the role Pillow has in Python: colours, geometry, vector paths,
-a drawing canvas, SVG, PNG and PDF output, plots, graphs of nodes and edges, animations
-(animated SVG, APNG, GIF) and motions of plane figures drawn from exact key frames.
-Every image is meant to be traceable to the Lean that made it.
+PILean is an image library written in Lean 4, in the role that Pillow has in Python. It draws
+plots, plane figures, graphs, diagrams of algebra and combinatorics, and animations, and it
+writes them as SVG, PNG, animated PNG, GIF and PDF, and animations also as video: a QuickTime
+file with exact frames and an MP4 player copy. Every picture is the value of a Lean
+declaration, and each file that a build writes records that declaration, so a picture can be
+traced back to the Lean that made it. Some kinds of pictures also come with a theorem about the Lean object
+they show.
 
-The drawing library (`import PILean`) depends on Lean's `Init` and `Std` only (no Mathlib), so any
-Lean program can use it. The one module that needs more, `PILean.Trust.Attr` (the attribute
-`@[figure]` and the build-time checks), imports `Lean`; `import PILean` does not import it, and
-only code that uses the attribute or the checks does.
+`import PILean` depends only on Lean's `Init` and `Std` and on
+[LeAnTeX](https://github.com/eric-vergo/LeAnTeX) at a fixed revision (no Mathlib), so any Lean
+program can use it. LeAnTeX sets every text of a figure as LaTeX, with formulas in `$…$`, and
+PILean draws the glyphs of New Computer Modern as outlines: the fonts are part of the program, and
+no output needs a font. The built-in single-stroke lettering is selectable
+(`text := .lettering`). Each program built with PILean holds the font files; `THIRD-PARTY.md`
+gives their license, and `lake exe pilean-info --fonts` prints their notice.
 
-## Status
+**Manual:** <https://eric-vergo.github.io/PILean/>. It has a getting-started page, a guide with a
+chapter for each kind of picture, chapters on trust and proofs, and an API reference with a page
+for each module.
 
-| Part | State |
-|---|---|
-| Colour: 8-bit sRGB with alpha, linear light, OKLab and OKLCH, gamut mapping, WCAG contrast, hex, compositing | done, checked against published values |
-| Geometry: points, affine transforms, boxes | done |
-| Paths: lines, quadratic and cubic Béziers, flattening to a tolerance, tight and control boxes | done |
-| SVG writer: typed document model, deterministic output, escaping of all text | done |
-| Plots: a `Figure` of panels in a grid (shared axes, equal-aspect panels, shaded bands), linear and logarithmic axes with nice major and minor ticks, grid, titles, axis labels, legends, annotations; lines (with markers), scatter, steps, areas and bands (fill between), grouped and stacked bars, histograms, functions sampled adaptively (broken at poles and jumps), error bars; light and dark styles from one `Style` record; awkward data (empty, constant, huge, non-finite) handled; labelling checks (axis labels, series named by a legend or direct labels, an explicit opt-out); SVG and PNG from the same drawing | done; see [`examples/`](examples/README.md); the integer multipliers of the tick step proved ascending and exactly the integers of their range (the floating-point tick values are tested) |
-| Images: modes L, RGB, RGBA; `new`, `getpixel`, `putpixel`, `crop`, `paste` with a mask, `convert`, flips and quarter turns, `resize` (nearest, bilinear, box, Lanczos) | done; proved: the sizes of the results and that a flip twice is the identity; `resize` is tested |
-| Rasteriser: anti-aliased fill by exact area coverage in integer arithmetic (non-zero and even-odd), clipping to rectangles and paths, strokes (caps, joins, miter limit, dashes), solid and gradient paints, compositing in linear light, group opacity; an `ImageDraw`-like `Draw`; Gaussian blur of an alpha layer and drop shadows, exact and deterministic | done; tested, not proved: checked against known areas and against macOS's SVG renderer; the blur against the Gaussian's closed form |
-| PNG: CRC-32, Adler-32, zlib/DEFLATE (stored, fixed and dynamic Huffman with LZ77), writer (grey, RGB, RGBA, filters 0–4, `sRGB`, `gAMA`, `pHYs`, `tEXt`, `iTXt`) and reader (every colour type and depth, palette, Adam7, size caps) | done; the CRC-32 and Adler-32 code proved equal to their definitions and three facts of the zlib framing proved; the codec itself is tested, against Python's `zlib` and macOS's `sips` |
-| Animated images: a `FrameSeq` written as APNG (`toApng`) or GIF (`toGif`, optionally dithered) and read back composed (`Anim.readApng`, `Anim.readGif`); frame differencing, merged equal frames, exact rational delays, size and frame caps | done; written and read back exactly (GIF when it has at most 256 colours), LZW and the quantiser tested, mutated and truncated files rejected cleanly, the files checked by `tools/anim-check.py` (Python's `zlib` and `struct`, its own LZW decoder) and by macOS's `sips` |
-| Canvas: shapes, paths (with circular arcs as cubic pieces within a stated error), groups with transforms, opacity and clips, gradients, text, and per-shape metadata (accessible title and description, CSS class, id, a Lean declaration: SVG `title`, `desc`, `class`, `id` and `data-lean-decl`, left out of images); written as SVG or drawn as PNG from the same SVG nodes | done; metadata escaped, ids and classes reduced to safe characters, output inert (tested) |
-| Plane figures (`PILean.Plane`): points, segments, lines and rays clipped to the frame, arrows, circles, closed disks, intersections, unions and differences of disks bounded by exact arcs, arcs, sectors, polygons and regular polygons, angle marks with an arrowhead, ticks across lines, marker shapes with halos, labels attached to a point or beside a segment, placed automatically to avoid collisions; layout checks (overlaps, undecidable incidences, recorded incidences held to the elements they name, contrast at each colour's opacity against what it is drawn on, in both themes, numbers that are not finite, radii that are not positive, colours an inline dark theme would restyle wrongly); direction controls and invisible characters dropped from labels; named colour roles with light and dark values; images composited in sRGB like browsers; narrow renditions for small screens; graphs at given positions inside a figure; explorers for web pages (a figure as a function of one or two parameters over a grid, `Explorer.family₂`, or a step sequence; every frame computed in Lean and a file of its own; proved explorers by a theorem quantified over the grid); world coordinates with `y` up and one scale for both axes, fitted with a padding into a page width (labels and markers keep their pixel sizes and are fitted too); colours by role from `Style.plane` (ink, three accents, faint, fill opacity), light and dark meeting WCAG contrast on their backgrounds; metadata on every item; LaTeX labels with `pilean-leantex`; SVG and PNG; `@[figure]` | done; see [`examples/`](examples/README.md); fitting, clipping, label placement, contrast and metadata tested |
-| Exact plane points (`PILean.Exact.Plane`, `PILean.Exact.Algebraic`): the classes `Exact.RealValue` and `Exact.PlanePoint` (rational balls around a value at a requested precision), instances for rationals and integers, ℚ(√d) (its order and equality only for a `d` that is not a square, `QSqrt.NonSquare`), ℤ[ζ₅], exact square roots, midpoints, feet, circle–circle and line–circle meetings (two points, a tangent point, none, undecided, or degenerate for a radius not decided positive) as enclosures, divisions undefined on a ball holding 0, exact incidence with a disk, builders of plane items from exact points, specifications that write out a figure's items | done; proved: a rational point is its own ball and is drawn at its converted coordinates, and an exact point is drawn as a marker at the frame's image of its conversion (a figure of points: one marker each, in order); the gallery's disks, `zetaSteps` and reference figure and the LeAnTeX example write out every item they draw (labels with their text, point and placement, colours, titles, recorded incidences), which `lake test` checks by changing the figures and requiring each change to break the specification, and check their recorded incidences by exact arithmetic in ℚ(√5) computed from ℤ[ζ₅]; not pinned: the layout, fonts, the style's colour values and the pixels; worked instances for ℚ(√5) and ℤ[ζ₅] in the tests, their balls checked exactly by squaring |
-| Text in images: a `TextEngine` interface; the built-in single-stroke lettering (430 characters: ASCII, Latin-1, Greek, scripts, math signs, arrows, typographic punctuation) draws labels into PNGs; SVG keeps real `<text>` | done ([specimen](examples/lettering-specimen.png)) |
-| LaTeX labels: the package `pilean-leantex` (folder [`leantex/`](leantex/README.md)) typesets titles, axis and tick labels, legends and node labels with [LeAnTeX](https://github.com/eric-vergo/LeAnTeX), drawn as glyph outlines in SVG and PNG | done; goldens, inert SVG, hostile labels under CPU and memory bounds ([gallery](leantex/examples/)) |
-| PDF for papers: every picture as a one-page vector PDF 1.7 written in pure Lean (paths, fills by both rules, strokes with caps, joins, miter limit and dashes, opacities, transparency groups, clips, gradients as shadings, raster images with soft masks; text as outlines, so no fonts; deterministic bytes); the source record in the information dictionary; `Pdf.check`, a structural check of PDF files (bounded: each page-tree node read once, each stream decoded once, at most 32 MiB of decoded content per document, every use counted) | done; every gallery PDF passes the check in `lake test` (planted faults refused, mutated files read without a crash; hostile files, among them page trees that list a node twice and streams that inflate to 200 MiB used by many pages, refused within bounds of 1 s of CPU and 80 MiB that the probe measures; about 0.2 s and 10 MiB on the development machine) and `qpdf --check`; rendered by Ghostscript and Quick Look and compared with the PNGs (`tools/pdf-compare.py`); see [Formats](#formats) |
-| Animations: one `Animation` (a drawing as a function of time, frame rate, duration, loops) written as animated SVG (SMIL only, interpolated attributes or frame switching), APNG and GIF, with a poster frame for reduced motion | done; outputs read back by PILean's readers and opened by macOS's ImageIO; the animated SVGs of the gallery checked in headless Chromium (frames differ with time, poster shown under reduced motion, `tools/anim-browser-check.py`) |
-| Motions of plane figures: exact key frames and, per step, what each actor does (turn about a centre by an exact fraction of a turn, slide, appear, vanish, morph); declared moves checked to land on the next key; an animated SVG of nested SMIL turns (true arcs, upright labels, one clock) and the same motion baked as frames; the stills are the key figures | done; a motion is a figure of the build (`@[figure illustration]`, or linked to a theorem) and writes its animated SVG, the stills of its key frames and a contact sheet for print (`pilean-build`, the Verso adapters); the written SVG and the baked frames agree within `1e-6` px; checked in headless Chromium (`tools/motion-browser-check.py`); see [Animations of plane figures](#animations-of-plane-figures) |
-| Several motions as panels of one picture on one clock (side by side or stacked, at one common scale or each its own, a stacked narrow rendition); the stills are the panels' key figures composed | done; built like a motion, with a narrow rendition of stacked panels for small screens; the panels' plans share one timeline (proved), the panels checked in phase in headless Chromium |
-| Motions in Verso pages (`pilean-verso`, `pilean-verso-manual`) and site checks: a motion is shown inline wherever `:::figure` names it (no script): playing on its own clock, its poster key's still on hover and focus, and its key stills with their captions under reduced motion, with the Blueprint's motion switch and in print; a figure's page lists its steps in words; `tools/site/` checks a published site's pictures, markup and figure pages, and the motions in Chromium | done; see [`verso/README.md`](verso/README.md) and the manual's chapter "Motions" |
-| Graphs: nodes, edges and nested clusters; layered (Sugiyama) layout with cycle removal, network simplex layering, weighted-median crossing reduction with sifting and seeded starts, and under cluster constraints, Brandes–Köpf and network simplex coordinates, spline or orthogonal edges that keep clear of nodes, or bundled orthogonal edges (one entry and one exit port per node with shared stems, tracks in channels, parallel lanes with concentric corners), arrowheads, edge labels; circular and tree layouts, layouts at given positions (edges straight or bent around nodes); components laid out apart and packed, mirrored layouts; a bounded DOT reader and laid-out DOT writer; SVG and PNG, and SVG for a web page (classes, ids and titles on nodes, edges and clusters) | done; proved: after cycle removal every edge between two different nodes points to a deeper layer (by a final repair pass; self-loops are drawn apart) and the layout has one route per valid edge (both ends among the nodes); where nodes and routes lie is tested (cluster boxes, edge clearance); compared with Graphviz's `dot` in [`docs/DESIGN.md`](docs/DESIGN.md) |
-| Diagrams of algebra (`PILean.Diagram`): commutative diagrams (objects at exact positions; arrows straight, bent, parallel or loops, with the tips of monomorphisms, epimorphisms, isomorphisms, inclusions, equalities, `↦` and dashed arrows; labels beside them; 2-cells), Cayley tables (a colour per element) and Cayley graphs (a colour per generator) of finite groups given by their tables, quivers with dimension vectors, Hasse diagrams with marked elements (the normal subgroups among the subgroups) | done; see the table of kinds below; proved for each kind: every mark, class by class, is the builder's at its exact position (arrow bodies = the data's arrows with their ends, texts = their labels; cell `(a, b)` holds `a * b` in the colour of `a * b`); decidable on finite data: that maps between finite sets make a diagram commute and fit the marks of their arrows, that a table is a group; `pilean-mathlib` states commutation, `Mono`/`Epi`/`IsIso` and exactness for morphisms of a category, and binds tables, Cayley graphs and lattices of subgroups to Mathlib's groups |
-| Combinatorial diagrams (`PILean.Diagram`): finite graphs and digraphs on circles, grids or given exact positions (or the layered layout), Hasse diagrams of finite orders, Young diagrams and tableaux (English and French), permutations (one-line and two-line notation, matrix, cycles, wiring diagram), rooted trees and forests and binary trees (tidy layout of Reingold and Tilford), set systems (Venn diagrams of up to three sets, incidence drawings), lattice and Dyck paths, polyominoes and Ferrers boards; drawn from plain data in exact rational coordinates as plane figures, light and dark; caps on every kind | done; see the table of kinds below and [`examples/`](examples/README.md); proved for each kind: the drawn parts, read back from the diagram, are exactly the parts of the data, in order, at the layout's exact positions (edges = relation, Hasse edges = covers with the strict order their transitive closure, cells `(i, j)` with `j < λᵢ`, entries = filling, wiring crossings = inversions, Venn regions = membership); the layouts' qualities and everything after the exact marks are tested |
-| Analysis and number theory (`PILean.Diagram`): plots of sequences with comparison curves (axes apart from the points, round ticks, points sized by their number), grids of numbers (tables, sieves, the Ulam spiral), lattices of the plane with their fundamental parallelogram and marked points, zeros and poles of rational functions with their multiplicities; domain colouring of complex functions as an openly marked illustration | done; see the table of kinds below; proved for each kind: every mark, class by class, is the builder's at its exact position (points = `(n, f n)` on the range, cells = the data, dots = the lattice points of the window); `pilean-mathlib` states the gallery's figures against `Nat.totient`, `σ 0`, `Nat.primeCounting`, `Nat.Prime`, `legendreSym`, `Prime` in `GaussianInt` and `Submodule.span ℤ`, soundness and completeness both, and checks that changed figures break their theorems |
-| Source information: the Lean declaration, file, line, repository, commit and version recorded in SVG (`<metadata>`, `<title>`, `<desc>`), PNG and APNG (`iTXt`), GIF (comment) and PDF (information dictionary) files and read back by a size-capped reader; `lake exe pilean-info FILE` prints it; SHA-256 in pure Lean; `Svg.isInert` checks that an SVG runs no script and loads nothing | done; see [`docs/TRUST.md`](docs/TRUST.md); round trips tested on every format with hostile input, SHA-256 against FIPS and NIST vectors and `shasum`, padding and digest size proved |
-| Standing of a figure: `linked` (a theorem linked by `figure_links` passes its rule: it is proved from the standard axioms and its statement names the figure; what it says is not checked) or `illustration` (`@[figure illustration]` marks one openly); recorded in each file's source record and the manifest, printed by `pilean-info` and `pilean-verify`; `pilean-build --require-standing` refuses a figure that is neither | done; see [`docs/TRUST.md`](docs/TRUST.md) ("Standing") |
-| Traceable builds: the attribute `@[figure]` and the term `figures%` collect the figures of a project; fingerprints (SHA-256 of the drawing's SVG encoding, the declaration's source text and position, and the version); `lake exe pilean-build` renders them deterministically with a `manifest.json` (`--check` compares a directory with the build), `lake exe pilean-verify DIR` checks a directory against its manifest | done; see [`docs/TRUST.md`](docs/TRUST.md) (including use in CI); tested end to end with damaged, missing, extra and hostile files |
-| Theorems about a figure and its Lean object: a plot of an exact function on the rationals (the plotted points are exactly its values on a stated grid; nothing is proved between two samples), a data plot (the points are the input list), a graph (nodes and edges are the relation and the layout has one route per edge), an animation (frame `i` is the drawing at `i / fps`) and a plane figure of exact points (each point drawn at the frame's image of its conversion). The theorems are about exact numbers and lists; the step from them to pixels is floating point and tested, not proved | done for these five; see [`docs/PROOFS.md`](docs/PROOFS.md) for what is proved, tested and trusted; one example of each in the gallery |
-| Real-number bounds: the optional package `pilean-mathlib` (folder [`mathlib/`](mathlib/README.md), requires Mathlib) states over ℝ what it means for the polyline through exact samples to be within `δ` of the graph of a function, measured vertically, and proves the bound `ε + M h² / 8` from an error `ε` at the grid points and `\|f''\| ≤ M` | done: one general theorem and, as a kind (`CertifiedPlot`), certified plots of the sine, exponential, cosine, logarithm, arctangent and square root, each with its interval, number of steps and bound proved (from 1/1000 to 1/8000; [pictures](mathlib/README.md)); in the gallery's 640 × 400 pixel pictures the bound is at most 0.072 of a pixel on the vertical axis (from 0.026 for the logarithm to 0.072 for the cosine), which `lake test` checks in floating point against a tenth of a pixel and which is not proved; the step from the exact numbers to pixels is floating point and tested, not proved |
+| | | |
+|---|---|---|
+| ![Two circles about ±1 with their lens shaded and a chord in three colored pieces](examples/plane-reference.svg) | ![A layered graph of a compiler's modules](examples/graph-compiler.svg) | ![Three functions plotted on one panel](examples/function-plot.svg) |
 
-## Kinds of combinatorial diagrams
+More pictures: [`examples/`](examples/README.md) (the gallery) and
+[`mathlib/`](mathlib/README.md) (certified plots and figures stated against Mathlib).
 
-Each kind has plain data, a pure layout, a builder of a `Diagram`, a decidable `Faithful`
-predicate that reads the diagram back and compares it with the data, and a theorem that the
-builder satisfies it. The package `pilean-mathlib` binds each to Mathlib's object.
+## Quick start
 
-| Kind | Data | Theorem (exact marks) | Mathlib object |
-|---|---|---|---|
-| Graph, digraph (`FinGraph`) | `adj : Fin n → Fin n → Bool` | drawn edges = related pairs | `SimpleGraph.Adj`, `Digraph.Adj` |
-| Hasse diagram (`FinPoset`) | `le : Fin n → Fin n → Bool` | drawn edges = covers; their transitive closure = the strict order | `CovBy` (`⋖`) of a `PartialOrder` |
-| Young diagram (`YoungShape`) | row lengths `λ` | cell `(i, j)` drawn iff `j < λᵢ` | `YoungDiagram.cells`, `Nat.Partition` |
-| Tableau (`Tableau`) | rows of entries | cells and written entries = the filling | `SemistandardYoungTableau` |
-| Permutation (`FinPerm`) | one-line notation | matrix cells `(i, σ i)`; cycle arrows `i → σ i`; wiring crossings = inversions | `Equiv.Perm (Fin n)` |
-| Forest, binary tree (`Forest`, `BinTree`) | parent links, children | drawn edges = parent links | |
-| Set system (`SetSystem`) | sets of `0, …, n - 1` | Venn: written inside circle `s` iff in set `s`; incidence edges = membership | `Finset (Fin n)` |
-| Lattice path, Dyck path (`LatticePath`) | integer steps | step `k` drawn from point `k` to point `k + 1` | `DyckWord` |
-| Polyomino, Ferrers board (`Polyomino`) | cells | drawn cells = the cells | |
-| Commutative diagram (`CommDiagram`) | objects (labels, positions), arrows (ends, label, style, bend), 2-cells, claims of commuting paths | drawn arrow bodies = the arrows with their ends; texts = labels; every tip, hook, bar and label the builder's; `FinMaps.Commutes` and `FinMaps.StylesHold` decide commutation and the arrows' marks for maps between finite sets | `CommSq`, `f ≫ g = h`, `ShortComplex.ShortExact`, `Mono`, `Epi`, `IsIso` (`CommDiagram.Realisation`) |
-| Cayley table, Cayley graph (`FinMagma`) | a table on `Fin n`, generators | cell `(a, b)` holds `a * b`, in the colour of `a * b`; arrows `g → g * s` in the colour of `s`; `isGroup` decided on the table | `Group` through `Fin n ≃ G`, `Subgroup.center` |
-| Lattice of subgroups (`FinPoset` with `marked`) | a finite order, marked elements | edges = covers; a dot in accent exactly when marked | `Subgroup G`, `⋖`, `Subgroup.Normal` |
-| Quiver (`FinQuiver`) | vertices, arrows (several between two vertices, loops), a dimension vector | drawn arrows = the arrows with their ends and names; vertex labels = the dimensions | |
-| Plot of sequences (`SeqPlot`) | a range `lo, …, hi`, sequences `ℕ → ℚ` with names, comparison curves | drawn points = `(k, n, point n (f n))` for every sequence and index; curves = the polylines through their values; axes, ticks, labels and legend the builder's | `Nat.totient`, `σ 0`, `Nat.primeCounting`, `harmonic` |
-| Grid of numbers (`CellPlot`) | cells (key, position, mark, text), headings; `ulamCells` | drawn cells and texts = the data's, in the colour of their mark | `Nat.Prime`, `IsSquare` in `ZMod p`, `legendreSym` |
-| Lattice of the plane (`PlaneLattice`) | two rational periods, a window, a marking | drawn dots = the candidates `m ω₁ + n ω₂` in the window, in the colour of their mark; the fundamental parallelogram | `Submodule.span ℤ {ω₁, ω₂}`; `Prime` in `GaussianInt` |
-| Zeros and poles (`RationalPlot`) | rational coefficients of a numerator and a denominator, zeros and poles as Gaussian rationals with multiplicities, a window | circles = the zeros, crosses = the poles, written multiplicities = those above 1; decided: each a root of exactly its multiplicity (`Verified`), the multiplicities adding up to the degrees (`Complete`) | `Polynomial.rootMultiplicity` over ℂ; every complex root marked (`Polynomial.roots`) |
-| Domain colouring (`DomainColouring`) | a `Float` function, a window | none: an illustration, marked `@[figure illustration]`, raster (PNG and PDF) | |
+Add PILean to a Lake project at a commit (a full commit hash;
+`git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest one):
 
-## Formats
+```lean
+-- lakefile.lean
+require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
+```
 
-| Format | Written by | Holds | Source record |
-|---|---|---|---|
-| SVG | `toSvg` of every picture | the drawing, text as text or as outlines, accessible names, declaration links | `<metadata>` with a `pilean:source` element |
-| PNG | `toPng` | the drawing rasterised by PILean (text as outlines) | `iTXt` chunks |
-| APNG, GIF | `Animation.toApng`, `toGif` | every frame of an animation | `iTXt` chunks; a comment |
-| PDF | `toPdf` of every picture, `Image.toPdf` | one vector page, `0.75` points per pixel, text as outlines (no fonts), gradients as shadings | the document information dictionary |
-
-`pilean-build` writes a figure's SVG, PNG and PDF (and an animation's APNG, GIF and still frames; a
-motion's animated SVG, key stills and contact sheet), each with its source record; `pilean-info`
-and `pilean-verify` read every format.
-
-## Use
+The project's `lean-toolchain` must be the one in this repository (now
+`leanprover/lean4:v4.36.0`). Then, in a Lean file of the project:
 
 ```lean
 import PILean
@@ -97,190 +52,296 @@ def fig : Figure where
       .function "cos x" Float.cos (-3.14) 3.14] }]
 
 #eval IO.FS.writeFile "sin.svg" fig.toSvg
+#eval IO.FS.writeFile "sin-dark.svg" { fig with style := Style.dark }.toSvg
 #eval match fig.toPng with
   | some png => IO.FS.writeBinFile "sin.png" png
   | none => pure ()
-#eval IO.FS.writeFile "sin-dark.svg" { fig with style := Style.dark }.toSvg
 ```
 
-This picture has no theorem: `Series.function` samples a floating-point function (`Float.sin`
-is the platform's) adaptively, which is tested, not proved. The plots with a theorem are those of
-exact functions on the rationals and of exact data, `Series.ofExact` and `Series.ofIntPoints`
-([`docs/PROOFS.md`](docs/PROOFS.md)).
+These files are plain exports: they have no source record. `lake exe pilean-info sin.svg` says
+`pilean-info: sin.svg: the SVG file has no pilean:source element` and exits with 1.
 
-A graph is a value too, laid out in layers (or on a circle, or as a tree) and written as SVG or
-PNG (this block and the next continue a file that starts with `import PILean`):
-
-```lean
-open PILean
-
-def deps : Graph := Graph.ofLabelled [("Main", "Parser"), ("Main", "Eval"), ("Parser", "Lexer"),
-  ("Eval", "Parser")]
-
-#eval IO.FS.writeFile "deps.svg" (deps.toSvg)
-```
-
-The gallery (`examples/*.svg`, `examples/*.png`, [`examples/README.md`](examples/README.md)) is
-written by `lake exe pilean-gallery` from the figures in `PILeanTest/Examples.lean`.
-
-```lean
-open PILean PILean.Raster
-
-def picture : Image :=
-  let d := Draw.new 300 200
-  let d := d.rectangle 20 20 280 60
-    (fill := some (.linear ⟨20, 0⟩ ⟨280, 0⟩ #[⟨0, ⟨230, 30, 30, 255⟩⟩, ⟨1, ⟨20, 60, 220, 255⟩⟩]))
-  let d := d.line #[⟨20, 100⟩, ⟨120, 160⟩, ⟨200, 90⟩] (.solid ⟨0, 0, 0, 255⟩) 6 .round .round
-  d.toImage
-
-#eval match picture.writePng with
-  | .ok bytes => IO.FS.writeBinFile "picture.png" bytes
-  | .error e => IO.println e.toString
-```
-
-## Animations of plane figures
-
-A *motion* (`PILean.Plane.Motion`) is a looping animation given by its rests: exact key frames,
-and for each step between two of them what each *actor* does, here a turn about the origin by an
-exact fraction of a full turn (the other moves are a slide, an appearance, a disappearance and a
-morph). The animated SVG plays by itself (SMIL, no script); the stills of the key frames are the
-key figures drawn by the plane figures' pipeline. A move that does not land on the next key is an
-error, and `Motion.svg?` then gives the messages instead of a picture. The example below is a file of its own, because `@[figure]` needs the
-second import:
+A recorded export writes each file with a source record and a manifest beside them. Mark the
+declaration with `@[figure]` and build the figures of the file with `PILean.Trust.build`:
 
 ```lean
 import PILean
 import PILean.Trust.Attr
-open PILean PILean.Plane
+import PILean.Trust.Build
+open PILean PILean.Plot
 
-abbrev Q := Rat × Rat
+@[figure]
+def fig : Figure where
+  title := "Trigonometric functions"
+  panels := #[{
+    x := { label := "x" }, y := { label := "y" },
+    series := #[.function "sin x" Float.sin (-3.14) 3.14,
+      .function "cos x" Float.cos (-3.14) 3.14] }]
 
-def keyAt (p : Q) : Figure :=
-  { width := 320
-    items := #[Plane.Exact.circle ((0, 0) : Q) (1 : Rat) |>.faint |>.named "the unit circle",
-      Plane.Exact.point ((0, 0) : Q) |>.faint,
-      Plane.Exact.label "O" ((0, 0) : Q) .belowLeft |>.faint,
-      (group #[Plane.Exact.point p |>.accent 0 |>.incident .on "the unit circle",
-        Plane.Exact.label "P" p .aboveRight |>.accent 0]).actor "P"] }
-
-/-- A point turned a quarter about the origin. -/
-@[figure illustration]
-def quarter : Motion where
-  keys := #[keyAt (1, 0), keyAt (0, 1)]
-  captions := #["P at (1, 0).", "P turned a quarter about O."]
-  steps := #[{ moves := #[("P", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] }]
-  info := { title := "A quarter turn", description := "The point P turns about O." }
-
-#eval match quarter.svg? with
-  | .ok svg => IO.FS.writeFile "quarter.svg" svg
-  | .error es => IO.println es
+#eval PILean.Trust.build figures% "figures"
 ```
 
-`lake exe pilean-build` writes `quarter.svg`, the poster's and every key's still, and a contact
-sheet, each with its source record; a motion built at a check level other than the default
-(`fail`) is refused unless `--allow-unchecked` is given. Several motions can be panels of one
-picture on one clock (`MotionPanels`). In a Verso page, `:::figure` shows a motion inline, with
-its key stills for readers who turn motion off and in print
-([`verso/README.md`](verso/README.md)). The manual's chapter "Motions" goes through the whole
-way (key frames, moves, pacing, checks, panels, standing, files, pages, site checks), and
-[`docs/DESIGN.md`](docs/DESIGN.md) ("Motions of plane figures") has the design.
-
-## Manual
-
-The manual is a Lean program: a Verso site in the package [`manual/`](manual/), which depends on
-the core and on `pilean-verso-manual` by path. Its examples are elaborated and their printed
-results produced when it is built, its figures are drawn by PILean (light and dark), and its API
-reference has one page per module, read from the library's docstrings. To build it:
+In a file `Quick.lean`, this writes `figures/Quick/fig.svg`, `fig.png`, `fig.pdf` and
+`figures/manifest.json`. Then:
 
 ```
-cd manual
-lake exe pilean-manual --output _out
+$ lake exe pilean-info figures/Quick/fig.svg
+module: Quick
+decl: fig
+file: Quick.lean
+line: 6
+column: 0
+version: 0.1.0
+fingerprint: <64 hexadecimal digits>
+record: pilean-record-6
+checker: <64 hexadecimal digits> (recorded by the build, not checked here)
+standing: illustration (recorded by the build, not checked here)
+$ lake exe pilean-verify figures
+ok: Quick/fig.pdf [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
 ```
 
-and open `_out/html-multi/index.html` through a local web server (the pages use paths from the
-site's root), for instance `python3 -m http.server --directory _out/html-multi`. `lake test` in
-`manual/` checks that every module has its page (`lake exe pilean-manual-pages` writes the page
-files), that every public declaration of the core is documented or on the manual's allow-list,
-and a generated site. The workflow `.github/workflows/manual.yml` builds the manual and uploads
-the site as a GitHub Pages artifact when it is started by hand.
+The checker line names the checker that the build says it used (`PILean.Trust.checkerId`); like
+every value of the record, it is what the build wrote. The fingerprint covers the drawing and its
+declaration, so it changes with them. The record has
+the repository and the commit only when the build is given them
+(`PILean.Trust.build figures% "figures" { repo := some URL, commit := some SHA }`, or
+`lake exe pilean-build --repo URL --commit SHA` for a project's driver). The standing tells what
+was proved. This plot samples a floating-point function, so no theorem is linked to it, and its
+standing is `illustration`. A figure linked to an unconditional equation by `figure_links`
+records `standing: linked` and the theorem's name. `figure_links_weak` links any other proved
+theorem that names the figure, and the check gives it a weaker standing: `standing: partial` when
+no hypothesis is in front of its statement and one part of it names the figure in a form that
+PILean reads as free of hypotheses, and `standing: conditional` otherwise: a hypothesis is in front
+of the statement, or each part that names the figure is outside those forms
+([`docs/TRUST.md`](docs/TRUST.md), "Standing" and "The binders and the parts").
 
-## Tests
+A standing in a record or on a page is what the build claims, and whoever controls the build can
+make it false. A reader establishes it with `pilean-audit`, run from a PILean of their own, never
+from the project. For the quick start, with the project in the folder `project`:
+
+```
+$ git clone https://github.com/eric-vergo/PILean ~/PILean && cd ~/PILean && git checkout REV
+$ lake build pilean-audit
+$ cd ~/project && lake build Quick
+$ ~/PILean/.lake/build/bin/pilean-audit --project ~/project --module Quick \
+    --manifest ~/project/figures/manifest.json > audit.txt
+$ less -S audit.txt
+```
+
+Build the project in a sandbox that cannot read your private files: its build runs its author's
+code as you. Keep the project outside `Documents`, `Desktop`, `Downloads` and your other private
+folders, which the audit refuses to read: move or clone it to another folder. The audit runs none
+of the project's code. It reads the project's `.olean` files in a second process. On macOS, the
+system sandbox prevents that process from writing files, connecting to a network and starting
+processes; on other systems the audit runs only with `--unconfined`, without this protection. A
+crafted `.olean` file can still take control of that process and make it print a false `ok`.
+Building the project yourself does not prevent this: the build runs the author's code, and that
+code can write any `.olean` file. Before it starts the second process, the first one walks every
+folder that it gives it and refuses a symbolic link, a FIFO, a socket, a device, a file with more
+than one name, and a file of a module that it cannot read. A build folder keeps the files of
+earlier builds: when the audit names a file that another version of Lean wrote, delete that build
+folder, build the project again, and run the audit again. `--project` takes the build folders of
+the project and of the packages in its `.lake/packages`, also a package in a folder below its
+repository (it reads the project's `lake-manifest.json` as data); give the folder of a package that
+the project names by a path with `--lib`, and name the modules of the figures with `--module` when
+two folders hold a module of one name, such as `Main`. When a signal asks the audit to end
+(Ctrl-C), it stops its second process and prints a refusal; when the first process is gone, the
+second one ends by itself. The audit reads Lean's libraries and
+PILean's library only from its own build, classifies every figure again, sends every declaration
+that a standing rests on to the kernel again, and compares the result with the manifest and the
+files. PILean has no tagged releases: use the newest commit of the branch `main` of this
+repository for the audit, not the revision that the project names: an
+audit whose first line names no layout of figure records is older than the minimum and establishes
+nothing, and an audit refuses a project whose records have another layout than it reads. It prints
+its identity first (`pilean-audit --identity`), the folders and files that its
+second process may read (`reads:`), then `ok:` for each figure whose standing it established, with
+each theorem's statement as it prints it (the statement of the declaration that it classified and
+that the kernel checked, under its full name), one line for each difference, and last a line
+`summary:`
+that counts the lines of each kind and gives the exit code (`exit=`): read the exit code there, as
+a pager hides the program's. The first process prints the second one's lines only after that
+process has ended and all of its output follows the grammar; otherwise it prints one refusal and
+none of them. Every name and every other text of the project, in a line of either process, is a
+quoted field. The audit's code writes nothing to the standard error; only Lean's runtime and the
+system can, with fixed words (a stack overflow, a lack of memory, a panic of the runtime). Read the
+output with line wrapping off (`less -S`) or with a script that reads it line by line: a terminal
+wraps a long line, and the part after the wrap is not a line. For each page, find the line `ok:` of
+its figure: the word after the name must be the label on the page, and the theorems that the page
+names must be those on the audit's line `figure:`; any other outcome means that the audit does not
+establish the label. A name of printable ASCII is the same inside the audit's quotes; any other
+character is written `\u{H}`, and the page shows the audit's quoted form too. Exit code 2, a line
+`nothing established:`, or `self-check=yes` in the summary means that the run establishes nothing.
+Start the program that you built directly, from a clean shell, not through Lake, elan or a script of
+the project: such a wrapper runs the author's code before the audit and can load code into it (for
+example with `DYLD_INSERT_LIBRARIES`), which no check of the audit can prevent; the audit refuses to
+start when it finds a variable whose name starts with `DYLD_`, or a variable of Lean, Lake or elan.
+The kernel checks each proof and its axioms; that a statement has no hypothesis, that each variable
+in front of it ranges over a type with an element, that the value is not built from the figure and
+that the statement has the form of its label are checks by PILean's own rules. The audit does not
+yet check the pictures, the pages, or the statements that the pages show
+([`docs/TRUST.md`](docs/TRUST.md), "Establish a label yourself").
+
+The manual's [Getting Started](https://eric-vergo.github.io/PILean/Getting-Started/) page
+continues with a PNG and a whole program, and its guide has a chapter for each kind of picture.
+
+## What is in it
+
+- **Drawing.** Colors (sRGB, linear light, OKLab and OKLCH, gamut mapping, WCAG contrast),
+  geometry, Bézier paths, a canvas with groups, clips, gradients, text and per-shape metadata,
+  images with Pillow-style operations, and an anti-aliased rasterizer that computes coverage in
+  integer arithmetic.
+- **Formats.** SVG; PNG (with its own DEFLATE and zlib), APNG and GIF, each with a writer and a
+  reader; one-page vector PDF with a structural checker. All are written in Lean.
+- **Video with exact frames.** `FrameSeq.toMov` and `Animation.toMov` write a QuickTime `.mov`
+  file with no outside encoder: every pixel is stored without loss (Apple's Animation codec, one
+  PNG for each frame, or 32-bit pixels with no compression), every frame has its exact rational
+  time, and the same input gives the same bytes. A reader written from the format reads the
+  files back. The files are not yet tested in players. Apple's present system decoder reads
+  only the files with no compression, and those only at a width that is a multiple of 8, which
+  is the only width that the writer accepts for them; see [`docs/DESIGN.md`](docs/DESIGN.md).
+- **Player copy.** `FrameSeq.toMp4` and `Animation.toMp4` write an MP4 file of H.264 (High
+  4:4:4 Predictive, CAVLC, intra and motion-compensated prediction) of the frames converted to
+  Y′CbCr of ITU-R BT.709 in integer arithmetic. The H.264 coding is lossless in Y′CbCr; the
+  conversion is the only loss: after the documented inverse, each RGB component is within 1 level
+  of 255 (full range, the default) or 2 (limited range). As measured, not by the tests: Apple's
+  video framework (macOS 26) decodes these files within 2 levels (full range) or 3 (limited
+  range), and gives no frame when a side is 48 pixels or less. A decoder written in Lean from the
+  standard checks in the tests that the decoded Y′CbCr is the encoded Y′CbCr exactly. Not yet
+  tested in players; see [`docs/DESIGN.md`](docs/DESIGN.md).
+- **Plots.** Panels, linear and logarithmic axes, lines, scatter, steps, areas and bands, bars,
+  histograms, adaptively sampled functions, error bars, light and dark styles.
+- **Plane figures and motions.** Points, lines, circles, disks, arcs, polygons, angle marks and
+  labels that are placed automatically; exact points over ℚ, ℚ(√d) and ℤ[ζ₅]; layout and contrast
+  checks; looping animations of plane figures between exact key frames (animated SVG with SMIL,
+  no script); explorers for web pages.
+- **Graphs.** Layered (Sugiyama) layout with spline, orthogonal or bundled edges, circular and tree
+  layouts, nested clusters, and a bounded DOT reader and writer.
+- **Diagrams.** Commutative diagrams, Cayley tables and graphs, quivers, Hasse diagrams, Young
+  diagrams and tableaux, permutations, trees, Venn diagrams, lattice paths, polyominoes, plots of
+  sequences, the Ulam spiral, lattices of the plane, zeros and poles, and domain coloring.
+- **The picture core.** `Picture K`, a general picture over a field of numbers: named elements,
+  coordinates given by other elements, paths with Boolean operations, scopes with exact
+  transformations, styles as data. `Picture.plan` resolves a picture to marks with exact
+  positions for every measure of its labels, and lists each part that is not exact with the
+  reason. `Picture.toSvg`, `Picture.toPdf` and `Picture.toPng` draw a picture in a light or a dark
+  theme, with arrow tips, decorations, patterns and Boolean operations on paths; the drawing
+  starts from the resolved positions, and a picture with a problem gives an error and no file ([`docs/design/picture-core.md`](docs/design/picture-core.md)).
+- **Scenes.** `Scene K`, an animation as a value: a stage of named elements of a picture and a
+  play of clips with exact rational times; rates by polynomials are exact, and rates by CSS
+  curves are illustrations. `Scene.at` gives the picture at each rational time, so a theorem can
+  state a pose at a time and the kernel checks it; the table of clips says which clips are exact
+  and which are illustrations ([`docs/design/scenes.md`](docs/design/scenes.md)).
+- **Traceability.** `@[figure]` collects a project's figures; `PILean.Trust.build` and
+  `lake exe pilean-build` render them with a manifest of fingerprints, and `lake exe pilean-verify`
+  and `lake exe pilean-info` check and read them. Each file that a build writes records its Lean
+  declaration, file, line, version, fingerprint and standing, and the repository and commit when
+  the build is given them. A file written with `toSvg` or `toPng` alone has no record.
+
+## What is proved, and what is only tested
+
+A theorem about a PILean picture is about the Lean object that the picture is drawn from, never
+about its pixels. For these kinds of pictures there are theorems that the drawn marks are exactly
+the data:
+
+- a plot of an exact function on the rationals (the points are exactly its values on a stated
+  grid; nothing is proved between two samples), and a plot of exact data;
+- a graph (the nodes and edges are exactly the relation, and the layout has one route per edge);
+- an animation (frame `i` is the drawing at time `i / fps`);
+- a plane figure of exact points (each point is drawn at the frame's image of its conversion);
+- each kind of combinatorial, algebraic and number-theoretic diagram (every mark is the
+  builder's, at its exact position); domain coloring is an illustration and has no theorem.
+
+The step from these exact numbers and lists to pixels is floating point. It is tested, not
+proved. The optional package `pilean-mathlib` states several of the diagrams against Mathlib's
+objects, and proves bounds over ℝ for plots of the sine, exponential, cosine, logarithm,
+arctangent and square root.
+
+[`docs/PROOFS.md`](docs/PROOFS.md) and the manual's chapter
+[What a Picture Proves](https://eric-vergo.github.io/PILean/Trust-and-Proofs/What-a-Picture-Proves/)
+list each theorem and what it does and does not say.
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `PILean/` | the library (`import PILean`); `PILean.Trust.Attr`, which imports `Lean`, is imported separately |
+| `PILeanTest/` | the test driver, the gallery's figures and the command-line tools |
+| `examples/` | the gallery, written by `lake exe pilean-gallery` and checked byte for byte by `lake test` |
+| `manual/` | the manual, a Verso site |
+| `mathlib/` | optional package `pilean-mathlib`: statements against Mathlib and bounds over ℝ |
+| `verso/` | optional packages `pilean-verso` and `pilean-verso-manual`: PILean figures in Verso Blueprint and Verso manual pages |
+| `docs/` | design notes ([`DESIGN.md`](docs/DESIGN.md)), proofs ([`PROOFS.md`](docs/PROOFS.md)), source records ([`TRUST.md`](docs/TRUST.md)) and the checklist of the TikZ and Manim range ([`TIKZ-RANGE.md`](docs/TIKZ-RANGE.md)) |
+| `tools/` | Python checks that compare PILean's output with other programs (`sips`, Ghostscript, Chromium, Graphviz), and `range-page.py`, which writes the manual page of the range checklist from `docs/TIKZ-RANGE.md` |
+| `scripts/` | `docs-publish.sh`, which publishes the manual |
+
+## Build and test
 
 ```
 lake build --wfail
 lake test
 ```
 
-`lake test` runs the named checks (colour, geometry, paths, SVG writer, ticks, PNG and DEFLATE
-with their reader fixtures and mutated files, image operations, rasteriser, LZW, the palette
-quantiser, the animated-image codecs with their mutated files, and the graph layouts) and compares each
-gallery figure's SVG and PNG with its files in `examples/`, byte for byte.
-`lake exe pilean-test --update` rewrites those files after a deliberate change.
+`lake test` runs the checks of each part: colors, geometry, paths, the SVG writer, ticks, PNG and
+DEFLATE with reader fixtures and mutated files, image operations, the rasterizer, the animated
+image codecs, PDF, the graph layouts and the trust layer. It also runs the readers and tools on
+hostile inputs in child processes under limits of CPU time and memory, and compares each gallery
+file with `examples/` byte for byte. It also runs the quick start above as it is written, and
+compares what `pilean-info` and `pilean-verify` print with the lines shown there. `lake exe pilean-test --update` writes those files again
+after an intended change.
 
-Checks against tools already on a Mac (nothing to install):
+The scripts in `tools/` compare the output with programs that are already on a Mac, and with
+Graphviz, Ghostscript, `qpdf` and Playwright when they are installed:
 
 ```
 lake exe pilean-test --png-out /tmp/pilean-png && python3 -I tools/png-check.py scratch /tmp/pilean-png
 lake exe pilean-test --compare-out /tmp/pilean-cmp && python3 -I tools/compare-render.py /tmp/pilean-cmp
 lake exe pilean-test --pdf-out /tmp/pilean-pdf && python3 -I tools/pdf-compare.py /tmp/pilean-pdf --qpdf
 lake exe pilean-test --anim-out /tmp/pilean-anim && python3 -I tools/anim-check.py /tmp/pilean-anim
+lake exe pilean-test --graph-quality /tmp/pilean-graphs && python3 -I tools/graph-compare.py /tmp/pilean-graphs
+lake exe pilean-test --motion-out /tmp/pilean-motion && python3 -I tools/motion-browser-check.py /tmp/pilean-motion
+python3 -I tools/anim-browser-check.py
 lake exe pilean-test --bench
 lake exe pilean-test --graph-bench
-lake exe pilean-test --graph-quality /tmp/pilean-graphs && python3 -I tools/graph-compare.py /tmp/pilean-graphs
-lake exe pilean-test --graph-quality-files PILeanTest/graphs /tmp/pilean-graph-files && python3 -I tools/graph-compare.py /tmp/pilean-graph-files
 ```
 
-The first decodes PILean's zlib streams and PNGs with Python's `zlib`; the second renders the
-gallery's SVGs with `sips` and compares their pixels with PILean's PNGs; the next renders the
-gallery's PDFs with Ghostscript (`gs`) and Quick Look (`qlmanage`) and compares them with PILean's
-PNGs, and checks each with `qpdf --check` when that is installed; the next composes the
-sample APNG and GIF files with a decoder written in Python and checks that both formats show the
-same frames. The last compares the layered graph layout with Graphviz's `dot` (when it is on the
-path) by crossings, edge length and area. `python3 tools/anim-browser-check.py` loads the
-animated SVGs of the gallery in a headless Chromium through Playwright, when that is installed, and
-checks that the picture changes with time and that reduced motion shows the poster frame.
-`lake exe pilean-test --motion-out DIR` followed by `python3 tools/motion-browser-check.py DIR`
-checks the golden motions of plane figures and pictures of panels in Chromium: the rests show
-the key stills, turns follow true arcs at the eased angle, labels and markers stay upright,
-reduced motion shows the still, the picture plays, and the panels of a picture are in phase.
-`tools/site/` holds the checks for a published site built with the Verso adapters (its pictures
-against its files, its markup, its figure pages, and its motions in Chromium), described in
-[`verso/README.md`](verso/README.md) ("Site checks").
+`tools/site/` checks a published site built with the Verso adapters
+([`verso/README.md`](verso/README.md), "Site checks"). The optional packages build and test in
+their own folders. `mathlib/` needs a built Mathlib, which takes several gigabytes of disk.
 
-## Trust model (outline)
+## The manual
 
-PILean treats what it is given as untrusted: text in a figure (titles, labels) is escaped before it
-reaches SVG, characters XML cannot carry are dropped, element and attribute names are checked, and
-every loop is bounded by its input (curve flattening has a cap per curve). The traceability layer
-records in each image the Lean file and declaration that produced it and a fingerprint of the
-drawing and the declaration, with a manifest and two checkers (`pilean-build --check`,
-`pilean-verify`); theorems tie a figure to the Lean object it shows
-([`docs/PROOFS.md`](docs/PROOFS.md)). PNG and DEFLATE data read from files are untrusted: every
-length is checked, the output size is capped, and mutated files end in clean errors. With the
-default limits, reading a PNG of `n` bytes holds at most the input, its image data (at most `n`
-bytes), the data of one other chunk at a time with the strings decoded from it, the text entries
-(their strings with 128 bytes for each entry at most `Limits.maxTextBytes`, 4 MiB; an entry over the
-budget, or a malformed one, is dropped and counted), and two buffers whose sizes together are at
-most `Limits.maxBytes` (512 MiB), allocated only after the header has been checked against the caps;
-its work is linear in those sizes. The buffer of the image data is sized from the header (after a
-check that the compressed data is long enough for it) and inflating stops at its end; a zlib stream
-decoded without an expected size is measured before its output is allocated, so a bomb is refused
-without its output. GIF and APNG hold the composed frames (at most `Limits.maxBytes`, checked before
-each frame is decoded) and a constant number of frame-sized buffers. These bound the buffers the
-readers allocate, not the memory of the whole process. The graph layout's work is bounded by the
-numbers of nodes and edges and two work budgets (`LayeredOptions.layerWork`, `coordinateWork`), with
-a cap on dummy nodes (`maxLayoutNodes`: past it no edge gets dummy nodes; the real nodes are not
-capped); `docs/DESIGN.md` gives the cost of each phase, some of them quadratic in the size of one
-layer or gap. The command-line tools read only regular files, follow no symbolic link below the
-folder they are given, and print what they read escaped. `lake test` runs the readers, the layout
-and the tools on hostile inputs in child processes and checks their memory and CPU time
-(`PILeanTest/Bounds.lean`, `PILeanTest/Tools.lean`). The rasteriser computes coverage in integers
-from outlines on a grid of 1/256 pixel, so the same outlines give the same coverage on every
-machine; the colour of a pixel also depends on its paint, the clips and the compositing ("Exact and
-floating point" in `docs/DESIGN.md`), and the outlines themselves are computed in floating point.
-The rasteriser is tested, not proved. `docs/DESIGN.md` has the details and the open choices.
+The manual is a Lean program in [`manual/`](manual/). Its examples are elaborated, its pictures
+are drawn by PILean, and its API pages are read from the library's docstrings, all when it is
+built:
 
-## Licence
+```
+cd manual
+lake exe pilean-manual --output _out
+python3 -m http.server --directory _out/html-multi
+```
 
-Apache License 2.0 (`LICENSE`). PILean follows the shape of Pillow's API in places; no Pillow code
-is used (`THIRD-PARTY.md`).
+Then open the address that the server prints. The pages use links relative to the page's
+`<base>`, so the site also works below a subpath such as `/PILean/`. In `manual/`, `lake test`
+checks that each module has its API page, that each public declaration of the library has a
+docstring or is on the manual's allow-list, and a generated site.
+
+`scripts/docs-publish.sh` builds the manual on this machine and pushes it to the `gh-pages`
+branch, which GitHub Pages serves. There is no CI.
+
+## Untrusted input
+
+PILean treats its input as untrusted. Text in a figure is escaped before it reaches SVG, and
+`Svg.isInert` checks that an SVG runs no script and loads nothing. The PNG, APNG, GIF and QuickTime
+readers, the DOT reader and the PDF checker check every length and cap their work and output;
+mutated files end in clean errors. The graph layout's work is bounded by budgets. The command-line
+tools read only regular files and follow no symbolic link below the folder they are given.
+[`docs/DESIGN.md`](docs/DESIGN.md) gives the bounds, and [`docs/TRUST.md`](docs/TRUST.md) describes
+the source records and the checkers.
+
+## License
+
+Apache License 2.0 ([`LICENSE`](LICENSE)). PILean follows the shape of Pillow's API in places; it
+uses no Pillow code. [`THIRD-PARTY.md`](THIRD-PARTY.md) lists the published methods and values that
+PILean uses, and the packages that the optional folders require.

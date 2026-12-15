@@ -13,23 +13,33 @@ import PILean.Trust.Renderer
 A fingerprint is the SHA-256, as 64 lowercase hexadecimal digits, of one byte string that binds
 what is drawn to the declaration that draws it.
 
-## The serialisation
+## The serialization
 
 The byte string is the header `PILean fingerprint 2` and a line feed, then nine fields in this
-order: module, declaration, file, line, column, library version, renderer (`rendererId`, which
-changes with any change to the code that turns a figure into bytes, and with the text engine for
-an engine other than the built-in lettering, `rendererWith`), source-text hash,
-specification.
-Each field is written as its length in bytes, a 64-bit unsigned number in big-endian order,
-followed by its bytes. The text fields are UTF-8; the line and the column are their decimal
-digits; the source-text hash is the 64 hexadecimal digits of the SHA-256 of the declaration's
-source text; the specification is the `Output.spec` of the output.
+order:
+
+1. module
+2. declaration
+3. file
+4. line
+5. column
+6. library version
+7. renderer (`rendererId`). It changes with any change to the code that turns a figure into bytes.
+   For an engine other than the built-in lettering, it also changes with the text engine
+   (`rendererWith`).
+8. source-text hash
+9. specification.
+
+Each field is written as its length in bytes, a 64-bit unsigned number in big-endian order, followed
+by its bytes. The text fields are UTF-8. The line and the column are their decimal digits. The
+source-text hash is the 64 hexadecimal digits of the SHA-256 of the declaration's source text. The
+specification is the `Output.spec` of the output.
 
 ## Main definitions
 
 * `SourceData`: the recorded source of a declaration
 * `fingerprint`: the fingerprint of a specification and a source
-* `FigureEntry`: a declaration with its source data and a thunk producing its outputs
+* `FigureEntry`: a declaration with its source data and a thunk that produces its outputs
 * `FigureEntry.source`: the `Source` record of one output
 * `FigureEntry.standing`: the figure's standing (`Standing`), as `figures%` set it
 -/
@@ -82,29 +92,54 @@ structure FigureEntry extends SourceData where
   /-- The files the declaration is rendered to. -/
   outputs : Unit → Array Output
 
-/-- The standing of the entry's figure: the standing `figures%` set on its outputs (the first
-output's; every output of an entry `figures%` makes has the same), an unmarked illustration for an
-entry without outputs. -/
+/-- The standing of the entry's figure. It is the standing that `figures%` set on its outputs, taken
+from the first output. Every output of an entry that `figures%` makes has the same standing. An
+entry without outputs gets an unmarked illustration. -/
 def FigureEntry.standing (e : FigureEntry) : Standing :=
   ((e.outputs ())[0]?.map (·.standing)).getD (.illustration false)
 
-/-- The standing and the theorems as a source record and a manifest keep them: the word of
-`Standing.word`, and for a linked figure its theorems, in order. -/
+/-- The parts of the entry's picture that the renderer places in floating point (`Output.floating`),
+taken from the first output as `FigureEntry.standing` is. -/
+def FigureEntry.floating (e : FigureEntry) : Array (String × Array String) :=
+  ((e.outputs ())[0]?.map (·.floating ())).getD #[]
+
+/-- The libraries that PILean trusted for the theorems of the entry's standing (`Output.trusted`),
+taken from the first output as `FigureEntry.standing` is. -/
+def FigureEntry.trusted (e : FigureEntry) : Array String :=
+  ((e.outputs ())[0]?.map (·.trusted)).getD #[]
+
+/-- The checker that gave the entry's standing (`Output.checker`), taken from the first output as
+`FigureEntry.standing` is. It is empty when the entry was not made by `figures%` or
+`site_figures%`. -/
+def FigureEntry.checker (e : FigureEntry) : String :=
+  ((e.outputs ())[0]?.map (·.checker)).getD ""
+
+/-- The standing and the theorems as a source record and a manifest keep them. These are the word of
+`Standing.word` and, for a figure with linked theorems, the theorems of its standing, in order. -/
 def Standing.fields (s : Standing) : Option String × Option (Array String) :=
   (some s.word, if s.theorems.isEmpty then none else some s.theorems)
 
-/-- The `Source` record written into the file of an output: the recorded source, the library
-version, the fingerprint of the output's specification, the output's standing with its theorems
-(`Standing.fields`), the record of a motion (`Output.motion`), and the repository and commit if
-given. The standing is not part of the
-fingerprint, which identifies the drawing and its declaration; it is part of the file, so its
-SHA-256 in the manifest covers it. -/
+/-- The `Source` record written into the file of an output. It has these parts:
+
+* the recorded source
+* the library version
+* the fingerprint of the output's specification
+* the output's standing with its theorems (`Standing.fields`), the libraries that PILean trusted
+  for them (`Output.trusted`) and the mark `refused` of an illustration
+* the record of a motion (`Output.motion`)
+* the repository and commit, if given.
+
+The standing is not part of the fingerprint, which identifies the drawing and its declaration. It is
+part of the file, so its SHA-256 in the manifest covers it. -/
 def FigureEntry.source (e : FigureEntry) (o : Output) (repo commit : Option String := none) :
     Source :=
   { module := e.module, decl := e.decl, file := e.file, line := e.line, column := e.column,
     repo, commit, version := PILean.version,
     fingerprint := some (fingerprint o.spec e.toSourceData
       (renderer := rendererWith o.textEngine)),
-    standing := o.standing.fields.1, theorems := o.standing.fields.2, motion := o.motion () }
+    checker := if o.checker.isEmpty then none else some o.checker,
+    standing := o.standing.fields.1, theorems := o.standing.fields.2,
+    trusted := if o.trusted.isEmpty then none else some o.trusted,
+    refused := o.standing matches .illustration _ true, motion := o.motion () }
 
 end PILean.Trust

@@ -7,24 +7,23 @@ import PILean.Geometry
 /-!
 # Sampling functions for plots
 
-A function's graph is drawn from samples chosen for the picture: dense where the curve bends,
-sparse where it is straight, and broken where it is not continuous.
+A function's graph is drawn from samples chosen for the picture. They are dense where the curve
+bends, sparse where it is straight, and broken where it is not continuous.
 
-* The interval starts as 64 equal pieces (`maxPoints - 1` if that is fewer). A piece is
-  halved while its midpoint is more than a tolerance (a quarter of a pixel) off the chord, or
-  the piece is wider than 8 pixels, down to a depth of 14 halvings, within a budget of points.
-  Values more than the plot's height beyond the range it shows are treated as at that distance,
-  so that nothing is refined out of sight.
-* A sample whose value is not finite breaks the curve; the edge of the region where the function
-  is defined is found by halving (so `√x` reaches its end and `1/x` stops at its pole).
-* A piece halved to the full depth whose ends still lie more than two pixels apart is a jump:
-  the curve is broken there instead of drawn across it (the vertical line through a pole of
-  `tan x` is not drawn, nor the risers of `⌊x⌋`). When the budget stops the halving first, only
-  ends more than the plot's height apart count as a jump.
+* The interval starts as 64 equal pieces (`maxPoints - 1` if that is fewer). A piece is halved while
+  one of two conditions holds. Either its midpoint is more than a tolerance (a quarter of a pixel)
+  off the chord, or the piece is wider than 8 pixels. The halving goes down to a depth of 14
+  halvings, within a budget of points. Values more than the plot's height beyond the range that it
+  shows are treated as at that distance. Thus nothing is refined out of sight.
+* A sample whose value is not finite breaks the curve. The edge of the region where the function is
+  defined is found by halving (so `√x` reaches its end and `1/x` stops at its pole).
+* A piece halved to the full depth whose ends still lie more than two pixels apart is a jump. The
+  curve is broken there instead of drawn across it. For example, the vertical line through a pole of
+  `tan x` is not drawn, and neither are the risers of `⌊x⌋`. When the budget stops the halving
+  first, only ends more than the plot's height apart count as a jump.
 
-Work is bounded: at most `maxPoints` evaluations of the function, the 65 ends of the first
-pieces included; a budget below 2 points evaluates nothing and draws nothing (one point makes no
-line).
+Work is bounded: at most `maxPoints` evaluations of the function, the 65 ends of the first pieces
+included. A budget below 2 points evaluates nothing and draws nothing (one point makes no line).
 
 ## Main definitions
 
@@ -42,8 +41,8 @@ private structure Piece where
   depth : Nat
 
 
-/-- `sampleFunction` with the function's values computed in a monad: the same samples in the
-same order, so that a caller can observe the evaluations (count them, for instance). -/
+/-- `sampleFunction` with the function's values computed in a monad. It gives the same samples in
+the same order, so that a caller can observe the evaluations (count them, for example). -/
 def sampleFunctionM {M : Type → Type} [Monad M] (f : Float → M Float) (x0 x1 : Float)
     (sx sy height : Float) (ylo yhi : Float) (maxPoints : Nat := 6000) (tol : Float := 0.25) :
     M (Array (Array Point)) := do
@@ -107,10 +106,10 @@ def sampleFunctionM {M : Type → Type} [Monad M] (f : Float → M Float) (x0 x1
   if cur.size > 1 then out := out.push cur
   return out
 
-/-- The graph of `f` on `[x0, x1]` as polylines in data coordinates, for a plot where a unit of
-`x` is `sx` pixels, a unit of `y` is `sy` pixels, the plot is `height` pixels high and shows the
-values from `ylo` to `yhi` (see the module docstring). It evaluates `f` at most `maxPoints`
-times; with `maxPoints` below 2 it evaluates nothing and returns no polyline. -/
+/-- The graph of `f` on `[x0, x1]` as polylines in data coordinates (see the module docstring). In
+the plot, a unit of `x` is `sx` pixels and a unit of `y` is `sy` pixels. The plot is `height` pixels
+high. It shows the values from `ylo` to `yhi`. The function evaluates `f` at most `maxPoints` times.
+With `maxPoints` below 2, it evaluates nothing and returns no polyline. -/
 def sampleFunction (f : Float → Float) (x0 x1 : Float) (sx sy height : Float)
     (ylo yhi : Float) (maxPoints : Nat := 6000) (tol : Float := 0.25) : Array (Array Point) :=
   Id.run (sampleFunctionM (fun x => pure (f x)) x0 x1 sx sy height ylo yhi maxPoints tol)

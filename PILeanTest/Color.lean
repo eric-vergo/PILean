@@ -24,24 +24,24 @@ namespace PILeanTest.Color
 
 open PILean
 
-/-- `x` is within `tol` of `y`. -/
+/-- True if `x` is within `tol` of `y`. -/
 def near (x y tol : Float) : Bool := (x - y).abs ≤ tol
 
-/-- The OKLab coordinates of `c` are within `tol` of `(l, a, b)`. -/
+/-- True if the OKLab coordinates of `c` are within `tol` of `(l, a, b)`. -/
 def labNear (c : Rgba) (l a b tol : Float) : Bool :=
   let o := c.toOkLab
   near o.l l tol && near o.a a tol && near o.b b tol
 
-/-- Every byte survives decoding and encoding. -/
+/-- True if every byte survives a decode and an encode. -/
 def byteRoundTrip : Bool :=
   (List.range 256).all fun i =>
     let c := Rgba.rgb i.toUInt8 i.toUInt8 i.toUInt8
     c.toLinear.toRgba == c
 
-/-- The colour survives conversion to OKLCH and back through gamut mapping. -/
+/-- True if the colour survives conversion to OKLCH and back through gamut mapping. -/
 def lchRoundTrip (c : Rgba) : Bool := Rgba.ofOkLch c.toOkLch == c
 
-/-- Every colour channel of `c` is within `[0, 1]`. -/
+/-- True if every colour channel of `c` is within `[0, 1]`. -/
 def inUnit (c : LinearRgba) : Bool :=
   0 ≤ c.r && c.r ≤ 1 && 0 ≤ c.g && c.g ≤ 1 && 0 ≤ c.b && c.b ≤ 1
 

@@ -7,7 +7,7 @@ import PILeanTest.Examples
 /-!
 # Checks of plane figures, arcs, shape metadata, the plane palette and exact points
 
-* Arcs (`Path.arc`): the pieces, their ends, and the radial error against the stated bound.
+* Arcs (`Outline.arc`): the pieces, their ends, and the radial error against the stated bound.
 * The frame (`Plane.Frame`): the map and its inverse, fitting (everything inside the padding, the
   page used across its width), clipping of lines and rays.
 * Labels: the box of a label stands `offset` pixels from its point in every placement.
@@ -25,18 +25,18 @@ namespace PILeanTest.PlaneChecks
 
 open PILean PILean.Plane PILean.Exact PILeanTest.PlaneExact
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Whether two floats differ by at most `tol`. -/
+/-- True if two floats differ by at most `tol`. -/
 def near (a b : Float) (tol : Float := 1e-9) : Bool := (a - b).abs ≤ tol
 
-/-- Whether two points differ by at most `tol` in each coordinate. -/
+/-- True if two points differ by at most `tol` in each coordinate. -/
 def nearPt (p q : Point) (tol : Float := 1e-9) : Bool := near p.x q.x tol && near p.y q.y tol
 
 /-- The largest distance from the circle `(c, r)` of the points of the path's cubics, sampled
 256 times each. -/
-def radialError (c : Point) (r : Float) (p : Path) : Float := Id.run do
+def radialError (c : Point) (r : Float) (p : Outline) : Float := Id.run do
   let mut cur : Point := ⟨0, 0⟩
   let mut worst := 0
   for cmd in p.cmds do
@@ -45,7 +45,7 @@ def radialError (c : Point) (r : Float) (p : Path) : Float := Id.run do
     | .cubic a b q =>
       for i in [0:257] do
         let t := i.toFloat / 256
-        worst := max worst (((Path.bezierAt [cur, a, b, q] t) - c).norm - r).abs
+        worst := max worst (((Outline.bezierAt [cur, a, b, q] t) - c).norm - r).abs
       cur := q
     | _ => pure ()
   return worst
@@ -57,40 +57,40 @@ def arcs : Array (String × Bool) :=
     [(0, 1.5707963267948966), (0.3, 2.9), (-1, -5.5), (2, 2.1), (0, 6.283185307179586),
       (1, 1 - 4.2), (0, 0.001)]
   #[("arc: pieces of at most a quarter turn",
-      Path.arcPieceCount 1.5707963267948966 == 1 && Path.arcPieceCount 1.6 == 2 &&
-      Path.arcPieceCount (-3.2) == 3 && Path.arcPieceCount 6.3 == 4 &&
-      Path.arcPieceCount 100 == 4 && Path.arcPieceCount 0 == 1),
+      Outline.arcPieceCount 1.5707963267948966 == 1 && Outline.arcPieceCount 1.6 == 2 &&
+      Outline.arcPieceCount (-3.2) == 3 && Outline.arcPieceCount 6.3 == 4 &&
+      Outline.arcPieceCount 100 == 4 && Outline.arcPieceCount 0 == 1),
     ("arc: no pieces for a sweep or radius that is not finite",
-      Path.arcPieceCount ((0 : Float) / 0) == 0 &&
-      (Path.arc c 2 0 ((1 : Float) / 0)).cmds.isEmpty &&
-      (Path.arc c ((0 : Float) / 0) 0 1).cmds.isEmpty),
+      Outline.arcPieceCount ((0 : Float) / 0) == 0 &&
+      (Outline.arc c 2 0 ((1 : Float) / 0)).cmds.isEmpty &&
+      (Outline.arc c ((0 : Float) / 0) 0 1).cmds.isEmpty),
     ("arc: the quarter-turn error bound is 2.73e-4 of the radius",
-      near (Path.arcError 1 1.5707963267948966) 2.7253e-4 1e-7),
+      near (Outline.arcError 1 1.5707963267948966) 2.7253e-4 1e-7),
     ("arc: starts and ends on the circle at the given angles",
       sweeps.all fun (a, b) =>
-        let p := Path.arc c 2 a b
+        let p := Outline.arc c 2 a b
         let tau := 6.283185307179586
         let b' := a + max (-tau) (min tau (b - a))
-        match (p.cmds[0]? : Option PathCmd), (p.cmds.back? : Option PathCmd) with
+        match (p.cmds[0]? : Option OutlineCmd), (p.cmds.back? : Option OutlineCmd) with
         | some (.move s), some (.cubic _ _ e) =>
           nearPt s ⟨c.x + 2 * a.cos, c.y + 2 * a.sin⟩ &&
             nearPt e ⟨c.x + 2 * b'.cos, c.y + 2 * b'.sin⟩
         | _, _ => false),
     ("arc: within the stated error of the circle, and near it (not far below the bound)",
       sweeps.all fun (a, b) =>
-        let p := Path.arc c 3 a b
-        let n := Path.arcPieceCount (b - a)
+        let p := Outline.arc c 3 a b
+        let n := Outline.arcPieceCount (b - a)
         let tau := 6.283185307179586
         let δ := (max (-tau) (min tau (b - a))) / n.toFloat
-        let bound := Path.arcError 3 δ
+        let bound := Outline.arcError 3 δ
         let e := radialError c 3 p
         e ≤ bound * 1.0001 + 1e-12 && (bound < 1e-9 || e ≥ bound * 0.5)),
     ("arc: arcTo continues a path with a line to the arc's start",
-      match (((Path.empty.moveTo c).arcTo c 1 0 1).close).cmds.toList with
+      match (((Outline.empty.moveTo c).arcTo c 1 0 1).close).cmds.toList with
       | [.move _, .line q, .cubic .., .close] => nearPt q ⟨c.x + 1, c.y⟩
       | _ => false),
     ("arc: a full turn closes on itself",
-      match (Path.arc c 1 0.5 (0.5 + 6.283185307179586)).cmds.toList with
+      match (Outline.arc c 1 0.5 (0.5 + 6.283185307179586)).cmds.toList with
       | .move s :: rest =>
         rest.length == 4 && (match rest.getLast? with
           | some (.cubic _ _ e) => nearPt s e 1e-12
@@ -210,7 +210,7 @@ browsers and PILean's images of plane figures composite). -/
 def contrastOnTint (c tint bg : Rgba) (a : Float) : Float :=
   contrast c (srgbOver { tint with a := (a * 255).round.toUInt8 } bg)
 
-/-- Whether a plane palette meets the requirements of `PILean.Style` on a background: the ink at
+/-- True if a plane palette meets the requirements of `PILean.Style` on a background: the ink at
 least 7:1, every accent and the faint colour at least 4.5:1 on the background; on a fill tinted
 with one accent, the ink at least 7:1, that accent at least 4.5:1, the faint colour at least
 3:1. -/
@@ -326,7 +326,7 @@ def exact : Array (String × Bool) :=
         let q := fig.env.frame.toScreen (PlanePoint.toPoint z)
         (drawItem fig.env (Plane.Exact.point z)).all fun s =>
           match s with
-          | .path p _ _ _ => match p.bounds with
+          | .path p _ _ _ _ => match p.bounds with
             | some b => nearPt ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ q 1e-9
             | none => false
           | _ => false),
@@ -454,7 +454,9 @@ def extensionChecks : Array (String × Bool) :=
   #[("plot: equal aspect gives as many pixels per unit across as down",
       (ppx - ppy).abs ≤ 1),
     ("plot: bands drawn under the series, in SVG and PNG",
-      has Examples.equalAxes.toSvg "|y| ≤ 1/2" && Examples.equalAxes.toPng.isSome &&
+      let lettered := { Examples.equalAxes with
+        style := { Examples.equalAxes.style with text := .lettering } }
+      has lettered.toSvg "|y| ≤ 1/2" && Examples.equalAxes.toPng.isSome &&
       has (Examples.dark Examples.equalAxes).toSvg (Svg.rgbHex Style.dark.inkMuted)),
     ("graph: the fixed layout keeps the given positions",
       let c0 := centre lay.nodes[0]!.box
@@ -478,7 +480,7 @@ def extensionChecks : Array (String × Bool) :=
       (lv.filter fun lf => match lf.geom with | .point _ => true | _ => false).size == 7 &&
       (lv.filter fun lf => match lf.geom with | .segment .. => true | _ => false).size == 9)]
 
-/-- Whether two colours differ by at most `tol` levels in each channel. -/
+/-- True if two colours differ by at most `tol` levels in each channel. -/
 def nearColour (a b : Rgba) (tol : Nat := 1) : Bool :=
   let d := fun (x y : UInt8) => if x ≥ y then (x - y).toNat else (y - x).toNat
   d a.r b.r ≤ tol && d a.g b.g ≤ tol && d a.b b.b ≤ tol
@@ -546,7 +548,7 @@ def styleChecks : Array (String × Bool) :=
       [MarkerShape.dot, .ring, .square, .diamond, .cross].all fun m => [true, false].all fun h =>
         let sh := lensF.env.marker { marker := m, halo := h } ⟨50, 50⟩
         sh.size == (if h then 2 else 1) && sh.all fun s => match s with
-          | .path p _ _ _ => match p.bounds with
+          | .path p _ _ _ _ => match p.bounds with
             | some b => nearPt ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ ⟨50, 50⟩ 1e-6
             | none => false
           | _ => false),
@@ -606,8 +608,10 @@ def styleChecks : Array (String × Bool) :=
       narrowOuts.map (·.name) == #["", "", "", "-narrow", "-narrow"] &&
       (ref.narrow.map fun n => n.frame.width == 360 && n.style.plane.labelSize == 15).getD false &&
       (ref.narrow.map (·.problems.isEmpty)).getD false),
-    ("I: SVG text is drawn as shapes by default",
-      !has ref.toSvg "<text" && has (ref.toSvg (outlines := false)) "<text"),
+    ("I: SVG text is drawn as shapes by default, and always with LeAnTeX",
+      let lettered := { ref with style := { ref.style with text := .lettering } }
+      !has lettered.toSvg "<text" && has (lettered.toSvg (outlines := false)) "<text" &&
+        !has (ref.toSvg (outlines := false)) "<text"),
     ("J: a label beside a segment clears it, at the least offset",
       beside.problems.isEmpty &&
       (beside.autoPlaced.leaves.any fun lf => match lf.geom with

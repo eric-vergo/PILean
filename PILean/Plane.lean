@@ -11,12 +11,12 @@ import PILean.Plane.Render
 /-!
 # Plane figures
 
-Figures of plane geometry: points, segments, lines and rays clipped to the frame, arrows,
-circles, closed disks, arcs, sectors, polygons, angle marks and labels attached to points, in
-world coordinates with `y` upwards, fitted into a page with one scale for both axes, and drawn on
-the vector canvas (SVG and PNG from one drawing). Strokes, markers, arrowheads and labels keep
-their sizes in pixels at every scale; colours are roles of `Style.plane`, so `Style.dark` gives
-the dark twin of any figure in the default colours.
+Figures of plane geometry. These are points, segments, lines and rays clipped to the frame,
+arrows, circles, closed disks, arcs, sectors, polygons, angle marks and labels attached to points.
+They are in world coordinates with `y` upwards. A figure is fitted into a page with one scale for
+both axes, and drawn on the vector canvas (SVG and PNG from one drawing). Strokes, markers,
+arrowheads and labels keep their sizes in pixels at every scale. Colors are roles of
+`Style.plane`. Thus `Style.dark` gives the dark twin of any figure in the default colors.
 
 * `PILean.Plane.Basic`: the elements (`Geom`), their looks (`Look`, `Tone`), items with metadata
   (`Item`), the builders and the modifiers.

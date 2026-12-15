@@ -28,7 +28,7 @@ def gridOf (lo hi : Rat) (n : Nat) : List (Int × Nat) := (Exact.grid lo hi n).m
 (not reduced to lowest terms first). -/
 def quotient (a : Int) (b : Nat) : Float := Float.ofInt a / b.toFloat
 
-/-- Whether `Exact.toFloat` of `a c / (b c)` is the `Float` quotient of `a c` and `b c` for
+/-- True if `Exact.toFloat` of `a c / (b c)` is the `Float` quotient of `a c` and `b c` for
 every `|a| ≤ 40`, `1 ≤ b ≤ 40` and each common factor `c` given: the conversion of the fraction
 in lowest terms and of the same fraction not reduced agree. -/
 def reducedAgrees (factors : List Nat) : Bool :=
@@ -40,7 +40,7 @@ def reducedAgrees (factors : List Nat) : Bool :=
 /-- The panel layouts of a figure and its style. -/
 def layoutsOf (fig : Figure) : Array PanelLayout := fig.layout
 
-/-- Whether every point of the series has a position on the first panel of the figure. -/
+/-- True if every point of the series has a position on the first panel of the figure. -/
 def allPositioned (fig : Figure) (s : Series) : Bool :=
   match (layoutsOf fig)[0]? with
   | some l => s.points.all fun p => (l.pos p).isSome

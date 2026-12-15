@@ -9,10 +9,10 @@ import PILean.Text.LetteringGreek
 /-!
 # Lettering glyph data: mathematical operators, relations and brackets
 
-The designs of the mathematical signs of the built-in single-stroke typeface that plot labels
-use beyond the basic ones: floor and ceiling brackets, angle brackets, big operators, set and
-logic signs, relations, blackboard-bold letters and primes (the glyph shapes are the authors' own
-design). Signs that stand beside letters are centred about `y = 330`.
+The designs of the mathematical signs of the built-in single-stroke typeface that plot labels use
+beyond the basic ones. These are floor and ceiling brackets, angle brackets, big operators, set and
+logic signs, relations, blackboard-bold letters and primes. The glyph shapes are the authors' own
+design. Signs that stand beside letters are centered about `y = 330`.
 
 ## Main definitions
 

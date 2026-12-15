@@ -7,9 +7,8 @@ import PILean.Text.LetteringGlyphs
 /-!
 # Lettering glyph data: punctuation and basic mathematical signs
 
-The designs of the ASCII punctuation, the quotes and dashes, the signs of arithmetic and the
-basic relations of the built-in single-stroke typeface (the glyph shapes are the authors' own
-design).
+The designs of the ASCII punctuation, the quotes and dashes, the signs of arithmetic and the basic
+relations of the built-in single-stroke typeface. The glyph shapes are the authors' own design.
 
 ## Main definitions
 

@@ -87,9 +87,9 @@ structure FigureData where
   numbering : String := "sub"
   /-- With `sub`: `full` (the whole section path) or `first` (the chapter) as prefix. -/
   subPrefix : String := "full"
-  /-- Whether the picture is put inline as an `svg` element (`inline := true`). -/
+  /-- True if the picture is put inline as an `svg` element (`inline := true`). -/
   inline : Bool := false
-  /-- Whether the figure is an explorer (`figure_explorer`): its frames inline, with controls. -/
+  /-- True if the figure is an explorer (`figure_explorer`): its frames inline, with controls. -/
   explorer : Bool := false
 deriving ToJson, FromJson, Inhabited, Repr
 
@@ -134,7 +134,7 @@ end
 
 /-! ### Checks made when the directive is elaborated -/
 
-/-- Whether `s` is a CSS length a figure accepts for `width`: a number of at most six digits with
+/-- True if `s` is a CSS length a figure accepts for `width`: a number of at most six digits with
 an optional fraction, then `%`, `px`, `rem`, `em`, `ch` or `vw`. -/
 def isCssLength (s : String) : Bool :=
   let units := ["%", "px", "rem", "em", "ch", "vw"]
@@ -145,7 +145,7 @@ def isCssLength (s : String) : Bool :=
       !n.isEmpty && n.length ≤ 9 && parts.length ≤ 2 &&
         parts.all (fun p => p.all Char.isDigit) && !(parts.headD "").isEmpty
 
-/-- Whether `s` is a backdrop a figure accepts: a relative path of the site of at most 200
+/-- True if `s` is a backdrop a figure accepts: a relative path of the site of at most 200
 characters, in components of letters, digits, `-`, `_` and `.` (none of them `.` or `..`),
 separated by `/`, in which `{theme}` may stand for `light` or `dark`. -/
 def validBackdrop (s : String) : Bool :=
@@ -158,7 +158,7 @@ def validBackdrop (s : String) : Bool :=
 /-- The address of a backdrop in a theme (`light` or `dark`): `{theme}` replaced by it. -/
 def backdropUrl (b theme : String) : String := b.replace "{theme}" theme
 
-/-- Whether a backdrop has a picture for each theme (it contains `{theme}`). -/
+/-- True if a backdrop has a picture for each theme (it contains `{theme}`). -/
 def backdropThemed (b : String) : Bool := (b.splitOn "{theme}").length > 1
 
 /-- White space runs as one space, ends trimmed. -/
@@ -282,8 +282,8 @@ structure FigureGenre where
   figure block with the explorers' script and stylesheet, so that only a site that shows an
   explorer carries them. -/
   explorerBlock : Name
-  /-- Whether the directive must give `alt` and the figure a caption or a doc string; otherwise
-  the doc string is the default text alternative, with a warning when there is none. -/
+  /-- True if the directive must give `alt` and the figure a caption or a doc string; otherwise the
+  doc string is the default text alternative, with a warning when there is none. -/
   requireAlt : Bool
   /-- The numbering and the numbering's prefix of the figures. -/
   numbering : CoreM (String × String) := pure ("global", "full")
@@ -606,7 +606,7 @@ structure DeclStyle where
 
 instance : Inhabited DeclStyle := ⟨{ decl := fun _ => .empty, place := fun _ _ => .empty }⟩
 
-/-- Whether a character is left as it is in a `lean:decl/` link. -/
+/-- True if a character is left as it is in a `lean:decl/` link. -/
 def declLinkChar (c : Char) : Bool :=
   c.toNat < 128 && (c.isAlphanum || c == '.' || c == '_' || c == '~' || c == '-' || c == '\'' ||
     c == '!' || c == '/' || c == ':')
@@ -669,14 +669,30 @@ def declLinkHtml (s : DeclStyle) (l : Links) (n : String) (here : Option String 
     else pure html%{<a class="pilean-site-link" href={h}>{s.decl n}</a>}
 
 open Verso.Output.Html in
+/-- The key of the theorem in a figure's source line, by the figure's standing in the site's
+render (`standing`): the label of the standing `linked` (`linkedLabel`), `linked-floating`
+(`linkedFloatingLabel`), `partial` (`partialLabel`) or `conditional` (`conditionalLabel`), each
+with its class. Without a render, or
+for a standing without theorems, nothing about the theorem was checked, so the key is
+`uncheckedLabel`. -/
+def theoremKey (standing : Option Standing) : String × String :=
+  match standing with
+  | some (.linked _) => (linkedLabel, "pilean-source-linked")
+  | some (.linkedFloating _) => (linkedFloatingLabel, "pilean-source-linked-floating")
+  | some (.partialStatement _) => (partialLabel, "pilean-source-partial")
+  | some (.conditional _) => (conditionalLabel, "pilean-source-conditional")
+  | _ => (uncheckedLabel, "pilean-source-unchecked")
+
+open Verso.Output.Html in
 /-- The source line under a figure's caption; the figure's own declaration gets no link to the
-figure itself (`here`). -/
+figure itself (`here`). The key of the theorem follows the figure's `standing` (`theoremKey`). -/
 def sourceLineWith (s : DeclStyle) (l : Links) (st : TraverseState) (p : Placed) (fp : String)
-    (here : Option String := none) : IO Html := do
+    (here : Option String := none) (standing : Option Standing := none) : IO Html := do
   let d := p.data
+  let (key, keyCls) := theoremKey standing
   let thm : Html ← match d.proves with
     | some t => pure html%{<span class="pilean-source-item">
-        <span class="pilean-source-key">{"Linked theorem"}</span>{← declLinkHtml s l t.name}
+        <span class={s!"pilean-source-key {keyCls}"}>{key}</span>{← declLinkHtml s l t.name}
         {s.place t p.theoremHref}</span>}
     | none => pure .empty
   let src : DeclRef := { name := d.decl, module := d.module, file := d.file, line := d.line }
@@ -698,6 +714,38 @@ open Verso.Genre.Manual in
 deferred. -/
 def explorerJsFile : JsFile :=
   { filename := "pilean-explorer.js", defer := true, contents := ⟨explorerJs⟩, sourceMap? := none }
+
+/-! The stylesheets are files of the site too, each a copy of a file of the folder `static`, so a
+page has no `style` element of the adapter in its head. -/
+
+open Verso.Genre.Manual in
+/-- The stylesheet of the figure blocks and the figures page (`figureCss`), `pilean-figure.css`. -/
+def figureCssFile : CssFile := { filename := "pilean-figure.css", contents := ⟨figureCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of a figure's page (`pageCss`), `pilean-page.css`. -/
+def pageCssFile : CssFile := { filename := "pilean-page.css", contents := ⟨pageCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of inline pictures (`inlineCss`), `pilean-inline.css`. -/
+def inlineCssFile : CssFile := { filename := "pilean-inline.css", contents := ⟨inlineCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of explorers (`explorerCss`), `pilean-explorer.css`. -/
+def explorerCssFile : CssFile := { filename := "pilean-explorer.css", contents := ⟨explorerCss⟩ }
+
+open Verso.Genre.Manual in
+/-- The stylesheet of motions, `pilean-motion.css`: the file `static/pilean-motion.css`, which
+holds `motionCss` written out on one line (`motionCssFileAgrees`). -/
+def motionCssFile : CssFile :=
+  { filename := "pilean-motion.css", contents := ⟨include_str "../static/pilean-motion.css"⟩ }
+
+/-- Does `static/pilean-motion.css` hold `motionCss`, after its comments? The adapter's checks
+(`lake test`) require it. -/
+def motionCssFileAgrees : Bool :=
+  let text := motionCssFile.contents.css
+  let rules := (text.splitOn "*/").getLast?.getD ""
+  rules.trimAscii.toString == motionCss
 
 /-- The id a figure's elements are named after: its anchor's id, or one from its declaration and
 its place in the document. -/
@@ -904,6 +952,7 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
   let cls := if d.explorer then cls ++ " pilean-figure-explorer" else cls
   let role := if d.explorer then #[("role", "group"), ("aria-labelledby", capId)] else #[]
   let source ← sourceLineWith s l st p (shownFingerprint p) (here := placedLink? st p)
+    (standing := (site.bind fun x => x.figures[d.decl]?).map (·.standing))
   let isMotion := (site.bind fun x => x.figures[d.decl]?).any fun f => (motionOf? f.files).isSome
   let cls := if isMotion then cls ++ " pilean-figure-has-motion" else cls
   let note : Html := if isMotion then
@@ -922,16 +971,16 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
 
 /-! ### The figures page and references -/
 
-/-- The words of a figure's standing, as its page and the figures page say them first. -/
+/-- The words of a figure's standing, as its page and the figures page say them first: its label
+(`Standing.label`), followed by a colon when theorems follow it. The standings `linked`,
+`partial` and `conditional` have different labels. -/
 def standingWords (s : Standing) : String :=
-  match s with
-  | .linked #[_] => "Linked theorem:"
-  | .linked _ => "Linked theorems:"
-  | .illustration _ => "Illustration: no theorem is linked to it"
+  if s.theorems.isEmpty then s.label else s.label ++ ":"
 
 open Verso.Output.Html in
-/-- The standing of the figure `decl` in the figures page's list: the words of `standingWords`
-and, for a figure with linked theorems, each theorem with its link and place. -/
+/-- The standing of the figure `decl` in the figures page's list: the lead `claimLead` and the words
+of `standingWords`, and, for a figure with linked theorems, each theorem with its link and
+place. -/
 def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (decl : String) :
     IO Html := do
   let some fig := site.bind (·.figures[decl]?)
@@ -946,7 +995,8 @@ def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (
       | none => .empty
     pure html%{<span class="pilean-standing-theorem">{← declLinkHtml s l t}{place}</span>}
   let cls := s!"pilean-standing pilean-standing-{fig.standing.word}"
-  pure html%{<dt>{"Standing"}</dt><dd class={cls}>{.text (standingWords fig.standing)}
+  let words := claimLead ++ " " ++ standingWords fig.standing
+  pure html%{<dt>{"Standing"}</dt><dd class={cls}>{.text words}
     {if thms.isEmpty then Html.empty else .seq (#[Html.text " "] ++ thms)}</dd>}
 
 /-- The words of a file's name suffix, from its parts (`narrow`, `key`, `2`, `dark`): a key

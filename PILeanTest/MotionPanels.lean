@@ -53,7 +53,7 @@ def start : Point := ⟨0.1, 0.5⟩
 
 /-- The point `P` with its label, an actor. -/
 def pointP (p : Point) : Item :=
-  (group #[Plane.point p |>.accent 0, Plane.label "P" p .aboveRight |>.accent 0]).actor "P"
+  (group #[Plane.point p |>.accent 0, Plane.label "P" p .right |>.accent 0]).actor "P"
 
 /-- The positions of the point in the left panel at the five keys: turned a fifth about `A`,
 then about `B`, then not at all (an idle step), then about `A` again. -/
@@ -192,11 +192,11 @@ def turnSlide (sizeR : Float := 1) : MotionPanels where
   captions := #["One.", "Two.", "Three.", "Four."]
   info := testInfo
 
-/-- Whether some problem of the picture is an error whose message contains `s`. -/
+/-- True if some problem of the picture is an error whose message contains `s`. -/
 def hasError (P : MotionPanels) (s : String) : Bool :=
   P.problems.any fun p => p.severity == .error && has p.message s
 
-/-- Whether the picture has no error. -/
+/-- True if the picture has no error. -/
 def noErrors (P : MotionPanels) : Bool := P.problems.all (·.severity == .note)
 
 /-- The values of the attribute `key` of every element of a tree, at most `fuel` deep. -/
@@ -206,7 +206,7 @@ def attrValues (key : String) : Nat → Node → Array String
   | fuel + 1, .element _ attrs cs =>
     ((Smil.attr? attrs key).toArray) ++ cs.flatMap (attrValues key fuel)
 
-/-- Whether the strings are all different. -/
+/-- True if the strings are all different. -/
 def distinct (xs : Array String) : Bool :=
   (xs.toList.zip (List.range xs.size)).all fun (x, i) => !(xs.toList.drop (i + 1)).contains x
 
@@ -215,7 +215,7 @@ def markerCounts (r : MotionPanelsReport) : Nat × Nat :=
   (r.panels.foldl (fun a pr => a + pr.plan.markerCounts.1) 0,
     r.panels.foldl (fun a pr => a + pr.plan.markerCounts.2) 0)
 
-/-- Whether, at 50 times through the cycle, the written moving picture (`liveNodes`, read with
+/-- True if, at 50 times through the cycle, the written moving picture (`liveNodes`, read with
 `Smil.valueAt`) shows what the composed baker draws (`markersDiff`). -/
 def agrees (r : MotionPanelsReport) : Bool :=
   let (actors, ups) := markerCounts r
@@ -223,7 +223,7 @@ def agrees (r : MotionPanelsReport) : Bool :=
   (sampleTimes r.timeline.cycle).all fun tr =>
     (markersDiff (r.markersAt (Exact.toFloat tr)) actors ups live (Exact.toFloat tr)).isNone
 
-/-- Whether the outputs of a picture are inert, keep the invariant, run on one clock (the whole
+/-- True if the outputs of a picture are inert, keep the invariant, run on one clock (the whole
 root), are deterministic, and agree with the baker. -/
 def outputsOk (r : MotionPanelsReport) : Bool :=
   let svg := r.toSvgUnchecked
@@ -632,11 +632,11 @@ def sweepChecks : Array (String × Bool) := Id.run do
     hasError { turnSlide with gap := -10 } "the gap between the panels (-10 px)")
   -- titles on a narrow share: made smaller to fit, or refused
   out := out.push ("panels: a title wider than its panel is made smaller to fit it",
-    let P := titled "Turning the point"
+    let P := titled "The point P turns"
     let r := P.report
     let pl := r.layout.places[0]!
     let st := r.style
-    let w := st.text.measure "Turning the point" pl.titleSize
+    let w := st.text.measure "The point P turns" pl.titleSize
     P.problems.isEmpty && pl.titleSize < st.panelTitleSize && pl.titleFits &&
       pl.titleAt.x - w / 2 ≥ pl.x && pl.titleAt.x + w / 2 ≤ pl.x + pl.frame.width)
   out := out.push ("panels: a title too wide even at the smallest size is an error",

@@ -72,29 +72,30 @@ def plotImage (w h : Nat) : RawImage :=
           else b := ((b.push 255).push 255).push 255 |>.push 255
       return b }
 
-/-- Whether two raw images are equal. -/
+/-- True if two raw images are equal. -/
 def sameImage (a b : RawImage) : Bool :=
   a.width == b.width && a.height == b.height && a.mode == b.mode && a.data == b.data
 
-/-- A result is "settled" when it is a value; forcing it is what the mutation tests check. -/
+/-- True if a result is "settled", that is, it is a value. The mutation tests check that a result
+can be forced. -/
 def settled {α ε : Type} (r : Except ε α) : Bool := match r with | .ok _ => true | .error _ => true
 
-/-- Whether decoding succeeded. -/
+/-- True if decoding succeeded. -/
 def isOk {α ε : Type} (r : Except ε α) : Bool := match r with | .ok _ => true | .error _ => false
 
-/-- Whether a PNG decode failed with exactly the error `e`. -/
+/-- True if a PNG decode failed with exactly the error `e`. -/
 def failsWith (r : Except PngError Decoded) (e : PngError) : Bool :=
   match r with | .error e' => e' == e | .ok _ => false
 
-/-- Whether a zlib decode failed with exactly the error `e`. -/
+/-- True if a zlib decode failed with exactly the error `e`. -/
 def zfails (r : Except InflateError ByteArray) (e : InflateError) : Bool :=
   match r with | .error e' => e' == e | .ok _ => false
 
-/-- Whether a zlib decode succeeded with exactly `d`. -/
+/-- True if a zlib decode succeeded with exactly `d`. -/
 def zeq (r : Except InflateError ByteArray) (d : ByteArray) : Bool :=
   match r with | .ok o => o == d | .error _ => false
 
-/-- The round trip of the compressor and the decompressor on `d` at `level`. -/
+/-- True if the round trip of the compressor and the decompressor on `d` at `level` gives `d`. -/
 def zRoundTrip (d : ByteArray) (level : Nat) : Bool :=
   match zlibDecompress (zlibCompress d level) (d.size + 10) with
   | .ok o => o == d

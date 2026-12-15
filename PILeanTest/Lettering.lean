@@ -89,7 +89,7 @@ def ink? (c : Char) : Option (Float × Float × Float × Float) :=
   | none => none
   | some b => some (b.x0 - 39, b.x1 + 39, b.y0 - 39, b.y1 + 39)
 
-/-- Whether a glyph has a positive advance and its ink lies within `x ∈ [-100, advance + 100]`
+/-- True if a glyph has a positive advance and its ink lies within `x ∈ [-100, advance + 100]`
 and `y ∈ [-260, 900]` (units of the em). -/
 def glyphOk (c : Char) : Bool :=
   let g := glyph c
@@ -101,19 +101,19 @@ def glyphOk (c : Char) : Bool :=
 /-- The characters of `charset` that satisfy `p`, as a string. -/
 def charsWhere (p : Char → Bool) : String := String.ofList (charset.filter p)
 
-/-- Whether `c` is a superscript letter, digit or sign of the typeface. -/
+/-- True if `c` is a superscript letter, digit or sign of the typeface. -/
 def isSuper (c : Char) : Bool := (superBase c).isSome
 
-/-- Whether `c` is a subscript letter, digit or sign of the typeface. -/
+/-- True if `c` is a subscript letter, digit or sign of the typeface. -/
 def isSub (c : Char) : Bool := (subBase c).isSome
 
-/-- Whether the ink of a superscript lies above `y = 100` (the x-height minus a margin of `410`). -/
+/-- True if the ink of a superscript lies above `y = 100` (the x-height minus a margin of `410`). -/
 def superOk (c : Char) : Bool :=
   match ink? c with
   | some (_, _, y0, _) => y0 ≥ 100
   | none => false
 
-/-- Whether the ink of a subscript lies below `y = 380`. -/
+/-- True if the ink of a subscript lies below `y = 380`. -/
 def subOk (c : Char) : Bool :=
   match ink? c with
   | some (_, _, _, y1) => y1 ≤ 380

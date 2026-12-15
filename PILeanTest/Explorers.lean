@@ -12,21 +12,24 @@ Families of figures over a grid of two parameters (`Explorer.family₂`), each w
 quantified over the grid that `figure_links` links to the explorer:
 
 * `cayleyExplorer`: the Cayley graph of `ℤ/n` for one generator `a`, for `n = 5, …, 12` and
-  `a = 1, …, 4` (32 frames, `a` played). `cayleyExplorer_spec`: every frame is the figure of its
-  point of the grid, and the figure of `(n, a)` draws its diagram faithfully, with exactly the
-  arrows `g → g + a mod n` for `g < n` (one line for each pair `{g, g + a}` when `2a ≡ 0 mod n`).
+  `a = 1, …, 4` (32 frames, `a` played). `cayleyExplorer_spec` states two facts:
+  - Every frame is the figure of its point of the grid.
+  - The figure of `(n, a)` draws its diagram faithfully, with exactly the arrows `g → g + a mod n`
+    for `g < n` (one line for each pair `{g, g + a}` when `2a ≡ 0 mod n`).
 * `latticeExplorer`: the lattice `ℤ (1, 0) + ℤ ω₂` in the window `[-3, 3] × [-2, 2]` as its
   second period `ω₂ = (x, y)` moves over `x = 0, 1/4, 1/2, 3/4` and `y = 1/2, 3/4, 1` (12
-  frames, `y` played). `latticeExplorer_spec`: every frame is the figure of its point of the grid,
-  which draws its lattice (of that window) faithfully (the dots are exactly the points
-  `m ω₁ + n ω₂` of the window
-  among the candidates the bound allows, the fundamental parallelogram `0, ω₁, ω₁ + ω₂, ω₂`).
-  That the candidates hold every lattice point of the window is proved in `pilean-mathlib`
-  (`PILeanMathlib.Examples.latticeExplorer_span`), with Mathlib's `Submodule.span ℤ`; so is the
-  Cayley graph's statement in `ZMod n` (`cayleyExplorer_zmod`).
+  frames, `y` played). `latticeExplorer_spec` states two facts:
+  - Every frame is the figure of its point of the grid.
+  - This figure draws its lattice (of that window) faithfully. The dots are exactly the points
+    `m ω₁ + n ω₂` of the window among the candidates the bound allows. The fundamental
+    parallelogram is `0, ω₁, ω₁ + ω₂, ω₂`.
 
-`lake test` changes copies of this module (a value of the grid, a generator, a window, the title)
-and requires each change to break its theorem (`PILeanTest.SpecMutations`).
+  `pilean-mathlib` proves that the candidates hold every lattice point of the window
+  (`PILeanMathlib.Examples.latticeExplorer_span`), with Mathlib's `Submodule.span ℤ`. It also
+  proves the statement of the Cayley graph in `ZMod n` (`cayleyExplorer_zmod`).
+
+`lake test` changes copies of this module: a value of the grid, a generator, a window, the title.
+It requires each change to break its theorem (`PILeanTest.SpecMutations`).
 -/
 
 namespace PILeanTest.Explorers
@@ -57,8 +60,8 @@ def moduli : ExplorerParam Nat :=
 /-- The generators `a = 1, …, 4`. -/
 def generators : ExplorerParam Nat := { name := "a", values := #[1, 2, 3, 4], label := toString }
 
-/-- The pairs `(g, g + a mod n)` for `g < n`; when `2a ≡ 0 mod n` (the generator is an involution)
-only the pairs with `g < g + a mod n`, each pair once. -/
+/-- The pairs `(g, g + a mod n)` for `g < n`. When `2a ≡ 0 mod n` (the generator is an
+involution), only the pairs with `g < g + a mod n`, each pair once. -/
 def cayleyPairs (n a : Nat) : List (Nat × Nat) :=
   (List.range n).filterMap fun g =>
     let t := (g + a) % n
@@ -72,13 +75,18 @@ def cayleyFrame (n a : Nat) : ExplorerFrame := ExplorerFrame.ofPlane (cayleyDiag
 def cayleyExplorer : Explorer := Explorer.family₂ moduli generators cayleyFrame
 
 /-- **The Cayley graphs, frame by frame.** The explorer is the family of the frames of
-`cayleyDiagram n a` over the grid `n = 5, …, 12`, `a = 1, …, 4` (the parameters named `n` and
-`a`), each value written as its number, the frame of `(n, a)` the plane figure of `cayleyDiagram n a`; at every point of the grid the
-diagram draws the Cayley graph faithfully (`CommDiagram.Faithful`: arrows, labels, objects, every
-mark), its title names `ℤ/n` and `a`, its elements are named by their numbers, and the drawn arrows join exactly the pairs
-`(g, g + a mod n)` for `g < n` (each pair once for an involution).
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+`cayleyDiagram n a` over the grid `n = 5, …, 12`, `a = 1, …, 4`. The parameters are named `n` and
+`a`, and each value is written as its number. The frame of `(n, a)` is the plane figure of
+`cayleyDiagram n a`. At each point of the grid:
+
+* The diagram draws the Cayley graph faithfully (`CommDiagram.Faithful`: arrows, labels, objects,
+  each mark).
+* Its title names `ℤ/n` and `a`, and its elements are named by their numbers.
+* The drawn arrows join exactly the pairs `(g, g + a mod n)` for `g < n`. For an involution, each
+  pair is joined one time.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem cayleyExplorer_spec :
     moduli = ({
       name := "n", values := #[5, 6, 7, 8, 9, 10, 11, 12],
@@ -158,14 +166,18 @@ def latticeFrame (x y : Rat) : ExplorerFrame := ExplorerFrame.ofPlane (latticeDi
 def latticeExplorer : Explorer := Explorer.family₂ periodX periodY latticeFrame
 
 /-- **The lattices, frame by frame.** The explorer is the family of the frames of
-`latticeDiagram x y` over the grid `x = 0, 1/4, 1/2, 3/4`, `y = 1/2, 3/4, 1` (the parameters
-named `x` and `y`), each value written as its number, the frame of `(x, y)` the plane figure of `latticeDiagram x y`; at every point of
-the grid the periods are independent, the diagram draws the lattice faithfully
-(`PlaneLattice.Faithful`: the dots are the points `m ω₁ + n ω₂` of the window among the
-candidates, in order, the parallelogram and the axes the builder's, nothing else) and its title
-names the second period.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+`latticeDiagram x y` over the grid `x = 0, 1/4, 1/2, 3/4`, `y = 1/2, 3/4, 1`. The parameters are
+named `x` and `y`, and each value is written as its number. The frame of `(x, y)` is the plane
+figure of `latticeDiagram x y`. At each point of the grid:
+
+* The periods are independent.
+* The diagram draws the lattice faithfully (`PlaneLattice.Faithful`). The dots are the points
+  `m ω₁ + n ω₂` of the window among the candidates, in order. The parallelogram and the axes are
+  the marks of the builder. Nothing more is drawn.
+* Its title names the second period.
+
+The statement starts with the figure written out, with the definitions that the figure is built
+from. Thus it gives the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem latticeExplorer_spec :
     periodX = ({
       name := "x", values := #[0, 1 / 4, 1 / 2, 3 / 4], label := toString } : ExplorerParam Rat) ∧
@@ -205,11 +217,14 @@ figure_links latticeExplorer latticeExplorer_spec
 def explorers : Array (String × Explorer) :=
   #[("explorer-cayley", cayleyExplorer), ("explorer-lattice", latticeExplorer)]
 
-/-- The checks of the explorers as a build renders them: each is well formed and within the caps,
-with the frames' count its grid's, every output renders (the poster's SVG, PNG and PDF, the SVG of
-every frame), every frame's SVG is inert and is the inline picture of the poster's frame set, the
-frames have no layout problem, the page sees the second parameter's name, and the poster's PDF
-passes the structural check. -/
+/-- The checks of the explorers as a build renders them:
+* each explorer is well formed and within the caps, and its count of frames is the count of its
+  grid;
+* every output renders (the poster's SVG, PNG and PDF, the SVG of every frame);
+* the SVG of every frame is inert and is the inline picture of the poster's frame set;
+* the frames have no layout problem;
+* the page sees the name of the second parameter;
+* the poster's PDF passes the structural check. -/
 def checks : Array (String × Bool) :=
   explorers.flatMap fun (name, x) =>
     let os := Trust.ToOutputs.outputs x

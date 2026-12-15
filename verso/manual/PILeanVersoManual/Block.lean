@@ -35,7 +35,9 @@ empty, is the caption; an empty body takes the declaration's doc string. The nam
   `propext`, `Classical.choice` and `Quot.sound`, and its statement must name the figure itself
   (a statement about a definition the figure is built from is refused). A theorem about a
   function defined elsewhere is linked through a theorem that says what the figure holds and
-  applies it to those values (the example's `trianglePoints_spec`).
+  applies it to those values (the example's `trianglePoints_spec`). A `figure_links` or a
+  `figure_links_weak` command must link the two, and the caption names the theorem
+  with the words of the figure's standing (`theoremKey`).
 
 A motion of plane figures (`PILean.Plane.Motion`, `PILean.Plane.MotionPanels`) is shown inline
 by `:::figure` with its key stills and their captions (`PILeanVerso.motionHtml`); it moves only
@@ -112,7 +114,7 @@ block_extension Block.figure (serialized : String) where
     let caption ← contents.mapM goB
     pure (.seq #[.raw "\\begin{quote}\\emph{", .text s!"Figure {name}", .raw "} (in the HTML \
       version). ", .seq caption, .raw "\\end{quote}\n"])
-  extraCss := [figureCss, inlineCss, motionCss]
+  extraCssFiles := {figureCssFile, inlineCssFile, motionCssFile}
 
 -- The block of an explorer (`figure_explorer`): the figure block with the explorers' script and
 -- stylesheet, which Verso then writes into every page of the site; a site without an explorer
@@ -122,7 +124,7 @@ block_extension Block.explorer (serialized : String) where
   traverse := Block.figure.descr.traverse
   toHtml := Block.figure.descr.toHtml
   toTeX := Block.figure.descr.toTeX
-  extraCss := [figureCss, inlineCss, explorerCss]
+  extraCssFiles := {figureCssFile, inlineCssFile, explorerCssFile}
   extraJsFiles := {explorerJsFile}
 
 /-- How this genre's figure directives differ from the Blueprint's: their block, a required

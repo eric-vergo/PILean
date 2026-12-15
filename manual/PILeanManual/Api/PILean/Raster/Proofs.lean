@@ -11,7 +11,8 @@ import PILean.Raster.Proofs
 open Verso.Genre Manual
 open PILeanManual
 
-set_option maxRecDepth 16384
+set_option maxRecDepth 65536
+set_option maxHeartbeats 1600000
 
 #doc (Manual) "PILean.Raster.Proofs" =>
 %%%

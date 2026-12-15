@@ -21,10 +21,10 @@ open PILean PILean.Anim PILeanTest.AnimData PILeanTest.AnimFiles
 def rgbaOf (s : FrameSeq) : Array ByteArray :=
   match s.rgbaFrames with | .ok r => r | .error _ => #[]
 
-/-- Whether two delay fractions are equal as numbers. -/
+/-- True if two delay fractions are equal as numbers. -/
 def sameDelay (a b : Nat × Nat) : Bool := a.1 * b.2 == b.1 * a.2
 
-/-- Whether a read sequence has the frames of the input (equal neighbours merged), the delays
+/-- True if a read sequence has the frames of the input (equal neighbours merged), the delays
 `ds` (as numbers) and the loop count. -/
 def sameSeq (r : FrameSeq) (s : FrameSeq) (ds : Array (Nat × Nat)) (loops : Nat) : Bool :=
   let (fs, _) := mergeEqual (rgbaOf s) s.delays

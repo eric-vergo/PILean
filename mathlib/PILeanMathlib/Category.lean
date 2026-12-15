@@ -65,13 +65,13 @@ def pathHom (R : Realisation D C) : List ℕ → (i j : ℕ) → Option (R.obj i
       else none
     else none
 
-/-- The realisation makes the diagram commute: for every claim `(i, p, q)` there is an object
-`j` at which both paths end, and their composites are equal. -/
+/-- The property that the realisation makes the diagram commute: for every claim `(i, p, q)` there
+is an object `j` at which both paths end, and their composites are equal. -/
 def Commutes (R : Realisation D C) : Prop :=
   ∀ c ∈ D.paths, ∃ j f, R.pathHom c.2.1 c.1 j = some f ∧ R.pathHom c.2.2 c.1 j = some f
 
-/-- The marks of the arrows' styles are true of their morphisms: `↣` and `↪` are monomorphisms,
-`↠` epimorphisms, `≅` isomorphisms, and `=` identities. -/
+/-- The property that the marks of the arrows' styles are true of their morphisms: `↣` and `↪` are
+monomorphisms, `↠` epimorphisms, `≅` isomorphisms, and `=` identities. -/
 def StylesHold (R : Realisation D C) : Prop :=
   ∀ k : Fin D.arrows.length,
     (D.arrows[k].style = .mono → Mono (R.mor k)) ∧
@@ -81,11 +81,11 @@ def StylesHold (R : Realisation D C) : Prop :=
     (D.arrows[k].style = .equality →
       ∃ h : R.obj D.arrows[k].src = R.obj D.arrows[k].tgt, R.mor k = eqToHom h)
 
-/-- The drawing names the realisation's objects and arrows as `objs` and `arrs` say: object `k` is
-drawn with the name `objs[k].1` and is the object `objs[k].2` of `C`, and arrow `k` is drawn with
-the label `arrs[k]` (its morphism is the realisation's `mor k`). A theorem that states it pins
-every name to its object: a name written for another object, or two labels exchanged, breaks
-it. -/
+/-- The property that the drawing names the realisation's objects and arrows as `objs` and `arrs`
+say: object `k` is drawn with the name `objs[k].1` and is the object `objs[k].2` of `C`, and arrow
+`k` is drawn with the label `arrs[k]` (its morphism is the realisation's `mor k`). A theorem that
+states it pins every name to its object: a name written for another object, or two labels exchanged,
+breaks it. -/
 def Names (R : Realisation D C) (objs : List (String × C)) (arrs : List String) : Prop :=
   D.objects.toList = objs.map (·.1) ∧ (∀ k (h : k < objs.length), R.obj k = objs[k].2) ∧
     D.arrows.map (·.label) = arrs

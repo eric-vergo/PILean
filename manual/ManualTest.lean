@@ -17,21 +17,28 @@ import PILeanVersoManual.SiteLinks
 2. *Coverage.* Every public declaration of every core module (`PILeanManual.publicDecls`) has
    its docstrings or is on the allow-list (`PILeanManual.apiAllowed?`). The counts are printed;
    any uncovered declaration fails the check, with its name. The environment is the core's, read
-   from its built modules (`PILean` and `PILean.Trust.Attr`).
+   from its built modules (`PILean`, `PILean.Trust.Attr` and `PILean.Trust.AuditSources`).
 3. *A generated site.* The generator (`pilean-manual`, built first) writes the site into a scratch
    folder: it must exit 0; every core module must have its page; the figures folder must agree with
    its manifest as `pilean-verify` checks it (`PILean.Trust.verifyDir`: every listed file there, of
-   its size, hash, format and source record, and no other file); every figure a page refers to must
+   its size, hash, format and source record, and no other file); `pilean-audit`, run as the
+   manual's self-check on the module `PILeanManual`, must classify every figure again as the
+   manifest and the files record (`PILean.Trust.Audit`); every figure a page refers to must
    be a file of that manifest, and every file of the manifest must be referred to by a page; every
    SVG figure must pass `PILean.Svg.isInert`; every link must show text (`emptyLinks`), and every
    link into the site must reach its file and the element its fragment names
    (`PILeanVerso.siteLinkProblems`, over all the links of the site); the coverage page must print
-   the counts of step 2; and no page may name a path of the machine it was built on (`machinePaths`:
-   the folders of this build and the home folder, and the usual forms of home and temporary folders
-   on macOS, Linux and Windows).
+   the counts of step 2; no figure's page may show a declaration by its signature only (its
+   highlighted source was missing); and no page may name a path of the machine it was built on
+   (`machinePaths`: the folders of this build and the home folder, and the usual forms of home and
+   temporary folders on macOS, Linux and Windows).
 4. *The whole program of Getting Started.* `FirstProgram/Main.lean`, which the page shows, is run
    with `lean --run` against the core's built library in a scratch folder, and must write its
    four files.
+
+5. *The checklist of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
+   of `docs/TIKZ-RANGE.md`, cell for cell and in the same order (`markdownTables`, `versoTables`).
+   The Markdown file is the master copy, and `tools/range-page.py` writes the page from it.
 
 Each scanner is also run on a planted page that it must report.
 -/
@@ -45,7 +52,7 @@ partial def filesBelow (dir : System.FilePath) : IO (Array System.FilePath) := d
     if ← e.path.isDir then out := out ++ (← filesBelow e.path) else out := out.push e.path
   return out
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
 /-- The opening tags of the links in `html` that show no text: an `<a ` element with an `href`
@@ -78,17 +85,64 @@ def figureRefs (html : String) : Array String :=
   ((html.splitOn "pilean-figures/").drop 1).toArray.map fun r =>
     ((r.splitOn "\"").head!.splitOn "'").head!
 
-/-- The environment of the core's built modules (`PILean` and `PILean.Trust.Attr`). -/
+/-- The environment of the core's built modules (`PILean`, `PILean.Trust.Attr` and
+`PILean.Trust.AuditSources`, which imports every module of the core). -/
 unsafe def coverageEnv : IO Environment := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  importModules #[{ module := `PILean }, { module := `PILean.Trust.Attr }] {} (loadExts := true)
+  importModules #[{ module := `PILean }, { module := `PILean.Trust.Attr },
+    { module := `PILean.Trust.AuditSources }] {} (loadExts := true)
 
 /-- The coverage of the core's API in the environment `env`. -/
 def coverage (env : Environment) : IO (Nat × Nat × Nat × Nat × Array Name) := do
   let ctx : Core.Context := { fileName := "<coverage>", fileMap := default }
   let (r, _) ← (coverageCounts.run ctx { env }).toIO (fun _ => IO.userError "coverage failed")
   return r
+
+/-- The cells of a table row of Markdown (`| a | b |`), trimmed. -/
+def markdownCells (line : String) : Array String :=
+  let parts := (line.splitOn "|").map (·.trimAscii.toString)
+  ((parts.drop 1).dropLast).toArray
+
+/-- The tables of a Markdown text: for each run of lines that start with `|`, its rows of
+cells, without the row of dashes under the header. -/
+def markdownTables (text : String) : Array (Array (Array String)) := Id.run do
+  let mut out := #[]
+  let mut cur : Array (Array String) := #[]
+  for line in text.splitOn "\n" ++ [""] do
+    if line.startsWith "|" then
+      let cells := markdownCells line
+      unless cells.all (fun c => c.all (· == '-')) do cur := cur.push cells
+    else if !cur.isEmpty then
+      out := out.push cur
+      cur := #[]
+  return out
+
+/-- The tables of a Verso source (`:::table`): for each table, its rows of cells. A row starts
+with `*`, a cell with `  * `, and a cell goes on in the lines that follow it. -/
+def versoTables (text : String) : Array (Array (Array String)) := Id.run do
+  let mut out := #[]
+  let mut rows : Array (Array String) := #[]
+  let mut inTable := false
+  for line in text.splitOn "\n" do
+    if line.startsWith ":::table" then
+      inTable := true
+      rows := #[]
+    else if inTable && line == ":::" then
+      inTable := false
+      out := out.push rows
+    else if inTable && line == "*" then
+      rows := rows.push #[]
+    else if inTable && line.startsWith "  * " then
+      rows := rows.modify (rows.size - 1) (·.push (line.drop 4).toString)
+    else if inTable && line.startsWith "    " then
+      rows := rows.modify (rows.size - 1) fun r =>
+        r.modify (r.size - 1) (· ++ " " ++ (line.drop 4).toString)
+  return out
+
+/-- The tables that the range page mirrors: all but the tables of words and of packages. -/
+def mirrored (ts : Array (Array (Array String))) : Array (Array (Array String)) :=
+  ts.filter fun t => !(t[0]? >>= (·[0]?)).any (fun h => h == "Word" || h == "Package")
 
 /-- Runs the checks; exit status 0 when all hold. -/
 unsafe def main : IO UInt32 := do
@@ -133,6 +187,31 @@ unsafe def main : IO UInt32 := do
   | .error e => IO.println s!"  {e}"
   check ((verdicts.toOption.map (·.all (·.2 == .ok))).getD false && listed.size > 0)
     s!"the {listed.size} files of the figures folder agree with its manifest"
+  -- the audit: the build's `.olean` files, classified again and sent to the kernel again, against
+  -- the manifest and its files. It runs with this repository's own PILean, the manual's own copy,
+  -- so it runs as the manual's self-check and says that it establishes nothing for a reader.
+  let lake := (← IO.getEnv "LAKE").getD "lake"
+  let auditArgs := #["exe", "pilean-audit", "--self-check", "--project", ".", "--lib",
+    "../verso/manual/.lake/build/lib/lean", "--lib", "../.lake/build/lib/lean", "--module",
+    "PILeanManual", "--manifest", (figs / "manifest.json").toString]
+  -- git may use local files only: the run fetches nothing
+  let audit ← IO.Process.output
+    { cmd := lake, args := auditArgs, env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
+  -- the two figures of the chapters' examples that no page shows are registered and not in the
+  -- manifest: the audit lists them, and only them, as not listed
+  let notListed := (audit.stdout.splitOn "\n").filter (·.startsWith "not listed: ")
+  let agrees := audit.exitCode == 1 && notListed ==
+      ["not listed: \"PILeanManual.PdfGuide.powers\" is a figure of the build that the manifest \
+        does not list",
+        "not listed: \"PILeanManual.Builds.tiny\" is a figure of the build that the manifest \
+        does not list"] &&
+    (audit.stdout.splitOn " not-established=0 differences=0 not-registered=0 not-listed=2 \
+      refused-links=0 not-classified=0 refusals=0 subset=yes self-check=yes exit=1").length > 1
+  unless agrees do IO.println s!"  {audit.stdout.trimAscii} {audit.stderr.trimAscii}"
+  check (agrees && (audit.stdout.splitOn "self-check: this run uses the project's \
+      own copy of PILean").length > 1)
+    "pilean-audit (self-check) classifies every figure again and agrees with the manifest and its \
+      files; it lists the two figures of examples that no page shows as not listed"
   let files ← filesBelow figs
   let svgs := files.filter (·.toString.endsWith ".svg")
   let mut inert : Bool := svgs.size > 0
@@ -158,6 +237,7 @@ unsafe def main : IO UInt32 := do
   let mut linked := true
   let mut referred : Std.HashSet String := {}
   let mut coveragePrinted := false
+  let mut highlighted := true
   let coverageText := s!"the {mods} modules of the core had {total} public declarations: \
     {documented} with docstrings, {allowed} on the allow-list, none uncovered."
   for p in pages do
@@ -170,6 +250,10 @@ unsafe def main : IO UInt32 := do
       IO.println s!"  a link without text in {p}: {l}"
     for r in figureRefs t do referred := referred.insert r
     if has t coverageText then coveragePrinted := true
+    -- the sentence a figure's page shows for a declaration without highlighted source
+    if has t "Shown by its signature: the highlighted source of its module" then
+      highlighted := false
+      IO.println s!"  a declaration is shown by its signature only: {p}"
   check clean s!"none of the {pages.size} pages names a path of this machine"
   check linked s!"every link of the {pages.size} pages shows text"
   let (linksChecked, dead) ← PILeanVerso.siteLinkProblems site (all := true)
@@ -183,15 +267,24 @@ unsafe def main : IO UInt32 := do
   check (unknown.isEmpty && unused.isEmpty && referred.size > 0)
     s!"the pages refer to exactly the {listed.size} figure files of the manifest"
   check coveragePrinted "the coverage page prints the counts of the coverage check"
+  check highlighted "every figure's page shows its declarations as highlighted source"
   IO.FS.removeDirAll out
   -- 4. the whole program of Getting Started
   let run : System.FilePath := ".lake" / s!"pilean-manual-program-{← IO.monoNanosNow}"
   IO.FS.createDirAll run
   let lean := (← findSysroot) / "bin" / "lean"
   let mainFile ← IO.FS.realPath ("FirstProgram" / "Main.lean")
-  let libPath := (repo / ".lake" / "build" / "lib" / "lean").toString
+  -- PILean's build, and LeAnTeX's build with its precompiled libraries loaded as Lake loads them
+  let texBuild := repo / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib"
+  let sep := toString System.SearchPath.separator
+  let libPath := (texBuild / "lean").toString ++ sep ++
+    (repo / ".lake" / "build" / "lib" / "lean").toString
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  let dynlibs := #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
+    s!"--load-dynlib={(texBuild / s!"{f}.{ext}").toString}"
   let prog ← IO.Process.output
-    { cmd := lean.toString, cwd := run, args := #["--run", mainFile.toString],
+    { cmd := lean.toString, cwd := run, args := dynlibs ++ #["--run", mainFile.toString],
       env := #[("LEAN_PATH", some libPath)] }
   unless prog.exitCode == 0 do IO.println s!"  {prog.stderr.trimAscii}"
   let mut written := prog.exitCode == 0
@@ -204,6 +297,21 @@ unsafe def main : IO UInt32 := do
     unless ok do written := false
   check written "the whole program of Getting Started runs and writes its four files"
   IO.FS.removeDirAll run
+  -- 5. the checklist of the range
+  let master := mirrored (markdownTables (← IO.FS.readFile (repo / "docs" / "TIKZ-RANGE.md")))
+  let pageText ← IO.FS.readFile ("PILeanManual" / "Range.lean")
+  let shown := mirrored (versoTables pageText)
+  for i in [0:max master.size shown.size] do
+    let a := master.getD i #[]
+    let b := shown.getD i #[]
+    if a != b then
+      let j := (List.range (max a.size b.size)).find? (fun j => a[j]? != b[j]?) |>.getD 0
+      IO.println s!"  table {i + 1}, row {j + 1}:\n    {a.getD j #[]}\n    {b.getD j #[]}"
+      break
+  check (master == shown && master.size > 30)
+    s!"the {shown.size} tables of the range page are the tables of docs/TIKZ-RANGE.md"
+  check (mirrored (versoTables (pageText.replace "  * exact" "  * exactly")) != master)
+    "a changed cell of the range page is reported"
   let n ← failures.get
   IO.println (if n == 0 then "all checks passed" else s!"{n} checks failed")
   return if n == 0 then 0 else 1

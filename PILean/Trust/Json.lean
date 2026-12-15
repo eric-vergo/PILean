@@ -6,12 +6,17 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # A small bounded JSON reader and writer
 
-For the manifests of `pilean-build`: objects, arrays, strings, non-negative integers, booleans
-and `null`. The reader treats its input as untrusted: the input is at most `maxJsonInput` bytes,
-nesting is at most `maxJsonDepth`, an object has at most `maxJsonMembers` members and an array at
-most `maxJsonItems` elements, strings are at most `maxJsonString` bytes, numbers have at most 15
-digits and no fraction or exponent, and anything after the value is an error. All loops are
-bounded by the input's length.
+For the manifests of `pilean-build`: objects, arrays, strings, non-negative integers, booleans and
+`null`. The reader treats its input as untrusted:
+
+* the input is at most `maxJsonInput` bytes
+* nesting is at most `maxJsonDepth`
+* an object has at most `maxJsonMembers` members, and an array at most `maxJsonItems` elements
+* strings are at most `maxJsonString` bytes
+* numbers have at most 15 digits and no fraction or exponent
+* anything after the value is an error.
+
+All loops are bounded by the input's length.
 -/
 
 namespace PILean.Trust
@@ -31,7 +36,7 @@ def maxJsonMembers : Nat := 64
 /-- The longest string read, in bytes. -/
 def maxJsonString : Nat := 65536
 
-/-- A JSON value; numbers are non-negative integers. -/
+/-- A JSON value. Numbers are non-negative integers. -/
 inductive Json where
   /-- `null`. -/
   | null
@@ -49,8 +54,19 @@ deriving Inhabited
 
 namespace Json
 
-/-- The string with the escapes of JSON: `"` and `\`, the control characters below 32 as `\n`,
-`\r`, `\t` or `\u00XX`. Other characters are written as they are. -/
+/-- True if `escape` writes the character `c` as `\uXXXX`: the control characters other than `\n`,
+`\r` and `\t`, `U+007F` to `U+009F`, the line and paragraph separators `U+2028` and `U+2029`, which
+end a line of JavaScript, and the bidirectional formatting characters and `U+FEFF`, which reorder or
+hide text. -/
+def escapedAsHex (c : Char) : Bool :=
+  let v := c.val
+  v < 0x20 || (0x7F ≤ v && v ≤ 0x9F) || v == 0x2028 || v == 0x2029 || v == 0x061C ||
+    v == 0x200E || v == 0x200F || (0x202A ≤ v && v ≤ 0x202E) || (0x2066 ≤ v && v ≤ 0x2069) ||
+    v == 0xFEFF
+
+/-- The string with the escapes of JSON: `"` and `\`, a line feed, a carriage return and a tab as
+`\n`, `\r` and `\t`, and each other character of `escapedAsHex` as `\uXXXX`. Other characters are
+written as they are. -/
 def escape (s : String) : String :=
   s.foldl (init := "") fun out c =>
     if c == '"' then out ++ "\\\""
@@ -58,9 +74,9 @@ def escape (s : String) : String :=
     else if c == '\n' then out ++ "\\n"
     else if c == '\r' then out ++ "\\r"
     else if c == '\t' then out ++ "\\t"
-    else if c.toNat < 32 then
-      out ++ "\\u00" ++ String.ofList (Nat.toDigits 16 (c.toNat / 16)) ++
-        String.ofList (Nat.toDigits 16 (c.toNat % 16))
+    else if escapedAsHex c then
+      let h := String.ofList (Nat.toDigits 16 c.toNat)
+      out ++ "\\u" ++ String.ofList (List.replicate (4 - h.length) '0') ++ h
     else out.push c
 
 /-- The value of a member of an object, if the value is an object that has it (the first). -/
@@ -91,8 +107,9 @@ def hexVal? (b : UInt8) : Option Nat :=
   else if 65 ≤ b && b ≤ 70 then some (b.toNat - 55)
   else none
 
-/-- Reads a string whose opening quote is at the position; escapes `\" \\ \/ \b \f \n \r \t`
-and `\uXXXX` (a surrogate pair is read as one character; a lone surrogate is an error). -/
+/-- Reads a string whose opening quote is at the position. It reads the escapes
+`\" \\ \/ \b \f \n \r \t` and `\uXXXX`. A surrogate pair is read as one character, and a lone
+surrogate is an error. -/
 def Reader.string (r : Reader) : Except String (String × Reader) := do
   if r.d[r.pos]? != some 34 then throw "a string was expected"
   let mut i := r.pos + 1
@@ -208,7 +225,7 @@ def Reader.value : Nat → Reader → Except String (Json × Reader)
       throw "the object is not closed"
     else throw "unexpected character"
 
-/-- Reads a whole JSON text (see the module docstring for the limits); a failure is a message. -/
+/-- Reads a whole JSON text (see the module docstring for the limits). A failure is a message. -/
 def parse (d : ByteArray) : Except String Json := do
   if d.size > maxJsonInput then throw "the input is too large"
   let (v, r) ← Reader.value maxJsonDepth { d, pos := 0 }

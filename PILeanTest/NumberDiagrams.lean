@@ -68,7 +68,7 @@ figure_links totient totient_spec
 
 /-! ### A sieve of Eratosthenes -/
 
-/-- Whether `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
+/-- True if `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
 def isPrime (n : Nat) : Bool := 2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0
 
 /-- The numbers `1, …, 100` in ten rows of ten, `1` at the top left, each written in its cell,
@@ -115,7 +115,7 @@ figure_links sieve sieve_spec
 
 /-! ### The Gaussian primes -/
 
-/-- Whether the Gaussian integer `a + b i` is a Gaussian prime: on an axis, `|a + b|` is a prime
+/-- True if the Gaussian integer `a + b i` is a Gaussian prime: on an axis, `|a + b|` is a prime
 `≡ 3 (mod 4)`; elsewhere `a² + b²` is prime. -/
 def gaussianPrime (a b : Int) : Bool :=
   if a = 0 || b = 0 then
@@ -232,12 +232,12 @@ def posWhere (d : Diagram) (p : Part → Bool) (k : Nat := 0) : Nat :=
 def posShape (d : Diagram) (p : Part) (q : Shape → Bool) : Nat :=
   (d.marks.findIdx? fun m => m.part == p && q m.shape).getD 0
 
-/-- Whether a shape is a text. -/
+/-- True if a shape is a text. -/
 def isText : Shape → Bool
   | .text .. => true
   | _ => false
 
-/-- Whether a shape is a dot. -/
+/-- True if a shape is a dot. -/
 def isDot : Shape → Bool
   | .dot _ => true
   | _ => false

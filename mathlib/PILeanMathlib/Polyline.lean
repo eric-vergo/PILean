@@ -56,9 +56,9 @@ theorem getElem_mem_polyline {ps : List (ℝ × ℝ)} (hps : 2 ≤ ps.length) {k
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
     exact ⟨j, hk, right_mem_segment ℝ _ _⟩
 
-/-- The set `S` of the plane is *vertically within `δ`* of the graph of `f` over `s`: every
-point of `S` has its abscissa in `s`, above every abscissa of `s` there is a point of `S`, and
-every point `(x, y)` of `S` has `|y - f x| ≤ δ`. -/
+/-- The property that the set `S` of the plane is *vertically within `δ`* of the graph of `f` over
+`s`: every point of `S` has its abscissa in `s`, above every abscissa of `s` there is a point of
+`S`, and every point `(x, y)` of `S` has `|y - f x| ≤ δ`. -/
 structure IsVerticallyWithin (S : Set (ℝ × ℝ)) (f : ℝ → ℝ) (s : Set ℝ) (δ : ℝ) : Prop where
   /-- Every point of `S` has its abscissa in `s`. -/
   fst_mem : ∀ z ∈ S, z.1 ∈ s

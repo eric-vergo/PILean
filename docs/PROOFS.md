@@ -54,23 +54,32 @@ change to the code that broke it would be caught.
 
 ## What a gallery theorem pins
 
-`figure_links` checks names only: a theorem that names its figure and says little of it is still
-linked. The gallery's and the examples' theorems say more, and a check makes sure of it. Each one
-begins with the figure written out, `fig = …`, followed by every definition of the gallery's own
-modules that the written-out figure uses, `c = …` or `∀ x, c x = …`, then every definition those
-use, and so on, until what is left are definitions of the libraries (PILean, LeAnTeX, Mathlib, Lean).
-`#assert_figures_pinned A B …` (`PILean/Trust/Attr.lean`, `figurePinProblem?`) checks this for
+`figure_links` checks that the theorem is an unconditional equation of the figure: no hypothesis
+in front of the statement, variables in front of it over types with a checked element only, and a
+conjunct `fig = t` whose value is not built from the figure (`docs/TRUST.md`, "The unconditional
+equation"). It also checks that the statement writes out each definition outside the trusted
+libraries that `t` uses (`docs/TRUST.md`, "The trust boundary"). The trusted libraries are Lean's
+own, PILean's, and those that the link names in a clause `trusting`. Trust is decided by a module's
+Lake package, not by its name. The gallery's and the examples' theorems begin with the figure
+written out, `fig = …`. Then they state every definition that the written-out figure uses outside
+the trusted libraries, `c = …` or `∀ x, c x = …`, then every definition those use, and so on. What
+is left are definitions of Lean's and PILean's libraries. `#assert_figures_pinned A B …`
+(`PILean/Trust/Attr.lean`, `figurePinProblem?`) checks this for
 every theorem linked to a figure declared in a module whose name starts with `A`, `B`, …: it
-walks the links of the environment, not a list of names, finds the equations among the
-statement's conjuncts (under its leading quantifiers), and fails if one of those definitions has
-none, if an equation's right-hand side mentions a variable of the statement, or if equations lead
-back to the definition they give. Each package runs it in its build: the core's test modules
+walks the links that `figure_links` made, not a list of names. It fails if the statement has a
+hypothesis or a variable over a type with no element in front of it (`leadingBinderProblem?`, the
+same check as `figure_links`). It finds the equations among the statement's conjuncts (under the
+variables in front of it), and fails if one of those definitions has none, if an equation's
+right-hand side mentions a variable of the statement, if equations lead back to the definition
+they give, or if an equation's value is built from the definition it gives (`valueReaches?`).
+It does not walk the links of `figure_links_weak`. These run it: the core's test modules
 (`PILeanTest/Axioms.lean`), the Mathlib package (`PILeanMathlib/Axioms.lean`, with the core's
 figures it states again in Mathlib's terms), the LeAnTeX package's test driver, the Verso example
 and the Verso manual example (their test modules), and the manual (`manual/Main.lean`).
 
-What this guarantees: each such theorem being proved, its figure is equal to a term built from the
-libraries' definitions alone, and the statement writes that term out. Any change to a definition
+What this guarantees: each such theorem being proved, and the binders in front of it being no
+condition,
+its figure is equal to a term built from the libraries' definitions alone, and the statement writes that term out. Any change to a definition
 of the gallery's modules that changes the figure's value, in any field, makes the statement false,
 and the theorem does not build. For each kind of figure the fields a reader sees are therefore all
 pinned:
@@ -96,16 +105,21 @@ not proved.
 
 What it does not guarantee: that the statement says what its reader expects; the equations tie the
 statement to the figure, and the other conjuncts say what the figure means, which is still the
-reader's to judge. The check sorts definitions by module: a definition of a module outside the
-named prefixes counts as library code. A recursive definition cannot be written out by an
+reader's to judge. The check sorts definitions by the Lake package of their module: a definition is
+library code only in a trusted library. The prefixes `A`, `B`, … only select the figures. A
+recursive definition cannot be written out by an
 equation that mentions it, so the gallery gives such definitions in a closed form proved equal
 to them (the logarithm's and the arctangent's partial sums as finite sums, the integer square
 root's bisection as an iteration, the harmonic numbers as Mathlib's `harmonic`, the triangular
-numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links` does
-not require any of this of a project's own figures; the command is there for a project that
-wants it. The five figures of `PILeanTest/Standing.lean` and three of the Verso manual example
-are linked to empty statements on purpose, to show what a link does not say, and are left out of
-the check.
+numbers as `n (n + 1) / 2`) or by their values (the Collatz stopping times). `figure_links` and
+`#assert_figures_pinned` both require the definitions outside the trusted libraries to be written
+out. Figures of
+`PILeanTest/Standing.lean` and three of the Verso manual example are linked to weak statements on
+purpose, to show what a link does not say. The modules `PILeanTest.Standing` and
+`PILeanTest.StandingRules` are left out of the check. The weak statements of both are linked with
+`figure_links_weak`, and the check does not walk them. Their standings are `partial` when nothing
+is in front of the statement (`True ∨ fig = fig`, a bound that holds of every diagram) and
+`conditional` when a hypothesis is (an unused hypothesis about the figure).
 
 `lake test` compiles changed copies of the gallery's modules for these fields as well (what the
 clock's frames draw, a series' name, an axis's name, a width, an accessible description, the
@@ -410,7 +424,7 @@ half a turn about a far centre, alone and as a panel; the check that nothing lea
 * The gallery's two disks (`PILeanTest/Examples.lean`, `disks_spec`), the house-style reference
   figure (`PILeanTest/PlaneExact.lean`, `reference_spec`), the gallery's `zetaSteps`
   (`PILeanTest/PlaneExact.lean`, `zetaSteps_spec`) and the LeAnTeX example
-  (`leantex/PILeanLeAnTeX/Examples.lean`, `planeDisks_spec`) each write out the figure's item
+  (`PILeanTest/TeXExamples.lean`, `planeDisks_spec`) each write out the figure's item
   list in drawing order, proved by `rfl`: every item as the builder and modifiers that make it,
   so with its exact data, its colour (accent, role, `faint` or the ink), its title, its width,
   marker, dash and fill where it sets them, the incidences it records, and every label with its
@@ -593,6 +607,33 @@ These kinds account for every mark by class as the diagrams of algebra do.
   must in a geometric figure when their discs do not overlap, and a point may lie near a
   comparison curve.
 
+**Compositor** (`PILean/Compositor/Proofs.lean`)
+
+The theorems are about the code that runs, not about a model of it. The compositor is a research
+study (`docs/design/compositor-study.md`); no picture of the gallery is drawn with it.
+
+* Blending: `blendChannel_opaque`, `blendChannel_clear` (one channel of source over destination
+  keeps an opaque source and the destination under a transparent source), `over_opaque` (an
+  opaque pixel over any pixel is itself), `over_transparent` (the transparent pixel over any pixel
+  is that pixel), `scale_zero`, `covered_eq`, and `overPixel_eq`: the write of the loop, with its
+  two shortcuts (skip a transparent source, store an opaque one without reading), is the write of
+  `Pixel.over` of the source and the pixel that was there.
+* Clipping: `overSpan_outside`, `fillSpan_outside` (each loop writes only inside its run of
+  bytes), `draw_outside` (a primitive drawn under a clip leaves every byte of every pixel outside
+  the clip as it was, for every primitive and clip, also past the surface's edges), `run_outside`
+  (a whole display list drawn with a base clip leaves every pixel outside it as it was, whatever
+  its pushes and pops).
+* Clip balance: `Clips.pop_push` (a pop restores the clips the push replaced), `Clips.top_push`,
+  `clips_balanced` (a display list whose pushes and pops match, `Balanced`, leaves the clips as
+  it found them), `group_outside` (a group with a balanced body leaves every pixel outside its
+  rectangle as it was, and restores the clips).
+* Not proved, tested: that the compositor's shortcuts for rounded boxes (the interval of a row
+  drawn as one rectangle), for opaque rectangles (rows copied) and for rectangles of alpha 0
+  (skipped) give the same pixels as the formulas at every pixel, for premultiplied colors (the
+  last shortcut does not hold for a color that is not premultiplied); `lake test` compares the compositor with a reference that applies the
+  formulas pixel by pixel, byte for byte (`PILeanTest/Compositor.lean`). The rounding of `div255`
+  is checked for every product of two bytes.
+
 ## Plots against the real numbers
 
 The core has no real numbers, so it cannot say that a curve is near `sin`. The optional package
@@ -619,8 +660,8 @@ it.
 * **The example**, `sineFigure` with `sineFigure_spec`. The figure plots the Taylor polynomial of
   the sine of degree 15, which has rational coefficients, on the grid of 96 steps from −3 to 3.
   The theorem says that the polyline through its 97 exact samples is vertically within `1/2000`
-  of the graph of the real sine over `[−3, 3]`. At the gallery size (640 × 400, 143.5 pixels for
-  one unit of the ordinate) that is 0.072 pixel.
+  of the graph of the real sine over `[−3, 3]`. At the gallery size (640 × 400, 142.5 pixels for
+  one unit of the ordinate) that is 0.071 pixel.
 
 What this does not prove: anything after the exact samples. The conversion of each sample to a
 floating-point number, the position on the page and the rasteriser are the same tested,
@@ -648,7 +689,7 @@ points). The bounds are mostly the interpolation term `M h² / 8` with `M` the m
 over the interval, loose where `|f''|` is smaller. `lake test` compiles changed copies (a bound,
 an interval, a number of steps, a name, a coefficient, a number of terms) that must fail inside
 the theorems, and checks in floating point that each bound is under a tenth of a pixel in the
-gallery's 640 × 400 pixel picture (at most 0.072 of a pixel; tested, not proved).
+gallery's 640 × 400 pixel picture (at most 0.071 of a pixel; tested, not proved).
 
 ## Combinatorics against Mathlib
 
@@ -840,8 +881,10 @@ a root of the denominator, and there are no other complex roots.
 ## How to read a picture's guarantee
 
 1. Find its source record (`lake exe pilean-info FILE`): the module, declaration and line, and
-   its standing as the build recorded it: `linked` with the theorems linked to it, or
-   `illustration` (`docs/TRUST.md`, "Standing"). The record is what the file says about itself;
+   its standing as the build recorded it: `linked`, `partial` or `conditional` with the theorems
+   of that standing, or `illustration` (`docs/TRUST.md`, "Standing"). The check gives the standing,
+   not the author. A record of an older format reads `unchecked`: it does not say which checks its
+   theorems passed. The record is what the file says about itself;
    `pilean-build --check` is what ties it to the source.
 2. Read the theorem beside the declaration (in the Mathlib package, in the module that imports
    the declaration's: `PILeanMathlib.Examples.Sine` for `SineFigure`). It names the exact
@@ -849,8 +892,18 @@ a root of the denominator, and there are no other complex roots.
    and fails the build unless the theorem is proved from the standard axioms and its statement
    names the picture itself (the picture's constant occurs in the statement once its `let`s and
    beta-redexes are reduced; a statement about a definition the picture is built from is
-   refused; `docs/TRUST.md` has the exact rule). That check is about names only: it cannot tell
-   a strong statement from an empty one that names the picture, so the statement is still yours
-   to read. The link is a pointer to a statement, not a certificate that the picture is correct.
-3. Run `lake build` on that module; the theorem checks.
+   refused; `docs/TRUST.md` has the exact rule). It also fails unless the statement is an
+   unconditional equation `picture = t`: no hypothesis in front of it, variables in front of it
+   over types with a checked element only, and a value `t` not built from the picture and written
+   out. The command `figure_links_weak` links any other proved theorem that names the picture, and
+   the check gives it a weaker standing: `partial` when nothing is in front of its statement (what
+   it says about the picture is not checked), `conditional` when a hypothesis is (the hypothesis
+   can be false, and then the theorem says nothing about the picture). No check judges the rest of
+   the statement, so the statement is still yours to read. The link is a pointer to a statement, not a certificate that the picture is correct.
+3. Run `lake build` on that module; the theorem checks. The standing in the record is what the
+   build claims, and whoever controls the build can make it false. To establish it, run
+   `pilean-audit` from a PILean of your own on the project's `.olean` files (`docs/TRUST.md`,
+   "Establish a label yourself"): it classifies the links again, sends everything that the
+   standing rests on to the kernel again, and prints each theorem's statement for you to compare
+   with the page.
 4. For the part after floating point begins, the tests and `docs/TRUST.md` say what is compared.

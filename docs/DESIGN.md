@@ -7,12 +7,13 @@ outline, what is exact and what is floating point, and the open choices.
 
 ## Principles
 
-1. **Pure Lean, `Init` and `Std` only.** The drawing library (`import PILean`) imports nothing
-   else; the module of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`,
-   imports `Lean` and is imported only by code that uses them. No FFI, no Mathlib, no large
-   dependencies. Text in images goes through an interface (`TextEngine`) with a built-in
-   lettering; LeAnTeX implements it in a separate package of this repository (`leantex/`, "Text
-   in images").
+1. **Pure Lean, `Init`, `Std` and LeAnTeX only.** The drawing library (`import PILean`) imports
+   `Init`, `Std` and LeAnTeX (pure Lean, `Init` and `Std` only, at a fixed revision); the module
+   of the attribute `@[figure]` and the build-time checks, `PILean.Trust.Attr`, imports `Lean`, as
+   do the modules of the checks that it imports and the audit's modules, and is imported only by
+   code that uses them. No FFI, no Mathlib. Text in images goes through an
+   interface (`TextEngine`): LeAnTeX sets every text by default, and a built-in lettering is
+   selectable ("Text in images").
 2. **Values first.** An image, a figure, a drawing or a graph is a Lean value; output is a
    function of it. The same value gives the same bytes on every run (deterministic number
    formatting, stable ordering, no clocks or randomness), and on every machine as far as the
@@ -30,7 +31,7 @@ outline, what is exact and what is floating point, and the open choices.
 |---|---|---|
 | `PILean.Color` | `Rgba` (8-bit sRGB, straight alpha), `LinearRgba`, OKLab / OKLCH, gamut mapping, WCAG contrast, hex, `over`, `mixOk` | done |
 | `PILean.Geometry` | `Point`, `Affine`, `Box` | done |
-| `PILean.Path` | `PathCmd`, `Path`, shapes, circular arcs (`arc`, `arcTo`, `arcError`), `transform`, `flatten`, `bounds` | done |
+| `PILean.Outline` | `OutlineCmd`, `Outline`, shapes, circular arcs (`arc`, `arcTo`, `arcError`), `transform`, `flatten`, `bounds` | done |
 | `PILean.Svg` | the SVG document model and writer | done |
 | `PILean.Plot.Ticks`, `Scale`, `Sample`, `Figure`, `Check`, `Proofs` | nice ticks (multipliers proved ascending and inside their interval), linear and logarithmic scales with minor ticks, adaptive sampling of functions, the `Figure` model (panels, axes, series, legends, annotations) drawn on the canvas | done |
 | `PILean.Raster` | anti-aliased scanline fill by area coverage in integers (non-zero and even-odd), clipping to rectangles and paths, the stroker (joins, caps, miter limit, dashes), gradients, compositing in linear light, group opacity, `Draw` (in the spirit of `ImageDraw`), Gaussian blur and drop shadows, SVG nodes drawn | done |
@@ -38,18 +39,22 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Pdf` (`Object`, `Write`, `Read`, `Check`, `Figures`) | one-page vector PDF 1.7 of any picture, written from the SVG nodes its PNG is drawn from (paths, fills, strokes, opacities, transparency groups, clips, shadings for gradients, text as outlines, raster images with soft masks); a bounded reader of objects, cross-reference tables and the information dictionary; a structural check of PDF files | done; see "PDF" below |
 | `PILean.Png` | PNG writer and reader: CRC-32, Adler-32, DEFLATE (stored, fixed and dynamic Huffman; inflate with every bound checked), filters, `tEXt`/`iTXt`/`zTXt`, `sRGB`, `gAMA`, `pHYs` (written); the reader takes every colour type and depth and Adam7 (the writer does not interlace) | done |
 | `PILean.Anim` | a `FrameSeq` (equally sized RGBA frames, a rational delay each, a loop count) and its codecs. APNG: writer (frame differencing to the changed rectangle, equal frames merged, delays as reduced fractions) and reader (composes `dispose_op` and `blend_op`, any PNG colour type, caps on size, frames and bytes). GIF89a: writer (LZW, one global palette by median cut or the exact colours, optional Floyd–Steinberg dithering, differencing with a transparent index, delays in centiseconds with exact cumulative time, loop extension) and reader (global and local tables, interlacing, disposal 0–3, transparency, caps) | done |
+| `PILean.Video` (`Mov`, `MovRead`, `QtRle`, `QtRleRead`, `Animation`, `Bytes`) | video with exact frames: a QuickTime `.mov` writer for one video track (`FrameSeq.toMov`, `Animation.toMov`, and `Video.Writer`, which takes one frame at a time), with samples of the Animation codec (`rle `, run-length codes, frames stored as differences, 24-bit RGB or 32-bit ARGB), one PNG for each frame (`png `) or pixels with no compression (`raw `, 32-bit ARGB, widths that are multiples of 8); exact frame times (a time scale that makes every delay a whole number of ticks); a reader written from the format (`Video.readMov`, `Video.readMovFrames` for one frame at a time, `Video.readMovInfo`: atoms in any order, 64-bit sizes and offsets, chunks of several samples, caps on pixels, frames and bytes) | done; not yet tested in players |
+| `PILean.Video.H264` (`Encode`, `Read`, `Color`, `Tables`, `Bits`), `PILean.Video` (`Mp4`, `Mp4Read`) | the player copy: an MP4 writer (`FrameSeq.toMp4`, `Animation.toMp4`, `Video.Mp4Writer`) of H.264 (High 4:4:4 Predictive, CAVLC, `I_PCM`, `Intra_16x16`, `Intra_4x4`, `P_Skip`, `P_L0_16x16` with whole-sample motion search) of Y′CbCr 4:4:4 of ITU-R BT.709 converted in integers, lossless in Y′CbCr and within 1 level of 255 in RGB (2 with the limited range); an MP4 reader and an H.264 decoder written from the standard (`Video.readMp4`, `readMp4Ycc`, `readMp4Frames`, `readMp4Info`) | done; decoded by Apple's framework and by ffmpeg, as measured; not yet tested in players |
 | `PILean.Canvas`, `PILean.Style` | the vector canvas (`Shape`: paths with fills and strokes, text, groups with transforms, opacity and clips, metadata through `Shape.tagged` and `ShapeInfo`; gradients), written as SVG or drawn as PNG from the same SVG nodes; the `Style` record of every visual constant, `Style.light` and `Style.dark`, with the plane colours and sizes `PlaneStyle` | done |
 | `PILean.Plane` (`Basic`, `Frame`, `Draw`, `Check`, `Render`, `Graph`, `Motion`, `MotionPlan`, `MotionOutput`) | plane figures: elements in world coordinates (`Geom`: points, lines, arcs, regions of disks, ticks, labels, …), looks by role (`Look`, `Tone`, named roles), items with metadata (`Item`), builders and modifiers; the frame (`Frame`, one scale, `y` up) fitted to the items' reaches (`Frame.fit`), clipping (`clipLine`); the figure (`Figure`) drawn on the canvas; layout checks and automatic label placement; outputs (sRGB images, outlined text, narrow renditions); graphs inside plane figures, step animations; motions through exact key frames (turns, slides, fades, morphs) written as SMIL and baked as frames | done; motions are build outputs (`PILean.Trust.Motion`) |
 | `PILean.CheckLevel` | how strictly a figure's checks apply (`ignore`, `warn`, `fail`), shared by plots and plane figures | done |
 | `PILean.Explorer` | families of frames for web pages (a parameter axis, steps with captions, or the values of a second parameter), figures as functions of one or two parameters over a grid (`Explorer.family`, `family₂`), caps on frames and bytes, their poster files and animations | done |
 | `PILean.Exact.Plane`, `PILean.Exact.Algebraic`, `PILean.Exact.Spec` | exact points: rational balls (`RatBall`, `sqrtBall`), the classes `RealValue` and `PlanePoint` with their laws, instances for `Rat`, `Int` and their pairs, builders from exact points, theorems on where they are drawn; exact incidence with a disk; ℚ(√d), ℤ[ζ₅], exact square roots, constructions with certified enclosures; what an item of a figure is in exact terms (`IsPoint`, `IsDisk`, `IsSegment`, `IsRegion`), for specifications | done |
+| `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Faithful`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks and read-backs, exact geometry, and the statements proved of every picture; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; text is set by the text engine of PILean, not yet by LeAnTeX |
+| `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Semantics`, `Build`, `Proofs`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration) and the standing of the picture at a time; statements proved of every scene (`docs/design/scenes.md`) | done; the writers, motions as clips, the morph, formulas, the camera that follows and insets are later packages |
 | `PILean.Diagram` (`Basic`, `Graph`, `Hasse`, `Young`, `Perm`, `Tree`, `SetSystem`, `Path`, `CommDiagram`, `Group`, `Quiver`) | diagrams of finite combinatorial objects and orders drawn from their data: exact marks tagged with the part they depict, read back by `Faithful` predicates with theorems for every kind, drawn as plane figures | done; faithfulness proved for every kind, see [`PROOFS.md`](PROOFS.md) |
 | `PILean.Graph.Fixed` | graphs at given positions (page, world or exact), edges straight or bent around nodes | done |
-| `PILean.Text` | `TextEngine` (measure, ascent, descent, shapes, identity, whether its strings are plain text) and the built-in single-stroke lettering that draws text into images; LeAnTeX implements it in the package `pilean-leantex` (`leantex/`) | done |
+| `PILean.Text` | `TextEngine` (exact boxes and errors of a typesetter, or measure, ascent and descent of an estimator; shapes, pieces, identity, whether its strings are plain text); `TextEngine.tex` (LeAnTeX, the default; `Text.TeX`, `Text.TeXFull`) and the built-in single-stroke lettering | done |
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
 | `PILean.Anim.Timeline`, `PILean.Anim.Smil` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
 | `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; layering proved, see below |
-| `PILean.Trust` | done: a figure's standing (`linked` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
+| `PILean.Trust` | done: a figure's standing (`linked`, `linked-floating`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
 
 ## Public API in Pillow's spirit
 
@@ -667,8 +672,8 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   marks are in pixels at every scale; only world lengths (radii of circles, disks, arcs) scale.
 * **Labels** are attached to a point with a placement (centred, one of eight sides, or a
   direction) and an offset: the label's box stands `offset` pixels from the point, measured with
-  the style's text engine, so a label follows its point and LaTeX labels (`pilean-leantex`) are
-  placed by their own measure.
+  the style's text engine, so a label follows its point and LaTeX labels (LeAnTeX, the default)
+  are placed by their own measure.
 * **Colours** are roles of `Style.plane`: the ink, three accents (Okabe and Ito's blue,
   vermilion and bluish green, adjusted per background), a faint construction colour and the
   opacity of tinted fills. The light and the dark values meet WCAG contrast on their backgrounds
@@ -722,7 +727,7 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   be removed or a label moved without breaking any proof. The strict figure link (`figure_links`:
   the figure's constant occurs in the theorem) holds for each.
 * **Regions, fills, markers, ticks.** The intersection, union and difference of two disks are
-  regions bounded by exact circular arcs of their circles (`regionArcs`, `Path.arcTo`); a shape's
+  regions bounded by exact circular arcs of their circles (`regionArcs`, `Outline.arcTo`); a shape's
   tint (colour, opacity) and outline are styled apart; markers are dots, rings, squares, diamonds
   or crosses on a halo; a tick crosses a line with a length in pixels, resolved at fitting.
 * **One colour space for tints.** The image of a plane figure is composited in sRGB, as browsers
@@ -799,7 +804,8 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   second parameter is the explorer's steps with a name (`Explorer.stepName`), which the page shows
   with a slider beside previous, play and next, so one structure serves step sequences, one
   parameter and two. An explorer over a family gets its standing from a theorem quantified over
-  the grid (`∀ p ∈ grid, …`) that names the explorer, as `figure_links` requires; the gallery's
+  the grid (`∀ p ∈ grid, …`, a conjunct after the equation of the explorer) that names the
+  explorer, as `figure_links` requires; the gallery's
   `cayleyExplorer` and `latticeExplorer` (`PILeanTest/Explorers.lean`) have such linked theorems, with
   bindings to `ZMod n` and `Submodule.span ℤ` in `pilean-mathlib`. Separate controls for each
   parameter, each with its own play button, were the alternative; one played parameter keeps the
@@ -808,7 +814,7 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   the Verso adapters' inline limit (`--figure-inline-limit`) applies on top. Every frame keeps the problems of its figure's checks, which a build
   reports frame by frame, or which stop the explorer when a frame's level is `fail`;
   `Explorer.toAnimation` gives every step the same number of frames (`Explorer.stepTiming`).
-* **Arcs** (`Path.arc`): at most a quarter turn per cubic, control points on the tangents at
+* **Arcs** (`Outline.arc`): at most a quarter turn per cubic, control points on the tangents at
   `(4/3) tan(δ/4) r`, radial error at most `r (2/27) sin⁶(δ/4) / cos²(δ/4)` (Goldapp 1991), at most
   `2.73 × 10⁻⁴ r`; the tests sample the curves against this bound.
 
@@ -908,10 +914,46 @@ compared with the object. The choices:
   Ulam spiral's positions in linear time by a bit mask, and the factor witnesses of the Gaussian
   integers of the window that are not prime). Kernel-evaluated loops are written by structural
   recursion (`spiralFrom`), since the kernel cannot unfold `while`.
-* **Standing.** Whether a figure is linked is computed where the table of figures is elaborated,
-  from the links `figure_links` recorded, re-checked there, and carried on every `Output` so that
-  the positional constructors of `FigureEntry` and `SourceData` that the Verso adapters use stay
-  as they are.
+* **Standing.** A figure's standing is computed where the table of figures is elaborated, from
+  the links that `figure_links` and `figure_links_weak` recorded (two extensions, so that
+  `#assert_figures_pinned` walks the first only). Each link is classified there (`linkClass`):
+  `linked`, `partial` or `conditional`, by what the check finds, never by the command the author
+  chose; `figure_links` only refuses what is not `linked`. One weaker command, not one per weaker
+  class, keeps the author from choosing a label: a theorem the author takes for partial but that
+  has a hypothesis behind a definition is `conditional`. A figure keeps the strongest class and
+  its theorems only, so a page shows one label. Three labels replace two so that no label says
+  less or more than the check found: a statement with nothing in front of it is not "under
+  hypotheses", and one with a hypothesis is not a "partial statement". A figure whose picture can
+  differ from its value gets no link at all, since no label would be true of the picture. The
+  standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
+  `SourceData` that the Verso adapters use stay as they are.
+* **Pictures.** A picture's theorem can state its whole value, but not where the renderer puts a
+  part that it places in floating point; and its style can hide a mark or add one. Both are data
+  of the value, so the kernel decides them where the standing is computed (`Picture.inexact`,
+  `Picture.hidden`), never compiled code, and with no instance of the author's: a picture whose
+  floating parts the kernel does not rule out is `linked-floating`, and one whose hiding features
+  it does not rule out has no `linked` theorem. Where the typesetter decides the place of ink, the
+  build checks the drawing of a figure of a trusted standing (`Drawing.inkProblems`), and every
+  picture of a trusted standing is drawn to check that each mark is seen (`Picture.visibility`,
+  compiled code that the audit runs again with its own renderer). The fifth word puts its qualifier in the word itself, because the readers of records
+  ignore keys that they do not know: `linked-floating` beside a key `floating=yes` would read as
+  `linked` to an older reader, and the new formats make older readers refuse such a record.
+* **Formats.** The standing `linked-floating` needs the present record and manifest format
+  (`pilean-record-6`, `pilean-manifest-9`); the format before them (`pilean-record-5`,
+  `pilean-manifest-8`) brought the standing `partial`, the trusted libraries with their Lake
+  packages and the checker's identity: the earlier formats' `conditional` covered both weaker classes, their
+  `linked` allowed a value that is only the name of another definition, and they did not name the
+  libraries that PILean trusted or the checker. A reader takes their theorem standings as
+  `unchecked`, a fourth word that only readers give, so that an old file is never shown with a
+  label whose check did not run.
+* **The trust boundary.** A label stands beside a picture, so the code that draws the picture is
+  part of what it claims. The first rule trusted every module outside the figure's root, so a
+  helper in a second root of the author's own package, or an instance of the site, counted as
+  library code. Now only Lean's own libraries, PILean's library and LeAnTeX (PILean's typesetter,
+  at the revision of the build's record of it) are trusted, decided by the Lake package recorded
+  in each `.olean` file and the folder that holds it, plus roots that a link names. The page names those
+  roots, so the reader sees what PILean did not check. Names alone cannot decide trust, since any
+  package can name a module `PILean.X`.
 
 ## PDF
 
@@ -966,36 +1008,45 @@ allocated).
 
 ## Text in images
 
-Text reaches images through an interface, `TextEngine` (measure, ascent, descent, and shapes:
-outlines to fill and centre lines to stroke; an identity; whether its strings are plain text),
-with one implementation built in: a single-stroke lettering drawn for PILean (430 characters:
-ASCII, Latin-1, Greek, scripts, math signs, arrows; tabular digits; stroke 78/1000 of the size,
-drawn at least a pixel wide). With the lettering, SVG output keeps real `<text>` elements in the
-style's font family (selectable, small); the layout measures text with the engine, so an SVG font
-may run a little wider or narrower than the measurement. `Figure.toSvg (outlines := true)` writes
-the lettering's shapes into SVG instead.
+Text reaches images through an interface, `TextEngine`: the box of a text and its shape
+(outlines to fill and centre lines to stroke), an identity, and whether its strings are plain
+text. `docs/design/text.md` is the design note.
 
-**LaTeX labels through LeAnTeX.** The package `pilean-leantex` in the folder `leantex/`
-(`leantex/README.md`) implements the interface with [LeAnTeX](https://github.com/eric-vergo/LeAnTeX):
-every title, axis label, tick label, legend entry and node label is LaTeX, set on one line by
-LeAnTeX's text layer with formulas in `$…$` by its KaTeX-compatible math layout, and drawn as
-New Computer Modern's glyph outlines. Such an engine is not `native`, so SVG writes its text as
-paths (no font needed, and the document stays inert: no `text`, `use` or font reference), and
-PNG goes through PILean's rasteriser. A string LeAnTeX rejects, or one longer than 1,000
-characters, is drawn by the lettering instead; each string is typeset under tight caps on
-tokens, expansions, nesting and line-breaking work, and the tests run hostile labels in child
-processes under CPU and memory bounds. The engine's identity names the LeAnTeX commit and the
-SHA-256 of every font file it reads; the fingerprint of a figure drawn with it covers that
-identity (`Trust.rendererWith`), so a new LeAnTeX revision or a changed font changes the
-fingerprint. Reading the fonts and hashing them takes a few seconds once per program run.
+**LeAnTeX, the default.** `TextEngine.tex` (`PILean.Text.TeX`) sets every title, axis label,
+tick label, legend entry, node label and text of a picture as LaTeX with
+[LeAnTeX](https://github.com/eric-vergo/LeAnTeX) (`typesetLabel`, at the revision that
+`lakefile.lean` requires), and draws the glyph outlines of New Computer Modern. The fonts are
+part of the program (`LeAnTeX.Fonts.figureFiles`, checked against LeAnTeX's manifest when
+first read), so no font file is read at run time and none is needed by the outputs. Its boxes
+are exact (LeAnTeX's scaled points divided by 65536): in a picture, the width, the height and the
+depth; in the other kinds (plots, plane figures, graphs, motions), the width, while their layouts
+take the height and the depth as fractions of the size (`TextEngine.ascent`, `descent`), so a
+tall formula can reach outside the room that they give it. A text that LeAnTeX refuses is an error of
+the drawing and of every output (`Trust.textChecked`), never a missing text; LeAnTeX's warnings
+reach the build for plots, plane figures, diagrams, graphs, explorers, animations and motions,
+and stay in `Drawing.warnings` for a picture until pictures have outputs of a build (package T1). Such an engine is not `native`, so SVG writes its text as paths (no font needed,
+and the document stays inert). The engine's identity names the LeAnTeX revision that PILean requires
+and the SHA-256 of every font file of its fonts; the fingerprint of a figure covers it
+(`Trust.rendererWith`). The revision is PILean's constant, not read from the LeAnTeX that was
+built (`docs/TRUST.md`, "The fingerprint"). The measure is
+opaque to the kernel (`Text.TeX.set`), so no theorem depends on how a text is set
+(`#assert_typesetter_opaque`). The fonts cost about a quarter to a half of a second once per
+process, and about 15 MB in each program built with PILean; `THIRD-PARTY.md` has their notice
+(`pilean-info --fonts`).
 
-*Why a separate package and not a dependency of PILean itself:* PILean's first principle is
-`Init` and `Std` only for the drawing library, so that any Lean program can use it without a large dependency. LeAnTeX
-is a large library with about 20 MB of fonts that a program reads at run time; making it a
-dependency of the core would put that weight on every user, including those who need no LaTeX.
-The interface was designed for this split: the core knows only `TextEngine`, and the package in
-`leantex/` (as `verso/` does for Verso) adds the dependency for those who ask for it. The
-built-in lettering stays the default and needs nothing.
+**The lettering.** `TextEngine.lettering` is a single-stroke lettering drawn for PILean (430
+characters: ASCII, Latin-1, Greek, scripts, math signs, arrows; tabular digits; stroke 78/1000 of
+the size, drawn at least a pixel wide), selected with `text := .lettering` in a style or
+`engine := .lettering` in a picture's options. With the lettering, SVG output keeps real
+`<text>` elements in the style's font family (selectable, small); the layout measures text with
+the engine, so an SVG font may run a little wider or narrower than the measurement.
+`Figure.toSvg (outlines := true)` writes the lettering's shapes into SVG instead. The lettering
+reads simple LaTeX as plain text (`Picture.plainText`).
+
+*Why LeAnTeX is a dependency of the core:* every figure has LaTeX labels with measured boxes by
+default. LeAnTeX is pure Lean and imports `Init` and `Std` only, so
+PILean's first principle holds with one pinned library added; its fonts are values of the
+program, so nothing is read at run time.
 
 ## Animations
 
@@ -1030,6 +1081,386 @@ A 120-frame animation of 640 × 360 pixels (the travelling wave, `lake exe pilea
 bytes); APNG encoding 5.9 s (1,876,963 bytes); GIF encoding 5.3 s (785,813 bytes). Drawing and
 encoding share the time; the wave changes most pixels of every frame, so frame differencing
 saves little here (the growing-bars animation is 63 KB as APNG).
+
+### Video with exact frames
+
+`FrameSeq.toMov` and `Animation.toMov` write a QuickTime movie file (`.mov`) in Lean, with no
+outside encoder. The aim is exactness before reach: every stored pixel is the rasteriser's pixel,
+every frame is shown for its exact rational time, and the same input gives the same bytes. The
+samples are RGB (or RGB with alpha), never Y′CbCr, so there is no colour conversion, no chroma
+subsampling and no quantisation between the picture and the file. The compressed copy for
+players is the MP4 file of the next section; it cannot be exact in RGB.
+
+**Container** (`PILean/Video/Mov.lean`; `Animation.toMov` is in `PILean/Video/Animation.lean`,
+so that the modules of the renderer do not depend on the video writer). One video track. The atoms are `ftyp` (brand `qt  `),
+`moov` and `mdat`, in that order: a pure writer knows every size before it writes, so the tables
+can come first and a player can start before it has the whole file. `moov` holds `mvhd` and one
+`trak` (`tkhd`, `mdia` with `mdhd`, `hdlr`, and `minf` with `vmhd`, the data handler `hdlr`,
+`dinf`/`dref` and the sample table `stbl`). The sample table holds `stsd` (one description),
+`stts` (durations as runs), `stss` (key frames; left out when every frame is one), `stsc`,
+`stsz` and `stco`. Decisions:
+
+* *Time.* The time scale is the least common multiple of the denominators of the delays (in
+  lowest terms), multiplied up to at least 600: 600 for 24, 25, 30 and 60 frames a second, 602
+  for a delay of 1/7 s. Every delay is a whole number of ticks, the movie and the media share the
+  scale, and the duration in `mvhd` is the exact sum. A delay of 0 and delays that need 2^31
+  ticks or more are refused.
+* *Determinism.* Creation and modification dates are 0; nothing depends on the clock, the
+  machine or the run.
+* *Offsets.* Each chunk is one sample, so `stco` has one offset for each frame (this is the
+  layout players see most often from other writers). The offsets have 32 bits; a file of 4 GiB
+  or more (`Video.needsWideOffsets`, tested at 2^32 − 1 and 2^32) gets `co64` and a 64-bit size
+  of `mdat`. `Options.wideOffsets` asks for both, so that the tests reach that path.
+* *No edit list.* The track shows its whole media from time 0, which is what the format says a
+  missing edit list means.
+* *What the samples are.* The sample description states the depth (24, or 32 with alpha), and
+  three extensions: `colr` of type `nclc` with primaries 1 (ITU-R BT.709, the primaries of sRGB),
+  transfer function 13 (sRGB) and matrix 0 (identity: the samples are RGB); `fiel` with one field
+  (progressive); `pasp` 1:1 (square pixels). No `gama` atom is written: `colr` says more, and a
+  reader that knows both uses `colr`; a `gama` beside it is what made older players shift
+  brightness. With alpha, `vmhd` has the graphics mode "straight alpha" (256), since `Image` has
+  straight alpha; without alpha the mode is "copy" and a frame with a pixel that is not opaque
+  is refused: the writer never changes a pixel.
+* *Not stored.* The loop count of a `FrameSeq` (the format has none for a track), sound, and
+  source information (`Trust.withSource` does not cover video).
+
+**Codecs** (one switch, `Video.Codec`).
+
+* `animation`, the default: Apple's Animation codec (`rle `), written by
+  `PILean/Video/QtRle.lean`. A sample is a size, a header (0: all lines; 8: a range of lines) and
+  for each line a skip byte and codes: a literal run of 1 to 127 pixels, a run of 2 to 127 equal
+  pixels, a skip of up to 254 pixels, the end of the line. Pixels are red, green, blue at 24 bits
+  and alpha, red, green, blue at 32 bits. A key frame stores every pixel with no skip. Any other
+  frame stores the lines from the first to the last changed line and skips the pixels that the
+  frame before has already; a frame with no change is one empty line (17 bytes). Key frames are
+  the first frame, each frame whose changed rectangle (`Anim.diffRect`) is the whole frame, and
+  each frame `Options.keyInterval` (60) frames after the last key frame, so that a player never
+  decodes more than 60 frames to show one.
+* `png`: each sample is a whole PNG file of the frame from `Png.encode` (RGB, or RGBA with
+  alpha); every sample is a key frame. It brought the container up, and it compresses pictures
+  with gradients better than run lengths do, at about twenty times the encoding time.
+* `raw`: the pixels with no compression (`raw `), always alpha, red, green, blue: 4 bytes for
+  each pixel, also without `alpha` (then every alpha value is 255). Files are large (498 MB for
+  each second of 1920 × 1080 at 60 frames a second), so it is for short clips. It is there
+  because it is the one of the three that Apple's present decoder reads, and at 32 bits that
+  decoder returns every pixel exactly (below). Two rules come from that decoder. The writer does
+  not offer `raw ` at 24 bits: the decoder returns such frames with half the colour resolution
+  along each line, and where 24-bit `raw ` is exact (tools built on ffmpeg) the Animation codec
+  is exact too and far smaller. The writer refuses a width that is not a multiple of 8
+  (`invalidInput`): at any other width the decoder gives no frame and no error. Padding the
+  lines to a multiple of 8 was tried and is not offered: ffmpeg then shows a sheared picture and
+  PILean's own reader refuses the sample size.
+
+**Readers** (`PILean/Video/MovRead.lean`, `QtRleRead.lean`). They are written from the format,
+not from the writer: they find atoms by type in any order, read 64-bit atom sizes, version 1 of
+`mdhd`, `stco` or `co64`, chunks of several samples, and a sample-size table with one size for
+all; the Animation decoder reads samples that the encoder never writes (all lines with skips,
+runs of 128, a frame ended early by a skip byte of 0). Input is untrusted: every atom must lie
+inside its container, every table inside its atom, every sample inside an `mdat` atom, the
+tables must agree on the number of samples, and the caps of `Anim.Limits` on pixels, frames and
+decoded bytes apply before anything is allocated. The default caps (`Video.defaultLimits`: 2^24
+pixels a frame, 65535 frames, which is also the most that the writer takes, and 2 GiB of decoded
+frames) read PILean's own sample files. `Video.readMov` returns all frames;
+`Video.readMovFrames` hands the frames to a function one at a time, holds one decoded frame,
+and applies the byte cap to one frame. Composition offsets, more than one sample description,
+other codecs and an edit list that does not play the whole media once are refused with
+`unsupported`, not guessed at: an edit list (version 0 or 1) must be one edit from media time 0
+at the usual speed whose duration, in the time scale of the movie, is the duration of the media
+to less than one tick.
+
+**What is claimed.** Tested, not proved: for both codecs at 24 and 32 bits and for `raw`, the
+reader gives back every frame byte for byte and every delay as the same rational number
+(fixtures of 1 × 1 pixel, odd sizes, lines of 2000 pixels, runs, literal runs and skips at and
+around the limits of the codes, frames with no change, a change of only the first or only the
+last line, alpha, and the four animations of the gallery); the encoder's bytes for small frames
+are stated in the tests; files built by hand in another atom order are read; truncated, damaged
+and mutated files end in a value or an error; the SHA-256 of three files is pinned. On one
+machine, outside the tests, ffmpeg 9.0.2 decoded every sample file below to exactly the frames
+that were encoded, and read the frame rates, durations and colour parameters as written.
+
+**What is not claimed.** *Not yet tested in players.* No person has opened these files in
+QuickTime Player, Quick Look, Safari, Keynote, VLC, PowerPoint, Chrome or Firefox; `lake exe
+pilean-test --video-out DIR` writes the sample files and the table for that test. Browsers are
+not expected to play any QuickTime file of these sample types.
+
+What the system's own framework does was measured (AVFoundation of macOS 26.6.2, asked through
+throwaway scripts that are not in the repository; ffmpeg 9.0.2 wrote the files of the formats
+that PILean does not write). It reads the container of every sample file (track, size, frame
+rate, exact frame times, the colour parameters). It has **no decoder** for the Animation codec
+or for PNG samples, also in files of those codecs that ffmpeg wrote, so players built on it
+cannot show them. It decodes `raw `, with two limits: at 32 bits every pixel and alpha value
+comes back exact, but only when the width is a multiple of 8 (at another width it reports the
+track as playable and gives no frame); at 24 bits it halves the colour resolution along each
+line, whatever colour parameters the file states (errors of one level on flat colours and up to
+223 levels of 255 on fine detail). The table gives, for a clip of four frames of noise of
+128 × 64 pixels, the largest difference of a channel from the source after decoding by
+AVFoundation (frames asked for as 8-bit BGRA; in brackets as 16-bit ARGB when that differs) and
+after decoding by ffmpeg. Noise is the hardest case for formats that store colour at a lower
+resolution. Every row was run; "summary" marks rows of which only the result was kept, not the
+log.
+
+| Format, as ffmpeg wrote it | Sample type | AVFoundation | Largest error, AVFoundation | Largest error, ffmpeg | Evidence |
+|---|---|---|---|---|---|
+| Uncompressed ARGB, 32 bits (what `raw` writes) | `raw ` | decodes; width a multiple of 8 only | 0 | 0 | run |
+| Uncompressed BGRA, 32 bits | `BGRA` | decodes; width a multiple of 8 only | 0 | 0 | run |
+| The same two at a width of 101 pixels | `raw `, `BGRA` | reports playable, gives no frame | no frame | 0 | run, summary |
+| Uncompressed RGB, 24 bits | `raw ` | decodes | 223 | 0 | run |
+| Animation codec, 24 and 32 bits | `rle ` | no decoder | no frame | 0 | run |
+| PNG | `png ` | no decoder | no frame | 0 | run |
+| TIFF, JPEG 2000 lossless, FFV1, Ut Video | `tiff`, `mjp2`, `FFV1`, `ULRA` | no decoder | no frame | 0 | run |
+| CineForm, 12 bits | `CFHD` | no decoder | no frame | 3 | run |
+| Motion JPEG 4:4:4, best quality | `jpeg` | reports playable, gives no frame | no frame | 25 | run |
+| H.264 lossless, 4:4:4, 8 bits | `avc1` | decodes | 2 (3) | 2 | run |
+| H.264 lossless, 4:4:4, 10 bits | `avc1` | decodes | 1 | 1 | run |
+| H.264 lossless, stored as RGB | `avc1` | decodes it as Y′CbCr: wrong colours | 135 | 0 | run |
+| H.264 4:4:4, quality `crf 1` | `avc1` | decodes | 11 (12) | 12 | run |
+| H.264 4:2:0 (Baseline, Main, High; also at `qp 0`) | `avc1` | decodes | 249 (252) | 252 | run |
+| HEVC lossless, 4:4:4, 8 bits | `hvc1` | decodes | 2 (3) | 2 | run |
+| HEVC lossless, 4:4:4, 10 bits | `hvc1` | decodes | 1 | 1 | run |
+| HEVC lossless, 4:4:4, 12 bits | `hvc1` | decodes | (0) | not kept | run, summary |
+| HEVC lossless, stored as RGB | `hvc1` | decodes it as Y′CbCr: wrong colours | 135 | 0 | run |
+| HEVC 4:2:0 (Main; also lossless) | `hvc1` | decodes | 249 (255) | 255 | run |
+| ProRes 4444 and 4444 XQ (ffmpeg's encoder) | `ap4h`, `ap4x` | decodes | 2 | 2 | run |
+| ProRes 4444 XQ (the system's encoder, through ffmpeg) | `ap4x` | decodes | 37 | 37 | run |
+| ProRes 422 HQ | `apch` | decodes | 212 | 201 | run |
+| Uncompressed Y′CbCr 4:2:2, 8 and 10 bits | `2vuy`, `v210` | decodes | 194 | 193 | run |
+| Uncompressed RGB, 10 bits | `r210` | decodes | 16 | 0 | run |
+| Uncompressed RGB, 10 bits | `R10k` | decodes | 1 | 0 | run |
+| Uncompressed ARGB, 16 bits | `b64a` | decodes | 1 | 0 | run |
+
+So, of what this framework decodes, only uncompressed 32-bit samples return 8-bit RGB exactly
+(and HEVC lossless at 12 bits, when the frames are asked for at 16 bits). Lossless H.264 and
+HEVC at 4:4:4 come within two levels, and the two levels are the conversion to Y′CbCr before the
+encoder (ffmpeg's own decoding shows the same two), not the framework. No format with 4:2:0 or
+4:2:2 colour keeps fine coloured detail. The errors of ProRes 422, of 4:2:0 and of 4:2:2 are
+large because the clip is noise; on flat colours they are small.
+
+Measured on an M2 Ultra under a load average of about 12 (`lake exe pilean-test --video-bench`;
+drawing the frames is not counted), for one frame:
+
+| | Animation | PNG | no compression |
+|---|---|---|---|
+| 1280 × 720, flat colours, key frame | 7 ms, 40 KB | 167 ms, 4.5 KB | 10 ms, 3.69 MB |
+| 1280 × 720, flat colours, difference | 8 ms, 2.3 KB | as a key frame | as a key frame |
+| 1280 × 720, noise (every pixel changes) | 18 ms, 2.77 MB | 1.5 s, 2.69 MB | 10 ms, 3.69 MB |
+| 1920 × 1080, flat colours, key frame | 15 ms, 87 KB | 380 ms, 8.8 KB | 22 ms, 8.29 MB |
+| 1920 × 1080, flat colours, difference | 18 ms, 3.5 KB | as a key frame | as a key frame |
+| 1920 × 1080, noise | 40 ms, 6.24 MB | 3.4 s, 6.17 MB | 22 ms, 8.29 MB |
+
+The sample clips: the travelling wave at 1280 × 720 (60 frames) is 1.49 MB with the Animation
+codec (0.5 s to encode) and 3.12 MB as PNG samples (14 s); a 1920 × 1080 clip of 180 frames with
+lines of one pixel and small text is 8.2 MB (3.6 s) and 78.5 MB (161 s). The writer holds the
+samples made so far and the last frame, never all frames: `Animation.toMov` draws, encodes and
+drops one frame at a time. `Writer.finish` puts the file together in one array of its exact
+size and copies each sample into it once, so the peak memory of the writer is the samples and
+the file: 2.0 times the size of the file, measured on 200 frames of noise at 1920 × 1080 (a file
+of 1.66 GB with no compression and of 1.25 GB with the Animation codec; `lake exe pilean-test
+--video-memory`).
+
+### The player copy: H.264 in MP4, lossless in Y′CbCr
+
+The exact archive (above) keeps every pixel, but the players built on Apple's framework decode
+none of its compressed codecs. So each animation can also be written as a *player copy*:
+`FrameSeq.toMp4`, `Animation.toMp4` and `Video.Mp4Writer` write an MP4 file of H.264 in Lean,
+with no outside encoder. The survey above chose the format: H.264 coded without loss at 4:4:4 in
+8 bits comes back through Apple's framework within a few levels; H.264 coded as RGB is decoded
+as Y′CbCr, so the stream must be Y′CbCr with the right color description.
+
+**What is and is not claimed.** The H.264 stream is lossless in Y′CbCr: the decoded Y′CbCr
+samples are the encoder's input exactly (tested, below). The conversion from RGB is the only
+loss; after the documented inverse every component is within 1 level of 255 of the source
+(full range; 2 levels with `range := .limited`), computed over all 2^24 colors by the tests.
+The player copy is therefore not exact in RGB. What Apple's framework returns is measured outside
+the tests (below): within 2 levels (full range) or 3 (limited range), and nothing when a side is
+48 pixels or less. No person has played these files in QuickTime Player, Safari or another
+player, and the gate does not run any player or decoder but PILean's own.
+
+**Color** (`PILean/Video/H264/Color.lean`). The matrix of ITU-R BT.709 (`K_R = 0.2126`,
+`K_B = 0.0722`) with coefficients scaled by 2^16 and rounded to the nearest whole number; the
+green coefficient of each row is the remainder, so that grays have `Cb = Cr = 128` exactly. A
+component is the sum of products plus 2^15, divided by 2^16 rounded down, clamped to 0..255. The
+inverse is written the same way. Full range is the default: of the two ranges, it came back
+from Apple's framework closer to the source (table below), and its own round trip is the closer
+too (1 level against 2, both exhaustive). The stream says what the samples are, twice: the VUI
+has `video_full_range_flag`, primaries 1 (BT.709, the primaries of sRGB), transfer 13 (sRGB) and
+matrix 1 (BT.709), and the sample entry has a `colr` box of type `nclx` with the same values.
+
+**Stream** (`PILean/Video/H264/Encode.lean`). High 4:4:4 Predictive (`profile_idc` 244),
+`chroma_format_idc` 3, 8 bits, `qpprime_y_zero_transform_bypass_flag` 1 and QP 0, so that the
+residual of each sample is stored as it is (the transform bypass). CAVLC; one slice for each
+picture; `pic_order_cnt_type` 2 (output order is decoding order); one reference frame;
+deblocking off. The parameter sets are in the `avcC` box only. Sizes that are not multiples of
+16 are padded by repeating the last column and line and cropped in the sequence parameter set; a
+side is at most 16880 samples and a frame at most 139264 macroblocks (the largest level).
+
+* *Macroblock types.* `I_PCM`; `Intra_16x16` (vertical, horizontal, DC, plane); `Intra_4x4` (all
+  nine modes); in P pictures `P_Skip` and `P_L0_16x16`. In 4:4:4 the Cb and Cr planes use the
+  luma mode and are coded like luma.
+* *Lossless prediction.* With the transform bypass, vertical and horizontal prediction work
+  sample by sample (8.5.15 of the standard): the decoder sums the residual down each column or
+  along each line, so each sample is predicted from the sample above it or to its left, inside
+  the block as well as at its edge. The encoder's residual is that difference.
+* *Choices.* Each 4 × 4 block takes the mode with the least estimated cost; the `Intra_16x16`
+  mode likewise. Motion vectors (whole samples) come from candidates (zero, the predictor, the
+  neighbors, the vector of the same macroblock in the frame before) and a pattern search
+  (steps of 16 down to 1). A macroblock that the skip vector predicts exactly is skipped; among
+  the others, the macroblock takes the type with the fewest bits, counted exactly by the CAVLC
+  writer in a counting mode. `I_PCM` is the last resort (it wins on noise).
+* *Motion vector range.* The level is known only when the file is finished, so vectors stay in
+  the range that every level permits (Table A-1): −2048 to 2047 samples horizontally and −64 to
+  63 vertically. The vectors of skipped macroblocks are medians of these and stay in range too.
+* *Levels.* The level is the least level of Table A-1 whose limits on frame size, sides
+  (`8 · MaxFS ≥ side²`), macroblock rate (at the shortest delay, frames a second rounded up) and
+  mean bit rate (with the factor 4 of `cpbBrVclFactor` for this profile) hold. `finish` refuses a
+  file that no level permits (`invalidInput`); the sizes that `Mp4Writer.new` accepts fit level
+  6.2, so what is refused is a frame rate or a mean bit rate beyond it.
+* *Not checked: the buffer model.* The stream has no HRD parameters, and the encoder does not
+  check the coded picture buffer of its level (`MaxCPB`, the size of each access unit over time)
+  or the minimum compression ratio of A.3.1. A key frame of noise is about as large as the raw
+  picture and can exceed those limits; a file is read whole by its player rather than streamed at
+  the level's bit rate, and the decoders measured below decode such files. A strict checker of
+  conformance can still flag them.
+* *Key frames.* An IDR picture every `Mp4Options.keyInterval` (60) frames.
+* *Not used.* CABAC, B pictures, partitions below 16 × 16, quarter-sample motion, more than one
+  reference frame, the 8 × 8 transform. CABAC would make the files smaller (by about a tenth to a
+  fifth on such content, judging by x264's sizes with and without it below), at the cost of an
+  arithmetic coder with its context tables in both the encoder and the decoder.
+
+**Code tables** (`PILean/Video/H264/Tables.lean`). The values are those of the standard's Tables
+8-13, 9-4, 9-5, 9-7, 9-8 and 9-10, written from memory of the standard and checked: each code
+table is a prefix code that the decoder's search reads back (tests), and ffmpeg decoded every test
+stream to the encoder's input (below). The arrangement of `coeff_token` as two arrays per range of
+`nC`, of lengths and of codes indexed by `4 · TotalCoeff + TrailingOnes`, is the arrangement that
+other decoders use as well (ffmpeg's tables have this shape); no code of another codebase was
+copied, but the shape of these arrays matches one.
+
+**Container** (`PILean/Video/Mp4.lean`). `ftyp` (`isom`; `isom`, `iso2`, `avc1`, `mp41`), then
+`moov`, then `mdat` (fast start). The parts that the QuickTime writer has too are shared, not
+copied: the sample table (`Video.sampleTable`), `mvhd`, `tkhd`, `mdhd`, the time scale with
+exact rational frame times, and the assembly of the file with `co64` when needed
+(`Video.assemble`). Each sample is one NAL unit with a 4-byte length.
+
+**Reader** (`PILean/Video/Mp4Read.lean`, `PILean/Video/H264/Read.lean`). The decoder is written
+from the standard, not from the encoder: it shares only the constant tables. It parses the
+parameter sets and slice headers in general, and decodes I and P slices with the macroblock
+types above; it reconstructs as the standard is written (prediction, then the residual summed for
+vertical and horizontal modes, then `Clip1`). Anything else (CABAC, other profiles, a QP other
+than 0, chroma QP offsets other than 0, quarter-sample vectors, other partitions, more slices, a
+gap in `frame_num`) is `unsupported`. With every QP 0 in all three planes, the deblocking filter
+changes no sample whatever its offsets (alpha′ is 0 below `indexA` 16, and the offsets reach 12),
+so a stream with the filter on decodes the same; offsets beyond the standard's ±6 are
+`malformed`. Input is untrusted: the limits of `Anim.Limits` apply before anything is allocated,
+among them `maxWork`, the coded samples of all pictures together; a crop of 16 samples or more in
+a dimension is `unsupported`, so the coded picture is less than a macroblock larger than the
+frame and a small file cannot ask for far more decoding than its frames. Each loop is bounded by
+the size of the picture or of the payload, and every failure is an `AnimError`.
+
+**Tests** (`PILeanTest/VideoH264.lean`; `lake exe pilean-test --h264-checks` runs them alone,
+with the conversion over all colors). For 12 clips (1 × 1, 7 × 5, 1 × 33, 35 × 1, flat,
+gradient, noise, still, black (long runs of zero bytes in `I_PCM`), and two of a texture that
+moves beside still macroblocks, where the skip vector and the predictor differ) and 20 settings
+(default; `I_PCM` alone; each `Intra_16x16` and `Intra_4x4` mode alone; intra only; inter without
+skipping; inter only; key frames every 3; limited range): the decoded Y′CbCr is the input
+exactly, the RGB is within the bound, the delays are the same rationals, and the decoder's counts
+show only the forced mode (each mode occurs). Then 24 random clips of random sizes (1 to 70) and
+settings; still frames cost at most 12 bytes; motion search pays; the box tree, key frames, time
+scale, `co64` and cropping; the levels at their limits; vertical vectors within ±64 samples with
+a search that reaches farther; the writer's refusals (a frame rate no level permits among them);
+streams built by hand (deblocking on, its offsets, chroma QP offsets, crops, the work limit);
+each truncation of a small file is an error; 400 files with random bytes changed each give a value
+or an error; three pinned SHA-256 digests. In-process checks cannot see a panic of Lean's runtime
+(it prints and returns a default value), so the bounds of the readers (`PILeanTest/Bounds.lean`)
+run the probe with `LEAN_ABORT_ON_PANIC=1`: there, every truncation of a file and 2000 damaged
+copies are read with no panic, a coded picture of 8192 × 8192 cropped to 16 × 16 is refused at
+once, 65535 frames of 4096 × 4096 from skipped macroblocks are refused by the work limit, and 21
+frames of 1024 × 1024 are decoded within a memory bound.
+
+**Planted defects.** Each change below, made to the source one at a time, makes the checks of
+`--h264-checks` fail (the check named is one that fails); the run that shows it is not part of
+the gate.
+
+| Change | File | A check that fails |
+|---|---|---|
+| The escape of `level_prefix` 14 one code late | `Encode` | round trip, column 1 × 33 |
+| `suffixLength` grows at the wrong threshold | `Encode` | round trip, one pixel |
+| The first level after the trailing ones not lowered by 2 | `Encode` | round trip, odd noise 7 × 5 |
+| `Intra_4x4` vertical predicts from the line above the block (no sample-wise DPCM) | `Encode` | round trip, column 1 × 33, intra4 mode 0 |
+| `Intra_16x16` horizontal predicts from the column left of the block (no DPCM) | `Encode` | round trip, row 35 × 1, intra16 mode 1 |
+| Block 5 uses the samples above to the right without macroblock C | `Encode` | round trip, column 1 × 33, intra4 mode 3 |
+| `nC` rounds down | `Encode` | round trip, odd noise 7 × 5 |
+| The predicted `Intra_4x4` mode is the greater | `Encode` | forced modes, one pixel, intra4 mode 0 |
+| The motion vector predictor ignores the single-match rule | `Encode` | round trip, flat 64 × 48 |
+| The `P_Skip` vector ignores a still left neighbor | `Encode` | round trip, scroll 128 × 48 |
+| `frame_num` does not advance | `Encode` | round trip, one pixel |
+| The frame size is left out of the level's limits | `Encode` | levels: 1080p at 1 frame a second |
+| The frame rate is rounded down for the level | `Mp4` | levels: a frame rate of 30.5 |
+| No emulation prevention before a byte of 3 | `Bits` | round trip, column 1 × 33 |
+| The count of zero bytes is not reset after an emulation prevention byte | `Bits` | round trip, black 48 × 32, `I_PCM` |
+| The Cb coefficient of red off by one | `Color` | conversion: the full-range coefficients |
+| `avcC` states lengths of 3 bytes | `Mp4` | round trip, one pixel |
+| The first level after the trailing ones not raised by 2 | `Read` | round trip, odd noise 7 × 5 |
+| `nC` rounds down | `Read` | round trip, odd noise 7 × 5 |
+| The horizontal bypass sum runs down the columns | `Read` | round trip, odd noise 7 × 5 |
+| Samples to the right of the macroblock count as available | `Read` | round trip, flat 37 × 23, intra4 mode 3 |
+| Diagonal down left: the corner sample weighs 2 | `Read` | round trip, column 1 × 33, intra4 mode 3 |
+| The `P_Skip` vector ignores a still neighbor above | `Read` | round trip, scroll noise 128 × 48, inter only |
+| The DC levels of `Intra_16x16` transposed | `Read` | round trip, odd noise 7 × 5, intra16 mode 2 |
+| Deblocking offsets accepted up to 12 | `Read` | reader: a deblocking offset of 7 |
+| Key-frame numbers off by one | `Mp4Read` | key frames every 3 frames |
+| Cb and Cr swapped in the RGB | `Mp4Read` | round trip, one pixel |
+
+Two more changes are equivalent, so no check can catch them. In the decoder, not copying the
+neighbor A into B and C on the first line of macroblocks (8.4.1.3.1): for a 16 × 16 partition, A
+is then the only neighbor with reference index 0 when it is inter, so the predictor is its vector
+either way, and the median of three zero vectors when it is intra. In the encoder, taking the
+corner sample as available at the left edge of the picture: every mode that reads the corner also
+needs the column to the left, which is missing there.
+
+**Measured with other decoders** (outside the tests, on one machine; ffmpeg 9.0.2, AVFoundation
+of macOS 26.6.2 through a throwaway Swift program that opens no window). ffmpeg decoded every
+one of the 240 test files of 12 clips and 20 settings to exactly the encoder's Y′CbCr input
+(`-pix_fmt yuvj444p` for full range), with no warning about the streams. Apple's framework
+reported every file as playable and decodable; it decodes a frame only when each side is 49
+pixels or more (also for x264's files: 49 × 49, 300 × 49, 49 × 64 and 64 × 49 decode, a side of
+48 or less gives no frame). The largest difference of a component from the source RGB, frames
+asked for as 8-bit BGRA (in brackets as 16-bit ARGB, scaled to 255):
+
+| Clip | Full range (default) | Limited range | `I_PCM` alone (full range) |
+|---|---|---|---|
+| noise 128 × 64 | 2 (1.42) | 3 (2.71) | 2 |
+| noise 101 × 77 (width not a multiple of 8) | 2 | 3 | 2 |
+| flat 50 × 50 | 2 | 2 | 2 |
+| flat 330 × 186 | 2 | 2 | 2 |
+| gradient 642 × 362 | 2 | 2 | 2 |
+| flat 1280 × 720 | 2 | 2 | 2 |
+
+Apple's framework attached the matrix, primaries and transfer function that the file states
+(BT.709, BT.709, sRGB) to the decoded frames.
+
+**Size and speed** (the sample clips of `--video-out`; the same Y′CbCr frames given to x264
+through ffmpeg 9.0.2, `-qp 0 -pix_fmt yuv444p`, one thread; encoding times of PILean per frame,
+drawing not counted, on an M2 Ultra):
+
+| Clip | PILean player copy | x264 default | x264 CAVLC, no B frames, key every 60 | Exact archive |
+|---|---|---|---|---|
+| flat 640 × 360, 60 frames | 5,412 B (35 ms a frame) | 5,644 B | — | 91,991 B |
+| wave 1280 × 720, 60 frames | 1,138,962 B (211 ms) | 685,779 B | 816,712 B | 1,489,241 B |
+| detail 1920 × 1080, 180 frames | 3,067,726 B (344 ms) | 1,076,433 B | 2,536,645 B | 8,245,848 B |
+
+x264's default is CABAC, B frames and a key frame every 250 frames (1,958,189 B for the detail
+clip with a key frame every 60); the exact archive is the Animation codec. So PILean's files are
+1.0 to 1.4 times x264's with the same tools (CAVLC, no B frames, the same key-frame interval), and
+up to 2.9 times x264's defaults; most of the difference on the detail clip is the key-frame
+interval and CABAC. The encoder is far slower than x264 (about 2 to 17 ms a frame there, one thread). Its
+worst case is noise, where every macroblock ends as `I_PCM` after every type was tried: 3.0 s for a key frame and 4.4 s for a P frame of noise at
+1280 × 720 (`lake exe pilean-test --h264-bench`, under a load average of about 7).
+Memory: the writer holds the samples made so far, the reference picture and the picture being
+coded (three planes of 6.2 MB at 1920 × 1088), and `finish` builds the file in one array of its
+size. Writing the detail clip (`lake exe pilean-test --video-memory mp4 OUT`, under
+`/usr/bin/time -l`) peaked at 1.254 GB, against 1.253 GB for the same program when it codes only
+three frames of 1280 × 720: the test program holds about 1.25 GB of its own, and the writer's
+share is a few times the size of the file plus a few pictures, below what this measurement can
+separate.
 
 ### Timelines and SMIL motions
 
@@ -1583,10 +2014,11 @@ Each question has a current default, which the code follows until the question i
 
 1. **Text in SVG: outlines or `<text>`.** Outlines look the same everywhere and need no installed
    font, but are larger and not selectable; `<text>` is smaller and selectable. *Default:*
-   `<text>` in SVG, outlines in PNG (and in SVG on request, `outlines := true`).
-2. **Default text family.** *Default:* the built-in lettering in images, a system sans-serif stack
-   in SVG; LaTeX labels in New Computer Modern with the `pilean-leantex` engine, drawn as
-   outlines in both.
+   outlines everywhere, since LeAnTeX's strings are LaTeX; with the lettering selected, `<text>`
+   in SVG, outlines in PNG (and in SVG on request, `outlines := true`).
+2. **Default text family.** *Default:* LaTeX labels in New Computer Modern set by LeAnTeX, drawn as
+   outlines in SVG, PDF and PNG; with the lettering selected, the lettering in images and a system
+   sans-serif stack in SVG.
 3. **Pixel model.** Straight or premultiplied alpha in `Image`. *Default:* straight alpha in the
    public `Image` (as Pillow's `RGBA`), premultiplied inside the rasteriser.
 4. **Anti-aliasing.** Analytic area coverage or sub-row sampling. *Default:* analytic coverage

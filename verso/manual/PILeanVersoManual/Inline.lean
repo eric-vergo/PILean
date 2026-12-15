@@ -463,96 +463,11 @@ def explorerJs : String := r##"// PILean explorers: one frame at a time, a slide
 /-- The stylesheet of inline pictures (also those of explorers and motions, and the pictures of
 figures' pages): centred in their container and kept within its width, also in a narrow column,
 the narrow rendition on small screens, and the focus of their links. -/
-def inlineCss : String := r##"
-.pilean-inline-svg {
-  display: block; max-width: 100%; height: auto; margin-left: auto; margin-right: auto;
-}
-.pilean-inline-frame { display: flex; justify-content: center; max-width: 100%; min-width: 0; }
-.pilean-inline-frame > .pilean-inline-svg { min-width: 0; }
-.pilean-inline-narrow { display: none; }
-@media (max-width: 560px) {
-  .pilean-has-narrow .pilean-inline-wide { display: none; }
-  .pilean-has-narrow .pilean-inline-narrow { display: flex; }
-}
-.pilean-has-narrow { width: 100%; min-width: 0; }
-a.pilean-decl-link { cursor: pointer; }
-a.pilean-decl-link:focus { outline: none; }
-a.pilean-decl-link:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px;
-}
-a.pilean-decl-link:focus-visible > * { stroke: var(--pilean-focus, #2563eb); }
-@media (prefers-reduced-motion: reduce) {
-  .pilean-inline-svg * { transition: none !important; animation: none !important; }
-}
-"##
+def inlineCss : String := include_str "../static/pilean-inline.css"
 
 /-- The stylesheet of explorers, beside `inlineCss`: their frames, controls and view, centred in
 their container and kept within its width, also in a narrow column. -/
-def explorerCss : String := r##"
-.pilean-explorer { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
-.pilean-explorer-view { max-width: 100%; border-radius: 6px; }
-.pilean-explorer-live .pilean-explorer-view { touch-action: pan-x pan-y; }
-.pilean-explorer-view:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px;
-}
-.pilean-explorer-frames {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: 0.75rem; justify-items: center;
-}
-.pilean-explorer-frame { margin: 0; min-width: 0; max-width: 100%; }
-.pilean-explorer:not(.pilean-explorer-live) .pilean-explorer-frame[data-poster] {
-  outline: 2px solid var(--pilean-rule, #d9dce3); outline-offset: 4px; border-radius: 4px;
-  order: -1; grid-column: 1 / -1;
-}
-.pilean-explorer-frame-label { margin: 0.2rem 0 0; font-size: 0.85em; text-align: center; }
-.pilean-explorer-live .pilean-explorer-frames { display: block; }
-.pilean-explorer-live .pilean-explorer-frame { display: none; }
-.pilean-explorer-live .pilean-explorer-frame.pilean-explorer-current { display: block; }
-.pilean-explorer-live .pilean-explorer-frame-label, .pilean-explorer-status {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
-.pilean-explorer-controls {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 0.4rem 0.9rem; margin-top: 0.5rem; font-size: 0.92em; max-width: 100%;
-  text-align: center;
-}
-.pilean-explorer-controls[hidden] { display: none; }
-.pilean-explorer-axis {
-  display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-width: 0;
-}
-.pilean-explorer-axis input {
-  width: 16rem; max-width: 100%; min-width: 5rem; flex: 1 1 auto; height: 2.75rem; margin: 0;
-}
-.pilean-explorer-axis-name { min-width: 0; overflow-wrap: anywhere; }
-.pilean-explorer-value, .pilean-explorer-step-value {
-  font-variant-numeric: tabular-nums; min-width: 3ch; overflow-wrap: anywhere;
-}
-.pilean-explorer-controls button {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2.75rem; min-height: 2.75rem; padding: 0.2rem 0.6rem; border-radius: 6px;
-  border: 1px solid var(--pilean-rule, #d9dce3); background: transparent; color: inherit;
-  font: inherit; cursor: pointer;
-}
-.pilean-explorer-controls button[hidden] { display: none; }
-.pilean-explorer-controls button svg { width: 1.1rem; height: 1.1rem; }
-.pilean-explorer-controls button[aria-pressed="true"] .pilean-icon-play,
-.pilean-explorer-controls button[aria-pressed="false"] .pilean-icon-pause { display: none; }
-.pilean-explorer-controls button:focus-visible,
-.pilean-explorer-controls input:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px;
-}
-.pilean-explorer-steps, .pilean-explorer-zoom {
-  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 0.3rem; max-width: 100%;
-}
-.pilean-explorer-counter { font-variant-numeric: tabular-nums; }
-.pilean-explorer-caption { font-style: italic; overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) {
-  .pilean-explorer * { transition: none !important; animation: none !important; }
-}
-"##
+def explorerCss : String := include_str "../static/pilean-explorer.css"
 
 /-- The least fraction of its own width a motion's still is shown at in a grid of stills, unless
 it fills the grid's width alone: three quarters, so that text drawn at 14 pixels is shown at 10.5
@@ -639,7 +554,8 @@ and the focused stage has a ring in `--pilean-focus`. Motion is off under the pa
 grid whose columns follow the stills' widths (`stillColumnCss`). The narrow rendition is shown
 on small screens (the plane figures' breakpoint, 560 pixels), the wide one elsewhere
 (`motionHiddenRendition`). No rule needs a script, and none depends on the Blueprint's own
-classes. -/
+classes. The rules for the stills' pictures name their stage or their list too, so that they win
+over the figures page's rules for pictures (`figureCss`) whatever the order of the two sheets. -/
 def motionCss : String :=
   ".pilean-motion{position:relative;width:100%;max-width:100%;min-width:0}\
   .pilean-motion-stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;\
@@ -652,7 +568,8 @@ def motionCss : String :=
   @media (max-width: 560px){.pilean-motion-has-narrow svg.pilean-motion-wide" ++
     motionHiddenRendition ++ "}\
   .pilean-motion-still{position:absolute;inset:0;opacity:0;pointer-events:none}\
-  .pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;height:100%}\
+  .pilean-motion-stage .pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;\
+    height:100%}\
   @media (hover: hover){\
     .pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}\
     .pilean-motion-stage:hover .pilean-motion-still{opacity:1}}\
@@ -663,8 +580,8 @@ def motionCss : String :=
     white-space:nowrap}\
   .pilean-motion-key{margin:0;min-width:0;max-width:100%;text-align:center}\
   .pilean-motion-key-pic{display:none}\
-  .pilean-motion-key-pic img{display:block;max-width:100%;height:auto;margin:0 auto;\
-    border-radius:4px}\
+  .pilean-motion-keys .pilean-motion-key-pic img{display:block;max-width:100%;height:auto;\
+    margin:0 auto;border-radius:4px}\
   .pilean-motion-key-caption{margin:0.2rem 0 0;font-size:0.85em;overflow-wrap:anywhere}\
   .pilean-motion-note{display:block;font-size:0.85em;color:var(--pilean-muted, inherit)}" ++
   stillColumnCss ++

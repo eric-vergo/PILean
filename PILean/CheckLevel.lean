@@ -6,8 +6,9 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # How strictly a figure's checks apply
 
-Plane figures (`PILean.Plane.Check`) and plots (`PILean.Plot.Check`) check what a reader would
-object to in them; a figure's `checks` field says what a rendering does with the problems found.
+Plane figures (`PILean.Plane.Check`) and plots (`PILean.Plot.Check`) check for problems that a
+reader can find in them. The `checks` field of a figure tells what a rendering does with the
+problems that it finds.
 
 ## Main definitions
 
@@ -16,7 +17,7 @@ object to in them; a figure's `checks` field says what a rendering does with the
 
 namespace PILean
 
-/-- How strictly a figure's checks are applied when it is rendered: not at all, as warnings, or
+/-- How strictly the checks of a figure apply when it is rendered: not at all, as warnings, or
 as errors that stop its rendering. -/
 inductive CheckLevel where
   /-- The checks are not run. -/

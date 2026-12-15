@@ -10,20 +10,21 @@ The secure hash algorithm SHA-256 over byte arrays, written from FIPS 180-4.
 
 ## Main definitions
 
-* `Sha256.pad`: the padded message of section 5.1.1: the message, a `0x80` byte, zero bytes, and
-  the message length in bits as a 64-bit big-endian number, in a multiple of 64 bytes.
+* `Sha256.pad`: the padded message of section 5.1.1. It is the message, a `0x80` byte, zero bytes,
+  and the message length in bits as a 64-bit big-endian number. Its length is a multiple of 64
+  bytes.
 * `Sha256.hash`: the 32-byte digest of a byte array.
 * `Sha256.hashString`: the digest of the UTF-8 bytes of a string.
 * `Sha256.hex`: bytes as lowercase hexadecimal text.
 
 ## Implementation notes
 
-* The compression function works on `UInt32` words with the message schedule in one reused
-  array of 64 words, so no list is built per byte; a 10 MB message takes a few seconds.
-* The length field holds the length in bits modulo `2 ^ 64`, as the specification defines it for
+* The compression function works on `UInt32` words with the message schedule in one reused array of
+  64 words. Thus no list is built per byte. A 10 MB message takes a few seconds.
+* The length field holds the length in bits modulo `2 ^ 64`. The specification defines it so for
   messages of fewer than `2 ^ 64` bits (no message here is larger).
-* The facts about the padded length and the digest size are in `PILean/Trust/Sha256Proofs.lean`;
-  the digests are tested against the published vectors in `PILeanTest/Trust.lean`.
+* The facts about the padded length and the digest size are in `PILean/Trust/Sha256Proofs.lean`. The
+  digests are tested against the published vectors in `PILeanTest/Trust.lean`.
 
 ## References
 
@@ -91,21 +92,21 @@ def initialState : State :=
 
 /-- The big-endian word at byte `i` of `d` (bytes past the end read as 0). -/
 @[inline] def wordAt (d : ByteArray) (i : Nat) : UInt32 :=
-  (d.get! i).toUInt32 <<< 24 ||| (d.get! (i + 1)).toUInt32 <<< 16 |||
-    (d.get! (i + 2)).toUInt32 <<< 8 ||| (d.get! (i + 3)).toUInt32
+  (d[i]?.getD 0).toUInt32 <<< 24 ||| (d[i + 1]?.getD 0).toUInt32 <<< 16 |||
+    (d[i + 2]?.getD 0).toUInt32 <<< 8 ||| (d[i + 3]?.getD 0).toUInt32
 
 /-- The message schedule `W₀ … W₆₃` of the 64-byte block of `d` at byte `off`, written into `w`
 (an array of 64 words). -/
 def schedule (d : ByteArray) (off : Nat) (w : Array UInt32) : Array UInt32 := Id.run do
   let mut w := w
   for t in [0:16] do
-    w := w.set! t (wordAt d (off + 4 * t))
+    w := w.setIfInBounds t (wordAt d (off + 4 * t))
   for t in [16:64] do
-    let w2 := w[t - 2]!
-    let w15 := w[t - 15]!
+    let w2 := w[t - 2]?.getD 0
+    let w15 := w[t - 15]?.getD 0
     let s1 := rotr w2 17 ^^^ rotr w2 19 ^^^ (w2 >>> 10)
     let s0 := rotr w15 7 ^^^ rotr w15 18 ^^^ (w15 >>> 3)
-    w := w.set! t (s1 + w[t - 7]! + s0 + w[t - 16]!)
+    w := w.setIfInBounds t (s1 + w[t - 7]?.getD 0 + s0 + w[t - 16]?.getD 0)
   return w
 
 /-- One application of the compression function (section 6.2.2) to a state and a schedule. -/
@@ -114,7 +115,7 @@ def compress (st : State) (w : Array UInt32) : State := Id.run do
   for t in [0:64] do
     let bigS1 := rotr s.e 6 ^^^ rotr s.e 11 ^^^ rotr s.e 25
     let ch := (s.e &&& s.f) ^^^ (~~~s.e &&& s.g)
-    let t1 := s.h + bigS1 + ch + roundConstants[t]! + w[t]!
+    let t1 := s.h + bigS1 + ch + roundConstants[t]?.getD 0 + w[t]?.getD 0
     let bigS0 := rotr s.a 2 ^^^ rotr s.a 13 ^^^ rotr s.a 22
     let maj := (s.a &&& s.b) ^^^ (s.a &&& s.c) ^^^ (s.b &&& s.c)
     let t2 := bigS0 + maj

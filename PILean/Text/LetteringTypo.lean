@@ -8,9 +8,8 @@ import PILean.Text.LetteringSymbols
 /-!
 # Lettering glyph data: typographic punctuation, currency and signs
 
-The designs of the typographic punctuation, spaces, currency signs and other signs of the
-Latin-1 block of the built-in single-stroke typeface (the glyph shapes are the authors' own
-design).
+The designs of the typographic punctuation, spaces, currency signs and other signs of the Latin-1
+block of the built-in single-stroke typeface. The glyph shapes are the authors' own design.
 
 ## Main definitions
 

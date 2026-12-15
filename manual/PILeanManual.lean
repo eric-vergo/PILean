@@ -8,12 +8,14 @@ import PILeanManual.GettingStarted
 import PILeanManual.Guide
 import PILeanManual.Trust
 import PILeanManual.Api
+import PILeanManual.Range
+import PILeanManual.Licences
 
 /-!
 # PILean's manual
 
-The root of the manual: getting started, the guide, trust and proofs, the API reference and the
-list of figures. `Main.lean` generates it.
+The root of the manual: getting started, the guide, trust and proofs, the API reference, the
+checklist of the TikZ and Manim range and the list of figures. `Main.lean` generates it.
 -/
 
 open Verso.Genre Manual
@@ -25,11 +27,23 @@ tag := "pilean"
 authors := ["Eric Vergo", "Claude (Anthropic)"]
 %%%
 
-PILean is a pure-Lean image library, in the role Pillow has in Python: colours, geometry, vector
-paths, a drawing canvas, SVG and PNG output, plots, graphs of nodes and edges, and animations, with
-a trust layer that ties every image to the Lean that produced it. This manual is a Lean program
-too: its examples are elaborated, its printed results and pictures are produced when it is built,
-and its API reference is read from the library's docstrings.
+PILean is an image library that is written only in Lean. It has the role in Lean that Pillow has
+in Python. PILean has these parts:
+
+* colors, geometry and vector paths
+* a canvas for drawings
+* writers for SVG and PNG
+* plots, and graphs of nodes and edges
+* animations
+* a trust layer that connects each image to the Lean that made it.
+
+This manual is also a Lean program. When the manual is built, Lean elaborates its examples, and
+the build makes its printed results and its pictures. The API reference comes from the
+docstrings of the library.
+
+The prose of this manual and the docstrings on its API pages use ASD-STE100 Simplified
+Technical English, with American spelling. Code, commands, file names, identifiers and quoted
+text do not change.
 
 {include 1 PILeanManual.GettingStarted}
 
@@ -38,5 +52,9 @@ and its API reference is read from the library's docstrings.
 {include 1 PILeanManual.Trust}
 
 {include 1 PILeanManual.Api}
+
+{include 1 PILeanManual.Range}
+
+{include 1 PILeanManual.Licences}
 
 {figure_list}

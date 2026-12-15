@@ -22,11 +22,11 @@ def noise (x y k : Nat) : UInt8 := ((x * 37 + y * 101 + k * 59 + x * y * 13) % 2
 /-- A noise image. -/
 def noisy (mode : Mode) (w h : Nat) : Image := generate mode w h noise
 
-/-- Whether two images are equal. -/
+/-- True if two images are equal. -/
 def same (a b : Image) : Bool :=
   a.mode == b.mode && a.width == b.width && a.height == b.height && a.data == b.data
 
-/-- Whether an image has the given size and is well formed. -/
+/-- True if an image has the given size and is well formed. -/
 def okSize (im : Image) (w h : Nat) : Bool :=
   im.width == w && im.height == h && im.data.size == w * h * im.mode.channels
 
@@ -37,15 +37,16 @@ def shapes : List (Nat × Nat) :=
 /-- The modes. -/
 def modes : List Mode := [.l, .rgb, .rgba]
 
-/-- Whether a property holds for noise images of every shape and mode. -/
+/-- True if a property holds for noise images of every shape and mode. -/
 def forAll (p : Image → Bool) : Bool :=
   modes.all fun m => shapes.all fun (w, h) => p (noisy m w h)
 
-/-- The same, for shapes with both sides positive. -/
+/-- True if a property holds for noise images of every mode and of every shape with both sides
+positive. -/
 def forAllPos (p : Image → Bool) : Bool :=
   modes.all fun m => shapes.all fun (w, h) => w == 0 || h == 0 || p (noisy m w h)
 
-/-- Whether a pixel is as given. -/
+/-- True if a pixel is as given. -/
 def px (im : Image) (x y : Nat) (c : Rgba) : Bool := im.getpixel x y == c
 
 /-- The checks of crop, paste and convert. -/

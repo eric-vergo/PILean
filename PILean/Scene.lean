@@ -1,0 +1,28 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean.Scene.Rate
+import PILean.Scene.Basic
+import PILean.Scene.Clip
+import PILean.Scene.Semantics
+import PILean.Scene.Build
+
+/-!
+# The scene core
+
+One model of animation over the picture core: a scene is a stage of named elements and a play of
+clips with exact rational times, and `Scene.at` is its picture at each rational time. This module
+gives all of it with one import.
+
+## Main definitions
+
+* `Scene`, `Scene.Clip`, `Scene.Act`, `Scene.Rate`: the data (`PILean.Scene.Basic`, `Rate`).
+* `Clip.dur`, `Clip.cues`, `Clip.reverse`, `Clip.during`, `Clip.rate`: times and combinators
+  (`PILean.Scene.Clip`).
+* `Scene.at`, `Scene.stateAt`, `Scene.poseAt`, `Scene.problems`, `Scene.table`,
+  `Scene.standingAt`: the denotation and what it claims (`PILean.Scene.Semantics`).
+* `create`, `fadeIn`, `slide`, `turnAbout`, `paint`, `seq`, `together`, `lagged`, …: the surface
+  (`PILean.Scene.Build`).
+* `PILean.Scene.Proofs`: what is proved of every scene.
+-/

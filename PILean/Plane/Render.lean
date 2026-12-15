@@ -7,19 +7,23 @@ import PILean.Plane.Check
 /-!
 # Plane figures: output
 
-A figure is written from the drawing of `Figure.autoPlaced` (its automatic labels placed; the
-figure itself when it has none, `Figure.autoPlaced_of_noAuto`): as SVG (`Figure.toSvg`) and as an
-image (`Figure.toImage`, `Figure.toPng`) from the same SVG nodes. `Figure.checkMessages` gives the
-layout problems (`PILean.Plane.Check`) the figure's `checks` level asks for.
+A figure is written from the drawing of `Figure.autoPlaced`, that is, the figure with its
+automatic labels placed. When it has none, this is the figure itself
+(`Figure.autoPlaced_of_noAuto`). It
+is written as SVG (`Figure.toSvg`) and as an image (`Figure.toImage`, `Figure.toPng`), from the
+same SVG nodes. `Figure.checkMessages` gives the layout problems (`PILean.Plane.Check`) that the
+`checks` level of the figure asks for.
 
-* **One colour space for both outputs.** The image of a plane figure is composited in sRGB
-  (`Raster.Space.srgb`): a translucent tint over the page, or over another tint, gets the colour a
-  browser gives the SVG's `fill-opacity`, so the PNG and the SVG agree (the contrast checks use
-  the same mixing, `srgbOver`). Plots and graphs keep the rasteriser's linear light.
-* **Text as shapes by default** (`Figure.textAsShapes`): the SVG draws labels with the style's text
-  engine, the lettering the layout measured, so every viewer shows the same picture.
-* **A narrow rendition** (`Figure.narrowWidth`, `Figure.narrow`): the same figure fitted to a
-  second, narrower page, labels and markers at their full pixel size, for small screens.
+* **One color space for the two outputs.** The image of a plane figure is composited in sRGB
+  (`Raster.Space.srgb`). A translucent tint over the page, or over another tint, gets the color
+  that a browser gives the `fill-opacity` of the SVG. Thus the PNG and the SVG agree. The
+  contrast checks use the same mixing (`srgbOver`). Plots and graphs keep the linear light of the
+  rasterizer.
+* **Text as shapes by default** (`Figure.textAsShapes`). The SVG draws labels with the text
+  engine of the style, that is, with the lettering that the layout measured. Thus all viewers
+  show the same picture.
+* **A narrow rendition** (`Figure.narrowWidth`, `Figure.narrow`). This is the same figure fitted
+  to a second, narrower page, for small screens. Labels and markers keep their full pixel size.
 
 ## Main definitions
 
@@ -31,27 +35,28 @@ namespace PILean.Plane
 
 namespace Figure
 
-/-- The SVG nodes of the figure (its `auto` labels placed), text as SVG text in the style's family
-(or as shapes when `outlines`, or when the style's text engine is not plain text). -/
+/-- The SVG nodes of the figure, with its `auto` labels placed. Text is SVG text in the family of
+the style. It is shapes when `outlines`, or when the text engine of the style is not plain text.
+-/
 def svgNodes (fig : Figure) (outlines : Option Bool := none) : Array Svg.Node :=
   fig.autoPlaced.draw.render
     (.forSvg fig.style.text fig.style.fontFamily (outlines.getD fig.textAsShapes))
 
-/-- The figure as an SVG document (see `svgNodes`; text as shapes unless `textAsShapes` is off or
-`outlines := false` is passed). -/
+/-- The figure as an SVG document (see `svgNodes`). Text is shapes, unless `textAsShapes` is off
+or the caller gives `outlines := false`. -/
 def toSvg (fig : Figure) (outlines : Option Bool := none) : String :=
   let f := fig.autoPlaced.frame
   Svg.document f.width.round f.height.round (fig.svgNodes outlines)
 
-/-- The figure as an RGB image of its size in pixels, text drawn by the style's text engine,
-composited in sRGB as browsers composite the SVG. -/
+/-- The figure as an RGB image of its size in pixels. The text engine of the style draws the
+text. The image is composited in sRGB, as browsers composite the SVG. -/
 def toImage (fig : Figure) : Image :=
   let g := fig.autoPlaced
   let (w, h) := g.pixelSize
   (Raster.Svg.rasterize w h (g.draw.render (.shapes fig.style.text)) fig.style.background
     (space := .srgb)).toImage .rgb
 
-/-- The figure as PNG bytes (deterministic); `none` for a figure of no pixels. -/
+/-- The figure as PNG bytes (deterministic), or `none` for a figure of no pixels. -/
 def toPng (fig : Figure) (md : Png.Metadata := {}) : Option ByteArray :=
   match fig.toImage.writePng md with
   | .ok b => some b

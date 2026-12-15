@@ -2,22 +2,25 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Path
+import PILean.Outline
 
 /-!
 # Strokes
 
-A stroke of a path as polygons to fill: the stroke's outline is the union of one rectangle per
-segment, a join at every corner and a cap at each open end, all wound the same way, so that
-filling them with the non-zero rule gives the stroke without seams.
+A stroke of a path as polygons to fill. The stroke's outline is the union of one rectangle per
+segment, a join at every corner and a cap at each open end. All are wound the same way, so that
+their fill with the non-zero rule gives the stroke without seams.
 
-* **Width**, **caps** (butt, round, square), **joins** (miter with a miter limit, falling back
-  to bevel as SVG does; round; bevel), **dashes** (lengths alternately on and off, repeated,
-  started `dashOffset` into the pattern), as SVG and PostScript define them.
-* **Curves** are flattened first by `Path.flatten` with the stroke's tolerance (the deviation of
+* These features, as SVG and PostScript define them:
+
+  * **width**
+  * **caps**: butt, round, square
+  * **joins**: miter with a miter limit (bevel above the limit, as SVG does), round, bevel
+  * **dashes**: lengths alternately on and off, repeated, started `dashOffset` into the pattern.
+* **Curves** are flattened first by `Outline.flatten` with the stroke's tolerance (the deviation of
   the flattened curve from the true one, in pixels).
-* **Hairlines on pixel centres**: `crisp` puts a coordinate on the nearest pixel centre, so that
-  a one-pixel horizontal or vertical line covers one row or column of pixels exactly.
+* **Hairlines on pixel centers**: `crisp` puts a coordinate on the nearest pixel center. Thus a
+  one-pixel horizontal or vertical line covers one row or column of pixels exactly.
 
 ## Main definitions
 
@@ -41,7 +44,7 @@ inductive Cap where
 
 /-- How segments meet. -/
 inductive Join where
-  /-- Extended edges meeting at a point, within the miter limit, else bevelled. -/
+  /-- Extended edges meeting at a point, within the miter limit, else beveled. -/
   | miter
   /-- A disc. -/
   | round
@@ -57,7 +60,7 @@ structure Stroke where
   cap : Cap := .butt
   /-- The joins. -/
   join : Join := .miter
-  /-- The miter limit: the most the miter length may be, in widths (SVG's default, 4). -/
+  /-- The miter limit: the most the miter length can be, in widths (SVG's default, 4). -/
   miterLimit : Float := 4
   /-- The dash pattern (empty: solid). -/
   dash : Array Float := #[]
@@ -67,10 +70,10 @@ structure Stroke where
   tolerance : Float := 0.1
   deriving Inhabited, Repr
 
-/-- The nearest pixel centre of a coordinate (`⌊v⌋ + ½`). -/
+/-- The nearest pixel center of a coordinate (`⌊v⌋ + ½`). -/
 def crisp (v : Float) : Float := v.floor + 0.5
 
-/-- The most polygon points a stroke may produce. -/
+/-- The most polygon points a stroke can produce. -/
 def maxStrokePoints : Nat := 4000000
 
 /-- Twice the signed area of a polygon. -/
@@ -100,8 +103,8 @@ def disc (c : Point) (r tol : Float) : Array Point := Id.run do
     let t := a * i.toFloat
     ⟨c.x + r * Float.cos t, c.y + r * Float.sin t⟩
 
-/-- The sector of the disc of radius `r` about `c` from angle `a0` sweeping `sweep` radians
-(positive or negative), as a polygon from the centre, within `tol` of the arc and with the
+/-- The sector of the disc of radius `r` about `c` from angle `a0` through `sweep` radians
+(positive or negative). It is a polygon from the center, within `tol` of the arc and with the
 sector's area. -/
 def sector (c : Point) (r a0 sweep tol : Float) : Array Point := Id.run do
   if r ≤ 0 || sweep == 0 || sweep.isNaN then return #[]
@@ -209,7 +212,7 @@ def polylinePieces (st : Stroke) (pts : Array Point) (closed : Bool) : Array (Ar
       out := out.push (orient (sector q hw (angleOf ⟨u.y, -u.x⟩) pi st.tolerance))
   return out
 
-/-- A polyline cut by a dash pattern starting `offset` into it: the pieces drawn, open. An
+/-- A polyline cut by a dash pattern that starts `offset` into it: the pieces drawn, open. An
 empty, negative or all-zero pattern draws the whole polyline. -/
 def dashPolyline (pts : Array Point) (closed : Bool) (pattern : Array Float) (offset : Float) :
     Array (Array Point) := Id.run do
@@ -257,9 +260,9 @@ def dashPolyline (pts : Array Point) (closed : Bool) (pattern : Array Float) (of
   if on && cur.size > 1 then out := out.push cur
   return out
 
-/-- A path's stroke as closed polygons, every one wound positively; their non-zero fill is the
+/-- A path's stroke as closed polygons, every one wound positively. Their non-zero fill is the
 stroke. -/
-def strokePolygons (path : Path) (st : Stroke) : Array (Array Point) := Id.run do
+def strokePolygons (path : Outline) (st : Stroke) : Array (Array Point) := Id.run do
   let mut out := #[]
   let mut count := 0
   for pl in path.flatten st.tolerance do

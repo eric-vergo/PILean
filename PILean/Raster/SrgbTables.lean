@@ -7,7 +7,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # sRGB tables
 
 The sRGB transfer function (IEC 61966-2-1) at 16-bit precision, written by `tools/gen-srgb.py`
-so that colour conversions are integer table lookups, the same on every machine.
+so that color conversions are integer table lookups, the same on every machine.
 
 ## Main definitions
 

@@ -21,7 +21,7 @@ It needs Verso only (no Verso Blueprint), at the commits the Blueprint adapter u
 open Lake DSL
 
 require subverso from git "https://github.com/eric-vergo/subverso" @
-  "4e04c61d96960d5a1461c6c870572ccb8b45a495"
+  "2449916541d550255cf1d3ab4715ca76ee44f460"
 require verso from git "https://github.com/eric-vergo/verso" @
   "94cea086b880f61f5b3847d30151b8e5f80e1259"
 require pilean from "../.."
@@ -29,8 +29,22 @@ require pilean from "../.."
 package «pilean-verso-manual» where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]
 
+/-- The adapter's style sheets, which `PILeanVersoManual` reads with `include_str`: an input of
+its build, so that an edit of a sheet builds the library again. -/
+input_dir pileanStatic where
+  path := "static"
+  text := true
+
 @[default_target]
-lean_lib PILeanVersoManual
+lean_lib PILeanVersoManual where
+  needs := #[pileanStatic]
+
+/-- Checks of the adapter that are made where a module is compiled (`#guard_msgs`): a table of
+figures that `site_figures%` refuses. No module of the adapter imports them, and the build compiles
+them. -/
+@[default_target]
+lean_lib PILeanVersoManualChecks where
+  globs := #[.submodules `PILeanVersoManualChecks]
 
 /-- A small manual with three figures (`ManualExample`), its figures and what they show. -/
 lean_lib ManualExample where
@@ -51,3 +65,4 @@ and its pages and files are inspected. -/
 @[test_driver]
 lean_exe «pilean-verso-manual-test» where
   root := `PILeanVersoManualTest
+  needs := #[«pilean-verso-manual-example»]

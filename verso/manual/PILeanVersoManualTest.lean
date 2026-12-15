@@ -23,13 +23,13 @@ SVG, the keys' stills, the poster's PNG and `<decl>.json` (and `<decl>-narrow.js
 rendition), with the writers of PILean's tests.
 -/
 
-open PILean PILeanVerso Verso.Genre.Manual
+open PILean PILean.Trust PILeanVerso Verso.Genre.Manual
 
--- Every theorem linked to a figure of the example writes out the whole figure, with every
--- definition of the example it is built from (`PILean.Trust.figurePinProblem?`), except the three
--- figures whose theorems are weak on purpose, to show that a link is a pointer to a statement.
-#assert_figures_pinned ManualExample except ManualExample.vacuousOr
-  ManualExample.vacuousHypothesis ManualExample.vacuousBound
+-- Every theorem linked to a figure of the example by `figure_links` writes out the whole figure,
+-- with every definition of the example it is built from (`PILean.Trust.figurePinProblem?`). The
+-- three figures whose theorems are weak on purpose are linked by `figure_links_weak`, which this
+-- check does not walk.
+#assert_figures_pinned ManualExample
 
 /-- A true statement about the points the plot uses, which does not name the plot. -/
 theorem aboutPoints : ∀ p ∈ ManualExample.trianglePoints, 0 ≤ p.2 := by
@@ -91,11 +91,22 @@ run_meta do
 /-- The table of figures of this module's environment, with the page data. -/
 def table : SiteFigures := site_figures%
 
-/-- Whether `s`, its white space collapsed, contains `t` with its white space collapsed. -/
+/-- True if `s`, its white space collapsed, contains `t` with its white space collapsed. -/
 def hasWords (s t : String) : Bool :=
   let words := fun (x : String) => " ".intercalate ((x.split Char.isWhitespace).toList.map
     (·.toString) |>.filter (!·.isEmpty))
   ((words s).splitOn (words t)).length > 1
+
+/-- The text of the HTML `h`: without its tags, with the entities of the HTML writer decoded. -/
+def textOf (h : String) : String := Id.run do
+  let mut out := ""
+  let mut inTag := false
+  for c in h.toList do
+    if c == '<' then inTag := true
+    else if c == '>' && inTag then inTag := false
+    else if !inTag then out := out.push c
+  return ((((out.replace "&lt;" "<").replace "&gt;" ">").replace "&quot;" "\"").replace "&#39;"
+    "'").replace "&amp;" "&"
 
 /-- The files below `dir`, relative to it, sorted. -/
 partial def filesBelow (dir : System.FilePath) (rel : String := "") : IO (Array String) := do
@@ -105,10 +116,141 @@ partial def filesBelow (dir : System.FilePath) (rel : String := "") : IO (Array 
     if ← e.path.isDir then out := out ++ (← filesBelow e.path r) else out := out.push r
   return out.qsort (· < ·)
 
-/-- Whether `s` contains `t`. -/
+/-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
 
-/-- Whether `t` has an attribute that looks like an inline event handler (` on…=`). -/
+/-- The declarations of the first CSS rule of `css` whose selector ends with `sel`: the text
+between `sel {` and the next `}`. -/
+def cssRule (css sel : String) : String :=
+  match (css.splitOn (sel ++ " {")).drop 1 with
+  | rest :: _ => (rest.splitOn "}").headD ""
+  | [] => ""
+
+/-- The fallback colour (`#rrggbb`) of the custom property `name` in the declarations `decls`. -/
+def fallbackHex (decls name : String) : Option String :=
+  match (decls.splitOn (name ++ ":")).drop 1 with
+  | rest :: _ =>
+    let v := ((rest.splitOn ";").headD "").trimAscii.toString
+    match (v.splitOn "#").drop 1 with
+    | h :: _ => let h := (h.takeWhile Char.isAlphanum).toString
+      if h.length == 6 then some ("#" ++ h) else none
+    | [] => none
+  | [] => none
+
+/-- The relative luminance of the colour `#rrggbb` (WCAG 2). -/
+def luminance (hex : String) : Float :=
+  let digit (c : Char) : Nat :=
+    if c.isDigit then c.toNat - '0'.toNat else c.toLower.toNat - 'a'.toNat + 10
+  let cs := (hex.drop 1).toString.toList
+  let chan (i : Nat) : Float :=
+    let x := (16 * digit (cs.getD i '0') + digit (cs.getD (i + 1) '0')).toFloat / 255
+    if x ≤ 0.03928 then x / 12.92 else Float.pow ((x + 0.055) / 1.055) 2.4
+  0.2126 * chan 0 + 0.7152 * chan 2 + 0.0722 * chan 4
+
+/-- The contrast ratio of two colours `#rrggbb` (WCAG 2). -/
+def contrast (a b : String) : Float :=
+  let (x, y) := (luminance a, luminance b)
+  (max x y + 0.05) / (min x y + 0.05)
+
+/-- The parts of `s` between the characters for which `sep` holds, without empty parts. -/
+def wordsBy (s : String) (sep : Char → Bool) : List String := Id.run do
+  let mut out : Array String := #[]
+  let mut cur := ""
+  for c in s.toList do
+    if sep c then
+      if !cur.isEmpty then out := out.push cur
+      cur := ""
+    else cur := cur.push c
+  if !cur.isEmpty then out := out.push cur
+  return out.toList
+
+/-- `css` without its comments. -/
+partial def cssWithoutComments (css : String) : String :=
+  match css.splitOn "/*" with
+  | [] => ""
+  | first :: rest => first ++ "".intercalate (rest.map fun r => ((r.splitOn "*/").drop 1 |> "*/".intercalate))
+
+/-- The declarations of the style sheet `css`: for each selector of each rule, its media
+conditions (the preludes of the enclosing at-rules, joined), the selector with its white space
+folded, and each property with its value. -/
+partial def cssDeclarations (css : String) (media : String := "") :
+    Array (String × String × String × String) := Id.run do
+  let mut out := #[]
+  let mut rest := css
+  while true do
+    let parts := rest.splitOn "{"
+    let some prelude := parts.head? | break
+    if parts.length < 2 then break
+    -- the body runs to the brace that closes this one
+    let after := "{".intercalate (parts.drop 1)
+    let mut depth := 1
+    let mut body := ""
+    let mut tail := ""
+    let mut i := 0
+    let cs := after.toList
+    for c in cs do
+      i := i + 1
+      if c == '{' then depth := depth + 1
+      if c == '}' then depth := depth - 1
+      if depth == 0 then
+        tail := String.ofList (cs.drop i)
+        break
+      body := body.push c
+    let prelude := " ".intercalate (wordsBy prelude Char.isWhitespace)
+    if prelude.startsWith "@" then
+      out := out ++ cssDeclarations body (media ++ prelude)
+    else
+      for sel in prelude.splitOn "," do
+        let sel := sel.trimAscii.toString
+        for d in body.splitOn ";" do
+          match d.splitOn ":" with
+          | p :: v => if !p.trimAscii.isEmpty then
+              out := out.push (media, sel, p.trimAscii.toString.toLower, (":".intercalate v).trimAscii.toString)
+          | [] => pure ()
+    rest := tail
+  return out
+
+/-- The specificity of a selector without `:is`, `:where` or `:not` lists: the numbers of ids,
+of classes, attributes and pseudo-classes, and of element names and pseudo-elements. -/
+def selectorSpecificity (sel : String) : Nat × Nat × Nat := Id.run do
+  let mut ids := 0
+  let mut classes := 0
+  let mut elems := 0
+  let mut prev := ' '
+  let cs := sel.toList
+  for h : i in [0:cs.length] do
+    let c := cs[i]
+    if c == '#' then ids := ids + 1
+    else if c == '.' || c == '[' then classes := classes + 1
+    else if c == ':' then
+      if prev == ':' then classes := classes - 1; elems := elems + 1
+      else classes := classes + 1
+    else if c.isAlpha && (prev == ' ' || prev == '>' || prev == '+' || prev == '~' || i == 0) then
+      elems := elems + 1
+    prev := c
+  return (ids, classes, elems)
+
+/-- The last compound selector of `sel`: what the rule applies to. -/
+def selectorSubject (sel : String) : String :=
+  (wordsBy sel fun c => c == ' ' || c == '>' || c == '+' || c == '~').getLast?.getD sel
+
+/-- The pairs of rules of two different sheets of `sheets` whose result depends on the order of the
+sheets: the same media conditions, the same subject, the same specificity, a property that both
+set to different values. -/
+def sheetOrderConflicts (sheets : List (String × String)) : List String := Id.run do
+  let decls := sheets.map fun (name, css) => (name, cssDeclarations (cssWithoutComments css))
+  let mut out := []
+  for (n1, d1) in decls do
+    for (n2, d2) in decls do
+      if n1 < n2 then
+        for (m1, s1, p1, v1) in d1 do
+          for (m2, s2, p2, v2) in d2 do
+            if m1 == m2 && p1 == p2 && v1 != v2 && selectorSubject s1 == selectorSubject s2 &&
+                selectorSpecificity s1 == selectorSpecificity s2 then
+              out := out ++ [s!"{n1}: {s1} \{{p1}: {v1}} / {n2}: {s2} \{{p2}: {v2}}"]
+  return out
+
+/-- True if `t` has an attribute that looks like an inline event handler (` on…=`). -/
 def hasHandler (t : String) : Bool := ((t.splitOn " on").drop 1).any fun rest =>
   let name := (rest.takeWhile Char.isAlpha).toString
   !name.isEmpty && (rest.drop name.length).startsWith "="
@@ -176,7 +318,7 @@ def main (args : List String) : IO UInt32 := do
         steps := #[{ moves := #[("X", .slide ⟨1, 0⟩)] }], checks,
         info := { title := "A slide", description := "The point X slides." } }
     let motionOutputs (m : Plane.Motion) : Array Trust.Output :=
-      Trust.withStanding (.illustration true) (Trust.ToOutputs.outputs m)
+      Trust.withStandingUnchecked (.illustration true) (Trust.ToOutputs.outputs m)
     let motionEntry (decl : String) (m : Plane.Motion) : Trust.FigureEntry :=
       { src with decl := decl, outputs := fun _ => motionOutputs m }
     let siteError (decl : String) (m : Plane.Motion) : String :=
@@ -202,6 +344,24 @@ def main (args : List String) : IO UInt32 := do
         (fun w => (w.options.allowUnchecked, w.rest)) == some (true, ["--output", "o"]) &&
       figureFlags { allowUnchecked := true } == #["--figure-allow-unchecked"])
       "--figure-allow-unchecked is taken by the wrapper and repeated in the pages' commands"
+    let codeMode := fun (args : List String) =>
+      (parseWrapperArgs {} args).toOption.map fun w => (w.highlight, w.highlightRequired)
+    check (codeMode [] == some (true, false) &&
+        codeMode ["--figure-code", "required"] == some (true, true) &&
+        codeMode ["--figure-code", "required", "--figure-code", "signatures"] ==
+          some (false, false) &&
+        (parseWrapperArgs {} ["--figure-code", "always"]).toOption.isNone)
+      "--figure-code takes highlight, required or signatures, the last one given"
+    -- with `required`, a highlighted source that cannot be built stops the build
+    let failing ← IO.Process.output
+      { cmd := "./.lake/build/bin/pilean-verso-manual-example",
+        args := #["--figure-code", "required", "--output",
+          (System.FilePath.mk ".lake" / s!"pilean-verso-required-{← IO.monoNanosNow}").toString],
+        env := #[("LAKE", some "false")] }
+    check (failing.exitCode == 1 &&
+        has failing.stderr "figures: error: building the highlighted source failed" &&
+        !has failing.stderr "figures: warning: building the highlighted source")
+      "with --figure-code required a failed build of the highlighted source fails the build"
     -- standing and page data
     let standingOf := fun (n : String) => (table.entries.find? (·.decl == n)).map (·.standing)
     check (standingOf "ManualExample.trianglePlot" ==
@@ -224,18 +384,63 @@ def main (args : List String) : IO UInt32 := do
         | .error e => has e "not linked to it" && has e "figure_links unlinked unlinked_self"
         | .ok _ => false)
       "a caption naming a theorem the standing does not record fails the build"
-    check (!has (standingWords (.illustration false)) "Linked" &&
-        standingWords (.linked #["T"]) == "Linked theorem:" &&
-        standingWords (.linked #["T", "U"]) == "Linked theorems:")
-      "only a linked standing is worded as a linked theorem"
+    check (!has (standingWords (.illustration false)) linkedLabel &&
+        standingWords (.illustration false) == illustrationLabel &&
+        standingWords (.linked #["T"]) == linkedLabel ++ ":" &&
+        standingWords (.linked #["T", "U"]) == linkedLabel ++ " (2 theorems):")
+      "only a linked standing has the label of a linked theorem, an unconditional equation"
+    check (standingWords (.conditional #["T"]) == conditionalLabel ++ ":" &&
+        standingWords (.conditional #["T", "U"]) == conditionalLabel ++ " (2 theorems):" &&
+        standingWords (.partialStatement #["T"]) == partialLabel ++ ":" &&
+        standingWords (.partialStatement #["T", "U"]) == partialLabel ++ " (2 theorems):" &&
+        [standingWords (.conditional #["T"]), standingWords (.partialStatement #["T"])].all
+          (fun w => !has w "unconditional" && !has w linkedLabel) &&
+        !has (standingWords (.partialStatement #["T"])) conditionalLabel &&
+        !has (standingWords (.conditional #["T"])) partialLabel &&
+        [theoremKey (some (.linked #["T"])), theoremKey (some (.partialStatement #["T"])),
+          theoremKey (some (.conditional #["T"])), theoremKey none].eraseDups.length == 4 &&
+        theoremKey none == (uncheckedLabel, "pilean-source-unchecked") &&
+        theoremKey (some (.illustration false)) == theoremKey none)
+      "the partial and the conditional standings each have their own label, which claims no \
+        unconditional equation, and a source line without a render says the theorem is not \
+        checked"
     check (#[standingWords (.illustration false), standingWords (.linked #["T"]),
-        theoremScopeText, theoremLinkText, linkCheckedText "T"].all fun w =>
+        standingWords (.partialStatement #["T"]), standingWords (.conditional #["T"]),
+        uncheckedLabel, theoremScopeText, theoremLinkText, linkedCheckedText "T",
+        partialCheckedText "T", conditionalCheckedText "T"].all fun w =>
           !has w "Tied" && !has w "tied" && !has w "roved by")
       "no sentence of a page says that a figure is tied to its object or proved"
     let trust ← IO.FS.readFile ("../../docs/TRUST.md" : System.FilePath)
     check (hasWords trust theoremScopeText && hasWords trust theoremLinkText &&
-        hasWords trust (linkCheckedText "T"))
-      "the pages' sentences on what a linked theorem covers are those of docs/TRUST.md"
+        hasWords trust (linkedCheckedText "T") && hasWords trust (partialCheckedText "T") &&
+        hasWords trust (conditionalCheckedText "T") && hasWords trust linkedLabel &&
+        hasWords trust partialLabel && hasWords trust conditionalLabel &&
+        hasWords trust uncheckedLabel && hasWords trust (linkedCheckedText "T" true) &&
+        hasWords trust refusedIllustrationLabel &&
+        hasWords trust (trustedLibrariesText #["L₁", "L₂"]))
+      "the pages' labels and sentences on what a linked theorem covers are those of \
+        docs/TRUST.md"
+    check (establishSteps.all (hasWords trust ·))
+      "each step of a page's section on establishing a label is in docs/TRUST.md, word for word"
+    let hostileName := "<b>Establish a label yourself</b> PILean checked that \"x\" & y"
+    let named := Lean.Html.render (withName (linkedCheckedText "{T}") hostileName)
+    let libs := Lean.Html.render (namesCode #[hostileName, "L"])
+    check (has named "<code class=\"pilean-standing-name\">&lt;b&gt;Establish a label \
+          yourself&lt;/b&gt; PILean checked that" && !has named "<b>" &&
+        (named.splitOn "<code class=\"pilean-standing-name\">").length ==
+          ((linkedCheckedText "{T}").splitOn "{T}").length &&
+        has libs "<code class=\"pilean-standing-name\">&lt;b&gt;" && !has libs "<b>" &&
+        hasWords (textOf named) (linkedCheckedText hostileName))
+      "a theorem's or a library's name on a page is text in a code element: its markup is escaped, \
+        and the words of PILean's own sentences in it read as a name"
+    let weight := fun (sel : String) =>
+      match ((cssRule pageCss sel).splitOn "font-weight:").drop 1 with
+      | rest :: _ => (rest.splitOn ";").headD "" |>.trimAscii.toString.toNat?
+      | [] => none
+    check (match weight ".pilean-standing-lead", weight ".pilean-standing-trusted" with
+        | some lead, some label => label ≥ 600 && lead ≥ label
+        | _, _ => false)
+      "the lead \"Claimed by the build:\" has at least the weight of the label that it precedes"
     check (pageSlug "ManualExample.trianglePlot" == "ManualExample.trianglePlot" &&
         pageSlug "a «b»" != pageSlug "a_b_" && (pageSlug "x/../<y>").all
           (fun c => c.isAlphanum || c == '.' || c == '_' || c == '-') &&
@@ -300,7 +505,48 @@ def main (args : List String) : IO UInt32 := do
     check (has numbers "alt=\"A line through the points") "the text alternative is the given one"
     check (has numbers "pilean-figure-has-dark" && has numbers "trianglePlot-dark.svg")
       "a figure has its dark picture"
-    check (has numbers ">Linked theorem<" && !has numbers "Proved by" &&
+    -- The stylesheets are files of the site, copies of the files of `static/`, and the head of a
+    -- page has no `style` element of the adapter.
+    let head := (numbers.splitOn "</head>").headD ""
+    check (has head "<link rel=\"stylesheet\" href=\"-verso-data/pilean-figure.css\"/>" &&
+        has head "<link rel=\"stylesheet\" href=\"-verso-data/pilean-motion.css\"/>" &&
+        !has head "pilean-motion-stage" && !has head "--pilean-muted")
+      "a page links the adapter's stylesheets and carries none of their rules"
+    let data := out1 / "html-multi" / "-verso-data"
+    check ((← IO.FS.readFile (data / "pilean-figure.css")) == figureCss &&
+        (← IO.FS.readFile (data / "pilean-page.css")) == pageCss &&
+        (← IO.FS.readFile (data / "pilean-inline.css")) == inlineCss &&
+        (← IO.FS.readFile (data / "pilean-explorer.css")) == explorerCss)
+      "the stylesheets' files are written"
+    let orderConflicts := sheetOrderConflicts [("pilean-figure.css", figureCss),
+      ("pilean-page.css", pageCss), ("pilean-inline.css", inlineCss),
+      ("pilean-explorer.css", explorerCss), ("pilean-motion.css", motionCssFile.contents.css)]
+    check orderConflicts.isEmpty
+      s!"no rule of one of the adapter's style sheets depends on the order of the sheets for an \
+        element that a rule of another sheet sets too ({orderConflicts.take 3})"
+    check motionCssFileAgrees
+      "static/pilean-motion.css holds motionCss: write it out again after a change of the rules"
+    -- The text of a code panel is Verso's text colour (`#dfe2e7` on `#16181d` in its dark
+    -- theme, near black on white in its light one), so the panels and the muted and faint text follow the
+    -- theme in both of the dark rules, at 4.5:1 or more; the faint text stays fainter than the
+    -- muted text.
+    let themes := [("light", cssRule figureCss ":root", "#1f2328", "#ffffff"),
+      ("dark (data-theme)", cssRule figureCss "html[data-theme=\"dark\"]", "#dfe2e7", "#16181d"),
+      ("dark (system)", cssRule figureCss "html:not([data-theme=\"light\"])", "#dfe2e7",
+        "#16181d")]
+    for (theme, decls, text, page) in themes do
+      let surface := (fallbackHex decls "--pilean-surface").getD text
+      let muted := (fallbackHex decls "--pilean-muted").getD page
+      let faint := (fallbackHex decls "--pilean-faint").getD page
+      check (contrast text surface ≥ 4.5 && contrast muted page ≥ 4.5 &&
+          contrast muted surface ≥ 4.5 && contrast faint page ≥ 4.5 &&
+          contrast faint surface ≥ 4.5 && contrast faint page < contrast muted page &&
+          (fallbackHex decls "--pilean-rule").isSome)
+        s!"in the {theme} theme the code panels and the muted and faint text can be read \
+          ({contrast text surface}, {contrast muted page}, {contrast muted surface}, \
+          {contrast faint page}, {contrast faint surface})"
+    check (has numbers s!">{linkedLabel}<" &&
+      has numbers "pilean-source-linked" && !has numbers "Proved by" &&
       has numbers "ManualExample.trianglePoints_spec") "the theorem is named"
     check (has numbers "ManualExample/Figures.lean:") "the source line names the file and line"
     check (has numbers "class=\"pilean-figref\"") "the reference links to the figure"
@@ -351,7 +597,9 @@ def main (args : List String) : IO UInt32 := do
     check (has list "pilean-figure-index" && has list "Figure 3") "the figures page lists them"
     check (has list "ManualExample.radiusSlider" && has list "ManualExample.wordSteps")
       "the figures page lists the explorers"
-    check ((list.splitOn "pilean-standing pilean-standing-linked").length - 1 == 5 &&
+    check ((list.splitOn "pilean-standing pilean-standing-linked").length - 1 == 2 &&
+        (list.splitOn "pilean-standing pilean-standing-partial").length - 1 == 2 &&
+        (list.splitOn "pilean-standing pilean-standing-conditional").length - 1 == 1 &&
         (list.splitOn "pilean-standing pilean-standing-illustration").length - 1 == 6)
       "the figures page shows each figure's standing"
     check ((list.splitOn "class=\"pilean-page-link\"").length - 1 == 11 &&
@@ -378,30 +626,55 @@ def main (args : List String) : IO UInt32 := do
       "index.html")
     let tri ← pageOf "ManualExample.trianglePlot"
     check (has tri "data-pilean-standing=\"linked\"" &&
-        has tri "Linked theorem: " && !has tri "Tied to its object" &&
-        hasWords tri (linkCheckedText "ManualExample.trianglePoints_spec") &&
+        has tri s!"{linkedLabel}: " &&
+        !has tri "Tied to its object" &&
+        hasWords (textOf tri) (linkedCheckedText "ManualExample.trianglePoints_spec") &&
         has tri "data-lean-decl=\"ManualExample.trianglePoints_spec\"" &&
-        has tri "Axioms: Classical.choice, Quot.sound, propext.")
+        hasWords (textOf tri) "Axioms: Classical.choice, Quot.sound, propext." &&
+        has tri "<code class=\"pilean-standing-name\">ManualExample.trianglePoints_spec</code> \
+          has a proof")
       "a linked figure's page names its theorem with its axioms and what PILean checked of it"
     check (has tri ">trianglePoints_spec</" && has tri "panels" && !has tri "two_mul_triangle n")
       "the theorem's statement is shown, not its proof"
     check (hasWords tri theoremScopeText && hasWords tri theoremLinkText)
       "the page says what a linked theorem covers"
-    -- theorems that name their figure and say nothing of it: the page says linked, what PILean
-    -- checked and that it did not check what the theorem says, and nothing more
-    for d in ["vacuousOr", "vacuousHypothesis", "vacuousBound"] do
+    -- theorems that name their figure and say nothing of it: the page shows the weaker standing
+    -- that the check gives, what PILean checked and that it checked nothing more, and no linked
+    -- theorem and no other weaker standing
+    for (d, w) in [("vacuousOr", "partial"), ("vacuousHypothesis", "conditional"),
+        ("vacuousBound", "partial")] do
       let pg ← pageOf s!"ManualExample.{d}"
       let t := s!"ManualExample.{d}_spec"
-      check (has pg "data-pilean-standing=\"linked\"" && has pg "Linked theorem: " &&
-          has pg s!"data-lean-decl=\"{t}\"" && hasWords pg (linkCheckedText t) &&
-          hasWords pg theoremScopeText && hasWords pg theoremLinkText &&
+      let (label, text, otherLabel, otherText) := if w == "partial" then
+          (partialLabel, partialCheckedText t, conditionalLabel, conditionalCheckedText t)
+        else (conditionalLabel, conditionalCheckedText t, partialLabel, partialCheckedText t)
+      check (has pg s!"data-pilean-standing=\"{w}\"" &&
+          has pg s!"pilean-page-standing pilean-standing-{w}" &&
+          has pg s!"{label}: " && !has pg otherLabel && !hasWords (textOf pg) otherText &&
+          !has pg "Linked theorem" && !has pg linkedLabel &&
+          !hasWords (textOf pg) (linkedCheckedText t) &&
+          has pg s!"data-lean-decl=\"{t}\"" && hasWords (textOf pg) text &&
+          !hasWords pg theoremScopeText && hasWords pg theoremLinkText &&
           !has pg "Tied to its object" && !has pg "Proved by" && !has pg "proved by" &&
           !has pg "data-pilean-standing=\"proved\"")
-        s!"the page of {d}, linked to a theorem that says nothing of it, says only what was checked"
+        s!"the page of {d}, linked to a theorem that says nothing of it, has the label {w} and \
+          says only what was checked"
+    check (!has tri partialLabel && !has tri conditionalLabel &&
+        !hasWords (textOf tri) (partialCheckedText "ManualExample.trianglePoints_spec") &&
+        !hasWords (textOf tri) (conditionalCheckedText "ManualExample.trianglePoints_spec"))
+      "a linked figure's page has neither weaker label nor text"
+    let nothing ← IO.FS.readFile (out1 / "html-multi" / "Links-that-say-nothing" / "index.html")
+    check ((nothing.splitOn s!">{partialLabel}<").length - 1 == 2 &&
+        (nothing.splitOn s!">{conditionalLabel}<").length - 1 == 1 &&
+        (nothing.splitOn "pilean-source-key pilean-source-partial").length - 1 == 2 &&
+        (nothing.splitOn "pilean-source-key pilean-source-conditional").length - 1 == 1 &&
+        !has nothing "pilean-source-key pilean-source-linked")
+      "the source line under each weaker figure names its theorem with the words of its standing"
     check (has tri "data-lean-decl=\"ManualExample.trianglePoints\"" &&
         has tri "data-lean-decl=\"ManualExample.triangle\"" && has tri "hl lean")
       "the page shows the declarations the figure is built from, highlighted"
-    check (has tri "ok [recorded: linked to ManualExample.trianglePoints_spec]" &&
+    check (hasWords (textOf tri)
+          "ok [Claimed by the build: linked to \"ManualExample.trianglePoints_spec\"]" &&
         has tri "pilean-figure-light" && has tri "pilean-figure-dark" &&
         has tri " download " && has tri " bytes")
       "the page has both pictures, its files to download and pilean-verify's verdicts"
@@ -409,7 +682,7 @@ def main (args : List String) : IO UInt32 := do
       "the page says how to reproduce"
     let slider ← pageOf "ManualExample.radiusSlider"
     check (has slider "data-pilean-standing=\"illustration\"" &&
-        has slider "Illustration: no theorem is linked to it" &&
+        has slider "Illustration: it has no theorem" &&
         !has slider "Linked theorem" && has slider "pilean-explorer-frame")
       "an illustration's page says so, and an explorer is embedded"
     let triPage := (((tri.splitOn "class=\"pilean-figure-page").getD 1 "").splitOn "</main>").headD ""
@@ -446,7 +719,7 @@ def main (args : List String) : IO UInt32 := do
       s!"no page or file of a manual without explorers names their script or stylesheet \
         ({named.take 3})"
     let pics ← IO.FS.readFile (out3 / "html-multi" / "Pictures" / "index.html")
-    check (has pics ".pilean-inline-narrow { display: none; }" && has pics "pilean-inline-frame" &&
+    check (has pics "href=\"-verso-data/pilean-inline.css\"" && has pics "pilean-inline-frame" &&
       has pics "class=\"pilean-motion")
       "without explorers, the inline picture keeps its stylesheet and the motion is shown"
     check (has ex "html[data-theme=\"dark\"] #radius-x-f0 [fill=\"#ffffff\"]{fill:#16181c}" &&

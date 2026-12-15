@@ -59,7 +59,7 @@ def windowCentre : Rat × Rat := (1 / 2, 0)
 /-- The radius of the window: `39/40`. -/
 def windowRadius : Rat := 39 / 40
 
-/-- Whether `ζʲ` lies in the window, decided exactly: `|ζʲ - 1/2|² = 5/4 - Re ζʲ ≤ (39/40)²`,
+/-- True if `ζʲ` lies in the window, decided exactly: `|ζʲ - 1/2|² = 5/4 - Re ζʲ ≤ (39/40)²`,
 that is `Re ζʲ ≥ 5/4 - 1521/1600`, compared in ℚ(√5). -/
 def inWindow (j : Nat) : Bool :=
   QSqrt.le (⟨5 / 4 - windowRadius * windowRadius, 0⟩ : QSqrt5) (Zeta5.pow j).realPart

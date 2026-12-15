@@ -27,7 +27,7 @@ The pages are read as Verso writes them: attribute values in double quotes, `<`,
 
 namespace PILeanVerso
 
-/-- The characters of a tag or attribute name. -/
+/-- True if `c` is one of the characters of a tag or attribute name. -/
 private def nameChar (c : Char) : Bool := c.isAlphanum || c == '-' || c == ':' || c == '_'
 
 /-- `s` with the character references `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;` and `&#x27;`
@@ -118,7 +118,7 @@ def PageLinks.read (html : String) : PageLinks := Id.run do
     if tag == "script" || tag == "style" then skip := some tag
   return p
 
-/-- Whether `href` names a scheme (`https:`, `lean:`, `mailto:`) or another host (`//`). -/
+/-- True if `href` names a scheme (`https:`, `lean:`, `mailto:`) or another host (`//`). -/
 def leavesSite (href : String) : Bool :=
   let schemeChar := fun c => c.isAlphanum || c == '+' || c == '-' || c == '.'
   href.startsWith "//" ||
@@ -187,7 +187,7 @@ private partial def htmlFiles (dir : System.FilePath) (rel : List String := []) 
     else if e.fileName.endsWith ".html" then out := out.push (rel ++ [e.fileName])
   return out
 
-/-- Whether a link with the class attribute `cls` is PILean's: one of its classes starts with
+/-- True if a link with the class attribute `cls` is PILean's: one of its classes starts with
 `pilean-`. -/
 def pileanLink (cls : String) : Bool :=
   (cls.split Char.isWhitespace).toList.any fun c => c.toString.startsWith "pilean-"

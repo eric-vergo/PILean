@@ -30,7 +30,7 @@ def totient' (n : Nat) : Nat := ((List.range n).filter fun a => Nat.gcd n a == 1
 /-- The number of divisors of `n`: the `d` from `1` to `n` that divide it. -/
 def divisorCount (n : Nat) : Nat := ((List.range' 1 n).filter fun d => n % d == 0).length
 
-/-- Whether `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
+/-- True if `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
 def isPrime' (n : Nat) : Bool := 2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0
 
 /-- The number of primes up to `n`. -/
@@ -109,7 +109,7 @@ def residueFigure : Diagram :=
   { residuePlot.figure with
     title := "Quadratic residues and Legendre symbols modulo 3, 5, 7, 11, 13", width := 520 }
 
-/-- Whether the Gaussian integer `a + b i` is a Gaussian prime: on an axis, `|a + b|` is a prime
+/-- True if the Gaussian integer `a + b i` is a Gaussian prime: on an axis, `|a + b|` is a prime
 `≡ 3 (mod 4)`; elsewhere `a² + b²` is prime. -/
 def gaussianPrime (a b : Int) : Bool :=
   if a = 0 || b = 0 then

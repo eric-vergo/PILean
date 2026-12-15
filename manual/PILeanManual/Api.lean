@@ -24,6 +24,10 @@ import PILeanManual.Api.PILean.Anim.TimelineProofs
 import PILeanManual.Api.PILean.Canvas
 import PILeanManual.Api.PILean.CheckLevel
 import PILeanManual.Api.PILean.Color
+import PILeanManual.Api.PILean.Compositor.Draw
+import PILeanManual.Api.PILean.Compositor.Pixel
+import PILeanManual.Api.PILean.Compositor.Proofs
+import PILeanManual.Api.PILean.Compositor.Span
 import PILeanManual.Api.PILean.Diagram.Basic
 import PILeanManual.Api.PILean.Diagram.CommDiagram
 import PILeanManual.Api.PILean.Diagram.Graph
@@ -68,12 +72,39 @@ import PILeanManual.Api.PILean.Graph.Web
 import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
-import PILeanManual.Api.PILean.Path
+import PILeanManual.Api.PILean.Outline
 import PILeanManual.Api.PILean.Pdf.Check
 import PILeanManual.Api.PILean.Pdf.Figures
 import PILeanManual.Api.PILean.Pdf.Object
 import PILeanManual.Api.PILean.Pdf.Read
 import PILeanManual.Api.PILean.Pdf.Write
+import PILeanManual.Api.PILean.Picture
+import PILeanManual.Api.PILean.Picture.Basic
+import PILeanManual.Api.PILean.Picture.Boolean
+import PILeanManual.Api.PILean.Picture.Build
+import PILeanManual.Api.PILean.Picture.Curve
+import PILeanManual.Api.PILean.Picture.Decorate
+import PILeanManual.Api.PILean.Picture.Faithful
+import PILeanManual.Api.PILean.Picture.Floating
+import PILeanManual.Api.PILean.Picture.Geometry
+import PILeanManual.Api.PILean.Picture.Hiding
+import PILeanManual.Api.PILean.Picture.Intersect
+import PILeanManual.Api.PILean.Picture.Lawful
+import PILeanManual.Api.PILean.Picture.Length
+import PILeanManual.Api.PILean.Picture.Marks
+import PILeanManual.Api.PILean.Picture.Meet
+import PILeanManual.Api.PILean.Picture.Name
+import PILeanManual.Api.PILean.Picture.Page
+import PILeanManual.Api.PILean.Picture.Pattern
+import PILeanManual.Api.PILean.Picture.Place
+import PILeanManual.Api.PILean.Picture.Region
+import PILeanManual.Api.PILean.Picture.Render
+import PILeanManual.Api.PILean.Picture.Resolve
+import PILeanManual.Api.PILean.Picture.Scalar
+import PILeanManual.Api.PILean.Picture.Style
+import PILeanManual.Api.PILean.Picture.Theme
+import PILeanManual.Api.PILean.Picture.Tips
+import PILeanManual.Api.PILean.Picture.Visibility
 import PILeanManual.Api.PILean.Plane
 import PILeanManual.Api.PILean.Plane.Basic
 import PILeanManual.Api.PILean.Plane.Check
@@ -110,6 +141,13 @@ import PILeanManual.Api.PILean.Raster.Proofs
 import PILeanManual.Api.PILean.Raster.SrgbTables
 import PILeanManual.Api.PILean.Raster.Stroke
 import PILeanManual.Api.PILean.Raster.SvgRender
+import PILeanManual.Api.PILean.Scene
+import PILeanManual.Api.PILean.Scene.Basic
+import PILeanManual.Api.PILean.Scene.Build
+import PILeanManual.Api.PILean.Scene.Clip
+import PILeanManual.Api.PILean.Scene.Proofs
+import PILeanManual.Api.PILean.Scene.Rate
+import PILeanManual.Api.PILean.Scene.Semantics
 import PILeanManual.Api.PILean.Sort
 import PILeanManual.Api.PILean.Style
 import PILeanManual.Api.PILean.Svg
@@ -126,20 +164,45 @@ import PILeanManual.Api.PILean.Text.LetteringMath
 import PILeanManual.Api.PILean.Text.LetteringScripts
 import PILeanManual.Api.PILean.Text.LetteringSymbols
 import PILeanManual.Api.PILean.Text.LetteringTypo
+import PILeanManual.Api.PILean.Text.TeX
+import PILeanManual.Api.PILean.Text.TeXFull
+import PILeanManual.Api.PILean.Text.TeXOutline
 import PILeanManual.Api.PILean.Trust.Attr
+import PILeanManual.Api.PILean.Trust.Audit
+import PILeanManual.Api.PILean.Trust.AuditOutput
+import PILeanManual.Api.PILean.Trust.AuditReplay
+import PILeanManual.Api.PILean.Trust.AuditSources
 import PILeanManual.Api.PILean.Trust.Build
+import PILeanManual.Api.PILean.Trust.Decode
 import PILeanManual.Api.PILean.Trust.Figure
 import PILeanManual.Api.PILean.Trust.Files
 import PILeanManual.Api.PILean.Trust.Fingerprint
 import PILeanManual.Api.PILean.Trust.Json
+import PILeanManual.Api.PILean.Trust.LeantexBuild
 import PILeanManual.Api.PILean.Trust.Manifest
 import PILeanManual.Api.PILean.Trust.Motion
+import PILeanManual.Api.PILean.Trust.Opacity
 import PILeanManual.Api.PILean.Trust.Provenance
 import PILeanManual.Api.PILean.Trust.Renderer
 import PILeanManual.Api.PILean.Trust.Sha256
 import PILeanManual.Api.PILean.Trust.Sha256Proofs
+import PILeanManual.Api.PILean.Trust.Untrusted
 import PILeanManual.Api.PILean.Trust.Verify
 import PILeanManual.Api.PILean.Version
+import PILeanManual.Api.PILean.Video
+import PILeanManual.Api.PILean.Video.Animation
+import PILeanManual.Api.PILean.Video.Bytes
+import PILeanManual.Api.PILean.Video.H264.Bits
+import PILeanManual.Api.PILean.Video.H264.Color
+import PILeanManual.Api.PILean.Video.H264.Encode
+import PILeanManual.Api.PILean.Video.H264.Read
+import PILeanManual.Api.PILean.Video.H264.Tables
+import PILeanManual.Api.PILean.Video.Mov
+import PILeanManual.Api.PILean.Video.MovRead
+import PILeanManual.Api.PILean.Video.Mp4
+import PILeanManual.Api.PILean.Video.Mp4Read
+import PILeanManual.Api.PILean.Video.QtRle
+import PILeanManual.Api.PILean.Video.QtRleRead
 
 -- Written by `lake exe pilean-manual-pages`; `lake test` fails when it is stale.
 
@@ -151,11 +214,12 @@ open PILeanManual
 tag := "api"
 %%%
 
-One page for every module of the core, made from the library's docstrings when the
-manual is built: each page opens with the module's documentation and lists its public
-declarations in source order (what counts as public: {ref "api-coverage"}[What the Reference Covers]).
+The reference has one page for each module of the core. The pages are made from the
+docstrings of the library when the manual is built. Each page starts with the documentation
+of the module. Then it lists the public declarations of the module in source order
+({ref "api-coverage"}[What the Reference Covers] tells which declarations are public).
 
-The modules, by the folder they are in:
+These are the modules, grouped by their folder:
 
 * *PILean*:
   {ref "api-PILean"}[`PILean`],
@@ -164,7 +228,7 @@ The modules, by the folder they are in:
   {ref "api-PILean.Color"}[`PILean.Color`],
   {ref "api-PILean.Explorer"}[`PILean.Explorer`],
   {ref "api-PILean.Geometry"}[`PILean.Geometry`],
-  {ref "api-PILean.Path"}[`PILean.Path`],
+  {ref "api-PILean.Outline"}[`PILean.Outline`],
   {ref "api-PILean.Sort"}[`PILean.Sort`],
   {ref "api-PILean.Style"}[`PILean.Style`],
   {ref "api-PILean.Version"}[`PILean.Version`]
@@ -184,6 +248,11 @@ The modules, by the folder they are in:
   {ref "api-PILean.Anim.SmilProofs"}[`PILean.Anim.SmilProofs`],
   {ref "api-PILean.Anim.Timeline"}[`PILean.Anim.Timeline`],
   {ref "api-PILean.Anim.TimelineProofs"}[`PILean.Anim.TimelineProofs`]
+* *Compositor*:
+  {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
+  {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
+  {ref "api-PILean.Compositor.Proofs"}[`PILean.Compositor.Proofs`],
+  {ref "api-PILean.Compositor.Span"}[`PILean.Compositor.Span`]
 * *Diagram*:
   {ref "api-PILean.Diagram.Basic"}[`PILean.Diagram.Basic`],
   {ref "api-PILean.Diagram.CommDiagram"}[`PILean.Diagram.CommDiagram`],
@@ -236,6 +305,34 @@ The modules, by the folder they are in:
   {ref "api-PILean.Pdf.Object"}[`PILean.Pdf.Object`],
   {ref "api-PILean.Pdf.Read"}[`PILean.Pdf.Read`],
   {ref "api-PILean.Pdf.Write"}[`PILean.Pdf.Write`]
+* *Picture*:
+  {ref "api-PILean.Picture"}[`PILean.Picture`],
+  {ref "api-PILean.Picture.Basic"}[`PILean.Picture.Basic`],
+  {ref "api-PILean.Picture.Boolean"}[`PILean.Picture.Boolean`],
+  {ref "api-PILean.Picture.Build"}[`PILean.Picture.Build`],
+  {ref "api-PILean.Picture.Curve"}[`PILean.Picture.Curve`],
+  {ref "api-PILean.Picture.Decorate"}[`PILean.Picture.Decorate`],
+  {ref "api-PILean.Picture.Faithful"}[`PILean.Picture.Faithful`],
+  {ref "api-PILean.Picture.Floating"}[`PILean.Picture.Floating`],
+  {ref "api-PILean.Picture.Geometry"}[`PILean.Picture.Geometry`],
+  {ref "api-PILean.Picture.Hiding"}[`PILean.Picture.Hiding`],
+  {ref "api-PILean.Picture.Intersect"}[`PILean.Picture.Intersect`],
+  {ref "api-PILean.Picture.Lawful"}[`PILean.Picture.Lawful`],
+  {ref "api-PILean.Picture.Length"}[`PILean.Picture.Length`],
+  {ref "api-PILean.Picture.Marks"}[`PILean.Picture.Marks`],
+  {ref "api-PILean.Picture.Meet"}[`PILean.Picture.Meet`],
+  {ref "api-PILean.Picture.Name"}[`PILean.Picture.Name`],
+  {ref "api-PILean.Picture.Page"}[`PILean.Picture.Page`],
+  {ref "api-PILean.Picture.Pattern"}[`PILean.Picture.Pattern`],
+  {ref "api-PILean.Picture.Place"}[`PILean.Picture.Place`],
+  {ref "api-PILean.Picture.Region"}[`PILean.Picture.Region`],
+  {ref "api-PILean.Picture.Render"}[`PILean.Picture.Render`],
+  {ref "api-PILean.Picture.Resolve"}[`PILean.Picture.Resolve`],
+  {ref "api-PILean.Picture.Scalar"}[`PILean.Picture.Scalar`],
+  {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`],
+  {ref "api-PILean.Picture.Theme"}[`PILean.Picture.Theme`],
+  {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`],
+  {ref "api-PILean.Picture.Visibility"}[`PILean.Picture.Visibility`]
 * *Plane*:
   {ref "api-PILean.Plane"}[`PILean.Plane`],
   {ref "api-PILean.Plane.Basic"}[`PILean.Plane.Basic`],
@@ -276,6 +373,14 @@ The modules, by the folder they are in:
   {ref "api-PILean.Raster.SrgbTables"}[`PILean.Raster.SrgbTables`],
   {ref "api-PILean.Raster.Stroke"}[`PILean.Raster.Stroke`],
   {ref "api-PILean.Raster.SvgRender"}[`PILean.Raster.SvgRender`]
+* *Scene*:
+  {ref "api-PILean.Scene"}[`PILean.Scene`],
+  {ref "api-PILean.Scene.Basic"}[`PILean.Scene.Basic`],
+  {ref "api-PILean.Scene.Build"}[`PILean.Scene.Build`],
+  {ref "api-PILean.Scene.Clip"}[`PILean.Scene.Clip`],
+  {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
+  {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
+  {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`]
 * *Svg*:
   {ref "api-PILean.Svg"}[`PILean.Svg`],
   {ref "api-PILean.Svg.Inert"}[`PILean.Svg.Inert`]
@@ -291,21 +396,47 @@ The modules, by the folder they are in:
   {ref "api-PILean.Text.LetteringMath"}[`PILean.Text.LetteringMath`],
   {ref "api-PILean.Text.LetteringScripts"}[`PILean.Text.LetteringScripts`],
   {ref "api-PILean.Text.LetteringSymbols"}[`PILean.Text.LetteringSymbols`],
-  {ref "api-PILean.Text.LetteringTypo"}[`PILean.Text.LetteringTypo`]
+  {ref "api-PILean.Text.LetteringTypo"}[`PILean.Text.LetteringTypo`],
+  {ref "api-PILean.Text.TeX"}[`PILean.Text.TeX`],
+  {ref "api-PILean.Text.TeXFull"}[`PILean.Text.TeXFull`],
+  {ref "api-PILean.Text.TeXOutline"}[`PILean.Text.TeXOutline`]
 * *Trust*:
   {ref "api-PILean.Trust.Attr"}[`PILean.Trust.Attr`],
+  {ref "api-PILean.Trust.Audit"}[`PILean.Trust.Audit`],
+  {ref "api-PILean.Trust.AuditOutput"}[`PILean.Trust.AuditOutput`],
+  {ref "api-PILean.Trust.AuditReplay"}[`PILean.Trust.AuditReplay`],
+  {ref "api-PILean.Trust.AuditSources"}[`PILean.Trust.AuditSources`],
   {ref "api-PILean.Trust.Build"}[`PILean.Trust.Build`],
+  {ref "api-PILean.Trust.Decode"}[`PILean.Trust.Decode`],
   {ref "api-PILean.Trust.Figure"}[`PILean.Trust.Figure`],
   {ref "api-PILean.Trust.Files"}[`PILean.Trust.Files`],
   {ref "api-PILean.Trust.Fingerprint"}[`PILean.Trust.Fingerprint`],
   {ref "api-PILean.Trust.Json"}[`PILean.Trust.Json`],
+  {ref "api-PILean.Trust.LeantexBuild"}[`PILean.Trust.LeantexBuild`],
   {ref "api-PILean.Trust.Manifest"}[`PILean.Trust.Manifest`],
   {ref "api-PILean.Trust.Motion"}[`PILean.Trust.Motion`],
+  {ref "api-PILean.Trust.Opacity"}[`PILean.Trust.Opacity`],
   {ref "api-PILean.Trust.Provenance"}[`PILean.Trust.Provenance`],
   {ref "api-PILean.Trust.Renderer"}[`PILean.Trust.Renderer`],
   {ref "api-PILean.Trust.Sha256"}[`PILean.Trust.Sha256`],
   {ref "api-PILean.Trust.Sha256Proofs"}[`PILean.Trust.Sha256Proofs`],
+  {ref "api-PILean.Trust.Untrusted"}[`PILean.Trust.Untrusted`],
   {ref "api-PILean.Trust.Verify"}[`PILean.Trust.Verify`]
+* *Video*:
+  {ref "api-PILean.Video"}[`PILean.Video`],
+  {ref "api-PILean.Video.Animation"}[`PILean.Video.Animation`],
+  {ref "api-PILean.Video.Bytes"}[`PILean.Video.Bytes`],
+  {ref "api-PILean.Video.H264.Bits"}[`PILean.Video.H264.Bits`],
+  {ref "api-PILean.Video.H264.Color"}[`PILean.Video.H264.Color`],
+  {ref "api-PILean.Video.H264.Encode"}[`PILean.Video.H264.Encode`],
+  {ref "api-PILean.Video.H264.Read"}[`PILean.Video.H264.Read`],
+  {ref "api-PILean.Video.H264.Tables"}[`PILean.Video.H264.Tables`],
+  {ref "api-PILean.Video.Mov"}[`PILean.Video.Mov`],
+  {ref "api-PILean.Video.MovRead"}[`PILean.Video.MovRead`],
+  {ref "api-PILean.Video.Mp4"}[`PILean.Video.Mp4`],
+  {ref "api-PILean.Video.Mp4Read"}[`PILean.Video.Mp4Read`],
+  {ref "api-PILean.Video.QtRle"}[`PILean.Video.QtRle`],
+  {ref "api-PILean.Video.QtRleRead"}[`PILean.Video.QtRleRead`]
 
 {include 1 PILeanManual.ApiCoverage}
 
@@ -346,6 +477,14 @@ The modules, by the folder they are in:
 {include 1 PILeanManual.Api.PILean.CheckLevel}
 
 {include 1 PILeanManual.Api.PILean.Color}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Draw}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Pixel}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Compositor.Span}
 
 {include 1 PILeanManual.Api.PILean.Diagram.Basic}
 
@@ -435,7 +574,7 @@ The modules, by the folder they are in:
 
 {include 1 PILeanManual.Api.PILean.Image.Proofs}
 
-{include 1 PILeanManual.Api.PILean.Path}
+{include 1 PILeanManual.Api.PILean.Outline}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 
@@ -446,6 +585,60 @@ The modules, by the folder they are in:
 {include 1 PILeanManual.Api.PILean.Pdf.Read}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Write}
+
+{include 1 PILeanManual.Api.PILean.Picture}
+
+{include 1 PILeanManual.Api.PILean.Picture.Basic}
+
+{include 1 PILeanManual.Api.PILean.Picture.Boolean}
+
+{include 1 PILeanManual.Api.PILean.Picture.Build}
+
+{include 1 PILeanManual.Api.PILean.Picture.Curve}
+
+{include 1 PILeanManual.Api.PILean.Picture.Decorate}
+
+{include 1 PILeanManual.Api.PILean.Picture.Faithful}
+
+{include 1 PILeanManual.Api.PILean.Picture.Floating}
+
+{include 1 PILeanManual.Api.PILean.Picture.Geometry}
+
+{include 1 PILeanManual.Api.PILean.Picture.Hiding}
+
+{include 1 PILeanManual.Api.PILean.Picture.Intersect}
+
+{include 1 PILeanManual.Api.PILean.Picture.Lawful}
+
+{include 1 PILeanManual.Api.PILean.Picture.Length}
+
+{include 1 PILeanManual.Api.PILean.Picture.Marks}
+
+{include 1 PILeanManual.Api.PILean.Picture.Meet}
+
+{include 1 PILeanManual.Api.PILean.Picture.Name}
+
+{include 1 PILeanManual.Api.PILean.Picture.Page}
+
+{include 1 PILeanManual.Api.PILean.Picture.Pattern}
+
+{include 1 PILeanManual.Api.PILean.Picture.Place}
+
+{include 1 PILeanManual.Api.PILean.Picture.Region}
+
+{include 1 PILeanManual.Api.PILean.Picture.Render}
+
+{include 1 PILeanManual.Api.PILean.Picture.Resolve}
+
+{include 1 PILeanManual.Api.PILean.Picture.Scalar}
+
+{include 1 PILeanManual.Api.PILean.Picture.Style}
+
+{include 1 PILeanManual.Api.PILean.Picture.Theme}
+
+{include 1 PILeanManual.Api.PILean.Picture.Tips}
+
+{include 1 PILeanManual.Api.PILean.Picture.Visibility}
 
 {include 1 PILeanManual.Api.PILean.Plane}
 
@@ -519,6 +712,20 @@ The modules, by the folder they are in:
 
 {include 1 PILeanManual.Api.PILean.Raster.SvgRender}
 
+{include 1 PILeanManual.Api.PILean.Scene}
+
+{include 1 PILeanManual.Api.PILean.Scene.Basic}
+
+{include 1 PILeanManual.Api.PILean.Scene.Build}
+
+{include 1 PILeanManual.Api.PILean.Scene.Clip}
+
+{include 1 PILeanManual.Api.PILean.Scene.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Scene.Rate}
+
+{include 1 PILeanManual.Api.PILean.Scene.Semantics}
+
 {include 1 PILeanManual.Api.PILean.Sort}
 
 {include 1 PILeanManual.Api.PILean.Style}
@@ -551,9 +758,25 @@ The modules, by the folder they are in:
 
 {include 1 PILeanManual.Api.PILean.Text.LetteringTypo}
 
+{include 1 PILeanManual.Api.PILean.Text.TeX}
+
+{include 1 PILeanManual.Api.PILean.Text.TeXFull}
+
+{include 1 PILeanManual.Api.PILean.Text.TeXOutline}
+
 {include 1 PILeanManual.Api.PILean.Trust.Attr}
 
+{include 1 PILeanManual.Api.PILean.Trust.Audit}
+
+{include 1 PILeanManual.Api.PILean.Trust.AuditOutput}
+
+{include 1 PILeanManual.Api.PILean.Trust.AuditReplay}
+
+{include 1 PILeanManual.Api.PILean.Trust.AuditSources}
+
 {include 1 PILeanManual.Api.PILean.Trust.Build}
+
+{include 1 PILeanManual.Api.PILean.Trust.Decode}
 
 {include 1 PILeanManual.Api.PILean.Trust.Figure}
 
@@ -563,9 +786,13 @@ The modules, by the folder they are in:
 
 {include 1 PILeanManual.Api.PILean.Trust.Json}
 
+{include 1 PILeanManual.Api.PILean.Trust.LeantexBuild}
+
 {include 1 PILeanManual.Api.PILean.Trust.Manifest}
 
 {include 1 PILeanManual.Api.PILean.Trust.Motion}
+
+{include 1 PILeanManual.Api.PILean.Trust.Opacity}
 
 {include 1 PILeanManual.Api.PILean.Trust.Provenance}
 
@@ -575,6 +802,36 @@ The modules, by the folder they are in:
 
 {include 1 PILeanManual.Api.PILean.Trust.Sha256Proofs}
 
+{include 1 PILeanManual.Api.PILean.Trust.Untrusted}
+
 {include 1 PILeanManual.Api.PILean.Trust.Verify}
 
 {include 1 PILeanManual.Api.PILean.Version}
+
+{include 1 PILeanManual.Api.PILean.Video}
+
+{include 1 PILeanManual.Api.PILean.Video.Animation}
+
+{include 1 PILeanManual.Api.PILean.Video.Bytes}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Bits}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Color}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Encode}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Read}
+
+{include 1 PILeanManual.Api.PILean.Video.H264.Tables}
+
+{include 1 PILeanManual.Api.PILean.Video.Mov}
+
+{include 1 PILeanManual.Api.PILean.Video.MovRead}
+
+{include 1 PILeanManual.Api.PILean.Video.Mp4}
+
+{include 1 PILeanManual.Api.PILean.Video.Mp4Read}
+
+{include 1 PILeanManual.Api.PILean.Video.QtRle}
+
+{include 1 PILeanManual.Api.PILean.Video.QtRleRead}

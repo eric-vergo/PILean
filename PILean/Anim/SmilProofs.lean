@@ -8,23 +8,25 @@ import PILean.Anim.TimelineProofs
 /-!
 # Theorems about the SMIL tracks
 
-What the builders of `PILean/Anim/Smil.lean` write, for a timeline built from any steps and any
-pacing (`Timeline.build steps p`, written `B` below) and any options `o`:
+These theorems state what the builders of `PILean/Anim/Smil.lean` write. They hold for a
+timeline built from any steps and any pacing (`Timeline.build steps p`, written `B` below), and
+for any options `o`:
 
-* `times_size`, `times_mono`, `times_zero`, `times_last`, `times_mem`, `times_strict`: the key
-  times written (`Smil.times`) are one more than the segments and never decrease; when the cycle
-  is longer than zero they start at `0`, end at `1`, lie in `[0, 1]`, and with a gap above zero
-  each is more than the one before it.
-* `keyValues_size`, `seamLevels_size`, `track_counts`: every track the builders make on `B` has as
-  many values as key times, and one easing fewer than key times (`keySplines`).
-* `track_splines`, `track_splines_move`, `track_splines_still`: the easing of interval `i` is that
-  of segment `i`: the step's own for a move, the identity for a rest and for a fade.
-* `seamLevels_crossfade`: under a crossfade the motion layer's opacity is `0` at the first and at
-  the last boundary.
+* `times_size`, `times_mono`, `times_zero`, `times_last`, `times_mem`, `times_strict`: there is
+  one more written key time (`Smil.times`) than segments, and the key times never decrease. When
+  the cycle is longer than zero, they start at `0`, end at `1`, and are in `[0, 1]`. With a gap
+  above zero, each key time is more than the key time before it.
+* `keyValues_size`, `seamLevels_size`, `track_counts`: each track that the builders make on `B`
+  has as many values as key times. It has one easing (`keySplines`) fewer than key times.
+* `track_splines`, `track_splines_move`, `track_splines_still`: the easing of interval `i` is the
+  easing of segment `i`. This is the own easing of the step for a move, and the identity for a
+  rest and for a fade.
+* `seamLevels_crossfade`: under a crossfade, the opacity of the motion layer is `0` at the first
+  and at the last boundary.
 
-All of these are about exact rational numbers and arrays, before the conversion to text. Not
-proved: that `fmtNum` of the converted times keeps their order (tested), and anything a browser
-does.
+All of these are about exact rational numbers and arrays, before the conversion to text. These
+items are not proved: that `fmtNum` of the converted times keeps their order (tested), and all
+that a browser does.
 -/
 
 namespace PILean.Anim
@@ -33,9 +35,9 @@ namespace Smil
 
 open Timeline
 
-/-! ### Pushing times apart -/
+/-! ### Times pushed apart -/
 
-/-- Pushing up keeps the number of times. -/
+/-- `pushUp` keeps the number of times. -/
 theorem length_pushUp (g prev : Rat) (l : List Rat) : (pushUp g prev l).length = l.length := by
   induction l generalizing prev with
   | nil => rfl
@@ -44,7 +46,7 @@ theorem length_pushUp (g prev : Rat) (l : List Rat) : (pushUp g prev l).length =
     | nil => rfl
     | cons y r => simp [pushUp, ih]
 
-/-- Pushing up keeps the last time. -/
+/-- `pushUp` keeps the last time. -/
 theorem getLast?_pushUp (g prev : Rat) (l : List Rat) :
     (pushUp g prev l).getLast? = l.getLast? := by
   induction l generalizing prev with
@@ -59,7 +61,8 @@ theorem getLast?_pushUp (g prev : Rat) (l : List Rat) :
       simp only [pushUp, hz, List.getLast?_cons_cons]
       rw [← hz, ih]
 
-/-- Every time pushed up but the last is at least `prev` plus `g` for each time up to it. -/
+/-- Each time that `pushUp` gives, except the last, is at least `prev + (k + 1) g`, where `k` is
+its index. -/
 theorem pushUp_ge (g prev : Rat) (l : List Rat) (k : Nat) (hk : k + 1 < (pushUp g prev l).length) :
     prev + ((k : Rat) + 1) * g ≤ (pushUp g prev l)[k]'(by omega) := by
   induction l generalizing prev k with
@@ -77,7 +80,7 @@ theorem pushUp_ge (g prev : Rat) (l : List Rat) (k : Nat) (hk : k + 1 < (pushUp 
         push_cast
         grind
 
-/-- Pulling down keeps the number of times. -/
+/-- `pullDown` keeps the number of times. -/
 theorem length_pullDown (g : Rat) (l : List Rat) : (pullDown g l).length = l.length := by
   induction l with
   | nil => rfl
@@ -86,7 +89,7 @@ theorem length_pullDown (g : Rat) (l : List Rat) : (pullDown g l).length = l.len
     | nil => rw [h] at ih; simp at ih; simp [pullDown, h, ih]
     | cons y r => rw [h] at ih; simp [pullDown, h, ← ih]
 
-/-- Pulling down keeps the last time. -/
+/-- `pullDown` keeps the last time. -/
 theorem getLast?_pullDown (g : Rat) (l : List Rat) : (pullDown g l).getLast? = l.getLast? := by
   induction l with
   | nil => rfl
@@ -106,7 +109,7 @@ theorem getLast?_pullDown (g : Rat) (l : List Rat) : (pullDown g l).getLast? = l
       obtain ⟨z, rest', rfl⟩ := List.exists_cons_of_ne_nil hne
       rw [List.getLast?_cons_cons]
 
-/-- After pulling down, each time is at least `g` before the next. -/
+/-- After `pullDown`, each time is at least `g` before the next time. -/
 theorem pullDown_chain (g : Rat) (l : List Rat) (k : Nat) (hk : k + 1 < (pullDown g l).length) :
     (pullDown g l)[k] + g ≤ (pullDown g l)[k + 1] := by
   induction l generalizing k with
@@ -124,7 +127,7 @@ theorem pullDown_chain (g : Rat) (l : List Rat) (k : Nat) (hk : k + 1 < (pullDow
         simp only [List.getElem_cons_succ]
         exact ih' k (by simp [pullDown, h] at hk; simp; omega)
 
-/-- Pulling down keeps a lower bound `a + k g` on the time at `k`. -/
+/-- If each time at index `k` is at least `a + k g`, then `pullDown` keeps this lower bound. -/
 theorem pullDown_ge (g a : Rat) (l : List Rat)
     (hl : ∀ k (hk : k < l.length), a + (k : Rat) * g ≤ l[k]) (k : Nat)
     (hk : k < (pullDown g l).length) : a + (k : Rat) * g ≤ (pullDown g l)[k] := by
@@ -158,22 +161,22 @@ theorem pullDown_ge (g a : Rat) (l : List Rat)
         push_cast
         grind
 
-/-- Pulling down does not move the first time later. -/
+/-- `pullDown` does not move the first time later. -/
 theorem pullDown_head_le (g x : Rat) (rest : List Rat) :
     (pullDown g (x :: rest))[0]'(by simp [length_pullDown]) ≤ x := by
   cases h : pullDown g rest with
   | nil => simp [pullDown, h]
   | cons y r => simp [pullDown, h]; grind
 
-/-! ### Spreading the key times -/
+/-! ### The spread of the key times -/
 
-/-- Spreading keeps the number of times. -/
+/-- `spreadList` keeps the number of times. -/
 theorem length_spreadList (g : Rat) (l : List Rat) : (spreadList g l).length = l.length := by
   cases l with
   | nil => rfl
   | cons t ts => simp [spreadList, length_pullDown, length_pushUp]
 
-/-- Spreading keeps the last time. -/
+/-- `spreadList` keeps the last time. -/
 theorem getLast?_spreadList (g : Rat) (l : List Rat) : (spreadList g l).getLast? = l.getLast? := by
   cases l with
   | nil => rfl
@@ -188,15 +191,15 @@ theorem getLast?_spreadList (g : Rat) (l : List Rat) : (spreadList g l).getLast?
         cases r <;> simp [pushUp]
       rw [hz, List.getLast?_cons_cons, ← hz, getLast?_pushUp]
 
-/-- After spreading, each time is at least `g` before the next. -/
+/-- After `spreadList`, each time is at least `g` before the next time. -/
 theorem spreadList_chain (g : Rat) (l : List Rat) (k : Nat) (hk : k + 1 < (spreadList g l).length) :
     (spreadList g l)[k] + g ≤ (spreadList g l)[k + 1] := by
   cases l with
   | nil => simp [spreadList] at hk
   | cons t ts => exact pullDown_chain g _ k hk
 
-/-- Spreading times that start at `0` and end at `1`, `m + 1` of them with `m g ≤ 1`, keeps the
-first at `0` and every time at least `k g`. -/
+/-- Let `m + 1` times start at `0` and end at `1`, with `0 ≤ g` and `m g ≤ 1`. After
+`spreadList`, the time at index `k` is at least `k g`. -/
 theorem spreadList_ge (g : Rat) (ts : List Rat) (hg : 0 ≤ g)
     (hlast : (0 :: ts).getLast? = some 1) (hm : (ts.length : Rat) * g ≤ 1) (k : Nat)
     (hk : k < (spreadList g (0 :: ts)).length) :
@@ -236,7 +239,8 @@ theorem spreadList_ge (g : Rat) (ts : List Rat) (hg : 0 ≤ g)
   simp only [spreadList] at this ⊢
   grind
 
-/-- Spreading times that start at `0` keeps the first at `0`. -/
+/-- Let `m + 1` times start at `0` and end at `1`, with `0 ≤ g` and `m g ≤ 1`. Then `spreadList`
+keeps the first time at `0`. -/
 theorem spreadList_zero (g : Rat) (ts : List Rat) (hg : 0 ≤ g)
     (hlast : (0 :: ts).getLast? = some 1) (hm : (ts.length : Rat) * g ≤ 1) :
     (spreadList g (0 :: ts))[0]'(by simp [length_spreadList]) = 0 := by
@@ -313,21 +317,22 @@ theorem times_chain (i : Nat) (h : i + 1 < (times (build steps p) o).size) :
     (build steps p).keyTimes.toList i (by simpa [times, keyTimes_size] using h)
   simpa [times, keyTimes_size] using this
 
-/-- The key times never decrease (whatever the cycle). -/
+/-- The key times never decrease (for all cycles). -/
 theorem times_mono (i : Nat) (h : i + 1 < (times (build steps p) o).size) :
     (times (build steps p) o)[i] ≤ (times (build steps p) o)[i + 1] := by
   have := times_chain steps p o i h
   have := effectiveGap_nonneg o.gap (build steps p).segments.size
   grind
 
-/-- With a gap above zero, each key time is more than the one before it. -/
+/-- With a gap above zero, each key time is more than the key time before it. -/
 theorem times_strict (hg : 0 < o.gap) (i : Nat) (h : i + 1 < (times (build steps p) o).size) :
     (times (build steps p) o)[i] < (times (build steps p) o)[i + 1] := by
   have := times_chain steps p o i h
   have := effectiveGap_pos o.gap _ hg (build_size_pos steps p)
   grind
 
-/-- The key times as `0 ::` the rest, the last being `1`, when the cycle is longer than zero. -/
+/-- When the cycle is longer than zero, the key times are `0 ::` the rest. The last key time is
+`1`, and the rest has one time for each segment. -/
 theorem keyTimes_toList_shape (hc : 0 < (build steps p).cycle) :
     ∃ ts, (build steps p).keyTimes.toList = 0 :: ts ∧ (0 :: ts).getLast? = some 1 ∧
       ts.length = (build steps p).segments.size := by
@@ -371,7 +376,7 @@ theorem times_last (hc : 0 < (build steps p).cycle) :
   rw [List.getElem?_eq_getElem (by simp [times_size])] at h
   simpa using h
 
-/-- Times whose consecutive ones never decrease never decrease. -/
+/-- If each two consecutive times of an array do not decrease, then the times never decrease. -/
 theorem le_of_mono (a : Array Rat) (ha : ∀ i (h : i + 1 < a.size), a[i] ≤ a[i + 1])
     (i j : Nat) (hij : i ≤ j) (hj : j < a.size) : a[i] ≤ a[j] := by
   induction j with
@@ -383,7 +388,7 @@ theorem le_of_mono (a : Array Rat) (ha : ∀ i (h : i + 1 < a.size), a[i] ≤ a[
     · exact Rat.le_trans (ih (by omega) (by omega)) (ha j hj)
     · subst hij; exact Rat.le_refl
 
-/-- When the cycle is longer than zero, every key time lies in `[0, 1]`. -/
+/-- When the cycle is longer than zero, each key time is in `[0, 1]`. -/
 theorem times_mem (hc : 0 < (build steps p).cycle) (i : Nat)
     (h : i < (times (build steps p) o).size) :
     0 ≤ (times (build steps p) o)[i] ∧ (times (build steps p) o)[i] ≤ 1 := by
@@ -397,7 +402,8 @@ theorem times_mem (hc : 0 < (build steps p).cycle) (i : Nat)
 
 /-! ### Counts, splines and the seam -/
 
-/-- There is one key at each boundary: one more than the segments. -/
+/-- A timeline with at least one segment has one key at each boundary. That is one more key than
+segments. -/
 theorem boundaryKeys_size (tl : Timeline) (h : 0 < tl.segments.size) :
     (boundaryKeys tl).size = tl.segments.size + 1 := by
   unfold boundaryKeys
@@ -417,7 +423,7 @@ theorem seamLevels_size :
   simp; omega
 
 /-- A track on `build steps p` with a value at each boundary (as `keyValues` and `seamLevels`
-give) has as many values as key times, and one easing fewer than key times. -/
+give) has as many values as key times. It has one easing fewer than key times. -/
 theorem track_counts (tag : String) (head : Array (String × String)) (values : Array String)
     (hv : values.size = (build steps p).segments.size + 1) :
     (track tag head (build steps p) values o).values.size =
@@ -433,7 +439,7 @@ theorem track_splines (tag : String) (head : Array (String × String)) (tl : Tim
       tl.segments[i].easing := by
   simp [track]
 
-/-- The interval of the move of step `j` has the step's easing. -/
+/-- The interval of the move of step `j` has the easing of the step. -/
 theorem track_splines_move (tag : String) (head : Array (String × String)) (values : Array String)
     (i j : Nat) (h : i < (build steps p).segments.size)
     (hk : (build steps p).segments[i].kind = .move j) :
@@ -456,7 +462,8 @@ theorem track_splines_still (tag : String) (head : Array (String × String))
   · obtain ⟨_, _, _, he⟩ := build_seam_spec steps p i h hk
     exact he
 
-/-- Under a crossfade the motion layer's opacity is `0` at the first and at the last boundary. -/
+/-- Under a crossfade, the opacity of the motion layer is `0` at the first and at the last
+boundary. -/
 theorem seamLevels_crossfade (d : Rat) (hs : p.seam = .crossfade d) :
     (seamLevels (build steps p))[0]? = some 0 ∧
       (seamLevels (build steps p))[(build steps p).segments.size]? = some 0 := by

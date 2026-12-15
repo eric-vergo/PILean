@@ -18,8 +18,8 @@ folder as it checks one made by `pilean-build`. Every SVG output must be inert
 every picture a page puts inline (`Output.inline`, every frame of an explorer, `Output.frames`).
 What a document asks of a figure (`FigureUse`: inline, or as an explorer) is checked against what
 the figure has, a theorem a caption names (`links :=`) must be one of the figure's standing
-(`FigureEntry.standing`: linked by `figure_links` and checked again where `site_figures%` was
-elaborated), and the inline SVG of one figure, counted once over everything the pages put
+(`FigureEntry.standing`: linked by `figure_links` or `figure_links_weak` and classified
+again where `site_figures%` was elaborated), and the inline SVG of one figure, counted once over everything the pages put
 inline for it, may not pass `SiteOptions.inlineLimit` bytes. A motion (`PILean.Plane.Motion`,
 `PILean.Plane.MotionPanels`) is always shown inline: its moving picture, and that of its narrow
 rendition, are read from the animated SVG's output (`Output.motionPage`) only once that output has
@@ -87,7 +87,7 @@ structure SiteOptions where
   inlineLimit : Nat := 2000000
   /-- Where the links to Lean declarations lead (`--figure-lean-links`). -/
   leanLinks : LeanLinks := .ideil
-  /-- Whether motions that were not checked strictly are rendered (`--figure-allow-unchecked`,
+  /-- True if motions that were not checked strictly are rendered (`--figure-allow-unchecked`,
   for drafts; `PILean.Trust.BuildOptions.allowUnchecked`). Off by default: a motion built at a check
   level other than `fail`, or with errors left, fails the site's build. -/
   allowUnchecked : Bool := false
@@ -98,9 +98,9 @@ as an explorer (`figure_explorer`). -/
 structure FigureUse where
   /-- The figure's declaration. -/
   decl : String
-  /-- Whether a page puts the picture inline. -/
+  /-- True if a page puts the picture inline. -/
   inline : Bool := false
-  /-- Whether a page shows it as an explorer. -/
+  /-- True if a page shows it as an explorer. -/
   explorer : Bool := false
   /-- The theorem the use's caption names (`links :=`), by full name. -/
   proves : Option String := none
@@ -109,7 +109,7 @@ deriving Inhabited, Repr, BEq
 /-- A plain use of a figure, as a picture file. -/
 instance : Coe String FigureUse := ⟨fun d => { decl := d }⟩
 
-/-- Whether `s` is empty, or relative path components of `nameChar` characters each followed by
+/-- True if `s` is empty, or relative path components of `nameChar` characters each followed by
 `/`. -/
 def validPrefix (s : String) : Bool :=
   s.isEmpty || (s.endsWith "/" && safePath (s.dropEnd 1).toString)
@@ -177,6 +177,13 @@ structure SiteFigure where
   files : Array SiteFile
   /-- Its standing, as `site_figures%` set it on its outputs. -/
   standing : Standing := .illustration false
+  /-- The libraries that PILean trusted for the theorems of its standing (`Output.trusted`). -/
+  trusted : Array String := #[]
+  /-- The checker that gave the standing (`Output.checker`), empty when none is recorded. -/
+  checker : String := ""
+  /-- The parts of a picture that the renderer places in floating point (`Output.floating`), which
+  its page names (`floatingPartsText`). -/
+  floating : Array (String × Array String) := #[]
 
 /-- The figures of a site, rendered. -/
 structure SiteRender where
@@ -281,8 +288,9 @@ def provesProblem? (n : String) (s : Standing) (thm : String) : Option String :=
   if s.theorems.contains thm then none
   else some s!"{n}: its caption names the theorem {thm}, which is not linked to it: the \
     figure's standing is {s.word}{if s.theorems.isEmpty then "" else
-      " to " ++ " ".intercalate s.theorems.toList}; add `figure_links {n} {thm}` after the \
-    theorem (in a module the generator imports), or remove `links :=`"
+      " to " ++ " ".intercalate s.theorems.toList}; add `figure_links {n} {thm}` (or \
+    `figure_links_weak {n} {thm}` for a theorem that is not an unconditional equation of the \
+    figure) after the theorem (in a module the generator imports), or remove `links :=`"
 
 /-- Renders the figures `used` (repeated names count once) from the table `entries`, with all
 the messages (one per line) if a name has no entry, a figure cannot be rendered (then only
@@ -326,12 +334,13 @@ def renderSite (entries : Array FigureEntry) (used : Array FigureUse) (opts : Si
           if let some t := v.proves then
             if let some why := provesProblem? n e.standing t then
               if !errors.contains why then errors := errors.push why
-      figures := figures.insert n { source := e.toSourceData, files := fs, standing := e.standing }
+      let fig : SiteFigure :=
+        { source := e.toSourceData, files := fs, standing := e.standing, trusted := e.trusted,
+          checker := e.checker, floating := e.floating }
+      figures := figures.insert n fig
       files := files ++ fs.map (·.built)
   files := files.qsort (fun a b => a.entry.path < b.entry.path)
-  for i in [1:files.size] do
-    if files[i - 1]!.entry.path == files[i]!.entry.path then
-      errors := errors.push s!"two outputs have the path {files[i]!.entry.path}"
+  errors := errors ++ pathClashes (files.map (·.entry.path))
   if !errors.isEmpty then throw ("\n".intercalate errors.toList)
   return { options := opts, figures, files, manifest := Manifest.render (files.map (·.entry)),
            warnings }

@@ -88,13 +88,13 @@ def namedConstants (env : Environment) (n : Name) : Array Name :=
   | some ci => ci.type.getUsedConstants
   | none => #[]
 
-/-- Whether a declaration belongs to the project whose modules start with one of `roots`. -/
+/-- True if a declaration belongs to the project whose modules start with one of `roots`. -/
 def inProject (env : Environment) (roots : Array Name) (n : Name) : Bool :=
   match declModule? env n with
   | some m => roots.contains m.getRoot
   | none => false
 
-/-- Whether a declaration of another package is listed on a page: not an instance (Lean inserts
+/-- True if a declaration of another package is listed on a page: not an instance (Lean inserts
 those itself) and not of Lean's core library `Init` (equality, conjunction, numerals and the
 like, which every statement uses). -/
 def listedExternal (env : Environment) (n : Name) : Bool :=
@@ -102,22 +102,44 @@ def listedExternal (env : Environment) (n : Name) : Bool :=
     | some m => m.getRoot != `Init
     | none => false
 
+/-- The pins that `figure_pins%` wrote into the statement `type`: their number and each pin as Lean
+prints it (at most `pinListCap`, each at most `signatureCap` characters). The pins are found by the
+annotation `PILean.Trust.figurePinsKey` around the conjunction. -/
+partial def statementPinsShown (type : Expr) : MetaM (Nat × Array String) := do
+  let some e := type.find? fun e => match e with
+      | .mdata d _ => (d.find PILean.Trust.figurePinsKey).isSome
+      | _ => false
+    | return (0, #[])
+  let .mdata _ conj := e | return (0, #[])
+  let rec split (e : Expr) : Array Expr :=
+    match e.and? with
+    | some (a, b) => #[a] ++ split b
+    | none => if e.isConstOf ``True then #[] else #[e]
+  let eqs := split conj.consumeMData
+  let shown ← (eqs.extract 0 pinListCap).mapM fun p => do
+    return capText (toString (← ppExpr p))
+  return (eqs.size, shown)
+
 /-- What a figure's page shows of the Lean code, for the registered figure `r` whose standing is
-`s` (see the module doc). -/
-def figurePageData (r : FigureRecord) (s : Standing) : MetaM FigurePageData := do
+`s` and whose theorems are the declarations `names`, as the classification gives them
+(`PILean.Trust.figureStandingDecls`: a private theorem's standing records the name that its
+declaration gives it, and `names` holds its full name). See the module doc. -/
+def figurePageData (r : FigureRecord) (s : Standing) (names : Array Name) :
+    MetaM FigurePageData := do
   let env ← getEnv
   let roots := #[r.module.getRoot]
   let figure ← codeDecl r.decl 0
-  let theorems ← s.theorems.mapM fun t => do
-    let n := t.toName
+  let theorems ← (s.theorems.zip names).mapM fun (t, n) => do
     let statement ← try pure (capText (toString (← ppExpr (← getConstInfo n).type)))
       catch _ => pure ""
     let axioms := (← collectAxioms n).map (·.toString) |>.qsort (· < ·)
-    return { decl := ← codeDecl n 0, statement, axioms : TheoremInfo }
+    let (pinCount, pins) ← statementPinsShown (← getConstInfo n).type
+    return { decl := { ← codeDecl n 0 with name := t }, statement, axioms, pins, pinCount :
+      TheoremInfo }
   -- breadth first from the figure and the theorems' statements
   let start := (namedConstants env r.decl).map (·, r.decl) ++
-    s.theorems.flatMap fun t => (namedConstants env t.toName).map (·, t.toName)
-  let mut seen : Std.HashSet Name := (s.theorems.map (·.toName)).foldl (·.insert ·)
+    names.flatMap fun n => (namedConstants env n).map (·, n)
+  let mut seen : Std.HashSet Name := names.foldl (·.insert ·)
     (({} : Std.HashSet Name).insert r.decl)
   let mut found : Array (Name × Nat × Name) := #[]
   let mut external : Array ExternalName := #[]

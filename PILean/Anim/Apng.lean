@@ -8,9 +8,9 @@ import PILean.Png
 /-!
 # The APNG writer
 
-`FrameSeq.toApng` writes an animated PNG: a PNG file whose `IDAT` data is the first frame (and the
-default image for readers that do not animate) followed by `fcTL` and `fdAT` chunks for the
-other frames.
+`FrameSeq.toApng` writes an animated PNG. This is a PNG file whose `IDAT` data is the first
+frame, followed by `fcTL` and `fdAT` chunks for the other frames. The first frame is also the
+default image for readers that do not animate.
 
 ## Main definitions
 
@@ -19,24 +19,28 @@ other frames.
 
 ## Implementation notes
 
-* Chunks, in order: `IHDR`, `sRGB`, `gAMA`, `acTL`, then for each frame its `fcTL` and its image
-  data (`IDAT` for the first, `fdAT` for the others), `IEND`. The colour type is 6 (RGBA) at bit
-  depth 8. The sequence numbers of the `fcTL` and `fdAT` chunks count up from 0.
-* Frame differencing: every frame after the first is stored as the smallest rectangle that
-  contains all pixels that differ from the previous frame, with `dispose_op = NONE` and
-  `blend_op = SOURCE`; the rectangle's pixels replace the canvas, so the composed canvas after
-  frame `i` is exactly frame `i`. (`blend_op = OVER` with unchanged pixels made transparent
-  could not reproduce a pixel that becomes less opaque, so it is not used.)
-* A frame equal to the one before it is not stored; its delay is added to the previous frame's.
-* A delay is reduced to lowest terms; if numerator or denominator exceed 65535 the closest
-  fraction that fits is stored (`Anim.fitFrac`).
+* The chunks, in order, are `IHDR`, `sRGB`, `gAMA`, `acTL`, then the chunks of each frame, then
+  `IEND`. The chunks of a frame are its `fcTL` and its image data (`IDAT` for the first frame,
+  `fdAT` for the others). The color type is 6 (RGBA) at bit depth 8. The sequence numbers of the
+  `fcTL` and `fdAT` chunks count up from 0.
+* Frame differencing: each frame after the first is stored as the smallest rectangle that
+  contains all pixels that differ from the previous frame. It has `dispose_op = NONE` and
+  `blend_op = SOURCE`. The pixels of the rectangle replace the canvas, so the composed canvas
+  after frame `i` is exactly frame `i`.
+  The writer does not use `blend_op = OVER` with unchanged pixels made transparent. That method
+  cannot make again a pixel that becomes less opaque.
+* A frame equal to the frame before it is not stored. Its delay is added to the delay of the
+  previous frame.
+* A delay is reduced to lowest terms. If the numerator or the denominator is more than 65535,
+  the nearest fraction that fits is stored (`Anim.fitFrac`).
 * The output is a function of the arguments alone.
 
 ## References
 
-* Animated Portable Network Graphics (APNG) Specification, MDN / Mozilla; PNG Specification,
-  Third Edition (W3C), which defines the chunks the format extends. Written from the
-  specifications.
+* Animated Portable Network Graphics (APNG) Specification, MDN / Mozilla.
+* PNG Specification, Third Edition (W3C), which defines the chunks that the format extends.
+
+The writer is written from the specifications.
 -/
 
 namespace PILean
