@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import ManualExample
 import ManualExample.NoExplorer
@@ -412,6 +413,16 @@ def main (args : List String) : IO UInt32 := do
           !has w "Tied" && !has w "tied" && !has w "roved by")
       "no sentence of a page says that a figure is tied to its object or proved"
     let trust ← IO.FS.readFile ("../../docs/TRUST.md" : System.FilePath)
+    -- Resolve the documented placeholder from the workspace manifest independently of the
+    -- revision in the generator's compiled record.
+    let packages ← drawingPackages
+    let pin := ((packages.find? (·.1 == "leantex")).map (·.2)).getD ""
+    let rev := (pin.drop 3).toString
+    check (pin.startsWith "at " && rev.length == 40 && rev == leantexBuild.revision)
+      "the LeAnTeX revision of the build agrees with the adapter manifest"
+    let trust := trust.replace "LeAnTeX at revision R," s!"LeAnTeX at revision {rev},"
+    check (!hasWords trust ((linkedCheckedText "T").replace rev (rev ++ "0")))
+      "a linked statement with another revision does not match the documented words"
     check (hasWords trust theoremScopeText && hasWords trust theoremLinkText &&
         hasWords trust (linkedCheckedText "T") && hasWords trust (partialCheckedText "T") &&
         hasWords trust (conditionalCheckedText "T") && hasWords trust linkedLabel &&
@@ -423,6 +434,10 @@ def main (args : List String) : IO UInt32 := do
         docs/TRUST.md"
     check (establishSteps.all (hasWords trust ·))
       "each step of a page's section on establishing a label is in docs/TRUST.md, word for word"
+    let step := establishSteps[2]!
+    check (!hasWords trust (step.replace "runs none" "runs some") &&
+      !hasWords trust (step.replace "It runs none of the project's code. " ""))
+      "a changed or missing instruction about project code does not match the quoted step"
     let hostileName := "<b>Establish a label yourself</b> PILean checked that \"x\" & y"
     let named := Lean.Html.render (withName (linkedCheckedText "{T}") hostileName)
     let libs := Lean.Html.render (namesCode #[hostileName, "L"])
