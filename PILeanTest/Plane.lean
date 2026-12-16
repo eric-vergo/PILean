@@ -380,7 +380,7 @@ private def inkLayoutChecks : Array (String × Bool) :=
       let along := (line ⟨0, 0.8⟩ ⟨-1, 0.8⟩).width 40
       [across, down, across.dashed #[50, 50], down.dashed #[50, 50]].all
           (fun it => (kinds (page #[it])).contains .outside) &&
-        (kinds (page #[along, along.dashed #[50, 50]])).isEmpty),
+        (kinds (page #[along, along.dashed #[50, 50], along.dashed #[10, 2]])).isEmpty),
     ("a diamond and a different marker meet at their drawn edges",
       let left := (point ⟨-0.3, 0⟩).marker .diamond |>.size 20 |>.halo false
       [(MarkerShape.dot, 45.0), (.square, 43), (.ring, 50), (.diamond, 50),

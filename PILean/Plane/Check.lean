@@ -361,7 +361,7 @@ private structure InkPath where
   fills : Array Polyline
   bounds : Option Box
   fillBounds : Option Box
-  clipped : Bool
+  clipFrame : Option Point
 
 /-- Use the drawn marker and halo, including the outline of a ring or cross. A region's interior
 can contain labels, but a marker or arrowhead must leave room for the text. -/
@@ -377,22 +377,28 @@ private def strokePaths (e : Env) (lf : Leaf) : Array InkPath :=
       let fills := if fill.isSome && !lf.geom.encloses then pls else #[]
       let dashed := stroke.any (!·.dash.isEmpty)
       let bounds := if dashed then none else p.bounds
-      let clipped := stroke.isSome && (lf.geom matches .line .. | .ray ..)
+      let clipFrame := if stroke.isSome && (lf.geom matches .line .. | .ray ..) then
+          some ⟨e.frame.width, e.frame.height⟩ else none
       let fillBounds := if dashed && fill.isSome then p.bounds else none
-      some { segments, radius, fills, bounds, fillBounds, clipped }
+      some { segments, radius, fills, bounds, fillBounds, clipFrame }
     | _ => none
 
-/-- Test the painted bounds. Only a shaft end on the clipping boundary may extend past it. -/
+/-- Test the painted bounds. A shaft can end at the exact frame edge crossed by its centerline.
+The other edges still constrain its width. The viewport rounds the frame after clipping. -/
 private def pathOutside (page : Box) (path : InkPath) : Bool :=
   let outside := fun (q : Point) =>
     q.x - path.radius < page.x0 || q.y - path.radius < page.y0 ||
       q.x + path.radius > page.x1 || q.y + path.radius > page.y1
   if path.fillBounds.any (fun b =>
       b.x0 < page.x0 || b.y0 < page.y0 || b.x1 > page.x1 || b.y1 > page.y1) then true
-  else if path.clipped then
-    path.segments.any fun (a, b) => [a, b].any fun q =>
-      outside q && q.x > page.x0 + 1e-8 && q.x < page.x1 - 1e-8 &&
-        q.y > page.y0 + 1e-8 && q.y < page.y1 - 1e-8
+  else if let some frame := path.clipFrame then
+    -- Adjacent dash caps can overlap. Test the extremes of all painted pieces together.
+    let spills := fun (coord : Point → Float) (limit endPos : Float) =>
+      let (first, last) := path.segments.foldl (init := (1e300, -1e300)) fun (lo, hi) (a, b) =>
+        (min lo (min (coord a) (coord b)), max hi (max (coord a) (coord b)))
+      (first - path.radius < 0 && !(first.abs ≤ 1e-8 && last > first)) ||
+        (last + path.radius > limit && !((last - endPos).abs ≤ 1e-8 && last > first))
+    spills Point.x page.x1 frame.x || spills Point.y page.y1 frame.y
   else if let some b := path.bounds then
     outside ⟨b.x0, b.y0⟩ || outside ⟨b.x1, b.y1⟩
   else path.segments.any fun (a, b) => outside a || outside b
