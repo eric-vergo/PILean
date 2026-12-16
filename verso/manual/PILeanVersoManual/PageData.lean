@@ -46,7 +46,7 @@ def externalCap : Nat := 60
 /-- The most lines of one declaration a figure's page shows; the rest is at its source link. -/
 def codeLineCap : Nat := 200
 
-/-- The most characters of a pretty-printed signature or statement a page keeps. -/
+/-- The most characters of a pretty-printed signature or pin a page keeps. -/
 def signatureCap : Nat := 4000
 
 /-- The most pins written by `figure_pins%` that a figure's page lists for one theorem. -/
@@ -134,7 +134,7 @@ def CodeDecl.digest (d : CodeDecl) (fm : FileMap) : String :=
 structure TheoremInfo where
   /-- The theorem's declaration. -/
   decl : CodeDecl
-  /-- Its statement as Lean prints it, at most `signatureCap` characters. -/
+  /-- Its statement as Lean prints it for previews, or empty if printing failed. -/
   statement : String
   /-- The axioms it rests on, by name, sorted. -/
   axioms : Array String
@@ -187,10 +187,16 @@ structure SiteFigures where
 /-- A table without page data: the pages of its figures show no code. -/
 instance : Coe (Array FigureEntry) SiteFigures := ⟨fun es => { entries := es }⟩
 
+/-- Parsed theorem ranges and header digests by page, theorem and complete source digest. -/
+abbrev StatementHeaders := Std.HashMap (String × String × String) (Nat × Nat × String)
+
 /-- The page data of a table, by declaration name, or why it cannot be read. -/
 def SiteFigures.pages (t : SiteFigures) : Except String (Std.HashMap String FigurePageData) := do
-  let j ← Json.parse t.pagesJson
-  let ps : Array FigurePageData ← fromJson? j
-  return ps.foldl (init := {}) fun m p => m.insert p.decl p
+  let ps : Array FigurePageData ← fromJson? (← Json.parse t.pagesJson)
+  let mut pages : Std.HashMap String FigurePageData := {}
+  for p in ps do
+    if pages.contains p.decl then throw s!"duplicate figure page {p.decl}"
+    pages := pages.insert p.decl p
+  return pages
 
 end PILeanVerso

@@ -215,29 +215,55 @@ def shownCode (hl : Highlighted) (statementOnly : Bool) : Array Highlighted × B
   if statementOnly then ((statementPart leaves).getD leaves, false)
   else takeLines codeLineCap leaves
 
+/-- The parsed source headers of the site being rendered. -/
+initialize statementHeadersRef : IO.Ref StatementHeaders ← IO.mkRef {}
+
+/-- The source of a theorem on a figure page. Without a matching signature range
+the complete command is safer than a prefix that may omit part of the claim. -/
+def shownTheorem (hl : Highlighted) (header? : Option (Nat × Nat × String)) :
+    Array Highlighted :=
+  let leaves := plainCode hl
+  (statementAtRange leaves header?).getD leaves
+
 /-- A declaration's section: its kind, name and place, then its source as highlighted Lean (at
 most `codeLineCap` lines except for statements), or its signature when the source is unavailable.
-`statementOnly` shows a theorem's statement only, in a section of the class `pilean-page-theorem`.
+`statementOnly` keeps the proof if the header cannot be isolated. Its section has the class
+`pilean-page-theorem`.
 -/
-def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions)
+private def declSectionFor (page : String) {m : Type → Type} [Monad m] [MonadLiftT IO m]
+    (o : SiteOptions)
     (s : DeclStyle) (d : CodeDecl) (note : Html := .empty) (statementOnly : Bool := false)
     (fallback : String := d.signature) : HtmlT Manual m Html := do
   let cls := if statementOnly then "pilean-page-decl pilean-page-theorem" else "pilean-page-decl"
   let code? ← (declCode? d : IO _)
   let body : Html ← match code? with
     | some hl =>
-      let (shown, cut) := shownCode hl statementOnly
+      let (shown, cut) ← if statementOnly then do
+          let headers ← (statementHeadersRef.get : IO _)
+          pure (shownTheorem hl headers[(page, d.name, d.sourceHash)]?, false)
+        else pure (shownCode hl false)
       let code ← codeBlock shown
       pure (.seq #[el "div" "pilean-page-code" code,
         if cut then el "p" "pilean-page-cut"
           (txt s!"The first {codeLineCap} lines; the rest is at the source link.") else .empty])
     | Option.none =>
-      pure (.seq #[el "p" "pilean-page-note" (txt signatureOnlyText), plainBlock fallback])
+      if statementOnly && fallback.trimAscii.isEmpty then
+        pure (el "p" "pilean-figure-missing" (txt "The theorem statement is unavailable."))
+      else
+        pure (.seq #[el "p" "pilean-page-note" (txt signatureOnlyText), plainBlock fallback])
+  let sourceOptions ← (sourceOptionsRef.get : IO _)
   let kind := el "span" "pilean-page-kind" (txt d.kind)
   pure <| el "section" cls (.seq #[
       el "h3" "pilean-page-decl-title" (.seq #[kind, txt " ", s.decl d.name, txt " ",
-        declPlaceHtml o d]),
+        declPlaceHtml (sourceOptions o d.file) d]),
       note, body]) #[("data-lean-decl", d.name)]
+
+/-- Render a declaration outside a figure page. Keep the complete theorem command when
+no page identifies the compiled signature. -/
+def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions)
+    (s : DeclStyle) (d : CodeDecl) (note : Html := .empty) (statementOnly : Bool := false)
+    (fallback : String := d.signature) : HtmlT Manual m Html :=
+  declSectionFor "" o s d note statementOnly fallback
 
 /-- The address of a declaration of the Lean or Mathlib documentation, for the modules it covers
 (`Init`, `Std`, `Lean`, `Lake`, `Mathlib`, `Batteries`); `none` for others. -/
@@ -368,6 +394,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
   let some fig := site.figures[decl]?
     | return .seq #[anchor, el "p" "pilean-figure-missing" (txt s!"{decl} was not rendered.")]
   let o := site.options
+  let sourceOptions ← (sourceOptionsRef.get : IO _)
   let l := Links.of s st site
   let idBase := s!"pilean-page-{pageSlug decl}"
   -- the picture, full size
@@ -428,11 +455,12 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
         | some ti =>
           let axioms := if ti.axioms.isEmpty then txt "Axioms: none."
             else .seq #[txt "Axioms: ", namesCode ti.axioms, txt "."]
-          let sec ← declSection o s ti.decl (statementOnly := true) (fallback := ti.statement)
+          let sec ← declSectionFor decl o s ti.decl (statementOnly := true)
+            (fallback := ti.statement)
             (note := el "p" "pilean-page-axioms" axioms)
           pure (Html.seq #[sec, pinsHtml ti, checked])
         | Option.none => pure (.seq #[el "p" "pilean-figure-missing"
-            (.seq #[nameCode t, txt ": no statement recorded."]), checked])
+            (.seq #[nameCode t, txt ": no matching compiled statement is available."]), checked])
       let names := .seq <| (ts.map fun t => s.decl t).toList.intersperse (txt ", ") |>.toArray
       pure <| el "section" s!"pilean-page-standing pilean-standing-{fig.standing.word}" (.seq #[
         el "h2" "pilean-page-h" (txt "Standing"),
@@ -474,8 +502,8 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
   let code ← match data with
     | Option.none => pure (el "section" "pilean-page-codes" (.seq #[
         el "h2" "pilean-page-h" (txt "Code"),
-        el "p" "pilean-page-note" (txt "The site's table of figures holds no code for this \
-          figure (it was not made by site_figures%).")]))
+        el "p" "pilean-page-note" (txt "No matching compiled code is available for this \
+          figure. Use site_figures% to build the page table.")]))
     | some d => do
       let own ← declSection o s d.figure
       let rel ← d.related.mapM fun r => declSection o s r
@@ -486,7 +514,8 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
           .element "summary" #[] (txt s!"{d.more.size + d.moreOmitted} more declarations of the \
             project"),
           el "ul" "pilean-page-more-list" (.seq (d.more.map fun r =>
-            .element "li" #[] (.seq #[s.decl r.name, txt " ", declPlaceHtml o r]))),
+            .element "li" #[] (.seq #[s.decl r.name, txt " ",
+              declPlaceHtml (sourceOptions o r.file) r]))),
           if d.moreOmitted > 0 then el "p" "pilean-page-note"
             (txt s!"and {d.moreOmitted} more not listed (at most {codeMoreCap} are).") else .empty])
       let ext := if d.external.isEmpty then Html.empty else
@@ -548,7 +577,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     el "h2" "pilean-page-h" (txt "Provenance"),
     .element "dl" #[("class", "pilean-page-facts")] (.seq #[
       row "Declaration" (.seq #[s.decl decl, txt " ",
-        declPlaceHtml o ((data.map (·.figure)).getD
+        declPlaceHtml (sourceOptions o fig.source.file) ((data.map (·.figure)).getD
           { name := decl, module := fig.source.module, file := fig.source.file,
             line := fig.source.line })]),
       row "In the audit's output" (.element "code" #[("class", "pilean-page-audit-name")]

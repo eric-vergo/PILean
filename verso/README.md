@@ -6,13 +6,13 @@ Lean declaration marked `@[figure]`; the site's build draws it, writes the files
 record and fingerprint and a manifest, and the page shows the picture with a caption that leads
 back to the declaration and to a theorem about it.
 
-PILean itself has no dependencies. This package, in its own folder, adds Verso and Verso
-Blueprint (pinned in `lakefile.lean`) and depends on PILean through the parent folder. A
-warning in this package's own modules (and in `manual/`'s) fails `lake build`
-(`warningAsError`); `lake build --wfail` fails as well on the deprecation warnings of the pinned
-Verso Blueprint, which are not PILean's. A plain
-Verso manual without Verso Blueprint uses `pilean-verso-manual` (the folder
-[`manual/`](manual/README.md)), on which this package builds.
+PILean uses LeAnTeX to typeset text in figures. This package uses PILean from the parent
+folder and pins Verso, SubVerso and Verso Blueprint in `lakefile.lean`.
+
+A warning in this package or its `manual/` adapter fails `lake build` (`warningAsError`).
+The stricter `lake build --wfail` also rejects deprecation warnings from the pinned Verso
+Blueprint. For a plain Verso manual, use the `pilean-verso-manual` adapter in
+[`manual/`](manual/README.md).
 
 ## Use
 
@@ -301,7 +301,16 @@ the page explains why it shows a signature when the source cannot be confirmed.
 
 Before rendering the pages, the generator records the names and SHA-256 digests of the
 declarations to display, in order, in `<output>/pilean-sources.json`. A linked theorem's
-statement is shown in full. For publication, run
+statement is shown in full. Lean parses the declaration when the generator is built. The
+reference digest covers the source through the end of the signature, excluding its doc comment.
+The generator compiles the ranges separately from `SiteFigures.pagesJson`. Each range belongs
+to one page, theorem name and source digest. Only the exact page table emitted by
+`site_figures%` can use those ranges. A hand-built or edited table cannot supply code or
+statements for publication. A preview omits that material with a warning. Use the compiled
+generator for publication so that Lean runs the module initializer.
+If Lean cannot isolate the signature, for example because a local notation is unavailable, the
+reference and the page include the entire command with its proof. The highlighted text must
+match this reference. For publication, run
 `python3 -I tools/site/page_check.py <output>/html-multi --words WORDS --sources <output>/pilean-sources.json`
 with the output of `lake exe pilean-info --standing-words` in `WORDS`. The check compares the
 text in the finished HTML and the copy of the index under `-verso-data` with the separate

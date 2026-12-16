@@ -265,10 +265,6 @@ def takeLines (n : Nat) (hs : Array Highlighted) : Array Highlighted × Bool := 
     | _ => out := out.push h
   return (out, false)
 
-private def tokenText? : Highlighted → Option String
-  | .token t => some t.content
-  | _ => none
-
 private def blank : Highlighted → Bool
   | .text s | .unparsed s => s.all Char.isWhitespace
   | _ => false
@@ -282,24 +278,50 @@ def withoutDocComment (hs : Array Highlighted) : Array Highlighted := Id.run do
     while i < hs.size && blank hs[i]! do i := i + 1
   return hs.extract i hs.size
 
-/-- The statement of a theorem's command: everything before its first `:=` outside brackets,
-without the doc comment; `none` if it has no such `:=`. -/
-def statementPart (hs : Array Highlighted) : Option (Array Highlighted) := Id.run do
+/-- Extract a theorem statement from a highlighted command when SubVerso identifies one
+declaration value. A plain assignment token carries no evidence of a proof boundary.
+Figure pages use `statementAtRange` with the complete declaration's parsed range. -/
+def statementPart (hs : Array Highlighted) : Option (Array Highlighted) := do
   let hs := withoutDocComment hs
-  let opens := ["(", "[", "{", "⦃", "⟨", "⟦"]
-  let closes := [")", "]", "}", "⦄", "⟩", "⟧"]
-  let mut depth := 0
-  for h : i in [0:hs.size] do
-    if let some t := tokenText? hs[i] then
-      if opens.contains t then depth := depth + 1
-      else if closes.contains t then depth := depth - 1
-      else if t == ":=" && depth == 0 then
-        let stmt := hs.extract 0 i
-        -- trailing white space before `:=`
-        let stmt := match stmt.back? with
-          | some (.text s) => stmt.pop.push (.text s.trimAsciiEnd.toString)
-          | _ => stmt
-        return some stmt
-  return none
+  let mut boundary := none
+  let mut theoremSeen := false
+  for h : i in [:hs.size] do
+    match hs[i] with
+    | .token ⟨.keyword (some `Lean.Parser.Command.theorem) _ _, "theorem"⟩ =>
+      guard (!theoremSeen)
+      theoremSeen := true
+    | .token ⟨.delim (some `Lean.Parser.Command.declValSimple) _ _, ":="⟩
+    | .token ⟨.keyword (some `Lean.Parser.Command.declValSimple) _ _, ":="⟩ =>
+      guard (theoremSeen && boundary.isNone)
+      boundary := some i
+    | _ => pure ()
+  let i ← boundary
+  guard (!(trimLeaves (hs.extract (i + 1))).isEmpty)
+  return trimLeaves (hs.extract 0 i)
+
+/-- Restrict the leaves of an exact source match to Lean's theorem header. Byte offsets
+are relative to the declaration, excluding surrounding whitespace. When a boundary falls
+inside a leaf, retain the exact source fragment as plain text. Reject stale ranges. -/
+def statementAtRange (hs : Array Highlighted) (header? : Option (Nat × Nat × String)) :
+    Option (Array Highlighted) := do
+  let (start, stop, digest) ← header?
+  let source := String.join (hs.toList.map leafText)
+  let lead := source.utf8ByteSize - source.trimAsciiStart.toString.utf8ByteSize
+  guard (start < stop && stop ≤ source.trimAscii.toString.utf8ByteSize)
+  let mut out := #[]
+  let mut pos := 0
+  for h in hs do
+    let s := leafText h
+    let next := pos + s.utf8ByteSize
+    if next > start + lead && pos < stop + lead then
+      if start + lead ≤ pos && next ≤ stop + lead then
+        out := out.push h
+      else
+        let bytes := s.toUTF8.extract (start + lead - pos) (min next (stop + lead) - pos)
+        out := out.push (.text (← String.fromUTF8? bytes))
+    pos := next
+  let text := String.join (out.toList.map leafText)
+  guard (!text.trimAscii.isEmpty && PILean.Sha256.hex (PILean.Sha256.hashString text) == digest)
+  return out
 
 end PILeanVerso

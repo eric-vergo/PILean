@@ -1,7 +1,8 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
+import PILeanManual.Revision
 import PILeanManual.ApiScope
 import PILeanManual.PageFiles
 import PILean
@@ -54,6 +55,26 @@ partial def filesBelow (dir : System.FilePath) : IO (Array System.FilePath) := d
 
 /-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
+
+/-- Compare the theorem section of the algebra example with the whole source statement.
+The proof marker here belongs to this example. No production ranges or digests are used. -/
+def squareStatementMatches (source html : String) : Bool := Id.run do
+  let decl := "theorem squareFigure_spec :"
+  let [_, after] := source.splitOn decl | return false
+  let body :: _ :: _ := after.splitOn " := by\n" | return false
+  unless body.contains "squareFigure = square.figure.toPlane" do return false
+  let tag := "class=\"pilean-page-decl pilean-page-theorem\" " ++
+    "data-lean-decl=\"PILeanManual.AlgebraGuide.squareFigure_spec\">"
+  let [_, sectionHtml] := html.splitOn tag | return false
+  let sectionCode := (sectionHtml.splitOn "</section>").headD ""
+  let [_, code] := sectionCode.splitOn "class=\"pilean-page-code\">" | return false
+  let mut text := ""
+  let mut inTag := false
+  for c in ((code.splitOn "</div>").headD "").toList do
+    if c == '<' then inTag := true
+    else if c == '>' then inTag := false
+    else if !inTag then text := text.push c
+  return (text.replace "&quot;" "\"").trimAscii == (decl ++ body).toSlice
 
 /-- The opening tags of the links in `html` that show no text: an `<a ` element with an `href`
 whose content, with its tags removed, is empty or white space, that holds no image with a
@@ -233,6 +254,20 @@ unsafe def main : IO UInt32 := do
       emptyLinks "<a href=\"i\"><img src=\"f.svg\" alt=\"\"></a>" == #["<a href=\"i\">"] &&
       (emptyLinks "<a href=\"i\"><img src=\"f.svg\" alt=\"a plot\"></a>").isEmpty)
     "the scanners report a planted machine path and a planted empty link"
+  check (ordinaryIndex "H manual/Main.lean\nH PILean.lean\n" &&
+      !ordinaryIndex "H manual/Main.lean\nh PILean.lean\n" &&
+      !ordinaryIndex "S PILean.lean\n" && !ordinaryIndex "")
+    "the revision requires a Git index without hidden changes"
+  let revision ← PILeanManual.cleanRevision?
+  if let some rev := revision then
+    let path ← IO.FS.realPath site
+    let verified ← IO.Process.output {
+      cmd := "python3", cwd := some repo,
+      args := #["-IB", "tools/site/manual_revision.py", path.toString, path.toString, rev] }
+    unless verified.exitCode == 0 do IO.println verified.stderr
+    check (verified.exitCode == 0)
+      "the generated pages link to the tracked declarations at the checkout revision"
+  let mut identified := true
   let mut clean := true
   let mut linked := true
   let mut referred : Std.HashSet String := {}
@@ -242,6 +277,13 @@ unsafe def main : IO UInt32 := do
     {documented} with docstrings, {allowed} on the allow-list, none uncovered."
   for p in pages do
     let t ← IO.FS.readFile p
+    let marker := match revision with
+      | some rev => "<footer id=\"pilean-source-revision\">PILean source revision " ++
+          s!"<code>{rev}</code></footer>"
+      | none => "<footer id=\"pilean-local-preview\">"
+    unless (t.splitOn marker).length == 2 do
+      IO.println s!"  absent or repeated source identity in {p}"
+      identified := false
     for m in machinePaths t forbidden do
       clean := false
       IO.println s!"  names the machine path {m}: {p}"
@@ -254,6 +296,7 @@ unsafe def main : IO UInt32 := do
     if has t "Shown by its signature: the highlighted source of its module" then
       highlighted := false
       IO.println s!"  a declaration is shown by its signature only: {p}"
+  check identified s!"all {pages.size} pages identify the revision or the local preview"
   check clean s!"none of the {pages.size} pages names a path of this machine"
   check linked s!"every link of the {pages.size} pages shows text"
   let (linksChecked, dead) ← PILeanVerso.siteLinkProblems site (all := true)
@@ -268,6 +311,15 @@ unsafe def main : IO UInt32 := do
     s!"the pages refer to exactly the {listed.size} figure files of the manifest"
   check coveragePrinted "the coverage page prints the counts of the coverage check"
   check highlighted "every figure's page shows its declarations as highlighted source"
+  let algebra ← IO.FS.readFile "PILeanManual/Guide/Algebra.lean"
+  let square ← IO.FS.readFile (site / "Figures" / "PILeanManual.AlgebraGuide.squareFigure" /
+    "index.html")
+  check (squareStatementMatches algebra square)
+    "the square theorem includes every field, the figure equation and both map claims"
+  for missing in ["arrows", "π₆", "StylesHold", "squareFigure_spec"] do
+    check (!squareStatementMatches algebra (square.replace missing ""))
+      s!"the square statement check detects missing {missing}"
+  check (!squareStatementMatches algebra "") "the square statement check requires its section"
   IO.FS.removeDirAll out
   -- 4. the whole program of Getting Started
   let run : System.FilePath := ".lake" / s!"pilean-manual-program-{← IO.monoNanosNow}"

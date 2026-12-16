@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
   GPT-6.3 Astra (OpenAI)
 -/
 import PILeanVersoManual.Page
+import PILeanVersoManual.Table
 
 /-!
 # The generator wrapper's work
@@ -284,7 +285,9 @@ def pageDataProblem? (decl : String) (fig : SiteFigure) (data : Option FigurePag
   match fig.standing, data with
   | .linked ts, some d | .linkedFloating ts, some d | .partialStatement ts, some d
   | .conditional ts, some d =>
-    if d.theorems.map (·.decl.name) == ts then none
+    if ts.isEmpty || ts.any (·.trimAscii.isEmpty) then
+      some s!"{decl}: the standing requires a named theorem"
+    else if d.theorems.map (·.decl.name) == ts then none
     else some s!"{decl}: the page data's theorems are not those of the figure's standing"
   | .linked _, Option.none | .linkedFloating _, Option.none | .partialStatement _, Option.none
   | .conditional _, Option.none =>
@@ -351,28 +354,31 @@ the command-line options, `ciRun` finds the continuous-integration run. With the
 a declaration the pages name and the site has no place for is reported as a warning. A module
 whose highlighted source cannot be built or read is reported as a warning, and fails the build
 with `--figure-code required` or `--strict-figures`. The same applies to a declaration whose
-text does not match the source in the range that Lean recorded. -/
-def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigures)
-    (args : List String) (generate : Part Manual → List String → IO UInt32)
+text does not match the source in the range that Lean recorded. The `revision` action
+supplies the default commit for the figure metadata and provenance. -/
+def withFiguresUsing (revision : IO (Option String)) (blocks : PageBlocks)
+    (doc : Part Manual) (figures : SiteFigures) (args : List String)
+    (generate : Part Manual → List String → IO UInt32)
     (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 := do
   let used := partFigures blocks.figures doc
   let w ← match parseWrapperArgs options args with
     | .ok w => pure w
     | .error e => IO.eprintln s!"figures: {escapeControl e}"; return 2
   let opts ← if w.options.repo.isSome && w.options.commit.isNone then
-      pure { w.options with commit := ← headCommit? }
+      pure { w.options with commit := ← revision }
     else pure w.options
-  let pages ← match figures.pages with
+  let (pages, headers, omitted) ← match ← figures.displayData w.highlightRequired with
     | .ok p => pure p
-    | .error e => IO.eprintln s!"figures: the table's page data cannot be read: {escapeControl e}"
-                  return 1
+    | .error e => IO.eprintln s!"figures: {escapeControl e}"; return 1
+  if omitted then
+    IO.eprintln "figures: warning: no matching compiled page table. Code and statements omitted."
   let site ← match renderSite figures.entries used opts with
     | .ok s => pure { s with pages }
     | .error e =>
       for l in e.splitOn "\n" do IO.eprintln s!"figures: {escapeControl l}"
       return 1
   let decls := usedDecls used
-  let dataProblems := decls.filterMap fun d =>
+  let dataProblems := if omitted then #[] else decls.filterMap fun d =>
     (site.figures[d]?).bind fun f => pageDataProblem? d f site.pages[d]?
   if !dataProblems.isEmpty then
     for l in dataProblems do IO.eprintln s!"figures: {escapeControl l}"
@@ -400,9 +406,19 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
         let some hl ← declCode? d
           | problems := problems.push s!"{d.name}: no matching source for {d.file} at line {d.line}"
             continue
-        let (leaves, _) := shownCode hl (i < p.theorems.size)
-        let text := (String.join (leaves.toList.map leafText)).trimAscii.toString
-        rows := rows.push (d.name, Sha256.hex (Sha256.hashString text))
+        if i < p.theorems.size then
+          -- Use the parsed source directly. A rendering error must not redefine the reference.
+          let header? := headers[(name, d.name, d.sourceHash)]?
+          let expected := header?.map (·.2.2) |>.getD d.sourceHash
+          let shown := shownTheorem hl header?
+          let text := (String.join (shown.toList.map leafText)).trimAscii.toString
+          if text.isEmpty || Sha256.hex (Sha256.hashString text) != expected then
+            problems := problems.push s!"{d.name}: displayed theorem differs from its source"
+          rows := rows.push (d.name, expected)
+        else
+          let (leaves, _) := shownCode hl false
+          let text := (String.join (leaves.toList.map leafText)).trimAscii.toString
+          rows := rows.push (d.name, Sha256.hex (Sha256.hashString text))
       sources := sources.push (name, toJson rows)
     let kind := if w.highlightRequired then "error" else "warning"
     for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"
@@ -411,14 +427,16 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     (fun c => c.isAlphanum || c == '-' || c == '_' || c == '.') |>.toString
   let site := { site with provenance := {
     toolchain := Lean.versionString, pileanVersion := PILean.version,
-    packages := ← drawingPackages, commit := opts.commit <|> (← headCommit?),
+    packages := ← drawingPackages, commit := opts.commit <|> (← revision),
     generator, flags := figureFlags opts, ciRun := ← ciRun } }
+  statementHeadersRef.set headers
   siteRef.set (some site)
   unlinkedRef.set {}
   pageStatedRef.set {}
   let explorers := usedDecls (used.filter (·.explorer))
   let code ← try generate (withPages blocks doc decls explorers) w.rest
     finally
+      statementHeadersRef.set {}
       siteRef.set none
       docCodeRef.set #[]
       highlightedRef.set {}
@@ -455,5 +473,12 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     IO.FS.writeFile (out / "html-multi" / "-verso-data" / "pilean-sources.json") expected
   pageStatedRef.set {}
   return if failed then 1 else code
+
+/-- Run the figure wrapper with the checkout's HEAD as the default commit. -/
+def withFiguresFor (blocks : PageBlocks)
+    (doc : Part Manual) (figures : SiteFigures) (args : List String)
+    (generate : Part Manual → List String → IO UInt32)
+    (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 :=
+  withFiguresUsing headCommit? blocks doc figures args generate options ciRun
 
 end PILeanVerso

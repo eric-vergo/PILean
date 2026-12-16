@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import PILean.Trust.Attr
@@ -408,6 +408,11 @@ def Registry.get (st : TraverseState) : Registry :=
 def Registry.find? (r : Registry) (key : String) : Option Placed :=
   r.placed.find? (·.key == key)
 
+/-- A project can choose a repository folder per source file. The default keeps the
+single source prefix supplied by the caller. -/
+initialize sourceOptionsRef : IO.Ref (SiteOptions → String → SiteOptions) ←
+  IO.mkRef fun options _ => options
+
 /-- A link to `file` at `line` in the site's repository at its commit, when it has both. -/
 def repoHref (o : SiteOptions) (file : String) (line : Nat) : Option String := do
   let repo ← o.repo
@@ -461,10 +466,12 @@ def traverseFigureWith (prefix? : TraverseContext → FigureData → Option Stri
     let number := match pfx with
       | some p => s!"{p}.{n}"
       | none => toString n
+    let sourceOptions ← (sourceOptionsRef.get : IO _)
     let placed : Placed := {
       key, order := reg.placed.size + 1, number, data := d, files := fileInfos fig,
-      sourceHref := repoHref site.options d.file d.line,
-      theoremHref := d.proves.bind fun t => repoHref site.options t.file t.line }
+      sourceHref := repoHref (sourceOptions site.options d.file) d.file d.line,
+      theoremHref := d.proves.bind fun t =>
+        repoHref (sourceOptions site.options t.file) t.file t.line }
     let reg := { reg with placed := reg.placed.push placed }
     modify fun st => st.set registryKey reg
   let _ ← Verso.Genre.Manual.externalTag id ctxt.path (d.label.getD s!"figure-{d.decl}")
@@ -986,12 +993,13 @@ def standingSummaryHtml (s : DeclStyle) (l : Links) (site : Option SiteRender) (
   let some fig := site.bind (·.figures[decl]?)
     | return html%{<dt>{"Standing"}</dt><dd>{"not rendered"}</dd>}
   let page := site.bind (·.pages[decl]?)
+  let sourceOptions ← sourceOptionsRef.get
   let thms ← fig.standing.theorems.mapM fun t => do
     let place : Html := match page.bind (·.theorems.find? (·.decl.name == t)) with
       | some ti =>
         let r : DeclRef := { name := t, module := ti.decl.module, file := ti.decl.file,
                              line := ti.decl.line }
-        s.place r (site.bind fun x => repoHref x.options r.file r.line)
+        s.place r (site.bind fun x => repoHref (sourceOptions x.options r.file) r.file r.line)
       | none => .empty
     pure html%{<span class="pilean-standing-theorem">{← declLinkHtml s l t}{place}</span>}
   let cls := s!"pilean-standing pilean-standing-{fig.standing.word}"

@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import PILean
@@ -15,10 +15,9 @@ open Verso.Genre.Manual.InlineLean
 tag := "packages"
 %%%
 
-The core library has no dependencies. A part that has a dependency is in a separate package, in a
-folder of the repository. That package depends on the core through the parent folder, and it sets
-its own dependencies to fixed revisions. To add such a package to a project, write the folder
-after the commit:
+The core library uses LeAnTeX to set the text in figures. Each optional package is in a separate
+folder of the repository. It uses the core library from the same repository. To add an optional
+package to a project, write its folder after the commit.
 
 ```
 require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"

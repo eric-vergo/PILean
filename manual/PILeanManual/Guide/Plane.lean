@@ -222,10 +222,15 @@ figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes
 * a role that the style does not name
 * a color that the dark theme of an inline picture changes incorrectly.
 
+For supported outlines, the stroke check includes ink outside the measured box.
+It uses the size of the drawn text and includes the width of the pen.
 A stroke can touch an empty corner of a formula box if its centerline stays outside the
 box and the glyphs clear the stroke by more than one pixel. PILean checks this clearance
-for upright formulas that the text engine always draws as paths. It uses the full box for
-formulas with more than 2048 path commands or strokes with more than 32 line segments.
+only if the text engine always draws paths. It allows for rounding of the SVG coordinates
+and stroke widths. Inside a circle or disk it checks the full rim, including dash gaps,
+with a bound on the error of the four cubic arcs. For other strokes the limit is 32 line
+segments. Italic text requires a circular rim or a single straight stroke. The check uses
+the full box for formulas with more than 2048 path commands.
 
 For a dashed line, the label and page checks include the round ends of each dash.
 If a path can require more than 4096 dash intervals, these checks use the full stroke.
@@ -241,7 +246,8 @@ decides the incidence exactly.
 The `checks` level of a figure makes `pilean-build` and the Verso blocks warn about the problems
 or fail. A label placed `auto`, or beside a segment ({name}`PILean.Plane.labelBeside`), takes the
 smallest offset and the first side that keep it clear. Where possible, it also stays a few pixels
-from stroke centerlines and markers ({name}`PILean.Plane.Figure.autoPlaced`).
+from stroke centerlines and marker rings ({name}`PILean.Plane.Figure.autoPlaced`). It can
+use a gap in a dashed line if the round ends of the dashes leave this space.
 
 If some automatic labels do not fit, PILean tries those labels first in a second pass.
 It uses the second result only if more labels fit. The order of drawing and fixed positions stay

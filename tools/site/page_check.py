@@ -115,7 +115,7 @@ class Page(html.parser.HTMLParser):
         if "pilean-page-verdict" in cls:
             self.verdicts.append(a.get("data-verdict"))
         if tag == "section" and "pilean-page-theorem" in cls:
-            self.decls.append(a.get("data-lean-decl"))
+            self.decls.append(a.get("data-lean-decl") or "")
         if tag == "section" and "pilean-page-decl" in cls:
             self.section = a.get("data-lean-decl")
             self.sections.append(self.section)
@@ -362,7 +362,8 @@ def main(site, words, figs=None, sources=None):
                     (standing not in ("linked", "linked-floating") and "Linked theorem" in text):
                 problems.append(f"{where}: {standing}, but does not say so, or says more "
                                 f"({', '.join(others) or 'its label is missing'})")
-            if " ".join(p.decls) != theorems:
+            if not p.decls or not all(name.strip() for name in p.decls) or \
+                    p.decls != entries[0].get("theorems") or " ".join(p.decls) != theorems:
                 problems.append(f"{where}: the statements shown are of {p.decls}, not {theorems!r}")
             # the statements shown, by name (a name in guillemets may hold a space)
             key = THEOREM_STANDINGS[standing][1]
@@ -371,6 +372,9 @@ def main(site, words, figs=None, sources=None):
             if standing == "linked-floating" and trusted:
                 key = "linkedFloatingCheckedNamed"
             for t in p.decls:
+                blocks = ["".join(parts).strip() for name, parts in p.code if name == t]
+                if len(blocks) != 1 or not blocks[0] or blocks[0].endswith(":"):
+                    problems.append(f"{where}: missing or empty statement for {t}")
                 if key is None or words[key].replace("{T}", t) not in flat:
                     problems.append(f"{where}: does not say what PILean checked of {t}")
                 if t not in p.names:

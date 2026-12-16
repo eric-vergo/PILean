@@ -6,9 +6,9 @@ curve to be near the graph of a function, and theorems that connect PILean's exa
 to that specification: one general theorem, and certified plots of six functions with their bounds.
 It also ties PILean's diagrams to Mathlib's objects ("Combinatorial objects" below).
 
-PILean itself has no dependencies, and nobody who uses PILean needs this package. It lives in
-its own folder, requires [Mathlib](https://github.com/leanprover-community/mathlib4) (pinned in
-`lakefile.lean`) and depends on PILean through the parent folder.
+PILean uses LeAnTeX to typeset text in figures. The optional `pilean-mathlib` package also
+requires [Mathlib](https://github.com/leanprover-community/mathlib4). Its `lakefile.lean` pins
+Mathlib to a commit and uses PILean from the parent folder.
 
 ## What is proved
 

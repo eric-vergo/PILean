@@ -328,7 +328,18 @@ checks that each module has its API page, that each public declaration of the li
 docstring or is on the manual's allow-list, and a generated site.
 
 `scripts/docs-publish.sh` builds the manual on this machine and pushes it to the `gh-pages`
-branch, which GitHub Pages serves. There is no CI.
+branch, which GitHub Pages serves. There is no CI. Each page shows the full source revision at
+the end of its content. The generator records the revision when Lean compiles it and checks the
+clean checkout again at run time. A dirty checkout, a source archive or an older generator
+produces a labeled local preview without a confirmed revision. The publisher rebuilds the
+generator even after a commit that changes no Lean source. It checks all staged pages, figure
+metadata and checkout commands against the current checkout before it publishes. It compares
+each source link and its line numbers with the compiled declaration locations kept outside the
+site in `pilean-locations.json` and with the tracked source text. Each check asks the compiled
+generator for `--location-digest` from the manual folder. The answer binds the ordered names,
+source ranges and complete declaration hashes to that checkout. The manual package lives in
+`manual/`, while examples from `PILeanTest/` live at the repository root. The manual tests
+use Python 3 to check these links in a clean checkout.
 
 ## Untrusted input
 

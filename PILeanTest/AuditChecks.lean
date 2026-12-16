@@ -467,6 +467,39 @@ def interruptedRun (args : Array String) (cwd : System.FilePath)
   unless ended do discard <| IO.Process.output { cmd := "/bin/kill", args := #["-KILL", c] }
   return { first, started := running, ended }
 
+/-- The real folders used by the audit, including the home selected by the test environment. -/
+private def auditFolders : IO Protected := do
+  let build : AuditBuild := {
+    identity := "", sources := 0, lean := "", toolchainDir := buildToolchainDir
+    pileanDir := buildPileanDir, leantexDir := buildLeantexDir }
+  protectedFolders AuditSys.real build (← auditProgram).toString
+
+/-- Each rejected folder has its own diagnostic. A toolchain in another home triggers the
+home rule before the toolchain rule. -/
+private def broadChecks (repo tmp markers probeDir : System.FilePath)
+    (probeEnv : Array (String × Option String)) :
+    IO (Array (String × Bool × IO.Process.Output)) := do
+  let real ← auditFolders
+  let home := real.home.getD "/private/var/root"
+  let parent := ((System.FilePath.mk real.toolchain).parent.map (·.toString)).getD "/"
+  let reason := match real.otherHomes.find? (isInside · parent) with
+    | some h => s!"it is in the home folder {(Untrusted.of h).quoted} of another user"
+    | none => "it holds the Lean that the audit was built with"
+  let cases := #[("--lib", "/", "it is the folder /"),
+    ("--lib", "/Users", "it holds the home folder"),
+    ("--lib", home, "it is a home folder"), ("--project", home, "it is a home folder"),
+    ("--lib", "/System/Library", "it is a folder of the system"),
+    ("--lib", "/private/tmp", "it is a folder of the system"),
+    ("--lib", parent, reason),
+    ("--lib", s!"{repo}/.lake", "it holds the audit's own program or its PILean"),
+    ("--lib", probeDir.toString, "it is the folder of temporary files (TMPDIR) or holds it")]
+  cases.mapM fun (flag, dir, expected) => do
+    let o ← audit #[flag, dir, "--module", "Fig.Honest"] tmp markers probeEnv
+    let ok := o.exitCode == 2 && !has o.stdout "confined:" &&
+      has o.stdout s!"refused: {flag} " && has o.stdout expected &&
+      has o.stdout "The audit reads only the folders of a project"
+    return (s!"audit: refuse {flag} {(Untrusted.of dir).quoted} because {expected}", ok, o)
+
 /-- The audit as a third party runs it, on the fixture built in a temporary folder. -/
 def fixtureChecks : IO (Array (String × Bool)) := do
   let repo ← IO.FS.realPath "."
@@ -642,11 +675,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let invalidRun ← run #["--module", "Fig.Honest", "--manifest", invalid.toString]
     -- folders too broad to read, and the environment of a script
     let home := ((← IO.getEnv "HOME").getD "/var/root")
-    let toolchainParent := ((System.FilePath.mk buildToolchainDir).parent.map (·.toString)).getD "/"
-    let broad ← [("--lib", "/"), ("--lib", "/Users"), ("--lib", home), ("--project", home),
-        ("--lib", "/System/Library"), ("--lib", "/private/tmp"), ("--lib", toolchainParent),
-        ("--lib", s!"{repo}/.lake"), ("--lib", probeDir.toString)].mapM fun (f, d) => do
-      return ((f, d), ← audit #[f, d, "--module", "Fig.Honest"] tmp markers probeEnv)
+    let broad ← broadChecks repo tmp markers probeDir probeEnv
     let homeManifest ← audit (libs ++ #["--module", "Fig.Honest", "--manifest",
       s!"{home}/manifest.json"]) tmp markers probeEnv
     let envs ← [("DYLD_FALLBACK_LIBRARY_PATH", "/nonexistent"), ("LEAN_PATH", "/nonexistent"),
@@ -702,7 +731,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
       truncated, injectModule, injectTrust, homeManifest, envSelf, envSelfLoader, open_,
       termed.first, inted.first, hupped.first, quitted.first, deep, alike, alikeListed, alike2,
       oldLayout] ++
-      broad.toArray.map (·.2) ++ envs.toArray.map (·.2)
+      broad.map (·.2.2) ++ envs.toArray.map (·.2)
     let notIll := fun (o : IO.Process.Output) =>
       linesStarting o.stdout "ok: \"Fig.Inject.ill\" linked" == [] &&
         linesStarting o.stdout "  established: \"Fig.Inject.ill\"" == [] &&
@@ -987,21 +1016,6 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         unlisted.exitCode == 1 && has unlisted.stdout "ok: \"Fig.Honest.fig\" linked" &&
           has unlisted.stdout "not listed: \"Fig.Match.fig\" is a figure of the build that the \
             manifest does not list" && has unlisted.stdout " not-listed=1 ", unlisted),
-      ("audit: a folder that is /, a folder of the system, a home folder or one that holds one, \
-        one that holds the audit's Lean or its program, or the folder of temporary files is \
-        refused before anything is read",
-        broad.all (fun (_, o) => o.exitCode == 2 && !has o.stdout "confined:" &&
-          has o.stdout "refused: --" && has o.stdout "The audit reads only the folders of a \
-            project") &&
-          broad.any (fun ((_, d), o) => d == "/" && has o.stdout "it is the folder /") &&
-          broad.any (fun ((_, d), o) => d == home && has o.stdout "it is a home folder") &&
-          broad.any (fun ((_, d), o) => d == "/Users" && has o.stdout "it holds the home folder") &&
-          broad.any (fun ((_, d), o) => d == toolchainParent &&
-            has o.stdout "it holds the Lean that the audit was built with") &&
-          broad.any (fun ((_, d), o) => d == s!"{repo}/.lake" &&
-            has o.stdout "it holds the audit's own program or its PILean"),
-        (broad.find? fun (_, o) => o.exitCode != 2 || !has o.stdout "refused: --").map (·.2)
-          |>.getD honest),
       ("audit: a manifest in a home folder is refused", homeManifest.exitCode == 2 &&
         has homeManifest.stdout "refused: the manifest's folder" &&
         has homeManifest.stdout "it is a home folder", homeManifest),
@@ -1011,7 +1025,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has o.stdout s!"refused: the environment sets \"{v}\"" && !has o.stdout "confined:") &&
           envSelf.exitCode == 0 && !has envSelf.stdout "the environment sets" &&
           envSelfLoader.exitCode == 0 && !has envSelfLoader.stdout "the environment sets",
-        (envs.find? fun (_, o) => o.exitCode != 2).map (·.2) |>.getD envSelf)]
+        (envs.find? fun (_, o) => o.exitCode != 2).map (·.2) |>.getD envSelf)] ++ broad
     for (n, ok, o) in checks do
       unless ok do IO.eprintln s!"{n}:\n{show_ o}"
     return checks.map fun (n, ok, _) => (n, ok)
@@ -1574,14 +1588,16 @@ def folderRuleChecks : IO (Array (String × Bool)) := do
     "/private/tmp", "/private/etc/x"]
   let allowed := #["/Users/r/proj/.lake/build/lib/lean", "/Volumes/Disk/p/lib/lean",
     "/private/tmp/x/lib/lean", "/Users/r/PILean/.lake/build/lib/lean"]
-  let build : AuditBuild := {
-    identity := "", sources := 0, lean := "", toolchainDir := buildToolchainDir
-    pileanDir := buildPileanDir }
-  let real ← protectedFolders AuditSys.real build "/nonexistent/pilean-audit"
+  let real ← auditFolders
+  let parent := ((System.FilePath.mk real.toolchain).parent.map (·.toString)).getD "/"
+  -- Exercise the toolchain rule even when an isolated HOME gives a prior refusal.
+  let unmasked := { real with otherHomes := real.otherHomes.filter (!isInside · parent) }
   let home := real.home.getD "/nonexistent"
   let names := psEnvironmentNames
     "/x/pilean-audit --lib /a b=c HOME=/Users/r DYLD_X=1 LEAN_PATH=/a b X=a=b 1A=x\nELAN=1"
   return #[
+    ("audit folders: the actual toolchain parent triggers the toolchain rule independently",
+      broadFolder? unmasked false parent matches some .holdsToolchain),
     ("audit folders: /, a system folder, the folder of temporary files and one that holds it, the \
       home folder and one that holds a home folder, a folder in another user's home, a private \
       folder (.ssh, Library, Documents, Desktop, Downloads, /private/var/db), inside one or \
