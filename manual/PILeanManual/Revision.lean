@@ -16,15 +16,12 @@ namespace PILeanManual
 /-- Run local Git without inherited configuration, external hooks or remote transports. -/
 private def gitOutput? (args : Array String) : IO (Option String) := do
   let out ← IO.Process.output {
-    cmd := "git"
-    args := #["--no-replace-objects", "-c", "core.hooksPath=/dev/null",
-      "-c", "core.fsmonitor=false"] ++ args
-    inheritEnv := false
-    env := #[("PATH", some "/bin:/usr/bin"), ("LC_ALL", some "C"),
-      ("GIT_CONFIG_NOSYSTEM", some "1"), ("GIT_CONFIG_GLOBAL", some "/dev/null"),
-      ("GIT_ATTR_NOSYSTEM", some "1"), ("GIT_NO_LAZY_FETCH", some "1"),
-      ("GIT_ALLOW_PROTOCOL", some ""), ("GIT_OPTIONAL_LOCKS", some "0"),
-      ("GIT_TERMINAL_PROMPT", some "0")] }
+    cmd := "/usr/bin/env"
+    args := #["-i", "PATH=/bin:/usr/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1",
+      "GIT_CONFIG_GLOBAL=/dev/null", "GIT_ATTR_NOSYSTEM=1", "GIT_NO_LAZY_FETCH=1",
+      "GIT_ALLOW_PROTOCOL=", "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0", "git",
+      "--no-replace-objects", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
+      ++ args }
   return if out.exitCode == 0 then some out.stdout else none
 
 /-- Only ordinary tracked entries are eligible. Git uses a lowercase flag for
