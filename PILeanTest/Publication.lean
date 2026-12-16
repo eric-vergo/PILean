@@ -311,6 +311,18 @@ def graph (f : Trust.GraphFigure) (width : Float) : Report := Id.run do
   return Frame.review ⟨"graph", l.draw st, l.width, l.height, st.background, st.text, .linear,
     #[]⟩ width
 
+/-- Timing and roles that must agree across the two themes, independently of frame count. -/
+inductive Schedule where
+  /-- A still or list of stills identified by their report names. -/
+  | still
+  /-- An explorer indexed by the same axes and steps, with the same poster. -/
+  | explorer (axis : String) (values : Array String) (step : String) (steps : Array String)
+      (poster : Nat)
+  /-- Animation clock, including the exact segment schedule for a motion. -/
+  | animation (fps : Nat) (duration poster : Float) (plays svgKeys : Nat)
+      (segments : Array (Anim.SegKind × Rat × Rat × Anim.Easing))
+  deriving BEq
+
 /-- One rendition. Delaying each sample keeps only one rendered frame in memory. -/
 structure Sequence where
   /-- Problems that affect the whole rendition. -/
@@ -319,6 +331,8 @@ structure Sequence where
   samples : Array (Float → Report) := #[]
   /-- Open intervals in seconds between clock samples. Interpolation is unverified there. -/
   gaps : Array (Rat × Rat) := #[]
+  /-- Timing, poster and explorer parameters of this rendition. -/
+  schedule : Schedule := .still
 
 /-- All intervals between distinct sample times. -/
 private def intervals (ts : Array Rat) : Array (Rat × Rat) :=
@@ -327,6 +341,7 @@ private def intervals (ts : Array Rat) : Array (Rat × Rat) :=
 
 /-- Every explorer frame, including the poster. -/
 def explorer (x : Explorer) : Sequence where
+  schedule := .explorer x.axisName x.axisValues x.stepName x.stepCaptions x.poster
   problems := if x.valid then x.problems else #["invalid explorer"]
   samples := x.frames.mapIdx fun i f => fun width =>
     Frame.review ⟨s!"frame {i}", f.drawing, f.width, f.height, f.style.background, f.style.text,
@@ -338,11 +353,24 @@ private def sample (pairing : Option (Float → Pairs)) (a : Animation) (name : 
   inspect ⟨name, a.frame t, a.width.toFloat, a.height.toFloat,
     a.background, a.text, a.space, #[]⟩ width false none (pairing.map (· t))
 
+/-- The exact declared duration can extend past a rounded or capped raster clock. -/
+private def duration (a : Animation) : Rat :=
+  if !a.duration.isFinite || a.duration ≤ 0 then 0 else
+  let (f, k) := a.duration.frExp
+  let shift := k - 53
+  ((f.scaleB 53).toUInt64.toNat : Rat) * 2 ^ shift.toNat / 2 ^ (-shift).toNat
+
+/-- The animation settings of a rendition, with the exact segment roles when available. -/
+private def clock (a : Animation) (segments : Array Anim.Segment := #[]) : Schedule :=
+  .animation a.fps a.duration a.poster a.loops a.svgKeyframes
+    (segments.map fun s => (s.kind, s.start, s.dur, s.easing))
+
 /-- All raster frames and the poster. Interpolation by the browser needs separate evidence. -/
 private def frames (a : Animation) (pairing : Option (Float → Pairs)) : Sequence where
   problems := a.problems () ++
     if a.fps == 0 || !a.duration.isFinite || a.duration ≤ 0 then #["invalid clock"] else #[]
-  gaps := intervals ((Array.range (a.frameCount + 1)).map a.exactTime)
+  schedule := clock a
+  gaps := intervals (((Array.range (a.frameCount + 1)).map a.exactTime).push (duration a))
   samples := ((Array.range a.frameCount).map fun i =>
     sample pairing a s!"frame {i}" (a.time i)).push (sample pairing a "poster" a.poster)
 
@@ -373,7 +401,7 @@ private def onClock (a : Animation) (tl : Anim.Timeline) (keys : Array (Float �
     ({ samples := #[sample pairing a "poster" a.poster] } : Sequence)
   let rasterTimes := if rasters then (Array.range a.frameCount).map a.exactTime else #[]
   return { problems := ps ++ extra.problems, samples := keys ++ live ++ extra.samples
-           gaps := intervals (ts ++ rasterTimes) }
+           schedule := clock a tl.segments, gaps := intervals (ts ++ rasterTimes) }
 
 /-- The resolved keys of a motion, its sampled clock, and the raster sequence if exported. -/
 def motion (m : Plane.Motion) (fps : Option Nat := none) : Sequence := Id.run do
@@ -406,17 +434,27 @@ def check (name : String) (light dark : Sequence) (widths : Array (Float × Floa
       light.samples.size != dark.samples.size then
     throw <| IO.userError "missing figure, display sizes or corresponding light and dark frames"
   let mut failures := 0
+  if light.schedule != dark.schedule || light.gaps != dark.gaps then
+    IO.eprintln s!"{name} has different schedules or intervals across themes"
+    failures := failures + 1
+  let mut roles : Array String := #[]
   for (theme, series) in #[("light", light), ("dark", dark)] do
     for (a, b) in series.gaps do
       IO.println s!"{name} {theme}: open interval ({a}, {b}) s has no interpolation check"
     for why in series.problems do
       IO.eprintln s!"{name} {theme}: {why}"
       failures := failures + 1
+    let mut i := 0
     for pair in widths do
       let width := if theme == "light" then pair.1 else pair.2
       for run in series.samples do
         let report ← IO.lazyPure fun _ => run width
         emit s!"{name} {theme}" report
+        if theme == "light" then roles := roles.push report.name
+        if report.name.isEmpty || roles[i]? != some report.name then
+          IO.eprintln s!"{name} {theme} sample {i} has a missing or mismatched role"
+          failures := failures + 1
+        i := i + 1
         if report.marks.isEmpty || !report.problems.isEmpty || report.width != width ||
             !width.isFinite || width ≤ 0 || !report.marks.all (Drawing.sufficient ·.2) then
           failures := failures + 1

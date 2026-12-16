@@ -285,7 +285,26 @@ def runnerCheck : IO Bool := do
   let negative ← run true #[(360, 360)]
   let m ← count.get
   let absent ← run false #[]
-  return positive && n == 4 && !negative && m == 4 && !absent
+  let anim := fun (st : Style) (fps : Nat) (duration poster : Float) =>
+    Publication.animation
+      { width := 100, height := 40, fps, duration, text := st.text
+        posterTime := some poster, background := st.background, frame := fun _ =>
+          .path (Canvas.circle ⟨30, 20⟩ 8) (some (.solid st.inkPrimary)) }
+  let light := anim Style.light 2 1 0
+  let dark := anim Style.dark 2 1 0
+  let paired := fun (other : Publication.Sequence) => do
+    try
+      Publication.check "animation" light other #[(100, 100)] fun _ _ => pure ()
+      return true
+    catch _ => return false
+  unless ← paired dark do return false
+  let swap := { dark with samples := dark.samples.reverse }
+  for mismatch in #[anim Style.dark 4 0.5 0, anim Style.dark 2 1 0.5, swap,
+      { dark with gaps := #[] }] do
+    if ← paired mismatch then return false
+  let longer := anim Style.dark 2 1.125 0
+  return positive && n == 4 && !negative && m == 4 && !absent &&
+    longer.gaps.back? == some (1, 9 / 8)
 
 /-- Compare the boxed and whole-page counts and check the publication runner. -/
 def ioChecks : IO (Array (String × Bool)) := do
