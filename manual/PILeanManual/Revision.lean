@@ -13,8 +13,18 @@ A missing or dirty checkout supplies no identity.
 
 namespace PILeanManual
 
+/-- Run local Git without inherited configuration, external hooks or remote transports. -/
 private def gitOutput? (args : Array String) : IO (Option String) := do
-  let out ← IO.Process.output { cmd := "git", args := args }
+  let out ← IO.Process.output {
+    cmd := "git"
+    args := #["--no-replace-objects", "-c", "core.hooksPath=/dev/null",
+      "-c", "core.fsmonitor=false"] ++ args
+    inheritEnv := false
+    env := #[("PATH", some "/bin:/usr/bin"), ("LC_ALL", some "C"),
+      ("GIT_CONFIG_NOSYSTEM", some "1"), ("GIT_CONFIG_GLOBAL", some "/dev/null"),
+      ("GIT_ATTR_NOSYSTEM", some "1"), ("GIT_NO_LAZY_FETCH", some "1"),
+      ("GIT_ALLOW_PROTOCOL", some ""), ("GIT_OPTIONAL_LOCKS", some "0"),
+      ("GIT_TERMINAL_PROMPT", some "0")] }
   return if out.exitCode == 0 then some out.stdout else none
 
 /-- Only ordinary tracked entries are eligible. Git uses a lowercase flag for
@@ -26,7 +36,10 @@ def ordinaryIndex (listing : String) : Bool :=
 /-- The full commit of a clean checkout when run from the manual package. -/
 def cleanRevision? : IO (Option String) := do
   try
-    for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] do
+    for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+        "GIT_QUARANTINE_PATH", "GIT_SHALLOW_FILE", "GIT_TEMPLATE_DIR", "GIT_CONFIG",
+        "GIT_CONFIG_PARAMETERS", "GIT_EXEC_PATH"] do
       if (← IO.getEnv key).isSome then return none
     unless (← gitOutput? #["rev-parse", "--show-prefix"]) == some "manual/\n" do return none
     let head := #["rev-parse", "--verify", "HEAD^{commit}"]

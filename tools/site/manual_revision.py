@@ -23,19 +23,39 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
+def git_environment():
+    """Reject redirected repositories before any command and isolate Git from user settings."""
+    redirects = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+                 "GIT_QUARANTINE_PATH", "GIT_SHALLOW_FILE", "GIT_TEMPLATE_DIR",
+                 "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_EXEC_PATH"}
+    if redirects.intersection(os.environ):
+        raise ValueError("ambiguous Git checkout: remove Git redirections")
+    return {"PATH": os.defpath, "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ATTR_NOSYSTEM": "1",
+            "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "", "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": "3",
+            "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": os.devnull,
+            "GIT_CONFIG_KEY_1": "core.fsmonitor", "GIT_CONFIG_VALUE_1": "false",
+            "GIT_CONFIG_KEY_2": "commit.gpgSign", "GIT_CONFIG_VALUE_2": "false"}
+
+
+def git(root, *args):
+    """Inspect or prepare the requested repository with no inherited Git configuration."""
+    return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=root,
+                                   env=git_environment())
+
+
 def checkout(root, revision):
     """Compare the supplied full revision to a fresh clean HEAD in this repository."""
     require(re.fullmatch("[0-9a-f]{40}", revision), "expected a full Git revision")
-    require(not any(k in os.environ for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")),
-            "ambiguous Git checkout")
     for args, expected in [(["rev-parse", "--show-prefix"], b"\n"),
                            (["status", "--porcelain=v1", "-uall", "--ignore-submodules=none"], b""),
                            (["rev-parse", "--verify", "HEAD^{commit}"], (revision+"\n").encode())]:
-        out = subprocess.check_output(["git", *args], cwd=root)
+        out = git(root, *args)
         require(out == expected, "checkout is dirty or differs from the expected revision")
     # Read tracked bytes directly. Git status may omit a file marked assume-unchanged.
-    tree = subprocess.check_output(["git", "--no-replace-objects", "ls-tree", "-rz", revision],
-                                   cwd=root)
+    tree = git(root, "ls-tree", "-rz", revision)
     tracked = set()
     for line in tree.split(b"\0")[:-1]:
         metadata, name = line.split(b"\t", 1)
@@ -58,7 +78,8 @@ def locations(index, root, tracked, revision):
     generator = manual / ".lake/build/bin/pilean-manual"
     require(generator.is_file() and generator.resolve() == generator.absolute(),
             "missing or linked manual generator")
-    reference = subprocess.check_output([str(generator), "--location-digest"], cwd=manual)
+    reference = subprocess.check_output([str(generator), "--location-digest"], cwd=manual,
+                                        env=git_environment())
     require(reference == f"{revision} {hashlib.sha256(data).hexdigest()}\n".encode("ascii"),
             "locations do not match the compiled generator and revision")
     result = {}

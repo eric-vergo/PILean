@@ -4,9 +4,9 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
-import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -88,7 +88,8 @@ class RevisionTest(unittest.TestCase):
                            sourceHash=hashlib.sha256(src.encode()).hexdigest())
                 record([row])
                 got = gate["locations"](index, root, {target}, REV)
-                query.assert_called_with([str(generator), "--location-digest"], cwd=root / "manual")
+                query.assert_called_with([str(generator), "--location-digest"], cwd=root / "manual",
+                                     env=gate["git_environment"]())
                 self.assertEqual(got["example"], (target, file, 2, 3))
                 with self.assertRaises(ValueError):
                     gate["locations"](index, root, set(), REV)
@@ -143,18 +144,45 @@ class RevisionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "compiled generator"):
                 verify(altered)
 
+    def test_redirected_checkout(self):
+        """No initial Git command can write outside the private fixture repository."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            outside = root / "other"
+            fixture = root / "fixture"
+            fixture.mkdir()
+            gate["git"](root, "init", "--template=", "-q", str(outside))
+
+            def snapshot():
+                """Include the dummy repository index, refs and objects in the comparison."""
+                return {p: p.read_bytes() for p in outside.rglob("*") if p.is_file()}
+
+            initial = snapshot()
+            for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                        "GIT_OBJECT_DIRECTORY", "GIT_TEMPLATE_DIR"]:
+                with patch.dict(os.environ, {key: str(outside / ".git")}):
+                    with self.assertRaisesRegex(ValueError, "ambiguous Git checkout"):
+                        gate["git"](fixture, "init", "--template=", "-q", ".")
+            with patch.dict(os.environ, {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.worktree",
+                                         "GIT_CONFIG_VALUE_0": str(outside),
+                                         "GIT_CONFIG_GLOBAL": str(outside / "config")}):
+                child = gate["git_environment"]()
+                self.assertNotIn(str(outside), str(child))
+                self.assertEqual(child["GIT_ALLOW_PROTOCOL"], "")
+                self.assertEqual(child["GIT_NO_LAZY_FETCH"], "1")
+            self.assertEqual(initial, snapshot())
+            self.assertFalse(any(fixture.iterdir()))
+
     def test_checkout(self):
         """The actual clean checkout must have the expected full revision and source bytes."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             def git(*args):
                 """Use only this private repository, with no external hooks or signing."""
-                return subprocess.check_output(["git", "-c", "core.hooksPath=/dev/null",
-                                                "-c", "commit.gpgSign=false",
-                                                "-c", "user.name=Example",
-                                                "-c", "user.email=test@example.org", *args],
-                                               cwd=root)
-            git("init", "-q")
+                return gate["git"](root, "-c", "user.name=Example",
+                                   "-c", "user.email=test@example.org", *args)
+
+            git("init", "--template=", "-q", ".")
             source = root / "manual.lean"
             source.write_bytes(b"example : True := trivial\n")
             git("add", "manual.lean")
