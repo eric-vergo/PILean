@@ -382,7 +382,7 @@ private def inkLayoutChecks : Array (String × Bool) :=
     ("odd patterns alternate across repeats and round caps reach past dash ends",
       let onInk := fun ds => (kinds (page #[title .aboveRight, thick.dashed ds])).contains
         .labelOverItem
-      !onInk #[5, 100, 5] && onInk #[5, 65, 5] && onInk #[60, 200] &&
+      !onInk #[5, 115, 5] && onInk #[5, 65, 5] && onInk #[60, 200] &&
       !onInk #[5, 10, 5, 200] && onInk #[5, 65, 5, 200]),
     ("reversing a path reverses its dash origin",
       let back := segment ⟨0.7, 0.22⟩ ⟨-0.7, 0.22⟩ |>.width 40
@@ -400,7 +400,32 @@ private def inkLayoutChecks : Array (String × Bool) :=
       !clips .diamond 0.75 false && clips .diamond 0.75 true),
     ("the engine supplies glyphs for the label",
       let blank := fun t => (kinds (page #[label t ⟨0, 0⟩])).contains .degenerate
-      blank "\u00a0" && blank "\u202f" && blank "\u2002\u2003\u2009" && !blank "M\u202f"),
+      blank "\u00a0" && blank "\u202f" && blank "\u3000" &&
+        blank "\u2002\u2003\u2009" && !blank "M\u202f"),
+    ("a single odd dash length alternates across multiple repeats",
+      let short := (bar 0 2).dashed #[20]
+      (kinds (page #[title .center, short])).isEmpty &&
+      (kinds (page #[label "M" ⟨0.2, 0⟩, short])).contains .labelOverItem),
+    ("the pattern continues at a vertex and across the frame edge of a ray",
+      let bend := (polyline #[⟨-0.5, 0.2⟩, ⟨0, 0.2⟩, ⟨0, -0.5⟩]).dashed #[10, 100]
+      let shaft := (ray ⟨0, 0⟩ ⟨1, 0⟩).dashed #[110, 10]
+      (kinds (page #[label "M" ⟨0, 0.15⟩, bend])).isEmpty && (kinds (page #[shaft])).isEmpty),
+    ("a zero first dash still has a round cap at the start of the SVG path",
+      let dots := (bar 0 8).dashed #[0, 200]
+      (kinds (page #[label "M" ⟨-0.7, 0⟩, dots])).contains .labelOverItem &&
+      (kinds (page #[title .center, dots])).isEmpty),
+    ("a small dash period has bounded work and a conservative envelope",
+      (kinds (page #[title .center, (bar 0 2).dashed #[1e-14, 1e-14]])).contains .labelOverItem),
+    ("a filled marker can cover the whole label, a bare ring can surround it",
+      let dot := (point ⟨0.05, 0⟩).size 30 |>.halo false
+      (kinds (page #[title .center, dot])).contains .labelOverItem &&
+      (kinds (page #[title .center, dot.marker .ring])).isEmpty),
+    ("ink can have zero advance and a positive advance can lack ink",
+      let f := page #[title .center]
+      let noWidth := { TextEngine.lettering with measure := fun _ _ => 0 }
+      let noShape := { TextEngine.lettering with shape := fun _ _ _ => {} }
+      (kinds { f with style := { text := noWidth } }).isEmpty &&
+      (kinds { f with style := { text := noShape } }).contains .degenerate),
     ("a label without visible text is reported",
       (kinds (page #[label " \u200b " ⟨0, 0⟩])).contains .degenerate),
     ("automatic labels share a constrained edge in either input order",

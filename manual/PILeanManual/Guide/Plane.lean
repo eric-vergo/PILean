@@ -204,11 +204,11 @@ tag := "plane-checks"
 figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes:
 
 * labels that overlap
-* a label with no text after filtering, or a label box with no area
+* a label with only spaces or no glyph paths from the text engine
 * a label over a line or a marker that it does not name, which includes a label centered on a
   line
 * an item that goes past the page, including the width and round ends of a finite stroke.
-  Lines and rays can end at the page edge
+  The check includes marker halos and arrowheads. A line or ray shaft can end at the page edge.
 * markers that look like one marker
 * a point that is so near an element that a reader cannot see if the point is on it
 * a color with too little contrast against what it is drawn on. The check uses the opacity of
@@ -219,6 +219,10 @@ figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes
   Such an item is drawn as nothing.
 * a role that the style does not name
 * a color that the dark theme of an inline picture changes incorrectly.
+
+For a dashed line, the label and page checks include the round ends of each dash.
+If a path can require more than 4096 dash intervals, these checks use the full stroke.
+The incidence check always uses the continuous line.
 
 If a point is near an element, record its position relative to the element with
 {name}`PILean.Plane.Item.incident`. The record names the element by its title

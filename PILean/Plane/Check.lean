@@ -31,7 +31,7 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
 * `unknownIncidenceTarget`: a point records an incidence relative to a title that no element
   has, or that more than one element has.
 * `degenerate`: one of these elements:
-  * a label with no text after filtering or no area
+  * a label with no text after filtering or with no glyph paths from the text engine
   * a polygon with fewer than three distinct vertices, drawn as nothing or as a dot. A regular
     polygon of a radius that is not positive has no vertices.
   * a polyline with fewer than two distinct vertices, drawn as nothing or as a dot
@@ -68,7 +68,9 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
     whose light color another role or style color shares, with a different dark color.
 
 The geometry of an element is that of its drawing (`drawGeom`). Its paths are flattened to a
-quarter pixel, so arcs, arrowheads and clipped lines are checked as drawn.
+quarter pixel. Layout uses the painted dashes and round caps. If a path can require more than
+4096 dash intervals, the check uses the continuous stroke as a conservative bound. Incidence
+always uses continuous centerlines. The page check includes marker halos and ray heads.
 
 `Figure.autoPlaced` uses the same geometry to place some labels. These are the labels whose
 placement is `auto` (the eight sides, `Placement.compass`), or `across` a line (on either side of
@@ -226,21 +228,6 @@ def polylineSegments (pl : Polyline) : Array (Point × Point) := Id.run do
   if pl.closed && pl.points.size > 2 then out := out.push (pl.points.back!, pl.points[0]!)
   return out
 
-/-- Each flattened path with the radius of its round stroke. A fill has a boundary but no
-stroke radius. In particular, an arrowhead does not inherit the width of its shaft. -/
-private def strokePaths (e : Env) (lf : Leaf) : Array (Array (Point × Point) × Float) :=
-  match lf.geom with
-  | .point _ | .label .. => #[]
-  | g => (drawGeom e lf.look g).filterMap fun s => match s with
-    | .path p _ stroke _ _ =>
-      some ((p.flatten 0.25).flatMap polylineSegments, (stroke.map (·.width)).getD 0 / 2)
-    | _ => none
-
-/-- The page segments of the strokes, outlines and arrowheads of an element: its drawn paths,
-flattened to a quarter pixel. Points and labels have none. -/
-def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
-  (strokePaths e lf).flatMap (·.1)
-
 /-- True if a round stroke reaches the box. For disjoint segments and boxes the shortest
 distance is attained at an endpoint or a corner, including for parallel edges. -/
 private def strokeMeets (box : Box) (a b : Point) (r : Float) : Bool :=
@@ -249,12 +236,6 @@ private def strokeMeets (box : Box) (a b : Point) (r : Float) : Bool :=
     (distToBox a box ≤ r || distToBox b box ≤ r ||
       [⟨box.x0, box.y0⟩, ⟨box.x0, box.y1⟩, ⟨box.x1, box.y0⟩, ⟨box.x1, box.y1⟩].any
         fun q => distToSegment q a b ≤ r))
-
-/-- True if the box meets a stroke or marker, including round joins and end caps. -/
-private def inkMeets (box : Box) (paths : Array (Array (Point × Point) × Float))
-    (marker : Option (Point × Float)) : Bool :=
-  marker.any (fun (c, r) => distToBox c box < r) ||
-    paths.any fun (segments, r) => segments.any fun (a, b) => strokeMeets box a b r
 
 /-- The page center and radius (ring included) of the marker of a point. -/
 def markerOf (e : Env) (lf : Leaf) : Option (Point × Float) :=
@@ -344,6 +325,84 @@ def Geom.encloses : Geom → Bool
   | .circle .. | .disk .. | .sector .. | .polygon .. | .disks .. => true
   | _ => false
 
+/-- The continuous centerlines used for geometric incidence include the gaps of dashed lines.
+Points and labels have none. -/
+def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
+  match lf.geom with
+  | .point _ | .label .. => #[]
+  | g => (drawGeom e lf.look g).flatMap fun s => match s with
+    | .path p _ _ _ _ => (p.flatten 0.25).flatMap polylineSegments
+    | _ => #[]
+
+/-- The painted pieces in path order. Bound the extra splits before calling the rasterizer.
+For very fine patterns, retain the whole path as a conservative envelope. -/
+private def paintedSegments (pls : Array Polyline) (line : Line) : Array (Point × Point) :=
+  let whole := pls.flatMap polylineSegments
+  let ds := line.dash
+  if ds.isEmpty || ds.size > 4096 || ds.any (fun d => !d.isFinite || d < 0) then whole
+  else
+    let period := ds.foldl (· + ·) 0
+    let length := whole.foldl (fun n (a, b) => n + (b - a).norm) 0
+    -- Each subpath starts its own pattern, with at most one partial period.
+    if !(period > 0 && period.isFinite &&
+        (length / period + pls.size.toFloat) * ds.size.toFloat ≤ 4096) then whole
+    else pls.flatMap fun pl =>
+      let pieces := (Raster.dashPolyline pl.points pl.closed ds line.dashOffset).flatMap fun pts =>
+        polylineSegments ⟨pts, false⟩
+      -- SVG draws a round cap even for a zero first dash, which the rasterizer skips.
+      if ds[0]! == 0 && line.dashOffset == 0 && !pl.points.isEmpty then
+        pieces.push (pl.points[0]!, pl.points[0]!)
+      else pieces
+
+/-- The ink used for layout. A shaft can end at the page edge. Its head is a separate fill. -/
+private structure InkPath where
+  segments : Array (Point × Point)
+  radius : Float
+  fills : Array Polyline
+  bounds : Option Box
+  fillBounds : Option Box
+  clipped : Bool
+
+/-- Use the drawn marker and halo, including the outline of a ring or cross. A region's interior
+can contain labels, but a marker or arrowhead must leave room for the text. -/
+private def strokePaths (e : Env) (lf : Leaf) : Array InkPath :=
+  if lf.geom matches .label .. then #[]
+  else (drawGeom e lf.look lf.geom).filterMap fun s => match s with
+    | .path p fill stroke _ _ =>
+      let pls := p.flatten 0.25
+      let segments := match stroke with
+        | some l => paintedSegments pls l
+        | none => pls.flatMap polylineSegments
+      let radius := (stroke.map (·.width)).getD 0 / 2
+      let fills := if fill.isSome && !lf.geom.encloses then pls else #[]
+      let dashed := stroke.any (!·.dash.isEmpty)
+      let bounds := if dashed then none else p.bounds
+      let clipped := stroke.isSome && (lf.geom matches .line .. | .ray ..)
+      let fillBounds := if dashed && fill.isSome then p.bounds else none
+      some { segments, radius, fills, bounds, fillBounds, clipped }
+    | _ => none
+
+/-- Test the painted bounds. Only a shaft end on the clipping boundary may extend past it. -/
+private def pathOutside (page : Box) (path : InkPath) : Bool :=
+  let outside := fun (q : Point) =>
+    q.x - path.radius < page.x0 || q.y - path.radius < page.y0 ||
+      q.x + path.radius > page.x1 || q.y + path.radius > page.y1
+  if path.fillBounds.any (fun b =>
+      b.x0 < page.x0 || b.y0 < page.y0 || b.x1 > page.x1 || b.y1 > page.y1) then true
+  else if path.clipped then
+    path.segments.any fun (a, b) => [a, b].any fun q =>
+      outside q && q.x > page.x0 + 1e-8 && q.x < page.x1 - 1e-8 &&
+        q.y > page.y0 + 1e-8 && q.y < page.y1 - 1e-8
+  else if let some b := path.bounds then
+    outside ⟨b.x0, b.y0⟩ || outside ⟨b.x1, b.y1⟩
+  else path.segments.any fun (a, b) => outside a || outside b
+
+/-- True if a box touches the ink, including round caps and filled markers. -/
+private def inkMeets (box : Box) (paths : Array InkPath) : Bool :=
+  paths.any fun path =>
+    path.segments.any (fun (a, b) => strokeMeets box a b path.radius) ||
+      insidePolylines ⟨box.x0, box.y0⟩ path.fills
+
 /-- The fills that an element that encloses a region (`Geom.encloses`) puts on the page. These
 are each filled path of its drawing, flattened, with its color (translucent or not). Other
 elements have none: markers, labels and arrowheads, on which other elements are not drawn. -/
@@ -404,13 +463,20 @@ def Look.unknownRoles (ps : PlaneStyle) (l : Look) : Array String :=
     | _ => #[]
   named l.tone ++ (match l.fill with | some t => named t | none => #[])
 
+/-- Unicode white space cannot name a point, even if a font shows a replacement glyph. -/
+private def labelSpace (c : Char) : Bool :=
+  let n := c.toNat
+  (9 ≤ n && n ≤ 13) || n == 32 || n == 0x85 || n == 0xA0 || n == 0x1680 ||
+    (0x2000 ≤ n && n ≤ 0x200A) || n == 0x2028 || n == 0x2029 || n == 0x202F ||
+    n == 0x205F || n == 0x3000
+
 /-- The problems of a figure as it is laid out, with no automatic placement (see
 `Figure.problems`). -/
 def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run do
   let e := fig.env
   let leaves := fig.leaves
   let paths := leaves.map (strokePaths e)
-  let segs := paths.map fun ps => ps.flatMap (·.1)
+  let segs := leaves.map (strokeSegments e)
   let markers := leaves.map (markerOf e)
   let labels := leaves.map (labelOf e)
   let page : Box := ⟨0, 0, e.frame.width.round, e.frame.height.round⟩
@@ -423,9 +489,12 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
       out := out.push ⟨.nonFinite, #[i], s!"{lf.name i} has a number that is not finite and is \
         not drawn as given"⟩
     if let .label s .. := lf.geom then
-      if let some (box, _) := labels[i]! then
-        if (labelText s).trimAscii.isEmpty || box.x1 ≤ box.x0 || box.y1 ≤ box.y0 then
-          out := out.push ⟨.degenerate, #[i], s!"{lf.name i} has no text or no area"⟩
+      let text := labelText s
+      let size := lf.look.size.getD e.ps.labelSize
+      let shape := e.style.text.shape text size (lf.look.weight.getD 1)
+      if text.toList.all labelSpace || size ≤ 0 || (shape.fill.cmds.isEmpty &&
+          (shape.strokes.cmds.isEmpty || shape.strokeWidth ≤ 0)) then
+        out := out.push ⟨.degenerate, #[i], s!"{lf.name i} has no visible text"⟩
     let distinct := fun (vs : Array Point) =>
       (vs.foldl (fun acc v => if acc.contains v then acc else acc.push v) #[]).size
     let degenerate : Bool := match lf.geom with
@@ -465,7 +534,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
             s!"{leaves[i]!.name i} overlaps {leaves[j]!.name j}"⟩
     for j in [0:n] do
       if j == i || (labels[j]!).isSome then continue
-      if inkMeets bi paths[j]! markers[j]! &&
+      if inkMeets bi paths[j]! &&
           !attachedTo qi markers[j]! o.attachTolerance then
         out := out.push ⟨.labelOverItem, #[i, j],
           s!"{leaves[i]!.name i} lies over {leaves[j]!.name j}"⟩
@@ -474,15 +543,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
     let outLabel := match labels[i]! with
       | some (b, _) => b.x0 < page.x0 || b.y0 < page.y0 || b.x1 > page.x1 || b.y1 > page.y1
       | none => false
-    let outMarker := match markers[i]! with
-      | some (c, r) => c.x - r < page.x0 || c.y - r < page.y0 || c.x + r > page.x1 ||
-          c.y + r > page.y1
-      | none => false
-    let outStroke := match leaves[i]!.geom with
-      | .line .. | .ray .. => false
-      | _ => paths[i]!.any fun (segments, r) => segments.any fun (a, b) => [a, b].any fun q =>
-        q.x - r < page.x0 || q.y - r < page.y0 || q.x + r > page.x1 || q.y + r > page.y1
-    if outLabel || outMarker || outStroke then
+    if outLabel || paths[i]!.any (pathOutside page) then
       out := out.push ⟨.outside, #[i], s!"{leaves[i]!.name i} reaches beyond the page"⟩
   -- markers
   for i in [0:n] do
@@ -613,7 +674,7 @@ only if fewer labels need the fallback. The returned list always follows drawing
 def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}) :
     List (Placement × Float) := Id.run do
   let paths := leaves.map (strokePaths e)
-  let segs := paths.map fun ps => ps.flatMap (·.1)
+  let segs := paths.map fun ps => ps.flatMap (·.segments)
   let markers := leaves.map (markerOf e)
   let page : Box := ⟨0, 0, e.frame.width.round, e.frame.height.round⟩
   let mut boxes : Array Box := #[]
@@ -641,7 +702,7 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
             occupied.all (fun c => !boxesOverlap b c o.labelTolerance) &&
             (List.range leaves.size).all fun j =>
               attachedTo at_ markers[j]! o.attachTolerance ||
-                (!boxMeets wide segs[j]! markers[j]! && !inkMeets b paths[j]! markers[j]!)
+                (!boxMeets wide segs[j]! none && !inkMeets b paths[j]!)
       let mut pick : Placement × Float := (cands[0]!, base)
       let mut found := false
       for room in [o.labelClearance, 0] do
