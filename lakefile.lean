@@ -74,7 +74,7 @@ target leantexBuild pkg : System.FilePath := do
     | error "the workspace has no package leantex"
   let own := pkg.dir / ".lake" / "packages" / "leantex"
   let ownLib := own / ".lake" / "build" / "lib" / "lean"
-  let ownReal ← try some <$> IO.FS.realPath own catch _ => pure none
+  let ownReal ← if ← own.pathExists then some <$> IO.FS.realPath own else pure none
   let useOwn := ownReal.isSome && ownReal != some (← IO.FS.realPath tex.dir) &&
     (← (ownLib / "LeAnTeX.olean").pathExists)
   let texDir := if useOwn then own else tex.dir
