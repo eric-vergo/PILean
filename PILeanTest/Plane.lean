@@ -387,6 +387,32 @@ private def inkLayoutChecks : Array (String × Bool) :=
         (kinds { f with style := { text := t } }).contains .labelOverItem
       !hits item 0.11 && hits item.italic 0.11 && !hits item.italic 0.117 &&
       hits item.italic 0.10),
+    ("italic ink can reach a stroke beyond the measured height",
+      let item := title .center |>.size 20
+      let t := { TextEngine.lettering with
+        native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
+        shape := fun _ size _ => { fill := Outline.rect 15 (-(size * 0.49)) 10 1 } }
+      let fig := fun it y => { page #[it, bar y 0.8] with style := { text := t } }
+      let slanted := fig item.italic 0.108
+      slanted.toSvg.contains "M95 89.117" && (kinds slanted).contains .labelOverItem &&
+      (kinds (fig item 0.108)).isEmpty && (kinds (fig item.italic 0.12)).isEmpty),
+    ("bold upright strokes include the pen radius beyond the measured width",
+      let t := { TextEngine.lettering with
+        native := false, measure := fun _ _ => 40
+        shape := fun _ _ w => { strokes := Outline.polyline #[⟨40, 0⟩, ⟨40, 1⟩]
+                                strokeWidth := 4 * w } }
+      let hits := fun it x =>
+        let f := page #[it, segment ⟨x, -0.4⟩ ⟨x, 0.4⟩ |>.width 1]
+        (kinds { f with style := { text := t } }).contains .labelOverItem
+      let item := title .center
+      hits item.bold 0.23 && !hits item 0.23 && !hits item.bold 0.24),
+    ("italic lettering extends past the last upright letter",
+      let t := { TextEngine.lettering with native := false }
+      let hits := fun it x =>
+        let f := page #[it, segment ⟨x, -0.4⟩ ⟨x, 0.4⟩ |>.width 1]
+        (kinds { f with style := { text := t } }).contains .labelOverItem
+      let item := label "MMMMMMMMMMMM" ⟨0, 0⟩ .center
+      hits item.italic 0.74 && !hits item 0.74 && !hits item.italic 0.8),
     ("round caps reach the corner of the box only within the stroke radius",
       (kinds (page #[title .aboveRight, cap 14])).contains .labelOverItem &&
       (kinds (page #[title .aboveRight, cap 11])).isEmpty),

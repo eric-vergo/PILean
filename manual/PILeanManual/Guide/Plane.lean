@@ -222,6 +222,8 @@ figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes
 * a role that the style does not name
 * a color that the dark theme of an inline picture changes incorrectly.
 
+For supported outlines, the stroke check includes ink outside the measured box.
+It uses the size of the drawn text and includes the width of the pen.
 A stroke can touch an empty corner of a formula box if its centerline stays outside the
 box and the glyphs clear the stroke by more than one pixel. PILean checks this clearance
 only if the text engine always draws paths. It allows for rounding of the SVG coordinates
