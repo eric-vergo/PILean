@@ -144,6 +144,23 @@ private def publicationChecks : Array (String × Bool) := Id.run do
     let pale := { f with items := #[seg.color { st.inkPrimary with a := 5 }] }
     tests := tests.push (s!"publication: {theme} a pale mark fails at native size",
       !(Publication.plane pale 200).problems.isEmpty)
+    let label := fun (a : UInt8) (op : Float) (space : Raster.Space) =>
+      let sh := Canvas.Shape.text "Label 5" ⟨20, 30⟩ 24 { st.inkPrimary with a }
+      let outer := Canvas.Shape.group #[.group #[sh] Affine.id op] Affine.id op
+      let fr : Publication.Frame :=
+        ⟨"text", outer, 180, 50, st.background, TextEngine.lettering, space, #[]⟩
+      (fr.review 180).problems
+    tests := tests.push (s!"publication: {theme} text contrast includes alpha and both groups",
+      [Raster.Space.linear, .srgb].all fun space =>
+        (label 255 1 space).isEmpty && (label 50 1 space).any (·.contains "low contrast") &&
+          (label 255 0.45 space).any (·.contains "low contrast"))
+    tests := tests.push (s!"publication: {theme} infinite lines terminate at the frame",
+      [0.0, 1.0].all fun y =>
+        let g := { f with items := #[Plane.line ⟨0, 0⟩ ⟨1, y⟩] }
+        (Publication.plane g 200).problems.isEmpty)
+    let cut := { f with view := some ⟨0, 0, 1, 1⟩, items := #[Plane.segment ⟨0, 0⟩ ⟨2, 2⟩] }
+    tests := tests.push (s!"publication: {theme} finite segment past the frame still fails",
+      (Publication.plane cut 200).problems.any (·.contains "leaves the page"))
     let p : Plot.Figure :=
       { style := st, panels := #[
           { bare := true, x := { domain := some (0, 1) },

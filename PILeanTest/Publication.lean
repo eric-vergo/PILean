@@ -72,12 +72,12 @@ private def textBox (e : TextEngine) (m : Affine) (s : String) (p : Point) (size
 
 /-- The single selectable leaf at index `i`, with its unclipped bounds. -/
 private def leaf (i : Nat) (name : String) (sh : Shape) (b : Option Box)
-    (w h : Float) (plotClip : Bool) : Parts :=
+    (w h : Float) (intentionalClip : Bool) : Parts :=
   let id := s!"{i} {name}"
   let problems := match b with
     | none => #[s!"{id} has no measurable ink"]
     | some r =>
-      if !plotClip && (r.x0 < -0.5 || r.y0 < -0.5 || r.x1 > w + 0.5 || r.y1 > h + 0.5) then
+      if !intentionalClip && (r.x0 < -0.5 || r.y0 < -0.5 || r.x1 > w + 0.5 || r.y1 > h + 0.5) then
         #[s!"{id} leaves the page"]
       else #[]
   { ink := #[(id, true, b)], problems
@@ -116,11 +116,13 @@ private def stillPairs (r : Plane.MotionPanelsReport) (k : Nat) : Pairs :=
 
 /-- Select leaves while keeping all ancestor transforms and compositing groups. -/
 private def parts (pairs : Pairs) (f : Frame) (w h : Float) (plot : Bool) :
-    Nat → Nat → String → Affine → Bool → Shape → Parts
-  | 0, _, _, _, _, _ => { problems := #["group depth exceeds the renderer limit"] }
-  | fuel + 1, i, name, m, clip, .tagged info c =>
-    parts pairs f w h plot fuel i (name ++ " " ++ info.title ++ " " ++ info.id) m clip c
-  | fuel + 1, i, name, m, clip, .group cs t op cp rule => Id.run do
+    Nat → Nat → String → Affine → Bool → Float → Shape → Parts
+  | 0, _, _, _, _, _, _ => { problems := #["group depth exceeds the renderer limit"] }
+  | fuel + 1, i, name, m, clip, alpha, .tagged info c =>
+    parts pairs f w h plot fuel i (name ++ " " ++ info.title ++ " " ++ info.id) m clip alpha c
+  | fuel + 1, i, name, m, clip, alpha, .group cs t op cp rule => Id.run do
+    if !op.isFinite || op < 0 || op > 1 then
+      return { problems := #[s!"{name} has invalid opacity"] }
     let mut out : Parts := {}
     let mut children := #[]
     if cp.isSome && !plot then
@@ -142,19 +144,23 @@ private def parts (pairs : Pairs) (f : Frame) (w h : Float) (plot : Bool) :
               skip := true
       let r := match pair with
         | some mark => mark
-        | none => parts pairs f w h plot fuel k name u (clip || cp.isSome) c
+        | none => parts pairs f w h plot fuel k name u (clip || cp.isSome) (alpha * op) c
       children := children.push r.select
       out := { out with ink := out.ink ++ r.ink, problems := out.problems ++ r.problems }
     return { out with select := fun keep => .group (children.map (· keep)) t op cp rule }
-  | _, i, name, m, clip, sh@(.path ..) =>
+  | _, i, name, m, clip, _, sh@(.path ..) =>
     let b := Impl.shapeBox (.group #[sh] m)
     leaf i name sh b w h (plot && clip)
-  | _, i, name, m, _, sh@(.text s p size ink a weight rot) => Id.run do
+  | _, i, name, m, _, alpha, sh@(.text s p size ink a weight rot) => Id.run do
     let b := textBox f.engine m s p size a weight rot
     let r := leaf i (name ++ " " ++ s) sh b w h false
     let mut ps := r.problems
     if size * m.maxScale < 9 then ps := ps.push s!"{i} text {s} is smaller than 9 pixels"
-    if contrast ink f.background < 4.5 then
+    let c := { ink with a := (ink.a.toFloat * alpha).round.toUInt8 }
+    let shown := match f.space with
+      | .srgb => Plane.srgbOver c f.background
+      | .linear => c.over f.background
+    if contrast shown f.background < 4.5 then
       ps := ps.push s!"{i} text {s} has low contrast with the page"
     return { r with problems := ps }
 
@@ -181,11 +187,17 @@ private def planeParts (g : Plane.Figure) (f : Frame) (w h : Float) (t : Affine)
     let cs := Plane.drawGeom e l.look l.geom
     let name := l.info.title
     let i := out.ink.size
+    -- The frame truncates infinite lines and rays by construction. Keep separate
+    -- arrowheads under the ordinary bounds check.
+    let clipped := match l.geom with
+      | .line .. => true
+      | .ray .. => !l.look.arrowHead
+      | _ => false
     let part :=
-      if cs.isEmpty || l.geom matches .point _ then
+      if cs.isEmpty || clipped || l.geom matches .point _ then
         let sh := Shape.group cs
-        leaf i name sh (Impl.shapeBox (.group #[sh] t)) w h false
-      else parts #[] f w h false 256 i name t false (.group cs)
+        leaf i name sh (Impl.shapeBox (.group #[sh] t)) w h clipped
+      else parts #[] f w h false 256 i name t false 1 (.group cs)
     children := children.push part.select
     out := { out with ink := out.ink ++ part.ink, problems := out.problems ++ part.problems }
   return { out with select := fun keep => .group (children.map (· keep)) }
@@ -220,7 +232,7 @@ private def inspect (f : Frame) (width : Float) (plot : Bool)
   let t := Affine.scale k k
   let p := match g with
     | some fig => planeParts fig f width height t
-    | none => parts (pairs.getD #[]) f width height plot 256 0 "" t false (body f)
+    | none => parts (pairs.getD #[]) f width height plot 256 0 "" t false 1 (body f)
   let d : Drawing := { width, height, markInk := p.ink
                        select := fun keep => .group #[p.select keep] t }
   let mut ps := f.problems ++ p.problems ++ Canvas.textProblems f.engine #[f.shape]
