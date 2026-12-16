@@ -368,6 +368,25 @@ private def inkLayoutChecks : Array (String × Bool) :=
       (kinds { f with style := { text := formula 0 } }).contains .labelOverItem &&
       (kinds { f with style := { text := formula 6.5 } }).contains .labelOverItem &&
       (kinds { f with style := { text := formula 8 } }).isEmpty),
+    ("an outlined label inside a rim must clear the full stroke and its box the centerline",
+      let f := fun (r : Float) => page #[title .center |>.size 20, (circle ⟨0, 0⟩ r).width 4]
+      let pen := fun (x : Float) => { TextEngine.lettering with
+        native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
+        shape := fun _ _ _ => { strokes := Outline.polyline #[⟨20, 0⟩, ⟨20 + x, 0⟩]
+                                strokeWidth := 1 } }
+      let hits := fun r t => (kinds { f r with style := { text := t } }).contains .labelOverItem
+      !hits 0.23 (pen 19.4) && hits 0.23 (pen 19.48) && hits 0.23 (pen 20.068) &&
+      hits 0.22 (pen 10) && hits 0.23 { pen 10 with native := true }),
+    ("italic outlines use the canvas scale and keep a pixel beside a straight stroke",
+      let item := title .center |>.size 20
+      let t := { TextEngine.lettering with
+        native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
+        shape := fun _ size _ => { fill := Outline.rect 15 (-(size * 0.38)) 10 1 } }
+      let hits := fun it y =>
+        let f := page #[it, bar y 4]
+        (kinds { f with style := { text := t } }).contains .labelOverItem
+      !hits item 0.11 && hits item.italic 0.11 && !hits item.italic 0.117 &&
+      hits item.italic 0.10),
     ("round caps reach the corner of the box only within the stroke radius",
       (kinds (page #[title .aboveRight, cap 14])).contains .labelOverItem &&
       (kinds (page #[title .aboveRight, cap 11])).isEmpty),

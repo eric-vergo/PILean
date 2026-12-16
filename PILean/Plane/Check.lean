@@ -19,8 +19,9 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
   `attachTolerance`). A label beside a point, or centered on it, keeps clear of all strokes, also
   those through its point. For outlined formulas, a stroke can touch an empty corner if
   its centerline misses the box and the glyphs clear the stroke by more than one pixel.
-  This refinement applies to upright labels with at most 2048 path commands and individual
-  strokes with at most 32 flattened segments.
+  This refinement applies to labels with at most 2048 commands, inside circular rims or
+  beside strokes with at most 32 flattened segments. Italics require a single straight
+  stroke or a circular rim.
 * `outside`: a label, a marker or a stroke extends beyond the page.
 * `markersTooClose`: two markers come nearer than `markerGap` to each other (or overlap), so that
   they look like one marker.
@@ -365,6 +366,8 @@ private structure InkPath where
   bounds : Option Box
   fillBounds : Option Box
   clipFrame : Option Point
+  circle : Option (Point × Float)
+  straight : Bool
 
 /-- Use the drawn marker and halo, including the outline of a ring or cross. A region's interior
 can contain labels, but a marker or arrowhead must leave room for the text. -/
@@ -383,7 +386,11 @@ private def strokePaths (e : Env) (lf : Leaf) : Array InkPath :=
       let clipFrame := if stroke.isSome && (lf.geom matches .line .. | .ray ..) then
           some ⟨e.frame.width, e.frame.height⟩ else none
       let fillBounds := if dashed && fill.isSome then p.bounds else none
-      some { segments, radius, fills, bounds, fillBounds, clipFrame }
+      let circle := match lf.geom with
+        | .circle c r | .disk c r => some (e.frame.toScreen c, e.frame.scale * r)
+        | _ => none
+      let straight := p.cmds.size == 2 && (p.cmds[1]! matches .line _)
+      some { segments, radius, fills, bounds, fillBounds, clipFrame, circle, straight }
     | _ => none
 
 /-- Test the painted bounds. A shaft can end at the exact frame edge crossed by its centerline.
@@ -407,43 +414,70 @@ private def pathOutside (page : Box) (path : InkPath) : Bool :=
   else path.segments.any fun (a, b) => outside a || outside b
 
 /-- Control points relative to the top center of the measured box. Only a typesetter whose
-SVG always uses paths can guarantee this geometry. Keep the full box for slanted text, or
-when a formula exceeds the bound on the number of commands. -/
+SVG always uses paths can guarantee this geometry. For italics, the canvas scales the text at
+its baseline anchor by the largest scale of its enclosing group. -/
 private def glyphSupport (e : Env) (lf : Leaf) : Option (Array Point × Float) := do
   let .label s .. := lf.geom | none
   let engine := e.style.text
-  guard (!engine.native && !lf.look.italic)
+  guard (!engine.native)
   let text := labelText s
   let size := lf.look.size.getD e.ps.labelSize
   let weight := lf.look.weight.getD 1
-  let shape := engine.shape text size weight
+  let scale ← if lf.look.italic then do
+      let #[.group #[.text ..] m ..] := drawGeom e lf.look lf.geom | none
+      pure m.maxScale
+    else pure 1
+  let drawnSize := size * scale
+  let shape := engine.shape text drawnSize weight
   guard (shape.fill.cmds.size + shape.strokes.cmds.size ≤ 2048)
-  let base : Point := ⟨-(engine.width text size weight) / 2, size * engine.ascent⟩
+  let base : Point := ⟨-(engine.width text drawnSize weight) / 2, size * engine.ascent⟩
   let pts := (shape.fill.cmds ++ shape.strokes.cmds).flatMap fun cmd =>
     cmd.points.toArray.map (· + base)
   guard (!pts.isEmpty)
   return (pts, max 0 (shape.strokeWidth / 2))
+
+/-- SVG rounds path coordinates and widths to at least two decimal places. Two displacements
+of at most `√2 × 0.005` and two radius changes of at most `0.0025` fit within this allowance. -/
+private def inkRounding : Float := 0.02
+
+/-- Check an outlined label inside a circular rim, including gaps of a dashed rim. The four
+cubic quarters stay within `Outline.arcError` of the radius. A disk is convex, so it contains
+the whole box if it contains the corners, and the glyphs if it contains their control points.
+The box must miss the centerline even if the glyphs have ample clearance. -/
+private def insideRim (box : Box) (support : Thunk (Option (Array Point × Float)))
+    (c : Point) (r radius : Float) : Bool := Id.run do
+  let inner := r - Outline.arcError r (pi / 2) - inkRounding
+  let corners : List Point :=
+    [⟨box.x0, box.y0⟩, ⟨box.x0, box.y1⟩, ⟨box.x1, box.y0⟩, ⟨box.x1, box.y1⟩]
+  if !corners.all (fun p => c.dist p < inner) then return false
+  let some (points, extra) := support.get | return false
+  let origin : Point := ⟨(box.x0 + box.x1) / 2, box.y0⟩
+  return points.all fun p => c.dist (origin + p) + radius + extra + 1 < inner
 
 /-- An empty corner may touch a stroke if all glyphs stay on one side of the line, with
 one extra pixel for antialiasing. Each Bézier curve stays within its control points' convex
 hull. A centerline through the box still blocks the placement. -/
 private def glyphsClear (box : Box) (support : Thunk (Option (Array Point × Float)))
     (a b : Point) (radius : Float) : Bool := Id.run do
-  if a == b || segmentMeetsBox a b box then return false
+  if a == b || strokeMeets box a b inkRounding then return false
   let some (points, extra) := support.get | return false
   let d := unitOf (b - a)
   let origin : Point := ⟨(box.x0 + box.x1) / 2, box.y0⟩
   let signed := fun (p : Point) => d.x * (p.y - a.y) - d.y * (p.x - a.x)
   let side : Float := if signed origin < 0 then -1 else 1
-  return points.all fun p => side * signed (origin + p) > radius + extra + 1
+  return points.all fun p => side * signed (origin + p) > radius + extra + 1 + inkRounding
 
 /-- Test the label against the drawn ink. Markers and complex paths keep the whole label box.
 The limit on segments bounds the work of projecting control points for a single path. -/
-private def inkMeets (box : Box) (paths : Array InkPath) (marker : Bool)
+private def inkMeets (box : Box) (paths : Array InkPath) (marker italic : Bool)
     (support : Thunk (Option (Array Point × Float))) : Bool :=
   paths.any fun path =>
-    path.segments.any (fun (a, b) => strokeMeets box a b path.radius &&
-      (marker || path.segments.size > 32 || !glyphsClear box support a b path.radius)) ||
+    let hit := path.segments.any fun (a, b) =>
+      strokeMeets box a b path.radius && (marker || path.circle.isSome ||
+        (italic && !path.straight) || path.segments.size > 32 ||
+        !glyphsClear box support a b path.radius)
+    (hit && !path.circle.any (fun (c, r) =>
+      insideRim box support c r path.radius && !boxMeets box path.segments none)) ||
       insidePolylines ⟨box.x0, box.y0⟩ path.fills
 
 /-- The fills that an element that encloses a region (`Geom.encloses`) puts on the page. These
@@ -627,7 +661,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
             s!"{leaves[i]!.name i} overlaps {leaves[j]!.name j}"⟩
     for j in [0:n] do
       if j == i || (labels[j]!).isSome then continue
-      if inkMeets bi paths[j]! markers[j]!.isSome support &&
+      if inkMeets bi paths[j]! markers[j]!.isSome leaves[i]!.look.italic support &&
           !attachedTo qi markers[j]! o.attachTolerance then
         out := out.push ⟨.labelOverItem, #[i, j],
           s!"{leaves[i]!.name i} lies over {leaves[j]!.name j}"⟩
@@ -798,7 +832,7 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
             (List.range leaves.size).all fun j =>
               attachedTo at_ markers[j]! o.attachTolerance ||
                 (!boxMeets wide segs[j]! none &&
-                  !inkMeets b paths[j]! markers[j]!.isSome support)
+                  !inkMeets b paths[j]! markers[j]!.isSome lf.look.italic support)
       let mut pick : Placement × Float := (cands[0]!, base)
       let mut found := false
       for room in [o.labelClearance, 0] do
