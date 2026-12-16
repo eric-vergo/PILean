@@ -452,6 +452,20 @@ private def inkLayoutChecks : Array (String × Bool) :=
       (kinds (page #[title .aboveRight, dashed])).isEmpty &&
       ((page #[title .auto, dashed]).autoPlaced.leaves[0]!.geom matches
         .label _ _ .aboveRight (some _))),
+    ("a dash gap must allow room for the cap at the preferred margin",
+      let check := fun (len : Float) preferred =>
+        let dashed := (bar 0.10 4).dashed #[len, 200]
+        let f := (page #[title .auto, dashed]).autoPlaced
+        f.problems.isEmpty &&
+          (f.leaves[0]!.geom matches .label _ _ .aboveRight (some _)) == preferred
+      check 69 true && check 71 false),
+    ("an unattached point reserves its nominal ring in the preferred margin",
+      let check := fun x preferred =>
+        let dot := (point ⟨x, 0.10⟩).size 2 |>.halo false
+        let f := (page #[title .auto, dot]).autoPlaced
+        f.problems.isEmpty &&
+          (f.leaves[0]!.geom matches .label _ _ .aboveRight (some _)) == preferred
+      check 0.23 true && check 0.22 false),
     ("odd patterns alternate across repeats and round caps reach past dash ends",
       let onInk := fun ds => (kinds (page #[title .aboveRight, thick.dashed ds])).contains
         .labelOverItem

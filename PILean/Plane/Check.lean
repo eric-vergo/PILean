@@ -83,7 +83,8 @@ conditions:
 
 * Its box stays on the page and meets no other label.
 * It clears stroke ink and unattached markers. It prefers `labelClearance` pixels from stroke
-  centerlines and marker edges.
+  centerlines and marker edges. A dash gap counts as clear if its caps also miss the
+  preferred margin.
 
 If some labels do not fit, one more pass gives those labels priority. It replaces the first
 assignment only when more labels fit. `Figure.problems` checks the finished figure again.
@@ -340,8 +341,8 @@ def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
 
 /-- The painted pieces in path order. Bound the extra splits before calling the rasterizer.
 For very fine patterns, retain the whole path as a conservative envelope. -/
-private def paintedSegments (pls : Array Polyline) (line : Line) : Array (Point × Point) :=
-  let whole := pls.flatMap polylineSegments
+private def paintedSegments (pls : Array Polyline) (whole : Array (Point × Point))
+    (line : Line) : Array (Point × Point) :=
   let ds := line.dash
   if ds.isEmpty || ds.size > 4096 || ds.any (fun d => !d.isFinite || d < 0) then whole
   else
@@ -368,6 +369,7 @@ private structure InkPath where
   clipFrame : Option Point
   circle : Option (Point × Float)
   straight : Bool
+  dashedLine : Array (Point × Point)
 
 /-- Use the drawn marker and halo, including the outline of a ring or cross. A region's interior
 can contain labels, but a marker or arrowhead must leave room for the text. -/
@@ -376,9 +378,10 @@ private def strokePaths (e : Env) (lf : Leaf) : Array InkPath :=
   else (drawGeom e lf.look lf.geom).filterMap fun s => match s with
     | .path p fill stroke _ _ =>
       let pls := p.flatten 0.25
+      let whole := pls.flatMap polylineSegments
       let segments := match stroke with
-        | some l => paintedSegments pls l
-        | none => pls.flatMap polylineSegments
+        | some l => paintedSegments pls whole l
+        | none => whole
       let radius := (stroke.map (·.width)).getD 0 / 2
       let fills := if fill.isSome && !lf.geom.encloses then pls else #[]
       let dashed := stroke.any (!·.dash.isEmpty)
@@ -390,7 +393,8 @@ private def strokePaths (e : Env) (lf : Leaf) : Array InkPath :=
         | .circle c r | .disk c r => some (e.frame.toScreen c, e.frame.scale * r)
         | _ => none
       let straight := p.cmds.size == 2 && (p.cmds[1]! matches .line _)
-      some { segments, radius, fills, bounds, fillBounds, clipFrame, circle, straight }
+      let dashedLine := if dashed then whole else #[]
+      some { segments, radius, fills, bounds, fillBounds, clipFrame, circle, straight, dashedLine }
     | _ => none
 
 /-- Test the painted bounds. A shaft can end at the exact frame edge crossed by its centerline.
@@ -786,6 +790,13 @@ def Item.replaceAuto : Item → StateM (List (Placement × Float)) Item
 /-- How much farther than its own offset an automatic label can be pushed to clear (pixels). -/
 def autoReach : Nat := 12
 
+/-- At a short gap a dash cap can reach the preferred margin even when the painted
+centerline does not. Reserve the continuous line there. A wide gap stays available. -/
+private def nearDash (box : Box) (paths : Array InkPath) : Bool :=
+  paths.any fun path =>
+    !path.dashedLine.isEmpty && boxMeets box path.dashedLine none &&
+      path.segments.any fun (a, b) => strokeMeets box a b path.radius
+
 /-- The sides and offsets chosen for the automatic labels of `leaves` in the frame of `e`, in
 drawing order. For each label in turn, the choice is this:
 
@@ -831,7 +842,8 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
             occupied.all (fun c => !boxesOverlap b c o.labelTolerance) &&
             (List.range leaves.size).all fun j =>
               attachedTo at_ markers[j]! o.attachTolerance ||
-                (!boxMeets wide segs[j]! none &&
+                (!boxMeets wide segs[j]! (if room > 0 then markers[j]! else none) &&
+                  (room ≤ 0 || !nearDash wide paths[j]!) &&
                   !inkMeets b paths[j]! markers[j]!.isSome lf.look.italic support)
       let mut pick : Placement × Float := (cands[0]!, base)
       let mut found := false

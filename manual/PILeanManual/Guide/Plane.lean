@@ -244,7 +244,8 @@ decides the incidence exactly.
 The `checks` level of a figure makes `pilean-build` and the Verso blocks warn about the problems
 or fail. A label placed `auto`, or beside a segment ({name}`PILean.Plane.labelBeside`), takes the
 smallest offset and the first side that keep it clear. Where possible, it also stays a few pixels
-from stroke centerlines and markers ({name}`PILean.Plane.Figure.autoPlaced`).
+from stroke centerlines and marker rings ({name}`PILean.Plane.Figure.autoPlaced`). It can
+use a gap in a dashed line if the round ends of the dashes leave this space.
 
 If some automatic labels do not fit, PILean tries those labels first in a second pass.
 It uses the second result only if more labels fit. The order of drawing and fixed positions stay
