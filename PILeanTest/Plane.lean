@@ -369,6 +369,41 @@ private def inkLayoutChecks : Array (String × Bool) :=
       (kinds (page #[bar (-0.8) 12])).isEmpty),
     ("infinite lines and rays terminate at the frame",
       (kinds (page #[line ⟨0, 0⟩ ⟨1, 1⟩, ray ⟨0, 0⟩ ⟨1, 0⟩])).isEmpty),
+    ("line and ray clipping uses the unrounded frame in either direction",
+      [200.1, 200.5, 200.6, 200.9].all fun w =>
+        let f := page #[line ⟨0, 0⟩ ⟨1, 0⟩, ray ⟨0, 0⟩ ⟨1, 0⟩, line ⟨0, 0⟩ ⟨0, 1⟩,
+          ray ⟨0, 0⟩ ⟨0, -1⟩]
+        (kinds { f with width := w, height := some w }).isEmpty),
+    ("a shaft can cross its end edge but must clear the other sides",
+      let across := (line ⟨0, 0.98⟩ ⟨1, 0.98⟩).width 40
+      let down := (line ⟨0.98, 0⟩ ⟨0.98, -1⟩).width 40
+      let along := (line ⟨0, 0.8⟩ ⟨-1, 0.8⟩).width 40
+      [across, down, across.dashed #[50, 50], down.dashed #[50, 50]].all
+          (fun it => (kinds (page #[it])).contains .outside) &&
+        (kinds (page #[along, along.dashed #[50, 50]])).isEmpty),
+    ("a diamond and a different marker meet at their drawn edges",
+      let left := (point ⟨-0.3, 0⟩).marker .diamond |>.size 20 |>.halo false
+      [(MarkerShape.dot, 45.0), (.square, 43), (.ring, 50), (.diamond, 50),
+        (.cross, 25 + 5 * Float.sqrt 2)].all fun (m, touch) =>
+        let close := fun (gap room : Float) =>
+          let dx := touch + gap * (if m == .cross then Float.sqrt 2 else 1)
+          let right := (point ⟨-0.3 + dx / 100, 0⟩).marker m |>.size 20 |>.halo false
+          ((page #[left, right]).problems { markerGap := room }).any (·.kind == .markersTooClose)
+        close (-0.01) 0 && !close 0 0 && close 0 2 && close 1 2 && !close 2 2 && !close 4 2),
+    ("a small dot fits inside a bare ring but can touch its inner edge",
+      let ring := (point ⟨0, 0⟩).marker .ring |>.size 20 |>.halo false
+      let dot := fun x => (point ⟨x, 0⟩).size 5 |>.halo false
+      (kinds (page #[ring, dot 0.08])).isEmpty &&
+      (kinds (page #[dot 0.09, ring])).contains .markersTooClose &&
+      (kinds (page #[ring.halo true, dot 0])).contains .markersTooClose),
+    ("diagonal corners and halos count but a cross has open spaces",
+      let shape := fun m x y => (point ⟨x, y⟩).marker m |>.size 20 |>.halo false
+      let sq := shape .square 0 0
+      let small := (point ⟨0.17, 0⟩).size 3 |>.halo false
+      (kinds (page #[sq, shape .square 0.35 0.35])).contains .markersTooClose &&
+      (kinds (page #[sq, shape .square 0.38 0.38])).isEmpty &&
+      (kinds (page #[sq.halo true, shape .square 0.38 0.38])).contains .markersTooClose &&
+      (kinds (page #[small, shape .cross 0 0])).isEmpty),
     ("a ray can end at the frame but its head must fit",
       let along := ray ⟨0, 0.98⟩ ⟨1, 0.98⟩
       (kinds (page #[along])).isEmpty &&
