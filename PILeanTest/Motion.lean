@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILean
 
@@ -471,6 +471,28 @@ def allPaths : Nat → Canvas.Shape → Array Outline
 /-- The layout checks. -/
 def layoutChecks : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
+  r := r.push ("motion: a label that clears a rim as outlines cannot become native text",
+    let motion := fun (native outlines : Bool) =>
+      let pen := { TextEngine.lettering with
+        native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
+        shape := fun _ _ _ => { strokes := Outline.polyline #[⟨20, 0⟩, ⟨39.4, 0⟩]
+                                strokeWidth := 1 } }
+      let rim := (Plane.circle ⟨0, 0⟩ 0.23).width 4
+      let name := (Plane.label "M" ⟨0, 0⟩ .center).size 20 |>.actor "name"
+      let page : Figure :=
+        { items := #[rim], style := { text := pen }, textAsShapes := false,
+          view := some ⟨-1, -1, 1, 1⟩, padding := 0, width := 200, height := some 200 }
+      ({ keys := #[{ page with style := { text := { pen with native } }, textAsShapes := outlines },
+                   { page with items := #[rim, name] }],
+         info := testInfo, captions := #["Rim.", "Name."],
+         steps := #[{ moves := #[("name", .appear)] }] } : Motion)
+    let mixed := motion true false
+    let drawn := fun m => match Motion.svg? m with
+      | .ok svg => !svg.contains "<text "
+      | _ => false
+    (mixed.keyFigure 1).problems.isEmpty && hasError mixed "mix SVG text and outlines" &&
+      !mixed.svg?.isOk && !mixed.animation?.isOk && drawn (motion false false) &&
+      drawn (motion true true))
   let root := twoCentresMotion.svgRootUnchecked
   -- the triangle's three actors in one chain: one group holds them all, with one turn
   r := r.push ("motion: actors that move alike share one chain",

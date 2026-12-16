@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Plane.Graph
 import PILean.Anim.Smil
@@ -1227,7 +1227,7 @@ timeline `base`. `Motion.problems` adds the checks of its layout against the sti
 the problems:
 
 * The motion is not well formed (`WellFormed`).
-* Keys are drawn in different frames.
+* Keys are drawn in different frames or mix native SVG text and outlines.
 * Actor ids are not unique in a key.
 * The layout problems of each key as drawn (`resolved`, `Figure.problems`).
 * A key draws its layers in another order than the motion (`mergeOrder`).
@@ -1257,6 +1257,11 @@ def keyProblemsOn (base : Anim.Timeline) : Array MotionProblem := Id.run do
     let fig := K.figure k
     if fig.frame != f0 then
       out := out.push (err s!"key {k} is drawn in another frame than key 0 (a view of its own)")
+    -- The writer and baker use key zero throughout. A path-only clearance in a later key
+    -- cannot justify a native text node in the animation.
+    if (K.mode matches .native _) != (fig.svgMode matches .native _) then
+      out := out.push (err s!"key {k} and key 0 mix SVG text and outlines. Use one text \
+        engine and set textAsShapes to true on every key.")
     let mut seen : Array String := #[]
     for id in fig.items.filterMap Item.actorId? do
       if seen.contains id then out := out.push (err s!"key {k} has two actors with the id {id}")

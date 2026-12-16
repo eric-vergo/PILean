@@ -354,7 +354,9 @@ groups:
   - an actor that has a morph that cannot be interpolated.
 * the *layout checks* of the plane figures on each key (overlaps, contrast, labels). Before these
   checks, the automatic label placements are fixed on the first key where their actor appears.
-  Thus a label moves with its actor on each later key.
+  Thus a label moves with its actor on each later key. The animation uses the SVG text
+  mode of key zero. All keys must use that mode. To draw outlines, use one text engine
+  and set `textAsShapes` to `true` on all keys.
 * the *rests*. The check uses the middle of the rest of each key (of its last part, after its
   fades). There, the whole baked drawing, each path and each text, is the still of the key in
   0.05 px. This sets a
