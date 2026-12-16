@@ -204,6 +204,43 @@ private def publicationChecks : Array (String × Bool) := Id.run do
       [#[], #[2], #[2, 3, 4]].all fun vs =>
         let r := Publication.plot { stack vs with style := plain } 640
         r.marks.isEmpty && r.problems.any (·.contains "2 categories"))
+    let barsWith := fun (cats : Array String) =>
+      Publication.plot { style := st, panels := #[{ bare := true, series := #[
+        .bars #["A", "B"] #[("p", #[2, 0])], .bars cats #[("q", #[0, 3])]] }] } 640
+    tests := tests.push (s!"publication: {theme} compare bar keys in order",
+      (barsWith #["A", "B"]).problems.isEmpty &&
+        [#["C", "D"], #["B", "A"]].all fun cats =>
+          (barsWith cats).problems.any (·.contains "category names or order"))
+    let logPanel : Plot.Panel :=
+      { x := { label := "time", scale := .log, domain := some (1, 10) }
+        y := { label := "mass", domain := some (0, 1) }
+        series := #[.line "red" #[⟨1, 0.3⟩, ⟨10, 0.3⟩], .line "blue" #[⟨1, 0.6⟩, ⟨10, 0.6⟩]] }
+    let direct := fun (x : Float) =>
+      Publication.plot { style := st, legend := false, panels := #[{ logPanel with
+        notes := #[.text ⟨x, 0.42⟩ "red", .text ⟨x, 0.72⟩ "blue"] }] } 640
+    tests := tests.push (s!"publication: {theme} both direct labels reach the log axis",
+      (direct 2).problems.isEmpty &&
+        ((direct (-1)).problems.filter (·.contains "not fully drawn")).size == 2)
+    let lostNotes := Publication.plot { style := st, panels := #[{ logPanel with
+      notes := #[.hband 2 3 "lost", .vband 20 30 "lost", .vline (-1) "lost",
+        .point ⟨-1, 0.5⟩ "lost", .hline (0 / 0) "lost", .text ⟨2, 0.42⟩ "lost"] }] } 640
+    tests := tests.push (s!"publication: {theme} one label cannot stand for dropped annotations",
+      (lostNotes.problems.filter (·.contains "not fully drawn")).size == 5)
+    let points : Array Point := #[⟨-1, 0.2⟩, ⟨2, 0.4⟩, ⟨3, 0.5⟩]
+    let lostData := Publication.plot { style := st, panels := #[{ logPanel with
+      bare := true, series := #[.line "a" points, .scatter "b" points,
+        .step "c" points, .area "d" points, .errorBars "e" points #[(0.1, 0.1)],
+        .band "f" #[1, 2, 3] #[0.1, 0.2] #[0.4, 0.5, 0.6]] }] } 640
+    tests := tests.push (s!"publication: {theme} surviving data cannot mask projection loss",
+      (lostData.problems.filter (·.contains "lost data in projection")).size == 6)
+    let shared := fun (label : String) =>
+      let right := { logPanel with y := { logPanel.y with label } }
+      Publication.plot
+        { style := st, width := 960, columns := 2, shareY := true,
+          panels := #[logPanel, right] } 960
+    tests := tests.push (s!"publication: {theme} shared axes preserve declared labels",
+      (shared "mass").problems.isEmpty &&
+        (shared "weight").problems.any (·.contains "shared vertical label"))
     let a : Animation :=
       { width := 60, height := 40, fps := 2, duration := 1, text := st.text
         background := st.background, frame := fun t =>

@@ -296,6 +296,65 @@ def plane (fig : Plane.Figure) (width : Float) : Report :=
     g.style.background, g.style.text, .srgb, fig.problems.map (·.message)⟩
   inspect f width false (some g)
 
+/-- Finite vertices must survive projection and belong to a drawn run. Nonfinite
+coordinates may separate runs. A marked line can also show isolated points. -/
+private def completeLine (l : Plot.PanelLayout) (ps : Array Point) (markers := false) : Bool :=
+  let count := (ps.filter Point.isFinite).size
+  if markers then (ps.filterMap l.pos).size == count
+  else (l.polylines ps).foldl (fun n run => n + run.size) 0 == count
+
+/-- Compare the data to the geometry the series projects. Check each component of
+compound series so a surviving marker or middle line cannot mask missing data. -/
+private def projected (l : Plot.PanelLayout) (n : Nat) : Plot.Series → Bool
+  | .scatter _ ps .. => n == ps.size
+  | .errorBars _ ps errs .. => ps.size == errs.size && n == 2 * ps.size
+  | .line _ ps _ markers _ =>
+    completeLine l ps markers &&
+      n == (l.polylines ps).size + (if markers then (ps.filter Point.isFinite).size else 0)
+  | .step _ ps _ at_ =>
+    let steps := Plot.stepPoints ps at_
+    completeLine l ps && completeLine l steps && n == (l.polylines steps).size
+  | .area _ ps base _ =>
+    completeLine l ps && n == (l.polylines ps).size * (if base.isFinite then 2 else 1)
+  | .band _ xs lo hi mid _ =>
+    let regions := l.bandRegions xs lo hi
+    let triples := (xs.zip (lo.zip hi)).filter fun (x, a, b) =>
+      x.isFinite && a.isFinite && b.isFinite
+    let middle := (xs.zip (mid.getD #[])).map fun (x, y) => (⟨x, y⟩ : Point)
+    xs.size == lo.size && xs.size == hi.size && !mid.any (·.size != xs.size) &&
+      !regions.isEmpty && regions.foldl (fun k r => k + r.size) 0 == 2 * triples.size &&
+      completeLine l middle && (mid.isNone || !(l.polylines middle).isEmpty) &&
+      n == regions.size + (l.polylines middle).size
+  | .histogram _ vs bins .. =>
+    let buckets := Plot.histogramBins vs bins
+    buckets.foldl (fun k b => k + b.2.2) 0 == vs.size && n == (buckets.filter (·.2.2 > 0)).size
+  | .bars cats groups .. =>
+    cats == l.categories && groups.all fun (_, vs) => vs.all Float.isFinite
+  | .function _ _ x y .. => x.isFinite && y.isFinite && x < y && n > 0
+
+/-- Compare each annotation separately, including its label and any non-text geometry.
+A repeated label elsewhere on the page cannot supply the evidence. -/
+private def noteProblems (st : Style) (panel : Nat) (p : Plot.Panel)
+    (l : Plot.PanelLayout) : Array String := Id.run do
+  let mut ps := #[]
+  for (note, i) in p.notes.zipIdx do
+    let one := { p with notes := #[note] }
+    let shapes := Plot.drawBands st l one ++ Plot.drawNotes st l one
+    let (paths, label) : Nat × String := match note with
+      | .text _ s .. => (0, s)
+      | .point _ s | .hline _ s | .vline _ s | .hband _ _ s .. | .vband _ _ s .. => (1, s)
+    let labels := shapes.filterMap fun sh => match sh with
+      | .text s .. => some s
+      | _ => none
+    let expected := if label.isEmpty then #[] else #[label]
+    if labels != expected || shapes.size != paths + expected.size then
+      ps := ps.push s!"panel {panel} annotation {i} {repr label} was not fully drawn"
+  return ps
+
+/-- A shared axis must represent the same projected domain in both panels. -/
+private def sameDomain (a b : Plot.Scale) : Bool :=
+  a.kind == b.kind && a.lo == b.lo && a.hi == b.hi
+
 /-- Count the emitted shapes of each series in its actual panel layout. A legend entry
 does not count. Each bar group needs its own bars. A missing projected bar is a refusal
 even if other groups have bars. -/
@@ -303,12 +362,32 @@ private def seriesCounts (fig : Plot.Figure) : Array (String × Nat) × Array St
   let mut counts := #[]
   let mut ps := #[]
   let layout := fig.layout
+  let cols := max 1 (min fig.columns fig.panels.size)
+  let legend := fig.legendEntries
   if layout.size != fig.panels.size then ps := ps.push "missing plot panel layout"
   for ((p, l), panel) in (fig.panels.zip layout).zipIdx do
     let mut idx := 0
+    ps := ps ++ noteProblems fig.style panel p l
+    if !l.xLabels then
+      let bottom := panel + ((layout.size - 1 - panel) / cols) * cols
+      let shared := fig.panels[bottom]!
+      if p.categories != shared.categories || !sameDomain l.sx layout[bottom]!.sx ||
+          (!p.x.label.isEmpty && p.x.label != shared.x.label) then
+        ps := ps.push s!"panel {panel} has different shared horizontal labels"
+    if !l.yLabels then
+      let left := panel - panel % cols
+      if !sameDomain l.sy layout[left]!.sy ||
+          (!p.y.label.isEmpty && p.y.label != fig.panels[left]!.y.label) then
+        ps := ps.push s!"panel {panel} has a different shared vertical label"
     let names := p.seriesNames
+    if fig.showsLegend then
+      let entries := { fig with panels := #[p] }.legendEntries
+      if names.filter (!·.isEmpty) != entries.map Prod.fst || !entries.all legend.contains then
+        ps := ps.push s!"panel {panel} has missing or inconsistent legend keys"
     for s in p.series do
       let n := (Plot.drawSeries fig.style l s idx).size
+      if !projected l n s then
+        ps := ps.push s!"panel {panel} series {idx} {names.getD idx ""} lost data in projection"
       let amounts : Array Nat := match s with
         | .bars cats groups .. => groups.map fun (_, vs) =>
           ((vs.extract 0 cats.size).filter fun (v : Float) => v.isFinite && v != 0).size
@@ -324,15 +403,42 @@ private def seriesCounts (fig : Plot.Figure) : Array (String × Nat) × Array St
         idx := idx + 1
   return (counts, ps)
 
+/-- Texts emitted at one level of a plot, in painting order. -/
+private def texts (cs : Array Shape) : Array String :=
+  cs.filterMap fun sh => match sh with
+    | .text s .. => some s
+    | _ => none
+
+/-- Identify the text between the previous data clip and the next grid. Before
+the first grid it must give the title and legend. Within each panel the categories
+precede numeric ticks, and explicit axis labels, titles and notes follow them. -/
+private def labelsMatch (fig : Plot.Figure) (prev : Option (Plot.Panel × Plot.PanelLayout))
+    (cs : Array Shape) : Bool := Id.run do
+  let actual := texts cs
+  let some (p, l) := prev | do
+    let title := if fig.title.isEmpty then #[] else #[fig.title]
+    let legend := if fig.showsLegend then fig.legendEntries else #[]
+    let swatches := legend.foldl (fun n e => n + (Plot.swatchShapes fig.style 0 0 e).size) 0
+    return actual == title ++ legend.map Prod.fst && cs.size == actual.size + swatches
+  let cats := if l.xLabels then l.categories else #[]
+  let tail := #[if l.xLabels then p.x.label else "", if l.yLabels then p.y.label else "",
+    p.title, if l.hasData then "" else "No data"].filter (!·.isEmpty) ++
+    texts (Plot.drawNotes fig.style l p)
+  return actual.size ≥ cats.size + tail.size && actual.take cats.size == cats &&
+    actual.extract (actual.size - tail.size) == tail
+
 /-- Match the exact grid paths preceding each panel's bands and clipped data. The
 renderer emits one leaf per top-level title, swatch, axis, band and note, and one per
 child of the clipped group. Refuse unfamiliar structure instead of guessing indices. -/
-private def grids (fig : Plot.Figure) (f : Frame) : Except String (Array Nat) := do
+private def grids (fig : Plot.Figure) (f : Frame) (counts : Array (String × Nat)) :
+    Except String (Array Nat) := do
   let err := "plot structure differs from its panel layout"
   let .group cs .. := body f | throw err
   let layout := fig.panels.zip fig.layout
   let mut panel := 0
   let mut slots := #[]
+  let mut idx := 0
+  let mut prev := none
   let mut k := 0
   let mut start := 0
   for (sh, j) in cs.zipIdx do
@@ -341,9 +447,18 @@ private def grids (fig : Plot.Figure) (f : Frame) : Except String (Array Nat) :=
     | .group data _ _ (some _) _ =>
       let some (p, l) := layout[panel]? | throw err
       unless data.all (fun c => c matches .path ..) do throw err
+      let stop := idx + p.seriesNames.size
+      let expected := (counts.extract idx stop).foldl (fun k b => k + b.2) 0
+      if data.size != expected then throw s!"panel {panel} has an unexpected data shape count"
+      idx := stop
       let grid := (Plot.drawFrame fig.style l p).1
-      let n := grid.size + (Plot.drawBands fig.style l p).size
+      let bands := Plot.drawBands fig.style l p
+      let n := grid.size + bands.size
       if j < start + n then throw err
+      if !labelsMatch fig prev (cs.extract start (j - n)) ||
+          texts (cs.extract (j - bands.size) j) != texts bands then
+        throw s!"missing or misplaced labels before panel {panel} data"
+      prev := some (p, l)
       for (g, i) in grid.zipIdx do
         let .path a none (some x) .. := g | throw err
         let some (.path b none (some y) ..) := cs[j - n + i]? | throw err
@@ -353,7 +468,8 @@ private def grids (fig : Plot.Figure) (f : Frame) : Except String (Array Nat) :=
       start := j + 1
       panel := panel + 1
     | _ => throw err
-  if panel != layout.size then throw err
+  if panel != layout.size || idx != counts.size then throw err
+  if !labelsMatch fig prev (cs.extract start) then throw "missing or misplaced final panel labels"
   return slots
 
 /-- Reject ragged series before layout supplies zeroes or discards surplus values. -/
@@ -362,6 +478,10 @@ private def barProblems (fig : Plot.Figure) : Array String := Id.run do
   for (p, panel) in fig.panels.zipIdx do
     for (s, i) in p.series.zipIdx do
       if let .bars cats groups .. := s then
+        if cats != p.categories then
+          ps := ps.push s!"panel {panel} series {i} has different category names or order"
+        if cats.isEmpty || cats.any String.isEmpty || cats.toList.eraseDups.length != cats.size then
+          ps := ps.push s!"panel {panel} series {i} needs distinct nonempty categories"
         for ((name, vs), j) in groups.zipIdx do
           if vs.size != cats.size then
             ps := ps.push s!"panel {panel} series {i} group {j} {name} has a count of {vs.size} \
@@ -377,7 +497,7 @@ def plot (fig : Plot.Figure) (width : Float) : Report := Id.run do
     fig.style.text, .linear, fig.problems.map (·.message) ++ ps⟩
   if let .error why := Visibility.checkShape f.shape then
     return { name := "plot", width, series, problems := f.problems.push why }
-  match grids fig f with
+  match grids fig f series with
   | .error why => return { name := "plot", width, series, problems := f.problems.push why }
   | .ok slots => return { inspect f width true (gridSlots := slots) with series }
 

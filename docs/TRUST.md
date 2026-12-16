@@ -1432,8 +1432,23 @@ path outlines must match the point in the motion plan. Other paths stay separate
 The plane check accepts the frame ends of infinite lines and plain rays. Finite segments
 must fit. Plot series are compared inside their axis clip. Each series or bar group needs
 data shapes of its own. Supply exactly one value per category in each bar group. A
-single point can supply a visible marker. An unmarked singleton
-line has no data shape, even if it has a legend entry.
+single point can supply a visible marker. An unmarked singleton line has no data
+shape, even if it has a legend entry.
+
+Each bar series in a panel must use the same distinct, nonempty category names in the
+same order. A shared axis must agree with the visible axis on its domain, scale and
+declared labels. Check the plotted categories, titles, legend entries and annotation
+texts in painting order. Each annotation must produce its own required shapes and
+label. For example, a label at a negative coordinate on a logarithmic axis fails even
+if the same words appear in a legend.
+
+The plot check compares the count of paths in each data clip with the series output.
+It checks projection of finite vertices, counts of markers, error bars and histogram
+observations, and the components of areas and bands. Nonfinite coordinates can split
+a curve into runs. A finite vertex in an isolated run needs a marker. A path that
+crosses the plot boundary can still be intentional. Check its mathematical extent
+separately. Function plots use the renderer's adaptive samples. An emitted path cannot
+establish complete coverage of a continuous function or the correctness of its values.
 
 Read the contextual measurements in each report. The `grid` array records the gridlines
 that match the panel layout and painting order. Each needs measurable ink in isolation.
