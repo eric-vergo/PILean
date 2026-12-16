@@ -60,6 +60,15 @@ function inspect(stacked) {
       Array.from(row.cells, cell => cell.textContent.replace(/\s+/g, ' ').trim()));
     inventory.push({ heading, rows });
     const headers = Array.from(table.tHead.rows[0].cells, cell => cell.textContent.trim());
+    // Layout boxes and textContent survive invisible rows and transparent ancestors.
+    const visibility = { opacityProperty: true, visibilityProperty: true };
+    for (const node of table.querySelectorAll('tr, th, td, th *, td *')) {
+      if (!node.checkVisibility(visibility) ||
+          node.closest('[hidden], [inert], [aria-hidden="true" i]')) {
+        issues.push('hidden content ' + heading + ' ' + node.textContent.trim().slice(0, 32));
+        break;
+      }
+    }
     const bounds = table.getBoundingClientRect();
     if (bounds.left < 0 || bounds.right > innerWidth + 1 ||
         bounds.width > table.parentElement.clientWidth + 1) issues.push('table overflow');
@@ -71,7 +80,8 @@ function inspect(stacked) {
       if (stacked && headers.length >= 4) {
         const label = getComputedStyle(cell, '::before');
         const expected = headers[cell.cellIndex];
-        if (label.content !== JSON.stringify(expected) + ' / ""' || label.display === 'none') {
+        if (label.content !== JSON.stringify(expected) + ' / ""' ||
+            label.display === 'none' || label.visibility !== 'visible' || label.opacity === '0') {
           issues.push('expected ' + expected + ', got ' + label.content);
         }
       }
@@ -85,6 +95,56 @@ function inspect(stacked) {
     }
   }
   return { tag: document.querySelector('main h1').id, inventory, issues: issues.slice(0, 4) };
+}
+
+// Check each table's accessible roles independently of the DOM inventory. A clipped native
+// header in the narrow layout still has to be exposed as a column header.
+async function checkRoles(page, tables) {
+  const rendered = page.locator('main table.tabular');
+  assert.equal(await rendered.and(page.getByRole('table')).count(), tables.length);
+  for (const [index, { heading, rows }] of tables.entries()) {
+    const table = rendered.nth(index);
+    const counts = await Promise.all(['row', 'columnheader', 'cell'].map(role =>
+      table.getByRole(role).count()));
+    const cells = rows.slice(1).reduce((total, row) => total + row.length, 0);
+    assert.deepEqual(counts, [rows.length, rows[0].length, cells], heading + ' accessible roles');
+  }
+}
+
+// Hide content without changing the source text, then restore the untouched page between cases.
+async function checkHiddenContent(page, tables) {
+  const row = 'main table.tabular tbody tr:nth-child(2)';
+  for (const [selector, attribute, value] of [
+    [row, 'style', 'visibility:hidden'],
+    [row, 'hidden', ''],
+    [row + ' td', 'inert', ''],
+    [row + ' td', 'aria-hidden', 'true'],
+    [row + ' td p', 'style', 'opacity:0'],
+    ['main', 'style', 'opacity:0'],
+    ['main', 'aria-hidden', 'true'],
+    [row + ' td', 'role', 'presentation']
+  ]) {
+    const target = page.locator(selector).first();
+    const original = await target.getAttribute(attribute);
+    try {
+      await target.evaluate((node, [key, val]) => node.setAttribute(key, val), [attribute, value]);
+      if (attribute === 'role') {
+        await assert.rejects(checkRoles(page, tables), /accessible roles/);
+      } else {
+        if (value === 'visibility:hidden') {
+          await assert.rejects(checkRoles(page, tables), /accessible roles/);
+        }
+        const result = await page.evaluate(inspect, true);
+        assert.ok(result.issues.some(issue => issue.startsWith('hidden content')),
+          'undetected ' + selector + ' ' + attribute + '=' + value);
+      }
+    } finally {
+      await target.evaluate((node, [key, val]) => {
+        if (val === null) node.removeAttribute(key);
+        else node.setAttribute(key, val);
+      }, [attribute, original]);
+    }
+  }
 }
 
 // Visit each section and check the first capability by its accessible header and cell names.
@@ -113,6 +173,11 @@ async function check(browser, colorScheme, javaScriptEnabled) {
       assert.deepEqual(result.issues, [], section + ' ' + width + ' ' + result.issues.join(', '));
       assert.equal(result.tag, tag);
       assert.deepEqual(result.inventory, tables, section + ' table contents at ' + width);
+      await checkRoles(page, tables);
+      if (tag === 'range-counts' && width === 390 &&
+          !javaScriptEnabled && colorScheme === 'light') {
+        await checkHiddenContent(page, tables);
+      }
       count += result.inventory.length;
       if (section.startsWith('Table-1_')) {
         found = true;
