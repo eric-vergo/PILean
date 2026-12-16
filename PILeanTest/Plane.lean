@@ -365,7 +365,9 @@ private def inkLayoutChecks : Array (String × Bool) :=
       let chord := segment ⟨-0.4, 0.01⟩ ⟨0.4, 0.41⟩ |>.width 12
       let f := page #[title .center, chord]
       (kinds { f with style := { text := formula 30 } }).isEmpty &&
-      (kinds { f with style := { text := formula 0 } }).contains .labelOverItem),
+      (kinds { f with style := { text := formula 0 } }).contains .labelOverItem &&
+      (kinds { f with style := { text := formula 6.5 } }).contains .labelOverItem &&
+      (kinds { f with style := { text := formula 8 } }).isEmpty),
     ("round caps reach the corner of the box only within the stroke radius",
       (kinds (page #[title .aboveRight, cap 14])).contains .labelOverItem &&
       (kinds (page #[title .aboveRight, cap 11])).isEmpty),

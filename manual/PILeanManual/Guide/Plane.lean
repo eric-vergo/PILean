@@ -222,6 +222,11 @@ figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes
 * a role that the style does not name
 * a color that the dark theme of an inline picture changes incorrectly.
 
+A stroke can touch an empty corner of a formula box if its centerline stays outside the
+box and the glyphs clear the stroke by more than one pixel. PILean checks this clearance
+for upright formulas that the text engine always draws as paths. It uses the full box for
+formulas with more than 2048 path commands or strokes with more than 32 line segments.
+
 For a dashed line, the label and page checks include the round ends of each dash.
 If a path can require more than 4096 dash intervals, these checks use the full stroke.
 The incidence check always uses the continuous line.

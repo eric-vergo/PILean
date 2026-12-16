@@ -17,7 +17,10 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
   that the label is not attached to. Strokes are a segment, a line, the boundary of a circle, an
   arrowhead, and similar. A label is attached only to the marker at its point (to
   `attachTolerance`). A label beside a point, or centered on it, keeps clear of all strokes, also
-  those through its point.
+  those through its point. For outlined formulas, a stroke can touch an empty corner if
+  its centerline misses the box and the glyphs clear the stroke by more than one pixel.
+  This refinement applies to upright labels with at most 2048 path commands and individual
+  strokes with at most 32 flattened segments.
 * `outside`: a label, a marker or a stroke extends beyond the page.
 * `markersTooClose`: two markers come nearer than `markerGap` to each other (or overlap), so that
   they look like one marker.
@@ -403,10 +406,44 @@ private def pathOutside (page : Box) (path : InkPath) : Bool :=
     outside ⟨b.x0, b.y0⟩ || outside ⟨b.x1, b.y1⟩
   else path.segments.any fun (a, b) => outside a || outside b
 
-/-- True if a box touches the ink, including round caps and filled markers. -/
-private def inkMeets (box : Box) (paths : Array InkPath) : Bool :=
+/-- Control points relative to the top center of the measured box. Only a typesetter whose
+SVG always uses paths can guarantee this geometry. Keep the full box for slanted text, or
+when a formula exceeds the bound on the number of commands. -/
+private def glyphSupport (e : Env) (lf : Leaf) : Option (Array Point × Float) := do
+  let .label s .. := lf.geom | none
+  let engine := e.style.text
+  guard (!engine.native && !lf.look.italic)
+  let text := labelText s
+  let size := lf.look.size.getD e.ps.labelSize
+  let weight := lf.look.weight.getD 1
+  let shape := engine.shape text size weight
+  guard (shape.fill.cmds.size + shape.strokes.cmds.size ≤ 2048)
+  let base : Point := ⟨-(engine.width text size weight) / 2, size * engine.ascent⟩
+  let pts := (shape.fill.cmds ++ shape.strokes.cmds).flatMap fun cmd =>
+    cmd.points.toArray.map (· + base)
+  guard (!pts.isEmpty)
+  return (pts, max 0 (shape.strokeWidth / 2))
+
+/-- An empty corner may touch a stroke if all glyphs stay on one side of the line, with
+one extra pixel for antialiasing. Each Bézier curve stays within its control points' convex
+hull. A centerline through the box still blocks the placement. -/
+private def glyphsClear (box : Box) (support : Thunk (Option (Array Point × Float)))
+    (a b : Point) (radius : Float) : Bool := Id.run do
+  if a == b || segmentMeetsBox a b box then return false
+  let some (points, extra) := support.get | return false
+  let d := unitOf (b - a)
+  let origin : Point := ⟨(box.x0 + box.x1) / 2, box.y0⟩
+  let signed := fun (p : Point) => d.x * (p.y - a.y) - d.y * (p.x - a.x)
+  let side : Float := if signed origin < 0 then -1 else 1
+  return points.all fun p => side * signed (origin + p) > radius + extra + 1
+
+/-- Test the label against the drawn ink. Markers and complex paths keep the whole label box.
+The limit on segments bounds the work of projecting control points for a single path. -/
+private def inkMeets (box : Box) (paths : Array InkPath) (marker : Bool)
+    (support : Thunk (Option (Array Point × Float))) : Bool :=
   paths.any fun path =>
-    path.segments.any (fun (a, b) => strokeMeets box a b path.radius) ||
+    path.segments.any (fun (a, b) => strokeMeets box a b path.radius &&
+      (marker || path.segments.size > 32 || !glyphsClear box support a b path.radius)) ||
       insidePolylines ⟨box.x0, box.y0⟩ path.fills
 
 /-- The fills that an element that encloses a region (`Geom.encloses`) puts on the page. These
@@ -582,6 +619,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
   -- labels against labels and against everything else
   for i in [0:n] do
     let some (bi, qi) := labels[i]! | continue
+    let support := Thunk.mk fun _ => glyphSupport e leaves[i]!
     for j in [i + 1:n] do
       if let some (bj, _) := labels[j]! then
         if boxesOverlap bi bj o.labelTolerance then
@@ -589,7 +627,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
             s!"{leaves[i]!.name i} overlaps {leaves[j]!.name j}"⟩
     for j in [0:n] do
       if j == i || (labels[j]!).isSome then continue
-      if inkMeets bi paths[j]! &&
+      if inkMeets bi paths[j]! markers[j]!.isSome support &&
           !attachedTo qi markers[j]! o.attachTolerance then
         out := out.push ⟨.labelOverItem, #[i, j],
           s!"{leaves[i]!.name i} lies over {leaves[j]!.name j}"⟩
@@ -749,6 +787,7 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
       let .label s p pl off := lf.geom | continue
       let cands := pl.candidates
       let base := off.getD e.ps.labelOffset
+      let support := Thunk.mk fun _ => glyphSupport e lf
       let fits := fun (q : Placement) (d : Float) (room : Float) =>
         match labelOf e { lf with geom := .label s p q (some d) } with
         | none => false
@@ -758,7 +797,8 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
             occupied.all (fun c => !boxesOverlap b c o.labelTolerance) &&
             (List.range leaves.size).all fun j =>
               attachedTo at_ markers[j]! o.attachTolerance ||
-                (!boxMeets wide segs[j]! none && !inkMeets b paths[j]!)
+                (!boxMeets wide segs[j]! none &&
+                  !inkMeets b paths[j]! markers[j]!.isSome support)
       let mut pick : Placement × Float := (cands[0]!, base)
       let mut found := false
       for room in [o.labelClearance, 0] do
