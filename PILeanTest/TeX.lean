@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean
 import PILean.Text.TeXFull
@@ -491,9 +492,33 @@ def trustChecks : Array (String × Bool) :=
           fp o != fp { o with textEngine := "" }
       | none => false)]
 
+/-- The disk labels keep their positions and contrast on both fills, for both math fonts.
+Replacing the two roles with the colors of their construction lines must lose contrast. -/
+private def diskChecks : Array (String × Bool) :=
+  TeXExamples.planes.flatMap fun (name, f) =>
+    let placed := f.autoPlaced
+    let labels := placed.leaves.filterMap fun lf => match lf.geom with
+      | .label _ _ side (some offset) => some (side, offset)
+      | _ => none
+    let lines := { placed with items := placed.items.map fun (it : Plane.Item) => match it with
+      | .shape (.label ..) l _ => match l.tone with
+        | .role "step label" => it.accent 2
+        | .role "radius label" => it.faint
+        | _ => it
+      | _ => it }
+    #[(s!"{name} meets the layout and contrast checks", placed.problems.isEmpty),
+      (s!"{name} label positions",
+        match labels with
+        | #[(.aboveRight, a), (.left, b), (.aboveRight, c), (.toward angle, d),
+            (.aboveRight, e), (.belowLeft, g)] =>
+          [a, b, c, d, e, g] == [6, 6, 6, 15, 10, 6] && (angle + 1.400936).abs < 1e-6
+        | _ => false),
+      (s!"{name} detects construction colors on labels",
+        lines.problems.any fun p => p.kind == .lowContrast && p.items == #[12])]
+
 /-- All pure checks. -/
 def checks : Array (String × Bool) :=
-  engineChecks ++ errorChecks ++ ruleChecks ++ widthChecks ++ trustChecks
+  engineChecks ++ errorChecks ++ ruleChecks ++ widthChecks ++ trustChecks ++ diskChecks
 
 /-- Compares the gallery of `TeXExamples` with `examples/` (or rewrites it with `update`). -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
