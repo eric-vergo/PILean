@@ -54,53 +54,97 @@ input_file siteFiguresFile where
 lean_exe «pilean-leantex-build» where
   root := `PILeanTest.LeantexBuild
 
-/-- The record of the LeAnTeX that PILean's workspace builds (`.lake/build/leantex/BUILD`), which
-`PILean.Trust.LeantexBuild` holds: LeAnTeX's revision, and the SHA-256 of each of its source
-files, font files and `.olean` files, computed from the bytes by `pilean-leantex-build`
-(`PILeanTest.LeantexBuild`). The target runs after LeAnTeX's libraries are built, and again when
-one of their `.olean` files, a source file or a font file changes, or the manifest or the commit of
-LeAnTeX's folder (`.git/HEAD`) changes: a new pin is a new revision even when no file of LeAnTeX's
-libraries changed.
+/-- Track the bytes and names used by the record writer, including the two root modules. -/
+private def leantexInputs (dir manifest : System.FilePath) : SpawnM (Job Unit) := do
+  let mut files := #[← inputBinFile manifest]
+  for name in ["LeAnTeX.lean", "LeAnTeXFonts.lean", "lakefile.lean", "lean-toolchain"] do
+    files := files.push (← inputBinFile (dir / name))
+  let head := dir / ".git" / "HEAD"
+  if ← head.pathExists then files := files.push (← inputBinFile head)
+  let sources ← inputDir (dir / "LeAnTeX") false (fun p => p.extension == some "lean")
+  let fontSources ← inputDir (dir / "LeAnTeXFonts") false (fun p => p.extension == some "lean")
+  let fonts ← inputDir (dir / "fonts") false (fun _ => true)
+  let paths := (sources.zipWith (· ++ ·) fontSources).zipWith (· ++ ·) fonts
+  let inputs := paths.zipWith (· ++ ·) (Job.collectArray files)
+  inputs.mapM fun ps => addTrace (.ofHash (pureHash (ps.map toString)))
 
-The LeAnTeX is that of the workspace of PILean's package, with its manifest, when that package has
-one built (`.lake/packages/leantex` in it), as `PILean.Trust.ownLeantexDir?` finds it for the
-audit: a project inside PILean's repository that requires PILean by its path writes this record in
-PILean's own build folder, so it records the same LeAnTeX as PILean's workspace. Otherwise (a
-project that requires PILean as a package) it is the LeAnTeX of the workspace that builds. -/
+/-- Include extra modules and file renames in the trace of each compiled library. -/
+private def leantexOleans (lib : System.FilePath) : SpawnM (Job Unit) := do
+  let files ← inputDir lib false (fun p => p.extension == some "olean")
+  files.mapM fun ps => addTrace (.ofHash (pureHash (ps.map toString)))
+
+/-- Record the workspace dependency that Lake builds for PILean. A separate build inside the
+package directory cannot supply its revision, source files, fonts or compiled modules. -/
 target leantexBuild pkg : System.FilePath := do
   let exe ← «pilean-leantex-build».fetch
   let ws ← getWorkspace
   let some tex := ws.findPackageByName? `leantex
     | error "the workspace has no package leantex"
-  let own := pkg.dir / ".lake" / "packages" / "leantex"
-  let ownLib := own / ".lake" / "build" / "lib" / "lean"
-  let ownReal ← try some <$> IO.FS.realPath own catch _ => pure none
-  let useOwn := ownReal.isSome && ownReal != some (← IO.FS.realPath tex.dir) &&
-    (← (ownLib / "LeAnTeX.olean").pathExists)
-  let texDir := if useOwn then own else tex.dir
-  let texLib := if useOwn then ownLib else tex.leanLibDir
   let mut oleans : Array (Job Unit) := #[]
-  if useOwn then
-    oleans := #[(← inputDir ownLib false (fun p => p.extension == some "olean")).map (fun _ => ())]
-  else
-    for n in [`LeAnTeX, `LeAnTeXFonts] do
-      let some lib := tex.findLeanLib? n | error s!"LeAnTeX has no library {n}"
-      let mods ← (← lib.modules.fetch).await
-      for m in mods do oleans := oleans.push ((← m.olean.fetch).map (fun _ => ()))
-  let sources ← inputDir (texDir / "LeAnTeX") false (fun p => p.extension == some "lean")
-  let fontSources ← inputDir (texDir / "LeAnTeXFonts") false
-    (fun p => p.extension == some "lean")
-  let fonts ← inputDir (texDir / "fonts") false (fun _ => true)
-  let manifest := (if useOwn then pkg.dir else ws.root.dir) / "lake-manifest.json"
-  let head := texDir / ".git" / "HEAD"
-  let mut revs := #[← inputFile manifest true]
-  if ← head.pathExists then revs := revs.push (← inputFile head true)
-  let deps := (Job.collectArray oleans).mix (sources.mix (fontSources.mix fonts)) |>.mix
-    (Job.collectArray revs)
+  for n in [`LeAnTeX, `LeAnTeXFonts] do
+    let some lib := tex.findLeanLib? n | error s!"LeAnTeX has no library {n}"
+    let mods ← (← lib.modules.fetch).await
+    for m in mods do oleans := oleans.push ((← m.olean.fetch).map (fun _ => ()))
+  let manifest := ws.root.dir / "lake-manifest.json"
+  let inputs ← leantexInputs tex.dir manifest
+  let built := Job.collectArray oleans
+  let _ ← built.await
+  let deps := (built.mix inputs).mix (← leantexOleans tex.leanLibDir)
   let out := pkg.buildDir / "leantex" / "BUILD"
   buildFileAfterDep out (exe.zipWith (fun e _ => e) deps) (text := true) fun exe =>
     proc { cmd := exe.toString,
-           args := #[out.toString, texDir.toString, texLib.toString, manifest.toString] }
+           args := #[out.toString, tex.dir.toString, tex.leanLibDir.toString, manifest.toString] }
+
+/-- A separate checkout with enough inputs to attempt an independent comparison. -/
+private def comparisonDir? (own lib manifest : System.FilePath) : IO (Option System.FilePath) := do
+  try
+    for file in [manifest, own / ".git" / "HEAD", lib / "LeAnTeX.olean",
+        lib / "LeAnTeXFonts.olean", own / "LeAnTeX.lean", own / "LeAnTeXFonts.lean",
+        own / "lakefile.lean", own / "lean-toolchain"] do
+      unless (← file.metadata).type == .file do return none
+    for dir in ["LeAnTeX", "LeAnTeXFonts", "fonts"] do
+      unless ← (own / dir).isDir do return none
+    return some (← IO.FS.realPath lib)
+  catch _ => return none
+
+/-- Local audit path, separate from the portable record. A path consumer may compile PILean's
+audit in PILean's build folder. Keep the stable folder of that checkout only when the full
+record writer gives exactly the same bytes for both builds. -/
+target leantexAuditDir pkg : System.FilePath := do
+  let record ← leantexBuild.fetch
+  let ws ← getWorkspace
+  let some tex := ws.findPackageByName? `leantex
+    | error "the workspace has no package leantex"
+  let own := pkg.dir / ".lake" / "packages" / "leantex"
+  let lib := own / ".lake" / "build" / "lib" / "lean"
+  let _ ← record.await
+  let actual ← IO.FS.realPath tex.leanLibDir
+  let out := pkg.buildDir / "leantex" / "AUDIT_DIR"
+  let manifest := pkg.dir / "lake-manifest.json"
+  let candidate ← comparisonDir? own lib manifest
+  let paths := (actual.toString, candidate.map toString)
+  let trace : JobM BuildTrace := pure (.ofHash (pureHash paths))
+  let write := fun (selected : System.FilePath) =>
+    IO.FS.writeFile out s!"{actual}\n{selected}"
+  unless candidate.isSome && candidate != some actual do
+    return ← buildFileAfterDep out record (extraDepTrace := trace) fun _ => write actual
+  let exe ← «pilean-leantex-build».fetch
+  let inputs ← leantexInputs own manifest
+  let names ← leantexOleans lib
+  let deps := (exe.zipWith Prod.mk record).zipWith (fun pair _ => pair) (inputs.mix names)
+  buildFileAfterDep out deps (extraDepTrace := trace) fun (exe, record) => do
+    let other := pkg.buildDir / "leantex" / "NESTED"
+    let result ← IO.Process.output {
+      cmd := exe.toString
+      args := #[other.toString, own.toString, lib.toString, manifest.toString] }
+    unless result.exitCode == 0 do return ← write actual
+    let head := (← IO.FS.readFile (own / ".git" / "HEAD")).trimAscii.toString
+    let portable ← IO.FS.readFile record
+    if portable.startsWith s!"PILean leantex-build 1\nrevision {head}\n"
+        && (← IO.FS.readFile other) == portable then
+      write (candidate.getD actual)
+    else
+      write actual
 
 /-- The module of PILean's library that holds the build's record of LeAnTeX (`include_str`),
 `PILean.Trust.LeantexBuild`. Lake compiles a module again when its own file or the `.olean` files
@@ -124,7 +168,7 @@ the identities that they hold are always those of the files. This library is dec
 lean_lib PILeanEmbedded where
   roots := #[`PILean.Trust.AuditSources, `PILean.Trust.Attr]
   needs := #[pileanSourceFiles, pileanRootFile, auditMainFile, lakefileFile, toolchainFile,
-    siteFiguresFile, leantexBuild]
+    siteFiguresFile, leantexBuild, leantexAuditDir]
 
 /-- The test modules, each built on its own (the executables' roots among them, so there is no
 single root module that imports them all). -/

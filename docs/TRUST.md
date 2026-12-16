@@ -2234,11 +2234,20 @@ holds the text (`include_str`); it is the library `PILeanLeantexBuild` of its ow
 as an input, and imports no module of PILean, so that PILean's shared library and its own do not
 need each other (a package that precompiles its modules, such as Verso Blueprint, loads both). The
 engine's identity, `rendererId` and the audit's identity cover the record, and the audit reads
-LeAnTeX's `.olean` files only when they are the recorded ones (`leantexFilesProblem?`). In PILean's
-own repository the record and the audit's folder of LeAnTeX name the LeAnTeX of PILean's own
-workspace (`.lake/packages/leantex`, `ownLeantexDir?`), also when a project in the repository that
-requires PILean by its path (the manual, `verso/`, `mathlib/`) compiled PILean's modules last. All
-of these workspaces pin one LeAnTeX today, so their LeAnTeX folders hold the same files.
+LeAnTeX's `.olean` files only when they are the recorded ones (`leantexFilesProblem?`).
+
+The record always describes the LeAnTeX package that Lake resolves in the current workspace.
+A consumer can build PILean without a second checkout under PILean's own `.lake/packages`.
+When a path consumer such as the manual compiles PILean in its own build folder, the audit can
+keep PILean's local LeAnTeX folder if the two full records match byte for byte. This includes
+the revision, sources, fonts and compiled modules. An absent, incomplete or different copy
+does not supply the audit path.
+
+The target `leantexAuditDir` keeps the workspace and audit paths in
+`.lake/build/leantex/AUDIT_DIR`, outside the portable record. A path change makes Lake check
+`AuditSources` again even if the record stays the same. Both library roots that Lean resolves
+must be in the workspace library folder. If they differ, check `LEAN_PATH` for another copy of
+LeAnTeX and rebuild PILean from the consumer workspace.
 
 The file's `Source` record carries this fingerprint, so changing the specification, the source
 text, the position, the library version or the renderer changes it. The repository and the commit

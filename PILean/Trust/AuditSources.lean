@@ -210,10 +210,9 @@ PILean's repository with the same Lean get the same identity, and `lake exe pile
 `buildToolchainDir` and `buildPileanDir` are the folders of the `.olean` files of Lean and of
 PILean's library that this module was compiled with, fixed at that time. The audit loads the
 modules of Lean's own libraries and of PILean's library from these folders only. `buildLeantexDir`
-is the folder of LeAnTeX's `.olean` files of the workspace of PILean's package
-(`ownLeantexDir?`): a project inside PILean's repository that requires PILean by its path (the
-manual, `verso/`, `mathlib/`) compiles this module again in PILean's own build folder, and the
-folder stays that of PILean's workspace, not the project's.
+is the workspace's LeAnTeX library. When a path consumer recompiles this module in PILean's
+build folder, an identical build in PILean's own checkout provides a stable audit path. Lake
+compares both full records before selecting that folder.
 
 ## Main definitions
 
@@ -449,27 +448,33 @@ elab "build_toolchain_dir%" : term => do folderLiteral (← getLibDir (← getBu
 /-- The folder of LeAnTeX's `.olean` files of the workspace of PILean's package, when PILean's
 package has one: the package's folder is the one above `.lake/build/lib/lean` of the folder
 `pileanLib` of PILean's `.olean` files, and the folder is
-`.lake/packages/leantex/.lake/build/lib/lean` in it, when it holds `LeAnTeX.olean`. A project that
-requires PILean as a package of its own workspace has none: its LeAnTeX is a package beside
-PILean's. -/
+`.lake/packages/leantex/.lake/build/lib/lean` in it, when it holds `LeAnTeX.olean`. This identifies
+a candidate only. Lake checks the independent build record before selecting a separate copy. -/
 def ownLeantexDir? (pileanLib : System.FilePath) : IO (Option System.FilePath) := do
   let some pkg := (List.range 4).foldl (init := some pileanLib) fun p _ => p.bind (·.parent)
     | return none
   let dir := pkg / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib" / "lean"
   return if ← (dir / "LeAnTeX.olean").pathExists then some dir else none
 
-/-- `build_leantex_dir%` is the folder of LeAnTeX's `.olean` files that PILean imports, as a string
-literal: the folder of the workspace of PILean's package (`ownLeantexDir?`), or else the folder
-that the `.olean` file of `LeAnTeX` is found in where the term is compiled. -/
+/-- The audit directory selected by Lake. The path is a local build input, separate from the
+portable LeAnTeX record. Only the imported library and a matching package copy are candidates. -/
 elab "build_leantex_dir%" : term => do
   let audit ← findOLean `PILean.Trust.Audit
   let some lib := (`PILean.Trust.Audit).components.foldl (init := some audit)
       fun p _ => p.bind (·.parent)
     | throwError "no folder for {audit}"
-  if let some dir ← ownLeantexDir? lib then return ← folderLiteral dir
-  let file ← findOLean `LeAnTeX
-  let some dir := file.parent | throwError "no folder for {file}"
-  folderLiteral dir
+  let some build := lib.parent.bind (·.parent) | throwError "no build folder for {lib}"
+  let [workspace, selected] := (← IO.FS.readFile (build / "leantex" / "AUDIT_DIR")).splitOn "\n"
+    | throwError "Invalid LeAnTeX audit paths. Rebuild PILean in the current workspace."
+  for root in [`LeAnTeX, `LeAnTeXFonts] do
+    let file ← findOLean root
+    let some dir := file.parent | throwError "no folder for {file}"
+    unless (← IO.FS.realPath dir).toString == workspace do
+      throwError "{file} is outside {workspace}. Check LEAN_PATH and rebuild PILean."
+  if selected == workspace then return mkStrLit selected
+  if let some own ← ownLeantexDir? lib then
+    if (← IO.FS.realPath own).toString == selected then return ← folderLiteral own
+  throwError "LeAnTeX's audit folder changed. Rebuild PILean in the current workspace."
 
 /-- `build_pilean_dir%` is the folder that the `.olean` file of `PILean.Trust.Audit` is found in
 where the term is compiled, without the module's own part `PILean/Trust/Audit.olean`, as a string
