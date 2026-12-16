@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Table 2: pgfplots</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
+
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
+
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
+    }
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range" aria-labelledby="--verso-manual-title-range" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-range" class><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="The-TikZ-and-Manim-Range/How-to-Read-the-Tables/#range-read">How to Read the Tables</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/#range-not-supported">Rows Marked Not Supported This Round</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core">Table 1: TikZ and PGF Core</a></td></tr><tr class="current numbered"><td class="num">5.4.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots">Table 2: pgfplots</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd">Table 3: tikz-cd</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide">Table 4: tkz-euclide</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="The-TikZ-and-Manim-Range/Table-5___-Specialized-Mathematical-Pictures/#range-table-5-specialized-mathematical-pictures">Table 5: Specialized Mathematical Pictures</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community">Table 6: Manim Community</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures">Table 7: Mathlib Figures</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1">The Gallery List (Package G1)</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/#range-the-reel-list-package-a11">The Reel List (Package A11)</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="The-TikZ-and-Manim-Range/Counts/#range-counts">Counts</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/#range-questions">Decisions and Open Questions</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range-table-2-pgfplots" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range-table-2-pgfplots" aria-labelledby="--verso-manual-title-range-table-2-pgfplots" checked="checked"/></label><span class="number">5.4.</span> <span id="--verso-manual-title-range-table-2-pgfplots" class="current"><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots">Table 2: pgfplots</a></span></div><table><tr class="numbered"><td class="num">5.4.1.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-2-1-axes">Axes</a></td></tr><tr class="numbered"><td class="num">5.4.2.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-2-2-plot-kinds">Plot Kinds</a></td></tr><tr class="numbered"><td class="num">5.4.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-2-3-ticks-grids-legends-annotations-layout">Ticks, Grids, Legends, Annotations, Layout</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core" rel="prev" title="5.3. Table 1: TikZ and PGF Core"><span class="arrow">←</span><span class="where">5.3. Table 1: TikZ and PGF Core</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd" rel="next" title="5.5. Table 3: tikz-cd"><span class="where">5.5. Table 3: tikz-cd</span><span class="arrow">→</span></a></nav><section><h1 id="range-table-2-pgfplots">5.4. Table 2: pgfplots<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-2-pgfplots&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The references are the names of sections of the pgfplots manual. For a plot, exact data are data
+that come from Lean as rational numbers or integers. A plot of a floating-point function is an
+illustration in each row.</p><section><h2 id="range-table-2-2-1-axes">5.4.1. Axes<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-2-2-1-axes&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Linear axis in a box</p></td><td><p>Axis Descriptions; The Axis Environments</p></td><td><p>present: <code>Plot.Axis</code>, <code>Panel</code></p></td><td><p>R4</p></td><td><p>G-10 Fourier partial sums</p></td><td><p>exact: the data points; the scale to the page: tested only
+</p></td></tr><tr><td><p>Axis lines through the origin with arrow tips (school axes)</p></td><td><p>Axis Descriptions, Axis Lines; Moving Axis Lines</p></td><td><p>absent</p></td><td><p>F2a</p></td><td><p>G-08 Tangent and secant</p></td><td><p>choice only for the axis style; exact: the data
+</p></td></tr><tr><td><p>Logarithmic axes: x, y, or both</p></td><td><p>The Axis Environments (<code>semilogxaxis</code>, <code>semilogyaxis</code>, <code>loglogaxis</code>)</p></td><td><p>present: <code>ScaleKind.log</code></p></td><td><p>R4</p></td><td><p>gallery: logarithmic plot</p></td><td><p>exact: the data; the logarithm for the page position: tested only
+</p></td></tr><tr><td><p>Equal units on both axes</p></td><td><p>Scaling Options (<code>axis equal</code>)</p></td><td><p>present: <code>Panel.equalAspect</code></p></td><td><p>R4</p></td><td><p>G-14 Polar curves</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Fixed domain and automatic limits widened to ticks</p></td><td><p>Specifying the Plotted Range</p></td><td><p>present: <code>Axis.domain</code>, <code>includeZero</code></p></td><td><p>R4</p></td><td><p>G-36 Normal density</p></td><td><p>exact: the domain as data
+</p></td></tr><tr><td><p>Symbolic (category) coordinates</p></td><td><p>Symbolic Coordinates and User Transformations</p></td><td><p>partial: categories of <code>Series.bars</code> only</p></td><td><p>F2a</p></td><td><p>G-38 Markov chain (stationary bars)</p></td><td><p>exact: the category list
+</p></td></tr><tr><td><p>Second y axis on the right</p></td><td><p>Axis Descriptions, Two Ordinates (y-axis) or Multiple Axes</p></td><td><p>absent</p></td><td><p>F2a</p></td><td><p>Table 2 sample: two scales</p></td><td><p>exact: the data of each axis
+</p></td></tr><tr><td><p>Polar axis</p></td><td><p>Related Libraries, Polar Axes</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-14 Polar curves</p></td><td><p>exact: the data in polar form when radius and turn are rational; the page point: floating
+</p></td></tr><tr><td><p>Ternary diagram</p></td><td><p>Related Libraries, Ternary Diagrams</p></td><td><p>absent</p></td><td><p>not supported this round: a diagram of chemistry and materials science, with its own axis system</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Smith chart</p></td><td><p>Related Libraries, Smith Charts</p></td><td><p>absent</p></td><td><p>not supported this round: an engineering chart, with its own axis system</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Three-dimensional axis</p></td><td><p>Three Dimensional Plot Types; 3D Axis Configuration</p></td><td><p>absent</p></td><td><p>not supported this round: no 3D</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Dates as input coordinates</p></td><td><p>Related Libraries, Dates as Input Coordinates</p></td><td><p>absent</p></td><td><p>not supported this round: no use in mathematical pictures</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Units on axis labels</p></td><td><p>Related Libraries, Units in Labels</p></td><td><p>absent</p></td><td><p>not supported this round: a label is LaTeX text; the author writes the unit</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Reversed axis and axis direction</p></td><td><p>Scaling Options (<code>x dir</code>, <code>y dir</code>)</p></td><td><p>absent</p></td><td><p>F2a</p></td><td><p>Table 2 sample: two scales</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Axis discontinuity mark</p></td><td><p>Axis Descriptions, Axis Discontinuities</p></td><td><p>absent</p></td><td><p>not supported this round: a broken axis hides scale; a log axis or a second panel is used</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Width and height of a plot</p></td><td><p>The Picture's Size: Bounding Box and Clipping; Scaling Options</p></td><td><p>present: <code>Figure.width</code>, <code>Figure.height</code></p></td><td><p>R4</p></td><td><p>every plot</p></td><td><p>tested only
+</p></td></tr><tr><td><p>Order of the axis lines, the grid and the plots (layers)</p></td><td><p>Layers</p></td><td><p>absent (one fixed order)</p></td><td><p>F2a</p></td><td><p>Table 2 sample: horizontal bars</p></td><td><p>choice only</p></td></tr></table></section><section><h2 id="range-table-2-2-2-plot-kinds">5.4.2. Plot Kinds<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-2-2-2-plot-kinds&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Line plot of data</p></td><td><p>Two Dimensional Plot Types, Linear Plots</p></td><td><p>present: <code>Series.line</code>, <code>Plot.Exact.ofSamples</code></p></td><td><p>R4</p></td><td><p>G-10 Fourier partial sums</p></td><td><p>exact: the points
+</p></td></tr><tr><td><p>Function plot, sampled</p></td><td><p>Two Dimensional Plot Types, Linear Plots; The <code>\addplot</code> Command: Computing Coordinates with
+Mathematical Expressions</p></td><td><p>present: <code>Series.function</code> (adaptive, floating), <code>Plot.Exact.ofExact</code> (rational)</p></td><td><p>R4</p></td><td><p>G-08 Tangent and secant</p></td><td><p>exact on a stated rational grid for a rational function; illustration for a floating function
+</p></td></tr><tr><td><p>Function plot with a bound over the real numbers</p></td><td><p>not in pgfplots (PILean's own)</p></td><td><p>present: <code>CertifiedPlot</code> in <code>pilean-mathlib</code> (exp, cos, log, arctan, square root, sine)</p></td><td><p>X1 (kept, re-based)</p></td><td><p>X-09 Bernstein approximation</p></td><td><p>exact: the vertices; proved: the polyline is vertically within a stated bound of the real
+function over the whole interval
+</p></td></tr><tr><td><p>Smooth curve through data points</p></td><td><p>Two Dimensional Plot Types, Smooth Plots</p></td><td><p>absent</p></td><td><p>F2b (cubic segments with rational control points)</p></td><td><p>G-36 Normal density</p></td><td><p>exact: the data points and the control points; that the curve is the function: not stated
+</p></td></tr><tr><td><p>Constant (step) plots</p></td><td><p>Two Dimensional Plot Types, Constant Plots</p></td><td><p>present: <code>Series.step</code></p></td><td><p>R4</p></td><td><p>gallery: step plot</p></td><td><p>exact: the points
+</p></td></tr><tr><td><p>Bar plots, grouped and stacked</p></td><td><p>Two Dimensional Plot Types, Bar Plots; Stacked Plots: Stacked Bar Plots and Nodes Near Coords</p></td><td><p>present: <code>Series.bars</code></p></td><td><p>R4</p></td><td><p>G-38 Markov chain (stationary bars)</p></td><td><p>exact: the values
+</p></td></tr><tr><td><p>Horizontal bars</p></td><td><p>Two Dimensional Plot Types, Bar Plots (<code>xbar</code>)</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>Table 2 sample: horizontal bars</p></td><td><p>exact: the values
+</p></td></tr><tr><td><p>Histogram</p></td><td><p>Two Dimensional Plot Types, Histograms; Related Libraries, Statistics: Histograms</p></td><td><p>present: <code>Series.histogram</code>, <code>histogramBins</code> (floating)</p></td><td><p>R4, F2b (exact bins for rational data)</p></td><td><p>G-36 Normal density (variant)</p></td><td><p>decidable: the count of each bin for rational data and rational edges
+</p></td></tr><tr><td><p>Comb (stem) plots</p></td><td><p>Two Dimensional Plot Types, Comb Plots</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>X-06 Sums of two squares (count plot)</p></td><td><p>exact: the points
+</p></td></tr><tr><td><p>Scatter plot</p></td><td><p>Two Dimensional Plot Types, Scatter Plots</p></td><td><p>present: <code>Series.scatter</code>, <code>scatterOfSamples</code></p></td><td><p>R4</p></td><td><p>gallery: scatter plot</p></td><td><p>exact: the points
+</p></td></tr><tr><td><p>Scatter with color or size from a third value</p></td><td><p>Providing Color Data – Point Meta</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-12 Contours with gradient (variant)</p></td><td><p>exact: the third value; choice only for its color
+</p></td></tr><tr><td><p>Area under a curve</p></td><td><p>Two Dimensional Plot Types, Area Plots; Closing Plots</p></td><td><p>present: <code>Series.area</code></p></td><td><p>R4</p></td><td><p>G-36 Normal density</p></td><td><p>exact: the boundary points
+</p></td></tr><tr><td><p>Stacked areas and stacked lines</p></td><td><p>Two Dimensional Plot Types, Stacked Plots</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>Table 2 sample: stacked areas</p></td><td><p>exact: the values and their partial sums
+</p></td></tr><tr><td><p>Fill between two curves</p></td><td><p>Related Libraries, Fill between; Area Plots: Filling Under/Between Named Plots</p></td><td><p>partial: <code>Series.band</code> between two arrays on shared abscissas</p></td><td><p>F2b (between any two series, with segments split at crossings)</p></td><td><p>X-10 Riemann sums; G-09 Epsilon-delta</p></td><td><p>exact: both boundaries; the crossing points: exact for piecewise-linear rational data
+</p></td></tr><tr><td><p>Error bars</p></td><td><p>Error Bars</p></td><td><p>present: <code>Series.errorBars</code></p></td><td><p>R4</p></td><td><p>gallery: error bars</p></td><td><p>exact: the points and the two errors
+</p></td></tr><tr><td><p>Parametric curve</p></td><td><p>Three Dimensional Plot Types, Parameterized Plots (used in two dimensions); The <code>\addplot</code>
+Command: Computing Coordinates with Mathematical Expressions</p></td><td><p>absent as a series kind (a line through computed points works)</p></td><td><p>F2b</p></td><td><p>G-14 Polar curves (variant)</p></td><td><p>exact on a rational parameter grid for a rational map; else illustration
+</p></td></tr><tr><td><p>Polar plot in a Cartesian or polar axis</p></td><td><p>Two Dimensional Plot Types, Polar Coordinates / Polar Axes</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-14 Polar curves</p></td><td><p>exact on the grid when the map is rational; else illustration
+</p></td></tr><tr><td><p>Vector (quiver) plot</p></td><td><p>Two Dimensional Plot Types, Quiver Plots (Arrows)</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-12 Contours with gradient</p></td><td><p>exact: the base point and the vector of each arrow on a rational grid; the drawn length after
+scaling: choice only
+</p></td></tr><tr><td><p>Slope field</p></td><td><p>not a pgfplots plot type (done with quiver)</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-11 Slope field</p></td><td><p>exact: the slope at each grid point for a rational right-hand side
+</p></td></tr><tr><td><p>Contour lines of a function of two variables</p></td><td><p>Three Dimensional Plot Types, Contour Plots</p></td><td><p>absent</p></td><td><p>F2b (marching squares, exact signs)</p></td><td><p>G-12 Contours with gradient</p></td><td><p>decidable: the signs at the corners of each cell, and so which edges of the cell the drawn
+contour crosses; that the level set of the real function is there: not stated; the curve inside
+a cell: illustration
+</p></td></tr><tr><td><p>Contour lines certified by ball arithmetic</p></td><td><p>not in pgfplots</p></td><td><p>absent</p></td><td><p>not supported this round</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Filled contours</p></td><td><p>Three Dimensional Plot Types, Filled Contour Plots</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-12 Contours with gradient (variant)</p></td><td><p>decidable: the level class of each grid value; the region outlines: illustration
+</p></td></tr><tr><td><p>Heat map (matrix plot)</p></td><td><p>Two Dimensional Plot Types, Image (Matrix) Plots</p></td><td><p>absent (<code>CellPlot</code> marks cells in two classes)</p></td><td><p>F2b</p></td><td><p>X-03 Pascal mod 2 (variant with residues mod 5)</p></td><td><p>exact: the value of each cell; choice only for its color
+</p></td></tr><tr><td><p>Color maps</p></td><td><p>Markers, Linestyles, (Background) Colors and Colormaps: Color Maps; Related Libraries, Colormaps</p></td><td><p>absent (domain coloring has a fixed OKLCH map)</p></td><td><p>F2b, S1 (own maps, light and dark)</p></td><td><p>G-13 Phase portrait</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Color bar</p></td><td><p>Axis Descriptions, Color Bars</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>G-12 Contours with gradient</p></td><td><p>choice only: the map; exact: the tick values
+</p></td></tr><tr><td><p>ColorBrewer palettes</p></td><td><p>Related Libraries, ColorBrewer</p></td><td><p>absent</p></td><td><p>not supported this round: the themes of S1 give the palettes; a third-party palette needs its
+own license record</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Line colored by a value (1D mesh)</p></td><td><p>Two Dimensional Plot Types, 1D Colored Mesh Plots</p></td><td><p>absent</p></td><td><p>F2b (one flat color for each segment)</p></td><td><p>Table 2 sample: colored curve</p></td><td><p>exact: the value of each segment
+</p></td></tr><tr><td><p>Patch plots (triangle meshes, with shading)</p></td><td><p>Two Dimensional Plot Types, Patch Plots; Related Libraries, Patchplots Library</p></td><td><p>absent</p></td><td><p>not supported this round: interpolated shading needs mesh gradients that SVG lacks; flat
+triangles are a simplicial complex of F3</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Surface and mesh plots</p></td><td><p>Three Dimensional Plot Types, Surface Plots, Mesh Plots</p></td><td><p>absent</p></td><td><p>not supported this round: no 3D</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Interrupted plots (gaps at missing or unbounded values)</p></td><td><p>Two Dimensional Plot Types, Interrupted Plots</p></td><td><p>present: non-finite values break a line; jumps break a function curve</p></td><td><p>R4</p></td><td><p>gallery: function with poles</p></td><td><p>exact: which points are present
+</p></td></tr><tr><td><p>Box plots</p></td><td><p>Two Dimensional Plot Types, Box Plots; Related Libraries, Statistics: Box Plots</p></td><td><p>absent</p></td><td><p>F2b</p></td><td><p>Table 2 sample: box plots</p></td><td><p>decidable: median and quartiles of rational data by a stated rule
+</p></td></tr><tr><td><p>Regression line fitted to data</p></td><td><p>Fitting Lines – Regression</p></td><td><p>absent</p></td><td><p>F2b (least squares over the rationals; open question 4)</p></td><td><p>Table 2 sample: regression line</p></td><td><p>decidable: slope and intercept are the least-squares values of the rational data
+</p></td></tr><tr><td><p>A raster image as the source of a plot, placed in axis coordinates</p></td><td><p>The <code>\addplot</code> Command: Using External Graphics as Plot Sources</p></td><td><p>absent</p></td><td><p>F2b (the raster mechanism of phase coloring)</p></td><td><p>G-13 Phase portrait</p></td><td><p>illustration: the raster; exact: its frame in data coordinates
+</p></td></tr><tr><td><p>Phase (domain) coloring of a complex function</p></td><td><p>not in pgfplots</p></td><td><p>present: <code>Raster.DomainColouring</code> (illustration, PNG and PDF)</p></td><td><p>F2b (raster inside a vector picture, zeros and poles overlaid)</p></td><td><p>G-13 Phase portrait</p></td><td><p>illustration: the raster; exact: the overlaid zeros and poles with multiplicities
+(<code>RationalPlot.Verified</code>)
+</p></td></tr><tr><td><p>Plots of sequences with exact points</p></td><td><p>not in pgfplots (PILean's own)</p></td><td><p>present: <code>Diagram.SeqPlot</code></p></td><td><p>R5</p></td><td><p>X-06 Sums of two squares</p></td><td><p>exact: every point
+</p></td></tr><tr><td><p>Tieline plots</p></td><td><p>Two Dimensional Plot Types, Tieline Plots</p></td><td><p>absent</p></td><td><p>not supported this round: belongs to ternary diagrams</p></td><td><p>none</p></td><td><p>none</p></td></tr></table></section><section><h2 id="range-table-2-2-3-ticks-grids-legends-annotations-layout">5.4.3. Ticks, Grids, Legends, Annotations, Layout<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-2-2-3-ticks-grids-legends-annotations-layout&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Automatic ticks and minor ticks</p></td><td><p>Tick Options</p></td><td><p>present: <code>niceTicks</code>, <code>minorValues</code>, <code>logTicks</code></p></td><td><p>R4</p></td><td><p>every plot</p></td><td><p>decidable: the integer multipliers of the step (proved ascending, each once, inside the range);
+the tick values as floating numbers: tested only
+</p></td></tr><tr><td><p>Ticks at given positions with given labels</p></td><td><p>Tick Options, Tick Coordinates and Label Texts (<code>xtick</code>, <code>xticklabels</code>)</p></td><td><p>absent</p></td><td><p>F2a</p></td><td><p>G-36 Normal density</p></td><td><p>exact: the tick positions; position only for the labels
+</p></td></tr><tr><td><p>Tick labels in multiples of pi and as fractions</p></td><td><p>Tick Options; Number Formatting Options</p></td><td><p>absent</p></td><td><p>F2a with C2 (labels are LaTeX)</p></td><td><p>R-14 SineCosinePlot</p></td><td><p>position only; the tick position for pi: illustration (a rational approximation is not pi)
+</p></td></tr><tr><td><p>Tick label number formats, powers of ten</p></td><td><p>Number Formatting Options; Tick Options, Tick Scaling – Common Factors In Ticks</p></td><td><p>present: <code>formatTick</code>, <code>timesPow10</code></p></td><td><p>R4</p></td><td><p>gallery: large values</p></td><td><p>tested only
+</p></td></tr><tr><td><p>Grid lines, major and minor</p></td><td><p>Grid Options</p></td><td><p>present: grid of a panel</p></td><td><p>R4</p></td><td><p>every plot</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Axis labels and title</p></td><td><p>Axis Descriptions, Labels</p></td><td><p>present: <code>Axis.label</code>, <code>Panel.title</code>, <code>Figure.title</code></p></td><td><p>R4, C2</p></td><td><p>every plot</p></td><td><p>position only
+</p></td></tr><tr><td><p>Legend</p></td><td><p>Axis Descriptions, Legends</p></td><td><p>present: one wrapped row above the panels</p></td><td><p>R4</p></td><td><p>G-10 Fourier partial sums</p></td><td><p>exact: the legend entries are the series labels; position only
+</p></td></tr><tr><td><p>Legend inside the plot area or at a chosen place</p></td><td><p>Axis Descriptions, Legends; Legend Appearance (<code>legend pos</code>, <code>legend style</code>); Legends Outside Of
+an Axis</p></td><td><p>absent</p></td><td><p>F2a</p></td><td><p>G-10 Fourier partial sums</p></td><td><p>position only
+</p></td></tr><tr><td><p>Direct labels at curves</p></td><td><p>Custom Annotations, Placing Nodes on Coordinates of a Plot</p></td><td><p>partial: <code>Annotation.text</code>, <code>Annotation.point</code></p></td><td><p>F2a</p></td><td><p>G-08 Tangent and secant</p></td><td><p>position only
+</p></td></tr><tr><td><p>Nodes near coordinates (values printed at points)</p></td><td><p>Two Dimensional Plot Types, Scatter Plots (<code>nodes near coords</code>); Stacked Bar Plots and Nodes
+Near Coords</p></td><td><p>absent</p></td><td><p>F2a</p></td><td><p>Table 2 sample: horizontal bars</p></td><td><p>exact: the text of each label is the stated format of the datum; position only
+</p></td></tr><tr><td><p>Lines, bands and points as annotations</p></td><td><p>Custom Annotations</p></td><td><p>present: <code>Annotation.hline</code>, <code>vline</code>, <code>hband</code>, <code>vband</code>, <code>point</code></p></td><td><p>R4</p></td><td><p>G-09 Epsilon-delta</p></td><td><p>exact: the annotated values
+</p></td></tr><tr><td><p>Free drawing in axis coordinates</p></td><td><p>Custom Annotations, Accessing Axis Coordinates in Graphical Elements</p></td><td><p>absent</p></td><td><p>F2a (a panel is a scope of the picture core)</p></td><td><p>G-08 Tangent and secant</p></td><td><p>exact in data coordinates
+</p></td></tr><tr><td><p>Several panels in a grid, shared axes</p></td><td><p>Related Libraries, Grouping plots</p></td><td><p>present: <code>Figure.columns</code>, <code>shareX</code>, <code>shareY</code></p></td><td><p>R4</p></td><td><p>gallery: panels</p></td><td><p>exact: the data of each panel
+</p></td></tr><tr><td><p>Markers: kinds, sizes, repeat and phase</p></td><td><p>Markers, Linestyles, (Background) Colors and Colormaps: Markers</p></td><td><p>partial: <code>MarkerShape</code> (5 kinds), markers on lines</p></td><td><p>F2a</p></td><td><p>Table 2 sample: markers</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Cycle lists of line styles and colors</p></td><td><p>Markers, Linestyles, (Background) Colors and Colormaps: Cycle Lists</p></td><td><p>present: <code>Style.seriesColor</code> (palette and dash by index)</p></td><td><p>S1</p></td><td><p>S1 style sheet</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Clipping of the plot to the axis box, soft clip</p></td><td><p>The Picture's Size: Bounding Box and Clipping (<code>clip</code>); Related Libraries, Decoration: Soft
+Clipping</p></td><td><p>present: plot area clip</p></td><td><p>R4</p></td><td><p>every plot</p></td><td><p>tested only
+</p></td></tr><tr><td><p>Filters that skip or change coordinates</p></td><td><p>Skipping Or Changing Coordinates – Filters</p></td><td><p>present: Lean functions on the data</p></td><td><p>kept (R4)</p></td><td><p>none needed</p></td><td><p>exact
+</p></td></tr><tr><td><p>Data read from a table file, or computed by an outside program</p></td><td><p>The <code>\addplot</code> Command: Reading Coordinates From Tables, Computing Coordinates with External
+Programs (shell); PGFplotsTable</p></td><td><p>absent</p></td><td><p>not supported this round: data are Lean values; a file reader adds an untrusted input path with
+no gain for proofs</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Labeling checks</p></td><td><p>not in pgfplots (PILean's own)</p></td><td><p>present: <code>PILean.Plot.Check</code></p></td><td><p>kept (R4)</p></td><td><p>every plot</p></td><td><p>tested only
+</p></td></tr><tr><td><p>Clickable plots</p></td><td><p>Related Libraries, Clickable Plots</p></td><td><p>absent (explorers give sliders and steps)</p></td><td><p>not supported this round as a PDF feature; pages use explorers</p></td><td><p>none</p></td><td><p>none</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>85e1f0da95885574e6c6c178327ac5b917e2ecb6</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core" rel="prev" title="5.3. Table 1: TikZ and PGF Core"><span class="arrow">←</span><span class="where">5.3. Table 1: TikZ and PGF Core</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd" rel="next" title="5.5. Table 3: tikz-cd"><span class="where">5.5. Table 3: tikz-cd</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

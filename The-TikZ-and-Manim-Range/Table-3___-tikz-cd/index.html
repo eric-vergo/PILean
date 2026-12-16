@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Table 3: tikz-cd</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
+
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
+
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
+    }
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range" aria-labelledby="--verso-manual-title-range" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-range" class><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="The-TikZ-and-Manim-Range/How-to-Read-the-Tables/#range-read">How to Read the Tables</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/#range-not-supported">Rows Marked Not Supported This Round</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core">Table 1: TikZ and PGF Core</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots">Table 2: pgfplots</a></td></tr><tr class="current numbered"><td class="num">5.5.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd">Table 3: tikz-cd</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide">Table 4: tkz-euclide</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="The-TikZ-and-Manim-Range/Table-5___-Specialized-Mathematical-Pictures/#range-table-5-specialized-mathematical-pictures">Table 5: Specialized Mathematical Pictures</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community">Table 6: Manim Community</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures">Table 7: Mathlib Figures</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1">The Gallery List (Package G1)</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/#range-the-reel-list-package-a11">The Reel List (Package A11)</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="The-TikZ-and-Manim-Range/Counts/#range-counts">Counts</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/#range-questions">Decisions and Open Questions</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range-table-3-tikz-cd" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range-table-3-tikz-cd" aria-labelledby="--verso-manual-title-range-table-3-tikz-cd" checked="checked"/></label><span class="number">5.5.</span> <span id="--verso-manual-title-range-table-3-tikz-cd" class="current"><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd">Table 3: tikz-cd</a></span></div><table><tr class="numbered"><td class="num">5.5.1.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-3-1-grid-and-cells">Grid and Cells</a></td></tr><tr class="numbered"><td class="num">5.5.2.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-3-2-arrows-and-their-styles">Arrows and their Styles</a></td></tr><tr class="numbered"><td class="num">5.5.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-3-3-labels">Labels</a></td></tr><tr class="numbered"><td class="num">5.5.4.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells">Curved, Shifted, Parallel Arrows and 2-Cells</a></td></tr><tr class="numbered"><td class="num">5.5.5.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-3-5-diagram-wide-options">Diagram-Wide Options</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots" rel="prev" title="5.4. Table 2: pgfplots"><span class="arrow">←</span><span class="where">5.4. Table 2: pgfplots</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide" rel="next" title="5.6. Table 4: tkz-euclide"><span class="where">5.6. Table 4: tkz-euclide</span><span class="arrow">→</span></a></nav><section><h1 id="range-table-3-tikz-cd">5.5. Table 3: tikz-cd<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-3-tikz-cd&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The references are the names of sections of the tikz-cd documentation, version 1.0. The names of the
+arrow styles and of the options were compared with the source of that documentation and with the
+code of the library.</p><section><h2 id="range-table-3-3-1-grid-and-cells">5.5.1. Grid and Cells<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-3-3-1-grid-and-cells&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Objects in a matrix of rows and columns</p></td><td><p>Getting started, Creating a diagram</p></td><td><p>partial: <code>CommDiagram</code> objects at exact positions that the author gives; no rows and columns
+that size themselves</p></td><td><p>R5, F4 (grid helper)</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the row and column of each object
+</p></td></tr><tr><td><p>Empty cells</p></td><td><p>Getting started, Creating a diagram</p></td><td><p>present: positions are free</p></td><td><p>R5</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact
+</p></td></tr><tr><td><p>Cells typeset as mathematics</p></td><td><p>Getting started, Creating a diagram; General options (<code>math mode</code>)</p></td><td><p>partial: cells set by LeAnTeX (C2); the rules of tikz-cd's cells in R5</p></td><td><p>C2, R5</p></td><td><p>G-31 Pullback square</p></td><td><p>position only
+</p></td></tr><tr><td><p>Cell size from the content (measured boxes)</p></td><td><p>Getting started, Creating a diagram</p></td><td><p>partial: <code>labelHalf</code> estimates a box from the text length</p></td><td><p>R5 (measured boxes replace <code>labelHalf</code>)</p></td><td><p>G-30 Commutative cube</p></td><td><p>position only: arrows end at the box for every measure
+</p></td></tr><tr><td><p>Cell shape whose center anchor is on the math axis, so that horizontal arrows are level</p></td><td><p>Additional goodies, The <code>asymmetrical rectangle</code> shape (<code>center yshift</code>)</p></td><td><p>present: arrows aim at the exact centers of the objects</p></td><td><p>R5</p></td><td><p>G-31 Pullback square</p></td><td><p>position only</p></td></tr></table></section><section><h2 id="range-table-3-3-2-arrows-and-their-styles">5.5.2. Arrows and their Styles<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-3-3-2-arrows-and-their-styles&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Arrow by direction letters or by target cell</p></td><td><p>Getting started, Inserting arrows (direction letters); Absolute placement of arrows (<code>from</code>,
+<code>to</code>)</p></td><td><p>present: <code>CDArrow</code> source and target by index</p></td><td><p>R5, F4</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: source and target of every arrow, in order
+</p></td></tr><tr><td><p>Plain arrow (<code>rightarrow</code>, <code>leftarrow</code>, <code>to head</code>)</p></td><td><p>Getting started, Changing arrow tips: Basic arrows</p></td><td><p>present: <code>ArrowStyle.plain</code></p></td><td><p>R5</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the style of each arrow as data
+</p></td></tr><tr><td><p>Two-sided arrow (<code>leftrightarrow</code>)</p></td><td><p>Getting started, Changing arrow tips: Basic arrows</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>G-17 Galois correspondence</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Line without a head (<code>dash</code>, <code>no head</code>)</p></td><td><p>Getting started, Changing arrow tips: Non-arrows</p></td><td><p>present: <code>ArrowStyle.line</code></p></td><td><p>R5</p></td><td><p>G-17 Galois correspondence</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Without a tail mark (<code>no tail</code>)</p></td><td><p>Getting started, Changing arrow tips: Non-arrows</p></td><td><p>present: the default</p></td><td><p>R5</p></td><td><p>none needed</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Monomorphism (<code>tail</code>, <code>rightarrowtail</code>, <code>leftarrowtail</code>)</p></td><td><p>Getting started, Changing arrow tips: Arrows with tail</p></td><td><p>present: <code>ArrowStyle.mono</code></p></td><td><p>R5</p></td><td><p>X-11 Snake lemma</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Epimorphism (<code>two heads</code>, <code>twoheadrightarrow</code>, <code>twoheadleftarrow</code>)</p></td><td><p>Getting started, Changing arrow tips: Two-headed arrows</p></td><td><p>present: <code>ArrowStyle.epi</code></p></td><td><p>R5</p></td><td><p>X-11 Snake lemma</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Inclusion (<code>hook</code>, <code>hook'</code>, <code>hookrightarrow</code>, <code>hookleftarrow</code>)</p></td><td><p>Getting started, Changing arrow tips: Arrows with hook</p></td><td><p>partial: <code>ArrowStyle.inclusion</code> (one side of the hook)</p></td><td><p>R5</p></td><td><p>G-17 Galois correspondence</p></td><td><p>exact: the style and the side
+</p></td></tr><tr><td><p>Maps-to (<code>maps to</code>, <code>mapsto</code>, <code>mapsfrom</code>)</p></td><td><p>Getting started, Changing arrow tips: Arrows from bar</p></td><td><p>present: <code>ArrowStyle.mapsTo</code></p></td><td><p>R5</p></td><td><p>G-31 Pullback square (element chase)</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Double-shaft maps-to (<code>Mapsto</code>, <code>Mapsfrom</code>)</p></td><td><p>Getting started, Changing arrow tips: Arrows from bar</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>Charts page (arrow chart)</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Harpoons (<code>harpoon</code>, <code>harpoon'</code>, <code>rightharpoonup</code>, <code>rightharpoondown</code>, <code>leftharpoonup</code>,
+<code>leftharpoondown</code>)</p></td><td><p>Getting started, Changing arrow tips: Harpoons</p></td><td><p>absent</p></td><td><p>R5 (half tips of C1)</p></td><td><p>Charts page (arrow chart)</p></td><td><p>exact: the style and the side
+</p></td></tr><tr><td><p>Dashed (<code>dashed</code>, <code>dashrightarrow</code>, <code>dashleftarrow</code>)</p></td><td><p>Getting started, Changing arrow tips: Dashed arrows</p></td><td><p>present: <code>ArrowStyle.dashed</code></p></td><td><p>R5</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Dotted</p></td><td><p>Controlling the appearance of diagrams (TikZ key <code>dotted</code>)</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Squiggly (<code>squiggly</code>, <code>rightsquigarrow</code>, <code>leftsquigarrow</code>, <code>leftrightsquigarrow</code>)</p></td><td><p>Getting started, Changing arrow tips: Squiggly arrows</p></td><td><p>absent</p></td><td><p>R5 (snake decoration of C1)</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the style; the wave outline: illustration
+</p></td></tr><tr><td><p>Double arrow (<code>Rightarrow</code>, <code>Leftarrow</code>, <code>Leftrightarrow</code>)</p></td><td><p>Getting started, Changing arrow tips: Basic arrows</p></td><td><p>partial: the 2-cell arrow</p></td><td><p>R5</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Equality (<code>equal</code>; the code of the package also has <code>equals</code>, which its documentation does not
+list)</p></td><td><p>Getting started, Changing arrow tips: Non-arrows</p></td><td><p>present: <code>ArrowStyle.equality</code></p></td><td><p>R5</p></td><td><p>G-32 Zig-zag identities (identity sides)</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Triple arrow</p></td><td><p>not in tikz-cd: the package has no triple arrow (PILean's own)</p></td><td><p>absent</p></td><td><p>R5 (open question 4)</p></td><td><p>Charts page (arrow chart)</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Isomorphism mark on an arrow</p></td><td><p>Getting started, Inserting arrows (a label such as <code>\simeq</code>; not an arrow style of the package)</p></td><td><p>present: <code>ArrowStyle.iso</code></p></td><td><p>R5</p></td><td><p>G-17 Galois correspondence</p></td><td><p>exact: the style
+</p></td></tr><tr><td><p>Phantom arrow that carries only a label</p></td><td><p>Phantom arrows (<code>phantom</code>)</p></td><td><p>absent</p></td><td><p>F4</p></td><td><p>G-31 Pullback square (corner mark by a phantom)</p></td><td><p>exact: the label's two cells; position only
+</p></td></tr><tr><td><p>Arrow tips in the style of the math font, of Latin Modern, or of TikZ; tips made from font
+glyphs</p></td><td><p>Global options for arrows (<code>arrow style</code> with <code>Latin Modern</code>, <code>math font</code>, <code>tikz</code>); Additional
+goodies, Computer Modern arrow tips, Glyph arrow tips</p></td><td><p>partial: one tip design</p></td><td><p>C1, S1 (tip designs of the theme, drawn as outlines; no tip is taken from a font glyph)</p></td><td><p>S1 style sheet</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Colored arrows and labels</p></td><td><p>Getting started, Inserting arrows (TikZ keys such as a color)</p></td><td><p>partial: series colors in Cayley graphs</p></td><td><p>R5</p></td><td><p>G-18 Free group Cayley graph</p></td><td><p>exact: the color role as data
+</p></td></tr><tr><td><p>Several styles on one arrow (for example <code>tail</code>, <code>two heads</code> and <code>dashed</code> together)</p></td><td><p>Getting started, Changing arrow tips</p></td><td><p>absent: <code>ArrowStyle</code> is one choice for each arrow</p></td><td><p>R5 (the style of an arrow becomes a set of marks: tail, head, shaft; open question 4)</p></td><td><p>X-11 Snake lemma</p></td><td><p>exact: the style as data</p></td></tr></table></section><section><h2 id="range-table-3-3-3-labels">5.5.3. Labels<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-3-3-3-labels&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Label on the left of an arrow</p></td><td><p>Getting started, Inserting arrows (the quotes syntax)</p></td><td><p>present: <code>CDArrow.label</code></p></td><td><p>R5, C2</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the label text; position only
+</p></td></tr><tr><td><p>Label on the other side (<code>swap</code>, <code>'</code>)</p></td><td><p>Getting started, Inserting arrows (<code>'</code>); Options for labels (<code>swap</code>)</p></td><td><p>present: <code>swap</code></p></td><td><p>R5</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the side
+</p></td></tr><tr><td><p>Label on the arrow, over a gap (<code>description</code>)</p></td><td><p>Options for labels (<code>description</code>)</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact: the kind; position only for the gap
+</p></td></tr><tr><td><p>Mark on the arrow without a gap (<code>marking</code>)</p></td><td><p>Options for labels (<code>marking</code>)</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>G-31 Pullback square (variant)</p></td><td><p>exact: the kind; position only
+</p></td></tr><tr><td><p>Position along the arrow (<code>pos</code>, <code>near start</code>, <code>near end</code>, <code>very near start</code>, <code>very near end</code>)</p></td><td><p>Controlling the appearance of diagrams (TikZ keys <code>pos</code>, <code>near start</code>, <code>near end</code>,
+<code>very near start</code>, <code>very near end</code>)</p></td><td><p>absent (always the middle)</p></td><td><p>R5</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact: the fraction on a straight arrow; on a bent arrow: the parameter of the curve
+</p></td></tr><tr><td><p>Several labels on one arrow</p></td><td><p>Getting started, Inserting arrows</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the list of labels
+</p></td></tr><tr><td><p>Sloped labels</p></td><td><p>Controlling the appearance of diagrams (TikZ key <code>sloped</code>)</p></td><td><p>absent</p></td><td><p>R5</p></td><td><p>G-17 Galois correspondence</p></td><td><p>illustration: the rotation
+</p></td></tr><tr><td><p>Labels typeset in script size mathematics</p></td><td><p>Options for labels (<code>every label</code>, <code>labels</code>)</p></td><td><p>partial: label size from the style</p></td><td><p>C2, S1</p></td><td><p>G-31 Pullback square</p></td><td><p>choice only</p></td></tr></table></section><section><h2 id="range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells">5.5.4. Curved, Shifted, Parallel Arrows and 2-Cells<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Bent arrows (<code>bend left</code>, <code>bend right</code>, with an angle)</p></td><td><p>Controlling the appearance of diagrams (TikZ keys <code>bend left</code>, <code>bend right</code>); Advanced usage,
+Tweaking <code>to</code> paths</p></td><td><p>present: <code>CDArrow.bend</code>, in steps of one eighth of the length, drawn as a sampled quadratic</p></td><td><p>R5 (cubic arrows)</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the control points (the bend is a rational fraction of the chord)
+</p></td></tr><tr><td><p>Arrows with out and in angles and looseness</p></td><td><p>Controlling the appearance of diagrams (TikZ keys <code>out</code>, <code>in</code>); Advanced usage, Tweaking <code>to</code>
+paths</p></td><td><p>absent</p></td><td><p>R5, F4</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the control points when the field holds the two directions; else floating (angle unit:
+open question 1)
+</p></td></tr><tr><td><p>Loops (<code>loop</code>, <code>loop left</code>, <code>loop right</code>, <code>loop above</code>, <code>loop below</code>)</p></td><td><p>Controlling the appearance of diagrams (TikZ key <code>loop</code>); Advanced usage, Tweaking <code>to</code> paths
+(<code>loop right</code> and the like)</p></td><td><p>partial: loops above or below an object only, as sampled cubics</p></td><td><p>R5</p></td><td><p>G-39 DFA</p></td><td><p>exact: the object and the side of the loop; the size of the loop depends on the box of the
+label: position only
+</p></td></tr><tr><td><p>Shifted arrows (<code>shift left</code>, <code>shift right</code>, <code>xshift</code>, <code>yshift</code>)</p></td><td><p>Fine-tuning the placement of arrows (<code>shift left</code>, <code>shift right</code>, <code>shift</code>, <code>xshift</code>, <code>yshift</code>)</p></td><td><p>partial: parallel straight arrows stand <code>1/8</code> apart (<code>CDLayout.shift</code>)</p></td><td><p>R5</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the shift as data
+</p></td></tr><tr><td><p>Parallel pairs and triples of arrows between two objects</p></td><td><p>Fine-tuning the placement of arrows (the shift idiom)</p></td><td><p>present: side by side by default</p></td><td><p>R5</p></td><td><p>G-32 Zig-zag identities (adjunction pair)</p></td><td><p>exact
+</p></td></tr><tr><td><p>Anchors of an arrow's ends (<code>start anchor</code>, <code>end anchor</code>)</p></td><td><p>Fine-tuning the placement of arrows (<code>start anchor</code>, <code>end anchor</code>)</p></td><td><p>absent</p></td><td><p>F4</p></td><td><p>G-30 Commutative cube</p></td><td><p>position only
+</p></td></tr><tr><td><p>Shorten an arrow at its ends</p></td><td><p>Fine-tuning the placement of arrows (<code>shorten</code>; TikZ keys <code>shorten &lt;</code>, <code>shorten &gt;</code>)</p></td><td><p>absent</p></td><td><p>R5 (stroke trim of C1)</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the lengths as data
+</p></td></tr><tr><td><p>Arrow between the centers of cells (<code>between origins</code>)</p></td><td><p>not in the tikz-cd documentation: the TikZ matrix option <code>between origins</code> of <code>row sep</code> and
+<code>column sep</code> (Matrices and Alignment)</p></td><td><p>present: positions are centers</p></td><td><p>R5</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact
+</p></td></tr><tr><td><p>2-cells between arrows</p></td><td><p>Absolute placement of arrows (arrows between named label nodes)</p></td><td><p>present: <code>TwoCell</code></p></td><td><p>R5</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact: the two arrows it joins and its label
+</p></td></tr><tr><td><p>Arrows to and from points on other arrows</p></td><td><p>Absolute placement of arrows (<code>name</code> on a label); Advanced usage, Tweaking <code>to</code> paths (a named
+coordinate on a phantom arrow)</p></td><td><p>partial: 2-cells only</p></td><td><p>F4</p></td><td><p>G-33 2-cells and pasting</p></td><td><p>exact on straight arrows at rational fractions
+</p></td></tr><tr><td><p>Crossing over (a gap in the arrow below)</p></td><td><p>Three-dimensional diagrams (<code>crossing over</code>, <code>crossing over clearance</code>)</p></td><td><p>absent</p></td><td><p>F4 (cross-over gaps)</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact: which arrow is over which, as data; the gap's width: choice only
+</p></td></tr><tr><td><p>Pullback and pushout corners</p></td><td><p>Phantom arrows (the example with a corner symbol as a <code>very near start</code> label)</p></td><td><p>absent</p></td><td><p>F4</p></td><td><p>G-31 Pullback square</p></td><td><p>exact: the cell that carries the corner and its direction; that the square is a pullback is a
+statement about the realisation, in <code>pilean-mathlib</code>
+</p></td></tr><tr><td><p>Arrows with a custom path (<code>to path</code>, <code>controls</code>)</p></td><td><p>Advanced usage, Tweaking <code>to</code> paths (<code>to path</code>, <code>controls</code>, <code>rounded corners</code>)</p></td><td><p>absent</p></td><td><p>F4</p></td><td><p>G-30 Commutative cube (variant)</p></td><td><p>exact: the control points
+</p></td></tr><tr><td><p>Free drawing in a diagram, and the styles of diagrams in a plain picture</p></td><td><p>Advanced usage, Internals of <code>tikzcd</code> and the arrow commands; Drawing diagrams directly with
+TikZ</p></td><td><p>absent: a diagram is a closed kind</p></td><td><p>R2, R5 (a diagram is a scope of the picture core, and other elements can stand beside it)</p></td><td><p>G-17 Galois correspondence</p></td><td><p>exact: the elements, as in Table 1
+</p></td></tr><tr><td><p>Commutation claims of a diagram</p></td><td><p>not in tikz-cd (PILean's own)</p></td><td><p>present: <code>CommDiagram.paths</code>, decided for finite maps; <code>Realisation</code> in <code>pilean-mathlib</code></p></td><td><p>R5, X0</p></td><td><p>X-11 Snake lemma</p></td><td><p>exact: which pairs of paths are claimed equal; that they are equal: a theorem about the
+realisation</p></td></tr></table></section><section><h2 id="range-table-3-3-5-diagram-wide-options">5.5.5. Diagram-Wide Options<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-3-3-5-diagram-wide-options&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Row and column separation, named sizes from tiny to huge</p></td><td><p>General options (<code>row sep</code>, <code>column sep</code>, <code>sep</code>; the sizes <code>tiny</code>, <code>small</code>, <code>scriptsize</code>,
+<code>normal</code>, <code>large</code>, <code>huge</code>)</p></td><td><p>partial: positions given by the author</p></td><td><p>F4 (grid helper)</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact: the separations as data
+</p></td></tr><tr><td><p>Separate separation for one row or column</p></td><td><p>Getting started, Inserting arrows (an example with a length after a cell separator: TikZ matrix
+syntax)</p></td><td><p>partial: positions are free</p></td><td><p>F4</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact
+</p></td></tr><tr><td><p>Cramped style</p></td><td><p>General options (<code>cramped</code>)</p></td><td><p>absent</p></td><td><p>C2 (a LeAnTeX math style)</p></td><td><p>S1 style sheet</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Styles for every arrow, every label, every cell, the whole matrix</p></td><td><p>General options (<code>every diagram</code>, <code>diagrams</code>, <code>every matrix</code>, <code>every cell</code>, <code>cells</code>); Global
+options for arrows (<code>every arrow</code>, <code>arrows</code>); Options for labels (<code>every label</code>, <code>labels</code>)</p></td><td><p>partial: one style record</p></td><td><p>C1, S1</p></td><td><p>S1 style sheet</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Baseline of a diagram: on the math axis, or on the base of a diagram of one row</p></td><td><p>General options (<code>every diagram</code> sets the TikZ key <code>baseline</code>)</p></td><td><p>absent</p></td><td><p>C1 (a named baseline point of a picture)</p></td><td><p>manual: inline diagram</p></td><td><p>position only
+</p></td></tr><tr><td><p>Background color for gaps of crossing and description labels</p></td><td><p>General options (<code>background color</code>)</p></td><td><p>absent</p></td><td><p>C1 (the gap is a true cut of the path, so no background color is needed)</p></td><td><p>G-30 Commutative cube</p></td><td><p>exact: which arrow is cut and by which arrow, as data; the ends of the cut: not stated
+</p></td></tr><tr><td><p>Scaling a diagram</p></td><td><p>not in the tikz-cd documentation (TikZ <code>scale</code> with <code>transform shape</code>)</p></td><td><p>present: fitted to the page width</p></td><td><p>kept (C1)</p></td><td><p>none needed</p></td><td><p>tested only
+</p></td></tr><tr><td><p>The ampersand as cell separator, and its replacement</p></td><td><p>Advanced usage, Issues with active characters (<code>ampersand replacement</code>)</p></td><td><p>absent</p></td><td><p>not supported this round: no TikZ syntax</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>The other forms of the arrow command (<code>\arrow{r}{f}</code>, <code>\rar</code>, <code>\dar</code> and the like), and use in
+plain TeX and ConTeXt</p></td><td><p>Getting started, Alternative syntax for arrows; Usage in plain TeX; Usage in ConTeXt</p></td><td><p>absent</p></td><td><p>not supported this round: no TikZ syntax</p></td><td><p>none</p></td><td><p>none</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>85e1f0da95885574e6c6c178327ac5b917e2ecb6</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots" rel="prev" title="5.4. Table 2: pgfplots"><span class="arrow">←</span><span class="where">5.4. Table 2: pgfplots</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide" rel="next" title="5.6. Table 4: tkz-euclide"><span class="where">5.6. Table 4: tkz-euclide</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

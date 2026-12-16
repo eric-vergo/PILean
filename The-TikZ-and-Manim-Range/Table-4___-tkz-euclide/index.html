@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Table 4: tkz-euclide</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
+
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
+
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
+    }
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range" aria-labelledby="--verso-manual-title-range" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-range" class><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="The-TikZ-and-Manim-Range/How-to-Read-the-Tables/#range-read">How to Read the Tables</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/#range-not-supported">Rows Marked Not Supported This Round</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core">Table 1: TikZ and PGF Core</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots">Table 2: pgfplots</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd">Table 3: tikz-cd</a></td></tr><tr class="current numbered"><td class="num">5.6.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide">Table 4: tkz-euclide</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="The-TikZ-and-Manim-Range/Table-5___-Specialized-Mathematical-Pictures/#range-table-5-specialized-mathematical-pictures">Table 5: Specialized Mathematical Pictures</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community">Table 6: Manim Community</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures">Table 7: Mathlib Figures</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1">The Gallery List (Package G1)</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/#range-the-reel-list-package-a11">The Reel List (Package A11)</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="The-TikZ-and-Manim-Range/Counts/#range-counts">Counts</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/#range-questions">Decisions and Open Questions</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range-table-4-tkz-euclide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range-table-4-tkz-euclide" aria-labelledby="--verso-manual-title-range-table-4-tkz-euclide" checked="checked"/></label><span class="number">5.6.</span> <span id="--verso-manual-title-range-table-4-tkz-euclide" class="current"><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide">Table 4: tkz-euclide</a></span></div><table><tr class="numbered"><td class="num">5.6.1.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-1-points">Points</a></td></tr><tr class="numbered"><td class="num">5.6.2.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-2-lines-and-segments">Lines and Segments</a></td></tr><tr class="numbered"><td class="num">5.6.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-3-triangles-and-polygons">Triangles and Polygons</a></td></tr><tr class="numbered"><td class="num">5.6.4.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-4-circles-arcs-sectors">Circles, Arcs, Sectors</a></td></tr><tr class="numbered"><td class="num">5.6.5.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-5-intersections">Intersections</a></td></tr><tr class="numbered"><td class="num">5.6.6.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-6-angles-and-marks">Angles and Marks</a></td></tr><tr class="numbered"><td class="num">5.6.7.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-4-7-compass-labels-clipping-measurement">Compass, Labels, Clipping, Measurement</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd" rel="prev" title="5.5. Table 3: tikz-cd"><span class="arrow">←</span><span class="where">5.5. Table 3: tikz-cd</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-5___-Specialized-Mathematical-Pictures/#range-table-5-specialized-mathematical-pictures" rel="next" title="5.7. Table 5: Specialized Mathematical Pictures"><span class="where">5.7. Table 5: Specialized Mathematical Pictures</span><span class="arrow">→</span></a></nav><section><h1 id="range-table-4-tkz-euclide">5.6. Table 4: tkz-euclide<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-tkz-euclide&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The references are the names of chapters of the tkz-euclide documentation, version 5.15c, with the
+macros and their options. The names were compared with the sources of that documentation. In this
+table, "any field" is any ordered field that the point type of the picture uses; the rational
+numbers are the usual field. The words "with a root" refer to a field that contains the necessary
+square root, for example <code>QSqrt d</code>. An enclosure is a point that certified rational balls give
+(<code>Exact.Enclosed</code>). Package F1 supplies each row, unless the row names a different package.</p><section><h2 id="range-table-4-4-1-points">5.6.1. Points<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-1-points&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Point by Cartesian coordinates</p></td><td><p>Definition of a point (<code>\tkzDefPoint</code>)</p></td><td><p>present: <code>Plane.point</code>, <code>Plane.Exact.point</code></p></td><td><p>R1, F1</p></td><td><p>G-05 Desargues</p></td><td><p>exact
+</p></td></tr><tr><td><p>Point by polar coordinates</p></td><td><p>Definition of a point (<code>\tkzDefPoint</code> with an angle and a length)</p></td><td><p>partial: <code>Plane.polar</code> (floating), <code>Zeta5</code></p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact for a turn that the field holds; else floating (angle unit: open question 1)
+</p></td></tr><tr><td><p>Point relative to another (<code>shift</code>) and several points at once</p></td><td><p>Definition of a point (<code>\tkzDefShiftPoint</code>, <code>\tkzDefPoints</code>)</p></td><td><p>present: Lean arithmetic</p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact
+</p></td></tr><tr><td><p>Midpoint</p></td><td><p>Special points (<code>\tkzDefMidPoint</code>)</p></td><td><p>present: <code>Exact.midpointQ</code>, <code>Exact.midpoint</code></p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Barycenter with weights</p></td><td><p>Special points (<code>\tkzDefBarycentricPoint</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Point that divides a segment in a ratio, golden ratio point</p></td><td><p>Special points (<code>\tkzDefGoldenRatio</code>); Defining points using a vector (<code>\tkzDefPointWith</code> with
+<code>linear</code>)</p></td><td><p>partial: <code>Exact.lerp</code>; <code>QSqrt5.phi</code></p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact; the golden point: exact over the rationals with root 5
+</p></td></tr><tr><td><p>Harmonic conjugate</p></td><td><p>Special points (<code>\tkzDefHarmonic</code> with <code>both</code>, <code>ext</code>, <code>int</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-05 Desargues (variant)</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Centers of similitude of two circles</p></td><td><p>Special points (<code>\tkzDefSimilitudeCenter</code> with <code>ext</code>, <code>int</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-06 Steiner chain</p></td><td><p>exact in any field (radii in the field)
+</p></td></tr><tr><td><p>Points at equal distance on a line from a point</p></td><td><p>Special points (<code>\tkzDefEquiPoints</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact with a root, else an enclosure
+</p></td></tr><tr><td><p>Middle of an arc</p></td><td><p>Special points (<code>\tkzDefMidArc</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact with a root, else an enclosure
+</p></td></tr><tr><td><p>Triangle centers: centroid, circumcenter, orthocenter, nine-point (Euler) center</p></td><td><p>Special points relating to a triangle (<code>\tkzDefTriangleCenter</code> with <code>centroid</code> or <code>median</code>,
+<code>circum</code>, <code>ortho</code> or <code>orthic</code>, <code>euler</code>)</p></td><td><p>absent as helpers</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle; X-08 Triangle centers</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Triangle centers that need side lengths: incenter, excenters, Gergonne, Nagel, Spieker,
+mittenpunkt, Feuerbach</p></td><td><p>Special points relating to a triangle (<code>in</code>, <code>ex</code>, <code>gergonne</code>, <code>nagel</code>, <code>spieker</code>,
+<code>mittenpunkt</code>, <code>feuerbach</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>X-08 Triangle centers</p></td><td><p>exact when the three side lengths are in the field (for example a Pythagorean triangle); else an
+enclosure
+</p></td></tr><tr><td><p>Symmedian (Lemoine) point</p></td><td><p>Special points relating to a triangle (<code>symmedian</code>, <code>lemoine</code>, <code>grebe</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>X-08 Triangle centers (variant)</p></td><td><p>exact in any field (weights are squared side lengths)
+</p></td></tr><tr><td><p>Point by translation, central symmetry, reflection in a line, homothety, projection</p></td><td><p>Definition of points by transformation (<code>\tkzDefPointBy</code> with <code>translation</code>, <code>symmetry</code>,
+<code>reflection</code>, <code>homothety</code>, <code>projection</code>)</p></td><td><p>partial: <code>Exact.foot</code> (projection)</p></td><td><p>F1</p></td><td><p>G-37 Reflection principle</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Point by rotation</p></td><td><p>Definition of points by transformation (<code>rotation</code>, <code>rotation in rad</code>, <code>rotation with nodes</code>)</p></td><td><p>partial: exact turns of motions (fifth turns, quarter turns)</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact for a turn that the field holds; <code>rotation with nodes</code>: exact with a root; else floating
+(angle unit: open question 1)
+</p></td></tr><tr><td><p>Point by inversion in a circle</p></td><td><p>Definition of points by transformation (<code>inversion</code>, <code>inversion negative</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-06 Steiner chain</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Transformations of several points at once</p></td><td><p>Definition of points by transformation (<code>\tkzDefPointsBy</code>)</p></td><td><p>present: <code>List.map</code></p></td><td><p>F1</p></td><td><p>G-06 Steiner chain</p></td><td><p>exact
+</p></td></tr><tr><td><p>Point from a vector: collinear, orthogonal, with a given length</p></td><td><p>Defining points using a vector (<code>\tkzDefPointWith</code> with <code>linear</code>, <code>orthogonal</code>, <code>colinear</code>, the
+<code>normed</code> forms and <code>K</code>; <code>\tkzGetVectxy</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact in any field; the normed forms: exact with a root, else an enclosure
+</p></td></tr><tr><td><p>Random points on a segment, line, circle, or in a rectangle or disk</p></td><td><p>Random points (<code>\tkzDefRandPointOn</code>)</p></td><td><p>absent</p></td><td><p>not supported this round: a picture has no randomness; a seeded form can follow</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Point on a line or circle at a parameter</p></td><td><p>Point on line or circle (<code>\tkzDefPointOnLine</code>, <code>\tkzDefPointOnCircle</code>)</p></td><td><p>partial: <code>Exact.lerp</code>; <code>circlePoint</code> (rational points of a circle)</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact on a line; on a circle: exact by the rational parametrization, or by a turn that the field
+holds; else floating (angle unit: open question 1)</p></td></tr></table></section><section><h2 id="range-table-4-4-2-lines-and-segments">5.6.2. Lines and Segments<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-2-lines-and-segments&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Line, ray and segment through two points, with extensions</p></td><td><p>Drawing, Draw a straight line (<code>\tkzDrawLine</code> with <code>add</code>); Draw a segment (<code>\tkzDrawSegment</code>)</p></td><td><p>present: <code>Plane.line</code>, <code>ray</code>, <code>segment</code> (lines clipped to the frame)</p></td><td><p>R1, F1</p></td><td><p>G-05 Desargues</p></td><td><p>exact: the two points
+</p></td></tr><tr><td><p>Dimension line beside a segment, with a label</p></td><td><p>Drawing, Draw a segment (<code>\tkzDrawSegment</code> with <code>dim</code>)</p></td><td><p>absent</p></td><td><p>F1 (open question 4)</p></td><td><p>G-01 Pythagoras (variant)</p></td><td><p>exact: the two ends and the offset as data; position only for the label
+</p></td></tr><tr><td><p>Perpendicular bisector (mediator)</p></td><td><p>Straight lines (<code>\tkzDefLine</code> with <code>mediator</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Perpendicular and parallel through a point</p></td><td><p>Straight lines (<code>perpendicular</code>, <code>orthogonal</code>, <code>parallel</code>)</p></td><td><p>partial: <code>Exact.foot</code></p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Angle bisector, inner and outer</p></td><td><p>Straight lines (<code>bisector</code>, <code>bisector out</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact when the two side lengths are in the field; else an enclosure
+</p></td></tr><tr><td><p>Altitude, median, symmedian and Euler line of a triangle</p></td><td><p>Straight lines (<code>altitude</code>, <code>symmedian</code>, <code>euler</code>; <code>\tkzDefLine</code> has no option for the median,
+which is drawn through the midpoint)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Tangent to a circle at a point</p></td><td><p>Straight lines (<code>tangent at</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-08 Tangent and secant (circle variant)</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Tangents to a circle from a point</p></td><td><p>Straight lines (<code>tangent from</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-06 Steiner chain</p></td><td><p>exact with a root, else an enclosure
+</p></td></tr><tr><td><p>Common tangents of two circles</p></td><td><p>Special points, Internal and external similitude centers (an example builds the common tangents)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-23 Ford circles</p></td><td><p>exact with a root, else an enclosure
+</p></td></tr><tr><td><p>Radical axis of two circles</p></td><td><p>Miscellaneous and mathematical tools, Radical axis (<code>\tkzDefRadicalAxis</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-06 Steiner chain (variant)</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Marks on segments and arcs for equal lengths</p></td><td><p>Marking (<code>\tkzMarkSegment</code>, <code>\tkzMarkSegments</code>, <code>\tkzMarkArc</code>)</p></td><td><p>partial: <code>Plane.tick</code>, <code>tickOn</code></p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>decidable: two segments carry the same mark only when their squared lengths are equal
+</p></td></tr><tr><td><p>Marks for parallel lines</p></td><td><p>Predefined styles, How to use arrows (arrows on the middle point of a line segment)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-01 Pythagoras (variant)</p></td><td><p>decidable: the mark is allowed only when the cross product is zero</p></td></tr></table></section><section><h2 id="range-table-4-4-3-triangles-and-polygons">5.6.3. Triangles and Polygons<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-3-triangles-and-polygons&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Triangle from a base: equilateral, isosceles right, half-equilateral</p></td><td><p>Triangles (<code>\tkzDefTriangle</code> with <code>equilateral</code>, <code>isosceles right</code>, <code>half</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact: isosceles right in any field; equilateral and half-equilateral with root 3
+</p></td></tr><tr><td><p>Triangle from a base and two angles</p></td><td><p>Triangles (<code>two angles</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact when the field holds the two directions; else floating (angle unit: open question 1)
+</p></td></tr><tr><td><p>Named triangles: 3-4-5, school, the golden kinds, Cheops</p></td><td><p>Triangles (<code>pythagore</code>, <code>pythagoras</code>, <code>egyptian</code>, <code>school</code>, <code>gold</code>, <code>euclid</code>, <code>golden</code>,
+<code>sublime</code>, <code>cheops</code>; <code>swap</code> for the other side)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact: 3-4-5 over the rationals; <code>school</code> with root 3; <code>euclid</code>, <code>golden</code> and <code>sublime</code> in the
+fifth cyclotomic integers; <code>gold</code> and <code>cheops</code> need one more square root: exact in a field that
+holds it, else an enclosure
+</p></td></tr><tr><td><p>Triangles derived from a triangle: medial, orthic, incentral, intouch, excentral, extouch,
+tangential, symmedial, Euler, Feuerbach</p></td><td><p>Triangles (<code>\tkzDefSpcTriangle</code> with <code>orthic</code>, <code>centroid</code> or <code>medial</code>, <code>in</code> or <code>incentral</code>, <code>ex</code>
+or <code>excentral</code>, <code>extouch</code>, <code>intouch</code> or <code>contact</code>, <code>euler</code>, <code>symmedial</code>, <code>tangential</code>,
+<code>feuerbach</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact in any field for medial, orthic, tangential, symmedial and Euler; the others as the
+incenter row
+</p></td></tr><tr><td><p>Square, rectangle and parallelogram from points</p></td><td><p>Definition of polygons (<code>\tkzDefSquare</code>, <code>\tkzDefRectangle</code>, <code>\tkzDefParallelogram</code>)</p></td><td><p>partial: <code>Plane.polygon</code> with computed vertices</p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Golden rectangle</p></td><td><p>Definition of polygons (<code>\tkzDefGoldenRectangle</code>, <code>\tkzDefGoldRectangle</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction (variant)</p></td><td><p>exact with root 5
+</p></td></tr><tr><td><p>Regular polygon from center and vertex, or from a side</p></td><td><p>Definition of polygons (<code>\tkzDefRegPolygon</code> with <code>center</code>, <code>side</code>)</p></td><td><p>partial: <code>Plane.regularPolygon</code> (floating), exact pentagon with <code>Zeta5</code></p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: floating
+</p></td></tr><tr><td><p>Draw and fill polygons, polygonal chains</p></td><td><p>Drawing (<code>\tkzDrawPolygon</code>, <code>\tkzDrawPolySeg</code>); Filling (<code>\tkzFillPolygon</code>)</p></td><td><p>present: <code>Plane.polygon</code>, <code>polyline</code>, <code>Item.filled</code></p></td><td><p>R1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact: the vertices</p></td></tr></table></section><section><h2 id="range-table-4-4-4-circles-arcs-sectors">5.6.4. Circles, Arcs, Sectors<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-4-circles-arcs-sectors&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Circle by center and point, or center and radius</p></td><td><p>Circles (<code>\tkzDefCircle</code> with <code>R</code>); Drawing (<code>\tkzDrawCircle</code>, <code>\tkzDrawCircles</code>)</p></td><td><p>partial: by center and radius (<code>Plane.circle</code>, <code>Plane.Exact.circle</code>); no helper for a circle
+through a point</p></td><td><p>R1, F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact: center and the point; the radius: exact squared, or exact when given
+</p></td></tr><tr><td><p>Circle on a diameter</p></td><td><p>Circles (<code>diameter</code>)</p></td><td><p>absent as a helper</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle (Thales variant)</p></td><td><p>exact in any field
+</p></td></tr><tr><td><p>Circumcircle</p></td><td><p>Circles (<code>circum</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact: center in any field; radius squared in the field
+</p></td></tr><tr><td><p>Incircle and excircles</p></td><td><p>Circles (<code>in</code>, <code>ex</code>; <code>\tkzDefProjExcenter</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>X-08 Triangle centers</p></td><td><p>as the incenter row
+</p></td></tr><tr><td><p>Nine-point (Euler) circle</p></td><td><p>Circles (<code>euler</code> or <code>nine</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-02 Nine-point circle</p></td><td><p>exact: center and squared radius in any field; decidable: the nine points lie on it
+</p></td></tr><tr><td><p>Spieker circle</p></td><td><p>Circles (<code>spieker</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>X-08 Triangle centers (variant)</p></td><td><p>as the incenter row
+</p></td></tr><tr><td><p>Apollonius circle of two points and a ratio</p></td><td><p>Circles (<code>apollonius</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-04 Conics (locus variant)</p></td><td><p>exact: center and squared radius in any field, for a rational ratio
+</p></td></tr><tr><td><p>Circle orthogonal to a circle, through one or two points</p></td><td><p>Circles (<code>orthogonal from</code>, <code>orthogonal through</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-29 Hyperbolic tiling (one geodesic)</p></td><td><p>exact: center and squared radius in any field
+</p></td></tr><tr><td><p>Circle by transformation: translation, homothety, reflection, symmetry, projection, rotation,
+inversion</p></td><td><p>Circles by transformation (<code>\tkzDefCircleBy</code> with <code>translation</code>, <code>homothety</code>, <code>reflection</code>,
+<code>symmetry</code>, <code>projection</code>, <code>rotation</code>, <code>inversion</code>, <code>inversion negative</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-06 Steiner chain</p></td><td><p>exact in any field (rotation: for a turn in the field)
+</p></td></tr><tr><td><p>Semicircle</p></td><td><p>Drawing (<code>\tkzDrawSemiCircle</code>, <code>\tkzDrawSemiCircles</code>)</p></td><td><p>partial: <code>Plane.arc</code></p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle (Thales variant)</p></td><td><p>exact: the diameter's ends
+</p></td></tr><tr><td><p>Arc by center and two points, or by angles, or by radius</p></td><td><p>Drawing, Drawing arcs (<code>\tkzDrawArc</code> with <code>towards</code>, <code>rotate</code>, <code>R</code>, <code>R with nodes</code>, <code>angles</code>,
+<code>delta</code>, <code>reverse</code>)</p></td><td><p>partial: <code>Plane.arc</code> by angles (floating)</p></td><td><p>C1 (<code>Seg.arc</code>), F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact: center and end points; by angles: exact when the field holds the turns, else floating
+(angle unit: open question 1)
+</p></td></tr><tr><td><p>Sector, drawn and filled</p></td><td><p>Drawing (<code>\tkzDrawSector</code>); Filling (<code>\tkzFillSector</code>)</p></td><td><p>present: <code>Plane.sector</code> (by floating angles)</p></td><td><p>R1, F1</p></td><td><p>G-16 Root systems (Weyl chamber)</p></td><td><p>exact: center and end points
+</p></td></tr><tr><td><p>Filled disk</p></td><td><p>Filling, Coloring a disc (<code>\tkzFillCircle</code>)</p></td><td><p>present: <code>Plane.disk</code></p></td><td><p>R1</p></td><td><p>G-42 Venn regions</p></td><td><p>exact: center and radius
+</p></td></tr><tr><td><p>Regions of two disks: lens, union, difference</p></td><td><p>Clipping different objects (Intersection of disks; done with clips)</p></td><td><p>present: <code>Plane.lens</code>, <code>diskUnion</code>, <code>diskDifference</code> with exact arcs</p></td><td><p>R1; C1 (<code>Picture.Boolean</code>) for general paths</p></td><td><p>G-42 Venn regions</p></td><td><p>exact: the two disks and the operation; the outline of the result: computed and tested, its
+proof in B1; the meeting points: exact with a root, else an enclosure
+</p></td></tr><tr><td><p>Ellipse by center and axes</p></td><td><p>Drawing (<code>\tkzDrawEllipse</code>)</p></td><td><p>absent in plane figures</p></td><td><p>F1 (<code>Seg.conic</code>)</p></td><td><p>G-04 Conics</p></td><td><p>exact: center and axes
+</p></td></tr><tr><td><p>Conics by focus, directrix and eccentricity; by five points</p></td><td><p>not in tkz-euclide (the companion package tkz-elements: name not confirmed)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-04 Conics</p></td><td><p>exact: the conic's equation in any field; decidable: a given rational point lies on it
+</p></td></tr><tr><td><p>Locus of a point that depends on a parameter</p></td><td><p>Examples (a locus is made by repeated construction; this chapter was not compared)</p></td><td><p>absent</p></td><td><p>F1 (a list of exact points, joined)</p></td><td><p>G-04 Conics (locus variant)</p></td><td><p>exact: each sampled point; the joined curve between samples: illustration
+</p></td></tr><tr><td><p>Power of a point, radical center</p></td><td><p>Miscellaneous and mathematical tools (<code>\tkzPowerCircle</code>; Radical axis; the radical center has no
+macro)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-06 Steiner chain (variant)</p></td><td><p>exact in any field</p></td></tr></table></section><section><h2 id="range-table-4-4-5-intersections">5.6.5. Intersections<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-5-intersections&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Intersection of two lines</p></td><td><p>Intersections (<code>\tkzInterLL</code>)</p></td><td><p>partial: by hand over the rationals</p></td><td><p>C1 (<code>Coord</code> meet), F1</p></td><td><p>G-05 Desargues</p></td><td><p>exact in any field; decidable: parallel lines are refused
+</p></td></tr><tr><td><p>Intersection of a line and a circle</p></td><td><p>Intersections (<code>\tkzInterLC</code> with <code>N</code>, <code>R</code>, <code>with nodes</code>)</p></td><td><p>present: <code>Exact.lineCircle</code> (the points are enclosures)</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact with a root; else an enclosure; tangent and apart are told apart only when decided
+</p></td></tr><tr><td><p>Intersection of two circles</p></td><td><p>Intersections (<code>\tkzInterCC</code> with <code>N</code>, <code>R</code>, <code>with nodes</code>)</p></td><td><p>present: <code>Exact.circleCircle</code> (the points are enclosures)</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact with a root; else an enclosure
+</p></td></tr><tr><td><p>Test if two circles meet, if points are collinear, if lines are orthogonal</p></td><td><p>Intersections (<code>\tkzTestInterCC</code>, <code>\tkzTestInterLC</code>); Miscellaneous and mathematical tools
+(<code>\tkzIsLinear</code>, <code>\tkzIsOrtho</code>)</p></td><td><p>partial: <code>Meeting</code>, <code>diskIncidence?</code></p></td><td><p>F1</p></td><td><p>G-05 Desargues</p></td><td><p>decidable in any field
+</p></td></tr><tr><td><p>Which of the two intersection points (order by side)</p></td><td><p>Intersections (options <code>common</code>, <code>near</code>; the documented order rule)</p></td><td><p>partial: <code>Meeting.two</code> is an ordered pair</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact: the order is fixed by the data (a sign of a cross product)</p></td></tr></table></section><section><h2 id="range-table-4-4-6-angles-and-marks">5.6.6. Angles and Marks<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-6-angles-and-marks&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Angle mark: arc, double and triple arcs, with ticks</p></td><td><p>Marking (<code>\tkzMarkAngle</code> with <code>arc</code>, <code>size</code>, <code>mark</code>, <code>mksize</code>, <code>mkcolor</code>, <code>mkpos</code>;
+<code>\tkzMarkAngles</code>)</p></td><td><p>partial: <code>Plane.angleMark</code> (one arc with an arrowhead option)</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact: the three points; decidable: equal marks only for angles with equal exact squared cosine,
+sign of the cosine and orientation
+</p></td></tr><tr><td><p>Right-angle mark: the square kind, and the arc with a dot</p></td><td><p>Marking (<code>\tkzMarkRightAngle</code> with <code>german</code>, <code>size</code>; <code>\tkzMarkRightAngles</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>decidable: only when the dot product is zero
+</p></td></tr><tr><td><p>Filled angle</p></td><td><p>Filling (<code>\tkzFillAngle</code>, <code>\tkzFillAngles</code>)</p></td><td><p>partial: <code>Plane.sector</code></p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle</p></td><td><p>exact: the three points
+</p></td></tr><tr><td><p>Angle label</p></td><td><p>Labelling angles (<code>\tkzLabelAngle</code>, <code>\tkzLabelAngles</code>)</p></td><td><p>partial: <code>Plane.label</code> placed by hand (<code>Item.labelFor</code> serves point items only)</p></td><td><p>F1, C2</p></td><td><p>G-03 Inscribed angle</p></td><td><p>position only
+</p></td></tr><tr><td><p>Measure of an angle or of a slope, as a number</p></td><td><p>Angles (<code>\tkzFindAngle</code>, <code>\tkzGetAngle</code>, <code>\tkzFindSlopeAngle</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-03 Inscribed angle (measure shown)</p></td><td><p>exact: the squared cosine and the sign of the dot product in any field; cosine and sine with a
+root; the measure as a number: illustration</p></td></tr></table></section><section><h2 id="range-table-4-4-7-compass-labels-clipping-measurement">5.6.7. Compass, Labels, Clipping, Measurement<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-4-4-7-compass-labels-clipping-measurement&amp;canonical=1" title="Permalink">🔗</a></span></h2><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Compass trace (a short arc through a point)</p></td><td><p>Using the compass (<code>\tkzCompass</code>, <code>\tkzCompasss</code> with <code>delta</code>, <code>length</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact: the center and the point; the extent of the trace: choice only
+</p></td></tr><tr><td><p>Construction traces of a line or of a transformation</p></td><td><p>The Show (<code>\tkzShowLine</code>, <code>\tkzShowTransformation</code>)</p></td><td><p>absent</p></td><td><p>F1</p></td><td><p>G-07 Pentagon construction</p></td><td><p>exact: the traced centers and points
+</p></td></tr><tr><td><p>Draw and style points</p></td><td><p>Drawing (<code>\tkzDrawPoint</code>, <code>\tkzDrawPoints</code> with <code>shape</code>, <code>size</code>, <code>color</code>)</p></td><td><p>present: <code>Plane.point</code>, <code>MarkerShape</code>, <code>Item.size</code>, halo</p></td><td><p>R1</p></td><td><p>every geometry example</p></td><td><p>choice only for the marker; exact: the point
+</p></td></tr><tr><td><p>Point labels with a side, and automatic sides</p></td><td><p>Labelling points (<code>\tkzLabelPoint</code>, <code>\tkzLabelPoints</code>, <code>\tkzAutoLabelPoints</code>)</p></td><td><p>present: <code>Plane.label</code>, <code>Placement</code>, <code>Placement.auto</code></p></td><td><p>R1, C2</p></td><td><p>G-02 Nine-point circle</p></td><td><p>position only
+</p></td></tr><tr><td><p>Labels of segments, lines, circles and arcs</p></td><td><p>Labelling segments, lines, circles and arcs (<code>\tkzLabelSegment</code>, <code>\tkzLabelLine</code>,
+<code>\tkzLabelCircle</code>, <code>\tkzLabelArc</code>)</p></td><td><p>partial: <code>labelBeside</code>, <code>Placement.across</code></p></td><td><p>F1, C2</p></td><td><p>G-01 Pythagoras</p></td><td><p>position only
+</p></td></tr><tr><td><p>Clip to the frame, to a polygon, a circle or a sector; clip outside</p></td><td><p>Controlling the bounding box (<code>\tkzClip</code>); Clipping different objects (<code>\tkzClipPolygon</code>,
+<code>\tkzClipCircle</code>, <code>\tkzClipSector</code>, with <code>out</code>; reverse clip)</p></td><td><p>partial: frame clip of lines; group clip on the canvas</p></td><td><p>C1</p></td><td><p>G-06 Steiner chain</p></td><td><p>exact: the clip path
+</p></td></tr><tr><td><p>Frame, bounding box, axes and grid of a figure</p></td><td><p>Controlling the bounding box (<code>\tkzInit</code>, <code>\tkzShowBB</code>, <code>\tkzClipBB</code>); the grid and the axes are
+macros of the companion package tkz-base (<code>\tkzGrid</code>; <code>\tkzAxeXY</code>: name not confirmed)</p></td><td><p>partial: <code>Plane.Figure</code> view; axes in diagrams</p></td><td><p>F1, F2a (a geometry figure over a panel)</p></td><td><p>G-04 Conics</p></td><td><p>exact: the box as data
+</p></td></tr><tr><td><p>Length of a segment as a number; copy a length</p></td><td><p>Miscellaneous tools (<code>\tkzCalcLength</code>, <code>\tkzGetLength</code>, <code>\tkzDuplicateSegment</code>)</p></td><td><p>partial: <code>Point.dist</code> (floating), <code>SqrtOf</code></p></td><td><p>F1</p></td><td><p>G-01 Pythagoras</p></td><td><p>exact: the squared length; the length with a root, else an enclosure
+</p></td></tr><tr><td><p>Dot product, slope and collinearity as numbers</p></td><td><p>Miscellaneous tools (<code>\tkzDotProduct</code>, <code>\tkzIsLinear</code>)</p></td><td><p>absent as helpers</p></td><td><p>F1</p></td><td><p>G-05 Desargues</p></td><td><p>exact and decidable in any field
+</p></td></tr><tr><td><p>Styles for points, lines, arcs, compass traces and labels</p></td><td><p>Predefined styles (<code>\tkzSetUpPoint</code>, <code>\tkzSetUpLine</code>, <code>\tkzSetUpArc</code>, <code>\tkzSetUpCompass</code>,
+<code>\tkzSetUpLabel</code>, <code>\tkzSetUpStyle</code>)</p></td><td><p>partial: <code>PlaneStyle</code> roles</p></td><td><p>S1 (named styles of the theme)</p></td><td><p>S1 style sheet</p></td><td><p>choice only
+</p></td></tr><tr><td><p>Coordinates of a point as numbers, and swapped names of points</p></td><td><p>Miscellaneous and mathematical tools (<code>\tkzGetPointCoord</code>, <code>\tkzSwapPoints</code>)</p></td><td><p>present: Lean values</p></td><td><p>kept (F1)</p></td><td><p>none needed</p></td><td><p>exact
+</p></td></tr><tr><td><p>Protractor pictogram</p></td><td><p>Protractor (<code>\tkzProtractor</code>)</p></td><td><p>absent</p></td><td><p>not supported this round: pictograms of instruments, not constructions</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Layout checks: overlapping labels, points too near a curve, contrast</p></td><td><p>not in tkz-euclide (PILean's own)</p></td><td><p>present: <code>PILean.Plane.Check</code></p></td><td><p>kept (R1)</p></td><td><p>every geometry example</p></td><td><p>tested only
+</p></td></tr><tr><td><p>Recorded incidences: a point on or inside an element</p></td><td><p>not in tkz-euclide (PILean's own)</p></td><td><p>partial: <code>Item.incident</code> records an incidence, and the layout checks hold it to the drawing;
+only a point against a disk is decided on exact data (<code>diskIncidence?</code>)</p></td><td><p>R1, F1 (marks that the data must satisfy)</p></td><td><p>G-05 Desargues</p></td><td><p>decidable: each recorded incidence is checked on the exact data</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>85e1f0da95885574e6c6c178327ac5b917e2ecb6</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd" rel="prev" title="5.5. Table 3: tikz-cd"><span class="arrow">←</span><span class="where">5.5. Table 3: tikz-cd</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-5___-Specialized-Mathematical-Pictures/#range-table-5-specialized-mathematical-pictures" rel="next" title="5.7. Table 5: Specialized Mathematical Pictures"><span class="where">5.7. Table 5: Specialized Mathematical Pictures</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

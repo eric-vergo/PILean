@@ -4,2248 +4,349 @@
   if (!(path.endsWith("/") || path.endsWith(".html"))) {
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
-})()</script><script>// Enable TypeScript checking.
-// @ts-check
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Builds, Fingerprints and Checks</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
 
-// Applies a saved table-of-contents width before the first paint.
-//
-// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
-// returning desktop readers do not see the default width flash to their saved width.
-// It only records the width in the --verso-toc-user-width custom property; the
-// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
-// interactive resizing. Keep the storage key in sync with toc-resize.js.
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
 
-(function () {
-    try {
-        const saved = localStorage.getItem("verso-toc-width");
-        // Parse to a number (as toc-resize.js does) and write that back, so a stored
-        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
-        const width = saved === null ? NaN : Number(saved);
-        if (Number.isFinite(width)) {
-            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
         }
-    } catch (_) {
-        // Leave the default width in place when local storage is unavailable.
     }
-})();
-</script><script>/**
- * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
- * Released under Apache 2.0 license as described in the file LICENSE.
- * Author: Eric Vergo
- */
+}
 
-// Enable TypeScript checking.
-// @ts-check
-
-// Applies a saved color theme before the first paint.
-//
-// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
-// who chose a theme does not see the page flash in the system's theme first. A saved choice of
-// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
-// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
-
-(function () {
-    try {
-        const saved = localStorage.getItem("verso-theme");
-        if (saved === "light" || saved === "dark") {
-            document.documentElement.setAttribute("data-theme", saved);
-        }
-    } catch (_) {
-        // Follow the system's color scheme when local storage is unavailable.
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
     }
-})();
-</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Builds, Fingerprints and Checks</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
-.pilean-figure-page { max-width: 100%; overflow-wrap: anywhere; }
-.pilean-figure-page-anchor, .pilean-figure-page-anchor:target {
-  position: absolute; width: 0; height: 0; overflow: hidden; scroll-margin-top: 12rem;
-  margin: 0 !important; padding: 0 !important; border: 0 !important; outline: none !important;
-  background: none !important; box-shadow: none !important; animation: none !important;
 }
-.pilean-figure-page li, .pilean-figure-page summary {
-  font-family: var(--verso-text-font-family, inherit); line-height: 1.45;
-}
-.pilean-page-picture { margin: 1rem 0 0.5rem; }
-.pilean-page-picture .pilean-figure-img { max-width: 100%; height: auto; }
-.pilean-page-h { font-size: 1.15em; margin: 1.6rem 0 0.5rem; }
-.pilean-page-files, .pilean-page-uses, .pilean-page-more-list, .pilean-page-external-list,
-.pilean-page-prov-files {
-  margin: 0.3rem 0; padding-left: 1.2rem;
-}
-.pilean-page-files li, .pilean-page-uses li { margin: 0.15rem 0; }
-.pilean-page-download, .pilean-page-use { display: inline-block; min-height: 24px; }
-.pilean-page-number { font-weight: 600; margin: 1rem 0 0.2rem; }
-.pilean-page-caption-text { margin: 0 0 0.6rem; max-width: 44rem; }
-.pilean-page-standing { border-left: 3px solid var(--pilean-rule); padding-left: 0.9rem; }
-.pilean-standing-words { font-weight: 600; }
-.pilean-standing-scope, .pilean-page-note, .pilean-page-via, .pilean-page-axioms,
-.pilean-page-cut { color: var(--pilean-muted); font-size: 0.92em; max-width: 44rem; }
-.pilean-page-decl { margin: 0.9rem 0 1.2rem; min-width: 0; }
-.pilean-page-decl-title { font-size: 1em; margin: 0 0 0.35rem; font-weight: 600; }
-.pilean-page-decl-title .pilean-repo-link, .pilean-page-decl-title .pilean-place {
-  font-weight: normal; font-size: 0.88em; color: var(--pilean-muted);
-}
-.pilean-page-kind {
-  font-size: 0.78em; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--pilean-faint); font-weight: normal;
-}
-.pilean-page-code, .pilean-page-plain {
-  max-width: 100%; overflow-x: auto; border: 1px solid var(--pilean-rule);
-  border-radius: 6px; background: var(--pilean-surface); padding: 0.6rem 0.8rem; margin: 0;
-}
-.pilean-page-code pre, .pilean-page-code .hl.lean.block { margin: 0; white-space: pre; }
-.pilean-page-plain code { white-space: pre; }
-.pilean-page-module { color: var(--pilean-faint); font-size: 0.88em; }
-.pilean-page-more summary { cursor: pointer; min-height: 24px; }
-.pilean-page-code-fold > summary {
-  cursor: pointer; min-height: 24px; padding: 0.2rem 0; font-weight: 600;
-}
-.pilean-figure-page summary:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px; border-radius: 3px;
-}
-.pilean-page-facts {
-  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 0.9rem;
-  margin: 0.4rem 0; font-size: 0.9em;
-}
-.pilean-page-facts dt { color: var(--pilean-faint); }
-.pilean-page-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.pilean-page-facts code { overflow-wrap: anywhere; word-break: break-all; }
-.pilean-page-prov-file { margin: 0.6rem 0; }
-@media (max-width: 600px) {
-  .pilean-page-facts { grid-template-columns: minmax(0, 1fr); }
-  .pilean-page-facts dd { margin-bottom: 0.3rem; }
-}
-.pilean-motion-words { max-width: 44rem; }
-.pilean-motion-unchecked { border-left: 3px solid var(--pilean-rule); padding-left: 0.6rem; }
-.pilean-motion-steps-wrap { max-width: 100%; overflow-x: auto; margin: 0.5rem 0 1rem; }
-.pilean-motion-steps { border-collapse: collapse; font-size: 0.92em; }
-.pilean-motion-steps caption {
-  caption-side: top; text-align: left; color: var(--pilean-muted); padding-bottom: 0.3rem;
-}
-.pilean-motion-steps th, .pilean-motion-steps td {
-  border-bottom: 1px solid var(--pilean-rule); padding: 0.3rem 0.7rem 0.3rem 0;
-  text-align: left; vertical-align: top;
-}
-.pilean-motion-steps tbody th { font-weight: normal; white-space: nowrap; }
-.pilean-motion-moves { margin: 0; padding-left: 1rem; }
-.pilean-motion-crossfade { font-style: italic; }
-.pilean-motion-panel { font-weight: 600; }
-.pilean-page-motion-keys {
-  list-style: none; margin: 0.5rem 0 1rem; padding: 0; display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--pilean-still-col), 100%), 1fr));
-  gap: 0.75rem; align-items: start;
-}
-.pilean-page-motion-key { margin: 0; min-width: 0; text-align: center; }
-.pilean-page-motion-key img {
-  display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 4px;
-}
-</style><style>
-
-.hl.lean {
-  white-space: pre;
-  font-weight: normal;
-  font-style: normal;
-  font-size: inherit;
-}
-
-.hl.lean .keyword {
-  color: var(--verso-code-keyword-color,);
-  font-weight: var(--verso-code-keyword-weight, bold);
-  font-style: var(--verso-code-keyword-style, normal);
-  font-family: var(--verso-code-keyword-font-family,);
-}
-
-.hl.lean .const {
-  color: var(--verso-code-const-color,);
-  font-weight: var(--verso-code-const-weight, normal);
-  font-style: var(--verso-code-const-style, normal);
-  font-family: var(--verso-code-const-font-family,);
-}
-
-.hl.lean .var {
-  color: var(--verso-code-var-color,);
-  font-weight: var(--verso-code-var-weight, normal);
-  font-style: var(--verso-code-var-style, italic);
-  font-family: var(--verso-code-var-font-family,);
-
-  position: relative;
-}
-
-.hl.lean .literal, .hl.lean .unknown {
-  color: var(--verso-code-color,);
-  font-weight: normal;
-  font-style: normal;
-  font-family: var(--verso-code-font-family,);
-}
-
-/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
-   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
-.hl.lean .anon-ctor,
-.hl.lean .number,
-.hl.lean .char,
-.hl.lean .comment,
-.hl.lean .punctuation,
-.hl.lean .delim,
-.hl.lean .wildcard {
-  color: var(--verso-code-color,);
-  font-weight: normal;
-  font-style: normal;
-  font-family: var(--verso-code-font-family,);
-}
-
-.hover-container {
-  width: 0;
-  height: 0;
-  position: relative;
-  display: inline;
-}
-
-.hl.lean a {
-  color: inherit;
-  text-decoration: currentcolor underline dotted;
-}
-
-.hl.lean a:hover {
-  text-decoration: currentcolor underline solid;
-}
-
-/* Links inside tooltips show their underline only when hovered. */
-.tippy-box .hl.lean a {
-  text-decoration: none;
-}
-
-.hl.lean .hover-info {
-  white-space: normal;
-}
-
-.hl.lean .token .hover-info {
-  display: none;
-  position: absolute;
-  color: var(--verso-tooltip-color, black);
-  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-  padding: 0.5rem;
-  z-index: 300;
-}
-
-.hl.lean .hover-info.messages {
-  max-height: 10rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-  padding: 0 0.5rem 0 0;
-  display: block;
-}
-
-.hl.lean .hover-info code {
-  white-space: pre-wrap;
-  background: none;
-}
-
-.hl.lean .hover-info code:not(.verso-message) {
-  color: var(--verso-tooltip-color, black);
-}
-
-.hl.lean .hover-info.messages > code {
-  padding: 0.5rem;
-  display: block;
-  width: fit-content;
-}
-
-.hl.lean .hover-info.messages > code:only-child {
-  margin: 0;
-}
-
-.hl.lean .hover-info.messages > code {
-  margin: 0.1rem;
-}
-
-.hl.lean .hover-info.messages > code:not(:first-child) {
-  margin-top: 0rem;
-}
-
-.hl.lean {
-}
-
-.hl.lean.block {
-  display: block;
-}
-
-.hl.lean.inline {
-  display: inline;
-  white-space: pre-wrap;
-}
-
-.hl.lean * {
-}
-
-.hl.lean .token {
-  transition: all 0.25s; /* Slight fade for highlights */
-}
-
-@media (hover: hover) {
-  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
-     region's proof state is the tooltip that appears there, and its label is what
-     highlights. `:where` keeps the exclusion out of the specificity computation. */
-  .hl.lean .token.binding-hl,
-  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
-    background-color: var(--verso-code-hover-bg-color, #eeeeee);
-    border-radius: 2px;
-    transition: none;
-  }
-
-  /* Within a hovered message span, token hover backgrounds are removed so the span's own
-     hover background shows across the whole span. The exception is a hovered documented
-     token, which keeps its background because its tooltip is the one shown. */
-  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
-  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
-  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
-  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
-    background-color: transparent;
-  }
-}
-
-
-.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
-  text-decoration-style: wavy;
-  text-decoration-line: underline;
-  text-decoration-thickness: from-font;
-  text-decoration-skip-ink: none;
-}
-
-/*
-The underline color comes from the nearest enclosing message span: each severity's span rule
-sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
-another severity keeps its own indicator color.
-*/
-.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
-  text-decoration-color: var(--verso--region-indicator-color);
-}
-
-.hl.lean .has-info .hover-info {
-  display: none;
-  position: absolute;
-  transform: translate(0.25rem, 0.3rem);
-  color: var(--verso-tooltip-color, black);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-  padding: 0.5rem;
-  z-index: 400;
-  text-align: left;
-}
-
-.hl.lean .has-info.error {
-  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
-  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
-  color: var(--verso-code-error-color, currentcolor);
-  background-color: var(--verso-code-error-bg-color, transparent);
-}
-
-/*
-The hover highlight follows the tooltip: a message span highlights only when its own tooltip
-is the one that appears. When a hovered nested message span, a hovered documented token, or
-a hovered collapsed tactic label shows its own tooltip instead, the message span does not
-highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
-it shows the region's proof state; `:where` keeps that exclusion out of the specificity
-computation.
-
-The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
-which each severity's span rule sets. This keeps the hover conditions in this one rule, and
-because the properties inherit, a region nested inside one of another severity keeps its own
-hover colors.
-*/
-@media (hover: hover) {
-  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
-    color: var(--verso--region-hover-color, currentcolor);
-    background-color: var(--verso--region-hover-bg-color, transparent);
-  }
-}
-
-.hl.lean .hover-info.messages > code.error {
-  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
-}
-
-/*
-A tooltip that shows only messages of the box's own severity leaves severity styling to the
-box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
-combines messages with other content (such as documentation), each message keeps its
-severity accent to distinguish them.
-*/
-.tippy-box .hl.lean.mixed > .hover-info.messages {
-  margin-bottom: 0.5rem;
-}
-
-.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
-  background: none;
-  border: none;
-}
-
-.error .verso-message, .error .verso-message .token, .error .verso-message label {
-  color: var(--verso-message-error-color, #cc0000);
-}
-
-.error .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-error-color, #cc0000) !important;
-}
-
-.hl.lean .has-info.warning {
-  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
-  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
-  color: var(--verso-code-warning-color, currentcolor);
-  background-color: var(--verso-code-warning-bg-color, transparent);
-}
-
-.hl.lean .hover-info.messages > code.warning {
-  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
-}
-
-.lean-output {
-  border-left: 0.2em solid transparent;
-  padding: 0 0 0 0.5em;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.lean-output.error {
-  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
-}
-
-.lean-output.information {
-  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
-}
-
-.lean-output.warning {
-  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
-}
-
-.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
-  background: none;
-  border: none;
-}
-
-.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
-  color: var(--verso-message-warning-color, currentcolor);
-}
-
-.warning .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-warning-color, currentcolor) !important;
-}
-
-
-.hl.lean .has-info.information {
-  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
-  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
-  color: var(--verso-code-info-color, currentcolor);
-  background-color: var(--verso-code-info-bg-color, transparent);
-}
-
-
-.hl.lean .hover-info.messages > code.information {
-  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
-}
-
-.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
-  background: none;
-  border: none;
-}
-
-.information .verso-message, .information .verso-message .token, .information .verso-message label {
-  color: var(--verso-message-info-color, currentcolor);
-}
-
-.information .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-info-color, currentcolor) !important;
-}
-
-.hl.lean div.docstring {
-  font-family: var(--verso-text-font-family, sans-serif);
-  white-space: normal;
-  max-width: calc(min(40rem, 90vw));
-  width: max-content;
-}
-
-.hl.lean div.docstring > :last-child {
-  margin-bottom: 0;
-}
-
-.hl.lean div.docstring > :first-child {
-  margin-top: 0;
-}
-
-.hl.lean .hover-info .sep {
-  display: block;
-  width: auto;
-  margin-left: 1rem;
-  margin-right: 1rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  padding: 0;
-  height: 1px;
-  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
-}
-
-.hl.lean code {
-  font-family: var(--verso-code-font-family);
-}
-
-.hl.lean .tactic-state {
-  display: none;
-  position: relative;
-  width: fit-content;
-  border: 1px solid var(--verso-tactic-state-border-color, #888888);
-  border-radius: 0.1rem;
-  padding: 0.5rem;
-  font-family: sans-serif;
-  color: var(--verso-tactic-state-color, black);
-  background-color: var(--verso-tactic-state-bg-color, white);
-}
-
-.hl.lean.popup .tactic-state {
-  position: static;
-  display: block;
-  width: auto;
-  border: none;
-  padding: 0.5rem;
-  font-family: sans-serif;
-  background-color: var(--verso-tactic-state-bg-color, white);
-}
-
-
-.hl.lean .tactic {
-  position: relative;
-  display: inline;
-  vertical-align: top;
-  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-.hl.lean .tactic:has(> .tactic-toggle:checked) {
-  display: inline-grid;
-  grid-template-columns: 1fr;
-}
-
-.hl.lean .tactic-toggle:checked ~ .tactic-state {
-  display: inline-block;
-  vertical-align: top;
-  grid-row: 2;
-  justify-self: start;
-}
-
-.hl.lean .tactic > label {
-  position: relative;
-  grid-row: 1;
-  display: inline;
-}
-
-@media (hover: hover) {
-  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
-     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
-     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
-     tooltip for everything else in its label, so the label keeps its highlight while any of that
-     content is hovered. */
-  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
-    background-color: var(--verso-code-hover-bg-color, #eeeeee);
-  }
-}
-
-.hl.lean .tactic-toggle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  z-index: -10;
-}
-
-.hl.lean .tactic > label::after {
-  content: "";
-  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
-  /* These need to be em, not rem, to scale with the font */
-  border-radius: 1em;
-  height: 0.25em;
-  vertical-align: middle;
-  width: 0.6em;
-  margin-left: 0.1em;
-  margin-right: 0.1em;
-  display: inline-block;
-  transition: all 0.5s;
-}
-
-/*
-@media (hover: hover) {
-  .hl.lean .tactic > label:hover::after {
-    border: 1px solid #aaaaaa;
-    background-color: #aaaaaa;
-    transition: all 0.5s;
-  }
-}
-*/
-
-.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
-  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
-  background-color: var(--verso-tactic-toggle-checked-color, #999999);
-  transition: all 0.5s;
-}
-
-.hl.lean .tactic-state .goal + .goal {
-  margin-top: 1.5em;
-}
-
-/*
-Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
-*/
-
-.hl.lean details {
-  display: block !important;
-  margin: 0;
-}
-
-.hl.lean details summary {
-  display: list-item !important;
-  margin: 0;
-}
-
-.hl.lean details summary:focus {
-  outline: none;
-  outline-offset: none;
-  color: inherit;
-}
-
-.hl.lean ul > li {
-  margin-bottom: 0;
-}
-
-.hl.lean details summary::marker {
-  display: inline !important;
-}
-
-.hl.lean details > summary:first-of-type {
-  list-style-type: disclosure-closed;
-  list-style-position: inside;
-}
-
-.hl.lean details[open] > summary:first-of-type {
-  list-style-type: disclosure-open;
-}
-
-.hl.lean details summary::before, .hl.lean details summary::after {
-  content: "" !important;
-  background: none;
-  display: none;
-}
-
-.hl.lean .tactic-state summary {
-  /* These need to be em, not rem, to scale with the font */
-  margin-left: -0.5em;
-}
-
-.hl.lean .tactic-state details {
-  /* These need to be em, not rem, to scale with the font */
-  padding-left: 0.5em;
-}
-
-.hl.lean .case-label {
-  display: block;
-  position: relative;
-}
-
-.hl.lean .case-label input[type="checkbox"] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  z-index: -10;
-}
-
-.hl.lean .case-label:has(input[type="checkbox"])::before {
-  display: inline-block;
-  background-color: currentcolor;
-  content: ' ';
-  transition: ease 0.2s;
-  margin-right: 0.7em;
-  clip-path: polygon(100% 0, 0 0, 50% 100%);
-  width: 0.6em;
-  height: 0.6em;
-  vertical-align: middle;
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
-  transform: rotate(-90deg);
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]) {
-
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]:checked) {
-
-}
-
-
-.hl.lean .labeled-case > :not(:first-child) {
-  max-height: 0px;
-  display: block;
-  overflow: hidden;
-  transition: max-height 0.1s ease-in;
-  /* These need to be em, not rem, to scale with the font */
-  margin-left: 0.5em;
-  margin-top: 0.1em;
-}
-
-.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
-  max-height: 100%;
-}
-
-
-.hl.lean .goal-name::before {
-  font-style: normal;
-  content: "case ";
-}
-
-.hl.lean .goal-name {
-  font-style: italic;
-  font-family: var(--verso-code-font-family);
-  color: inherit;
-}
-
-.hl.lean .hypotheses {
-  display: table;
-}
-
-.hl.lean .hypothesis {
-  display: table-row;
-}
-
-.hl.lean .hypothesis > * {
-  display: table-cell;
-}
-
-
-.hl.lean .hypotheses .colon {
-  text-align: center;
-  /* This needs to be em, not rem, to scale with the font */
-  min-width: 1em;
-}
-
-.hl.lean .hypotheses .name {
-  text-align: right;
-}
-
-.hl.lean .hypotheses .name,
-.hl.lean .hypotheses .type,
-.hl.lean .conclusion .type {
-  font-family: var(--verso-code-font-family);
-}
-
-.tippy-box {
-  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-/*
-Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
-placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
-and its border extension paints the outline triangle with the box's border color. Setting
-`color` on the arrow therefore matches it to the tooltip background for every placement.
-*/
-.tippy-box[data-theme~='lean'] {
-  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-color, black);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-}
-.tippy-box[data-theme~='lean'] > .tippy-arrow {
-  color: var(--verso-tooltip-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
-  border-width: 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
-  bottom: -11px;
-  border-width: 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
-  border-width: 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
-  top: -11px;
-  border-width: 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
-  border-width: 11px 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
-  right: -11px;
-  border-width: 11px 0 11px 11px;
-}
-
-.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
-  border-width: 11px 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
-  left: -11px;
-  border-width: 11px 11px 11px 0;
-}
-
-
-
-.tippy-box[data-theme~='warning'] {
-  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-warning-color, black);
-  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
-}
-.tippy-box[data-theme~='warning'] > .tippy-arrow {
-  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='error'] {
-  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-error-color, black);
-  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
-}
-.tippy-box[data-theme~='error'] > .tippy-arrow {
-  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='info'] {
-  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-info-color, black);
-  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
-}
-.tippy-box[data-theme~='info'] > .tippy-arrow {
-  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='tactic'] {
-  background-color: var(--verso-tactic-state-bg-color, white);
-  color: var(--verso-tactic-state-color, black);
-  border: 1px solid var(--verso-tactic-state-border-color, #888888);
-}
-.tippy-box[data-theme~='tactic'] > .tippy-arrow {
-  color: var(--verso-tactic-state-bg-color, white);
-}
-
-.extra-doc-links {
-  list-style-type: none;
-  margin-left: 0;
-  padding: 0;
-}
-
-.extra-doc-links > li {
-  display: inline-block;
-}
-
-.extra-doc-links > li:not(:last-child)::after {
-  content: '|';
-  display: inline-block;
-  margin: 0 0.25em;
-}
-
-.verso-message .trace {
-  display: block;
-}
 
-.verso-message .trace > summary::marker {
-  color: var(--verso-text-color, black);
-}
-
-.verso-message .trace-children {
-  margin: 0;
-  padding: 0;
-}
-
-.verso-message .trace-children > li {
-  list-style-type: none;
-  margin-left: 1.5em;
-}
-
-.verso-message .trace-children > li:not(:has(.trace)) {
-  margin-left: 0;
-}
-
-.verso-message .trace-class {
-  color: color-mix(in srgb, currentColor 70%, transparent);
-  font-weight: bold;
-  margin: 0;
-  padding: 0;
-}
-
-.verso-message .text {
-  white-space: pre-wrap;
-}
-
-</style><style>
-table.tabular {
-  margin: auto;
-  border-spacing: 1rem;
-}
-table.tabular.left-align {
-  margin-right: auto;
-  margin-left: 0;
-}
-table.tabular.center-align {
-  margin: auto;
-}
-table.tabular.right-align {
-  margin-left auto;
-  margin-right: 0;
-}
-table.tabular td, table.tabular th {
-  text-align: left;
-  vertical-align: top;
-}
-table.tabular td > p:first-child, table.tabular th > p:first-child {
-  margin-top: 0;
-}
-table.tabular td > p:last-child, table.tabular th > p:first-child {
-  margin-bottom: 0;
-}
-</style><style>
-.pilean-inline-svg {
-  display: block; max-width: 100%; height: auto; margin-left: auto; margin-right: auto;
-}
-.pilean-inline-frame { display: flex; justify-content: center; max-width: 100%; min-width: 0; }
-.pilean-inline-frame > .pilean-inline-svg { min-width: 0; }
-.pilean-inline-narrow { display: none; }
-@media (max-width: 560px) {
-  .pilean-has-narrow .pilean-inline-wide { display: none; }
-  .pilean-has-narrow .pilean-inline-narrow { display: flex; }
-}
-.pilean-has-narrow { width: 100%; min-width: 0; }
-a.pilean-decl-link { cursor: pointer; }
-a.pilean-decl-link:focus { outline: none; }
-a.pilean-decl-link:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px;
-}
-a.pilean-decl-link:focus-visible > * { stroke: var(--pilean-focus, #2563eb); }
-@media (prefers-reduced-motion: reduce) {
-  .pilean-inline-svg * { transition: none !important; animation: none !important; }
-}
-</style><style>
-.pilean-explorer { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
-.pilean-explorer-view { max-width: 100%; border-radius: 6px; }
-.pilean-explorer-live .pilean-explorer-view { touch-action: pan-x pan-y; }
-.pilean-explorer-view:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px;
-}
-.pilean-explorer-frames {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: 0.75rem; justify-items: center;
-}
-.pilean-explorer-frame { margin: 0; min-width: 0; max-width: 100%; }
-.pilean-explorer:not(.pilean-explorer-live) .pilean-explorer-frame[data-poster] {
-  outline: 2px solid var(--pilean-rule, #d9dce3); outline-offset: 4px; border-radius: 4px;
-  order: -1; grid-column: 1 / -1;
-}
-.pilean-explorer-frame-label { margin: 0.2rem 0 0; font-size: 0.85em; text-align: center; }
-.pilean-explorer-live .pilean-explorer-frames { display: block; }
-.pilean-explorer-live .pilean-explorer-frame { display: none; }
-.pilean-explorer-live .pilean-explorer-frame.pilean-explorer-current { display: block; }
-.pilean-explorer-live .pilean-explorer-frame-label, .pilean-explorer-status {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
-.pilean-explorer-controls {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 0.4rem 0.9rem; margin-top: 0.5rem; font-size: 0.92em; max-width: 100%;
-  text-align: center;
-}
-.pilean-explorer-controls[hidden] { display: none; }
-.pilean-explorer-axis {
-  display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-width: 0;
-}
-.pilean-explorer-axis input {
-  width: 16rem; max-width: 100%; min-width: 5rem; flex: 1 1 auto; height: 2.75rem; margin: 0;
-}
-.pilean-explorer-axis-name { min-width: 0; overflow-wrap: anywhere; }
-.pilean-explorer-value, .pilean-explorer-step-value {
-  font-variant-numeric: tabular-nums; min-width: 3ch; overflow-wrap: anywhere;
-}
-.pilean-explorer-controls button {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2.75rem; min-height: 2.75rem; padding: 0.2rem 0.6rem; border-radius: 6px;
-  border: 1px solid var(--pilean-rule, #d9dce3); background: transparent; color: inherit;
-  font: inherit; cursor: pointer;
-}
-.pilean-explorer-controls button[hidden] { display: none; }
-.pilean-explorer-controls button svg { width: 1.1rem; height: 1.1rem; }
-.pilean-explorer-controls button[aria-pressed="true"] .pilean-icon-play,
-.pilean-explorer-controls button[aria-pressed="false"] .pilean-icon-pause { display: none; }
-.pilean-explorer-controls button:focus-visible,
-.pilean-explorer-controls input:focus-visible {
-  outline: 3px solid var(--pilean-focus, #2563eb); outline-offset: 2px;
-}
-.pilean-explorer-steps, .pilean-explorer-zoom {
-  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 0.3rem; max-width: 100%;
-}
-.pilean-explorer-counter { font-variant-numeric: tabular-nums; }
-.pilean-explorer-caption { font-style: italic; overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) {
-  .pilean-explorer * { transition: none !important; animation: none !important; }
-}
-</style><style>
-.namedocs {
-  position: relative;
-  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
-  border-radius: .5rem;
-  padding-top: var(--verso--box-padding);
-  margin-top: var(--verso--box-vertical-margin);
-  margin-bottom: var(--verso--box-vertical-margin);
-}
-
-.namedocs .text {
-  /* Causes margins on child elements to collapse inside the element, such
-     that the margins don't extend into parent with the background color.
-     The effect is that weird borders in the definition box don't happen anymore. */
-  display: flow-root;
-  /* Add a padding. this is the same as the margin applied to the first and last child.
-     The effect is that the padding looks the same size on all sides. */
-  padding: 0 var(--verso--box-padding);
-  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
-}
-
-.namedocs .text > pre {
-  overflow-x: auto;
-}
-
-.namedocs .signature {
-  font-family: var(--verso-code-font-family);
-  margin-top: 0 !important;
-  margin-left: var(--verso--box-padding) !important;
-  margin-bottom: .75rem !important;
-}
-
-.namedocs .label {
-  display: block;
-  font-size: small;
-  font-family: var(--verso-structure-font-family);
-  position: absolute;
-  top: -0.65rem;
-  left: 1rem;
-  background: var(--verso-background-color, #fff);
-  padding: 0 .5rem .125rem;
-  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
-  border-radius: 1rem;
-  color: var(--verso-muted-color, #555);
-}
-
-.namedocs .docstring-section {
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
-
-.namedocs .docstring-section-label {
-  font-size: inherit;
-  font-weight: bold;
-  margin-top: 0;
-  margin-bottom: 1rem;
-}
-
-.namedocs > .text .constructor {
-  padding-top: 0;
-  padding-right: 0;
-  padding-bottom: 0;
-  margin-top: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.namedocs > .text .constructor::before {
-  content: '| ';
-  display: block;
-  font-family: var(--verso-code-font-family);
-  font-weight: bold;
-  float: left;
-  width: 0.5rem;
-  white-space: pre;
-}
-
-.namedocs > .text .constructor .name-and-type {
-  padding-left: 0.5rem;
-  float: left;
-  margin-top: 0;
-  max-width: calc(100% - 1rem);
-}
-.namedocs > .text .constructor .docs {
-  clear: both;
-  padding-left: 1rem;
-}
-
-/* These margins work together with the padding on .text */
-.namedocs .text > :first-child {
-  margin-top: var(--verso--box-padding);
-}
-.namedocs .text > :last-child {
-  margin-bottom: var(--verso--box-padding);
-}
-
-.namedocs .methods td, .namedocs .fields td {
-  vertical-align: top;
-}
-.namedocs .inheritance {
-  vertical-align: top;
-  font-size: smaller;
-  font-family: var(--verso-structure-font-family);
-}
-.namedocs .inheritance ol {
-  display: inline-block;
-  margin: 0;
-  padding: 0;
-}
-.namedocs .inheritance ol li {
-  list-style-type: none;
-  display: inline-block;
-}
-.namedocs .inheritance ol li::after {
-  content: " > "
-}
-.namedocs .inheritance ol li:last-child::after {
-  content: "";
-}
-
-.namedocs .extends {
-  display: inline;
-  margin: 0;
-  padding: 0;
-}
-
-.namedocs .extends li {
-  list-style-type: none;
-  display: inline-block;
-}
-
-.namedocs .extends li label {
-  padding-right: 1rem;
-}
-
-.namedocs .subdocs .name-and-type {
-  font-size: 1rem;
-  margin-left: 0;
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: 0.5rem;
-}
-
-.namedocs .subdocs .docs {
-  margin-left: 1.5rem;
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: 0.5rem;
-}
-
-.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
-  transition-property: opacity, display;
-  transition-duration: 0.4s;
-  transition-behavior: allow-discrete;
-  @starting-style { opacity: 0 !important; }
-}
-
-#this-page-items .tactic-name { font-weight: bold; }
-.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
-  opacity: 0.5;
-}
-</style><style>
-:root {
-  --pilean-muted: var(--bp-color-text-muted, #5b6170);
-  --pilean-faint: var(--bp-color-text-faint, #676d7c);
-  --pilean-rule: var(--bp-color-border-panel, #d9dce3);
-  --pilean-surface: var(--bp-color-surface-muted, #f6f7f9);
-  --pilean-focus: #1d4ed8;
-}
-html[data-theme="dark"] {
-  --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
-  --pilean-faint: var(--bp-color-text-faint, #8b92a1);
-  --pilean-rule: var(--bp-color-border-panel, #353a45);
-  --pilean-surface: var(--bp-color-surface-muted, #1f2228);
-  --pilean-focus: #7cb4ff;
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) {
-    --pilean-muted: var(--bp-color-text-muted, #a3a9b6);
-    --pilean-faint: var(--bp-color-text-faint, #8b92a1);
-    --pilean-rule: var(--bp-color-border-panel, #353a45);
-    --pilean-surface: var(--bp-color-surface-muted, #1f2228);
-    --pilean-focus: #7cb4ff;
-  }
-}
-.pilean-figure {
-  margin: 1.75rem 0;
-  padding: 0;
-  max-width: 100%;
-}
-.pilean-figure-frame {
-  display: flex;
-  justify-content: center;
-  max-width: 100%;
-}
-.pilean-figure-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.pilean-figure-motion { display: block; max-width: 100%; }
-.pilean-figure-stack { position: relative; display: inline-block; max-width: 100%; }
-.pilean-backdrop-img {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.pilean-figure-over { position: absolute; inset: 0; pointer-events: none; }
-.pilean-figure-over .pilean-figure-img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  border-radius: 6px;
-}
-.pilean-figure-dark { display: none; }
-html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-light { display: none; }
-html[data-theme="dark"] .pilean-figure-has-dark .pilean-figure-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-light { display: none; }
-  html:not([data-theme="light"]) .pilean-figure-has-dark .pilean-figure-dark { display: block; }
-}
-.pilean-figure-caption {
-  margin: 0.7rem auto 0;
-  max-width: 44rem;
-  font-size: 0.95em;
-  line-height: 1.5;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.pilean-figure-caption p { display: inline; margin: 0; }
-.pilean-figure-number { font-weight: 600; margin-right: 0.45em; }
-.pilean-figure-source {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.1rem;
-  margin-top: 0.45rem;
-  font-size: 0.82em;
-  color: var(--pilean-muted);
-}
-.pilean-source-item {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0.35em;
-  min-width: 0;
-  max-width: 100%;
-}
-.pilean-source-key {
-  font-size: 0.85em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pilean-faint);
-}
-.pilean-figure-source code, .pilean-figure-index code {
-  font-size: 0.95em;
-  overflow-wrap: anywhere;
-}
-.pilean-lean-link { display: none; }
-html[data-lean-links] .pilean-lean-link { display: inline; }
-html[data-lean-links] .pilean-lean-text { display: none; }
-.pilean-repo-link, .pilean-lean-link { color: inherit; text-underline-offset: 0.15em; }
-.pilean-fingerprint {
-  display: inline-block;
-  max-width: 12ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-  cursor: text;
-}
-.pilean-fingerprint:hover, .pilean-fingerprint:focus { max-width: 100%; white-space: normal; }
-.pilean-figure-missing { color: var(--pilean-muted); font-style: italic; }
-.pilean-figure-index-intro { max-width: 44rem; }
-.pilean-figure-index {
-  list-style: none;
-  margin: 1.5rem 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  overflow-wrap: anywhere;
-}
-.pilean-figure-index > li {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  gap: 0.4rem 1.2rem;
-  padding: 1rem;
-  border: 1px solid var(--pilean-rule);
-  border-radius: 8px;
-  background: var(--pilean-surface);
-}
-.pilean-index-thumb img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-.pilean-index-stack { position: relative; display: block; }
-.pilean-index-over { position: absolute; inset: 0; }
-.pilean-index-over img { width: 100%; height: 100%; }
-.pilean-index-body { min-width: 0; }
-.pilean-index-title { margin: 0 0 0.35rem; font-weight: 600; }
-.pilean-index-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.2rem 0.9rem;
-  margin: 0;
-  font-size: 0.88em;
-}
-.pilean-index-facts dt { color: var(--pilean-faint); }
-.pilean-index-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.pilean-index-files a { margin-right: 0.7em; }
-@media (max-width: 600px) {
-  .pilean-figure-index > li { grid-template-columns: minmax(0, 1fr); }
-  .pilean-index-thumb { max-width: 14rem; }
-  .pilean-index-facts { grid-template-columns: minmax(0, 1fr); }
-  .pilean-index-facts dd { margin-bottom: 0.3rem; }
-}
+/* The standard dark palette can also match print through data-theme or system preference. */
 @media print {
-  .pilean-figure-dark { display: none !important; }
-  .pilean-figure-light { display: block !important; }
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
 }
-</style><style>.pilean-motion{position:relative;width:100%;max-width:100%;min-width:0}.pilean-motion-stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;border-radius:6px}.pilean-motion-stage:focus{outline:3px solid var(--pilean-focus);outline-offset:4px}.pilean-motion svg.pilean-motion-live{display:block;max-width:100%;height:auto;margin:0 auto}.pilean-motion-sized svg.pilean-motion-live{width:100%}@media not all and (max-width: 560px){.pilean-motion svg.pilean-motion-narrow{visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}}@media (max-width: 560px){.pilean-motion-has-narrow svg.pilean-motion-wide{visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}}.pilean-motion-still{position:absolute;inset:0;opacity:0;pointer-events:none}.pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;height:100%}@media (hover: hover){.pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}.pilean-motion-stage:hover .pilean-motion-still{opacity:1}}.pilean-motion-stage:focus svg.pilean-motion-live{opacity:0}.pilean-motion-stage:focus .pilean-motion-still{opacity:1}.pilean-motion-keys{list-style:none;padding:0;position:absolute;width:1px;height:1px;margin:-1px;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.pilean-motion-key{margin:0;min-width:0;max-width:100%;text-align:center}.pilean-motion-key-pic{display:none}.pilean-motion-key-pic img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:4px}.pilean-motion-key-caption{margin:0.2rem 0 0;font-size:0.85em;overflow-wrap:anywhere}.pilean-motion-note{display:block;font-size:0.85em;color:var(--pilean-muted, inherit)}.pilean-motion-keys,.pilean-page-motion-keys{--pilean-still-col:var(--pilean-still-w,14rem)}@media (max-width: 560px){.pilean-motion-keys,.pilean-page-motion-keys{--pilean-still-col:var(--pilean-still-n,var(--pilean-still-w,14rem))}}html[data-motion="reduce"] .pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}html[data-motion="reduce"] .pilean-motion-bare svg.pilean-motion-live {opacity:0}html[data-motion="reduce"] .pilean-motion-bare .pilean-motion-still {opacity:1}html[data-motion="reduce"] .pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}html[data-motion="reduce"] .pilean-motion-key-pic {display:block}html[data-motion="reduce"] .pilean-motion-hint {display:none}@media (prefers-reduced-motion: reduce){.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}.pilean-motion-bare svg.pilean-motion-live {opacity:0}.pilean-motion-bare .pilean-motion-still {opacity:1}.pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}.pilean-motion-key-pic {display:block}.pilean-motion-hint {display:none}}@media print{.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage {visibility:hidden;position:absolute;top:0;left:0;pointer-events:none}.pilean-motion-bare svg.pilean-motion-live {opacity:0}.pilean-motion-bare .pilean-motion-still {opacity:1}.pilean-motion-keys {position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr));gap:0.75rem;justify-items:center;align-items:start}.pilean-motion-key-pic {display:block}.pilean-motion-hint {display:none}}</style><script>
-window.onload = async () => {
 
-    // Don't show hovers inside of closed tactic states
-    function blockedByTactic(elem) {
-      let parent = elem.parentNode;
-      while (parent && "classList" in parent) {
-        if (parent.classList.contains("tactic")) {
-          const toggle = parent.querySelector(":scope > input.tactic-toggle");
-          if (toggle) {
-            return !toggle.checked;
-          }
-        }
-        parent = parent.parentNode;
-      }
-      return false;
-    }
-
-    // The innermost element under the pointer, used to show only the most specific hover
-    let hoverTarget = null;
-    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
-
-    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
-    const visibleTippies = new Set();
-    function blockedByTippy(elem) {
-      for (const ref of visibleTippies) {
-        if (!ref.contains(elem) && !elem.contains(ref)) return true;
-      }
-      return false;
-    }
-
-    // Whether the element's tooltip would have content to show. Content nested in a
-    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
-    // not a tippy instance is currently attached to it.
-    function showsContent(el) {
-      if (!el._tippy) return false;
-      if (el.classList.contains('tactic')) {
-        const toggle = el.querySelector(':scope > input.tactic-toggle');
-        return !!toggle && !toggle.checked;
-      }
-      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
-        !blockedByTactic(el);
-    }
-
-    // The nearest enclosing element whose tooltip has content
-    function innermostShowable(el) {
-      while (el && el.nodeType === Node.ELEMENT_NODE) {
-        if (showsContent(el)) return el;
-        el = el.parentElement;
-      }
-      return null;
-    }
-
-    // Binding highlights via event delegation with cached lookups
-    const bindingCache = new Map(); // context+binding -> [token elements]
-    let highlightedTokens = [];
-    function getBindingTokens(context, binding) {
-      const key = context + "\0" + binding;
-      let tokens = bindingCache.get(key);
-      if (!tokens) {
-        tokens = [];
-        for (const example of document.querySelectorAll(".hl.lean")) {
-          if (example.dataset.leanContext == context) {
-            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
-              tokens.push(tok);
-            }
-          }
-        }
-        bindingCache.set(key, tokens);
-      }
-      return tokens;
-    }
-    for (const container of document.querySelectorAll(".hl.lean")) {
-      container.addEventListener("mouseover", (event) => {
-        const c = event.target.closest(".token");
-        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
-        if (blockedByTactic(c)) return;
-        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
-        for (const tok of tokens) {
-          tok.classList.add("binding-hl");
-        }
-        highlightedTokens = tokens;
-      });
-      container.addEventListener("mouseout", (event) => {
-        const c = event.target.closest(".token");
-        if (!c || !container.contains(c)) return;
-        for (const tok of highlightedTokens) {
-          tok.classList.remove("binding-hl");
-        }
-        highlightedTokens = [];
-      });
-    }
-    // Add hovers
-    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
-
-    function hideParentTooltips(element) {
-      let parent = element.parentElement;
-      while (parent) {
-        const tippyInstance = parent._tippy;
-        if (tippyInstance) {
-          tippyInstance.hide();
-        }
-        parent = parent.parentElement;
-      }
-    }
-
-    function hideDescendantTooltips(element) {
-      for (const ref of visibleTippies) {
-        if (ref !== element && element.contains(ref)) {
-          ref._tippy.hide();
-        }
-      }
-    }
-
-    // Renders the documentation for a hover ID from the doc table
-    function docHoverContent(hoverId) {
-      const info = document.createElement('span');
-      info.className = 'hover-info';
-      info.style.display = 'block';
-      const data = versoDocData[hoverId];
-      if (data) {
-        /* Verso generated the HTML from the Markdown at site build time. */
-        const parsed = new DOMParser().parseFromString(data, 'text/html');
-        info.append(...parsed.body.childNodes);
-        if (typeof versoRenderMath === 'function') versoRenderMath(info);
-      } else {
-        info.textContent = 'Failed to load doc ID: ' + hoverId;
-      }
-      return info;
-    }
-
-
-
-
-    const defaultTippyProps = {
-      /* DEBUG -- remove the space: * /
-      onHide(any) { return false; },
-      trigger: "click",
-      // */
-      /* theme: "lean", */
-      maxWidth: "none",
-      appendTo: () => document.body,
-      interactive: true,
-      delay: [100, null],
-      /* ignoreAttributes: true, */
-      followCursor: 'initial',
-      onShow(inst) {
-        const ref = inst.reference;
-        if (ref.className == 'tactic') {
-          const toggle = ref.querySelector(":scope > input.tactic-toggle");
-          if (toggle && toggle.checked) {
-            return false;
-          }
-        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
-          if (blockedByTactic(ref)) { return false };
-        } else { // Nothing to show here!
-          return false;
-        }
-        // Show only the most specific hover under the pointer
-        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
-          return false;
-        }
-        hideParentTooltips(ref);
-        hideDescendantTooltips(ref);
-        if (blockedByTippy(ref)) { return false; }
-      },
-      onShown(inst) { visibleTippies.add(inst.reference); },
-      onHidden(inst) { visibleTippies.delete(inst.reference); },
-      content (tgt) {
-        const content = document.createElement("span");
-        if (tgt.className == 'tactic') {
-          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
-          state.style.display = "block";
-          content.appendChild(state);
-          content.style.display = "block";
-          content.className = "hl lean popup";
-        } else {
-          content.className = "hl lean";
-          content.style.display = "block";
-          content.style.maxHeight = "300px";
-          content.style.overflowY = "auto";
-          content.style.overflowX = "hidden";
-          // Messages come from the inline hover-info; documentation comes from the doc
-          // table. An element with both (a message span sharing a documented token's
-          // extent) shows both in one tooltip.
-          const hoverId = tgt.dataset.versoHover;
-          const hoverInfo = tgt.querySelector(".hover-info");
-          if (hoverInfo) {
-            content.appendChild(hoverInfo.cloneNode(true));
-          }
-          if (hoverId) {
-            // TODO stop doing an implicit conversion from string to number here
-            content.appendChild(docHoverContent(hoverId));
-          }
-          if (hoverInfo && hoverId) {
-            content.classList.add('mixed');
-          }
-          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
-          if (extraLinks) {
-            try {
-              const extras = JSON.parse(extraLinks);
-              const links = document.createElement('ul');
-              links.className = 'extra-doc-links';
-              extras.forEach((l) => {
-                const li = document.createElement('li');
-                const a = document.createElement('a');
-                a.href = l['href'];
-                a.title = l.long;
-                a.textContent = l.short;
-                li.appendChild(a);
-                links.appendChild(li);
-              });
-              content.appendChild(links);
-            } catch (error) {
-              console.error(error);
-            }
-          }
-        }
-        return content;
-      }
-    };
-
-
-    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'lean');
-    });
-    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'warning message');
-    });
-    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'info message');
-    });
-    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'error message');
-    });
-    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'tactic');
-    });
-    // Skip tokens inside closed tactics — they interfere with tactic tippys
-    const closedTactics = new Set();
-    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
-      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
-      if (toggle && !toggle.checked) closedTactics.add(tactic);
-    });
-    function isInsideClosedTactic(el) {
-      const tactic = el.closest('.tactic');
-      return tactic && tactic !== el && closedTactics.has(tactic);
-    }
-
-    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
-    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
-
-    // Create/destroy token tippys when tactic checkbox toggles
-    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
-    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
-      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
-      if (toggle) toggle.addEventListener('change', () => {
-        if (toggle.checked) {
-          closedTactics.delete(tactic);
-          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
-            if (!el._tippy) {
-              tippy(el, defaultTippyProps);
-            }
-          });
-        } else {
-          closedTactics.add(tactic);
-          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
-            if (el._tippy) el._tippy.destroy();
-          });
-        }
-        // The toggle changes which element's tooltip belongs to the pointer's position,
-        // but the pointer stays put, so no hover event announces the change. Show the
-        // right tooltip once the click that flipped the toggle has hidden the old one.
-        setTimeout(() => {
-          if (hoverTarget && hoverTarget.isConnected) {
-            const showable = innermostShowable(hoverTarget);
-            if (showable && showable._tippy) showable._tippy.show();
-          }
-        }, 0);
-      });
-  });
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
 }
-</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="current numbered"><td class="num">3.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-trust" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-trust" checked="checked"/></label><span class="number">3.</span> <span class><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></span></div><table><tr class="numbered"><td class="num">3.1.</td><td><a href="Trust-and-Proofs/Source-Records/#trust-source">Source Records</a></td></tr><tr class="current numbered"><td class="num">3.2.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></td></tr><tr class="numbered"><td class="num">3.3.</td><td><a href="Trust-and-Proofs/What-a-Picture-Proves/#proofs">What a Picture Proves</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-trust-build" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-trust-build" checked="checked"/></label><span class="number">3.2.</span> <span class="current"><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></span></div><table><tr class="numbered"><td class="num">3.2.1.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-outputs">Renderable Figures</a></td></tr><tr class="numbered"><td class="num">3.2.2.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-attr"><code>@[figure]</code> and <code>figures%</code></a></td></tr><tr class="numbered"><td class="num">3.2.3.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-fingerprint">The Fingerprint</a></td></tr><tr class="numbered"><td class="num">3.2.4.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-pilean-build"><code>pilean-build</code></a></td></tr><tr class="numbered"><td class="num">3.2.5.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-verify"><code>pilean-verify</code></a></td></tr><tr class="numbered"><td class="num">3.2.6.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-check">What the Answers Establish</a></td></tr><tr class="numbered"><td class="num">3.2.7.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-ci">Use in CI</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Trust-and-Proofs/Source-Records/#trust-source" rel="prev" title="3.1. Source Records"><span class="arrow">←</span><span class="where">3.1. Source Records</span></a><a class="local-button active" href="Trust-and-Proofs/What-a-Picture-Proves/#proofs" rel="next" title="3.3. What a Picture Proves"><span class="where">3.3. What a Picture Proves</span><span class="arrow">→</span></a></nav><section><h1 id="trust-build">3.2. Builds, Fingerprints and Checks<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-build" title="Permalink">🔗</a></span></h1><p>A build renders the figures of a project. Nobody commits them by hand. This chapter tells how a
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="current numbered"><td class="num">3.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-trust" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-trust" aria-labelledby="--verso-manual-title-trust" checked="checked"/></label><span class="number">3.</span> <span id="--verso-manual-title-trust" class><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></span></div><table><tr class="numbered"><td class="num">3.1.</td><td><a href="Trust-and-Proofs/Source-Records/#trust-source">Source Records</a></td></tr><tr class="current numbered"><td class="num">3.2.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></td></tr><tr class="numbered"><td class="num">3.3.</td><td><a href="Trust-and-Proofs/What-a-Picture-Proves/#proofs">What a Picture Proves</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-trust-build" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-trust-build" aria-labelledby="--verso-manual-title-trust-build" checked="checked"/></label><span class="number">3.2.</span> <span id="--verso-manual-title-trust-build" class="current"><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></span></div><table><tr class="numbered"><td class="num">3.2.1.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-outputs">Renderable Figures</a></td></tr><tr class="numbered"><td class="num">3.2.2.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-attr"><code>@[figure]</code> and <code>figures%</code></a></td></tr><tr class="numbered"><td class="num">3.2.3.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-fingerprint">The Fingerprint</a></td></tr><tr class="numbered"><td class="num">3.2.4.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-pilean-build"><code>pilean-build</code></a></td></tr><tr class="numbered"><td class="num">3.2.5.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-verify"><code>pilean-verify</code></a></td></tr><tr class="numbered"><td class="num">3.2.6.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-check">What the Answers Establish</a></td></tr><tr class="numbered"><td class="num">3.2.7.</td><td><a href="Trust-and-Proofs/Builds___-Fingerprints-and-Checks/#trust-ci">Use in CI</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Trust-and-Proofs/Source-Records/#trust-source" rel="prev" title="3.1. Source Records"><span class="arrow">←</span><span class="where">3.1. Source Records</span></a><a class="local-button active" href="Trust-and-Proofs/What-a-Picture-Proves/#proofs" rel="next" title="3.3. What a Picture Proves"><span class="where">3.3. What a Picture Proves</span><span class="arrow">→</span></a></nav><section><h1 id="trust-build">3.2. Builds, Fingerprints and Checks<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-build&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>A build renders the figures of a project. Nobody commits them by hand. This chapter tells how a
 build finds the figures, what it writes, how the files are identified, and what the two checkers
-answer. The full specification is in <code>docs/TRUST.md</code>, from "Renderable figures" to the end.</p><section><h2 id="trust-outputs">3.2.1. Renderable Figures<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-outputs" title="Permalink">🔗</a></span></h2><p>A type with an instance of <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___ToOutputs___mk" title="Documentation for PILean.Trust.ToOutputs"><span class="const token" data-binding="const-PILean.Trust.ToOutputs" data-verso-hover="1366">PILean.Trust.ToOutputs</span></a></code> can be rendered to files. Each
-<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___Output___mk" title="Documentation for PILean.Trust.Output"><span class="const token" data-binding="const-PILean.Trust.Output" data-verso-hover="1367">PILean.Trust.Output</span></a></code> has these parts:</p><ul><li><p>a suffix for the file name</p></li><li><p>a <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___Format___svg" title="Documentation for PILean.Trust.Format"><span class="const token" data-binding="const-PILean.Trust.Format" data-verso-hover="1368">PILean.Trust.Format</span></a></code>: SVG, PNG, APNG, GIF or PDF</p></li><li><p>its bytes, calculated only when they are necessary</p></li><li><p>its <strong>specification</strong>, which is the bytes that the fingerprint covers.</p></li></ul><table class="tabular"><thead><tr><th><p>Type</p></th><th><p>Outputs
+answer. The full specification is in <code>docs/TRUST.md</code>, from "Renderable figures" to the end.</p><section><h2 id="trust-outputs">3.2.1. Renderable Figures<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-outputs&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>A type with an instance of <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___ToOutputs___mk" title="Documentation for PILean.Trust.ToOutputs"><span class="const token" data-binding="const-PILean.Trust.ToOutputs" data-verso-hover="1697">PILean.Trust.ToOutputs</span></a></code> can be rendered to files. Each
+<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___Output___mk" title="Documentation for PILean.Trust.Output"><span class="const token" data-binding="const-PILean.Trust.Output" data-verso-hover="1698">PILean.Trust.Output</span></a></code> has these parts:</p><ul><li><p>a suffix for the file name</p></li><li><p>a <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___Format___svg" title="Documentation for PILean.Trust.Format"><span class="const token" data-binding="const-PILean.Trust.Format" data-verso-hover="1699">PILean.Trust.Format</span></a></code>: SVG, PNG, APNG, GIF or PDF</p></li><li><p>its bytes, calculated only when they are necessary</p></li><li><p>its <strong>specification</strong>, which is the bytes that the fingerprint covers.</p></li></ul><table class="tabular"><thead><tr><th><p>Type</p></th><th><p>Outputs
 </p></th></tr></thead><tr><td><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Figure___mk" title="Documentation for PILean.Plot.Figure"><span class="const token" data-binding="const-PILean.Plot.Figure" data-verso-hover="0">PILean.Plot.Figure</span></a></code></p></td><td><p>SVG; PNG; PDF
-</p></td></tr><tr><td><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Graph___Model/#PILean___Graph___mk" title="Documentation for PILean.Graph"><span class="const token" data-binding="const-PILean.Graph" data-verso-hover="591">PILean.Graph</span></a></code> (default layered layout, light style, scale 1), or
-<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___GraphFigure___mk" title="Documentation for PILean.Trust.GraphFigure"><span class="const token" data-binding="const-PILean.Trust.GraphFigure" data-verso-hover="612">PILean.Trust.GraphFigure</span></a></code> (graph, layout options, style, PNG scale)</p></td><td><p>SVG; PNG; PDF
-</p></td></tr><tr><td><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Anim___Animation/#PILean___Animation___mk" title="Documentation for PILean.Animation"><span class="const token" data-binding="const-PILean.Animation" data-verso-hover="929">PILean.Animation</span></a></code></p></td><td><p>animated SVG; APNG; GIF; poster frame (PNG and PDF, suffix <code>-poster</code>)</p></td></tr></table><p>The specification of an output is an SVG document. The deterministic writer of PILean makes this
+</p></td></tr><tr><td><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Graph___Model/#PILean___Graph___mk" title="Documentation for PILean.Graph"><span class="const token" data-binding="const-PILean.Graph" data-verso-hover="827">PILean.Graph</span></a></code> (default layered layout, light style, scale 1), or
+<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Figure/#PILean___Trust___GraphFigure___mk" title="Documentation for PILean.Trust.GraphFigure"><span class="const token" data-binding="const-PILean.Trust.GraphFigure" data-verso-hover="848">PILean.Trust.GraphFigure</span></a></code> (graph, layout options, style, PNG scale)</p></td><td><p>SVG; PNG; PDF
+</p></td></tr><tr><td><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Anim___Animation/#PILean___Animation___mk" title="Documentation for PILean.Animation"><span class="const token" data-binding="const-PILean.Animation" data-verso-hover="1160">PILean.Animation</span></a></code></p></td><td><p>animated SVG; APNG; GIF; poster frame (PNG and PDF, suffix <code>-poster</code>)</p></td></tr></table><p>The specification of an output is an SVG document. The deterministic writer of PILean makes this
 document from the drawing of the figure, before it adds any source information:</p><ul><li><p>For an SVG output, it is the document itself.</p></li><li><p>For the PNG and the PDF of a figure or a graph, it is the SVG with text drawn as shapes. The PNG
 is rasterized from this drawing, and the PDF is written from it.</p></li><li><p>For the APNG and the GIF of an animation, it is the animated SVG, which holds all frames.</p></li></ul><p>The specification covers what is drawn: the sampled values of a function (the points that the
 figure takes), data, colors, sizes, text and layout. It does not cover the code of the function,
 or anything that does not change the drawing.</p><p>The rasterizer is not part of the specification. A change to its source text changes the
 fingerprint through the identity of the renderer (below). Nothing here checks that it rasterizes
-correctly.</p></section><section><h2 id="trust-attr">3.2.2. <code>@[figure]</code> and <code>figures%</code><span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-attr" title="Permalink">🔗</a></span></h2><p><a href="API-Reference/PILean___Trust___Attr/#api-PILean___Trust___Attr"><code>PILean.Trust.Attr</code></a> is the only part of PILean that imports <code>Lean</code>. Put <code>@[figure]</code> on a
+correctly.</p></section><section><h2 id="trust-attr">3.2.2. <code>@[figure]</code> and <code>figures%</code><span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-attr&amp;canonical=1" title="Permalink">🔗</a></span></h2><p><a href="API-Reference/PILean___Trust___Attr/#api-PILean___Trust___Attr"><code>PILean.Trust.Attr</code></a>, the modules of the checks that it imports and the audit's modules are the
+parts of PILean that import <code>Lean</code>. Put <code>@[figure]</code> on a
 definition whose type has a <code>ToOutputs</code> instance. The attribute then records these values in an
 environment extension that is exported with the module:</p><ul><li><p>the module and the declaration</p></li><li><p>the file: the name of the module with <code>/</code> for <code>.</code>, never an absolute path</p></li><li><p>the line and the column where the declaration starts. When the declaration has a doc comment,
-this is the start of the doc comment.</p></li><li><p>the SHA-256 of the source text of the declaration.</p></li></ul><p>The attribute is an error on a type without an instance, and on a private declaration.</p><p>Where you use the term <code>figures%</code>, it becomes an array of <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___FigureEntry___mk" title="Documentation for PILean.Trust.FigureEntry"><span class="const token" data-binding="const-PILean.Trust.FigureEntry" data-verso-hover="1369">PILean.Trust.FigureEntry</span></a></code>. The
+this is the start of the doc comment.</p></li><li><p>the SHA-256 of the source text of the declaration.</p></li></ul><p>The attribute is an error on a type without an instance, and on a private declaration.</p><p>Where you use the term <code>figures%</code>, it becomes an array of <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___FigureEntry___mk" title="Documentation for PILean.Trust.FigureEntry"><span class="const token" data-binding="const-PILean.Trust.FigureEntry" data-verso-hover="1700">PILean.Trust.FigureEntry</span></a></code>. The
 array has one entry for each registered declaration of the environment, sorted by module and then
 by name. The build driver of a project is three lines:</p><pre>import MyFigures
 import PILean.Trust.Build
 def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% args
-</pre><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-3540" data-verso-hover="1">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>PILean.Plot</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-3540">in</span><span class="inter-text">
+</pre><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-3603" data-verso-hover="1">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>PILean.Plot</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-3603">in</span><span class="inter-text">
 </span><span class="doc-comment token" data-binding>/-- A small plot for the example. -/</span><span class="inter-text">
-</span><span class="unknown token" data-binding>@[</span><span class="unknown token" data-binding>figure</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.attributes-3597">]</span><span class="inter-text">
-</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-3607">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-PILeanManual.Builds.tiny" data-verso-hover="1370" id="PILeanManual___Builds___tiny">tiny</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-3616">:</span><span class="inter-text"> </span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Figure___mk" title="Documentation for PILean.Plot.Figure"><span class="const token" data-binding="const-PILean.Plot.Figure" data-verso-hover="0">Figure</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-3625">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3628">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Figure___mk" title="Documentation for PILean.Plot.Figure.panels"><span class="const token" data-binding="const-PILean.Plot.Figure.panels" data-verso-hover="5">panels</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-3637">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3640">#[</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3642">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Panel___mk" title="Documentation for PILean.Plot.Panel.series"><span class="const token" data-binding="const-PILean.Plot.Panel.series" data-verso-hover="11">series</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-3651">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3654">#[</span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Series___line" title="Documentation for PILean.Plot.Series.line"><span class="const token" data-binding="const-PILean.Plot.Series.line" data-verso-hover="252">.line</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="10">"y"</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3666">#[</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟨</span><span class="literal number token" data-binding data-verso-hover="15">0</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="15">0</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟩</span><span class="punctuation separator token" data-binding="kw-occ-«term#[_,]»-3666">,</span><span class="inter-text"> </span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟨</span><span class="literal number token" data-binding data-verso-hover="15">1</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="15">1</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟩</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3666">]</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3654">]</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3642">}</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3640">]</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3628">}</span><span class="inter-text">
+</span><span class="unknown token" data-binding>@[</span><span class="unknown token" data-binding>figure</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.attributes-3660">]</span><span class="inter-text">
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-3670">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-PILeanManual.Builds.tiny" data-verso-hover="1701" id="PILeanManual___Builds___tiny">tiny</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-3679">:</span><span class="inter-text"> </span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Figure___mk" title="Documentation for PILean.Plot.Figure"><span class="const token" data-binding="const-PILean.Plot.Figure" data-verso-hover="0">Figure</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-3688">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3691">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Figure___mk" title="Documentation for PILean.Plot.Figure.panels"><span class="const token" data-binding="const-PILean.Plot.Figure.panels" data-verso-hover="5">panels</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-3700">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3703">#[</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3705">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Panel___mk" title="Documentation for PILean.Plot.Panel.series"><span class="const token" data-binding="const-PILean.Plot.Panel.series" data-verso-hover="11">series</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-3714">:=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3717">#[</span><a href="API-Reference/PILean___Plot___Figure/#PILean___Plot___Series___line" title="Documentation for PILean.Plot.Series.line"><span class="const token" data-binding="const-PILean.Plot.Series.line" data-verso-hover="497">.line</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="10">"y"</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3729">#[</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟨</span><span class="literal number token" data-binding data-verso-hover="15">0</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="15">0</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟩</span><span class="punctuation separator token" data-binding="kw-occ-«term#[_,]»-3729">,</span><span class="inter-text"> </span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟨</span><span class="literal number token" data-binding data-verso-hover="15">1</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">,</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="15">1</span><span class="const anon-ctor token" data-binding="const-PILean.Point.mk" data-verso-hover="56">⟩</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3729">]</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3717">]</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3705">}</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-3703">]</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3691">}</span><span class="inter-text">
 
-</span><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">#[</span><span class="inter-text"></span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">(</span><span class="literal string token" data-binding data-verso-hover="1371">"PILeanManual.Builds.tiny"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1372">"PILeanManual/Trust/Builds.lean"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="unknown token" data-binding>102</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">)</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">]</span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-3699">#eval</span></span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3705">(</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3706">(</span><span class="keyword token" data-binding="kw-occ-PILean.Trust.figuresTerm-3707" data-verso-hover="1373">figures%</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-3706">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Array" data-verso-hover="271">Array</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___FigureEntry___mk" title="Documentation for PILean.Trust.FigureEntry"><span class="const token" data-binding="const-PILean.Trust.FigureEntry" data-verso-hover="1369">FigureEntry</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-3706">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Array.map" data-verso-hover="195">map</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-3741">fun</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1374">e</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-3745">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3750">(</span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1374">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.decl"><span class="const token" data-binding="const-PILean.Trust.SourceData.decl" data-verso-hover="1375">decl</span></a><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-3750">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1374">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.file"><span class="const token" data-binding="const-PILean.Trust.SourceData.file" data-verso-hover="1376">file</span></a><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-3750">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1374">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.line"><span class="const token" data-binding="const-PILean.Trust.SourceData.line" data-verso-hover="1377">line</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-3750">)</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-3705">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Array.filter" data-verso-hover="1065">filter</span><span class="inter-text">
-  </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3785">(</span><span class="var token" data-binding="var-_uniq.426" data-verso-hover="1378">·</span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.proj-3786">.</span><span class="const token" data-binding="const-Prod.fst" data-verso-hover="1007">1</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.startsWith" data-verso-hover="1379">startsWith</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1380">"PILeanManual.Builds"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-3785">)</span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">#[</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">(</span><span class="literal string token" data-binding data-verso-hover="1371">"PILeanManual.Builds.tiny"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1372">"PILeanManual/Trust/Builds.lean"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="unknown token" data-binding>102</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">)</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">]</span></span></span></pre></section><section><h2 id="trust-fingerprint">3.2.3. The Fingerprint<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-fingerprint" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___fingerprint" title="Documentation for PILean.Trust.fingerprint"><span class="const token" data-binding="const-PILean.Trust.fingerprint" data-verso-hover="1381">PILean.Trust.fingerprint</span></a></code> is the lowercase hexadecimal SHA-256 of a byte string. The string
+</span><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">#[</span><span class="inter-text"></span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">(</span><span class="literal string token" data-binding data-verso-hover="1702">"PILeanManual.Builds.tiny"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1703">"PILeanManual/Trust/Builds.lean"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="unknown token" data-binding>103</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">)</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">]</span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-3762">#eval</span></span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3768">(</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3769">(</span><span class="keyword token" data-binding="kw-occ-PILean.Trust.figuresTerm-3770" data-verso-hover="1704">figures%</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-3769">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Array" data-verso-hover="516">Array</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___FigureEntry___mk" title="Documentation for PILean.Trust.FigureEntry"><span class="const token" data-binding="const-PILean.Trust.FigureEntry" data-verso-hover="1700">FigureEntry</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-3769">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Array.map" data-verso-hover="195">map</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-3804">fun</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1705">e</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-3808">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3813">(</span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1705">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.decl"><span class="const token" data-binding="const-PILean.Trust.SourceData.decl" data-verso-hover="1706">decl</span></a><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-3813">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1705">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.file"><span class="const token" data-binding="const-PILean.Trust.SourceData.file" data-verso-hover="1707">file</span></a><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-3813">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.391" data-verso-hover="1705">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.line"><span class="const token" data-binding="const-PILean.Trust.SourceData.line" data-verso-hover="1708">line</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-3813">)</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-3768">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Array.filter" data-verso-hover="1312">filter</span><span class="inter-text">
+  </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3848">(</span><span class="var token" data-binding="var-_uniq.426" data-verso-hover="1709">·</span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.proj-3849">.</span><span class="const token" data-binding="const-Prod.fst" data-verso-hover="1256">1</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.startsWith" data-verso-hover="1710">startsWith</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1711">"PILeanManual.Builds"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-3848">)</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">#[</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">(</span><span class="literal string token" data-binding data-verso-hover="1702">"PILeanManual.Builds.tiny"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1703">"PILeanManual/Trust/Builds.lean"</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="unknown token" data-binding>103</span><span class="const token" data-binding="const-Prod.mk" data-verso-hover="129">)</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="193">]</span></span></span></pre></section><section><h2 id="trust-fingerprint">3.2.3. The Fingerprint<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-fingerprint&amp;canonical=1" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___fingerprint" title="Documentation for PILean.Trust.fingerprint"><span class="const token" data-binding="const-PILean.Trust.fingerprint" data-verso-hover="1712">PILean.Trust.fingerprint</span></a></code> is the lowercase hexadecimal SHA-256 of a byte string. The string
 starts with the header <code>PILean fingerprint 2</code> and a line feed. Then come nine fields. Each field
-is its length in eight bytes (big-endian), followed by its bytes. The fields are:</p><ul><li><p>the module, the declaration and the file</p></li><li><p>the line and the column</p></li><li><p>the version of the library (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Version/#PILean___version" title="Documentation for PILean.version"><span class="const token" data-binding="const-PILean.version" data-verso-hover="1354">PILean.version</span></a></code>)</p></li><li><p>the renderer</p></li><li><p>the SHA-256 of the source text of the declaration</p></li><li><p>the specification.</p></li></ul><p>The renderer is <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererId" title="Documentation for PILean.Trust.rendererId"><span class="const token" data-binding="const-PILean.Trust.rendererId" data-verso-hover="1382">PILean.Trust.rendererId</span></a></code>. It is the SHA-256 of the version of the Lean
+is its length in eight bytes (big-endian), followed by its bytes. The fields are:</p><ul><li><p>the module, the declaration and the file</p></li><li><p>the line and the column</p></li><li><p>the version of the library (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Version/#PILean___version" title="Documentation for PILean.version"><span class="const token" data-binding="const-PILean.version" data-verso-hover="1686">PILean.version</span></a></code>)</p></li><li><p>the renderer</p></li><li><p>the SHA-256 of the source text of the declaration</p></li><li><p>the specification.</p></li></ul><p>The renderer is <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererId" title="Documentation for PILean.Trust.rendererId"><span class="const token" data-binding="const-PILean.Trust.rendererId" data-verso-hover="1713">PILean.Trust.rendererId</span></a></code>. It is the SHA-256 of the version of the Lean
 toolchain and of the source text of some library modules. These are the modules that change a
 figure into bytes. These
 modules are plots, graphs, animations, the SVG writer, the rasterizer, the lettering, the PNG,
 APNG, GIF and PDF writers, and the source records. The hash is taken when the library is
 compiled. Thus each change to that code changes all fingerprints, even a change to a comment. An
 output drawn with a different text engine records the identity of that engine. Its renderer field
-is <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererWith" title="Documentation for PILean.Trust.rendererWith"><span class="const token" data-binding="const-PILean.Trust.rendererWith" data-verso-hover="1340">PILean.Trust.rendererWith</span></a></code> of that identity.</p><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="literal string token" data-binding data-verso-hover="1383">"e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e"</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5078">#eval</span></span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererId" title="Documentation for PILean.Trust.rendererId"><span class="const token" data-binding="const-PILean.Trust.rendererId" data-verso-hover="1382">rendererId</span></a><span class="inter-text">
-</span><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="unknown token" data-binding>88</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5095">#eval</span></span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererSources" title="Documentation for PILean.Trust.rendererSources"><span class="const token" data-binding="const-PILean.Trust.rendererSources" data-verso-hover="1384">rendererSources</span></a><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Array.size" data-verso-hover="198">size</span><span class="inter-text">
-</span><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="unknown token" data-binding>64</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5122">#eval</span></span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-5128">(</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___fingerprint" title="Documentation for PILean.Trust.fingerprint"><span class="const token" data-binding="const-PILean.Trust.fingerprint" data-verso-hover="1385">fingerprint</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1386">"spec"</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.toUTF8" data-verso-hover="1192">toUTF8</span><span class="inter-text">
-  </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-5157">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.module"><span class="const token" data-binding="const-PILean.Trust.SourceData.module" data-verso-hover="1345">module</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5166">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1387">"M"</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5159">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.decl"><span class="const token" data-binding="const-PILean.Trust.SourceData.decl" data-verso-hover="1347">decl</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5179">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1388">"M.f"</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5159">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.file"><span class="const token" data-binding="const-PILean.Trust.SourceData.file" data-verso-hover="1349">file</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5194">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1389">"M.lean"</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5159">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.line"><span class="const token" data-binding="const-PILean.Trust.SourceData.line" data-verso-hover="1351">line</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5212">:=</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="28">1</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5159">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.column"><span class="const token" data-binding="const-PILean.Trust.SourceData.column" data-verso-hover="1352">column</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5225">:=</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="28">0</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5159">,</span><span class="inter-text">
-    </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.sourceHash"><span class="const token" data-binding="const-PILean.Trust.SourceData.sourceHash" data-verso-hover="1390">sourceHash</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5246">:=</span><span class="inter-text"> </span><span class="const token" data-binding="const-String.ofList" data-verso-hover="1391">String.ofList</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-5263">(</span><span class="const token" data-binding="const-List.replicate" data-verso-hover="1392">List.replicate</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="28">64</span><span class="inter-text"> </span><span class="literal char token" data-binding data-verso-hover="1393">'0'</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-5263">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-5157">}</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-5128">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.length" data-verso-hover="21">length</span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="literal string token" data-binding data-verso-hover="1383">"e6e3a220d5af705d4478f4e876c05586b497db55ffdec1c1b2f35c1d45e5265e"</span></span></span></pre><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="unknown token" data-binding>88</span></span></span></pre><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="unknown token" data-binding>64</span></span></span></pre><p>Thus a change to the specification, the source text, the position, the library version or the
+is <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererWith" title="Documentation for PILean.Trust.rendererWith"><span class="const token" data-binding="const-PILean.Trust.rendererWith" data-verso-hover="1669">PILean.Trust.rendererWith</span></a></code> of that identity.</p><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="literal string token" data-binding data-verso-hover="1714">"bf5af7a9f603cd6c61e14ceb5897b861b6f4fa0c8e84b8c6885283bb3fd64c53"</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5141">#eval</span></span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererId" title="Documentation for PILean.Trust.rendererId"><span class="const token" data-binding="const-PILean.Trust.rendererId" data-verso-hover="1713">rendererId</span></a><span class="inter-text">
+</span><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="unknown token" data-binding>119</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5158">#eval</span></span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Renderer/#PILean___Trust___rendererSources" title="Documentation for PILean.Trust.rendererSources"><span class="const token" data-binding="const-PILean.Trust.rendererSources" data-verso-hover="1715">rendererSources</span></a><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Array.size" data-verso-hover="198">size</span><span class="inter-text">
+</span><span class="has-info information" data-verso-hover="18"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="unknown token" data-binding>64</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5185">#eval</span></span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-5191">(</span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___fingerprint" title="Documentation for PILean.Trust.fingerprint"><span class="const token" data-binding="const-PILean.Trust.fingerprint" data-verso-hover="1716">fingerprint</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1717">"spec"</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.toUTF8" data-verso-hover="1507">toUTF8</span><span class="inter-text">
+  </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-5220">{</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.module"><span class="const token" data-binding="const-PILean.Trust.SourceData.module" data-verso-hover="1677">module</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5229">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1718">"M"</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5222">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.decl"><span class="const token" data-binding="const-PILean.Trust.SourceData.decl" data-verso-hover="1679">decl</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5242">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1719">"M.f"</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5222">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.file"><span class="const token" data-binding="const-PILean.Trust.SourceData.file" data-verso-hover="1681">file</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5257">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="1720">"M.lean"</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5222">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.line"><span class="const token" data-binding="const-PILean.Trust.SourceData.line" data-verso-hover="1683">line</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5275">:=</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="28">1</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5222">,</span><span class="inter-text"> </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.column"><span class="const token" data-binding="const-PILean.Trust.SourceData.column" data-verso-hover="1684">column</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5288">:=</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="28">0</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.structInstFields-5222">,</span><span class="inter-text">
+    </span><a href="API-Reference/PILean___Trust___Fingerprint/#PILean___Trust___SourceData___mk" title="Documentation for PILean.Trust.SourceData.sourceHash"><span class="const token" data-binding="const-PILean.Trust.SourceData.sourceHash" data-verso-hover="1721">sourceHash</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-5309">:=</span><span class="inter-text"> </span><span class="const token" data-binding="const-String.ofList" data-verso-hover="1722">String.ofList</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-5326">(</span><span class="const token" data-binding="const-List.replicate" data-verso-hover="1723">List.replicate</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="28">64</span><span class="inter-text"> </span><span class="literal char token" data-binding data-verso-hover="1724">'0'</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-5326">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-5220">}</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-5191">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.length" data-verso-hover="21">length</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="literal string token" data-binding data-verso-hover="1714">"bf5af7a9f603cd6c61e14ceb5897b861b6f4fa0c8e84b8c6885283bb3fd64c53"</span></span></span></pre><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="unknown token" data-binding>119</span></span></span></pre><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="unknown token" data-binding>64</span></span></span></pre><p>Thus a change to the specification, the source text, the position, the library version or the
 renderer changes the fingerprint. The repository and the commit are not part of it. The same
 figure built at two commits has the same fingerprint if its drawing and its declaration (except
 the line) did not change. The output formats of one animation have one fingerprint, because they
-have the same specification. The manifest has the SHA-256 of each file.</p></section><section><h2 id="trust-pilean-build">3.2.4. <code>pilean-build</code><span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-pilean-build" title="Permalink">🔗</a></span></h2><pre>pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
+have the same specification. The manifest has the SHA-256 of each file.</p></section><section><h2 id="trust-pilean-build">3.2.4. <code>pilean-build</code><span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-pilean-build&amp;canonical=1" title="Permalink">🔗</a></span></h2><pre>pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
              [--require-checked] [--allow-unchecked]
 </pre><p><code>--require-standing</code> refuses an illustration that is not marked as an illustration. By default,
 <code>pilean-build</code> and all site builds refuse a motion that was not checked strictly. Such a motion
@@ -2264,15 +365,29 @@ For each difference, it prints <code>stale: PATH</code>, <code>missing: PATH</co
 difference, it prints <code>ok: N files match</code>.</p><p>The listing of the folder stops at 32 levels of directories and 100,000 entries. Directories
 count, also empty ones. A folder past one of these limits gets the line <code>cannot check:
 REASON</code>, not a partial listing. The exit status is:</p><ul><li><p>0 on success</p></li><li><p>1 if a file is stale, missing or extra, if the folder cannot be listed completely, or if a
-figure cannot be rendered</p></li><li><p>2 on an incorrect command line.</p></li></ul><section><h3 id="trust-manifest">3.2.4.1. The Manifest<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-manifest" title="Permalink">🔗</a></span></h3><p><code>DIR/manifest.json</code> is one JSON object, <code>{"format":"pilean-manifest-4","files":[…]}</code>, with one
+figure cannot be rendered</p></li><li><p>2 on an incorrect command line.</p></li></ul><section><h3 id="trust-manifest">3.2.4.1. The Manifest<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-manifest&amp;canonical=1" title="Permalink">🔗</a></span></h3><p><code>DIR/manifest.json</code> is one JSON object, <code>{"format":"pilean-manifest-9","files":[…]}</code>, with one
 line for each output, sorted by path. Each line has the path, the format, the size and the SHA-256
 of the bytes of the file. It also has the fingerprint recorded in the file, and the fields of the
 source record. It
-also has the repository and the commit when the build got them. The theorems of a linked figure
-are a JSON array of strings. Thus a name written with <code>«</code> and <code>»</code> that holds a space or a quote is
-read back without change.</p><p>Each file of a motion records the motion, in its source record and here, with these keys:</p><ul><li><p><code>kind</code> is <code>motion</code>.</p></li><li><p><code>keys</code> is the number of key frames.</p></li><li><p><code>cycle</code> is the length of one cycle in seconds, exactly (<code>n</code> or <code>n/d</code> in lowest terms).</p></li><li><p><code>captions</code> is the number of captions.</p></li><li><p><code>checks</code> is the level at which its checks were applied (<code>fail</code>, <code>warn</code>, <code>ignore</code>).</p></li><li><p><code>errorsLeft</code> is the number of problems that the strict level treats as errors, which did not
+also has the repository and the commit when the build got them. The standing is <code>linked</code>,
+<code>linked-floating</code>, <code>partial</code>, <code>conditional</code> or <code>illustration</code>. A reader compares the full word:
+<code>linked-floating</code> is not <code>linked</code>. The theorems of the standing are a JSON array of
+strings. Thus a name written with <code>«</code> and <code>»</code> that holds a space or a quote is
+read back without change. <code>trusted</code> is the array of the roots of the libraries that PILean trusted
+for those theorems, each with its Lake package, when the links named some. <code>refused</code> is <code>true</code> for
+an illustration whose linked theorems PILean did not accept. <code>checker</code> is the identity of the
+checker that gave the standing. <code>warnings</code> is the array of the warnings that the build wrote for
+the figure, when there are some. The files of one declaration must all record the same standing,
+theorems, libraries, mark and checker.</p><p>Each file of a motion records the motion, in its source record and here, with these keys:</p><ul><li><p><code>kind</code> is <code>motion</code>.</p></li><li><p><code>keys</code> is the number of key frames.</p></li><li><p><code>cycle</code> is the length of one cycle in seconds, exactly (<code>n</code> or <code>n/d</code> in lowest terms).</p></li><li><p><code>captions</code> is the number of captions.</p></li><li><p><code>checks</code> is the level at which its checks were applied (<code>fail</code>, <code>warn</code>, <code>ignore</code>).</p></li><li><p><code>errorsLeft</code> is the number of problems that the strict level treats as errors, which did not
 stop the motion.</p></li><li><p><code>narrow</code> tells if the motion has a narrow rendition.</p></li></ul><p>The files of one declaration must all record the same motion. They must list exactly the key
-stills that it counts. An entry with a key that this format does not have is refused.</p><p>The readers also read the earlier formats:</p><ul><li><p><code>pilean-manifest-3</code>, before motions</p></li><li><p><code>pilean-manifest-2</code>, with one string of names separated by single spaces</p></li><li><p><code>pilean-manifest-1</code>, the same as version 2 under the key <code>proves</code>.</p></li></ul></section></section><section><h2 id="trust-verify">3.2.5. <code>pilean-verify</code><span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-verify" title="Permalink">🔗</a></span></h2><pre>lake exe pilean-verify DIR
+stills that it counts. An entry with a key that this format does not have is refused.</p><p>The readers also read the earlier formats:</p><ul><li><p><code>pilean-manifest-8</code>, before the standing <code>linked-floating</code></p></li><li><p><code>pilean-manifest-5</code>, before the standing <code>partial</code></p></li><li><p><code>pilean-manifest-4</code>, before the checks of <code>figure_links</code> of version 5</p></li><li><p><code>pilean-manifest-3</code>, before motions</p></li><li><p><code>pilean-manifest-2</code>, with one string of names separated by single spaces</p></li><li><p><code>pilean-manifest-1</code>, the same as version 2 under the key <code>proves</code>.</p></li></ul><p>The writers of the earlier formats knew no standing <code>linked-floating</code>, and some knew no standing
+<code>partial</code>. They checked other things than PILean checks now. Thus a reader reads their standings
+<code>linked</code> and <code>conditional</code> (and <code>partial</code> in <code>pilean-manifest-8</code>) as <code>unchecked</code>, and marks the
+entry as of an older format. A reader refuses <code>linked-floating</code> in an earlier format. A page shows
+<code>unchecked</code> as "Theorem linked by the author, unchecked under the present rules". <code>pilean-verify</code>
+says "(an older format)" for such an entry. A source record of this writer has the key <code>record</code>
+with the value <code>pilean-record-6</code>. A record with <code>pilean-record-5</code> or <code>pilean-record-2</code>, or without
+the key, is of an older format, read in the same way. <code>pilean-info</code> says so after its fields.</p></section></section><section><h2 id="trust-verify">3.2.5. <code>pilean-verify</code><span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-verify&amp;canonical=1" title="Permalink">🔗</a></span></h2><pre>lake exe pilean-verify DIR
 </pre><p>reads <code>DIR/manifest.json</code> as untrusted input. The manifest must be a regular file (not a link,
 FIFO or device) of 16 MiB or less. A small bounded JSON reader reads it. The manifest is rejected
 as a whole, before any file is touched, if one of these is true:</p><ul><li><p>A path is malformed: empty, absolute, with <code>..</code>, <code>.</code>, an empty component, a backslash, a colon,
@@ -2292,8 +407,8 @@ image data, <code>gif</code>)
 device. Nothing is followed or opened.
 </p></td></tr><tr><td><p><code>source differs: PATH</code></p></td><td><p>the source record in the file differs from the manifest
 </p></td></tr><tr><td><p><code>no source: PATH</code></p></td><td><p>the file has no readable source record
-</p></td></tr><tr><td><p><code>extra: PATH</code></p></td><td><p>a file below <code>DIR</code> that the manifest does not list</p></td></tr></table><p>Each path and message that is printed goes through <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Provenance/#PILean___Trust___escapeControl" title="Documentation for PILean.Trust.escapeControl"><span class="const token" data-binding="const-PILean.Trust.escapeControl" data-verso-hover="1362">PILean.Trust.escapeControl</span></a></code>. Thus the
-manifest cannot forge or hide a line. The exit status is:</p><ul><li><p>0 only if each line is <code>ok</code></p></li><li><p>1 if a line is not <code>ok</code>, or if the manifest is missing or invalid</p></li><li><p>2 on an incorrect command line.</p></li></ul><p><code>pilean-verify</code> renders nothing.</p></section><section><h2 id="trust-check">3.2.6. What the Answers Establish<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-check" title="Permalink">🔗</a></span></h2><p>This list is quoted from <code>docs/TRUST.md</code>, without change:</p><ul><li><p><code>pilean-info</code> prints what a file says about itself. A source record is written by whoever
+</p></td></tr><tr><td><p><code>extra: PATH</code></p></td><td><p>a file below <code>DIR</code> that the manifest does not list</p></td></tr></table><p>Each path and message that is printed goes through <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Trust___Provenance/#PILean___Trust___escapeControl" title="Documentation for PILean.Trust.escapeControl"><span class="const token" data-binding="const-PILean.Trust.escapeControl" data-verso-hover="1693">PILean.Trust.escapeControl</span></a></code>. Thus the
+manifest cannot forge or hide a line. The exit status is:</p><ul><li><p>0 only if each line is <code>ok</code></p></li><li><p>1 if a line is not <code>ok</code>, or if the manifest is missing or invalid</p></li><li><p>2 on an incorrect command line.</p></li></ul><p><code>pilean-verify</code> renders nothing.</p></section><section><h2 id="trust-check">3.2.6. What the Answers Establish<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-check&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>This list is quoted from <code>docs/TRUST.md</code>, without change:</p><ul><li><p><code>pilean-info</code> prints what a file says about itself. A source record is written by whoever
 wrote the file; nothing is signed, so the record alone establishes nothing.</p></li><li><p><code>pilean-verify</code> exiting 0 establishes that the directory and its manifest agree: every listed file
 is there under exactly its listed name, with the listed size, SHA-256 and format, is inert if it
 is an SVG, and carries the listed source record, and there is no other file (a folder too deep or too large to list
@@ -2307,7 +422,7 @@ toolchain you trust, on the checkout you mean. It is the only one of the three t
 the Lean declarations.</p></li><li><p>None of them says that a picture is correct: the fingerprint identifies a drawing and its
 declaration, and the theorems (<a href="Trust-and-Proofs/What-a-Picture-Proves/#proofs">What a Picture Proves</a>) are about the Lean object,
 not the pixels.</p></li><li><p>The file checks are made with <code>lstat</code> before each open; a folder that another process changes
-during the check is outside what they defend against (<code>PILean/Trust/Files.lean</code>).</p></li></ul></section><section><h2 id="trust-ci">3.2.7. Use in CI<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-ci" title="Permalink">🔗</a></span></h2><p>There are two possible configurations:</p><ul><li><p><strong>Build into the site.</strong> CI runs the build driver of the project, and the site uses the folder,
+during the check is outside what they defend against (<code>PILean/Trust/Files.lean</code>).</p></li></ul></section><section><h2 id="trust-ci">3.2.7. Use in CI<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=trust-ci&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>There are two possible configurations:</p><ul><li><p><strong>Build into the site.</strong> CI runs the build driver of the project, and the site uses the folder,
 which is not in version control.</p></li><li><p><strong>Keep them committed and check them.</strong> The folder is in version control, and only the driver
 writes it. CI runs <code>--check</code> with the same <code>--repo</code> and <code>--commit</code>, or with none if the
 committed files were built without them. The check fails when a committed file is not what the
@@ -2319,4 +434,4 @@ lake exe my-figures --out figures --check   # fails on any stale, missing or ext
 </pre><p>This manual is built in the first way. Its generator renders the figures that its pages use, and
 writes them with their records and a manifest. It fails if a file of that render is missing from
 the folder that it wrote, or is different from the file there. A file left from an earlier build
-is reported. It makes the build fail only with <code>--strict-figures</code>.</p></section></section><nav class="prev-next-buttons"><a class="local-button active" href="Trust-and-Proofs/Source-Records/#trust-source" rel="prev" title="3.1. Source Records"><span class="arrow">←</span><span class="where">3.1. Source Records</span></a><a class="local-button active" href="Trust-and-Proofs/What-a-Picture-Proves/#proofs" rel="next" title="3.3. What a Picture Proves"><span class="where">3.3. What a Picture Proves</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+is reported. It makes the build fail only with <code>--strict-figures</code>.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>85e1f0da95885574e6c6c178327ac5b917e2ecb6</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Trust-and-Proofs/Source-Records/#trust-source" rel="prev" title="3.1. Source Records"><span class="arrow">←</span><span class="where">3.1. Source Records</span></a><a class="local-button active" href="Trust-and-Proofs/What-a-Picture-Proves/#proofs" rel="next" title="3.3. What a Picture Proves"><span class="where">3.3. What a Picture Proves</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

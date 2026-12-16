@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Table 7: Mathlib Figures</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
+
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
+
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
+    }
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range" aria-labelledby="--verso-manual-title-range" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-range" class><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="The-TikZ-and-Manim-Range/How-to-Read-the-Tables/#range-read">How to Read the Tables</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/#range-not-supported">Rows Marked Not Supported This Round</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core">Table 1: TikZ and PGF Core</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="The-TikZ-and-Manim-Range/Table-2___-pgfplots/#range-table-2-pgfplots">Table 2: pgfplots</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="The-TikZ-and-Manim-Range/Table-3___-tikz-cd/#range-table-3-tikz-cd">Table 3: tikz-cd</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="The-TikZ-and-Manim-Range/Table-4___-tkz-euclide/#range-table-4-tkz-euclide">Table 4: tkz-euclide</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="The-TikZ-and-Manim-Range/Table-5___-Specialized-Mathematical-Pictures/#range-table-5-specialized-mathematical-pictures">Table 5: Specialized Mathematical Pictures</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community">Table 6: Manim Community</a></td></tr><tr class="current numbered"><td class="num">5.9.</td><td><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures">Table 7: Mathlib Figures</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1">The Gallery List (Package G1)</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/#range-the-reel-list-package-a11">The Reel List (Package A11)</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="The-TikZ-and-Manim-Range/Counts/#range-counts">Counts</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/#range-questions">Decisions and Open Questions</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-range-table-7-mathlib-figures" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-range-table-7-mathlib-figures" aria-labelledby="--verso-manual-title-range-table-7-mathlib-figures" checked="checked"/></label><span class="number">5.9.</span> <span id="--verso-manual-title-range-table-7-mathlib-figures" class="current"><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures">Table 7: Mathlib Figures</a></span></div><table><tr class="numbered"><td class="num">5.9.1.</td><td><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-7-1-kinds-of-the-draw-from-term-mechanism">Kinds of the Draw-From-Term Mechanism</a></td></tr><tr class="numbered"><td class="num">5.9.2.</td><td><a href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-7-2-the-twelve-showpieces">The Twelve Showpieces</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community" rel="prev" title="5.8. Table 6: Manim Community"><span class="arrow">←</span><span class="where">5.8. Table 6: Manim Community</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1" rel="next" title="5.10. The Gallery List (Package G1)"><span class="where">5.10. The Gallery List (Package G1)</span><span class="arrow">→</span></a></nav><section><h1 id="range-table-7-mathlib-figures">5.9. Table 7: Mathlib Figures<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-7-mathlib-figures&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The optional package <code>pilean-mathlib</code> states figures in the terms of Mathlib. The planned work adds
+a mechanism that draws a figure from a Mathlib term (package X0). The mechanism computes the data of
+the figure from the term. It generates the theorem that the figure agrees with the term, and the
+kernel checks that theorem. It does not use <code>native_decide</code>. If the kernel cannot check the theorem,
+the build reports this and the figure gets a weaker standing. The Mathlib names in this table are in
+Mathlib at the revision that the plan uses (<code>fc4f59e5</code>), and the statements of the declarations of
+the showpieces were read there. A Mathlib object that uses real numbers cannot be computed. For such
+an object, the binding contains a proof that the figure agrees with the object (open question 7).</p><section><h2 id="range-table-7-7-1-kinds-of-the-draw-from-term-mechanism">5.9.1. Kinds of the Draw-From-Term Mechanism<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-7-7-1-kinds-of-the-draw-from-term-mechanism&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>In this table, the column "Reference" gives the Mathlib object and the binding that reads it.</p><table class="tabular"><thead><tr><th><p>Capability</p></th><th><p>Reference</p></th><th><p>PILean today</p></th><th><p>This round</p></th><th><p>Planned example</p></th><th><p>What a link can state
+</p></th></tr></thead><tr><td><p>Finite simple graphs</p></td><td><p><code>SimpleGraph (Fin n)</code> by <code>FinGraph.ofSimpleGraph</code></p></td><td><p>present: binding and theorem written by hand for each figure</p></td><td><p>X0, X1</p></td><td><p>X-01 Graph families</p></td><td><p>exact: an edge is drawn exactly when <code>G.Adj</code> holds
+</p></td></tr><tr><td><p>Finite directed graphs</p></td><td><p><code>Digraph (Fin n)</code> by <code>ofDigraph</code></p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>X-01 Graph families (variant)</p></td><td><p>exact: the edges
+</p></td></tr><tr><td><p>Finite orders (Hasse diagrams)</p></td><td><p>an order with <code>Fin n ≃ α</code> by <code>FinPoset.ofOrder</code></p></td><td><p>present (by hand): divisors of 60, subsets, subgroups</p></td><td><p>X0, X1</p></td><td><p>existing: divisors of 60</p></td><td><p>exact: an edge joins <code>a</code> to <code>b</code> exactly when <code>a ⋖ b</code>
+</p></td></tr><tr><td><p>Finite groups: Cayley tables</p></td><td><p>a <code>Mul</code> with <code>Fin n ≃ G</code> by <code>FinMagma.ofMul</code></p></td><td><p>present (by hand): <code>DihedralGroup 4</code></p></td><td><p>X0, X1</p></td><td><p>X-04 Quaternion and alternating groups</p></td><td><p>exact: cell <code>(a, b)</code> holds <code>a * b</code>
+</p></td></tr><tr><td><p>Finite groups: Cayley graphs</p></td><td><p><code>FinMagma.ofMul</code> with generators</p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>X-04 Quaternion and alternating groups</p></td><td><p>exact: every arrow joins <code>g</code> to <code>g * s</code>
+</p></td></tr><tr><td><p>Subgroup lattices</p></td><td><p><code>Subgroup G</code> through <code>FinPoset.ofOrder</code></p></td><td><p>present (by hand): subgroups of <code>DihedralGroup 4</code>, normal ones marked</p></td><td><p>X0, X1</p></td><td><p>X-04 Quaternion and alternating groups</p></td><td><p>exact: all subgroups, each once; edges are <code>⋖</code>; decidable: which are <code>Normal</code>
+</p></td></tr><tr><td><p>Permutations</p></td><td><p><code>Equiv.Perm (Fin n)</code> by <code>ofPerm</code></p></td><td><p>present (by hand): cycles, wiring</p></td><td><p>X0, X1</p></td><td><p>P-02 SortingStrands</p></td><td><p>exact: arrows are <code>σ a = b</code>; crossings are the inversions
+</p></td></tr><tr><td><p>Young diagrams and partitions</p></td><td><p><code>YoungDiagram</code> by <code>ofYoungDiagram</code>; <code>Nat.Partition</code> by <code>ofPartition</code></p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>G-19 Young's lattice</p></td><td><p>exact: the cells
+</p></td></tr><tr><td><p>Semistandard tableaux</p></td><td><p><code>SemistandardYoungTableau</code> by <code>ofSSYT</code></p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>existing: highest-weight tableau</p></td><td><p>exact: the entries
+</p></td></tr><tr><td><p>Dyck words and lattice paths</p></td><td><p><code>DyckWord</code> by <code>ofDyckWord</code></p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>X-02 Catalan objects</p></td><td><p>exact: the steps
+</p></td></tr><tr><td><p>Finite set systems (Venn diagrams)</p></td><td><p><code>Finset (Fin n)</code> by <code>ofFinsets</code></p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>existing: multiples of 2, 3, 5</p></td><td><p>exact: each element is inside exactly the circles of the sets it belongs to
+</p></td></tr><tr><td><p>Commutative diagrams with a realisation</p></td><td><p>a category by <code>CommDiagram.Realisation</code> (<code>squareRealisation</code>, <code>triangleRealisation</code>,
+<code>shortExactRealisation</code>)</p></td><td><p>present (by hand): a square in <code>Type</code>, a short exact sequence</p></td><td><p>X0, X1</p></td><td><p>X-11 Snake lemma</p></td><td><p>exact: the drawn arrows are the realisation's morphisms; the claimed paths commute there
+</p></td></tr><tr><td><p>Certified plots of real functions</p></td><td><p>a real function with an approximant, by <code>CertifiedPlot</code></p></td><td><p>present (by hand): exp, cos, log, arctan, square root, sine</p></td><td><p>X0, X1</p></td><td><p>X-09 Bernstein approximation</p></td><td><p>exact: the vertices; proved: the polyline is vertically within a stated bound of the function
+over the whole interval
+</p></td></tr><tr><td><p>Sequences of natural numbers</p></td><td><p>a function <code>ℕ → ℚ</code> equal to a Mathlib function (<code>Nat.totient</code>, <code>Nat.primeCounting</code>,
+<code>ArithmeticFunction.sigma</code>)</p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>X-06 Sums of two squares</p></td><td><p>exact: the points are <code>(n, f n)</code>
+</p></td></tr><tr><td><p>Grids of numbers with a marked predicate</p></td><td><p>a decidable predicate (<code>Nat.Prime</code>, <code>legendreSym</code>)</p></td><td><p>present (by hand): Ulam spiral, residues</p></td><td><p>X0, X1</p></td><td><p>X-03 Pascal mod 2</p></td><td><p>exact: a cell is marked exactly when the predicate holds
+</p></td></tr><tr><td><p>Lattices of the plane</p></td><td><p><code>Submodule.span ℤ</code> of two vectors</p></td><td><p>present (by hand): a lattice, the Gaussian primes</p></td><td><p>X0, X1</p></td><td><p>existing: Gaussian primes</p></td><td><p>exact: the dots are the lattice points of the window, each once
+</p></td></tr><tr><td><p>Zeros and poles</p></td><td><p><code>Polynomial ℚ</code> by <code>ofCoeffs</code>, roots over the complex numbers</p></td><td><p>present (by hand)</p></td><td><p>X0, X1</p></td><td><p>G-13 Phase portrait</p></td><td><p>exact: <code>Polynomial.rootMultiplicity</code> of each mark; every complex root is marked
+</p></td></tr><tr><td><p>Explorers over a grid of parameters</p></td><td><p>a family of terms, one for each grid point</p></td><td><p>present (by hand): <code>cayleyExplorer</code>, <code>latticeExplorer</code></p></td><td><p>X0, X1</p></td><td><p>X-01 Graph families</p></td><td><p>exact: the statement holds for every point of the grid
+</p></td></tr><tr><td><p>Trees</p></td><td><p>Mathlib's <code>BinaryTree</code></p></td><td><p>absent</p></td><td><p>X0 (new binding)</p></td><td><p>X-02 Catalan objects</p></td><td><p>exact: the parent links
+</p></td></tr><tr><td><p>Quivers</p></td><td><p>Mathlib's <code>Quiver</code> on a finite type</p></td><td><p>absent (core <code>FinQuiver</code> exists)</p></td><td><p>X0 (new binding)</p></td><td><p>manual: Kronecker quiver</p></td><td><p>exact: vertices and arrows
+</p></td></tr><tr><td><p>Polyominoes</p></td><td><p>a <code>Finset (ℤ × ℤ)</code> (no Mathlib definition of a polyomino was found)</p></td><td><p>absent (core <code>Polyomino</code> exists)</p></td><td><p>X0 (new binding)</p></td><td><p>X-02 Catalan objects (variant)</p></td><td><p>exact: the cells
+</p></td></tr><tr><td><p>Exact plane points</p></td><td><p><code>EuclideanSpace ℝ (Fin 2)</code> points with rational or quadratic coordinates</p></td><td><p>absent</p></td><td><p>X0 (new binding)</p></td><td><p>X-08 Triangle centers</p></td><td><p>exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open
+question 7)
+</p></td></tr><tr><td><p>Probability mass functions</p></td><td><p><code>PMF</code> on a finite type with rational masses</p></td><td><p>absent</p></td><td><p>X0 (new binding)</p></td><td><p>manual: binomial distribution (<code>PMF.binomial</code>)</p></td><td><p>exact: each bar's height is the mass, when the masses are rational (the masses of a <code>PMF</code> are
+extended non-negative reals, so the agreement needs a lemma of the binding; open question 7)
+</p></td></tr><tr><td><p>2 by 2 matrices acting on the plane</p></td><td><p><code>Matrix (Fin 2) (Fin 2) ℚ</code></p></td><td><p>absent</p></td><td><p>X3</p></td><td><p>X-07 Matrix on the grid</p></td><td><p>exact: each image point is the matrix applied to the lattice point
+</p></td></tr><tr><td><p>Finite automata</p></td><td><p><code>DFA</code></p></td><td><p>absent</p></td><td><p>not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a
+later round</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Simplicial complexes</p></td><td><p><code>AbstractSimplicialComplex</code>, <code>Geometry.SimplicialComplex</code></p></td><td><p>absent</p></td><td><p>not supported this round as a binding: F3 delivers the core kind; a binding to
+<code>AbstractSimplicialComplex</code> is a candidate for a later round (<code>Geometry.SimplicialComplex</code> needs
+real points)</p></td><td><p>none</p></td><td><p>none
+</p></td></tr><tr><td><p>Dynkin diagrams from Cartan matrices</p></td><td><p><code>CartanMatrix</code>, <code>CoxeterMatrix</code></p></td><td><p>absent</p></td><td><p>not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a
+later round</p></td><td><p>none</p></td><td><p>none</p></td></tr></table></section><section><h2 id="range-table-7-7-2-the-twelve-showpieces">5.9.2. The Twelve Showpieces<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=range-table-7-7-2-the-twelve-showpieces&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>Each showpiece is one page of the Mathlib gallery (package X5). The standing in the table is the
+standing that the checklist expects. The check gives the standing when the build makes the
+showpiece.</p><table class="tabular"><thead><tr><th><p>Showpiece</p></th><th><p>Mathlib declarations</p></th><th><p>Picture</p></th><th><p>Package</p></th><th><p>Standing expected</p></th><th><p>What the link states
+</p></th></tr></thead><tr><td><p>X-01 Graph families explorer</p></td><td><p><code>SimpleGraph.pathGraph</code>, <code>SimpleGraph.cycleGraph</code>, <code>completeBipartiteGraph</code> (on a sum type;
+drawn through an equivalence with <code>Fin n</code>), <code>SimpleGraph.circulantGraph</code>,
+<code>SimpleGraph.turanGraph</code>, <code>SimpleGraph.hasse</code>, <code>⊤ : SimpleGraph (Fin n)</code></p></td><td><p>an explorer: family on the steps, <code>n</code> on the slider</p></td><td><p>X2</p></td><td><p>linked</p></td><td><p>for every grid point, an edge is drawn exactly when the Mathlib graph has it
+</p></td></tr><tr><td><p>X-02 Catalan objects</p></td><td><p><code>catalan</code>, <code>DyckWord</code>, <code>DyckWord.card_dyckWord_semilength_eq_catalan</code>,
+<code>BinaryTree.treesOfNumNodesEq</code>, <code>BinaryTree.treesOfNumNodesEq_card_eq_catalan</code>,
+<code>catalan_eq_centralBinom_div</code></p></td><td><p>all Dyck paths and all binary trees of size <code>n</code> side by side, <code>n</code> up to 4</p></td><td><p>X2</p></td><td><p>linked</p></td><td><p>the drawn trees are exactly the elements of <code>treesOfNumNodesEq n</code>, each once, and the drawn
+paths are exactly the Dyck words of semilength <code>n</code>, each once; the number of each is <code>catalan n</code>
+</p></td></tr><tr><td><p>X-03 Pascal mod 2</p></td><td><p><code>Nat.choose</code>, <code>Choose.choose_modEq_choose_mod_mul_choose_div_nat</code> (Lucas' theorem, for a prime
+modulus)</p></td><td><p>the first 64 rows of Pascal's triangle, odd entries filled</p></td><td><p>X2</p></td><td><p>linked</p></td><td><p>cell <code>(n, k)</code> is filled exactly when <code>Nat.choose n k</code> is odd; Lucas' theorem is cited, not drawn
+</p></td></tr><tr><td><p>X-04 Quaternion and alternating groups</p></td><td><p><code>QuaternionGroup 2</code>, <code>alternatingGroup (Fin 4)</code>, <code>Subgroup.Normal</code></p></td><td><p>Cayley table, Cayley graph and subgroup lattice of each</p></td><td><p>X2</p></td><td><p>linked</p></td><td><p>the table holds the products; the lattice holds all subgroups; normal ones are in color
+</p></td></tr><tr><td><p>X-05 Burnside necklaces</p></td><td><p><code>MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group</code>, <code>MulAction.orbitRel</code>, the rotation
+action of <code>Multiplicative (ZMod n)</code> on the colorings <code>Fin n → Fin k</code></p></td><td><p>all necklaces of <code>n</code> beads in <code>k</code> colors, one for each orbit, with the count</p></td><td><p>X3</p></td><td><p>linked</p></td><td><p>the drawn necklaces are one from each orbit of the rotation action; the number of orbits times
+<code>n</code> is the sum of the numbers of fixed colorings, which is Burnside's formula as Mathlib states
+it
+</p></td></tr><tr><td><p>X-06 Sums of two squares</p></td><td><p><code>Nat.Prime.sq_add_sq</code>, <code>Nat.eq_sq_add_sq_iff</code></p></td><td><p>a grid of <code>1</code> to <code>400</code>, marked where <code>n = x² + y²</code>; the lattice circle for one <code>n</code></p></td><td><p>X3</p></td><td><p>linked</p></td><td><p>a cell is marked exactly when <code>n</code> is a sum of two squares; the two theorems are cited beside it
+</p></td></tr><tr><td><p>X-07 Matrix on the grid</p></td><td><p><code>Matrix (Fin 2) (Fin 2) ℚ</code>, <code>Matrix.mulVec</code>, <code>Matrix.det</code></p></td><td><p>an animation: the unit grid and the unit square carried to their images</p></td><td><p>X3</p></td><td><p>linked for the end poses and for every rational time; the web playback between key times is
+tested, not proved</p></td><td><p>the pose at time <code>t</code> is the stated combination of the identity and the matrix; the shown number
+is <code>Matrix.det</code>; that its absolute value is the area of the image square is cited, not proved
+for the picture
+</p></td></tr><tr><td><p>X-08 Triangle centers</p></td><td><p><code>Affine.Simplex.centroid</code>, <code>Affine.Simplex.circumcenter</code>, <code>Affine.Triangle.orthocenter</code>,
+<code>Affine.Simplex.incenter</code>, <code>Affine.Simplex.ninePointCircle</code>, <code>Affine.Simplex.eulerPoint</code>,
+<code>Affine.Triangle.orthocenter_eq_smul_vsub_vadd_circumcenter</code></p></td><td><p>a triangle with its centers, the Euler line and the nine-point circle</p></td><td><p>X3</p></td><td><p>linked for the points whose coordinate lemma the binding proves (the Mathlib points are
+noncomputable real points, so nothing is evaluated: open question 7); the fifth standing if a
+point is given by an enclosure</p></td><td><p>each drawn point is the Mathlib point of the triangle; the orthocenter is the point that
+Mathlib's identity gives from the centroid and the circumcenter, so the three are on one line
+</p></td></tr><tr><td><p>X-09 Bernstein approximation</p></td><td><p><code>bernsteinPolynomial</code>, <code>bernsteinApproximation</code>, <code>bernsteinApproximation_uniform</code></p></td><td><p>an explorer over <code>n</code>: a function and its Bernstein polynomials</p></td><td><p>X4</p></td><td><p>linked, for a function whose values at the points <code>k / n</code> are rational (the agreement with the
+real-valued <code>bernsteinApproximation</code> needs a lemma of the binding: open question 7)</p></td><td><p>the plotted values on the grid are those of <code>bernsteinApproximation n f</code>; nothing is stated
+between samples; the convergence theorem is cited, not drawn
+</p></td></tr><tr><td><p>X-10 Riemann sums</p></td><td><p><code>BoxIntegral.integralSum</code>, <code>intervalIntegral</code></p></td><td><p>an explorer over the number of parts: rectangles under a curve, with the sum</p></td><td><p>X4</p></td><td><p>linked for the rectangles and the sum as rational data; the equality with
+<code>BoxIntegral.integralSum</code> (boxes in <code>Fin 1 → ℝ</code>, a tagged prepartition) needs a lemma of the
+binding (open question 7); the fifth standing if the curve is a floating plot</p></td><td><p>each rectangle's height is the function at its tag; the shown sum is the Riemann sum
+</p></td></tr><tr><td><p>X-11 Snake lemma</p></td><td><p><code>CategoryTheory.ShortComplex.SnakeInput</code>, <code>SnakeInput.δ</code>, <code>SnakeInput.snake_lemma</code></p></td><td><p>the two-row diagram with kernels, cokernels and the connecting map as a bent arrow</p></td><td><p>X4</p></td><td><p>linked</p></td><td><p>for every snake input, the drawn arrows are its morphisms and the squares commute (a
+realisation); the exactness of the six-term sequence is <code>snake_lemma</code>, cited
+</p></td></tr><tr><td><p>X-12 Modular fundamental domain</p></td><td><p><code>ModularGroup.fd</code>, <code>ModularGroup.fdo</code>, <code>ModularGroup.exists_smul_mem_fd</code>, <code>UpperHalfPlane</code></p></td><td><p>the domain with its boundary, the points <code>i</code> and <code>ρ</code>, and its translates</p></td><td><p>X4</p></td><td><p>the fifth standing: the boundary is exact, the tiling beyond it is an illustration</p></td><td><p>the boundary is the two lines of real part one half and minus one half and the arc of the unit
+circle between them, which bound the set <code>ModularGroup.fd</code> (its corners need root 3); the
+translates are an illustration</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>85e1f0da95885574e6c6c178327ac5b917e2ecb6</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community" rel="prev" title="5.8. Table 6: Manim Community"><span class="arrow">←</span><span class="where">5.8. Table 6: Manim Community</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1" rel="next" title="5.10. The Gallery List (Package G1)"><span class="where">5.10. The Gallery List (Package G1)</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
