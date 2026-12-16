@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Plane.Draw
 
@@ -16,7 +17,10 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
   that the label is not attached to. Strokes are a segment, a line, the boundary of a circle, an
   arrowhead, and similar. A label is attached only to the marker at its point (to
   `attachTolerance`). A label beside a point, or centered on it, keeps clear of all strokes, also
-  those through its point.
+  those through its point. For outlined formulas, a stroke can touch an empty corner if
+  its centerline misses the box and the glyphs clear the stroke by more than one pixel.
+  This refinement applies to upright labels with at most 2048 path commands and individual
+  strokes with at most 32 flattened segments.
 * `outside`: a label, a marker or a stroke extends beyond the page.
 * `markersTooClose`: two markers come nearer than `markerGap` to each other (or overlap), so that
   they look like one marker.
@@ -30,6 +34,7 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
 * `unknownIncidenceTarget`: a point records an incidence relative to a title that no element
   has, or that more than one element has.
 * `degenerate`: one of these elements:
+  * a label with no text after filtering or with no glyph paths from the text engine
   * a polygon with fewer than three distinct vertices, drawn as nothing or as a dot. A regular
     polygon of a radius that is not positive has no vertices.
   * a polyline with fewer than two distinct vertices, drawn as nothing or as a dot
@@ -66,7 +71,9 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
     whose light color another role or style color shares, with a different dark color.
 
 The geometry of an element is that of its drawing (`drawGeom`). Its paths are flattened to a
-quarter pixel, so arcs, arrowheads and clipped lines are checked as drawn.
+quarter pixel. Layout uses the painted dashes and round caps. If a path can require more than
+4096 dash intervals, the check uses the continuous stroke as a conservative bound. Incidence
+always uses continuous centerlines. The page check includes marker halos and ray heads.
 
 `Figure.autoPlaced` uses the same geometry to place some labels. These are the labels whose
 placement is `auto` (the eight sides, `Placement.compass`), or `across` a line (on either side of
@@ -74,10 +81,11 @@ it). Each label in turn takes the least offset, and at it the first side, that s
 conditions:
 
 * Its box stays on the page and meets no other label.
-* It keeps `labelClearance` pixels from all elements that it is not attached to. Where no side
-  gives that room, it only meets nothing.
+* It clears stroke ink and unattached markers. It prefers `labelClearance` pixels from stroke
+  centerlines and marker edges.
 
-`Figure.problems` checks the finished figure again.
+If some labels do not fit, one more pass gives those labels priority. It replaces the first
+assignment only when more labels fit. `Figure.problems` checks the finished figure again.
 
 ## Main definitions
 
@@ -113,7 +121,7 @@ def Figure.leaves (fig : Figure) : Array Leaf := fig.items.flatMap Item.leaves
 structure CheckOptions where
   /-- Overlaps of labels up to this much (either way) are not reported. -/
   labelTolerance : Float := 0.5
-  /-- Markers whose discs come closer than this read as one. -/
+  /-- The required distance between the drawn marker shapes, including their halos. -/
   markerGap : Float := 2
   /-- A point this near an element's strokes cannot be seen to be on it or off it. -/
   incidenceTolerance : Float := 2.5
@@ -124,8 +132,8 @@ structure CheckOptions where
   onTolerance : Float := 0.5
   /-- The most points along one stroke at which its contrast is measured. -/
   strokeSamples : Nat := 48
-  /-- The room, in pixels, that an automatic label keeps from the strokes and markers that it is
-  not attached to. This applies when a side and an offset give it that room
+  /-- The preferred room in pixels from the stroke centerlines and markers that the label is
+  not attached to. A label must also clear the ink. This preference applies where possible
   (`chooseAutoPlacements`). -/
   labelClearance : Float := 3
   /-- The least contrast of the color of a label against the background. -/
@@ -158,7 +166,7 @@ inductive ProblemKind where
   | unknownRole
   /-- The color of an element is wrong in the dark theme of an inline picture. -/
   | darkThemeClash
-  /-- A polygon, polyline, segment or arrow that encloses or spans nothing. -/
+  /-- An element with no text, area or extent where the drawing requires it. -/
   | degenerate
   deriving BEq, Inhabited, Repr
 
@@ -223,16 +231,16 @@ def polylineSegments (pl : Polyline) : Array (Point × Point) := Id.run do
   if pl.closed && pl.points.size > 2 then out := out.push (pl.points.back!, pl.points[0]!)
   return out
 
-/-- The page segments of the strokes, outlines and arrowheads of an element: its drawn paths,
-flattened to a quarter pixel. Points and labels have none. -/
-def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
-  match lf.geom with
-  | .point _ | .label .. => #[]
-  | g => (drawGeom e lf.look g).flatMap fun s => match s with
-    | .path p _ _ _ _ => (p.flatten 0.25).flatMap polylineSegments
-    | _ => #[]
+/-- True if a round stroke reaches the box. For disjoint segments and boxes the shortest
+distance is attained at an endpoint or a corner, including for parallel edges. -/
+private def strokeMeets (box : Box) (a b : Point) (r : Float) : Bool :=
+  segmentMeetsBox a b box || (r > 0 &&
+    segmentMeetsBox a b ⟨box.x0 - r, box.y0 - r, box.x1 + r, box.y1 + r⟩ &&
+    (distToBox a box ≤ r || distToBox b box ≤ r ||
+      [⟨box.x0, box.y0⟩, ⟨box.x0, box.y1⟩, ⟨box.x1, box.y0⟩, ⟨box.x1, box.y1⟩].any
+        fun q => distToSegment q a b ≤ r))
 
-/-- The page center and radius (ring included) of the marker of a point. -/
+/-- The page center and nominal radius plus the style ring size for a point. -/
 def markerOf (e : Env) (lf : Leaf) : Option (Point × Float) :=
   match lf.geom with
   | .point p => some (e.frame.toScreen p, lf.look.size.getD e.ps.markerRadius + e.ps.markerRing)
@@ -320,6 +328,124 @@ def Geom.encloses : Geom → Bool
   | .circle .. | .disk .. | .sector .. | .polygon .. | .disks .. => true
   | _ => false
 
+/-- The continuous centerlines used for geometric incidence include the gaps of dashed lines.
+Points and labels have none. -/
+def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
+  match lf.geom with
+  | .point _ | .label .. => #[]
+  | g => (drawGeom e lf.look g).flatMap fun s => match s with
+    | .path p _ _ _ _ => (p.flatten 0.25).flatMap polylineSegments
+    | _ => #[]
+
+/-- The painted pieces in path order. Bound the extra splits before calling the rasterizer.
+For very fine patterns, retain the whole path as a conservative envelope. -/
+private def paintedSegments (pls : Array Polyline) (line : Line) : Array (Point × Point) :=
+  let whole := pls.flatMap polylineSegments
+  let ds := line.dash
+  if ds.isEmpty || ds.size > 4096 || ds.any (fun d => !d.isFinite || d < 0) then whole
+  else
+    let period := ds.foldl (· + ·) 0
+    let length := whole.foldl (fun n (a, b) => n + (b - a).norm) 0
+    -- Each subpath starts its own pattern, with at most one partial period.
+    if !(period > 0 && period.isFinite &&
+        (length / period + pls.size.toFloat) * ds.size.toFloat ≤ 4096) then whole
+    else pls.flatMap fun pl =>
+      let pieces := (Raster.dashPolyline pl.points pl.closed ds line.dashOffset).flatMap fun pts =>
+        polylineSegments ⟨pts, false⟩
+      -- SVG draws a round cap even for a zero first dash, which the rasterizer skips.
+      if ds[0]! == 0 && line.dashOffset == 0 && !pl.points.isEmpty then
+        pieces.push (pl.points[0]!, pl.points[0]!)
+      else pieces
+
+/-- The ink used for layout. A shaft can end at the page edge. Its head is a separate fill. -/
+private structure InkPath where
+  segments : Array (Point × Point)
+  radius : Float
+  fills : Array Polyline
+  bounds : Option Box
+  fillBounds : Option Box
+  clipFrame : Option Point
+
+/-- Use the drawn marker and halo, including the outline of a ring or cross. A region's interior
+can contain labels, but a marker or arrowhead must leave room for the text. -/
+private def strokePaths (e : Env) (lf : Leaf) : Array InkPath :=
+  if lf.geom matches .label .. then #[]
+  else (drawGeom e lf.look lf.geom).filterMap fun s => match s with
+    | .path p fill stroke _ _ =>
+      let pls := p.flatten 0.25
+      let segments := match stroke with
+        | some l => paintedSegments pls l
+        | none => pls.flatMap polylineSegments
+      let radius := (stroke.map (·.width)).getD 0 / 2
+      let fills := if fill.isSome && !lf.geom.encloses then pls else #[]
+      let dashed := stroke.any (!·.dash.isEmpty)
+      let bounds := if dashed then none else p.bounds
+      let clipFrame := if stroke.isSome && (lf.geom matches .line .. | .ray ..) then
+          some ⟨e.frame.width, e.frame.height⟩ else none
+      let fillBounds := if dashed && fill.isSome then p.bounds else none
+      some { segments, radius, fills, bounds, fillBounds, clipFrame }
+    | _ => none
+
+/-- Test the painted bounds. A shaft can end at the exact frame edge crossed by its centerline.
+The other edges still constrain its width. The viewport rounds the frame after clipping. -/
+private def pathOutside (page : Box) (path : InkPath) : Bool :=
+  let outside := fun (q : Point) =>
+    q.x - path.radius < page.x0 || q.y - path.radius < page.y0 ||
+      q.x + path.radius > page.x1 || q.y + path.radius > page.y1
+  if path.fillBounds.any (fun b =>
+      b.x0 < page.x0 || b.y0 < page.y0 || b.x1 > page.x1 || b.y1 > page.y1) then true
+  else if let some frame := path.clipFrame then
+    -- Adjacent dash caps can overlap. Test the extremes of all painted pieces together.
+    let spills := fun (coord : Point → Float) (limit endPos : Float) =>
+      let (first, last) := path.segments.foldl (init := (1e300, -1e300)) fun (lo, hi) (a, b) =>
+        (min lo (min (coord a) (coord b)), max hi (max (coord a) (coord b)))
+      (first - path.radius < 0 && !(first.abs ≤ 1e-8 && last > first)) ||
+        (last + path.radius > limit && !((last - endPos).abs ≤ 1e-8 && last > first))
+    spills Point.x page.x1 frame.x || spills Point.y page.y1 frame.y
+  else if let some b := path.bounds then
+    outside ⟨b.x0, b.y0⟩ || outside ⟨b.x1, b.y1⟩
+  else path.segments.any fun (a, b) => outside a || outside b
+
+/-- Control points relative to the top center of the measured box. Only a typesetter whose
+SVG always uses paths can guarantee this geometry. Keep the full box for slanted text, or
+when a formula exceeds the bound on the number of commands. -/
+private def glyphSupport (e : Env) (lf : Leaf) : Option (Array Point × Float) := do
+  let .label s .. := lf.geom | none
+  let engine := e.style.text
+  guard (!engine.native && !lf.look.italic)
+  let text := labelText s
+  let size := lf.look.size.getD e.ps.labelSize
+  let weight := lf.look.weight.getD 1
+  let shape := engine.shape text size weight
+  guard (shape.fill.cmds.size + shape.strokes.cmds.size ≤ 2048)
+  let base : Point := ⟨-(engine.width text size weight) / 2, size * engine.ascent⟩
+  let pts := (shape.fill.cmds ++ shape.strokes.cmds).flatMap fun cmd =>
+    cmd.points.toArray.map (· + base)
+  guard (!pts.isEmpty)
+  return (pts, max 0 (shape.strokeWidth / 2))
+
+/-- An empty corner may touch a stroke if all glyphs stay on one side of the line, with
+one extra pixel for antialiasing. Each Bézier curve stays within its control points' convex
+hull. A centerline through the box still blocks the placement. -/
+private def glyphsClear (box : Box) (support : Thunk (Option (Array Point × Float)))
+    (a b : Point) (radius : Float) : Bool := Id.run do
+  if a == b || segmentMeetsBox a b box then return false
+  let some (points, extra) := support.get | return false
+  let d := unitOf (b - a)
+  let origin : Point := ⟨(box.x0 + box.x1) / 2, box.y0⟩
+  let signed := fun (p : Point) => d.x * (p.y - a.y) - d.y * (p.x - a.x)
+  let side : Float := if signed origin < 0 then -1 else 1
+  return points.all fun p => side * signed (origin + p) > radius + extra + 1
+
+/-- Test the label against the drawn ink. Markers and complex paths keep the whole label box.
+The limit on segments bounds the work of projecting control points for a single path. -/
+private def inkMeets (box : Box) (paths : Array InkPath) (marker : Bool)
+    (support : Thunk (Option (Array Point × Float))) : Bool :=
+  paths.any fun path =>
+    path.segments.any (fun (a, b) => strokeMeets box a b path.radius &&
+      (marker || path.segments.size > 32 || !glyphsClear box support a b path.radius)) ||
+      insidePolylines ⟨box.x0, box.y0⟩ path.fills
+
 /-- The fills that an element that encloses a region (`Geom.encloses`) puts on the page. These
 are each filled path of its drawing, flattened, with its color (translucent or not). Other
 elements have none: markers, labels and arrowheads, on which other elements are not drawn. -/
@@ -380,15 +506,72 @@ def Look.unknownRoles (ps : PlaneStyle) (l : Look) : Array String :=
     | _ => #[]
   named l.tone ++ (match l.fill with | some t => named t | none => #[])
 
+/-- A convex hull with a round border. A bare ring also excludes an open disk. -/
+private structure MarkerPart where
+  vertices : Array Point
+  radius : Float
+  hole : Float := 0
+
+/-- Read the outermost path (the halo if present) from the drawing. Cross arms are separate
+round-ended segments. The radius of a circular path comes from its unflattened bounds. -/
+private def markerParts (lf : Leaf) (marker : Option (Point × Float))
+    (paths : Array InkPath) : Array MarkerPart := Id.run do
+  let some (center, _) := marker | return #[]
+  let some p := paths[0]? | return #[]
+  match lf.look.marker with
+  | .dot | .ring =>
+    let some box := p.bounds | return #[]
+    let r := (box.x1 - box.x0) / 2
+    let hole := if lf.look.marker == .ring && !lf.look.halo then max 0 (r - p.radius) else 0
+    return #[{ vertices := #[center], radius := r + p.radius, hole }]
+  | .cross => return p.segments.map fun (a, b) => { vertices := #[a, b], radius := p.radius }
+  | .square | .diamond => return #[{ vertices := p.segments.map (·.1), radius := p.radius }]
+
+/-- True if the other part fits in the empty center of this ring with the requested clearance. -/
+private def fitsRing (ring other : MarkerPart) (gap : Float) : Bool :=
+  ring.hole > 0 && other.vertices.all fun q =>
+    (q - ring.vertices[0]!).norm + other.radius + gap ≤ ring.hole + 1e-9
+
+/-- Project the convex core onto the given axis. -/
+private def projection (part : MarkerPart) (axis : Point) : Float × Float :=
+  part.vertices.foldl (init := (1e300, -1e300)) fun (lo, hi) p =>
+    let x := p.x * axis.x + p.y * axis.y
+    (min lo x, max hi x)
+
+/-- True if two parts have less than the requested clearance. A closest pair on the two cores
+lies on parallel support lines. Their normal is an edge normal or joins two vertices. Square,
+diamond and cross edges have only four normal directions. Allow for floating-point error at
+contact. -/
+private def partsTooClose (a b : MarkerPart) (gap : Float) : Bool :=
+  let need := a.radius + b.radius + gap - 1e-9
+  let separates := fun (axis : Point) =>
+    let (a₀, a₁) := projection a axis
+    let (b₀, b₁) := projection b axis
+    max (a₀ - b₁) (b₀ - a₁) ≥ need * axis.norm
+  if fitsRing a b gap || fitsRing b a gap then false
+  else if a.vertices.size == 1 && b.vertices.size == 1 then
+    (a.vertices[0]! - b.vertices[0]!).norm < need
+  else
+    ![⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩, ⟨1, -1⟩].any separates &&
+      !(a.vertices.any fun p => b.vertices.any fun q => p != q && separates (p - q))
+
+/-- Unicode white space cannot name a point, even if a font shows a replacement glyph. -/
+private def labelSpace (c : Char) : Bool :=
+  let n := c.toNat
+  (9 ≤ n && n ≤ 13) || n == 32 || n == 0x85 || n == 0xA0 || n == 0x1680 ||
+    (0x2000 ≤ n && n ≤ 0x200A) || n == 0x2028 || n == 0x2029 || n == 0x202F ||
+    n == 0x205F || n == 0x3000
+
 /-- The problems of a figure as it is laid out, with no automatic placement (see
 `Figure.problems`). -/
 def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run do
   let e := fig.env
   let leaves := fig.leaves
+  let paths := leaves.map (strokePaths e)
   let segs := leaves.map (strokeSegments e)
   let markers := leaves.map (markerOf e)
   let labels := leaves.map (labelOf e)
-  let page : Box := ⟨-0.5, -0.5, e.frame.width + 0.5, e.frame.height + 0.5⟩
+  let page : Box := ⟨0, 0, e.frame.width.round, e.frame.height.round⟩
   let mut out : Array Problem := #[]
   let n := leaves.size
   -- numbers that are not finite, and roles the style does not name
@@ -397,6 +580,13 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
     if !(lf.geom.finite && lf.look.finite) then
       out := out.push ⟨.nonFinite, #[i], s!"{lf.name i} has a number that is not finite and is \
         not drawn as given"⟩
+    if let .label s .. := lf.geom then
+      let text := labelText s
+      let size := lf.look.size.getD e.ps.labelSize
+      let shape := e.style.text.shape text size (lf.look.weight.getD 1)
+      if text.toList.all labelSpace || size ≤ 0 || (shape.fill.cmds.isEmpty &&
+          (shape.strokes.cmds.isEmpty || shape.strokeWidth ≤ 0)) then
+        out := out.push ⟨.degenerate, #[i], s!"{lf.name i} has no visible text"⟩
     let distinct := fun (vs : Array Point) =>
       (vs.foldl (fun acc v => if acc.contains v then acc else acc.push v) #[]).size
     let degenerate : Bool := match lf.geom with
@@ -429,6 +619,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
   -- labels against labels and against everything else
   for i in [0:n] do
     let some (bi, qi) := labels[i]! | continue
+    let support := Thunk.mk fun _ => glyphSupport e leaves[i]!
     for j in [i + 1:n] do
       if let some (bj, _) := labels[j]! then
         if boxesOverlap bi bj o.labelTolerance then
@@ -436,32 +627,27 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
             s!"{leaves[i]!.name i} overlaps {leaves[j]!.name j}"⟩
     for j in [0:n] do
       if j == i || (labels[j]!).isSome then continue
-      if boxMeets bi segs[j]! markers[j]! && !attachedTo qi markers[j]! o.attachTolerance then
+      if inkMeets bi paths[j]! markers[j]!.isSome support &&
+          !attachedTo qi markers[j]! o.attachTolerance then
         out := out.push ⟨.labelOverItem, #[i, j],
           s!"{leaves[i]!.name i} lies over {leaves[j]!.name j}"⟩
   -- the page
   for i in [0:n] do
-    let w := (leaves[i]!.look.width.getD e.ps.lineWidth) / 2
     let outLabel := match labels[i]! with
       | some (b, _) => b.x0 < page.x0 || b.y0 < page.y0 || b.x1 > page.x1 || b.y1 > page.y1
       | none => false
-    let outMarker := match markers[i]! with
-      | some (c, r) => c.x - r < page.x0 || c.y - r < page.y0 || c.x + r > page.x1 ||
-          c.y + r > page.y1
-      | none => false
-    let outStroke := segs[i]!.any fun (a, b) => [a, b].any fun q =>
-      q.x < page.x0 - w || q.y < page.y0 - w || q.x > page.x1 + w || q.y > page.y1 + w
-    if outLabel || outMarker || outStroke then
+    if outLabel || paths[i]!.any (pathOutside page) then
       out := out.push ⟨.outside, #[i], s!"{leaves[i]!.name i} reaches beyond the page"⟩
   -- markers
+  let parts := leaves.mapIdx fun i lf => markerParts lf markers[i]! paths[i]!
   for i in [0:n] do
-    let some (ci, ri) := markers[i]! | continue
+    let some (ci, _) := markers[i]! | continue
     for j in [i + 1:n] do
-      if let some (cj, rj) := markers[j]! then
+      let some (cj, _) := markers[j]! | continue
+      if parts[i]!.any fun a => parts[j]!.any fun b => partsTooClose a b o.markerGap then
         let d := (ci - cj).norm
-        if d < ri + rj + o.markerGap then
-          out := out.push ⟨.markersTooClose, #[i, j],
-            s!"{leaves[i]!.name i} and {leaves[j]!.name j} are {d} pixels apart and read as one"⟩
+        out := out.push ⟨.markersTooClose, #[i, j],
+          s!"{leaves[i]!.name i} and {leaves[j]!.name j} are {d} pixels apart and read as one"⟩
   -- incidences: each record held to the elements it names, and every near element recorded
   for i in [0:n] do
     let some (ci, _) := markers[i]! | continue
@@ -571,51 +757,69 @@ drawing order. For each label in turn, the choice is this:
 
 * the least offset (from its own, in whole pixels, up to `autoReach` more), and at that offset
   the first side (`Placement.candidates`) that clears. A side clears when the box stays on the
-  page and meets no other label. It must also keep `labelClearance` pixels from all elements that
-  the label is not attached to.
-* if there is no such side, the same with no room asked
+  page and meets no other label, stroke ink or unattached marker. It must also keep
+  `labelClearance` pixels from stroke centerlines and unattached markers.
+* if there is no such side, the same without the extra clearance
 * if no side clears, the first side at its own offset.
+
+If a label has no clear side, try once more with all such labels first. Keep this assignment
+only if fewer labels need the fallback. The returned list always follows drawing order.
 -/
 def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}) :
     List (Placement × Float) := Id.run do
-  let segs := leaves.map (strokeSegments e)
+  let paths := leaves.map (strokePaths e)
+  let segs := paths.map fun ps => ps.flatMap (·.segments)
   let markers := leaves.map (markerOf e)
-  let page : Box := ⟨0, 0, e.frame.width, e.frame.height⟩
+  let page : Box := ⟨0, 0, e.frame.width.round, e.frame.height.round⟩
   let mut boxes : Array Box := #[]
   for i in [0:leaves.size] do
     if !leaves[i]!.isAuto then
       if let some (b, _) := labelOf e leaves[i]! then boxes := boxes.push b
-  let mut chosen : Array (Placement × Float) := #[]
-  for i in [0:leaves.size] do
-    let lf := leaves[i]!
-    let .label s p pl off := lf.geom | continue
-    if !lf.isAuto then continue
-    let cands := pl.candidates
-    let base := off.getD e.ps.labelOffset
-    let fits := fun (q : Placement) (d : Float) (room : Float) =>
-      match labelOf e { lf with geom := .label s p q (some d) } with
-      | none => false
-      | some (b, at_) =>
-        let wide : Box := ⟨b.x0 - room, b.y0 - room, b.x1 + room, b.y1 + room⟩
-        b.x0 ≥ page.x0 && b.y0 ≥ page.y0 && b.x1 ≤ page.x1 && b.y1 ≤ page.y1 &&
-          boxes.all (fun c => !boxesOverlap b c o.labelTolerance) &&
-          (List.range leaves.size).all fun j =>
-            (labelOf e leaves[j]!).isSome || !boxMeets wide segs[j]! markers[j]! ||
-              attachedTo at_ markers[j]! o.attachTolerance
-    let mut pick : Placement × Float := (cands[0]!, base)
-    let mut found := false
-    for room in [o.labelClearance, 0] do
-      for k in [0:autoReach + 1] do
-        if found then break
-        for q in cands do
-          if fits q (base + k.toFloat) room then
-            pick := (q, base + k.toFloat)
-            found := true
-            break
-    if let some (b, _) := labelOf e { lf with geom := .label s p pick.1 (some pick.2) } then
-      boxes := boxes.push b
-    chosen := chosen.push pick
-  return chosen.toList
+  let autos := leaves.filter Leaf.isAuto
+  let indices := (List.range autos.size).toArray
+  let assign := fun (order : Array Nat) => Id.run do
+    let mut occupied := boxes
+    let mut picks : Array (Placement × Float) := Array.replicate autos.size (.auto, 0)
+    let mut failed := #[]
+    let mut accepted := #[]
+    for i in order do
+      let lf := autos[i]!
+      let .label s p pl off := lf.geom | continue
+      let cands := pl.candidates
+      let base := off.getD e.ps.labelOffset
+      let support := Thunk.mk fun _ => glyphSupport e lf
+      let fits := fun (q : Placement) (d : Float) (room : Float) =>
+        match labelOf e { lf with geom := .label s p q (some d) } with
+        | none => false
+        | some (b, at_) =>
+          let wide : Box := ⟨b.x0 - room, b.y0 - room, b.x1 + room, b.y1 + room⟩
+          b.x0 ≥ page.x0 && b.y0 ≥ page.y0 && b.x1 ≤ page.x1 && b.y1 ≤ page.y1 &&
+            occupied.all (fun c => !boxesOverlap b c o.labelTolerance) &&
+            (List.range leaves.size).all fun j =>
+              attachedTo at_ markers[j]! o.attachTolerance ||
+                (!boxMeets wide segs[j]! none &&
+                  !inkMeets b paths[j]! markers[j]!.isSome support)
+      let mut pick : Placement × Float := (cands[0]!, base)
+      let mut found := false
+      for room in [o.labelClearance, 0] do
+        for k in [0:autoReach + 1] do
+          if found then break
+          for q in cands do
+            if fits q (base + k.toFloat) room then
+              pick := (q, base + k.toFloat)
+              found := true
+              break
+      if let some (b, _) := labelOf e { lf with geom := .label s p pick.1 (some pick.2) } then
+        occupied := occupied.push b
+      picks := picks.set! i pick
+      if found then accepted := accepted.push i else failed := failed.push i
+    return (picks, failed, accepted)
+  let (first, failed, accepted) := assign indices
+  if failed.isEmpty || accepted.isEmpty then return first.toList
+  -- Reserve room for the blocked labels and let earlier labels move together. Keep all ties
+  -- in source order. Index the answers by their original positions to preserve paint order.
+  let (retry, remaining, _) := assign (failed ++ accepted)
+  return (if remaining.size < failed.size then retry else first).toList
 
 /-- The figure with each automatic label given a side and an offset (see `chooseAutoPlacements`).
 They are chosen in the frame of the figure, and chosen again in the frame of the result. This is

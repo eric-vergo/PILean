@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import PILean
@@ -72,7 +73,7 @@ def twoDisks : Plane.Figure where
       point ⟨-1, 0⟩, point ⟨1, 0⟩, onBoth (point e |>.accent 2),
       onBoth (point ⟨e.x, -e.y⟩ |>.accent 2),
       label "−1" ⟨-1, 0⟩ .left, label "+1" ⟨1, 0⟩ .right,
-      label "E" e .above |>.accent 2, label "−E" ⟨e.x, -e.y⟩ .below |>.accent 2]
+      label "E" e .above |>.accent 2, label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
 ```
 
 :::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
@@ -203,10 +204,14 @@ tag := "plane-checks"
 figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes:
 
 * labels that overlap
+* a label with only spaces or no glyph paths from the text engine
 * a label over a line or a marker that it does not name, which includes a label centered on a
   line
-* an item that goes past the page
-* markers that look like one marker
+* an item that goes past the page, including the width and round ends of a finite stroke.
+  The check includes marker halos and arrowheads. A line or ray shaft can end at the frame edge.
+  Its width must fit between the other edges.
+* markers that overlap or have less than the required clearance (2 pixels by default).
+  This check includes each halo. A ring without a halo has an open center.
 * a point that is so near an element that a reader cannot see if the point is on it
 * a color with too little contrast against what it is drawn on. The check uses the opacity of
   the color, and it examines each stroke along its length, over the fills below it.
@@ -217,6 +222,15 @@ figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes
 * a role that the style does not name
 * a color that the dark theme of an inline picture changes incorrectly.
 
+A stroke can touch an empty corner of a formula box if its centerline stays outside the
+box and the glyphs clear the stroke by more than one pixel. PILean checks this clearance
+for upright formulas that the text engine always draws as paths. It uses the full box for
+formulas with more than 2048 path commands or strokes with more than 32 line segments.
+
+For a dashed line, the label and page checks include the round ends of each dash.
+If a path can require more than 4096 dash intervals, these checks use the full stroke.
+The incidence check always uses the continuous line.
+
 If a point is near an element, record its position relative to the element with
 {name}`PILean.Plane.Item.incident`. The record names the element by its title
 ({name}`PILean.Plane.Item.named`). The check compares the record with that element. Thus a point
@@ -226,8 +240,12 @@ decides the incidence exactly.
 
 The `checks` level of a figure makes `pilean-build` and the Verso blocks warn about the problems
 or fail. A label placed `auto`, or beside a segment ({name}`PILean.Plane.labelBeside`), takes the
-smallest offset and the first side at which it touches nothing. Where possible, it also stays a
-few pixels away from strokes ({name}`PILean.Plane.Figure.autoPlaced`).
+smallest offset and the first side that keep it clear. Where possible, it also stays a few pixels
+from stroke centerlines and markers ({name}`PILean.Plane.Figure.autoPlaced`).
+
+If some automatic labels do not fit, PILean tries those labels first in a second pass.
+It uses the second result only if more labels fit. The order of drawing and fixed positions stay
+the same. Check the figure for problems that remain.
 
 ```lean (name := checkEx)
 #eval (lensFigure.problems).size
