@@ -167,6 +167,17 @@ private def publicationChecks : Array (String × Bool) := Id.run do
             series := #[.line "x" #[⟨-1, 0⟩, ⟨2, 1⟩]] }] }
     tests := tests.push (s!"publication: {theme} plot retains the part in the domain",
       (Publication.plot p 640).problems.isEmpty)
+    let other := fun (ps : Array Point) (markers : Bool) =>
+      let f : Plot.Figure :=
+        { style := st, panels := #[{ bare := true, series := #[
+            .line "good" #[⟨0, 1⟩, ⟨1, 0⟩], .line "other" ps none markers] }] }
+      Publication.plot f 640
+    tests := tests.push (s!"publication: {theme} empty or singleton lines have only a legend",
+      [#[], #[⟨0, 0⟩]].all fun ps =>
+        (other ps false).problems.any (·.contains "other emitted no data shapes"))
+    let single := other #[⟨0.31, 0.43⟩] true
+    tests := tests.push (s!"publication: {theme} an isolated marker has its own data shape",
+      single.problems.isEmpty && single.series[1]? == some ("panel 0 series 1 other", 1))
     let a : Animation :=
       { width := 60, height := 40, fps := 2, duration := 1, text := st.text
         background := st.background, frame := fun t =>

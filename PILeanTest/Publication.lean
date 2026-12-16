@@ -50,6 +50,8 @@ structure Report where
   marks : Array (String × Visibility.Evidence) := #[]
   /-- Missing evidence, layout problems or failed measurements. -/
   problems : Array String := #[]
+  /-- Emitted data shapes by panel and series, excluding the legend. -/
+  series : Array (String × Nat) := #[]
   deriving Repr
 
 /-- The comparison tree of a shape. The indices are in document order. -/
@@ -267,11 +269,38 @@ def plane (fig : Plane.Figure) (width : Float) : Report :=
     g.style.background, g.style.text, .srgb, fig.problems.map (·.message)⟩
   inspect f width false (some g)
 
+/-- Count the emitted shapes of each series in its actual panel layout. A legend entry
+does not count. Each bar group needs its own bars. A missing projected bar is a refusal
+even if other groups have bars. -/
+private def seriesCounts (fig : Plot.Figure) : Array (String × Nat) × Array String := Id.run do
+  let mut counts := #[]
+  let mut ps := #[]
+  let layout := fig.layout
+  if layout.size != fig.panels.size then ps := ps.push "missing plot panel layout"
+  for ((p, l), panel) in (fig.panels.zip layout).zipIdx do
+    let mut idx := 0
+    let names := p.seriesNames
+    for s in p.series do
+      let n := (Plot.drawSeries fig.style l s idx).size
+      let amounts : Array Nat := match s with
+        | .bars cats groups .. => groups.map fun (_, vs) =>
+          ((vs.extract 0 cats.size).filter fun (v : Float) => v.isFinite && v != 0).size
+        | _ => #[n]
+      if amounts.isEmpty || amounts.sum != n then
+        ps := ps.push s!"panel {panel} series {idx} has missing bar data"
+      for amount in amounts do
+        let name := s!"panel {panel} series {idx} {names.getD idx ""}"
+        if amount == 0 then ps := ps.push s!"{name} emitted no data shapes"
+        counts := counts.push (name, amount)
+        idx := idx + 1
+  return (counts, ps)
+
 /-- Review a plot. Its series are clipped to the plotted domain by the plot renderer. -/
 def plot (fig : Plot.Figure) (width : Float) : Report :=
+  let (series, ps) := seriesCounts fig
   let f : Frame := ⟨"plot", fig.draw, fig.width, fig.height, fig.style.background,
-    fig.style.text, .linear, fig.problems.map (·.message)⟩
-  inspect f width true
+    fig.style.text, .linear, fig.problems.map (·.message) ++ ps⟩
+  { inspect f width true with series }
 
 /-- Review a graph in the layout and with the text engine used by its outputs. -/
 def graph (f : Trust.GraphFigure) (width : Float) : Report := Id.run do
