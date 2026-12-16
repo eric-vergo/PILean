@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
+import PILeanManual.Revision
 import PILeanManual.ApiScope
 import PILeanManual.PageFiles
 import PILean
@@ -253,6 +254,8 @@ unsafe def main : IO UInt32 := do
       emptyLinks "<a href=\"i\"><img src=\"f.svg\" alt=\"\"></a>" == #["<a href=\"i\">"] &&
       (emptyLinks "<a href=\"i\"><img src=\"f.svg\" alt=\"a plot\"></a>").isEmpty)
     "the scanners report a planted machine path and a planted empty link"
+  let revision ← PILeanManual.cleanRevision?
+  let mut identified := true
   let mut clean := true
   let mut linked := true
   let mut referred : Std.HashSet String := {}
@@ -262,6 +265,13 @@ unsafe def main : IO UInt32 := do
     {documented} with docstrings, {allowed} on the allow-list, none uncovered."
   for p in pages do
     let t ← IO.FS.readFile p
+    let marker := match revision with
+      | some rev => "<footer id=\"pilean-source-revision\">PILean source revision " ++
+          s!"<code>{rev}</code></footer>"
+      | none => "<footer id=\"pilean-local-preview\">"
+    unless (t.splitOn marker).length == 2 do
+      IO.println s!"  absent or repeated source identity in {p}"
+      identified := false
     for m in machinePaths t forbidden do
       clean := false
       IO.println s!"  names the machine path {m}: {p}"
@@ -274,6 +284,7 @@ unsafe def main : IO UInt32 := do
     if has t "Shown by its signature: the highlighted source of its module" then
       highlighted := false
       IO.println s!"  a declaration is shown by its signature only: {p}"
+  check identified s!"all {pages.size} pages identify the revision or the local preview"
   check clean s!"none of the {pages.size} pages names a path of this machine"
   check linked s!"every link of the {pages.size} pages shows text"
   let (linksChecked, dead) ← PILeanVerso.siteLinkProblems site (all := true)

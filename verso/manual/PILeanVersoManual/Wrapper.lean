@@ -354,16 +354,18 @@ the command-line options, `ciRun` finds the continuous-integration run. With the
 a declaration the pages name and the site has no place for is reported as a warning. A module
 whose highlighted source cannot be built or read is reported as a warning, and fails the build
 with `--figure-code required` or `--strict-figures`. The same applies to a declaration whose
-text does not match the source in the range that Lean recorded. -/
-def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigures)
-    (args : List String) (generate : Part Manual → List String → IO UInt32)
+text does not match the source in the range that Lean recorded. The `revision` action
+supplies the default commit for the figure metadata and provenance. -/
+def withFiguresUsing (revision : IO (Option String)) (blocks : PageBlocks)
+    (doc : Part Manual) (figures : SiteFigures) (args : List String)
+    (generate : Part Manual → List String → IO UInt32)
     (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 := do
   let used := partFigures blocks.figures doc
   let w ← match parseWrapperArgs options args with
     | .ok w => pure w
     | .error e => IO.eprintln s!"figures: {escapeControl e}"; return 2
   let opts ← if w.options.repo.isSome && w.options.commit.isNone then
-      pure { w.options with commit := ← headCommit? }
+      pure { w.options with commit := ← revision }
     else pure w.options
   let (pages, headers, omitted) ← match ← figures.displayData w.highlightRequired with
     | .ok p => pure p
@@ -425,7 +427,7 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     (fun c => c.isAlphanum || c == '-' || c == '_' || c == '.') |>.toString
   let site := { site with provenance := {
     toolchain := Lean.versionString, pileanVersion := PILean.version,
-    packages := ← drawingPackages, commit := opts.commit <|> (← headCommit?),
+    packages := ← drawingPackages, commit := opts.commit <|> (← revision),
     generator, flags := figureFlags opts, ciRun := ← ciRun } }
   statementHeadersRef.set headers
   siteRef.set (some site)
@@ -471,5 +473,12 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     IO.FS.writeFile (out / "html-multi" / "-verso-data" / "pilean-sources.json") expected
   pageStatedRef.set {}
   return if failed then 1 else code
+
+/-- Run the figure wrapper with the checkout's HEAD as the default commit. -/
+def withFiguresFor (blocks : PageBlocks)
+    (doc : Part Manual) (figures : SiteFigures) (args : List String)
+    (generate : Part Manual → List String → IO UInt32)
+    (options : SiteOptions := {}) (ciRun : IO (Option String) := ciRunHref?) : IO UInt32 :=
+  withFiguresUsing headCommit? blocks doc figures args generate options ciRun
 
 end PILeanVerso

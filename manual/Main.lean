@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 -/
 import VersoManual.Html.Style
 import PILeanManual
+import PILeanManual.Revision
 import PILeanVersoManual
 import PILean.Trust.Opacity
 
@@ -27,6 +28,11 @@ open Verso.Genre.Manual
 /-- Keep the range tables in document order. When columns are too narrow, put the label
 next to each value. The native headers supply the accessible names in both layouts. -/
 private def rangeStyle : String := r#"
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 [id^="range-"] ~ table.tabular {
   width: 100%;
   border-spacing: 0.5rem 1rem;
@@ -132,14 +138,45 @@ private def rangeStyle : String := r#"
 "#
 
 /-- Add the Reference stylesheet and the range layout to the standard styles of the manual. -/
-private def manualConfig : RenderConfig :=
+private def manualConfig (revision : Option String) : RenderConfig :=
   let base : RenderConfig := {}
+  let footer : Lean.Html := match revision with
+    | some rev => .element "footer" #[("id", "pilean-source-revision")] (.seq #[
+        .text "PILean source revision ", .element "code" #[] (.text rev)])
+    | none => .element "footer" #[("id", "pilean-local-preview")] (.text
+        "Local preview. The generator and a clean checkout have no confirmed common revision.")
   { base with
+    extraContents := base.extraContents.push footer
     extraCss := (base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
       ⟨rangeStyle⟩ }
 
-/-- Generates the manual with its figures. -/
-def main (args : List String) : IO UInt32 :=
-  PILeanVerso.Manual.withFigures (%doc PILeanManual) site_figures%
-      ("--figure-code" :: "required" :: args) fun doc args =>
-    manualMain doc (options := args) (config := manualConfig)
+private def builtRevision : Option String := manual_revision%
+
+/-- Use one source revision for the pages, figure manifests and reproduction commands.
+Without matching build and checkout evidence, generate a labeled local preview. -/
+def main (args : List String) : IO UInt32 := do
+  let current ← PILeanManual.cleanRevision?
+  let revision := if current == builtRevision then current else none
+  let opts : PILeanVerso.SiteOptions := {
+    leanLinks := .none, commit := revision,
+    repo := revision.map (fun _ => "https://github.com/eric-vergo/PILean"),
+    sourcePrefix := if revision.isSome then "manual/" else "" }
+  let args := "--figure-code" :: "required" :: args
+  let .ok parsed := PILeanVerso.parseWrapperArgs opts args
+    | IO.eprintln "Invalid figure options."; return 2
+  if parsed.options.repo != opts.repo || parsed.options.commit != opts.commit ||
+      parsed.options.sourcePrefix != opts.sourcePrefix ||
+      ["--figure-repo", "--figure-commit", "--figure-source-prefix"].any
+        (fun flag => args.count flag > 1) then
+    IO.eprintln "Figure source options must match the manual checkout."
+    return 2
+  if revision.isNone then
+    IO.eprintln "Local preview. Rebuild the generator in a clean checkout for source revisions."
+  PILeanVerso.Manual.declStyleRef.set PILeanVerso.Manual.defaultDeclStyle
+  let code ← PILeanVerso.withFiguresUsing (pure revision) PILeanVerso.Manual.pageBlocks
+    (%doc PILeanManual) site_figures% args (options := opts) fun doc rest =>
+      manualMain doc (options := rest) (config := manualConfig revision)
+  if revision.isSome && (← PILeanManual.cleanRevision?) != revision then
+    IO.eprintln "The manual checkout changed during generation."
+    return 1
+  return code

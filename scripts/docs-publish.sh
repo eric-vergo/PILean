@@ -16,8 +16,8 @@
 #   1. Refuses to run when tracked files have uncommitted changes, when there are untracked
 #      files, or when HEAD is not origin/main (after a fetch). Thus the site matches a commit
 #      that is on origin's main branch. The commit on gh-pages names that commit.
-#   2. Deletes manual/_out/html-multi, then runs `lake build pilean-manual`, `lake exe
-#      pilean-manual --output _out` and `lake test` in manual/. The test checks the API pages,
+#   2. Rebuilds the generator with the current commit and a fresh output folder. Runs
+#      `lake exe pilean-manual --output DIR` and `lake test` in manual/. The test checks API pages,
 #      the figures against their manifest, and every link of a generated site, so a site is
 #      published only from a build that passed.
 #   3. Refuses a site with an address from the server's root: an attribute (`href`, `src`,
@@ -55,16 +55,26 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse refs/remotes/origin/main)" ]; t
   echo "docs-publish: HEAD is not origin/main; push or check out origin/main first" >&2
   exit 1
 fi
-rev=$(git rev-parse --short HEAD)
+rev=$(git rev-parse --verify HEAD^{commit})
 
 # 2. Build and check the site from a clean output folder.
-site="$root/manual/_out/html-multi"
-sources="$root/manual/_out/pilean-sources.json"
-rm -rf "$site"
-rm -f "$sources"
-(cd manual && lake build pilean-manual && lake exe pilean-manual --output _out && lake test)
+# The revision can change even if the Lean sources have identical bytes. Re-elaborate
+# Main so its compiled revision and the initialized figure table belong to this checkout.
+export LAKE_ARTIFACT_CACHE=false
+for path in manual/.lake manual/.lake/build manual/.lake/build/lib manual/.lake/build/lib/lean; do
+  if [ -L "$path" ]; then echo "docs-publish: linked build directory $path" >&2; exit 1; fi
+done
+mkdir -p manual/.lake
+out=$(mktemp -d "$root/manual/.lake/publication.XXXXXXXX")
+trap 'rm -rf "$out"' EXIT
+site="$out/html-multi"
+sources="$out/pilean-sources.json"
+words="$out/pilean-words.json"
+rm -f manual/.lake/build/lib/lean/Main.trace manual/.lake/build/lib/lean/Main.olean
+(cd manual && lake build pilean-manual && lake exe pilean-manual --output "$out" && lake test)
 test -f "$site/index.html"
-words="$root/manual/_out/pilean-words.json"
+test -f "$sources" && test ! -L "$sources" || exit 1
+python3 -IB tools/site/manual_revision_test.py
 lake exe pilean-info --standing-words > "$words"
 
 # 3. No address from the server's root.
@@ -87,7 +97,7 @@ cleanup() {
   git -C "$root" worktree prune
   git -C "$root" branch -D "$branch" >/dev/null 2>&1 || true
 }
-if [ "$push" = 1 ]; then trap cleanup EXIT; fi
+if [ "$push" = 1 ]; then trap 'cleanup; rm -rf "$out"' EXIT; fi
 
 git fetch --quiet origin
 if git rev-parse --verify --quiet refs/remotes/origin/gh-pages >/dev/null; then
@@ -101,6 +111,7 @@ find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$site"/. "$wt"/
 touch "$wt/.nojekyll"
 # Check the staged pages against the declaration ranges from this build.
+python3 -IB tools/site/manual_revision.py "$wt" "$site" "$rev"
 python3 -I tools/site/page_check.py "$wt" --words "$words" --sources "$sources"
 
 git -C "$wt" add -A
@@ -116,5 +127,8 @@ if [ "$push" = 0 ]; then
 fi
 
 # 5. Fast-forward origin's gh-pages.
+test "$(git rev-parse refs/remotes/origin/main)" = "$rev"
+test -z "$(git -C "$wt" status --porcelain=v1 -uall)"
+python3 -IB tools/site/manual_revision.py "$wt" "$site" "$rev"
 git -C "$wt" push --quiet origin "HEAD:refs/heads/gh-pages"
 echo "docs-publish: published the manual built from $rev"
