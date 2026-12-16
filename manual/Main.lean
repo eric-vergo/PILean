@@ -24,11 +24,119 @@ open Verso.Genre.Manual
 -- No statement of the manual depends on how LeAnTeX sets a text (`PILean.Trust.Opacity`).
 #assert_typesetter_opaque PILeanManual
 
-/-- Add the Reference stylesheet to the standard styles of the manual. -/
+/-- Keep the range tables in document order. When columns are too narrow, put the label
+next to each value. The native headers supply the accessible names in both layouts. -/
+private def rangeStyle : String := r#"
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+"#
+
+/-- Add the Reference stylesheet and the range layout to the standard styles of the manual. -/
 private def manualConfig : RenderConfig :=
   let base : RenderConfig := {}
   { base with
-    extraCss := base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩ }
+    extraCss := (base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
+      ⟨rangeStyle⟩ }
 
 /-- Generates the manual with its figures. -/
 def main (args : List String) : IO UInt32 :=

@@ -1,0 +1,116 @@
+// Released under Apache 2.0 license as described in the file LICENSE.
+// Authors: Eric Vergo (Two-Circle Solutions), GPT-6.3 Astra (OpenAI)
+// Run with Playwright and Chromium available: node tools/site/range-browser.cjs _out/html-multi
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const site = fs.realpathSync(process.argv[2]);
+const origin = 'https://manual.invalid';
+const chapter = 'The-TikZ-and-Manim-Range';
+
+// Fulfill only requests for files inside the generated manual, including directory indexes.
+async function serve(route) {
+  const url = new URL(route.request().url());
+  if (url.origin !== origin) return route.abort();
+  let file = path.join(site, decodeURIComponent(url.pathname));
+  if (file.endsWith(path.sep)) file += 'index.html';
+  if (!fs.existsSync(file) || !fs.realpathSync(file).startsWith(site + path.sep)) {
+    return route.abort();
+  }
+  return route.fulfill({ path: file });
+}
+
+// Check the actual rendered cells, including labels from the stylesheet with scripting off.
+function inspect(stacked) {
+  const tables = document.querySelectorAll('main table.tabular');
+  const issues = [];
+  for (const table of tables) {
+    const headers = Array.from(table.tHead.rows[0].cells, cell => cell.textContent.trim());
+    const bounds = table.getBoundingClientRect();
+    if (bounds.left < 0 || bounds.right > innerWidth + 1 ||
+        bounds.width > table.parentElement.clientWidth + 1) issues.push('table overflow');
+    for (const cell of table.querySelectorAll('tbody td')) {
+      const box = cell.getBoundingClientRect();
+      if (!box.width || !box.height || cell.scrollWidth > cell.clientWidth + 1) {
+        issues.push('clipped cell ' + cell.textContent.slice(0, 32));
+      }
+      if (stacked && headers.length >= 4) {
+        const label = getComputedStyle(cell, '::before');
+        const expected = headers[cell.cellIndex];
+        if (label.content !== JSON.stringify(expected) + ' / ""' || label.display === 'none') {
+          issues.push('expected ' + expected + ', got ' + label.content);
+        }
+      }
+    }
+    for (const code of table.querySelectorAll('td code')) {
+      // Longer examples may need emergency wrapping in desktop columns.
+      if (code.textContent.length > (stacked ? 24 : 10) || /\s/.test(code.textContent)) continue;
+      const text = new Range();
+      text.selectNodeContents(code);
+      if (text.getClientRects().length !== 1) issues.push('split ' + code.textContent);
+    }
+  }
+  return { count: tables.length, issues: issues.slice(0, 4) };
+}
+
+// Visit each section and check the first capability by its accessible header and cell names.
+async function check(browser, colorScheme, javaScriptEnabled) {
+  const context = await browser.newContext({
+    colorScheme, javaScriptEnabled, offline: true, serviceWorkers: 'block'
+  });
+  await context.route('**/*', serve);
+  const page = await context.newPage();
+  let count = 0;
+  let found = false;
+  for (const section of fs.readdirSync(path.join(site, chapter))) {
+    if (!fs.existsSync(path.join(site, chapter, section, 'index.html'))) continue;
+    await page.goto([origin, chapter, section, ''].join('/'));
+    for (const [width, media] of [[320, 'screen'], [390, 'screen'], [1440, 'screen'],
+                                  [768, 'print']]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ media });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const result = await page.evaluate(inspect, media === 'print' || width <= 390);
+      assert.deepEqual(result.issues, [], section + ' ' + width + ' ' + result.issues.join(', '));
+      count += result.count;
+      if (section.startsWith('Table-1_')) {
+        found = true;
+        const table = page.locator('main table.tabular').first();
+        const tree = await table.ariaSnapshot();
+        assert.match(tree, /- table:/);
+        assert.match(tree, /columnheader "Capability"/);
+        assert.match(tree, /cell "Move-to and line-to"/);
+        assert.match(tree, /cell "Path Specifications, The Move-To and Line-To Operations"/);
+        assert.ok(await table.getByText('Seg.line', { exact: true }).count());
+        if (width === 1440) {
+          assert.ok(await table.getByRole('columnheader', { name: 'Capability' })
+            .evaluate(header => {
+              const text = new Range();
+              text.selectNodeContents(header.querySelector('p'));
+              return text.getClientRects().length === 1 && header.offsetWidth >= header.scrollWidth;
+            }));
+        }
+      }
+    }
+  }
+  assert.ok(found, 'missing first capability table');
+  console.log(colorScheme, { javaScriptEnabled, tableChecks: count });
+  await context.close();
+}
+
+// Exercise the same pages under each theme and script setting.
+async function run() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  try {
+    for (const theme of ['light', 'dark']) {
+      for (const scripts of [false, true]) await check(browser, theme, scripts);
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+run().catch(error => { console.error(error); process.exitCode = 1; });
