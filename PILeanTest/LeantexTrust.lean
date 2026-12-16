@@ -18,9 +18,8 @@ import PILean.Trust.AuditSources
   font is `unchecked`; `rendererId` and the audit's identity cover the record.
 * **The audit** reads LeAnTeX's `.olean` files only when they are the recorded ones
   (`leantexFilesProblem?`): it finds a changed hash, a missing file, and a file of LeAnTeX's roots
-  that the record does not list. Its folder of LeAnTeX is that of PILean's own workspace
-  (`ownLeantexDir?`): the folder of `.lake/packages/leantex` of PILean's package when it holds
-  `LeAnTeX.olean`, and no folder otherwise.
+  that the record does not list. A consumer uses PILean's separate copy only when
+  Lake verifies an identical build record (`tools/Consumer.lean`).
 * **The program** `pilean-leantex-build` refuses a folder whose commit differs from the manifest,
   a folder without a revision, and a usage error.
 
@@ -64,6 +63,9 @@ def checks : Array (String × Bool) :=
 
 /-- The checks of the files: the pins, the audit's check of the `.olean` files, and the program. -/
 def ioChecks : IO (Array (String × Bool)) := do
+  let consumer ← IO.Process.output {
+    cmd := "lean", args := #["--run", "tools/Consumer.lean"] }
+  unless consumer.exitCode == 0 do IO.eprintln (consumer.stdout ++ consumer.stderr)
   let manifest ← IO.FS.readFile "lake-manifest.json"
   let lakefile ← IO.FS.readFile "lakefile.lean"
   let sys := AuditSys.real
@@ -127,7 +129,9 @@ def ioChecks : IO (Array (String × Bool)) := do
     let t ← IO.FS.readFile (tmp / s!"pkg{a}-" / "BUILD")
     pure (some t)) <|> pure none
   IO.FS.removeDirAll tmp
-  return #[("leantex: lake-manifest.json and lakefile.lean pin the revision of the record",
+  return #[("leantex: a consumer records its workspace and only reuses a matching audit folder",
+      consumer.exitCode == 0),
+    ("leantex: lake-manifest.json and lakefile.lean pin the revision of the record",
       has manifest s!"\"rev\": \"{leantexBuild.revision}\"" &&
         has lakefile s!"\"{leantexBuild.revision}\"" &&
         Text.TeX.leantexRevision == leantexBuild.revision),

@@ -20,9 +20,17 @@ private def write (p : FilePath) (text : String) : IO Unit := do
 private def build (dir : FilePath) : IO IO.Process.Output := do
   IO.Process.output {
     cmd := (← IO.getEnv "LAKE").getD "lake"
-    args := #["build", "pilean/leantexBuild"]
+    args := #["build", "pilean/leantexAuditDir"]
     cwd := dir
     env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
+
+/-- Copy the local dependency to simulate a PILean checkout built separately. -/
+private partial def duplicate (src dst : FilePath) : IO Unit := do
+  IO.FS.createDirAll dst
+  for e in ← src.readDir do
+    let dest := dst / e.fileName
+    if ← e.path.isDir then duplicate e.path dest
+    else IO.FS.writeBinFile dest (← IO.FS.readBinFile e.path)
 
 /-- Require the workspace record even when PILean has no nested package checkout. -/
 def main : IO Unit := do
@@ -58,6 +66,52 @@ def main : IO Unit := do
     unless result.exitCode == 0 do throw <| IO.userError (result.stdout ++ result.stderr)
     let record ← IO.FS.readFile (pkg / ".lake" / "build" / "leantex" / "BUILD")
     unless record.contains s!"revision {rev}\n" do throw <| IO.userError record
+    let own := pkg / ".lake" / "packages" / "leantex"
+    let out := pkg / ".lake" / "build" / "leantex"
+    let check := fun (expected : FilePath) => do
+      let run ← build dir
+      unless run.exitCode == 0 do throw <| IO.userError (run.stdout ++ run.stderr)
+      let observed ← IO.FS.readFile (out / "AUDIT_DIR")
+      let lib ← IO.FS.realPath (expected / ".lake" / "build" / "lib" / "lean")
+      let actual ← IO.FS.realPath (tex / ".lake" / "build" / "lib" / "lean")
+      unless observed == s!"{actual}\n{lib}" do
+        throw <| IO.userError s!"expected audit folder {lib}, got {observed}"
+      unless (← IO.FS.readFile (out / "BUILD")) == record do
+        throw <| IO.userError "nested checkout changed the consumer record"
+    check tex
+    let marker := own / ".lake" / "build" / "lib" / "lean" / "LeAnTeX.olean"
+    write marker ""
+    check tex
+    duplicate tex own
+    write (pkg / "lake-manifest.json") "{\"packages\":[]}"
+    check own
+    write (pkg / "lake-manifest.json")
+      "{\"packages\":[{\"name\":\"leantex\",\"rev\":\"1123456789012345678901234567890123456789\"}]}"
+    check tex
+    write (pkg / "lake-manifest.json") "{\"packages\":[]}"
+    check own
+    for (name, contents) in [(".git/HEAD", "1123456789012345678901234567890123456789\n"),
+        ("lean-toolchain", toolchain ++ "\n"), ("LeAnTeX.lean", "-- changed\n"),
+        ("LeAnTeXFonts/Example.lean", "-- changed\n"),
+        ("fonts/newcomputermodern/example.otf", "other"),
+        (".lake/build/lib/lean/LeAnTeX.olean", "other")] do
+      let file := own / name
+      let saved ← IO.FS.readBinFile file
+      write file contents
+      check tex
+      IO.FS.writeBinFile file saved
+      check own
+    let moved := packages / "separate"
+    IO.FS.rename own moved
+    check tex
+    IO.FS.rename moved own
+    check own
+    write (tex / "lean-toolchain") (toolchain ++ "\n")
+    let changed ← build dir
+    unless changed.exitCode == 0 && (← IO.FS.readFile (out / "BUILD")) != record do
+      throw <| IO.userError "workspace toolchain bytes were ignored"
+    write (tex / "lean-toolchain") toolchain
+    check own
     write (tex / ".git" / "HEAD") "ref: refs/heads/main\n"
     let failed ← build dir
     unless failed.exitCode != 0 && (failed.stdout ++ failed.stderr).contains
