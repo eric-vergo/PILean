@@ -215,11 +215,15 @@ def shownCode (hl : Highlighted) (statementOnly : Bool) : Array Highlighted × B
   if statementOnly then ((statementPart leaves).getD leaves, false)
   else takeLines codeLineCap leaves
 
-/-- The source of a theorem on a figure page. Without an authenticated signature range
+/-- The parsed source headers of the site being rendered. -/
+initialize statementHeadersRef : IO.Ref StatementHeaders ← IO.mkRef {}
+
+/-- The source of a theorem on a figure page. Without a matching signature range
 the complete command is safer than a prefix that may omit part of the claim. -/
-def shownTheorem (hl : Highlighted) (d : CodeDecl) : Array Highlighted :=
+def shownTheorem (hl : Highlighted) (header? : Option (Nat × Nat × String)) :
+    Array Highlighted :=
   let leaves := plainCode hl
-  (statementAtRange leaves d.header?).getD leaves
+  (statementAtRange leaves header?).getD leaves
 
 /-- A declaration's section: its kind, name and place, then its source as highlighted Lean (at
 most `codeLineCap` lines except for statements), or its signature when the source is unavailable.
@@ -233,7 +237,10 @@ def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions
   let code? ← (declCode? d : IO _)
   let body : Html ← match code? with
     | some hl =>
-      let (shown, cut) := if statementOnly then (shownTheorem hl d, false) else shownCode hl false
+      let (shown, cut) ← if statementOnly then do
+          let headers ← (statementHeadersRef.get : IO _)
+          pure (shownTheorem hl headers[(d.name, d.sourceHash)]?, false)
+        else pure (shownCode hl false)
       let code ← codeBlock shown
       pure (.seq #[el "div" "pilean-page-code" code,
         if cut then el "p" "pilean-page-cut"

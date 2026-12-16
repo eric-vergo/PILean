@@ -93,9 +93,20 @@ def codeDecl (n : Name) (depth : Nat) (via : String := "") : MetaM CodeDecl := d
     endColumn := (ranges.map (·.range.endPos.column)).getD 0,
     kind := declKind env n, signature, depth, via }
   let some fm ← moduleSource? mod | return d
-  let header? := if depth == 0 && d.kind == "theorem" then theoremHeader? env (d.source fm)
-    else none
-  return { d with sourceHash := d.digest fm, header? }
+  return { d with sourceHash := d.digest fm }
+
+/-- Serialize the page with a separate range table. Bind each range to the checked
+declaration, including its name and source digest. -/
+def pageWithHeaders (env : Environment) (p : FigurePageData) : IO Json := do
+  let headers ← p.theorems.mapM fun t => do
+    let d := t.decl
+    let fm? ← moduleSource? d.module.toName
+    let header? := do
+      let fm ← fm?
+      guard (!d.sourceHash.isEmpty && d.digest fm == d.sourceHash)
+      theoremHeader? env (d.source fm)
+    return (d.name, d.sourceHash, header?)
+  return (toJson p).setObjVal! "statementHeaders" (toJson headers)
 
 /-- The constants a declaration names, for the search: a definition's type and value, a
 theorem's statement only, an inductive type's constructors' types, an opaque constant's type. -/

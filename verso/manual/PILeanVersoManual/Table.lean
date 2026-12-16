@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import Lean
 import PILean.Trust.Attr
@@ -48,7 +48,7 @@ def elabSiteFigures : TermElab := fun _ expected? => do
     | some t => pure ((← instantiateMVars t).isConstOf ``SiteFigures)
     | none => pure false
   let mut entries := #[]
-  let mut pages : Array FigurePageData := #[]
+  let mut pages : Array Lean.Json := #[]
   checkFiguresAlike (sortedFigures env)
   for r in sortedFigures env do
     if let some m ← figureCodeProblem? r.decl then
@@ -72,7 +72,8 @@ def elabSiteFigures : TermElab := fun _ expected? => do
           $(quote r.file) $(quote r.line) $(quote r.column) $(quote r.sourceHash))
         (fun _ => PILean.Trust.withStandingUnchecked $standing $outputs #[$roots,*]
           $(quote checkerId))))
-    if wantsPages then pages := pages.push (← figurePageData r s decls)
+    if wantsPages then
+      pages := pages.push (← pageWithHeaders env (← figurePageData r s decls))
   let table ← `(show Array PILean.Trust.FigureEntry from #[$entries,*])
   if wantsPages then
     let json := (toJson pages).compress

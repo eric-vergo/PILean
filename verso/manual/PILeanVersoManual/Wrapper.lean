@@ -364,7 +364,7 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
   let opts ← if w.options.repo.isSome && w.options.commit.isNone then
       pure { w.options with commit := ← headCommit? }
     else pure w.options
-  let pages ← match figures.pages with
+  let (pages, headers) ← match figures.pagesWithHeaders with
     | .ok p => pure p
     | .error e => IO.eprintln s!"figures: the table's page data cannot be read: {escapeControl e}"
                   return 1
@@ -404,8 +404,9 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
             continue
         if i < p.theorems.size then
           -- Use the parsed source directly. A rendering error must not redefine the reference.
-          let expected := d.header?.map (·.2.2) |>.getD d.sourceHash
-          let shown := shownTheorem hl d
+          let header? := headers[(d.name, d.sourceHash)]?
+          let expected := header?.map (·.2.2) |>.getD d.sourceHash
+          let shown := shownTheorem hl header?
           let text := (String.join (shown.toList.map leafText)).trimAscii.toString
           if text.isEmpty || Sha256.hex (Sha256.hashString text) != expected then
             problems := problems.push s!"{d.name}: displayed theorem differs from its source"
@@ -424,12 +425,14 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
     toolchain := Lean.versionString, pileanVersion := PILean.version,
     packages := ← drawingPackages, commit := opts.commit <|> (← headCommit?),
     generator, flags := figureFlags opts, ciRun := ← ciRun } }
+  statementHeadersRef.set headers
   siteRef.set (some site)
   unlinkedRef.set {}
   pageStatedRef.set {}
   let explorers := usedDecls (used.filter (·.explorer))
   let code ← try generate (withPages blocks doc decls explorers) w.rest
     finally
+      statementHeadersRef.set {}
       siteRef.set none
       docCodeRef.set #[]
       highlightedRef.set {}

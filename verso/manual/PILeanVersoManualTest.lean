@@ -89,6 +89,37 @@ run_meta do
   let some _ ← PILean.Trust.figureTheoremProblem? `unlinked ``ManualExample.two_mul_triangle
     | throwError "a statement that does not name the figure was accepted"
 
+-- Range metadata must not change the public constructor or the page data it decodes.
+open Lean in
+run_meta do
+  let make : Nat → Nat → Nat → Nat → String → String → String → Nat → String → CodeDecl :=
+    CodeDecl.mk "A.x" "A" "A.lean"
+  let d : CodeDecl := ⟨"A.x", "A", "A.lean", 1, 0, 2, 4, "hash", "theorem", "True", 0, ""⟩
+  unless d == make 1 0 2 4 "hash" "theorem" "True" 0 "" do
+    throwError "declaration constructor disagrees with positional fields"
+  let t : TheoremInfo := { decl := d, statement := "True", axioms := #[] }
+  let p : FigurePageData := { decl := "A.f", roots := #["A"], figure := d, theorems := #[t] }
+  let read := fun (rows : Array Lean.Json) =>
+    SiteFigures.pagesWithHeaders ⟨#[], (toJson rows).compress⟩
+  let row := toJson p
+  let .ok (_, empty) := read #[row] | throwError "ordinary page data failed to decode"
+  unless empty.isEmpty do throwError "metadata invented for an ordinary page"
+  let header := (0, 18, "digest")
+  let entry := (d.name, d.sourceHash, some header)
+  let withRows := fun (entries : Array (String × String × Option (Nat × Nat × String))) =>
+    row.setObjVal! "statementHeaders" (toJson entries)
+  let good := withRows #[entry]
+  let .ok (_, headers) := read #[good] | throwError "theorem header failed to decode"
+  unless headers[(d.name, d.sourceHash)]? == some header do throwError "wrong header"
+  let conflicting := (withRows #[(d.name, d.sourceHash, some (0, 17, "shorter"))]).setObjVal!
+    "decl" (.str "A.other")
+  for bad in [#[good, good], #[good, conflicting], #[withRows #[entry, entry]], #[withRows #[]],
+      #[withRows #[("A.y", d.sourceHash, some header)]],
+      #[withRows #[(d.name, "stale", some header)]],
+      #[withRows #[(d.name, d.sourceHash, some (19, 18, "digest"))]],
+      #[row.setObjVal! "statementHeaders" (.str "malformed")]] do
+    if (read bad).isOk then throwError "accepted invalid statement metadata"
+
 -- The statement may contain assignments, even outside brackets. The proof never supplies
 -- a delimiter for a missing statement, and stale ranges cannot select a different claim.
 open Lean in
