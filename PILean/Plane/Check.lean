@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Plane.Draw
 
@@ -30,6 +31,7 @@ What a reader objects to in a fitted plane figure, reported as a list of problem
 * `unknownIncidenceTarget`: a point records an incidence relative to a title that no element
   has, or that more than one element has.
 * `degenerate`: one of these elements:
+  * a label with no text after filtering or no area
   * a polygon with fewer than three distinct vertices, drawn as nothing or as a dot. A regular
     polygon of a radius that is not positive has no vertices.
   * a polyline with fewer than two distinct vertices, drawn as nothing or as a dot
@@ -124,8 +126,8 @@ structure CheckOptions where
   onTolerance : Float := 0.5
   /-- The most points along one stroke at which its contrast is measured. -/
   strokeSamples : Nat := 48
-  /-- The room, in pixels, that an automatic label keeps from the strokes and markers that it is
-  not attached to. This applies when a side and an offset give it that room
+  /-- The preferred room in pixels from the stroke centerlines and markers that the label is
+  not attached to. A label must also clear the ink. This preference applies where possible
   (`chooseAutoPlacements`). -/
   labelClearance : Float := 3
   /-- The least contrast of the color of a label against the background. -/
@@ -158,7 +160,7 @@ inductive ProblemKind where
   | unknownRole
   /-- The color of an element is wrong in the dark theme of an inline picture. -/
   | darkThemeClash
-  /-- A polygon, polyline, segment or arrow that encloses or spans nothing. -/
+  /-- An element with no text, area or extent where the drawing requires it. -/
   | degenerate
   deriving BEq, Inhabited, Repr
 
@@ -223,14 +225,35 @@ def polylineSegments (pl : Polyline) : Array (Point × Point) := Id.run do
   if pl.closed && pl.points.size > 2 then out := out.push (pl.points.back!, pl.points[0]!)
   return out
 
+/-- Each flattened path with the radius of its round stroke. A fill has a boundary but no
+stroke radius. In particular, an arrowhead does not inherit the width of its shaft. -/
+private def strokePaths (e : Env) (lf : Leaf) : Array (Array (Point × Point) × Float) :=
+  match lf.geom with
+  | .point _ | .label .. => #[]
+  | g => (drawGeom e lf.look g).filterMap fun s => match s with
+    | .path p _ stroke _ _ =>
+      some ((p.flatten 0.25).flatMap polylineSegments, (stroke.map (·.width)).getD 0 / 2)
+    | _ => none
+
 /-- The page segments of the strokes, outlines and arrowheads of an element: its drawn paths,
 flattened to a quarter pixel. Points and labels have none. -/
 def strokeSegments (e : Env) (lf : Leaf) : Array (Point × Point) :=
-  match lf.geom with
-  | .point _ | .label .. => #[]
-  | g => (drawGeom e lf.look g).flatMap fun s => match s with
-    | .path p _ _ _ _ => (p.flatten 0.25).flatMap polylineSegments
-    | _ => #[]
+  (strokePaths e lf).flatMap (·.1)
+
+/-- True if a round stroke reaches the box. For disjoint segments and boxes the shortest
+distance is attained at an endpoint or a corner, including for parallel edges. -/
+private def strokeMeets (box : Box) (a b : Point) (r : Float) : Bool :=
+  segmentMeetsBox a b box || (r > 0 &&
+    segmentMeetsBox a b ⟨box.x0 - r, box.y0 - r, box.x1 + r, box.y1 + r⟩ &&
+    (distToBox a box ≤ r || distToBox b box ≤ r ||
+      [⟨box.x0, box.y0⟩, ⟨box.x0, box.y1⟩, ⟨box.x1, box.y0⟩, ⟨box.x1, box.y1⟩].any
+        fun q => distToSegment q a b ≤ r))
+
+/-- True if the box meets a stroke or marker, including round joins and end caps. -/
+private def inkMeets (box : Box) (paths : Array (Array (Point × Point) × Float))
+    (marker : Option (Point × Float)) : Bool :=
+  marker.any (fun (c, r) => distToBox c box < r) ||
+    paths.any fun (segments, r) => segments.any fun (a, b) => strokeMeets box a b r
 
 /-- The page center and radius (ring included) of the marker of a point. -/
 def markerOf (e : Env) (lf : Leaf) : Option (Point × Float) :=
@@ -385,10 +408,11 @@ def Look.unknownRoles (ps : PlaneStyle) (l : Look) : Array String :=
 def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run do
   let e := fig.env
   let leaves := fig.leaves
-  let segs := leaves.map (strokeSegments e)
+  let paths := leaves.map (strokePaths e)
+  let segs := paths.map fun ps => ps.flatMap (·.1)
   let markers := leaves.map (markerOf e)
   let labels := leaves.map (labelOf e)
-  let page : Box := ⟨-0.5, -0.5, e.frame.width + 0.5, e.frame.height + 0.5⟩
+  let page : Box := ⟨0, 0, e.frame.width, e.frame.height⟩
   let mut out : Array Problem := #[]
   let n := leaves.size
   -- numbers that are not finite, and roles the style does not name
@@ -397,6 +421,10 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
     if !(lf.geom.finite && lf.look.finite) then
       out := out.push ⟨.nonFinite, #[i], s!"{lf.name i} has a number that is not finite and is \
         not drawn as given"⟩
+    if let .label s .. := lf.geom then
+      if let some (box, _) := labels[i]! then
+        if (labelText s).trimAscii.isEmpty || box.x1 ≤ box.x0 || box.y1 ≤ box.y0 then
+          out := out.push ⟨.degenerate, #[i], s!"{lf.name i} has no text or no area"⟩
     let distinct := fun (vs : Array Point) =>
       (vs.foldl (fun acc v => if acc.contains v then acc else acc.push v) #[]).size
     let degenerate : Bool := match lf.geom with
@@ -436,12 +464,12 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
             s!"{leaves[i]!.name i} overlaps {leaves[j]!.name j}"⟩
     for j in [0:n] do
       if j == i || (labels[j]!).isSome then continue
-      if boxMeets bi segs[j]! markers[j]! && !attachedTo qi markers[j]! o.attachTolerance then
+      if inkMeets bi paths[j]! markers[j]! &&
+          !attachedTo qi markers[j]! o.attachTolerance then
         out := out.push ⟨.labelOverItem, #[i, j],
           s!"{leaves[i]!.name i} lies over {leaves[j]!.name j}"⟩
   -- the page
   for i in [0:n] do
-    let w := (leaves[i]!.look.width.getD e.ps.lineWidth) / 2
     let outLabel := match labels[i]! with
       | some (b, _) => b.x0 < page.x0 || b.y0 < page.y0 || b.x1 > page.x1 || b.y1 > page.y1
       | none => false
@@ -449,8 +477,10 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
       | some (c, r) => c.x - r < page.x0 || c.y - r < page.y0 || c.x + r > page.x1 ||
           c.y + r > page.y1
       | none => false
-    let outStroke := segs[i]!.any fun (a, b) => [a, b].any fun q =>
-      q.x < page.x0 - w || q.y < page.y0 - w || q.x > page.x1 + w || q.y > page.y1 + w
+    let outStroke := match leaves[i]!.geom with
+      | .line .. | .ray .. => false
+      | _ => paths[i]!.any fun (segments, r) => segments.any fun (a, b) => [a, b].any fun q =>
+        q.x - r < page.x0 || q.y - r < page.y0 || q.x + r > page.x1 || q.y + r > page.y1
     if outLabel || outMarker || outStroke then
       out := out.push ⟨.outside, #[i], s!"{leaves[i]!.name i} reaches beyond the page"⟩
   -- markers
@@ -578,7 +608,8 @@ drawing order. For each label in turn, the choice is this:
 -/
 def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}) :
     List (Placement × Float) := Id.run do
-  let segs := leaves.map (strokeSegments e)
+  let paths := leaves.map (strokePaths e)
+  let segs := paths.map fun ps => ps.flatMap (·.1)
   let markers := leaves.map (markerOf e)
   let page : Box := ⟨0, 0, e.frame.width, e.frame.height⟩
   let mut boxes : Array Box := #[]
@@ -600,8 +631,8 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
         b.x0 ≥ page.x0 && b.y0 ≥ page.y0 && b.x1 ≤ page.x1 && b.y1 ≤ page.y1 &&
           boxes.all (fun c => !boxesOverlap b c o.labelTolerance) &&
           (List.range leaves.size).all fun j =>
-            (labelOf e leaves[j]!).isSome || !boxMeets wide segs[j]! markers[j]! ||
-              attachedTo at_ markers[j]! o.attachTolerance
+            attachedTo at_ markers[j]! o.attachTolerance ||
+              (!boxMeets wide segs[j]! markers[j]! && !inkMeets b paths[j]! markers[j]!)
     let mut pick : Placement × Float := (cands[0]!, base)
     let mut found := false
     for room in [o.labelClearance, 0] do
