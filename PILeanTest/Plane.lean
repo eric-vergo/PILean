@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILeanTest.Examples
 
@@ -338,6 +339,40 @@ def exact : Array (String × Bool) :=
 /-- The kinds of the problems of a figure. -/
 def kinds (fig : Plane.Figure) : Array ProblemKind := fig.problems.map (·.kind)
 
+/-- Fixed page checks of stroke ink, round caps and competing automatic labels. -/
+private def inkLayoutChecks : Array (String × Bool) :=
+  let page := fun (items : Array Item) =>
+    ({ items, style := { text := TextEngine.lettering },
+       view := some ⟨-1, -1, 1, 1⟩, padding := 0, width := 200, height := some 200 } : Plane.Figure)
+  let bar := fun (y w : Float) => segment ⟨-0.7, y⟩ ⟨0.7, y⟩ |>.width w
+  let title := fun (pl : Placement) => label "M" ⟨0, 0⟩ pl
+  let thick := bar 0.22 40
+  let placed := (page #[title .auto, thick]).autoPlaced
+  let free := label "MMMM" ⟨0, -0.9⟩ .auto
+  let across := label "MMMMMMMMMM" ⟨0, -0.9⟩ (.across 0)
+  let pair := (page #[free, across]).autoPlaced
+  #[("auto avoids the ink of a wide stroke drawn after the label",
+      placed.problems.isEmpty && (labelOf placed.env placed.leaves[0]!).any (·.1.y0 > 98)),
+    ("a fixed label over the ink stays put and gets a warning",
+      (kinds (page #[title .aboveRight, thick])).contains .labelOverItem &&
+      (kinds (page #[title .below, thick])).isEmpty),
+    ("an unavoidable overlap with a wide stroke is reported",
+      (kinds (page #[title .auto, bar 0 100])).contains .labelOverItem),
+    ("a finite stroke must fit with its full width and its round ends",
+      (kinds (page #[bar (-1) 12])).contains .outside &&
+      (kinds (page #[segment ⟨0, 0⟩ ⟨0.98, 0⟩ |>.width 12])).contains .outside &&
+      (kinds (page #[bar (-0.8) 12])).isEmpty),
+    ("infinite lines and rays terminate at the frame",
+      (kinds (page #[line ⟨0, 0⟩ ⟨1, 1⟩, ray ⟨0, 0⟩ ⟨1, 0⟩])).isEmpty),
+    ("a label without visible text is reported",
+      (kinds (page #[label " \u200b " ⟨0, 0⟩])).contains .degenerate),
+    ("automatic labels share a constrained edge in either input order",
+      pair.problems.isEmpty && (page #[across, free]).problems.isEmpty &&
+      (pair.leaves[0]!.geom matches .label "MMMM" _ .aboveRight (some _)) &&
+      (pair.leaves[1]!.geom matches .label "MMMMMMMMMM" _ (.toward _) (some _))),
+    ("two labels with no separate positions still report the overlap",
+      (kinds (page #[across, across])).contains .labelOverlap)]
+
 /-- The checks of the layout checks and of automatic placement. -/
 def layoutChecks : Array (String × Bool) :=
   let base := fun (items : Array Item) => ({ items, width := 300 } : Plane.Figure)
@@ -629,7 +664,8 @@ theorem twoPoints_spec : Plane.Exact.DrawsExactPoints twoPoints [((0, 0) : Int �
 
 /-- The checks. -/
 def checks : Array (String × Bool) :=
-  arcs ++ frames ++ labels ++ metadata ++ palette ++ figures ++ exact ++ layoutChecks ++
+  arcs ++ frames ++ labels ++ metadata ++ palette ++ figures ++ exact ++ inkLayoutChecks ++
+    layoutChecks ++
     explorerChecks ++ extensionChecks ++ styleChecks
 
 end PILeanTest.PlaneChecks
