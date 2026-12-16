@@ -26,7 +26,7 @@ require subverso from git "https://github.com/eric-vergo/subverso" @
 require verso from git "https://github.com/eric-vergo/verso" @
   "4bcda3e76c851d9035cf4c59f62fff3e32834695"
 require VersoBlueprint from git "https://github.com/eric-vergo/verso-blueprint.git" @
-  "11afe5e30105914a412551f4e0c042710345c459"
+  "c59d78cf6066ccf69aa16ae2b41ab90b7cd68d92"
 require pilean from ".."
 require «pilean-verso-manual» from "manual"
 
