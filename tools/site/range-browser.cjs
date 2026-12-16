@@ -11,6 +11,32 @@ const site = fs.realpathSync(process.argv[2]);
 const origin = 'https://manual.invalid';
 const chapter = 'The-TikZ-and-Manim-Range';
 
+// Read the tagged sections and ordered cells that range-page.py writes from TIKZ-RANGE.md.
+// Keep the table heading as well as the page tag. Several sections have identical headers.
+function sourcePages() {
+  const source = fs.readFileSync('manual/PILeanManual/Range.lean', 'utf8');
+  const pages = new Map();
+  let tables, heading;
+  const block = /^(#+) .+\n%%%\ntag := "([^"]+)"|^:::table \+header\n([\s\S]*?)^:::$/gm;
+  for (const [, level, tag, body] of source.matchAll(block)) {
+    if (tag) {
+      heading = tag;
+      if (level === '#') {
+        assert.ok(!pages.has(tag), 'duplicate source section ' + tag);
+        tables = [];
+        pages.set(tag, tables);
+      }
+    } else {
+      const rows = body.split(/^\*\n/m).slice(1).map(row =>
+        row.split(/^  \* /m).slice(1).map(cell =>
+          cell.replaceAll('`', '').replace(/\s+/g, ' ').trim()));
+      tables.push({ heading, rows });
+    }
+  }
+  assert.ok([...pages.values()].some(tables => tables.length), 'missing range source tables');
+  return pages;
+}
+
 // Fulfill only requests for files inside the generated manual, including directory indexes.
 async function serve(route) {
   const url = new URL(route.request().url());
@@ -27,7 +53,12 @@ async function serve(route) {
 function inspect(stacked) {
   const tables = document.querySelectorAll('main table.tabular');
   const issues = [];
+  const inventory = [];
   for (const table of tables) {
+    const heading = table.closest('section').querySelector(':scope > :is(h1, h2)').id;
+    const rows = Array.from(table.rows, row =>
+      Array.from(row.cells, cell => cell.textContent.replace(/\s+/g, ' ').trim()));
+    inventory.push({ heading, rows });
     const headers = Array.from(table.tHead.rows[0].cells, cell => cell.textContent.trim());
     const bounds = table.getBoundingClientRect();
     if (bounds.left < 0 || bounds.right > innerWidth + 1 ||
@@ -53,7 +84,7 @@ function inspect(stacked) {
       if (text.getClientRects().length !== 1) issues.push('split ' + code.textContent);
     }
   }
-  return { count: tables.length, issues: issues.slice(0, 4) };
+  return { tag: document.querySelector('main h1').id, inventory, issues: issues.slice(0, 4) };
 }
 
 // Visit each section and check the first capability by its accessible header and cell names.
@@ -63,11 +94,16 @@ async function check(browser, colorScheme, javaScriptEnabled) {
   });
   await context.route('**/*', serve);
   const page = await context.newPage();
+  const expected = sourcePages();
   let count = 0;
   let found = false;
   for (const section of fs.readdirSync(path.join(site, chapter))) {
     if (!fs.existsSync(path.join(site, chapter, section, 'index.html'))) continue;
     await page.goto([origin, chapter, section, ''].join('/'));
+    const tag = await page.locator('main h1').first().getAttribute('id');
+    const tables = expected.get(tag);
+    assert.ok(tables, 'unexpected or repeated section ' + tag);
+    expected.delete(tag);
     for (const [width, media] of [[320, 'screen'], [390, 'screen'], [1440, 'screen'],
                                   [768, 'print']]) {
       await page.setViewportSize({ width, height: 844 });
@@ -75,7 +111,9 @@ async function check(browser, colorScheme, javaScriptEnabled) {
       await page.evaluate(() => document.fonts.ready.then(() => true));
       const result = await page.evaluate(inspect, media === 'print' || width <= 390);
       assert.deepEqual(result.issues, [], section + ' ' + width + ' ' + result.issues.join(', '));
-      count += result.count;
+      assert.equal(result.tag, tag);
+      assert.deepEqual(result.inventory, tables, section + ' table contents at ' + width);
+      count += result.inventory.length;
       if (section.startsWith('Table-1_')) {
         found = true;
         const table = page.locator('main table.tabular').first();
@@ -96,6 +134,7 @@ async function check(browser, colorScheme, javaScriptEnabled) {
       }
     }
   }
+  assert.deepEqual([...expected.keys()], [], 'missing range sections');
   assert.ok(found, 'missing first capability table');
   console.log(colorScheme, { javaScriptEnabled, tableChecks: count });
   await context.close();
