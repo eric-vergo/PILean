@@ -346,16 +346,21 @@ private def inkLayoutChecks : Array (String × Bool) :=
        view := some ⟨-1, -1, 1, 1⟩, padding := 0, width := 200, height := some 200 } : Plane.Figure)
   let bar := fun (y w : Float) => segment ⟨-0.7, y⟩ ⟨0.7, y⟩ |>.width w
   let title := fun (pl : Placement) => label "M" ⟨0, 0⟩ pl
+  let cap := fun (w : Float) => segment ⟨-0.5, 0⟩ ⟨0, 0⟩ |>.width w
   let thick := bar 0.22 40
   let placed := (page #[title .auto, thick]).autoPlaced
   let free := label "MMMM" ⟨0, -0.9⟩ .auto
   let across := label "MMMMMMMMMM" ⟨0, -0.9⟩ (.across 0)
   let pair := (page #[free, across]).autoPlaced
+  let triple := (page #[free, free, across]).autoPlaced
   #[("auto avoids the ink of a wide stroke drawn after the label",
       placed.problems.isEmpty && (labelOf placed.env placed.leaves[0]!).any (·.1.y0 > 98)),
     ("a fixed label over the ink stays put and gets a warning",
       (kinds (page #[title .aboveRight, thick])).contains .labelOverItem &&
       (kinds (page #[title .below, thick])).isEmpty),
+    ("round caps reach the corner of the box only within the stroke radius",
+      (kinds (page #[title .aboveRight, cap 14])).contains .labelOverItem &&
+      (kinds (page #[title .aboveRight, cap 11])).isEmpty),
     ("an unavoidable overlap with a wide stroke is reported",
       (kinds (page #[title .auto, bar 0 100])).contains .labelOverItem),
     ("a finite stroke must fit with its full width and its round ends",
@@ -370,6 +375,11 @@ private def inkLayoutChecks : Array (String × Bool) :=
       pair.problems.isEmpty && (page #[across, free]).problems.isEmpty &&
       (pair.leaves[0]!.geom matches .label "MMMM" _ .aboveRight (some _)) &&
       (pair.leaves[1]!.geom matches .label "MMMMMMMMMM" _ (.toward _) (some _))),
+    ("both earlier labels can move for a constrained third label",
+      triple.problems.isEmpty && (triple.leaves.extract 0 2).all fun lf =>
+        match lf.geom with
+        | .label "MMMM" _ _ (some d) => d > 6 && d ≤ 6 + autoReach.toFloat
+        | _ => false),
     ("two labels with no separate positions still report the overlap",
       (kinds (page #[across, across])).contains .labelOverlap)]
 
@@ -665,7 +675,6 @@ theorem twoPoints_spec : Plane.Exact.DrawsExactPoints twoPoints [((0, 0) : Int �
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   arcs ++ frames ++ labels ++ metadata ++ palette ++ figures ++ exact ++ inkLayoutChecks ++
-    layoutChecks ++
-    explorerChecks ++ extensionChecks ++ styleChecks
+    layoutChecks ++ explorerChecks ++ extensionChecks ++ styleChecks
 
 end PILeanTest.PlaneChecks

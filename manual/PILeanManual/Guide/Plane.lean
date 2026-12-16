@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import PILean
@@ -203,9 +204,11 @@ tag := "plane-checks"
 figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes:
 
 * labels that overlap
+* a label with no text after filtering, or a label box with no area
 * a label over a line or a marker that it does not name, which includes a label centered on a
   line
-* an item that goes past the page
+* an item that goes past the page, including the width and round ends of a finite stroke.
+  Lines and rays can end at the page edge
 * markers that look like one marker
 * a point that is so near an element that a reader cannot see if the point is on it
 * a color with too little contrast against what it is drawn on. The check uses the opacity of
@@ -226,8 +229,12 @@ decides the incidence exactly.
 
 The `checks` level of a figure makes `pilean-build` and the Verso blocks warn about the problems
 or fail. A label placed `auto`, or beside a segment ({name}`PILean.Plane.labelBeside`), takes the
-smallest offset and the first side at which it touches nothing. Where possible, it also stays a
-few pixels away from strokes ({name}`PILean.Plane.Figure.autoPlaced`).
+smallest offset and the first side that keep it clear. Where possible, it also stays a few pixels
+from stroke centerlines and markers ({name}`PILean.Plane.Figure.autoPlaced`).
+
+If some automatic labels do not fit, PILean tries those labels first in a second pass.
+It uses the second result only if more labels fit. The order of drawing and fixed positions stay
+the same. Check the figure for problems that remain.
 
 ```lean (name := checkEx)
 #eval (lensFigure.problems).size

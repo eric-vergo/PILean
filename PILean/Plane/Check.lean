@@ -76,10 +76,11 @@ it). Each label in turn takes the least offset, and at it the first side, that s
 conditions:
 
 * Its box stays on the page and meets no other label.
-* It keeps `labelClearance` pixels from all elements that it is not attached to. Where no side
-  gives that room, it only meets nothing.
+* It clears stroke ink and unattached markers. It prefers `labelClearance` pixels from stroke
+  centerlines and marker edges.
 
-`Figure.problems` checks the finished figure again.
+If some labels do not fit, one more pass gives those labels priority. It replaces the first
+assignment only when more labels fit. `Figure.problems` checks the finished figure again.
 
 ## Main definitions
 
@@ -412,7 +413,7 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
   let segs := paths.map fun ps => ps.flatMap (·.1)
   let markers := leaves.map (markerOf e)
   let labels := leaves.map (labelOf e)
-  let page : Box := ⟨0, 0, e.frame.width, e.frame.height⟩
+  let page : Box := ⟨0, 0, e.frame.width.round, e.frame.height.round⟩
   let mut out : Array Problem := #[]
   let n := leaves.size
   -- numbers that are not finite, and roles the style does not name
@@ -601,52 +602,67 @@ drawing order. For each label in turn, the choice is this:
 
 * the least offset (from its own, in whole pixels, up to `autoReach` more), and at that offset
   the first side (`Placement.candidates`) that clears. A side clears when the box stays on the
-  page and meets no other label. It must also keep `labelClearance` pixels from all elements that
-  the label is not attached to.
-* if there is no such side, the same with no room asked
+  page and meets no other label, stroke ink or unattached marker. It must also keep
+  `labelClearance` pixels from stroke centerlines and unattached markers.
+* if there is no such side, the same without the extra clearance
 * if no side clears, the first side at its own offset.
+
+If a label has no clear side, try once more with all such labels first. Keep this assignment
+only if fewer labels need the fallback. The returned list always follows drawing order.
 -/
 def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}) :
     List (Placement × Float) := Id.run do
   let paths := leaves.map (strokePaths e)
   let segs := paths.map fun ps => ps.flatMap (·.1)
   let markers := leaves.map (markerOf e)
-  let page : Box := ⟨0, 0, e.frame.width, e.frame.height⟩
+  let page : Box := ⟨0, 0, e.frame.width.round, e.frame.height.round⟩
   let mut boxes : Array Box := #[]
   for i in [0:leaves.size] do
     if !leaves[i]!.isAuto then
       if let some (b, _) := labelOf e leaves[i]! then boxes := boxes.push b
-  let mut chosen : Array (Placement × Float) := #[]
-  for i in [0:leaves.size] do
-    let lf := leaves[i]!
-    let .label s p pl off := lf.geom | continue
-    if !lf.isAuto then continue
-    let cands := pl.candidates
-    let base := off.getD e.ps.labelOffset
-    let fits := fun (q : Placement) (d : Float) (room : Float) =>
-      match labelOf e { lf with geom := .label s p q (some d) } with
-      | none => false
-      | some (b, at_) =>
-        let wide : Box := ⟨b.x0 - room, b.y0 - room, b.x1 + room, b.y1 + room⟩
-        b.x0 ≥ page.x0 && b.y0 ≥ page.y0 && b.x1 ≤ page.x1 && b.y1 ≤ page.y1 &&
-          boxes.all (fun c => !boxesOverlap b c o.labelTolerance) &&
-          (List.range leaves.size).all fun j =>
-            attachedTo at_ markers[j]! o.attachTolerance ||
-              (!boxMeets wide segs[j]! markers[j]! && !inkMeets b paths[j]! markers[j]!)
-    let mut pick : Placement × Float := (cands[0]!, base)
-    let mut found := false
-    for room in [o.labelClearance, 0] do
-      for k in [0:autoReach + 1] do
-        if found then break
-        for q in cands do
-          if fits q (base + k.toFloat) room then
-            pick := (q, base + k.toFloat)
-            found := true
-            break
-    if let some (b, _) := labelOf e { lf with geom := .label s p pick.1 (some pick.2) } then
-      boxes := boxes.push b
-    chosen := chosen.push pick
-  return chosen.toList
+  let autos := leaves.filter Leaf.isAuto
+  let indices := (List.range autos.size).toArray
+  let assign := fun (order : Array Nat) => Id.run do
+    let mut occupied := boxes
+    let mut picks : Array (Placement × Float) := Array.replicate autos.size (.auto, 0)
+    let mut failed := #[]
+    let mut accepted := #[]
+    for i in order do
+      let lf := autos[i]!
+      let .label s p pl off := lf.geom | continue
+      let cands := pl.candidates
+      let base := off.getD e.ps.labelOffset
+      let fits := fun (q : Placement) (d : Float) (room : Float) =>
+        match labelOf e { lf with geom := .label s p q (some d) } with
+        | none => false
+        | some (b, at_) =>
+          let wide : Box := ⟨b.x0 - room, b.y0 - room, b.x1 + room, b.y1 + room⟩
+          b.x0 ≥ page.x0 && b.y0 ≥ page.y0 && b.x1 ≤ page.x1 && b.y1 ≤ page.y1 &&
+            occupied.all (fun c => !boxesOverlap b c o.labelTolerance) &&
+            (List.range leaves.size).all fun j =>
+              attachedTo at_ markers[j]! o.attachTolerance ||
+                (!boxMeets wide segs[j]! markers[j]! && !inkMeets b paths[j]! markers[j]!)
+      let mut pick : Placement × Float := (cands[0]!, base)
+      let mut found := false
+      for room in [o.labelClearance, 0] do
+        for k in [0:autoReach + 1] do
+          if found then break
+          for q in cands do
+            if fits q (base + k.toFloat) room then
+              pick := (q, base + k.toFloat)
+              found := true
+              break
+      if let some (b, _) := labelOf e { lf with geom := .label s p pick.1 (some pick.2) } then
+        occupied := occupied.push b
+      picks := picks.set! i pick
+      if found then accepted := accepted.push i else failed := failed.push i
+    return (picks, failed, accepted)
+  let (first, failed, accepted) := assign indices
+  if failed.isEmpty || accepted.isEmpty then return first.toList
+  -- Reserve room for the blocked labels and let earlier labels move together. Keep all ties
+  -- in source order. Index the answers by their original positions to preserve paint order.
+  let (retry, remaining, _) := assign (failed ++ accepted)
+  return (if remaining.size < failed.size then retry else first).toList
 
 /-- The figure with each automatic label given a side and an offset (see `chooseAutoPlacements`).
 They are chosen in the frame of the figure, and chosen again in the frame of the result. This is
