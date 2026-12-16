@@ -118,7 +118,7 @@ def Figure.leaves (fig : Figure) : Array Leaf := fig.items.flatMap Item.leaves
 structure CheckOptions where
   /-- Overlaps of labels up to this much (either way) are not reported. -/
   labelTolerance : Float := 0.5
-  /-- Markers whose discs come closer than this read as one. -/
+  /-- The required distance between the drawn marker shapes, including their halos. -/
   markerGap : Float := 2
   /-- A point this near an element's strokes cannot be seen to be on it or off it. -/
   incidenceTolerance : Float := 2.5
@@ -237,7 +237,7 @@ private def strokeMeets (box : Box) (a b : Point) (r : Float) : Bool :=
       [⟨box.x0, box.y0⟩, ⟨box.x0, box.y1⟩, ⟨box.x1, box.y0⟩, ⟨box.x1, box.y1⟩].any
         fun q => distToSegment q a b ≤ r))
 
-/-- The page center and radius (ring included) of the marker of a point. -/
+/-- The page center and nominal radius plus the style ring size for a point. -/
 def markerOf (e : Env) (lf : Leaf) : Option (Point × Float) :=
   match lf.geom with
   | .point p => some (e.frame.toScreen p, lf.look.size.getD e.ps.markerRadius + e.ps.markerRing)
@@ -469,6 +469,55 @@ def Look.unknownRoles (ps : PlaneStyle) (l : Look) : Array String :=
     | _ => #[]
   named l.tone ++ (match l.fill with | some t => named t | none => #[])
 
+/-- A convex hull with a round border. A bare ring also excludes an open disk. -/
+private structure MarkerPart where
+  vertices : Array Point
+  radius : Float
+  hole : Float := 0
+
+/-- Read the outermost path (the halo if present) from the drawing. Cross arms are separate
+round-ended segments. The radius of a circular path comes from its unflattened bounds. -/
+private def markerParts (lf : Leaf) (marker : Option (Point × Float))
+    (paths : Array InkPath) : Array MarkerPart := Id.run do
+  let some (center, _) := marker | return #[]
+  let some p := paths[0]? | return #[]
+  match lf.look.marker with
+  | .dot | .ring =>
+    let some box := p.bounds | return #[]
+    let r := (box.x1 - box.x0) / 2
+    let hole := if lf.look.marker == .ring && !lf.look.halo then max 0 (r - p.radius) else 0
+    return #[{ vertices := #[center], radius := r + p.radius, hole }]
+  | .cross => return p.segments.map fun (a, b) => { vertices := #[a, b], radius := p.radius }
+  | .square | .diamond => return #[{ vertices := p.segments.map (·.1), radius := p.radius }]
+
+/-- True if the other part fits in the empty center of this ring with the requested clearance. -/
+private def fitsRing (ring other : MarkerPart) (gap : Float) : Bool :=
+  ring.hole > 0 && other.vertices.all fun q =>
+    (q - ring.vertices[0]!).norm + other.radius + gap ≤ ring.hole + 1e-9
+
+/-- Project the convex core onto the given axis. -/
+private def projection (part : MarkerPart) (axis : Point) : Float × Float :=
+  part.vertices.foldl (init := (1e300, -1e300)) fun (lo, hi) p =>
+    let x := p.x * axis.x + p.y * axis.y
+    (min lo x, max hi x)
+
+/-- True if two parts have less than the requested clearance. A closest pair on the two cores
+lies on parallel support lines. Their normal is an edge normal or joins two vertices. Square,
+diamond and cross edges have only four normal directions. Allow for floating-point error at
+contact. -/
+private def partsTooClose (a b : MarkerPart) (gap : Float) : Bool :=
+  let need := a.radius + b.radius + gap - 1e-9
+  let separates := fun (axis : Point) =>
+    let (a₀, a₁) := projection a axis
+    let (b₀, b₁) := projection b axis
+    max (a₀ - b₁) (b₀ - a₁) ≥ need * axis.norm
+  if fitsRing a b gap || fitsRing b a gap then false
+  else if a.vertices.size == 1 && b.vertices.size == 1 then
+    (a.vertices[0]! - b.vertices[0]!).norm < need
+  else
+    ![⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 1⟩, ⟨1, -1⟩].any separates &&
+      !(a.vertices.any fun p => b.vertices.any fun q => p != q && separates (p - q))
+
 /-- Unicode white space cannot name a point, even if a font shows a replacement glyph. -/
 private def labelSpace (c : Char) : Bool :=
   let n := c.toNat
@@ -552,14 +601,15 @@ def problemsOf (fig : Figure) (o : CheckOptions := {}) : Array Problem := Id.run
     if outLabel || paths[i]!.any (pathOutside page) then
       out := out.push ⟨.outside, #[i], s!"{leaves[i]!.name i} reaches beyond the page"⟩
   -- markers
+  let parts := leaves.mapIdx fun i lf => markerParts lf markers[i]! paths[i]!
   for i in [0:n] do
-    let some (ci, ri) := markers[i]! | continue
+    let some (ci, _) := markers[i]! | continue
     for j in [i + 1:n] do
-      if let some (cj, rj) := markers[j]! then
+      let some (cj, _) := markers[j]! | continue
+      if parts[i]!.any fun a => parts[j]!.any fun b => partsTooClose a b o.markerGap then
         let d := (ci - cj).norm
-        if d < ri + rj + o.markerGap then
-          out := out.push ⟨.markersTooClose, #[i, j],
-            s!"{leaves[i]!.name i} and {leaves[j]!.name j} are {d} pixels apart and read as one"⟩
+        out := out.push ⟨.markersTooClose, #[i, j],
+          s!"{leaves[i]!.name i} and {leaves[j]!.name j} are {d} pixels apart and read as one"⟩
   -- incidences: each record held to the elements it names, and every near element recorded
   for i in [0:n] do
     let some (ci, _) := markers[i]! | continue

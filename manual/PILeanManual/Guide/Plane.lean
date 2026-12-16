@@ -208,8 +208,10 @@ figure ({api}`PILean.Plane.Check`). It reports these problems, in the two themes
 * a label over a line or a marker that it does not name, which includes a label centered on a
   line
 * an item that goes past the page, including the width and round ends of a finite stroke.
-  The check includes marker halos and arrowheads. A line or ray shaft can end at the page edge.
-* markers that look like one marker
+  The check includes marker halos and arrowheads. A line or ray shaft can end at the frame edge.
+  Its width must fit between the other edges.
+* markers that overlap or have less than the required clearance (2 pixels by default).
+  This check includes each halo. A ring without a halo has an open center.
 * a point that is so near an element that a reader cannot see if the point is on it
 * a color with too little contrast against what it is drawn on. The check uses the opacity of
   the color, and it examines each stroke along its length, over the fills below it.

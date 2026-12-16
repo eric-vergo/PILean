@@ -381,6 +381,11 @@ private def inkLayoutChecks : Array (String × Bool) :=
       [across, down, across.dashed #[50, 50], down.dashed #[50, 50]].all
           (fun it => (kinds (page #[it])).contains .outside) &&
         (kinds (page #[along, along.dashed #[50, 50], along.dashed #[10, 2]])).isEmpty),
+    ("a ray origin and a dash short of the edge still need room for their caps",
+      let shoot := fun x => (ray ⟨x, 0⟩ ⟨1, 0⟩).width 20
+      (kinds (page #[shoot (-0.95)])).contains .outside &&
+      (kinds (page #[(shoot 0).dashed #[95, 30]])).contains .outside &&
+      (kinds (page #[shoot (-0.9), (shoot 0).dashed #[90, 30]])).isEmpty),
     ("a diamond and a different marker meet at their drawn edges",
       let left := (point ⟨-0.3, 0⟩).marker .diamond |>.size 20 |>.halo false
       [(MarkerShape.dot, 45.0), (.square, 43), (.ring, 50), (.diamond, 50),
@@ -396,6 +401,10 @@ private def inkLayoutChecks : Array (String × Bool) :=
       (kinds (page #[ring, dot 0.08])).isEmpty &&
       (kinds (page #[dot 0.09, ring])).contains .markersTooClose &&
       (kinds (page #[ring.halo true, dot 0])).contains .markersTooClose),
+    ("nested bare rings can have exactly the requested clearance",
+      let ring := fun r => (point ⟨0, 0⟩).marker .ring |>.size r |>.halo false
+      (kinds (page #[ring 20, ring 10.4])).isEmpty &&
+      (kinds (page #[ring 10.41, ring 20])).contains .markersTooClose),
     ("diagonal corners and halos count but a cross has open spaces",
       let shape := fun m x y => (point ⟨x, y⟩).marker m |>.size 20 |>.halo false
       let sq := shape .square 0 0
