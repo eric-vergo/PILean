@@ -23,7 +23,7 @@ open Lake DSL
 require subverso from git "https://github.com/eric-vergo/subverso" @
   "81e03c895050c0db85c1931d5b783c08bc612ae7"
 require verso from git "https://github.com/eric-vergo/verso" @
-  "c1ccc32d53be7a88bd105d128f233522cb49ec5c"
+  "4bcda3e76c851d9035cf4c59f62fff3e32834695"
 require pilean from "../.."
 
 package «pilean-verso-manual» where

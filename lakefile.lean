@@ -18,7 +18,7 @@ open Lake DSL
 
 /-- LeAnTeX, which sets the text of figures (`PILean.Text.TeX`), at a fixed revision. -/
 require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
-  "145f7d123b6a8cf8913364494fdf186ff20b5b97"
+  "dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f"
 
 package pilean where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
