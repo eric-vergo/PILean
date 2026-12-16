@@ -251,10 +251,11 @@ private def declSectionFor (page : String) {m : Type → Type} [Monad m] [MonadL
         pure (el "p" "pilean-figure-missing" (txt "The theorem statement is unavailable."))
       else
         pure (.seq #[el "p" "pilean-page-note" (txt signatureOnlyText), plainBlock fallback])
+  let sourceOptions ← (sourceOptionsRef.get : IO _)
   let kind := el "span" "pilean-page-kind" (txt d.kind)
   pure <| el "section" cls (.seq #[
       el "h3" "pilean-page-decl-title" (.seq #[kind, txt " ", s.decl d.name, txt " ",
-        declPlaceHtml o d]),
+        declPlaceHtml (sourceOptions o d.file) d]),
       note, body]) #[("data-lean-decl", d.name)]
 
 /-- Render a declaration outside a figure page. Keep the complete theorem command when
@@ -393,6 +394,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
   let some fig := site.figures[decl]?
     | return .seq #[anchor, el "p" "pilean-figure-missing" (txt s!"{decl} was not rendered.")]
   let o := site.options
+  let sourceOptions ← (sourceOptionsRef.get : IO _)
   let l := Links.of s st site
   let idBase := s!"pilean-page-{pageSlug decl}"
   -- the picture, full size
@@ -512,7 +514,8 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
           .element "summary" #[] (txt s!"{d.more.size + d.moreOmitted} more declarations of the \
             project"),
           el "ul" "pilean-page-more-list" (.seq (d.more.map fun r =>
-            .element "li" #[] (.seq #[s.decl r.name, txt " ", declPlaceHtml o r]))),
+            .element "li" #[] (.seq #[s.decl r.name, txt " ",
+              declPlaceHtml (sourceOptions o r.file) r]))),
           if d.moreOmitted > 0 then el "p" "pilean-page-note"
             (txt s!"and {d.moreOmitted} more not listed (at most {codeMoreCap} are).") else .empty])
       let ext := if d.external.isEmpty then Html.empty else
@@ -574,7 +577,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     el "h2" "pilean-page-h" (txt "Provenance"),
     .element "dl" #[("class", "pilean-page-facts")] (.seq #[
       row "Declaration" (.seq #[s.decl decl, txt " ",
-        declPlaceHtml o ((data.map (·.figure)).getD
+        declPlaceHtml (sourceOptions o fig.source.file) ((data.map (·.figure)).getD
           { name := decl, module := fig.source.module, file := fig.source.file,
             line := fig.source.line })]),
       row "In the audit's output" (.element "code" #[("class", "pilean-page-audit-name")]

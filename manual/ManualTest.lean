@@ -259,6 +259,14 @@ unsafe def main : IO UInt32 := do
       !ordinaryIndex "S PILean.lean\n" && !ordinaryIndex "")
     "the revision requires a Git index without hidden changes"
   let revision ← PILeanManual.cleanRevision?
+  if let some rev := revision then
+    let path ← IO.FS.realPath site
+    let verified ← IO.Process.output {
+      cmd := "python3", cwd := some repo,
+      args := #["-IB", "tools/site/manual_revision.py", path.toString, path.toString, rev] }
+    unless verified.exitCode == 0 do IO.println verified.stderr
+    check (verified.exitCode == 0)
+      "the generated pages link to the tracked declarations at the checkout revision"
   let mut identified := true
   let mut clean := true
   let mut linked := true

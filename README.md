@@ -333,7 +333,11 @@ the end of its content. The generator records the revision when Lean compiles it
 clean checkout again at run time. A dirty checkout, a source archive or an older generator
 produces a labeled local preview without a confirmed revision. The publisher rebuilds the
 generator even after a commit that changes no Lean source. It checks all staged pages, figure
-metadata and checkout commands against the current checkout before it publishes.
+metadata and checkout commands against the current checkout before it publishes. It compares
+each source link and its line numbers with the compiled declaration locations kept outside the
+site in `pilean-locations.json` and with the tracked source text. The manual package lives in
+`manual/`, while examples from `PILeanTest/` live at the repository root. The manual tests
+use Python 3 to check these links in a clean checkout.
 
 ## Untrusted input
 

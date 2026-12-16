@@ -152,6 +152,30 @@ private def manualConfig (revision : Option String) : RenderConfig :=
 
 private def builtRevision : Option String := manual_revision%
 
+/-- The manual and its test examples are separate Lean packages in one repository. -/
+private def sourceOptions (o : PILeanVerso.SiteOptions) (file : String) : PILeanVerso.SiteOptions :=
+  if file.startsWith "PILeanTest/" then { o with sourcePrefix := "" } else o
+
+/-- Save the compiled locations outside the site so the publisher can compare them with
+the rendered source links and the checked-out bytes. -/
+private def writeLocations (table : PILeanVerso.SiteFigures) (out : System.FilePath) : IO Unit := do
+  let pages ← IO.ofExcept table.pages
+  let used := PILeanVerso.Manual.usedFigures (%doc PILeanManual)
+  let mut locations : Std.HashMap String PILeanVerso.CodeDecl := {}
+  for use in used do
+    let some p := pages[use.decl]? | throw <| IO.userError "Missing figure location."
+    for d in #[p.figure] ++ p.theorems.map (·.decl) ++ p.related do
+      if let some prior := locations[d.name]? then
+        unless (prior.file, prior.line, prior.column, prior.endLine, prior.endColumn,
+            prior.sourceHash) == (d.file, d.line, d.column, d.endLine, d.endColumn, d.sourceHash) do
+          throw <| IO.userError "Conflicting declaration locations."
+      locations := locations.insert d.name d
+  let rows := locations.toArray.map (·.2) |>.qsort (·.name < ·.name)
+  let target := out / "pilean-locations.json"
+  if (← target.symlinkMetadata.toBaseIO).toOption.any (·.type != .file) then
+    throw <| IO.userError "Expected a regular location index."
+  IO.FS.writeFile target (Lean.toJson rows).compress
+
 /-- Use one source revision for the pages, figure manifests and reproduction commands.
 Without matching build and checkout evidence, generate a labeled local preview. -/
 def main (args : List String) : IO UInt32 := do
@@ -173,9 +197,16 @@ def main (args : List String) : IO UInt32 := do
   if revision.isNone then
     IO.eprintln "Local preview. Rebuild the generator in a clean checkout for source revisions."
   PILeanVerso.Manual.declStyleRef.set PILeanVerso.Manual.defaultDeclStyle
-  let code ← PILeanVerso.withFiguresUsing (pure revision) PILeanVerso.Manual.pageBlocks
-    (%doc PILeanManual) site_figures% args (options := opts) fun doc rest =>
-      manualMain doc (options := rest) (config := manualConfig revision)
+  let table : PILeanVerso.SiteFigures := site_figures%
+  let prior ← PILeanVerso.sourceOptionsRef.swap sourceOptions
+  let code ← try
+      PILeanVerso.withFiguresUsing (pure revision) PILeanVerso.Manual.pageBlocks
+        (%doc PILeanManual) table args (options := opts) fun doc rest =>
+          manualMain doc (options := rest) (config := manualConfig revision)
+    finally
+      PILeanVerso.sourceOptionsRef.set prior
+  if code == 0 && revision.isSome && parsed.checkDir.isNone then
+    writeLocations table (PILeanVerso.outputDir parsed.rest)
   if revision.isSome && (← PILeanManual.cleanRevision?) != revision then
     IO.eprintln "The manual checkout changed during generation."
     return 1

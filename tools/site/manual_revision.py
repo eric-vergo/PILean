@@ -36,23 +36,58 @@ def checkout(root, revision):
     # Read tracked bytes directly. Git status may omit a file marked assume-unchanged.
     tree = subprocess.check_output(["git", "--no-replace-objects", "ls-tree", "-rz", revision],
                                    cwd=root)
+    tracked = set()
     for line in tree.split(b"\0")[:-1]:
         metadata, name = line.split(b"\t", 1)
         mode, kind, oid = metadata.split()
+        tracked.add(os.fsdecode(name))
         path = root / os.fsdecode(name)
         require(mode in (b"100644", b"100755") and kind == b"blob" and path.is_file() and
                 path.resolve() == path.absolute(), f"missing or linked source: {name!r}")
         data = path.read_bytes()
         digest = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
         require(digest == oid.decode(), f"source differs from checkout: {name!r}")
+    return tracked
+
+
+def locations(index, root, tracked):
+    """Resolve Lean module paths using the actual package roots and tracked checkout bytes."""
+    require(index.is_file() and not index.is_symlink(), "missing or linked declaration index")
+    result = {}
+    for row in json.loads(index.read_bytes(), object_pairs_hook=unique_keys):
+        name, file = row["name"], row["file"]
+        first, last = row["line"], row["endLine"]
+        col, end = row["column"], row["endColumn"]
+        require(re.fullmatch(r"(PILeanTest|PILeanManual)(/[A-Za-z0-9_]+)+\.lean", file),
+                f"unexpected module path for {name}")
+        target = ("manual/" if file.startswith("PILeanManual/") else "") + file
+        require(target in tracked, f"untracked target for {name}")
+        lines = (root / target).read_text(encoding="utf-8").split("\n")
+        require(all(type(x) is int for x in [first, last, col, end]) and
+                1 <= first <= last <= len(lines) and 0 <= col < len(lines[first-1]) and
+                0 <= end <= len(lines[last-1]), f"invalid source range for {name}")
+        selected = lines[first-1:last]
+        selected[-1] = selected[-1][:end]
+        selected[0] = selected[0][col:]
+        text = "\n".join(selected)
+        require(text and hashlib.sha256(text.encode()).hexdigest() == row["sourceHash"],
+                f"declaration differs from checkout: {name}")
+        value = (target, file, first, last)
+        require(name not in result, f"duplicate location for {name}")
+        result[name] = value
+    return result
 
 
 class Identity(HTMLParser):
     """Read structural evidence, excluding comments, scripts and unrelated examples."""
 
-    def __init__(self, revision):
+    def __init__(self, revision, declarations):
         super().__init__()
         self.rev = revision
+        self.declarations = declarations
+        self.pending = None
+        self.expected_text = None
+        self.reading_name = False
         self.stack = []
         self.events = []
         self.figure = False
@@ -72,15 +107,29 @@ class Identity(HTMLParser):
                                    ("main", []), ("div", [("class", "content-wrapper")])],
                     "misplaced or hidden revision")
             self.events.append("footer")
-        if tag == "a":
-            href = values.get("href") or ""
-            if "pilean-repo-link" in cls or href.lower().startswith(REPO.lower()+"/blob/"):
-                require(href.startswith(f"{REPO}/blob/{self.rev}/manual/"), "stale source link")
-                self.links += 1
+        require(not self.reading_name and self.expected_text is None, "nested source identity")
+        if tag == "code" and "pilean-decl" in cls:
+            parent = self.stack[-1][0]
+            role = dict(self.stack[-1][1]).get("class")
+            if parent in ("dd", "h3") or role in ("pilean-source-item", "pilean-standing-theorem"):
+                self.reading_name = True
+        href = values.get("href") or ""
+        if self.pending:
+            label, link = self.pending
+            require(tag == "a" and attrs == [("class", "pilean-repo-link"), ("href", link)],
+                    f"incorrect or missing source link for {label}")
+            self.pending = None
+            self.expected_text = label
+            self.links += 1
+        elif ("pilean-repo-link" in cls or "pilean-place" in cls or
+              href.lower().startswith(REPO.lower()+"/blob/")):
+            raise ValueError("unexpected source link or location")
         if tag not in VOID:
             self.stack.append((tag, attrs))
 
     def handle_endtag(self, tag):
+        require(not self.reading_name and self.expected_text is None, "empty source identity")
+        require(not self.pending or tag == "code", "missing source link")
         for i in range(len(self.stack)-1, -1, -1):
             if self.stack[i][0] == tag:
                 del self.stack[i:]
@@ -89,6 +138,19 @@ class Identity(HTMLParser):
     def handle_data(self, data):
         path = [t for t, _ in self.stack]
         roles = [dict(a).get("class") for _, a in self.stack]
+        if self.reading_name:
+            require(data in self.declarations, f"unknown source declaration: {data}")
+            target, file, first, last = self.declarations[data]
+            span = (path[-2] == "h3" or "pilean-page-provenance" in roles) and last > first
+            label = f"{file}:{first}" + (f"–{last}" if span else "")
+            link = f"{REPO}/blob/{self.rev}/{target}#L{first}" + (f"-L{last}" if span else "")
+            self.reading_name = False
+            self.pending = (label, link)
+        elif self.expected_text is not None:
+            require(data == self.expected_text, "incorrect source label")
+            self.expected_text = None
+        elif self.pending:
+            require(not data.strip(), "unexpected text before source link")
         if LABEL.strip() in data:
             require(data == LABEL and self.stack[-1:] == [("footer", [("id", ROLE)])],
                     "unexpected source revision label")
@@ -144,7 +206,7 @@ def unique_keys(pairs):
     return dict(pairs)
 
 
-def check(site, fresh, revision):
+def check(site, fresh, revision, declarations):
     """Require an exact copy of the fresh pages and assets and matching figure metadata."""
     files = inventory(site)
     require(files == inventory(fresh), "staged site differs from fresh generator output")
@@ -153,13 +215,16 @@ def check(site, fresh, revision):
     for name in files:
         if name.lower().endswith((".html", ".htm")):
             try:
-                Identity(revision).verify((site / name).read_text(encoding="utf-8"))
+                Identity(revision, declarations).verify((site / name).read_text(encoding="utf-8"))
             except ValueError as error:
                 raise ValueError(f"{name}: {error}") from error
     folder = "-verso-data/pilean-figures/"
     manifest = json.loads((site / folder / "manifest.json").read_bytes(), object_pairs_hook=unique_keys)
     require(manifest["files"], "empty figure manifest")
     for item in manifest["files"]:
+        location = declarations.get(item.get("decl"))
+        require(location and (item["file"], item["line"]) == location[1:3],
+                f"incorrect manifest location: {item['path']}")
         require(item.get("repo") == REPO and item.get("commit") == revision and
                 files.get(folder + item["path"]) == item["sha256"],
                 f"incorrect figure source or bytes: {item['path']}")
@@ -172,8 +237,9 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     args = parser.parse_args()
     try:
-        checkout(Path.cwd(), args.revision)
-        check(args.site, args.fresh, args.revision)
+        tracked = checkout(Path.cwd(), args.revision)
+        declarations = locations(args.fresh.parent / "pilean-locations.json", Path.cwd(), tracked)
+        check(args.site, args.fresh, args.revision, declarations)
         checkout(Path.cwd(), args.revision)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

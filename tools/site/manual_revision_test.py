@@ -18,9 +18,12 @@ FOOT = f'<footer id="pilean-source-revision">PILean source revision <code>{REV}<
 START = '<html><body><div class="with-toc"><main><div class="content-wrapper">'
 END = '<nav class="prev-next-buttons"></nav></div></main></div></body></html>'
 FLAGS = f"--figure-repo {REPO} --figure-commit {REV} --figure-source-prefix manual/"
+DECLS = {"example": ("PILeanTest/X.lean", "PILeanTest/X.lean", 2, 4)}
+LINK = (f'<a class="pilean-repo-link" href="{REPO}/blob/{REV}/PILeanTest/X.lean#L2-L4">'
+        'PILeanTest/X.lean:2–4</a>')
 FIGURE = (f'<div data-pilean-page="example"><section class="pilean-page-provenance">'
           f'<dl><dt>Commit</dt><dd><code>{REV}</code></dd></dl></section>'
-          f'<a class="pilean-repo-link" href="{REPO}/blob/{REV}/manual/X.lean">X</a>'
+          f'<h3><code class="pilean-decl">example</code> {LINK}</h3>'
           f'<section class="pilean-page-reproduce"><pre><code>git checkout {REV}\n'
           f'lake build pilean-manual\nlake exe pilean-manual --output _out {FLAGS}\n'
           f'lake exe pilean-manual --check-figures dir {FLAGS}</code></pre></section></div>')
@@ -31,7 +34,7 @@ class RevisionTest(unittest.TestCase):
 
     def test_placement(self):
         """Text, hidden markup and misplaced elements cannot supply an identity."""
-        verify = lambda text: gate["Identity"](REV).verify(text)
+        verify = lambda text: gate["Identity"](REV, DECLS).verify(text)
         verify(START + FOOT + END)
         for bad in ["", FOOT * 2, FOOT.replace(REV, OTHER), FOOT.replace(REV, REV[:8]),
                     FOOT.replace("<footer", "<footer hidden"), "<!--"+FOOT+"-->",
@@ -45,11 +48,42 @@ class RevisionTest(unittest.TestCase):
 
     def test_figure(self):
         """A matching footer cannot excuse a stale figure record or reproduction command."""
-        verify = lambda fig: gate["Identity"](REV).verify(START + fig + FOOT + END)
+        verify = lambda fig: gate["Identity"](REV, DECLS).verify(START + fig + FOOT + END)
         verify(FIGURE)
         for role in ["<code>", "/blob/", "git checkout ", "--figure-commit "]:
             with self.subTest(role=role), self.assertRaises(ValueError):
                 verify(FIGURE.replace(role+REV, role+OTHER, 1))
+
+        for link in ["", LINK * 2, LINK.replace("PILeanTest", "manual/PILeanTest"),
+                     LINK.replace("#L2-L4", "#L1-L4"), LINK.replace(":2–4", ":2–5"),
+                     LINK.replace("#L2-L4", "#L2-L4#L2-L4"), LINK.replace("#L2-L4", ""),
+                     LINK.replace("X.lean", "Y.lean")]:
+            with self.subTest(link=link), self.assertRaises(ValueError):
+                verify(FIGURE.replace(LINK, link))
+
+    def test_locations(self):
+        """Match both source roots, exact Unicode ranges, tracked paths and digests."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index = root / "locations.json"
+            for package, prefix in [("PILeanTest", ""), ("PILeanManual", "manual/")]:
+                file = package + "/X.lean"
+                target = prefix + file
+                (root / target).parent.mkdir(parents=True)
+                src = "def π :=\n  3"
+                (root / target).write_text("-- test\n" + src + "\n")
+                row = dict(name="example", file=file, line=2, column=0, endLine=3, endColumn=3,
+                           sourceHash=hashlib.sha256(src.encode()).hexdigest())
+                index.write_text(json.dumps([row]))
+                got = gate["locations"](index, root, {target})
+                self.assertEqual(got["example"], (target, file, 2, 3))
+                with self.assertRaises(ValueError):
+                    gate["locations"](index, root, set())
+                for bad in [[row, row], [dict(row, file="../X.lean")], [dict(row, line=1)],
+                            [dict(row, endColumn=4)], [dict(row, sourceHash="stale")]]:
+                    index.write_text(json.dumps(bad))
+                    with self.assertRaises(ValueError):
+                        gate["locations"](index, root, {target})
 
     def test_checkout(self):
         """The actual clean checkout must have the expected full revision and source bytes."""
@@ -98,12 +132,13 @@ class RevisionTest(unittest.TestCase):
             folder = root / "-verso-data/pilean-figures"
             folder.mkdir(parents=True)
             (folder / "image").write_bytes(b"image")
-            item = {"repo": REPO, "commit": REV, "path": "image",
+            item = {"decl": "example", "file": "PILeanTest/X.lean", "line": 2,
+                    "repo": REPO, "commit": REV, "path": "image",
                     "sha256": hashlib.sha256(b"image").hexdigest()}
             manifest = folder / "manifest.json"
             good = json.dumps({"files": [item]})
             manifest.write_text(good)
-            check = lambda: gate["check"](root, root, REV)
+            check = lambda: gate["check"](root, root, REV, DECLS)
             check()
             manifest.write_text(good.replace(REV, OTHER))
             with self.assertRaises(ValueError):
@@ -111,7 +146,7 @@ class RevisionTest(unittest.TestCase):
             manifest.write_text(good)
             with tempfile.TemporaryDirectory() as other:
                 with self.assertRaises(ValueError):
-                    gate["check"](root, Path(other), REV)
+                    gate["check"](root, Path(other), REV, DECLS)
             page = root / "Guide/page.html"
             page.write_text(START + END)
             with self.assertRaises(ValueError):
