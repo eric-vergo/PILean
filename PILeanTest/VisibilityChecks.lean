@@ -91,6 +91,8 @@ def attacks : List (String × Picture Rat) :=
     ("a nearly hidden segment", sliver),
     ("a segment cropped to its end", cropped),
     ("two coincident segments", { elems := [mark, seg, seg] }),
+    ("coincident hairlines", { elems := [seg.width (1 / 10), seg.width (1 / 10)],
+                               unit := some 10 }),
     ("two nearly coincident segments", { elems := [seg,
       segment at(0, 1 / 1000) at(4, 1 / 1000)], unit := some 10 }),
     ("a very short isolated segment",
@@ -174,13 +176,18 @@ def checks : Array (String × Bool) :=
       Drawing.seen 4 8 && !Drawing.seen 40 1000 && !Drawing.seen 1 1 &&
         !Drawing.seen 3 3 && !Drawing.seen 40 0),
     ("visibility: antialiasing alone cannot establish a second stroke",
-      !Drawing.sufficient ⟨40, 40, 500, 4000⟩ && !Drawing.sufficient ⟨4, 4, 60, 60⟩),
+      !Drawing.sufficient ⟨40, 40, 500, 4000, 40⟩ && !Drawing.sufficient ⟨4, 4, 60, 60, 4⟩),
     ("visibility: the geometric rules permit the pair but the pixel test finds the short end",
       sliver.hidden.isEmpty && sliver.visibility.any (·.contains "#0")),
     ("visibility: the view cannot reduce the denominator to the exposed end",
       cropped.visibility.any (·.contains "not inside the view")),
     ("visibility: a visible outline cannot stand for its obscured text",
       obscuredText.visibility.any (·.contains "box (text)")),
+    ("publication: check the scaled label size even where the picture still has ink",
+      let d := clean.drawing
+      (Publication.picture clean Theme.light d.width).problems.isEmpty &&
+        (Publication.picture clean Theme.dark (d.width / 3)).problems.any
+          (·.contains "smaller than 9 pixels")),
     ("visibility: a display too small to distinguish marks or too large to inspect fails",
       let d := clean.drawing
       (d.displayProblems Theme.light.page d.width).isEmpty &&

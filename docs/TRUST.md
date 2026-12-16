@@ -1335,7 +1335,10 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   pixels. Removing the mark must change at least half as many pixels as drawing it alone.
 * On pixels that change in both comparisons, sum the lesser absolute difference at each pixel.
   The sum must reach 255 and 30 percent of the isolated mark's summed differences. This keeps
-  a bright fringe from compensating for a hidden interior. The renderer refuses a surface above
+  a bright fringe from compensating for a hidden interior. On at least one fifth of the
+  isolated pixels, removing the mark must also change the pixel by more than the other marks
+  together, with two luma units of separation for rounding. This rejects identical hairlines
+  that contribute only antialiasing. The renderer refuses a surface above
   16,777,216 pixels or a total of more than 67,108,864 pixels in the comparison boxes.
   A drawing without ink or with more than 4,096 mark slots also fails.
 * Each comparison uses the box of the mark's ink (`Impl.markBox`) with a two-pixel margin
@@ -1396,7 +1399,8 @@ def inspectPlane (name : String) (light dark : PILean.Plane.Figure)
     fun theme report => IO.println s!"{theme} {repr report}"
 ```
 
-Use `plane` on `Diagram.toPlane`, `plot` on a plot and `graph` on a graph with its output
+Use `picture` with the corresponding `Picture.Theme` on a picture,
+`plane` on `Diagram.toPlane`, `plot` on a plot and `graph` on a graph with its output
 options. Use `explorer`, `animation`, `motion` or `panels` for a sequence. Pass the frame rate
 as `some fps` when a motion exports raster frames. Check each rendition separately. A generic
 animation includes all raster frames and the poster. Motion checks add every key, the clock

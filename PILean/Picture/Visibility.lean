@@ -13,6 +13,7 @@ at four samples per canvas pixel along each axis. They remove each mark in turn.
 from the full drawing must reach half the area and 30 percent of the luma change of the isolated
 mark. The latter comparison caps each pixel's contribution at its isolated change. A high contrast
 edge cannot compensate for a hidden interior. Nodes and pins supply separate text samples.
+The mark must also make the larger contribution on part of its footprint.
 The check also rejects ink beyond an explicit view, before cropping can hide the missing part.
 
 These samples are evidence about PILean's rasterization. They do not establish the meaning of
@@ -87,6 +88,8 @@ structure Evidence where
   retained : Float := 0
   /-- Total luma change on the isolated mark's footprint. -/
   total : Float := 0
+  /-- Isolated pixels where removal changes more than the other marks combined. -/
+  dominant : Nat := 0
   deriving Inhabited, Repr
 
 /-- Compare the same rectangle with and without a mark and with and without its surroundings. -/
@@ -94,10 +97,16 @@ def measure (full without blank isolated : Image) : Evidence := Id.run do
   let mut e : Evidence := {}
   for p in [0:full.width * full.height] do
     let k := 4 * p
-    let u := (luma full.data k - luma without.data k).abs
-    let a := (luma blank.data k - luma isolated.data k).abs
+    let other := luma without.data k
+    let page := luma blank.data k
+    let u := (luma full.data k - other).abs
+    let a := (page - luma isolated.data k).abs
     if u ≥ minLuma then e := { e with left := e.left + 1 }
     if a ≥ minLuma then
+      -- Two coincident hairlines can each change most edge pixels. Neither supplies more
+      -- change there than the other line alone. Allow two luma units for byte rounding.
+      if u ≥ minLuma && u > (other - page).abs + 2 then
+        e := { e with dominant := e.dominant + 1 }
       e := { e with alone := e.alone + 1, total := e.total + a
                     retained := e.retained + if u ≥ minLuma then min u a else 0 }
   return e
@@ -214,7 +223,7 @@ def seen (left alone : Nat) : Bool :=
 /-- The area and the luma tests must both pass. -/
 def sufficient (e : Evidence) : Bool :=
   seen e.left e.alone && e.retained ≥ minSignal &&
-    e.retained * 100 ≥ minPercent * e.total
+    e.retained * 100 ≥ minPercent * e.total && e.dominant * 5 ≥ e.alone
 
 /-- Failure counts at the high resolution, including failures of the luma test. -/
 def visibilityProblems (d : Drawing) (bg : Rgba) : List (String × Nat × Nat) :=
@@ -230,17 +239,23 @@ def sampleProblems (d : Drawing) (bg : Rgba) (s : Nat) : List String :=
   | .ok es => es.toList.filterMap fun (id, e) => e.bind fun m =>
       if sufficient m then none else
         some s!"{id}: {m.left} pixels change without the mark, {m.alone} in isolation, \
-          retained luma {m.retained} of {m.total} at scale {s}"
+          retained luma {m.retained} of {m.total}, \
+          {m.dominant} dominant pixels at scale {s}"
+
+/-- Scale the canvas and its selectable marks to a measured width, preserving page geometry. -/
+def atWidth? (d : Drawing) (width : Float) : Option Drawing := do
+  let k := width / d.width
+  guard (k.isFinite && k > 0)
+  let t := Affine.scale k k
+  return { d with width, height := d.height * k, toCanvas := t.comp d.toCanvas
+                  shape := .group #[d.shape] t
+                  select := fun keep => .group #[d.select keep] t }
 
 /-- Check a uniformly scaled drawing at the given display width in pixels. -/
 def displayProblems (d : Drawing) (bg : Rgba) (width : Float) : List String :=
-  let k := width / d.width
-  if !k.isFinite || k ≤ 0 then ["invalid display width"]
-  else
-    let t := Affine.scale k k
-    let resized : Drawing := { d with width, height := d.height * k, toCanvas := t.comp d.toCanvas
-                                      select := fun keep => .group #[d.select keep] t }
-    d.errors ++ d.inkProblems ++ resized.sampleProblems bg 1
+  match d.atWidth? width with
+  | none => ["invalid display width"]
+  | some view => d.errors ++ d.inkProblems ++ view.sampleProblems bg 1
 
 /-- True if the numbers `a` of one mark in the box and `b` on the whole page agree: the same
 count verdict (`seen`), and each number within 2 pixels and a two hundredth of the larger. Rendering

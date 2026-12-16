@@ -190,6 +190,24 @@ private def planeParts (g : Plane.Figure) (f : Frame) (w h : Float) (t : Affine)
     out := { out with ink := out.ink ++ part.ink, problems := out.problems ++ part.problems }
   return { out with select := fun keep => .group (children.map (· keep)) }
 
+/-- Collect every sample with its mark identity and preserve all refusals. -/
+private def collect (d : Drawing) (bad : Report) (bg : Rgba) (engine : TextEngine)
+    (space : Raster.Space) : Report := Id.run do
+  let mut ps := bad.problems
+  match d.evidence bg 1 engine space with
+  | .error why => return { bad with problems := ps.push why }
+  | .ok es =>
+    let mut marks := #[]
+    for (id, e) in es do
+      match e with
+      | none => ps := ps.push s!"{id} had no sample"
+      | some v =>
+        marks := marks.push (id, v)
+        unless Drawing.sufficient v do
+          ps := ps.push s!"{id}: {v.left} pixels vs {v.alone}, luma {v.retained} of \
+            {v.total}, {v.dominant} dominant pixels"
+    return { bad with marks, problems := ps }
+
 /-- Compare a frame at one measured width. An unsupported, blank or oversized frame fails. -/
 private def inspect (f : Frame) (width : Float) (plot : Bool)
     (g : Option Plane.Figure := none) (pairs : Option Pairs := none) : Report := Id.run do
@@ -209,18 +227,23 @@ private def inspect (f : Frame) (width : Float) (plot : Bool)
   if let some plan := pairs then
     if p.ink.size != plan.size then ps := ps.push "mark order differs from the motion plan"
   if p.ink.isEmpty then ps := ps.push "no marks to check"
-  match d.evidence f.background 1 f.engine f.space with
-  | .error why => return { bad with problems := ps.push why }
-  | .ok es =>
-    let mut marks := #[]
-    for (id, e) in es do
-      match e with
-      | none => ps := ps.push s!"{id} had no sample"
-      | some v =>
-        marks := marks.push (id, v)
-        unless Drawing.sufficient v do
-          ps := ps.push s!"{id}: {v.left} pixels vs {v.alone}, luma {v.retained} of {v.total}"
-    return { bad with marks, problems := ps }
+  return collect d { bad with problems := ps } f.background f.engine f.space
+
+/-- Review a picture at a measured display width. The audit handles the kernel reconstruction
+and high resolution separately. Here each label must also reach the display size threshold. -/
+def picture {K : Type} [Scalar K] [Approx K] (pic : Picture K) (th : Theme)
+    (width : Float) : Report := Id.run do
+  let d := pic.drawing { theme := th }
+  let mut ps := (d.errors ++ d.inkProblems ++ d.warnings).toArray
+  let some view := d.atWidth? width |
+    return { name := "picture", width, problems := ps.push "invalid display width" }
+  if !d.errors.isEmpty then return { name := "picture", width, problems := ps }
+  let cx : Impl.Cx := { th, engine := TextEngine.tex, m := default }
+  for (text, size, _) in Impl.markTexts cx (pic.marks default) do
+    if size * view.toCanvas.maxScale < 9 then
+      ps := ps.push s!"text {repr text} is smaller than 9 pixels"
+  return collect view { name := "picture", width, problems := ps } th.page
+    TextEngine.lettering .linear
 
 /-- Review a rendered frame. Each clip requires separate review. -/
 def Frame.review (f : Frame) (width : Float) : Report := inspect f width false
