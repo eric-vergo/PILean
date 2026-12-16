@@ -1327,8 +1327,9 @@ another, a mark too small or outside the page. So a picture of the standing `lin
 
 * PILean draws light and dark versions with LeAnTeX. It checks the native canvas and a raster
   with four samples per canvas pixel along each axis. A node outline or a pin line and its text
-  supply separate marks. Ink bounds more than half a point beyond a view fail before the page
-  clip can reduce the comparison area.
+  supply separate marks. A nonempty label that produces no ink fails. The empty string
+  leaves an anchor or a bare pin line without a label. Ink bounds more than half a point beyond a
+  view fail before the page clip can reduce the comparison area.
 * For each mark the renderer compares the full drawing with one that omits the mark. It also
   compares the mark alone with the empty page. A difference counts from 12 units of luma
   (`(299 r + 587 g + 114 b) / 1000` of the 8-bit channels). Both comparisons need four changed
@@ -1341,6 +1342,12 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   that contribute only antialiasing. The renderer refuses a surface above
   16,777,216 pixels or a total of more than 67,108,864 pixels in the comparison boxes.
   A drawing without ink or with more than 4,096 mark slots also fails.
+* Each frame and size has its own limits. A comparison tree can have at most 60 nested
+  groups or tags, 16,384 nodes and a combined 1,048,576 path commands and bytes of text,
+  titles and IDs. For repeated rendering, multiply the sum of those counts by two plus
+  twice the number of mark slots. A result over 67,108,864 fails. This limits traversal
+  after layout. It does not bound layout, font shaping, rasterization time or the work
+  of a complete animation. Keep an external resource limit and reject incomplete runs.
 * Each comparison uses the box of the mark's ink (`Impl.markBox`) with a two-pixel margin
   and includes the marks whose boxes can reach it. The whole-page reference in
   `PILeanTest.VisibilityChecks` compares the two pixel counts within rounding tolerance.
@@ -1405,15 +1412,26 @@ options. Use `explorer`, `animation`, `motion` or `panels` for a sequence. Pass 
 as `some fps` when a motion exports raster frames. Check each rendition separately. A generic
 animation includes all raster frames and the poster. Motion checks add every key, the clock
 boundaries and quarter, half and three-quarter samples of each segment. The output lists the
-open intervals between clock samples in seconds. A transparent seam, an intentional fade or
+open intervals between clock samples in seconds, including any tail beyond the rounded or
+capped raster schedule. Frame roles and gaps must match across themes. Animation settings
+include the frame rate, duration, poster, repeat count and SVG key limit. For motion, the
+segment roles, start times, durations and easing must match too. Explorer parameters and
+poster positions must agree. A transparent seam, an intentional fade or
 a disappearing actor can have too little visible ink. The report retains these findings.
 A sample cannot justify a continuous claim. Check the interpolation in the actual file and
 browser, including the interval endpoints, before making any claim about the interval.
 
 A marker's halo is part of its mark. For motion the position in the painting order and both
-path outlines must match the point in the motion plan. Other paths stay separate. Plot series
-are compared inside their axis clip. A generic text below 9 display pixels or below a 4.5
-contrast ratio against the page requires review. These are screening limits. Check actual
+path outlines must match the point in the motion plan. Other paths stay separate.
+The plane check accepts the frame ends of infinite lines and plain rays. Finite segments
+must fit. Plot series are compared inside their axis clip. Each series or bar group needs
+data shapes of its own. A single point can supply a visible marker. An unmarked singleton
+line has no data shape, even if it has a legend entry.
+
+A generic text below 9 display pixels or below a 4.5 contrast ratio against the page
+requires review. Use its ink alpha and all enclosing group opacities in the frame's color
+space. These are screening limits. Two strokes separated by a fraction of a pixel can
+both contribute measurable ink and still look like one stroke. Check actual
 label content, surrounding colors, alternate text, typography and geometry independently.
 The raster samples do not model browser font substitution, CSS, scrolling or overlaid content.
 

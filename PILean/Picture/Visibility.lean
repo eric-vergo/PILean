@@ -59,6 +59,33 @@ def maxPixels : Nat := 16777216
 /-- Maximum total area of the regions to compare in one drawing. -/
 def maxWork : Nat := 67108864
 
+/-- Count nodes and path commands or text bytes before selecting comparison layers. Stop
+at the first excess, including in a tree with shared subtrees. -/
+private def count : Nat → Shape → Nat × Nat → Except String (Nat × Nat)
+  | 0, _, _ => throw "too many nested groups for a visibility comparison"
+  | depth + 1, sh, (n, size) => do
+    if n ≥ 16384 then throw "more than 16384 shape nodes"
+    let size := size + match sh with
+      | .text text .. => text.utf8ByteSize
+      | .path p .. => p.cmds.size
+      | .group _ _ _ clip _ => (clip.map (·.cmds.size)).getD 0
+      | .tagged info _ => info.title.utf8ByteSize + info.id.utf8ByteSize
+    if size > 1048576 then throw "more than 1048576 path commands and text bytes"
+    match sh with
+    | .group cs .. =>
+      let mut acc := (n + 1, size)
+      for c in cs do acc ← count depth c acc
+      return acc
+    | .tagged _ c => count depth c (n + 1, size)
+    | _ => return (n + 1, size)
+
+/-- Bound the drawing and its repeated traversals. This charges all nodes even when a
+particular box can skip some paths. It is independent of the bound on raster area. -/
+def checkShape (sh : Shape) (marks : Nat := 0) : Except String Unit := do
+  let (n, size) ← count (Impl.maxGroupDepth + 1) sh (0, 0)
+  if (n + size) * (2 + 2 * marks) > maxWork then
+    throw "too much repeated shape traversal for visibility comparisons"
+
 /-- The pixels around the box of a mark's ink that the check renders too (the edges that
 smoothing draws). -/
 def margin : Nat := 2
@@ -191,7 +218,9 @@ def evidence (d : Drawing) (bg : Rgba) (s : Nat := scale)
     | some q => n + (q.x1 - q.x0) * (q.y1 - q.y0)
     | none => n) 0
   if work > maxWork then throw s!"cannot check {work} mark pixels (limit {maxWork})"
-  let full := render (d.select fun _ => true) s whole bg
+  let shape := d.select fun _ => true
+  Visibility.checkShape shape d.markInk.size
+  let full := render shape s whole bg
   let blank := render (d.select fun _ => false) s whole bg
   let mut out := #[]
   for h : i in [0:d.markInk.size] do

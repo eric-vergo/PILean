@@ -208,6 +208,14 @@ def checks : Array (String × Bool) :=
       match d.evidence Theme.light.page 1 with
       | .error e => e.contains "limit 16777216 pixels"
       | .ok _ => false),
+    ("publication: stop before expanding deeply nested or dense drawings",
+      let sh := Canvas.Shape.group #[]
+      let fr : Publication.Frame :=
+        ⟨"tree", sh, 100, 100, Style.light.background, Style.light.text, .linear, #[]⟩
+      let deep := (Array.range 70).foldl (fun c _ => Canvas.Shape.group #[c]) sh
+      let dense := (Array.range 15).foldl (fun c _ => Canvas.Shape.group #[c, c]) sh
+      ({ fr with shape := deep }.review 100).problems.any (·.contains "nested groups") &&
+        ({ fr with shape := dense }.review 100).problems.any (·.contains "shape nodes")),
     ("visibility: a declared label cannot leave only its line or box",
       [true, false].all fun pin =>
         [" ", "$ $", "$\\,$"].all fun t =>
@@ -294,7 +302,7 @@ def runnerCheck : IO Bool := do
   let dark := anim Style.dark 2 1 0
   let paired := fun (other : Publication.Sequence) => do
     try
-      Publication.check "animation" light other #[(100, 100)] fun _ _ => pure ()
+      Publication.check "animation control" light other #[(100, 100)] fun _ _ => pure ()
       return true
     catch _ => return false
   unless ← paired dark do return false

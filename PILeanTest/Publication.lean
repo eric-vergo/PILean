@@ -231,6 +231,8 @@ private def inspect (f : Frame) (width : Float) (plot : Bool)
   if !k.isFinite || k ≤ 0 || !height.isFinite || height ≤ 0 ||
       width.ceil * height.ceil > Visibility.maxPixels.toFloat then
     return { bad with problems := bad.problems.push "invalid or oversized display" }
+  if let .error why := Visibility.checkShape f.shape then
+    return { bad with problems := bad.problems.push why }
   let t := Affine.scale k k
   let p := match g with
     | some fig => planeParts fig f width height t
