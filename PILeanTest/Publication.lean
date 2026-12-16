@@ -290,6 +290,8 @@ private def seriesCounts (fig : Plot.Figure) : Array (String × Nat) × Array St
         | _ => #[n]
       if amounts.isEmpty || amounts.sum != n then
         ps := ps.push s!"panel {panel} series {idx} has missing bar data"
+        idx := idx + amounts.size
+        continue
       for amount in amounts do
         let name := s!"panel {panel} series {idx} {names.getD idx ""}"
         if amount == 0 then ps := ps.push s!"{name} emitted no data shapes"

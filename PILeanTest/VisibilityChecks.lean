@@ -178,6 +178,11 @@ private def publicationChecks : Array (String × Bool) := Id.run do
     let single := other #[⟨0.31, 0.43⟩] true
     tests := tests.push (s!"publication: {theme} an isolated marker has its own data shape",
       single.problems.isEmpty && single.series[1]? == some ("panel 0 series 1 other", 1))
+    let bars : Plot.Figure :=
+      { style := st, panels := #[{ bare := true, series := #[
+          .bars #["A"] #[("first", #[1]), ("missing", #[])] true] }] }
+    tests := tests.push (s!"publication: {theme} a stack cannot stand for its missing group",
+      (Publication.plot bars 640).problems.any (·.contains "missing emitted no data shapes"))
     let a : Animation :=
       { width := 60, height := 40, fps := 2, duration := 1, text := st.text
         background := st.background, frame := fun t =>
