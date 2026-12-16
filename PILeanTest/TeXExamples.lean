@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean
 import PILean.Trust.Attr
@@ -98,33 +99,42 @@ def planeItems : Array Plane.Item :=
     pointE, pointNegE, Plane.Exact.point leftCentre, Plane.Exact.point rightCentre,
     Plane.Exact.label "$E$" chordEnd .auto |>.accent 0,
     Plane.Exact.label "$-E$" (-chordEnd) .auto |>.accent 1,
-    Plane.Exact.label "$\\zeta^2$" (rightCentre + z2) .auto |>.accent 2,
+    Plane.Exact.label "$\\zeta^2$" (rightCentre + z2) .auto |>.role "step label",
     Plane.Exact.segment leftCentre chordEnd |>.faint |>.dashed,
-    Plane.Exact.labelBeside "$\\sqrt{3+\\varphi}$" leftCentre chordEnd |>.faint,
+    Plane.Exact.labelBeside "$\\sqrt{3+\\varphi}$" leftCentre chordEnd |>.role "radius label",
     Plane.Exact.label "$-1$" leftCentre .auto, Plane.Exact.label "$+1$" rightCentre .auto]
+
+/-- The step and radius labels must contrast with the two overlapping disk fills. -/
+private def diskStyle (base : Style) : Style :=
+  { base with plane := { base.plane with roles := #[
+    ⟨"step label", ⟨0, 107, 73, 255⟩, ⟨64, 192, 146, 255⟩⟩,
+    ⟨"radius label", ⟨92, 92, 100, 255⟩, ⟨152, 156, 166, 255⟩⟩] } }
 
 /-- Two closed disks of radius `√(3 + φ)` about `±1`, their chord from `-E` to `E`, and the
 step `ζ²`, every label LaTeX: `$\zeta^2$`, `$-E$`, `$\sqrt{3+\varphi}$`. -/
 @[figure]
-def planeDisks : Plane.Figure := { width := 480, items := planeItems }
+def planeDisks : Plane.Figure :=
+  { width := 480, style := diskStyle Style.light, items := planeItems }
 
 /-- What `planeDisks` draws, item for item, and why its colours and records are right. The data
 are `E = ζ - ζ²`, the centres `-1` and `1` and the radius `√(3 + φ)` (`3 + φ = 7/2 + √5/2`). The
-items are written out in drawing order, each with its colour (accent, `faint` or the ink), its
+items are written out in drawing order, each with its colour (accent, role, `faint` or ink), its
 title and the incidences it records: the left disk about `-1` in accent 0, titled "the left
 circle", the right one about `1` in accent 1, the chord from `-E` to `E`, the arrow of the step
 `ζ²` from `1` in accent 2, `E` in accent 0 recording being on the left circle, `-E` in accent 1
 recording being on the right one, the centres, the labels `$E$` (accent 0), `$-E$` (accent 1)
-and `$\zeta^2$` (accent 2) at their points, the faint dashed radius from `-1` to `E` with its
-label `$\sqrt{3+\varphi}$` beside it, and the labels `$-1$` and `$+1$`. The records hold, exactly
-in ℚ(√5): `|E + 1|² = 3 + φ` and `|E - 1|² < 3 + φ`, so `E` is on the left circle and inside the
-right disk, and the same for `-E` with the sides exchanged. Not stated: how the builders and
-modifiers draw, the layout, how LeAnTeX typesets the labels, the fonts, the style's colour values
-and the pixels.
+and `$\zeta^2$` (step label) at their points, the faint dashed radius from `-1` to `E` with its
+label `$\sqrt{3+\varphi}$` (radius label) beside it, and the labels `$-1$` and `$+1$`.
+The records hold, exactly in ℚ(√5): `|E + 1|² = 3 + φ` and `|E - 1|² < 3 + φ`, so `E` is on
+the left circle and inside the right disk, and the same for `-E` with the sides exchanged.
+Not stated: how the builders and modifiers draw, the layout, how LeAnTeX sets the labels, the fonts,
+the shared palette and the pixels.
 The statement begins with the figure written out, with the definitions it is built from, so that it
 determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem planeDisks_spec :
-    planeDisks = ({ width := 480, items := planeItems } : Plane.Figure) ∧
+    planeDisks = ({ width := 480, items := planeItems, style := { plane := { roles := #[
+      ⟨"step label", ⟨0, 107, 73, 255⟩, ⟨64, 192, 146, 255⟩⟩,
+      ⟨"radius label", ⟨92, 92, 100, 255⟩, ⟨152, 156, 166, 255⟩⟩] } } } : Plane.Figure) ∧
     planeItems = (
       let z2 := Exact.Zeta5.pow 2
       #[leftDisk, rightDisk,
@@ -133,9 +143,9 @@ theorem planeDisks_spec :
         pointE, pointNegE, Plane.Exact.point leftCentre, Plane.Exact.point rightCentre,
         Plane.Exact.label "$E$" chordEnd .auto |>.accent 0,
         Plane.Exact.label "$-E$" (-chordEnd) .auto |>.accent 1,
-        Plane.Exact.label "$\\zeta^2$" (rightCentre + z2) .auto |>.accent 2,
+        Plane.Exact.label "$\\zeta^2$" (rightCentre + z2) .auto |>.role "step label",
         Plane.Exact.segment leftCentre chordEnd |>.faint |>.dashed,
-        Plane.Exact.labelBeside "$\\sqrt{3+\\varphi}$" leftCentre chordEnd |>.faint,
+        Plane.Exact.labelBeside "$\\sqrt{3+\\varphi}$" leftCentre chordEnd |>.role "radius label",
         Plane.Exact.label "$-1$" leftCentre .auto,
         Plane.Exact.label "$+1$" rightCentre .auto] : Array Plane.Item) ∧
     leftDisk =
@@ -158,9 +168,9 @@ theorem planeDisks_spec :
       Plane.Exact.point leftCentre, Plane.Exact.point rightCentre,
       Plane.Exact.label "$E$" chordEnd .auto |>.accent 0,
       Plane.Exact.label "$-E$" (-chordEnd) .auto |>.accent 1,
-      Plane.Exact.label "$\\zeta^2$" (rightCentre + Exact.Zeta5.pow 2) .auto |>.accent 2,
+      Plane.Exact.label "$\\zeta^2$" (rightCentre + Exact.Zeta5.pow 2) .auto |>.role "step label",
       Plane.Exact.segment leftCentre chordEnd |>.faint |>.dashed,
-      Plane.Exact.labelBeside "$\\sqrt{3+\\varphi}$" leftCentre chordEnd |>.faint,
+      Plane.Exact.labelBeside "$\\sqrt{3+\\varphi}$" leftCentre chordEnd |>.role "radius label",
       Plane.Exact.label "$-1$" leftCentre .auto, Plane.Exact.label "$+1$" rightCentre .auto] ∧
     (chordEnd - leftCentre).normSq = radius.radicand ∧
     Exact.QSqrt.lt (chordEnd - rightCentre).normSq radius.radicand = true ∧
@@ -177,11 +187,11 @@ figure_links planeDisks planeDisks_spec
 in sans-serif mathematics: file stem and figure. -/
 def planes (e : TextEngine := .tex) (sans : Option TextEngine := some .texSans) :
     Array (String × Plane.Figure) :=
-  #[("leantex-plane", { planeDisks with style := { Style.light with text := e } }),
-    ("leantex-plane-dark", { planeDisks with style := { Style.dark with text := e } })] ++
+  let disks := fun (base : Style) (engine : TextEngine) =>
+    { planeDisks with style := { diskStyle base with text := engine } }
+  #[("leantex-plane", disks .light e), ("leantex-plane-dark", disks .dark e)] ++
   match sans with
-  | some s => #[("leantex-plane-sans", { planeDisks with style := { Style.light with text := s } }),
-      ("leantex-plane-sans-dark", { planeDisks with style := { Style.dark with text := s } })]
+  | some s => #[("leantex-plane-sans", disks .light s), ("leantex-plane-sans-dark", disks .dark s)]
   | none => #[]
 
 /-- The figures with a style, each light and dark: file stem and figure. -/

@@ -506,6 +506,7 @@ private def diskChecks : Array (String × Bool) :=
         | .role "radius label" => it.faint
         | _ => it
       | _ => it }
+    let contrasts := lines.problems.filter (·.kind == .lowContrast)
     #[(s!"{name} meets the layout and contrast checks", placed.problems.isEmpty),
       (s!"{name} label positions",
         match labels with
@@ -514,7 +515,8 @@ private def diskChecks : Array (String × Bool) :=
           [a, b, c, d, e, g] == [6, 6, 6, 15, 10, 6] && (angle + 1.400936).abs < 1e-6
         | _ => false),
       (s!"{name} detects construction colors on labels",
-        lines.problems.any fun p => p.kind == .lowContrast && p.items == #[12])]
+        contrasts.any (·.items == #[12]) &&
+        (f.style.plane.onDark || contrasts.any (·.items == #[10])))]
 
 /-- All pure checks. -/
 def checks : Array (String × Bool) :=
@@ -608,6 +610,10 @@ def planeMutations : Array PILeanTest.SpecMutations.SpecMutation :=
       edits := [("pointE, pointNegE,", "pointNegE,")] },
     { file, anchor, what := "the label $E$ is at -E", spec := "planeDisks_spec",
       edits := [("Plane.Exact.label \"$E$\" chordEnd", "Plane.Exact.label \"$E$\" (-chordEnd)")] },
+    { file, anchor, what := "the radius label uses faint ink", spec := "planeDisks_spec",
+      edits := [("|>.role \"radius label\"", "|>.faint")] },
+    { file, anchor := "private def diskStyle", what := "the step label has the arrow color",
+      spec := "planeDisks_spec", edits := [("0, 107, 73, 255", "0, 120, 82, 255")] },
     { file, anchor, what := "the radius from -1 to E is not dashed", spec := "planeDisks_spec",
       edits := [("|>.faint |>.dashed", "|>.faint")] },
     { file, anchor := "def pointNegE : Plane.Item :=", spec := "planeDisks_spec",
