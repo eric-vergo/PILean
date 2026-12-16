@@ -46,7 +46,7 @@ def externalCap : Nat := 60
 /-- The most lines of one declaration a figure's page shows; the rest is at its source link. -/
 def codeLineCap : Nat := 200
 
-/-- The most characters of a pretty-printed signature or statement a page keeps. -/
+/-- The most characters of a pretty-printed signature or pin a page keeps. -/
 def signatureCap : Nat := 4000
 
 /-- The most pins written by `figure_pins%` that a figure's page lists for one theorem. -/
@@ -107,6 +107,9 @@ structure CodeDecl where
   endColumn : Nat := 0
   /-- SHA-256 of the source in Lean's range at table elaboration, empty if unavailable. -/
   sourceHash : String := ""
+  /-- The byte range and SHA-256 of the parsed theorem header in the declaration.
+  Without this range a page must keep the whole command. -/
+  header? : Option (Nat × Nat × String) := none
   /-- Its kind: `def`, `theorem`, `instance`, `structure`, `inductive`, `opaque` or `axiom`. -/
   kind : String := "def"
   /-- Its signature as Lean prints it, at most `signatureCap` characters: shown when the
@@ -134,7 +137,7 @@ def CodeDecl.digest (d : CodeDecl) (fm : FileMap) : String :=
 structure TheoremInfo where
   /-- The theorem's declaration. -/
   decl : CodeDecl
-  /-- Its statement as Lean prints it, at most `signatureCap` characters. -/
+  /-- Its statement as Lean prints it for previews, or empty if printing failed. -/
   statement : String
   /-- The axioms it rests on, by name, sorted. -/
   axioms : Array String

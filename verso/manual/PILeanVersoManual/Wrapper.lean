@@ -284,7 +284,9 @@ def pageDataProblem? (decl : String) (fig : SiteFigure) (data : Option FigurePag
   match fig.standing, data with
   | .linked ts, some d | .linkedFloating ts, some d | .partialStatement ts, some d
   | .conditional ts, some d =>
-    if d.theorems.map (·.decl.name) == ts then none
+    if ts.isEmpty || ts.any (·.trimAscii.isEmpty) then
+      some s!"{decl}: the standing requires a named theorem"
+    else if d.theorems.map (·.decl.name) == ts then none
     else some s!"{decl}: the page data's theorems are not those of the figure's standing"
   | .linked _, Option.none | .linkedFloating _, Option.none | .partialStatement _, Option.none
   | .conditional _, Option.none =>
@@ -400,9 +402,18 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
         let some hl ← declCode? d
           | problems := problems.push s!"{d.name}: no matching source for {d.file} at line {d.line}"
             continue
-        let (leaves, _) := shownCode hl (i < p.theorems.size)
-        let text := (String.join (leaves.toList.map leafText)).trimAscii.toString
-        rows := rows.push (d.name, Sha256.hex (Sha256.hashString text))
+        if i < p.theorems.size then
+          -- Use the parsed source directly. A rendering error must not redefine the reference.
+          let expected := d.header?.map (·.2.2) |>.getD d.sourceHash
+          let shown := shownTheorem hl d
+          let text := (String.join (shown.toList.map leafText)).trimAscii.toString
+          if text.isEmpty || Sha256.hex (Sha256.hashString text) != expected then
+            problems := problems.push s!"{d.name}: displayed theorem differs from its source"
+          rows := rows.push (d.name, expected)
+        else
+          let (leaves, _) := shownCode hl false
+          let text := (String.join (leaves.toList.map leafText)).trimAscii.toString
+          rows := rows.push (d.name, Sha256.hex (Sha256.hashString text))
       sources := sources.push (name, toJson rows)
     let kind := if w.highlightRequired then "error" else "warning"
     for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"

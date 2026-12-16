@@ -63,6 +63,21 @@ def declKind (env : Environment) (n : Name) : String :=
 def capText (s : String) : String :=
   if s.length ≤ signatureCap then s else (s.take signatureCap).toString ++ " …"
 
+/-- Parse the entire theorem with the generator's syntax. Use the end of the signature,
+including all its terms, and check that the declaration value follows it. Local notation
+may be unavailable here. In that case keep the entire command, including its proof. -/
+def theoremHeader? (env : Environment) (source : String) : Option (Nat × Nat × String) := do
+  let cmd ← (Parser.runParserCategory env `command source).toOption
+  guard (cmd.isOfKind ``Parser.Command.declaration)
+  let thm := cmd[1]
+  guard (thm.isOfKind ``Parser.Command.theorem && thm[2].isOfKind ``Parser.Command.declSig)
+  let start ← ((cmd[0].getArgs.extract 1).findSome? (·.getPos?)) <|> thm.getPos?
+  let stop ← thm[2].getTailPos?
+  let proofStart ← thm[3].getPos?
+  guard (start < stop && stop ≤ proofStart && proofStart.byteIdx < source.utf8ByteSize)
+  let text := String.Pos.Raw.extract source start stop
+  return (start.byteIdx, stop.byteIdx, PILean.Sha256.hex (PILean.Sha256.hashString text))
+
 /-- A declaration's place and signature, at the distance `depth`, reached through `via`. -/
 def codeDecl (n : Name) (depth : Nat) (via : String := "") : MetaM CodeDecl := do
   let env ← getEnv
@@ -78,7 +93,9 @@ def codeDecl (n : Name) (depth : Nat) (via : String := "") : MetaM CodeDecl := d
     endColumn := (ranges.map (·.range.endPos.column)).getD 0,
     kind := declKind env n, signature, depth, via }
   let some fm ← moduleSource? mod | return d
-  return { d with sourceHash := d.digest fm }
+  let header? := if depth == 0 && d.kind == "theorem" then theoremHeader? env (d.source fm)
+    else none
+  return { d with sourceHash := d.digest fm, header? }
 
 /-- The constants a declaration names, for the search: a definition's type and value, a
 theorem's statement only, an inductive type's constructors' types, an opaque constant's type. -/
@@ -134,7 +151,7 @@ def figurePageData (r : FigureRecord) (s : Standing) (names : Array Name) :
   let roots := #[r.module.getRoot]
   let figure := { ← codeDecl r.decl 0 with sourceHash := r.sourceHash }
   let theorems ← (s.theorems.zip names).mapM fun (t, n) => do
-    let statement ← try pure (capText (toString (← ppExpr (← getConstInfo n).type)))
+    let statement ← try pure (toString (← ppExpr (← getConstInfo n).type))
       catch _ => pure ""
     let axioms := (← collectAxioms n).map (·.toString) |>.qsort (· < ·)
     let (pinCount, pins) ← statementPinsShown (← getConstInfo n).type

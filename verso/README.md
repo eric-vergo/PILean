@@ -301,7 +301,11 @@ the page explains why it shows a signature when the source cannot be confirmed.
 
 Before rendering the pages, the generator records the names and SHA-256 digests of the
 declarations to display, in order, in `<output>/pilean-sources.json`. A linked theorem's
-statement is shown in full. For publication, run
+statement is shown in full. Lean parses the declaration when the generator is built. The
+reference digest covers the source through the end of the signature, excluding its doc comment.
+If Lean cannot isolate the signature, for example because a local notation is unavailable, the
+reference and the page include the entire command with its proof. The highlighted text must
+match this reference. For publication, run
 `python3 -I tools/site/page_check.py <output>/html-multi --words WORDS --sources <output>/pilean-sources.json`
 with the output of `lake exe pilean-info --standing-words` in `WORDS`. The check compares the
 text in the finished HTML and the copy of the index under `-verso-data` with the separate

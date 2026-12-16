@@ -215,9 +215,16 @@ def shownCode (hl : Highlighted) (statementOnly : Bool) : Array Highlighted × B
   if statementOnly then ((statementPart leaves).getD leaves, false)
   else takeLines codeLineCap leaves
 
+/-- The source of a theorem on a figure page. Without an authenticated signature range
+the complete command is safer than a prefix that may omit part of the claim. -/
+def shownTheorem (hl : Highlighted) (d : CodeDecl) : Array Highlighted :=
+  let leaves := plainCode hl
+  (statementAtRange leaves d.header?).getD leaves
+
 /-- A declaration's section: its kind, name and place, then its source as highlighted Lean (at
 most `codeLineCap` lines except for statements), or its signature when the source is unavailable.
-`statementOnly` shows a theorem's statement only, in a section of the class `pilean-page-theorem`.
+`statementOnly` keeps the proof if the header cannot be isolated. Its section has the class
+`pilean-page-theorem`.
 -/
 def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions)
     (s : DeclStyle) (d : CodeDecl) (note : Html := .empty) (statementOnly : Bool := false)
@@ -226,13 +233,16 @@ def declSection {m : Type → Type} [Monad m] [MonadLiftT IO m] (o : SiteOptions
   let code? ← (declCode? d : IO _)
   let body : Html ← match code? with
     | some hl =>
-      let (shown, cut) := shownCode hl statementOnly
+      let (shown, cut) := if statementOnly then (shownTheorem hl d, false) else shownCode hl false
       let code ← codeBlock shown
       pure (.seq #[el "div" "pilean-page-code" code,
         if cut then el "p" "pilean-page-cut"
           (txt s!"The first {codeLineCap} lines; the rest is at the source link.") else .empty])
     | Option.none =>
-      pure (.seq #[el "p" "pilean-page-note" (txt signatureOnlyText), plainBlock fallback])
+      if statementOnly && fallback.trimAscii.isEmpty then
+        pure (el "p" "pilean-figure-missing" (txt "The theorem statement is unavailable."))
+      else
+        pure (.seq #[el "p" "pilean-page-note" (txt signatureOnlyText), plainBlock fallback])
   let kind := el "span" "pilean-page-kind" (txt d.kind)
   pure <| el "section" cls (.seq #[
       el "h3" "pilean-page-decl-title" (.seq #[kind, txt " ", s.decl d.name, txt " ",

@@ -89,6 +89,41 @@ run_meta do
   let some _ ← PILean.Trust.figureTheoremProblem? `unlinked ``ManualExample.two_mul_triangle
     | throwError "a statement that does not name the figure was accepted"
 
+-- The statement may contain assignments, even outside brackets. The proof never supplies
+-- a delimiter for a missing statement, and stale ranges cannot select a different claim.
+open Lean in
+run_meta do
+  let env ← getEnv
+  for expected in ["theorem plain : True",
+      "private theorem π : let x := f (n := 3); x = x",
+      "theorem nested : a = { xs := #[1], ys := #[2], arrows := [] } ∧ a = b",
+      "theorem words : \"π := β\" = /- := -/ \"π := β\""] do
+    let source := "/-- π := -/\n" ++ expected ++ " -- :=\n  := by trivial"
+    let some header := theoremHeader? env source
+      | throwError "missing signature in {source}"
+    for leaves in [#[.text source], #[.text "/-- π := -/\n", .text expected,
+        .text " -- :=\n  := by trivial"]] do
+      let some shown := statementAtRange leaves (some header)
+        | throwError "missing highlighted statement in {source}"
+      unless String.join (shown.toList.map leafText) == expected do
+        throwError "wrong statement in {source}"
+      let (start, stop, digest) := header
+      for bad in [none, some (start, stop - 1, digest), some (start, stop + 100, digest),
+          some (start, stop, ""), some (start, start, digest)] do
+        if (statementAtRange leaves bad).isSome then throwError "accepted invalid range"
+  for bad in ["theorem x : True", "theorem x : := by trivial", "theorem x : True :=",
+      "theorem x : let a := 1; a = a", "def x : Nat := 1"] do
+    if (theoremHeader? env bad).isSome then throwError "accepted {bad}"
+  let head : Array SubVerso.Highlighting.Highlighted :=
+    #[.token ⟨.keyword (some `Lean.Parser.Command.theorem) none none, "theorem"⟩,
+      .text " x : let y ", .token ⟨.delim (some `Lean.Parser.Term.letDecl) none none, ":="⟩,
+      .text " 0; y = y"]
+  let full := head ++ #[.token ⟨.delim (some `Lean.Parser.Command.declValSimple) none none,
+    ":="⟩, .text " rfl"]
+  unless (statementPart full).map (·.map leafText) == some (head.map leafText) &&
+      (statementPart head).isNone && (statementPart (full ++ full)).isNone do
+    throwError "expected one declaration value"
+
 /-- The table of figures of this module's environment, with the page data. -/
 def table : SiteFigures := site_figures%
 
