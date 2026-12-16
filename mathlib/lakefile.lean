@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import Lake
 
@@ -13,8 +13,7 @@ theorems that bound the distance. `PILeanMathlib.Examples.SineFigure` is a figur
 PILean only); `PILeanMathlib.Examples.Sine` is the theorem about it. The gallery generator
 `pilean-mathlib-gallery` writes `examples/`; `lake test` runs the checks.
 
-PILean itself (the package in the parent directory) has no dependencies; this package adds
-Mathlib, at a fixed commit.
+PILean in the parent directory requires LeAnTeX. This package adds Mathlib at a fixed commit.
 -/
 
 open Lake DSL

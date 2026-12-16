@@ -6,13 +6,13 @@ Lean declaration marked `@[figure]`; the site's build draws it, writes the files
 record and fingerprint and a manifest, and the page shows the picture with a caption that leads
 back to the declaration and to a theorem about it.
 
-PILean itself has no dependencies. This package, in its own folder, adds Verso and Verso
-Blueprint (pinned in `lakefile.lean`) and depends on PILean through the parent folder. A
-warning in this package's own modules (and in `manual/`'s) fails `lake build`
-(`warningAsError`); `lake build --wfail` fails as well on the deprecation warnings of the pinned
-Verso Blueprint, which are not PILean's. A plain
-Verso manual without Verso Blueprint uses `pilean-verso-manual` (the folder
-[`manual/`](manual/README.md)), on which this package builds.
+PILean uses LeAnTeX to typeset text in figures. This package uses PILean from the parent
+folder and pins Verso, SubVerso and Verso Blueprint in `lakefile.lean`.
+
+A warning in this package or its `manual/` adapter fails `lake build` (`warningAsError`).
+The stricter `lake build --wfail` also rejects deprecation warnings from the pinned Verso
+Blueprint. For a plain Verso manual, use the `pilean-verso-manual` adapter in
+[`manual/`](manual/README.md).
 
 ## Use
 
