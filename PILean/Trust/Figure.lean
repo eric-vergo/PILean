@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Plot.Figure
 import PILean.Plane
@@ -239,18 +240,14 @@ def claimLead : String := "Claimed by the build:"
 establish a label, and of the section of a figure's page that says it in short. -/
 def establishTitle : String := "Establish a label yourself"
 
-/-- What the audit checks of a picture besides the theorem, and what it does not check, as
-`claimLimitText` and `auditedText` both say it: the features of PILean's list that the kernel
-decides, the render check at `Picture.Visibility.scale` pixels to a point of the picture rebuilt
-from the kernel's term (compiled code of PILean, not a proof, which counts a mark covered in part as
-seen), the check of the ink of the texts that only the build makes, and the page. -/
+/-- Scope of the audit's render check. It applies only to the two linked standings and
+pictures that the audit can rebuild from the kernel's term. -/
 def auditPictureText : String :=
-  s!"For a picture, the audit also decides again with the kernel its floating parts and the \
-    features of PILean's list that can hide a mark. It rebuilds the picture from the kernel's term \
-    of its value and draws it with its own renderer at {Picture.Visibility.scale} pixels to a \
-    point, to check that each mark changes enough pixels to count as seen (a mark that others \
-    cover in part counts as seen); that check is compiled code, not a proof. Only the build checks \
-    where the ink of each text lands. The audit does not check this page or the statement that \
+  "For a PILean.Picture with a linked or linked-floating label, the audit checks the floating \
+    parts and hiding rules with the kernel. It rebuilds the picture from the kernel term and \
+    checks ink placement and visibility in both themes at native and quadruple resolution. \
+    These samples are not a proof of readability. The audit does not check other renderings, \
+    this page or the statement that \
     this page shows."
 
 /-- What every checked text says last, for each class: the build claims the label, the build's
@@ -778,7 +775,7 @@ structure Output where
   `linked-floating` with such a place is not written (`standingRenderProblems`). -/
   inkProblems : Unit → Array String := fun _ => #[]
   /-- For a picture: its marks that are not seen when it is drawn (`PILean.Picture.visibility`:
-  each mark left out of a drawing at `Visibility.scale` pixels to a point, in the light and the
+  each mark left out at native and quadruple resolution, in the light and the
   dark theme). This is compiled code, not a proof: a figure of the standing `linked` or
   `linked-floating` with such a mark is not written (`standingRenderProblems`), and the audit runs
   the check again with its own renderer. -/

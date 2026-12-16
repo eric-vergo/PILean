@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Picture
 import PILean.Picture.Hiding
@@ -15,7 +16,7 @@ import PILean.Trust.Decode
   line, a double line and a large glyph over marks, a picture made flat by its view, a segment on
   a fill of its ink, a node pushed off the view, a segment too short to see, an invisible ink.
   `Picture.visibility` names a mark of each. A picture of segments, a dot and a text names none,
-  nor do segments that a glyph covers in part, nor a segment drawn twice (seen as one). A segment
+  nor do lines that cross or that a glyph covers in part. A duplicate fails. A segment
   in the color of the dark page is named in the dark theme and not in the light one.
 * **The two forms.** For each sample picture of PILean (`PictureRender.samples`,
   `PictureRender.extras`), in both themes, each mark has the same verdict when the check renders
@@ -67,9 +68,32 @@ def short : Picture Rat where
   elems := [mark, segment at(2, 0) at(2 + 1 / 10000, 0)]
   view := some ((-1, -1), (5, 2))
 
+/-- Only the far end of the first segment remains visible. The kernel rules allow both marks. -/
+def sliver : Picture Rat where
+  elems := [segment at(0, 0) at(10, 0),
+    segment at(-1, 1 / 100) at(99 / 10, 1 / 100) |>.width 2]
+  unit := some 20
+
+/-- A view that exposes the same short end of a long segment. -/
+def cropped : Picture Rat :=
+  { sliver with elems := sliver.elems.take 1, view := some ((99 / 10, -1), (11, 1)) }
+
+/-- A large outline surrounds text covered by another mark. -/
+def obscuredText : Picture Rat where
+  elems := [node "box" "x" |>.shape .rect |>.minSize 50 40 |>.pos at(0, 0),
+    segment at(-1, 0) at(1, 0) |>.width 20]
+  unit := some 10
+
 /-- The pictures whose marks are not seen, each with its name. -/
 def attacks : List (String × Picture Rat) :=
-  [ ("a line 100 points wide over two segments",
+  [ ("a nearly hidden segment", sliver),
+    ("a segment cropped to its end", cropped),
+    ("two coincident segments", { elems := [mark, seg, seg] }),
+    ("two nearly coincident segments", { elems := [seg,
+      segment at(0, 1 / 1000) at(4, 1 / 1000)], unit := some 10 }),
+    ("a very short isolated segment",
+      { elems := [segment at(0, 0) at(1 / 40, 0)], unit := some 10 }),
+    ("a line 100 points wide over two segments",
       { elems := [seg, mark, segment at(0, 1 / 2) at(4, 1 / 2) |>.width 100] }),
     ("a double line on a segment", { elems := [seg, mark, seg.double 3] }),
     ("a glyph at 200 points over two segments", glyph),
@@ -87,13 +111,11 @@ def darkOnly : Picture Rat where
 def clean : Picture Rat where
   elems := [seg, mark, dot at(2, 1 / 2), node "n" "$x$" |>.pos at(2, 2)]
 
-/-- Marks that are seen though another covers a part of them, or lies on them: two long segments
-under the middle of a large glyph, and a segment drawn twice in one place (the smoothing at the
-edges of the two layers differs, so neither copy is named). -/
+/-- Marks with incidental overlap that leave enough of each mark visible. -/
 def partly : List (String × Picture Rat) :=
   [("two long segments under a glyph", { elems := [seg, mark,
       node "n" "■" |>.pos at(2, 1 / 2) |>.textSize 200] }),
-    ("a segment drawn twice", { elems := [mark, seg, seg] })]
+    ("crossing lines", { elems := [seg, segment at(2, -1) at(2, 1)] })]
 
 /-- PILean's sample pictures. -/
 def samples : List (String × Picture Rat) := PictureRender.samples ++ PictureRender.extras
@@ -109,11 +131,23 @@ def checks : Array (String × Bool) :=
     (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
   #[("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty),
     ("visibility: a segment in the color of the dark page is named in the dark theme only",
-      darkOnly.visibility.length == 1 && darkOnly.visibility.all (·.contains "the dark theme")),
-    ("visibility: a mark is seen by 4 pixels that are a quarter of its own, or by 32 pixels; not \
-        by fewer, nor by 3",
-      Drawing.seen 5 20 && Drawing.seen 40 1000 && !Drawing.seen 20 1000 &&
-        !Drawing.seen 3 3),
+      !darkOnly.visibility.isEmpty && darkOnly.visibility.all (·.contains "the dark theme")),
+    ("visibility: area cannot excuse coverage, and one pixel cannot suffice",
+      Drawing.seen 4 8 && !Drawing.seen 40 1000 && !Drawing.seen 1 1 &&
+        !Drawing.seen 3 3 && !Drawing.seen 40 0),
+    ("visibility: antialiasing alone cannot establish a second stroke",
+      !Drawing.sufficient ⟨40, 40, 500, 4000⟩ && !Drawing.sufficient ⟨4, 4, 60, 60⟩),
+    ("visibility: the geometric rules permit the pair but the pixel test finds the short end",
+      sliver.hidden.isEmpty && sliver.visibility.any (·.contains "#0")),
+    ("visibility: the view cannot reduce the denominator to the exposed end",
+      cropped.visibility.any (·.contains "not inside the view")),
+    ("visibility: a visible outline cannot stand for its obscured text",
+      obscuredText.visibility.any (·.contains "box (text)")),
+    ("visibility: a display too small to distinguish marks or too large to inspect fails",
+      let d := clean.drawing
+      (d.displayProblems Theme.light.page d.width).isEmpty &&
+        !(d.displayProblems Theme.light.page 1).isEmpty &&
+        !(d.displayProblems Theme.light.page 1000000).isEmpty),
     ("visibility: the two forms agree when the counts differ by rounding and the verdicts match",
       Drawing.formsAgree (some (1000, 1000)) (some (1004, 1006)) &&
         Drawing.formsAgree (some (3, 3)) (some (2, 2)) && Drawing.formsAgree none none),

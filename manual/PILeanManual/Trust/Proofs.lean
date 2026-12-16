@@ -378,11 +378,11 @@ build claims. The page puts "Claimed by the build:" in front of it
 ({name}`PILean.Trust.claimLead`). Each text of what PILean checked ends with these sentences: "The
 build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. For a picture, ..." ({name}`PILean.Trust.claimLimitText`): for a picture,
-the audit also checks the features of PILean's list that can hide a mark, rebuilds the picture from
-the kernel's term of its value, and draws it with its own renderer to check that each mark changes
-enough pixels to count as seen (a mark that others cover in part counts as seen). That check is
-compiled code, not a proof. The page also shows the checker that the build names, as "PILean
+theorem and its proof. For a PILean.Picture, ..." ({name}`PILean.Trust.claimLimitText`). For a
+{name}`PILean.Picture` with a linked or linked-floating label, the audit checks the hiding rules.
+It rebuilds the picture from the kernel term. It checks ink placement and visibility in both
+themes at native and quadruple resolution. These samples do not prove readability.
+The page also shows the checker that the build names, as "PILean
 checker of the build: C" ({name}`PILean.Trust.checkerId`). This tells what the build says;
 it is not a check.
 

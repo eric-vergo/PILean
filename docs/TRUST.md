@@ -664,12 +664,11 @@ the build:" in front of it (`claimLead`), and every checked text ends with these
 
 The build that made this file claims this label. Someone who controls that build can make a false
 label. To establish it, get PILean yourself and run its audit on this project. The audit checks the
-theorem and its proof. For a picture, the audit also decides again with the kernel its floating
-parts and the features of PILean's list that can hide a mark. It rebuilds the picture from the
-kernel's term of its value and draws it with its own renderer at 4 pixels to a point, to check that
-each mark changes enough pixels to count as seen (a mark that others cover in part counts as seen);
-that check is compiled code, not a proof. Only the build checks where the ink of each text lands.
-The audit does not check this page or the statement that this page shows.
+theorem and its proof. For a PILean.Picture with a linked or linked-floating label, the audit
+checks the floating parts and hiding rules with the kernel. It rebuilds the picture from the
+kernel term and checks ink placement and visibility in both themes at native and quadruple
+resolution. These samples are not a proof of readability. The audit does not check other
+renderings, this page or the statement that this page shows.
 
 A label is established only by `pilean-audit` that a third party runs from a PILean and a Lean that
 they got themselves ("Establish a label yourself" and "The audit" below).
@@ -1104,13 +1103,11 @@ PILean's libraries and LeAnTeX at revision R, which sets the text. Definitions t
 a declaration need no statement. The build claims that PILean's renderer drew the picture from that
 value. PILean did not check the rest of T. The build that made this file claims this label. Someone
 who controls that build can make a false label. To establish it, get PILean yourself and run its
-audit on this project. The audit checks the theorem and its proof. For a picture, the audit also
-decides again with the kernel its floating parts and the features of PILean's list that can hide a
-mark. It rebuilds the picture from the kernel's term of its value and draws it with its own renderer
-at 4 pixels to a point, to check that each mark changes enough pixels to count as seen (a mark that
-others cover in part counts as seen); that check is compiled code, not a proof. Only the build
-checks where the ink of each text lands. The audit does not check this page or the statement that
-this page shows.
+audit on this project. The audit checks the theorem and its proof. For a PILean.Picture with a
+linked or linked-floating label, the audit checks the floating parts and hiding rules with the
+kernel. It rebuilds the picture from the kernel term and checks ink placement and visibility in
+both themes at native and quadruple resolution. These samples are not a proof of readability. The
+audit does not check other renderings, this page or the statement that this page shows.
 
 When a link of the figure names trusted libraries, the page says instead:
 
@@ -1124,13 +1121,11 @@ chose to trust. Definitions that Lean makes from a declaration need no statement
 that PILean's renderer or a library that the author chose to trust drew the picture from that value.
 PILean did not check the rest of T. The build that made this file claims this label. Someone who
 controls that build can make a false label. To establish it, get PILean yourself and run its audit
-on this project. The audit checks the theorem and its proof. For a picture, the audit also decides
-again with the kernel its floating parts and the features of PILean's list that can hide a mark. It
-rebuilds the picture from the kernel's term of its value and draws it with its own renderer at 4
-pixels to a point, to check that each mark changes enough pixels to count as seen (a mark that
-others cover in part counts as seen); that check is compiled code, not a proof. Only the build
-checks where the ink of each text lands. The audit does not check this page or the statement that
-this page shows.
+on this project. The audit checks the theorem and its proof. For a PILean.Picture with a linked
+or linked-floating label, the audit checks the floating parts and hiding rules with the kernel.
+It rebuilds the picture from the kernel term and checks ink placement and visibility in both
+themes at native and quadruple resolution. These samples are not a proof of readability. The
+audit does not check other renderings, this page or the statement that this page shows.
 
 The definitions that Lean makes from a declaration are matchers, projections, constructor indices
 and the other constructions of an inductive type. The declaration fixes them, and PILean finds each
@@ -1146,13 +1141,11 @@ joined by “and”, “or”, and by “there is” and “for all” over type
 front of equations and relations, and of “or” between them. PILean did not check what T states about
 the figure. The statement can be trivially true. The build that made this file claims this label.
 Someone who controls that build can make a false label. To establish it, get PILean yourself and run
-its audit on this project. The audit checks the theorem and its proof. For a picture, the audit also
-decides again with the kernel its floating parts and the features of PILean's list that can hide a
-mark. It rebuilds the picture from the kernel's term of its value and draws it with its own renderer
-at 4 pixels to a point, to check that each mark changes enough pixels to count as seen (a mark that
-others cover in part counts as seen); that check is compiled code, not a proof. Only the build
-checks where the ink of each text lands. The audit does not check this page or the statement that
-this page shows.
+its audit on this project. The audit checks the theorem and its proof. For a PILean.Picture with
+a linked or linked-floating label, the audit checks the floating parts and hiding rules with the
+kernel. It rebuilds the picture from the kernel term and checks ink placement and visibility in
+both themes at native and quadruple resolution. These samples are not a proof of readability. The
+audit does not check other renderings, this page or the statement that this page shows.
 
 A conditional figure's page says of each of its theorems T:
 
@@ -1163,12 +1156,11 @@ hypothesis. A form that PILean does not read can be free of hypotheses, but PILe
 label. The hypotheses can be false, or the type can be empty, and then T says nothing about the
 figure. The build that made this file claims this label. Someone who controls that build can make a
 false label. To establish it, get PILean yourself and run its audit on this project. The audit
-checks the theorem and its proof. For a picture, the audit also decides again with the kernel its
-floating parts and the features of PILean's list that can hide a mark. It rebuilds the picture from
-the kernel's term of its value and draws it with its own renderer at 4 pixels to a point, to check
-that each mark changes enough pixels to count as seen (a mark that others cover in part counts as
-seen); that check is compiled code, not a proof. Only the build checks where the ink of each text
-lands. The audit does not check this page or the statement that this page shows.
+checks the theorem and its proof. For a PILean.Picture with a linked or linked-floating label,
+the audit checks the floating parts and hiding rules with the kernel. It rebuilds the picture
+from the kernel term and checks ink placement and visibility in both themes at native and
+quadruple resolution. These samples are not a proof of readability. The audit does not check
+other renderings, this page or the statement that this page shows.
 
 Each page ends its standing with the section "Establish a label yourself", which says:
 
@@ -1202,12 +1194,11 @@ Each page ends its standing with the section "Establish a label yourself", which
    that a statement has no hypothesis, that the type of each variable in front of it has an element,
    that the value is not built from the figure, and that the statement has the form that its label
    needs. The kernel does not check these rules.
-8. For a picture, the audit also decides again with the kernel its floating parts and the features
-   of PILean's list that can hide a mark. It rebuilds the picture from the kernel's term of its
-   value and draws it with its own renderer at 4 pixels to a point, to check that each mark changes
-   enough pixels to count as seen (a mark that others cover in part counts as seen); that check is
-   compiled code, not a proof. Only the build checks where the ink of each text lands. The audit
-   does not check this page or the statement that this page shows. Compare the statement that the
+8. For a PILean.Picture with a linked or linked-floating label, the audit checks the floating
+   parts and hiding rules with the kernel. It rebuilds the picture from the kernel term and
+   checks ink placement and visibility in both themes at native and quadruple resolution.
+   These samples are not a proof of readability. The audit does not check other renderings,
+   this page or the statement that this page shows. Compare the statement that the
    audit prints with this page.
 
 For step 3, the audit draws a picture that it rebuilds from the kernel's term for the value.
@@ -1334,32 +1325,22 @@ The rules above judge the value. What they do not find, the drawing can still hi
 another, a mark too small or outside the page. So a picture of the standing `linked` or
 `linked-floating` is drawn and checked (`PILean.Picture.visibility`, `PILean/Picture/Visibility.lean`):
 
-* It is drawn in the light and in the dark theme, with LeAnTeX, at 4 pixels to a point
-  (`Visibility.scale`).
-* For each mark that draws anything, the same page is drawn without that mark. A pixel changes when
-  it differs by at least 12 of luma (`(299 r + 587 g + 114 b) / 1000` of the 8-bit values,
-  `Visibility.minLuma`, below the 16 that route `pageInk` asks of a fill). The mark is seen when at
-  least 4 pixels change (`Visibility.minPixels`), and at least 32 pixels, two square points
-  (`Visibility.minArea`), or a quarter of the pixels that it changes when it is drawn alone on the
-  page (`Visibility.minShare`): a mark that another covers changes only the smoothed pixels at the
-  edges that the two share, and a large mark that others cover in part stays seen by its area.
-  Otherwise the build refuses the figure, with a sentence that names the mark and the theme
-  (`Output.unseen`, `standingRenderProblems`), and writes no file.
-* A mark changes pixels only inside a box that holds its ink (its outlines, made larger by half the
-  width of its line times the miter limit, or times 3/2 for a line that is not mitered:
-  `Impl.markBox`), so the check draws that box with a margin of 2 pixels, and only the marks whose
-  ink can reach it. A test compares this with drawing the whole page for each mark, on PILean's
-  sample pictures, in both themes (`PILeanTest.VisibilityChecks`): every mark has the same verdict,
-  and the numbers of pixels agree within 2 pixels and a two hundredth (the renderer cuts lines at
-  the edges of the smaller image, which moves their smoothed pixels by a little;
-  `Drawing.formsAgree`).
-* A mark that draws nothing (a node without text and without an outline, a point) is not checked.
-  A mark drawn twice in one place is seen as one: the smoothing at the edges of the two layers
-  differs, so neither copy is named.
-* A mark is seen when a large enough part of it is (above): a mark that another covers only in part
-  is not named (route `covers` judges what is drawn over it). A node's fill, outline and text are
-  one mark, so the check does not see a text that its own node's fill hides (route `under` judges
-  it); a label is a mark of its own.
+* PILean draws light and dark versions with LeAnTeX. It checks the native canvas and a raster
+  with four samples per canvas pixel along each axis. A node outline or a pin line and its text
+  supply separate marks. Ink bounds more than half a point beyond a view fail before the page
+  clip can reduce the comparison area.
+* For each mark the renderer compares the full drawing with one that omits the mark. It also
+  compares the mark alone with the empty page. A difference counts from 12 units of luma
+  (`(299 r + 587 g + 114 b) / 1000` of the 8-bit channels). Both comparisons need four changed
+  pixels. Removing the mark must change at least half as many pixels as drawing it alone.
+* On pixels that change in both comparisons, sum the lesser absolute difference at each pixel.
+  The sum must reach 255 and 30 percent of the isolated mark's summed differences. This keeps
+  a bright fringe from compensating for a hidden interior. The renderer refuses a surface above
+  16,777,216 pixels or a total of more than 67,108,864 pixels in the comparison boxes.
+* Each comparison uses the box of the mark's ink (`Impl.markBox`) with a two-pixel margin
+  and includes the marks whose boxes can reach it. The whole-page reference in
+  `PILeanTest.VisibilityChecks` compares the two pixel counts within rounding tolerance.
+  Points without ink and nodes with neither text nor outline have no pixels to compare.
 * The audit repeats the check with its own renderer, for a figure that it classifies as `linked` or
   `linked-floating` (`pictureUnseen`). It runs none of the project's code: the kernel reduces the
   figure's value (`Lean.Kernel.whnf`), one constructor at a time, and PILean's decoder builds the
@@ -1387,20 +1368,11 @@ after a mark with such a location is refused); with a view, such a location is r
 label's place on its element is a convention of drawing; the glyphs of the text engine are judged
 only by where their ink lands (above).
 
-Known limits of the render check, which a review found with pictures that the rules accept and the
-check counts as seen:
-
-* **Partial cover.** A mark that other marks cover but for a part of 32 pixels, or of a quarter of
-  its own pixels, is seen: a line 2 points wide over all but the last 0.05 units of a line 1 point
-  wide leaves that line seen. The check asks that each mark be seen, not that it be seen whole.
-* **An exact cover of the same shape.** A mark under a mark of the same path and width in another
-  color is seen by the smoothed pixels at the edges, where the two colors mix.
-* **Tiny marks.** A mark of a few pixels is seen as what it draws: a segment a quarter of a point
-  long, or a row of dots along a line, is ink on the page, and the check does not ask whether it
-  reads as a segment.
-* **Other kinds of figure.** The routes and the render check judge pictures (`PILean.Picture`). A
-  figure of another kind (`Plane.Figure`, `Diagram`, `Plot.Figure`, …) states its items in its own
-  statements, and neither judges what its drawing hides.
+The samples do not establish readability at arbitrary sizes, accurate labels or which part
+of a partially occluded mark matters to a theorem. `Drawing.displayProblems` tests a specified
+width in pixels. Compare the actual files, each rendition, page theme, display size and frame
+with the mathematical statement before publication. A successful audit of a theorem about a
+different figure type provides no raster evidence for that type.
 
 ### A page of a release that ran the audit
 
@@ -1414,12 +1386,11 @@ The release ran PILean's audit (identity I, PILean R, which the publisher chose)
 files of this build, and the audit gave this label; Lean's kernel checked the theorem and its proof
 again. This holds only if every compiled file that the audit read is as Lean writes it: the build
 runs the author's code, which can write a malformed compiled file that takes control of the audit
-and makes it print a false label. For a picture, the audit also decides again with the kernel its
-floating parts and the features of PILean's list that can hide a mark. It rebuilds the picture from
-the kernel's term of its value and draws it with its own renderer at 4 pixels to a point, to check
-that each mark changes enough pixels to count as seen (a mark that others cover in part counts as
-seen); that check is compiled code, not a proof. Only the build checks where the ink of each text
-lands. The audit does not check this page or the statement that this page shows. To establish the
+and makes it print a false label. For a PILean.Picture with a linked or linked-floating label,
+the audit checks the floating parts and hiding rules with the kernel. It rebuilds the picture
+from the kernel term and checks ink placement and visibility in both themes at native and
+quadruple resolution. These samples are not a proof of readability. The audit does not check
+other renderings, this page or the statement that this page shows. To establish the
 label independently, run your own audit.
 
 PILean's adapters write `claimLead`; a release that ran the audit puts these words in its place
@@ -1595,8 +1566,8 @@ independently of the project, and one command.
    library and of another library, source files of the audit that changed after its build, a
    signal that asked the audit to end, or an error of the system). A refusal establishes nothing,
    whatever lines and counts are above it.
-8. What the audit does not check: the pages, the statements that the pages show, where the ink of
-   a text lands (the build checks it), and anything that its render check at 4 pixels to a point
+8. What the audit does not check: the pages, the statements that the pages show, and
+   anything that its render check at native and quadruple resolution
    does not see (that check is compiled code, not a proof). Compare the statement that the audit prints, raw, with the statement on the page yourself.
    A page can show a statement through the author's notation and delaborators, and a file can hold
    another picture than the figure's value gives.
