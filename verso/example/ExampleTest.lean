@@ -310,6 +310,10 @@ def checks : Array (String × Bool) := #[
         frames := #[default, default, default, default] }
     frameCounter fs 3 == "" && frameStepText fs 3 == "c = 1/4" &&
       frameLabel fs 3 == "r = 2 · c = 1/4"),
+  ("the unit window records five incidences and a nearby radius still raises five questions",
+    Example.familyExplorer.problems.isEmpty &&
+      ((Example.windowAbout 0.999 0).problems.filter (·.kind == .undecidedIncidence)).size == 5 &&
+      ((Example.windowAbout 1 0).toSvg.splitOn "on the window").length == 6),
   ("markup: a family of two parameters has a slider for each and names the played one",
     let fs : FrameSet :=
       { axisName := "r", axisValues := #["1", "2"], stepName := "c", stepCaptions := #["0", "1/4"],
