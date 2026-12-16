@@ -163,13 +163,31 @@ private def publicationChecks : Array (String × Bool) := Id.run do
         seq.gaps == #[(0, 1 / 2), (1 / 2, 1)])
   return tests
 
+/-- Empty anchors and bare leaders need no text. A declared label needs ink of its own. -/
+private def textInk (t : String) (pin : Bool) : Picture Rat :=
+  let n : Elem Rat := node "box" (if pin then "" else t) |>.shape .rect |>.minSize 50 40
+  { elems := [if pin then n.pin t else n], unit := some 10 }
+
 /-- The checks of the attacks and of the clean picture. -/
 def checks : Array (String × Bool) :=
   publicationChecks ++ (attacks.map fun (n, p) =>
     (s!"visibility: {n}: a mark is named", !p.visibility.isEmpty)).toArray ++
   (partly.map fun (n, p) =>
     (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
-  #[("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty),
+  #[("visibility: the surface limit precedes the comparison budget",
+      let d : Drawing := { width := 4096, height := 4097,
+                           markInk := Array.replicate 4 ("mark", true, none) }
+      match d.evidence Theme.light.page 1 with
+      | .error e => e.contains "limit 16777216 pixels"
+      | .ok _ => false),
+    ("visibility: a declared label cannot leave only its line or box",
+      [true, false].all fun pin =>
+        [" ", "$ $", "$\\,$"].all fun t =>
+          (textInk t pin).visibility.any (·.contains "has no ink")),
+    ("visibility: empty anchors and bare leaders need no label",
+      [true, false].all fun pin => (textInk "" pin).visibility.isEmpty &&
+        (textInk "x" pin).visibility.isEmpty),
+    ("visibility: a picture of segments, a dot and a text names no mark", clean.visibility.isEmpty),
     ("visibility: a segment in the color of the dark page is named in the dark theme only",
       !darkOnly.visibility.isEmpty && darkOnly.visibility.all (·.contains "the dark theme")),
     ("visibility: area cannot excuse coverage, and one pixel cannot suffice",

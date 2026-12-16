@@ -654,7 +654,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
                     ink := if inside then ps.ink else
                       ps.ink.push s!"{mk.id}: the ink of the text of the node leaves the box of \
                         the text" }
-        | none => ps
+        | none => if text.isEmpty then ps else
+            { ps with ink := ps.ink.push s!"{mk.id}: nonempty node text has no ink" }
       return done { ps with geo := { g with nodes := g.nodes.insert mk.id nd } } shapes
         { id := mk.id, center := some c, outline := o }
   | .label of l =>
@@ -673,7 +674,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
                     ps.ink.push s!"{mk.id}: the ink of the text of the label is {far} points from \
                       its place, more than its distance and its size ({most} points)" }
       | some ib, none => { ps with inks := ps.inks.push (mk.id, ib) }
-      | none, _ => ps
+      | none, _ => if l.text.isEmpty then ps else
+          { ps with ink := ps.ink.push s!"{mk.id}: nonempty label text has no ink" }
     -- the outline of a label is the outline of its text
     let outline : Outline := shapes.foldl (fun acc s => match s with
       | .path p .. => acc.append p

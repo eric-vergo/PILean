@@ -185,8 +185,8 @@ def evidence (d : Drawing) (bg : Rgba) (s : Nat := scale)
   if !d.markInk.any (·.2.1) then throw "no ink to check"
   let regions := d.markInk.map fun (_, drawn, box?) =>
     if !drawn then none else some ((box?.map (region d.toCanvas s w h)).getD whole)
-  if w * h > maxPixels || w == 0 || h == 0 || s == 0 then
-    throw s!"cannot check a {w} × {h} image (limit {maxPixels} pixels)"
+  if w * h > Visibility.maxPixels || w == 0 || h == 0 || s == 0 then
+    throw s!"cannot check a {w} × {h} image (limit {Visibility.maxPixels} pixels)"
   let work := regions.foldl (fun n r => match r with
     | some q => n + (q.x1 - q.x0) * (q.y1 - q.y0)
     | none => n) 0
