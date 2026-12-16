@@ -17,6 +17,12 @@ private def gitOutput? (args : Array String) : IO (Option String) := do
   let out ← IO.Process.output { cmd := "git", args := args }
   return if out.exitCode == 0 then some out.stdout else none
 
+/-- Only ordinary tracked entries are eligible. Git uses a lowercase flag for
+`assume-unchanged` and an S for `skip-worktree`. Either can hide a changed file. -/
+def ordinaryIndex (listing : String) : Bool :=
+  let rows := listing.trimAsciiEnd.toString.splitOn "\n"
+  rows.all (·.startsWith "H ")
+
 /-- The full commit of a clean checkout when run from the manual package. -/
 def cleanRevision? : IO (Option String) := do
   try
@@ -28,6 +34,8 @@ def cleanRevision? : IO (Option String) := do
     let rev := raw.trimAscii.toString
     unless rev.length == 40 && rev.all (fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')) do
       return none
+    let some entries ← gitOutput? #["ls-files", "-v", "--full-name", "--", ":/"] | return none
+    unless ordinaryIndex entries do return none
     unless (← gitOutput? #["status", "--porcelain=v1", "--untracked-files=all",
         "--ignore-submodules=none"]) == some "" do return none
     return if (← gitOutput? head) == some raw then some rev else none

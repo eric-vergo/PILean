@@ -254,6 +254,10 @@ unsafe def main : IO UInt32 := do
       emptyLinks "<a href=\"i\"><img src=\"f.svg\" alt=\"\"></a>" == #["<a href=\"i\">"] &&
       (emptyLinks "<a href=\"i\"><img src=\"f.svg\" alt=\"a plot\"></a>").isEmpty)
     "the scanners report a planted machine path and a planted empty link"
+  check (ordinaryIndex "H manual/Main.lean\nH PILean.lean\n" &&
+      !ordinaryIndex "H manual/Main.lean\nh PILean.lean\n" &&
+      !ordinaryIndex "S PILean.lean\n" && !ordinaryIndex "")
+    "the revision requires a Git index without hidden changes"
   let revision ← PILeanManual.cleanRevision?
   let mut identified := true
   let mut clean := true
