@@ -73,7 +73,7 @@ def twoDisks : Plane.Figure where
       point ⟨-1, 0⟩, point ⟨1, 0⟩, onBoth (point e |>.accent 2),
       onBoth (point ⟨e.x, -e.y⟩ |>.accent 2),
       label "−1" ⟨-1, 0⟩ .left, label "+1" ⟨1, 0⟩ .right,
-      label "E" e .above |>.accent 2, label "−E" ⟨e.x, -e.y⟩ .below |>.accent 2]
+      label "E" e .above |>.accent 2, label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
 ```
 
 :::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
