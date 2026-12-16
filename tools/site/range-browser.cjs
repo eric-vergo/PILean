@@ -54,6 +54,64 @@ function inspect(stacked) {
   const tables = document.querySelectorAll('main table.tabular');
   const issues = [];
   const inventory = [];
+
+  // The range layout uses no shaped clips or masks on data or visible labels. Only the native
+  // column headers of stacked tables are deliberately clipped. This checks geometry, not paint
+  // order, contrast or occlusion by other elements.
+  function masked(style) {
+    return style.clipPath !== 'none' || style.maskImage !== 'none' ||
+      (['absolute', 'fixed'].includes(style.position) && style.clip !== 'auto');
+  }
+
+  // The page scrolls vertically. Intersect its reachable area with each overflow clip, once
+  // per ancestor. Text below the fold must still fit the viewport horizontally.
+  const clips = new WeakMap();
+  const page = {
+    left: 0, right: document.documentElement.clientWidth,
+    top: -scrollY, bottom: document.scrollingElement.scrollHeight - scrollY
+  };
+  function clip(node) {
+    if (!node) return page;
+    if (clips.has(node)) return clips.get(node);
+    const limit = { ...clip(node.parentElement) };
+    const style = getComputedStyle(node);
+    if (masked(style)) limit.masked = true;
+    const paint = /\b(paint|strict|content)\b/.test(style.contain);
+    if (paint || style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+      const box = node.getBoundingClientRect();
+      if (paint || style.overflowX !== 'visible') {
+        const left = box.left + node.clientLeft;
+        limit.left = Math.max(limit.left, left);
+        limit.right = Math.min(limit.right, left + node.clientWidth);
+      }
+      if (paint || ['hidden', 'clip'].includes(style.overflowY)) {
+        const top = box.top + node.clientTop;
+        limit.top = Math.max(limit.top, top);
+        limit.bottom = Math.min(limit.bottom, top + node.clientHeight);
+      }
+    }
+    clips.set(node, limit);
+    return limit;
+  }
+
+  // Inspect line fragments rather than the enclosing cell, which can survive an empty clip.
+  // Client dimensions round to whole CSS pixels.
+  function clippedText(cell) {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    const range = new Range();
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      if (!text.data.trim()) continue;
+      const limit = clip(text.parentElement);
+      if (limit.masked) return true;
+      range.selectNodeContents(text);
+      const boxes = [...range.getClientRects()].filter(box => box.width && box.height);
+      if (!boxes.length || boxes.some(box => box.left < limit.left - 1 ||
+          box.right > limit.right + 1 || box.top < limit.top - 1 ||
+          box.bottom > limit.bottom + 1)) return true;
+    }
+    return false;
+  }
+
   for (const table of tables) {
     const heading = table.closest('section').querySelector(':scope > :is(h1, h2)').id;
     const rows = Array.from(table.rows, row =>
@@ -72,15 +130,21 @@ function inspect(stacked) {
     const bounds = table.getBoundingClientRect();
     if (bounds.left < 0 || bounds.right > innerWidth + 1 ||
         bounds.width > table.parentElement.clientWidth + 1) issues.push('table overflow');
-    for (const cell of table.querySelectorAll('tbody td')) {
+    const repeated = stacked && headers.length >= 4;
+    for (const cell of table.querySelectorAll(repeated ? 'tbody td' : 'th, td')) {
+      if (clippedText(cell)) {
+        issues.push('clipped text ' + heading + ' ' + cell.textContent.trim().slice(0, 32));
+        break;
+      }
+      if (cell.tagName === 'TH') continue;
       const box = cell.getBoundingClientRect();
       if (!box.width || !box.height || cell.scrollWidth > cell.clientWidth + 1) {
         issues.push('clipped cell ' + cell.textContent.slice(0, 32));
       }
-      if (stacked && headers.length >= 4) {
+      if (repeated) {
         const label = getComputedStyle(cell, '::before');
         const expected = headers[cell.cellIndex];
-        if (label.content !== JSON.stringify(expected) + ' / ""' ||
+        if (masked(label) || label.content !== JSON.stringify(expected) + ' / ""' ||
             label.display === 'none' || label.visibility !== 'visible' || label.opacity === '0') {
           issues.push('expected ' + expected + ', got ' + label.content);
         }
@@ -114,7 +178,11 @@ async function checkRoles(page, tables) {
 // Hide content without changing the source text, then restore the untouched page between cases.
 async function checkHiddenContent(page, tables) {
   const row = 'main table.tabular tbody tr:nth-child(2)';
-  for (const [selector, attribute, value] of [
+  for (const [selector, attribute, value, issuePrefix = 'hidden content'] of [
+    ['main table.tabular tbody', 'style', 'clip-path:inset(50%)', 'clipped text'],
+    [row + ' td', 'style', 'clip-path:circle(0)', 'clipped text'],
+    [row + ' td p', 'style', 'overflow:hidden;height:1px', 'clipped text'],
+    [row + ' td p', 'style', 'transform:translateX(-100vw)', 'clipped text'],
     [row, 'style', 'visibility:hidden'],
     [row, 'hidden', ''],
     [row + ' td', 'inert', ''],
@@ -135,7 +203,7 @@ async function checkHiddenContent(page, tables) {
           await assert.rejects(checkRoles(page, tables), /accessible roles/);
         }
         const result = await page.evaluate(inspect, true);
-        assert.ok(result.issues.some(issue => issue.startsWith('hidden content')),
+        assert.ok(result.issues.some(issue => issue.startsWith(issuePrefix)),
           'undetected ' + selector + ' ' + attribute + '=' + value);
       }
     } finally {
