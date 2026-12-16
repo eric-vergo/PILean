@@ -8,6 +8,7 @@ import PictureExample
 import ExampleBlueprint.Blocks
 import PILeanTest.Motion
 import PILeanTest.MotionPanels
+import PILeanTest.Publication
 
 /-!
 # Checks of the adapter
@@ -310,6 +311,13 @@ def checks : Array (String × Bool) := #[
         frames := #[default, default, default, default] }
     frameCounter fs 3 == "" && frameStepText fs 3 == "c = 1/4" &&
       frameLabel fs 3 == "r = 2 · c = 1/4"),
+  ("publication: each quarter-turn key, the seam, and the visible boundary in both themes",
+    [Style.light, Style.dark].all fun st =>
+      let seq := PILeanTest.Publication.motion (Example.quarterTurn.withStyle st)
+      let rs := (seq.samples.take 5).map (· 320)
+      seq.problems.isEmpty && !seq.gaps.isEmpty && rs.size == 5 &&
+        (rs.take 3).all (·.problems.isEmpty) && rs[3]?.any (!·.problems.isEmpty) &&
+        rs[4]?.any fun r => r.problems.isEmpty && r.marks.size == 5),
   ("the unit window records five incidences and a nearby radius still raises five questions",
     Example.familyExplorer.problems.isEmpty &&
       ((Example.windowAbout 0.999 0).problems.filter (·.kind == .undecidedIncidence)).size == 5 &&

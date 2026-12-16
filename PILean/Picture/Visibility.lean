@@ -141,10 +141,15 @@ def region (toCanvas : Affine) (s : Nat) (w h : Nat) (b : Box) : Region :=
 
 /-- The shape `sh` of a canvas rendered at `s` pixels to a pixel of the canvas, the region `r`
 only, on the color `bg`. -/
-def render (sh : Shape) (s : Nat) (r : Region) (bg : Rgba) : Image :=
+def renderWith (engine : TextEngine) (space : Raster.Space) (sh : Shape) (s : Nat)
+    (r : Region) (bg : Rgba) : Image :=
   let sf := s.toFloat
   let t : Affine := { a := sf, d := sf, e := -r.x0.toFloat, f := -r.y0.toFloat }
-  (Shape.group #[sh] t).toImage (r.x1 - r.x0) (r.y1 - r.y0) TextEngine.lettering bg
+  (Shape.group #[sh] t).toImage (r.x1 - r.x0) (r.y1 - r.y0) engine bg space
+
+/-- The region of a picture. Its text already consists of outlines. -/
+def render (sh : Shape) (s : Nat) (r : Region) (bg : Rgba) : Image :=
+  renderWith TextEngine.lettering .linear sh s r bg
 
 /-- The region `r` of the image `img`. -/
 def crop (img : Image) (r : Region) : Image := Id.run do
@@ -161,10 +166,14 @@ namespace Drawing
 open Visibility
 
 /-- Compare each mark with its isolated ink. Fail before rasterizing an oversized drawing. -/
-def evidence (d : Drawing) (bg : Rgba) (s : Nat := scale) :
+def evidence (d : Drawing) (bg : Rgba) (s : Nat := scale)
+    (engine : TextEngine := TextEngine.lettering) (space : Raster.Space := .linear) :
     Except String (Array (String × Option Evidence)) := do
+  let render := renderWith engine space
   let (w, h) := Impl.imageSize d s
   let whole : Region := ⟨0, 0, w, h⟩
+  if d.markInk.size > 4096 then throw "more than 4096 visibility comparisons"
+  if !d.markInk.any (·.2.1) then throw "no ink to check"
   let regions := d.markInk.map fun (_, drawn, box?) =>
     if !drawn then none else some ((box?.map (region d.toCanvas s w h)).getD whole)
   if w * h > maxPixels || w == 0 || h == 0 || s == 0 then
@@ -234,8 +243,8 @@ def displayProblems (d : Drawing) (bg : Rgba) (width : Float) : List String :=
     d.errors ++ d.inkProblems ++ resized.sampleProblems bg 1
 
 /-- True if the numbers `a` of one mark in the box and `b` on the whole page agree: the same
-verdict (`seen`), and each number within 2 pixels and a two hundredth of the larger. Rendering a
-smaller image moves the points where the renderer cuts the lines at its edges, and with them the
+count verdict (`seen`), and each number within 2 pixels and a two hundredth of the larger. Rendering
+a smaller image moves the points where the renderer cuts the lines at its edges, and with them the
 smoothed pixels of a line by a little. -/
 def formsAgree (a b : Option (Nat × Nat)) : Bool :=
   let near := fun (x y : Nat) => max x y - min x y ≤ 2 + max x y / 200

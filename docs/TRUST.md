@@ -1337,6 +1337,7 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   The sum must reach 255 and 30 percent of the isolated mark's summed differences. This keeps
   a bright fringe from compensating for a hidden interior. The renderer refuses a surface above
   16,777,216 pixels or a total of more than 67,108,864 pixels in the comparison boxes.
+  A drawing without ink or with more than 4,096 mark slots also fails.
 * Each comparison uses the box of the mark's ink (`Impl.markBox`) with a two-pixel margin
   and includes the marks whose boxes can reach it. The whole-page reference in
   `PILeanTest.VisibilityChecks` compares the two pixel counts within rounding tolerance.
@@ -1373,6 +1374,49 @@ of a partially occluded mark matters to a theorem. `Drawing.displayProblems` tes
 width in pixels. Compare the actual files, each rendition, page theme, display size and frame
 with the mathematical statement before publication. A successful audit of a theorem about a
 different figure type provides no raster evidence for that type.
+
+### Publication samples
+
+Use the separate test library in the consuming package. Import `PILeanTest.Publication` in
+a test executable. Do not import it in a figure's theorem module. It runs the project's
+compiled code and has no place in the evaluator of the independent audit.
+
+For each theorem-linked entry in the final manifest, match the declaration, theorem, source
+revision and every rendition against the built page. Include narrow versions, downloads and
+reduced-motion posters. Measure the visible width in CSS pixels at each tested viewport in
+both themes. Run `PILeanTest.Publication.check` with the fully qualified figure name, one
+`Sequence` per theme, the paired widths and a callback that saves every `Report`. For example,
+with the two actual plane figures `light` and `dark` and the measured pairs `widths`:
+
+```lean
+open PILeanTest.Publication in
+def inspectPlane (name : String) (light dark : PILean.Plane.Figure)
+    (widths : Array (Float × Float)) : IO Unit :=
+  check name { samples := #[plane light] } { samples := #[plane dark] } widths
+    fun theme report => IO.println s!"{theme} {repr report}"
+```
+
+Use `plane` on `Diagram.toPlane`, `plot` on a plot and `graph` on a graph with its output
+options. Use `explorer`, `animation`, `motion` or `panels` for a sequence. Pass the frame rate
+as `some fps` when a motion exports raster frames. Check each rendition separately. A generic
+animation includes all raster frames and the poster. Motion checks add every key, the clock
+boundaries and quarter, half and three-quarter samples of each segment. The output lists the
+open intervals between clock samples in seconds. A transparent seam, an intentional fade or
+a disappearing actor can have too little visible ink. The report retains these findings.
+A sample cannot justify a continuous claim. Check the interpolation in the actual file and
+browser, including the interval endpoints, before making any claim about the interval.
+
+A marker's halo is part of its mark. For motion the position in the painting order and both
+path outlines must match the point in the motion plan. Other paths stay separate. Plot series
+are compared inside their axis clip. A generic text below 9 display pixels or below a 4.5
+contrast ratio against the page requires review. These are screening limits. Check actual
+label content, surrounding colors, alternate text, typography and geometry independently.
+The raster samples do not model browser font substitution, CSS, scrolling or overlaid content.
+
+Block publication on missing evidence, unsupported representations, failed measurements or
+unexplained differences. Keep the counts of the expected and observed declarations, files,
+widths, themes, frames and clock intervals. No sample of a trusted value establishes that the
+site displayed it. Compare rendered SVG, PDF and raster files and inspect the live pages too.
 
 ### A page of a release that ran the audit
 

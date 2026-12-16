@@ -6,6 +6,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
 import PILean.Picture
 import PILean.Picture.Hiding
 import PILeanTest.PictureRender
+import PILeanTest.Publication
 import PILeanTest.PictureKernel
 import PILean.Trust.Decode
 
@@ -19,7 +20,7 @@ import PILean.Trust.Decode
   nor do lines that cross or that a glyph covers in part. A duplicate fails. A segment
   in the color of the dark page is named in the dark theme and not in the light one.
 * **The two forms.** For each sample picture of PILean (`PictureRender.samples`,
-  `PictureRender.extras`), in both themes, each mark has the same verdict when the check renders
+  `PictureRender.extras`), in both themes, each mark has the same count verdict when PILean renders
   only the box of the mark's ink (`Drawing.visibilityCounts`) as when it renders the whole page
   (`Drawing.leaveOneOut`), and the numbers of pixels agree but for rounding
   (`Drawing.formsAgree`); `pilean-test --visibility-forms` runs these alone.
@@ -86,7 +87,8 @@ def obscuredText : Picture Rat where
 
 /-- The pictures whose marks are not seen, each with its name. -/
 def attacks : List (String × Picture Rat) :=
-  [ ("a nearly hidden segment", sliver),
+  [ ("a blank drawing", { elems := [] }),
+    ("a nearly hidden segment", sliver),
     ("a segment cropped to its end", cropped),
     ("two coincident segments", { elems := [mark, seg, seg] }),
     ("two nearly coincident segments", { elems := [seg,
@@ -123,9 +125,45 @@ def samples : List (String × Picture Rat) := PictureRender.samples ++ PictureRe
 /-- The sample pictures and the chain of 449 elements (`PictureKernel.chain`). -/
 def gallery : List (String × Picture Rat) := samples ++ [("chain", PictureKernel.chain)]
 
+/-- A point with a halo and a separate line that must remain visible at the given width. -/
+private def publicationChecks : Array (String × Bool) := Id.run do
+  let mut tests := #[]
+  for (theme, st) in #[("light", Style.light), ("dark", Style.dark)] do
+    let seg := Plane.segment ⟨0, 0⟩ ⟨1, 0⟩
+    let dot := Plane.point ⟨0.5, 0.5⟩
+    let f : Plane.Figure := { items := #[seg, dot], width := 200, style := st }
+    let ok := Publication.plane f 200
+    let hidden := Publication.plane { f with items := #[seg, dot,
+      seg.color st.background |>.named "missing"] } 200
+    tests := tests.push (s!"publication: {theme} point and ring are one mark",
+      ok.marks.size == 2 && ok.problems.isEmpty)
+    tests := tests.push (s!"publication: {theme} halo cannot absorb an extra page-colored line",
+      hidden.marks.size == 3 && hidden.problems.any (·.contains "missing"))
+    let pale := { f with items := #[seg.color { st.inkPrimary with a := 5 }] }
+    tests := tests.push (s!"publication: {theme} a pale mark fails at native size",
+      !(Publication.plane pale 200).problems.isEmpty)
+    let p : Plot.Figure :=
+      { style := st, panels := #[
+          { bare := true, x := { domain := some (0, 1) },
+            series := #[.line "x" #[⟨-1, 0⟩, ⟨2, 1⟩]] }] }
+    tests := tests.push (s!"publication: {theme} plot retains the part in the domain",
+      (Publication.plot p 640).problems.isEmpty)
+    let a : Animation :=
+      { width := 60, height := 40, fps := 2, duration := 1, text := st.text
+        background := st.background, frame := fun t =>
+          let x := if t == 0 then 30 else 59
+          .path (Canvas.circle ⟨x, 20⟩ 6) (some (.solid st.inkPrimary)) }
+    let seq := Publication.animation a
+    let frames := seq.samples.map (· 60)
+    tests := tests.push (s!"publication: {theme} clipped last frame and poster both fail",
+      frames.size == 3 && frames[0]?.any (·.problems.isEmpty) &&
+        (frames.extract 1).all (·.problems.any (·.contains "leaves the page")) &&
+        seq.gaps == #[(0, 1 / 2), (1 / 2, 1)])
+  return tests
+
 /-- The checks of the attacks and of the clean picture. -/
 def checks : Array (String × Bool) :=
-  (attacks.map fun (n, p) =>
+  publicationChecks ++ (attacks.map fun (n, p) =>
     (s!"visibility: {n}: a mark is named", !p.visibility.isEmpty)).toArray ++
   (partly.map fun (n, p) =>
     (s!"visibility: {n}: no mark is named", p.visibility.isEmpty)).toArray ++
@@ -159,7 +197,7 @@ def checks : Array (String × Bool) :=
         !Drawing.formsAgree none (some (0, 0)))]
 
 /-- The checks of the two forms of leaving a mark out, on the sample pictures, in both themes, at
-`scale` pixels to a point: one task for each picture and theme, which `ioChecks` waits for. -/
+`scale` samples per canvas pixel along each axis: one task per picture and theme. -/
 def formChecks (scale : Nat := Visibility.scale) : Array (Task (String × Bool)) :=
   samples.toArray.flatMap fun (n, p) =>
     #[("light", Theme.light), ("dark", Theme.dark)].map fun (tn, th) => Task.spawn fun _ =>
@@ -173,10 +211,32 @@ def formChecks (scale : Nat := Visibility.scale) : Array (Task (String × Bool))
           whole page" ++ (if differ.isEmpty then "" else s!"; not so for {differ.toList.take 4}"),
         boxes.size == whole.size && differ.isEmpty)
 
-/-- The checks that take a time: the two forms on the samples, each picture and theme in a task of
-its own. -/
-def ioChecks : IO (Array (String × Bool)) :=
-  return formChecks.map Task.get
+/-- Exercise the publication runner. Missing measurements and a single lost mark must
+block the result. The runner must still visit every frame of both themes. -/
+def runnerCheck : IO Bool := do
+  let series := fun (style : Style) (hide : Bool) =>
+    let f : Plane.Figure := { style, items := #[Plane.point ⟨0, 0⟩] }
+    let g := if hide then { f with items := #[(Plane.point ⟨0, 0⟩).color style.background] }
+      else f
+    ({ samples := #[Publication.plane g, Publication.plane f] } : Publication.Sequence)
+  let count ← IO.mkRef 0
+  let run := fun hide widths => do
+    count.set 0
+    try
+      Publication.check "point" (series Style.light hide) (series Style.dark false) widths
+        fun _ _ => count.modify (· + 1)
+      return true
+    catch _ => return false
+  let positive ← run false #[(360, 360)]
+  let n ← count.get
+  let negative ← run true #[(360, 360)]
+  let m ← count.get
+  let absent ← run false #[]
+  return positive && n == 4 && !negative && m == 4 && !absent
+
+/-- Compare the boxed and whole-page counts and check the publication runner. -/
+def ioChecks : IO (Array (String × Bool)) := do
+  return (formChecks.map Task.get).push ("publication: missing evidence fails", ← runnerCheck)
 
 /-- Prints the time that rebuilding the pictures of the gallery from the kernel's terms takes, as
 the audit rebuilds them (`PILean.Trust.Decode`): the list of the gallery, and the chain alone. It
