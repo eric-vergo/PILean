@@ -680,9 +680,17 @@ text by its commands. The routes:
 and, where the typesetter decides it, the ink of a text away from its box or its place, or
 outside the view, which the build checks for a figure of a trusted standing
 (`Drawing.inkProblems`). Behind the list is a render check (`Picture.visibility`): the picture is
-drawn in both themes at 4 pixels to a point, and each mark is left out in turn; a mark whose
-removal changes too few pixels is not seen, and a picture with one has no trusted standing. It is
-compiled code, which the audit runs again with its own renderer.
+drawn in both themes at native and quadruple resolution. The audit repeats the compiled check.
+A fixed pixel count can come from a short exposed end. A fraction alone can come from a single
+pixel or from antialiasing at a common edge. Require both absolute and relative area and luma
+changes (see `docs/TRUST.md`). A point on several curves can change at least half the pixels
+but only a third of the isolated luma sum, as in the dark lens drawing. The area threshold is
+one half and the luma threshold is 30 percent. Identical strokes a tenth of a point wide
+can each supply both through antialiasing. Require each mark to supply more luma change
+than the other ink together on at least one fifth of its isolated pixels.
+The independent text comparison prevents a visible outline from standing for a covered
+label. The page bounds test uses the ink before the view clip, without allocating an image
+large enough to include off-page coordinates.
 
 The options of the drawing and the instances are open too: the theme (`DrawOptions.theme`: its
 colors, widths, named styles and lengths), the text engine (`DrawOptions.engine`), the measure

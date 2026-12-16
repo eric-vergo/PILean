@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Canvas
 import PILean.Text.TeX
@@ -121,9 +122,9 @@ structure Drawing where
   the label's distance and the size of its text, or outside the view. They do not stop the
   drawing; a build refuses a figure of a trusted standing with one. -/
   inkProblems : List String := []
-  /-- Each mark in the order of the picture: its id, whether it draws anything, and a box on the
-  page (in points, `y` up) that holds its ink (`Impl.markBox`), `none` when a part of its ink has
-  no box. -/
+  /-- Each mark in picture order, with text separate from a line or outline: its id, whether it
+  draws anything, and a box on the page (in points, `y` up) that holds its ink
+  (`Impl.markBox`), `none` when a part of its ink has no box. -/
   markInk : Array (String × Bool × Option Box) := #[]
   /-- The shape of the drawing with only the marks whose places in the order of the picture
   `keep` selects, on the same page, at the same unit and in the same canvas as `shape`
@@ -373,6 +374,8 @@ structure Impl.Pass (K : Type) where
   geo : OnPage K
   /-- The shapes of each mark. -/
   out : Array (Array Shape) := #[]
+  /-- The start of the text in a mark that also has a line or an outline. -/
+  textStarts : Std.HashMap Nat Nat := {}
   /-- What was drawn for each mark. -/
   items : Array Drawing.Item := #[]
   /-- The errors. -/
@@ -638,6 +641,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
         | _ => cx.outline { st with tips := none } o .nonZero false
       let textShapes := cx.textAt st text c
       let shapes := outlineShapes ++ textShapes
+      let ps := if outlineShapes.isEmpty || textShapes.isEmpty then ps else
+        { ps with textStarts := ps.textStarts.insert ps.out.size outlineShapes.size }
       -- the ink of the text must lie in the box of the text, with half its size of room
       let (tw, th', td) := cx.textBox st text
       let room := cx.textSize st / 2
@@ -649,13 +654,16 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
                     ink := if inside then ps.ink else
                       ps.ink.push s!"{mk.id}: the ink of the text of the node leaves the box of \
                         the text" }
-        | none => ps
+        | none => if text.isEmpty then ps else
+            { ps with ink := ps.ink.push s!"{mk.id}: nonempty node text has no ink" }
       return done { ps with geo := { g with nodes := g.nodes.insert mk.id nd } } shapes
         { id := mk.id, center := some c, outline := o }
   | .label of l =>
     let deco := ps.decorations[of]?
     let ld := labelDraw cx g st of l deco
     let shapes := ld.line ++ ld.text
+    let ps := if ld.line.isEmpty || ld.text.isEmpty then ps else
+      { ps with textStarts := ps.textStarts.insert ps.out.size ld.line.size }
     -- the ink of the text must be near its place: within its distance and its size
     let ps := match inkBox ld.text, ld.place with
       | some ib, some p =>
@@ -666,7 +674,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
                     ps.ink.push s!"{mk.id}: the ink of the text of the label is {far} points from \
                       its place, more than its distance and its size ({most} points)" }
       | some ib, none => { ps with inks := ps.inks.push (mk.id, ib) }
-      | none, _ => ps
+      | none, _ => if l.text.isEmpty then ps else
+          { ps with ink := ps.ink.push s!"{mk.id}: nonempty label text has no ink" }
     -- the outline of a label is the outline of its text
     let outline : Outline := shapes.foldl (fun acc s => match s with
       | .path p .. => acc.append p
@@ -864,6 +873,8 @@ structure Impl.PageDraw (K : Type) where
   inks : Array (String × Box) := #[]
   /-- Each mark: its id, whether it draws anything, and the box of its ink. -/
   marks : Array (String × Bool × Option Box) := #[]
+  /-- Ink bounds of each part before the clip of the page. -/
+  bounds : Array (String × Box) := #[]
   /-- The shapes of the marks that a predicate on their places selects, grouped as `shapes`. -/
   select : (Nat → Bool) → Array Shape := fun _ => #[]
   /-- What is placed. -/
@@ -884,16 +895,22 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
   let pass := placed.marks.foldl (Pass.add cx) ({ geo := geo0 } : Pass K)
   -- the order of drawing: by layer, and in the order of the picture inside a layer
   let indexed := (placed.marks.zip (List.range placed.marks.length))
-  let ordered := indexed.mergeSort fun a b => a.1.layer.rank ≤ b.1.layer.rank
-  let trees := groupTrees 0 (ordered.map fun (mark, i) => (mark.groups, pass.out[i]?.getD #[]))
+  -- A line or outline must not supply the evidence for its text. Keep the order of the
+  -- original shapes and group them exactly as for the drawing.
+  let parts := indexed.flatMap fun (mark, i) =>
+    let out := pass.out[i]?.getD #[]
+    match pass.textStarts[i]? with
+    | none => [(mark, out)]
+    | some k => [(mark, out.extract 0 k), ({ mark with id := mark.id ++ " (text)" }, out.extract k)]
+  let ordered := parts.zipIdx.mergeSort fun a b => a.1.1.layer.rank ≤ b.1.1.layer.rank
+  let trees := groupTrees 0 (ordered.map fun ((mark, out), _) => (mark.groups, out))
   let grouped := trees.map (GroupTree.shapes pass.geo placed.groups)
   let shapes := grouped.flatMap (·.1)
   let select := fun (keep : Nat → Bool) =>
-    let ts := groupTrees 0 (ordered.map fun (mark, i) =>
-      (mark.groups, if keep i then pass.out[i]?.getD #[] else #[]))
+    let ts := groupTrees 0 (ordered.map fun ((mark, out), i) =>
+      (mark.groups, if keep i then out else #[]))
     (ts.map (GroupTree.shapes pass.geo placed.groups)).flatMap (·.1)
-  let marks := (placed.marks.zip (List.range placed.marks.length)).toArray.map fun (mark, i) =>
-    let out := pass.out[i]?.getD #[]
+  let marks := parts.toArray.map fun (mark, out) =>
     let boxes := out.map markBox
     (mark.id, !out.isEmpty, if boxes.any Option.isNone then none
       else boxes.foldl (fun acc b => match acc, b with
@@ -902,7 +919,9 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
         | a, none => a) none)
   { shapes, box := shapeBox (.group shapes), items := pass.items,
     errors := pass.errors.toList ++ grouped.toList.flatMap (·.2), ink := pass.ink.toList,
-    inks := pass.inks, marks, select, geo := pass.geo }
+    inks := pass.inks, marks, select, geo := pass.geo
+    bounds := parts.toArray.filterMap fun (mark, out) =>
+      (shapeBox (.group out)).map (mark.id, ·) }
 
 /-- The unit at which the drawing of the picture is `target` points wide. The width of the
 drawing is the world width of the picture times the unit, plus lengths in points (labels, line
@@ -1053,10 +1072,19 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
         b.x0 < v.x0 - 0.5 || b.y0 < v.y0 - 0.5 || b.x1 > v.x1 + 0.5 || b.y1 > v.y1 + 0.5).toList.map
         fun (id, _) => s!"{id}: the ink of the text is not inside the view"
     | none => []
+  -- Compare with the ink before the view crops it. A clipped sliver would otherwise
+  -- supply both the numerator and the denominator of the visibility check.
+  let clipped := match viewBox with
+    | none => []
+    | some v => pg.bounds.toList.filterMap fun (id, b) => do
+        guard (b.x0 < v.x0 - 0.5 || b.y0 < v.y0 - 0.5 ||
+          b.x1 > v.x1 + 0.5 || b.y1 > v.y1 + 0.5)
+        return s!"{id}: the ink of the mark is not inside the view"
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
       textErrors,
-    warnings := textWarnings, inkProblems := pg.ink ++ outside, markInk := pg.marks, select }
+    warnings := textWarnings, inkProblems := pg.ink ++ outside ++ clipped,
+    markInk := pg.marks, select }
 
 /-- The text engine of the options with the texts of the picture and of its small pictures set
 once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the

@@ -1,6 +1,7 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean
 import PILean.Trust.Attr
@@ -291,11 +292,22 @@ def wordExplorer : Explorer :=
     ("b: a fifth turn about 1", wordAt 2), ("a again", wordAt 3)]
 
 open PILean.Plane in
-/-- The window of radius `r` about `c` over the five unit steps. -/
+/-- Each of the five points is constructed at radius one from the origin.
+This equation specifies the polar inputs. It makes no claim about rounding of sine and cosine. -/
+theorem windowRoot (j : Nat) :
+    rootOfUnity 5 j = polar 1 (2 * Plane.pi * j.toFloat / (5 : Nat).toFloat) := by
+  rfl
+
+open PILean.Plane in
+/-- The window of radius `r` about `c` over the five unit steps. Only the unit window about
+the origin has all five on its boundary. For each angle θ in `windowRoot`, the mathematical
+point satisfies cos² θ + sin² θ = 1. -/
 def windowAbout (r c : Float) : Plane.Figure :=
   { width := 360,
     items := #[disk ⟨c, 0⟩ r |>.accent 0 |>.named "the window"] ++
-      ((List.range 5).toArray.map fun j => point (rootOfUnity 5 j) |>.named s!"ζ^{j}") }
+      ((List.range 5).toArray.map fun j =>
+        let root := point (rootOfUnity 5 j) |>.named s!"ζ^{j}"
+        if r == 1 && c == 0 then root.incident .on "the window" else root) }
 
 /-- The window as a function of two parameters: its radius `r` on the slider and its centre `c`
 played (`Explorer.family₂`), nine frames. -/

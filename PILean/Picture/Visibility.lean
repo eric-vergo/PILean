@@ -1,48 +1,26 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
+  GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Picture.Render
 
 /-!
-# Every mark is seen: the drawing checked by rendering
+# Visibility of marks in a rendered picture
 
-`Picture.hidden` judges the features of a picture's value by a list of rules that the kernel
-computes. What those rules do not find, the drawing can still hide: a mark under another, a mark
-too small or outside the page. `Picture.visibility` checks the drawing itself: it renders the
-picture in the light and the dark theme at `Visibility.scale` pixels to a point, and for each mark
-that draws anything it renders the same page without that mark. A pixel changes when it differs by
-at least `Visibility.minLuma` of luma (the luma `(299 r + 587 g + 114 b) / 1000` of the 8-bit
-values of the colors, as the contrast of the rules of `PILean.Picture.Hiding` reads them). The mark
-is seen when at least `Visibility.minPixels` pixels change, and at least `Visibility.minArea`
-pixels or a `Visibility.minShare`th of the pixels that the mark changes when it is drawn alone on
-the page. Otherwise the mark is named. The share is what tells a mark under another from a small
-mark: a mark that another covers changes only the smoothed pixels at the edges that the two share.
-The area keeps a large mark that other marks cover in part, but not wholly, seen.
+The build and the independent audit render the light and dark drawings at native size and
+at four samples per canvas pixel along each axis. They remove each mark in turn. The difference
+from the full drawing must reach half the area and 30 percent of the luma change of the isolated
+mark. The latter comparison caps each pixel's contribution at its isolated change. A high contrast
+edge cannot compensate for a hidden interior. Nodes and pins supply separate text samples.
+The mark must also make the larger contribution on part of its footprint.
+The check also rejects ink beyond an explicit view, before cropping can hide the missing part.
 
-This is compiled code, not a proof: the result is that of PILean's renderer at that resolution.
-The trust package refuses the standings `linked` and `linked-floating` to a picture with such a
-mark (`PILean.Trust.standingRenderProblems` in the build, and the audit again with its own
-renderer).
+These samples are evidence about PILean's rasterization. They do not establish the meaning of
+the marks, or readability at a different display size. Use `Drawing.displayProblems` to test
+a measured width. The independent whole-page comparison in `PILeanTest.VisibilityChecks`
+checks the optimization that restricts each comparison to a box around the mark.
 
-**Leaving one mark out.** The plain form renders the whole page twice for each mark. A mark's
-pixels can change only inside a box that holds its ink (`Impl.markBox`; an opacity of a group
-composes the marks inside it, and a clip only removes ink), so the check renders only that box,
-with a margin of `Visibility.margin` pixels, and only the marks whose ink can reach it
-(`Drawing.visibilityProblems`). A test compares the two forms on PILean's sample pictures
-(`Drawing.leaveOneOut`): every mark has the same verdict, and the numbers of pixels agree but for
-the rounding of the renderer where the smaller image cuts lines (`Drawing.formsAgree`).
-
-A mark that draws nothing (a node without text and without an outline, a point) is not checked:
-it has no ink to hide. A mark whose ink lies wholly outside the page is not seen. A mark is seen
-when a large enough part of it is; a node's fill, outline and text are one mark, so a text that its
-own node's fill hides is left to the rules (route `under`).
-
-## Main definitions
-
-* `Visibility.scale`, `Visibility.minLuma`, `Visibility.minPixels`, `Visibility.minShare`,
-  `Visibility.minArea`, `Visibility.margin`.
-* `Drawing.visibilityProblems`, `Drawing.leaveOneOut`, `Drawing.formsAgree`, `Picture.visibility`.
 -/
 
 namespace PILean.Picture
@@ -51,7 +29,7 @@ open PILean.Canvas
 
 namespace Visibility
 
-/-- The pixels to a point of the drawings that the check compares. -/
+/-- The samples per canvas pixel along each axis of the drawings that the check compares. -/
 def scale : Nat := 4
 
 /-- The least difference of luma, from 0 to 255, by which a pixel counts as changed: below the
@@ -62,13 +40,51 @@ def minLuma : Float := 12
 /-- The least number of changed pixels by which a mark is seen. -/
 def minPixels : Nat := 4
 
-/-- The least share of the pixels that a mark changes alone on the page that must change when it
-is left out of the drawing, unless `minArea` pixels change: a quarter (`1 / minShare`). -/
-def minShare : Nat := 4
+/-- The required share of the isolated ink is one half. -/
+def minShare : Nat := 2
 
-/-- The number of changed pixels by which a mark is seen whatever share of its own pixels they are:
-two square points at `scale`. -/
+/-- Minimum retained luma summed over all pixels. One full black-to-white change is 255. -/
+def minSignal : Float := 255
+
+/-- Minimum percentage of the isolated luma change. A point on intersecting curves can
+remain distinct even where its center is the same color as those curves. -/
+def minPercent : Float := 30
+
+/-- A reference area for clients reporting pixel counts. No area waives the share requirement. -/
 def minArea : Nat := 32
+
+/-- Maximum area of one comparison surface in pixels. -/
+def maxPixels : Nat := 16777216
+
+/-- Maximum total area of the regions to compare in one drawing. -/
+def maxWork : Nat := 67108864
+
+/-- Count nodes and path commands or text bytes before selecting comparison layers. Stop
+at the first excess, including in a tree with shared subtrees. -/
+private def count : Nat → Shape → Nat × Nat → Except String (Nat × Nat)
+  | 0, _, _ => throw "too many nested groups for a visibility comparison"
+  | depth + 1, sh, (n, size) => do
+    if n ≥ 16384 then throw "more than 16384 shape nodes"
+    let size := size + match sh with
+      | .text text .. => text.utf8ByteSize
+      | .path p .. => p.cmds.size
+      | .group _ _ _ clip _ => (clip.map (·.cmds.size)).getD 0
+      | .tagged info _ => info.title.utf8ByteSize + info.id.utf8ByteSize
+    if size > 1048576 then throw "more than 1048576 path commands and text bytes"
+    match sh with
+    | .group cs .. =>
+      let mut acc := (n + 1, size)
+      for c in cs do acc ← count depth c acc
+      return acc
+    | .tagged _ c => count depth c (n + 1, size)
+    | _ => return (n + 1, size)
+
+/-- Bound the drawing and its repeated traversals. This charges all nodes even when a
+particular box can skip some paths. It is independent of the bound on raster area. -/
+def checkShape (sh : Shape) (marks : Nat := 0) : Except String Unit := do
+  let (n, size) ← count (Impl.maxGroupDepth + 1) sh (0, 0)
+  if (n + size) * (2 + 2 * marks) > maxWork then
+    throw "too much repeated shape traversal for visibility comparisons"
 
 /-- The pixels around the box of a mark's ink that the check renders too (the edges that
 smoothing draws). -/
@@ -88,6 +104,39 @@ def changed (a b : Image) : Nat := Id.run do
     let d := luma a.data k - luma b.data k
     if d ≥ minLuma || -d ≥ minLuma then n := n + 1
   return n
+
+/-- Evidence of a mark's effect, in pixels and in summed differences of luma. -/
+structure Evidence where
+  /-- Pixels changed by removing the mark. -/
+  left : Nat := 0
+  /-- Pixels changed by drawing the mark alone. -/
+  alone : Nat := 0
+  /-- Luma change on the mark's footprint, capped at the isolated change at each pixel. -/
+  retained : Float := 0
+  /-- Total luma change on the isolated mark's footprint. -/
+  total : Float := 0
+  /-- Isolated pixels where removal changes more than the other marks combined. -/
+  dominant : Nat := 0
+  deriving Inhabited, Repr
+
+/-- Compare the same rectangle with and without a mark and with and without its surroundings. -/
+def measure (full without blank isolated : Image) : Evidence := Id.run do
+  let mut e : Evidence := {}
+  for p in [0:full.width * full.height] do
+    let k := 4 * p
+    let other := luma without.data k
+    let page := luma blank.data k
+    let u := (luma full.data k - other).abs
+    let a := (page - luma isolated.data k).abs
+    if u ≥ minLuma then e := { e with left := e.left + 1 }
+    if a ≥ minLuma then
+      -- Two coincident hairlines can each change most edge pixels. Neither supplies more
+      -- change there than the other line alone. Allow two luma units for byte rounding.
+      if u ≥ minLuma && u > (other - page).abs + 2 then
+        e := { e with dominant := e.dominant + 1 }
+      e := { e with alone := e.alone + 1, total := e.total + a
+                    retained := e.retained + if u ≥ minLuma then min u a else 0 }
+  return e
 
 /-- A rectangle of pixels: the columns from `x0` up to `x1`, the rows from `y0` up to `y1`. -/
 structure Region where
@@ -128,10 +177,15 @@ def region (toCanvas : Affine) (s : Nat) (w h : Nat) (b : Box) : Region :=
 
 /-- The shape `sh` of a canvas rendered at `s` pixels to a pixel of the canvas, the region `r`
 only, on the color `bg`. -/
-def render (sh : Shape) (s : Nat) (r : Region) (bg : Rgba) : Image :=
+def renderWith (engine : TextEngine) (space : Raster.Space) (sh : Shape) (s : Nat)
+    (r : Region) (bg : Rgba) : Image :=
   let sf := s.toFloat
   let t : Affine := { a := sf, d := sf, e := -r.x0.toFloat, f := -r.y0.toFloat }
-  (Shape.group #[sh] t).toImage (r.x1 - r.x0) (r.y1 - r.y0) TextEngine.lettering bg
+  (Shape.group #[sh] t).toImage (r.x1 - r.x0) (r.y1 - r.y0) engine bg space
+
+/-- The region of a picture. Its text already consists of outlines. -/
+def render (sh : Shape) (s : Nat) (r : Region) (bg : Rgba) : Image :=
+  renderWith TextEngine.lettering .linear sh s r bg
 
 /-- The region `r` of the image `img`. -/
 def crop (img : Image) (r : Region) : Image := Id.run do
@@ -147,18 +201,26 @@ namespace Drawing
 
 open Visibility
 
-/-- For each mark of the drawing `d` on the page of the color `bg` (see the module docstring): the
-number of pixels that change when it is left out, and the number that it changes when it is drawn
-alone on the page. Each mark is drawn in the box of its ink, with the marks whose ink can reach
-that box (`Region.meets`); the region of a mark whose ink has no box is the whole page. A mark that
-draws nothing has `none`; a mark whose ink is wholly outside the page changes none. -/
-def visibilityCounts (d : Drawing) (bg : Rgba) (s : Nat := scale) :
-    Array (String × Option (Nat × Nat)) := Id.run do
+/-- Compare each mark with its isolated ink. Fail before rasterizing an oversized drawing. -/
+def evidence (d : Drawing) (bg : Rgba) (s : Nat := scale)
+    (engine : TextEngine := TextEngine.lettering) (space : Raster.Space := .linear) :
+    Except String (Array (String × Option Evidence)) := do
+  let render := renderWith engine space
   let (w, h) := Impl.imageSize d s
   let whole : Region := ⟨0, 0, w, h⟩
+  if d.markInk.size > 4096 then throw "more than 4096 visibility comparisons"
+  if !d.markInk.any (·.2.1) then throw "no ink to check"
   let regions := d.markInk.map fun (_, drawn, box?) =>
     if !drawn then none else some ((box?.map (region d.toCanvas s w h)).getD whole)
-  let full := render (d.select fun _ => true) s whole bg
+  if w * h > Visibility.maxPixels || w == 0 || h == 0 || s == 0 then
+    throw s!"cannot check a {w} × {h} image (limit {Visibility.maxPixels} pixels)"
+  let work := regions.foldl (fun n r => match r with
+    | some q => n + (q.x1 - q.x0) * (q.y1 - q.y0)
+    | none => n) 0
+  if work > maxWork then throw s!"cannot check {work} mark pixels (limit {maxWork})"
+  let shape := d.select fun _ => true
+  Visibility.checkShape shape d.markInk.size
+  let full := render shape s whole bg
   let blank := render (d.select fun _ => false) s whole bg
   let mut out := #[]
   for h : i in [0:d.markInk.size] do
@@ -166,30 +228,67 @@ def visibilityCounts (d : Drawing) (bg : Rgba) (s : Nat := scale) :
     match regions[i]?.join with
     | none => out := out.push (id, none)
     | some r =>
-      if r.isEmpty then out := out.push (id, some (0, 0))
+      if r.isEmpty then out := out.push (id, some {})
       else
         let near := fun (j : Nat) => match regions[j]?.join with
           | some q => q.meets r
           | none => false
         let without := render (d.select fun j => j != i && near j) s r bg
         let alone := render (d.select (· == i)) s r bg
-        out := out.push (id, some (changed (crop full r) without, changed (crop blank r) alone))
+        out := out.push (id, some (measure (crop full r) without (crop blank r) alone))
   return out
 
-/-- True if a mark that changes `left` pixels when it is left out, and `alone` pixels drawn alone,
-is seen: at least `minPixels`, and at least `minArea` or a `minShare`th of `alone`. -/
-def seen (left alone : Nat) : Bool :=
-  left ≥ minPixels && (left ≥ minArea || left * minShare ≥ alone)
+/-- Raw left-out and isolated counts. An over-budget drawing has no positive count. -/
+def visibilityCounts (d : Drawing) (bg : Rgba) (s : Nat := scale) :
+    Array (String × Option (Nat × Nat)) :=
+  match d.evidence bg s with
+  | .ok es => es.map fun (id, e) => (id, e.map fun m => (m.left, m.alone))
+  | .error _ => d.markInk.map fun (id, ink, _) => (id, if ink then some (0, 0) else none)
 
-/-- The marks of the drawing `d` that are not seen on the page of the color `bg`
-(`visibilityCounts`, `seen`), each with its id and the two numbers of pixels. -/
+/-- The count requirement. Both samples need enough ink, whatever their ratio. -/
+def seen (left alone : Nat) : Bool :=
+  left ≥ minPixels && alone ≥ minPixels && left * minShare ≥ alone
+
+/-- The area and the luma tests must both pass. -/
+def sufficient (e : Evidence) : Bool :=
+  seen e.left e.alone && e.retained ≥ minSignal &&
+    e.retained * 100 ≥ minPercent * e.total && e.dominant * 5 ≥ e.alone
+
+/-- Failure counts at the high resolution, including failures of the luma test. -/
 def visibilityProblems (d : Drawing) (bg : Rgba) : List (String × Nat × Nat) :=
-  (d.visibilityCounts bg).toList.filterMap fun (id, n?) => n?.bind fun (n, a) =>
-    if seen n a then none else some (id, n, a)
+  match d.evidence bg with
+  | .error why => [(why, 0, 0)]
+  | .ok es => es.toList.filterMap fun (id, e) => e.bind fun m =>
+      if sufficient m then none else some (id, m.left, m.alone)
+
+/-- Failed checks at a particular resolution, with the evidence for each mark. -/
+def sampleProblems (d : Drawing) (bg : Rgba) (s : Nat) : List String :=
+  match d.evidence bg s with
+  | .error why => [why]
+  | .ok es => es.toList.filterMap fun (id, e) => e.bind fun m =>
+      if sufficient m then none else
+        some s!"{id}: {m.left} pixels change without the mark, {m.alone} in isolation, \
+          retained luma {m.retained} of {m.total}, \
+          {m.dominant} dominant pixels at scale {s}"
+
+/-- Scale the canvas and its selectable marks to a measured width, preserving page geometry. -/
+def atWidth? (d : Drawing) (width : Float) : Option Drawing := do
+  let k := width / d.width
+  guard (k.isFinite && k > 0)
+  let t := Affine.scale k k
+  return { d with width, height := d.height * k, toCanvas := t.comp d.toCanvas
+                  shape := .group #[d.shape] t
+                  select := fun keep => .group #[d.select keep] t }
+
+/-- Check a uniformly scaled drawing at the given display width in pixels. -/
+def displayProblems (d : Drawing) (bg : Rgba) (width : Float) : List String :=
+  match d.atWidth? width with
+  | none => ["invalid display width"]
+  | some view => d.errors ++ d.inkProblems ++ view.sampleProblems bg 1
 
 /-- True if the numbers `a` of one mark in the box and `b` on the whole page agree: the same
-verdict (`seen`), and each number within 2 pixels and a two hundredth of the larger. Rendering a
-smaller image moves the points where the renderer cuts the lines at its edges, and with them the
+count verdict (`seen`), and each number within 2 pixels and a two hundredth of the larger. Rendering
+a smaller image moves the points where the renderer cuts the lines at its edges, and with them the
 smoothed pixels of a line by a little. -/
 def formsAgree (a b : Option (Nat × Nat)) : Bool :=
   let near := fun (x y : Nat) => max x y - min x y ≤ 2 + max x y / 200
@@ -215,18 +314,12 @@ end Drawing
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- The marks of the picture that are not seen when it is drawn (`Drawing.visibilityProblems`), in
-the light and in the dark theme with LeAnTeX: for each, a sentence that names the mark, the theme
-and the pixels that change without it. A picture whose drawing has an error has none here; the
-error is the drawing's. -/
+/-- Failures of drawing, ink placement and visibility in either theme at both resolutions. -/
 def visibility (pic : Picture K) : List String :=
   [("light", Theme.light), ("dark", Theme.dark)].flatMap fun (name, th) =>
     let d := pic.drawing { theme := th }
-    if !d.errors.isEmpty then []
-    else (d.visibilityProblems th.page).map fun (id, n, a) =>
-      s!"{id}: the mark is not seen in the {name} theme: without it, {n} pixels change by \
-        {Visibility.minLuma.toUInt64} of luma at {Visibility.scale} pixels to a point, of the \
-        {a} that it changes alone; it needs {Visibility.minPixels}, and {Visibility.minArea} or \
-        a share of 1/{Visibility.minShare}"
+    let issues := if !d.errors.isEmpty then d.errors else
+      d.inkProblems ++ d.sampleProblems th.page 1 ++ d.sampleProblems th.page Visibility.scale
+    issues.map fun issue => s!"in the {name} theme: {issue}"
 
 end PILean.Picture
