@@ -369,6 +369,38 @@ private def inkLayoutChecks : Array (String × Bool) :=
       (kinds (page #[bar (-0.8) 12])).isEmpty),
     ("infinite lines and rays terminate at the frame",
       (kinds (page #[line ⟨0, 0⟩ ⟨1, 1⟩, ray ⟨0, 0⟩ ⟨1, 0⟩])).isEmpty),
+    ("a ray can end at the frame but its head must fit",
+      let along := ray ⟨0, 0.98⟩ ⟨1, 0.98⟩
+      (kinds (page #[along])).isEmpty &&
+      (kinds (page #[along.withArrow])).contains .outside &&
+      (kinds (page #[(ray ⟨0, 0⟩ ⟨1, 0⟩).withArrow])).isEmpty),
+    ("dash gaps leave the fixed and preferred automatic position free",
+      let dashed := thick.dashed #[5, 200]
+      (kinds (page #[title .aboveRight, dashed])).isEmpty &&
+      ((page #[title .auto, dashed]).autoPlaced.leaves[0]!.geom matches
+        .label _ _ .aboveRight (some _))),
+    ("odd patterns alternate across repeats and round caps reach past dash ends",
+      let onInk := fun ds => (kinds (page #[title .aboveRight, thick.dashed ds])).contains
+        .labelOverItem
+      !onInk #[5, 100, 5] && onInk #[5, 65, 5] && onInk #[60, 200] &&
+      !onInk #[5, 10, 5, 200] && onInk #[5, 65, 5, 200]),
+    ("reversing a path reverses its dash origin",
+      let back := segment ⟨0.7, 0.22⟩ ⟨-0.7, 0.22⟩ |>.width 40
+      (kinds (page #[title .aboveRight, thick.dashed #[45, 200]])).isEmpty &&
+      (kinds (page #[title .aboveRight, back.dashed #[45, 200]])).contains .labelOverItem),
+    ("a gap at the page edge is clear but a dash cap can extend past it",
+      let edge := segment ⟨0, 0⟩ ⟨1, 0⟩ |>.width 12
+      (kinds (page #[edge.dashed #[90, 20]])).isEmpty &&
+      (kinds (page #[edge.dashed #[95, 20]])).contains .outside),
+    ("each marker includes only its own halo and outline",
+      let clips := fun m x halo =>
+        (kinds (page #[(point ⟨x, 0⟩).size 20 |>.marker m |>.halo halo])).contains .outside
+      clips .diamond 0.77 true && clips .cross 0.74 false && clips .ring 0.76 false &&
+      !clips .square 0.80 true && !clips .dot 0.8 false && clips .dot 0.8 true &&
+      !clips .diamond 0.75 false && clips .diamond 0.75 true),
+    ("the engine supplies glyphs for the label",
+      let blank := fun t => (kinds (page #[label t ⟨0, 0⟩])).contains .degenerate
+      blank "\u00a0" && blank "\u202f" && blank "\u2002\u2003\u2009" && !blank "M\u202f"),
     ("a label without visible text is reported",
       (kinds (page #[label " \u200b " ⟨0, 0⟩])).contains .degenerate),
     ("automatic labels share a constrained edge in either input order",
