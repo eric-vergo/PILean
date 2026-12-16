@@ -50,11 +50,19 @@ def checkout(root, revision):
     return tracked
 
 
-def locations(index, root, tracked):
-    """Resolve Lean module paths using the actual package roots and tracked checkout bytes."""
+def locations(index, root, tracked, revision):
+    """Bind the exact index bytes to the compiled generator before using any of its paths."""
     require(index.is_file() and not index.is_symlink(), "missing or linked declaration index")
+    data = index.read_bytes()
+    manual = root / "manual"
+    generator = manual / ".lake/build/bin/pilean-manual"
+    require(generator.is_file() and generator.resolve() == generator.absolute(),
+            "missing or linked manual generator")
+    reference = subprocess.check_output([str(generator), "--location-digest"], cwd=manual)
+    require(reference == f"{revision} {hashlib.sha256(data).hexdigest()}\n".encode("ascii"),
+            "locations do not match the compiled generator and revision")
     result = {}
-    for row in json.loads(index.read_bytes(), object_pairs_hook=unique_keys):
+    for row in json.loads(data, object_pairs_hook=unique_keys):
         name, file = row["name"], row["file"]
         first, last = row["line"], row["endLine"]
         col, end = row["column"], row["endColumn"]
@@ -237,8 +245,11 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     args = parser.parse_args()
     try:
+        require(Path.cwd() == Path(__file__).resolve().parents[2],
+                "run the manual check from its own source checkout")
         tracked = checkout(Path.cwd(), args.revision)
-        declarations = locations(args.fresh.parent / "pilean-locations.json", Path.cwd(), tracked)
+        declarations = locations(args.fresh.parent / "pilean-locations.json", Path.cwd(),
+                                 tracked, args.revision)
         check(args.site, args.fresh, args.revision, declarations)
         checkout(Path.cwd(), args.revision)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:

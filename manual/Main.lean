@@ -156,9 +156,9 @@ private def builtRevision : Option String := manual_revision%
 private def sourceOptions (o : PILeanVerso.SiteOptions) (file : String) : PILeanVerso.SiteOptions :=
   if file.startsWith "PILeanTest/" then { o with sourcePrefix := "" } else o
 
-/-- Save the compiled locations outside the site so the publisher can compare them with
-the rendered source links and the checked-out bytes. -/
-private def writeLocations (table : PILeanVerso.SiteFigures) (out : System.FilePath) : IO Unit := do
+/-- Serialize names, ranges and complete source digests from the compiled page table
+in name order. No files in the generated site or output directory supply these values. -/
+private def compiledLocations (table : PILeanVerso.SiteFigures) : IO String := do
   let pages ← IO.ofExcept table.pages
   let used := PILeanVerso.Manual.usedFigures (%doc PILeanManual)
   let mut locations : Std.HashMap String PILeanVerso.CodeDecl := {}
@@ -171,16 +171,28 @@ private def writeLocations (table : PILeanVerso.SiteFigures) (out : System.FileP
           throw <| IO.userError "Conflicting declaration locations."
       locations := locations.insert d.name d
   let rows := locations.toArray.map (·.2) |>.qsort (·.name < ·.name)
+  return (Lean.toJson rows).compress
+
+/-- Save the compiled locations outside the site for comparison with the rendered links. -/
+private def writeLocations (table : PILeanVerso.SiteFigures) (out : System.FilePath) : IO Unit := do
   let target := out / "pilean-locations.json"
   if (← target.symlinkMetadata.toBaseIO).toOption.any (·.type != .file) then
     throw <| IO.userError "Expected a regular location index."
-  IO.FS.writeFile target (Lean.toJson rows).compress
+  IO.FS.writeFile target (← compiledLocations table)
 
 /-- Use one source revision for the pages, figure manifests and reproduction commands.
 Without matching build and checkout evidence, generate a labeled local preview. -/
 def main (args : List String) : IO UInt32 := do
   let current ← PILeanManual.cleanRevision?
   let revision := if current == builtRevision then current else none
+  let table : PILeanVerso.SiteFigures := site_figures%
+  if args.contains "--location-digest" then
+    unless args == ["--location-digest"] do return 2
+    let some rev := revision
+      | IO.eprintln "The generator does not match a clean checkout."; return 1
+    let digest := PILean.Sha256.hex (PILean.Sha256.hashString (← compiledLocations table))
+    IO.println s!"{rev} {digest}"
+    return 0
   let opts : PILeanVerso.SiteOptions := {
     leanLinks := .none, commit := revision,
     repo := revision.map (fun _ => "https://github.com/eric-vergo/PILean"),
@@ -197,7 +209,6 @@ def main (args : List String) : IO UInt32 := do
   if revision.isNone then
     IO.eprintln "Local preview. Rebuild the generator in a clean checkout for source revisions."
   PILeanVerso.Manual.declStyleRef.set PILeanVerso.Manual.defaultDeclStyle
-  let table : PILeanVerso.SiteFigures := site_figures%
   let prior ← PILeanVerso.sourceOptionsRef.swap sourceOptions
   let code ← try
       PILeanVerso.withFiguresUsing (pure revision) PILeanVerso.Manual.pageBlocks

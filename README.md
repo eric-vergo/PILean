@@ -335,7 +335,9 @@ produces a labeled local preview without a confirmed revision. The publisher reb
 generator even after a commit that changes no Lean source. It checks all staged pages, figure
 metadata and checkout commands against the current checkout before it publishes. It compares
 each source link and its line numbers with the compiled declaration locations kept outside the
-site in `pilean-locations.json` and with the tracked source text. The manual package lives in
+site in `pilean-locations.json` and with the tracked source text. Each check asks the compiled
+generator for `--location-digest` from the manual folder. The answer binds the ordered names,
+source ranges and complete declaration hashes to that checkout. The manual package lives in
 `manual/`, while examples from `PILeanTest/` live at the repository root. The manual tests
 use Python 3 to check these links in a clean checkout.
 

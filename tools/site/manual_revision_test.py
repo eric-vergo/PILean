@@ -9,6 +9,7 @@ import runpy
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 gate = runpy.run_path(str(Path(__file__).with_name("manual_revision.py")))
 REV = "a" * 40
@@ -61,11 +62,22 @@ class RevisionTest(unittest.TestCase):
             with self.subTest(link=link), self.assertRaises(ValueError):
                 verify(FIGURE.replace(LINK, link))
 
-    def test_locations(self):
-        """Match both source roots, exact Unicode ranges, tracked paths and digests."""
+    @patch("subprocess.check_output")
+    def test_locations(self, query):
+        """Match both source roots, exact Unicode ranges, tracked paths and compiled evidence."""
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             index = root / "locations.json"
+            generator = root / "manual/.lake/build/bin/pilean-manual"
+            generator.parent.mkdir(parents=True)
+            generator.touch()
+
+            def record(rows):
+                """Simulate the generator output and the separate in-memory reference."""
+                data = json.dumps(rows).encode()
+                index.write_bytes(data)
+                query.return_value = f"{REV} {hashlib.sha256(data).hexdigest()}\n".encode()
+
             for package, prefix in [("PILeanTest", ""), ("PILeanManual", "manual/")]:
                 file = package + "/X.lean"
                 target = prefix + file
@@ -74,16 +86,62 @@ class RevisionTest(unittest.TestCase):
                 (root / target).write_text("-- test\n" + src + "\n")
                 row = dict(name="example", file=file, line=2, column=0, endLine=3, endColumn=3,
                            sourceHash=hashlib.sha256(src.encode()).hexdigest())
-                index.write_text(json.dumps([row]))
-                got = gate["locations"](index, root, {target})
+                record([row])
+                got = gate["locations"](index, root, {target}, REV)
+                query.assert_called_with([str(generator), "--location-digest"], cwd=root / "manual")
                 self.assertEqual(got["example"], (target, file, 2, 3))
                 with self.assertRaises(ValueError):
-                    gate["locations"](index, root, set())
+                    gate["locations"](index, root, set(), REV)
                 for bad in [[row, row], [dict(row, file="../X.lean")], [dict(row, line=1)],
                             [dict(row, endColumn=4)], [dict(row, sourceHash="stale")]]:
-                    index.write_text(json.dumps(bad))
+                    record(bad)
                     with self.assertRaises(ValueError):
-                        gate["locations"](index, root, {target})
+                        gate["locations"](index, root, {target}, REV)
+
+            record([row])
+            for reply in [b"", query.return_value * 2, query.return_value.strip(),
+                          query.return_value.replace(REV.encode(), OTHER.encode())]:
+                with self.subTest(reply=reply), self.assertRaises(ValueError):
+                    query.return_value = reply
+                    gate["locations"](index, root, {target}, REV)
+            record([row])
+            generator.unlink()
+            generator.symlink_to(index)
+            with self.assertRaises(ValueError):
+                gate["locations"](index, root, {target}, REV)
+
+    @patch("subprocess.check_output")
+    def test_coordinated_substitution(self, query):
+        """A real neighboring definition cannot replace the named theorem in both index and HTML."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            generator = root / "manual/.lake/build/bin/pilean-manual"
+            generator.parent.mkdir(parents=True)
+            generator.touch()
+            index = root / "locations.json"
+            file = "PILeanTest/X.lean"
+            (root / file).parent.mkdir()
+            neighbor = "def square := 1"
+            claim = "theorem example :\n    square = 1 :=\n  rfl"
+            (root / file).write_text(neighbor + "\n" + claim + "\n")
+            row = dict(name="example", file=file, line=2, column=0, endLine=4, endColumn=5,
+                       sourceHash=hashlib.sha256(claim.encode()).hexdigest())
+            index.write_text(json.dumps([row]))
+            digest = hashlib.sha256(index.read_bytes()).hexdigest()
+            query.return_value = f"{REV} {digest}\n".encode()
+
+            def verify(html):
+                """Read the index as the publication check does for each invocation."""
+                declarations = gate["locations"](index, root, {file}, REV)
+                gate["Identity"](REV, declarations).verify(START + html + FOOT + END)
+
+            verify(FIGURE)
+            forged = dict(row, line=1, endLine=1, endColumn=len(neighbor),
+                          sourceHash=hashlib.sha256(neighbor.encode()).hexdigest())
+            index.write_text(json.dumps([forged]))
+            altered = FIGURE.replace("#L2-L4", "#L1").replace(":2–4", ":1")
+            with self.assertRaisesRegex(ValueError, "compiled generator"):
+                verify(altered)
 
     def test_checkout(self):
         """The actual clean checkout must have the expected full revision and source bytes."""
