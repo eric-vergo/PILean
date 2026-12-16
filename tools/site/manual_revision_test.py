@@ -159,7 +159,7 @@ class RevisionTest(unittest.TestCase):
 
             initial = snapshot()
             for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
-                        "GIT_OBJECT_DIRECTORY", "GIT_TEMPLATE_DIR"]:
+                        "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE"]:
                 with patch.dict(os.environ, {key: str(outside / ".git")}):
                     with self.assertRaisesRegex(ValueError, "ambiguous Git checkout"):
                         gate["git"](fixture, "init", "--template=", "-q", ".")
@@ -202,6 +202,30 @@ class RevisionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate["checkout"](root, rev)
             extra.unlink()
+            with patch.dict(os.environ, {"GIT_EXEC_PATH": "unused", "GIT_TEMPLATE_DIR": "unused",
+                                         "GIT_CONFIG_PARAMETERS": "'color.ui=never'"}):
+                gate["checkout"](root, rev)
+            original = source.read_bytes()
+            source.write_bytes(b"example : True := True.intro\n")
+            git("add", "manual.lean")
+            source.write_bytes(original)
+            with self.assertRaises(ValueError):
+                gate["checkout"](root, rev)
+            git("add", "manual.lean")
+            source.chmod(0o755)
+            with self.assertRaises(ValueError):
+                gate["checkout"](root, rev)
+            source.chmod(0o644)
+            attributes = root / ".git/info/attributes"
+            attributes.parent.mkdir(exist_ok=True)
+            attributes.write_text("manual.lean filter=fixture\n")
+            git("config", "--local", "filter.fixture.clean", "echo ran >.git/called; sed s/dummy00/trivial/")
+            source.write_bytes(original.replace(b"trivial", b"dummy00"))
+            with self.assertRaises(ValueError):
+                gate["checkout"](root, rev)
+            self.assertFalse((root / ".git/called").exists())
+            source.write_bytes(original)
+            attributes.unlink()
             git("update-index", "--assume-unchanged", "manual.lean")
             source.write_bytes(b"example : False := by trivial\n")
             with self.assertRaises(ValueError):

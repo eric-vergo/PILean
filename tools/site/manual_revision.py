@@ -27,8 +27,7 @@ def git_environment():
     """Reject redirected repositories before any command and isolate Git from user settings."""
     redirects = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
                  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
-                 "GIT_QUARANTINE_PATH", "GIT_SHALLOW_FILE", "GIT_TEMPLATE_DIR",
-                 "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_EXEC_PATH"}
+                 "GIT_QUARANTINE_PATH", "GIT_SHALLOW_FILE"}
     if redirects.intersection(os.environ):
         raise ValueError("ambiguous Git checkout: remove Git redirections")
     return {"PATH": os.defpath, "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
@@ -50,23 +49,28 @@ def checkout(root, revision):
     """Compare the supplied full revision to a fresh clean HEAD in this repository."""
     require(re.fullmatch("[0-9a-f]{40}", revision), "expected a full Git revision")
     for args, expected in [(["rev-parse", "--show-prefix"], b"\n"),
-                           (["status", "--porcelain=v1", "-uall", "--ignore-submodules=none"], b""),
+                           (["ls-files", "--others", "--exclude-standard", "-z"], b""),
                            (["rev-parse", "--verify", "HEAD^{commit}"], (revision+"\n").encode())]:
         out = git(root, *args)
         require(out == expected, "checkout is dirty or differs from the expected revision")
-    # Read tracked bytes directly. Git status may omit a file marked assume-unchanged.
+    # Compare raw bytes without running repository-defined clean filters.
     tree = git(root, "ls-tree", "-rz", revision)
     tracked = set()
+    expected_index = []
     for line in tree.split(b"\0")[:-1]:
         metadata, name = line.split(b"\t", 1)
         mode, kind, oid = metadata.split()
+        expected_index.append(b"H " + mode + b" " + oid + b" 0\t" + name + b"\0")
         tracked.add(os.fsdecode(name))
         path = root / os.fsdecode(name)
         require(mode in (b"100644", b"100755") and kind == b"blob" and path.is_file() and
                 path.resolve() == path.absolute(), f"missing or linked source: {name!r}")
         data = path.read_bytes()
         digest = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
-        require(digest == oid.decode(), f"source differs from checkout: {name!r}")
+        require(digest == oid.decode() and bool(path.stat().st_mode & 0o100) == (mode == b"100755"),
+                f"source differs from checkout: {name!r}")
+    require(git(root, "ls-files", "-svz") == b"".join(expected_index),
+            "manual requires a clean checkout with a matching ordinary index")
     return tracked
 
 
