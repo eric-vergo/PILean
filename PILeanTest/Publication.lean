@@ -270,6 +270,8 @@ def picture {K : Type} [Scalar K] [Approx K] (pic : Picture K) (th : Theme)
     return { name := "picture", width, problems := ps.push "invalid display width" }
   if !d.errors.isEmpty then return { name := "picture", width, problems := ps }
   let cx : Impl.Cx := { th, engine := TextEngine.tex, m := default }
+  if view.markInk.size > 4096 then
+    return { name := "picture", width, problems := ps.push "more than 4096 comparisons" }
   let ms := pic.marks default
   let mut anchors := #[]
   for (id, drawn, _) in view.markInk do
@@ -362,7 +364,7 @@ private def barProblems (fig : Plot.Figure) : Array String := Id.run do
       if let .bars cats groups .. := s then
         for ((name, vs), j) in groups.zipIdx do
           if vs.size != cats.size then
-            ps := ps.push s!"panel {panel} series {i} group {j} {name} has {vs.size} values \
+            ps := ps.push s!"panel {panel} series {i} group {j} {name} has a count of {vs.size} \
               for {cats.size} categories"
   return ps
 
@@ -420,7 +422,7 @@ private def intervals (ts : Array Rat) : Array (Rat × Rat) :=
 def explorer (x : Explorer) : Sequence where
   schedule := .explorer x.axisName x.axisValues x.stepName x.stepCaptions x.poster
   problems := if x.valid then x.problems else #["invalid explorer"]
-  samples := x.frames.mapIdx fun i f => fun width =>
+  samples := if !x.valid then #[] else x.frames.mapIdx fun i f => fun width =>
     Frame.review ⟨s!"frame {i}", f.drawing, f.width, f.height, f.style.background, f.style.text,
       if f.srgb then .srgb else .linear, f.problems ()⟩ width
 
@@ -521,13 +523,13 @@ def check (name : String) (light dark : Sequence) (widths : Array (Float × Floa
     for why in series.problems do
       IO.eprintln s!"{name} {theme}: {why}"
       failures := failures + 1
-    let mut i := 0
     for pair in widths do
+      let mut i := 0
       let width := if theme == "light" then pair.1 else pair.2
       for run in series.samples do
         let report ← IO.lazyPure fun _ => run width
         emit s!"{name} {theme}" report
-        if theme == "light" then roles := roles.push report.name
+        if i == roles.size then roles := roles.push report.name
         if report.name.isEmpty || roles[i]? != some report.name then
           IO.eprintln s!"{name} {theme} sample {i} has a missing or mismatched role"
           failures := failures + 1

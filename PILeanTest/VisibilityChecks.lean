@@ -251,6 +251,13 @@ def checks : Array (String × Bool) :=
         let ok := sample ""
         ok.anchors == #["n"] && ok.marks.size == 1 && ok.problems.isEmpty &&
           (sample " ").anchors.isEmpty && !(sample " ").problems.isEmpty),
+    ("publication: the display scale uses one of the sixty nested group levels",
+      let sh := Canvas.Shape.text "A" ⟨10, 20⟩ 14 Style.light.inkPrimary
+      let nested := fun k => (Array.range k).foldl (fun c _ => Canvas.Shape.group #[c]) sh
+      let fr : Publication.Frame :=
+        ⟨"tree", nested 59, 40, 40, Style.light.background, TextEngine.lettering, .srgb, #[]⟩
+      (fr.review 40).problems.isEmpty && (Visibility.checkShape (nested 60)).isOk &&
+        ({ fr with shape := nested 60 }.review 40).problems.any (·.contains "nested groups")),
     ("visibility: a declared label cannot leave only its line or box",
       [true, false].all fun pin =>
         [" ", "$ $", "$\\,$"].all fun t =>

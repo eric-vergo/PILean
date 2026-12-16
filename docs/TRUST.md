@@ -1344,8 +1344,10 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   A drawing without ink or with more than 4,096 mark slots also fails.
 * Each frame and size has its own limits. A comparison tree can have at most 60 nested
   groups or tags, 16,384 nodes and a combined 1,048,576 path commands and bytes of text,
-  titles and IDs. For repeated rendering, multiply the sum of those counts by two plus
-  twice the number of mark slots. A result over 67,108,864 fails. This limits traversal
+  titles and IDs. A publication frame uses one group for the display scale. A tree with
+  59 nested groups fits with that wrapper. For repeated rendering, multiply the sum of
+  those counts by two plus twice the number of mark slots. A result over 67,108,864
+  fails. This limits traversal
   after layout. It does not bound layout, font shaping, rasterization time or the work
   of a complete animation. Keep an external resource limit and reject incomplete runs.
 * Each comparison uses the box of the mark's ink (`Impl.markBox`) with a two-pixel margin
@@ -1416,7 +1418,11 @@ open intervals between clock samples in seconds, including any tail beyond the r
 capped raster schedule. Frame roles and gaps must match across themes. Animation settings
 include the frame rate, duration, poster, repeat count and SVG key limit. For motion, the
 segment roles, start times, durations and easing must match too. Explorer parameters and
-poster positions must agree. A transparent seam, an intentional fade or
+poster positions must agree. Sample names must match across all sizes and themes.
+The runner stores one name per sample. Save reports as they arrive. For each width
+pair expect two reports per sample. Include the poster in the count. The animation
+renderer caps raster frames at 10,000. Verify the resulting coverage against the
+published clock. A transparent seam, an intentional fade or
 a disappearing actor can have too little visible ink. The report retains these findings.
 A sample cannot justify a continuous claim. Check the interpolation in the actual file and
 browser, including the interval endpoints, before making any claim about the interval.
@@ -1425,8 +1431,17 @@ A marker's halo is part of its mark. For motion the position in the painting ord
 path outlines must match the point in the motion plan. Other paths stay separate.
 The plane check accepts the frame ends of infinite lines and plain rays. Finite segments
 must fit. Plot series are compared inside their axis clip. Each series or bar group needs
-data shapes of its own. A single point can supply a visible marker. An unmarked singleton
+data shapes of its own. Supply exactly one value per category in each bar group. A
+single point can supply a visible marker. An unmarked singleton
 line has no data shape, even if it has a legend entry.
+
+Read the contextual measurements in each report. The `grid` array records the gridlines
+that match the panel layout and painting order. Each needs measurable ink in isolation.
+Bars and axes can cover them. The `obscuredGrid` array lists those that fall below the
+contribution limits. Review them against the intended use of the grid. A claim that
+relies on seeing a gridline needs separate evidence. Axes, labels, annotations and data
+remain subject to the contribution limits. The `anchors` array records empty plain or
+point nodes that supply a position. A nonempty label still needs its own ink.
 
 A generic text below 9 display pixels or below a 4.5 contrast ratio against the page
 requires review. Use its ink alpha and all enclosing group opacities in the frame's color
