@@ -180,9 +180,30 @@ private def publicationChecks : Array (String × Bool) := Id.run do
       single.problems.isEmpty && single.series[1]? == some ("panel 0 series 1 other", 1))
     let bars : Plot.Figure :=
       { style := st, panels := #[{ bare := true, series := #[
-          .bars #["A"] #[("first", #[1]), ("missing", #[])] true] }] }
+          .bars #["A"] #[("first", #[1]), ("missing", #[0])] true] }] }
     tests := tests.push (s!"publication: {theme} a stack cannot stand for its missing group",
       (Publication.plot bars 640).problems.any (·.contains "missing emitted no data shapes"))
+    let stack := fun (vs : Array Float) =>
+      ({ style := st, panels := #[{ bare := true, series := #[
+          .bars #["A", "B"] #[("first", #[2, 4]), ("next", vs)] true] }] } : Plot.Figure)
+    let chart := stack #[2, 3]
+    let shown := Publication.plot chart 640
+    let plain := { st with majorGrid := false, minorGrid := false }
+    let bare := Publication.plot { chart with style := plain } 640
+    tests := tests.push (s!"publication: {theme} axes and bars can cover contextual gridlines",
+      shown.problems.isEmpty && !shown.obscuredGrid.isEmpty && !shown.grid.isEmpty &&
+        bare.grid.isEmpty && bare.problems.isEmpty && shown.marks.size == bare.marks.size &&
+        shown.series.map Prod.snd == #[2, 2])
+    tests := tests.push (s!"publication: {theme} grid context cannot excuse data or tick text",
+      let lost := { chart with style := { st with inkMuted := st.background } }
+      let duplicate := { p with panels := #[{ bare := true, series := #[
+        .line "a" #[⟨0, 0⟩, ⟨1, 1⟩], .line "b" #[⟨0, 0⟩, ⟨1, 1⟩]] }] }
+      (Publication.plot lost 640).problems.any (·.contains "low contrast") &&
+        (Publication.plot duplicate 640).marks.any (!Drawing.sufficient ·.2))
+    tests := tests.push (s!"publication: {theme} each bar group needs one value per category",
+      [#[], #[2], #[2, 3, 4]].all fun vs =>
+        let r := Publication.plot { stack vs with style := plain } 640
+        r.marks.isEmpty && r.problems.any (·.contains "2 categories"))
     let a : Animation :=
       { width := 60, height := 40, fps := 2, duration := 1, text := st.text
         background := st.background, frame := fun t =>
@@ -221,6 +242,15 @@ def checks : Array (String × Bool) :=
       let dense := (Array.range 15).foldl (fun c _ => Canvas.Shape.group #[c, c]) sh
       ({ fr with shape := deep }.review 100).problems.any (·.contains "nested groups") &&
         ({ fr with shape := dense }.review 100).problems.any (·.contains "shape nodes")),
+    ("publication: an empty plain node is an anchor, a blank label is not",
+      [Theme.light, Theme.dark].all fun th =>
+        let sample := fun (text : String) =>
+          let pic : Picture Rat :=
+            { elems := [node "n" text |>.pos at(0,0), segment at(0,0) at(2,2)] }
+          Publication.picture pic th pic.drawing.width
+        let ok := sample ""
+        ok.anchors == #["n"] && ok.marks.size == 1 && ok.problems.isEmpty &&
+          (sample " ").anchors.isEmpty && !(sample " ").problems.isEmpty),
     ("visibility: a declared label cannot leave only its line or box",
       [true, false].all fun pin =>
         [" ", "$ $", "$\\,$"].all fun t =>

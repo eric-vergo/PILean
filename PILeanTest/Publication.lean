@@ -46,12 +46,18 @@ structure Report where
   name : String
   /-- Measured width in pixels. -/
   width : Float
-  /-- One sample per graphical path or text, including a point with its ring as one mark. -/
+  /-- One sample per required path or text, including a point with its ring as one mark. -/
   marks : Array (String × Visibility.Evidence) := #[]
   /-- Missing evidence, layout problems or failed measurements. -/
   problems : Array String := #[]
   /-- Emitted data shapes by panel and series, excluding the legend. -/
   series : Array (String × Nat) := #[]
+  /-- Measurements for contextual plot gridlines, separate from the axes and data. -/
+  grid : Array (String × Visibility.Evidence) := #[]
+  /-- Gridlines with measurable ink in isolation but insufficient contribution in context. -/
+  obscuredGrid : Array String := #[]
+  /-- Empty plain or point nodes that supply a location only. -/
+  anchors : Array String := #[]
   deriving Repr
 
 /-- The comparison tree of a shape. The indices are in document order. -/
@@ -206,25 +212,34 @@ private def planeParts (g : Plane.Figure) (f : Frame) (w h : Float) (t : Affine)
 
 /-- Collect every sample with its mark identity and preserve all refusals. -/
 private def collect (d : Drawing) (bad : Report) (bg : Rgba) (engine : TextEngine)
-    (space : Raster.Space) : Report := Id.run do
+    (space : Raster.Space) (gridSlots : Array Nat := #[]) : Report := Id.run do
   let mut ps := bad.problems
   match d.evidence bg 1 engine space with
   | .error why => return { bad with problems := ps.push why }
   | .ok es =>
     let mut marks := #[]
-    for (id, e) in es do
+    let mut grid := #[]
+    let mut obscuredGrid := #[]
+    for ((id, e), i) in es.zipIdx do
       match e with
-      | none => ps := ps.push s!"{id} had no sample"
+      | none =>
+        unless bad.anchors.contains id do ps := ps.push s!"{id} had no sample"
       | some v =>
-        marks := marks.push (id, v)
+        if gridSlots.contains i then
+          grid := grid.push (id, v)
+          if v.alone ≥ Visibility.minPixels && v.total ≥ Visibility.minSignal then
+            unless Drawing.sufficient v do obscuredGrid := obscuredGrid.push id
+            continue
+        else marks := marks.push (id, v)
         unless Drawing.sufficient v do
           ps := ps.push s!"{id}: {v.left} pixels vs {v.alone}, luma {v.retained} of \
             {v.total}, {v.dominant} dominant pixels"
-    return { bad with marks, problems := ps }
+    return { bad with marks, grid, obscuredGrid, problems := ps }
 
 /-- Compare a frame at one measured width. An unsupported, blank or oversized frame fails. -/
 private def inspect (f : Frame) (width : Float) (plot : Bool)
-    (g : Option Plane.Figure := none) (pairs : Option Pairs := none) : Report := Id.run do
+    (g : Option Plane.Figure := none) (pairs : Option Pairs := none)
+    (gridSlots : Array Nat := #[]) : Report := Id.run do
   let k := width / f.width
   let height := f.height * k
   let bad : Report := { name := f.name, width, problems := f.problems }
@@ -243,7 +258,7 @@ private def inspect (f : Frame) (width : Float) (plot : Bool)
   if let some plan := pairs then
     if p.ink.size != plan.size then ps := ps.push "mark order differs from the motion plan"
   if p.ink.isEmpty then ps := ps.push "no marks to check"
-  return collect d { bad with problems := ps } f.background f.engine f.space
+  return collect d { bad with problems := ps } f.background f.engine f.space gridSlots
 
 /-- Review a picture at a measured display width. The audit handles the kernel reconstruction
 and high resolution separately. Here each label must also reach the display size threshold. -/
@@ -255,10 +270,18 @@ def picture {K : Type} [Scalar K] [Approx K] (pic : Picture K) (th : Theme)
     return { name := "picture", width, problems := ps.push "invalid display width" }
   if !d.errors.isEmpty then return { name := "picture", width, problems := ps }
   let cx : Impl.Cx := { th, engine := TextEngine.tex, m := default }
-  for (text, size, _) in Impl.markTexts cx (pic.marks default) do
+  let ms := pic.marks default
+  let mut anchors := #[]
+  for (id, drawn, _) in view.markInk do
+    if drawn then continue
+    -- An ambiguous name must never excuse another mark without a sample.
+    if let [sourceMark] := ms.filter (·.id == id) then
+      if let .node _ _ shape "" _ := sourceMark.shape then
+        if shape == .plain || shape == .point then anchors := anchors.push id
+  for (text, size, _) in Impl.markTexts cx ms do
     if size * view.toCanvas.maxScale < 9 then
       ps := ps.push s!"text {repr text} is smaller than 9 pixels"
-  return collect view { name := "picture", width, problems := ps } th.page
+  return collect view { name := "picture", width, anchors, problems := ps } th.page
     TextEngine.lettering .linear
 
 /-- Review a rendered frame. Each clip requires separate review. -/
@@ -299,12 +322,62 @@ private def seriesCounts (fig : Plot.Figure) : Array (String × Nat) × Array St
         idx := idx + 1
   return (counts, ps)
 
+/-- Match the exact grid paths preceding each panel's bands and clipped data. The
+renderer emits one leaf per top-level title, swatch, axis, band and note, and one per
+child of the clipped group. Refuse unfamiliar structure instead of guessing indices. -/
+private def grids (fig : Plot.Figure) (f : Frame) : Except String (Array Nat) := do
+  let err := "plot structure differs from its panel layout"
+  let .group cs .. := body f | throw err
+  let layout := fig.panels.zip fig.layout
+  let mut panel := 0
+  let mut slots := #[]
+  let mut k := 0
+  let mut start := 0
+  for (sh, j) in cs.zipIdx do
+    match sh with
+    | .path .. | .text .. => k := k + 1
+    | .group data _ _ (some _) _ =>
+      let some (p, l) := layout[panel]? | throw err
+      unless data.all (fun c => c matches .path ..) do throw err
+      let grid := (Plot.drawFrame fig.style l p).1
+      let n := grid.size + (Plot.drawBands fig.style l p).size
+      if j < start + n then throw err
+      for (g, i) in grid.zipIdx do
+        let .path a none (some x) .. := g | throw err
+        let some (.path b none (some y) ..) := cs[j - n + i]? | throw err
+        unless a == b && x.ink == y.ink && x.width == y.width do throw err
+        slots := slots.push (k - n + i)
+      k := k + data.size
+      start := j + 1
+      panel := panel + 1
+    | _ => throw err
+  if panel != layout.size then throw err
+  return slots
+
+/-- Reject ragged series before layout supplies zeroes or discards surplus values. -/
+private def barProblems (fig : Plot.Figure) : Array String := Id.run do
+  let mut ps := #[]
+  for (p, panel) in fig.panels.zipIdx do
+    for (s, i) in p.series.zipIdx do
+      if let .bars cats groups .. := s then
+        for ((name, vs), j) in groups.zipIdx do
+          if vs.size != cats.size then
+            ps := ps.push s!"panel {panel} series {i} group {j} {name} has {vs.size} values \
+              for {cats.size} categories"
+  return ps
+
 /-- Review a plot. Its series are clipped to the plotted domain by the plot renderer. -/
-def plot (fig : Plot.Figure) (width : Float) : Report :=
+def plot (fig : Plot.Figure) (width : Float) : Report := Id.run do
+  let problems := barProblems fig
+  unless problems.isEmpty do return { name := "plot", width, problems }
   let (series, ps) := seriesCounts fig
   let f : Frame := ⟨"plot", fig.draw, fig.width, fig.height, fig.style.background,
     fig.style.text, .linear, fig.problems.map (·.message) ++ ps⟩
-  { inspect f width true with series }
+  if let .error why := Visibility.checkShape f.shape then
+    return { name := "plot", width, series, problems := f.problems.push why }
+  match grids fig f with
+  | .error why => return { name := "plot", width, series, problems := f.problems.push why }
+  | .ok slots => return { inspect f width true (gridSlots := slots) with series }
 
 /-- Review a graph in the layout and with the text engine used by its outputs. -/
 def graph (f : Trust.GraphFigure) (width : Float) : Report := Id.run do
