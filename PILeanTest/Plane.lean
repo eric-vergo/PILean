@@ -358,6 +358,14 @@ private def inkLayoutChecks : Array (String × Bool) :=
     ("a fixed label over the ink stays put and gets a warning",
       (kinds (page #[title .aboveRight, thick])).contains .labelOverItem &&
       (kinds (page #[title .below, thick])).isEmpty),
+    ("the stroke can graze an empty formula corner but must clear the drawn glyph",
+      let formula := fun (x : Float) => { TextEngine.lettering with
+        native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
+        shape := fun _ _ _ => { fill := Outline.rect x (-7) 10 14 } }
+      let chord := segment ⟨-0.4, 0.01⟩ ⟨0.4, 0.41⟩ |>.width 12
+      let f := page #[title .center, chord]
+      (kinds { f with style := { text := formula 30 } }).isEmpty &&
+      (kinds { f with style := { text := formula 0 } }).contains .labelOverItem),
     ("round caps reach the corner of the box only within the stroke radius",
       (kinds (page #[title .aboveRight, cap 14])).contains .labelOverItem &&
       (kinds (page #[title .aboveRight, cap 11])).isEmpty),
