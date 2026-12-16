@@ -320,6 +320,11 @@ for damaged in [section.replace(">140</span>", ">141</span>"),
     assert section != damaged
     young.write_text(original.replace(section, damaged), encoding="utf-8")
     expect("displayed source differs from the build for Example.blockYoung")
+young.write_text(original.replace(section, ""), encoding="utf-8")
+expect("the statements shown are of")
+empty = header + delimiter + "</code></div></section>"
+young.write_text(original.replace(section, empty), encoding="utf-8")
+expect("missing or empty statement")
 young.write_text(original, encoding="utf-8")
 index.write_text("{}", encoding="utf-8")
 expect("the site source index differs from the build")
