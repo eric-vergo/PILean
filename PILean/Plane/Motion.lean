@@ -1222,12 +1222,38 @@ def keyRestProblems (base : Anim.Timeline) (k : Nat) : Array MotionProblem := Id
           same; fades in one rest run one after another, or together")
   return out
 
+/-- Render a resolved key's labels with the given style. Native SVG also needs the outlined
+version for the baked image. The comparison includes the text anchor, the baseline, the
+italic transform and the actual glyph paths. Check the rest of the layout with that style,
+including any stroke and marker defaults that the items leave to the style. -/
+private def keyAppearance (fig : Figure) (native : Bool) (st : Style) :
+    Array String × Array String :=
+  -- The mode check guarantees outlines on both sides if the still requires paths. Apply
+  -- the still's clearance policy to the two drawings, even for a native-capable engine.
+  let engine := { st.text with native := fig.style.text.native }
+  let key := { fig with style := { st with text := engine } }
+  let e := key.env
+  let labels := key.leaves.flatMap fun lf =>
+    if lf.geom matches .label .. then
+      let item := Item.shape lf.geom lf.look {}
+      let paths := itemText e (.shapes st.text) item
+      if native then #[paths, itemText e (.native st.fontFamily) item] else #[paths]
+    else #[]
+  (labels, (problemsOf key).map (·.message))
+
+/-- Shared styles give the same drawing and checks without a second layout. Distinct styles
+can agree on the items that occur in this key, even when their engines have different ids. -/
+private def keyStyleAgrees (fig : Figure) (native : Bool) (a b : Style) : Bool :=
+  withPtrEq a b (fun _ => keyAppearance fig native a == keyAppearance fig native b)
+    (by intro h; subst b; exact beq_self_eq_true _)
+
 /-- The problems of the motion that its keys and steps show, with its windows resolved on the
 timeline `base`. `Motion.problems` adds the checks of its layout against the stills. These are
 the problems:
 
 * The motion is not well formed (`WellFormed`).
 * Keys are drawn in different frames or mix native SVG text and outlines.
+* The style of key zero changes a label or the layout checks of another key.
 * Actor ids are not unique in a key.
 * The layout problems of each key as drawn (`resolved`, `Figure.problems`).
 * A key draws its layers in another order than the motion (`mergeOrder`).
@@ -1262,6 +1288,9 @@ def keyProblemsOn (base : Anim.Timeline) : Array MotionProblem := Id.run do
     if (K.mode matches .native _) != (fig.svgMode matches .native _) then
       out := out.push (err s!"key {k} and key 0 mix SVG text and outlines. Use one text \
         engine and set textAsShapes to true on every key.")
+    else if !keyStyleAgrees fig (K.mode matches .native _) K.env.style fig.style then
+      out := out.push (err s!"key {k} has different label output or layout problems with the \
+        style of key 0. Use the same text engine and drawing defaults on every key.")
     let mut seen : Array String := #[]
     for id in fig.items.filterMap Item.actorId? do
       if seen.contains id then out := out.push (err s!"key {k} has two actors with the id {id}")

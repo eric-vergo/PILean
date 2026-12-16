@@ -471,21 +471,24 @@ def allPaths : Nat → Canvas.Shape → Array Outline
 /-- The layout checks. -/
 def layoutChecks : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
+  let pen := { TextEngine.lettering with
+    native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
+    shape := fun _ _ _ => { strokes := Outline.polyline #[⟨20, 0⟩, ⟨39.4, 0⟩]
+                            strokeWidth := 1 } }
+  let rim := (Plane.circle ⟨0, 0⟩ 0.23).width 4
+  let name := (Plane.label "M" ⟨0, 0⟩ .center).size 20
+  let appear := fun (a b : Style) (item : Item) (base : Array Item) (outlines : Bool) =>
+    let page : Figure :=
+      { items := base, style := a, textAsShapes := outlines,
+        view := some ⟨-1, -1, 1, 1⟩, padding := 0, width := 200, height := some 200 }
+    let last :=
+      { page with items := base.push (item.actor "name"), style := b, textAsShapes := false }
+    ({ keys := #[page, last],
+       info := testInfo, captions := #["Rim.", "Name."],
+       steps := #[{ moves := #[("name", .appear)] }] } : Motion)
   r := r.push ("motion: a label that clears a rim as outlines cannot become native text",
     let motion := fun (native outlines : Bool) =>
-      let pen := { TextEngine.lettering with
-        native := false, measure := fun _ _ => 40, ascent := 0.5, descent := 0.5
-        shape := fun _ _ _ => { strokes := Outline.polyline #[⟨20, 0⟩, ⟨39.4, 0⟩]
-                                strokeWidth := 1 } }
-      let rim := (Plane.circle ⟨0, 0⟩ 0.23).width 4
-      let name := (Plane.label "M" ⟨0, 0⟩ .center).size 20 |>.actor "name"
-      let page : Figure :=
-        { items := #[rim], style := { text := pen }, textAsShapes := false,
-          view := some ⟨-1, -1, 1, 1⟩, padding := 0, width := 200, height := some 200 }
-      ({ keys := #[{ page with style := { text := { pen with native } }, textAsShapes := outlines },
-                   { page with items := #[rim, name] }],
-         info := testInfo, captions := #["Rim.", "Name."],
-         steps := #[{ moves := #[("name", .appear)] }] } : Motion)
+      appear { text := { pen with native } } { text := pen } name #[rim] outlines
     let mixed := motion true false
     let drawn := fun m => match Motion.svg? m with
       | .ok svg => !svg.contains "<text "
@@ -493,6 +496,37 @@ def layoutChecks : Array (String × Bool) := Id.run do
     (mixed.keyFigure 1).problems.isEmpty && hasError mixed "mix SVG text and outlines" &&
       !mixed.svg?.isOk && !mixed.animation?.isOk && drawn (motion false false) &&
       drawn (motion true true))
+  let different := fun (m : Motion) =>
+    (m.keyFigure 1).problems.isEmpty && hasError m "different label output or layout"
+  let diagonal := { pen with shape := fun _ _ _ =>
+    { strokes := Outline.polyline #[⟨20, 0⟩, ⟨39, 9⟩], strokeWidth := 1 } }
+  r := r.push ("motion: compare the actual paths even for matching engine ids and advances",
+    let test := fun t => appear { text := t } { text := pen } name #[rim] false
+    let mixed := test diagonal
+    let same := test { pen with id := "horizontal", shape := fun s size w =>
+      if s == "M" then pen.shape s size w else diagonal.shape s size w }
+    different mixed && !mixed.svg?.isOk && !mixed.animation?.isOk &&
+      different (test { diagonal with id := "diagonal" }) &&
+      (same.svg?.toOption.any (·.contains "L119.4 100")) && same.animation?.isOk)
+  r := r.push ("motion: native labels agree in font family and baked outlines",
+    let native : Style := { text := { pen with native := true } }
+    let test := fun st => appear st native name #[] false
+    (test native).svg?.toOption.any (·.contains "<text ") &&
+      different (test { native with fontFamily := "monospace" }) &&
+      different (test { text := { diagonal with native := true } }))
+  r := r.push ("motion: compare default size, placement, baseline and scaled bold italics",
+    let st : Style := { text := pen }
+    let item := (Plane.label "M" ⟨0, 0⟩ .above).bold.italic
+    let test := fun first => different (appear first st item #[] false)
+    let scaled := { pen with shape := fun s size w =>
+      if w > 1 && size > 15 then diagonal.shape s size w else pen.shape s size w }
+    test { st with plane := { st.plane with labelOffset := 8 } } &&
+      test { st with plane := { st.plane with labelSize := 16 } } &&
+      test { text := { pen with descent := 0.4 } } && test { text := scaled })
+  r := r.push ("motion: the first style must also leave room for a label at a stroke",
+    let st : Style := { text := pen }
+    let thick := { st with plane := { st.plane with lineWidth := 8 } }
+    different (appear thick st name #[Plane.circle ⟨0, 0⟩ 0.23] false))
   let root := twoCentresMotion.svgRootUnchecked
   -- the triangle's three actors in one chain: one group holds them all, with one turn
   r := r.push ("motion: actors that move alike share one chain",

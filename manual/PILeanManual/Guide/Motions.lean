@@ -356,7 +356,9 @@ groups:
   checks, the automatic label placements are fixed on the first key where their actor appears.
   Thus a label moves with its actor on each later key. The animation uses the SVG text
   mode of key zero. All keys must use that mode. To draw outlines, use one text engine
-  and set `textAsShapes` to `true` on all keys.
+  and set `textAsShapes` to `true` on all keys. The check compares each label with
+  the same label drawn in the style of key zero. The outlines for images must agree
+  even if the SVG uses native text. The style must also give the same layout checks.
 * the *rests*. The check uses the middle of the rest of each key (of its last part, after its
   fades). There, the whole baked drawing, each path and each text, is the still of the key in
   0.05 px. This sets a
