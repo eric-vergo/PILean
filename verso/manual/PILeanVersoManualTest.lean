@@ -99,26 +99,10 @@ run_meta do
     throwError "declaration constructor disagrees with positional fields"
   let t : TheoremInfo := { decl := d, statement := "True", axioms := #[] }
   let p : FigurePageData := { decl := "A.f", roots := #["A"], figure := d, theorems := #[t] }
-  let read := fun (rows : Array Lean.Json) =>
-    SiteFigures.pagesWithHeaders ⟨#[], (toJson rows).compress⟩
-  let row := toJson p
-  let .ok (_, empty) := read #[row] | throwError "ordinary page data failed to decode"
-  unless empty.isEmpty do throwError "metadata invented for an ordinary page"
-  let header := (0, 18, "digest")
-  let entry := (d.name, d.sourceHash, some header)
-  let withRows := fun (entries : Array (String × String × Option (Nat × Nat × String))) =>
-    row.setObjVal! "statementHeaders" (toJson entries)
-  let good := withRows #[entry]
-  let .ok (_, headers) := read #[good] | throwError "theorem header failed to decode"
-  unless headers[(d.name, d.sourceHash)]? == some header do throwError "wrong header"
-  let conflicting := (withRows #[(d.name, d.sourceHash, some (0, 17, "shorter"))]).setObjVal!
-    "decl" (.str "A.other")
-  for bad in [#[good, good], #[good, conflicting], #[withRows #[entry, entry]], #[withRows #[]],
-      #[withRows #[("A.y", d.sourceHash, some header)]],
-      #[withRows #[(d.name, "stale", some header)]],
-      #[withRows #[(d.name, d.sourceHash, some (19, 18, "digest"))]],
-      #[row.setObjVal! "statementHeaders" (.str "malformed")]] do
-    if (read bad).isOk then throwError "accepted invalid statement metadata"
+  let page : SiteFigures := ⟨#[], (toJson #[p]).compress⟩
+  unless page.pages.isOk do throwError "ordinary page data failed to decode"
+  let repeated : SiteFigures := ⟨#[], (toJson #[p, p]).compress⟩
+  if repeated.pages.isOk then throwError "accepted duplicate figure pages"
 
 -- The statement may contain assignments, even outside brackets. The proof never supplies
 -- a delimiter for a missing statement, and stale ranges cannot select a different claim.
@@ -132,6 +116,13 @@ run_meta do
     let source := "/-- π := -/\n" ++ expected ++ " -- :=\n  := by trivial"
     let some header := theoremHeader? env source
       | throwError "missing signature in {source}"
+    -- Even if each assignment is tagged as the declaration value, the parser's range wins.
+    let pieces := (source.splitOn ":=").map SubVerso.Highlighting.Highlighted.text
+    let altered := SubVerso.Highlighting.Highlighted.seq <| (pieces.intersperse
+      (.token ⟨.delim (some `Lean.Parser.Command.declValSimple) none none, ":="⟩)).toArray
+    let actual := shownTheorem altered (some header)
+    unless String.join (actual.toList.map leafText) == expected do
+      throwError "an altered highlight annotation changed the statement"
     for leaves in [#[.text source], #[.text "/-- π := -/\n", .text expected,
         .text " -- :=\n  := by trivial"]] do
       let some shown := statementAtRange leaves (some header)
@@ -145,6 +136,12 @@ run_meta do
   for bad in ["theorem x : True", "theorem x : := by trivial", "theorem x : True :=",
       "theorem x : let a := 1; a = a", "def x : Nat := 1"] do
     if (theoremHeader? env bad).isSome then throwError "accepted {bad}"
+  for (expected, value) in [("theorem eq : ∀ n : Nat, n = n", "\n  | _ => rfl"),
+      ("theorem localProof : True", " := h where h : True := trivial")] do
+    let src := expected ++ value
+    let some hs := statementAtRange #[.text src] (theoremHeader? env src)
+      | throwError "missing statement in {src}"
+    unless String.join (hs.toList.map leafText) == expected do throwError "wrong header in {src}"
   let head : Array SubVerso.Highlighting.Highlighted :=
     #[.token ⟨.keyword (some `Lean.Parser.Command.theorem) none none, "theorem"⟩,
       .text " x : let y ", .token ⟨.delim (some `Lean.Parser.Term.letDecl) none none, ":="⟩,
@@ -157,6 +154,45 @@ run_meta do
 
 /-- The table of figures of this module's environment, with the page data. -/
 def table : SiteFigures := site_figures%
+
+/-- A page cannot supply its own statement range or borrow one from another figure.
+Check the publication and preview paths with the same edits to the real table. -/
+def checkCompiledTable (site : SiteFigures) (figure : String) : IO Bool := do
+  let .ok (pages, headers, false) ← site.displayData true | return false
+  let some page := pages[figure]? | return false
+  let some theoremInfo := page.theorems[0]? | return false
+  let d := theoremInfo.decl
+  let some (start, stop, _) := headers[(figure, d.name, d.sourceHash)]? | return false
+  if headers.contains ("another", d.name, d.sourceHash) then return false
+  let some fm ← moduleSource? d.module.toName | return false
+  let source := d.source fm
+  unless d.digest fm == d.sourceHash do return false
+  let some statement := String.fromUTF8? (source.toUTF8.extract start stop) | return false
+  let short := (statement.take 153).toString
+  unless short.length < statement.length do return false
+  let hash := fun text => Sha256.hex (Sha256.hashString text)
+  let fake := (start, start + short.utf8ByteSize, hash short)
+  let .ok (.arr rows) := Lean.Json.parse site.pagesJson | return false
+  let some i := rows.findIdx? (fun row => row == Lean.toJson page) | return false
+  let forged := (Lean.toJson page).setObjVal! "statementHeaders"
+    (Lean.toJson #[(d.name, d.sourceHash, some fake)])
+  let origin := (fm.ofPosition ⟨d.line, d.column⟩).byteIdx
+  let first := fm.toPosition ⟨origin + start⟩
+  let last := fm.toPosition ⟨origin + start + short.utf8ByteSize⟩
+  let changed := { d with
+    sourceHash := hash short, line := first.line, column := first.column,
+    endLine := last.line, endColumn := last.column }
+  unless changed.source fm == short && changed.digest fm == changed.sourceHash do return false
+  let substitute := { page with theorems := page.theorems.set! 0 { theoremInfo with
+    decl := changed } }
+  for edited in [rows.set! i forged, rows.set! i (Lean.toJson substitute),
+      rows.push ((Lean.toJson page).setObjVal! "decl" (.str "another")),
+      (rows.set! i forged).push ((Lean.toJson page).setObjVal! "decl" (.str "another"))] do
+    let other := { site with pagesJson := (Lean.Json.arr edited).compress }
+    if (← other.displayData true).isOk then return false
+    let .ok (shown, ranges, true) ← other.displayData false | return false
+    unless shown.isEmpty && ranges.isEmpty do return false
+  return true
 
 /-- True if `s`, its white space collapsed, contains `t` with its white space collapsed. -/
 def hasWords (s t : String) : Bool :=
@@ -437,6 +473,8 @@ def main (args : List String) : IO UInt32 := do
       "a figure linked by figure_links has the standing linked, with its theorem"
     check (standingOf "unlinked" == some (.illustration false))
       "a figure whose theorem is not linked is an unmarked illustration"
+    check (← checkCompiledTable table "ManualExample.trianglePlot")
+      "only the compiled page table can supply theorem statements"
     let pages := table.pages.toOption.getD {}
     check ((pages["ManualExample.trianglePlot"]?.map (·.theorems.map (·.decl.name))) ==
         some #["ManualExample.trianglePoints_spec"])

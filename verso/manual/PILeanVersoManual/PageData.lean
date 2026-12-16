@@ -187,38 +187,16 @@ structure SiteFigures where
 /-- A table without page data: the pages of its figures show no code. -/
 instance : Coe (Array FigureEntry) SiteFigures := ⟨fun es => { entries := es }⟩
 
-/-- Parsed theorem ranges and header digests by theorem name and complete source digest. -/
-abbrev StatementHeaders := Std.HashMap (String × String) (Nat × Nat × String)
-
-/-- Match each optional header to exactly one theorem in the page, in source table order.
-A table without header metadata keeps the complete declarations. -/
-def SiteFigures.pagesWithHeaders (t : SiteFigures) :
-    Except String (Std.HashMap String FigurePageData × StatementHeaders) := do
-  let rows : Array Json ← fromJson? (← Json.parse t.pagesJson)
-  let mut pages : Std.HashMap String FigurePageData := {}
-  let mut headers : StatementHeaders := {}
-  for row in rows do
-    let p : FigurePageData ← fromJson? row
-    if pages.contains p.decl then throw s!"duplicate figure page {p.decl}"
-    pages := pages.insert p.decl p
-    let .ok values := row.getObjVal? "statementHeaders" | continue
-    let entries : Array (String × String × Option (Nat × Nat × String)) ← fromJson? values
-    if entries.size != p.theorems.size then throw s!"wrong theorem count for {p.decl}"
-    let mut names : Std.HashSet String := {}
-    for (name, hash, header?) in entries, thm in p.theorems do
-      if names.contains name || name != thm.decl.name || hash != thm.decl.sourceHash then
-        throw s!"unmatched theorem header for {p.decl}"
-      names := names.insert name
-      let some header := header? | continue
-      let key := (name, hash)
-      if hash.isEmpty || header.1 ≥ header.2.1 || header.2.2.isEmpty ||
-          headers[key]?.any (· != header) then
-        throw s!"invalid theorem header for {name}"
-      headers := headers.insert key header
-  return (pages, headers)
+/-- Parsed theorem ranges and header digests by page, theorem and complete source digest. -/
+abbrev StatementHeaders := Std.HashMap (String × String × String) (Nat × Nat × String)
 
 /-- The page data of a table, by declaration name, or why it cannot be read. -/
 def SiteFigures.pages (t : SiteFigures) : Except String (Std.HashMap String FigurePageData) := do
-  return (← t.pagesWithHeaders).1
+  let ps : Array FigurePageData ← fromJson? (← Json.parse t.pagesJson)
+  let mut pages : Std.HashMap String FigurePageData := {}
+  for p in ps do
+    if pages.contains p.decl then throw s!"duplicate figure page {p.decl}"
+    pages := pages.insert p.decl p
+  return pages
 
 end PILeanVerso

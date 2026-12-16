@@ -303,9 +303,11 @@ Before rendering the pages, the generator records the names and SHA-256 digests 
 declarations to display, in order, in `<output>/pilean-sources.json`. A linked theorem's
 statement is shown in full. Lean parses the declaration when the generator is built. The
 reference digest covers the source through the end of the signature, excluding its doc comment.
-The optional `statementHeaders` array in each page of `SiteFigures.pagesJson` follows the
-theorem order and binds each range to its theorem name and full source digest. Without this
-array, the page shows the full declarations.
+The generator compiles the ranges separately from `SiteFigures.pagesJson`. Each range belongs
+to one page, theorem name and source digest. Only the exact page table emitted by
+`site_figures%` can use those ranges. A hand-built or edited table cannot supply code or
+statements for publication. A preview omits that material with a warning. Use the compiled
+generator for publication so that Lean runs the module initializer.
 If Lean cannot isolate the signature, for example because a local notation is unavailable, the
 reference and the page include the entire command with its proof. The highlighted text must
 match this reference. For publication, run

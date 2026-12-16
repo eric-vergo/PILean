@@ -34,6 +34,60 @@ namespace PILeanVerso
 
 open Lean Elab Term PILean.Trust
 
+/-- Ranges computed by the site's elaborator, independent of the page JSON and the
+highlighted tokens. The key covers the complete ordered table, including source identities. -/
+private initialize compiledTables : IO.Ref (Std.HashMap String StatementHeaders) ← IO.mkRef {}
+
+private def tableDigest (json : String) : String :=
+  PILean.Sha256.hex (PILean.Sha256.hashString json)
+
+private def registerHeaders (digest : String)
+    (rows : Array ((String × String × String) × Nat × Nat × String)) : IO Unit :=
+  compiledTables.modify fun tables =>
+    let headers := Std.HashMap.ofArray rows
+    -- Different importing environments can parse different subsets of the same table.
+    -- Keep only ranges that every registration agrees on.
+    let agreed := match tables[digest]? with
+      | some prior => prior.filter fun key range => headers[key]? == some range
+      | none => headers
+    tables.insert digest agreed
+
+/-- Return only the ranges compiled for this exact table. Absent and altered tables
+cannot supply evidence for displaying a partial source range. -/
+def SiteFigures.compiledHeaders? (t : SiteFigures) : IO (Option StatementHeaders) := do
+  return (← compiledTables.get)[tableDigest t.pagesJson]?
+
+/-- Only the page table emitted by the generator can supply source and theorem claims.
+An unrecognized table prevents publication. A preview can omit its code and statements. -/
+def SiteFigures.displayData (t : SiteFigures) (required : Bool) :
+    IO (Except String (Std.HashMap String FigurePageData × StatementHeaders × Bool)) := do
+  let some headers ← t.compiledHeaders?
+    | if required then return .error "the page data does not match a compiled site_figures% table"
+      return .ok ({}, {}, true)
+  return t.pages.map (·, headers, false)
+
+/-- Parse the theorem commands in the elaborating environment and compile their ranges
+into an ordinary module initializer. Only the page data goes into the returned JSON. -/
+private def compilePageTable (pages : Array FigurePageData) : CoreM String := do
+  let env ← getEnv
+  let json := (toJson pages).compress
+  let mut rows := #[]
+  for p in pages do
+    for t in p.theorems do
+      let d := t.decl
+      let some fm ← moduleSource? d.module.toName | continue
+      if d.sourceHash.isEmpty || d.digest fm != d.sourceHash then continue
+      let some header := theoremHeader? env (d.source fm) | continue
+      rows := rows.push ((p.decl, d.name, d.sourceHash), header)
+  withoutExporting do
+    let name ← mkAuxDeclName (kind := `_statementHeaders)
+    let value := mkApp2 (mkConst ``registerHeaders) (toExpr (tableDigest json)) (toExpr rows)
+    addAndCompile <| .defnDecl {
+      name, levelParams := [], type := mkApp (mkConst `IO) (mkConst `Unit), value,
+      hints := .opaque, safety := .safe }
+    setEnv (← IO.ofExcept (regularInitAttr.setParam (← getEnv) name .anonymous))
+  return json
+
 /-- `site_figures%` is the table of every declaration with the attribute `figure` in the imported
 modules and the current one so far, sorted by module and then name, each rendered to its
 `SiteOutputs` files with its standing set (`figureStandingDecls`): a `SiteFigures` with the page
@@ -48,7 +102,7 @@ def elabSiteFigures : TermElab := fun _ expected? => do
     | some t => pure ((← instantiateMVars t).isConstOf ``SiteFigures)
     | none => pure false
   let mut entries := #[]
-  let mut pages : Array Lean.Json := #[]
+  let mut pages : Array FigurePageData := #[]
   checkFiguresAlike (sortedFigures env)
   for r in sortedFigures env do
     if let some m ← figureCodeProblem? r.decl then
@@ -73,10 +127,10 @@ def elabSiteFigures : TermElab := fun _ expected? => do
         (fun _ => PILean.Trust.withStandingUnchecked $standing $outputs #[$roots,*]
           $(quote checkerId))))
     if wantsPages then
-      pages := pages.push (← pageWithHeaders env (← figurePageData r s decls))
+      pages := pages.push (← figurePageData r s decls)
   let table ← `(show Array PILean.Trust.FigureEntry from #[$entries,*])
   if wantsPages then
-    let json := (toJson pages).compress
+    let json ← compilePageTable pages
     elabTerm (← `(PILeanVerso.SiteFigures.mk $table $(quote json))) expected?
   else elabTerm table expected?
 

@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
   GPT-6.3 Astra (OpenAI)
 -/
 import PILeanVersoManual.Page
+import PILeanVersoManual.Table
 
 /-!
 # The generator wrapper's work
@@ -364,17 +365,18 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
   let opts ← if w.options.repo.isSome && w.options.commit.isNone then
       pure { w.options with commit := ← headCommit? }
     else pure w.options
-  let (pages, headers) ← match figures.pagesWithHeaders with
+  let (pages, headers, omitted) ← match ← figures.displayData w.highlightRequired with
     | .ok p => pure p
-    | .error e => IO.eprintln s!"figures: the table's page data cannot be read: {escapeControl e}"
-                  return 1
+    | .error e => IO.eprintln s!"figures: {escapeControl e}"; return 1
+  if omitted then
+    IO.eprintln "figures: warning: no matching compiled page table. Code and statements omitted."
   let site ← match renderSite figures.entries used opts with
     | .ok s => pure { s with pages }
     | .error e =>
       for l in e.splitOn "\n" do IO.eprintln s!"figures: {escapeControl l}"
       return 1
   let decls := usedDecls used
-  let dataProblems := decls.filterMap fun d =>
+  let dataProblems := if omitted then #[] else decls.filterMap fun d =>
     (site.figures[d]?).bind fun f => pageDataProblem? d f site.pages[d]?
   if !dataProblems.isEmpty then
     for l in dataProblems do IO.eprintln s!"figures: {escapeControl l}"
@@ -404,7 +406,7 @@ def withFiguresFor (blocks : PageBlocks) (doc : Part Manual) (figures : SiteFigu
             continue
         if i < p.theorems.size then
           -- Use the parsed source directly. A rendering error must not redefine the reference.
-          let header? := headers[(d.name, d.sourceHash)]?
+          let header? := headers[(name, d.name, d.sourceHash)]?
           let expected := header?.map (·.2.2) |>.getD d.sourceHash
           let shown := shownTheorem hl header?
           let text := (String.join (shown.toList.map leafText)).trimAscii.toString
