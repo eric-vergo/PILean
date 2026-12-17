@@ -714,7 +714,8 @@ def main (args : List String) : IO UInt32 := do
     check (figureParts.length == 2 && figureParts.all (!has · "<script") &&
       figureParts.all (!has · " on")) "the figures' markup has no script and no event handler"
     let list ← IO.FS.readFile (out1 / "html-multi" / "Figures" / "index.html")
-    check (has list "pilean-figure-index" && has list "Figure 3") "the figures page lists them"
+    check (has list "pilean-figure-index" && has list "Figure 3</a> ")
+      "the figures page lists them, each number apart from its caption"
     check (has list "ManualExample.radiusSlider" && has list "ManualExample.wordSteps")
       "the figures page lists the explorers"
     check ((list.splitOn "pilean-standing pilean-standing-linked").length - 1 == 2 &&

@@ -1068,7 +1068,7 @@ def indexEntryWith (s : DeclStyle) (l : Links) (math : String) (st : TraverseSta
       {thumb}
       <div class="pilean-index-body">
         <p class="pilean-index-title"><a href={href}>{.text s!"Figure {p.number}"}</a>
-          {caption}</p>
+          {.text " "}{caption}</p>
         <dl class="pilean-index-facts">
           <dt>{"Source"}</dt><dd>{← declLinkHtml s l d.decl}{s.place src p.sourceHref}</dd>
           <dt>{"Fingerprint"}</dt><dd>{fingerprintHtml (shownFingerprint p)}</dd>
