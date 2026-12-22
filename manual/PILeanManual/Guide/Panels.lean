@@ -69,6 +69,7 @@ def parabola : Panel Rat :=
 ```
 
 :::figure PanelGuide.together (alt := "On the left, a square of the objects A, B, C and D with the arrows f, g, h and k. On the right, a parabola from -2 to 2 with its axes. A bent arrow with the label F goes from B to the right end of the parabola.")
+A commutative square, a parabola, and an arrow from an object to a point of the curve.
 :::
 
 The objects of a commutative diagram have the names `v0`, `v1`, … and its arrows have the names
@@ -126,6 +127,7 @@ their coordinates are those of the data.
 ```
 
 :::figure PanelGuide.tangent (alt := "A parabola with its axes through the origin, and the tangent to the parabola at the point (1, 1).") (width := "70%")
+A parabola and its tangent at the point (1, 1), in the coordinates of the data.
 :::
 
 {name}`PILean.Picture.Axis.every` makes an axis with equal steps between its ticks. These functions
@@ -160,6 +162,7 @@ def near0 : Panel Rat :=
 ```
 
 :::figure PanelGuide.twoScales (alt := "A plot with one scale on the left, from 0 to 16, and one on the right, from 0 to 100. A solid curve and a dashed line meet at the upper right corner. A legend is at the lower right, and a small plot of the curve near zero is at the upper left.") (width := "80%")
+Two vertical scales, a legend, and an inset.
 :::
 
 The lines between the samples of a function are lines, and not the graph of the function. A theorem
@@ -198,6 +201,7 @@ def places : Array (Rat × Rat) := #[(0, 0), (0, 2), (1, 1), (2, 1)]
 ```
 
 :::figure PanelGuide.graphDegrees (alt := "On the left, a graph: a triangle of the nodes 0, 1 and 2, and the node 3, which has an edge to the node 2. On the right, bars with the heights 2, 2, 3 and 1. A dashed arrow goes from the node 3 to the label of the fourth bar.")
+A graph and the degrees of its nodes.
 :::
 
 The positions can come from a calculation:
@@ -236,6 +240,7 @@ def turns : Panel Rat :=
 ```
 
 :::figure PanelGuide.heptagonTurns (alt := "On the left, a regular heptagon with two diagonals and a dot where they meet. On the right, a line in a plot whose horizontal axis counts in units of π, with a dot at the angle 2π/7. A dashed arrow goes from the first dot to the second dot.")
+A regular heptagon and the angles of its vertices in units of π.
 :::
 
 The dot is exactly at the intersection of the two diagonals. Thus the picture has no part that is
