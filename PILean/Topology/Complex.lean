@@ -86,6 +86,7 @@ def insertFace (s : List Nat) : List (List Nat) → List (List Nat)
     else if s.length < t.length ∨ (s.length = t.length ∧ s < t) then s :: t :: ts
     else t :: insertFace s ts
 
+/-- The members of the list after `insertFace` are the inserted simplex and the members before. -/
 theorem mem_insertFace {s t : List Nat} {ts : List (List Nat)} :
     s ∈ insertFace t ts ↔ s = t ∨ s ∈ ts := by
   induction ts with

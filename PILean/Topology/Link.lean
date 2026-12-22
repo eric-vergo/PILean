@@ -228,6 +228,7 @@ def Strand.arcs (s : Strand) (k : Nat) : List Arc :=
 /-- The curves of a strand, once around. -/
 def Strand.curves (s : Strand) : List Cubic := curvesOf (if s.closed then s.around else s.passes)
 
+/-- A list of passes that is not empty is split into at least one part. -/
 theorem splitUnder_ne_nil : (ps : List Pass) → ps ≠ [] → splitUnder ps ≠ []
   | [], h => absurd rfl h
   | [_], _ => by simp [splitUnder]

@@ -509,7 +509,8 @@ figure_links subdivision subdivision_spec
 and {name}`PILean.Topology.SimplicialComplex.linkOf` give the star and the link of a simplex. The
 theorems {name}`PILean.Topology.SimplicialComplex.mem_star` and
 {name}`PILean.Topology.SimplicialComplex.mem_linkOf` state which simplices they have. `draw` can
-draw such a list of simplices in a color.
+draw such a list of simplices in a color. With `vertices := false` it draws no dots: the thick
+colored edges that meet at a vertex would cover its dot.
 
 ```lean
 /-- The closed star and the link of a vertex. -/
@@ -519,7 +520,7 @@ def starAndLink : Picture Rat where
   width := 260
   elems :=
     [ complex.draw [(complex.closedStar [1], .accent 0),
-        (complex.linkOf [1], .accent 1)] ]
+        (complex.linkOf [1], .accent 1)] (vertices := false) ]
 
 /-- The figure and the complex are written out, and the link is a
 path with two edges. -/
@@ -529,7 +530,8 @@ theorem starAndLink_spec :
       width := 260
       elems :=
         [ complex.draw [(complex.closedStar [1], .accent 0),
-            (complex.linkOf [1], .accent 1)] ] } ∧
+            (complex.linkOf [1], .accent 1)]
+            (vertices := false) ] } ∧
     complex = {
       points :=
         [(0, 0), (3, 0), (3 / 2, 5 / 2), (9 / 2, 5 / 2), (6, 0)]
@@ -542,7 +544,7 @@ theorem starAndLink_spec :
 figure_links starAndLink starAndLink_spec
 ```
 
-:::figure PILeanManual.TopologyGuide.starAndLink (alt := "The complex with two triangles and an edge. The two triangles and the edges at the vertex v₁ are blue. The two edges opposite to v₁ are orange, with their three vertices.")
+:::figure PILeanManual.TopologyGuide.starAndLink (alt := "The complex with two triangles and an edge. The two triangles and the edges at the vertex v₁ are blue. The two edges opposite to v₁ are orange. The vertices have names and no dots.")
 :::
 
 Each simplex is drawn one time, in the color of the last list that has it
