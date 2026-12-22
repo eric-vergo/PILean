@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Verso.Output.Html
+import PILean.Anim.Smil
 import PILeanVersoManual.Formula
 import PILeanVersoManual.Inline
 
@@ -17,9 +18,11 @@ stylesheet.
 * **Data.** A `Film` is the moving picture (`InlineSvg`, with the colors of its dark theme) and its
   narrow rendition, the length of its cycle, the part of the cycle the scrub bar covers, its steps
   (`FilmStep`: name, time, start, caption, still) and its poster. Every animation of the picture
-  runs on one clock, the clock of its `svg` element, and repeats after `duration`. All times are
-  exact. `Film.ofMotion` is the film of a motion of plane figures. `FilmStep.ofPauses` makes the
-  steps of a film that has pause points only.
+  runs on one clock, the clock of its `svg` element, and lasts `duration`. All times are exact. A
+  film loops, its animations repeating, or is played once (`Film.loops`): its animations then
+  freeze on the last picture, where the player stops until the reader asks for more.
+  `Film.ofMotion` is the film of a motion of plane figures. `FilmStep.ofPauses` makes the steps of a
+  film that has pause points only.
 * **Captions.** A caption is text; what is between dollar signs in it is a formula, typeset as the
   document typesets its mathematics (`PILeanVersoManual.Formula`). `FilmStep.captionHtml` is a
   caption on the page, `FilmStep.captionWords` the same as words, which the status region has.
@@ -35,6 +38,7 @@ stylesheet.
 ## Main definitions
 
 * `FilmStep`, `FilmStep.ofPauses`, `Film`, `Film.problem?`, `Film.ofMotion`
+* `clockProblem?`: whether the animations of a picture are those of a film
 * `FilmStep.captionHtml`, `FilmStep.captionWords`, `Film.setFormulas`
 * `playerHtml`, `playerJs`, `playerCss`
 -/
@@ -80,7 +84,8 @@ structure Film where
   wide : InlineSvg
   /-- Its rendition for small screens, on the same times. -/
   narrow : Option InlineSvg := none
-  /-- The length of the cycle, in seconds: the `dur` of every animation of the picture. -/
+  /-- The length of the cycle, or of a film that is played once, in seconds: the `dur` of every
+  animation of the picture. -/
   duration : Rat
   /-- The first moment that the scrub bar covers. The part of the cycle before it (a fade in) is
   played, but the film never stands there. -/
@@ -93,6 +98,11 @@ structure Film where
   poster : Rat := 0
   /-- The suffix of the files of the poster's still, without the leading `-`. -/
   posterStill : String := "poster"
+  /-- True if the film is played again and again: every animation of the picture has
+  `repeatCount="indefinite"`. False if it is played once: every animation has `repeatCount="1"`
+  and `fill="freeze"`, and the film stops at `last`, which is then its `duration`, on the last
+  picture. It starts again only when the reader asks. -/
+  loops : Bool := true
 deriving Inhabited
 
 /-- True if there is something to play: the scrub bar covers more than one moment. Without it a
@@ -106,14 +116,44 @@ def FilmStep.captionProblem? (s : FilmStep) : Option String :=
     some s!"the caption \"{s.caption}\" has a dollar sign that closes no formula"
   else none
 
+/-- The animations among the nodes of a picture, each by its attributes. -/
+partial def animations : Svg.Node → Array (Array (String × String))
+  | .text _ => #[]
+  | .element tag attrs kids =>
+    (if ["animate", "animateTransform", "animateMotion", "set"].contains tag then #[attrs]
+      else #[]) ++ kids.flatMap animations
+
+/-- What keeps the animations of a picture from being those of one film, if anything: every one
+starts with the clock and lasts `duration` seconds (as `Anim.Smil.durText` writes it), and either
+all repeat without end (`loops`), or all are played once and freeze. -/
+def clockProblem? (nodes : Array Svg.Node) (duration : Rat) (loops : Bool) : Option String :=
+  (nodes.flatMap animations).findSome? fun attrs =>
+    let get := fun (k : String) => ((attrs.find? (·.1 == k)).map (·.2)).getD ""
+    let repeats := get "repeatCount"
+    let fits := if loops then repeats == "indefinite" else repeats == "1" && get "fill" == "freeze"
+    if get "dur" != Anim.Smil.durText duration || get "begin" != "0s" then
+      some s!"an animation of the picture starts at {get "begin"} and lasts {get "dur"}, the film \
+        lasts {Anim.Smil.durText duration}"
+    else if !fits then
+      some s!"a film that {if loops then "loops" else "is played once"} has an animation with \
+        repeatCount=\"{repeats}\" and fill=\"{get "fill"}\""
+    else none
+
 /-- Why the player cannot show the film, if it cannot: the scrub bar must lie in the cycle, the
 poster and the steps on the bar, each step's moment between its start and the start of the next
-one, the names of the steps must differ, and the formulas of the captions must be closed. -/
+one, the names of the steps must differ, and the formulas of the captions must be closed. A film
+that is played once must end at `last`, and the animations of its pictures must be those of the
+film (`clockProblem?`). -/
 def Film.problem? (f : Film) : Option String := Id.run do
   if f.first < 0 || f.last < f.first || f.duration < f.last then
     return some s!"the scrub bar ({f.first} to {f.last}) is not in the cycle (0 to {f.duration})"
   if f.poster < f.first || f.last < f.poster then
     return some s!"the poster ({f.poster}) is not on the scrub bar ({f.first} to {f.last})"
+  if !f.loops && f.last != f.duration then
+    return some s!"a film played once ends at the end of its animations ({f.duration}), and the \
+      scrub bar ends at {f.last}"
+  for picture in #[f.wide] ++ f.narrow.toArray do
+    if let some why := clockProblem? picture.nodes f.duration f.loops then return some why
   let mut names : Array String := #[]
   for h : i in [0:f.steps.size] do
     let s := f.steps[i]
@@ -220,8 +260,8 @@ attribute `hidden` (without scripts there is nothing to control), holding
   formulas has its words too, for the status region (`data-say`);
 * a status region, empty until the reader asks for a step.
 
-The group carries the film's times (`data-duration`, `data-first`, `data-last`, `data-poster`).
-Without steps there are no captions and no step buttons.
+The group carries the film's times (`data-duration`, `data-first`, `data-last`, `data-poster`), and
+`data-once` when the film is played once. Without steps there are no captions and no step buttons.
 `formulas` are the formulas of the captions (`Film.setFormulas`), with `base` for their places. -/
 def playerHtml (f : Film) (name : String) (formulas : SetFormulas := {}) (base : String := "") :
     Html :=
@@ -247,10 +287,11 @@ def playerHtml (f : Film) (name : String) (formulas : SetFormulas := {}) (base :
           (if !s.hasFormula then #[] else
             #[("data-say", filmStepText (s.captionWords formulas.words) i f.steps.size)]))
         (s.captionHtml (filmStepText "" i f.steps.size) formulas (captionPlace base "player" i))))
-  .element "div" #[("class", "pilean-player"), ("hidden", ""), ("role", "group"),
+  .element "div" (#[("class", "pilean-player"), ("hidden", ""), ("role", "group"),
       ("aria-label", s!"{name}, controls"), ("data-duration", timeAttr f.duration),
       ("data-first", timeAttr f.first), ("data-last", timeAttr f.last),
-      ("data-poster", timeAttr f.poster)] (.seq #[
+      ("data-poster", timeAttr f.poster)] ++ if f.loops then #[] else #[("data-once", "")])
+    (.seq #[
     .element "div" #[("class", "pilean-player-bar")] (.seq #[
       button "play" "Play" (iconSvg "M4 2.5v11L13 8z" "pilean-icon-play" ++
         iconSvg "M3.5 2.5h3v11h-3zm6 0h3v11h-3z" "pilean-icon-pause"),
