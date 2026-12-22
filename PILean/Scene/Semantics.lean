@@ -950,7 +950,11 @@ def problems (s : Scene K) : List Problem :=
   let scene : List Problem :=
     (if 0 < s.frame.height && 0 < s.frame.aspect then []
       else [.badValue 0 "the height or the aspect of the frame of the camera"]) ++
-    (if s.insets.isEmpty then [] else [.notBuilt 0 "an inset"])
+    (if s.insets.isEmpty then [] else [.notBuilt 0 "an inset"]) ++
+    (match s.loop with
+      | some (.crossfade d) =>
+        if 0 < d then [] else [.badValue s.dur "the length of the crossfade of the loop"]
+      | _ => [])
   let perCue := cs.zipIdx.flatMap fun (c, i) =>
     match c.clip with
     | .act n a d r =>

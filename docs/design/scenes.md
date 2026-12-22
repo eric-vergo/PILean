@@ -125,7 +125,7 @@ undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`)
 
 **Loops.** `Scene.loop : Option Scene.Seam`: `none` plays the scene once, `some .cut` jumps from
 the end to the start and needs `Scene.Closes` (else the problem `notClosed`), `some (.crossfade d)`
-adds `d` to the cycle (`Scene.cycle`). A time inside the seam of a crossfade gives the last
+adds `d`, which must be above 0 (else the problem `badValue`), to the cycle (`Scene.cycle`). A time inside the seam of a crossfade gives the last
 picture from `Scene.at`; the writers blend the last and the first picture there, so the scene does
 not claim an exact picture in the seam (`Why.seam`).
 

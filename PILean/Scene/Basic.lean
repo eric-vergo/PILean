@@ -272,7 +272,8 @@ inductive Clip (K : Type) where
 inductive Seam where
   /-- A jump from the end to the start. The scene must close (`Scene.Closes`). -/
   | cut
-  /-- A fade out and a fade in over `d` seconds, added to the cycle. -/
+  /-- A fade out of the last picture and then a fade in of the first, each over half of `d`
+  seconds, added to the cycle. `d` must be above 0. -/
   | crossfade (d : Rat)
   deriving DecidableEq, Repr, Inhabited
 
