@@ -92,8 +92,8 @@ import PILeanManual.Api.PILean.Panel.CommRoute
 import PILeanManual.Api.PILean.Panel.CommText
 import PILeanManual.Api.PILean.Panel.Crowded
 import PILeanManual.Api.PILean.Panel.Diagram
-import PILeanManual.Api.PILean.Panel.Graph
 import PILeanManual.Api.PILean.Panel.Drawn
+import PILeanManual.Api.PILean.Panel.Graph
 import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Panel.Plane
 import PILeanManual.Api.PILean.Pdf.Check
@@ -344,8 +344,8 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
   {ref "api-PILean.Panel.Diagram"}[`PILean.Panel.Diagram`],
   {ref "api-PILean.Panel.Drawn"}[`PILean.Panel.Drawn`],
-  {ref "api-PILean.Panel.Graph"}[`PILean.Panel.Graph`]
-  {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`]
+  {ref "api-PILean.Panel.Graph"}[`PILean.Panel.Graph`],
+  {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`],
   {ref "api-PILean.Panel.Plane"}[`PILean.Panel.Plane`]
 * *Pdf*:
   {ref "api-PILean.Pdf.Check"}[`PILean.Pdf.Check`],
@@ -665,9 +665,11 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Panel.Drawn}
 
 {include 1 PILeanManual.Api.PILean.Panel.Graph}
+
 {include 1 PILeanManual.Api.PILean.Panel.Number}
 
 {include 1 PILeanManual.Api.PILean.Panel.Plane}
+
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Figures}
