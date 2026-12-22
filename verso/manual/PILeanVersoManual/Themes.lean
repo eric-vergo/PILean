@@ -11,7 +11,9 @@ A page with a light and a dark theme shows each figure in the colours of the the
 `SiteOutputs α` says which files a figure of type `α` is rendered to for a site: the light files
 PILean's `ToOutputs` gives, and, for the types whose colours come from a `Style` (plots, plane
 figures, graphs and motions of plane figures), the same files drawn in the dark style, with the
-suffix `-dark` after the light file's suffix (`-key-2` becomes `-key-2-dark`).
+suffix `-dark` after the light file's suffix (`-key-2` becomes `-key-2-dark`). A picture of the
+general picture type (`PILean.Picture`) names roles of a theme and no colours, so it always has a
+dark file: its SVG, which is the file that a page shows.
 
 A page shows a motion's moving picture inline, restyled in the dark theme by its own rules
 (`PILeanVersoManual.Inline`); of the dark motion it writes only what the pages show, the SVG of
@@ -34,7 +36,7 @@ both themes as it is.
 
 * `Style.darkVariant?`: the dark counterpart of a style in the light colours
 * `SiteOutputs`: the files of a figure for a site, with instances for `Plot.Figure`,
-  `Plane.Figure`, `Diagram.Diagram`, `GraphFigure`, `Graph`, `Plane.Motion` and
+  `Plane.Figure`, `Diagram.Diagram`, `GraphFigure`, `Graph`, `Picture`, `Plane.Motion` and
   `Plane.MotionPanels`, and a fallback through `ToOutputs`
 -/
 
@@ -96,6 +98,22 @@ instance : SiteOutputs GraphFigure where
 /-- A graph, with the default layout and the light style, and in the dark style. -/
 instance : SiteOutputs Graph where
   siteOutputs g := SiteOutputs.siteOutputs ({ graph := g } : GraphFigure)
+
+/-- A picture of the general picture type: its files, and its SVG drawn in the dark theme, with the
+warnings and the checks of the ink of that drawing. -/
+instance {K : Type} [Picture.Scalar K] [Picture.Approx K] : SiteOutputs (Picture K) where
+  siteOutputs pic :=
+    let light := ToOutputs.outputs pic
+    let d := pic.drawing { theme := .dark }
+    let svg := d.toSvg.map String.toUTF8
+    let spec := match svg with
+      | .ok b => b
+      | .error e => e.toUTF8
+    light ++ darkOutputs ((light.filter (·.format == .svg)).map fun o =>
+      { o with
+        bytes := fun _ => svg, spec, inline := fun _ => none
+        problems := fun _ => d.warnings.toArray
+        inkProblems := fun _ => d.inkProblems.toArray })
 
 /-- True if an output of a motion drawn dark is one a page shows: the SVG of a key's still
 (`-key-k`, `-narrow-key-k`). -/

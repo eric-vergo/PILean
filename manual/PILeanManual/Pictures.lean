@@ -18,8 +18,6 @@ manual:
 * `LaidOut`: a graph layout as a function of a `Style` (for the layouts other than the layered
   one, which `PILean.Trust.GraphFigure` covers), written as SVG in the light and the dark style.
 * `Picture`: an `Image`, written as PNG; it is shown the same in both themes.
-* `PILean.Picture` (the general picture type): the files that `PILean.Trust.ToOutputs` gives, and
-  the SVG in the dark theme.
 
 The *specification* of an output (what the fingerprint covers, see `docs/TRUST.md`) is, as for
 PILean's own types, the SVG document of a drawing; for a picture, which has no SVG, it is the PNG
@@ -85,19 +83,5 @@ instance : ToOutputs Picture where
     let png := p.image.writePng
     #[{ name := "", format := .png, bytes := fun _ => png.mapError (·.toString),
         spec := png.toOption.getD .empty }]
-
-/-- On the site, a picture of the general picture type is written in the light and the dark
-theme. -/
-instance {K : Type} [PILean.Picture.Scalar K] [PILean.Picture.Approx K] :
-    PILeanVerso.SiteOutputs (PILean.Picture K) where
-  siteOutputs pic :=
-    let d := pic.drawing { theme := .dark }
-    let svg := d.toSvg.map String.toUTF8
-    let spec := match svg with
-      | .ok b => b
-      | .error e => e.toUTF8
-    ToOutputs.outputs pic ++
-      #[{ name := "-dark", format := .svg, bytes := fun _ => svg, spec,
-          textEngine := TextEngine.tex.id, problems := fun _ => d.warnings.toArray }]
 
 end PILeanManual
