@@ -1,0 +1,340 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILeanTest.AlgebraPictures
+import PILeanTest.PictureRender
+
+/-!
+# Checks of the pictures of algebra
+
+The checks of `PILean.Algebra`. The tables at the start (`knownMarks`, `knownWeights`,
+`knownSubgroups`) are typed here and not computed. The last group plants a defect in each kind of
+data, and the check that names the defect must find it.
+
+## Main definitions
+
+* `checks`: the checks, by name. `goldenChecks`: the files of the gallery in `examples/`.
+
+## Changes to the library that the checks catch
+
+* `BondSign.ofEntries` with the arrow in the opposite direction: the build
+  (`BondSign.entries_sign`).
+* `finiteLinks` with the numbers of the double bond exchanged: "the matrices of B₃, C₃, F₄ and G₂".
+* `Rank2.close` that stops one step early: the build (`isRootSystem_G2`).
+* `Rank2.weights` that starts each string at the weight itself: "the multiplicities of the weight
+  0".
+* `StringDiagram.pad` that adds no straight wires: the build (`StringDiagram.Fits.zip`).
+* `cup` drawn with exchanged ends: the build (`StringDiagram.zigzag_left`).
+* `IndexLattice.dual` that keeps the direction of the covers: the build (`IndexLattice.dual_dual`)
+  and "the dual lattice is upside down".
+* `Grading.shift` with the signs of the other convention: the build (`Grading.total_shift`).
+* `kernelGen` without the quotient: the build (`kernelGen_spec`).
+-/
+
+namespace PILeanTest.AlgebraKinds
+
+open PILean PILean.Picture PILean.Exact PILean.Algebra
+open scoped PILean.Algebra.StringDiagram
+open PILean.Algebra.StringDiagram (box spider cap cup braid braidInv swap)
+open PILean.Diagram
+
+/-! ### Theorems for given data -/
+
+/-- Rows whose wires differ do not fit, so no string diagram has them (`StringDiagram.rows_fit`). -/
+theorem misfit : ¬ StringDiagram.Fits ["A"]
+    ((box "f" ["A"] ["B"]).rows ++ (box "g" ["C"] ["A"]).rows) ["A"] := by
+  simp [StringDiagram.rows, StringDiagram.Fits, box]
+
+/-- No tower of the subgroups of the quaternion group has a product other than its index. -/
+theorem quaternion_towers {a b : Nat} (s t : (quaternionGroup.subgroupLattice).Tower a b) :
+    s.prod = t.prod :=
+  IndexLattice.TowerLaw.prod_eq (by decide +kernel) s t
+
+/-! ### Dynkin diagrams -/
+
+/-- The types with the marks of the null root of their affine diagram: the affine vertex first, and
+then the order of Bourbaki, or for G₂ that of Mathlib. -/
+def knownMarks : List (DynkinType × List Nat) :=
+  [(.A 1, [1, 1]), (.A 4, [1, 1, 1, 1, 1]), (.B 4, [1, 1, 2, 2, 2]), (.C 4, [1, 2, 2, 2, 1]),
+    (.D 5, [1, 1, 2, 2, 1, 1]), (.E 6, [1, 1, 2, 2, 3, 2, 1]), (.E 7, [1, 2, 2, 3, 4, 3, 2, 1]),
+    (.E 8, [1, 2, 3, 4, 6, 5, 4, 3, 2]), (.F, [1, 2, 3, 4, 2]), (.G, [1, 2, 3])]
+
+/-- The matrix `M` with the vertices in the opposite order. -/
+def backwards (M : Cartan) : Cartan :=
+  .ofFn M.size fun i j => M.entry (M.size - 1 - i) (M.size - 1 - j)
+
+/-- The checks of Cartan matrices and their diagrams. -/
+def dynkinChecks : Array (String × Bool) :=
+  let sizes := (List.range 9).map (· + 1)
+  #[("the matrices of B₃, C₃, F₄ and G₂",
+      (Dynkin.B 3).cartan.rows == [[2, -1, 0], [-1, 2, -2], [0, -1, 2]] &&
+        (Dynkin.C 3).cartan.rows == [[2, -1, 0], [-1, 2, -1], [0, -2, 2]] &&
+        Dynkin.F.cartan.rows == [[2, -1, 0, 0], [-1, 2, -2, 0], [0, -1, 2, -1], [0, 0, -1, 2]] &&
+        Dynkin.G.cartan.rows == [[2, -3], [-1, 2]]),
+    ("the marks of the affine diagrams are the known ones", knownMarks.all fun (t, m) =>
+      t.affine.cartan.marks? == some m),
+    ("the marks are 1 at the affine vertex, and a finite type has none",
+      knownMarks.all fun (t, m) =>
+      m.head? == some 1 && t.cartan.marks? == none),
+    ("each type of at most nine vertices is a Cartan matrix that its bonds give again",
+      sizes.all fun n => (DynkinType.withSize n).all fun t => decide t.cartan.IsCartan &&
+        t.cartan.size == n && Cartan.ofBonds n t.cartan.bonds == t.cartan),
+    ("the type is found from the matrix, also with the vertices in another order",
+      sizes.all fun n => (DynkinType.withSize n).all fun t =>
+        (t.cartan.type?.map (·.1)) == some t &&
+          ((backwards t.cartan).type?.any fun (t', σ) =>
+            decide ((backwards t.cartan).Matches t'.cartan σ))),
+    ("the transpose exchanges B₄ and C₄",
+      (Dynkin.B 4).cartan.transpose.type?.map (·.1) == some (.C 4)),
+    ("a sum of two types has two components",
+      (⟨[[2, -1, 0], [-1, 2, 0], [0, 0, 2]]⟩ : Cartan).components == [[0, 1], [2]])]
+
+/-! ### Root systems and weights -/
+
+/-- The checks of a root system: its number of roots and the order of its Weyl group, the sizes of
+the orbits, the length of the orbits of roots, and the sums of the multiplicities. -/
+def rootCheck {K : Type} [Scalar K] [DecidableEq K] (R : Rank2 K) (roots order : Nat) : Bool :=
+  R.coeffs.length == roots && R.order == order && decide R.IsRootSystem &&
+    (R.orbit (1, 1)).length == order && (R.orbit (1, 1)).Nodup &&
+    (R.orbit (1, 0)).eraseDups.length == order / 2 &&
+    (R.orbit (0, 1)).eraseDups.length == order / 2 &&
+    decide (R.cartan.IsCartan) &&
+    [(0, 0), (1, 0), (0, 1), (2, 1), (1, 3)].all fun (x, y) => decide (R.Consistent x y)
+
+/-- The dimensions of representations and the multiplicities of the weight 0, by type and weight. -/
+def knownWeights : List ((Nat × Nat) × (Nat × Nat)) × List ((Nat × Nat) × (Nat × Nat)) ×
+    List ((Nat × Nat) × (Nat × Nat)) :=
+  ([((1, 0), (3, 0)), ((1, 1), (8, 2)), ((3, 0), (10, 1)), ((2, 2), (27, 3)), ((3, 3), (64, 4))],
+    [((1, 0), (5, 1)), ((0, 1), (4, 0)), ((0, 2), (10, 2)), ((2, 0), (14, 2)), ((1, 1), (16, 0))],
+    [((0, 1), (7, 1)), ((1, 0), (14, 2)), ((0, 2), (27, 3)), ((1, 1), (64, 4))])
+
+/-- True if the representations of `R` have the known dimensions and multiplicities of 0. -/
+def weightCheck {K : Type} [Scalar K] (R : Rank2 K) (ws : List ((Nat × Nat) × (Nat × Nat))) :
+    Bool :=
+  ws.all fun ((x, y), d, m) => R.dimension x y == d &&
+    Rank2.multiplicity (R.weights x y) (0, 0) == m
+
+/-- The checks of root systems and weights. -/
+def rootChecks : Array (String × Bool) :=
+  let B2 : Rank2 Rat := Rank2.B2
+  #[("A₁ × A₁ has 4 roots and a group of order 4", rootCheck (Rank2.A1A1 : Rank2 Rat) 4 4),
+    ("A₂ has 6 roots and a group of order 6", rootCheck Rank2.A2 6 6),
+    ("B₂ and C₂ have 8 roots and a group of order 8", rootCheck B2 8 8 &&
+      rootCheck (Rank2.C2 : Rank2 Rat) 8 8),
+    ("G₂ has 12 roots and a group of order 12", rootCheck Rank2.G2 12 12),
+    ("the matrices are those of the Dynkin diagrams",
+      Rank2.A2.cartan.type?.map (·.1) == some (.A 2) &&
+        B2.cartan.type?.map (·.1) == some (.B 2) && Rank2.G2.cartan.type?.map (·.1) == some .G),
+    ("the multiplicities of the weight 0 and the dimensions of A₂",
+      weightCheck Rank2.A2 knownWeights.1),
+    ("the multiplicities of the weight 0 and the dimensions of B₂",
+      weightCheck B2 knownWeights.2.1),
+    ("the multiplicities of the weight 0 and the dimensions of G₂", 
+      weightCheck Rank2.G2 knownWeights.2.2),
+    ("the simple roots are combinations of the fundamental weights with the entries of the matrix",
+      Rank2.G2.ofWeight (2, Rank2.G2.a₁₂) == Rank2.G2.α₁ &&
+        Rank2.G2.ofWeight (Rank2.G2.a₂₁, 2) == Rank2.G2.α₂)]
+
+/-! ### String diagrams -/
+
+/-- The checks of string diagrams. -/
+def stringChecks : Array (String × Bool) :=
+  let f : StringDiagram ["A"] ["A"] := box "f" ["A"] ["A"]
+  let g : StringDiagram ["A"] ["A"] := box "g" ["A"] ["A"]
+  let circle : StringDiagram [] [] :=
+    .piece ⟨.cap, [], ["A", ⟨"A", true⟩]⟩ |>.comp (.piece ⟨.cup, ["A", ⟨"A", true⟩], []⟩)
+  #[("a composite has a row for each factor, and a product has the rows of the longer factor",
+      (f ≫ g).rows.length == 2 && ((f ≫ g) ⊗ f).rows.length == 2),
+    ("the strands of a composite go through the boxes in the order of the formula",
+      (f ≫ g).wiring ==
+        [(.top 0, .input 0 0), (.output 0 0, .input 1 0), (.bottom 0, .output 1 0)]),
+    ("the two factors of a product are not joined", (f ⊗ g).wiring.length == 4),
+    ("a crossing exchanges its wires, over or under",
+      [braid "A" "B", braidInv "A" "B", swap "A" "B"].all fun c =>
+        c.wiring == [(.top 0, .bottom 1), (.top 1, .bottom 0)]),
+    ("two crossings bring the wires back",
+      (braid "A" "B" ≫ braidInv "B" "A").wiring == [(.top 0, .bottom 0), (.top 1, .bottom 1)]),
+    ("a closed wire is a loop and not a strand", circle.loops == 1 && circle.wiring.isEmpty),
+    ("the zig-zag has one strand and no loop",
+      let z : StringDiagram ["V"] ["V"] := (cap "V" ⊗ .id ["V"]) ≫ (.id ["V"] ⊗ cup ⟨"V", true⟩)
+      z.wiring == [(.top 0, .bottom 0)] && z.loops == 0),
+    ("the ends of a strand meet: no jump in the curves",
+      let t : StringDiagram ["A", "A", "A"] ["A"] :=
+        (spider ["A", "A"] ["A"] ⊗ .id ["A"]) ≫ spider ["A", "A"] ["A"]
+      t.strands.all fun s => s.curves.all fun zs =>
+        (zs.zip (zs.drop 1)).all fun (a, b) => a.b == b.a)]
+
+/-! ### Lattices -/
+
+/-- The checks of lattices of subgroups. -/
+def latticeChecks : Array (String × Bool) :=
+  let known : List (FinMagma × Nat × Nat × Nat) :=
+    -- the order, the number of subgroups, and the number of classes of conjugate subgroups
+    [(cyclicGroup 12, 12, 6, 6), (dihedralGroup 4, 8, 10, 8), (dihedralGroup 6, 12, 16, 10),
+      (quaternionGroup, 8, 6, 6), (symmetricGroup 3, 6, 6, 4), (alternatingGroup 4, 12, 10, 5),
+      (symmetricGroup 4, 24, 30, 11)]
+  #[("the groups have the known numbers of subgroups and of classes", known.all fun (G, n, k, c) =>
+      G.n == n && G.subgroups.length == k && G.subgroupClasses.length == c),
+    ("the lattices of the subgroups have no problems", known.all fun (G, _, _, _) =>
+      (G.subgroupLattice).problems.isEmpty),
+    ("every set of the list is a subgroup, generated by the generators of its name",
+      known.all fun (G, _, _, _) => G.subgroups.all fun s => decide (G.IsSubgroup s) &&
+        G.generated (G.generators s) == s),
+    ("the degrees from the bottom to the top multiply to the order of the group",
+      known.all fun (G, n, _, _) => (G.subgroupLattice).sizes.foldl max 0 == (n : Rat)),
+    ("the dual lattice is upside down",
+      let L := (dihedralGroup 4).subgroupLattice
+      (List.range L.size).all fun a => (List.range L.size).all fun b => L.dual.le a b == L.le b a),
+    ("no two names of a row overlap", known.all fun (G, _, _, _) =>
+      let ps := (G.subgroupLattice).places none (3 / 2)
+      ps.Nodup && ps.length == G.subgroups.length)]
+
+/-! ### Spectral sequences -/
+
+/-- The spectral sequence of the bundle of the 5-sphere over the complex projective plane. -/
+def hopf : SpectralSequence where
+  classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)), ("e", (0, 1)), ("ex", (2, 1)),
+    ("ex^2", (4, 1))]
+  differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+
+/-- A homological spectral sequence with one differential, the multiplication by 6 to a group of
+order 4. -/
+def torsion : SpectralSequence where
+  grading := .homological
+  classes := [("a", (2, 0)), ("b", (0, 1))]
+  orders := [("b", 4)]
+  differentials := [⟨2, "a", "b", 6⟩]
+
+/-- The checks of spectral sequences. -/
+def spectralChecks : Array (String × Bool) :=
+  let groups := fun (E : SpectralSequence) (r : Nat) => (E.page r).classes.map (·.group)
+  #[("the examples have no problems", hopf.problems.isEmpty && torsion.problems.isEmpty),
+    ("the bidegrees of the differentials", [Grading.cohomological, .homological, .adams].map
+      (fun (g : Grading) => (g.shift 2, g.shift 3)) ==
+        [((2, -1), (3, -2)), ((-2, 1), (-3, 2)), ((-1, 2), (-1, 3))]),
+    ("the page after an isomorphism has neither of its groups",
+      (hopf.page 3).classes.map (·.place) == [(0, 0), (4, 1)]),
+    ("the kernel and the cokernel of the multiplication by 6 from ℤ to ℤ/4",
+      groups torsion 2 == ["\\mathbb{Z}", "\\mathbb{Z}/4"] &&
+        groups torsion 3 == ["\\mathbb{Z}", "\\mathbb{Z}/2"] &&
+        (torsion.state 3 "a").gen == 2),
+    ("the pages are those with a change, and the last page is stable",
+      (hopf.pages).map (·.number) == [2, 3] && hopf.lastPage == 3 &&
+        (hopf.page 7).classes == (hopf.page 3).classes),
+    ("the order of a kernel divides the numbers that go to zero, for small numbers",
+      (List.range 12).all fun n => (List.range 12).all fun c => (List.range 24).all fun t =>
+        (n ∣ t * c : Bool) == (kernelGen n c ∣ t : Bool)),
+    ("the scene has a pause for each page and for its differentials, and no problem",
+      let f : Scene Rat := hopf.film
+      f.problems.isEmpty && f.pauses.map (·.1) == ["E2", "d2", "E3"]),
+    ("the scene ends with the entries of the last page only",
+      let f : Scene Rat := AlgebraPictures.pathFilm
+      f.problems.isEmpty && f.pauses.map (·.1) == ["E3", "d3", "E5", "d5", "E6"])]
+
+/-! ### Planted defects -/
+
+/-- True if one of the texts has the part `part`. -/
+def says (part : String) (xs : List String) : Bool := xs.any fun x => (x.splitOn part).length > 1
+
+/-- The checks that a defect of the data is found. -/
+def defectChecks : Array (String × Bool) :=
+  let L : IndexLattice := .of [("L", 2, "K"), ("L", 3, "M"), ("K", 3, "F"), ("M", 2, "F")]
+  #[("a positive entry, a missing zero and a wrong diagonal are not a Cartan matrix",
+      [([[2, 1], [1, 2]] : List (List Int)), [[2, -1], [0, 2]], [[1, -1], [-1, 2]], [[2, -1], [-1]]]
+        |>.all fun rows => !decide (⟨rows⟩ : Cartan).IsCartan),
+    ("a wrong length of a root is found", !decide ({ (Rank2.B2 : Rank2 Rat) with α₂ := (0, 2) } :
+      Rank2 Rat).IsRootSystem),
+    ("a wrong number of the matrix is found",
+      !decide ({ Rank2.A2 with a₁₂ := -2 } : Rank2 (QSqrt 3)).IsRootSystem),
+    ("a tower with a wrong degree is found", L.problems.isEmpty &&
+      says "do not multiply" ({ L with covers := L.covers.map fun (a, b, d) =>
+        (a, b, if d = 3 ∧ a = L.names.idxOf "F" then 4 else d) }).problems),
+    ("a line between members that are not neighbors is found",
+      says "not the covers" (IndexLattice.of [("L", 2, "K"), ("K", 3, "F"), ("L", 6, "F")])
+        |>.problems),
+    ("an order without a least upper bound is found",
+      says "no join" (IndexLattice.of [("1", 2, "a"), ("1", 2, "b"), ("a", 2, "c"), ("a", 2, "d"),
+        ("b", 2, "c"), ("b", 2, "d"), ("c", 2, "0"), ("d", 2, "0")]).problems),
+    ("a set that is not closed is not a subgroup", !decide ((cyclicGroup 6).IsSubgroup 0b11)),
+    ("a differential of a wrong bidegree is found",
+      says "the bidegree is (4, -1), and it must be (2, -1)"
+        { hopf with differentials := [⟨2, "e", "x^2", 1⟩] }.problems),
+    ("a differential of the other convention is found",
+      says "bidegree" { hopf with grading := .homological }.problems),
+    ("a differential from a class that is gone is found",
+      says "not there" { hopf with
+        differentials := hopf.differentials ++ [⟨3, "e", "x", 1⟩] }.problems),
+    ("two differentials with a composite that is not zero are found",
+      says "composite" { classes := [("a", (0, 2)), ("b", (2, 1)), ("c", (4, 0))]
+                         differentials := [⟨2, "a", "b", 1⟩, ⟨2, "b", "c", 1⟩] :
+        SpectralSequence }.problems),
+    ("a map from a finite group to ℤ is found",
+      says "does not go to zero" { hopf with orders := [("e", 2)] }.problems),
+    ("a differential before the first page is found",
+      says "before the first page" { hopf with first := 3 }.problems),
+    ("a name that is not there is found",
+      says "no class" { hopf with differentials := [⟨2, "e", "z", 1⟩] }.problems),
+    ("an extension between two total degrees is found",
+      says "wrong degree" { hopf with lines := [⟨"1", "x", none⟩] }.problems),
+    ("a line of a wrong degree is found",
+      says "wrong degree" { hopf with lines := [⟨"1", "x", some (1, 0)⟩] }.problems)]
+
+/-! ### The drawings -/
+
+/-- The checks of the drawings. -/
+def drawChecks : Array (String × Bool) :=
+  let P := fun (e : Elem Rat) => ({ elems := [e] } : Picture Rat)
+  let marks := fun (e : Elem Rat) => (P e).plan.marks.length
+  let fine := fun {K : Type} [Scalar K] [Approx K] [DecidableEq K] (p : Picture K) =>
+    p.problems.isEmpty && p.inexact.isEmpty && p.hidden.isEmpty &&
+      [Theme.light, .dark].all fun theme => (p.drawing { theme }).errors.isEmpty
+  #[("no picture of the gallery has a problem, a hidden part or an error",
+      (AlgebraPictures.pictures.all fun (_, p) => fine p) &&
+        AlgebraPictures.irrationalPictures.all fun (_, p) => fine p),
+    ("a page has an arrow for each differential, and one name",
+      marks (hopf.draw 2) == marks ({ hopf with differentials := [] }.draw 2) + 3),
+    ("an extension is a line of its own on the last page",
+      let E : SpectralSequence :=
+        { classes := [("a", (0, 1)), ("b", (1, 0))], lines := [⟨"a", "b", none⟩] }
+      E.problems.isEmpty && marks (E.draw 2) == marks ({ E with lines := [] }.draw 2) + 1),
+    ("the picture of a type has a bond for each bond of the matrix",
+      marks ((Dynkin.A 4).draw .none) - marks ((Dynkin.A 3).draw .none) ==
+        marks ((Dynkin.A 3).draw .none) - marks ((Dynkin.A 2).draw .none)),
+    ("elements of all kinds stand beside each other",
+      fine ({ elems := [Dynkin.G.draw, (Rank2.B2 : Rank2 Rat).draw |>.shift (6, 0),
+        (box "f" ["A"] ["B"]).draw |>.shift (12, 0),
+        (cyclicGroup 6).subgroupLattice.draw |>.shift (16, 0), hopf.draw 2 |>.shift (20, 0)] } :
+        Picture Rat))]
+
+/-- The checks, by name. -/
+def checks : Array (String × Bool) :=
+  (dynkinChecks ++ rootChecks ++ stringChecks ++ latticeChecks ++ spectralChecks ++ defectChecks ++
+    drawChecks).map fun (n, b) => ("algebra: " ++ n, b)
+
+/-- The golden files of the gallery over ℚ(√3), as `PictureRender.goldenChecks` does it over ℚ. -/
+def irrationalChecks (update : Bool) : IO (Array (String × Bool)) := do
+  let mut r := #[]
+  for (name, pic) in AlgebraPictures.irrationalPictures do
+    for (suffix, theme) in [("", Theme.light), ("-dark", Theme.dark)] do
+      let d := pic.drawing { theme }
+      let stem := s!"picture-{name}{suffix}"
+      let files : List (String × ByteArray) := 
+        [(s!"{stem}.svg", d.svg.toUTF8), (s!"{stem}.pdf", d.pdf),
+          (s!"{stem}.png", (d.toPng 2).toOption.getD .empty)]
+      for (file, bytes) in files do
+        let path : System.FilePath := "examples" / file
+        if update then
+          IO.FS.writeBinFile path bytes
+          IO.println s!"wrote {path}"
+        else
+          let old ← if ← path.pathExists then IO.FS.readBinFile path else pure .empty
+          r := r.push (s!"picture golden {path}: same", !bytes.isEmpty && old.data == bytes.data)
+  return r
+
+/-- The golden files of the gallery of algebra. -/
+def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
+  return (← PictureRender.goldenChecks update AlgebraPictures.pictures) ++
+    (← irrationalChecks update)
+
+end PILeanTest.AlgebraKinds

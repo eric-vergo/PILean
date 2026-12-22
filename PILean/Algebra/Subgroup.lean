@@ -15,7 +15,8 @@ multiplication table, with their indices, their conjugacy classes, and names by 
 (dihedralGroup 4).subgroupLattice.draw (degrees := false)
 ```
 
-A set of elements is a natural number whose binary digit `i` says if the element number `i` is in it.
+A set of elements is a natural number whose binary digit `i` says if the element number `i` is in
+it.
 `FinMagma.IsSubgroup` decides that a set is a subgroup, and `FinMagma.subgroups` lists sets that
 are closed under products. For a given table, the kernel can check that every member of the list is
 a subgroup, and for a small table also that no subgroup is missing
@@ -104,8 +105,8 @@ def inversions : List Nat → Nat
   | [] => 0
   | x :: xs => xs.countP (· < x) + inversions xs
 
-/-- The table of a list of permutations that is closed under products. The product `p q` is `q` first
-and then `p`. -/
+/-- The table of a list of permutations that is closed under products. The product `p q` is `q`
+first and then `p`. -/
 def permutationGroup (ps : List (List Nat)) : FinMagma :=
   let table := (ps.map fun p => (ps.map fun q =>
     ps.idxOf (q.map fun i => p.getD i 0)).toArray).toArray
@@ -199,17 +200,18 @@ def generators (M : FinMagma) (s : Nat) : List Nat :=
     let gens := is.map (xs.getD · 0)
     if M.generated gens = s then some gens else none).getD xs
 
-/-- The name of the subgroup `s` by its generators: `\langle r^2, s \rangle`; the trivial subgroup is
+/-- The name of the subgroup `s` by its generators: `\langle r^2, s \rangle`; the trivial subgroup
+is
 `1`. -/
 def subgroupTex (M : FinMagma) (s : Nat) : String :=
   match M.generators s with
   | [] => "1"
   | gens => s!"\\langle {", ".intercalate (gens.map M.name)}\\rangle"
 
-/-- The lattice of the subgroups, in the order of `subgroups`. Two subgroups are joined when one is in
-the other and no subgroup is between, with the index. The classes are the conjugacy classes, and the
-normal subgroups are marked. `whole` is the name of the group; `names` gives other names in place of
-the generators, in the order of `subgroups`. -/
+/-- The lattice of the subgroups, in the order of `subgroups`. Two subgroups are joined when one is
+in the other and no subgroup is between, with the index. The classes are the conjugacy classes, and
+the normal subgroups are marked. `whole` is the name of the group; `names` gives other names in
+place of the generators, in the order of `subgroups`. -/
 def subgroupLattice (M : FinMagma) (whole : String := "G") (names : List String := []) :
     IndexLattice :=
   let hs := M.subgroups
@@ -221,7 +223,8 @@ def subgroupLattice (M : FinMagma) (whole : String := "G") (names : List String 
       some (i, j, sizes.getD j 0 / max 1 (sizes.getD i 0))
     else none
   let classes := (hs.map fun s => (M.conjugates s).map hs.idxOf).foldl (init := [])
-    fun (done : List (List Nat)) c => if done.any fun d => d.any c.contains then done else done ++ [c]
+    fun (done : List (List Nat)) c =>
+      if done.any fun d => d.any c.contains then done else done ++ [c]
   { names := if names.isEmpty then hs.zipIdx.map fun (s, i) =>
         if i + 1 = hs.length then whole else M.subgroupTex s
       else names
@@ -234,10 +237,10 @@ def subgroupClasses (M : FinMagma) : List (List Nat) :=
   M.subgroups.foldl (init := []) fun done s =>
     if done.any (·.contains s) then done else done ++ [M.conjugates s]
 
-/-- The ordered set of the conjugacy classes of subgroups, in the order of `subgroupClasses`: a class is
-below another one when a member of it is in a member of the other one. A class has the name of its
-first member, and the number of its members after it in parentheses when there are several. `names` gives other
-names. This ordered set need not be a lattice. -/
+/-- The ordered set of the conjugacy classes of subgroups, in the order of `subgroupClasses`: a
+class is below another one when a member of it is in a member of the other one. A class has the name
+of its first member, and the number of its members after it in parentheses when there are several.
+`names` gives other names. This ordered set need not be a lattice. -/
 def subgroupClassLattice (M : FinMagma) (whole : String := "G") (names : List String := []) :
     IndexLattice :=
   let cs := M.subgroupClasses

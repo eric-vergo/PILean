@@ -25,12 +25,13 @@ fields of a Galois extension are the dual lattice with other names (`IndexLattic
 
 ## What is exact
 
-`IndexLattice.Valid` decides that the covers are covers: nothing is above itself, and no cover is the
-composite of others. `IndexLattice.IsLattice` decides that each two members have a join and a meet.
+`IndexLattice.Valid` decides that the covers are covers: nothing is above itself, and no cover is
+the composite of others. `IndexLattice.IsLattice` decides that each two members have a join and a
+meet.
 `IndexLattice.TowerLaw` decides that the degrees multiply along the towers, and
-`IndexLattice.TowerLaw.prod_eq` proves from it that two towers between the same members have the same
-product of degrees. That a field in the picture has the degree that is written, or that all fields
-are there, is not checked: the names are text.
+`IndexLattice.TowerLaw.prod_eq` proves from it that two towers between the same members have the
+same product of degrees. That a field in the picture has the degree that is written, or that all
+fields are there, is not checked: the names are text.
 
 A lower member is drawn below. The heights and the order in a row are chosen for few crossings and
 are illustration.
@@ -50,7 +51,7 @@ are illustration.
 
 namespace PILean.Algebra
 
-open PILean.Picture
+open PILean.Picture PILean.Picture.Vec
 
 /-- A finite ordered set given by its covers, with a degree on each cover. -/
 structure IndexLattice where
@@ -66,8 +67,8 @@ structure IndexLattice where
 
 namespace IndexLattice
 
-/-- The lattice with the extensions `(upper, degree, lower)`. The members are numbered in the order in
-which they are named. -/
+/-- The lattice with the extensions `(upper, degree, lower)`. The members are numbered in the order
+in which they are named. -/
 def of (links : List (String × Nat × String)) : IndexLattice :=
   let names := (links.flatMap fun (b, _, a) => [b, a]).eraseDups
   { names, covers := links.map fun (b, d, a) => (names.idxOf a, names.idxOf b, d) }
@@ -95,8 +96,9 @@ def down (L : IndexLattice) : Nat → List Nat → List Nat
 /-- True if `a` is `b` or a chain of covers goes from `a` up to `b`. -/
 def le (L : IndexLattice) (a b : Nat) : Bool := (L.down L.size [b]).contains a
 
-/-- The covers are covers: the numbers are those of names, the names differ, each degree is positive,
-no pair is twice in the list, nothing is above itself, and no cover is the composite of others. -/
+/-- The covers are covers: the numbers are those of names, the names differ, each degree is
+positive, no pair is twice in the list, nothing is above itself, and no cover is the composite of
+others. -/
 def Valid (L : IndexLattice) : Prop :=
   L.names.Nodup ∧ (L.covers.map fun c => (c.1, c.2.1)).Nodup ∧ ∀ c ∈ L.covers,
     c.1 < L.size ∧ c.2.1 < L.size ∧ 0 < c.2.2 ∧ L.le c.2.1 c.1 = false ∧
@@ -139,8 +141,8 @@ factor. -/
 def sizes (L : IndexLattice) : List Rat :=
   (L.spread (2 * L.size + 1) (List.replicate L.size none)).map (·.getD 0)
 
-/-- The degrees multiply along the towers: there are positive numbers for the members, in the ratio of
-the degree along each cover. -/
+/-- The degrees multiply along the towers: there are positive numbers for the members, in the ratio
+of the degree along each cover. -/
 def TowerLaw (L : IndexLattice) : Prop :=
   ∀ c ∈ L.covers, 0 < L.sizes.getD c.1 0 ∧ L.sizes.getD c.2.1 0 = L.sizes.getD c.1 0 * (c.2.2 : Rat)
 
@@ -196,8 +198,8 @@ def heights (L : IndexLattice) : List Nat :=
   (List.range L.size).foldl (init := List.replicate L.size 0) fun hs _ =>
     L.covers.foldl (init := hs) fun hs (a, b, _) => hs.set b (max (hs.getD b 0) (hs.getD a 0 + 1))
 
-/-- The members in rows, from the lowest one up, and the links between consecutive rows. A cover that
-passes a row has a place in it: a number from `L.size` on. -/
+/-- The members in rows, from the lowest one up, and the links between consecutive rows. A cover
+that passes a row has a place in it: a number from `L.size` on. -/
 structure Layers where
   /-- The rows. -/
   rows : List (List Nat)
@@ -223,8 +225,8 @@ def layers (L : IndexLattice) : Layers :=
 def halfWidth (L : IndexLattice) (row : List Nat) : Rat :=
   (row.map fun v => ((L.names[v]?).map fun s => (nameWidth s : Rat) / 16).getD 0).foldl max 0
 
-/-- The least distance of the consecutive members `v` and `w` of a row whose widest name has half the
-width `half`. The place of a cover that passes the row needs less room. -/
+/-- The least distance of the consecutive members `v` and `w` of a row whose widest name has half
+the width `half`. The place of a cover that passes the row needs less room. -/
 def distance (L : IndexLattice) (half : Rat) (v w : Nat) : Rat :=
   let count : Rat := (if v < L.size then 1 else 0) + if w < L.size then 1 else 0
   max ((1 + count) / 3) (half * count + 3 / 8)
@@ -239,8 +241,8 @@ def monotone (xs : List Rat) : List Rat :=
       | _ => bs
   blocks.reverse.flatMap fun (s, n) => List.replicate n (s / n)
 
-/-- The abscissas of the row that are nearest to the `wishes` and keep the distances, as multiples of
-1/64. -/
+/-- The abscissas of the row that are nearest to the `wishes` and keep the distances, as multiples
+of 1/64. -/
 def settle (L : IndexLattice) (row : List Nat) (wishes : List Rat) : List Rat :=
   let offsets := (row.zip (row.drop 1)).foldl (init := [(0 : Rat)]) fun os (v, w) =>
     os ++ [os.getLast?.getD 0 + L.distance (L.halfWidth row) v w]
@@ -269,11 +271,13 @@ def reorder (L : IndexLattice) (key : Nat → Rat) (row : List Nat) : List Nat :
 above it and below it, each ordered and placed by the row before it. -/
 def spreadFrom (L : IndexLattice) (ls : Layers) (k : Nat) (row : List Nat) :
     List (List Nat) × List (Nat × Rat) :=
-  let step := ((row.zip (row.drop 1)).map fun (v, w) => L.distance (L.halfWidth row) v w).foldl max 0
+  let step := ((row.zip (row.drop 1)).map fun (v, w) =>
+    L.distance (L.halfWidth row) v w).foldl max 0
   let middle := row.zipIdx.map fun (v, i) =>
     (v, step * ((i : Rat) - ((row.length : Rat) - 1) / 2))
   let go := fun (rows : List (List Nat)) =>
-    let (done, all, _) := rows.foldl (init := (([] : List (List Nat)), ([] : List (Nat × Rat)), middle))
+    let start := (([] : List (List Nat)), ([] : List (Nat × Rat)), middle)
+    let (done, all, _) := rows.foldl (init := start)
       fun (done, all, near) r =>
         let key := pull ls.links near 0
         let r := L.reorder key r
@@ -307,9 +311,9 @@ def cost (L : IndexLattice) (ls : Layers) (rows : List (List Nat)) (xs : List (N
         (x v - at_).abs < (nameWidth (L.names.getD v "") : Rat) / 16 + 1 / 8) |>.sum).sum
   crossings + 3 * hits + length / 1000
 
-/-- The members with their abscissas, in rows from the lowest one up. The orders of the longest row are
-tried, all of them for at most five blocks of members and else its rotations, and the drawing with
-the least `cost` is kept. -/
+/-- The members with their abscissas, in rows from the lowest one up. The orders of the longest row
+are tried, all of them for at most five blocks of members and else its rotations, and the drawing
+with the least `cost` is kept. -/
 def arrange (L : IndexLattice) : List (List Nat) × List (Nat × Rat) :=
   let ls := L.layers
   let most := (ls.rows.map (·.length)).foldl max 0
@@ -329,8 +333,8 @@ def arrange (L : IndexLattice) : List (List Nat) × List (Nat × Rat) :=
     let d := L.cost ls t.1 t.2
     if d < c then (t, d) else (best, c)).1
 
-/-- The places of the members. With `rows`, the lowest one first, each row is evenly spaced round the
-middle. -/
+/-- The places of the members. With `rows`, the lowest one first, each row is evenly spaced round
+the middle. -/
 def places (L : IndexLattice) (rows : Option (List (List Nat))) (rise : Rat) :
     List (Nat × QPoint) :=
   match rows with
@@ -342,10 +346,53 @@ def places (L : IndexLattice) (rows : Option (List (List Nat))) (rise : Rat) :
     rows.zipIdx.flatMap fun (r, h) => (r.filter (· < L.size)).map fun v =>
       (v, ((xs.lookup v).getD 0, rise * h))
 
+/-- The square of the distance of the point `p` from the segment from `a` to `b`. -/
+def distSq (p a b : QPoint) : Rat :=
+  let (v, w) := (vsub b a, vsub p a)
+  let l := vdot v v
+  let t := if l = 0 then 0 else max 0 (min 1 (vdot v w / l))
+  let u := vsub w (vsmul t v)
+  vdot u u
+
+/-- The places of the degrees: for each cover the part of the way up its line, and true if the text
+is on the left. A place is taken when the text is off the other lines and off the texts before it,
+and if there is none, the one where it is farthest from them. -/
+def degreePlaces (L : IndexLattice) (ps : List (Nat × QPoint)) : List (Rat × Bool) :=
+  let lines := L.covers.map fun (a, b, _) =>
+    let (p, q) := ((ps.lookup a).getD (0, 0), (ps.lookup b).getD (0, 0))
+    -- the part between the names
+    let t : Rat := if q.2 = p.2 then 0 else min (1 / 4) (3 / 10 / (q.2 - p.2).abs)
+    (vlerp p q t, vlerp q p t)
+  let found := L.covers.zipIdx.foldl (init := ([] : List ((Rat × Bool) × QPoint)))
+    fun done ((a, b, _), k) =>
+      let (p, q) := lines.getD k default
+      let v := vsub q p
+      -- the length of `v`, with an error of a few percent
+      let length := max v.1.abs v.2.abs + 3 / 8 * min v.1.abs v.2.abs
+      let side := vsmul (if length = 0 then 0 else 1 / 5 / length) (vperp v)
+      let others := (lines.zipIdx.filter (·.2 ≠ k)).map (·.1)
+      let up := L.covers.countP fun c => c.1 = a
+      let down := L.covers.countP fun c => c.2.1 = b
+      -- nearer to the end with fewer covers, where the lines are farther apart
+      let ts : List Rat := if up < down then [2 / 5, 1 / 2, 3 / 10, 3 / 5, 1 / 5, 7 / 10]
+        else if down < up then [3 / 5, 1 / 2, 7 / 10, 2 / 5, 4 / 5, 3 / 10]
+        else [1 / 2, 2 / 5, 3 / 5, 3 / 10, 7 / 10]
+      let choices := (ts.map ((·, true))) ++ ts.map ((·, false))
+      let rated : List (((Rat × Bool) × QPoint) × Rat) := choices.map fun (t, left) =>
+        let c := vlerp p q t
+        let c := if left then vadd c side else vsub c side
+        let free := (others.map fun (x, y) => distSq c x y) ++ done.map fun (_, d) =>
+          -- two texts need more room than a text and a line
+          distSq c d d / 3
+        (((t, left), c), free.foldl min (1 / 40))
+      done ++ [(rated.foldl (fun best x => if best.2 < x.2 then x else best)
+        (rated.headD default)).1]
+  found.map (·.1)
+
 /-- The lattice as an element of a picture. The member number `i` is the node `ni` of the scope
 `name`, so two lattices in one picture need two names.
 
-* `degrees` writes the degree at the middle of each cover.
+* `degrees` writes the degree at the line of each cover, off the other lines.
 * `rows` gives the members of each row by their numbers, from the lowest row up, instead of the rows
   that `IndexLattice.arrange` finds.
 * `rise` is the distance of two rows. -/
@@ -360,13 +407,12 @@ def draw {K : Type} [Scalar K] (L : IndexLattice) (degrees : Bool := true)
   let frames : List (Elem K) := L.classes.filterMap fun c =>
     if c.length < 2 then none
     else some ((fit "" (c.map fun v => s!"n{v}") 1).faint.dashed.rounded 3)
-  let lines : List (Elem K) := L.covers.map fun (a, b, d) =>
+  let spots := if degrees then L.degreePlaces ps else []
+  let lines : List (Elem K) := L.covers.zipIdx.map fun ((a, b, d), k) =>
     let e : Elem K := edge (.anchor s!"n{a}") (.anchor s!"n{b}")
-    -- nearer to the end with fewer covers, where the lines are farther apart
-    let up := L.covers.countP fun c => c.1 = a
-    let down := L.covers.countP fun c => c.2.1 = b
-    let at_ : Rat := if up < down then 2 / 5 else if down < up then 3 / 5 else 1 / 2
-    if degrees then (e.label s!"${d}$" .auto at_).textSize 8 else e
+    match spots[k]? with
+    | some (t, left) => (e.label s!"${d}$" (if left then .left else .right) t).textSize 8
+    | none => e
   .scope { name } (nodes ++ frames ++ lines)
 
 end IndexLattice

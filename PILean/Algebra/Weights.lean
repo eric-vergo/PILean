@@ -7,7 +7,8 @@ import PILean.Algebra.RootSystem
 /-!
 # Weight diagrams of rank 2
 
-`Rank2.weightDiagram x y` draws the weights of the irreducible representation with the highest weight
+`Rank2.weightDiagram x y` draws the weights of the irreducible representation with the highest
+weight
 `x ω₁ + y ω₂`, with their multiplicities:
 
 ```
@@ -130,8 +131,9 @@ variable [Scalar K]
 /-- A point on the right of `p` at the distance `r`. -/
 def rightBy (p : K × K) (r : Rat) : K × K := (p.1 + Scalar.ofRat r, p.2)
 
-/-- The weight diagram of the irreducible representation with the highest weight `x ω₁ + y ω₂`, as an
-element of a picture: the weights, and their hull with the orbit of the highest weight as corners.
+/-- The weight diagram of the irreducible representation with the highest weight `x ω₁ + y ω₂`, as
+an element of a picture: the weights, and their hull with the orbit of the highest weight as
+corners.
 
 * `mult` says how a multiplicity is drawn.
 * `walls` adds the lines of the reflections, and `chamber` the dominant chamber.
@@ -154,7 +156,8 @@ def weightDiagram (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .rings)
   let lines : List (Elem K) := if walls then (R.walls size).map fun p =>
       (segment (.pt (vneg p)) (.pt p)).faint.dashed
     else []
-  let hull : List (Elem K) := if corners.length < 2 then [] else [Picture.draw (closed corners) |>.accent 0]
+  let hull : List (Elem K) := if corners.length < 2 then [] else
+    [Picture.draw (closed corners) |>.accent 0]
   let marks : List (Elem K) := ws.flatMap fun (p, m) =>
     let more : List (Elem K) := match mult with
       | .rings => (List.range (m - 1)).map fun (k : Nat) =>

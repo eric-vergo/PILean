@@ -24,8 +24,8 @@ the bottom. A cup `∪` and a cap `∩` join a wire with its dual.
 
 `StringDiagram.rows` is the diagram as rows of pieces, and `StringDiagram.rows_fit` proves that the
 rows fit together from `A` to `B`. `StringDiagram.wiring` says which ends each strand of the drawing
-joins: it is computed from the same strands that `StringDiagram.draw` draws. The curves have rational
-control points.
+joins: it is computed from the same strands that `StringDiagram.draw` draws. The curves have
+rational control points.
 
 Two diagrams with equal wirings are not claimed to be isotopic, and an equation of diagrams that is
 drawn is not claimed to hold: that is the content of a theorem about a category. The columns, the
@@ -79,7 +79,8 @@ inductive PieceKind where
   | cup
   /-- Two wires that end in each other above. -/
   | cap
-  /-- Two wires that cross. With `some true` the wire from the upper left is over the other one, with
+  /-- Two wires that cross. With `some true` the wire from the upper left is over the other one,
+  with
   `some false` it is under it, and with `none` there is no over and under. -/
   | cross (over : Option Bool)
   deriving DecidableEq, Repr, Inhabited
@@ -121,7 +122,8 @@ macro_rules (kind := tensorStx)
   | `($f ⊗ $g) => `((StringDiagram.tensor $f $g :))
 
 /-- A box with the name `name`, a formula, the wires `dom` above it and `cod` below it. -/
-def box (name : String) (dom cod : List Wire) : StringDiagram dom cod := .piece ⟨.box name, dom, cod⟩
+def box (name : String) (dom cod : List Wire) : StringDiagram dom cod :=
+  .piece ⟨.box name, dom, cod⟩
 
 /-- A point where the wires `dom` from above and `cod` from below meet: a multiplication, a unit, a
 comultiplication, a counit. A `hollow` one is drawn as a small circle. -/
@@ -155,8 +157,8 @@ def pad (n : Nat) (A B : List Wire) (rs : List (List StringPiece)) : List (List 
   let more := n - rs.length
   List.replicate (more / 2) (straight A) ++ rs ++ List.replicate (more - more / 2) (straight B)
 
-/-- The diagram as rows of pieces, from the top down. Diagrams beside each other start in the same row
-when they have equally many rows, and else the lower one is in the middle. -/
+/-- The diagram as rows of pieces, from the top down. Diagrams beside each other start in the same
+row when they have equally many rows, and else the lower one is in the middle. -/
 def rows : {A B : List Wire} → StringDiagram A B → List (List StringPiece)
   | _, _, .id _ => []
   | _, _, .piece p => [[p]]
@@ -165,8 +167,9 @@ def rows : {A B : List Wire} → StringDiagram A B → List (List StringPiece)
     let n := max f.rows.length g.rows.length
     List.zipWith (· ++ ·) (pad n A B f.rows) (pad n C D g.rows)
 
-/-- The rows `rs` fit together from the wires `A` to the wires `B`: the wires above the pieces of the
-first row are `A`, those below a row are those above the next one, and those below the last row are
+/-- The rows `rs` fit together from the wires `A` to the wires `B`: the wires above the pieces of
+the first row are `A`, those below a row are those above the next one, and those below the last row
+are
 `B`. -/
 def Fits : List Wire → List (List StringPiece) → List Wire → Prop
   | A, [], B => A = B
@@ -255,8 +258,9 @@ structure Placed where
 /-- All columns of the piece. -/
 def Placed.columns (p : Placed) : List Nat := p.ins ++ p.outs ++ p.alone
 
-/-- The pieces of a row with their columns, the columns of the wires below the row, and the next free
-numbers of a column and of a piece. A piece with as many wires below as above keeps the columns. -/
+/-- The pieces of a row with their columns, the columns of the wires below the row, and the next
+free numbers of a column and of a piece. A piece with as many wires below as above keeps the
+columns. -/
 def placeRow (row : Nat) :
     List StringPiece → List Nat → Nat → Nat → List Placed × List Nat × Nat × Nat
   | [], _, c, k => ([], [], c, k)
@@ -273,8 +277,8 @@ def placeRow (row : Nat) :
       placeRow row ps (cols.drop p.dom.length) c (if number then k + 1 else k)
     (⟨k, row, p, ins, outs, alone⟩ :: rest, outs ++ below, c', k')
 
-/-- The rows with their columns, from the row number `row` on (`placeRow`), and the columns above each
-row and below the last one. -/
+/-- The rows with their columns, from the row number `row` on (`placeRow`), and the columns above
+each row and below the last one. -/
 def placeRows : Nat → List (List StringPiece) → List Nat → Nat → Nat →
     List (List Placed) × List (List Nat) × Nat
   | _, [], cols, c, _ => ([], [cols], c)
@@ -315,8 +319,8 @@ def raise (ds : List (Nat × Nat × Nat)) : Nat → List Nat → List Nat
 /-- The mean of numbers; zero for none. -/
 def mean (xs : List Rat) : Rat := xs.sum / xs.length
 
-/-- The abscissas of `n` columns: the mean of the packing to the left and the packing to the right, and
-then the single wire of a piece moved to the middle of its other wires, as far as the distances
+/-- The abscissas of `n` columns: the mean of the packing to the left and the packing to the right,
+and then the single wire of a piece moved to the middle of its other wires, as far as the distances
 allow. -/
 def abscissas (n : Nat) (rows : List (List Placed)) : List Rat :=
   let ds := spacing rows
@@ -343,8 +347,8 @@ def abscissas (n : Nat) (rows : List (List Placed)) : List Rat :=
 
 /-- An end of a part of a strand. -/
 inductive Joint where
-  /-- The place number `i` of the wires above the row number `row`; for the number of rows, below the
-  last one. -/
+  /-- The place number `i` of the wires above the row number `row`; for the number of rows, below
+  the last one. -/
   | level (row i : Nat)
   /-- The wire number `i` above the piece number `k`. -/
   | input (k i : Nat)
@@ -408,8 +412,8 @@ def spiderAt (is os : List Rat) : Rat :=
   | [], [] => 0
   | _, _ => mean (is ++ os)
 
-/-- The parts of the strands inside the piece, where `ins` and `outs` are the abscissas of its wires,
-and `i` and `j` the places of its first wires in the lines above and below. -/
+/-- The parts of the strands inside the piece, where `ins` and `outs` are the abscissas of its
+wires, and `i` and `j` the places of its first wires in the lines above and below. -/
 def partsOf (p : Placed) (ins outs : List Rat) (i j : Nat) : List StrandPart :=
   let y : Rat := -(p.row : Rat)
   let m := y - 1 / 2
@@ -426,7 +430,8 @@ def partsOf (p : Placed) (ins outs : List Rat) (i j : Nat) : List StrandPart :=
       (⟨below k, .output p.number k, wireOut k, [toOut (atBottom k)], []⟩ : StrandPart)
   match p.piece.kind with
   | .wire => [⟨above 0, below 0, wireIn 0, [[lineCubic (atTop 0) (atBottom 0)]], []⟩]
-  | .box _ => ends (fun q => [lineCubic q (q.1, m + boxHalf)]) (fun q => [lineCubic q (q.1, m - boxHalf)])
+  | .box _ => ends (fun q => [lineCubic q (q.1, m + boxHalf)])
+      (fun q => [lineCubic q (q.1, m - boxHalf)])
   | .spider hollow =>
     let x := spiderAt ins outs
     let r := if hollow then spiderRadius else 0
@@ -475,11 +480,15 @@ def follow (n : Nat) : Nat → StrandPart → List StrandPart → StrandPart × 
       | some k =>
         let p := ps.getD k default
         let p := if p.start = s.stop then p else p.reverse
-        let s' := { s with stop := p.stop, via := s.via ++ [s.stop], curves := joinCurves s.curves p.curves }
+        let s' :=
+          { s with
+            stop := p.stop
+            via := s.via ++ [s.stop]
+            curves := joinCurves s.curves p.curves }
         follow n fuel s' (ps.eraseIdx k)
 
-/-- All strands of the parts `ps`: first those that begin or end at a boundary or at a piece, and then
-the closed ones. -/
+/-- All strands of the parts `ps`: first those that begin or end at a boundary or at a piece, and
+then the closed ones. -/
 def assemble (n : Nat) : Nat → List StrandPart → List StrandPart
   | 0, _ => []
   | fuel + 1, ps =>
@@ -686,7 +695,7 @@ def drawRows {K : Type} [Scalar K] (A B : List Wire) (rs : List (List StringPiec
       let j ← middle s
       let p ← pointOf j
       let w := wireAt j
-      text w (p.1 + 3 / 20 + (nameWidth w.tex : Rat) / 32, p.2)
+      text w (p.1 + 3 / 20 + (nameWidth w.tex : Rat) / 16, p.2)
     match labels with
     | .all => ends ++ inner
     | .ends => ends
@@ -706,8 +715,8 @@ def draw {K : Type} [Scalar K] {A B : List Wire} (f : StringDiagram A B)
     Elem K :=
   .scope {} (drawRows A B f.rows labels directed accents).1
 
-/-- Diagrams with the same wires at the top and at the bottom, beside each other with the sign `sign`
-between them. That they are equal in some category is not claimed. -/
+/-- Diagrams with the same wires at the top and at the bottom, beside each other with the sign
+`sign` between them. That they are equal in some category is not claimed. -/
 def equation {K : Type} [Scalar K] {A B : List Wire} (sides : List (StringDiagram A B))
     (sign : String := "=") (labels : WireLabels := .all) (directed : Bool := false)
     (accents : List (String × Nat) := []) : Elem K :=

@@ -113,8 +113,8 @@ def isShort (R : Rank2 K) (r : Int × Int) : Bool :=
   -- half the square of the length, for the lengths `2 d₁` and `2 d₂` of the simple roots
   d₁ != d₂ && r.1 * r.1 * d₁ + r.2 * r.2 * d₂ + r.1 * r.2 * (R.a₁₂ * d₂) == min d₁ d₂
 
-/-- The roots `m α₁ + n α₂`, as pairs `(m, n)`: the simple roots first. The images of the simple roots
-under the reflections are all the roots of a reduced system; six rounds suffice in rank 2. -/
+/-- The roots `m α₁ + n α₂`, as pairs `(m, n)`: the simple roots first. The images of the simple
+roots under the reflections are all the roots of a reduced system; six rounds suffice in rank 2. -/
 def coeffs (R : Rank2 K) : List (Int × Int) :=
   let rs := R.close 6 [(1, 0), (0, 1)]
   if R.doubled then rs ++ (rs.filter R.isShort).map fun r => (2 * r.1, 2 * r.2) else rs
@@ -131,8 +131,8 @@ def weylStep₁ (R : Rank2 K) (w : Int × Int) : Int × Int := (-w.1, w.2 - w.1 
 /-- The second simple reflection of the weight `x ω₁ + y ω₂`. -/
 def weylStep₂ (R : Rank2 K) (w : Int × Int) : Int × Int := (w.1 - w.2 * R.a₂₁, -w.2)
 
-/-- The image of the weight `w` under the alternating word `s₁ s₂ s₁ …` of `n` reflections if `first`
-is true, and else under `s₂ s₁ s₂ …`; the last reflection of the word acts first. -/
+/-- The image of the weight `w` under the alternating word `s₁ s₂ s₁ …` of `n` reflections if
+`first` is true, and else under `s₂ s₁ s₂ …`; the last reflection of the word acts first. -/
 def word (R : Rank2 K) : Nat → Bool → Int × Int → Int × Int
   | 0, _, w => w
   | n + 1, first, w =>
@@ -142,8 +142,8 @@ def word (R : Rank2 K) : Nat → Bool → Int × Int → Int × Int
 /-- The number of roots of the reduced system: the order of the Weyl group. -/
 def order (R : Rank2 K) : Nat := (R.close 6 [(1, 0), (0, 1)]).length
 
-/-- The orbit of a dominant weight `x ω₁ + y ω₂` under the Weyl group, once round the origin. A weight
-on a wall is in the list once. -/
+/-- The orbit of a dominant weight `x ω₁ + y ω₂` under the Weyl group, once round the origin. A
+weight on a wall is in the list once. -/
 def orbit (R : Rank2 K) (w : Int × Int) : List (Int × Int) :=
   ((List.range R.order).map fun n => R.word n true w).eraseDups
 
@@ -167,8 +167,8 @@ def ofWeight (R : Rank2 K) (w : Rat × Rat) : K × K :=
   let (ω₁, ω₂) := R.fundamental
   vadd (vsmul (Scalar.ofRat w.1) ω₁) (vsmul (Scalar.ofRat w.2) ω₂)
 
-/-- The axioms of a root system, for the vectors that are drawn: they are not zero and different; for
-each two of them, `2 (s, r) / (r, r)` is a whole number and the reflection of `s` in the line
+/-- The axioms of a root system, for the vectors that are drawn: they are not zero and different;
+for each two of them, `2 (s, r) / (r, r)` is a whole number and the reflection of `s` in the line
 orthogonal to `r` is a root. The simple roots are a base with the Cartan numbers of the system: they
 are independent, and each root has two coefficients that are both not negative or both not
 positive. -/
@@ -213,8 +213,8 @@ inductive RootLabels where
   | none
   deriving DecidableEq, Repr, Inhabited
 
-/-- The root `m α₁ + n α₂` as a formula: `$3\alpha_1 + 2\alpha_2$`, with the names `a` and `b` of the
-simple roots. -/
+/-- The root `m α₁ + n α₂` as a formula: `$3\alpha_1 + 2\alpha_2$`, with the names `a` and `b` of
+the simple roots. -/
 def rootTex (a b : String) (r : Int × Int) : String :=
   let term := fun (k : Int) (x : String) =>
     if k = 1 then x else if k = -1 then s!"-{x}" else s!"{k}{x}"
@@ -237,8 +237,8 @@ def longSq (R : Rank2 K) : K :=
     if klt m s then s else m
   else m
 
-/-- The factor of `ω₁ + ω₂` for the outer corner of the chamber: the first of 1, 9/8, 5/4, … for which
-its two walls are longer than 13/10 of a longest root. -/
+/-- The factor of `ω₁ + ω₂` for the outer corner of the chamber: the first of 1, 9/8, 5/4, … for
+which its two walls are longer than 13/10 of a longest root. -/
 def reach (R : Rank2 K) : Rat :=
   let (ω₁, ω₂) := R.fundamental
   let m := vadd ω₁ ω₂
@@ -248,8 +248,8 @@ def reach (R : Rank2 K) : Rat :=
   (((List.range 33).map fun (i : Nat) => 1 + (i : Rat) / 8).find? fun t =>
     long t ω₁ && long t ω₂).getD 5
 
-/-- The corners of the drawn part of the dominant chamber, with the size `t`: the origin, the foot on
-the ray of `ω₁` of the perpendicular from `t (ω₁ + ω₂)`, this point, and the foot on the ray of
+/-- The corners of the drawn part of the dominant chamber, with the size `t`: the origin, the foot
+on the ray of `ω₁` of the perpendicular from `t (ω₁ + ω₂)`, this point, and the foot on the ray of
 `ω₂`. The chamber itself has no end. -/
 def chamber (R : Rank2 K) (t : Rat) : List (K × K) :=
   let (ω₁, ω₂) := R.fundamental
@@ -274,14 +274,15 @@ def walls (R : Rank2 K) (t : Rat) : List (K × K) :=
     (go (R.order / 2 - 2)).1
   | _ => []
 
-/-- The first of 1/16, 2/16, … whose product with the length of `v` is at least `d`: near `d / |v|`. -/
+/-- The first of 1/16, 2/16, … whose product with the length of `v` is at least `d`: near `d / |v|`.
+-/
 def share (v : K × K) (d : Rat) : Rat :=
   let n := vnormSq v
   (((List.range 48).map fun (i : Nat) => ((i : Rat) + 1) / 16).find? fun t =>
     !klt (Scalar.ofRat (t * t) * n) (Scalar.ofRat (d * d))).getD 3
 
-/-- How far a label with its middle on the ray of `v` reaches along the ray, about: a narrow label is
-a third of a unit wide, and a `wide` one 6/5 of a unit. -/
+/-- How far a label with its middle on the ray of `v` reaches along the ray, about: a narrow label
+is a third of a unit wide, and a `wide` one 6/5 of a unit. -/
 def labelReach (v : K × K) (wide : Bool) : Rat :=
   let n := vnormSq v
   let x := v.1 * v.1
@@ -354,7 +355,7 @@ def draw (R : Rank2 K) (labels : RootLabels := .simple) (chamber walls : Bool :=
       (if R.doubled && R.isShort r then beside v (vneg R.α₁) (1 / 16) else beyond v wide))
   let fundamental : List (Elem K) := if weights then
       let (ω₁, ω₂) := R.fundamental
-      [(ω₁, ω₂, "$\\omega_1$"), (ω₂, ω₁, "$\\omega_2$")].flatMap fun (w, o, s) =>
+      [(ω₁, vneg ω₂, "$\\omega_1$"), (ω₂, vneg ω₁, "$\\omega_2$")].flatMap fun (w, o, s) =>
         [dot (.pt w) |>.accent 1, node "" s |>.pos (.pt (beside w o (1 / 8)))]
     else []
   .scope {} (region ++ lines ++ arrows ++ fundamental ++ texts)

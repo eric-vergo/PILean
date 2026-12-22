@@ -6,9 +6,9 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Shared parts: the width of a formula, and a sort
 
-A layout that is exact data cannot measure text: the text engine works in floating point. The kinds of
-this folder leave room for a formula by `nameWidth`, which counts the letters. The estimate decides
-distances only. It never decides what is drawn.
+A layout that is exact data cannot measure text: the text engine works in floating point. The kinds
+of this folder leave room for a formula by `nameWidth`, which counts the letters. The estimate
+decides distances only. It never decides what is drawn.
 
 ## Main definitions
 
@@ -23,8 +23,8 @@ def insertBy {α : Type} (le : α → α → Bool) (x : α) : List α → List �
   | [] => [x]
   | y :: ys => if le x y then x :: y :: ys else y :: insertBy le x ys
 
-/-- The list sorted by `le`; equal members keep their order. It is defined by structural recursion, so
-the kernel evaluates it. -/
+/-- The list sorted by `le`; equal members keep their order. It is defined by structural recursion,
+so the kernel evaluates it. -/
 def orderBy {α : Type} (le : α → α → Bool) (xs : List α) : List α := xs.foldr (insertBy le) []
 
 /-- The commands without a width of their own: fonts, accents and delimiters that grow. -/

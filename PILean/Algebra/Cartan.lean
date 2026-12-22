@@ -285,10 +285,10 @@ def climb (M : Cartan) : Nat → List Nat → List Nat
     | some j => climb M fuel (v.modify j (· + 1))
     | none => v
 
-/-- The marks of an affine matrix: the coefficients of the null root `δ = Σ aᵢ αᵢ`. They are found by
-climbing from the sum of the simple roots, and they are given only when they are orthogonal to all
-simple roots. A connected matrix has marks exactly when it is affine; that is a known theorem, and
-it is not proved here. -/
+/-- The marks of an affine matrix: the coefficients of the null root `δ = Σ aᵢ αᵢ`. They are found
+by climbing from the sum of the simple roots, and they are given only when they are orthogonal to
+all simple roots. A connected matrix has marks exactly when it is affine; that is a known theorem,
+and it is not proved here. -/
 def marks? (M : Cartan) : Option (List Nat) :=
   let v := M.climb (8 * M.size * (M.size + 1)) (List.replicate M.size 1)
   if M.size ≠ 0 ∧ v.length = M.size ∧ (∀ a ∈ v, 0 < a) ∧ ∀ c ∈ M.pairings v, c = 0 then some v
@@ -364,9 +364,9 @@ def affine (t : DynkinType) : DynkinType := { t with twist := 1 }
 `(Dynkin.D 4).twisted 3` is D₄⁽³⁾. -/
 def twisted (t : DynkinType) (r : Nat := 2) : DynkinType := { t with twist := r }
 
-/-- True if there is a type with this name: Aₙ for `n ≥ 1`, Bₙ and Cₙ for `n ≥ 2`, Dₙ for `n ≥ 4`, Eₙ
-for `n ≥ 4`, F₄, G₂, their affine types (Bₙ from `n = 3`, Eₙ for `n = 6, 7, 8`), and Kac's twisted
-types A₂ₗ⁽²⁾, A₂ₗ₋₁⁽²⁾ for `l ≥ 3`, Dₗ₊₁⁽²⁾ for `l ≥ 2`, E₆⁽²⁾ and D₄⁽³⁾. -/
+/-- True if there is a type with this name: Aₙ for `n ≥ 1`, Bₙ and Cₙ for `n ≥ 2`, Dₙ for `n ≥ 4`,
+Eₙ for `n ≥ 4`, F₄, G₂, their affine types (Bₙ from `n = 3`, Eₙ for `n = 6, 7, 8`), and Kac's
+twisted types A₂ₗ⁽²⁾, A₂ₗ₋₁⁽²⁾ for `l ≥ 3`, Dₗ₊₁⁽²⁾ for `l ≥ 2`, E₆⁽²⁾ and D₄⁽³⁾. -/
 def valid (t : DynkinType) : Bool :=
   let n := t.rank
   match t.twist, t.family with
@@ -439,7 +439,8 @@ def links (t : DynkinType) : List (Nat × Nat × Nat × Nat) :=
   | 3, .D => [(0, 1, 1, 1), (1, 2, 1, 3)]
   | _, _ => []
 
-/-- The Cartan matrix of the type. The simple roots are in Bourbaki's order. For an affine type the
+/-- The Cartan matrix of the type. The simple roots are in Bourbaki's order, except for
+G₂, whose first root is the long one, as in Mathlib. For an affine type the
 row and the column 0 are those of the affine root. -/
 def cartan (t : DynkinType) : Cartan :=
   let ls := t.links

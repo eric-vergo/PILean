@@ -52,7 +52,8 @@ def DynkinType.place (t : DynkinType) (i : Nat) : QPoint :=
   | 0, .D => if i + 2 < n then onLine
       else ((n : Rat) - 3 + 4 / 5, if i + 2 = n then 3 / 5 else -3 / 5)
   | 0, .E => eShape i
-  | 1, .A => if n = 1 then onLine else if i = 0 then (((n : Rat) - 1) / 2, 1) else ((i : Rat) - 1, 0)
+  | 1, .A => if n = 1 then onLine else
+    if i = 0 then (((n : Rat) - 1) / 2, 1) else ((i : Rat) - 1, 0)
   | 1, .B => if i ≤ 1 then leftFork else ((i : Rat) - 1, 0)
   | 1, .D => if i ≤ 1 then leftFork else if i + 1 < n then ((i : Rat) - 1, 0)
       else ((n : Rat) - 3 + 4 / 5, if i + 1 = n then 3 / 5 else -3 / 5)
@@ -94,8 +95,8 @@ def treePlaces? (M : Cartan) : Option (List QPoint) :=
       (List.range n).mapM fun v => (all.find? (·.1 = v)).map (·.2.1)
     else none
 
-/-- The places of `n` vertices on a circle, counterclockwise from the lower left. Neighbors are about
-one unit apart. The points are rational and exactly on the circle. -/
+/-- The places of `n` vertices on a circle, counterclockwise from the lower left. Neighbors are
+about one unit apart. The points are rational and exactly on the circle. -/
 def ringPlaces (n : Nat) : List QPoint :=
   let r : Rat := max (1 / 2) ((n : Rat) * (4 / 25))
   (List.range n).map fun (i : Nat) => vsmul r (circlePoint ((i : Rat) / n - 1 / 4 - 1 / (2 * n)))
@@ -181,8 +182,8 @@ def heads (b : BondSign) (p q : QPoint) : List (List QPoint) :=
   | .toFirst _ => [chevron (vsub m (vsmul (2 / 25) u)) (vneg u)]
   | .both => [chevron (vsub m (vsmul (7 / 25) u)) (vneg u), chevron (vadd m (vsmul (7 / 25) u)) u]
 
-/-- The side of the vertex at `p` for its label: below, above, on the right or on the left, the first
-one that is free of the directions `ds` of the bonds there. -/
+/-- The side of the vertex at `p` for its label: below, above, on the right or on the left, the
+first one that is free of the directions `ds` of the bonds there. -/
 def labelSide (ds : List QPoint) : Side :=
   let sides : List Side := [.below, .above, .right, .left]
   let free := fun (limit : Rat) (s : Side) => ds.all fun d => vdot d s.dir < limit
@@ -204,9 +205,9 @@ def labelTexts (M : Cartan) (first : Nat) : DynkinLabels → List String
 def ring (c : QPoint) (r : Rat) : List Cubic :=
   Cubic.half c (r, 0) (0, r) ++ Cubic.half c (-r, 0) (0, -r)
 
-/-- A filled vertex: the circle, a wide line inside it, and a disk in the middle. The box of the disk
-contains no end of a line at the vertex, so a theorem about the picture sees that the disk covers
-nothing. -/
+/-- A filled vertex: the circle, a wide line inside it, and a disk in the middle. The box of the
+disk contains no end of a line at the vertex, so a theorem about the picture sees that the disk
+covers nothing. -/
 def solid (c : QPoint) (ink : Ink) : List (Elem K) :=
   [fill (Cubic.path (ring c (radius * (7 / 10)))) ink |>.style
       { fill := some (.flat ink true), stroked := some false },
