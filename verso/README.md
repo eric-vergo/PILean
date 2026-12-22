@@ -92,10 +92,11 @@ A point turned a quarter about the origin.
 
 The motion's own captions (`Motion.captions`, one per key) are the captions of its stills
 ("Step 2 of 3: …", counting the stills: a key that is not a still, `MotionKey.still := false`,
-has none, and its caption may be empty); write them without a counter. Give the motion an `alt` (the doc string, without
+has none, and its caption may be empty) and of the player's steps; write them without a counter.
+Give the motion an `alt` (the doc string, without
 its code marks, stands in otherwise). `width` sets the picture's width; `inline` is implied;
-`format` does not apply. The caption ends with a note on what pointing and clicking do
-(`PILeanVerso.motionHintText`) and the Blueprint's link to its motion switch, "Animations can be
+`format` does not apply. The caption ends, where the page player does not run, with a note on what
+pointing and clicking do (`PILeanVerso.motionHintText`) and with the Blueprint's link to its motion switch, "Animations can be
 turned off in the page menu.", shown only when scripts run. A motion that was
 not checked strictly (built at the check level `warn` or `ignore`, or with errors left) fails the
 build; `--figure-allow-unchecked` builds it, for drafts only, and its page then says what its
@@ -137,27 +138,35 @@ A link is never put inside another.
   its animated SVG, and a reader who asks for reduced motion sees its still frame instead. A
   figure shown as a file is an `<img>` of the site and needs no script; the stylesheet switches
   the light and dark files.
-* A motion moves inline, in the theme of the page, on its own clock, its caption saying
+* A motion moves inline, in the theme of the page, with the *page player* below it: play and pause,
+  a scrub bar with a mark at each step, previous and next step, replay, and the caption of the
+  current step, which changes as the film plays. A film starts when it is scrolled into view and
+  pauses when it leaves, so only films in view play. A click or tap on the picture plays and
+  pauses it. In the player, space plays and pauses, the arrows go to the previous and the next
+  step (on the bar, a little back and on; Page Up and Page Down go a step), and Tab goes on
+  through the controls and out. With animations turned off (the Blueprint's switch beside the
+  theme control) or with the system's reduced motion, the film waits on its poster until the
+  reader plays it or goes through its steps. In print it shows its key frames as stills in a grid
+  with their captions, which assistive technology also reads on the screen, after the controls.
+  On small screens it shows its narrow rendition, when it has one.
+* The player is a script of the site, `pilean-player.js` (loaded deferred; no network, no `eval`, no
+  `innerHTML`). Where it does not run, the motion moves on its own clock, its caption saying
   "Animation; a still replaces it while you point at it or focus it, or after a click or tap until
-  you click elsewhere." Hovering it (with a mouse) or focusing it (with the keyboard, a click or a
-  tap, until the focus leaves) covers it with its poster key's still in the same place; the clock
-  runs on under the still, so the picture is further on in its cycle when the still goes. With
-  animations turned off (the Blueprint's switch beside the theme control), with the system's
-  reduced motion, and in print, it shows its key frames as stills in a grid with their captions,
-  which assistive technology reads after the picture's text alternative; the grid has as many
-  columns as fit with every still at three quarters of its own width or more (one column for a
-  wide picture, several for a small one), or a still as wide as the column, and never larger than
-  its own width. A still keeps its box while it loads, at every width: its picture's `source` for
-  small screens carries the narrow file's own `width` and `height`. The poster is the still shown
-  under the pointer and the focus because no style rule can pause the picture's clock or know
-  where it is ([`docs/DESIGN.md`](../docs/DESIGN.md), "Why the poster under hover and focus"). On small screens it shows its narrow rendition, when it has one. None of this
-  needs a script ([`docs/DESIGN.md`](../docs/DESIGN.md), "A motion shown in a page").
+  you click elsewhere.": hovering or focusing it covers it with its poster key's still in the same
+  place, and with animations turned off or reduced motion it shows its stills in the grid instead,
+  all by the stylesheet alone. A browser with scripts off shows the stills below the picture
+  (Firefox also stops the picture's clock then). The grid has as many columns as fit with every
+  still at three quarters of its own width or more (one column for a wide picture, several for a
+  small one), or a still as wide as the column, and never larger than its own width. A still keeps
+  its box while it loads, at every width ([`docs/DESIGN.md`](../docs/DESIGN.md), "A motion shown in
+  a page").
 * With `inline := true`, the picture is an `svg` element of the page (its narrow rendition on
   screens up to 560 px wide, when it has one): the titles of its elements show on hover, the
   elements that name a declaration link to it (see "Links to Lean"), and one picture serves both
   themes through a `style` element inside it. No script is needed for an inline picture.
 * The stylesheets are files of the site in Verso's data folder (`-verso-data/pilean-figure.css`,
-  `pilean-page.css`, `pilean-inline.css`, `pilean-explorer.css`, `pilean-motion.css`), each a
+  `pilean-page.css`, `pilean-inline.css`, `pilean-explorer.css`, `pilean-motion.css`,
+  `pilean-player.css`), each a
   copy of a file of the folder `manual/static`, and the head of a page links them; it has no
   `style` element of the adapter.
 * Order of the stylesheets: the adapter's sheets give the same result in any order. Where rules
@@ -193,7 +202,8 @@ A link is never put inside another.
   the stylesheet of inline pictures, which explorers share). Verso keeps a block type's
   scripts and stylesheets in site-wide sets and writes them into every page, so a site that shows
   an explorer carries both on all its pages, and a site without one carries neither, in any page
-  or file (the example's check builds such a site, `example-no-explorer`). The figures' own markup
+  or file (the example's check builds such a site, `example-no-explorer`). The player's script and
+  stylesheet likewise come only with a figure that is a motion. The figures' own markup
   never holds a script (`markup_check.py`).
 * "Figure 1.2" and the caption, numbered as the Blueprint numbers its blocks
   (`verso.blueprint.numbering`, `verso.blueprint.subNumberingPrefix`), with a counter of its own.
@@ -417,7 +427,8 @@ as one consumer:
   site; a page whose anchor was taken away must be reported; and a figure's page link must name the
   empty anchor at the start of the page. Each site check is also shown to fail on a page or a
   folder damaged where it looks (a motion's picture, poster, still, stills, style, poster group,
-  record, step table, words, an added event, link or unescaped string).
+  record, step table, words, the times, marks, captions and names of its player's controls, an
+  added event, link, button or unescaped string).
 * `python3 -I tests/browser_check.py SCRATCH/a/html-multi [SHOTS] --site-links
   SCRATCH/site/html-multi --no-links SCRATCH/none/html-multi --side-by-side SCRATCH/sbs/html-multi
   --manual SCRATCH/manual/html-multi --no-explorer SCRATCH/no-explorer/html-multi --motions
@@ -432,8 +443,9 @@ as one consumer:
   anchor removed), centring and overflow (wide, in the side-by-side text column, at 360 px) and
   hostile strings; in the site without explorers, no page loading an explorer's script, overflow
   and the inline figure's narrow rendition at 320 and 360 px, and centring wide, at 360 and at
-  320 px; and, on every page of both examples that shows a motion, the motion checks of
-  `tools/site/motion_browser.py` with the expectations in `SCRATCH/motions` (a motion without its
+  320 px; the page player on every page of both examples that shows a motion
+  (`tools/site/player_browser.py`, with its planted defects); and, on the same pages, the motion
+  checks of `tools/site/motion_browser.py` with the expectations in `SCRATCH/motions` (a motion without its
   expectations fails).
 * `python3 -I ../../tools/site/motion_browser.py SCRATCH/no-explorer/html-multi --expect
   SCRATCH/motions --workers 4` (and with `--engine firefox`): the motion checks on the site
@@ -457,7 +469,15 @@ python3 -I tools/site/motion_browser.py SITE --expect DIR [--shots DIR] [--worke
     [--engine chromium|firefox]                                           # motions in a browser
 ```
 
-`motion_browser.py` checks every page with a motion; DIR holds, for each motion the site shows,
+`player_browser.py SITE --expect DIR [--shots DIR] [--engine chromium|firefox|webkit] [--defects]`
+uses the page player on every page with a motion as a reader does, with the mouse, the keyboard,
+touch and the scroll bar: that films play in view only, that the steps stop at the pictures of the
+stills, the scrub bar, the captions, the names, the contrast, reduced motion and the switch,
+print, and the page with scripts off. With `--defects` it also shows that each of a list of planted
+defects of the script fails the check meant for it. DIR is that of `motion_browser.py`.
+
+`motion_browser.py` checks every page with a motion as a reader has it when the player's script does
+not run; DIR holds, for each motion the site shows,
 `<decl>.json` (and `<decl>-narrow.json` for a narrow rendition) with the animated SVG, the keys'
 stills and the poster's PNG beside it, as PILean's tests write them
 (`PILeanTest.MotionChecks.expectations` for a `Plane.Motion`,
@@ -500,7 +520,8 @@ them in Chromium, and Firefox and WebKit are run locally:
   from the page, and shows the page in a transparent window that lets every click through and
   never takes the focus (`tools/webkit/runner.swift` says exactly what it does to the desktop;
   `tools/webkit/runner_test.py` shows its limits hold); it needs a logged-in session and is no
-  part of a Linux gate. The pages of a site are not checked in WebKit, only the motions' files.
+  part of a Linux gate. `player_browser.py SITE --expect DIR --engine webkit` checks the player on
+  the pages of a site in Playwright's WebKit.
 
 A motion with no anchored actor (a morph alone) has no position to read: `webkit_check.py`
 reports it as "positions not checked" (its clock is still checked), and the site check's

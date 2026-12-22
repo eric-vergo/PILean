@@ -457,12 +457,15 @@ never one of the routes that end in `Unchecked`.
   adapters: `inline_check.py` holds every moving picture of a page to its file so, with the page's
   prefix also taken off every `data-pilean-actor`, takes the poster key from the page
   (`data-pilean-poster`) and that still's file from the manifest with its SHA-256, holds the still
-  over the picture and the list of stills to the motion's key files, and refuses a motion the
+  over the picture and the list of stills to the motion's key files, holds the player's times, marks
+  and captions to the manifest's cycle and the stills, and refuses a motion the
   manifest does not record at `fail` with no error left; `markup_check.py` finds nothing active
-  in a motion (no script, event attribute, link, form control, embedded content, animation started
+  in a motion but the page player's controls, exactly the ones it has and hidden until its script
+  runs (no script, event attribute, link, other form control, embedded content, animation started
   by anything but the clock, or tab stop but the picture's own); `page_check.py` finds the
   motion's words, its steps and its captioned stills on its page; `motion_browser.py` checks what
-  the reader sees in Chromium against expectations written from Lean. A site that shows motions
+  the reader sees in Chromium against expectations written from Lean, and `player_browser.py` that
+  the player stops at the steps' pictures and shows their captions. A site that shows motions
   runs PILean's site check (`verso/README.md`, "Site checks").
 * **Accessible names.** The animated SVG's own `title` (the motion's title) is the first `title`
   child of the root; the build writes the source record after it and the `desc`, so the record's

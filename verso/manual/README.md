@@ -56,10 +56,11 @@ Inline pictures, explorers, motions, gestures, announcements, the behaviour with
 the content policy they need are as described in the [Verso Blueprint adapter's
 README](../README.md#what-a-reader-sees). A motion (`PILean.Plane.Motion`,
 `PILean.Plane.MotionPanels`) is shown with `:::figure` and the same options, always inline, its own
-captions under its stills; it follows the page's `data-motion="reduce"` and the reader's
-reduced-motion setting by the stylesheet alone, so it works on a manual without the Blueprint's
-switch (its caption ends with the note that a still replaces it while you point at it or focus it,
-or after a click or tap until you click elsewhere; this genre adds no link to a switch). A motion
+captions the steps of its page player; it follows the page's `data-motion="reduce"` and the
+reader's reduced-motion setting, so it works on a manual without the Blueprint's switch (this genre
+adds no link to a switch). A page can show an animated picture from another source the same way:
+`PILeanVerso.Film` is what the player must know of it, and `PILeanVerso.filmHtml` writes its
+markup. A motion
 not checked strictly fails the build unless `--figure-allow-unchecked` is given (for drafts).
 
 ## Figure pages
@@ -113,7 +114,7 @@ inline picture is restyled by its own `style` element under the same rules.
 ## The example and the checks
 
 `ManualExample` is a small manual with a plot, a graph, marks over a picture, two explorers, an
-inline figure, the documentation of a declaration a picture links to, and three pictures that claim
+inline figure, two motions, the documentation of a declaration a picture links to, and three pictures that claim
 false things linked by `figure_links_weak` to theorems that say nothing of them (two pages show
 the partial label and one the label of a theorem under hypotheses, each saying only what PILean
 checked);

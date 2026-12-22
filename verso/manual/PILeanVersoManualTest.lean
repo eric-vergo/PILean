@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
 -/
 import ManualExample
 import ManualExample.NoExplorer
+import ManualExample.NoMotion
 import PILeanVersoManual
 import PILeanTest.Motion
 import PILeanTest.MotionPanels
@@ -73,6 +74,11 @@ def generate (args : List String) : IO UInt32 :=
 /-- Generates the example's manual without explorers (`ManualExample.NoExplorer`). -/
 def generateWithoutExplorers (args : List String) : IO UInt32 :=
   PILeanVerso.Manual.withFigures (%doc ManualExample.NoExplorer) site_figures% args fun doc args =>
+    manualMain doc (options := args) (config := exampleConfig)
+
+/-- Generates the example's manual without motions (`ManualExample.NoMotion`). -/
+def generateWithoutMotions (args : List String) : IO UInt32 :=
+  PILeanVerso.Manual.withFigures (%doc ManualExample.NoMotion) site_figures% args fun doc args =>
     manualMain doc (options := args) (config := exampleConfig)
 
 /-- A figure whose theorem names it but is not linked to it by `figure_links`. -/
@@ -358,6 +364,71 @@ def hasHandler (t : String) : Bool := ((t.splitOn " on").drop 1).any fun rest =>
   let name := (rest.takeWhile Char.isAlpha).toString
   !name.isEmpty && (rest.drop name.length).startsWith "="
 
+/-! ### The page player -/
+
+/-- The film of a checked motion, as a page has it. -/
+def filmOf {α : Type} [ToCheckedMotion α] (a : α) : Film :=
+  let c := ToCheckedMotion.checked a
+  Film.ofMotion (c.page c.main) (c.narrow.map c.page)
+
+/-- Whether the steps of a film are at the rests `rests` of its motion's timeline, given in order
+for the keys that are stills. -/
+def stepsAt (f : Film) (rests : Array Rat) : Bool :=
+  f.steps.map (·.time) == rests && f.problem?.isNone && f.playable
+
+/-- A film with pause points only, as a page may get one from another source than a motion: names,
+times that are no short decimals, hostile strings. -/
+def pausedFilm : Film where
+  wide := (filmOf ManualExample.quarterTurn).wide
+  duration := 10 / 3
+  last := 3
+  steps := FilmStep.ofPauses #[("open", 1 / 3, "</p><script>alert(1)</script>", "key-0"),
+    ("a\"onclick=\"x", 2, "$x < y$ & more", "key-1"), ("close", 3, "The end.", "key-2")]
+  poster := 2
+  posterStill := "key-1"
+
+/-- The checks of the player's data and markup, with what each shows. -/
+def playerChecks : List (Bool × String) :=
+  let quarter := filmOf ManualExample.quarterTurn
+  let slides := filmOf ManualExample.slidePanels
+  let paused := (playerHtml pausedFilm "Figure 9").render
+  let bare := (playerHtml { pausedFilm with steps := #[] } "Figure 9").render
+  let bad := fun (f : Film) => f.problem?.isSome
+  let step := fun (time start : Rat) (name : String) => ({ time, start, name } : FilmStep)
+  [(stepsAt quarter ((Array.range 3).map ManualExample.quarterTurn.timeline.restTime) &&
+      stepsAt slides
+        ((Array.range 4).map ManualExample.slidePanels.report.timeline.restTime),
+    "the player stops at the middle of every still's rest, as the timeline has it"),
+   (quarter.duration == 59 / 10 && quarter.first == 1 / 5 && quarter.last == 57 / 10 &&
+      quarter.poster == quarter.steps[0]!.time && quarter.posterStill == "key-0" &&
+      quarter.narrow.isNone && slides.narrow.isSome,
+    "the bar covers the cycle without the fades of its seam, the poster is its step"),
+   (quarter.steps.map (·.start) == #[1 / 5, 7 / 5, 3],
+    "a caption is shown from the end of the rest before its key's"),
+   (pausedFilm.problem?.isNone && pausedFilm.steps.map (·.start) == #[0, 1 / 3, 2],
+    "a film of pause points is accepted, each step from the pause point before it"),
+   ([{ pausedFilm with last := 4 }, { pausedFilm with first := -1 }, { pausedFilm with poster := 5 },
+      { pausedFilm with steps := #[step 2 1 "a", step 1 2 "b"] },
+      { pausedFilm with steps := #[step 1 2 "a"] },
+      { pausedFilm with steps := #[step (16 / 5) 1 "a"] },
+      { pausedFilm with steps := #[step 1 0 "a", step 2 1 "a"] }].all bad,
+    "a film whose bar, poster or steps are out of order, or with a name twice, is refused"),
+   (has paused "Step 1 of 3: &lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;" &&
+      !has paused "<script" && has paused "data-name=\"a&quot;onclick=&quot;x\"" &&
+      has paused "$x &lt; y$ &amp; more",
+    "captions and names are text"),
+   (has paused "data-duration=\"3.3333\"" && has paused "data-time=\"0.3333\"" &&
+      has paused "cx=\"11.111%\"" && has paused "aria-label=\"Figure 9, controls\"" &&
+      has paused "<div class=\"pilean-player\" hidden" &&
+      has paused "aria-label=\"Position in the animation of Figure 9\"",
+    "the controls carry the times, have names and are hidden"),
+   (!has bare "data-action=\"next\"" && !has bare "pilean-player-caption" &&
+      has bare "data-action=\"play\"",
+    "a film without steps has no step buttons and no captions"),
+   (!(["eval(", "innerHTML", "fetch(", "XMLHttp", "import(", "setAttribute(\"style", "http"].any
+        (has playerJs)),
+    "the player's script writes no markup and no style, and asks for nothing")]
+
 /-- Writes the files of the example manual's motions for the browser checks. -/
 def writeMotions (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
@@ -640,7 +711,8 @@ def main (args : List String) : IO UInt32 := do
       "the stylesheets' files are written"
     let orderConflicts := sheetOrderConflicts [("pilean-figure.css", figureCss),
       ("pilean-page.css", pageCss), ("pilean-inline.css", inlineCss),
-      ("pilean-explorer.css", explorerCss), ("pilean-motion.css", motionCssFile.contents.css)]
+      ("pilean-explorer.css", explorerCss), ("pilean-motion.css", motionCssFile.contents.css),
+      ("pilean-player.css", playerCss)]
     check orderConflicts.isEmpty
       s!"no rule of one of the adapter's style sheets depends on the order of the sheets for an \
         element that a rule of another sheet sets too ({orderConflicts.take 3})"
@@ -703,6 +775,25 @@ def main (args : List String) : IO UInt32 := do
           </style>" &&
         !has motion "style=\"--pilean-still")
       "the lists of stills are sized from the stills' widths, the narrow ones' on small screens"
+    for (ok, what) in playerChecks do check ok what
+    check ((motion.splitOn "<div class=\"pilean-player\" hidden").length - 1 == 2 &&
+        has motion "<script src=\"-verso-data/pilean-player.js\" defer=\"defer\">" &&
+        has motion "href=\"-verso-data/pilean-player.css\"" &&
+        (← IO.FS.readFile (data / "pilean-player.js")) == playerJs &&
+        (← IO.FS.readFile (data / "pilean-player.css")) == playerCss)
+      "every motion has the player's controls, hidden, and the page its script and stylesheet"
+    let out4 := tmp / "d"
+    let c4 ← generateWithoutMotions ["--output", out4.toString]
+    check (c4 == 0) "a manual without motions is generated"
+    let mut carrying : Array String := #[]
+    for f in ← (out4 / "html-multi").walkDir do
+      if ← f.isDir then continue
+      let text ← try IO.FS.readFile f catch _ => pure ""
+      if has f.toString "pilean-player." || has text "pilean-player." ||
+          has text "class=\"pilean-player" then
+        carrying := carrying.push f.toString
+    check carrying.isEmpty
+      s!"no page or file of a manual without motions names the player ({carrying.take 3})"
     -- each motion's wrapper: up to the end of its list of stills
     let motionParts := (motion.splitOn "data-bp-motion").drop 1 |>.map fun p =>
       (p.splitOn "</ol>").headD ""
