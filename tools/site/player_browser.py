@@ -39,8 +39,9 @@ content policy of `site_browser.serve`. Checked, on every page with a motion unl
 * `touch_checks`: at phone width with a finger: a tap on the buttons, the bar and the picture;
   controls of 44 px where the pointer is coarse;
 * `look_checks`: from 1440 to 320 px the player stays in its figure and the page does not scroll
-  sideways; in both themes the controls have a contrast of at least 3:1, the caption 4.5:1; a
-  window made narrow while the film plays shows the other rendition at the same moment;
+  sideways; in both themes the controls have a contrast of at least 3:1, the caption 4.5:1, and take
+  the page's own (`--pilean-player-ink`, `--pilean-player-text`); a window made narrow while the
+  film plays shows the other rendition at the same moment;
 * on every page: no content-policy report about a figure, no console error, no alert, and no
   request while the player is used but for pictures of the page.
 
@@ -168,7 +169,7 @@ def near(a, b, tol=TIME_TOL):
 
 def caption_at(st, t):
     """The caption of the time `t`, from the steps' starts."""
-    k = max([i for i, s in enumerate(st["steps"]) if s["start"] <= t + 1e-6], default=0)
+    k = max([i for i, s in enumerate(st["steps"]) if t > s["start"] + 0.001], default=0)
     return st["steps"][k]["text"]
 
 
@@ -298,11 +299,11 @@ def scrub_checks(c, page, f, label):
     f.pause()
     st = f.read()
     box = f.bar.bounding_box()
-    # the thumb's middle goes from 7 px to 7 px before the end
-    width = box["width"] - 14
+    # the thumb's middle goes from 6 px to 6 px before the end
+    width = box["width"] - 12
 
     def x_of(t):
-        return box["x"] + 7 + (t - st["first"]) / (st["last"] - st["first"]) * width
+        return box["x"] + 6 + (t - st["first"]) / (st["last"] - st["first"]) * width
     y = box["y"] + box["height"] / 2
     pixel = (st["last"] - st["first"]) / width
     marks = f.root.locator(".pilean-player-mark").evaluate_all(
@@ -341,9 +342,10 @@ def scrub_checks(c, page, f, label):
 
 
 def whole_checks(c, browser, base, url, sid, label, helpers):
-    """A film whose bar covers its whole cycle, as one without fades at its seam has it (the page's
-    first film served so): the end of the bar shows the last picture, although the exact end of a
-    cycle that repeats is its start."""
+    """A film as a scene with pause points gives it (the page's first film served so): the bar
+    covers the whole cycle, and each step begins at the moment of the step before it. The end of
+    the bar shows the last picture, although the exact end of a cycle that repeats is its start,
+    and a step's stop shows its own caption, not the next one's."""
     ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
 
     def rewrite(route):
@@ -353,6 +355,12 @@ def whole_checks(c, browser, base, url, sid, label, helpers):
         text = re.sub(r'data-last="[^"]*"', f'data-last="{cycle}"', text, count=1)
         text = re.sub(r'(<input type="range" min="[^"]*" max=)"[^"]*"', rf'\1"{cycle}"', text,
                       count=1)
+        box = text.index('<div class="pilean-player" hidden')
+        end = text.index('<span class="pilean-player-status"', box)
+        times = re.findall(r'data-time="([^"]*)"', text[box:end])
+        starts = iter(["0"] + times)
+        text = text[:box] + re.sub(r'data-start="[^"]*"', lambda _: f'data-start="{next(starts)}"',
+                                   text[box:end]) + text[end:]
         route.fulfill(response=r, body=text)
     page.route(lambda u: u == base + url, rewrite)
     helpers["goto"](page, base + url)
@@ -364,6 +372,13 @@ def whole_checks(c, browser, base, url, sid, label, helpers):
     c.check(f"{label}: with a bar over the whole cycle, its end shows the cycle's last moment",
             r["last"] == r["duration"] and 0 < r["duration"] - r["times"][0] < 0.01 and
             r["captions"] == [r["steps"][-1]["text"]] and r["fill"] > 99.9, str(r))
+    seen = []
+    for s in r["steps"]:
+        f.button("next").click()
+        r = f.read()
+        seen.append((s["text"], r["captions"], near(r["times"][0], s["time"])))
+    c.check(f"{label}: where a step begins at the step before it, each stop has its own caption",
+            all([a] == b and ok for a, b, ok in seen), str(seen))
     ctx.close()
 
 
@@ -647,6 +662,13 @@ def look_checks(c, browser, base, url, sid, label, helpers, shots=None, engine="
         icon, mark, text = (contrast(x, bg) for x in page.evaluate(COLOURS, sid))
         c.check(f"{label} ({scheme}): controls of at least 3:1, the caption 4.5:1",
                 icon >= 3 and mark >= 3 and text >= 4.5, f"{icon:.2f} {mark:.2f} {text:.2f}")
+        page.evaluate("""() => { const s = document.documentElement.style;
+          s.setProperty('--pilean-player-ink', 'rgb(90, 60, 30)');
+          s.setProperty('--pilean-player-text', 'rgb(70, 50, 30)'); }""")
+        page.wait_for_timeout(100)
+        c.check(f"{label} ({scheme}): the page's own colours are the player's", page.evaluate(
+            COLOURS, sid) == ["rgb(90, 60, 30)"] * 2 + ["rgb(70, 50, 30)"],
+            str(page.evaluate(COLOURS, sid)))
         ctx.close()
     if f.sid[:-2] + "mn" not in helpers["narrow"]:
         return
@@ -760,7 +782,7 @@ DEFECTS = [
     ("the reader's pause is forgotten", "if (part >= ENTER) inView = true;",
      "if (part >= ENTER) { inView = true; if (!off) wanted = true; }", "play",
      "a film the reader paused stays so"),
-    ("the captions stay on the first step", "if (s.start <= t + 1e-6) k = i;", "", "play",
+    ("the captions stay on the first step", "if (t > s.start + 0.001) k = i;", "", "play",
      "the caption shown is the current step's"),
     ("every caption is announced as the film plays", "current = k;",
      "current = k; say(k < 0 ? '' : captions[k].textContent);", "play", "nothing is announced"),
@@ -775,6 +797,8 @@ DEFECTS = [
      "scrub", "while the thumb is dragged"),
     ("let go, the film stays paused", "scrubbing = false;", "scrubbing = false; wanted = false;",
      "scrub", "let go"),
+    ("a step begins at its start", "t > s.start + 0.001", "t >= s.start - 0.001", "whole",
+     "each stop has its own caption"),
     ("space on any button plays", "if (ev.target.closest && ev.target.closest(\"button\")) "
      "return;", "", "keyboard", "space on the next button"),
     ("the tab key is caught", "        default: return;", "        case \"Tab\": break;\n"

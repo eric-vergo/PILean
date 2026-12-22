@@ -149,6 +149,11 @@ A link is never put inside another.
   reader plays it or goes through its steps. In print it shows its key frames as stills in a grid
   with their captions, which assistive technology also reads on the screen, after the controls.
   On small screens it shows its narrow rendition, when it has one.
+* The player's colours are the page's: `--pilean-player-ink` (the buttons, the bar and its marks),
+  `--pilean-player-text` (the caption) and `--pilean-player-hover` (behind a button under the
+  pointer), which are `--pilean-muted` and `--pilean-surface` unless a site's stylesheet sets them
+  (with a selector more specific than `:root`, such as `html:root`; for a dark theme also below
+  its selector). Its text has the page's font.
 * The player is a script of the site, `pilean-player.js` (loaded deferred; no network, no `eval`, no
   `innerHTML`). Where it does not run, the motion moves on its own clock, its caption saying
   "Animation; a still replaces it while you point at it or focus it, or after a click or tap until

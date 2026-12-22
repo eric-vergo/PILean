@@ -66,7 +66,8 @@
     function set(t) { svgs.forEach(function (s) { s.setCurrentTime(t); }); }
     function stepAt(t) {
       var k = steps.length ? 0 : -1;
-      steps.forEach(function (s, i) { if (s.start <= t + 1e-6) k = i; });
+      // a step begins just after its start, which may be the moment of the step before it
+      steps.forEach(function (s, i) { if (t > s.start + 0.001) k = i; });
       return k;
     }
     function seek(t) { at = clamp(t); set(at); paint(); }

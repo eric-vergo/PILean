@@ -48,8 +48,8 @@ structure FilmStep where
   /-- The step's moment, in seconds from the start of the cycle: where its mark is on the scrub
   bar, and where the previous and next buttons stop. The picture there is the step's still. -/
   time : Rat
-  /-- When the step begins, in seconds from the start of the cycle: from here to the start of the
-  next step its caption is shown. -/
+  /-- When the step begins, in seconds from the start of the cycle: just after it, and up to the
+  start of the next step, its caption is shown. It may be the moment of the step before. -/
   start : Rat
   /-- The caption. It is text, not markup. -/
   caption : String := ""
