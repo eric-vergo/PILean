@@ -72,6 +72,7 @@ import PILean.Image.Proofs
 import PILean.Outline
 import PILean.Panel.Basic
 import PILean.Panel.Crowded
+import PILean.Panel.Drawn
 import PILean.Panel.Number
 import PILean.Pdf.Check
 import PILean.Pdf.Figures
@@ -301,6 +302,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Outline.lean", include_str "../../PILean/Outline.lean"),
   ("PILean/Panel/Basic.lean", include_str "../../PILean/Panel/Basic.lean"),
   ("PILean/Panel/Crowded.lean", include_str "../../PILean/Panel/Crowded.lean"),
+  ("PILean/Panel/Drawn.lean", include_str "../../PILean/Panel/Drawn.lean"),
   ("PILean/Panel/Number.lean", include_str "../../PILean/Panel/Number.lean"),
   ("PILean/Pdf/Check.lean", include_str "../../PILean/Pdf/Check.lean"),
   ("PILean/Pdf/Figures.lean", include_str "../../PILean/Pdf/Figures.lean"),

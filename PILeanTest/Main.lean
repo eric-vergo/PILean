@@ -47,6 +47,7 @@ import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneTheorems
 import PILeanTest.Panels
+import PILeanTest.PanelDrawn
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -80,6 +81,7 @@ import PILeanTest.AuditRelay
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Panels`,
+`PILeanTest.PanelDrawn`,
 `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
@@ -188,6 +190,12 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--panel-out", dir] => Panels.writeFiles dir; return 0
+  | ["--panel-drawn-checks"] =>
+    let r := PanelDrawn.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--panel-drawn-out", dir] => PanelDrawn.writeFiles dir; return 0
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
@@ -307,7 +315,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++ Panels.checks ++
+    SceneChecks.checks ++ Panels.checks ++ PanelDrawn.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++

@@ -359,13 +359,16 @@ functions of the same names in `PILean.Plane.Exact` do not change: a project tha
 the same drawings.
 
 **Finished drawings.** `Canvas.Shape.elems` translates the paths, texts and groups of any old
-drawing, one unit to the point, with `y` up. Each floating-point number becomes the dyadic rational
-that it is. The panel is a scope with the illustration "drawn in floating point". Colors are the
-fixed colors of the style of the old figure; the author passes `Style.dark` for a dark page. A
-turned text is drawn by a sloped label on a path that is not stroked. Because the numbers come from
-`Float`, the picture does not rebuild from the kernel's term of its value: a figure with a drawn
-panel can be neither `linked` nor `linked-floating`. A group with an id is a named scope; other
-shapes have no name.
+drawing, one unit to the point (or `perUnit` points to the unit), with `y` up. Each floating-point
+number becomes the dyadic rational that it is. A drawing with its page is a `Canvas.Drawn`; plots,
+plane figures and laid-out graphs give theirs by `drawn`. The panel is a scope with the
+illustration "drawn in floating point". Colors are the fixed colors of the style of the old figure;
+the author passes `Style.dark` for a dark page. A turned text is set along a path that is not
+stroked (a text decoration), which keeps the angle of a text that is upside down; a sloped label
+would turn it over. The kernel has a model of `Float`, so the conversion is an opaque function
+with a proved equation: the picture does not rebuild from the kernel's term of its value, and a
+figure with a drawn panel can be neither `linked` nor `linked-floating`; a weak link gives
+`partial`. A group with an id is a named scope; other shapes have no name.
 
 ## 6. Names, links and problems
 
@@ -555,7 +558,7 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
 | 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
 | 6. Plane geometry | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
-| 7. Finished drawings | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
+| 7. Finished drawings (built) | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
 | 8a. The field | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
 | 8b. The field in the audit | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
 | 9a. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the web, camera, morph and output branches merged | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
