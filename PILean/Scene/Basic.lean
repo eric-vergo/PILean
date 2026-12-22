@@ -91,9 +91,9 @@ inductive Act (K : Type) where
   | write
   /-- An exit of a formula: `write` undone. -/
   | unwrite
-  /-- A change of a formula into the formula `tex`. A part goes to the part with the same source
-  text and the same glyphs, or to the part that `keys` pairs it with, on an arc of `turn` of a
-  full turn; the other parts fade. -/
+  /-- A change of a formula into the formula `tex`. A part goes to an equal part of `tex`, or to
+  the part that `keys` pairs it with, on an arc of `turn` of a full turn; the other parts fade. At
+  the end the formula is as `tex` is written. -/
   | matchTo (tex : String) (keys : List (String × String) := []) (turn : Turn := 0)
   deriving DecidableEq, Repr
 

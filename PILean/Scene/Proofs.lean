@@ -1219,6 +1219,45 @@ theorem mem_cues_of_prepare {c : Cue K} :
   · simp only [List.mem_filter] at hc; exact mem_sortCues.1 hc.1
   · exact mem_sortCues.1 hc.1
 
+omit [Scalar K] in
+/-- The changes of a text by cues end when these cues end or start. -/
+theorem textChange_mem {cs : List (Cue K)} {n : String} {ch : TextChange}
+    (h : ch ∈ textChanges cs n) : ∃ c ∈ cs, ch.stop = c.stop ∨ ch.stop = c.start := by
+  simp only [textChanges, List.mem_filterMap] at h
+  obtain ⟨⟨c, i⟩, hc, h⟩ := h
+  refine ⟨c, List.fst_mem_of_mem_zipIdx hc, ?_⟩
+  grind
+
+/-- The cues of the tracks of the parts of texts are cues of the scene, and a text that the parts
+belong to is there from the start, or from the end or the start of a cue on. -/
+theorem parts_of_prepare {q : PartTrack K} (h : q ∈ s.prepare.parts) :
+    (∀ c ∈ q.track.cues, c ∈ s.cues) ∧
+      (q.since = 0 ∨ ∃ c ∈ s.cues, q.since = c.stop ∨ q.since = c.start) := by
+  simp only [prepare, List.mem_flatMap] at h
+  obtain ⟨n, -, h⟩ := h
+  split at h
+  · rename_i node part _
+    simp only [List.mem_filterMap] at h
+    obtain ⟨era, -, h⟩ := h
+    split at h
+    · simp at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      refine ⟨fun c hc => ?_, ?_⟩
+      · simp only [List.mem_map, List.mem_filter] at hc
+        obtain ⟨⟨c', i⟩, ⟨hc, -⟩, rfl⟩ := hc
+        exact mem_sortCues.1 (List.fst_mem_of_mem_zipIdx hc)
+      · cases era with
+        | zero => exact .inl rfl
+        | succ k =>
+          simp only
+          cases hk : (textChanges (sortCues s.cues) node)[k]? with
+          | none => exact .inl rfl
+          | some ch =>
+            obtain ⟨c, hc, h⟩ := textChange_mem (List.mem_of_getElem? hk)
+            exact .inr ⟨c, mem_sortCues.1 hc, h⟩
+  · simp at h
+
 /-- **Rests.** If no cue runs between the times `a` and `b` of a scene (each has ended by `a` or
 starts after `b`), the scene shows one picture from `a` to `b`. -/
 theorem at_rest {a b t : Rat} (ha : 0 ≤ a) (hb : b ≤ s.dur) (hat : a ≤ t) (htb : t ≤ b)
@@ -1238,6 +1277,18 @@ theorem at_rest {a b t : Rat} (ha : 0 ≤ a) (hb : b ≤ s.dur) (hat : a ≤ t) 
   · refine List.map_congr_left fun tr htr => ?_
     rw [tr.at_rest _ hat htb fun c hc => h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))]
   · exact frameOf_rest _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inr hc)))
+  · refine List.map_congr_left fun q hq => ?_
+    obtain ⟨hcues, hsince⟩ := s.parts_of_prepare hq
+    have hs : t < q.since ↔ a < q.since := by
+      rcases hsince with h0 | ⟨c, hc, h0⟩
+      · grind
+      · have : c.start ≤ c.stop := by
+          have := c.clip.dur_nonneg
+          simp only [Cue.stop]; grind
+        have := h c hc
+        grind
+    rw [q.track.at_rest _ hat htb fun c hc => h c (hcues c hc)]
+    simp only [hs]
 
 
 /-- **The pose while a clip runs.** The pose of the object `n` at the time `t`, when its track is
@@ -1462,8 +1513,8 @@ theorem applyPose_good {pose : List (Move K)} (hp : ∀ m ∈ pose, m.held = tru
 
 /-- The element of a free path in a plain state whose pose the field holds is good. -/
 theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
-    (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true) :
-    Good (δ.apply id e) := by
+    (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true)
+    {by_ : Beside K} (hb : by_.parts = []) : Good (δ.apply id e by_) := by
   simp only [Delta.apply]
   split
   · have hs : δ.shaped id e = e := by simp [Delta.shaped, hδ.shape, hδ.text]
@@ -1484,8 +1535,8 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
       split
       · exact freeElem_mapStyle h3 _ (fun _ => rfl)
       · exact h3
-    have h1 : δ.reshape id {} e = δ.layered (δ.trimmed (δ.painted e)) := by
-      simp [Delta.reshape, Delta.shaped, Delta.dressed, withParts, hδ.shape, hδ.text, hδ.textTo,
+    have h1 : δ.reshape id by_ e = δ.layered (δ.trimmed (δ.painted e)) := by
+      simp [Delta.reshape, Delta.shaped, Delta.dressed, withParts, hb, hδ.shape, hδ.text, hδ.textTo,
         hδ.morph, hδ.written]
     have h5 : freeElem (δ.faded (δ.layered (δ.trimmed (δ.painted e)))) = true := by
       simp only [Delta.faded]
@@ -1821,7 +1872,7 @@ theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
       obtain ⟨k, hmem⟩ := lookup_some_mem hδ
       have hp := ht _ hmem
       obtain ⟨tr, htr', rfl⟩ := lookup_tracks hδ
-      exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _ _) hp he
+      exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _ _) hp he rfl
     · rename_i hnone hsome
       exact (Option.eq_none_or_eq_some _).elim (fun h => (hnone h rfl).elim)
         fun ⟨δ, h⟩ => (hsome δ h rfl).elim

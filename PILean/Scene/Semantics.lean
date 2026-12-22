@@ -30,6 +30,10 @@ theorem can state the picture of a scene at a time.
    its view, and each object changed by its `Delta` (`Delta.apply`) in one pass
    (`Elem.applyAt`).
 
+A part of a text has a track for each text that its node has (`PartTrack`). An act on a part
+belongs to the text that the node has when the act starts, and changes the picture only while the
+node has this text: a new text is as it is written.
+
 An object of which nothing is drawn (absent, transparent, or with an empty drawn part) stays an
 element of the picture with opacity 0, with its shape, its pose and its place: its names stay
 where they are, so an element drawn from them does not move when the object exits.
@@ -42,7 +46,9 @@ where they are, so an element drawn from them does not move when the object exit
   results.
 * `progress`, `Cue.applyTo`, `sortCues`, `Track`, `Prepared`, `Scene.prepare`.
 * `Scene.dur`, `Scene.cues`, `Scene.spans`, `Scene.pauses`, `Scene.boundaries`.
-* `Scene.stateAt`, `Scene.at`, `Scene.poseAt`, `Scene.valueAt`, `Scene.frameAt`,
+* `TextChange`, `textChanges`, `eraOf`, `PartTrack`: the texts of a node, and what is done to the
+  parts of each.
+* `Scene.stateAt`, `Scene.at`, `Scene.partAt`, `Scene.poseAt`, `Scene.valueAt`, `Scene.frameAt`,
   `Scene.slides`, `Scene.frameTimes`, `Scene.frame'`, `Scene.Closes`.
 * `Scene.Problem`, `Scene.problems`: what a scene must not do; `Problem.notBuilt` covers what the
   scene core does not draw yet (a camera that follows, insets).
@@ -224,12 +230,14 @@ structure Delta (K : Type) where
   morph : Option (Elem K × Rat × Morphing) := none
   /-- The source of the formula after `matchTo` has ended. -/
   text : Option String := none
-  /-- The keys of each `matchTo` that has ended, in order: the names that the parts have now. -/
-  keys : List (List (String × String)) := []
+  /-- The number of changes of the text that have ended: the states of the parts of a text belong to
+  the text of one such number (`PartTrack.era`). -/
+  era : Nat := 0
   /-- The source that the formula changes to, the progress of the change, its keys and its
   turn. -/
   textTo : Option (String × Rat × List (String × String) × Turn) := none
-  /-- The replacements that run and that the object leaves, by their keys. -/
+  /-- The replacements that run and that the object leaves, by their keys: those of copies first, so
+  that the object is still there for them when another replacement takes it. -/
   leaves : List String := []
   /-- The replacement that runs and by which the object enters: its key, its progress, and how the
   shapes between are made. -/
@@ -291,21 +299,21 @@ def Act.step (c₀ : Option (K × K)) (a : Act K) (p : Rat) (δ : Delta K) : Del
   | .unwrite => { δ with written := some (1 - p) }
   | .morph to how =>
     if p == 0 then δ
-    else if p == 1 then { δ with shape := some to, morph := none }
+    else if p == 1 then { δ with shape := some to, morph := none, text := none, era := δ.era + 1 }
     else { δ with morph := some (to, p, how) }
   | .replace b how =>
     if p == 0 then δ
     else if p == 1 then
       if how.copy then δ else { δ with present := false, opacity := 0 }
-    else { δ with leaves := δ.leaves ++ [b] }
+    else { δ with leaves := if how.copy then b :: δ.leaves else δ.leaves ++ [b] }
   | .paint role => if p == 0 then δ else { δ with paints := δ.paints ++ [(role, p)] }
   | .setZ l => { δ with layer := some l }
-  | .become e => { δ with shape := some e, morph := none }
+  | .become e => { δ with shape := some e, morph := none, text := none, era := δ.era + 1 }
   | .appear => { δ with present := true }
   | .vanish => { δ with present := false }
   | .matchTo tex keys q =>
     if p == 0 then δ
-    else if p == 1 then { δ with text := some tex, keys := δ.keys ++ [keys], textTo := none }
+    else if p == 1 then { δ with text := some tex, era := δ.era + 1, textTo := none }
     else { δ with textTo := some (tex, p, keys, q) }
 
 end Acts
@@ -383,11 +391,14 @@ def Cue.applyTo [Scalar K] (n : String) (ctr : Delta K → Option (K × K)) (t :
       if m == n then a.step (ctr δ) p δ
       else a.stepOther n p δ
     | .custom m d f =>
-      if m == n then { δ with present := true, shape := some (f (min (t - c.start) (max d 0))) }
+      if m == n then
+        { δ with present := true, text := none, era := δ.era + 1,
+                 shape := some (f (min (t - c.start) (max d 0))) }
       else δ
     | .motion m e =>
       if m == n then
-        { δ with present := true, shape := some (e.draw (min (t - c.start) (max e.dur 0))) }
+        { δ with present := true, text := none, era := δ.era + 1,
+                 shape := some (e.draw (min (t - c.start) (max e.dur 0))) }
       else δ
     | _ => δ
 
@@ -442,11 +453,79 @@ def dedupNames : List String → List String → List String
 def splitPart (known : String → Bool) (id : String) : Option (String × String) :=
   (partSplits id).find? fun p => known p.1
 
+/-! ### The texts of a node -/
+
+/-- The text and the style of a node, with the changes around it that a modifier made. -/
+def nodeText? : Elem K → Option (String × StyleDelta)
+  | .leaf (.node _ _ t _ st ..) => some (t, st)
+  | .scope { wrapper := true, style, .. } [e] =>
+    (nodeText? e).map fun (t, st) => (t, st.over style)
+  | _ => none
+
+/-- A clip that gives an object another text for good: a matching morph, a morph, `become`, a
+motion or a custom clip. -/
+structure TextChange where
+  /-- The start of the clip. -/
+  start : Rat
+  /-- The time from which on the object has the new text. -/
+  stop : Rat
+  /-- The number of the cue in the list of cues. -/
+  index : Nat
+  /-- The new text: `some none` when the object has no text then, and `none` when a motion or a
+  custom clip draws the object, whose text is not looked for. -/
+  text : Option (Option String)
+
+/-- The changes of the text of the object `n` by the cues, in order. A clip whose rate comes back to
+the start changes nothing for good. -/
+def textChanges (cs : List (Cue K)) (n : String) : List TextChange :=
+  cs.zipIdx.filterMap fun (c, index) =>
+    let change (stop : Rat) (text : Option (Option String)) : Option TextChange :=
+      some { start := c.start, stop, index, text }
+    match c.clip with
+    | .act m a _ r =>
+      if m == n && r.final == 1 then
+        match a with
+        | .matchTo tex _ _ => change c.stop (some (some ("$" ++ tex ++ "$")))
+        | .morph e _ | .become e => change c.stop (some ((nodeText? e).map (·.1)))
+        | _ => none
+      else none
+    | .motion m _ | .custom m _ _ => if m == n then change c.start none else none
+    | _ => none
+
+/-- The number of the changes that come before the cue `c`, which has the number `index` in the same
+list of cues: those that have ended when it starts. An act on a part of a text is on the text of
+this number. -/
+def eraOf (changes : List TextChange) (c : Cue K) (index : Nat) : Nat :=
+  (changes.filter fun ch => ch.stop ≤ c.start && (ch.start < c.start || ch.index < index)).length
+
+/-- True if the object `n` is on the stage before its cues `cues`: its first cue is not one by which
+it enters. -/
+def presentBefore (n : String) (cues : List (Cue K)) : Bool :=
+  match (cues.head?.map (·.clip) : Option (Clip K)) with
+  | some (.act m a _ _) => m == n && !a.enters
+  | some (.motion ..) | some (.custom ..) => false
+  | _ => true
+
+/-- What the scene does to a part of a text of a node, while the node has that text. The text of the
+number `era` is the one after so many changes (`textChanges`). -/
+structure PartTrack (K : Type) where
+  /-- The id of the node. -/
+  node : String
+  /-- The name of the part in the text. -/
+  part : String
+  /-- The number of the text. -/
+  era : Nat
+  /-- The time from which on the node has the text. -/
+  since : Rat
+  /-- The track, under the id of the part, with the cues that start while the node has the text. -/
+  track : Track K
+
 /-- A scene made ready for its pictures: everything that does not depend on the time. -/
 structure Prepared (K : Type) where
   /-- The duration of the play. -/
   dur : Rat
-  /-- The track of each object that a cue names, in the order of the first cue. -/
+  /-- The track of each object that a cue names, in the order of the first cue. The parts of texts
+  are in `parts`. -/
   tracks : List (Track K)
   /-- The tracked values: the name, the value at the start, and the cues that change it. -/
   values : List (String × Rat × List (Cue K))
@@ -455,10 +534,9 @@ structure Prepared (K : Type) where
   /-- The objects of motions and of custom clips that the stage does not have: each is an
   element of its own after the stage, empty until its clip starts. -/
   extras : List String
-  /-- The parts of texts of nodes that a cue names: the id of the part, the id of its node and
-  the name of the part, for each name of a track that no element has and that is under the id of
-  an element. -/
-  parts : List (String × String × String)
+  /-- The parts of texts of nodes that a cue names (a name that no element has and that is under
+  the id of an element), for each text of the node. -/
+  parts : List (PartTrack K)
 
 end Scene
 
@@ -568,21 +646,30 @@ def prepare : Prepared K :=
   let names := dedupNames (sorted.flatMap Cue.names) []
   let track (n : String) : Track K :=
     let cues := sorted.filter fun c => c.names.contains n
-    let present : Bool := match (cues.head?.map (·.clip) : Option (Clip K)) with
-      | some (.act m a _ _) => m == n && !a.enters
-      | some (.motion ..) | some (.custom ..) => false
-      | _ => true
+    let present := presentBefore n cues
     let (center, centerAt) : Option (K × K) × Option ((String → Rat) → Option (K × K)) :=
       match onStage.lookup n with
       | some e => (centerOf? e, none)
-      | none =>
-        -- the pose of a part of a text is about the center of the part
-        if (partOf n).isSome then (some origin, none)
-        else (none, some fun v =>
+      | none => (none, some fun v =>
           ((targetsList {} 0 (s.stage ++ s.derived.map (· v))).lookup n).bind centerOf?)
     { name := n, center, centerAt, present, cues }
+  let partTracks (n node part : String) : List (PartTrack K) :=
+    let changes := textChanges sorted node
+    (List.range (changes.length + 1)).filterMap fun era =>
+      let cues := (sorted.zipIdx.filter fun (c, i) =>
+        c.names.contains n && eraOf changes c i == era).map (·.1)
+      if cues.isEmpty then none
+      else some
+        { node, part, era
+          since := match era with
+            | 0 => 0
+            | k + 1 => (changes[k]?.map (·.stop)).getD 0
+          -- the pose of a part of a text is about the center of the part; a text that takes the
+          -- place of another one is there as it is written
+          track := { name := n, center := some origin, cues,
+                     present := era != 0 || presentBefore n cues } }
   { dur := s.dur
-    tracks := names.map track
+    tracks := (names.filter fun n => (partOf n).isNone).map track
     values := s.trackers.map fun (x, v) =>
       (x, v, sorted.filter fun c =>
         match c.clip with
@@ -596,9 +683,26 @@ def prepare : Prepared K :=
       match c.clip with
       | .motion n _ | .custom n _ _ => if (targets.lookup n).isSome then none else some n
       | _ => none) []
-    parts := names.filterMap fun n => (partOf n).map fun (node, part) => (n, node, part) }
+    parts := names.flatMap fun n =>
+      match partOf n with
+      | some (node, part) => partTracks n node part
+      | none => [] }
 
 end Denotation
+
+/-- The state of a part of a text of a node at a time. -/
+structure PartState (K : Type) where
+  /-- The id of the part. -/
+  id : String
+  /-- The id of the node. -/
+  node : String
+  /-- The name of the part in the text. -/
+  part : String
+  /-- The number of the text (`PartTrack.era`): the state is that of a part of the node when the
+  node has this text (`Delta.era`). -/
+  era : Nat
+  /-- What was done to the part. -/
+  delta : Delta K
 
 /-- The state of a scene at a time. -/
 structure State (K : Type) where
@@ -610,8 +714,8 @@ structure State (K : Type) where
   frame : Frame := {}
   /-- The objects that are elements of their own after the stage (`Prepared.extras`). -/
   extras : List String := []
-  /-- The parts of texts of nodes that a cue names (`Prepared.parts`). -/
-  parts : List (String × String × String) := []
+  /-- The parts of texts of nodes that a cue names, for each text (`Prepared.parts`). -/
+  parts : List (PartState K) := []
 
 section Apply
 
@@ -656,17 +760,11 @@ def fadeElem (o : Rat) (e : Elem K) : Elem K :=
       .leaf (Elem.mapStyle.go (fun st => { st with opacity := some (o * st.opacity.getD 1) }) l)
     | .scope sc body => .scope { sc with opacity := some (o * sc.opacity.getD 1) } body
 
-/-- The name that the part `part` has after the changes of the text with these keys. -/
-def renamePart (keys : List (List (String × String))) (part : String) : String :=
-  keys.foldl (fun n ks => (ks.lookup n).getD n) part
-
-/-- The node with the text `tex`, in mathematics mode. A style of a part of its text goes to the
-part that `keys` pairs it with, else to the part of the same name. -/
-def withText (tex : String) (keys : List (List (String × String))) (e : Elem K) : Elem K :=
+/-- The node with the text `tex`, in mathematics mode, and without styles of parts: they are those
+of the text before. -/
+def withText (tex : String) (e : Elem K) : Elem K :=
   e.onElement fun
-    | .leaf (.node n pos _ a st ls ps) =>
-      .leaf (.node n pos ("$" ++ tex ++ "$") a st ls
-        (ps.map fun (part, d) => (renamePart keys part, d)))
+    | .leaf (.node n pos _ a st ls _) => .leaf (.node n pos ("$" ++ tex ++ "$") a st ls)
     | e => e
 
 /-- The style with the paints applied to its line, its flat fill and its text (the ink of a line
@@ -736,17 +834,10 @@ def Delta.shaped (id : String) (δ : Delta K) (e : Elem K) : Elem K :=
     | some sh => sh.named (lastSegment id)
     | none => e
   match δ.text with
-  | some tex => withText tex δ.keys e
+  | some tex => withText tex e
   | none => e
 
 /-! ### Parts of texts -/
-
-/-- The text and the style of a node, with the changes around it that a modifier made. -/
-def nodeText? : Elem K → Option (String × StyleDelta)
-  | .leaf (.node _ _ t _ st ..) => some (t, st)
-  | .scope { wrapper := true, style, .. } [e] =>
-    (nodeText? e).map fun (t, st) => (t, st.over style)
-  | _ => none
 
 /-- The style that a part of a text has from the state `δ` of the part: its paints over the ink
 `ink` of the text, and its opacity as a factor of the opacity `o` of the text. -/
@@ -764,17 +855,13 @@ def Delta.partChange? (δ : Delta K) : Option (PartChange K) :=
   if δ.pose.isEmpty && written.isNone then none else some { pose := poseXform δ.pose, written }
 
 /-- The node with the states `ps` of the parts of its text, each under the name of the part. `ink`
-is the ink that the text has from the scopes around the node, and `keys` the changes of the text
-so far. A part that the text does not have is left out. -/
-def withParts (ps : List (String × Delta K)) (ink : Option Ink)
-    (keys : List (List (String × String))) (e : Elem K) : Elem K :=
+is the ink that the text has from the scopes around the node. The renderer reports a part that the
+text does not have. -/
+def withParts (ps : List (String × Delta K)) (ink : Option Ink) (e : Elem K) : Elem K :=
   if ps.isEmpty then e
   else match nodeText? e with
     | none => e
-    | some (text, st) =>
-      let ps := ps.filterMap fun (n, δ) =>
-        let n := renamePart keys n
-        if hasPart text n then some (n, δ) else none
+    | some (_, st) =>
       let ink := (st.textInk.or ink).getD .ink
       let styles := (ps.map fun (n, δ) => (n, δ.partStyle ink (st.textOpacity.getD 1))).filter
         fun (_, d) => d.textInk.isSome || d.textOpacity.isSome
@@ -788,37 +875,35 @@ def withParts (ps : List (String × Delta K)) (ink : Option Ink)
 
 /-! ### The element of an object -/
 
-/-- What an object has beside its own state: the states of the parts of its text, and the ink that
-its text has from the scopes around it. -/
+/-- What an object has beside its own state: the states of the parts of its text, the ink that its
+text has from the scopes around it, and the end of the names that a change needs. -/
 structure Beside (K : Type) where
-  /-- The parts, each by its name in the text. -/
+  /-- The parts of the text that the object has, each by its name in the text. -/
   parts : List (String × Delta K) := []
   /-- The ink of the scopes. -/
   ink : Option Ink := none
+  /-- What is put after the name of an object for the names inside its new shape, while both shapes
+  are drawn: no object of the picture has a name that ends so (`freshEnd`). -/
+  fresh : String := "'"
 
-/-- The element with the paints, the drawn part and the layer of the state, and with the states of
-the parts of its text. -/
-def Delta.dressed (δ : Delta K) (by_ : Beside K) (keys : List (List (String × String)))
-    (e : Elem K) : Elem K :=
-  withParts by_.parts by_.ink keys (δ.layered (δ.trimmed (δ.painted e)))
+/-- The element with the paints, the drawn part and the layer of the state. -/
+def Delta.dressed (δ : Delta K) (e : Elem K) : Elem K := δ.layered (δ.trimmed (δ.painted e))
 
 /-- The element of the object `id` with its shape, its text and its parts, and with the change of
 its shape or of its text that runs. The paints, the drawn part and the layer are those of both ends
-of a change. -/
+of a change. The states of the parts are those of the text that the object leaves: the new text is
+as it is written, and the change blends the one into the other. -/
 def Delta.reshape (id : String) (δ : Delta K) (by_ : Beside K) (e : Elem K) : Elem K :=
   let own := δ.shaped id e
-  let a := δ.dressed by_ δ.keys own
-  -- the names inside the new shape are under a name of their own while both are drawn
-  let name := lastSegment id ++ "'"
+  let a := withParts by_.parts by_.ink (δ.dressed own)
+  let name := lastSegment id ++ by_.fresh
   let e := match δ.textTo with
     | some (tex, p, keys, q) =>
-      morphElem (id ++ " text") name a
-        (δ.dressed by_ (δ.keys ++ [keys]) ((withText tex [keys] own).named "")) p
+      morphElem (id ++ " text") name a (δ.dressed ((withText tex own).named "")) p
         { kind := .formula keys, turn := q }
     | none =>
       match δ.morph with
-      | some (to, p, how) =>
-        morphElem (id ++ " shape") name a (δ.dressed by_ δ.keys (to.named "")) p how
+      | some (to, p, how) => morphElem (id ++ " shape") name a (δ.dressed (to.named "")) p how
       | none => a
   match δ.written with
   | some p => .scope { change := some (.write p), wrapper := true } [e]
@@ -882,10 +967,12 @@ starts as `frame`. -/
 def Prepared.stateAt (p : Prepared K) (frame : Frame) (t : Rat) : State K :=
   let v := p.valueFn t
   { objs := p.tracks.map fun tr => (tr.name, tr.at v t)
+    parts := p.parts.map fun q =>
+      { id := q.track.name, node := q.node, part := q.part, era := q.era
+        delta := if t < q.since then {} else q.track.at v t }
     values := p.values.map fun (x, v, cs) => (x, valueOf v cs t)
     frame := frameOf frame p.camera t
-    extras := p.extras
-    parts := p.parts }
+    extras := p.extras }
 
 mutual
 
@@ -907,19 +994,29 @@ def inkAroundList (id : String) (w : Where) (i : Nat) (ink : Option Ink) :
 
 end
 
+/-- The end of names that no object of the picture has: one `'` more than any of their names has at
+its end. Only a change that runs needs it. -/
+def freshEnd (objs : List (String × Delta K)) (pic : Picture K) : String :=
+  if objs.any fun (_, δ) => δ.morph.isSome || δ.textTo.isSome then
+    let marks (n : String) : Nat := (n.toList.reverse.takeWhile (· == '\'')).length
+    String.ofList (List.replicate
+      ((targetsList {} 0 pic.elems).foldl (fun k (n, _) => max k (marks n)) 0 + 1) '\'')
+  else "'"
+
 /-- The picture `pic` with each object changed by its state (`Delta.apply`), and the texts of the
-nodes by the states of their parts (`parts`: the id of the part, of its node, and the name of the
-part). -/
-def applyDeltas (objs : List (String × Delta K)) (parts : List (String × String × String))
+nodes by the states of the parts of the texts that the nodes have. -/
+def applyDeltas (objs : List (String × Delta K)) (parts : List (PartState K))
     (pic : Picture K) : Picture K :=
+  let fresh := freshEnd objs pic
   let look (id : String) : Option (Elem K → Elem K) :=
-    match objs.lookup id, parts.filter (·.2.1 == id) with
+    match objs.lookup id, parts.filter (·.node == id) with
     | none, [] => none
-    | some δ, [] => some fun e => δ.apply id e
+    | some δ, [] => some fun e => δ.apply id e { fresh }
     | δ?, ps =>
-      let mine := ps.filterMap fun (n, _, part) => (objs.lookup n).map (part, ·)
+      let δ := δ?.getD {}
+      let mine := (ps.filter (·.era == δ.era)).map fun p => (p.part, p.delta)
       let ink := inkAroundList id {} 0 none pic.elems
-      some fun e => (δ?.getD {}).apply id e { parts := mine, ink }
+      some fun e => δ.apply id e { parts := mine, ink, fresh }
   { pic with elems := Elem.applyListAt look {} 0 pic.elems }
 
 end Apply
@@ -959,6 +1056,13 @@ def valueAt (x : String) (t : Rat) : Rat := ((s.stateAt t).values.lookup x).getD
 /-- The state of the object `n` at the time `t` (the state of an object that no clip names for
 another name). -/
 def deltaAt (n : String) (t : Rat) : Delta K := ((s.stateAt t).objs.lookup n).getD {}
+
+/-- The state of the part `n` of a text of a node at the time `t`: what the acts that started since
+the node has its text have done to the part. -/
+def partAt (n : String) (t : Rat) : Delta K :=
+  let st := s.stateAt t
+  ((st.parts.find? fun p => p.id == n &&
+    p.era == ((st.objs.lookup p.node).getD {}).era).map (·.delta)).getD {}
 
 /-- The pose of the object `n` at the time `t`: its moves in order, the first move first. Each
 move has its parameters in the field, and they are rational functions of `t` under exact
@@ -1063,25 +1167,28 @@ def runTogether (a b a' b' : Rat) : Bool :=
   (a < b' && a' < b) || (a == b && a' == b' && a == a') || (a == b && a' < a && a < b') ||
     (a' == b' && a < a' && a' < b)
 
-/-- The problems of the scene. A part of the text of a node is named under its node; one that no
-text of the node can have (`Picture.hasPart`) is an unknown object. The typesetter gives the
-parts, so the drawing can still find that a text does not have one. -/
+/-- The problems of the scene. A part of the text of a node is named under its node, and is a part
+of the text that the node has when the act starts; one that this text does not have
+(`Picture.hasPart`), as a run of terms or an occurrence too many, is an unknown object. The
+typesetter gives the parts, so the drawing can still find that a text does not have one. -/
 def problems (s : Scene K) : List Problem :=
   let objs := s.objects
   let prep := s.prepare
   let known (n : String) : Bool := objs.contains n
   let cs := s.cues
   let partOf (n : String) : Option (String × String) := if known n then none else splitPart known n
-  -- the texts that a node has in the scene; none when another element takes its place
-  let texts (n : String) : Option (List String) :=
-    if cs.any fun c => match c.clip with
-      | .act m (.morph ..) _ _ | .act m (.become _) _ _ | .motion m _ | .custom m _ _ => m == n
-      | _ => false
-    then none
-    else (((s.targets.lookup n).bind nodeText?).map (·.1)).map fun t =>
-      t :: cs.filterMap fun c => match c.clip with
-        | .act m (.matchTo tex ..) _ _ => if m == n then some tex else none
-        | _ => none
+  -- the text that an object has when the cue `c` of the number `i` starts: `some none` for an
+  -- object without a text, and `none` when that is not known
+  let textAt (n : String) (c : Cue K) (i : Nat) : Option (Option String) :=
+    let changes := textChanges cs n
+    match eraOf changes c i with
+    | 0 => (s.targets.lookup n).map fun e => (nodeText? e).map (·.1)
+    | k + 1 => (changes[k]?.map (·.text)).getD none
+  let hasPartAt (n part : String) (c : Cue K) (i : Nat) : Bool :=
+    match textAt n c i with
+    | none => true
+    | some none => false
+    | some (some text) => hasPart text part
   let unit01 (x : Rat) : Bool := 0 ≤ x && x ≤ 1
   let durRate (c : Cue K) (d : Rat) (r : Rate) : List Problem :=
     (if d < 0 then [.negative c.start] else []) ++
@@ -1102,21 +1209,26 @@ def problems (s : Scene K) : List Problem :=
       (if known n then []
         else match partOf n with
           | some (node, part) =>
-            if !((texts node).map fun ts => ts.any (hasPart · part)).getD true then
-              [.unknownObject c.start n]
+            if !hasPartAt node part c i then [.unknownObject c.start n]
             else if a.onPart then [] else [.partAct c.start n]
           | none => [.unknownObject c.start n]) ++
       (match a with
         | .replace b _ => if known b then [] else [.unknownObject c.start b]
         | .matchTo tex keys _ =>
-          if keys.all fun (x, y) => ((texts n).map fun ts => ts.any (hasPart · x)).getD true &&
-            hasPart tex y then []
-          else [.badValue c.start "a key of a matching morph"]
+          if textAt n c i == some none then
+            [.badValue c.start s!"a matching morph of {n}, which is not a formula"]
+          else keys.flatMap fun (x, y) =>
+            (if hasPartAt n x c i then [] else
+              [.badValue c.start s!"a key of a matching morph: {x} is no part of the formula"]) ++
+            (if hasPart ("$" ++ tex ++ "$") y then [] else
+              [.badValue c.start s!"a key of a matching morph: {y} is no part of the new formula"])
         | .along p lo hi =>
           (if known p then [] else [.unknownObject c.start p]) ++
             (if unit01 lo && unit01 hi then [] else [.badValue c.start "a fraction of a path"])
         | .turn _ none | .scale _ none =>
-          let tr := (prep.tracks.find? (·.name == n)).getD { name := n }
+          let tr := ((prep.tracks.find? (·.name == n)).orElse fun _ =>
+            (prep.parts.find? fun q => q.track.name == n &&
+              q.era == eraOf (textChanges cs q.node) c i).map (·.track)).getD { name := n }
           let δ := tr.at (valuesAt c.start) c.start
           if ((tr.ctr (valuesAt c.start) δ).bind (poseImage? δ.pose)).isSome && !turnsWith i n c
           then [] else [.noCenter c.start n]

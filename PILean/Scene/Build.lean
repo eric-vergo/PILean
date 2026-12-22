@@ -178,9 +178,16 @@ def Clip.fading (c : Clip K) : Clip K := c.morphing fun h => { h with kind := .f
 `FadeTransformPieces`. -/
 def Clip.fadingPieces (c : Clip K) : Clip K := c.morphing fun h => { h with kind := .pieces }
 
-/-- The formula changes into the formula `tex`, part by part: a part with the same source text and
-the same glyphs goes to its new place, a part that `keys` names goes to the part that `keys` pairs
-it with, and the rest fades. Manim: `TransformMatchingTex`. -/
+/-- The formula changes into the formula `tex`, part by part, and ends as `tex` is written. The
+symbols of both formulas are paired in the order of reading, so that as much as possible stays in
+order; a term that changes its place goes to the nearest term that is equal to it; the rest fades.
+A pair in `keys` sends the part of the first name in the formula to the part of the second name in
+`tex`. The names are those of `part` (`"3#2"` is the second `3`), and a key that names no part is
+reported.
+
+What was done to the parts of the formula before the change (a paint, a fade, a move) blends away
+during the change. An act on a part that starts after the change names a part of `tex`. Manim:
+`TransformMatchingTex`. -/
 def matchTo (n : String) (tex : String) (keys : List (String × String) := []) : Clip K :=
   .act n (.matchTo tex keys) clipDur .smooth
 
@@ -281,9 +288,15 @@ def box (lo hi : K × K) : Elem K :=
 /-- A formula as a node with the name `n`: the LaTeX source `tex` in mathematics mode. -/
 def formula [Scalar K] (n : String) (tex : String) : Elem K := node n ("$" ++ tex ++ "$")
 
-/-- The id of a part of the formula `f`: occurrence `k` of the source text `src`, or the part
-with the tag `src`. The acts `paint`, `flash`, `indicate`, `wiggle`, `pulse`, `turn`, `scale`,
-`slide`, `fade`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`, `unwrite`, `create` and
+/-- The id of a part of the formula `f`, by its source text `src`: every occurrence of `src`, or
+with a number `k` the occurrence `k`, counted from 1 in the order of reading. A number that is too
+large is reported.
+
+A part is what the typesetter sets as one: a symbol, a number, a group in braces, a command with
+its arguments, or one of these with its scripts (`3`, `\pi`, `b^2`, `\frac{a}{b}`). Spaces in `src`
+do not count. A run of terms such as `7 - 3` is no part; write it as `\htmlId{rest}{7 - 3}` in the
+formula, and `#rest` names it. The acts `paint`, `flash`, `indicate`, `wiggle`, `pulse`, `turn`,
+`scale`, `slide`, `fade`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`, `unwrite`, `create` and
 `uncreate` take a part, and so does a box that fits around elements (`Picture.fit`). -/
 def part (f : String) (src : String) (k : Nat := 0) : String :=
   if k = 0 then f ++ "." ++ src else f ++ "." ++ src ++ "#" ++ toString k
