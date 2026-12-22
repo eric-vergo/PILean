@@ -693,6 +693,9 @@ def withPauses : Scene Rat where
   poster := some (1 / 2)
   play := [slide "a" (2, 0), pause "moved" "The box has moved.", turn "a" (1 / 4)]
 
+-- without this, the compiler makes constants of the parts, which every start of the test driver
+-- computes, one after the other
+set_option compiler.extract_closed false in
 /-- The checks of the web output. Each scene is compared with its file, in both themes, and each of
 `defects` is reported; these checks run side by side. A function, so that a run of the test driver
 for another purpose does not compute them. -/
