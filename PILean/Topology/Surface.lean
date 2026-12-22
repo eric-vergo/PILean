@@ -169,8 +169,8 @@ def draw (s : ClosedSurface) (curves : Bool := false) (tint : Option Ink := none
   let crosses := s.marks.flatMap fun (x, y) =>
     let r : Rat := 7 / 20
     let h := r * (12 / 17)
-    [circle (pt (x, y)) (pt (x + r, y)), segment (pt (x - h, y - h)) (pt (x + h, y + h)),
-      segment (pt (x - h, y + h)) (pt (x + h, y - h))]
+    [withReduced ((x, y), (x + r, y)) fun (p, q) => circle (pt p) (pt q),
+      line (x - h, y - h) (x + h, y + h), line (x - h, y + h) (x + h, y - h)]
   let loops := if curves then (List.range s.handles).flatMap fun i =>
       let (front, back) := s.meridian i
       [lineOf front |>.accent 0, lineOf back |>.accent 0 |>.dashed,

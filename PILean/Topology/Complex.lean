@@ -274,24 +274,24 @@ def cornersOf (K : SimplicialComplex) (fs : List (List Nat)) (k : Nat) : List (L
 
 /-- The region of the triangles of a list of faces, as one path with a subpath for each. -/
 def triangles (K : SimplicialComplex) (fs : List (List Nat)) : Picture.Path (Coord F) :=
-  .segs ((K.cornersOf fs 2).flatMap fun ps => match ps with
+  .segs (withReduced (K.cornersOf fs 2) (·.flatMap fun ps => match ps with
     | [a, b, c] =>
       -- all in one direction round, so that the region of each is filled
       let (b, c) := if vcross (vsub b a) (vsub c a) < 0 then (c, b) else (b, c)
       [.move (pt a), .line (pt b), .line (pt c), .line (pt a)]
-    | _ => [])
+    | _ => []))
 
 /-- The triangles, the edges and the vertices of a list of faces. -/
 def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) (width : Rat) :
     List (Elem F) × List (Elem F) :=
   let ground := if (K.cornersOf fs 2).isEmpty then []
     else [fill (K.triangles fs) (ink.getD (.accent 0))]
-  let edges := (K.cornersOf fs 1).filterMap fun ps => match ps with
+  let edges := withReduced (K.cornersOf fs 1) (·.filterMap fun ps => match ps with
     | [a, b] => some (LinkDiagram.inked ink (segment (pt a) (pt b) |>.width width))
-    | _ => none
-  let dots := (K.cornersOf fs 0).filterMap fun ps => match ps with
+    | _ => none)
+  let dots := withReduced (K.cornersOf fs 0) (·.filterMap fun ps => match ps with
     | [a] => some (LinkDiagram.inked ink (dot (pt a)))
-    | _ => none
+    | _ => none)
   (ground, edges ++ dots)
 
 /-- The side of the vertex number `i` for its name: the one that is farthest from the directions of
@@ -327,7 +327,8 @@ def draw (K : SimplicialComplex) (marked : List (List (List Nat) × Ink) := []) 
       let (dx, dy) := side.dir
       -- between two edges with a small angle the name is farther away
       let far : Rat := if near < 7 / 10 then 8 else 14
-      some (node "" s |>.pos (.nudge (pt p) (far * dx, far * dy)))
+      withReduced (p, far * dx, far * dy) fun (p, out) =>
+        some (node "" s |>.pos (.nudge (pt p) out))
   scope (ground ++ families.flatMap (·.1) ++ lines ++ families.flatMap (·.2) ++ texts)
 
 end Draw

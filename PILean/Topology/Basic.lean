@@ -16,8 +16,14 @@ A regular polygon has irrational corners in general. The pictures use `circlePoi
 exactly on the unit circle (`circlePoint_on`) and near the turn. That it is near is tested, not
 proved.
 
+The kernel of Lean evaluates a value by need, and does so again for each place where it is used.
+`withReduced x f` is `f x`, where the kernel first reduces the numbers in `x` to literals. The
+elements of `PILean.Topology` reduce their curves in this way, so that a link of a figure
+(`figure_links`) reads each number of the picture without a new evaluation of the whole diagram.
+
 ## Main definitions
 
+* `Reduce`, `withReduced`: a value whose numbers are reduced before it is used.
 * `pt`: a rational point as a coordinate of a picture over `K`.
 * `approxSqrt`: a rational near a square root.
 * `circlePoint`: a rational point of the unit circle near a turn.
@@ -27,6 +33,7 @@ proved.
 
 ## Main results
 
+* `withReduced_eq`: `withReduced x f` is `f x`.
 * `circlePoint_on`: `circlePoint t` is on the unit circle.
 * `Cubic.halves_join`: the two halves of a cubic curve meet at its middle and keep its ends.
 -/
@@ -34,6 +41,76 @@ proved.
 namespace PILean.Topology
 
 open PILean.Picture PILean.Picture.Vec
+
+/-! ### Reduced data -/
+
+/-- A type of data whose numbers the kernel can reduce before it uses a value. -/
+class Reduce (α : Type) where
+  /-- `f x`, where the match on `x` makes the kernel reduce `x`. -/
+  reduce {β : Type} (x : α) (f : α → β) : β
+  /-- The reduction changes no value. -/
+  reduce_eq {β : Type} (x : α) (f : α → β) : reduce x f = f x
+
+/-- `f x`, where the kernel reduces the numbers in `x` to literals before it goes on with `f`. -/
+def withReduced {α β : Type} [Reduce α] (x : α) (f : α → β) : β := Reduce.reduce x f
+
+/-- The reduction changes no value. -/
+@[simp]
+theorem withReduced_eq {α β : Type} [Reduce α] (x : α) (f : α → β) : withReduced x f = f x :=
+  Reduce.reduce_eq x f
+
+instance : Reduce Nat where
+  reduce n f := match n with
+    | 0 => f 0
+    | k + 1 => f (Nat.succ k)
+  reduce_eq n f := by cases n <;> rfl
+
+instance : Reduce Bool where
+  reduce b f := match b with
+    | true => f true
+    | false => f false
+  reduce_eq b f := by cases b <;> rfl
+
+instance : Reduce Rat where
+  reduce r f := match r with
+    | ⟨.ofNat 0, 0, h, h'⟩ => f ⟨.ofNat 0, 0, h, h'⟩
+    | ⟨.ofNat 0, d + 1, h, h'⟩ => f ⟨.ofNat 0, Nat.succ d, h, h'⟩
+    | ⟨.ofNat (n + 1), 0, h, h'⟩ => f ⟨.ofNat (Nat.succ n), 0, h, h'⟩
+    | ⟨.ofNat (n + 1), d + 1, h, h'⟩ => f ⟨.ofNat (Nat.succ n), Nat.succ d, h, h'⟩
+    | ⟨.negSucc 0, 0, h, h'⟩ => f ⟨.negSucc 0, 0, h, h'⟩
+    | ⟨.negSucc 0, d + 1, h, h'⟩ => f ⟨.negSucc 0, Nat.succ d, h, h'⟩
+    | ⟨.negSucc (n + 1), 0, h, h'⟩ => f ⟨.negSucc (Nat.succ n), 0, h, h'⟩
+    | ⟨.negSucc (n + 1), d + 1, h, h'⟩ => f ⟨.negSucc (Nat.succ n), Nat.succ d, h, h'⟩
+  reduce_eq r f := by
+    obtain ⟨n, d, h, h'⟩ := r
+    rcases n with (_ | n) | (_ | n) <;> cases d <;> rfl
+
+instance {α β : Type} [Reduce α] [Reduce β] : Reduce (α × β) where
+  reduce p f := match p with
+    | (a, b) => withReduced a fun a => withReduced b fun b => f (a, b)
+  reduce_eq p f := by simp
+
+instance {α : Type} [Reduce α] : Reduce (Option α) where
+  reduce o f := match o with
+    | none => f none
+    | some x => withReduced x fun x => f (some x)
+  reduce_eq o f := by cases o <;> simp
+
+/-- The value of `f` at `xs`, where the entries of `xs` are reduced from the first one on. -/
+def reduceList {α β : Type} [Reduce α] : (xs : List α) → (List α → β) → β
+  | [], f => f []
+  | x :: xs, f => withReduced x fun x => reduceList xs fun xs => f (x :: xs)
+
+/-- The reduction of a list changes no value. -/
+theorem reduceList_eq {α β : Type} [Reduce α] (xs : List α) (f : List α → β) :
+    reduceList xs f = f xs := by
+  induction xs generalizing f with
+  | nil => rfl
+  | cons x xs ih => simp [reduceList, ih]
+
+instance {α : Type} [Reduce α] : Reduce (List α) := ⟨reduceList, reduceList_eq⟩
+
+/-! ### Points -/
 
 /-- The rational point `p` as a coordinate of a picture over `K`. -/
 def pt {K : Type} [Scalar K] (p : QPoint) : Coord K := .pt (Scalar.ofRat p.1, Scalar.ofRat p.2)
@@ -104,6 +181,11 @@ structure Cubic where
   b : QPoint
   deriving DecidableEq, Repr, Inhabited
 
+instance : Reduce Cubic where
+  reduce z f := match z with
+    | ⟨a, c, d, b⟩ => withReduced ((a, c), d, b) fun ((a, c), d, b) => f ⟨a, c, d, b⟩
+  reduce_eq z f := by simp
+
 /-- The middle of two points. -/
 def midpoint (p q : QPoint) : QPoint := ((p.1 + q.1) / 2, (p.2 + q.2) / 2)
 
@@ -162,12 +244,19 @@ def half (c u v : QPoint) : List Cubic := [quarter c u v, quarter c v (vneg u)]
 /-- The path through consecutive curves, from the start of the first one. -/
 def path {K : Type} [Scalar K] (zs : List Cubic) (closed : Bool := false) :
     Picture.Path (Coord K) :=
-  match zs with
+  withReduced zs fun zs => match zs with
   | [] => .segs []
   | z :: _ => .segs ((.move (pt z.a) :: zs.map fun z => .cubic (pt z.c) (pt z.d) (pt z.b)) ++
       if closed then [.close] else [])
 
 end Cubic
+
+/-- The segment between two points. -/
+def line {K : Type} [Scalar K] (p q : QPoint) : Elem K :=
+  withReduced (p, q) fun (p, q) => segment (pt p) (pt q)
+
+/-- The dot at a point. -/
+def spot {K : Type} [Scalar K] (p : QPoint) : Elem K := withReduced p fun p => dot (pt p)
 
 /-- The smooth curve from `p` in the direction `u` to `q` in the direction `v`. The length of a
 handle is `2 L / (3 (1 + cos α))` for the distance `L` of the points and the angle `α` between the

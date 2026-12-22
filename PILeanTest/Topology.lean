@@ -21,11 +21,20 @@ last group plants a defect in each kind of data, and the check that names the de
 ## Changes to the library that the checks catch
 
 * `Crossing.sign` with the opposite sign: the build (`Letter.crossing_sign`).
-* `smoothCorner` with the two smoothings exchanged: the build (`reidemeister1_bracket`).
+* `LinkDiagram.smoothCorner` with the two smoothings exchanged: the build (`reidemeister1_bracket`).
 * `Letter.place` without the exchange: the build (`BraidWord.place_mul_inv`).
-* `EdgeWord.arrow` with the ends exchanged for each edge: no check; the classes of the corners are
-  the same.
-* `Cobordism.join` that puts the merged circle at the wrong place: the build (`cobordisms_spec`).
+* `EdgeWord.corners` that glues the end of an edge to the start of the other one, and
+  `EdgeWord.orientable` with the opposite test: the build (`EdgeWord.standard_surfaces`).
+* `EdgeWord.edgeCurve` that ignores the exponent: "the curve of an edge goes between its corners
+  along its arrow".
+* `ClosedSurface.euler` with one for each handle: the build (`ClosedSurface.normal_euler`).
+* `Cobordism.merged` that joins a circle to itself: the build (`cobordisms_spec`).
+* `Cobordism.join` whose exchange does nothing: "the exchange decides which circles a merger joins".
+* `SimplicialComplex.linkOf` with the vertices of the simplex: the build (`mem_linkOf`).
+* `SimplicialComplex.chains` in the opposite order: "the subdivision keeps the Euler characteristic,
+  and its triangles do not overlap".
+* `RoseCover.liftCurve` that ends at another sheet: "the curve of a lift goes from its sheet to the
+  next one".
 -/
 
 namespace PILeanTest.Topology
@@ -131,8 +140,7 @@ def braidChecks : Array (String × Bool) :=
         w.perm.map (fun (k : Nat) => (k : Rat)) && w.perm.length == n),
     ("the closure and the ring have a component for each cycle, and one Jones polynomial",
       words.all fun ⟨_, w⟩ => w.closure.strands.length == w.cycles.length &&
-        w.ring.strands.length == w.cycles.length &&
-        ((w.letters.length > 6 && w.letters.length < 9) || w.closure.jones == w.ring.jones)),
+        w.ring.strands.length == w.cycles.length && w.closure.jones == w.ring.jones),
     ("the cycles have each strand one time", words.all fun ⟨n, w⟩ =>
       w.cycles.flatten.length == n && (List.range n).all w.cycles.flatten.contains),
     ("a word and its inverse are trivial", words.all fun ⟨n, w⟩ =>
@@ -179,6 +187,9 @@ def surfaceChecks : Array (String × Bool) :=
       ((birth + birth) >>> (death + death)).components == 2 &&
         ((birth + birth) >>> (death + death)).genus? == none),
     ("the exchange joins nothing", swap.components == 2 && (swap >>> merge).components == 1),
+    ("the exchange decides which circles a merger joins",
+      ((split + cylinder) >>> (cylinder + swap) >>> (merge + cylinder)).components == 1 &&
+        ((split + cylinder) >>> (merge + cylinder)).components == 2),
     ("a birth after a merger is a component of its own",
       ((merge + cylinder) >>> (cylinder + cylinder + birth)).components == 3),
     ("rows of different lengths are filled with cylinders",
@@ -298,6 +309,15 @@ def drawChecks : Array (String × Bool) :=
       p.problems.isEmpty && (p.drawing {}).errors.isEmpty),
     ("a polygon has a line, an arrow, a name and a corner for each edge",
       (P EdgeWord.torus.draw).plan.marks.length == 16),
+    ("the curve of an edge goes between its corners along its arrow",
+      [EdgeWord.sphere, .torus, .kleinBottle, .projectivePlane, .orientableWord 2].all fun w =>
+        (List.range w.size).all fun k =>
+          (w.edgeCurve k).head?.map (·.a) == some (w.cornerPoint (w.arrow k).1) &&
+            (w.edgeCurve k).getLast?.map (·.b) == some (w.cornerPoint (w.arrow k).2)),
+    ("the curve of a lift goes from its sheet to the next one",
+      let c : RoseCover := { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      c.lifts.all fun (g, x, y) => (c.liftCurve g x).a == c.placeOf x &&
+        (c.liftCurve g x).b == c.placeOf y),
     ("a complex has a region, and a mark for each edge and vertex",
       (P complex.draw).plan.marks.length == 1 + 6 + 5),
     ("a covering has two marks for each lift and one for each sheet",

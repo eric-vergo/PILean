@@ -92,7 +92,7 @@ def hopf : LinkDiagram :=
   ⟨[.loop [over 0 1, thru (-2) 0, under 0 (-1), thru 1 0],
     .loop [under 0 1, thru (-1) 0, over 0 (-1), thru 2 0]]⟩
 
-example : hopf.problems = [] ∧ hopf.linking 0 1 = -1 := by
+example : hopf.problems = [] ∧ hopf.linking 0 1 = 1 := by
   decide +kernel
 ```
 
@@ -464,7 +464,7 @@ tag := "topology-complexes"
 
 A {name}`PILean.Topology.SimplicialComplex` has a point for each vertex, and a list of facets. A
 facet is the increasing list of its vertices. The faces are all nonempty parts of the facets. Thus
-the complex contains the faces of its simplices 
+the complex contains the faces of its simplices
 ({name}`PILean.Topology.SimplicialComplex.face_of_face`).
 
 ```lean
@@ -478,7 +478,7 @@ def complex : SimplicialComplex where
 @[figure]
 def subdivision : Picture Rat where
   title := "A simplicial complex and its barycentric subdivision"
-  elems := [complex.draw, complex.barycentric.draw |>.shift (8, 0)]
+  elems := [complex.barycentric.draw |>.shift (8, 0), complex.draw]
 
 /-- The figure and the complex are written out. The two complexes
 have one Euler characteristic, and no two facets overlap. -/
@@ -486,7 +486,7 @@ theorem subdivision_spec :
     subdivision = {
       title := "A simplicial complex and its barycentric subdivision"
       elems :=
-        [complex.draw, complex.barycentric.draw |>.shift (8, 0)] } ∧
+        [complex.barycentric.draw |>.shift (8, 0), complex.draw] } ∧
     complex = {
       points :=
         [(0, 0), (3, 0), (3 / 2, 5 / 2), (9 / 2, 5 / 2), (6, 0)]

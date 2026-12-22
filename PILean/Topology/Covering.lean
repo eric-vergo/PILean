@@ -172,9 +172,9 @@ def edgeWithTip (z : Cubic) (ink : Option Ink) : List (Elem K) :=
 origin. The lifts of a circle have one color, `palette` in turn, and `bend` says
 how far they are bent (`liftCurve`). -/
 def drawCover (c : RoseCover) (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
-  let edges := c.lifts.flatMap fun (g, x, _) =>
-    edgeWithTip (c.liftCurve g x bend) (LinkDiagram.inkOf palette g)
-  let dots := (List.range c.sheets).map fun x => dot (pt (c.placeOf x))
+  let edges := withReduced c.lifts (·.flatMap fun (g, x, _) =>
+    edgeWithTip (c.liftCurve g x bend) (LinkDiagram.inkOf palette g))
+  let dots := (List.range c.sheets).map fun x => spot (c.placeOf x)
   scope (edges ++ dots)
 
 /-- The wedge of circles as an element of a picture, with the point at the origin and the names of
@@ -187,13 +187,13 @@ def drawBase (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
     let ink := LinkDiagram.inkOf palette g
     let u := circlePoint t
     let text : Elem K := node "" s!"${names.getD g ""}$"
-      |>.pos (.nudge (pt (vsmul (11 / 10) u)) (vsmul 9 u))
+      |>.pos (withReduced (vsmul (11 / 10) u, vsmul 9 u) fun (p, out) => .nudge (pt p) out)
     edgeWithTip (loopAt (0, 0) t) ink ++ [match ink with | some i => text.textInk i | none => text]
   scope (parts ++ [dot (pt (0, 0))])
 
 /-- The arrow of the projection, from the height `y` down to the height `y'`, with its name. -/
 def projection (y y' : Rat) (name : String := "$p$") : Elem K :=
-  segment (pt (0, y)) (pt (0, y')) |>.tips { head := [{}] } |>.label name
+  line (0, y) (0, y') |>.tips { head := [{}] } |>.label name
 
 /-- The covering over its base, with the projection between them. -/
 def draw (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
@@ -202,7 +202,8 @@ def draw (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
   let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>
     let z := c.liftCurve g x bend
     min y (min z.a.2 z.mid.2)
-  scope [c.drawCover palette bend, projection (low - 2 / 5) (low - 6 / 5),
+  withReduced low fun low => scope [c.drawCover palette bend,
+    projection (low - 2 / 5) (low - 6 / 5),
     (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat (low - 21 / 10))]
 
 end Draw
@@ -251,10 +252,10 @@ def drawCircleCover (n : Nat) (gap : Rat := 7 / 2) : Elem K :=
   let low := heights.foldl min 0
   let base := low - 7 / 5 - flat * radius
   scope ([(circleCover n).draw gap |>.scaleXY (Scalar.ofRat 1) (Scalar.ofRat flat)] ++
-    heights.map (fun y => dot (pt (0, y)) |>.accent 1) ++
+    heights.map (fun y => spot (0, y) |>.accent 1) ++
     [RoseCover.projection (low - 3 / 10) (base + flat * radius + 3 / 10),
       Picture.draw (ellipseAt (0, base) radius (flat * radius)) |>.width (7 / 5),
-      dot (pt (0, base - flat * radius)) |>.accent 1])
+      spot (0, base - flat * radius) |>.accent 1])
 
 /-- The curve over the quarter number `k` of a helix: quarters are counted from the right end, and
 each turn goes up by 1. -/
@@ -277,24 +278,24 @@ def drawHelix (turns : Nat) : Elem K :=
     let e : Elem K := Picture.draw (Cubic.path [helixQuarter k])
     if k % 4 < 2 then e.faint else e
   let points := (List.range turns).map fun (k : Nat) =>
-    dot (pt (0, (k : Rat) + 3 / 4 - tilt)) |>.accent 1
-  let more : List (Elem K) := [segment (pt (1, -1 / 20)) (pt (1, -7 / 20)) |>.dotted,
-    segment (pt (1, (turns : Rat) + 1 / 20)) (pt (1, (turns : Rat) + 7 / 20)) |>.dotted]
+    spot (0, (k : Rat) + 3 / 4 - tilt) |>.accent 1
+  let more : List (Elem K) := [line (1, -1 / 20) (1, -7 / 20) |>.dotted,
+    line (1, (turns : Rat) + 1 / 20) (1, (turns : Rat) + 7 / 20) |>.dotted]
   let base : Rat := -9 / 5
   .scope { style := { width := some (7 / 5) } }
     (quarters ++ more ++ points ++
       [RoseCover.projection (-1 / 4) (base + 2 / 5) |>.width (4 / 5),
         Picture.draw (Cubic.path (Cubic.half (0, base) (1, 0) (0, tilt))) |>.faint,
         Picture.draw (Cubic.path (Cubic.half (0, base) (-1, 0) (0, -tilt))),
-        dot (pt (0, base - tilt)) |>.accent 1])
+        spot (0, base - tilt) |>.accent 1])
 
 /-- A disk `U` of the base that is evenly covered by `n` disks: the disks over it in a stack, the
 projection, and the disk, with a point and the points over it. -/
 def drawEvenlyCovered (n : Nat) : Elem K :=
   let disk := fun (y : Rat) => (Picture.draw (ellipseAt (0, y) (6 / 5) (3 / 10)) |>.tint : Elem K)
-  let point := fun (y : Rat) => (dot (pt (0, y)) |>.accent 1 : Elem K)
+  let point := fun (y : Rat) => (spot (0, y) |>.accent 1 : Elem K)
   let name := fun (s : String) (y : Rat) =>
-    (node "" s |>.pos (.nudge (pt (6 / 5, y)) (8, 0)) .west : Elem K)
+    (node "" s |>.pos (withReduced y fun y => .nudge (pt (6 / 5, y)) (8, 0)) .west : Elem K)
   let sheets := (List.range n).flatMap fun (k : Nat) =>
     let y := (17 / 20) * (k : Rat)
     [disk y, point y, name s!"$\\tilde U_{k + 1}$" y]

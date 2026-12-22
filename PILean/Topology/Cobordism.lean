@@ -339,8 +339,9 @@ def draw {a b : Nat} (f : Cobordism a b) (cuts : Bool := false) : Elem K :=
         let (front, back) := circleAt (K := K) n j (-(pitch * ((k : Rat) + 1)))
         [back.faint.dashed, front.faint]
     else []
+  let lines := withReduced (allLines rs 0) (·.map fun zs => Picture.draw (Cubic.path zs))
   .scope { style := { width := some (11 / 10), cap := some .round } }
-    (between ++ (allLines rs 0).map (fun zs => Picture.draw (Cubic.path zs)) ++ ends ++ feet)
+    (between ++ lines ++ ends ++ feet)
 
 end Draw
 

@@ -179,6 +179,33 @@ structure Arc where
   closed : Bool := false
   deriving DecidableEq, Repr, Inhabited
 
+instance : Reduce Level where
+  reduce l f := match l with
+    | .plain => f .plain
+    | .over => f .over
+    | .under => f .under
+  reduce_eq l f := by cases l <;> rfl
+
+instance : Reduce Stop where
+  reduce p f := match p with
+    | ⟨z, l, d⟩ => withReduced (z, l, d) fun (z, l, d) => f ⟨z, l, d⟩
+  reduce_eq p f := by simp
+
+instance : Reduce Strand where
+  reduce s f := match s with
+    | ⟨ps, c⟩ => withReduced (ps, c) fun (ps, c) => f ⟨ps, c⟩
+  reduce_eq s f := by simp
+
+instance : Reduce Pass where
+  reduce p f := match p with
+    | ⟨z, l, d⟩ => withReduced (z, l, d) fun (z, l, d) => f ⟨z, l, d⟩
+  reduce_eq p f := by simp
+
+instance : Reduce Arc where
+  reduce a f := match a with
+    | ⟨k, ps, c⟩ => withReduced (k, ps, c) fun (k, ps, c) => f ⟨k, ps, c⟩
+  reduce_eq a f := by simp
+
 /-- The curves of the arc. -/
 def Arc.curves (a : Arc) : List Cubic := curvesOf a.passes
 
@@ -256,6 +283,10 @@ structure LinkDiagram where
   /-- The strands: the components of a link, or the open strands of a tangle. -/
   strands : List Strand
   deriving DecidableEq, Repr, Inhabited
+
+instance : Reduce LinkDiagram where
+  reduce d f := withReduced d.strands fun ss => f ⟨ss⟩
+  reduce_eq d f := by simp
 
 /-- A crossing: the point, and the strand and the direction above and below. -/
 structure Crossing where
@@ -564,14 +595,13 @@ def _root_.PILean.Topology.Arc.draw (a : Arc) (d : LinkDiagram) (gap : Rat) : El
     | none => 0
   if a.closed then e
   else
-    let start := cutIf a.passes.head?
-    let stop := cutIf a.passes.getLast?
-    if start = 0 ∧ stop = 0 then e else e.shorten start stop
+    withReduced (cutIf a.passes.head?, cutIf a.passes.getLast?) fun (start, stop) =>
+      if start = 0 ∧ stop = 0 then e else e.shorten start stop
 
 /-- A mark of the direction of the strand: a tip at the middle of the curve `z`. -/
 def tipOn (z : Cubic) : Elem K :=
   let step := vsmul (1 / 64) z.midDir
-  segment (pt (vsub z.mid step)) (pt (vadd z.mid step))
+  line (vsub z.mid step) (vadd z.mid step)
     |>.tips { head := [{ kind := .stealth, length := some 7, width := some 5 }] }
 
 /-- The curve of the arcs that takes the mark of the direction: the one whose ends are farthest
@@ -602,12 +632,14 @@ def inked (i : Option Ink) (e : Elem K) : Elem K := match i with
 * `arrows` puts a mark of the direction on each strand. -/
 def draw (d : LinkDiagram) (gap : Rat := 7 / 2) (palette : List Ink := [])
     (arrows : Bool := false) : Elem K :=
-  let lines := d.arcs.map fun a => inked (inkOf palette a.strand) (a.draw d gap)
-  let tips := if arrows then
-      (List.range d.strands.length).filterMap fun k =>
-        (longest ((d.strands.getD k default).arcs k)).map fun z => inked (inkOf palette k) (tipOn z)
-    else []
-  .scope { style := { width := some (7 / 5), join := some .round } } (lines ++ tips)
+  withReduced d fun d => withReduced d.arcs fun as =>
+    let lines := as.map fun a => inked (inkOf palette a.strand) (a.draw d gap)
+    let tips := if arrows then
+        (List.range d.strands.length).filterMap fun k =>
+          (longest ((d.strands.getD k default).arcs k)).map fun z =>
+            inked (inkOf palette k) (tipOn z)
+      else []
+    .scope { style := { width := some (7 / 5), join := some .round } } (lines ++ tips)
 
 /-- The inks that tell strands apart: the accents and the ink of the text. -/
 def _root_.PILean.Topology.strandInks : List Ink := [.accent 0, .accent 1, .accent 2, .ink]

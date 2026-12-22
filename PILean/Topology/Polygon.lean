@@ -207,7 +207,7 @@ def arrows (w : EdgeWord) (ink : Nat → Option Ink) : List (Elem K) :=
   (List.range w.size).map fun k =>
     let (m, d) := w.edgeMid k
     let step := vsmul (1 / 16 / max (approxSqrt (vnormSq d)) (1 / 100)) d
-    LinkDiagram.inked (ink k) <| segment (pt (vsub m step)) (pt (vadd m step))
+    LinkDiagram.inked (ink k) <| line (vsub m step) (vadd m step)
       |>.tips { head := [{ kind := .stealth, length := some 8, width := some 6 }] }
 
 /-- There is one arrow for each edge. -/
@@ -236,19 +236,19 @@ def draw (w : EdgeWord) (palette : List Ink := w.inks) (corners : Bool := true)
     if w.size ≤ 2 then (Picture.draw (Cubic.path (w.edgeCurve k)) : Elem K)
     else
       let (a, b) := w.arrow k
-      segment (pt (w.cornerPoint a)) (pt (w.cornerPoint b))
+      line (w.cornerPoint a) (w.cornerPoint b)
   let texts := (List.range w.size).map fun k =>
     let (m, _) := w.edgeMid k
     let out := vsmul (12 / max (approxSqrt (vnormSq m)) (1 / 100)) m
-    let e : Elem K := node "" s!"${(w.edges.getD k default).1}$"
-      |>.pos (.nudge (pt m) out)
+    let e : Elem K := withReduced (m, out) fun (m, out) =>
+      node "" s!"${(w.edges.getD k default).1}$" |>.pos (.nudge (pt m) out)
     match ink k with
     | some i => e.textInk i
     | none => e
   let classes := w.corners.eraseDups
   let dots := if corners then (List.range w.size).map fun k =>
       let class_ := classes.idxOf (w.corners.getD k 0)
-      let e : Elem K := dot (pt (w.cornerPoint k))
+      let e : Elem K := spot (w.cornerPoint k)
       LinkDiagram.inked (LinkDiagram.inkOf [.ink, .series 1, .series 3, .series 4, .faint] class_) e
     else []
   .scope { style := { width := some (7 / 5) } } (ground ++ lines ++ w.arrows ink ++ texts ++ dots)
