@@ -186,6 +186,7 @@ def piecesImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts))
     (·.message)
   return (LeAnTeX.Label.pieces l).map fun p =>
     { id := p.name, tag := p.tag, group := p.isGroup, parent := p.parent, text := p.text
+      occurrence := p.occurrence
       box := (ofSp p.box.xMin, ofSp p.box.yMin, ofSp p.box.xMax, ofSp p.box.yMax)
       outline := if p.isGroup then {} else pieceOutline p.outline p.clip (1 / 65536) }
 

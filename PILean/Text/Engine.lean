@@ -98,6 +98,9 @@ structure TextPiece where
   parent : Option Nat := none
   /-- The source text of the piece, if it has one. -/
   text : Option String := none
+  /-- The number of the piece among the pieces with its source text, from 1 in reading order; 0
+  without a source text. -/
+  occurrence : Nat := 0
   /-- The box of the outline of the piece (of its leaves, for a group): left, top, right,
   bottom. -/
   box : Rat × Rat × Rat × Rat

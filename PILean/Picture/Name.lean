@@ -29,7 +29,7 @@ and in the kernel.
 
 * `validSegment`, `nameKey?`, `positional`, `joinId`, `joinBytes`: the grammar of names.
 * `Key`, `keyOf`, `Key.join`: keys.
-* `hasPart`, `partSplits`: the parts of the text of a node, and the ids of the parts.
+* `partSplits`: the ways to read an id as a node and a part of its text.
 * `Trie`, `Trie.find?`, `Trie.insert`: the table of names.
 
 ## Main results
@@ -104,46 +104,6 @@ def countBytes (xs : List Nat) : List Nat → Nat
 
 /-- True if the byte is a letter of ASCII. -/
 def letterByte (b : Nat) : Bool := (65 ≤ b && b ≤ 90) || (97 ≤ b && b ≤ 122)
-
-/-- The bytes of a LaTeX source without its control words (`\frac`). `inside` is true after a
-backslash and in the letters after it. -/
-def dropControls (inside : Bool) : List Nat → List Nat
-  | [] => []
-  | b :: bs =>
-    if b == 92 then dropControls true bs
-    else if inside && letterByte b then dropControls true bs
-    else b :: dropControls false bs
-
-/-- The number that the decimal digits give, `none` for no digit or another byte. -/
-def digits? : List Nat → Option Nat → Option Nat
-  | [], acc => acc
-  | b :: bs, acc => if 48 ≤ b && b ≤ 57 then digits? bs (some (10 * acc.getD 0 + (b - 48))) else none
-
-/-- The name of a part without its number, and the number: `b^2#3` is `b^2` and 3. -/
-def partNumber (part : List Nat) : List Nat × Nat :=
-  let (after, before) := part.reverse.span (· != 35)
-  match before with
-  | _ :: before =>
-    match digits? after.reverse none, before with
-    | some k, _ :: _ => (before.reverse, k)
-    | _, _ => (part, 1)
-  | [] => (part, 1)
-
-/-- True if a text with the LaTeX source `text` may have the part `part`: the source has the
-characters of the part, without their spaces, as often as its number asks for; or it gives a piece
-the tag `part`; or the part is a position (`@…`), which is not looked for. The typesetter decides:
-the renderer reports a part that a text does not have. -/
-def hasPart (text part : String) : Bool :=
-  let noSpace := fun (bs : List Nat) => bs.filter (· != 32)
-  let src := noSpace (nameBytes text)
-  match noSpace (nameBytes part) with
-  | [] => false
-  | 64 :: _ => true
-  | 35 :: tag => countBytes ([123] ++ tag ++ [125]) src > 0
-  | bs =>
-    let (name, k) := partNumber bs
-    let src := if name.contains 92 then src else dropControls false src
-    max 1 k ≤ countBytes name src
 
 /-- The splits of the characters `cs` at their dots, put in front of `acc`: the characters before
 the dot (after those of `before`, which are in reverse order) and those after it. -/
