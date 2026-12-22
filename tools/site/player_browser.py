@@ -271,15 +271,13 @@ def play_checks(c, page, f, label, reports_live=True):
     c.check(f"{label}: while it plays, the caption shown is the current step's, every step in turn",
             not wrong and len(seen) == len({s["text"] for s in st["steps"]}),
             f"{wrong[:3]} {sorted(seen)}")
-    alone = f.leave() and not any(g for g in page.evaluate(PLAYING))
     f.show()
     f.until(True)
-    if alone:
-        playing = sum(page.evaluate(PLAYING))
-        per_frame = page.evaluate(HIDE_AND_SHOW)
-        c.check(f"{label}: paused and played many times before the next frame, a film asks for one "
-                "frame at a time", playing > 0 and per_frame <= playing + 0.2 and f.runs(),
-                f"{per_frame} for {playing} films")
+    playing = sum(page.evaluate(PLAYING))
+    per_frame = page.evaluate(HIDE_AND_SHOW)
+    c.check(f"{label}: paused and played many times before the next frame, a film asks for one "
+            "frame at a time", playing > 0 and per_frame <= playing + 0.2 and f.runs(),
+            f"{per_frame} for {playing} films")
     f.seek(st["last"] - 0.3)
     f.until(True)
     f.settle(int((st["duration"] - st["last"] + st["first"]) * 1000) + 700)
