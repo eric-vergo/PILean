@@ -34,7 +34,7 @@ last group plants a defect in each kind of data, and the check that names the de
 * `SimplicialComplex.chains` in the opposite order: "the subdivision keeps the Euler characteristic,
   and its triangles do not overlap".
 * `SimplicialComplex.lastOnly` that keeps all faces: the build (`lastOnly_pairwise`).
-* `helixTilt` of `3 / 20`: "the helix goes up everywhere".
+* `helixTilt` of `3 / 20`: "the helix goes up everywhere, and not only a little".
 * `RoseCover.liftCurve` that ends at another sheet: "the curve of a lift goes from its sheet to the
   next one".
 -/
@@ -340,9 +340,10 @@ def drawChecks : Array (String × Bool) :=
         |>.plan.marks.length) == 1 + 6 + 5),
     ("the triangles in no family have a region of their own",
       (P (complex.draw [(complex.closedStar [0], .accent 0)]) |>.plan.marks.length) == 2 + 6 + 5),
-    ("the helix goes up everywhere", (List.range 12).all fun k =>
+    ("the helix goes up everywhere, and not only a little", (List.range 12).all fun k =>
       let z := helixQuarter k
-      z.a.2 < z.c.2 && z.c.2 < z.d.2 && z.d.2 < z.b.2),
+      let least : Rat := 1 / 50
+      least < z.c.2 - z.a.2 && least < z.d.2 - z.c.2 && least < z.b.2 - z.d.2),
     ("a covering has two marks for each lift and one for each sheet",
       (P ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } : RoseCover).drawCover).plan.marks.length
         == 2 * 6 + 3)]
