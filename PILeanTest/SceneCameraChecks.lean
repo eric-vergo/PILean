@@ -537,6 +537,17 @@ def placeChecks : Array (String × Bool) :=
       [(c, c', 0), (c, c', 1), (c, l, 0), (l, c, 1), (l, w, 0), (w, l, 0), (w, c, 0),
           (ellipse at(0, 0) at(3, 0) at(0, 1), c, 1)].all fun (p, q, k) =>
         placedRight (s p q k) 1e-3 && saidNear (s p q k)),
+    ("place: a meeting point of a circle that is reflected, turned or scaled by two factors",
+      let s (f : Elem Rat → Elem Rat) (k : Nat) := followed
+        [f (circle at(1, 0) at(3, 0)) |>.named "p", segment at(-4, 1 / 3) at(6, 1) |>.named "q",
+          dot (.meet "p" "q" k) |>.named "d"] (slide "q" (0, 1 / 2))
+      [(·.reflect (0, 0) (0, 1)), (·.scaleXY (-1) 1), (·.rotate (1 / 5) (1, 0)),
+          (·.scaleXY (3 / 2) 1)].all fun f => [0, 1].all fun k => placedRight (s f k) 1e-3),
+    ("place: a corner is by the axes of the page, inside a scope that is turned",
+      placedRight (followed [scope [dot (.corner at(0, 0) at(2, 1)) |>.named "d"]
+        |>.rotate (1 / 5) |>.named "g"] (slide "g" (1, 0)) "g.d") 1e-6 "g.d" &&
+      placedRight (followed [scope [dot (.corner at(0, 0) at(2, 1)) |>.named "d"] |>.named "g"]
+        (turnAbout "g" (1, 1) (1 / 3)) "g.d") 1e-6 "g.d"),
     ("place: a meeting point that the field holds is exact, and one that does not exist is \
         reported",
       let s (q : Rat × Rat) : Scene Rat := followed

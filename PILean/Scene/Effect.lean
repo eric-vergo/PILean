@@ -63,6 +63,34 @@ def coordPts? : List (Coord K) → Option (List (K × K))
     | some p, some ps => some (p :: ps)
     | _, _ => none
 
+omit [Scalar K] in
+/-- True if the coordinate has a corner of two others, which is by the axes of the page. -/
+def hasCorner : Coord K → Bool
+  | .corner .. => true
+  | .pt _ | .anchor .. | .meet .. | .along .. => false
+  | .shift c _ | .nudge c _ | .polar c _ _ | .border _ c => hasCorner c
+  | .between a b _ => hasCorner a || hasCorner b
+  | .foot p a b => hasCorner p || hasCorner a || hasCorner b
+  | .lineMeet a b c d => hasCorner a || hasCorner b || hasCorner c || hasCorner d
+
+omit [Scalar K] in
+mutual
+
+/-- True if a place of the element is given by a corner (`hasCorner`). -/
+def cornered : Elem K → Bool
+  | .leaf (.path _ p ..) => p.coords.any hasCorner
+  | .leaf (.node _ c ..) | .leaf (.coord _ c) => hasCorner c
+  | .leaf (.raster _ lo hi _) => hasCorner lo || hasCorner hi
+  | .leaf _ => false
+  | .scope _ body => corneredList body
+
+/-- True if a place of an element is given by a corner (`cornered`). -/
+def corneredList : List (Elem K) → Bool
+  | [] => false
+  | e :: es => cornered e || corneredList es
+
+end
+
 /-- The reason that the picture core lists for the elements of an effect. -/
 def effectWhy : String := "an effect that draws attention to an object"
 

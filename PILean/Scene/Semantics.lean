@@ -1333,12 +1333,22 @@ def Prepared.boxSpotsList (p : Prepared K) (w : Watch K) (v : String → Rat) (t
 
 end
 
+/-- The center that the coordinates of the object of the watch hold by themselves (`Track.ctr`).
+`none` also for an object with a corner of two points, which is by the axes of the page, when a step
+that carries the object to the world does not keep these axes. -/
+def Watch.ctr (w : Watch K) (v : String → Rat) (t : Rat) : Option (K × K) :=
+  let keepsAxes : Xform.Step K → Bool
+    | .shift _ | .scale .. | .origin _ => true
+    | _ => false
+  if (w.elemAt v t).any cornered && !(w.steps v t).all keepsAxes then none
+  else w.track.ctr v (w.track.at v t)
+
 /-- The center of the object of the watch `w` in its own coordinates, at the tracked values `v` and
 the time `t`: the one that its coordinates hold (`Track.ctr`), or the center of the box of the
 places of its coordinates (`Prepared.boxSpots`). A circle alone has its center, whatever its radius
 is. -/
 def Prepared.middle (p : Prepared K) (w : Watch K) (v : String → Rat) (t : Rat) : Option (Spot K) :=
-  match w.track.ctr v (w.track.at v t) with
+  match w.ctr v t with
   | some x => some ⟨x, false⟩
   | none =>
     (w.elemAt v t).bind fun e =>
@@ -1494,7 +1504,8 @@ def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (c
         let (lo, hi) := (progress c.start d r a, progress c.start d r b)
         let onPath := (levels.takeWhile fun l => l.1.name != n).any fun l =>
           (l.1.at v a).place.isSome
-        let free := (point.or (w.track.ctr v (w.track.at v a))).isSome
+        let m := (a + b) / 2
+        let free := (point.or (w.ctr v a)).isSome && (point.or (w.ctr (p.valueFn m) m)).isSome
         if !last || !r.oneWay ((a - c.start) / d) || onPath || !free then .sampled
         else match act with
           | .slide _ | .apply .. | .scale _ (some _) => .line
@@ -1554,12 +1565,12 @@ def Prepared.trailPoint (p : Prepared K) (w : Watch K) (point : Option (K × K))
     let origins := around.any fun (_, x) => x.steps.any fun
       | .origin _ => true
       | _ => false
-    let held := (point.or (w.track.ctr v δ)).isSome && !origins &&
+    let held := (point.or (w.ctr v t)).isSome && !origins &&
       (places.isEmpty || (plain && places.all fun (path, _) => p.fixed path))
     if held then
       let name := s!"{pre}{s.coords.length}"
       let e : Elem K := applyPose δ.pose δ.place
-        (.leaf (.coord name (.pt ((point.or (w.track.ctr v δ)).getD origin))))
+        (.leaf (.coord name (.pt ((point.or (w.ctr v t)).getD origin))))
       let e := around.foldl (fun e (δ, x) => applyPose δ.pose δ.place (e.xform x)) e
       (.anchor name .center, { s with coords := e :: s.coords })
     else (.pt x, { s with loose := true })
@@ -2198,7 +2209,10 @@ def steadyFrom (p : Prepared K) (l : Lengths) (from_ upTo : Rat) : Nat → Strin
           | .rotate q _ => (Scalar.unit? (K := K) q).isSome
           | .origin c => (coordPt? c).isSome
           | _ => true
-      if (w.track.ctr v (w.track.at v from_)).isSome then moves
+      if (w.ctr v from_).isSome then
+        -- the steps that a cue adds can turn the axes of a corner
+        moves && (!(w.elemAt v from_).any cornered || w.track.cues.all fun c =>
+          upTo ≤ c.start || !c.moves || c.stop ≤ from_)
       else
         let held := match p.spotAt w none from_ with
           | some x => !x.near
