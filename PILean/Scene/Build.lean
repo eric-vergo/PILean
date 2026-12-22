@@ -183,12 +183,22 @@ starts: a `cameraTo` before it brings the camera there smoothly. Manim: an updat
 `camera.frame`. -/
 def follow (n : String) : Clip K := .camera "" (.follow n) clipDur .linear
 
+/-- Why `Clip.inView` cannot make a clip. -/
+def noCameraMove : String := "a clip without a camera move has no view (`Clip.inView`)"
+
 /-- The clip for the camera of the inset `view`: each camera move of the clip moves the region that
-the inset shows. Manim: moves of `zoomed_camera.frame`. -/
+the inset shows. A clip without a camera move is a problem of the scene (`Clip.invalid`). Manim:
+moves of `zoomed_camera.frame`. -/
 def Clip.inView (c : Clip K) (view : String) : Clip K :=
-  c.mapLeaves fun
-    | .camera _ a d r => .camera view a d r
-    | l => l
+  let moves := (c.cues 0).any fun c =>
+    match c.clip with
+    | .camera .. => true
+    | _ => false
+  if moves then
+    c.mapLeaves fun
+      | .camera _ a d r => .camera view a d r
+      | l => l
+  else .invalid noCameraMove c
 
 /-- An inset named `name` in the box of the page from `lo` to `hi` (fractions of the page, from its
 lower left corner): it shows the region about `center` of the height `height`. `page` is the aspect
@@ -272,10 +282,19 @@ def pulse (n : String) (k : Rat := 6 / 5) : Clip K := (scale n k).rate .thereAnd
 def flash (n : String) (role : Role := .highlight) : Clip K :=
   (paint n role).rate .thereAndBack
 
+/-- Why `growFrom` and `spinIn` cannot make a clip. -/
+def noSize : String :=
+  "an object grows from a positive fraction of its size (from nothing it would stay nothing)"
+
+/-- The clip `c` of an object that grows from the fraction `from_` of its size, or the problem
+`noSize`. -/
+def growing (from_ : Rat) (c : Clip K) : Clip K := if 0 < from_ then c else .invalid noSize c
+
 /-- The object grows from the point `c` as it fades in (an entrance): it starts at the fraction
-`from_` of its size. Manim: `GrowFromPoint`, `GrowFromCenter`. -/
+`from_` of its size, which is positive (else the clip is a problem of the scene). Manim:
+`GrowFromPoint`, `GrowFromCenter`. -/
 def growFrom [Scalar K] (n : String) (c : K × K) (from_ : Rat := 1 / 100) : Clip K :=
-  .par [.act n .fadeIn clipDur .smooth, .act n (.scale from_ (some c)) 0 .smooth,
+  growing from_ <| .par [.act n .fadeIn clipDur .smooth, .act n (.scale from_ (some c)) 0 .smooth,
     .act n (.scale (1 / from_) (some c)) clipDur .smooth]
 
 /-- The object shrinks to the point `c` as it fades out (an exit): it ends at the fraction `to`
@@ -292,11 +311,11 @@ tip is at the growing end at every time. Manim: `GrowArrow`. -/
 def growArrow (n : String) : Clip K := create n
 
 /-- The object spins in at the point `c` (an entrance): it grows from the fraction `from_` of its
-size as it fades in and makes the turn `by_`, and ends in its own pose. Manim:
+size, which is positive, as it fades in and makes the turn `by_`, and ends in its own pose. Manim:
 `SpinInFromNothing`. -/
 def spinIn [Scalar K] (n : String) (c : K × K) (by_ : Turn := 1 / 2) (from_ : Rat := 1 / 100) :
     Clip K :=
-  .par [.act n .fadeIn clipDur .smooth, .act n (.turn (-by_) (some c)) 0 .smooth,
+  growing from_ <| .par [.act n .fadeIn clipDur .smooth, .act n (.turn (-by_) (some c)) 0 .smooth,
     .act n (.scale from_ (some c)) 0 .smooth, .act n (.scale (1 / from_) (some c)) clipDur .smooth,
     .act n (.turn by_ (some c)) clipDur .smooth]
 

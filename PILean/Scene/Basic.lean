@@ -310,9 +310,11 @@ that holds its object, so clips can fade or paint it.
 
 A slide, a scaling and a linear map trace a straight segment, a turn traces an arc, and a move
 along a path traces a part of that path: these parts are exact. Where the point moves in another
-way (moves that run together, a dependent element, a function of time) the trail is a line through
+way (moves that run together, a dependent element, a function of time, a point whose place other
+elements give) the trail is a line through
 the places of the point at `samples` times a second, each place exact when the field holds it, and
-the trail is declared an illustration (`trailWhy`). -/
+the trail is declared an illustration (`trailWhy`). Each picture computes the places again, so the
+work of a sampled trail grows with its length. -/
 structure Trail (K : Type) where
   /-- The object. -/
   of : String

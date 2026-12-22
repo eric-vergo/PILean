@@ -429,10 +429,9 @@ end
 mutual
 
 /-- The element with the id `id` inside the element (element number `i` of the scope at `w`), and
-the scopes around it, the innermost first, each with its id (`""` for a scope without a name) and
-its transformation. -/
+the scopes around it, the innermost first, each with its id (`""` for a scope without a name). -/
 def placeOf (id : String) (w : Where) (i : Nat) :
-    Elem K → Option (Elem K × List (String × Xform K))
+    Elem K → Option (Elem K × List (String × Scope K))
   | .leaf l =>
     if validSegment l.name && w.idOf l.name i == id then some (.leaf l, []) else none
   | .scope s body =>
@@ -441,11 +440,11 @@ def placeOf (id : String) (w : Where) (i : Nat) :
       | 0 => none
       | _ + 1 =>
         (placeOfList id (w.enter s.name i) 0 body).map fun (e, around) =>
-          (e, around ++ [(if validSegment s.name then w.idOf s.name i else "", s.xform)])
+          (e, around ++ [(if validSegment s.name then w.idOf s.name i else "", s)])
 
 /-- The first element with the id `id` in the elements, numbered from `i` (`placeOf`). -/
 def placeOfList (id : String) (w : Where) (i : Nat) :
-    List (Elem K) → Option (Elem K × List (String × Xform K))
+    List (Elem K) → Option (Elem K × List (String × Scope K))
   | [] => none
   | e :: es =>
     match placeOf id w i e with
@@ -461,8 +460,52 @@ structure Watch (K : Type) where
   /-- The element of the object at the tracked values. -/
   elem : (String → Rat) → Option (Elem K)
   /-- The scopes around the object at the tracked values, the innermost first: the track of each,
-  and its transformation. -/
+  and its transformation, with the full ids of the names in it. -/
   around : (String → Rat) → List (Track K × Xform K)
+  /-- The number of the first scopes of `around` that are wrappers of the object: they move the
+  whole element, its ends that are given by names too. -/
+  wraps : (String → Rat) → Nat := fun _ => 0
+  /-- The full id of a name that the element of the object uses, for the id of the named scope in
+  which it uses it. -/
+  refer : String → String → String := fun _ n => n
+  /-- The ids of the elements that the coordinates of the object, of what replaces it and of the
+  scopes around it name. -/
+  refs : List String := []
+
+/-- The coordinate with `f` applied to each name. -/
+def renameCoord (f : String → String) : Coord K → Coord K
+  | .pt p => .pt p
+  | .anchor n a => .anchor (f n) a
+  | .border n c => .border (f n) (renameCoord f c)
+  | .shift c v => .shift (renameCoord f c) v
+  | .nudge c d => .nudge (renameCoord f c) d
+  | .between a b t => .between (renameCoord f a) (renameCoord f b) t
+  | .corner a b => .corner (renameCoord f a) (renameCoord f b)
+  | .polar c r t => .polar (renameCoord f c) r t
+  | .foot p a b => .foot (renameCoord f p) (renameCoord f a) (renameCoord f b)
+  | .lineMeet a b c d =>
+    .lineMeet (renameCoord f a) (renameCoord f b) (renameCoord f c) (renameCoord f d)
+  | .meet p q k => .meet (f p) (f q) k
+  | .along p t => .along (f p) t
+
+/-- The steps with `f` applied to each name. -/
+def renameSteps (f : String → String) (ss : List (Xform.Step K)) : List (Xform.Step K) :=
+  ss.map fun
+    | .origin c => .origin (renameCoord f c)
+    | s => s
+
+/-- The id of the named scope around the element with the id `id` (`""` at the top). -/
+def scopeOf (id : String) : String := ".".intercalate (segmentsOf id).dropLast
+
+/-- The element of `ids` that the name `n` stands for in the scope with the id `scope`: the name
+under the innermost scope around that declares it, as in the picture core; `n` when no element has
+the name. `fuel` bounds the depth of the scopes. -/
+def referIn (ids : List String) : Nat → String → String → String
+  | 0, _, n => n
+  | fuel + 1, scope, n =>
+    if scope.isEmpty then n
+    else if ids.contains (scope ++ "." ++ n) then scope ++ "." ++ n
+    else referIn ids fuel (scopeOf scope) n
 
 /-- The list without the names that come again. -/
 def dedupNames : List String → List String → List String
@@ -483,23 +526,30 @@ def Cue.moves (c : Cue K) : Bool :=
   | .motion .. | .custom .. => true
   | _ => false
 
-/-- The cues of `sorted` that can move a point of the object of the watch `w`: the moves of the
-object and of the scopes around it, the changes of the tracked values for a dependent element, and
-the moves of the paths (among `watches`) on which a clip puts the object. `start` gives the
-tracked values at the start. -/
+/-- The names of `start`, and the names of all that decides their places: the elements that they
+name, the scopes around them, and the paths on which a clip puts them, `fuel` steps far. -/
+def reach (sorted : List (Cue K)) (watches : List (Watch K)) (v : String → Rat) :
+    Nat → List String → List String
+  | 0, names => names
+  | fuel + 1, names =>
+    let next := dedupNames (names ++ names.flatMap fun n =>
+      let own := match watches.find? (·.track.name == n) with
+        | some w => w.refs ++ (w.around v).filterMap fun (tr, _) =>
+            if tr.name.isEmpty then none else some tr.name
+        | none => []
+      own ++ sorted.filterMap fun c =>
+        match c.clip with
+        | .act m (.along p ..) _ _ => if m == n then some p else none
+        | _ => none) []
+    if next.length == names.length then names else reach sorted watches v fuel next
+
+/-- The cues of `sorted` that can move a point of the object of the watch `w`: the moves of all that
+decides its place (`reach`), and the changes of the tracked values when a dependent element is among
+it. `start` gives the tracked values at the start. -/
 def stirring (sorted : List (Cue K)) (watches : List (Watch K)) (start : String → Rat)
     (w : Watch K) : List (Cue K) :=
-  let names (w : Watch K) : List String :=
-    w.track.name :: (w.around start).filterMap fun (tr, _) =>
-      if tr.name.isEmpty then none else some tr.name
-  let own := names w
-  let onPaths := sorted.flatMap fun c =>
-    match c.clip with
-    | .act n (.along p ..) _ _ =>
-      if own.contains n then ((watches.find? (·.track.name == p)).map names).getD [p] else []
-    | _ => []
-  let all := own ++ onPaths
-  let depends := w.track.centerAt.isSome
+  let all := reach sorted watches start (watches.length + 1) [w.track.name]
+  let depends := watches.any fun w => w.track.centerAt.isSome && all.contains w.track.name
   sorted.filter fun c =>
     (c.moves && c.names.any (all.contains ·)) ||
       match c.clip with
@@ -519,8 +569,8 @@ structure Prepared (K : Type) where
   /-- The insets: the name, the frame at the start, and the cues of its camera, in order. -/
   insets : List (String × Frame × List (Cue K)) := []
   /-- The objects whose places the scene reads: those that a camera follows or that have a trail,
-  and the paths on which a clip puts an object. Empty for a scene without such a camera and
-  without a trail. -/
+  the paths on which a clip puts an object, and the elements that the coordinates of these name.
+  Empty for a scene without such a camera and without a trail. -/
   watches : List (Watch K) := []
   /-- The trails: each with the cues that can move its point, in order, and the number of the
   element of the stage before which it is drawn. -/
@@ -532,6 +582,9 @@ structure Prepared (K : Type) where
   the name of the part, for each name of a track that no element has and that is under the id of
   an element. -/
   parts : List (String × String × String)
+  /-- The beginning of the names of the coordinates in a trail: no name of the scene is this with a
+  number after it. -/
+  helper : String := "p"
 
 end Scene
 
@@ -659,15 +712,35 @@ def prepare : Prepared K :=
           ((targetsList {} 0 (s.stage ++ s.derived.map (· v))).lookup n).bind centerOf?)
     { name := n, center, centerAt, present, cues }
   let start (x : String) : Rat := (s.trackers.lookup x).getD 0
+  let ids := targets.map (·.1)
+  let refer := referIn ids maxDepth
   let watch (n : String) : Watch K :=
-    let read (r : Option (Elem K × List (String × Xform K))) :=
-      (r.map (·.1), ((r.map (·.2)).getD []).map fun (m, x) =>
-        ((if m.isEmpty then { name := m } else track m : Track K), x))
+    let read (r : Option (Elem K × List (String × Scope K))) :=
+      let scopes := (r.map (·.2)).getD []
+      (r.map (·.1),
+        scopes.zipIdx.map fun ((m, sc), i) =>
+          let outside := ((scopes.drop (i + 1)).find? fun q => !q.1.isEmpty).elim "" (·.1)
+          ((if m.isEmpty then { name := m } else track m : Track K),
+            (⟨renameSteps (refer outside) sc.xform.steps⟩ : Xform K)),
+        (scopes.takeWhile (·.2.wrapper)).length)
+    let tr := track n
+    let shapes : List (Elem K) := tr.cues.filterMap fun c =>
+      match c.clip with
+      | .act _ (.become e) _ _ | .act _ (.morph e) _ _ => some e
+      | _ => none
+    let refs (q : Option (Elem K) × List (Track K × Xform K) × Nat) : List String :=
+      let used := usedNamesList (scopeOf n) (q.1.toList ++ shapes)
+      dedupNames (used.map (fun (m, k) => refer m k) ++
+        q.2.1.flatMap fun (_, x) => usedNames.stepNames x.steps) []
     match placeOfList n {} 0 s.stage with
-    | some r => let q := read (some r); ⟨track n, fun _ => q.1, fun _ => q.2⟩
+    | some r =>
+      let q := read (some r)
+      { track := tr, elem := fun _ => q.1, around := fun _ => q.2.1, wraps := fun _ => q.2.2
+        refer, refs := refs q }
     | none =>
       let find (v : String → Rat) := read (placeOfList n {} 0 (s.derived.map (· v)))
-      ⟨track n, fun v => (find v).1, fun v => (find v).2⟩
+      { track := tr, elem := fun v => (find v).1, around := fun v => (find v).2.1
+        wraps := fun v => (find v).2.2, refer, refs := refs (find start) }
   let followed := sorted.filterMap fun c =>
     match c.clip with
     | .camera _ (.follow n) _ _ => some n
@@ -677,7 +750,17 @@ def prepare : Prepared K :=
     | .act _ (.along p ..) _ _ => some p
     | _ => none
   let read := followed ++ s.trails.map (·.of)
-  let watches := if read.isEmpty then [] else (dedupNames (read ++ paths) []).map watch
+  -- the elements that the coordinates of the watched objects name, and those of these
+  let rec named : Nat → List String → List (Watch K) → List (Watch K)
+    | 0, _, ws => ws
+    | fuel + 1, new, ws =>
+      if new.isEmpty then ws
+      else
+        let more := new.map watch
+        let ws := ws ++ more
+        named fuel ((dedupNames (more.flatMap (·.refs)) []).filter fun n =>
+          ids.contains n && !ws.any (·.track.name == n)) ws
+  let watches := if read.isEmpty then [] else named ids.length (dedupNames (read ++ paths) []) []
   let base := s.stage ++ s.derived.map (· start)
   let trails := s.trails.map fun tr =>
     let index := (base.zipIdx.find? fun (e, i) =>
@@ -708,7 +791,10 @@ def prepare : Prepared K :=
     parts := names.filterMap fun n =>
       if (targets.lookup n).isSome then none
       else (splitPart n).bind fun (node, part) =>
-        if (targets.lookup node).isSome then some (n, node, part) else none }
+        if (targets.lookup node).isSome then some (n, node, part) else none
+    helper :=
+      let segments := if s.trails.isEmpty then [] else ids.flatMap segmentsOf
+      freshName "p" (fun pre => segments.any (numbered pre)) segments.length }
 
 end Denotation
 
@@ -1009,57 +1095,296 @@ def Watch.steps (w : Watch K) (v : String → Rat) (t : Rat) : List (Xform.Step 
   (w.track.at v t).moveSteps ++
     (w.around v).flatMap fun (tr, x) => x.steps ++ (tr.at v t).moveSteps
 
-/-- The path of points of the object of the watch at the tracked values `v` and the time `t`, in its
-own coordinates, when it is one path whose coordinates points give. -/
-def Watch.outline? (w : Watch K) (v : String → Rat) (t : Rat) : Option (Picture.Path (K × K)) :=
-  match (w.track.at v t).shape.or (w.elem v) with
-  | some (.leaf (.path _ p ..)) => p.traverse coordPt?
-  | _ => none
+/-- The element of the object of the watch at the tracked values `v` and the time `t`: the one that
+replaced it, or its own. -/
+def Watch.elemAt (w : Watch K) (v : String → Rat) (t : Rat) : Option (Elem K) :=
+  (w.track.at v t).shape.or (w.elem v)
 
-/-- The image of the point under a step of a transformation, with `at_` for the points of the
-coordinates at which a step puts the origin. -/
-def stepSpot (at_ : Coord K → Option (Spot K)) (x : Spot K) : Xform.Step K → Option (Spot K)
-  | .shift v => some { x with point := vadd x.point v }
-  | .scale sx sy => some { x with point := (sx * x.point.1, sy * x.point.2) }
-  | .rotate q o =>
-    let y := Near.rotate q o x.point
-    some { y with near := x.near || y.near }
-  | .reflect a b => if veq a b then none else some { x with point := Geo.reflectLine x.point a b }
-  | .matrix a b c d =>
-    some { x with point := (a * x.point.1 + c * x.point.2, b * x.point.1 + d * x.point.2) }
-  | .origin c => (at_ c).map fun o => ⟨vadd x.point o.point, x.near || o.near⟩
+/-- The element inside its wrappers, with the steps of the wrappers. -/
+def unwrap : Elem K → Elem K × List (Xform.Step K)
+  | .scope s [e] =>
+    if s.wrapper then let (e, ss) := unwrap e; (e, ss ++ s.xform.steps) else (.scope s [e], [])
+  | e => (e, [])
 
-/-- The point `x` carried by the steps, at the tracked values `v` and the time `t`. A place on a
-path is the point that the field holds (`Path.pointAt?`), or a rational point near it
-(`Near.pointAt`). A path that is on a path itself is followed `fuel` times. `none` when the
-coordinates do not give the point. -/
-def Prepared.carry (p : Prepared K) (v : String → Rat) (t : Rat) :
-    Nat → List (Xform.Step K) → Spot K → Option (Spot K)
+/-- The steps of the scopes that the author made around the object of the watch, without those of
+its wrappers and, for an object that is not a scope, without its own moves: a place that the object
+takes from a name is not in the coordinates of these scopes, and the other steps move it with the
+object, as in the picture core (`Ctx.named`). -/
+def Watch.outer (w : Watch K) (v : String → Rat) (t : Rat) : List (Xform.Step K) :=
+  match (w.elemAt v t).map fun e => (unwrap e).1 with
+  | some (.scope ..) => w.steps v t
+  | _ => ((w.around v).drop (w.wraps v)).flatMap fun (tr, x) => x.steps ++ (tr.at v t).moveSteps
+
+/-- True if the steps take circles to circles: each is a turn, a translation, a reflection, a
+placing or a scaling by one factor (up to a sign), or a matrix of these. -/
+def keepsCircles (ss : List (Xform.Step K)) : Bool :=
+  ss.all fun
+    | .scale sx sy => Scalar.isZero (sx - sy) || Scalar.isZero (sx + sy)
+    | .matrix a b c d => (Scalar.isZero (a - d) && Scalar.isZero (b + c)) ||
+      (Scalar.isZero (a + d) && Scalar.isZero (b - c))
+    | _ => true
+
+/-- True if the steps turn the plane over. -/
+def turnsOver (ss : List (Xform.Step K)) : Bool :=
+  ss.foldl (fun over s => over != match s with
+    | .scale sx sy => Scalar.pos sx != Scalar.pos sy
+    | .reflect .. => true
+    | .matrix a b c d => !Scalar.pos (a * d - b * c)
+    | _ => false) false
+
+/-- The segment with its arcs the other way round. -/
+def otherWay {C : Type} : Seg C → Seg C
+  | .arc o c ccw => .arc o c (!ccw)
+  | .arcBy o s => .arcBy o (-s)
+  | .circle o c ccw => .circle o c (!ccw)
+  | .bend c by_ => .bend c (-by_)
+  | s => s
+
+mutual
+
+/-- The place in the world of the coordinate `c` at the tracked values `v` and the time `t`: the
+steps `full` carry the coordinates of `c` to the world, and `outer` are those of them that do not
+move a place that a name gives (`Watch.outer`). The names of `c` are full ids. A place that the
+field holds is exact; one that needs a direction, a square root or a length that the field does not
+hold is a rational point near it. `none` for a coordinate that depends on the outline or on the size
+of a node, and for a name of an element without a place. References are followed `fuel` deep. -/
+def Prepared.place (p : Prepared K) (v : String → Rat) (t : Rat) :
+    Nat → List (Xform.Step K) → List (Xform.Step K) → Coord K → Option (Spot K)
+  | 0, _, _, _ => none
+  | fuel + 1, full, outer, c =>
+    (p.inside v t fuel full outer c).bind
+      (Near.carryBy (fun rest c => p.place v t fuel rest rest c) full)
+
+/-- The place of the coordinate `c` in the coordinates in which it is given (`Prepared.place`). -/
+def Prepared.inside (p : Prepared K) (v : String → Rat) (t : Rat) :
+    Nat → List (Xform.Step K) → List (Xform.Step K) → Coord K → Option (Spot K)
+  | 0, _, _, _ => none
+  | fuel + 1, full, outer, c =>
+    let sub := p.inside v t fuel full outer
+    let world := p.place v t fuel full outer
+    let back (ss : List (Xform.Step K)) :=
+      Near.uncarryBy (fun rest c => p.place v t fuel rest rest c) ss
+    match c with
+    | .pt q => some ⟨q, false⟩
+    | .anchor n a => (p.anchorAt v t fuel n (some a)).bind (back outer)
+    | .border n _ => (p.anchorAt v t fuel n none).bind (back outer)
+    | .shift c d => (sub c).map fun x => { x with point := vadd x.point d }
+    | .nudge c d => if d == (0, 0) then sub c else none
+    | .between a b r =>
+      match sub a, sub b with
+      | some x, some y => some ⟨vlerp x.point y.point r, x.near || y.near⟩
+      | _, _ => none
+    | .corner a b =>
+      -- the axes are those of the page
+      match world a, world b with
+      | some x, some y => back full ⟨(x.point.1, y.point.2), x.near || y.near⟩
+      | _, _ => none
+    | .polar c r q => (sub c).map fun x =>
+      let y := Near.rotate q origin (r, zero)
+      ⟨vadd x.point y.point, x.near || y.near⟩
+    | .foot q a b =>
+      match world q, world a, world b with
+      | some x, some a, some b =>
+        (Geo.foot? x.point a.point b.point).bind fun f => back full ⟨f, x.near || a.near || b.near⟩
+      | _, _, _ => none
+    | .lineMeet a b c d =>
+      match sub a, sub b, sub c, sub d with
+      | some a, some b, some c, some d =>
+        (Geo.lineMeet? a.point b.point c.point d.point).map
+          (⟨·, a.near || b.near || c.near || d.near⟩)
+      | _, _, _, _ => none
+    | .meet a b k => (p.meetAt v t fuel a b k).bind (back outer)
+    | .along path r => (p.alongAt v t fuel path r).bind (back outer)
+
+/-- The place in the world of the anchor `a` of the watched object `n` (any anchor of a named
+coordinate; of a node, the one by which it is placed; `none` for the end of a line at its
+border). -/
+def Prepared.anchorAt (p : Prepared K) (v : String → Rat) (t : Rat) :
+    Nat → String → Option Anchor → Option (Spot K)
   | 0, _, _ => none
-  | fuel + 1, steps, x =>
-    let at_ : Coord K → Option (Spot K)
-      | .along path f =>
-        (p.watches.find? (·.track.name == path)).bind fun q =>
-          (q.outline? v t).bind fun o =>
-            let held := if (q.steps v t).all keepsRatios then o.pointAt? f else none
-            match held with
-            | some y => p.carry v t fuel (q.steps v t) ⟨y, false⟩
-            | none =>
-              let image (y : K × K) : K × K :=
-                ((p.carry v t fuel (q.steps v t) ⟨y, true⟩).map (·.point)).getD y
-              match o with
-              | .segs ss _ =>
-                (Near.pointAt (Near.pieces ss origin origin) image f).map (⟨·, true⟩)
-              | _ => none
-      | c => (coordPt? c).map (⟨·, false⟩)
-    steps.foldlM (stepSpot at_) x
+  | fuel + 1, n, a =>
+    (p.watches.find? (·.track.name == n)).bind fun w => (w.elemAt v t).bind fun e =>
+      let (e, ss) := unwrap e
+      let place (c : Coord K) := p.place v t fuel (ss ++ w.steps v t) (w.outer v t)
+        (renameCoord (w.refer (scopeOf n)) c)
+      match e with
+      | .leaf (.coord _ c) => place c
+      | .leaf (.node _ pos _ b ..) => if a == some b then place pos else none
+      | _ => none
+
+/-- The path of the watched object `n` in its own coordinates, and the steps that carry it to the
+world; of an object with the outline of another one, that one's. -/
+def Prepared.outlineAt (p : Prepared K) (v : String → Rat) (t : Rat) :
+    Nat → String → Option (Picture.Path (Spot K) × List (Xform.Step K))
+  | 0, _ => none
+  | fuel + 1, n =>
+    (p.watches.find? (·.track.name == n)).bind fun w => (w.elemAt v t).bind fun e =>
+      let (e, ss) := unwrap e
+      let full := ss ++ w.steps v t
+      let outer := w.outer v t
+      match e with
+      | .leaf (.path _ (.ofName m) ..) => p.outlineAt v t fuel (w.refer (scopeOf n) m)
+      | .leaf (.path _ o ..) =>
+        (o.traverse fun c =>
+          p.inside v t fuel full outer (renameCoord (w.refer (scopeOf n)) c)).map (·, full)
+      | _ => none
+
+/-- The place in the world at the fraction `r` of the length of the watched path `path`. -/
+def Prepared.alongAt (p : Prepared K) (v : String → Rat) (t : Rat) :
+    Nat → String → Rat → Option (Spot K)
+  | 0, _, _ => none
+  | fuel + 1, path, r =>
+    (p.outlineAt v t fuel path).bind fun (o, ss) =>
+      let carry := Near.carryBy (fun rest c => p.place v t fuel rest rest c) ss
+      let near := o.coords.any (·.near)
+      let o := o.map (·.point)
+      match if ss.all keepsRatios then o.pointAt? r else none with
+      | some y => carry ⟨y, near⟩
+      | none =>
+        match o with
+        | .segs q _ =>
+          let image (y : K × K) : K × K := ((carry ⟨y, true⟩).map (·.point)).getD y
+          (Near.pointAt (Near.pieces q origin origin) image r).map (⟨·, true⟩)
+        | _ => none
+
+/-- The meeting point number `k` in the world of the watched paths `a` and `b`, in the order of `a`.
+-/
+def Prepared.meetAt (p : Prepared K) (v : String → Rat) (t : Rat) :
+    Nat → String → String → Nat → Option (Spot K)
+  | 0, _, _, _ => none
+  | fuel + 1, a, b, k =>
+    match p.outlineAt v t fuel a, p.outlineAt v t fuel b with
+    | some (x, sx), some (y, sy) =>
+      let carry (ss : List (Xform.Step K)) :=
+        Near.carryBy (fun rest c => p.place v t fuel rest rest c) ss
+      -- the path in the world, when it is straight or its arcs stay arcs
+      let world (o : Picture.Path (Spot K)) (ss : List (Xform.Step K)) :
+          Option (Picture.Path (Spot K)) :=
+        match o with
+        | .segs q r =>
+          if q.any Seg.curved && !keepsCircles ss then none
+          else (Picture.Path.segs (if turnsOver ss then q.map otherWay else q) r).traverse
+            (carry ss)
+        | _ => none
+      let num (q : Spot K) : Near.Num × Near.Num :=
+        (Scalar.ofRat (Near.rat q.point.1), Scalar.ofRat (Near.rat q.point.2))
+      let ofNum (q : Near.Num × Near.Num) : K × K := (Scalar.ofRat q.1.val, Scalar.ofRat q.2.val)
+      let algebra : Option (List (Spot K)) :=
+        match world x sx, world y sy with
+        | some x, some y =>
+          let held := if x.coords.any (·.near) || y.coords.any (·.near) then none
+            else (x.map (·.point)).meets? (y.map (·.point))
+          match held with
+          | some ps => some (ps.map (⟨·, false⟩))
+          | none => ((x.map num).meets? (y.map num)).map fun ps => ps.map fun q => ⟨ofNum q, true⟩
+        | _, _ => none
+      match algebra with
+      | some ps => ps[k]?
+      | none =>
+        let arcs (o : Picture.Path (Spot K)) (ss : List (Xform.Step K)) : Near.Arcs :=
+          match o with
+          | .segs q _ => Near.arcsOf (q.map (·.map (·.point))) fun y =>
+              ((carry ss ⟨y, true⟩).map (·.point)).getD origin
+          | _ => []
+        (Near.meets (arcs x sx) (arcs y sy))[k]?.map fun q =>
+          ⟨(Scalar.ofRat q.1, Scalar.ofRat q.2), true⟩
+    | _, _ => none
+
+end
+
+/-- The depth to which the references of a coordinate are followed. -/
+def Prepared.depth : Nat := 48
+
+/-- The point `x` carried by the steps, at the tracked values `v` and the time `t`
+(`Near.carryBy`). -/
+def Prepared.carry (p : Prepared K) (v : String → Rat) (t : Rat) :
+    List (Xform.Step K) → Spot K → Option (Spot K) :=
+  Near.carryBy fun rest c => p.place v t Prepared.depth rest rest c
+
+mutual
+
+/-- Points whose box has the center of the box of the element, in the coordinates around it: the
+places of the coordinates of a node placed by its center, of a named coordinate, and of a path of
+straight lines, and two corners of the square around a circle, also inside scopes. The steps `full`
+carry the coordinates around the element to the world (`Prepared.place`), and `scope` is the id of
+the named scope around it. -/
+def Prepared.boxSpots (p : Prepared K) (w : Watch K) (v : String → Rat) (t : Rat)
+    (full outer : List (Xform.Step K)) (scope : String) : Elem K → Option (List (Spot K))
+  | .leaf l =>
+    let spot (c : Coord K) : Option (Spot K) :=
+      p.inside v t Prepared.depth full outer (renameCoord (w.refer scope) c)
+    match l with
+    | .node _ pos _ a .. => if a == .center then (spot pos).map ([·]) else none
+    | .coord _ c => (spot c).map ([·])
+    | .path _ (.segs [.circle o c _] _) .. =>
+      match spot o, spot c with
+      | some o, some c =>
+        let d := vsub c.point o.point
+        let q := vnormSq d
+        let (r, near) : K × Bool :=
+          if Scalar.isZero d.1 then (d.2, false)
+          else if Scalar.isZero d.2 then (d.1, false)
+          else match Scalar.sqrt? q with
+            | some r => (r, false)
+            | none => (Scalar.ofRat (Near.sqrt (Near.rat q)), true)
+        some [⟨vsub o.point (r, r), o.near || c.near || near⟩,
+          ⟨vadd o.point (r, r), o.near || c.near || near⟩]
+      | _, _ => none
+    | .path _ (.segs ss _) .. =>
+      if ss.any Seg.curved then none else Impl.traverseList spot (ss.flatMap Seg.coords)
+    | _ => none
+  | .scope s body =>
+    let inner := s.xform.steps ++ full
+    (p.boxSpotsList w v t inner (if s.wrapper then outer else inner)
+        (if validSegment s.name then joinId scope s.name else scope) body).bind
+      (Impl.traverseList (p.carry v t s.xform.steps))
+
+/-- The points of the elements together (`Prepared.boxSpots`). -/
+def Prepared.boxSpotsList (p : Prepared K) (w : Watch K) (v : String → Rat) (t : Rat)
+    (full outer : List (Xform.Step K)) (scope : String) : List (Elem K) → Option (List (Spot K))
+  | [] => some []
+  | e :: es =>
+    match p.boxSpots w v t full outer scope e, p.boxSpotsList w v t full outer scope es with
+    | some x, some xs => some (x ++ xs)
+    | _, _ => none
+
+end
+
+/-- The center that the coordinates of the object of the watch hold by themselves (`Track.ctr`).
+`none` also for an object with a corner of two points, which is by the axes of the page, when a step
+that carries the object to the world does not keep these axes. -/
+def Watch.ctr (w : Watch K) (v : String → Rat) (t : Rat) : Option (K × K) :=
+  let keepsAxes : Xform.Step K → Bool
+    | .shift _ | .scale .. | .origin _ => true
+    | _ => false
+  if (w.elemAt v t).any cornered && !(w.steps v t).all keepsAxes then none
+  else w.track.ctr v (w.track.at v t)
+
+/-- The center of the object of the watch `w` in its own coordinates, at the tracked values `v` and
+the time `t`: the one that its coordinates hold (`Track.ctr`), or the center of the box of the
+places of its coordinates (`Prepared.boxSpots`). A circle alone has its center, whatever its radius
+is. -/
+def Prepared.middle (p : Prepared K) (w : Watch K) (v : String → Rat) (t : Rat) : Option (Spot K) :=
+  match w.ctr v t with
+  | some x => some ⟨x, false⟩
+  | none =>
+    (w.elemAt v t).bind fun e =>
+      let (full, outer) := (w.steps v t, w.outer v t)
+      match e with
+      | .leaf (.path _ (.segs [.circle o _ _] _) ..) =>
+        p.inside v t Prepared.depth full outer (renameCoord (w.refer (scopeOf w.track.name)) o)
+      | e => (p.boxSpots w v t full outer (scopeOf w.track.name) e).bind fun xs =>
+        (boxCenter? (xs.map (·.point))).map fun x => ⟨x, xs.any (·.near)⟩
 
 /-- The place in the world, at the time `t`, of the point `point` of the object of the watch `w`
 (`none`: its center). -/
 def Prepared.spotAt (p : Prepared K) (w : Watch K) (point : Option (K × K)) (t : Rat) :
     Option (Spot K) :=
   let v := p.valueFn t
-  (point.or (w.track.ctr v (w.track.at v t))).bind fun x => p.carry v t 4 (w.steps v t) ⟨x, false⟩
+  let x : Option (Spot K) := match point with
+    | some x => some ⟨x, false⟩
+    | none => p.middle w v t
+  x.bind (p.carry v t (w.steps v t))
 
 /-- The center in the world, at the time `t`, of the watched object `n`. -/
 def Prepared.centerAt (p : Prepared K) (n : String) (t : Rat) : Option (Spot K) :=
@@ -1131,10 +1456,51 @@ def Prepared.fixed (p : Prepared K) (path : String) : Bool :=
     q.track.centerAt.isNone && q.track.cues.all (!·.moves) &&
       (q.around fun _ => 0).all fun (tr, _) => tr.cues.all (!·.moves)
 
+/-- The parts of the watched path `path` that are its subpaths, each with the fractions of the
+length of the path at its start and at its end, and whether the field holds these: the place at a
+fraction of the length goes through the subpaths in order. -/
+def Prepared.legs (p : Prepared K) (v : String → Rat) (t : Rat) (path : String) :
+    List (List (Seg (K × K)) × Rat × Rat) × Bool :=
+  match p.outlineAt v t Prepared.depth path with
+  | none => ([], false)
+  | some (o, ss) =>
+    let near := o.coords.any (·.near)
+    let o := o.map (·.point)
+    let held : Option (List Rat) :=
+      if near || !ss.all keepsRatios then none
+      else o.lengths?.bind fun ls =>
+        let total := ls.foldl (fun x l => x + l.straight) (zero : K)
+        if Scalar.isZero total then none
+        else Impl.traverseList (fun l =>
+          let q := Near.rat (l.straight / total)
+          if l.arcs.isEmpty && keq (Scalar.ofRat q) (l.straight / total) then some q else none) ls
+    let image (y : K × K) : K × K := ((p.carry v t ss ⟨y, true⟩).map (·.point)).getD y
+    let shares : List Rat := held.getD <|
+      let ls := o.subpaths.map fun q => (Near.pieces q origin origin).foldl (fun acc q =>
+        acc + ((q.measure image).getLast?.getD 0)) 0
+      let total := ls.foldl (· + ·) 0
+      ls.map fun l => if total = 0 then 0 else l / total
+    let ends := shares.foldl (fun (acc : List (Rat × Rat) × Rat) l =>
+      (acc.1 ++ [(acc.2, acc.2 + l)], acc.2 + l)) ([], 0)
+    ((o.subpaths.zip ends.1), held.isSome)
+
+/-- The number of the subpath on which the object of the watch is, when a clip has put it on a path.
+-/
+def Prepared.legAt (p : Prepared K) (w : Watch K) (v : String → Rat) (t : Rat) : Nat :=
+  match (w.track.at v t).place with
+  | none => 0
+  | some (path, f) =>
+    let subpaths := match p.outlineAt v t Prepared.depth path with
+      | some (o, _) => o.subpaths.length
+      | none => 0
+    if subpaths ≤ 1 then 0 else ((p.legs v t path).1.takeWhile fun l => l.2.2 < f).length
+
 /-- What the point `point` of the object of the watch `w` does from the time `a` to the time `b`,
 between which the cues of `cues` neither start nor end. A clip that moves the point alone, after
 every move that has ended, traces a segment, an arc or a part of a path: the scopes around the
-object keep a segment straight, and keep an arc when they turn, shift and scale it. -/
+object keep a segment straight, and keep an arc when they turn, shift and scale it. A point whose
+place depends on other elements, and a point that is on a path inside a scope that moves, is
+sampled. -/
 def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cues : List (Cue K))
     (a b : Rat) : Stretch K :=
   match cues.filter fun c => c.start < b && a < c.stop with
@@ -1153,7 +1519,11 @@ def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (c
         let δ := tr.at v a
         let up := above.flatMap fun (tr, x) => x.steps ++ (tr.at v a).moveSteps
         let (lo, hi) := (progress c.start d r a, progress c.start d r b)
-        if !last || !r.oneWay ((a - c.start) / d) then .sampled
+        let onPath := (levels.takeWhile fun l => l.1.name != n).any fun l =>
+          (l.1.at v a).place.isSome
+        let m := (a + b) / 2
+        let free := (point.or (w.ctr v a)).isSome && (point.or (w.ctr (p.valueFn m) m)).isSome
+        if !last || !r.oneWay ((a - c.start) / d) || onPath || !free then .sampled
         else match act with
           | .slide _ | .apply .. | .scale _ (some _) => .line
           | .scale _ none => if own && point.isNone then .still else .line
@@ -1161,12 +1531,12 @@ def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (c
             if own && point.isNone && center.isNone then .still
             else if !up.all keepsArcs then .sampled
             else
-              match p.carry v a 4 (δ.placeSteps ++ up) ⟨δ.center (tr.ctr v δ) center, false⟩ with
+              match p.carry v a (δ.placeSteps ++ up) ⟨δ.center (tr.ctr v δ) center, false⟩ with
               | some ⟨o, false⟩ => .arc o (q * (hi - lo))
               | _ => .sampled
           | .along path x y =>
             match (point.or (tr.ctr v δ)).bind fun m =>
-                p.carry v a 4 (poseXform δ.pose).steps ⟨m, false⟩ with
+                p.carry v a (poseXform δ.pose).steps ⟨m, false⟩ with
             | some ⟨m, false⟩ =>
               if own && up.isEmpty && p.fixed path then
                 .part path m (x + (y - x) * lo) (x + (y - x) * hi)
@@ -1196,7 +1566,8 @@ def Tracing.lines {K : Type} (s : Tracing K) : List (Elem K) :=
 /-- The place of the point `point` of the object of the watch `w` at the time `t`, as a coordinate
 of a trail, for `p` with the cues to read at `t`. A place that the field holds is a point. Another
 one is a named coordinate under the moves of the object, so that the picture core places it as it
-places the object; on a path that moves, it is a rational point near it. `pre` begins the name. -/
+places the object; where this needs the place of another element that moves, or a path under a scope
+that moves, it is a rational point near it. `pre` begins the name. -/
 def Prepared.trailPoint (p : Prepared K) (w : Watch K) (point : Option (K × K)) (pre : String)
     (t : Rat) (s : Tracing K) : Coord K × Tracing K :=
   let v := p.valueFn t
@@ -1207,10 +1578,16 @@ def Prepared.trailPoint (p : Prepared K) (w : Watch K) (point : Option (K × K))
   | some ⟨x, true⟩ =>
     let around := (w.around v).map fun (tr, x) => (tr.at v t, x)
     let places := (δ :: around.map (·.1)).filterMap (·.place)
-    if places.all fun (path, _) => p.fixed path then
+    let plain := around.all fun (δ, x) => x.steps.isEmpty && δ.pose.isEmpty
+    let origins := around.any fun (_, x) => x.steps.any fun
+      | .origin _ => true
+      | _ => false
+    let held := (point.or (w.ctr v t)).isSome && !origins &&
+      (places.isEmpty || (plain && places.all fun (path, _) => p.fixed path))
+    if held then
       let name := s!"{pre}{s.coords.length}"
       let e : Elem K := applyPose δ.pose δ.place
-        (.leaf (.coord name (.pt ((point.or (w.track.ctr v δ)).getD origin))))
+        (.leaf (.coord name (.pt ((point.or (w.ctr v t)).getD origin))))
       let e := around.foldl (fun e (δ, x) => applyPose δ.pose δ.place (e.xform x)) e
       (.anchor name .center, { s with coords := e :: s.coords })
     else (.pt x, { s with loose := true })
@@ -1239,9 +1616,30 @@ def Prepared.trace (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cue
     let n : Rat := ((max samples 1 : Nat) : Rat)
     let first := (a * n).floor + 1
     let count := ((b * n).ceil - first).toNat
-    let s := (List.range count).foldl (fun s (i : Nat) =>
-      lineTo s (p.trailPoint w point pre (((first + i : Int) : Rat) / n) s)) (start a s)
-    { lineTo s (ending b s) with loose := true }
+    let leg (t : Rat) : Nat := p.legAt w (p.valueFn t) t
+    let place (t : Rat) (s : Tracing K) := p.trailPoint w point pre t s
+    let moveTo (s : Tracing K) (cs : Coord K × Tracing K) : Tracing K :=
+      { cs.2 with segs := .move cs.1 :: s.segs }
+    -- a place that jumps to another subpath of its path starts a new line: the time `t` of the
+    -- number `k` of the subpath, after the time `t₀` of the number `k₀`, with the jump between two
+    -- times that are found by halvings
+    let next (acc : Tracing K × Rat × Nat) (t : Rat) (k : Nat)
+        (last : Tracing K → Coord K × Tracing K) : Tracing K × Rat × Nat :=
+      let (s, t₀, k₀) := acc
+      if k == k₀ then (lineTo s (last s), t, k)
+      else
+        let (x, y) := (List.range 12).foldl (fun (x, y) _ =>
+          let m := (x + y) / 2
+          if leg m == k₀ then (m, y) else (x, m)) (t₀, t)
+        let s := lineTo s (place x s)
+        let s := moveTo s (place y s)
+        (lineTo s (last s), t, k)
+    let acc := (List.range count).foldl (fun (acc : Tracing K × Rat × Nat) (i : Nat) =>
+      let t : Rat := ((first + i : Int) : Rat) / n
+      next acc t (leg t) (place t)) (start a s, a, leg a)
+    let q := p.before b
+    let (s, _) := next acc b (q.legAt (w.before b) (q.valueFn b) b) (ending b)
+    { s with loose := true }
   let out := spans.foldl (fun s (a, b) =>
     -- a clip without a duration can move the point from one place to another
     let s : Tracing K := if cues.any fun c => c.start == a && c.stop == a then
@@ -1252,15 +1650,28 @@ def Prepared.trace (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cue
     | .line => let s := start s; lineTo s (ending b s)
     | .arc o sweep => let s := start s; { s with segs := .arcBy (.pt o) sweep :: s.segs }
     | .part path m lo hi =>
-      let st : StyleDelta := { trim := some (min lo hi, max lo hi), stroked := some true }
+      let (lo, hi) := (min lo hi, max lo hi)
+      let style (lo hi : Rat) : StyleDelta := { trim := some (lo, hi), stroked := some true }
       let v := p.valueFn a
-      let part : Option (Elem K) :=
-        if Scalar.isZero m.1 && Scalar.isZero m.2 then
-          some (.leaf (.path "" (.ofName path) st))
-        else (p.watches.find? (·.track.name == path)).bind fun q => (q.outline? v a).map fun o =>
-          .scope { xform := ⟨q.steps v a ++ [.shift m]⟩ } [.leaf (.path "" (o.map .pt) st)]
-      match part with
-      | some e => { s with paths := e :: s.lines ++ s.paths, segs := [], down := false }
+      let (legs, held) := p.legs v a path
+      let shifted := !(Scalar.isZero m.1 && Scalar.isZero m.2)
+      let parts : Option (List (Elem K) × Bool) :=
+        if legs.length ≤ 1 && !shifted then
+          some ([.leaf (.path "" (.ofName path) (style lo hi))], false)
+        else (p.outlineAt v a Prepared.depth path).map fun (o, ss) =>
+          let under (q : Picture.Path (K × K)) (st : StyleDelta) : Elem K :=
+            .scope { xform := ⟨ss ++ [.shift m]⟩ } [.leaf (.path "" (q.map .pt) st)]
+          let near := o.coords.any (·.near)
+          if legs.length ≤ 1 then ([under (o.map (·.point)) (style lo hi)], near)
+          else
+            (legs.filterMap fun (q, x, y) =>
+              if y ≤ lo || hi ≤ x then none
+              else some (under (.segs q) (style (max 0 ((lo - x) / (y - x)))
+                (min 1 ((hi - x) / (y - x))))), near || !held)
+      match parts with
+      | some (es, loose) =>
+        { s with paths := es.reverse ++ s.lines ++ s.paths, segs := [], down := false
+                 loose := s.loose || loose }
       | none => sampled a b s
     | .sampled => sampled a b s) ({} : Tracing K)
   (out.coords.reverse ++ (out.lines ++ out.paths).reverse, out.loose)
@@ -1277,14 +1688,15 @@ def Prepared.trailAt (p : Prepared K) (tr : Trail K) (cues : List (Cue K)) (t : 
       let from_ (pre : String) (a b : Rat) : List (Elem K) × Bool :=
         if b ≤ a then ([], false) else p.trace w tr.point cues tr.samples pre a b
       match tr.fade with
-      | none => from_ "p" tr.start (movedUntil cues ending)
+      | none => from_ p.helper tr.start (movedUntil cues ending)
       | some d =>
         let n := max tr.steps 1
         (List.range n).foldl (fun acc j =>
           -- part `i` is `i` parts older than the present
           let i := n - 1 - j
           let old (k : Nat) : Rat := t - d * (k : Rat) / (n : Rat)
-          let (es, loose) := from_ s!"p{i}_" (max tr.start (old (i + 1))) (min ending (old i))
+          let (es, loose) :=
+            from_ s!"{p.helper}{i}_" (max tr.start (old (i + 1))) (min ending (old i))
           if es.isEmpty then acc
           else
             (acc.1 ++ [.scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) } es],
@@ -1445,7 +1857,8 @@ inductive Problem where
   | invalid (at_ : Rat) (why : String)
   /-- A turn or a scaling at the time `at_` names no center, and the coordinates of the object `n`
   do not give one in the field; or a camera follows `n` or `n` has a trail from the time `at_`, and
-  its coordinates do not give its place. -/
+  its coordinates do not give its place; or `n` is a path without places on which such an object
+  is. -/
   | noCenter (at_ : Rat) (n : String)
   /-- An act at the time `at_` on the part `n` of the text of a node that is not a paint. -/
   | partAct (at_ : Rat) (n : String)
@@ -1499,6 +1912,19 @@ def runTogether (a b a' b' : Rat) : Bool :=
   (a < b' && a' < b) || (a == b && a' == b' && a == a') || (a == b && a' < a && a < b') ||
     (a' == b' && a < a' && a' < b)
 
+/-- True if two camera moves that run together are no single move: one sets the center, or the
+height, that the other one changes. Two pans, two zooms, and a pan and a zoom compose; a camera that
+follows an object can zoom. -/
+def CameraAct.against : CameraAct → CameraAct → Bool
+  | .follow _, .zoom _ | .zoom _, .follow _ => false
+  | .follow _, _ | _, .follow _ | .to .., _ | _, .to .. => true
+  | _, _ => false
+
+/-- The reason of the problem of two camera moves of the view `view` that do not go together. -/
+def cameraConflict (view : String) : String :=
+  s!"two moves of the camera of {if view.isEmpty then "the scene" else s!"the inset {view}"} at \
+    one time, of which one sets what the other one changes"
+
 /-- The reason of the problem of a clip that an inset cannot do. -/
 def insetAct : String :=
   "an inset can enter, fade, be painted and leave, and its camera can move; it has no other clip"
@@ -1528,6 +1954,13 @@ def problems (s : Scene K) : List Problem :=
       | _ => false
   let placed (n : String) (point : Option (K × K)) (t : Rat) : Bool :=
     ((prep.watches.find? (·.track.name == n)).bind fun w => prep.spotAt w point t).isSome
+  -- of an object without a place at `t`, the path on which it is, when that has no places
+  let unplaced (n : String) (t : Rat) : String :=
+    match (prep.watches.find? (·.track.name == n)).bind fun w =>
+        (w.track.at (prep.valueFn t) t).place with
+    | some (path, f) =>
+      if (prep.alongAt (prep.valueFn t) t Prepared.depth path f).isSome then n else path
+    | none => n
   let scene : List Problem :=
     (if 0 < s.frame.height && 0 < s.frame.aspect then []
       else [.badValue 0 "the height or the aspect of the frame of the camera"]) ++
@@ -1560,7 +1993,7 @@ def problems (s : Scene K) : List Problem :=
         (if !known tr.of then [.unknownObject tr.start tr.of]
           else if tr.of == tr.name then [.badValue tr.start s!"the object of the trail {tr.name}"]
           else if placed tr.of tr.point (s.clampTime tr.start) then []
-          else [.noCenter tr.start tr.of])
+          else [.noCenter tr.start (unplaced tr.of (s.clampTime tr.start))])
   let perCue := cs.zipIdx.flatMap fun (c, i) =>
     match c.clip with
     | .act n a d r =>
@@ -1595,8 +2028,9 @@ def problems (s : Scene K) : List Problem :=
       (match a with
         | .follow n =>
           if !known n then [.unknownObject c.start n]
-          else if placed n none c.start && placed n none c.stop then []
-          else [.noCenter c.start n]
+          else match [c.start, c.stop].find? fun t => !placed n none t with
+            | some t => [.noCenter c.start (unplaced n t)]
+            | none => []
         | .to _ h => if 0 < h then [] else [.badValue c.start "a height of the camera"]
         | .zoom k => if 0 < k then [] else [.badValue c.start "a zoom"]
         | .pan _ => []) ++ durRate c d r
@@ -1618,14 +2052,39 @@ def problems (s : Scene K) : List Problem :=
       if ch == ch' && related ch n n' && runTogether a b a' b' then
         some (.overlap n ch (max a a'))
       else none
+  -- two moves of one camera that run together and change the same of its center and its height
+  let views : List (String × CameraAct × Rat × Rat) := cs.filterMap fun c =>
+    match c.clip with
+    | .camera v a _ _ => some (v, a, c.start, c.stop)
+    | _ => none
+  let cameras := views.zipIdx.flatMap fun ((v, x, a, b), i) =>
+    (views.drop (i + 1)).filterMap fun (v', y, a', b') =>
+      if v == v' && x.against y && runTogether a b a' b' then
+        some (.invalid (max a a') (cameraConflict v))
+      else none
   let names := s.pauses.map (·.1)
   let dups := (names.zipIdx.filter fun (n, i) => (names.take i).contains n).map
     fun (n, _) => Problem.duplicatePause n
-  scene ++ perCue ++ overlaps ++ dups
+  scene ++ perCue ++ overlaps ++ cameras ++ dups
 
-/-- The problems of the scene, and the problem of a loop with a cut that does not close. -/
+/-- The problems of the dependent elements that read a value that the scene does not track, such as
+a `readout` of a misspelled name: such a value is 0 at every time. An element reads one when it is
+another one for other values of the names that are not tracked, at the start or at the end. -/
+def untracked [DecidableEq K] (s : Scene K) : List Problem :=
+  s.derived.zipIdx.filterMap fun (e, i) =>
+    let reads := [0, s.dur].any fun t =>
+      let st := s.stateAt t
+      let at_ (other : Rat) : Elem K := e fun x => (st.values.lookup x).getD other
+      [(1 : Rat), -17 / 3].any fun other => at_ 0 ≠ at_ other
+    if reads then
+      let name := ((targetsList {} 0 [e fun _ => 0]).head?.map (·.1)).getD s!"number {i}"
+      some (.badValue 0 s!"a value that the scene does not track, in the dependent element {name}")
+    else none
+
+/-- The problems of the scene, those of dependent elements that read a value that the scene does not
+track, and the problem of a loop with a cut that does not close. -/
 def check [DecidableEq K] (s : Scene K) : List Problem :=
-  s.problems ++ if s.loop = some .cut ∧ ¬ s.Closes then [.notClosed] else []
+  s.problems ++ s.untracked ++ if s.loop = some .cut ∧ ¬ s.Closes then [.notClosed] else []
 
 /-! ### What is exact and what is an illustration -/
 
@@ -1735,30 +2194,77 @@ changes the shape or the lengths of it or of a scope around it. The moves of the
 slides, scalings by one factor) and the camera keep the ratios of lengths. -/
 def lengthsHeld (s : Scene K) (n : String) (upTo : Rat) : Bool := s.lengths.at n upTo
 
+/-- True if the clip changes the shape of its object. -/
+def Cue.reshapes (c : Cue K) : Bool :=
+  match c.clip with
+  | .act _ a _ _ => a.channel == .shape
+  | .motion .. | .custom .. => true
+  | _ => false
+
 /-- True if the field holds the center of the watched object `n` at every rational time from `from_`
 to `upTo`, by the clips that start before that time: every turn of the object about a given center,
 and every turn of a scope around it, is one that the field holds and has ended when the camera
 starts to follow (`from_`); a place on a path is on a path whose lengths the field holds; every rate
 is exact. The center of a dependent element, and of the object of a function of time, is what the
-function gives. The rule can miss a center that the field holds (a turn about the place of the
-object itself), never the other way. -/
+function gives. A center that the coordinates of the object take from other elements is held when
+the field holds it at `from_` and nothing that decides it moves up to `upTo`, or when each of these
+elements is a point of the same kind and the coordinate needs no direction, length or root (`fuel`
+such steps). The rule can miss a center that the field holds (a turn about the place of the object
+itself after a change of its shape), never the other way. -/
+def steadyFrom (p : Prepared K) (l : Lengths) (from_ upTo : Rat) : Nat → String → Bool
+  | 0, _ => false
+  | fuel + 1, n =>
+    match p.watches.find? (·.track.name == n) with
+    | none => false
+    | some w =>
+      let v := p.valueFn from_
+      let around := w.around v
+      let reshaped := w.track.cues.any fun c => c.start < upTo && c.reshapes
+      let calm (own : Bool) (c : Cue K) : Bool :=
+        upTo ≤ c.start || match c.clip with
+          | .act m (.turn q center) _ r => (own && m == n && center.isNone && !reshaped) ||
+            (r.exact && c.stop ≤ from_ && (Scalar.unit? (K := K) (q * r.final)).isSome)
+          | .act m (.along path ..) _ r => m == n && r.exact && l.at path upTo && p.fixed path
+          | .act _ _ _ r => !c.moves || r.exact
+          | _ => true
+      let moves := w.track.cues.all (calm true) &&
+        around.all fun (tr, x) => tr.cues.all (calm false) && x.steps.all fun
+          | .rotate q _ => (Scalar.unit? (K := K) q).isSome
+          | .origin c => (coordPt? c).isSome
+          | _ => true
+      if (w.ctr v from_).isSome then
+        -- the steps that a cue adds can turn the axes of a corner
+        moves && (!(w.elemAt v from_).any cornered || w.track.cues.all fun c =>
+          upTo ≤ c.start || !c.moves || c.stop ≤ from_)
+      else
+        let held := match p.spotAt w none from_ with
+          | some x => !x.near
+          | none => false
+        -- nothing that decides the place changes
+        let names := reach (p.tracks.flatMap (·.cues)) p.watches v (p.watches.length + 1) [n]
+        let quiet (c : Cue K) : Bool := upTo ≤ c.start || c.stop ≤ from_
+        let still := (p.watches.all fun q => !names.contains q.track.name ||
+            (q.track.cues.all (fun c => !c.moves || quiet c) &&
+              (q.around v).all fun (tr, _) => tr.cues.all fun c => !c.moves || quiet c)) &&
+          ((p.watches.all fun q => !names.contains q.track.name || q.track.centerAt.isNone) ||
+            p.values.all fun (_, _, cs) => cs.all quiet)
+        let rec affine : Coord K → Bool
+          | .pt _ => true
+          | .anchor m _ => steadyFrom p l from_ upTo fuel (w.refer (scopeOf n) m)
+          | .shift c _ => affine c
+          | .between a b _ => affine a && affine b
+          | .lineMeet a b c d => affine a && affine b && affine c && affine d
+          | _ => false
+        let point : Bool := match (w.elemAt v from_).map unwrap with
+          | some (.leaf (.coord _ c), []) => affine c
+          | some (.leaf (.node _ c _ a ..), []) => a == .center && affine c
+          | _ => false
+        held && (still || (moves && !reshaped && w.track.centerAt.isNone && point))
+
+/-- True if the field holds the center of the watched object `n` at every rational time from `from_`
+to `upTo` (`steadyFrom`). -/
 def steadyIn (p : Prepared K) (l : Lengths) (n : String) (from_ upTo : Rat) : Bool :=
-  match p.watches.find? (·.track.name == n) with
-  | none => false
-  | some w =>
-    let around := w.around (p.valueFn from_)
-    let calm (own : Bool) (c : Cue K) : Bool :=
-      upTo ≤ c.start || match c.clip with
-        | .act m (.turn q center) _ r => (own && m == n && center.isNone) ||
-          (r.exact && c.stop ≤ from_ && (Scalar.unit? (K := K) (q * r.final)).isSome)
-        | .act m (.along path ..) _ r => m == n && r.exact && l.at path upTo && p.fixed path
-        | .act _ _ _ r => !c.moves || r.exact
-        | _ => true
-    w.track.cues.all (calm true) &&
-      around.all fun (tr, x) => tr.cues.all (calm false) && x.steps.all fun
-        | .rotate q _ => (Scalar.unit? (K := K) q).isSome
-        | .origin c => (coordPt? c).isSome
-        | _ => true
+  steadyFrom p l from_ upTo 8 n
 
 /-- The row of a cue, when its clip does something; `held n u` is true when the lengths of the
 outline of the object `n` are field values where it is drawn, up to the time `u`
