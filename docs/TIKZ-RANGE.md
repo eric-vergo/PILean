@@ -38,9 +38,9 @@ Each row is one capability. The columns are:
   and `picture-range-nodes` with the row and the cell of the picture, counted from the top left),
   or a check of the test module. "built (A0):" names, for the scene core, a scene of
   `PILeanTest/Scenes.lean`, or a theorem or a check of `PILeanTest/SceneChecks.lean`. "built
-  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "not built
-  in C1" and "not built in A0" mark a row, or a part of a row, of that package that it did not
-  build.
+  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "built (R3)"
+  and "built (F4):" name, for graphs, a function and the test module that checks it. "not built in
+  C1" and "not built in A0" mark a row, or a part of a row, of that package that it did not build.
 * **What a link can state**: what a theorem linked to a picture can pin about the part of the
   picture that uses this capability. This column is strict on purpose: a label that says more
   than was proved is the most serious defect this project can have.
@@ -176,7 +176,7 @@ part for each area of the manual.
 | Path from SVG path data | Path Specifications, The SVG Operation; SVG-Path Library | absent | not supported this round: no importer of a text syntax | none | none |
 | Plot of points or of a function inside a path | Path Specifications, The Plot Operation; Plots of Functions | partial: `Plot.Series.function`, `Plot.Exact.ofExact` (in plots only) | F2a | G-08 Tangent and secant | exact: the values on a stated rational grid; nothing between two samples |
 | Curved `to` path with out and in angles, bend, looseness | Path Specifications, The To Path Operation; To Path Library | partial: bent arrows in `CommDiagram` and `Graph.Fixed` | C1 (`Seg.bend`: a bend by a rational fraction of the chord; out and in directions as turns), F4 | G-38 Markov chain; built (C1): `picture-range-paths` (row 2, cell 4) by directions; `picture-range-paths` (row 2, cell 5) by a bend | exact: end points and the bend; control points from out and in directions: exact when the field holds the turns, else floating (angle unit: open question 1) |
-| Loops at a node | To Path Library, Loops | partial: loops in `FinGraph`, `CommDiagram`, `Graph` | F4 | G-39 DFA | exact: the node and the loop's side; position only for the loop's size |
+| Loops at a node | To Path Library, Loops | partial: loops in `FinGraph`, `CommDiagram`, `Graph` | F4 | G-39 DFA; built (F4): `GraphPanel.loopSide` in `PILeanTest/PanelGraphs.lean` | exact: the node and the loop's side; position only for the loop's size |
 | Repeated parts (`foreach`) | Repeating Things: Foreach | present: Lean functions, `List.map`, `Array.map` | kept (C1) | G-35 Times table on a circle; built (C1): `picture-range-paths` (row 2, cell 6) (a `List.map` of markers) | exact (the list is a Lean value) |
 | Local computation in a path (`let`) | Path Specifications, The Let Operation | present: Lean `let` | kept (C1) | none needed; built (C1): `picture-triangle` (its points are `let` values) | exact |
 | Mathematical expressions in coordinates and options | Mathematical and Object-Oriented Engines; Math Library; Floating Point Unit Library; Fixed Point Arithmetic Library | present: Lean arithmetic (rationals, exact fields, `Float`) | kept (C1) | none needed; built (C1): `picture-triangle` (the circumcenter and the foot are computed) | exact for arithmetic in the field of the picture |
@@ -406,17 +406,18 @@ part for each area of the manual.
 | Edge from the parent: straight, fork, or a custom path | Making Trees Grow, Edges From the Parent Node; Tree Library, Edges From Parent | partial: straight edges | F5 | G-22 Stern-Brocot tree | exact: the edge's ends; choice only for its kind |
 | Missing children and labels on tree edges | Making Trees Grow, Placing Child Nodes: Missing Children | partial: `BinTree` keeps the side of a lone child | F5 | G-22 Stern-Brocot tree | exact |
 | Trees that grow on a circle | Tree Library, Growth Functions (`grow cyclic`, `clockwise from`) | absent | F5 | G-18 Free group Cayley graph | exact for turns that the field holds; else floating |
-| Graph from lists of nodes and edges | Specifying Graphs | present: `Graph.ofPairs`, `ofNames`, `ofLabelled`, `FinGraph` | R3 | G-20 Fano plane | exact: nodes and edges are the relation |
+| Graph from lists of nodes and edges | Specifying Graphs | present: `Graph.ofPairs`, `ofNames`, `ofLabelled`, `FinGraph` | R3 | G-20 Fano plane; built (R3): `Graph.at` in `PILeanTest/PanelGraphs.lean` | exact: nodes and edges are the relation, and each node is at its point |
 | Graph given in a text syntax (the `graph` path command) | Specifying Graphs, Syntax of the Graph Path Command | absent (a bounded DOT reader exists) | not supported this round: no TikZ syntax | none | none |
 | Standard graphs: complete, cycle, path, grid, bipartite | Specifying Graphs, Reference: Predefined Elements | partial: built by hand; Petersen graph in `pilean-mathlib` | X2 (graph families explorer) | X-01 Graph families | exact: the edges are those of the Mathlib graph |
-| Layered layout | Graph Drawing, Layered Layouts; Edge Routing | present: `PILean.Graph.Layered` (splines, orthogonal, bundled) | R3 | G-38 Markov chain | decidable: one route for each edge, layering proved; coordinates: tested only |
+| Layered layout | Graph Drawing, Layered Layouts; Edge Routing | present: `PILean.Graph.Layered` (splines, orthogonal, bundled) | R3 | G-38 Markov chain; built (R3): `Graph.layered` in `PILeanTest/PanelGraphs.lean` | decidable: one route for each edge, layering proved; coordinates: tested only |
 | Tree layout | Graph Drawing, Layouts: Trees | present: `Graph.treeLayout`, `Diagram.tidy` | R3, R5 | G-22 Stern-Brocot tree | exact for `Diagram.tidy`; tested only for `Graph.treeLayout` |
-| Force-based layout | Graph Drawing, Force-Based Methods | absent | F4 (stress majorization, snapped to a dyadic grid) | G-20 Fano plane (variant) | exact: the snapped positions, once they are written into the figure as rational data; that the layout program gives them: tested only (the kernel does not run floating point); that they are a good layout: not stated |
+| Force-based layout | Graph Drawing, Force-Based Methods | present: `Graph.stressPlaces` (stress majorization in integer arithmetic, on a dyadic grid) | F4 | G-20 Fano plane (variant); built (F4): `PILeanTest/PanelGraphs.lean` | exact: the positions, written into the figure as rational data; decidable for a small graph: that the layout gives them; that they are a good layout: not stated |
+| Planar layout | Graph Drawing, the library `planar` in the sources of PGF (section of the manual: name not confirmed) | present: `Graph.planarPlaces?` (barycentres of the faces), `Graph.barycentres?` for a given outer polygon | F4 | X-01 Graph families; built (F4): `PILeanTest/PanelGraphs.lean` | decidable: the straight edges do not cross (`Graph.NoCrossing`), and proved of every drawing that `planarPlaces?` gives; that a graph without one is not planar: not stated |
 | Circular layout | Graph Drawing, Circular Layouts | present: `Graph.circularLayout`, `Layout.circular` (exact) | R3 | G-35 Times table on a circle | exact for `Layout.circular`: its positions are rational data |
 | Phylogenetic tree layout | Graph Drawing, Phylogenetic Trees | absent | not supported this round: a biology layout with no Lean object behind it | none | none |
 | Clusters and nested graphs | Graph Drawing, Using Graph Drawing in TikZ: sublayouts | present: `Graph.Cluster`, `Graph.Compound`, `Nested` | R3 | gallery: compiler modules graph | tested only |
 | Connected components laid out apart and packed | Graph Drawing, Using Graph Drawing in TikZ: Packing of Connected Components | present: `Graph.layoutPacked` (`PILean.Graph.Pack`) | R3 | gallery: compiler modules graph | tested only |
-| Edge labels, parallel edges and self-loops in a layout | Graph Drawing, Using Graph Drawing in TikZ | present: `Graph.Edge.label`, side-by-side parallel edges, loops | R3, F4 | G-38 Markov chain | exact: the edge list; position only for labels |
+| Edge labels, parallel edges and self-loops in a layout | Graph Drawing, Using Graph Drawing in TikZ | present: `Graph.Edge.label`, side-by-side parallel edges, loops | R3, F4 | G-38 Markov chain; built (F4): bends, loops and labels of `Graph.at` in `PILeanTest/PanelGraphs.lean` | exact: the edge list; position only for labels |
 
 ### 1.16 Plots, data visualization, spy, animations, outputs
 
@@ -1107,14 +1108,14 @@ package, the rows marked "kept" among them.
 
 | Table | Rows | Present today | Partial today | Absent today | Delivered this round | Not supported this round |
 |---|---|---|---|---|---|---|
-| Table 1: TikZ and PGF core | 204 | 42 | 72 | 90 | 185 | 19 |
+| Table 1: TikZ and PGF core | 205 | 44 | 72 | 89 | 186 | 19 |
 | Table 2: pgfplots | 73 | 28 | 4 | 41 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 20 | 14 | 25 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 15 | 24 | 43 | 80 | 2 |
 | Table 5: specialized mathematical pictures | 35 | 13 | 5 | 17 | 32 | 3 |
 | Table 6: Manim Community | 115 | 14 | 42 | 59 | 96 | 19 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 595 | 150 | 161 | 284 | 534 | 61 |
+| All capability tables | 596 | 152 | 161 | 283 | 535 | 61 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

@@ -229,6 +229,24 @@ not rational-valued.
   tested (`PILeanTest/GraphOrder.lean`), not proved; that every edge of the input has one route
   is proved for `Graph.layout` only.
 
+**Graphs at exact places** (`PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`,
+`PILean/Panel/Graph.lean`)
+
+* `Graph.drawnNodes_at`, `Graph.drawnEdges_at`, `Graph.drawnEdges_at_ends`: the elements of
+  `g.at layout` read back give the nodes of the graph, in order, with their labels, at the points
+  of the layout, and its edges, in order, each from its source to its target, with an arrowhead
+  exactly when it is directed (for options that do not change a tip).
+  `Diagram.FinGraph.drawnEdges_at`: for the graph of a relation, the edges are the related pairs.
+* `Graph.center?_at`: in the resolved picture, node `i` is at its point.
+* `Graph.drawnEdges_layered`: the edges of `g.layered` are the edges of the graph, in order.
+* `Graph.straightCrossings_eq_nil_iff`: the list of faults of a drawing with straight edges is empty
+  exactly when `Graph.NoCrossing` holds, so the kernel decides it.
+* `Graph.noCrossing_planarPlaces?`: every drawing that the planar layout gives has no crossing.
+  `Graph.barycentres?_mean`: each node inside the polygon is at the mean of its neighbors.
+* Not proved: that a planar graph gets a drawing, that the stress layout lowers the stress, and
+  anything about the places and the curves of `g.layered`. `NoCrossing` is about straight segments:
+  it says nothing about loops, or about parallel edges, which a panel bends apart.
+
 **Animations** (`PILean/Anim/Proofs.lean`)
 
 * `Animation.exactTime_eq`, `Animation.time_eq_exactTime`: the exact time of frame `i` is the

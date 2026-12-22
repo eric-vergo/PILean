@@ -82,6 +82,9 @@ import PILean.Graph.Check
 import PILean.Graph.Dot
 import PILean.Graph.Proofs
 import PILean.Graph.Spec
+import PILean.Graph.Straight
+import PILean.Graph.Stress
+import PILean.Graph.Planar
 import PILean.Raster.Coverage
 import PILean.Raster.Canvas
 import PILean.Raster.Stroke
@@ -91,6 +94,7 @@ import PILean.Raster.SvgRender
 import PILean.Panel.Basic
 import PILean.Panel.Crowded
 import PILean.Panel.Number
+import PILean.Panel.Graph
 import PILean.Scene
 import PILean.Scene.Basic
 import PILean.Scene.Build
