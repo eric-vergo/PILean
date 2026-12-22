@@ -381,10 +381,9 @@ time in one stretch is in the file; what it shows for less may be missing. The s
 times are unequal, so that a periodic change does not look like rest. The speed of a turn is measured
 at each look, and the angle between two looks is what the speeds give (`Course.headings`): the number
 and the direction of the turns are right however far apart the looks are, up to 32768 turns a
-second.
-A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes between two
-looks, and more than 4096 intervals in all are reasons that there is no file. `WebData.sampled` lists
-each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
+second. A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes
+between two looks, and more than 4096 intervals in all are reasons that there is no file.
+`WebData.sampled` lists each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
 without a name by the id of its mark, the camera as `(camera)`.
 
 **Jumps.** Where a clip starts with a jump (a tip that comes with the first bit of a line, a color
