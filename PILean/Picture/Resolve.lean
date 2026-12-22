@@ -435,7 +435,8 @@ structure MarkOf (P B K : Type) where
   frame : Xform K := {}
   /-- The reason that the transformation of the scopes is not exact in the field, if it is not. -/
   frameWhy : Option Reason := none
-  /-- The ids of the scopes with a clip, an opacity or a change around the element, from the outside in. -/
+  /-- The ids of the scopes with a clip, an opacity or a change around the element, from the outside
+  in. -/
   groups : List String := []
   /-- The declared reason, when a scope of the element is declared an illustration. -/
   illustration : Option String := none

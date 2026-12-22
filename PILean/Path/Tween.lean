@@ -13,7 +13,8 @@ A drawing is a list of items (`Item`): paths with their fill and their line. `tw
 items of two drawings and gives for each pair a `Tween`: data from which `Tween.at` makes the shape
 at each fraction of the change. The baked frames use `Tween.at`; a writer of an animated file reads
 the data: the two outlines of a `Tween.shape` have the same commands (`PILean.Morph.Pair`), so
-their `d` attributes, their colors and their widths can be interpolated as they are.
+their `d` attributes, their colors and their widths can be interpolated as they are. The points of
+a tween with a turn go on arcs, so a writer samples `Tween.at` for it.
 
 ## The pairs
 
@@ -21,8 +22,8 @@ their `d` attributes, their colors and their widths can be interpolated as they 
   others. An item without a partner takes the shape of the nearest item of the other drawing as it
   fades.
 * For a formula (`Picture.MorphKind.formula`), the leaves of the two texts are paired: those that
-  `keys` names, then those of the largest groups with the same source text, then those with the
-  same glyph. Two outlines are the same glyph when one is the other moved and scaled
+  `keys` names (equal glyphs first), then those of the largest groups with the same source text,
+  then those with the same glyph. Two outlines are the same glyph when one is the other moved and scaled
   (`Morph.similar?`). The leaves of the first formula without a partner fade out in the first half
   of the change, and those of the second fade in in the second half.
 
@@ -198,7 +199,8 @@ def boxMap (own other : Box) (p : Rat) (turn : Turn) : Affine :=
 partial def Tween.at (p : Rat) : Tween → Shape
   | .shape pair src dst turn carried =>
     let look := src.lerp dst (arcPoint.toFloat p)
-    .path (if carried then pair.carriedAt p turn else pair.at p turn) look.fill look.line look.opacity pair.rule
+    let o := if carried then pair.carriedAt p turn else pair.at p turn
+    .path o look.fill look.line look.opacity pair.rule
   | .window pair src dst turn =>
     let t := arcPoint.toFloat p
     .group #[.group src {} (1 - t), .group dst {} t] {} 1 (some (pair.at p turn)) pair.rule
@@ -436,7 +438,8 @@ def formulaTweens (keys : List (String × String)) (turn : Turn) (as bs : Array 
     usedB := usedB.set! j true
   for i in [0:as.size] do
     if !usedA[i]! then
-      out := out.push (place i as.size, #[.carry as[i]!.shape false as[i]!.box as[i]!.box 0 (1 / 2)])
+      let a := as[i]!
+      out := out.push (place i as.size, #[.carry a.shape false a.box a.box 0 (1 / 2)])
   for j in [0:bs.size] do
     if !usedB[j]! then
       out := out.push (place j bs.size, #[.carry bs[j]!.shape true bs[j]!.box bs[j]!.box (1 / 2) 1])

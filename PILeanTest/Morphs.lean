@@ -203,8 +203,8 @@ def samples : List (String × Scene Rat) :=
       [morph "a" (.scope { clip := some (Path.circle at(1, 0) at(3 / 2, 0)) }
         [inRole (box (0, -1) (2, 1)) (.accent 2)])]),
     ("a pattern and a shading", sceneOf
-      [box (-2, -1) (-1, 0) |>.style { fill := some (.pattern (.checkerboard 4) (.role (.accent 1))) }
-          |>.named "a",
+      [box (-2, -1) (-1, 0)
+          |>.style { fill := some (.pattern (.checkerboard 4) (.role (.accent 1))) } |>.named "a",
         box (0, 0) (1, 1) |>.style { fill := some (.shade (.axis
           [(0, .role (.accent 1)), (1, .role (.accent 2))] 0)) } |>.named "b"]
       [together [morph "a" (inRole (circle at(-1, 0) at(-1 / 2, 0)) (.accent 2)),
@@ -329,6 +329,9 @@ def checks : Array (String × Bool) := #[
     (pairs.filter fun (_, a, b) => a.filled && !a.outline.cmds.isEmpty && b.rule == .nonZero &&
       a.outline.cmds.size != 6).all fun (_, a, b) =>
         (Morph.match? a b).any untwisted),
+  ("morph: a closed line is not turned over by the direction in which it is written",
+    [true, false].all fun ccw => [true, false].all fun d =>
+      (Morph.match? (line (squareOf 25 0 ccw)) (line (circleOf 0 0 28 false d))).any untwisted),
   ("morph: planted: a pair that starts half way round is twisted",
     !untwisted (halfRound 6) && !untwisted (halfRound 4) &&
       (Morph.match? (filled (polygonOf 6 30)) (filled (polygonOf 6 30 (3 / 4)))).any untwisted),
@@ -337,8 +340,8 @@ def checks : Array (String × Bool) := #[
       imageOf (filled (m.at (1 / 2)))
     match mid (squareOf 25) (circleOf 0 0 28) with
     | none => false
-    | some ref => (List.range 4).all fun k => [true, false].all fun ccw => [true, false].all fun d =>
-        (mid (squareOf 25 k ccw) (circleOf 0 0 28 (k % 2 == 0) d)).any (alike ref · 40)),
+    | some ref => (List.range 4).all fun k => [true, false].all fun ccw =>
+        [true, false].all fun d => (mid (squareOf 25 k ccw) (circleOf 0 0 28 (k % 2 == 0) d)).any (alike ref · 40)),
   ("morph: a square goes to itself, whatever its start and its direction are, and stays in place",
     (List.range 4).all fun k => [true, false].all fun ccw =>
       (Morph.match? (filled (squareOf 25)) (filled (squareOf 25 k ccw))).any fun m =>
@@ -365,7 +368,8 @@ def checks : Array (String × Bool) := #[
     let g := polygonOf 10 20 (1 / 4) 0.4
     let h := g.transform { a := 0.7, d := 0.7, e := 13, f := -4 }
     (Morph.match? (filled g) (filled h)).any fun m =>
-      m.src.cmds.size == g.cmds.size && (Morph.similar? g h).any fun (k, _) => (k - 0.7).abs < 1e-6),
+      m.src.cmds.size == g.cmds.size &&
+        (Morph.similar? g h).any fun (k, _) => (k - 0.7).abs < 1e-6),
   ("morph: a turn goes along the arc counterclockwise and ends exactly at the end",
     let q := Morph.arcPoint (1 / 2) (1 / 2) ⟨0, 0⟩ ⟨2, 0⟩
     let r := Morph.arcPoint (1 / 2) (-1 / 2) ⟨0, 0⟩ ⟨2, 0⟩
@@ -434,7 +438,8 @@ def checks : Array (String × Bool) := #[
       !differing.isEmpty && differing.all fun u => u > x.width / 2
     | _, _ => false),
   ("part: a text drawn piece by piece is the text drawn as one",
-    ["$a^2 + b^2 = c^2$", "$x = \\frac{-b \\pm \\sqrt{b^2 - 4 a c}}{2 a}$", "Two words"].all fun t =>
+    ["$a^2 + b^2 = c^2$", "$x = \\frac{-b \\pm \\sqrt{b^2 - 4 a c}}{2 a}$", "Two words"].all
+      fun t =>
       let one := still (sceneOf [node "t" t |>.textSize 16] []) 0
       let many := still (sceneOf [(node "t" t |>.textSize 16).part
         (if t.startsWith "T" then "T" else "@") {}] []) 0

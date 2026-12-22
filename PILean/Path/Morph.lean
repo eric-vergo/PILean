@@ -643,7 +643,8 @@ shape fills the outline; the third if the even-odd rule does. -/
 def units (sh : Region) : Array MorphUnit × Bool × Thunk Bool := Id.run do
   let cs := contours sh.outline
   if !sh.filled then
-    return (cs.map fun c => ⟨if c.closed && c.area2 < 0 then c.reverse else c, #[]⟩, true, Thunk.pure true)
+    let us := cs.map fun c => (⟨if c.closed && c.area2 < 0 then c.reverse else c, #[]⟩ : MorphUnit)
+    return (us, true, Thunk.pure true)
   let closed := cs.filter (·.closed)
   let opens := (cs.filter (!·.closed)).map fun c => (⟨c, #[]⟩ : MorphUnit)
   let sign := closed.map fun c => (if c.area2 < 0 then -1 else 1 : Int)

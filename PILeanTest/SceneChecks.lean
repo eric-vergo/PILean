@@ -417,7 +417,8 @@ def checks : Array (String × Bool) :=
       problemsOf [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arc"]
         [turn "arc" (1 / 4)] == [.noCenter 0 "arc"] &&
         problemsOf [sq] [turn "sq" (1 / 4)] == []),
-    ("scene: an act that a part of a text does not take is reported, and a paint and a move are not",
+    ("scene: an act that a part of a text does not take is reported, and a paint and a move are \
+        not",
       problemsOf [formula "eq" "a + b"] [morph (part "eq" "a") (box (0, 0) (1, 1))] ==
         [.partAct 0 "eq.a"] &&
         problemsOf [formula "eq" "a + b"] [paint (part "eq" "a") .highlight] == [] &&
