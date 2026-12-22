@@ -468,9 +468,11 @@ def playerChecks : List (Bool × String) :=
                                   poster := 1 }
     let math := { film with steps := film.steps.map ({ · with math := true }) }
     let html := (playerHtml math "Figure 9" (base := "x")).render
-    let typeset := (math.steps[0]!.captionHtml "" { html := fun _ tex =>
-      browserFormula #[("class", "math inline")] tex (formulaWords tex) }).render
-    has html "data-say=\"Step 1 of 1: " && [html, typeset].all (fun s => !has s "<img" &&
+    let setTex := fun tex => browserFormula #[("class", "math inline")] tex (formulaWords tex)
+    let typeset := (math.steps[0]!.captionHtml "" { html := fun _ => setTex }).render
+    -- inside the quotation marks of an attribute a `<` begins nothing
+    let said := " data-say=\"Step 1 of 1: href <img src=x onerror=alert(1)> </code > <script >\""
+    has html said && [html.replace said "", typeset].all (fun s => !has s "<img" &&
         !has s "<script" && !has s "<a ") &&
       has typeset "<code class=\"math inline\">\\href{javascript:alert(1)}{x}</code>" &&
       has typeset "&lt;img src=x onerror=alert(1)&gt;" &&

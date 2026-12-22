@@ -124,8 +124,6 @@
     function halt(t) {
       at = t;
       running = false;
-      window.cancelAnimationFrame(frame);
-      frame = 0;
       svgs.forEach(function (s) { s.pauseAnimations(); });
       set(at);
     }
@@ -246,7 +244,6 @@
 
     films.push({
       settle: settle,
-      paint: paint,
       choose: function () {
         shown = svgs.filter(function (s) {
           return window.getComputedStyle(s).visibility !== "hidden";
@@ -280,8 +277,6 @@
     list(document.querySelectorAll(".pilean-motion")).forEach(setup);
     if (!films.length) return;
     window.addEventListener("resize", all("choose"));
-    // A browser that comes back to the page may have given the bars other values.
-    window.addEventListener("pageshow", all("paint"));
     document.addEventListener("visibilitychange", all("settle"));
     if (query && query.addEventListener) query.addEventListener("change", all("motion"));
     new MutationObserver(all("motion")).observe(page,

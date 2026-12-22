@@ -491,6 +491,9 @@ def tied_checks(c, browser, base, url, sid, label, helpers):
     c.check(f"{label}: two steps at one moment are both gone to, each with its caption, and the "
             "steps go on from them", st["steps"][0]["time"] == st["steps"][1]["time"] and not seen,
             str(seen[:2]))
+    f.seek(st["steps"][0]["time"])
+    c.check(f"{label}: at the moment where a step begins, the step before it is still the one shown",
+            f.read()["captions"] == [st["steps"][0]["text"]], str(f.read()["captions"]))
     ctx.close()
 
 
@@ -1182,8 +1185,8 @@ DEFECTS = [
      "scrub", "while the thumb is dragged"),
     ("let go, the film stays paused", "scrubbing = false;", "scrubbing = false; wanted = false;",
      "scrub", "let go"),
-    ("a step begins at its start", "t > s.start + 0.001", "t >= s.start - 0.001", "whole",
-     "each stop has its own caption"),
+    ("a step begins at its start", "t > s.start + 0.001", "t >= s.start - 0.001", "tied",
+     "the step before it is still"),
     ("space on any button plays", "if (ev.target.closest && ev.target.closest(\"button\")) "
      "return;", "", "keyboard", "space on the next button"),
     ("the tab key is caught", "        default: return;", "        case \"Tab\": break;\n"

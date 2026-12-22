@@ -97,8 +97,8 @@ structure Writer where
   sampled : Array String := #[]
   /-- The errors of the pictures drawn, each with the first time at which it was found. -/
   errors : Array (String × Rat) := #[]
-  /-- The reasons that the scene cannot be followed. -/
-  problems : Array String := #[]
+  /-- The reason that the scene cannot be followed. -/
+  problem : Option String := none
 
 /-- The writer as a computation. -/
 abbrev Write := StateM Writer
@@ -120,9 +120,9 @@ def drawnAt (st : Stage K) (t : Rat) : Write Drawn := do
       | none => { w with errors := w.errors.push (e, t) }
   return d
 
-/-- The scene cannot be followed, for the reason `why`. -/
+/-- The scene cannot be followed, for the reason `why`. The first reason is kept. -/
 def giveUp (why : String) : Write Unit :=
-  modify fun w => { w with problems := w.problems.push why }
+  modify fun w => { w with problem := w.problem.or (some why) }
 
 /-- The shape with the path `path` at the time `t`. -/
 def leafAt (st : Stage K) (path : String) (t : Rat) : Write (Option Leaf) := do
@@ -168,7 +168,7 @@ def courseTimes {K : Type} (s : Scene K) : List Rat :=
         | _ => [])
 
 /-- The seconds between the start of an interval and the time that stands for it. -/
-def moment : Rat := 1 / 8388608
+def moment : Rat := 1 / 268435456
 
 /-- The precision, in seconds, with which a change of the list of shapes inside a clip is found. -/
 def switchPrecision : Rat := 1 / 16384
@@ -243,11 +243,12 @@ def intervalsBy (st : Stage K) (u v : Rat) (looks : Array Rat) : Write (Array In
     let h' := (← drawnAt st t).shape
     -- every change between the two times, one after the other
     let mut changes := 0
+    let before := prev
     while h' != h do
       changes := changes + 1
       if changes > maxChanges.1 then
         giveUp s!"the list of shapes changes more than {maxChanges.1} times between \
-          {fmtNum (Exact.toFloat prev) 4} s and {fmtNum (Exact.toFloat t) 4} s"
+          {fmtNum (Exact.toFloat before) 4} s and {fmtNum (Exact.toFloat t) 4} s"
         return out
       let (a, b) ← switchTime st h 64 prev t
       if start < a then out := out.push (interval start a left a)
@@ -266,7 +267,7 @@ def intervalsOf (st : Stage K) (u v : Rat) : Write (Array Interval) := do
   let gap := if running.any (Cue.opaque st.scene) then eventTime else lookGap
   let looks := lookTimes gap u v
   let coarse ← intervalsBy st u v looks
-  if (coarse.filter (!·.still)).size ≤ 1 || !(← get).problems.isEmpty then return coarse
+  if (coarse.filter (!·.still)).size ≤ 1 || (← get).problem.isSome then return coarse
   intervalsBy st u v (lookTimes (min gap (max (1 / 256) ((v - u) / 1024))) u v)
 
 /-- The intervals of the cycle of the file. -/
@@ -280,7 +281,7 @@ def intervals (st : Stage K) : Write (Array Interval) := do
     if out.size > maxChanges.2 then
       giveUp s!"the list of shapes changes too often: more than {maxChanges.2} intervals by \
         {fmtNum (Exact.toFloat v) 4} s"
-    if !(← get).problems.isEmpty then return out
+    if (← get).problem.isSome then return out
   -- the last picture: until it gives way to the first one or, when the scene does not loop, from
   -- the end on, where a clip of no duration may still change it
   if d < turn || s.loop.isNone then
@@ -324,7 +325,8 @@ section Tracks
 variable {K : Type}
 
 /-- The ends of the pieces of the rates `runs` for each of the intervals `ivs` (`Course.ahead`). -/
-def aheadOf (ivs : Array Interval) (runs : List Run) : Array (Array (Nat × List Easing)) := Id.run do
+def aheadOf (ivs : Array Interval) (runs : List Run) :
+    Array (Array (Nat × List Easing)) := Id.run do
   let mut starts : Std.HashMap Rat Nat := {}
   let mut ends : Std.HashMap Rat Nat := {}
   for i in [0:ivs.size] do
@@ -379,8 +381,8 @@ def Course.whole? (c : Course K) (tol : Float) (get : Rat → Write (Option Vec)
   return none
 
 /-- The spans of a quantity over the intervals from `lo` to before `hi`: in the intervals that
-`shown` has, one span as far as one form goes, else the fit of `get` in the interval; no value in the
-others. -/
+`shown` has, one span as far as one form goes, else the fit of `get` in the interval; no value in
+the others. -/
 def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → Write (Option Vec))
     (lo hi : Nat) : Write (Array Span) := do
   let mut out : Array Span := #[]
@@ -404,7 +406,7 @@ def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → W
           next := j
     match found with
     | some s => out := out.push s
-    | none => out := out ++ (← fit get tol c.runs 16 iv.u iv.v iv.left iv.right iv.looks)
+    | none => out := out ++ (← fit get tol c.runs 24 iv.u iv.v iv.left iv.right iv.looks)
   return settle (tol / 2) out
 
 /-- The spans of a quantity over the cycle. -/
@@ -527,8 +529,8 @@ def freshId (o : WebOptions) : Write String :=
 /-- The definition added. -/
 def define (n : Node) : Write Unit := modify fun w => { w with defs := w.defs.push n }
 
-/-- A gradient whose stops have the colors `hues` and the places `offsets` (each an attribute with its
-animation), with the attributes `geometry` and the animations `anims` of them; its id. -/
+/-- A gradient whose stops have the colors `hues` and the places `offsets` (each an attribute with
+its animation), with the attributes `geometry` and the animations `anims` of them; its id. -/
 def gradientDef (o : WebOptions) (radial : Bool) (hues : Array Hue)
     (offsets : Array ((String × String) × Array Node)) (geometry : Array (String × String))
     (anims : Array Node) : Write String := do
@@ -636,7 +638,8 @@ structure Heading where
   speed : Float
   deriving Inhabited
 
-/-- The time over which the speed of a turn is measured: so short that no turn is half done in it. -/
+/-- The time over which the speed of a turn is measured. A turn is followed when it is less than half
+a turn in this time: up to 32768 turns a second. -/
 def speedTime : Rat := 1 / 65536
 
 /-- The angle at the time `t`, of which `a` is known up to whole turns, from the headings `hs`: the
@@ -701,7 +704,7 @@ def Course.headings (c : Course K) (shown : Shown) (seen : Rat → Write Float) 
     let v := (nearestTurn (← seen (iv.left + speedTime)) a - a) / Exact.toFloat speedTime
     out := out.push ⟨iv.left, a, v⟩
     for t in iv.looks ++ #[iv.right] do
-      if (← get).problems.isEmpty then
+      if (← get).problem.isNone then
         out := out ++ (← headingsTo seen iv.right 40 (out.back?.getD default) t)
   return out
 
@@ -772,7 +775,10 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
           if let some k := centerOver i j then
             found := some k
             next := j
-      groups := groups.push (i, next, some ((found.or (centerOver i (i + 1))).getD ⟨0, 0⟩))
+      let k := (found.or (centerOver i (i + 1))).getD ⟨0, 0⟩
+      -- one center for the turns about one point: the centers are known up to rounding
+      let k := ((groups.filterMap (·.2.2)).find? fun k' => (k - k').norm < 0.001).getD k
+      groups := groups.push (i, next, some k)
     else match groups.back? with
       | some (i₀, _, none) => groups := groups.pop.push (i₀, i + 1, none)
       | _ => groups := groups.push (i, i + 1, none)
@@ -811,9 +817,12 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     last := k
     let reach := max 1 (ps₀.foldl (fun a p => max a (p - k).norm) 0)
     let a ← c.trackOn shown tol (get fun t l => #[angle t l * reach]) i j
-    turn := turn ++ a.map fun s =>
+    let turned := a.map fun s =>
       let f := fun (x : Vec) => (#[x.getD 0 0 / reach * 180 / halfTurn, k.x, k.y] : Vec)
       { s with x0 := s.x0.map f, x1 := s.x1.map f }
+    let near := fun (x y : Vec) => x.getD 1 0 == k.x && x.getD 2 0 == k.y && y.getD 1 0 == k.x &&
+      y.getD 2 0 == k.y && (x.getD 0 0 - y.getD 0 0).abs * halfTurn / 180 * reach ≤ tol / 2
+    turn := joinEnds near (turn ++ turned)
     shift := shift ++ (← c.trackOn shown tol (get fun t l => vecOf #[shiftFor k t l]) i j)
   shift := settle (tol / 2) shift
   if shiftOnly then
@@ -886,7 +895,7 @@ def fadesIn (c : Course K) (path : String) :
     let some a ← get left | return #[]
     let some b ← get right | return #[]
     let mut inner : Array Hues := #[]
-    for t in if looks.size < 7 then looks ++ lookTimes (v - u) u v else looks do
+    for t in if looks.size < 7 then innerTimes u v ++ looks else looks do
       if left < t && t < right then
         if let some x ← get t then inner := inner.push x
     if inner.all (Hues.same a) && Hues.same a b then return #[⟨a, a, u, v, #[]⟩]
@@ -900,7 +909,7 @@ def fadesIn (c : Course K) (path : String) :
         (Hues.tolerance a b) c.runs 8 u v left right looks
       return #[Fade.closed ⟨a, b, u, v, spans⟩]
 
-/-- The fade of a shape over the intervals from `i` to before `j`, when it is one form of one fade. -/
+/-- The fade of a shape over the intervals from `i` to before `j`, when it is one form. -/
 def Course.fade? (c : Course K) (path : String) (i j : Nat) (es : List Easing) :
     Write (Option Fade) := do
   let get := huesAt c.stage path
@@ -939,7 +948,7 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
           next := j
     match found with
     | some f => fades := fades.push f
-    | none => fades := fades ++ (← fadesIn c path 8 iv.u iv.v iv.left iv.right iv.looks)
+    | none => fades := fades ++ (← fadesIn c path 12 iv.u iv.v iv.left iv.right iv.looks)
   let sampled := fades.any (fun f => !c.times.contains f.t1 || c.follows f.spans)
   -- each copy with the time at which it is needed, how it comes, and when it is covered
   let mut copies : Array (Hues × Array Span × Rat) := #[]
@@ -953,9 +962,12 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
     let covered := (copies[i + 1]?.map (·.2.2)).getD c.cycle
     let flat := fun (a b : Rat) (x : Float) =>
       if a < b then #[(⟨a, b, some #[x], some #[x], .linear⟩ : Span)] else #[]
+    -- a copy that is covered at the end of a file that stays there is hidden there
+    let hidden : Array Span := if c.once && covered == c.cycle && i + 1 < copies.size then
+        #[⟨covered, covered, some #[0], some #[0], .linear⟩] else flat covered c.cycle 0
     let begins := if i == 0 then 0 else (rise[0]?.map (·.t0)).getD full
     out := out.push (hues, flat 0 begins 0 ++ rise ++
-      flat (if i == 0 then 0 else full) covered 1 ++ flat covered c.cycle 0)
+      flat (if i == 0 then 0 else full) covered 1 ++ hidden)
   return (out, sampled)
 
 end Paints
@@ -1013,8 +1025,8 @@ section Tree
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- The name under which a sampled part is listed: the object `owner` or, when it is in none, the id of
-the mark whose key is the last of the path. -/
+/-- The name under which a sampled part is listed: the object `owner` or, when it is in none, the id
+of the mark whose key is the last of the path. -/
 def sampledName (path owner : String) : String :=
   if !owner.isEmpty then owner
   else
@@ -1047,14 +1059,21 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   let visible : Shown := (Array.range ivs.size).map fun i =>
     let iv := ivs.getD i default
     shown.getD i false && alpha.any fun s =>
-      (if iv.u == iv.v then s.t0 == iv.u && s.t1 == iv.v else s.t0 < iv.v && iv.u < s.t1) && ((s.x0.map (·.getD 0 0)).getD 0 > 0 ||
+      (if iv.u == iv.v then s.t0 == iv.u && s.t1 == iv.v else s.t0 < iv.v && iv.u < s.t1) &&
+        ((s.x0.map (·.getD 0 0)).getD 0 > 0 ||
         (s.x1.map (·.getD 0 0)).getD 0 > 0)
   let some first := (List.range ivs.size).find? (visible.getD · false) | return #[]
   let some l₀ ← leafAt st path (ivs.getD first default).left | return #[]
   let m ← c.motion path visible
   let n := (pointsOf l₀.outline).size
+  -- Firefox draws a line of four straight pieces around a box as a box, with the dash from a corner
+  -- of its own; a move after the pieces keeps the line a line
+  let plain := l₀.part.isNone || l₀.outline.cmds.any fun
+    | .quad .. | .cubic .. => true
+    | _ => false
   let data := fun (v : Vec) =>
-    pathData (withPoints l₀.outline ((pointsOfVec v).extract 0 n)) c.decimals
+    let o := withPoints l₀.outline ((pointsOfVec v).extract 0 n)
+    pathData (if plain then o else ⟨o.cmds.push (.move ((pointsOf o).getD 0 ⟨0, 0⟩))⟩) c.decimals
   let (d, dAnims) := c.attribute "d" m.shape data
   let mut attrs := #[d]
   let mut anims := dAnims
@@ -1129,7 +1148,8 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   let fade := fun (k : KeyFrames) => match k.const? with
     | some v => (#[("opacity", v)], (#[] : Array Node))
     | none =>
-      (#[("opacity", k.first)], #[k.animate c.cycle c.once "animate" #[("attributeName", "opacity")]])
+      (#[("opacity", k.first)],
+        #[k.animate c.cycle c.once "animate" #[("attributeName", "opacity")]])
   let solid := opacity.const? == some "1"
   let nodes := match body with
     | #[(as, none)] =>
@@ -1447,7 +1467,7 @@ def Stage.pageNode (st : Stage K) : Write Node := do
 
 /-- The writer with nothing gathered but the drawings, the texts and what is wrong. -/
 def Writer.afresh (w : Writer) : Writer :=
-  { memory := w.memory, errors := w.errors, problems := w.problems }
+  { memory := w.memory, errors := w.errors, problem := w.problem }
 
 /-- The picture of the scene at the time `t` as a sheet that does not move. -/
 def Stage.still (st : Stage K) (t : Rat) : Write Sheet := do
@@ -1464,7 +1484,7 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let once := st.scene.loop.isNone
   if cycle ≤ 0 then return (← st.still 0, 0, #[])
   let ivs ← intervals st
-  if !(← get).problems.isEmpty then return (default, 0, #[])
+  if (← get).problem.isSome then return (default, 0, #[])
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     let looks ← (#[iv.left, iv.right] ++ iv.looks).mapM fun t => return (← drawnAt st t).view.2
     return looks.foldl max z
@@ -1542,8 +1562,9 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
              height := st.size.2, sheet, dur := d, cycle
              loops := s.loop.isSome, pauses, posterTime, poster, sampled }
   let (data, w) := run.run { memory := st.memory }
-  if !w.problems.isEmpty then refuse w.problems.toList.eraseDups
-  if !w.errors.isEmpty then refuse (w.errors.toList.map fun (e, t) => s!"at {t} s: {e}")
+  if let some why := w.problem then refuse [why]
+  if !w.errors.isEmpty then refuse (w.errors.toList.map fun (e, t) =>
+    s!"at {fmtNum (Exact.toFloat t) 4} s: {e}")
   return data
 
 end Web
