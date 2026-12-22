@@ -152,10 +152,22 @@ changes the object `n` to the object `m` of the stage. `copyTo n m` does the sam
 two elements can have different numbers of corners, holes and parts. Between the two ends each
 outline goes to its matching outline.
 
-A part of a formula has the name `part "eq" "b^2"`. A part takes a paint, a fade, a move, a scaling,
-`indicate`, `write` and `unwrite`. `matchTo` changes the formula to another one. The parts that both
-formulas have go to their new places, and the other parts fade. A key, for example `("x^2", "x")`,
-pairs two parts with different names.
+A part of a formula has the name `part "eq" "b^2"`. A part takes a paint, a fade, a move, a
+scaling, `indicate`, `write` and `unwrite`. A part is a symbol, a number, a group in braces, a
+command with its arguments, or one of these with its scripts. Spaces do not count. `part "eq" "3"`
+is every `3` in the formula. `part "eq" "3" 2` is the second one, counted from 1 in the order of
+reading. A run of terms such as `7 - 3` is not a part. To name it, write `\htmlId{rest}{7 - 3}` in
+the formula and use the name `part "eq" "#rest"`.
+
+`matchTo` changes the formula to another one. The parts that both formulas have go to their new
+places, and the other parts fade. Equal parts are paired in the order of reading, so that most of
+them stay in order. In a change from `x + 3 - 3 = 7 - 3` to `x = 7 - 3`, the canceled terms fade
+and the right side stays. A key, for example `("x^2", "x")`, pairs two parts with different names,
+and `("3#2", "y")` pairs the second `3` with `y`. `problems` reports a key that is not a part, a
+number that is too large, and a matching morph of an object that is not a formula.
+
+After `matchTo`, the formula is as you wrote it. A paint, a fade or a move of a part of the old
+formula goes away during the change. To paint a part of the new formula, paint it after the change.
 
 `write` draws the outline of each glyph and then fills it. `unwrite` is the same clip backward.
 
