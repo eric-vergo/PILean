@@ -1040,7 +1040,7 @@ picture: every file ends on the last state, and lasts less than two frames longe
 **Two draws, one result.** `Scene.Plan.frame` draws one frame whole and defines the output. The
 writers use `Plan.foldFrames`: a picture equal to the one before gives the same image; else the
 nodes of the two drawings are compared and only the rectangle that a changed node can reach is
-drawn (`Raster.Redraw`); and runs of `BakeOptions.chunk` frames are drawn by
+drawn (`Raster.Redraw`); and runs of at most `BakeOptions.chunk` frames are drawn by
 `BakeOptions.workers` tasks. That this gives the images of the plain draw byte for byte is
 tested on the sample scenes (`PILeanTest.SceneOutput`), with a planted stale pixel that the
 comparison must see; it is not proved. A camera move changes every node, so those frames are
@@ -1055,7 +1055,11 @@ in an `iTXt` chunk. A scene with no pause point has no slides.
 second, and 50 for a GIF, whose delays are centiseconds; 2^24 pixels a frame; 2^31 bytes of
 frames held at once by the GIF, animated PNG and PNG-list writers, a run of equal frames held
 once (the GIF writer holds in addition one byte per pixel of each distinct frame); the video
-writers and `writePngs` hold at most 2^29 bytes of frames drawn ahead; 1000 slides.
+writers and `writePngs` hold at most 2^29 bytes of finished frames drawn ahead, whatever `chunk`
+and `workers` are; 1000 slides. These count finished images, of 4 bytes a pixel. Each drawing task
+holds its canvases in addition, of 8 bytes a pixel each: one for the frame and one for each
+translucent group that is open. `Scene.toSlides` gives only a file that `Pdf.check` accepts, so the
+limits of the reader are limits of a deck.
 
 **Players.** The video files are those of `FrameSeq.toMov` and `FrameSeq.toMp4`, so what is
 said of players there holds. Measured on scene files, outside the tests (macOS 26.6.2,

@@ -128,6 +128,16 @@ def agreementChecks (_ : Unit) : Array (String × Bool) :=
       agree (narrow tangent) { small with theme := .dark, scale := 2, fps := some 3 }),
     ("scene output: one task and one frame a task: the frames are the plain draw",
       agree (narrow linkedDots) { small with workers := 1, chunk := 1 }),
+    ("scene output: tasks of more frames than there are: the frames are the plain draw",
+      agree resting { small with chunk := 1000000 }),
+    ("scene output: the frames drawn ahead are at most `windowBytes`, whatever the options are",
+      [(2, 2), (1000000, 2), (2, 1000000), (1000000, 1000000)].all fun (chunk, workers) =>
+        [(256, 144), (1920, 1080), (4096, 4096)].all fun (w, h) =>
+          match resting.plan { small with chunk, workers } with
+          | .error _ => false
+          | .ok p =>
+            let p := { p with width := w, height := h }
+            0 < p.chunk && 0 < p.window && p.window * p.chunk * (w * h * 4) ≤ windowBytes),
     ("scene output: moving dots are drawn in part",
       (partialDraws (narrow linkedDots) small).1 > 3),
     ("scene output: a scene at rest is not drawn again",

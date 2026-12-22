@@ -51,8 +51,13 @@ repeats. The video files store no loop count: a player loops them or not, as its
 * `BakeOptions.maxBytes` (2³¹): the bytes of the frames that are held at one time by `toFrames`,
   `toGif`, `toApng` and `toPngs`. A run of equal frames is held once. The GIF writer also holds
   one byte per pixel of each frame that differs from the one before, and the file.
-* `writePngs`, `toMov` and `toMp4` hold no frames beyond the ones being drawn: at most
-  `windowBytes` (2²⁹) of them.
+* `writePngs`, `toMov` and `toMp4` hold no finished frames beyond those of the tasks that are
+  running: at most `windowBytes` (2²⁹) of them, or one frame if one is larger. A task draws fewer
+  than `BakeOptions.chunk` frames, and fewer tasks run, when the frames are large.
+
+These numbers count finished images, of 4 bytes a pixel. While it draws, each task holds in addition
+its canvases, of 8 bytes a pixel each: one for the frame, and one for each translucent group that
+the shape being drawn is nested in.
 
 ## Main definitions
 
@@ -87,7 +92,7 @@ structure BakeOptions where
   maxBytes : Nat := 1 <<< 31
   /-- The number of threads that draw at one time. -/
   workers : Nat := 8
-  /-- The number of consecutive frames that one task draws. -/
+  /-- The most consecutive frames that one task draws. -/
   chunk : Nat := 8
 
 /-- The largest frame rate of a baked output. -/
@@ -261,17 +266,24 @@ def run [DecidableEq K] (prepared : Prepared K) (ends : Option Ends) (lo hi : Na
         before := some (pic, nodes, im)
   return out
 
+/-- The bytes of the image of one frame. -/
+def frameBytes : Nat := p.width * p.height * 4
+
+/-- The number of consecutive frames that one task draws: `BakeOptions.chunk`, and fewer when their
+images would be larger than `windowBytes`. -/
+def chunk : Nat := max 1 (min p.opts.chunk (windowBytes / max 1 p.frameBytes))
+
 /-- The number of tasks that draw at one time: `BakeOptions.workers`, and fewer when their
-frames would be larger than `windowBytes`. -/
+images would be larger than `windowBytes`. -/
 def window : Nat :=
-  max 1 (min p.opts.workers (windowBytes / (max 1 p.opts.chunk * p.width * p.height * 4)))
+  max 1 (min p.opts.workers (windowBytes / (p.chunk * max 1 p.frameBytes)))
 
 /-- `f` applied to every frame in order, from `init`. Each image is the image of `frame i`. The
 tasks draw a window of frames ahead, so the frames are never all in memory. -/
 def foldFrames [DecidableEq K] {m : Type → Type} [Monad m] [MonadExceptOf String m] {σ : Type}
     (init : σ) (f : σ → Nat → Image → m σ) : m σ := do
   let prepared := p.scene.prepare
-  let chunk := max 1 p.opts.chunk
+  let chunk := p.chunk
   let width := p.window
   let ends : Option Ends ← match p.scene.loop with
     | some (.crossfade _) =>

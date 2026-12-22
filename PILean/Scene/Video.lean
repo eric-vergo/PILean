@@ -12,8 +12,9 @@ import PILean.Video.Mp4
 `Scene.toMov` writes a scene as a QuickTime movie with exact frames, and `Scene.toMp4` as an MP4
 file of H.264, the player copy. Frame `i` is the image of `Scene.Plan.frame i`, shown for
 `1 / fps` seconds. Each frame is given to the writer as soon as it is drawn (`Video.Writer`,
-`Video.Mp4Writer`), so the memory in use is the samples made until now and the frames being
-drawn (`Scene.windowBytes`), not all frames. The samples are bounded by
+`Video.Mp4Writer`), so the memory in use is the samples made until now, the finished frames of
+the tasks that are running (at most `Scene.windowBytes`) and the canvases of those tasks (the
+section "Bounds" of `PILean.Scene.Bake`), not all frames. The samples are bounded by
 `Scene.BakeOptions.maxBytes`.
 
 The files store no loop count, so a player loops them or not, as its user chooses, whatever the
