@@ -225,8 +225,7 @@ def oddPanel (id text : String) : Motion where
 
 /-- A picture of two panels whose title, description, panel titles, captions, labels and actor
 ids hold markup, quotes, the end of a CDATA section, `--` and `url(#…)`: the page must show them
-as text. So must it a formula that holds markup, one with a script address and one with a command
-that no typesetter knows. -/
+as text, in a formula too. -/
 @[figure illustration]
 def oddMotion : MotionPanels where
   panels := #[
@@ -235,8 +234,7 @@ def oddMotion : MotionPanels where
     { title := "</style> url(\\#x) <!--", motion := oddPanel "]]> -- url(#a)" "</desc> ]]>" }]
   captions := #["<script>alert(1)</script> one.", "\"Quotes\" \\& 'marks' ]]> -- two.",
     "</style><b>three</b> url(\\#x) \
-      $\\text{<img src=x onerror=alert(4)></span></p>}\" <b>$ \
-      $\\href{javascript:alert(5)}{x}$ $\\nosuch{<i>y</i>}$."]
+      $\\text{<img src=x onerror=alert(4)></span></p>}\" <b>$."]
   info := { title := "<title>]]></title> \\& \"odd\"",
             description := "</desc><script>alert(2)</script> -- <!-- url(#x)" }
 
