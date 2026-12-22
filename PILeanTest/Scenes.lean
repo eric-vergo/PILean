@@ -318,11 +318,12 @@ def sheet (s : Scene Rat) (n : Nat) (theme : Theme) (cols : Nat := 4) :
   | .ok b => pure b
   | .error _ => throw "the sheet is not written"
 
-/-- Writes the contact sheets of the scenes into the folder `dir`: for each scene, eight stills
-in the light theme (`name.png`) and in the dark theme (`name-dark.png`). -/
-def writeSheets (dir : System.FilePath) (only : Option String := none) : IO Unit := do
+/-- Writes the contact sheets of the scenes `list` into the folder `dir`: for each scene, eight
+stills in the light theme (`name.png`) and in the dark theme (`name-dark.png`). -/
+def writeSheets (dir : System.FilePath) (only : Option String := none)
+    (list : List (String × Scene Rat) := scenes) : IO Unit := do
   IO.FS.createDirAll dir
-  for (name, s) in scenes do
+  for (name, s) in list do
     if only.isSome && only != some name then continue
     for (suffix, theme) in [("", Theme.light), ("-dark", Theme.dark)] do
       match sheet s 8 theme with

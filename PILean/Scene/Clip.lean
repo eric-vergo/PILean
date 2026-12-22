@@ -211,6 +211,8 @@ def Act.inverseAt1 : Act K → Option (Act K)
   | .fadeIn => some .fadeOut
   | .fadeOut => some .fadeIn
   | .create => some .uncreate
+  | .borderThenFill => some .fillThenBorder
+  | .fillThenBorder => some .borderThenFill
   | .uncreate => some .create
   | .write => some .unwrite
   | .unwrite => some .write

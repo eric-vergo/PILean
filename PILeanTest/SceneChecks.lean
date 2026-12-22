@@ -36,7 +36,7 @@ relies on, made in a copy of the library. For each change, the checks of this mo
 (`PILean.Scene.Proofs` and `PILeanTest.SceneTheorems`) were built. A line says whether checks fail
 and whether the proofs fail too. The changes `M` are those of the author and the changes `N` those
 of the review; `N07b` and `N19` change a proof script with the rule, keeping the statement. Of the
-131 changes, 128 are caught by a check. 3 are caught by the proofs only; for each of them the line
+129 changes, 126 are caught by a check. 3 are caught by the proofs only; for each of them the line
 says whether a statement becomes false or only a proof script breaks (2 are equivalent changes,
 which no check can catch).
 
@@ -110,7 +110,6 @@ which no check can catch).
 * M63 indicate: the emphasis does not return: checks
 * M64 growFrom: the object does not start small: checks
 * M65 box: a corner of the rectangle is wrong: checks
-* M66 Scene.problems: a camera that follows is not refused: checks
 * M67 Act.step: appear does not put the object on the stage: checks
 * M68 Act.step: the object that is replaced stays on the stage: checks
 * M69 sortCues: the cues are not put in the order of their starts: checks and the proofs
@@ -127,7 +126,6 @@ which no check can catch).
 * M80 Scene.problems: a zoom that is not positive is no problem: checks
 * M81 Scene.problems: an opacity outside [0, 1] is no problem: checks
 * M82 Scene.problems: a drawn part outside its range is no problem: checks
-* M83 Scene.problems: a camera move of an inset is not refused: checks
 * M84 Act.inverse?: an entrance under a rate that does not end at 1 is undone: checks
 * M85 Clip.reverse: an instant act is undone at the start of its reversed clip: checks and the
   proofs
@@ -381,7 +379,7 @@ def checks : Array (String × Bool) :=
       problemsOf [sq] [pause "a", wait, pause "a"] == [.duplicatePause "a"]),
     ("scene: a camera that follows an object that the scene does not have is reported",
       problemsOf [sq] [follow "circle"] ==
-        [.unknownObject 0 "circle", .notBuilt 0 "a camera that follows an object"]),
+        [.unknownObject 0 "circle"]),
     ("scene: an object that appears is absent before and on the stage after, and an object that \
         is replaced has left the stage",
       let s := onSquare [wait 1, appear "sq"]
@@ -532,18 +530,13 @@ def checks : Array (String × Bool) :=
       s.problems == [.overlap "sq" .opacity 0] &&
         (s.deltaAt "sq" 1).opacity == (1 + (1 / 2 - 1) * (1 / 2)) * (1 - 1 / 2) &&
         (s.deltaAt "sq" 2).opacity == 0),
-    ("scene: a camera that follows, a camera move of an inset and an inset are not built: each is \
-        a problem, and the scene is not written",
+    ("scene: a camera that follows, an inset and a camera move of the inset are drawn: none is a \
+        problem, and a camera that follows a slide is exact",
       let s := onSquare [slide "sq" (2, 0), follow "sq"]
       let i : Scene Rat :=
         { onSquare [(zoom 2).inView "zoomed"] with
-          insets := [{ name := "zoomed", source := {}, lo := (0, 0), hi := (1 / 3, 1 / 3) }] }
-      let j : Scene Rat :=
-        { onSquare [wait] with
-          insets := [{ name := "zoomed", source := {}, lo := (0, 0), hi := (1 / 3, 1 / 3) }] }
-      s.problems == [.notBuilt 1 "a camera that follows an object"] &&
-        i.problems == [.notBuilt 0 "an inset", .notBuilt 0 "a camera move of an inset"] &&
-        j.problems == [.notBuilt 0 "an inset"] && s.table.map (·.whys) == [[], [.follow]]),
+          insets := [inset "zoomed" (0, 0) 2 (0, 0) (1 / 3, 1 / 3)] }
+      s.problems == [] && s.table.map (·.whys) == [[], []] && i.problems == []),
     ("scene: the camera of `tangent` pans with its point: the abscissa of the center of the view \
         is the abscissa of the point at every eighth of a second of the pan",
       (List.range 33).all fun (i : Nat) =>

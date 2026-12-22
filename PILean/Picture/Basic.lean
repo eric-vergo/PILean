@@ -24,6 +24,7 @@ angle is a `Turn`. A reference to an element is a string, its name (`PILean.Pict
 * `Xform`: a transformation of a scope, as steps.
 * `Label`, `Annot`, `Pixels`, `Leaf`, `Scope`, `Elem`: the elements.
 * `ShapeDef`, `PicDef`, `Picture`: the picture with its named styles, shapes and small pictures.
+* `Lens`: a second view of a picture, a region drawn again in a box of the page.
 
 ## Main results
 
@@ -147,7 +148,8 @@ inductive Coord (K : Type) where
   | lineMeet (a b c d : Coord K)
   /-- The intersection number `k` of the named paths `p` and `q`, in the order of `p`. -/
   | meet (p q : String) (k : Nat := 0)
-  /-- The point at the fraction `t` of the length of the named path. -/
+  /-- The point at the fraction `t` of the length of the named path: of all its subpaths together,
+  one after the other in their order. -/
   | along (path : String) (t : Rat)
   deriving DecidableEq, Repr
 
@@ -556,8 +558,8 @@ inductive Leaf (K : Type) where
       (parts : List (String × StyleDelta) := [])
   /-- A named coordinate. -/
   | coord (name : String) (c : Coord K)
-  /-- A node whose box is the smallest box around the named nodes and coordinates, with `sep`
-  points of room. -/
+  /-- A node whose box is the smallest box around the named nodes, coordinates and paths, with `sep`
+  points of room. The box of a path is that of its outline, without the width of its line. -/
   | fit (name : String) (around : List String) (sep : Rat := 4) (style : StyleDelta := {})
   /-- A mark of geometry. -/
   | annot (name : String) (a : Annot (Coord K)) (style : StyleDelta := {})
@@ -664,6 +666,47 @@ structure PicDef where
   period : Rat × Rat := (8, 8)
   deriving DecidableEq, Repr
 
+/-- A second view of the elements of a picture: the region `view` of the world, drawn again in a box
+of the page, over what the picture draws there. The box is given by its corners `lo` (the lower
+left) and `hi` (the upper right), as fractions of the width and of the height of the page. The
+scale is the same along both axes: the height of the region fills the height of the box.
+
+The geometry is magnified, and the marks are not: line widths, dots, tips, dashes and texts are as
+long on the page as in the picture itself. So two lines that are too near each other to be told
+apart in the picture are apart in the second view. `marks` changes that. -/
+structure Lens (K : Type) where
+  /-- The name. -/
+  name : String := ""
+  /-- The region of the world, as two corners. -/
+  view : (K × K) × (K × K)
+  /-- The lower left corner of the box, as fractions of the page. -/
+  lo : Rat × Rat
+  /-- The upper right corner of the box, as fractions of the page. -/
+  hi : Rat × Rat
+  /-- The style of the border of the box; lengths are in points of the page. -/
+  border : StyleDelta := {}
+  /-- The style of the border of the region, drawn in the picture itself where the region is;
+  `none` draws none. Lengths are in points of the page. -/
+  region : Option StyleDelta := none
+  /-- The lengths of the marks in the second view (line widths, dots, tips, dashes, texts, all that
+  is given in points), as a factor of their lengths in the picture itself. `none` magnifies them
+  with the geometry, as a magnifying glass does. -/
+  marks : Option Rat := some 1
+  /-- The opacity of the second view as one whole, with its border and that of its region. -/
+  opacity : Rat := 1
+  deriving DecidableEq, Repr
+
+/-- Marks of a picture that are fixed to the page: they are drawn as in the picture whose view is
+`view`, over everything else, whatever the view of the picture itself is. The view of the picture
+can move and zoom under them. A second view does not show them. -/
+structure Pinned (K : Type) where
+  /-- The ids of the elements: a mark is fixed when its id is one of them, or is under one. -/
+  ids : List String
+  /-- The view in which their coordinates and their lengths in points are given, as two corners. It
+  is fitted to the height and to the center of the page. -/
+  view : (K × K) × (K × K)
+  deriving DecidableEq, Repr
+
 end Picture
 
 open Picture in
@@ -691,6 +734,10 @@ structure Picture (K : Type) where
   baseline : String := ""
   /-- The style of a rectangle drawn behind the picture, around its view. -/
   frame : Option StyleDelta := none
+  /-- The second views: regions of the picture drawn again in boxes of the page, in order. -/
+  lenses : List (Lens K) := []
+  /-- The marks that are fixed to the page while the view changes. -/
+  pinned : Option (Pinned K) := none
   /-- The title (the accessible name). -/
   title : String := ""
   /-- A description of what is drawn. -/

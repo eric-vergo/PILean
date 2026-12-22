@@ -1547,8 +1547,8 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let problems := found.filterMap fun (n, r) =>
       match r with
       | none => some (ctx.missing id n)
-      | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) => none
-      | some (fid, _) => some (.wrongKind id fid "a node or a coordinate")
+      | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) | some (_, .path _) => none
+      | some (fid, _) => some (.wrongKind id fid "a node, a coordinate or a path")
     let problems := problems ++ (if ctx.moved.isFixed then [] else [.misused id movedOutline]) ++
       ctx.scopeNameProblems id [] around
     let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
@@ -1556,6 +1556,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       match r with
       | some (_, .node c ..) | some (_, .coord c) => c.why?.map Reason.input
       | some (_, .fit _ w) => w
+      | some (_, .path _) => some .outline
       | _ => none
     ({ st with marks := ctx.mark id (.fit ids sep shape) style [] why ["every node"]
         :: st.marks }.report problems).name ctx name id (.fit ids why.head?)

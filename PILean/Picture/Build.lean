@@ -149,7 +149,7 @@ def state [Scalar K] (name : String) (text : String) : Elem K :=
 /-- The named coordinate `name` at `c`. -/
 def coord (name : String) (c : Coord K) : Elem K := .leaf (.coord name c)
 
-/-- A frame named `name` around the named nodes and coordinates, with `sep` points of room. -/
+/-- A frame named `name` around the named nodes, coordinates and paths, with `sep` points of room. -/
 def fit (name : String) (around : List String) (sep : Rat := 4) : Elem K :=
   .leaf (.fit name around sep)
 

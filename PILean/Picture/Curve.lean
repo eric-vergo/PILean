@@ -252,13 +252,71 @@ def ofSubs (ss : Array Sub) : Outline := ⟨ss.foldl (fun acc s => acc ++ s.cmds
 /-- The length of each subpath of an outline. -/
 def lengths (o : Outline) : Array Float := (subs o).map Sub.length
 
+/-- The parts of the piece `b` whose control points have a box that meets `box`, each with the length
+from `start` to it, put after `acc`: halves of halves, `fuel` times, down to parts not longer than
+`size`. -/
+def Bez.near (box : Box) (size : Float) :
+    Nat → Bez → Float → Array (Bez × Float) → Array (Bez × Float)
+  | 0, b, start, acc => acc.push (b, start)
+  | fuel + 1, b, start, acc =>
+    match Box.ofPoints b.pts with
+    | none => acc
+    | some h =>
+      if h.x1 < box.x0 || box.x1 < h.x0 || h.y1 < box.y0 || box.y1 < h.y0 then acc
+      else if b.length ≤ size then acc.push (b, start)
+      else
+        let (p, q) := b.split 0.5
+        near box size fuel q (start + p.length) (near box size fuel p start acc)
+
+/-- The parts of the subpath near the box `box`, each as an open subpath with the length from the
+start of the subpath to it. Nothing of the subpath inside the box is left out. -/
+def Sub.near (s : Sub) (box : Box) : Array (Sub × Float) := Id.run do
+  let size := max box.width box.height
+  let mut out : Array (Sub × Float) := #[]
+  let mut cur : Array Bez := #[]
+  let mut start := 0
+  let mut stop := 0
+  let mut at_ := 0
+  for b in s.pieces do
+    for (q, l) in b.near box size 48 at_ #[] do
+      if !cur.isEmpty && (l - stop).abs ≤ 1e-9 * (1 + l) && (q.first - lastOf cur).norm ≤ size then
+        cur := cur.push q
+      else
+        if !cur.isEmpty then out := out.push (⟨cur, false⟩, start)
+        cur := #[q]; start := l
+      stop := l + q.length
+    at_ := at_ + b.length
+  if !cur.isEmpty then out := out.push (⟨cur, false⟩, start)
+  return out
+where
+  /-- The last point of the pieces. -/
+  lastOf (ps : Array Bez) : Point := (ps.back?.getD default).last
+
+/-- The point at the fraction `t` of the length of the subpaths together, one after the other in
+their order; `none` for no subpath. -/
+def pointAtLength (ss : Array Sub) (t : Float) : Option Point :=
+  let total := ss.foldl (fun acc s => acc + s.length) 0
+  let rec go : List Sub → Float → Option Point
+    | [], _ => none
+    | [s], l => some (s.pointAt l).1
+    | s :: s' :: ss, l =>
+      if l ≤ s.length then some (s.pointAt l).1 else go (s' :: ss) (l - s.length)
+  go ss.toList (t * total)
+
 /-! ### Arcs and conics -/
+
+/-- The most turns of an arc that are drawn. -/
+def maxTurns : Nat := 256
 
 /-- The cubic pieces of the arc that turns the point `a` about `c` by the turn `t`
 (counterclockwise for a positive turn; `y` up), from `a`: at most a quarter turn each. An arc
-through more than a full turn is one full turn. -/
+through more than a full turn goes round again, so it ends where the turn takes `a`. Of a turn
+above `maxTurns` turns, the whole turns above them are left out. -/
 def arcBy (c a : Point) (t : Turn) : Array OutlineCmd := Id.run do
-  let t : Turn := if t > 1 then 1 else if t < -1 then -1 else t
+  let t : Turn :=
+    if t > maxTurns then t - (t.floor - maxTurns : Int)
+    else if t < -maxTurns then t + ((-t).floor - maxTurns : Int)
+    else t
   if t == 0 then return #[]
   let n := (t.abs * 4).ceil.toNat
   let step : Turn := t / n

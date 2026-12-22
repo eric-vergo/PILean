@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Scene.Semantics
+import PILean.Scene.Number
 
 /-!
 # The surface of a scene
@@ -33,13 +33,17 @@ A clip that names no duration takes `clipDur` (1 second); a fade takes `fadeDur`
 ## Main definitions
 
 * Entrances and exits: `create`, `uncreate`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`,
-  `unwrite`, `growFrom`, `shrinkTo`.
+  `unwrite`, `growFrom`, `shrinkTo`, `borderThenFill`, `growArrow`, `spinIn`,
+  `spiralIn`.
 * Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
   `alongPart`.
 * Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
-* Emphasis: `indicate`, `wiggle`, `pulse`, `flash`.
+* Emphasis: `indicate`, `wiggle`, `pulse`, `flash`, `blink`, `circumscribe`, `focusOn`,
+  `passingFlash`, `wave`, `broadcast`.
 * Values, camera, time: `set`, `cameraTo`, `pan`, `zoom`, `follow`, `Clip.inView`, `wait`,
-  `pause`.
+  `pause`, `inset`.
+* Trails: `trail`, `trailOf`, `Trail.fading`; a point under turns: `turnsAbout`, `turnsPath`,
+  `turnsDots`.
 * Groups: `seq`, `together`, `lagged`.
 * Slots: `motion`, `custom`.
 * `box`: a rectangle that turns.
@@ -173,17 +177,60 @@ def pan (v : Rat × Rat) : Clip K := .camera "" (.pan v) clipDur .smooth
 /-- The camera zooms by `k`. Manim: `camera.frame.animate.scale (1 / k)`. -/
 def zoom (k : Rat) : Clip K := .camera "" (.zoom k) clipDur .smooth
 
-/-- For the time of the clip, the camera's center is the center of the object `n`. The scene core
-does not draw it yet: a scene with this clip has the problem `notBuilt` and is not written.
-Manim: an updater on `camera.frame`. -/
+/-- For the time of the clip, the camera's center is the center of the object `n` as it is drawn;
+after the clip the camera stays where it is. The camera goes to the object at once when the clip
+starts: a `cameraTo` before it brings the camera there smoothly. Manim: an updater on
+`camera.frame`. -/
 def follow (n : String) : Clip K := .camera "" (.follow n) clipDur .linear
 
-/-- The clip for the camera of the inset `view`. The scene core does not draw insets yet: a scene
-with this clip has the problem `notBuilt` and is not written. -/
+/-- The clip for the camera of the inset `view`: each camera move of the clip moves the region that
+the inset shows. Manim: moves of `zoomed_camera.frame`. -/
 def Clip.inView (c : Clip K) (view : String) : Clip K :=
   c.mapLeaves fun
     | .camera _ a d r => .camera view a d r
     | l => l
+
+/-- An inset named `name` in the box of the page from `lo` to `hi` (fractions of the page, from its
+lower left corner): it shows the region about `center` of the height `height`. `page` is the aspect
+of the scene's frame. Manim: `ZoomedScene`. -/
+def inset (name : String) (center : Rat × Rat) (height : Rat) (lo hi : Rat × Rat)
+    (page : Rat := 16 / 9) (border : StyleDelta := {}) (region : Option StyleDelta := some {}) :
+    Inset :=
+  let i : Inset := { name, source := { center, height }, lo, hi, border, region }
+  { i with source := { i.source with aspect := i.boxAspect page } }
+
+/-- The inset with its marks magnified as its geometry is: line widths, dots and texts grow with the
+region, as under a magnifying glass. -/
+def Inset.magnifyMarks (i : Inset) : Inset := { i with marks := none }
+
+/-- The trail of the center of the object `n`, from the start of the scene, in the style `style`.
+Manim: `TracedPath`. -/
+def trail (n : String) (style : StyleDelta := {}) : Trail K := { of := n, style }
+
+/-- The trail of the point `p` of the object `n`, in the coordinates of the object before its
+moves. -/
+def trailOf (n : String) (p : K × K) (style : StyleDelta := {}) : Trail K :=
+  { of := n, point := some p, style }
+
+/-- The trail, with each part gone `d` seconds after it was traced. Manim: `dissipating_time`. -/
+def Trail.fading (tr : Trail K) (d : Rat) : Trail K := { tr with fade := some d }
+
+/-! ### A point under a sequence of turns -/
+
+/-- The object `n` makes the turns one after the other: each is a center and a turn about it. -/
+def turnsAbout (n : String) (turns : List ((K × K) × Turn)) : Clip K :=
+  .seq (turns.map fun (c, q) => turnAbout n c q)
+
+/-- The path that the point `p` traces under the turns, one after the other: an arc for each. It is
+exact as data for every turn, also for one that the field does not hold. -/
+def turnsPath (p : K × K) (turns : List ((K × K) × Turn)) : Picture.Path (Coord K) :=
+  .segs (.move (.pt p) :: turns.map fun (c, q) => .arcBy (.pt c) q)
+
+/-- A dot at the point `p` and at each place where a turn takes it: `turns.length + 1` dots. Each
+is the first dot under the turns so far. -/
+def turnsDots [Scalar K] (p : K × K) (turns : List ((K × K) × Turn)) : List (Elem K) :=
+  (List.range (turns.length + 1)).map fun k =>
+    (turns.take k).foldl (fun e (c, q) => e.rotate q c) (dot (.pt p))
 
 /-! ### Groups -/
 
@@ -235,6 +282,68 @@ def growFrom [Scalar K] (n : String) (c : K × K) (from_ : Rat := 1 / 100) : Cli
 of its size. Manim: `ShrinkToCenter`. -/
 def shrinkTo (n : String) (c : K × K) (to : Rat := 1 / 100) : Clip K :=
   .par [.act n (.scale to (some c)) clipDur .smooth, .act n .fadeOut clipDur .smooth]
+
+/-- The outline of the object is drawn, then its fill fades in (an entrance). Its reverse takes the
+fill away, then the outline. Manim: `DrawBorderThenFill`. -/
+def borderThenFill (n : String) : Clip K := .act n .borderThenFill (2 * clipDur) .smooth
+
+/-- The object, an arrow or a line with a tip, grows from its start to its end (an entrance): the
+tip is at the growing end at every time. Manim: `GrowArrow`. -/
+def growArrow (n : String) : Clip K := create n
+
+/-- The object spins in at the point `c` (an entrance): it grows from the fraction `from_` of its
+size as it fades in and makes the turn `by_`, and ends in its own pose. Manim:
+`SpinInFromNothing`. -/
+def spinIn [Scalar K] (n : String) (c : K × K) (by_ : Turn := 1 / 2) (from_ : Rat := 1 / 100) :
+    Clip K :=
+  .par [.act n .fadeIn clipDur .smooth, .act n (.turn (-by_) (some c)) 0 .smooth,
+    .act n (.scale from_ (some c)) 0 .smooth, .act n (.scale (1 / from_) (some c)) clipDur .smooth,
+    .act n (.turn by_ (some c)) clipDur .smooth]
+
+/-- The objects come in on spirals about the point `c` (an entrance). Each is given with its center:
+it starts `far` times as far from `c` in addition, and slides to its place while it turns about `c`
+by `by_` and fades in; it ends in its own pose. Manim: `SpiralIn`. -/
+def spiralIn [Scalar K] (parts : List (String × (K × K))) (c : K × K) (by_ : Turn := 1)
+    (far : Rat := 8) : Clip K :=
+  .par (parts.map fun (n, m) =>
+    let v := vsmul (Scalar.ofRat far) (vsub m c)
+    .par [.act n .fadeIn clipDur .smooth, .act n (.slide v) 0 .smooth,
+      .act n (.slide (vneg v)) clipDur .smooth, .act n (.turn (-by_) (some c)) 0 .smooth,
+      .act n (.turn by_ (some c)) clipDur .smooth])
+
+/-- The object vanishes and appears `times` times in the time of the clip. Manim: `Blink`. -/
+def blink (n : String) (times : Nat := 2) : Clip K :=
+  let d := clipDur / (2 * (max times 1 : Nat) : Rat)
+  .times times (.seq [vanish n, .wait d, appear n, .wait d])
+
+/-! ### Effects
+
+Each effect leaves the object as it was, and is an illustration while it runs. -/
+
+/-- A line is drawn around the object and undone: a rectangle, or an ellipse when `round`. Manim:
+`Circumscribe`. -/
+def circumscribe (n : String) (role : Role := .highlight) (round : Bool := false) (sep : Rat := 6) :
+    Clip K :=
+  .act n (.effect (.circumscribe role round sep)) (2 * clipDur) .smooth
+
+/-- A translucent disk shrinks onto the object from the radius `radius`. Manim: `FocusOn`. -/
+def focusOn (n : String) (role : Role := .highlight) (radius : Rat := 4) : Clip K :=
+  .act n (.effect (.focus role radius)) clipDur .smooth
+
+/-- A bright part of the outline, the fraction `share` of its length, runs along the object. Manim:
+`ShowPassingFlash`. -/
+def passingFlash (n : String) (role : Role := .highlight) (share : Rat := 1 / 4) : Clip K :=
+  .act n (.effect (.passingFlash role share)) clipDur .linear
+
+/-- A pulse along `v` runs through the object from its left to its right. Manim: `ApplyWave`. -/
+def wave (n : String) (v : Rat × Rat := (0, 1 / 4)) (share : Rat := 1 / 2) : Clip K :=
+  .act n (.effect (.wave v share)) (2 * clipDur) .linear
+
+/-- `count` circles start at the center of the object, grow to the radius `radius` and fade. Manim:
+`Broadcast`. -/
+def broadcast (n : String) (role : Role := .highlight) (count : Nat := 4) (radius : Rat := 2) :
+    Clip K :=
+  .act n (.effect (.broadcast role count radius)) (2 * clipDur) .linear
 
 /-! ### Shapes -/
 
