@@ -86,6 +86,27 @@ theorem linkedSquare_spec :
 
 figure_links linkedSquare linkedSquare_spec
 
+/-- info: "linked none none" -/
+#guard_msgs in
+#eval show MetaM String from do
+  let c ← match ← linkClass ``linkedSquare ``linkedSquare_spec {} with
+    | .ok .linked => pure "linked"
+    | .ok _ => pure "of another class"
+    | .error m => m.toString
+  return s!"{c} {← compiledPictureProblem? ``linkedSquare} {← compiledPictureProblem? ``beside}"
+
+/-- An element after the panel at a point of one of its arrows: at the exact point, also in a panel
+that is moved. -/
+def onArrows : Picture Rat :=
+  Panel.row [panel "one" square, panel "two" square]
+    |>.add [coord "p" (square.onArrow 0 (1 / 3) "one"), coord "q" (square.onArrow 2 (1 / 3) "two"),
+      arrow "p" "q" |>.bend (1 / 5)]
+    |>.picture
+
+theorem onArrows_places : onArrows.problems = [] ∧
+    (place onArrows "p", place onArrows "q") = (some (1 / 2, 3 / 2), some (4, 1)) := by
+  decide +kernel
+
 /-! ### Diagrams with more marks -/
 
 /-- A pullback square with a map to it from another object. -/
@@ -198,6 +219,30 @@ theorem more_clean :
       (cells.panelWith cellOptions).picture.hidden = []) := by
   decide +kernel
 
+/-- The corner marks: in the pullback at its first object and open toward the opposite one, and in the
+pushout at the last object and open toward the first. -/
+theorem corner_marks :
+    let corners (g : CDGrid) := g.panel.body.filterMap fun
+      | .leaf (.annot n (.corner p q)) => some (n, p, q)
+      | _ => none
+    corners pullback = [("corner0", .anchor "v1", .anchor "v4")] ∧
+    corners pushout = [("corner0", .anchor "v3", .anchor "v0")] := by
+  decide +kernel
+
+/-- The 2-cell from `F` to `G` goes straight down from a quarter to three quarters of the way between
+the middles of the two arrows, in two lines on the two sides of that way, and its tip is there. -/
+theorem cell_places :
+    (cells.arrowPoint cellOptions 0 (1 / 2), cells.arrowPoint cellOptions 1 (1 / 2)) =
+      ((9 / 8, 27 / 32), (9 / 8, -27 / 32)) ∧
+    (cells.panel.body.filterMap fun
+        | .leaf (.path "cell0" (.segs ss) ..) => some ss
+        | _ => none) =
+      [[.move (.nudge (.pt (9 / 8, 27 / 64)) (7 / 5, 0)),
+        .line (.nudge (.pt (9 / 8, -27 / 64)) (7 / 5, 9 / 4)),
+        .move (.nudge (.pt (9 / 8, 27 / 64)) (-7 / 5, 0)),
+        .line (.nudge (.pt (9 / 8, -27 / 64)) (-7 / 5, 9 / 4))]] := by
+  decide +kernel
+
 /-- A style without a path keeps the bend and the loop of the data, and a loop is never drawn
 between two objects. -/
 theorem kept_paths :
@@ -279,6 +324,15 @@ theorem pullback_layout :
 
 /-! ### All styles -/
 
+/-- The hooks and the harpoons at both ends, by the half of the tip that is drawn: seen from the source,
+the left one is on the left at the target, and the tips at the source are set on the path turned
+around. -/
+theorem halves :
+    ([CDEnd.hook, .hook true, .harpoon, .harpoon true].map fun e =>
+      ((e.tips .single true).map (·.half), (e.tips .single false).map (·.half))) =
+      [([.right], [.left]), ([.left], [.right]), ([.right], [.left]), ([.left], [.right])] := by
+  decide +kernel
+
 /-- The styles of the chart, by name. -/
 def styles : List (String × CDStyle) :=
   let label (side : CDSide) (text : String) (pos : Rat := 1 / 2) : CDLabel := { text, side, pos }
@@ -356,6 +410,7 @@ def honest : CDOptions where
 
 theorem claims : maps.Commutes square = true ∧ maps.CDStylesHold square honest = true ∧
     maps.CDStylesHold square { styles := [(0, .mono)] } = false ∧
+    maps.CDStylesHold square { styles := [(0, .inclusion)] } = false ∧
     maps.CDStylesHold square { styles := [(1, .equality)] } = false ∧
     maps.CDStylesHold square
       { styles := [(3, { labels := [{ text := "\\cong" }] })] } = false := by
