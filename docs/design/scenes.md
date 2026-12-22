@@ -227,7 +227,8 @@ together under `thereAndBack`; `wiggle n` is a turn by 1/100 of a turn under `Ra
 to its state. Over the rationals, the turn of `wiggle` is not held between its ends, so the
 pictures there have the floating reason `turn` (`Picture.inexact`). `growFrom n c` and
 `shrinkTo n c` are a scaling about a point with a fade; `spinIn n c` adds a turn, and ends in the
-object's own pose. `spiralIn parts c` brings objects in on spirals about `c`, by a slide and a
+object's own pose; the fraction of its size from which an object grows is positive, else the clip
+is `invalid`. `spiralIn parts c` brings objects in on spirals about `c`, by a slide and a
 turn. `blink n` is `vanish` and `appear` in turn. `growArrow n` is `create`: a tip is
 placed at the end of the drawn part, so it rides on the growing end. The defaults are tuned on the
 style sheet (package S1).
@@ -247,10 +248,12 @@ shape that a wave gives the object, are declared illustrations in the picture.
 
 The overlay is a scope named `n-effectk` beside the object, which takes the box from a copy of the
 object at opacity 0 under the same moves: so the box is that of the drawn object, with the measured
-size of a text. A wave cuts a straight segment into 24 parts and replaces a curve by a line through
-points of it. A node rides on the pulse as a whole, with its text, and a curve given by names of
-other elements keeps its shape. Effects are on a channel of their own, so two of them run together
-on one object. An effect has no reverse. Numbers out of range are the problem `badValue`.
+size of a text and the outline of a turned circle. The names inside the overlay are names that the
+object neither has nor uses (`freshName`). A wave cuts a straight segment into 24 parts and replaces
+a curve by a line through points of it. A node rides on the pulse as a whole, with its text, and a
+curve given by names of other elements keeps its shape. Effects are on a channel of their own, so
+two of them run together on one object. An effect has no reverse. Numbers out of range are the
+problem `badValue`.
 
 **Shapes that turn.** `box lo hi` is a rectangle as a polygon through its four corners, and
 `Picture.rect` with two points as corners turns with its scope too (section 15).
@@ -281,7 +284,13 @@ shows the tracked value `x`, and `number name at_ q places pre post` one that sh
 `q`, such as a function of the tracked values. The rule is one: `roundTo places q`, to the nearest
 with `places` decimals, a half away from zero. The shown value is within half a unit of the last
 place of `q` (`abs_sub_roundTo_le`), at every rational time. The left end of the text is at the
-given place, so the numeral does not move as its digits change.
+given place, so the numeral does not move as its digits change. A dependent element that reads a
+value that the scene does not track (a `readout` of a misspelled name) is `badValue` in
+`Scene.check`.
+
+**Fixed to the page.** `pinned := ["n"]` lists objects that keep their place and their size on the
+page while the camera moves, such as a displayed number in a corner. They are drawn as in the view
+at the start, over the other marks (`Picture.pinned`), and the insets do not show them.
 
 **Trails.** `trails := [trail "p"]` gives the path that the center of `p` has traced, as an object
 named `p-trail`; `trailOf n q` is the trail of the point `q` of the coordinates of `n`. The fields
@@ -294,14 +303,15 @@ frame to frame.
 | does not move | none |
 | is in one slide, scaling or linear map | a segment |
 | is in one turn, under a rate that goes one way between two knots | an arc by the exact turn (`arcBy`), also when the field does not hold the turn |
-| goes along a path that nothing moves | the part of the path between two fractions of its length |
-| moves in another way (clips that overlap, a tracked value, a function of time) | a line through its places at `samples` times a second (30 when none is given) |
+| goes along a path that nothing moves | the part of the path between two fractions of its length; on a path of several subpaths, the subpaths in order |
+| moves in another way (clips that overlap, a tracked value, a function of time, a place that other elements give, a path inside a scope that moves) | a line through its places at `samples` times a second (30 when none is given) |
 
 A trail with a sampled part is declared an illustration (`trailWhy`); each sampled place is exact
 when the field holds it, and else a coordinate under the same moves as the object, which the
-renderer places as it places the object. A move with no duration starts a new part at the new
-place. A trail is drawn before the element of the stage that holds its object, so the object is on
-its end, and a clip can fade or paint it by its name.
+renderer places as it places the object, or a rational point near it when the place needs that of
+another element. The names of these coordinates are names that the scene does not have. A move with
+no duration starts a new part at the new place. A trail is drawn before the element of the stage
+that holds its object, so the object is on its end, and a clip can fade or paint it by its name.
 
 The ends of a trail are round when its style names no cap, so parts that meet have no gap.
 
@@ -339,32 +349,59 @@ clips that move the object: `together [turnAbout "p" c q, follow "p"]`. The plac
 made from its state, the scopes around it and the path that it is on (`Prepared.carry`,
 `Scene.centerAt`).
 
+**The place of an object** is the center of the box of its coordinates (of a circle, its center; of
+a node placed by its center, that point). The coordinates can be of every kind whose place the
+scene core can compute (`Prepared.place`), with the names of moving elements among them:
+
+| Coordinate | Its place |
+|---|---|
+| a point; beside, between or at the corner of others; a foot; the point where two lines meet; a named coordinate; a node by the anchor at which it is placed | exact |
+| `polar` | exact when the field holds the direction, else near |
+| `meet` | exact when the field holds the meeting points (`Path.meets?`), else near: by the same rules on rational approximations, and for curves by Newton's method on their steps |
+| `along` | exact when the field holds the lengths (`Path.pointAt?`), else near |
+
+The same holds for the ends of the path on which an object moves. A place at a fraction of a length
+goes through all subpaths of a path in order, for the drawing, the camera and the trail alike. No
+place is computed for what depends on the size of a text or on an outline: the end of a line at the
+border of a node, another anchor of a node, a nudged point, the outline of a Boolean operation, and
+an object of open curved paths. Two curves that touch and do not cross can be missed.
+
 The camera at a time is a `Camera` (`Scene.cameraAt t view`): a rational `Frame`, and the rest of
 the center in the field when the center is not rational. So a center in ℚ(√2) is the center of the
 view with no loss: `Scene.cameraAt_follow` states, for every rational time of the clip and every
 lawful field, that the center of the view is the center of the object. When the field does not hold
 the center (an object under a turn by a fifth of a turn, a place on a curve by its length), the
 center is a rational point near it, computed with rational arithmetic only (`PILean.Scene.Near`):
-the checks find it within 10⁻⁹ units of the drawn object for turns; for a curve it is as good as the
-length by 32 chords, within 1/50 of a unit on the paths of the checks. Then
+the checks find it within 10⁻⁹ units of the drawn object for turns and within 1/1000 for meeting
+points (the renderer draws a circle by cubic curves); for a place by length on a curve it is as good
+as the length by 32 chords, within 1/50 of a unit on the paths of the checks. Then
 `Camera.near` is true, the row of the clip has the reason `follow`, and `Scene.floatingAt` lists the
 view, also after the clip while the camera stays there. Only the view is near; the marks of the
 picture are as exact as they are without the camera. A row can have the reason although the field
 holds the center (`steadyIn` reads the clips, not the numbers), never the other way.
 
-An object whose center the coordinates do not give (a node placed at a name) is the problem
-`noCenter`.
+An object without a place is the problem `noCenter`; when the object is on a path that has none, the
+problem names the path. Two camera moves of one view that run together and set what the other one
+changes (`follow` with `pan`, `cameraTo` or another `follow`; `cameraTo` with any move) are the
+problem `invalid`, and so is `inView` on a clip without a camera move. `follow` with `zoom`, and
+pans and zooms together, compose.
 
 **Insets.** `inset name center height lo hi` is a second view of the stage: the region about
 `center`, drawn in the box of the page from `lo` to `hi` (fractions of the page). It has its own
 camera, which starts at the region; `c.inView name` gives it the camera moves of `c`, `follow` too.
 In the picture it is a `Picture.Lens`: the renderer draws the page's color, then the marks of the
 picture again under a second map, inside the box, then its border. The border of the region is drawn
-in the main view unless `region` is `none`. Lengths on the page are magnified with the region, as
-the zoom of the camera does. The aspect of the region is that of the box (`Inset.boxAspect`, which
-`inset` computes from the aspect of the page; 16/9 when none is given); another one, a name that is
-taken, or a box outside the page is `badValue`. A picture with a second view uses the route `lens`
-of `Picture.hidden`: the inset covers what is under it.
+in the main view unless `region` is `none`. The geometry is magnified and the marks are not: line
+widths, dots, tips, dashes and texts keep the lengths on the page that they have in the scene's view
+at the start, whatever the two cameras do. `i.magnifyMarks` magnifies them with the region, and
+`marks := some k` gives them `k` times these lengths. The aspect of the region is that of the box
+(`Inset.boxAspect`, which `inset` computes from the aspect of the page; 16/9 when none is given);
+another one, a name that is taken, or a box outside the page is `badValue`. A picture with a second
+view uses the route `lens` of `Picture.hidden`: the inset covers what is under it.
+
+An inset is an object with its name. It is on the page from the start unless a clip brings it in, and
+it can enter (`fadeIn`, `appear`), fade, have its borders painted and leave (`fadeOut`, `vanish`).
+Other acts on it are `invalid`: its box on the page has one place and one size.
 
 The sample `tangent` pans with its point under the rate of the tracked value, so the abscissa of
 the center of the view is the abscissa of the point at every time of the pan (a check).
@@ -421,8 +458,9 @@ the channel `place` and overlap.
 * a negative duration, and a rate whose knots are out of order or do not end at 1;
 * two acts on one channel at one time (above), and two pause points of one name;
 * an invalid clip (a reverse that does not exist, a speed that is not positive);
-* a turn or a scaling about a center that is not exact, a camera that follows an object whose
-  center the coordinates do not give, and a trail of one (`noCenter`, sections 5 to 7);
+* a turn or a scaling about a center that is not exact, a camera that follows an object without a
+  place, and a trail of one (`noCenter`, sections 5 to 7);
+* two moves of one camera that do not go together (section 7);
 * an act other than a paint on a part of a formula;
 * a value outside its range (`badValue`): an opacity outside `[0, 1]`, a drawn part that is not
   `0 ≤ lo ≤ hi ≤ 1`, a fraction of a path outside `[0, 1]`, a key time of a motion outside the
@@ -432,7 +470,8 @@ the channel `place` and overlap.
 `Problem.notBuilt` says that something is not drawn. The scene core reports none; a writer that does
 not write a clip can report it.
 
-`Scene.check` adds `notClosed` for a loop with a cut that does not close. A scene with a problem
+`Scene.check` adds `notClosed` for a loop with a cut that does not close, and `badValue` for a
+dependent element that reads a value that is not tracked. A scene with a problem
 is not written. The pictures have their own problems (`Picture.problems`), which the checks read
 at every boundary of every sample.
 
@@ -626,7 +665,8 @@ scenes become much larger.
 * `Path.lengths?` and `Path.pointAt?` for the lengths of outlines and places on paths.
 * The style fields `opacity`, `trim`, `fillOpacity`, `textOpacity`, `textInk`, `layer`, and
   `Ink.mix` of two roles; the scope's opacity for a group; `Role` and `Role.highlight`.
-* `Picture.view` and `Picture.scaleLengths` for the camera, `Picture.lenses` for the insets.
+* `Picture.view` and `Picture.scaleLengths` for the camera, `Picture.lenses` for the insets, and
+  `Picture.pinned` for objects fixed to the page.
 * The arc by a turn (`arcBy`) for trails, and boxes that fit around elements for effects.
 * `Picture.modifyPart` for the parts of a formula.
 * `Picture.inexact`, `Picture.problems` and the drawing's errors.
