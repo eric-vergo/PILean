@@ -308,7 +308,9 @@ structure Course (K : Type) where
   interval after the end, the farthest end first, and the easings from the start of the interval to
   that end. One span of a track can go that far. -/
   ahead : Array (Array (Nat × List Easing)) := #[]
-  /-- The starts and the ends of the intervals. -/
+  /-- The times at which a clip or a piece of its rate starts or ends (`courseTimes`), those of the
+  seam, and the ends of the rests before a jump at the start of a clip (`startRest`). The ends of the other intervals are times at which some object changes: they say nothing
+  about the rest. -/
   times : Std.HashSet Rat := {}
   /-- The length of the cycle. -/
   cycle : Rat
@@ -415,14 +417,23 @@ def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → W
 def Course.track (c : Course K) (shown : Shown) (tol : Float) (get : Rat → Write (Option Vec)) :
     Write (Array Span) := c.trackOn shown tol get 0 c.ivs.size
 
-/-- True if the spans follow a quantity that no form gives: a key frame inside an interval, with a
-straight piece that changes or a jump at it. -/
+/-- True if the two spans are straight pieces of one line. -/
+def Span.goesOn (s s' : Span) : Bool :=
+  match s.x0, s.x1, s'.x0, s'.x1 with
+  | some a, some b, some b', some d =>
+    s.t0 < s.t1 && s'.t0 < s'.t1 && Smil.splineText s.ease == Smil.splineText s'.ease &&
+      Vec.near 1e-9 b b' &&
+        Vec.near 1e-6 b (Vec.lerp a d (Exact.toFloat ((s.t1 - s.t0) / (s'.t1 - s.t0))))
+  | _, _, _, _ => false
+
+/-- True if the spans follow a quantity that no form gives: a key frame at a time that no clip gives,
+with a straight piece that changes and does not go on, or a jump at it. -/
 def Course.follows (c : Course K) (spans : Array Span) : Bool :=
   let far := fun (x y : Option Vec) => match x, y with
     | some a, some b => !Vec.near 1e-9 a b
     | _, _ => false
   let inside := fun (t : Rat) => !c.times.contains t
-  (spans.zip (spans.extract 1 spans.size)).any fun (s, s') => inside s.t1 &&
+  (spans.zip (spans.extract 1 spans.size)).any fun (s, s') => inside s.t1 && !s.goesOn s' &&
     (far s.x1 s'.x0 || [s, s'].any fun s => far s.x0 s.x1 && match s.ease with
       | .linear => true
       | _ => false)
@@ -1003,7 +1014,9 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
     match found with
     | some f => fades := fades.push f
     | none => fades := fades ++ (← fadesIn c path 12 iv.u iv.v iv.left iv.right iv.looks)
-  let sampled := fades.any (fun f => !c.times.contains f.t1 || c.follows f.spans)
+  let ends := (fades.zip (fades.extract 1 fades.size)).any fun (f, f') =>
+    !c.times.contains f.t1 && (!f.spans.isEmpty || !f'.spans.isEmpty || !Hues.same f.b f'.a)
+  let sampled := ends || fades.any (c.follows ·.spans)
   -- each copy with the time at which it is needed, how it comes, and when it is covered
   let mut copies : Array (Hues × Array Span × Rat) := #[]
   for f in fades do
@@ -1480,7 +1493,8 @@ structure WebData where
   /-- The poster: the still that stands for the scene where nothing moves. -/
   poster : Sheet
   /-- The objects of which some property is sampled: a place, an outline, an opacity, a color, a
-  width, a dash. An element without a name has the id of its mark, and the camera `cameraName`. -/
+  width, a dash; and those of which a shape comes or goes, or a property jumps, at a time that no
+  clip gives. Whether an object is here does not depend on the other objects. An element without a name has the id of its mark, and the camera `cameraName`. -/
   sampled : Array String
   deriving Inhabited
 
@@ -1537,7 +1551,8 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let runs := st.scene.cues.filterMap Cue.run?
   let c : Course K :=
     { stage := st, ivs, runs, ahead := aheadOf ivs runs, cycle, once
-      times := ivs.foldl (fun m iv => (m.insert iv.u).insert iv.v) {}
+      times := .ofList (turn :: cycle :: courseTimes st.scene ++
+        (ivs.toList.filter (·.still)).map (·.v))
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }
   let all : Shown := ivs.map fun _ => true
   let page ← st.pageNode

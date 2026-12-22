@@ -711,6 +711,20 @@ def jumpsOfDirection : List (Scene Rat) :=
   ([1 / 10, 13 / 17, 3 / 2, 4].flatMap fun e =>
     [Rate.smooth, .linear, .thereAndBack].map (reversed e))
 
+/-- A hand that ticks by a twelfth of a turn, with a number that counts beside it when `counted` is
+true. -/
+def besideACounter (counted : Bool) : Scene Rat where
+  title := "A hand beside a number"
+  trackers := [("x", 0)]
+  stage := []
+  derived := [fun v => segment at(0, 0) at(0, 3) |>.rotate (-((v "x").floor : Rat) / 12)
+      |>.named "hand",
+    fun v => disk (.pt (((v "x").floor : Rat) / 2, -3)) (1 / 4)
+      |>.tint (if v "x" < 2 then .accent 1 else .accent 2) |>.named "marker",
+    fun v => disk (.pt (v "x", -2)) (1 / 4) |>.named "runner"] ++
+    if counted then [fun v => node "n" (toString (v "x").floor) |>.pos at(3, 0)] else []
+  play := [set "x" 4 |>.during 4 |>.rate .linear]
+
 /-! ### Planted defects -/
 
 /-- The tree with `f` applied to every element, the children first. -/
@@ -1029,14 +1043,19 @@ def checks (_ : Unit) : Array (String × Bool) :=
           (frames v.sheet.root "translate").size == 40 &&
           (frames v.sheet.root "translate").all (·.length ≤ 4) && v.svg.utf8ByteSize < 120000
       | _, _ => false),
-    ("scene file: only a place on a curve, an element that depends on others, a mix of moves and a \
-        dashed line in part are sampled; the rest has key frames where a clip starts or ends",
+    ("scene file: whether an object is listed as sampled does not depend on the objects beside it",
+      match (besideACounter false).web, (besideACounter true).web with
+      | .ok w, .ok v => w.sampled.toList == ["hand", "marker"] &&
+          v.sampled.toList.filter (· != "n") == ["hand", "marker"]
+      | _, _ => false),
+    ("scene file: only a place on a curve, an element that depends on others, a mix of moves, a \
+        dashed line in part and a number of shapes that changes are sampled; the rest has key frames where a clip starts or ends",
       written.all fun (n, _, file) =>
         let sampled := ([("tangent", ["line", "P", "name"]), ("migration", ["turn"]),
           ("dotOnShapes", ["dot"]), ("linkedDots", ["link"]), ("minimumSeeker", ["P"]),
           ("rectangleUnderHyperbola", ["rectangle", "corner"]), ("turnsOfAGroup", ["g", "tri"]),
-          ("drawnInPart", ["arrow", "dashed"]), ("mapsAndClips", ["axis"]),
-          ("replacements", ["spin"]), ("onPaths", ["car", "car.n", "link"]),
+          ("drawnInPart", ["arrow", "dashed"]), ("mapsAndClips", ["axis", "hatched"]),
+          ("replacements", ["many", "spin"]), ("onPaths", ["car", "car.n", "link"]),
           ("shortEvent", ["flash"]),
           ("valuesInPaint", ["colors", "line", "clear"])].lookup n).getD []
         match file.get with
