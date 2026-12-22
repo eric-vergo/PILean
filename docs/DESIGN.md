@@ -1025,7 +1025,10 @@ allocated).
 A `Scene` is written to files by `Scene.toGif`, `toApng`, `toPngs` and `writePngs`
 (`PILean/Scene/Bake.lean`), `toMov` and `toMp4` (`Video.lean`), `toSlides`, `toSlideImages` and
 `writeSlides` (`Slides.lean`). A scene with a problem (`Scene.check`), or of which a frame has a
-drawing error, gives no file.
+drawing error, gives no file: `writePngs` and `writeSlides` write into a new folder inside the target
+and move the files to their names after the last one is drawn, which replaces a symbolic link of
+such a name and does not follow it. They refuse a folder that holds later files of a longer
+sequence, or remove those files with `replace := true`.
 
 **Frames.** Frame `i` is the picture at `i / fps` (`Scene.frameTimes`), drawn by the picture
 core at `BakeOptions.scale` pixels to a pixel of the canvas (a scene 960 points wide is 1280

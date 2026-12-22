@@ -19,7 +19,9 @@ last picture, `s.at s.dur`: the file ends on it, `1 / fps` seconds long.
 ## Refusal
 
 A scene with a problem (`Scene.check`) is not written, and neither is a scene of which a frame
-has a drawing error. The message says which.
+has a drawing error. The message says which. A writer into a folder (`writePngs`, `writeSlides`)
+puts its files there only after the last one is drawn (`writeSequence`), so a scene that is refused
+leaves the files of the folder as they were.
 
 ## Two ways to draw, one result
 
@@ -64,6 +66,7 @@ the shape being drawn is nested in.
 * `Scene.BakeOptions`, `Scene.Plan`, `Scene.plan`.
 * `Scene.Plan.frame`: the plain draw of frame `i`. `Scene.Plan.foldFrames`: every frame in turn.
 * `Scene.toFrames`, `Scene.toGif`, `Scene.toApng`, `Scene.toPngs`, `Scene.writePngs`.
+* `Scene.writeSequence`: numbered files put into a folder together.
 -/
 
 namespace PILean.Scene
@@ -391,24 +394,72 @@ def pngName (i : Nat) : String :=
   let d := toString i
   "frame-" ++ String.ofList (List.replicate (5 - d.length) '0') ++ d ++ ".png"
 
-/-- Writes the frames as PNG files into the folder `dir` (made if it is not there), one file at a
-time, under the names `pngName i`, and gives their number. Files of those names are overwritten;
-other files of the folder stay. -/
-def writePngs (dir : System.FilePath) (opts : BakeOptions := {}) : IO Nat := do
+/-- The number `i` with `name i = file`, for the names of a sequence of files that hold `i` or
+`i + 1` in decimal. -/
+def sequenceNumber? (name : Nat → String) (file : String) : Option Nat := do
+  let digits := file.toList.filter Char.isDigit
+  if digits.length > 18 then none
+  let n ← (String.ofList digits).toNat?
+  [n, n - 1].find? (name · == file)
+
+/-- The files of the folder `dir` that are named as the sequence `name` from the number `count` on:
+those of a longer sequence. They are an error unless `replace` holds, since the folder would read
+as one sequence with them, and so is a folder in the place of a file of the sequence. -/
+def staleFiles (dir : System.FilePath) (name : Nat → String) (count : Nat) (replace : Bool) :
+    IO (Array System.FilePath) := do
+  let mut stale := #[]
+  for entry in ← dir.readDir do
+    if let some i := sequenceNumber? name entry.fileName then
+      if (← entry.path.symlinkMetadata).type == .dir then
+        throw (IO.userError s!"nothing is written: {entry.path} is a folder")
+      if count ≤ i then
+        unless replace do
+          throw (IO.userError s!"nothing is written: {entry.path} is there and is not one of the \
+            {count} files of this sequence; remove such files, or set `replace`")
+        stale := stale.push entry.path
+  return stale
+
+/-- Puts the files `name 0`, …, `name (count - 1)` into the folder `dir` (made if it is not there).
+`write` gets the function that writes file `i` and must write each of them. They are written into a
+new folder inside `dir`, which is removed at the end, and are moved to their places after the last
+one is written: when `write` fails, the files of `dir` are as they were. A file of the same name is
+replaced, and a symbolic link of that name is replaced too, not followed. For the files of a longer
+sequence see `staleFiles`: with `replace` they are removed. Other files stay. -/
+def writeSequence (dir : System.FilePath) (name : Nat → String) (count : Nat) (replace : Bool)
+    (write : (Nat → ByteArray → IO Unit) → IO Unit) : IO Unit := do
+  IO.FS.createDirAll dir
+  let _ ← staleFiles dir name count replace
+  let code := (← IO.getRandomBytes 8).foldl (init := "") fun s b => s ++ toString b.toNat
+  let new := dir / (".pilean-" ++ code)
+  IO.FS.createDir new
+  try
+    write fun i file => IO.FS.writeBinFile (new / name i) file
+    let stale ← staleFiles dir name count replace
+    for i in [0:count] do IO.FS.rename (new / name i) (dir / name i)
+    for file in stale do IO.FS.removeFile file
+  finally
+    try IO.FS.removeDirAll new catch _ => pure ()
+
+/-- Writes the frames as PNG files into the folder `dir` (made if it is not there) under the names
+`pngName i`, and gives their number. The files are put there together, after the last one is drawn
+(`writeSequence`): when a frame has a drawing error, the folder is as it was. Files of those names
+are replaced. A folder with frames of a longer sequence (`pngName i` for a larger `i`) is refused,
+since an encoder would read them as the end of this one; with `replace` those files are removed.
+Other files of the folder stay. -/
+def writePngs (dir : System.FilePath) (opts : BakeOptions := {}) (replace : Bool := false) :
+    IO Nat := do
   let io {α : Type} (x : Except String α) : ExceptT String IO α := ExceptT.mk (pure x)
-  let act : ExceptT String IO Nat := do
-    let p ← io (s.plan opts)
-    IO.FS.createDirAll dir
-    let _ ← p.foldFrames (m := ExceptT String IO) (none : Option (ByteArray × ByteArray))
-      fun last i im => do
-        let file ← match last with
-          | some (data, file) => if data == im.data then pure file else io (pngOf im)
-          | none => io (pngOf im)
-        IO.FS.writeBinFile (dir / pngName i) file
-        return some (im.data, file)
-    return p.count
-  match ← act.run with
-  | .ok n => return n
-  | .error e => throw (IO.userError e)
+  let p ← IO.ofExcept ((s.plan opts).mapError IO.userError)
+  writeSequence dir pngName p.count replace fun put => do
+    let act : ExceptT String IO Unit := do
+      let _ ← p.foldFrames (m := ExceptT String IO) (none : Option (ByteArray × ByteArray))
+        fun last i im => do
+          let file ← match last with
+            | some (data, file) => if data == im.data then pure file else io (pngOf im)
+            | none => io (pngOf im)
+          put i file
+          return some (im.data, file)
+    IO.ofExcept ((← act.run).mapError IO.userError)
+  return p.count
 
 end PILean.Scene

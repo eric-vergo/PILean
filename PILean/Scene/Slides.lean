@@ -134,17 +134,16 @@ def slideName (i : Nat) : String :=
   "slide-" ++ String.ofList (List.replicate (3 - d.length) '0') ++ d ++ ".png"
 
 /-- Writes one PNG still for each pause point into the folder `dir` (made if it is not there),
-under the names `slideName i`, one at a time, and gives their number. Each file holds its text
-alternative (`Slide.png`). Files of those names are overwritten; other files of the folder
-stay. -/
-def writeSlides (dir : System.FilePath) (opts : BakeOptions := {}) : IO Nat := do
-  let io {α : Type} : Except String α → IO α
-    | .ok a => pure a
-    | .error e => throw (IO.userError e)
+under the names `slideName i`, and gives their number. Each file holds its text alternative
+(`Slide.png`). The files are put there together, after the last one is drawn (`writeSequence`), and
+files of those names are replaced. A folder with slides of a longer deck (`slideName i` for a
+larger `i`) is refused; with `replace` those files are removed. Other files of the folder stay. -/
+def writeSlides (dir : System.FilePath) (opts : BakeOptions := {}) (replace : Bool := false) :
+    IO Nat := do
+  let io {α : Type} (x : Except String α) : IO α := IO.ofExcept (x.mapError IO.userError)
   let slides ← io (s.slideDrawings opts)
-  IO.FS.createDirAll dir
-  for (slide, i) in slides.zipIdx do
-    IO.FS.writeBinFile (dir / slideName i) (← io (slide.png opts))
+  writeSequence dir slideName slides.size replace fun put => do
+    for (slide, i) in slides.zipIdx do put i (← io (slide.png opts))
   return slides.size
 
 end PILean.Scene
