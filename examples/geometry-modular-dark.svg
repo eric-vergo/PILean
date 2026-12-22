@@ -9,26 +9,26 @@
     <title>Translates of the modular domain</title>
     <path d="M0 256 L640 256 L640 0 L0 0 Z" fill="#18181b"/>
     <g clip-path="url(#c0)">
-      <path d="M256 145.15 C295.6 122.28 344.4 122.28 384 145.15 L384 -128 L256 -128 L256 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M256 0 L256 145.15 C295.6 122.28 344.4 122.28 384 145.15 L384 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M384 145.15 C344.4 122.28 295.6 122.28 256 145.15 C295.6 168.01 320 210.27 320 256 C320 210.27 344.4 168.01 384 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M384 145.15 C423.6 122.28 472.4 122.28 512 145.15 L512 -128 L384 -128 L384 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M128 145.15 C167.6 122.28 216.4 122.28 256 145.15 L256 -128 L128 -128 L128 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M384 0 L384 145.15 C423.6 122.28 472.4 122.28 512 145.15 L512 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M128 0 L128 145.15 C167.6 122.28 216.4 122.28 256 145.15 L256 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M256 145.15 L256 219.05 C276.41 207.27 302.5 214.26 314.28 234.67 C318.03 241.15 320 248.51 320 256 C320 210.27 295.6 168.01 256 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M384 219.05 L384 145.15 C344.4 168.01 320 210.27 320 256 C320 232.44 339.1 213.33 362.67 213.33 C370.16 213.33 377.51 215.3 384 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M512 145.15 C472.4 122.28 423.6 122.28 384 145.15 C423.6 168.01 448 210.27 448 256 C448 210.27 472.4 168.01 512 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M512 145.15 C551.6 122.28 600.4 122.28 640 145.15 L640 -128 L512 -128 L512 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M512 0 L512 145.15 C551.6 122.28 600.4 122.28 640 145.15 L640 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M256 145.15 C216.4 122.28 167.6 122.28 128 145.15 C167.6 168.01 192 210.27 192 256 C192 210.27 216.4 168.01 256 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M0 145.15 C39.6 122.28 88.4 122.28 128 145.15 L128 -128 L0 -128 L0 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M0 0 L0 145.15 C39.6 122.28 88.4 122.28 128 145.15 L128 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M256 219.05 L256 145.15 C216.4 168.01 192 210.27 192 256 C192 232.44 211.1 213.33 234.67 213.33 C242.16 213.33 249.51 215.3 256 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M256 219.05 C264.29 223.84 270.73 231.27 274.29 240.16 C283.03 229.06 299.13 227.14 310.24 235.89 C316.4 240.74 320 248.15 320 256 C320 232.44 300.9 213.33 277.33 213.33 C269.84 213.33 262.49 215.3 256 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M384 145.15 L384 219.05 C404.41 207.27 430.5 214.26 442.28 234.67 C446.03 241.15 448 248.51 448 256 C448 210.27 423.6 168.01 384 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M365.71 240.16 C369.27 231.27 375.71 223.84 384 219.05 C363.59 207.27 337.5 214.26 325.72 234.67 C321.97 241.15 320 248.51 320 256 C320 241.86 331.46 230.4 345.6 230.4 C353.45 230.4 360.86 234 365.71 240.16 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M512 219.05 L512 145.15 C472.4 168.01 448 210.27 448 256 C448 232.44 467.1 213.33 490.67 213.33 C498.16 213.33 505.51 215.3 512 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M640 145.15 C600.4 122.28 551.6 122.28 512 145.15 C551.6 168.01 576 210.27 576 256 C576 210.27 600.4 168.01 640 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M640 145.15 C679.6 122.28 728.4 122.28 768 145.15 L768 -128 L640 -128 L640 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M640 0 L640 145.15 C679.6 122.28 728.4 122.28 768 145.15 L768 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M128 145.15 L128 219.05 C148.41 207.27 174.5 214.26 186.28 234.67 C190.03 241.15 192 248.51 192 256 C192 210.27 167.6 168.01 128 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M128 145.15 C88.4 122.28 39.6 122.28 0 145.15 C39.6 168.01 64 210.27 64 256 C64 210.27 88.4 168.01 128 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M-128 145.15 C-88.4 122.28 -39.6 122.28 0 145.15 L0 -128 L-128 -128 L-128 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M-128 0 L-128 145.15 C-88.4 122.28 -39.6 122.28 0 145.15 L0 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M237.71 240.16 C241.27 231.27 247.71 223.84 256 219.05 C235.59 207.27 209.5 214.26 197.72 234.67 C193.97 241.15 192 248.51 192 256 C192 241.86 203.46 230.4 217.6 230.4 C225.45 230.4 232.86 234 237.71 240.16 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M274.29 240.16 C270.73 231.27 264.29 223.84 256 219.05 L256 256 C256 247.16 263.16 240 272 240 C272.76 240 273.53 240.05 274.29 240.16 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M274.29 240.16 C278.93 240.83 283.04 243.51 285.54 247.47 C290.25 238.54 301.31 235.11 310.24 239.82 C316.24 242.99 320 249.22 320 256 C320 241.86 308.54 230.4 294.4 230.4 C286.55 230.4 279.14 234 274.29 240.16 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
@@ -39,14 +39,14 @@
       <path d="M493.71 240.16 C497.27 231.27 503.71 223.84 512 219.05 C491.59 207.27 465.5 214.26 453.72 234.67 C449.97 241.15 448 248.51 448 256 C448 241.86 459.46 230.4 473.6 230.4 C481.45 230.4 488.86 234 493.71 240.16 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M640 219.05 L640 145.15 C600.4 168.01 576 210.27 576 256 C576 232.44 595.1 213.33 618.67 213.33 C626.16 213.33 633.51 215.3 640 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M768 145.15 C728.4 122.28 679.6 122.28 640 145.15 C679.6 168.01 704 210.27 704 256 C704 210.27 728.4 168.01 768 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M768 145.15 C807.6 122.28 856.4 122.28 896 145.15 L896 -128 L768 -128 L768 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M768 0 L768 145.15 C807.6 122.28 856.4 122.28 896 145.15 L896 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M128 219.05 L128 145.15 C88.4 168.01 64 210.27 64 256 C64 232.44 83.1 213.33 106.67 213.33 C114.16 213.33 121.51 215.3 128 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M128 219.05 C136.29 223.84 142.73 231.27 146.29 240.16 C155.03 229.06 171.13 227.14 182.24 235.89 C188.4 240.74 192 248.15 192 256 C192 232.44 172.9 213.33 149.33 213.33 C141.84 213.33 134.49 215.3 128 219.05 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M0 145.15 L0 219.05 C20.41 207.27 46.5 214.26 58.28 234.67 C62.03 241.15 64 248.51 64 256 C64 210.27 39.6 168.01 0 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
       <path d="M0 145.15 C-39.6 122.28 -88.4 122.28 -128 145.15 C-88.4 168.01 -64 210.27 -64 256 C-64 210.27 -39.6 168.01 0 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M-256 145.15 C-216.4 122.28 -167.6 122.28 -128 145.15 L-128 -128 L-256 -128 L-256 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
-      <path d="M256 145.15 C295.6 122.28 344.4 122.28 384 145.15 L384 -128 L256 -128 L256 145.15 Z" fill="#253746"/>
-      <path d="M256 145.15 C295.6 122.28 344.4 122.28 384 145.15 L384 -128 L256 -128 L256 145.15 Z" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
+      <path d="M-256 0 L-256 145.15 C-216.4 122.28 -167.6 122.28 -128 145.15 L-128 0" fill="none" stroke="#e8e8ec" stroke-width="0.533" stroke-miterlimit="10"/>
+      <path d="M256 0 L256 145.15 C295.6 122.28 344.4 122.28 384 145.15 L384 0" fill="#253746"/>
+      <path d="M256 0 L256 145.15 C295.6 122.28 344.4 122.28 384 145.15 L384 0" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
       <path d="M0 256 L640 256" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
     </g>
   </g>

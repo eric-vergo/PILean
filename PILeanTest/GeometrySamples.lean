@@ -20,7 +20,8 @@ evaluation (`decide +kernel`).
 * `ninePoint`, `touching`, `compassBisector`, `tangentsPolar`, `radical`, `pappusChain`, `conics`,
   `loci`, `marks`, `pythagoras`, `inscribed`, `desargues`, `steiner`, `golden`, `traces`,
   `eccentricities`, `fano`, `ford`, `reflection`, `timesTable`: constructions.
-* `hullSum`, `delaunayVoronoi`, `emptyCircles`, `newton`, `newtonTwo`: computational geometry.
+* `convexHull`, `hullSum`, `delaunayVoronoi`, `emptyCircles`, `newton`, `newtonTwo`:
+  computational geometry.
 * `halfPlane`, `disk`, `modular`, `modularDisk`, `fareySides`: the hyperbolic plane.
 * `files`: the files of all of them, by their names in `examples/`.
 -/
@@ -200,7 +201,7 @@ def chain (n : Nat) : List (Circ Rat) :=
   let k : Circ Rat := ⟨(0, 0), (6, 0)⟩
   -- the images of the two circles are the lines `x = 6` and `x = 9`
   (List.range n).filterMap fun (i : Nat) =>
-    match Cline.invert k (.circle ⟨(15 / 2, 3 * (i : Rat)), (9, 3 * (i : Rat))⟩) with
+    match k.invert ⟨(15 / 2, 3 * (i : Rat)), (9, 3 * (i : Rat))⟩ with
     | .circle c => some c
     | .line _ => none
 
@@ -401,7 +402,7 @@ def steinerCircles : List (Circ (QSqrt 3)) :=
   let o : QSqrt 3 × QSqrt 3 := (0, 0)
   let ring : List (Circ (QSqrt 3)) :=
     ((regularPolygon? 6 o (2, 0)).getD []).map fun c => ⟨c, midpoint o c⟩
-  ((⟨o, (1, 0)⟩ :: ⟨o, (3, 0)⟩ :: ring).map (Cline.invert k <| .circle ·)).filterMap fun
+  ((⟨o, (1, 0)⟩ :: ⟨o, (3, 0)⟩ :: ring).map k.invert).filterMap fun
     | .circle c => some c
     | .line _ => none
 
@@ -536,25 +537,19 @@ theorem fano_spec :
 def fordCircle (x : Rat) : Circ Rat :=
   ⟨(x, 1 / (2 * (x.den : Rat) * x.den)), (x, 0)⟩
 
-/-- The fractions from 0 to 1 with denominators up to `n`, in order. -/
-def fareyList (n : Nat) : List Rat :=
-  let all := (List.range n).flatMap fun (k : Nat) => (List.range (k + 2)).map fun (p : Nat) =>
-    ((p : Rat) / ((k + 1 : Nat) : Rat), (0 : Rat))
-  (sortPts all).eraseDups.map (·.1)
-
 /-- The circles of Ford at the fractions from 0 to 1 with denominators up to 7. -/
 def ford : Picture Rat where
   title := "The circles of Ford"
   view := some ((-1 / 8, -1 / 8), (9 / 8, 1))
   elems :=
-    (fareyList 7).map (fun x => (fordCircle x).draw |>.tint (.accent (x.den - 1))) ++
+    (Modular.fareySequence 7).map (fun x => (fordCircle x).draw |>.tint (.accent (x.den - 1))) ++
       [ segment at(-1 / 8, 0) at(9 / 8, 0) ] ++
       [(0, "$0$"), (1 / 3, "$\\frac13$"), (1 / 2, "$\\frac12$"), (2 / 3, "$\\frac23$"),
         (1, "$1$")].map fun (x, s) => node "" s |>.pos (.pt (x, 0)) .north
 
 /-- The circles at two neighbors of the Farey sequence touch. -/
 theorem ford_spec :
-    (∀ p ∈ (fareyList 7).zip ((fareyList 7).drop 1),
+    (∀ p ∈ (Modular.fareySequence 7).zip ((Modular.fareySequence 7).drop 1),
       (fordCircle p.1).touches (fordCircle p.2) = true) ∧
       ford.problems = [] ∧ ford.inexact = [] := by
   decide +kernel
@@ -593,6 +588,26 @@ def timesTable : Picture Float where
         |>.accent 0 |>.width (2 / 5) ]
 
 /-! ### Computational geometry -/
+
+/-- Points in the plane. One of them is on a side of the hull, and is not a vertex. -/
+def hullPoints : List Pt :=
+  [(0, 1), (1, 4), (2, 2), (5 / 2, 5), (3, 1 / 2), (3, 3), (4, 3), (9 / 2, 2), (5, 5),
+    (11 / 2, 9 / 2), (6, 1), (13 / 2, 7 / 2), (7, 2)]
+
+/-- The convex hull of thirteen points. -/
+def convexHull : Picture Rat where
+  title := "The convex hull of a set of points"
+  elems := [ drawHull hullPoints |>.tint |>.accent 0, drawSites hullPoints ]
+
+/-- The vertices of the hull with their certificate: each is one of the points, each turn is a left
+turn, and no point is outside a side. -/
+theorem convexHull_spec :
+    IsHull hullPoints
+        [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] ∧
+      hull hullPoints =
+        [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] ∧
+      convexHull.problems = [] ∧ convexHull.inexact = [] := by
+  decide +kernel
 
 /-- A triangle, a square, and the Minkowski sum. -/
 def hullSum : Picture Rat where
@@ -737,8 +752,8 @@ def modular : Picture (QSqrt 3) where
   width := 480
   view := some ((⟨-5 / 2, 0⟩, 0), (⟨5 / 2, 0⟩, 2))
   elems :=
-    [ Modular.drawTiling (Modular.translates 4) 3 |>.thin,
-      Modular.drawTile Modular.I 3 |>.tint (.accent 0),
+    [ Modular.drawTiling (Modular.translates 4) |>.thin,
+      Modular.drawTile Modular.I |>.tint (.accent 0),
       UHP.axis ⟨-5 / 2, 0⟩ ⟨5 / 2, 0⟩ ]
 
 /-- Every tile is a translate by a matrix of integers with the determinant 1, and the picture has no
@@ -764,18 +779,20 @@ theorem modularDisk_spec : modularDisk.problems = [] ∧ modularDisk.inexact = [
 def fareySides : Picture Rat where
   title := "The Farey tessellation"
   elems :=
-    let f := Modular.farey (K := Rat)
-    let tick := fun (x : Rat) (s : String) => (node "" s |>.pos at(x, 0) .north : Elem Rat)
-    [ f 0 1 |>.accent 0, f 0 (1 / 2), f (1 / 2) 1, f 0 (1 / 3), f (1 / 3) (1 / 2),
-      f (1 / 2) (2 / 3), f (2 / 3) 1, f 0 (1 / 4), f (1 / 4) (1 / 3), f (1 / 3) (2 / 5),
-      f (2 / 5) (1 / 2), f (1 / 2) (3 / 5), f (3 / 5) (2 / 3), f (2 / 3) (3 / 4), f (3 / 4) 1,
-      UHP.axis (-1 / 8) (9 / 8),
-      tick 0 "$0$", tick (1 / 4) "$\\frac14$", tick (1 / 3) "$\\frac13$",
-      tick (2 / 5) "$\\frac25$", tick (1 / 2) "$\\frac12$", tick (3 / 5) "$\\frac35$",
-      tick (2 / 3) "$\\frac23$", tick (3 / 4) "$\\frac34$", tick 1 "$1$" ]
+    let ticks := (Modular.fareySequence 5).map fun x =>
+      let s := if x.den = 1 then s!"{x.num}" else s!"\\frac{x.num}{x.den}"
+      node "" s!"${s}$" |>.pos at(x, 0) .north
+    [ scope ((Modular.fareySides 5).map fun (x, y) => Modular.farey x y),
+      Modular.farey 0 1 |>.accent 0,
+      UHP.axis (-1 / 8) (9 / 8) ] ++ ticks
 
-/-- Every side is between neighbors: the picture has no problem. -/
-theorem fareySides_spec : fareySides.problems = [] ∧ fareySides.inexact = [] := by
+/-- The eleven fractions, and the nineteen pairs of neighbors. Every side is between neighbors, so
+the picture has no problem. -/
+theorem fareySides_spec :
+    Modular.fareySequence 5 =
+        [0, 1 / 5, 1 / 4, 1 / 3, 2 / 5, 1 / 2, 3 / 5, 2 / 3, 3 / 4, 4 / 5, 1] ∧
+      (Modular.fareySides 5).length = 19 ∧ fareySides.problems = [] ∧
+      fareySides.inexact = [] := by
   decide +kernel
 
 /-- The pictures over the rationals, by the names of their files. -/
@@ -784,7 +801,8 @@ def rational : List (String × Picture Rat) :=
     ("radical", radical), ("chain", pappusChain), ("parabola", conics), ("loci", loci),
     ("marks", marks), ("pythagoras", pythagoras), ("inscribed", inscribed),
     ("desargues", desargues), ("traces", traces), ("eccentricities", eccentricities),
-    ("ford", ford), ("reflection", reflection), ("minkowski", hullSum),
+    ("ford", ford), ("reflection", reflection), ("hull", convexHull),
+    ("minkowski", hullSum),
     ("delaunay", delaunayVoronoi),
     ("empty-circles", emptyCircles), ("newton", newton), ("newton-two", newtonTwo),
     ("half-plane", halfPlane), ("farey", fareySides)]

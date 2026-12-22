@@ -63,6 +63,31 @@ def rationalTriangles : List (QPoint × QPoint × QPoint) := triangles.take 4
 /-- The value of an optional point, or the origin. -/
 def val (o : Option QPoint) : QPoint := o.getD (0, 0)
 
+/-- The parabola with the focus `(1, 1)` and the directrix `x + y = 0`: its axis is not one of the
+directions of `Conic.points`. -/
+def tilted : Conic Rat := Conic.ofFocus (1, 1) ⟨(1, -1), (-1, 1)⟩ 1
+
+/-- The number of runs of points between the `none`s. -/
+def runs (ps : List (Option QPoint)) : Nat :=
+  (ps.foldl (fun (n, last) o => (if o.isSome && !last then n + 1 else n, o.isSome))
+    ((0 : Nat), false)).1
+
+/-- The points of a path between two moves, from its segments. -/
+def polylinesOf (ss : List (Seg (Coord Rat))) : List (List QPoint) :=
+  (ss.foldl (fun acc s => match s, acc with
+    | .move (.pt p), acc => [p] :: acc
+    | .line (.pt p), q :: acc => (p :: q) :: acc
+    | _, acc => acc) []).map List.reverse |>.reverse
+
+/-- The segments of the first path of the element. -/
+def segsOf : Elem Rat → List (Seg (Coord Rat))
+  | .leaf (.path _ (.segs ss) _ _) => ss
+  | .scope _ (.leaf (.path _ (.segs ss) _ _) :: _) => ss
+  | _ => []
+
+/-- The polylines of an element that is one path. -/
+def polylines (e : Elem Rat) : List (List QPoint) := polylinesOf (segsOf e)
+
 /-- The checks of the constructions on many data. -/
 def constructionChecks (_ : Unit) : List (String × Bool) :=
   let each := fun (f : QPoint → QPoint → QPoint → Bool) => triangles.all fun (a, b, c) => f a b c
@@ -134,6 +159,11 @@ def constructionChecks (_ : Unit) : List (String × Bool) :=
       let d : Circ Rat := ⟨(5, 0), (7, 0)⟩
       let (s, t) := innerTangents c d
       [s, t].all fun l => l.ok && l.touches c && l.touches d),
+    ("circles: the polar goes through the points of contact, and through no other point",
+      let (s, t) := tangents c (14, 2)
+      (polar c (14, 2)).contains s.q && (polar c (14, 2)).contains t.q &&
+        (c.around 3).all fun x =>
+          (polar c (14, 2)).contains x == (tangentAt c x).contains (14, 2)),
     ("circles: the pole of the polar is the point",
       pole? c (polar c (7, 1)) == some (7, 1)),
     ("circles: the radical axis has equal powers, and is perpendicular to the centers",
@@ -165,6 +195,11 @@ def constructionChecks (_ : Unit) : List (String × Bool) :=
         (match Cline.invert k (.line ⟨(1, 1), (2, 5)⟩) with
           | .circle c => c.contains (0, 0)
           | .line _ => false)),
+    ("inversion: a circle and a line with numerals, without their types",
+      let k : Circ Rat := ⟨(0, 0), (6, 0)⟩
+      Circ.invert k (Circ.mk (2, 0) (0, 0)) == .line ⟨(9, 0), (9, 2)⟩ &&
+        Line.invert k (Line.mk (1, -1) (1, 1)) == .circle (circleOnDiameter (0, 0) (36, 0)) &&
+        k.invert (Circ.mk (3, 1) (5, 1)) == Cline.invert k (.circle ⟨(3, 1), (5, 1)⟩)),
     ("centers: cevians through the points of contact meet in the Gergonne point",
       eachRational fun a b c => match intouchTriangle? a b c with
         | some t => (Line.mk a t.a).contains (val (gergonne? a b c)) &&
@@ -194,6 +229,31 @@ def constructionChecks (_ : Unit) : List (String × Bool) :=
       let q := Conic.through (0, 0) (4, 0) (5, 2) (2, 4) (-1, 2)
       q.ok && ps.all q.contains && !q.contains (1, 1) &&
         (q.points (0, 0) 5).all fun o => o.all q.contains),
+    ("conics: a tilted parabola is broken where it goes through infinity",
+      [1, 2, 7, 24, 96].all fun n => runs (tilted.points (1 / 2, 1 / 2) n) == 2 &&
+        (tilted.points (1 / 2, 1 / 2) n).all fun o => o.all tilted.contains),
+    ("conics: a hyperbola with its two infinite directions between two samples is broken",
+      -- the infinite directions are near `(1, 1)`, between two samples for a small `n`
+      let q : Conic Rat := ⟨99 / 100, -2, 1, 1, 0, 0⟩
+      0 < q.disc && q.contains (0, 0) && runs (q.points (0, 0) 4) == 2 &&
+        runs (q.points (0, 0) 96) == 3),
+    ("conics: an ellipse is not broken",
+      let q := Conic.through ((0, 0) : QPoint) (4, 0) (5, 2) (2, 4) (-1, 2)
+      [2, 3, 24].all fun n => runs (q.points (0, 0) n) == 1),
+    ("conics: in a box the ends are on its sides, and no point is outside",
+      let lo : QPoint := (-9, -5)
+      let hi : QPoint := (6, 5)
+      let inside := fun (x : QPoint) => lo.1 ≤ x.1 && x.1 ≤ hi.1 && lo.2 ≤ x.2 && x.2 ≤ hi.2
+      let onSide := fun (x : QPoint) =>
+        inside x && (x.1 == lo.1 || x.1 == hi.1 || x.2 == lo.2 || x.2 == hi.2)
+      let l : Line Rat := ⟨(-3, 0), (-3, 1)⟩
+      -- the parabola has two ends, the hyperbola four; the path starts at a vertex
+      [((1 : Rat), ((-3 / 2, 0) : QPoint), 2), (2, (-2, 0), 4)].all fun (ecc, p, ends) =>
+        [24, 96].all fun n =>
+          let ps := polylines ((Conic.ofFocus (0, 0) l ecc).draw p (some (lo, hi)) n)
+          let tips := ps.flatMap fun q => q.head?.toList ++ q.getLast?.toList
+          ps.all (·.all inside) &&
+            (tips.filter fun x => !onSide x).all (· == p) && (tips.filter onSide).length == ends),
     ("conics: a circle is a conic", (c.around 3).all (Conic.ofCirc c).contains)]
 
 /-! ### Marks that the data do not satisfy -/
@@ -215,6 +275,16 @@ def markChecks (_ : Unit) : List (String × Bool) :=
       refused (equalLengths [(q 0 0, q 3 4), (q 0 0, q 4 0)]) "misused"),
     ("marks: equal angles", accepted (equalAngles [(q 1 0, q 0 0, q 1 1), (q 1 1, q 0 0, q 0 1)]) &&
       refused (equalAngles [(q 1 0, q 0 0, q 1 1), (q 1 1, q 0 0, q (-1) 1)]) "misused"),
+    ("marks: the halves of a bisected angle have strokes, and separate angles have none",
+      let strokes := fun (e : Elem Rat) =>
+        ((toString (repr e)).splitOn "Marking.tick").length - 1
+      let halves := [(q 3 0, q 2 0, q 3 1), (q 3 1, q 2 0, q 2 1)]
+      strokes (equalAngles halves) == 2 && strokes (equalAngles halves 2) == 4 &&
+        -- the common side can be given by two points of its ray
+        strokes (equalAngles [(q 3 0, q 2 0, q 3 1), (q 2 1, q 2 0, q 4 2)]) == 2 &&
+        strokes (equalAngles [(q 1 0, q 0 0, q 1 1), (q 3 0, q 2 0, q 3 1)]) == 0 &&
+        -- opposite angles have no ray in common
+        strokes (equalAngles [(q 1 0, q 0 0, q 1 1), (q (-1) 0, q 0 0, q (-1) (-1))]) == 0),
     ("marks: an angle and its supplement are not equal",
       !sameAngles [(q 1 0, q 0 0, q 1 1), (q (-1) 0, q 0 0, q 1 1)]),
     ("marks: parallel lines", accepted (parallelMarks [(q 0 0, q 1 2), (q 3 0, q 5 4)]) &&
@@ -262,6 +332,26 @@ def markChecks (_ : Unit) : List (String × Bool) :=
       accepted (incircle (K := QSqrt 2) (0, 0) (1, 0) (0, 1)).draw),
     ("drawing: a construction without a result", refused (given (none : Option QPoint)
       fun p => [dot (.pt p)]) "misused"),
+    ("drawing: a parabola and a hyperbola need a box, and an ellipse does not",
+      let l : Line Rat := ⟨(-3, 0), (-3, 1)⟩
+      let box := some (q (-9) (-5), q 6 5)
+      let far := some (q 100 (-5), q 101 5)
+      let o := q 0 0
+      refused ((Conic.ofFocus o l 1).draw (q (-3 / 2) 0)) "without a box" &&
+        refused ((Conic.ofFocus o l 2).draw (q (-2) 0)) "without a box" &&
+        refused (tilted.draw (q (1 / 2) (1 / 2)) none 24) "without a box" &&
+        refused ((Conic.ofFocus o l 1).draw (q (-3 / 2) 0) far) "go through its box" &&
+        refused ((Conic.ofFocus o l 1).draw (q 0 0) box) "not on it" &&
+        accepted ((Conic.ofFocus o l 1).draw (q (-3 / 2) 0) box) &&
+        accepted ((Conic.ofFocus o l 2).draw (q (-2) 0) box) &&
+        accepted ((Conic.ofFocus o l (1 / 2)).draw (q (-1) 0))),
+    ("drawing: a locus with a pole is broken there, and all its points are on it",
+      let f := fun (t : Rat) => if t = 0 then none else some (1 / t, 1 / (t * t))
+      let ps := polylines (locusPartial f (-1) 1 8)
+      ps.length == 2 && (ps.flatMap id).length == 8 && (ps.flatMap id).all fun x =>
+        x.2 == x.1 * x.1 && x.1 != 0),
+    ("drawing: a locus without a point is refused",
+      refused (locusPartial (K := Rat) (fun _ => none) 0 1) "misused"),
     ("drawing: a locus says that its curve is not exact",
       ({ elems := [locusOn ⟨q 0 0, q 1 0⟩ id] } : Picture Rat).inexact.length == 1)]
 
@@ -350,7 +440,13 @@ def newtonChecks (_ : Unit) : List (String × Bool) :=
   -- polynomials from their roots, so the valuations of the roots are known
   let roots : List (List Rat) := [[2, 4, 3, 1 / 2], [8, 8, 1, 6], [1 / 4, 1 / 4, 3], [5, 7, 16]]
   let ofRoots := fun (rs : List Rat) => rs.foldl (fun f r => mulPoly f [-r, 1]) [1]
-  [("Newton: the polytope of a product is the sum of the polytopes",
+  [("Newton: the test for a prime number", (List.range 200).all fun n =>
+      isPrime n == ((List.range (n + 1)).filter fun d => d != 0 && n % d == 0).length.beq 2),
+    ("Newton: a polygon at a number that is not prime is refused",
+      [0, 1, 4, 6, 9].all (fun n => refused (drawNewtonPolygon n [8, 2, 1]) "not prime") &&
+        [2, 3, 5].all (fun n => accepted (drawNewtonPolygon n [8, 2, 1])) &&
+        refused (drawNewtonPolygon 2 [0, 0]) "certificate"),
+    ("Newton: the polytope of a product is the sum of the polytopes",
       newtonPolytope (productExponents p q) == minkowski (newtonPolytope p) (newtonPolytope q)),
     ("Newton: valuations", valuation 2 12 == 2 && valuation 2 (3 / 8) == -3 &&
       valuation 3 18 == 2 && valuation 5 7 == 0),
@@ -396,6 +492,15 @@ def hyperbolicChecks (_ : Unit) : List (String × Bool) :=
       ms.all (fun m => Modular.det m == 1) && ms.eraseDups.length == ms.length),
     ("modular: a tile of a matrix with another determinant is refused",
       refused (Modular.drawTile ⟨2, 0, 0, 1⟩) "misused"),
+    ("Farey: the sequence is increasing, and has the right number of terms",
+      [(1, 2), (2, 3), (3, 5), (4, 7), (5, 11), (6, 13), (7, 19)].all fun (n, count) =>
+        let xs := Modular.fareySequence n
+        xs.length == count && (xs.zip (xs.drop 1)).all fun (x, y) => x < y),
+    ("Farey: the sides are all pairs of neighbors", (List.range 8).all fun n =>
+      let xs := Modular.fareySequence n
+      let all := xs.flatMap fun x => xs.filterMap fun y =>
+        if x < y && accepted (Modular.farey (K := Rat) x y) then some (x, y) else none
+      Modular.fareySides n == all && (xs.zip (xs.drop 1)).all all.contains),
     ("Farey: neighbors and not neighbors", accepted (Modular.farey (K := Rat) (1 / 3) (1 / 2)) &&
       refused (Modular.farey (K := Rat) (1 / 3) (2 / 3)) "misused"),
     ("half-plane: a point below the axis is refused",
@@ -407,6 +512,37 @@ def hyperbolicChecks (_ : Unit) : List (String × Bool) :=
       accepted (UHP.polygon [((0, 0) : QPoint), (1, 0), (3, 0)]) &&
         accepted (UHP.cusp [((0, 0) : QPoint), (1, 0)]) &&
         refused (UHP.polygon [((0, 0) : QPoint), (1, -1), (3, 0)]) "misused"),
+    ("half-plane: the cut is above every point of the figure",
+      -- vertices above the default height, and an arc that is higher than its ends
+      [[((0, 4) : QPoint), (2, 4)], [(0, 1), (10, 1)], [(0, 0), (10, 0)], [(3, 5), (0, 1)],
+          [(0, 1), (1, 1)]].all fun vs =>
+        let ss := segsOf (UHP.cusp vs)
+        let sides := vs.zip (vs.drop 1)
+        let cut := UHP.cutHeight 3 sides
+        3 ≤ cut && sides.all (fun s => UHP.below cut s.1 s.2) && accepted (UHP.cusp vs) &&
+          ss.head? == (vs.head?.map fun p => .move (.pt (p.1, cut))) &&
+          ss.getLast? == (vs.getLast?.map fun p => .line (.pt (p.1, cut)))),
+    ("half-plane: the height is kept when it is above the figure",
+      UHP.cutHeight 3 [(((0, 1) : QPoint), ((1, 1) : QPoint))] == 3 &&
+        -- the half circle through the two points has the radius 5
+        UHP.below 6 ((-3, 4) : QPoint) (3, 4) && !UHP.below 5 ((-3, 4) : QPoint) (3, 4)),
+    ("half-plane: the cut of a polygon with a vertex at infinity is not a line",
+      !(segsOf (UHP.cusp [((0, 1) : QPoint), (2, 1)])).contains .close &&
+        (segsOf (UHP.polygon [((0, 1) : QPoint), (2, 1), (1, 3)])).contains .close),
+    ("half-plane: infinity can be any vertex, and only one",
+      segsOf (UHP.polygonOf [.at_ ((2, 1) : QPoint), .infinity, .at_ (0, 1)]) ==
+          segsOf (UHP.cusp [((0, 1) : QPoint), (2, 1)]) &&
+        refused (UHP.polygonOf [.at_ ((2, 1) : QPoint), .infinity, .at_ (0, 1), .infinity])
+          "two vertices at infinity"),
+    ("half-plane: a vertical geodesic goes above its two points",
+      polylines (UHP.line ((4, 4) : QPoint) (4, 5)) == [[(4, 0), (4, 25 / 4)]] &&
+        polylines (UHP.line ((4, 1) : QPoint) (4, 2)) == [[(4, 0), (4, 3)]] &&
+        refused (UHP.geodesic (.through ((4, 1) : QPoint) (4, 2)) (-1)) "above the axis"),
+    ("modular: a tile whose cut is given too low is drawn above its vertices",
+      let r := Modular.drawTile Modular.I (1 / 2)
+      accepted r && match r with
+        | .leaf (.path _ (.segs (.move (.pt p) :: _)) _ _) => Vec.klt Vec.one p.2
+        | _ => false),
     ("disk: a point outside the circle is refused",
       refused (Disk.segment (r 0 0) (r 1 1)) "misused" &&
         refused (Disk.polygon [r 0 0, r 1 0, r 1 1]) "misused" &&
