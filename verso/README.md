@@ -474,6 +474,9 @@ python3 -I tools/site/motion_browser.py SITE --expect DIR [--shots DIR] [--worke
     [--engine chromium|firefox]                                           # motions in a browser
 ```
 
+`scene_page_browser.py DIR [--page URL SITE] [--engine chromium|firefox|webkit] [--defects]` checks
+the pages with scenes (DIR is written by `pilean-verso-manual-test --scenes-out DIR`), and
+`scene_check_test.py SITE` that `inline_check.py` and `markup_check.py` notice planted defects of them;
 `player_browser.py SITE --expect DIR [--shots DIR] [--engine chromium|firefox|webkit] [--defects]`
 uses the page player on every page with a motion as a reader does, with the mouse, the keyboard,
 touch and the scroll bar: that films play in view only, that the steps stop at the pictures of the

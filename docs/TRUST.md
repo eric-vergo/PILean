@@ -465,7 +465,9 @@ never one of the routes that end in `Unchecked`.
   by anything but the clock, or tab stop but the picture's own); `page_check.py` finds the
   motion's words, its steps and its captioned stills on its page; `motion_browser.py` checks what
   the reader sees in Chromium against expectations written from Lean, and `player_browser.py` that
-  the player stops at the steps' pictures and shows their captions. A site that shows motions
+  the player stops at the steps' pictures and shows their captions. A scene's picture is held to its
+  file `-live`, and its stills and captions to its poster and pause points, by `inline_check.py`; no
+  record of the manifest holds the player's times of a scene. A site that shows motions
   runs PILean's site check (`verso/README.md`, "Site checks").
 * **Accessible names.** The animated SVG's own `title` (the motion's title) is the first `title`
   child of the root; the build writes the source record after it and the `desc`, so the record's

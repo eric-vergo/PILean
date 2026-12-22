@@ -380,6 +380,34 @@ For a page with a player, `WebData.live` is the file without the poster and its 
 moves the clock from 0 to `dur`. `pauses` has the name, the time, the caption and the still of each
 pause point, `poster` the still of the poster; a still is a `Sheet` (`Sheet.toSvg`).
 
+### A scene in a page
+
+A scene marked `@[figure]` is a figure (`PILean/Trust/SceneFigure.lean`): its files are the animated
+file, the picture for a page (`-live`, `InlineSvg.ofSheet`), the poster and the still of each pause
+point, each still in light and dark. `:::figure` shows it with the page player, and
+`PILeanVerso.scenePage` writes a plain HTML page with the same markup
+(`verso/manual/PILeanVersoManual/Plain.lean`). Both read one `Film`, `Film.ofWeb`:
+
+| Web output | Film of the player |
+|---|---|
+| start of the file | `first` = 0 |
+| `dur` | `last`, the end of the bar; at a loop that cuts it is the end of the cycle |
+| `cycle` | `duration`, after which the clock starts again |
+| `pauses` | `steps`: the name, the time, the caption and the still `key-k`; the caption of a step is shown from the pause point before it |
+| `posterTime`, `poster` | `poster`, `posterStill` = `poster` |
+
+The picture of a scene can jump at a pause point, and is then the new one, so a page must not have a
+time before it. The page has the times of a scene with six decimals, rounded up to a hundredth of a
+millisecond, which is less than the time (`startRest`) for which the file shows the picture of a
+pause point after which a clip starts with a jump. A browser whose clock is coarser is asked for the
+next whole millisecond. The formulas of the captions are set as outlines, with their source as the
+name that is read aloud. A scene without pause points has a player without steps, and its page lists
+the poster as its one still.
+
+`verso/manual/SceneChecks.lean` has one check for each line of the table and planted defects for
+each; `tools/site/scene_page_browser.py` compares the screen at each step, on the poster, in print and
+without scripts with the pictures of the scene.
+
 The tests (`PILeanTest/SceneWeb.lean`) evaluate the written file without a browser and compare it
 with the picture of the scene drawn directly, in both themes: every point within 0.05 pixel, the
 colors, widths, dashes, opacities, clips and the order of the shapes, at every boundary, just before
