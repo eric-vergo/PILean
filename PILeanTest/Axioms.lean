@@ -54,6 +54,7 @@ import PILeanTest.SceneTheorems
 import PILeanTest.Panels
 import PILeanTest.AxesChecks
 import PILeanTest.PanelDiagrams
+import PILeanTest.PanelCommDiagrams
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure

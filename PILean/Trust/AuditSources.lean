@@ -79,6 +79,11 @@ import PILean.Image.Ops
 import PILean.Image.Proofs
 import PILean.Outline
 import PILean.Panel.Basic
+import PILean.Panel.CommDiagram
+import PILean.Panel.CommGrid
+import PILean.Panel.CommProofs
+import PILean.Panel.CommRoute
+import PILean.Panel.CommText
 import PILean.Panel.Crowded
 import PILean.Panel.Diagram
 import PILean.Panel.Number
@@ -318,6 +323,11 @@ def auditSources : Array (String × String) := #[
   ("PILean/Image/Proofs.lean", include_str "../../PILean/Image/Proofs.lean"),
   ("PILean/Outline.lean", include_str "../../PILean/Outline.lean"),
   ("PILean/Panel/Basic.lean", include_str "../../PILean/Panel/Basic.lean"),
+  ("PILean/Panel/CommDiagram.lean", include_str "../../PILean/Panel/CommDiagram.lean"),
+  ("PILean/Panel/CommGrid.lean", include_str "../../PILean/Panel/CommGrid.lean"),
+  ("PILean/Panel/CommProofs.lean", include_str "../../PILean/Panel/CommProofs.lean"),
+  ("PILean/Panel/CommRoute.lean", include_str "../../PILean/Panel/CommRoute.lean"),
+  ("PILean/Panel/CommText.lean", include_str "../../PILean/Panel/CommText.lean"),
   ("PILean/Panel/Crowded.lean", include_str "../../PILean/Panel/Crowded.lean"),
   ("PILean/Panel/Diagram.lean", include_str "../../PILean/Panel/Diagram.lean"),
   ("PILean/Panel/Number.lean", include_str "../../PILean/Panel/Number.lean"),

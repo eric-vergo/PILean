@@ -50,6 +50,7 @@ import PILeanTest.SceneTheorems
 import PILeanTest.Panels
 import PILeanTest.AxesChecks
 import PILeanTest.PanelDiagrams
+import PILeanTest.PanelCommDiagrams
 import PILeanTest.PanelPlane
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
@@ -85,8 +86,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Panels`,
-`PILeanTest.AxesChecks`, `PILeanTest.PanelDiagrams`, `PILeanTest.PanelPlane`,
-`PILeanTest.HidingChecks`,
+`PILeanTest.AxesChecks`, `PILeanTest.PanelDiagrams`, `PILeanTest.PanelCommDiagrams`,
+`PILeanTest.PanelPlane`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -189,11 +190,19 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--panel-checks"] =>
-    let r := Panels.checks ++ PanelDiagrams.checks ++ PanelPlane.checks
+    let r := Panels.checks ++ PanelDiagrams.checks ++ PanelCommDiagrams.checks ++ PanelPlane.checks ++
+      (← PanelCommDiagrams.goldenChecks false)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
-  | ["--panel-out", dir] => Panels.writeFiles dir; PanelDiagrams.writeFiles dir; return 0
+  | ["--panel-out", dir] =>
+    Panels.writeFiles dir
+    PanelDiagrams.writeFiles dir
+    PanelCommDiagrams.writeFiles dir
+    return 0
+  | ["--panel-update"] =>
+    let _ ← PanelCommDiagrams.goldenChecks true
+    return 0
   | ["--axes-checks"] =>
     let r := AxesChecks.checks
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
@@ -320,7 +329,8 @@ def main (args : List String) : IO UInt32 := do
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++ Panels.checks ++ AxesChecks.checks ++ PanelDiagrams.checks ++
-    PanelPlane.checks ++
+    PanelCommDiagrams.checks ++ PanelPlane.checks ++
+    (← PanelCommDiagrams.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
