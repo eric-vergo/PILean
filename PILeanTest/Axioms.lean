@@ -49,6 +49,7 @@ import PILeanTest.PictureKernel
 import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
+import PILeanTest.Morphs
 import PILeanTest.SceneTheorems
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary

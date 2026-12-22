@@ -4223,7 +4223,8 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * absent (no formula parts)
   * A6, L1 (named parts)
-  * R-11 FormulaFrameBox
+  * R-11 FormulaFrameBox; built (A5, A6): the scene "a box from part to part" of
+    `PILeanTest/Morphs.lean`
   * position only: the box is the fit of the box of the named part, whatever the measure gives for
     it; the glyphs: not stated
 *
@@ -4332,7 +4333,8 @@ tag := "range-table-6-6-1-the-example-gallery"
   * absent
   * A6, A5 for the writing, the change of the title and the grid; the warp of the grid is not
     supported this round (no warps)
-  * R-21 Opening (without the warp)
+  * R-21 Opening (without the warp); built (A5, A6): the scenes "write" and "equation" of
+    `PILeanTest/Morphs.lean`
   * position only: the formula; exact: the lines of the grid
 *
   * SineCurveUnitCircle: a dot goes round a circle and its height draws a sine curve
@@ -4373,7 +4375,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A6
-  * R-21 Opening
+  * R-21 Opening; built (A5, A6): the scenes "write" and "write a part" of `PILeanTest/Morphs.lean`
   * choice only: the order of the parts; illustration: the strokes
 *
   * DrawBorderThenFill
@@ -4397,7 +4399,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A6 (parts shown in order)
-  * R-21 Opening
+  * R-21 Opening; built (A5, A6): the scene "letters one by one" (`lagged` over the parts) of
+    `PILeanTest/Morphs.lean`; not built in A6: a cursor
   * exact: which parts are shown at each time
 *
   * SpiralIn
@@ -4435,14 +4438,16 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform`
   * partial: morphs between paths with the same commands; crossfade otherwise
   * A5 (`PILean.Path.Morph`)
-  * R-21 Opening
+  * R-21 Opening; built (A5, A6): the scenes "square to circle", "replacement" and "copy" of
+    `PILeanTest/Morphs.lean`
   * exact: the two end pictures; the shapes between them: illustration
 *
   * ClockwiseTransform, CounterclockwiseTransform
   * `animation.transform`
   * absent
   * A5 (a morph with a turn)
-  * R-06 DotOnShapes (variant)
+  * R-06 DotOnShapes (variant); built (A5, A6): the scene "replacement with a turn" (`Clip.turning`)
+    of `PILeanTest/Morphs.lean`
   * exact: the ends; illustration between
 *
   * MoveToTarget, ApplyMethod, the `.animate` syntax
@@ -4464,8 +4469,8 @@ tag := "range-table-6-6-2-animation-classes"
   * absent
   * A0, A5 (an act to a computed target, or a morph)
   * R-07 SquareTour (variant); built (A0): `become` (check "a turn about the center of an object
-    uses the shape as it is drawn") and `morph` (`squareToCircle`); not built in A0: the shapes
-    between the ends (A5)
+    uses the shape as it is drawn") and `morph` (`squareToCircle`); built (A5, A6): the shapes
+    between the ends of `PILeanTest/Morphs.lean`
   * exact: the two ends; the shapes between them: illustration
 *
   * ApplyPointwiseFunctionToCenter: the object moves as its center is mapped
@@ -4516,14 +4521,16 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform`
   * partial: crossfade where a morph cannot be made
   * A5
-  * R-11 FormulaFrameBox (variant)
+  * R-11 FormulaFrameBox (variant); built (A5, A6): the scenes "fade transform" and "groups by
+    fades" of `PILeanTest/Morphs.lean`
   * exact: the ends; illustration between
 *
   * TransformMatchingTex
   * `animation.transform_matching_parts`
   * absent
   * A6 (matching named parts of LeAnTeX)
-  * R-21 Opening
+  * R-21 Opening; built (A5, A6): the scenes "equation", "quadratic formula" and "keys" of
+    `PILeanTest/Morphs.lean`
   * exact: the pairs of part names that the scene states; that the typeset formula has parts of
     those names: tested only; position only for the ends; illustration between
 *
@@ -4531,7 +4538,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform_matching_parts`
   * absent
   * A6 (matching equal glyph outlines)
-  * R-21 Opening (variant)
+  * R-21 Opening (variant); built (A5, A6): the scene "fraction" of `PILeanTest/Morphs.lean`
   * choice only: the build computes the matching from the glyph outlines, and no theorem states it;
     illustration between
 *
@@ -4802,7 +4809,8 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * `mobject.text.tex_mobject`
   * partial: text set by LeAnTeX, with named pieces (C2); their animation in A6
   * C2, A6
-  * R-21 Opening
+  * R-21 Opening; built (A5, A6): the scenes "parts" and "a painted part travels" of
+    `PILeanTest/Morphs.lean`
   * position only
 *
   * Text and MarkupText in system fonts

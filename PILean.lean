@@ -47,6 +47,8 @@ import PILean.Plane.Motion
 import PILean.Plane.MotionPlan
 import PILean.Plane.MotionOutput
 import PILean.Plane.MotionPanels
+import PILean.Path.Morph
+import PILean.Path.Tween
 import PILean.Diagram.Basic
 import PILean.Diagram.Graph
 import PILean.Diagram.Hasse

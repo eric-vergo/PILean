@@ -45,6 +45,7 @@ import PILeanTest.VisibilityChecks
 import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
+import PILeanTest.Morphs
 import PILeanTest.SceneTheorems
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
@@ -78,7 +79,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Morphs`,
+`PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -114,7 +116,9 @@ LeAnTeX (`PILeanTest.TeX`).
 `lake exe pilean-test --anim-out DIR` writes sample GIF and APNG files to `DIR` for other software
 to check; `--motion-out DIR` writes the golden motions and pictures of panels (with their narrow
 renditions), their key stills and what `tools/motion-browser-check.py` expects of them to `DIR`,
-and `--motion-checks` runs the checks of `PILeanTest.Motion` and `PILeanTest.MotionPanels`
+`--morph-out DIR` writes a strip of frames of each scene of `PILeanTest.Morphs` and
+`--morph-checks` runs its checks alone, and `--motion-checks` runs the checks of
+`PILeanTest.Motion` and `PILeanTest.MotionPanels`
 alone.
 -/
 
@@ -180,6 +184,12 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | ["--morph-checks"] =>
+    let r := Morphs.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--morph-out", dir] => Morphs.writeStrips dir; return 0
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
@@ -299,7 +309,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++
+    SceneChecks.checks ++ Morphs.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
