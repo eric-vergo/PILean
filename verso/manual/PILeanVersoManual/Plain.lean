@@ -124,7 +124,8 @@ def sceneFigure (p : PageScene) : Except String Html := do
         (filmHtml s!"{base}-motion" p.name p.alt film (.inline s!"{base}-motion" p.web)
           (fun _ => none) (marks := sceneMarks) (formulas := .outline)),
       if p.caption.isEmpty then .empty
-      else .element "figcaption" #[("class", "pilean-figure-caption")] (caption.captionHtml "" .outline)])
+      else .element "figcaption" #[("class", "pilean-figure-caption")]
+        (caption.captionHtml "" .outline)])
 
 /-- The rules for stills that are `svg` elements, beside those of `motionCss` for files. -/
 def inlineStillCss : String :=

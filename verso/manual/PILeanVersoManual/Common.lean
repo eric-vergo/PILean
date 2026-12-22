@@ -470,9 +470,9 @@ def Registry.next (r : Registry) (pfx : String) : Nat × Registry :=
 
 /-- The traversal of a figure block: its files go into the data directory (with a motion or a scene,
 the page player's script and stylesheet become files of the site too), it gets its number and anchor
-(once; later passes keep them), and it is saved in the domain under its label. `prefix?` gives the part
-number its number goes below (`none`: the document's own counter); `wrapper` names the generator
-wrapper in the messages. -/
+(once; later passes keep them), and it is saved in the domain under its label. `prefix?` gives the
+part number its number goes below (`none`: the document's own counter); `wrapper` names the
+generator wrapper in the messages. -/
 def traverseFigureWith (prefix? : TraverseContext → FigureData → Option String)
     (wrapper : String) (id : InternalId) (json : Lean.Json) :
     ReaderT TraverseContext (StateT TraverseState (BuildLogT IO)) Unit := do

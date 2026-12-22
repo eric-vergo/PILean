@@ -208,12 +208,12 @@ a jump just after the pause point, the file shows the picture of the pause point
 `Scene.startRest` more, five times as long as the rounding. -/
 def seekTime (t last : Rat) : Rat := min last ((t * 100000).ceil / 100000)
 
-/-- The film of a scene, from its web output: the picture that a page moves (`WebData.live`), on
-the scene's own clock. The scrub bar covers the scene, from 0 to `WebData.dur`; the seam of a loop
-with a crossfade (`WebData.cycle`) is played, but the film never stands there. A scene without a
-loop is played once (`WebData.loops`). The steps are the pause points, with their captions, whose formulas are between dollar
-signs, and their stills `key-k`. The poster is that of the scene. The narrow rendition is left out:
-a scene has none. -/
+/-- The film of a scene, from its web output: the picture that a page moves (`WebData.live`), on the
+scene's own clock. The scrub bar covers the scene, from 0 to `WebData.dur`; the seam of a loop with
+a crossfade (`WebData.cycle`) is played, but the film never stands there. A scene without a loop is
+played once (`WebData.loops`). The steps are the pause points, with their captions, whose formulas
+are between dollar signs, and their stills `key-k`. The poster is that of the scene. The narrow
+rendition is left out: a scene has none. -/
 def Film.ofWeb (w : Scene.WebData) : Film :=
   let last := min w.cycle ((w.dur * 100000).ceil / 100000)
   let steps := FilmStep.ofPauses <| w.pauses.mapIdx fun i p =>

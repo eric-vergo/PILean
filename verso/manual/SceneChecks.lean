@@ -11,9 +11,9 @@ import PILeanVersoManual
 
 What the web output of a scene (`Scene.WebData`) says must be what the page's player has
 (`Film.ofWeb`, `filmHtml`). `rules` has one check for each part of that contract, on a scene as it
-is shown (`Shown`): the ends of the bar, the clock, the loop, the pause points, the poster, the pictures at
-the times that the page has, the captions and the stills. `defects` has planted defects, at least
-one for each rule, and each must fail the rule that it names.
+is shown (`Shown`): the ends of the bar, the clock, the loop, the pause points, the poster, the
+pictures at the times that the page has, the captions and the stills. `defects` has planted defects,
+at least one for each rule, and each must fail the rule that it names.
 
 The pictures are compared without a browser, by the functions of `PILeanTest.SceneWeb`: the page's
 picture at the time that the page's text has, read as a browser reads it (a single-precision
@@ -150,7 +150,8 @@ def rules : List (String × (Shown → Bool)) :=
           (cs.zip (x.web.pauses.toList.zip formulas)).all fun (c, p, n) =>
             count c "<svg" == n && count c "role=\"math\"" == n &&
               ((captionRuns? p.caption).getD #[]).all fun (isMath, t) =>
-                has c (if isMath then s!"aria-label=\"{escapeAttr (formulaWords t)}\"" else escapeText t)),
+                has c (if isMath then s!"aria-label=\"{escapeAttr (formulaWords t)}\""
+                  else escapeText t)),
    ("the page lists the still of each pause point, or the poster when there is none", fun x =>
       let ids := (((x.html.splitOn "<ol ").getD 1 "").splitOn " id=\"f-key-").drop 1 |>.map fun p =>
         (p.splitOn "\"").headD ""
@@ -198,8 +199,9 @@ def broken (x : Shown) : List String := (rules.filter fun (_, r) => !r x).map (�
 
 /-- The scenes hold the rules, and each planted defect is noticed. -/
 def filmChecks : List (Bool × String) :=
-  let held := [("squareMoves", ManualExample.squareMoves), ("squareLoops", ManualExample.squareLoops),
-      ("jumps", jumps), ("jumpsAround", jumpsAround)].flatMap fun (n, s) =>
+  let held := [("squareMoves", ManualExample.squareMoves),
+      ("squareLoops", ManualExample.squareLoops), ("jumps", jumps),
+      ("jumpsAround", jumpsAround)].flatMap fun (n, s) =>
     match s.web with
     | .error e => [(false, s!"scene {n}: {e}")]
     | .ok w =>
@@ -292,14 +294,15 @@ def sitePage (head text : String) : List (Bool × String) :=
 def jsonText (s : String) : String := (Lean.Json.str s).compress
 
 /-- Writes a plain page with the scenes, `scenes.html`, into the folder `dir`, and for each scene
-`id` and each step (then the poster and the end) the picture of the scene at the exact time, drawn directly in
-both themes, as `id-k-light.svg`, with `scenes.json`, for `tools/site/scene_page_browser.py`. -/
+`id` and each step (then the poster and the end) the picture of the scene at the exact time, drawn
+directly in both themes, as `id-k-light.svg`, with `scenes.json`, for
+`tools/site/scene_page_browser.py`. -/
 def writePlain (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
   let mut items : Array PageScene := #[]
   let mut entries : List String := []
-  for (id, s) in [("squareMoves", ManualExample.squareMoves), ("squareLoops", ManualExample.squareLoops),
-      ("jumps", jumps)] do
+  for (id, s) in [("squareMoves", ManualExample.squareMoves),
+      ("squareLoops", ManualExample.squareLoops), ("jumps", jumps)] do
     match s.web { idPrefix := id } with
     | .error e => throw <| IO.userError e
     | .ok w =>
