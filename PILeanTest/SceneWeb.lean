@@ -657,6 +657,14 @@ def webScenes : List (String × Scene Rat) :=
     ("shortEvent", shortEvent), ("valuesInPaint", valuesInPaint), ("jumpsAtPauses", jumpsAtPauses),
     ("staggered", staggered)]
 
+/-- A pause just before a color that jumps, after `d` seconds in which nothing happens. -/
+def lateJump (d : Rat) : Scene Rat where
+  title := "A jump late in a long scene"
+  stage := [box (0, 0) (1, 1) |>.named "m"]
+  play := [wait d, slide "m" (1, 0), pause "late" "",
+    custom "new" 1 fun t => box (-5, 2) (-3, 3)
+      |>.paint (.flat (.accent (if t = 0 then 2 else 1)) true), wait]
+
 /-! ### Scenes at which a wrong direction shows -/
 
 /-- A hand that turns at once by `turn`, `n` times, once in each `beat` seconds, the first time
@@ -996,6 +1004,9 @@ def checks (_ : Unit) : Array (String × Bool) :=
               | .ok seen =>
                 (difference? 100000 seen.toList (seenInPicture (s.at t) theme).toList).isNone
               | .error _ => false),
+    ("scene file: a pause just before a jump shows the picture of the pause, however long the \
+        scene is",
+      [10, 390, 1200].all fun d => (fileProblems (lateJump d)).isEmpty),
     ("scene file: the turns of a dependent element have the key frames of their clips, \
         and the slide of one of many staggered objects has the two of its clip",
       match fastTurns.web, staggered.web with

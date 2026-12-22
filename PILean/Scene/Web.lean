@@ -218,9 +218,10 @@ def switchTime (st : Stage K) (h : UInt64) : Nat → Rat → Rat → Write (Rat 
     else switchTime st h n lo mid
 
 /-- How long the file shows the picture at the start of a clip when the picture a moment later looks
-different (the tip of an arrow that starts to be drawn, a color that jumps): a player that stands at
-that time then shows the picture there. -/
-def startRest : Rat := 1 / 20000
+different (the tip of an arrow that starts to be drawn, a color that jumps), in a cycle of `cycle`
+seconds: a player that stands at that time then shows the picture there. The jump that ends the rest
+is before its time by `jumpLead`, and as long after the start of the clip. -/
+def startRest (cycle : Rat) : Rat := max (1 / 20000) (2 * jumpLead cycle)
 
 /-- The intervals of the span from `u` to `v` of the scene, in which a clip runs and none starts or
 ends, found by the drawings at the start, at the times `looks` and at the end. -/
@@ -235,9 +236,10 @@ def intervalsBy (st : Stage K) (u v : Rat) (looks : Array Rat) : Write (Array In
   let interval := fun (start v left right : Rat) =>
     ({ u := start, v, left, right, looks := looks.filter fun t => left < t && t < right } :
       Interval)
-  if startRest < v - u && !(← drawnAt st u).looksLike first then
-    out := out.push { u, v := u + startRest, left := u, right := u, still := true }
-    start := u + startRest
+  let rest := startRest (webClock st.scene).2
+  if rest < v - u && !(← drawnAt st u).looksLike first then
+    out := out.push { u, v := u + rest, left := u, right := u, still := true }
+    start := u + rest
     left := start
   for t in looks ++ #[v - ε] do
     let h' := (← drawnAt st t).shape
