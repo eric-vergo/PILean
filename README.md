@@ -228,11 +228,20 @@ continues with a PNG and a whole program, and its guide has a chapter for each k
   reason. `Picture.toSvg`, `Picture.toPdf` and `Picture.toPng` draw a picture in a light or a dark
   theme, with arrow tips, decorations, patterns and Boolean operations on paths; the drawing
   starts from the resolved positions, and a picture with a problem gives an error and no file ([`docs/design/picture-core.md`](docs/design/picture-core.md)).
+- **Geometry and topology on the picture core.** Constructions of plane geometry (lines, circles,
+  triangles, conics) with theorems over every lawful field; convex hulls, Delaunay
+  triangulations, Voronoi cells and Newton polygons with certificates that the kernel decides;
+  the hyperbolic plane in two models; knots, links, braids, surfaces, cobordisms, coverings and
+  simplicial complexes as data, with invariants. The field of the regular polygons
+  (`PILean.Exact.RealCyc`) gives their vertices exactly. Panels put several pictures into one, in
+  rows, columns and insets, and join them.
 - **Scenes.** `Scene K`, an animation as a value: a stage of named elements of a picture and a
   play of clips with exact rational times; rates by polynomials are exact, and rates by CSS
   curves are illustrations. `Scene.at` gives the picture at each rational time, so a theorem can
   state a pose at a time and the kernel checks it; the table of clips says which clips are exact
-  and which are illustrations ([`docs/design/scenes.md`](docs/design/scenes.md)).
+  and which are illustrations. A scene is written as one animated SVG for a web page, GIF,
+  animated PNG, a PNG sequence, a QuickTime movie, MP4 or PDF slides, and a Verso page shows it
+  with controls ([`docs/design/scenes.md`](docs/design/scenes.md)).
 - **Traceability.** `@[figure]` collects a project's figures; `PILean.Trust.build` and
   `lake exe pilean-build` render them with a manifest of fingerprints, and `lake exe pilean-verify`
   and `lake exe pilean-info` check and read them. Each file that a build writes records its Lean

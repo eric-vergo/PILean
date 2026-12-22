@@ -10,9 +10,11 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Step 1 of section 11, the panels, is built. The rest is not: the other signatures and the five
-pictures of section 1 compile in a prototype against the library; section 12 says what was run with
-the prototype and what was not.
+Four steps of section 11 are built: the panels (step 1), the words of plane geometry (step 6), and
+the field of the regular polygons with its audit (steps 8a and 8b). These are the modules
+`PILean.Panel.Basic`, `Number`, `Crowded` and `Plane`, and `PILean.Exact.RealCyc`. The rest is not
+built: the other signatures and the five pictures of section 1 compile in a prototype against the
+library; section 12 says what was run with the prototype and what was not.
 
 | Module | Contents |
 |---|---|
@@ -525,11 +527,8 @@ the theorems of section 7: before them, a picture over `RealCyc m` is drawn and 
 
 **Images above 65,536 cells.** At or below the limit nothing changes. Above it, where a drawing is
 an error today, `Canvas.Shape.image` holds the pixels: an image object in PDF, direct sampling in
-PNG. In SVG it is one `image` element whose `href` is a PNG that PILean writes. The check of inert
-SVG then accepts one more thing: the attribute `href` of `image`, with the exact prefix
-`data:image/png;base64,`, whose bytes decode in PILean's own PNG reader to the size that the
-element states, at most 64,000,000 pixels. All other `data:` values stay refused, `xlink:href`
-included. An image stays an illustration.
+PNG. The SVG of such a drawing stays an error, because the check of inert SVG accepts no embedded
+image data. An image stays an illustration.
 
 **Cost in the kernel.** The three lists of the first picture take 1.3 s together. A named place
 takes milliseconds. Naming and mapping are linear in the number of elements. The rules about
@@ -554,16 +553,15 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | 3. Diagrams | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
 | 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
 | 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
-| 6. Plane geometry | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
+| 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
 | 7. Finished drawings | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
-| 8a. The field | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
-| 8b. The field in the audit | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
-| 9a. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the web, camera, morph and output branches merged | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
-| 9b. Large images in SVG | medium | `PILean/Svg/Inert.lean`, `PILean/Picture/Render.lean`, `PILeanTest/Inert.lean`, `docs/TRUST.md` | 9a; the owner's approval (section 13) | a set of hostile `href` values, each refused; a second reader of the change |
-| 10. Panels in scenes | medium | `PILean/Scene/Semantics.lean`, new `PILean/Panel/Motion.lean`, `PILeanTest/PanelScenes.lean` | 1, 2; the camera and morph branches merged | a panel turned about its center; a link that follows; an axis range exact at three times; the old scenes unchanged |
+| 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
+| 8b. The field in the audit (built) | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
+| 9. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the camera and the morph of scenes | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
+| 10. Panels in scenes | medium | `PILean/Scene/Semantics.lean`, new `PILean/Panel/Motion.lean`, `PILeanTest/PanelScenes.lean` | 1, 2; the camera and the morph of scenes | a panel turned about its center; a link that follows; an axis range exact at three times; the old scenes unchanged |
 | 11. Combined samples | small | new `PILeanTest/PanelSamples.lean`, new files in `examples/`, a manual page | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes, each with a linked theorem |
 
-Steps 1, 6 and 8a start together. Steps 2, 3, 4, 5 and 7 can then run side by side: no two of them
+Steps 2, 3, 4, 5 and 7 can then run side by side: no two of them
 share a file outside the shared lists. Steps 3 and 4 use the same names for objects and arrows;
 the table of section 5 is their contract.
 
@@ -595,18 +593,15 @@ Checked with it:
 * The statements of section 9 and the instances for the old kinds have been elaborated, without
   proofs.
 
-Not checked: the general theorems of section 9 and the correctness of section 7; LeAnTeX, PDF and
+Not checked with it: the general theorems of section 9 about axes and diagrams; LeAnTeX, PDF and
 the program `pilean-audit` on a combined picture; the rest of the arrow styles; `g.layered`;
 `Axes.cut` and `overflow`; the images; key-frame motions as clips.
 
-## 13. What the owner decides
+## 13. The kinds on the core
 
-1. **The meaning of R1 to R5.** The range table says "re-base onto the core". This design makes
-   every old kind reachable from the core and keeps the old renderers, because retiring them would
-   change nearly all existing drawings. Recommended: accept this as R1 to R5.
-2. **PNG data inside SVG.** Step 9b widens the check of inert SVG in the one narrow form of
-   section 10. Recommended: yes. Without it, an image above 65,536 cells is written to PDF and PNG
-   only, and its SVG stays an error. Step 9a and all other steps do not depend on the answer.
+The range table (`docs/TIKZ-RANGE.md`) says "re-base onto the core" for the packages R1 to R5. In
+this design every old kind is reachable from the core, and the old renderers stay: to retire them
+would change nearly all existing drawings.
 
 ## 14. What was not taken
 

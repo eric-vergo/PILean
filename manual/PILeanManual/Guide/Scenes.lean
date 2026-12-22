@@ -276,8 +276,19 @@ at those times.
 tag := "scenes-outputs"
 %%%
 
-The scene core gives the picture at each time. It does not write files. The writers of the web
-file, of the frames, of the video and of the slides use {name}`PILean.Scene.at`:
+These functions write a scene to files. Each of them reads the picture of the scene at some times.
+A scene that has a problem gives no file.
+
+* {name}`PILean.Scene.web` gives one animated SVG file for a web page, with its pause points and
+  its stills. It has a light picture and a dark picture.
+* {name}`PILean.Scene.toGif` and {name}`PILean.Scene.toApng` give one animated image.
+* {name}`PILean.Scene.writePngs` writes one PNG file for each frame.
+* {name}`PILean.Scene.toMov` gives a QuickTime movie with exact frames. {name}`PILean.Scene.toMp4`
+  gives an MP4 file for players. A movie file does not store that a scene repeats: the player
+  decides.
+* {name}`PILean.Scene.toSlides` gives a PDF file with one page for each pause point.
+
+The times of the pictures are exact:
 
 * Frame `i` at `fps` frames per second is the picture at `i / fps`
   ({name}`PILean.Scene.frame'`).
