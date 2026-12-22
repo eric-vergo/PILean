@@ -11,7 +11,7 @@ import PILeanVersoManual
 
 What the web output of a scene (`Scene.WebData`) says must be what the page's player has
 (`Film.ofWeb`, `filmHtml`). `rules` has one check for each part of that contract, on a scene as it
-is shown (`Shown`): the ends of the bar, the clock, the pause points, the poster, the pictures at
+is shown (`Shown`): the ends of the bar, the clock, the loop, the pause points, the poster, the pictures at
 the times that the page has, the captions and the stills. `defects` has planted defects, at least
 one for each rule, and each must fail the rule that it names.
 

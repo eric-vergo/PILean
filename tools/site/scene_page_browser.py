@@ -7,15 +7,17 @@ PILean's site checks, `tools/site/`):
         [--engine chromium|firefox|webkit] [--defects]
 
 DIR is what `pilean-verso-manual-test --scenes-out DIR` writes: the page `scenes.html`, the times
-of each scene (`scenes.json`) and its pictures at its pause points and at its poster, drawn from
-the scene without the animated file. With `--page` the checks are made on the page `URL` of the
+of each scene (`scenes.json`) and its pictures at its pause points, at its poster and at its end, drawn
+from the scene without the animated file. With `--page` the checks are made on the page `URL` of the
 site SITE_DIR instead, for the scenes of DIR that it shows. The page is served under the strict
 content policy of `site_browser.serve`. Checked for each scene, in the light and the dark theme:
 
 * `next` stops at each pause point in turn: the picture on the screen is the scene's picture there,
   up to antialiasing, the clock at most a millisecond after it (Firefox's clock has whole
-  milliseconds), the caption shown is that step's, and it is said with the source of its formulas;
-* the End key goes to the end of the scene, not into the rest or the seam after it;
+  milliseconds), the caption shown is that step's, and it is said with the words of its formulas;
+* the End key goes to the end of the scene, not into the seam after it;
+* a scene without a loop, played over its end, stops there on its last picture, and replay plays it
+  again; a scene with a loop goes on;
 * with reduced motion the film waits on its poster;
 * without scripts, in print, and without scripts under reduced motion, the stills are there with
   their captions, or the poster's when the scene has no pause point, and no control is;
