@@ -697,6 +697,13 @@ ACTIVE = """() => [...document.querySelectorAll('.pilean-player-caption, .pilean
       a => a.name.startsWith('on') || /^\\s*javascript:/i.test(a.value))).map(e => e.outerHTML.slice(0, 90)))"""
 
 
+# How far the page scrolls sideways, and the captions that are higher than their box.
+ROOM = """() => [document.documentElement.scrollWidth - innerWidth,
+  [...document.querySelectorAll('.pilean-player-caption, .pilean-page-motion-keys ' +
+    '.pilean-motion-key-caption')].filter(e => e.scrollHeight > e.clientHeight + 1).map(
+      e => [e.textContent.slice(0, 60), e.scrollHeight, e.clientHeight])]"""
+
+
 def formula_checks(c, page, films, label, browser, url, base, helpers):
     found = page.evaluate(FORMULAS)
     if not found:
@@ -708,6 +715,8 @@ def formula_checks(c, page, films, label, browser, url, base, helpers):
         x["words"] > 20 and x["code"] == 0)]
     c.check(f"{label}: every formula of a caption is typeset, or shown as words",
             any(x["laid"] for x in found) and not wrong, str(wrong[:3]))
+    cut = page.evaluate(ROOM)[1]
+    c.check(f"{label}: no caption cuts its formulas above or below", not cut, str(cut[:3]))
     active = page.evaluate(ACTIVE)
     c.check(f"{label}: nothing in a caption is active", not active, str(active[:3]))
     page.emulate_media(media="print")
@@ -753,7 +762,7 @@ def hostile_formula_checks(c, browser, base, url, label, helpers):
     ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
     alerts, turn = [], itertools.count()
     page.on("dialog", lambda d: (alerts.append(d.message), d.dismiss()))
-    hostile = ["\\href{javascript:alert(5)}{x}", "\\text{&lt;img src=x onerror=alert(6)&gt;}",
+    hostile = ["\\href{javascript:alert(5)}{x}", "\\text{&lt;img src=x onerror=alert(6)&gt; " + "and more " * 9 + "}",
                "\\nosuch{&lt;img src=x onerror=alert(7)&gt;}"]
 
     def rewrite(route):
@@ -766,6 +775,10 @@ def hostile_formula_checks(c, browser, base, url, label, helpers):
     active = page.evaluate(ACTIVE)
     c.check(f"{label}: a formula with a script address or markup does nothing", next(turn) > 2 and
             not active and not alerts, f"{active[:3]} {alerts}")
+    page.set_viewport_size({"width": 320, "height": 900})
+    past, cut = page.evaluate(ROOM)
+    c.check(f"{label}: a formula wider than a small screen scrolls in its caption, not the page",
+            past <= 0 and not cut, f"{past} {cut[:3]}")
     ctx.close()
 
 
@@ -1266,6 +1279,8 @@ STYLE_DEFECTS = [
      ".pilean-formula:has(.nothing) > .pilean-formula-text", "formula", "is typeset"),
     ("without scripts the TeX source is shown", ".pilean-formula:not(:has(.katex)) > code",
      ".pilean-formula:has(.nothing) > code", "formula", "without scripts a formula"),
+    ("a wide formula widens the page", "overflow-x: auto; overflow-y: hidden;", "", "formula",
+     "scrolls in its caption"),
 ]
 
 
