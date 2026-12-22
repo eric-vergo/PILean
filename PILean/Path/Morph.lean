@@ -47,7 +47,8 @@ scaling (`similar?`), as two sizes of one glyph are, are paired as they are.
 ## Main definitions
 
 * `Region`, `Pair`: an outline with how it is filled, and two outlines with the same commands.
-* `Pair.at`: the outline between the two, by straight lines or by arcs (`Pair.arcPoint`).
+* `Pair.at`: the outline between the two, by straight lines or by arcs (`arcPoint`).
+  `Pair.carriedAt`: the same with only the center of the outline on an arc.
 * `Contour`, `contours`, `align`, `join`: the steps above.
 * `similar?`, `match?`: the matching. `match?` is `none` when no single fill rule fills both
   outlines (a self-crossing outline of the even-odd rule with one that needs the non-zero rule).
@@ -126,6 +127,19 @@ def Pair.at (m : Pair) (p : Rat) (turn : Turn := 0) : Outline :=
   else
     let f := arcPoint p turn
     ⟨m.src.cmds.zipWith (zipCmd f) m.dst.cmds⟩
+
+/-- The outline at the fraction `p` of the way from `src` to `dst`, with the center of its box on an
+arc of `turn` of a full turn and its points straight around the center: it does not turn on the
+way. -/
+def Pair.carriedAt (m : Pair) (p : Rat) (turn : Turn) : Outline :=
+  if turn.den == 1 || p == 0 || p == 1 then m.at p
+  else match m.src.controlBounds, m.dst.controlBounds with
+    | some a, some b =>
+      let c : Point := ⟨(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2⟩
+      let d : Point := ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
+      let v := arcPoint p turn c d - arcPoint p 0 c d
+      (m.at p).transform (Affine.translate v.x v.y)
+    | _, _ => m.at p
 
 /-! ### Contours -/
 

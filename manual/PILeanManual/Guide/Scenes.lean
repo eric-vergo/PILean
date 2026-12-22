@@ -96,7 +96,7 @@ takes half a second. `appear`, `vanish`, `become` and `toLayer` take no time.
   `unwrite`, `growFrom`, `shrinkTo`.
 * Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
   `alongPart`.
-* Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
+* Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `copyTo`, `matchTo`.
 * Emphasis: `indicate`, `wiggle`, `pulse`, `flash`. Each returns the object to its state.
 * Values, camera and time: `set`, `cameraTo`, `pan`, `zoom`, `follow`, `wait`, `pause`.
 * Groups: `seq`, `together`, `lagged`.
@@ -111,6 +111,10 @@ A modifier follows a clip:
   path, an entrance and an exit have a reverse only when the rate ends at 1. A clip that goes to
   a value from the present value, for example a fade to an opacity, has no reverse. Clips
   together that move one object have no reverse.
+
+* `c.turning q`: the points of a morph go on arcs of `q` of a full turn.
+* `c.fading`, `c.fadingPieces`: a morph is a fade from the one drawing to the other, as a whole or
+  for each part.
 
 A paint goes to a role of the theme (for example `.accent 1`), never to a fixed color. Thus one
 scene draws in the light theme and in the dark theme.
@@ -137,6 +141,40 @@ duration. A scene that loops with a cut must end as it starts ({name}`PILean.Sce
 the dots turn by a full turn, so they end where they start. An object that is not drawn keeps its
 pose: if the dots turned by half a turn, the scene would not close, though no dot is drawn at the
 end. Such a scene loops with a crossfade.
+
+# Morphs and Parts of Formulas
+%%%
+tag := "scenes-morphs"
+%%%
+
+`morph n e` changes the shape of the object `n` to the shape of the element `e`. `replace n m`
+changes the object `n` to the object `m` of the stage. `copyTo n m` does the same and keeps `n`. The
+two elements can have different numbers of corners, holes and parts. Between the two ends each
+outline goes to its matching outline.
+
+A part of a formula has the name `part "eq" "b^2"`. A part takes a paint, a fade, a move, a scaling,
+`indicate`, `write` and `unwrite`. `matchTo` changes the formula to another one. The parts that both
+formulas have go to their new places, and the other parts fade. A key, for example `("x^2", "x")`,
+pairs two parts with different names.
+
+`write` draws the outline of each glyph and then fills it. `unwrite` is the same clip backward.
+
+```lean (name := scenesParts)
+def solve : Scene Rat where
+  stage := [ formula "eq" "a^2 + b^2 = c^2" ]
+  play :=
+    [ write "eq",
+      indicate (part "eq" "b^2"),
+      paint (part "eq" "b^2") (.accent 1),
+      matchTo "eq" "a^2 = c^2 - b^2" ]
+
+#eval solve.problems
+#eval (solve.standingAt (1 / 2)).exact
+#eval (solve.standingAt solve.dur).exact
+```
+
+```leanResult scenesParts
+```
 
 # Rates
 %%%

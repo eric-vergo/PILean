@@ -676,6 +676,8 @@ text by its commands. The routes:
 24. a line too wide for the drawing;
 25. a text too large, or with a glyph that fills a block;
 26. a mark drawn on an earlier fill of too close a color;
+27. a change of a scope (`Scope.change`: a morph, a writing, or moved parts of a text), which draws
+    other shapes than its elements;
 
 and, where the typesetter decides it, the ink of a text away from its box or its place, or
 outside the view, which the build checks for a figure of a trusted standing
@@ -963,9 +965,14 @@ page has the lengths of the picture in points.
   a measurement), so operands of more than 8,000 sides together (`Region.maxSides`) are an
   error of the drawing.
 
-Not drawn: the changes of style of the parts of a text (`parts`), which need the pieces of the
-typesetter (`TextEngine.pieces?` gives them; the drawing does not use them yet); a node that turns
-or scales with its scope (a node is upright). A width at which a text is broken into lines
+* **Parts of a text.** The changes of style of the parts (`parts`: the ink and the opacity) are
+  drawn on the pieces of the typesetter (`TextEngine.pieces?`); a part that the text does not have
+  is an error of the drawing. A text without changes is drawn as one outline. An engine without
+  pieces, such as the built-in lettering, draws the text in one ink.
+* **Changes.** A scope with a `change` is drawn as the shapes between two drawings, as a drawing
+  that is partly written, or with its parts moved (`PILean.Morph`). It is declared an illustration.
+
+Not drawn: a node that turns or scales with its scope (a node is upright). A width at which a text is broken into lines
 (`textWidth`) is drawn by a typesetter; the lettering sets one line.
 
 ### Text

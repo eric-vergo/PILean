@@ -168,8 +168,9 @@ def Look.lerp (a b : Look) (t : Float) : Look where
 /-- What is drawn for an item, or for two items, between two drawings. -/
 inductive Tween where
   /-- A path whose outline goes from `pair.src` to `pair.dst` and whose look goes from `src` to
-  `dst`. The points go on arcs of `turn` of a full turn. -/
-  | shape (pair : Pair) (src dst : Look) (turn : Turn := 0)
+  `dst`. The points go on arcs of `turn` of a full turn (`Pair.at`), or, with `carried`, the
+  center of the outline does and the outline does not turn (`Pair.carriedAt`). -/
+  | shape (pair : Pair) (src dst : Look) (turn : Turn := 0) (carried : Bool := false)
   /-- Two groups that are clipped to outlines: the outline goes from `pair.src` to `pair.dst`, and
   in it `src` fades out as `dst` fades in. -/
   | window (pair : Pair) (src dst : Array Shape) (turn : Turn := 0)
@@ -195,9 +196,9 @@ def boxMap (own other : Box) (p : Rat) (turn : Turn) : Affine :=
 
 /-- The shape of the tween at the fraction `p` of the change. -/
 partial def Tween.at (p : Rat) : Tween → Shape
-  | .shape pair src dst turn =>
+  | .shape pair src dst turn carried =>
     let look := src.lerp dst (arcPoint.toFloat p)
-    .path (pair.at p turn) look.fill look.line look.opacity pair.rule
+    .path (if carried then pair.carriedAt p turn else pair.at p turn) look.fill look.line look.opacity pair.rule
   | .window pair src dst turn =>
     let t := arcPoint.toFloat p
     .group #[.group src {} (1 - t), .group dst {} t] {} 1 (some (pair.at p turn)) pair.rule
@@ -272,8 +273,10 @@ def carryPair (a b : Item) (turn : Turn) : Array Tween :=
 
 /-- The tweens of two items: the shape between the two when they are paths, the clip between the
 two when they are clipped groups, and else the one fading into the other. `ghost` says which of
-the two is only the shape that the other takes or leaves, and is not seen itself. -/
-def pairTweens (turn : Turn) (a b : Item) (ghostA ghostB : Bool := false) : Array Tween :=
+the two is only the shape that the other takes or leaves, and is not seen itself. `carried` is
+that of `Tween.shape`. -/
+def pairTweens (turn : Turn) (a b : Item) (ghostA ghostB carried : Bool := false) :
+    Array Tween :=
   let single := if ghostA then #[.carry b.shape true b.box a.box 0 1 turn]
     else if ghostB then #[.carry a.shape false a.box b.box 0 1 turn]
     else carryPair a b turn
@@ -284,16 +287,16 @@ def pairTweens (turn : Turn) (a b : Item) (ghostA ghostB : Bool := false) : Arra
     | some pair =>
       let src : Look := ⟨f, l, o⟩
       let dst : Look := ⟨g, m, u⟩
-      if ghostA then #[.shape pair { dst with opacity := 0 } dst turn]
-      else if ghostB then #[.shape pair src { src with opacity := 0 } turn]
+      if ghostA then #[.shape pair { dst with opacity := 0 } dst turn carried]
+      else if ghostB then #[.shape pair src { src with opacity := 0 } turn carried]
       else match f, g with
         | some x, some y =>
-          if (lerpFill? x y 0).isSome then #[.shape pair src dst turn]
+          if (lerpFill? x y 0).isSome then #[.shape pair src dst turn carried]
           else
             -- two gradients that have no gradient between them: the one fades over the other
-            #[.shape pair { src with line := none } ⟨none, none, o⟩ turn,
-              .shape pair ⟨none, l, o⟩ dst turn]
-        | _, _ => #[.shape pair src dst turn]
+            #[.shape pair { src with line := none } ⟨none, none, o⟩ turn carried,
+              .shape pair ⟨none, l, o⟩ dst turn carried]
+        | _, _ => #[.shape pair src dst turn carried]
   | .group xs mx o (some c) r, .group ys my u (some d) s =>
     if ghostA || ghostB then single
     else match match? ⟨c.transform mx, true, r⟩ ⟨d.transform my, true, s⟩ with
@@ -396,19 +399,20 @@ def formulaTweens (keys : List (String × String)) (turn : Turn) (as bs : Array 
   let mut usedB := Array.replicate bs.size false
   -- the tweens, each with the place of its item in the second formula
   let mut out : Array (Float × Array Tween) := #[]
-  let one := fun (a b : Item) => pairTweens turn a b
+  let one := fun (a b : Item) => pairTweens turn a b (carried := true)
   let place := fun (i n : Nat) => (i.toFloat + 0.5) / (max n 1).toFloat
   for (x, y) in keys do
     let free := fun (used : Array Bool) (gs : Array (PartName × Array Nat)) (n : String) =>
       gs.find? fun g => g.1.matches n && g.2.all fun i => !used[i]!
     if let (some (_, is), some (_, js)) := (free usedA ga x, free usedB gb y) then
-      let xs := is.map (as[·]!)
-      let ys := js.map (bs[·]!)
-      let ts := if xs.size == ys.size then (xs.zip ys).flatMap fun (a, b) => one a b
-        else listTweens xs ys (pairTweens turn · · · ·)
-      out := out.push (place (js[0]?.getD 0) bs.size, ts)
-      for i in is do usedA := usedA.set! i true
-      for j in js do usedB := usedB.set! j true
+      -- first the leaves with one glyph, then the others in order; the rest fades
+      for eq in [Item.like, fun _ _ => true] do
+        for j in js do
+          if usedB[j]! then continue
+          let some i := is.find? fun i => !usedA[i]! && eq as[i]! bs[j]! | continue
+          out := out.push (place j bs.size, one as[i]! bs[j]!)
+          usedA := usedA.set! i true
+          usedB := usedB.set! j true
   -- the largest groups with the same source text and the same glyphs
   for (n, js) in gb do
     if n.text.isNone && js.size > 1 || js.any (usedB[·]!) then continue
@@ -515,6 +519,24 @@ def writtenItem (i : Item) (q : Rat) : Array Shape :=
     | .path p none line o rule => #[.path (drawnPart p t) none line o rule]
     | s => #[.group #[s] {} t]
 
+/-- True if the two outlines have the same pieces, whatever commands write them. -/
+def samePieces (p q : Outline) : Bool :=
+  let (xs, ys) := (Curve.subs p, Curve.subs q)
+  xs.size == ys.size && (xs.zip ys).all fun (x, y) =>
+    x.closed == y.closed && x.pieces.size == y.pieces.size &&
+      (x.pieces.zip y.pieces).all fun (a, b) =>
+        a.pts.size == b.pts.size && (a.pts.zip b.pts).all fun (u, v) => (u - v).norm < 1e-6
+
+/-- The items with a fill and the line around it, which follow each other, as one item. -/
+def joinBorders (is : Array Item) : Array Item :=
+  is.foldl (init := #[]) fun acc i =>
+    match acc.back?.map (·.shape), i.shape with
+    | some (.path p (some f) none o r), .path q none (some l) u _ =>
+      if o == u && samePieces p q then
+        acc.pop.push { i with shape := .path p (some f) (some l) o r }
+      else acc.push i
+    | _, _ => acc.push i
+
 /-- The drawing of which the fraction `p` is written: its items one after the other, each starting
 before the one before it has ended. A path with several contours that are not holes of each other,
 as a text of an engine without pieces is, is written contour by contour. -/
@@ -522,7 +544,7 @@ def written (is : Array Item) (p : Rat) : Array Shape :=
   if p ≤ 0 then #[]
   else if p ≥ 1 then is.map (·.shape)
   else
-    let is := is.flatMap itemsOf
+    let is := joinBorders (is.flatMap itemsOf)
     let n := is.size
     let lag : Rat := min (4 / ((n : Rat) + 1)) (1 / 5)
     let total : Rat := 1 + ((n : Rat) - 1) * lag

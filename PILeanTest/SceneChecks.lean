@@ -102,7 +102,7 @@ which no check can catch).
 * M55 Scene.clampTime: a time before 0 is not brought into the scene: checks and the proofs
 * M56 Scene.cycle: the crossfade does not add to the cycle: checks
 * M57 boxCenter?: the center of a box is its low corner: checks
-* M58 morphElem: the shape before a morph does not fade out: checks
+* M58 morphElem: the fraction of the way is not that of the act: checks
 * M59 Path.rect: the corners are in the coordinates of the picture: checks
 * M60 Scope.originProblems: an origin by name under a moving wrapper is no problem: checks
 * M61 Scope.originProblems: an origin at a name that the picture does not have is no problem: checks
@@ -195,6 +195,15 @@ open PILean PILean.Picture PILean.Scene PILeanTest.Scenes
 /-- The style of the mark `id` of the scene at the time `t`. -/
 def styleAt (s : Scene Rat) (t : Rat) (id : String) : Option StyleDelta :=
   ((s.at t).plan.marks.find? (·.id == id)).map (·.style)
+
+/-- The outlines that go to others in the picture of the scene at the time `t`: false and 0 for
+one that leaves, true and the fraction of the way for one that enters. -/
+def changesAt (s : Scene Rat) (t : Rat) : List (Bool × Rat) :=
+  (s.at t).plan.groups.filterMap fun g =>
+    match g.change with
+    | some (.leave _) => some (false, 0)
+    | some (.enter _ p _) => some (true, p)
+    | _ => none
 
 /-- The exact center of the node or coordinate `id` of the scene at the time `t`. -/
 def centerAt (s : Scene Rat) (t : Rat) (id : String) : Option (Rat × Rat) :=
@@ -408,10 +417,11 @@ def checks : Array (String × Bool) :=
       problemsOf [draw (Path.start at(0, 0) |>.quadTo at(1, 2) at(2, 0)) |>.named "arc"]
         [turn "arc" (1 / 4)] == [.noCenter 0 "arc"] &&
         problemsOf [sq] [turn "sq" (1 / 4)] == []),
-    ("scene: an act on a part of a text that is not a paint is reported",
-      problemsOf [formula "eq" "a + b"] [slide (part "eq" "a") (1, 0)] ==
+    ("scene: an act that a part of a text does not take is reported, and a paint and a move are not",
+      problemsOf [formula "eq" "a + b"] [morph (part "eq" "a") (box (0, 0) (1, 1))] ==
         [.partAct 0 "eq.a"] &&
-        problemsOf [formula "eq" "a + b"] [paint (part "eq" "a") .highlight] == []),
+        problemsOf [formula "eq" "a + b"] [paint (part "eq" "a") .highlight] == [] &&
+        problemsOf [formula "eq" "a + b"] [slide (part "eq" "a") (1, 0)] == []),
     ("scene: a loop with a cut that does not end as it starts is reported",
       ({ stage := [sq], play := [slide "sq" (1, 0)], loop := some .cut } : Scene Rat).check ==
         [.notClosed] &&
@@ -439,8 +449,10 @@ def checks : Array (String × Bool) :=
       let s : Scene Rat := { onSquare [slide "sq" (1, 0)] with loop := some (.crossfade (1 / 2)) }
       s.dur == 1 && s.cycle == 3 / 2 && (s.frameTimes 10).length == 15 &&
         ({ s with loop := some .cut } : Scene Rat).cycle == 1),
-    ("scene: inside a morph, the shape before it fades out as the shape after it fades in",
-      (styleAt squareToCircle (5 / 4) "shape").bind (·.opacity) == some (27 / 32) &&
+    ("scene: inside a morph, the shape before it goes to the shape after it, and neither fades",
+      changesAt squareToCircle (5 / 4) == [(false, 0), (true, 5 / 32)] &&
+        (styleAt squareToCircle (5 / 4) "shape").bind (·.opacity) == none &&
+        changesAt squareToCircle 2 == [] &&
         (styleAt squareToCircle 2 "shape").bind (·.opacity) == none),
     ("scene: before its start a scene shows its first picture, and after its end its last",
       decide (movingAround.at (-1) = movingAround.at 0) &&
@@ -520,7 +532,8 @@ def checks : Array (String × Bool) :=
       s.check.isEmpty && (styleAt s 0 "c").bind (·.opacity) == some 0 &&
         (styleAt s 1 "sq").bind (·.opacity) == some 0 &&
         (styleAt s 1 "c").bind (·.opacity) == none &&
-        (styleAt s (1 / 2) "c").bind (·.opacity) == some (1 / 2)),
+        changesAt s 0 == [] && changesAt s 1 == [] &&
+        changesAt s (1 / 2) == [(false, 0), (true, 1 / 2)]),
     ("scene: the start and the end of every cue are boundaries of its scene",
       scenes.all fun (_, s) =>
         s.cues.all fun q => s.boundaries.contains q.start && s.boundaries.contains q.stop),
