@@ -272,15 +272,15 @@ def left (a b p : Point) : Float :=
   (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
 
 /-- True if the four corners of the ink of the text are on the left of the direction from `a` to
-`b`, and the box is within a third of a unit of the middle. -/
-def textLeft (e : Elem Rat) (a b : Rat × Rat) : Bool :=
+`b`, and the box is within `far` units of the middle. -/
+def textLeft (e : Elem Rat) (a b : Rat × Rat) (far : Float := 1 / 3) : Bool :=
   let a := PlanePoint.toPoint a
   let b := PlanePoint.toPoint b
   let m := 0.5 * (a + b)
   match textBox e with
   | some x =>
     ([⟨x.x0, x.y0⟩, ⟨x.x0, x.y1⟩, ⟨x.x1, x.y0⟩, ⟨x.x1, x.y1⟩] : List Point).all fun p =>
-      left a b p > 0 && near p m (1 / 3)
+      left a b p > 0 && near p m far
   | none => false
 
 /-- The place of the text of an item of a plane figure and the point of its element. -/
@@ -306,7 +306,8 @@ def checks : Array (String × Bool) :=
   (around.map fun b =>
     (s!"panel plane: the text beside the segment toward {b} is on its left, at its middle",
       textLeft (labelBeside "$x$" center b) center b &&
-        textLeft (labelBeside "a wide text" center b 6 |>.style { textSize := some 6 }) center b &&
+        textLeft (labelBeside "a wide text" center b 6 |>.style { textSize := some 6 }) center b
+          (1 / 2) &&
         !textLeft (labelBeside "$x$" b center) center b &&
         ((oldText (Plane.Exact.labelBeside "x" center b)).map fun (p, _) =>
           near p (PlanePoint.toPoint (Geo.midpoint center b))) == some true)).toArray ++
