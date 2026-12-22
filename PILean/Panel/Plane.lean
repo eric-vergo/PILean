@@ -53,6 +53,8 @@ misses the box when `e` is zero. The start of a ray is one more inequality. The 
 * `Geo.leftSide_clear`: over the rationals, a box of any size that `labelBeside` puts beside a
   segment has each of its points on the left of the line of the segment, at the distance `gap` or
   farther.
+* `Geo.disksApart_sound`, `Geo.diskWithin_sound`: over the rationals, a lens or a difference that is
+  refused as empty has no point inside.
 -/
 
 namespace PILean.Picture
@@ -431,6 +433,58 @@ theorem leftSide_clear {v : Rat × Rat} (hv : v ≠ (0, 0)) {gap w h x y : Rat} 
           have := key (p := -p) (q := -q) (X := x) (Y := -y) (by grind) (by grind) hg (by grind)
             (by grind)
           grind
+
+private theorem mul_self_nonneg_rat (x : Rat) : 0 ≤ x * x := by
+  rcases Rat.le_total (a := 0) (b := x) with h | h
+  · exact Rat.mul_nonneg h h
+  · have := Rat.mul_nonneg (a := -x) (b := -x) (by grind) (by grind); grind
+
+/-- Over the rationals, `disksApart` is right: no point is inside both disks. -/
+theorem disksApart_sound {c₁ c₂ : Rat × Rat} {r₁ r₂ : Rat} (h₁ : 0 < r₁) (h₂ : 0 < r₂)
+    (h : disksApart c₁ c₂ r₁ r₂ = true) (p : Rat × Rat) :
+    ¬ (radiusSq c₁ p < r₁ * r₁ ∧ radiusSq c₂ p < r₂ * r₂) := by
+  rintro ⟨a, b⟩
+  simp only [disksApart, Bool.not_eq_true', ← Bool.not_eq_true, klt_rat] at h
+  have ha := Rat.mul_lt_mul_of_pos_left a h₂
+  have hb := Rat.mul_lt_mul_of_pos_left b h₁
+  have hs : 0 < r₁ + r₂ := by grind
+  have hsum : r₂ * radiusSq c₁ p + r₁ * radiusSq c₂ p < r₂ * (r₁ * r₁) + r₁ * (r₂ * r₂) := by
+    grind
+  have hab := Rat.mul_lt_mul_of_pos_left hsum hs
+  have hd := Rat.mul_le_mul_of_nonneg_left (Rat.not_lt.1 h) (Rat.le_of_lt (Rat.mul_pos h₁ h₂))
+  have sx := mul_self_nonneg_rat (r₂ * (p.1 - c₁.1) + r₁ * (p.1 - c₂.1))
+  have sy := mul_self_nonneg_rat (r₂ * (p.2 - c₁.2) + r₁ * (p.2 - c₂.2))
+  simp only [radiusSq, vsub, vnormSq, vdot] at *
+  grind
+
+/-- Over the rationals, `diskWithin` is right: each point of the first disk is in the second one. -/
+theorem diskWithin_sound {c₁ c₂ : Rat × Rat} {r₁ r₂ : Rat} (h₁ : 0 < r₁)
+    (h : diskWithin c₁ c₂ r₁ r₂ = true) {p : Rat × Rat} (hp : radiusSq c₁ p ≤ r₁ * r₁) :
+    radiusSq c₂ p ≤ r₂ * r₂ := by
+  simp only [diskWithin, Bool.and_eq_true, Bool.not_eq_true', ← Bool.not_eq_true, klt_rat] at h
+  obtain ⟨hr, hd⟩ := h
+  by_cases he : r₁ = r₂
+  · subst he
+    have x := mul_self_nonneg_rat (c₂.1 - c₁.1)
+    have y := mul_self_nonneg_rat (c₂.2 - c₁.2)
+    simp only [radiusSq, vsub, vnormSq, vdot] at *
+    have hx : (c₂.1 - c₁.1) * (c₂.1 - c₁.1) = 0 := by grind
+    have hy : (c₂.2 - c₁.2) * (c₂.2 - c₁.2) = 0 := by grind
+    have hx' : c₂.1 = c₁.1 := by have := Rat.mul_eq_zero.1 hx; grind
+    have hy' : c₂.2 = c₁.2 := by have := Rat.mul_eq_zero.1 hy; grind
+    rw [hx', hy']; exact hp
+  · have hs : 0 < r₂ - r₁ := by grind
+    have h₂ : 0 ≤ r₂ := by grind
+    have ha := Rat.mul_le_mul_of_nonneg_left
+      (Rat.mul_le_mul_of_nonneg_left hp (Rat.le_of_lt hs)) h₂
+    have hb := Rat.mul_le_mul_of_nonneg_left
+      (Rat.mul_le_mul_of_nonneg_left (Rat.not_lt.1 hd) (Rat.le_of_lt h₁)) h₂
+    have sx := mul_self_nonneg_rat ((r₂ - r₁) * (p.1 - c₁.1) - r₁ * (c₁.1 - c₂.1))
+    have sy := mul_self_nonneg_rat ((r₂ - r₁) * (p.2 - c₁.2) - r₁ * (c₁.2 - c₂.2))
+    have key : (r₁ * (r₂ - r₁)) * radiusSq c₂ p ≤ (r₁ * (r₂ - r₁)) * (r₂ * r₂) := by
+      simp only [radiusSq, vsub, vnormSq, vdot] at *
+      grind
+    exact Rat.le_of_mul_le_mul_left key (Rat.mul_pos h₁ hs)
 
 end Geo
 
