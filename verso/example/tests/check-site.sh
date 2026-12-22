@@ -546,7 +546,7 @@ elif how.startswith("player-"):
         "player-missing": lambda: "",
         "player-shown": lambda: once(box, " hidden", ""),
         "player-cycle": lambda: once(box, 'data-duration="', 'data-duration="1'),
-        "player-caption": lambda: once(box, "Step 1 of 3: ", "Step 1 of 3: Not "),
+        "player-caption": lambda: once(box, ">Step 1 of 3: ", ">Step 1 of 3: Not "),
         "player-step": lambda: re.sub(r'data-time="[^"]*"', 'data-time="1"', box, count=1),
         "player-mark": lambda: re.sub(r'cx="[^"]*%"', 'cx="99%"', box, count=1),
         "player-poster": lambda: re.sub(r'data-poster="[^"]*"', 'data-poster="1"', box),
