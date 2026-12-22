@@ -71,11 +71,14 @@ import PILeanManual.Api.PILean.Graph.Model
 import PILeanManual.Api.PILean.Graph.Nested
 import PILeanManual.Api.PILean.Graph.Ordering
 import PILeanManual.Api.PILean.Graph.Pack
+import PILeanManual.Api.PILean.Graph.Planar
 import PILeanManual.Api.PILean.Graph.Proofs
 import PILeanManual.Api.PILean.Graph.Route
 import PILeanManual.Api.PILean.Graph.Simple
 import PILeanManual.Api.PILean.Graph.Simplex
 import PILeanManual.Api.PILean.Graph.Spec
+import PILeanManual.Api.PILean.Graph.Straight
+import PILeanManual.Api.PILean.Graph.Stress
 import PILeanManual.Api.PILean.Graph.Web
 import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
@@ -89,6 +92,7 @@ import PILeanManual.Api.PILean.Panel.CommRoute
 import PILeanManual.Api.PILean.Panel.CommText
 import PILeanManual.Api.PILean.Panel.Crowded
 import PILeanManual.Api.PILean.Panel.Diagram
+import PILeanManual.Api.PILean.Panel.Graph
 import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Panel.Plane
 import PILeanManual.Api.PILean.Pdf.Check
@@ -316,11 +320,14 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Graph.Nested"}[`PILean.Graph.Nested`],
   {ref "api-PILean.Graph.Ordering"}[`PILean.Graph.Ordering`],
   {ref "api-PILean.Graph.Pack"}[`PILean.Graph.Pack`],
+  {ref "api-PILean.Graph.Planar"}[`PILean.Graph.Planar`],
   {ref "api-PILean.Graph.Proofs"}[`PILean.Graph.Proofs`],
   {ref "api-PILean.Graph.Route"}[`PILean.Graph.Route`],
   {ref "api-PILean.Graph.Simple"}[`PILean.Graph.Simple`],
   {ref "api-PILean.Graph.Simplex"}[`PILean.Graph.Simplex`],
   {ref "api-PILean.Graph.Spec"}[`PILean.Graph.Spec`],
+  {ref "api-PILean.Graph.Straight"}[`PILean.Graph.Straight`],
+  {ref "api-PILean.Graph.Stress"}[`PILean.Graph.Stress`],
   {ref "api-PILean.Graph.Web"}[`PILean.Graph.Web`]
 * *Image*:
   {ref "api-PILean.Image.Basic"}[`PILean.Image.Basic`],
@@ -335,6 +342,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Panel.CommText"}[`PILean.Panel.CommText`],
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
   {ref "api-PILean.Panel.Diagram"}[`PILean.Panel.Diagram`],
+  {ref "api-PILean.Panel.Graph"}[`PILean.Panel.Graph`]
   {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`]
   {ref "api-PILean.Panel.Plane"}[`PILean.Panel.Plane`]
 * *Pdf*:
@@ -610,6 +618,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Graph.Pack}
 
+{include 1 PILeanManual.Api.PILean.Graph.Planar}
+
 {include 1 PILeanManual.Api.PILean.Graph.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Graph.Route}
@@ -619,6 +629,10 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Graph.Simplex}
 
 {include 1 PILeanManual.Api.PILean.Graph.Spec}
+
+{include 1 PILeanManual.Api.PILean.Graph.Straight}
+
+{include 1 PILeanManual.Api.PILean.Graph.Stress}
 
 {include 1 PILeanManual.Api.PILean.Graph.Web}
 
@@ -646,6 +660,7 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Panel.Diagram}
 
+{include 1 PILeanManual.Api.PILean.Panel.Graph}
 {include 1 PILeanManual.Api.PILean.Panel.Number}
 
 {include 1 PILeanManual.Api.PILean.Panel.Plane}

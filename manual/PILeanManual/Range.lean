@@ -414,7 +414,7 @@ tag := "range-table-1-1-1-path-construction"
   * To Path Library, Loops
   * partial: loops in `FinGraph`, `CommDiagram`, `Graph`
   * F4
-  * G-39 DFA
+  * G-39 DFA; built (F4): `GraphPanel.loopSide` in `PILeanTest/PanelGraphs.lean`
   * exact: the node and the loop's side; position only for the loop's size
 *
   * Repeated parts (`foreach`)
@@ -1807,8 +1807,8 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * Specifying Graphs
   * present: `Graph.ofPairs`, `ofNames`, `ofLabelled`, `FinGraph`
   * R3
-  * G-20 Fano plane
-  * exact: nodes and edges are the relation
+  * G-20 Fano plane; built (R3): `Graph.at` in `PILeanTest/PanelGraphs.lean`
+  * exact: nodes and edges are the relation, and each node is at its point
 *
   * Graph given in a text syntax (the `graph` path command)
   * Specifying Graphs, Syntax of the Graph Path Command
@@ -1828,7 +1828,7 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * Graph Drawing, Layered Layouts; Edge Routing
   * present: `PILean.Graph.Layered` (splines, orthogonal, bundled)
   * R3
-  * G-38 Markov chain
+  * G-38 Markov chain; built (R3): `Graph.layered` in `PILeanTest/PanelGraphs.lean`
   * decidable: one route for each edge, layering proved; coordinates: tested only
 *
   * Tree layout
@@ -1840,12 +1840,21 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
 *
   * Force-based layout
   * Graph Drawing, Force-Based Methods
-  * absent
-  * F4 (stress majorization, snapped to a dyadic grid)
-  * G-20 Fano plane (variant)
-  * exact: the snapped positions, once they are written into the figure as rational data; that the
-    layout program gives them: tested only (the kernel does not run floating point); that they are a
-    good layout: not stated
+  * present: `Graph.stressPlaces` (stress majorization in integer arithmetic, on a dyadic grid)
+  * F4
+  * G-20 Fano plane (variant); built (F4): `PILeanTest/PanelGraphs.lean`
+  * exact: the positions, written into the figure as rational data; decidable for a small graph:
+    that the layout gives them; that they are a good layout: not stated
+*
+  * Planar layout
+  * Graph Drawing, the library `planar` in the sources of PGF (section of the manual: name not
+    confirmed)
+  * present: `Graph.planarPlaces?` (barycentres of the faces), `Graph.barycentres?` for a given
+    outer polygon
+  * F4
+  * X-01 Graph families; built (F4): `PILeanTest/PanelGraphs.lean`
+  * decidable: the straight edges do not cross (`Graph.NoCrossing`), and proved of every drawing
+    that `planarPlaces?` gives; that a graph without one is not planar: not stated
 *
   * Circular layout
   * Graph Drawing, Circular Layouts
@@ -1879,7 +1888,8 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * Graph Drawing, Using Graph Drawing in TikZ
   * present: `Graph.Edge.label`, side-by-side parallel edges, loops
   * R3, F4
-  * G-38 Markov chain
+  * G-38 Markov chain; built (F4): bends, loops and labels of `Graph.at` in
+    `PILeanTest/PanelGraphs.lean`
   * exact: the edge list; position only for labels
 :::
 
@@ -5949,11 +5959,11 @@ counts the rows that name a package. These include the rows with the word "kept"
   * Not supported this round
 *
   * Table 1: TikZ and PGF core
-  * 204
-  * 43
+  * 205
+  * 45
   * 71
-  * 90
-  * 185
+  * 89
+  * 186
   * 19
 *
   * Table 2: pgfplots
@@ -6005,11 +6015,11 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 3
 *
   * All capability tables
-  * 595
-  * 164
+  * 596
+  * 166
   * 158
-  * 273
-  * 534
+  * 272
+  * 535
   * 61
 :::
 

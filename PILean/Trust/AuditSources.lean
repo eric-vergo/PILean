@@ -68,11 +68,14 @@ import PILean.Graph.Model
 import PILean.Graph.Nested
 import PILean.Graph.Ordering
 import PILean.Graph.Pack
+import PILean.Graph.Planar
 import PILean.Graph.Proofs
 import PILean.Graph.Route
 import PILean.Graph.Simple
 import PILean.Graph.Simplex
 import PILean.Graph.Spec
+import PILean.Graph.Straight
+import PILean.Graph.Stress
 import PILean.Graph.Web
 import PILean.Image.Basic
 import PILean.Image.Ops
@@ -86,6 +89,7 @@ import PILean.Panel.CommRoute
 import PILean.Panel.CommText
 import PILean.Panel.Crowded
 import PILean.Panel.Diagram
+import PILean.Panel.Graph
 import PILean.Panel.Number
 import PILean.Panel.Plane
 import PILean.Pdf.Check
@@ -312,11 +316,14 @@ def auditSources : Array (String × String) := #[
   ("PILean/Graph/Nested.lean", include_str "../../PILean/Graph/Nested.lean"),
   ("PILean/Graph/Ordering.lean", include_str "../../PILean/Graph/Ordering.lean"),
   ("PILean/Graph/Pack.lean", include_str "../../PILean/Graph/Pack.lean"),
+  ("PILean/Graph/Planar.lean", include_str "../../PILean/Graph/Planar.lean"),
   ("PILean/Graph/Proofs.lean", include_str "../../PILean/Graph/Proofs.lean"),
   ("PILean/Graph/Route.lean", include_str "../../PILean/Graph/Route.lean"),
   ("PILean/Graph/Simple.lean", include_str "../../PILean/Graph/Simple.lean"),
   ("PILean/Graph/Simplex.lean", include_str "../../PILean/Graph/Simplex.lean"),
   ("PILean/Graph/Spec.lean", include_str "../../PILean/Graph/Spec.lean"),
+  ("PILean/Graph/Straight.lean", include_str "../../PILean/Graph/Straight.lean"),
+  ("PILean/Graph/Stress.lean", include_str "../../PILean/Graph/Stress.lean"),
   ("PILean/Graph/Web.lean", include_str "../../PILean/Graph/Web.lean"),
   ("PILean/Image/Basic.lean", include_str "../../PILean/Image/Basic.lean"),
   ("PILean/Image/Ops.lean", include_str "../../PILean/Image/Ops.lean"),
@@ -330,6 +337,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Panel/CommText.lean", include_str "../../PILean/Panel/CommText.lean"),
   ("PILean/Panel/Crowded.lean", include_str "../../PILean/Panel/Crowded.lean"),
   ("PILean/Panel/Diagram.lean", include_str "../../PILean/Panel/Diagram.lean"),
+  ("PILean/Panel/Graph.lean", include_str "../../PILean/Panel/Graph.lean"),
   ("PILean/Panel/Number.lean", include_str "../../PILean/Panel/Number.lean"),
   ("PILean/Panel/Plane.lean", include_str "../../PILean/Panel/Plane.lean"),
   ("PILean/Pdf/Check.lean", include_str "../../PILean/Pdf/Check.lean"),

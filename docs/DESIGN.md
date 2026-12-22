@@ -51,11 +51,13 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Panel` (`Basic`, `Number`, `Crowded`) | panels: figures with a name and an exact box, placed in rows, in columns and as insets, and joined by elements over them; the result is a `Picture K`, with the elements of a panel under its name; the places in a row and a column and the box of a list of elements are proved; a rational panel in a picture over another field; a check of the drawn ink of the panels (`docs/design/shared-canvas.md`) | done |
 | `PILean.Panel.Diagram` | diagrams of every kind as panels: one element with a name for each mark; the shapes read back from the elements, the places of the marks and the names are proved | done; the renderers of the diagrams are kept beside it |
 | `PILean.Panel` (`CommRoute`, `CommText`, `CommDiagram`, `CommProofs`, `CommGrid`) | commutative diagrams and quivers as panels of nodes and edges: marks of an arrow chosen apart (`CDStyle`), labels in gaps, true gaps where one arrow goes over another, corner marks, 2-cells; rows and columns that size themselves (`CDGrid`); proved: the named nodes are the objects at their positions, the edges are the arrows with their ends, both in order, and where the columns and rows are | done; the closed renderer of `CommDiagram` is kept beside it |
+| `PILean.Panel.Graph` | a `Graph` as a panel of nodes and edges of the picture core: at given exact points (`g.at layout`), or with the layered layout and its routes as curves (`g.layered`, declared an illustration); the nodes, their points and the edges read back from the elements are proved to be those of the graph | done |
 | `PILean.Panel.Plane` | the words of plane geometry as elements of a picture over any field: lines and rays cut at a box, the regions of two disks given by centers and radii, a tick across a line, a text beside a segment; the cut of a line is proved exact over the rationals (`docs/design/shared-canvas.md`) | done; `PILean.Plane.Exact` keeps its functions of the same names |
 | `PILean.Axes` (`Map`, `Basic`, `Series`, `Sample`, `Faithful`, `Proofs`) | plots in the picture core: axes with ticks, grid lines, a second vertical axis and a legend, series, a number line, and any element in the coordinates of data; the result is a `Panel K`; it is proved that the marks are where a scope with the map of the axes would put them, and that a polyline cut at the axes is inside them; sines and decades in rational arithmetic (`docs/design/shared-canvas.md`) | done |
 | `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Semantics`, `Build`, `Proofs`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration) and the standing of the picture at a time; statements proved of every scene (`docs/design/scenes.md`) | done; the writers, motions as clips, the morph, formulas, the camera that follows and insets are later packages |
 | `PILean.Diagram` (`Basic`, `Graph`, `Hasse`, `Young`, `Perm`, `Tree`, `SetSystem`, `Path`, `CommDiagram`, `Group`, `Quiver`) | diagrams of finite combinatorial objects and orders drawn from their data: exact marks tagged with the part they depict, read back by `Faithful` predicates with theorems for every kind, drawn as plane figures | done; faithfulness proved for every kind, see [`PROOFS.md`](PROOFS.md) |
 | `PILean.Graph.Fixed` | graphs at given positions (page, world or exact), edges straight or bent around nodes | done |
+| `PILean.Graph` (`Straight`, `Stress`, `Planar`) | exact places for graphs drawn with straight edges, in integer and rational arithmetic: the stress layout (`Graph.stressPlaces`) and the layout of a planar graph by barycentres (`Graph.planarPlaces?`); `Graph.NoCrossing`, decided by a list of faults (`Graph.straightCrossings`) that is proved empty exactly when there is no crossing | done; that each planar graph gets a drawing is tested, not proved |
 | `PILean.Text` | `TextEngine` (exact boxes and errors of a typesetter, or measure, ascent and descent of an estimator; shapes, pieces, identity, whether its strings are plain text); `TextEngine.tex` (LeAnTeX, the default; `Text.TeX`, `Text.TeXFull`) and the built-in single-stroke lettering | done |
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
 | `PILean.Anim.Timeline`, `PILean.Anim.Smil` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
@@ -506,6 +508,28 @@ by index). The cluster and clearance conditions and the properties of the routes
 gates, shortest, the curve inside its zones, never back across the layers) are checked on every
 measured graph and on random cases, each check with a planted fault that it must report
 (`PILeanTest/GraphRoutes.lean`), not proved.
+
+**Exact places** (`Graph/Straight`, `Graph/Stress`, `Graph/Planar`). These layouts give an
+`Array (Rat × Rat)`, for `Graph.at` (`PILean.Panel.Graph`) or for `Graph.fixedLayoutExact`.
+
+* `stressPlaces` lowers the stress `∑ (|pᵢ - pⱼ| - dᵢⱼ)² / dᵢⱼ²` by majorization (Gansner, Koren and
+  North, *Graph drawing by stress majorization*, 2004), with `dᵢⱼ` the length of a shortest path. It
+  starts on a circle, works in fixed-point integers, and gives multiples of `2 ^ -8`. The parts of a
+  graph are laid out apart. It can have crossings.
+* `planarPlaces?` embeds the graph by adding one path at a time to a face (Demoucron, Malgrange and
+  Pertuiset, 1964), puts the longest face, or a given polygon, outside, and puts every other node at
+  the barycentre of the nodes of its faces, by exact elimination over the rationals (after Tutte,
+  *How to draw a graph*, 1963). Nodes that are nearer than `clearance` to another node or edge are
+  then moved in small steps to more room, without a crossing. It gives the places only after the
+  test for crossings.
+* `barycentres?` is the plain drawing of Tutte for a given outer polygon.
+
+*Proved*: `straightCrossings_eq_nil_iff` (the list of faults is empty exactly when the nodes are at
+distinct points, no node is on an edge without it as an end, and two edges meet only at common
+ends), so `NoCrossing` is decidable; `noCrossing_planarPlaces?`; `barycentres?_mean` (each node that
+is not on the polygon is at the mean of its neighbors); the number of the places. *Tested, not
+proved*: that a planar graph gets a drawing (all graphs with at most five nodes, and random ones),
+and the stress of known graphs. `none` is not a proof that a graph is not planar.
 
 **DOT in and out** (`Graph/Dot`): `layoutDot` reads the DOT a program would hand to
 `dot -Tdot` (graphs and digraphs, node, edge and graph defaults, chains of edges, nested `cluster`

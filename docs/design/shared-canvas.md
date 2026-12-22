@@ -10,9 +10,9 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Steps 1, 2, 3, 4, 6 and 8 of section 11, the panels, the axes, the diagrams, the commutative
-diagrams, the plane geometry and the field with its audit, are built. The rest is not. The
-signatures and the five pictures of section 1 were first compiled in a prototype against the
+Steps 1, 2, 3, 4, 5, 6 and 8 of section 11, the panels, the axes, the diagrams, the commutative
+diagrams, the graphs, the plane geometry and the field with its audit, are built. The rest is not.
+The signatures and the five pictures of section 1 were first compiled in a prototype against the
 library; section 12 says what was run with the prototype and what was not.
 
 | Module | Contents |
@@ -23,6 +23,7 @@ library; section 12 says what was run with the prototype and what was not.
 | `PILean.Panel.Diagram` | the exact marks of a `Diagram` as elements, and their read-back |
 | `PILean.Panel.CommDiagram`, `CommRoute`, `CommText`, `CommProofs`, `CommGrid` | commutative diagrams on the nodes and edges of the core; rows and columns that size themselves |
 | `PILean.Panel.Graph` | graphs on the nodes and edges of the core |
+| `PILean.Graph.Straight`, `Graph.Stress`, `Graph.Planar` | exact places for a graph: the stress layout, the planar layout, and the test for crossings |
 | `PILean.Panel.Plane` | the words of plane geometry as elements over any field |
 | `PILean.Panel.Drawn` | any finished drawing (`Canvas.Shape`) as an illustration |
 | `PILean.Axes.Map` | `AxisMap`: the map of the data, on every element |
@@ -336,6 +337,13 @@ lines between them are lines. The theorem that a figure can carry is about the p
 | Plane constructions over a field | the elements of `Panel.Plane` | every point | roots that the field does not hold |
 | `Plot.Figure`, `Plane.Figure`, `Graph.Layout` | the finished drawing | nothing | the whole panel, declared |
 
+**Graphs.** `Graph.drawnNodes` and `Graph.drawnEdges` read the nodes and the edges back from the
+elements. `Graph.drawnNodes_at` and `Graph.drawnEdges_at` state that they are those of the graph, in
+order; `Graph.center?_at` that node `i` is at its point in the resolved picture; and
+`Graph.drawnEdges_layered` that a layered panel has the edges of the graph. The places of a layout
+can be computed: `Graph.stressPlaces` for any graph, and `Graph.planarPlaces?` for a planar one,
+with the theorem that its drawing has no crossing.
+
 **Diagrams.** `Diagram.elems` translates mark `i` to element `i`. The name of a part is short:
 
 | Part | Name | Part | Name |
@@ -586,7 +594,7 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | 2. Axes (built) | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Faithful.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
 | 3. Diagrams (built) | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
 | 4. Commutative diagrams (built) | large | new `PILean/Panel/CommRoute.lean`, `Panel/CommText.lean`, `Panel/CommDiagram.lean`, `Panel/CommProofs.lean`, `Panel/CommGrid.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
-| 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
+| 5. Graphs (built) | medium | new `PILean/Panel/Graph.lean`, `PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge, a turned edge, a moved node, a crossing |
 | 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
 | 7. Finished drawings | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
 | 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
@@ -629,7 +637,7 @@ Checked with it:
   proofs.
 
 Not checked with it: the general theorems of section 9 and the correctness of section 7; LeAnTeX, PDF and
-the program `pilean-audit` on a combined picture; the rest of the arrow styles; `g.layered`;
+the program `pilean-audit` on a combined picture; the rest of the arrow styles;
 the images; key-frame motions as clips.
 
 ## 13. What the owner decides
