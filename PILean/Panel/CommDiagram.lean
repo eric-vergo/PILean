@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Diagram.Quiver
 import PILean.Panel.CommRoute
+import PILean.Panel.CommText
 
 /-!
 # Commutative diagrams as panels
@@ -42,7 +43,9 @@ the color of the page in it, which could hide what is under it.
 
 An arrow with `over := true` goes over the arrows before it that it crosses, and over the later ones
 that are not marked so: each of these has a gap there. A label on its arrow (`CDSide.on`) stands in
-a gap too. A gap is a true cut: the arrow is drawn in pieces, and nothing is painted over.
+a gap too. A gap is a true cut: the arrow is drawn in pieces, and nothing is painted over. So near to
+an object that no end of the arrow would be left, two arrows cross without a gap;
+`CommDiagram.crossings` lists every crossing and says which have one.
 
 ## Names
 
@@ -294,6 +297,9 @@ structure CDOptions where
   corners : List (Nat × Nat) := []
   /-- The room in points on each side of an arrow that goes over another. -/
   clearance : Rat := 3
+  /-- The points to one unit of the picture, as far as they are known: how much room there is on an
+  arrow for a gap is computed with them. No position depends on them. -/
+  scale : Rat := 28
   /-- The distance in points between straight arrows that join the same two objects. -/
   parallel : Rat := 6
   /-- The size in points of the labels of the arrows. -/
@@ -417,6 +423,12 @@ structure Impl.Wire where
   labels : List CDLabel
   /-- The move to the left, in points. -/
   shift : Rat
+  /-- The distances in points from the centers of the two objects to their borders, estimated. -/
+  room : Rat × Rat := (0, 0)
+
+/-- The distance from the center of a box of the size `size` to its border in the direction `d`. -/
+def Impl.reach (size : Rat × Rat) (d : QPoint) : Rat :=
+  exitParam (size.1 / 2, size.2 / 2) (Route.unit d)
 
 namespace Impl.Wire
 
@@ -648,9 +660,61 @@ def textStops (w : Wire) : List Stop :=
   w.nodeLabels.zipIdx.map fun (l, j) =>
     .text (l.pos * w.route.length) (numbered (w.name ++ "-label") j)
 
-/-- The elements of an arrow with the stops `ss`: its labels in gaps, its pieces, and the tips that
+/-- A stop with the part of the arrow that it takes, in points from the center of the source. -/
+abbrev Span := Stop × Rat × Rat
+
+/-- The stops `acc`, the last one first, with the stop `s` after them. Two gaps with no room between
+them are one gap, and a gap or a joint with no room beside a label is left out: the gap of the label
+is there. -/
+def push (s : Span) : List Span → List Span
+  | [] => [s]
+  | p :: acc =>
+    if p.2.2 + 4 ≤ s.2.1 then s :: p :: acc
+    else match p.1, s.1 with
+      | .joint _, _ => push s acc
+      | _, .joint _ => p :: acc
+      | .gap u back ahead, .gap .. =>
+        let more := max 0 (s.2.2 - p.2.2)
+        (.gap u back (ahead + more), p.2.1, p.2.2 + more) :: acc
+      | .text .., .gap .. => p :: acc
+      | .gap .., .text .. => push s acc
+      | .text .., .text .. => s :: p :: acc
+
+/-- The stops `ss`, in order, that there is room for at `scale` points to a unit, with their spans. A
+gap leaves at least 6 points of the arrow at each end, for its tips: nearer to an object, two arrows
+cross without a gap. -/
+def spans (w : Wire) (scale : Rat) (ss : List Stop) : List Span :=
+  let total := w.route.lengthTo w.route.length * scale
+  let all : List Span := ss.map fun s =>
+    let l := w.route.lengthTo s.param * scale
+    match s with
+    | .gap _ back ahead => (s, l - back, l + ahead)
+    | .joint _ => (s, l, l)
+    | .text u n =>
+      let size := (w.nodeLabels.zipIdx.findSome? fun (x, j) =>
+        if numbered (w.name ++ "-label") j = n then some (cdTextSize (cdText x.text)) else none).getD
+          (0, 0)
+      let half := reach (size.1 * (4 / 5), size.2 * (4 / 5)) (w.route.dir u)
+      (s, l - half, l + half)
+  let fits (s : Span) : Bool :=
+    match s.1 with
+    | .text .. => true
+    | .gap .. => w.room.1 + w.style.shorten.1 + 6 ≤ s.2.1 &&
+        s.2.2 + 6 ≤ total - w.room.2 - w.style.shorten.2
+    | .joint _ => w.room.1 + 2 ≤ s.2.1 && s.2.2 + 2 ≤ total - w.room.2
+  ((all.filter fits).foldl (fun acc s => push s acc) []).reverse
+
+/-- The stops of an arrow with the labels in gaps and the stops `ss`, in order, as far as there is room
+for them. -/
+def stops (w : Wire) (scale : Rat) (ss : List Stop) : List Stop :=
+  match Stop.sort (w.textStops ++ ss) with
+  | [] => []
+  | ss => (w.spans scale ss).map (·.1)
+
+/-- The elements of an arrow with the stops `ss`, those that there is room for at `scale` points to a
+unit: its labels in gaps, its pieces, and the tips that
 are elements of their own. -/
-def elems (w : Wire) (labelSize : Rat) (ss : List Stop) : List (Elem Rat) :=
+def elems (w : Wire) (labelSize scale : Rat) (ss : List Stop) : List (Elem Rat) :=
   if w.style.phantom then w.textElems labelSize
   else
     let st := w.style
@@ -664,7 +728,7 @@ def elems (w : Wire) (labelSize : Rat) (ss : List Stop) : List (Elem Rat) :=
         w.stub (w.name ++ "-tail") e.1.1 e.1.2 st.source true labelSize ++
         w.stub (w.name ++ "-tip") e.2.1 e.2.2 st.target false labelSize
     | _, _ =>
-      let ps := pieces none [] (Stop.sort (w.textStops ++ ss))
+      let ps := pieces none [] (w.stops scale ss)
       let a := (w.ends (ps.headD ⟨none, [], none⟩) 0 st.shorten).1
       let b := (w.ends (ps.getLastD ⟨none, [], none⟩) 0 st.shorten).2
       w.textElems labelSize ++ (ps.zipIdx.map fun (pc, j) => w.pieceElem labelSize pc j) ++
@@ -745,7 +809,9 @@ def labelsOf (st : CDStyle) (a : CDArrow) : List CDLabel :=
 /-- Arrow `k`, ready to be drawn. -/
 def Impl.wire (D : CommDiagram) (o : CDOptions) (k : Nat) (a : CDArrow) : Diagram.Impl.Wire :=
   let st := D.styleOf o k
-  { name := cdArrow k, route := route o.unit (D.place o a.src) (D.place o a.tgt) st.path
+  let r := route o.unit (D.place o a.src) (D.place o a.tgt) st.path
+  let reach (i : Nat) (d : QPoint) := Diagram.Impl.reach (cdTextSize (cdText (D.objectLabel i))) d
+  { name := cdArrow k, route := r, room := (reach a.src (r.dir 0), reach a.tgt (r.dir r.length))
     source := some (cdObject a.src), target := some (cdObject a.tgt), style := st
     labels := labelsOf st a, shift := D.shiftOf o k a }
 
@@ -761,12 +827,19 @@ def Impl.stops (o : CDOptions) (ws : List (Diagram.Impl.Wire × Nat)) (w : Diagr
     (if goesOver j v.style i w.style then w.gaps v o.clearance else []) ++
       if goesOver i w.style j v.style then w.joints v else []
 
-/-- The crossings with a gap, as data: `(j, i)` for each place where arrow `j` goes over arrow
-`i`. -/
-def crossings (D : CommDiagram) (o : CDOptions) : List (Nat × Nat) :=
+/-- The crossings as data: `(j, i, b)` for each place where arrow `j` goes over arrow `i`, and `b` is
+true if arrow `i` has a gap there. It has none where an object is so near that no end of the arrow
+would be left. -/
+def crossings (D : CommDiagram) (o : CDOptions := {}) : List (Nat × Nat × Bool) :=
   let ws := D.arrows.zipIdx.map fun (a, k) => (Impl.wire D o k a, k)
-  ws.flatMap fun (w, i) => ws.flatMap fun (v, j) =>
-    if goesOver j v.style i w.style then (w.gaps v o.clearance).map fun _ => (j, i) else []
+  ws.flatMap fun (w, i) =>
+    let spans := w.spans o.scale (Diagram.Impl.Stop.sort (w.textStops ++ Impl.stops o ws w i))
+    ws.flatMap fun (v, j) =>
+      if goesOver j v.style i w.style then
+        (w.gaps v o.clearance).map fun s =>
+          let l := w.route.lengthTo s.param * o.scale
+          (j, i, spans.any fun t => !(t.1 matches .joint _) && t.2.1 ≤ l && l ≤ t.2.2)
+      else []
 
 /-- The objects as elements. -/
 def objectElems (D : CommDiagram) (o : CDOptions) : List (Elem Rat) :=
@@ -778,7 +851,7 @@ def arrowElems (D : CommDiagram) (o : CDOptions) : List (Elem Rat) :=
   let ws := D.arrows.zipIdx.map fun (a, k) => (Impl.wire D o k a, k)
   D.arrows.zipIdx.flatMap fun (a, k) =>
     let w := Impl.wire D o k a
-    w.elems o.labelSize (Impl.stops o ws w k)
+    w.elems o.labelSize o.scale (Impl.stops o ws w k)
 
 /-- The point of arrow `k` at the fraction `t`; that of its object for a loop. -/
 def arrowPoint (D : CommDiagram) (o : CDOptions) (k : Nat) (t : Rat) : QPoint :=
@@ -813,7 +886,7 @@ def Impl.cellWire (D : CommDiagram) (o : CDOptions) (k : Nat) (c : TwoCell) : Di
 
 /-- The 2-cells as elements. -/
 def cellElems (D : CommDiagram) (o : CDOptions) : List (Elem Rat) :=
-  D.twoCells.zipIdx.flatMap fun (c, k) => (Impl.cellWire D o k c).elems o.labelSize []
+  D.twoCells.zipIdx.flatMap fun (c, k) => (Impl.cellWire D o k c).elems o.labelSize o.scale []
 
 /-- The corner marks as elements. -/
 def cornerElems (o : CDOptions) : List (Elem Rat) :=

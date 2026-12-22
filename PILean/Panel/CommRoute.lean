@@ -25,7 +25,7 @@ Everything is rational arithmetic, so the kernel computes it. The operations are
 ## Main definitions
 
 * `Route`, `Route.at_`, `Route.part`, `Route.dir`, `Route.meets`
-* `Route.unit`, `Route.norm`, `Route.offsets`: lengths on the page.
+* `Route.unit`, `Route.norm`, `Route.lengthTo`, `Route.offsets`: lengths on the page.
 * `Route.straight`, `Route.bend`, `Route.outIn`
 
 ## Main results
@@ -196,6 +196,12 @@ def meets (r q : Route) : List (Rat × Rat) :=
     | none => none
 
 /-! ### Lengths across a route -/
+
+/-- The length of a route from its start to the parameter `u`, rounded, on the polygons of
+`Route.sides`. -/
+def lengthTo (r : Route) (u : Rat) : Rat :=
+  r.sides.foldl (init := 0) fun l ((v, v'), a, b) =>
+    if u ≤ v then l else l + norm (qsub b a) * (min 1 ((u - v) / (v' - v)))
 
 /-- The moves of the points of a polygon that put each of its sides `s` to the left: across the first
 and the last side at the ends, and to the meeting point of the two moved sides at a corner. A corner

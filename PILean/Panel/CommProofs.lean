@@ -374,6 +374,54 @@ theorem mem_sort {t : Stop} {ss : List Stop} (h : t ∈ Stop.sort ss) : t ∈ ss
     · simp
     · exact List.mem_cons_of_mem _ (ih h)
 
+theorem mem_push {s : Span} {acc : List Span} {t : Span} (h : t ∈ push s acc) :
+    t = s ∨ t ∈ acc ∨ ∃ u b a, t.1 = .gap u b a := by
+  induction acc with
+  | nil => exact .inl (List.mem_singleton.1 h)
+  | cons p acc ih =>
+    have go : t ∈ push s acc → t = s ∨ t ∈ p :: acc ∨ ∃ u b a, t.1 = .gap u b a := fun h => by
+      rcases ih h with h | h | h
+      · exact .inl h
+      · exact .inr (.inl (List.mem_cons_of_mem _ h))
+      · exact .inr (.inr h)
+    unfold push at h
+    split at h
+    · exact (List.mem_cons.1 h).imp_right .inl
+    · split at h
+      · exact go h
+      · exact .inr (.inl h)
+      · rcases List.mem_cons.1 h with rfl | h
+        · exact .inr (.inr ⟨_, _, _, rfl⟩)
+        · exact .inr (.inl (List.mem_cons_of_mem _ h))
+      · exact .inr (.inl h)
+      · exact go h
+      · exact (List.mem_cons.1 h).imp_right .inl
+
+/-- The stops that there is room for are at no object, when all stops are at none. -/
+theorem free_stops (w : Wire) (scale : Rat) (ss : List Stop)
+    (h : ∀ s ∈ w.textStops ++ ss, s.Free) : ∀ s ∈ w.stops scale ss, s.Free := by
+  have hf (acc xs : List Span) (ha : ∀ t ∈ acc, t.1.Free) (hx : ∀ t ∈ xs, t.1.Free) :
+      ∀ t ∈ xs.foldl (fun acc s => push s acc) acc, t.1.Free := by
+    induction xs generalizing acc with
+    | nil => exact ha
+    | cons x xs ih =>
+      refine ih _ (fun t ht => ?_) fun t ht => hx t (List.mem_cons_of_mem _ ht)
+      rcases mem_push ht with rfl | ht | ⟨u, b, a, ht⟩
+      · exact hx _ (List.mem_cons_self ..)
+      · exact ha t ht
+      · intro u n h
+        cases ht.symm.trans h
+  intro s hs
+  unfold stops at hs
+  split at hs
+  · simp at hs
+  · simp only [spans, List.mem_map, List.mem_reverse] at hs
+    obtain ⟨t, ht, rfl⟩ := hs
+    refine hf _ _ (by simp) (fun t ht => ?_) t ht
+    obtain ⟨s, hs, rfl⟩ := List.mem_map.1 (List.mem_filter.1 ht).1
+    have := h s (mem_sort hs)
+    cases s <;> exact this
+
 theorem free_gaps (w v : Wire) (r : Rat) : ∀ s ∈ w.gaps v r, s.Free := by
   intro s hs u n h
   simp only [gaps, List.mem_map] at hs
@@ -421,9 +469,9 @@ theorem arrowEnd?_of (n : String) (h : isArrow n = false) (ss st) :
   simp [Elem.arrowEnd?, h]
 
 /-- The elements of an arrow have one start: that of the arrow, at its source. -/
-theorem elems_start (w : Wire) (l : Rat) (ss : List Stop) (k : Nat) (hn : w.name = cdArrow k)
+theorem elems_start (w : Wire) (l c : Rat) (ss : List Stop) (k : Nat) (hn : w.name = cdArrow k)
     (hs : ∀ s ∈ ss, s.Free) :
-    (w.elems l ss).filterMap Elem.arrowStart? =
+    (w.elems l c ss).filterMap Elem.arrowStart? =
       if w.style.phantom then [] else ((objectOf w.source).map (cdArrow k, ·)).toList := by
   have h1 := arrowStart?_of _ (isArrow_append k (t := "-tail") (by decide))
   have h2 := arrowStart?_of _ (isArrow_append k (t := "-tip") (by decide))
@@ -443,10 +491,10 @@ theorem elems_start (w : Wire) (l : Rat) (ss : List Stop) (k : Nat) (hn : w.name
       Elem.arrowStart?, ha, hb, ite_true, loopEnds, objectAt?_nudged, hw, objectOf, Option.bind,
       Coord.objectAt?, List.filterMap_nil]
     split <;> simp_all
-  · obtain ⟨p, ps, hp, h0, hq⟩ := pieces_first (Stop.sort (w.textStops ++ ss)) none []
-    have hf : ∀ s ∈ Stop.sort (w.textStops ++ ss), s.Free := by
-      intro s h
-      rcases List.mem_append.1 (mem_sort h) with h | h
+  · obtain ⟨p, ps, hp, h0, hq⟩ := pieces_first (w.stops c ss) none []
+    have hf : ∀ s ∈ w.stops c ss, s.Free := by
+      refine free_stops w c ss fun s h => ?_
+      rcases List.mem_append.1 h with h | h
       · exact free_textStops w k hn s h
       · exact hs s h
     rw [hp]
@@ -467,9 +515,9 @@ theorem elems_start (w : Wire) (l : Rat) (ss : List Stop) (k : Nat) (hn : w.name
 
 /-- The elements of an arrow have one end: that of the arrow, at its target. A loop ends at its
 source. -/
-theorem elems_end (w : Wire) (l : Rat) (ss : List Stop) (k : Nat) (hn : w.name = cdArrow k)
+theorem elems_end (w : Wire) (l c : Rat) (ss : List Stop) (k : Nat) (hn : w.name = cdArrow k)
     (hs : ∀ s ∈ ss, s.Free) (hl : w.style.path.isLoop = true → w.source = w.target) :
-    (w.elems l ss).filterMap Elem.arrowEnd? =
+    (w.elems l c ss).filterMap Elem.arrowEnd? =
       if w.style.phantom then [] else ((objectOf w.target).map (cdArrow k, ·)).toList := by
   have h1 := arrowEnd?_of _ (isArrow_append k (t := "-tail") (by decide))
   have h2 := arrowEnd?_of _ (isArrow_append k (t := "-tip") (by decide))
@@ -491,10 +539,10 @@ theorem elems_end (w : Wire) (l : Rat) (ss : List Stop) (k : Nat) (hn : w.name =
       List.getLast?_cons_cons, List.getLast?_singleton, Option.some_or, Option.bind_some,
       loopBody_end, loopEnds, objectAt?_nudged, objectOf, Coord.objectAt?, List.filterMap_nil]
     split <;> simp_all
-  · obtain ⟨ps, p, hp, h0, hq⟩ := pieces_last (Stop.sort (w.textStops ++ ss)) none []
-    have hf : ∀ s ∈ Stop.sort (w.textStops ++ ss), s.Free := by
-      intro s h
-      rcases List.mem_append.1 (mem_sort h) with h | h
+  · obtain ⟨ps, p, hp, h0, hq⟩ := pieces_last (w.stops c ss) none []
+    have hf : ∀ s ∈ w.stops c ss, s.Free := by
+      refine free_stops w c ss fun s h => ?_
+      rcases List.mem_append.1 h with h | h
       · exact free_textStops w k hn s h
       · exact hs s h
     rw [hp]
@@ -563,14 +611,14 @@ def drawn (D : CommDiagram) (o : CDOptions := {}) : List (CDArrow × Nat) :=
 theorem arrowElems_filterMap {β : Type} (D : CommDiagram) (o : CDOptions)
     (f : Elem Rat → Option β) (g : CDArrow × Nat → β)
     (h : ∀ a k, D.arrows[k]? = some a → ∀ ss : List Diagram.Impl.Stop, (∀ s ∈ ss, s.Free) →
-      ((Impl.wire D o k a).elems o.labelSize ss).filterMap f =
+      ((Impl.wire D o k a).elems o.labelSize o.scale ss).filterMap f =
         if (D.styleOf o k).phantom then [] else [g (a, k)]) :
     (D.arrowElems o).filterMap f = (D.drawn o).map g := by
   unfold arrowElems drawn
   dsimp only
   generalize D.arrows.zipIdx.map (fun x => (Impl.wire D o x.2 x.1, x.2)) = ws
   have : ∀ l : List (CDArrow × Nat), (∀ x ∈ l, D.arrows[x.2]? = some x.1) →
-      (l.flatMap fun x => (Impl.wire D o x.2 x.1).elems o.labelSize
+      (l.flatMap fun x => (Impl.wire D o x.2 x.1).elems o.labelSize o.scale
         (Impl.stops o ws (Impl.wire D o x.2 x.1) x.2)).filterMap f =
       (l.filter fun x => !(D.styleOf o x.2).phantom).map g := by
     intro l hl
@@ -703,7 +751,7 @@ theorem arrowStarts_panelWith (D : CommDiagram) (o : CDOptions) :
     (D.panelWith o).arrowStarts = (D.drawn o).map fun (a, k) => (cdArrow k, cdObject a.src) := by
   have h1 := arrowElems_filterMap D o Elem.arrowStart?
     (fun (a, k) => (cdArrow k, cdObject a.src)) fun a k _ ss hs => by
-      rw [Diagram.Impl.Wire.elems_start _ _ ss k rfl hs]
+      rw [Diagram.Impl.Wire.elems_start _ _ _ ss k rfl hs]
       simp [Impl.wire, Diagram.Impl.objectOf, Diagram.Impl.isObject_cdObject]
   have h3 := rest_filterMap D o Elem.arrowStart? (fun _ _ _ _ _ _ => rfl)
     (fun n ss st ls h => by unfold Elem.arrowStart?; split <;> simp_all) (fun _ _ => rfl)
@@ -716,7 +764,7 @@ theorem arrowEnds_panelWith (D : CommDiagram) (o : CDOptions) :
     (D.panelWith o).arrowEnds = (D.drawn o).map fun (a, k) => (cdArrow k, cdObject a.tgt) := by
   have h1 := arrowElems_filterMap D o Elem.arrowEnd?
     (fun (a, k) => (cdArrow k, cdObject a.tgt)) fun a k ha ss hs => by
-      rw [Diagram.Impl.Wire.elems_end _ _ ss k rfl hs fun h => by
+      rw [Diagram.Impl.Wire.elems_end _ _ _ ss k rfl hs fun h => by
         simp only [Impl.wire] at h ⊢
         rw [styleOf_loop D o ha h]]
       simp [Impl.wire, Diagram.Impl.objectOf, Diagram.Impl.isObject_cdObject]
