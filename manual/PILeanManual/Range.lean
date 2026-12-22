@@ -1771,7 +1771,7 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * Making Trees Grow
   * present: `Diagram.Forest`, `BinTree`, `Graph.treeLayout`
   * R5, F5
-  * G-22 Stern-Brocot tree
+  * G-22 Stern-Brocot tree; built (R2): `diagram-tree`, `diagram-binary-tree`
   * exact: the parent links, and every position for nodes of one size (the tidy layout over the
     rationals); with measured boxes: position only
 *
@@ -2438,7 +2438,7 @@ tag := "range-table-2-2-2-plot-kinds"
   * not in pgfplots (PILean's own)
   * present: `Diagram.SeqPlot`
   * R5
-  * X-06 Sums of two squares
+  * X-06 Sums of two squares; built (R2): `diagram-totient`
   * exact: every point
 *
   * Tieline plots
@@ -3032,9 +3032,10 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * Free drawing in a diagram, and the styles of diagrams in a plain picture
   * Advanced usage, Internals of `tikzcd` and the arrow commands; Drawing diagrams directly with
     TikZ
-  * absent: a diagram is a closed kind
+  * present: a `Diagram` is a panel of a picture, with a name for each mark
+    (`PILean.Panel.Diagram`), and other elements stand beside it and refer to its marks
   * R2, R5 (a diagram is a scope of the picture core, and other elements can stand beside it)
-  * G-17 Galois correspondence
+  * G-17 Galois correspondence; built (R2): the picture `sample`
   * exact: the elements, as in Table 1
 *
   * Commutation claims of a diagram
@@ -5963,9 +5964,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 3: tikz-cd
   * 59
-  * 20
+  * 21
   * 14
-  * 25
+  * 24
   * 57
   * 2
 *
@@ -6003,9 +6004,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * All capability tables
   * 595
-  * 163
+  * 164
   * 158
-  * 274
+  * 273
   * 534
   * 61
 :::

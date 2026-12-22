@@ -10,9 +10,10 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Steps 1 and 2 of section 11, the panels and the axes, are built. The rest is not: the other
-signatures and the five pictures of section 1 compile in a prototype against the library; section
-12 says what was run with the prototype and what was not.
+Steps 1, 2, 3, 6 and 8 of section 11, the panels, the axes, the diagrams, the plane geometry and
+the field and its audit, are built. The rest is not. The signatures and the five pictures of
+section 1 were first compiled in a prototype against the library; section 12 says what was run with
+the prototype and what was not.
 
 | Module | Contents |
 |---|---|
@@ -500,8 +501,18 @@ theorem Shape.ofLeaf?_toLeaf (n : String) (s : Shape) :
     Shape.ofLeaf? (s.toLeaf n) = some s.drawn
 theorem Diagram.shapes?_elems (d : Diagram) :
     shapes? d.elems = some (d.marks.map (·.shape.drawn))
-theorem Part.key_injective : Function.Injective Part.key
+theorem Diagram.plan_locs (d : Diagram) :
+    ({ elems := d.elems } : Picture Rat).plan.marks.map (·.shape.locs.map worldPoint?) =
+      d.marks.map (·.shape.points.map some)
+theorem Diagram.elems_problems (d : Diagram) :
+    ({ elems := d.elems } : Picture Rat).problems = []
+theorem Diagram.names_nodup (d : Diagram) : d.names.Nodup
+theorem Part.key_eq_iff {p q : Part} : p.key = q.key ↔ p.withoutEnds = q.withoutEnds
 ```
+
+`Part.key` is not injective: the key of an arrow has its number and not its ends, so two arrows of
+one number have one key. On the parts that are no arrows it is (`Part.eq_of_key_eq`), and the names
+of the elements of one diagram are distinct in every case.
 
 `Shape.drawn` is the shape without the two choices that the core makes itself: the side `auto` of
 a text is above, and the gap of a double line is the core's. With these, a statement `Faithful` of
@@ -569,13 +580,13 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 |---|---|---|---|---|
 | 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
 | 2. Axes (built) | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Faithful.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
-| 3. Diagrams | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
+| 3. Diagrams (built) | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
 | 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
 | 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
-| 6. Plane geometry | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
+| 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
 | 7. Finished drawings | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
-| 8a. The field | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
-| 8b. The field in the audit | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
+| 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
+| 8b. The field in the audit (built) | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
 | 9a. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the web, camera, morph and output branches merged | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
 | 9b. Large images in SVG | medium | `PILean/Svg/Inert.lean`, `PILean/Picture/Render.lean`, `PILeanTest/Inert.lean`, `docs/TRUST.md` | 9a; the owner's approval (section 13) | a set of hostile `href` values, each refused; a second reader of the change |
 | 10. Panels in scenes | medium | `PILean/Scene/Semantics.lean`, new `PILean/Panel/Motion.lean`, `PILeanTest/PanelScenes.lean` | 1, 2; the camera and morph branches merged | a panel turned about its center; a link that follows; an axis range exact at three times; the old scenes unchanged |
