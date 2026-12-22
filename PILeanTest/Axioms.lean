@@ -68,6 +68,7 @@ import PILeanTest.AuditRelay
 import PILeanTest.TeX
 import PILeanTest.TeXExamples
 import PILeanTest.HidingChecks
+import PILeanTest.PanelPlane
 import PILeanTest.PictureTrust
 import PILeanTest.LeantexTrust
 import PILeanTest.VisibilityChecks
