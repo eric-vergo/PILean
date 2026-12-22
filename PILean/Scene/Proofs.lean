@@ -1325,10 +1325,7 @@ theorem Prepared.trailAt_rest (p : Prepared K) (tr : Trail K) (hf : tr.fade = no
       · rw [show min x t = x by grind, show min x a = x by grind]
       · rw [show min x a = a by grind]
         exact movedUntil_rest (b := b) (by grind) (by grind) cs h
-  simp only [Prepared.trailAt, hf]
-  split
-  · rfl
-  · rw [e]
+  simp only [Prepared.trailAt, hf, e]
 
 variable (s : Scene K)
 

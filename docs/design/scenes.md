@@ -303,6 +303,8 @@ renderer places as it places the object. A move with no duration starts a new pa
 place. A trail is drawn before the element of the stage that holds its object, so the object is on
 its end, and a clip can fade or paint it by its name.
 
+The ends of a trail are round when its style names no cap, so parts that meet have no gap.
+
 `(trail n).fading d` keeps the last `d` seconds: the trail is drawn in `steps` parts of equal times
 (12), each of one opacity, so the fade goes in steps.
 

@@ -321,7 +321,8 @@ structure Trail (K : Type) where
   steps : Nat := 12
   /-- The places in a second at which a move that is not of the kinds above is sampled. -/
   samples : Nat := 30
-  /-- The style of the line. -/
+  /-- The style of the line. Its ends are round when neither the style names a cap nor the trail
+  fades. -/
   style : StyleDelta := {}
   deriving DecidableEq, Repr
 

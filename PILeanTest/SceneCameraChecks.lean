@@ -399,6 +399,15 @@ def trailChecks : Array (String × Bool) :=
       s.check.isEmpty &&
         (trailScope s (5 / 4) "d-trail").bind (·.1.opacity) == some (1 / 2) &&
         (s.at 1).elems.map (fun | .scope sc _ => sc.name | .leaf l => l.name) == ["d-trail", ""]),
+    ("trail: the ends of a trail are round when it does not fade and its style names no cap",
+      let cap (tr : Trail Rat) : Option LineCap :=
+        let s : Scene Rat :=
+          { stage := [dot at(0, 0) |>.named "d"], trails := [tr], play := [slide "d" (2, 0)] }
+        (s.at 1).elems.findSome? fun
+          | .scope sc _ => if sc.name == "d-trail" then sc.style.cap else none
+          | _ => none
+      cap (trail "d") == some .round && cap (trail "d" { cap := some .butt }) == some .butt &&
+        cap ((trail "d").fading 1) == none),
     ("trail: two trails of one object have their own names",
       problemsWith [slide "d" (1, 0)]
         [trail "d", { trailOf "d" (0, 0) with name := "other" }] == [])]

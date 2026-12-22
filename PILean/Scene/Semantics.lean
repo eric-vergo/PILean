@@ -1271,7 +1271,10 @@ def Prepared.trailAt (p : Prepared K) (tr : Trail K) (cues : List (Cue K)) (t : 
           else
             (acc.1 ++ [.scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) } es],
               acc.2 || loose)) (([], false) : List (Elem K) × Bool)
-  .scope { name := tr.name, style := tr.style,
+  -- round ends close the joint of two parts that meet
+  let style : StyleDelta := if tr.fade.isNone && tr.style.cap.isNone then
+    { tr.style with cap := some .round } else tr.style
+  .scope { name := tr.name, style,
            illustration := if body.2 then some trailWhy else none } body.1
 
 omit [Scalar K] in
