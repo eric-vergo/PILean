@@ -53,6 +53,17 @@ def place {K : Type} [Scalar K] (pic : Picture K) (id : String) : Option (K × K
 
 /-! ### Places, by the kernel -/
 
+/-- The example of the documentation of `PILean.Panel.Basic`. -/
+def documented : Picture Rat :=
+  Panel.row [panel "left" [disk at(0, 0) 1 |>.named "c"],
+             panel "right" [rect at(0, 0) at(2, 1) |>.named "r"]]
+    |>.add [arrow "left.box-e" "right.box-w"]
+    |>.picture
+
+theorem documented_clean : documented.problems = [] ∧ documented.inexact = [] ∧
+    documented.hidden = [] ∧ ["left.box-e", "right.box-w"].map (place documented) =
+      [some (2, 1), some (3, 1)] := by decide +kernel
+
 /-- Nothing in the sample is a problem, floating or a feature that can hide a mark. -/
 theorem sample_clean : sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [] := by
   decide +kernel

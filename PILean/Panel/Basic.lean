@@ -15,10 +15,11 @@ by their boxes; `Panel.add` draws elements over them, such as an arrow from one 
 and `Panel.picture` ends the figure:
 
 ```
-Panel.row [panel "left" [disk at(0, 0) 1 |>.named "c"],
-           panel "right" [rect at(0, 0) at(2, 1) |>.named "r"]]
-  |>.add [arrow "left.box-e" "right.box-w"]
-  |>.picture
+def fig : Picture Rat :=
+  Panel.row [panel "left" [disk at(0, 0) 1 |>.named "c"],
+             panel "right" [rect at(0, 0) at(2, 1) |>.named "r"]]
+    |>.add [arrow "left.box-e" "right.box-w"]
+    |>.picture
 ```
 
 The result is a `Picture K` like any other: a panel in it is a scope with the name of the panel,
