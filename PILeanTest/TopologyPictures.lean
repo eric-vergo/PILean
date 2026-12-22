@@ -337,7 +337,7 @@ def circleCovers : Picture Rat where
 @[figure]
 def starAndLink : Picture Rat where
   title := "The star and the link of a vertex"
-  description := "Triangles in the plane round the vertex v, with one more triangle and an edge on \
+  description := "Triangles in the plane round the vertex v, with a gray triangle and an edge on \
     the right. The triangles and edges at v are blue, and the edges opposite to v are orange."
   elems :=
     let K : SimplicialComplex :=
@@ -353,7 +353,7 @@ complex in the plane: no two facets overlap. -/
 theorem starAndLink_spec :
     starAndLink = {
       title := "The star and the link of a vertex"
-      description := "Triangles in the plane round the vertex v, with one more triangle and an \
+      description := "Triangles in the plane round the vertex v, with a gray triangle and an \
         edge on the right. The triangles and edges at v are blue, and the edges opposite to v are \
         orange."
       elems :=

@@ -187,7 +187,7 @@ def drawBase (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
     let ink := LinkDiagram.inkOf palette g
     let u := circlePoint t
     let text : Elem K := node "" s!"${names.getD g ""}$"
-      |>.pos (withReduced (vsmul (11 / 10) u, vsmul 9 u) fun (p, out) => .nudge (pt p) out)
+      |>.pos (withReduced (vsmul (9 / 10) u, vsmul 9 u) fun (p, out) => .nudge (pt p) out)
     edgeWithTip (loopAt (0, 0) t) ink ++ [match ink with | some i => text.textInk i | none => text]
   scope (parts ++ [dot (pt (0, 0))])
 
@@ -257,10 +257,15 @@ def drawCircleCover (n : Nat) (gap : Rat := 7 / 2) : Elem K :=
       Picture.draw (ellipseAt (0, base) radius (flat * radius)) |>.width (7 / 5),
       spot (0, base - flat * radius) |>.accent 1])
 
+/-- The half height of the circle seen from the side, which has the half width 1. Near `3 / 20` the
+helix that is seen from this side has cusps at the left, and above it has loops; with this smaller
+number its turns are round. -/
+def helixTilt : Rat := 1 / 12
+
 /-- The curve over the quarter number `k` of a helix: quarters are counted from the right end, and
 each turn goes up by 1. -/
 def helixQuarter (k : Nat) : Cubic :=
-  let tilt : Rat := 3 / 20
+  let tilt := helixTilt
   let u := quarterTurns k (1, 0)
   let v := quarterTurns (k + 1) (1, 0)
   let flat := fun (p : QPoint) => ((p.1, tilt * p.2) : QPoint)
@@ -272,7 +277,7 @@ def helixQuarter (k : Nat) : Cubic :=
 of the helix and of the circle behind are faint. A point of the circle and the points over it are
 marked. -/
 def drawHelix (turns : Nat) : Elem K :=
-  let tilt : Rat := 3 / 20
+  let tilt := helixTilt
   -- the quarters 2 and 3 of each turn are in front
   let quarters := (List.range (4 * turns)).map fun k =>
     let e : Elem K := Picture.draw (Cubic.path [helixQuarter k])

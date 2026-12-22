@@ -33,6 +33,8 @@ last group plants a defect in each kind of data, and the check that names the de
 * `SimplicialComplex.linkOf` with the vertices of the simplex: the build (`mem_linkOf`).
 * `SimplicialComplex.chains` in the opposite order: "the subdivision keeps the Euler characteristic,
   and its triangles do not overlap".
+* `SimplicialComplex.lastOnly` that keeps all faces: the build (`lastOnly_pairwise`).
+* `helixTilt` of `3 / 20`: "the helix goes up everywhere".
 * `RoseCover.liftCurve` that ends at another sheet: "the curve of a lift goes from its sheet to the
   next one".
 -/
@@ -76,7 +78,7 @@ theorem tetrahedron :
 /-! ### The table -/
 
 /-- The Jones polynomials of the knots of the table, as the least power of `t` and the coefficients
-from there, up to `t ↦ t⁻¹` (a mirror image); then the determinants of the links. -/
+from there, for the mirror images that Rolfsen's table draws; then the determinants of the links. -/
 def known : List ((Nat × Nat) × Int × List Int) × List ((Nat × Nat × Nat) × Nat) :=
   ([((3, 1), -4, [-1, 1, 0, 1]), ((4, 1), -2, [1, -1, 1, -1, 1]),
     ((5, 1), -7, [-1, 1, -1, 1, 0, 1]), ((5, 2), -6, [-1, 1, -1, 2, -1, 1]),
@@ -95,6 +97,12 @@ def inRoot (low : Int) (cs : List Int) : List (Int × Int) :=
   ((List.range cs.length).map fun (k : Nat) => (2 * (low + (k : Nat)), cs.getD k 0)).filter
     (·.2 ≠ 0)
 
+/-- The component number `i` of a link alone: its crossings with the others are no crossings. -/
+def component (d : LinkDiagram) (i : Nat) : LinkDiagram :=
+  let stops := (d.strands.getD i default).stops
+  .ofLoop <| stops.map fun p =>
+    if (stops.filter (·.at_ = p.at_)).length = 2 then p else { p with level := .plain }
+
 /-- The checks of the table. -/
 def tableChecks : Array (String × Bool) :=
   let ds := linkTable
@@ -110,10 +118,15 @@ def tableChecks : Array (String × Bool) :=
     ("the knots have the known Jones polynomials", knots.length == 14 &&
       knots.all fun ((c, k), low, cs) =>
         match ds.lookup (c, 1, k) with
-        | some d => d.jones.terms == inRoot low cs || d.mirror.jones.terms == inRoot low cs
+        | some d => d.jones.terms == inRoot low cs
         | none => false),
     ("the links have the known determinants", links.length == 18 && links.all fun (n, m) =>
       (ds.lookup n).any (·.determinant == m)),
+    -- the two have one determinant; 7²₃ is a link with two bridges, so its components are unknots
+    ("7²₄ has a trefoil as a component, and 7²₃ has none", [((7, 2, 3), 0), ((7, 2, 4), 1)].all
+      fun (n, k) => (ds.lookup n).any fun d =>
+        ((List.range 2).map (component d)).countP (fun c => c.determinant == 3) == k &&
+          ((List.range 2).map (component d)).countP (fun c => c.jones == 1) == 2 - k),
     ("the diagrams are in a square of the side 4 with its middle at 0", ds.all fun (_, d) =>
       d.strands.all fun s => s.stops.all fun p =>
         -2 ≤ p.at_.1 && p.at_.1 ≤ 2 && -2 ≤ p.at_.2 && p.at_.2 ≤ 2)]
@@ -322,6 +335,14 @@ def drawChecks : Array (String × Bool) :=
       (P complex.draw).plan.marks.length == 1 + 6 + 5),
     ("a complex without its vertices", (P (complex.draw (vertices := false))).plan.marks.length ==
       1 + 6),
+    ("a marked complex has each face one time",
+      (P (complex.draw [(complex.closedStar [1], .accent 0), (complex.linkOf [1], .accent 1)])
+        |>.plan.marks.length) == 1 + 6 + 5),
+    ("the triangles in no family have a region of their own",
+      (P (complex.draw [(complex.closedStar [0], .accent 0)]) |>.plan.marks.length) == 2 + 6 + 5),
+    ("the helix goes up everywhere", (List.range 12).all fun k =>
+      let z := helixQuarter k
+      z.a.2 < z.c.2 && z.c.2 < z.d.2 && z.d.2 < z.b.2),
     ("a covering has two marks for each lift and one for each sheet",
       (P ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } : RoseCover).drawCover).plan.marks.length
         == 2 * 6 + 3)]

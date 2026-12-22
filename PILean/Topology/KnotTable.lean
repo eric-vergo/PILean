@@ -21,7 +21,8 @@ link, the mirror image and the directions of the components are those of this ta
 The crossings of each diagram, with their signs, are data that the kernel reads. The tests decide
 for each diagram that its data has no problem, that it has the crossings and the components that its
 name says, and that its determinant is the one of the link; for each knot they decide that its Jones
-polynomial is the one of the knot. These invariants tell the knots of the table apart. That the
+polynomial is the one of the knot. These invariants tell the entries of the table apart, except the
+links 7²₃ and 7²₄, where a test finds that a component of the second one is a trefoil. That the
 diagram with this name has the type of the knot in Rolfsen's table is not a theorem here.
 
 ## Main definitions
@@ -107,10 +108,10 @@ def rows : List ((Nat × Nat × Nat) × List (List Stop)) := [
       o (-160) (-56), p (-93) (-58), u (-76) 11, p (-80) 66, o (-85) 121, p (-3) 200, u 87 133,
       p 61 54, o 18 (-19), p 7 (-89), u 26 (-157), p 143 (-191), o 171 (-77), p 106 (-23),
       u 18 (-19), p (-32) (-12), o (-76) 11, p (-138) 6]]),
-    ((7, 1, 7), [[u (-84) (-103), p (-192) (-75), o (-150) 29, p (-90) 27, u (-40) (-8), p 0 (-25),
-      o 40 (-8), p 90 27, u 150 29, p 192 (-75), o 84 (-103), p 50 (-62), u 40 (-8), p 36 63,
-      o 0 123, p (-107) 128, u (-150) 29, p (-124) (-41), o (-84) (-103), p 0 (-143), u 84 (-103),
-      p 124 (-41), o 150 29, p 107 128, u 0 123, p (-36) 63, o (-40) (-8), p (-50) (-62)]]),
+    ((7, 1, 7), [[o (-84) (-103), p (-192) (-75), u (-150) 29, p (-90) 27, o (-40) (-8), p 0 (-25),
+      u 40 (-8), p 90 27, o 150 29, p 192 (-75), u 84 (-103), p 50 (-62), o 40 (-8), p 36 63,
+      u 0 123, p (-107) 128, o (-150) 29, p (-124) (-41), u (-84) (-103), p 0 (-143), o 84 (-103),
+      p 124 (-41), u 150 29, p 107 128, o 0 123, p (-36) 63, u (-40) (-8), p (-50) (-62)]]),
     ((2, 2, 1), [[u 0 121, p (-69) 0, o 0 (-121), p 200 0], [o 0 121, p 69 0, u 0 (-121),
       p (-200) 0]]),
     ((4, 2, 1), [[u 0 170, p (-115) 196, p (-196) 115, o (-170) 0, p (-115) (-58), p (-58) (-115),

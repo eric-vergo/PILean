@@ -118,7 +118,8 @@ The Jones polynomial has the exponents of the square root of `t`: the term `(2, 
 These facts are not theorems:
 
 * That the diagram with a name has the type of the knot with this name. The tests compare the Jones
-  polynomials of the knots and the determinants of the links with the known values.
+  polynomials of the knots and the determinants of the links with the known values. The links 7²₃ and
+  7²₄ have one determinant, and the tests compare their components.
 * That the strands meet at the crossings alone.
   {name}`PILean.Topology.LinkDiagram.strayMeetings` examines the exact curves, and the tests run it
   for the table.
@@ -538,14 +539,17 @@ theorem starAndLink_spec :
   refine ⟨rfl, rfl, ?_⟩
   decide +kernel
 
-figure_links_weak starAndLink starAndLink_spec
+figure_links starAndLink starAndLink_spec
 ```
 
 :::figure PILeanManual.TopologyGuide.starAndLink (alt := "The complex with two triangles and an edge. The two triangles and the edges at the vertex v₁ are blue. The two edges opposite to v₁ are orange, with their three vertices.")
 :::
 
-The command is `figure_links_weak` because the colored triangles are drawn on other triangles. A
-picture that covers a mark can have only a weaker label ({ref "trust"}[Trust and Proofs]).
+Each simplex is drawn one time, in the color of the last list that has it
+({name}`PILean.Topology.SimplicialComplex.lastOnly_pairwise`). The triangles in no list are gray.
+A picture with triangles of two colors has two regions side by side, and the check of what a picture
+can hide compares only their boxes. Link such a picture with `figure_links_weak`
+({ref "trust"}[Trust and Proofs]).
 
 {name}`PILean.Topology.SimplicialComplex.overlaps` finds two facets that meet in more than a common
 face. If the list is empty, the picture shows the complex as a subset of the plane. The test is

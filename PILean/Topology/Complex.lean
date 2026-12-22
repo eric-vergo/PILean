@@ -37,6 +37,7 @@ and triangles, and `overlaps` does not speak about it.
 * `mem_faces`, `face_of_face`: the faces.
 * `mem_star`, `mem_linkOf`: the star and the link of a face.
 * `barycentric_points`: the vertices of the subdivision are the faces.
+* `mem_lastOnly`, `lastOnly_pairwise`: the picture has each marked face one time.
 -/
 
 namespace PILean.Topology
@@ -281,18 +282,47 @@ def triangles (K : SimplicialComplex) (fs : List (List Nat)) : Picture.Path (Coo
       [.move (pt a), .line (pt b), .line (pt c), .line (pt a)]
     | _ => []))
 
-/-- The triangles, the edges and, with `vertices`, the vertices of a list of faces. -/
-def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) (width : Rat)
-    (vertices : Bool := true) : List (Elem F) × List (Elem F) :=
-  let ground := if (K.cornersOf fs 2).isEmpty then []
-    else [fill (K.triangles fs) (ink.getD (.accent 0))]
+/-- The parts of the drawing of a list of faces: the region of the triangles, the edges, and the
+dots of the vertices. `tint` is the ink whose tint fills the triangles. -/
+def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) (tint : Ink)
+    (width : Rat) : List (Elem F) × List (Elem F) × List (Elem F) :=
+  let ground := if (K.cornersOf fs 2).isEmpty then [] else [fill (K.triangles fs) tint]
   let edges := withReduced (K.cornersOf fs 1) (·.filterMap fun ps => match ps with
     | [a, b] => some (LinkDiagram.inked ink (segment (pt a) (pt b) |>.width width))
     | _ => none)
   let dots := withReduced (K.cornersOf fs 0) (·.filterMap fun ps => match ps with
     | [a] => some (LinkDiagram.inked ink (dot (pt a)))
     | _ => none)
-  (ground, edges ++ if vertices then dots else [])
+  (ground, edges, dots)
+
+/-- The families of faces without the faces that a later family has. -/
+def lastOnly : List (List (List Nat) × Ink) → List (List (List Nat) × Ink)
+  | [] => []
+  | (fs, ink) :: rest =>
+    (fs.filter fun s => !rest.any (·.1.contains s), ink) :: lastOnly rest
+
+/-- `lastOnly` loses no face and adds none. -/
+theorem mem_lastOnly (ms : List (List (List Nat) × Ink)) (s : List Nat) :
+    (∃ m ∈ lastOnly ms, s ∈ m.1) ↔ ∃ m ∈ ms, s ∈ m.1 := by
+  induction ms with
+  | nil => simp [lastOnly]
+  | cons m rest ih =>
+    obtain ⟨fs, ink⟩ := m
+    simp only [lastOnly, List.mem_cons, exists_eq_or_imp, ih, List.mem_filter, Bool.not_eq_true',
+      List.any_eq_false, List.contains_iff_mem]
+    grind
+
+/-- No face is in two of the families that `lastOnly` gives. -/
+theorem lastOnly_pairwise (ms : List (List (List Nat) × Ink)) :
+    (lastOnly ms).Pairwise fun m m' => ∀ s ∈ m.1, s ∉ m'.1 := by
+  induction ms with
+  | nil => simp [lastOnly]
+  | cons m rest ih =>
+    obtain ⟨fs, ink⟩ := m
+    refine List.pairwise_cons.2 ⟨fun m' hm' s hs hs' => ?_, ih⟩
+    obtain ⟨r, hr, h⟩ := (mem_lastOnly rest s).1 ⟨m', hm', hs'⟩
+    simp only [List.mem_filter, Bool.not_eq_true', List.any_eq_false, List.contains_iff_mem] at hs
+    exact hs.2 r hr h
 
 /-- The side of the vertex number `i` for its name: the one that is farthest from the directions of
 the edges at the vertex, with the greatest cosine of its angle to one of them. -/
@@ -313,13 +343,17 @@ def sideOf (K : SimplicialComplex) (i : Nat) : Side × Rat :=
     if near u < best.2 then (s, near u) else best)
 
 /-- The complex as an element of a picture: its triangles tinted, its edges, its vertices, and the
-names of the vertices. `marked` has families of faces, each drawn on top in its ink: for example
-`[(K.closedStar [0], .accent 1), (K.linkOf [0], .accent 2)]`. `vertices := false` draws no dots, for
-a complex with many edges at a vertex, whose lines cover the dot. -/
+names of the vertices. `marked` has families of faces, each drawn in its ink: for example
+`[(K.closedStar [0], .accent 0), (K.linkOf [0], .accent 1)]`. Each face is drawn one time, in the
+ink of the last family that has it, and the triangles in no family are gray when there are families.
+`vertices := false` draws no dots, for a complex with many edges at a vertex, whose lines cover the
+dot. -/
 def draw (K : SimplicialComplex) (marked : List (List (List Nat) × Ink) := [])
     (vertices : Bool := true) : Elem F :=
-  let (ground, lines) := K.drawFaces (F := F) K.faces none (3 / 5) vertices
-  let families := marked.map fun (fs, ink) => K.drawFaces (F := F) fs (some ink) (9 / 5) vertices
+  let others := K.faces.filter fun s => !marked.any (·.1.contains s)
+  let parts := K.drawFaces (F := F) others none (if marked.isEmpty then .accent 0 else .faint)
+      (3 / 5) ::
+    (lastOnly marked).map fun (fs, ink) => K.drawFaces (F := F) fs (some ink) ink (9 / 5)
   let texts := (List.range K.names.length).filterMap fun i =>
     let s := K.names.getD i ""
     let p := K.points.getD i (0, 0)
@@ -331,7 +365,8 @@ def draw (K : SimplicialComplex) (marked : List (List (List Nat) × Ink) := [])
       let far : Rat := if near < 7 / 10 then 8 else 14
       withReduced (p, far * dx, far * dy) fun (p, out) =>
         some (node "" s |>.pos (.nudge (pt p) out))
-  scope (ground ++ families.flatMap (·.1) ++ lines ++ families.flatMap (·.2) ++ texts)
+  scope (parts.flatMap (·.1) ++ parts.flatMap (·.2.1) ++
+    (if vertices then parts.flatMap (·.2.2) else []) ++ texts)
 
 end Draw
 
