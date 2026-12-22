@@ -426,7 +426,7 @@ times inside each segment and, for a scene that does not loop, times after its e
 on its last picture. -/
 def fileTimes (s : Scene Rat) : List Rat :=
   let d := s.dur
-  s.boundaries.flatMap (fun t => [t, t - 1 / 3000, t + 1 / 3000].filter fun x => 0 ≤ x && x ≤ d) ++
+  s.boundaries.flatMap (fun t => [t, t - 1 / 500, t + 1 / 500].filter fun x => 0 ≤ x && x ≤ d) ++
     (s.segments.flatMap fun (a, b) =>
       [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map
         (fun f => a + (b - a) * f)) ++
@@ -1054,16 +1054,18 @@ def checks (_ : Unit) : Array (String × Bool) :=
       | .ok w => (treeProblems shortEvent w.cycle w.sheet.root
           [1049 / 100, 10501 / 1000, 1052 / 100, 10549 / 1000, 1056 / 100]).isEmpty),
     ("scene file: a clock that is set to a pause and stands at the whole microsecond before it \
-        shows the picture of the pause",
+        shows the picture of the pause, and so does one at the nearest whole millisecond",
       [jumpsAtPauses, withPauses].all fun s => match s.web with
         | .error _ => false
         | .ok w => !s.pauses.isEmpty && s.pauses.all fun (_, t, _) =>
-            [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
-              let clock := Exact.toFloat ((t * 1000000).floor / 1000000)
-              match seenInFile w.sheet.root dark clock with
-              | .ok seen =>
-                (difference? 100000 seen.toList (seenInPicture (s.at t) theme).toList).isNone
-              | .error _ => false),
+            let clocks : List Rat :=
+              [(t * 1000000).floor / 1000000, (t * 1000 + 1 / 2).floor / 1000]
+            clocks.all fun clock =>
+              [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
+                match seenInFile w.sheet.root dark (Exact.toFloat clock) with
+                | .ok seen =>
+                  (difference? 100000 seen.toList (seenInPicture (s.at t) theme).toList).isNone
+                | .error _ => false),
     ("scene file: a pause just before a jump shows the picture of the pause, however long the \
         scene is",
       [10, 390, 1200].all fun d => (fileProblems (lateJump d)).isEmpty),

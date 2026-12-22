@@ -278,7 +278,7 @@ def switchTime (st : Stage K) (h : UInt64) : Nat → Rat → Rat → Write (Rat 
 different (the tip of an arrow that starts to be drawn, a color that jumps), in a cycle of `cycle`
 seconds: a player that stands at that time then shows the picture there. The jump that ends the rest
 is before its time by `jumpLead`, and as long after the start of the clip. -/
-def startRest (cycle : Rat) : Rat := max (1 / 20000) (2 * jumpLead cycle)
+def startRest (cycle : Rat) : Rat := 2 * jumpLead cycle
 
 /-- The rest at the start of the span from `u` to `v` when it starts with a jump (`startRest`), and
 the start and the left time of what follows. `ε` is the moment after the start. -/

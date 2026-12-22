@@ -354,10 +354,10 @@ def KeyFrames.const? (k : KeyFrames) : Option String :=
 def KeyFrames.first (k : KeyFrames) : String := (k.keys[0]?.map (·.2.1)).getD ""
 
 /-- How long before its time a jump is written, in seconds, in a cycle of `cycle` seconds. The clock
-of a browser can stand a little before the time to which it is set: Chromium cuts a time to whole
-microseconds and keeps a key time with 24 bits. So a jump at a pause point is over when the clock is
-set to that point. -/
-def jumpLead (cycle : Rat) : Rat := 2 / 1000000 + cycle / 8000000
+of a browser can stand a little beside the time to which it is set: Firefox rounds a time to whole
+milliseconds, Chromium cuts it to whole microseconds and keeps a key time with 24 bits. So a jump at
+a pause point is over when the clock is set to that point. -/
+def jumpLead (cycle : Rat) : Rat := 6 / 10000 + cycle / 8000000
 
 /-- The part of the span up to the time `t` in it. -/
 def Span.before (s : Span) (t : Rat) : Span :=

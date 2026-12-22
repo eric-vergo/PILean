@@ -404,13 +404,12 @@ its clips. A file has at most 8192 intervals between such changes (at least two 
 beyond that there is no file, and the message names the object.
 
 **Jumps.** Where a clip starts with a jump (a tip that comes with the first bit of a line, a color
-that the scene changes at once), the file shows the picture at the start of the clip for 1/20000
-second, so that a player that stands there shows `Scene.at` there. Each jump is written a few
-microseconds before its time (`jumpLead`, longer in a longer cycle), because Chromium cuts the time
-to which its clock is set to whole microseconds and keeps a key time with 24 bits; the rest at the
-start of a clip is always twice as long. Only the jump is early: the movement before it is cut there,
-and the one after it starts at its own time. Firefox keeps its clock in whole milliseconds: at a jump at another time it
-can show the picture up to half a millisecond away.
+that the scene changes at once), the file shows the picture at the start of the clip for a little more
+than a millisecond, so that a player that stands there shows `Scene.at` there. Each jump is written
+0.6 milliseconds before its time (`jumpLead`, a little more in a long cycle), because Firefox rounds
+the time to which its clock is set to whole milliseconds, and Chromium cuts it to whole microseconds
+and keeps a key time with 24 bits; the rest at the start of a clip is always twice as long. Only the
+jump is early: the movement before it is cut there, and the one after it starts at its own time.
 
 **Cost.** The writer draws the whole scene at each look, so its time grows with the number of objects
 times the number of clips that start or end at different times. 60 disks that slide, fade in and
