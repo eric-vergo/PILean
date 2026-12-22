@@ -221,8 +221,8 @@ def strings : Picture Rat where
           .id ["V"]]
         |>.shift (8, 0) ]
 
-/-- The figure is written out. The bent wire joins the top
-with the bottom, as the straight wire does. -/
+/-- The figure is written out, with `mult`. The bent wire joins
+the top with the bottom, as the straight wire does. -/
 theorem strings_spec :
     strings = {
       title := "Two laws as string diagrams"
@@ -236,10 +236,11 @@ theorem strings_spec :
                 (.id ["V"] ⊗ cup ⟨"V", true⟩),
               .id ["V"]]
             |>.shift (8, 0) ] } ∧
+    mult = .spider ["A", "A"] ["A"] ∧
     ((cap "V" ⊗ .id ["V"]) ≫
         (.id ["V"] ⊗ cup ⟨"V", true⟩)).wiring =
       [(.top 0, .bottom 0)] := by
-  refine ⟨rfl, ?_⟩
+  refine ⟨rfl, rfl, ?_⟩
   decide +kernel
 
 figure_links strings strings_spec
@@ -299,8 +300,8 @@ def lattices : Picture Rat where
       biquadratic.draw (name := "fields")
         |>.shift (8, 0) ]
 
-/-- The figure is written out. The group S₃ has six
-subgroups, and the degrees multiply along the towers. -/
+/-- The figure is written out, with the fields. The group S₃ has
+six subgroups, and the degrees multiply along the towers. -/
 theorem lattices_spec :
     lattices = {
       title := "Subgroups and fields"
@@ -310,10 +311,20 @@ theorem lattices_spec :
             (name := "groups"),
           biquadratic.draw (name := "fields")
             |>.shift (8, 0) ] } ∧
+    biquadratic = .of
+      [("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
+          "\\mathbb{Q}(\\sqrt{2})"),
+        ("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
+          "\\mathbb{Q}(\\sqrt{6})"),
+        ("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
+          "\\mathbb{Q}(\\sqrt{3})"),
+        ("\\mathbb{Q}(\\sqrt{2})", 2, "\\mathbb{Q}"),
+        ("\\mathbb{Q}(\\sqrt{6})", 2, "\\mathbb{Q}"),
+        ("\\mathbb{Q}(\\sqrt{3})", 2, "\\mathbb{Q}")] ∧
     (symmetricGroup 3).subgroups.length = 6 ∧
     ((symmetricGroup 3).subgroupLattice "S_3").problems = [] ∧
     biquadratic.problems = [] := by
-  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links lattices lattices_spec
 ```
@@ -356,18 +367,23 @@ def pages : Picture Rat where
   unit := some 34
   elems := circleBundle.row
 
-/-- The figure is written out. The differentials have the
-bidegree (2, -1), and two classes are left. -/
+/-- The figure is written out, with its data. The differentials have
+the bidegree (2, -1), and two classes are left. -/
 theorem pages_spec :
     pages = {
       title := "Two pages of a spectral sequence"
       unit := some 34
       elems := circleBundle.row } ∧
+    circleBundle = {
+      classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)),
+        ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
+      differentials :=
+        [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩] } ∧
     circleBundle.problems = [] ∧
     (circleBundle.page 2).Graded ∧
     (circleBundle.page 3).classes.map (·.place) =
       [(0, 0), (4, 1)] := by
-  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links pages pages_spec
 ```

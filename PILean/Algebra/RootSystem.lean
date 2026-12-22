@@ -344,19 +344,22 @@ def draw (R : Rank2 K) (labels : RootLabels := .simple) (chamber walls : Bool :=
   let arrows : List (Elem K) := R.coeffs.map fun r =>
     let e := arrow (.pt origin) (.pt (R.ofRoot r))
     if simple.contains r then e.thick else e
-  -- a label beside the point `v`, on the side of `toward`
-  let beside := fun (v toward : K × K) (back : Rat) =>
+  -- a label beside the point `along * v`, on the side of `toward`
+  let beside := fun (v toward : K × K) (along : Rat) =>
     let side := if Scalar.pos (vcross v toward) then vperp v else vneg (vperp v)
-    vadd (vsmul (Scalar.ofRat (1 - share v back)) v) (vsmul (Scalar.ofRat (share v (1 / 4))) side)
+    vadd (vsmul (Scalar.ofRat along) v) (vsmul (Scalar.ofRat (share v (1 / 4))) side)
   let texts : List (Elem K) := shown.map fun r =>
     let v := R.ofRoot r
     let wide := r.1 ≠ 0 && r.2 ≠ 0
     node "" (rootTex names.1 names.2 r) |>.pos (.pt
-      (if R.doubled && R.isShort r then beside v (vneg R.α₁) (1 / 16) else beyond v wide))
+      (if R.doubled && R.isShort r then beside v (vneg R.α₁) (1 - share v (1 / 16))
+        else beyond v wide))
   let fundamental : List (Elem K) := if weights then
       let (ω₁, ω₂) := R.fundamental
-      [(ω₁, vneg ω₂, "$\\omega_1$"), (ω₂, vneg ω₁, "$\\omega_2$")].flatMap fun (w, o, s) =>
-        [dot (.pt w) |>.accent 1, node "" s |>.pos (.pt (beside w o (1 / 8)))]
+      -- the labels are inside the chamber, farther out than the dots, where there is more room
+      [(ω₁, ω₂, "$\\omega_1$"), (ω₂, ω₁, "$\\omega_2$")].flatMap fun (w, o, s) =>
+        [dot (.pt w) |>.accent 1,
+          (node "" s |>.pos (.pt (beside w o (1 + share w (1 / 4))))).textSize 8]
     else []
   .scope {} (region ++ lines ++ arrows ++ fundamental ++ texts)
 
