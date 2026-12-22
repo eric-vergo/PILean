@@ -40,6 +40,8 @@ Lengths on the page are points, with `y` up. The canvas has pixels with `y` down
 * Another picture is fitted to its `width`: the unit is the one at which the drawing, with its
   labels and its line widths, is as wide as `width` (`Impl.fitUnit`). Lengths in points do not
   change with the unit.
+* `lenses` draws regions of the picture again in boxes of the page (`Impl.lensShapes`), over the
+  picture. A region or a box without an area is an error.
 * `scaleLengths` draws the picture at its unit (the unit of the theme when it gives none) and
   then scales the whole drawing to `width`.
 
@@ -1004,6 +1006,45 @@ def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × L
     | _ => []
   (errs.eraseDups, warns.eraseDups)
 
+/-- The shapes of the second view `l` of a drawing whose shapes are `shapes`, with `unit` points to
+a world unit, on the page `box` with the outline `pageRect`: the border of its region where the
+region is, then, inside its box, the page's color, the shapes again under the map that takes the
+height of the region to the height of the box and the center to the center, and the border of the
+box. A point of the page is `pt` units of the drawing long: the two borders are drawn at the
+lengths of their styles on the page. `none` when the region or the box has no area, or a corner
+is not a finite number. -/
+def Impl.lensShapes (cx : Cx) (unit pt : Float) (box : Box) (pageRect : Outline) (l : Lens K)
+    (shapes : Array Shape) : Option (Array Shape) :=
+  let (a, b) := l.view
+  let region : Box :=
+    ⟨unit * min (approx a.1) (approx b.1), unit * min (approx a.2) (approx b.2),
+      unit * max (approx a.1) (approx b.1), unit * max (approx a.2) (approx b.2)⟩
+  let at_ := fun (p : Rat × Rat) =>
+    (⟨box.x0 + toFloat p.1 * box.width, box.y0 + toFloat p.2 * box.height⟩ : Point)
+  let (lo, hi) := (at_ l.lo, at_ l.hi)
+  let inner : Box := ⟨lo.x, lo.y, hi.x, hi.y⟩
+  let good := fun (b : Box) => b.width > 0 && b.height > 0 && b.width.isFinite && b.height.isFinite
+  if !(good region && good inner && pt > 0 && pt.isFinite) then none
+  else
+    let k := inner.height / region.height
+    let map : Affine :=
+      { a := k, d := k, e := (inner.x0 + inner.x1) / 2 - k * (region.x0 + region.x1) / 2,
+        f := (inner.y0 + inner.y1) / 2 - k * (region.y0 + region.y1) / 2 }
+    -- an outline around `b` in points of the page
+    let around := fun (st : StyleDelta) (b : Box) =>
+      Shape.group
+        (cx.outline (cx.th.expand st)
+          (Outline.rect 0 0 (b.width / pt) (b.height / pt)) .nonZero false)
+        { a := pt, d := pt, e := b.x0, f := b.y0 }
+    let window := Outline.rect inner.x0 inner.y0 inner.width inner.height
+    let marker := match l.region with
+      | some st => #[Shape.group #[around st region] Affine.id 1 (some pageRect)]
+      | none => #[]
+    some (marker ++
+      #[Shape.group #[.path window (some (.solid cx.th.page)), .group shapes map] Affine.id 1
+          (some window),
+        around l.border inner])
+
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
 def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
   let th := opts.theme
@@ -1045,10 +1086,20 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     if opts.background then #[Shape.path pageRect (some (.solid th.page))] else #[]
   let body := Shape.group pg.shapes Affine.id 1 (viewBox.map fun _ => pageRect)
   let info : ShapeInfo := { title := pic.title, description := pic.description }
-  let shape := Shape.tagged info (Shape.group (back ++ frame ++ #[body]) toCanvas)
+  -- the second views, with lengths in points of the page whatever the scale of the drawing is
+  let lens := fun (l : Lens K) (shapes : Array Shape) =>
+    lensShapes cx unit (pxPerPt / k) box pageRect l shapes
+  let lenses := fun (shapes : Array Shape) =>
+    pic.lenses.toArray.flatMap fun l => (lens l shapes).getD #[]
+  let lensErrors := pic.lenses.filterMap fun l =>
+    if (lens l #[]).isSome then none
+    else some s!"the second view {l.name}: its region or its box has no area on the page"
+  let shape := Shape.tagged info
+    (Shape.group (back ++ frame ++ #[body] ++ lenses pg.shapes) toCanvas)
   let select := fun (keep : Nat → Bool) =>
     Shape.tagged info (Shape.group (back ++ frame ++
-      #[Shape.group (pg.select keep) Affine.id 1 (viewBox.map fun _ => pageRect)]) toCanvas)
+      #[Shape.group (pg.select keep) Affine.id 1 (viewBox.map fun _ => pageRect)] ++
+      lenses (pg.select keep)) toCanvas)
   let baseline : Option Float :=
     if pic.baseline.isEmpty then none
     else
@@ -1082,7 +1133,7 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
         return s!"{id}: the ink of the mark is not inside the view"
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
-      textErrors,
+      lensErrors ++ textErrors,
     warnings := textWarnings, inkProblems := pg.ink ++ outside ++ clipped,
     markInk := pg.marks, select }
 

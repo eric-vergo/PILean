@@ -87,6 +87,8 @@ The routes, and what is refused:
 26. `under`: a line, a text, or the fill of a mark without a line, drawn on the fill of an earlier
     mark that may cover it, in a color whose contrast with that fill is below the threshold of
     route 4, in either theme; the text of a node on its own fill likewise.
+27. `lens`: every second view of the picture (`Picture.lenses`): its box covers what is under it,
+    and it draws the marks a second time at another place.
 
 The styles checked are the style of every mark (its scopes' changes and its own, as resolution
 merged them), every named style of the picture (`Picture.styles`), the style of the frame, and the
@@ -152,6 +154,8 @@ inductive Hide where
   | labelDistance
   /-- A frame with a fill. -/
   | frame
+  /-- A second view, which covers a part of the page and draws marks again. -/
+  | lens
   /-- A transformation that can make marks too small to see. -/
   | collapse
   /-- A text with a command that can move, cover, hide, color or resize its ink. -/
@@ -173,7 +177,8 @@ def word : Hide → String
   | .lineless => "lineless" | .raise => "raise" | .shadow => "shadow" | .double => "double"
   | .halo => "halo" | .rounded => "rounded" | .view => "view" | .miter => "miter" | .pic => "pic"
   | .shapeOffset => "shapeOffset" | .tip => "tip" | .labelDistance => "labelDistance"
-  | .frame => "frame" | .collapse => "collapse" | .text => "text" | .wide => "wide"
+  | .frame => "frame" | .lens => "lens" | .collapse => "collapse" | .text => "text"
+  | .wide => "wide"
   | .glyph => "glyph" | .under => "under"
 
 /-- The least opacity of a line, a fill, a text or a scope, as a product (route 3). -/
@@ -761,7 +766,8 @@ def hidden (pic : Picture K) : List (String × Hide) :=
     Hide.viewHides pic ++
     (match pic.frame with
       | some st => (if st.fill.any Paint.fills then [.frame] else []) ++ st.hides
-      | none => []))
+      | none => []) ++
+    pic.lenses.map fun _ => Hide.lens)
   marks ++ groups ++ styles ++ shapes ++ own
 
 end PILean.Picture

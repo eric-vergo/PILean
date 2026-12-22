@@ -24,6 +24,7 @@ angle is a `Turn`. A reference to an element is a string, its name (`PILean.Pict
 * `Xform`: a transformation of a scope, as steps.
 * `Label`, `Annot`, `Pixels`, `Leaf`, `Scope`, `Elem`: the elements.
 * `ShapeDef`, `PicDef`, `Picture`: the picture with its named styles, shapes and small pictures.
+* `Lens`: a second view of a picture, a region drawn again in a box of the page.
 
 ## Main results
 
@@ -664,6 +665,27 @@ structure PicDef where
   period : Rat × Rat := (8, 8)
   deriving DecidableEq, Repr
 
+/-- A second view of the elements of a picture: the region `view` of the world, drawn again in a box
+of the page, over what the picture draws there. The box is given by its corners `lo` (the lower
+left) and `hi` (the upper right), as fractions of the width and of the height of the page. The
+scale is the same along both axes: the height of the region fills the height of the box. Lengths
+on the page (line widths, text) are magnified with the rest. -/
+structure Lens (K : Type) where
+  /-- The name. -/
+  name : String := ""
+  /-- The region of the world, as two corners. -/
+  view : (K × K) × (K × K)
+  /-- The lower left corner of the box, as fractions of the page. -/
+  lo : Rat × Rat
+  /-- The upper right corner of the box, as fractions of the page. -/
+  hi : Rat × Rat
+  /-- The style of the border of the box; lengths are in points of the page. -/
+  border : StyleDelta := {}
+  /-- The style of the border of the region, drawn in the picture itself where the region is;
+  `none` draws none. Lengths are in points of the page. -/
+  region : Option StyleDelta := none
+  deriving DecidableEq, Repr
+
 end Picture
 
 open Picture in
@@ -691,6 +713,8 @@ structure Picture (K : Type) where
   baseline : String := ""
   /-- The style of a rectangle drawn behind the picture, around its view. -/
   frame : Option StyleDelta := none
+  /-- The second views: regions of the picture drawn again in boxes of the page, in order. -/
+  lenses : List (Lens K) := []
   /-- The title (the accessible name). -/
   title : String := ""
   /-- A description of what is drawn. -/

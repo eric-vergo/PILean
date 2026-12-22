@@ -933,7 +933,36 @@ def nodeChecks : Array (String × Bool) :=
 /-- The checks of the parts of the range that the samples do not use. -/
 def rangeChecks : Array (String × Bool) :=
   let count := fun (svg t : String) => (svg.splitOn t).length - 1
-  #[ ("range: the frame of a picture is drawn, and its baseline is the base of its node",
+  -- a disk of the radius 1/2 at (1, 1), and a second view of the region of 2 by 2 units around it,
+  -- on the right half of a page of 200 by 100 points
+  let lensed (region : Option StyleDelta) : Picture Rat :=
+    { unit := some 10, view := some ((0, 0), (20, 10)),
+      elems := [disk at(1, 1) (1 / 2) |>.paint (.flat .ink true)],
+      lenses :=
+        [{ name := "l", view := ((0, 0), (2, 2)), lo := (1 / 2, 0), hi := (1, 1), region }] }
+  let grey (pic : Picture Rat) (x y : Nat) : Nat :=
+    match (pic.drawing { theme := { Theme.light with margin := 0 } }).toImage 1 with
+    | .ok im =>
+      -- the fractions of the canvas, in hundredths
+      let c := im.getpixel (im.width * x / 100) (im.height * y / 100)
+      c.r.toNat + c.g.toNat + c.b.toNat
+    | .error _ => 1000
+  #[ ("lens: a second view draws its region magnified in its box, on the page's color, and leaves \
+        the picture beside it",
+      -- the center of the box, a point of the magnified disk, one outside it, and the disk itself
+      grey (lensed none) 75 50 < 200 && grey (lensed none) 84 50 < 200 &&
+        grey (lensed none) 92 50 > 700 && grey (lensed none) 5 90 < 200 &&
+        grey (lensed none) 20 50 > 700 && ((lensed none).drawing {}).errors.isEmpty),
+    ("lens: the border of the region is drawn where the region is, when it is asked for",
+      let r := lensed (some { stroke := some .ink, width := some 4 })
+      grey r 10 90 < 200 && grey (lensed none) 10 90 > 700),
+    ("lens: a second view whose region or box has no area is an error",
+      let bad (l : Lens Rat → Lens Rat) : Bool :=
+        !(({ lensed none with lenses := (lensed none).lenses.map l } : Picture Rat).drawing
+          {}).errors.isEmpty
+      bad ({ · with view := ((0, 0), (0, 2)) }) && bad ({ · with hi := (1 / 2, 1) }) &&
+        !bad id),
+    ("range: the frame of a picture is drawn, and its baseline is the base of its node",
       let frame : Option StyleDelta := some { stroke := some (.rgba ⟨1, 2, 3, 255⟩) }
       let elems : List (Elem Rat) := [node "A" "ab" |>.pos at(1, 1)]
       let pic : Picture Rat := { unit := some 10, baseline := "A", frame, elems }
