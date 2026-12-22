@@ -442,7 +442,8 @@ def ioChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
   let _ ← resting.writePngs linked small
   let spared := made.exitCode == 0 && (← IO.FS.readFile (dir / "victim")) == "precious" &&
     (← (linked / pngName 1).symlinkMetadata).type == .file
-  return #[("scene output: a late drawing error leaves the folder as it was", lateFails && lateLeft),
+  return #[("scene output: a late drawing error leaves the folder as it was",
+      lateFails && lateLeft),
     ("scene output: a folder in the place of a frame leaves the folder as it was",
       blockedFails && blockedLeft),
     ("scene output: a shorter PNG sequence is refused beside a longer one, and replaces it when \

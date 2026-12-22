@@ -204,7 +204,8 @@ def blend (a b : Image) (q : Rat) : Image := Id.run do
     let w := wa + wb
     for c in [0:3] do
       let v := if w == 0 then 0 else
-        ((Png.byteAt a.data (k + c)).toNat * wa + (Png.byteAt b.data (k + c)).toNat * wb + w / 2) / w
+        ((Png.byteAt a.data (k + c)).toNat * wa + (Png.byteAt b.data (k + c)).toNat * wb +
+          w / 2) / w
       out := out.set! (k + c) v.toUInt8
     out := out.set! (k + 3) ((w + m / 2) / m).toUInt8
   return { a with data := out }

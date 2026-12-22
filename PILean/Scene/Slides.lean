@@ -15,8 +15,8 @@ alternative of a slide is its caption (the name of the pause point when the capt
 it is written: a formula in a caption stays its source.
 
 A scene with a problem is not written, and neither is a scene with no pause point, with more than
-`maxSlides`, or with a width that is not positive. The end of the scene is a slide only when the scene ends on a pause point
-(`Scene.endsOnPause`).
+`maxSlides`, or with a width that is not positive. The end of the scene is a slide only when the
+scene ends on a pause point (`Scene.endsOnPause`).
 
 `Scene.toSlides` gives only a file that `Pdf.check` accepts, so the limits of PILean's reader
 (`Pdf.Limits`) are limits of a deck: among them 64 MiB for the file, 4096 translucent groups for

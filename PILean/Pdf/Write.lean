@@ -554,7 +554,8 @@ def ofSheets (sheets : Array Sheet) (title : String := "") : Option ByteArray :=
   let parents := afterPages + 1
   let doc := afterPages + 2
   let figure := fun (k : Nat) => afterPages + 3 + k
-  let figures := (List.range n).toArray.filter fun k => (sheets[k]?.map (!·.alt.isEmpty)) == some true
+  let figures := (List.range n).toArray.filter fun k =>
+    (sheets[k]?.map (!·.alt.isEmpty)) == some true
   let afterTree := if tagged then afterPages + 3 + n else afterPages
   let info := afterTree
   let catalog := Obj.dict <| #[("Type", .name "Catalog"), ("Pages", .ref 2)] ++
