@@ -71,10 +71,12 @@ inductive Act (K : Type) where
   /-- An exit: the outline is undone from its end to its start. -/
   | uncreate
   /-- A change of shape into the element `to`. At the end the object is `to`, under its own
-  name. The shapes between the two ends are an illustration. -/
-  | morph (to : Elem K)
-  /-- A change into the object `by_` of the stage, which enters as this object exits. -/
-  | replace (by_ : String)
+  name. The shapes between the two ends are an illustration, made as `how` says. -/
+  | morph (to : Elem K) (how : Morphing := {})
+  /-- A change into the object `by_` of the stage, which enters as this object exits. The shapes
+  between the two are an illustration, made as `how` says; with `how.copy`, this object stays and
+  a copy of it changes. -/
+  | replace (by_ : String) (how : Morphing := {})
   /-- A change of color to a role of the theme, never to a fixed color. -/
   | paint (role : Role)
   /-- A change of layer, at the start of the clip. -/
@@ -90,8 +92,9 @@ inductive Act (K : Type) where
   /-- An exit of a formula: `write` undone. -/
   | unwrite
   /-- A change of a formula into the formula `tex`. A part goes to the part with the same source
-  text, or to the part that `keys` pairs it with. -/
-  | matchTo (tex : String) (keys : List (String × String) := [])
+  text and the same glyphs, or to the part that `keys` pairs it with, on an arc of `turn` of a
+  full turn; the other parts fade. -/
+  | matchTo (tex : String) (keys : List (String × String) := []) (turn : Turn := 0)
   deriving DecidableEq, Repr
 
 /-- True if the act is an entrance. An object whose first act is an entrance is not on the stage
@@ -127,8 +130,8 @@ def Act.channel {K : Type} : Act K → Channel
   | .along .. => .place
   | .fade _ | .fadeIn | .fadeOut => .opacity
   | .trim .. | .create | .uncreate | .write | .unwrite => .trim
-  | .morph _ | .become _ | .matchTo .. => .shape
-  | .replace _ => .opacity
+  | .morph .. | .become _ | .matchTo .. => .shape
+  | .replace .. => .opacity
   | .paint _ => .paint
   | .setZ _ => .layer
   | .appear | .vanish => .presence
@@ -138,7 +141,7 @@ def Act.kind {K : Type} : Act K → String
   | .turn .. => "turn" | .slide _ => "slide" | .scale .. => "scale" | .apply .. => "linear map"
   | .along .. => "along a path" | .fade _ => "fade" | .fadeIn => "fade in"
   | .fadeOut => "fade out" | .trim .. => "trim" | .create => "create" | .uncreate => "uncreate"
-  | .morph _ => "morph" | .replace _ => "replace" | .paint _ => "paint" | .setZ _ => "layer"
+  | .morph .. => "morph" | .replace .. => "replace" | .paint _ => "paint" | .setZ _ => "layer"
   | .become _ => "become" | .appear => "appear" | .vanish => "vanish" | .write => "write"
   | .unwrite => "unwrite" | .matchTo .. => "matching morph"
 
@@ -168,7 +171,7 @@ object is. The table of a scene (`Scene.table`) adds `length` to the acts that d
 outline whose lengths the field does not hold, and takes it from a move along a path whose
 lengths it holds. -/
 def Act.whys {K : Type} : Act K → List Why
-  | .morph _ | .replace _ => [.between]
+  | .morph .. | .replace .. => [.between]
   | .write | .unwrite | .matchTo .. => [.glyphs]
   | _ => []
 

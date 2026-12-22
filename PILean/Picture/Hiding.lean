@@ -87,6 +87,8 @@ The routes, and what is refused:
 26. `under`: a line, a text, or the fill of a mark without a line, drawn on the fill of an earlier
     mark that may cover it, in a color whose contrast with that fill is below the threshold of
     route 4, in either theme; the text of a node on its own fill likewise.
+27. `change`: every scope in a change (`Scope.change`): its elements are drawn at other places and
+    with other shapes than their own.
 
 The styles checked are the style of every mark (its scopes' changes and its own, as resolution
 merged them), every named style of the picture (`Picture.styles`), the style of the frame, and the
@@ -162,6 +164,8 @@ inductive Hide where
   | glyph
   /-- A mark drawn on an earlier fill whose color differs too little from its own. -/
   | under
+  /-- A scope in a change, whose elements are not drawn as they are. -/
+  | change
   deriving DecidableEq, Repr, Inhabited
 
 namespace Hide
@@ -174,7 +178,7 @@ def word : Hide → String
   | .halo => "halo" | .rounded => "rounded" | .view => "view" | .miter => "miter" | .pic => "pic"
   | .shapeOffset => "shapeOffset" | .tip => "tip" | .labelDistance => "labelDistance"
   | .frame => "frame" | .collapse => "collapse" | .text => "text" | .wide => "wide"
-  | .glyph => "glyph" | .under => "under"
+  | .glyph => "glyph" | .under => "under" | .change => "change"
 
 /-- The least opacity of a line, a fill, a text or a scope, as a product (route 3). -/
 def minOpacity : Rat := 1 / 4
@@ -749,7 +753,8 @@ def hidden (pic : Picture K) : List (String × Hide) :=
     at_ g.id ((match g.clip with
         | some _ => if g.clipInverse then [.clipOut] else [.clip]
         | none => []) ++
-      (if g.opacity.any (· < Hide.minOpacity) then [.opacity] else []))
+      (if g.opacity.any (· < Hide.minOpacity) then [.opacity] else []) ++
+      (if g.change.isSome then [.change] else []))
   let styles := pic.styles.flatMap fun (n, s) => at_ n s.hides
   let shapes := pic.shapes.flatMap fun (n, d) =>
     at_ n (if d.outline.any (fun s => s.coords.any fun b => b.dx != 0 || b.dy != 0) ||

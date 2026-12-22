@@ -8,7 +8,7 @@ import PILean.Raster.Coverage
 /-!
 # The matching of two outlines
 
-`Morph.match? : Shape → Shape → Option Pair` gives, for two outlines that can differ in everything
+`Morph.match? : Region → Region → Option Pair` gives, for two outlines that can differ in everything
 (the number of pieces and of subpaths, their kinds, closed or open, with holes or without), two
 outlines with the same commands: the first draws what the first outline draws, the second what the
 second outline draws. A number for each control point between the two (`Pair.at`) is then a shape
@@ -46,7 +46,7 @@ scaling (`similar?`), as two sizes of one glyph are, are paired as they are.
 
 ## Main definitions
 
-* `Shape`, `Pair`: an outline with how it is filled, and two outlines with the same commands.
+* `Region`, `Pair`: an outline with how it is filled, and two outlines with the same commands.
 * `Pair.at`: the outline between the two, by straight lines or by arcs (`Pair.arcPoint`).
 * `Contour`, `contours`, `align`, `join`: the steps above.
 * `similar?`, `match?`: the matching. `match?` is `none` when no single fill rule fills both
@@ -60,7 +60,7 @@ open PILean Picture
 /-! ### Pairs -/
 
 /-- An outline to match: with a fill, the rule that fills it. -/
-structure Shape where
+structure Region where
   /-- The outline. -/
   outline : Outline
   /-- True if the outline is filled: its holes are then kept holes. -/
@@ -626,7 +626,7 @@ def maxCrossing : Nat := 12
 /-- The units of the contours of a shape, with the outer contours counterclockwise and the holes
 clockwise. The second result is true if the non-zero rule fills these contours as the rule of the
 shape fills the outline; the third if the even-odd rule does. -/
-def units (sh : Shape) : Array MorphUnit × Bool × Thunk Bool := Id.run do
+def units (sh : Region) : Array MorphUnit × Bool × Thunk Bool := Id.run do
   let cs := contours sh.outline
   if !sh.filled then
     return (cs.map fun c => ⟨if c.closed && c.area2 < 0 then c.reverse else c, #[]⟩, true, Thunk.pure true)
@@ -791,7 +791,7 @@ def similar? (a b : Outline) (tol : Float := 0.01) : Option (Float × Point) := 
 what `b` draws (see the module docstring). An outline without a contour goes to a point in the
 middle of each contour of the other. `none` when no single rule fills both outlines, and when a
 point is not a finite number. -/
-def match? (a b : Shape) : Option Pair := Id.run do
+def match? (a b : Region) : Option Pair := Id.run do
   let finite := fun (o : Outline) => o.cmds.all fun c => c.points.all Point.isFinite
   if !finite a.outline || !finite b.outline then return none
   let filled := a.filled || b.filled

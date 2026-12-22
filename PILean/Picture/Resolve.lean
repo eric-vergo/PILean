@@ -435,7 +435,7 @@ structure MarkOf (P B K : Type) where
   frame : Xform K := {}
   /-- The reason that the transformation of the scopes is not exact in the field, if it is not. -/
   frameWhy : Option Reason := none
-  /-- The ids of the scopes with a clip or an opacity around the element, from the outside in. -/
+  /-- The ids of the scopes with a clip, an opacity or a change around the element, from the outside in. -/
   groups : List String := []
   /-- The declared reason, when a scope of the element is declared an illustration. -/
   illustration : Option String := none
@@ -479,7 +479,8 @@ def EntryOf.map {P Q B C K : Type} (f : P → Q) (g : B → C) : EntryOf P B K �
   | .other => .other
   | .scope => .scope
 
-/-- A scope that clips its elements or draws them as one transparent whole. -/
+/-- A scope that clips its elements, draws them as one transparent whole, or has them in a
+change. -/
 structure GroupOf (P K : Type) where
   /-- The id of the scope. -/
   id : String
@@ -489,6 +490,8 @@ structure GroupOf (P K : Type) where
   clipInverse : Bool := false
   /-- The opacity of the scope as a whole. -/
   opacity : Option Rat := none
+  /-- The change that the elements are in. -/
+  change : Option (Change K) := none
   /-- The reasons that the clip path is floating that are not reasons of its locations. -/
   why : List Reason := []
   deriving DecidableEq, Repr
@@ -571,7 +574,7 @@ def ResolvedOf.map {P Q B C K : Type} (f : P → Q) (g : B → C) (r : ResolvedO
   { marks := r.marks.map (·.map f g), names := r.names.map (·.map f g),
     groups := r.groups.map fun gr =>
       { id := gr.id, clip := gr.clip.map (·.map (LocOf.map f)), clipInverse := gr.clipInverse,
-        opacity := gr.opacity, why := gr.why },
+        opacity := gr.opacity, change := gr.change, why := gr.why },
     problems := r.problems, boxes := r.boxes.map g, shapes := r.shapes, notes := r.notes }
 
 /-- A mark of a resolved picture. -/
@@ -829,6 +832,17 @@ def Ctx.missing (ctx : Ctx K) (at_ n : String) : Problem :=
   else if (lookupIn ctx.declared ctx.declared n (keyOf n) ctx.scopes).isSome then
     .forwardReference at_ n
   else .unknownName at_ n
+
+/-- The full id of the part of the text of a node that the reference `n` stands for: the longest
+node that `n` is under, when its text may have the part (`hasPart`), and the name of the part. -/
+def Ctx.partOf (ctx : Ctx K) (tbl : Trie (PEntry K)) (n : String) : Option String :=
+  (partSplits n).findSome? fun (node, part) =>
+    match ctx.lookup tbl node with
+    | some (id, .node _ _ _ text) => if hasPart text part then some (id ++ "." ++ part) else none
+    | _ => none
+
+/-- The reason that a box around a part of a text is floating. -/
+def partWhy : String := "the place of a part of a text, which the typesetter gives"
 
 /-- The location, in the context, of the exact position `p` of the picture. -/
 def Ctx.exact (_ctx : Ctx K) (p : SPos K) : SLoc K := .exact p
@@ -1543,17 +1557,19 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       (.coord l)
   | .fit name around sep style, st =>
     let found := around.map fun n => (n, ctx.lookup st.names n)
-    let ids := found.map fun (n, r) => (r.map (·.1)).getD n
+    let part := fun (n : String) => ctx.partOf st.names n
+    let ids := found.map fun (n, r) => ((r.map (·.1)).orElse fun _ => part n).getD n
     let problems := found.filterMap fun (n, r) =>
       match r with
-      | none => some (ctx.missing id n)
+      | none => if (part n).isSome then none else some (ctx.missing id n)
       | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) => none
       | some (fid, _) => some (.wrongKind id fid "a node or a coordinate")
     let problems := problems ++ (if ctx.moved.isFixed then [] else [.misused id movedOutline]) ++
       ctx.scopeNameProblems id [] around
     let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
-    let why : List Reason := found.filterMap fun (_, r) =>
+    let why : List Reason := found.filterMap fun (n, r) =>
       match r with
+      | none => (part n).map fun _ => .declared partWhy
       | some (_, .node c ..) | some (_, .coord c) => c.why?.map Reason.input
       | some (_, .fit _ w) => w
       | _ => none
@@ -1673,23 +1689,24 @@ def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id 
     page
     frame := ctx.frame.comp ⟨fullSteps tbl ctx s.xform.steps⟩
     why := (ctx.why.or turnWhy).or originWhy
-    groups := if s.clip.isSome || s.opacity.isSome then ctx.groups ++ [id] else ctx.groups
-    illustration := s.illustration.or ctx.illustration
+    groups := if s.clip.isSome || s.opacity.isSome || s.change.isSome then ctx.groups ++ [id]
+      else ctx.groups
+    illustration := (s.illustration.or (s.change.map Change.why)).or ctx.illustration
     base := if s.wrapper then ctx.base else aff
     basePage := if s.wrapper then ctx.basePage else page
     moved
     pageScale := ctx.pageScale
     ownScope := if !s.wrapper && !s.xform.steps.isEmpty then some (id, tbl) else ctx.ownScope }
 
-/-- The state with the group of the scope `s` with the id `id` added, when the scope has a clip or
-an opacity: its clip path is resolved in the context `inner` of its elements. -/
+/-- The state with the group of the scope `s` with the id `id` added, when the scope has a clip, an
+opacity or a change: its clip path is resolved in the context `inner` of its elements. -/
 def St.addGroup (st : St K) (inner : Ctx K) (s : Scope K) (id : String) : St K :=
-  match s.clip, s.opacity with
-  | none, none => st
-  | clip, opacity =>
+  match s.clip, s.opacity, s.change with
+  | none, none, none => st
+  | clip, opacity, change =>
     { st.report ((clip.map (pathProblems st.names inner id)).getD []) with
       groups := { id, clip := clip.map (resolvePath st.names inner),
-                  clipInverse := s.clipInverse, opacity,
+                  clipInverse := s.clipInverse, opacity, change,
                   why := ((clip.map (resolvePath st.names inner)).map pathWhy).getD [] ++
                     (inner.why.filter fun w => !w.conventional).toList } :: st.groups }
 

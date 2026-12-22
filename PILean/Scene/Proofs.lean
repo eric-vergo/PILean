@@ -1345,6 +1345,10 @@ structure Delta.Plain (δ : Delta K) : Prop where
   text : δ.text = none
   /-- No change of text runs. -/
   textTo : δ.textTo = none
+  /-- The object leaves no replacement. -/
+  leaves : δ.leaves = []
+  /-- The object enters by no replacement. -/
+  enters : δ.enters = none
   /-- No writing runs. -/
   written : δ.written = none
   /-- The object is not on a path. -/
@@ -1355,9 +1359,9 @@ theorem Act.step_plain (c₀ : Option (K × K)) {a : Act K} (ha : exactAct a = t
     {δ : Delta K} (h : δ.Plain) : (a.step c₀ p δ).Plain := by
   cases a <;> simp only [exactAct, Bool.false_eq_true] at ha <;>
     first
-    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place⟩
+    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.leaves, h.enters, h.written, h.place⟩
     | (simp only [Act.step]; split <;>
-        exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place⟩)
+        exact ⟨h.shape, h.morph, h.text, h.textTo, h.leaves, h.enters, h.written, h.place⟩)
 
 /-- A cue of an exact act keeps the state plain. -/
 theorem Cue.applyTo_plain (n : String) (ctr : Delta K → Option (K × K)) (t : Rat) {c : Cue K}
@@ -1389,7 +1393,7 @@ theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (v : Str
       intro δ hc hδ
       simp only [List.all_cons, Bool.and_eq_true] at hc
       exact ih _ hc.2 (Cue.applyTo_plain _ _ _ hc.1 hδ)
-  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- True if the field holds the step: a translation, a scaling, a linear map, or a turn whose
 direction the field holds. -/
@@ -1465,9 +1469,7 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
   · have hs : δ.shaped id e = e := by simp [Delta.shaped, hδ.shape, hδ.text]
     rw [hs, hδ.place]
     exact applyPose_good hp (freeElem_fade 0 he)
-  · have h1 : δ.reshape id e = e := by
-      simp [Delta.reshape, hδ.shape, hδ.text, hδ.textTo, hδ.morph, hδ.written]
-    have h2 : freeElem (δ.painted e) = true := by
+  · have h2 : freeElem (δ.painted e) = true := by
       simp only [Delta.painted]
       split
       · exact he
@@ -1482,11 +1484,15 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
       split
       · exact freeElem_mapStyle h3 _ (fun _ => rfl)
       · exact h3
+    have h1 : δ.reshape id {} e = δ.layered (δ.trimmed (δ.painted e)) := by
+      simp [Delta.reshape, Delta.shaped, Delta.dressed, withParts, hδ.shape, hδ.text, hδ.textTo,
+        hδ.morph, hδ.written]
     have h5 : freeElem (δ.faded (δ.layered (δ.trimmed (δ.painted e)))) = true := by
       simp only [Delta.faded]
       split
       · exact h4
       · exact freeElem_fade _ h4
+    simp only [Delta.replaced, hδ.leaves, hδ.enters, List.foldl_nil]
     rw [h1, hδ.place]
     exact applyPose_good hp h5
 
@@ -1727,8 +1733,10 @@ theorem Cue.applyTo_noTurn (n : String) (ctr : Delta K → Option (K × K)) (t :
         | paint => simp only [Act.step]; split <;> exact h
         | morph => simp only [Act.step]; split <;> (try split) <;> exact h
         | matchTo => simp only [Act.step]; split <;> (try split) <;> exact h
+        | replace => simp only [Act.step]; split <;> (try split) <;> (try split) <;> exact h
         | _ => exact h
-      · split <;> (try split) <;> exact h
+      · simp only [Act.stepOther]
+        split <;> (try split) <;> (try split) <;> exact h
     | motion m e => simp only; split <;> exact h
     | custom m d f => simp only; split <;> exact h
     | _ => exact h
@@ -1803,14 +1811,20 @@ theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
       hpics]
   · intro e he
     simp only [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, hext,
-      basePicture, hder, List.map_nil, List.append_nil, List.foldl_nil] at he
+      basePicture, hder, List.map_nil, List.append_nil, List.filter_nil] at he
     refine applyListAt_good _ (fun id f hf e he => ?_) {} s.stage 0 hstage e he
-    simp only [Option.map_eq_some_iff] at hf
-    obtain ⟨δ, hδ, rfl⟩ := hf
-    obtain ⟨k, hmem⟩ := lookup_some_mem hδ
-    have hp := ht _ hmem
-    obtain ⟨tr, htr', rfl⟩ := lookup_tracks hδ
-    exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _ _) hp he
+    split at hf
+    · simp at hf
+    · rename_i δ hδ _
+      simp only [Option.some.injEq] at hf
+      subst hf
+      obtain ⟨k, hmem⟩ := lookup_some_mem hδ
+      have hp := ht _ hmem
+      obtain ⟨tr, htr', rfl⟩ := lookup_tracks hδ
+      exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _ _) hp he
+    · rename_i hnone hsome
+      exact (Option.eq_none_or_eq_some _).elim (fun h => (hnone h rfl).elim)
+        fun ⟨δ, h⟩ => (hsome δ h rfl).elim
 
 end Exact
 

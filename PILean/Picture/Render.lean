@@ -9,6 +9,7 @@ import PILean.Pdf.Write
 import PILean.Picture.Place
 import PILean.Picture.Decorate
 import PILean.Picture.Pattern
+import PILean.Path.Tween
 
 /-!
 # The drawing of a picture
@@ -126,6 +127,11 @@ structure Drawing where
   draws anything, and a box on the page (in points, `y` up) that holds its ink
   (`Impl.markBox`), `none` when a part of its ink has no box. -/
   markInk : Array (String × Bool × Option Box) := #[]
+  /-- For each scope that a change enters (`Change.enter`) and that is between its two ends: the
+  id of the scope, the fraction of the change that is done, and the tweens of the change on the
+  page (in points, `y` up; `toCanvas` maps them to the canvas). A writer of an animated file reads
+  them; `Morph.Tween.at` gives the shapes that `shape` has. -/
+  tweens : Array (String × Rat × Array Morph.Tween) := #[]
   /-- The shape of the drawing with only the marks whose places in the order of the picture
   `keep` selects, on the same page, at the same unit and in the same canvas as `shape`
   (`Drawing.visibility` compares the two). -/
@@ -236,6 +242,39 @@ def textAt (cx : Cx) (st : StyleDelta) (s : String) (c : Point) : Array Shape :=
   let (w, h, d) := cx.textBox st s
   cx.text s (cx.textSize st) (cx.textInk st) ⟨c.x - w / 2, c.y - (h - d) / 2⟩
     (width := st.textWidth)
+
+/-- The style of the leaf of a text with the names `names`: the style `st` of the node with the
+changes of the parts that the leaf is in. -/
+def partStyle (st : StyleDelta) (parts : List (String × StyleDelta))
+    (names : List Morph.PartName) : StyleDelta :=
+  parts.foldl (fun st (n, d) => if names.any (·.matches n) then d.over st else st) st
+
+/-- The leaves of the text `s` in the style `st`, with the center of the box of the text at `c`:
+each with its shape on the page, in its ink, and with the names of the pieces that it is in. A
+text of an engine that gives no pieces, or that has none, is one leaf without a name. -/
+def textItems (cx : Cx) (st : StyleDelta) (parts : List (String × StyleDelta)) (s : String)
+    (c : Point) : Array Morph.Item :=
+  let pen := 0.02 * cx.textSize st
+  let whole := (cx.textAt st s c).map fun shape => ({ shape, pen } : Morph.Item)
+  let style : TextStyle := { size := TextEngine.ratOfSize (cx.textSize st), width := st.textWidth }
+  match (cx.engine.pieces?.map fun f => f s style : Option (Except String (Array TextPiece))) with
+  | some (.ok ps) =>
+    if ps.isEmpty then whole
+    else
+      let (w, h, d) := cx.textBox st s
+      let origin : Point := ⟨c.x - w / 2, c.y - (h - d) / 2⟩
+      let name := fun (p : TextPiece) => ({ id := p.id, tag := p.tag, text := p.text } :
+        Morph.PartName)
+      -- the groups around a piece come before it
+      let names := ps.foldl (init := (#[] : Array (List Morph.PartName))) fun acc p =>
+        acc.push (name p :: ((p.parent.bind (acc[·]?)).getD []))
+      (ps.zip names).filterMap fun (p, ns) =>
+        if p.group || p.outline.cmds.isEmpty then none
+        else
+          let o := Tips.mapPoints (fun q => ⟨origin.x + q.x, origin.y - q.y⟩) p.outline
+          some { shape := Shape.path o (some (.solid (cx.textInk (partStyle st parts ns))))
+                 parts := ns, pen }
+  | _ => whole
 
 /-- The pieces of tips and of decorations as shapes, in the ink `ink`. -/
 def pieces (cx : Cx) (ps : Array Tips.Piece) (ink : Rgba) : Array Shape :=
@@ -376,6 +415,13 @@ structure Impl.Pass (K : Type) where
   out : Array (Array Shape) := #[]
   /-- The start of the text in a mark that also has a line or an outline. -/
   textStarts : Std.HashMap Nat Nat := {}
+  /-- The ids of the scopes that are in a change. -/
+  changing : List String := []
+  /-- The leaves of the text of each mark whose text is drawn piece by piece, by the place of the
+  mark: a node with a style for a part of its text, and a node in a change. -/
+  texts : Std.HashMap Nat (Array Morph.Item) := {}
+  /-- The leaves of the text of each node, by its id. -/
+  leaves : Std.HashMap String (Thunk (Array Morph.Item)) := {}
   /-- What was drawn for each mark. -/
   items : Array Drawing.Item := #[]
   /-- The errors. -/
@@ -599,6 +645,14 @@ partial def Impl.shapeDepth : Shape → Nat
   | .tagged _ c => 1 + shapeDepth c
   | _ => 1
 
+/-- The box of the part of the text of a node that the id `n` names (`partSplits`), on the page:
+the box of the whole text when the text engine gives no pieces. -/
+def Impl.Pass.partBox (ps : Pass K) (n : String) : Option Box :=
+  (partSplits n).findSome? fun (node, part) =>
+    (ps.leaves[node]?).bind fun leaves =>
+      Morph.itemsBox (if leaves.get.all (·.parts.isEmpty) then leaves.get
+        else leaves.get.filter fun i => i.parts.any (·.matches part))
+
 /-- The pass with the mark `mk` drawn: its node or its path is placed, and its shapes are
 added. -/
 def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run do
@@ -639,7 +693,14 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
             { st with fill, stroked := some false, tips := none, decoration := none }
           cx.outline dotSt o .nonZero false
         | _ => cx.outline { st with tips := none } o .nonZero false
-      let textShapes := cx.textAt st text c
+      let leaves : Thunk (Array Morph.Item) := Thunk.mk fun _ => cx.textItems st mk.parts text c
+      let split := !text.isEmpty && (!mk.parts.isEmpty || mk.groups.any (ps.changing.contains ·))
+      let textShapes := if split then leaves.get.map (·.shape) else cx.textAt st text c
+      let ps := { ps with leaves := ps.leaves.insert mk.id leaves }
+      let ps := if split then { ps with texts := ps.texts.insert ps.out.size leaves.get } else ps
+      let lost := if cx.engine.pieces?.isNone then [] else mk.parts.filterMap fun (n, _) =>
+        if leaves.get.any fun i => i.parts.any (·.matches n) then none
+        else some s!"{mk.id}: the text has no part {n}"
       let shapes := outlineShapes ++ textShapes
       let ps := if outlineShapes.isEmpty || textShapes.isEmpty then ps else
         { ps with textStarts := ps.textStarts.insert ps.out.size outlineShapes.size }
@@ -656,8 +717,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
                         the text" }
         | none => if text.isEmpty then ps else
             { ps with ink := ps.ink.push s!"{mk.id}: nonempty node text has no ink" }
-      return done { ps with geo := { g with nodes := g.nodes.insert mk.id nd } } shapes
-        { id := mk.id, center := some c, outline := o }
+      return finish { ps with geo := { g with nodes := g.nodes.insert mk.id nd } } shapes
+        { id := mk.id, center := some c, outline := o } lost.eraseDups
   | .label of l =>
     let deco := ps.decorations[of]?
     let ld := labelDraw cx g st of l deco
@@ -689,7 +750,13 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       | none =>
         match g.names.find? (keyOf n) with
         | some (.coord l) => (g.point l).toList
-        | _ => []
+        | _ => match ps.partBox n with
+          | some b => [⟨b.x0, b.y0⟩, ⟨b.x1, b.y1⟩]
+          | none => []
+    let lost := around.filterMap fun n =>
+      if (g.nodes[n]?).isNone && (g.names.find? (keyOf n)).isNone && (ps.partBox n).isNone then
+        some s!"{mk.id}: the text has no part {n}"
+      else none
     match Box.ofPoints pts.toArray with
     | none => return finish ps #[] { id := mk.id } noPoint
     | some b =>
@@ -699,9 +766,9 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       let nd : NodeGeom :=
         { center, hw := (b.x1 - b.x0) / 2 + sep, hh := (b.y1 - b.y0) / 2 + sep, shape, grow }
       let o := nd.outline cx.shapes
-      return done { ps with geo := { g with nodes := g.nodes.insert mk.id nd } }
+      return finish { ps with geo := { g with nodes := g.nodes.insert mk.id nd } }
         (cx.outline { st with tips := none } o .nonZero false)
-        { id := mk.id, center := some nd.center, outline := o }
+        { id := mk.id, center := some nd.center, outline := o } lost
   | .path p =>
     match g.outline p with
     | none => return finish ps #[] { id := mk.id } noPoint
@@ -804,55 +871,165 @@ partial def Impl.markBox : Shape → Option Box
     | b, _ => b
   | .tagged _ c => markBox c
 
-/-- A tree of the shapes of marks in their groups. -/
+/-- What the drawing has for one mark, or for the text of a mark that also has a line. -/
+structure Impl.Drawn where
+  /-- The ids of its groups, from the outside in. -/
+  groups : List String
+  /-- The items. -/
+  items : Array Morph.Item
+
+/-- A tree of the items of marks in their groups. -/
 inductive Impl.GroupTree where
-  /-- The shapes of one mark. -/
-  | leaf (shapes : Array Shape)
+  /-- The items of one mark. -/
+  | leaf (items : Array Morph.Item)
   /-- The group with the id `id`, and what is in it. -/
   | node (id : String) (children : Array GroupTree)
   deriving Inhabited
 
 /-- The trees of the marks `ms` (each with the ids of its groups from the outside in, and its
-shapes), in order: marks that follow each other in one group are in one tree of that group.
+items), in order: marks that follow each other in one group are in one tree of that group.
 `depth` is the number of groups that are opened already. -/
-partial def Impl.groupTrees (depth : Nat) (ms : List (List String × Array Shape)) :
-    Array GroupTree :=
+partial def Impl.groupTrees (depth : Nat) (ms : List Drawn) : Array GroupTree :=
   match ms with
   | [] => #[]
-  | (gs, shapes) :: rest =>
-    match gs[depth]? with
-    | none => #[GroupTree.leaf shapes] ++ groupTrees depth rest
+  | m :: rest =>
+    match m.groups[depth]? with
+    | none => #[GroupTree.leaf m.items] ++ groupTrees depth rest
     | some id =>
-      let same := fun (m : List String × Array Shape) => m.1[depth]? == some id
-      let run := ((gs, shapes) :: rest).takeWhile same
-      let after := ((gs, shapes) :: rest).dropWhile same
+      let same := fun (m : Drawn) => m.groups[depth]? == some id
+      let run := (m :: rest).takeWhile same
+      let after := (m :: rest).dropWhile same
       #[GroupTree.node id (groupTrees (depth + 1) run)] ++ groupTrees depth after
 
-/-- The shapes of a tree of groups, and the errors: a group is clipped to its clip path (to the
+/-- The trees of the group `id` in the trees `ts`, each with the ids of the groups around it (after
+`around`), from the outside in. -/
+partial def Impl.GroupTree.find (id : String) (around : List String) (ts : Array GroupTree) :
+    Array (List String × Array GroupTree) :=
+  ts.flatMap fun
+    | .leaf _ => #[]
+    | .node n children =>
+      if n == id then #[(around, children)] else find id (around ++ [n]) children
+
+/-- What the drawing of trees of groups gives: the items, the errors, and the tweens of the
+changes. -/
+structure Impl.TreeDraw where
+  /-- The items. -/
+  items : Array Morph.Item := #[]
+  /-- The errors. -/
+  errors : List String := []
+  /-- The tweens (`Drawing.tweens`). -/
+  tweens : Array (String × Rat × Array Morph.Tween) := #[]
+  deriving Inhabited
+
+/-- The items in the clip and at the opacity of the group `gr`: clipped to its clip path (to the
 outside of it for an inverse clip: the region of a large box without the path) and drawn at its
 opacity. A clip path without an outline is an error, and its group is not drawn. -/
-partial def Impl.GroupTree.shapes {K : Type} [Scalar K] [Approx K] (g : OnPage K)
-    (groups : List (GroupOf Point K)) : GroupTree → Array Shape × List String
-  | .leaf shapes => (shapes, [])
-  | .node id children =>
-    let parts := children.map (GroupTree.shapes g groups)
-    let inner := parts.flatMap (·.1)
-    let errors := parts.toList.flatMap (·.2)
-    match groups.find? (·.id == id) with
-    | none => (inner, errors)
-    | some gr =>
-      let opacity := (gr.opacity.map toFloat).getD 1
-      match gr.clip with
-      | none => (#[Shape.group inner Affine.id opacity], errors)
-      | some p =>
-        let clip : Option (Outline × Raster.FillRule) := (g.outline p).bind fun (o, rule) =>
-          if gr.clipInverse then
-            (Region.combine? .diff (Outline.rect (-20000) (-20000) 40000 40000) o .nonZero
-              rule).map fun out => (out, Raster.FillRule.nonZero)
-          else some (o, rule)
-        match clip with
-        | some (o, rule) => (#[Shape.group inner Affine.id opacity (some o) rule], errors)
-        | none => (#[], errors ++ [s!"{id}: the clip path of the scope has no outline"])
+def Impl.wrapGroup {K : Type} [Scalar K] [Approx K] (g : OnPage K) (gr : GroupOf Point K)
+    (inner : Array Morph.Item) : Array Morph.Item × List String :=
+  let opacity := (gr.opacity.map toFloat).getD 1
+  let shapes := inner.map (·.shape)
+  match gr.clip, gr.opacity with
+  | none, none => (inner, [])
+  | none, some _ => (#[{ shape := Shape.group shapes Affine.id opacity }], [])
+  | some p, _ =>
+    let clip : Option (Outline × Raster.FillRule) := (g.outline p).bind fun (o, rule) =>
+      if gr.clipInverse then
+        (Region.combine? .diff (Outline.rect (-20000) (-20000) 40000 40000) o .nonZero
+          rule).map fun out => (out, Raster.FillRule.nonZero)
+      else some (o, rule)
+    match clip with
+    | some (o, rule) => (#[{ shape := Shape.group shapes Affine.id opacity (some o) rule }], [])
+    | none => (#[], [s!"{gr.id}: the clip path of the scope has no outline"])
+
+/-- The items with the changes `cs` of the parts of their texts: each named part is moved by its
+pose, about the center of its box, and the fraction of it that is written is drawn. -/
+def Impl.changeParts {K : Type} [Scalar K] [Approx K] (g : OnPage K)
+    (cs : List (String × PartChange K)) (items : Array Morph.Item) : Array Morph.Item :=
+  cs.foldl (init := items) fun items (n, c) =>
+    let mine := fun (i : Morph.Item) => i.parts.any (·.matches n)
+    let part := items.filter mine
+    match Morph.itemsBox part with
+    | none => items
+    | some b =>
+      let o : Point := ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
+      let u := g.L.unit
+      -- the frame of the pose maps world units to points, so the part goes back to world units
+      let move := match g.frame g.depth c.pose.steps with
+        | some F => if c.pose.steps.isEmpty || !(u > 0) then none
+          else some ((Affine.translate o.x o.y).comp (F.comp ((Affine.scale (1 / u) (1 / u)).comp
+            (Affine.translate (-o.x) (-o.y)))))
+        | none => none
+      let moved := match move with
+        | some m => part.flatMap fun i => Morph.itemsOf i m
+        | none => part
+      let drawn := match c.written with
+        | some p => (Morph.written moved p).map fun shape =>
+          ({ shape, parts := (part[0]?.map (·.parts)).getD [] } : Morph.Item)
+        | none => moved
+      -- the part is drawn after the other parts, which it can pass over
+      items.filter (!mine ·) ++ drawn
+
+/-- The drawing of trees of groups. `path` has the ids of the groups around the trees, `all` the
+trees of the whole drawing, in which the elements that a change leaves are looked for, and `fuel`
+bounds the depth of changes inside changes. -/
+partial def Impl.drawTrees {K : Type} [Scalar K] [Approx K] (g : OnPage K)
+    (groups : List (GroupOf Point K)) (all : Array GroupTree) (fuel : Nat) (path : List String)
+    (ts : Array GroupTree) : TreeDraw :=
+  let join := fun (a b : TreeDraw) =>
+    ({ items := a.items ++ b.items, errors := a.errors ++ b.errors,
+       tweens := a.tweens ++ b.tweens } : TreeDraw)
+  ts.foldl (init := {}) fun acc t => join acc <| match t with
+    | .leaf items => { items }
+    | .node id children =>
+      let inner := drawTrees g groups all fuel (path ++ [id]) children
+      match groups.find? (·.id == id) with
+      | none => inner
+      | some gr =>
+        let changed : TreeDraw := match gr.change with
+          | none => inner
+          | some (.write p) => { inner with
+              items := (Morph.written inner.items p).map fun shape => { shape } }
+          | some (.parts cs) => { inner with items := changeParts g cs inner.items }
+          | some (.leave key) =>
+            match (groups.findSome? fun e => match e.change with
+              | some (.enter k p how) => if k == key then some (e.id, p, how) else none
+              | _ => none) with
+            | none => { inner with items := #[]
+                                   errors := [s!"{id}: no scope enters the change {key}"] }
+            | some (e, p, how) =>
+              -- the scope that enters draws both, unless it draws nothing itself
+              if !(GroupTree.find e [] all).isEmpty then { items := if how.copy then inner.items
+                else #[] }
+              else { inner with items :=
+                #[{ shape := Shape.group (inner.items.map (·.shape)) {} (1 - toFloat p) }] }
+          | some (.enter key p how) =>
+            let leaves := fun (l : GroupOf Point K) => match l.change with
+              | some (.leave k) => k == key
+              | _ => false
+            match fuel, groups.find? leaves with
+            | 0, _ | _, none => { inner with
+                errors := inner.errors ++ [s!"{id}: no scope leaves for the change {key}"] }
+            | fuel + 1, some l =>
+              let left := (GroupTree.find l.id [] all).foldl (init := ({} : TreeDraw))
+                fun acc (around, children) =>
+                  let own := drawTrees g groups all fuel (around ++ [l.id]) children
+                  -- the groups around the elements that leave and not around those that enter
+                  let (items, errs) := (around.filter (!path.contains ·)).foldr
+                    (init := (own.items, own.errors)) fun n (items, errs) =>
+                      match groups.find? (·.id == n) with
+                      | some h => let (is, es) := wrapGroup g h items
+                                  (is, errs ++ es)
+                      | none => (items, errs)
+                  join acc { own with items, errors := errs }
+              if p == 0 then { left with tweens := left.tweens ++ inner.tweens }
+              else if p == 1 then { inner with errors := left.errors ++ inner.errors }
+              else
+                let ts := Morph.tweens how left.items inner.items
+                { items := ts.map fun t => { shape := t.at p }
+                  errors := left.errors ++ inner.errors
+                  tweens := (left.tweens ++ inner.tweens).push (id, p, ts) }
+        let (items, errs) := wrapGroup g gr changed.items
+        { changed with items, errors := changed.errors ++ errs }
 
 /-! ### The drawing -/
 
@@ -877,6 +1054,8 @@ structure Impl.PageDraw (K : Type) where
   bounds : Array (String × Box) := #[]
   /-- The shapes of the marks that a predicate on their places selects, grouped as `shapes`. -/
   select : (Nat → Bool) → Array Shape := fun _ => #[]
+  /-- The tweens of the changes. -/
+  tweens : Array (String × Rat × Array Morph.Tween) := #[]
   /-- What is placed. -/
   geo : OnPage K
 
@@ -892,7 +1071,8 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
   let longest := placed.marks.foldl (fun n mark => max n mark.frame.steps.length) 0
   let geo0 : OnPage K :=
     { L, names := placed.names, shapes := placed.shapes, depth := 256 + 2 * longest }
-  let pass := placed.marks.foldl (Pass.add cx) ({ geo := geo0 } : Pass K)
+  let changing := (placed.groups.filter (·.change.isSome)).map (·.id)
+  let pass := placed.marks.foldl (Pass.add cx) ({ geo := geo0, changing } : Pass K)
   -- the order of drawing: by layer, and in the order of the picture inside a layer
   let indexed := (placed.marks.zip (List.range placed.marks.length))
   -- A line or outline must not supply the evidence for its text. Keep the order of the
@@ -902,14 +1082,35 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
     match pass.textStarts[i]? with
     | none => [(mark, out)]
     | some k => [(mark, out.extract 0 k), ({ mark with id := mark.id ++ " (text)" }, out.extract k)]
-  let ordered := parts.zipIdx.mergeSort fun a b => a.1.1.layer.rank ≤ b.1.1.layer.rank
-  let trees := groupTrees 0 (ordered.map fun ((mark, out), _) => (mark.groups, out))
-  let grouped := trees.map (GroupTree.shapes pass.geo placed.groups)
-  let shapes := grouped.flatMap (·.1)
-  let select := fun (keep : Nat → Bool) =>
-    let ts := groupTrees 0 (ordered.map fun ((mark, out), i) =>
-      (mark.groups, if keep i then out else #[]))
-    (ts.map (GroupTree.shapes pass.geo placed.groups)).flatMap (·.1)
+  -- the elements of a change are drawn together: on the layer of the first of them
+  let layers : Std.HashMap String Int := indexed.foldl (init := {}) fun m (mark, _) =>
+    (mark.groups.filter changing.contains).foldl (fun m id => m.insertIfNew id mark.layer.rank) m
+  let rank := fun (mark : PlacedMark K) =>
+    ((mark.groups.find? changing.contains).bind (layers[·]?)).getD mark.layer.rank
+  let ordered := parts.zipIdx.mergeSort fun a b => rank a.1.1 ≤ rank b.1.1
+  -- the items of a mark: the leaves of its text, or its shapes under the last name of its id
+  let texts := (placed.marks.zip (List.range placed.marks.length)).foldl
+    (init := ({} : Std.HashMap String (Array Morph.Item))) fun m (mark, i) =>
+      match pass.texts[i]? with
+      | some items => m.insert (if pass.textStarts.contains i then mark.id ++ " (text)" else mark.id)
+        items
+      | none => m
+  let itemsFor := fun (mark : PlacedMark K) (out : Array Shape) =>
+    if out.isEmpty then #[]
+    else match (if changing.isEmpty then none else texts[mark.id]?) with
+      | some items => items
+      | none =>
+        let last := (mark.id.splitOn ".").getLastD ""
+        let name := if last.startsWith "#" then "" else last
+        out.map fun shape => { shape, name, pen := toFloat cx.th.lineWidth / 2 }
+  let treesOf := fun (keep : Nat → Bool) => groupTrees 0 (ordered.map fun ((mark, out), i) =>
+    ({ groups := mark.groups, items := if keep i then itemsFor mark out else #[] } : Drawn))
+  let drawn := fun (keep : Nat → Bool) =>
+    let ts := treesOf keep
+    drawTrees pass.geo placed.groups ts 8 [] ts
+  let whole := drawn fun _ => true
+  let shapes := whole.items.map (·.shape)
+  let select := fun (keep : Nat → Bool) => (drawn keep).items.map (·.shape)
   let marks := parts.toArray.map fun (mark, out) =>
     let boxes := out.map markBox
     (mark.id, !out.isEmpty, if boxes.any Option.isNone then none
@@ -918,7 +1119,7 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
         | none, c => c
         | a, none => a) none)
   { shapes, box := shapeBox (.group shapes), items := pass.items,
-    errors := pass.errors.toList ++ grouped.toList.flatMap (·.2), ink := pass.ink.toList,
+    errors := pass.errors.toList ++ whole.errors, tweens := whole.tweens, ink := pass.ink.toList,
     inks := pass.inks, marks, select, geo := pass.geo
     bounds := parts.toArray.filterMap fun (mark, out) =>
       (shapeBox (.group out)).map (mark.id, ·) }
@@ -1084,7 +1285,7 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
       textErrors,
     warnings := textWarnings, inkProblems := pg.ink ++ outside ++ clipped,
-    markInk := pg.marks, select }
+    markInk := pg.marks, tweens := pg.tweens, select }
 
 /-- The text engine of the options with the texts of the picture and of its small pictures set
 once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the

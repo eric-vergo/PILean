@@ -29,6 +29,7 @@ and in the kernel.
 
 * `validSegment`, `nameKey?`, `positional`, `joinId`, `joinBytes`: the grammar of names.
 * `Key`, `keyOf`, `Key.join`: keys.
+* `hasPart`, `partSplits`: the parts of the text of a node, and the ids of the parts.
 * `Trie`, `Trie.find?`, `Trie.insert`: the table of names.
 
 ## Main results
@@ -89,6 +90,72 @@ def positional (i : Nat) : String := "#" ++ toString i
 /-- The id with the segment `seg` under the id `scope` of a scope (`""` at the top). -/
 def joinId (scope seg : String) : String :=
   if scope.isEmpty then seg else scope ++ "." ++ seg
+
+/-- True if the bytes `xs` start the bytes `ys`. -/
+def startsBytes : (xs ys : List Nat) → Bool
+  | [], _ => true
+  | _, [] => false
+  | x :: xs, y :: ys => x == y && startsBytes xs ys
+
+/-- The number of places at which the bytes `xs` are in the bytes `ys`. -/
+def countBytes (xs : List Nat) : List Nat → Nat
+  | [] => 0
+  | y :: ys => (if startsBytes xs (y :: ys) then 1 else 0) + countBytes xs ys
+
+/-- True if the byte is a letter of ASCII. -/
+def letterByte (b : Nat) : Bool := (65 ≤ b && b ≤ 90) || (97 ≤ b && b ≤ 122)
+
+/-- The bytes of a LaTeX source without its control words (`\frac`). `inside` is true after a
+backslash and in the letters after it. -/
+def dropControls (inside : Bool) : List Nat → List Nat
+  | [] => []
+  | b :: bs =>
+    if b == 92 then dropControls true bs
+    else if inside && letterByte b then dropControls true bs
+    else b :: dropControls false bs
+
+/-- The number that the decimal digits give, `none` for no digit or another byte. -/
+def digits? : List Nat → Option Nat → Option Nat
+  | [], acc => acc
+  | b :: bs, acc => if 48 ≤ b && b ≤ 57 then digits? bs (some (10 * acc.getD 0 + (b - 48))) else none
+
+/-- The name of a part without its number, and the number: `b^2#3` is `b^2` and 3. -/
+def partNumber (part : List Nat) : List Nat × Nat :=
+  let (after, before) := part.reverse.span (· != 35)
+  match before with
+  | _ :: before =>
+    match digits? after.reverse none, before with
+    | some k, _ :: _ => (before.reverse, k)
+    | _, _ => (part, 1)
+  | [] => (part, 1)
+
+/-- True if a text with the LaTeX source `text` may have the part `part`: the source has the
+characters of the part, without their spaces, as often as its number asks for; or it gives a piece
+the tag `part`; or the part is a position (`@…`), which is not looked for. The typesetter decides:
+the renderer reports a part that a text does not have. -/
+def hasPart (text part : String) : Bool :=
+  let noSpace := fun (bs : List Nat) => bs.filter (· != 32)
+  let src := noSpace (nameBytes text)
+  match noSpace (nameBytes part) with
+  | [] => false
+  | 64 :: _ => true
+  | 35 :: tag => countBytes ([123] ++ tag ++ [125]) src > 0
+  | bs =>
+    let (name, k) := partNumber bs
+    let src := if name.contains 92 then src else dropControls false src
+    max 1 k ≤ countBytes name src
+
+/-- The splits of the characters `cs` at their dots, put in front of `acc`: the characters before
+the dot (after those of `before`, which are in reverse order) and those after it. -/
+def dotSplits : (before cs : List Char) → List (String × String) → List (String × String)
+  | _, [], acc => acc
+  | before, c :: cs, acc =>
+    dotSplits (c :: before) cs
+      (if c == '.' then (String.ofList before.reverse, String.ofList cs) :: acc else acc)
+
+/-- The ways to read the id `n` as a node and the name of a part of its text: every split at a
+dot, the longest node first (a name of a part can have dots, as `0.5` does). -/
+def partSplits (n : String) : List (String × String) := dotSplits [] n.toList []
 
 /-- The key of the separator. -/
 def Key.dot : Key := byteBits sepByte
