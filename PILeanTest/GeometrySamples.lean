@@ -49,7 +49,8 @@ def ninePoint : Picture Rat where
       drawSites (medialTriangle A B C).toList,
       drawSites (orthicTriangle A B C).toList |>.stroke (.accent 1),
       drawSites (eulerTriangle A B C).toList |>.stroke (.accent 2),
-      dot H |>.label "$H$" .right,
+      dot H,
+      node "" "$H$" |>.pos (.pt H) |>.shift (-2 / 5, 1 / 2),
       dot A |>.label "$A$" .belowLeft,
       dot B |>.label "$B$" .belowRight,
       dot C |>.label "$C$" .above ]
@@ -118,8 +119,10 @@ def compassBisector : Picture (QSqrt 3) where
       dot A |>.label "$A$" .left,
       dot B |>.label "$B$" .right,
       dot M |>.label "$M$" .belowLeft,
-      dot P |>.label "$P$" .right,
-      dot Q |>.label "$Q$" .right ]
+      dot P,
+      node "" "$P$" |>.pos (.pt P) |>.shift (2 / 5, 0),
+      dot Q,
+      node "" "$Q$" |>.pos (.pt Q) |>.shift (2 / 5, 0) ]
 
 /-- The line through the two points is the perpendicular bisector; the picture has no problem and no
 floating part. -/
@@ -177,7 +180,8 @@ def radical : Picture Rat where
       c.draw,
       d.draw,
       e.draw,
-      dot R |>.label "$R$" .right ]
+      dot R,
+      node "" "$R$" |>.pos (.pt R) |>.shift (-2 / 5, 1 / 2) ]
 
 /-- The radical center has one power for the three circles, and is on the third axis. -/
 theorem radical_spec :
@@ -791,8 +795,10 @@ def rootThree : List (String × Picture (QSqrt 3)) :=
     ("modular", modular),
     ("modular-disk", modularDisk)]
 
+-- the files are calculated when they are needed, not each time that the test driver starts
+set_option compiler.extract_closed false in
 /-- The files of all pictures, in the light and in the dark theme, by name. -/
-def files : List (String × ByteArray) :=
+def files (_ : Unit) : List (String × ByteArray) :=
   let of : {K : Type} → [Scalar K] → [Approx K] → String × Picture K → List (String × ByteArray) :=
     fun (name, pic) => [("", Theme.light), ("-dark", Theme.dark)].flatMap fun (suffix, theme) =>
       let d := pic.drawing { theme }

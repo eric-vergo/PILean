@@ -19,6 +19,9 @@ and holds when they are refused.
 * `writeFiles`: the same files in another directory, to look at them.
 -/
 
+-- the checks are calculated when they run, not each time that the test driver starts
+set_option compiler.extract_closed false
+
 namespace PILeanTest.GeometryChecks
 
 open PILean PILean.Picture PILean.CompGeom PILean.Hyperbolic Geo
@@ -61,7 +64,7 @@ def rationalTriangles : List (QPoint × QPoint × QPoint) := triangles.take 4
 def val (o : Option QPoint) : QPoint := o.getD (0, 0)
 
 /-- The checks of the constructions on many data. -/
-def constructionChecks : List (String × Bool) :=
+def constructionChecks (_ : Unit) : List (String × Bool) :=
   let each := fun (f : QPoint → QPoint → QPoint → Bool) => triangles.all fun (a, b, c) => f a b c
   let eachRational := fun (f : QPoint → QPoint → QPoint → Bool) =>
     rationalTriangles.all fun (a, b, c) => f a b c
@@ -74,7 +77,7 @@ def constructionChecks : List (String × Bool) :=
       (median a b c).meet? (median b c a) == some (centroid a b c) &&
         (median c a b).contains (centroid a b c)),
     ("lines: the Euler line has the centroid, the circumcenter and the orthocenter",
-      each fun a b c => 
+      each fun a b c =>
         [centroid a b c, circumcenter a b c, orthocenter a b c, ninePointCenter a b c].all
           (eulerLine a b c).contains),
     ("lines: a bisector goes through the incenter, and the outer one is perpendicular",
@@ -113,8 +116,8 @@ def constructionChecks : List (String × Bool) :=
     ("circles: the Feuerbach point is on the two circles", (rationalTriangles.take 4).all
       fun (a, b, c) => let f := val (feuerbach? a b c)
         (ninePointCircle a b c).contains f && (incircle a b c).contains f),
-    ("circles: the tangents of a point touch the circle", let (s, t) := tangents c (26, 2)
-      !(Line.ok s) || (s.touches c && t.touches c && s.contains (26, 2) && t.contains (26, 2))),
+    ("circles: the tangents of a point touch the circle", let (s, t) := tangents c (14, 2)
+      s.ok && t.ok && s.q != t.q && [s, t].all fun l => l.touches c && l.contains (14, 2)),
     ("circles: the tangents of (5, 0) and the circle of radius 3",
       let (s, t) := tangents (⟨(0, 0), (3, 0)⟩ : Circ Rat) (5, 0)
       s.q == (9 / 5, 12 / 5) && t.q == (9 / 5, -12 / 5) ||
@@ -206,7 +209,7 @@ def accepted {K : Type} [Scalar K] (e : Elem K) : Bool :=
   p.problems.isEmpty
 
 /-- Each mark is accepted on data that have the property, and refused on data that do not. -/
-def markChecks : List (String × Bool) :=
+def markChecks (_ : Unit) : List (String × Bool) :=
   let q : Rat → Rat → QPoint := fun x y => (x, y)
   [("marks: equal lengths", accepted (equalLengths [(q 0 0, q 3 4), (q 0 0, q 5 0)]) &&
       refused (equalLengths [(q 0 0, q 3 4), (q 0 0, q 4 0)]) "misused"),
@@ -268,7 +271,7 @@ def markChecks : List (String × Bool) :=
 def flip (vs : List Pt) : List Pt := vs.reverse
 
 /-- The checks of the algorithms on all sets of points, and of the certificates on wrong data. -/
-def certificateChecks : List (String × Bool) :=
+def certificateChecks (_ : Unit) : List (String × Bool) :=
   let box : Pt × Pt := ((-10, -10), (40, 40))
   let sq : List Pt := [(0, 0), (2, 0), (2, 2), (0, 2)]
   let kite : List Pt := [(0, 0), (4, 0), (5, 3), (1, 3)]
@@ -341,7 +344,7 @@ def mulPoly (p q : List Rat) : List Rat :=
     (List.range (k + 1)).foldl (fun s i => s + p.getD i 0 * q.getD (k - i) 0) 0
 
 /-- The checks of Newton polytopes and polygons. -/
-def newtonChecks : List (String × Bool) :=
+def newtonChecks (_ : Unit) : List (String × Bool) :=
   let p : List (Nat × Nat) := [(0, 0), (3, 0), (1, 1), (0, 2)]
   let q : List (Nat × Nat) := [(1, 0), (0, 1), (2, 3), (1, 1)]
   -- polynomials from their roots, so the valuations of the roots are known
@@ -366,7 +369,7 @@ def newtonChecks : List (String × Bool) :=
 /-! ### The hyperbolic plane -/
 
 /-- The checks of the two models and of the modular group. -/
-def hyperbolicChecks : List (String × Bool) :=
+def hyperbolicChecks (_ : Unit) : List (String × Bool) :=
   let zs : List QPoint := [(0, 1), (3, 2), (-1 / 2, 5), (4, 1 / 3), (0, 7)]
   let pairs := zs.flatMap fun z => (zs.filter (· != z)).map fun w => (z, w)
   let ms := Modular.translates 4
@@ -413,8 +416,9 @@ def hyperbolicChecks : List (String × Bool) :=
 
 /-- The checks of this file and of the sample pictures: no picture has a problem or an error in its
 drawing. -/
-def checks : List (String × Bool) :=
-  constructionChecks ++ markChecks ++ certificateChecks ++ newtonChecks ++ hyperbolicChecks ++
+def checks (_ : Unit) : List (String × Bool) :=
+  constructionChecks () ++ markChecks () ++ certificateChecks () ++ newtonChecks () ++
+    hyperbolicChecks () ++
     GeometrySamples.rational.map (fun (n, p) => (s!"geometry {n}: drawn without an error",
       (p.drawing {}).errors.isEmpty)) ++
     [("geometry golden: drawn without an error",
@@ -428,7 +432,7 @@ def checks : List (String × Bool) :=
 the dark theme, in `examples/`. `update` writes them. -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
   let mut r := #[]
-  for (file, bytes) in GeometrySamples.files do
+  for (file, bytes) in GeometrySamples.files () do
     let path : System.FilePath := "examples" / file
     if update then
       IO.FS.writeBinFile path bytes
@@ -441,7 +445,7 @@ def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
 /-- Writes the files of the sample pictures to `dir`, to look at them. -/
 def writeFiles (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
-  for (file, bytes) in GeometrySamples.files do
+  for (file, bytes) in GeometrySamples.files () do
     IO.FS.writeBinFile (dir / file) bytes
 
 end PILeanTest.GeometryChecks

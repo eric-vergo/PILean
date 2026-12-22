@@ -68,7 +68,8 @@ def ninePoint : Picture Rat where
       drawSites (medialTriangle A B C).toList,
       drawSites (orthicTriangle A B C).toList |>.stroke (.accent 1),
       drawSites (eulerTriangle A B C).toList |>.stroke (.accent 2),
-      dot H |>.label "$H$" .right,
+      dot H,
+      node "" "$H$" |>.pos (.pt H) |>.shift (-2 / 5, 1 / 2),
       dot A |>.label "$A$" .belowLeft,
       dot B |>.label "$B$" .belowRight,
       dot C |>.label "$C$" .above ]
@@ -163,8 +164,10 @@ def compassBisector : Picture (QSqrt 3) where
       dot A |>.label "$A$" .left,
       dot B |>.label "$B$" .right,
       dot M |>.label "$M$" .belowLeft,
-      dot P |>.label "$P$" .right,
-      dot Q |>.label "$Q$" .right ]
+      dot P,
+      node "" "$P$" |>.pos (.pt P) |>.shift (2 / 5, 0),
+      dot Q,
+      node "" "$Q$" |>.pos (.pt Q) |>.shift (2 / 5, 0) ]
 ```
 
 :::figure ConstructionsGuide.compassBisector (alt := "A segment A B with two dashed circles of the same radius about its ends. Short arcs show where the circles meet, at P and Q. The blue line P Q cuts the segment at its middle M, with a mark of a right angle and marks of equal lengths.")
@@ -256,7 +259,8 @@ def radical : Picture Rat where
       c.draw,
       d.draw,
       e.draw,
-      dot R |>.label "$R$" .right ]
+      dot R,
+      node "" "$R$" |>.pos (.pt R) |>.shift (-2 / 5, 1 / 2) ]
 ```
 
 :::figure ConstructionsGuide.radical (alt := "Three circles that do not touch, and their three radical axes in blue. The three lines meet at one point, R.")

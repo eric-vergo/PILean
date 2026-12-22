@@ -183,7 +183,7 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--geometry-checks"] =>
-    let r := GeometryChecks.checks ++ (← GeometryChecks.goldenChecks false).toList
+    let r := GeometryChecks.checks () ++ (← GeometryChecks.goldenChecks false).toList
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).length} of {r.length} hold"
     return if r.all (·.2) then 0 else 1
@@ -308,7 +308,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++ GeometryChecks.checks.toArray ++
+    SceneChecks.checks ++ (GeometryChecks.checks ()).toArray ++
     (← GeometryChecks.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
