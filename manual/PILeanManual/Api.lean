@@ -373,7 +373,7 @@ These are the modules, grouped by their folder:
 * *Panel*:
   {ref "api-PILean.Panel.Basic"}[`PILean.Panel.Basic`],
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
-  {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`]
+  {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`],
   {ref "api-PILean.Panel.Plane"}[`PILean.Panel.Plane`]
 * *Pdf*:
   {ref "api-PILean.Pdf.Check"}[`PILean.Pdf.Check`],
@@ -460,10 +460,10 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
   {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
   {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`],
-  {ref "api-PILean.Scene.Track"}[`PILean.Scene.Track`],
-  {ref "api-PILean.Scene.Web"}[`PILean.Scene.Web`]
   {ref "api-PILean.Scene.Slides"}[`PILean.Scene.Slides`],
-  {ref "api-PILean.Scene.Video"}[`PILean.Scene.Video`]
+  {ref "api-PILean.Scene.Track"}[`PILean.Scene.Track`],
+  {ref "api-PILean.Scene.Video"}[`PILean.Scene.Video`],
+  {ref "api-PILean.Scene.Web"}[`PILean.Scene.Web`]
 * *Svg*:
   {ref "api-PILean.Svg"}[`PILean.Svg`],
   {ref "api-PILean.Svg.Inert"}[`PILean.Svg.Inert`]
@@ -722,6 +722,7 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Panel.Crowded}
 
 {include 1 PILeanManual.Api.PILean.Panel.Number}
+
 {include 1 PILeanManual.Api.PILean.Panel.Plane}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
@@ -880,12 +881,13 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Scene.Semantics}
 
-{include 1 PILeanManual.Api.PILean.Scene.Track}
-
-{include 1 PILeanManual.Api.PILean.Scene.Web}
 {include 1 PILeanManual.Api.PILean.Scene.Slides}
 
+{include 1 PILeanManual.Api.PILean.Scene.Track}
+
 {include 1 PILeanManual.Api.PILean.Scene.Video}
+
+{include 1 PILeanManual.Api.PILean.Scene.Web}
 
 {include 1 PILeanManual.Api.PILean.Sort}
 
