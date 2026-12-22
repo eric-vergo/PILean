@@ -90,6 +90,7 @@ import PILean.Raster.Blur
 import PILean.Raster.SvgRender
 import PILean.Panel.Basic
 import PILean.Panel.Crowded
+import PILean.Panel.Diagram
 import PILean.Panel.Number
 import PILean.Scene
 import PILean.Scene.Basic

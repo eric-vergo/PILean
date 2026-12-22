@@ -38,7 +38,8 @@ Each row is one capability. The columns are:
   and `picture-range-nodes` with the row and the cell of the picture, counted from the top left),
   or a check of the test module. "built (A0):" names, for the scene core, a scene of
   `PILeanTest/Scenes.lean`, or a theorem or a check of `PILeanTest/SceneChecks.lean`. "built
-  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "not built
+  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "built
+  (R2):" names figures that `PILeanTest/PanelDiagrams.lean` draws and checks as panels. "not built
   in C1" and "not built in A0" mark a row, or a part of a row, of that package that it did not
   build.
 * **What a link can state**: what a theorem linked to a picture can pin about the part of the
@@ -401,7 +402,7 @@ part for each area of the manual.
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Tree from parent and child data | Making Trees Grow | present: `Diagram.Forest`, `BinTree`, `Graph.treeLayout` | R5, F5 | G-22 Stern-Brocot tree | exact: the parent links, and every position for nodes of one size (the tidy layout over the rationals); with measured boxes: position only |
+| Tree from parent and child data | Making Trees Grow | present: `Diagram.Forest`, `BinTree`, `Graph.treeLayout` | R5, F5 | G-22 Stern-Brocot tree; built (R2): `diagram-tree`, `diagram-binary-tree` | exact: the parent links, and every position for nodes of one size (the tidy layout over the rationals); with measured boxes: position only |
 | Growth direction, level and sibling distance | Making Trees Grow, Placing Child Nodes: Default Growth Function | partial: direction in `LayeredOptions`; fixed distances in `Forest` | F5 | G-22 Stern-Brocot tree | exact |
 | Edge from the parent: straight, fork, or a custom path | Making Trees Grow, Edges From the Parent Node; Tree Library, Edges From Parent | partial: straight edges | F5 | G-22 Stern-Brocot tree | exact: the edge's ends; choice only for its kind |
 | Missing children and labels on tree edges | Making Trees Grow, Placing Child Nodes: Missing Children | partial: `BinTree` keeps the side of a lone child | F5 | G-22 Stern-Brocot tree | exact |
@@ -507,7 +508,7 @@ A plot of a floating-point function is an illustration in every row.
 | Regression line fitted to data | Fitting Lines – Regression | absent | F2b (least squares over the rationals; open question 4) | Table 2 sample: regression line | decidable: slope and intercept are the least-squares values of the rational data |
 | A raster image as the source of a plot, placed in axis coordinates | The `\addplot` Command: Using External Graphics as Plot Sources | absent | F2b (the raster mechanism of phase coloring) | G-13 Phase portrait | illustration: the raster; exact: its frame in data coordinates |
 | Phase (domain) coloring of a complex function | not in pgfplots | present: `Raster.DomainColouring` (illustration, PNG and PDF) | F2b (raster inside a vector picture, zeros and poles overlaid) | G-13 Phase portrait | illustration: the raster; exact: the overlaid zeros and poles with multiplicities (`RationalPlot.Verified`) |
-| Plots of sequences with exact points | not in pgfplots (PILean's own) | present: `Diagram.SeqPlot` | R5 | X-06 Sums of two squares | exact: every point |
+| Plots of sequences with exact points | not in pgfplots (PILean's own) | present: `Diagram.SeqPlot` | R5 | X-06 Sums of two squares; built (R2): `diagram-totient` | exact: every point |
 | Tieline plots | Two Dimensional Plot Types, Tieline Plots | absent | not supported this round: belongs to ternary diagrams | none | none |
 
 ### 2.3 Ticks, grids, legends, annotations, layout
@@ -608,7 +609,7 @@ code of the library.
 | Crossing over (a gap in the arrow below) | Three-dimensional diagrams (`crossing over`, `crossing over clearance`) | absent | F4 (cross-over gaps) | G-30 Commutative cube | exact: which arrow is over which, as data; the gap's width: choice only |
 | Pullback and pushout corners | Phantom arrows (the example with a corner symbol as a `very near start` label) | absent | F4 | G-31 Pullback square | exact: the cell that carries the corner and its direction; that the square is a pullback is a statement about the realisation, in `pilean-mathlib` |
 | Arrows with a custom path (`to path`, `controls`) | Advanced usage, Tweaking `to` paths (`to path`, `controls`, `rounded corners`) | absent | F4 | G-30 Commutative cube (variant) | exact: the control points |
-| Free drawing in a diagram, and the styles of diagrams in a plain picture | Advanced usage, Internals of `tikzcd` and the arrow commands; Drawing diagrams directly with TikZ | absent: a diagram is a closed kind | R2, R5 (a diagram is a scope of the picture core, and other elements can stand beside it) | G-17 Galois correspondence | exact: the elements, as in Table 1 |
+| Free drawing in a diagram, and the styles of diagrams in a plain picture | Advanced usage, Internals of `tikzcd` and the arrow commands; Drawing diagrams directly with TikZ | present: a `Diagram` is a panel of a picture, with a name for each mark (`PILean.Panel.Diagram`), and other elements stand beside it and refer to its marks | R2, R5 (a diagram is a scope of the picture core, and other elements can stand beside it) | G-17 Galois correspondence; built (R2): the picture `sample` | exact: the elements, as in Table 1 |
 | Commutation claims of a diagram | not in tikz-cd (PILean's own) | present: `CommDiagram.paths`, decided for finite maps; `Realisation` in `pilean-mathlib` | R5, X0 | X-11 Snake lemma | exact: which pairs of paths are claimed equal; that they are equal: a theorem about the realisation |
 
 ### 3.5 Diagram-wide options
@@ -1109,12 +1110,12 @@ package, the rows marked "kept" among them.
 |---|---|---|---|---|---|---|
 | Table 1: TikZ and PGF core | 204 | 42 | 72 | 90 | 185 | 19 |
 | Table 2: pgfplots | 73 | 28 | 4 | 41 | 60 | 13 |
-| Table 3: tikz-cd | 59 | 20 | 14 | 25 | 57 | 2 |
+| Table 3: tikz-cd | 59 | 21 | 14 | 24 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 15 | 24 | 43 | 80 | 2 |
 | Table 5: specialized mathematical pictures | 35 | 13 | 5 | 17 | 32 | 3 |
 | Table 6: Manim Community | 115 | 14 | 42 | 59 | 96 | 19 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 595 | 150 | 161 | 284 | 534 | 61 |
+| All capability tables | 595 | 151 | 161 | 283 | 534 | 61 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

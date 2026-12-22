@@ -10,7 +10,7 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Step 1 of section 11, the panels, is built. The rest is not: the other signatures and the five
+Steps 1 and 3 of section 11, the panels and the diagrams, are built. The rest is not: the other signatures and the five
 pictures of section 1 compile in a prototype against the library; section 12 says what was run with
 the prototype and what was not.
 
@@ -482,8 +482,18 @@ theorem Shape.ofLeaf?_toLeaf (n : String) (s : Shape) :
     Shape.ofLeaf? (s.toLeaf n) = some s.drawn
 theorem Diagram.shapes?_elems (d : Diagram) :
     shapes? d.elems = some (d.marks.map (·.shape.drawn))
-theorem Part.key_injective : Function.Injective Part.key
+theorem Diagram.plan_locs (d : Diagram) :
+    ({ elems := d.elems } : Picture Rat).plan.marks.map (·.shape.locs.map worldPoint?) =
+      d.marks.map (·.shape.points.map some)
+theorem Diagram.elems_problems (d : Diagram) :
+    ({ elems := d.elems } : Picture Rat).problems = []
+theorem Diagram.names_nodup (d : Diagram) : d.names.Nodup
+theorem Part.key_eq_iff {p q : Part} : p.key = q.key ↔ p.withoutEnds = q.withoutEnds
 ```
+
+`Part.key` is not injective: the key of an arrow has its number and not its ends, so two arrows of
+one number have one key. On the parts that are no arrows it is (`Part.eq_of_key_eq`), and the names
+of the elements of one diagram are distinct in every case.
 
 `Shape.drawn` is the shape without the two choices that the core makes itself: the side `auto` of
 a text is above, and the gap of a double line is the core's. With these, a statement `Faithful` of
@@ -551,7 +561,7 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 |---|---|---|---|---|
 | 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
 | 2. Axes | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
-| 3. Diagrams | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
+| 3. Diagrams (built) | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
 | 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
 | 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
 | 6. Plane geometry | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
