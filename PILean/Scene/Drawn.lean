@@ -323,11 +323,6 @@ structure WebOptions where
   stands for between two of its key frames. A point takes part in at most three tracks at once
   (the shape, the turn and the shift of its object) and in the two of the camera. -/
   tolerance : Float := 1 / 100
-  /-- For a scene that does not loop: how long the file rests on the last picture. -/
-  rest : Rat := 1
-  /-- For a scene that does not loop: how long the file takes to go from the last picture to the
-  first one. -/
-  restart : Rat := 1 / 2
 
 /-- A scene made ready for its drawings. -/
 structure Stage (K : Type) where

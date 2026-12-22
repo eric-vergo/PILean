@@ -47,8 +47,8 @@ that two files in one page agree.
 
 **The cycle.** The scene plays from 0 to its duration. A scene that loops with a cut starts again
 there; with a crossfade, its picture fades out and the first one fades in during the seam. A scene
-that does not loop rests on its last picture (`WebOptions.rest`) and then goes back to the start in
-the same way. Under `prefers-reduced-motion: reduce` the file shows its poster, a still: the
+that does not loop plays once and stays on its last picture (`fill="freeze"`); a page with a player
+offers to play it again. Under `prefers-reduced-motion: reduce` the file shows its poster, a still: the
 picture at `Scene.poster`, by default the last one that is not empty.
 
 **Seams for other parts.** A morph and a change of formula are what `Scene.at` draws between their
@@ -62,7 +62,7 @@ beyond the view that `Scene.at` gives.
 * `WebData.svg`, `WebData.live`: the file, and the file without its poster, for a page that has a
   player.
 * `WebData.pauses`, `WebData.poster`: the pause points with their captions and stills, the poster.
-* `WebOptions`: the themes, the text engine, the prefix of ids, the tolerance, the end of the play.
+* `WebOptions`: the themes, the text engine, the prefix of ids, the tolerance.
 -/
 
 namespace PILean.Scene
@@ -148,17 +148,15 @@ def moment : Rat := 1 / 8388608
 /-- The precision, in seconds, with which a change of the list of shapes inside a clip is found. -/
 def switchPrecision : Rat := 1 / 16384
 
-/-- The end of the rest on the last picture, the time at which the last picture gives way to the
-first one, and the length of the cycle. A scene of no duration has a still file and no cycle. -/
-def webClock {K : Type} (s : Scene K) (o : WebOptions) : Rat × Rat × Rat :=
+/-- The time at which the last picture gives way to the first one, and the length of the cycle. A
+scene that does not loop ends its only cycle with its last picture. A scene of no duration has a
+still file and no cycle. -/
+def webClock {K : Type} (s : Scene K) : Rat × Rat :=
   let d := s.dur
-  if d ≤ 0 then (0, 0, 0) else
+  if d ≤ 0 then (0, 0) else
   match s.loop with
-  | some .cut => (d, d, d)
-  | some (.crossfade c) => (d, d + max c 0 / 2, d + max c 0)
-  | none =>
-    let rest := d + max o.rest 0
-    (rest, rest + max o.restart 0 / 2, rest + max o.restart 0)
+  | some (.crossfade c) => (d + max c 0 / 2, d + max c 0)
+  | some .cut | none => (d, d)
 
 section Intervals
 
@@ -221,11 +219,14 @@ def intervalsOf (st : Stage K) (u v : Rat) : Write (Array Interval) := do
 def intervals (st : Stage K) : Write (Array Interval) := do
   let s := st.scene
   let d := st.prep.dur
-  let (_, turn, cycle) := webClock s st.opts
+  let (turn, cycle) := webClock s
   let mut out : Array Interval := #[]
   for (u, v) in spansOf (courseTimes s) do
     if u < v then out := out ++ (← intervalsOf st u v)
-  if d < turn then out := out.push { u := d, v := turn, left := d, right := d, still := true }
+  -- the last picture: until it gives way to the first one or, when the scene does not loop, from
+  -- the end on, where a clip of no duration may still change it
+  if d < turn || s.loop.isNone then
+    out := out.push { u := d, v := turn, left := d, right := d, still := true }
   if turn < cycle then
     out := out.push { u := turn, v := cycle, left := 0, right := 0, still := true }
   return out
@@ -244,6 +245,8 @@ structure Course (K : Type) where
   runs : List Run
   /-- The length of the cycle. -/
   cycle : Rat
+  /-- Whether the file plays one cycle and stays at its end. -/
+  once : Bool
   /-- The tolerance of a track of positions, in the pixels of the file. -/
   tol : Float
   /-- The decimals of a coordinate. -/
@@ -288,7 +291,7 @@ def Course.attribute (c : Course K) (name : String) (spans : Array Span) (write 
   let k := keyFrames write spans
   match k.const? with
   | some v => ((name, v), #[])
-  | none => ((name, k.first), #[k.animate c.cycle "animate" #[("attributeName", name)]])
+  | none => ((name, k.first), #[k.animate c.cycle c.once "animate" #[("attributeName", name)]])
 
 /-- The nodes in a group with the transformation `kind` whose values are `spans`; the nodes as they
 are when the values are all `rest`. -/
@@ -297,7 +300,7 @@ def Course.carry (c : Course K) (kind : String) (rest : String → Bool) (spans 
   let k := keyFrames write spans
   if k.keys.isEmpty || (k.const?.map rest).getD false then nodes
   else
-    #[el "g" #[] (#[k.animate c.cycle "animateTransform"
+    #[el "g" #[] (#[k.animate c.cycle c.once "animateTransform"
       #[("attributeName", "transform"), ("type", kind)]] ++ nodes)]
 
 end Tracks
@@ -857,7 +860,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   let fade := fun (k : KeyFrames) => match k.const? with
     | some v => (#[("opacity", v)], (#[] : Array Node))
     | none =>
-      (#[("opacity", k.first)], #[k.animate c.cycle "animate" #[("attributeName", "opacity")]])
+      (#[("opacity", k.first)], #[k.animate c.cycle c.once "animate" #[("attributeName", "opacity")]])
   let solid := opacity.const? == some "1"
   let nodes := match body with
     | #[(as, none)] =>
@@ -951,7 +954,7 @@ where
     if k.const? != some "1" then
       attrs := attrs.push ("opacity", k.first)
       if k.const?.isNone then
-        anims := anims.push (k.animate c.cycle "animate" #[("attributeName", "opacity")])
+        anims := anims.push (k.animate c.cycle c.once "animate" #[("attributeName", "opacity")])
     return groupNodes attrs anims inner
 
 end Tree
@@ -1031,7 +1034,7 @@ structure Sheet where
   width : Float
   /-- The height. -/
   height : Float
-  /-- The title. -/
+  /-- The title, as text without the marks of formulas (`plainText`). -/
   title : String := ""
   /-- The description. -/
   description : String := ""
@@ -1126,10 +1129,13 @@ structure WebData where
   height : Float
   /-- The animated file. -/
   sheet : Sheet
-  /-- The duration of the scene: from here the file rests on the last picture, or starts again. -/
+  /-- The duration of the scene: from here the file stays on the last picture, or starts again. -/
   dur : Rat
   /-- The length of the cycle: the `dur` of every animation of the file. -/
   cycle : Rat
+  /-- Whether the file starts again after each cycle. If not, it plays once and stays on its last
+  picture. -/
+  loops : Bool
   /-- The pause points, in order. -/
   pauses : Array WebPause
   /-- The time of the poster. -/
@@ -1153,8 +1159,8 @@ variable {K : Type} [Scalar K] [Approx K]
 
 /-- What the writer has gathered and the nodes `body`, as a sheet. -/
 def Stage.sheet (st : Stage K) (w : Writer) (page : Node) (body : Array Node) : Sheet :=
-  { width := st.size.1, height := st.size.2, title := st.scene.title
-    description := st.scene.description, page, defs := w.defs
+  { width := st.size.1, height := st.size.2, title := plainText st.scene.title
+    description := plainText st.scene.description, page, defs := w.defs
     hues := w.names.filterMap fun n => (w.hues[n]?).map (n, ·), body }
 
 /-- The page of the file. -/
@@ -1178,13 +1184,14 @@ def Stage.still (st : Stage K) (t : Rat) : Write Sheet := do
 and its sampled objects. -/
 def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array String) := do
   modify Writer.afresh
-  let (rest, turn, cycle) := webClock st.scene st.opts
+  let (turn, cycle) := webClock st.scene
+  let once := st.scene.loop.isNone
   if cycle ≤ 0 then return (← st.still 0, 0, #[])
   let ivs ← intervals st
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     return max z (max (← drawnAt st iv.left).view.2 (← drawnAt st iv.right).view.2)
   let c : Course K :=
-    { stage := st, ivs, runs := st.scene.cues.filterMap Cue.run?, cycle
+    { stage := st, ivs, runs := st.scene.cues.filterMap Cue.run?, cycle, once
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }
   let all : Shown := ivs.map fun _ => true
   let page ← st.pageNode
@@ -1204,9 +1211,9 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let level := fun (a b : Rat) (x y : Float) =>
     if a < b then #[(⟨a, b, some #[x], some #[y], .linear⟩ : Span)] else #[]
   let seam := keyFrames (fun v => fmtNum (v.getD 0 0) 4)
-    (level 0 rest 1 1 ++ level rest turn 1 0 ++ level turn cycle 0 1)
+    (level 0 st.prep.dur 1 1 ++ level st.prep.dur turn 1 0 ++ level turn cycle 0 1)
   let body := if turn < cycle && cycle > 0 then
-      #[el "g" #[] (#[seam.animate cycle "animate" #[("attributeName", "opacity")]] ++ seen)]
+      #[el "g" #[] (#[seam.animate cycle once "animate" #[("attributeName", "opacity")]] ++ seen)]
     else seen
   let still ← stillAt st poster
   let sheet := { st.sheet (← get) page body with poster := some still }
@@ -1250,7 +1257,8 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
     for (name, time, caption) in s.pauses do
       pauses := pauses.push { name, time, caption, still := ← st.still time }
     return { title := s.title, description := s.description, width := st.size.1
-             height := st.size.2, sheet, dur := d, cycle, pauses, posterTime, poster, sampled }
+             height := st.size.2, sheet, dur := d, cycle
+             loops := s.loop.isSome, pauses, posterTime, poster, sampled }
   return (run.run { memory := st.memory }).1
 
 end Web

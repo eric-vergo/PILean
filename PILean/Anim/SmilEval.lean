@@ -47,7 +47,8 @@ def putNumbers (v : String) (xs : Array Float) (decimals : Nat := 6) : String :=
 
 /-- The value of the animation element `n` at the time `t` in seconds, as the text of the attribute
 that it animates (for an `animateTransform`, with the name of its type). The result is `none` for
-an animation that SMIL makes an error (`valueAt`). -/
+an animation that SMIL makes an error, and after the end of one that does not stay there
+(`valueAt`). -/
 def textAt (n : Node) (t : Float) : Option String := do
   let .element tag attrs _ := n | none
   let xs ← valueAt n t
@@ -58,7 +59,7 @@ def textAt (n : Node) (t : Float) : Option String := do
   let text ← if discrete then
       -- the value whose key time is the last at or before the time
       let dur ← clock? ((attr? attrs "dur").getD "")
-      let u := t / dur - (t / dur).floor
+      let u ← fractionAt attrs dur t
       let kts := (entries ((attr? attrs "keyTimes").getD "")).filterMap decimal?
       vs[((List.range vs.size).filter fun i => kts.getD i 2 ≤ u).getLast?.getD 0]?
     else if vs.all (· == v0) || interpolable vs then some (putNumbers v0 xs) else none
@@ -69,7 +70,7 @@ def textAt (n : Node) (t : Float) : Option String := do
 
 /-- The tree at the time `t` in seconds, at most `fuel` elements deep: each animated attribute has
 its value at `t`, and the animation elements are left out. The error says which animation a browser
-would refuse. -/
+would refuse, or has ended without staying at its last value. -/
 def snapshot : Nat → Node → Float → Except String Node
   | 0, _, _ => throw "the tree is too deep"
   | _, .text s, _ => return .text s
@@ -85,7 +86,7 @@ def snapshot : Nat → Node → Float → Except String Node
             | throw s!"an animation without attributeName inside <{name}>"
           if done.contains target then throw s!"two animations of {target} inside <{name}>"
           done := done.push target
-          let some v := textAt c t | throw s!"an animation of {target} that a browser refuses"
+          let some v := textAt c t | throw s!"an animation of {target} that has ended or that a browser refuses"
           attrs := (attrs.filter (·.1 != target)).push (target, v)
         else kids := kids.push (← snapshot fuel c t)
       | .text s => kids := kids.push (.text s)

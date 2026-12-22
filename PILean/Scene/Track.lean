@@ -267,10 +267,13 @@ def keyFrames (write : Vec → String) (spans : Array Span) : KeyFrames := Id.ru
 
 /-- The animation element `tag` with the attributes `head` and the key frames `k` in a cycle of
 `cycle` seconds: in steps when every change is a jump, linear when no span is eased, else with one
-spline for each span. Every animation of a file has the same duration, begin and repetition. -/
-def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (tag : String)
+spline for each span. With `once` it plays one time and stays at its end, else it repeats. Every
+animation of a file has the same duration, begin and repetition. -/
+def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (once : Bool) (tag : String)
     (head : Array (String × String)) : Node := Id.run do
-  let clock := #[("dur", Smil.durText cycle), ("begin", "0s"), ("repeatCount", "indefinite")]
+  let clock := #[("dur", Smil.durText cycle), ("begin", "0s")] ++
+    if once then #[("repeatCount", "1"), ("fill", "freeze")]
+    else #[("repeatCount", "indefinite")]
   let pairs := k.keys.zip (k.keys.extract 1 k.keys.size)
   let steps := pairs.all fun ((s, a, _), (t, b, _)) => s == t || a == b
   let list := fun (xs : Array String) => ";".intercalate xs.toList
@@ -282,7 +285,8 @@ def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (tag : String)
     for (t, v, _) in k.keys do
       match out.back? with
       | some (t', v') =>
-        if v' == v || t == cycle then continue
+        -- the value at the end is seen only when the animation stays there
+        if v' == v || (t == cycle && !once) then continue
         else if t' == t then out := out.pop.push (t, v)
         else out := out.push (t, v)
       | none => out := out.push (t, v)

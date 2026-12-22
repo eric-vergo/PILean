@@ -22,8 +22,8 @@ shapes in the same order, each point within 0.05 pixels, each channel of a color
 levels, each opacity within 0.01. Neither side uses the tracks of the writer.
 
 A scene is compared at every boundary and just before and after it, at times inside every clip that
-are not multiples of the times that the writer tests, in the rest on the last picture, and in the
-seam.
+are not multiples of the times that the writer tests, after the end when it does not loop, and in
+the seam.
 
 ## Main definitions
 
@@ -368,13 +368,15 @@ def difference? : (fuel : Nat) → List Seen → List Seen → Option String
 /-! ### The checks of a file -/
 
 /-- The times at which the file of a scene is compared: each boundary, just before and after it,
-and times inside each segment. -/
+times inside each segment and, for a scene that does not loop, times after its end, where it stays
+on its last picture. -/
 def fileTimes (s : Scene Rat) : List Rat :=
   let d := s.dur
   s.boundaries.flatMap (fun t => [t, t - 1 / 3000, t + 1 / 3000].filter fun x => 0 ≤ x && x ≤ d) ++
-    s.segments.flatMap fun (a, b) =>
+    (s.segments.flatMap fun (a, b) =>
       [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map
-        fun f => a + (b - a) * f
+        (fun f => a + (b - a) * f)) ++
+    if s.loop.isNone && 0 < d then [d + 1, 2 * d + 1 / 3, 7 * d] else []
 
 /-- What is wrong with the tree `root` as the file of the scene `s`, at the times `ts` of the scene:
 an animation on another clock, a time at which something is seen that is not the picture of the
@@ -386,6 +388,9 @@ def treeProblems (s : Scene Rat) (cycle : Rat) (root : Node) (ts : List Rat)
   if let some e := Smil.invariantProblemOf? allowed 256 root then return [e]
   if (Smil.clocks 256 root).any (·[0]? != some (some (Smil.durText cycle))) then
     return ["an animation with another duration than the cycle"]
+  let once := s.loop.isNone
+  if (Smil.clocks 256 root).any (·[4]? != some (some (if once then "1" else "indefinite"))) then
+    return ["an animation that repeats, or does not, against the loop of the scene"]
   let mut out : List String := []
   for (t, pic) in ts.zip (s.atAll ts) do
     for (dark, theme) in themes do
@@ -410,8 +415,8 @@ def seamLevel (root : Node) (t : Rat) : Option Float := do
   | some (Node.element "g" as _) => (attr? as "opacity").bind fun v => (Smil.numbers v)[0]?
   | _ => none
 
-/-- What is wrong with the file `file` that the scene has with the options `opts`. -/
-def problemsOf (s : Scene Rat) (opts : WebOptions) (file : Except String WebData) : List String :=
+/-- What is wrong with the file `file` of the scene. -/
+def problemsOf (s : Scene Rat) (file : Except String WebData) : List String :=
   match file with
   | .error e => [e]
   | .ok w =>
@@ -420,12 +425,12 @@ def problemsOf (s : Scene Rat) (opts : WebOptions) (file : Except String WebData
     (match inertProblem? svg with
       | some e => [s!"the file is not inert: {e}"]
       | none => []) ++
-    (if w.cycle == (webClock s opts).2.2 then [] else ["the cycle is not that of the scene"]) ++
+    (if w.cycle == (webClock s).2 && w.loops == s.loop.isSome then [] else ["the cycle is not that of the scene"]) ++
     treeProblems s w.cycle root (fileTimes s)
 
 /-- What is wrong with the file of the scene. -/
 def fileProblems (s : Scene Rat) (opts : WebOptions := {}) : List String :=
-  problemsOf s opts (s.web opts)
+  problemsOf s (s.web opts)
 
 /-! ### Scenes for what the samples do not have -/
 
@@ -600,6 +605,10 @@ def defects : List (String × Scene Rat × (Node → Option Node)) :=
       fun as => withAttr as "begin" fun _ => "0.1s"),
     ("an animation with another duration", movingAround, onAnimation "transform" "translate"
       fun as => withAttr as "dur" fun _ => "5s"),
+    ("an animation that does not stay at its end", movingAround,
+      onAnimation "transform" "translate" fun as => as.filter (·.1 != "fill")),
+    ("an animation that repeats in a scene that plays once", movingAround,
+      onAnimation "transform" "translate" fun as => withAttr as "repeatCount" fun _ => "indefinite"),
     ("a fade that jumps", twoThemes, mapFirst fun
       | .element "animate" as cs =>
         -- a fade of a shape: its first value is 0
@@ -669,11 +678,12 @@ def stillShows (sheet : Sheet) (pic : Picture Rat) : Bool :=
 
 /-- The seam of the file: at its middle nothing of the drawing is seen, before it the last picture
 stays, at its end the first one is back. -/
-def seamHolds (s : Scene Rat) (opts : WebOptions := {}) : Bool :=
-  match s.web opts with
+def seamHolds (s : Scene Rat) : Bool :=
+  match s.web with
   | .error _ => false
   | .ok w =>
-    let (rest, turn, cycle) := webClock s opts
+    let (turn, cycle) := webClock s
+    let rest := s.dur
     let root := w.sheet.root
     let level := fun (t : Rat) (x : Float) => match seamLevel root t with
       | some y => (y - x).abs < 0.002
@@ -683,8 +693,7 @@ def seamHolds (s : Scene Rat) (opts : WebOptions := {}) : Bool :=
       | .ok seen => (difference? 100000 seen.toList (seenInPicture pic .light).toList).isNone
       | .error _ => false
     level (rest / 2) 1 && level rest 1 && level ((rest + turn) / 2) 0.5 && level turn 0 &&
-      level ((turn + cycle) / 2) 0.5 && shows rest (s.at s.dur) &&
-      shows ((s.dur + rest) / 2) (s.at s.dur) && shows (cycle - 1 / 100000) (s.at 0)
+      level ((turn + cycle) / 2) 0.5 && shows rest (s.at s.dur) && shows (cycle - 1 / 100000) (s.at 0)
 
 /-- The scene with a pause in the middle and a poster that is not at its end. -/
 def withPauses : Scene Rat where
@@ -703,13 +712,23 @@ def checks (_ : Unit) : Array (String × Bool) :=
   let written := (scenes ++ webScenes).map fun (n, s) => (n, s, Task.spawn fun _ => s.web)
   let files := written.map fun (n, s, file) =>
     (s!"scene file: {n} plays what the scene shows at each boundary and inside each clip",
-      file.map fun w => (problemsOf s {} w).isEmpty)
+      file.map fun w => (problemsOf s w).isEmpty)
   let planted := defects.map fun (n, s, f) =>
     (s!"scene file: {n} is reported", Task.spawn fun _ => caught s f)
   ((files ++ planted).map fun (n, t) => (n, t.get)).toArray ++
-  #[("scene file: a scene that does not loop rests on its last picture and goes back through an \
-        empty page", seamHolds movingAround && seamHolds pythagoras &&
-          seamHolds movingAround { rest := 3, restart := 1 }),
+  #[("scene file: a scene that does not loop plays once and stays on its last picture, also when a \
+        clip of no duration makes it at the end",
+      let vanishes : Scene Rat := { stage := [box (0, 0) (1, 1) |>.named "a",
+          box (2, 0) (3, 1) |>.named "b"], play := [slide "a" (1, 1), vanish "b"] }
+      [movingAround, vanishes].all fun s => (fileProblems s).isEmpty && match s.web with
+        | .ok w => !w.loops && w.cycle == s.dur && (w.svg.splitOn "indefinite").length == 1 &&
+            (w.svg.splitOn "fill=\"freeze\"").length > 1
+        | .error _ => false),
+    ("scene file: the title is text for a reader, without the marks of formulas",
+      match ({ movingAround with title := "The map $x^2$" } : Scene Rat).web with
+      | .ok w => (w.svg.splitOn "<title>The map x").length == 2 &&
+          (w.svg.splitOn "$").length == 1
+      | .error _ => false),
     ("scene file: the seam of a crossfade has its length, and a loop with a cut has none",
       seamHolds row && seamHolds cameraWork &&
         (match spinningLine.web with
@@ -718,7 +737,7 @@ def checks (_ : Unit) : Array (String × Bool) :=
     ("scene file: the pauses have their names, times, captions and stills, the poster its time",
       match withPauses.web with
       | .error _ => false
-      | .ok w => w.dur == 2 && w.posterTime == 1 / 2 && w.cycle == 7 / 2 &&
+      | .ok w => w.dur == 2 && w.posterTime == 1 / 2 && w.cycle == 2 && !w.loops &&
           w.pauses.toList.map (fun p => (p.name, p.time, p.caption)) == withPauses.pauses &&
           w.pauses.toList.map (·.time) == [1] &&
           stillShows w.poster (withPauses.at (1 / 2)) &&
@@ -795,7 +814,7 @@ def checks (_ : Unit) : Array (String × Bool) :=
 
 /-- The times at which a browser is asked to show the file: at most `n` boundaries, spread over the
 scene, and one time inside each clip between two of them. -/
-def browserTimes (s : Scene Rat) (n : Nat := 6) : List Rat :=
+def browserTimes (s : Scene Rat) (n : Nat := 10) : List Rat :=
   let bs := s.boundaries
   let step := max 1 ((bs.length + n - 1) / n)
   let picked := (bs.zipIdx.filter (·.2 % step == 0)).map (·.1)
@@ -821,7 +840,7 @@ def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool
       let svg := w.svg
       IO.FS.writeFile (dir / s!"{name}.svg") svg
       let stop ← IO.monoMsNow
-      let times := browserTimes s ++ [w.posterTime]
+      let times := browserTimes s ++ [s.dur, w.posterTime]
       for (t, i) in times.zipIdx do
         for (suffix, theme) in [("light", Theme.light), ("dark", Theme.dark)] do
           match (s.at t).toSvg { theme } with
@@ -829,7 +848,7 @@ def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool
           | .error e => IO.println s!"{name} at {t}: {e}"
       let numbers := ",".intercalate (times.map fun t => fmtNum (Exact.toFloat t) 6)
       entries := entries ++ [s!"\{\"name\":\"{name}\",\"cycle\":{fmtNum (Exact.toFloat w.cycle) 6},\
-        \"times\":[{numbers}]}"]
+        \"loops\":{w.loops},\"times\":[{numbers}]}"]
       let problems := if verify then fileProblems s { idPrefix := name } else []
       IO.println s!"{name}: {svg.utf8ByteSize} bytes in {stop - start} ms, sampled {w.sampled}\
         {if verify then s!", problems {problems}" else ""}"
