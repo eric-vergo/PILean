@@ -27,6 +27,11 @@ import PILeanMathlib.Examples.NumberTheory
 import PILeanMathlib.Examples.NumberTheoryFigures
 import PILeanMathlib.Polyline
 import PILeanMathlib.PictureNames
+import PILeanMathlib.RealCyc
+import PILeanMathlib.RealCyc.Field
+import PILeanMathlib.RealCyc.Polynomial
+import PILeanMathlib.RealCyc.Sign
+import PILeanMathlib.RealCyc.Sqrt
 
 /-!
 # PILean's plots against the real numbers
@@ -64,5 +69,9 @@ import PILeanMathlib.PictureNames
 * `PILeanMathlib.Examples.NumberTheoryFigures`, `PILeanMathlib.Examples.NumberTheory`: the totient,
   the number of divisors, the prime-counting function, the Ulam spiral, quadratic residues and
   the Gaussian primes, with their theorems.
+* `PILeanMathlib.RealCyc`, `PILeanMathlib.RealCyc.Sqrt`: the field of the regular polygons
+  (`PILean.Exact.RealCyc`) against the real numbers: its operations, its tests for zero and for a
+  positive number, its unit vectors and its square roots (`PILeanMathlib.RealCyc.Polynomial`,
+  `Field` and `Sign` hold the proofs).
 * `PILeanMathlib.Axioms`: the axioms every theorem depends on, checked by the build.
 -/

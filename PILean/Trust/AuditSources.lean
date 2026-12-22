@@ -42,6 +42,7 @@ import PILean.Diagram.ZeroPole
 import PILean.Exact
 import PILean.Exact.Algebraic
 import PILean.Exact.Plane
+import PILean.Exact.RealCyc
 import PILean.Exact.Spec
 import PILean.Explorer
 import PILean.Geometry
@@ -272,6 +273,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Exact.lean", include_str "../../PILean/Exact.lean"),
   ("PILean/Exact/Algebraic.lean", include_str "../../PILean/Exact/Algebraic.lean"),
   ("PILean/Exact/Plane.lean", include_str "../../PILean/Exact/Plane.lean"),
+  ("PILean/Exact/RealCyc.lean", include_str "../../PILean/Exact/RealCyc.lean"),
   ("PILean/Exact/Spec.lean", include_str "../../PILean/Exact/Spec.lean"),
   ("PILean/Explorer.lean", include_str "../../PILean/Explorer.lean"),
   ("PILean/Geometry.lean", include_str "../../PILean/Geometry.lean"),

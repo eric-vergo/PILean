@@ -110,6 +110,25 @@ not proved). The intervals are where these approximants converge fast enough: th
 logarithm at 1 and of the arctangent at 0 converge slowly near the ends of their discs, and a
 rational approximant cannot use the irrational constants (`log 2`, `π`) that would widen them.
 
+## The field of the regular polygons
+
+`PILean.Exact.RealCyc m` is a field of numbers of a picture: the rational combinations of the numbers
+`cos (2πk/m)`. The package proves it against the real numbers (`PILeanMathlib/RealCyc.lean`, with
+`RealCyc.val : RealCyc m → ℝ` for the value of a number and `RealCyc.Normal` for the lists in normal
+form, which are those that the operations give):
+
+* the operations have the values that their names say (`val_scalar_add`, `val_scalar_mul`,
+  `val_scalar_div` and the others), and two numbers in normal form with one value are equal
+  (`val_injective`);
+* for a number in normal form, `isZero` holds exactly when the value is zero (`isZero_iff`) and `pos`
+  exactly when it is positive (`pos_iff`);
+* `unit? t` is `(cos 2πt, sin 2πt)` (`val_unit?`), it is defined for every multiple of the turn
+  `1 / m` when 4 divides `m` (`unit?_isSome`), and `Picture.vertex n k` is the vertex `k` of the
+  regular `n`-gon (`val_vertex`);
+* a root that `sqrt?` gives is the square root (`val_sqrt?`), and `sqrt?` gives the root of `r² P`
+  for each rational `r` and each product `P` of different primes that divide `m`, with the prime 2
+  only when 8 divides `m` (`sqrt?_isSome`, in `PILeanMathlib/RealCyc/Sqrt.lean`).
+
 ## What is not proved
 
 * **From the exact numbers to the pixels.** The theorem is about the exact samples, which are

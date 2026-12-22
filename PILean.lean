@@ -41,6 +41,7 @@ import PILean.Plane
 import PILean.Exact.Plane
 import PILean.Exact.Algebraic
 import PILean.Exact.Spec
+import PILean.Exact.RealCyc
 import PILean.Explorer
 import PILean.Plane.Graph
 import PILean.Plane.Motion
