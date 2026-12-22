@@ -476,25 +476,32 @@ half a turn about a far centre, alone and as a panel; the check that nothing lea
   Each has the hypotheses that its data are not degenerate, as decidable tests.
 * Lines and circles: `Geo.circumcircle_contains`, `Geo.Circ.at_contains`,
   `Geo.perpBisector_equidistant`, `Geo.bisector_distSq`, `Geo.altitude_perpendicular`,
-  `Geo.orthocenter_altitude`, `Geo.tangentAt_perpendicular`, `Geo.polar_contact`,
+  `Geo.orthocenter_altitude`, `Geo.tangentAt_perpendicular`, `Geo.polar_contains_iff` (a
+  point of the circle is on the polar of `x` if and only if its tangent goes through `x`),
+  `Geo.tangents_touches`, `Geo.outerTangents_touches`, `Geo.innerTangents_touches` (the lines touch
+  the circles),
   `Geo.radicalAxis_power`, `Geo.orthogonalCircle_orthogonal`, `Geo.apollonius_contains`,
-  `Geo.invert_dot`, `Geo.invert_invert`. Triangles: `Geo.ninePointCircle_contains` (the nine points
+  `Geo.invert_dot`, `Geo.invert_invert`, `Geo.Cline.invert_contains` (the image of a circle or a line
+  has the images of its points). Triangles: `Geo.ninePointCircle_contains` (the nine points
   are on the circle), `Geo.incircle_touches`, `Geo.excircle_touches` (the lines of the sides touch
   the circle, when the field holds the center). Conics: `Geo.Conic.through_contains`,
-  `Geo.Conic.second?_contains`.
+  `Geo.Conic.second?_contains`, and over ℚ `Geo.Conic.leading_ne_of_joined` (between two points that
+  a drawn conic joins it does not go to infinity).
 * Computational geometry over ℚ. The certificates are decidable, and these say what they mean:
   `CompGeom.IsHull.halfPlane_iff` (a half-plane contains the points if and only if it contains the
   vertices), `IsHull.halfPlane_minkowski` (the same for a sum), `IsDelaunay.empty` (no point is
   inside the circle of a triangle), `IsDelaunay.disjoint` (no point is inside two triangles),
   `IsVoronoiCell.mem_iff` (the cell is the set of the points of the box to which no other point of
-  the set is nearer), `IsLowerHull.le` (no point is below a side), `multiplicity_spec`.
+  the set is nearer), `IsLowerHull.le` (no point is below a side), `isPrime_iff`,
+  `multiplicity_spec`.
 * The hyperbolic plane: `Hyperbolic.UHP.cosh_act` (a map keeps distances, given by their hyperbolic
   cosines), `Mob.act_mul`, and in the two models `Geodesic.contains_through`,
   `Geodesic.contains_bisector` (the bisector is the set of the points at equal distances),
   `cosh_of_circle`; `UHP.Geodesic.contains_act`, `Disk.geodesic_orthogonal`, `Disk.toUHP_toDisk`,
   `Disk.cosh_toDisk`.
 * What is not proved: that an algorithm gives a certified result for every input (the kernel decides
-  the certificate for the data at hand); that the triangles of a certified triangulation cover the
+  the certificate for the data at hand); that `tangents`, `outerTangents` and `innerTangents` give
+  every tangent, and that the image of a circle under an inversion has no other points; that the triangles of a certified triangulation cover the
   hull (the certificate compares the areas); that the slopes of a Newton polygon are the valuations
   of the roots; that the translates of the modular domain cover the half-plane. `lake test` compares
   these on many data (`PILeanTest/Geometry.lean`), with planted defects that the certificates and
