@@ -484,13 +484,18 @@ def followed (stage : List (Elem Rat)) (c : Clip Rat) (d : String := "d") : Scen
     play := [together [c, follow d |>.during c.dur]] }
 
 /-- True if the scene has no problem, and at every time the view and the end of the trail are where
-the renderer draws the dot `d`, to `room` units of the world. -/
+the renderer draws the dot `d`, to `room` units of the world. The trail of a dot that has moved is
+not empty; its end is not read while it is a part of the path on which the dot moves. -/
 def placedRight (s : Scene Rat) (room : Float := 1e-6) (d : String := "d") : Bool :=
   s.check.isEmpty &&
     [(1 / 7 : Rat), 1 / 2, 5 / 7, 1].all fun f =>
       let t := s.dur * f
       ((s.at t).drawing {}).errors.isEmpty && followError s "" d t < room &&
-        ((trailSegs s t "way-of-d").1.isEmpty || trailError s "way-of-d" d t < room)
+        match trailScope s t "way-of-d" with
+        | none | some (_, []) => s.centerAt d t == s.centerAt d 0
+        | some (_, body) => match body.getLast? with
+          | some (.leaf (.path _ (.segs ..) _ _)) => trailError s "way-of-d" d t < room
+          | _ => true
 
 /-- True if no picture and no clip of the scene is said to be an illustration. -/
 def heldBy (s : Scene Rat) : Bool :=
@@ -543,6 +548,20 @@ def placeChecks : Array (String × Bool) :=
           dot (.meet "p" "q" k) |>.named "d"] (slide "q" (0, 1 / 2))
       [(·.reflect (0, 0) (0, 1)), (·.scaleXY (-1) 1), (·.rotate (1 / 5) (1, 0)),
           (·.scaleXY (3 / 2) 1)].all fun f => [0, 1].all fun k => placedRight (s f k) 1e-3),
+    ("place: the meeting points of a segment and a curve are in the order of the first path",
+      let s (k : Nat) := followed
+        [segment at(4, 0) at(-4, 0) |>.named "p",
+          draw (Path.start at(-3, -1) |>.cubicTo at(-1, 4) at(1, -4) at(3, 2)) |>.named "q",
+          dot (.meet "p" "q" k) |>.named "d"] (slide "p" (0, 1 / 10))
+      [0, 1, 2].all fun k => placedRight (s k) 1e-3),
+    ("place: an object at a name, with a transformation of its own, inside a scope that has moved",
+      placedRight (followed
+        [dot at(1, 1) |>.named "a", dot (.anchor "a") |>.shift (2, 0) |>.scale 2 |>.named "d"]
+        (slide "a" (0, 1))) &&
+      placedRight (followed
+        [scope [dot at(1, 1) |>.named "a", dot (.anchor "a") |>.shift (2, 0) |>.named "d"]
+          |>.scale 2 |>.named "g"]
+        (together [slide "g.a" (0, 1), slide "g" (1, 0)]) "g.d") 1e-6 "g.d"),
     ("place: a corner is by the axes of the page, inside a scope that is turned",
       placedRight (followed [scope [dot (.corner at(0, 0) at(2, 1)) |>.named "d"]
         |>.rotate (1 / 5) |>.named "g"] (slide "g" (1, 0)) "g.d") 1e-6 "g.d" &&
@@ -602,6 +621,12 @@ def placeChecks : Array (String × Bool) :=
           |>.named "g"]
         (together [along "g.d" "g.way", turnAbout "g" (1, 1) (1 / 5)]) "g.d"
       placedRight s 1e-6 "g.d"),
+    ("place: a scope that turns does not carry an object off a path outside it",
+      let s (at_ : Rat × Rat) := followed [segment at(0, 0) at(4, 0) |>.named "way",
+          scope [dot (.pt at_) |>.named "d"] |>.named "g"]
+        (seq [alongPart "g.d" "way" 0 (1 / 2), turnAbout "g" (0, 0) (1 / 3)]) "g.d"
+      placedRight (s (0, 1)) 1e-6 "g.d" && placedRight (s (0, 0)) 1e-6 "g.d" &&
+        ((s (0, 0)).centerAt "g.d" 2).any fun c => Near.dist c.point (2, 0) < 1 / 10 ^ 20),
     ("place: a place on a path of several subpaths, straight or curved, for the camera and the \
         trail",
       let s (p : Elem Rat) := followed [p |>.named "way", dot at(0, 0) |>.named "d"]
@@ -671,6 +696,10 @@ def placeChecks : Array (String × Bool) :=
         s.check.isEmpty && ((s.at (1 / 2)).drawing {}).errors.isEmpty &&
           [(10 / 7 : Rat), 3 / 2, 2].all fun t =>
             ((s.at t).drawing {}).errors.isEmpty && trailError s "way-of-d" "d" t < 1e-6),
+    ("trail: a sampled trail along a path with such a name resolves",
+      ["p0", "p1", "p9", "p-0", "way"].all fun n =>
+        placedRight (followed [ring n (0, 0) (2, 0), dot at(0, 0) |>.named "d"]
+          (together [along "d" n, slide "d" (1, 0)])) (1 / 50)),
     ("camera: after a change of shape, the table says that a turn about the former center makes \
         the view near",
       let s (c : Clip Rat) : Scene Rat :=
