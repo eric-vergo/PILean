@@ -117,7 +117,7 @@ def rules : List (String × (Shown → Bool)) :=
           (Smil.clocks 256 root).all (·[0]? == some (some (Smil.durText x.film.duration)))),
    ("the film starts again exactly when the scene loops", fun x =>
       let loops := x.scene.loop.isSome
-      x.film.loops == loops && has x.html " data-once=\"\"" != loops &&
+      x.film.loops == loops && has x.html " data-once>" != loops &&
         (animations (.element "g" #[] x.film.wide.nodes)).all fun a =>
           a.contains ("repeatCount", if loops then "indefinite" else "1") &&
             a.contains ("fill", "freeze") != loops),
@@ -283,7 +283,7 @@ def sitePage (head text : String) : List (Bool × String) :=
       has text "<code class=\"math inline\">2\\sqrt{2}</code>\
         <span class=\"pilean-formula-text\">2√2</span>" && !has text "$",
     "the captions are those of the pause points, their formulas for the page's typesetter"),
-   (count text " data-once=\"\"" == 1,
+   (count text " data-once>" == 1,
     "the scene without a loop is played once, the other one again and again"),
    (has head "<script src=\"-verso-data/pilean-player.js\" defer=\"defer\">",
     "the page has the player's script")]

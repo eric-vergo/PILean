@@ -41,7 +41,7 @@ DEFECTS = [
      markup_check, "not its source and its words"),
     ("a caption is said with other words", 'data-say="Step 2 of 3: The center',
      'data-say="Step 2 of 3: The corner', inline_check, "are not those of the caption"),
-    ("a scene without a loop is played again and again", ' data-once=""', "", markup_check,
+    ("a scene without a loop is played again and again", ' data-once>', ">", markup_check,
      "again and again"),
     ("an element in a caption", "Step 1 of 3: ", "Step 1 of 3: <b>x</b>", markup_check,
      "a b element"),

@@ -249,7 +249,7 @@ DEFECTS = [
     ("a time that is before the jump at its pause point", 'data-time="0.33334"',
      'data-time="0.3333"', "at each step the picture"),
     ("the bar ends too early", 'data-last="3"', 'data-last="2.5"', "the end of the bar"),
-    ("a scene without a loop starts again", ' data-once=""', "", "stops at its end"),
+    ("a scene without a loop starts again", ' data-once>', ">", "stops at its end"),
     ("the poster is the start", 'data-poster="2"', 'data-poster="0"', "waits on its poster"),
     ("a formula is not said", "data-say=", "data-was=", "at each step the picture"),
     ("the page has no rule for the stills", ".pilean-motion-key-pic {display:block}", "",
