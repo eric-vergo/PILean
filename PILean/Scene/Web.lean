@@ -19,7 +19,8 @@ time. For each property of a shape, the writer looks for the form that the brows
 from few key frames and that is the drawing at all tested times (`fit`):
 
 * a **move** is a translation, a **turn** a rotation about a center, each an `animateTransform` in
-  a group of its own; shapes that move alike share the groups;
+  a group of its own; shapes that move alike share the groups. A text that stays upright while its
+  object turns turns back about its own center;
 * a **scaling**, a **linear map** or any other change of an outline is an animation of its path
   data. It is linear in the progress of a scaling or of a linear map, and the widths of lines and
   the texts do not scale, as `Scene.at` has it;
@@ -422,6 +423,9 @@ structure Motion where
   turn : Array Span := #[]
   /-- The points of the outline, and then those of its gradient. -/
   shape : Array Span := #[]
+  /-- For a shape that stays upright while its object turns: its own center, about which it turns
+  back by the same angle. -/
+  upright : Option Point := none
 
 /-- The center of the turn of a motion in an interval, from samples: the direction `r` of the
 angle, the shift `m` that a turn about the origin would leave, and the progress `f` of the angle.
@@ -500,14 +504,14 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     ps.size == own₀.size && (List.range ps.size).all fun i =>
       let d := ps.getD i default - spinBy r (own₀.getD i default)
       d.x.abs ≤ tol / 2 && d.y.abs ≤ tol / 2
-  let still := leaves.all fun (_, _, l) => (l.points.zip ps₀).all fun (p, q) =>
+  let rests := leaves.all fun (_, _, l) => (l.points.zip ps₀).all fun (p, q) =>
     (p.x - q.x).abs ≤ tol / 2 && (p.y - q.y).abs ≤ tol / 2
   let whole := fun (v : Vec) => c.ivs.map fun iv => (⟨iv.u, iv.v, some v, some v, .linear⟩ : Span)
-  if still then return { shape := whole (vecOf ps₀) }
+  if rests then return { shape := whole (vecOf ps₀) }
   let shiftOnly := leaves.all fun (_, _, l) => nearOwn ⟨1, 0⟩ l
   -- the angle by which the shape is turned from its first drawing, as the scene has it
   let named := fun (l : Leaf) => -2 * halfTurn * (l.turned - l₀.turned)
-  let turns := !shiftOnly && leaves.any fun (_, _, l) => (named l).abs > 1e-9
+  let turns := leaves.any fun (_, _, l) => (named l).abs > 1e-9
   -- the angle as the drawing has it
   let seen := fun (l : Leaf) =>
     let (x, y) := ((own l).zip own₀).foldl (init := ((0 : Float), (0 : Float)))
@@ -555,6 +559,7 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
   let get := fun (f : Rat → Leaf → Vec) (t : Rat) => do
     return (← leafAt st path t).map (f t)
   let turning := turns || rigid
+  let slid ← if shiftOnly then c.track shown tol (get fun _ l => vecOf #[center l - m₀]) else pure #[]
   if !turning && !shiftOnly then
     -- the outline as it is, or seen from its center when that takes fewer key frames
     let plain ← c.track shown tol (get fun _ l => vecOf l.points)
@@ -566,8 +571,7 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     return { shape := plain }
   let shape ← if shiftOnly || rigid then pure (whole (vecOf ps₀))
     else c.track shown tol (get shapeOf)
-  if !turning then
-    return { shape, shift := ← c.track shown tol (get fun _ l => vecOf #[center l - m₀]) }
+  if !turning then return { shape, shift := slid }
   -- the turn and the shift, interval by interval, since their center is the interval's
   let mut turn : Array Span := #[]
   let mut shift : Array Span := #[]
@@ -582,7 +586,11 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
       let f := fun (x : Vec) => (#[x.getD 0 0 / reach * 180 / halfTurn, k.x, k.y] : Vec)
       { s with x0 := s.x0.map f, x1 := s.x1.map f }
     shift := shift ++ (← one.track on tol (get fun t l => vecOf #[shiftFor k t l]))
-  return { shape, turn, shift := settle (tol / 2) shift }
+  shift := settle (tol / 2) shift
+  if shiftOnly then
+    if slid.size ≤ turn.size + shift.size then return { shape, shift := slid }
+    return { shape, turn, shift, upright := some m₀ }
+  return { shape, turn, shift }
 
 end Moves
 
@@ -856,6 +864,10 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
       groupNodes f fs paths
   let deg := fun (v : Vec) =>
     s!"{fmtNum (v.getD 0 0) 5} {fmtNum (v.getD 1 0) 4} {fmtNum (v.getD 2 0) 4}"
+  let nodes := match m.upright with
+    | none => nodes
+    | some p => c.carry "rotate" (·.startsWith "0 ") m.turn
+        (fun v => deg #[-(v.getD 0 0), p.x, p.y]) nodes
   let turned := c.carry "rotate" (·.startsWith "0 ") m.turn deg nodes
   let xy := fun (v : Vec) => s!"{fmtNum (v.getD 0 0) 3} {fmtNum (v.getD 1 0) 3}"
   return c.carry "translate" (· == "0 0") m.shift xy turned
