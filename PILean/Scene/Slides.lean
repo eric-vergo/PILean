@@ -14,8 +14,8 @@ PDF page for each, in vectors, and `Scene.writeSlides` one numbered PNG still fo
 alternative of a slide is its caption (the name of the pause point when the caption is empty), as
 it is written: a formula in a caption stays its source.
 
-A scene with a problem is not written, and neither is a scene with no pause point or with more
-than `maxSlides`. The end of the scene is a slide only when the scene ends on a pause point
+A scene with a problem is not written, and neither is a scene with no pause point, with more than
+`maxSlides`, or with a width that is not positive. The end of the scene is a slide only when the scene ends on a pause point
 (`Scene.endsOnPause`).
 
 `Scene.toSlides` gives only a file that `Pdf.check` accepts, so the limits of PILean's reader
@@ -57,8 +57,9 @@ scene ends. -/
 def endsOnPause {K : Type} (s : Scene K) : Bool :=
   (s.pauses.map fun (_, t, _) => t).contains s.dur
 
-/-- The slides of the scene, drawn: the pictures of `Scene.slides`, in order. The options
-`theme`, `engine` and `background` of the drawing are read. -/
+/-- The slides of the scene, drawn: the pictures of `Scene.slides`, in order. The options `theme`,
+`engine` and `background` of the drawing are read, and `scale`: a page without a pixel at that scale
+is refused, as `Scene.plan` refuses it. -/
 def slideDrawings (opts : BakeOptions := {}) : Except String (Array Slide) := do
   refusal s
   let ps := s.pauses
@@ -68,7 +69,10 @@ def slideDrawings (opts : BakeOptions := {}) : Except String (Array Slide) := do
   let pictures := s.atAll (ps.map fun (_, t, _) => t)
   (ps.zip pictures).toArray.mapM fun ((name, time, caption), pic) => do
     match drawingOf opts pic with
-    | .ok drawing => return { name, caption, time, drawing }
+    | .ok drawing =>
+      let (w, h) := Picture.Impl.imageSize drawing opts.scale
+      if w == 0 || h == 0 then throw s!"the slide {repr name}: the page has no pixels"
+      return { name, caption, time, drawing }
     | .error e => throw s!"the slide {repr name}: {e}"
 
 /-- The page of a slide. -/
