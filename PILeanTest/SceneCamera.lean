@@ -15,6 +15,8 @@ import PILeanTest.Scenes
 * `slidingTangent`: a tangent on a parabola, its numbers, a trail, a camera and an inset.
 * `dotWithTrail` (R-13), `fadingTrail`, `cameraFollowsGraph` (R-19), `zoomedInset` (R-20).
 * `openingInset`: an inset that comes in, goes 25 times nearer, and leaves.
+* `movingTip`: a point where two circles meet, followed by an inset, and a walk on spokes given by
+  polar points in a scope that turns.
 * `effects`, `entrances`: every effect, and the entrances made of two phases.
 * `cameraScenes`: the scenes by name.
 -/
@@ -192,6 +194,30 @@ def openingInset : Scene Rat where
     [ wait (1 / 2), fadeIn "gap", (cameraTo (-3 / 4, 1 / 400) (3 / 50)).inView "gap" |>.during 2,
       wait (1 / 2), fadeOut "gap" ]
 
+/-- Two circles meet at a tip. One of them moves, and an inset follows the tip, which leaves a trail.
+Then a dot walks along three spokes, one path whose ends are polar points, while the wheel of the
+spokes turns, and a line is drawn around the turned circle. -/
+def movingTip : Scene Rat where
+  title := "A tip where two circles meet"
+  frame := { height := 6 }
+  stage :=
+    [ circle at(-2, 0) at(0, 0) |>.accent 0 |>.named "window",
+      circle at(0, 0) at(2, 0) |>.accent 1 |>.named "moved",
+      dot (.meet "window" "moved" 0) |>.named "tip",
+      scope
+        [ draw (.segs ((List.range 3).flatMap fun (k : Nat) =>
+            [.move at(0, 0), .line (.polar at(0, 0) (4 / 3) (1 / 7 + (k : Rat) / 5))]))
+            |>.named "spokes",
+          dot at(0, 0) |>.named "walker" ] |>.shift (3, -1) |>.named "wheel" ]
+  trails := [trail "tip" { stroke := some (.accent 2), width := some 2 },
+    trail "wheel.walker" { stroke := some (.accent 3), width := some 2 }]
+  insets := [inset "near" (-1, 7 / 4) 1 (3 / 5, 11 / 20) (19 / 20, 19 / 20)]
+  play :=
+    [ together [slide "moved" (3 / 2, -1 / 2), (follow "tip").inView "near"] |>.during 2,
+      together [along "wheel.walker" "wheel.spokes", turnAbout "wheel" (3, -1) (1 / 5)]
+        |>.during 3,
+      turn "moved" (1 / 8), circumscribe "moved" ]
+
 /-! ### Effects -/
 
 /-- Every effect on its own object, one after the other. -/
@@ -233,7 +259,7 @@ def cameraScenes : List (String × Scene Rat) :=
   [("fifths", fifths), ("cycloid", cycloid), ("slidingTangent", slidingTangent),
     ("dotWithTrail", dotWithTrail), ("fadingTrail", fadingTrail),
     ("cameraFollowsGraph", cameraFollowsGraph), ("zoomedInset", zoomedInset),
-    ("openingInset", openingInset),
+    ("openingInset", openingInset), ("movingTip", movingTip),
     ("effects", effects), ("entrances", entrances)]
 
 end PILeanTest.SceneCamera

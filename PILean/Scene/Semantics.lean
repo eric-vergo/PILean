@@ -1589,14 +1589,29 @@ def Prepared.trace (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cue
     let first := (a * n).floor + 1
     let count := ((b * n).ceil - first).toNat
     let leg (t : Rat) : Nat := p.legAt w (p.valueFn t) t
-    -- a place that jumps to another subpath of its path starts a new line
-    let s := (List.range count).foldl (fun (acc : Tracing K × Nat) (i : Nat) =>
+    let place (t : Rat) (s : Tracing K) := p.trailPoint w point pre t s
+    let moveTo (s : Tracing K) (cs : Coord K × Tracing K) : Tracing K :=
+      { cs.2 with segs := .move cs.1 :: s.segs }
+    -- a place that jumps to another subpath of its path starts a new line: the time `t` of the
+    -- number `k` of the subpath, after the time `t₀` of the number `k₀`, with the jump between two
+    -- times that are found by halvings
+    let next (acc : Tracing K × Rat × Nat) (t : Rat) (k : Nat)
+        (last : Tracing K → Coord K × Tracing K) : Tracing K × Rat × Nat :=
+      let (s, t₀, k₀) := acc
+      if k == k₀ then (lineTo s (last s), t, k)
+      else
+        let (x, y) := (List.range 12).foldl (fun (x, y) _ =>
+          let m := (x + y) / 2
+          if leg m == k₀ then (m, y) else (x, m)) (t₀, t)
+        let s := lineTo s (place x s)
+        let s := moveTo s (place y s)
+        (lineTo s (last s), t, k)
+    let acc := (List.range count).foldl (fun (acc : Tracing K × Rat × Nat) (i : Nat) =>
       let t : Rat := ((first + i : Int) : Rat) / n
-      let k := leg t
-      let (c, s) := p.trailPoint w point pre t acc.1
-      if k == acc.2 then ({ s with segs := .line c :: s.segs }, k)
-      else ({ s with segs := .move c :: s.segs }, k)) (start a s, leg a)
-    { lineTo s.1 (ending b s.1) with loose := true }
+      next acc t (leg t) (place t)) (start a s, a, leg a)
+    let q := p.before b
+    let (s, _) := next acc b (q.legAt (w.before b) (q.valueFn b) b) (ending b)
+    { s with loose := true }
   let out := spans.foldl (fun s (a, b) =>
     -- a clip without a duration can move the point from one place to another
     let s : Tracing K := if cues.any fun c => c.start == a && c.stop == a then

@@ -618,7 +618,19 @@ def placeChecks : Array (String × Bool) :=
         [draw (.segs [.move at(0, 0), .line at(2, 0), .move at(0, 2), .line at(2, 2)])
           |>.named "way", dot at(0, 0) |>.named "d"]
         (together [along "d" "way" |>.rate .linear, slide "d" (0, 1)])
-      ((trailSegs s 1 "way-of-d").1.countP fun | .move _ => true | _ => false) == 2),
+      -- the jump is at the time 1/2; just after it no sample is on the second subpath yet
+      [(1 / 2 + 1 / 1000 : Rat), 3 / 5, 1].all fun t =>
+        let (segs, sampled) := trailSegs s t "way-of-d"
+        let ends := segs.filterMap fun
+          | .move (.pt p) => some (true, p)
+          | .line (.pt p) => some (false, p)
+          | _ => none
+        let near (p q : Rat × Rat) : Bool := Near.dist p q < 1 / 50
+        sampled && ends.length == segs.length && (ends.countP (·.1)) == 2 &&
+          -- the first line goes to the end of the first subpath, the second starts at the next one
+          match ends.dropWhile (·.1) |>.span (!·.1) with
+          | (first, (_, q) :: _) => first.getLast?.any (near ·.2 (2, 1 / 2)) && near q (0, 5 / 2)
+          | _ => false),
     ("trail: after a turn of more than a full turn the trail goes on from the object",
       [(5 / 4 : Turn), -9 / 4].all fun q =>
         let s := followed [dot at(1, 0) |>.named "d"]
