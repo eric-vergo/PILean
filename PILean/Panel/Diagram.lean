@@ -33,6 +33,7 @@ is a node, each other shape is a path. Two choices of the diagram are those of t
 * The accents and the first six series colors are the roles of the theme. The other six are the
   first six mixed with the ink.
 * A tinted or opaque inside is on the layer `background`, so it lies under each line and each text.
+  The tint of a circle is translucent, so that the circles of a Venn diagram are all seen.
 * An arrowhead of an edge, which ends at the marker of a vertex, stops short of it.
 
 The renderer of a `Diagram` looks for a free side for a text with the side `auto`. A picture does
@@ -225,13 +226,24 @@ def Ink.inside? : Ink → Option (Picture.Paint × Option Rat)
   | .series k true => some (.flat (seriesInk k) true, some (3 / 10))
   | _ => none
 
+/-- The inside of a circle, with its opacity. The circles of a set system cross, so a tint is
+translucent: the arcs of each circle are seen through the others. -/
+def Ink.veil? : Ink → Option (Picture.Paint × Option Rat)
+  | .tint k => some (.flat (.accent k) true, some (3 / 10))
+  | k => k.inside?
+
 /-- The style that the ink gives a mark of the part `p` with the shape `s`. An arrowhead of an edge
 stops short of the marker of the vertex that it goes to. -/
 def Ink.look (k : Ink) (p : Part) (s : Shape) : StyleDelta :=
   match s with
   | .text .. => { textInk := k.line? }
-  | .rect .. | .circle .. =>
+  | .rect .. =>
     match k.inside? with
+    | some (paint, o) =>
+      { stroke := k.line?, fill := some paint, fillOpacity := o, layer := some .background }
+    | none => { stroke := k.line? }
+  | .circle .. =>
+    match k.veil? with
     | some (paint, o) =>
       { stroke := k.line?, fill := some paint, fillOpacity := o, layer := some .background }
     | none => { stroke := k.line? }
@@ -996,14 +1008,21 @@ theorem path_points (tbl : Trie (PEntry Rat)) (ctx : Ctx Rat) (hw : ctx.why = no
 /-- A mark is filled with a flat color or not at all. -/
 theorem look_fill (k : Ink) (p : Part) (s : Shape) :
     (k.look p s).fill = none ∨ ∃ i solid, (k.look p s).fill = some (.flat i solid) := by
-  have inside : (k.inside? = none) ∨ ∃ i solid o, k.inside? = some (.flat i solid, o) := by
+  have inside : k.inside? = none ∨ ∃ i solid o, k.inside? = some (.flat i solid, o) := by
     unfold Ink.inside?
     split <;> simp
+  have veil : k.veil? = none ∨ ∃ i solid o, k.veil? = some (.flat i solid, o) := by
+    unfold Ink.veil?
+    split
+    · simp
+    · exact inside
   unfold Ink.look
   split
   · exact .inl rfl
-  iterate 2
-    rcases inside with h | ⟨i, solid, o, h⟩
+  · rcases inside with h | ⟨i, solid, o, h⟩
+    · rw [h]; exact .inl rfl
+    · rw [h]; exact .inr ⟨i, solid, rfl⟩
+  · rcases veil with h | ⟨i, solid, o, h⟩
     · rw [h]; exact .inl rfl
     · rw [h]; exact .inr ⟨i, solid, rfl⟩
   · split <;> exact .inl rfl

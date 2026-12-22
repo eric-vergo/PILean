@@ -191,6 +191,11 @@ def checks : Array (String × Bool) :=
       | _ => false),
     ("panel diagrams: a node at a named coordinate is no shape",
       (Shape.ofLeaf? (.node "n" (.anchor "a") "$x$" .center {} [] [])).isNone),
+    ("panel diagrams: the circles of a set system are translucent",
+      let fills := Diagrams.venn.elems.filterMap fun
+        | .leaf (.path _ (.segs [.circle ..] _) st _) => some st.fillOpacity
+        | _ => none
+      fills == List.replicate 3 (some (3 / 10))),
     ("panel diagrams: every mark of an order, a tree and an arrow is seen, in both themes",
       joined.problems.isEmpty && joined.visibility.isEmpty),
     ("panel diagrams: in a tableau, only a cell whose sides are those of its neighbors is reported",
