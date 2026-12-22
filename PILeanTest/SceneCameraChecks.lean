@@ -325,7 +325,8 @@ def cameraChecks : Array (String × Bool) :=
         the page",
       (slidingTangent.boundaries ++ [(7 / 2), 13 / 2]).all fun t =>
         let pic := slidingTangent.at t
-        let fixed : Pinned Rat := { ids := ["place", "slope"], view := (slidingTangent.at 0).view.get! }
+        let fixed : Pinned Rat :=
+          { ids := ["place", "slope"], view := (slidingTangent.at 0).view.get! }
         pic.pinned == some fixed &&
           !(((pic.drawing {}).inkProblems.any fun e =>
             "place".isPrefixOf e || "slope".isPrefixOf e)) &&
@@ -474,6 +475,189 @@ def trailChecks : Array (String × Bool) :=
       problemsWith [slide "d" (1, 0)]
         [trail "d", { trailOf "d" (0, 0) with name := "other" }] == [])]
 
+/-! ### Places that names, directions, lengths and meeting points give -/
+
+/-- The scene of the stage `stage` with a camera that follows the dot `d` and a trail of it, while
+the clip `c` runs; a sampled trail has 6 places a second. -/
+def followed (stage : List (Elem Rat)) (c : Clip Rat) (d : String := "d") : Scene Rat :=
+  { stage, trails := [{ of := d, name := "way-of-d", samples := 6 }]
+    play := [together [c, follow d |>.during c.dur]] }
+
+/-- True if the scene has no problem, and at every time the view and the end of the trail are where
+the renderer draws the dot `d`, to `room` units of the world. -/
+def placedRight (s : Scene Rat) (room : Float := 1e-6) (d : String := "d") : Bool :=
+  s.check.isEmpty &&
+    [(1 / 7 : Rat), 1 / 2, 5 / 7, 1].all fun f =>
+      let t := s.dur * f
+      ((s.at t).drawing {}).errors.isEmpty && followError s "" d t < room &&
+        ((trailSegs s t "way-of-d").1.isEmpty || trailError s "way-of-d" d t < room)
+
+/-- True if no picture and no clip of the scene is said to be an illustration. -/
+def heldBy (s : Scene Rat) : Bool :=
+  s.table.all (·.whys.isEmpty) && [(1 / 7 : Rat), 1 / 2, 1].all fun f =>
+    !(s.cameraAt (s.dur * f)).near
+
+/-- True if the row of the camera that follows says that it is an illustration, and the camera says
+that it is near. -/
+def saidNear (s : Scene Rat) : Bool :=
+  (s.table.filter (·.object == "")).map (·.whys) == [[.follow]] && (s.cameraAt (s.dur / 2)).near
+
+/-- The named circle about `c` through `p`. -/
+def ring (n : String) (c p : Rat × Rat) : Elem Rat := circle (.pt c) (.pt p) |>.named n
+
+/-- The checks of the places of objects whose coordinates points do not give. -/
+def placeChecks : Array (String × Bool) :=
+  let a : Elem Rat := dot at(-2, 0) |>.named "a"
+  let b : Elem Rat := dot at(2, 1) |>.named "b"
+  #[("place: an object at a polar point, exact at the turns that the field holds and near at the \
+        others",
+      let s (t : Turn) := followed [a, dot (.polar (.anchor "a") 3 t) |>.named "d"]
+        (slide "a" (1, 2))
+      placedRight (s (1 / 4)) && placedRight (s (1 / 5)) &&
+        (s (1 / 4)).centerAt "d" 1 == some ⟨(-1, 5), false⟩ &&
+        ((s (1 / 5)).centerAt "d" 1).map (·.near) == some true && saidNear (s (1 / 5))),
+    ("place: an object between, beside and at the corner of others that move, exactly",
+      let s (c : Coord Rat) := followed [a, b, dot c |>.named "d"]
+        (together [slide "a" (1, 2), slide "b" (0, -3)])
+      [.between (.anchor "a") (.anchor "b") (1 / 3), .shift (.anchor "b") (1, 1),
+          .corner (.anchor "a") (.anchor "b"), .anchor "a",
+          .foot (.pt (0, 3)) (.anchor "a") (.anchor "b"),
+          .lineMeet (.anchor "a") (.anchor "b") (.pt (0, -4)) (.pt (0, 4))].all (fun c =>
+        placedRight (s c) && !((s c).centerAt "d" (1 / 2)).any (·.near)) &&
+        heldBy (s (.between (.anchor "a") (.anchor "b") (1 / 3))) && heldBy (s (.anchor "a"))),
+    ("place: an object at a meeting point of two circles, of a circle and a line, and of two \
+        curves, while they move",
+      let s (p q : Elem Rat) (k : Nat) := followed
+        [p |>.named "p", q |>.named "q", dot (.meet "p" "q" k) |>.named "d"]
+        (together [slide "p" (1 / 2, 1 / 3), turnAbout "q" (0, 0) (1 / 7)])
+      let c := circle at(0, 0) at(2, 0)
+      let c' := circle at(2, 0) at(2, 9 / 4)
+      let l := segment at(-3, 1) at(4, 1 / 2)
+      let w := draw (Path.start at(-3, -1) |>.cubicTo at(-1, 4) at(1, -4) at(3, 2))
+      [(c, c', 0), (c, c', 1), (c, l, 0), (l, c, 1), (l, w, 0), (w, l, 0), (w, c, 0),
+          (ellipse at(0, 0) at(3, 0) at(0, 1), c, 1)].all fun (p, q, k) =>
+        placedRight (s p q k) 1e-3 && saidNear (s p q k)),
+    ("place: a meeting point that the field holds is exact, and one that does not exist is \
+        reported",
+      let s (q : Rat × Rat) : Scene Rat := followed
+        [ring "p" (0, 0) (5, 0), segment (.pt (3, -9)) (.pt q) |>.named "q",
+          dot (.meet "p" "q" 1) |>.named "d"] (wait 1)
+      (s (3, 9)).centerAt "d" 0 == some ⟨(3, -4), false⟩ && heldBy (s (3, 9)) &&
+        placedRight (s (3, 9)) && (s (9, -9)).problems.contains (.noCenter 0 "d")),
+    ("place: a path whose end is a polar point, or a point that moves, holds a camera and a trail",
+      let s (e : Coord Rat) := followed
+        [a, segment at(0, 0) e |>.named "way", dot at(0, 0) |>.named "d"]
+        (together [slide "a" (0, 2), along "d" "way"])
+      placedRight (s (.polar (.pt (0, 0)) 3 (1 / 5))) && placedRight (s (.anchor "a")) &&
+        saidNear (s (.polar (.pt (0, 0)) 3 (1 / 5))) &&
+        placedRight (followed [segment at(0, 0) (.polar (.pt (0, 0)) 3 (1 / 5)) |>.named "way",
+          dot at(0, 0) |>.named "d"] (along "d" "way"))),
+    ("place: the names of a coordinate are those of its scope, as the picture core has them",
+      let s := followed
+        [scope [dot at(1, 1) |>.named "a", dot (.shift (.anchor "a") (1, 0)) |>.named "d"]
+            |>.named "g",
+          dot at(-3, -3) |>.named "a"] (slide "g.a" (0, 2)) "g.d"
+      placedRight s 1e-6 "g.d" && s.centerAt "g.d" 1 == some ⟨(2, 3), false⟩),
+    ("place: an object that is moved itself while the elements of its coordinate move",
+      let s := followed [a, dot (.shift (.anchor "a") (1, 0)) |>.named "d"]
+        (together [slide "a" (0, 2), slide "d" (1, 1 / 2), scaleAbout "d" (1, 1) 2])
+      let s' := followed [a, dot (.shift (.anchor "a") (1, 0)) |>.named "d"]
+        (together [slide "a" (0, 2), turnAbout "d" (3, 1) (1 / 4)])
+      placedRight s && s'.centerAt "d" 1 == some ⟨(2, -3), false⟩ &&
+        followError s' "" "d" 1 < 1e-6),
+    ("place: a dependent element at a polar point of a tracked turn",
+      let s : Scene Rat :=
+        { trackers := [("x", 0)]
+          derived := [fun v => dot (.polar (.pt (0, 0)) 2 (v "x")) |>.named "d"]
+          trails := [{ of := "d", name := "way-of-d" }]
+          play := [together [set "x" (2 / 3), follow "d"]] }
+      placedRight s && saidNear s),
+    ("place: an object on a path inside a scope that is shifted, turned or scaled, and on a path \
+        outside a scope that has moved",
+      let way : Elem Rat := segment at(0, 0) at(4, 0) |>.named "way"
+      let g (e : Elem Rat) := e |>.named "g"
+      let inside (f : Elem Rat → Elem Rat) := followed
+        [g (f (scope [way, dot at(0, 0) |>.named "d"]))]
+        (along "g.d" "g.way") "g.d"
+      [(·.shift (0, 2)), (·.scale 2 |>.shift (1, 1)), (·.rotate (1 / 8)),
+          (·.scaleXY 2 1)].all (fun f => placedRight (inside f) 1e-6 "g.d") &&
+        (inside (·.shift (0, 2))).centerAt "g.d" (1 / 2) == some ⟨(2, 2), false⟩ &&
+        let s : Scene Rat := followed [way, g (scope [dot at(0, 0) |>.named "d"])]
+          (seq [slide "g" (0, 2), along "g.d" "way"]) "g.d"
+        s.check.isEmpty && [(5 / 4 : Rat), 3 / 2, 2].all fun t =>
+          followError s "" "g.d" t < 1e-6 && trailError s "way-of-d" "g.d" t < 1e-6),
+    ("place: an object that is on a path and has an offset, inside a scope that turns",
+      let s := followed [scope [segment at(0, 0) at(4, 0) |>.named "way", dot at(0, 1) |>.named "d"]
+          |>.named "g"]
+        (together [along "g.d" "g.way", turnAbout "g" (1, 1) (1 / 5)]) "g.d"
+      placedRight s 1e-6 "g.d"),
+    ("place: a place on a path of several subpaths, straight or curved, for the camera and the \
+        trail",
+      let s (p : Elem Rat) := followed [p |>.named "way", dot at(0, 0) |>.named "d"]
+        (along "d" "way" |>.rate .linear)
+      let straight := draw (.segs [.move at(0, 0), .line at(2, 0), .move at(0, 2), .line at(2, 2)])
+      let curved := draw (.segs [.move at(0, 0), .quad at(1, 1) at(2, 0), .move at(0, 2),
+        .quad at(1, 3) at(2, 2)])
+      let trims (p : Elem Rat) (t : Rat) : List (Option (Rat × Rat)) :=
+        ((trailScope (s p) t "way-of-d").map (·.2)).getD [] |>.map fun
+          | .scope _ [.leaf (.path _ _ st _)] => st.trim
+          | _ => none
+      let near (c : Option (Spot Rat)) (x y : Rat) : Bool :=
+        c.any fun c => Near.dist (Near.ratPoint c.point) (x, y) < 1 / 50
+      (s straight).check.isEmpty && (s curved).check.isEmpty &&
+        (s straight).centerAt "d" (3 / 4) == some ⟨(1, 2), false⟩ &&
+        near ((s curved).centerAt "d" 1) 2 2 && near ((s curved).centerAt "d" (1 / 4)) 1 (1 / 2) &&
+        -- the trail covers the first subpath, then the second one
+        trims straight (1 / 4) == [some (0, 1 / 2)] &&
+        trims straight (3 / 4) == [some (0, 1), some (0, 1 / 2)] &&
+        !(trailSegs (s straight) (3 / 4) "way-of-d").2 &&
+        (trailSegs (s curved) (3 / 4) "way-of-d").2 &&
+        [(1 / 4 : Rat), 3 / 4, 1].all fun t => followError (s curved) "" "d" t < 1 / 50),
+    ("place: a sampled trail has no line between two subpaths of its path",
+      let s := followed
+        [draw (.segs [.move at(0, 0), .line at(2, 0), .move at(0, 2), .line at(2, 2)])
+          |>.named "way", dot at(0, 0) |>.named "d"]
+        (together [along "d" "way" |>.rate .linear, slide "d" (0, 1)])
+      ((trailSegs s 1 "way-of-d").1.countP fun | .move _ => true | _ => false) == 2),
+    ("trail: after a turn of more than a full turn the trail goes on from the object",
+      [(5 / 4 : Turn), -9 / 4].all fun q =>
+        let s := followed [dot at(1, 0) |>.named "d"]
+          (seq [turnAbout "d" (0, 0) q, slide "d" (-3, 1)])
+        placedRight s &&
+          -- where the slide starts, the drawn line of the trail has a corner
+          match drawnAt s 1 "d", ((s.at 2).drawing {}).items.find? (fun it =>
+              it.path && "way-of-d.".isPrefixOf it.id) with
+          | some ({ center := some c, .. }, u), some it => it.outline.cmds.any fun
+              | .cubic _ _ q => distance u q c < 1e-6
+              | _ => false
+          | _, _ => false),
+    ("trail: `turnsPath` with a turn of more than a full turn ends where the turns take the point",
+      let turns : List ((Rat × Rat) × Turn) := [((0, 0), 5 / 4), ((1, 1), 7 / 3)]
+      let d := ({ elems := [draw (turnsPath (1, 0) turns) |>.named "p"] ++ turnsDots (1, 0) turns }
+        : Picture Rat).drawing {}
+      match (d.items.find? (·.id == "p")).bind (lastPoint ·.outline),
+          d.items.back?.bind (·.center) with
+      | some p, some q => distance d.layout.unit p q < 1e-6
+      | _, _ => false),
+    ("trail: a path with a name that a trail could give to its coordinates keeps its name",
+      let s (n : String) (fade : Option Rat) : Scene Rat :=
+        { stage := [ring n (0, 0) (2, 0), dot at(0, 0) |>.named "d"]
+          trails := [{ of := "d", name := "way-of-d", fade }]
+          play := [along "d" n, turnAbout "d" (0, 0) (1 / 5)] }
+      [s "p0" none, s "p1" none, s "p0_0" (some 1), s "p11_0" (some 1), s "way" none].all fun s =>
+        s.check.isEmpty && ((s.at (1 / 2)).drawing {}).errors.isEmpty &&
+          [(10 / 7 : Rat), 3 / 2, 2].all fun t =>
+            ((s.at t).drawing {}).errors.isEmpty && trailError s "way-of-d" "d" t < 1e-6),
+    ("camera: after a change of shape, the table says that a turn about the former center makes \
+        the view near",
+      let s (c : Clip Rat) : Scene Rat :=
+        { stage := [dot at(1, 0) |>.named "d"]
+          play := [turn "d" (1 / 5), c, together [slide "d" (1, 0), follow "d"]] }
+      let row (c : Clip Rat) := (s c).table.getLast?.map (·.whys)
+      row (become "d" (dot at(2, 0))) == some [.follow] && row (wait 0) == some [] &&
+        ((s (become "d" (dot at(2, 0)))).cameraAt (3 / 2)).near &&
+        !((s (wait 0)).cameraAt (3 / 2)).near)]
+
 /-- The checks of numbers. -/
 def numberChecks : Array (String × Bool) :=
   #[("number: a number is rounded to the nearest, a half away from zero, and zero has no sign",
@@ -499,6 +683,19 @@ def numberChecks : Array (String × Bool) :=
           | _ => none
         text "place" == some ("x = " ++ decimalText 2 x) &&
           text "slope" == some ("slope = " ++ decimalText 2 (x / 2)))]
+
+/-- True if a line drawn around the object `c` is outside its box by the room of the clip, to a
+hundredth of a unit, half way through the clip. -/
+def aroundDrawn (e : Elem Rat) (before : List (Clip Rat)) : Bool :=
+  let s : Scene Rat := { stage := [e |>.named "c"], play := before ++ [circumscribe "c"] }
+  let d := (s.at (s.dur - 1)).drawing {}
+  let u := d.layout.unit
+  s.check.isEmpty && d.errors.isEmpty &&
+    match (d.items.find? (·.id == "c")).bind (·.outline.bounds),
+        (d.items.find? (·.id.endsWith ".line")).bind (·.outline.bounds) with
+    | some b, some l =>
+      [b.x0 - l.x0, b.y0 - l.y0, l.x1 - b.x1, l.y1 - b.y1].all fun x => (x - 6).abs < u / 100
+    | _, _ => false
 
 /-- The checks of effects. -/
 def effectChecks : Array (String × Bool) :=
@@ -543,6 +740,22 @@ def effectChecks : Array (String × Bool) :=
             Float.abs (b.x1 - b.x0 - 4 * d.layout.unit) < 1e-2 * d.layout.unit
         | none => false
       | none => false),
+    ("effect: a circumscribed line is outside a circle, an ellipse and an arc that are turned",
+      aroundDrawn (circle at(0, 0) at(2, 0)) [] &&
+        aroundDrawn (circle at(0, 0) at(2, 0)) [turn "c" (1 / 8)] &&
+        aroundDrawn (circle at(0, 0) at(2, 0) |>.rotate (1 / 8)) [] &&
+        aroundDrawn (circle at(0, 0) at(1, 1)) [turnAbout "c" (0, 0) (1 / 5)] &&
+        aroundDrawn (ellipse at(0, 0) at(3, 0) at(0, 1)) [turnAbout "c" (0, 0) (1 / 6)] &&
+        aroundDrawn (draw (.segs [.move at(2, 0), .arcBy at(0, 0) (2 / 5)]))
+          [turnAbout "c" (0, 0) (1 / 7)]),
+    ("effect: the names of what an effect draws hide no name that the object uses",
+      let s : Scene Rat :=
+        { stage := [node "box" "b" |>.pos at(-2, 0), node "line" "l" |>.pos at(2, 0),
+            coord "h0" at(0, 2), draw (Path.start (.anchor "box") |>.lineTo (.anchor "h0")
+              |>.lineTo (.anchor "line")) |>.named "c"]
+          play := [circumscribe "c", broadcast "c", focusOn "c"] }
+      s.check.isEmpty && [(1 : Rat), 3, 9 / 2].all fun t =>
+        (s.at t).problems.isEmpty && ((s.at t).drawing {}).errors.isEmpty),
     ("effect: the flash is a window of a quarter of the outline that enters at the start and \
         leaves at the end",
       let s := on (passingFlash "sq")
@@ -649,9 +862,45 @@ def problemChecks : Array (String × Bool) :=
           [.badValue 0 "the parts of the trail d-trail"]),
     ("problem: a camera that follows an object without a center, and a trail of it, are reported",
       let s : Scene Rat :=
-        { stage := [coord "o" (.pt (0, 0)), dot (.anchor "o") |>.named "d"]
+        { stage := [node "o" "o" |>.pos at(0, 0), dot (.anchor "o" .north) |>.named "d"]
           trails := [trail "d"], play := [follow "d"] }
       s.check == [.noCenter 0 "d", .noCenter 0 "d"]),
+    ("problem: an object on a path without places is reported with the name of the path",
+      let s : Scene Rat :=
+        { stage := [node "o" "o" |>.pos at(0, 0),
+            segment (.anchor "o" .north) at(3, 3) |>.named "way",
+            dot at(0, 0) |>.named "d"]
+          play := [together [along "d" "way", follow "d"]] }
+      s.check == [.noCenter 0 "way"]),
+    ("problem: an entrance that grows from nothing is reported",
+      problemsWith [spinIn "s" (0, 0) (1 / 2) 0] == [.invalid 0 noSize] &&
+        problemsWith [growFrom "s" (0, 0) 0] == [.invalid 0 noSize] &&
+        problemsWith [growFrom "s" (0, 0) (-1)] == [.invalid 0 noSize] &&
+        problemsWith [growFrom "s" (0, 0), spinIn "d" (0, 0)] == []),
+    ("problem: a displayed value that the scene does not track is reported",
+      let s (x : String) (f : (String → Rat) → Elem Rat) : Scene Rat :=
+        { trackers := [("x", 2)], derived := [readout "shown" x at(0, 0), f], play := [set "x" 3] }
+      let ok (_ : String → Rat) : Elem Rat := dot at(0, 0)
+      (s "x" ok).check == [] &&
+        (s "y" ok).check == [.badValue 0
+          "a value that the scene does not track, in the dependent element shown"] &&
+        (s "x" fun v => dot (.pt (v "z", 0))).check == [.badValue 0
+          "a value that the scene does not track, in the dependent element number 1"]),
+    ("problem: a clip in a view that has no camera move is reported",
+      problemsWith [(slide "s" (1, 0)).inView "i"] [] [good] == [.invalid 0 noCameraMove] &&
+        problemsWith [(together [slide "s" (1, 0), zoom 2]).inView "i"] [] [good] == []),
+    ("problem: two moves of one camera that do not go together are reported, and two that compose \
+        are not",
+      let bad (v : String) := [Scene.Problem.invalid 0 (cameraConflict v)]
+      problemsWith [together [follow "d", cameraTo (0, 0) 4]] == bad "" &&
+        problemsWith [together [follow "d", pan (1, 0)]] == bad "" &&
+        problemsWith [together [follow "d", follow "s"]] == bad "" &&
+        problemsWith [together [(follow "d").inView "i", (pan (1, 0)).inView "i"]] [] [good] ==
+          bad "i" &&
+        problemsWith [together [follow "d", zoom 2]] == [] &&
+        problemsWith [together [pan (1, 0), zoom 2]] == [] &&
+        problemsWith [together [follow "d", (pan (1, 0)).inView "i"]] [] [good] == [] &&
+        problemsWith [seq [follow "d", cameraTo (0, 0) 4]] == []),
     ("problem: an effect whose numbers are out of range is reported",
       problemsWith [circumscribe "s" .highlight false (-1)] ==
           [.badValue 0 "the room of a circumscribed line"] &&
@@ -705,7 +954,7 @@ def nearChecks : Array (String × Bool) :=
 
 /-- The checks. -/
 def checks : Array (String × Bool) :=
-  sceneChecks ++ cameraChecks ++ trailChecks ++ numberChecks ++ effectChecks ++ problemChecks ++
-    nearChecks
+  sceneChecks ++ cameraChecks ++ trailChecks ++ placeChecks ++ numberChecks ++ effectChecks ++
+    problemChecks ++ nearChecks
 
 end PILeanTest.SceneCameraChecks

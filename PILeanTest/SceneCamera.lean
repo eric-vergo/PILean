@@ -85,10 +85,10 @@ def cycloid : Scene Rat where
 /-- The height of the parabola of `slidingTangent`. -/
 def parabola (x : Rat) : Rat := x * x / 4 - 1
 
-/-- A tangent slides on a parabola; the numbers show the place and the slope, and keep their place on
-the page while the camera goes. The point of contact
-has a trail; after a move to it the camera follows it, and the inset follows it all the time, much
-nearer. The place is a rational function of the time, so both cameras are exact. -/
+/-- A tangent slides on a parabola; the numbers show the place and the slope, and keep their place
+on the page while the camera goes. The point of contact has a trail; after a move to it the camera
+follows it, and the inset follows it all the time, much nearer. The place is a rational function of
+the time, so both cameras are exact. -/
 def slidingTangent : Scene Rat where
   title := "A tangent slides on a parabola"
   trackers := [("x", -3)]
