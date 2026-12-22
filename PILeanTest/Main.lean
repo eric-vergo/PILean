@@ -143,6 +143,7 @@ def galleryModules : Array String :=
     "PILeanTest.Diagrams", "PILeanTest.AlgebraDiagrams", "PILeanTest.NumberDiagrams",
     "PILeanTest.Explorers", "PILeanTest.ComplexDiagrams", "PILeanTest.MotionFigures"]
 
+set_option maxHeartbeats 1000000 in
 /-- Every figure of the gallery has a standing: linked to a theorem, or marked an illustration, so
 `pilean-build --require-standing` builds it. -/
 def standingChecks : Array (String × Bool) :=
@@ -336,8 +337,8 @@ def main (args : List String) : IO UInt32 := do
     TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++
     Plots.checks ++ Lettering.checks ++
-    Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++ GraphQuality.checks ++
-    (← GraphQuality.ioChecks) ++ (← GraphBundles.ioChecks) ++ GraphDot.checks ++
+    Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++
+    GraphQuality.checks ++ (← GraphQuality.ioChecks) ++ (← GraphBundles.ioChecks) ++ GraphDot.checks ++
     Trust.checks ++ (← Trust.ioChecks) ++ TrustBuild.checks ++
     (← TrustBuild.ioChecks) ++ Inert.checks ++ (← Inert.ioChecks) ++ ExactChecks.checks ++
     Enclosures.checks ++ RealCyc.checks ++ FigureChecks.checks ++ (← FigureChecks.ioChecks) ++
