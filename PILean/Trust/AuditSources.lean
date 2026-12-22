@@ -94,6 +94,7 @@ import PILean.Picture.Page
 import PILean.Picture.Resolve
 import PILean.Picture.Scalar
 import PILean.Picture.Style
+import PILean.Picture.TeXParts
 import PILean.Plane
 import PILean.Plane.Basic
 import PILean.Plane.Check
@@ -329,6 +330,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Picture/Resolve.lean", include_str "../../PILean/Picture/Resolve.lean"),
   ("PILean/Picture/Scalar.lean", include_str "../../PILean/Picture/Scalar.lean"),
   ("PILean/Picture/Style.lean", include_str "../../PILean/Picture/Style.lean"),
+  ("PILean/Picture/TeXParts.lean", include_str "../../PILean/Picture/TeXParts.lean"),
   ("PILean/Picture/Theme.lean", include_str "../../PILean/Picture/Theme.lean"),
   ("PILean/Picture/Tips.lean", include_str "../../PILean/Picture/Tips.lean"),
   ("PILean/Picture/Visibility.lean", include_str "../../PILean/Picture/Visibility.lean"),

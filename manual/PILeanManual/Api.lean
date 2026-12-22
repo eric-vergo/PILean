@@ -104,6 +104,7 @@ import PILeanManual.Api.PILean.Picture.Render
 import PILeanManual.Api.PILean.Picture.Resolve
 import PILeanManual.Api.PILean.Picture.Scalar
 import PILeanManual.Api.PILean.Picture.Style
+import PILeanManual.Api.PILean.Picture.TeXParts
 import PILeanManual.Api.PILean.Picture.Theme
 import PILeanManual.Api.PILean.Picture.Tips
 import PILeanManual.Api.PILean.Picture.Visibility
@@ -335,6 +336,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Resolve"}[`PILean.Picture.Resolve`],
   {ref "api-PILean.Picture.Scalar"}[`PILean.Picture.Scalar`],
   {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`],
+  {ref "api-PILean.Picture.TeXParts"}[`PILean.Picture.TeXParts`],
   {ref "api-PILean.Picture.Theme"}[`PILean.Picture.Theme`],
   {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`],
   {ref "api-PILean.Picture.Visibility"}[`PILean.Picture.Visibility`]
@@ -642,6 +644,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Picture.Scalar}
 
 {include 1 PILeanManual.Api.PILean.Picture.Style}
+
+{include 1 PILeanManual.Api.PILean.Picture.TeXParts}
 
 {include 1 PILeanManual.Api.PILean.Picture.Theme}
 

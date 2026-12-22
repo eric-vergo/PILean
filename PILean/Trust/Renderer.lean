@@ -117,6 +117,7 @@ def rendererSources : Array (String × String) :=
     ("PILean.Picture.Resolve", include_str "../Picture/Resolve.lean"),
     ("PILean.Picture.Scalar", include_str "../Picture/Scalar.lean"),
     ("PILean.Picture.Style", include_str "../Picture/Style.lean"),
+    ("PILean.Picture.TeXParts", include_str "../Picture/TeXParts.lean"),
     ("PILean.Picture.Theme", include_str "../Picture/Theme.lean"),
     ("PILean.Picture.Tips", include_str "../Picture/Tips.lean"),
     ("PILean.Picture.Visibility", include_str "../Picture/Visibility.lean"),
