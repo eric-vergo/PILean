@@ -20,16 +20,27 @@ data, and the check that names the defect must find it.
 
 * `BondSign.ofEntries` with the arrow in the opposite direction: the build
   (`BondSign.entries_sign`).
-* `finiteLinks` with the numbers of the double bond exchanged: "the matrices of B₃, C₃, F₄ and G₂".
-* `Rank2.close` that stops one step early: the build (`isRootSystem_G2`).
-* `Rank2.weights` that starts each string at the weight itself: "the multiplicities of the weight
-  0".
-* `StringDiagram.pad` that adds no straight wires: the build (`StringDiagram.Fits.zip`).
-* `cup` drawn with exchanged ends: the build (`StringDiagram.zigzag_left`).
-* `IndexLattice.dual` that keeps the direction of the covers: the build (`IndexLattice.dual_dual`)
-  and "the dual lattice is upside down".
+* `finiteLinks` with the numbers of the double bond of Bₙ exchanged: "the matrices of B₃, C₃, F₄ and
+  G₂".
+* The affine vertex of E₈ at another vertex: "the marks of the affine diagrams are the known ones".
+* `Rank2.coeffs` with two rounds of reflections: the build (`isRootSystem_G2`).
+* `Rank2.weylStep₁` with the other number of the matrix: "G₂ has 12 roots and a group of order 12".
+* `Rank2.weights` that leaves out the nearest weight of each string: "the multiplicities of the
+  weight 0 and the dimensions of A₂".
+* `StringDiagram.pad` that adds no straight wires below: the build (`StringDiagram.Fits.pad`).
+* A cup that ends where it starts: the build (`StringDiagram.zigzag_left`).
+* `IndexLattice.dual` that keeps the direction of the covers: "the dual lattice is upside down".
+* `IndexLattice.problems` without the degrees: "a tower with a wrong degree is found".
+* `FinMagma.subgroups` with one generator at most: the build (`subgroups_quaternion`).
 * `Grading.shift` with the signs of the other convention: the build (`Grading.total_shift`).
-* `kernelGen` without the quotient: the build (`kernelGen_spec`).
+* `kernelGen` without the greatest common divisor: the build (`kernelGen_spec`).
+* `SpectralSequence.next` without it in the image: "the page after an isomorphism has neither of its
+  groups".
+* `SpectralSequence.problemsOf` without the bidegree: "a differential of a wrong bidegree is found".
+* `SpectralSequence.film` whose pauses do not name the page: "the scene has a pause for each page
+  and for its differentials, and no problem".
+* `SpectralPage.arrowMarks` without the first arrow: "a page has an arrow for each differential, and
+  one name".
 -/
 
 namespace PILeanTest.AlgebraKinds
@@ -56,9 +67,10 @@ theorem quaternion_towers {a b : Nat} (s t : (quaternionGroup.subgroupLattice).T
 /-- The types with the marks of the null root of their affine diagram: the affine vertex first, and
 then the order of Bourbaki, or for G₂ that of Mathlib. -/
 def knownMarks : List (DynkinType × List Nat) :=
-  [(.A 1, [1, 1]), (.A 4, [1, 1, 1, 1, 1]), (.B 4, [1, 1, 2, 2, 2]), (.C 4, [1, 2, 2, 2, 1]),
-    (.D 5, [1, 1, 2, 2, 1, 1]), (.E 6, [1, 1, 2, 2, 3, 2, 1]), (.E 7, [1, 2, 2, 3, 4, 3, 2, 1]),
-    (.E 8, [1, 2, 3, 4, 6, 5, 4, 3, 2]), (.F, [1, 2, 3, 4, 2]), (.G, [1, 2, 3])]
+  [(Dynkin.A 1, [1, 1]), (Dynkin.A 4, [1, 1, 1, 1, 1]), (Dynkin.B 4, [1, 1, 2, 2, 2]),
+    (Dynkin.C 4, [1, 2, 2, 2, 1]), (Dynkin.D 5, [1, 1, 2, 2, 1, 1]),
+    (Dynkin.E 6, [1, 1, 2, 2, 3, 2, 1]), (Dynkin.E 7, [1, 2, 2, 3, 4, 3, 2, 1]),
+    (Dynkin.E 8, [1, 2, 3, 4, 6, 5, 4, 3, 2]), (Dynkin.F, [1, 2, 3, 4, 2]), (Dynkin.G, [1, 2, 3])]
 
 /-- The matrix `M` with the vertices in the opposite order. -/
 def backwards (M : Cartan) : Cartan :=
@@ -86,7 +98,7 @@ def dynkinChecks : Array (String × Bool) :=
           ((backwards t.cartan).type?.any fun (t', σ) =>
             decide ((backwards t.cartan).Matches t'.cartan σ))),
     ("the transpose exchanges B₄ and C₄",
-      (Dynkin.B 4).cartan.transpose.type?.map (·.1) == some (.C 4)),
+      (Dynkin.B 4).cartan.transpose.type?.map (·.1) == some (Dynkin.C 4)),
     ("a sum of two types has two components",
       (⟨[[2, -1, 0], [-1, 2, 0], [0, 0, 2]]⟩ : Cartan).components == [[0, 1], [2]])]
 
@@ -124,8 +136,9 @@ def rootChecks : Array (String × Bool) :=
       rootCheck (Rank2.C2 : Rank2 Rat) 8 8),
     ("G₂ has 12 roots and a group of order 12", rootCheck Rank2.G2 12 12),
     ("the matrices are those of the Dynkin diagrams",
-      Rank2.A2.cartan.type?.map (·.1) == some (.A 2) &&
-        B2.cartan.type?.map (·.1) == some (.B 2) && Rank2.G2.cartan.type?.map (·.1) == some .G),
+      Rank2.A2.cartan.type?.map (·.1) == some (Dynkin.A 2) &&
+        B2.cartan.type?.map (·.1) == some (Dynkin.B 2) &&
+        Rank2.G2.cartan.type?.map (·.1) == some Dynkin.G),
     ("the multiplicities of the weight 0 and the dimensions of A₂",
       weightCheck Rank2.A2 knownWeights.1),
     ("the multiplicities of the weight 0 and the dimensions of B₂",
@@ -143,7 +156,7 @@ def stringChecks : Array (String × Bool) :=
   let f : StringDiagram ["A"] ["A"] := box "f" ["A"] ["A"]
   let g : StringDiagram ["A"] ["A"] := box "g" ["A"] ["A"]
   let circle : StringDiagram [] [] :=
-    .piece ⟨.cap, [], ["A", ⟨"A", true⟩]⟩ |>.comp (.piece ⟨.cup, ["A", ⟨"A", true⟩], []⟩)
+    cap "A" ≫ cup "A"
   #[("a composite has a row for each factor, and a product has the rows of the longer factor",
       (f ≫ g).rows.length == 2 && ((f ≫ g) ⊗ f).rows.length == 2),
     ("the strands of a composite go through the boxes in the order of the formula",
@@ -237,6 +250,9 @@ def spectralChecks : Array (String × Bool) :=
 /-- True if one of the texts has the part `part`. -/
 def says (part : String) (xs : List String) : Bool := xs.any fun x => (x.splitOn part).length > 1
 
+/-- True if one of the problems of the spectral sequence has the part `part`. -/
+def wrong (part : String) (E : SpectralSequence) : Bool := says part E.problems
+
 /-- The checks that a defect of the data is found. -/
 def defectChecks : Array (String × Bool) :=
   let L : IndexLattice := .of [("L", 2, "K"), ("L", 3, "M"), ("K", 3, "F"), ("M", 2, "F")]
@@ -251,34 +267,34 @@ def defectChecks : Array (String × Bool) :=
       says "do not multiply" ({ L with covers := L.covers.map fun (a, b, d) =>
         (a, b, if d = 3 ∧ a = L.names.idxOf "F" then 4 else d) }).problems),
     ("a line between members that are not neighbors is found",
-      says "not the covers" (IndexLattice.of [("L", 2, "K"), ("K", 3, "F"), ("L", 6, "F")])
-        |>.problems),
+      says "not the covers"
+        (IndexLattice.of [("L", 2, "K"), ("K", 3, "F"), ("L", 6, "F")]).problems),
     ("an order without a least upper bound is found",
       says "no join" (IndexLattice.of [("1", 2, "a"), ("1", 2, "b"), ("a", 2, "c"), ("a", 2, "d"),
         ("b", 2, "c"), ("b", 2, "d"), ("c", 2, "0"), ("d", 2, "0")]).problems),
     ("a set that is not closed is not a subgroup", !decide ((cyclicGroup 6).IsSubgroup 0b11)),
     ("a differential of a wrong bidegree is found",
-      says "the bidegree is (4, -1), and it must be (2, -1)"
-        { hopf with differentials := [⟨2, "e", "x^2", 1⟩] }.problems),
+      wrong "the bidegree is (4, -1), and it must be (2, -1)"
+        { hopf with differentials := [⟨2, "e", "x^2", 1⟩] }),
     ("a differential of the other convention is found",
-      says "bidegree" { hopf with grading := .homological }.problems),
+      wrong "bidegree" { hopf with grading := .homological }),
     ("a differential from a class that is gone is found",
-      says "not there" { hopf with
-        differentials := hopf.differentials ++ [⟨3, "e", "x", 1⟩] }.problems),
+      wrong "not there" { hopf with
+        differentials := hopf.differentials ++ [⟨3, "e", "x", 1⟩] }),
     ("two differentials with a composite that is not zero are found",
-      says "composite" { classes := [("a", (0, 2)), ("b", (2, 1)), ("c", (4, 0))]
-                         differentials := [⟨2, "a", "b", 1⟩, ⟨2, "b", "c", 1⟩] :
-        SpectralSequence }.problems),
+      wrong "composite"
+        { classes := [("a", (0, 2)), ("b", (2, 1)), ("c", (4, 0))]
+          differentials := [⟨2, "a", "b", 1⟩, ⟨2, "b", "c", 1⟩] }),
     ("a map from a finite group to ℤ is found",
-      says "does not go to zero" { hopf with orders := [("e", 2)] }.problems),
+      wrong "does not go to zero" { hopf with orders := [("e", 2)] }),
     ("a differential before the first page is found",
-      says "before the first page" { hopf with first := 3 }.problems),
+      wrong "before the first page" { hopf with first := 3 }),
     ("a name that is not there is found",
-      says "no class" { hopf with differentials := [⟨2, "e", "z", 1⟩] }.problems),
+      wrong "no class" { hopf with differentials := [⟨2, "e", "z", 1⟩] }),
     ("an extension between two total degrees is found",
-      says "wrong degree" { hopf with lines := [⟨"1", "x", none⟩] }.problems),
+      wrong "wrong degree" { hopf with lines := [⟨"1", "x", none⟩] }),
     ("a line of a wrong degree is found",
-      says "wrong degree" { hopf with lines := [⟨"1", "x", some (1, 0)⟩] }.problems)]
+      wrong "wrong degree" { hopf with lines := [⟨"1", "x", some (1, 0)⟩] })]
 
 /-! ### The drawings -/
 
