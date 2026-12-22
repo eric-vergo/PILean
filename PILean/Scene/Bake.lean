@@ -35,11 +35,14 @@ The tests compare `Plan.foldFrames` with `Plan.frame` byte for byte (`PILeanTest
 
 ## The seam of a loop
 
-Under `Scene.Seam.crossfade d` the cycle is `d` seconds longer than the play. A frame at a time
-`t` of the seam is the last picture blended with the first, `(1 - p)` of the last and `p` of the
-first with `p = (t - dur) / d`, on the 8-bit sRGB samples (premultiplied by alpha), as a browser
-blends by opacity. A file of a scene without a loop plays once; a file of a scene with a loop
-repeats.
+Under `Scene.Seam.crossfade d` the cycle is `d` seconds longer than the play. In the first half of
+the seam the last picture fades out, and in the second half the first one fades in, each linearly
+in time; at the middle the page is empty. A frame of the seam is the picture blended with the empty
+page (the color of the page, or clear without `BakeOptions.background`) on the 8-bit sRGB samples
+(premultiplied by alpha), as a browser blends by opacity. The web writer fades in the same way.
+
+A GIF or an animated PNG of a scene without a loop plays once, and one of a scene with a loop
+repeats. The video files store no loop count: a player loops them or not, as its user chooses.
 
 ## Bounds
 
@@ -198,19 +201,39 @@ def blend (a b : Image) (q : Rat) : Image := Id.run do
     out := out.set! (k + 3) ((w + m / 2) / m).toUInt8
   return { a with data := out }
 
+/-- The images that the seam of a crossfade is made of. -/
+structure Ends where
+  /-- The last picture. -/
+  last : Image
+  /-- The empty page. -/
+  page : Image
+  /-- The first picture. -/
+  first : Image
+
+/-- The images of the ends of the scene, and of its page with nothing on it. -/
+def ends : Except String Ends := do
+  let first := p.scene.at 0
+  return { last := ← p.imageOf (p.scene.at p.scene.dur)
+           page := ← p.imageOf { first with elems := [] }
+           first := ← p.imageOf first }
+
+/-- The image at the fraction `q` of the seam: the last picture fades out until `1 / 2`, and the
+first one fades in from there. -/
+def Ends.at (e : Ends) (q : Rat) : Image :=
+  if q ≤ 1 / 2 then blend e.last e.page (2 * q) else blend e.page e.first (2 * q - 1)
+
 /-- The plain draw of frame `i`: the picture at the time `i / fps`, drawn whole; in the seam of a
-crossfade, the last and the first picture blended. This is the definition of the output;
+crossfade, the last or the first picture faded (`Ends.at`). This is the definition of the output;
 `foldFrames` gives the same image. -/
 def frame (i : Nat) : Except String Image := do
   let t := p.time i
   match p.seamAt t with
-  | some q =>
-    return blend (← p.imageOf (p.scene.at p.scene.dur)) (← p.imageOf (p.scene.at 0)) q
+  | some q => return (← p.ends).at q
   | none => p.imageOf (p.scene.at t)
 
 /-- The frames from `lo` up to but not including `hi`, each drawn from the one before it.
-`ends` are the last and the first image, for a scene with a crossfade. -/
-def run [DecidableEq K] (prepared : Prepared K) (ends : Option (Image × Image)) (lo hi : Nat) :
+`ends` are the images of the seam, for a scene with a crossfade. -/
+def run [DecidableEq K] (prepared : Prepared K) (ends : Option Ends) (lo hi : Nat) :
     Except String (Array Image) := do
   let ground := Redraw.blank p.width p.height
   let dur := p.scene.dur
@@ -219,7 +242,7 @@ def run [DecidableEq K] (prepared : Prepared K) (ends : Option (Image × Image))
   for i in [lo:hi] do
     let t := p.time i
     match p.seamAt t, ends with
-    | some q, some (last, first) => out := out.push (blend last first q)
+    | some q, some e => out := out.push (e.at q)
     | _, _ =>
       let pic := p.scene.pictureOf
         (prepared.stateAt p.scene.frame (max 0 (min t dur)))
@@ -250,11 +273,11 @@ def foldFrames [DecidableEq K] {m : Type → Type} [Monad m] [MonadExceptOf Stri
   let prepared := p.scene.prepare
   let chunk := max 1 p.opts.chunk
   let width := p.window
-  let ends : Option (Image × Image) ← match p.scene.loop with
+  let ends : Option Ends ← match p.scene.loop with
     | some (.crossfade _) =>
-      match p.imageOf (p.scene.at p.scene.dur), p.imageOf (p.scene.at 0) with
-      | .ok a, .ok b => pure (some (a, b))
-      | .error e, _ | _, .error e => throw e
+      match p.ends with
+      | .ok e => pure (some e)
+      | .error e => throw e
     | _ => pure none
   let mut st := init
   let mut i := 0

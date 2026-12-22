@@ -125,9 +125,10 @@ undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`)
 
 **Loops.** `Scene.loop : Option Scene.Seam`: `none` plays the scene once, `some .cut` jumps from
 the end to the start and needs `Scene.Closes` (else the problem `notClosed`), `some (.crossfade d)`
-adds `d`, which must be above 0 (else the problem `badValue`), to the cycle (`Scene.cycle`). A time inside the seam of a crossfade gives the last
-picture from `Scene.at`; the writers blend the last and the first picture there, so the scene does
-not claim an exact picture in the seam (`Why.seam`).
+adds `d`, which must be above 0 (else the problem `badValue`), to the cycle (`Scene.cycle`). A time
+inside the seam of a crossfade gives the last picture from `Scene.at`; the writers fade the last
+picture out there and then the first one in, half of `d` each, so the scene does not claim an exact
+picture in the seam (`Why.seam`).
 
 ## 4. Rates
 
@@ -327,7 +328,8 @@ the channel `place` and overlap.
 * an act other than a paint on a part of a formula;
 * a value outside its range (`badValue`): an opacity outside `[0, 1]`, a drawn part that is not
   `0 ≤ lo ≤ hi ≤ 1`, a fraction of a path outside `[0, 1]`, a key time of a motion outside the
-  motion, a height of the camera, a zoom or a frame that is not positive;
+  motion, a height of the camera, a zoom, a frame or the length of a crossfade that is not
+  positive;
 * what the scene core does not draw (`notBuilt`): a camera that follows, an inset, a camera move
   of an inset.
 

@@ -1191,8 +1191,8 @@ no clip is an illustration then. -/
 def Standing.exact (st : Standing) : Bool := st.picture.isEmpty && st.clips.isEmpty
 
 /-- The clips of the scene that are illustrations at the time `t`, and the seam of a loop with a
-crossfade when `t` is inside it: there the writers blend the last and the first picture, while
-`Scene.at t` is the last picture. -/
+crossfade when `t` is inside it: there the writers fade the last picture out and then the first one
+in, while `Scene.at t` is the last picture. -/
 def floatingAt (s : Scene K) (t : Rat) : List (String × List Why) :=
   let d := s.dur
   let t' := max 0 (min t d)

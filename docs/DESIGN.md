@@ -1030,11 +1030,12 @@ drawing error, gives no file.
 **Frames.** Frame `i` is the picture at `i / fps` (`Scene.frameTimes`), drawn by the picture
 core at `BakeOptions.scale` pixels to a pixel of the canvas (a scene 960 points wide is 1280
 pixels wide at scale 1). Every frame has the size of the first. In the seam of a loop with a
-crossfade, a frame is the last picture blended with the first on the 8-bit sRGB samples, `1 - p`
-and `p`. A file of a scene without a loop plays once; one of a scene with a loop repeats. A scene
+crossfade, the last picture fades out over the first half and the first picture fades in over the
+second, as in the web file: a frame is the picture blended with the empty page (the color of the
+page, or clear) on the 8-bit sRGB samples. A file of a scene without a loop plays once; one of a scene with a loop repeats. A scene
 with a loop has the frames before the end of its cycle. A scene without a loop has one more
 (`Scene.frameCount`), at the end of the play or less than a frame after it, which is the last
-picture: every file ends on the last state, and lasts up to a frame longer than the play.
+picture: every file ends on the last state, and lasts less than two frames longer than the play.
 
 **Two draws, one result.** `Scene.Plan.frame` draws one frame whole and defines the output. The
 writers use `Plan.foldFrames`: a picture equal to the one before gives the same image; else the

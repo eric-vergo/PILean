@@ -234,7 +234,13 @@ def fileChecks (name : String) (s : Scene Rat) : Array (String × Bool) :=
                 (Video.readMp4Info b).toOption.map (·.sizes.size) == some frames.size
             | _, _ => false)]
 
-/-- The blend of the seam at chosen places, and the frames of the seam. -/
+/-- The sum of the differences of the samples of two images. -/
+def distance (a b : Image) : Nat :=
+  (a.data.toList.zip b.data.toList).foldl (init := 0) fun n (x, y) =>
+    n + (max x y - min x y).toNat
+
+/-- The blend of the seam at chosen places, the frames of the seam, and the end of a scene without a
+loop. -/
 def seamChecks (_ : Unit) : Array (String × Bool) :=
   let one := fun (r g b a : UInt8) =>
     ({ mode := .rgba, width := 1, height := 1, data := ⟨#[r, g, b, a]⟩ } : Image)
@@ -243,18 +249,54 @@ def seamChecks (_ : Unit) : Array (String × Bool) :=
       mid.data.toList == [128, 100, 128, 255]),
     ("scene output: the blend with a clear pixel keeps the color and halves the alpha",
       (Plan.blend (one 10 20 30 255) (one 0 0 0 0) (1 / 2)).data.toList == [10, 20, 30, 128]),
-    ("scene output: the seam starts on the last picture and goes to the first",
-      match seamScene.plan small with
+    ("scene output: in a seam the last picture fades out and then the first one fades in",
+      let ok := fun (s : Scene Rat) (opts : BakeOptions) (page : UInt8 × UInt8 × UInt8 × UInt8) =>
+        match s.plan opts with
+        | .error _ => false
+        | .ok p =>
+          -- the play lasts 3/2 s and the seam 1/2 s: at 8 frames a second, frame 12 is the last
+          -- picture and frame 14 the middle of the seam
+          p.count == 16 && p.seamAt (p.time 12) == none && p.seamAt (p.time 13) == some (1 / 4) &&
+            match p.frame 12, p.frame 13, p.frame 14, p.frame 15, p.frame 0 with
+            | .ok last, .ok out, .ok middle, .ok in_, .ok first =>
+              let (r, g, b, a) := page
+              let empty : Image := { last with
+                data := (List.range (p.width * p.height)).foldl (init := .empty) fun d _ =>
+                  (((d.push r).push g).push b).push a }
+              !sameImage last first && sameImage middle empty &&
+                sameImage out (Plan.blend last empty (1 / 2)) &&
+                sameImage in_ (Plan.blend empty first (1 / 2))
+            | _, _, _, _, _ => false
+      let c := Picture.Theme.light.page
+      ok seamScene { small with fps := some 8 } (c.r, c.g, c.b, c.a) &&
+        ok seamScene { small with fps := some 8, background := false } (0, 0, 0, 0)),
+    ("scene output: a scene without a loop ends on its last picture in every file of frames",
+      let s := narrow { movingAround with play := [slide "square" (-3, 0)] }
+      let opts : BakeOptions := { small with fps := some 5 }
+      match s.plan opts with
       | .error _ => false
       | .ok p =>
-        -- the play lasts 3/2 s and the seam 1/2 s: 12 frames, frame 9 at the end of the play
-        let play := 9
-        p.count == 12 && p.seamAt (p.time play) == none &&
-          p.seamAt (p.time (play + 1)) == some (1 / 3) &&
-          match p.frame play, p.frame (play + 1), p.frame 0 with
-          | .ok last, .ok half, .ok first =>
-            !sameImage last first && sameImage half (Plan.blend last first (1 / 3))
-          | _, _, _ => false)]
+        match p.imageOf (s.at s.dur), p.frame 4 with
+        | .ok last, .ok before =>
+          let ends (r : Except Anim.AnimError FrameSeq) : Bool :=
+            (r.toOption.bind fun q => q.frames.back?.map (·.data == last.data)) == some true
+          let read {α : Type} (file : Except String ByteArray)
+              (f : ByteArray → Except Anim.AnimError α) : Except Anim.AnimError α :=
+            file.toOption.elim (.error (.invalidInput "no file")) f
+          !sameImage before last && p.count == 6 && ends (s.toFrames opts |>.mapError fun e =>
+              .invalidInput e) &&
+            ends (read (s.toApng opts) Anim.readApng) && ends (read (s.toMov opts) Video.readMov) &&
+            ((s.toPngs opts).toOption.bind fun fs => fs.back?.bind fun b =>
+              (Image.readPng b).toOption.map fun im => im.toRgbaData == some last.data) ==
+                some true &&
+            ((s.toMp4 opts).toOption.bind fun b =>
+              (Video.readMp4Info b).toOption.map (·.sizes.size)) == some 6 &&
+            -- the colors of a GIF are those of its palette: its last frame is near the last picture
+            (match read (s.toGif opts) Anim.readGif with
+              | .ok g => (expand g 5).size == 6 && (g.frames.back?.map fun im =>
+                  decide (4 * distance im last < distance im before)) == some true
+              | .error _ => false)
+        | _, _ => false)]
 
 /-! ### Slides -/
 

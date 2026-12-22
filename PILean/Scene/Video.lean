@@ -16,6 +16,9 @@ file of H.264, the player copy. Frame `i` is the image of `Scene.Plan.frame i`, 
 drawn (`Scene.windowBytes`), not all frames. The samples are bounded by
 `Scene.BakeOptions.maxBytes`.
 
+The files store no loop count, so a player loops them or not, as its user chooses, whatever the
+loop of the scene is. The loop decides the frames: `Scene.frameTimes` and the seam of a crossfade.
+
 What each file keeps, and which players have been tried, is stated at `FrameSeq.toMov` and
 `FrameSeq.toMp4` and in `docs/DESIGN.md`.
 

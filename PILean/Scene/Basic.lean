@@ -159,7 +159,8 @@ inductive Why where
   /-- A key-frame motion whose pictures between its key frames are its own illustration: its key
   frames are exact. -/
   | keyFrames
-  /-- The seam of a loop with a crossfade: the writers blend the last and the first picture. -/
+  /-- The seam of a loop with a crossfade: the writers fade the last picture out and then the
+  first one in. -/
   | seam
   deriving DecidableEq, Repr, Inhabited
 
