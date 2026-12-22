@@ -432,12 +432,12 @@ millisecond, which is less than the time (`startRest`) for which the file shows 
 pause point after which a clip starts with a jump. A browser whose clock is coarser is asked for the
 next whole millisecond. The formulas of the captions are typeset as the page typesets its
 mathematics, and in a plain page set as outlines; where they are read aloud or nothing typesets them
-they are words (`formulaWords`: `2√2`). A scene without pause points has a player without steps, and its page lists
-the poster as its one still.
+they are words (`formulaWords`: `2√2`). A scene without pause points has a player without steps, and
+its page lists the poster as its one still.
 
 `verso/manual/SceneChecks.lean` has one check for each line of the table and planted defects for
-each; `tools/site/scene_page_browser.py` compares the screen at each step, on the poster, in print and
-without scripts with the pictures of the scene.
+each; `tools/site/scene_page_browser.py` compares the screen at each step, on the poster, at the end,
+in print and without scripts with the pictures of the scene.
 
 The tests (`PILeanTest/SceneWeb.lean`) evaluate the written file without a browser and compare it
 with the picture of the scene drawn directly, in both themes: every point within 0.05 pixel, the
