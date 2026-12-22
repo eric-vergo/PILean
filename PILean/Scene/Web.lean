@@ -451,10 +451,10 @@ def Course.whole? (c : Course K) (tol : Float) (get : Rat → Write (Option Vec)
     return true
   if Vec.near (tol / 2) a b then
     if ← holds (tol / 2) fun _ => a then
-      return some ⟨first.u, last.v, some a, some a, .linear⟩
+      return some ⟨first.u, last.v, some a, some a, .linear, false⟩
   for e in Easing.linear :: es do
     if ← holds tol fun f => Vec.lerp a b (e.eval f) then
-      return some ⟨first.u, last.v, some a, some b, e⟩
+      return some ⟨first.u, last.v, some a, some b, e, false⟩
   return none
 
 /-- The spans of a quantity over the intervals from `lo` to before `hi`: in the intervals that
@@ -469,11 +469,11 @@ def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → W
     next := i + 1
     let iv := c.ivs.getD i default
     if !shown.getD i false then
-      out := out.push ⟨iv.u, iv.v, none, none, .linear⟩
+      out := out.push ⟨iv.u, iv.v, none, none, .linear, false⟩
       continue
     if iv.still then
       let x ← get iv.left
-      out := out.push ⟨iv.u, iv.v, x, x, .linear⟩
+      out := out.push ⟨iv.u, iv.v, x, x, .linear, false⟩
       continue
     let mut found : Option Span := none
     if iv.frames then
@@ -513,14 +513,15 @@ def Span.goesOn (s s' : Span) : Bool :=
         Vec.near 1e-6 b (Vec.lerp a d (Exact.toFloat ((s.t1 - s.t0) / (s'.t1 - s.t0))))
   | _, _, _, _ => false
 
-/-- True if the spans follow a quantity that no form gives: a key frame at a time that no clip
-gives, with a straight piece that changes and does not go on, or a jump at it. -/
+/-- True if the spans follow a quantity that no form gives: an easing made for it, or a key frame at a
+time that no clip gives, with a straight piece that changes and does not go on, or a jump at it. -/
 def Course.follows (c : Course K) (spans : Array Span) : Bool :=
   let far := fun (x y : Option Vec) => match x, y with
     | some a, some b => !Vec.near 1e-9 a b
     | _, _ => false
   let inside := fun (t : Rat) => !c.times.contains t
-  (spans.zip (spans.extract 1 spans.size)).any fun (s, s') => inside s.t1 && !s.goesOn s' &&
+  spans.any (fun s => s.fitted && far s.x0 s.x1) ||
+    (spans.zip (spans.extract 1 spans.size)).any fun (s, s') => inside s.t1 && !s.goesOn s' &&
     (far s.x1 s'.x0 || [s, s'].any fun s => far s.x0 s.x1 && match s.ease with
       | .linear => true
       | _ => false)
@@ -863,7 +864,7 @@ def Course.motion (c : Course K) (path name : String) (shown : Shown) : Write Mo
       d.x.abs ≤ tol / 2 && d.y.abs ≤ tol / 2
   let rests := leaves.all fun (_, _, l) => (l.points.zip ps₀).all fun (p, q) =>
     (p.x - q.x).abs ≤ tol / 2 && (p.y - q.y).abs ≤ tol / 2
-  let whole := fun (v : Vec) => c.ivs.map fun iv => (⟨iv.u, iv.v, some v, some v, .linear⟩ : Span)
+  let whole := fun (v : Vec) => c.ivs.map fun iv => (⟨iv.u, iv.v, some v, some v, .linear, false⟩ : Span)
   if rests then return { shape := whole (vecOf ps₀) }
   let shiftOnly := leaves.all fun (_, _, l) => nearOwn ⟨1, 0⟩ l
   -- the angle by which the shape is turned from its first drawing, as the scene has it
@@ -1116,10 +1117,10 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
     let (hues, rise, full) := copies.getD i default
     let covered := (copies[i + 1]?.map (·.2.2)).getD c.cycle
     let flat := fun (a b : Rat) (x : Float) =>
-      if a < b then #[(⟨a, b, some #[x], some #[x], .linear⟩ : Span)] else #[]
+      if a < b then #[(⟨a, b, some #[x], some #[x], .linear, false⟩ : Span)] else #[]
     -- a copy that is covered at the end of a file that stays there is hidden there
     let hidden : Array Span := if c.once && covered == c.cycle && i + 1 < copies.size then
-        #[⟨covered, covered, some #[0], some #[0], .linear⟩] else flat covered c.cycle 0
+        #[⟨covered, covered, some #[0], some #[0], .linear, false⟩] else flat covered c.cycle 0
     let begins := if i == 0 then 0 else (rise[0]?.map (·.t0)).getD full
     out := out.push (hues, flat 0 begins 0 ++ rise ++
       flat (if i == 0 then 0 else full) covered 1 ++ hidden)
@@ -1660,7 +1661,7 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let seen := c.carry "scale" (· == "1") scale (fun v => fmtNum (v.getD 0 0 / reach) 6) moved
   -- the seam: the last picture fades out and the first one fades in
   let level := fun (a b : Rat) (x y : Float) =>
-    if a < b then #[(⟨a, b, some #[x], some #[y], .linear⟩ : Span)] else #[]
+    if a < b then #[(⟨a, b, some #[x], some #[y], .linear, false⟩ : Span)] else #[]
   let seam := keyFrames 0 (fun v => fmtNum (v.getD 0 0) 4)
     (level 0 st.prep.dur 1 1 ++ level st.prep.dur turn 1 0 ++ level turn cycle 0 1)
   let body := if turn < cycle && cycle > 0 then
