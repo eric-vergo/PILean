@@ -1,0 +1,197 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILean
+import PILean.Panel.Diagram
+import PILean.Trust.Attr
+import PILeanTest.AlgebraDiagrams
+import PILeanTest.ComplexDiagrams
+import PILeanTest.NumberDiagrams
+
+/-!
+# Diagrams as panels: exact shapes, names and planted defects
+
+* **Every kind.** Each diagram of the test suites (graphs, orders, Young shapes and tableaux,
+  permutations, trees, set systems, lattice paths, polyominoes, commutative diagrams, group tables
+  and graphs, quivers, plots of sequences, cells of numbers, lattices of the plane, zeros and poles)
+  is a panel beside a text. The picture has no problem and no floating part, its elements read back
+  are the shapes of the marks, and each mark is at its exact points, moved with the panel.
+* **What can hide a mark.** The diagrams whose filled cells or circles touch, or that have a double
+  line, are listed by name, and no other feature is found. Without the insides only the double lines
+  are left.
+* **Names.** The kernel computes the names of a commutative square, a two-cell and a tableau.
+* **Trust.** A theorem about a picture of two diagrams with an arrow between them, by names, is of
+  the class `linked`.
+* **Drawing.** Every mark of the sample is seen in both themes.
+* **Planted defects.** A moved mark, a changed text, a changed stroke and a dropped mark are each
+  seen in what is read back; a rectangle with a moved corner, a leaf with a label and a named
+  coordinate are no shape.
+
+## Main definitions
+
+* `sample`, `checks`, `writeFiles` (`pilean-test --panel-out DIR`).
+-/
+
+namespace PILeanTest.PanelDiagrams
+
+open Lean Meta PILean PILean.Diagram PILean.Picture PILean.Trust
+
+/-! ### Fixtures -/
+
+/-- The diagrams of the test suites, at least one of each kind. -/
+def every : Array (String × Diagram) :=
+  Diagrams.figures ++ AlgebraDiagrams.figures ++ NumberDiagrams.figures ++ ComplexDiagrams.figures
+
+/-- A diagram beside a panel of one text, so that the diagram is moved. -/
+def beside (d : Diagram) : Picture Rat :=
+  Panel.row [panel "note" [node "n" "$x$" |>.pos at(0, 0)], panel "d" d] |>.picture
+
+/-- A tableau. -/
+def fillings : Tableau := { entries := [[1, 1, 2], [2, 3]] }
+
+/-- A tree of three vertices. -/
+def branches : Forest := { n := 3, parent := fun c => [none, some 0, some 0].getD c none }
+
+/-- The example of the documentation of `PILean.Panel.Diagram`: a tableau beside a tree, with an
+arrow from an entry to the root. -/
+def sample : Picture Rat :=
+  Panel.row [panel "shape" fillings.figure.outlined, panel "tree" branches.figure]
+    |>.add [arrow "shape.t0-2" "tree.v0"]
+    |>.picture
+
+/-! ### By the kernel -/
+
+theorem sample_clean : sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [] := by
+  decide +kernel
+
+/-- The entry and the root are at the places of the tableau and of the tree, moved. -/
+theorem sample_places :
+    (sample.plan.center? "shape.t0-2").bind SLoc.world? = some (5 / 2, 3 / 2) ∧
+      (sample.plan.center? "tree.v0").bind SLoc.world? = some (9 / 2, 3 / 2) := by
+  decide +kernel
+
+theorem square_names : AlgebraDiagrams.square.names =
+    ["a0", "a0-tip", "a0-tip-1", "a0-label", "a1", "a1-tip", "a1-tip-1", "a1-label",
+      "a2", "a2-tip", "a2-tip-1", "a2-label", "a3", "a3-tip", "a3-tip-1", "a3-label",
+      "v0", "v1", "v2", "v3"] := by
+  decide +kernel
+
+theorem twoCell_names : AlgebraDiagrams.twoCell.names =
+    ["a0", "a0-tip", "a0-label", "a1", "a1-tip", "a1-label", "a2", "a2-tip", "a2-tail", "a2-label",
+      "a3", "a3-tip", "a3-label", "cell0", "cell0-tip", "cell0-label", "v0", "v1", "v2"] := by
+  decide +kernel
+
+theorem fillings_names : fillings.figure.names =
+    ["c0-0", "c0-1", "c0-2", "c1-0", "c1-1", "t0-0", "t0-1", "t0-2", "t1-0", "t1-1"] := by
+  decide +kernel
+
+/-- The shapes of a square, read back from its elements, are those of its marks. -/
+theorem square_shapes : shapes? AlgebraDiagrams.square.elems =
+    some (AlgebraDiagrams.square.marks.map (·.shape.drawn)) := by
+  decide +kernel
+
+/-- Two arrows of one number and other ends have one key: the key has the number only. -/
+theorem arrow_key : (Part.arrow 1 0 2).key = (Part.arrow 1 3 4).key := by decide +kernel
+
+/-! ### Trust -/
+
+/-- The sample as a figure. -/
+@[figure] def linkedSample : Picture Rat := sample
+
+/-- The sample, written out. -/
+theorem linkedSample_spec : linkedSample = sample ∧ figure_pins% linkedSample :=
+  ⟨rfl, by figure_pins⟩
+
+figure_links linkedSample linkedSample_spec
+
+/-- info: "linked none" -/
+#guard_msgs in
+#eval show MetaM String from do
+  let c ← match ← linkClass ``linkedSample ``linkedSample_spec {} with
+    | .ok .linked => pure "linked"
+    | .ok _ => pure "of another class"
+    | .error m => m.toString
+  return s!"{c} {← compiledPictureProblem? ``sample}"
+
+/-! ### Checks -/
+
+/-- The words of the routes by which marks of a picture can be hidden. -/
+def routes (pic : Picture Rat) : List String := (pic.hidden.map (·.2.word)).eraseDups
+
+/-- The diagrams with a tinted inside that touches another, or a double line. -/
+def covered : List String := []
+
+/-- The diagrams with a double line. -/
+def doubled : List String := []
+
+/-- The points of the marks of the panel `d` of `beside d`, each less those of the diagram: one
+vector, when the diagram is moved and nothing else. -/
+def moves (d : Diagram) : List (Option Diagram.QPoint) :=
+  let locs := (beside d).plan.marks.drop 1 |>.map (·.shape.locs.map worldPoint?)
+  let points := d.marks.map (·.shape.points)
+  if locs.map (·.length) == points.map (·.length) then
+    ((locs.flatten.zip points.flatten).map fun (a, b) => a.map fun a => (a.1 - b.1, a.2 - b.2))
+      |>.eraseDups
+  else []
+
+/-- What the elements of a diagram tell after `f` has changed its marks. -/
+def sees (f : List Mark → List Mark) (d : Diagram) : Bool :=
+  let d' := { d with marks := f d.marks }
+  (shapes? d'.elems).isSome && shapes? d'.elems != some (d.marks.map (·.shape.drawn))
+
+/-- The checks of diagrams as panels. -/
+def checks : Array (String × Bool) :=
+  let sq := AlgebraDiagrams.square
+  let at_ (k : Nat) (f : Shape → Shape) := (List.modify · k fun m => { m with shape := f m.shape })
+  let rect := Shape.toLeaf "r" (.rect (0, 0) (1, 1))
+  every.flatMap (fun (n, d) =>
+    #[(s!"panel diagrams: {n}: no problem and no floating part",
+        (beside d).problems.isEmpty && (beside d).inexact.isEmpty),
+      (s!"panel diagrams: {n}: the elements read back are the marks",
+        shapes? d.elems == some (d.marks.map (·.shape.drawn))),
+      (s!"panel diagrams: {n}: a name for each mark, no two alike",
+        d.names.length == d.marks.length && d.names.eraseDups.length == d.names.length),
+      (s!"panel diagrams: {n}: every mark at its points, moved with the panel",
+        (moves d).length == 1 && (moves d).all fun v => v.any (·.1 != 0)),
+      (s!"panel diagrams: {n}: what can hide a mark",
+        routes (beside d) == if covered.contains n then ["covers"] else []),
+      (s!"panel diagrams: {n}: what can hide a mark without the insides",
+        routes (beside d.outlined) == if doubled.contains n then ["covers"] else [])]) ++
+  #[("panel diagrams: a moved mark is seen", sees (at_ 19 fun
+      | .text s p side => .text s (p.1 + 1 / 1000, p.2) side
+      | s => s) sq),
+    ("panel diagrams: a changed text is seen", sees (at_ 19 fun
+      | .text s p side => .text (s ++ "'") p side
+      | s => s) sq),
+    ("panel diagrams: a text on another side is seen", sees (at_ 3 fun
+      | .text s p _ => .text s p .left
+      | s => s) sq),
+    ("panel diagrams: a dashed line is seen", sees (at_ 0 fun
+      | .path ps _ => .path ps .dashed
+      | s => s) sq),
+    ("panel diagrams: a dropped mark is seen", sees (·.eraseIdx 5) sq),
+    ("panel diagrams: the unchanged square is not", !sees id sq),
+    ("panel diagrams: a rectangle is a shape", (Shape.ofLeaf? rect).isSome),
+    ("panel diagrams: a rectangle with a moved corner is not a rectangle",
+      match rect with
+      | .path n (.segs ss r) st ls =>
+        Shape.ofLeaf? (.path n (.segs (ss.set 1 (.line (.pt (2, 0)))) r) st ls) !=
+          some (.rect (0, 0) (1, 1))
+      | _ => false),
+    ("panel diagrams: a node at a named coordinate is no shape",
+      (Shape.ofLeaf? (.node "n" (.anchor "a") "$x$" .center {} [] [])).isNone),
+    ("panel diagrams: every mark of the sample is seen, in both themes",
+      sample.visibility.isEmpty)]
+
+/-- Writes the diagrams as pictures of one panel, and the sample, as PNG files into the folder
+`dir`, to look at. -/
+def writeFiles (dir : System.FilePath) : IO Unit := do
+  IO.FS.createDirAll dir
+  for (name, pic) in every.map (fun (n, d) => (n, (panel "d" d).picture)) ++
+      #[("diagram-sample", sample)] do
+    match pic.toPng with
+    | .ok bytes => IO.FS.writeBinFile (dir / s!"panels-{name}.png") bytes
+    | .error e => throw (.userError e)
+
+end PILeanTest.PanelDiagrams
