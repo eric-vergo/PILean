@@ -89,13 +89,9 @@ import PILeanTest.AuditRelay
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneFigure`,
-`PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.HidingChecks`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Panels`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Geometry`,
-`PILeanTest.HidingChecks`,
+`PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.PanelPlane`,
+`PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
-`PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`, `PILeanTest.PanelPlane`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -112,8 +108,8 @@ the goldens (as `lake exe pilean-gallery` does); `--compare-out DIR` writes the 
 `tools/compare-render.py`; `--pdf-out DIR` writes every gallery PDF with a PNG of the same
 picture for `tools/pdf-compare.py`;
 `--scene-output-checks` runs only the checks of the files of a scene, `--scene-output DIR`
-writes such files of sample scenes and `--scene-output-cost` times the draw of their frames; `--bench` times a 2000 × 1200 plot; `--graph-bench` times the
-graph
+writes such files of sample scenes and `--scene-output-cost` times the draw of their frames;
+`--bench` times a 2000 × 1200 plot; `--graph-bench` times the graph
 layout and its output on module graphs of 100, 800 and 3000 nodes;
 `--graph-compare-out DIR` writes the files of `tools/graph-compare.py`;
 `--bundle-measures [NAME…]` prints the measures of the spline and bundled routes of the measured
@@ -219,10 +215,15 @@ def main (args : List String) : IO UInt32 := do
   | ["--scene-output-cost"] => SceneOutput.printCost; return 0
   | ["--panel-checks"] =>
     let r := Panels.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--panel-out", dir] => Panels.writeFiles dir; return 0
   | ["--geometry-checks"] =>
     let r := GeometryChecks.checks () ++ (← GeometryChecks.goldenChecks false).toList
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).length} of {r.length} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--geometry-update"] => let _ ← GeometryChecks.goldenChecks true; return 0
   | ["--geometry-out", dir] => GeometryChecks.writeFiles dir; return 0
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
@@ -351,13 +352,10 @@ def main (args : List String) : IO UInt32 := do
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++ SceneWeb.checks () ++ SceneFigure.checks () ++
-    SceneOutput.checks () ++
-    (← IO.FS.withTempDir SceneOutput.ioChecks) ++
-    SceneChecks.checks ++ Panels.checks ++
-    SceneChecks.checks ++ (GeometryChecks.checks ()).toArray ++
+    SceneOutput.checks () ++ (← IO.FS.withTempDir SceneOutput.ioChecks) ++
+    Panels.checks ++ (GeometryChecks.checks ()).toArray ++
     (← GeometryChecks.goldenChecks (args == ["--update"])) ++
     PILeanTest.Topology.checks ++ (← PILeanTest.Topology.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ PanelPlane.checks ++
     VisibilityChecks.checks ++

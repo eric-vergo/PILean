@@ -3324,10 +3324,8 @@ tag := "range-table-4-4-2-lines-and-segments"
   * present: `Plane.line`, `ray`, `segment` (lines clipped to the frame)
   * R1, F1
   * G-05 Desargues; built (R1): `lineIn`, `rayIn` in `PILeanTest/PanelPlane.lean`; the extensions of
-    `add`: not built in R1
+    `add`: not built in R1; built (F1): `desargues`
   * exact: the two points, and the two ends on the border of the box
-  * G-05 Desargues; built (F1): `desargues`
-  * exact: the two points
 *
   * Dimension line beside a segment, with a label
   * Drawing, Draw a segment (`\tkzDrawSegment` with `dim`)
@@ -3399,8 +3397,7 @@ tag := "range-table-4-4-2-lines-and-segments"
   * partial: `Plane.tick`, `tickOn`
   * F1
   * G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in
-    `PILeanTest/PanelPlane.lean`
-  * G-02 Nine-point circle; built (F1): `compass`, `parabola`
+    `PILeanTest/PanelPlane.lean`; built (F1): `compass`, `parabola`
   * decidable: two segments carry the same mark only when their squared lengths are equal
 *
   * Marks for parallel lines
@@ -3479,11 +3476,9 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * Definition of polygons (`\tkzDefRegPolygon` with `center`, `side`)
   * partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5`
   * F1
-  * G-07 Pentagon construction
-  * exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`)
   * G-07 Pentagon construction; built (F1): `steiner`, `disk`; a pentagon needs a field that holds
     its two roots
-  * exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: floating
+  * exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`)
 *
   * Draw and fill polygons, polygonal chains
   * Drawing (`\tkzDrawPolygon`, `\tkzDrawPolySeg`); Filling (`\tkzFillPolygon`)
@@ -4135,6 +4130,13 @@ the syntax of these packages.
   * exact: the edge word as data; decidable: the classes of the corners, the Euler characteristic,
     the orientation
 *
+  * Pictures of proofs without words (dissections)
+  * no special package
+  * partial: polygons with exact vertices
+  * F1
+  * G-01 Pythagoras; built (F1): `pythagoras`
+  * exact: the pieces; decidable: equal areas by exact arithmetic
+*
   * Reidemeister moves
   * knots; spath3
   * present: `Topology.reidemeister1`, `reidemeister2`, `reidemeister3`
@@ -4157,13 +4159,6 @@ the syntax of these packages.
   * built (F3): `picture-topology-coverings`, `picture-topology-circle-covers`
   * exact: the lifts of a covering of a wedge of circles; decidable: connected, regular; the helix
     and the stack of disks: illustration
-*
-  * Pictures of proofs without words (dissections)
-  * no special package
-  * partial: polygons with exact vertices
-  * F1
-  * G-01 Pythagoras; built (F1): `pythagoras`
-  * exact: the pieces; decidable: equal areas by exact arithmetic
 :::
 
 # Table 6: Manim Community
@@ -6046,18 +6041,12 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 3
 *
   * All capability tables
-  * 595
-  * 155
-  * 161
-  * 279
-  * 535
-  * 60
   * 598
-  * 158
+  * 163
   * 160
-  * 280
-  * 537
-  * 61
+  * 275
+  * 538
+  * 60
 :::
 
 The other lists contain 12 Mathlib showpieces, 42 gallery pictures, 22 reel scenes that match the

@@ -93,11 +93,6 @@ Pictures of `PILean.Euclid`, `PILean.CompGeom` and `PILean.Hyperbolic`
 (`PILeanTest/GeometrySamples.lean`). After each picture over an exact field, a theorem states the
 property that the picture shows, that the picture has no problem, and which parts are not exact.
 `lake exe pilean-test --geometry-update` writes them, each also as a PDF file and a PNG file, and
-## Topology
-
-The pictures of `PILean.Topology` (`PILeanTest/TopologyPictures.lean`), each with a theorem that
-writes it out and states what its data is, or marked as an illustration.
-`lake exe pilean-test --topology-update` writes them, each also as a PDF file and a PNG file, and
 `lake test` checks that every file is reproduced byte for byte.
 
 | Picture | Light | Dark |
@@ -132,6 +127,16 @@ writes it out and states what its data is, or marked as an illustration.
 | **The modular domain** — and its translates by words of at most four letters; every vertex in ℚ(√3) (`geometry-modular`) | ![](geometry-modular.svg) | ![](geometry-modular-dark.svg) |
 | **The modular tiling in the disk** — words of at most five letters (`geometry-modular-disk`) | ![](geometry-modular-disk.svg) | ![](geometry-modular-disk-dark.svg) |
 | **The Farey tessellation** — geodesics between neighbors with denominators up to 5 (`geometry-farey`) | ![](geometry-farey.svg) | ![](geometry-farey-dark.svg) |
+
+## Topology
+
+The pictures of `PILean.Topology` (`PILeanTest/TopologyPictures.lean`), each with a theorem that
+writes it out and states what its data is, or marked as an illustration.
+`lake exe pilean-test --topology-update` writes them, each also as a PDF file and a PNG file, and
+`lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
 | **The trefoil and the figure-eight knot** — two diagrams of the table; the strand below is cut at each crossing (`picture-topology-knots`) | ![](picture-topology-knots.svg) | ![](picture-topology-knots-dark.svg) |
 | **The table of knots and links** — the 14 prime knots with at most seven crossings and 18 links, in layouts of PILean's own; an illustration (`picture-topology-knot-table`) | ![](picture-topology-knot-table.svg) | ![](picture-topology-knot-table-dark.svg) |
 | **Torus knots** — the types (2, 5), (3, 4), (3, 5) and the link (3, 3), all crossings positive (`picture-topology-torus-knots`) | ![](picture-topology-torus-knots.svg) | ![](picture-topology-torus-knots-dark.svg) |

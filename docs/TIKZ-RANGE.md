@@ -39,12 +39,11 @@ Each row is one capability. The columns are:
   or a check of the test module. "built (A0):" names, for the scene core, a scene of
   `PILeanTest/Scenes.lean`, or a theorem or a check of `PILeanTest/SceneChecks.lean`. "built
   (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "built
-  (R1):" names elements of `PILean.Panel.Plane` and the test module that checks them. "not built
-  in C1", "not built in A0" and "not built in R1" mark a row, or a part of a row, of that package
+  (R1):" names elements of `PILean.Panel.Plane` and the test module that checks them. "built
   (F1):" names, for constructions, a picture `examples/geometry-…` by the rest of its name, a
   theorem or a function of `PILean.Euclid`, or a check of `PILeanTest/Geometry.lean`. "not built
-  in C1", "not built in A0" and "not built in F1" mark a row, or a part of a row, of that package
-  that it did not build.
+  in C1", "not built in A0", "not built in R1" and "not built in F1" mark a row, or a part of a
+  row, of that package that it did not build.
 * **What a link can state**: what a theorem linked to a picture can pin about the part of the
   picture that uses this capability. This column is strict on purpose: a label that says more
   than was proved is the most serious defect this project can have.
@@ -667,19 +666,7 @@ In this table "any field" means any ordered field the picture's point type is bu
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Line, ray and segment through two points, with extensions | Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`) | present: `Plane.line`, `ray`, `segment` (lines clipped to the frame) | R1, F1 | G-05 Desargues; built (R1): `lineIn`, `rayIn` in `PILeanTest/PanelPlane.lean`; the extensions of `add`: not built in R1 | exact: the two points, and the two ends on the border of the box |
-| Dimension line beside a segment, with a label | Drawing, Draw a segment (`\tkzDrawSegment` with `dim`) | absent | F1 (open question 4) | G-01 Pythagoras (variant) | exact: the two ends and the offset as data; position only for the label |
-| Perpendicular bisector (mediator) | Straight lines (`\tkzDefLine` with `mediator`) | absent | F1 | G-02 Nine-point circle | exact in any field |
-| Perpendicular and parallel through a point | Straight lines (`perpendicular`, `orthogonal`, `parallel`) | partial: `Exact.foot` | F1 | G-01 Pythagoras | exact in any field |
-| Angle bisector, inner and outer | Straight lines (`bisector`, `bisector out`) | absent | F1 | G-03 Inscribed angle | exact when the two side lengths are in the field; else an enclosure |
-| Altitude, median, symmedian and Euler line of a triangle | Straight lines (`altitude`, `symmedian`, `euler`; `\tkzDefLine` has no option for the median, which is drawn through the midpoint) | absent | F1 | G-02 Nine-point circle | exact in any field |
-| Tangent to a circle at a point | Straight lines (`tangent at`) | absent | F1 | G-08 Tangent and secant (circle variant) | exact in any field |
-| Tangents to a circle from a point | Straight lines (`tangent from`) | absent | F1 | G-06 Steiner chain | exact with a root, else an enclosure |
-| Common tangents of two circles | Special points, Internal and external similitude centers (an example builds the common tangents) | absent | F1 | G-23 Ford circles | exact with a root, else an enclosure |
-| Radical axis of two circles | Miscellaneous and mathematical tools, Radical axis (`\tkzDefRadicalAxis`) | absent | F1 | G-06 Steiner chain (variant) | exact in any field |
-| Marks on segments and arcs for equal lengths | Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`) | partial: `Plane.tick`, `tickOn` | F1 | G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in `PILeanTest/PanelPlane.lean` | decidable: two segments carry the same mark only when their squared lengths are equal |
-| Marks for parallel lines | Predefined styles, How to use arrows (arrows on the middle point of a line segment) | absent | F1 | G-01 Pythagoras (variant) | decidable: the mark is allowed only when the cross product is zero |
-| Line, ray and segment through two points, with extensions | Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`) | present: `Plane.line`, `ray`, `segment` (lines clipped to the frame) | R1, F1 | G-05 Desargues; built (F1): `desargues` | exact: the two points |
+| Line, ray and segment through two points, with extensions | Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`) | present: `Plane.line`, `ray`, `segment` (lines clipped to the frame) | R1, F1 | G-05 Desargues; built (R1): `lineIn`, `rayIn` in `PILeanTest/PanelPlane.lean`; the extensions of `add`: not built in R1; built (F1): `desargues` | exact: the two points, and the two ends on the border of the box |
 | Dimension line beside a segment, with a label | Drawing, Draw a segment (`\tkzDrawSegment` with `dim`) | absent | F1 (open question 4) | G-01 Pythagoras (variant); built (F1): `marks` | exact: the two ends and the offset as data; position only for the label |
 | Perpendicular bisector (mediator) | Straight lines (`\tkzDefLine` with `mediator`) | absent | F1 | G-02 Nine-point circle; built (F1): `compass`, `traces` | exact in any field |
 | Perpendicular and parallel through a point | Straight lines (`perpendicular`, `orthogonal`, `parallel`) | partial: `Exact.foot` | F1 | G-01 Pythagoras; built (F1): `traces` | exact in any field |
@@ -689,27 +676,20 @@ In this table "any field" means any ordered field the picture's point type is bu
 | Tangents to a circle from a point | Straight lines (`tangent from`) | absent | F1 | G-06 Steiner chain; built (F1): `tangents`; not built in F1: enclosures | exact with a root, else an enclosure |
 | Common tangents of two circles | Special points, Internal and external similitude centers (an example builds the common tangents) | absent | F1 | G-23 Ford circles; built (F1): `outerTangents`, `innerTangents`, two checks | exact with a root, else an enclosure |
 | Radical axis of two circles | Miscellaneous and mathematical tools, Radical axis (`\tkzDefRadicalAxis`) | absent | F1 | G-06 Steiner chain (variant); built (F1): `radical` | exact in any field |
-| Marks on segments and arcs for equal lengths | Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`) | partial: `Plane.tick`, `tickOn` | F1 | G-02 Nine-point circle; built (F1): `compass`, `parabola` | decidable: two segments carry the same mark only when their squared lengths are equal |
+| Marks on segments and arcs for equal lengths | Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`) | partial: `Plane.tick`, `tickOn` | F1 | G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in `PILeanTest/PanelPlane.lean`; built (F1): `compass`, `parabola` | decidable: two segments carry the same mark only when their squared lengths are equal |
 | Marks for parallel lines | Predefined styles, How to use arrows (arrows on the middle point of a line segment) | absent | F1 | G-01 Pythagoras (variant); built (F1): `marks` | decidable: the mark is allowed only when the cross product is zero |
 
 ### 4.3 Triangles and polygons
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Triangle from a base: equilateral, isosceles right, half-equilateral | Triangles (`\tkzDefTriangle` with `equilateral`, `isosceles right`, `half`) | absent | F1 | G-07 Pentagon construction | exact: isosceles right in any field; equilateral and half-equilateral with root 3 |
-| Triangle from a base and two angles | Triangles (`two angles`) | absent | F1 | G-03 Inscribed angle | exact when the field holds the two directions; else floating (angle unit: open question 1) |
-| Named triangles: 3-4-5, school, the golden kinds, Cheops | Triangles (`pythagore`, `pythagoras`, `egyptian`, `school`, `gold`, `euclid`, `golden`, `sublime`, `cheops`; `swap` for the other side) | absent | F1 | G-01 Pythagoras | exact: 3-4-5 over the rationals; `school` with root 3; `euclid`, `golden` and `sublime` in the fifth cyclotomic integers; `gold` and `cheops` need one more square root: exact in a field that holds it, else an enclosure |
-| Triangles derived from a triangle: medial, orthic, incentral, intouch, excentral, extouch, tangential, symmedial, Euler, Feuerbach | Triangles (`\tkzDefSpcTriangle` with `orthic`, `centroid` or `medial`, `in` or `incentral`, `ex` or `excentral`, `extouch`, `intouch` or `contact`, `euler`, `symmedial`, `tangential`, `feuerbach`) | absent | F1 | G-02 Nine-point circle | exact in any field for medial, orthic, tangential, symmedial and Euler; the others as the incenter row |
-| Square, rectangle and parallelogram from points | Definition of polygons (`\tkzDefSquare`, `\tkzDefRectangle`, `\tkzDefParallelogram`) | partial: `Plane.polygon` with computed vertices | F1 | G-01 Pythagoras | exact in any field |
-| Golden rectangle | Definition of polygons (`\tkzDefGoldenRectangle`, `\tkzDefGoldRectangle`) | absent | F1 | G-07 Pentagon construction (variant) | exact with root 5 |
-| Regular polygon from center and vertex, or from a side | Definition of polygons (`\tkzDefRegPolygon` with `center`, `side`) | partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5` | F1 | G-07 Pentagon construction | exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`) |
 | Triangle from a base: equilateral, isosceles right, half-equilateral | Triangles (`\tkzDefTriangle` with `equilateral`, `isosceles right`, `half`) | absent | F1 | G-07 Pentagon construction; built (F1): `equilateral?`, `isoscelesRight`, `halfEquilateral?` | exact: isosceles right in any field; equilateral and half-equilateral with root 3 |
 | Triangle from a base and two angles | Triangles (`two angles`) | absent | F1 | G-03 Inscribed angle; built (F1): `triangleOn?` | exact when the field holds the two directions; else floating (angle unit: open question 1) |
 | Named triangles: 3-4-5, school, the golden kinds, Cheops | Triangles (`pythagore`, `pythagoras`, `egyptian`, `school`, `gold`, `euclid`, `golden`, `sublime`, `cheops`; `swap` for the other side) | absent | F1 | G-01 Pythagoras; built (F1): `pythagoras`, `rightTriangle`; not built in F1: the golden kinds over ℚ(√5), which does not hold their heights | exact: 3-4-5 over the rationals; `school` with root 3; `euclid`, `golden` and `sublime` in the fifth cyclotomic integers; `gold` and `cheops` need one more square root: exact in a field that holds it, else an enclosure |
 | Triangles derived from a triangle: medial, orthic, incentral, intouch, excentral, extouch, tangential, symmedial, Euler, Feuerbach | Triangles (`\tkzDefSpcTriangle` with `orthic`, `centroid` or `medial`, `in` or `incentral`, `ex` or `excentral`, `extouch`, `intouch` or `contact`, `euler`, `symmedial`, `tangential`, `feuerbach`) | absent | F1 | G-02 Nine-point circle; built (F1): `nine-point`, `touching`, and checks | exact in any field for medial, orthic, tangential, symmedial and Euler; the others as the incenter row |
 | Square, rectangle and parallelogram from points | Definition of polygons (`\tkzDefSquare`, `\tkzDefRectangle`, `\tkzDefParallelogram`) | partial: `Plane.polygon` with computed vertices | F1 | G-01 Pythagoras; built (F1): `pythagoras`, `marks` | exact in any field |
 | Golden rectangle | Definition of polygons (`\tkzDefGoldenRectangle`, `\tkzDefGoldRectangle`) | absent | F1 | G-07 Pentagon construction (variant); built (F1): `goldenRectangle?` | exact with root 5 |
-| Regular polygon from center and vertex, or from a side | Definition of polygons (`\tkzDefRegPolygon` with `center`, `side`) | partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5` | F1 | G-07 Pentagon construction; built (F1): `steiner`, `disk`; a pentagon needs a field that holds its two roots | exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: floating |
+| Regular polygon from center and vertex, or from a side | Definition of polygons (`\tkzDefRegPolygon` with `center`, `side`) | partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5` | F1 | G-07 Pentagon construction; built (F1): `steiner`, `disk`; a pentagon needs a field that holds its two roots | exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`) |
 | Draw and fill polygons, polygonal chains | Drawing (`\tkzDrawPolygon`, `\tkzDrawPolySeg`); Filling (`\tkzFillPolygon`) | present: `Plane.polygon`, `polyline`, `Item.filled` | R1 | G-01 Pythagoras | exact: the vertices |
 
 ### 4.4 Circles, arcs, sectors
@@ -730,11 +710,6 @@ In this table "any field" means any ordered field the picture's point type is bu
 | Sector, drawn and filled | Drawing (`\tkzDrawSector`); Filling (`\tkzFillSector`) | present: `Plane.sector` (by floating angles) | R1, F1 | G-16 Root systems (Weyl chamber); built (F1): `marks` | exact: center and end points |
 | Filled disk | Filling, Coloring a disc (`\tkzFillCircle`) | present: `Plane.disk` | R1 | G-42 Venn regions | exact: center and radius |
 | Regions of two disks: lens, union, difference | Clipping different objects (Intersection of disks; done with clips) | present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs | R1; C1 (`Picture.Boolean`) for general paths | G-42 Venn regions; built (R1): `lens`, `diskUnion`, `diskDifference` in `PILeanTest/PanelPlane.lean` | exact: the two disks and the operation; the outline of the result: computed and tested, its proof in B1; the meeting points: exact with a root, else an enclosure |
-| Ellipse by center and axes | Drawing (`\tkzDrawEllipse`) | absent in plane figures | F1 (`Seg.conic`) | G-04 Conics | exact: center and axes |
-| Conics by focus, directrix and eccentricity; by five points | not in tkz-euclide (the companion package tkz-elements: name not confirmed) | absent | F1 | G-04 Conics | exact: the conic's equation in any field; decidable: a given rational point lies on it |
-| Locus of a point that depends on a parameter | Examples (a locus is made by repeated construction; this chapter was not compared) | absent | F1 (a list of exact points, joined) | G-04 Conics (locus variant) | exact: each sampled point; the joined curve between samples: illustration |
-| Power of a point, radical center | Miscellaneous and mathematical tools (`\tkzPowerCircle`; Radical axis; the radical center has no macro) | absent | F1 | G-06 Steiner chain (variant) | exact in any field |
-| Regions of two disks: lens, union, difference | Clipping different objects (Intersection of disks; done with clips) | present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs | R1; C1 (`Picture.Boolean`) for general paths | G-42 Venn regions | exact: the two disks and the operation; the outline of the result: computed and tested, its proof in B1; the meeting points: exact with a root, else an enclosure |
 | Ellipse by center and axes | Drawing (`\tkzDrawEllipse`) | absent in plane figures | F1 (`Seg.conic`) | G-04 Conics; built (F1): `PILean.Picture.ellipse` | exact: center and axes |
 | Conics by focus, directrix and eccentricity; by five points | not in tkz-euclide (the companion package tkz-elements: name not confirmed) | absent | F1 | G-04 Conics; built (F1): `eccentricities`, `parabola`, `loci` | exact: the conic's equation in any field; decidable: a given rational point lies on it |
 | Locus of a point that depends on a parameter | Examples (a locus is made by repeated construction; this chapter was not compared) | absent | F1 (a list of exact points, joined) | G-04 Conics (locus variant); built (F1): `loci` | exact: each sampled point; the joined curve between samples: illustration |
@@ -819,13 +794,11 @@ none of their syntax.
 | Phase and domain coloring | no TikZ package (rendered outside) | present: `Raster.DomainColouring` (illustration) | F2b | G-13 Phase portrait | illustration: the raster; exact: the overlay |
 | Commutative diagrams | tikz-cd | present: `CommDiagram` | R5, F4 | Table 3 | see Table 3 |
 | Cayley tables and Cayley graphs | no special package | present: `FinMagma.table`, `cayley` | R5 | X-04 Quaternion and alternating groups | exact: cell `(a, b)` holds `a * b`; every arrow joins `g` to `g * s` |
-| Surfaces as polygons with identified edges | no special package | absent | C1 (marks on paths), G1 | G-26 Torus as a square | exact: the edge word as data |
-| Pictures of proofs without words (dissections) | no special package | partial: polygons with exact vertices | F1 | G-01 Pythagoras; built (F1): `pythagoras` | exact: the pieces; decidable: equal areas by exact arithmetic |
 | Surfaces as polygons with identified edges | no special package | present: `Topology.EdgeWord` | C1 (marks on paths), F3 | G-26 Torus as a square; built (F3): `picture-topology-polygons` | exact: the edge word as data; decidable: the classes of the corners, the Euler characteristic, the orientation |
+| Pictures of proofs without words (dissections) | no special package | partial: polygons with exact vertices | F1 | G-01 Pythagoras; built (F1): `pythagoras` | exact: the pieces; decidable: equal areas by exact arithmetic |
 | Reidemeister moves | knots; spath3 | present: `Topology.reidemeister1`, `reidemeister2`, `reidemeister3` | F3 | built (F3): `picture-topology-moves` | exact: the ends and the crossings of the two sides, the Kauffman bracket; the curve shapes: illustration |
 | Surfaces with handles, and cobordisms, as line drawings | no special package | present: `Topology.ClosedSurface`, `Topology.Cobordism` | F3 | built (F3): `picture-topology-surfaces`, `picture-topology-cobordisms` | exact: the numbers of handles, crosscaps, pieces and circles; the lines: illustration |
 | Covering spaces | no special package | present: `Topology.RoseCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered` | F3 | built (F3): `picture-topology-coverings`, `picture-topology-circle-covers` | exact: the lifts of a covering of a wedge of circles; decidable: connected, regular; the helix and the stack of disks: illustration |
-| Pictures of proofs without words (dissections) | no special package | partial: polygons with exact vertices | F1 | G-01 Pythagoras | exact: the pieces; decidable: equal areas by exact arithmetic |
 
 ## Table 6: Manim Community
 
@@ -1144,13 +1117,10 @@ package, the rows marked "kept" among them.
 | Table 2: pgfplots | 73 | 28 | 4 | 41 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 20 | 14 | 25 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 15 | 24 | 43 | 80 | 2 |
-| Table 5: specialized mathematical pictures | 35 | 13 | 5 | 17 | 32 | 3 |
+| Table 5: specialized mathematical pictures | 38 | 21 | 4 | 13 | 35 | 3 |
 | Table 6: Manim Community | 115 | 18 | 42 | 55 | 97 | 18 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 595 | 155 | 161 | 279 | 535 | 60 |
-| Table 5: specialized mathematical pictures | 38 | 21 | 4 | 13 | 35 | 3 |
-| Table 6: Manim Community | 115 | 14 | 42 | 59 | 96 | 19 |
-| All capability tables | 598 | 158 | 160 | 280 | 537 | 61 |
+| All capability tables | 598 | 163 | 160 | 275 | 538 | 60 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

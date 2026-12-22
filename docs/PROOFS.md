@@ -489,6 +489,7 @@ half a turn about a far centre, alone and as a panel; the check that nothing lea
   refuse a picture with one ([`docs/TRUST.md`](TRUST.md)). `sqrt?` gives `none` for each number that
   is not rational, also when the field holds its root. The conversion to floating point
   (`RealCyc.near` is proved to be within `2 ^ -k`; the rounding to a `Float` is not a theorem).
+
 **Constructions, computational geometry and the hyperbolic plane** (`PILean/Euclid/Proofs.lean`,
 `PILean/Euclid/TriangleProofs.lean`, `PILean/CompGeom/*.lean`, `PILean/Hyperbolic/Proofs.lean`)
 
