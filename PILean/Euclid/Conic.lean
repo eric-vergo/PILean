@@ -26,7 +26,7 @@ such points is an illustration, and so is the curve of a locus between its sampl
 
 * `Geo.Conic`, `Conic.eval`, `Conic.contains`, `Conic.tangent`, `Conic.center?`, `Conic.disc`.
 * `Conic.through`, `Conic.ofFocus`, `Conic.ofCirc`.
-* `Conic.second?`, `Conic.points`.
+* `Conic.second?`, `Conic.joined`, `Conic.points`.
 * `parabolaPath`, `hyperbolaPath`: exact arcs.
 * `samples`: numbers at equal steps.
 -/
@@ -127,21 +127,31 @@ def second? (q : Conic K) (p u : K × K) : Option (K × K) :=
   if Scalar.isZero k then none
   else some (vadd p (vsmul (-(vdot (q.gradient p) u) / k) u))
 
+/-- The part of the second degree of the equation, as a bilinear form: `leading u u` is
+`a u₁² + b u₁ u₂ + c u₂²`, which is zero for the directions in which the conic goes to infinity. -/
+def leading (q : Conic K) (u v : K × K) : K :=
+  q.a * (u.1 * v.1) + Scalar.ofRat (1 / 2) * q.b * (u.1 * v.2 + u.2 * v.1) + q.c * (u.2 * v.2)
+
+/-- True if the conic does not go to infinity in the direction `u`, in the direction `v` or in a
+direction between them (`Conic.leading_ne_of_joined`). The signs at `u` and at `v` are not enough:
+between two directions of one sign a hyperbola can go through infinity two times, and a parabola
+one time, where the form is zero and does not change its sign. -/
+def joined (q : Conic K) (u v : K × K) : Bool :=
+  Scalar.pos (q.leading u u * q.leading v v) &&
+    (Scalar.pos (-q.disc) || Scalar.pos (q.leading u u * q.leading u v))
+
 /-- Exact points of the conic, from its point `p`: the other points on `n` lines through `p` whose
 directions go once around. The list has `none` where the conic goes to infinity, and where it goes
-through infinity between two directions, so its parts are arcs of the conic. -/
+through infinity between two directions (`Conic.joined`), so its parts are arcs of the conic. -/
 def points (q : Conic K) (p : K × K) (n : Nat) : List (Option (K × K)) :=
   -- the directions `(1 - t², 2 t)` for `t` from -1 to 1 go over a half turn
   let dir := fun (k : Nat) =>
     let t : K := Scalar.ofRat ((2 * k : Rat) / n - 1)
     ((one - t * t, Scalar.ofRat 2 * t) : K × K)
-  let lead := fun (u : K × K) =>
-    q.a * (u.1 * u.1) + q.b * (u.1 * u.2) + q.c * (u.2 * u.2)
   (List.range (n + 1)).flatMap fun k =>
     let u := dir k
     let here := q.second? p u
-    -- the sign of the leading coefficient changes where the conic goes through infinity
-    if k = 0 || Scalar.pos (lead (dir (k - 1)) * lead u) then [here] else [none, here]
+    if k = 0 || q.joined (dir (k - 1)) u then [here] else [none, here]
 
 end Conic
 

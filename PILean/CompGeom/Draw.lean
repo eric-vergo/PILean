@@ -97,14 +97,18 @@ def drawNewtonPolytope (exponents : List (Nat × Nat)) : Elem Rat :=
   .scope {} [(drawHull (exponentPoints exponents)).tint, drawSites (exponentPoints exponents)]
 
 /-- The Newton polygon at the prime `p` of the polynomial with the coefficients `a₀, a₁, …`: its
-sides, and a dot at each point `(i, v)`. The color is that of the first accent. A `p` less than two,
-and a polynomial without a coefficient that is not zero, are problems of the picture. -/
+sides, and a dot at each point `(i, v)`. The color is that of the first accent. A number `p` that is
+not prime, for which the exponent is not a valuation, and a polynomial without a coefficient that is
+not zero, are problems of the picture. -/
 def drawNewtonPolygon (p : Nat) (coeffs : List Rat) : Elem Rat :=
   let ps := newtonPoints p coeffs
   let vs := newtonPolygon p coeffs
   .scope {}
-    [ Impl.certified (2 ≤ p && !ps.isEmpty && decide (IsLowerHull ps vs)) "a Newton polygon"
-        (.polyline (vs.map .pt)) { stroke := some (.accent 0) },
+    [ if isPrime p then
+        Impl.certified (!ps.isEmpty && decide (IsLowerHull ps vs)) "a Newton polygon"
+          (.polyline (vs.map .pt)) { stroke := some (.accent 0) }
+      else .leaf (.misused "a Newton polygon (the number is not prime)"
+        (.path "" (.polyline (vs.map .pt)))),
       drawSites ps ]
 
 end PILean.CompGeom

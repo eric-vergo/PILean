@@ -23,6 +23,7 @@ half-plane without an overlap is the theorem of the theory and not a theorem of 
 * `Modular.domain`, `Modular.tile`: the vertices of the domain, and of a translate.
 * `Modular.translates`: the matrices of short words.
 * `Modular.drawTile`, `Modular.drawTiling`, `Modular.drawTilingDisk`: the elements of a picture.
+* `Modular.fareySequence`, `Modular.fareySides`: fractions from 0 to 1, and the pairs of neighbors.
 * `Modular.farey`: the geodesic between two rationals `p / q` and `r / s` with `p s - q r = ±1`.
 -/
 
@@ -81,8 +82,9 @@ def domain : List (UHP.Vertex (QSqrt 3)) :=
 def tile (m : Mob Int) : List (UHP.Vertex (QSqrt 3)) :=
   domain.map (Mob.ofInt m : Mob (QSqrt 3)).actVertex
 
-/-- The translate of the domain by the matrix `m`, cut at the height `top` when it goes to infinity.
-A matrix whose determinant is not 1 is a problem of the picture. -/
+/-- The translate of the domain by the matrix `m`. One that goes to infinity is filled up to the
+height `top`, or higher when its other vertices are not below `top`, and the cut has no line. A
+matrix whose determinant is not 1 is a problem of the picture. -/
 def drawTile (m : Mob Int) (top : QSqrt 3 := Scalar.ofRat 2) : Elem (QSqrt 3) :=
   Picture.Impl.checked (det m == 1) "a translate of the modular domain (its determinant is not 1)"
     (UHP.polygonPath (tile m) top)
@@ -97,6 +99,22 @@ def drawTilingDisk (ms : List (Mob Int)) : Elem (QSqrt 3) :=
   .scope {} (ms.map fun m =>
     Picture.Impl.checked (det m == 1) "a translate of the modular domain (its determinant is not 1)"
       (Disk.polygonPath ((tile m).map Disk.vertexToDisk)))
+
+/-- The fractions from 0 to 1 with denominators up to `n`, in order: the Farey sequence. -/
+def fareySequence (n : Nat) : List Rat :=
+  ((List.range n).flatMap fun (k : Nat) => (List.range (k + 2)).map fun (p : Nat) =>
+    mkRat p (k + 1)).foldl insert []
+where
+  /-- The increasing list `l` with `x` in its place, one time. -/
+  insert (l : List Rat) (x : Rat) : List Rat :=
+    l.filter (· < x) ++ x :: l.filter (x < ·)
+
+/-- The pairs `p / q < r / s` of fractions from 0 to 1 with denominators up to `n` that are
+neighbors, so `q r - p s = 1`: the sides of the Farey tessellation between them. -/
+def fareySides (n : Nat) : List (Rat × Rat) :=
+  let xs := fareySequence n
+  xs.flatMap fun (x : Rat) =>
+    (xs.filter fun (y : Rat) => y.num * x.den - x.num * y.den == 1).map fun y => (x, y)
 
 /-- The geodesic of the Farey tessellation between the rationals `x` and `y`, over any field. Two
 rationals `p / q` and `r / s` that are not neighbors, so `p s - q r` is not `±1`, are a problem of

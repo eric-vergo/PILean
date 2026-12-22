@@ -33,7 +33,7 @@ direction from the first center to the second.
 * `tangentAt`, `tangents`, `outerTangents`, `innerTangents`, `polar`, `pole?`.
 * `radicalAxis`, `radicalCenter?`, `outerSimilitude?`, `innerSimilitude?`, `midArc?`.
 * `Line.meets?`, `Circ.meets?`, `Circ.touches`, `Circ.orthogonal`.
-* `invert`, `Cline`, `Cline.invert`.
+* `invert`, `Cline`, `Cline.invert`, `Circ.invert`, `Line.invert`.
 -/
 
 namespace PILean.Picture.Geo
@@ -317,5 +317,13 @@ def invert (c : Circ K) : Cline K → Cline K
         vadd c.center (vsmul k (vsub d.through c.center))⟩
 
 end Cline
+
+/-- The image of the circle `d` under the inversion in the circle `c`: a circle, or a line when `d`
+goes through the center of `c` (`Cline.invert`). -/
+def Circ.invert (c d : Circ K) : Cline K := Cline.invert c (.circle d)
+
+/-- The image of the line `l` under the inversion in the circle `c`: a circle through the center of
+`c`, or `l` when it goes through that center (`Cline.invert`). -/
+def Line.invert (c : Circ K) (l : Line K) : Cline K := Cline.invert c (.line l)
 
 end PILean.Picture.Geo
