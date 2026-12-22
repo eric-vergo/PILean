@@ -161,6 +161,9 @@ import PILean.Scene.Basic
 import PILean.Scene.Build
 import PILean.Scene.Clip
 import PILean.Scene.Drawn
+import PILean.Scene.Effect
+import PILean.Scene.Near
+import PILean.Scene.Number
 import PILean.Scene.Proofs
 import PILean.Scene.Rate
 import PILean.Scene.Semantics
@@ -443,6 +446,9 @@ def auditSources : Array (String × String) := #[
   ("PILean/Scene/Build.lean", include_str "../../PILean/Scene/Build.lean"),
   ("PILean/Scene/Clip.lean", include_str "../../PILean/Scene/Clip.lean"),
   ("PILean/Scene/Drawn.lean", include_str "../../PILean/Scene/Drawn.lean"),
+  ("PILean/Scene/Effect.lean", include_str "../../PILean/Scene/Effect.lean"),
+  ("PILean/Scene/Near.lean", include_str "../../PILean/Scene/Near.lean"),
+  ("PILean/Scene/Number.lean", include_str "../../PILean/Scene/Number.lean"),
   ("PILean/Scene/Proofs.lean", include_str "../../PILean/Scene/Proofs.lean"),
   ("PILean/Scene/Rate.lean", include_str "../../PILean/Scene/Rate.lean"),
   ("PILean/Scene/Semantics.lean", include_str "../../PILean/Scene/Semantics.lean"),

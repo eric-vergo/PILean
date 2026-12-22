@@ -25,7 +25,9 @@ holds the types; nothing here computes.
 
 * `Scene.Act`, `Scene.Channel`, `Scene.Why`: what an object does in a clip, the property that it
   changes, and why a clip is an illustration between its ends.
+* `Scene.Effect`: effects that draw attention to an object.
 * `Scene.Frame`, `Scene.CameraAct`, `Scene.Inset`: the camera.
+* `Scene.Trail`: the path that a point of an object has traced.
 * `Scene.Embedded`: what a scene needs of a key-frame motion (the slot that the motions of
   `PILean.Anim` and `PILean.Plane` fill).
 * `Scene.Clip`, `Scene.Seam`, `PILean.Scene`.
@@ -36,6 +38,46 @@ namespace PILean
 namespace Scene
 
 open Picture
+
+/-! ### Effects -/
+
+/-- An effect that draws attention to an object for the time of a clip and leaves the object as it
+is. An effect is data: the drawing that it adds at a progress is `Effect.overlay`, and the shape
+that `wave` gives the object is `Elem.wave` (`PILean.Scene.Effect`). What an effect shows is an
+illustration (`Why.effect`). Lengths named `sep` are in points of the page, and the others in
+units of the coordinates around the object. -/
+inductive Effect where
+  /-- A line in the ink `role` is drawn around the object, `sep` points outside its box, in the
+  first half of the clip, and undone from its start in the second half: a rectangle, or an ellipse
+  when `round`. -/
+  | circumscribe (role : Role := .highlight) (round : Bool := false) (sep : Rat := 6)
+  /-- A translucent disk in the ink `role` about the center of the box of the object shrinks from
+  the radius `radius` to nothing while its opacity goes from 0 to `depth`. -/
+  | focus (role : Role := .highlight) (radius : Rat := 4) (depth : Rat := 1 / 4)
+  /-- A bright part of the outline of the object, the fraction `share` of its length, runs along
+  it from its start to its end. -/
+  | passingFlash (role : Role := .highlight) (share : Rat := 1 / 4)
+  /-- A pulse runs through the object from its left to its right: each point of its outline is
+  displaced along the vector `v` as the pulse passes it. The pulse reaches the fraction `share` of
+  the width of the object to each side of its middle. -/
+  | wave (v : Rat × Rat := (0, 1 / 4)) (share : Rat := 1 / 2)
+  /-- `count` circles in the ink `role` start one after the other at the center of the box of the
+  object, grow to the radius `radius` and fade. -/
+  | broadcast (role : Role := .highlight) (count : Nat := 4) (radius : Rat := 2)
+  deriving DecidableEq, Repr
+
+/-- The name of the kind of an effect, for the table of clips. -/
+def Effect.kind : Effect → String
+  | .circumscribe .. => "circumscribe" | .focus .. => "focus" | .passingFlash .. => "passing flash"
+  | .wave .. => "wave" | .broadcast .. => "broadcast"
+
+/-- What is out of range in the numbers of the effect, when something is. -/
+def Effect.problem? : Effect → Option String
+  | .circumscribe _ _ sep => if 0 ≤ sep then none else some "the room of a circumscribed line"
+  | .focus _ r d => if 0 < r && 0 < d && d ≤ 1 then none else some "the disk of a focus"
+  | .passingFlash _ w => if 0 < w && w ≤ 1 then none else some "the share of a passing flash"
+  | .wave _ w => if 0 < w then none else some "the share of a wave"
+  | .broadcast _ n r => if 0 < n && 0 < r then none else some "the circles of a broadcast"
 
 /-! ### Acts -/
 
@@ -70,6 +112,13 @@ inductive Act (K : Type) where
   | create
   /-- An exit: the outline is undone from its end to its start. -/
   | uncreate
+  /-- An entrance in two halves: the outline is drawn from its start to its end with no fill, then
+  the fill fades in. -/
+  | borderThenFill
+  /-- An exit: `borderThenFill` undone. The fill fades out, then the outline is undone. -/
+  | fillThenBorder
+  /-- An effect that draws attention to the object and leaves it as it is. -/
+  | effect (e : Effect)
   /-- A change of shape into the element `to`. At the end the object is `to`, under its own
   name. The shapes between the two ends are an illustration. -/
   | morph (to : Elem K)
@@ -97,11 +146,11 @@ inductive Act (K : Type) where
 /-- True if the act is an entrance. An object whose first act is an entrance is not on the stage
 before that act starts. -/
 def Act.enters {K : Type} : Act K → Bool
-  | .fadeIn | .create | .appear | .write => true
+  | .fadeIn | .create | .borderThenFill | .appear | .write => true
   | _ => false
 
 /-- The property of an object that an act changes. Two acts on one property of one object at one
-time are a problem of the scene, except on the pose, where they compose. -/
+time are a problem of the scene, except on the pose, where they compose, and for effects. -/
 inductive Channel where
   /-- The transformation of the object. -/
   | pose
@@ -119,6 +168,8 @@ inductive Channel where
   | layer
   /-- Whether the object is on the stage. -/
   | presence
+  /-- The effects on the object. Each is drawn on its own, so two at one time are no problem. -/
+  | effect
   deriving DecidableEq, Repr, Inhabited
 
 /-- The property that the act changes. -/
@@ -126,7 +177,8 @@ def Act.channel {K : Type} : Act K → Channel
   | .turn .. | .slide _ | .scale .. | .apply .. => .pose
   | .along .. => .place
   | .fade _ | .fadeIn | .fadeOut => .opacity
-  | .trim .. | .create | .uncreate | .write | .unwrite => .trim
+  | .trim .. | .create | .uncreate | .borderThenFill | .fillThenBorder | .write | .unwrite => .trim
+  | .effect _ => .effect
   | .morph _ | .become _ | .matchTo .. => .shape
   | .replace _ => .opacity
   | .paint _ => .paint
@@ -138,6 +190,8 @@ def Act.kind {K : Type} : Act K → String
   | .turn .. => "turn" | .slide _ => "slide" | .scale .. => "scale" | .apply .. => "linear map"
   | .along .. => "along a path" | .fade _ => "fade" | .fadeIn => "fade in"
   | .fadeOut => "fade out" | .trim .. => "trim" | .create => "create" | .uncreate => "uncreate"
+  | .borderThenFill => "border then fill" | .fillThenBorder => "fill then border"
+  | .effect e => e.kind
   | .morph _ => "morph" | .replace _ => "replace" | .paint _ => "paint" | .setZ _ => "layer"
   | .become _ => "become" | .appear => "appear" | .vanish => "vanish" | .write => "write"
   | .unwrite => "unwrite" | .matchTo .. => "matching morph"
@@ -154,8 +208,11 @@ inductive Why where
   | between
   /-- The strokes of glyphs. -/
   | glyphs
-  /-- A camera that follows an object. -/
+  /-- A camera that follows an object whose center the field does not hold: the center of the view
+  is a rational point near it. -/
   | follow
+  /-- An effect that draws attention to an object: what it shows is a convention. -/
+  | effect
   /-- A key-frame motion whose pictures between its key frames are its own illustration: its key
   frames are exact. -/
   | keyFrames
@@ -171,6 +228,7 @@ lengths it holds. -/
 def Act.whys {K : Type} : Act K → List Why
   | .morph _ | .replace _ => [.between]
   | .write | .unwrite | .matchTo .. => [.glyphs]
+  | .effect _ => [.effect]
   | _ => []
 
 /-! ### The camera -/
@@ -201,21 +259,82 @@ inductive CameraAct where
   /-- A zoom by `k` about the center of the frame: at the progress `p`, the height is divided by
   `1 + (k - 1) p`. -/
   | zoom (k : Rat)
-  /-- For the time of the clip, the center of the frame is the center of the object `obj`. -/
+  /-- At every time of the clip, the center of the frame is the center of the object `obj` as it is
+  drawn then; after the clip it stays where the clip ended. The height does not change, and the
+  rate of the clip has no effect. -/
   | follow (obj : String)
   deriving DecidableEq, Repr, Inhabited
 
-/-- An inset: a second view of the stage, drawn in a box of the page with its own camera. -/
+/-- An inset: a second view of the stage, drawn in a box of the page with its own camera. It is an
+object of the scene with the name `name`: clips can bring it in, fade it, paint its borders and take
+it away, and the clips of its camera change its view.
+
+The geometry is magnified, and the marks are not: line widths, dots, tips, dashes and texts have the
+lengths on the page that they have in the scene's own view at the start, however near the inset or
+the scene's camera goes. So a strong inset separates what is too near to be told apart. `marks`
+changes that (`Inset.magnifyMarks`). -/
 structure Inset where
   /-- The name: a camera clip with this name moves the inset's camera. -/
   name : String
-  /-- The part of the world that the inset shows at the start. -/
+  /-- The part of the world that the inset shows at the start. Its aspect is that of the box on
+  the page (`Inset.boxAspect`; the builder `inset` sets it). -/
   source : Frame
   /-- The lower left corner of the inset's box, as fractions of the page's width and height. -/
   lo : Rat × Rat
   /-- The upper right corner of the inset's box. -/
   hi : Rat × Rat
+  /-- The style of the border of the box. -/
+  border : StyleDelta := {}
+  /-- The style of the border of the region that the inset shows, drawn in the main view; `none`
+  draws none. -/
+  region : Option StyleDelta := some {}
+  /-- The lengths of the marks in the inset, as a factor of their lengths on the page in the scene's
+  own view at the start. `none` magnifies them with the geometry. -/
+  marks : Option Rat := some 1
   deriving DecidableEq, Repr, Inhabited
+
+/-- The aspect of the box of the inset on a page of the aspect `page`. -/
+def Inset.boxAspect (i : Inset) (page : Rat) : Rat :=
+  (i.hi.1 - i.lo.1) * page / (i.hi.2 - i.lo.2)
+
+/-! ### Trails -/
+
+/-- The name of the trail of the object `n` when none is given: the id with `-` for each point,
+then `-trail`. -/
+def trailName (n : String) : String :=
+  String.ofList (n.toList.map fun c => if c == '.' then '-' else c) ++ "-trail"
+
+/-- A trail: the path that a point of an object has traced from the time `start` to the present
+time. It is an object of the scene with the name `name`, drawn just under the element of the stage
+that holds its object, so clips can fade or paint it.
+
+A slide, a scaling and a linear map trace a straight segment, a turn traces an arc, and a move
+along a path traces a part of that path: these parts are exact. Where the point moves in another
+way (moves that run together, a dependent element, a function of time) the trail is a line through
+the places of the point at `samples` times a second, each place exact when the field holds it, and
+the trail is declared an illustration (`trailWhy`). -/
+structure Trail (K : Type) where
+  /-- The object. -/
+  of : String
+  /-- The name of the trail. -/
+  name : String := trailName of
+  /-- The point of the object, in its coordinates before its moves; `none` is its center. -/
+  point : Option (K × K) := none
+  /-- The time at which the trail starts, in seconds. -/
+  start : Rat := 0
+  /-- The time at which the trail ends; `none` is the end of the scene. -/
+  stop : Option Rat := none
+  /-- The seconds after which a part of the trail has faded; `none` keeps the whole trail. A trail
+  that fades is drawn in `steps` parts of equal times, each of one opacity. -/
+  fade : Option Rat := none
+  /-- The parts of a trail that fades. -/
+  steps : Nat := 12
+  /-- The places in a second at which a move that is not of the kinds above is sampled. -/
+  samples : Nat := 30
+  /-- The style of the line. Its ends are round when neither the style names a cap nor the trail
+  fades. -/
+  style : StyleDelta := {}
+  deriving DecidableEq, Repr
 
 /-! ### Clips -/
 
@@ -292,8 +411,14 @@ structure Scene (K : Type) where
   /-- The dependent elements: each is a function of the tracked values, drawn after the stage. An
   element of the stage that refers to an object by name follows it without one. -/
   derived : List ((String → Rat) → Picture.Elem K) := []
-  /-- The insets. -/
+  /-- The insets, drawn in order over the main view. -/
   insets : List Scene.Inset := []
+  /-- The names of the objects that are fixed to the page: they are drawn as in the view of the
+  start, over everything else, while the camera moves and zooms. Their coordinates are those of the
+  world in that view. An inset does not show them. -/
+  pinned : List String := []
+  /-- The trails of points of objects. -/
+  trails : List (Scene.Trail K) := []
   /-- The frame of the camera at the start: 16 by 9, eight units high, about the origin. -/
   frame : Scene.Frame := {}
   /-- How the scene loops: `none` plays it once. A cut needs `Scene.Closes`. A crossfade adds its

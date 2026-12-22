@@ -116,6 +116,9 @@ import PILean.Scene
 import PILean.Scene.Basic
 import PILean.Scene.Build
 import PILean.Scene.Clip
+import PILean.Scene.Effect
+import PILean.Scene.Near
+import PILean.Scene.Number
 import PILean.Scene.Proofs
 import PILean.Scene.Rate
 import PILean.Scene.Semantics

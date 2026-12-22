@@ -11,7 +11,7 @@ import PILean.Picture.Hiding
 The checks of the picture core that the trust package relies on, in a module that imports the
 core only (so that a change to one of these rules is checked again quickly):
 
-* **The routes.** One picture for each of the 26 routes of `PILean.Picture.Hiding`:
+* **The routes.** One picture for each of the 27 routes of `PILean.Picture.Hiding`:
   `Picture.hidden` names that route and no other (a low opacity makes the ink faint too, so the
   route `pageInk` comes with `opacity`); a picture that uses a feature within its bounds
   names none; the named styles of the light and the dark theme use none, and every role of the two
@@ -29,7 +29,8 @@ core only (so that a change to one of these rules is checked again quickly):
   in points is checked on the page: a mark at 45° on the page is refused. Without a scale of the
   page, the mark is not checked and has the reason `unchecked`.
 * **The marks and the whole drawing.** Two segments clipped to different windows have the same
-  marks (`Picture.MarksExactly`) and do not draw the same (`Picture.SameDrawing`).
+  marks (`Picture.MarksExactly`) and do not draw the same (`Picture.SameDrawing`), and neither do
+  two pictures with second views of different regions.
 * **A transformed scope.** In a scope that the author transformed, an element that takes a location
   from a name outside the scope is `misused`; one that names an element of the scope is not.
 
@@ -63,6 +64,12 @@ is drawn first, and the segment is seen on it. -/
 def underneath : Picture Rat where
   elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style { fill := some (.flat (.accent 0)) }, seg]
 
+/-- A second view of the part of a picture from the abscissa `x`, in a corner of the page. -/
+def lensAt (x : Rat) : Lens Rat where
+  view := ((x, -1), (x + 2, 1))
+  lo := (0, 0)
+  hi := (1 / 2, 1 / 2)
+
 /-- The fixture of each route: the route, and a picture that uses it. -/
 def routeFixtures : List (Hide × Picture Rat) :=
   [ (.clip, { elems := [seg.clip (.rect at(0, -1) at(2, 1))] }),
@@ -87,6 +94,7 @@ def routeFixtures : List (Hide × Picture Rat) :=
     (.labelDistance, { elems := [.leaf (.path "" (.segment at(0, 0) at(4, 0)) {}
         [{ text := "$x$", distance := some 50 }])] }),
     (.frame, { elems := [seg], frame := some { fill := some (.flat .ink) } }),
+    (.lens, { elems := [seg], lenses := [lensAt 0] }),
     (.collapse, { elems := [scope [seg] |>.scale (1 / 20)] }),
     (.text, { elems := [seg.label "$\\kern-80em x$"] }),
     (.wide, styled { width := some 6 }),
@@ -239,6 +247,16 @@ theorem clipped_marks : (clipped 0).MarksExactly (clipped 4).marks := fun _ => r
 /-- The two clipped segments do not draw the same: their groups differ. -/
 theorem clipped_not_same : ¬ (clipped 0).SameDrawing (clipped 4) := by decide
 
+/-- A segment with a second view of its part from the abscissa `x`. -/
+def viewed (x : Rat) : Picture Rat where
+  elems := [segment (.pt (0, 0)) (.pt (6, 0))]
+  lenses := [lensAt x]
+
+/-- Two pictures with second views of different regions have the same marks and do not draw the
+same. -/
+theorem viewed_not_same : (viewed 0).MarksExactly (viewed 4).marks ∧
+    ¬ (viewed 0).SameDrawing (viewed 4) := ⟨fun _ => rfl, by decide⟩
+
 /-- Two named points, and a segment between them in a scope that the author shifted. -/
 def shiftedScope : Picture Rat where
   elems := [coord "a" (.pt (0, 0)), coord "b" (.pt (1, 0)),
@@ -273,8 +291,8 @@ def checks : Array (String × Bool) :=
         p.hidden.all fun (_, r) => r == h || (h, r) == (.opacity, .pageInk))
     ).toArray ++
   (reviewVariants.map fun (n, p) => (s!"hiding: {n} gives an entry", !p.hidden.isEmpty)).toArray ++
-  #[("hiding: the 26 routes have a fixture each",
-      routeFixtures.length == 26 && (routeFixtures.map (·.1)).eraseDups.length == 26),
+  #[("hiding: the 27 routes have a fixture each",
+      routeFixtures.length == 27 && (routeFixtures.map (·.1)).eraseDups.length == 27),
     ("hiding: a feature within its bounds is no route", withinBounds.all (·.hidden == [])),
     ("hiding: a node inside its view by an offset is no route", (offsetNode 5).hidden == []),
     ("hiding: the named styles of the light and the dark theme use no route",

@@ -1922,7 +1922,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Spy Library: Magnifying Parts of Pictures
   * absent in static pictures
   * A7b (zoomed inset; a scope drawn again under a scale and a clip)
-  * R-20 ZoomedInset
+  * R-20 ZoomedInset; built (A7b): `Picture.lenses`; `zoomedInset`, `fifths`
   * exact: the region and the scale as data
 *
   * Animated attributes in SVG output
@@ -4250,7 +4250,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * partial: slides; no dependent element
   * A7a
-  * R-09 LinkedDots
+  * R-09 LinkedDots; built (A0): `linkedDots`
   * exact: the ends of the line are the dots at every rational time
 *
   * MovingGroupToDestination: a group shifts so that one member reaches a target
@@ -4279,9 +4279,10 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * absent
   * A7a (trail of a tracked point), C1 (stroke trim)
-  * R-13 DotWithTrail
+  * R-13 DotWithTrail; built (A7a): `dotWithTrail`, `fadingTrail`, `fifths_trail`
   * exact: the trail is the path of the point up to the time, for piecewise-linear and circular
-    moves
+    moves; illustration: a trail with a part that is sampled, where moves overlap or a tracked value
+    moves the point
 *
   * SinAndCosFunctionPlot: axes, two curves, labels, a vertical line (a still)
   * Example Gallery, Plotting with Manim
@@ -4294,7 +4295,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Plotting with Manim
   * absent
   * A7a, F2a
-  * R-15 MinimumSeeker
+  * R-15 MinimumSeeker; built (A0): `minimumSeeker`, `minimumSeeker_on_graph`
   * exact: the dot is on the graph at rational times for a rational function
 *
   * GraphAreaPlot: two curves, an area between them, Riemann rectangles (a still)
@@ -4308,7 +4309,8 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Plotting with Manim
   * absent
   * A7a, F2a
-  * R-17 RectangleUnderHyperbola
+  * R-17 RectangleUnderHyperbola; built (A0): `rectangleUnderHyperbola`,
+    `rectangleUnderHyperbola_area`
   * exact: the corner is on the hyperbola and the area is constant, at every rational time
 *
   * HeatDiagramPlot: a line graph through data points with axis labels (a still)
@@ -4322,14 +4324,17 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Special Camera Settings
   * absent
   * A7b (camera)
-  * R-19 CameraFollowsGraph
-  * exact: the view box at rational times for exact moves; else floating
+  * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `slidingTangent_follow`;
+    `Scene.cameraAt_follow`
+  * exact: the center of the view is that of the object at every rational time when the field holds
+    it; else floating (the row of the clip has the reason `follow`)
 *
   * MovingZoomedSceneAround: a zoomed inset of a region, moved and scaled
   * Example Gallery, Special Camera Settings
   * absent
   * A7b (zoomed inset)
-  * R-20 ZoomedInset
+  * R-20 ZoomedInset; built (A7b): `zoomedInset`; the region moves and is scaled; not built in A7b:
+    a box of the page that moves or changes its size
   * exact: the region and the scale as data
 *
   * FixedInFrameMObjectTest: text fixed in the frame of a 3D scene
@@ -4422,8 +4427,7 @@ tag := "range-table-6-6-2-animation-classes"
   * absent
   * A0, A2
   * R-01 LogoAssembly; built (A0): `create`, whose fill has the opacity of the drawn fraction (check
-    "the fill of an outline that is being drawn"); not built in A0: a fill that starts when the
-    outline is drawn
+    "the fill of an outline that is being drawn"); built (A7c): `borderThenFill` in `entrances`
   * exact: the two phases and their times
 *
   * ShowIncreasingSubsets, ShowSubmobjectsOneByOne
@@ -4445,8 +4449,9 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * absent
   * A7c (effects)
-  * R-01 LogoAssembly
-  * illustration
+  * R-01 LogoAssembly; built (A7c): `spiralIn` in `entrances` (a slide and a turn about the center)
+  * exact: the moves at every rational time, as data; floating: the turns that the field does not
+    hold
 *
   * ShowPartial
   * `animation.creation`
@@ -4468,8 +4473,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.growing`
   * absent
   * A0 (scale about a point), A7c
-  * R-06 DotOnShapes; built (A0): `growFrom` (check "an object that grows from a point"); not built
-    in A0: GrowArrow, SpinInFromNothing
+  * R-06 DotOnShapes; built (A0): `growFrom` (check "an object that grows from a point"); built
+    (A7c): `growArrow`, `spinIn` in `entrances`
   * exact: the scale factor and its center at rational times
 *
   * Transform, ReplacementTransform, TransformFromCopy
@@ -4607,7 +4612,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.indication`
   * absent
   * A7c (effects)
-  * R-11 FormulaFrameBox; R-16 AreaAndRectangles
+  * R-11 FormulaFrameBox; R-16 AreaAndRectangles; built (A0): `indicate`, `flash`, `wiggle`; built
+    (A7c): `focusOn`, `circumscribe`, `passingFlash`, `wave`, `blink` in `effects`
   * choice only: which element is indicated and when; illustration: the effect
 *
   * ShowPassingFlashWithThinningStrokeWidth
@@ -4622,14 +4628,15 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.specialized`
   * absent
   * A7c (effects)
-  * R-09 LinkedDots (variant)
+  * R-09 LinkedDots (variant); built (A7c): `broadcast` in `effects`
   * illustration
 *
   * ChangingDecimal, ChangeDecimalToValue, DecimalNumber and Variable displays
   * `animation.numbers`
   * absent
   * A7a, C2 (the number is typeset again at each shown value)
-  * R-17 RectangleUnderHyperbola
+  * R-17 RectangleUnderHyperbola; built (A7a): `readout` and `number` in `slidingTangent`,
+    `slope_shown`; `abs_sub_roundTo_le`
   * exact: the displayed value at each stated time is the tracked value rounded by a stated rule; in
     video and GIF each frame shows the value of its time; on the web the display changes in steps
 *
@@ -4637,7 +4644,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.changing`
   * absent
   * A7a
-  * R-13 DotWithTrail
+  * R-13 DotWithTrail; built (A7a): `trail`, `trailOf`; `dotWithTrail`, `cycloid`
   * exact, as in the PointWithTrace row
 *
   * AnimatedBoundary
@@ -4651,7 +4658,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `mobject.value_tracker`
   * absent
   * A7a
-  * R-08 OpeningAngle
+  * R-08 OpeningAngle; built (A0): `tangent`, `tangent_value`
   * exact: the value at rational times (a rational function of time for exact rates)
 *
   * Updaters, `always_redraw`, `always_rotate`, `always_shift`
@@ -4659,7 +4666,7 @@ tag := "range-table-6-6-2-animation-classes"
     `animation.updaters.mobject_update_utils`
   * partial: a figure as a function of a parameter in `Explorer` and `Animation.frame`
   * A7a (dependent elements: a pure function of the tracked values)
-  * R-09 LinkedDots
+  * R-09 LinkedDots; built (A0): `linkedDots`
   * exact: the dependent element is the stated function of the values at every rational time
 *
   * AnimationGroup
@@ -4743,14 +4750,15 @@ tag := "range-table-6-6-2-animation-classes"
   * `scene.moving_camera_scene`
   * absent
   * A7b (camera; strokes scale with the zoom)
-  * R-19 CameraFollowsGraph
+  * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `fifths_follow`; not built in A7b: a
+    clip that restores a saved frame by a name (`cameraTo` with its numbers does it)
   * exact: the view box at rational times
 *
   * ZoomedScene
   * `scene.zoomed_scene`
   * absent
   * A7b
-  * R-20 ZoomedInset
+  * R-20 ZoomedInset; built (A7b): `inset`, `Clip.inView`; `zoomedInset`
   * exact: region and scale
 *
   * ThreeDScene and camera in space
@@ -4872,7 +4880,7 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * `mobject.text.numbers`
   * absent
   * A7a, C2
-  * R-17 RectangleUnderHyperbola
+  * R-17 RectangleUnderHyperbola; built (A7a): `number`, `readout`; `slidingTangent`
   * exact: the shown value
 *
   * Axes, NumberLine, NumberPlane, ComplexPlane, PolarPlane

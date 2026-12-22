@@ -417,9 +417,8 @@ def OnPage.coord (g : OnPage K) : Nat → Affine → Coord K → Option Point
     | .along path t =>
       match g.paths[path]? with
       | some o =>
-        (Curve.subs o)[0]?.map fun s =>
-          let t := toFloat (if t < 0 then 0 else if t > 1 then 1 else t)
-          (s.pointAt (t * s.length)).1
+        let t := toFloat (if t < 0 then 0 else if t > 1 then 1 else t)
+        Curve.pointAtLength (Curve.subs o) t
       | none => none
 
 /-- The point of the page of a location: its place when it is exact, and the evaluation of its

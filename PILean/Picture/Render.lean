@@ -40,6 +40,8 @@ Lengths on the page are points, with `y` up. The canvas has pixels with `y` down
 * Another picture is fitted to its `width`: the unit is the one at which the drawing, with its
   labels and its line widths, is as wide as `width` (`Impl.fitUnit`). Lengths in points do not
   change with the unit.
+* `lenses` draws regions of the picture again in boxes of the page (`Impl.lensShapes`), over the
+  picture. A region or a box without an area is an error.
 * `scaleLengths` draws the picture at its unit (the unit of the theme when it gives none) and
   then scales the whole drawing to `width`.
 
@@ -707,9 +709,10 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       | some nd => [⟨nd.center.x - nd.hw, nd.center.y - nd.hh⟩,
           ⟨nd.center.x + nd.hw, nd.center.y + nd.hh⟩]
       | none =>
-        match g.names.find? (keyOf n) with
-        | some (.coord l) => (g.point l).toList
-        | _ => []
+        match g.paths[n]?.bind Outline.bounds, g.names.find? (keyOf n) with
+        | some b, _ => [⟨b.x0, b.y0⟩, ⟨b.x1, b.y1⟩]
+        | none, some (.coord l) => (g.point l).toList
+        | none, _ => []
     match Box.ofPoints pts.toArray with
     | none => return finish ps #[] { id := mk.id } noPoint
     | some b =>
@@ -1029,6 +1032,116 @@ def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × L
     | _ => []
   (errs.eraseDups, warns.eraseDups)
 
+/-- How a region of the world is drawn in a box of a drawing: the drawing of the picture with
+`unit` points to a world unit, scaled by `scale`, then moved. -/
+structure Impl.ViewMap where
+  /-- The points to a world unit of the drawing that the box shows. -/
+  unit : Float
+  /-- The length of a point of that drawing in the drawing that holds the box. -/
+  scale : Float
+  /-- The map of that drawing into the box. -/
+  map : Affine
+
+/-- The map that takes the region of the world with the corners `a` and `b` into the box `inner` of a
+drawing with `unit` points to a world unit: the height of the region to the height of the box, and
+the center to the center. A length in points is `marks` times as long in the box as in the drawing
+around it, and with `none` it is magnified as the geometry is. `none` when the region or the box has
+no area, or a number is not finite. -/
+def Impl.viewMap (unit : Float) (inner : Box) (a b : K × K) (marks : Option Rat) :
+    Option ViewMap :=
+  let (x₀, y₀) := (min (approx a.1) (approx b.1), min (approx a.2) (approx b.2))
+  let (x₁, y₁) := (max (approx a.1) (approx b.1), max (approx a.2) (approx b.2))
+  let good := fun (x : Float) => x > 0 && x.isFinite
+  if !(good (x₁ - x₀) && good (y₁ - y₀) && good inner.width && good inner.height && good unit) then
+    none
+  else
+    -- the geometry is `zoom` times as large as in the drawing around the box
+    let zoom := inner.height / (unit * (y₁ - y₀))
+    let scale := match marks with
+      | some m => toFloat m
+      | none => zoom
+    let u := match marks with
+      | some _ => zoom * unit / scale
+      | none => unit
+    if !(good scale && good u) then none
+    else
+      let s := scale * u
+      some
+        { unit := u, scale
+          map :=
+            { a := scale, d := scale, e := (inner.x0 + inner.x1) / 2 - s * ((x₀ + x₁) / 2)
+              f := (inner.y0 + inner.y1) / 2 - s * ((y₀ + y₁) / 2) } }
+
+/-- The box of a second view on the page `box`. -/
+def Impl.lensBox (box : Box) (l : Lens K) : Box :=
+  let at_ := fun (p : Rat × Rat) =>
+    (⟨box.x0 + toFloat p.1 * box.width, box.y0 + toFloat p.2 * box.height⟩ : Point)
+  let (lo, hi) := (at_ l.lo, at_ l.hi)
+  ⟨lo.x, lo.y, hi.x, hi.y⟩
+
+/-- The most dashes of a line that a second view draws without cutting the line to its region. -/
+def Impl.maxDashes : Float := 1000
+
+/-- The shape for a page that shows only the box `box`: a dashed line of more than `maxDashes`
+dashes is drawn only near the box, with its dashes where they were. The writers draw a bounded
+number of dashes, and in a strong second view a line has far more, nearly all outside the region.
+Groups are followed to the depth `fuel`. -/
+def Impl.nearBox : Nat → Box → Shape → Shape
+  | _, box, .path p fill (some line) opacity rule =>
+    let period := line.dash.foldl (· + ·) 0
+    let subs := Curve.subs p
+    if !(period > 0) || !(subs.any fun s => s.length > maxDashes * period) then
+      .path p fill (some line) opacity rule
+    else
+      let room := line.width * (line.miterLimit.getD 4) + line.width
+      let wide : Box := ⟨box.x0 - room, box.y0 - room, box.x1 + room, box.y1 + room⟩
+      .group ((if fill.isSome then #[.path p fill none opacity rule] else #[]) ++
+        subs.flatMap fun s => (s.near wide).map fun (s, l) =>
+          .path (Curve.ofSubs #[s]) none
+            (some { line with dashOffset := line.dashOffset + l }) opacity)
+  | fuel + 1, box, .group children transform opacity clip rule =>
+    match transform.inverse? with
+    | some inv =>
+      let corners := #[(⟨box.x0, box.y0⟩ : Point), ⟨box.x1, box.y0⟩, ⟨box.x1, box.y1⟩,
+        ⟨box.x0, box.y1⟩].map inv.apply
+      .group (children.map (nearBox fuel ((Box.ofPoints corners).getD box))) transform opacity clip
+        rule
+    | none => .group children transform opacity clip rule
+  | fuel + 1, box, .tagged info child => .tagged info (nearBox fuel box child)
+  | _, _, s => s
+
+/-- The shapes of the second view `l` of a drawing with `unit` points to a world unit, on the page
+`box` with the outline `pageRect`: the border of its region where the region is, then, inside its
+box, the page's color, the shapes `shapes` under the map `v`, and the border of the box. A point of
+the page is `pt` units of the drawing long: the two borders are drawn at the lengths of their styles
+on the page. -/
+def Impl.lensShapes (cx : Cx) (unit pt : Float) (box : Box) (pageRect : Outline) (l : Lens K)
+    (v : ViewMap) (shapes : Array Shape) : Array Shape :=
+  let (a, b) := l.view
+  let region : Box :=
+    ⟨unit * min (approx a.1) (approx b.1), unit * min (approx a.2) (approx b.2),
+      unit * max (approx a.1) (approx b.1), unit * max (approx a.2) (approx b.2)⟩
+  let inner := lensBox box l
+  -- the box of the page in the drawing that it shows
+  let shown : Box := ⟨(inner.x0 - v.map.e) / v.map.a, (inner.y0 - v.map.f) / v.map.d,
+    (inner.x1 - v.map.e) / v.map.a, (inner.y1 - v.map.f) / v.map.d⟩
+  -- an outline around `b` in points of the page
+  let around := fun (st : StyleDelta) (b : Box) =>
+    Shape.group
+      (cx.outline (cx.th.expand st)
+        (Outline.rect 0 0 (b.width / pt) (b.height / pt)) .nonZero false)
+      { a := pt, d := pt, e := b.x0, f := b.y0 }
+  let window := Outline.rect inner.x0 inner.y0 inner.width inner.height
+  let marker := match l.region with
+    | some st => #[Shape.group #[around st region] Affine.id 1 (some pageRect)]
+    | none => #[]
+  let all := marker ++
+    #[Shape.group #[.path window (some (.solid cx.th.page)),
+          .group (shapes.map (nearBox maxGroupDepth shown)) v.map] Affine.id 1 (some window),
+      around l.border inner]
+  if l.opacity == 1 then all
+  else #[Shape.group all Affine.id (toFloat (max 0 (min 1 l.opacity)))]
+
 /-- What the drawing of the elements of the picture by the measure `m` reads, with the options
 `opts`: the small pictures of the picture are drawn, one world unit to the point. -/
 def Impl.context (pic : Picture K) (m : Measure) (opts : DrawOptions) : Cx :=
@@ -1073,12 +1186,56 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     | none => #[]
   let back : Array Shape :=
     if opts.background then #[Shape.path pageRect (some (.solid th.page))] else #[]
-  let body := Shape.group pg.shapes Affine.id 1 (viewBox.map fun _ => pageRect)
+  -- the marks that are fixed to the page, by the places of the parts of a drawing
+  let pinnedId := fun (id : String) => match pic.pinned with
+    | some p => p.ids.any fun n => id == n || (n ++ ".").isPrefixOf id
+    | none => false
+  -- a drawing has the outline and the text of a node as two parts, and the id of the text ends in a
+  -- remark
+  let fixed := fun (id : String) => pinnedId id || pinnedId ((id.splitOn " (text)").headD "")
+  let pins : Array Bool := match pic.pinned with
+    | some _ => pg.marks.map (fixed ·.1)
+    | none => #[]
+  let isPinned := fun (i : Nat) => pins[i]?.getD false
+  -- the shapes of a drawing of the picture without the marks that are fixed to the page
+  let free := fun (pg : PageDraw K) (keep : Option (Nat → Bool)) =>
+    match keep, pic.pinned with
+    | none, none => pg.shapes
+    | some keep, none => pg.select keep
+    | none, some _ => pg.select fun i => !isPinned i
+    | some keep, some _ => pg.select fun i => keep i && !isPinned i
   let info : ShapeInfo := { title := pic.title, description := pic.description }
-  let shape := Shape.tagged info (Shape.group (back ++ frame ++ #[body]) toCanvas)
-  let select := fun (keep : Nat → Bool) =>
+  -- a second view shows the picture drawn at the unit of its map, so that its marks have the
+  -- lengths of the second view
+  let lenses : Array (Lens K × Option (ViewMap × PageDraw K)) := pic.lenses.toArray.map fun l =>
+    (l, (viewMap unit (lensBox box l) l.view.1 l.view.2 l.marks).map fun v =>
+      (v, if v.unit == unit then pg else page pic cx v.unit))
+  -- in a picture whose lengths scale with the view, a point is as long as in the fixed view
+  let pinned : Option (ViewMap × PageDraw K) := pic.pinned.bind fun p =>
+    (viewMap unit box p.view.1 p.view.2 (if pic.scaleLengths then none else some 1)).map fun v =>
+      (v, if v.unit == unit then pg else page pic cx v.unit)
+  let lensErrors := lenses.toList.flatMap (fun (l, v) => match v with
+      | some (_, pg) => pg.errors.map fun e => s!"the second view {l.name}: {e}"
+      | none => [s!"the second view {l.name}: its region or its box has no area on the page, or \
+          the lengths of its marks are not positive"]) ++
+    match pic.pinned, pinned with
+    | some _, some (_, pg) => pg.errors
+    | some _, none => ["the view of the marks that are fixed to the page has no area"]
+    | none, _ => []
+  let whole := fun (keep : Option (Nat → Bool)) =>
     Shape.tagged info (Shape.group (back ++ frame ++
-      #[Shape.group (pg.select keep) Affine.id 1 (viewBox.map fun _ => pageRect)]) toCanvas)
+      #[Shape.group (free pg keep) Affine.id 1 (viewBox.map fun _ => pageRect)] ++
+      lenses.flatMap (fun (l, v) => match v with
+        | some (v, pg) => lensShapes cx unit (pxPerPt / k) box pageRect l v (free pg keep)
+        | none => #[]) ++
+      match pinned with
+        | some (v, pg) =>
+          #[Shape.group #[Shape.group
+            (pg.select fun i => isPinned i && (keep.map (· i)).getD true) v.map] Affine.id 1
+              (some pageRect)]
+        | none => #[]) toCanvas)
+  let shape := whole none
+  let select := fun (keep : Nat → Bool) => whole (some keep)
   let baseline : Option Float :=
     if pic.baseline.isEmpty then none
     else
@@ -1096,23 +1253,32 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
       [s!"the page is larger than {maxPageSize} pixels"]
     else []
   let (textErrors, textWarnings) := textReport pic m cx
-  -- with a view, the ink of every text must be in it, with half a point of room
-  let outside := match viewBox with
-    | some v => (pg.inks.filter fun (_, b) =>
-        b.x0 < v.x0 - 0.5 || b.y0 < v.y0 - 0.5 || b.x1 > v.x1 + 0.5 || b.y1 > v.y1 + 0.5).toList.map
-        fun (id, _) => s!"{id}: the ink of the text is not inside the view"
-    | none => []
+  -- with a view, the ink of every text must be in it, with half a point of room: a mark that is
+  -- fixed to the page in the fixed view, another one in the view of the picture
+  let leaves := fun (v b : Box) =>
+    b.x0 < v.x0 - 0.5 || b.y0 < v.y0 - 0.5 || b.x1 > v.x1 + 0.5 || b.y1 > v.y1 + 0.5
+  let views : List (PageDraw K × Bool × Box) :=
+    (match viewBox with
+      | some v => [(pg, false, v)]
+      | none => []) ++
+    match pic.pinned, pinned with
+      | some p, some (v, pg) =>
+        [(pg, true, ⟨v.unit * min (approx p.view.1.1) (approx p.view.2.1),
+          v.unit * min (approx p.view.1.2) (approx p.view.2.2),
+          v.unit * max (approx p.view.1.1) (approx p.view.2.1),
+          v.unit * max (approx p.view.1.2) (approx p.view.2.2)⟩)]
+      | _, _ => []
+  let outside := views.flatMap fun (pg, pin, v) =>
+    (pg.inks.filter fun (id, b) => fixed id == pin && leaves v b).toList.map
+      fun (id, _) => s!"{id}: the ink of the text is not inside the view"
   -- Compare with the ink before the view crops it. A clipped sliver would otherwise
   -- supply both the numerator and the denominator of the visibility check.
-  let clipped := match viewBox with
-    | none => []
-    | some v => pg.bounds.toList.filterMap fun (id, b) => do
-        guard (b.x0 < v.x0 - 0.5 || b.y0 < v.y0 - 0.5 ||
-          b.x1 > v.x1 + 0.5 || b.y1 > v.y1 + 0.5)
-        return s!"{id}: the ink of the mark is not inside the view"
+  let clipped := views.flatMap fun (pg, pin, v) => pg.bounds.toList.filterMap fun (id, b) => do
+    guard (fixed id == pin && leaves v b)
+    return s!"{id}: the ink of the mark is not inside the view"
   { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
-      textErrors,
+      lensErrors ++ textErrors,
     warnings := textWarnings, inkProblems := pg.ink ++ outside ++ clipped,
     markInk := pg.marks, select }
 

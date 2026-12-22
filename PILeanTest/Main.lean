@@ -48,6 +48,9 @@ import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneOutput
 import PILeanTest.SceneTheorems
+import PILeanTest.SceneCamera
+import PILeanTest.SceneCameraChecks
+import PILeanTest.SceneCameraTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.Panels
@@ -88,7 +91,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneFigure`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
+`PILeanTest.SceneFigure`,
 `PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.PanelPlane`,
 `PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
@@ -195,7 +199,7 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--scene-checks"] =>
-    let r := SceneChecks.checks
+    let r := SceneChecks.checks ++ SceneCameraChecks.checks
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
@@ -226,7 +230,10 @@ def main (args : List String) : IO UInt32 := do
     return if r.all (·.2) then 0 else 1
   | ["--geometry-update"] => let _ ← GeometryChecks.goldenChecks true; return 0
   | ["--geometry-out", dir] => GeometryChecks.writeFiles dir; return 0
-  | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
+  | ["--scene-out", dir] =>
+    Scenes.writeSheets dir
+    Scenes.writeSheets dir (list := SceneCamera.cameraScenes)
+    return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
   | ["--topology-checks"] =>
@@ -351,7 +358,8 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++ SceneWeb.checks () ++ SceneFigure.checks () ++
+    SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
+    SceneFigure.checks () ++
     SceneOutput.checks () ++ (← IO.FS.withTempDir SceneOutput.ioChecks) ++
     Panels.checks ++ (GeometryChecks.checks ()).toArray ++
     (← GeometryChecks.goldenChecks (args == ["--update"])) ++

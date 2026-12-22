@@ -933,7 +933,157 @@ def nodeChecks : Array (String × Bool) :=
 /-- The checks of the parts of the range that the samples do not use. -/
 def rangeChecks : Array (String × Bool) :=
   let count := fun (svg t : String) => (svg.splitOn t).length - 1
-  #[ ("range: the frame of a picture is drawn, and its baseline is the base of its node",
+  -- a disk of the radius 1/2 at (1, 1), and a second view of the region of 2 by 2 units around it,
+  -- on the right half of a page of 200 by 100 points
+  let lensed (region : Option StyleDelta) : Picture Rat :=
+    { unit := some 10, view := some ((0, 0), (20, 10)),
+      elems := [disk at(1, 1) (1 / 2) |>.paint (.flat .ink true)],
+      lenses :=
+        [{ name := "l", view := ((0, 0), (2, 2)), lo := (1 / 2, 0), hi := (1, 1), region }] }
+  let grey (pic : Picture Rat) (x y : Nat) : Nat :=
+    match (pic.drawing { theme := { Theme.light with margin := 0 } }).toImage 1 with
+    | .ok im =>
+      -- the fractions of the canvas, in hundredths
+      let c := im.getpixel (im.width * x / 100) (im.height * y / 100)
+      c.r.toNat + c.g.toNat + c.b.toNat
+    | .error _ => 1000
+  #[ ("lens: a second view draws its region magnified in its box, on the page's color, and leaves \
+        the picture beside it",
+      -- the center of the box, a point of the magnified disk, one outside it, and the disk itself
+      grey (lensed none) 75 50 < 200 && grey (lensed none) 84 50 < 200 &&
+        grey (lensed none) 92 50 > 700 && grey (lensed none) 5 90 < 200 &&
+        grey (lensed none) 20 50 > 700 && ((lensed none).drawing {}).errors.isEmpty),
+    ("lens: the border of the region is drawn where the region is, when it is asked for",
+      let r := lensed (some { stroke := some .ink, width := some 4 })
+      grey r 10 90 < 200 && grey (lensed none) 10 90 > 700),
+    ("lens: the box of a second view covers what the picture draws there",
+      -- a second disk, under the box and outside the region
+      let p := lensed none
+      let p := { p with elems := p.elems ++ [disk at(11, 9) (1 / 2) |>.paint (.flat .ink true)] }
+      grey { p with lenses := [] } 55 10 < 200 && grey p 55 10 > 700),
+    ("lens: a second view whose region or box has no area is an error",
+      let bad (l : Lens Rat → Lens Rat) : Bool :=
+        !(({ lensed none with lenses := (lensed none).lenses.map l } : Picture Rat).drawing
+          {}).errors.isEmpty
+      bad ({ · with view := ((0, 0), (0, 2)) }) && bad ({ · with hi := (1 / 2, 1) }) &&
+        bad ({ · with marks := some 0 }) && !bad ({ · with marks := none }) && !bad id),
+    ("lens: a second view magnifies the geometry and keeps the width of a line, magnifies the line \
+        too when it is asked for, and draws it at another width by a factor",
+      -- a vertical line 2 points wide in the middle of the box, magnified 5 times: the box is 100
+      -- points wide, so the line covers 2, 10 and 6 hundredths of it
+      let p (marks : Option Rat) : Picture Rat :=
+        { unit := some 10, view := some ((0, 0), (20, 10))
+          elems := [segment at(1, 0) at(1, 2) |>.width 2]
+          lenses := [{ view := ((0, 0), (2, 2)), lo := (1 / 2, 0), hi := (1, 1), marks
+                       border := { stroked := some false } }] }
+      -- the dark pixels of the row through the middle of the box, in points
+      let wide (marks : Option Rat) : Nat :=
+        match ((p marks).drawing { theme := { Theme.light with margin := 0 } }).toImage 3 with
+        | .ok im =>
+          let row := (List.range (im.width / 2)).filter fun i =>
+            let c := im.getpixel (im.width / 2 + i) (im.height / 2)
+            c.r.toNat + c.g.toNat + c.b.toNat < 380
+          row.length * 200 / im.width
+        | .error _ => 0
+      wide (some 1) == 2 && wide none == 10 && wide (some 3) == 6),
+    ("lens: a dashed line keeps its dashes in a view of a thousandth of the picture, and the drawing \
+        stays small",
+      let p (dashed : Bool) (marks : Option Rat) : Picture Rat :=
+        { unit := some 10, view := some ((0, 0), (20, 10))
+          elems := [(if dashed then (·.dashed) else id) (segment at(0, 1) at(19, 1) |>.width 2)]
+          lenses := [{ view := ((9, 1 - 1 / 200), (9 + 1 / 100, 1 + 1 / 200)), lo := (1 / 2, 0),
+                       hi := (1, 1), marks, border := { stroked := some false } }] }
+      match ((p true (some 1)).drawing {}).toSvg,
+          ((p true (some 1)).drawing { theme := { Theme.light with margin := 0 } }).toImage 2 with
+      | .ok svg, .ok im =>
+        -- the runs of the line in the row through the middle of the box, 100 points wide: the
+        -- period of the dashes is 6 points
+        let row := (List.range (im.width / 2)).map fun i =>
+          let c := im.getpixel (im.width / 2 + i) (im.height / 2)
+          decide (c.r.toNat + c.g.toNat + c.b.toNat < 380)
+        let runs := ((false :: row).zip row).countP fun (a, b) => !a && b
+        svg.length < 10000 && 15 ≤ runs && runs ≤ 18
+      | _, _ => false),
+    ("lens: an opacity fades the box, its ground and its border",
+      let q (o : Rat) : Picture Rat :=
+        { lensed none with lenses := (lensed none).lenses.map ({ · with opacity := o }) }
+      let (a, b, c) := (grey (q 1) 75 50, grey (q (1 / 2)) 75 50, grey (q 0) 75 50)
+      a < 200 && 500 < b && b < 650 && 700 < c),
+    ("pinned: a mark that is fixed to the page stays at its place and size while the view moves \
+        and zooms, and a second view does not show it",
+      let pic (view : (Rat × Rat) × (Rat × Rat)) (scaleLengths : Bool) : Picture Rat :=
+        { width := 200, view := some view, scaleLengths
+          elems := [disk at(1, 1) (1 / 2) |>.paint (.flat .ink true) |>.named "d",
+            scope [segment at(1, 9) at(5, 9) |>.width 4] |>.named "note"]
+          pinned := some { ids := ["note"], view := ((0, 0), (20, 10)) } }
+      let start := ((0, 0), (20, 10))
+      let near := ((0, 0), (4, 2))
+      [true, false].all fun scale =>
+        -- the note is at the top left in every view
+        grey (pic start scale) 15 10 < 200 && grey (pic near scale) 15 10 < 200 &&
+          -- its line is as wide as in the fixed view
+          grey (pic near scale) 15 14 > 700 && grey (pic near scale) 15 6 > 700 &&
+          grey (pic near scale) 28 10 > 700 &&
+          -- the disk is in the middle of the near view and small in the wide one
+          grey (pic near scale) 25 50 < 200 && grey (pic start scale) 25 50 > 700 &&
+          ((pic near scale).drawing {}).errors.isEmpty &&
+          let l : Lens Rat := { view := ((0, 8), (4, 10)), lo := (1 / 2, 0), hi := (1, 1 / 2) }
+          grey { pic start scale with lenses := [l] } 65 75 > 700),
+    ("pinned: a mark after a box with a text is fixed to the page, and one that is not is not",
+      let pic (view : (Rat × Rat) × (Rat × Rat)) (ids : List String) : Picture Rat :=
+        { width := 200, view := some view, scaleLengths := true
+          elems := [node "b" "text" |>.pos at(15, 2) |>.shape .rect,
+            disk at(1, 1) (1 / 2) |>.paint (.flat .ink true) |>.named "d"]
+          pinned := some { ids, view := ((0, 0), (20, 10)) } }
+      let far := ((10, 0), (30, 10))
+      -- the disk is at the bottom left of the fixed view, and outside of the far one
+      grey (pic far ["d"]) 10 90 < 200 && grey (pic far ["b"]) 10 90 > 700),
+    ("pinned: the ink of a fixed text is compared with the fixed view",
+      let pic (v : Rat × Rat) : Picture Rat :=
+        { width := 300, view := some ((0, 0), (1, 1)), scaleLengths := true
+          elems := [node "n" "note" |>.pos (.pt v)]
+          pinned := some { ids := ["n"], view := ((0, 0), (10, 10)) } }
+      ((pic (5, 5)).drawing {}).inkProblems.isEmpty &&
+        !((pic (12, 5)).drawing {}).inkProblems.isEmpty),
+    ("fit: a box around a path is around its outline, also of a circle that is turned",
+      let pic (t : Turn) : Picture Rat :=
+        { elems := [circle at(0, 0) at(2, 0) |>.rotate t |>.named "c", fit "f" ["c"] 0] }
+      [(0 : Turn), 1 / 8, 1 / 5].all fun t =>
+        let d := (pic t).drawing {}
+        d.errors.isEmpty && match (d.items.find? (·.id == "f")).bind (·.outline.bounds) with
+          | some b => ((b.x1 - b.x0) / d.layout.unit - 4).abs < 2e-3 &&
+              ((b.y1 - b.y0) / d.layout.unit - 4).abs < 2e-3
+          | none => false),
+    ("arc: an arc of more than a full turn ends where its turn takes its start",
+      [(5 / 4 : Turn), -5 / 4, 9 / 4, 1001 / 4].all fun t =>
+        let d := ({ elems := [draw (.segs [.move at(1, 0), .arcBy at(0, 0) t, .line at(0, 3)])
+          |>.named "p"] } : Picture Rat).drawing {}
+        match d.items.find? (·.id == "p") with
+        | some it =>
+          let ends := it.outline.cmds.toList.filterMap fun
+            | .cubic _ _ q => some q
+            | _ => none
+          match ends.getLast? with
+          | some q => q.x.abs < 1e-6 * d.layout.unit &&
+              (q.y - (if t < 0 then -1 else 1) * d.layout.unit).abs < 1e-6 * d.layout.unit
+          | none => false
+        | none => false),
+    ("along: a place on a path of several subpaths is by the length of all of them in order, \
+        on straight and on curved ones",
+      let at_ (p : Elem Rat) (t : Rat) : Option (Float × Float) :=
+        let d := ({ elems := [p |>.named "p", dot (.along "p" t) |>.named "d"] }
+          : Picture Rat).drawing {}
+        ((d.items.find? (·.id == "d")).bind (·.center)).map fun c =>
+          (c.x / d.layout.unit, c.y / d.layout.unit)
+      let near (a : Option (Float × Float)) (x y : Float) : Bool :=
+        a.any fun (u, v) => (u - x).abs < 1e-6 && (v - y).abs < 1e-6
+      let straight := draw (.segs [.move at(0, 0), .line at(2, 0), .move at(0, 2), .line at(2, 2)])
+      let curved := draw (.segs [.move at(0, 0), .quad at(1, 1) at(2, 0), .move at(0, 2),
+        .quad at(1, 3) at(2, 2)])
+      near (at_ straight (1 / 4)) 1 0 && near (at_ straight (3 / 4)) 1 2 &&
+        near (at_ curved (1 / 4)) 1 0.5 && near (at_ curved (3 / 4)) 1 2.5 &&
+        near (at_ curved 1) 2 2),
+    ("range: the frame of a picture is drawn, and its baseline is the base of its node",
       let frame : Option StyleDelta := some { stroke := some (.rgba ⟨1, 2, 3, 255⟩) }
       let elems : List (Elem Rat) := [node "A" "ab" |>.pos at(1, 1)]
       let pic : Picture Rat := { unit := some 10, baseline := "A", frame, elems }

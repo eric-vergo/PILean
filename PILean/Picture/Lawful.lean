@@ -91,6 +91,12 @@ theorem foot_perp (p1 p2 a1 a2 b1 b2 : K)
       (p2 - (a2 + ((p1 - a1) * (b1 - a1) + (p2 - a2) * (b2 - a2)) /
         ((b1 - a1) * (b1 - a1) + (b2 - a2) * (b2 - a2)) * (b2 - a2))) * (b2 - a2) = 0 := by grind
 
+/-- A number and what another number has more than it add up to the other, in the field. -/
+theorem add_sub_self (a b : K) : a + (b - a) = b := by grind
+
+/-- Two numbers whose difference is zero are equal, in the field. -/
+theorem eq_of_sub_zero (a b : K) (h : b - a = 0) : a = b := by grind
+
 /-- A point and its reflection in a point are opposite about it, in the field. -/
 theorem reflect_mid (p o : K) : o + o - p - o = o - p := by grind
 
