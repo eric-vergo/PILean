@@ -28,6 +28,11 @@ import PILeanMathlib.Examples.NumberTheory
 import PILeanMathlib.Examples.NumberTheoryFigures
 import PILeanMathlib.Polyline
 import PILeanMathlib.PictureNames
+import PILeanMathlib.RealCyc
+import PILeanMathlib.RealCyc.Field
+import PILeanMathlib.RealCyc.Polynomial
+import PILeanMathlib.RealCyc.Sign
+import PILeanMathlib.RealCyc.Sqrt
 
 /-!
 # The axioms of the library, checked by the build

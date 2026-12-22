@@ -1233,7 +1233,8 @@ tag := "range-table-1-1-9-transformations"
   * P-04 PentagonTurns; built (C1): `picture-range-paths` (row 4, cell 3)
   * exact for a turn that the field of the picture holds (quarter turns over the rationals, eighth
     turns over `QSqrt 2`, twelfth turns over `QSqrt 3`, fifth turns over the fifth cyclotomic
-    integers); else floating (angle unit: open question 1)
+    integers, every multiple of the turn `1 / m` over `RealCyc m` when 4 divides `m`); else floating
+    (angle unit: open question 1)
 *
   * Slant and general matrix (`cm`)
   * Transformations, Coordinate Transformations
@@ -3474,7 +3475,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5`
   * F1
   * G-07 Pentagon construction
-  * exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: floating
+  * exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`)
 *
   * Draw and fill polygons, polygonal chains
   * Drawing (`\tkzDrawPolygon`, `\tkzDrawPolySeg`); Filling (`\tkzFillPolygon`)

@@ -28,6 +28,7 @@ import PILeanTest.GraphQuality
 import PILeanTest.GraphDot
 import PILeanTest.Exact
 import PILeanTest.Enclosures
+import PILeanTest.RealCyc
 import PILeanTest.FigureChecks
 import PILeanTest.GraphRoutes
 import PILeanTest.GraphBundles

@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Lean
+import PILean.Exact.RealCyc
 import PILean.Picture
 import PILean.Picture.Visibility
 
@@ -24,15 +25,19 @@ establish the label. The project's definitions are unfolded only by the kernel: 
 project's compiled code runs, and the kernel of the Lean that PILean pins evaluates no compiled code
 (that Lean has no `Lean.reduceBool`).
 
-The audit draws pictures over `Rat` and over `ℚ(√d)` (`PILean.Exact.QSqrt`) with PILean's instances
-of `Scalar` and `Approx`; a picture over another field is an error here.
+The audit draws pictures over `Rat`, over `ℚ(√d)` (`PILean.Exact.QSqrt`) and over the fields of the
+regular polygons (`PILean.Exact.RealCyc m`) with PILean's instances of `Scalar` and `Approx`; a
+picture over another field is an error here. Of a field `RealCyc m` the audit reads the number `m`
+alone: it computes the polynomial of the field itself. Each number of such a picture must be a list
+in normal form (`RealCyc.isNormal`), because the tests for zero and for a positive number are right
+only for these.
 
 ## Main definitions
 
 * `Decode.M`, `Decode.Dec`, `Decode.whnf`, `Decode.ctor`, `Decode.maxSteps`
 * `Decode.nat`, `Decode.int`, `Decode.rat`, `Decode.string`, `Decode.bool`, `Decode.uint8`,
   `Decode.byteArray`, `Decode.list`, `Decode.array`, `Decode.option`, `Decode.prod`,
-  `Decode.qsqrt`
+  `Decode.qsqrt`, `Decode.realCyc`, `Decode.maxCyc`
 * `derive_kernel_decoders`
 * `Decode.Rebuilt`, `Decode.rebuild`, `Decode.Rebuilt.visibility`
 -/
@@ -174,6 +179,21 @@ def qsqrt (d : Nat) : Dec (PILean.Exact.QSqrt d) := fun e => do
   let (_, a) ← ctor ``PILean.Exact.QSqrt e
   return ⟨← rat (a.getD 0 default), ← rat (a.getD 1 default)⟩
 
+/-- The largest `m` for which the audit rebuilds pictures over `RealCyc m`. The time to compute the
+polynomial of the field grows with `m`, which the author of a picture chooses. -/
+def maxCyc : Nat := 4096
+
+/-- A number of `RealCyc m`: a list of rational numbers in normal form, for a field of the degree
+`degree` (`RealCyc.degree m`, which the caller computes one time for a picture). -/
+def realCyc (m degree : Nat) : Dec (PILean.Exact.RealCyc m) := fun e => do
+  let (_, a) ← ctor ``PILean.Exact.RealCyc e
+  let l ← list rat (a.getD 0 default)
+  if l.length > degree then
+    throw s!"a number of RealCyc {m} with {l.length} coefficients, more than the degree {degree}"
+  if l.getLast? == some 0 then
+    throw s!"a number of RealCyc {m} whose last coefficient is zero"
+  return ⟨l⟩
+
 /-- The decoders of Lean's types of data, by the name of the type. Each takes the decoders of the
 type's arguments. -/
 def baseDecoders : List (Name × String) :=
@@ -297,11 +317,13 @@ inductive Rebuilt where
   | rat (pic : Picture Rat)
   /-- A picture over `ℚ(√d)`, for a `d` that is not a square. -/
   | qsqrt (d : Nat) (h : PILean.Exact.QSqrt.NonSquare d) (pic : Picture (PILean.Exact.QSqrt d))
+  /-- A picture over the field `RealCyc m` of the regular polygons, its numbers in normal form. -/
+  | realCyc (m : Nat) (pic : Picture (PILean.Exact.RealCyc m))
 
 /-- The picture that is the value `value` of the type `Picture k`, rebuilt from the kernel's term,
 when PILean draws it with the instances `sInst` of `Scalar k` and `aInst` of `Approx k` (the
-arguments of `PILean.Trust.instToOutputsPicture`). The field must be `Rat` or `ℚ(√d)`, and the
-instances PILean's for it. -/
+arguments of `PILean.Trust.instToOutputsPicture`). The field must be `Rat`, `ℚ(√d)` or `RealCyc m`
+for an `m` of at most `maxCyc`, and the instances PILean's for it. -/
 def rebuild (env : Environment) (k sInst aInst value : Expr) : Except String Rebuilt := run env do
   let k' ← whnf k
   if k'.isConstOf ``Rat then
@@ -317,11 +339,22 @@ def rebuild (env : Environment) (k sInst aInst value : Expr) : Except String Reb
     if h : PILean.Exact.QSqrt.isSquare d = false then
       return .qsqrt d ⟨h⟩ (← gen.PILean.Picture (qsqrt d) value)
     throw s!"the picture is over ℚ(√{d}), and {d} is a square"
-  throw s!"the audit rebuilds pictures over Rat and ℚ(√d); this one is over {headName k'}"
+  if k'.isAppOfArity ``PILean.Exact.RealCyc 1 then
+    let m ← nat k'.appArg!
+    unless sInst.isAppOfArity ``PILean.Exact.RealCyc.instScalar 1 &&
+        aInst.isAppOfArity ``PILean.Exact.RealCyc.instApprox 1 do
+      throw "the picture is drawn with instances of Scalar or Approx that are not PILean's"
+    if m > maxCyc then
+      throw s!"the picture is over RealCyc {m}, and the audit rebuilds pictures over RealCyc m \
+        for m up to {maxCyc}"
+    return .realCyc m (← gen.PILean.Picture (realCyc m (PILean.Exact.RealCyc.degree m)) value)
+  throw s!"the audit rebuilds pictures over Rat, ℚ(√d) and RealCyc m; this one is over \
+    {headName k'}"
 
 /-- The marks of the rebuilt picture that are not seen (`PILean.Picture.visibility`). -/
 def Rebuilt.visibility : Rebuilt → List String
   | .rat pic => pic.visibility
   | .qsqrt d h pic => haveI : PILean.Exact.QSqrt.NonSquare d := h; pic.visibility
+  | .realCyc _ pic => pic.visibility
 
 end PILean.Trust.Decode

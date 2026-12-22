@@ -1602,6 +1602,9 @@ unsafe def compiledPictureProblemImpl (fig : Name) : MetaM (Option String) := do
     | .ok (.qsqrt d _ p) =>
       let q ← Meta.evalExpr (PILean.Picture (PILean.Exact.QSqrt d)) ty figE
       return if p == q then none else some differs
+    | .ok (.realCyc m p) =>
+      let q ← Meta.evalExpr (PILean.Picture (PILean.Exact.RealCyc m)) ty figE
+      return if p == q then none else some differs
   catch e => return some s!"its compiled code does not run here: {← e.toMessageData.toString}"
 
 @[implemented_by compiledPictureProblemImpl, inherit_doc compiledPictureProblemImpl]

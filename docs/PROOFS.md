@@ -468,6 +468,28 @@ half a turn about a far centre, alone and as a panel; the check that nothing lea
   not finite is drawn as nothing and reported (`degenerate`); a negative radius is never read as
   its absolute value.
 
+**The field of the regular polygons** (`PILean/Exact/RealCyc.lean`;
+`mathlib/PILeanMathlib/RealCyc.lean`)
+
+* Proved, over the real numbers of Mathlib, for the value `RealCyc.val : RealCyc m → ℝ` and for every
+  `m`: each operation of the instance of `Scalar` has the value that its name says; for a number in
+  normal form (`RealCyc.Normal`) `isZero` holds exactly when the value is zero (`isZero_iff`) and
+  `pos` exactly when it is positive (`pos_iff`), so the number of halvings that the code computes is
+  enough; the operations give numbers in normal form from numbers in normal form; two of these with
+  one value are equal (`val_injective`); `unit? t` is `(cos 2πt, sin 2πt)` (`val_unit?`), and
+  `Picture.vertex n k` over `PolygonField n` is the vertex `k` of the regular `n`-gon (`val_vertex`);
+  `Zeta5.toReal z` is the point `∑ cⱼ ζʲ` (`val_toReal`).
+* Proved of `sqrt?`: a number that it gives is the square root (`val_sqrt?`), and it gives the root
+  of every rational number that is the square of a rational number times a product of different
+  primes that divide `m`, for `m` a multiple of 4, and of 8 when the prime 2 is one of them
+  (`sqrt?_isSome`).
+* Not proved: anything about a list that is not in normal form, except the values of sums,
+  differences and opposites. Such a list can be written, and the tests for zero and for a positive
+  number can be wrong for it, so there is no instance of `LawfulScalar`; the audit and the build
+  refuse a picture with one ([`docs/TRUST.md`](TRUST.md)). `sqrt?` gives `none` for each number that
+  is not rational, also when the field holds its root. The conversion to floating point
+  (`RealCyc.near` is proved to be within `2 ^ -k`; the rounding to a `Float` is not a theorem).
+
 **Combinatorial diagrams** (`PILean/Diagram/*.lean`; the gallery's figures with their
 specifications in `PILeanTest/Diagrams.lean`)
 

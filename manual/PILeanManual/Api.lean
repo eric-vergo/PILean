@@ -46,6 +46,7 @@ import PILeanManual.Api.PILean.Diagram.ZeroPole
 import PILeanManual.Api.PILean.Exact
 import PILeanManual.Api.PILean.Exact.Algebraic
 import PILeanManual.Api.PILean.Exact.Plane
+import PILeanManual.Api.PILean.Exact.RealCyc
 import PILeanManual.Api.PILean.Exact.Spec
 import PILeanManual.Api.PILean.Explorer
 import PILeanManual.Api.PILean.Geometry
@@ -286,6 +287,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Exact"}[`PILean.Exact`],
   {ref "api-PILean.Exact.Algebraic"}[`PILean.Exact.Algebraic`],
   {ref "api-PILean.Exact.Plane"}[`PILean.Exact.Plane`],
+  {ref "api-PILean.Exact.RealCyc"}[`PILean.Exact.RealCyc`],
   {ref "api-PILean.Exact.Spec"}[`PILean.Exact.Spec`]
 * *Graph*:
   {ref "api-PILean.Graph.Bundle"}[`PILean.Graph.Bundle`],
@@ -548,6 +550,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Exact.Algebraic}
 
 {include 1 PILeanManual.Api.PILean.Exact.Plane}
+
+{include 1 PILeanManual.Api.PILean.Exact.RealCyc}
 
 {include 1 PILeanManual.Api.PILean.Exact.Spec}
 
