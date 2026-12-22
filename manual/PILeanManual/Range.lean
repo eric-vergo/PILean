@@ -396,7 +396,7 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Plot of points or of a function inside a path
   * Path Specifications, The Plot Operation; Plots of Functions
-  * partial: `Plot.Series.function`, `Plot.Exact.ofExact` (in plots only)
+  * present: `curve` and `samples` in the body of `Axes.plot`; `Plot.Series.function`
   * F2a
   * G-08 Tangent and secant
   * exact: the values on a stated rational grid; nothing between two samples
@@ -1912,7 +1912,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Data visualization system (axes, visualizers, style sheets, legends)
   * Data Visualization
-  * present as PILean's own plot model: `Plot.Figure`, `Panel`, `Axis`, `Series`
+  * present: `Axes.plot` in the picture core; `Plot.Figure` with its own renderer
   * R4, F2a, F2b (one plot model, no second system)
   * Table 2
   * see Table 2
@@ -2061,7 +2061,7 @@ tag := "range-table-2-2-1-axes"
 *
   * Axis lines through the origin with arrow tips (school axes)
   * Axis Descriptions, Axis Lines; Moving Axis Lines
-  * absent
+  * present: `Axis.place := .origin`, `Axis.tip`
   * F2a
   * G-08 Tangent and secant
   * choice only for the axis style; exact: the data
@@ -2089,14 +2089,14 @@ tag := "range-table-2-2-1-axes"
 *
   * Symbolic (category) coordinates
   * Symbolic Coordinates and User Transformations
-  * partial: categories of `Series.bars` only
+  * present: `Axis.names`; categories of `Series.bars`
   * F2a
   * G-38 Markov chain (stationary bars)
   * exact: the category list
 *
   * Second y axis on the right
   * Axis Descriptions, Two Ordinates (y-axis) or Multiple Axes
-  * absent
+  * present: `Axes.y2`
   * F2a
   * Table 2 sample: two scales
   * exact: the data of each axis
@@ -2145,7 +2145,7 @@ tag := "range-table-2-2-1-axes"
 *
   * Reversed axis and axis direction
   * Scaling Options (`x dir`, `y dir`)
-  * absent
+  * present: `Axis.reversed`
   * F2a
   * Table 2 sample: two scales
   * choice only
@@ -2166,7 +2166,7 @@ tag := "range-table-2-2-1-axes"
 *
   * Order of the axis lines, the grid and the plots (layers)
   * Layers
-  * absent (one fixed order)
+  * present: `Elem.onLayer` on every series
   * F2a
   * Table 2 sample: horizontal bars
   * choice only
@@ -2472,17 +2472,17 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
 *
   * Ticks at given positions with given labels
   * Tick Options, Tick Coordinates and Label Texts (`xtick`, `xticklabels`)
-  * absent
+  * present: `Axis.ticks`
   * F2a
   * G-36 Normal density
   * exact: the tick positions; position only for the labels
 *
   * Tick labels in multiples of pi and as fractions
   * Tick Options; Number Formatting Options
-  * absent
+  * present: `Axis.pi`, `ratText`
   * F2a with C2 (labels are LaTeX)
   * R-14 SineCosinePlot
-  * position only; the tick position for pi: illustration (a rational approximation is not pi)
+  * position only; the tick is exact on an axis that counts in units of pi
 *
   * Tick label number formats, powers of ten
   * Number Formatting Options; Tick Options, Tick Scaling – Common Factors In Ticks
@@ -2515,14 +2515,14 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * Legend inside the plot area or at a chosen place
   * Axis Descriptions, Legends; Legend Appearance (`legend pos`, `legend style`); Legends Outside Of
     an Axis
-  * absent
+  * present: `legend` and `legendAt` of `Axes.plot`, inside the plot
   * F2a
   * G-10 Fourier partial sums
   * position only
 *
   * Direct labels at curves
   * Custom Annotations, Placing Nodes on Coordinates of a Plot
-  * partial: `Annotation.text`, `Annotation.point`
+  * present: `Elem.label` and `beside` in the body of `Axes.plot`
   * F2a
   * G-08 Tangent and secant
   * position only
@@ -2530,7 +2530,7 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * Nodes near coordinates (values printed at points)
   * Two Dimensional Plot Types, Scatter Plots (`nodes near coords`); Stacked Bar Plots and Nodes
     Near Coords
-  * absent
+  * present: `valuesAt`
   * F2a
   * Table 2 sample: horizontal bars
   * exact: the text of each label is the stated format of the datum; position only
@@ -2544,7 +2544,7 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
 *
   * Free drawing in axis coordinates
   * Custom Annotations, Accessing Axis Coordinates in Graphical Elements
-  * absent
+  * present: every element in the body of `Axes.plot`
   * F2a (a panel is a scope of the picture core)
   * G-08 Tangent and secant
   * exact in data coordinates
@@ -4008,7 +4008,8 @@ the syntax of these packages.
 *
   * Number lines with intervals
   * no special package (tkz-fct, hand drawing)
-  * absent
+  * present: `numberLine`; whether an end is open is drawn by the author, with a filled or an
+    unfilled `disk`
   * F2a (a panel with one axis)
   * G-23 Ford circles (base line); manual: intervals
   * exact: every marked point and whether each end is open or closed
@@ -5942,17 +5943,17 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 1: TikZ and PGF core
   * 204
-  * 42
-  * 72
+  * 43
+  * 71
   * 90
   * 185
   * 19
 *
   * Table 2: pgfplots
   * 73
-  * 28
-  * 4
-  * 41
+  * 39
+  * 2
+  * 32
   * 60
   * 13
 *
@@ -5974,9 +5975,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 5: specialized mathematical pictures
   * 35
-  * 13
+  * 14
   * 5
-  * 17
+  * 16
   * 32
   * 3
 *
@@ -5998,9 +5999,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * All capability tables
   * 595
-  * 150
-  * 161
-  * 284
+  * 163
+  * 158
+  * 274
   * 534
   * 61
 :::

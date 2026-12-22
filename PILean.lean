@@ -91,6 +91,13 @@ import PILean.Raster.SvgRender
 import PILean.Panel.Basic
 import PILean.Panel.Crowded
 import PILean.Panel.Number
+import PILean.Axes
+import PILean.Axes.Basic
+import PILean.Axes.Faithful
+import PILean.Axes.Map
+import PILean.Axes.Proofs
+import PILean.Axes.Sample
+import PILean.Axes.Series
 import PILean.Scene
 import PILean.Scene.Basic
 import PILean.Scene.Build

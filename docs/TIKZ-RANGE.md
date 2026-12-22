@@ -174,7 +174,7 @@ part for each area of the manual.
 | Parabola through points | Path Specifications, The Parabola Operation | absent | C1 (`Seg.conic`; a parabola arc is one quadratic segment) | G-04 Conics; built (C1): `picture-range-paths` (row 1, cell 4) | exact: the control points |
 | Sine and cosine quarter curves | Path Specifications, The Sine and Cosine Operation | absent | F2b (as a sampled or cubic curve) | R-14 SineCosinePlot | illustration: the curve; exact: its end points |
 | Path from SVG path data | Path Specifications, The SVG Operation; SVG-Path Library | absent | not supported this round: no importer of a text syntax | none | none |
-| Plot of points or of a function inside a path | Path Specifications, The Plot Operation; Plots of Functions | partial: `Plot.Series.function`, `Plot.Exact.ofExact` (in plots only) | F2a | G-08 Tangent and secant | exact: the values on a stated rational grid; nothing between two samples |
+| Plot of points or of a function inside a path | Path Specifications, The Plot Operation; Plots of Functions | present: `curve` and `samples` in the body of `Axes.plot`; `Plot.Series.function` | F2a | G-08 Tangent and secant | exact: the values on a stated rational grid; nothing between two samples |
 | Curved `to` path with out and in angles, bend, looseness | Path Specifications, The To Path Operation; To Path Library | partial: bent arrows in `CommDiagram` and `Graph.Fixed` | C1 (`Seg.bend`: a bend by a rational fraction of the chord; out and in directions as turns), F4 | G-38 Markov chain; built (C1): `picture-range-paths` (row 2, cell 4) by directions; `picture-range-paths` (row 2, cell 5) by a bend | exact: end points and the bend; control points from out and in directions: exact when the field holds the turns, else floating (angle unit: open question 1) |
 | Loops at a node | To Path Library, Loops | partial: loops in `FinGraph`, `CommDiagram`, `Graph` | F4 | G-39 DFA | exact: the node and the loop's side; position only for the loop's size |
 | Repeated parts (`foreach`) | Repeating Things: Foreach | present: Lean functions, `List.map`, `Array.map` | kept (C1) | G-35 Times table on a circle; built (C1): `picture-range-paths` (row 2, cell 6) (a `List.map` of markers) | exact (the list is a Lean value) |
@@ -424,7 +424,7 @@ part for each area of the manual.
 |---|---|---|---|---|---|
 | Plot handlers: sharp, smooth, constant, jump, comb, bar, gapped, marks only | Plots of Functions; Plot Handler Library | partial: line, step (`pre`, `post`, `mid`), bars, scatter; no smooth and no comb | F2b | Table 2 | see Table 2 |
 | Plot marks | Plot Mark Library | partial: `MarkerShape` (dot, ring, square, diamond, cross) | F2a | Table 2 | choice only |
-| Data visualization system (axes, visualizers, style sheets, legends) | Data Visualization | present as PILean's own plot model: `Plot.Figure`, `Panel`, `Axis`, `Series` | R4, F2a, F2b (one plot model, no second system) | Table 2 | see Table 2 |
+| Data visualization system (axes, visualizers, style sheets, legends) | Data Visualization | present: `Axes.plot` in the picture core; `Plot.Figure` with its own renderer | R4, F2a, F2b (one plot model, no second system) | Table 2 | see Table 2 |
 | Magnified part of a picture | Spy Library: Magnifying Parts of Pictures | absent in static pictures | A7b (zoomed inset; a scope drawn again under a scale and a clip) | R-20 ZoomedInset | exact: the region and the scale as data |
 | Animated attributes in SVG output | Animations | partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script) | A0, A2 (one scene model) | Table 6; built (A0): `Scene.at`, the scene model that the writers read; not built in A0: the SVG writer (A2) | see Table 6 |
 | Three-dimensional drawing and perspective | Three Dimensional Drawing Library; Three Point Perspective Drawing Library | absent | not supported this round: no 3D | none | none |
@@ -452,22 +452,22 @@ A plot of a floating-point function is an illustration in every row.
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
 | Linear axis in a box | Axis Descriptions; The Axis Environments | present: `Plot.Axis`, `Panel` | R4 | G-10 Fourier partial sums | exact: the data points; the scale to the page: tested only |
-| Axis lines through the origin with arrow tips (school axes) | Axis Descriptions, Axis Lines; Moving Axis Lines | absent | F2a | G-08 Tangent and secant | choice only for the axis style; exact: the data |
+| Axis lines through the origin with arrow tips (school axes) | Axis Descriptions, Axis Lines; Moving Axis Lines | present: `Axis.place := .origin`, `Axis.tip` | F2a | G-08 Tangent and secant | choice only for the axis style; exact: the data |
 | Logarithmic axes: x, y, or both | The Axis Environments (`semilogxaxis`, `semilogyaxis`, `loglogaxis`) | present: `ScaleKind.log` | R4 | gallery: logarithmic plot | exact: the data; the logarithm for the page position: tested only |
 | Equal units on both axes | Scaling Options (`axis equal`) | present: `Panel.equalAspect` | R4 | G-14 Polar curves | choice only |
 | Fixed domain and automatic limits widened to ticks | Specifying the Plotted Range | present: `Axis.domain`, `includeZero` | R4 | G-36 Normal density | exact: the domain as data |
-| Symbolic (category) coordinates | Symbolic Coordinates and User Transformations | partial: categories of `Series.bars` only | F2a | G-38 Markov chain (stationary bars) | exact: the category list |
-| Second y axis on the right | Axis Descriptions, Two Ordinates (y-axis) or Multiple Axes | absent | F2a | Table 2 sample: two scales | exact: the data of each axis |
+| Symbolic (category) coordinates | Symbolic Coordinates and User Transformations | present: `Axis.names`; categories of `Series.bars` | F2a | G-38 Markov chain (stationary bars) | exact: the category list |
+| Second y axis on the right | Axis Descriptions, Two Ordinates (y-axis) or Multiple Axes | present: `Axes.y2` | F2a | Table 2 sample: two scales | exact: the data of each axis |
 | Polar axis | Related Libraries, Polar Axes | absent | F2b | G-14 Polar curves | exact: the data in polar form when radius and turn are rational; the page point: floating |
 | Ternary diagram | Related Libraries, Ternary Diagrams | absent | not supported this round: a diagram of chemistry and materials science, with its own axis system | none | none |
 | Smith chart | Related Libraries, Smith Charts | absent | not supported this round: an engineering chart, with its own axis system | none | none |
 | Three-dimensional axis | Three Dimensional Plot Types; 3D Axis Configuration | absent | not supported this round: no 3D | none | none |
 | Dates as input coordinates | Related Libraries, Dates as Input Coordinates | absent | not supported this round: no use in mathematical pictures | none | none |
 | Units on axis labels | Related Libraries, Units in Labels | absent | not supported this round: a label is LaTeX text; the author writes the unit | none | none |
-| Reversed axis and axis direction | Scaling Options (`x dir`, `y dir`) | absent | F2a | Table 2 sample: two scales | choice only |
+| Reversed axis and axis direction | Scaling Options (`x dir`, `y dir`) | present: `Axis.reversed` | F2a | Table 2 sample: two scales | choice only |
 | Axis discontinuity mark | Axis Descriptions, Axis Discontinuities | absent | not supported this round: a broken axis hides scale; a log axis or a second panel is used | none | none |
 | Width and height of a plot | The Picture's Size: Bounding Box and Clipping; Scaling Options | present: `Figure.width`, `Figure.height` | R4 | every plot | tested only |
-| Order of the axis lines, the grid and the plots (layers) | Layers | absent (one fixed order) | F2a | Table 2 sample: horizontal bars | choice only |
+| Order of the axis lines, the grid and the plots (layers) | Layers | present: `Elem.onLayer` on every series | F2a | Table 2 sample: horizontal bars | choice only |
 
 ### 2.2 Plot kinds
 
@@ -515,17 +515,17 @@ A plot of a floating-point function is an illustration in every row.
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
 | Automatic ticks and minor ticks | Tick Options | present: `niceTicks`, `minorValues`, `logTicks` | R4 | every plot | decidable: the integer multipliers of the step (proved ascending, each once, inside the range); the tick values as floating numbers: tested only |
-| Ticks at given positions with given labels | Tick Options, Tick Coordinates and Label Texts (`xtick`, `xticklabels`) | absent | F2a | G-36 Normal density | exact: the tick positions; position only for the labels |
-| Tick labels in multiples of pi and as fractions | Tick Options; Number Formatting Options | absent | F2a with C2 (labels are LaTeX) | R-14 SineCosinePlot | position only; the tick position for pi: illustration (a rational approximation is not pi) |
+| Ticks at given positions with given labels | Tick Options, Tick Coordinates and Label Texts (`xtick`, `xticklabels`) | present: `Axis.ticks` | F2a | G-36 Normal density | exact: the tick positions; position only for the labels |
+| Tick labels in multiples of pi and as fractions | Tick Options; Number Formatting Options | present: `Axis.pi`, `ratText` | F2a with C2 (labels are LaTeX) | R-14 SineCosinePlot | position only; the tick is exact on an axis that counts in units of pi |
 | Tick label number formats, powers of ten | Number Formatting Options; Tick Options, Tick Scaling – Common Factors In Ticks | present: `formatTick`, `timesPow10` | R4 | gallery: large values | tested only |
 | Grid lines, major and minor | Grid Options | present: grid of a panel | R4 | every plot | choice only |
 | Axis labels and title | Axis Descriptions, Labels | present: `Axis.label`, `Panel.title`, `Figure.title` | R4, C2 | every plot | position only |
 | Legend | Axis Descriptions, Legends | present: one wrapped row above the panels | R4 | G-10 Fourier partial sums | exact: the legend entries are the series labels; position only |
-| Legend inside the plot area or at a chosen place | Axis Descriptions, Legends; Legend Appearance (`legend pos`, `legend style`); Legends Outside Of an Axis | absent | F2a | G-10 Fourier partial sums | position only |
-| Direct labels at curves | Custom Annotations, Placing Nodes on Coordinates of a Plot | partial: `Annotation.text`, `Annotation.point` | F2a | G-08 Tangent and secant | position only |
-| Nodes near coordinates (values printed at points) | Two Dimensional Plot Types, Scatter Plots (`nodes near coords`); Stacked Bar Plots and Nodes Near Coords | absent | F2a | Table 2 sample: horizontal bars | exact: the text of each label is the stated format of the datum; position only |
+| Legend inside the plot area or at a chosen place | Axis Descriptions, Legends; Legend Appearance (`legend pos`, `legend style`); Legends Outside Of an Axis | present: `legend` and `legendAt` of `Axes.plot`, inside the plot | F2a | G-10 Fourier partial sums | position only |
+| Direct labels at curves | Custom Annotations, Placing Nodes on Coordinates of a Plot | present: `Elem.label` and `beside` in the body of `Axes.plot` | F2a | G-08 Tangent and secant | position only |
+| Nodes near coordinates (values printed at points) | Two Dimensional Plot Types, Scatter Plots (`nodes near coords`); Stacked Bar Plots and Nodes Near Coords | present: `valuesAt` | F2a | Table 2 sample: horizontal bars | exact: the text of each label is the stated format of the datum; position only |
 | Lines, bands and points as annotations | Custom Annotations | present: `Annotation.hline`, `vline`, `hband`, `vband`, `point` | R4 | G-09 Epsilon-delta | exact: the annotated values |
-| Free drawing in axis coordinates | Custom Annotations, Accessing Axis Coordinates in Graphical Elements | absent | F2a (a panel is a scope of the picture core) | G-08 Tangent and secant | exact in data coordinates |
+| Free drawing in axis coordinates | Custom Annotations, Accessing Axis Coordinates in Graphical Elements | present: every element in the body of `Axes.plot` | F2a (a panel is a scope of the picture core) | G-08 Tangent and secant | exact in data coordinates |
 | Several panels in a grid, shared axes | Related Libraries, Grouping plots | present: `Figure.columns`, `shareX`, `shareY` | R4 | gallery: panels | exact: the data of each panel |
 | Markers: kinds, sizes, repeat and phase | Markers, Linestyles, (Background) Colors and Colormaps: Markers | partial: `MarkerShape` (5 kinds), markers on lines | F2a | Table 2 sample: markers | choice only |
 | Cycle lists of line styles and colors | Markers, Linestyles, (Background) Colors and Colormaps: Cycle Lists | present: `Style.seriesColor` (palette and dash by index) | S1 | S1 style sheet | choice only |
@@ -777,7 +777,7 @@ none of their syntax.
 | Simplicial complexes | no special package | absent | F3 | G-28 Simplicial complex | exact: the faces drawn are the faces of the data; decidable: closed under taking faces |
 | Feynman-style graphs | tikz-feynman | absent | not supported this round as a kind: a physics convention with its own layout; wavy and curly lines come from C1 decorations | none | none |
 | Circuits and physics pictures | circuitikz; tikz optics and physics packages | absent | not supported this round: out of scope | none | none |
-| Number lines with intervals | no special package (tkz-fct, hand drawing) | absent | F2a (a panel with one axis) | G-23 Ford circles (base line); manual: intervals | exact: every marked point and whether each end is open or closed |
+| Number lines with intervals | no special package (tkz-fct, hand drawing) | present: `numberLine`; whether an end is open is drawn by the author, with a filled or an unfilled `disk` | F2a (a panel with one axis) | G-23 Ford circles (base line); manual: intervals | exact: every marked point and whether each end is open or closed |
 | Venn diagrams of up to three sets | venndiagram | present: `SetSystem.venn` | R5; C1 (`Picture.Boolean`) for shaded regions | G-42 Venn regions | exact: each element is inside exactly the circles of its sets; a shaded region: the operands and the operation, with the outline computed and tested for two disks, its proof in B1 |
 | Permutations: one-line, two-line, matrix, cycles, wiring | no special package | present: `FinPerm` (five drawings) | R5 | P-02 SortingStrands | exact: the crossings are the inversions |
 | Quivers with representations | tikz-cd; quiver (an editor) | present: `FinQuiver`, dimension vectors | R5 | manual: Kronecker quiver | exact: vertices and arrows |
@@ -1107,14 +1107,14 @@ package, the rows marked "kept" among them.
 
 | Table | Rows | Present today | Partial today | Absent today | Delivered this round | Not supported this round |
 |---|---|---|---|---|---|---|
-| Table 1: TikZ and PGF core | 204 | 42 | 72 | 90 | 185 | 19 |
-| Table 2: pgfplots | 73 | 28 | 4 | 41 | 60 | 13 |
+| Table 1: TikZ and PGF core | 204 | 43 | 71 | 90 | 185 | 19 |
+| Table 2: pgfplots | 73 | 39 | 2 | 32 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 20 | 14 | 25 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 15 | 24 | 43 | 80 | 2 |
-| Table 5: specialized mathematical pictures | 35 | 13 | 5 | 17 | 32 | 3 |
+| Table 5: specialized mathematical pictures | 35 | 14 | 5 | 16 | 32 | 3 |
 | Table 6: Manim Community | 115 | 14 | 42 | 59 | 96 | 19 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 595 | 150 | 161 | 284 | 534 | 61 |
+| All capability tables | 595 | 163 | 158 | 274 | 534 | 61 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.
