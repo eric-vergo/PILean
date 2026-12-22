@@ -281,9 +281,9 @@ def triangles (K : SimplicialComplex) (fs : List (List Nat)) : Picture.Path (Coo
       [.move (pt a), .line (pt b), .line (pt c), .line (pt a)]
     | _ => []))
 
-/-- The triangles, the edges and the vertices of a list of faces. -/
-def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) (width : Rat) :
-    List (Elem F) × List (Elem F) :=
+/-- The triangles, the edges and, with `vertices`, the vertices of a list of faces. -/
+def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) (width : Rat)
+    (vertices : Bool := true) : List (Elem F) × List (Elem F) :=
   let ground := if (K.cornersOf fs 2).isEmpty then []
     else [fill (K.triangles fs) (ink.getD (.accent 0))]
   let edges := withReduced (K.cornersOf fs 1) (·.filterMap fun ps => match ps with
@@ -292,7 +292,7 @@ def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) 
   let dots := withReduced (K.cornersOf fs 0) (·.filterMap fun ps => match ps with
     | [a] => some (LinkDiagram.inked ink (dot (pt a)))
     | _ => none)
-  (ground, edges ++ dots)
+  (ground, edges ++ if vertices then dots else [])
 
 /-- The side of the vertex number `i` for its name: the one that is farthest from the directions of
 the edges at the vertex, with the greatest cosine of its angle to one of them. -/
@@ -314,10 +314,12 @@ def sideOf (K : SimplicialComplex) (i : Nat) : Side × Rat :=
 
 /-- The complex as an element of a picture: its triangles tinted, its edges, its vertices, and the
 names of the vertices. `marked` has families of faces, each drawn on top in its ink: for example
-`[(K.closedStar [0], .accent 1), (K.linkOf [0], .accent 2)]`. -/
-def draw (K : SimplicialComplex) (marked : List (List (List Nat) × Ink) := []) : Elem F :=
-  let (ground, lines) := K.drawFaces (F := F) K.faces none (4 / 5)
-  let families := marked.map fun (fs, ink) => K.drawFaces (F := F) fs (some ink) (9 / 5)
+`[(K.closedStar [0], .accent 1), (K.linkOf [0], .accent 2)]`. `vertices := false` draws no dots, for
+a complex with many edges at a vertex, whose lines cover the dot. -/
+def draw (K : SimplicialComplex) (marked : List (List (List Nat) × Ink) := [])
+    (vertices : Bool := true) : Elem F :=
+  let (ground, lines) := K.drawFaces (F := F) K.faces none (3 / 5) vertices
+  let families := marked.map fun (fs, ink) => K.drawFaces (F := F) fs (some ink) (9 / 5) vertices
   let texts := (List.range K.names.length).filterMap fun i =>
     let s := K.names.getD i ""
     let p := K.points.getD i (0, 0)

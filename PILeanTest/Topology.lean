@@ -320,6 +320,8 @@ def drawChecks : Array (String × Bool) :=
         (c.liftCurve g x).b == c.placeOf y),
     ("a complex has a region, and a mark for each edge and vertex",
       (P complex.draw).plan.marks.length == 1 + 6 + 5),
+    ("a complex without its vertices", (P (complex.draw (vertices := false))).plan.marks.length ==
+      1 + 6),
     ("a covering has two marks for each lift and one for each sheet",
       (P ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } : RoseCover).drawCover).plan.marks.length
         == 2 * 6 + 3)]
