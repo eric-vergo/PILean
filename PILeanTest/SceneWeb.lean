@@ -1100,6 +1100,21 @@ def checks (_ : Unit) : Array (String × Bool) :=
         match file.get with
         | .ok w => w.sampled.toList == sampled
         | .error _ => false),
+    ("scene file: the objects that a function draws are listed with the longest time between two \
+        looks, and so are those that change without a clip of their own",
+      let functions := fun (s : Scene Rat) => match s.web with
+        | .ok w => w.functions.toList
+        | .error _ => []
+      let within := fun (gap : Rat) (l : List (String × Rat)) =>
+        l.all fun (_, g) => gap / 2 < g && g ≤ gap
+      [(tangent, ["line", "P", "name"]), (onPaths, ["car", "link"]), (shortEvent, ["flash"]),
+        (jumpsAtPauses, ["new"])].all (fun (s, names) =>
+          (functions s).map (·.1) == names && within eventTime (functions s)) &&
+        [(linkedDots, ["link"]), (passing 0 1, ["link"])].all (fun (s, names) =>
+          (functions s).map (·.1) == names && within lookGap (functions s)) &&
+        within frameTime (functions (running 1000 0 (1 / 2))) &&
+        [movingAround, squareToCircle, exactClock, staggered].all fun s =>
+          (functions s).isEmpty),
     ("scene file: an animation that a browser refuses is an error of the evaluation, not a value",
       let animate := fun (as : Array (String × String)) =>
         (.element "path" #[("d", "M0 0")] #[.element "animate" (#[("attributeName", "opacity"),

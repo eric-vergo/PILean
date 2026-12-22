@@ -100,6 +100,8 @@ structure Writer where
   names : Array String := #[]
   /-- The objects of which some property is sampled. -/
   sampled : Array String := #[]
+  /-- The objects that change without a clip of their own (`Course.moved`). -/
+  followers : Array String := #[]
   /-- The errors of the pictures drawn, each with the first time at which it was found. -/
   errors : Array (String × Rat) := #[]
   /-- The reason that the scene cannot be followed. -/
@@ -207,6 +209,34 @@ def fasterThanFrames (ts : Array Rat) : Bool :=
   match ts.back?, (if ts.size < 9 then none else ts[ts.size - 9]?) with
   | some b, some a => b - a < 8 * frameTime
   | _, _ => false
+
+/-- The objects that are drawn by a function while a clip of the scene runs, each with the start and
+the end of the clip: a custom clip, a key-frame motion, a place on a path, and every dependent
+element while a tracked value runs (which of the values it reads cannot be told). -/
+def drawnByFunctions {K : Type} [Scalar K] (s : Scene K) : List (String × Rat × Rat) :=
+  let dependent := (s.derived.zipIdx s.stage.length).filterMap fun (f, i) =>
+    (targetsOf {} i (f (s.trackers.lookup · |>.getD 0))).head?.map (·.1)
+  s.cues.flatMap fun q =>
+    if q.stop ≤ q.start then [] else
+    match q.clip with
+    | .motion n _ | .custom n .. | .act n (.along ..) .. => [(n, q.start, q.stop)]
+    | .set .. => dependent.map (·, q.start, q.stop)
+    | _ => []
+
+/-- The ids of the named elements in the element with the number `i`, each with the id that the
+element would have without its name: what a morph draws in its place has that id. -/
+partial def idsWithoutName {K : Type} (w : Where) (i : Nat) (e : Elem K) : List (String × String) :=
+  (if e.name.isEmpty then [] else [(w.idOf e.name i, w.idOf "" i)]) ++
+    match e with
+    | .leaf _ => []
+    | .scope s body => body.zipIdx.flatMap fun (e, j) => idsWithoutName (w.enter s.name i) j e
+
+/-- The longest time between two looks at the scene from `a` to `b`. -/
+def longestGap (ivs : Array Interval) (a b : Rat) : Rat :=
+  ivs.foldl (init := 0) fun m iv =>
+    if iv.still || iv.v ≤ a || b ≤ iv.u then m else
+      let ts := #[iv.u] ++ iv.looks ++ #[iv.v]
+      (ts.zip (ts.extract 1 ts.size)).foldl (fun m (s, t) => max m (t - s)) m
 
 /-- The most intervals of a file. A scene that has more has no file. -/
 def maxIntervals : Nat := 8192
@@ -385,6 +415,8 @@ structure Course (K : Type) where
   ends of the other intervals are times at which some object changes: they say nothing about the
   rest. -/
   times : Std.HashSet Rat := {}
+  /-- The objects that a clip or a function changes. -/
+  moved : List String := []
   /-- The length of the cycle. -/
   cycle : Rat
   /-- Whether the file plays one cycle and stays at its end. -/
@@ -513,8 +545,9 @@ def Span.goesOn (s s' : Span) : Bool :=
         Vec.near 1e-6 b (Vec.lerp a d (Exact.toFloat ((s.t1 - s.t0) / (s'.t1 - s.t0))))
   | _, _, _, _ => false
 
-/-- True if the spans follow a quantity that no form gives: an easing made for it, or a key frame at a
-time that no clip gives, with a straight piece that changes and does not go on, or a jump at it. -/
+/-- True if the spans follow a quantity that no form gives: an easing made for it, or a key frame at
+a time that no clip gives, with a straight piece that changes and does not go on, or a jump at
+it. -/
 def Course.follows (c : Course K) (spans : Array Span) : Bool :=
   let far := fun (x y : Option Vec) => match x, y with
     | some a, some b => !Vec.near 1e-9 a b
@@ -864,7 +897,8 @@ def Course.motion (c : Course K) (path name : String) (shown : Shown) : Write Mo
       d.x.abs ≤ tol / 2 && d.y.abs ≤ tol / 2
   let rests := leaves.all fun (_, _, l) => (l.points.zip ps₀).all fun (p, q) =>
     (p.x - q.x).abs ≤ tol / 2 && (p.y - q.y).abs ≤ tol / 2
-  let whole := fun (v : Vec) => c.ivs.map fun iv => (⟨iv.u, iv.v, some v, some v, .linear, false⟩ : Span)
+  let whole := fun (v : Vec) => c.ivs.map fun iv =>
+    (⟨iv.u, iv.v, some v, some v, .linear, false⟩ : Span)
   if rests then return { shape := whole (vecOf ps₀) }
   let shiftOnly := leaves.all fun (_, _, l) => nearOwn ⟨1, 0⟩ l
   -- the angle by which the shape is turned from its first drawing, as the scene has it
@@ -1190,6 +1224,19 @@ def noteName (name : String) : Write Unit :=
 def Course.note (c : Course K) (name : String) (tracks : List (Array Span)) : Write Unit :=
   if tracks.any c.follows then noteName name else return
 
+/-- The object `name` noted as one that follows others when one of the tracks changes and no clip
+and no function changes the object, a part of it or a scope around it. -/
+def Course.noteFollower (c : Course K) (name : String) (tracks : List (Array Span)) : Write Unit :=
+  let values := fun (spans : Array Span) => spans.flatMap fun s => #[s.x0, s.x1].filterMap id
+  let changes := tracks.any fun spans =>
+    let xs := values spans
+    xs.any fun x => !Vec.near 1e-9 (xs.getD 0 #[]) x
+  let own := c.moved.any fun n =>
+    n == name || name.startsWith (n ++ ".") || n.startsWith (name ++ ".")
+  if !changes || own then return else
+    modify fun w => if w.followers.contains name then w
+      else { w with followers := w.followers.push name }
+
 /-- The nodes of the shape with the path `path` of the object `owner`. -/
 def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Array Node) := do
   let st := c.stage
@@ -1290,6 +1337,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         return #[(prop, s!"url(#{id})")]
     | .flat _ => pure fun (hues : Hues) => paintHue o prop (hues.getD 0 default)
   c.note (sampledName path owner) tracks
+  c.noteFollower (sampledName path owner) tracks
   let body ← copies.mapM fun (hues, spans) => do
     let k := keyFrames (jumpLead c.cycle) (write1 4) spans
     return (attrs ++ (← paint hues), if k.const? == some "1" then none else some k)
@@ -1581,6 +1629,12 @@ structure WebData where
   posterTime : Rat
   /-- The poster: the still that stands for the scene where nothing moves. -/
   poster : Sheet
+  /-- The objects that are drawn by a function, each with the longest time, in seconds, between two
+  looks of the writer at it: the dependent elements while a tracked value runs, custom clips,
+  key-frame motions, places on a path, and the objects that change without a clip of their own, as
+  an arrow between two others does. What such an object shows for less than that time may be missing
+  in the file, whether or not it is in `sampled`. -/
+  functions : Array (String × Rat)
   /-- The objects of which some property is sampled: a place, an outline, an opacity, a color, a
   width, a dash; and those of which a shape comes or goes, or a property jumps, at a time that no
   clip gives. Whether an object is here does not depend on the other objects. An
@@ -1626,23 +1680,29 @@ def Stage.still (st : Stage K) (t : Rat) : Write Sheet := do
   let body ← stillAt st t
   return st.sheet (← get) page body
 
-/-- The animated sheet of the scene, with the poster at the time `poster`; the length of its cycle
-and its sampled objects. -/
-def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array String) := do
+/-- The animated sheet of the scene, with the poster at the time `poster`; the length of its cycle,
+its sampled objects, and those that functions draw (`WebData.functions`). -/
+def Stage.film (st : Stage K) (poster : Rat) :
+    Write (Sheet × Rat × Array String × Array (String × Rat)) := do
   modify Writer.afresh
   let (turn, cycle) := webClock st.scene
   let once := st.scene.loop.isNone
-  if cycle ≤ 0 then return (← st.still 0, 0, #[])
+  if cycle ≤ 0 then return (← st.still 0, 0, #[], #[])
   let ivs ← intervals st
-  if (← get).problem.isSome then return (default, 0, #[])
+  if (← get).problem.isSome then return (default, 0, #[], #[])
   let looks := ivs.toList.flatMap fun iv => iv.left :: iv.right :: iv.looks.toList
   modify fun w => { w with memory := w.memory.keep looks }
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     let looks ← (#[iv.left, iv.right] ++ iv.looks).mapM fun t => return (← drawnAt st t).view.2
     return looks.foldl max z
   let runs := st.scene.cues.filterMap Cue.run?
+  let drawn := drawnByFunctions st.scene
+  let moved := drawn.map (·.1) ++ st.scene.cues.flatMap Cue.names
+  let ids := st.scene.stage.zipIdx.flatMap fun (e, i) => idsWithoutName {} i e
+  let moved := (moved ++ (ids.filter fun (n, _) => moved.contains n).map (·.2)).eraseDups
   let c : Course K :=
-    { stage := st, ivs, runs, ahead := aheadOf ivs runs, cycle, once
+    { stage := st, ivs, runs, moved
+      ahead := aheadOf ivs runs, cycle, once
       times := .ofList (turn :: cycle :: courseTimes st.scene ++
         (ivs.toList.filter (·.still)).map (·.v))
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }
@@ -1671,7 +1731,14 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
     else seen
   let still ← stillAt st poster
   let sheet := { st.sheet (← get) page body with poster := some still }
-  return (sheet, cycle, (← get).sampled)
+  let followers := (← get).followers.toList.flatMap fun n => st.scene.cues.filterMap fun q =>
+    if q.start < q.stop then some (n, q.start, q.stop) else none
+  let functions := (drawn ++ followers).foldl (init := #[]) fun out (n, a, b) =>
+    let gap := longestGap ivs a b
+    match out.findIdx? (·.1 == n) with
+    | some i => out.modify i fun (n, g) => (n, max g gap)
+    | none => out.push (n, gap)
+  return (sheet, cycle, (← get).sampled, functions)
 
 /-- The time of the poster of a scene that names none: its end or, when nothing is left there, the
 last boundary at which something is seen. -/
@@ -1706,14 +1773,14 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
     let posterTime ← match s.poster with
       | some t => pure (max 0 (min t d))
       | none => st.posterTime
-    let (sheet, cycle, sampled) ← st.film posterTime
+    let (sheet, cycle, sampled, functions) ← st.film posterTime
     let poster ← st.still posterTime
     let mut pauses : Array WebPause := #[]
     for (name, time, caption) in s.pauses do
       pauses := pauses.push { name, time, caption, still := ← st.still time }
     return { title := s.title, description := s.description, width := st.size.1
              height := st.size.2, sheet, dur := d, cycle
-             loops := s.loop.isSome, pauses, posterTime, poster, sampled }
+             loops := s.loop.isSome, pauses, posterTime, poster, functions, sampled }
   let (data, w) := run.run { memory := st.memory }
   if let some why := w.problem then refuse [why]
   if !w.errors.isEmpty then refuse (w.errors.toList.map fun (e, t) =>

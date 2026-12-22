@@ -15,7 +15,8 @@ interpolates. This module finds the key frames.
 **The fit.** Between two neighbors of the grid of a quantity (the starts, the ends and the knots of
 the rates of the clips that can change it) the quantity is smooth. `fit` compares it there, at
 interior times, with the interpolation between its two ends: held, linear, eased by the part of each
-rate that runs, and with the cubic easing that fits best. The first form that is within the tolerance at every tested time is taken;
+rate that runs, and with the cubic easing that fits best. The first form that is within the
+tolerance at every tested time is taken;
 if there is none, the span is cut in two and each half is fitted. So a slide, a turn, a fade, or a
 linear map under a rate of cubic pieces takes one pair of key frames, exactly as the browser
 interpolates it, and a quantity that no such form gives (a place on a curve, a function of
@@ -165,9 +166,10 @@ def fitForm? (tol : Float) (es : List Easing) (x0 x1 : Vec) (tests : List (Float
   (Easing.linear :: es).find? fun e =>
     tests.all fun (f, x) => Vec.near tol (Vec.lerp x0 x1 (e.eval f)) x
 
-/-- The cubic easing with which the interpolation from `x0` to `x1` is nearest to the quantity at the
-tested fractions of a span, by least squares in the coordinate that changes most; `none` when
-nothing changes or SMIL cannot write the easing. Whether it is near enough is for `fitForm?` to say. -/
+/-- The cubic easing with which the interpolation from `x0` to `x1` is nearest to the quantity at
+the tested fractions of a span, by least squares in the coordinate that changes most; `none` when
+nothing changes or SMIL cannot write the easing. Whether it is near enough is for `fitSpan?` to
+say. -/
 def fittedEasing? (x0 x1 : Vec) (tests : List (Float × Vec)) : Option Easing := do
   let d := (x0.zip x1).map fun (a, b) => b - a
   let i := (List.range d.size).foldl (init := 0) fun i j =>
