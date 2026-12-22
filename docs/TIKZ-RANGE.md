@@ -430,7 +430,7 @@ part for each area of the manual.
 | Three-dimensional drawing and perspective | Three Dimensional Drawing Library; Three Point Perspective Drawing Library | absent | not supported this round: no 3D | none | none |
 | Output as SVG | Supported Formats | present: `PILean.Svg`, inert check | kept (C1, R1 to R4) | every example; built (C1): every picture file | tested only |
 | Output as PDF, one page | Supported Formats | present: `PILean.Pdf` | kept (C1) | every example; built (C1): every picture file | tested only |
-| Output as PDF, several pages | Supported Formats | absent | A8 | P-05 FrameExactVideo (slides) | tested only |
+| Output as PDF, several pages | Supported Formats | present: `Pdf.ofSheets` | A8 | P-05 FrameExactVideo (slides); built (A8): `Scene.toSlides` (check "the slides are one page for each pause point") | tested only |
 | Output as PNG, with a pixel scale for dense screens | Supported Formats (through conversion) | partial: `Shape.toPng` at a size; no scale option | C1 (`pngScale`, default 2) | every example; built (C1): every picture file; the check "bounds: an image over the limit of pixels is an error, and the size of an image is whole" of `PILeanTest.PictureRender` | tested only |
 | PostScript, EPS and DVI output | Supported Formats | absent | not supported this round: no present use; PDF and SVG cover papers and the web | none | none |
 | Pictures built once and reused (externalization) | Externalization Library | present: `PILean.Trust.build`, `pilean-build` with a manifest | kept (T1) | every recorded example | tested only: the record names the declaration and the fingerprint identifies the drawing; the audit checks both again; no theorem states them |
@@ -926,13 +926,13 @@ frame number divided by frame rate.
 | Play, pause and scrub controls on a page | not in Manim | partial: explorers have previous, play, next and a slider; animations have none | A2 (standard controls on every animation; the animation still plays with scripts off) | every reel scene | tested only |
 | Reduced-motion poster | not in Manim | present: `Animation.poster`, `prefers-reduced-motion` rule | kept (A2) | every reel scene | exact: the poster is the picture at a stated time |
 | Key-frame motions of today as a clip of a scene, with the same output bytes | not in Manim (PILean's own) | present: `Plane.Motion`, `Plane.MotionPlan` | A1 (kept; the animations of TDCSG keep their present look) | P-01 ExactClock | exact: the key poses, as today; the files: tested equal byte for byte |
-| GIF | Output settings (`--format gif`) | present: `FrameSeq.toGif` (writer and reader) | A3 (bake from a scene) | every reel scene | exact: the picture of frame `i` is the scene at time `i / fps`; pixels and file: tested only |
-| Animated PNG | not in Manim | present: `FrameSeq.toApng` | A3 | every reel scene | as GIF |
-| PNG sequence | Output settings (`--format png`) | partial: frames of an `Animation` | A3 (incremental and parallel drawing, byte-equal to a naive redraw) | P-05 FrameExactVideo | as GIF |
-| Video with exact frames (QuickTime, Animation codec) | Output settings (`--format mov`; Manim calls an outside encoder) | absent | A4 (written in Lean; read back by an independent Lean reader) | P-05 FrameExactVideo | tested only: the stored frame `i` decodes to the baked frame `i` (round trip by an independent reader); frame times as in the GIF row |
-| Compressed video that plays everywhere (H.264 in MP4, or WebM) | Output settings (`--format mp4`, `--format webm`) | absent | not supported this round: package A14 is planned for later | none | none |
-| Transparent background video | Output settings (`--transparent`) | absent | A4 (the Animation codec holds alpha) | P-05 FrameExactVideo (variant) | tested only |
-| Slides: one page or numbered still for each named break | not in Manim core (the plugin manim-slides) | absent | A8 (PDF pages in `Pdf.Write`, numbered stills) | P-05 FrameExactVideo | exact: the picture of page `k` is the scene at the time of break `k`; the file: tested only |
+| GIF | Output settings (`--format gif`) | present: `FrameSeq.toGif` (writer and reader) | A3 (bake from a scene) | every reel scene; built (A3): `Scene.toGif` | exact: the picture of frame `i` is the scene at time `i / fps`; pixels and file: tested only |
+| Animated PNG | not in Manim | present: `FrameSeq.toApng` | A3 | every reel scene; built (A3): `Scene.toApng` | as GIF |
+| PNG sequence | Output settings (`--format png`) | present: `Scene.writePngs`, `Scene.toPngs` | A3 (incremental and parallel drawing, byte-equal to a naive redraw) | P-05 FrameExactVideo; built (A3): the draw of changed parts in tasks, byte-equal to the plain draw on the sample scenes | as GIF |
+| Video with exact frames (QuickTime, Animation codec) | Output settings (`--format mov`; Manim calls an outside encoder) | present: `FrameSeq.toMov`, `Scene.toMov` | A4 (written in Lean; read back by an independent Lean reader) | P-05 FrameExactVideo; built (A4): `Scene.toMov` | tested only: the stored frame `i` decodes to the baked frame `i` (round trip by an independent reader); frame times as in the GIF row |
+| Compressed video that plays everywhere (H.264 in MP4, or WebM) | Output settings (`--format mp4`, `--format webm`) | partial: H.264 in MP4 (`FrameSeq.toMp4`, `Scene.toMp4`), which not every player opens; no WebM | A14: `Scene.toMp4`; a file that every player opens, and WebM, are not built | P-05 FrameExactVideo; built (A14): `Scene.toMp4` | tested only |
+| Transparent background video | Output settings (`--transparent`) | present: `Scene.toMov` with alpha | A4 (the Animation codec holds alpha) | P-05 FrameExactVideo (variant); built (A4) | tested only |
+| Slides: one page or numbered still for each named break | not in Manim core (the plugin manim-slides) | present: `Scene.toSlides`, `Scene.writeSlides` | A8 (PDF pages in `Pdf.Write`, numbered stills) | P-05 FrameExactVideo; built (A8) | exact: the picture of page `k` is the scene at the time of break `k`; the file: tested only |
 | Last frame as a still | Output settings (`-s`) | present: poster SVG and PNG | kept (A2, A3) | every reel scene | exact: the time of the still |
 | Light and dark from one scene file | not in Manim | partial: a motion is drawn in the light or in the dark style (`Style.light`, `Style.dark`, roles), and a page restyles an inline picture (`Style.darkColourPairs`); no animated file holds both | A2, S1 | P-03 OneFileTwoThemes | choice only: roles as data |
 | Frame rate and resolution presets | Output settings (quality flags) | partial: `Animation.fps`, sizes by the caller | A3, A4 | P-05 FrameExactVideo | exact: frame times are `i / fps` |
@@ -1107,14 +1107,14 @@ package, the rows marked "kept" among them.
 
 | Table | Rows | Present today | Partial today | Absent today | Delivered this round | Not supported this round |
 |---|---|---|---|---|---|---|
-| Table 1: TikZ and PGF core | 204 | 42 | 72 | 90 | 185 | 19 |
+| Table 1: TikZ and PGF core | 204 | 43 | 72 | 89 | 185 | 19 |
 | Table 2: pgfplots | 73 | 28 | 4 | 41 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 20 | 14 | 25 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 15 | 24 | 43 | 80 | 2 |
 | Table 5: specialized mathematical pictures | 35 | 13 | 5 | 17 | 32 | 3 |
-| Table 6: Manim Community | 115 | 14 | 42 | 59 | 96 | 19 |
+| Table 6: Manim Community | 115 | 18 | 42 | 55 | 97 | 18 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 595 | 150 | 161 | 284 | 534 | 61 |
+| All capability tables | 595 | 155 | 161 | 279 | 535 | 60 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

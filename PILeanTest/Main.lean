@@ -45,6 +45,7 @@ import PILeanTest.VisibilityChecks
 import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
+import PILeanTest.SceneOutput
 import PILeanTest.SceneTheorems
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
@@ -78,7 +79,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneOutput`,
+`PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -94,7 +96,9 @@ it also renders each figure twice to check that the output is
 deterministic. `lake exe pilean-test --update` rewrites
 the goldens (as `lake exe pilean-gallery` does); `--compare-out DIR` writes the files of
 `tools/compare-render.py`; `--pdf-out DIR` writes every gallery PDF with a PNG of the same
-picture for `tools/pdf-compare.py`; `--bench` times a 2000 × 1200 plot; `--graph-bench` times the
+picture for `tools/pdf-compare.py`;
+`--scene-output-checks` runs only the checks of the files of a scene, `--scene-output DIR`
+writes such files of sample scenes and `--scene-output-cost` times the draw of their frames; `--bench` times a 2000 × 1200 plot; `--graph-bench` times the
 graph
 layout and its output on module graphs of 100, 800 and 3000 nodes;
 `--graph-compare-out DIR` writes the files of `tools/graph-compare.py`;
@@ -180,6 +184,14 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | ["--scene-output-checks"] =>
+    let r := SceneOutput.checks () ++
+      (← IO.FS.withTempDir SceneOutput.ioChecks)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--scene-output", dir] => SceneOutput.writeOutputs dir; return 0
+  | ["--scene-output-cost"] => SceneOutput.printCost; return 0
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
@@ -299,7 +311,8 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++
+    SceneChecks.checks ++ SceneOutput.checks () ++
+    (← IO.FS.withTempDir SceneOutput.ioChecks) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++

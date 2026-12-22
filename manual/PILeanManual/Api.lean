@@ -138,16 +138,20 @@ import PILeanManual.Api.PILean.Raster.Coverage
 import PILeanManual.Api.PILean.Raster.DomainColouring
 import PILeanManual.Api.PILean.Raster.Draw
 import PILeanManual.Api.PILean.Raster.Proofs
+import PILeanManual.Api.PILean.Raster.Redraw
 import PILeanManual.Api.PILean.Raster.SrgbTables
 import PILeanManual.Api.PILean.Raster.Stroke
 import PILeanManual.Api.PILean.Raster.SvgRender
 import PILeanManual.Api.PILean.Scene
+import PILeanManual.Api.PILean.Scene.Bake
 import PILeanManual.Api.PILean.Scene.Basic
 import PILeanManual.Api.PILean.Scene.Build
 import PILeanManual.Api.PILean.Scene.Clip
 import PILeanManual.Api.PILean.Scene.Proofs
 import PILeanManual.Api.PILean.Scene.Rate
 import PILeanManual.Api.PILean.Scene.Semantics
+import PILeanManual.Api.PILean.Scene.Slides
+import PILeanManual.Api.PILean.Scene.Video
 import PILeanManual.Api.PILean.Sort
 import PILeanManual.Api.PILean.Style
 import PILeanManual.Api.PILean.Svg
@@ -370,17 +374,21 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Raster.DomainColouring"}[`PILean.Raster.DomainColouring`],
   {ref "api-PILean.Raster.Draw"}[`PILean.Raster.Draw`],
   {ref "api-PILean.Raster.Proofs"}[`PILean.Raster.Proofs`],
+  {ref "api-PILean.Raster.Redraw"}[`PILean.Raster.Redraw`],
   {ref "api-PILean.Raster.SrgbTables"}[`PILean.Raster.SrgbTables`],
   {ref "api-PILean.Raster.Stroke"}[`PILean.Raster.Stroke`],
   {ref "api-PILean.Raster.SvgRender"}[`PILean.Raster.SvgRender`]
 * *Scene*:
   {ref "api-PILean.Scene"}[`PILean.Scene`],
+  {ref "api-PILean.Scene.Bake"}[`PILean.Scene.Bake`],
   {ref "api-PILean.Scene.Basic"}[`PILean.Scene.Basic`],
   {ref "api-PILean.Scene.Build"}[`PILean.Scene.Build`],
   {ref "api-PILean.Scene.Clip"}[`PILean.Scene.Clip`],
   {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
   {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
-  {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`]
+  {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`],
+  {ref "api-PILean.Scene.Slides"}[`PILean.Scene.Slides`],
+  {ref "api-PILean.Scene.Video"}[`PILean.Scene.Video`]
 * *Svg*:
   {ref "api-PILean.Svg"}[`PILean.Svg`],
   {ref "api-PILean.Svg.Inert"}[`PILean.Svg.Inert`]
@@ -706,6 +714,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Raster.Proofs}
 
+{include 1 PILeanManual.Api.PILean.Raster.Redraw}
+
 {include 1 PILeanManual.Api.PILean.Raster.SrgbTables}
 
 {include 1 PILeanManual.Api.PILean.Raster.Stroke}
@@ -713,6 +723,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Raster.SvgRender}
 
 {include 1 PILeanManual.Api.PILean.Scene}
+
+{include 1 PILeanManual.Api.PILean.Scene.Bake}
 
 {include 1 PILeanManual.Api.PILean.Scene.Basic}
 
@@ -725,6 +737,10 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Scene.Rate}
 
 {include 1 PILeanManual.Api.PILean.Scene.Semantics}
+
+{include 1 PILeanManual.Api.PILean.Scene.Slides}
+
+{include 1 PILeanManual.Api.PILean.Scene.Video}
 
 {include 1 PILeanManual.Api.PILean.Sort}
 

@@ -36,7 +36,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Plot.Ticks`, `Scale`, `Sample`, `Figure`, `Check`, `Proofs` | nice ticks (multipliers proved ascending and inside their interval), linear and logarithmic scales with minor ticks, adaptive sampling of functions, the `Figure` model (panels, axes, series, legends, annotations) drawn on the canvas | done |
 | `PILean.Raster` | anti-aliased scanline fill by area coverage in integers (non-zero and even-odd), clipping to rectangles and paths, the stroker (joins, caps, miter limit, dashes), gradients, compositing in linear light, group opacity, `Draw` (in the spirit of `ImageDraw`), Gaussian blur and drop shadows, SVG nodes drawn | done |
 | `PILean.Image` | `Image` (mode, size, pixels in a `ByteArray`), `getpixel`, `putpixel`, crop, paste with a mask, alpha compositing, convert, flips and quarter turns, resize (nearest, bilinear, box, Lanczos) | done |
-| `PILean.Pdf` (`Object`, `Write`, `Read`, `Check`, `Figures`) | one-page vector PDF 1.7 of any picture, written from the SVG nodes its PNG is drawn from (paths, fills, strokes, opacities, transparency groups, clips, shadings for gradients, text as outlines, raster images with soft masks); a bounded reader of objects, cross-reference tables and the information dictionary; a structural check of PDF files | done; see "PDF" below |
+| `PILean.Pdf` (`Object`, `Write`, `Read`, `Check`, `Figures`) | vector PDF 1.7 of any picture (one page) and of the slides of a scene (one page each), written from the SVG nodes its PNG is drawn from (paths, fills, strokes, opacities, transparency groups, clips, shadings for gradients, text as outlines, raster images with soft masks); a bounded reader of objects, cross-reference tables and the information dictionary; a structural check of PDF files | done; see "PDF" below |
 | `PILean.Png` | PNG writer and reader: CRC-32, Adler-32, DEFLATE (stored, fixed and dynamic Huffman; inflate with every bound checked), filters, `tEXt`/`iTXt`/`zTXt`, `sRGB`, `gAMA`, `pHYs` (written); the reader takes every colour type and depth and Adam7 (the writer does not interlace) | done |
 | `PILean.Anim` | a `FrameSeq` (equally sized RGBA frames, a rational delay each, a loop count) and its codecs. APNG: writer (frame differencing to the changed rectangle, equal frames merged, delays as reduced fractions) and reader (composes `dispose_op` and `blend_op`, any PNG colour type, caps on size, frames and bytes). GIF89a: writer (LZW, one global palette by median cut or the exact colours, optional Floyd–Steinberg dithering, differencing with a transparent index, delays in centiseconds with exact cumulative time, loop extension) and reader (global and local tables, interlacing, disposal 0–3, transparency, caps) | done |
 | `PILean.Video` (`Mov`, `MovRead`, `QtRle`, `QtRleRead`, `Animation`, `Bytes`) | video with exact frames: a QuickTime `.mov` writer for one video track (`FrameSeq.toMov`, `Animation.toMov`, and `Video.Writer`, which takes one frame at a time), with samples of the Animation codec (`rle `, run-length codes, frames stored as differences, 24-bit RGB or 32-bit ARGB), one PNG for each frame (`png `) or pixels with no compression (`raw `, 32-bit ARGB, widths that are multiples of 8); exact frame times (a time scale that makes every delay a whole number of ticks); a reader written from the format (`Video.readMov`, `Video.readMovFrames` for one frame at a time, `Video.readMovInfo`: atoms in any order, 64-bit sizes and offsets, chunks of several samples, caps on pixels, frames and bytes) | done; not yet tested in players |
@@ -48,6 +48,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Exact.Plane`, `PILean.Exact.Algebraic`, `PILean.Exact.Spec` | exact points: rational balls (`RatBall`, `sqrtBall`), the classes `RealValue` and `PlanePoint` with their laws, instances for `Rat`, `Int` and their pairs, builders from exact points, theorems on where they are drawn; exact incidence with a disk; ℚ(√d), ℤ[ζ₅], exact square roots, constructions with certified enclosures; what an item of a figure is in exact terms (`IsPoint`, `IsDisk`, `IsSegment`, `IsRegion`), for specifications | done |
 | `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Faithful`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks and read-backs, exact geometry, and the statements proved of every picture; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; text is set by the text engine of PILean, not yet by LeAnTeX |
 | `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Semantics`, `Build`, `Proofs`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration) and the standing of the picture at a time; statements proved of every scene (`docs/design/scenes.md`) | done; the writers, motions as clips, the morph, formulas, the camera that follows and insets are later packages |
+| `PILean.Scene` (`Bake`, `Video`, `Slides`), `PILean.Raster.Redraw` | the files of a scene: GIF, animated PNG, PNG sequence, QuickTime movie, MP4 and slides (a PDF page or a numbered PNG still for each pause point), with a draw that redoes only what changed | done; see "Files of a scene" |
 | `PILean.Diagram` (`Basic`, `Graph`, `Hasse`, `Young`, `Perm`, `Tree`, `SetSystem`, `Path`, `CommDiagram`, `Group`, `Quiver`) | diagrams of finite combinatorial objects and orders drawn from their data: exact marks tagged with the part they depict, read back by `Faithful` predicates with theorems for every kind, drawn as plane figures | done; faithfulness proved for every kind, see [`PROOFS.md`](PROOFS.md) |
 | `PILean.Graph.Fixed` | graphs at given positions (page, world or exact), edges straight or bent around nodes | done |
 | `PILean.Text` | `TextEngine` (exact boxes and errors of a typesetter, or measure, ascent and descent of an estimator; shapes, pieces, identity, whether its strings are plain text); `TextEngine.tex` (LeAnTeX, the default; `Text.TeX`, `Text.TeXFull`) and the built-in single-stroke lettering | done |
@@ -969,7 +970,8 @@ compared with the object. The choices:
 
 ## PDF
 
-`PILean.Pdf` writes a picture as a one-page PDF 1.7 file for papers (`Plot.Figure.toPdf`,
+`PILean.Pdf` writes a picture as a one-page PDF 1.7 file for papers, and the slides of a scene as
+a file of one page each (`Pdf.ofSheets`; see "Files of a scene") (`Plot.Figure.toPdf`,
 `Plane.Figure.toPdf`, `Graph.toPdf`, `ExplorerFrame.toPdf`, `Animation.posterPdf`,
 `Image.toPdf`). The choices:
 
@@ -1017,6 +1019,51 @@ SVG with `<text>`), at most about 49 KB; the function plot of 640 × 400 pixels 
 input, nesting 32, strings of 64 KiB, dictionaries of 4096 keys, a million cross-reference
 entries, 32 sections; content streams decode to at most 256 MiB, measured before they are
 allocated).
+
+## Files of a scene
+
+A `Scene` is written to files by `Scene.toGif`, `toApng`, `toPngs` and `writePngs`
+(`PILean/Scene/Bake.lean`), `toMov` and `toMp4` (`Video.lean`), `toSlides`, `toSlideImages` and
+`writeSlides` (`Slides.lean`). A scene with a problem (`Scene.check`), or of which a frame has a
+drawing error, gives no file.
+
+**Frames.** Frame `i` is the picture at `i / fps` (`Scene.frameTimes`), drawn by the picture
+core at `BakeOptions.scale` pixels to a pixel of the canvas (a scene 960 points wide is 1280
+pixels wide at scale 1). Every frame has the size of the first. In the seam of a loop with a
+crossfade, a frame is the last picture blended with the first on the 8-bit sRGB samples, `1 - p`
+and `p`. A file of a scene without a loop plays once; one of a scene with a loop repeats. The
+frame at the end of the play is not among the frames unless the cycle is longer than the play:
+a scene that is to end on a still of its last state ends with a `wait`.
+
+**Two draws, one result.** `Scene.Plan.frame` draws one frame whole and defines the output. The
+writers use `Plan.foldFrames`: a picture equal to the one before gives the same image; else the
+nodes of the two drawings are compared and only the rectangle that a changed node can reach is
+drawn (`Raster.Redraw`); and runs of `BakeOptions.chunk` frames are drawn by
+`BakeOptions.workers` tasks. That this gives the images of the plain draw byte for byte is
+tested on the sample scenes (`PILeanTest.SceneOutput`), with a planted stale pixel that the
+comparison must see; it is not proved. A camera move changes every node, so those frames are
+drawn whole.
+
+**Slides.** A slide is the picture at a pause point. The PDF has one page for each, the same
+drawing as `Picture.toPdf`, with the caption (or the name) as the `/Alt` of a `Figure` in the
+structure tree, and the title of the scene as the document's title. A still holds the same text
+in an `iTXt` chunk. A scene with no pause point has no slides.
+
+**Bounds** (`BakeOptions`): 18000 frames by default and never more than 65535; 240 frames a
+second, and 50 for a GIF, whose delays are centiseconds; 2^24 pixels a frame; 2^31 bytes of
+frames held at once by the GIF, animated PNG and PNG-list writers, a run of equal frames held
+once (the GIF writer holds in addition one byte per pixel of each distinct frame); the video
+writers and `writePngs` hold at most 2^29 bytes of frames drawn ahead; 1000 slides.
+
+**Players.** The video files are those of `FrameSeq.toMov` and `FrameSeq.toMp4`, so what is
+said of players there holds. Measured on scene files, outside the tests (macOS 26.6.2,
+AVFoundation asked for the decoded frames by a script that is not in the repository): MP4 files of 256 by
+144, 640 by 360, 1280 by 720 (30 and 60 frames a second) and 1920 by 1080 give every frame, at
+720p within 2 levels of the frames of the exact movie; files of 64 by 36 and 80 by 45 give no
+frame (a side of 48 pixels or less); the `.mov` files cannot be decoded. ffprobe reads every
+file with its frame count, and ffmpeg decodes each without an error. `qpdf --check` accepts the
+slide files and Ghostscript draws them. Not measured: QuickTime Player, Safari and other players
+opened by a person, and screen readers on the slides.
 
 ## Text in images
 

@@ -1955,9 +1955,10 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Output as PDF, several pages
   * Supported Formats
-  * absent
+  * present: `Pdf.ofSheets`
   * A8
-  * P-05 FrameExactVideo (slides)
+  * P-05 FrameExactVideo (slides); built (A8): `Scene.toSlides` (check "the slides are one page for
+    each pause point")
   * tested only
 *
   * Output as PNG, with a pixel scale for dense screens
@@ -4972,50 +4973,51 @@ tag := "range-table-6-6-4-outputs"
   * Output settings (`--format gif`)
   * present: `FrameSeq.toGif` (writer and reader)
   * A3 (bake from a scene)
-  * every reel scene
+  * every reel scene; built (A3): `Scene.toGif`
   * exact: the picture of frame `i` is the scene at time `i / fps`; pixels and file: tested only
 *
   * Animated PNG
   * not in Manim
   * present: `FrameSeq.toApng`
   * A3
-  * every reel scene
+  * every reel scene; built (A3): `Scene.toApng`
   * as GIF
 *
   * PNG sequence
   * Output settings (`--format png`)
-  * partial: frames of an `Animation`
+  * present: `Scene.writePngs`, `Scene.toPngs`
   * A3 (incremental and parallel drawing, byte-equal to a naive redraw)
-  * P-05 FrameExactVideo
+  * P-05 FrameExactVideo; built (A3): the draw of changed parts in tasks, byte-equal to the plain
+    draw on the sample scenes
   * as GIF
 *
   * Video with exact frames (QuickTime, Animation codec)
   * Output settings (`--format mov`; Manim calls an outside encoder)
-  * absent
+  * present: `FrameSeq.toMov`, `Scene.toMov`
   * A4 (written in Lean; read back by an independent Lean reader)
-  * P-05 FrameExactVideo
+  * P-05 FrameExactVideo; built (A4): `Scene.toMov`
   * tested only: the stored frame `i` decodes to the baked frame `i` (round trip by an independent
     reader); frame times as in the GIF row
 *
   * Compressed video that plays everywhere (H.264 in MP4, or WebM)
   * Output settings (`--format mp4`, `--format webm`)
-  * absent
-  * not supported this round: package A14 is planned for later
-  * none
-  * none
+  * partial: H.264 in MP4 (`FrameSeq.toMp4`, `Scene.toMp4`), which not every player opens; no WebM
+  * A14: `Scene.toMp4`; a file that every player opens, and WebM, are not built
+  * P-05 FrameExactVideo; built (A14): `Scene.toMp4`
+  * tested only
 *
   * Transparent background video
   * Output settings (`--transparent`)
-  * absent
+  * present: `Scene.toMov` with alpha
   * A4 (the Animation codec holds alpha)
-  * P-05 FrameExactVideo (variant)
+  * P-05 FrameExactVideo (variant); built (A4)
   * tested only
 *
   * Slides: one page or numbered still for each named break
   * not in Manim core (the plugin manim-slides)
-  * absent
+  * present: `Scene.toSlides`, `Scene.writeSlides`
   * A8 (PDF pages in `Pdf.Write`, numbered stills)
-  * P-05 FrameExactVideo
+  * P-05 FrameExactVideo; built (A8)
   * exact: the picture of page `k` is the scene at the time of break `k`; the file: tested only
 *
   * Last frame as a still
@@ -5942,9 +5944,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 1: TikZ and PGF core
   * 204
-  * 42
+  * 43
   * 72
-  * 90
+  * 89
   * 185
   * 19
 *
@@ -5982,11 +5984,11 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 6: Manim Community
   * 115
-  * 14
+  * 18
   * 42
-  * 59
-  * 96
-  * 19
+  * 55
+  * 97
+  * 18
 *
   * Table 7: Mathlib figures
   * 27
@@ -5998,11 +6000,11 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * All capability tables
   * 595
-  * 150
+  * 155
   * 161
-  * 284
-  * 534
-  * 61
+  * 279
+  * 535
+  * 60
 :::
 
 The other lists contain 12 Mathlib showpieces, 42 gallery pictures, 22 reel scenes that match the

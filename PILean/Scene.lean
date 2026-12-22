@@ -7,6 +7,9 @@ import PILean.Scene.Basic
 import PILean.Scene.Clip
 import PILean.Scene.Semantics
 import PILean.Scene.Build
+import PILean.Scene.Bake
+import PILean.Scene.Video
+import PILean.Scene.Slides
 
 /-!
 # The scene core
@@ -24,5 +27,8 @@ gives all of it with one import.
   `Scene.standingAt`: the denotation and what it claims (`PILean.Scene.Semantics`).
 * `create`, `fadeIn`, `slide`, `turnAbout`, `paint`, `seq`, `together`, `lagged`, …: the surface
   (`PILean.Scene.Build`).
+* `Scene.toGif`, `Scene.toApng`, `Scene.writePngs`, `Scene.toMov`, `Scene.toMp4`,
+  `Scene.toSlides`: the files of a scene (`PILean.Scene.Bake`, `Video`, `Slides`), written from
+  `Scene.at` at the frame times or at the pause points.
 * `PILean.Scene.Proofs`: what is proved of every scene.
 -/
