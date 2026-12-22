@@ -40,8 +40,8 @@ empty, is the caption; an empty body takes the declaration's doc string. The nam
   with the words of the figure's standing (`theoremKey`).
 
 A motion of plane figures (`PILean.Plane.Motion`, `PILean.Plane.MotionPanels`) is shown inline
-by `:::figure` with its key stills and their captions (`PILeanVerso.motionHtml`); it moves only
-while motion is on (`PILeanVerso.motionCss`).
+by `:::figure` with the page player's controls and its key stills with their captions
+(`PILeanVerso.motionHtml`, `PILeanVersoManual.Player`); it moves by itself only while motion is on.
 
 `:::figure_explorer Decl …` shows an explorer (`PILean.Explorer`: a parameter axis with a slider, a
 step sequence with previous, play and next, or both) with every frame inline, pan and zoom, and a
