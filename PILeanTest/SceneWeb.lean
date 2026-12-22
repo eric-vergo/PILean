@@ -238,7 +238,9 @@ partial def Page.read (p : Page) (m : Affine) (clips : Array Outline) (out : Arr
         let offset := (num? as "stroke-dashoffset").getD 0
         let width := (num? as "stroke-width").getD 1 * k
         let part := (attr? as "pathLength").isSome
-        let line := if part then partOf d (-offset) (dash.getD 0 1 - offset) else d
+        -- a line without a dash pattern is drawn whole
+        let line := if !part || dash.isEmpty then d
+          else partOf d (-offset) (dash.getD 0 1 - offset)
         if line.cmds.isEmpty then out else
         addSeen out { outline := line.transform m, width := some width
                       dash := if part then #[] else (dash.push offset).map (· * k)
@@ -849,6 +851,8 @@ def defects : List (String × Scene Rat × (Node → Option Node)) :=
           some (.element "g" (as.filter (·.1 != "clip-path")) cs) else none
       | _ => none),
     ("lines without their caps", drawnInPart, mapFirst (without "stroke-linecap")),
+    ("a line in part without its dash pattern", drawnInPart,
+      mapFirst (without "stroke-dasharray")),
     ("lines without their joins", drawnInPart, mapFirst (without "stroke-linejoin")),
     ("another miter limit", drawnInPart, mapFirst fun
       | .element "path" as cs => if (attr? as "stroke-miterlimit").isSome then
