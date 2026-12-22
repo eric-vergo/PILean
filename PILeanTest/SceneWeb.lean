@@ -410,9 +410,9 @@ def seamLevel (root : Node) (t : Rat) : Option Float := do
   | some (Node.element "g" as _) => (attr? as "opacity").bind fun v => (Smil.numbers v)[0]?
   | _ => none
 
-/-- What is wrong with the file of the scene. -/
-def fileProblems (s : Scene Rat) (opts : WebOptions := {}) : List String :=
-  match s.web opts with
+/-- What is wrong with the file `file` that the scene has with the options `opts`. -/
+def problemsOf (s : Scene Rat) (opts : WebOptions) (file : Except String WebData) : List String :=
+  match file with
   | .error e => [e]
   | .ok w =>
     let svg := w.svg
@@ -422,6 +422,10 @@ def fileProblems (s : Scene Rat) (opts : WebOptions := {}) : List String :=
       | none => []) ++
     (if w.cycle == (webClock s opts).2.2 then [] else ["the cycle is not that of the scene"]) ++
     treeProblems s w.cycle root (fileTimes s)
+
+/-- What is wrong with the file of the scene. -/
+def fileProblems (s : Scene Rat) (opts : WebOptions := {}) : List String :=
+  problemsOf s opts (s.web opts)
 
 /-! ### Scenes for what the samples do not have -/
 
@@ -690,11 +694,13 @@ def withPauses : Scene Rat where
   play := [slide "a" (2, 0), pause "moved" "The box has moved.", turn "a" (1 / 4)]
 
 /-- The checks of the web output. Each scene is compared with its file, in both themes, and each of
-`defects` is reported; these checks run side by side. -/
-def checks : Array (String × Bool) :=
-  let files := (scenes ++ webScenes).map fun (n, s) =>
+`defects` is reported; these checks run side by side. A function, so that a run of the test driver
+for another purpose does not compute them. -/
+def checks (_ : Unit) : Array (String × Bool) :=
+  let written := (scenes ++ webScenes).map fun (n, s) => (n, s, Task.spawn fun _ => s.web)
+  let files := written.map fun (n, s, file) =>
     (s!"scene file: {n} plays what the scene shows at each boundary and inside each clip",
-      Task.spawn fun _ => (fileProblems s).isEmpty)
+      file.map fun w => (problemsOf s {} w).isEmpty)
   let planted := defects.map fun (n, s, f) =>
     (s!"scene file: {n} is reported", Task.spawn fun _ => caught s f)
   ((files ++ planted).map fun (n, t) => (n, t.get)).toArray ++
@@ -750,13 +756,13 @@ def checks : Array (String × Bool) :=
         refused { movingAround with play := [slide "nobody" (1, 0)] } "nobody"),
     ("scene file: only a place on a curve, an element that depends on others, a mix of moves and a \
         dashed line in part are sampled; the rest has key frames where a clip starts or ends",
-      (scenes ++ webScenes).all fun (n, s) =>
+      written.all fun (n, _, file) =>
         let sampled := ([("tangent", ["line", "P", "name"]), ("migration", ["turn"]),
           ("dotOnShapes", ["dot"]), ("linkedDots", ["link"]), ("minimumSeeker", ["P"]),
           ("rectangleUnderHyperbola", ["rectangle", "corner"]), ("turnsOfAGroup", ["g", "tri"]),
           ("drawnInPart", ["arrow", "dashed", "closed", "double"]), ("mapsAndClips", ["axis"]),
           ("replacements", ["spin"]), ("onPaths", ["car", "car.n", "link"])].lookup n).getD []
-        match s.web with
+        match file.get with
         | .ok w => w.sampled.toList == sampled
         | .error _ => false),
     ("scene file: an animation that a browser refuses is an error of the evaluation, not a value",
