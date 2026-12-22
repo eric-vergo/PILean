@@ -50,6 +50,8 @@ import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneTheorems
+import PILeanTest.Geometry
+import PILeanTest.GeometrySamples
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure

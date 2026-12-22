@@ -24,6 +24,12 @@ import PILeanManual.Api.PILean.Anim.TimelineProofs
 import PILeanManual.Api.PILean.Canvas
 import PILeanManual.Api.PILean.CheckLevel
 import PILeanManual.Api.PILean.Color
+import PILeanManual.Api.PILean.CompGeom
+import PILeanManual.Api.PILean.CompGeom.Convex
+import PILeanManual.Api.PILean.CompGeom.Delaunay
+import PILeanManual.Api.PILean.CompGeom.Draw
+import PILeanManual.Api.PILean.CompGeom.Newton
+import PILeanManual.Api.PILean.CompGeom.Voronoi
 import PILeanManual.Api.PILean.Compositor.Draw
 import PILeanManual.Api.PILean.Compositor.Pixel
 import PILeanManual.Api.PILean.Compositor.Proofs
@@ -42,6 +48,15 @@ import PILeanManual.Api.PILean.Diagram.SetSystem
 import PILeanManual.Api.PILean.Diagram.Tree
 import PILeanManual.Api.PILean.Diagram.Young
 import PILeanManual.Api.PILean.Diagram.ZeroPole
+import PILeanManual.Api.PILean.Euclid
+import PILeanManual.Api.PILean.Euclid.Circle
+import PILeanManual.Api.PILean.Euclid.Conic
+import PILeanManual.Api.PILean.Euclid.Draw
+import PILeanManual.Api.PILean.Euclid.Field
+import PILeanManual.Api.PILean.Euclid.Line
+import PILeanManual.Api.PILean.Euclid.Proofs
+import PILeanManual.Api.PILean.Euclid.Triangle
+import PILeanManual.Api.PILean.Euclid.TriangleProofs
 import PILeanManual.Api.PILean.Exact
 import PILeanManual.Api.PILean.Exact.Algebraic
 import PILeanManual.Api.PILean.Exact.Plane
@@ -69,6 +84,11 @@ import PILeanManual.Api.PILean.Graph.Simple
 import PILeanManual.Api.PILean.Graph.Simplex
 import PILeanManual.Api.PILean.Graph.Spec
 import PILeanManual.Api.PILean.Graph.Web
+import PILeanManual.Api.PILean.Hyperbolic
+import PILeanManual.Api.PILean.Hyperbolic.Disk
+import PILeanManual.Api.PILean.Hyperbolic.Modular
+import PILeanManual.Api.PILean.Hyperbolic.Proofs
+import PILeanManual.Api.PILean.Hyperbolic.UHP
 import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
@@ -248,6 +268,13 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Anim.SmilProofs"}[`PILean.Anim.SmilProofs`],
   {ref "api-PILean.Anim.Timeline"}[`PILean.Anim.Timeline`],
   {ref "api-PILean.Anim.TimelineProofs"}[`PILean.Anim.TimelineProofs`]
+* *CompGeom*:
+  {ref "api-PILean.CompGeom"}[`PILean.CompGeom`],
+  {ref "api-PILean.CompGeom.Convex"}[`PILean.CompGeom.Convex`],
+  {ref "api-PILean.CompGeom.Delaunay"}[`PILean.CompGeom.Delaunay`],
+  {ref "api-PILean.CompGeom.Draw"}[`PILean.CompGeom.Draw`],
+  {ref "api-PILean.CompGeom.Newton"}[`PILean.CompGeom.Newton`],
+  {ref "api-PILean.CompGeom.Voronoi"}[`PILean.CompGeom.Voronoi`]
 * *Compositor*:
   {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
   {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
@@ -268,6 +295,16 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Diagram.Tree"}[`PILean.Diagram.Tree`],
   {ref "api-PILean.Diagram.Young"}[`PILean.Diagram.Young`],
   {ref "api-PILean.Diagram.ZeroPole"}[`PILean.Diagram.ZeroPole`]
+* *Euclid*:
+  {ref "api-PILean.Euclid"}[`PILean.Euclid`],
+  {ref "api-PILean.Euclid.Circle"}[`PILean.Euclid.Circle`],
+  {ref "api-PILean.Euclid.Conic"}[`PILean.Euclid.Conic`],
+  {ref "api-PILean.Euclid.Draw"}[`PILean.Euclid.Draw`],
+  {ref "api-PILean.Euclid.Field"}[`PILean.Euclid.Field`],
+  {ref "api-PILean.Euclid.Line"}[`PILean.Euclid.Line`],
+  {ref "api-PILean.Euclid.Proofs"}[`PILean.Euclid.Proofs`],
+  {ref "api-PILean.Euclid.Triangle"}[`PILean.Euclid.Triangle`],
+  {ref "api-PILean.Euclid.TriangleProofs"}[`PILean.Euclid.TriangleProofs`]
 * *Exact*:
   {ref "api-PILean.Exact"}[`PILean.Exact`],
   {ref "api-PILean.Exact.Algebraic"}[`PILean.Exact.Algebraic`],
@@ -295,6 +332,12 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Graph.Simplex"}[`PILean.Graph.Simplex`],
   {ref "api-PILean.Graph.Spec"}[`PILean.Graph.Spec`],
   {ref "api-PILean.Graph.Web"}[`PILean.Graph.Web`]
+* *Hyperbolic*:
+  {ref "api-PILean.Hyperbolic"}[`PILean.Hyperbolic`],
+  {ref "api-PILean.Hyperbolic.Disk"}[`PILean.Hyperbolic.Disk`],
+  {ref "api-PILean.Hyperbolic.Modular"}[`PILean.Hyperbolic.Modular`],
+  {ref "api-PILean.Hyperbolic.Proofs"}[`PILean.Hyperbolic.Proofs`],
+  {ref "api-PILean.Hyperbolic.UHP"}[`PILean.Hyperbolic.UHP`]
 * *Image*:
   {ref "api-PILean.Image.Basic"}[`PILean.Image.Basic`],
   {ref "api-PILean.Image.Ops"}[`PILean.Image.Ops`],
@@ -478,6 +521,18 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Color}
 
+{include 1 PILeanManual.Api.PILean.CompGeom}
+
+{include 1 PILeanManual.Api.PILean.CompGeom.Convex}
+
+{include 1 PILeanManual.Api.PILean.CompGeom.Delaunay}
+
+{include 1 PILeanManual.Api.PILean.CompGeom.Draw}
+
+{include 1 PILeanManual.Api.PILean.CompGeom.Newton}
+
+{include 1 PILeanManual.Api.PILean.CompGeom.Voronoi}
+
 {include 1 PILeanManual.Api.PILean.Compositor.Draw}
 
 {include 1 PILeanManual.Api.PILean.Compositor.Pixel}
@@ -513,6 +568,24 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Diagram.Young}
 
 {include 1 PILeanManual.Api.PILean.Diagram.ZeroPole}
+
+{include 1 PILeanManual.Api.PILean.Euclid}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Circle}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Conic}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Draw}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Field}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Line}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Euclid.Triangle}
+
+{include 1 PILeanManual.Api.PILean.Euclid.TriangleProofs}
 
 {include 1 PILeanManual.Api.PILean.Exact}
 
@@ -567,6 +640,16 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Graph.Spec}
 
 {include 1 PILeanManual.Api.PILean.Graph.Web}
+
+{include 1 PILeanManual.Api.PILean.Hyperbolic}
+
+{include 1 PILeanManual.Api.PILean.Hyperbolic.Disk}
+
+{include 1 PILeanManual.Api.PILean.Hyperbolic.Modular}
+
+{include 1 PILeanManual.Api.PILean.Hyperbolic.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Hyperbolic.UHP}
 
 {include 1 PILeanManual.Api.PILean.Image.Basic}
 

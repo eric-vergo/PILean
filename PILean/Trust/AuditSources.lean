@@ -21,6 +21,12 @@ import PILean.Anim.TimelineProofs
 import PILean.Canvas
 import PILean.CheckLevel
 import PILean.Color
+import PILean.CompGeom
+import PILean.CompGeom.Convex
+import PILean.CompGeom.Delaunay
+import PILean.CompGeom.Draw
+import PILean.CompGeom.Newton
+import PILean.CompGeom.Voronoi
 import PILean.Compositor.Draw
 import PILean.Compositor.Pixel
 import PILean.Compositor.Proofs
@@ -39,6 +45,15 @@ import PILean.Diagram.SetSystem
 import PILean.Diagram.Tree
 import PILean.Diagram.Young
 import PILean.Diagram.ZeroPole
+import PILean.Euclid
+import PILean.Euclid.Circle
+import PILean.Euclid.Conic
+import PILean.Euclid.Draw
+import PILean.Euclid.Field
+import PILean.Euclid.Line
+import PILean.Euclid.Proofs
+import PILean.Euclid.Triangle
+import PILean.Euclid.TriangleProofs
 import PILean.Exact
 import PILean.Exact.Algebraic
 import PILean.Exact.Plane
@@ -66,6 +81,11 @@ import PILean.Graph.Simple
 import PILean.Graph.Simplex
 import PILean.Graph.Spec
 import PILean.Graph.Web
+import PILean.Hyperbolic
+import PILean.Hyperbolic.Disk
+import PILean.Hyperbolic.Modular
+import PILean.Hyperbolic.Proofs
+import PILean.Hyperbolic.UHP
 import PILean.Image.Basic
 import PILean.Image.Ops
 import PILean.Image.Proofs
@@ -247,6 +267,12 @@ def auditSources : Array (String × String) := #[
   ("PILean/Canvas.lean", include_str "../../PILean/Canvas.lean"),
   ("PILean/CheckLevel.lean", include_str "../../PILean/CheckLevel.lean"),
   ("PILean/Color.lean", include_str "../../PILean/Color.lean"),
+  ("PILean/CompGeom.lean", include_str "../../PILean/CompGeom.lean"),
+  ("PILean/CompGeom/Convex.lean", include_str "../../PILean/CompGeom/Convex.lean"),
+  ("PILean/CompGeom/Delaunay.lean", include_str "../../PILean/CompGeom/Delaunay.lean"),
+  ("PILean/CompGeom/Draw.lean", include_str "../../PILean/CompGeom/Draw.lean"),
+  ("PILean/CompGeom/Newton.lean", include_str "../../PILean/CompGeom/Newton.lean"),
+  ("PILean/CompGeom/Voronoi.lean", include_str "../../PILean/CompGeom/Voronoi.lean"),
   ("PILean/Compositor/Draw.lean", include_str "../../PILean/Compositor/Draw.lean"),
   ("PILean/Compositor/Pixel.lean", include_str "../../PILean/Compositor/Pixel.lean"),
   ("PILean/Compositor/Proofs.lean", include_str "../../PILean/Compositor/Proofs.lean"),
@@ -265,6 +291,15 @@ def auditSources : Array (String × String) := #[
   ("PILean/Diagram/Tree.lean", include_str "../../PILean/Diagram/Tree.lean"),
   ("PILean/Diagram/Young.lean", include_str "../../PILean/Diagram/Young.lean"),
   ("PILean/Diagram/ZeroPole.lean", include_str "../../PILean/Diagram/ZeroPole.lean"),
+  ("PILean/Euclid.lean", include_str "../../PILean/Euclid.lean"),
+  ("PILean/Euclid/Circle.lean", include_str "../../PILean/Euclid/Circle.lean"),
+  ("PILean/Euclid/Conic.lean", include_str "../../PILean/Euclid/Conic.lean"),
+  ("PILean/Euclid/Draw.lean", include_str "../../PILean/Euclid/Draw.lean"),
+  ("PILean/Euclid/Field.lean", include_str "../../PILean/Euclid/Field.lean"),
+  ("PILean/Euclid/Line.lean", include_str "../../PILean/Euclid/Line.lean"),
+  ("PILean/Euclid/Proofs.lean", include_str "../../PILean/Euclid/Proofs.lean"),
+  ("PILean/Euclid/Triangle.lean", include_str "../../PILean/Euclid/Triangle.lean"),
+  ("PILean/Euclid/TriangleProofs.lean", include_str "../../PILean/Euclid/TriangleProofs.lean"),
   ("PILean/Exact.lean", include_str "../../PILean/Exact.lean"),
   ("PILean/Exact/Algebraic.lean", include_str "../../PILean/Exact/Algebraic.lean"),
   ("PILean/Exact/Plane.lean", include_str "../../PILean/Exact/Plane.lean"),
@@ -292,6 +327,11 @@ def auditSources : Array (String × String) := #[
   ("PILean/Graph/Simplex.lean", include_str "../../PILean/Graph/Simplex.lean"),
   ("PILean/Graph/Spec.lean", include_str "../../PILean/Graph/Spec.lean"),
   ("PILean/Graph/Web.lean", include_str "../../PILean/Graph/Web.lean"),
+  ("PILean/Hyperbolic.lean", include_str "../../PILean/Hyperbolic.lean"),
+  ("PILean/Hyperbolic/Disk.lean", include_str "../../PILean/Hyperbolic/Disk.lean"),
+  ("PILean/Hyperbolic/Modular.lean", include_str "../../PILean/Hyperbolic/Modular.lean"),
+  ("PILean/Hyperbolic/Proofs.lean", include_str "../../PILean/Hyperbolic/Proofs.lean"),
+  ("PILean/Hyperbolic/UHP.lean", include_str "../../PILean/Hyperbolic/UHP.lean"),
   ("PILean/Image/Basic.lean", include_str "../../PILean/Image/Basic.lean"),
   ("PILean/Image/Ops.lean", include_str "../../PILean/Image/Ops.lean"),
   ("PILean/Image/Proofs.lean", include_str "../../PILean/Image/Proofs.lean"),
