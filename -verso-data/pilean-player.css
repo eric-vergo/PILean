@@ -1,0 +1,104 @@
+/* Released under Apache 2.0 license as described in the file LICENSE.
+   Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic) */
+/* The stylesheet of the page player (`playerCss`). The controls are in the page with the attribute
+   `hidden`, which `pilean-player.js` takes away; the wrapper then has the class
+   `pilean-player-live`. A site gives the player its own colours with `--pilean-player-ink` (the
+   buttons, the bar and its marks), `--pilean-player-text` (the caption) and
+   `--pilean-player-hover` (behind a button under the pointer) on the root; without them they are
+   the page's `--pilean-muted` and `--pilean-surface`. */
+:root {
+  --pilean-player-ink: var(--pilean-muted); --pilean-player-text: var(--pilean-muted);
+  --pilean-player-hover: var(--pilean-surface);
+}
+.pilean-player {
+  box-sizing: border-box; width: 100%; max-width: 30rem; min-width: 0; margin: 0.35rem auto 0;
+  --pilean-player-size: 2.25rem;
+}
+@media (pointer: coarse) { .pilean-player { --pilean-player-size: 2.75rem; } }
+.pilean-player-bar { display: flex; align-items: center; max-width: 100%; }
+.pilean-player .pilean-player-bar button {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  width: var(--pilean-player-size); height: var(--pilean-player-size); margin: 0; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--pilean-player-ink);
+  font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.pilean-player .pilean-player-bar button svg { display: block; width: 1rem; height: 1rem; }
+@media (hover: hover) {
+  .pilean-player .pilean-player-bar button:hover {
+    background: var(--pilean-player-hover); color: inherit;
+  }
+}
+.pilean-player .pilean-player-bar button:focus-visible,
+.pilean-player .pilean-player-scrub input:focus-visible {
+  outline: 3px solid var(--pilean-focus); outline-offset: -2px; border-radius: 6px;
+}
+.pilean-player.pilean-player-running .pilean-player-bar button .pilean-icon-play,
+.pilean-player:not(.pilean-player-running) .pilean-player-bar button .pilean-icon-pause {
+  display: none;
+}
+.pilean-player-scrub {
+  position: relative; flex: 1 1 auto; min-width: 4rem; height: var(--pilean-player-size);
+  margin: 0 0.25rem;
+}
+/* The bar, the part played and the marks are drawn under the slider, inset by half its thumb, so
+   that a mark is where the thumb stops for it. */
+.pilean-player-track {
+  position: absolute; top: 0; left: 6px; width: calc(100% - 12px); height: 100%;
+  overflow: visible; pointer-events: none;
+}
+.pilean-player-rail { fill: var(--pilean-player-ink); fill-opacity: 0.35; }
+.pilean-player-fill { fill: var(--pilean-player-ink); }
+.pilean-player-mark { fill: var(--pilean-player-ink); }
+.pilean-player .pilean-player-scrub input {
+  -webkit-appearance: none; appearance: none; position: absolute; inset: 0; box-sizing: border-box;
+  width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent;
+  cursor: pointer; touch-action: pan-y;
+}
+.pilean-player .pilean-player-scrub input::-webkit-slider-runnable-track {
+  height: 12px; border: 0; background: transparent;
+}
+.pilean-player .pilean-player-scrub input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 12px; height: 12px;
+  margin: 0; border: 0; border-radius: 50%; background: var(--pilean-player-ink);
+}
+.pilean-player .pilean-player-scrub input::-moz-range-track {
+  height: 12px; border: 0; background: transparent;
+}
+.pilean-player .pilean-player-scrub input::-moz-range-thumb {
+  box-sizing: border-box; width: 12px; height: 12px; border: 0; border-radius: 50%;
+  background: var(--pilean-player-ink);
+}
+/* The captions lie over each other, the current one shown, so that the page keeps its place when
+   the step changes. */
+.pilean-player-captions { display: grid; margin: 0.1rem 0 0; }
+.pilean-player-caption {
+  grid-area: 1 / 1; min-width: 0; margin: 0; visibility: hidden; text-align: center;
+  color: var(--pilean-player-text); font-size: 0.92em; line-height: 1.45;
+  overflow-wrap: anywhere; unicode-bidi: isolate;
+}
+.pilean-player-caption.pilean-player-current { visibility: visible; }
+/* A formula that the page's script typesets, in a caption of the player or under a still: its words
+   until it is typeset, and where no script runs. */
+.pilean-formula:not(:has(.katex)) > code { display: none; }
+.pilean-formula:has(.katex) > .pilean-formula-text { display: none; }
+/* A formula does not break across lines: a caption with a wider one scrolls in its own box. The
+   captions of the hidden list of key frames do not: the tab key would stop at them, unseen. */
+.pilean-player-caption:has(.pilean-formula, .bp_math),
+.pilean-page-motion-keys .pilean-motion-key-caption:has(.pilean-formula, .bp_math) {
+  overflow-x: auto; overflow-y: hidden;
+}
+.pilean-player-status {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.pilean-player-live .pilean-motion-stage:focus-visible {
+  outline: 3px solid var(--pilean-focus); outline-offset: 4px;
+}
+.pilean-player-live .pilean-motion-stage:not(:focus-visible) { outline: none; }
+.pilean-figure-player .pilean-motion-hint { display: none; }
+@media (forced-colors: active) {
+  .pilean-player-rail, .pilean-player-fill, .pilean-player-mark { fill: CanvasText; }
+  .pilean-player .pilean-player-scrub input::-webkit-slider-thumb { background: Highlight; }
+  .pilean-player .pilean-player-scrub input::-moz-range-thumb { background: Highlight; }
+}
+@media print { .pilean-player { display: none; } }
