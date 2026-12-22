@@ -727,6 +727,31 @@ def besideACounter (counted : Bool) : Scene Rat where
     if counted then [fun v => node "n" (toString (v "x").floor) |>.pos at(3, 0)] else []
   play := [set "x" 4 |>.during 4 |>.rate .linear]
 
+/-- A number that runs from 0 to `to` with `digits` decimals in `d` seconds, a disk that slides
+beside it, and a dot that depends on the number. -/
+def running (to : Rat) (digits : Nat) (d : Rat) : Scene Rat where
+  title := "A number that runs"
+  trackers := [("x", 0)]
+  stage := [disk at(-4, 2) 1 |>.tint |>.named "disk"]
+  derived := [fun v => disk (.pt (v "x" / to * 5, -2)) (1 / 5) |>.named "dot",
+    fun v => node "number" (fmtNum (Exact.toFloat
+      (((v "x" * 10 ^ digits).floor : Rat) / 10 ^ digits)) digits) |>.pos at(0, 0)]
+  play := [together [set "x" to, slide "disk" (8, 0)] |>.during d]
+
+/-- True if the file shows the pictures of the scene at the frames of its one clip, sixty a second
+(`frameTime`), and the outlines of the last `n` shapes stay between a frame and the next. -/
+def showsFrames (s : Scene Rat) (w : WebData) (n : Nat) : Bool :=
+  let count := (s.dur / frameTime).ceil.toNat
+  let time := fun (i : Nat) => s.dur * (i : Rat) / (count : Rat)
+  let last := fun (seen : Array Seen) => seen.extract (seen.size - n) seen.size
+  (treeProblems s w.cycle w.sheet.root ((List.range count).map time) [(false, .light)]).isEmpty &&
+    [3, count / 2, count - 5].all fun i =>
+      match seenInFile w.sheet.root false (Exact.toFloat (time i)),
+          seenInFile w.sheet.root false (Exact.toFloat (time i + 1 / 100)) with
+      | .ok a, .ok b => a.size == b.size && ((last a).zip (last b)).all fun (x, y) =>
+          outlineError x.outline y.outline == 0
+      | _, _ => false
+
 /-! ### Planted defects -/
 
 /-- The tree with `f` applied to every element, the children first. -/
@@ -1000,14 +1025,23 @@ def checks (_ : Unit) : Array (String × Bool) :=
     ("scene file: a loop with a cut that does not close is refused",
       refused { movingAround with loop := some .cut } "notClosed" &&
         refused { movingAround with play := [slide "nobody" (1, 0)] } "nobody"),
+    ("scene file: numbers that run faster than sixty changes a second are taken at sixty frames a \
+        second and listed, and what moves beside them has the key frames of its clips",
+      [(1000, 0, 3), (100, 2, 2), (1000, 0, 1 / 2)].all fun (to, digits, d) =>
+        let s := running to digits d
+        match s.web with
+        | .ok w => w.sampled.toList == ["number"] && showsFrames s w 1 &&
+            ((animations 64 w.sheet.root).filter fun as => attr? as "type" == some "translate" &&
+              attr? as "values" == some "0 0;720 0").size == 1
+        | .error _ => false),
     ("scene file: an error of the picture inside a clip, too many changes of the list of shapes \
         and a turn that is too fast are refused, with the time",
       let on := fun (e : Rat → Elem Rat) (d : Rat) => ({ stage := [], play := [custom "e" d e] } :
         Scene Rat)
       refused (on (fun t => if 1 / 2 < t && t < 3 / 2 then segment "nowhere" at(1, 0)
           else segment at(0, 0) at(1, 0)) 2) "no point" &&
-        refused (on (fun t => polyline ((List.range (2 + (4000 * t).floor.toNat)).map
-          fun i : Nat => .pt ((i : Rat) / 100, 0))) (1 / 20)) "changes" &&
+        refused (on (fun t => polyline ((List.range (2 + (100 * t).floor.toNat % 7)).map
+          fun i : Nat => .pt ((i : Rat) / 100, 0))) 150) "e: the shapes change too often" &&
         refused (on (fun t => segment at(0, 0) at(1, 0) |>.rotate (200000 * t * t)) 2)
           "e: a turn at"),
     ("scene file: a direction that jumps, of a hand that ticks or an arrow whose tip passes its \
@@ -1053,7 +1087,8 @@ def checks (_ : Unit) : Array (String × Bool) :=
           v.sampled.toList.filter (· != "n") == ["hand", "marker"]
       | _, _ => false),
     ("scene file: only a place on a curve, an element that depends on others, a mix of moves, a \
-        dashed line in part and a number of shapes that changes are sampled; the rest has key frames where a clip starts or ends",
+        dashed line in part and a number of shapes that changes are sampled; the rest has key \
+        frames where a clip starts or ends",
       written.all fun (n, _, file) =>
         let sampled := ([("tangent", ["line", "P", "name"]), ("migration", ["turn"]),
           ("dotOnShapes", ["dot"]), ("linkedDots", ["link"]), ("minimumSeeker", ["P"]),

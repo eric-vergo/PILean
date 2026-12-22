@@ -34,7 +34,8 @@ a neighbor's value, and key frames that say the same as their neighbors are left
 ## Main definitions
 
 * `Vec`, `Vec.near`, `Vec.lerp`: lists of numbers.
-* `Span`, `partEasing?`, `rateEasings`, `fitForm?`, `innerTimes`, `lookTimes`, `fit`.
+* `Span`, `partEasing?`, `rateEasings`, `fitForm?`, `innerTimes`, `lookTimes`, `fit`,
+  `fitFrames`.
 * `joinEnds`, `settle`, `KeyFrames`, `keyFrames`, `KeyFrames.animate`, `jumpLead`.
 -/
 
@@ -226,6 +227,40 @@ def fit (get : Rat → m (Option Vec)) (tol : Float) (runs : List Run) :
       return (← fit get tol runs depth u mid left mid (looks.filter (· < mid))) ++
         (← fit get tol runs depth mid v mid right (looks.filter (mid < ·)))
 
+/-- The spans of a quantity between the frames from `lo` to `hi` of `frames`, each a time and the
+value there: the drawing is taken at these times alone, and a span is cut only at one of them. One
+span when a form is within the tolerance at every frame between (`fitForm?`), else those of the two
+halves. Between two neighbors the straight line when `get` is on it halfway, else the first value,
+held. The last value may be missing: the quantity then matters only up to that frame. -/
+def fitFrames (get : Rat → m (Option Vec)) (tol : Float) (runs : List Run)
+    (frames : Array (Rat × Option Vec)) : (depth : Nat) → (lo hi : Nat) → m (Array Span)
+  | 0, _, _ => return #[]
+  | depth + 1, lo, hi => do
+    let (u, x0) := frames.getD lo default
+    let (v, x1) := frames.getD hi default
+    let inner := (frames.extract (lo + 1) hi).toList
+    let a := x0.or x1
+    let near := fun (x : Option Vec) => match a, x with
+      | some a, some x => Vec.near (tol / 2) a x
+      | _, none => true
+      | none, _ => false
+    if near x1 && inner.all (near ·.2) then return #[⟨u, v, a, a, .linear⟩]
+    if hi ≤ lo + 1 then
+      if let (some a, some b) := (x0, x1) then
+        if let some x ← get ((u + v) / 2) then
+          if !Vec.near tol a x && Vec.near tol (Vec.lerp a b 0.5) x then
+            return #[⟨u, v, some a, some b, .linear⟩]
+      return #[⟨u, v, a, a, .linear⟩]
+    if let (some a, some b) := (x0, x1) then
+      let tests := inner.filterMap fun (t, x) =>
+        x.map fun x => (Exact.toFloat ((t - u) / (v - u)), x)
+      if tests.length == inner.length then
+        if let some e := fitForm? tol (rateEasings runs u v) a b tests then
+          return #[⟨u, v, some a, some b, e⟩]
+    let mid := (lo + hi) / 2
+    return (← fitFrames get tol runs frames depth lo mid) ++
+      (← fitFrames get tol runs frames depth mid hi)
+
 end Fit
 
 /-! ### Key frames -/
@@ -311,13 +346,18 @@ def keyFrames (lead : Rat) (write : Vec → String) (spans : Array Span) : KeyFr
         | some a => if a.2.1 == k.2.1 then ks.pop.push k else ks.push k
         | none => ks.push k
   let text := fun (x : Option Vec) => (x.map write).getD ""
-  -- the spans with a value at both ends
+  -- the spans with a value at both ends, and one for those that hold one value one after the other
   let mut full : Array Span := #[]
   for s in spans do
     let a := s.x0.or last
     let b := s.x1.or a
-    full := full.push { s with x0 := a, x1 := b }
     last := b
+    if a == b then
+      if let some p := full.back? then
+        if p.x0 == a && p.x1 == a && p.t0 < p.t1 && s.t0 < s.t1 then
+          full := full.pop.push { p with t1 := s.t1 }
+          continue
+    full := full.push { s with x0 := a, x1 := b }
   -- the time from which the spans are not written yet
   let mut from_ : Rat := 0
   for h : i in [0:full.size] do
