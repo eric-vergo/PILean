@@ -132,8 +132,8 @@ of the class `linked`; this document writes "the fifth standing" for it.
 12. pgfplots: ternary diagrams, Smith charts, tieline plots, date axes, units, axis
     discontinuities, ColorBrewer palettes, clickable plots.
 13. Feynman-style graphs as a kind of their own.
-14. Outputs: PostScript, EPS and DVI; a compressed video that plays everywhere (package A14,
-    planned for later).
+14. Outputs: PostScript, EPS and DVI; a compressed video that plays everywhere (the MP4 files of
+    `Scene.toMp4` are not opened by every player).
 15. Manim: easings that need sine, exponential, elastic or circular functions; text in system
     fonts; the `Code` object; `AnimatedBoundary`; the flash with thinning stroke width; sound;
     live interaction.
