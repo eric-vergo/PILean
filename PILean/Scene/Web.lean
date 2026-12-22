@@ -149,9 +149,10 @@ def moment : Rat := 1 / 8388608
 def switchPrecision : Rat := 1 / 16384
 
 /-- The end of the rest on the last picture, the time at which the last picture gives way to the
-first one, and the length of the cycle. -/
+first one, and the length of the cycle. A scene of no duration has a still file and no cycle. -/
 def webClock {K : Type} (s : Scene K) (o : WebOptions) : Rat × Rat × Rat :=
   let d := s.dur
+  if d ≤ 0 then (0, 0, 0) else
   match s.loop with
   | some .cut => (d, d, d)
   | some (.crossfade c) => (d, d + max c 0 / 2, d + max c 0)
@@ -1178,6 +1179,7 @@ and its sampled objects. -/
 def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array String) := do
   modify Writer.afresh
   let (rest, turn, cycle) := webClock st.scene st.opts
+  if cycle ≤ 0 then return (← st.still 0, 0, #[])
   let ivs ← intervals st
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     return max z (max (← drawnAt st iv.left).view.2 (← drawnAt st iv.right).view.2)
