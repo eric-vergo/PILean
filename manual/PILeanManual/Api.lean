@@ -73,6 +73,9 @@ import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
 import PILeanManual.Api.PILean.Outline
+import PILeanManual.Api.PILean.Panel.Basic
+import PILeanManual.Api.PILean.Panel.Crowded
+import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Pdf.Check
 import PILeanManual.Api.PILean.Pdf.Figures
 import PILeanManual.Api.PILean.Pdf.Object
@@ -299,6 +302,10 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Image.Basic"}[`PILean.Image.Basic`],
   {ref "api-PILean.Image.Ops"}[`PILean.Image.Ops`],
   {ref "api-PILean.Image.Proofs"}[`PILean.Image.Proofs`]
+* *Panel*:
+  {ref "api-PILean.Panel.Basic"}[`PILean.Panel.Basic`],
+  {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
+  {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`]
 * *Pdf*:
   {ref "api-PILean.Pdf.Check"}[`PILean.Pdf.Check`],
   {ref "api-PILean.Pdf.Figures"}[`PILean.Pdf.Figures`],
@@ -575,6 +582,12 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Image.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Outline}
+
+{include 1 PILeanManual.Api.PILean.Panel.Basic}
+
+{include 1 PILeanManual.Api.PILean.Panel.Crowded}
+
+{include 1 PILeanManual.Api.PILean.Panel.Number}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 

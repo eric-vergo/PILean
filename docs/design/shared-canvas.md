@@ -10,13 +10,15 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-None of it is built yet. The signatures and the five pictures of section 1 compile in a
-prototype against the library as it is; section 12 says what was run and what was not.
+Step 1 of section 11, the panels, is built. The rest is not: the other signatures and the five
+pictures of section 1 compile in a prototype against the library; section 12 says what was run with
+the prototype and what was not.
 
 | Module | Contents |
 |---|---|
 | `PILean.Panel.Basic` | `Panel`, `ToPanel`, `panel`, `Panel.add`, `row`, `column`, `inset`, `picture` |
 | `PILean.Panel.Number` | `Elem.mapNum`, `Panel.over`: a rational panel in a picture over another field |
+| `PILean.Panel.Crowded` | `Picture.crowded`: the panels whose drawn ink overlaps, in compiled code |
 | `PILean.Panel.Diagram` | the exact marks of a `Diagram` as elements, and their read-back |
 | `PILean.Panel.CommDiagram` | commutative diagrams on the nodes and edges of the core |
 | `PILean.Panel.Graph` | graphs on the nodes and edges of the core |
@@ -168,15 +170,17 @@ end Panel
 A panel is plain data. `elem` is the scope that has the name of the panel, with nine named
 coordinates of its box in front of the body: `box` (the center), `box-n`, `box-e`, `box-s`,
 `box-w` and the four corners `box-ne`, …. They are coordinates, so they draw nothing. The names
-that start with `box` are reserved in a panel; a second one is the problem `duplicateName`. A
+of these nine are reserved in a panel; a second one is the problem `duplicateName`. A panel without
+a name, such as a row that is not an argument of `panel`, adds no name and has no such points. A
 reference to a scope itself is a problem in the core, so an arrow to a whole panel goes to one of
 these points.
 
 **The box.** An exact kind computes its box. The box of a list of elements is the box of the exact
-locations of its plan; a circle counts as the square about its center of the half side
-`|dx| + |dy|`, where `(dx, dy)` goes from the center to its point. This holds the circle and needs
-no square root. A location without an exact world point does not count. An author who wants
-another box writes the structure.
+locations of its marks; an ellipse with the conjugate radii `u` and `v` counts as the rectangle
+about its center of the half sides `|u.1| + |v.1|` and `|u.2| + |v.2|`, and a circle likewise,
+with its radius and that radius turned. This holds the curve and needs no square root. An arc, a
+bend and a curve by directions count by their coordinates only. A named coordinate, a text and a location
+without an exact world point do not count. An author who wants another box writes the structure.
 
 **Placing.** `row` puts the boxes from left to right on one middle height, `gap` units apart;
 `column` puts them from top to bottom on one middle line. `inset` scales a panel by one factor to
@@ -187,7 +191,8 @@ instead.
 
 **The room for labels.** The boxes do not hold the texts, because the size of a text is known only
 when it is set. `Picture.crowded` (floating, in compiled code) lists the pairs of panels whose
-drawn ink overlaps, for tests and for the warnings of a build.
+drawn ink overlaps, for tests and for the warnings of a build. It draws each panel of a pair alone
+and compares the pixels. An inset is not compared with the panel that holds it.
 
 **Other fields.** `Elem.mapNum f` applies `f` to every number of an element. `Panel.over K` is
 `mapNum Scalar.ofRat`; it puts a rational panel in a picture over `K`.
@@ -463,7 +468,12 @@ theorem Axes.map_lo [LawfulScalar K] (A : Axes K) (hx : Scalar.pos (A.x.hi - A.x
 ```
 
 with `map_hi` for the other corner and the forms for reversed axes. For the layout,
-`Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box before it.
+`Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box before it,
+over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa; and the same
+for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed panel puts each
+point of its box, `Panel.insetScale_fits` that an inset is not larger than its box, and
+`Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of elements
+holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
 
 For the diagrams, the elements are read back:
 
@@ -485,8 +495,8 @@ A statement about one figure needs none of these: `Picture.center?_of_plan` with
 `by decide +kernel` states the place of a named element, as for every picture. For example, the
 point `P` of the second picture is at `(3, 6/5)`.
 
-`LawfulScalar` has an instance for `Rat` only, so the general statements about axes and rows are
-over `Rat`. Over another field, the kernel computes the statement for each figure.
+`LawfulScalar` has an instance for `Rat` only, so the general statements about axes and
+placed panels are over `Rat`. Over another field, the kernel computes the statement for each figure.
 
 The theorems about the old writers (`Plot.Exact`, `Plane.Exact`, `Diagram.toPlane`) stay about
 them. They say nothing about a panel.
@@ -539,7 +549,7 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 
 | Step | Size | Files | Needs | Its own gate |
 |---|---|---|---|---|
-| 1. Panels | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
+| 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
 | 2. Axes | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
 | 3. Diagrams | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
 | 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
@@ -587,7 +597,7 @@ Checked with it:
 
 Not checked: the general theorems of section 9 and the correctness of section 7; LeAnTeX, PDF and
 the program `pilean-audit` on a combined picture; the rest of the arrow styles; `g.layered`;
-`Axes.cut`, `Picture.crowded` and `overflow`; the images; key-frame motions as clips.
+`Axes.cut` and `overflow`; the images; key-frame motions as clips.
 
 ## 13. What the owner decides
 
