@@ -137,8 +137,9 @@ A link is never put inside another.
 
 ## What a reader sees
 
-* The picture, in the dark style when the page is dark (plots and graphs in PILean's light
-  colours get a dark twin; other figures are shown as they are), centred and never wider than
+* The picture, in the dark style when the page is dark (plots, plane figures,
+  diagrams and graphs in PILean's light colours, and every `Picture`, get a dark twin; other
+  figures are shown as they are), centred and never wider than
   its column, also in the narrow text column of the side-by-side layout. An animation plays in
   its animated SVG, and a reader who asks for reduced motion sees its still frame instead. A
   figure shown as a file is an `<img>` of the site and needs no script; the stylesheet switches
