@@ -308,6 +308,11 @@ def nest (tl : Timeline) (turns : List (Float × Float × (Nat → Float))) (chi
 /-- The attributes these builders animate. -/
 def animatedAttributes : List String := ["transform", "opacity", "d"]
 
+/-- The attributes that the web output of a scene animates besides those: the dash with which a line
+is drawn in part, the width and the dashes of a line, the geometry of a gradient. -/
+def drawnAttributes : List String :=
+  ["stroke-dashoffset", "stroke-dasharray", "stroke-width", "x1", "y1", "x2", "y2", "cx", "cy", "r"]
+
 /-- The value of the attribute `key` among `attrs`. -/
 def attr? (attrs : Array (String × String)) (key : String) : Option String :=
   (attrs.find? (·.1 == key)).map (·.2)
@@ -324,12 +329,12 @@ def isAnimation (name : String) : Bool :=
   attribute that mentions `transform`
 * an `additive` or `accumulate` attribute
 * an animation element other than `animate` and `animateTransform`
-* an animated attribute other than `transform`, `opacity` and `d`
+* an animated attribute that is not one of `allowed`
 * an `animateTransform` of an attribute other than `transform`, or one that is not the only one
   inside a `g` with no attributes
 * an `animate` of `transform`, or of `d` outside a `path`.
 -/
-def invariantProblem? : Nat → Node → Option String
+def invariantProblemOf? (allowed : List String) : Nat → Node → Option String
   | 0, _ => some "the tree is too deep"
   | _, .text _ => none
   | fuel + 1, .element name attrs children => Id.run do
@@ -346,7 +351,7 @@ def invariantProblem? : Nat → Node → Option String
       let .element n as _ := c | continue
       let some target := attr? as "attributeName"
         | return some s!"an <{n}> without attributeName"
-      if !animatedAttributes.contains target then
+      if !allowed.contains target then
         return some s!"an animation of {target}"
       if n == "animateTransform" then
         if target != "transform" then return some s!"an animateTransform of {target}"
@@ -359,8 +364,13 @@ def invariantProblem? : Nat → Node → Option String
         if target == "d" && name != "path" then return some s!"an animate of d inside <{name}>"
       else return some s!"the animation element <{n}>"
     for c in children do
-      if let some p := invariantProblem? fuel c then return some p
+      if let some p := invariantProblemOf? allowed fuel c then return some p
     return none
+
+/-- The first way in which the tree breaks the invariant of the builders of this module
+(`invariantProblemOf?`), which animate `transform`, `opacity` and `d` alone. -/
+def invariantProblem? (fuel : Nat) (root : Node) : Option String :=
+  invariantProblemOf? animatedAttributes fuel root
 
 /-- The attributes that put an animation on its clock. -/
 def clockAttributes : List String := ["dur", "begin", "keyTimes", "calcMode", "repeatCount"]
@@ -386,6 +396,16 @@ def clockProblem? (root : Node) : Option String :=
     | c :: rest =>
       if rest.all (· == c) then none
       else some "two animations on different clocks (dur, begin, keyTimes, calcMode or repeatCount)"
+
+/-- The first reason why the animations of the tree (at most 256 deep) do not all run on one cycle:
+an animation element has no `dur`, `begin` or `repeatCount`, or two of them differ in one. Unlike
+`clockProblem?`, it lets each animation have its own key times: a scene gives each property the key
+frames that it needs. -/
+def cycleProblem? (root : Node) : Option String :=
+  let cs := (clocks 256 root).map fun c => [c[0]?.join, c[1]?.join, c[4]?.join]
+  if cs.any (·.any (·.isNone)) then some "an animation without dur, begin or repeatCount"
+  else if cs.all (some · == cs[0]?) then none
+  else some "two animations on different cycles (dur, begin or repeatCount)"
 
 /-! ### Evaluation of an animation -/
 

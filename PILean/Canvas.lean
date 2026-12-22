@@ -36,7 +36,7 @@ the two agree. Plots and graphs are built on it, and it can be used directly.
 
 ## Main definitions
 
-* `Fill`, `Line`, `ShapeInfo`, `Shape`, `TextMode`.
+* `Fill`, `Line`, `LinePart`, `ShapeInfo`, `Shape`, `TextMode`.
 * `Shape.render`, `Shape.toSvg`, `Shape.toImage`, `Shape.toPng`.
 * `Shape.texts`, `textProblems`, `textWarnings`: the texts of a shape, and what an engine finds
   wrong with them.
@@ -52,6 +52,24 @@ inductive Fill where
   | solid (c : Rgba)
   /-- A gradient. -/
   | paint (p : Raster.Paint)
+  deriving Inhabited
+
+/-- Which part of a subpath a line draws. The writers of still drawings do not read it: the outline
+of the line is that part already. The writer of a scene (`PILean.Scene.Web`) draws the whole
+subpath with a moving dash from it. -/
+structure LinePart where
+  /-- The number of the subpath in its outline. -/
+  sub : Nat := 0
+  /-- What the line is of its subpath: 0 the halo, 1 the line, 2 the gap of a double line. -/
+  layer : Nat := 1
+  /-- The whole subpath, open, from its start. -/
+  whole : Outline
+  /-- Where the line starts, as a fraction of the length of the subpath. -/
+  lo : Float := 0
+  /-- Where the line ends, as a fraction of the length of the subpath. -/
+  hi : Float := 1
+  /-- True if the style trims the line (`Picture.StyleDelta.trim`). -/
+  trimmed : Bool := false
   deriving Inhabited
 
 /-- How a shape's outline is stroked. -/
@@ -70,6 +88,8 @@ structure Line where
   dashOffset : Float := 0
   /-- The miter limit, in widths; `none` is SVG's default, 4. -/
   miterLimit : Option Float := none
+  /-- The part of a subpath that the line draws, when it is one. -/
+  part : Option LinePart := none
   deriving Inhabited
 
 /-- Metadata of a shape, all optional (empty strings are left out). It has an accessible title and
