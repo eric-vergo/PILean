@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILean.Algebra.Basic
 import PILean.Topology.Basic
 
 /-!
@@ -281,19 +282,6 @@ def placeRows : Nat → List (List StringPiece) → List Nat → Nat → Nat →
     let (ps, below, c, k) := placeRow row r cols c k
     let (rest, levels, c) := placeRows (row + 1) rs below c k
     (ps :: rest, cols :: levels, c)
-
-/-- About the width of a formula in eighths of a unit: a command counts as one letter, and a letter of
-an index as less. -/
-def nameWidth (s : String) : Nat :=
-  let step := fun (st : Nat × Bool × Bool) (c : Char) =>
-    -- the width so far, inside a command, inside an index
-    let (n, cmd, small) := st
-    if c = '\\' then (n + 2, true, small)
-    else if cmd && c.isAlpha then (n, true, small)
-    else if c = '_' || c = '^' then (n, false, true)
-    else if c = '{' || c = '}' || c = ' ' then (n, false, small)
-    else (n + if small then 1 else 2, false, small)
-  (s.toList.foldl step (0, false, false)).1
 
 /-- How far the piece reaches beyond its outer columns, in eighths of a unit. -/
 def Placed.overhang (p : Placed) : Nat :=
