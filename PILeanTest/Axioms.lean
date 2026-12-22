@@ -77,6 +77,8 @@ import PILeanTest.TeXExamples
 import PILeanTest.HidingChecks
 import PILeanTest.PanelPlane
 import PILeanTest.PictureTrust
+import PILeanTest.AlgebraKinds
+import PILeanTest.AlgebraPictures
 import PILeanTest.Topology
 import PILeanTest.TopologyPictures
 import PILeanTest.LeantexTrust

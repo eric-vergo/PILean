@@ -64,6 +64,8 @@ import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.PictureTrust
+import PILeanTest.AlgebraKinds
+import PILeanTest.AlgebraPictures
 import PILeanTest.Topology
 import PILeanTest.TopologyPictures
 import PILeanTest.HidingChecks
@@ -90,7 +92,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneFigure`,
 `PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.PanelPlane`,
-`PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.HidingChecks`,
+`PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.AlgebraKinds`,
+`PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -124,7 +127,9 @@ under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools 
 folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
 LeAnTeX (`PILeanTest.TeX`).
 `--topology-checks` runs only the checks of knots, surfaces and complexes with their gallery files,
-and `--topology-update` writes these files (`PILeanTest.Topology`).
+and `--topology-update` writes these files (`PILeanTest.Topology`). `--algebra-checks` and
+`--algebra-update` do so for Dynkin diagrams, root systems, string diagrams, lattices and spectral
+sequences (`PILeanTest.AlgebraKinds`).
 `lake exe pilean-test --png-out DIR` writes the PNG writer's files to `DIR` for
 `tools/png-check.py`.
 `lake exe pilean-test --anim-out DIR` writes sample GIF and APNG files to `DIR` for other software
@@ -145,7 +150,7 @@ def galleryModules : Array String :=
   #["PILeanTest.Examples", "PILeanTest.ProvedExamples", "PILeanTest.PlaneExact",
     "PILeanTest.Diagrams", "PILeanTest.AlgebraDiagrams", "PILeanTest.NumberDiagrams",
     "PILeanTest.Explorers", "PILeanTest.ComplexDiagrams", "PILeanTest.MotionFigures",
-    "PILeanTest.TopologyPictures"]
+    "PILeanTest.TopologyPictures", "PILeanTest.AlgebraPictures"]
 
 -- `figures%` checks the link of each figure of the gallery again in this one declaration
 set_option maxHeartbeats 1000000 in
@@ -234,6 +239,12 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | ["--algebra-checks"] =>
+    let r := PILeanTest.AlgebraKinds.checks ++ (← PILeanTest.AlgebraKinds.goldenChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--algebra-update"] => let _ ← PILeanTest.AlgebraKinds.goldenChecks true; return 0
   | ["--topology-update"] => let _ ← PILeanTest.Topology.goldenChecks true; return 0
   | ["--picture-out", dir] => PictureRender.writeFiles dir; return 0
   | ["--compare-out", dir] => Raster.writeCompare dir; return 0
@@ -356,6 +367,8 @@ def main (args : List String) : IO UInt32 := do
     Panels.checks ++ (GeometryChecks.checks ()).toArray ++
     (← GeometryChecks.goldenChecks (args == ["--update"])) ++
     PILeanTest.Topology.checks ++ (← PILeanTest.Topology.goldenChecks (args == ["--update"])) ++
+    PILeanTest.AlgebraKinds.checks ++
+    (← PILeanTest.AlgebraKinds.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ PanelPlane.checks ++
     VisibilityChecks.checks ++

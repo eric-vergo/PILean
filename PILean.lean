@@ -158,6 +158,17 @@ import PILean.Picture.Resolve
 import PILean.Picture.Scalar
 import PILean.Picture.Style
 import PILean.Panel.Plane
+import PILean.Algebra
+import PILean.Algebra.Basic
+import PILean.Algebra.Cartan
+import PILean.Algebra.Dynkin
+import PILean.Algebra.IndexLattice
+import PILean.Algebra.RootSystem
+import PILean.Algebra.SpectralScene
+import PILean.Algebra.SpectralSequence
+import PILean.Algebra.StringDiagram
+import PILean.Algebra.Subgroup
+import PILean.Algebra.Weights
 import PILean.Topology
 import PILean.Topology.Basic
 import PILean.Topology.Braid
@@ -183,7 +194,9 @@ An image library written only in Lean. It has these parts:
 * plots, plane figures and graphs
 * diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`)
 * knots, braids, surfaces, cobordisms, coverings and simplicial complexes as elements of a picture
-  (`PILean.Topology`).
+  (`PILean.Topology`)
+* Dynkin diagrams, root systems, string diagrams, lattices of subgroups and of fields, and spectral
+  sequences as elements of a picture (`PILean.Algebra`).
 
 Refer to `README.md` and `docs/DESIGN.md`.
 -/

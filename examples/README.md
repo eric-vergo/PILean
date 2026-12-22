@@ -150,6 +150,30 @@ writes it out and states what its data is, or marked as an illustration.
 | **The star and the link of a vertex** — in a complex whose facets do not overlap (`picture-topology-star-link`) | ![](picture-topology-star-link.svg) | ![](picture-topology-star-link-dark.svg) |
 | **A complex and its barycentric subdivision** — with the same Euler characteristic (`picture-topology-subdivision`) | ![](picture-topology-subdivision.svg) | ![](picture-topology-subdivision-dark.svg) |
 
+## Algebra and categories
+
+The pictures of `PILean.Algebra` (`PILeanTest/AlgebraPictures.lean`), each with a theorem that
+writes it out and states what its data is, or marked as an illustration.
+`lake exe pilean-test --algebra-update` writes them, each also as a PDF file and a PNG file, and
+`lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
+| **Dynkin diagrams of the finite types** — A₅, B₅, C₅, D₆, E₆, E₇, E₈, F₄ and G₂, with the numbers of the simple roots (`picture-algebra-finite-types`) | ![](picture-algebra-finite-types.svg) | ![](picture-algebra-finite-types-dark.svg) |
+| **Affine Dynkin diagrams** — with the marks of the null root and the affine vertex in color (`picture-algebra-affine-types`) | ![](picture-algebra-affine-types.svg) | ![](picture-algebra-affine-types-dark.svg) |
+| **Diagrams of other matrices** — a twisted type, a bond with two numbers, a triangle, E₁₀, crossed and filled vertices (`picture-algebra-other-diagrams`) | ![](picture-algebra-other-diagrams.svg) | ![](picture-algebra-other-diagrams-dark.svg) |
+| **Root systems of rank 2** — A₂, B₂ and G₂ with the dominant chamber and the lines of the reflections (`picture-algebra-root-systems`) | ![](picture-algebra-root-systems.svg) | ![](picture-algebra-root-systems-dark.svg) |
+| **Three more root systems** — A₁ × A₁ with its fundamental weights, C₂ and BC₂ (`picture-algebra-more-root-systems`) | ![](picture-algebra-more-root-systems.svg) | ![](picture-algebra-more-root-systems-dark.svg) |
+| **Weight diagrams** — two of A₂ and one of G₂, with rings or numbers for the multiplicities (`picture-algebra-weights`) | ![](picture-algebra-weights.svg) | ![](picture-algebra-weights-dark.svg) |
+| **The laws of a monoid** — as equations of string diagrams (`picture-algebra-monoid-laws`) | ![](picture-algebra-monoid-laws.svg) | ![](picture-algebra-monoid-laws-dark.svg) |
+| **Duals, a trace and the Yang–Baxter equation** — string diagrams with arrows and with colored wires (`picture-algebra-duals-braids`) | ![](picture-algebra-duals-braids.svg) | ![](picture-algebra-duals-braids-dark.svg) |
+| **The Galois correspondence of X⁴ − 2** — the subgroups of the dihedral group of order 8, and the fields upside down below them (`picture-algebra-galois`) | ![](picture-algebra-galois.svg) | ![](picture-algebra-galois-dark.svg) |
+| **Lattices of subgroups** — of Q₈, C₁₂ and A₄, with the indices, the normal subgroups and the classes (`picture-algebra-subgroups`) | ![](picture-algebra-subgroups.svg) | ![](picture-algebra-subgroups-dark.svg) |
+| **The subgroups of S₄ up to conjugation** — eleven classes; an illustration (`picture-algebra-symmetric-group`) | ![](picture-algebra-symmetric-group.svg) | ![](picture-algebra-symmetric-group-dark.svg) |
+| **A circle bundle** — the two pages of the spectral sequence of the 5-sphere over the complex projective plane (`picture-algebra-circle-bundle`) | ![](picture-algebra-circle-bundle.svg) | ![](picture-algebra-circle-bundle-dark.svg) |
+| **The path fibration over K(ℤ, 3)** — two pages, with generators and with groups (`picture-algebra-path-fibration`) | ![](picture-algebra-path-fibration.svg) | ![](picture-algebra-path-fibration-dark.svg) |
+| **Two other gradings** — a page in the grading of Adams with products, and a homological spectral sequence with an extension (`picture-algebra-gradings`) | ![](picture-algebra-gradings.svg) | ![](picture-algebra-gradings-dark.svg) |
+
 ## Graphs
 
 Graphs are Lean values (`PILeanTest/Examples.lean`, `GraphFigures`), laid out by

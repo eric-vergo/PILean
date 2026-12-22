@@ -3880,19 +3880,30 @@ the syntax of these packages.
 *
   * Dynkin diagrams of finite and affine types
   * dynkin-diagrams
-  * absent
+  * present: `Algebra.Cartan.draw`, `Algebra.DynkinType` (finite, affine, twisted; filled and
+    crossed vertices)
   * F3
-  * G-15 Dynkin diagrams
-  * exact: nodes, bond multiplicities and arrow directions are those of the Cartan matrix given as
-    data
+  * G-15 Dynkin diagrams; built (F3): `picture-algebra-finite-types`,
+    `picture-algebra-affine-types`, `picture-algebra-other-diagrams`
+  * exact: nodes, bond multiplicities and arrow directions are those of the Cartan matrix, which is
+    read back from them; decidable: a Cartan matrix, its type; the places: illustration
 *
   * Root systems of rank 2 with chambers
   * rank-2-roots
-  * absent
+  * present: `Algebra.Rank2`
   * F3
-  * G-16 Root systems
-  * exact: every root, in the rationals with root 3 where needed; decidable: closed under its
-    reflections
+  * G-16 Root systems; built (F3): `picture-algebra-root-systems`,
+    `picture-algebra-more-root-systems`
+  * exact: every root, in the rationals with root 3 where needed; proved: the axioms of a root
+    system with its base
+*
+  * Weight diagrams of rank 2
+  * rank-2-roots
+  * present: `Algebra.Rank2.weightDiagram`
+  * F3
+  * built (F3): `picture-algebra-weights`
+  * exact: the places of the weights; decidable: the multiplicities add up to the dimension and are
+    equal on the orbits of the Weyl group
 *
   * Knots from a stored table of diagrams
   * knots; spath3
@@ -3929,10 +3940,12 @@ the syntax of these packages.
 *
   * String diagrams of monoidal categories
   * no single standard package (drawn with TikZ nodes and curves)
-  * absent
+  * present: `Algebra.StringDiagram` (regions without color)
   * F3
-  * G-32 Zig-zag identities
-  * exact: the boxes, wires and their connections as data; wire shapes: illustration
+  * G-32 Zig-zag identities; built (F3): `picture-algebra-monoid-laws`,
+    `picture-algebra-duals-braids`
+  * exact: the boxes, the wires and which ends each strand joins; wire shapes: illustration; that
+    two diagrams are isotopic is not claimed
 *
   * Young diagrams and tableaux
   * ytableau; youngtab
@@ -4159,6 +4172,24 @@ the syntax of these packages.
   * built (F3): `picture-topology-coverings`, `picture-topology-circle-covers`
   * exact: the lifts of a covering of a wedge of circles; decidable: connected, regular; the helix
     and the stack of disks: illustration
+*
+  * Lattices of subgroups and of fields with their degrees
+  * no special package
+  * present: `Algebra.IndexLattice`, `Diagram.FinMagma.subgroupLattice`
+  * F3
+  * G-17 Galois correspondence; built (F3): `picture-algebra-galois`, `picture-algebra-subgroups`,
+    `picture-algebra-symmetric-group`
+  * exact: the covers and the degrees; decidable: the sets are subgroups, the order is a lattice,
+    the degrees multiply; the names of fields are not checked
+*
+  * Pages of a spectral sequence
+  * spectralsequences; sseq
+  * present: `Algebra.SpectralSequence` with `draw`, `row` and `film`
+  * F3
+  * built (F3): `picture-algebra-circle-bundle`, `picture-algebra-path-fibration`,
+    `picture-algebra-gradings`
+  * exact: the places, the groups and the arrows; decidable: the bidegree of each differential, the
+    composite of two is zero, the degree of each extension
 :::
 
 # Table 6: Manim Community
@@ -6017,11 +6048,11 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 2
 *
   * Table 5: specialized mathematical pictures
-  * 38
-  * 21
+  * 41
+  * 27
   * 4
-  * 13
-  * 35
+  * 10
+  * 38
   * 3
 *
   * Table 6: Manim Community
@@ -6041,11 +6072,11 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 3
 *
   * All capability tables
-  * 598
-  * 163
+  * 601
+  * 169
   * 160
-  * 275
-  * 538
+  * 272
+  * 541
   * 60
 :::
 
