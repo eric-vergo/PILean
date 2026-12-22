@@ -623,11 +623,12 @@ def basePicture (v : String → Rat) (f : Frame) : Picture K :=
     description := s.description }
 
 /-- The objects of the scene, each with its element at the start: the named elements of its
-stage and of its dependent elements, and its trails (as empty scopes). -/
+stage and of its dependent elements, and its trails and its insets (as empty scopes). -/
 def targets : List (String × Elem K) :=
   let v (x : String) : Rat := (s.trackers.lookup x).getD 0
   targetsList {} 0 (s.stage ++ s.derived.map (· v)) ++
-    s.trails.map fun tr => (tr.name, .scope { name := tr.name } [])
+    s.trails.map (fun tr => (tr.name, .scope { name := tr.name } [])) ++
+    s.insets.map fun i => (i.name, .scope { name := i.name } [])
 
 /-- The scene made ready: its cues in the order of their starts, by object, by tracked value and
 for the camera. An object whose first cue is an entrance, the target of a replacement, and the
@@ -1322,19 +1323,35 @@ the cues that have started, applied in the order of their starts. A time before 
 first state, and a time after the end gives the last. -/
 def stateAt (t : Rat) : State K := s.prepare.stateAt s.frame (s.clampTime t)
 
+/-- The second view of the picture that the inset `i` is when its camera is `c` and its state is
+`δ`, for a scene whose own view is `zoom` times as high as at the start; `none` when the inset is
+not drawn. Its state gives its opacity and the colors of its borders. -/
+def Inset.lens (i : Inset) (c : Camera K) (δ : Delta K) (zoom : Rat) : Option (Lens K) :=
+  if !δ.visible then none
+  else
+    let paint (st : StyleDelta) : StyleDelta :=
+      if δ.paints.isEmpty then st else paintStyle δ.paints st
+    some
+      { name := i.name, view := c.view, lo := i.lo, hi := i.hi, border := paint i.border
+        region := i.region.map paint
+        -- the lengths of the picture scale with the scene's own view
+        marks := i.marks.map (· * zoom), opacity := δ.opacity }
+
 /-- The picture of the scene in the state `st`: the stage and the dependent elements at the
 tracked values, each trail before the element that holds its object, then an empty element for
 each object of a motion or of a custom clip that the stage does not have, with each object changed
-by its state; its view is that of the camera, and each inset is a second view of it. -/
+by its state; its view is that of the camera, and each inset that is on the page is a second view of
+it (`Inset.lens`). The objects fixed to the page are drawn in the view of the start. -/
 def pictureOf (st : State K) : Picture K :=
   let base := s.basePicture (fun x => (st.values.lookup x).getD 0) st.frame
   applyDeltas st.objs st.parts
     { base with
       elems := withTrails st.trails base.elems ++ st.extras.map fun n => .scope { name := n } []
       view := some st.camera.view
-      lenses := s.insets.filterMap fun i => (st.insets.lookup i.name).map fun c =>
-        { name := i.name, view := c.view, lo := i.lo, hi := i.hi, border := i.border
-          region := i.region } }
+      lenses := s.insets.filterMap fun i => (st.insets.lookup i.name).bind fun c =>
+        i.lens c ((st.objs.lookup i.name).getD {}) (st.frame.height / s.frame.height)
+      pinned := if s.pinned.isEmpty then none
+        else some { ids := s.pinned, view := ({ frame := s.frame } : Camera K).view } }
 
 /-- The picture of the scene at the time `t`, in seconds: the denotation of the scene. Every
 output is this function at some times. A time before 0 gives the first picture, and a time after
@@ -1404,7 +1421,8 @@ inductive Problem where
   | overlap (n : String) (c : Channel) (at_ : Rat)
   /-- Two pause points have the name. -/
   | duplicatePause (n : String)
-  /-- A clip at the time `at_` that a combinator could not make, with the reason. -/
+  /-- A clip at the time `at_` that a combinator could not make, or that its object cannot do, with
+  the reason. -/
   | invalid (at_ : Rat) (why : String)
   /-- A turn or a scaling at the time `at_` names no center, and the coordinates of the object `n`
   do not give one in the field; or a camera follows `n` or `n` has a trail from the time `at_`, and
@@ -1462,6 +1480,15 @@ def runTogether (a b a' b' : Rat) : Bool :=
   (a < b' && a' < b) || (a == b && a' == b' && a == a') || (a == b && a' < a && a < b') ||
     (a' == b' && a < a' && a' < b)
 
+/-- The reason of the problem of a clip that an inset cannot do. -/
+def insetAct : String :=
+  "an inset can enter, fade, be painted and leave, and its camera can move; it has no other clip"
+
+/-- True if an inset can do the act: an act on its opacity, on whether it is on the page, or on the
+color of its borders. -/
+def Act.onInset {K : Type} (a : Act K) : Bool :=
+  a.channel == .opacity || a.channel == .presence || a.channel == .paint
+
 /-- The problems of the scene. A part of the text of a node is named under its node; the name of
 the part is not checked here (the text package gives the parts). -/
 def problems (s : Scene K) : List Problem :=
@@ -1490,9 +1517,15 @@ def problems (s : Scene K) : List Problem :=
         if b then [.badValue 0 s!"{what} of the inset {i.name}"] else []
       let box := unit01 i.lo.1 && unit01 i.lo.2 && unit01 i.hi.1 && unit01 i.hi.2 &&
         decide (i.lo.1 < i.hi.1) && decide (i.lo.2 < i.hi.2)
-      bad (i.name.isEmpty || (s.insets.take k).any (·.name == i.name)) "the name" ++
+      bad (!validSegment i.name || (s.insets.take k).any (·.name == i.name) ||
+          s.insets.countP (·.name == i.name) < objs.count i.name) "the name" ++
         bad (!box) "the box" ++ bad (!(0 < i.source.height)) "the height" ++
-        bad (box && i.source.aspect != i.boxAspect s.frame.aspect) "the aspect") ++
+        bad (box && i.source.aspect != i.boxAspect s.frame.aspect) "the aspect" ++
+        bad (i.marks.any (· ≤ 0)) "the lengths of the marks") ++
+    s.pinned.flatMap (fun n =>
+      if !known n then [.unknownObject 0 n]
+      else if s.insets.any (·.name == n) then [.badValue 0 s!"the inset {n} fixed to the page"]
+      else []) ++
     s.trails.zipIdx.flatMap fun (tr, k) =>
       let bad (b : Bool) (what : String) : List Problem :=
         if b then [.badValue tr.start s!"{what} of the trail {tr.name}"] else []
@@ -1514,6 +1547,7 @@ def problems (s : Scene K) : List Problem :=
           | .paint _ => []
           | _ => [.partAct c.start n]
         else [.unknownObject c.start n]) ++
+      (if s.insets.any (·.name == n) && !a.onInset then [.invalid c.start insetAct] else []) ++
       (match a with
         | .replace b => if known b then [] else [.unknownObject c.start b]
         | .along p lo hi =>
@@ -1543,8 +1577,11 @@ def problems (s : Scene K) : List Problem :=
         | .to _ h => if 0 < h then [] else [.badValue c.start "a height of the camera"]
         | .zoom k => if 0 < k then [] else [.badValue c.start "a zoom"]
         | .pan _ => []) ++ durRate c d r
-    | .custom _ d _ => if d < 0 then [.negative c.start] else []
-    | .motion _ m =>
+    | .custom n d _ =>
+      (if s.insets.any (·.name == n) then [.invalid c.start insetAct] else []) ++
+        (if d < 0 then [.negative c.start] else [])
+    | .motion n m =>
+      (if s.insets.any (·.name == n) then [.invalid c.start insetAct] else []) ++
       (if m.dur < 0 then [.negative c.start] else []) ++
         (if m.keys.all fun k => 0 ≤ k && k ≤ m.dur then []
           else [.badValue c.start "a key time of a motion"])

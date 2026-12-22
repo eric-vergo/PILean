@@ -264,8 +264,14 @@ inductive CameraAct where
   | follow (obj : String)
   deriving DecidableEq, Repr, Inhabited
 
-/-- An inset: a second view of the stage, drawn in a box of the page with its own camera. Lengths on
-the page (line widths, text) are magnified with the region. -/
+/-- An inset: a second view of the stage, drawn in a box of the page with its own camera. It is an
+object of the scene with the name `name`: clips can bring it in, fade it, paint its borders and take
+it away, and the clips of its camera change its view.
+
+The geometry is magnified, and the marks are not: line widths, dots, tips, dashes and texts have the
+lengths on the page that they have in the scene's own view at the start, however near the inset or
+the scene's camera goes. So a strong inset separates what is too near to be told apart. `marks`
+changes that (`Inset.magnifyMarks`). -/
 structure Inset where
   /-- The name: a camera clip with this name moves the inset's camera. -/
   name : String
@@ -281,6 +287,9 @@ structure Inset where
   /-- The style of the border of the region that the inset shows, drawn in the main view; `none`
   draws none. -/
   region : Option StyleDelta := some {}
+  /-- The lengths of the marks in the inset, as a factor of their lengths on the page in the scene's
+  own view at the start. `none` magnifies them with the geometry. -/
+  marks : Option Rat := some 1
   deriving DecidableEq, Repr, Inhabited
 
 /-- The aspect of the box of the inset on a page of the aspect `page`. -/
@@ -402,6 +411,10 @@ structure Scene (K : Type) where
   derived : List ((String → Rat) → Picture.Elem K) := []
   /-- The insets, drawn in order over the main view. -/
   insets : List Scene.Inset := []
+  /-- The names of the objects that are fixed to the page: they are drawn as in the view of the
+  start, over everything else, while the camera moves and zooms. Their coordinates are those of the
+  world in that view. An inset does not show them. -/
+  pinned : List String := []
   /-- The trails of points of objects. -/
   trails : List (Scene.Trail K) := []
   /-- The frame of the camera at the start: 16 by 9, eight units high, about the origin. -/

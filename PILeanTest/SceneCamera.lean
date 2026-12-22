@@ -14,6 +14,7 @@ import PILeanTest.Scenes
 * `cycloid`: a point of a rolling wheel, and its trail.
 * `slidingTangent`: a tangent on a parabola, its numbers, a trail, a camera and an inset.
 * `dotWithTrail` (R-13), `fadingTrail`, `cameraFollowsGraph` (R-19), `zoomedInset` (R-20).
+* `openingInset`: an inset that comes in, goes 25 times nearer, and leaves.
 * `effects`, `entrances`: every effect, and the entrances made of two phases.
 * `cameraScenes`: the scenes by name.
 -/
@@ -84,7 +85,8 @@ def cycloid : Scene Rat where
 /-- The height of the parabola of `slidingTangent`. -/
 def parabola (x : Rat) : Rat := x * x / 4 - 1
 
-/-- A tangent slides on a parabola; the numbers show the place and the slope. The point of contact
+/-- A tangent slides on a parabola; the numbers show the place and the slope, and keep their place on
+the page while the camera goes. The point of contact
 has a trail; after a move to it the camera follows it, and the inset follows it all the time, much
 nearer. The place is a rational function of the time, so both cameras are exact. -/
 def slidingTangent : Scene Rat where
@@ -105,6 +107,7 @@ def slidingTangent : Scene Rat where
   trails :=
     [trail "P" { stroke := some (.accent 2), width := some 4, strokeOpacity := some (1 / 2) }]
   insets := [inset "near" (-3, parabola (-3)) 1 (7 / 10, 3 / 5) (49 / 50, 19 / 20)]
+  pinned := ["place", "slope"]
   play :=
     [ wait (1 / 2),
       together
@@ -172,6 +175,23 @@ def zoomedInset : Scene Rat where
     [ (cameraTo (0, 3 / 2) 1).inView "glass" |>.during 2, (zoom (1 / 3)).inView "glass",
       (pan (-2, -1)).inView "glass" ]
 
+/-- Two lines `1 / 200` of a unit apart. In the scene's own view they are one line. An inset comes
+in, goes nearer until its geometry is 25 times as large as in that view, where the lines are apart,
+and leaves. -/
+def openingInset : Scene Rat where
+  title := "A gap that only the inset shows"
+  frame := { height := 3 }
+  stage :=
+    [ segment at(-2, 0) at(2, 0) |>.accent 0 |>.width 1 |>.named "lower",
+      segment at(-2, 1 / 200) at(2, 1 / 200) |>.accent 1 |>.width 1 |>.named "upper",
+      dot at(-1, 0) |>.named "mark" ]
+  insets :=
+    [inset "gap" (-1, 1 / 400) 1 (11 / 20, 1 / 20) (19 / 20, 11 / 20) (16 / 9)
+      { stroke := some .faint }]
+  play :=
+    [ wait (1 / 2), fadeIn "gap", (cameraTo (-3 / 4, 1 / 400) (3 / 50)).inView "gap" |>.during 2,
+      wait (1 / 2), fadeOut "gap" ]
+
 /-! ### Effects -/
 
 /-- Every effect on its own object, one after the other. -/
@@ -213,6 +233,7 @@ def cameraScenes : List (String × Scene Rat) :=
   [("fifths", fifths), ("cycloid", cycloid), ("slidingTangent", slidingTangent),
     ("dotWithTrail", dotWithTrail), ("fadingTrail", fadingTrail),
     ("cameraFollowsGraph", cameraFollowsGraph), ("zoomedInset", zoomedInset),
+    ("openingInset", openingInset),
     ("effects", effects), ("entrances", entrances)]
 
 end PILeanTest.SceneCamera

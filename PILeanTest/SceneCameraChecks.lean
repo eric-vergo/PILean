@@ -276,6 +276,68 @@ def cameraChecks : Array (String × Bool) :=
         -- the box is from (7/10, 3/5) to (49/50, 19/20), so its center is at (0.84, 0.775)
         dark (pixelAt slidingTangent t 0.84 0.225) &&
           !dark (pixelAt slidingTangent t 0.72 0.33)),
+    ("inset: an inset is on the page from its entrance to its exit, as clear as its clips say",
+      let look (t : Rat) := (openingInset.at t).lenses.map (·.opacity)
+      openingInset.check.isEmpty && look 0 == [] && look (3 / 4) == [1 / 2] &&
+        look 1 == [1] && look 2 == [1] && look (15 / 4) == [1 / 2] && look 4 == [] &&
+        (zoomedInset.at 0).lenses.map (·.opacity) == [1] &&
+        openingInset.table.all (·.whys.isEmpty)),
+    ("inset: before an inset enters, the page shows what is under its box",
+      let s : Scene Rat :=
+        { stage := [disk at(0, 0) 1 |>.paint (.flat .ink true)]
+          insets := [inset "i" (6, 3) 1 (1 / 4, 1 / 4) (3 / 4, 3 / 4)]
+          play := [wait 1, appear "i", wait 1, vanish "i", wait 1] }
+      dark (pixelAt s (1 / 2) 0.5 0.5) && !dark (pixelAt s (3 / 2) 0.5 0.5) &&
+        dark (pixelAt s (5 / 2) 0.5 0.5)),
+    ("inset: a clip paints the borders of an inset",
+      let s : Scene Rat :=
+        { stage := [dot at(0, 0)], insets := [inset "i" (0, 0) 2 (0, 0) (1 / 2, 1 / 2)]
+          play := [paint "i" .highlight] }
+      (s.at 1).lenses.map (fun l => (l.border.stroke, l.region.bind (·.stroke))) ==
+        [(some (.role .highlight), some (.role .highlight))] &&
+        (s.at 0).lenses.map (·.border) == [{}]),
+    ("inset: at 25 times the scene's own view the inset shows the page between two lines that the \
+        view does not separate, in both themes",
+      [Theme.light, Theme.dark].all fun theme =>
+        match ((openingInset.at (13 / 4)).drawing { theme }).toImage 1 with
+        | .ok im =>
+          let grey (x y : Float) : Int :=
+            let c := im.getpixel (x * im.width.toFloat).toUInt64.toNat
+              (y * im.height.toFloat).toUInt64.toNat
+            c.r.toNat + c.g.toNat + c.b.toNat
+          let page := grey 0.02 0.02
+          -- the page's color is on `n` runs of the points from `a` to `b` in the column `x`
+          let runs (x a b : Float) : Nat :=
+            let ys := (List.range 200).map fun i =>
+              decide ((grey x (a + (b - a) * i.toFloat / 200) - page).natAbs < 20)
+            ((false :: ys).zip ys).countP fun (p, q) => !p && q
+          -- the box is from 0.55 to 0.95 and from 0.45 to 0.95 from the top
+          runs 0.75 0.47 0.93 == 3 && runs 0.45 0.35 0.65 == 2
+        | .error _ => false),
+    ("inset: the marks have the lengths that they have in the scene's own view at the start, also \
+        when the scene's camera goes near",
+      let s (i : Inset) : Scene Rat :=
+        { stage := [segment at(0, 0) at(1, 0)], insets := [i], play := [zoom 4] }
+      let i := inset "i" (0, 0) 1 (0, 0) (1 / 2, 1 / 2)
+      let marks (i : Inset) (t : Rat) := ((s i).at t).lenses.map (·.marks)
+      marks i 0 == [some 1] && marks i 1 == [some (1 / 4)] && marks i.magnifyMarks 1 == [none]),
+    ("page: numbers fixed to the page are where they were at the start at every time, and inside \
+        the page",
+      (slidingTangent.boundaries ++ [(7 / 2), 13 / 2]).all fun t =>
+        let pic := slidingTangent.at t
+        let fixed : Pinned Rat := { ids := ["place", "slope"], view := (slidingTangent.at 0).view.get! }
+        pic.pinned == some fixed &&
+          !(((pic.drawing {}).inkProblems.any fun e =>
+            "place".isPrefixOf e || "slope".isPrefixOf e)) &&
+          -- the first letter of each number is in the image at its place of the start
+          let ink (y : Float) : Bool :=
+            match (pic.drawing {}).toImage 1 with
+            | .ok im => (List.range 60).any fun i =>
+                let c := im.getpixel ((0.07 + i.toFloat / 1000) * im.width.toFloat).toUInt64.toNat
+                  (y * im.height.toFloat).toUInt64.toNat
+                c.r.toNat + c.g.toNat + c.b.toNat < 300
+            | .error _ => false
+          ink 0.0625 && ink 0.1375),
     ("camera: a scene without a trail and a camera that follows watches no object",
       (Scenes.scenes.all fun (_, s) => s.prepare.watches.isEmpty && s.prepare.trails.isEmpty) &&
         zoomedInset.prepare.watches.isEmpty)]
@@ -557,7 +619,21 @@ def problemChecks : Array (String × Bool) :=
         problemsWith [] [] [inset "i" (0, 0) 0 (0, 0) (1 / 2, 1 / 2)] ==
           [.badValue 0 "the height of the inset i"] &&
         problemsWith [] [] [{ good with source := { height := 2, aspect := 1 } }] ==
-          [.badValue 0 "the aspect of the inset i"]),
+          [.badValue 0 "the aspect of the inset i"] &&
+        problemsWith [] [] [{ good with marks := some 0 }] ==
+          [.badValue 0 "the lengths of the marks of the inset i"] &&
+        problemsWith [] [] [inset "d" (0, 0) 2 (0, 0) (1 / 2, 1 / 2)] ==
+          [.badValue 0 "the name of the inset d"]),
+    ("problem: a clip that an inset cannot do is reported, and one that it can do is not",
+      problemsWith [fadeIn "i", fade "i" (1 / 2), paint "i" .highlight, fadeOut "i"] [] [good] ==
+          [] &&
+        [slide "i" (1, 0), create "i", become "i" (dot at(0, 0)), circumscribe "i"].all fun c =>
+          problemsWith [c] [] [good] == [.invalid 0 insetAct]),
+    ("problem: a name fixed to the page that no object has, or that an inset has, is reported",
+      let s (n : String) : Scene Rat :=
+        { stage := [dot at(0, 0) |>.named "d"], insets := [good], pinned := [n], play := [wait] }
+      (s "d").check == [] && (s "x").check == [.unknownObject 0 "x"] &&
+        (s "i").check == [.badValue 0 "the inset i fixed to the page"]),
     ("problem: a camera move of an inset that the scene does not have is reported",
       problemsWith [(zoom 2).inView "j"] [] [good] == [.unknownObject 0 "j"]),
     ("problem: a trail of an unknown object, of itself, with a name that is taken, with bad times \

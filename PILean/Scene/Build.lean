@@ -199,6 +199,10 @@ def inset (name : String) (center : Rat × Rat) (height : Rat) (lo hi : Rat × R
   let i : Inset := { name, source := { center, height }, lo, hi, border, region }
   { i with source := { i.source with aspect := i.boxAspect page } }
 
+/-- The inset with its marks magnified as its geometry is: line widths, dots and texts grow with the
+region, as under a magnifying glass. -/
+def Inset.magnifyMarks (i : Inset) : Inset := { i with marks := none }
+
 /-- The trail of the center of the object `n`, from the start of the scene, in the style `style`.
 Manim: `TracedPath`. -/
 def trail (n : String) (style : StyleDelta := {}) : Trail K := { of := n, style }
