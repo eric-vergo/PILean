@@ -275,12 +275,31 @@ def KeyFrames.const? (k : KeyFrames) : Option String :=
 /-- The first value. -/
 def KeyFrames.first (k : KeyFrames) : String := (k.keys[0]?.map (·.2.1)).getD ""
 
+/-- How long before its time a jump is written, in seconds, in a cycle of `cycle` seconds. The clock
+of a browser can stand a little before the time to which it is set: Chromium cuts a time to whole
+microseconds and keeps a key time with 24 bits. So a jump at a pause point is over when the clock is
+set to that point. -/
+def jumpLead (cycle : Rat) : Rat := 2 / 1000000 + cycle / 8000000
+
+/-- The part of the span up to the time `t` in it. -/
+def Span.before (s : Span) (t : Rat) : Span :=
+  let f := Exact.toFloat ((t - s.t0) / (s.t1 - s.t0))
+  match s.x0, s.x1 with
+  | some a, some b =>
+    if a == b then { s with t1 := t }
+    else match s.ease.part 0 f with
+      | some e => { s with t1 := t, x1 := some (Vec.lerp a b (s.ease.eval f)), ease := asWritten e }
+      | none => { s with t1 := t }
+  | _, _ => { s with t1 := t }
+
 /-- The key frames of the spans `spans`, which tile the cycle, with the values written by `write`.
 A span at which the quantity does not matter holds the value before it (at the start, the value
-after it). Two key frames at one time are a jump. -/
-def keyFrames (write : Vec → String) (spans : Array Span) : KeyFrames := Id.run do
+after it). Two key frames at one time are a jump. A jump is `lead` seconds before its time
+(`jumpLead`), and what goes on before and after it is at its own time: the span before is cut there,
+and the new value is held until the next span starts. -/
+def keyFrames (lead : Rat) (write : Vec → String) (spans : Array Span) : KeyFrames := Id.run do
   let mut ks : Array (Rat × String × Easing) := #[]
-  let mut last := ((spans.findSome? (·.x0)).map write).getD ""
+  let mut last := spans.findSome? (·.x0)
   -- one more key frame, joined with the ones before it when they all hold one value
   let push := fun (ks : Array (Rat × String × Easing)) (k : Rat × String × Easing) =>
     match ks.back? with
@@ -291,23 +310,34 @@ def keyFrames (write : Vec → String) (spans : Array Span) : KeyFrames := Id.ru
       else match (if ks.size < 2 then none else ks[ks.size - 2]?) with
         | some a => if a.2.1 == k.2.1 then ks.pop.push k else ks.push k
         | none => ks.push k
+  let text := fun (x : Option Vec) => (x.map write).getD ""
+  -- the spans with a value at both ends
+  let mut full : Array Span := #[]
   for s in spans do
-    let a := (s.x0.map write).getD last
-    let b := (s.x1.map write).getD a
-    ks := push ks (s.t0, a, .linear)
-    ks := push ks (s.t1, b, s.ease)
+    let a := s.x0.or last
+    let b := s.x1.or a
+    full := full.push { s with x0 := a, x1 := b }
     last := b
+  -- the time from which the spans are not written yet
+  let mut from_ : Rat := 0
+  for h : i in [0:full.size] do
+    let mut s := full[i]
+    -- the span before was cut there: the value after the jump is held
+    if from_ < s.t0 then ks := push ks (from_, text s.x0, .linear)
+    from_ := s.t1
+    if let some n := full[i + 1]? then
+      if text n.x0 != text s.x1 && 0 < lead then
+        let cut := max (max s.t0 (s.t1 - lead)) 0
+        if s.t0 < cut then s := s.before cut
+        else s := { s with t1 := cut, x1 := s.x0 }
+        from_ := cut
+    ks := push ks (s.t0, text s.x0, .linear)
+    ks := push ks (s.t1, text s.x1, s.ease)
   return ⟨ks⟩
-
-/-- How long before its time a jump is written, in seconds, in a cycle of `cycle` seconds. The clock
-of a browser can stand a little before the time to which it is set: Chromium cuts a time to whole
-microseconds and keeps a key time with 24 bits. So a jump at a pause point is over when the clock is
-set to that point. -/
-def jumpLead (cycle : Rat) : Rat := 2 / 1000000 + cycle / 8000000
 
 /-- The animation element `tag` with the attributes `head` and the key frames `k` in a cycle of
 `cycle` seconds: in steps when every change is a jump, linear when no span is eased, else with one
-spline for each span. A jump is a little before its time (`jumpLead`). With `once` the animation
+spline for each span. With `once` the animation
 plays one time and stays at its end, else it repeats. Every animation of a file has the same
 duration, begin and repetition. -/
 def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (once : Bool) (tag : String)
@@ -330,22 +360,12 @@ def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (once : Bool) (tag : String)
       | some (t', v') =>
         -- the value at the end is seen only when the animation stays there
         if v' == v || (t == cycle && !once) then continue
-        else
-          let t := max t' (t - jumpLead cycle)
-          if t' == t then out := out.pop.push (t, v) else out := out.push (t, v)
+        else if t' == t then out := out.pop.push (t, v)
+        else out := out.push (t, v)
       | none => out := out.push (t, v)
     return el tag (head ++ #[("values", list (out.map (·.2))),
       ("keyTimes", list (out.map fun (t, _) => time t)), ("calcMode", "discrete")] ++ clock)
-  -- the key frames with each jump before its time
-  let mut keys : Array (Rat × String × Easing) := #[]
-  for h : i in [0:k.keys.size] do
-    let (t, v, e) := k.keys[i]
-    let jumps := fun (j : Nat) => match k.keys[j]? with
-      | some (t', v', _) => t' == t && v' != v
-      | none => false
-    let jump := (0 < i && jumps (i - 1)) || jumps (i + 1)
-    let before := (keys.back?.map (·.1)).getD 0
-    keys := keys.push (if jump then max before (t - jumpLead cycle) else t, v, e)
+  let mut keys := k.keys
   -- the last key frame is at the end of the cycle
   if let some (t, v, _) := keys.back? then
     if t < cycle then keys := keys.push (cycle, v, .linear)

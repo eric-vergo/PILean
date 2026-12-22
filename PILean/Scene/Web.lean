@@ -431,7 +431,7 @@ def Course.follows (c : Course K) (spans : Array Span) : Bool :=
 animation when it changes. -/
 def Course.attribute (c : Course K) (name : String) (spans : Array Span) (write : Vec → String) :
     (String × String) × Array Node :=
-  let k := keyFrames write spans
+  let k := keyFrames (jumpLead c.cycle) write spans
   match k.const? with
   | some v => ((name, v), #[])
   | none => ((name, k.first), #[k.animate c.cycle c.once "animate" #[("attributeName", name)]])
@@ -440,7 +440,7 @@ def Course.attribute (c : Course K) (name : String) (spans : Array Span) (write 
 are when the values are all `rest`. -/
 def Course.carry (c : Course K) (kind : String) (rest : String → Bool) (spans : Array Span)
     (write : Vec → String) (nodes : Array Node) : Array Node :=
-  let k := keyFrames write spans
+  let k := keyFrames (jumpLead c.cycle) write spans
   if k.keys.isEmpty || (k.const?.map rest).getD false then nodes
   else
     #[el "g" #[] (#[k.animate c.cycle c.once "animateTransform"
@@ -1099,7 +1099,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   alpha := alpha.map fun s =>
     if s.x0.isNone then { s with x0 := some #[0], x1 := some #[0] } else s
   let write1 := fun (d : Nat) (v : Vec) => fmtNum (v.getD 0 0) d
-  let opacity := keyFrames (write1 4) alpha
+  let opacity := keyFrames (jumpLead c.cycle) (write1 4) alpha
   if opacity.const? == some "0" then return #[]
   -- the intervals in which something is seen; elsewhere nothing else of the shape matters
   let visible : Shown := (Array.range ivs.size).map fun i =>
@@ -1189,7 +1189,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
     | .flat _ => pure fun (hues : Hues) => paintHue o prop (hues.getD 0 default)
   c.note (sampledName path owner) tracks
   let body ← copies.mapM fun (hues, spans) => do
-    let k := keyFrames (write1 4) spans
+    let k := keyFrames (jumpLead c.cycle) (write1 4) spans
     return (attrs ++ (← paint hues), if k.const? == some "1" then none else some k)
   let fade := fun (k : KeyFrames) => match k.const? with
     | some v => (#[("opacity", v)], (#[] : Array Node))
@@ -1274,7 +1274,7 @@ where
     let owner := if g.object.isEmpty then owner else g.object
     let spans ← c.track shown 0.002 fun t => do return (← knotAt st p t).map fun g => #[g.opacity]
     c.note (sampledName p owner) [spans]
-    let k := keyFrames (fun v => fmtNum (v.getD 0 0) 4) spans
+    let k := keyFrames (jumpLead c.cycle) (fun v => fmtNum (v.getD 0 0) 4) spans
     if k.const? == some "0" then return #[]
     let inner ← c.children p owner shown
     if inner.isEmpty then return #[]
@@ -1557,7 +1557,7 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   -- the seam: the last picture fades out and the first one fades in
   let level := fun (a b : Rat) (x y : Float) =>
     if a < b then #[(⟨a, b, some #[x], some #[y], .linear⟩ : Span)] else #[]
-  let seam := keyFrames (fun v => fmtNum (v.getD 0 0) 4)
+  let seam := keyFrames 0 (fun v => fmtNum (v.getD 0 0) 4)
     (level 0 st.prep.dur 1 1 ++ level st.prep.dur turn 1 0 ++ level turn cycle 0 1)
   let body := if turn < cycle && cycle > 0 then
       #[el "g" #[] (#[seam.animate cycle once "animate" #[("attributeName", "opacity")]] ++ seen)]

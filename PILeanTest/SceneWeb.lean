@@ -665,6 +665,14 @@ def lateJump (d : Rat) : Scene Rat where
     custom "new" 1 fun t => box (-5, 2) (-3, 3)
       |>.paint (.flat (.accent (if t = 0 then 2 else 1)) true), wait]
 
+/-- Two turns by `n`, after `d` seconds in which nothing happens: the center jumps when the second
+one starts, and the box turns on at once. -/
+def turnAfterTurn (d n : Rat) : Scene Rat where
+  title := "A turn that follows another at once"
+  stage := [box (-1, -1) (1, 1) |>.named "a"]
+  play := [wait d, turnAbout "a" (-4, 0) n |>.rate .linear, pause "between" "",
+    turnAbout "a" (4, 0) n |>.rate .linear, wait]
+
 /-! ### Scenes at which a wrong direction shows -/
 
 /-- A hand that turns at once by `turn`, `n` times, once in each `beat` seconds, the first time
@@ -1007,6 +1015,9 @@ def checks (_ : Unit) : Array (String × Bool) :=
     ("scene file: a pause just before a jump shows the picture of the pause, however long the \
         scene is",
       [10, 390, 1200].all fun d => (fileProblems (lateJump d)).isEmpty),
+    ("scene file: a movement that starts with a jump is not ahead of its time, in a fast turn and \
+        late in a long scene",
+      [(1, 77), (600, 1), (1200, 3)].all fun (d, n) => (fileProblems (turnAfterTurn d n)).isEmpty),
     ("scene file: the turns of a dependent element have the key frames of their clips, \
         and the slide of one of many staggered objects has the two of its clip",
       match fastTurns.web, staggered.web with
