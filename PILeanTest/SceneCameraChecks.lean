@@ -168,6 +168,13 @@ def cameraChecks : Array (String × Bool) :=
         (r.table.getLast?.map (·.whys)) == some [.follow] && (r.cameraAt (3 / 2)).near &&
         (o.table.getLast?.map (·.whys)) == some [] &&
         (o.cameraAt (3 / 2)).center == (3 / 2, 1 / 2)),
+    ("camera: a camera that follows an object while it turns by a quarter is an illustration, and \
+        exact at the end",
+      let s : Scene Rat :=
+        { stage := [dot at(1, 0) |>.named "d"]
+          play := [together [turnAbout "d" (0, 0) (1 / 4), follow "d"]] }
+      (s.table.filter (·.object == "")).map (·.whys) == [[.follow]] &&
+        (s.cameraAt (1 / 2)).near && !(s.cameraAt 1).near && (s.cameraAt 1).center == (0, 1)),
     ("camera: a camera follows an object inside a scope that moves",
       let s : Scene Rat :=
         { stage := [scope [dot at(1, 0) |>.named "d"] |>.named "g" |>.shift (0, 1)]
@@ -188,6 +195,9 @@ def cameraChecks : Array (String × Bool) :=
         { stage := [dot (.pt (1, 0)) |>.named "d"]
           play := [turnAbout "d" (0, 0) (1 / 8), follow "d", cameraTo (0, 0) 4] }
       (s.cameraAt 2).center == (h, h) && !(s.cameraAt 2).near && (s.cameraAt 2).offset.isSome &&
+        (match (s.at 2).view with
+          | some (lo, hi) => lo.1 + hi.1 == h + h && lo.2 + hi.2 == h + h
+          | none => false) &&
         (s.cameraAt (5 / 2)).center == (⟨0, 1 / 4⟩, ⟨0, 1 / 4⟩) && (s.cameraAt 3).offset.isNone &&
         s.table.all (·.whys.isEmpty)),
     ("inset: each inset of a scene is a second view of its picture, with its region, its box and \

@@ -93,11 +93,13 @@ Each function below gives a clip. A clip that does not name a duration takes one
 takes half a second. `appear`, `vanish`, `become` and `toLayer` take no time.
 
 * Entrances and exits: `create`, `uncreate`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`,
-  `unwrite`, `growFrom`, `shrinkTo`.
+  `unwrite`, `borderThenFill`, `growArrow`, `growFrom`, `shrinkTo`, `spinIn`, `spiralIn`.
 * Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
   `alongPart`.
 * Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
-* Emphasis: `indicate`, `wiggle`, `pulse`, `flash`. Each returns the object to its state.
+* Emphasis: `indicate`, `wiggle`, `pulse`, `flash`, `blink`, `circumscribe`, `focusOn`,
+  `passingFlash`, `wave`, `broadcast`. Each returns the object to its state. The last five are
+  effects: what an effect draws between its ends is an illustration.
 * Values, camera and time: `set`, `cameraTo`, `pan`, `zoom`, `follow`, `wait`, `pause`.
 * Groups: `seq`, `together`, `lagged`.
 
@@ -185,6 +187,23 @@ def seeker : Scene Rat where
 ```leanResult scenesTrackers
 ```
 
+A displayed number is a dependent element. `readout name x p places` shows the tracked value `x`
+at the point `p`, rounded to the given number of decimals. `number` shows a value that you
+calculate.
+
+# Trails
+%%%
+tag := "scenes-trails"
+%%%
+
+A trail is the path that a point made until the present time. Put it in the field `trails`.
+`trail n` is the trail of the center of the object `n`. Its name is the name of the object with
+`-trail` at the end. `(trail n).fading d` keeps only the last `d` seconds.
+
+The trail of a turn is an arc by the exact turn, and the trail of a slide is a segment. If moves
+overlap, or if a tracked value moves the point, the trail goes through samples of the path. Such a
+trail is an illustration, and the picture says so.
+
 # The Camera
 %%%
 tag := "scenes-camera"
@@ -194,9 +213,38 @@ The camera is a frame: a center, a height and a ratio of width to height. The de
 eight units high, about the origin, with the ratio 16 to 9. The clips `pan`, `zoom` and `cameraTo`
 move the frame exactly. Lines scale with the zoom of the camera.
 
-The scene core does not draw the clip `follow` or an inset yet. A scene that has one of them has
-a problem, and the scene is not written. The height, the zoom and the ratio of a frame must be
-more than 0.
+The clip `follow n` keeps the center of the object `n` at the center of the view. The camera goes
+to the object immediately when the clip starts. For a smooth start, put a `cameraTo` before it. The
+center of the view is exact if the numbers of the scene hold the center of the object. If not, the
+center of the view is a rational point near it, and the clip is an illustration.
+
+An inset is a second view of the stage in a box of the page. It has its own camera. The modifier
+`c.inView v` gives the camera moves of `c` to the inset `v`. The height, the zoom and the ratio of
+a frame must be more than 0.
+
+In this scene, a point turns by fifths of a turn about two centers. The camera follows it, and an
+inset magnifies the region between the centers.
+
+```lean (name := scenesFollow)
+def fifths : Scene Rat where
+  stage := [ dot at(-1, 0) |>.named "a", dot at(1, 0) |>.named "b",
+    dot at(1/5, 1/2) |>.named "p" ]
+  trails := [ trail "p" ]
+  insets := [ inset "near" (0, 0) 2 (2/3, 1/20) (19/20, 1/3) ]
+  play :=
+    [ cameraTo (1/5, 1/2) 5,
+      together [
+        turnsAbout "p" [((-1, 0), 1/5), ((1, 0), 1/5)] |>.during 4,
+        follow "p" |>.during 4 ],
+      zoom 2 |>.inView "near" ]
+
+#eval fifths.problems.length
+#eval fifths.inexact.map (·.2)
+#eval (fifths.frameAt 0, fifths.frameAt 1)
+```
+
+```leanResult scenesFollow
+```
 
 # Problems
 %%%
@@ -215,7 +263,9 @@ problem. These are problems:
 * a turn or a scaling about the center of an object whose center is not exact: a node placed by
   an anchor that is not its center, or an object that another turn turns at the same time
 * a value out of its range, for example an opacity more than 1 or a frame height of 0
-* a camera that follows an object, or an inset: the scene core does not draw them yet.
+* a camera that follows an object, or a trail of an object, if the object is a node placed by an
+  anchor that is not its center
+* an inset whose region does not have the ratio of its box, or whose box is not on the page.
 
 ```lean (name := scenesProblems)
 #eval ({ stage := [box (-1, -1) (1, 1) |>.named "sq"],
