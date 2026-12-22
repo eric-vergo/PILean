@@ -69,6 +69,8 @@ import PILeanTest.TeX
 import PILeanTest.TeXExamples
 import PILeanTest.HidingChecks
 import PILeanTest.PictureTrust
+import PILeanTest.Topology
+import PILeanTest.TopologyPictures
 import PILeanTest.LeantexTrust
 import PILeanTest.VisibilityChecks
 import PILeanTest.DecodeChecks

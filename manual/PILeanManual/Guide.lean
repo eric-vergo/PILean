@@ -13,6 +13,7 @@ import PILeanManual.Guide.Graphs
 import PILeanManual.Guide.Combinatorics
 import PILeanManual.Guide.Algebra
 import PILeanManual.Guide.NumberTheory
+import PILeanManual.Guide.Topology
 import PILeanManual.Guide.Animations
 import PILeanManual.Guide.Motions
 import PILeanManual.Guide.Scenes
@@ -40,6 +41,7 @@ This part describes the library part by part. It has these chapters:
 * diagrams of combinatorial objects and orders
 * diagrams of algebra and categories
 * plots of sequences, grids of numbers and lattices (analysis and number theory)
+* knots, braids, surfaces, cobordisms, coverings and simplicial complexes
 * animations, and motions of plane figures between exact key frames
 * scenes: animations as values, with exact rational times
 * raster images, the image writers, and the readers with their limits
@@ -67,6 +69,8 @@ This part describes the library part by part. It has these chapters:
 {include 1 PILeanManual.Guide.Algebra}
 
 {include 1 PILeanManual.Guide.NumberTheory}
+
+{include 1 PILeanManual.Guide.Topology}
 
 {include 1 PILeanManual.Guide.Animations}
 

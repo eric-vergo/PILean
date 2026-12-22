@@ -167,6 +167,18 @@ import PILeanManual.Api.PILean.Text.LetteringTypo
 import PILeanManual.Api.PILean.Text.TeX
 import PILeanManual.Api.PILean.Text.TeXFull
 import PILeanManual.Api.PILean.Text.TeXOutline
+import PILeanManual.Api.PILean.Topology
+import PILeanManual.Api.PILean.Topology.Basic
+import PILeanManual.Api.PILean.Topology.Braid
+import PILeanManual.Api.PILean.Topology.Cobordism
+import PILeanManual.Api.PILean.Topology.Complex
+import PILeanManual.Api.PILean.Topology.Covering
+import PILeanManual.Api.PILean.Topology.KnotTable
+import PILeanManual.Api.PILean.Topology.Laurent
+import PILeanManual.Api.PILean.Topology.Link
+import PILeanManual.Api.PILean.Topology.Polygon
+import PILeanManual.Api.PILean.Topology.Reidemeister
+import PILeanManual.Api.PILean.Topology.Surface
 import PILeanManual.Api.PILean.Trust.Attr
 import PILeanManual.Api.PILean.Trust.Audit
 import PILeanManual.Api.PILean.Trust.AuditOutput
@@ -400,6 +412,19 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Text.TeX"}[`PILean.Text.TeX`],
   {ref "api-PILean.Text.TeXFull"}[`PILean.Text.TeXFull`],
   {ref "api-PILean.Text.TeXOutline"}[`PILean.Text.TeXOutline`]
+* *Topology*:
+  {ref "api-PILean.Topology"}[`PILean.Topology`],
+  {ref "api-PILean.Topology.Basic"}[`PILean.Topology.Basic`],
+  {ref "api-PILean.Topology.Braid"}[`PILean.Topology.Braid`],
+  {ref "api-PILean.Topology.Cobordism"}[`PILean.Topology.Cobordism`],
+  {ref "api-PILean.Topology.Complex"}[`PILean.Topology.Complex`],
+  {ref "api-PILean.Topology.Covering"}[`PILean.Topology.Covering`],
+  {ref "api-PILean.Topology.KnotTable"}[`PILean.Topology.KnotTable`],
+  {ref "api-PILean.Topology.Laurent"}[`PILean.Topology.Laurent`],
+  {ref "api-PILean.Topology.Link"}[`PILean.Topology.Link`],
+  {ref "api-PILean.Topology.Polygon"}[`PILean.Topology.Polygon`],
+  {ref "api-PILean.Topology.Reidemeister"}[`PILean.Topology.Reidemeister`],
+  {ref "api-PILean.Topology.Surface"}[`PILean.Topology.Surface`]
 * *Trust*:
   {ref "api-PILean.Trust.Attr"}[`PILean.Trust.Attr`],
   {ref "api-PILean.Trust.Audit"}[`PILean.Trust.Audit`],
@@ -763,6 +788,30 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Text.TeXFull}
 
 {include 1 PILeanManual.Api.PILean.Text.TeXOutline}
+
+{include 1 PILeanManual.Api.PILean.Topology}
+
+{include 1 PILeanManual.Api.PILean.Topology.Basic}
+
+{include 1 PILeanManual.Api.PILean.Topology.Braid}
+
+{include 1 PILeanManual.Api.PILean.Topology.Cobordism}
+
+{include 1 PILeanManual.Api.PILean.Topology.Complex}
+
+{include 1 PILeanManual.Api.PILean.Topology.Covering}
+
+{include 1 PILeanManual.Api.PILean.Topology.KnotTable}
+
+{include 1 PILeanManual.Api.PILean.Topology.Laurent}
+
+{include 1 PILeanManual.Api.PILean.Topology.Link}
+
+{include 1 PILeanManual.Api.PILean.Topology.Polygon}
+
+{include 1 PILeanManual.Api.PILean.Topology.Reidemeister}
+
+{include 1 PILeanManual.Api.PILean.Topology.Surface}
 
 {include 1 PILeanManual.Api.PILean.Trust.Attr}
 

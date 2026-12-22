@@ -3886,17 +3886,20 @@ the syntax of these packages.
 *
   * Knots from a stored table of diagrams
   * knots; spath3
-  * absent
-  * F3 (a table of hand-laid diagrams: the prime knots up to seven crossings)
-  * G-25 Trefoil and figure-eight
-  * exact: the crossing list (which strand is over) as data; the curve shapes: illustration
+  * present: `Topology.knot`, `Topology.link` (the 14 prime knots and 18 links up to seven
+    crossings), `LinkDiagram`
+  * F3
+  * G-25 Trefoil and figure-eight; built (F3): `picture-topology-knots`,
+    `picture-topology-knot-table`
+  * exact: the crossings (which strand is over), their signs, the Jones polynomial; the curve
+    shapes: illustration; the type of the knot: tested by invariants
 *
   * Torus knots
   * knots (by a parametric curve)
-  * absent
+  * present: `Topology.torusKnot`
   * F3
-  * G-25 Trefoil (as the torus knot of type 2, 3)
-  * exact: the parameters and the crossing pattern; the curve: illustration
+  * G-25 Trefoil (as the torus knot of type 2, 3); built (F3): `picture-topology-torus-knots`
+  * exact: the parameters and the crossings with their signs; the curve: illustration
 *
   * Knot laid out from an arbitrary code
   * no TikZ package does this
@@ -3907,10 +3910,12 @@ the syntax of these packages.
 *
   * Braids
   * braids
-  * partial: `FinPerm.wiring` (straight strands, crossings without over and under)
+  * present: `Topology.BraidWord` with `diagram`, `closure` and `ring`; `FinPerm.wiring` (straight
+    strands, crossings without over and under)
   * F3
-  * G-27 Braid and its closure
-  * exact: the braid word; decidable: the permutation of the strands
+  * G-27 Braid and its closure; built (F3): `picture-topology-braid`
+  * exact: the braid word, the sign of the crossing of each letter; decidable: the permutation of
+    the strands
 *
   * String diagrams of monoidal categories
   * no single standard package (drawn with TikZ nodes and curves)
@@ -3986,10 +3991,12 @@ the syntax of these packages.
 *
   * Simplicial complexes
   * no special package
-  * absent
+  * present: `Topology.SimplicialComplex` with `star`, `linkOf`, `barycentric`
   * F3
-  * G-28 Simplicial complex
-  * exact: the faces drawn are the faces of the data; decidable: closed under taking faces
+  * G-28 Simplicial complex; built (F3): `picture-topology-star-link`,
+    `picture-topology-subdivision`
+  * exact: the faces drawn are the faces of the data, closed under taking faces; decidable: the
+    star, the link, the Euler characteristic, no overlaps
 *
   * Feynman-style graphs
   * tikz-feynman
@@ -4107,10 +4114,34 @@ the syntax of these packages.
 *
   * Surfaces as polygons with identified edges
   * no special package
-  * absent
-  * C1 (marks on paths), G1
-  * G-26 Torus as a square
-  * exact: the edge word as data
+  * present: `Topology.EdgeWord`
+  * C1 (marks on paths), F3
+  * G-26 Torus as a square; built (F3): `picture-topology-polygons`
+  * exact: the edge word as data; decidable: the classes of the corners, the Euler characteristic,
+    the orientation
+*
+  * Reidemeister moves
+  * knots; spath3
+  * present: `Topology.reidemeister1`, `reidemeister2`, `reidemeister3`
+  * F3
+  * built (F3): `picture-topology-moves`
+  * exact: the ends and the crossings of the two sides, the Kauffman bracket; the curve shapes:
+    illustration
+*
+  * Surfaces with handles, and cobordisms, as line drawings
+  * no special package
+  * present: `Topology.ClosedSurface`, `Topology.Cobordism`
+  * F3
+  * built (F3): `picture-topology-surfaces`, `picture-topology-cobordisms`
+  * exact: the numbers of handles, crosscaps, pieces and circles; the lines: illustration
+*
+  * Covering spaces
+  * no special package
+  * present: `Topology.RoseCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered`
+  * F3
+  * built (F3): `picture-topology-coverings`, `picture-topology-circle-covers`
+  * exact: the lifts of a covering of a wedge of circles; decidable: connected, regular; the helix
+    and the stack of disks: illustration
 *
   * Pictures of proofs without words (dissections)
   * no special package
@@ -5973,11 +6004,11 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 2
 *
   * Table 5: specialized mathematical pictures
-  * 35
+  * 38
+  * 21
+  * 4
   * 13
-  * 5
-  * 17
-  * 32
+  * 35
   * 3
 *
   * Table 6: Manim Community
@@ -5997,11 +6028,11 @@ counts the rows that name a package. These include the rows with the word "kept"
   * 3
 *
   * All capability tables
-  * 595
-  * 150
-  * 161
-  * 284
-  * 534
+  * 598
+  * 158
+  * 160
+  * 280
+  * 537
   * 61
 :::
 

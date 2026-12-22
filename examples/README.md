@@ -87,6 +87,28 @@ two other files.
 | **Nodes, anchors, placement and styles** — one subject in each cell (`picture-range-nodes`) | ![](picture-range-nodes.svg) | ![](picture-range-nodes-dark.svg) |
 | **Fills, node shapes and Boolean operations** — patterns, shadings, flat fills, the node shapes, the union, the difference and the symmetric difference of a disk and a rectangle, a shadow (`picture-range-fills`) | ![](picture-range-fills.svg) | ![](picture-range-fills-dark.svg) |
 
+## Topology
+
+The pictures of `PILean.Topology` (`PILeanTest/TopologyPictures.lean`), each with a theorem that
+writes it out and states what its data is, or marked as an illustration.
+`lake exe pilean-test --topology-update` writes them, each also as a PDF file and a PNG file, and
+`lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
+| **The trefoil and the figure-eight knot** — two diagrams of the table; the strand below is cut at each crossing (`picture-topology-knots`) | ![](picture-topology-knots.svg) | ![](picture-topology-knots-dark.svg) |
+| **The table of knots and links** — the 14 prime knots with at most seven crossings and 18 links, in layouts of PILean's own; an illustration (`picture-topology-knot-table`) | ![](picture-topology-knot-table.svg) | ![](picture-topology-knot-table-dark.svg) |
+| **Torus knots** — the types (2, 5), (3, 4), (3, 5) and the link (3, 3), all crossings positive (`picture-topology-torus-knots`) | ![](picture-topology-torus-knots.svg) | ![](picture-topology-torus-knots-dark.svg) |
+| **The Reidemeister moves** — each a pair of diagrams with the same ends (`picture-topology-moves`) | ![](picture-topology-moves.svg) | ![](picture-topology-moves-dark.svg) |
+| **A braid and its closure** — the word `(σ₁ σ₂⁻¹)²`, whose closure has the Jones polynomial of the figure-eight knot (`picture-topology-braid`) | ![](picture-topology-braid.svg) | ![](picture-topology-braid-dark.svg) |
+| **Polygons with identified edges** — the torus, the Klein bottle, the projective plane and the surface of genus 2 (`picture-topology-polygons`) | ![](picture-topology-polygons.svg) | ![](picture-topology-polygons-dark.svg) |
+| **Closed surfaces** — the sphere, the torus with a meridian and a longitude, genus 2, and a handle with a crosscap (`picture-topology-surfaces`) | ![](picture-topology-surfaces.svg) | ![](picture-topology-surfaces-dark.svg) |
+| **The Frobenius relation** — three cobordisms from two circles to two circles, of the genus 0 (`picture-topology-cobordisms`) | ![](picture-topology-cobordisms.svg) | ![](picture-topology-cobordisms-dark.svg) |
+| **Two coverings of a wedge of two circles** — one with six sheets that is regular, one with three sheets that is not (`picture-topology-coverings`) | ![](picture-topology-coverings.svg) | ![](picture-topology-coverings-dark.svg) |
+| **Coverings of the circle and an evenly covered disk** — an illustration (`picture-topology-circle-covers`) | ![](picture-topology-circle-covers.svg) | ![](picture-topology-circle-covers-dark.svg) |
+| **The star and the link of a vertex** — in a complex whose facets do not overlap (`picture-topology-star-link`) | ![](picture-topology-star-link.svg) | ![](picture-topology-star-link-dark.svg) |
+| **A complex and its barycentric subdivision** — with the same Euler characteristic (`picture-topology-subdivision`) | ![](picture-topology-subdivision.svg) | ![](picture-topology-subdivision-dark.svg) |
+
 ## Graphs
 
 Graphs are Lean values (`PILeanTest/Examples.lean`, `GraphFigures`), laid out by

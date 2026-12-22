@@ -128,6 +128,18 @@ import PILean.Picture.Page
 import PILean.Picture.Resolve
 import PILean.Picture.Scalar
 import PILean.Picture.Style
+import PILean.Topology
+import PILean.Topology.Basic
+import PILean.Topology.Braid
+import PILean.Topology.Cobordism
+import PILean.Topology.Complex
+import PILean.Topology.Covering
+import PILean.Topology.KnotTable
+import PILean.Topology.Laurent
+import PILean.Topology.Link
+import PILean.Topology.Polygon
+import PILean.Topology.Reidemeister
+import PILean.Topology.Surface
 
 /-!
 # PILean
@@ -139,7 +151,9 @@ An image library written only in Lean. It has these parts:
 * a compositor of display lists into BGRA pixel buffers (`PILean.Compositor`)
 * PNG and SVG output
 * plots, plane figures and graphs
-* diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`).
+* diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`)
+* knots, braids, surfaces, cobordisms, coverings and simplicial complexes as elements of a picture
+  (`PILean.Topology`).
 
 Refer to `README.md` and `docs/DESIGN.md`.
 -/

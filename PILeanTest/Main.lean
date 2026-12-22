@@ -58,6 +58,8 @@ import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.PictureTrust
+import PILeanTest.Topology
+import PILeanTest.TopologyPictures
 import PILeanTest.HidingChecks
 import PILeanTest.DecodeChecks
 import PILeanTest.LeantexTrust
@@ -109,6 +111,8 @@ the lettering specimen sheet (`lettering-specimen.svg` and `.png`); `--anim-benc
 under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools on hostile
 folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
 LeAnTeX (`PILeanTest.TeX`).
+`--topology-checks` runs only the checks of knots, surfaces and complexes with their gallery files,
+and `--topology-update` writes these files (`PILeanTest.Topology`).
 `lake exe pilean-test --png-out DIR` writes the PNG writer's files to `DIR` for
 `tools/png-check.py`.
 `lake exe pilean-test --anim-out DIR` writes sample GIF and APNG files to `DIR` for other software
@@ -128,8 +132,11 @@ def driverModules : Array Lean.Name := test_modules%
 def galleryModules : Array String :=
   #["PILeanTest.Examples", "PILeanTest.ProvedExamples", "PILeanTest.PlaneExact",
     "PILeanTest.Diagrams", "PILeanTest.AlgebraDiagrams", "PILeanTest.NumberDiagrams",
-    "PILeanTest.Explorers", "PILeanTest.ComplexDiagrams", "PILeanTest.MotionFigures"]
+    "PILeanTest.Explorers", "PILeanTest.ComplexDiagrams", "PILeanTest.MotionFigures",
+    "PILeanTest.TopologyPictures"]
 
+-- `figures%` checks the link of each figure of the gallery again in this one declaration
+set_option maxHeartbeats 1000000 in
 /-- Every figure of the gallery has a standing: linked to a theorem, or marked an illustration, so
 `pilean-build --require-standing` builds it. -/
 def standingChecks : Array (String × Bool) :=
@@ -183,6 +190,12 @@ def main (args : List String) : IO UInt32 := do
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
+  | ["--topology-checks"] =>
+    let r := PILeanTest.Topology.checks ++ (← PILeanTest.Topology.goldenChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--topology-update"] => let _ ← PILeanTest.Topology.goldenChecks true; return 0
   | ["--picture-out", dir] => PictureRender.writeFiles dir; return 0
   | ["--compare-out", dir] => Raster.writeCompare dir; return 0
   | ["--pdf-out", dir] => PdfChecks.writeCompare dir; return 0
@@ -299,6 +312,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
+    PILeanTest.Topology.checks ++ (← PILeanTest.Topology.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++

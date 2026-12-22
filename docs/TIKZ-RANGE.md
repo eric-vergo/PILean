@@ -760,10 +760,10 @@ none of their syntax.
 |---|---|---|---|---|---|
 | Dynkin diagrams of finite and affine types | dynkin-diagrams | absent | F3 | G-15 Dynkin diagrams | exact: nodes, bond multiplicities and arrow directions are those of the Cartan matrix given as data |
 | Root systems of rank 2 with chambers | rank-2-roots | absent | F3 | G-16 Root systems | exact: every root, in the rationals with root 3 where needed; decidable: closed under its reflections |
-| Knots from a stored table of diagrams | knots; spath3 | absent | F3 (a table of hand-laid diagrams: the prime knots up to seven crossings) | G-25 Trefoil and figure-eight | exact: the crossing list (which strand is over) as data; the curve shapes: illustration |
-| Torus knots | knots (by a parametric curve) | absent | F3 | G-25 Trefoil (as the torus knot of type 2, 3) | exact: the parameters and the crossing pattern; the curve: illustration |
+| Knots from a stored table of diagrams | knots; spath3 | present: `Topology.knot`, `Topology.link` (the 14 prime knots and 18 links up to seven crossings), `LinkDiagram` | F3 | G-25 Trefoil and figure-eight; built (F3): `picture-topology-knots`, `picture-topology-knot-table` | exact: the crossings (which strand is over), their signs, the Jones polynomial; the curve shapes: illustration; the type of the knot: tested by invariants |
+| Torus knots | knots (by a parametric curve) | present: `Topology.torusKnot` | F3 | G-25 Trefoil (as the torus knot of type 2, 3); built (F3): `picture-topology-torus-knots` | exact: the parameters and the crossings with their signs; the curve: illustration |
 | Knot laid out from an arbitrary code | no TikZ package does this | absent | not supported this round | none | none |
-| Braids | braids | partial: `FinPerm.wiring` (straight strands, crossings without over and under) | F3 | G-27 Braid and its closure | exact: the braid word; decidable: the permutation of the strands |
+| Braids | braids | present: `Topology.BraidWord` with `diagram`, `closure` and `ring`; `FinPerm.wiring` (straight strands, crossings without over and under) | F3 | G-27 Braid and its closure; built (F3): `picture-topology-braid` | exact: the braid word, the sign of the crossing of each letter; decidable: the permutation of the strands |
 | String diagrams of monoidal categories | no single standard package (drawn with TikZ nodes and curves) | absent | F3 | G-32 Zig-zag identities | exact: the boxes, wires and their connections as data; wire shapes: illustration |
 | Young diagrams and tableaux | ytableau; youngtab | present: `Diagram.YoungShape`, `Tableau` (English and French) | R5 | G-19 Young's lattice | exact: the cells and entries |
 | Skew shapes and colored cells in tableaux | ytableau | absent | R5 | G-19 Young's lattice (variant) | exact: the cells |
@@ -774,7 +774,7 @@ none of their syntax.
 | Fractals by iterated function systems and L-systems | lindenmayersystems; fractal decorations | absent | F3 | G-18 Free group Cayley graph (same builder); manual: Koch curve | exact: every vertex at a stated depth, for maps over the field |
 | Fractals by escape time (Mandelbrot and Julia sets) | no TikZ package (rendered outside) | absent | F2b (the raster mechanism of phase coloring) | manual: escape-time raster | illustration |
 | Automata and transition diagrams | automata library | absent | F3 | G-39 DFA | exact: the automaton; decidable: accepts or rejects a given word |
-| Simplicial complexes | no special package | absent | F3 | G-28 Simplicial complex | exact: the faces drawn are the faces of the data; decidable: closed under taking faces |
+| Simplicial complexes | no special package | present: `Topology.SimplicialComplex` with `star`, `linkOf`, `barycentric` | F3 | G-28 Simplicial complex; built (F3): `picture-topology-star-link`, `picture-topology-subdivision` | exact: the faces drawn are the faces of the data, closed under taking faces; decidable: the star, the link, the Euler characteristic, no overlaps |
 | Feynman-style graphs | tikz-feynman | absent | not supported this round as a kind: a physics convention with its own layout; wavy and curly lines come from C1 decorations | none | none |
 | Circuits and physics pictures | circuitikz; tikz optics and physics packages | absent | not supported this round: out of scope | none | none |
 | Number lines with intervals | no special package (tkz-fct, hand drawing) | absent | F2a (a panel with one axis) | G-23 Ford circles (base line); manual: intervals | exact: every marked point and whether each end is open or closed |
@@ -791,7 +791,10 @@ none of their syntax.
 | Phase and domain coloring | no TikZ package (rendered outside) | present: `Raster.DomainColouring` (illustration) | F2b | G-13 Phase portrait | illustration: the raster; exact: the overlay |
 | Commutative diagrams | tikz-cd | present: `CommDiagram` | R5, F4 | Table 3 | see Table 3 |
 | Cayley tables and Cayley graphs | no special package | present: `FinMagma.table`, `cayley` | R5 | X-04 Quaternion and alternating groups | exact: cell `(a, b)` holds `a * b`; every arrow joins `g` to `g * s` |
-| Surfaces as polygons with identified edges | no special package | absent | C1 (marks on paths), G1 | G-26 Torus as a square | exact: the edge word as data |
+| Surfaces as polygons with identified edges | no special package | present: `Topology.EdgeWord` | C1 (marks on paths), F3 | G-26 Torus as a square; built (F3): `picture-topology-polygons` | exact: the edge word as data; decidable: the classes of the corners, the Euler characteristic, the orientation |
+| Reidemeister moves | knots; spath3 | present: `Topology.reidemeister1`, `reidemeister2`, `reidemeister3` | F3 | built (F3): `picture-topology-moves` | exact: the ends and the crossings of the two sides, the Kauffman bracket; the curve shapes: illustration |
+| Surfaces with handles, and cobordisms, as line drawings | no special package | present: `Topology.ClosedSurface`, `Topology.Cobordism` | F3 | built (F3): `picture-topology-surfaces`, `picture-topology-cobordisms` | exact: the numbers of handles, crosscaps, pieces and circles; the lines: illustration |
+| Covering spaces | no special package | present: `Topology.RoseCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered` | F3 | built (F3): `picture-topology-coverings`, `picture-topology-circle-covers` | exact: the lifts of a covering of a wedge of circles; decidable: connected, regular; the helix and the stack of disks: illustration |
 | Pictures of proofs without words (dissections) | no special package | partial: polygons with exact vertices | F1 | G-01 Pythagoras | exact: the pieces; decidable: equal areas by exact arithmetic |
 
 ## Table 6: Manim Community
@@ -1111,10 +1114,10 @@ package, the rows marked "kept" among them.
 | Table 2: pgfplots | 73 | 28 | 4 | 41 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 20 | 14 | 25 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 15 | 24 | 43 | 80 | 2 |
-| Table 5: specialized mathematical pictures | 35 | 13 | 5 | 17 | 32 | 3 |
+| Table 5: specialized mathematical pictures | 38 | 21 | 4 | 13 | 35 | 3 |
 | Table 6: Manim Community | 115 | 14 | 42 | 59 | 96 | 19 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 595 | 150 | 161 | 284 | 534 | 61 |
+| All capability tables | 598 | 158 | 160 | 280 | 537 | 61 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.
