@@ -81,7 +81,7 @@ structure BakeOptions where
   maxPixels : Nat := 1 <<< 24
   /-- The most bytes of frames held at one time by the writers that hold them. -/
   maxBytes : Nat := 1 <<< 31
-  /-- The number of tasks that draw at one time. -/
+  /-- The number of threads that draw at one time. -/
   workers : Nat := 8
   /-- The number of consecutive frames that one task draws. -/
   chunk : Nat := 8
@@ -267,7 +267,10 @@ def foldFrames [DecidableEq K] {m : Type → Type} [Monad m] [MonadExceptOf Stri
     let tasks := (List.range width).filterMap fun k =>
       let lo := start + k * chunk
       if lo < p.count then
-        some (Task.spawn fun _ => p.run prepared ends lo (min p.count (lo + chunk)))
+        -- A thread of its own: tasks spawned together on the shared pool can all go to one
+        -- worker that is idle at that moment.
+        some (Task.spawn (prio := .dedicated) fun _ =>
+          p.run prepared ends lo (min p.count (lo + chunk)))
       else none
     for task in tasks do
       match task.get with
