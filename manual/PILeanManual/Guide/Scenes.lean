@@ -284,6 +284,54 @@ file, of the frames, of the video and of the slides use {name}`PILean.Scene.at`:
 * A slide is the picture at a pause point ({name}`PILean.Scene.slides`).
 * {name}`PILean.Scene.atAll` gives the pictures at many times and prepares the scene only once.
 
+# A Scene on a Page
+%%%
+tag := "scenes-page"
+%%%
+
+A scene that is marked `@[figure]` is a figure. `:::figure` shows it in a Verso page, with the
+controls that a {ref "motions-page"}[motion] has. Each pause point is a step. The directive takes
+the full name of the scene.
+
+```lean
+@[figure illustration]
+def squareSlides : Scene Rat where
+  title := "A square moves"
+  stage := [ box (-1, -1) (1, 1) |>.tint |>.named "square" ]
+  play :=
+    [ pause "start" "The center is at the origin.",
+      slide "square" (3, 0),
+      pause "end" "The center is at $(3, 0)$." ]
+```
+
+```
+:::figure PILeanManual.Scenes.squareSlides (alt := "A square moves three units to the right.")
+A square moves.
+:::
+```
+
+:::figure PILeanManual.Scenes.squareSlides (alt := "A square moves three units to the right.")
+A square moves.
+:::
+
+* *Caption*: the text of a pause point. A formula is between dollar signs. `\\$` is a dollar sign.
+* *End*: a scene with a `loop` starts again. A scene without one plays once and stays on its last
+  picture, and a button plays it again.
+* *Poster*: the picture that waits when the reader does not want motion. `poster` of the scene
+  gives its time.
+* *Stills*: print, and a page without scripts, show the picture of each pause point with its
+  caption. They show the poster when the scene has no pause point.
+
+An HTML page that is not a Verso document shows the same. {name}`PILeanVerso.scenePage` gives the
+text of a page, in one file. {name}`PILeanVerso.sceneFigure` and {name}`PILeanVerso.sceneHead` give
+its parts, for a page of your own.
+
+```lean
+def squarePage : Except String String :=
+  squareSlides.web.bind fun w =>
+    PILeanVerso.scenePage "A scene" #[{ web := w, id := "square", caption := "A square moves." }]
+```
+
 ```lean -show
 end PILeanManual.Scenes
 ```

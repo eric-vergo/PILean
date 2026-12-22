@@ -41,16 +41,34 @@ manifest's `stills`, every key when it lists none; still files exist for those k
 by the key's index), in order: item `i`, of key `k`, shows exactly the files of key `k` likewise,
 with its caption `Step i+1 of N: …`, `N` the number of stills.
 
+The page player's controls (`div.pilean-player`, between the stage and the list) must be the
+motion's (`player_problem`): the cycle is the manifest's; the scrub bar lies in it, with the bar's
+ends the slider's; there is one caption for each still, `Step i+1 of N: …`, the same as those of
+the stills the page lists next, in order, and holds no markup but its formulas, which it then has
+as words too (`caption_problem`); each step begins at or before its moment, not
+before the moment of the step before it, and all of them lie on the bar; the marks are where
+the moments are; and the poster's moment is that of the poster key's step.
+
+A scene's moving picture (the file `X-live.svg` beside `X.svg` and `X-poster.svg`) is compared with
+its file like any other picture; its own `style` element, the first element after the record, is
+part of what is compared, and may name nothing but its color classes. The pictures shown with it
+are the scene's too (`scene_problem`): the still over it is the poster, the list has the still of
+each pause point in order (the poster's when there is none), and the captions of the player's
+controls are `Step i+1 of N: …`, the same as those of the stills, `N` the number of pause points
+that have files.
+
 Exit status 0 when every picture holds, 1 otherwise (each failure is printed).
 """
 
 import glob
 import hashlib
+import html
 import json
 import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from fractions import Fraction
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 SOURCE_NS = "{https://github.com/eric-vergo/PILean/ns/source/1}"
@@ -225,14 +243,25 @@ def theme_css(pid, pairs, opacities):
             rules('html:not([data-theme="light"])') + "}")
 
 
-def page_theme(text):
+# What the style sheet of a scene's picture may have: rules for its color classes, in both themes.
+SCENE_STYLE = re.compile(r"(?:(?::root(?::not\(\[data-theme=light\]\)|\[data-theme=dark\]) )?"
+                         r"\.pilean-[a-z0-9-]+\{[a-z-]+:[#a-z0-9.]+\}|"
+                         r"@media \(prefers-color-scheme:dark\)\{|\})*")
+
+
+def page_theme(text, scene=False):
     """The text of the picture's theme `style` element, empty without one; an error if the
-    picture has another `style` element."""
+    picture has another `style` element. The picture of a scene (`scene`) has its own one."""
     root = ET.fromstring(text)
     styles = [k for k in root.iter(SVG_NS + "style")]
     kids = list(root)
     first = kids[0] if kids and kids[0].tag == SVG_NS + "style" and \
         kids[0].get("class") == "pilean-theme" else None
+    if scene:
+        if styles != kids[:1] or first is not None or styles[0].attrib or \
+                not SCENE_STYLE.fullmatch(styles[0].text or ""):
+            raise ValueError("a scene's style element other than one of color classes")
+        return root.get("id") or "", ""
     if any(st is not first for st in styles):
         raise ValueError("a style element other than the theme's first one")
     return root.get("id") or "", (first.text or "") if first is not None else ""
@@ -282,8 +311,20 @@ def motion_problem(svg, data, figs, path, entry, manifest):
     return same(page_body(svg), live)
 
 
-KEYS = re.compile(r'</div><ol class="pilean-motion-keys(?: [^"]*)?"[^>]*>(.*?)</ol>', re.S)
-WRAPPER = re.compile(r'<div class="(pilean-motion(?: [^"]*)?)" data-bp-motion')
+PLAYER = re.compile(r'</div>(<div class="pilean-player" [^>]*>.*?<span class="pilean-player-status"'
+                    r'[^>]*></span></div>)', re.S)
+CAPTION = re.compile(r'<p class="pilean-player-caption" data-start="([^"]*)" data-time="([^"]*)"'
+                     r'(?: data-name="[^"]*")?(?: data-say="([^"]*)")?>(.*?)</p>', re.S)
+LISTED = re.compile(r'<p class="pilean-motion-key-caption">(.*?)</p>', re.S)
+# A formula of a caption: its source for the page's typesetter with the formula as words, or one
+# typeset when the site was built.
+FORMULA = re.compile(r'<span class="pilean-formula"><code class="(?:bp_)?math inline"[^>]*>[^<]*'
+                     r'</code><span class="pilean-formula-text">([^<]*)</span></span>|'
+                     r'<span class="bp_math inline bp_math_static"[^>]*>.*?'
+                     r'<span class="bp_math_source" aria-hidden="true">[^<]*</span></span>', re.S)
+KEYS = re.compile(r'<ol class="pilean-motion-keys(?: [^"]*)?"[^>]*>(.*?)</ol>', re.S)
+WRAPPER = re.compile(r'<div class="(pilean-motion(?: [^"]*)?)"(?: data-pilean-scene)? '
+                     r'data-bp-motion')
 
 
 def refs(html, attr):
@@ -300,6 +341,74 @@ def key_files(stem, k, manifest, narrow):
     return sorted(pair(stem)), sorted(pair(stem + "-narrow") if narrow else [])
 
 
+def caption_problem(caption, say):
+    """None if the markup `caption` is text and formulas, and `say` (the attribute `data-say`, empty
+    when there is none) the same as words exactly when there is a formula; else why not."""
+    words, texts, last = [], [], 0
+    for m in FORMULA.finditer(caption):
+        texts.append(caption[last:m.start()])
+        words.append(m.group(1))
+        last = m.end()
+    texts.append(caption[last:])
+    if any("<" in t for t in texts):
+        return f"the caption {caption[:120]!r} holds markup that is not a formula"
+    if not words:
+        return f"the caption {caption[:120]!r} has words of its own, but no formula" if say else None
+    # a formula typeset when the site was built has its words only here
+    plain = lambda t: re.escape(html.unescape(t))  # noqa: E731
+    want = plain(texts[0]) + "".join(
+        ("(?:.+?)" if w is None else plain(w)) + plain(t) for w, t in zip(words, texts[1:]))
+    if not re.fullmatch(want, html.unescape(say), re.S):
+        return f"the words {say!r} are not those of the caption {caption[:120]!r}"
+    return None
+
+
+def player_problem(player, entry, poster, listed):
+    """None if the controls `player` (their markup) are the motion's, as the module docstring
+    says, else why not. `listed` are the captions of the stills that follow in the page."""
+    attrs = dict(re.findall(r'\b(data-[a-z]+)="([^"]*)"', player.split(">", 1)[0]))
+    try:
+        duration, first, last, at = (float(attrs["data-" + k])
+                                     for k in ("duration", "first", "last", "poster"))
+        found = CAPTION.findall(player)
+        steps = [(float(a), float(t), html.unescape(c)) for a, t, _, c in found]
+        slider = re.search(r'<input type="range" min="([^"]*)" max="([^"]*)"', player)
+        ends = [float(x) for x in slider.groups()]
+        marks = [float(x) for x in re.findall(
+            r'<circle class="pilean-player-mark" cx="([^"]*)%"', player)]
+    except (KeyError, ValueError, AttributeError) as e:
+        return f"its times cannot be read ({e!r})"
+    if abs(duration - float(Fraction(entry["cycle"]))) > 1e-4:
+        return f"its cycle is {duration} s, the manifest's {entry['cycle']} s"
+    if not 0 <= first < last <= duration or ends != [first, last]:
+        return f"its bar covers {first} to {last} s (slider {ends}) of {duration} s"
+    stills = still_keys(entry)
+    n = len(stills)
+    have = [c for _, _, c in steps]
+    if len(have) != n or any(not c.startswith(f"Step {i + 1} of {n}: ")
+                             for i, c in enumerate(have)):
+        return f"its captions {have} are not the steps 1 to {n}"
+    if have != listed[:n]:
+        return f"its captions are {have}, those of the stills {listed[:n]}"
+    for _, _, say, caption in found:
+        why = caption_problem(caption, say)
+        if why:
+            return why
+    if "data-once" in player.split(">", 1)[0]:
+        return "it is played once, and a motion repeats"
+    before = first
+    for i, (start, time, _) in enumerate(steps):
+        if not before <= start <= time <= last:
+            return f"step {i + 1} (from {start} s, at {time} s) is out of order"
+        before = time
+    places = [(t - first) / (last - first) * 100 for _, t, _ in steps]
+    if len(marks) != len(places) or any(abs(m - p) > 0.01 for m, p in zip(marks, places)):
+        return f"its marks are at {marks} %, its steps at {places} %"
+    if at != steps[stills.index(poster)][1]:
+        return f"its poster is at {at} s, not at the moment of the step of key {poster}"
+    return None
+
+
 def stills_problem(text, end, path, manifest, entry, poster):
     """None if the pictures shown with the moving picture that ends at `end` are the motion's
     files, as the module docstring says, else why not."""
@@ -312,14 +421,20 @@ def stills_problem(text, end, path, manifest, entry, poster):
     have = (refs(m.group(1), "src"), refs(m.group(1), "srcset"))
     if have != want:
         return f"the still over it shows {have}, not the poster key's files {want}"
-    rest = text[m.end():m.end() + 200]
-    if rest.startswith('</div></div>'):
+    pm = PLAYER.match(text, m.end())
+    if pm is None:
+        return "no player's controls after the stage"
+    listed = [html.unescape(c) for c in LISTED.findall(text, pm.end())]
+    why = player_problem(pm.group(1), entry, poster, listed)
+    if why:
+        return f"the player's controls are not the motion's: {why}"
+    if text.startswith('</div>', pm.end()):
         wrappers = list(WRAPPER.finditer(text, 0, end))
         bare = bool(wrappers) and "pilean-motion-bare" in wrappers[-1].group(1).split()
         return None if bare else "no list of stills, and not marked pilean-motion-bare"
-    lm = KEYS.match(text, m.end())
+    lm = KEYS.match(text, pm.end())
     if lm is None:
-        return "no list of stills after the stage"
+        return "no list of stills after the player's controls"
     items = re.findall(r'<li class="pilean-motion-key"[^>]*>(.*?)</li>', lm.group(1), re.S)
     stills = still_keys(entry)
     n = len(stills)
@@ -337,6 +452,50 @@ def stills_problem(text, end, path, manifest, entry, poster):
     return None
 
 
+def scene_stem(path, manifest):
+    """The files' common name if `path` is the moving picture of a scene, else None."""
+    stem = path[:-len("-live.svg")] if path.endswith("-live.svg") else None
+    return stem if stem and f"{stem}.svg" in manifest and f"{stem}-poster.svg" in manifest else None
+
+
+def scene_problem(text, end, stem, manifest):
+    """None if what the page shows with the scene's moving picture that ends at `end` is the
+    scene's, as the module docstring says, else why not."""
+    def pair(name):
+        return [p for p in (f"{stem}-{name}-dark.svg", f"{stem}-{name}.svg") if p in manifest]
+    keys = []
+    while f"{stem}-key-{len(keys)}.svg" in manifest:
+        keys.append(f"key-{len(keys)}")
+    n = len(keys)
+    m = re.compile(r'<span class="pilean-motion-still"[^>]*>(.*?)</span></div>', re.S).match(
+        text, end)
+    if m is None or refs(m.group(1), "src") != pair("poster"):
+        return "the still over it is not the poster"
+    pm = PLAYER.match(text, m.end() - len("</div>"))
+    after = pm.end() if pm else m.end()
+    found = CAPTION.findall(pm.group(1)) if pm else []
+    captions = [c for _, _, _, c in found]
+    if pm and (len(captions) != n or any(not c.startswith(f"Step {i + 1} of {n}: ")
+                                         for i, c in enumerate(captions))):
+        return f"the player's {len(captions)} captions are not the steps 1 to {n}"
+    for _, _, say, caption in found:
+        why = caption_problem(caption, say)
+        if why:
+            return why
+    lm = KEYS.match(text, after)
+    if lm is None:
+        wrappers = list(WRAPPER.finditer(text, 0, end))
+        bare = bool(wrappers) and "pilean-motion-bare" in wrappers[-1].group(1).split()
+        return None if bare else "no list of stills, and not marked pilean-motion-bare"
+    items = re.findall(r'<li class="pilean-motion-key"[^>]*>(.*?)</li>', lm.group(1), re.S)
+    if [refs(li, "src") for li in items] != [pair(k) for k in keys or ["poster"]]:
+        return f"its list does not show the stills {keys or ['poster']} in order"
+    listed = LISTED.findall(lm.group(1))
+    if pm and listed != captions:
+        return "the captions of its stills are not those of the player"
+    return None
+
+
 def still_keys(entry):
     """The keys of a motion that are stills, in order, from its manifest entry: its `stills`, or
     every key when it lists none."""
@@ -347,7 +506,7 @@ def main(site, figs=None):
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
         manifest = {e["path"]: e for e in json.load(f)["files"]}
-    checked, failures, motions = 0, [], 0
+    checked, failures, motions, scenes = 0, [], 0, 0
     for page in sorted(glob.glob(os.path.join(site, "**", "index.html"), recursive=True)):
         with open(page, encoding="utf-8") as f:
             text = f.read()
@@ -374,7 +533,8 @@ def main(site, figs=None):
                 failures.append(f"{name}: {path} does not have the manifest's SHA-256")
                 continue
             try:
-                pid_text, css = page_theme(svg)
+                stem = scene_stem(path, manifest)
+                pid_text, css = page_theme(svg, scene=stem is not None)
                 want = theme_css(pid_text, entry.get("darkColours", []),
                                  entry.get("darkOpacities", []))
                 if css != want:
@@ -387,6 +547,9 @@ def main(site, figs=None):
                         why = stills_problem(text, end, path, manifest, entry, int(poster))
                 else:
                     why = same(page_body(svg), file_body(data))
+                    if stem is not None:
+                        scenes += 1
+                        why = why or scene_problem(text, end, stem, manifest)
             except (ET.ParseError, ValueError) as e:
                 why = f"cannot be read ({e})"
             if why:
@@ -394,7 +557,7 @@ def main(site, figs=None):
     for line in failures:
         print(f"inline: {line}")
     print(f"inline: {checked - len(failures)} of {checked} inline pictures match their files "
-          f"({motions} of them moving pictures of motions)")
+          f"({motions} of them moving pictures of motions, {scenes} of scenes)")
     return 1 if failures or checked == 0 else 0
 
 

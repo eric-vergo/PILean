@@ -536,6 +536,52 @@ elif how == "event":
 elif how == "link":
     s = once(s, '<span class="pilean-motion-still"',
              '<a href="x">x</a><span class="pilean-motion-still"')
+elif how.startswith("player-"):
+    # the controls of the first motion of the page, up to its list of stills
+    i = s.index('<div class="pilean-player" hidden')
+    j = s.index('<ol class="pilean-motion-keys', i)
+    box = s[i:j]
+    button = '<button type="button" data-action="play"'
+    s = s[:i] + {
+        "player-missing": lambda: "",
+        "player-shown": lambda: once(box, " hidden", ""),
+        "player-cycle": lambda: once(box, 'data-duration="', 'data-duration="1'),
+        "player-caption": lambda: once(box, "Step 1 of 3: ", "Step 1 of 3: Not "),
+        "player-step": lambda: re.sub(r'data-time="[^"]*"', 'data-time="1"', box, count=1),
+        "player-mark": lambda: re.sub(r'cx="[^"]*%"', 'cx="99%"', box, count=1),
+        "player-poster": lambda: re.sub(r'data-poster="[^"]*"', 'data-poster="1"', box),
+        "player-submit": lambda: once(box, button, button.replace('"button"', '"submit"')),
+        "player-autofocus": lambda: once(box, button, button + ' autofocus=""'),
+        "player-autocomplete": lambda: once(box, ' autocomplete="off"', ""),
+        "player-nameless": lambda: once(box, 'aria-label="Play" ', ""),
+        "player-once": lambda: once(box, " data-poster=", ' data-once data-poster='),
+        "player-words": lambda: re.sub(r'data-say="Step 1 of 3: [^"]*"', 'data-say="Step 1 of 3: Q"',
+                                       box, count=1),
+        "player-silent": lambda: re.sub(r' data-say="[^"]*"', "", box, count=1),
+        "player-formula-link": lambda: once(box, '<span class="bp_math_source"',
+                                            '<a href="x">x</a><span class="bp_math_source"'),
+        "player-formula-use": lambda: once(box, 'xlink:href="#', 'xlink:href="x.svg#'),
+        "player-formula-event": lambda: once(box, '<wbr>', '<wbr onclick="x()">')
+            if "<wbr>" in box else once(box, "<svg xmlns", '<svg onclick="x()" xmlns'),
+        "player-link": lambda: once(box, "Step 1 of 3: ", 'Step 1 of 3: <a href="x">x</a>'),
+    }[how]() + s[j:]
+elif how == "clock-mixed":
+    s = once(s, 'repeatCount="indefinite"', 'repeatCount="1" fill="freeze"')
+elif how == "clock-once":
+    s = once(s, '<div class="pilean-player" hidden', '<div class="pilean-player" hidden data-once')
+elif how == "clock-frozen":
+    i = s.index('id="quarter-motion-mw"')
+    j = s.index('<div class="pilean-player" hidden', i)
+    s = s[:i] + s[i:j].replace('repeatCount="indefinite"', 'repeatCount="1" fill="freeze"') + s[j:]
+elif how == "clock-length":
+    s = re.sub(r'(<animate[^>]* dur=")', r'\g<1>1', s, count=1)
+elif how == "still-formula-link":
+    i = s.index('id="quarter-motion-keys"')
+    j = s.index('<span class="bp_math_source"', i)
+    s = s[:j] + '<a href="x">x</a>' + s[j:]
+elif how == "button":
+    s = once(s, '<span class="pilean-motion-still"',
+             '<button type="button">x</button><span class="pilean-motion-still"')
 elif how == "raw-actor":
     op = os.path.join(site, "Figures", "Example.oddMotion", "index.html")
     t = open(op, encoding="utf-8").read()
@@ -553,14 +599,23 @@ elif how == "words":
 open(page, "w", encoding="utf-8").write(s)
 PY
 }
-for how in live poster style poster-group still dark-stills non-still errors-left; do
+for how in live poster style poster-group still dark-stills non-still errors-left \
+    player-missing player-cycle player-caption player-step player-mark player-poster player-once \
+    player-words player-silent; do
   tamper_motion "$how"
   desc="the inline check refuses a motion whose $how was changed"
   check bash -c "! python3 -I '$site_checks'/inline_check.py '$scratch/page' >/dev/null"
 done
-for how in event link raw-actor; do
+for how in event link raw-actor button player-shown player-submit player-autofocus \
+    player-nameless player-autocomplete player-link player-formula-link player-formula-use player-formula-event \
+    still-formula-link; do
   tamper_motion "$how"
   desc="the markup check refuses a motion with an added $how"
+  check bash -c "! python3 -I '$site_checks'/markup_check.py '$scratch/page' >/dev/null"
+done
+for how in mixed once frozen length; do
+  tamper_motion "clock-$how"
+  desc="the markup check refuses a motion whose animations are not one film's ($how)"
   check bash -c "! python3 -I '$site_checks'/markup_check.py '$scratch/page' >/dev/null"
 done
 for how in steps words; do

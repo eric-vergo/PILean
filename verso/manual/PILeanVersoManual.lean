@@ -6,7 +6,9 @@ import PILeanVersoManual.Themes
 import PILeanVersoManual.Table
 import PILeanVersoManual.Render
 import PILeanVersoManual.Style
+import PILeanVersoManual.Player
 import PILeanVersoManual.Common
+import PILeanVersoManual.Plain
 import PILeanVersoManual.Block
 import PILeanVersoManual.Index
 import PILeanVersoManual.PageData

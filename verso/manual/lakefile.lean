@@ -21,9 +21,9 @@ It needs Verso only (no Verso Blueprint), at the commits the Blueprint adapter u
 open Lake DSL
 
 require subverso from git "https://github.com/eric-vergo/subverso" @
-  "81e03c895050c0db85c1931d5b783c08bc612ae7"
+  "a8378f20849c32687244f802c72311fc550df371"
 require verso from git "https://github.com/eric-vergo/verso" @
-  "4bcda3e76c851d9035cf4c59f62fff3e32834695"
+  "9d7378959389dd1c2b5af27c95ba552feba8c36d"
 require pilean from "../.."
 
 package «pilean-verso-manual» where
@@ -59,6 +59,9 @@ lean_exe «pilean-verso-manual-example» where
 (`PILeanVerso.siteLinkProblems`). -/
 lean_exe «pilean-site-links» where
   root := `SiteLinksMain
+
+/-- The checks of scenes in pages, a part of the test driver. -/
+lean_lib SceneChecks
 
 /-- The checks of the Manual-genre adapter (`lake test`): the example manual is generated twice
 and its pages and files are inspected. -/

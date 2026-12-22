@@ -113,9 +113,10 @@ A motion whose strings hold markup & quotes: `<b>` "q" `]]>` --.
 A point going round the unit circle, with its height.
 :::
 
-The next six figures are motions of plane figures, drawn from exact key frames: each moves
-inline in the page, and shows its key frames as stills while it is hovered or focused, when
-animations are turned off, when the reader's system asks for reduced motion, and in print.
+The next six figures are motions of plane figures, drawn from exact key frames: each plays while
+it is in view, with controls and the caption of the current step below it. While animations are
+turned off, or the reader's system asks for reduced motion, it waits on its poster until the reader
+plays it. In print it shows its key frames as stills.
 
 :::figure quarterTurn (label := "quarter") (links := quarterTurn_spec) (alt := "A point P on the unit circle turns a quarter about the origin O, then holds.")
 A point turned a quarter about the origin.

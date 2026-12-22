@@ -7,6 +7,9 @@ import PILean.Scene.Basic
 import PILean.Scene.Clip
 import PILean.Scene.Semantics
 import PILean.Scene.Build
+import PILean.Scene.Track
+import PILean.Scene.Drawn
+import PILean.Scene.Web
 
 /-!
 # The scene core
@@ -24,5 +27,7 @@ gives all of it with one import.
   `Scene.standingAt`: the denotation and what it claims (`PILean.Scene.Semantics`).
 * `create`, `fadeIn`, `slide`, `turnAbout`, `paint`, `seq`, `together`, `lagged`, …: the surface
   (`PILean.Scene.Build`).
+* `Scene.web`, `Scene.WebData`, `Scene.WebOptions`: the scene as one animated SVG file, with its
+  pause points and stills (`PILean.Scene.Web`).
 * `PILean.Scene.Proofs`: what is proved of every scene.
 -/

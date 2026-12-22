@@ -9,7 +9,7 @@ import PILean.Trust.Attr
 # The example manual's motions
 
 Motions of plane figures, shown inline with their key stills (the shapes of PILean's gallery of
-motions), both illustrations:
+motions), both illustrations. The formulas of their captions are between dollar signs:
 
 * `quarterTurn`: a point turned a quarter about the origin, then held;
 * `slidePanels`: two panels on one clock, a point turned a quarter about the origin beside a point
@@ -37,7 +37,7 @@ def quarterKey (p : Q) : Plane.Figure :=
 @[figure illustration]
 def quarterTurn : Motion :=
   { keys := #[quarterKey (1, 0), quarterKey (0, 1), quarterKey (0, 1)]
-    captions := #["P on the unit circle at (1, 0).", "P turned a quarter about O, to (0, 1).",
+    captions := #["$P$ on the unit circle at $(1, 0)$.", "$P$ turned a quarter about $O$, to $(0, 1)$.",
       "Nothing moves."]
     steps := #[{ moves := #[("P", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
       MotionStep.idle]
@@ -66,7 +66,7 @@ stacked on small screens. -/
 def slidePanels : MotionPanels where
   panels := #[{ title := "Turn", motion := turner }, { title := "Slide", motion := slider }]
   captions := #["The start.", "X turns a quarter on the left and slides on the right.",
-    "X turns a quarter again on the left.", "Nothing moves."]
+    "$X$ turns again on the left: $\\frac{\\pi}{2} + \\frac{\\pi}{2} = \\pi$.", "Nothing moves."]
   info := { title := "A turn beside a slide",
             description := "Left: a point turns by quarters about the origin. Right: a point \
               slides one step to the right." }

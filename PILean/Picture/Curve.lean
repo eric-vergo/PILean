@@ -110,11 +110,13 @@ def steps (b : Bez) : Nat := if b.pts.size ≤ 2 then 1 else 32
 parameter, summed: element `i` is the length to the parameter `i / steps`. -/
 def table (b : Bez) : Array Float := Id.run do
   let n := b.steps
+  -- `UInt64.toFloat` is one instruction; `Nat.toFloat` goes through an exact scaling
+  let m := n.toUInt64.toFloat
   let mut out := #[0]
   let mut acc := 0
   let mut prev := b.first
   for i in [1:n + 1] do
-    let p := b.at_ (i.toFloat / n.toFloat)
+    let p := b.at_ (i.toUInt64.toFloat / m)
     acc := acc + (p - prev).norm
     out := out.push acc
     prev := p

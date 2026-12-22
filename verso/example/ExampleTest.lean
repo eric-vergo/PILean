@@ -176,6 +176,14 @@ def failsWith (used : Array FigureUse) (opts : SiteOptions) (what : String) : Bo
 /-- A site's options with a repository and a commit. -/
 def withRepo : SiteOptions := { repo := some "https://e.org/r", commit := some "abcd" }
 
+/-- Whether the player's film of the motion `a` can be played and has its steps where the rests of
+its stills are on its timeline (`rest`, `Timeline.restTime`). -/
+def filmAtRests {α : Type} [ToCheckedMotion α] (a : α) (rest : Nat → Rat) : Bool :=
+  let c := ToCheckedMotion.checked a
+  let f := Film.ofMotion (c.page c.main) (c.narrow.map c.page)
+  f.problem?.isNone && f.playable && f.duration == c.cycle &&
+    f.steps.map (·.time) == c.stillKeys.map rest
+
 /-- The checks that run code: a name and whether it holds. -/
 def checks : Array (String × Bool) := #[
   ("width: lengths accepted",
@@ -360,7 +368,17 @@ def checks : Array (String × Bool) := #[
       | .ok w => w.highlight && w.highlightRequired
       | .error _ => false),
   ("arguments: the last output folder counts",
-    outputDir ["--output", "a", "x", "--output", "b"] == "b" && outputDir [] == "_out")]
+    outputDir ["--output", "a", "x", "--output", "b"] == "b" && outputDir [] == "_out"),
+  ("player: the steps are at the rests of the stills, also with fades and keys that are no stills",
+    filmAtRests Example.quarterTurn Example.quarterTurn.timeline.restTime &&
+      filmAtRests Example.fifthTurn Example.fifthTurn.timeline.restTime &&
+      filmAtRests Example.slideAcross Example.slideAcross.timeline.restTime &&
+      filmAtRests Example.announceTurns Example.announceTurns.timeline.restTime &&
+      filmAtRests Example.twoFrames Example.twoFrames.report.timeline.restTime &&
+      filmAtRests Example.announcePanels Example.announcePanels.report.timeline.restTime &&
+      filmAtRests Example.oddMotion Example.oddMotion.report.timeline.restTime &&
+      (ToCheckedMotion.checked Example.announceTurns).stillKeys.size <
+        (ToCheckedMotion.checked Example.announceTurns).keyCount)]
 
 /-- Writes the files of one motion for the browser checks (see the module doc). -/
 def writeMotion (dir : System.FilePath) (name : String) (m : Plane.Motion) : IO Unit := do

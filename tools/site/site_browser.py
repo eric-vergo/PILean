@@ -107,8 +107,9 @@ TIMEOUT = 10000
 
 # The engines Playwright drives here. Chromium is the one a continuous-integration gate uses;
 # Firefox runs the motion checks too (`motion_browser.py --engine firefox`), the checks that rest
-# on an observation of Chromium saying that they do not apply there.
-ENGINES = ("chromium", "firefox")
+# on an observation of Chromium saying that they do not apply there; the player's checks
+# (`player_browser.py`) run in WebKit as well.
+ENGINES = ("chromium", "firefox", "webkit")
 
 
 def engine_option(args, default="chromium"):

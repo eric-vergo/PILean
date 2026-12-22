@@ -80,7 +80,8 @@ the manual's website" of {sourceFile}`THIRD-PARTY.md` gives the same information
   * The files of Verso
   * Apache License 2.0, copyright Lean FRO LLC
 *
-  * `-verso-data/pilean-explorer.js`, the figure files of the site, and the pages
+  * `-verso-data/pilean-explorer.js`, `-verso-data/pilean-player.js`, the figure files of the site,
+    and the pages
   * The files of PILean
   * Apache License 2.0
 :::

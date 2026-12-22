@@ -155,8 +155,8 @@ full license texts.
   the other files of `-verso-search/`, and the other scripts and style sheets of the site:
   Verso's own files (Verso's `static-web/` and sources). Apache License 2.0, copyright Lean FRO
   LLC (Verso's `LICENSE` and file headers, the same license as `LICENSE`).
-- `-verso-data/pilean-explorer.js`, `-verso-data/pilean-figures/` and the pages: PILean's own
-  files, under the Apache License 2.0 (`LICENSE`).
+- `-verso-data/pilean-explorer.js`, `-verso-data/pilean-player.js`, `-verso-data/pilean-figures/`
+  and the pages: PILean's own files, under the Apache License 2.0 (`LICENSE`).
 
 ## PILean's own test data
 

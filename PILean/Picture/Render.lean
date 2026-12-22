@@ -282,12 +282,19 @@ def fill (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule) : Ar
     #[Shape.group inner Affine.id 1 (some o) rule]
 
 /-- The line of the subpath `s` in the style `st`: the subpath cut by `shorten` and `trim`, its
-decoration, its tips with the line cut for them, a double line and a halo. `ends` is false for a
-subpath that takes no tips (a closed subpath, the outline of a node). -/
-def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) : Array Shape :=
+decoration, its tips with the line cut for them, a double line and a halo (a line with one of these
+two has its opacity as a whole). `ends` is false for a
+subpath that takes no tips (a closed subpath, the outline of a node). `sub` is the number of the
+subpath in its outline; each line without a decoration says which part of the subpath it is
+(`Canvas.LinePart`). -/
+def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) (sub : Nat := 0) :
+    Array Shape :=
   Id.run do
     let w := cx.width st
-    let ink := cx.ink st
+    -- a line of more than one color has its opacity as a whole
+    let layers := st.halo.isSome || st.double.isSome
+    let alpha := strokeAlpha st
+    let ink := if layers then cx.th.rgba (st.stroke.getD .ink) else cx.ink st
     let gap := max 0 ((st.double.map toFloat).getD 0)
     let full := if st.double.isSome then 2 * w + gap else w
     -- the part of the subpath that is drawn
@@ -295,10 +302,16 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) : A
     if !s.closed then
       if let some (a, b) := st.shorten then
         s := s.cut (toFloat a) (s.length - toFloat b)
+    let whole := s
+    let wholeLen := s.length
+    let mut trimLo : Float := 0
+    let mut trimHi : Float := wholeLen
     if let some (a, b) := st.trim then
-      let len := s.length
+      let len := wholeLen
       let a := max 0 (min 1 (toFloat a))
       let b := max 0 (min 1 (toFloat b))
+      trimLo := a * len
+      trimHi := b * len
       if a > 0 || b < 1 then s := s.cut (a * len) (b * len)
     if s.pieces.isEmpty then return #[]
     let tips := st.tips.getD {}
@@ -311,15 +324,22 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) : A
     let deco : Decorate.Result := match st.decoration with
       | some d => Decorate.decorate d body w cx.shapes
       | none => { line := Curve.ofSubs #[body] }
+    let part := fun (layer : Nat) =>
+      if st.decoration.isSome || !(wholeLen > 0) then none
+      else some ({ sub, layer, whole := Curve.ofSubs #[{ whole with closed := false }],
+                   lo := (trimLo + tailCut) / wholeLen, hi := (trimHi - headCut) / wholeLen,
+                   trimmed := st.trim.isSome } : LinePart)
     let mut out : Array Shape := #[]
     if !deco.line.cmds.isEmpty then
       if let some h := st.halo then
         out := out.push (Shape.path deco.line none
-          (some (cx.line { st with dash := none } (full + 2 * max 0 (toFloat h)) cx.th.page)))
-      out := out.push (Shape.path deco.line none (some (cx.line st full ink)))
+          (some { cx.line { st with dash := none } (full + 2 * max 0 (toFloat h)) cx.th.page with
+                  part := part 0 }))
+      out := out.push (Shape.path deco.line none (some { cx.line st full ink with part := part 1 }))
       if st.double.isSome then
         let inner := cx.th.rgba (st.doubleInk.getD .page)
-        out := out.push (Shape.path deco.line none (some (cx.line st gap inner)))
+        out := out.push (Shape.path deco.line none (some { cx.line st gap inner with
+          part := part 2 }))
     out := out ++ cx.pieces (deco.pieces ++ tailPieces ++ headPieces) ink
     for (t, p, dir) in deco.texts do
       out := out ++ cx.text t (cx.textSize st) (cx.textInk st) p dir
@@ -327,7 +347,7 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) : A
       if let some (shapes, _) := cx.pics.lookup name then
         let rot : Affine := { a := dir.x, b := dir.y, c := -dir.y, d := dir.x, e := p.x, f := p.y }
         out := out.push (Shape.group shapes rot)
-    return out
+    return if layers then #[Shape.group out Affine.id alpha] else out
 
 /-- True if the style draws a line. -/
 def stroked (st : StyleDelta) : Bool := st.stroked.getD true
@@ -346,7 +366,7 @@ def outline (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule)
     cx.fill st o rule ++
     (if stroked st then
       (List.range n).toArray.flatMap fun i =>
-        cx.strokeSub st (subs[i]?.getD default) (tips && i == 0) (tips && i + 1 == n)
+        cx.strokeSub st (subs[i]?.getD default) (tips && i == 0) (tips && i + 1 == n) i
     else #[])
   let shadow : Array Shape := match st.shadow with
     | some sh =>
@@ -884,15 +904,20 @@ section Draw
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- The picture drawn on the page by the measure of `cx`, with `unit` points to a world unit. -/
-def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
+/-- The picture placed on the page by the measure of `cx`, with `unit` points to a world unit, and
+the pass that has drawn its marks in the order of the picture. -/
+def Impl.drawMarks (pic : Picture K) (cx : Cx) (unit : Float) : Placed K × Pass K :=
   let L : Layout := ⟨unit⟩
   let placed := pic.placed cx.m L
   -- the depth of the evaluation: enough for the longest frame of the picture
   let longest := placed.marks.foldl (fun n mark => max n mark.frame.steps.length) 0
   let geo0 : OnPage K :=
     { L, names := placed.names, shapes := placed.shapes, depth := 256 + 2 * longest }
-  let pass := placed.marks.foldl (Pass.add cx) ({ geo := geo0 } : Pass K)
+  (placed, placed.marks.foldl (Pass.add cx) ({ geo := geo0 } : Pass K))
+
+/-- The picture drawn on the page by the measure of `cx`, with `unit` points to a world unit. -/
+def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
+  let (placed, pass) := drawMarks pic cx unit
   -- the order of drawing: by layer, and in the order of the picture inside a layer
   let indexed := (placed.marks.zip (List.range placed.marks.length))
   -- A line or outline must not supply the evidence for its text. Keep the order of the
@@ -1004,15 +1029,20 @@ def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × L
     | _ => []
   (errs.eraseDups, warns.eraseDups)
 
-/-- The drawing of the picture by the measure `m`, with the options `opts`. -/
-def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
+/-- What the drawing of the elements of the picture by the measure `m` reads, with the options
+`opts`: the small pictures of the picture are drawn, one world unit to the point. -/
+def Impl.context (pic : Picture K) (m : Measure) (opts : DrawOptions) : Cx :=
   let th := opts.theme
   let cx0 : Cx := { th, engine := opts.engine, m, shapes := pic.shapes }
-  -- the small pictures, one world unit to the point
   let pics := pic.pics.map fun (n, d) =>
     let sub : Picture Rat := { elems := d.body, styles := pic.styles, shapes := pic.shapes }
     (n, (page sub cx0 1).shapes, (toFloat d.period.1, toFloat d.period.2))
-  let cx : Cx := { cx0 with pics }
+  { cx0 with pics }
+
+/-- The drawing of the picture by the measure `m`, with the options `opts`. -/
+def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
+  let th := opts.theme
+  let cx := context pic m opts
   let margin := toFloat th.margin
   let target := toFloat pic.width
   let viewWidth : Option Float := pic.view.map fun (lo, hi) => (approx hi.1 - approx lo.1).abs

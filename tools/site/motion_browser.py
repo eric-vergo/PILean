@@ -7,12 +7,16 @@ of PILean's site checks, `tools/site/`):
         [--engine chromium|firefox]
 
 SITE_DIR is the generator's `html-multi` folder; every page with a motion (`data-bp-motion`) is
-checked. DIR holds the expectations of every motion shown, `<file>.json` for the animated SVG
-`<file>.svg` of each rendition (`<decl>.json`, `<decl>-narrow.json`), in the form PILean's tests
-write them (`PILeanTest.MotionChecks.expectations`, `PILeanTest.MotionPanelsChecks.expectations`),
-in format 3 (`FORMAT`; another format fails, saying which it found); a motion without its
-expectations fails. The site is served on 127.0.0.1 under a strict content
-policy (`site_browser.serve`) and checked in Chromium (Playwright, nothing installed or downloaded).
+checked as a reader has it when the page player's script (`pilean-player.js`) does not run: every
+page gets an empty file in its place (`without_player`), so that the pictures play on their own
+clocks, the stills replace them as described below, and the player's controls must stay hidden.
+`player_browser.py` checks the pages with the script. DIR holds the expectations of every motion
+shown, `<file>.json` for the animated SVG `<file>.svg` of each rendition (`<decl>.json`,
+`<decl>-narrow.json`), in the form PILean's tests write them
+(`PILeanTest.MotionChecks.expectations`, `PILeanTest.MotionPanelsChecks.expectations`), in format 3
+(`FORMAT`; another format fails, saying which it found); a motion without its expectations fails.
+The site is served on 127.0.0.1 under a strict content policy (`site_browser.serve`) and checked in
+Chromium (Playwright, nothing installed or downloaded).
 `--engine firefox` runs the same checks in Playwright's Firefox, with the freeze control (a freeze
 seen in Chromium) and the PDF print (which Playwright makes in Chromium only) reported as not
 applicable (`n/a:` lines); every other check runs there as in Chromium. `--workers N` checks N
@@ -72,7 +76,8 @@ Blueprint site (a caption with the switch's link) also the switch and the link. 
   first page with a narrow rendition and stills, served with the `source` elements' `width` and
   `height` taken away, some still's box changes at 360 px);
 * the captions are in the accessibility tree while the stills are hidden, and nothing is
-  announced (no live region changes); the stills are those of the keys that are stills only (the
+  announced (no live region changes, and none is there but the hidden player's); the stills are
+  those of the keys that are stills only (the
   files `-key-k` are named by the key's index `k`, the poster `data-pilean-poster` is a key's
   index too), and their captions `Step i of N` count the stills;
 * every id of the page once, and no `data-pilean-actor` in two pictures;
@@ -238,6 +243,22 @@ def first(actors, ident):
         if name == ident:
             return xy
     return None
+
+
+PLAYER_SCRIPT = "**/pilean-player.js"
+
+
+def without_player(helpers):
+    """The helpers with a `new_page` whose pages get an empty file for the player's script."""
+    if helpers.get("player_away"):
+        return helpers
+    open_page = helpers["new_page"]
+
+    def new_page(browser, **kw):
+        ctx, page = open_page(browser, **kw)
+        ctx.route(PLAYER_SCRIPT, lambda r: r.fulfill(body="", content_type="text/javascript"))
+        return ctx, page
+    return dict(helpers, new_page=new_page, player_away=True)
 
 
 def motion_ids(page):
@@ -1309,13 +1330,20 @@ def motion_checks(c, browser, base, url, label, helpers, expect=None, shots=None
           .getBoundingClientRect().height""")
         c.check(f"{label}: the stills' captions are in the accessibility tree while hidden",
                 hidden <= 1 and "Step 1 of" in snap and "listitem" in snap, snap[:300])
+    controls = page.evaluate("""() => [...document.querySelectorAll('.pilean-motion')].map(m =>
+      { const p = m.querySelector('.pilean-player');
+        return !!p && p.getClientRects().length === 0 &&
+          !m.classList.contains('pilean-player-live'); })""")
+    c.check(f"{label}: without its script the player's controls are there and hidden",
+            bool(controls) and all(controls), str(controls))
     hints = page.evaluate("""() => [...document.querySelectorAll('figure .pilean-motion')].map(m =>
       { const h = m.closest('figure').querySelector('figcaption .pilean-motion-hint');
         return h && h.offsetParent !== null && h.textContent; })""")
     c.check(f"{label}: every motion's caption says what hovering, a click and a tap do",
             all(h == HINT for h in hints), str(hints))
     live = page.evaluate("""() => [...document.querySelectorAll('.pilean-motion')].some(m =>
-      m.querySelector('[aria-live], [role=status], [role=alert]'))""")
+      [...m.querySelectorAll('[aria-live], [role=status], [role=alert]')].some(e =>
+        !e.closest('.pilean-player[hidden]')))""")
     page.wait_for_timeout(500)
     c.check(f"{label}: nothing is announced while the pictures move",
             not live and not page.evaluate("window.__liveChanges"),
@@ -1417,9 +1445,10 @@ def _page_job(job):
     import site_browser
     from playwright.sync_api import sync_playwright
     c = site_browser.Checks(keep=True)
-    helpers = {"new_page": site_browser.new_page, "goto": site_browser.goto,
-               "figure_reports": site_browser.figure_reports, "layouts": {}, "listed": listed,
-               "engine": engine}
+    helpers = without_player({
+        "new_page": site_browser.new_page, "goto": site_browser.goto,
+        "figure_reports": site_browser.figure_reports, "layouts": {}, "listed": listed,
+        "engine": engine})
     with sync_playwright() as p:
         browser = site_browser.launch(p, engine)
         c.section(f"motions of {url}", motion_checks, c, browser, base, url, label, helpers,
@@ -1433,6 +1462,7 @@ def motion_pages_checks(c, browser, base, jobs, helpers, expect, shots, workers=
     above 1, that many pages at a time, each in a process with its own Chromium (the pages are
     independent: each check opens its own contexts), the verdicts printed in the pages' order and
     counted in `c`, the grids' columns merged into `helpers["layouts"]`."""
+    helpers = without_player(helpers)
     if workers <= 1:
         for url, label, least in jobs:
             c.section(f"motions of {url}", motion_checks, c, browser, base, url, label, helpers,
@@ -1496,6 +1526,8 @@ def main(argv):
     rest = list(argv[1:])
     try:
         engine = site_browser.engine_option(rest)
+        if engine == "webkit":
+            raise ValueError("these checks run in Chromium and Firefox")
     except ValueError as e:
         print(f"motion_browser.py: {e}")
         return 2
@@ -1508,9 +1540,10 @@ def main(argv):
         return 2
     site, expect, shots = argv[0], opts["--expect"], opts.get("--shots")
     workers = int(opts.get("--workers", "1"))
-    helpers = {"new_page": site_browser.new_page, "goto": site_browser.goto,
-               "figure_reports": site_browser.figure_reports, "listed": listed_motions(site),
-               "engine": engine}
+    helpers = without_player({
+        "new_page": site_browser.new_page, "goto": site_browser.goto,
+        "figure_reports": site_browser.figure_reports, "listed": listed_motions(site),
+        "engine": engine})
     c = site_browser.Checks()
     pages = motion_pages(site)
     server, base = site_browser.serve(site)

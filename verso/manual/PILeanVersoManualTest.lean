@@ -5,9 +5,11 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic),
 -/
 import ManualExample
 import ManualExample.NoExplorer
+import ManualExample.NoMotion
 import PILeanVersoManual
 import PILeanTest.Motion
 import PILeanTest.MotionPanels
+import SceneChecks
 
 /-!
 # The Manual-genre adapter's checks
@@ -21,7 +23,8 @@ its backdrop, the reference), the figures page, the same bytes from both builds,
 With `--motion-out DIR` it writes instead, for each motion of the example manual, the expectations
 the browser checks of PILean's site checks read (`tools/site/motion_browser.py`): the animated
 SVG, the keys' stills, the poster's PNG and `<decl>.json` (and `<decl>-narrow.json` for a narrow
-rendition), with the writers of PILean's tests.
+rendition), with the writers of PILean's tests. With `--scenes-out DIR` it writes a plain page with
+scenes and their pictures, for `tools/site/scene_page_browser.py`.
 -/
 
 open PILean PILean.Trust PILeanVerso Verso.Genre.Manual
@@ -73,6 +76,11 @@ def generate (args : List String) : IO UInt32 :=
 /-- Generates the example's manual without explorers (`ManualExample.NoExplorer`). -/
 def generateWithoutExplorers (args : List String) : IO UInt32 :=
   PILeanVerso.Manual.withFigures (%doc ManualExample.NoExplorer) site_figures% args fun doc args =>
+    manualMain doc (options := args) (config := exampleConfig)
+
+/-- Generates the example's manual without motions (`ManualExample.NoMotion`). -/
+def generateWithoutMotions (args : List String) : IO UInt32 :=
+  PILeanVerso.Manual.withFigures (%doc ManualExample.NoMotion) site_figures% args fun doc args =>
     manualMain doc (options := args) (config := exampleConfig)
 
 /-- A figure whose theorem names it but is not linked to it by `figure_links`. -/
@@ -358,6 +366,141 @@ def hasHandler (t : String) : Bool := ((t.splitOn " on").drop 1).any fun rest =>
   let name := (rest.takeWhile Char.isAlpha).toString
   !name.isEmpty && (rest.drop name.length).startsWith "="
 
+/-! ### The page player -/
+
+/-- The film of a checked motion, as a page has it. -/
+def filmOf {α : Type} [ToCheckedMotion α] (a : α) : Film :=
+  let c := ToCheckedMotion.checked a
+  Film.ofMotion (c.page c.main) (c.narrow.map c.page)
+
+/-- Whether the steps of a film are at the rests `rests` of its motion's timeline, given in order
+for the keys that are stills. -/
+def stepsAt (f : Film) (rests : Array Rat) : Bool :=
+  f.steps.map (·.time) == rests && f.problem?.isNone && f.playable
+
+/-- A film with pause points only, as a page may get one from another source than a motion: names,
+times that are no short decimals, hostile strings. -/
+def pausedFilm : Film where
+  wide := default
+  duration := 10 / 3
+  last := 3
+  steps := FilmStep.ofPauses #[("open", 1 / 3, "</p><script>alert(1)</script>", "key-0"),
+    ("a\"onclick=\"x", 2, "$x < y$ & more", "key-1"), ("close", 3, "The end.", "key-2")]
+  poster := 2
+  posterStill := "key-1"
+
+/-- Formulas with their words. -/
+def formulaTests : List (String × String) :=
+  [("x", "x"), ("(1, 0)", "(1, 0)"), ("x^2+y^2=1", "x² + y² = 1"), ("r_c", "r_c"), ("x_{12}", "x₁₂"),
+    ("-x", "−x"), ("a=-b", "a = −b"), ("\\frac{2\\pi}{5}", "(2π)/5"),
+    ("\\frac{a+b}{2}", "(a + b)/2"), ("\\sqrt{2}", "√2"), ("\\sqrt{1-x^2}", "√(1 − x²)"),
+    ("\\sqrt[3]{x}", "³√x"), ("e^{i\\pi/5}", "e^(iπ/5)"), ("90^\\circ", "90°"), ("f'(x)", "f′(x)"),
+    ("\\sin x", "sin x"), ("2\\cos\\theta", "2 cos θ"), ("\\cos(x)", "cos(x)"),
+    ("\\sum_{i=1}^{n} i", "∑_(i = 1)ⁿ i"), ("\\lim_{x\\to 0} f", "lim_(x → 0) f"),
+    ("\\mathbb{R}^2", "ℝ²"), ("\\left(\\frac{1}{2}\\right)^2", "(1/2)²"),
+    ("\\binom{n}{k}", "(n over k)"), ("\\bar{x}", "x\u0305"), ("\\vec{v}", "v\u20d7"),
+    ("x\\in A\\cup B", "x ∈ A ∪ B"), ("|x| \\le 1", "|x| ≤ 1"), ("n!", "n!"),
+    ("\\{a, b\\}", "{a, b}"), ("x\\text{ if }y", "x if y"), ("P\\,Q", "PQ"),
+    ("\\begin{matrix}a&b\\end{matrix}", "\\begin{matrix}a&b\\end{matrix}"),
+    ("\\nosuch{x}", "\\nosuch{x}"), ("\\frac{", "\\frac{"), ("a<b", "a < b")]
+
+/-- A caption whose formulas try to be more than text. -/
+def hostileFormula : String :=
+  "$\\href{javascript:alert(1)}{x}$ $\\text{<img src=x onerror=alert(1)>}$ $</code><script>$"
+
+/-- The checks of the player's data and markup, with what each shows. -/
+def playerChecks : List (Bool × String) :=
+  let quarter := filmOf ManualExample.quarterTurn
+  let slides := filmOf ManualExample.slidePanels
+  let paused := (playerHtml pausedFilm "Figure 9").render
+  let bare := (playerHtml { pausedFilm with steps := #[] } "Figure 9").render
+  let bad := fun (f : Film) => f.problem?.isSome
+  let step := fun (time start : Rat) (name : String) => ({ time, start, name } : FilmStep)
+  [(stepsAt quarter ((Array.range 3).map ManualExample.quarterTurn.timeline.restTime) &&
+      stepsAt slides
+        ((Array.range 4).map ManualExample.slidePanels.report.timeline.restTime),
+    "the player stops at the middle of every still's rest, as the timeline has it"),
+   (quarter.duration == 59 / 10 && quarter.first == 1 / 5 && quarter.last == 57 / 10 &&
+      quarter.poster == quarter.steps[0]!.time && quarter.posterStill == "key-0" &&
+      quarter.narrow.isNone && slides.narrow.isSome,
+    "the bar covers the cycle without the fades of its seam, the poster is its step"),
+   (quarter.steps.map (·.start) == #[1 / 5, 7 / 5, 3],
+    "a caption is shown from the end of the rest before its key's"),
+   (pausedFilm.problem?.isNone && pausedFilm.steps.map (·.start) == #[0, 1 / 3, 2],
+    "a film of pause points is accepted, each step from the pause point before it"),
+   (let steps := FilmStep.ofPauses #[("a", 1, "one", "key-0"), ("b", 1, "two", "key-1"),
+      ("c", 3, "three", "key-2")]
+    { pausedFilm with steps }.problem?.isNone &&
+      steps.map (fun s => (s.start, s.time)) == #[(0, 1), (1, 1), (1, 3)],
+    "two pause points at one time are two steps"),
+   ([{ pausedFilm with last := 4 }, { pausedFilm with first := -1 }, { pausedFilm with poster := 5 },
+      { pausedFilm with steps := #[step 2 1 "a", step 1 2 "b"] },
+      { pausedFilm with steps := #[step 1 2 "a"] },
+      { pausedFilm with steps := #[step (16 / 5) 1 "a"] },
+      { pausedFilm with steps := #[step 1 0 "a", step 2 1 "a"] }].all bad,
+    "a film whose bar, poster or steps are out of order, or with a name twice, is refused"),
+   (has paused "Step 1 of 3: &lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;" &&
+      !has paused "<script" && has paused "data-name=\"a&quot;onclick=&quot;x\"" &&
+      has paused "$x &lt; y$ &amp; more",
+    "captions and names are text"),
+   (has paused "data-duration=\"3.3333\"" && has paused "data-time=\"0.3333\"" &&
+      has paused "cx=\"11.111%\"" && has paused "aria-label=\"Figure 9, controls\"" &&
+      has paused "<div class=\"pilean-player\" hidden" &&
+      has paused "aria-label=\"Position in the animation of Figure 9\"",
+    "the controls carry the times, have names and are hidden"),
+   (!has bare "data-action=\"next\"" && !has bare "pilean-player-caption" &&
+      has bare "data-action=\"play\"",
+    "a film without steps has no step buttons and no captions"),
+   (formulaTests.all fun (tex, words) => formulaWords tex == words,
+    "formulas as words: " ++ String.intercalate ", " (formulaTests.filterMap fun (tex, words) =>
+      if formulaWords tex == words then none else some s!"{tex} gives {formulaWords tex}")),
+   (captionRuns? "a $x$, \\$5 and $\\$y$" ==
+        some #[(false, "a "), (true, "x"), (false, ", $5 and "), (true, "\\$y")] &&
+      captionRuns? "no \\frac" == some #[(false, "no \\frac")] && captionRuns? "" == some #[] &&
+      ["a $x", "$$", "$ $ b", "a $x$ $"].all fun s => (captionRuns? s).isNone,
+    "the formulas of a caption are between dollar signs, and closed"),
+   (let words := quarter.steps.map (·.captionWords)
+    words == #["P on the unit circle at (1, 0).", "P turned a quarter about O, to (0, 1).",
+        "Nothing moves."] && quarter.steps.map (·.hasFormula) == #[true, true, false] &&
+      quarter.formulas == #["P", "(1, 0)", "O", "(0, 1)"],
+    "the formulas of a motion's captions are its film's"),
+   (let film := { pausedFilm with steps := FilmStep.ofPauses #[("a", 1, hostileFormula, "")]
+                                  poster := 1 }
+    let math := { film with steps := film.steps.map ({ · with math := true }) }
+    let html := (playerHtml math "Figure 9" (base := "x")).render
+    let setTex := fun tex => browserFormula #[("class", "math inline")] tex (formulaWords tex)
+    let typeset := (math.steps[0]!.captionHtml "" { html := fun _ => setTex }).render
+    -- inside the quotation marks of an attribute a `<` begins nothing
+    let said := " data-say=\"Step 1 of 1: href <img src=x onerror=alert(1)> </code > <script >\""
+    has html said && [html.replace said "", typeset].all (fun s => !has s "<img" &&
+        !has s "<script" && !has s "<a ") &&
+      has typeset "<code class=\"math inline\">\\href{javascript:alert(1)}{x}</code>" &&
+      has typeset "&lt;img src=x onerror=alert(1)&gt;" &&
+      has (playerHtml film "Figure 9").render "$\\href{javascript:alert(1)}{x}$" &&
+      bad { math with steps := math.steps.map ({ · with caption := "a $x" }) } &&
+      !bad { film with steps := film.steps.map ({ · with caption := "a $x" }) },
+    "a formula is text for the typesetter, inert as words and as source, and must be closed"),
+   (let once := { pausedFilm with loops := false, last := 10 / 3 }
+    !bad once && has (playerHtml once "Figure 9").render " data-once" && !has paused "data-once" &&
+      quarter.loops && slides.loops && bad { once with last := 3 },
+    "a film played once says so and ends with its animations"),
+   (let moving := fun (as : List (String × String × String)) => ({ (default : InlineSvg) with
+      nodes := #[.element "g" #[] (as.toArray.map fun (dur, count, fill) => .element "animate"
+        #[("dur", dur), ("begin", "0s"), ("repeatCount", count), ("fill", fill)] #[])] })
+    let film := fun (loops : Bool) as =>
+      { pausedFilm with loops, last := 10 / 3, wide := moving as }
+    let always := ("3.333333s", "indefinite", "")
+    let once := ("3.333333s", "1", "freeze")
+    !bad (film true [always, always]) && !bad (film false [once, once]) &&
+      [film true [always, once], film false [once, always], film false [always], film true [once],
+        film false [("3.333333s", "1", "")], film false [("3.333333s", "2", "freeze")],
+        film true [("3s", "indefinite", "")],
+        { film true [always] with narrow := some (moving [once]) }].all bad,
+    "every animation of a film loops, or every one is played once and freezes, as the film says"),
+   (!(["eval(", "innerHTML", "fetch(", "XMLHttp", "import(", "setAttribute(\"style", "http"].any
+        (has playerJs)),
+    "the player's script writes no markup and no style, and asks for nothing")]
+
 /-- Writes the files of the example manual's motions for the browser checks. -/
 def writeMotions (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
@@ -385,6 +528,10 @@ def main (args : List String) : IO UInt32 := do
   if let ["--motion-out", dir] := args then
     writeMotions dir
     IO.println s!"motion files written to {dir}"
+    return 0
+  if let ["--scenes-out", dir] := args then
+    SceneChecks.writePlain dir
+    IO.println s!"a plain page with scenes written to {dir}"
     return 0
   let check (ok : Bool) (what : String) : StateT (Nat × Nat) IO Unit := do
     modify fun (f, k) => (if ok then f else f + 1, k + 1)
@@ -605,8 +752,8 @@ def main (args : List String) : IO UInt32 := do
     let files ← filesBelow figs
     check (files.contains "manifest.json") "the figures folder has its manifest"
     let svgs := files.filter (·.endsWith ".svg")
-    check (svgs.size == 54)
-      s!"54 SVG files: light, dark, narrow, the explorers' frames, and the motions' animated \
+    check (svgs.size == 68)
+      s!"68 SVG files: light, dark, narrow, the explorers' frames, and the motions' animated \
         pictures, key stills (light and dark) and contact sheets ({svgs.size})"
     for f in svgs do
       let t ← IO.FS.readFile (figs / f)
@@ -640,7 +787,8 @@ def main (args : List String) : IO UInt32 := do
       "the stylesheets' files are written"
     let orderConflicts := sheetOrderConflicts [("pilean-figure.css", figureCss),
       ("pilean-page.css", pageCss), ("pilean-inline.css", inlineCss),
-      ("pilean-explorer.css", explorerCss), ("pilean-motion.css", motionCssFile.contents.css)]
+      ("pilean-explorer.css", explorerCss), ("pilean-motion.css", motionCssFile.contents.css),
+      ("pilean-player.css", playerCss)]
     check orderConflicts.isEmpty
       s!"no rule of one of the adapter's style sheets depends on the order of the sheets for an \
         element that a rule of another sheet sets too ({orderConflicts.take 3})"
@@ -678,7 +826,9 @@ def main (args : List String) : IO UInt32 := do
     check ((motion.splitOn "data-bp-motion").length - 1 == 2 &&
         has motion "class=\"pilean-inline-svg pilean-motion-live pilean-motion-wide\"" &&
         has motion "class=\"pilean-inline-svg pilean-motion-live pilean-motion-narrow\"" &&
-        has motion "Step 1 of 3: P on the unit circle at (1, 0)." &&
+        has motion "data-say=\"Step 1 of 3: P on the unit circle at (1, 0).\"" &&
+        (motion.splitOn "Step 1 of 3: <span class=\"pilean-formula\"><code class=\"math inline\">P</code>\
+          <span class=\"pilean-formula-text\">P</span></span> on the unit circle at ").length == 3 &&
         has motion "ManualExample.quarterTurn-key-2-dark.svg" &&
         has motion motionHintText && !has motion "bp_motion_link")
       "the motions are shown inline, with their narrow renditions, their captioned stills and \
@@ -703,6 +853,30 @@ def main (args : List String) : IO UInt32 := do
           </style>" &&
         !has motion "style=\"--pilean-still")
       "the lists of stills are sized from the stills' widths, the narrow ones' on small screens"
+    for (ok, what) in playerChecks do check ok what
+    for (ok, what) in SceneChecks.checks () do check ok what
+    let scenes ← IO.FS.readFile (out1 / "html-multi" / "Scenes" / "index.html")
+    let main := (((scenes.splitOn "<main").getD 1 "").splitOn "</main>").headD ""
+    let head := (scenes.splitOn "</head>").headD ""
+    for (ok, what) in SceneChecks.sitePage head main do check ok what
+    check ((motion.splitOn "<div class=\"pilean-player\" hidden").length - 1 == 2 &&
+        has motion "<script src=\"-verso-data/pilean-player.js\" defer=\"defer\">" &&
+        has motion "href=\"-verso-data/pilean-player.css\"" &&
+        (← IO.FS.readFile (data / "pilean-player.js")) == playerJs &&
+        (← IO.FS.readFile (data / "pilean-player.css")) == playerCss)
+      "every motion has the player's controls, hidden, and the page its script and stylesheet"
+    let out4 := tmp / "d"
+    let c4 ← generateWithoutMotions ["--output", out4.toString]
+    check (c4 == 0) "a manual without motions is generated"
+    let mut carrying : Array String := #[]
+    for f in ← (out4 / "html-multi").walkDir do
+      if ← f.isDir then continue
+      let text ← try IO.FS.readFile f catch _ => pure ""
+      if has f.toString "pilean-player." || has text "pilean-player." ||
+          has text "class=\"pilean-player" then
+        carrying := carrying.push f.toString
+    check carrying.isEmpty
+      s!"no page or file of a manual without motions names the player ({carrying.take 3})"
     -- each motion's wrapper: up to the end of its list of stills
     let motionParts := (motion.splitOn "data-bp-motion").drop 1 |>.map fun p =>
       (p.splitOn "</ol>").headD ""
@@ -721,9 +895,9 @@ def main (args : List String) : IO UInt32 := do
     check ((list.splitOn "pilean-standing pilean-standing-linked").length - 1 == 2 &&
         (list.splitOn "pilean-standing pilean-standing-partial").length - 1 == 2 &&
         (list.splitOn "pilean-standing pilean-standing-conditional").length - 1 == 1 &&
-        (list.splitOn "pilean-standing pilean-standing-illustration").length - 1 == 6)
+        (list.splitOn "pilean-standing pilean-standing-illustration").length - 1 == 8)
       "the figures page shows each figure's standing"
-    check ((list.splitOn "class=\"pilean-page-link\"").length - 1 == 11 &&
+    check ((list.splitOn "class=\"pilean-page-link\"").length - 1 == 13 &&
         has numbers "class=\"pilean-page-link\"")
       "the figures page and the source line link each figure's page"
     let (linksChecked, dead) ← siteLinkProblems (out1 / "html-multi")

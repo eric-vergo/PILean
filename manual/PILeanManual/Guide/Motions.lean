@@ -608,29 +608,42 @@ these files.
 tag := "motions-page"
 %%%
 
-The two Verso adapters show a motion where `:::figure` names one, as this chapter does. No part
-of it uses a script. The reader sees these things:
+The two Verso adapters show a motion where `:::figure` names one, as this chapter does. The reader
+sees the moving picture, inline, in the theme of the page. Below it is the page player:
 
-* *Motion on* (the default): the moving picture, inline, on its own clock, in the theme of the
-  page. Under it is the caption. The caption ends with this note: "Animation; a still replaces it while you point
-  at it or focus it, or after a click or tap until you click elsewhere."
-* *On hover or focus*: the still of the poster key covers the picture, in the box of the
-  picture. Thus nothing around it moves. Hover applies on a device that hovers, so that a tap on
-  a phone does not leave it stuck. Focus comes from the keyboard, a click or a tap, and it stays
-  until a click in a different place. It has a ring with a contrast of 3:1 or more against the
-  page. The moving picture is only made transparent. Thus its text alternative stays, and its
-  clock continues. When the still goes, the picture is at the position of its clock, not where
-  it was covered. The still is the still of the poster, one chosen state. Without a script,
-  nothing can pause the clock of the picture or tell its position.
-* *Motion off*: under the switch of the Blueprint (`data-motion="reduce"`), under the
-  `prefers-reduced-motion: reduce` of the reader, and in print. The picture is hidden, and the
-  stills are shown in a grid, each with its caption ("Step k of N", which counts the stills). The
-  grid has as many columns as fit with each column at least three quarters of the width of a
-  still. Thus a wide picture of two panels gets one column, and a small picture gets more. Thus
-  the text in the stills stays legible. A still that is wider than the column of the page fills
-  the column. Assistive technology reads the list of key frames with their captions. With motion
-  on, it reads the text alternative of the picture and then that list, one time.
-* *Small screens* (560 px or less): the narrow rendition and its stills, when the motion has one.
+* *Controls*: play and pause, a scrub bar with a mark at each step, previous and next step, and
+  replay.
+* *Caption*: the caption of the current step ("Step k of N", which counts the stills). It changes
+  while the picture plays. Previous and next stop the picture at the middle of the rest of a
+  still. A part of a caption between dollar signs is a formula. The page typesets it as it
+  typesets the other formulas of the document.
+* *In view*: a picture starts when it comes into view, and it pauses when it leaves. Thus only
+  the pictures in view play. A picture that the reader paused stays paused.
+* *Mouse and touch*: a click or a tap on the picture plays and pauses it.
+* *Keyboard*: when the focus is in the player, the space bar plays and pauses. The left and right
+  arrows go to the previous and the next step. On the scrub bar they move the picture a little,
+  and Page Up and Page Down go one step. The tab key goes through the controls and out of the
+  player.
+* *Motion off*: under the switch of the Blueprint (`data-motion="reduce"`) and under the
+  `prefers-reduced-motion: reduce` of the reader, the picture waits on its poster. It moves only
+  when the reader uses the controls.
+* *Print*: the picture and the controls are hidden, and the stills are shown in a grid, each with
+  its caption. The grid has as many columns as fit with each column at least three quarters of the
+  width of a still. Thus the text in the stills stays legible. A still that is wider than the
+  column of the page fills the column.
+* *Assistive technology* reads the text alternative of the picture, the controls with their names,
+  and then the list of key frames with their captions. It says the caption of a step that the
+  reader asks for, with the formulas as words. It says nothing while the picture plays.
+
+One small script of the site, `pilean-player.js`, runs the controls. It uses no network. When it
+does not run, there are no controls, and the picture plays on its own clock. Then hover and focus
+cover the picture with the still of the poster, and motion off shows the grid of stills. The caption
+says so: "Animation; a still replaces it while you point at it or focus it, or after a click or tap
+until you click elsewhere." When scripts are off in the browser, the stills are shown below the
+picture. (Firefox then also stops the clock of the picture.)
+
+On a small screen (560 px or less), the reader sees the narrow rendition and its stills, when the
+motion has one.
 
 The page of a figure has these parts:
 
@@ -670,9 +683,11 @@ can find. Nothing is installed or downloaded. The scripts are:
   these pairs:
   - the still of the poster and the picture;
   - the list of stills and the key files;
+  - the times, the marks and the captions of the player, and the cycle and the stills;
   - the record and the manifest (`fail`, no errors left).
-* `markup_check.py` makes sure that nothing in a motion is active. That is no script, event
-  attribute, link, form control, or embedded content. It also finds no animation that something
+* `markup_check.py` makes sure that nothing in a motion is active but the controls of the player,
+  which are hidden until its script runs. That is no script, event attribute, link, other form
+  control, or embedded content. It also finds no animation that something
   other than the clock starts, and no tab stop other than the tab stop of the picture.
 * `page_check.py` compares the page of each figure with the manifest. The files of a motion are
   exactly the files that the adapters write for it. These are the files of the table above, with
@@ -683,8 +698,11 @@ can find. Nothing is installed or downloaded. The scripts are:
 
   The check also makes sure that the sentence and the table of steps are there, and that the
   stills are listed with their captions.
-* `motion_browser.py SITE --expect DIR` loads each page with a motion in Chromium. It checks
-  these properties:
+* `player_browser.py SITE --expect DIR` loads each page with a motion and uses the player as a
+  reader does, with the mouse, the keyboard and touch. `--engine` selects Chromium, Firefox or
+  WebKit. With `--defects`, it also makes sure that defects put into the script are found.
+* `motion_browser.py SITE --expect DIR` loads each page with a motion in Chromium, without the
+  script of the player. It checks these properties:
   * At the middle of each rest, the picture is where the still of the key has it.
   * Labels and markers stay upright.
   * Motion off shows the stills with their captions. Each still is at three quarters of its

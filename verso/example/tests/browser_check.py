@@ -36,7 +36,8 @@ no play button; at 360 px the narrow rendition is shown. The three link modes: `
 into the site that a click follows to an existing anchor (also in the side-by-side layout), and no
 links. Everything a figure shows is centred in its container and stays within it: wide, in the
 narrow column of the side-by-side layout, and at 360 px, also with a word of 240 letters in a
-caption and in the figures page's list. Hostile captions, names and ids show as text and run
+caption and in the figures page's list; in the side-by-side layout, whose style sets captions
+from the left edge, a caption starts there. Hostile captions, names and ids show as text and run
 nothing. In the site without explorers, which carries no explorer's script or stylesheet: no page
 loads the script or scrolls sideways at 320 and 360 px, the inline figure shows its narrow
 rendition there, and every figure's parts are centred and within it, wide, at 360 and at 320 px.
@@ -53,6 +54,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 import motion_browser  # noqa: E402
+import player_browser  # noqa: E402
 from site_browser import Checks, figure_reports, goto, launch, new_page, serve  # noqa: E402
 
 PAGES = ["Pictures-with-proofs/A-function/", "Pictures-with-proofs/Data/",
@@ -677,7 +679,10 @@ def strict_style_checks(c, browser, site):
     server.shutdown()
 
 
-CENTRED = """(sel) => {
+# The parts of every figure within it and centred. With `start`, as Verso Blueprint sets figures in
+# its side-by-side style, a caption, each of its lines and the source line start at the figure's
+# left edge, and the other parts are centred.
+CENTRED = """([sel, start]) => {
   const out = [];
   for (const f of document.querySelectorAll('figure.pilean-figure')) {
     if (!f.getClientRects().length) continue;
@@ -687,7 +692,7 @@ CENTRED = """(sel) => {
       e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
     if (fr.left < box.left - 0.5 || fr.right > box.right + 0.5)
       out.push([f.id, 'figure', fr.left, fr.right, box.left, box.right]);
-    // Every line of the caption's text is centred too.
+    // Every line of the caption's text too.
     for (const cap of f.querySelectorAll('figcaption')) {
       const cr = cap.getBoundingClientRect();
       const rows = [];
@@ -710,13 +715,14 @@ CENTRED = """(sel) => {
         else rows.push({top: q.top, bottom: q.bottom, l: q.left, r: q.right});
       }
       for (const {l, r} of rows)
-        if (Math.abs((l - cr.left) - (cr.right - r)) > 3)
+        if (Math.abs((l - cr.left) - (start ? 0 : cr.right - r)) > 3)
           out.push([f.id, 'caption line', Math.round(l - cr.left), Math.round(cr.right - r)]);
     }
     for (const e of parts) {
       const r = e.getBoundingClientRect();
       const l = r.left - fr.left, rt = fr.right - r.right;
-      if (l < -0.5 || rt < -0.5 || Math.abs(l - rt) > 1.5)
+      const text = start && e.matches('figcaption, .pilean-figure-source');
+      if (l < -0.5 || rt < -0.5 || Math.abs(l - (text ? 0 : rt)) > 1.5)
         out.push([f.id, e.tagName + '.' + (e.getAttribute('class') || ''), Math.round(l),
                   Math.round(rt)]);
     }
@@ -727,13 +733,14 @@ PARTS = ("img.pilean-figure-img, .pilean-figure-stack, svg.pilean-inline-svg, "
          ".pilean-explorer-controls, figcaption, .pilean-figure-source")
 
 
-def centring_checks(c, browser, base, label, widths, pages):
+def centring_checks(c, browser, base, label, widths, pages, start=False):
     for width in widths:
         ctx, page = new_page(browser, viewport={"width": width, "height": 900})
         for url in pages:
             goto(page, base + url)
-            bad = page.evaluate(CENTRED, PARTS)
-            c.check(f"{label} {width} px: {url}: every figure's parts centred and within it",
+            bad = page.evaluate(CENTRED, [PARTS, start])
+            placed = "within it, its caption at its left edge" if start else "centred and within it"
+            c.check(f"{label} {width} px: {url}: every figure's parts {placed}",
                     not bad, str(bad[:4]))
         ctx.close()
 
@@ -750,8 +757,9 @@ def column_checks(c, browser, base, shots):
           return [a.width, b.left >= a.left - 0.5 && b.right <= a.right + 0.5]; }""")
         c.check(f"side by side {width} px: the explorer is in the entry's text column",
                 col is not None and col[1] and col[0] < width / 2, str(col))
-        bad = page.evaluate(CENTRED, PARTS)
-        c.check(f"side by side {width} px: the figures in the column are centred within it",
+        bad = page.evaluate(CENTRED, [PARTS, True])
+        c.check(f"side by side {width} px: the figures in the column are within it, their captions "
+                "at its left edge",
                 not bad, str(bad[:4]))
         if shots and width == 1100:
             page.screenshot(path=f"{shots}/side-by-side-entry.png", full_page=True)
@@ -885,7 +893,8 @@ def strict_grid_checks(c, browser, site):
     (`style-src-attr 'none'`), the grids of stills keep their widths: with motion off at 1440 px
     the two-panel picture's stills are one column and the small motion's more than one."""
     server, base = serve(site, styles="strict")
-    ctx, page = new_page(browser, viewport={"width": 1440, "height": 900})
+    ctx, page = motion_browser.without_player({"new_page": new_page})["new_page"](
+        browser, viewport={"width": 1440, "height": 900})
     goto(page, base + "Pictures-with-proofs/Motion/")
     page.evaluate("document.documentElement.setAttribute('data-motion', 'reduce')")
     page.wait_for_timeout(1000)
@@ -1105,9 +1114,12 @@ def main(argv):
             sbs_server, sbs_base = serve(sites["side-by-side"])
             c.section("column", column_checks, c, browser, sbs_base, shots)
             c.section("side-by-side centring", centring_checks, c, browser, sbs_base,
-                      "side by side", [1400, 360], FIGURE_PAGES)
+                      "side by side", [1400, 360], FIGURE_PAGES, True)
             sbs_server.shutdown()
         c.section("links", link_checks, c, browser, sites)
+        # the page player, with its planted defects
+        c.section("player", player_browser.site_checks, c, browser, base, site, dict(helpers),
+                  motions, shots, True)
         c.section("freeze control", motion_browser.freeze_control, c, browser, engine)
         # every page with a motion: the two chapters' pages and the figures' pages
         motion_browser.motion_pages_checks(
@@ -1131,6 +1143,8 @@ def main(argv):
                 c, browser, manual_base, [(url, f"manual {url}", 2 if url == "Motion/" else 1)
                                           for url in motion_browser.motion_pages(manual)],
                 manual_helpers, motions, shots, workers)
+            c.section("manual player", player_browser.site_checks, c, browser, manual_base, manual,
+                      dict(manual_helpers), motions, shots, False, "manual ")
             manual_server.shutdown()
 
         if plain:
