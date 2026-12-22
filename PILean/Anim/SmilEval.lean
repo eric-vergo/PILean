@@ -86,7 +86,8 @@ def snapshot : Nat → Node → Float → Except String Node
             | throw s!"an animation without attributeName inside <{name}>"
           if done.contains target then throw s!"two animations of {target} inside <{name}>"
           done := done.push target
-          let some v := textAt c t | throw s!"an animation of {target} that has ended or that a browser refuses"
+          let some v := textAt c t
+            | throw s!"an animation of {target} that has ended or that a browser refuses"
           attrs := (attrs.filter (·.1 != target)).push (target, v)
         else kids := kids.push (← snapshot fuel c t)
       | .text s => kids := kids.push (.text s)

@@ -310,9 +310,11 @@ def nest (tl : Timeline) (turns : List (Float × Float × (Nat → Float))) (chi
 def animatedAttributes : List String := ["transform", "opacity", "d"]
 
 /-- The attributes that the web output of a scene animates besides those: the dash with which a line
-is drawn in part, the width and the dashes of a line, the geometry of a gradient. -/
+is drawn in part, the width and the dashes of a line, the geometry of a gradient and the places of
+its stops. -/
 def drawnAttributes : List String :=
-  ["stroke-dashoffset", "stroke-dasharray", "stroke-width", "x1", "y1", "x2", "y2", "cx", "cy", "r"]
+  ["stroke-dashoffset", "stroke-dasharray", "stroke-width", "x1", "y1", "x2", "y2", "cx", "cy", "r",
+    "offset"]
 
 /-- The value of the attribute `key` among `attrs`. -/
 def attr? (attrs : Array (String × String)) (key : String) : Option String :=
