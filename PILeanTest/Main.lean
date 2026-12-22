@@ -49,6 +49,7 @@ import PILeanTest.SceneOutput
 import PILeanTest.SceneTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
+import PILeanTest.Panels
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -83,6 +84,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneFigure`,
 `PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.HidingChecks`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Panels`,
+`PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -200,6 +203,9 @@ def main (args : List String) : IO UInt32 := do
     return if r.all (·.2) then 0 else 1
   | ["--scene-output", dir] => SceneOutput.writeOutputs dir; return 0
   | ["--scene-output-cost"] => SceneOutput.printCost; return 0
+  | ["--panel-checks"] =>
+    let r := Panels.checks
+  | ["--panel-out", dir] => Panels.writeFiles dir; return 0
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
@@ -322,6 +328,7 @@ def main (args : List String) : IO UInt32 := do
     SceneChecks.checks ++ SceneWeb.checks () ++ SceneFigure.checks () ++
     SceneOutput.checks () ++
     (← IO.FS.withTempDir SceneOutput.ioChecks) ++
+    SceneChecks.checks ++ Panels.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
