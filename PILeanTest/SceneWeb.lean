@@ -622,7 +622,8 @@ def valuesInPaint : Scene Rat where
   play := [set "x" 1 |>.during 2 |>.rate .easeIn, wait (1 / 4), set "x" (1 / 2)]
 
 /-- Pauses at thirds of a second, where a jump falls on the pause or just after it: a disk that
-appears, a change of layer, a paint of a part and a morph that start from another color. -/
+appears, a change of layer, a paint of a part, and a morph and a function of time that take another
+color a moment after they start. -/
 def jumpsAtPauses : Scene Rat where
   title := "Pauses at jumps"
   stage :=
@@ -634,7 +635,9 @@ def jumpsAtPauses : Scene Rat where
     [ wait (5 / 3), appear "d", toLayer "m" .foreground, pause "there" "The disk is there.",
       wait (4 / 3), together [paint "s" (.accent 3), paint "m" (.accent 1)] |>.during (1 / 3),
       pause "painted" "The boxes are painted.",
-      together [paint "s.a" (.accent 1), morph "m" (disk at(0, 0) 1)], pause "end" "" ]
+      together [paint "s.a" (.accent 1), morph "m" (disk at(0, 0) 1),
+        custom "new" 1 fun t => box (-5, 2) (-3, 3)
+          |>.paint (.flat (.accent (if t = 0 then 2 else 1)) true)], pause "end" "" ]
 
 /-- Forty disks that slide and fade in one after the other. -/
 def staggered : Scene Rat where

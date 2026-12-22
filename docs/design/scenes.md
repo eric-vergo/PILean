@@ -180,7 +180,7 @@ the marks of that state exactly is its own question (`Picture.inexact`, section 
 | Fade | `fadeIn n`, `fadeOut n`, `fade n to` | the opacity | opacity | exact |
 | Trim | `create n`, `uncreate n`, `trim n lo hi` | the drawn fractions of the outline; the fill has the opacity of the drawn fraction | trim | exact on an outline of straight segments whose lengths the field holds; else `length` |
 | Morph | `morph n e`, `replace n m` | the two shapes cross-fade (package A5 matches their points) | shape; opacity for `replace` | illustration (`between`) |
-| Paint | `paint n role` | the mixture of the present ink and the role, at `p`, for the line, the flat fill and the text | paint | exact |
+| Paint | `paint n role` | the mixture of the ink that the object shows (its own, or that of the scopes around it as they are painted) and the role, at `p`, for the line, the flat fill and the text | paint | exact |
 | Layer | `toLayer n l` | the layer | layer | exact |
 | Become, enter, exit | `become n e`, `appear n`, `vanish n` | from the start of the clip | shape, presence | exact |
 | Write | `write n`, `unwrite n` | the strokes and the text fade in with the drawn fraction | trim | illustration (`glyphs`) |
@@ -212,6 +212,9 @@ ends) are the problem `noCenter`, and the scene is not written.
 A paint goes only to a `Role` of the theme (`ink`, `faint`, `page`, `accent k`, `series k`,
 `named n`; `Role.highlight` is the second accent); the type has no fixed color, so a scene cannot
 state one, and one scene draws in the light and in the dark theme.
+
+A paint of a scope is the style that its elements inherit: an element with an ink of its own, from
+the stage or from a paint of the element, keeps it.
 
 There are no warps: no act deforms an object point by point. Manim's `Homotopy`,
 `ApplyPointwiseFunction` and grid warps are not supported.

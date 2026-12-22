@@ -642,17 +642,19 @@ def withText (tex : String) (e : Elem K) : Elem K :=
     | .leaf (.node n pos _ a st ls ps) => .leaf (.node n pos ("$" ++ tex ++ "$") a st ls ps)
     | e => e
 
-/-- The style with the paints applied to its line, its flat fill and its text (the ink of a line
-and of a text that the style does not set is the ink of the theme). -/
-def paintStyle (paints : List (Role × Rat)) (st : StyleDelta) : StyleDelta :=
+/-- The style with the paints applied to its line, its flat fill and its text. What the style does
+not set is what the object shows from the style `around` of the scopes around it; the ink of a
+line and of a text that neither sets is the ink of the theme. -/
+def paintStyle (paints : List (Role × Rat)) (st : StyleDelta) (around : StyleDelta := {}) :
+    StyleDelta :=
   let mix (i : Ink) : Ink :=
     paints.foldl (fun i (r, p) => if p == 1 then .role r else .mix i (.role r) p) i
   { st with
-    stroke := some (mix (st.stroke.getD .ink))
-    fill := st.fill.map fun
+    stroke := some (mix ((st.stroke.or around.stroke).getD .ink))
+    fill := (st.fill.or around.fill).map fun
       | .flat i solid => .flat (mix i) solid
       | f => f
-    textInk := some (mix (st.textInk.getD .ink)) }
+    textInk := some (mix ((st.textInk.or around.textInk).getD .ink)) }
 
 /-- The reason that the picture core lists for the elements inside a morph. -/
 def morphWhy : String := "the shapes between the two ends of a morph"
@@ -697,9 +699,9 @@ def Delta.reshape (id : String) (δ : Delta K) (e : Elem K) : Elem K :=
   | some p => (e.style { textOpacity := some p, trim := some (0, p) }).illustration writeWhy
   | none => e
 
-/-- The element with the paints of the state. -/
-def Delta.painted (δ : Delta K) (e : Elem K) : Elem K :=
-  if δ.paints.isEmpty then e else e.mapStyle (paintStyle δ.paints)
+/-- The element with the paints of the state, in scopes that give it the style `around`. -/
+def Delta.painted (δ : Delta K) (e : Elem K) (around : StyleDelta := {}) : Elem K :=
+  if δ.paints.isEmpty then e else e.mapStyle (paintStyle δ.paints · around)
 
 /-- The element with the drawn part of its outline as the state has it; its fill has the
 opacity of the drawn fraction. -/
@@ -732,38 +734,47 @@ def Delta.shaped (id : String) (δ : Delta K) (e : Elem K) : Elem K :=
 /-- The element `e` of the object with the id `id`, as the acts have left it: its shape, its
 paints, its drawn part, its layer and its opacity, then its pose and its place. An object of
 which nothing is drawn keeps its shape, its pose and its place at opacity 0: the names that it
-gives stay where they are, so an element drawn from them does not jump when the object exits. -/
-def Delta.apply (id : String) (δ : Delta K) (e : Elem K) : Elem K :=
+gives stay where they are, so an element drawn from them does not jump when the object exits. The paints start
+from the style `around` that the scopes around the object give it. -/
+def Delta.apply (id : String) (δ : Delta K) (e : Elem K) (around : StyleDelta := {}) : Elem K :=
   if !δ.visible then applyPose δ.pose δ.place (fadeElem 0 (δ.shaped id e))
-  else applyPose δ.pose δ.place (δ.faded (δ.layered (δ.trimmed (δ.painted (δ.reshape id e)))))
+  else applyPose δ.pose δ.place (δ.faded (δ.layered (δ.trimmed (δ.painted (δ.reshape id e) around))))
 
 mutual
 
 /-- The element (element number `i` of the scope at `w`) with each named element inside it, and
-itself, changed by the function that `look` gives for its id. -/
-def Elem.applyAt (look : String → Option (Elem K → Elem K)) (w : Where) (i : Nat) :
+itself, changed by the function that `look` gives for its id. `around` is the style that the
+scopes around the element give it, as they are painted (`paints` gives the paints of an id): the
+function takes it. -/
+def Elem.applyAt (look : String → Option (StyleDelta → Elem K → Elem K))
+    (paints : String → List (Role × Rat)) (w : Where) (around : StyleDelta) (i : Nat) :
     Elem K → Elem K
   | .leaf l =>
     if validSegment l.name then
       match look (w.idOf l.name i) with
-      | some f => f (.leaf l)
+      | some f => f around (.leaf l)
       | none => .leaf l
     else .leaf l
   | .scope sc body =>
+    let ps := if validSegment sc.name then paints (w.idOf sc.name i) else []
+    let own := if ps.isEmpty then sc.style else paintStyle ps sc.style around
     let inner : Elem K := match w.depth with
       | 0 => .scope sc body
-      | _ + 1 => .scope sc (Elem.applyListAt look (w.enter sc.name i) 0 body)
+      | _ + 1 =>
+        .scope sc (Elem.applyListAt look paints (w.enter sc.name i) (own.over around) 0 body)
     if validSegment sc.name then
       match look (w.idOf sc.name i) with
-      | some f => f inner
+      | some f => f around inner
       | none => inner
     else inner
 
 /-- The elements, numbered from `i`, each changed (`Elem.applyAt`). -/
-def Elem.applyListAt (look : String → Option (Elem K → Elem K)) (w : Where) (i : Nat) :
+def Elem.applyListAt (look : String → Option (StyleDelta → Elem K → Elem K))
+    (paints : String → List (Role × Rat)) (w : Where) (around : StyleDelta) (i : Nat) :
     List (Elem K) → List (Elem K)
   | [] => []
-  | e :: es => Elem.applyAt look w i e :: Elem.applyListAt look w (i + 1) es
+  | e :: es =>
+    Elem.applyAt look paints w around i e :: Elem.applyListAt look paints w around (i + 1) es
 
 end
 
@@ -788,8 +799,10 @@ part of the text of a node (`parts`: the id of the part, of its node, and the na
 by its paints. -/
 def applyDeltas (objs : List (String × Delta K)) (parts : List (String × String × String))
     (pic : Picture K) : Picture K :=
-  let look (id : String) : Option (Elem K → Elem K) := (objs.lookup id).map fun δ => δ.apply id
-  let pic := { pic with elems := Elem.applyListAt look {} 0 pic.elems }
+  let look (id : String) : Option (StyleDelta → Elem K → Elem K) :=
+    (objs.lookup id).map fun δ around e => δ.apply id e around
+  let paints (id : String) : List (Role × Rat) := ((objs.lookup id).map (·.paints)).getD []
+  let pic := { pic with elems := Elem.applyListAt look paints {} {} 0 pic.elems }
   parts.foldl (fun pic (id, node, part) =>
     match objs.lookup id with
     | some δ =>
