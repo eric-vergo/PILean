@@ -615,7 +615,8 @@ sees the moving picture, inline, in the theme of the page. Below it is the page 
   replay.
 * *Caption*: the caption of the current step ("Step k of N", which counts the stills). It changes
   while the picture plays. Previous and next stop the picture at the middle of the rest of a
-  still.
+  still. A part of a caption between dollar signs is a formula. The page typesets it as it
+  typesets the other formulas of the document.
 * *In view*: a picture starts when it comes into view, and it pauses when it leaves. Thus only
   the pictures in view play. A picture that the reader paused stays paused.
 * *Mouse and touch*: a click or a tap on the picture plays and pauses it.
@@ -632,7 +633,7 @@ sees the moving picture, inline, in the theme of the page. Below it is the page 
   column of the page fills the column.
 * *Assistive technology* reads the text alternative of the picture, the controls with their names,
   and then the list of key frames with their captions. It says the caption of a step that the
-  reader asks for. It says nothing while the picture plays.
+  reader asks for, with the formulas as words. It says nothing while the picture plays.
 
 One small script of the site, `pilean-player.js`, runs the controls. It uses no network. When it
 does not run, there are no controls, and the picture plays on its own clock. Then hover and focus

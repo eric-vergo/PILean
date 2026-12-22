@@ -1910,7 +1910,7 @@ stills are still there.
 
 * **The film.** What the player must know of an animated picture is a `PILeanVerso.Film`, whatever
   made the picture: the moving picture and its narrow rendition (`InlineSvg`), every animation of
-  which runs on the clock of its `svg` element and repeats after `duration`; the part of the cycle
+  which runs on the clock of its `svg` element and lasts `duration`; the part of the cycle
   the scrub bar covers (`first`, `last`); the steps (`FilmStep`: a name, the moment `time` at which
   the picture is the step's still, the moment `start` from which its caption is shown, the caption,
   the suffix of its still's files); and the poster's moment and still. Times are exact.
@@ -1919,7 +1919,10 @@ stills are still there.
   the part of the key's rest in which it is shown still (`Timeline.restTime`), its caption is
   shown from the end of the rest on the still before, while the picture moves to it, and the bar
   leaves out the fades of the seam, where the picture is empty. `FilmStep.ofPauses` makes the
-  steps of a film that has pause points only. `filmHtml` writes the markup of any film. All of it
+  steps of a film that has pause points only. A film loops, or is played once (`loops := false`): then
+  every animation has `repeatCount="indefinite"`, or every one has `repeatCount="1"` and
+  `fill="freeze"`, and a film with both, or with those of the other kind, is refused
+  (`Film.problem?`; on a built page, `markup_check.py`). `filmHtml` writes the markup of any film. All of it
   is the adapter's: the figures' files and fingerprints do not depend on the player.
 * **The player.** `playerHtml` writes, after the stage, the group `div.pilean-player` with the
   attribute `hidden`: play and pause, a scrub bar (a slider over a drawing of the bar with a mark
@@ -1940,6 +1943,26 @@ stills are still there.
   watched) a film waits on its poster and moves only when the reader plays it. In print the
   controls are away and the stills are shown. Only a site that shows a motion carries the script
   and `pilean-player.css` (`traverseFigureWith`).
+* **A film that is played once.** Its controls have the attribute `data-once`. The animations freeze
+  on the last picture, exactly, and the player pauses the clock there, at `last`, the end of the
+  film. A time set before it makes the animations active again, so the film can be scrubbed and
+  stepped back from its end. The film is then as one the reader paused: coming back into view or switching
+  motion on does not start it. Play, a click on the picture and replay start it over from `first`.
+  Its steps are not counted around: next goes from the last step to the end, and previous from the
+  end to the last step. Where only the player's script is blocked, the film plays once from
+  the page's load, whether it is in view or not, and stays on its last picture; motion off shows the
+  stills.
+* **Formulas in captions.** A part of a caption between dollar signs is a formula (`captionRuns?`),
+  as in PILean's own text. The document typesets it (`Formulas`, `DeclStyle.formulas`): in the
+  Manual genre a `code` element `math inline` for Verso's KaTeX, in a Blueprint the markup of the
+  formulas of its text, typeset when the site is built, or for the page's KaTeX where the Blueprint
+  or LeAnTeX does not do so. Beside a formula that a script typesets are its words
+  (`formulaWords`, from LeAnTeX's MathML: `x²`, `(a + b)/2`), and the stylesheet shows the words
+  until the formula is typeset, so a page without scripts has no TeX. The status region has the
+  whole caption as words (`data-say`). The source is escaped text wherever it is written, and KaTeX
+  runs without trust, so that a formula can add no link, picture or script. A dollar sign that
+  closes no formula leaves a motion's caption as text; in a film whose steps say that they have
+  formulas (`FilmStep.math`) it is an error.
 * **Markup.** A wrapper `div.pilean-motion` with the attribute `data-bp-motion` (what the Verso
   Blueprint motion switch looks for) holds the *stage* and the *stills*. The stage is a focusable
   group named "Figure N, animation". It holds the moving picture (`MotionData.live`) as an inline

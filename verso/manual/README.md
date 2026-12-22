@@ -56,11 +56,13 @@ Inline pictures, explorers, motions, gestures, announcements, the behaviour with
 the content policy they need are as described in the [Verso Blueprint adapter's
 README](../README.md#what-a-reader-sees). A motion (`PILean.Plane.Motion`,
 `PILean.Plane.MotionPanels`) is shown with `:::figure` and the same options, always inline, its own
-captions the steps of its page player; it follows the page's `data-motion="reduce"` and the
+captions the steps of its page player, their formulas (between dollar signs) typeset by the page's
+KaTeX like the manual's own (`DeclStyle.formulas`); it follows the page's `data-motion="reduce"` and the
 reader's reduced-motion setting, so it works on a manual without the Blueprint's switch (this genre
 adds no link to a switch). A page can show an animated picture from another source the same way:
-`PILeanVerso.Film` is what the player must know of it, and `PILeanVerso.filmHtml` writes its
-markup. A motion
+`PILeanVerso.Film` is what the player must know of it (also whether it loops or is played once),
+and `PILeanVerso.filmHtml` writes its markup, with the captions' formulas as
+`PILeanVerso.Film.setFormulas` has them typeset, or as words. A motion
 not checked strictly fails the build unless `--figure-allow-unchecked` is given (for drafts).
 
 ## Figure pages
