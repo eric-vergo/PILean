@@ -956,6 +956,11 @@ def rangeChecks : Array (String × Bool) :=
     ("lens: the border of the region is drawn where the region is, when it is asked for",
       let r := lensed (some { stroke := some .ink, width := some 4 })
       grey r 10 90 < 200 && grey (lensed none) 10 90 > 700),
+    ("lens: the box of a second view covers what the picture draws there",
+      -- a second disk, under the box and outside the region
+      let p := lensed none
+      let p := { p with elems := p.elems ++ [disk at(11, 9) (1 / 2) |>.paint (.flat .ink true)] }
+      grey { p with lenses := [] } 55 10 < 200 && grey p 55 10 > 700),
     ("lens: a second view whose region or box has no area is an error",
       let bad (l : Lens Rat → Lens Rat) : Bool :=
         !(({ lensed none with lenses := (lensed none).lenses.map l } : Picture Rat).drawing

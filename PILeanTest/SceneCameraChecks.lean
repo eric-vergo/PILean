@@ -20,6 +20,61 @@ This module does not import the proofs; the theorems are in `PILeanTest.SceneCam
 * `checks`: the checks, by name.
 * `drawnAt`, `followError`, `trailError`: the places that the renderer draws, and their distances
   from those of the scene core.
+
+## Changes that the checks catch
+
+Each line is one change to a rule of the scene core or of the drawing of second views, made in a
+copy of the library. For each change, the checks of this module (for `R04` to `R06`, those of
+`PILeanTest.PictureRender` too) were built without `PILean.Scene.Proofs` and run. Of the 47 changes,
+46 make a check fail, and 1 stops a proof that stands beside the definition.
+
+* C01 cameraOf: a camera that follows looks at the present place after its clip: checks
+* C02 Camera.look: the rest of the center is dropped: checks
+* C03 Camera.look: the mark near is dropped: checks
+* C04 Camera.act: a move to a frame keeps the rest of the center: checks
+* C05 Camera.view: the rest of the center is not in the view: checks
+* C06 Watch.steps: the moves of the scopes around do not count: checks
+* C07 Delta.moveSteps: the place on a path does not count: checks
+* C08 Scene.prepare: an inset gets the moves of the scene's camera: checks
+* C09 Scene.pictureOf: an inset shows the view of the scene: checks
+* C10 Scene.floatingAt: a view that is near its object is not listed after the clip: checks
+* C11 steadyIn: a turn that has not ended counts as steady: checks
+* C12 Cue.row?: a camera that follows is always exact: checks
+* C13 Scene.problems: an object without a center can be followed: checks
+* C14 Scene.problems: the aspect of an inset is not read: checks
+* C15 inset: the aspect of the page is not used: checks
+* T01 Prepared.trace: the end of a part has the clips that start then: checks
+* T02 Prepared.trace: a change with no duration does not lift the pen: checks
+* T03 Prepared.stretch: a turn that runs with another clip is an arc: checks
+* T04 Prepared.stretch: an arc is by the whole turn of its clip: checks
+* T05 keepsArcs: a scaling by two factors keeps arcs: checks
+* T06 Prepared.trailAt: a sampled trail does not say so: checks
+* T07 Prepared.trailAt: the oldest part of a fading trail is the darkest: checks
+* T08 Prepared.trailAt: the end of a trail is not read: checks
+* T09 withTrails: a trail is drawn after its object: checks
+* T10 Prepared.trace: a part of a path is not shifted with the point: checks
+* T11 Prepared.stretch: the center of an arc is not carried by the scopes: checks
+* T12 stirring: the clips of the scopes around do not move the point: checks
+* N01 shownDigits: a half is rounded down: the proofs in `PILean.Scene.Number`
+* N02 decimalText: the zeros after the point are dropped: checks
+* N03 decimalText: a zero has a sign: checks
+* E01 Act.step: an effect runs at its end: checks
+* E02 withEffects: the drawing of an effect is not an illustration: checks
+* E03 Effect.overlay: the box is of the object without its moves: checks
+* E04 Effect.overlay: a circumscribed line is not undone: checks
+* E05 Effect.overlay: the flash does not leave at the end: checks
+* E06 pulseAt: the pulse stays in the middle: checks
+* E07 WaveAt.move: the place on the width is not read: checks
+* E08 Act.step: the fill of borderThenFill comes with the outline: checks
+* E09 spinIn: the object does not end in its own pose: checks
+* E10 Scene.problems: effects on one object overlap: checks
+* E11 Effect.problem?: the numbers of an effect are not read: checks
+* R01 Near.rat: the continued fraction has 4 terms: checks
+* R02 Near.unit: the second quarter has the wrong sign: checks
+* R03 Near.paramAt: a place inside a chord is at its start: checks
+* R04 Impl.lensShapes: the region is not magnified: checks
+* R05 Impl.lensShapes: what is under the box is seen: checks
+* R06 Impl.lensShapes: a region with no area is no error: checks
 -/
 
 namespace PILeanTest.SceneCameraChecks
@@ -477,7 +532,8 @@ def effectChecks : Array (String × Bool) :=
     ("emphasis: an object blinks",
       let s := on (blink "sq")
       let seen (t : Rat) := (s.deltaAt "sq" t).visible
-      s.dur == 1 && [(1 / 8 : Rat), 3 / 8, 5 / 8, 7 / 8].map seen == [false, true, false, true] && s.check.isEmpty)]
+      s.dur == 1 && [(1 / 8 : Rat), 3 / 8, 5 / 8, 7 / 8].map seen == [false, true, false, true] &&
+        s.check.isEmpty)]
 
 /-- The checks of problems. -/
 def problemChecks : Array (String × Bool) :=
