@@ -384,7 +384,8 @@ theorem leftSide_clear {v : Rat × Rat} (hv : v ≠ (0, 0)) {gap w h x y : Rat} 
   · by_cases hq : 0 < q
     · have e : leftSide (p, q) = .aboveLeft := by simp [leftSide, pos_rat, hp, hq]
       simp only [e, Side.dir] at hx hy
-      have := key (p := p) (q := q) (X := -x) (Y := y) (by grind) (by grind) hg (by grind) (by grind)
+      have := key (p := p) (q := q) (X := -x) (Y := y) (by grind) (by grind) hg (by grind)
+        (by grind)
       grind
     · by_cases hq0 : q = 0
       · have e : leftSide (p, q) = .above := by simp [leftSide, pos_rat, isZero_rat, hp, hq0]
@@ -516,10 +517,10 @@ The text is a node. The corner of its box that is nearest to the line (the middl
 horizontal or a vertical segment) is `gap` points from the middle of the segment in each direction
 of the page that leads away from the line. The box is then clear of the line by `gap` points at the
 least, whatever its size (`Geo.leftSide_clear`). The side is chosen for the direction from `a` to
-`b` as it is given, so in a scope that turns, label the segment itself (`Elem.label`). Do the same in
-a picture with a view that needs a trusted standing: the kernel does not know the size of the text,
-so it does not decide that the center of the node is in the view (`Hide.view`). A segment between
-equal points is the problem `misused`. -/
+`b` as it is given, so in a scope that turns, label the segment itself (`Elem.label`). Do the same
+in a picture with a view that needs a trusted standing: the kernel does not know the size of the
+text, so it does not decide that the center of the node is in the view (`Hide.view`). A segment
+between equal points is the problem `misused`. -/
 def labelBeside (s : String) (a b : K × K) (gap : Rat := 4) : Elem K :=
   let side := Geo.leftSide (vsub b a)
   let l : Leaf K := .node ""

@@ -111,8 +111,8 @@ def golden : Picture (QSqrt 5) where
 theorem golden_spec : golden.problems = [] ∧ golden.inexact = [] ∧ golden.hidden = [] := by
   decide +kernel
 
-/-- For every measure of texts, the mark `t` of `golden` is a path from the middle `(3/2, 5/4 + √5/4)`
-of the two points, with one tick there. -/
+/-- In the plan of `golden`, the mark `t` starts at the middle `(3/2, 5/4 + √5/4)` of
+the two points. -/
 theorem golden_tick : ((golden.plan.marks.find? (·.id == "t")).map fun m =>
     match m.shape with
     | .path (.segs (.move (.exact p) :: _) _) =>
