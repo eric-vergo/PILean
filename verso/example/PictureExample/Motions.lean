@@ -50,7 +50,7 @@ def quarterKey (p : Q) : Plane.Figure :=
 @[figure]
 def quarterTurn : Motion :=
   { keys := #[quarterKey (1, 0), quarterKey (0, 1), quarterKey (0, 1)]
-    captions := #["P on the unit circle at (1, 0).", "P turned a quarter about O, to (0, 1).",
+    captions := #["$P$ on the unit circle at $(1, 0)$.", "$P$ turned a quarter about $O$, to $(0, 1)$.",
       "Nothing moves."]
     steps := #[{ moves := #[("P", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
       MotionStep.idle]
@@ -62,7 +62,7 @@ its two steps: `P` turned about `(0, 0)` by `1/4` of a full turn, then an idle s
 pairs of rationals. -/
 theorem quarterTurn_spec : quarterTurn =
     { keys := #[quarterKey (1, 0), quarterKey (0, 1), quarterKey (0, 1)]
-      captions := #["P on the unit circle at (1, 0).", "P turned a quarter about O, to (0, 1).",
+      captions := #["$P$ on the unit circle at $(1, 0)$.", "$P$ turned a quarter about $O$, to $(0, 1)$.",
         "Nothing moves."]
       steps := #[{ moves := #[("P", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
         MotionStep.idle]
@@ -96,7 +96,8 @@ def fifthTurn : Motion :=
   let at72 := diskAt (2 * Plane.pi / 5)
   { keys := #[{ items := o.push (diskAt 0), width := 360 }, { items := o.push at72, width := 360 },
       { items := o.push at72, width := 360 }]
-    captions := #["The disk D.", "D turned a fifth about O.", "Nothing moves."]
+    captions := #["The disk $D$ of radius $\\frac{6}{5}$.",
+      "$D$ turned a fifth about $O$, by $\\frac{2\\pi}{5}$.", "Nothing moves."]
     steps := #[{ moves := #[("D", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 5))] },
       MotionStep.idle]
     info := { title := "A fifth of a turn", description := "The disk D turns about O by 72°." } }
@@ -224,7 +225,7 @@ def oddPanel (id text : String) : Motion where
 
 /-- A picture of two panels whose title, description, panel titles, captions, labels and actor
 ids hold markup, quotes, the end of a CDATA section, `--` and `url(#…)`: the page must show them
-as text. -/
+as text, in a formula too. -/
 @[figure illustration]
 def oddMotion : MotionPanels where
   panels := #[
@@ -232,7 +233,8 @@ def oddMotion : MotionPanels where
       motion := oddPanel "<script>alert(3)</script>\"&'" "<i>P</i> \\& \"Q\"" },
     { title := "</style> url(\\#x) <!--", motion := oddPanel "]]> -- url(#a)" "</desc> ]]>" }]
   captions := #["<script>alert(1)</script> one.", "\"Quotes\" \\& 'marks' ]]> -- two.",
-    "</style><b>three</b> url(\\#x)."]
+    "</style><b>three</b> url(\\#x) \
+      $\\text{<img src=x onerror=alert(4)></span></p>}\" <b>$."]
   info := { title := "<title>]]></title> \\& \"odd\"",
             description := "</desc><script>alert(2)</script> -- <!-- url(#x)" }
 
