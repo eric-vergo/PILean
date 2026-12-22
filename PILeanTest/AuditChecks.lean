@@ -25,7 +25,8 @@ import Std.Internal.UV.TCP
   with a manifest changed to claim `linked`), four pictures whose marks are drawn so that they are
   not seen (`Fig.Invisible`), six pictures of the second review whose marks are covered, collapsed
   or pushed away (`Fig.Cover`), a picture whose mark only the render check finds (`Fig.Unseen`), a
-  picture whose compiled code a command replaced by the code of another picture (`Fig.Swap`) and one
+  picture whose compiled code a command replaced by the code of another picture (`Fig.Swap`),
+  pictures over the field of the regular heptagon (`Fig.Heptagon`), and a picture
   whose compiled code a command replaced by code that prints lines of the audit's output
   (`Fig.Run`), a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs
   of figures whose names are written alike, and a module of the second package with a record in the
@@ -588,6 +589,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let cover ← run #["--module", "Fig.Cover"]
     let unseen ← run #["--module", "Fig.Unseen"]
     let swap ← run #["--module", "Fig.Swap"]
+    let heptagon ← run #["--module", "Fig.Heptagon"]
     let runCode ← run #["--module", "Fig.Run"]
     let dep ← run #["--module", "Fig.Dep"]
     let noTrust ← run #["--module", "Fig.Trusting"]
@@ -900,6 +902,16 @@ def fixtureChecks : IO (Array (String × Bool)) := do
           has swap.stdout "not established: \"Fig.Swap.short\": the audit drew the picture with \
             its own renderer, and a mark is not seen" &&
           !has swap.stdout "ok: \"Fig.Swap.short\"", swap),
+      ("audit: a regular heptagon with two diagonals over its own field is linked",
+        has heptagon.stdout "ok: \"Fig.Heptagon.seven\" linked", heptagon),
+      ("audit: a picture with a number that is not in normal form is not established",
+        heptagon.exitCode == 1 &&
+          has heptagon.stdout "not established: \"Fig.Heptagon.crooked\": the audit could not \
+            rebuild the picture from the kernel's term of its value, so it did not draw it" &&
+          has heptagon.stdout "whose last coefficient is zero" &&
+          !has heptagon.stdout "ok: \"Fig.Heptagon.crooked\"", heptagon),
+      ("audit: a picture over the field with an instance of Scalar of the author is not linked",
+        !has heptagon.stdout "ok: \"Fig.Heptagon.own\" linked", heptagon),
       ("audit: the author's code put in place of a figure's compiled code does not run in the \
         audit",
         runCode.exitCode == 0 && has runCode.stdout "ok: \"Fig.Run.plain\" linked" &&
