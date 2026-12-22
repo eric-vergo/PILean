@@ -23,10 +23,10 @@ This module does not import the proofs; the theorems are in `PILeanTest.SceneCam
 
 ## Changes that the checks catch
 
-Each line is one change to a rule of the scene core or of the drawing of second views, made in a
-copy of the library. For each change, the checks of this module (for `R04` to `R06`, those of
-`PILeanTest.PictureRender` too) were built without `PILean.Scene.Proofs` and run. Of the 47 changes,
-46 make a check fail, and 1 stops a proof that stands beside the definition.
+Each line is one change to a rule of the scene core or of the drawing, made in a copy of the library.
+For each change, the checks of this module (for `R04` to `R06` and `P33`, those of
+`PILeanTest.PictureRender` too) were built without `PILean.Scene.Proofs` and run. Of the 79 changes,
+78 make a check fail, and 1 stops a proof that stands beside the definition.
 
 * C01 cameraOf: a camera that follows looks at the present place after its clip: checks
 * C02 Camera.look: the rest of the center is dropped: checks
@@ -36,7 +36,7 @@ copy of the library. For each change, the checks of this module (for `R04` to `R
 * C06 Watch.steps: the moves of the scopes around do not count: checks
 * C07 Delta.moveSteps: the place on a path does not count: checks
 * C08 Scene.prepare: an inset gets the moves of the scene's camera: checks
-* C09 Scene.pictureOf: an inset shows the view of the scene: checks
+* C09 Inset.lens: the camera of the inset is not read: checks
 * C10 Scene.floatingAt: a view that is near its object is not listed after the clip: checks
 * C11 steadyIn: a turn that has not ended counts as steady: checks
 * C12 Cue.row?: a camera that follows is always exact: checks
@@ -72,9 +72,41 @@ copy of the library. For each change, the checks of this module (for `R04` to `R
 * R01 Near.rat: the continued fraction has 4 terms: checks
 * R02 Near.unit: the second quarter has the wrong sign: checks
 * R03 Near.paramAt: a place inside a chord is at its start: checks
-* R04 Impl.lensShapes: the region is not magnified: checks
+* R04 Impl.viewMap: the region is not magnified: checks
 * R05 Impl.lensShapes: what is under the box is seen: checks
-* R06 Impl.lensShapes: a region with no area is no error: checks
+* R06 Impl.viewMap: a region with no area is no error: checks
+* P01 Near.carryBy: the scopes around move the place on a path a second time: checks
+* P02 Prepared.inside: a polar point is always exact: checks
+* P03 referIn: the name of a scope around does not count: checks
+* P04 Watch.outer: a wrapper does not move the end that a name gives: checks
+* P06 Prepared.legAt: the subpath is always the first: checks
+* P07 Prepared.trace: every subpath is cut at the same fractions: checks
+* P08 Scene.prepare: the names of a trail begin with p: checks
+* P09 Elem.hull: the line is around the points of the path: checks
+* P10 Effect.overlay: the names of the overlay are fixed: checks
+* P11 steadyFrom: a former turn about the center does not count after a change of shape: checks
+* P12 steadyFrom: a place that other elements give is always steady: checks
+* P13 growing: an object can grow from nothing: checks
+* P14 Scene.untracked: an unknown value is not reported: checks
+* P15 Clip.inView: a clip without a camera move is accepted: checks
+* P16 Scene.problems: moves of one camera that do not go together are not reported: checks
+* P17 CameraAct.against: a camera that follows cannot zoom: checks
+* P18 Scene.problems: the object is named in place of its path: checks
+* P19 Prepared.trace: the pen stays down between two subpaths: checks
+* P20 Near.meets: the points are in the order of their finding: checks
+* P21 Near.meets: the points are those of the chords: checks
+* P22 Prepared.meetAt: a reflected arc keeps its sense: checks
+* P23 keepsCircles: a scaling by two factors keeps circles: checks
+* P24 Watch.ctr: a corner is by the axes of its scope: checks
+* P25 stirring: a change of a tracked value moves no dependent element: checks
+* P26 Prepared.stretch: a place that other elements give is not sampled: checks
+* P27 Prepared.stretch: a point on a path in a scope that moves is not sampled: checks
+* P28 Prepared.trailPoint: a place that needs other elements is a coordinate under the moves: checks
+* P29 Prepared.watches: the elements that a watched one names are not watched: checks
+* P30 Scene.pictureOf: fixed objects move with the camera: checks
+* P31 Inset.lens: the marks are magnified with the region: checks
+* P32 Inset.lens: an inset is on the page at all times: checks
+* P33 Curve.arcBy: an arc is at most one turn: checks
 -/
 
 namespace PILeanTest.SceneCameraChecks
