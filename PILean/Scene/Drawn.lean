@@ -376,7 +376,10 @@ structure WebOptions where
   idPrefix : String := "scene"
   /-- The greatest distance, in pixels of the page, that one track of the file may be from what it
   stands for between two of its key frames. A point takes part in at most three tracks at once
-  (the shape, the turn and the shift of its object) and in the two of the camera. -/
+  (the shape, the turn and the shift of its object) and in the two of the camera. A greater one
+  makes the file of a scene with sampled curves smaller, and the writer faster: the number of their
+  key frames goes with the square root of its inverse. What is not sampled does not depend on
+  it. -/
   tolerance : Float := 1 / 100
 
 /-- A scene made ready for its drawings. -/
@@ -405,6 +408,15 @@ structure Memory where
   texts : Std.HashSet String := {}
   /-- The drawings, by their times. -/
   drawn : Std.HashMap (Int × Nat) Drawn := {}
+  /-- The number of the items of these drawings. -/
+  held : Nat := 0
+  /-- The drawings that stay when the others are dropped: those of the times at which the writer
+  looks at every object. It is `none` until these times are known (`Memory.keep`); nothing is
+  dropped before. -/
+  kept : Option (Std.HashMap (Int × Nat) Drawn) := none
+
+/-- The most items of the drawings that are held at once (`Memory.held`). -/
+def maxHeld : Nat := 400000
 
 section Draw
 
@@ -510,14 +522,27 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
   return { items, index := indexItems "" items {}, view, shape := shapeHash items
            errors }
 
-/-- The scene drawn at the time `t`, once for each time. -/
+/-- The drawings at the times `ts` made the ones that stay, and the others dropped. -/
+def Memory.keep (m : Memory) (ts : List Rat) : Memory :=
+  { m with drawn := {}, held := 0, kept := some <| ts.foldl (init := {}) fun kept t =>
+      match m.drawn[(t.num, t.den)]? with
+      | some d => kept.insert (t.num, t.den) d
+      | none => kept }
+
+/-- The scene drawn at the time `t`. A drawing is held for the next object that asks for it, until
+there are too many (`maxHeld`): then all but those that stay are dropped, and drawn again when they
+are asked for. -/
 def Stage.at (st : Stage K) (t : Rat) : StateM Memory Drawn := do
   let k := (t.num, t.den)
-  match (← get).drawn[k]? with
+  let m ← get
+  match m.drawn[k]?.or (m.kept.bind (·[k]?)) with
   | some d => return d
   | none =>
     let d ← st.draw t
-    modify fun m => { m with drawn := m.drawn.insert k d }
+    let n := d.index.size + 1
+    modify fun m =>
+      if m.kept.isSome && m.held + n > maxHeld then { m with drawn := .ofList [(k, d)], held := n }
+      else { m with drawn := m.drawn.insert k d, held := m.held + n }
     return d
 
 end Draw

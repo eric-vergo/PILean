@@ -238,7 +238,9 @@ partial def Page.read (p : Page) (m : Affine) (clips : Array Outline) (out : Arr
         let offset := (num? as "stroke-dashoffset").getD 0
         let width := (num? as "stroke-width").getD 1 * k
         let part := (attr? as "pathLength").isSome
-        let line := if part then partOf d (-offset) (dash.getD 0 1 - offset) else d
+        -- a line without a dash pattern is drawn whole
+        let line := if !part || dash.isEmpty then d
+          else partOf d (-offset) (dash.getD 0 1 - offset)
         if line.cmds.isEmpty then out else
         addSeen out { outline := line.transform m, width := some width
                       dash := if part then #[] else (dash.push offset).map (· * k)
@@ -424,7 +426,7 @@ times inside each segment and, for a scene that does not loop, times after its e
 on its last picture. -/
 def fileTimes (s : Scene Rat) : List Rat :=
   let d := s.dur
-  s.boundaries.flatMap (fun t => [t, t - 1 / 3000, t + 1 / 3000].filter fun x => 0 ≤ x && x ≤ d) ++
+  s.boundaries.flatMap (fun t => [t, t - 1 / 500, t + 1 / 500].filter fun x => 0 ≤ x && x ≤ d) ++
     (s.segments.flatMap fun (a, b) =>
       [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map
         (fun f => a + (b - a) * f)) ++
@@ -589,7 +591,8 @@ def onPaths : Scene Rat where
       together [along "car" "road" |>.during 3, turnAbout "car" (0, 0) 1 |>.during 3] ]
 
 /-- A dependent element that turns by a tracked value: 72 turns in a minute, then 40 in 4 seconds,
-back in 1, and 1001 the other way in 7. Equal steps would see some of these turns stand still or go the other way. -/
+back in 1, and 1001 the other way in 7. Equal steps would see some of these turns
+stand still or go the other way. -/
 def fastTurns : Scene Rat where
   title := "Fast turns that a value drives"
   trackers := [("x", 0)]
@@ -622,7 +625,8 @@ def valuesInPaint : Scene Rat where
   play := [set "x" 1 |>.during 2 |>.rate .easeIn, wait (1 / 4), set "x" (1 / 2)]
 
 /-- Pauses at thirds of a second, where a jump falls on the pause or just after it: a disk that
-appears, a change of layer, a paint of a part and a morph that start from another color. -/
+appears, a change of layer, a paint of a part, and a morph and a function of time that take another
+color a moment after they start. -/
 def jumpsAtPauses : Scene Rat where
   title := "Pauses at jumps"
   stage :=
@@ -634,7 +638,9 @@ def jumpsAtPauses : Scene Rat where
     [ wait (5 / 3), appear "d", toLayer "m" .foreground, pause "there" "The disk is there.",
       wait (4 / 3), together [paint "s" (.accent 3), paint "m" (.accent 1)] |>.during (1 / 3),
       pause "painted" "The boxes are painted.",
-      together [paint "s.a" (.accent 1), morph "m" (disk at(0, 0) 1)], pause "end" "" ]
+      together [paint "s.a" (.accent 1), morph "m" (disk at(0, 0) 1),
+        custom "new" 1 fun t => box (-5, 2) (-3, 3)
+          |>.paint (.flat (.accent (if t = 0 then 2 else 1)) true)], pause "end" "" ]
 
 /-- Forty disks that slide and fade in one after the other. -/
 def staggered : Scene Rat where
@@ -652,6 +658,99 @@ def webScenes : List (String × Scene Rat) :=
     ("replacements", replacements), ("onPaths", onPaths), ("fastTurns", fastTurns),
     ("shortEvent", shortEvent), ("valuesInPaint", valuesInPaint), ("jumpsAtPauses", jumpsAtPauses),
     ("staggered", staggered)]
+
+/-- A pause just before a color that jumps, after `d` seconds in which nothing happens. -/
+def lateJump (d : Rat) : Scene Rat where
+  title := "A jump late in a long scene"
+  stage := [box (0, 0) (1, 1) |>.named "m"]
+  play := [wait d, slide "m" (1, 0), pause "late" "",
+    custom "new" 1 fun t => box (-5, 2) (-3, 3)
+      |>.paint (.flat (.accent (if t = 0 then 2 else 1)) true), wait]
+
+/-- Two turns by `n`, after `d` seconds in which nothing happens: the center jumps when the second
+one starts, and the box turns on at once. -/
+def turnAfterTurn (d n : Rat) : Scene Rat where
+  title := "A turn that follows another at once"
+  stage := [box (-1, -1) (1, 1) |>.named "a"]
+  play := [wait d, turnAbout "a" (-4, 0) n |>.rate .linear, pause "between" "",
+    turnAbout "a" (4, 0) n |>.rate .linear, wait]
+
+/-! ### Scenes at which a wrong direction shows -/
+
+/-- A hand that turns at once by `turn`, `n` times, once in each `beat` seconds, the first time
+after the part `phase` of a beat. -/
+def ticking (turn : Rat) (n : Nat) (beat phase : Rat) : Scene Rat where
+  title := "A hand that ticks"
+  trackers := [("x", 0)]
+  stage := []
+  derived := [fun v => segment at(0, 0) at(0, 3)
+    |>.rotate (((v "x" + 1 - phase).floor : Rat) * turn) |>.named "hand"]
+  play := [set "x" n |>.during (n * beat) |>.rate .linear]
+
+/-- An arrow from a dot at rest to a dot that passes it at the height `y` in `d` seconds. -/
+def passing (y d : Rat) : Scene Rat where
+  title := "An arrow whose tip passes its tail"
+  stage := [dot at(0, 0) |>.named "b", dot at(-3, y) |>.named "a", arrow "b" "a" |>.named "link"]
+  play := [slide "a" (6, 0) |>.during d]
+
+/-- A vector that runs through zero to `-e` times itself. -/
+def reversed (e : Rat) (r : Rate) : Scene Rat where
+  title := "A vector that turns around"
+  trackers := [("x", 1)]
+  stage := []
+  derived := [fun v => arrow at(0, 0) (.pt (2 * v "x", v "x")) |>.named "vector"]
+  play := [set "x" (-e) |>.rate r]
+
+/-- Scenes in which the direction of a line or an arrow jumps, at many times of a clip: at a time
+that no clip gives, a jump must not be taken for a turn that is too fast. -/
+def jumpsOfDirection : List (Scene Rat) :=
+  ([1 / 8, 1 / 4, 1 / 3, 2 / 5, 1 / 2].flatMap fun turn =>
+    [(1, 1), (7 / 5, 5 / 13), (2 / 3, 3 / 11), (5, 547 / 1009)].map fun (beat, phase) =>
+      ticking turn 3 beat phase) ++
+  ((List.range 12).map fun (i : Nat) => ticking (1 / 4) 1 2 (((i : Rat) + 1) * 547 / 7919)) ++
+  ([(0, 1), (0, 7 / 3), (0, 4), (0, 1 / 2), (1 / 20, 2), (1 / 20, 5), (-1 / 10, 5)].map
+    fun (y, d) => passing y d) ++
+  ([1 / 10, 13 / 17, 3 / 2, 4].flatMap fun e =>
+    [Rate.smooth, .linear, .thereAndBack].map (reversed e))
+
+/-- A hand that ticks by a twelfth of a turn, with a number that counts beside it when `counted` is
+true. -/
+def besideACounter (counted : Bool) : Scene Rat where
+  title := "A hand beside a number"
+  trackers := [("x", 0)]
+  stage := []
+  derived := [fun v => segment at(0, 0) at(0, 3) |>.rotate (-((v "x").floor : Rat) / 12)
+      |>.named "hand",
+    fun v => disk (.pt (((v "x").floor : Rat) / 2, -3)) (1 / 4)
+      |>.tint (if v "x" < 2 then .accent 1 else .accent 2) |>.named "marker",
+    fun v => disk (.pt (v "x", -2)) (1 / 4) |>.named "runner"] ++
+    if counted then [fun v => node "n" (toString (v "x").floor) |>.pos at(3, 0)] else []
+  play := [set "x" 4 |>.during 4 |>.rate .linear]
+
+/-- A number that runs from 0 to `to` with `digits` decimals in `d` seconds, a disk that slides
+beside it, and a dot that depends on the number. -/
+def running (to : Rat) (digits : Nat) (d : Rat) : Scene Rat where
+  title := "A number that runs"
+  trackers := [("x", 0)]
+  stage := [disk at(-4, 2) 1 |>.tint |>.named "disk"]
+  derived := [fun v => disk (.pt (v "x" / to * 5, -2)) (1 / 5) |>.named "dot",
+    fun v => node "number" (fmtNum (Exact.toFloat
+      (((v "x" * 10 ^ digits).floor : Rat) / 10 ^ digits)) digits) |>.pos at(0, 0)]
+  play := [together [set "x" to, slide "disk" (8, 0)] |>.during d]
+
+/-- True if the file shows the pictures of the scene at the frames of its one clip, sixty a second
+(`frameTime`), and the outlines of the last `n` shapes stay between a frame and the next. -/
+def showsFrames (s : Scene Rat) (w : WebData) (n : Nat) : Bool :=
+  let count := (s.dur / frameTime).ceil.toNat
+  let time := fun (i : Nat) => s.dur * (i : Rat) / (count : Rat)
+  let last := fun (seen : Array Seen) => seen.extract (seen.size - n) seen.size
+  (treeProblems s w.cycle w.sheet.root ((List.range count).map time) [(false, .light)]).isEmpty &&
+    [3, count / 2, count - 5].all fun i =>
+      match seenInFile w.sheet.root false (Exact.toFloat (time i)),
+          seenInFile w.sheet.root false (Exact.toFloat (time i + 1 / 100)) with
+      | .ok a, .ok b => a.size == b.size && ((last a).zip (last b)).all fun (x, y) =>
+          outlineError x.outline y.outline == 0
+      | _, _ => false
 
 /-! ### Planted defects -/
 
@@ -777,6 +876,8 @@ def defects : List (String × Scene Rat × (Node → Option Node)) :=
           some (.element "g" (as.filter (·.1 != "clip-path")) cs) else none
       | _ => none),
     ("lines without their caps", drawnInPart, mapFirst (without "stroke-linecap")),
+    ("a line in part without its dash pattern", drawnInPart,
+      mapFirst (without "stroke-dasharray")),
     ("lines without their joins", drawnInPart, mapFirst (without "stroke-linejoin")),
     ("another miter limit", drawnInPart, mapFirst fun
       | .element "path" as cs => if (attr? as "stroke-miterlimit").isSome then
@@ -924,31 +1025,53 @@ def checks (_ : Unit) : Array (String × Bool) :=
     ("scene file: a loop with a cut that does not close is refused",
       refused { movingAround with loop := some .cut } "notClosed" &&
         refused { movingAround with play := [slide "nobody" (1, 0)] } "nobody"),
-    ("scene file: an error of the picture inside a clip, too many changes of the list of shapes and \
-        a turn that is too fast are refused, with the time",
+    ("scene file: numbers that run faster than sixty changes a second are taken at sixty frames a \
+        second and listed, and what moves beside them has the key frames of its clips",
+      [(1000, 0, 3), (100, 2, 2), (1000, 0, 1 / 2)].all fun (to, digits, d) =>
+        let s := running to digits d
+        match s.web with
+        | .ok w => w.sampled.toList == ["number"] && showsFrames s w 1 &&
+            ((animations 64 w.sheet.root).filter fun as => attr? as "type" == some "translate" &&
+              attr? as "values" == some "0 0;720 0").size == 1
+        | .error _ => false),
+    ("scene file: an error of the picture inside a clip, too many changes of the list of shapes \
+        and a turn that is too fast are refused, with the time",
       let on := fun (e : Rat → Elem Rat) (d : Rat) => ({ stage := [], play := [custom "e" d e] } :
         Scene Rat)
       refused (on (fun t => if 1 / 2 < t && t < 3 / 2 then segment "nowhere" at(1, 0)
           else segment at(0, 0) at(1, 0)) 2) "no point" &&
-        refused (on (fun t => polyline ((List.range (2 + (4000 * t).floor.toNat)).map
-          fun i : Nat => .pt ((i : Rat) / 100, 0))) (1 / 20)) "changes" &&
-        refused (on (fun t => segment at(0, 0) at(1, 0) |>.rotate (200000 * t * t)) 2) "too fast"),
+        refused (on (fun t => polyline ((List.range (2 + (100 * t).floor.toNat % 7)).map
+          fun i : Nat => .pt ((i : Rat) / 100, 0))) 150) "e: the shapes change too often" &&
+        refused (on (fun t => segment at(0, 0) at(1, 0) |>.rotate (200000 * t * t)) 2)
+          "e: a turn at"),
+    ("scene file: a direction that jumps, of a hand that ticks or an arrow whose tip passes its \
+        tail, is a jump in the file at each length and phase of the clip, and not a turn too fast",
+      let results := jumpsOfDirection.map fun s => Task.spawn fun _ => (fileProblems s).isEmpty
+      results.all (·.get)),
     ("scene file: what a value shows for a twentieth of a second in a long clip is in the file",
       match shortEvent.web with
       | .error _ => false
       | .ok w => (treeProblems shortEvent w.cycle w.sheet.root
           [1049 / 100, 10501 / 1000, 1052 / 100, 10549 / 1000, 1056 / 100]).isEmpty),
-    ("scene file: a clock that is set to a pause and stands at the whole microsecond before it shows \
-        the picture of the pause",
+    ("scene file: a clock that is set to a pause and stands at the whole microsecond before it \
+        shows the picture of the pause, and so does one at the nearest whole millisecond",
       [jumpsAtPauses, withPauses].all fun s => match s.web with
         | .error _ => false
         | .ok w => !s.pauses.isEmpty && s.pauses.all fun (_, t, _) =>
-            [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
-              let clock := Exact.toFloat ((t * 1000000).floor / 1000000)
-              match seenInFile w.sheet.root dark clock with
-              | .ok seen =>
-                (difference? 100000 seen.toList (seenInPicture (s.at t) theme).toList).isNone
-              | .error _ => false),
+            let clocks : List Rat :=
+              [(t * 1000000).floor / 1000000, (t * 1000 + 1 / 2).floor / 1000]
+            clocks.all fun clock =>
+              [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
+                match seenInFile w.sheet.root dark (Exact.toFloat clock) with
+                | .ok seen =>
+                  (difference? 100000 seen.toList (seenInPicture (s.at t) theme).toList).isNone
+                | .error _ => false),
+    ("scene file: a pause just before a jump shows the picture of the pause, however long the \
+        scene is",
+      [10, 390, 1200].all fun d => (fileProblems (lateJump d)).isEmpty),
+    ("scene file: a movement that starts with a jump is not ahead of its time, in a fast turn and \
+        late in a long scene",
+      [(1, 77), (600, 1), (1200, 3)].all fun (d, n) => (fileProblems (turnAfterTurn d n)).isEmpty),
     ("scene file: the turns of a dependent element have the key frames of their clips, \
         and the slide of one of many staggered objects has the two of its clip",
       match fastTurns.web, staggered.web with
@@ -960,19 +1083,40 @@ def checks (_ : Unit) : Array (String × Bool) :=
           (frames v.sheet.root "translate").size == 40 &&
           (frames v.sheet.root "translate").all (·.length ≤ 4) && v.svg.utf8ByteSize < 120000
       | _, _ => false),
-    ("scene file: only a place on a curve, an element that depends on others, a mix of moves and a \
-        dashed line in part are sampled; the rest has key frames where a clip starts or ends",
+    ("scene file: whether an object is listed as sampled does not depend on the objects beside it",
+      match (besideACounter false).web, (besideACounter true).web with
+      | .ok w, .ok v => w.sampled.toList == ["hand", "marker"] &&
+          v.sampled.toList.filter (· != "n") == ["hand", "marker"]
+      | _, _ => false),
+    ("scene file: only a place on a curve, an element that depends on others, a mix of moves, a \
+        dashed line in part and a number of shapes that changes are sampled; the rest has key \
+        frames where a clip starts or ends",
       written.all fun (n, _, file) =>
         let sampled := ([("tangent", ["line", "P", "name"]), ("migration", ["turn"]),
           ("dotOnShapes", ["dot"]), ("linkedDots", ["link"]), ("minimumSeeker", ["P"]),
           ("rectangleUnderHyperbola", ["rectangle", "corner"]), ("turnsOfAGroup", ["g", "tri"]),
-          ("drawnInPart", ["arrow", "dashed"]), ("mapsAndClips", ["axis"]),
-          ("replacements", ["spin"]), ("onPaths", ["car", "car.n", "link"]),
+          ("drawnInPart", ["arrow", "dashed"]), ("mapsAndClips", ["axis", "hatched"]),
+          ("replacements", ["many", "spin"]), ("onPaths", ["car", "car.n", "link"]),
           ("shortEvent", ["flash"]),
           ("valuesInPaint", ["colors", "line", "clear"])].lookup n).getD []
         match file.get with
         | .ok w => w.sampled.toList == sampled
         | .error _ => false),
+    ("scene file: the objects that a function draws are listed with the longest time between two \
+        looks, and so are those that change without a clip of their own",
+      let functions := fun (s : Scene Rat) => match s.web with
+        | .ok w => w.functions.toList
+        | .error _ => []
+      let within := fun (gap : Rat) (l : List (String × Rat)) =>
+        l.all fun (_, g) => gap / 2 < g && g ≤ gap
+      [(tangent, ["line", "P", "name"]), (onPaths, ["car", "link"]), (shortEvent, ["flash"]),
+        (jumpsAtPauses, ["new"])].all (fun (s, names) =>
+          (functions s).map (·.1) == names && within eventTime (functions s)) &&
+        [(linkedDots, ["link"]), (passing 0 1, ["link"])].all (fun (s, names) =>
+          (functions s).map (·.1) == names && within lookGap (functions s)) &&
+        within frameTime (functions (running 1000 0 (1 / 2))) &&
+        [movingAround, squareToCircle, exactClock, staggered].all fun s =>
+          (functions s).isEmpty),
     ("scene file: an animation that a browser refuses is an error of the evaluation, not a value",
       let animate := fun (as : Array (String × String)) =>
         (.element "path" #[("d", "M0 0")] #[.element "animate" (#[("attributeName", "opacity"),

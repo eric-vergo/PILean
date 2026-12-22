@@ -1674,8 +1674,8 @@ theorem applyPose_good {pose : List (Move K)} (hp : ∀ m ∈ pose, m.held = tru
 
 /-- The element of a free path in a plain state whose pose the field holds is good. -/
 theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
-    (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true) :
-    Good (δ.apply id e) := by
+    (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true)
+    (around : StyleDelta) : Good (δ.apply id e around) := by
   simp only [Delta.apply, hδ.effects, withEffects, withWaves, List.isEmpty_nil, ↓reduceIte,
     List.foldl_nil]
   split
@@ -1684,22 +1684,22 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
     exact applyPose_good hp (freeElem_fade 0 he)
   · have h1 : δ.reshape id e = e := by
       simp [Delta.reshape, hδ.shape, hδ.text, hδ.textTo, hδ.morph, hδ.written]
-    have h2 : freeElem (δ.painted e) = true := by
+    have h2 : freeElem (δ.painted e around) = true := by
       simp only [Delta.painted]
       split
       · exact he
       · exact freeElem_mapStyle he _ (fun _ => rfl)
-    have h3 : freeElem (δ.trimmed (δ.painted e)) = true := by
+    have h3 : freeElem (δ.trimmed (δ.painted e around)) = true := by
       simp only [Delta.trimmed]
       split
       · exact h2
       · exact freeElem_mapStyle h2 _ (fun _ => rfl)
-    have h4 : freeElem (δ.layered (δ.trimmed (δ.painted e))) = true := by
+    have h4 : freeElem (δ.layered (δ.trimmed (δ.painted e around))) = true := by
       simp only [Delta.layered]
       split
       · exact freeElem_mapStyle h3 _ (fun _ => rfl)
       · exact h3
-    have h5 : freeElem (δ.faded (δ.layered (δ.trimmed (δ.painted e)))) = true := by
+    have h5 : freeElem (δ.faded (δ.layered (δ.trimmed (δ.painted e around)))) = true := by
       simp only [Delta.faded]
       split
       · exact h4
@@ -1709,10 +1709,11 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
 
 /-- The elements of a stage of free paths, each changed by a function that gives a good element,
 are good. -/
-theorem applyListAt_good (look : String → Option (Elem K → Elem K))
-    (hl : ∀ id f, look id = some f → ∀ e : Elem K, freeElem e = true → Good (f e)) (w : Where) :
+theorem applyListAt_good (look : String → Option (StyleDelta → Elem K → Elem K))
+    (hl : ∀ id f, look id = some f → ∀ (around : StyleDelta) (e : Elem K), freeElem e = true →
+      Good (f around e)) (paints : String → List (Role × Rat)) (w : Where) (around : StyleDelta) :
     ∀ (es : List (Elem K)) (i : Nat), es.all freeElem = true →
-      ∀ e ∈ Elem.applyListAt look w i es, Good e
+      ∀ e ∈ Elem.applyListAt look paints w around i es, Good e
   | [], _, _, e, he => by simp [Elem.applyListAt] at he
   | x :: xs, i, h, e, he => by
     simp only [List.all_cons, Bool.and_eq_true] at h
@@ -1723,11 +1724,11 @@ theorem applyListAt_good (look : String → Option (Elem K → Elem K))
         simp only [Elem.applyAt]
         split
         · split
-          · next f hf => exact hl _ f hf _ h.1
+          · next f hf => exact hl _ f hf _ _ h.1
           · exact .leaf l h.1
         · exact .leaf l h.1
       | scope sc body => simp [freeElem] at h
-    · exact applyListAt_good look hl w xs (i + 1) h.2 e he
+    · exact applyListAt_good look hl paints w around xs (i + 1) h.2 e he
 
 /-! #### Resolution of good elements -/
 
@@ -2038,13 +2039,14 @@ theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
     simp only [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, hext,
       basePicture, hder, hnt, withTrails, List.isEmpty_nil, ↓reduceIte, List.map_nil,
       List.append_nil, List.foldl_nil] at he
-    refine applyListAt_good _ (fun id f hf e he => ?_) {} s.stage 0 hstage e he
+    refine applyListAt_good _ (fun id f hf around e he => ?_) _ {} {} s.stage 0 hstage e he
     simp only [Option.map_eq_some_iff] at hf
     obtain ⟨δ, hδ, rfl⟩ := hf
     obtain ⟨k, hmem⟩ := lookup_some_mem hδ
     have hp := ht _ hmem
     obtain ⟨tr, htr', rfl⟩ := lookup_tracks hδ
     exact Delta.apply_good id (Track.at_plain tr (List.all_eq_true.1 htr tr htr') _ _) hp he
+      around
 
 end Exact
 

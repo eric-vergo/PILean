@@ -49,11 +49,17 @@ that two files in one page agree.
 **What is seen of a function.** A tracked value drives functions, and a custom clip is one; the
 writer can call them but not look inside. While such a clip runs, the writer looks at the scene at
 times at most `eventTime` (1/32 s) apart; what a function shows for less time than that may be
-missing in the file. In every other clip the picture follows the rate, and the times are at most
-`lookGap` (1/16 s) apart. A turn is followed by its speed at each of these times and not only by the
-angles there, which cannot tell a turn from the same turn and a whole one (`Course.angles`). A scene
-that the writer cannot follow (a turn too fast, too many changes of the list of shapes, an error of
-the picture at any time that was looked at) has no file, and the reason is given.
+missing in the file. `WebData.functions` lists such objects, each with the longest time between
+two looks. In every other clip the picture follows the rate, and the times are at most `lookGap`
+(1/16 s) apart. A turn is followed by its speed at each of these times and not only by the
+angles there, which cannot tell a turn from the same turn and a whole one (`Course.headings`).
+A scene that the writer cannot follow (a turn too fast, more than `maxIntervals` changes, an error
+of the picture at any time that was looked at) has no file, and the reason is given.
+
+**What changes faster than a screen.** A number that runs has other shapes for each of its values. A
+change of the list of shapes is found to `switchPrecision`; where the changes come faster than sixty
+a second (`fasterThanFrames`), the writer takes the drawing at sixty times a second (`frameTime`)
+instead, and holds each until the next. What goes on beside it steadily keeps its few key frames.
 
 **The cycle.** The scene plays from 0 to its duration. A scene that loops with a cut starts again
 there; with a crossfade, its picture fades out and the first one fades in during the seam. A scene
@@ -95,6 +101,8 @@ structure Writer where
   names : Array String := #[]
   /-- The objects of which some property is sampled. -/
   sampled : Array String := #[]
+  /-- The objects that change without a clip of their own (`Course.moved`). -/
+  followers : Array String := #[]
   /-- The errors of the pictures drawn, each with the first time at which it was found. -/
   errors : Array (String × Rat) := #[]
   /-- The reason that the scene cannot be followed. -/
@@ -155,6 +163,9 @@ structure Interval where
   still : Bool := false
   /-- The times between `left` and `right` at which the scene is looked at, in increasing order. -/
   looks : Array Rat := #[]
+  /-- True if the file takes the drawings at `left` and at `looks` alone, a frame each
+  (`frameTime`); `right` is then the next frame, which can have another list of shapes. -/
+  frames : Bool := false
   deriving Inhabited, Repr
 
 /-- The times at which the scene can change its course: its boundaries, and the knots of the rates
@@ -189,9 +200,47 @@ def Cue.opaque {K : Type} (s : Scene K) (q : Cue K) : Bool :=
   | .act _ (.along ..) _ _ => true
   | _ => false
 
-/-- The most changes of the list of shapes between two looks at a clip, and the most intervals of a
-file. A scene that passes one of them has no file. -/
-def maxChanges : Nat × Nat := (32, 4096)
+/-- The time between two frames of a clip whose list of shapes changes too fast to find each change:
+no screen of 60 pictures a second shows more. -/
+def frameTime : Rat := 1 / 60
+
+/-- True if the changes of the list of shapes, at the times `ts`, come faster than the frames: the
+last nine within the time of eight frames. -/
+def fasterThanFrames (ts : Array Rat) : Bool :=
+  match ts.back?, (if ts.size < 9 then none else ts[ts.size - 9]?) with
+  | some b, some a => b - a < 8 * frameTime
+  | _, _ => false
+
+/-- The objects that are drawn by a function while a clip of the scene runs, each with the start and
+the end of the clip: a custom clip, a key-frame motion, a place on a path, and every dependent
+element while a tracked value runs (which of the values it reads cannot be told). -/
+def drawnByFunctions {K : Type} [Scalar K] (s : Scene K) : List (String × Rat × Rat) :=
+  let dependent := (s.derived.zipIdx s.stage.length).filterMap fun (f, i) =>
+    (targetsOf {} i (f (s.trackers.lookup · |>.getD 0))).head?.map (·.1)
+  s.cues.flatMap fun q =>
+    if q.stop ≤ q.start then [] else
+    match q.clip with
+    | .motion n _ | .custom n .. | .act n (.along ..) .. => [(n, q.start, q.stop)]
+    | .set .. => dependent.map (·, q.start, q.stop)
+    | _ => []
+
+/-- The ids of the named elements in the element with the number `i`, each with the id that the
+element would have without its name: what a morph draws in its place has that id. -/
+partial def idsWithoutName {K : Type} (w : Where) (i : Nat) (e : Elem K) : List (String × String) :=
+  (if e.name.isEmpty then [] else [(w.idOf e.name i, w.idOf "" i)]) ++
+    match e with
+    | .leaf _ => []
+    | .scope s body => body.zipIdx.flatMap fun (e, j) => idsWithoutName (w.enter s.name i) j e
+
+/-- The longest time between two looks at the scene from `a` to `b`. -/
+def longestGap (ivs : Array Interval) (a b : Rat) : Rat :=
+  ivs.foldl (init := 0) fun m iv =>
+    if iv.still || iv.v ≤ a || b ≤ iv.u then m else
+      let ts := #[iv.u] ++ iv.looks ++ #[iv.v]
+      (ts.zip (ts.extract 1 ts.size)).foldl (fun m (s, t) => max m (t - s)) m
+
+/-- The most intervals of a file. A scene that has more has no file. -/
+def maxIntervals : Nat := 8192
 
 /-- The time at which the last picture gives way to the first one, and the length of the cycle. A
 scene that does not loop ends its only cycle with its last picture. A scene of no duration has a
@@ -202,6 +251,14 @@ def webClock {K : Type} (s : Scene K) : Rat × Rat :=
   match s.loop with
   | some (.crossfade c) => (d + max c 0 / 2, d + max c 0)
   | some .cut | none => (d, d)
+
+/-- The name under which a sampled part is listed: the object `owner` or, when it is in none, the id
+of the mark whose key is the last of the path. -/
+def sampledName (path owner : String) : String :=
+  if !owner.isEmpty then owner
+  else
+    let key := ((path.splitOn "\n").getLast?).getD ""
+    elementId ((key.splitOn "|").getD 1 key)
 
 section Intervals
 
@@ -218,57 +275,101 @@ def switchTime (st : Stage K) (h : UInt64) : Nat → Rat → Rat → Write (Rat 
     else switchTime st h n lo mid
 
 /-- How long the file shows the picture at the start of a clip when the picture a moment later looks
-different (the tip of an arrow that starts to be drawn, a color that jumps): a player that stands at
-that time then shows the picture there. -/
-def startRest : Rat := 1 / 20000
+different (the tip of an arrow that starts to be drawn, a color that jumps), in a cycle of `cycle`
+seconds: a player that stands at that time then shows the picture there. The jump that ends the rest
+is before its time by `jumpLead`, and as long after the start of the clip. -/
+def startRest (cycle : Rat) : Rat := 2 * jumpLead cycle
+
+/-- The rest at the start of the span from `u` to `v` when it starts with a jump (`startRest`), and
+the start and the left time of what follows. `ε` is the moment after the start. -/
+def restAt (st : Stage K) (u v ε : Rat) : Write (Array Interval × Rat × Rat) := do
+  let rest := startRest (webClock st.scene).2
+  if rest < v - u && !(← drawnAt st u).looksLike (← drawnAt st (u + ε)) then
+    return (#[{ u, v := u + rest, left := u, right := u, still := true }], u + rest, u + rest)
+  return (#[], u, u + ε)
 
 /-- The intervals of the span from `u` to `v` of the scene, in which a clip runs and none starts or
-ends, found by the drawings at the start, at the times `looks` and at the end. -/
-def intervalsBy (st : Stage K) (u v : Rat) (looks : Array Rat) : Write (Array Interval) := do
+ends, found by the drawings at the start, at the times `looks` and at the end; `none` when the list
+of shapes changes faster than the frames of a screen (`fasterThanFrames`). -/
+def intervalsBy (st : Stage K) (u v : Rat) (looks : Array Rat) :
+    Write (Option (Array Interval)) := do
   let ε := min moment ((v - u) / 16)
-  let mut out : Array Interval := #[]
-  let mut start := u
-  let mut left := u + ε
+  let (out₀, start₀, left₀) ← restAt st u v ε
+  let mut out := out₀
+  let mut start := start₀
+  let mut left := left₀
   let mut prev := u + ε
-  let first ← drawnAt st prev
-  let mut h := first.shape
+  let mut h := (← drawnAt st prev).shape
+  let mut changes : Array Rat := #[]
   let interval := fun (start v left right : Rat) =>
     ({ u := start, v, left, right, looks := looks.filter fun t => left < t && t < right } :
       Interval)
-  if startRest < v - u && !(← drawnAt st u).looksLike first then
-    out := out.push { u, v := u + startRest, left := u, right := u, still := true }
-    start := u + startRest
-    left := start
   for t in looks ++ #[v - ε] do
     let h' := (← drawnAt st t).shape
     -- every change between the two times, one after the other
-    let mut changes := 0
-    let before := prev
     while h' != h do
-      changes := changes + 1
-      if changes > maxChanges.1 then
-        giveUp s!"the list of shapes changes more than {maxChanges.1} times between \
-          {fmtNum (Exact.toFloat before) 4} s and {fmtNum (Exact.toFloat t) 4} s"
-        return out
       let (a, b) ← switchTime st h 64 prev t
+      changes := changes.push b
+      if fasterThanFrames changes then return none
       if start < a then out := out.push (interval start a left a)
       start := max start a
       left := b
       prev := b
       h := (← drawnAt st b).shape
     prev := t
-  return out.push (interval start v left (v - ε))
+  return some (out.push (interval start v left (v - ε)))
+
+/-- The intervals of the span from `u` to `v` of the scene, in which a clip runs and none starts or
+ends, with the drawing taken at each frame (`frameTime`) alone. -/
+def intervalsOfFrames (st : Stage K) (u v : Rat) : Write (Array Interval) := do
+  let ε := min moment ((v - u) / 16)
+  let n := max 1 ((v - u) / frameTime).ceil.toNat
+  let (out₀, start₀, left₀) ← restAt st u v ε
+  let mut out := out₀
+  let mut now : Interval := { u := start₀, v, left := left₀, right := v - ε, frames := true }
+  let mut h := (← drawnAt st left₀).shape
+  for i in [1:n] do
+    let t := u + (v - u) * (i : Rat) / (n : Rat)
+    if t ≤ now.left then continue
+    let h' := (← drawnAt st t).shape
+    if h' == h then now := { now with looks := now.looks.push t }
+    else
+      out := out.push { now with v := t, right := t }
+      now := { u := t, v, left := t, right := v - ε, frames := true }
+      h := h'
+  return out.push now
 
 /-- The intervals of the span from `u` to `v` of the scene, in which no clip starts or ends; one, at
-rest, when none runs. Where the list of shapes changes, it is followed more closely. -/
+rest, when none runs. Where the list of shapes changes, it is followed more closely, and where it
+changes faster than the frames of a screen, it is taken at each frame. -/
 def intervalsOf (st : Stage K) (u v : Rat) : Write (Array Interval) := do
   let running := st.scene.cues.filter fun q => q.start ≤ u && v ≤ q.stop
   if running.isEmpty then return #[{ u, v, left := u, right := u, still := true }]
   let gap := if running.any (Cue.opaque st.scene) then eventTime else lookGap
   let looks := lookTimes gap u v
-  let coarse ← intervalsBy st u v looks
-  if (coarse.filter (!·.still)).size ≤ 1 || (← get).problem.isSome then return coarse
-  intervalsBy st u v (lookTimes (min gap (max (1 / 256) ((v - u) / 1024))) u v)
+  let some coarse ← intervalsBy st u v looks | intervalsOfFrames st u v
+  if (coarse.filter (!·.still)).size ≤ 1 then return coarse
+  let fine ← intervalsBy st u v (lookTimes (min gap (max (1 / 256) ((v - u) / 1024))) u v)
+  match fine with
+  | some ivs => return ivs
+  | none => intervalsOfFrames st u v
+
+/-- The objects of which one of the two drawings has a shape that the other has not. -/
+def changedObjects (a b : Drawn) : List String :=
+  let missing := fun (a b : Drawn) => a.index.toList.filterMap fun (p, i) =>
+    match i with
+    | .leaf .. => if b.index.contains p then none else some (ownerOf b p)
+    | .knot .. => none
+  (missing a b ++ missing b a).eraseDups
+where
+  /-- The object of the shape with the path `p`: the innermost group around it that is one. -/
+  ownerOf (d : Drawn) (p : String) : String :=
+    let keys := p.splitOn "\n"
+    let around := (List.range keys.length).filterMap fun n =>
+      match d.index[String.intercalate "\n" (keys.take (n + 1))]? with
+      | some (.knot _ g _) => if g.object.isEmpty then none else some g.object
+      | _ => none
+    sampledName p (around.getLast?.getD "")
 
 /-- The intervals of the cycle of the file. -/
 def intervals (st : Stage K) : Write (Array Interval) := do
@@ -278,9 +379,13 @@ def intervals (st : Stage K) : Write (Array Interval) := do
   let mut out : Array Interval := #[]
   for (u, v) in spansOf (courseTimes s) do
     if u < v then out := out ++ (← intervalsOf st u v)
-    if out.size > maxChanges.2 then
-      giveUp s!"the list of shapes changes too often: more than {maxChanges.2} intervals by \
-        {fmtNum (Exact.toFloat v) 4} s"
+    if out.size > maxIntervals then
+      let last := out.extract (out.size - 2) out.size
+      let names := changedObjects (← drawnAt st (last.getD 0 default).left)
+        (← drawnAt st (last.getD 1 default).left)
+      giveUp s!"{", ".intercalate names}: the shapes change too often, more than {maxIntervals} \
+        times by {fmtNum (Exact.toFloat v) 4} s; let them change less often (a number with fewer \
+        digits), or make two scenes"
     if (← get).problem.isSome then return out
   -- the last picture: until it gives way to the first one or, when the scene does not loop, from
   -- the end on, where a clip of no duration may still change it
@@ -306,8 +411,13 @@ structure Course (K : Type) where
   interval after the end, the farthest end first, and the easings from the start of the interval to
   that end. One span of a track can go that far. -/
   ahead : Array (Array (Nat × List Easing)) := #[]
-  /-- The starts and the ends of the intervals. -/
+  /-- The times at which a clip or a piece of its rate starts or ends (`courseTimes`), those of the
+  seam, and the ends of the rests before a jump at the start of a clip (`startRest`). The
+  ends of the other intervals are times at which some object changes: they say nothing about the
+  rest. -/
   times : Std.HashSet Rat := {}
+  /-- The objects that a clip or a function changes. -/
+  moved : List String := []
   /-- The length of the cycle. -/
   cycle : Rat
   /-- Whether the file plays one cycle and stays at its end. -/
@@ -374,10 +484,10 @@ def Course.whole? (c : Course K) (tol : Float) (get : Rat → Write (Option Vec)
     return true
   if Vec.near (tol / 2) a b then
     if ← holds (tol / 2) fun _ => a then
-      return some ⟨first.u, last.v, some a, some a, .linear⟩
+      return some ⟨first.u, last.v, some a, some a, .linear, false⟩
   for e in Easing.linear :: es do
     if ← holds tol fun f => Vec.lerp a b (e.eval f) then
-      return some ⟨first.u, last.v, some a, some b, e⟩
+      return some ⟨first.u, last.v, some a, some b, e, false⟩
   return none
 
 /-- The spans of a quantity over the intervals from `lo` to before `hi`: in the intervals that
@@ -392,13 +502,19 @@ def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → W
     next := i + 1
     let iv := c.ivs.getD i default
     if !shown.getD i false then
-      out := out.push ⟨iv.u, iv.v, none, none, .linear⟩
+      out := out.push ⟨iv.u, iv.v, none, none, .linear, false⟩
       continue
     if iv.still then
       let x ← get iv.left
-      out := out.push ⟨iv.u, iv.v, x, x, .linear⟩
+      out := out.push ⟨iv.u, iv.v, x, x, .linear, false⟩
       continue
     let mut found : Option Span := none
+    if iv.frames then
+      -- the frames as far as they go on
+      while next < hi && (c.ivs.getD next default).frames && shown.getD next false &&
+          (c.ivs.getD (next - 1) default).v == (c.ivs.getD next default).u do
+        next := next + 1
+    let framesEnd := next
     for (j, es) in c.ahead.getD i #[] do
       if found.isNone && j ≤ hi && allShown shown i j then
         if let some s ← c.whole? tol get i j es then
@@ -406,21 +522,40 @@ def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → W
           next := j
     match found with
     | some s => out := out.push s
-    | none => out := out ++ (← fit get tol c.runs 24 iv.u iv.v iv.left iv.right iv.looks)
+    | none =>
+      if iv.frames then
+        let run := c.ivs.extract i framesEnd
+        let last := run.back?.getD iv
+        let times := (run.flatMap fun iv => #[(iv.u, iv.left)] ++ iv.looks.map fun t => (t, t)).push
+          (last.v, last.right)
+        let frames ← times.mapM fun (t, at_) => return (t, ← get at_)
+        out := out ++ (← fitFrames get tol c.runs frames 64 0 (frames.size - 1))
+      else out := out ++ (← fit get tol c.runs 24 iv.u iv.v iv.left iv.right iv.looks)
   return settle (tol / 2) out
 
 /-- The spans of a quantity over the cycle. -/
 def Course.track (c : Course K) (shown : Shown) (tol : Float) (get : Rat → Write (Option Vec)) :
     Write (Array Span) := c.trackOn shown tol get 0 c.ivs.size
 
-/-- True if the spans follow a quantity that no form gives: a key frame inside an interval, with a
-straight piece that changes or a jump at it. -/
+/-- True if the two spans are straight pieces of one line. -/
+def Span.goesOn (s s' : Span) : Bool :=
+  match s.x0, s.x1, s'.x0, s'.x1 with
+  | some a, some b, some b', some d =>
+    s.t0 < s.t1 && s'.t0 < s'.t1 && Smil.splineText s.ease == Smil.splineText s'.ease &&
+      Vec.near 1e-9 b b' &&
+        Vec.near 1e-6 b (Vec.lerp a d (Exact.toFloat ((s.t1 - s.t0) / (s'.t1 - s.t0))))
+  | _, _, _, _ => false
+
+/-- True if the spans follow a quantity that no form gives: an easing made for it, or a key frame at
+a time that no clip gives, with a straight piece that changes and does not go on, or a jump at
+it. -/
 def Course.follows (c : Course K) (spans : Array Span) : Bool :=
   let far := fun (x y : Option Vec) => match x, y with
     | some a, some b => !Vec.near 1e-9 a b
     | _, _ => false
   let inside := fun (t : Rat) => !c.times.contains t
-  (spans.zip (spans.extract 1 spans.size)).any fun (s, s') => inside s.t1 &&
+  spans.any (fun s => s.fitted && far s.x0 s.x1) ||
+    (spans.zip (spans.extract 1 spans.size)).any fun (s, s') => inside s.t1 && !s.goesOn s' &&
     (far s.x1 s'.x0 || [s, s'].any fun s => far s.x0 s.x1 && match s.ease with
       | .linear => true
       | _ => false)
@@ -429,7 +564,7 @@ def Course.follows (c : Course K) (spans : Array Span) : Bool :=
 animation when it changes. -/
 def Course.attribute (c : Course K) (name : String) (spans : Array Span) (write : Vec → String) :
     (String × String) × Array Node :=
-  let k := keyFrames write spans
+  let k := keyFrames (jumpLead c.cycle) write spans
   match k.const? with
   | some v => ((name, v), #[])
   | none => ((name, k.first), #[k.animate c.cycle c.once "animate" #[("attributeName", name)]])
@@ -438,7 +573,7 @@ def Course.attribute (c : Course K) (name : String) (spans : Array Span) (write 
 are when the values are all `rest`. -/
 def Course.carry (c : Course K) (kind : String) (rest : String → Bool) (spans : Array Span)
     (write : Vec → String) (nodes : Array Node) : Array Node :=
-  let k := keyFrames write spans
+  let k := keyFrames (jumpLead c.cycle) write spans
   if k.keys.isEmpty || (k.const?.map rest).getD false then nodes
   else
     #[el "g" #[] (#[k.animate c.cycle c.once "animateTransform"
@@ -638,8 +773,8 @@ structure Heading where
   speed : Float
   deriving Inhabited
 
-/-- The time over which the speed of a turn is measured. A turn is followed when it is less than half
-a turn in this time: up to 32768 turns a second. -/
+/-- The time over which the speed of a turn is measured. A turn is followed when it is less than
+half a turn in this time: up to 32768 turns a second. -/
 def speedTime : Rat := 1 / 65536
 
 /-- The angle at the time `t`, of which `a` is known up to whole turns, from the headings `hs`: the
@@ -657,40 +792,66 @@ def angleFrom (hs : Array Heading) (t : Rat) (a : Float) : Float := Id.run do
   let h := if h'.time - t < t - h.time then h' else h
   return nearestTurn a (h.angle + h.speed * Exact.toFloat (t - h.time))
 
+/-- The speed of the angle `seen` at the time `t`, measured between the times `start` and `stop`:
+over a step after `t` or before it that gives the speed that a sixteenth of it gives. A jump of the
+angle gives two speeds, and it lies on one side of `t` or is out of the smaller steps, so a jump is
+not taken for a speed. `none` for no such step, and for more than half a turn in `speedTime`. -/
+def speedAt (seen : Rat → Write Float) (start stop t : Rat) : Write (Option Float) := do
+  let a ← seen t
+  for k in [0:3] do
+    let step := speedTime / 16 ^ k
+    for d in [step, -step] do
+      if start ≤ t + d && t + d < stop then
+        let far := nearestTurn (← seen (t + d)) a - a
+        let near := nearestTurn (← seen (t + d / 16)) a - a
+        if (far - 16 * near).abs ≤ halfTurn / 32 then
+          let v := far / Exact.toFloat d
+          return if v.abs * Exact.toFloat speedTime ≤ halfTurn then some v else none
+  return none
+
 /-- The heading at the time `t` to which the heading `h` leads, from the angles `seen` that the
 drawings have, known up to whole turns, and whether it is sure. Between two times the turn is what
 its speeds at both give, and the change of the speed says how far that may be off: the heading is
-sure when that is at most an eighth of a turn and the angle that is seen is as near to it. The
-speeds are measured before the time `stop`. -/
-def headingAt (seen : Rat → Write Float) (stop : Rat) (h : Heading) (t : Rat) :
+sure when that is at most an eighth of a turn and the angle that is seen is as near to it. `v` is
+the speed at `t`. -/
+def headingWith (seen : Rat → Write Float) (h : Heading) (t : Rat) (v : Float) :
     Write (Heading × Bool) := do
-  let t' := if t + speedTime < stop then t + speedTime else t - speedTime
-  let a ← seen t
-  let v := (nearestTurn (← seen t') a - a) / Exact.toFloat (t' - t)
   let len := Exact.toFloat (t - h.time)
   let led := h.angle + len * (h.speed + v) / 2
-  let a := nearestTurn a led
+  let a := nearestTurn (← seen t) led
   let eighth := halfTurn / 4
   return (⟨t, a, v⟩, len * (v - h.speed).abs / 2 ≤ eighth && (a - led).abs ≤ eighth)
 
-/-- The headings of a shape after the heading `h` up to the time `t`, in one interval. A step whose
-end is not sure (`headingAt`) is halved. A jump of the angle is a step that stays so down to
-`switchPrecision`. -/
-def headingsTo (seen : Rat → Write Float) (stop : Rat) :
+/-- The headings of the shape `name` after the heading `h` up to the time `t`, in the interval from
+`start` to `stop`. A step whose end is not sure (`headingWith`) is halved. A step that stays so down
+to `switchPrecision` is a jump of the angle, when the angle has a speed at both of its ends
+(`speedAt`) and the two fit together over the step; else the shape cannot be followed. At an end of
+the interval the angle needs no speed: an arrow can shrink to a point there, without a direction. -/
+def headingsTo (name : String) (seen : Rat → Write Float) (start stop : Rat) :
     (depth : Nat) → (h : Heading) → (t : Rat) → Write (Array Heading)
-  | 0, h, t => return #[(← headingAt seen stop h t).1]
+  | 0, h, _ => return #[h]
   | depth + 1, h, t => do
-    let (next, sure) ← headingAt seen stop h t
+    let t' := if t + speedTime < stop then t + speedTime else t - speedTime
+    let a ← seen t
+    let (next, sure) ← headingWith seen h t
+      ((nearestTurn (← seen t') a - a) / Exact.toFloat (t' - t))
     if sure then return #[next]
     if t - h.time ≤ switchPrecision then
-      if Exact.toFloat (t - h.time) * max next.speed.abs h.speed.abs > halfTurn / 2 then
-        giveUp s!"a turn at {fmtNum (Exact.toFloat t) 4} s is too fast to follow"
+      let v? ← speedAt seen start stop h.time
+      let w? ← speedAt seen start stop t
+      let v? := if h.time ≤ start then v?.or w? else v?
+      let w? := if stop ≤ t then w?.or v? else w?
+      if let (some v, some w) := (v?, w?) then
+        if Exact.toFloat (t - h.time) * (v - w).abs / 2 ≤ halfTurn / 4 then
+          return #[(← headingWith seen { h with speed := v } t w).1]
+      giveUp s!"{name}: a turn at {fmtNum (Exact.toFloat t) 4} s is too fast to follow; it needs a \
+        longer clip or fewer turns"
       return #[next]
-    let before ← headingsTo seen stop depth h ((h.time + t) / 2)
-    return before ++ (← headingsTo seen stop depth (before.back?.getD h) t)
+    let before ← headingsTo name seen start stop depth h ((h.time + t) / 2)
+    return before ++ (← headingsTo name seen start stop depth (before.back?.getD h) t)
 
-/-- The headings of a shape at every look, from the angles `seen` that its drawings have. -/
-def Course.headings (c : Course K) (shown : Shown) (seen : Rat → Write Float) :
+/-- The headings of the shape `name` at every look, from the angles `seen` of its drawings. -/
+def Course.headings (c : Course K) (name : String) (shown : Shown) (seen : Rat → Write Float) :
     Write (Array Heading) := do
   let mut out : Array Heading := #[]
   for i in [0:c.ivs.size] do
@@ -703,13 +864,19 @@ def Course.headings (c : Course K) (shown : Shown) (seen : Rat → Write Float) 
       continue
     let v := (nearestTurn (← seen (iv.left + speedTime)) a - a) / Exact.toFloat speedTime
     out := out.push ⟨iv.left, a, v⟩
+    if iv.frames then
+      for t in iv.looks do
+        let a ← seen t
+        let v := (nearestTurn (← seen (t + speedTime)) a - a) / Exact.toFloat speedTime
+        out := out.push (← headingWith seen (out.back?.getD default) t v).1
+      continue
     for t in iv.looks ++ #[iv.right] do
       if (← get).problem.isNone then
-        out := out ++ (← headingsTo seen iv.right 40 (out.back?.getD default) t)
+        out := out ++ (← headingsTo name seen iv.left iv.right 40 (out.back?.getD default) t)
   return out
 
-/-- The motion of the shape with the path `path`. -/
-def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion := do
+/-- The motion of the shape with the path `path` of the object `name`. -/
+def Course.motion (c : Course K) (path name : String) (shown : Shown) : Write Motion := do
   let st := c.stage
   let times := c.samples shown
   let mut leaves : Array (Nat × Rat × Leaf) := #[]
@@ -731,7 +898,8 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
       d.x.abs ≤ tol / 2 && d.y.abs ≤ tol / 2
   let rests := leaves.all fun (_, _, l) => (l.points.zip ps₀).all fun (p, q) =>
     (p.x - q.x).abs ≤ tol / 2 && (p.y - q.y).abs ≤ tol / 2
-  let whole := fun (v : Vec) => c.ivs.map fun iv => (⟨iv.u, iv.v, some v, some v, .linear⟩ : Span)
+  let whole := fun (v : Vec) => c.ivs.map fun iv =>
+    (⟨iv.u, iv.v, some v, some v, .linear, false⟩ : Span)
   if rests then return { shape := whole (vecOf ps₀) }
   let shiftOnly := leaves.all fun (_, _, l) => nearOwn ⟨1, 0⟩ l
   -- the angle by which the shape is turned from its first drawing, as the scene has it
@@ -744,7 +912,7 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     if x.abs + y.abs < 1e-9 then 0 else Float.atan2 y x
   let rigid := !shiftOnly && !turns && l₀.anchors.isEmpty &&
     leaves.all fun (_, _, l) => nearOwn (direction (seen l)) l
-  let table ← if !rigid then pure #[] else c.headings shown fun t => do
+  let table ← if !rigid then pure #[] else c.headings name shown fun t => do
     return ((← leafAt st path t).map seen).getD 0
   let angle := fun (t : Rat) (l : Leaf) =>
     if turns then named l else if rigid then angleFrom table t (seen l) else 0
@@ -816,14 +984,32 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     let k := center?.getD last
     last := k
     let reach := max 1 (ps₀.foldl (fun a p => max a (p - k).norm) 0)
-    let a ← c.trackOn shown tol (get fun t l => #[angle t l * reach]) i j
+    let mut a ← c.trackOn shown tol (get fun t l => #[angle t l * reach]) i j
+    let mut moved ← c.trackOn shown tol (get fun t l => vecOf #[shiftFor k t l]) i j
+    -- the shift belongs to the angle: when it has a change that the looks at the angle missed, the
+    -- two are followed as one quantity
+    let missed ← moved.anyM fun s => do
+      if s.t1 - s.t0 ≤ minSpan || s.x0.isNone then return false
+      let t := (s.t0 + s.t1) / 2
+      let some l ← leafAt st path t | return false
+      let some b := a.find? fun s => s.t0 < t && t < s.t1 | return false
+      let written := Vec.lerp (b.x0.getD #[]) (b.x1.getD #[]) (b.ease.eval
+        (Exact.toFloat ((t - b.t0) / (b.t1 - b.t0))))
+      return (written.getD 0 0 - angle t l * reach).abs > 4 * tol
+    if missed then
+      let both ← c.trackOn shown tol (get fun t l => #[angle t l * reach] ++
+        vecOf #[shiftFor k t l]) i j
+      let part := fun (f : Vec → Vec) => both.map fun s =>
+        { s with x0 := s.x0.map f, x1 := s.x1.map f }
+      a := part (·.extract 0 1)
+      moved := part (·.extract 1 3)
     let turned := a.map fun s =>
       let f := fun (x : Vec) => (#[x.getD 0 0 / reach * 180 / halfTurn, k.x, k.y] : Vec)
       { s with x0 := s.x0.map f, x1 := s.x1.map f }
     let near := fun (x y : Vec) => x.getD 1 0 == k.x && x.getD 2 0 == k.y && y.getD 1 0 == k.x &&
       y.getD 2 0 == k.y && (x.getD 0 0 - y.getD 0 0).abs * halfTurn / 180 * reach ≤ tol / 2
     turn := joinEnds near (turn ++ turned)
-    shift := shift ++ (← c.trackOn shown tol (get fun t l => vecOf #[shiftFor k t l]) i j)
+    shift := shift ++ moved
   shift := settle (tol / 2) shift
   if shiftOnly then
     if slid.size ≤ turn.size + shift.size then return { shape, shift := slid }
@@ -948,8 +1134,13 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
           next := j
     match found with
     | some f => fades := fades.push f
-    | none => fades := fades ++ (← fadesIn c path 12 iv.u iv.v iv.left iv.right iv.looks)
-  let sampled := fades.any (fun f => !c.times.contains f.t1 || c.follows f.spans)
+    | none =>
+      -- the shape can be missing in the frame after the interval
+      let right := if iv.frames then iv.looks.back?.getD iv.left else iv.right
+      fades := fades ++ (← fadesIn c path 12 iv.u iv.v iv.left right iv.looks)
+  let ends := (fades.zip (fades.extract 1 fades.size)).any fun (f, f') =>
+    !c.times.contains f.t1 && (!f.spans.isEmpty || !f'.spans.isEmpty || !Hues.same f.b f'.a)
+  let sampled := ends || fades.any (c.follows ·.spans)
   -- each copy with the time at which it is needed, how it comes, and when it is covered
   let mut copies : Array (Hues × Array Span × Rat) := #[]
   for f in fades do
@@ -961,10 +1152,10 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
     let (hues, rise, full) := copies.getD i default
     let covered := (copies[i + 1]?.map (·.2.2)).getD c.cycle
     let flat := fun (a b : Rat) (x : Float) =>
-      if a < b then #[(⟨a, b, some #[x], some #[x], .linear⟩ : Span)] else #[]
+      if a < b then #[(⟨a, b, some #[x], some #[x], .linear, false⟩ : Span)] else #[]
     -- a copy that is covered at the end of a file that stays there is hidden there
     let hidden : Array Span := if c.once && covered == c.cycle && i + 1 < copies.size then
-        #[⟨covered, covered, some #[0], some #[0], .linear⟩] else flat covered c.cycle 0
+        #[⟨covered, covered, some #[0], some #[0], .linear, false⟩] else flat covered c.cycle 0
     let begins := if i == 0 then 0 else (rise[0]?.map (·.t0)).getD full
     out := out.push (hues, flat 0 begins 0 ++ rise ++
       flat (if i == 0 then 0 else full) covered 1 ++ hidden)
@@ -1025,14 +1216,6 @@ section Tree
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- The name under which a sampled part is listed: the object `owner` or, when it is in none, the id
-of the mark whose key is the last of the path. -/
-def sampledName (path owner : String) : String :=
-  if !owner.isEmpty then owner
-  else
-    let key := ((path.splitOn "\n").getLast?).getD ""
-    elementId ((key.splitOn "|").getD 1 key)
-
 /-- The name noted as that of a sampled object. -/
 def noteName (name : String) : Write Unit :=
   modify fun w => if w.sampled.contains name then w
@@ -1041,6 +1224,19 @@ def noteName (name : String) : Write Unit :=
 /-- The object `name` noted as sampled when one of the tracks follows a curve. -/
 def Course.note (c : Course K) (name : String) (tracks : List (Array Span)) : Write Unit :=
   if tracks.any c.follows then noteName name else return
+
+/-- The object `name` noted as one that follows others when one of the tracks changes and no clip
+and no function changes the object, a part of it or a scope around it. -/
+def Course.noteFollower (c : Course K) (name : String) (tracks : List (Array Span)) : Write Unit :=
+  let values := fun (spans : Array Span) => spans.flatMap fun s => #[s.x0, s.x1].filterMap id
+  let changes := tracks.any fun spans =>
+    let xs := values spans
+    xs.any fun x => !Vec.near 1e-9 (xs.getD 0 #[]) x
+  let own := c.moved.any fun n =>
+    n == name || name.startsWith (n ++ ".") || n.startsWith (name ++ ".")
+  if !changes || own then return else
+    modify fun w => if w.followers.contains name then w
+      else { w with followers := w.followers.push name }
 
 /-- The nodes of the shape with the path `path` of the object `owner`. -/
 def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Array Node) := do
@@ -1053,7 +1249,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   alpha := alpha.map fun s =>
     if s.x0.isNone then { s with x0 := some #[0], x1 := some #[0] } else s
   let write1 := fun (d : Nat) (v : Vec) => fmtNum (v.getD 0 0) d
-  let opacity := keyFrames (write1 4) alpha
+  let opacity := keyFrames (jumpLead c.cycle) (write1 4) alpha
   if opacity.const? == some "0" then return #[]
   -- the intervals in which something is seen; elsewhere nothing else of the shape matters
   let visible : Shown := (Array.range ivs.size).map fun i =>
@@ -1064,7 +1260,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         (s.x1.map (·.getD 0 0)).getD 0 > 0)
   let some first := (List.range ivs.size).find? (visible.getD · false) | return #[]
   let some l₀ ← leafAt st path (ivs.getD first default).left | return #[]
-  let m ← c.motion path visible
+  let m ← c.motion path (sampledName path owner) visible
   let n := (pointsOf l₀.outline).size
   -- Firefox draws a line of four straight pieces around a box as a box, with the dash from a corner
   -- of its own; a move after the pieces keeps the line a line
@@ -1142,8 +1338,9 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         return #[(prop, s!"url(#{id})")]
     | .flat _ => pure fun (hues : Hues) => paintHue o prop (hues.getD 0 default)
   c.note (sampledName path owner) tracks
+  c.noteFollower (sampledName path owner) tracks
   let body ← copies.mapM fun (hues, spans) => do
-    let k := keyFrames (write1 4) spans
+    let k := keyFrames (jumpLead c.cycle) (write1 4) spans
     return (attrs ++ (← paint hues), if k.const? == some "1" then none else some k)
   let fade := fun (k : KeyFrames) => match k.const? with
     | some v => (#[("opacity", v)], (#[] : Array Node))
@@ -1228,7 +1425,7 @@ where
     let owner := if g.object.isEmpty then owner else g.object
     let spans ← c.track shown 0.002 fun t => do return (← knotAt st p t).map fun g => #[g.opacity]
     c.note (sampledName p owner) [spans]
-    let k := keyFrames (fun v => fmtNum (v.getD 0 0) 4) spans
+    let k := keyFrames (jumpLead c.cycle) (fun v => fmtNum (v.getD 0 0) 4) spans
     if k.const? == some "0" then return #[]
     let inner ← c.children p owner shown
     if inner.isEmpty then return #[]
@@ -1433,8 +1630,16 @@ structure WebData where
   posterTime : Rat
   /-- The poster: the still that stands for the scene where nothing moves. -/
   poster : Sheet
+  /-- The objects that are drawn by a function, each with the longest time, in seconds, between two
+  looks of the writer at it: the dependent elements while a tracked value runs, custom clips,
+  key-frame motions, places on a path, and the objects that change without a clip of their own, as
+  an arrow between two others does. What such an object shows for less than that time may be missing
+  in the file, whether or not it is in `sampled`. -/
+  functions : Array (String × Rat)
   /-- The objects of which some property is sampled: a place, an outline, an opacity, a color, a
-  width, a dash. An element without a name has the id of its mark, and the camera `cameraName`. -/
+  width, a dash; and those of which a shape comes or goes, or a property jumps, at a time that no
+  clip gives. Whether an object is here does not depend on the other objects. An
+  element without a name has the id of its mark, and the camera `cameraName`. -/
   sampled : Array String
   deriving Inhabited
 
@@ -1476,22 +1681,31 @@ def Stage.still (st : Stage K) (t : Rat) : Write Sheet := do
   let body ← stillAt st t
   return st.sheet (← get) page body
 
-/-- The animated sheet of the scene, with the poster at the time `poster`; the length of its cycle
-and its sampled objects. -/
-def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array String) := do
+/-- The animated sheet of the scene, with the poster at the time `poster`; the length of its cycle,
+its sampled objects, and those that functions draw (`WebData.functions`). -/
+def Stage.film (st : Stage K) (poster : Rat) :
+    Write (Sheet × Rat × Array String × Array (String × Rat)) := do
   modify Writer.afresh
   let (turn, cycle) := webClock st.scene
   let once := st.scene.loop.isNone
-  if cycle ≤ 0 then return (← st.still 0, 0, #[])
+  if cycle ≤ 0 then return (← st.still 0, 0, #[], #[])
   let ivs ← intervals st
-  if (← get).problem.isSome then return (default, 0, #[])
+  if (← get).problem.isSome then return (default, 0, #[], #[])
+  let looks := ivs.toList.flatMap fun iv => iv.left :: iv.right :: iv.looks.toList
+  modify fun w => { w with memory := w.memory.keep looks }
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     let looks ← (#[iv.left, iv.right] ++ iv.looks).mapM fun t => return (← drawnAt st t).view.2
     return looks.foldl max z
   let runs := st.scene.cues.filterMap Cue.run?
+  let drawn := drawnByFunctions st.scene
+  let moved := drawn.map (·.1) ++ st.scene.cues.flatMap Cue.names
+  let ids := st.scene.stage.zipIdx.flatMap fun (e, i) => idsWithoutName {} i e
+  let moved := (moved ++ (ids.filter fun (n, _) => moved.contains n).map (·.2)).eraseDups
   let c : Course K :=
-    { stage := st, ivs, runs, ahead := aheadOf ivs runs, cycle, once
-      times := ivs.foldl (fun m iv => (m.insert iv.u).insert iv.v) {}
+    { stage := st, ivs, runs, moved
+      ahead := aheadOf ivs runs, cycle, once
+      times := .ofList (turn :: cycle :: courseTimes st.scene ++
+        (ivs.toList.filter (·.still)).map (·.v))
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }
   let all : Shown := ivs.map fun _ => true
   let page ← st.pageNode
@@ -1510,15 +1724,22 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let seen := c.carry "scale" (· == "1") scale (fun v => fmtNum (v.getD 0 0 / reach) 6) moved
   -- the seam: the last picture fades out and the first one fades in
   let level := fun (a b : Rat) (x y : Float) =>
-    if a < b then #[(⟨a, b, some #[x], some #[y], .linear⟩ : Span)] else #[]
-  let seam := keyFrames (fun v => fmtNum (v.getD 0 0) 4)
+    if a < b then #[(⟨a, b, some #[x], some #[y], .linear, false⟩ : Span)] else #[]
+  let seam := keyFrames 0 (fun v => fmtNum (v.getD 0 0) 4)
     (level 0 st.prep.dur 1 1 ++ level st.prep.dur turn 1 0 ++ level turn cycle 0 1)
   let body := if turn < cycle && cycle > 0 then
       #[el "g" #[] (#[seam.animate cycle once "animate" #[("attributeName", "opacity")]] ++ seen)]
     else seen
   let still ← stillAt st poster
   let sheet := { st.sheet (← get) page body with poster := some still }
-  return (sheet, cycle, (← get).sampled)
+  let followers := (← get).followers.toList.flatMap fun n => st.scene.cues.filterMap fun q =>
+    if q.start < q.stop then some (n, q.start, q.stop) else none
+  let functions := (drawn ++ followers).foldl (init := #[]) fun out (n, a, b) =>
+    let gap := longestGap ivs a b
+    match out.findIdx? (·.1 == n) with
+    | some i => out.modify i fun (n, g) => (n, max g gap)
+    | none => out.push (n, gap)
+  return (sheet, cycle, (← get).sampled, functions)
 
 /-- The time of the poster of a scene that names none: its end or, when nothing is left there, the
 last boundary at which something is seen. -/
@@ -1553,14 +1774,14 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
     let posterTime ← match s.poster with
       | some t => pure (max 0 (min t d))
       | none => st.posterTime
-    let (sheet, cycle, sampled) ← st.film posterTime
+    let (sheet, cycle, sampled, functions) ← st.film posterTime
     let poster ← st.still posterTime
     let mut pauses : Array WebPause := #[]
     for (name, time, caption) in s.pauses do
       pauses := pauses.push { name, time, caption, still := ← st.still time }
     return { title := s.title, description := s.description, width := st.size.1
              height := st.size.2, sheet, dur := d, cycle
-             loops := s.loop.isSome, pauses, posterTime, poster, sampled }
+             loops := s.loop.isSome, pauses, posterTime, poster, functions, sampled }
   let (data, w) := run.run { memory := st.memory }
   if let some why := w.problem then refuse [why]
   if !w.errors.isEmpty then refuse (w.errors.toList.map fun (e, t) =>

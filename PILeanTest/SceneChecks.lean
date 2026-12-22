@@ -204,7 +204,7 @@ def centerAt (s : Scene Rat) (t : Rat) (id : String) : Option (Rat × Rat) :=
 one pass of `Scene.at` must give for a scene whose objects are elements of its stage. -/
 def atByModify (s : Scene Rat) (t : Rat) : Picture Rat :=
   let st := s.stateAt t
-  st.objs.foldl (fun pic (n, δ) => pic.modify n (δ.apply n))
+  st.objs.foldl (fun pic (n, δ) => pic.modify n fun e => δ.apply n e)
     (s.basePicture (fun x => (st.values.lookup x).getD 0) st.frame)
 
 /-- The times at which a scene is checked: its boundaries. -/
@@ -213,6 +213,50 @@ def checkTimes (s : Scene Rat) : List Rat := s.boundaries
 /-- The problems of the play `play` on the stage `stage`. -/
 def problemsOf (stage : List (Elem Rat)) (play : List (Clip Rat)) : List Scene.Problem :=
   ({ stage, play } : Scene Rat).check
+
+/-- The share of each role in the ink: a mixture of mixtures as one list. -/
+def shares (weight : Rat := 1) : Ink → List (Role × Rat)
+  | .role r => [(r, weight)]
+  | .rgba _ => []
+  | .mix a b t => shares (weight * (1 - t)) a ++ shares (weight * t) b
+
+/-- The sum of the differences between the shares of the roles in two inks. -/
+def inkDistance (a b : Ink) : Rat :=
+  let xs := shares 1 a ++ shares (-1) b
+  (xs.map (·.1)).eraseDups.foldl (fun acc r =>
+    let d := (xs.filter (·.1 == r)).foldl (fun acc x => acc + x.2) 0
+    acc + max d (-d)) 0
+
+/-- The inks that the object `id` shows at the time `t`: of its line, of its flat fill and of its
+text, from its own style and the scopes around it; none for an object that is not drawn. -/
+def inksAt (s : Scene Rat) (t : Rat) (id : String) : List Ink :=
+  match styleAt s t id with
+  | none => []
+  | some st =>
+    if st.opacity == some 0 then []
+    else [st.stroke.getD .ink, match st.fill with
+      | some (.flat i _) => i
+      | _ => .page, st.textInk.getD .ink]
+
+/-- The times at which an ink of an object `ids` jumps: at a boundary of the scene, the inks a
+thousandth of a second before, at the boundary and a thousandth of a second after it are not near
+each other. At a time at which the object is not drawn it has no ink to compare. -/
+def inkJumps (s : Scene Rat) (ids : List String) : List (String × Rat) :=
+  let near (x y : List Ink) : Bool :=
+    (x.zip y).all fun (a, b) => inkDistance a b < 1 / 50
+  ids.flatMap fun id => (s.boundaries.filter fun t =>
+    let now := inksAt s t id
+    !(near (inksAt s (t - 1 / 1000) id) now && near now (inksAt s (t + 1 / 1000) id))).map (id, ·)
+
+/-- Scopes in scopes, one of them without a name, with a fill that the elements inherit and
+elements with inks of their own. -/
+def nested (play : List (Clip Rat)) : Scene Rat :=
+  { stage :=
+      [scope [scope [scope [box (0, 0) (1, 1) |>.named "a",
+              box (2, 0) (3, 1) |>.accent 4 |>.paint (.flat (.accent 5)) |>.named "own",
+              node "n" "text" |>.pos at(5, 0)] |>.named "s"],
+            box (0, 2) (1, 3) |>.named "b"] |>.paint (.flat .faint) |>.named "g"]
+    play }
 
 /-- The rates by name. -/
 def rates : List Rate :=
@@ -787,6 +831,45 @@ def checks : Array (String × Bool) :=
         (styleAt (onSquare [toLayer "sq" .foreground]) 0 "sq").bind (·.layer) == some .foreground &&
         (onSquare [zoom 2 |>.rate .linear]).frameAt (1 / 2) == { height := 16 / 3 } &&
         (onSquare [zoom 2]).frameAt 1 == { height := 4 }),
+    ("scene: a paint of an element starts from the ink that the element shows, also after a paint \
+        of the scope around it: just before, at the start and just after, no ink jumps",
+      let ids := ["g.s.a", "g.s.own", "g.s.n", "g.b"]
+      let still (play : List (Clip Rat)) : Bool :=
+        (nested play).check.isEmpty && inkJumps (nested play) ids == []
+      still [paint "g.s" (.accent 3), paint "g.s.a" (.accent 1)] &&
+        still [paint "g" (.accent 3), paint "g.s.a" (.accent 1), paint "g.s.n" (.accent 2)] &&
+        still [paint "g" (.accent 3), paint "g.s" (.accent 1), paint "g.s.a" (.accent 2),
+          paint "g.b" .ink, paint "g.s" (.accent 4), paint "g" .faint] &&
+        still [paint "g.s.a" (.accent 1), paint "g" (.accent 3), paint "g.s.a" (.accent 3),
+          paint "g.s.own" (.accent 3)] &&
+        still [paint "g" (.accent 3), indicate "g.s.a", flash "g.s.n", flash "g.s",
+          paint "g.s.a" (.accent 1) |>.rate (Rate.smooth.scaled (1 / 2)), paint "g" .ink]),
+    ("scene: an element that enters, fades, leaves or is painted back after a paint of the scope \
+        around it keeps the ink that it shows",
+      let ids := ["g.s.a", "g.s.own", "g.s.n"]
+      let still (play : List (Clip Rat)) : Bool :=
+        (nested play).check.isEmpty && inkJumps (nested play) ids == []
+      still [paint "g" (.accent 3), fade "g.s.a" (1 / 2), paint "g.s.a" (.accent 1), fadeOut "g.s.a",
+          fade "g.s.a" 1, paint "g.s.a" (.accent 3)] &&
+        still [fadeOut "g.s.a", paint "g" (.accent 3), fade "g.s.a" 1, paint "g.s.a" (.accent 1)] &&
+        inksAt (nested [paint "g" (.accent 3), fadeIn "g.s.a", paint "g.s.a" (.accent 1)])
+          (5 / 4) "g.s.a" == [.accent 3, .accent 3, .accent 3] &&
+        ids.all (fun id => (inksAt (nested []) 0 id).length == 3) &&
+        inkJumps (nested [paint "g" (.accent 3), appear "g.s.a", paint "g.s.a" (.accent 1),
+          vanish "g.s.a", appear "g.s.a"]) ids == []),
+    ("scene: halfway in a paint after a paint of the scope, the ink is the mixture of the two; an \
+        ink of the element itself goes before that of the scopes, and an element that was painted \
+        does not take a later paint of its scope",
+      let s := nested [paint "g" (.accent 3), paint "g.s.a" (.accent 1), paint "g.s.own" (.accent 2),
+        paint "g.s" .faint]
+      let half (a b : Ink) : Ink := .mix a b (1 / 2)
+      let line := half (.accent 3) (.accent 1)
+      inksAt s (3 / 2) "g.s.a" == [line, line, line] &&
+        inksAt s (5 / 2) "g.s.own" == [half (.accent 4) (.accent 2), half (.accent 5) (.accent 2),
+          half (.accent 3) (.accent 2)] &&
+        inksAt s 4 "g.s.a" == [.accent 1, .accent 1, .accent 1] &&
+        inksAt s 4 "g.s.n" == [.faint, .faint, .faint] &&
+        inksAt s 4 "g.b" == [.accent 3, .accent 3, .accent 3]),
     ("scene: one scene draws in the light and in the dark theme, and the two differ",
       match (twoThemes.at 2).toSvg { theme := .light }, (twoThemes.at 2).toSvg { theme := .dark }
       with
