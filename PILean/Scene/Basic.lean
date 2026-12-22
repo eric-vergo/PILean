@@ -159,7 +159,8 @@ inductive Why where
   /-- A key-frame motion whose pictures between its key frames are its own illustration: its key
   frames are exact. -/
   | keyFrames
-  /-- The seam of a loop with a crossfade: the writers blend the last and the first picture. -/
+  /-- The seam of a loop with a crossfade: the writers fade the last picture out and then the
+  first one in. -/
   | seam
   deriving DecidableEq, Repr, Inhabited
 
@@ -272,7 +273,8 @@ inductive Clip (K : Type) where
 inductive Seam where
   /-- A jump from the end to the start. The scene must close (`Scene.Closes`). -/
   | cut
-  /-- A fade out and a fade in over `d` seconds, added to the cycle. -/
+  /-- A fade out of the last picture and then a fade in of the first, each over half of `d`
+  seconds, added to the cycle. `d` must be above 0. -/
   | crossfade (d : Rat)
   deriving DecidableEq, Repr, Inhabited
 

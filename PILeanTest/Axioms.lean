@@ -52,6 +52,7 @@ import PILeanTest.SceneChecks
 import PILeanTest.SceneTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
+import PILeanTest.SceneOutput
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure

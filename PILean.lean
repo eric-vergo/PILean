@@ -95,6 +95,10 @@ import PILean.Scene.Clip
 import PILean.Scene.Proofs
 import PILean.Scene.Rate
 import PILean.Scene.Semantics
+import PILean.Scene.Bake
+import PILean.Scene.Video
+import PILean.Scene.Slides
+import PILean.Raster.Redraw
 import PILean.Raster.Proofs
 import PILean.Compositor.Pixel
 import PILean.Compositor.Span

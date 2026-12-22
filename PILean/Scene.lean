@@ -10,6 +10,9 @@ import PILean.Scene.Build
 import PILean.Scene.Track
 import PILean.Scene.Drawn
 import PILean.Scene.Web
+import PILean.Scene.Bake
+import PILean.Scene.Video
+import PILean.Scene.Slides
 
 /-!
 # The scene core
@@ -29,5 +32,8 @@ gives all of it with one import.
   (`PILean.Scene.Build`).
 * `Scene.web`, `Scene.WebData`, `Scene.WebOptions`: the scene as one animated SVG file, with its
   pause points and stills (`PILean.Scene.Web`).
+* `Scene.toGif`, `Scene.toApng`, `Scene.writePngs`, `Scene.toMov`, `Scene.toMp4`,
+  `Scene.toSlides`: the files of a scene (`PILean.Scene.Bake`, `Video`, `Slides`), written from
+  `Scene.at` at the frame times or at the pause points.
 * `PILean.Scene.Proofs`: what is proved of every scene.
 -/

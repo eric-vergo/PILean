@@ -412,9 +412,14 @@ def checks : Array (String × Bool) :=
       problemsOf [formula "eq" "a + b"] [slide (part "eq" "a") (1, 0)] ==
         [.partAct 0 "eq.a"] &&
         problemsOf [formula "eq" "a + b"] [paint (part "eq" "a") .highlight] == []),
-    ("scene: a loop with a cut that does not end as it starts is reported",
+    ("scene: a loop with a cut that does not end as it starts is reported, and so is a crossfade \
+        that takes no time",
       ({ stage := [sq], play := [slide "sq" (1, 0)], loop := some .cut } : Scene Rat).check ==
         [.notClosed] &&
+        [0, -1 / 2].all (fun d =>
+          ({ stage := [sq], play := [slide "sq" (1, 0)],
+             loop := some (.crossfade d) } : Scene Rat).check ==
+            [.badValue 1 "the length of the crossfade of the loop"]) &&
         ({ stage := [sq], play := [slide "sq" (1, 0)],
            loop := some (.crossfade (1 / 2)) } : Scene Rat).check == []),
     ("scene: a paint of a part of a text is a change of style of that part",
@@ -435,6 +440,18 @@ def checks : Array (String × Bool) :=
         decide (row.frame' 3 10 = row.at (3 / 10)) &&
         decide (movingAround.atAll [0, 1 / 2, 7 / 2, 9] =
           [0, 1 / 2, 7 / 2, 9].map movingAround.at)),
+    ("scene: the last frame of a scene without a loop is its last picture, at a frame rate that \
+        divides its duration and at one that does not",
+      let s : Scene Rat := onSquare [slide "sq" (1, 0)]
+      [1, 3, 10].all (fun fps => s.frameCount fps == fps + 1) &&
+        ({ s with play := [slide "sq" (1, 0) |>.during (5 / 4)] } : Scene Rat).frameCount 3 == 5 &&
+        [s, { s with play := [slide "sq" (1, 0) |>.during (5 / 4)] }].all fun s =>
+          [1, 3, 10].all fun fps =>
+            ((s.frameTimes fps).getLast?.map fun t => decide (s.at t = s.at s.dur)) == some true &&
+              (s.frameTimes fps).length == s.frameCount fps),
+    ("scene: a loop with a cut has no frame at its end, where it starts again",
+      let s : Scene Rat := { onSquare [slide "sq" (1, 0)] with loop := some .cut }
+      s.frameCount 10 == 10 && ({ s with play := [] } : Scene Rat).frameCount 10 == 1),
     ("scene: a crossfade adds its time to the cycle of a scene, and the frames cover the cycle",
       let s : Scene Rat := { onSquare [slide "sq" (1, 0)] with loop := some (.crossfade (1 / 2)) }
       s.dur == 1 && s.cycle == 3 / 2 && (s.frameTimes 10).length == 15 &&

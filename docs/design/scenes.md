@@ -9,9 +9,11 @@ and the scenes of the reel are in `PILeanTest/Scenes.lean`, their checks in
 `PILeanTest/SceneChecks.lean` (which does not import the proofs) and their theorems in
 `PILeanTest/SceneTheorems.lean`.
 
-The writers (web, bake, video, slides), the key-frame motions as clips, the morph, the formulas,
-the camera that follows and the insets are later packages (A1 to A9). They read the values that
-this note describes and agree with `Scene.at`.
+The writers of GIF, animated PNG, PNG files, video and slides are `PILean/Scene/Bake.lean`,
+`Video.lean` and `Slides.lean`; the writer of one animated SVG file for a page is
+`PILean/Scene/Web.lean`, with `Track.lean` and `Drawn.lean`. The key-frame motions as clips, the
+morph, the formulas, the camera that follows and the insets are later packages (A1, A5 to A7, A9).
+All of them read the values that this note describes and agree with `Scene.at`.
 
 ## 1. A scene in one page
 
@@ -124,9 +126,10 @@ undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`)
 
 **Loops.** `Scene.loop : Option Scene.Seam`: `none` plays the scene once, `some .cut` jumps from
 the end to the start and needs `Scene.Closes` (else the problem `notClosed`), `some (.crossfade d)`
-adds `d` to the cycle (`Scene.cycle`). A time inside the seam of a crossfade gives the last
-picture from `Scene.at`; the writers blend the last and the first picture there, so the scene does
-not claim an exact picture in the seam (`Why.seam`).
+adds `d`, which must be above 0 (else the problem `badValue`), to the cycle (`Scene.cycle`). A time
+inside the seam of a crossfade gives the last picture from `Scene.at`; the writers fade the last
+picture out there and then the first one in, half of `d` each, so the scene does not claim an exact
+picture in the seam (`Why.seam`).
 
 ## 4. Rates
 
@@ -326,7 +329,8 @@ the channel `place` and overlap.
 * an act other than a paint on a part of a formula;
 * a value outside its range (`badValue`): an opacity outside `[0, 1]`, a drawn part that is not
   `0 ≤ lo ≤ hi ≤ 1`, a fraction of a path outside `[0, 1]`, a key time of a motion outside the
-  motion, a height of the camera, a zoom or a frame that is not positive;
+  motion, a height of the camera, a zoom, a frame or the length of a crossfade that is not
+  positive;
 * what the scene core does not draw (`notBuilt`): a camera that follows, an inset, a camera move
   of an inset.
 
@@ -341,9 +345,11 @@ Every output is `Scene.at` at some times.
 | Output | Times | Writer |
 |---|---|---|
 | Web: animated SVG | every time, by the browser's interpolation between key times | `Scene/Web.lean` (A2) |
-| GIF, APNG, PNG sequence | `i / fps` for each frame `i` (`Scene.frameTimes`, `Scene.frame'`; a scene of no duration has one frame) | A3 |
-| Video with exact frames | the same | A4, written in Lean |
-| Slides | the pause points (`Scene.slides`) | A8 |
+| GIF, APNG, PNG sequence | `i / fps` for each frame `i` (`Scene.frameTimes`, `Scene.frame'`): those before the end of the cycle and, for a scene without a loop, one more, which is the last picture; a scene of no duration has one frame | `Scene.toGif`, `toApng`, `writePngs` |
+| Video: QuickTime with exact frames, and MP4 | the same | `Scene.toMov`, `toMp4` |
+| Slides | the pause points (`Scene.slides`) | `Scene.toSlides`, `writeSlides` |
+
+The bounds and the draw of the frames are in `docs/DESIGN.md`, "Files of a scene".
 
 The boundaries of a scene (`Scene.boundaries`: 0, the duration, and the start and the end of every
 cue) are the key times that a web writer needs: between two neighbors no clip starts or ends
@@ -590,15 +596,15 @@ the cues for the lengths once (`Scene.lengths`), not once for each clip; the sta
 is then mostly the picture at that time.
 
 A baker calls `Scene.atAll`, so the state of a scene costs a few percent of the drawing of its
-picture. Incremental evaluation can come later in three steps, each justified by a proved
-statement: (1) keep, for each track, the state that its ended cues leave (`Track.at_split`: the
-cues that have ended act only through their final effects), so a frame folds only the cues that
-run; (2) between two boundaries no clip starts or ends (`Scene.segments_tile`,
-`Scene.mem_boundaries`), so the running cues change only at boundaries, and where none runs the
-picture is the same (`Scene.at_rest`); (3) an object whose `Delta` did not change keeps its
-element, so the picture core can resolve and draw only what changed (package A3). The sort of the
-cues is an insertion, quadratic in the number of cues; a stable merge sort can replace it if
-scenes become much larger.
+picture. The writers of frames do not evaluate the state incrementally: they draw again only what changed
+in the drawing (`Raster.Redraw`, `docs/DESIGN.md`). Incremental evaluation of the state can come
+in two steps, each justified by a proved statement: (1) keep, for each track, the state that its
+ended cues leave (`Track.at_split`: the cues that have ended act only through their final
+effects), so a frame folds only the cues that run; (2) between two boundaries no clip starts or
+ends (`Scene.segments_tile`, `Scene.mem_boundaries`), so the running cues change only at
+boundaries, and where none runs the picture is the same (`Scene.at_rest`). The sort of the cues
+is an insertion, quadratic in the number of cues; a stable merge sort can replace it if scenes
+become much larger.
 
 ## 15. What the scene core uses of the picture core
 
