@@ -100,6 +100,7 @@ import PILean.Panel.CommRoute
 import PILean.Panel.CommText
 import PILean.Panel.Crowded
 import PILean.Panel.Diagram
+import PILean.Panel.Drawn
 import PILean.Panel.Number
 import PILean.Axes
 import PILean.Axes.Basic

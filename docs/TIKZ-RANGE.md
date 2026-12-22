@@ -56,7 +56,7 @@ The packages:
 | C1 | Picture core. It also has the base node shapes (rectangle, rounded rectangle, circle, ellipse, coordinate) with their anchors, rounded corners, miter limit, dash phase, double lines, inverse clips, the plain drop shadow, the baseline of a picture, node shapes declared by the user, and three fixed layers. |
 | C2 | Text nodes (LeAnTeX labels with measured boxes), with text of a given width and its wrapping, and text along a path. |
 | T1, S1 | Trust (with the fifth standing); themes and the style sheet. |
-| R1 to R5 | Re-base of plane figures, diagrams, graphs, plots and the diagram kinds onto the core. |
+| R1 to R5 | Plane figures, diagrams, graphs, plots and the diagram kinds reached from the core as panels, with their own renderers kept. Finished drawings (`Canvas.Drawn`) are panels in floating point: a figure with one is never `linked`. |
 | F1 | Geometry constructions. |
 | F2a | Plots: axes, ticks, legends and annotations (axis lines through the origin, ticks at given places with LaTeX labels, a legend inside the plot, values at points, free drawing in data coordinates, a second axis, a number line). |
 | F2b | Plots: kinds (smooth curves, box plots, stacked areas, horizontal bars, comb plots, parametric and polar plots, fields, heat maps, contours, fill between, phase coloring). |

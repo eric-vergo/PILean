@@ -89,6 +89,7 @@ import PILean.Panel.CommRoute
 import PILean.Panel.CommText
 import PILean.Panel.Crowded
 import PILean.Panel.Diagram
+import PILean.Panel.Drawn
 import PILean.Panel.Graph
 import PILean.Panel.Number
 import PILean.Panel.Plane
@@ -337,6 +338,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Panel/CommText.lean", include_str "../../PILean/Panel/CommText.lean"),
   ("PILean/Panel/Crowded.lean", include_str "../../PILean/Panel/Crowded.lean"),
   ("PILean/Panel/Diagram.lean", include_str "../../PILean/Panel/Diagram.lean"),
+  ("PILean/Panel/Drawn.lean", include_str "../../PILean/Panel/Drawn.lean"),
   ("PILean/Panel/Graph.lean", include_str "../../PILean/Panel/Graph.lean"),
   ("PILean/Panel/Number.lean", include_str "../../PILean/Panel/Number.lean"),
   ("PILean/Panel/Plane.lean", include_str "../../PILean/Panel/Plane.lean"),
