@@ -142,8 +142,10 @@ def toLayer (n : String) (layer : Layer) : Clip K := .act n (.setZ layer) 0 .smo
 def become (n : String) (e : Elem K) : Clip K := .act n (.become e) 0 .smooth
 
 /-- The object changes shape into `to` and keeps its name: the points of its outlines go to
-matching points of the outlines of `to` (`PILean.Morph.match?`). The shapes between the two ends
-are an illustration. Manim: `Transform`. -/
+matching points of the outlines of `to` (`PILean.Morph.match?`). It starts as it stands, with
+its paint and its opacity, and ends as `to` is written, where the object is then; an act that runs
+with the morph or comes later is on the new shape. The shapes between the two ends are an
+illustration. Manim: `Transform`. -/
 def morph (n : String) (to : Elem K) : Clip K := .act n (.morph to) clipDur .smooth
 
 /-- The object changes into the object `by_`, which takes its place. Manim:

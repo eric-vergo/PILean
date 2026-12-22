@@ -969,15 +969,23 @@ theorem foldl_applyTo_of_stop_le (n : String) (ctr : Delta K → Option (K × K)
     rw [List.foldl_cons, List.foldl_cons, Cue.applyTo_of_stop_le n ctr c δ (h c (by simp))]
     exact foldl_applyTo_of_stop_le n ctr cs _ fun c' hc' => h c' (by simp [hc'])
 
+/-- The look that the morphs leave is no change of the pose. -/
+theorem Track.settled_pose (tr : Track K) (v : String → Rat) (t : Rat) (δ : Delta K) :
+    (tr.settled v t δ).pose = δ.pose := by
+  simp only [Track.settled]
+  split <;> rfl
+
 /-- The state of an object while the clip `q` runs, when the clips `pre` of its track have ended
 and the clips `post` have not started: `q` at its progress, applied to the final effects of the
-clips before it. The state before `q` does not depend on the time. -/
+clips before it, with the look that the morphs leave (`Track.settled`, which changes no pose). The
+state before `q` does not depend on the time. -/
 theorem Track.at_split (tr : Track K) (v : String → Rat) (pre post : List (Cue K)) (q : Cue K)
     {t : Rat} (h : tr.cues = pre ++ q :: post) (hpre : ∀ c ∈ pre, c.stop ≤ t)
     (hpost : ∀ c ∈ post, t < c.start) :
-    tr.at v t = q.applyTo tr.name (tr.ctr v) t
-      (pre.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) c.stop δ) { present := tr.present }) := by
-  simp only [Track.at, h, List.foldl_append, List.foldl_cons]
+    tr.at v t = tr.settled v t (q.applyTo tr.name (tr.ctr v) t
+      (pre.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) c.stop δ)
+        { present := tr.present })) := by
+  simp only [Track.at, Track.after, h, List.foldl_append, List.foldl_cons]
   rw [foldl_applyTo_of_lt tr.name (tr.ctr v) post _ hpost,
     foldl_applyTo_of_stop_le tr.name (tr.ctr v) pre _ hpre]
 
@@ -1068,7 +1076,10 @@ theorem Track.at_single (tr : Track K) (v : String → Rat) {a d : Rat} {act : A
     obtain ⟨h1, rfl⟩ := h
     have := Cue.eq_of_act? h1
     subst this
-    simp [Track.at, hc, Cue.applyTo, ht']
+    cases act <;>
+      simp [Track.at, Track.settled, Track.newLook, Track.after, Cue.reshapes?, hc, Cue.applyTo,
+        ht', Act.step, Delta.withLook, Delta.look, ActedLook.renewed, Delta.move] <;>
+      grind
 
 omit [Scalar K] in
 /-- The state of an object of a prepared scene, by the name of its track. -/
@@ -1091,14 +1102,35 @@ theorem Cue.applyTo_rest (n : String) (ctr : Delta K → Option (K × K)) {a b t
       Cue.applyTo_of_stop_le n ctr c δ hc]
   · rw [Cue.applyTo_of_lt n ctr c δ (by grind), Cue.applyTo_of_lt n ctr c δ (by grind)]
 
+omit [Scalar K] in
+/-- A cue that has ended by `a`, or that starts after `b`, is a morph at one progress at every time
+from `a` to `b`. -/
+theorem Cue.reshapes?_rest (c : Cue K) (n : String) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b)
+    (hc : c.stop ≤ a ∨ b < c.start) : c.reshapes? n t = c.reshapes? n a := by
+  have hs := c.start_le_stop
+  obtain ⟨start, clip⟩ := c
+  rcases hc with hc | hc
+  · have h1 : ¬ t < start := by simp only at hs; grind
+    have h2 : ¬ a < start := by simp only at hs; grind
+    simp only [Cue.reshapes?, h1, h2, ↓reduceIte]
+    cases clip with
+    | act m x d r =>
+      simp only [Cue.stop, Clip.dur] at hc
+      cases x <;> simp only [progress_of_stop_le start d r (Rat.le_trans hc hat),
+        progress_of_stop_le start d r hc]
+    | _ => rfl
+  · have h1 : t < start := by simp only at hc; grind
+    have h2 : a < start := by simp only at hc; grind
+    simp [Cue.reshapes?, h1, h2]
+
 /-- If every cue of a track has ended by `a` or starts after `b`, the object has one state from
 `a` to `b`. -/
 theorem Track.at_rest (tr : Track K) (v : String → Rat) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b)
     (h : ∀ c ∈ tr.cues, c.stop ≤ a ∨ b < c.start) : tr.at v t = tr.at v a := by
   have key : ∀ (cs : List (Cue K)) (δ : Delta K), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
-      cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) t δ) δ =
-        cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) a δ) δ := by
+      tr.after v t cs δ = tr.after v a cs δ := by
     intro cs
+    simp only [Track.after]
     induction cs with
     | nil => intro _ _; rfl
     | cons c cs ih =>
@@ -1106,7 +1138,29 @@ theorem Track.at_rest (tr : Track K) (v : String → Rat) {a b t : Rat} (hat : a
       simp only [List.foldl_cons]
       rw [Cue.applyTo_rest _ _ c δ hat htb (hc c (by simp))]
       exact ih _ fun c' hc' => hc c' (by simp [hc'])
-  exact key _ _ h
+  have part : ∀ (p : Cue K × Nat → Bool), ∀ c ∈ (tr.cues.zipIdx.filter p).map (·.1),
+      c.stop ≤ a ∨ b < c.start := by
+    intro p c hc
+    obtain ⟨⟨c', i⟩, hm, rfl⟩ := List.mem_map.1 hc
+    exact h _ (List.fst_mem_of_mem_zipIdx (List.mem_filter.1 hm).1)
+  have look : tr.newLook v t = tr.newLook v a := by
+    funext c i
+    simp only [Track.newLook]
+    rw [key _ _ (part _), key _ _ (part _)]
+  have changes : (tr.cues.zipIdx.filterMap fun (c, i) => (c.reshapes? tr.name t).map (c, i, ·)) =
+      tr.cues.zipIdx.filterMap fun (c, i) => (c.reshapes? tr.name a).map (c, i, ·) := by
+    have all : ∀ cs : List (Cue K × Nat), (∀ c ∈ cs, c.1 ∈ tr.cues) →
+        (cs.filterMap fun (c, i) => (c.reshapes? tr.name t).map (c, i, ·)) =
+          cs.filterMap fun (c, i) => (c.reshapes? tr.name a).map (c, i, ·) := by
+      intro cs
+      induction cs with
+      | nil => exact fun _ => rfl
+      | cons c cs ih =>
+        intro hc
+        simp only [List.filterMap_cons, ih fun c' hc' => hc c' (by simp [hc']),
+          Cue.reshapes?_rest c.1 tr.name hat htb (h c.1 (hc c (by simp)))]
+    exact all _ fun c hc => List.fst_mem_of_mem_zipIdx hc
+  simp only [Track.at, Track.settled, key _ _ h, look, changes]
 
 /-- A clip that has ended by `a` has one progress from `a` on. -/
 theorem progress_rest {st d : Rat} (r : Rate) {a t : Rat} (hat : a ≤ t)
@@ -1305,7 +1359,8 @@ theorem poseAt_split (n : String) (t : Rat) {tr : Track K}
       (q.applyTo tr.name ctr (s.clampTime t)
         (pre.foldl (fun δ c => c.applyTo tr.name ctr c.stop δ)
           { present := tr.present })).pose.reverse := by
-  rw [poseAt, s.deltaAt_of_track n t htr, tr.at_split _ pre post q hs hpre hpost]
+  rw [poseAt, s.deltaAt_of_track n t htr, tr.at_split _ pre post q hs hpre hpost,
+    Track.settled_pose]
 
 /-- True if the cue is a turn or a scaling about the center of its object: the only cues that
 read the center (`Cue.applyTo`). -/
@@ -1444,7 +1499,11 @@ theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (v : Str
       intro δ hc hδ
       simp only [List.all_cons, Bool.and_eq_true] at hc
       exact ih _ hc.2 (Cue.applyTo_plain _ _ _ hc.1 hδ)
-  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have hp := key _ _ h (⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ :
+    Delta.Plain ({ present := tr.present } : Delta K))
+  simp only [Track.at, Track.settled]
+  split <;>
+    exact ⟨hp.shape, hp.morph, hp.text, hp.textTo, hp.leaves, hp.enters, hp.written, hp.place⟩
 
 /-- True if the field holds the step: a translation, a scaling, a linear map, or a turn whose
 direction the field holds. -/
@@ -1535,15 +1594,17 @@ theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
       split
       · exact freeElem_mapStyle h3 _ (fun _ => rfl)
       · exact h3
+    have h0 : δ.twoLooks = false := by simp [Delta.twoLooks, hδ.morph, hδ.textTo]
     have h1 : δ.reshape id by_ e = δ.layered (δ.trimmed (δ.painted e)) := by
-      simp [Delta.reshape, Delta.shaped, Delta.dressed, withParts, hb, hδ.shape, hδ.text, hδ.textTo,
-        hδ.morph, hδ.written]
+      simp [Delta.reshape, Delta.shaped, Delta.dressed, withParts, hb, h0, hδ.shape, hδ.text,
+        hδ.textTo, hδ.morph, hδ.written]
     have h5 : freeElem (δ.faded (δ.layered (δ.trimmed (δ.painted e)))) = true := by
       simp only [Delta.faded]
       split
       · exact h4
       · exact freeElem_fade _ h4
-    simp only [Delta.replaced, hδ.leaves, hδ.enters, List.foldl_nil]
+    simp only [Delta.replaced, hδ.leaves, hδ.enters, List.foldl_nil, h0,
+      Bool.false_eq_true, ↓reduceIte]
     rw [h1, hδ.place]
     exact applyPose_good hp h5
 
@@ -1814,6 +1875,7 @@ theorem turnsHeldAt_of_noTurn (s : Scene K) (h : s.cues.all Cue.noTurn = true) (
     (fun c hc => List.all_eq_true.1 h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))) (by simp)
   simp only
   intro m hm
+  rw [Track.at, Track.settled_pose] at hm
   have := hn m hm
   cases m <;> simp_all [Move.held, Move.noTurn]
 

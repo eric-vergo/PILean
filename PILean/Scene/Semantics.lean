@@ -219,6 +219,16 @@ end Pose
 
 /-! ### The state of an object -/
 
+/-- What the acts have done to the look of an object: its paints, its opacity and its drawn part. -/
+structure ActedLook where
+  /-- The paints so far (`Delta.paints`). -/
+  paints : List (Role × Rat) := []
+  /-- The opacity, as a factor of the object's own. -/
+  opacity : Rat := 1
+  /-- The drawn part of the outline. -/
+  trim : Rat × Rat := (0, 1)
+  deriving DecidableEq, Repr
+
 /-- What the acts have done to an object at a time. -/
 structure Delta (K : Type) where
   /-- True if the object is on the stage. -/
@@ -257,6 +267,22 @@ structure Delta (K : Type) where
   paints : List (Role × Rat) := []
   /-- The layer, when an act set it. -/
   layer : Option Layer := none
+  /-- While a morph or a matching morph runs, the look of the shape that it goes to, when that is
+  not the look of the shape that it leaves (`Track.settled`). -/
+  next : Option ActedLook := none
+
+/-- The look of the object in the state. -/
+def Delta.look (δ : Delta K) : ActedLook := ⟨δ.paints, δ.opacity, δ.trim⟩
+
+/-- The state with another look. -/
+def Delta.withLook (δ : Delta K) (l : ActedLook) : Delta K :=
+  { δ with paints := l.paints, opacity := l.opacity, trim := l.trim }
+
+/-- The look that a new shape starts from, when the shape before it has the look `l`: as it is
+written. An object of which nothing is drawn does not come back by a change of its shape. -/
+def ActedLook.renewed (l : ActedLook) : ActedLook :=
+  { opacity := if l.opacity == 0 then 0 else 1
+    trim := if l.trim.1 == l.trim.2 then l.trim else (0, 1) }
 
 /-- True if something of the object is drawn: it is on the stage, not transparent, a part of its
 outline is drawn, and its writing has started. -/
@@ -730,10 +756,48 @@ def Track.ctr (tr : Track K) (v : String → Rat) (δ : Delta K) : Option (K × 
   | none, some f => f v
   | none, none => tr.center
 
+/-- What the cues `cs` make of the state `δ` of the object of the track at the time `t`. -/
+def Track.after (tr : Track K) (v : String → Rat) (t : Rat) (cs : List (Cue K)) (δ : Delta K) :
+    Delta K :=
+  cs.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) t δ) δ
+
+/-- The progress of the cue at the time `t`, when it is a morph or a matching morph of the object
+`n` that has started. -/
+def Cue.reshapes? (c : Cue K) (n : String) (t : Rat) : Option Rat :=
+  if t < c.start then none
+  else match c.clip with
+    | .act m (.morph ..) d r | .act m (.matchTo ..) d r =>
+      if m == n then some (progress c.start d r t) else none
+    | _ => none
+
+/-- The look of the new shape that the cue `c`, number `index` of the track, gives: that of the cues
+which have not ended when `c` starts, on the shape as it is written. The cues that have ended by
+then are acts on the shape before. An act of the same start that comes after `c` in the play, or
+that takes time, is on both shapes. -/
+def Track.newLook (tr : Track K) (v : String → Rat) (t : Rat) (c : Cue K) (index : Nat) :
+    ActedLook :=
+  let ended : Cue K × Nat → Bool := fun (d, i) =>
+    d.stop ≤ c.start && (d.start < c.start || i < index)
+  let δ := tr.after v t ((tr.cues.zipIdx.filter ended).map (·.1)) { present := tr.present }
+  (tr.after v t ((tr.cues.zipIdx.filter (!ended ·)).map (·.1)) (δ.withLook δ.look.renewed)).look
+
+/-- The state `δ` with the look that the morphs of the object leave: after a morph the object has
+the new shape as it is written, and what acts did to the look of the shape before is gone. While a
+morph runs, the shape that it leaves keeps its look, so that the object starts as it stood, and the
+new shape has its own (`Delta.next`). -/
+def Track.settled (tr : Track K) (v : String → Rat) (t : Rat) (δ : Delta K) : Delta K :=
+  let changes := tr.cues.zipIdx.filterMap fun (c, i) => (c.reshapes? tr.name t).map (c, i, ·)
+  let last (ok : Rat → Bool) : Option ActedLook :=
+    (changes.filter (ok ·.2.2)).getLast?.map fun (c, i, _) => tr.newLook v t c i
+  let δ := match last (· == 1) with
+    | some l => δ.withLook l
+    | none => δ
+  { δ with next := (last fun p => p != 0 && p != 1).filter (· != δ.look) }
+
 /-- The state of the object of the track at the time `t`, at the tracked values `v` of that
 time. -/
 def Track.at (tr : Track K) (v : String → Rat) (t : Rat) : Delta K :=
-  tr.cues.foldl (fun δ c => c.applyTo tr.name (tr.ctr v) t δ) { present := tr.present }
+  tr.settled v t (tr.after v t tr.cues { present := tr.present })
 
 /-- The value at the time `t` of a tracked value that starts at `v` and that the cues `cs`
 change, in order: each goes from the present value to its target. -/
@@ -889,21 +953,32 @@ structure Beside (K : Type) where
 /-- The element with the paints, the drawn part and the layer of the state. -/
 def Delta.dressed (δ : Delta K) (e : Elem K) : Elem K := δ.layered (δ.trimmed (δ.painted e))
 
+/-- True if a change runs whose two shapes have two looks: each then has its own opacity. -/
+def Delta.twoLooks (δ : Delta K) : Bool :=
+  δ.next.isSome && (δ.morph.isSome || δ.textTo.isSome)
+
+/-- The new shape `e` of a change that runs, with its look. -/
+def Delta.arriving (δ : Delta K) (e : Elem K) : Elem K :=
+  match δ.next with
+  | some l => let δ := δ.withLook l; δ.faded (δ.dressed e)
+  | none => δ.dressed e
+
 /-- The element of the object `id` with its shape, its text and its parts, and with the change of
-its shape or of its text that runs. The paints, the drawn part and the layer are those of both ends
-of a change. The states of the parts are those of the text that the object leaves: the new text is
-as it is written, and the change blends the one into the other. -/
+its shape or of its text that runs. The shape that the object leaves has the paints, the
+opacity and the drawn part of the state and the states of its parts, and the new one has its own
+(`Delta.next`): the change blends the one into the other. The layer is that of both. -/
 def Delta.reshape (id : String) (δ : Delta K) (by_ : Beside K) (e : Elem K) : Elem K :=
   let own := δ.shaped id e
   let a := withParts by_.parts by_.ink (δ.dressed own)
+  let a := if δ.twoLooks then δ.faded a else a
   let name := lastSegment id ++ by_.fresh
   let e := match δ.textTo with
     | some (tex, p, keys, q) =>
-      morphElem (id ++ " text") name a (δ.dressed ((withText tex own).named "")) p
+      morphElem (id ++ " text") name a (δ.arriving ((withText tex own).named "")) p
         { kind := .formula keys, turn := q }
     | none =>
       match δ.morph with
-      | some (to, p, how) => morphElem (id ++ " shape") name a (δ.dressed (to.named "")) p how
+      | some (to, p, how) => morphElem (id ++ " shape") name a (δ.arriving (to.named "")) p how
       | none => a
   match δ.written with
   | some p => .scope { change := some (.write p), wrapper := true } [e]
@@ -924,7 +999,9 @@ at opacity 0: the names that it gives stay where they are, so an element drawn f
 jump when the object exits. -/
 def Delta.apply (id : String) (δ : Delta K) (e : Elem K) (by_ : Beside K := {}) : Elem K :=
   if !δ.visible then applyPose δ.pose δ.place (fadeElem 0 (δ.shaped id e))
-  else δ.replaced (applyPose δ.pose δ.place (δ.faded (δ.reshape id by_ e)))
+  else
+    let e := δ.reshape id by_ e
+    δ.replaced (applyPose δ.pose δ.place (if δ.twoLooks then e else δ.faded e))
 
 mutual
 
