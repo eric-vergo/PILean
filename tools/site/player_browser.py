@@ -790,7 +790,7 @@ DEFECTS = [
      "stop at every step"),
     ("only the wide rendition follows", "svgs.forEach(function (s) { s.setCurrentTime(t); });",
      "svgs[0].setCurrentTime(t);", "step", "stop at every step"),
-    ("a step is not announced", "say(captions[k].textContent);", "", "step", "is announced"),
+    ("a step is not announced", "say(steps[k].words);", "", "step", "is announced"),
     ("the end of the bar is the end of the cycle", "duration - BEFORE_END);", "duration);",
      "whole", "with a bar over the whole cycle"),
     ("the film runs on under the thumb", "wanted && inView && !scrubbing", "wanted && inView",

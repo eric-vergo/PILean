@@ -34,7 +34,7 @@ The rendered site is kept in `siteRef` while the document is rendered: the gener
 
 * `LeanLinks`, `SiteOptions`, `FigureUse`, `SiteFile`, `SiteFigure`, `SiteRender`
 * `renderSite`: the files and the manifest of the figures a site uses
-* `motionOf?`: the motion a figure's files show, if it is one
+* `motionOf?`, `sceneOf?`: the motion or the scene a figure's files show, if it is one
 * `SiteRender.checkFolder`: the differences between a folder and the render
 * `imageSize?`: the size in pixels a picture asks for
 -/
@@ -161,6 +161,9 @@ structure SiteFile where
   /-- For the animated SVG of a motion (and of its narrow rendition): what a page needs to show
   it inline (`Output.motionPage`), kept only from an output that rendered. -/
   motion : Option MotionData := none
+  /-- For the animated SVG of a scene: what a page needs to show it with the player
+  (`Output.scenePage`), kept only from an output that rendered. -/
+  scene : Option Scene.WebData := none
   /-- The layout warnings of the figure. -/
   problems : Array String := #[]
   /-- The identity of the text engine the output was drawn with (`Output.textEngine`; empty for
@@ -221,7 +224,8 @@ def renderSiteFile (e : FigureEntry) (o : Output) (opts : SiteOptions) (u : Figu
   let frames := if wanted && u.explorer then o.frames () else none
   -- a motion is always shown inline: its moving picture is part of the page
   let motion := if o.format == .svg then o.motionPage () else none
-  return { name := o.name, format := o.format, built, inline, frames, motion,
+  let scene := if o.format == .svg then o.scenePage () else none
+  return { name := o.name, format := o.format, built, inline, frames, motion, scene,
            problems := o.problems (), textEngine := o.textEngine,
            renderer := rendererWith o.textEngine }
 
@@ -232,12 +236,19 @@ def motionOf? (fs : Array SiteFile) : Option (MotionData × Option MotionData) :
   let main ← (svg "").bind (·.motion)
   return (main, (svg "-narrow").bind (·.motion))
 
+/-- The scene of a figure's files, if it is one: what a page needs to show it (`SiteFile.scene` of
+the SVG output `""`). -/
+def sceneOf? (fs : Array SiteFile) : Option Scene.WebData :=
+  (fs.find? fun f => f.format == .svg && f.name == "").bind (·.scene)
+
 /-- The pictures a page puts inline for a figure used as `u`, from its files: a motion's moving
-picture and its narrow rendition (whatever the use: a motion is always shown inline), the picture
+picture and its narrow rendition, or a scene's moving picture (whatever the use: they are always
+shown inline), the picture
 and its narrow rendition (`inline := true`), or every frame (an explorer). -/
 def inlinePictures (u : FigureUse) (fs : Array SiteFile) : Array InlineSvg :=
   let svg := fun (name : String) => fs.find? fun f => f.format == .svg && f.name == name
   if let some (m, n) := motionOf? fs then #[m.live] ++ (n.map (·.live)).toArray
+  else if let some w := sceneOf? fs then #[InlineSvg.ofSheet w.sheet]
   else if u.explorer then ((svg "").bind (·.frames)).map (·.frames) |>.getD #[]
   else if u.inline then
     ((svg "").bind (·.inline)).toArray ++ ((svg "-narrow").bind (·.inline)).toArray
@@ -251,7 +262,7 @@ def useProblem? (n : String) (u : FigureUse) (fs : Array SiteFile) : Option Stri
     some s!"{n} is shown with figure_explorer but is not an explorer (a declaration of type \
       PILean.Explorer, made with Plane.slider, Plane.stepper or Explorer.grid)"
   else if u.inline && !u.explorer && (svg.bind (·.inline)).isNone &&
-      (motionOf? fs).isNone then
+      (motionOf? fs).isNone && (sceneOf? fs).isNone then
     some s!"{n} is shown with (inline := true) but has no inline picture (plane figures, plots, \
       explorers and motions have one); remove the option to show its file"
   else none

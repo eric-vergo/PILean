@@ -47,10 +47,13 @@ PLAYER_PARTS = {
     "div": {"class", "hidden", "role", "aria-label", "data-duration", "data-first", "data-last",
             "data-poster"},
     "span": {"class", "role", "aria-live", "aria-atomic"},
-    "p": {"class", "data-start", "data-time", "data-name"},
+    "p": {"class", "data-start", "data-time", "data-name", "data-say"},
     "button": {"type", "data-action", "aria-label", "title"},
     "input": {"type", "min", "max", "step", "value", "aria-label"},
     "svg": ICON, "path": {"d", "fill"}, "rect": SHAPE, "circle": SHAPE}
+# A formula of a caption (`FilmStep.captionHtml`): a named `span` around a drawing of one outline.
+FORMULA_PARTS = {"span": {"class", "role", "aria-label"}, "svg": ICON | {"overflow"},
+                 "path": {"d", "fill"}}
 
 
 class Controls:
@@ -65,6 +68,15 @@ class Controls:
         self.start("div", attrs, root=True)
 
     def start(self, tag, a, root=False):
+        if "formula" in self.inside:
+            self.formula_part(tag, a)
+            return
+        if tag == "span" and a.get("role") == "math" and self.inside and self.inside[-1] == "p":
+            if set(a) != FORMULA_PARTS["span"] or a["class"] != "pilean-formula" or \
+                    not a["aria-label"]:
+                self.bad.append("a formula of a caption that is not a named pilean-formula")
+            self.inside.append("formula")
+            return
         if tag not in PLAYER_PARTS:
             self.bad.append(f"a {tag} element in the player's controls")
             return
@@ -101,6 +113,14 @@ class Controls:
             self.bad.append(f"a {tag} element in the player's status region")
         if tag not in Figures.VOID:
             self.inside.append("status" if tag == "span" and "role" in a else tag)
+
+    def formula_part(self, tag, a):
+        """A part of a formula of a caption: one hidden drawing of one outline."""
+        want = {"formula": "svg", "svg": "path"}.get(self.inside[-1])
+        if tag != want or set(a) - FORMULA_PARTS[tag] or \
+                (tag == "svg" and a.get("aria-hidden") != "true"):
+            self.bad.append(f"a {tag} element in a formula of a caption that is not its outline")
+        self.inside.append(tag)
 
     def end(self):
         if self.inside:

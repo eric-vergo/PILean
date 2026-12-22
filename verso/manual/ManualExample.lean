@@ -6,6 +6,7 @@ import VersoManual
 import PILeanVersoManual
 import ManualExample.Figures
 import ManualExample.Motions
+import ManualExample.Scenes
 
 /-!
 # The example manual
@@ -61,6 +62,18 @@ A point turned a quarter about the origin.
 
 :::figure ManualExample.slidePanels (alt := "Two panels on one clock: on the left a point turns by quarters about the origin; on the right a point slides one step to the right.")
 A turn beside a slide, on one clock.
+:::
+
+# Scenes
+
+Two scenes with the same player. The steps of the first one are its pause points.
+
+:::figure ManualExample.squareMoves (label := "square") (alt := "A square slides three units to the left, turns by an eighth of a turn and changes its color.")
+A square that moves, turns and changes its color.
+:::
+
+:::figure ManualExample.squareLoops (alt := "A square slides two units to the right and back, over and over.")
+A loop without pause points.
 :::
 
 # Marks over a picture

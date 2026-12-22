@@ -9,6 +9,7 @@ import ManualExample.NoMotion
 import PILeanVersoManual
 import PILeanTest.Motion
 import PILeanTest.MotionPanels
+import SceneChecks
 
 /-!
 # The Manual-genre adapter's checks
@@ -22,7 +23,8 @@ its backdrop, the reference), the figures page, the same bytes from both builds,
 With `--motion-out DIR` it writes instead, for each motion of the example manual, the expectations
 the browser checks of PILean's site checks read (`tools/site/motion_browser.py`): the animated
 SVG, the keys' stills, the poster's PNG and `<decl>.json` (and `<decl>-narrow.json` for a narrow
-rendition), with the writers of PILean's tests.
+rendition), with the writers of PILean's tests. With `--scenes-out DIR` it writes a plain page with
+scenes and their pictures, for `tools/site/scene_page_browser.py`.
 -/
 
 open PILean PILean.Trust PILeanVerso Verso.Genre.Manual
@@ -457,6 +459,10 @@ def main (args : List String) : IO UInt32 := do
     writeMotions dir
     IO.println s!"motion files written to {dir}"
     return 0
+  if let ["--scenes-out", dir] := args then
+    SceneChecks.writePlain dir
+    IO.println s!"a plain page with scenes written to {dir}"
+    return 0
   let check (ok : Bool) (what : String) : StateT (Nat × Nat) IO Unit := do
     modify fun (f, k) => (if ok then f else f + 1, k + 1)
     IO.println s!"{if ok then "ok" else "FAIL"}: {what}"
@@ -676,8 +682,8 @@ def main (args : List String) : IO UInt32 := do
     let files ← filesBelow figs
     check (files.contains "manifest.json") "the figures folder has its manifest"
     let svgs := files.filter (·.endsWith ".svg")
-    check (svgs.size == 54)
-      s!"54 SVG files: light, dark, narrow, the explorers' frames, and the motions' animated \
+    check (svgs.size == 68)
+      s!"68 SVG files: light, dark, narrow, the explorers' frames, and the motions' animated \
         pictures, key stills (light and dark) and contact sheets ({svgs.size})"
     for f in svgs do
       let t ← IO.FS.readFile (figs / f)
@@ -776,6 +782,11 @@ def main (args : List String) : IO UInt32 := do
         !has motion "style=\"--pilean-still")
       "the lists of stills are sized from the stills' widths, the narrow ones' on small screens"
     for (ok, what) in playerChecks do check ok what
+    for (ok, what) in SceneChecks.checks () do check ok what
+    let scenes ← IO.FS.readFile (out1 / "html-multi" / "Scenes" / "index.html")
+    let main := (((scenes.splitOn "<main").getD 1 "").splitOn "</main>").headD ""
+    let head := (scenes.splitOn "</head>").headD ""
+    for (ok, what) in SceneChecks.sitePage head main do check ok what
     check ((motion.splitOn "<div class=\"pilean-player\" hidden").length - 1 == 2 &&
         has motion "<script src=\"-verso-data/pilean-player.js\" defer=\"defer\">" &&
         has motion "href=\"-verso-data/pilean-player.css\"" &&
@@ -812,9 +823,9 @@ def main (args : List String) : IO UInt32 := do
     check ((list.splitOn "pilean-standing pilean-standing-linked").length - 1 == 2 &&
         (list.splitOn "pilean-standing pilean-standing-partial").length - 1 == 2 &&
         (list.splitOn "pilean-standing pilean-standing-conditional").length - 1 == 1 &&
-        (list.splitOn "pilean-standing pilean-standing-illustration").length - 1 == 6)
+        (list.splitOn "pilean-standing pilean-standing-illustration").length - 1 == 8)
       "the figures page shows each figure's standing"
-    check ((list.splitOn "class=\"pilean-page-link\"").length - 1 == 11 &&
+    check ((list.splitOn "class=\"pilean-page-link\"").length - 1 == 13 &&
         has numbers "class=\"pilean-page-link\"")
       "the figures page and the source line link each figure's page"
     let (linksChecked, dead) ← siteLinkProblems (out1 / "html-multi")

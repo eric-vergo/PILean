@@ -452,9 +452,9 @@ def Registry.next (r : Registry) (pfx : String) : Nat × Registry :=
     (n, { r with counters := r.counters.set! i (pfx, n) })
   | none => (1, { r with counters := r.counters.push (pfx, 1) })
 
-/-- The traversal of a figure block: its files go into the data directory (with a motion, the page
-player's script and stylesheet become files of the site too), it gets its number and anchor (once;
-later passes keep them), and it is saved in the domain under its label. `prefix?` gives the part
+/-- The traversal of a figure block: its files go into the data directory (with a motion or a scene,
+the page player's script and stylesheet become files of the site too), it gets its number and anchor
+(once; later passes keep them), and it is saved in the domain under its label. `prefix?` gives the part
 number its number goes below (`none`: the document's own counter); `wrapper` names the generator
 wrapper in the messages. -/
 def traverseFigureWith (prefix? : TraverseContext → FigureData → Option String)
@@ -470,7 +470,7 @@ def traverseFigureWith (prefix? : TraverseContext → FigureData → Option Stri
   modify fun st => st.modifyHtmlAssets fun a =>
     { a with extraDataFiles := a.extraDataFiles.insertMany (dataFiles site fig) }
   -- only a site that shows a film carries the player
-  if (motionOf? fig.files).isSome then
+  if (motionOf? fig.files).isSome || (sceneOf? fig.files).isSome then
     modify fun st => st.modifyHtmlAssets fun a =>
       { a with extraJsFiles := a.extraJsFiles.insert playerJsFile,
                extraCssFiles := a.extraCssFiles.insert playerCssFile }
@@ -839,6 +839,24 @@ known. -/
 def stillWidth? (files : Array FileInfo) (name : String) : Option Nat :=
   (pick? files "svg" name).bind fun f => f.size.map (·.1)
 
+/-- The stills of a film as a page has them: files of the site, or pictures inline. -/
+structure FilmStills where
+  /-- The picture of the still with the suffix `still` (`key-2`), in both themes and renditions,
+  loaded only when it is about to be seen when `lazy`. `place` is unique among the pictures of the
+  film. It has no text alternative: what it shows is said by the text beside it. -/
+  picture : (still place : String) → (lazy : Bool) → Html
+  /-- The width of the stills, if known. -/
+  width : Option Nat := none
+  /-- The width of the narrow rendition's stills, if there is one and it is known. -/
+  narrowWidth : Option Nat := none
+
+/-- The stills of the film `f` among a figure's files (`themedPictures`). -/
+def FilmStills.ofFiles (f : Film) (files : Array FileInfo) : FilmStills :=
+  { picture := fun still _ lazy =>
+      themedPictures files s!"-{still}" (f.narrow.map fun _ => s!"-narrow-{still}") lazy
+    width := stillWidth? files s!"-{f.posterStill}"
+    narrowWidth := f.narrow.bind fun _ => stillWidth? files s!"-narrow-{f.posterStill}" }
+
 /-- The markup of a film (`Film`) shown in a page (see `motionCss` and `playerCss`): a wrapper
 `div.pilean-motion` that carries `data-bp-motion` (what the Verso Blueprint motion switch looks
 for), holding
@@ -854,22 +872,22 @@ for), holding
 * the player's controls (`playerHtml`), hidden until `pilean-player.js` runs them, when there is
   something to play (`Film.playable`);
 * unless `stills` is false (the figure's page, which shows them below): the stills of the steps, in
-  order, as pictures of their files (`FilmStep.still`, the narrow rendition's and their dark
-  twins), each with its caption (`filmStepText`), read once by assistive technology after the
-  picture, the list's columns sized from the stills' widths (`stillColumnClasses`, with their
+  order (`FilmStep.still`, the narrow rendition's and their dark twins), each with its caption
+  (`filmStepText`), or the poster's still alone when the film has no steps; read once by assistive
+  technology after the picture, the list's columns sized from the stills' widths (`stillColumnClasses`, with their
   rules in a `style` element after the list). Without them
   the motion has the class `pilean-motion-bare`, and turning motion off without the player shows
   the poster's still in the stage instead (`motionOffRules`).
 
 `base` is unique in the page: every id and `data-pilean-actor` of a moving picture gets the
 prefix `base-mw-` (its narrow rendition `base-mn-`), and the list of stills has the id
-`base-keys`. `name` is how the page names the figure (`Figure 2.1`), `files` its files, `paths k`
-the file a rendition is the body of (`""` or `"-narrow"`), `width` its CSS width if given. The
-root of a moving picture names the poster's still (`data-pilean-poster`: its key, for a still
-`key-k`). -/
-def filmHtml (base : String) (name alt : String) (f : Film) (files : Array FileInfo)
-    (path : String → Option String) (width : Option String := none) (stills : Bool := true) :
-    Html :=
+`base-keys`. `name` is how the page names the figure (`Figure 2.1`), `pictures` its stills, `path k`
+the file a rendition is the body of (`""` or `"-narrow"`), `width` its CSS width if given, `marks`
+attributes of the wrapper that say what the film is of. The root of a moving picture names the
+poster's still (`data-pilean-poster`: its key, for a still `key-k`). -/
+def filmHtml (base : String) (name alt : String) (f : Film) (pictures : FilmStills)
+    (path : String → Option String) (width : Option String := none) (stills : Bool := true)
+    (marks : Array (String × String) := #[]) : Html :=
   let base := domSafe base
   let keysId := s!"{base}-keys"
   let posterName := if f.posterStill.startsWith "key-" then (f.posterStill.drop 4).toString
@@ -879,23 +897,26 @@ def filmHtml (base : String) (name alt : String) (f : Film) (files : Array FileI
       (cls := s!"pilean-motion-live pilean-motion-{rendition}") (file := path
         (if rendition == "narrow" then "-narrow" else ""))
       (attrs := #[("data-pilean-poster", posterName)]))
-  let narrowOf := fun (still : String) => f.narrow.map fun _ => s!"-narrow-{still}"
-  let posterPics := themedPictures files s!"-{f.posterStill}" (narrowOf f.posterStill)
-    (lazy := false)
-  let keys := f.steps.mapIdx fun i s =>
+  let posterPics := pictures.picture f.posterStill "still" false
+  let item := fun (still : String) (k : Nat) =>
+    Html.element "span" #[("class", "pilean-motion-key-pic")]
+      (pictures.picture still s!"key-{k}" true)
+  let keys := if f.steps.isEmpty then
+      #[Html.element "li" #[("class", "pilean-motion-key"), ("data-poster", "")]
+        (item f.posterStill 0)]
+    else f.steps.mapIdx fun i s =>
     Html.element "li" (#[("class", "pilean-motion-key")] ++
         (if s.still == f.posterStill then #[("data-poster", "")] else #[])) (.seq #[
-      .element "span" #[("class", "pilean-motion-key-pic")]
-        (themedPictures files s!"-{s.still}" (narrowOf s.still) (lazy := true)),
+      item s.still i,
       .element "p" #[("class", "pilean-motion-key-caption")]
-        (.text (filmStepText s.caption i f.steps.size))])
+        (s.captionHtml (filmStepText "" i f.steps.size))])
   let stageStyle := match width with
     | some w => #[("style", s!"width: {w}")]
     | none => #[]
   let cls := "pilean-motion" ++ (if f.narrow.isSome then " pilean-motion-has-narrow" else "") ++
     (if width.isSome then " pilean-motion-sized" else "") ++
     (if stills then "" else " pilean-motion-bare")
-  .element "div" #[("class", cls), ("data-bp-motion", ""), ("id", base)] (.seq #[
+  .element "div" (#[("class", cls)] ++ marks ++ #[("data-bp-motion", ""), ("id", base)]) (.seq #[
     .element "div" (#[("class", "pilean-motion-stage"), ("tabindex", "0"), ("role", "group"),
         ("aria-label", s!"{name}, animation")] ++
         stageStyle) (.seq #[
@@ -905,8 +926,8 @@ def filmHtml (base : String) (name alt : String) (f : Film) (files : Array FileI
       | none => .empty,
       .element "span" #[("class", "pilean-motion-still"), ("aria-hidden", "true")] posterPics]),
     if f.playable then playerHtml f name else .empty,
-    let wide := stillWidth? files s!"-{f.posterStill}"
-    let small := f.narrow.bind fun _ => stillWidth? files s!"-narrow-{f.posterStill}"
+    let wide := pictures.width
+    let small := pictures.narrowWidth
     let rules := stillColumnRules wide small
     if stills then .seq #[
       .element "ol" #[("class", s!"pilean-motion-keys {stillColumnClasses wide small}".trimAscii
@@ -919,12 +940,26 @@ def filmHtml (base : String) (name alt : String) (f : Film) (files : Array FileI
 def motionHtml (base : String) (name alt : String) (main : MotionData)
     (narrow : Option MotionData) (files : Array FileInfo) (path : String → Option String)
     (width : Option String := none) (stills : Bool := true) : Html :=
-  filmHtml base name alt (Film.ofMotion main narrow) files path width stills
+  let f := Film.ofMotion main narrow
+  filmHtml base name alt f (.ofFiles f files) path width stills
 
-/-- The inline markup of a figure (`inline := true`, explorers and motions), from the site's
+/-- The attributes of the wrapper of a scene's film: the scene is told apart from a motion of plane
+figures, whose files a site check rebuilds from their key stills. -/
+def sceneMarks : Array (String × String) := #[("data-pilean-scene", "")]
+
+/-- The markup of a scene shown in a page: that of its film (`Film.ofWeb`, `filmHtml`). The page's
+picture is the body of the scene's file `-live`. -/
+def sceneHtml (base : String) (name alt : String) (w : Scene.WebData) (files : Array FileInfo)
+    (path : String → Option String) (width : Option String := none) (stills : Bool := true) :
+    Html :=
+  let f := Film.ofWeb w
+  filmHtml base name alt f (.ofFiles f files) (fun suffix => path (suffix ++ "-live")) width stills
+    sceneMarks
+
+/-- The inline markup of a figure (`inline := true`, explorers, motions and scenes), from the site's
 render: the picture (and its narrow rendition, shown on small screens) as `svg` elements, an
-explorer's frames and controls, or a motion's moving picture and stills (`motionHtml`); `none`
-when the figure is shown as files. Each picture names its file. A motion's stills are left out
+explorer's frames and controls, or a motion's or a scene's moving picture and stills (`motionHtml`,
+`sceneHtml`); `none` when the figure is shown as files. Each picture names its file. A motion's stills are left out
 when `motionStills` is false (the figure's page shows them in a section of their own). -/
 def inlinePicture? (l : Links) (site : Option SiteRender) (p : Placed)
     (idAttr : Array (String × String)) (motionStills : Bool := true) : IO (Option Html) := do
@@ -938,6 +973,11 @@ def inlinePicture? (l : Links) (site : Option SiteRender) (p : Placed)
     if let some why := (Film.ofMotion main narrow).problem? then
       throw <| IO.userError s!"{d.decl}: the player cannot show the motion: {why}"
     return some (motionHtml s!"{base}-motion" s!"Figure {p.number}" d.alt main narrow p.files path
+      d.width (stills := motionStills))
+  if let some w := sceneOf? fig.files then
+    if let some why := (Film.ofWeb w).problem? then
+      throw <| IO.userError s!"{d.decl}: the player cannot show the scene: {why}"
+    return some (sceneHtml s!"{base}-motion" s!"Figure {p.number}" d.alt w p.files path
       d.width (stills := motionStills))
   if !d.inline && !d.explorer then return none
   if d.explorer then
@@ -993,7 +1033,8 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
   let role := if d.explorer then #[("role", "group"), ("aria-labelledby", capId)] else #[]
   let source ← sourceLineWith s l st p (shownFingerprint p) (here := placedLink? st p)
     (standing := (site.bind fun x => x.figures[d.decl]?).map (·.standing))
-  let isMotion := (site.bind fun x => x.figures[d.decl]?).any fun f => (motionOf? f.files).isSome
+  let isMotion := (site.bind fun x => x.figures[d.decl]?).any fun f =>
+    (motionOf? f.files).isSome || (sceneOf? f.files).any fun w => (Film.ofWeb w).playable
   let cls := if isMotion then cls ++ " pilean-figure-has-motion" else cls
   let note : Html := if isMotion then
       .element "span" #[("class", "pilean-motion-note")] (.seq #[

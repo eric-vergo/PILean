@@ -60,7 +60,33 @@ captions the steps of its page player; it follows the page's `data-motion="reduc
 reader's reduced-motion setting, so it works on a manual without the Blueprint's switch (this genre
 adds no link to a switch). A page can show an animated picture from another source the same way:
 `PILeanVerso.Film` is what the player must know of it, and `PILeanVerso.filmHtml` writes its
-markup. A motion
+markup.
+
+A scene (`PILean.Scene`) marked `@[figure]` is shown with `:::figure` and the same options too: the
+player stops at its pause points and shows their captions, whose formulas (`$…$`) are set as
+drawings; its poster is what waits under reduced motion; without scripts, in print and under
+reduced motion without scripts the page has the stills of the pause points (the poster of a scene
+without any). `PILean.Trust.SceneFigure` is a scene with options for its web output. A page that is
+not a Verso document gets the same from `PILeanVerso.scenePage` (a whole page, one file) or
+`PILeanVerso.sceneFigure` and `sceneHead` (its parts):
+
+```lean
+import PILeanVersoManual
+open PILean PILean.Picture PILean.Scene PILeanVerso
+
+def movingSquare : Scene Rat where
+  title := "A square moves"
+  stage := [box (-1, -1) (1, 1) |>.tint |>.named "square"]
+  play := [pause "start" "At the origin.", slide "square" (3, 0), pause "end" "At $(3, 0)$."]
+
+def main : IO Unit := do
+  let page := movingSquare.web.bind fun w => scenePage "A scene" #[{ web := w, id := "square" }]
+  match page with
+  | .ok text => IO.FS.writeFile "scene.html" text
+  | .error why => throw (IO.userError why)
+```
+
+A motion
 not checked strictly fails the build unless `--figure-allow-unchecked` is given (for drafts).
 
 ## Figure pages

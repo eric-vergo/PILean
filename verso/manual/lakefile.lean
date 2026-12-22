@@ -60,6 +60,9 @@ lean_exe «pilean-verso-manual-example» where
 lean_exe «pilean-site-links» where
   root := `SiteLinksMain
 
+/-- The checks of scenes in pages, a part of the test driver. -/
+lean_lib SceneChecks
+
 /-- The checks of the Manual-genre adapter (`lake test`): the example manual is generated twice
 and its pages and files are inspected. -/
 @[test_driver]

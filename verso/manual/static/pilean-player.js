@@ -42,7 +42,8 @@
     var last = Math.min(number(box, "data-last"), duration - BEFORE_END);
     var poster = number(box, "data-poster");
     var steps = captions.map(function (c) {
-      return { start: number(c, "data-start"), time: number(c, "data-time") };
+      return { start: number(c, "data-start"), time: number(c, "data-time"),
+        words: c.getAttribute("data-say") || c.textContent };
     });
     var sound = first >= 0 && first < last && isFinite(poster) &&
       steps.every(function (s) { return isFinite(s.start) && isFinite(s.time); });
@@ -63,7 +64,15 @@
       var t = shown.getCurrentTime();
       return t - duration * Math.floor(t / duration);
     }
-    function set(t) { svgs.forEach(function (s) { s.setCurrentTime(t); }); }
+    function set(t) {
+      svgs.forEach(function (s) { s.setCurrentTime(t); });
+      // Firefox's clock has whole milliseconds. A time that it rounds down can be before a change
+      // of the picture at that time, so it is then rounded up.
+      if (shown.getCurrentTime() < t - 0.00005) {
+        var up = Math.ceil(t * 1000) / 1000;
+        svgs.forEach(function (s) { s.setCurrentTime(up); });
+      }
+    }
     function stepAt(t) {
       var k = steps.length ? 0 : -1;
       // a step begins just after its start, which may be the moment of the step before it
@@ -127,7 +136,7 @@
       k = (k + steps.length) % steps.length;
       pause();
       seek(steps[k].time);
-      say(captions[k].textContent);
+      say(steps[k].words);
     }
 
     box.addEventListener("click", function (ev) {

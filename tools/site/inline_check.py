@@ -48,6 +48,14 @@ the stills the page lists next, in order; each step begins at or before its mome
 before the moment of the step before it, and all of them lie on the bar; the marks are where
 the moments are; and the poster's moment is that of the poster key's step.
 
+A scene's moving picture (the file `X-live.svg` beside `X.svg` and `X-poster.svg`) is compared with
+its file like any other picture; its own `style` element, the first element after the record, is
+part of what is compared, and may name nothing but its color classes. The pictures shown with it
+are the scene's too (`scene_problem`): the still over it is the poster, the list has the still of
+each pause point in order (the poster's when there is none), and the captions of the player's
+controls are `Step i+1 of N: …`, the same as those of the stills, `N` the number of pause points
+that have files.
+
 Exit status 0 when every picture holds, 1 otherwise (each failure is printed).
 """
 
@@ -234,14 +242,25 @@ def theme_css(pid, pairs, opacities):
             rules('html:not([data-theme="light"])') + "}")
 
 
-def page_theme(text):
+# What the style sheet of a scene's picture may have: rules for its color classes, in both themes.
+SCENE_STYLE = re.compile(r"(?:(?::root(?::not\(\[data-theme=light\]\)|\[data-theme=dark\]) )?"
+                         r"\.pilean-[a-z0-9-]+\{[a-z-]+:[#a-z0-9.]+\}|"
+                         r"@media \(prefers-color-scheme:dark\)\{|\})*")
+
+
+def page_theme(text, scene=False):
     """The text of the picture's theme `style` element, empty without one; an error if the
-    picture has another `style` element."""
+    picture has another `style` element. The picture of a scene (`scene`) has its own one."""
     root = ET.fromstring(text)
     styles = [k for k in root.iter(SVG_NS + "style")]
     kids = list(root)
     first = kids[0] if kids and kids[0].tag == SVG_NS + "style" and \
         kids[0].get("class") == "pilean-theme" else None
+    if scene:
+        if styles != kids[:1] or first is not None or styles[0].attrib or \
+                not SCENE_STYLE.fullmatch(styles[0].text or ""):
+            raise ValueError("a scene's style element other than one of color classes")
+        return root.get("id") or "", ""
     if any(st is not first for st in styles):
         raise ValueError("a style element other than the theme's first one")
     return root.get("id") or "", (first.text or "") if first is not None else ""
@@ -294,10 +313,11 @@ def motion_problem(svg, data, figs, path, entry, manifest):
 PLAYER = re.compile(r'</div>(<div class="pilean-player" [^>]*>.*?<span class="pilean-player-status"'
                     r'[^>]*></span></div>)', re.S)
 CAPTION = re.compile(r'<p class="pilean-player-caption" data-start="([^"]*)" data-time="([^"]*)"'
-                     r'(?: data-name="[^"]*")?>(.*?)</p>', re.S)
+                     r'(?: data-name="[^"]*")?(?: data-say="[^"]*")?>(.*?)</p>', re.S)
 LISTED = re.compile(r'<p class="pilean-motion-key-caption">(.*?)</p>', re.S)
 KEYS = re.compile(r'<ol class="pilean-motion-keys(?: [^"]*)?"[^>]*>(.*?)</ol>', re.S)
-WRAPPER = re.compile(r'<div class="(pilean-motion(?: [^"]*)?)" data-bp-motion')
+WRAPPER = re.compile(r'<div class="(pilean-motion(?: [^"]*)?)"(?: data-pilean-scene)? '
+                     r'data-bp-motion')
 
 
 def refs(html, attr):
@@ -396,6 +416,45 @@ def stills_problem(text, end, path, manifest, entry, poster):
     return None
 
 
+def scene_stem(path, manifest):
+    """The files' common name if `path` is the moving picture of a scene, else None."""
+    stem = path[:-len("-live.svg")] if path.endswith("-live.svg") else None
+    return stem if stem and f"{stem}.svg" in manifest and f"{stem}-poster.svg" in manifest else None
+
+
+def scene_problem(text, end, stem, manifest):
+    """None if what the page shows with the scene's moving picture that ends at `end` is the
+    scene's, as the module docstring says, else why not."""
+    def pair(name):
+        return [p for p in (f"{stem}-{name}-dark.svg", f"{stem}-{name}.svg") if p in manifest]
+    keys = []
+    while f"{stem}-key-{len(keys)}.svg" in manifest:
+        keys.append(f"key-{len(keys)}")
+    n = len(keys)
+    m = re.compile(r'<span class="pilean-motion-still"[^>]*>(.*?)</span></div>', re.S).match(
+        text, end)
+    if m is None or refs(m.group(1), "src") != pair("poster"):
+        return "the still over it is not the poster"
+    pm = PLAYER.match(text, m.end() - len("</div>"))
+    after = pm.end() if pm else m.end()
+    captions = [c for _, _, c in CAPTION.findall(pm.group(1))] if pm else []
+    if pm and (len(captions) != n or any(not c.startswith(f"Step {i + 1} of {n}: ")
+                                         for i, c in enumerate(captions))):
+        return f"the player's {len(captions)} captions are not the steps 1 to {n}"
+    lm = KEYS.match(text, after)
+    if lm is None:
+        wrappers = list(WRAPPER.finditer(text, 0, end))
+        bare = bool(wrappers) and "pilean-motion-bare" in wrappers[-1].group(1).split()
+        return None if bare else "no list of stills, and not marked pilean-motion-bare"
+    items = re.findall(r'<li class="pilean-motion-key"[^>]*>(.*?)</li>', lm.group(1), re.S)
+    if [refs(li, "src") for li in items] != [pair(k) for k in keys or ["poster"]]:
+        return f"its list does not show the stills {keys or ['poster']} in order"
+    listed = LISTED.findall(lm.group(1))
+    if pm and listed != captions:
+        return "the captions of its stills are not those of the player"
+    return None
+
+
 def still_keys(entry):
     """The keys of a motion that are stills, in order, from its manifest entry: its `stills`, or
     every key when it lists none."""
@@ -406,7 +465,7 @@ def main(site, figs=None):
     figs = figs or os.path.join(site, "-verso-data", "pilean-figures")
     with open(os.path.join(figs, "manifest.json"), encoding="utf-8") as f:
         manifest = {e["path"]: e for e in json.load(f)["files"]}
-    checked, failures, motions = 0, [], 0
+    checked, failures, motions, scenes = 0, [], 0, 0
     for page in sorted(glob.glob(os.path.join(site, "**", "index.html"), recursive=True)):
         with open(page, encoding="utf-8") as f:
             text = f.read()
@@ -433,7 +492,8 @@ def main(site, figs=None):
                 failures.append(f"{name}: {path} does not have the manifest's SHA-256")
                 continue
             try:
-                pid_text, css = page_theme(svg)
+                stem = scene_stem(path, manifest)
+                pid_text, css = page_theme(svg, scene=stem is not None)
                 want = theme_css(pid_text, entry.get("darkColours", []),
                                  entry.get("darkOpacities", []))
                 if css != want:
@@ -446,6 +506,9 @@ def main(site, figs=None):
                         why = stills_problem(text, end, path, manifest, entry, int(poster))
                 else:
                     why = same(page_body(svg), file_body(data))
+                    if stem is not None:
+                        scenes += 1
+                        why = why or scene_problem(text, end, stem, manifest)
             except (ET.ParseError, ValueError) as e:
                 why = f"cannot be read ({e})"
             if why:
@@ -453,7 +516,7 @@ def main(site, figs=None):
     for line in failures:
         print(f"inline: {line}")
     print(f"inline: {checked - len(failures)} of {checked} inline pictures match their files "
-          f"({motions} of them moving pictures of motions)")
+          f"({motions} of them moving pictures of motions, {scenes} of scenes)")
     return 1 if failures or checked == 0 else 0
 
 
