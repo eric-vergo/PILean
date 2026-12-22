@@ -503,7 +503,7 @@ def once_page(text):
     end = text.index('<div class="pilean-player" hidden')
     start = text.rindex('<div class="pilean-motion', 0, end)
     film = text[start:end].replace('repeatCount="indefinite"', 'repeatCount="1" fill="freeze"')
-    film = re.sub(r'(<animate attributeName="opacity" values="0;(?:[0-9.]+;)*)0"', r'\g<1>1"', film)
+    film = re.sub(r'(<animate attributeName="opacity" values="0;1;(?:[0-9.]+;)*)0"', r'\g<1>1"', film)
     controls = text[end:].replace(" hidden", " hidden data-once", 1)
     cycle = re.search(r'data-duration="([^"]*)"', controls).group(1)
     controls = re.sub(r'data-last="[^"]*"', f'data-last="{cycle}"', controls, count=1)
@@ -538,9 +538,10 @@ def once_checks(c, browser, base, url, sid, label, helpers, spec):
     page.locator(f"[id='{sid}']").scroll_into_view_if_needed()
     length = page.evaluate("sid => Number(document.getElementById(sid).closest('.pilean-motion')"
                            ".querySelector('.pilean-player').dataset.duration)", sid)
-    moving = not whole(page)
+    # an actor may end where it began, so the marks that come and go count too
+    start = drawn(page)
     page.wait_for_timeout(int(length * 1000) + 1200)
-    ended = whole(page)
+    ended, moving = whole(page), start != drawn(page)
     page.wait_for_timeout(1500)
     c.check(f"{label}: without the player's script a film played once plays from the page's load "
             "and stays on its last picture", moving and ended and whole(page),
@@ -680,7 +681,10 @@ FORMULAS = """() => {
   const out = [];
   for (const m of document.querySelectorAll('.pilean-motion, .pilean-page-motion'))
     for (const p of m.querySelectorAll('.pilean-player-caption, .pilean-motion-key-caption')) {
-      const laid = p.getClientRects().length > 0;
+      // the list of key frames is there for assistive technology only while it is a box of 1 px
+      const list = p.closest('.pilean-motion-keys');
+      const laid = p.getClientRects().length > 0 &&
+        !(list && list.getBoundingClientRect().width <= 2);
       for (const e of p.querySelectorAll('.pilean-formula, .bp_math_static')) {
         const code = e.querySelector(':scope > code'), words = e.querySelector('.pilean-formula-text');
         out.push(code ? {kind: 'page', laid, tex: !e.querySelector('.katex') && code.textContent,
@@ -695,11 +699,17 @@ ACTIVE = """() => [...document.querySelectorAll('.pilean-player-caption, .pilean
       a => a.name.startsWith('on') || /^\\s*javascript:/i.test(a.value))).map(e => e.outerHTML.slice(0, 90)))"""
 
 
-# How far the page scrolls sideways, and the captions that are higher than their box.
+# How far the page scrolls sideways, and the captions with a formula whose drawing (its pictures, or
+# the innermost boxes of its text) goes past the caption's box above or below.
 ROOM = """() => [document.documentElement.scrollWidth - innerWidth,
   [...document.querySelectorAll('.pilean-player-caption, .pilean-page-motion-keys ' +
-    '.pilean-motion-key-caption')].filter(e => e.scrollHeight > e.clientHeight + 1).map(
-      e => [e.textContent.slice(0, 60), e.scrollHeight, e.clientHeight])]"""
+    '.pilean-motion-key-caption')].flatMap(e => {
+      const box = e.getBoundingClientRect();
+      return [...e.querySelectorAll('.bp_math_static > svg, .katex-html *')].filter(x =>
+        x.localName === 'svg' || (!x.childElementCount && x.textContent.trim())).map(
+          x => x.getBoundingClientRect()).filter(
+            r => r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5).map(
+              r => [e.textContent.slice(0, 60), r.top - box.top, r.bottom - box.bottom]); })]"""
 
 
 def formula_checks(c, page, films, label, browser, url, base, helpers):
@@ -1279,16 +1289,17 @@ STYLE_DEFECTS = [
      ".pilean-formula:has(.nothing) > code", "formula", "without scripts a formula"),
     ("a wide formula widens the page", "overflow-x: auto; overflow-y: hidden;", "", "formula",
      "scrolls in its caption"),
+    ("a fraction is cut off below", "padding-bottom: 0.3em;", "", "formula", "cuts its formulas"),
 ]
 
 
 def defect_checks(c, browser, base, url, label, helpers, expect, source, defects=DEFECTS,
                   served="script"):
     """Each planted defect of the script (or of the stylesheet) is noticed by the check named for
-    it."""
+    it. A rule of the stylesheet may stand in several places, and is changed in all."""
     import site_browser
     for what, old, new, group, words in defects:
-        if source.count(old) != 1:
+        if source.count(old) != 1 and not (served == "style" and old in source):
             c.check(f"defect: {what}: can be planted", False, f"{source.count(old)} places")
             continue
         kept = site_browser.Checks(keep=True)
@@ -1324,10 +1335,12 @@ def site_checks(c, browser, base, site, helpers, expect, shots=None, defects=Fal
             page_of_site(site, u))))
         c.section("planted defects", defect_checks, c, browser, base, many, many, helpers, expect,
                   file_of_site(site, "pilean-player.js"))
-        # the first page with a formula that the page's own typesetter sets under a still
+        # a page with a formula (a fraction, if there is one) that the page's own typesetter sets
+        # under a still, on a site that has not typeset them all when it was built
         typeset = [u for u in pages if '<span class="pilean-formula">' in page_of_site(site, u)]
-        c.check(f"{prefix}a page has a formula for the page's typesetter", bool(typeset), site)
-        for url in typeset[:1]:
+        c.check(f"{prefix}a page has a formula for the page's typesetter", bool(typeset) or any(
+            'bp_math_static' in page_of_site(site, u) for u in pages), site)
+        for url in sorted(typeset, key=lambda u: "\\frac" not in page_of_site(site, u))[:1]:
             c.section("planted defects of the stylesheet", defect_checks, c, browser, base, url,
                       url, helpers, expect, file_of_site(site, "pilean-player.css"), STYLE_DEFECTS,
                       "style")
