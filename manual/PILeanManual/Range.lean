@@ -3159,35 +3159,35 @@ tag := "range-table-4-4-1-points"
   * Definition of a point (`\tkzDefPoint`)
   * present: `Plane.point`, `Plane.Exact.point`
   * R1, F1
-  * G-05 Desargues
+  * G-05 Desargues; built (F1): `desargues`
   * exact
 *
   * Point by polar coordinates
   * Definition of a point (`\tkzDefPoint` with an angle and a length)
   * partial: `Plane.polar` (floating), `Zeta5`
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `Geo.rotate?`, `steiner`
   * exact for a turn that the field holds; else floating (angle unit: open question 1)
 *
   * Point relative to another (`shift`) and several points at once
   * Definition of a point (`\tkzDefShiftPoint`, `\tkzDefPoints`)
   * present: Lean arithmetic
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `pythagoras`
   * exact
 *
   * Midpoint
   * Special points (`\tkzDefMidPoint`)
   * present: `Exact.midpointQ`, `Exact.midpoint`
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `nine-point`
   * exact in any field
 *
   * Barycenter with weights
   * Special points (`\tkzDefBarycentricPoint`)
   * absent
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `barycentric`
   * exact in any field
 *
   * Point that divides a segment in a ratio, golden ratio point
@@ -3195,35 +3195,35 @@ tag := "range-table-4-4-1-points"
     `linear`)
   * partial: `Exact.lerp`; `QSqrt5.phi`
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `golden`
   * exact; the golden point: exact over the rationals with root 5
 *
   * Harmonic conjugate
   * Special points (`\tkzDefHarmonic` with `both`, `ext`, `int`)
   * absent
   * F1
-  * G-05 Desargues (variant)
+  * G-05 Desargues (variant); built (F1): `harmonicConjugate?`, a check
   * exact in any field
 *
   * Centers of similitude of two circles
   * Special points (`\tkzDefSimilitudeCenter` with `ext`, `int`)
   * absent
   * F1
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (F1): `outerSimilitude?`, `innerSimilitude?`
   * exact in any field (radii in the field)
 *
   * Points at equal distance on a line from a point
   * Special points (`\tkzDefEquiPoints`)
   * absent
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `golden`
   * exact with a root, else an enclosure
 *
   * Middle of an arc
   * Special points (`\tkzDefMidArc`)
   * absent
   * F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `midArc?`
   * exact with a root, else an enclosure
 *
   * Triangle centers: centroid, circumcenter, orthocenter, nine-point (Euler) center
@@ -3231,7 +3231,7 @@ tag := "range-table-4-4-1-points"
     `circum`, `ortho` or `orthic`, `euler`)
   * absent as helpers
   * F1
-  * G-02 Nine-point circle; X-08 Triangle centers
+  * G-02 Nine-point circle; X-08 Triangle centers; built (F1): `nine-point`
   * exact in any field
 *
   * Triangle centers that need side lengths: incenter, excenters, Gergonne, Nagel, Spieker,
@@ -3240,7 +3240,7 @@ tag := "range-table-4-4-1-points"
     `mittenpunkt`, `feuerbach`)
   * absent
   * F1
-  * X-08 Triangle centers
+  * X-08 Triangle centers; built (F1): `touching`, and checks of the others
   * exact when the three side lengths are in the field (for example a Pythagorean triangle); else an
     enclosure
 *
@@ -3248,7 +3248,7 @@ tag := "range-table-4-4-1-points"
   * Special points relating to a triangle (`symmedian`, `lemoine`, `grebe`)
   * absent
   * F1
-  * X-08 Triangle centers (variant)
+  * X-08 Triangle centers (variant); built (F1): `symmedianPoint`
   * exact in any field (weights are squared side lengths)
 *
   * Point by translation, central symmetry, reflection in a line, homothety, projection
@@ -3256,14 +3256,14 @@ tag := "range-table-4-4-1-points"
     `reflection`, `homothety`, `projection`)
   * partial: `Exact.foot` (projection)
   * F1
-  * G-37 Reflection principle
+  * G-37 Reflection principle; built (F1): `reflection`, `inscribed`
   * exact in any field
 *
   * Point by rotation
   * Definition of points by transformation (`rotation`, `rotation in rad`, `rotation with nodes`)
   * partial: exact turns of motions (fifth turns, quarter turns)
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `steiner`, `times-table`
   * exact for a turn that the field holds; `rotation with nodes`: exact with a root; else floating
     (angle unit: open question 1)
 *
@@ -3271,14 +3271,14 @@ tag := "range-table-4-4-1-points"
   * Definition of points by transformation (`inversion`, `inversion negative`)
   * absent
   * F1
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (F1): `chain`
   * exact in any field
 *
   * Transformations of several points at once
   * Definition of points by transformation (`\tkzDefPointsBy`)
   * present: `List.map`
   * F1
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (F1): `reflection`
   * exact
 *
   * Point from a vector: collinear, orthogonal, with a given length
@@ -3286,7 +3286,7 @@ tag := "range-table-4-4-1-points"
     `normed` forms and `K`; `\tkzGetVectxy`)
   * absent
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `golden`
   * exact in any field; the normed forms: exact with a root, else an enclosure
 *
   * Random points on a segment, line, circle, or in a rectangle or disk
@@ -3300,7 +3300,7 @@ tag := "range-table-4-4-1-points"
   * Point on line or circle (`\tkzDefPointOnLine`, `\tkzDefPointOnCircle`)
   * partial: `Exact.lerp`; `circlePoint` (rational points of a circle)
   * F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `loci`
   * exact on a line; on a circle: exact by the rational parametrization, or by a turn that the field
     holds; else floating (angle unit: open question 1)
 :::
@@ -3326,33 +3326,36 @@ tag := "range-table-4-4-2-lines-and-segments"
   * G-05 Desargues; built (R1): `lineIn`, `rayIn` in `PILeanTest/PanelPlane.lean`; the extensions of
     `add`: not built in R1
   * exact: the two points, and the two ends on the border of the box
+  * G-05 Desargues; built (F1): `desargues`
+  * exact: the two points
 *
   * Dimension line beside a segment, with a label
   * Drawing, Draw a segment (`\tkzDrawSegment` with `dim`)
   * absent
   * F1 (open question 4)
-  * G-01 Pythagoras (variant)
+  * G-01 Pythagoras (variant); built (F1): `marks`
   * exact: the two ends and the offset as data; position only for the label
 *
   * Perpendicular bisector (mediator)
   * Straight lines (`\tkzDefLine` with `mediator`)
   * absent
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `compass`, `traces`
   * exact in any field
 *
   * Perpendicular and parallel through a point
   * Straight lines (`perpendicular`, `orthogonal`, `parallel`)
   * partial: `Exact.foot`
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `traces`
   * exact in any field
 *
   * Angle bisector, inner and outer
   * Straight lines (`bisector`, `bisector out`)
   * absent
   * F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `traces`; not built in F1: enclosures, so a root outside the
+    field is a problem of the picture
   * exact when the two side lengths are in the field; else an enclosure
 *
   * Altitude, median, symmedian and Euler line of a triangle
@@ -3360,35 +3363,35 @@ tag := "range-table-4-4-2-lines-and-segments"
     which is drawn through the midpoint)
   * absent
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `nine-point`, `fano`
   * exact in any field
 *
   * Tangent to a circle at a point
   * Straight lines (`tangent at`)
   * absent
   * F1
-  * G-08 Tangent and secant (circle variant)
+  * G-08 Tangent and secant (circle variant); built (F1): `tangentAt_perpendicular`
   * exact in any field
 *
   * Tangents to a circle from a point
   * Straight lines (`tangent from`)
   * absent
   * F1
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (F1): `tangents`; not built in F1: enclosures
   * exact with a root, else an enclosure
 *
   * Common tangents of two circles
   * Special points, Internal and external similitude centers (an example builds the common tangents)
   * absent
   * F1
-  * G-23 Ford circles
+  * G-23 Ford circles; built (F1): `outerTangents`, `innerTangents`, two checks
   * exact with a root, else an enclosure
 *
   * Radical axis of two circles
   * Miscellaneous and mathematical tools, Radical axis (`\tkzDefRadicalAxis`)
   * absent
   * F1
-  * G-06 Steiner chain (variant)
+  * G-06 Steiner chain (variant); built (F1): `radical`
   * exact in any field
 *
   * Marks on segments and arcs for equal lengths
@@ -3397,13 +3400,14 @@ tag := "range-table-4-4-2-lines-and-segments"
   * F1
   * G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in
     `PILeanTest/PanelPlane.lean`
+  * G-02 Nine-point circle; built (F1): `compass`, `parabola`
   * decidable: two segments carry the same mark only when their squared lengths are equal
 *
   * Marks for parallel lines
   * Predefined styles, How to use arrows (arrows on the middle point of a line segment)
   * absent
   * F1
-  * G-01 Pythagoras (variant)
+  * G-01 Pythagoras (variant); built (F1): `marks`
   * decidable: the mark is allowed only when the cross product is zero
 :::
 
@@ -3425,14 +3429,14 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * Triangles (`\tkzDefTriangle` with `equilateral`, `isosceles right`, `half`)
   * absent
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `equilateral?`, `isoscelesRight`, `halfEquilateral?`
   * exact: isosceles right in any field; equilateral and half-equilateral with root 3
 *
   * Triangle from a base and two angles
   * Triangles (`two angles`)
   * absent
   * F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `triangleOn?`
   * exact when the field holds the two directions; else floating (angle unit: open question 1)
 *
   * Named triangles: 3-4-5, school, the golden kinds, Cheops
@@ -3440,7 +3444,8 @@ tag := "range-table-4-4-3-triangles-and-polygons"
     `sublime`, `cheops`; `swap` for the other side)
   * absent
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `pythagoras`, `rightTriangle`; not built in F1: the golden kinds
+    over ℚ(√5), which does not hold their heights
   * exact: 3-4-5 over the rationals; `school` with root 3; `euclid`, `golden` and `sublime` in the
     fifth cyclotomic integers; `gold` and `cheops` need one more square root: exact in a field that
     holds it, else an enclosure
@@ -3452,7 +3457,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
     `feuerbach`)
   * absent
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `nine-point`, `touching`, and checks
   * exact in any field for medial, orthic, tangential, symmedial and Euler; the others as the
     incenter row
 *
@@ -3460,14 +3465,14 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * Definition of polygons (`\tkzDefSquare`, `\tkzDefRectangle`, `\tkzDefParallelogram`)
   * partial: `Plane.polygon` with computed vertices
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `pythagoras`, `marks`
   * exact in any field
 *
   * Golden rectangle
   * Definition of polygons (`\tkzDefGoldenRectangle`, `\tkzDefGoldRectangle`)
   * absent
   * F1
-  * G-07 Pentagon construction (variant)
+  * G-07 Pentagon construction (variant); built (F1): `goldenRectangle?`
   * exact with root 5
 *
   * Regular polygon from center and vertex, or from a side
@@ -3476,6 +3481,9 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * F1
   * G-07 Pentagon construction
   * exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`)
+  * G-07 Pentagon construction; built (F1): `steiner`, `disk`; a pentagon needs a field that holds
+    its two roots
+  * exact for 3, 4, 5, 6, 8, 10 and 12 sides in the matching field; other counts: floating
 *
   * Draw and fill polygons, polygonal chains
   * Drawing (`\tkzDrawPolygon`, `\tkzDrawPolySeg`); Filling (`\tkzFillPolygon`)
@@ -3504,56 +3512,56 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * partial: by center and radius (`Plane.circle`, `Plane.Exact.circle`); no helper for a circle
     through a point
   * R1, F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `radical`
   * exact: center and the point; the radius: exact squared, or exact when given
 *
   * Circle on a diameter
   * Circles (`diameter`)
   * absent as a helper
   * F1
-  * G-03 Inscribed angle (Thales variant)
+  * G-03 Inscribed angle (Thales variant); built (F1): `circleOnDiameter`
   * exact in any field
 *
   * Circumcircle
   * Circles (`circum`)
   * absent
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `circumcircle_contains`
   * exact: center in any field; radius squared in the field
 *
   * Incircle and excircles
   * Circles (`in`, `ex`; `\tkzDefProjExcenter`)
   * absent
   * F1
-  * X-08 Triangle centers
+  * X-08 Triangle centers; built (F1): `touching`
   * as the incenter row
 *
   * Nine-point (Euler) circle
   * Circles (`euler` or `nine`)
   * absent
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (F1): `nine-point`
   * exact: center and squared radius in any field; decidable: the nine points lie on it
 *
   * Spieker circle
   * Circles (`spieker`)
   * absent
   * F1
-  * X-08 Triangle centers (variant)
+  * X-08 Triangle centers (variant); built (F1): `spiekerCircle`
   * as the incenter row
 *
   * Apollonius circle of two points and a ratio
   * Circles (`apollonius`)
   * absent
   * F1
-  * G-04 Conics (locus variant)
+  * G-04 Conics (locus variant); built (F1): `apollonius_contains`
   * exact: center and squared radius in any field, for a rational ratio
 *
   * Circle orthogonal to a circle, through one or two points
   * Circles (`orthogonal from`, `orthogonal through`)
   * absent
   * F1
-  * G-29 Hyperbolic tiling (one geodesic)
+  * G-29 Hyperbolic tiling (one geodesic); built (F1): `half-plane`, `orthogonalCircle_orthogonal`
   * exact: center and squared radius in any field
 *
   * Circle by transformation: translation, homothety, reflection, symmetry, projection, rotation,
@@ -3562,14 +3570,14 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
     `symmetry`, `projection`, `rotation`, `inversion`, `inversion negative`)
   * absent
   * F1
-  * G-06 Steiner chain
+  * G-06 Steiner chain; built (F1): `chain`, `steiner`
   * exact in any field (rotation: for a turn in the field)
 *
   * Semicircle
   * Drawing (`\tkzDrawSemiCircle`, `\tkzDrawSemiCircles`)
   * partial: `Plane.arc`
   * F1
-  * G-03 Inscribed angle (Thales variant)
+  * G-03 Inscribed angle (Thales variant); built (F1): `chain`
   * exact: the diameter's ends
 *
   * Arc by center and two points, or by angles, or by radius
@@ -3577,7 +3585,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
     `delta`, `reverse`)
   * partial: `Plane.arc` by angles (floating)
   * C1 (`Seg.arc`), F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `golden`
   * exact: center and end points; by angles: exact when the field holds the turns, else floating
     (angle unit: open question 1)
 *
@@ -3585,7 +3593,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Drawing (`\tkzDrawSector`); Filling (`\tkzFillSector`)
   * present: `Plane.sector` (by floating angles)
   * R1, F1
-  * G-16 Root systems (Weyl chamber)
+  * G-16 Root systems (Weyl chamber); built (F1): `marks`
   * exact: center and end points
 *
   * Filled disk
@@ -3608,21 +3616,21 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Drawing (`\tkzDrawEllipse`)
   * absent in plane figures
   * F1 (`Seg.conic`)
-  * G-04 Conics
+  * G-04 Conics; built (F1): `PILean.Picture.ellipse`
   * exact: center and axes
 *
   * Conics by focus, directrix and eccentricity; by five points
   * not in tkz-euclide (the companion package tkz-elements: name not confirmed)
   * absent
   * F1
-  * G-04 Conics
+  * G-04 Conics; built (F1): `eccentricities`, `parabola`, `loci`
   * exact: the conic's equation in any field; decidable: a given rational point lies on it
 *
   * Locus of a point that depends on a parameter
   * Examples (a locus is made by repeated construction; this chapter was not compared)
   * absent
   * F1 (a list of exact points, joined)
-  * G-04 Conics (locus variant)
+  * G-04 Conics (locus variant); built (F1): `loci`
   * exact: each sampled point; the joined curve between samples: illustration
 *
   * Power of a point, radical center
@@ -3630,7 +3638,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
     macro)
   * absent
   * F1
-  * G-06 Steiner chain (variant)
+  * G-06 Steiner chain (variant); built (F1): `radical`
   * exact in any field
 :::
 
@@ -3652,21 +3660,21 @@ tag := "range-table-4-4-5-intersections"
   * Intersections (`\tkzInterLL`)
   * partial: by hand over the rationals
   * C1 (`Coord` meet), F1
-  * G-05 Desargues
+  * G-05 Desargues; built (F1): `desargues`
   * exact in any field; decidable: parallel lines are refused
 *
   * Intersection of a line and a circle
   * Intersections (`\tkzInterLC` with `N`, `R`, `with nodes`)
   * present: `Exact.lineCircle` (the points are enclosures)
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `Geo.Line.meets?`
   * exact with a root; else an enclosure; tangent and apart are told apart only when decided
 *
   * Intersection of two circles
   * Intersections (`\tkzInterCC` with `N`, `R`, `with nodes`)
   * present: `Exact.circleCircle` (the points are enclosures)
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `compass`
   * exact with a root; else an enclosure
 *
   * Test if two circles meet, if points are collinear, if lines are orthogonal
@@ -3674,14 +3682,14 @@ tag := "range-table-4-4-5-intersections"
     (`\tkzIsLinear`, `\tkzIsOrtho`)
   * partial: `Meeting`, `diskIncidence?`
   * F1
-  * G-05 Desargues
+  * G-05 Desargues; built (F1): `desargues_spec`, `steiner_spec`
   * decidable in any field
 *
   * Which of the two intersection points (order by side)
   * Intersections (options `common`, `near`; the documented order rule)
   * partial: `Meeting.two` is an ordered pair
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `Geo.Circ.meets?`
   * exact: the order is fixed by the data (a sign of a cross product)
 :::
 
@@ -3704,7 +3712,7 @@ tag := "range-table-4-4-6-angles-and-marks"
     `\tkzMarkAngles`)
   * partial: `Plane.angleMark` (one arc with an arrowhead option)
   * F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `inscribed`, `traces`
   * exact: the three points; decidable: equal marks only for angles with equal exact squared cosine,
     sign of the cosine and orientation
 *
@@ -3712,28 +3720,29 @@ tag := "range-table-4-4-6-angles-and-marks"
   * Marking (`\tkzMarkRightAngle` with `german`, `size`; `\tkzMarkRightAngles`)
   * absent
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `tangents`, `golden`
   * decidable: only when the dot product is zero
 *
   * Filled angle
   * Filling (`\tkzFillAngle`, `\tkzFillAngles`)
   * partial: `Plane.sector`
   * F1
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `marks`
   * exact: the three points
 *
   * Angle label
   * Labelling angles (`\tkzLabelAngle`, `\tkzLabelAngles`)
   * partial: `Plane.label` placed by hand (`Item.labelFor` serves point items only)
   * F1, C2
-  * G-03 Inscribed angle
+  * G-03 Inscribed angle; built (F1): `angleLabel`
   * position only
 *
   * Measure of an angle or of a slope, as a number
   * Angles (`\tkzFindAngle`, `\tkzGetAngle`, `\tkzFindSlopeAngle`)
   * absent
   * F1
-  * G-03 Inscribed angle (measure shown)
+  * G-03 Inscribed angle (measure shown); built (F1): `cosineSq`; not built in F1: the measure as a
+    printed number
   * exact: the squared cosine and the sign of the dot product in any field; cosine and sine with a
     root; the measure as a number: illustration
 :::
@@ -3756,14 +3765,15 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * Using the compass (`\tkzCompass`, `\tkzCompasss` with `delta`, `length`)
   * absent
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `compass`, `golden`
   * exact: the center and the point; the extent of the trace: choice only
 *
   * Construction traces of a line or of a transformation
   * The Show (`\tkzShowLine`, `\tkzShowTransformation`)
   * absent
   * F1
-  * G-07 Pentagon construction
+  * G-07 Pentagon construction; built (F1): `traces`; not built in F1: the traces of a
+    transformation
   * exact: the traced centers and points
 *
   * Draw and style points
@@ -3808,14 +3818,14 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * Miscellaneous tools (`\tkzCalcLength`, `\tkzGetLength`, `\tkzDuplicateSegment`)
   * partial: `Point.dist` (floating), `SqrtOf`
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `atDistance?`
   * exact: the squared length; the length with a root, else an enclosure
 *
   * Dot product, slope and collinearity as numbers
   * Miscellaneous tools (`\tkzDotProduct`, `\tkzIsLinear`)
   * absent as helpers
   * F1
-  * G-05 Desargues
+  * G-05 Desargues; built (F1): `desargues_spec`
   * exact and decidable in any field
 *
   * Styles for points, lines, arcs, compass traces and labels
@@ -3852,7 +3862,7 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * partial: `Item.incident` records an incidence, and the layout checks hold it to the drawing;
     only a point against a disk is decided on exact data (`diskIncidence?`)
   * R1, F1 (marks that the data must satisfy)
-  * G-05 Desargues
+  * G-05 Desargues; built (F1): `Geo.Line.contains`, `Geo.Circ.contains`
   * decidable: each recorded incidence is checked on the exact data
 :::
 
@@ -4121,7 +4131,7 @@ the syntax of these packages.
   * no special package
   * partial: polygons with exact vertices
   * F1
-  * G-01 Pythagoras
+  * G-01 Pythagoras; built (F1): `pythagoras`
   * exact: the pieces; decidable: equal areas by exact arithmetic
 :::
 

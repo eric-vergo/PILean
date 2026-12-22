@@ -55,6 +55,8 @@ import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.SceneOutput
 import PILeanTest.Panels
+import PILeanTest.Geometry
+import PILeanTest.GeometrySamples
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure

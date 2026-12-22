@@ -9,6 +9,9 @@ import PILeanManual.Guide.Pictures
 import PILeanManual.Guide.PictureDrawing
 import PILeanManual.Guide.Plots
 import PILeanManual.Guide.Plane
+import PILeanManual.Guide.Constructions
+import PILeanManual.Guide.ComputationalGeometry
+import PILeanManual.Guide.Hyperbolic
 import PILeanManual.Guide.Graphs
 import PILeanManual.Guide.Combinatorics
 import PILeanManual.Guide.Algebra
@@ -36,6 +39,9 @@ This part describes the library part by part. It has these chapters:
 * pictures: the general picture type, with exact positions and names
 * each kind of plot
 * plane figures
+* constructions of plane geometry
+* computational geometry, with certificates
+* the hyperbolic plane
 * graphs and their layouts
 * diagrams of combinatorial objects and orders
 * diagrams of algebra and categories
@@ -59,6 +65,12 @@ This part describes the library part by part. It has these chapters:
 {include 1 PILeanManual.Guide.Plots}
 
 {include 1 PILeanManual.Guide.Plane}
+
+{include 1 PILeanManual.Guide.Constructions}
+
+{include 1 PILeanManual.Guide.ComputationalGeometry}
+
+{include 1 PILeanManual.Guide.Hyperbolic}
 
 {include 1 PILeanManual.Guide.Graphs}
 

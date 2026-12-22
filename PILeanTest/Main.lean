@@ -51,6 +51,7 @@ import PILeanTest.SceneTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.Panels
+import PILeanTest.Geometry
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -88,6 +89,7 @@ import PILeanTest.AuditRelay
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneFigure`,
 `PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Panels`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Geometry`,
 `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
@@ -211,6 +213,11 @@ def main (args : List String) : IO UInt32 := do
   | ["--panel-checks"] =>
     let r := Panels.checks
   | ["--panel-out", dir] => Panels.writeFiles dir; return 0
+  | ["--geometry-checks"] =>
+    let r := GeometryChecks.checks () ++ (← GeometryChecks.goldenChecks false).toList
+    IO.println s!"{(r.filter (·.2)).length} of {r.length} hold"
+  | ["--geometry-update"] => let _ ← GeometryChecks.goldenChecks true; return 0
+  | ["--geometry-out", dir] => GeometryChecks.writeFiles dir; return 0
   | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
@@ -334,6 +341,8 @@ def main (args : List String) : IO UInt32 := do
     SceneOutput.checks () ++
     (← IO.FS.withTempDir SceneOutput.ioChecks) ++
     SceneChecks.checks ++ Panels.checks ++
+    SceneChecks.checks ++ (GeometryChecks.checks ()).toArray ++
+    (← GeometryChecks.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ PanelPlane.checks ++
     VisibilityChecks.checks ++
