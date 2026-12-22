@@ -310,9 +310,11 @@ def nest (tl : Timeline) (turns : List (Float × Float × (Nat → Float))) (chi
 def animatedAttributes : List String := ["transform", "opacity", "d"]
 
 /-- The attributes that the web output of a scene animates besides those: the dash with which a line
-is drawn in part, the width and the dashes of a line, the geometry of a gradient. -/
+is drawn in part, the width and the dashes of a line, the geometry of a gradient and the places of
+its stops. -/
 def drawnAttributes : List String :=
-  ["stroke-dashoffset", "stroke-dasharray", "stroke-width", "x1", "y1", "x2", "y2", "cx", "cy", "r"]
+  ["stroke-dashoffset", "stroke-dasharray", "stroke-width", "x1", "y1", "x2", "y2", "cx", "cy", "r",
+    "offset"]
 
 /-- The value of the attribute `key` among `attrs`. -/
 def attr? (attrs : Array (String × String)) (key : String) : Option String :=
@@ -436,6 +438,14 @@ def entries (s : String) : Array String :=
 /-- True if the numbers do not decrease. -/
 def sorted (xs : Array Float) : Bool := (xs.toList.zip xs.toList.tail).all fun (a, b) => a ≤ b
 
+/-- The fraction of its duration `dur` at which an animation with the attributes `attrs` is at the
+time `t`. An animation that plays once (`repeatCount="1"`) stays at its end with `fill="freeze"`;
+without, it has no value from there on. -/
+def fractionAt (attrs : Array (String × String)) (dur t : Float) : Option Float :=
+  if attr? attrs "repeatCount" == some "1" && dur ≤ t then
+    if attr? attrs "fill" == some "freeze" then some 1 else none
+  else some (t / dur - (t / dur).floor)
+
 /-- The value of the animation element `n` at the time `t`, as its numbers. The time is in
 seconds from its begin, with `0 ≤ t`. SMIL computes the value with the element repeated
 indefinitely, in these steps:
@@ -481,7 +491,7 @@ def valueAt (n : Node) (t : Float) : Option (Array Float) := do
   let splines := (entries ((attr? attrs "keySplines").getD "")).map numbers
   if mode == "spline" && (splines.size + 1 != m ||
       splines.any fun c => c.size != 4 || c.any fun v => v < 0 || v > 1) then none
-  let u := t / dur - (t / dur).floor
+  let u ← fractionAt attrs dur t
   let last := ((List.range m).filter fun i => kts.getD i 2 ≤ u).getLast?.getD 0
   if mode == "discrete" then return values.getD last first
   if m == 1 then return first

@@ -5,13 +5,17 @@
 // pictures of the scene, drawn directly. The files come from
 // `lake exe pilean-test --scene-web-out DIR`.
 //
-//   node tools/scene-browser-check.cjs DIR [--engine chromium|webkit] [--shots OUT] [NAME...]
+//   node tools/scene-browser-check.cjs DIR [--engine chromium|webkit|firefox]
+//     [--shots OUT] [NAME...]
 //
 // It needs the `playwright` package where Node finds it (`NODE_PATH`) and its browser; nothing is
 // installed or downloaded. For each scene, in the light and in the dark theme:
-//   (a) with the clock set to each time of `scenes.json`, and to that time in the next cycle, the
-//       screen is the picture of the scene, up to antialiasing: a channel of a pixel lies in the
+//   (a) with the clock set to each time of `scenes.json`, and to that time in the next cycle (a
+//       scene that does not loop then shows its last picture, and going back from there works),
+//       the screen is the picture of the scene, up to antialiasing: a channel of a pixel lies in the
 //       range of the other picture's pixels at most one pixel away, widened by 40 levels;
+//   (a') after the file has played to its end by its own clock, going back in time shows each
+//       of these pictures again, the last one first (replay, scrubbing and steps back in a page);
 //   (b) under reduced motion the screen is the poster, also after a second;
 //   (c) in a page of the other color scheme, `data-theme` on the root of the page gives this theme;
 //   (d) the file plays by itself, and the console has no message.
@@ -31,8 +35,9 @@ const option = (name, value) => {
 const engine = option('--engine', 'chromium');
 const shots = option('--shots', null);
 const [dir, ...only] = args;
-if (!dir || !['chromium', 'webkit'].includes(engine)) {
-  console.error('usage: scene-browser-check.cjs DIR [--engine chromium|webkit] [--shots OUT] [NAME...]');
+if (!dir || !['chromium', 'webkit', 'firefox'].includes(engine)) {
+  console.error('usage: scene-browser-check.cjs DIR [--engine chromium|webkit|firefox] [--shots OUT] ' +
+    '[NAME...]');
   process.exit(2);
 }
 
@@ -103,7 +108,7 @@ async function unexplained([a, b]) {
     }, t);
     return page.screenshot();
   };
-  for (const { name, cycle, times } of scenes) {
+  for (const { name, cycle, loops, times } of scenes) {
     const url = pathToFileURL(path.resolve(dir, name + '.svg')).href;
     const svg = fs.readFileSync(path.join(dir, name + '.svg'), 'utf8').replace(/^<\?xml[^>]*>\s*/, '');
     for (const theme of ['light', 'dark']) {
@@ -120,16 +125,28 @@ async function unexplained([a, b]) {
             `${name} ${theme}: the picture of the other theme is not reported`);
         }
       }
-      const poster = direct.length - 1;
+      const poster = direct.length - 1, last = poster - 1;
       await page.goto(url);
       for (let i = 0; i < poster; i++) {
         for (const t of [times[i], times[i] + cycle]) {
           const seen = await seek(page, t);
-          const n = await differ(seen, direct[i]);
+          const n = await differ(seen, direct[t === times[i] || loops ? i : last]);
           check(n === 0, `${name} ${theme} at ${t} s: ${n} pixels`);
           if (shots && t === times[i])
             fs.writeFileSync(path.join(shots, `${name}-${theme}-${String(i).padStart(2, '0')}.png`), seen);
         }
+      }
+      await page.goto(url);
+      await page.evaluate((t) => {
+        const svg = document.querySelector('svg');
+        svg.setCurrentTime(t);
+        svg.unpauseAnimations();
+      }, Math.max(0, cycle - 0.1));
+      await page.waitForFunction((t) => document.querySelector('svg').getCurrentTime() > t,
+        cycle + 0.2);
+      for (let i = last; i >= 0; i--) {
+        const n = await differ(await seek(page, times[i]), direct[i]);
+        check(n === 0, `${name} ${theme}: back from the end to ${times[i]} s: ${n} pixels`);
       }
       await page.goto(url);
       const clock = () => page.evaluate(() => document.querySelector('svg').getCurrentTime());

@@ -370,14 +370,14 @@ Bézier curves (exact for polynomial rates up to the third degree), and else sam
 | camera | a scaling and a translation around everything, so lines get wider with the zoom |
 | place on a curve, dependent element, function of time, a move that is no turn about one center | sampled within `WebOptions.tolerance` (0.01 pixel for a track); `WebData.sampled` lists the objects |
 
-A scene without a loop rests on its last picture (`WebOptions.rest`), fades out and starts again;
-a crossfade fades through the empty page in its seam; a cut starts again at once. Under reduced
+A scene without a loop plays once and stays on its last picture; a page with a player offers to play
+it again. A crossfade fades through the empty page in its seam; a cut starts again at once. Under reduced
 motion the file is the poster: the picture at `Scene.poster`, by default the last one that is not
 empty. The dark colors apply by `prefers-color-scheme` and by `data-theme` on the root of the page;
 `WebData.svg .light` and `.dark` give files of one theme.
 
 For a page with a player, `WebData.live` is the file without the poster and its rule: the player
-moves the clock from 0 to `dur`. `pauses` has the name, the time, the caption and the still of each
+moves the clock from 0 to `dur`, and `loops` says whether to start again there. `pauses` has the name, the time, the caption and the still of each
 pause point, `poster` the still of the poster; a still is a `Sheet` (`Sheet.toSvg`).
 
 ### A scene in a page
@@ -411,9 +411,9 @@ without scripts with the pictures of the scene.
 The tests (`PILeanTest/SceneWeb.lean`) evaluate the written file without a browser and compare it
 with the picture of the scene drawn directly, in both themes: every point within 0.05 pixel, the
 colors, widths, dashes, opacities, clips and the order of the shapes, at every boundary, just before
-and after it, and inside every clip at times that the writer does not test. Seventeen planted
+and after it, and inside every clip at times that the writer does not test. Nineteen planted
 defects must be reported. `tools/scene-browser-check.cjs` compares the screen of a browser with the
-same pictures.
+same pictures, also when the clock goes back from the end of the file.
 
 ## 11. Key-frame motions as a clip
 

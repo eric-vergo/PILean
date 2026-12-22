@@ -24,8 +24,8 @@ whose view is `Drawn.view`: the writer moves the whole drawing for it.
 
 **Keys.** Each item of a drawing has a key among its neighbors that says what it is and not where it
 is: the id of its mark, the kind and the number of the shape in the mark, the commands of its
-outline, the style of its line that does not vary, the stops of its gradient. So an item with one
-key at two times has the same outline but for the coordinates of its points.
+outline, the style of its line that does not vary, the number of the stops of its gradient. So an
+item with one key at two times has the same outline but for the coordinates of its points.
 
 ## Main definitions
 
@@ -135,8 +135,6 @@ structure Drawn where
   view : Point × Float := (⟨0, 0⟩, 1)
   /-- A number that two drawings with the same keys share. -/
   shape : UInt64 := 0
-  /-- A number that two drawings with the same keys of the items that are not clear share. -/
-  seen : UInt64 := 0
   /-- The errors of the marks. -/
   errors : List String := []
   deriving Inhabited
@@ -148,13 +146,21 @@ def outlineHash (o : Outline) : UInt64 :=
   o.cmds.foldl (init := 7) fun h c => mixHash h <| match c with
     | .move _ => 1 | .line _ => 2 | .quad .. => 3 | .cubic .. => 4 | .close => 5
 
-/-- The key of the stops of a coat; a color is not a part of the key. -/
+/-- The key of a coat: its kind and the number of its stops. The colors and the places of the stops
+are not a part of the key: they vary. -/
 def Coat.key : Coat → String
   | .flat _ => ""
-  | .gradient radial stops =>
-    let h := stops.foldl (init := (11 : UInt64)) fun h (o, c) =>
-      mixHash h (hash (o.toBits, c.light.rgbHex, c.light.a, c.dark.rgbHex, c.dark.a))
-    s!"g{if radial then 1 else 0}{h}"
+  | .gradient radial stops => s!"g{if radial then 1 else 0}{stops.size}"
+
+/-- The colors of a coat: one, or one for each stop. -/
+def Coat.hues : Coat → Array Hue
+  | .flat c => #[c]
+  | .gradient _ stops => stops.map (·.2)
+
+/-- The places of the stops of a coat. -/
+def Coat.offsets : Coat → Array Float
+  | .flat _ => #[]
+  | .gradient _ stops => stops.map (·.1)
 
 /-- The key of the parts of a line that do not vary. -/
 def Pen.key (p : Pen) : String := s!"{p.cap}{p.join}{p.miter}/{p.dash.size}"
@@ -180,13 +186,62 @@ partial def shapeHash (items : Array Item) : UInt64 :=
     | .leaf k _ => mixHash h (hash k)
     | .knot k _ cs => mixHash h (mixHash (hash k) (shapeHash cs))
 
-/-- A number that two lists of items share when the items that are not clear have the same keys. -/
-partial def seenHash (items : Array Item) : UInt64 :=
-  items.foldl (init := 3) fun h i => match i with
-    | .leaf k l => if l.alpha ≤ 0 then h else mixHash h (hash k)
-    | .knot k g cs => if g.opacity ≤ 0 then h else
-      let inner := seenHash cs
-      if inner == 3 then h else mixHash h (mixHash (hash k) inner)
+/-- The items that are not clear: a shape with an opacity above 0, a group with such an opacity and
+such a shape. -/
+partial def visibleItems (items : Array Item) : Array Item :=
+  items.filterMap fun i => match i with
+    | .leaf _ l => if l.alpha ≤ 0 then none else some i
+    | .knot k g cs => if g.opacity ≤ 0 then none else
+      let inner := visibleItems cs
+      if inner.isEmpty then none else some (.knot k g inner)
+
+/-- True if the numbers are as many and within `tol`. -/
+def nearAll (tol : Float) (a b : Array Float) : Bool :=
+  a.size == b.size && (a.zip b).all fun (x, y) => (x - y).abs ≤ tol
+
+/-- True if the points are as many and within `tol`. -/
+def nearPoints (tol : Float) (a b : Array Point) : Bool :=
+  a.size == b.size && (a.zip b).all fun (p, q) => (p - q).norm ≤ tol
+
+/-- The channels of a color in both themes. -/
+def Hue.channels (c : Hue) : Array Float :=
+  (#[c.light.r, c.light.g, c.light.b, c.light.a, c.dark.r, c.dark.g, c.dark.b, c.dark.a]).map
+    (·.toNat.toFloat)
+
+/-- The points of an outline, one after the other. -/
+def pointsOf (o : Outline) : Array Point := o.cmds.flatMap fun c => c.points.toArray
+
+/-- True if two shapes with one key look alike: each point within a twentieth of a pixel, each
+channel of a color within one level. -/
+def Leaf.looksLike (a b : Leaf) : Bool :=
+  nearPoints 0.05 (pointsOf a.outline ++ a.anchors) (pointsOf b.outline ++ b.anchors) &&
+    nearAll 1 (a.coat.hues.flatMap Hue.channels) (b.coat.hues.flatMap Hue.channels) &&
+    nearAll 0.001 a.coat.offsets b.coat.offsets && (a.alpha - b.alpha).abs ≤ 0.01 &&
+    (match a.pen, b.pen with
+      | some p, some q => (p.width - q.width).abs ≤ 0.02 && nearAll 0.02 p.dash q.dash &&
+          (p.offset - q.offset).abs ≤ 0.02
+      | none, none => true
+      | _, _ => false) &&
+    match a.part, b.part with
+      | some (s, t), some (s', t') => (s - s').abs ≤ 0.0001 && (t - t').abs ≤ 0.0001
+      | none, none => true
+      | _, _ => false
+
+/-- True if two lists of items look alike: the same keys in the same order, and each shape, opacity
+and clip alike. -/
+partial def itemsLookAlike (as bs : Array Item) : Bool :=
+  as.size == bs.size && (as.zip bs).all fun (a, b) => a.key == b.key && match a, b with
+    | .leaf _ l, .leaf _ l' => l.looksLike l'
+    | .knot _ g cs, .knot _ g' cs' =>
+      let points := fun (g : Knot) => (g.clip.map fun (o, _) => pointsOf o).getD #[]
+      (g.opacity - g'.opacity).abs ≤ 0.01 && nearPoints 0.05 (points g) (points g') &&
+        itemsLookAlike cs cs'
+    | _, _ => false
+
+/-- True if two drawings look alike: what is not clear in them, and the view of the camera. -/
+def Drawn.looksLike (a b : Drawn) : Bool :=
+  (a.view.1 - b.view.1).norm ≤ 0.05 && (a.view.2 - b.view.2).abs ≤ 0.0001 &&
+    itemsLookAlike (visibleItems a.items) (visibleItems b.items)
 
 /-- The items by their paths, under the path `path`. -/
 partial def indexItems (path : String) (items : Array Item)
@@ -323,11 +378,6 @@ structure WebOptions where
   stands for between two of its key frames. A point takes part in at most three tracks at once
   (the shape, the turn and the shift of its object) and in the two of the camera. -/
   tolerance : Float := 1 / 100
-  /-- For a scene that does not loop: how long the file rests on the last picture. -/
-  rest : Rat := 1
-  /-- For a scene that does not loop: how long the file takes to go from the last picture to the
-  first one. -/
-  restart : Rat := 1 / 2
 
 /-- A scene made ready for its drawings. -/
 structure Stage (K : Type) where
@@ -458,7 +508,7 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
         if across > 0 then st.size.1 / across / st.toFile.a else 1)
     | none => (⟨0, 0⟩, 1)
   return { items, index := indexItems "" items {}, view, shape := shapeHash items
-           seen := seenHash items, errors }
+           errors }
 
 /-- The scene drawn at the time `t`, once for each time. -/
 def Stage.at (st : Stage K) (t : Rat) : StateM Memory Drawn := do

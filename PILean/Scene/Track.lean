@@ -34,8 +34,8 @@ a neighbor's value, and key frames that say the same as their neighbors are left
 ## Main definitions
 
 * `Vec`, `Vec.near`, `Vec.lerp`: lists of numbers.
-* `Span`, `partEasing?`, `rateEasings`, `fitForm?`, `fit`.
-* `settle`, `KeyFrames`, `keyFrames`, `KeyFrames.animate`.
+* `Span`, `partEasing?`, `rateEasings`, `fitForm?`, `lookTimes`, `fit`.
+* `settle`, `KeyFrames`, `keyFrames`, `KeyFrames.animate`, `jumpLead`.
 -/
 
 namespace PILean.Scene
@@ -157,29 +157,36 @@ def fitForm? (tol : Float) (es : List Easing) (x0 x1 : Vec) (tests : List (Float
 time that no clip gives is off for at most this time. -/
 def minSpan : Rat := 1 / 2000
 
-/-- The interior fractions of a span of the length `len` at which it is compared with a form: at
-least seven, and no two farther apart than a sixteenth of a second, up to 128 parts. -/
-def testFractions (len : Rat) : List Rat :=
-  let n := if len ≤ 1 / 2 then 8 else if len ≤ 1 then 16 else if len ≤ 2 then 32
-    else if len ≤ 4 then 64 else 128
-  (List.range (n - 1)).map fun (i : Nat) => ((i : Rat) + 1) / (n : Rat)
+/-- The times between `u` and `v` at which the writer looks at a quantity, in increasing order: at
+least seven, and no two neighbors farther apart than `gap`; nor is the first one from `u`, or the
+last one from `v`. The steps between them have no common measure that a steady change could share: a
+quantity with a period does not look as if it were at rest, whatever the period is. -/
+def lookTimes (gap u v : Rat) : Array Rat :=
+  let n : Nat := max 8 ((v - u) * 3 / (2 * gap)).ceil.toNat
+  -- each time is off its place in the row of equal steps by up to a quarter of a step
+  (Array.range (n - 1)).map fun i =>
+    let off : Rat := ((((i + 1) * 633 % 1024 : Nat) : Rat) - 512) / 2048
+    u + (v - u) * (((i : Rat) + 1 + off) / (n : Rat))
 
 section Fit
 
 variable {m : Type → Type} [Monad m]
 
 /-- The spans of the quantity `get` from `u` to `v`: one when a form is within the tolerance
-(`fitForm?`), else those of the two halves, at most `depth` cuts deep. `get` gives `none` where
-the quantity does not matter. `left` and `right` are the times that stand for the two ends: a
-moment inside the span, so that a jump at an end belongs to the neighbor. -/
+(`fitForm?`), else those of the two halves, at most `depth` cuts deep. The forms are compared with
+the quantity at the times `looks` of the span and at seven more. `get` gives `none` where the
+quantity does not matter. `left` and `right` are the times that stand for the two ends: a moment
+inside the span, so that a jump at an end belongs to the neighbor. -/
 def fit (get : Rat → m (Option Vec)) (tol : Float) (runs : List Run) :
-    (depth : Nat) → (u v left right : Rat) → m (Array Span)
-  | depth, u, v, left, right => do
+    (depth : Nat) → (u v left right : Rat) → (looks : Array Rat) → m (Array Span)
+  | depth, u, v, left, right, looks => do
     let x0 ← get left
     let x1 ← get right
     let mut tests : List (Float × Vec) := []
     let mut missing := false
-    for f in testFractions (v - u) do
+    let inner := (List.range 7).map fun (i : Nat) => ((i : Rat) + 1) / 8
+    for f in (if looks.size < 7 then inner else []) ++
+        looks.toList.map fun t => (t - u) / (v - u) do
       match ← get (u + (v - u) * f) with
       | some x => tests := (Exact.toFloat f, x) :: tests
       | none => missing := true
@@ -199,8 +206,8 @@ def fit (get : Rat → m (Option Vec)) (tol : Float) (runs : List Run) :
     | none, depth + 1 =>
       if v - u ≤ minSpan then return #[⟨u, v, some a, some a, .linear⟩]
       let mid := (u + v) / 2
-      return (← fit get tol runs depth u mid left mid) ++
-        (← fit get tol runs depth mid v mid right)
+      return (← fit get tol runs depth u mid left mid (looks.filter (· < mid))) ++
+        (← fit get tol runs depth mid v mid right (looks.filter (mid < ·)))
 
 end Fit
 
@@ -265,12 +272,22 @@ def keyFrames (write : Vec → String) (spans : Array Span) : KeyFrames := Id.ru
     last := b
   return ⟨ks⟩
 
+/-- How long before its time a jump is written, in seconds, in a cycle of `cycle` seconds. The clock
+of a browser can stand a little before the time to which it is set: Chromium cuts a time to whole
+microseconds and keeps a key time with 24 bits. So a jump at a pause point is over when the clock is
+set to that point. -/
+def jumpLead (cycle : Rat) : Rat := 2 / 1000000 + cycle / 8000000
+
 /-- The animation element `tag` with the attributes `head` and the key frames `k` in a cycle of
 `cycle` seconds: in steps when every change is a jump, linear when no span is eased, else with one
-spline for each span. Every animation of a file has the same duration, begin and repetition. -/
-def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (tag : String)
+spline for each span. A jump is a little before its time (`jumpLead`). With `once` the animation
+plays one time and stays at its end, else it repeats. Every animation of a file has the same
+duration, begin and repetition. -/
+def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (once : Bool) (tag : String)
     (head : Array (String × String)) : Node := Id.run do
-  let clock := #[("dur", Smil.durText cycle), ("begin", "0s"), ("repeatCount", "indefinite")]
+  let clock := #[("dur", Smil.durText cycle), ("begin", "0s")] ++
+    if once then #[("repeatCount", "1"), ("fill", "freeze")]
+    else #[("repeatCount", "indefinite")]
   let pairs := k.keys.zip (k.keys.extract 1 k.keys.size)
   let steps := pairs.all fun ((s, a, _), (t, b, _)) => s == t || a == b
   let list := fun (xs : Array String) => ";".intercalate xs.toList
@@ -282,14 +299,30 @@ def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (tag : String)
     for (t, v, _) in k.keys do
       match out.back? with
       | some (t', v') =>
-        if v' == v || t == cycle then continue
-        else if t' == t then out := out.pop.push (t, v)
-        else out := out.push (t, v)
+        -- the value at the end is seen only when the animation stays there
+        if v' == v || (t == cycle && !once) then continue
+        else
+          let t := max t' (t - jumpLead cycle)
+          if t' == t then out := out.pop.push (t, v) else out := out.push (t, v)
       | none => out := out.push (t, v)
     return el tag (head ++ #[("values", list (out.map (·.2))),
       ("keyTimes", list (out.map fun (t, _) => time t)), ("calcMode", "discrete")] ++ clock)
-  let values := ("values", list (k.keys.map (·.2.1)))
-  let times := ("keyTimes", list (k.keys.map fun (t, _, _) => time t))
+  -- the key frames with each jump before its time
+  let mut keys : Array (Rat × String × Easing) := #[]
+  for h : i in [0:k.keys.size] do
+    let (t, v, e) := k.keys[i]
+    let jumps := fun (j : Nat) => match k.keys[j]? with
+      | some (t', v', _) => t' == t && v' != v
+      | none => false
+    let jump := (0 < i && jumps (i - 1)) || jumps (i + 1)
+    let before := (keys.back?.map (·.1)).getD 0
+    keys := keys.push (if jump then max before (t - jumpLead cycle) else t, v, e)
+  -- the last key frame is at the end of the cycle
+  if let some (t, v, _) := keys.back? then
+    if t < cycle then keys := keys.push (cycle, v, .linear)
+  let pairs := keys.zip (keys.extract 1 keys.size)
+  let values := ("values", list (keys.map (·.2.1)))
+  let times := ("keyTimes", list (keys.map fun (t, _, _) => time t))
   -- a span that holds its value has no easing of its own
   let eases := pairs.map fun ((_, a, _), (_, b, e)) => if a == b then Easing.linear else e
   if eases.all (Smil.splineText · == Smil.splineText .linear) then
