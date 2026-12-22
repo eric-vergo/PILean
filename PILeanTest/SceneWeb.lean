@@ -933,6 +933,22 @@ def checks (_ : Unit) : Array (String × Bool) :=
         refused (on (fun t => polyline ((List.range (2 + (4000 * t).floor.toNat)).map
           fun i : Nat => .pt ((i : Rat) / 100, 0))) (1 / 20)) "changes" &&
         refused (on (fun t => segment at(0, 0) at(1, 0) |>.rotate (200000 * t * t)) 2) "too fast"),
+    ("scene file: what a value shows for a twentieth of a second in a long clip is in the file",
+      match shortEvent.web with
+      | .error _ => false
+      | .ok w => (treeProblems shortEvent w.cycle w.sheet.root
+          [1049 / 100, 10501 / 1000, 1052 / 100, 10549 / 1000, 1056 / 100]).isEmpty),
+    ("scene file: a clock that is set to a pause and stands at the whole microsecond before it shows \
+        the picture of the pause",
+      [jumpsAtPauses, withPauses].all fun s => match s.web with
+        | .error _ => false
+        | .ok w => !s.pauses.isEmpty && s.pauses.all fun (_, t, _) =>
+            [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
+              let clock := Exact.toFloat ((t * 1000000).floor / 1000000)
+              match seenInFile w.sheet.root dark clock with
+              | .ok seen =>
+                (difference? 100000 seen.toList (seenInPicture (s.at t) theme).toList).isNone
+              | .error _ => false),
     ("scene file: the turns of a dependent element have the key frames of their clips, \
         and the slide of one of many staggered objects has the two of its clip",
       match fastTurns.web, staggered.web with

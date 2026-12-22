@@ -380,10 +380,10 @@ second apart (1/16 second for clips that follow their rate). What a function sho
 time in one stretch is in the file; what it shows for less may be missing. The steps between the
 times are unequal, so that a periodic change does not look like rest. The speed of a turn is measured
 at each look, and the angle between two looks is what the speeds give (`Course.headings`): the number
-and the direction of the turns are right however far apart the looks are, up to 32768 turns a second.
-A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes between two
-looks, and more than 4096 intervals in all are reasons that there is no file. `WebData.sampled` lists
-each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
+and the direction of the turns are right however far apart the looks are, up to 32768 turns a
+second. A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes
+between two looks, and more than 4096 intervals in all are reasons that there is no file.
+`WebData.sampled` lists each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
 without a name by the id of its mark, the camera as `(camera)`.
 
 **Jumps.** Where a clip starts with a jump (a tip that comes with the first bit of a line, a color
@@ -392,6 +392,11 @@ second, so that a player that stands there shows `Scene.at` there. Each jump is 
 microseconds before its time (`jumpLead`), because Chromium cuts the time to which its clock is set
 to whole microseconds. Firefox keeps its clock in whole milliseconds: at a jump at another time it
 can show the picture up to half a millisecond away.
+
+**Cost.** The writer draws the whole scene at each look, so its time grows with the number of objects
+times the number of clips that start or end at different times. 60 disks that slide, fade in and
+change their color, each starting a twelfth of a second after the one before, take 182 kB and about
+5 seconds of processor time; the same clips together take 150 kB and less than 1 second.
 
 A scene without a loop plays once and stays on its last picture; a page with a player offers to play
 it again. A crossfade fades through the empty page in its seam; a cut starts again at once. Under
