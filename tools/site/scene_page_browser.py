@@ -54,6 +54,10 @@ UNEXPLAINED = """async ([a, b]) => {
     if (out(x, y, p, q) || out(x, y, q, p)) n++;
   return n; }"""
 
+# The number of such pixels that a picture may have: at the edge of a turned shape an engine can
+# round a few of them otherwise when the picture is at a fraction of a pixel of the page.
+STRAY = 8
+
 STATE = """id => {
   const root = document.getElementById(id + '-motion');
   const shown = e => e && e.getClientRects().length > 0 &&
@@ -153,7 +157,7 @@ class Scenes:
                     with open(os.path.join(shots, f"{s['id']}-{k}-{theme}.png"), "wb") as f:
                         f.write(shot)
                 off = self.differs(shot, f"{s['id']}-{k}", theme)
-                if off or st["caption"] != [k] or st["said"] != st["words"][k] or \
+                if not 0 <= off <= STRAY or st["caption"] != [k] or st["said"] != st["words"][k] or \
                         not -1e-5 <= st["time"] - s["pauses"][k] <= 1e-3:
                     wrong.append((k, off, st["caption"], st["said"], st["time"]))
             self.c.check(f"{label}: at each step the picture is the scene's, and its caption is "
@@ -181,7 +185,7 @@ class Scenes:
             st = page.evaluate(STATE, ident)
             off = self.differs(picture.screenshot(), f"{s['id']}-{len(s['pauses'])}", theme)
             self.c.check(f"{s['id']} ({theme}): with reduced motion it waits on its poster",
-                         st["paused"] and st["picture"] and off == 0, f"{off} pixels, {st}")
+                         st["paused"] and st["picture"] and 0 <= off <= STRAY, f"{off} pixels, {st}")
         ctx.close()
 
     def still_checks(self, theme):
@@ -211,7 +215,7 @@ class Scenes:
                 off = self.differs(still.screenshot(), f"{s['id']}-0",
                                    "light" if paper else theme)
                 self.c.check(f"{s['id']} ({theme}): {how} the first still is the scene's picture",
-                             off == 0, f"{off} pixels")
+                             0 <= off <= STRAY, f"{off} pixels")
             ctx.close()
 
     def all(self, shots=None):
@@ -274,7 +278,9 @@ def main(argv):
                 ident = text[start:].split('id="', 1)[1].split('"', 1)[0]
                 prefixes[s["id"]] = ident[:-len("-motion")]
         scenes = [s for s in scenes if s["id"] in prefixes]
-    c.check("the page shows scenes", bool(scenes), source)
+    shown = text.count("data-pilean-scene")
+    c.check("every scene of the page is one that the checks know", 0 < shown == len(scenes),
+            f"{shown} scenes in {source}, known: {[s['id'] for s in scenes]}")
     server, base = site_browser.serve(site)
     with sync_playwright() as p:
         browser = site_browser.launch(p, engine)

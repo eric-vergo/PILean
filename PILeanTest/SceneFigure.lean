@@ -44,7 +44,8 @@ def wrong (s : Scene Rat) (i : InlineSvg) : List String :=
           (SceneWeb.seenInPicture (s.at t) theme).toList).map fun e => s!"at {t}: {e}"
 
 /-- The checks. -/
-def checks (_ : Unit) : List (Bool × String) :=
+def checks (_ : Unit) : Array (String × Bool) := Array.map (fun (ok, what) => (what, ok)) <|
+  List.toArray <|
   let out := ToOutputs.outputs moves
   let text := fun (o : Output) => match o.bytes () with
     | .ok b => (String.fromUTF8? b).getD ""
