@@ -117,7 +117,9 @@ def film {K : Type} [Scalar K] (E : SpectralSequence) (entries : PageEntries := 
       else if P.extensions.isEmpty then [] else
         [together ((extensionNames i P).map create), pause "extensions" "The extensions"]
     pause s!"E{P.number}" s!"The page ${P.titleTex}$" :: maps ++ turn
-  let right := w.width * ((w.hi.1 - w.lo.1 + 1 : Int) : Rat) + 1
+  -- the name of the axis is on the right of the grid
+  let right := w.width * ((w.hi.1 - w.lo.1 + 1 : Int) : Rat) + 7 / 10 +
+    (nameWidth E.grading.axes.1 : Rat) / 8
   let top : Rat := ((w.hi.2 - w.lo.2 + 1 : Int) : Rat) + 11 / 10
   let (left, bottom) : Rat × Rat := (-4 / 5, -3 / 5)
   { stage := SpectralPage.frame E.grading w true ++ parts ++ lines ++ titles

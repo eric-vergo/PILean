@@ -241,6 +241,10 @@ def spectralChecks : Array (String × Bool) :=
     ("the scene has a pause for each page and for its differentials, and no problem",
       let f : Scene Rat := hopf.film
       f.problems.isEmpty && f.pauses.map (·.1) == ["E2", "d2", "E3"]),
+    ("the frame of the scene has room for the names of the axes",
+      let f : Scene Rat := ({ hopf with grading := .adams, differentials := [] }).film
+      let g : Scene Rat := ({ hopf with grading := .cohomological, differentials := [] }).film
+      g.frame.box.2.1 < f.frame.box.2.1),
     ("the scene ends with the entries of the last page only",
       let f : Scene Rat := AlgebraPictures.pathFilm
       f.problems.isEmpty && f.pauses.map (·.1) == ["E3", "d3", "E5", "d5", "E6"])]
