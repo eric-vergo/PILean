@@ -144,8 +144,10 @@ instance : Inv (BraidWord n) := ⟨fun w => ⟨(w.letters.map Letter.inv).revers
 instance : Pow (BraidWord n) Nat := ⟨pow⟩
 instance : Inhabited (BraidWord n) := ⟨1⟩
 
+/-- The word of a product is the word of the first factor, then the word of the second. -/
 theorem letters_mul (u v : BraidWord n) : (u * v).letters = u.letters ++ v.letters := rfl
 
+/-- The word of an inverse has the inverse letters in the opposite order. -/
 theorem letters_inv (w : BraidWord n) : w⁻¹.letters = (w.letters.map Letter.inv).reverse := rfl
 
 /-! ### The permutation and the writhe -/

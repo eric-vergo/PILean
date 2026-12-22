@@ -133,8 +133,10 @@ def Elem.mapNumList (f : K → L) : List (Elem K) → List (Elem L)
 
 end
 
+/-- Mapping the coordinates of a path by the identity changes nothing. -/
 theorem Impl.pathMap_id (p : Path (Coord K)) : p.map (fun c => c) = p := Path.map_id p
 
+/-- Mapping the numbers of a coordinate by `f` and then by `g` is mapping them by `g ∘ f`. -/
 theorem Impl.coordMap_comp (f : K → L) (g : L → M) :
     (fun c : Coord L => c.mapNum g) ∘ (fun c : Coord K => c.mapNum f) =
       fun c => c.mapNum (g ∘ f) := funext (Coord.mapNum_mapNum f g)

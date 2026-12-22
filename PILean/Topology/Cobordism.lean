@@ -154,12 +154,14 @@ def Fit : Nat → List (List CobordismPiece) → Nat → Prop
   | m, [], n => m = n
   | m, r :: rs, n => topOf r = m ∧ Fit (bottomOf r) rs n
 
+/-- Rows from `a` circles to `b`, and then rows from `b` circles to `c`, go from `a` to `c`. -/
 theorem fit_append {a b c : Nat} {rs ss : List (List CobordismPiece)} (h : Fit a rs b)
     (h' : Fit b ss c) : Fit a (rs ++ ss) c := by
   induction rs generalizing a with
   | nil => cases h; exact h'
   | cons r rs ih => exact ⟨h.1, ih h.2⟩
 
+/-- Any number of rows of `n` cylinders each go from `n` circles to `n` circles. -/
 theorem fit_cylinders (n k : Nat) :
     Fit n (List.replicate k (List.replicate n CobordismPiece.cylinder)) n := by
   induction k with
@@ -170,6 +172,8 @@ theorem fit_cylinders (n k : Nat) :
       simp [topOf, bottomOf, CobordismPiece.top, CobordismPiece.bottom]
     exact ⟨h.1, by rw [h.2]; exact ih⟩
 
+/-- Two lists of equally many rows, side by side, go from the circles of both tops to the circles
+of both bottoms. -/
 theorem fit_zip {a b c d : Nat} {rs ss : List (List CobordismPiece)} (hl : rs.length = ss.length)
     (h : Fit a rs b) (h' : Fit c ss d) : Fit (a + c) (List.zipWith (· ++ ·) rs ss) (b + d) := by
   induction rs generalizing a c ss with
