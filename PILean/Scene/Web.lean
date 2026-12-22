@@ -49,8 +49,9 @@ that two files in one page agree.
 **What is seen of a function.** A tracked value drives functions, and a custom clip is one; the
 writer can call them but not look inside. While such a clip runs, the writer looks at the scene at
 times at most `eventTime` (1/32 s) apart; what a function shows for less time than that may be
-missing in the file. In every other clip the picture follows the rate, and the times are at most
-`lookGap` (1/16 s) apart. A turn is followed by its speed at each of these times and not only by the
+missing in the file. `WebData.functions` lists such objects, each with the longest time between
+two looks. In every other clip the picture follows the rate, and the times are at most `lookGap`
+(1/16 s) apart. A turn is followed by its speed at each of these times and not only by the
 angles there, which cannot tell a turn from the same turn and a whole one (`Course.headings`).
 A scene that the writer cannot follow (a turn too fast, more than `maxIntervals` changes, an error
 of the picture at any time that was looked at) has no file, and the reason is given.

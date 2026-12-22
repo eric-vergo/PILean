@@ -376,7 +376,10 @@ structure WebOptions where
   idPrefix : String := "scene"
   /-- The greatest distance, in pixels of the page, that one track of the file may be from what it
   stands for between two of its key frames. A point takes part in at most three tracks at once
-  (the shape, the turn and the shift of its object) and in the two of the camera. -/
+  (the shape, the turn and the shift of its object) and in the two of the camera. A greater one
+  makes the file of a scene with sampled curves smaller, and the writer faster: the number of their
+  key frames goes with the square root of its inverse. What is not sampled does not depend on
+  it. -/
   tolerance : Float := 1 / 100
 
 /-- A scene made ready for its drawings. -/

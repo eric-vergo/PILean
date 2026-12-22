@@ -360,8 +360,8 @@ follow. Its `svg` is one file with SMIL animations on one clock that starts at 0
 script. The writer reads `Scene.at` alone, at many exact times (`Scene/Drawn.lean`): it matches the
 shapes of the drawings by object and place, and gives each property of each shape few key frames
 whose interpolation is the drawing at all tested times: held, linear, with the easing of an active
-rate as cubic Bézier curves (exact for polynomial rates up to the third degree), and else sampled
-(`fit` in `Scene/Track.lean`). One span goes as far as one form does, across the starts and ends of
+rate as cubic Bézier curves (exact for polynomial rates up to the third degree), and else sampled,
+with the cubic easing that fits best where one is near enough (`fit` in `Scene/Track.lean`). One span goes as far as one form does, across the starts and ends of
 the clips of other objects (`Course.whole?`), so a slide among many staggered ones has the two key
 frames of its clip.
 
@@ -384,22 +384,63 @@ time in one stretch is in the file; what it shows for less may be missing. The s
 times are unequal, so that a periodic change does not look like rest. The speed of a turn is measured
 at each look, and the angle between two looks is what the speeds give (`Course.headings`): the number
 and the direction of the turns are right however far apart the looks are, up to 32768 turns a
-second. A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes
-between two looks, and more than 4096 intervals in all are reasons that there is no file.
-`WebData.sampled` lists each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
-without a name by the id of its mark, the camera as `(camera)`.
+second. A direction that jumps (a hand that ticks, an arrow whose tip passes its tail) has one speed
+before the jump and one after it, and is written as a jump. A turn whose speed changes too fast to
+follow is a reason that there is no file; the message names the object, the time and a remedy.
+
+**What the lists say.** `WebData.sampled` lists each object with a sampled property (place, outline,
+opacity, color, width, dash, clip), or of which a shape comes or goes at a time that no clip gives:
+an element without a name by the id of its mark, the camera as `(camera)`. `WebData.functions` lists
+the objects that a function draws, each with the longest time between two looks at it: dependent
+elements while a tracked value runs, custom clips, key-frame motions, places on a path, and objects
+that change without a clip of their own, such as an arrow between two others. Something shorter than
+that time may be missing there; so an empty `sampled` does not say that nothing is.
+
+**Numbers that run.** Each value of a running number has shapes of its own. The time of each change is
+found to 1/16384 second, up to about sixty changes a second. Where they come faster, the writer takes
+the drawing at sixty times a second (`frameTime`) and holds each until the next one: it shows what a
+screen of sixty pictures a second can. What moves steadily beside the number keeps the key frames of
+its clips. A file has at most 8192 intervals between such changes (at least two minutes of them);
+beyond that there is no file, and the message names the object.
 
 **Jumps.** Where a clip starts with a jump (a tip that comes with the first bit of a line, a color
 that the scene changes at once), the file shows the picture at the start of the clip for 1/20000
 second, so that a player that stands there shows `Scene.at` there. Each jump is written a few
-microseconds before its time (`jumpLead`), because Chromium cuts the time to which its clock is set
-to whole microseconds. Firefox keeps its clock in whole milliseconds: at a jump at another time it
+microseconds before its time (`jumpLead`, longer in a longer cycle), because Chromium cuts the time
+to which its clock is set to whole microseconds and keeps a key time with 24 bits; the rest at the
+start of a clip is always twice as long. Only the jump is early: the movement before it is cut there,
+and the one after it starts at its own time. Firefox keeps its clock in whole milliseconds: at a jump at another time it
 can show the picture up to half a millisecond away.
 
 **Cost.** The writer draws the whole scene at each look, so its time grows with the number of objects
 times the number of clips that start or end at different times. 60 disks that slide, fade in and
 change their color, each starting a twelfth of a second after the one before, take 182 kB and about
-5 seconds of processor time; the same clips together take 150 kB and less than 1 second.
+5 seconds of processor time; the same clips together take 150 kB and less than 1 second. Other
+scenes, with the tolerance of 0.01 pixel (sizes before compression, times of one processor core):
+
+| Scene | Size | Time |
+|---|---|---|
+| a number from 0 to 100 in 5 s | 177 kB | 3 s |
+| a number from 0 to 1000 in 20 s | 2.2 MB | 10 s |
+| a number from 0 to 1000 in 1 s (frames) | 145 kB | under 1 s |
+| a number from 0.00 to 10.00 in 3 s (frames) | 464 kB | under 1 s |
+| a slide with a turn of the same box | 2 kB | under 1 s |
+| a circle with a spoke that rolls | 2 kB | under 1 s |
+| a line that swings 12 times | 16 kB | under 1 s |
+| the same with a text that stays upright | 158 kB | 10 s |
+| a box that turns 5 times in a scope that turns 6 times, with a word beside it | 206 kB | 30 s |
+
+A number costs about 2 kB for each value that it shows. What turns inside something that turns, or
+stays upright on something that swings, runs on a curve that no easing gives: its cost grows with the
+number of turns. With 23 turns in 3 s and 54 back in 1 s, each inside the other, the last row takes
+1.3 MB and 7 minutes; at such speeds (77 turns a second) the shortest step between two key frames,
+1/8192 second, leaves the box up to 0.1 pixel off its place. The writer holds at most
+400000 items of its drawings at once (`maxHeld`) and draws again what it dropped.
+
+`WebOptions.tolerance` trades the size and the time of what is sampled for its distance from the
+scene: on such a curve the number of key frames goes with the square root of its inverse. With 0.05
+instead of 0.01 pixel the last row takes 95 kB, with 0.2 pixel 53 kB. A slide, a turn, a fade and a
+number do not depend on it.
 
 A scene without a loop plays once and stays on its last picture; a page with a player offers to play
 it again. A crossfade fades through the empty page in its seam; a cut starts again at once. Under
