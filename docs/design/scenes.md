@@ -277,7 +277,7 @@ the center of the view is the abscissa of the point at every time of the pan (a 
 `pause name "caption"` marks a time and takes none. `Scene.pauses` lists the pause points with
 their times; `Scene.slides` gives the picture at each, with its caption. Two pause points of one
 name are a problem. The still for reduced motion is the picture at `Scene.poster`, by default at
-the end.
+the end (in the web file, at the last boundary whose picture is not empty).
 
 ## 9. The denotation
 
@@ -347,9 +347,45 @@ Every output is `Scene.at` at some times.
 
 The boundaries of a scene (`Scene.boundaries`: 0, the duration, and the start and the end of every
 cue) are the key times that a web writer needs: between two neighbors no clip starts or ends
-(`Scene.segments_tile`, `Scene.mem_boundaries`). The rest of the design of the outputs (the
-animated attributes, the cross-fade of a paint in a group, the sampled objects, the light and
-dark classes, the controls of a page) is the input of package A2 and is not repeated here.
+(`Scene.segments_tile`, `Scene.mem_boundaries`).
+
+### The web file
+
+`Scene.web (s) (opts)` gives a `WebData`, or the reasons that there is none (`Scene.check`, an
+error of a picture at a boundary). Its `svg` is one file with SMIL animations on one clock that
+starts at 0 s and with no script. The writer reads `Scene.at` alone, at many exact times
+(`Scene/Drawn.lean`): it matches the shapes of the drawings by object and place, and gives each
+property of each shape the fewest key frames whose interpolation is the drawing at all tested
+times (`fit` in `Scene/Track.lean`): held, linear, with the easing of an active rate as cubic
+Bézier curves (exact for polynomial rates up to the third degree), and else sampled.
+
+| Change | In the file |
+|---|---|
+| slide, turn | `animateTransform` in a group of its own; shapes that move alike share it; a text turns back about its own center |
+| scaling, linear map, change of an outline | path data; widths of lines and texts keep their size |
+| line drawn in part | the whole line with a dash that moves; a line with a dash pattern has its path data |
+| fade | opacity, for a scope of the group as a whole |
+| change of paint | the new color over the old one; no color is animated, so one file has both themes |
+| change of layer, a shape that comes or goes | two places in the file, one of which is seen |
+| camera | a scaling and a translation around everything, so lines get wider with the zoom |
+| place on a curve, dependent element, function of time, a move that is no turn about one center | sampled within `WebOptions.tolerance` (0.01 pixel for a track); `WebData.sampled` lists the objects |
+
+A scene without a loop rests on its last picture (`WebOptions.rest`), fades out and starts again;
+a crossfade fades through the empty page in its seam; a cut starts again at once. Under reduced
+motion the file is the poster: the picture at `Scene.poster`, by default the last one that is not
+empty. The dark colors apply by `prefers-color-scheme` and by `data-theme` on the root of the page;
+`WebData.svg .light` and `.dark` give files of one theme.
+
+For a page with a player, `WebData.live` is the file without the poster and its rule: the player
+moves the clock from 0 to `dur`. `pauses` has the name, the time, the caption and the still of each
+pause point, `poster` the still of the poster; a still is a `Sheet` (`Sheet.toSvg`).
+
+The tests (`PILeanTest/SceneWeb.lean`) evaluate the written file without a browser and compare it
+with the picture of the scene drawn directly, in both themes: every point within 0.05 pixel, the
+colors, widths, dashes, opacities, clips and the order of the shapes, at every boundary, just before
+and after it, and inside every clip at times that the writer does not test. Seventeen planted
+defects must be reported. `tools/scene-browser-check.cjs` compares the screen of a browser with the
+same pictures.
 
 ## 11. Key-frame motions as a clip
 

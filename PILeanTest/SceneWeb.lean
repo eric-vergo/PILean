@@ -77,8 +77,8 @@ def attr? (as : Array (String × String)) (k : String) : Option String := Smil.a
 def num? (as : Array (String × String)) (k : String) : Option Float :=
   (attr? as k).bind fun v => (Smil.numbers v)[0]?
 
-/-- The colors that the style sheet gives to each class under `scope`: the text between `scope.name{`
-and `}` for each rule of that scope. -/
+/-- The colors that the style sheet gives to each class under `scope`: the text between
+`scope.name{` and `}` for each rule of that scope. -/
 def rulesOf (css scope : String) : Std.HashMap String Rgba :=
   ((css.splitOn (scope ++ ".pilean-")).tail).foldl (init := {}) fun m piece =>
     let rule := (piece.splitOn "}").headD ""
@@ -307,8 +307,10 @@ cut at the end of a piece or just after it) are compared at equal fractions of t
 def outlineError (a b : Outline) : Float :=
   if sameOutline 0.05 a b then 0
   else
-    let ps := if a.cmds.size == b.cmds.size then a.cmds.flatMap (·.points.toArray) else pointsAlong a
-    let qs := if a.cmds.size == b.cmds.size then b.cmds.flatMap (·.points.toArray) else pointsAlong b
+    let points := fun (o : Outline) =>
+      if a.cmds.size == b.cmds.size then o.cmds.flatMap (·.points.toArray) else pointsAlong o
+    let ps := points a
+    let qs := points b
     if ps.size != qs.size then 1000
     else (ps.zip qs).foldl (fun m (p, q) => max m (p - q).norm) 0
 
@@ -336,7 +338,8 @@ def shapeDifference? (a b : Seen) : Option String :=
   else match a.look, b.look with
     | .flat c, .flat d =>
       -- a color that is almost clear is seen less
-      if near (3 / max 0.05 (a.alpha * a.around)) c d then none else some s!"the color is {c}, not {d}"
+      if near (3 / max 0.05 (a.alpha * a.around)) c d then none
+      else some s!"the color is {c}, not {d}"
     | .gradient g s, .gradient h t =>
       if near 0.06 g h && s.size == t.size &&
         (s.zip t).all (fun ((o, c), (q, d)) => (o - q).abs < 0.001 && near 1.5 c d) then none
@@ -357,8 +360,10 @@ def difference? : (fuel : Nat) → List Seen → List Seen → Option String
       | none => difference? n xs ys
       | some e => if faint x then difference? n xs (y :: ys)
         else if faint y then difference? n (x :: xs) ys else some e
-    | x :: xs, [] => if faint x then difference? n xs [] else some "a shape that is not in the picture"
-    | [], y :: ys => if faint y then difference? n [] ys else some "a shape of the picture is missing"
+    | x :: xs, [] =>
+      if faint x then difference? n xs [] else some "a shape that is not in the picture"
+    | [], y :: ys =>
+      if faint y then difference? n [] ys else some "a shape of the picture is missing"
 
 /-! ### The checks of a file -/
 
@@ -368,7 +373,8 @@ def fileTimes (s : Scene Rat) : List Rat :=
   let d := s.dur
   s.boundaries.flatMap (fun t => [t, t - 1 / 3000, t + 1 / 3000].filter fun x => 0 ≤ x && x ≤ d) ++
     s.segments.flatMap fun (a, b) =>
-      [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map fun f => a + (b - a) * f
+      [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map
+        fun f => a + (b - a) * f
 
 /-- What is wrong with the tree `root` as the file of the scene `s`, at the times `ts` of the scene:
 an animation on another clock, a time at which something is seen that is not the picture of the
@@ -376,7 +382,8 @@ scene there. -/
 def treeProblems (s : Scene Rat) (cycle : Rat) (root : Node) (ts : List Rat)
     (themes : List (Bool × Theme) := [(false, .light), (true, .dark)]) : List String := Id.run do
   if let some e := Smil.cycleProblem? root then return [e]
-  if let some e := Smil.invariantProblemOf? (Smil.animatedAttributes ++ Smil.drawnAttributes) 256 root then return [e]
+  let allowed := Smil.animatedAttributes ++ Smil.drawnAttributes
+  if let some e := Smil.invariantProblemOf? allowed 256 root then return [e]
   if (Smil.clocks 256 root).any (·[0]? != some (some (Smil.durText cycle))) then
     return ["an animation with another duration than the cycle"]
   let mut out : List String := []
@@ -393,7 +400,8 @@ def treeProblems (s : Scene Rat) (cycle : Rat) (root : Node) (ts : List Rat)
 /-- The opacity of everything but the page in the file at the time `t`: that of the outermost
 group. -/
 def seamLevel (root : Node) (t : Rat) : Option Float := do
-  let .element _ _ kids := (Smil.snapshot 256 root (Exact.toFloat t)).toOption.getD (.text "") | none
+  let now := (Smil.snapshot 256 root (Exact.toFloat t)).toOption
+  let .element _ _ kids := now.getD (.text "") | none
   let isGroup : Node → Bool := fun
     | .element "g" .. => true
     | _ => false
@@ -524,11 +532,277 @@ def webScenes : List (String × Scene Rat) :=
     ("drawnInPart", drawnInPart), ("mapsAndClips", mapsAndClips), ("cameraWork", cameraWork),
     ("replacements", replacements), ("onPaths", onPaths)]
 
-/-- Writes the files of the scenes into the folder `dir`, and prints the size of each, its
-objects that are sampled, and what is wrong with it. -/
-def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool := true) :
+/-! ### Planted defects -/
+
+/-- The tree with `f` applied to every element, the children first. -/
+partial def mapNode (f : Node → Node) : Node → Node
+  | .text s => .text s
+  | .element n as cs => f (.element n as (cs.map (mapNode f)))
+
+/-- The tree with `f` applied to the first element (in the order of the file) that it changes. -/
+partial def mapFirst (f : Node → Option Node) (n : Node) : Option Node :=
+  match f n with
+  | some m => some m
+  | none => match n with
+    | .text _ => none
+    | .element m as cs => Id.run do
+      for h : i in [0:cs.size] do
+        if let some c := mapFirst f cs[i] then return some (.element m as (cs.set! i c))
+      return none
+
+/-- The attributes with the value of `k` changed by `g`. -/
+def withAttr (as : Array (String × String)) (k : String) (g : String → String) :
+    Array (String × String) := as.map fun (a, v) => (a, if a == k then g v else v)
+
+/-- A change of the first animation of the attribute `target` (and, for a transformation, of the
+kind `kind`) with more than one value. -/
+def onAnimation (target : String) (kind : Option String)
+    (g : Array (String × String) → Array (String × String)) : Node → Option Node := mapFirst fun
+  | .element n as cs =>
+    let values := ((attr? as "values").getD "").splitOn ";"
+    if attr? as "attributeName" == some target && (kind.isNone || attr? as "type" == kind) &&
+      values.eraseDups.length > 1 then some (.element n (g as) cs) else none
+  | _ => none
+
+/-- The attributes of an animation without its `n` key frames from the frame `i` on. -/
+def dropFrames (i n : Nat) (as : Array (String × String)) : Array (String × String) :=
+  let cut := fun (v : String) =>
+    let vs := v.splitOn ";"
+    ";".intercalate (vs.take i ++ vs.drop (i + n))
+  withAttr (withAttr (withAttr as "values" cut) "keyTimes" cut) "keySplines" cut
+
+/-- The attributes of an animation in linear time. -/
+def linearTime (as : Array (String × String)) : Array (String × String) :=
+  (withAttr as "calcMode" fun _ => "linear").filter (·.1 != "keySplines")
+
+/-- Changes of a file, each with the scene whose file it is made in: what a writer could get wrong.
+Each must be reported. -/
+def defects : List (String × Scene Rat × (Node → Option Node)) :=
+  let numbersOf := fun (v : String) (g : Array Float → Array Float) =>
+    ";".intercalate ((v.splitOn ";").map fun e =>
+      " ".intercalate ((g (Smil.numbers e)).toList.map fun x => fmtNum x 4))
+  [ ("a slide without its easing", movingAround, onAnimation "transform" "translate" linearTime),
+    ("a turn about a center that is 1 pixel off", exactClock,
+      onAnimation "transform" "rotate" fun as => withAttr as "values" fun v =>
+        numbersOf v fun a => a.modify 1 (· + 1)),
+    ("a turn the other way", spinningLine,
+      onAnimation "transform" "rotate" fun as => withAttr as "values" fun v =>
+        numbersOf v fun a => a.modify 0 (-·)),
+    ("a gap in the key frames of a place on a curve", dotOnShapes,
+      onAnimation "transform" "translate" (dropFrames 6 4)),
+    ("a key frame that is missing in a sampled outline", linkedDots, onAnimation "d" none
+      (dropFrames 2 1)),
+    ("an animation that starts late", movingAround, onAnimation "transform" "translate"
+      fun as => withAttr as "begin" fun _ => "0.1s"),
+    ("an animation with another duration", movingAround, onAnimation "transform" "translate"
+      fun as => withAttr as "dur" fun _ => "5s"),
+    ("a fade that jumps", twoThemes, mapFirst fun
+      | .element "animate" as cs =>
+        -- a fade of a shape: its first value is 0
+        if attr? as "attributeName" == some "opacity" &&
+          ((attr? as "values").getD "").startsWith "0" then some (.element "animate" (withAttr as "calcMode" fun _ => "discrete") cs) else none
+      | _ => none),
+    ("a dash that runs the other way", squareToCircle, onAnimation "stroke-dashoffset" none
+      fun as => withAttr as "values" fun v => ";".intercalate (v.splitOn ";").reverse),
+    ("a line without the dash that draws it", squareToCircle, onAnimation "stroke-dashoffset" none
+      fun as => withAttr as "values" fun v =>
+        ";".intercalate ((v.splitOn ";").map fun _ => "0")),
+    ("the camera without its scaling", tangent, onAnimation "transform" "scale"
+      fun as => withAttr as "values" fun v => ";".intercalate ((v.splitOn ";").map fun _ => "1")),
+    ("another color in the dark theme", twoThemes, mapFirst fun
+      | .element "style" as #[.text t] =>
+        some (.element "style" as #[.text (t.replace "fill:#463126" "fill:#46312a")])
+      | _ => none),
+    ("a class that the style sheet does not have", twoThemes, mapFirst fun
+      | .element "path" as cs => if (attr? as "class").isSome then
+          some (.element "path" (withAttr as "class" (· ++ "x")) cs) else none
+      | _ => none),
+    ("two objects in the other order", fadesAndLayers, mapFirst fun
+      | .element n as cs =>
+        let own := (List.range cs.size).filter fun i => match cs[i]? with
+          | some (Node.element "g" bs _) => (attr? bs "data-object").isSome
+          | _ => false
+        match own with
+        | _ :: i :: j :: _ => some (.element n as (cs.swapIfInBounds i j))
+        | _ => none
+      | _ => none),
+    ("a shape that is not hidden on its old layer", fadesAndLayers, mapFirst fun
+      | .element "animate" as cs =>
+        if attr? as "calcMode" == some "discrete" && attr? as "attributeName" == some "opacity" then
+          some (.element "animate" (withAttr as "values" fun v =>
+            ";".intercalate ((v.splitOn ";").map fun _ => "1")) cs)
+        else none
+      | _ => none),
+    ("a clip that stays where it was", mapsAndClips, mapFirst fun
+      | .element "g" as cs => if (attr? as "clip-path").isSome then
+          some (.element "g" (as.filter (·.1 != "clip-path")) cs) else none
+      | _ => none),
+    ("a gradient that stays where it was", mapsAndClips, onAnimation "x1" none
+      fun as => withAttr as "values" fun v => ";".intercalate ((v.splitOn ";").map fun _ => "0")) ]
+
+/-- True if the change can be made in the file of the scene and is reported. -/
+def caught (s : Scene Rat) (f : Node → Option Node) : Bool :=
+  match s.web with
+  | .error _ => false
+  | .ok w => match f w.sheet.root with
+    | none => false
+    | some root => !(treeProblems s w.cycle root (fileTimes s)).isEmpty
+
+/-! ### The checks -/
+
+/-- True if the file is refused with a reason that has the text. -/
+def refused (s : Scene Rat) (reason : String) : Bool :=
+  match s.web with
+  | .error e => (e.splitOn reason).length > 1
+  | .ok _ => false
+
+/-- The still of the sheet and the picture `pic` show the same in both themes. -/
+def stillShows (sheet : Sheet) (pic : Picture Rat) : Bool :=
+  [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
+    match seenInFile sheet.root dark 0 with
+    | .error _ => false
+    | .ok seen => (difference? 100000 seen.toList (seenInPicture pic theme).toList).isNone
+
+/-- The seam of the file: at its middle nothing of the drawing is seen, before it the last picture
+stays, at its end the first one is back. -/
+def seamHolds (s : Scene Rat) (opts : WebOptions := {}) : Bool :=
+  match s.web opts with
+  | .error _ => false
+  | .ok w =>
+    let (rest, turn, cycle) := webClock s opts
+    let root := w.sheet.root
+    let level := fun (t : Rat) (x : Float) => match seamLevel root t with
+      | some y => (y - x).abs < 0.002
+      | none => false
+    let shows := fun (t : Rat) (pic : Picture Rat) =>
+      match seenInFile root false (Exact.toFloat t) with
+      | .ok seen => (difference? 100000 seen.toList (seenInPicture pic .light).toList).isNone
+      | .error _ => false
+    level (rest / 2) 1 && level rest 1 && level ((rest + turn) / 2) 0.5 && level turn 0 &&
+      level ((turn + cycle) / 2) 0.5 && shows rest (s.at s.dur) &&
+      shows ((s.dur + rest) / 2) (s.at s.dur) && shows (cycle - 1 / 100000) (s.at 0)
+
+/-- The scene with a pause in the middle and a poster that is not at its end. -/
+def withPauses : Scene Rat where
+  title := "Pauses"
+  stage := [box (-1, -1) (1, 1) |>.tint |>.named "a"]
+  poster := some (1 / 2)
+  play := [slide "a" (2, 0), pause "moved" "The box has moved.", turn "a" (1 / 4)]
+
+/-- The checks of the web output. Each scene is compared with its file, in both themes, and each of
+`defects` is reported; these checks run side by side. -/
+def checks : Array (String × Bool) :=
+  let files := (scenes ++ webScenes).map fun (n, s) =>
+    (s!"scene file: {n} plays what the scene shows at each boundary and inside each clip",
+      Task.spawn fun _ => (fileProblems s).isEmpty)
+  let planted := defects.map fun (n, s, f) =>
+    (s!"scene file: {n} is reported", Task.spawn fun _ => caught s f)
+  ((files ++ planted).map fun (n, t) => (n, t.get)).toArray ++
+  #[("scene file: a scene that does not loop rests on its last picture and goes back through an \
+        empty page", seamHolds movingAround && seamHolds pythagoras &&
+          seamHolds movingAround { rest := 3, restart := 1 }),
+    ("scene file: the seam of a crossfade has its length, and a loop with a cut has none",
+      seamHolds row && seamHolds cameraWork &&
+        (match spinningLine.web with
+          | .ok w => w.cycle == w.dur && (seamLevel w.sheet.root 0).isNone
+          | .error _ => false)),
+    ("scene file: the pauses have their names, times, captions and stills, the poster its time",
+      match withPauses.web with
+      | .error _ => false
+      | .ok w => w.dur == 2 && w.posterTime == 1 / 2 && w.cycle == 7 / 2 &&
+          w.pauses.toList.map (fun p => (p.name, p.time, p.caption)) == withPauses.pauses &&
+          w.pauses.toList.map (·.time) == [1] &&
+          stillShows w.poster (withPauses.at (1 / 2)) &&
+          !stillShows w.poster (withPauses.at 1) &&
+          w.pauses.all fun p => stillShows p.still (withPauses.at p.time)),
+    ("scene file: a scene that ends with an empty page has a poster that is not empty, and one \
+        whose poster is an empty page keeps still under reduced motion",
+      match row.web, ({ row with poster := some 0 } : Scene Rat).web with
+      | .ok w, .ok v => 0 < w.posterTime && w.posterTime < w.dur &&
+          stillShows w.poster (row.at w.posterTime) && !stillShows w.poster (row.at w.dur) &&
+          v.posterTime == 0 && [w, v].all fun x =>
+            (x.svg.splitOn "class=\"pilean-motion-live\"").length == 2 &&
+              (x.svg.splitOn "prefers-reduced-motion").length == 2
+      | _, _ => false),
+    ("scene file: the file for a page with a player has no poster and no rule for reduced motion, \
+        and the file by itself has both",
+      match withPauses.web with
+      | .error _ => false
+      | .ok w =>
+        let has := fun (s t : String) => (s.splitOn t).length > 1
+        has w.svg Animation.posterClass && has w.svg "prefers-reduced-motion" &&
+          !has w.live Animation.posterClass && !has w.live "prefers-reduced-motion"),
+    ("scene file: the file of one theme has that theme alone, and shows the same",
+      match twoThemes.web with
+      | .error _ => false
+      | .ok w =>
+        let has := fun (s t : String) => (s.splitOn t).length > 1
+        [(Mode.light, false), (.dark, true)].all fun (mode, dark) =>
+          !has (w.svg mode) "prefers-color-scheme" && !has (w.svg mode) "pilean-fill" &&
+            (inertProblem? (w.svg mode)).isNone &&
+            [0, 1 / 3, 7 / 5, twoThemes.dur].all fun t =>
+              match seenInFile (w.sheet.root mode) false (Exact.toFloat t) with
+              | .ok seen => (difference? 100000 seen.toList (seenInPicture (twoThemes.at t)
+                  (if dark then .dark else .light)).toList).isNone
+              | .error _ => false),
+    ("scene file: a loop with a cut that does not close is refused",
+      refused { movingAround with loop := some .cut } "notClosed" &&
+        refused { movingAround with play := [slide "nobody" (1, 0)] } "nobody"),
+    ("scene file: only a place on a curve, an element that depends on others, a mix of moves and a \
+        dashed line in part are sampled; the rest has key frames where a clip starts or ends",
+      (scenes ++ webScenes).all fun (n, s) =>
+        let sampled := ([("tangent", ["line", "P", "name"]), ("migration", ["turn"]),
+          ("dotOnShapes", ["dot"]), ("linkedDots", ["link"]), ("minimumSeeker", ["P"]),
+          ("rectangleUnderHyperbola", ["rectangle", "corner"]), ("turnsOfAGroup", ["g", "tri"]),
+          ("drawnInPart", ["arrow", "dashed", "closed", "double"]), ("mapsAndClips", ["axis"]),
+          ("replacements", ["spin"]), ("onPaths", ["car", "car.n", "link"])].lookup n).getD []
+        match s.web with
+        | .ok w => w.sampled.toList == sampled
+        | .error _ => false),
+    ("scene file: an animation that a browser refuses is an error of the evaluation, not a value",
+      let animate := fun (as : Array (String × String)) =>
+        (.element "path" #[("d", "M0 0")] #[.element "animate" (#[("attributeName", "opacity"),
+          ("dur", "2s"), ("begin", "0s"), ("repeatCount", "indefinite")] ++ as) #[]] : Node)
+      let valid := fun as => (Smil.snapshot 8 (animate as) 1).toOption.isSome
+      valid #[("values", "0;1"), ("keyTimes", "0;1")] &&
+        !valid #[("values", "0;1;0"), ("keyTimes", "0;1")] &&
+        !valid #[("values", "0;1;0"), ("keyTimes", "0;0.7;0.3")] &&
+        !valid #[("values", "0;1"), ("keyTimes", "0;1"), ("calcMode", "spline"),
+          ("keySplines", "0 0 1 1;0 0 1 1")] &&
+        !valid #[("values", "0;1"), ("keyTimes", "0;1"), ("calcMode", "spline"),
+          ("keySplines", "0 0 1 1.5")]),
+    ("scene file: a scene in which nothing happens is a still file, also as a loop",
+      let s : Scene Rat := { stage := [box (0, 0) (1, 1)], play := [] }
+      [s, { s with loop := some .cut }].all fun s => match s.web with
+        | .ok w => (fileProblems s).isEmpty && stillShows w.sheet (s.at 0)
+        | .error _ => false),
+    ("scene file: two files with two prefixes share no id, and the same scene gives the same file",
+      match mapsAndClips.web { idPrefix := "a" }, mapsAndClips.web { idPrefix := "b" },
+        mapsAndClips.web { idPrefix := "a" } with
+      | .ok a, .ok b, .ok c =>
+        let ids := fun (w : WebData) => (byId {} w.sheet.root).toList.map (·.1)
+        !(ids a).isEmpty && (ids a).all (fun i => !(ids b).contains i) && a.svg == c.svg
+      | _, _, _ => false)]
+
+/-- The times at which a browser is asked to show the file: at most `n` boundaries, spread over the
+scene, and one time inside each clip between two of them. -/
+def browserTimes (s : Scene Rat) (n : Nat := 6) : List Rat :=
+  let bs := s.boundaries
+  let step := max 1 ((bs.length + n - 1) / n)
+  let picked := (bs.zipIdx.filter (·.2 % step == 0)).map (·.1)
+  picked.flatMap fun a =>
+    match bs.find? (a < ·) with
+    | some b => [a, a + (b - a) * 23 / 61]
+    | none => [a]
+
+/-- Writes the files of the scenes into the folder `dir`, for `tools/scene-browser-check.cjs`: the
+animated file of each scene, and in `stills/` its pictures at some times, drawn directly in both
+themes; `scenes.json` has the times. Prints the size of each file, its objects that are sampled and,
+with `verify`, what is wrong with it. -/
+def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool := false) :
     IO Unit := do
-  IO.FS.createDirAll dir
+  IO.FS.createDirAll (dir / "stills")
+  let mut entries : List String := []
   for (name, s) in scenes ++ webScenes do
     if !only.isEmpty && !only.contains name then continue
     let start ← IO.monoMsNow
@@ -538,8 +812,18 @@ def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool
       let svg := w.svg
       IO.FS.writeFile (dir / s!"{name}.svg") svg
       let stop ← IO.monoMsNow
+      let times := browserTimes s ++ [w.posterTime]
+      for (t, i) in times.zipIdx do
+        for (suffix, theme) in [("light", Theme.light), ("dark", Theme.dark)] do
+          match (s.at t).toSvg { theme } with
+          | .ok x => IO.FS.writeFile (dir / "stills" / s!"{name}-{i}-{suffix}.svg") x
+          | .error e => IO.println s!"{name} at {t}: {e}"
+      let numbers := ",".intercalate (times.map fun t => fmtNum (Exact.toFloat t) 6)
+      entries := entries ++ [s!"\{\"name\":\"{name}\",\"cycle\":{fmtNum (Exact.toFloat w.cycle) 6},\
+        \"times\":[{numbers}]}"]
       let problems := if verify then fileProblems s { idPrefix := name } else []
-      IO.println s!"{name}: {svg.utf8ByteSize} bytes in {stop - start} ms, sampled {w.sampled}, \
-        problems {problems}"
+      IO.println s!"{name}: {svg.utf8ByteSize} bytes in {stop - start} ms, sampled {w.sampled}\
+        {if verify then s!", problems {problems}" else ""}"
+  IO.FS.writeFile (dir / "scenes.json") ("[" ++ ",\n".intercalate entries ++ "]\n")
 
 end PILeanTest.SceneWeb

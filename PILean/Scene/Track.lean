@@ -140,7 +140,8 @@ def rateEasings (runs : List Run) (u v : Rat) : List Easing :=
   runs.foldl (init := []) fun (acc : List Easing) (r : Run) =>
     if r.dur ≤ (0 : Rat) || u < r.start || r.start + r.dur < v then acc
     else match rateEasing? r.rate ((u - r.start) / r.dur) ((v - r.start) / r.dur) with
-      | some e => if acc.any fun x => Smil.splineText x == Smil.splineText e then acc else acc ++ [e]
+      | some e =>
+        if acc.any fun x => Smil.splineText x == Smil.splineText e then acc else acc ++ [e]
       | none => acc
 
 /-! ### The fit -/

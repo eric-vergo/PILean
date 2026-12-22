@@ -55,7 +55,8 @@ without a browser.
 * `Smil.Options`, `Smil.times`, `Smil.smilTiming`, `Smil.Track`.
 * `Smil.animateRotate`, `Smil.animateTranslate`, `Smil.animateOpacity`, `Smil.animateD`,
   `Smil.seamOpacity`, `Smil.group`, `Smil.nest`, `Smil.turnAngles`, `Smil.uprightAngles`.
-* `Smil.invariantProblem?`, `Smil.clockProblem?`, `Smil.valueAt`.
+* `Smil.invariantProblem?`, `Smil.invariantProblemOf?`, `Smil.clockProblem?`,
+  `Smil.cycleProblem?`, `Smil.valueAt`.
 
 ## References
 

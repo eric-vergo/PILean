@@ -48,7 +48,8 @@ that two files in one page agree.
 **The cycle.** The scene plays from 0 to its duration. A scene that loops with a cut starts again
 there; with a crossfade, its picture fades out and the first one fades in during the seam. A scene
 that does not loop rests on its last picture (`WebOptions.rest`) and then goes back to the start in
-the same way. Under `prefers-reduced-motion: reduce` the file shows its poster, a still.
+the same way. Under `prefers-reduced-motion: reduce` the file shows its poster, a still: the
+picture at `Scene.poster`, by default the last one that is not empty.
 
 **Seams for other parts.** A morph and a change of formula are what `Scene.at` draws between their
 ends: `PILean.Scene.morphElem`, now a crossfade, is the one function to replace. The camera is read
@@ -224,7 +225,8 @@ def intervals (st : Stage K) : Write (Array Interval) := do
   for (u, v) in spansOf (courseTimes s) do
     if u < v then out := out ++ (← intervalsOf st u v)
   if d < turn then out := out.push { u := d, v := turn, left := d, right := d, still := true }
-  if turn < cycle then out := out.push { u := turn, v := cycle, left := 0, right := 0, still := true }
+  if turn < cycle then
+    out := out.push { u := turn, v := cycle, left := 0, right := 0, still := true }
   return out
 
 end Intervals
@@ -477,7 +479,8 @@ def Course.samples (c : Course K) (shown : Shown) : Array (Nat × Rat) :=
     let iv := c.ivs.getD i default
     if !shown.getD i false then #[]
     else if iv.still then #[(i, iv.left)]
-    else (#[iv.left] ++ ((testFractions (iv.v - iv.u)).map (iv.u + (iv.v - iv.u) * ·)).toArray.filter
+    else (#[iv.left] ++
+      ((testFractions (iv.v - iv.u)).map (iv.u + (iv.v - iv.u) * ·)).toArray.filter
       (fun t => iv.left < t && t < iv.right) ++ #[iv.right]).map (i, ·)
 
 /-- The number that `a` is, changed by whole turns to be the nearest to `b` (in radians). -/
@@ -559,7 +562,8 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
   let get := fun (f : Rat → Leaf → Vec) (t : Rat) => do
     return (← leafAt st path t).map (f t)
   let turning := turns || rigid
-  let slid ← if shiftOnly then c.track shown tol (get fun _ l => vecOf #[center l - m₀]) else pure #[]
+  let slid ← if shiftOnly then c.track shown tol (get fun _ l => vecOf #[center l - m₀])
+    else pure #[]
   if !turning && !shiftOnly then
     -- the outline as it is, or seen from its center when that takes fewer key frames
     let plain ← c.track shown tol (get fun _ l => vecOf l.points)
@@ -818,7 +822,8 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         | some v => (v.getD 0 0).abs < 1e-6
         | none => true
       if fromStart then
-        let (b, bs) := c.attribute "stroke-dashoffset" part fun v => fmtNum (1 - v.getD 1 0 / long) 6
+        let (b, bs) := c.attribute "stroke-dashoffset" part fun v =>
+          fmtNum (1 - v.getD 1 0 / long) 6
         attrs := attrs ++ #[("stroke-dasharray", "1 2"), b]
         anims := anims ++ bs
       else
@@ -850,7 +855,8 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         return (attrs ++ (← paintHue o prop hue), if k.const? == some "1" then none else some k)
   let fade := fun (k : KeyFrames) => match k.const? with
     | some v => (#[("opacity", v)], (#[] : Array Node))
-    | none => (#[("opacity", k.first)], #[k.animate c.cycle "animate" #[("attributeName", "opacity")]])
+    | none =>
+      (#[("opacity", k.first)], #[k.animate c.cycle "animate" #[("attributeName", "opacity")]])
   let solid := opacity.const? == some "1"
   let nodes := match body with
     | #[(as, none)] =>
@@ -995,7 +1001,8 @@ variable {K : Type} [Scalar K] [Approx K]
 /-- The nodes of the picture of the scene at the time `t`, as the camera shows it then. -/
 def stillAt (st : Stage K) (t : Rat) : Write (Array Node) := do
   let (c, z) := (← drawnAt st t).view
-  let toFile : Affine := (({ a := z, d := z, e := -z * c.x, f := -z * c.y } : Affine)).comp st.toFile
+  let view : Affine := { a := z, d := z, e := -z * c.x, f := -z * c.y }
+  let toFile := view.comp st.toFile
   let d ← modifyGet fun w =>
     let memory := w.memory
     let w := { w with memory := { engine := memory.engine } }
@@ -1035,8 +1042,8 @@ structure Sheet where
   hues : Array (String × String × Hue) := #[]
   /-- The drawing. -/
   body : Array Node := #[]
-  /-- The still that is shown under reduced motion, when the drawing moves. -/
-  poster : Array Node := #[]
+  /-- For a drawing that moves: the still that is shown under reduced motion in its place. -/
+  poster : Option (Array Node) := none
   deriving Inhabited
 
 /-- The node with the light or the dark colors as attributes, and no classes. -/
@@ -1072,21 +1079,22 @@ def Sheet.style (s : Sheet) (mode : Mode) (poster : Bool) : Array Node :=
 /-- The sheet as the nodes of an SVG document; with its poster when `poster` is true and it has
 one. -/
 def Sheet.root (s : Sheet) (mode : Mode := .auto) (poster : Bool := true) : Node :=
-  let poster := poster && !s.poster.isEmpty
+  let still := if poster then s.poster else none
   let (w, h) := (fmtNum s.width, fmtNum s.height)
   let names := (if s.title.isEmpty then #[] else #[el "title" #[] #[.text s.title]]) ++
     (if s.description.isEmpty then #[] else #[el "desc" #[] #[.text s.description]])
-  let body := if poster then
+  let body := match still with
+    | some nodes =>
       #[el "g" #[("class", Animation.liveClass)] s.body,
-        el "g" #[("class", Animation.posterClass)] s.poster]
-    else s.body
+        el "g" #[("class", Animation.posterClass)] nodes]
+    | none => s.body
   let nodes := (if s.defs.isEmpty then #[] else #[el "defs" #[] s.defs]) ++ #[s.page] ++ body
   let hues : Std.HashMap String (String × Hue) :=
     s.hues.foldl (fun m (n, x) => m.insert n x) {}
   let nodes := if mode == .auto then nodes else nodes.map (Sheet.fixed hues (mode == .dark))
   el "svg" #[("xmlns", "http://www.w3.org/2000/svg"), ("width", w), ("height", h),
       ("viewBox", s!"{fmtNum (-s.width / 2)} {fmtNum (-s.height / 2)} {w} {h}"), ("role", "img")]
-    (names ++ s.style mode poster ++ nodes)
+    (names ++ s.style mode still.isSome ++ nodes)
 
 /-- The sheet as an SVG document. -/
 def Sheet.toSvg (s : Sheet) (mode : Mode := .auto) (poster : Bool := true) : String :=
@@ -1199,8 +1207,16 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
       #[el "g" #[] (#[seam.animate cycle "animate" #[("attributeName", "opacity")]] ++ seen)]
     else seen
   let still ← stillAt st poster
-  let sheet := { st.sheet (← get) page body with poster := still }
+  let sheet := { st.sheet (← get) page body with poster := some still }
   return (sheet, cycle, (← get).sampled)
+
+/-- The time of the poster of a scene that names none: its end or, when nothing is left there, the
+last boundary at which something is seen. -/
+def Stage.posterTime (st : Stage K) : Write Rat := do
+  let d := st.prep.dur
+  for t in d :: st.scene.boundaries.reverse do
+    if seenHash (← drawnAt st t).items != seenHash #[] then return t
+  return d
 
 /-- The errors of the pictures of the scene at the times `ts`, each with its first time. -/
 def Stage.errors (st : Stage K) (ts : List Rat) : List String :=
@@ -1210,19 +1226,22 @@ def Stage.errors (st : Stage K) (ts : List Rat) : List String :=
   (found.map (·.1)).eraseDups.map fun e => s!"at {(found.lookup e).getD 0} s: {e}"
 
 /-- The scene as an animated SVG file, with what a page needs to show it (`WebData`), or the reasons
-that there is none: a problem of the scene, an error of its picture at a boundary, a loop with a cut
-whose last picture is not its first one. -/
-def _root_.PILean.Scene.web (s : Scene K) (opts : WebOptions := {}) : Except String WebData := do
+that there is none: a problem of the scene (`Scene.check`; among them a loop with a cut whose last
+picture is not its first one), or an error of its picture at a boundary. -/
+def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := {}) :
+    Except String WebData := do
   let refuse := fun (es : List String) =>
     (throw ("the scene is not written: " ++ "; ".intercalate es) : Except String Unit)
-  let problems := s.problems
+  let problems := s.check
   if !problems.isEmpty then refuse (problems.map fun p => (repr p).pretty)
   let st := Stage.of s opts
   let d := st.prep.dur
   let errors := st.errors s.boundaries
   if !errors.isEmpty then refuse errors
-  let posterTime := max 0 (min (s.poster.getD d) d)
   let run : Write WebData := do
+    let posterTime ← match s.poster with
+      | some t => pure (max 0 (min t d))
+      | none => st.posterTime
     let (sheet, cycle, sampled) ← st.film posterTime
     let poster ← st.still posterTime
     let mut pauses : Array WebPause := #[]
