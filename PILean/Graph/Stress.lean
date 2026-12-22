@@ -25,12 +25,16 @@ that the others want for it.
   either.
 
 The arithmetic is of whole numbers with a fixed rounding, and nothing is random. So the places are
-the same on every machine, and the kernel can compute them for a small graph: a picture of them can
-have the standing `linked`. The places are multiples of `2 ^ -grid`.
+the same on every machine, and the kernel can compute them for a small graph. The places are
+multiples of `2 ^ -grid`.
+
+A figure with a linked theorem has the places written as data (`#eval g.stressPlaces` gives them):
+the check of its standing reduces the value of the picture step by step, and would compute the
+layout again at each step.
 
 What is proved is the number of the places and their grid. That the drawing is a good one is tested
-and not stated; it can have crossings (`Graph.straightCrossings`), also when the graph has a drawing without
-one (`PILean.Graph.Planar`).
+and not stated; it can have crossings (`Graph.straightCrossings`), also when the graph has a drawing
+without one (`PILean.Graph.Planar`).
 
 The work is of the order `n³` for the distances and `n²` for each round, for `n` nodes.
 

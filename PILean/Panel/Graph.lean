@@ -35,7 +35,8 @@ move them.
 | Name | What it is |
 |---|---|
 | `v3` | node 3 (`Graph.nodeName`) |
-| `e0-2` | the edge from node 0 to node 2 (`Graph.edgeName`); more edges with these ends are `e0-2-1`, `e0-2-2`, … |
+| `e0-2` | the edge from node 0 to node 2 (`Graph.edgeName`) |
+| `e0-2-1`, `e0-2-2`, … | more edges from node 0 to node 2 |
 | `cluster0`, `cluster0-title` | the frame of cluster 0 and its title |
 | `e0-2-label` | in `g.layered`, the label of the edge |
 
@@ -44,8 +45,8 @@ As in the other layouts, an edge that names a node outside the graph is not draw
 
 ## Edges
 
-An edge ends at the measured border of its nodes. A self-loop is a loop of the core. In `g.at`, edges
-between the same two nodes, in either direction, are bent apart; a bend for one edge is
+An edge ends at the measured border of its nodes. A self-loop is a loop of the core. In `g.at`,
+edges between the same two nodes, in either direction, are bent apart; a bend for one edge is
 `GraphPanel.bends`. The arrowhead is drawn when the graph and the edge are directed. Each look is
 data of the options `GraphPanel`, by the number of the node or of the edge in the graph.
 
@@ -62,7 +63,7 @@ data of the options `GraphPanel`, by the number of the node or of the edge in th
 * `Graph.drawnEdges_at`: its edges are the edges of the graph, in order, each from its source to its
   target, with an arrowhead exactly when it is directed.
 * `Graph.center?_at`: in the resolved picture, whatever the options, node `i` is at its point.
-* `FinGraph.drawnEdges_at`: for the graph of a relation, the edges are the related pairs.
+* `Diagram.FinGraph.drawnEdges_at`: for the graph of a relation, the edges are the related pairs.
 * `Graph.drawnEdges_layered`: the edges of `g.layered` are the edges of the graph, in order.
 * `Graph.nodeName_injective`.
 -/
@@ -281,7 +282,7 @@ def Impl.layoutElems (g : Graph) (l : Layout) (k : Rat) (o : GraphPanel) : List 
     let k := ((es.take i).map fun e => (e.src, e.dst)).count (e.src, e.dst)
     node (edgeName e.src e.dst k ++ "-label") t.text
       |>.pos (.pt ((lo.1 + hi.1) / 2, (lo.2 + hi.2) / 2))
-      |>.paint (.flat .page true) |>.noStroke |>.innerSep 2
+      |>.shape .rect |>.paint (.flat .page true) |>.noStroke |>.innerSep 2
   clusters ++ nodes ++ edges ++ labels
 
 /-- The graph as a panel with its layered layout (`Graph.layout`) and the routes of that layout as
@@ -291,8 +292,9 @@ illustration. The edges are those of the graph (`Graph.drawnEdges_layered`).
 `o` and `st` are the options and the style of the layout: they decide the places and the sizes of
 the boxes of the nodes, and not the colors, which are those of the picture. 40 pixels of the layout
 are one unit of the picture times `panel.unit`. The sizes of the nodes are in points, so the picture
-looks like the old drawing of the graph when a unit is 40 points: `{ p.picture with unit := some
-40 }`. A bend, a side of a loop and a shape in `panel` have no part. -/
+looks like the drawing of the layout itself when a unit is 40 points:
+`{ p.picture with unit := some 40 }`. A bend, a side of a loop and a shape in `panel` have no
+part. -/
 def layered (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (panel : GraphPanel := {}) :
     Panel Rat :=
   let l := g.layout o st
@@ -305,8 +307,8 @@ def layered (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (panel : G
 
 /-! ### Reading a graph back -/
 
-/-- The nodes among the elements at exact points, in order: the name, the text and the point of each.
-A node placed by another element is not among them. -/
+/-- The nodes among the elements at exact points, in order: the name, the text and the point of
+each. A node placed by another element is not among them. -/
 def drawnNodes (es : List (Elem Rat)) : List (String × String × (Rat × Rat)) :=
   es.filterMap fun
     | .leaf (.node n (.pt p) t .center _ _ _) => some (n, t, p)
@@ -317,8 +319,8 @@ def Impl.nodeOf : Coord Rat → Option String
   | .border n _ | .anchor n _ => some n
   | _ => none
 
-/-- The edges among the elements, in order: for each path from a node to a node, the names of the two
-nodes, and whether it has an arrow tip at its end. -/
+/-- The edges among the elements, in order: for each path from a node to a node, the names of the
+two nodes, and whether it has an arrow tip at its end. -/
 def drawnEdges (es : List (Elem Rat)) : List (String × String × Bool) :=
   es.filterMap fun
     | .leaf (.path _ (.segs (.move a :: ss) _) st _) =>

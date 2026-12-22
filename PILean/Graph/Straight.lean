@@ -30,8 +30,8 @@ nodes are one segment (`Graph.segments`). A panel bends such edges apart (`PILea
 
 * `Graph.mem_segments`: what a segment is.
 * `Graph.onSegment_iff`: the test of a point on a segment is right.
-* `Graph.straightCrossings_eq_nil_iff`: the list of faults is empty exactly when there is no crossing. So
-  `NoCrossing` is decidable, and the kernel decides it for a graph and its places.
+* `Graph.straightCrossings_eq_nil_iff`: the list of faults is empty exactly when there is no
+  crossing. So `NoCrossing` is decidable, and the kernel decides it for a graph and its places.
 
 The points in these statements are rational. Two segments between rational points that have a common
 point have a rational one, so nothing is lost.
@@ -463,7 +463,7 @@ theorem Impl.crossInside_symm {a b c d : Rat × Rat} (h : crossInside a b c d = 
   exact ⟨h.2, h.1⟩
 
 /-- The list of the faults is empty exactly when the drawing has no crossing. -/
-theorem crossings_eq_nil_iff (g : Graph) (P : Array (Rat × Rat)) :
+theorem straightCrossings_eq_nil_iff (g : Graph) (P : Array (Rat × Rat)) :
     g.straightCrossings P = [] ↔ g.NoCrossing P := by
   have hsym : ∀ x y : (Nat × Nat) × (Rat × Rat) × (Rat × Rat),
       ((if crossInside x.2.1 x.2.2 y.2.1 y.2.2 = true then some (Crossing.edges x.1 y.1)
@@ -478,8 +478,9 @@ theorem crossings_eq_nil_iff (g : Graph) (P : Array (Rat × Rat)) :
     intro a b
     have : area a b a = 0 := by unfold area; grind
     simp [crossInside, this]
-  simp only [straightCrossings, List.append_eq_nil_iff, Impl.pairFaults_eq_nil, List.flatMap_eq_nil_iff,
-    List.filterMap_eq_nil_iff, List.mem_map, List.mem_range, List.pairwise_map]
+  simp only [straightCrossings, List.append_eq_nil_iff, Impl.pairFaults_eq_nil,
+    List.flatMap_eq_nil_iff, List.filterMap_eq_nil_iff,
+    List.mem_map, List.mem_range, List.pairwise_map]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
     have hp : ∀ i < g.nodes.size, ∀ j < g.nodes.size, placeOf P i = placeOf P j → i = j := by
@@ -607,7 +608,7 @@ theorem crossings_eq_nil_iff (g : Graph) (P : Array (Rat × Rat)) :
 /-- A drawing without a crossing is decidable: `by decide +kernel` proves it for a graph and its
 places. -/
 instance (g : Graph) (P : Array (Rat × Rat)) : Decidable (g.NoCrossing P) :=
-  decidable_of_iff _ (crossings_eq_nil_iff g P)
+  decidable_of_iff _ (straightCrossings_eq_nil_iff g P)
 
 /-! ### What the layouts share -/
 
