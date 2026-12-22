@@ -48,25 +48,27 @@ it one (`PILeanVerso.LeanLinks`), with a visible focus ring. A link is never put
   drag pans; on the focused view `+`, `-` and `0` zoom and reset and the arrows pan (with Ctrl, ⌘
   or Alt held, keys are left to the browser).
 * **Motions** (`motionCss`; the markup is `PILeanVerso.motionHtml`). A motion's moving picture
-  is an inline picture of its own, shown on its clock from the page's load; hovering or focusing
-  it shows its poster's still in its box (its clock runs on under the still), and the page's
-  `data-motion="reduce"`, the reader's `prefers-reduced-motion: reduce` and print show its stills
-  with their captions instead, in a grid whose columns keep every still at `stillFraction` of its
-  width or more, or as wide as the grid, and never larger than its own (`stillColumnCss`). The
-  moving picture is hidden by `visibility` or `opacity` (out of the flow where it must take no
-  space), never by `display: none`, in print too, so that it follows its clock when it is shown
-  again.
+  is an inline picture of its own. The page player (`PILeanVersoManual.Player`) runs it, with
+  controls. On a page whose player does not run, it is shown on its clock from the page's load;
+  hovering or focusing it shows its poster's still in its box (its clock runs on under the still),
+  and the page's `data-motion="reduce"` and the reader's `prefers-reduced-motion: reduce` show its
+  stills with their captions instead. Print always does. Where the browser says that scripts are
+  off (`scripting: none`), the stills are shown below the moving picture. The grid's columns keep
+  every still at `stillFraction` of its width or more, or as wide as the grid, and never larger
+  than its own (`stillColumnCss`). The moving picture is hidden by `visibility` or `opacity` (out
+  of the flow where it must take no space), never by `display: none`, in print too, so that it
+  follows its clock when it is shown again.
 * **Announcements.** One polite status region per explorer says the step after previous or next
   (`Step 2 of 4: …`, or `a = 3` for a parameter); a slider says its value itself
   (`aria-valuetext`); nothing is announced when the page loads or while the steps play. A reader who
-  asks for reduced motion gets no play
-  button and no transitions.
+  asks for reduced motion gets no play button of an explorer and no transitions.
 
 ## Main definitions
 
 * `domSafe`, `prefixNode`, `inlineSvgText`, `themeCss`, `inlineCss`, `explorerHtml`, `explorerJs`,
   `explorerCss`.
-* `motionCss`, `motionOffRules`, `motionHiddenRendition`: the stylesheet of motions shown in a page.
+* `motionCss`, `motionOffRules`, `stillsShownRules`, `motionHiddenRendition`: the stylesheet of
+  motions shown in a page.
 * `stillFraction`, `stillColumnMin`, `stillColumnClasses`, `stillColumnRules`, `stillColumnCss`,
   `stillColumns`: the
   columns of grids of stills.
@@ -519,6 +521,14 @@ def stillColumns : String :=
 it runs with the class `pilean-player-live`). -/
 def unplayed : String := ".pilean-motion:not(.pilean-player-live)"
 
+/-- The rules that show the stills of the motions that the selector `motion` names, as a grid with
+their captions, its columns sized from the stills' widths (`stillColumns`). -/
+def stillsShownRules (motion : String) : String :=
+  s!"{motion} .pilean-motion-keys \{position:static;width:auto;height:auto;margin:0;\
+    overflow:visible;clip:auto;clip-path:none;white-space:normal;display:grid;\
+    grid-template-columns:{stillColumns};gap:0.75rem;justify-items:center;align-items:start}\
+    {motion} .pilean-motion-key-pic \{display:block}"
+
 /-- The rules that turn a motion's animation off, for the motions that the selector `motion` names,
 below the selector prefix `pre`
 (`html[data-motion="reduce"] ` for the motion switch, empty inside a media query): the stage is
@@ -534,12 +544,7 @@ def motionOffRules (pre : String) (motion : String := unplayed) : String :=
     position:absolute;top:0;left:0;pointer-events:none}\
     {pre}{motion}.pilean-motion-bare svg.pilean-motion-live \{opacity:0}\
     {pre}{motion}.pilean-motion-bare .pilean-motion-still \{opacity:1}\
-    {pre}{motion} .pilean-motion-keys \{position:static;width:auto;height:auto;margin:0;\
-    overflow:visible;\
-    clip:auto;clip-path:none;white-space:normal;display:grid;\
-    grid-template-columns:{stillColumns};gap:0.75rem;\
-    justify-items:center;align-items:start}\
-    {pre}{motion} .pilean-motion-key-pic \{display:block}\
+    {stillsShownRules (pre ++ motion)}\
     {pre}.pilean-motion-hint \{display:none}"
 
 /-- The rules of the hidden rendition of a motion (the narrow one on wide screens, the wide one
@@ -550,9 +555,11 @@ def motionHiddenRendition : String :=
 
 /-- The stylesheet of motions shown in a page (`PILeanVerso.motionHtml`), scoped under
 `.pilean-motion`. While motion is on, the moving picture is shown and the key stills' captions
-are kept for assistive technology only (visually hidden; their pictures are not drawn). Hovering
-the picture (on a device that hovers) or focusing it (by the keyboard, a click or a tap) shows the
-poster key's still in the picture's own box instead, so nothing around it moves; the moving
+are kept for assistive technology only (visually hidden; their pictures are not drawn), except
+where the browser says that scripts are off (`scripting: none`): there the stills are shown below
+the moving picture. The rules for hovering, focus and motion turned off hold for the motions that
+the page player does not run (`unplayed`); its own look is `playerCss`. Hovering the picture (on a
+device that hovers) or focusing it (by the keyboard, a click or a tap) shows the poster key's still in the picture's own box instead, so nothing around it moves; the moving
 picture is then only made transparent, so its text alternative stays in the accessibility tree,
 and the focused stage has a ring in `--pilean-focus`. Motion is off under the page's
 `data-motion="reduce"` (the Verso Blueprint motion switch), under the reader's
@@ -594,6 +601,8 @@ def motionCss : String :=
   stillColumnCss ++
   motionOffRules "html[data-motion=\"reduce\"] " ++
   "@media (prefers-reduced-motion: reduce){" ++ motionOffRules "" ++ "}" ++
+  "@media (scripting: none){" ++ stillsShownRules ".pilean-motion" ++
+    ".pilean-motion .pilean-motion-keys{margin-top:0.75rem}}" ++
   "@media print{" ++ motionOffRules "" ".pilean-motion" ++ "}"
 
 end PILeanVerso

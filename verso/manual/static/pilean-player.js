@@ -3,8 +3,8 @@
 // PILean's page player: play and pause, a scrub bar with the steps marked, previous and next step,
 // replay, for the animated pictures of a page. It moves the clock of an SVG element of the page
 // (pauseAnimations, unpauseAnimations, setCurrentTime) and changes nothing inside the picture.
-// No network, no eval, no innerHTML: the captions are in the page already, and are only shown,
-// hidden and copied as text.
+// It uses no network, runs no text as code and writes no markup: the captions are in the page
+// already, and are only shown, hidden and copied as text.
 (function () {
   "use strict";
   var page = document.documentElement;
