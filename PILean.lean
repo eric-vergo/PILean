@@ -136,6 +136,7 @@ import PILean.Picture.Page
 import PILean.Picture.Resolve
 import PILean.Picture.Scalar
 import PILean.Picture.Style
+import PILean.Panel.Plane
 
 /-!
 # PILean

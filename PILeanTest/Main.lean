@@ -63,6 +63,7 @@ import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.PictureTrust
 import PILeanTest.HidingChecks
+import PILeanTest.PanelPlane
 import PILeanTest.DecodeChecks
 import PILeanTest.LeantexTrust
 import PILeanTest.Readme
@@ -87,6 +88,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.Panels`,
 `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
+`PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`, `PILeanTest.PanelPlane`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -330,7 +333,8 @@ def main (args : List String) : IO UInt32 := do
     (← IO.FS.withTempDir SceneOutput.ioChecks) ++
     SceneChecks.checks ++ Panels.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
-    (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
+    (← Readme.ioChecks) ++ HidingChecks.checks ++ PanelPlane.checks ++
+    VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
     PictureTrust.wordChecks ++
     (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++

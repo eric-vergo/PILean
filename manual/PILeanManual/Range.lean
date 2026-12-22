@@ -3322,8 +3322,9 @@ tag := "range-table-4-4-2-lines-and-segments"
   * Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`)
   * present: `Plane.line`, `ray`, `segment` (lines clipped to the frame)
   * R1, F1
-  * G-05 Desargues
-  * exact: the two points
+  * G-05 Desargues; built (R1): `lineIn`, `rayIn` in `PILeanTest/PanelPlane.lean`; the extensions of
+    `add`: not built in R1
+  * exact: the two points, and the two ends on the border of the box
 *
   * Dimension line beside a segment, with a label
   * Drawing, Draw a segment (`\tkzDrawSegment` with `dim`)
@@ -3393,7 +3394,8 @@ tag := "range-table-4-4-2-lines-and-segments"
   * Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`)
   * partial: `Plane.tick`, `tickOn`
   * F1
-  * G-02 Nine-point circle
+  * G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in
+    `PILeanTest/PanelPlane.lean`
   * decidable: two segments carry the same mark only when their squared lengths are equal
 *
   * Marks for parallel lines
@@ -3596,7 +3598,8 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Clipping different objects (Intersection of disks; done with clips)
   * present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs
   * R1; C1 (`Picture.Boolean`) for general paths
-  * G-42 Venn regions
+  * G-42 Venn regions; built (R1): `lens`, `diskUnion`, `diskDifference` in
+    `PILeanTest/PanelPlane.lean`
   * exact: the two disks and the operation; the outline of the result: computed and tested, its
     proof in B1; the meeting points: exact with a root, else an enclosure
 *

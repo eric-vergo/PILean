@@ -38,9 +38,10 @@ Each row is one capability. The columns are:
   and `picture-range-nodes` with the row and the cell of the picture, counted from the top left),
   or a check of the test module. "built (A0):" names, for the scene core, a scene of
   `PILeanTest/Scenes.lean`, or a theorem or a check of `PILeanTest/SceneChecks.lean`. "built
-  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "not built
-  in C1" and "not built in A0" mark a row, or a part of a row, of that package that it did not
-  build.
+  (C2):" names, for text, a module of `PILean` and a check of `PILeanTest/TeX.lean`. "built
+  (R1):" names elements of `PILean.Panel.Plane` and the test module that checks them. "not built
+  in C1", "not built in A0" and "not built in R1" mark a row, or a part of a row, of that package
+  that it did not build.
 * **What a link can state**: what a theorem linked to a picture can pin about the part of the
   picture that uses this capability. This column is strict on purpose: a label that says more
   than was proved is the most serious defect this project can have.
@@ -663,7 +664,7 @@ In this table "any field" means any ordered field the picture's point type is bu
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Line, ray and segment through two points, with extensions | Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`) | present: `Plane.line`, `ray`, `segment` (lines clipped to the frame) | R1, F1 | G-05 Desargues | exact: the two points |
+| Line, ray and segment through two points, with extensions | Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`) | present: `Plane.line`, `ray`, `segment` (lines clipped to the frame) | R1, F1 | G-05 Desargues; built (R1): `lineIn`, `rayIn` in `PILeanTest/PanelPlane.lean`; the extensions of `add`: not built in R1 | exact: the two points, and the two ends on the border of the box |
 | Dimension line beside a segment, with a label | Drawing, Draw a segment (`\tkzDrawSegment` with `dim`) | absent | F1 (open question 4) | G-01 Pythagoras (variant) | exact: the two ends and the offset as data; position only for the label |
 | Perpendicular bisector (mediator) | Straight lines (`\tkzDefLine` with `mediator`) | absent | F1 | G-02 Nine-point circle | exact in any field |
 | Perpendicular and parallel through a point | Straight lines (`perpendicular`, `orthogonal`, `parallel`) | partial: `Exact.foot` | F1 | G-01 Pythagoras | exact in any field |
@@ -673,7 +674,7 @@ In this table "any field" means any ordered field the picture's point type is bu
 | Tangents to a circle from a point | Straight lines (`tangent from`) | absent | F1 | G-06 Steiner chain | exact with a root, else an enclosure |
 | Common tangents of two circles | Special points, Internal and external similitude centers (an example builds the common tangents) | absent | F1 | G-23 Ford circles | exact with a root, else an enclosure |
 | Radical axis of two circles | Miscellaneous and mathematical tools, Radical axis (`\tkzDefRadicalAxis`) | absent | F1 | G-06 Steiner chain (variant) | exact in any field |
-| Marks on segments and arcs for equal lengths | Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`) | partial: `Plane.tick`, `tickOn` | F1 | G-02 Nine-point circle | decidable: two segments carry the same mark only when their squared lengths are equal |
+| Marks on segments and arcs for equal lengths | Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`) | partial: `Plane.tick`, `tickOn` | F1 | G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in `PILeanTest/PanelPlane.lean` | decidable: two segments carry the same mark only when their squared lengths are equal |
 | Marks for parallel lines | Predefined styles, How to use arrows (arrows on the middle point of a line segment) | absent | F1 | G-01 Pythagoras (variant) | decidable: the mark is allowed only when the cross product is zero |
 
 ### 4.3 Triangles and polygons
@@ -706,7 +707,7 @@ In this table "any field" means any ordered field the picture's point type is bu
 | Arc by center and two points, or by angles, or by radius | Drawing, Drawing arcs (`\tkzDrawArc` with `towards`, `rotate`, `R`, `R with nodes`, `angles`, `delta`, `reverse`) | partial: `Plane.arc` by angles (floating) | C1 (`Seg.arc`), F1 | G-03 Inscribed angle | exact: center and end points; by angles: exact when the field holds the turns, else floating (angle unit: open question 1) |
 | Sector, drawn and filled | Drawing (`\tkzDrawSector`); Filling (`\tkzFillSector`) | present: `Plane.sector` (by floating angles) | R1, F1 | G-16 Root systems (Weyl chamber) | exact: center and end points |
 | Filled disk | Filling, Coloring a disc (`\tkzFillCircle`) | present: `Plane.disk` | R1 | G-42 Venn regions | exact: center and radius |
-| Regions of two disks: lens, union, difference | Clipping different objects (Intersection of disks; done with clips) | present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs | R1; C1 (`Picture.Boolean`) for general paths | G-42 Venn regions | exact: the two disks and the operation; the outline of the result: computed and tested, its proof in B1; the meeting points: exact with a root, else an enclosure |
+| Regions of two disks: lens, union, difference | Clipping different objects (Intersection of disks; done with clips) | present: `Plane.lens`, `diskUnion`, `diskDifference` with exact arcs | R1; C1 (`Picture.Boolean`) for general paths | G-42 Venn regions; built (R1): `lens`, `diskUnion`, `diskDifference` in `PILeanTest/PanelPlane.lean` | exact: the two disks and the operation; the outline of the result: computed and tested, its proof in B1; the meeting points: exact with a root, else an enclosure |
 | Ellipse by center and axes | Drawing (`\tkzDrawEllipse`) | absent in plane figures | F1 (`Seg.conic`) | G-04 Conics | exact: center and axes |
 | Conics by focus, directrix and eccentricity; by five points | not in tkz-euclide (the companion package tkz-elements: name not confirmed) | absent | F1 | G-04 Conics | exact: the conic's equation in any field; decidable: a given rational point lies on it |
 | Locus of a point that depends on a parameter | Examples (a locus is made by repeated construction; this chapter was not compared) | absent | F1 (a list of exact points, joined) | G-04 Conics (locus variant) | exact: each sampled point; the joined curve between samples: illustration |
