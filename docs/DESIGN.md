@@ -1904,34 +1904,69 @@ own.
 ### A motion shown in a page
 
 The Verso adapters (`verso/`, `verso/manual/`) show a motion inline wherever `:::figure` names one
-(`PILeanVerso.motionHtml`, `PILeanVerso.motionCss`); nothing of it needs a script.
+(`PILeanVerso.motionHtml`, `PILeanVerso.motionCss`), with the *page player*: controls below the
+picture, run by one small script of the site. Without the script the picture still plays and its
+stills are still there.
 
+* **The film.** What the player must know of an animated picture is a `PILeanVerso.Film`, whatever
+  made the picture: the moving picture and its narrow rendition (`InlineSvg`), every animation of
+  which runs on the clock of its `svg` element and repeats after `duration`; the part of the cycle
+  the scrub bar covers (`first`, `last`); the steps (`FilmStep`: a name, the moment `time` at which
+  the picture is the step's still, the moment `start` from which its caption is shown, the caption,
+  the suffix of its still's files); and the poster's moment and still. Times are exact.
+  `Film.problem?` says why a film cannot be shown; such a film fails the build. `Film.ofMotion` is
+  the film of a motion: its steps are the keys that are stills, a step's moment is the middle of
+  the part of the key's rest in which it is shown still (`Timeline.restTime`), its caption is
+  shown from the end of the rest on the still before, while the picture moves to it, and the bar
+  leaves out the fades of the seam, where the picture is empty. `FilmStep.ofPauses` makes the
+  steps of a film that has pause points only. `filmHtml` writes the markup of any film. All of it
+  is the adapter's: the figures' files and fingerprints do not depend on the player.
+* **The player.** `playerHtml` writes, after the stage, the group `div.pilean-player` with the
+  attribute `hidden`: play and pause, a scrub bar (a slider over a drawing of the bar with a mark
+  at each step's moment), previous and next step, replay; under them the captions of the steps, in
+  one cell of a grid, the current one shown, so that the page keeps its place when the step
+  changes; and a polite status region. `pilean-player.js` shows the controls, marks the motion
+  `pilean-player-live` and drives the clocks of both renditions with `pauseAnimations`,
+  `unpauseAnimations` and `setCurrentTime`. It changes nothing inside a picture, writes no markup
+  and no style, asks for nothing over the network, and handles captions as text only. A film
+  starts when half of it is in view (or it fills half of the window) and pauses when less than a
+  quarter is, or when the page is hidden; a film the reader paused stays paused. Previous and next
+  stop at a step and say its caption once; nothing is said while a film plays. A click on the
+  picture plays and pauses. In the player, space plays and pauses, the arrows go a step back and
+  on, and on the bar they move a little, with Home, End and Page Up and Page Down (a step); keys
+  with Ctrl, ⌘, Alt or Shift are left to the browser, and Tab goes through the five controls and
+  out. The last moment of the cycle is its first one again, so the bar stops a millisecond before
+  it. While motion is off (the page's `data-motion="reduce"` or the reader's reduced motion, both
+  watched) a film waits on its poster and moves only when the reader plays it. In print the
+  controls are away and the stills are shown. Only a site that shows a motion carries the script
+  and `pilean-player.css` (`traverseFigureWith`).
 * **Markup.** A wrapper `div.pilean-motion` with the attribute `data-bp-motion` (what the Verso
   Blueprint motion switch looks for) holds the *stage* and the *stills*. The stage is a focusable
   group named "Figure N, animation". It holds the moving picture (`MotionData.live`) as an inline
-  `svg.pilean-motion-live` named by the figure's text alternative and, for a picture of panels
-  with a narrow rendition, the narrow one's beside it; both are in the page from its load, since
-  an `svg` inserted by a script would start a clock of its own. Over them lies the poster key's
-  still (`span.pilean-motion-still`, hidden from assistive technology): the poster key's files,
-  light and dark, the narrow rendition's as the source for small screens. After the stage comes
-  the ordered list of stills `ol.pilean-motion-keys`, named "The key frames of Figure N": each
-  still as a picture of its files (`-key-k`, `-narrow-key-k`, the `-dark` twins that follow the
-  page's theme; `k` its key, `MotionData.stillKeys`), loaded lazily, with its caption "Step k of
-  N: …", where `k` counts the stills and `N` is their number (a key that is not a still has no
-  step here). Each picture's `img` carries the wide file's `width` and `height`, and its
-  `source` for small screens the narrow file's own, so a lazy still reserves the box it is drawn
-  in at every width (a `source` without them would leave the wide file's box until the narrow
-  file loads: measured, a box 203 pixels tall becoming 668). Assistive technology reads
-  the picture's text alternative, then the list once while motion is on; with motion off the
-  stage is hidden from it and only the list is read. The moving picture gets no declaration
-  links: hovering or focusing it shows the still instead, so they could not be reached.
-* **Caption.** A motion's caption ends with a quiet note: "Animation; a still replaces it while
-  you point at it or focus it, or after a click or tap until you click elsewhere."
-  (`PILeanVerso.motionHintText`, both adapters; hidden while motion is off and in print). The still
-  covers the picture; it does not stop the clock, so when the still goes the picture is where its
-  clock has got to. On a Blueprint site the note is followed by the switch's link, "Animations can
-  be turned off in the page menu." (`PILeanVerso.motionLinkText`), which the Blueprint shows only
-  when its script runs.
+  `svg.pilean-motion-live` named by the figure's text alternative and, for a picture of panels with
+  a narrow rendition, the narrow one's beside it; both are in the page from its load, since an
+  `svg` inserted by a script would start a clock of its own. Over them lies the poster key's still
+  (`span.pilean-motion-still`, hidden from assistive technology): the poster key's files, light and
+  dark, the narrow rendition's as the source for small screens. After the stage come the player's
+  controls and the ordered list of stills `ol.pilean-motion-keys`, named "The key frames of Figure
+  N": each still as a picture of its files (`-key-k`, `-narrow-key-k`, the `-dark` twins that
+  follow the page's theme; `k` its key, `MotionData.stillKeys`), loaded lazily, with its caption
+  "Step k of N: …", where `k` counts the stills and `N` is their number (a key that is not a still
+  has no step here). Each picture's `img` carries the wide file's `width` and `height`, and its
+  `source` for small screens the narrow file's own, so a lazy still reserves the box it is drawn in
+  at every width (a `source` without them would leave the wide file's box until the narrow file
+  loads: measured, a box 203 pixels tall becoming 668). Assistive technology reads the picture's
+  text alternative, the player's controls, then the list once; with motion off and no player the
+  stage is hidden from it and only the list is read. The moving picture gets no declaration links:
+  without the player, hovering or focusing it shows the still instead, so they could not be
+  reached.
+* **Caption.** Where the player does not run, a motion's caption ends with a quiet note:
+  "Animation; a still replaces it while you point at it or focus it, or after a click or tap until
+  you click elsewhere." (`PILeanVerso.motionHintText`, both adapters; hidden by the player, while
+  motion is off and in print). The still covers the picture; it does not stop the clock, so when
+  the still goes the picture is where its clock has got to. On a Blueprint site the note is
+  followed by the switch's link, "Animations can be turned off in the page menu."
+  (`PILeanVerso.motionLinkText`), which the Blueprint shows only when its script runs.
 * **Text alternative.** The directive's `alt`; where the Blueprint adapter takes the doc string
   instead, its first paragraph without code marks, so the name read aloud has no markup.
 * **Ids.** Every id, reference to an id and `data-pilean-actor` of a moving picture gets a prefix
@@ -1941,35 +1976,38 @@ The Verso adapters (`verso/`, `verso/manual/`) show a motion inline wherever `::
 * **Theme.** The moving picture's own `style` element restyles its light colours under the page's
   dark theme (`themeCss`), as for any inline picture; only `transform` and `opacity` are animated,
   so the restyling holds while it moves.
-* **What is shown.** Motion on (the default): the moving picture; the stills' captions stay in the
-  accessibility tree, visually hidden, their pictures not drawn. Hover (on a device that hovers,
-  `@media (hover: hover)`, so a tap on a phone does not leave it stuck) and focus (the keyboard, a
-  click or a tap; the stage then has a 3-pixel ring in `--pilean-focus`, more than 3:1 against the
-  light and the dark page): the poster key's still in the picture's own box, so nothing around it
-  moves; the moving picture is only made transparent, so its text alternative stays in the
-  accessibility tree, and its clock runs on underneath. After a click or a tap the still stays,
-  through the focus, until a click elsewhere moves the focus away, as the caption's note says.
-  Motion off (the root's `data-motion="reduce"`, which the Blueprint's switch sets, or the
-  reader's `prefers-reduced-motion: reduce`) and print: the stage is hidden and the stills are a
-  grid with their captions. Without JavaScript the same, by the stylesheet alone. Small screens
-  (560 pixels or less, the plane figures' breakpoint): the narrow rendition, and the narrow
-  stills.
-* **Why the poster under hover and focus.** Pointing at the picture, focusing it or clicking it is
-  the reader's way to stop the motion in the page without a script (moving content that starts
-  by itself and lasts more than five seconds needs a way to pause, stop or hide it, WCAG 2.2,
-  2.2.2), beside turning motion off. The still shown is the poster key's, which makes the picture
-  jump to another state when the pointer arrives in the middle of the cycle. The alternatives
-  weighed: freezing the picture where its clock is needs `SVGSVGElement.pauseAnimations()`, a
-  script, since no style rule pauses SMIL (`animation-play-state` reaches CSS animations only);
-  dimming it, or laying something over it, leaves it moving, so it stops nothing; and the still
-  of the key nearest the moment cannot be chosen by a style rule, which cannot read the SMIL
-  clock: a CSS animation stepping through the stills beside it would be a second clock, started
-  when its style applies rather than when the picture's timeline starts, drifting from it, and
-  in the middle of a move no key is the moment's either. The poster stays: one chosen state, the
-  same each time (the still that reduced motion and print show too), so the jump is to a known
-  picture, and moving the pointer away shows the picture where its clock has got to. The
-  caption's note says that a still replaces the picture, which is true of the poster, and names
-  no step.
+* **What is shown without the player** (its script blocked, or scripts off). Motion on (the
+  default): the moving picture; the stills' captions stay in the accessibility tree, visually
+  hidden, their pictures not drawn. Hover (on a device that hovers, `@media (hover: hover)`, so a
+  tap on a phone does not leave it stuck) and focus (the keyboard, a click or a tap; the stage then
+  has a 3-pixel ring in `--pilean-focus`, more than 3:1 against the light and the dark page): the
+  poster key's still in the picture's own box, so nothing around it moves; the moving picture is
+  only made transparent, so its text alternative stays in the accessibility tree, and its clock
+  runs on underneath. After a click or a tap the still stays, through the focus, until a click
+  elsewhere moves the focus away, as the caption's note says. Motion off (the root's
+  `data-motion="reduce"`, which the Blueprint's switch sets, or the reader's
+  `prefers-reduced-motion: reduce`) and print: the stage is hidden and the stills are a grid with
+  their captions. All of it is the stylesheet's alone (its rules leave out the motions that the
+  player runs, `PILeanVerso.unplayed`). Where the browser says that scripts are off (`@media
+  (scripting: none)`) the stills are a grid below the moving picture. Firefox stops the clock of
+  every SVG picture when scripts are off: there the picture stands, over its stills. Small screens
+  (560 pixels or less, the plane figures' breakpoint): the narrow rendition, and the narrow stills.
+* **Why the poster under hover and focus.** Where the player does not run, pointing at the picture,
+  focusing it or clicking it is the reader's way to stop the motion in the page without a script
+  (moving content that starts by itself and lasts more than five seconds needs a way to pause, stop
+  or hide it, WCAG 2.2, 2.2.2), beside turning motion off. The still shown is the poster key's,
+  which makes the picture jump to another state when the pointer arrives in the middle of the
+  cycle. The alternatives weighed: freezing the picture where its clock is needs
+  `SVGSVGElement.pauseAnimations()`, a script, since no style rule pauses SMIL
+  (`animation-play-state` reaches CSS animations only); dimming it, or laying something over it,
+  leaves it moving, so it stops nothing; and the still of the key nearest the moment cannot be
+  chosen by a style rule, which cannot read the SMIL clock: a CSS animation stepping through the
+  stills beside it would be a second clock, started when its style applies rather than when the
+  picture's timeline starts, drifting from it, and in the middle of a move no key is the moment's
+  either. The poster stays: one chosen state, the same each time (the still that reduced motion and
+  print show too), so the jump is to a known picture, and moving the pointer away shows the picture
+  where its clock has got to. The caption's note says that a still replaces the picture, which is
+  true of the poster, and names no step.
 * **The grid of stills.** Its columns are sized from the stills' own width `w` (the poster key's
   still; the narrow rendition's on small screens), which the adapter knows from the files: each
   column is at least `3/4 · w` wide, rounded up to a pixel (`PILeanVerso.stillColumnMin`,
@@ -1999,26 +2037,30 @@ The Verso adapters (`verso/`, `verso/manual/`) show a motion inline wherever `::
   nothing around it, and the hidden rendition takes no space. Turning motion off replaces the
   picture by the taller grid of stills, a change the reader asked for.
 * **The figure's page.** The motion is shown without its list of stills (`pilean-motion-bare`:
-  turning motion off shows the poster's still in the stage), since the page shows them below, once:
-  the standing (for a linked motion, what a theorem about a motion can state, `motionLinkedWords`),
-  `MotionData.words` (with `MotionData.checkWords` for a motion not checked strictly), the table of
-  the steps (each step's keys, its duration exactly, and each move with its panel, actor and
-  `MotionMoveRow.words`, a crossfade marked, a fade's window given; before a step, a row for the
-  rest on its first key when that rest has fades or the key is not a still, and one for the last
-  key's rest likewise) and the stills with their captions, in a grid sized as above; the files (the animated SVGs, the stills, the contact sheet with its PDF) are
+  turning motion off without the player shows the poster's still in the stage), since the page
+  shows them below, once: the standing (for a linked motion, what a theorem about a motion can
+  state, `motionLinkedWords`), `MotionData.words` (with `MotionData.checkWords` for a motion not
+  checked strictly), the table of the steps (each step's keys, its duration exactly, and each move
+  with its panel, actor and `MotionMoveRow.words`, a crossfade marked, a fade's window given;
+  before a step, a row for the rest on its first key when that rest has fades or the key is not a
+  still, and one for the last key's rest likewise) and the stills with their captions, in a grid
+  sized as above; the files (the animated SVGs, the stills, the contact sheet with its PDF) are
   listed with the others, and the contact sheet is among them only. The code comes after all of
   this, and on every figure's page code longer than 60 lines (`codeFoldAbove`, counted over the
-  declarations' source lines) is folded in a `details` element, closed, whose summary says how
-  many declarations and lines it holds; the summary is a tab stop with a 3-pixel focus ring.
-* **Files.** A site writes a motion's outputs (`motionOutputs`) and, of the dark motion, only
-  what its pages show: the SVG of each still at each width (`-key-k-dark`, `-narrow-key-k-dark`).
-  So `7 + 6 s` files for `s` stills with a narrow rendition, `6 + 3 s` without (`7 + 4 s` and
-  `6 + 2 s` without a dark twin; `tools/site/page_check.py`, `motion_files`). The pages reference the animated SVGs (`data-pilean-file`, the moving
-  picture being their body) and the key stills' SVGs; the PNGs of the stills, the poster's PNG
-  and PDF and the contact sheet (SVG, PNG, PDF) are offered on the figure's page for download,
-  for print and for TeX, and the manifest requires the SVG and PNG of each key at each width.
+  declarations' source lines) is folded in a `details` element, closed, whose summary says how many
+  declarations and lines it holds; the summary is a tab stop with a 3-pixel focus ring.
+* **Files.** A site writes a motion's outputs (`motionOutputs`) and, of the dark motion, only what
+  its pages show: the SVG of each still at each width (`-key-k-dark`, `-narrow-key-k-dark`). So `7
+  + 6 s` files for `s` stills with a narrow rendition, `6 + 3 s` without (`7 + 4 s` and `6 + 2 s`
+  without a dark twin; `tools/site/page_check.py`, `motion_files`). The pages reference the
+  animated SVGs (`data-pilean-file`, the moving picture being their body) and the key stills' SVGs;
+  the PNGs of the stills, the poster's PNG and PDF and the contact sheet (SVG, PNG, PDF) are
+  offered on the figure's page for download, for print and for TeX, and the manifest requires the
+  SVG and PNG of each key at each width.
 * **Checks.** PILean's site checks (`tools/site/`, "Site checks" in `verso/README.md`) check every
-  motion a site shows against its files and in Chromium.
+  motion a site shows against its files and in a browser: `motion_browser.py` as a page without the
+  player's script has it, `player_browser.py` with the player, used with the mouse, the keyboard
+  and touch.
 
 ## Open design questions
 

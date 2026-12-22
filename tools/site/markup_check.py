@@ -14,12 +14,20 @@ element named `script`, an attribute whose name starts with `on`, or an attribut
 starts with `javascript:` (ignoring case and white space) is reported. Text, such as a caption
 that spells out markup, is not markup and is not reported.
 
-Inside a motion (`div.pilean-motion`, which must carry `data-bp-motion`) nothing may be active at
-all: besides the above, no link, form control, frame, embedded object, `foreignObject`, `use` or
-`image`; no animation that starts or ends on anything but the clock (`begin` and `end` must be
-clock values, as PILean writes them; not `indefinite`, which would wait for a script), no
-`restart`; and no tab stop but the stage
+Inside a motion (`div.pilean-motion`, which must carry `data-bp-motion`) nothing may be active but
+the page player's controls: outside them, besides the above, no link, form control, frame,
+embedded object, `foreignObject`, `use` or `image`; no animation that starts or ends on anything
+but the clock (`begin` and `end` must be clock values, as PILean writes them; not `indefinite`,
+which would wait for a script), no `restart`; and no tab stop but the stage
 (`div.pilean-motion-stage`, `tabindex="0"`).
+
+The controls are one `div.pilean-player` at most, a child of the motion, and exactly what the
+player needs (`Controls`): the group is `hidden` (it does nothing without the site's script) and
+named; it holds no element and no attribute but those of `PLAYER_PARTS`, so no link, form, frame,
+style, tab stop or autofocus; its buttons are `type="button"`, named, with the actions play and
+replay, and previous and next together, once each; it has one named slider, whose range is not
+empty; one polite status region, empty; and, exactly when it has the step buttons, the captions of
+the steps, each with its times and with text only.
 """
 
 import glob
@@ -30,6 +38,88 @@ import sys
 INERT_IN_MOTION = {"a", "button", "input", "select", "textarea", "form", "iframe", "object",
                    "embed", "foreignobject", "use", "image", "area", "audio", "video"}
 CLOCK = re.compile(r"^\s*[+-]?[0-9:.]+(h|min|s|ms)?(\s*;\s*[+-]?[0-9:.]+(h|min|s|ms)?)*\s*$")
+
+NUMBER = re.compile(r"^\d+(\.\d+)?$")
+ICON = {"class", "viewbox", "width", "height", "aria-hidden", "focusable"}
+SHAPE = {"class", "x", "y", "width", "height", "cx", "cy", "r", "transform"}
+# The elements of the player's controls, with the attributes each may have.
+PLAYER_PARTS = {
+    "div": {"class", "hidden", "role", "aria-label", "data-duration", "data-first", "data-last",
+            "data-poster"},
+    "span": {"class", "role", "aria-live", "aria-atomic"},
+    "p": {"class", "data-start", "data-time", "data-name"},
+    "button": {"type", "data-action", "aria-label", "title"},
+    "input": {"type", "min", "max", "step", "value", "aria-label"},
+    "svg": ICON, "path": {"d", "fill"}, "rect": SHAPE, "circle": SHAPE}
+
+
+class Controls:
+    """The controls of one motion, as the parser meets them, and what is wrong with them."""
+
+    def __init__(self, attrs):
+        self.bad = []
+        self.actions, self.sliders, self.status, self.captions = [], 0, 0, 0
+        self.inside = []
+        if "hidden" not in attrs or attrs.get("role") != "group" or not attrs.get("aria-label"):
+            self.bad.append("the player's controls are not a hidden, named group")
+        self.start("div", attrs, root=True)
+
+    def start(self, tag, a, root=False):
+        if tag not in PLAYER_PARTS:
+            self.bad.append(f"a {tag} element in the player's controls")
+            return
+        extra = sorted(set(a) - PLAYER_PARTS[tag])
+        if extra:
+            self.bad.append(f"the attributes {extra} on a {tag} of the player's controls")
+        if not root and "hidden" in a:
+            self.bad.append("a hidden part of the player's controls")
+        cls = (a.get("class") or "").split()
+        if tag == "button":
+            self.actions.append(a.get("data-action"))
+            if a.get("type") != "button" or not a.get("aria-label"):
+                self.bad.append("a button of the player that is not a named type=button")
+        elif tag == "input":
+            self.sliders += 1
+            lo, hi = a.get("min") or "", a.get("max") or ""
+            if a.get("type") != "range" or not a.get("aria-label") or not NUMBER.match(lo) or \
+                    not NUMBER.match(hi) or float(lo) >= float(hi):
+                self.bad.append("the player's slider is not a named range that is not empty")
+        elif tag == "p":
+            self.captions += 1
+            if "pilean-player-caption" not in cls or \
+                    not all(NUMBER.match(a.get(k) or "") for k in ("data-start", "data-time")):
+                self.bad.append("a paragraph of the player that is not a caption with its times")
+        elif tag == "span" and ("role" in a or "aria-live" in a):
+            self.status += 1
+            if a.get("role") != "status" or a.get("aria-live") != "polite":
+                self.bad.append("a live region of the player that is not a polite status")
+        elif tag == "svg" and a.get("aria-hidden") != "true":
+            self.bad.append("a drawing of the player that is not hidden from assistive technology")
+        if "p" in self.inside:
+            self.bad.append(f"a {tag} element in a caption of the player")
+        if "status" in self.inside:
+            self.bad.append(f"a {tag} element in the player's status region")
+        if tag not in Figures.VOID:
+            self.inside.append("status" if tag == "span" and "role" in a else tag)
+
+    def end(self):
+        if self.inside:
+            self.inside.pop()
+
+    def text(self, data):
+        if data.strip() and self.inside and self.inside[-1] != "p":
+            self.bad.append(f"text in the player's controls outside its captions: {data[:40]!r}")
+
+    def finish(self):
+        steps = sorted(a or "" for a in self.actions)
+        if steps not in (["play", "replay"], ["next", "play", "prev", "replay"]):
+            self.bad.append(f"the player's buttons are {steps}")
+        if self.sliders != 1 or self.status != 1:
+            self.bad.append(f"the player has {self.sliders} sliders and {self.status} status "
+                            "regions, not one of each")
+        if ("prev" in steps) != (self.captions > 0):
+            self.bad.append(f"the player has {self.captions} captions with the buttons {steps}")
+        return self.bad
 
 
 class Figures(html.parser.HTMLParser):
@@ -45,6 +135,8 @@ class Figures(html.parser.HTMLParser):
         self.bad = []
         self.motion = None
         self.motions = 0
+        self.player = None  # the controls being read, and the depth of their element
+        self.players = 0
 
     @staticmethod
     def starts_part(tag, attrs):
@@ -64,8 +156,17 @@ class Figures(html.parser.HTMLParser):
         if self.motion is None and tag == "div" and "pilean-motion" in cls:
             self.motion = len(self.stack)
             self.motions += 1
+            self.had_player = False
             if "data-bp-motion" not in dict(attrs):
                 self.bad.append("a motion without data-bp-motion")
+        elif self.player is not None:
+            self.player[0].start(tag, {k.lower(): v or "" for k, v in attrs})
+        elif self.motion is not None and tag == "div" and "pilean-player" in cls:
+            if self.had_player or len(self.stack) != self.motion + 1:
+                self.bad.append("a second player in a motion, or one that is not its child")
+            self.had_player = True
+            self.players += 1
+            self.player = (Controls({k.lower(): v or "" for k, v in attrs}), len(self.stack))
         elif self.motion is not None:
             a = {k.lower(): v for k, v in attrs}
             if tag in INERT_IN_MOTION:
@@ -91,32 +192,46 @@ class Figures(html.parser.HTMLParser):
         inside = bool(self.stack)
         self.handle_starttag(tag, attrs)
         if inside and tag not in self.VOID and self.stack and self.stack[-1] == tag:
-            self.stack.pop()
+            self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
         if tag not in self.stack:
             return
-        while self.stack and self.stack.pop() != tag:
-            pass
+        while self.stack:
+            top = self.stack.pop()
+            if self.player is not None:
+                if len(self.stack) <= self.player[1]:
+                    self.bad += self.player[0].finish()
+                    self.player = None
+                else:
+                    self.player[0].end()
+            if top == tag:
+                break
         if self.motion is not None and len(self.stack) <= self.motion:
             self.motion = None
 
+    def handle_data(self, data):
+        if self.player is not None:
+            self.player[0].text(data)
+
 
 def main(root: str, least: int = 1) -> int:
-    seen, bad, motions = 0, [], 0
+    seen, bad, motions, players = 0, [], 0, 0
     for path in sorted(glob.glob(root + "/**/index.html", recursive=True)):
         with open(path, encoding="utf-8") as f:
             p = Figures()
             p.feed(f.read())
         seen += p.seen
         motions += p.motions
+        players += p.players
         bad += [f"{path}: {b}" for b in p.bad]
     for line in bad:
         print(f"active markup in a figure: {line}")
     if seen < least:
         print(f"expected at least {least} figures and lists, found {seen}")
         return 1
-    print(f"markup: {seen} figures and lists, none active, {motions} motions with nothing active")
+    print(f"markup: {seen} figures and lists, none active, {motions} motions with nothing "
+          f"active but the controls of {players} players")
     return 1 if bad else 0
 
 

@@ -53,6 +53,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 import motion_browser  # noqa: E402
+import player_browser  # noqa: E402
 from site_browser import Checks, figure_reports, goto, launch, new_page, serve  # noqa: E402
 
 PAGES = ["Pictures-with-proofs/A-function/", "Pictures-with-proofs/Data/",
@@ -885,7 +886,8 @@ def strict_grid_checks(c, browser, site):
     (`style-src-attr 'none'`), the grids of stills keep their widths: with motion off at 1440 px
     the two-panel picture's stills are one column and the small motion's more than one."""
     server, base = serve(site, styles="strict")
-    ctx, page = new_page(browser, viewport={"width": 1440, "height": 900})
+    ctx, page = motion_browser.without_player({"new_page": new_page})["new_page"](
+        browser, viewport={"width": 1440, "height": 900})
     goto(page, base + "Pictures-with-proofs/Motion/")
     page.evaluate("document.documentElement.setAttribute('data-motion', 'reduce')")
     page.wait_for_timeout(1000)
@@ -1108,6 +1110,9 @@ def main(argv):
                       "side by side", [1400, 360], FIGURE_PAGES)
             sbs_server.shutdown()
         c.section("links", link_checks, c, browser, sites)
+        # the page player, with its planted defects
+        c.section("player", player_browser.site_checks, c, browser, base, site, dict(helpers),
+                  motions, shots, True)
         c.section("freeze control", motion_browser.freeze_control, c, browser, engine)
         # every page with a motion: the two chapters' pages and the figures' pages
         motion_browser.motion_pages_checks(
@@ -1131,6 +1136,8 @@ def main(argv):
                 c, browser, manual_base, [(url, f"manual {url}", 2 if url == "Motion/" else 1)
                                           for url in motion_browser.motion_pages(manual)],
                 manual_helpers, motions, shots, workers)
+            c.section("manual player", player_browser.site_checks, c, browser, manual_base, manual,
+                      dict(manual_helpers), motions, shots, False, "manual ")
             manual_server.shutdown()
 
         if plain:

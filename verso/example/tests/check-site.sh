@@ -536,6 +536,28 @@ elif how == "event":
 elif how == "link":
     s = once(s, '<span class="pilean-motion-still"',
              '<a href="x">x</a><span class="pilean-motion-still"')
+elif how.startswith("player-"):
+    # the controls of the first motion of the page, up to its list of stills
+    i = s.index('<div class="pilean-player" hidden')
+    j = s.index('<ol class="pilean-motion-keys', i)
+    box = s[i:j]
+    button = '<button type="button" data-action="play"'
+    s = s[:i] + {
+        "player-missing": lambda: "",
+        "player-shown": lambda: once(box, " hidden", ""),
+        "player-cycle": lambda: once(box, 'data-duration="', 'data-duration="1'),
+        "player-caption": lambda: once(box, "Step 1 of 3: ", "Step 1 of 3: Not "),
+        "player-step": lambda: re.sub(r'data-time="[^"]*"', 'data-time="1"', box, count=1),
+        "player-mark": lambda: re.sub(r'cx="[^"]*%"', 'cx="99%"', box, count=1),
+        "player-poster": lambda: re.sub(r'data-poster="[^"]*"', 'data-poster="1"', box),
+        "player-submit": lambda: once(box, button, button.replace('"button"', '"submit"')),
+        "player-autofocus": lambda: once(box, button, button + ' autofocus=""'),
+        "player-nameless": lambda: once(box, 'aria-label="Play" ', ""),
+        "player-link": lambda: once(box, "Step 1 of 3: ", 'Step 1 of 3: <a href="x">x</a>'),
+    }[how]() + s[j:]
+elif how == "button":
+    s = once(s, '<span class="pilean-motion-still"',
+             '<button type="button">x</button><span class="pilean-motion-still"')
 elif how == "raw-actor":
     op = os.path.join(site, "Figures", "Example.oddMotion", "index.html")
     t = open(op, encoding="utf-8").read()
@@ -553,12 +575,14 @@ elif how == "words":
 open(page, "w", encoding="utf-8").write(s)
 PY
 }
-for how in live poster style poster-group still dark-stills non-still errors-left; do
+for how in live poster style poster-group still dark-stills non-still errors-left \
+    player-missing player-cycle player-caption player-step player-mark player-poster; do
   tamper_motion "$how"
   desc="the inline check refuses a motion whose $how was changed"
   check bash -c "! python3 -I '$site_checks'/inline_check.py '$scratch/page' >/dev/null"
 done
-for how in event link raw-actor; do
+for how in event link raw-actor button player-shown player-submit player-autofocus \
+    player-nameless player-link; do
   tamper_motion "$how"
   desc="the markup check refuses a motion with an added $how"
   check bash -c "! python3 -I '$site_checks'/markup_check.py '$scratch/page' >/dev/null"

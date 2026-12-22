@@ -41,16 +41,25 @@ manifest's `stills`, every key when it lists none; still files exist for those k
 by the key's index), in order: item `i`, of key `k`, shows exactly the files of key `k` likewise,
 with its caption `Step i+1 of N: …`, `N` the number of stills.
 
+The page player's controls (`div.pilean-player`, between the stage and the list) must be the
+motion's (`player_problem`): the cycle is the manifest's; the scrub bar lies in it, with the bar's
+ends the slider's; there is one caption for each still, `Step i+1 of N: …`, the same as those of
+the stills the page lists next, in order; each step begins at or before its moment, not
+before the moment of the step before it, and all of them lie on the bar; the marks are where
+the moments are; and the poster's moment is that of the poster key's step.
+
 Exit status 0 when every picture holds, 1 otherwise (each failure is printed).
 """
 
 import glob
 import hashlib
+import html
 import json
 import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from fractions import Fraction
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 SOURCE_NS = "{https://github.com/eric-vergo/PILean/ns/source/1}"
@@ -282,7 +291,12 @@ def motion_problem(svg, data, figs, path, entry, manifest):
     return same(page_body(svg), live)
 
 
-KEYS = re.compile(r'</div><ol class="pilean-motion-keys(?: [^"]*)?"[^>]*>(.*?)</ol>', re.S)
+PLAYER = re.compile(r'</div>(<div class="pilean-player" [^>]*>.*?<span class="pilean-player-status"'
+                    r'[^>]*></span></div>)', re.S)
+CAPTION = re.compile(r'<p class="pilean-player-caption" data-start="([^"]*)" data-time="([^"]*)"'
+                     r'(?: data-name="[^"]*")?>(.*?)</p>', re.S)
+LISTED = re.compile(r'<p class="pilean-motion-key-caption">(.*?)</p>', re.S)
+KEYS = re.compile(r'<ol class="pilean-motion-keys(?: [^"]*)?"[^>]*>(.*?)</ol>', re.S)
 WRAPPER = re.compile(r'<div class="(pilean-motion(?: [^"]*)?)" data-bp-motion')
 
 
@@ -300,6 +314,45 @@ def key_files(stem, k, manifest, narrow):
     return sorted(pair(stem)), sorted(pair(stem + "-narrow") if narrow else [])
 
 
+def player_problem(player, entry, poster, listed):
+    """None if the controls `player` (their markup) are the motion's, as the module docstring
+    says, else why not. `listed` are the captions of the stills that follow in the page."""
+    attrs = dict(re.findall(r'\b(data-[a-z]+)="([^"]*)"', player.split(">", 1)[0]))
+    try:
+        duration, first, last, at = (float(attrs["data-" + k])
+                                     for k in ("duration", "first", "last", "poster"))
+        steps = [(float(a), float(t), html.unescape(c)) for a, t, c in CAPTION.findall(player)]
+        slider = re.search(r'<input type="range" min="([^"]*)" max="([^"]*)"', player)
+        ends = [float(x) for x in slider.groups()]
+        marks = [float(x) for x in re.findall(
+            r'<circle class="pilean-player-mark" cx="([^"]*)%"', player)]
+    except (KeyError, ValueError, AttributeError) as e:
+        return f"its times cannot be read ({e!r})"
+    if abs(duration - float(Fraction(entry["cycle"]))) > 1e-4:
+        return f"its cycle is {duration} s, the manifest's {entry['cycle']} s"
+    if not 0 <= first < last <= duration or ends != [first, last]:
+        return f"its bar covers {first} to {last} s (slider {ends}) of {duration} s"
+    stills = still_keys(entry)
+    n = len(stills)
+    have = [c for _, _, c in steps]
+    if len(have) != n or any(not c.startswith(f"Step {i + 1} of {n}: ")
+                             for i, c in enumerate(have)):
+        return f"its captions {have} are not the steps 1 to {n}"
+    if have != listed[:n]:
+        return f"its captions are {have}, those of the stills {listed[:n]}"
+    before = first
+    for i, (start, time, _) in enumerate(steps):
+        if not before <= start <= time <= last:
+            return f"step {i + 1} (from {start} s, at {time} s) is out of order"
+        before = time
+    places = [(t - first) / (last - first) * 100 for _, t, _ in steps]
+    if len(marks) != len(places) or any(abs(m - p) > 0.01 for m, p in zip(marks, places)):
+        return f"its marks are at {marks} %, its steps at {places} %"
+    if at != steps[stills.index(poster)][1]:
+        return f"its poster is at {at} s, not at the moment of the step of key {poster}"
+    return None
+
+
 def stills_problem(text, end, path, manifest, entry, poster):
     """None if the pictures shown with the moving picture that ends at `end` are the motion's
     files, as the module docstring says, else why not."""
@@ -312,14 +365,20 @@ def stills_problem(text, end, path, manifest, entry, poster):
     have = (refs(m.group(1), "src"), refs(m.group(1), "srcset"))
     if have != want:
         return f"the still over it shows {have}, not the poster key's files {want}"
-    rest = text[m.end():m.end() + 200]
-    if rest.startswith('</div></div>'):
+    pm = PLAYER.match(text, m.end())
+    if pm is None:
+        return "no player's controls after the stage"
+    listed = [html.unescape(c) for c in LISTED.findall(text, pm.end())]
+    why = player_problem(pm.group(1), entry, poster, listed)
+    if why:
+        return f"the player's controls are not the motion's: {why}"
+    if text.startswith('</div>', pm.end()):
         wrappers = list(WRAPPER.finditer(text, 0, end))
         bare = bool(wrappers) and "pilean-motion-bare" in wrappers[-1].group(1).split()
         return None if bare else "no list of stills, and not marked pilean-motion-bare"
-    lm = KEYS.match(text, m.end())
+    lm = KEYS.match(text, pm.end())
     if lm is None:
-        return "no list of stills after the stage"
+        return "no list of stills after the player's controls"
     items = re.findall(r'<li class="pilean-motion-key"[^>]*>(.*?)</li>', lm.group(1), re.S)
     stills = still_keys(entry)
     n = len(stills)
