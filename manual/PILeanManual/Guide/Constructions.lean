@@ -18,7 +18,7 @@ tag := "constructions"
 %%%
 
 ```lean -show
-namespace PILeanManual.ConstructionsGuide
+namespace ConstructionsGuide
 open PILean PILean.Picture PILean.Picture.Geo
 open PILean.CompGeom (drawSites sortPts)
 open PILean.Exact (QSqrt)
@@ -50,6 +50,8 @@ these constructions, with others:
 The next picture shows the nine-point circle of a triangle.
 
 ```lean
+/-- The nine-point circle of a triangle: the middles of the sides, the feet of the altitudes, and
+the middles between the vertices and the orthocenter. -/
 @[figure]
 def ninePoint : Picture Rat where
   title := "The nine-point circle"
@@ -72,7 +74,7 @@ def ninePoint : Picture Rat where
       dot C |>.label "$C$" .above ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.ninePoint (alt := "A triangle A B C with its three altitudes, which meet at H. A blue circle goes through nine points: the middle of each side, the foot of each altitude, and the middle between H and each vertex.")
+:::figure ConstructionsGuide.ninePoint (alt := "A triangle A B C with its three altitudes, which meet at H. A blue circle goes through nine points: the middle of each side, the foot of each altitude, and the middle between H and each vertex.")
 :::
 
 The theorem {name}`PILean.Picture.Geo.ninePointCircle_contains` states that the nine points are
@@ -101,6 +103,8 @@ The sides of the next triangle are 13, 14 and 15. Thus the centers of its four c
 points.
 
 ```lean
+/-- The incircle and the three excircles of the triangle with the sides 13, 14 and 15, the triangle
+of the excenters, and the bisectors. -/
 @[figure]
 def touching : Picture Rat where
   title := "The four circles that touch the lines of a triangle"
@@ -129,7 +133,7 @@ def touching : Picture Rat where
       dot W |>.label "$I_C$" .below ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.touching (alt := "The three lines of the sides of a triangle, the incircle in blue in the triangle, and the three excircles in orange outside it. The bisectors connect the vertices to the centers of the excircles, and a dashed triangle connects these centers.")
+:::figure ConstructionsGuide.touching (alt := "The three lines of the sides of a triangle, the incircle in blue in the triangle, and the three excircles in orange outside it. The bisectors connect the vertices to the centers of the excircles, and a dashed triangle connects these centers.")
 :::
 
 The theorems {name}`PILean.Picture.Geo.incircle_touches` and
@@ -140,6 +144,8 @@ When the root is not in the rational numbers, use a larger field. The type
 `a` and `b`.
 
 ```lean
+/-- The perpendicular bisector of a segment by compass and straightedge. The field `ℚ(√3)` holds the
+two points where the circles through the ends meet. -/
 @[figure]
 def compassBisector : Picture (QSqrt 3) where
   title := "The perpendicular bisector, by compass and straightedge"
@@ -161,7 +167,7 @@ def compassBisector : Picture (QSqrt 3) where
       dot Q |>.label "$Q$" .right ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.compassBisector (alt := "A segment A B with two dashed circles of the same radius about its ends. Short arcs show where the circles meet, at P and Q. The blue line P Q cuts the segment at its middle M, with a mark of a right angle and marks of equal lengths.")
+:::figure ConstructionsGuide.compassBisector (alt := "A segment A B with two dashed circles of the same radius about its ends. Short arcs show where the circles meet, at P and Q. The blue line P Q cuts the segment at its middle M, with a mark of a right angle and marks of equal lengths.")
 :::
 
 {name}`PILean.Picture.compass` draws the short arc that a compass makes about a point.
@@ -190,6 +196,8 @@ polar of the point, and {name}`PILean.Picture.Geo.pole?` gives the point again.
 common tangents of two circles.
 
 ```lean
+/-- The two tangents of a circle from a point, and the polar of the point, which goes through the
+points of contact. -/
 @[figure]
 def tangentsPolar : Picture Rat where
   title := "Tangents from a point, and its polar"
@@ -214,7 +222,7 @@ def tangentsPolar : Picture Rat where
       dot t.q |>.label "$T$" .belowRight ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.tangentsPolar (alt := "A circle with the center O and a point P outside it. Two blue tangents from P touch the circle at S and T, with marks of right angles between the radii and the tangents and a mark of two equal angles at P. The orange polar of P goes through S and T.")
+:::figure ConstructionsGuide.tangentsPolar (alt := "A circle with the center O and a point P outside it. Two blue tangents from P touch the circle at S and T, with marks of right angles between the radii and the tangents and a mark of two equal angles at P. The orange polar of P goes through S and T.")
 :::
 
 {name}`PILean.Picture.Geo.tangentAt_perpendicular` states that a tangent is perpendicular to the
@@ -233,6 +241,7 @@ three circles meet in {name}`PILean.Picture.Geo.radicalCenter`. No square root i
 all results are rational.
 
 ```lean
+/-- Three circles, their three radical axes, and the radical center. -/
 @[figure]
 def radical : Picture Rat where
   title := "The radical center of three circles"
@@ -250,7 +259,7 @@ def radical : Picture Rat where
       dot R |>.label "$R$" .right ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.radical (alt := "Three circles that do not touch, and their three radical axes in blue. The three lines meet at one point, R.")
+:::figure ConstructionsGuide.radical (alt := "Three circles that do not touch, and their three radical axes in blue. The three lines meet at one point, R.")
 :::
 
 # Inversion
@@ -277,6 +286,7 @@ def chain (n : Nat) : List (Circ Rat) :=
 ```
 
 ```lean
+/-- The arbelos with a chain of touching circles, by an inversion. -/
 @[figure]
 def pappusChain : Picture Rat where
   title := "A chain of touching circles in the arbelos"
@@ -288,7 +298,7 @@ def pappusChain : Picture Rat where
       semicircle (6, 0) (4, 0) |>.tint (.accent 0) ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.pappusChain (alt := "A large half circle with a smaller half circle in it that touches it at the left end. A chain of blue circles fills the space between them. Each circle touches the two half circles and the next circle, and the circles become smaller to the left.")
+:::figure ConstructionsGuide.pappusChain (alt := "A large half circle with a smaller half circle in it that touches it at the left end. A chain of blue circles fills the space between them. Each circle touches the two half circles and the next circle, and the circles become smaller to the left.")
 :::
 
 ```lean
@@ -312,6 +322,8 @@ def steinerCircles : List (Circ (QSqrt 3)) :=
 ```
 
 ```lean
+/-- A chain of Steiner: a closed ring of touching circles between two circles, by an inversion of a
+ring of equal circles. -/
 @[figure]
 def steiner : Picture (QSqrt 3) where
   title := "A chain of Steiner"
@@ -319,7 +331,7 @@ def steiner : Picture (QSqrt 3) where
     if i < 2 then c.draw else c.draw |>.tint (.accent 0)
 ```
 
-:::figure PILeanManual.ConstructionsGuide.steiner (alt := "A small circle inside a large circle, not in its middle. Six blue circles of different sizes fill the space between them. Each one touches the two circles and its two neighbors.")
+:::figure ConstructionsGuide.steiner (alt := "A small circle inside a large circle, not in its middle. Six blue circles of different sizes fill the space between them. Each one touches the two circles and its two neighbors.")
 :::
 
 ```lean
@@ -349,6 +361,7 @@ The picture tests the statement in the field. If the statement is false, the pic
 * {name}`PILean.Picture.rightAngle` is the mark of a right angle.
 
 ```lean
+/-- The marks that the data must satisfy, on a parallelogram, and a dimension line. -/
 @[figure]
 def marks : Picture Rat where
   title := "Marks that the data satisfy"
@@ -370,7 +383,7 @@ def marks : Picture Rat where
       dot D |>.label "$D$" .left ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.marks (alt := "A parallelogram A B C D. Single and double arrowheads mark the two pairs of parallel sides, and single and double arcs mark the two pairs of equal angles. A blue sector fills an angle at A between the side and a dashed line. A dimension line below the side A B has the label a.")
+:::figure ConstructionsGuide.marks (alt := "A parallelogram A B C D. Single and double arrowheads mark the two pairs of parallel sides, and single and double arcs mark the two pairs of equal angles. A blue sector fills an angle at A between the side and a dashed line. A dimension line below the side A B has the label a.")
 :::
 
 ```lean (name := falseMark)
@@ -392,6 +405,8 @@ The marks of the next picture show why an inscribed angle is half of the central
 have equal lengths, so each of the two triangles has two equal angles.
 
 ```lean
+/-- An inscribed angle is half of the central angle on the same arc: the two radii to the vertex
+make two triangles with equal sides. -/
 @[figure]
 def inscribed : Picture Rat where
   title := "The inscribed angle"
@@ -414,7 +429,7 @@ def inscribed : Picture Rat where
       dot C |>.label "$C$" .above ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.inscribed (alt := "A circle with the center O and three points A, B and C on it. The blue angle at C and the orange angle at O are on the same arc. Single and double arcs mark the equal angles of the triangles A O C and B O C, and a dashed diameter goes through C.")
+:::figure ConstructionsGuide.inscribed (alt := "A circle with the center O and three points A, B and C on it. The blue angle at C and the orange angle at O are on the same arc. Single and double arcs mark the equal angles of the triangles A O C and B O C, and a dashed diameter goes through C.")
 :::
 
 # Compass and Straightedge
@@ -430,6 +445,8 @@ These functions draw the arcs of a construction. The points where the arcs meet 
 * {name}`PILean.Picture.parallelTrace`: the parallel through a point.
 
 ```lean
+/-- Four constructions with a compass, each with its traces: the perpendicular bisector, the
+perpendicular from a point, the bisector of an angle, and the parallel through a point. -/
 @[figure]
 def traces : Picture Rat where
   title := "Four constructions with a compass"
@@ -453,7 +470,7 @@ def traces : Picture Rat where
         dot (q 1 0), dot (q 4 0) ] ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.traces (alt := "Four constructions. The bisector of a segment through the two points where arcs meet, the perpendicular from a point to a line, the bisector of an angle with a stroke across each half, and the parallel to a line through a point. The results are blue and the arcs are black.")
+:::figure ConstructionsGuide.traces (alt := "Four constructions. The bisector of a segment through the two points where arcs meet, the perpendicular from a point to a line, the bisector of an angle with a stroke across each half, and the parallel to a line through a point. The results are blue and the arcs are black.")
 :::
 
 The golden section of a segment needs $`\sqrt5`. {name}`PILean.Picture.Geo.atDistance?` gives
@@ -462,6 +479,9 @@ gives the golden section. {name}`PILean.Picture.given` draws the elements for th
 function that gives an option.
 
 ```lean
+/-- The golden section of a segment by compass and straightedge, over `ℚ(√5)`: `BC` is half of `AB`,
+the circle about `C` through `B` cuts `AC` in `D`, and the circle about `A` through `D` cuts `AB` in
+`E`. -/
 @[figure]
 def golden : Picture (QSqrt 5) where
   title := "The golden section, by compass and straightedge"
@@ -483,7 +503,7 @@ def golden : Picture (QSqrt 5) where
         dot E |>.label "$E$" .below ]) :: []
 ```
 
-:::figure PILeanManual.ConstructionsGuide.golden (alt := "A right triangle A B C in which B C is half of A B. An orange arc about C goes from B to D on the hypotenuse, and a blue arc about A goes from D to E on the side A B. The point E divides the side in the golden section.")
+:::figure ConstructionsGuide.golden (alt := "A right triangle A B C in which B C is half of A B. An orange arc about C goes from B to D on the hypotenuse, and a blue arc about A goes from D to E on the side A B. The point E divides the side in the golden section.")
 :::
 
 {name}`PILean.Picture.Geo.regularPolygon?` gives a regular polygon when the field holds its
@@ -499,6 +519,8 @@ A theorem of plane geometry with rational data is a calculation. The next pictur
 of Desargues for two triangles.
 
 ```lean
+/-- Two triangles in perspective from the point `O`: the three points where corresponding sides meet
+are on one line. -/
 @[figure]
 def desargues : Picture Rat where
   title := "The theorem of Desargues"
@@ -525,7 +547,7 @@ def desargues : Picture Rat where
       dot P |>.label "$P$" .above, dot Q |>.label "$Q$" .above, dot R |>.label "$R$" .above ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.desargues (alt := "Two triangles, one blue and one orange, whose corresponding vertices are on three gray lines through O. Dashed lines continue the corresponding sides, which meet in P, Q and R. A thick line goes through these three points.")
+:::figure ConstructionsGuide.desargues (alt := "Two triangles, one blue and one orange, whose corresponding vertices are on three gray lines through O. Dashed lines continue the corresponding sides, which meet in P, Q and R. A thick line goes through these three points.")
 :::
 
 ```lean
@@ -540,6 +562,8 @@ theorem desargues_collinear :
 Polygons with rational vertices are sufficient for a proof by rearrangement:
 
 ```lean
+/-- The theorem of Pythagoras by rearrangement: four equal right triangles in a square of side
+`a + b` leave the square on the hypotenuse, or the squares on the two other sides. -/
 @[figure]
 def pythagoras : Picture Rat where
   title := "The theorem of Pythagoras, by rearrangement"
@@ -560,12 +584,14 @@ def pythagoras : Picture Rat where
         text "$b$" (11 / 2, -2 / 5) ] |>.shift (9, 0) ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.pythagoras (alt := "Two equal squares. In the first, four blue right triangles leave a tilted white square with the area c squared. In the second, the same triangles leave two white squares with the areas a squared and b squared.")
+:::figure ConstructionsGuide.pythagoras (alt := "Two equal squares. In the first, four blue right triangles leave a tilted white square with the area c squared. In the second, the same triangles leave two white squares with the areas a squared and b squared.")
 :::
 
 The lines of the Fano plane are six lines and one circle:
 
 ```lean
+/-- The Fano plane: seven points and seven lines, of which one is drawn as the incircle of the
+triangle. -/
 @[figure]
 def fano : Picture (QSqrt 3) where
   title := "The Fano plane"
@@ -581,7 +607,7 @@ def fano : Picture (QSqrt 3) where
       scope ([A, B, C, m.a, m.b, m.c, centroid A B C].map fun p => dot (.pt p)) ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.fano (alt := "A triangle with its three medians and its incircle in blue. The seven points are the vertices, the middles of the sides and the center.")
+:::figure ConstructionsGuide.fano (alt := "A triangle with its three medians and its incircle in blue. The seven points are the vertices, the middles of the sides and the center.")
 :::
 
 The circle of Ford at a fraction $`p/q` touches the axis at the fraction and has the radius
@@ -600,6 +626,7 @@ def fareyList (n : Nat) : List Rat :=
 ```
 
 ```lean
+/-- The circles of Ford at the fractions from 0 to 1 with denominators up to 7. -/
 @[figure]
 def ford : Picture Rat where
   title := "The circles of Ford"
@@ -611,13 +638,15 @@ def ford : Picture Rat where
         (1, "$1$")].map fun (x, s) => node "" s |>.pos (.pt (x, 0)) .north
 ```
 
-:::figure PILeanManual.ConstructionsGuide.ford (alt := "Circles on a horizontal axis at the fractions from 0 to 1. The largest are at 0 and 1, the next one is at 1/2, and then there are smaller ones at 1/3 and 2/3 and at the fractions with larger denominators. Neighbors touch.")
+:::figure ConstructionsGuide.ford (alt := "Circles on a horizontal axis at the fractions from 0 to 1. The largest are at 0 and 1, the next one is at 1/2, and then there are smaller ones at 1/3 and 2/3 and at the fractions with larger denominators. Neighbors touch.")
 :::
 
 {name}`PILean.Picture.Geo.Line.reflect` reflects a point in a line. The picture shows the
 reflection principle for a walk that reaches a level.
 
 ```lean
+/-- The reflection principle: a walk that reaches the level 3 and the walk reflected in that level
+after the first visit. -/
 @[figure]
 def reflection : Picture Rat where
   title := "The reflection principle"
@@ -635,13 +664,15 @@ def reflection : Picture Rat where
       dot at(5, 3) |>.accent 1 ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.reflection (alt := "A walk of twelve steps on a grid. It reaches an orange level line after five steps. The dashed blue path is the reflection of the remaining steps in the level.")
+:::figure ConstructionsGuide.reflection (alt := "A walk of twelve steps on a grid. It reaches an orange level line after five steps. The dashed blue path is the reflection of the remaining steps in the level.")
 :::
 
 A picture over {name}`Float` has no exact points, and you can use the same constructions in it. The
 chords of the next picture touch a cardioid.
 
 ```lean
+/-- The chords from `k` to `2 k` on a circle of 144 points: they touch a cardioid. The points are
+calculated in floating point, since no quadratic field holds them. -/
 @[figure]
 def timesTable : Picture Float where
   title := "The table of two on a circle"
@@ -654,7 +685,7 @@ def timesTable : Picture Float where
         |>.accent 0 |>.width (2 / 5) ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.timesTable (alt := "A circle with 144 points and a blue chord from each point k to the point 2k. The chords make the shape of a heart, a cardioid.")
+:::figure ConstructionsGuide.timesTable (alt := "A circle with 144 points and a blue chord from each point k to the point 2k. The chords make the shape of a heart, a cardioid.")
 :::
 
 # Conics and Loci
@@ -669,6 +700,8 @@ eccentricity. {name}`PILean.Picture.Geo.parabolaPath` and
 {name}`PILean.Picture.Geo.hyperbolaPath` give exact curves.
 
 ```lean
+/-- A parabola with its focus and directrix. For a point `P` of it, the distance to the focus `F`
+and the distance to the directrix are equal, and the tangent bisects the angle. -/
 @[figure]
 def conics : Picture Rat where
   title := "A parabola, its focus and its directrix"
@@ -689,12 +722,14 @@ def conics : Picture Rat where
       dot D |>.label "$D$" .below ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.conics (alt := "A blue parabola with its focus F and its horizontal directrix. A point P of the parabola has equal distances to F and to its foot D on the directrix. The gray tangent at P halves the angle between the two segments.")
+:::figure ConstructionsGuide.conics (alt := "A blue parabola with its focus F and its horizontal directrix. A point P of the parabola has equal distances to F and to its foot D on the directrix. The gray tangent at P halves the angle between the two segments.")
 :::
 
 The next picture shows three conics with the same focus and the same directrix.
 
 ```lean
+/-- An ellipse, a parabola and a hyperbola with one focus and one directrix: the eccentricities are
+1/2, 1 and 2. -/
 @[figure]
 def eccentricities : Picture Rat where
   title := "Three conics with one focus and one directrix"
@@ -709,7 +744,7 @@ def eccentricities : Picture Rat where
       dot F |>.label "$F$" .right ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.eccentricities (alt := "A blue ellipse, an orange parabola and a green hyperbola about the point F, with a dashed vertical line, their directrix, on the left.")
+:::figure ConstructionsGuide.eccentricities (alt := "A blue ellipse, an orange parabola and a green hyperbola about the point F, with a dashed vertical line, their directrix, on the left.")
 :::
 
 {name}`PILean.Picture.Geo.Conic.points` gives exact points of a conic, and
@@ -718,6 +753,8 @@ locus. The curve between two of these points is an illustration. The picture tel
 {name}`PILean.Picture.inexact` lists the curve.
 
 ```lean
+/-- The conic through five points, and a locus: the middle of a chord through a fixed point. The two
+curves join exact points, and the picture says that they are illustrations. -/
 @[figure]
 def loci : Picture Rat where
   title := "The conic through five points, and a locus"
@@ -732,7 +769,7 @@ def loci : Picture Rat where
       dot (midpoint (12, 2) (c.at_ 2)), dot (c.at_ 2), dot at(12, 2) ]
 ```
 
-:::figure PILeanManual.ConstructionsGuide.loci (alt := "On the left, a blue ellipse through five marked points. On the right, a black circle with a chord from a fixed point, and the orange circle of the middles of all these chords.")
+:::figure ConstructionsGuide.loci (alt := "On the left, a blue ellipse through five marked points. On the right, a black circle with a chord from a fixed point, and the orange circle of the middles of all these chords.")
 :::
 
 ```lean (name := lociInexact)
@@ -743,5 +780,5 @@ def loci : Picture Rat where
 ```
 
 ```lean -show
-end PILeanManual.ConstructionsGuide
+end ConstructionsGuide
 ```

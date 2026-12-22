@@ -18,7 +18,7 @@ tag := "hyperbolic-plane"
 %%%
 
 ```lean -show
-namespace PILeanManual.HyperbolicGuide
+namespace HyperbolicGuide
 open PILean PILean.Picture PILean.Hyperbolic
 open PILean.Exact (QSqrt)
 ```
@@ -44,6 +44,8 @@ tag := "hyperbolic-half-plane"
   with one more vertex at infinity is {name}`PILean.Hyperbolic.UHP.cusp`.
 
 ```lean
+/-- Two points of the upper half-plane with the geodesic segment between them, the perpendicular
+bisector, the circle about the one through the other, a geodesic, and an ideal triangle. -/
 @[figure]
 def halfPlane : Picture Rat where
   title := "The upper half-plane"
@@ -60,7 +62,7 @@ def halfPlane : Picture Rat where
       dot q |>.label "$q$" .aboveRight ]
 ```
 
-:::figure PILeanManual.HyperbolicGuide.halfPlane (alt := "The upper half-plane above a horizontal axis. A thick blue arc connects p and q, an orange half circle is their perpendicular bisector, and a dashed circle about p goes through q. A gray half circle is one more geodesic. On the right, a green triangle has its three vertices on the axis.")
+:::figure HyperbolicGuide.halfPlane (alt := "The upper half-plane above a horizontal axis. A thick blue arc connects p and q, an orange half circle is their perpendicular bisector, and a dashed circle about p goes through q. A gray half circle is one more geodesic. On the right, a green triangle has its three vertices on the axis.")
 :::
 
 {name}`PILean.Hyperbolic.UHP.cosh` is the hyperbolic cosine of the distance. It is a number of
@@ -89,6 +91,8 @@ between the two models. They keep distances ({name}`PILean.Hyperbolic.Disk.cosh_
 center. The hexagon needs $`\sqrt3`, so the picture is over `QSqrt 3`.
 
 ```lean
+/-- The disk with an ideal hexagon, two circles about one point, and the geodesics from the point to
+two vertices. -/
 @[figure]
 def disk : Picture (QSqrt 3) where
   title := "The disk"
@@ -104,7 +108,7 @@ def disk : Picture (QSqrt 3) where
       Disk.boundary ]
 ```
 
-:::figure PILeanManual.HyperbolicGuide.disk (alt := "A disk with a blue hexagon whose six vertices are on the boundary and whose sides are arcs. Two orange circles are about a point above the center, and two blue geodesics go from this point to the left vertex and to the right vertex.")
+:::figure HyperbolicGuide.disk (alt := "A disk with a blue hexagon whose six vertices are on the boundary and whose sides are arcs. Two orange circles are about a point above the center, and two blue geodesics go from this point to the left vertex and to the right vertex.")
 :::
 
 {name}`PILean.Hyperbolic.Disk.geodesic_orthogonal` states that a geodesic that is not
@@ -130,6 +134,8 @@ $`\mathbb Q(\sqrt3)`.
   determinant is a problem of the picture.
 
 ```lean
+/-- The modular domain and its translates by the words of at most four letters, up to the height 2.
+A tile goes up without an end; the view cuts it. -/
 @[figure]
 def modular : Picture (QSqrt 3) where
   title := "Translates of the modular domain"
@@ -141,10 +147,11 @@ def modular : Picture (QSqrt 3) where
       UHP.axis ⟨-5 / 2, 0⟩ ⟨5 / 2, 0⟩ ]
 ```
 
-:::figure PILeanManual.HyperbolicGuide.modular (alt := "The upper half-plane with the modular domain in blue and its translates. Vertical lines divide the upper part into equal strips, and arcs divide the lower part into triangles that become smaller near the axis.")
+:::figure HyperbolicGuide.modular (alt := "The upper half-plane with the modular domain in blue and its translates. Vertical lines divide the upper part into equal strips, and arcs divide the lower part into triangles that become smaller near the axis.")
 :::
 
 ```lean
+/-- The modular domain in the disk, with its translates by the words of at most five letters. -/
 @[figure]
 def modularDisk : Picture (QSqrt 3) where
   title := "Translates of the modular domain, in the disk"
@@ -154,7 +161,7 @@ def modularDisk : Picture (QSqrt 3) where
       Disk.boundary ]
 ```
 
-:::figure PILeanManual.HyperbolicGuide.modularDisk (alt := "The same triangles in the disk. The modular domain is a blue triangle with one vertex on the right side of the boundary, and the triangles become smaller near the boundary.")
+:::figure HyperbolicGuide.modularDisk (alt := "The same triangles in the disk. The modular domain is a blue triangle with one vertex on the right side of the boundary, and the triangles become smaller near the boundary.")
 :::
 
 ```lean
@@ -169,6 +176,7 @@ between two fractions $`a/b` and $`c/d` with $`ad - bc = \pm 1`. Two fractions t
 neighbors are a problem of the picture.
 
 ```lean
+/-- The fractions between 0 and 1 with denominators up to 5, and the geodesics between neighbors. -/
 @[figure]
 def fareySides : Picture Rat where
   title := "The Farey tessellation"
@@ -184,9 +192,9 @@ def fareySides : Picture Rat where
       tick (2 / 3) "$\\frac23$", tick (3 / 4) "$\\frac34$", tick 1 "$1$" ]
 ```
 
-:::figure PILeanManual.HyperbolicGuide.fareySides (alt := "Half circles above a horizontal axis between fractions from 0 to 1. A large blue half circle connects 0 and 1, and smaller half circles connect neighbors such as 0 and 1/2, 1/3 and 1/2, 2/5 and 1/2.")
+:::figure HyperbolicGuide.fareySides (alt := "Half circles above a horizontal axis between fractions from 0 to 1. A large blue half circle connects 0 and 1, and smaller half circles connect neighbors such as 0 and 1/2, 1/3 and 1/2, 2/5 and 1/2.")
 :::
 
 ```lean -show
-end PILeanManual.HyperbolicGuide
+end HyperbolicGuide
 ```

@@ -163,8 +163,7 @@ theorem tangentsPolar_spec :
       tangentsPolar.problems = [] ∧ tangentsPolar.inexact = [] := by
   decide +kernel
 
-/-- Three circles, their three radical axes, and the radical center. The circle about that center,
-orthogonal to the three, has its square radius in the field. -/
+/-- Three circles, their three radical axes, and the radical center. -/
 def radical : Picture Rat where
   title := "The radical center of three circles"
   elems :=
@@ -619,7 +618,7 @@ theorem hullSum_spec :
 def sites : List Pt :=
   [(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2), (1, 5), (4, 6), (13 / 2, 11 / 2)]
 
-/-- A Delaunay triangulation on the Voronoi diagram of its points, and one empty circle. -/
+/-- A Delaunay triangulation on the Voronoi diagram of its points, with one cell filled. -/
 def delaunayVoronoi : Picture Rat where
   title := "A Voronoi diagram and its Delaunay triangulation"
   elems :=
@@ -745,7 +744,7 @@ theorem modular_spec :
       modular.inexact = [] := by
   decide +kernel
 
-/-- The same translates in the disk. -/
+/-- The modular domain in the disk, with its translates by the words of at most five letters. -/
 def modularDisk : Picture (QSqrt 3) where
   title := "Translates of the modular domain, in the disk"
   elems :=

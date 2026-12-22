@@ -18,7 +18,7 @@ tag := "computational-geometry"
 %%%
 
 ```lean -show
-namespace PILeanManual.CompGeomGuide
+namespace CompGeomGuide
 open PILean PILean.Picture PILean.CompGeom
 ```
 
@@ -42,6 +42,7 @@ on the left of each side or on it. {name}`PILean.CompGeom.minkowski` gives the M
 two sets of points.
 
 ```lean
+/-- A triangle, a square, and the Minkowski sum. -/
 @[figure]
 def hullSum : Picture Rat where
   title := "The Minkowski sum of two polygons"
@@ -58,7 +59,7 @@ def hullSum : Picture Rat where
       node "" "$P + Q$" |>.pos at(5 / 2, 3 / 2) ]
 ```
 
-:::figure PILeanManual.CompGeomGuide.hullSum (alt := "An orange square Q, a blue triangle P, and the gray polygon P + Q with six sides. The twelve sums of a vertex of P and a vertex of Q are dots, and the dashed copy of P is in the lower left corner of the sum.")
+:::figure CompGeomGuide.hullSum (alt := "An orange square Q, a blue triangle P, and the gray polygon P + Q with six sides. The twelve sums of a vertex of P and a vertex of Q are dots, and the dashed copy of P is in the lower left corner of the sum.")
 :::
 
 ```lean
@@ -96,16 +97,18 @@ def sites : List Pt :=
 ```
 
 ```lean
+/-- A Delaunay triangulation on the Voronoi diagram of its points, with one cell filled. -/
 @[figure]
 def delaunayVoronoi : Picture Rat where
   title := "A Voronoi diagram and its Delaunay triangulation"
   elems :=
-    [ drawVoronoi (-1, -1) (10, 7) sites (fun i => if i = 4 then some (.accent 1) else none) |>.faint,
+    [ drawVoronoi (-1, -1) (10, 7) sites (fun i => if i = 4 then some (.accent 1) else none)
+        |>.faint,
       drawDelaunay sites |>.accent 0,
       drawSites sites ]
 ```
 
-:::figure PILeanManual.CompGeomGuide.delaunayVoronoi (alt := "Nine points in a box. Gray lines divide the box into the cells of the points, and one cell is orange. Blue segments connect the points whose cells have a common side, and make triangles.")
+:::figure CompGeomGuide.delaunayVoronoi (alt := "Nine points in a box. Gray lines divide the box into the cells of the points, and one cell is orange. Blue segments connect the points whose cells have a common side, and make triangles.")
 :::
 
 ```lean
@@ -129,6 +132,7 @@ circle is empty, the function selects one of the diagonals.
 {name}`PILean.CompGeom.drawEmptyCircles` draws the circles of the triangles.
 
 ```lean
+/-- The empty circles of the triangulation. -/
 @[figure]
 def emptyCircles : Picture Rat where
   title := "The empty circles of a Delaunay triangulation"
@@ -138,7 +142,7 @@ def emptyCircles : Picture Rat where
       drawSites sites ]
 ```
 
-:::figure PILeanManual.CompGeomGuide.emptyCircles (alt := "The same nine points with the blue triangles. A gray circle goes through the vertices of each triangle, and no point is in a circle.")
+:::figure CompGeomGuide.emptyCircles (alt := "The same nine points with the blue triangles. A gray circle goes through the vertices of each triangle, and no point is in a circle.")
 :::
 
 # Newton Polytopes and Newton Polygons
@@ -151,6 +155,7 @@ The *Newton polytope* of a polynomial in two variables is the convex hull of its
 polytope of $`1 + x^3 + y^2 + xy + x^2y^3 + x^4y^2`.
 
 ```lean
+/-- The Newton polytope of `1 + x³ + y² + x y + x² y³ + x⁴ y²`. -/
 @[figure]
 def newtonTwo : Picture Rat where
   title := "The Newton polytope of a polynomial in two variables"
@@ -161,7 +166,7 @@ def newtonTwo : Picture Rat where
       arrow at(0, 0) at(0, 5) |>.label "$y$" .left 1 ]
 ```
 
-:::figure PILeanManual.CompGeomGuide.newtonTwo (alt := "A grid of whole numbers with the axes x and y, and a blue pentagon with the vertices (0,0), (3,0), (4,2), (2,3) and (0,2). The exponent (1,1) is a dot in the pentagon.")
+:::figure CompGeomGuide.newtonTwo (alt := "A grid of whole numbers with the axes x and y, and a blue pentagon with the vertices (0,0), (3,0), (4,2), (2,3) and (0,2). The exponent (1,1) is a dot in the pentagon.")
 :::
 
 The *Newton polygon* of a polynomial in one variable at a prime number is the lower hull of the
@@ -170,6 +175,7 @@ coefficients, from the constant term. The picture shows the polygon at 2 of
 $`8 + 4x + 6x^3 + x^4 + 4x^5 + 2x^6`.
 
 ```lean
+/-- The Newton polygon at 2 of `8 + 4 x + 6 x³ + x⁴ + 4 x⁵ + 2 x⁶`. -/
 @[figure]
 def newton : Picture Rat where
   title := "A Newton polygon at the prime 2"
@@ -180,7 +186,7 @@ def newton : Picture Rat where
       arrow at(0, 0) at(0, 5) |>.label "$v_2(a_i)$" .left 1 ]
 ```
 
-:::figure PILeanManual.CompGeomGuide.newton (alt := "A grid with the axes i and v2 of a_i. Six dots show the valuations of the coefficients. A blue polygon of three segments goes from (0,3) through (1,2) and (4,0) to (6,1), and no dot is below it.")
+:::figure CompGeomGuide.newton (alt := "A grid with the axes i and v2 of a_i. Six dots show the valuations of the coefficients. A blue polygon of three segments goes from (0,3) through (1,2) and (4,0) to (6,1), and no dot is below it.")
 :::
 
 {name}`PILean.CompGeom.slopes` gives the slope and the width of each side.
@@ -197,5 +203,5 @@ library has no proof that the slopes give the valuations of the roots. This is a
 number theory, and the tests compare the two for polynomials with known roots.
 
 ```lean -show
-end PILeanManual.CompGeomGuide
+end CompGeomGuide
 ```
