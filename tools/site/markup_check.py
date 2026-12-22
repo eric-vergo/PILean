@@ -58,7 +58,7 @@ PLAYER_PARTS = {
     "span": {"class", "role", "aria-live", "aria-atomic"},
     "p": {"class", "data-start", "data-time", "data-name", "data-say"},
     "button": {"type", "data-action", "aria-label", "title"},
-    "input": {"type", "min", "max", "step", "value", "aria-label"},
+    "input": {"type", "min", "max", "step", "value", "autocomplete", "aria-label"},
     "svg": ICON, "path": {"d", "fill"}, "rect": SHAPE, "circle": SHAPE}
 
 
@@ -169,6 +169,8 @@ class Controls:
             if a.get("type") != "range" or not a.get("aria-label") or not NUMBER.match(lo) or \
                     not NUMBER.match(hi) or float(lo) >= float(hi):
                 self.bad.append("the player's slider is not a named range that is not empty")
+            if a.get("autocomplete") != "off":
+                self.bad.append("the player's slider may be given an old value by the browser")
         elif tag == "p":
             self.captions += 1
             if "pilean-player-caption" not in cls or \

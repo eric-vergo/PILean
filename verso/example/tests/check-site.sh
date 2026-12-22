@@ -552,6 +552,7 @@ elif how.startswith("player-"):
         "player-poster": lambda: re.sub(r'data-poster="[^"]*"', 'data-poster="1"', box),
         "player-submit": lambda: once(box, button, button.replace('"button"', '"submit"')),
         "player-autofocus": lambda: once(box, button, button + ' autofocus=""'),
+        "player-autocomplete": lambda: once(box, ' autocomplete="off"', ""),
         "player-nameless": lambda: once(box, 'aria-label="Play" ', ""),
         "player-once": lambda: once(box, " data-poster=", ' data-once data-poster='),
         "player-words": lambda: re.sub(r'data-say="Step 1 of 3: [^"]*"', 'data-say="Step 1 of 3: Q"',
@@ -606,7 +607,7 @@ for how in live poster style poster-group still dark-stills non-still errors-lef
   check bash -c "! python3 -I '$site_checks'/inline_check.py '$scratch/page' >/dev/null"
 done
 for how in event link raw-actor button player-shown player-submit player-autofocus \
-    player-nameless player-link player-formula-link player-formula-use player-formula-event \
+    player-nameless player-autocomplete player-link player-formula-link player-formula-use player-formula-event \
     still-formula-link; do
   tamper_motion "$how"
   desc="the markup check refuses a motion with an added $how"

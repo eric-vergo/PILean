@@ -297,7 +297,7 @@ def playerHtml (f : Film) (name : String) (formulas : SetFormulas := {}) (base :
         iconSvg "M3.5 2.5h3v11h-3zm6 0h3v11h-3z" "pilean-icon-pause"),
       .element "span" #[("class", "pilean-player-scrub")] (.seq #[.raw track,
         .element "input" #[("type", "range"), ("min", timeAttr f.first), ("max", timeAttr f.last),
-          ("step", "any"), ("value", timeAttr f.first),
+          ("step", "any"), ("value", timeAttr f.first), ("autocomplete", "off"),
           ("aria-label", s!"Position in the animation of {name}")] .empty]),
       steps,
       button "replay" "Replay from the start"

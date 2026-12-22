@@ -866,6 +866,21 @@ def quiet_checks(c, browser, base, url, sid, label, helpers):
         c.check(f"{label}: with {how} the film waits on its poster, its controls shown",
                 held and near(at, st["poster"]) and st["controls"] and st["label"] == "Play" and
                 st["opacity"] == "1" and grid <= 1, f"{held} {at} {st} {grid}")
+        apart = []
+        for _ in range(3):  # a browser gives the bar its old value back on most returns, not on all
+            f.seek(st["last"])
+            goto(page, base)
+            page.go_back()
+            page.wait_for_load_state("networkidle")
+            f.show()
+            r = f.read()
+            t = r["times"][0]
+            if not near(r["value"], t) or r["captions"] != [caption_at(r, t)] or not near(
+                    r["fill"], (t - r["first"]) / (r["last"] - r["first"]) * 100, 0.1):
+                apart.append((t, r["value"], r["fill"], r["captions"]))
+        c.check(f"{label}: with {how}, back from another page, the bar, the caption and the picture "
+                "are at one moment", not apart, str(apart))
+        f.seek(st["poster"])
         f.button("next").click()
         r = f.read()
         c.check(f"{label}: with {how} the step buttons work", len(st["steps"]) < 2 or
