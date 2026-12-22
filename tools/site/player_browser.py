@@ -457,6 +457,47 @@ APART = """async pair => {
 SAME_DRAWING = 24
 
 
+def tied_checks(c, browser, base, url, sid, label, helpers):
+    """The page's first film with its second step at the moment of the first, where it also begins, as
+    two pause points at one time give it: every step can be gone to, both ways."""
+    ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
+
+    def rewrite(route):
+        r = route.fetch()
+        text = r.text()
+        box = text.index('<div class="pilean-player" hidden')
+        end = text.index('<span class="pilean-player-status"', box)
+        moment = re.search(r'data-time="([^"]*)"', text[box:end]).group(0)
+        parts = text[box:end].split("data-start=")
+        parts[2] = re.sub(r'^"[^"]*" data-time="[^"]*"', f'{moment[len("data-time="):]} {moment}',
+                          parts[2])
+        route.fulfill(response=r, body=text[:box] + "data-start=".join(parts) + text[end:])
+    page.route(lambda u: u == base + url, rewrite)
+    helpers["goto"](page, base + url)
+    f = Film(page, sid)
+    f.pause()
+    f.button("next").click()
+    st = f.read()
+    n = len(st["steps"])
+    k = [s["text"] for s in st["steps"]].index(st["captions"][0])
+    seen = []
+    for turn in ["next"] * n + ["prev"] * n:
+        f.button(turn).click()
+        k = (k + (1 if turn == "next" else -1)) % n
+        r = f.read()
+        want = st["steps"][k]
+        if r["captions"] != [want["text"]] or r["said"] != want["words"] or \
+                not near(r["times"][0], want["time"]):
+            seen.append((turn, k, r["captions"], r["said"], r["times"]))
+    c.check(f"{label}: two steps at one moment are both gone to, each with its caption, and the "
+            "steps go on from them", st["steps"][0]["time"] == st["steps"][1]["time"] and not seen,
+            str(seen[:2]))
+    f.seek(st["steps"][0]["time"])
+    c.check(f"{label}: at the moment where a step begins, the step before it is still the one shown",
+            f.read()["captions"] == [st["steps"][0]["text"]], str(f.read()["captions"]))
+    ctx.close()
+
+
 def once_page(text):
     """The page `text` with its first film as one that is played once: its animations are played once
     and freeze, on the picture before the film's fade at the end of its cycle, which is left out, and
@@ -1106,7 +1147,7 @@ def page_checks(c, browser, base, url, label, helpers, expect, shots=None, scrip
         if want("scrub"):
             c.section("scrub", scrub_checks, c, page, f, name)
     f, sid = films[0], films[0].sid
-    specs = specs_of(f)[0]
+    specs, count = specs_of(f)[0], len(f.read()["steps"])
     if want("play"):
         c.section("play", play_checks, c, page, f, label)
     if want("keyboard"):
@@ -1124,6 +1165,8 @@ def page_checks(c, browser, base, url, label, helpers, expect, shots=None, scrip
     ctx.close()
     if want("whole"):
         c.section("whole", whole_checks, c, browser, base, url, sid, label, helpers)
+    if want("tied") and count > 1:
+        c.section("tied", tied_checks, c, browser, base, url, sid, label, helpers)
     if want("once"):
         c.section("once", once_checks, c, browser, base, url, sid, label, helpers, specs)
     if want("quiet"):
@@ -1155,8 +1198,8 @@ DEFECTS = [
      "the caption shown is the current step's"),
     ("every caption is announced as the film plays", "current = k;",
      "current = k; say(k < 0 ? '' : steps[k].words);", "play", "nothing is announced"),
-    ("a step stops at its start", "seek(past ? last : steps[k].time);",
-     "seek(past ? last : steps[k].start);", "step",
+    ("a step stops at its start", "seek(past ? last : steps[k].time, k);",
+     "seek(past ? last : steps[k].start, k);", "step",
      "stop at every step"),
     ("only the wide rendition follows", "svgs.forEach(function (s) { s.setCurrentTime(t); });",
      "svgs[0].setCurrentTime(t);", "step", "stop at every step"),
@@ -1167,8 +1210,8 @@ DEFECTS = [
      "scrub", "while the thumb is dragged"),
     ("let go, the film stays paused", "scrubbing = false;", "scrubbing = false; wanted = false;",
      "scrub", "let go"),
-    ("a step begins at its start", "t > s.start + 0.001", "t >= s.start - 0.001", "whole",
-     "each stop has its own caption"),
+    ("a step begins at its start", "t > s.start + 0.001", "t >= s.start - 0.001", "tied",
+     "the step before it is still"),
     ("space on any button plays", "if (ev.target.closest && ev.target.closest(\"button\")) "
      "return;", "", "keyboard", "space on the next button"),
     ("the tab key is caught", "        default: return;", "        case \"Tab\": break;\n"
@@ -1214,6 +1257,8 @@ DEFECTS = [
 DEFECTS += [
     ("each pause and play adds a frame loop", "if (!frame) frame = ", "frame = ", "play",
      "asks for one frame at a time"),
+    ("a step asked for is known by its moment only", "held < 0 ? stepAt(t) : held", "stepAt(t)",
+     "tied", "two steps at one moment"),
 ]
 # Planted defects of the player's stylesheet, likewise.
 STYLE_DEFECTS = [

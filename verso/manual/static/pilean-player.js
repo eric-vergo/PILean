@@ -58,6 +58,7 @@
     var wanted = !off;              // whether the film is to play while it is in view
     var stopped = false;            // whether the reader paused it
     var frame = 0;                  // the frame asked for, if one is pending
+    var held = -1;                  // the step the reader asked for, while the film stands there
     var inView = false, scrubbing = false, current = -1, spoken = "";
     var shown = svgs[0];            // the rendition on screen (the other keeps the same time)
 
@@ -84,11 +85,17 @@
       steps.forEach(function (s, i) { if (t > s.start + 0.001) k = i; });
       return k;
     }
-    function seek(t) { at = clamp(t); set(at); paint(); }
+    function seek(t, step) {
+      held = step === undefined ? -1 : step;
+      at = clamp(t);
+      set(at);
+      paint();
+    }
     function say(text) { if (status) status.textContent = text; }
 
     function paint() {
-      var t = clamp(now()), k = stepAt(t);
+      // two steps can have one moment, so a step asked for is known by its number
+      var t = clamp(now()), k = held < 0 ? stepAt(t) : held;
       bar.value = String(t);
       if (fill) fill.setAttribute("width", ((t - first) / (last - first) * 100).toFixed(3) + "%");
       if (k !== current) {
@@ -130,6 +137,7 @@
         set(at);
         svgs.forEach(function (s) { s.unpauseAnimations(); });
         running = true;
+        held = -1;
         next();
       } else if (!go && running) {
         halt(clamp(now()));
@@ -161,7 +169,7 @@
       var past = once && k >= n;
       k = once ? Math.min(n - 1, Math.max(0, k)) : (k + n) % n;
       pause();
-      seek(past ? last : steps[k].time);
+      seek(past ? last : steps[k].time, k);
       say(steps[k].words);
     }
     // The step before the one shown; from the end of a film played once, the last step, unless the

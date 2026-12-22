@@ -426,6 +426,11 @@ def playerChecks : List (Bool × String) :=
     "a caption is shown from the end of the rest before its key's"),
    (pausedFilm.problem?.isNone && pausedFilm.steps.map (·.start) == #[0, 1 / 3, 2],
     "a film of pause points is accepted, each step from the pause point before it"),
+   (let steps := FilmStep.ofPauses #[("a", 1, "one", "key-0"), ("b", 1, "two", "key-1"),
+      ("c", 3, "three", "key-2")]
+    { pausedFilm with steps }.problem?.isNone &&
+      steps.map (fun s => (s.start, s.time)) == #[(0, 1), (1, 1), (1, 3)],
+    "two pause points at one time are two steps"),
    ([{ pausedFilm with last := 4 }, { pausedFilm with first := -1 }, { pausedFilm with poster := 5 },
       { pausedFilm with steps := #[step 2 1 "a", step 1 2 "b"] },
       { pausedFilm with steps := #[step 1 2 "a"] },
