@@ -3,7 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture.Curve
-import PILean.Raster.Coverage
+import PILean.Picture.Region
 
 /-!
 # The matching of two outlines
@@ -26,12 +26,17 @@ of the platform is called.
    their lengths. A contour is known by its points at 64 equal steps of its length.
 2. **Units.** With a fill, a unit is an outer contour with its holes; the holes are found by the
    winding number, and every outer contour is turned counterclockwise and every hole clockwise, so
-   that one outline between the two is filled by the non-zero rule. An open contour is a unit, and
-   without a fill every contour is.
+   that one outline between the two is filled by the non-zero rule. When there are several contours,
+   the open ones are closed, as a fill closes them. The units are then tested at points beside every
+   side of the contours (`fillsAs`): where they do not fill what the outline fills, as when contours
+   of opposite directions overlap or lie on each other, both outlines are paired under the even-odd
+   rule, or the outline is first made simple (`Region.combine?`). Without a fill every contour is a
+   unit.
 3. **Pairs of units.** Units of one kind are paired by their places and their sizes, relative to
    the two whole outlines. When one outline has more units, the others of its units are paired with
    copies of the nearest units of the other outline: one square splits into two circles. A hole
-   without a partner closes to a point inside the other contour.
+   without a partner closes to a point inside the other contour. An outline that is only points
+   (`dots`) takes each contour of the other to the nearest of them.
 4. **Starts and directions.** The start of a closed contour is chosen so that the points of the two
    contours, each relative to its own box, are near each other all the way round: the shape between
    them does not twist. Of two open contours, one can be read backward. A closed contour that is
@@ -44,14 +49,21 @@ of the platform is called.
 Two outlines with the same commands that are images of each other under a translation and a
 scaling (`similar?`), as two sizes of one glyph are, are paired as they are.
 
+The start of a contour is where the dashes of a line start. `Pair.startedAs` gives a pair the starts
+and the directions of one of the two given outlines, for a dashed line that ends as it is given.
+
+The matching of two outlines depends on nothing else, so it is made once: a caller that draws many
+pictures of one change keeps the matchings in a `Table` and reads them through `matched?`. The work
+of a matching grows as the number of pieces and as the square of the number of units.
+
 ## Main definitions
 
 * `Region`, `Pair`: an outline with how it is filled, and two outlines with the same commands.
 * `Pair.at`: the outline between the two, by straight lines or by arcs (`arcPoint`).
   `Pair.carriedAt`: the same with only the center of the outline on an arc.
 * `Contour`, `contours`, `align`, `join`: the steps above.
-* `similar?`, `match?`: the matching. `match?` is `none` when no single fill rule fills both
-  outlines (a self-crossing outline of the even-odd rule with one that needs the non-zero rule).
+* `similar?`, `match?`: the matching.
+* `Pair.startedAs`: the pair with other starts. `Table`, `matched?`: matchings that are kept.
 -/
 
 namespace PILean.Morph
@@ -68,7 +80,10 @@ structure Region where
   filled : Bool := true
   /-- The rule of the fill. -/
   rule : Raster.FillRule := .nonZero
-  deriving Inhabited
+  /-- True if a closed contour that goes to an open one is cut open at its own start, and not where
+  it corresponds best: the dashes of a line start there. -/
+  cutAtStart : Bool := false
+  deriving BEq, Inhabited
 
 /-- Two outlines with the same commands. -/
 structure Pair where
@@ -78,7 +93,10 @@ structure Pair where
   dst : Outline
   /-- The rule that fills `src`, `dst` and the outlines between them. -/
   rule : Raster.FillRule := .nonZero
-  deriving Inhabited
+  /-- True if the two outlines are those of the fills only: open subpaths are closed in them, or
+  parts that cross are joined. A line of the two shapes is then matched by itself. -/
+  fillOnly : Bool := false
+  deriving BEq, Inhabited
 
 /-- The fraction `p` of the way from `a` to `b` on the arc of `turn` of a full turn that goes from
 `a` to `b`, counterclockwise for a positive turn (`y` up). Without a turn, and for a turn that is
@@ -304,17 +322,33 @@ def pointAt (c : Contour) (s : Float) : Point :=
 /-- The contour in the other direction, from the same start. -/
 def reverse (c : Contour) : Contour := ofPieces (c.pieces.reverse.map Piece.reverse) c.closed
 
+/-- The number of the first knot that is `s` or more, the last one when there is none. -/
+def knotAt (c : Contour) (s : Float) : Nat := Id.run do
+  let mut lo := 0
+  let mut hi := c.knots.size - 1
+  for _ in [0:64] do
+    if lo ≥ hi then break
+    let m := (lo + hi) / 2
+    if c.knots[m]! ≥ s then hi := m else lo := m + 1
+  return lo
+
 /-- The fraction `s` moved to the end of a piece that is next to it. -/
 def snap (c : Contour) (s : Float) : Float :=
-  (c.knots.find? fun k => (k - s).abs < 1e-7).getD s
+  let i := c.knotAt s
+  let near := fun (k : Nat) => (c.knots[k]?.getD far - s).abs < 1e-7
+  if i > 0 && near (i - 1) then c.knots[i - 1]! else if near i then c.knots[i]! else s
+where
+  /-- A fraction that is near no other one. -/
+  far : Float := 1e9
 
 /-- The pieces of the contour from the fraction `a` to the fraction `b` (`a ≤ b`). -/
 def between (c : Contour) (a b : Float) : Array Piece := Id.run do
   let mut out := #[]
-  for i in [0:c.pieces.size] do
+  for i in [c.knotAt a - 1:c.pieces.size] do
     let lo := c.knots[i]!
     let hi := c.knots[i + 1]!
-    if hi ≤ a || lo ≥ b then continue
+    if lo ≥ b then break
+    if hi ≤ a then continue
     let pc := c.pieces[i]!
     let t := if a ≤ lo then 0 else pc.paramAt ((a - lo) / (hi - lo) * pc.length)
     let u := if b ≥ hi then 1 else pc.paramAt ((b - lo) / (hi - lo) * pc.length)
@@ -382,10 +416,28 @@ def corner (c : Contour) (i : Nat) : Float :=
 
 end Contour
 
-/-- The contours of an outline. A subpath that is one point has none. -/
-def contours (o : Outline) : Array Contour :=
-  ((Curve.subs o).map fun s => Contour.ofPieces (s.pieces.map Piece.ofBez) s.closed).filter
-    fun c => !c.pieces.isEmpty
+/-- The contours of an outline, with its open subpaths closed by a line when `close` is true. A
+subpath that is one point has none (`dots`). -/
+def contours (o : Outline) (close : Bool := false) : Array Contour :=
+  ((Curve.subs o).map fun s =>
+    let ps := s.pieces.map Piece.ofBez
+    if close && !s.closed then Contour.ofPieces (ps.push (Piece.ofLine s.last s.first)) true
+    else Contour.ofPieces ps s.closed).filter fun c => !c.pieces.isEmpty
+
+/-- The points of an outline: the subpaths that are one point, each with `true` when it is drawn: a
+line with round ends draws a disk there. A place that no command follows is not drawn. -/
+def dots (o : Outline) : Array (Point × Bool) := Id.run do
+  let mut out := #[]
+  let mut last : Option (Point × Bool) := none
+  for c in o.cmds do
+    match c, last with
+    | .move p, _ =>
+      out := out ++ last.toArray
+      last := some (p, false)
+    | c, some (p, _) => 
+      last := if c.points.any (fun q => (q - p).norm > 1e-9) then none else some (p, true)
+    | _, none => pure ()
+  return out ++ last.toArray
 
 /-! ### The correspondence of two contours -/
 
@@ -459,12 +511,17 @@ def align (a b : Contour) : Array (Float × Float) × Float := Id.run do
 
 /-- The value at `x` of the increasing piecewise linear map through the pairs `ps`. -/
 def interpolate (ps : Array (Float × Float)) (x : Float) : Float := Id.run do
-  for i in [1:ps.size] do
-    let (a, b) := ps[i]!
-    if x ≤ a then
-      let (a₀, b₀) := ps[i - 1]!
-      return if a > a₀ then b₀ + (x - a₀) / (a - a₀) * (b - b₀) else b
-  return 1
+  -- the first pair at `x` or after it
+  let mut lo := 1
+  let mut hi := ps.size
+  for _ in [0:64] do
+    if lo ≥ hi then break
+    let m := (lo + hi) / 2
+    if x ≤ ps[m]!.1 then hi := m else lo := m + 1
+  if lo ≥ ps.size then return 1
+  let (a, b) := ps[lo]!
+  let (a₀, b₀) := ps[lo - 1]!
+  return if a > a₀ then b₀ + (x - a₀) / (a - a₀) * (b - b₀) else b
 
 /-- How far the corresponding points of two contours are from each other, each contour relative to
 its own box: the mean square of the distances under the correspondence `ps`. -/
@@ -513,20 +570,35 @@ def bestStart (a b : Contour) : Contour × Array (Float × Float) × Float := Id
   return out
 
 /-- The closed contour cut open where it corresponds best to the open contour `a`: at a sample
-away from its corners, in the direction that is nearer. -/
-def cutFor (a b : Contour) : Contour := Id.run do
+away from its corners, in the direction that is nearer. With `atStart` it is cut at its own
+start. -/
+def cutFor (a b : Contour) (atStart : Bool := false) : Contour := Id.run do
   let mut out := b
   let mut least := far
   for c in [b, b.reverse] do
     let costs := offsetCosts a c
     let corners := (List.range c.pieces.size).filter (c.corner · > 0) |>.map (c.knots[·]!)
-    for k in [0:costs.size] do
+    for k in [0:if atStart then 1 else costs.size] do
       let s := k.toFloat / sampleCount.toFloat
-      let near := corners.any fun x => (x - s).abs < 0.004 || (x - s).abs > 0.996
+      let near := !atStart && corners.any fun x => (x - s).abs < 0.004 || (x - s).abs > 0.996
       if !near && costs[k]! < least - 1e-9 then
         least := costs[k]!
         out := c.startAt s
   return out.opened
+
+/-- The two lists of marks, each increasing in the sum of its two numbers, as one. -/
+def mergeMarks (xs ys : Array (Float × Float)) : Array (Float × Float) := Id.run do
+  let mut out := Array.mkEmpty (xs.size + ys.size)
+  let mut j := 0
+  for x in xs do
+    for _ in [j:ys.size] do
+      let y := ys[j]!
+      if y.1 + y.2 < x.1 + x.2 then
+        out := out.push y
+        j := j + 1
+      else break
+    out := out.push x
+  return out ++ ys.extract j ys.size
 
 /-- The commands of the contours `a` and `b` under the correspondence `ps`: each is cut at the
 image of every end of a piece of the other, so the two have the same commands. A piece that is a
@@ -534,9 +606,8 @@ line in both is a line; every other piece is a cubic curve. -/
 def join (a b : Contour) (ps : Array (Float × Float)) : Array OutlineCmd × Array OutlineCmd :=
   Id.run do
     let back := ps.map fun (x, y) => (y, x)
-    let marks := (a.knots.map fun s => (s, b.snap (interpolate ps s))) ++
+    let marks := mergeMarks (a.knots.map fun s => (s, b.snap (interpolate ps s)))
       (b.knots.map fun t => (a.snap (interpolate back t), t))
-    let marks := marks.qsort fun x y => x.1 + x.2 < y.1 + y.2
     let mut kept : Array (Float × Float) := #[(0, 0)]
     for (s, t) in marks do
       let (s₀, t₀) := kept.back?.getD (0, 0)
@@ -573,8 +644,8 @@ def join (a b : Contour) (ps : Array (Float × Float)) : Array OutlineCmd × Arr
     return (src, dst)
 
 /-- Two contours as two lists of the same commands: their starts, their directions and their
-corners matched. The direction of a closed contour is kept. -/
-def matchContours (a b : Contour) : Array OutlineCmd × Array OutlineCmd :=
+corners matched. The direction of a closed contour is kept. `atStart` is that of `cutFor`. -/
+def matchContours (a b : Contour) (atStart : Bool := false) : Array OutlineCmd × Array OutlineCmd :=
   match a.closed, b.closed with
   | true, true =>
     -- the start is at the sharpest corner of the contour that has one
@@ -591,10 +662,10 @@ def matchContours (a b : Contour) : Array OutlineCmd × Array OutlineCmd :=
     if distance a r qs + 0.05 * l + 0.01 < distance a b ps + 0.05 * k then join a r qs
     else join a b ps
   | false, true =>
-    let b := cutFor a b
+    let b := cutFor a b atStart
     join a b (align a b).1
   | true, false =>
-    let a := cutFor b a
+    let a := cutFor b a atStart
     join a b (align a b).1
 
 /-- The commands of the contour, and the same commands with every point at `p`. -/
@@ -612,47 +683,36 @@ structure MorphUnit where
   inner : Array Contour := #[]
   deriving Inhabited
 
-/-- True if two sides of the polygons of the points of the contours cross. -/
-def crosses (cs : Array Contour) : Bool := Id.run do
-  let sides := cs.map fun c =>
+/-- The winding number of the contours, each closed, about `p`. -/
+def windingOf (cs : Array Contour) (p : Point) : Int :=
+  cs.foldl (init := 0) fun w c =>
+    let b := c.box
+    if p.x < b.x0 || p.y < b.y0 || p.x > b.x1 || p.y > b.y1 then w else w + c.windingAt p
+
+/-- True if the contours `ds` under the rule `r` fill what the contours `cs` under the rule `q`
+fill: at a point near each side of the polygon of each of `cs`, on both sides of it, the two are
+filled or empty together. The contours of `ds` are those of `cs`, in any directions. -/
+def fillsAs (cs : Array Contour) (q : Raster.FillRule) (ds : Array Contour)
+    (r : Raster.FillRule) : Bool :=
+  cs.all fun c =>
+    let d := 0.003 * max c.box.width c.box.height
     let ps := c.samples
-    (List.range (if c.closed then ps.size else ps.size - 1)).toArray.map fun i =>
-      (ps[i]!, ps[(i + 1) % ps.size]!)
-  for i in [0:sides.size] do
-    for j in [i:sides.size] do
-      let (xs, ys) := (sides[i]!, sides[j]!)
-      for k in [0:xs.size] do
-        for l in [(if i == j then k + 2 else 0):ys.size] do
-          if i == j && k == 0 && l + 1 == ys.size then continue
-          let (p, q) := xs[k]!
-          let (r, s) := ys[l]!
-          let d₁ := Curve.cross (q - p) (r - p)
-          let d₂ := Curve.cross (q - p) (s - p)
-          let d₃ := Curve.cross (s - r) (p - r)
-          let d₄ := Curve.cross (s - r) (q - r)
-          if d₁ * d₂ < 0 && d₃ * d₄ < 0 then return true
-  return false
+    (List.range ps.size).all fun i =>
+      let u := ps[i]!
+      let v := ps[(i + 1) % ps.size]!
+      let n := d * Curve.perp (Curve.unit (v - u))
+      [u.mid v + n, u.mid v - n].all fun p =>
+        !p.isFinite || Region.inside q (windingOf cs p) == Region.inside r (windingOf ds p)
 
-/-- The most contours of an outline of the even-odd rule whose crossings are looked for; an
-outline with more is taken as one that crosses itself. -/
-def maxCrossing : Nat := 12
-
-/-- The units of the contours of a shape, with the outer contours counterclockwise and the holes
-clockwise. The second result is true if the non-zero rule fills these contours as the rule of the
-shape fills the outline; the third if the even-odd rule does. -/
-def units (sh : Region) : Array MorphUnit × Bool × Thunk Bool := Id.run do
-  let cs := contours sh.outline
-  if !sh.filled then
-    let us := cs.map fun c => (⟨if c.closed && c.area2 < 0 then c.reverse else c, #[]⟩ : MorphUnit)
-    return (us, true, Thunk.pure true)
-  let closed := cs.filter (·.closed)
-  let opens := (cs.filter (!·.closed)).map fun c => (⟨c, #[]⟩ : MorphUnit)
-  let sign := closed.map fun c => (if c.area2 < 0 then -1 else 1 : Int)
-  let n := closed.size
-  let evenOdd := sh.rule == .evenOdd
-  let isFilled := fun (w : Int) => if evenOdd then w % 2 != 0 else w != 0
+/-- The units of the contours of a fill under the rule `rule`, with the outer contours
+counterclockwise and the holes clockwise. A contour that is neither is a unit of its own. -/
+def units (cs : Array Contour) (rule : Raster.FillRule) : Array MorphUnit := Id.run do
+  let sign := cs.map fun c => (if c.area2 < 0 then -1 else 1 : Int)
+  let n := cs.size
+  let evenOdd := rule == .evenOdd
+  let isFilled := Region.inside rule
   let around := (List.range n).toArray.map fun i =>
-    (List.range n).filter fun j => j != i && closed[j]!.contains closed[i]!
+    (List.range n).filter fun j => j != i && cs[j]!.contains cs[i]!
   -- the winding number outside each contour, and inside it
   let out : Array Int := around.map fun js =>
     js.foldl (fun acc j => acc + (if evenOdd then (1 : Int) else sign[j]!)) 0
@@ -664,27 +724,50 @@ def units (sh : Region) : Array MorphUnit × Bool × Thunk Bool := Id.run do
   for i in [0:n] do
     if isOuter i then
       place := place.set! i (some us.size)
-      us := us.push ⟨if sign[i]! < 0 then closed[i]!.reverse else closed[i]!, #[]⟩
-  let mut plain := true
+      us := us.push ⟨if cs[i]!.closed && sign[i]! < 0 then cs[i]!.reverse else cs[i]!, #[]⟩
   for i in [0:n] do
     if isOuter i then continue
     -- the smallest outer contour around this one
     let parent := (around[i]!.filter isOuter).foldl (init := (none : Option Nat)) fun acc j =>
       match acc with
-      | some k => if closed[j]!.area2.abs < closed[k]!.area2.abs then some j else acc
+      | some k => if cs[j]!.area2.abs < cs[k]!.area2.abs then some j else acc
       | none => some j
-    let hole := isFilled out[i]! && !isFilled into[i]!
-    if !hole then plain := false
     match parent.bind fun k => (place[k]!).map (k, ·) with
     | some (k, u) =>
       let flip := if evenOdd then sign[i]! > 0 else sign[k]! < 0
-      let c := if flip then closed[i]!.reverse else closed[i]!
+      let c := if flip then cs[i]!.reverse else cs[i]!
       us := us.modify u fun x => { x with inner := x.inner.push c }
-    | none => us := us.push ⟨closed[i]!, #[]⟩
-  let simple := !evenOdd || (n ≤ maxCrossing && !crosses cs)
-  let plain' := plain
-  return (us ++ opens, simple, Thunk.mk fun _ =>
-    evenOdd || (plain' && n ≤ maxCrossing && !crosses cs))
+    | none => us := us.push ⟨cs[i]!, #[]⟩
+  return us
+
+/-- The contours of the units. -/
+def unitContours (us : Array MorphUnit) : Array Contour := us.flatMap fun u => #[u.outer] ++ u.inner
+
+/-- The units of the shapes without a fill: each contour, a closed one counterclockwise. -/
+def lineUnits (cs : Array Contour) : Array MorphUnit :=
+  cs.map fun c => ⟨if c.closed && c.area2 < 0 then c.reverse else c, #[]⟩
+
+/-- The units of two fills, a rule that fills both sets of units as the rules of the shapes fill the
+shapes, and `true` when the units are no longer those of a line on the shapes. Open subpaths are
+closed when there are several contours, so that a ring of open subpaths has its hole. When no rule
+is right for both (contours of opposite directions that overlap or that lie on each other, or a
+crossing outline of the even-odd rule), the outline is made simple (`Region.combine?`); `none` when
+it has too many sides for that. -/
+def fillUnits (a b : Region) :
+    Option (Array MorphUnit × Array MorphUnit × Raster.FillRule × Bool) := do
+  let raw := contours a.outline ++ contours b.outline
+  let close := raw.size > 2 && raw.any (!·.closed)
+  let (cs, ds) := (contours a.outline close, contours b.outline close)
+  let (us, vs) := (units cs a.rule, units ds b.rule)
+  let nzA := fillsAs cs a.rule (unitContours us) .nonZero
+  let nzB := fillsAs ds b.rule (unitContours vs) .nonZero
+  if nzA && nzB then return (us, vs, .nonZero, close)
+  let evenOdd := fun (cs : Array Contour) (r : Raster.FillRule) =>
+    r == .evenOdd || fillsAs cs r cs .evenOdd
+  if evenOdd cs a.rule && evenOdd ds b.rule then return (us, vs, .evenOdd, close)
+  let simple := fun (r : Region) => (Region.combine? .union r.outline {} r.rule).map fun o =>
+    units (contours o) .nonZero
+  return (← if nzA then some us else simple a, ← if nzB then some vs else simple b, .nonZero, true)
 
 /-- The box of the units. -/
 def unitsBox (us : Array MorphUnit) : Box :=
@@ -754,9 +837,10 @@ def carried (a b : Box) (c : Contour) : Point :=
     if hi > lo then lo' + (x - lo) / (hi - lo) * (hi' - lo') else (lo' + hi') / 2
   ⟨f q.x a.x0 a.x1 b.x0 b.x1, f q.y a.y0 a.y1 b.y0 b.y1⟩
 
-/-- Two units as two lists of the same commands. -/
-def matchUnits (u v : MorphUnit) : Array OutlineCmd × Array OutlineCmd := Id.run do
-  let (src, dst) := matchContours u.outer v.outer
+/-- Two units as two lists of the same commands. `atStart` is that of `cutFor`. -/
+def matchUnits (u v : MorphUnit) (atStart : Bool := false) :
+    Array OutlineCmd × Array OutlineCmd := Id.run do
+  let (src, dst) := matchContours u.outer v.outer atStart
   let mut src := src
   let mut dst := dst
   let (ba, bb) := (u.outer.box, v.outer.box)
@@ -802,78 +886,281 @@ def similar? (a b : Outline) (tol : Float := 0.01) : Option (Float × Point) := 
     (c.points.zip d.points).all fun (p, q) => ((k * p) + t - q).norm ≤ room)
   return (k, t)
 
+/-- The place in the list that has the least cost. -/
+def least? (n : Nat) (cost : Nat → Float) : Option Nat :=
+  (List.range n).foldl (init := (none : Option Nat)) fun acc k => match acc with
+    | some l => if cost k < cost l then some k else acc
+    | none => some k
+
 /-- Two outlines with the same commands, the first of which draws what `a` draws and the second
-what `b` draws (see the module docstring). An outline without a contour goes to a point in the
-middle of each contour of the other. `none` when no single rule fills both outlines, and when a
-point is not a finite number. -/
-def match? (a b : Region) : Option Pair := Id.run do
+what `b` draws (see the module docstring). With a fill, that is the fill; the two also carry a line
+on the shapes unless `Pair.fillOnly` is true. The contours of an outline go to the points of an
+outline without a contour, each to the nearest one, and to a point in their own middle when the
+other outline has no command. `none` when a point is not a finite number, and when an outline that
+has to be made simple has too many sides. -/
+def match? (a b : Region) : Option Pair := do
   let finite := fun (o : Outline) => o.cmds.all fun c => c.points.all Point.isFinite
-  if !finite a.outline || !finite b.outline then return none
+  guard (finite a.outline && finite b.outline)
   let filled := a.filled || b.filled
   if (!filled || a.rule == b.rule) && (similar? a.outline b.outline).isSome then
-    return some ⟨a.outline, b.outline, if b.filled then b.rule else a.rule⟩
-  let (us, nzA, eoA) := units { a with filled }
-  let (vs, nzB, eoB) := units { b with filled }
-  let some rule := (if nzA && nzB then some Raster.FillRule.nonZero
-    else if eoA.get && eoB.get then some .evenOdd else none) | return none
-  let (ba, bb) := (unitsBox us, unitsBox vs)
-  let cost := fun (i j : Nat) => pairCost ba bb us[i]!.outer vs[j]!.outer
-  let indices := fun (ws : Array MorphUnit) (closed : Bool) =>
-    (List.range ws.size).toArray.filter fun i => ws[i]!.outer.closed == closed
-  let mut pairs : Array (Nat × Nat) := #[]
-  -- units of one kind, one to one; then the units left, one to one
-  for closed in [true, false] do
-    let (is, js) := (indices us closed, indices vs closed)
-    pairs := pairs ++ (assign is.size js.size fun x y => cost is[x]! js[y]!).map fun (x, y) =>
-      (is[x]!, js[y]!)
-  let restA := (List.range us.size).toArray.filter fun i => pairs.all (·.1 != i)
-  let restB := (List.range vs.size).toArray.filter fun j => pairs.all (·.2 != j)
-  pairs := pairs ++ (assign restA.size restB.size fun x y => cost restA[x]! restB[y]!).map
-    fun (x, y) => (restA[x]!, restB[y]!)
-  let mut src : Array OutlineCmd := #[]
-  let mut dst : Array OutlineCmd := #[]
-  -- the nearest unit of one kind among `n`, or the nearest of any kind
-  let nearest := fun (n : Nat) (same : Nat → Bool) (c : Nat → Float) =>
-    let pick := fun (ks : List Nat) => ks.foldl (init := (none : Option Nat)) fun acc k =>
-      match acc with
-      | some l => if c k < c l then some k else acc
-      | none => some k
-    (pick ((List.range n).filter same)).or (pick (List.range n))
-  let copies := rule == .nonZero
-  for (i, j) in pairs do
-    let (x, y) := matchUnits us[i]! vs[j]!
-    src := src ++ x
-    dst := dst ++ y
-  let point := fun (u : MorphUnit) (c : Contour) =>
-    if u.outer.closed then insidePoint u c.center else c.center
-  for i in [0:us.size] do
-    if pairs.all (·.1 != i) then
+    return ⟨a.outline, b.outline, if b.filled then b.rule else a.rule, false⟩
+  let (us, vs, rule, fillOnly) ← if filled then fillUnits a b
+    else some (lineUnits (contours a.outline), lineUnits (contours b.outline), .nonZero, false)
+  let (src, dst) := pairUp us vs (rule == .nonZero) (a.cutAtStart || b.cutAtStart)
+  let (src', dst') := pairDots us vs (dots a.outline) (dots b.outline) filled
+  return ⟨⟨src ++ src'⟩, ⟨dst ++ dst'⟩, rule, fillOnly⟩
+where
+  /-- The commands of the units, when both outlines have some. A unit without a partner goes to a
+  copy of the nearest unit of the other outline, or to a point in it when `copies` is false. -/
+  pairUp (us vs : Array MorphUnit) (copies atStart : Bool) :
+      Array OutlineCmd × Array OutlineCmd := Id.run do
+    if us.isEmpty || vs.isEmpty then return (#[], #[])
+    let (ba, bb) := (unitsBox us, unitsBox vs)
+    let cost := fun (i j : Nat) => pairCost ba bb us[i]!.outer vs[j]!.outer
+    let indices := fun (ws : Array MorphUnit) (closed : Bool) =>
+      (List.range ws.size).toArray.filter fun i => ws[i]!.outer.closed == closed
+    let mut pairs : Array (Nat × Nat) := #[]
+    -- units of one kind, one to one; then the units left, one to one
+    for closed in [true, false] do
+      let (is, js) := (indices us closed, indices vs closed)
+      pairs := pairs ++ (assign is.size js.size fun x y => cost is[x]! js[y]!).map fun (x, y) =>
+        (is[x]!, js[y]!)
+    let restA := (List.range us.size).toArray.filter fun i => pairs.all (·.1 != i)
+    let restB := (List.range vs.size).toArray.filter fun j => pairs.all (·.2 != j)
+    pairs := pairs ++ (assign restA.size restB.size fun x y => cost restA[x]! restB[y]!).map
+      fun (x, y) => (restA[x]!, restB[y]!)
+    let mut src : Array OutlineCmd := #[]
+    let mut dst : Array OutlineCmd := #[]
+    for (i, j) in pairs do
+      let (x, y) := matchUnits us[i]! vs[j]! atStart
+      src := src ++ x
+      dst := dst ++ y
+    -- the nearest unit of one kind among `ws`, or the nearest of any kind
+    let nearest := fun (ws : Array MorphUnit) (closed : Bool) (c : Nat → Float) =>
+      least? ws.size fun k => c k + if ws[k]!.outer.closed == closed then 0 else 1e9
+    let point := fun (u : MorphUnit) =>
+      if u.outer.closed then insidePoint u u.outer.center else u.outer.center
+    for i in [0:us.size] do
+      if pairs.any (·.1 == i) then continue
       let u := us[i]!
-      match (if copies then nearest vs.size (vs[·]!.outer.closed == u.outer.closed) (cost i)
-        else none) with
+      match if copies then nearest vs u.outer.closed (cost i) else none with
       | some j =>
-        let (x, y) := matchUnits u vs[j]!
+        let (x, y) := matchUnits u vs[j]! atStart
         src := src ++ x
         dst := dst ++ y
       | none =>
         for c in #[u.outer] ++ u.inner do
-          let (x, y) := collapse c (point u u.outer)
+          let (x, y) := collapse c (point u)
           src := src ++ x
           dst := dst ++ y
-  for j in [0:vs.size] do
-    if pairs.all (·.2 != j) then
+    for j in [0:vs.size] do
+      if pairs.any (·.2 == j) then continue
       let v := vs[j]!
-      match (if copies then nearest us.size (us[·]!.outer.closed == v.outer.closed) (cost · j)
-        else none) with
+      match if copies then nearest us v.outer.closed (cost · j) else none with
       | some i =>
-        let (x, y) := matchUnits us[i]! v
+        let (x, y) := matchUnits us[i]! v atStart
         src := src ++ x
         dst := dst ++ y
       | none =>
         for c in #[v.outer] ++ v.inner do
-          let (y, x) := collapse c (point v v.outer)
+          let (y, x) := collapse c (point v)
           src := src ++ x
           dst := dst ++ y
-  return some ⟨⟨src⟩, ⟨dst⟩, rule⟩
+    return (src, dst)
+  /-- The commands of the points `dotsA` and `dotsB` of the two outlines, and of the units of an
+  outline whose partner has no unit. A line draws a point of an outline that has units too; a fill
+  does not show it. -/
+  pairDots (us vs : Array MorphUnit) (dotsA dotsB : Array (Point × Bool)) (filled : Bool) :
+      Array OutlineCmd × Array OutlineCmd := Id.run do
+    let mut src : Array OutlineCmd := #[]
+    let mut dst : Array OutlineCmd := #[]
+    let (ps, qs) := (dotsA.map (·.1), dotsB.map (·.1))
+    let dot := fun (p : Point) => #[OutlineCmd.move p, OutlineCmd.line p]
+    if us.isEmpty && vs.isEmpty then
+      let far := fun (i j : Nat) => dist2 ps[i]! qs[j]!
+      let one := assign ps.size qs.size far
+      let mut pairs := one.map fun (i, j) => (ps[i]!, qs[j]!)
+      for i in [0:ps.size] do
+        if one.all (·.1 != i) then
+          pairs := pairs.push (ps[i]!, ((least? qs.size (far i)).map (qs[·]!)).getD ps[i]!)
+      for j in [0:qs.size] do
+        if one.all (·.2 != j) then
+          pairs := pairs.push (((least? ps.size (far · j)).map (ps[·]!)).getD qs[j]!, qs[j]!)
+      for (p, q) in pairs do
+        src := src ++ dot p
+        dst := dst ++ dot q
+      return (src, dst)
+    -- the units `ws` and the points of the other outline: `alone` is true when it has no unit
+    let gather := fun (ws : Array MorphUnit) (dots : Array (Point × Bool)) (alone : Bool) =>
+        Id.run do
+      let ps := dots.map (·.1)
+      let mut own : Array OutlineCmd := #[]
+      let mut other : Array OutlineCmd := #[]
+      let mut met : Array Nat := #[]
+      if alone then
+        for w in ws do
+          let near := least? ps.size fun k => dist2 ps[k]! w.outer.center
+          let p := (near.map (ps[·]!)).getD
+            (if w.outer.closed then insidePoint w w.outer.center else w.outer.center)
+          met := met ++ near.toArray
+          for c in #[w.outer] ++ w.inner do
+            let (x, y) := collapse c p
+            own := own ++ x
+            other := other ++ y
+      if !filled then
+        for k in [0:ps.size] do
+          if met.contains k || !dots[k]!.2 then continue
+          let some i := least? ws.size fun i => dist2 ps[k]! ws[i]!.outer.center | continue
+          let (x, y) := collapse ws[i]!.outer ps[k]!
+          own := own ++ x
+          other := other ++ y
+      return (own, other)
+    let (x, y) := gather us dotsB vs.isEmpty
+    let (z, w) := gather vs dotsA us.isEmpty
+    return (x ++ w, y ++ z)
+
+/-! ### The start of a line -/
+
+/-- A command of a subpath with its start, in two outlines. -/
+structure Step where
+  /-- The start in the first outline. -/
+  p : Point
+  /-- The command in the first outline. -/
+  c : OutlineCmd
+  /-- The start in the second outline. -/
+  q : Point
+  /-- The command in the second outline. -/
+  d : OutlineCmd
+  deriving Inhabited
+
+/-- The command from `p`, read backward: its end is `p`. -/
+def backward (p : Point) : OutlineCmd → OutlineCmd
+  | .line _ => .line p
+  | .quad c _ => .quad c p
+  | .cubic c₁ c₂ _ => .cubic c₂ c₁ p
+  | c => c
+
+/-- The end of a command that has one. -/
+def endOf (p : Point) (c : OutlineCmd) : Point := c.points.getLast?.getD p
+
+/-- The step read backward. -/
+def Step.reverse (s : Step) : Step :=
+  ⟨endOf s.p s.c, backward s.p s.c, endOf s.q s.d, backward s.q s.d⟩
+
+/-- The subpaths of a pair, each with `true` when it is closed. -/
+def Pair.steps (m : Pair) : Array (Array Step × Bool) := Id.run do
+  let mut out : Array (Array Step × Bool) := #[]
+  let mut cur : Array Step := #[]
+  let mut starts : Point × Point := default
+  let mut now : Point × Point := default
+  for (c, d) in m.src.cmds.zip m.dst.cmds do
+    match c, d with
+    | .move p, .move q =>
+      if !cur.isEmpty then out := out.push (cur, false)
+      cur := #[]
+      starts := (p, q)
+      now := (p, q)
+    | .close, .close =>
+      if (now.1 - starts.1).norm > 1e-9 || (now.2 - starts.2).norm > 1e-9 then
+        cur := cur.push ⟨now.1, .line starts.1, now.2, .line starts.2⟩
+      out := out.push (cur, true)
+      cur := #[]
+      now := starts
+    | c, d =>
+      cur := cur.push ⟨now.1, c, now.2, d⟩
+      now := (endOf now.1 c, endOf now.2 d)
+  return if cur.isEmpty then out else out.push (cur, false)
+
+/-- The pair with each subpath started where the outline `o` starts its contour, and read in the
+direction of that contour. `o` is the outline that `src` draws (`first`), or the one that `dst`
+draws. The dashes of a line on the pair are then those of a line on `o`. The outlines that the pair
+draws do not change. -/
+def Pair.startedAs (m : Pair) (o : Outline) (first : Bool) : Pair := Id.run do
+  let cs := contours o
+  let mut src : Array OutlineCmd := #[]
+  let mut dst : Array OutlineCmd := #[]
+  for (steps, closed) in m.steps do
+    let some s₀ := steps[0]? | continue
+    let own : Outline := ⟨#[.move (if first then s₀.p else s₀.q)] ++
+      steps.map (fun s => if first then s.c else s.d) ++ if closed then #[.close] else #[]⟩
+    let mut steps := steps
+    if let some k := (contours own)[0]? then
+      let start := fun (s : Step) => if first then s.p else s.q
+      -- the contour of `o` that this subpath draws, by its box and by a common start
+      let apart := fun (i : Nat) =>
+        let c := cs[i]!
+        let (b, e) := (k.box, c.box)
+        let from_ := c.pieces[0]!.p₀
+        let reach := steps.foldl (fun acc s => min acc (dist2 (start s) from_)) 1e18
+        (b.x0 - e.x0).abs + (b.y0 - e.y0).abs + (b.x1 - e.x1).abs + (b.y1 - e.y1).abs + reach.sqrt
+      if let some i := least? cs.size apart then
+        let c := cs[i]!
+        let from_ := c.pieces[0]!.p₀
+        if closed then
+          let at_ := (least? steps.size fun i => dist2 (start steps[i]!) from_).getD 0
+          steps := steps.extract at_ steps.size ++ steps.extract 0 at_
+        let turned := steps.reverse.map Step.reverse
+        let next := fun (ss : Array Step) =>
+          let o : Outline := ⟨#[.move (((ss[0]?).map start).getD from_)] ++
+            ss.map (fun s => if first then s.c else s.d) ++ if closed then #[.close] else #[]⟩
+          (((contours o)[0]?).map fun k =>
+            dist2 k.samples[0]! c.samples[0]! + dist2 k.samples[1]! c.samples[1]!).getD 1e18
+        if next turned < next steps then steps := turned
+    let some s₀ := steps[0]? | continue
+    src := (src.push (.move s₀.p)) ++ steps.map (·.c)
+    dst := (dst.push (.move s₀.q)) ++ steps.map (·.d)
+    if closed then
+      src := src.push .close
+      dst := dst.push .close
+  return { m with src := ⟨src⟩, dst := ⟨dst⟩ }
+
+/-! ### Matchings that are kept -/
+
+/-- Matchings that were made, by the bits of their outlines. -/
+structure Table where
+  /-- The matchings, with the outlines that they are of, under a hash of these. -/
+  entries : Std.HashMap UInt64 (Array (Region × Region × Option Pair)) := {}
+  deriving Inhabited
+
+namespace Table
+
+/-- The hash of two regions. -/
+def key (a b : Region) : UInt64 :=
+  let of := fun (k : UInt64) (r : Region) => r.outline.cmds.foldl (init := k) fun k c =>
+    c.points.foldl (init := mixHash k 7) fun k p => mixHash (mixHash k p.x.toBits) p.y.toBits
+  of (of 11 a) b
+
+/-- The matching of the two regions, when the table has it. -/
+def find? (t : Table) (a b : Region) : Option (Option Pair) :=
+  ((t.entries[key a b]?).bind fun es => es.find? fun e => e.1 == a && e.2.1 == b).map (·.2.2)
+
+/-- The table with a matching. -/
+def insert (t : Table) (a b : Region) (m : Option Pair) : Table :=
+  let k := key a b
+  ⟨t.entries.insert k ((t.entries.getD k #[]).push (a, b, m))⟩
+
+/-- The number of matchings. -/
+def size (t : Table) : Nat := t.entries.fold (fun n _ es => n + es.size) 0
+
+/-- The matchings of both tables. -/
+def union (t u : Table) : Table :=
+  u.entries.fold (init := t) fun t _ es => es.foldl (init := t) fun t (a, b, m) =>
+    if (t.find? a b).isSome then t else t.insert a b m
+
+end Table
+
+/-- What a computation with matchings reads and makes: the matchings that are known, and those that
+it used. -/
+abbrev Matching := StateM (Table × Table)
+
+/-- The matching of the two regions (`match?`): read when it is known, and else made. -/
+def matched? (a b : Region) : Matching (Option Pair) := do
+  let (known, used) ← get
+  match used.find? a b with
+  | some m => return m
+  | none =>
+    let m := (known.find? a b).getD (match? a b)
+    set (known, used.insert a b m)
+    return m
 
 end PILean.Morph

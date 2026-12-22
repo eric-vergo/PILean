@@ -57,6 +57,7 @@ drawing (`Drawing.errors`), and so is a style of the theme that sets a field of 
 ## Main definitions
 
 * `DrawOptions`, `Drawing`, `Drawing.Item`.
+* `Picture.drawings`: the drawings of the frames of a film, with each morph matched once.
 * `Picture.drawWith`, `Picture.drawing`: the drawing by a measure, and by the measure of the
   theme with its text engine.
 * `Picture.toSvg`, `Picture.toPdf`, `Picture.toPng`, `Picture.toImage`: the files.
@@ -80,6 +81,9 @@ structure DrawOptions where
   pngScale : Nat := 2
   /-- True if the page is painted in the color of the page of the theme. -/
   background : Bool := true
+  /-- The matchings of outlines that are known from other drawings (`Drawing.matchings`): a morph
+  reads them and does not make them again. The drawing does not depend on them. -/
+  matchings : Morph.Table := {}
 
 /-- What the drawing has for one mark: its id, its center on the page when it is a node or a
 box, and its outline on the page (in points, `y` up): the path of a path as it is placed, before
@@ -132,6 +136,9 @@ structure Drawing where
   page (in points, `y` up; `toCanvas` maps them to the canvas). A writer of an animated file reads
   them; `Morph.Tween.at` gives the shapes that `shape` has. -/
   tweens : Array (String × Rat × Array Morph.Tween) := #[]
+  /-- The matchings of outlines that the drawing used, for the next drawing of the same change
+  (`DrawOptions.matchings`). -/
+  matchings : Morph.Table := {}
   /-- The shape of the drawing with only the marks whose places in the order of the picture
   `keep` selects, on the same page, at the same unit and in the same canvas as `shape`
   (`Drawing.visibility` compares the two). -/
@@ -158,6 +165,8 @@ structure Impl.Cx where
   /-- The small pictures of the picture, drawn: their shapes, one world unit to the point, and
   their period. -/
   pics : List (String × Array Shape × (Float × Float)) := []
+  /-- The matchings of outlines that are known (`DrawOptions.matchings`). -/
+  matchings : Morph.Table := {}
 
 namespace Impl.Cx
 
@@ -263,17 +272,17 @@ def textItems (cx : Cx) (st : StyleDelta) (parts : List (String × StyleDelta)) 
     else
       let (w, h, d) := cx.textBox st s
       let origin : Point := ⟨c.x - w / 2, c.y - (h - d) / 2⟩
-      let name := fun (p : TextPiece) => ({ id := p.id, tag := p.tag, text := p.text } :
-        Morph.PartName)
+      let name := fun (p : TextPiece) =>
+        ({ id := p.id, tag := p.tag, text := p.text, occurrence := p.occurrence } : Morph.PartName)
       -- the groups around a piece come before it
       let names := ps.foldl (init := (#[] : Array (List Morph.PartName))) fun acc p =>
         acc.push (name p :: ((p.parent.bind (acc[·]?)).getD []))
-      (ps.zip names).filterMap fun (p, ns) =>
+      (ps.zip names).zipIdx.filterMap fun ((p, ns), index) =>
         if p.group || p.outline.cmds.isEmpty then none
         else
           let o := Tips.mapPoints (fun q => ⟨origin.x + q.x, origin.y - q.y⟩) p.outline
-          some { shape := Shape.path o (some (.solid (cx.textInk (partStyle st parts ns))))
-                 parts := ns, pen }
+          some { shape := Shape.path o (some (.solid (cx.textInk (partStyle st parts ns)))),
+                 parts := ns, index := index, pen := pen }
   | _ => whole
 
 /-- The pieces of tips and of decorations as shapes, in the ink `ink`. -/
@@ -919,6 +928,8 @@ structure Impl.TreeDraw where
   errors : List String := []
   /-- The tweens (`Drawing.tweens`). -/
   tweens : Array (String × Rat × Array Morph.Tween) := #[]
+  /-- The matchings that were used. -/
+  matchings : Morph.Table := {}
   deriving Inhabited
 
 /-- The items in the clip and at the opacity of the group `gr`: clipped to its clip path (to the
@@ -942,11 +953,17 @@ def Impl.wrapGroup {K : Type} [Scalar K] [Approx K] (g : OnPage K) (gr : GroupOf
     | none => (#[], [s!"{gr.id}: the clip path of the scope has no outline"])
 
 /-- The items with the changes `cs` of the parts of their texts: each named part is moved by its
-pose, about the center of its box, and the fraction of it that is written is drawn. -/
+pose, about the center of its box, and the fraction of it that is written is drawn. The second
+result is the names of parts that no text has; a text of an engine that names no parts is left as it
+is. -/
 def Impl.changeParts {K : Type} [Scalar K] [Approx K] (g : OnPage K)
-    (cs : List (String × PartChange K)) (items : Array Morph.Item) : Array Morph.Item :=
-  cs.foldl (init := items) fun items (n, c) =>
-    let mine := fun (i : Morph.Item) => i.parts.any (·.matches n)
+    (cs : List (String × PartChange K)) (items : Array Morph.Item) :
+    Array Morph.Item × List String :=
+  let has := fun (n : String) (i : Morph.Item) => i.parts.any (·.matches n)
+  let lost := if items.all (·.parts.isEmpty) then [] else
+    (cs.map (·.1)).filter fun n => !items.any (has n)
+  let out := cs.foldl (init := items) fun items (n, c) =>
+    let mine := has n
     let part := items.filter mine
     match Morph.itemsBox part with
     | none => items
@@ -963,25 +980,25 @@ def Impl.changeParts {K : Type} [Scalar K] [Approx K] (g : OnPage K)
         | some m => part.flatMap fun i => Morph.itemsOf i m
         | none => part
       let drawn := match c.written with
-        | some p => (Morph.written moved p).map fun shape =>
-          ({ shape, parts := (part[0]?.map (·.parts)).getD [] } : Morph.Item)
+        | some p => Morph.writtenItems moved p
         | none => moved
       -- the part is drawn after the other parts, which it can pass over
       items.filter (!mine ·) ++ drawn
+  (out, lost)
 
 /-- The drawing of trees of groups. `path` has the ids of the groups around the trees, `all` the
-trees of the whole drawing, in which the elements that a change leaves are looked for, and `fuel`
-bounds the depth of changes inside changes. -/
+trees of the whole drawing, in which the elements that a change leaves are looked for, `fuel`
+bounds the depth of changes inside changes, and `known` has the matchings that are known. -/
 partial def Impl.drawTrees {K : Type} [Scalar K] [Approx K] (g : OnPage K)
-    (groups : List (GroupOf Point K)) (all : Array GroupTree) (fuel : Nat) (path : List String)
-    (ts : Array GroupTree) : TreeDraw :=
+    (groups : List (GroupOf Point K)) (all : Array GroupTree) (known : Morph.Table) (fuel : Nat)
+    (path : List String) (ts : Array GroupTree) : TreeDraw :=
   let join := fun (a b : TreeDraw) =>
     ({ items := a.items ++ b.items, errors := a.errors ++ b.errors,
-       tweens := a.tweens ++ b.tweens } : TreeDraw)
+       tweens := a.tweens ++ b.tweens, matchings := a.matchings.union b.matchings } : TreeDraw)
   ts.foldl (init := {}) fun acc t => join acc <| match t with
     | .leaf items => { items }
     | .node id children =>
-      let inner := drawTrees g groups all fuel (path ++ [id]) children
+      let inner := drawTrees g groups all known fuel (path ++ [id]) children
       match groups.find? (·.id == id) with
       | none => inner
       | some gr =>
@@ -989,7 +1006,10 @@ partial def Impl.drawTrees {K : Type} [Scalar K] [Approx K] (g : OnPage K)
           | none => inner
           | some (.write p) => { inner with
               items := (Morph.written inner.items p).map fun shape => { shape } }
-          | some (.parts cs) => { inner with items := changeParts g cs inner.items }
+          | some (.parts cs) =>
+            let (items, lost) := changeParts g cs inner.items
+            let errors := lost.map fun n => s!"{id}: the text has no part {n}"
+            { inner with items, errors := inner.errors ++ errors }
           | some (.leave key) =>
             match (groups.findSome? fun e => match e.change with
               | some (.enter k p how) => if k == key then some (e.id, p, how) else none
@@ -1012,7 +1032,8 @@ partial def Impl.drawTrees {K : Type} [Scalar K] [Approx K] (g : OnPage K)
             | fuel + 1, some l =>
               let left := (GroupTree.find l.id [] all).foldl (init := ({} : TreeDraw))
                 fun acc (around, children) =>
-                  let own := drawTrees g groups all fuel (around ++ [l.id]) children
+                  let own := drawTrees g groups all known fuel (around ++ [l.id])
+                    children
                   -- the groups around the elements that leave and not around those that enter
                   let (items, errs) := (around.filter (!path.contains ·)).foldr
                     (init := (own.items, own.errors)) fun n (items, errs) =>
@@ -1024,10 +1045,13 @@ partial def Impl.drawTrees {K : Type} [Scalar K] [Approx K] (g : OnPage K)
               if p == 0 then { left with tweens := left.tweens ++ inner.tweens }
               else if p == 1 then { inner with errors := left.errors ++ inner.errors }
               else
-                let ts := Morph.tweens how left.items inner.items
+                let both := join left inner
+                let (ts, _, used) := (Morph.tweensOf how left.items inner.items).run
+                  (known, both.matchings)
                 { items := ts.map fun t => { shape := t.at p }
-                  errors := left.errors ++ inner.errors
-                  tweens := (left.tweens ++ inner.tweens).push (id, p, ts) }
+                  errors := both.errors ++
+                    (Morph.keyFaults how left.items inner.items).map (s!"{id}: " ++ ·)
+                  tweens := both.tweens.push (id, p, ts), matchings := used }
         let (items, errs) := wrapGroup g gr changed.items
         { changed with items, errors := changed.errors ++ errs }
 
@@ -1056,6 +1080,8 @@ structure Impl.PageDraw (K : Type) where
   select : (Nat → Bool) → Array Shape := fun _ => #[]
   /-- The tweens of the changes. -/
   tweens : Array (String × Rat × Array Morph.Tween) := #[]
+  /-- The matchings that were used. -/
+  matchings : Morph.Table := {}
   /-- What is placed. -/
   geo : OnPage K
 
@@ -1105,12 +1131,12 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
         out.map fun shape => { shape, name, pen := toFloat cx.th.lineWidth / 2 }
   let treesOf := fun (keep : Nat → Bool) => groupTrees 0 (ordered.map fun ((mark, out), i) =>
     ({ groups := mark.groups, items := if keep i then itemsFor mark out else #[] } : Drawn))
-  let drawn := fun (keep : Nat → Bool) =>
+  let drawn := fun (known : Morph.Table) (keep : Nat → Bool) =>
     let ts := treesOf keep
-    drawTrees pass.geo placed.groups ts 8 [] ts
-  let whole := drawn fun _ => true
+    drawTrees pass.geo placed.groups ts known 8 [] ts
+  let whole := drawn cx.matchings fun _ => true
   let shapes := whole.items.map (·.shape)
-  let select := fun (keep : Nat → Bool) => (drawn keep).items.map (·.shape)
+  let select := fun (keep : Nat → Bool) => (drawn whole.matchings keep).items.map (·.shape)
   let marks := parts.toArray.map fun (mark, out) =>
     let boxes := out.map markBox
     (mark.id, !out.isEmpty, if boxes.any Option.isNone then none
@@ -1119,7 +1145,8 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
         | none, c => c
         | a, none => a) none)
   { shapes, box := shapeBox (.group shapes), items := pass.items,
-    errors := pass.errors.toList ++ whole.errors, tweens := whole.tweens, ink := pass.ink.toList,
+    errors := pass.errors.toList ++ whole.errors, tweens := whole.tweens,
+    matchings := whole.matchings, ink := pass.ink.toList,
     inks := pass.inks, marks, select, geo := pass.geo
     bounds := parts.toArray.filterMap fun (mark, out) =>
       (shapeBox (.group out)).map (mark.id, ·) }
@@ -1208,7 +1235,8 @@ def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × L
 /-- The drawing of the picture by the measure `m`, with the options `opts`. -/
 def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawing :=
   let th := opts.theme
-  let cx0 : Cx := { th, engine := opts.engine, m, shapes := pic.shapes }
+  let cx0 : Cx :=
+    { th, engine := opts.engine, m, shapes := pic.shapes, matchings := opts.matchings }
   -- the small pictures, one world unit to the point
   let pics := pic.pics.map fun (n, d) =>
     let sub : Picture Rat := { elems := d.body, styles := pic.styles, shapes := pic.shapes }
@@ -1285,7 +1313,7 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
       textErrors,
     warnings := textWarnings, inkProblems := pg.ink ++ outside ++ clipped,
-    markInk := pg.marks, tweens := pg.tweens, select }
+    markInk := pg.marks, tweens := pg.tweens, matchings := pg.matchings, select }
 
 /-- The text engine of the options with the texts of the picture and of its small pictures set
 once (`TextEngine.prepare`, `Impl.markTexts`): the measure, the shapes and the checks of the
@@ -1305,6 +1333,19 @@ text engine of the options (`Theme.measure`), each text set once (`Impl.prepared
 def drawing (pic : Picture K) (opts : DrawOptions := {}) : Drawing :=
   let opts := { opts with engine := Impl.preparedEngine pic opts }
   pic.drawWith (opts.theme.measure opts.engine) opts
+
+/-- The drawings of pictures that follow each other, as the frames of a film: each is
+`Picture.drawing`, and each is given the matchings of the one before it, so the outlines of a morph
+are matched once for all its frames. -/
+def drawings (pics : List (Picture K)) (opts : DrawOptions := {}) : List Drawing :=
+  go opts.matchings pics
+where
+  /-- The drawings, when the matchings `known` are known. -/
+  go (known : Morph.Table) : List (Picture K) → List Drawing
+    | [] => []
+    | pic :: rest =>
+      let d := pic.drawing { opts with matchings := known }
+      d :: go d.matchings rest
 
 end Draw
 

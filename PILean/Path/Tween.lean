@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Canvas
 import PILean.Path.Morph
 import PILean.Picture.Basic
+import PILean.Picture.TeXParts
 
 /-!
 # Between two drawings
@@ -21,16 +22,23 @@ a tween with a turn go on arcs, so a writer samples `Tween.at` for it.
 * Items with one name are paired, then items of one kind (a fill, a line) in their order, then the
   others. An item without a partner takes the shape of the nearest item of the other drawing as it
   fades.
-* For a formula (`Picture.MorphKind.formula`), the leaves of the two texts are paired: those that
-  `keys` names (equal glyphs first), then those of the largest groups with the same source text,
-  then those with the same glyph. Two outlines are the same glyph when one is the other moved and scaled
-  (`Morph.similar?`). The leaves of the first formula without a partner fade out in the first half
-  of the change, and those of the second fade in in the second half.
+* For a formula (`Picture.MorphKind.formula`), the leaves of the two texts are paired
+  (`formulaPairs`): those that the keys name; then the most leaves that keep their order of
+  reading, so that as much as possible stays where it is; then, for terms that change their place,
+  the largest groups with one source text and the leaves with one glyph, each with the nearest one.
+  Two outlines are the same glyph when one is the other moved and scaled (`Morph.similar?`). The
+  leaves of the first formula without a partner fade out in the first half of the change, and those
+  of the second fade in in the second half. In a cancellation (`x + 3 - 3 = 7 - 3` to `x = 7 - 3`)
+  the canceled terms fade and the others stay in order.
+* A dashed line starts its dashes where its own outline starts them (`lineTweens`).
 
 ## Main definitions
 
 * `Item`, `Look`, `Tween`, `Tween.at`.
-* `tweens`: the tweens of a change. `between`: its shapes at a fraction.
+* `tweens`: the tweens of a change. `tweensOf`: the same, with the matchings that are known.
+  `between`: its shapes at a fraction.
+* `formulaPairs`, `keyFaults`: the pairs of the leaves of two formulas, and what is wrong with the
+  keys.
 * `written`: a drawing of which a fraction is written, stroke by stroke.
 
 At 0 and at 1 a caller draws the two drawings themselves. Everything between them is an
@@ -51,11 +59,18 @@ structure PartName where
   tag : Option String := none
   /-- The source text. -/
   text : Option String := none
+  /-- The number of the piece among those with its source text, from 1 in reading order. -/
+  occurrence : Nat := 0
   deriving BEq, Inhabited, Repr
 
-/-- True if the name `n` of a part names the piece: by its id, its tag or its source text. -/
+/-- True if the name `n` of a part names the piece: by its id, by its tag, or by its source text,
+where spaces do not count. A name with a number (`3#2`) is that occurrence of the text, the first
+one for 1, and a name without a number is every occurrence. -/
 def PartName.matches (p : PartName) (n : String) : Bool :=
-  p.id == n || p.tag == some n || p.text == some n
+  p.id == n || p.tag == some n ||
+    match readPart n, p.text with
+    | .source ts k, some text => tokens text == ts && (k.getD p.occurrence) == p.occurrence
+    | _, _ => false
 
 /-- A drawn thing: a path, or a group that is drawn as a whole. -/
 structure Item where
@@ -65,6 +80,8 @@ structure Item where
   name : String := ""
   /-- For a leaf of a text: the leaf and the groups around it, from the inside out. -/
   parts : List PartName := []
+  /-- For a leaf of a text: its place in the order of reading. -/
+  index : Nat := 0
   /-- The width of the pen that writes a fill. -/
   pen : Float := 0.5
   deriving Inhabited
@@ -273,39 +290,87 @@ it comes from there. -/
 def carryPair (a b : Item) (turn : Turn) : Array Tween :=
   #[.carry a.shape false a.box b.box 0 1 turn, .carry b.shape true b.box a.box 0 1 turn]
 
+/-- The tweens of the lines `a` and `b` on the outlines `p` and `q`, whose points go as `pair` says,
+with the opacities `o` and `u`. The dashes of a line start where its outline starts, and a pair has
+other starts, so a dashed line goes on the pair with the starts of its own outline
+(`Pair.startedAs`). When both lines are dashed and their dashes do not go to each other on one
+outline, the one fades into the other. -/
+def lineTweens (pair : Pair) (p q : Outline) (a b : Option Line) (o u : Float) (turn : Turn)
+    (carried : Bool) : Array Tween :=
+  let look := fun (l : Option Line) (o : Float) => (⟨none, l, o⟩ : Look)
+  let dashed := fun (l : Option Line) => l.any fun l => !l.dash.isEmpty
+  match dashed a, dashed b with
+  | false, false => #[.shape pair (look a o) (look b u) turn carried]
+  | true, false => #[.shape (pair.startedAs p true) (look a o) (look b u) turn carried]
+  | false, true => #[.shape (pair.startedAs q false) (look a o) (look b u) turn carried]
+  | true, true =>
+    let first := pair.startedAs p true
+    let second := pair.startedAs q false
+    let size := fun (l : Option Line) => (l.map (·.dash.size)).getD 0
+    if first == second && size a == size b then #[.shape first (look a o) (look b u) turn carried]
+    else
+      -- each line keeps its own dashes, caps and joins, and has the width and the ink between
+      let with_ := fun (l m : Option Line) => l.bind fun l => m.map fun m =>
+        { l with ink := m.ink, width := m.width, miterLimit := m.miterLimit }
+      #[.shape first (look a o) (look (with_ a b) 0) turn carried,
+        .shape second (look (with_ b a) 0) (look b u) turn carried]
+
+/-- The tweens of two paths, in the looks `src` and `dst`; `none` when their outlines have no
+matching. The fill and the line go together, but for a line that is matched by itself
+(`Pair.fillOnly`), for dashes, and for two gradients that have no gradient between them. -/
+def pathTweens (p q : Outline) (r s : Raster.FillRule) (src dst : Look) (turn : Turn)
+    (carried : Bool) : Matching (Option (Array Tween)) := do
+  let dashed := (src.line.any fun l => !l.dash.isEmpty) || dst.line.any fun l => !l.dash.isEmpty
+  let some pair ← matched?
+    { outline := p, filled := src.fill.isSome, rule := r, cutAtStart := dashed }
+    { outline := q, filled := dst.fill.isSome, rule := s, cutAtStart := dashed } | return none
+  let lined := src.line.isSome || dst.line.isSome
+  let mixed := match src.fill, dst.fill with
+    | some x, some y => (lerpFill? x y 0).isSome
+    | _, _ => true
+  if mixed && !(lined && (dashed || pair.fillOnly)) then
+    return some #[.shape pair src dst turn carried]
+  -- the parts are drawn at full opacity in a group with the opacity of the path
+  let fills : Array Tween := match src.fill, dst.fill with
+    | none, none => #[]
+    | f, g =>
+      if mixed then #[.shape pair ⟨f, none, 1⟩ ⟨g, none, 1⟩ turn carried]
+      else #[.shape pair ⟨f, none, 1⟩ ⟨none, none, 1⟩ turn carried,
+        .shape pair ⟨none, none, 1⟩ ⟨g, none, 1⟩ turn carried]
+  let lines ← if !lined then pure #[] else do
+    let own ← if !pair.fillOnly then pure (some pair) else
+      matched? { outline := p, filled := false, cutAtStart := dashed }
+        { outline := q, filled := false, cutAtStart := dashed }
+    pure <| match own with
+      | some m => lineTweens m p q src.line dst.line 1 1 turn carried
+      | none => #[]
+  let all := fills ++ lines
+  return some (if src.opacity == 1 && dst.opacity == 1 then all
+    else #[.group src.opacity dst.opacity all])
+
 /-- The tweens of two items: the shape between the two when they are paths, the clip between the
-two when they are clipped groups, and else the one fading into the other. `ghost` says which of
-the two is only the shape that the other takes or leaves, and is not seen itself. `carried` is
-that of `Tween.shape`. -/
+two when they are clipped groups, and else the one fading into the other. `ghostA` and `ghostB` say
+which of the two is only the shape that the other takes or leaves, and is not seen itself.
+`carried` is that of `Tween.shape`. -/
 def pairTweens (turn : Turn) (a b : Item) (ghostA ghostB carried : Bool := false) :
-    Array Tween :=
+    Matching (Array Tween) := do
   let single := if ghostA then #[.carry b.shape true b.box a.box 0 1 turn]
     else if ghostB then #[.carry a.shape false a.box b.box 0 1 turn]
     else carryPair a b turn
   match a.shape, b.shape with
   | .path p f l o r, .path q g m u s =>
-    match match? ⟨p, f.isSome, r⟩ ⟨q, g.isSome, s⟩ with
-    | none => single
-    | some pair =>
-      let src : Look := ⟨f, l, o⟩
-      let dst : Look := ⟨g, m, u⟩
-      if ghostA then #[.shape pair { dst with opacity := 0 } dst turn carried]
-      else if ghostB then #[.shape pair src { src with opacity := 0 } turn carried]
-      else match f, g with
-        | some x, some y =>
-          if (lerpFill? x y 0).isSome then #[.shape pair src dst turn carried]
-          else
-            -- two gradients that have no gradient between them: the one fades over the other
-            #[.shape pair { src with line := none } ⟨none, none, o⟩ turn carried,
-              .shape pair ⟨none, l, o⟩ dst turn carried]
-        | _, _ => #[.shape pair src dst turn carried]
+    let src : Look := ⟨f, l, o⟩
+    let dst : Look := ⟨g, m, u⟩
+    let (src, dst) := if ghostA then ({ dst with opacity := 0 }, dst)
+      else if ghostB then (src, { src with opacity := 0 }) else (src, dst)
+    return (← pathTweens p q r s src dst turn carried).getD single
   | .group xs mx o (some c) r, .group ys my u (some d) s =>
-    if ghostA || ghostB then single
-    else match match? ⟨c.transform mx, true, r⟩ ⟨d.transform my, true, s⟩ with
-      | some pair =>
-        #[.window pair #[.group xs mx o] #[.group ys my u] turn]
-      | none => single
-  | _, _ => single
+    if ghostA || ghostB then return single
+    match ← matched? { outline := c.transform mx, rule := r }
+        { outline := d.transform my, rule := s } with
+    | some pair => return #[.window pair #[.group xs mx o] #[.group ys my u] turn]
+    | none => return single
+  | _, _ => return single
 
 /-! ### Pairs of items -/
 
@@ -346,23 +411,25 @@ def nearest? (a : Item) (is : Array Item) : Option Nat :=
 /-- The tweens of two lists of items, in an order that keeps the order of each list as far as the
 pairs allow. `one` gives the tweens of a pair (`pairTweens`). -/
 def listTweens (as bs : Array Item)
-    (one : Item → Item → Bool → Bool → Array Tween) : Array Tween := Id.run do
+    (one : Item → Item → Bool → Bool → Matching (Array Tween)) : Matching (Array Tween) := do
   let ps := pairs as bs
   let mut keyed : Array (Float × Array Tween) := #[]
   let place := fun (i n : Nat) => (i.toFloat + 0.5) / (max n 1).toFloat
   for (i, j) in ps do
-    keyed := keyed.push (place i as.size + place j bs.size, one as[i]! bs[j]! false false)
+    keyed := keyed.push (place i as.size + place j bs.size, ← one as[i]! bs[j]! false false)
   let alone := fun (a : Item) (enters : Bool) => #[Tween.carry a.shape enters a.box a.box 0 1]
   for i in [0:as.size] do
     if ps.all (·.1 != i) then
-      keyed := keyed.push (2 * place i as.size, match nearest? as[i]! bs with
+      let ts ← match nearest? as[i]! bs with
         | some j => one as[i]! bs[j]! false true
-        | none => alone as[i]! false)
+        | none => pure (alone as[i]! false)
+      keyed := keyed.push (2 * place i as.size, ts)
   for j in [0:bs.size] do
     if ps.all (·.2 != j) then
-      keyed := keyed.push (2 * place j bs.size, match nearest? bs[j]! as with
+      let ts ← match nearest? bs[j]! as with
         | some i => one as[i]! bs[j]! true false
-        | none => alone bs[j]! true)
+        | none => pure (alone bs[j]! true)
+      keyed := keyed.push (2 * place j bs.size, ts)
   let sorted := keyed.zipIdx.qsort fun x y => x.1.1 < y.1.1 || (x.1.1 == y.1.1 && x.2 < y.2)
   return sorted.flatMap (·.1.2)
 
@@ -392,57 +459,232 @@ def groupsOf (is : Array Item) : Array (PartName × Array Nat) := Id.run do
   return (out.zipIdx.qsort fun x y =>
     x.1.2.size > y.1.2.size || (x.1.2.size == y.1.2.size && x.2 < y.2)).map (·.1)
 
-/-- The tweens of two formulas (see the module docstring). -/
-def formulaTweens (keys : List (String × String)) (turn : Turn) (as bs : Array Item) :
-    Array Tween := Id.run do
-  let ga := groupsOf as
-  let gb := groupsOf bs
-  let mut usedA := Array.replicate as.size false
-  let mut usedB := Array.replicate bs.size false
-  -- the tweens, each with the place of its item in the second formula
-  let mut out : Array (Float × Array Tween) := #[]
-  let one := fun (a b : Item) => pairTweens turn a b (carried := true)
-  let place := fun (i n : Nat) => (i.toFloat + 0.5) / (max n 1).toFloat
-  for (x, y) in keys do
-    let free := fun (used : Array Bool) (gs : Array (PartName × Array Nat)) (n : String) =>
-      gs.find? fun g => g.1.matches n && g.2.all fun i => !used[i]!
-    if let (some (_, is), some (_, js)) := (free usedA ga x, free usedB gb y) then
-      -- first the leaves with one glyph, then the others in order; the rest fades
-      for eq in [Item.like, fun _ _ => true] do
-        for j in js do
-          if usedB[j]! then continue
-          let some i := is.find? fun i => !usedA[i]! && eq as[i]! bs[j]! | continue
-          out := out.push (place j bs.size, one as[i]! bs[j]!)
-          usedA := usedA.set! i true
-          usedB := usedB.set! j true
-  -- the largest groups with the same source text and the same glyphs
-  for (n, js) in gb do
-    if n.text.isNone && js.size > 1 || js.any (usedB[·]!) then continue
-    let some (_, is) := ga.find? fun (m, is) => (js.size == 1 || m.text == n.text) &&
-      is.size == js.size && is.all (!usedA[·]!) &&
-      (is.zip js).all fun (i, j) => as[i]!.like bs[j]!
-      | continue
-    for (i, j) in is.zip js do
-      out := out.push (place j bs.size, one as[i]! bs[j]!)
-      usedA := usedA.set! i true
-      usedB := usedB.set! j true
-  -- the rules of fractions and of roots have no source text: they are stretched
-  let rule := fun (i : Item) => ((i.parts.head?.map (·.text)).getD none).isNone &&
+/-- True if the item is the bar of a fraction or of a root: it has no source text, and its outline
+is a few lines. -/
+def Item.isRule (i : Item) : Bool :=
+  ((i.parts.head?.map (·.text)).getD none).isNone &&
     ((i.outline?.map fun o => o.cmds.size ≤ 6 && o.cmds.all fun c =>
       !(c matches .cubic .. | .quad ..)).getD false)
-  for j in [0:bs.size] do
-    if usedB[j]! || !rule bs[j]! then continue
-    let some i := (List.range as.size).find? fun i => !usedA[i]! && rule as[i]! | continue
-    out := out.push (place j bs.size, one as[i]! bs[j]!)
-    usedA := usedA.set! i true
-    usedB := usedB.set! j true
+
+/-- A number for the glyph of each item: two items have one number when one outline is the other
+moved and scaled (`Item.like`). The bars of fractions and of roots have the number 0. -/
+def glyphNumbers (is : Array Item) : Array Nat := Id.run do
+  let mut seen : Array Item := #[]
+  let mut out : Array Nat := #[]
+  for i in is do
+    if i.isRule then out := out.push 0
+    else match seen.findIdx? (·.like i) with
+      | some k => out := out.push (k + 1)
+      | none =>
+        seen := seen.push i
+        out := out.push seen.size
+  return out
+
+/-- The symbols of relations: they keep the two sides of a formula apart. -/
+def relations : List (List Token) :=
+  ["=", "<", ">", "\\le", "\\leq", "\\ge", "\\geq", "\\ne", "\\neq", "\\to", "\\mapsto",
+    "\\equiv", "\\approx", "\\sim", "\\simeq", "\\cong", "\\in", "\\subset", "\\subseteq",
+    "\\implies", "\\iff", "\\Rightarrow", "\\rightarrow", ":"].map tokens
+
+/-- The signs that mean nothing by themselves: one that is left alone does not go to the other side
+of a relation. -/
+def signs : List (List Token) :=
+  ["+", "-", "\\pm", "\\mp", "\\cdot", "\\times", "\\div", "/", "*", "(", ")", "[", "]", "|",
+    ",", ".", ";", "!"].map tokens ++ relations
+
+/-- What the matching of formulas reads of one of them. -/
+structure Reading where
+  /-- The leaves, in the order of reading. -/
+  leaves : Array Item
+  /-- The number of the glyph of each leaf. -/
+  glyphs : Array Nat
+  /-- The groups and the leaves, a larger one first: the name, the tokens of the source text and
+  the leaves. -/
+  groups : Array (PartName × List Token × Array Nat)
+  /-- The box of the leaves. -/
+  box : Box
+  deriving Inhabited
+
+/-- The readings of two formulas. -/
+def readings (as bs : Array Item) : Reading × Reading :=
+  let glyphs := glyphNumbers (as ++ bs)
+  let read := fun (is : Array Item) (glyphs : Array Nat) =>
+    { leaves := is, glyphs, box := (itemsBox is).getD ⟨0, 0, 1, 1⟩
+      groups := (groupsOf is).map fun (n, js) => (n, (n.text.map tokens).getD [], js) }
+  (read as (glyphs.extract 0 as.size), read bs (glyphs.extract as.size glyphs.size))
+
+/-- The distance of the centers of two sets of leaves, as a part of the width of the formulas. -/
+def movement (a b : Reading) (is js : Array Nat) : Float :=
+  let center := fun (r : Reading) (is : Array Nat) =>
+    let b := (itemsBox (is.map (r.leaves[·]!))).getD ⟨0, 0, 0, 0⟩
+    (⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ : Point)
+  let size := max 1e-9 (max (max a.box.width b.box.width) (max a.box.height b.box.height))
+  (center a is - center b js).norm / size
+
+/-- The pairs of leaves that the keys give, and what is wrong with the keys: a key pairs the parts
+that its two names name, those that are nearest to each other first, and in two parts the leaves
+with one glyph first, then the others in order. A key whose name is no part of its formula, or only
+parts that another key has, is a fault. -/
+def keyPairs (keys : List (String × String)) (a b : Reading) :
+    Array (Nat × Nat) × List String := Id.run do
+  let mut out : Array (Nat × Nat) := #[]
+  let mut faults : List String := []
+  for (x, y) in keys do
+    let named := fun (r : Reading) (n : String) => r.groups.filter fun g => g.1.matches n
+    let xs := (named a x).filter fun g => g.2.2.all fun i => out.all (·.1 != i)
+    let ys := (named b y).filter fun g => g.2.2.all fun j => out.all (·.2 != j)
+    let fault := fun (r : Reading) (n which : String) =>
+      if (named r n).isEmpty then
+        s!"the {which} formula of a matching morph has no part {n}, which a key names"
+      else s!"the part {n} of the {which} formula of a matching morph is in two keys"
+    if xs.isEmpty then faults := faults ++ [fault a x "first"]
+    if ys.isEmpty then faults := faults ++ [fault b y "second"]
+    for (k, l) in assign xs.size ys.size fun k l => movement a b xs[k]!.2.2 ys[l]!.2.2 do
+      let (is, js) := (xs[k]!.2.2, ys[l]!.2.2)
+      for same in [true, false] do
+        for j in js do
+          if out.any (·.2 == j) then continue
+          let some i := is.find? fun i => out.all (·.1 != i) &&
+            (!same || a.glyphs[i]! == b.glyphs[j]!) | continue
+          out := out.push (i, j)
+  return (out, faults)
+
+/-- For each leaf of `a` in a group that `b` has too, with the same source text and the same glyphs:
+the source text of the largest such group, the place of the leaf in it and the number of the group.
+Such a leaf goes only with its whole group. `free` says which leaves of the two are not paired
+yet. -/
+def anchors (a b : Reading) (freeA freeB : Nat → Bool) :
+    Array (Option (List Token × Nat × Nat)) := Id.run do
+  let mut out := Array.replicate a.leaves.size none
+  for ((_, ts, is), k) in a.groups.zipIdx do
+    if ts.isEmpty || is.size < 2 || is.any (fun i => (out[i]!).isSome) || !is.all freeA then
+      continue
+    let glyphs := is.map (a.glyphs[·]!)
+    if b.groups.any fun (_, us, js) => us == ts && js.size == is.size && js.all freeB &&
+        js.map (b.glyphs[·]!) == glyphs then
+      for (i, l) in is.zipIdx do out := out.set! i (some (ts, l, k))
+  return out
+
+/-- The pairs of the leaves `is` and `js` that keep their order and are the most: pairs that follow
+each other in both lists count more, then pairs that move less. `worth` is the worth of a pair,
+`none` for two leaves that are not one symbol, and `move` its movement. -/
+def orderedPairs (is js : Array Nat) (worth : Nat → Nat → Option Float)
+    (move : Nat → Nat → Float) : Array (Nat × Nat) := Id.run do
+  let (n, m) := (is.size, js.size)
+  let w := m + 1
+  let slight := 0.05 / (max 1 (min n m)).toFloat
+  -- the best sum for the first leaves of the two lists, and the best one that ends with their pair
+  let mut best : Array Float := Array.replicate ((n + 1) * w) 0
+  let mut last : Array Float := Array.replicate ((n + 1) * w) (-1)
+  for i in [1:n + 1] do
+    for j in [1:m + 1] do
+      let mut most := max best[(i - 1) * w + j]! best[i * w + j - 1]!
+      if let some v := worth is[i - 1]! js[j - 1]! then
+        let before := (i - 1) * w + j - 1
+        let v := v - slight * min 1 (move is[i - 1]! js[j - 1]!) +
+          max best[before]! (if last[before]! ≥ 0 then last[before]! + 0.1 else 0)
+        last := last.set! (i * w + j) v
+        most := max most v
+      best := best.set! (i * w + j) most
+  let mut out : Array (Nat × Nat) := #[]
+  let mut i := n
+  let mut j := m
+  -- true when the pair of `i` and `j` has to be taken: the pair after it counts it as its neighbor
+  let mut must := false
+  for _ in [0:n + m] do
+    if i == 0 || j == 0 then break
+    let here := i * w + j
+    if must || (last[here]! ≥ 0 && last[here]! ≥ best[here]!) then
+      out := out.push (is[i - 1]!, js[j - 1]!)
+      let before := (i - 1) * w + j - 1
+      must := last[before]! ≥ 0 && last[before]! + 0.1 ≥ best[before]!
+      i := i - 1
+      j := j - 1
+    else if best[(i - 1) * w + j]! ≥ best[i * w + j - 1]! then i := i - 1
+    else j := j - 1
+  return out.reverse
+
+/-- The pairs of the leaves of two formulas: those that the keys give; then the most leaves that
+keep their order, the leaves of a group that both formulas have only together; then the groups and
+the leaves that are left, the largest first and each with the nearest one. A sign that is left goes
+to no other side of a relation. -/
+def formulaPairs (keys : List (String × String)) (a b : Reading) : Array (Nat × Nat) := Id.run do
+  let mut out := (keyPairs keys a b).1
+  let freeIn := fun (out : Array (Nat × Nat)) (n : Nat) =>
+    let used := out.foldl (init := Array.replicate n false) fun acc p => acc.set! p.1 true
+    fun (i : Nat) => !(used[i]?.getD true)
+  let flip := fun (out : Array (Nat × Nat)) => out.map fun (i, j) => (j, i)
+  let freeA := freeIn out a.leaves.size
+  let freeB := freeIn (flip out) b.leaves.size
+  let (xs, ys) := (anchors a b freeA freeB, anchors b a freeB freeA)
+  let is := (List.range a.leaves.size).toArray.filter freeA
+  let js := (List.range b.leaves.size).toArray.filter freeB
+  let texts := fun (r : Reading) => r.leaves.map fun i =>
+    ((i.parts.head?.bind (·.text)).map tokens).getD []
+  let (textA, textB) := (texts a, texts b)
+  let centers := fun (r : Reading) => r.leaves.map fun i =>
+    (⟨(i.box.x0 + i.box.x1) / 2, (i.box.y0 + i.box.y1) / 2⟩ : Point)
+  let (ca, cb) := (centers a, centers b)
+  let size := max 1e-9 (max a.box.width b.box.width)
+  let place := fun (x : Option (List Token × Nat × Nat)) => x.map fun (ts, k, _) => (ts, k)
+  let related := textA.map relations.contains
+  let first := orderedPairs is js
+    (fun i j => if a.glyphs[i]! == b.glyphs[j]! && place xs[i]! == place ys[j]! then
+        some (if related[i]! then 2 else 1) else none)
+    fun i j => (ca[i]! - cb[j]!).norm / size
+  -- a group that is not paired as a whole is left for the next step
+  for (i, j) in first do
+    let whole : Bool := match xs[i]!, ys[j]! with
+      | some (_, _, k), some (_, _, l) =>
+        (first.filter fun (i', j') => (xs[i']!.map (·.2.2)) == some k &&
+          (ys[j']!.map (·.2.2)) == some l).size == a.groups[k]!.2.2.size
+      | _, _ => true
+    if whole then out := out.push (i, j)
+  -- the number of paired relations before a leaf
+  let marks := out.filter fun (i, _) => related[i]!
+  let sideA := fun (i : Nat) => (marks.filter (·.1 < i)).size
+  let sideB := fun (j : Nat) => (marks.filter (·.2 < j)).size
+  for (_, ts, js) in b.groups do
+    let freeA := freeIn out a.leaves.size
+    let freeB := freeIn (flip out) b.leaves.size
+    if (ts.isEmpty && js.size > 1) || !js.all freeB then continue
+    let glyphs := js.map (b.glyphs[·]!)
+    let alike := fun (r : Reading) (free : Nat → Bool) => r.groups.filterMap fun (_, us, is) =>
+      if is.size == js.size && (js.size == 1 || us == ts) && is.all free &&
+        is.map (r.glyphs[·]!) == glyphs then some is else none
+    let (gs, hs) := (alike a freeA, alike b freeB)
+    let sign := js.size == 1 && glyphs != #[0] &&
+      (textB[js[0]!]!.isEmpty || signs.contains textB[js[0]!]!)
+    let cost := fun (k l : Nat) => movement a b gs[k]! hs[l]! +
+      if sign && sideA gs[k]![0]! != sideB hs[l]![0]! then 1e9 else 0
+    for (k, l) in assign gs.size hs.size cost do
+      if cost k l < 1e8 then out := out ++ gs[k]!.zip hs[l]!
+  return out
+
+/-- The items of a formula in the order of reading. -/
+def inOrder (is : Array Item) : Array Item :=
+  (is.zipIdx.qsort fun x y => x.1.index < y.1.index || (x.1.index == y.1.index && x.2 < y.2)).map
+    (·.1)
+
+/-- The tweens of two formulas (see the module docstring). -/
+def formulaTweens (keys : List (String × String)) (turn : Turn) (as bs : Array Item) :
+    Matching (Array Tween) := do
+  let (as, bs) := (inOrder as, inOrder bs)
+  let (a, b) := readings as bs
+  let pairs := formulaPairs keys a b
+  -- the tweens, each with the place of its item in the second formula
+  let mut out : Array (Float × Array Tween) := #[]
+  let place := fun (i n : Nat) => (i.toFloat + 0.5) / (max n 1).toFloat
+  for (i, j) in pairs do
+    out := out.push (place j bs.size, ← pairTweens turn as[i]! bs[j]! (carried := true))
   for i in [0:as.size] do
-    if !usedA[i]! then
+    if pairs.all (·.1 != i) then
       let a := as[i]!
       out := out.push (place i as.size, #[.carry a.shape false a.box a.box 0 (1 / 2)])
   for j in [0:bs.size] do
-    if !usedB[j]! then
-      out := out.push (place j bs.size, #[.carry bs[j]!.shape true bs[j]!.box bs[j]!.box (1 / 2) 1])
+    if pairs.all (·.2 != j) then
+      let b := bs[j]!
+      out := out.push (place j bs.size, #[.carry b.shape true b.box b.box (1 / 2) 1])
   let sorted := out.zipIdx.qsort fun x y => x.1.1 < y.1.1 || (x.1.1 == y.1.1 && x.2 < y.2)
   return sorted.flatMap (·.1.2)
 
@@ -457,27 +699,46 @@ partial def peel (is : Array Item) (o : Float := 1) : Array Item × Float :=
     | _ => (is, o)
   | _ => (is, o)
 
-/-- The tweens of the change `how` of the drawing `as` into the drawing `bs`. -/
-def tweens (how : Morphing) (as bs : Array Item) : Array Tween :=
+/-- The items of a drawing as a change reads them, and the opacity of the whole of it. -/
+def itemsIn (is : Array Item) : Array Item × Float :=
+  let (is, o) := peel is
+  (is.flatMap itemsOf, o)
+
+/-- The tweens of the change `how` of the drawing `as` into the drawing `bs`, with the matchings of
+the outlines that are known (`matched?`). -/
+def tweensOf (how : Morphing) (as bs : Array Item) : Matching (Array Tween) := do
   let whole := fun (is : Array Item) => ({ shape := .group (is.map (·.shape)) } : Item)
   match how.kind with
   | .fade =>
-    if as.isEmpty || bs.isEmpty then listTweens as bs fun a b _ _ => carryPair a b how.turn
-    else carryPair (whole as) (whole bs) how.turn
+    if as.isEmpty || bs.isEmpty then
+      listTweens as bs fun a b _ _ => pure (carryPair a b how.turn)
+    else return carryPair (whole as) (whole bs) how.turn
   | kind =>
     -- an opacity of the whole of a drawing stays an opacity of the whole
-    let (as, o) := peel as
-    let (bs, u) := peel bs
-    let as := as.flatMap itemsOf
-    let bs := bs.flatMap itemsOf
-    let ts := match kind with
+    let (as, o) := itemsIn as
+    let (bs, u) := itemsIn bs
+    let ts ← match kind with
       | .formula keys => formulaTweens keys how.turn as bs
-      | .pieces => listTweens as bs fun a b ghostA ghostB =>
+      | .pieces => listTweens as bs fun a b ghostA ghostB => pure <|
         if ghostA then #[.carry b.shape true b.box a.box 0 1 how.turn]
         else if ghostB then #[.carry a.shape false a.box b.box 0 1 how.turn]
         else carryPair a b how.turn
       | _ => listTweens as bs (pairTweens how.turn · · · ·)
-    if o == 1 && u == 1 then ts else #[.group o u ts]
+    return if o == 1 && u == 1 then ts else #[.group o u ts]
+
+/-- The tweens of the change `how` of the drawing `as` into the drawing `bs`. -/
+def tweens (how : Morphing) (as bs : Array Item) : Array Tween :=
+  (tweensOf how as bs).run' ({}, {})
+
+/-- What is wrong with the keys of a change of formulas: `keyPairs`. Nothing for a change without
+keys, and for texts of an engine that names no parts. -/
+def keyFaults (how : Morphing) (as bs : Array Item) : List String :=
+  match how.kind with
+  | .formula (k :: ks) =>
+    let (as, bs) := (inOrder (itemsIn as).1, inOrder (itemsIn bs).1)
+    if as.all (·.parts.isEmpty) || bs.all (·.parts.isEmpty) then []
+    else let (a, b) := readings as bs; (keyPairs (k :: ks) a b).2
+  | _ => []
 
 /-- The shapes at the fraction `p` of the change `how` of the drawing `as` into the drawing `bs`:
 the shapes of `as` at 0 and those of `bs` at 1. -/
@@ -541,16 +802,21 @@ def joinBorders (is : Array Item) : Array Item :=
     | _, _ => acc.push i
 
 /-- The drawing of which the fraction `p` is written: its items one after the other, each starting
-before the one before it has ended. A path with several contours that are not holes of each other,
-as a text of an engine without pieces is, is written contour by contour. -/
-def written (is : Array Item) (p : Rat) : Array Shape :=
+before the one before it has ended, and each with its names. A path with several contours that are
+not holes of each other, as a text of an engine without pieces is, is written contour by contour. -/
+def writtenItems (is : Array Item) (p : Rat) : Array Item :=
   if p ≤ 0 then #[]
-  else if p ≥ 1 then is.map (·.shape)
+  else if p ≥ 1 then is
   else
     let is := joinBorders (is.flatMap itemsOf)
     let n := is.size
     let lag : Rat := min (4 / ((n : Rat) + 1)) (1 / 5)
     let total : Rat := 1 + ((n : Rat) - 1) * lag
-    is.zipIdx.flatMap fun (i, k) => writtenItem i (max 0 (min 1 (p * total - (k : Rat) * lag)))
+    is.zipIdx.flatMap fun (i, k) =>
+      (writtenItem i (max 0 (min 1 (p * total - (k : Rat) * lag)))).map fun shape =>
+        { i with shape }
+
+/-- The shapes of the drawing of which the fraction `p` is written (`writtenItems`). -/
+def written (is : Array Item) (p : Rat) : Array Shape := (writtenItems is p).map (·.shape)
 
 end PILean.Morph
