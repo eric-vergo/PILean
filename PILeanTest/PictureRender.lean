@@ -1029,6 +1029,15 @@ def rangeChecks : Array (String × Bool) :=
           ((pic near scale).drawing {}).errors.isEmpty &&
           let l : Lens Rat := { view := ((0, 8), (4, 10)), lo := (1 / 2, 0), hi := (1, 1 / 2) }
           grey { pic start scale with lenses := [l] } 65 75 > 700),
+    ("pinned: a mark after a box with a text is fixed to the page, and one that is not is not",
+      let pic (view : (Rat × Rat) × (Rat × Rat)) (ids : List String) : Picture Rat :=
+        { width := 200, view := some view, scaleLengths := true
+          elems := [node "b" "text" |>.pos at(15, 2) |>.shape .rect,
+            disk at(1, 1) (1 / 2) |>.paint (.flat .ink true) |>.named "d"]
+          pinned := some { ids, view := ((0, 0), (20, 10)) } }
+      let far := ((10, 0), (30, 10))
+      -- the disk is at the bottom left of the fixed view, and outside of the far one
+      grey (pic far ["d"]) 10 90 < 200 && grey (pic far ["b"]) 10 90 > 700),
     ("pinned: the ink of a fixed text is compared with the fixed view",
       let pic (v : Rat × Rat) : Picture Rat :=
         { width := 300, view := some ((0, 0), (1, 1)), scaleLengths := true

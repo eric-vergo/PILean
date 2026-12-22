@@ -1186,12 +1186,15 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     | none => #[]
   let back : Array Shape :=
     if opts.background then #[Shape.path pageRect (some (.solid th.page))] else #[]
-  -- the marks that are fixed to the page, by their places
+  -- the marks that are fixed to the page, by the places of the parts of a drawing
   let pinnedId := fun (id : String) => match pic.pinned with
     | some p => p.ids.any fun n => id == n || (n ++ ".").isPrefixOf id
     | none => false
+  -- a drawing has the outline and the text of a node as two parts, and the id of the text ends in a
+  -- remark
+  let fixed := fun (id : String) => pinnedId id || pinnedId ((id.splitOn " (text)").headD "")
   let pins : Array Bool := match pic.pinned with
-    | some _ => (pic.marks m).toArray.map (pinnedId ·.id)
+    | some _ => pg.marks.map (fixed ·.1)
     | none => #[]
   let isPinned := fun (i : Nat) => pins[i]?.getD false
   -- the shapes of a drawing of the picture without the marks that are fixed to the page
@@ -1265,8 +1268,6 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
           v.unit * max (approx p.view.1.1) (approx p.view.2.1),
           v.unit * max (approx p.view.1.2) (approx p.view.2.2)⟩)]
       | _, _ => []
-  -- the id of a part of a mark that is its text ends in a remark
-  let fixed := fun (id : String) => pinnedId id || pinnedId ((id.splitOn " (text)").headD "")
   let outside := views.flatMap fun (pg, pin, v) =>
     (pg.inks.filter fun (id, b) => fixed id == pin && leaves v b).toList.map
       fun (id, _) => s!"{id}: the ink of the text is not inside the view"
