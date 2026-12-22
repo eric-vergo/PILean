@@ -117,6 +117,7 @@ property that the picture shows, that the picture has no problem, and which part
 | **The circles of Ford** — the circles at neighbors of the Farey sequence touch (`geometry-ford`) | ![](geometry-ford.svg) | ![](geometry-ford-dark.svg) |
 | **The reflection principle** — a walk reflected in a level after its first visit (`geometry-reflection`) | ![](geometry-reflection.svg) | ![](geometry-reflection-dark.svg) |
 | **The table of two on a circle** — the chords from `k` to `2 k` touch a cardioid; the points are in floating point (`geometry-times-table`) | ![](geometry-times-table.svg) | ![](geometry-times-table-dark.svg) |
+| **A convex hull** — of thirteen rational points, with a certificate (`geometry-hull`) | ![](geometry-hull.svg) | ![](geometry-hull-dark.svg) |
 | **A Minkowski sum** — of a triangle and a square, with a certificate (`geometry-minkowski`) | ![](geometry-minkowski.svg) | ![](geometry-minkowski-dark.svg) |
 | **A Voronoi diagram and its Delaunay triangulation** — of nine rational points, each with a certificate (`geometry-delaunay`) | ![](geometry-delaunay.svg) | ![](geometry-delaunay-dark.svg) |
 | **Empty circles** — the circle of each Delaunay triangle has no point inside (`geometry-empty-circles`) | ![](geometry-empty-circles.svg) | ![](geometry-empty-circles-dark.svg) |
@@ -126,7 +127,7 @@ property that the picture shows, that the picture has no problem, and which part
 | **The hyperbolic disk** — an ideal hexagon, two circles about a point and two geodesics; over ℚ(√3) (`geometry-disk`) | ![](geometry-disk.svg) | ![](geometry-disk-dark.svg) |
 | **The modular domain** — and its translates by words of at most four letters; every vertex in ℚ(√3) (`geometry-modular`) | ![](geometry-modular.svg) | ![](geometry-modular-dark.svg) |
 | **The modular tiling in the disk** — words of at most five letters (`geometry-modular-disk`) | ![](geometry-modular-disk.svg) | ![](geometry-modular-disk-dark.svg) |
-| **The Farey tessellation** — geodesics between neighbors with denominators up to 5 (`geometry-farey`) | ![](geometry-farey.svg) | ![](geometry-farey-dark.svg) |
+| **The Farey tessellation** — all geodesics between neighbors from 0 to 1 with denominators up to 5 (`geometry-farey`) | ![](geometry-farey.svg) | ![](geometry-farey-dark.svg) |
 
 ## Topology
 

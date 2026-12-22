@@ -20,7 +20,8 @@ tag := "constructions"
 ```lean -show
 namespace ConstructionsGuide
 open PILean PILean.Picture PILean.Picture.Geo
-open PILean.CompGeom (drawSites sortPts)
+open PILean.CompGeom (drawSites)
+open PILean.Hyperbolic.Modular (fareySequence)
 open PILean.Exact (QSqrt)
 ```
 
@@ -229,8 +230,12 @@ def tangentsPolar : Picture Rat where
 :::
 
 {name}`PILean.Picture.Geo.tangentAt_perpendicular` states that a tangent is perpendicular to the
-radius, and {name}`PILean.Picture.Geo.polar_contact` states that the polar goes through the
-points of contact.
+radius. {name}`PILean.Picture.Geo.polar_contains_iff` states that a point of the circle is on the
+polar of a point $`x` if and only if the tangent at it goes through $`x`. Thus the polar goes
+through the points of contact. {name}`PILean.Picture.Geo.tangents_touches`,
+{name}`PILean.Picture.Geo.outerTangents_touches` and
+{name}`PILean.Picture.Geo.innerTangents_touches` state that the lines that these functions give
+touch the circles.
 
 # Radical Axes
 %%%
@@ -272,10 +277,22 @@ tag := "constructions-inversion"
 %%%
 
 {name}`PILean.Picture.Geo.invert` is the inversion of a point in a circle.
-{name}`PILean.Picture.Geo.Cline` is a circle or a line, and
-{name}`PILean.Picture.Geo.Cline.invert` gives its image, which is also a circle or a line. The
-theorem {name}`PILean.Picture.Geo.invert_invert` states that two equal inversions give the point
-again.
+{name}`PILean.Picture.Geo.Circ.invert` gives the image of a circle, and
+{name}`PILean.Picture.Geo.Line.invert` the image of a line. The first argument is the circle of the
+inversion. The image can be a circle or a line, and {name}`PILean.Picture.Geo.Cline` is the type of
+the two.
+
+```lean (name := inversionKinds)
+#eval (Circ.invert ⟨(0, 0), (6, 0)⟩ ⟨(3, 4), (0, 0)⟩ : Cline Rat) matches .line _
+#eval (Line.invert ⟨(0, 0), (6, 0)⟩ ⟨(1, 1), (2, 5)⟩ : Cline Rat) matches .circle _
+```
+
+```PILeanManual.leanResult inversionKinds
+```
+
+The theorem {name}`PILean.Picture.Geo.invert_invert` states that two equal inversions give the point
+again. {name}`PILean.Picture.Geo.Cline.invert_contains` states that the image of a circle or a line
+contains the images of its points.
 
 An inversion takes two circles that touch each other to two parallel lines. The next picture uses
 this fact: it has the images of equal circles between two parallel lines.
@@ -284,7 +301,7 @@ this fact: it has the images of equal circles between two parallel lines.
 def chain (n : Nat) : List (Circ Rat) :=
   let k : Circ Rat := ⟨(0, 0), (6, 0)⟩
   (List.range n).filterMap fun (i : Nat) =>
-    match Cline.invert k (.circle ⟨(15 / 2, 3 * (i : Rat)), (9, 3 * (i : Rat))⟩) with
+    match k.invert ⟨(15 / 2, 3 * (i : Rat)), (9, 3 * (i : Rat))⟩ with
     | .circle c => some c
     | .line _ => none
 ```
@@ -320,7 +337,7 @@ def steinerCircles : List (Circ (QSqrt 3)) :=
   let o : QSqrt 3 × QSqrt 3 := (0, 0)
   let ring : List (Circ (QSqrt 3)) :=
     ((regularPolygon? 6 o (2, 0)).getD []).map fun c => ⟨c, midpoint o c⟩
-  ((⟨o, (1, 0)⟩ :: ⟨o, (3, 0)⟩ :: ring).map (Cline.invert k <| .circle ·)).filterMap fun
+  ((⟨o, (1, 0)⟩ :: ⟨o, (3, 0)⟩ :: ring).map k.invert).filterMap fun
     | .circle c => some c
     | .line _ => none
 ```
@@ -359,7 +376,9 @@ The picture tests the statement in the field. If the statement is false, the pic
 * {name}`PILean.Picture.equalLengths` takes a list of segments. It draws the segments with the
   marks.
 * {name}`PILean.Picture.equalAngles` takes a list of angles. An angle is three points, with the
-  vertex in the middle.
+  vertex in the middle. If two of the angles have a common side, as the halves of a bisected angle,
+  each arc has a stroke across it. Without the strokes, the arcs would look like the mark of one
+  angle.
 * {name}`PILean.Picture.equalArcs` takes a list of arcs, and
   {name}`PILean.Picture.parallelMarks` a list of segments.
 * {name}`PILean.Picture.rightAngle` is the mark of a right angle.
@@ -403,7 +422,9 @@ them.
 
 Two more marks have a radius in the units of the picture. {name}`PILean.Picture.rightAngleDot`
 is a quarter of a circle with a dot, and {name}`PILean.Picture.tickedAngles` marks equal angles
-with strokes across the arcs.
+with strokes across the arcs. For a bisected angle, use {name}`PILean.Picture.equalAngles`. Use
+{name}`PILean.Picture.tickedAngles` if the arcs must become larger with the picture. The field must
+then hold the ends of the arcs.
 
 The marks of the next picture show why an inscribed angle is half of the central angle. The radii
 have equal lengths, so each of the two triangles has two equal angles.
@@ -623,20 +644,13 @@ def fordCircle (x : Rat) : Circ Rat :=
 ```
 
 ```lean
-def fareyList (n : Nat) : List Rat :=
-  let all := (List.range n).flatMap fun (k : Nat) => (List.range (k + 2)).map fun (p : Nat) =>
-    ((p : Rat) / ((k + 1 : Nat) : Rat), (0 : Rat))
-  (sortPts all).eraseDups.map (·.1)
-```
-
-```lean
 /-- The circles of Ford at the fractions from 0 to 1 with denominators up to 7. -/
 @[figure]
 def ford : Picture Rat where
   title := "The circles of Ford"
   view := some ((-1 / 8, -1 / 8), (9 / 8, 1))
   elems :=
-    (fareyList 7).map (fun x => (fordCircle x).draw |>.tint (.accent (x.den - 1))) ++
+    (fareySequence 7).map (fun x => (fordCircle x).draw |>.tint (.accent (x.den - 1))) ++
       [ segment at(-1 / 8, 0) at(9 / 8, 0) ] ++
       [(0, "$0$"), (1 / 3, "$\\frac13$"), (1 / 2, "$\\frac12$"), (2 / 3, "$\\frac23$"),
         (1, "$1$")].map fun (x, s) => node "" s |>.pos (.pt (x, 0)) .north
@@ -729,6 +743,8 @@ def conics : Picture Rat where
 :::figure ConstructionsGuide.conics (alt := "A blue parabola with its focus F and its horizontal directrix. A point P of the parabola has equal distances to F and to its foot D on the directrix. The gray tangent at P halves the angle between the two segments.")
 :::
 
+{name}`PILean.Picture.Geo.Conic.draw` draws a conic from its equation and one of its points. A
+parabola and a hyperbola go to infinity, so they need a box: the curve goes to the sides of the box.
 The next picture shows three conics with the same focus and the same directrix.
 
 ```lean
@@ -755,6 +771,8 @@ def eccentricities : Picture Rat where
 {name}`PILean.Picture.locus` and {name}`PILean.Picture.locusOn` calculate exact points of a
 locus. The curve between two of these points is an illustration. The picture tells you this:
 {name}`PILean.Picture.inexact` lists the curve.
+{name}`PILean.Picture.Geo.Conic.leading_ne_of_joined` states that a conic does not go to infinity
+between two points that the curve connects.
 
 ```lean
 /-- The conic through five points, and a locus: the middle of a chord through a fixed point. The two
@@ -781,6 +799,16 @@ def loci : Picture Rat where
 ```
 
 ```PILeanManual.leanResult lociInexact
+```
+
+A division by zero gives zero in Lean. Thus {name}`PILean.Picture.locus` at a pole of its function
+draws a point that is not on the locus. For a function with a pole, use
+{name}`PILean.Picture.locusPartial`. Its function gives an option, and the curve has a gap where the
+value is `none`. Select the number of steps such that the pole is at a step.
+
+```lean
+example : Elem Rat :=
+  locusPartial (fun t => if t = 0 then none else some (t, 1 / t)) (-2) 2 (n := 16)
 ```
 
 ```lean -show

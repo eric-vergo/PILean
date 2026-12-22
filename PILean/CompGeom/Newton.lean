@@ -23,12 +23,14 @@ not a theorem of this module.
 ## Main definitions
 
 * `newtonPolytope`: the hull of exponents.
+* `isPrime`: the test for a prime number.
 * `multiplicity`, `valuation`: the exponent of a prime in a natural number, and in a rational.
 * `lowerHull`, `IsLowerHull`: the lower hull of a set of points, and the certificate.
 * `newtonPoints`, `newtonPolygon`, `slopes`.
 
 ## Main results
 
+* `isPrime_iff`: the test is true if and only if the number is prime.
 * `multiplicity_spec`: the power of `p` with the exponent `multiplicity p n` divides `n`, and the
   next power does not.
 * `IsLowerHull.le`: each point is on or above the line of each side.
@@ -47,6 +49,71 @@ monomials. -/
 def newtonPolytope (exponents : List (Nat × Nat)) : List Pt := hull (exponentPoints exponents)
 
 /-! ### Valuations -/
+
+/-- True if no number from `d` on whose square is at most `n` divides `n`. `fuel` is a bound on the
+number of steps. -/
+def noDivisorFrom (n : Nat) : Nat → Nat → Bool
+  | 0, _ => true
+  | fuel + 1, d => if n < d * d then true else if n % d = 0 then false
+      else noDivisorFrom n fuel (d + 1)
+
+/-- True if `n` is a prime number, by division by the numbers whose square is at most `n`. -/
+def isPrime (n : Nat) : Bool := 2 ≤ n && noDivisorFrom n n 2
+
+private theorem noDivisorFrom_iff {n : Nat} : ∀ (fuel d : Nat), n < d + fuel →
+    (noDivisorFrom n fuel d = true ↔ ∀ k, d ≤ k → k * k ≤ n → ¬ k ∣ n)
+  | 0, d, h => by
+    simp only [noDivisorFrom, true_iff]
+    intro k hk hs
+    have := Nat.le_mul_self k
+    omega
+  | fuel + 1, d, h => by
+    unfold noDivisorFrom
+    split
+    · next hd =>
+      simp only [true_iff]
+      intro k hk hs
+      have := Nat.mul_le_mul hk hk
+      omega
+    · next hd =>
+      split
+      · next h0 =>
+        simp only [Bool.false_eq_true, false_iff]
+        exact fun hc => hc d (Nat.le_refl d) (by omega) (Nat.dvd_of_mod_eq_zero h0)
+      · next h0 =>
+        rw [noDivisorFrom_iff fuel (d + 1) (by omega)]
+        constructor
+        · intro hc k hk hs
+          rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+          · exact fun hdvd => h0 (Nat.mod_eq_zero_of_dvd hdvd)
+          · exact hc k hlt hs
+        · exact fun hc k hk => hc k (by omega)
+
+/-- The test `isPrime` is true if and only if the number is at least two and its divisors are one
+and the number. -/
+theorem isPrime_iff {n : Nat} : isPrime n = true ↔ 2 ≤ n ∧ ∀ d, d ∣ n → d = 1 ∨ d = n := by
+  simp only [isPrime, Bool.and_eq_true, decide_eq_true_eq]
+  refine and_congr_right fun hn => ?_
+  rw [noDivisorFrom_iff n 2 (by omega)]
+  constructor
+  · intro h d hd
+    obtain ⟨e, he⟩ := hd
+    -- the smaller one of a divisor and its cofactor has a square of at most `n`
+    have hd0 : d ≠ 0 := by rintro rfl; simp at he; omega
+    have he0 : e ≠ 0 := by rintro rfl; simp at he; omega
+    by_cases h1 : d = 1
+    · exact .inl h1
+    · by_cases h2 : e = 1
+      · subst h2; exact .inr (by omega)
+      · rcases Nat.le_total d e with hle | hle
+        · exact absurd ⟨e, he⟩ (h d (by omega) (he ▸ Nat.mul_le_mul_left d hle))
+        · exact absurd ⟨d, by rw [he, Nat.mul_comm]⟩
+            (h e (by omega) (he ▸ Nat.mul_le_mul_right e hle))
+  · intro h k hk hs hdvd
+    rcases h k hdvd with rfl | rfl
+    · omega
+    · have := Nat.mul_le_mul_right k hk
+      omega
 
 /-- The exponent of `p` in `n`, by at most `fuel` divisions. -/
 def multiplicityAux (p : Nat) : Nat → Nat → Nat

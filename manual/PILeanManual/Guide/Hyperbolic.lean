@@ -43,6 +43,12 @@ tag := "hyperbolic-half-plane"
 * {name}`PILean.Hyperbolic.UHP.polygon` is a polygon. A vertex can be on the axis. A polygon
   with one more vertex at infinity is {name}`PILean.Hyperbolic.UHP.cusp`.
 
+A picture cannot show the point at infinity. The argument `top` of these functions gives the height
+up to which a figure is drawn. If a part of the figure is not below `top`, the function uses a
+larger height ({name}`PILean.Hyperbolic.UHP.cutHeight`). Thus the picture always shows all vertices
+that are not at infinity. The color of a polygon goes up to this height, but there is no line at
+this height, because it is not a side of the polygon.
+
 ```lean
 /-- Two points of the upper half-plane with the geodesic segment between them, the perpendicular
 bisector, the circle about the one through the other, a geodesic, and an ideal triangle. -/
@@ -142,8 +148,8 @@ def modular : Picture (QSqrt 3) where
   width := 480
   view := some ((⟨-5 / 2, 0⟩, 0), (⟨5 / 2, 0⟩, 2))
   elems :=
-    [ Modular.drawTiling (Modular.translates 4) 3 |>.thin,
-      Modular.drawTile Modular.I 3 |>.tint (.accent 0),
+    [ Modular.drawTiling (Modular.translates 4) |>.thin,
+      Modular.drawTile Modular.I |>.tint (.accent 0),
       UHP.axis ⟨-5 / 2, 0⟩ ⟨5 / 2, 0⟩ ]
 ```
 
@@ -173,7 +179,9 @@ theorem modular_exact :
 
 {name}`PILean.Hyperbolic.Modular.farey` is a side of the Farey tessellation: the geodesic
 between two fractions $`a/b` and $`c/d` with $`ad - bc = \pm 1`. Two fractions that are not such
-neighbors are a problem of the picture.
+neighbors are a problem of the picture. {name}`PILean.Hyperbolic.Modular.fareySequence` gives the
+fractions from 0 to 1 with denominators up to a number, and
+{name}`PILean.Hyperbolic.Modular.fareySides` gives all pairs of neighbors.
 
 ```lean
 /-- The fractions between 0 and 1 with denominators up to 5, and the geodesics between neighbors. -/
@@ -181,15 +189,12 @@ neighbors are a problem of the picture.
 def fareySides : Picture Rat where
   title := "The Farey tessellation"
   elems :=
-    let f := Modular.farey (K := Rat)
-    let tick := fun (x : Rat) (s : String) => (node "" s |>.pos at(x, 0) .north : Elem Rat)
-    [ f 0 1 |>.accent 0, f 0 (1 / 2), f (1 / 2) 1, f 0 (1 / 3), f (1 / 3) (1 / 2),
-      f (1 / 2) (2 / 3), f (2 / 3) 1, f 0 (1 / 4), f (1 / 4) (1 / 3), f (1 / 3) (2 / 5),
-      f (2 / 5) (1 / 2), f (1 / 2) (3 / 5), f (3 / 5) (2 / 3), f (2 / 3) (3 / 4), f (3 / 4) 1,
-      UHP.axis (-1 / 8) (9 / 8),
-      tick 0 "$0$", tick (1 / 4) "$\\frac14$", tick (1 / 3) "$\\frac13$",
-      tick (2 / 5) "$\\frac25$", tick (1 / 2) "$\\frac12$", tick (3 / 5) "$\\frac35$",
-      tick (2 / 3) "$\\frac23$", tick (3 / 4) "$\\frac34$", tick 1 "$1$" ]
+    let ticks := (Modular.fareySequence 5).map fun x =>
+      let s := if x.den = 1 then s!"{x.num}" else s!"\\frac{x.num}{x.den}"
+      node "" s!"${s}$" |>.pos at(x, 0) .north
+    [ scope ((Modular.fareySides 5).map fun (x, y) => Modular.farey x y),
+      Modular.farey 0 1 |>.accent 0,
+      UHP.axis (-1 / 8) (9 / 8) ] ++ ticks
 ```
 
 :::figure HyperbolicGuide.fareySides (alt := "Half circles above a horizontal axis between fractions from 0 to 1. A large blue half circle connects 0 and 1, and smaller half circles connect neighbors such as 0 and 1/2, 1/3 and 1/2, 2/5 and 1/2.")

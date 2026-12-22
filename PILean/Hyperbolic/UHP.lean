@@ -24,7 +24,8 @@ circles, and `PILean.Hyperbolic.Proofs` has the theorems.
 
 A vertex of a polygon is a point of the model, a point `(x, 0)` of the axis, or the point at
 infinity (`UHP.Vertex`). A picture cannot show the point at infinity: a polygon that has it is cut
-at the height `top`.
+at the height `top`, or higher when a side of the polygon is not below `top` (`UHP.cutHeight`). The
+region is filled up to the cut, and the cut has no line, because it is not a side.
 
 ## Main definitions
 
@@ -32,6 +33,7 @@ at the height `top`.
 * `UHP.cosh`: the hyperbolic cosine of the distance.
 * `UHP.Geodesic`, `Geodesic.through`, `Geodesic.bisector`, `Geodesic.act`, `Geodesic.ends?`.
 * `UHP.circleOf`, `UHP.horocycleOf`: circles, as Euclidean circles.
+* `UHP.cutHeight`: the height at which a polygon with a vertex at infinity is cut.
 * `UHP.segment`, `UHP.geodesic`, `UHP.line`, `UHP.polygon`, `UHP.cusp`, `UHP.circle`,
   `UHP.horocycle`, `UHP.axis`: the elements of a picture.
 -/
@@ -200,26 +202,54 @@ def segsTo (p q : K × K) : List (Seg (Coord K)) :=
   if g.vertical then [.line (.pt q)]
   else [.arc (.pt (g.center, zero)) (.pt q) (Scalar.pos (p.1 - q.1))]
 
-/-- The segments of a path from the vertex `v` to the vertex `w`. A side to infinity goes up to the
-height `top`, and a side from infinity comes down from there. -/
-def sideTo (top : K) : Vertex K → Vertex K → List (Seg (Coord K))
-  | .at_ p, .at_ q => segsTo p q
-  | .at_ p, .infinity => [.line (.pt (p.1, top))]
-  | .infinity, .at_ q => [.line (.pt (q.1, top)), .line (.pt q)]
-  | .infinity, .infinity => []
+/-- True if the greatest height of the segment from `p` to `q` is between its ends: the center of
+its half circle is between the two first coordinates. -/
+def Impl.peak (p q : K × K) : Bool :=
+  let g := Geodesic.through p q
+  !g.vertical && Scalar.pos ((g.center - p.1) * (q.1 - g.center))
 
-/-- The closed path through the vertices along geodesics. A vertex at infinity cuts it at the height
-`top`. -/
+/-- True if every point of the segment from `p` to `q` is below the height `top`. The square of the
+radius of the half circle decides it, so no square root is needed. -/
+def below (top : K) (p q : K × K) : Bool :=
+  klt p.2 top && klt q.2 top && (!Impl.peak p q ||
+    klt (Geo.radiusSq ((Geodesic.through p q).center, zero) p) (top * top))
+
+/-- A height that no point of the segment from `p` to `q` is above, in the field. -/
+def heightBound (p q : K × K) : K :=
+  if Impl.peak p q then
+    -- the radius is at most the sum of the two coordinates of `p` from the center
+    let d := p.1 - (Geodesic.through p q).center
+    p.2 + (if Scalar.pos d then d else -d)
+  else if klt p.2 q.2 then q.2 else p.2
+
+/-- The height at which a figure with the sides `sides` is cut: `top` when every side is below it,
+else a height above every side. -/
+def cutHeight (top : K) (sides : List ((K × K) × (K × K))) : K :=
+  if sides.all fun s => below top s.1 s.2 then top
+  else
+    let most := sides.foldl (fun m s =>
+      let h := heightBound s.1 s.2
+      if klt m h then h else m) zero
+    Scalar.ofRat (5 / 4) * most
+
+/-- The path through the vertices along geodesics. Without a vertex at infinity it is closed. With
+one, it comes down from the cut to the vertex after infinity and goes up to the cut from the vertex
+before it. The cut, at the height `cutHeight top`, is not a side: a fill has it as its border, and a
+line does not have it. -/
 def polygonPath (vs : List (Vertex K)) (top : K) : Picture.Path (Coord K) :=
-  -- the path starts at a vertex that is not at infinity
-  let ws : List (Vertex K) := match vs with
-    | .infinity :: rest => rest ++ [Vertex.infinity]
-    | vs => vs
-  match ws with
-  | .at_ p :: rest =>
-    let sides := (ws.zip (rest ++ [Vertex.at_ p])).flatMap fun (v, w) => sideTo top v w
-    .segs (Seg.move (.pt p) :: (sides ++ [Seg.close]))
-  | _ => .segs []
+  let before := vs.takeWhile (·.point?.isSome)
+  let after := vs.drop (before.length + 1)
+  let ps := (after ++ before).filterMap Vertex.point?
+  let sides := ps.zip (ps.drop 1)
+  match ps, ps.getLast? with
+  | p :: _, some q =>
+    let segs := sides.flatMap fun s => segsTo s.1 s.2
+    if before.length = vs.length then
+      .segs (.move (.pt p) :: (segs ++ segsTo q p ++ [.close]))
+    else
+      let cut := cutHeight top ((p, p) :: sides)
+      .segs (.move (.pt (p.1, cut)) :: .line (.pt p) :: (segs ++ [.line (.pt (q.1, cut))]))
+  | _, _ => .segs []
 
 /-! ### Elements of a picture -/
 
@@ -236,10 +266,13 @@ def segment (p q : K × K) : Elem K :=
     (.segs (.move (.pt p) :: segsTo p q))
 
 /-- The whole geodesic `g`: a half circle, or a vertical line up to the height `top`. When the field
-does not hold the ends, the picture has a problem; then use `UHP.segment` or a larger field. -/
+does not hold the ends, the picture has a problem; then use `UHP.segment` or a larger field. A
+vertical line with a `top` that is not above the axis is a problem too. -/
 def geodesic (g : Geodesic K) (top : K := Scalar.ofRat 3) : Elem K :=
   let nothing : Picture.Path (Coord K) := .segment (.pt origin) (.pt origin)
   if !g.ok then Picture.Impl.checked false "a geodesic (its form is not that of a geodesic)" nothing
+  else if g.vertical && !Scalar.pos top then Picture.Impl.checked false
+    "a vertical geodesic (the height of its cut is not above the axis)" nothing
   else match g.ends? with
     | none => Picture.Impl.checked false
         "a whole geodesic (the field does not hold its ends on the axis)" nothing
@@ -248,21 +281,28 @@ def geodesic (g : Geodesic K) (top : K := Scalar.ofRat 3) : Elem K :=
       else .leaf (.path "" (.segs [.move (.pt (a, zero)), .arc (.pt (g.center, zero)) (.pt (b,
           zero)) false]))
 
-/-- The whole geodesic through two points (`UHP.geodesic`). -/
-def line (p q : K × K) (top : K := Scalar.ofRat 3) : Elem K := geodesic (.through p q) top
+/-- The whole geodesic through two points (`UHP.geodesic`). A vertical one goes up to the height
+`top`, or higher when a point is not below `top` (`UHP.cutHeight`), so it always shows both
+points. -/
+def line (p q : K × K) (top : K := Scalar.ofRat 3) : Elem K :=
+  geodesic (.through p q) (cutHeight top [(p, p), (q, q)])
 
 /-- The polygon with the vertices `vs`, of which each can be a point, a point of the axis or
-infinity: its sides are geodesic segments. With a vertex at infinity it is cut at the height
-`top`. -/
+infinity: its sides are geodesic segments. With a vertex at infinity it is filled up to the height
+`top`, or higher when a side is not below `top` (`UHP.cutHeight`), and the cut has no line. Two
+vertices at infinity are a problem of the picture. -/
 def polygonOf (vs : List (Vertex K)) (top : K := Scalar.ofRat 3) : Elem K :=
-  Picture.Impl.checked (vs.all Vertex.ok) Impl.notAbove (polygonPath vs top)
+  let ideal := (vs.filter (·.point?.isNone)).length
+  Picture.Impl.checked (vs.all Vertex.ok && ideal ≤ 1)
+    (if ideal ≤ 1 then Impl.notAbove else "a polygon with two vertices at infinity")
+    (polygonPath vs top)
 
 /-- The polygon with the vertices `vs`: its sides are geodesic segments. A vertex `(x, 0)` is on the
 axis, so three of them give an ideal triangle. -/
 def polygon (vs : List (K × K)) : Elem K := polygonOf (vs.map .at_)
 
-/-- The polygon with the vertices `vs` and one more vertex at infinity, after the last. It is cut at
-the height `top`. -/
+/-- The polygon with the vertices `vs` and one more vertex at infinity, after the last
+(`UHP.polygonOf`). -/
 def cusp (vs : List (K × K)) (top : K := Scalar.ofRat 3) : Elem K :=
   polygonOf (vs.map .at_ ++ [.infinity]) top
 

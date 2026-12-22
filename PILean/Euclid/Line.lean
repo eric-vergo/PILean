@@ -113,6 +113,15 @@ def cutParam (a b : K) (t : K × K) : Option (K × K) :=
       let hi := if klt r t.2 then r else t.2
       if klt t.1 hi then some (t.1, hi) else none
 
+/-- The part of the parameter interval `[t.1, t.2]` of the line that is in the box with the corners
+`lo` and `hi`. -/
+def cutBox (l : Line K) (lo hi : K × K) (t : K × K) : Option (K × K) := do
+  let d := l.dir
+  let t ← cutParam (l.p.1 - lo.1) d.1 t
+  let t ← cutParam (hi.1 - l.p.1) (-d.1) t
+  let t ← cutParam (l.p.2 - lo.2) d.2 t
+  cutParam (hi.2 - l.p.2) (-d.2) t
+
 /-- The part of the line in the box with the corners `lo` and `hi`, as a line from its one end to
 its other end; `none` when the line does not go through the inside of the box. The ends are exact:
 each is on the line and on a side of the box. -/
@@ -124,10 +133,7 @@ def within? (l : Line K) (lo hi : K × K) : Option (Line K) := do
   else
     let far := fun (x : K × K) => vnormSq (vsub x l.p)
     let r := (far lo + far hi + far (lo.1, hi.2) + far (hi.1, lo.2)) / vnormSq d + one
-    let t ← cutParam (l.p.1 - lo.1) d.1 (-r, r)
-    let t ← cutParam (hi.1 - l.p.1) (-d.1) t
-    let t ← cutParam (l.p.2 - lo.2) d.2 t
-    let t ← cutParam (hi.2 - l.p.2) (-d.2) t
+    let t ← l.cutBox lo hi (-r, r)
     return ⟨l.at_ t.1, l.at_ t.2⟩
 
 end Line

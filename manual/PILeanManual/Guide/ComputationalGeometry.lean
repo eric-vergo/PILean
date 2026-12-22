@@ -41,6 +41,36 @@ the list, the polygon is convex with a left turn at each vertex, and each point 
 on the left of each side or on it. {name}`PILean.CompGeom.minkowski` gives the Minkowski sum of
 two sets of points.
 
+{name}`PILean.CompGeom.drawHull` draws the hull of the points, and
+{name}`PILean.CompGeom.drawSites` draws the points.
+
+```lean
+def hullPoints : List Pt :=
+  [(0, 1), (1, 4), (2, 2), (5 / 2, 5), (3, 1 / 2), (3, 3), (4, 3), (9 / 2, 2), (5, 5),
+    (11 / 2, 9 / 2), (6, 1), (13 / 2, 7 / 2), (7, 2)]
+```
+
+```lean
+/-- The convex hull of thirteen points. -/
+@[figure]
+def convexHull : Picture Rat where
+  title := "The convex hull of a set of points"
+  elems := [ drawHull hullPoints |>.tint |>.accent 0, drawSites hullPoints ]
+```
+
+:::figure CompGeomGuide.convexHull (alt := "Thirteen points and a blue polygon with eight sides around them. The vertices of the polygon are points of the set. One more point is on a side, and the other four are in the inside.")
+:::
+
+```lean
+theorem hullPoints_certified :
+    IsHull hullPoints
+      [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] := by
+  decide +kernel
+```
+
+A point on a side of the hull is not a vertex. The next picture shows the Minkowski sum of two
+polygons.
+
 ```lean
 /-- A triangle, a square, and the Minkowski sum. -/
 @[figure]
@@ -171,7 +201,8 @@ def newtonTwo : Picture Rat where
 
 The *Newton polygon* of a polynomial in one variable at a prime number is the lower hull of the
 points $`(i, v_p(a_i))`. {name}`PILean.CompGeom.newtonPolygon` takes the prime number and the
-coefficients, from the constant term. The picture shows the polygon at 2 of
+coefficients, from the constant term. If you draw a polygon at a number that is not prime, the
+picture has a problem. The picture shows the polygon at 2 of
 $`8 + 4x + 6x^3 + x^4 + 4x^5 + 2x^6`.
 
 ```lean

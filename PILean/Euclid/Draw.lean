@@ -28,6 +28,7 @@ No element here is drawn with a wrong meaning. Each of these is a problem of the
 * a mark of equal lengths, equal angles, equal arcs or parallel lines, when the exact data do not
   have the property;
 * a line or a circle of a construction without a result;
+* a parabola or a hyperbola without a box, and a conic that misses its box;
 * a sector whose two radii differ.
 
 The element is then marked as one to which the mark does not apply (`Leaf.misused`). The mark of a
@@ -49,7 +50,7 @@ or of a conic that its equation gives, is an illustration: the element says so, 
 * `rightAngleDot`, `tickedAngles`; `perpBisectorTrace`, `perpendicularTrace`, `bisectorTrace`,
   `parallelTrace`.
 * `sector`, `semicircle`, `fillAngle`, `angleLabel`, `dimension`, `compass`.
-* `locus`, `locusOn`, `given`.
+* `locus`, `locusPartial`, `locusOn`, `given`.
 -/
 
 namespace PILean.Picture
@@ -128,17 +129,48 @@ where
     | false, some p :: some q :: ps => .move (.pt p) :: go true (some q :: ps)
     | false, some _ :: ps => go false ps
 
+/-- The parts of the polylines of `Impl.runs` in the box with the corners `lo` and `hi`, as one
+path. A segment that leaves the box is cut at its side, exactly. -/
+def Impl.runsIn (lo hi : K × K) (ps : List (Option (K × K))) : Path (Coord K) :=
+  .segs (go none false ps)
+where
+  /-- The segments of the points after the point `last`; `inside` is true when the path has come to
+  `last`. -/
+  go : Option (K × K) → Bool → List (Option (K × K)) → List (Seg (Coord K))
+    | _, _, [] => []
+    | _, _, none :: ps => go none false ps
+    | none, _, some q :: ps => go (some q) false ps
+    | some p, inside, some q :: ps =>
+      let l : Line K := ⟨p, q⟩
+      match l.cutBox lo hi (zero, one) with
+      | none => go (some q) false ps
+      | some (s, t) =>
+        let whole := keq t one
+        let start := if inside && Scalar.isZero s then [] else [.move (.pt (l.at_ s))]
+        start ++ .line (.pt (if whole then q else l.at_ t)) :: go (some q) whole ps
+
+/-- True if the path has no segment. -/
+def Impl.noSegs : Path (Coord K) → Bool
+  | .segs [] => true
+  | _ => false
+
 /-- The conic drawn through exact points of it: the other points on `n` lines through its point `p`
-(`Conic.points`). With a box, only the points in it are used. The points are exact and the curve
-between them is an illustration. A point that is not on the conic is a problem of the picture. -/
+(`Conic.points`). With a box, given by two opposite corners, the curve is cut at its sides. The
+points are exact and the curve between them is an illustration; so are the ends at the box. A point
+that is not on the conic is a problem of the picture. So is a parabola or a hyperbola without a
+box, because it goes to infinity, and a conic that misses its box. -/
 def Conic.draw (q : Conic K) (p : K × K) (box : Option ((K × K) × (K × K)) := none)
     (n : Nat := 96) : Elem K :=
-  let inBox := fun (x : K × K) => match box with
-    | none => true
-    | some (lo, hi) => !klt x.1 lo.1 && !klt hi.1 x.1 && !klt x.2 lo.2 && !klt hi.2 x.2
-  let ps := (q.points p n).map fun x => x.bind fun x => if inBox x then some x else none
-  (Picture.Impl.checked (q.ok && q.contains p) "a conic drawn from a point that is not on it"
-    (Impl.runs ps)).illustration "the curve between the exact points of the conic"
+  let path := match box with
+    | none => Impl.runs (q.points p n)
+    | some (lo, hi) => Impl.runsIn lo hi (q.points p n)
+  let (ok, what) :=
+    if !(q.ok && q.contains p) then (false, "a conic drawn from a point that is not on it")
+    else if box.isNone && !Scalar.pos (-q.disc) then
+      (false, "a parabola or a hyperbola without a box (it goes to infinity)")
+    else (!Impl.noSegs path, "a conic that does not go through its box")
+  (Picture.Impl.checked ok what path).illustration
+    "the curve between the exact points of the conic"
 
 end Geo
 
@@ -186,11 +218,29 @@ def innerAngle (a v b : K × K) (arcs : Nat := 1) : Elem K :=
   if Scalar.pos (vcross (vsub b v) (vsub a v)) then angleMark (.pt b) (.pt v) (.pt a) arcs
   else angleMark (.pt a) (.pt v) (.pt b) arcs
 
+/-- True if two of the angles have one vertex and one ray in common, as the halves of a bisected
+angle have. -/
+def shareSide : List ((K × K) × (K × K) × (K × K)) → Bool
+  | [] => false
+  | s :: ss => shareSide ss || ss.any fun t => veq s.2.1 t.2.1 &&
+      [s.1, s.2.2].any fun a => [t.1, t.2.2].any fun b =>
+        let x := vsub a s.2.1
+        let y := vsub b s.2.1
+        Scalar.isZero (vcross x y) && Scalar.pos (vdot x y)
+
 /-- The marks of equal angles: `arcs` arcs at the vertex of each angle, which is the middle one of
-its three points. The picture has a problem when the exact angles are not equal. -/
+its three points. When two of the angles have a side in common, their arcs would join into one, so
+each angle then has one arc with `arcs` short strokes across it. The picture has a problem when the
+exact angles are not equal. -/
 def equalAngles (angles : List ((K × K) × (K × K) × (K × K))) (arcs : Nat := 1) : Elem K :=
+  let n := max arcs 1
+  -- the strokes are at equal steps on the arc: 1/2, or 3/8 and 5/8, …
+  let marks := (List.range n).map fun (i : Nat) =>
+    ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) / 4, .tick 6) : Rat × Marking)
+  let strokes : StyleDelta := { decoration := some { kind := .markings marks } }
   .scope {} (angles.map fun s =>
-    match innerAngle s.1 s.2.1 s.2.2 arcs with
+    match (if shareSide angles then (innerAngle s.1 s.2.1 s.2.2).style strokes
+      else innerAngle s.1 s.2.1 s.2.2 arcs) with
     | .leaf l => if sameAngles angles then .leaf l
         else .leaf (.misused "a mark of equal angles (the angles are not equal)" l)
     | e => e)
@@ -380,9 +430,24 @@ def parallelTrace (x a b : K × K) : Elem K :=
   .scope {} [compass x y, compass b y]
 
 /-- The locus of the point `f t` for `t` from `lo` to `hi`: the polyline through the exact points at
-`n` equal steps. The points are exact, and the curve between them is an illustration. -/
+`n` equal steps. The points are exact, and the curve between them is an illustration. The function
+`f` must have a value at every step: at a pole the division by zero gives zero, and the curve would
+go through a point that is not of the locus. For such a function use `locusPartial`. -/
 def locus (f : K → K × K) (lo hi : Rat) (n : Nat := 96) : Elem K :=
   (polyline ((samples lo hi n).map fun t => .pt (f (Scalar.ofRat t)))).illustration
+    "the curve between the exact points of the locus"
+
+/-- The locus of the point `f t`, for a function that has no point for some `t`: the curve is broken
+at each step where `f` gives `none`.
+
+`locusPartial (fun t => if t = 0 then none else some (t, 1 / t)) (-2) 2`
+
+The function is asked only at the `n + 1` steps. A pole between two steps does not break the curve,
+so choose `n` such that the pole is at a step. A locus without two points in sequence is a problem
+of the picture. -/
+def locusPartial (f : K → Option (K × K)) (lo hi : Rat) (n : Nat := 96) : Elem K :=
+  let path := Geo.Impl.runs ((samples lo hi n).map fun t => f (Scalar.ofRat t))
+  (Impl.checked (!Geo.Impl.noSegs path) "a locus without points" path).illustration
     "the curve between the exact points of the locus"
 
 /-- The locus of the point `f x` for `x` once around the circle `c`: the closed polyline through the
