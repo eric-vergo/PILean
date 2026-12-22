@@ -351,13 +351,16 @@ cue) are the key times that a web writer needs: between two neighbors no clip st
 
 ### The web file
 
-`Scene.web (s) (opts)` gives a `WebData`, or the reasons that there is none (`Scene.check`, an
-error of a picture at a boundary). Its `svg` is one file with SMIL animations on one clock that
-starts at 0 s and with no script. The writer reads `Scene.at` alone, at many exact times
-(`Scene/Drawn.lean`): it matches the shapes of the drawings by object and place, and gives each
-property of each shape the fewest key frames whose interpolation is the drawing at all tested
-times (`fit` in `Scene/Track.lean`): held, linear, with the easing of an active rate as cubic
-Bézier curves (exact for polynomial rates up to the third degree), and else sampled.
+`Scene.web (s) (opts)` gives a `WebData`, or the reasons that there is none: a problem of
+`Scene.check`, an error of a picture at any time at which the writer looked, a change that it cannot
+follow. Its `svg` is one file with SMIL animations on one clock that starts at 0 s and with no
+script. The writer reads `Scene.at` alone, at many exact times (`Scene/Drawn.lean`): it matches the
+shapes of the drawings by object and place, and gives each property of each shape few key frames
+whose interpolation is the drawing at all tested times: held, linear, with the easing of an active
+rate as cubic Bézier curves (exact for polynomial rates up to the third degree), and else sampled
+(`fit` in `Scene/Track.lean`). One span goes as far as one form does, across the starts and ends of
+the clips of other objects (`Course.whole?`), so a slide among many staggered ones has the two key
+frames of its clip.
 
 | Change | In the file |
 |---|---|
@@ -366,26 +369,55 @@ Bézier curves (exact for polynomial rates up to the third degree), and else sam
 | line drawn in part | the whole line with a dash that moves; a line with a dash pattern has its path data |
 | fade | opacity, for a scope of the group as a whole |
 | change of paint | the new color over the old one; no color is animated, so one file has both themes |
+| stops of a gradient | their places are animated; their colors change as a paint does |
 | change of layer, a shape that comes or goes | two places in the file, one of which is seen |
 | camera | a scaling and a translation around everything, so lines get wider with the zoom |
 | place on a curve, dependent element, function of time, a move that is no turn about one center | sampled within `WebOptions.tolerance` (0.01 pixel for a track); `WebData.sampled` lists the objects |
 
-A scene without a loop rests on its last picture (`WebOptions.rest`), fades out and starts again;
-a crossfade fades through the empty page in its seam; a cut starts again at once. Under reduced
-motion the file is the poster: the picture at `Scene.poster`, by default the last one that is not
-empty. The dark colors apply by `prefers-color-scheme` and by `data-theme` on the root of the page;
-`WebData.svg .light` and `.dark` give files of one theme.
+**What can only be sampled.** A dependent element and a custom clip are functions that the writer can
+call and not read. While one runs, the writer looks at the scene at times at most `eventTime` = 1/32
+second apart (1/16 second for clips that follow their rate). What a function shows for at least that
+time in one stretch is in the file; what it shows for less may be missing. The steps between the
+times are unequal, so that a periodic change does not look like rest. The speed of a turn is measured
+at each look, and the angle between two looks is what the speeds give (`Course.headings`): the number
+and the direction of the turns are right however far apart the looks are, up to 32768 turns a
+second.
+A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes between two
+looks, and more than 4096 intervals in all are reasons that there is no file. `WebData.sampled` lists
+each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
+without a name by the id of its mark, the camera as `(camera)`.
+
+**Jumps.** Where a clip starts with a jump (a tip that comes with the first bit of a line, a color
+that the scene changes at once), the file shows the picture at the start of the clip for 1/20000
+second, so that a player that stands there shows `Scene.at` there. Each jump is written a few
+microseconds before its time (`jumpLead`), because Chromium cuts the time to which its clock is set
+to whole microseconds. Firefox keeps its clock in whole milliseconds: at a jump at another time it
+can show the picture up to half a millisecond away.
+
+**Cost.** The writer draws the whole scene at each look, so its time grows with the number of objects
+times the number of clips that start or end at different times. 60 disks that slide, fade in and
+change their color, each starting a twelfth of a second after the one before, take 182 kB and about
+5 seconds of processor time; the same clips together take 150 kB and less than 1 second.
+
+A scene without a loop plays once and stays on its last picture; a page with a player offers to play
+it again. A crossfade fades through the empty page in its seam; a cut starts again at once. Under
+reduced motion the file is the poster: the picture at `Scene.poster`, by default the last one that is
+not empty. The dark colors apply by `prefers-color-scheme` and by `data-theme` on the root of the
+page; `WebData.svg .light` and `.dark` give files of one theme.
 
 For a page with a player, `WebData.live` is the file without the poster and its rule: the player
-moves the clock from 0 to `dur`. `pauses` has the name, the time, the caption and the still of each
-pause point, `poster` the still of the poster; a still is a `Sheet` (`Sheet.toSvg`).
+moves the clock from 0 to `dur`, and `loops` says whether to start again there. `pauses` has the
+name, the time, the caption and the still of each pause point, `poster` the still of the poster; a
+still is a `Sheet` (`Sheet.toSvg`).
 
 The tests (`PILeanTest/SceneWeb.lean`) evaluate the written file without a browser and compare it
 with the picture of the scene drawn directly, in both themes: every point within 0.05 pixel, the
-colors, widths, dashes, opacities, clips and the order of the shapes, at every boundary, just before
-and after it, and inside every clip at times that the writer does not test. Seventeen planted
-defects must be reported. `tools/scene-browser-check.cjs` compares the screen of a browser with the
-same pictures.
+colors, widths, dashes, caps, joins, opacities, clips and the order of the shapes, at every boundary,
+just before and after it, and inside every clip at times that the writer does not test. The style
+sheet must give one set of dark colors by both ways and show the poster under reduced motion. A list
+of planted defects (`defects`) must be reported, each one. `tools/scene-browser-check.cjs` compares
+the screen of a browser with the same pictures, also when the clock goes back from the end of the
+file.
 
 ## 11. Key-frame motions as a clip
 
