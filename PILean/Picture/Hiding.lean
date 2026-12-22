@@ -88,7 +88,8 @@ The routes, and what is refused:
     mark that may cover it, in a color whose contrast with that fill is below the threshold of
     route 4, in either theme; the text of a node on its own fill likewise.
 27. `lens`: every second view of the picture (`Picture.lenses`): its box covers what is under it,
-    and it draws the marks a second time at another place.
+    and it draws the marks a second time at another place. So are marks that are fixed to the page
+    (`Picture.pinned`): they are drawn away from their places, over the rest.
 
 The styles checked are the style of every mark (its scopes' changes and its own, as resolution
 merged them), every named style of the picture (`Picture.styles`), the style of the frame, and the
@@ -767,7 +768,7 @@ def hidden (pic : Picture K) : List (String × Hide) :=
     (match pic.frame with
       | some st => (if st.fill.any Paint.fills then [.frame] else []) ++ st.hides
       | none => []) ++
-    pic.lenses.map fun _ => Hide.lens)
+    pic.lenses.map (fun _ => Hide.lens) ++ (pic.pinned.map fun _ => Hide.lens).toList)
   marks ++ groups ++ styles ++ shapes ++ own
 
 end PILean.Picture

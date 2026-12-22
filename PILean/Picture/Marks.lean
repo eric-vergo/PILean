@@ -279,7 +279,7 @@ def viewTransform? [Scalar K] (pic : Picture K) : Option (Aff K) :=
 /-- The property that the marks of the picture are `ms m` for every measure `m`: a statement of the
 marks only. A mark names the groups of its scopes, but the groups themselves are not marks: the
 clip of a scope, its opacity and its inverse clip, and the picture's view, unit, width, frame,
-second views, named styles and small pictures, are not part of it. Two pictures whose segments are
+second views, marks fixed to the page, named styles and small pictures, are not part of it. Two pictures whose segments are
 clipped to different windows can have the same marks. `Picture.SameDrawing` compares all of
 these. -/
 def MarksExactly [Scalar K] (pic : Picture K) (ms : Measure → List (Mark K)) : Prop :=
@@ -288,13 +288,13 @@ def MarksExactly [Scalar K] (pic : Picture K) (ms : Measure → List (Mark K)) :
 /-- The property that two pictures draw the same, as far as their values decide it: the same plan
 (the marks, the groups with their clips, inverse clips and opacities, the names, the problems,
 the boxes, the shapes and the notes), and the same view, unit, width, scaling of the lengths,
-frame, second views, baseline, named styles and small pictures. The options of the drawing (the
+frame, second views, marks fixed to the page, baseline, named styles and small pictures. The options of the drawing (the
 theme, the text engine) are not part of a picture. Unlike `Picture.MarksExactly`, it tells apart
 two pictures whose marks are clipped to different windows. -/
 def SameDrawing [Scalar K] (pic pic' : Picture K) : Prop :=
   pic.plan = pic'.plan ∧ pic.view = pic'.view ∧ pic.unit = pic'.unit ∧
     pic.width = pic'.width ∧ pic.scaleLengths = pic'.scaleLengths ∧ pic.frame = pic'.frame ∧
-    pic.lenses = pic'.lenses ∧ pic.baseline = pic'.baseline ∧
+    pic.lenses = pic'.lenses ∧ pic.pinned = pic'.pinned ∧ pic.baseline = pic'.baseline ∧
     pic.styles = pic'.styles ∧ pic.pics = pic'.pics
 
 instance [Scalar K] [DecidableEq K] (pic pic' : Picture K) : Decidable (pic.SameDrawing pic') :=
