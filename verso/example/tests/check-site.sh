@@ -546,7 +546,7 @@ elif how.startswith("player-"):
         "player-missing": lambda: "",
         "player-shown": lambda: once(box, " hidden", ""),
         "player-cycle": lambda: once(box, 'data-duration="', 'data-duration="1'),
-        "player-caption": lambda: once(box, "Step 1 of 3: ", "Step 1 of 3: Not "),
+        "player-caption": lambda: once(box, ">Step 1 of 3: ", ">Step 1 of 3: Not "),
         "player-step": lambda: re.sub(r'data-time="[^"]*"', 'data-time="1"', box, count=1),
         "player-mark": lambda: re.sub(r'cx="[^"]*%"', 'cx="99%"', box, count=1),
         "player-poster": lambda: re.sub(r'data-poster="[^"]*"', 'data-poster="1"', box),
@@ -563,7 +563,7 @@ elif how.startswith("player-"):
         "player-formula-use": lambda: once(box, 'xlink:href="#', 'xlink:href="x.svg#'),
         "player-formula-event": lambda: once(box, '<wbr>', '<wbr onclick="x()">')
             if "<wbr>" in box else once(box, "<svg xmlns", '<svg onclick="x()" xmlns'),
-        "player-link": lambda: once(box, "Step 1 of 3: ", 'Step 1 of 3: <a href="x">x</a>'),
+        "player-link": lambda: once(box, ">Step 1 of 3: ", '>Step 1 of 3: <a href="x">x</a>'),
     }[how]() + s[j:]
 elif how == "clock-mixed":
     s = once(s, 'repeatCount="indefinite"', 'repeatCount="1" fill="freeze"')
