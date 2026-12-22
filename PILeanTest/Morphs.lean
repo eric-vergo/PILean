@@ -67,10 +67,11 @@ def pentagram (r : Float) : Outline :=
 def segmentOf (p q : Point) : Outline := (Outline.moveTo {} p).lineTo q
 
 /-- A region that the rule `rule` fills. -/
-def filled (o : Outline) (rule : Raster.FillRule := .nonZero) : Morph.Region := ⟨o, true, rule⟩
+def filled (o : Outline) (rule : Raster.FillRule := .nonZero) : Morph.Region :=
+  { outline := o, filled := true, rule }
 
 /-- A line. -/
-def line (o : Outline) : Morph.Region := ⟨o, false, .nonZero⟩
+def line (o : Outline) : Morph.Region := { outline := o, filled := false }
 
 /-- The pairs of outlines that are matched, by name. -/
 def pairs : List (String × Morph.Region × Morph.Region) :=
@@ -93,6 +94,36 @@ def pairs : List (String × Morph.Region × Morph.Region) :=
     ("two segments and one", line ((segmentOf ⟨-30, 10⟩ ⟨30, 10⟩).append
       (segmentOf ⟨-30, -10⟩ ⟨30, -10⟩)), line (segmentOf ⟨0, -30⟩ ⟨0, 30⟩)),
     ("nothing and a circle", filled {}, filled (circleOf 0 0 28))]
+
+/-- The outline without its closing sides: every subpath is open. -/
+def unclosed (o : Outline) : Outline := ⟨o.cmds.filter (!· matches .close)⟩
+
+/-- A square ring of two squares in opposite directions. -/
+def squareRing : Outline := (squareOf 30).append (squareOf 14 0 false)
+
+/-- The pairs of fills whose contours are open, overlap in opposite directions or lie on each
+other, by name. -/
+def hardPairs : List (String × Morph.Region × Morph.Region) :=
+  [("an open ring and a disk", filled (unclosed squareRing), filled (circleOf 0 0 28)),
+    ("an open ring of the even-odd rule and a disk",
+      filled (unclosed ((squareOf 30).append (squareOf 14))) .evenOdd, filled (circleOf 0 0 28)),
+    ("two open rings", filled (unclosed squareRing), filled (unclosed (ring 32 15)) .evenOdd),
+    ("an open square and an open ring", filled (unclosed (squareOf 30)),
+      filled (unclosed squareRing)),
+    ("overlapping disks of opposite directions and a disk",
+      filled ((circleOf (-10) 0 20).append (circleOf 10 0 20 true false)),
+      filled (circleOf 0 0 28)),
+    ("overlapping squares of opposite directions and a ring",
+      filled ((squareOf 25).append ((squareOf 25 0 false).transform (Affine.translate 12 12))),
+      filled (ring 32 15) .evenOdd),
+    ("two squares in opposite directions on each other, and a disk",
+      filled ((squareOf 25).append (squareOf 25 2 false)), filled (circleOf 0 0 28)),
+    ("two squares of the even-odd rule on each other, and a disk",
+      filled ((squareOf 25).append (squareOf 25)) .evenOdd, filled (circleOf 0 0 28)),
+    ("two squares in one direction on each other, and a disk",
+      filled ((squareOf 25).append (squareOf 25)), filled (circleOf 0 0 28)),
+    ("a pentagram of the even-odd rule and one of the other", filled (pentagram 32) .evenOdd,
+      filled (pentagram 32))]
 
 /-- The image of a region: its fill, or its line. -/
 def imageOf (r : Morph.Region) : Image :=
@@ -147,7 +178,7 @@ def untwisted (m : Morph.Pair) : Bool :=
 /-- The pair `m` with the second outline started half way round: what a matcher that does not
 choose the start would give for two polygons. -/
 def halfRound (n : Nat) : Morph.Pair :=
-  ⟨polygonOf n 30, polygonOf n 30 (3 / 4), .nonZero⟩
+  ⟨polygonOf n 30, polygonOf n 30 (3 / 4), .nonZero, false⟩
 
 /-! ### Scenes -/
 
@@ -163,6 +194,18 @@ def sceneOf (stage : List (Elem Rat)) (play : List (Clip Rat)) (h : Rat := 3) : 
 def two : List (Elem Rat) :=
   [inRole (box (-2, -1) (-1, 0)) (.accent 1) |>.named "a",
     inRole (polygon [at(1, 0), at(2, 0), at(3 / 2, 1)]) (.accent 2) |>.named "b"]
+
+/-- A path of two squares in opposite directions, without closing sides: a ring. -/
+def openRing : Elem Rat :=
+  let square := fun (r d : Rat) =>
+    [Seg.move at(-r, -r * d), .line at(r, -r * d), .line at(r, r * d), .line at(-r, r * d)]
+  draw (.segs (square 1 1 ++ square (1 / 2) (-1)))
+
+/-- Two overlapping squares in opposite directions: their overlap is empty. -/
+def overlapping : Elem Rat :=
+  draw (.segs [.move at(-1, -1), .line at(1 / 4, -1), .line at(1 / 4, 1 / 4), .line at(-1, 1 / 4),
+    .close, .move at(-1 / 4, -1 / 4), .line at(-1 / 4, 1), .line at(1, 1), .line at(1, -1 / 4),
+    .close])
 
 /-- The scenes with morphs, replacements, matching formulas, writing and acts on parts. -/
 def samples : List (String × Scene Rat) :=
@@ -232,9 +275,55 @@ def samples : List (String × Scene Rat) :=
     ("a box from part to part", sceneOf
       [formula "eq" "a^2 + b^2 = c^2" |>.textSize 20, fit "k" [part "eq" "a^2"] 2]
       [morph "k" (fit "" [part "eq" "c^2"] 2)] 2),
-    ("a painted part travels", sceneOf [formula "eq" "a^2 + b^2 = c^2" |>.textSize 20]
+    ("a painted part, then a matching morph", sceneOf
+      [formula "eq" "a^2 + b^2 = c^2" |>.textSize 20]
       [paint (part "eq" "b^2") (.accent 1), matchTo "eq" "a^2 = c^2 - b^2",
         paint (part "eq" "a^2") (.accent 2)] 2),
+    ("a cancellation", sceneOf [formula "eq" "x + 3 - 3 = 7 - 3" |>.textSize 16]
+      [matchTo "eq" "x = 7 - 3"] 2),
+    ("a canceled factor",
+      sceneOf [formula "eq" "\\frac{a c}{b c} = \\frac{a}{b}" |>.textSize 16]
+        [matchTo "eq" "\\frac{a}{b} = \\frac{a}{b}"] 2),
+    ("terms that cancel", sceneOf [formula "eq" "a^2 + a b - a b - b^2" |>.textSize 16]
+      [matchTo "eq" "a^2 - b^2"] 2),
+    ("a chosen occurrence", sceneOf [formula "eq" "x + 3 - 3 = 7 - 3" |>.textSize 16]
+      [paint (part "eq" "3" 1) (.accent 1), paint (part "eq" "3" 3) (.accent 2),
+        matchTo "eq" "3 = y" [("3#2", "3"), ("7", "y")]] 2),
+    ("changed parts, then a matching morph",
+      sceneOf [formula "eq" "a^2 + b^2 = c^2" |>.textSize 16]
+        [together [fadeOut (part "eq" "+"), slide (part "eq" "a^2") (0, 1 / 3),
+          scale (part "eq" "c^2") (3 / 2), paint (part "eq" "=") (.accent 2),
+          unwrite (part "eq" "b^2")], matchTo "eq" "a^2 + c^2 = b^2"] 2),
+    ("a dashed loop", sceneOf [(box (-1, -1) (1, 1)).dashed.width 3 |>.named "a"]
+      [morph "a" ((circle at(0, 0) at(1, 0)).dashed.width 3)]),
+    ("a dashed loop with a fill", sceneOf
+      [((inRole (box (-1, -1) (1, 1)) (.accent 1)).dashed.width 3).groupOpacity (1 / 2)
+        |>.named "a"]
+      [morph "a" (((inRole (polygon [at(1, 0), at(-1, 1), at(-1, -1)]) (.accent 2)).dash
+        .dashDot).width 3)]),
+    ("a dashed line to a loop", sceneOf [(segment at(-1, -1) at(1, 1)).dashed.width 3 |>.named "a"]
+      [morph "a" ((circle at(0, 0) at(0, 1)).dashed.width 3)]),
+    ("to a point", sceneOf [inRole (circle at(0, 0) at(1, 0)) (.accent 1) |>.named "a"]
+      [morph "a" (inRole (box (-3 / 2, -1) (-3 / 2, -1)) (.accent 1)),
+        morph "a" (inRole (box (1, 0) (2, 1)) (.accent 2))]),
+    ("a round dot to a circle",
+      sceneOf [(segment at(-1, -1) at(-1, -1)).cap .round |>.width 20 |>.named "a"]
+        [morph "a" ((circle at(1, 0) at(3 / 2, 0)).width 20)]),
+    ("an open ring", sceneOf [inRole openRing (.accent 1) |>.named "a"]
+      [morph "a" (inRole (circle at(0, 0) at(1, 0)) (.accent 2)),
+        morph "a" (inRole openRing (.accent 1))]),
+    ("squares that overlap in opposite directions",
+      sceneOf [inRole overlapping (.accent 1) |>.named "a"]
+        [morph "a" (inRole (circle at(0, 0) at(1, 0)) (.accent 2))]),
+    ("a shape to two", sceneOf (two ++ [inRole (circle at(-1, -1) at(-1 / 2, -1)) (.accent 0)
+        |>.named "c"])
+      [together [replace "a" "b", copyTo "a" "c"]]),
+    ("a name with a prime", sceneOf
+      [formula "eq" "a = b" |>.textSize 16, formula "eq'" "x" |>.textSize 16 |>.pos at(0, -1 / 2),
+        inRole (box (1, 0) (3 / 2, 1 / 2)) (.accent 1) |>.named "a",
+        inRole (box (-3 / 2, 0) (-1, 1 / 2)) (.accent 1) |>.named "a'"]
+      [together [matchTo "eq" "b = a", morph "a" (inRole (circle at(5 / 4, 1 / 4) at(3 / 2, 1 / 4))
+        (.accent 2)), morph "a'" (inRole (circle at(-5 / 4, 1 / 4) at(-1, 1 / 4)) (.accent 2))]] 3),
     ("letters one by one", sceneOf [node "t" "Morphing" |>.textSize 20]
       [lagged (1 / 4) (["M", "o", "r", "p", "h", "i", "n", "g"].map fun c =>
         fadeIn (part "t" c))] 2),
@@ -305,6 +394,62 @@ def countTweens (ts : Array Morph.Tween) : Nat × Nat × Nat :=
     n fun | .carry _ _ a b .. => still a b | _ => false,
     n fun | .carry _ _ a b .. => !still a b | _ => false)
 
+/-- For each tween that goes from an outline to an outline, the center of the first and of the
+second. -/
+def travels (ts : Array Morph.Tween) : Array (Point × Point) := ts.filterMap fun
+  | .shape m .. => do
+    let c := fun (b : Box) => (⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ : Point)
+    return (c (← m.src.bounds), c (← m.dst.bounds))
+  | _ => none
+
+/-- The centers of the shapes that fade out in place. -/
+def fading (ts : Array Morph.Tween) : Array Point := ts.filterMap fun
+  | .carry _ false b .. => some ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
+  | _ => none
+
+/-- The ways of the parts in the matching morph of the formula `tex` into `to`. -/
+def waysOf (tex to : String) (keys : List (String × String)) : Array (Point × Point) :=
+  travels (tweensAt (sceneOf [formula "eq" tex |>.textSize 16] [matchTo "eq" to keys]) (1 / 2))
+
+/-- The least start of the ways, from left to right. -/
+def leftmost (ts : Array (Point × Point)) : Float := ts.foldl (fun m (a, _) => min m a.x) 1e9
+
+/-- True if two of the travels change their order from left to right. -/
+def crossing (ts : Array (Point × Point)) : Bool :=
+  ts.any fun (a, b) => ts.any fun (c, d) => a.x + 1 < c.x && d.x + 1 < b.x
+
+/-- True if the scene ends with the picture of the elements as a stage of their own. -/
+def endsAs (s : Scene Rat) (es : List (Elem Rat)) : Bool := shows s s.dur es
+
+/-- Formulas and texts whose parts are looked for in their source. -/
+def sources : List String :=
+  (["\\alpha x + \\beta", "\\cos x", "a \\to b", "2 \\pi r", "A = \\pi r^2", "\\sum a_n",
+    "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}", "x + 3 - 3 = 7 - 3",
+    "\\frac{a c}{b c} = \\frac{a}{b}", "x = \\frac{-b \\pm \\sqrt{b^2 - 4 a c}}{2 a}",
+    "\\sum_{i=1}^n i^2 = \\frac12 n", "f'(x) + f''(x)^2", "x_1^2 + x_{12}", "100 + 3.14 - 0.5",
+    "\\left( a + b \\right)^2", "\\text{if } x > 0", "\\mathbb R^n",
+    "\\htmlId{rest}{7 - 3} + 3", "\\int_0^1 x \\, dx", "\\sqrt[3]{x} \\sqrt x", "a \\neq b",
+    "{a \\over b} + c", "\\operatorname{lcm}(a, b)", "\\boxed{x}^2",
+    "\\displaystyle \\lim_{x \\to 0} \\frac{\\sin x}{x} = 1", "\\hat x + \\vec{v}", "\\binom n k",
+    "10^2 + 2^{10}", "x² + y₁", "\\textcolor{red}{a} + b", "\\big( x \\big)",
+    "\\begin{array}{cc} a & b \\\\[2pt] c & 1 \\end{array}", "\\sum\\limits_{k=1}^{\\infty} k",
+    "\\overbrace{a+b}^{c}", "\\frac1{x} + \\dfrac a b", "\\phantom{x} x", "{x}^2 {ab}",
+    "\\#1 + \\%", "\\hspace{1em} m", "\\xrightarrow{f} \\ldots"].map fun t => "$" ++ t ++ "$") ++
+  ["Two words", "Area $\\pi r^2$ of r", "10⁻³ m"]
+
+/-- True if `hasPart` finds every name and every source text of a part of the text that the
+typesetter lists, and no occurrence after the last one. -/
+def readsParts (t : String) : Bool :=
+  match (TextEngine.tex.pieces?.map fun f => f t { size := 10 } :
+      Option (Except String (Array TextPiece))) with
+  | some (.ok ps) => !ps.isEmpty && ps.all fun p =>
+      hasPart t p.id && match p.text with
+        | some "" | none => true
+        | some x =>
+          let last := (ps.filter (·.text == some x)).foldl (fun k q => max k q.occurrence) 0
+          hasPart t x && hasPart t s!"{x}#{last}" && !hasPart t s!"{x}#{last + 1}"
+  | _ => false
+
 /-- The errors of the drawing of the elements. -/
 def errorsOf (es : List (Elem Rat)) (engine : TextEngine := .tex) : List String :=
   (Picture.drawing ({ elems := es } : Picture Rat) { engine }).errors
@@ -319,9 +464,47 @@ def checks : Array (String × Bool) := #[
     pairs.all fun (_, a, b) => match Morph.match? a b with
       | some m =>
         -- an outline without a contour is a set of points, of which nothing is seen
-        (a.outline.cmds.isEmpty || sameInside (imageOf a) (imageOf ⟨m.src, a.filled, m.rule⟩)) &&
-          sameInside (imageOf b) (imageOf ⟨m.dst, b.filled, m.rule⟩)
+        (a.outline.cmds.isEmpty || sameInside (imageOf a)
+          (imageOf ⟨m.src, a.filled, m.rule, false⟩)) &&
+          sameInside (imageOf b) (imageOf ⟨m.dst, b.filled, m.rule, false⟩)
       | none => false),
+  ("morph: fills with open contours, with contours that overlap in opposite directions and with \
+      contours that lie on each other keep what they fill",
+    hardPairs.all fun (_, a, b) => match Morph.match? a b with
+      | some m => Morph.compatible m.src m.dst &&
+          sameInside (imageOf a) (imageOf ⟨m.src, true, m.rule, false⟩) &&
+          sameInside (imageOf b) (imageOf ⟨m.dst, true, m.rule, false⟩)
+      | none => false),
+  ("morph: a shape goes to the point that the other outline is, to the nearest of several, and \
+      comes from it",
+    let near := fun (o : Outline) (p : Point) => o.bounds.any fun b =>
+      (⟨b.x0, b.y0⟩ - p).norm < 1 && (⟨b.x1, b.y1⟩ - p).norm < 1
+    let p : Point := ⟨-90, -50⟩
+    let dots := (segmentOf p p).append (segmentOf ⟨30, 0⟩ ⟨30, 0⟩)
+    let disk := circleOf 0 0 20
+    (Morph.match? (filled disk) (filled (segmentOf p p))).any
+        (fun m => near (m.at (999 / 1000)) p) &&
+      (Morph.match? (filled ((Outline.moveTo {} p).close)) (filled disk)).any
+        (fun m => near (m.at (1 / 1000)) p) &&
+      (Morph.match? (filled disk) (filled dots)).any (fun m => near (m.at (999 / 1000)) ⟨30, 0⟩) &&
+      (Morph.match? (filled disk) (filled {})).any fun m => near (m.at (999 / 1000)) ⟨0, 0⟩),
+  ("morph: the starts of a pair are those of the outline that is asked for",
+    let a := squareOf 25 1
+    let b := circleOf 0 0 28 false false
+    let start := fun (o : Outline) => match o.cmds[0]? with
+      | some (.move p) => p
+      | _ => ⟨1e9, 0⟩
+    (Morph.match? (line a) (line b)).any fun m =>
+      let u := m.startedAs a true
+      let v := m.startedAs b false
+      (start u.src - start a).norm < 1e-6 && (start v.dst - start b).norm < 1e-6 &&
+        (areas v.dst)[0]!.isFinite && (areas v.dst)[0]! < 0 && (areas u.src)[0]! > 0 &&
+        alike (imageOf (line m.src)) (imageOf (line u.src)) &&
+        alike (imageOf (line m.dst)) (imageOf (line v.dst))),
+  ("morph: long outlines are matched, and draw what they are given",
+    (Morph.match? (filled (polygonOf 1000 30)) (filled (polygonOf 1007 30))).any fun m =>
+      m.src.cmds.size > 1007 &&
+        sameInside (imageOf (filled (polygonOf 1000 30))) (imageOf (filled m.src))),
   ("morph: planted: an outline of a pair that is a little smaller than the given one is refused",
     (Morph.match? (filled (squareOf 25)) (filled (circleOf 0 0 26))).any fun m =>
       !sameInside (imageOf (filled (circleOf 0 0 28))) (imageOf (filled m.dst))),
@@ -341,7 +524,8 @@ def checks : Array (String × Bool) := #[
     match mid (squareOf 25) (circleOf 0 0 28) with
     | none => false
     | some ref => (List.range 4).all fun k => [true, false].all fun ccw =>
-        [true, false].all fun d => (mid (squareOf 25 k ccw) (circleOf 0 0 28 (k % 2 == 0) d)).any (alike ref · 40)),
+        [true, false].all fun d => (mid (squareOf 25 k ccw) (circleOf 0 0 28 (k % 2 == 0) d)).any
+          (alike ref · 40)),
   ("morph: a square goes to itself, whatever its start and its direction are, and stays in place",
     (List.range 4).all fun k => [true, false].all fun ccw =>
       (Morph.match? (filled (squareOf 25)) (filled (squareOf 25 k ccw))).any fun m =>
@@ -360,10 +544,8 @@ def checks : Array (String × Bool) := #[
   ("morph: an open line that is written backward goes to the other one without turning over",
     (Morph.match? (line (segmentOf ⟨-30, 0⟩ ⟨30, 0⟩)) (line (segmentOf ⟨30, 10⟩ ⟨-30, 10⟩))).any
       fun m => ((m.at (1 / 2)).bounds.map (·.width)).any (· > 59)),
-  ("morph: an outline with a point that is not a number, and two fills that no rule fills, have \
-      no pair",
-    (Morph.match? (filled (segmentOf ⟨0 / 0, 0⟩ ⟨1, 1⟩)) (filled (squareOf 1))).isNone &&
-      (Morph.match? (filled (pentagram 30) .evenOdd) (filled (pentagram 30))).isNone),
+  ("morph: an outline with a point that is not a number has no pair",
+    (Morph.match? (filled (segmentOf ⟨0 / 0, 0⟩ ⟨1, 1⟩)) (filled (squareOf 1))).isNone),
   ("morph: two sizes of one outline are paired as they are",
     let g := polygonOf 10 20 (1 / 4) 0.4
     let h := g.transform { a := 0.7, d := 0.7, e := 13, f := -4 }
@@ -377,7 +559,8 @@ def checks : Array (String × Bool) := #[
     (q - ⟨1, -1⟩).norm < 1e-9 && (r - ⟨1, 1⟩).norm < 1e-9 && (e - ⟨2, 0⟩).norm < 1e-9 &&
       ((Morph.arcPoint (1 / 2) 1 ⟨0, 0⟩ ⟨2, 0⟩) - ⟨1, 0⟩).norm < 1e-9),
   ("morph: an outline that is carried on an arc goes to the side of the arc and does not turn",
-    let m : Morph.Pair := ⟨squareOf 5, (squareOf 5).transform (Affine.translate 100 0), .nonZero⟩
+    let m : Morph.Pair :=
+      ⟨squareOf 5, (squareOf 5).transform (Affine.translate 100 0), .nonZero, false⟩
     let box := fun (o : Outline) (a b c d : Float) => o.bounds.any fun k =>
       (k.x0 - a).abs < 1e-6 && (k.y0 - b).abs < 1e-6 && (k.x1 - c).abs < 1e-6 &&
         (k.y1 - d).abs < 1e-6
@@ -483,14 +666,141 @@ def checks : Array (String × Bool) := #[
   ("part: a part with a dot in its name is a part of the longest node",
     let s := sceneOf [formula "eq" "x + 0.5"] [paint (part "eq" "0.5") .highlight]
     s.problems.isEmpty && (still s 1).toBool),
-  ("part: a part keeps its paint through a matching morph, also under a key, and a part that is \
-      gone needs none",
-    let s := sceneOf [formula "eq" "p + q"] [paint (part "eq" "p") .highlight,
-      paint (part "eq" "+") (.accent 1), matchTo "eq" "r = q" [("p", "r")]]
-    (still s (5 / 2)).toBool && (still s 3).toBool && smooth s &&
-      ((s.at 3).find? "eq").map (fun
+  ("part: after a matching morph the formula is as it is written, whatever was done to the parts \
+      of the one before",
+    ["changed parts, then a matching morph"].all (fun n =>
+      endsAs (sample n) [formula "eq" "a^2 + c^2 = b^2" |>.textSize 16]) &&
+      endsAs (sceneOf [(formula "eq" "p + q" |>.textSize 16).part "p"
+          { textInk := some (.role .highlight) }]
+        [paint (part "eq" "q") (.accent 1), matchTo "eq" "q = p"])
+        [formula "eq" "q = p" |>.textSize 16] &&
+      endsAs (sceneOf [formula "eq" "p + q" |>.textSize 16]
+        [fadeOut (part "eq" "p"), morph "eq" (formula "" "p" |>.textSize 16)])
+        [formula "eq" "p" |>.textSize 16]),
+  ("part: an act that starts after a matching morph is on the part of the new formula with that \
+      name",
+    let s := sceneOf [formula "eq" "a = c" |>.textSize 16]
+      [matchTo "eq" "b = a" [("a", "b")], paint (part "eq" "a") (.accent 1)]
+    s.problems.isEmpty && endsAs s [(formula "eq" "b = a" |>.textSize 16).part "a"
+      { textInk := some (.role (.accent 1)) }] &&
+      ((s.at s.dur).find? "eq").map (fun
         | .leaf (.node _ _ _ _ _ _ ps) => ps.map (·.1)
-        | _ => []) == some ["r"]),
+        | _ => []) == some ["a"] &&
+      (s.partAt "eq.a" s.dur).paints.length == 1 && (s.partAt "eq.a" 1).paints.length == 0),
+  ("part: a matching morph that comes back leaves the parts as they were",
+    let s := sceneOf [formula "eq" "a = c" |>.textSize 16]
+      [paint (part "eq" "a") (.accent 1), (matchTo "eq" "b = a").rate .thereAndBack,
+        paint (part "eq" "c") (.accent 2)]
+    s.problems.isEmpty && smooth s && endsAs s [(formula "eq" "a = c" |>.textSize 16)
+      |>.part "a" { textInk := some (.role (.accent 1)) }
+      |>.part "c" { textInk := some (.role (.accent 2)) }] &&
+      shows s (3 / 2) [formula "eq" "b = a" |>.textSize 16]),
+  ("part: a morph after a matching morph ends at its own shape",
+    endsAs (sceneOf [formula "eq" "a = c" |>.textSize 16]
+      [matchTo "eq" "b = a", morph "eq" (formula "" "z" |>.textSize 16)])
+      [formula "eq" "z" |>.textSize 16]),
+  ("part: every part that the typesetter lists is found in the source, and none too many",
+    sources.all readsParts),
+  ("part: a letter after a command and a space is a part, for an act, for a key and for a box",
+    let f := formula "eq" "A = \\pi r^2" |>.textSize 16
+    let s := sceneOf [f] [paint (part "eq" "r") (.accent 1)]
+    s.problems.isEmpty && endsAs s [f.part "r" { textInk := some (.role (.accent 1)) }] &&
+      !endsAs s [f] && errorsOf [formula "eq" "\\cos x", fit "k" [part "eq" "x"]] == [] &&
+      (sceneOf [formula "eq" "2 \\pi r"] [matchTo "eq" "\\cos s" [("r", "s")]]).problems.isEmpty),
+  ("part: a run of terms, a script without its base and a part of a group are no parts",
+    [("x = 7 - 3", "7 - 3"), ("2 + b", "2+b"), ("x^2", "^2"), ("b^2_1", "b^2"), ("100", "10"),
+      ("\\alpha", "a"), ("\\pi r", "\\pi r"), ("a = 7", "= 7"), ("\\sum a_n", "\\sum a_n")].all
+      fun (t, p) =>
+        !hasPart ("$" ++ t ++ "$") p &&
+          !(sceneOf [formula "eq" t] [paint (part "eq" p) .highlight]).problems.isEmpty &&
+          !(sceneOf [formula "eq" t] [matchTo "eq" "z" [(p, "z")]]).problems.isEmpty &&
+          !(sceneOf [formula "eq" "z"] [matchTo "eq" t [("z", p)]]).problems.isEmpty),
+  ("part: a tag names a run of terms",
+    let s := sceneOf [formula "eq" "x = \\htmlId{rest}{7 - 3}" |>.textSize 16]
+      [paint (part "eq" "#rest") (.accent 1), matchTo "eq" "x = 4" [("#rest", "4")]]
+    s.problems.isEmpty && smooth s && !(shows s 1 [formula "eq" "x = \\htmlId{rest}{7 - 3}"
+      |>.textSize 16])),
+  ("part: a part without a number is every occurrence, a number is one of them counted from 1, and \
+      a number too large is reported",
+    let f := formula "eq" "x + 3 - 3 = 7 - 3" |>.textSize 16
+    let s := fun (k : Nat) => sceneOf [f] [paint (part "eq" "3" k) (.accent 1)]
+    let at_ := fun (k : Nat) => (still (s k) 1).toOption
+    let inked := fun (k : Nat) => match at_ k, (still (s k) 0).toOption with
+      | some x, some y => (List.range x.width).filter fun u =>
+          (List.range x.height).any fun v => x.getpixel u v != y.getpixel u v
+      | _, _ => []
+    let sets := (List.range 4).map inked
+    [0, 1, 2, 3].all (fun k => (s k).problems.isEmpty) && sets.all (!·.isEmpty) &&
+      sets.head? == some (sets.drop 1).flatten &&
+      (s 4).problems == [.unknownObject 0 "eq.3#4"] &&
+      errorsOf [f.part "3#4" { textInk := some (.role .highlight) }] ==
+        ["eq: the text has no part 3#4"] &&
+      errorsOf [f, fit "k" [part "eq" "3" 1]] == []),
+  ("scene: a cancellation leaves the other terms in their order, and what is canceled fades",
+    let look := fun (n : String) (kept gone : Nat) =>
+      let ts := tweensAt (sample n) (1 / 2)
+      let (ways, faded) := (travels ts, fading ts)
+      ways.size == kept && faded.size == gone && !crossing ways
+    look "a cancellation" 5 4 && look "a canceled factor" 7 2 && look "terms that cancel" 5 6 &&
+      -- `a b - a b` and the sign before it are between the two squares
+      let ts := tweensAt (sample "terms that cancel") (1 / 2)
+      ((travels ts).filter fun (a, _) => (fading ts).all fun p => p.x < a.x).size == 3),
+  ("scene: a key pairs the occurrence that it names, whatever its spaces are",
+    let one := fun (k : String) => leftmost (waysOf "3 + 3 + 3" "y" [(k, "y")])
+    (["3#1", "3#2", "3#3"].all fun k => (waysOf "3 + 3 + 3" "y" [(k, "y")]).size == 1) &&
+      one "3#1" < one "3#2" && one "3#2" < one "3#3" &&
+      (waysOf "x^2 = 9" "y = 9" [("x ^2", "y")]).size == 3 &&
+      (waysOf "x^2 = 9" "y = 9" [("x^2", "y")]).size == 3),
+  ("scene: a key that names no part of the drawn formula, or a part that another key has, is an \
+      error of the drawing",
+    let faults := fun (keys : List (String × String)) =>
+      ((sceneOf [formula "eq" "x + 7 - 3"] [matchTo "eq" "x + 4" keys]).at (1 / 2)
+        |>.drawing {}).errors
+    (faults [("7 - 3", "4")]).any (fun e => (e.splitOn "no part 7 - 3").length == 2) &&
+      (faults [("7 - 3", "4")]).length == 1 && faults [("7", "4")] == [] &&
+      (faults [("7", "5")]).length == 1 && (faults [("7", "4"), ("7", "x")]).length == 1),
+  ("scene: a matching morph of an object that is not a formula is reported",
+    let e := inRole (circle at(0, 0) at(1, 0)) (.accent 1) |>.named "s"
+    (sceneOf [e] [matchTo "s" "x"]).problems ==
+        [.badValue 0 "a matching morph of s, which is not a formula"] &&
+      (sceneOf [e] [morph "s" (formula "" "x"), matchTo "s" "y"]).problems.isEmpty &&
+      !(sceneOf [formula "s" "x"] [morph "s" e, matchTo "s" "y"]).problems.isEmpty),
+  ("scene: an act on a part names a part of the text that the formula has at that time",
+    let f := formula "eq" "a + b"
+    (sceneOf [f] [matchTo "eq" "a + z", paint (part "eq" "z") .highlight]).problems.isEmpty &&
+      (sceneOf [f] [matchTo "eq" "a + z", paint (part "eq" "b") .highlight]).problems ==
+        [.unknownObject 1 "eq.b"] &&
+      (sceneOf [f] [paint (part "eq" "z") .highlight, matchTo "eq" "a + z"]).problems ==
+        [.unknownObject 0 "eq.z"]),
+  ("scene: a replacement and a copy at one time do not depend on the order of the clips",
+    let s := fun (cs : List (Clip Rat)) => { sample "a shape to two" with play := [together cs] }
+    let ab := s [replace "a" "b", copyTo "a" "c"]
+    let ba := s [copyTo "a" "c", replace "a" "b"]
+    countTweens (tweensAt ab (1 / 2)) == countTweens (tweensAt ba (1 / 2)) &&
+      (countTweens (tweensAt ab (1 / 2))).2 == (0, 0) &&
+      match still ab (1 / 3), still ba (1 / 3) with
+      | .ok x, .ok y => alike x y 0
+      | _, _ => false),
+  ("scene: the matchings of a morph are made once for all its frames, and a drawing with them is \
+      the same drawing",
+    let s := sceneOf [inRole (box (-1, -1) (1, 1)) (.accent 1) |>.named "a"]
+      [morph "a" (inRole (circle at(0, 0) at(1, 0)) (.accent 2)), wait 1]
+    let ts : List Rat := [1 / 4, 1 / 2, 3 / 4]
+    let ds := Picture.drawings (s.atAll ts)
+    let one := ds.head?.map (·.matchings.size)
+    -- a table with another shape for the same two outlines, which the drawing has to read
+    let false_ : Morph.Table := (ds.head?.map fun d => (⟨d.matchings.entries.fold (init := {})
+      fun m k es => m.insert k (es.map fun (a, b, _) =>
+        (a, b, some ⟨a.outline, a.outline, .nonZero, false⟩))⟩ : Morph.Table)).getD {}
+    let image := fun (d : Drawing) => (d.toImage 1).toOption
+    -- the fill and the line are two elements
+    one == some 2 && ds.all (·.matchings.size == 2) &&
+      (ds.zip ts).all (fun (d, t) => match image d, still s t with
+        | some x, .ok y => alike x y 0
+        | _, _ => false) &&
+      match image ((s.at (1 / 2)).drawing { matchings := false_ }), still s (1 / 2) with
+      | some x, .ok y => !alike x y
+      | _, _ => false),
   ("part: a box around a part is around that part, and is not an exact place",
     let pic : Picture Rat := { elems := [formula "eq" "a + b", fit "k" [part "eq" "b"] 1] }
     let whole : Picture Rat := { elems := [formula "eq" "a + b", fit "k" ["eq"] 1] }
@@ -531,7 +841,8 @@ def checks : Array (String × Bool) := #[
     | .ok x, .ok y => alike x y 1
     | _, _ => false),
   ("lettering: the scenes draw with an engine that has no pieces, and end at the given pictures",
-    ["equation", "write", "a letter to a circle", "a painted part travels", "parts"].all fun n =>
+    ["equation", "write", "a letter to a circle", "a painted part, then a matching morph",
+      "parts"].all fun n =>
       let s := sample n
       [0, s.dur / 3, s.dur / 2, s.dur].all fun t => (still s t .lettering).toBool),
   ("change: a scope that leaves without one that enters, and one that enters without one that \
