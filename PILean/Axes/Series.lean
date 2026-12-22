@@ -24,8 +24,8 @@ A datum of a series that is a scope has a name of its own, so that `bars "deg"` 
 | `valuesAt` | `v0` … | the text of each value beside its point |
 
 Bars, histograms and areas are on the layer `background`, under the axes, the curves and the texts.
-Their outlines go back to the first corner with a line, because the rules about what can hide a mark
-read paths of straight segments. A histogram of many bins is one mark, so it costs far less to check
+A bar has no line at its base, where the line of the axis is. A path of straight segments is what the
+rules about hidden marks read. A histogram of many bins is one mark, so it costs far less to check
 than bars do.
 
 `Axes.cut` gives the parts of a polyline inside the axes, with exact ends (`Axes.cut_mem`, in
@@ -84,10 +84,12 @@ def errorBars [Scalar K] (name : String) (ps : List (K × K × K)) : Elem K :=
 
 /-! ### Filled series -/
 
-/-- The outline of the rectangle with the opposite corners `p` and `q`: it goes back to its first
-corner with a line. -/
-def Impl.boxPath (p q : K × K) : List (Seg (Coord K)) :=
-  [.move (.pt p), .line (.pt (q.1, p.2)), .line (.pt q), .line (.pt (p.1, q.2)), .line (.pt p)]
+/-- The outline of the rectangle with the opposite corners `p` and `q` but for its lower side, or
+for its left side with `across := true`. The filled region is the whole rectangle. -/
+def Impl.boxPath (p q : K × K) (across : Bool := false) : List (Seg (Coord K)) :=
+  let a : K × K := if across then (q.1, p.2) else (p.1, q.2)
+  let b : K × K := if across then (p.1, q.2) else (q.1, p.2)
+  [.move (.pt p), .line (.pt a), .line (.pt q), .line (.pt b)]
 
 /-- A bar from the ordinate `base` to the value of each point, `width` units of the data wide and
 centered at its abscissa: `b0`, `b1` and so on, in the scope `name`. With `across := true` the bars
@@ -96,9 +98,9 @@ def bars [Scalar K] (name : String) (ps : List (K × K)) (width : Rat := 3 / 5)
     (base : K := Scalar.ofRat 0) (across : Bool := false) : Elem K :=
   let h : K := Scalar.ofRat (width / 2)
   scope (ps.zipIdx.map fun (p, i) =>
-    draw (.segs (if across then Impl.boxPath (base, p.2 - h) (p.1, p.2 + h)
+    draw (.segs (if across then Impl.boxPath (base, p.2 - h) (p.1, p.2 + h) true
       else Impl.boxPath (p.1 - h, base) (p.1 + h, p.2))) |>.named s!"b{i}")
-    |>.tint |>.cap .square |>.onLayer .background |>.named name
+    |>.tint |>.onLayer .background |>.named name
 
 /-- The modifier in the problem `misused` of a histogram whose numbers of edges and of heights do
 not fit. -/
@@ -114,8 +116,8 @@ one path. There is one edge more than there are heights; other numbers are the p
 `binCounts` counts data in bins. -/
 def histogram [Scalar K] (name : String) (edges heights : List K) (base : K := Scalar.ofRat 0) :
     Elem K :=
-  let e : Elem K := draw (.segs (Impl.bins base edges heights)) |>.tint |>.cap .square
-    |>.onLayer .background |>.named name
+  let e : Elem K := draw (.segs (Impl.bins base edges heights)) |>.tint |>.onLayer .background
+    |>.named name
   if edges.length == heights.length + 1 then e else e.refuse histogramText
 
 /-- The number of the data `xs` in each bin between two of the numbers `edges` in a row. A bin has

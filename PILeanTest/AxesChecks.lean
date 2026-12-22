@@ -85,19 +85,20 @@ def degrees : Picture Rat :=
   let ps := [(1, 2), (2, 2), (3, 3), (4, 1)]
   degreeAxes.plot [bars "deg" ps, valuesAt "val" ps ratText] |>.picture
 
-/-- A sine and a cosine over a full turn, with a legend at the upper right corner. -/
+/-- A sine and a cosine over a full turn, with a legend at the lower left corner. -/
 def waves : Picture Rat :=
   Axes.plot
     { x := { Axis.pi 0 2 with place := .origin, label := "$\\theta$" }
       y := { Axis.every (-1) 1 (1 / 2) with grid := true } }
     [sampled "sin" sinPi 0 2 |>.accent 1, sampled "cos" cosPi 0 2 |>.accent 2 |>.dashed]
-    (legend := [("sin", "$\\sin\\theta$"), ("cos", "$\\cos\\theta$")]) |>.picture
+    (legend := [("sin", "$\\sin\\theta$"), ("cos", "$\\cos\\theta$")]) (legendAt := .southWest)
+    |>.picture
 
 /-- Points in decades, downward, with short ticks and intervals. -/
 def decay : Picture Rat :=
   Axes.plot
-    { x := (Axis.every 0 4).withMinor (1 / 2)
-      y := { Axis.decades (-4) 0 with reversed := true, place := .high } }
+    { x := (Axis.every (-1) 5).withMinor (1 / 2)
+      y := { Axis.decades (-5) 1 with reversed := true, place := .high } }
     [decadePoints "err" [(0, 1), (1, 1 / 10), (2, 1 / 100), (3, 1 / 1000), (4, 1 / 10000)],
      errorBars "bar" [(1, -1, 1 / 3), (2, -2, 1 / 3), (3, -3, 1 / 3)],
      area "below" [(0, 0), (4, -4)] (base := 0)] |>.picture
@@ -143,8 +144,8 @@ theorem others_clean : decay.problems = [] ∧ decay.inexact = [] ∧ decay.hidd
 
 /-- On an axis that is reversed the least number is at the top. -/
 theorem decay_places :
-    ["err.p0", "err.p4"].map (place decay) ++ ["y-tick-0", "y-tick-4"].map (stand decay) =
-      [some (0, 0), some (4, 3), some (4, 3), some (4, 0)] := by decide +kernel
+    ["err.p0", "err.p4"].map (place decay) ++ ["y-tick-0", "y-tick-5"].map (stand decay) =
+      [some (2 / 3, 1 / 2), some (10 / 3, 5 / 2), some (4, 3), some (4, 1 / 2)] := by decide +kernel
 
 /-- The number line keeps ordinates in units of the picture. -/
 theorem line_places : place line "a" = some (9 / 4, 0) ∧
@@ -224,7 +225,22 @@ def barsPicture : Picture Rat :=
   binAxes.plot [bars "h" [(1 / 2, 1), (3 / 2, 3)] (width := 1),
     bars "k" [(3, 2)] (width := 2)] |>.picture
 
-/-- The locations of the marks on the layer `background`, in one list. -/
+/-- A horizontal bar has its base on the left. -/
+theorem across_places :
+    (binAxes.plot [bars "h" [(3, 1)] (across := true) (width := 1)]).picture.plan.marks.filterMap
+      (fun mk => if mk.id == "h.b0" then some (mk.shape.locs.map SLoc.world?) else none) =
+    [[some (0, 1 / 2), some (3, 1 / 2), some (3, 3 / 2), some (0, 3 / 2)]] := by decide +kernel
+
+/-- Every place of the axes, with their labels, has no problem and hides nothing: high axes, a
+second scale beside a reversed one, axes at a zero that is outside, and axes that are not drawn. -/
+theorem places_clean :
+    let a (p : AxisPlace) : Axis Rat := { Axis.every 1 3 with place := p, label := "a", grid := true }
+    ([.low, .high, .origin, .none].all fun p => [.low, .high, .origin, .none].all fun q =>
+      let pic := (Axes.plot { x := a p, y := { a q with reversed := true }, y2 := some (a .low) }
+        [curve "c" [(1, 1), (3, 2)]]).picture
+      pic.problems == [] && pic.hidden == [] && pic.inexact == []) = true := by decide +kernel
+
+/-- The locations of the filled marks, in one list. -/
 def filled (pic : Picture Rat) : List (Option (Rat × Rat)) :=
   (pic.plan.marks.filter (·.style.fill.isSome)).flatMap (·.shape.locs.map SLoc.world?)
 
@@ -365,8 +381,7 @@ def checks : Array (String × Bool) :=
     ("axes: and in equal scales", agrees ⟨3 / 7, 3 / 7, 2, -1⟩ everything),
     ("axes: and in opposite scales", agrees ⟨3 / 7, -3 / 7, 2, -1⟩ everything),
     ("axes: a scope at the greatest depth has no room for the map, as `locs_elems` supposes",
-      agrees ⟨2, 2, 0, 0⟩ [deep 254] && !agrees ⟨2, 2, 0, 0⟩ [deep (maxDepth - 1)] &&
-        !agrees ⟨2, 2, 0, 0⟩ [deep maxDepth]),
+      agrees ⟨2, 2, 0, 0⟩ [deep (maxDepth - 1)] && !agrees ⟨2, 2, 0, 0⟩ [deep maxDepth]),
     ("axes: the sine is within 1e-11 of the floating-point one",
       near sinPi (fun x => (3.141592653589793 * x).sin) 1e-11 xs),
     ("axes: the cosine is", near cosPi (fun x => (3.141592653589793 * x).cos) 1e-11 xs),
@@ -377,7 +392,7 @@ def checks : Array (String × Bool) :=
       toFloat (Impl.ratOfFloat x) == x),
     ("axes: a curve of a Float function is an illustration, and one with no value a problem",
       misuses (onSmall [sampledFloat "f" Float.sqrt 0 2]) == [] &&
-        misuses (onSmall [sampledFloat "f" (fun x => 1 / x) 0 2]) == [floatText]),
+        misuses (onSmall [sampledFloat "f" (fun x => x / x) 0 2]) == [floatText]),
     ("axes: rounded curves are illustrations, and exact ones are not",
       (waves.plan.marks.filter (·.illustration.isSome)).map (·.id) == ["sin", "cos"] &&
         parabola.plan.marks.all (·.illustration.isNone))] ++

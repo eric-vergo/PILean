@@ -30,12 +30,14 @@ the panel is this rectangle.
 | Name | What it is |
 |---|---|
 | `x-axis`, `y-axis`, `y2-axis` | the axis lines |
-| `x-tick-i`, `y-tick-i`, `y2-tick-i` | the label of tick `i`, from 0 (a coordinate when it has no text) |
-| `x-grid-i`, `y-grid-i` | the grid line of tick `i` |
+| `x-tick-i`, `y-tick-i`, `y2-tick-i` | the label of tick `i`, from 0 |
+| `x-grid-i`, `y-grid-i` | the grid line of tick `i`; none under the line of an axis |
 | `x-label`, `y-label`, `y2-label` | the labels of the axes |
 | `legend-i`, `legend-text-i` | the sample and the text of entry `i` of the legend |
 
-An element of the body with one of these names is the problem `duplicateName`.
+An element of the body with one of these names is the problem `duplicateName`. A tick without a text
+is a named coordinate at its place, and so is a tick that the line of another axis covers, such as
+the zero of two axes that cross there.
 
 ## Problems
 
@@ -306,15 +308,16 @@ def Impl.along (v : Rat × Rat) (d : Rat) : Rat × Rat := (d * v.1, d * v.2)
 /-- The label of tick `i`: a text beside the axis, or a named coordinate when it has none. -/
 def Impl.tickLabel (s : Impl.Side K) (n : String) (c : Coord K) (label : String) : Elem K :=
   if label.isEmpty then coord n c
-  else node n label |>.pos (.nudge c (Impl.along s.out 4)) s.anchor |>.textSize 8
+  else node n label |>.pos (.nudge c (Impl.along s.out 5)) s.anchor |>.textSize 8
 
-/-- A short line across the axis at `c`, `d` points to each side. -/
+/-- A short line from the axis at `c`, `d` points long, on the side of the labels: the line of
+another axis or of a bar that ends at this axis does not cover it. -/
 def Impl.stroke (s : Impl.Side K) (c : Coord K) (d : Rat) : Elem K :=
-  segment (.nudge c (Impl.along s.out (-d))) (.nudge c (Impl.along s.out d))
+  segment c (.nudge c (Impl.along s.out d))
 
-/-- The line, the ticks and their labels. `bare` is the number whose tick is left out, with a named
-coordinate in its place: the zero of two axes that cross there. -/
-def Impl.axisElems (s : Impl.Side K) (a : Axis K) (bare : Option K) : List (Elem K) :=
+/-- The line, the ticks and their labels. Where the line of another axis covers a tick, `covered`
+of its place is true, and the tick is a named coordinate alone. -/
+def Impl.axisElems (s : Impl.Side K) (a : Axis K) (covered : K → Bool) : List (Elem K) :=
   let pt (v : K) : Coord K := .pt (s.on_ (a.at_ s.length v))
   let start : Coord K := .pt (s.on_ (Scalar.ofRat 0))
   let stop : Coord K := .pt (s.on_ s.length)
@@ -326,10 +329,11 @@ def Impl.axisElems (s : Impl.Side K) (a : Axis K) (bare : Option K) : List (Elem
     let ticks := a.ticks.zipIdx.flatMap fun (t, i) =>
       let n := s!"{s.name}-tick-{i}"
       if a.outside t.at_ then [(coord n (pt t.at_)).refuse outsideTick]
-      else if (bare.map (keq · t.at_)).getD false then [coord n (pt t.at_)]
-      else [Impl.stroke s (pt t.at_) 2, Impl.tickLabel s n (pt t.at_) t.label]
-    let minor := a.minor.map fun v =>
-      if a.outside v then (Impl.stroke s (pt v) 1).refuse outsideTick else Impl.stroke s (pt v) 1
+      else if covered (a.at_ s.length t.at_) then [coord n (pt t.at_)]
+      else [Impl.stroke s (pt t.at_) 3, Impl.tickLabel s n (pt t.at_) t.label]
+    let minor := a.minor.flatMap fun v =>
+      if a.outside v then [(Impl.stroke s (pt v) 2).refuse outsideTick]
+      else if covered (a.at_ s.length v) then [] else [Impl.stroke s (pt v) 2]
     line :: (ticks ++ minor)
 
 /-- The place on a length of `w` units of the zero of an axis: the nearest end when the zero is
@@ -345,11 +349,16 @@ def Impl.across (a b : Axis K) (w : K) : K :=
   | .origin => Impl.zeroAt b w
   | _ => Scalar.ofRat 0
 
-/-- The grid lines of an axis, from `p` to `q` at each tick. -/
-def Impl.gridElems (name : String) (a : Axis K) (w : K) (p q : K → K × K) : List (Elem K) :=
+/-- True if the line of the axis is drawn. -/
+def Impl.drawn (a : Axis K) : Bool := a.place != .none && !a.flat
+
+/-- The grid lines of an axis, from `p` to `q` at each tick but those where the line of another axis
+covers it. -/
+def Impl.gridElems (name : String) (a : Axis K) (w : K) (covered : K → Bool) (p q : K → K × K) :
+    List (Elem K) :=
   if !a.grid || a.flat then []
   else a.ticks.zipIdx.flatMap fun (t, i) =>
-    if a.outside t.at_ then []
+    if a.outside t.at_ || covered (a.at_ w t.at_) then []
     else [segment (.pt (p (a.at_ w t.at_))) (.pt (q (a.at_ w t.at_))) |>.faint
       |>.onLayer .background |>.named s!"{name}-grid-{i}"]
 
@@ -366,8 +375,10 @@ def furniture (A : Axes K) : List (Elem K) :=
   let z : K := Scalar.ofRat 0
   let yx := Impl.across A.x A.y h
   let xy := Impl.across A.y A.x w
-  let crossed := A.x.place == .origin && A.y.place == .origin
-  let bare : Option K := if crossed then some z else none
+  -- the lines of the axes that stand at a place across the plot
+  let upright (p : K) : Bool := (Impl.drawn A.y && keq p xy) ||
+    ((A.y2.map Impl.drawn).getD false && keq p w)
+  let level (p : K) : Bool := Impl.drawn A.x && keq p yx
   let sx : Impl.Side K := { name := "x", on_ := fun p => (p, yx), length := w
                             out := if A.x.place == .high then (0, 1) else (0, -1)
                             anchor := if A.x.place == .high then .south else .north }
@@ -379,10 +390,12 @@ def furniture (A : Axes K) : List (Elem K) :=
   -- a label at the right end keeps clear of the labels of a vertical axis there
   let busy := A.y2.isSome || A.y.place == .high
   let top : Rat := if A.x.place == .high then 16 else 5
-  Impl.gridElems "x" A.x w (fun p => (p, z)) (fun p => (p, h)) ++
-  Impl.gridElems "y" A.y h (fun p => (z, p)) (fun p => (w, p)) ++
-  Impl.axisElems sx A.x bare ++ Impl.axisElems sy A.y bare ++
-  ((A.y2.map fun a => Impl.axisElems s2 a none).getD []) ++
+  -- a tick at the end of another axis goes away from it, and one inside is covered by it
+  Impl.gridElems "x" A.x w upright (fun p => (p, z)) (fun p => (p, h)) ++
+  Impl.gridElems "y" A.y h level (fun p => (z, p)) (fun p => (w, p)) ++
+  Impl.axisElems sx A.x (fun p => A.x.place == .origin && klt z yx && upright p) ++
+  Impl.axisElems sy A.y (fun p => A.y.place == .origin && klt z xy && level p) ++
+  ((A.y2.map fun a => Impl.axisElems s2 a fun _ => false).getD []) ++
   Impl.axisLabel "x" A.x.label A.x (w, yx) (if busy then (10, -6) else (6, 0))
     (if busy then .northWest else .west) ++
   Impl.axisLabel "y" A.y.label A.y (xy, h) (0, top) .south ++
@@ -574,7 +587,7 @@ def numberLine {K : Type} [Scalar K] (a : Axis K) (width : Rat) (body : List (El
   let m : AxisMap K := ⟨a.scale w, Scalar.ofRat 1, -(a.scale w * a.first), z⟩
   let side : Axes.Impl.Side K :=
     { name := "x", on_ := fun p => (p, z), length := w, out := (0, -1), anchor := .north }
-  let axis := Axes.Impl.axisElems side a none ++
+  let axis := Axes.Impl.axisElems side a (fun _ => false) ++
     Axes.Impl.axisLabel "x" a.label a (w, z) (6, 0) .west
   { name := "", lo := origin, hi := (w, z)
     body := axis ++ if overflow then m.elems body
