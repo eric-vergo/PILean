@@ -150,7 +150,9 @@ tag := "scenes-morphs"
 `morph n e` changes the shape of the object `n` to the shape of the element `e`. `replace n m`
 changes the object `n` to the object `m` of the stage. `copyTo n m` does the same and keeps `n`. The
 two elements can have different numbers of corners, holes and parts. Between the two ends each
-outline goes to its matching outline.
+outline goes to its matching outline. A morph starts with the object as it is at that time, with its
+paint and its opacity, and ends with `e` as you wrote it. To paint the new shape, paint it during
+the morph or after it. The object stays where earlier clips moved it.
 
 A part of a formula has the name `part "eq" "b^2"`. A part takes a paint, a fade, a move, a
 scaling, `indicate`, `write` and `unwrite`. A part is a symbol, a number, a group in braces, a

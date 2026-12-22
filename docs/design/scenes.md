@@ -244,6 +244,14 @@ pictures there have the floating reason `turn` (`Picture.inexact`). `growFrom n 
 **Shapes that turn.** `box lo hi` is a rectangle as a polygon through its four corners, and
 `Picture.rect` with two points as corners turns with its scope too (section 15).
 
+**The look at the ends of a morph.** A morph and a `matchTo` start with the object exactly as it
+stands: with the paints, the opacity and the drawn part that acts have given it. They end with the
+new shape as it is written: what acts that ended before the change did to the look is gone, for the
+object and for the parts of a formula. An act that runs with the change, or starts later, is on the
+new shape too, whatever the order of the play is. The pose, the place and the layer say where the
+object is, and stay. An object of which nothing is drawn stays so (`Track.settled`,
+`Delta.next`). `become`, a motion and a custom clip change the shape and keep the look.
+
 **Shapes between two ends.** At its two ends a morph is exactly the one picture and the other: the
 state has no morph there. Between them the element is a scope that leaves and a scope that enters
 (`Scope.change`), declared an illustration, and the renderer draws the shapes between
