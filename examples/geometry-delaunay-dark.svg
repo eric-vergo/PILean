@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="350.836" viewBox="0 0 480 350.836">
+  <g>
+    <title>A Voronoi diagram and its Delaunay triangulation</title>
+    <path d="M0 350.84 L480 350.84 L480 0 L0 0 Z" fill="#18181b"/>
+    <path d="M3.2 347.64 L141.33 347.64 L158.28 245.98 L64.19 175.42 L3.2 175.42 L3.2 347.64 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M141.33 347.64 L295.61 347.64 L281.1 260.55 L200.86 220.43 L158.28 245.98 L141.33 347.64 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M295.61 347.64 L476.8 347.64 L476.8 250.76 L331.9 192.81 L281.1 260.55 L295.61 347.64 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M64.19 175.42 L158.28 245.98 L200.86 220.43 L219.45 127.47 L164.65 100.07 L64.19 175.42 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M219.45 127.47 L200.86 220.43 L281.1 260.55 L331.9 192.81 L315.35 143.13 L260.55 115.73 Z" fill="#463126"/>
+    <path d="M219.45 127.47 L200.86 220.43 L281.1 260.55 L331.9 192.81 L315.35 143.13 L260.55 115.73 L219.45 127.47 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M476.8 250.76 L476.8 22.04 L315.35 143.13 L331.9 192.81 L476.8 250.76 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M132.36 3.2 L3.2 3.2 L3.2 175.42 L64.19 175.42 L164.65 100.07 L132.36 3.2 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M283.05 3.2 L132.36 3.2 L164.65 100.07 L219.45 127.47 L260.55 115.73 L283.05 3.2 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M476.8 22.04 L476.8 3.2 L283.05 3.2 L260.55 115.73 L315.35 143.13 L476.8 22.04 Z" fill="none" stroke="#9696a0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M89.31 261.53 L218.47 283.05" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M218.47 283.05 L153.89 175.42" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M153.89 175.42 L89.31 261.53" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M218.47 283.05 L261.53 196.95" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M261.53 196.95 L153.89 175.42" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M153.89 175.42 L89.31 89.31" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M89.31 89.31 L89.31 261.53" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M218.47 283.05 L347.64 261.53" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M347.64 261.53 L261.53 196.95" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M261.53 196.95 L218.47 46.25" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M218.47 46.25 L153.89 175.42" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M218.47 46.25 L89.31 89.31" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M347.64 261.53 L390.69 153.89" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M390.69 153.89 L261.53 196.95" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M261.53 196.95 L326.11 67.78" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M326.11 67.78 L218.47 46.25" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M390.69 153.89 L326.11 67.78" fill="none" stroke="#5ab4f0" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M91.71 261.53 C91.71 260.2 90.63 259.13 89.31 259.13 C87.98 259.13 86.91 260.2 86.91 261.53 C86.91 262.85 87.98 263.93 89.31 263.93 C90.63 263.93 91.71 262.85 91.71 261.53 Z" fill="#e8e8ec"/>
+    <path d="M220.87 283.05 C220.87 281.73 219.8 280.65 218.47 280.65 C217.15 280.65 216.07 281.73 216.07 283.05 C216.07 284.38 217.15 285.45 218.47 285.45 C219.8 285.45 220.87 284.38 220.87 283.05 Z" fill="#e8e8ec"/>
+    <path d="M350.04 261.53 C350.04 260.2 348.96 259.13 347.64 259.13 C346.31 259.13 345.24 260.2 345.24 261.53 C345.24 262.85 346.31 263.93 347.64 263.93 C348.96 263.93 350.04 262.85 350.04 261.53 Z" fill="#e8e8ec"/>
+    <path d="M156.29 175.42 C156.29 174.09 155.22 173.02 153.89 173.02 C152.57 173.02 151.49 174.09 151.49 175.42 C151.49 176.74 152.57 177.82 153.89 177.82 C155.22 177.82 156.29 176.74 156.29 175.42 Z" fill="#e8e8ec"/>
+    <path d="M263.93 196.95 C263.93 195.62 262.85 194.55 261.53 194.55 C260.2 194.55 259.13 195.62 259.13 196.95 C259.13 198.27 260.2 199.35 261.53 199.35 C262.85 199.35 263.93 198.27 263.93 196.95 Z" fill="#e8e8ec"/>
+    <path d="M393.09 153.89 C393.09 152.57 392.02 151.49 390.69 151.49 C389.37 151.49 388.29 152.57 388.29 153.89 C388.29 155.22 389.37 156.29 390.69 156.29 C392.02 156.29 393.09 155.22 393.09 153.89 Z" fill="#e8e8ec"/>
+    <path d="M91.71 89.31 C91.71 87.98 90.63 86.91 89.31 86.91 C87.98 86.91 86.91 87.98 86.91 89.31 C86.91 90.63 87.98 91.71 89.31 91.71 C90.63 91.71 91.71 90.63 91.71 89.31 Z" fill="#e8e8ec"/>
+    <path d="M220.87 46.25 C220.87 44.93 219.8 43.85 218.47 43.85 C217.15 43.85 216.07 44.93 216.07 46.25 C216.07 47.58 217.15 48.65 218.47 48.65 C219.8 48.65 220.87 47.58 220.87 46.25 Z" fill="#e8e8ec"/>
+    <path d="M328.51 67.78 C328.51 66.46 327.43 65.38 326.11 65.38 C324.78 65.38 323.71 66.46 323.71 67.78 C323.71 69.11 324.78 70.18 326.11 70.18 C327.43 70.18 328.51 69.11 328.51 67.78 Z" fill="#e8e8ec"/>
+  </g>
+</svg>

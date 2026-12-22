@@ -87,6 +87,47 @@ two other files.
 | **Nodes, anchors, placement and styles** — one subject in each cell (`picture-range-nodes`) | ![](picture-range-nodes.svg) | ![](picture-range-nodes-dark.svg) |
 | **Fills, node shapes and Boolean operations** — patterns, shadings, flat fills, the node shapes, the union, the difference and the symmetric difference of a disk and a rectangle, a shadow (`picture-range-fills`) | ![](picture-range-fills.svg) | ![](picture-range-fills-dark.svg) |
 
+## Constructions, computational geometry and the hyperbolic plane
+
+Pictures of `PILean.Euclid`, `PILean.CompGeom` and `PILean.Hyperbolic`
+(`PILeanTest/GeometrySamples.lean`). After each picture over an exact field, a theorem states the
+property that the picture shows, that the picture has no problem, and which parts are not exact.
+`lake exe pilean-test --geometry-update` writes them, each also as a PDF file and a PNG file, and
+`lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
+| **The nine-point circle** — the middles of the sides, the feet of the altitudes and the Euler points on one circle (`geometry-nine-point`) | ![](geometry-nine-point.svg) | ![](geometry-nine-point-dark.svg) |
+| **Incircle and excircles** — the triangle with the sides 13, 14 and 15; the bisectors go through the four centers (`geometry-touching`) | ![](geometry-touching.svg) | ![](geometry-touching-dark.svg) |
+| **A perpendicular bisector** — by compass and straightedge, with the marks of equal lengths and of a right angle; over ℚ(√3) (`geometry-compass`) | ![](geometry-compass.svg) | ![](geometry-compass-dark.svg) |
+| **Four constructions with a compass** — perpendicular bisector, perpendicular, bisector of an angle, parallel (`geometry-traces`) | ![](geometry-traces.svg) | ![](geometry-traces-dark.svg) |
+| **The golden section** — by compass and straightedge; over ℚ(√5) (`geometry-golden`) | ![](geometry-golden.svg) | ![](geometry-golden-dark.svg) |
+| **Tangents and a polar** — the two tangents from a point, and the polar through the points of contact (`geometry-tangents`) | ![](geometry-tangents.svg) | ![](geometry-tangents-dark.svg) |
+| **The radical center** — the three radical axes of three circles meet in one point (`geometry-radical`) | ![](geometry-radical.svg) | ![](geometry-radical-dark.svg) |
+| **A chain in the arbelos** — touching circles between two half circles, by an inversion (`geometry-chain`) | ![](geometry-chain.svg) | ![](geometry-chain-dark.svg) |
+| **A chain of Steiner** — six touching circles between two circles, by an inversion of a regular ring; over ℚ(√3) (`geometry-steiner`) | ![](geometry-steiner.svg) | ![](geometry-steiner-dark.svg) |
+| **A parabola** — focus, directrix, and the tangent that bisects the angle; the curve is exact (`geometry-parabola`) | ![](geometry-parabola.svg) | ![](geometry-parabola-dark.svg) |
+| **Three conics** — one focus and one directrix, with the eccentricities 1/2, 1 and 2; exact points, and the curve between them is an illustration (`geometry-eccentricities`) | ![](geometry-eccentricities.svg) | ![](geometry-eccentricities-dark.svg) |
+| **Conic and locus** — the conic through five points, and the middles of the chords through a point; the curves are illustrations (`geometry-loci`) | ![](geometry-loci.svg) | ![](geometry-loci-dark.svg) |
+| **Marks that the data satisfy** — parallel sides, equal angles, a filled angle and a dimension line (`geometry-marks`) | ![](geometry-marks.svg) | ![](geometry-marks-dark.svg) |
+| **The theorem of Pythagoras** — by rearrangement of four triangles (`geometry-pythagoras`) | ![](geometry-pythagoras.svg) | ![](geometry-pythagoras-dark.svg) |
+| **The inscribed angle** — the equal angles of two triangles with equal sides (`geometry-inscribed`) | ![](geometry-inscribed.svg) | ![](geometry-inscribed-dark.svg) |
+| **The theorem of Desargues** — the three points where corresponding sides meet are on one line (`geometry-desargues`) | ![](geometry-desargues.svg) | ![](geometry-desargues-dark.svg) |
+| **The Fano plane** — seven points, six lines and one circle; over ℚ(√3) (`geometry-fano`) | ![](geometry-fano.svg) | ![](geometry-fano-dark.svg) |
+| **The circles of Ford** — the circles at neighbors of the Farey sequence touch (`geometry-ford`) | ![](geometry-ford.svg) | ![](geometry-ford-dark.svg) |
+| **The reflection principle** — a walk reflected in a level after its first visit (`geometry-reflection`) | ![](geometry-reflection.svg) | ![](geometry-reflection-dark.svg) |
+| **The table of two on a circle** — the chords from `k` to `2 k` touch a cardioid; the points are in floating point (`geometry-times-table`) | ![](geometry-times-table.svg) | ![](geometry-times-table-dark.svg) |
+| **A Minkowski sum** — of a triangle and a square, with a certificate (`geometry-minkowski`) | ![](geometry-minkowski.svg) | ![](geometry-minkowski-dark.svg) |
+| **A Voronoi diagram and its Delaunay triangulation** — of nine rational points, each with a certificate (`geometry-delaunay`) | ![](geometry-delaunay.svg) | ![](geometry-delaunay-dark.svg) |
+| **Empty circles** — the circle of each Delaunay triangle has no point inside (`geometry-empty-circles`) | ![](geometry-empty-circles.svg) | ![](geometry-empty-circles-dark.svg) |
+| **A Newton polygon** — of a polynomial in one variable at the prime 2 (`geometry-newton`) | ![](geometry-newton.svg) | ![](geometry-newton-dark.svg) |
+| **A Newton polytope** — of a polynomial in two variables (`geometry-newton-two`) | ![](geometry-newton-two.svg) | ![](geometry-newton-two-dark.svg) |
+| **The upper half-plane** — a segment, a bisector, a circle, a geodesic and an ideal triangle (`geometry-half-plane`) | ![](geometry-half-plane.svg) | ![](geometry-half-plane-dark.svg) |
+| **The hyperbolic disk** — an ideal hexagon, two circles about a point and two geodesics; over ℚ(√3) (`geometry-disk`) | ![](geometry-disk.svg) | ![](geometry-disk-dark.svg) |
+| **The modular domain** — and its translates by words of at most four letters; every vertex in ℚ(√3) (`geometry-modular`) | ![](geometry-modular.svg) | ![](geometry-modular-dark.svg) |
+| **The modular tiling in the disk** — words of at most five letters (`geometry-modular-disk`) | ![](geometry-modular-disk.svg) | ![](geometry-modular-disk-dark.svg) |
+| **The Farey tessellation** — geodesics between neighbors with denominators up to 5 (`geometry-farey`) | ![](geometry-farey.svg) | ![](geometry-farey-dark.svg) |
+
 ## Graphs
 
 Graphs are Lean values (`PILeanTest/Examples.lean`, `GraphFigures`), laid out by

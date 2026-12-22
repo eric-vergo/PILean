@@ -577,11 +577,12 @@ def reflection : Picture Rat where
 theorem reflection_spec : reflection.problems = [] ∧ reflection.inexact = [] := by
   decide +kernel
 
-/-- The chords from `k` to `2 k` on a circle of `n` points: they touch a cardioid. The points are
+/-- The chords from `k` to `2 k` on a circle of 144 points: they touch a cardioid. The points are
 calculated in floating point, since no quadratic field holds them. -/
-def timesTable (n : Nat := 144) : Picture Float where
+def timesTable : Picture Float where
   title := "The table of two on a circle"
   elems :=
+    let n : Nat := 144
     let p := fun (k : Nat) =>
       (Coord.pt ((rotate? ((k : Rat) / n) (0, 0) (-1, 0)).getD (0, 0)) : Coord Float)
     [ circle at(0, 0) at(-1, 0),
