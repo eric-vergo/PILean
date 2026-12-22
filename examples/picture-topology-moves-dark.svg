@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="73.811" viewBox="0 0 640 73.811">
+  <g>
+    <title>The Reidemeister moves</title>
+    <desc>Three pairs of diagrams with an arrow in both directions between them: a kink and a strand without it, two strands that cross two times and two strands apart, and a strand on the two sides of a crossing.</desc>
+    <path d="M0 73.81 L640 73.81 L640 0 L0 0 Z" fill="#18181b"/>
+    <path d="M3.6 70.21 C3.6 57.11 11.24 45.91 20.25 36.91 C25.29 31.86 28.92 23.58 36.91 23.58 C44.26 23.58 50.23 29.55 50.23 36.91 C50.23 44.26 44.26 50.23 36.91 50.23 C30.61 50.23 27.02 45.08 23.31 40.43" fill="none" stroke="#e8e8ec" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M17.04 33.52 C9.5 25.15 3.6 15.11 3.6 3.6" fill="none" stroke="#e8e8ec" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M65.75 36.91 L91.33 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M68.35 39.68 C68.17 38.64 66.27 37.08 65.75 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M68.35 34.13 C68.17 35.17 66.27 36.73 65.75 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M88.73 34.13 C88.9 35.17 90.81 36.73 91.33 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M88.73 39.68 C88.9 38.64 90.81 37.08 91.33 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M120.17 70.21 C120.17 48.01 120.17 25.8 120.17 3.6" fill="none" stroke="#e8e8ec" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M236.74 70.21 C236.74 61.01 247.84 59.11 253.39 53.56 C258.04 48.91 263.38 43.88 263.38 36.91 C263.38 29.94 258.04 24.9 253.39 20.25 C247.84 14.7 236.74 12.8 236.74 3.6" fill="none" stroke="#5ab4f0" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M270.04 70.21 C270.04 62.77 262.78 60.1 257.07 56.42" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M250.11 50.24 C246.55 46.47 243.4 42.26 243.4 36.91 C243.4 31.56 246.55 27.34 250.11 23.57" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M257.07 17.39 C262.78 13.71 270.04 11.04 270.04 3.6" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M298.88 36.91 L324.46 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M301.48 39.68 C301.31 38.64 299.4 37.08 298.88 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M301.48 34.13 C301.31 35.17 299.4 36.73 298.88 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M321.86 34.13 C322.04 35.17 323.94 36.73 324.46 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M321.86 39.68 C322.04 38.64 323.94 37.08 324.46 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M353.31 70.21 C353.31 58.37 363.3 48.75 363.3 36.91 C363.3 25.07 353.31 15.44 353.31 3.6" fill="none" stroke="#5ab4f0" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M386.61 70.21 C386.61 58.37 376.62 48.75 376.62 36.91 C376.62 25.07 386.61 15.44 386.61 3.6" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M453.22 70.21 C458.77 64.66 464.32 59.11 469.87 53.56 C475.42 48.01 480.98 42.46 486.53 36.91 C497.63 25.8 508.73 14.7 519.83 3.6" fill="none" stroke="#5ab4f0" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M519.83 70.21 C509.83 60.21 499.83 50.21 489.83 40.21" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M483.23 33.61 C479.88 30.25 476.52 26.9 473.17 23.55" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M466.57 16.95 C462.12 12.5 457.67 8.05 453.22 3.6" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M486.53 70.21 C486.53 62.77 479.26 60.1 473.55 56.42" fill="none" stroke="#46c896" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M466.95 49.93 C464.47 46.09 463.21 41.54 463.21 36.91 C463.21 30.71 465.47 24.66 469.87 20.25 C475.42 14.7 486.53 12.8 486.53 3.6" fill="none" stroke="#46c896" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M532.02 36.91 L557.6 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>
+    <path d="M534.62 39.68 C534.45 38.64 532.54 37.08 532.02 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M534.62 34.13 C534.45 35.17 532.54 36.73 532.02 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M555 34.13 C555.17 35.17 557.08 36.73 557.6 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M555 39.68 C555.17 38.64 557.08 37.08 557.6 36.91" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M569.79 70.21 C580.89 59.11 591.99 48.01 603.09 36.91 C608.65 31.35 614.2 25.8 619.75 20.25 C625.3 14.7 630.85 9.15 636.4 3.6" fill="none" stroke="#5ab4f0" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M636.4 70.21 C631.95 65.76 627.5 61.31 623.05 56.86" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M616.45 50.26 C613.1 46.91 609.75 43.56 606.39 40.21" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M599.79 33.61 C589.79 23.6 579.79 13.6 569.79 3.6" fill="none" stroke="#ff9650" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M603.09 70.21 C603.09 61.01 614.2 59.11 619.75 53.56 C624.15 49.15 626.41 43.11 626.41 36.91 C626.41 32.27 625.15 27.72 622.67 23.88" fill="none" stroke="#46c896" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+    <path d="M616.07 17.39 C610.36 13.71 603.09 11.04 603.09 3.6" fill="none" stroke="#46c896" stroke-width="1.867" stroke-linejoin="round" stroke-miterlimit="10"/>
+  </g>
+</svg>

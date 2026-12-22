@@ -77,6 +77,8 @@ import PILeanTest.TeXExamples
 import PILeanTest.HidingChecks
 import PILeanTest.PanelPlane
 import PILeanTest.PictureTrust
+import PILeanTest.Topology
+import PILeanTest.TopologyPictures
 import PILeanTest.LeantexTrust
 import PILeanTest.VisibilityChecks
 import PILeanTest.DecodeChecks

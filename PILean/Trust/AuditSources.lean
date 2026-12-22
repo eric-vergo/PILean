@@ -187,6 +187,18 @@ import PILean.Text.LetteringTypo
 import PILean.Text.TeX
 import PILean.Text.TeXFull
 import PILean.Text.TeXOutline
+import PILean.Topology
+import PILean.Topology.Basic
+import PILean.Topology.Braid
+import PILean.Topology.Cobordism
+import PILean.Topology.Complex
+import PILean.Topology.Covering
+import PILean.Topology.KnotTable
+import PILean.Topology.Laurent
+import PILean.Topology.Link
+import PILean.Topology.Polygon
+import PILean.Topology.Reidemeister
+import PILean.Topology.Surface
 import PILean.Trust.Attr
 import PILean.Trust.Audit
 import PILean.Trust.AuditOutput
@@ -457,6 +469,18 @@ def auditSources : Array (String × String) := #[
   ("PILean/Text/TeX.lean", include_str "../../PILean/Text/TeX.lean"),
   ("PILean/Text/TeXFull.lean", include_str "../../PILean/Text/TeXFull.lean"),
   ("PILean/Text/TeXOutline.lean", include_str "../../PILean/Text/TeXOutline.lean"),
+  ("PILean/Topology.lean", include_str "../../PILean/Topology.lean"),
+  ("PILean/Topology/Basic.lean", include_str "../../PILean/Topology/Basic.lean"),
+  ("PILean/Topology/Braid.lean", include_str "../../PILean/Topology/Braid.lean"),
+  ("PILean/Topology/Cobordism.lean", include_str "../../PILean/Topology/Cobordism.lean"),
+  ("PILean/Topology/Complex.lean", include_str "../../PILean/Topology/Complex.lean"),
+  ("PILean/Topology/Covering.lean", include_str "../../PILean/Topology/Covering.lean"),
+  ("PILean/Topology/KnotTable.lean", include_str "../../PILean/Topology/KnotTable.lean"),
+  ("PILean/Topology/Laurent.lean", include_str "../../PILean/Topology/Laurent.lean"),
+  ("PILean/Topology/Link.lean", include_str "../../PILean/Topology/Link.lean"),
+  ("PILean/Topology/Polygon.lean", include_str "../../PILean/Topology/Polygon.lean"),
+  ("PILean/Topology/Reidemeister.lean", include_str "../../PILean/Topology/Reidemeister.lean"),
+  ("PILean/Topology/Surface.lean", include_str "../../PILean/Topology/Surface.lean"),
   ("PILean/Trust/Attr.lean", include_str "../../PILean/Trust/Attr.lean"),
   ("PILean/Trust/Audit.lean", include_str "../../PILean/Trust/Audit.lean"),
   ("PILean/Trust/AuditOutput.lean", include_str "../../PILean/Trust/AuditOutput.lean"),

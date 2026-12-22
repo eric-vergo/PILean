@@ -1398,9 +1398,10 @@ def sourceChecks : IO (Array (String × Bool)) := do
 
 /-- The golden files of the sample pictures and of the pictures of the range: the SVG, PDF and
 PNG files of each in the light and in the dark theme, in `examples/`. `update` writes them. -/
-def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
+def goldenChecks (update : Bool) (pictures : List (String × Picture Rat) := samples ++ extras) :
+    IO (Array (String × Bool)) := do
   let mut r := #[]
-  for (name, pic) in samples ++ extras do
+  for (name, pic) in pictures do
     for (suffix, theme) in [("", Theme.light), ("-dark", Theme.dark)] do
       let d := pic.drawing { theme }
       let stem := s!"picture-{name}{suffix}"

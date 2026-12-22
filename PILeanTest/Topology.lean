@@ -1,0 +1,360 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import PILeanTest.TopologyPictures
+import PILeanTest.PictureRender
+
+/-!
+# Checks of the pictures of topology
+
+The checks of `PILean.Topology`. The knots and links of the table are compared with their known
+Jones polynomials and determinants (`known`), which are typed here and not computed. The theorems
+at the start are decided by the kernel for diagrams that the general theorems do not speak of. The
+last group plants a defect in each kind of data, and the check that names the defect must find it.
+
+## Main definitions
+
+* `known`: the Jones polynomials of the knots and the determinants of the links of the table.
+* `checks`: the checks, by name. `goldenChecks`: the files of the gallery in `examples/`.
+
+## Changes to the library that the checks catch
+
+* `Crossing.sign` with the opposite sign: the build (`Letter.crossing_sign`).
+* `LinkDiagram.smoothCorner` with the two smoothings exchanged: the build (`reidemeister1_bracket`).
+* `Letter.place` without the exchange: the build (`BraidWord.place_mul_inv`).
+* `EdgeWord.corners` that glues the end of an edge to the start of the other one, and
+  `EdgeWord.orientable` with the opposite test: the build (`EdgeWord.standard_surfaces`).
+* `EdgeWord.edgeCurve` that ignores the exponent: "the curve of an edge goes between its corners
+  along its arrow".
+* `ClosedSurface.euler` with one for each handle: the build (`ClosedSurface.normal_euler`).
+* `Cobordism.merged` that joins a circle to itself: the build (`cobordisms_spec`).
+* `Cobordism.join` whose exchange does nothing: "the exchange decides which circles a merger joins".
+* `SimplicialComplex.linkOf` with the vertices of the simplex: the build (`mem_linkOf`).
+* `SimplicialComplex.chains` in the opposite order: "the subdivision keeps the Euler characteristic,
+  and its triangles do not overlap".
+* `SimplicialComplex.lastOnly` that keeps all faces: the build (`lastOnly_pairwise`).
+* `helixTilt` of `3 / 20`: "the helix goes up everywhere, and not only a little".
+* `RoseCover.liftCurve` that ends at another sheet: "the curve of a lift goes from its sheet to the
+  next one".
+-/
+
+namespace PILeanTest.Topology
+
+open PILean PILean.Picture PILean.Topology
+
+/-! ### Theorems for given diagrams -/
+
+/-- The trefoil of the table, the torus knot of type (2, 3) and the closure of `σ₁³` have the same
+Jones polynomial, and the mirror image has another one. -/
+theorem trefoils :
+    trefoil.jones = (torusKnot 2 3).jones ∧ trefoil.jones = (σ 1 ^ 3 : BraidWord 2).closure.jones ∧
+      trefoil.mirror.jones ≠ trefoil.jones := by
+  decide +kernel
+
+/-- The two sides of a braid relation close to links with one bracket. -/
+theorem braid_relation :
+    (σ 1 * σ 2 * σ 1 : BraidWord 3).diagram.tangleBracket =
+      (σ 2 * σ 1 * σ 2 : BraidWord 3).diagram.tangleBracket := by
+  decide +kernel
+
+/-- The components of the Borromean rings are not linked in pairs, and the diagram is not that of
+three circles apart. -/
+theorem borromean :
+    borromeanRings.linking 0 1 = 0 ∧ borromeanRings.linking 0 2 = 0 ∧
+      borromeanRings.linking 1 2 = 0 ∧ borromeanRings.determinant = 16 := by
+  decide +kernel
+
+/-- The boundary of a tetrahedron has the Euler characteristic of the sphere, and so does its
+barycentric subdivision. -/
+theorem tetrahedron :
+    let K : SimplicialComplex :=
+      { points := [(0, 0), (4, 0), (2, 3), (2, 1)],
+        facets := [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]] }
+    K.fVector = [4, 6, 4] ∧ K.euler = 2 ∧ K.barycentric.fVector = [14, 36, 24] ∧
+      K.barycentric.euler = 2 ∧ K.linkOf [0] = [[1], [2], [3], [1, 2], [1, 3], [2, 3]] := by
+  decide +kernel
+
+/-! ### The table -/
+
+/-- The Jones polynomials of the knots of the table, as the least power of `t` and the coefficients
+from there, for the mirror images that Rolfsen's table draws; then the determinants of the links. -/
+def known : List ((Nat × Nat) × Int × List Int) × List ((Nat × Nat × Nat) × Nat) :=
+  ([((3, 1), -4, [-1, 1, 0, 1]), ((4, 1), -2, [1, -1, 1, -1, 1]),
+    ((5, 1), -7, [-1, 1, -1, 1, 0, 1]), ((5, 2), -6, [-1, 1, -1, 2, -1, 1]),
+    ((6, 1), -4, [1, -1, 1, -2, 2, -1, 1]), ((6, 2), -5, [1, -2, 2, -2, 2, -1, 1]),
+    ((6, 3), -3, [-1, 2, -2, 3, -2, 2, -1]), ((7, 1), -10, [-1, 1, -1, 1, -1, 1, 0, 1]),
+    ((7, 2), -8, [-1, 1, -1, 2, -2, 2, -1, 1]), ((7, 3), 2, [1, -1, 2, -2, 3, -2, 1, -1]),
+    ((7, 4), 1, [1, -2, 3, -2, 3, -2, 1, -1]), ((7, 5), -9, [-1, 2, -3, 3, -3, 3, -1, 1]),
+    ((7, 6), -6, [-1, 2, -3, 4, -3, 3, -2, 1]), ((7, 7), -3, [-1, 3, -3, 4, -4, 3, -2, 1])],
+    [((2, 2, 1), 2), ((4, 2, 1), 4), ((5, 2, 1), 8), ((6, 2, 1), 6), ((6, 2, 2), 10),
+      ((6, 2, 3), 12), ((6, 3, 1), 12), ((6, 3, 2), 16), ((6, 3, 3), 4), ((7, 2, 1), 14),
+      ((7, 2, 2), 18), ((7, 2, 3), 16), ((7, 2, 4), 16), ((7, 2, 5), 20), ((7, 2, 6), 24),
+      ((7, 2, 7), 4), ((7, 2, 8), 8), ((7, 3, 1), 20)])
+
+/-- The terms of a polynomial in `t` in the exponents of its square root. -/
+def inRoot (low : Int) (cs : List Int) : List (Int × Int) :=
+  ((List.range cs.length).map fun (k : Nat) => (2 * (low + (k : Nat)), cs.getD k 0)).filter
+    (·.2 ≠ 0)
+
+/-- The component number `i` of a link alone: its crossings with the others are no crossings. -/
+def component (d : LinkDiagram) (i : Nat) : LinkDiagram :=
+  let stops := (d.strands.getD i default).stops
+  .ofLoop <| stops.map fun p =>
+    if (stops.filter (·.at_ = p.at_)).length = 2 then p else { p with level := .plain }
+
+/-- The checks of the table. -/
+def tableChecks : Array (String × Bool) :=
+  let ds := linkTable
+  let (knots, links) := known
+  #[("the table has the 14 prime knots and 18 links, with their names", ds.map (·.1) == linkNames &&
+      linkNames.length == 32 && linkNames.eraseDups.length == 32),
+    ("no diagram of the table has a problem", ds.all (·.2.problems.isEmpty)),
+    ("each diagram has the crossings and the components of its name",
+      ds.all fun ((c, n, _), d) => d.crossingNumber == c && d.strands.length == n),
+    ("no strands of the table meet away from the crossings", ds.all (·.2.strayMeetings.isEmpty)),
+    ("the diagrams alternate, except 6³₃, 7²₇ and 7²₈", ds.all fun (n, d) =>
+      d.alternating == !([(6, 3, 3), (7, 2, 7), (7, 2, 8)].contains n)),
+    ("the knots have the known Jones polynomials", knots.length == 14 &&
+      knots.all fun ((c, k), low, cs) =>
+        match ds.lookup (c, 1, k) with
+        | some d => d.jones.terms == inRoot low cs
+        | none => false),
+    ("the links have the known determinants", links.length == 18 && links.all fun (n, m) =>
+      (ds.lookup n).any (·.determinant == m)),
+    -- the two have one determinant; 7²₃ is a link with two bridges, so its components are unknots
+    ("7²₄ has a trefoil as a component, and 7²₃ has none", [((7, 2, 3), 0), ((7, 2, 4), 1)].all
+      fun (n, k) => (ds.lookup n).any fun d =>
+        ((List.range 2).map (component d)).countP (fun c => c.determinant == 3) == k &&
+          ((List.range 2).map (component d)).countP (fun c => c.jones == 1) == 2 - k),
+    ("the diagrams are in a square of the side 4 with its middle at 0", ds.all fun (_, d) =>
+      d.strands.all fun s => s.stops.all fun p =>
+        -2 ≤ p.at_.1 && p.at_.1 ≤ 2 && -2 ≤ p.at_.2 && p.at_.2 ≤ 2)]
+
+/-! ### Braids -/
+
+/-- Braid words for the checks. -/
+def words : List ((n : Nat) × BraidWord n) :=
+  [⟨2, 1⟩, ⟨2, σ 1⟩, ⟨2, (σ 1)⁻¹⟩, ⟨2, σ 1 ^ 5⟩, ⟨3, (σ 1 * (σ 2)⁻¹) ^ 2⟩,
+    ⟨3, braid 3 [1, 1, 2, -1]⟩,
+    ⟨4, braid 4 [1, -3, 2, 2, -1]⟩, ⟨4, torusWord 4 3⟩, ⟨5, braid 5 [1, 2, 3, 4]⟩,
+    ⟨5, braid 5 [4, -3, 2, -1, 3]⟩]
+
+/-- The checks of braids. -/
+def braidChecks : Array (String × Bool) :=
+  #[("each letter is a crossing with its sign: the braid, the closure and the ring",
+      words.all fun ⟨_, w⟩ => decide (w.HasCrossings w.diagram) &&
+        decide (w.HasCrossings w.closure) && decide (w.HasCrossings w.ring)),
+    ("the strands of a braid meet at the letters alone", words.all fun ⟨_, w⟩ =>
+      w.diagram.strayMeetings.isEmpty && w.closure.strayMeetings.isEmpty &&
+        w.ring.strayMeetings.isEmpty),
+    ("the strands end at the places of the permutation", words.all fun ⟨n, w⟩ =>
+      w.diagram.strands.map (fun s => (s.stops.getLast?.map (·.at_.1)).getD (-1)) ==
+        w.perm.map (fun (k : Nat) => (k : Rat)) && w.perm.length == n),
+    ("the closure and the ring have a component for each cycle, and one Jones polynomial",
+      words.all fun ⟨_, w⟩ => w.closure.strands.length == w.cycles.length &&
+        w.ring.strands.length == w.cycles.length && w.closure.jones == w.ring.jones),
+    ("the cycles have each strand one time", words.all fun ⟨n, w⟩ =>
+      w.cycles.flatten.length == n && (List.range n).all w.cycles.flatten.contains),
+    ("a word and its inverse are trivial", words.all fun ⟨n, w⟩ =>
+      (w * w⁻¹).perm == List.range n && (w * w⁻¹).writhe == 0),
+    ("torus knots: (p - 1) q positive crossings and gcd p q components",
+      [(2, 1), (2, 2), (2, 3), (2, 4), (2, 7), (3, 2), (3, 4), (3, 5), (3, 6), (4, 3), (4, 6),
+        (5, 3), (1, 1)].all fun (p, q) =>
+          let d := torusKnot p q
+          d.problems.isEmpty && d.signs == List.replicate ((p - 1) * q) 1 &&
+            d.strands.length == Nat.gcd p q && d.strayMeetings.isEmpty),
+    ("torus knots have the Jones polynomial of the closed torus word",
+      [(2, 3), (2, 4), (3, 3), (3, 4), (4, 3)].all fun (p, q) =>
+        (torusKnot p q).jones == (torusWord p q).closure.jones),
+    ("the torus knot (3, 4) is the torus knot (4, 3)",
+      (torusKnot 3 4).jones == (torusKnot 4 3).jones),
+    ("the covering of the circle with n sheets is one curve with n - 1 crossings",
+      [1, 2, 3, 4, 5].all fun n => let d := circleCover n
+        d.problems.isEmpty && d.strands.length == 1 && d.crossingNumber == n - 1 &&
+          d.strayMeetings.isEmpty && d.jones == 1),
+    ("the moves have no other meetings", [reidemeister1, reidemeister2, reidemeister3].all fun m =>
+      m.before.strayMeetings.isEmpty && m.after.strayMeetings.isEmpty)]
+
+/-! ### Surfaces, polygons, cobordisms, coverings and complexes -/
+
+/-- The checks of polygons, surfaces and cobordisms. -/
+def surfaceChecks : Array (String × Bool) :=
+  let edgeWords := [EdgeWord.sphere, .torus, .kleinBottle, .projectivePlane, .orientableWord 3,
+    .nonorientableWord 1, .nonorientableWord 4, side "a" * side "b" * side "a" * (side "b")⁻¹,
+    side "a" * side "b" * side "c" * (side "a")⁻¹ * (side "b")⁻¹ * (side "c")⁻¹]
+  #[("the edges with one name are glued along their arrows", edgeWords.all fun w =>
+      w.closed && decide w.Glued),
+    ("the surface of a word has the Euler characteristic of the polygon", edgeWords.all fun w =>
+      (w.surface?).any fun s => s.euler == w.euler && s.orientable == w.orientable),
+    ("the hexagon a b c a⁻¹ b⁻¹ c⁻¹ is a torus",
+      (side "a" * side "b" * side "c" * (side "a")⁻¹ * (side "b")⁻¹ * (side "c")⁻¹).surface? ==
+        some torusSurface),
+    ("the sum of a torus and a projective plane is that of three projective planes",
+      (torusSurface + ⟨0, 1⟩).normal == ⟨0, 3⟩),
+    ("a torus with two boundary circles", (split >>> merge).genus? == some 1 &&
+      (split >>> merge).components == 1 && (split >>> merge).euler == -2),
+    ("a closed surface of genus 2 from pieces",
+      (birth >>> split >>> merge >>> split >>> merge >>> death).genus? == some 2),
+    ("two spheres have two components and no genus",
+      ((birth + birth) >>> (death + death)).components == 2 &&
+        ((birth + birth) >>> (death + death)).genus? == none),
+    ("the exchange joins nothing", swap.components == 2 && (swap >>> merge).components == 1),
+    ("the exchange decides which circles a merger joins",
+      ((split + cylinder) >>> (cylinder + swap) >>> (merge + cylinder)).components == 1 &&
+        ((split + cylinder) >>> (merge + cylinder)).components == 2),
+    ("a birth after a merger is a component of its own",
+      ((merge + cylinder) >>> (cylinder + cylinder + birth)).components == 3),
+    ("rows of different lengths are filled with cylinders",
+      ((split >>> merge) + cylinder).rows == [[.split, .cylinder], [.merge, .cylinder]]),
+    ("cylinders are not connected to each other", (cylinders 4).components == 4 &&
+      (cylinders 0).rows == [])]
+
+/-- The complex of the checks: two triangles with a common edge, and an edge. -/
+def complex : SimplicialComplex where
+  points := [(0, 0), (2, 0), (1, 2), (3, 2), (4, 0)]
+  facets := [[0, 1, 2], [1, 2, 3], [3, 4]]
+
+/-- The checks of coverings and complexes. -/
+def complexChecks : Array (String × Bool) :=
+  let s3 : RoseCover := { sheets := 6, perms := [[1, 2, 0, 5, 3, 4], [3, 4, 5, 0, 1, 2]] }
+  let three : RoseCover := { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+  #[("the Cayley graph of the symmetric group is a regular covering", decide s3.IsCovering &&
+      s3.regular && s3.deck.length == 6 && s3.rank == 7),
+    ("a covering that is not regular", decide three.IsCovering && three.connected &&
+      !three.regular && three.deck == [[0, 1, 2]] && three.rank == 4),
+    ("a covering that is not connected",
+      !({ sheets := 2, perms := [[0, 1], [0, 1]] } : RoseCover).connected),
+    ("the faces of the complex", complex.problems.isEmpty && complex.overlaps.isEmpty &&
+      complex.fVector == [5, 6, 2] && complex.euler == 1),
+    ("the star and the link of an edge", complex.star [1, 2] == [[1, 2], [0, 1, 2], [1, 2, 3]] &&
+      complex.linkOf [1, 2] == [[0], [3]]),
+    ("the closed star is the star with its faces", (complex.closedStar [3]).length == 9),
+    ("the subdivision keeps the Euler characteristic, and its triangles do not overlap",
+      complex.barycentric.fVector == [13, 24, 12] && complex.barycentric.euler == 1 &&
+        complex.barycentric.problems.isEmpty && complex.barycentric.overlaps.isEmpty),
+    ("the second subdivision has 6 times as many triangles",
+      complex.barycentric.barycentric.fVector.getLast? == some 72),
+    ("the barycenter of a triangle is exact", complex.barycenter [0, 1, 2] == (1, 2 / 3)),
+    ("the skeleton of dimension 1 has no triangle", (complex.skeleton 1).fVector == [5, 6])]
+
+/-! ### Planted defects -/
+
+/-- Each defect is found by the check that names it. -/
+def defectChecks : Array (String × Bool) :=
+  let d := knot 5 2
+  -- the first stop of the first strand changed
+  let first := fun (f : Stop → Stop) (d : LinkDiagram) => (⟨d.strands.modify 0 fun s =>
+    { s with stops := s.stops.modify 0 f }⟩ : LinkDiagram)
+  let says := fun (part : String) (ps : List String) => ps.any fun p => (p.splitOn part).length > 1
+  #[("a crossing with two strands over is a problem",
+      says "does not cross" (first (fun p => { p with level := p.level.swap }) d).problems),
+    ("a crossing that a strand misses is a problem",
+      says "does not cross" (first (fun p => { p with at_ := (p.at_.1 + 1 / 100, p.at_.2) })
+        d).problems),
+    ("a strand without a level through a crossing is a problem",
+      says "does not cross" (first (fun p => { p with level := .plain }) d).problems),
+    ("two parallel strands at a crossing are a problem", says "parallel"
+      (⟨[.arc [thru 0 0, over 1 0 (some (1, 0)), thru 2 0],
+        .arc [thru 0 1 (some (1, -1)), under 1 0 (some (1, 0)), thru 2 1]]⟩ :
+          LinkDiagram).problems),
+    ("a loop of two stops is a problem", says "too few"
+      (LinkDiagram.ofLoop [thru 0 0, thru 1 0]).problems),
+    ("a direction of zero is a problem", says "no direction"
+      (LinkDiagram.ofLoop [thru 0 0 (some (0, 0)), thru 1 0, thru 0 1]).problems),
+    ("two circles that cross without a crossing are found", (⟨[
+      .loop [thru 1 0, thru 0 1, thru (-1) 0, thru 0 (-1)],
+      .loop [thru 2 0, thru 1 1, thru 0 0, thru 1 (-1)]]⟩ : LinkDiagram).strayMeetings.length ≥ 2),
+    ("a crossing with over and under exchanged changes the Jones polynomial of 5₂",
+      -- both stops at the first point
+      let p := (d.strands.head?.bind (·.stops.head?)).map (·.at_)
+      let change := fun (q : Stop) =>
+        if p = some q.at_ then { q with level := q.level.swap } else q
+      let e : LinkDiagram := ⟨d.strands.map fun s => { s with stops := s.stops.map change }⟩
+      e.problems.isEmpty && e.jones != d.jones && !e.alternating),
+    ("a word with a name one time is not closed",
+      (side "a" * side "b" * side "a").surface? == none &&
+      !(side "a" * side "b" * side "a").closed),
+    ("a list that is not a permutation is no covering",
+      !decide ({ sheets := 3, perms := [[1, 1, 0]] } : RoseCover).IsCovering &&
+        !decide ({ sheets := 3, perms := [[1, 0]] } : RoseCover).IsCovering &&
+        !decide ({ sheets := 0, perms := [] } : RoseCover).IsCovering),
+    ("a facet out of order, a vertex without a point, and a point in no facet are problems",
+      says "increasing" ({ points := [(0, 0), (1, 0)], facets := [[1, 0]] } :
+        SimplicialComplex).problems &&
+      says "without a point" ({ points := [(0, 0)], facets := [[0, 1]] } :
+        SimplicialComplex).problems &&
+      says "in no facet" ({ points := [(0, 0), (1, 0)], facets := [[0]] } :
+        SimplicialComplex).problems &&
+      says "another vertex" ({ points := [(0, 0), (0, 0)], facets := [[0, 1]] } :
+        SimplicialComplex).problems),
+    ("triangles that overlap are found",
+      ({ points := [(0, 0), (2, 0), (1, 2), (1, -1), (0, 1)], facets := [[0, 1, 2], [1, 3, 4]] } :
+        SimplicialComplex).overlaps == [(0, 1)]),
+    ("a vertex on an edge of another facet is found",
+      ({ points := [(0, 0), (2, 0), (1, 0), (1, 1)], facets := [[0, 1], [2, 3]] } :
+        SimplicialComplex).overlaps == [(0, 1)]),
+    ("two edges on one line that share a part are found",
+      ({ points := [(0, 0), (2, 0), (1, 0), (3, 0)], facets := [[0, 1], [2, 3]] } :
+        SimplicialComplex).overlaps == [(0, 1)]),
+    ("two edges on one line with a common end do not overlap",
+      ({ points := [(0, 0), (1, 0), (2, 0)], facets := [[0, 1], [1, 2]] } :
+        SimplicialComplex).overlaps == [])]
+
+/-! ### The drawing -/
+
+/-- The checks of the drawing: what the elements put in a picture. -/
+def drawChecks : Array (String × Bool) :=
+  let P := fun (e : Elem Rat) => ({ elems := [e] } : Picture Rat)
+  let all := TopologyPictures.pictures
+  #[("no picture of the gallery has a problem or an error", all.all fun (_, p) =>
+      p.problems.isEmpty && (p.drawing {}).errors.isEmpty &&
+        (p.drawing { theme := .dark }).errors.isEmpty),
+    ("a diagram has a line for each arc", linkTable.all fun (_, d) =>
+      (P d.draw).plan.marks.length == d.arcs.length),
+    ("an alternating diagram has as many arcs as crossings", (knot 7 4).arcs.length == 7),
+    ("a diagram that is moved, turned and in a color has no problem",
+      let p := P (trefoil.draw |>.rotate (1 / 4) |>.shift (1, 2) |>.accent 1 |>.width 2)
+      p.problems.isEmpty && (p.drawing {}).errors.isEmpty),
+    ("an element stands beside elements of other kinds",
+      let p : Picture Rat := { elems := [EdgeWord.torus.draw, node "S" "$S$" |>.pos at(4, 0),
+        coord "T" at(2, 0), arrow "T" "S"] }
+      p.problems.isEmpty && (p.drawing {}).errors.isEmpty),
+    ("a polygon has a line, an arrow, a name and a corner for each edge",
+      (P EdgeWord.torus.draw).plan.marks.length == 16),
+    ("the curve of an edge goes between its corners along its arrow",
+      [EdgeWord.sphere, .torus, .kleinBottle, .projectivePlane, .orientableWord 2].all fun w =>
+        (List.range w.size).all fun k =>
+          (w.edgeCurve k).head?.map (·.a) == some (w.cornerPoint (w.arrow k).1) &&
+            (w.edgeCurve k).getLast?.map (·.b) == some (w.cornerPoint (w.arrow k).2)),
+    ("the curve of a lift goes from its sheet to the next one",
+      let c : RoseCover := { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      c.lifts.all fun (g, x, y) => (c.liftCurve g x).a == c.placeOf x &&
+        (c.liftCurve g x).b == c.placeOf y),
+    ("a complex has a region, and a mark for each edge and vertex",
+      (P complex.draw).plan.marks.length == 1 + 6 + 5),
+    ("a complex without its vertices", (P (complex.draw (vertices := false))).plan.marks.length ==
+      1 + 6),
+    ("a marked complex has each face one time",
+      (P (complex.draw [(complex.closedStar [1], .accent 0), (complex.linkOf [1], .accent 1)])
+        |>.plan.marks.length) == 1 + 6 + 5),
+    ("the triangles in no family have a region of their own",
+      (P (complex.draw [(complex.closedStar [0], .accent 0)]) |>.plan.marks.length) == 2 + 6 + 5),
+    ("the helix goes up everywhere, and not only a little", (List.range 12).all fun k =>
+      let z := helixQuarter k
+      let least : Rat := 1 / 50
+      least < z.c.2 - z.a.2 && least < z.d.2 - z.c.2 && least < z.b.2 - z.d.2),
+    ("a covering has two marks for each lift and one for each sheet",
+      (P ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } : RoseCover).drawCover).plan.marks.length
+        == 2 * 6 + 3)]
+
+/-- The checks, by name. -/
+def checks : Array (String × Bool) :=
+  (tableChecks ++ braidChecks ++ surfaceChecks ++ complexChecks ++ defectChecks ++ drawChecks).map
+    fun (n, b) => ("topology: " ++ n, b)
+
+/-- The golden files of the gallery of topology (`PictureRender.goldenChecks`). -/
+def goldenChecks (update : Bool) : IO (Array (String × Bool)) :=
+  PictureRender.goldenChecks update TopologyPictures.pictures
+
+end PILeanTest.Topology
