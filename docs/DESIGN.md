@@ -1025,9 +1025,9 @@ allocated).
 A `Scene` is written to files by `Scene.toGif`, `toApng`, `toPngs` and `writePngs`
 (`PILean/Scene/Bake.lean`), `toMov` and `toMp4` (`Video.lean`), `toSlides`, `toSlideImages` and
 `writeSlides` (`Slides.lean`). A scene with a problem (`Scene.check`), or of which a frame has a
-drawing error, gives no file: `writePngs` and `writeSlides` write into a new folder inside the target
-and move the files to their names after the last one is drawn, which replaces a symbolic link of
-such a name and does not follow it. They refuse a folder that holds later files of a longer
+drawing error, gives no file: `writePngs` and `writeSlides` write into a new folder inside the
+target and move the files to their names after the last one is drawn, which replaces a symbolic
+link of such a name and does not follow it. They refuse a folder that holds later files of a longer
 sequence, or remove those files with `replace := true`.
 
 **Frames.** Frame `i` is the picture at `i / fps` (`Scene.frameTimes`), drawn by the picture
@@ -1035,10 +1035,13 @@ core at `BakeOptions.scale` pixels to a pixel of the canvas (a scene 960 points 
 pixels wide at scale 1). Every frame has the size of the first. In the seam of a loop with a
 crossfade, the last picture fades out over the first half and the first picture fades in over the
 second, as in the web file: a frame is the picture blended with the empty page (the color of the
-page, or clear) on the 8-bit sRGB samples. A file of a scene without a loop plays once; one of a scene with a loop repeats. A scene
-with a loop has the frames before the end of its cycle. A scene without a loop has one more
+page, or clear) on the 8-bit sRGB samples.
+
+A scene with a loop has the frames before the end of its cycle. A scene without a loop has one more
 (`Scene.frameCount`), at the end of the play or less than a frame after it, which is the last
-picture: every file ends on the last state, and lasts less than two frames longer than the play.
+picture: every file ends on the last state, and lasts less than two frames longer than the play. A
+GIF or an animated PNG of a scene without a loop plays once, and one of a scene with a loop
+repeats. MOV and MP4 files store no loop count: a player loops them or not, as its user chooses.
 
 **Two draws, one result.** `Scene.Plan.frame` draws one frame whole and defines the output. The
 writers use `Plan.foldFrames`: a picture equal to the one before gives the same image; else the
