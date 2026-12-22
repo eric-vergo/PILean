@@ -376,6 +376,16 @@ def checks : Array (String × Bool) := #[
     let e := Morph.arcPoint 1 (1 / 3) ⟨0, 0⟩ ⟨2, 0⟩
     (q - ⟨1, -1⟩).norm < 1e-9 && (r - ⟨1, 1⟩).norm < 1e-9 && (e - ⟨2, 0⟩).norm < 1e-9 &&
       ((Morph.arcPoint (1 / 2) 1 ⟨0, 0⟩ ⟨2, 0⟩) - ⟨1, 0⟩).norm < 1e-9),
+  ("morph: an outline that is carried on an arc goes to the side of the arc and does not turn",
+    let m : Morph.Pair := ⟨squareOf 5, (squareOf 5).transform (Affine.translate 100 0), .nonZero⟩
+    let box := fun (o : Outline) (a b c d : Float) => o.bounds.any fun k =>
+      (k.x0 - a).abs < 1e-6 && (k.y0 - b).abs < 1e-6 && (k.x1 - c).abs < 1e-6 &&
+        (k.y1 - d).abs < 1e-6
+    box (m.carriedAt (1 / 2) (1 / 2)) 45 (-55) 55 (-45) &&
+      box (m.carriedAt (1 / 2) (-1 / 2)) 45 45 55 55 && box (m.carriedAt 1 (1 / 2)) 95 (-5) 105 5),
+  ("scene: the glyphs of a formula on arcs stay upright",
+    let ts := tweensAt (sample "fraction") (1 / 2)
+    !ts.isEmpty && ts.all fun | .shape _ _ _ q carried => q == -1 / 4 && carried | _ => true),
   ("scene: the scenes with morphs and parts have no problem and draw without an error",
     samples.all fun (_, s) => s.problems.isEmpty &&
       [0, s.dur / 3, s.dur / 2, s.dur * 4 / 5, s.dur].all fun t => (still s t).toBool),
@@ -453,7 +463,9 @@ def checks : Array (String × Bool) := #[
     let t := sceneOf [scope [formula "eq" "a + b" |>.textSize 20]
         |>.style { textInk := some (.role (.accent 2)) }]
       [paint (part "eq" "b") (.accent 1)]
-    smooth s && smooth t),
+    [s, t].all fun s => match still s 0, still s (1 / 2000) with
+      | .ok x, .ok y => alike x y
+      | _, _ => false),
   ("part: the text of the picture has the part, or the drawing has an error that names it",
     errorsOf [(formula "eq" "a + b").part "a" { textInk := some (.role .highlight) }] == [] &&
       errorsOf [(formula "eq" "a + b").part "z" { textInk := some (.role .highlight) }] ==
@@ -494,6 +506,25 @@ def checks : Array (String × Bool) := #[
       | .ok x, .ok y => (difference x y).2
       | _, _ => 0
     ink 0 == 0 && ink (1 / 4) > 0 && ink (1 / 4) < ink (1 / 2) && ink (1 / 2) < ink 1),
+  ("write: the first glyphs are written first",
+    match still (sample "write") (1 / 5), still (sample "write") 0 with
+    | .ok x, .ok y =>
+      let inked := (List.range x.width).filter fun u =>
+        (List.range x.height).any fun v => x.getpixel u v != y.getpixel u v
+      !inked.isEmpty && inked.all fun u => u < x.width / 2
+    | _, _ => false),
+  ("write: the border of a fill is drawn before the fill, and a fill with its line is one drawing",
+    let ink : Rgba := ⟨0, 0, 0, 255⟩
+    let fill : Canvas.Shape := .path (squareOf 25) (some (.solid ink)) none 1 .nonZero
+    let border : Canvas.Shape := .path (squareOf 25) none (some { ink, width := 1 }) 1 .nonZero
+    let drawn := fun (is : Array Canvas.Shape) (p : Rat) =>
+      Morph.written (is.map fun shape => { shape }) p
+    let half := fun
+      | #[.path o none (some _) _ _] => o.bounds == some ⟨-25, -25, 25, 25⟩ ||
+          (Morph.contours o).all fun c => !c.closed
+      | (_ : Array Canvas.Shape) => false
+    half (drawn #[fill] (1 / 4)) && half (drawn #[fill, border] (1 / 4)) &&
+      (drawn #[fill, border] (3 / 4)).size == 1),
   ("write: a writing undone is the writing backward",
     let s := sample "write a scope"
     match still s (3 / 4), still s (5 / 4) with
