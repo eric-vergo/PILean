@@ -2,8 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Topology.Braid
-import PILean.Topology.Surface
+import PILean.Topology.Link
 
 /-!
 # Covering spaces
@@ -15,19 +14,19 @@ Four pictures of a covering space over its base, with the projection as an arrow
   with the permutation `σ`.
 * `circleCover n`: the connected covering of the circle with `n` sheets, as a curve that goes `n`
   times round.
-* `helixCover n`: the line over the circle, with `n` turns of the helix.
-* `evenlyCovered n`: a disk of the base with the `n` disks over it.
+* `drawHelix n`: the line over the circle, with `n` turns of the helix.
+* `drawEvenlyCovered n`: a disk of the base with the `n` disks over it.
 
 For a `RoseCover` the edges that are drawn are the lifts (`RoseCover.mem_lifts`). The kernel decides
 whether the data is a covering, whether it is connected, and which permutations of the sheets are
-deck transformations, so whether it is regular. The curve of `circleCover n` is a closed braid whose
-permutation is a cycle of length `n`. The other two pictures are illustrations of their covering:
-only the number of their sheets or turns is data.
+deck transformations, so whether it is regular. `circleCover n` is one closed
+curve with exact stops over eight points of the circle. The other two pictures are illustrations of
+their covering: only the number of their sheets or turns is data.
 
 ## Main definitions
 
 * `RoseCover`, `RoseCover.IsCovering`, `connected`, `deck`, `regular`, `euler`, `rank`, `draw`.
-* `circleWord`, `circleCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered`.
+* `circleCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered`.
 
 ## Main results
 
@@ -199,8 +198,12 @@ def projection (y y' : Rat) (name : String := "$p$") : Elem K :=
 /-- The covering over its base, with the projection between them. -/
 def draw (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
     (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
-  scope [c.drawCover palette bend, projection (-14 / 5) (-18 / 5),
-    (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat (-9 / 2))]
+  -- the lowest point of a sheet or of the middle of a lift
+  let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>
+    let z := c.liftCurve g x bend
+    min y (min z.a.2 z.mid.2)
+  scope [c.drawCover palette bend, projection (low - 2 / 5) (low - 6 / 5),
+    (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat (low - 21 / 10))]
 
 end Draw
 
@@ -208,17 +211,25 @@ end RoseCover
 
 /-! ### Coverings of the circle -/
 
-/-- The braid `σ₁ ⋯ σₙ₋₁`, whose permutation is a cycle of length `n`. -/
-def circleWord (n : Nat) : BraidWord n := torusWord n 1
+/-- The distance from the center of the curve of `circleCover n` at the fraction `a` of its length,
+for `a` from 0 to 1. It is the same at `a` and at `1 - a`. -/
+def circleCoverRadius (n : Nat) (a : Rat) : Rat :=
+  let width : Rat := if n ≤ 1 then 0 else (2 / 5) * n
+  width + 9 / 10 + width * (circlePoint (min a (1 - a))).1
 
 /-- The connected covering of the circle with `n` sheets, as a closed curve in the plane that goes
-`n` times round a center, with `n - 1` crossings, all on the left side. -/
+`n` times round a center. It has `n - 1` crossings, at the left and at the right of the center. The
+stop number `k` is over the point at `k / 8` of the way round the circle. -/
 def circleCover (n : Nat) : LinkDiagram :=
-  let w := circleWord n
-  let m := 2 * n
-  let letters := w.letters.map some
-  w.ringOf (letters ++ List.replicate (m - letters.length) none) (3 / 2)
-    (3 / 4 - (letters.length : Rat) / (2 * m))
+  let width : Rat := if n ≤ 1 then 0 else (2 / 5) * n
+  .ofLoop <| (List.range (8 * n)).map fun (k : Nat) =>
+    let a : Rat := (k : Rat) / (8 * n)
+    let r := circleCoverRadius n a
+    let u := circlePoint ((k % 8 : Nat) / 8)
+    let level : Level := if k % 4 ≠ 0 ∨ k = 0 ∨ k = 4 * n then .plain
+      else if a < 1 / 2 then .over else .under
+    ⟨vsmul r u, level, some (vadd (vsmul (-width * (circlePoint a).2 / n) u)
+      (vsmul r (-u.2, u.1)))⟩
 
 section Draw
 
@@ -232,17 +243,18 @@ def ellipseAt (c : QPoint) (rx ry : Rat) : Picture.Path (Coord K) :=
 curve that goes `n` times round, the projection, and the circle. A point of the circle and the `n`
 points over it are marked. -/
 def drawCircleCover (n : Nat) (gap : Rat := 7 / 2) : Elem K :=
-  let r : Rat := 3 / 2 + ((n : Rat) - 1) / 2
+  let radius : Rat := if n ≤ 1 then 9 / 10 else (2 / 5) * n + 9 / 10
   let flat : Rat := 2 / 5
-  let low := -(flat * (3 / 2 + n))
-  let base := low - 9 / 5
-  let points := (List.range n).map fun (k : Nat) =>
-    dot (pt (0, -(flat * (3 / 2 + (k : Rat))))) |>.accent 1
-  scope ([(circleCover n).draw gap
-      |>.scaleXY (Scalar.ofRat 1) (Scalar.ofRat flat)] ++ points ++
-    [RoseCover.projection (low - 1 / 5) (base + flat * r + 1 / 5),
-      Picture.draw (ellipseAt (0, base) r (flat * r)) |>.width (7 / 5),
-      dot (pt (0, base - flat * r)) |>.accent 1])
+  -- the points over the lowest point of the circle
+  let heights := (List.range n).map fun (k : Nat) =>
+    -(flat * circleCoverRadius n ((8 * (k : Rat) + 6) / (8 * n)))
+  let low := heights.foldl min 0
+  let base := low - 7 / 5 - flat * radius
+  scope ([(circleCover n).draw gap |>.scaleXY (Scalar.ofRat 1) (Scalar.ofRat flat)] ++
+    heights.map (fun y => dot (pt (0, y)) |>.accent 1) ++
+    [RoseCover.projection (low - 3 / 10) (base + flat * radius + 3 / 10),
+      Picture.draw (ellipseAt (0, base) radius (flat * radius)) |>.width (7 / 5),
+      dot (pt (0, base - flat * radius)) |>.accent 1])
 
 /-- The curve over the quarter number `k` of a helix: quarters are counted from the right end, and
 each turn goes up by 1. -/

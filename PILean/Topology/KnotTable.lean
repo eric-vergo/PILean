@@ -205,8 +205,8 @@ def linkNames : List (Nat × Nat × Nat) := [
 /-- The names are those of the rows, in order. -/
 theorem linkNames_eq : linkNames = KnotTable.rows.map (·.1) := by decide +kernel
 
-/-- The diagram of the link with `c` crossings, `n` components and the number `k` in Rolfsen's table:
-`link 6 3 2` for 6³₂. -/
+/-- The diagram of the link with `c` crossings, `n` components and the number `k` in Rolfsen's
+table: `link 6 3 2` for 6³₂. -/
 def link (c n k : Nat) (_h : (c, n, k) ∈ linkNames := by decide) : LinkDiagram :=
   ⟨((KnotTable.rows.lookup (c, n, k)).getD []).map .loop⟩
 

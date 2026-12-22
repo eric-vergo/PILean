@@ -1,0 +1,556 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import VersoManual
+import PILean
+import PILean.Trust.Attr
+import PILeanVersoManual
+import PILeanManual.Meta
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+open PILeanVerso.Manual
+open PILeanManual
+
+#doc (Manual) "Knots, Surfaces and Complexes" =>
+%%%
+tag := "topology"
+%%%
+
+```lean -show
+namespace PILeanManual.TopologyGuide
+open PILean PILean.Picture PILean.Topology
+```
+
+The modules `PILean.Topology.*` draw the objects of low-dimensional topology: knots, links and
+braids, polygons with identified edges, surfaces, cobordisms, covering spaces and simplicial
+complexes.
+
+Each object is combinatorial data. The function `draw` of the object gives an element of a
+picture ({ref "pictures"}[Pictures]). Thus you can put it beside each other element of a picture,
+and move it, turn it or change its style. A color or a line width that you give to the element
+applies to all its lines.
+
+The data is exact, and the kernel decides statements about it. The curves are drawn for the
+reader. Each section tells you which part is which.
+
+# Knots and Links
+%%%
+tag := "topology-knots"
+%%%
+
+{name}`PILean.Topology.knot` gives a diagram of the table of knots, by its name.
+{name}`PILean.Topology.link` gives a diagram of the table of links: `link 6 3 2` is the link 6³₂.
+A name that is not in the table is an error when you compile the file.
+{name}`PILean.Topology.trefoil`, {name}`PILean.Topology.figureEight`,
+{name}`PILean.Topology.hopfLink`, {name}`PILean.Topology.whiteheadLink` and
+{name}`PILean.Topology.borromeanRings` have names of their own.
+
+```lean
+/-- Three knots. -/
+@[figure]
+def knots : Picture Rat where
+  title := "Three knots"
+  description := "The trefoil, the figure-eight knot and the knot 6₂."
+  elems :=
+    [ trefoil.draw,
+      figureEight.draw (arrows := true) |>.shift (5, 0),
+      (knot 6 2).draw |>.shift (10, 0) |>.accent 0 ]
+
+/-- The figure is written out; its trefoil is positive, and the
+other two diagrams have 4 and 6 crossings. -/
+theorem knots_spec :
+    knots = {
+      title := "Three knots"
+      description := "The trefoil, the figure-eight knot and the knot 6₂."
+      elems :=
+        [ trefoil.draw,
+          figureEight.draw (arrows := true) |>.shift (5, 0),
+          (knot 6 2).draw |>.shift (10, 0) |>.accent 0 ] } ∧
+    trefoil.signs = [1, 1, 1] ∧
+    trefoil.jones.terms = [(2, 1), (6, 1), (8, -1)] ∧
+    figureEight.crossingNumber = 4 ∧
+    (knot 6 2).crossingNumber = 6 := by
+  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links knots knots_spec
+```
+
+:::figure PILeanManual.TopologyGuide.knots (alt := "Three knot diagrams in a row: the trefoil with three crossings, the figure-eight knot with four crossings and an arrow, and in blue the knot 6₂ with six crossings. At each crossing the strand below has a gap.")
+:::
+
+The table has the 14 prime knots with three to seven crossings, and 18 links with two to seven
+crossings. {name}`PILean.Topology.linkTable` is the full table.
+
+You write a diagram of your own as the points that each strand goes through.
+{name}`PILean.Topology.over` and {name}`PILean.Topology.under` are the two strands at a crossing,
+and {name}`PILean.Topology.thru` is a point without a crossing.
+
+```lean
+def hopf : LinkDiagram :=
+  ⟨[.loop [over 0 1, thru (-2) 0, under 0 (-1), thru 1 0],
+    .loop [under 0 1, thru (-1) 0, over 0 (-1), thru 2 0]]⟩
+
+example : hopf.problems = [] ∧ hopf.linking 0 1 = -1 := by
+  decide +kernel
+```
+
+{name}`PILean.Topology.LinkDiagram.problems` lists the errors in the data. An example is a crossing
+with two strands over.
+
+The line of the strand below stops near the crossing. Nothing with the color of the page is drawn
+there. Thus the lines of the picture are the arcs of the diagram
+({name}`PILean.Topology.Strand.arcs_curves`), and the background can have each color.
+
+These are computed from the data, and the kernel can decide statements about them:
+
+* the crossings and their signs ({name}`PILean.Topology.LinkDiagram.crossings`,
+  {name}`PILean.Topology.LinkDiagram.signs`)
+* the writhe and the linking numbers ({name}`PILean.Topology.LinkDiagram.writhe`,
+  {name}`PILean.Topology.LinkDiagram.linking`)
+* the Gauss code ({name}`PILean.Topology.LinkDiagram.gauss`)
+* the Kauffman bracket and the Jones polynomial ({name}`PILean.Topology.LinkDiagram.bracket`,
+  {name}`PILean.Topology.LinkDiagram.jones`).
+
+The Jones polynomial has the exponents of the square root of `t`: the term `(2, 1)` is `t`.
+
+These facts are not theorems:
+
+* That the diagram with a name has the type of the knot with this name. The tests compare the Jones
+  polynomials of the knots and the determinants of the links with the known values.
+* That the strands meet at the crossings alone.
+  {name}`PILean.Topology.LinkDiagram.strayMeetings` examines the exact curves, and the tests run it
+  for the table.
+
+# Reidemeister Moves
+%%%
+tag := "topology-moves"
+%%%
+
+{name}`PILean.Topology.reidemeister1`, {name}`PILean.Topology.reidemeister2` and
+{name}`PILean.Topology.reidemeister3` are pairs of diagrams with open strands.
+{name}`PILean.Topology.Move.mirror` exchanges over and under.
+
+```lean
+/-- The second and the third move. -/
+@[figure]
+def moves : Picture Rat where
+  title := "Two Reidemeister moves"
+  elems :=
+    [ reidemeister2.draw (palette := strandInks),
+      reidemeister3.draw (palette := strandInks)
+        |>.shift (7, 0) ]
+
+/-- The figure is written out, and the two moves keep the
+Kauffman bracket. -/
+theorem moves_spec :
+    moves = {
+      title := "Two Reidemeister moves"
+      elems :=
+        [ reidemeister2.draw (palette := strandInks),
+          reidemeister3.draw (palette := strandInks)
+            |>.shift (7, 0) ] } ∧
+    reidemeister2.before.tangleBracket =
+      reidemeister2.after.tangleBracket ∧
+    reidemeister3.before.tangleBracket =
+      reidemeister3.after.tangleBracket :=
+  ⟨rfl, reidemeister2_bracket.1, reidemeister3_bracket.1⟩
+
+figure_links moves moves_spec
+```
+
+:::figure PILeanManual.TopologyGuide.moves (alt := "Two pairs of diagrams, each with an arrow in both directions between its two sides. On the left, a blue strand crosses over an orange strand two times, and then the strands are apart. On the right, a green strand is on the left of a crossing, and then on its right.")
+:::
+
+{name}`PILean.Topology.reidemeister_sameEnds` states that the two sides of each move have the same
+ends. {name}`PILean.Topology.reidemeister1_bracket` gives the factor of the first move. The curves
+between the ends are illustrations.
+
+# Braids
+%%%
+tag := "topology-braids"
+%%%
+
+A {name}`PILean.Topology.BraidWord` is a word in the generators `σ i` and their inverses. You write
+it as a product, or with {name}`PILean.Topology.braid` as a list of numbers: `braid 3 [1, -2]` is
+`σ 1 * (σ 2)⁻¹`. The strands go down the page. In `σ i` the strand that goes to the left is over.
+
+```lean
+/-- A braid and its closure. -/
+@[figure]
+def braids : Picture Rat where
+  title := "A braid and its closure"
+  elems :=
+    let w : BraidWord 3 := (σ 1 * (σ 2)⁻¹) ^ 2
+    [ w.draw (palette := strandInks),
+      w.closure.draw |>.shift (9 / 2, 0) ]
+
+/-- The figure is written out with the letters of the word. The
+closure has a crossing for each letter, with the sign of the letter,
+and the Jones polynomial of the figure-eight knot. -/
+theorem braids_spec :
+    braids = {
+      title := "A braid and its closure"
+      elems :=
+        [ (braid 3 [1, -2, 1, -2]).draw (palette := strandInks),
+          (braid 3 [1, -2, 1, -2]).closure.draw
+            |>.shift (9 / 2, 0) ] } ∧
+    (braid 3 [1, -2, 1, -2]).HasCrossings
+      (braid 3 [1, -2, 1, -2]).closure ∧
+    (braid 3 [1, -2, 1, -2]).perm = [1, 2, 0] ∧
+    (braid 3 [1, -2, 1, -2]).closure.jones = figureEight.jones := by
+  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links braids braids_spec
+```
+
+:::figure PILeanManual.TopologyGuide.braids (alt := "On the left a braid of three strands in three colors with four crossings. On the right the same braid in black, with three nested arcs that go round the right side and join the bottom to the top.")
+:::
+
+{name}`PILean.Topology.BraidWord.closure` puts the arcs on the right side.
+{name}`PILean.Topology.BraidWord.ring` puts the strands round a center.
+
+These facts are proved:
+
+* The crossing of a letter has the sign of its exponent
+  ({name}`PILean.Topology.Letter.crossing_sign`).
+* The permutation of a product, of an inverse, and of the two sides of each relation of the braid
+  group ({name}`PILean.Topology.BraidWord.place_mul`,
+  {name}`PILean.Topology.BraidWord.place_mul_inv`, {name}`PILean.Topology.BraidWord.place_comm`,
+  {name}`PILean.Topology.BraidWord.place_braid`).
+* The writhe of a product and of an inverse ({name}`PILean.Topology.BraidWord.writhe_mul`,
+  {name}`PILean.Topology.BraidWord.writhe_inv`).
+
+{name}`PILean.Topology.BraidWord.HasCrossings` is a decidable statement about one word. No function
+decides if two words are the same braid.
+
+{name}`PILean.Topology.torusKnot` draws the torus knot of type `(p, q)`, as you see a curve on a
+torus from above.
+
+```lean
+/-- A torus knot and a torus link. -/
+@[figure]
+def torusKnots : Picture Rat where
+  title := "The torus knot (3, 5) and the torus link (3, 3)"
+  elems :=
+    [ (torusKnot 3 5).draw,
+      (torusKnot 3 3).draw (palette := strandInks)
+        |>.shift (15 / 2, 0) ]
+
+/-- The figure is written out. The knot has 10 positive crossings,
+and two components of the link have the linking number 1. -/
+theorem torusKnots_spec :
+    torusKnots = {
+      title := "The torus knot (3, 5) and the torus link (3, 3)"
+      elems :=
+        [ (torusKnot 3 5).draw,
+          (torusKnot 3 3).draw (palette := strandInks)
+            |>.shift (15 / 2, 0) ] } ∧
+    (torusKnot 3 5).signs = List.replicate 10 1 ∧
+    (torusKnot 3 3).linking 0 1 = 1 := by
+  refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
+
+figure_links torusKnots torusKnots_spec
+```
+
+:::figure PILeanManual.TopologyGuide.torusKnots (alt := "On the left a closed curve with five lobes that goes three times round a center. On the right three closed curves in three colors, each linked with the other two, with three lobes.")
+:::
+
+# Polygons With Identified Edges
+%%%
+tag := "topology-polygons"
+%%%
+
+An {name}`PILean.Topology.EdgeWord` gives the names of the edges of a polygon, counterclockwise from
+the bottom. An inverse has its arrow in the opposite direction.
+
+```lean
+/-- A square whose edges are glued to a Klein bottle. -/
+@[figure]
+def klein : Picture Rat where
+  title := "The Klein bottle"
+  width := 160
+  elems :=
+    [ (side "a" * side "b" * (side "a")⁻¹ * side "b").draw
+        (tint := some .faint) ]
+
+/-- The figure is written out. The surface has one vertex and the
+Euler characteristic 0, and it has no orientation. -/
+theorem klein_spec :
+    klein = {
+      title := "The Klein bottle"
+      width := 160
+      elems := [EdgeWord.kleinBottle.draw (tint := some .faint)] } ∧
+    EdgeWord.kleinBottle.vertices = 1 ∧
+    EdgeWord.kleinBottle.euler = 0 ∧
+    EdgeWord.kleinBottle.orientable = false ∧
+    EdgeWord.kleinBottle.surface? = some ⟨0, 2⟩ := by
+  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links klein klein_spec
+```
+
+:::figure PILeanManual.TopologyGuide.klein (alt := "A gray square. The bottom and the top edge are blue with the name a and arrows to the right. The right edge is orange with the name b and an arrow up, and the left edge is orange with the name b and an arrow down.")
+:::
+
+{name}`PILean.Topology.EdgeWord.torus`, {name}`PILean.Topology.EdgeWord.kleinBottle`,
+{name}`PILean.Topology.EdgeWord.projectivePlane` and {name}`PILean.Topology.EdgeWord.sphere` have
+names of their own. {name}`PILean.Topology.EdgeWord.orientableWord` and
+{name}`PILean.Topology.EdgeWord.nonorientableWord` give the words of the other closed surfaces.
+
+The word is the data. The corners that are identified have one color. Their classes, the Euler
+characteristic and the orientation are computed from the word, and the kernel decides statements
+about them. That the glued polygon is the surface of
+{name}`PILean.Topology.EdgeWord.surface?` is the classification of surfaces. This library does not
+prove it.
+
+# Surfaces
+%%%
+tag := "topology-surfaces"
+%%%
+
+A {name}`PILean.Topology.ClosedSurface` is a sphere with handles and crosscaps.
+{name}`PILean.Topology.genus` gives the orientable surface of a genus.
+
+```lean
+/-- A torus with its two curves, and a surface of genus 2. -/
+@[figure]
+def surfaces : Picture Rat where
+  title := "The torus and the surface of genus 2"
+  elems :=
+    [ torusSurface.draw (curves := true),
+      (genus 2).draw |>.shift (5, 0) ]
+
+/-- The figure is written out. The surfaces have one and two holes,
+and the Euler characteristics 0 and -2. -/
+theorem surfaces_spec :
+    surfaces = {
+      title := "The torus and the surface of genus 2"
+      elems :=
+        [ torusSurface.draw (curves := true),
+          (genus 2).draw |>.shift (5, 0) ] } ∧
+    torusSurface.holes.length = 1 ∧ torusSurface.euler = 0 ∧
+    (genus 2).holes.length = 2 ∧ (genus 2).euler = -2 := by
+  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links surfaces surfaces_spec
+```
+
+:::figure PILeanManual.TopologyGuide.surfaces (alt := "Line drawings of two surfaces. The torus has one hole, an orange curve round the hole and a blue curve round the tube, dashed behind. The surface of genus 2 has two holes and a waist between them.")
+:::
+
+{name}`PILean.Topology.ClosedSurface.holes_length` states that there is one hole for each handle and
+one mark for each crosscap. The lines are the usual drawing of the surface. They are not a
+projection that is computed from a surface in space.
+
+# Cobordisms
+%%%
+tag := "topology-cobordisms"
+%%%
+
+A {name}`PILean.Topology.Cobordism` is a surface between circles at the top and circles at the
+bottom. It is made from six pieces: {name}`PILean.Topology.cylinder`, {name}`PILean.Topology.birth`,
+{name}`PILean.Topology.death`, {name}`PILean.Topology.merge`, {name}`PILean.Topology.split` and
+{name}`PILean.Topology.swap`. The surface `f >>> g` has `g` below `f`, and `f + g` has `g` on the
+right of `f`. The type has the numbers of circles. Thus `split >>> death` is an error.
+
+```lean
+/-- Three surfaces from pieces. -/
+@[figure]
+def cobordisms : Picture Rat where
+  title := "Cobordisms"
+  elems :=
+    [ (split >>> merge).draw,
+      ((split + cylinder) >>> (cylinder + merge)).draw
+        (cuts := true) |>.shift (5, 0),
+      (swap >>> merge).draw |>.shift (10, 0) ]
+
+/-- The figure is written out. The first surface has the genus 1,
+and the other two have the genus 0. -/
+theorem cobordisms_spec :
+    cobordisms = {
+      title := "Cobordisms"
+      elems :=
+        [ (split >>> merge).draw,
+          ((split + cylinder) >>> (cylinder + merge)).draw
+            (cuts := true) |>.shift (5, 0),
+          (swap >>> merge).draw |>.shift (10, 0) ] } ∧
+    (split >>> merge).genus? = some 1 ∧
+    ((split + cylinder) >>> (cylinder + merge)).genus? = some 0 ∧
+    (swap >>> merge).genus? = some 0 := by
+  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links cobordisms cobordisms_spec
+```
+
+:::figure PILeanManual.TopologyGuide.cobordisms (alt := "Three line drawings of surfaces between circles. The first one goes from one circle to one circle and has a hole. The second one goes from two circles to two circles. In the third one two tubes cross, the left one in front, and then join.")
+:::
+
+{name}`PILean.Topology.Cobordism.rows_fit` states that each row of pieces starts with the circles
+with which the row above ends. The Euler characteristic, the components
+({name}`PILean.Topology.Cobordism.components`) and the genus
+({name}`PILean.Topology.Cobordism.genus?`) are computed from the expression. The shape of the lines
+is an illustration.
+
+# Covering Spaces
+%%%
+tag := "topology-coverings"
+%%%
+
+A {name}`PILean.Topology.RoseCover` is a finite covering of a wedge of circles. For each circle you
+give the permutation of the sheets.
+
+```lean
+/-- A covering of the figure eight with three sheets. -/
+@[figure]
+def covering : Picture Rat where
+  title := "A covering of a wedge of two circles"
+  width := 200
+  elems :=
+    [ ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+        : RoseCover).draw ]
+
+/-- The figure is written out. The data is a connected covering, and
+the identity is its only deck transformation. -/
+theorem covering_spec :
+    covering = {
+      title := "A covering of a wedge of two circles"
+      width := 200
+      elems :=
+        [ ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+            : RoseCover).draw ] } ∧
+    ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      : RoseCover).IsCovering ∧
+    ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      : RoseCover).connected ∧
+    ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      : RoseCover).deck = [[0, 1, 2]] := by
+  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links covering covering_spec
+```
+
+:::figure PILeanManual.TopologyGuide.covering (alt := "A graph with three vertices above a wedge of two circles, with an arrow p down. The blue arrows make a triangle. The orange arrows are a loop at the top vertex and two arrows between the other two vertices.")
+:::
+
+{name}`PILean.Topology.RoseCover.mem_lifts` states which edges the graph has.
+{name}`PILean.Topology.RoseCover.IsCovering`, {name}`PILean.Topology.RoseCover.connected`,
+{name}`PILean.Topology.RoseCover.deck` and {name}`PILean.Topology.RoseCover.regular` are decidable.
+
+{name}`PILean.Topology.drawCircleCover`, {name}`PILean.Topology.drawHelix` and
+{name}`PILean.Topology.drawEvenlyCovered` draw the coverings of the circle and an evenly covered
+disk. They are illustrations: only the number of sheets or turns is data. The curve of
+{name}`PILean.Topology.circleCover` is one closed curve with exact points.
+
+```lean
+/-- The coverings of the circle, and an evenly covered disk. -/
+@[figure illustration]
+def circleCovers : Picture Rat where
+  title := "Coverings of the circle, and an evenly covered disk"
+  elems :=
+    [ drawCircleCover 2,
+      drawHelix 3 |>.shift (5, -2),
+      drawEvenlyCovered 3 |>.shift (9, -2) ]
+```
+
+:::figure PILeanManual.TopologyGuide.circleCovers (alt := "On the left a closed curve that goes two times round, above a circle. In the middle a helix with three turns above a circle. On the right a stack of three disks above a disk with the name U. Each part has an arrow p down.")
+:::
+
+# Simplicial Complexes
+%%%
+tag := "topology-complexes"
+%%%
+
+A {name}`PILean.Topology.SimplicialComplex` has a point for each vertex, and a list of facets. A
+facet is the increasing list of its vertices. The faces are all nonempty parts of the facets. Thus
+the complex contains the faces of its simplices 
+({name}`PILean.Topology.SimplicialComplex.face_of_face`).
+
+```lean
+/-- Two triangles with a common edge, and one more edge. -/
+def complex : SimplicialComplex where
+  points := [(0, 0), (3, 0), (3 / 2, 5 / 2), (9 / 2, 5 / 2), (6, 0)]
+  facets := [[0, 1, 2], [1, 2, 3], [3, 4]]
+  names := ["$v_0$", "$v_1$", "$v_2$", "$v_3$", "$v_4$"]
+
+/-- The complex and its barycentric subdivision. -/
+@[figure]
+def subdivision : Picture Rat where
+  title := "A simplicial complex and its barycentric subdivision"
+  elems := [complex.draw, complex.barycentric.draw |>.shift (8, 0)]
+
+/-- The figure and the complex are written out. The two complexes
+have one Euler characteristic, and no two facets overlap. -/
+theorem subdivision_spec :
+    subdivision = {
+      title := "A simplicial complex and its barycentric subdivision"
+      elems :=
+        [complex.draw, complex.barycentric.draw |>.shift (8, 0)] } ∧
+    complex = {
+      points :=
+        [(0, 0), (3, 0), (3 / 2, 5 / 2), (9 / 2, 5 / 2), (6, 0)]
+      facets := [[0, 1, 2], [1, 2, 3], [3, 4]]
+      names := ["$v_0$", "$v_1$", "$v_2$", "$v_3$", "$v_4$"] } ∧
+    complex.fVector = [5, 6, 2] ∧
+    complex.barycentric.fVector = [13, 24, 12] ∧
+    complex.euler = 1 ∧ complex.barycentric.euler = 1 ∧
+    complex.overlaps = [] ∧ complex.barycentric.overlaps = [] := by
+  refine ⟨rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links subdivision subdivision_spec
+```
+
+:::figure PILeanManual.TopologyGuide.subdivision (alt := "On the left two blue triangles with a common edge and an edge on the right, with five named vertices. On the right the same shape, where each triangle is cut into six triangles and the edge into two edges.")
+:::
+
+{name}`PILean.Topology.SimplicialComplex.star`, {name}`PILean.Topology.SimplicialComplex.closedStar`
+and {name}`PILean.Topology.SimplicialComplex.linkOf` give the star and the link of a simplex. The
+theorems {name}`PILean.Topology.SimplicialComplex.mem_star` and
+{name}`PILean.Topology.SimplicialComplex.mem_linkOf` state which simplices they have. `draw` can
+draw such a list of simplices in a color.
+
+```lean
+/-- The closed star and the link of a vertex. -/
+@[figure]
+def starAndLink : Picture Rat where
+  title := "The star and the link of the vertex v₁"
+  width := 260
+  elems :=
+    [ complex.draw [(complex.closedStar [1], .accent 0),
+        (complex.linkOf [1], .accent 1)] ]
+
+/-- The figure and the complex are written out, and the link is a
+path with two edges. -/
+theorem starAndLink_spec :
+    starAndLink = {
+      title := "The star and the link of the vertex v₁"
+      width := 260
+      elems :=
+        [ complex.draw [(complex.closedStar [1], .accent 0),
+            (complex.linkOf [1], .accent 1)] ] } ∧
+    complex = {
+      points :=
+        [(0, 0), (3, 0), (3 / 2, 5 / 2), (9 / 2, 5 / 2), (6, 0)]
+      facets := [[0, 1, 2], [1, 2, 3], [3, 4]]
+      names := ["$v_0$", "$v_1$", "$v_2$", "$v_3$", "$v_4$"] } ∧
+    complex.linkOf [1] = [[0], [2], [3], [0, 2], [2, 3]] := by
+  refine ⟨rfl, rfl, ?_⟩
+  decide +kernel
+
+figure_links_weak starAndLink starAndLink_spec
+```
+
+:::figure PILeanManual.TopologyGuide.starAndLink (alt := "The complex with two triangles and an edge. The two triangles and the edges at the vertex v₁ are blue. The two edges opposite to v₁ are orange, with their three vertices.")
+:::
+
+The command is `figure_links_weak` because the colored triangles are drawn on other triangles. A
+picture that covers a mark can have only a weaker label ({ref "trust"}[Trust and Proofs]).
+
+{name}`PILean.Topology.SimplicialComplex.overlaps` finds two facets that meet in more than a common
+face. If the list is empty, the picture shows the complex as a subset of the plane. The test is
+exact. It does not examine facets with more than three vertices.
+
+```lean -show
+end PILeanManual.TopologyGuide
+```

@@ -149,9 +149,9 @@ def apart (y z : Cubic) : Bool :=
     let q := z.shadow a b
     p.2 < q.1 || q.2 < p.1
 
-/-- The quarter of an ellipse from `c + u` to `c + v`, with the middle `c` and the conjugate radii `u`
-and `v`, as a cubic curve: the usual approximation, whose greatest error is below a thousandth of
-the radius. -/
+/-- The quarter of an ellipse from `c + u` to `c + v`, with the middle `c` and the conjugate radii
+`u` and `v`, as a cubic curve: the usual approximation, whose greatest error is below a thousandth
+of the radius. -/
 def quarter (c u v : QPoint) : Cubic :=
   let k : Rat := 69 / 125
   ⟨vadd c u, vadd (vadd c u) (vsmul k v), vadd (vadd c v) (vsmul k u), vadd c v⟩

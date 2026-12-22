@@ -12,7 +12,7 @@ boundary, counterclockwise, with an exponent `-1` where the arrow of an edge goe
 written as a product:
 
 ```
-def torus : EdgeWord := edge "a" * edge "b" * (edge "a")⁻¹ * (edge "b")⁻¹
+def torus : EdgeWord := side "a" * side "b" * (side "a")⁻¹ * (side "b")⁻¹
 ```
 
 Two edges with one name are identified along their arrows. The corners that this identifies, the
@@ -20,12 +20,12 @@ Euler characteristic and the orientability of the result are computed from the w
 decides them. `EdgeWord.surface?` gives the closed surface with these invariants; that the glued
 polygon is this surface is the classification of closed surfaces, which is not proved here.
 
-The arrows and the names that are drawn are those of the word (`EdgeWord.arrows_length`). The corners
-are rational points of a circle near those of a regular polygon.
+The arrows and the names that are drawn are those of the word (`EdgeWord.arrows_length`). The
+corners are rational points of a circle near those of a regular polygon.
 
 ## Main definitions
 
-* `EdgeWord`, `edge`: the words, with their product and inverse.
+* `EdgeWord`, `side`: the words, with their product and inverse.
 * `EdgeWord.corners`, `vertices`, `euler`, `orientable`, `surface?`, `Glued`.
 * `EdgeWord.sphere`, `torus`, `kleinBottle`, `projectivePlane`, `orientableWord`,
   `nonorientableWord`.
@@ -48,7 +48,7 @@ structure EdgeWord where
   deriving DecidableEq, Repr, Inhabited
 
 /-- The word of one edge with the name `a`. -/
-def edge (a : String) : EdgeWord := ⟨[(a, true)]⟩
+def side (a : String) : EdgeWord := ⟨[(a, true)]⟩
 
 instance : One EdgeWord := ⟨⟨[]⟩⟩
 instance : Mul EdgeWord := ⟨fun u v => ⟨u.edges ++ v.edges⟩⟩
@@ -71,24 +71,24 @@ theorem inv_inv (w : EdgeWord) : w⁻¹⁻¹ = w := by
 /-! ### Words with a name -/
 
 /-- The sphere, `a a⁻¹`. -/
-def sphere : EdgeWord := edge "a" * (edge "a")⁻¹
+def sphere : EdgeWord := side "a" * (side "a")⁻¹
 
 /-- The torus, `a b a⁻¹ b⁻¹`. -/
-def torus : EdgeWord := edge "a" * edge "b" * (edge "a")⁻¹ * (edge "b")⁻¹
+def torus : EdgeWord := side "a" * side "b" * (side "a")⁻¹ * (side "b")⁻¹
 
 /-- The Klein bottle, `a b a⁻¹ b`. -/
-def kleinBottle : EdgeWord := edge "a" * edge "b" * (edge "a")⁻¹ * edge "b"
+def kleinBottle : EdgeWord := side "a" * side "b" * (side "a")⁻¹ * side "b"
 
 /-- The projective plane as a square, `a b a b`. -/
-def projectivePlane : EdgeWord := edge "a" * edge "b" * edge "a" * edge "b"
+def projectivePlane : EdgeWord := side "a" * side "b" * side "a" * side "b"
 
 /-- The orientable surface of genus `g`: the product of the commutators of `aᵢ` and `bᵢ`. -/
 def orientableWord (g : Nat) : EdgeWord :=
-  product ((List.range g).map fun i => commutator (edge s!"a_{i + 1}") (edge s!"b_{i + 1}"))
+  product ((List.range g).map fun i => commutator (side s!"a_{i + 1}") (side s!"b_{i + 1}"))
 
 /-- The surface with `k` crosscaps: the product of the squares of `aᵢ`. -/
 def nonorientableWord (k : Nat) : EdgeWord :=
-  product ((List.range k).map fun i => edge s!"a_{i + 1}" * edge s!"a_{i + 1}")
+  product ((List.range k).map fun i => side s!"a_{i + 1}" * side s!"a_{i + 1}")
 
 /-! ### Invariants -/
 
@@ -223,14 +223,14 @@ its name, in one color for the edges that are identified.
 * `corners` marks the corners, with one color for the corners that are identified.
 * `tint` tints the polygon. -/
 def draw (w : EdgeWord) (palette : List Ink := w.inks) (corners : Bool := true)
-    (tint : Option Ink := some .faint) : Elem K :=
+    (tint : Option Ink := none) : Elem K :=
   let ink := fun k => LinkDiagram.inkOf palette
     (w.names.idxOf (w.edges.getD k default).1)
   let around := (List.range w.size).flatMap fun k =>
     let zs := w.edgeCurve k
     if (w.edges.getD k default).2 then zs else zs.reverse.map Cubic.reverse
   let ground : List (Elem K) := match tint with
-    | some i => [fill (Cubic.path around true) i]
+    | some i => [fill (Cubic.path around) i]
     | none => []
   let lines := (List.range w.size).map fun k => LinkDiagram.inked (ink k) <|
     if w.size ≤ 2 then (Picture.draw (Cubic.path (w.edgeCurve k)) : Elem K)

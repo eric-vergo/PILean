@@ -26,7 +26,8 @@ computed; the ends and the places where one tube goes behind another are exact p
 
 ## Main definitions
 
-* `Piece`, `Cobordism`, `cylinder`, `birth`, `death`, `merge`, `split`, `swap`, `cylinders`.
+* `CobordismPiece`, `Cobordism`, `cylinder`, `birth`, `death`, `merge`, `split`, `swap`,
+  `cylinders`.
 * `Cobordism.euler`, `Cobordism.components`, `Cobordism.genus?`, `Cobordism.rows`.
 * `Cobordism.draw`: the surface as an element of a picture.
 
@@ -41,7 +42,7 @@ namespace PILean.Topology
 open PILean.Picture PILean.Picture.Vec
 
 /-- A piece of a cobordism. -/
-inductive Piece where
+inductive CobordismPiece where
   /-- One circle to one circle. -/
   | cylinder
   /-- No circle to one circle: a disk. -/
@@ -56,27 +57,27 @@ inductive Piece where
   | swap
   deriving DecidableEq, Repr, Inhabited
 
-namespace Piece
+namespace CobordismPiece
 
 /-- The number of circles at the top. -/
-def top : Piece → Nat
+def top : CobordismPiece → Nat
   | .cylinder | .death | .split => 1 | .birth => 0 | .merge | .swap => 2
 
 /-- The number of circles at the bottom. -/
-def bottom : Piece → Nat
+def bottom : CobordismPiece → Nat
   | .cylinder | .birth | .merge => 1 | .death => 0 | .split | .swap => 2
 
 /-- The Euler characteristic. -/
-def euler : Piece → Int
+def euler : CobordismPiece → Int
   | .cylinder | .swap => 0 | .birth | .death => 1 | .merge | .split => -1
 
-end Piece
+end CobordismPiece
 
 /-- A surface between `m` circles at the top and `n` circles at the bottom, as an expression in the
 pieces. -/
 inductive Cobordism : Nat → Nat → Type where
   /-- One piece. -/
-  | piece (p : Piece) : Cobordism p.top p.bottom
+  | piece (p : CobordismPiece) : Cobordism p.top p.bottom
   /-- The empty surface. -/
   | empty : Cobordism 0 0
   /-- `g` under `f`. -/
@@ -132,44 +133,44 @@ theorem euler_sum {a b c d : Nat} (f : Cobordism a b) (g : Cobordism c d) :
 /-! ### Rows -/
 
 /-- The rows of pieces from the top. In `f + g` the shorter surface goes on with cylinders. -/
-def rows {a b : Nat} : Cobordism a b → List (List Piece)
+def rows {a b : Nat} : Cobordism a b → List (List CobordismPiece)
   | .piece p => [[p]]
   | .empty => []
   | .comp f g => f.rows ++ g.rows
   | @sum _ b _ d f g =>
-    let more := fun (n k : Nat) => List.replicate k (List.replicate n Piece.cylinder)
+    let more := fun (n k : Nat) => List.replicate k (List.replicate n CobordismPiece.cylinder)
     List.zipWith (· ++ ·) (f.rows ++ more b (g.rows.length - f.rows.length))
       (g.rows ++ more d (f.rows.length - g.rows.length))
 
 /-- The number of circles at the top of a row. -/
-def topOf (r : List Piece) : Nat := (r.map Piece.top).sum
+def topOf (r : List CobordismPiece) : Nat := (r.map CobordismPiece.top).sum
 
 /-- The number of circles at the bottom of a row. -/
-def bottomOf (r : List Piece) : Nat := (r.map Piece.bottom).sum
+def bottomOf (r : List CobordismPiece) : Nat := (r.map CobordismPiece.bottom).sum
 
 /-- The rows go from `m` circles to `n` circles, each row from the circles with which the row above
 ends. -/
-def Fit : Nat → List (List Piece) → Nat → Prop
+def Fit : Nat → List (List CobordismPiece) → Nat → Prop
   | m, [], n => m = n
   | m, r :: rs, n => topOf r = m ∧ Fit (bottomOf r) rs n
 
-theorem fit_append {a b c : Nat} {rs ss : List (List Piece)} (h : Fit a rs b) (h' : Fit b ss c) :
-    Fit a (rs ++ ss) c := by
+theorem fit_append {a b c : Nat} {rs ss : List (List CobordismPiece)} (h : Fit a rs b)
+    (h' : Fit b ss c) : Fit a (rs ++ ss) c := by
   induction rs generalizing a with
   | nil => cases h; exact h'
   | cons r rs ih => exact ⟨h.1, ih h.2⟩
 
 theorem fit_cylinders (n k : Nat) :
-    Fit n (List.replicate k (List.replicate n Piece.cylinder)) n := by
+    Fit n (List.replicate k (List.replicate n CobordismPiece.cylinder)) n := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    have h : topOf (List.replicate n Piece.cylinder) = n ∧
-        bottomOf (List.replicate n Piece.cylinder) = n := by
-      simp [topOf, bottomOf, Piece.top, Piece.bottom]
+    have h : topOf (List.replicate n CobordismPiece.cylinder) = n ∧
+        bottomOf (List.replicate n CobordismPiece.cylinder) = n := by
+      simp [topOf, bottomOf, CobordismPiece.top, CobordismPiece.bottom]
     exact ⟨h.1, by rw [h.2]; exact ih⟩
 
-theorem fit_zip {a b c d : Nat} {rs ss : List (List Piece)} (hl : rs.length = ss.length)
+theorem fit_zip {a b c d : Nat} {rs ss : List (List CobordismPiece)} (hl : rs.length = ss.length)
     (h : Fit a rs b) (h' : Fit c ss d) : Fit (a + c) (List.zipWith (· ++ ·) rs ss) (b + d) := by
   induction rs generalizing a c ss with
   | nil =>
@@ -200,7 +201,7 @@ theorem rows_fit {a b : Nat} (f : Cobordism a b) : Fit a f.rows b := by
 
 /-- The components that the circles at the bottom of a row belong to, and the number of components
 so far, from the same data at its top. `fresh` is a number that no component has. -/
-def join : List Piece → List Nat → (fresh count : Nat) → List Nat × Nat × Nat
+def join : List CobordismPiece → List Nat → (fresh count : Nat) → List Nat × Nat × Nat
   | [], cs, fresh, count => (cs, fresh, count)
   | .birth :: ps, cs, fresh, count =>
     let (ds, fresh', count') := join ps cs (fresh + 1) (count + 1)
@@ -221,7 +222,7 @@ def join : List Piece → List Nat → (fresh count : Nat) → List Nat × Nat �
   | _ :: _, cs, fresh, count => (cs, fresh, count)
 
 /-- The pairs of components that the mergers of a row join. -/
-def merged : List Piece → List Nat → List (Nat × Nat)
+def merged : List CobordismPiece → List Nat → List (Nat × Nat)
   | [], _ => []
   | p :: ps, cs =>
     let rest := merged ps (cs.drop p.top)
@@ -230,7 +231,7 @@ def merged : List Piece → List Nat → List (Nat × Nat)
     | _, _ => rest
 
 /-- The components and their number after one more row. -/
-def step (state : List Nat × Nat × Nat) (row : List Piece) : List Nat × Nat × Nat :=
+def step (state : List Nat × Nat × Nat) (row : List CobordismPiece) : List Nat × Nat × Nat :=
   let (cs, fresh, count) := state
   let rename := fun (pairs : List (Nat × Nat)) => pairs.foldl (init := (cs, count, pairs))
     fun (cs, count, todo) _ => match todo with
@@ -274,7 +275,7 @@ def side (x x' y : Rat) : Cubic :=
 
 /-- The lines of a piece whose top is at the height `y`, with the middles of its circles at the top
 and at the bottom. -/
-def lines (p : Piece) (tops bottoms : List Rat) (y : Rat) : List (List Cubic) :=
+def lines (p : CobordismPiece) (tops bottoms : List Rat) (y : Rat) : List (List Cubic) :=
   let r := radius
   let low := y - pitch
   match p, tops, bottoms with
@@ -299,7 +300,7 @@ def lines (p : Piece) (tops bottoms : List Rat) (y : Rat) : List (List Cubic) :=
   | _, _, _ => []
 
 /-- The lines of a row, from the numbers of circles that are on the left of what is left of it. -/
-def rowLines (m n : Nat) (y : Rat) : List Piece → (i j : Nat) → List (List Cubic)
+def rowLines (m n : Nat) (y : Rat) : List CobordismPiece → (i j : Nat) → List (List Cubic)
   | [], _, _ => []
   | p :: ps, i, j =>
     lines p ((List.range p.top).map fun k => place m (i + k))
@@ -307,7 +308,7 @@ def rowLines (m n : Nat) (y : Rat) : List Piece → (i j : Nat) → List (List C
       rowLines m n y ps (i + p.top) (j + p.bottom)
 
 /-- The lines of all rows, from the height `y` down. -/
-def allLines : List (List Piece) → Rat → List (List Cubic)
+def allLines : List (List CobordismPiece) → Rat → List (List Cubic)
   | [], _ => []
   | r :: rs, y => rowLines (topOf r) (bottomOf r) y r 0 0 ++ allLines rs (y - pitch)
 

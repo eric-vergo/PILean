@@ -341,8 +341,8 @@ def torusWord (p q : Nat) : BraidWord p :=
     ⟨i, true, by have := List.mem_range.1 h; omega⟩⟩ q
 
 /-- The stop number `l` of the torus link of type `(p, q)`. The strand that starts as the number `i`
-is at the angle `a = l / (2 p)` of the tube, in turns, where it is at the fraction `(p a - i) / q` of
-the way round. Seen from above, the strand on the upper half of the tube is over, and two strands
+is at the angle `a = l / (2 p)` of the tube, in turns, where it is at the fraction `(p a - i) / q`
+of the way round. Seen from above, the strand on the upper half of the tube is over, and two strands
 cross where `l` is not divisible by `p`. -/
 def torusStop (p q i l : Nat) : Stop :=
   -- the angle of the tube, and its mirror image below the middle of the tube
@@ -358,10 +358,11 @@ def torusStop (p q i l : Nat) : Stop :=
   ⟨Vec.vsmul r u, if l % p = 0 then .plain else if up then .over else .under,
     some (Vec.vadd (Vec.vsmul out u) (Vec.vsmul r (u.2, -u.1)))⟩
 
-/-- The torus link of type `(p, q)`, with `p` strands round the center and `(p - 1) q` crossings, all
-positive: the view of the standard torus from above. It is a knot when `p` and `q` have no common
-divisor, and else it has as many components as their greatest common divisor. `torusKnot 2 3` is a
-trefoil. For `p ≤ 1` or `q ≤ 2` the closure of `torusWord p q` is drawn. -/
+/-- The torus link of type `(p, q)`, with `p` strands round the center and `(p - 1) q` crossings,
+all positive: the view of the standard torus from above. It is a knot when `p` and `q` have no
+common divisor, and else it has as many components as their greatest common divisor. `torusKnot 2 3`
+is a trefoil. The diagram is in a disk of the radius `(8 / 5) max(1, p / 2) + max(1, q / 5)`. For
+`p ≤ 1` or `q ≤ 2` the closure of `torusWord p q` is drawn. -/
 def torusKnot (p q : Nat) : LinkDiagram :=
   if p ≤ 1 ∨ q ≤ 2 then (torusWord p q).ring
   else

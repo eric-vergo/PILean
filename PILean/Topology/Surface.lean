@@ -146,7 +146,7 @@ def lineOf (s : Strand) : Elem K := Picture.draw (Cubic.path s.curves s.closed)
 
 /-- The region of the surface on the page: the outline without the openings of the holes. -/
 def region (s : ClosedSurface) : Picture.Path (Coord K) :=
-  let part := fun (zs : List Cubic) => match (Cubic.path zs true : Picture.Path (Coord K)) with
+  let part := fun (zs : List Cubic) => match (Cubic.path zs : Picture.Path (Coord K)) with
     | .segs ss _ => ss
     | _ => []
   .segs (part s.outline.curves ++ s.holes.flatMap fun (low, up) =>

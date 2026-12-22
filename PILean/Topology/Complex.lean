@@ -214,8 +214,8 @@ def chains : Nat → List Nat → List (List (List Nat))
     else ((parts s).filter (·.length + 1 = s.length)).flatMap fun t =>
       (chains fuel t).map (· ++ [s])
 
-/-- The barycentric subdivision: a vertex for each face, at its barycenter, and a facet for each full
-chain of faces of a facet. The vertices are numbered as `faces` lists them, by dimension. -/
+/-- The barycentric subdivision: a vertex for each face, at its barycenter, and a facet for each
+full chain of faces of a facet. The vertices are numbered as `faces` lists them, by dimension. -/
 def barycentric (K : SimplicialComplex) : SimplicialComplex where
   points := K.faces.map K.barycenter
   facets := K.facets.flatMap fun f => (chains f.length f).map fun c => c.map K.faces.idxOf
@@ -278,7 +278,7 @@ def triangles (K : SimplicialComplex) (fs : List (List Nat)) : Picture.Path (Coo
     | [a, b, c] =>
       -- all in one direction round, so that the region of each is filled
       let (b, c) := if vcross (vsub b a) (vsub c a) < 0 then (c, b) else (b, c)
-      [.move (pt a), .line (pt b), .line (pt c), .close]
+      [.move (pt a), .line (pt b), .line (pt c), .line (pt a)]
     | _ => [])
 
 /-- The triangles, the edges and the vertices of a list of faces. -/
@@ -295,8 +295,8 @@ def drawFaces (K : SimplicialComplex) (fs : List (List Nat)) (ink : Option Ink) 
   (ground, edges ++ dots)
 
 /-- The side of the vertex number `i` for its name: the one that is farthest from the directions of
-the edges at the vertex. -/
-def sideOf (K : SimplicialComplex) (i : Nat) : Side :=
+the edges at the vertex, with the greatest cosine of its angle to one of them. -/
+def sideOf (K : SimplicialComplex) (i : Nat) : Side × Rat :=
   let p := K.points.getD i (0, 0)
   let edges := (K.facesOf 1).filterMap fun s => match s with
     | [a, b] => if a = i then some b else if b = i then some a else none
@@ -310,7 +310,7 @@ def sideOf (K : SimplicialComplex) (i : Nat) : Side :=
   -- the greatest cosine of the angle to an edge
   let near := fun (u : QPoint) => ways.foldl (fun m d => max m (vdot u d)) (-1)
   (sides.foldl (init := (Side.right, (2 : Rat))) fun best (s, u) =>
-    if near u < best.2 then (s, near u) else best).1
+    if near u < best.2 then (s, near u) else best)
 
 /-- The complex as an element of a picture: its triangles tinted, its edges, its vertices, and the
 names of the vertices. `marked` has families of faces, each drawn on top in its ink: for example
@@ -323,8 +323,11 @@ def draw (K : SimplicialComplex) (marked : List (List (List Nat) × Ink) := []) 
     let p := K.points.getD i (0, 0)
     if s = "" then none
     else
-      let (dx, dy) := (K.sideOf i).dir
-      some (node "" s |>.pos (.nudge (pt p) (8 * dx, 8 * dy)))
+      let (side, near) := K.sideOf i
+      let (dx, dy) := side.dir
+      -- between two edges with a small angle the name is farther away
+      let far : Rat := if near < 7 / 10 then 8 else 14
+      some (node "" s |>.pos (.nudge (pt p) (far * dx, far * dy)))
   scope (ground ++ families.flatMap (·.1) ++ lines ++ families.flatMap (·.2) ++ texts)
 
 end Draw
