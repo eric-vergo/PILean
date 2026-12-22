@@ -9,17 +9,19 @@ import PILean.Panel.CommDiagram
 
 Two read-backs take a panel apart by the names and the coordinates of its elements, without the
 diagram: `Panel.drawnObjects` lists the nodes with a name of an object, and `Panel.drawnArrows` the
-arrows, each with the object that its first line starts at and the object that its last line ends at.
-The theorems say that for a panel of a `CommDiagram` they give back the data, for every diagram and
-for all options.
+arrows, each with the object that its first line starts at and the object that its last line ends
+at. The theorems say that for a panel of a `CommDiagram` they give back the data, for every diagram
+and for all options.
 
-They are about the elements of the panel. That the core draws an element where its coordinates say is
-the subject of `PILean.Picture.Resolve` and `PILean.Picture.Place`; that no two names collide, and that
-each arrow ends at an object that exists, is `Picture.problems`, which is computed for a picture.
+They are about the elements of the panel. That the core draws an element where its coordinates say
+is the subject of `PILean.Picture.Resolve` and `PILean.Picture.Place`; that no two names collide,
+and that each arrow ends at an object that exists, is `Picture.problems`, which is computed for a
+picture.
 
 ## Main results
 
-* `CommDiagram.drawnObjects_panelWith`: the named nodes are the objects at their positions, in order.
+* `CommDiagram.drawnObjects_panelWith`: the named nodes are the objects at their positions, in
+  order.
 * `CommDiagram.drawnArrows_panelWith`: the edges are the arrows, in order, but for those that the
   options do not draw.
 * `Impl.Wire.start_object`, `Impl.Wire.finish_object`: every shaft of an arrow starts at the
@@ -128,9 +130,9 @@ theorem isObject_label (k j : Nat) (t : String) :
   simp
 
 /-- The names of tips and tails are not those of pieces. -/
-theorem isArrow_append (k : Nat) {t : String} (h : 't' ∈ t.toList) :
-    isArrow (cdArrow k ++ t) = false := by
-  simp [isArrow, String.toList_append, h]
+theorem isArrow_append (k j : Nat) {t : String} (h : 't' ∈ t.toList) :
+    isArrow (numbered (cdArrow k ++ t) j) = false := by
+  simp [isArrow, numbered_toList, String.toList_append, h]
 
 /-- A name that starts with another letter is not that of an arrow. -/
 theorem isArrow_of_head {s : String} (h : s.toList.head? ≠ some 'a') : isArrow s = false := by
@@ -140,8 +142,8 @@ end Impl
 
 /-! ### Read-backs -/
 
-/-- The object that a coordinate is at, when it is the border or an anchor of one, or moved from there
-on the page. -/
+/-- The object that a coordinate is at, when it is the border or an anchor of one, or moved from
+there on the page. -/
 def _root_.PILean.Picture.Coord.objectAt? : Coord Rat → Option String
   | .border n _ => if Impl.isObject n then some n else none
   | .anchor n _ => if Impl.isObject n then some n else none
@@ -200,7 +202,8 @@ namespace Impl
   split <;> rfl
 
 /-- The object of an end, by its name. -/
-def objectOf (o : Option String) : Option String := o.bind fun n => if isObject n then some n else none
+def objectOf (o : Option String) : Option String :=
+  o.bind fun n => if isObject n then some n else none
 
 namespace Wire
 
@@ -344,13 +347,15 @@ theorem pieces_last (ss : List Stop) (first : Option Stop) (js : List Rat) :
     | joint u => exact go first (u :: js)
     | gap u b a =>
       obtain ⟨ps, p, h, hp, hq⟩ := go (some (.gap u b a)) []
-      refine ⟨⟨first, js.reverse, some (.gap u b a)⟩ :: ps, p, by simp [pieces, h], hp, fun q hm => ?_⟩
+      refine ⟨⟨first, js.reverse, some (.gap u b a)⟩ :: ps, p, by simp [pieces, h], hp,
+        fun q hm => ?_⟩
       rcases List.mem_cons.1 hm with rfl | hm
       · exact ⟨_, List.mem_cons_self .., rfl⟩
       · exact hq q hm
     | text u n =>
       obtain ⟨ps, p, h, hp, hq⟩ := go (some (.text u n)) []
-      refine ⟨⟨first, js.reverse, some (.text u n)⟩ :: ps, p, by simp [pieces, h], hp, fun q hm => ?_⟩
+      refine ⟨⟨first, js.reverse, some (.text u n)⟩ :: ps, p, by simp [pieces, h], hp,
+        fun q hm => ?_⟩
       rcases List.mem_cons.1 hm with rfl | hm
       · exact ⟨_, List.mem_cons_self .., rfl⟩
       · exact hq q hm
@@ -451,7 +456,7 @@ theorem textElems_none {β : Type} (w : Wire) (l : Rat) (f : Elem Rat → Option
   simp [textElems, List.filterMap_eq_nil_iff, h]
 
 theorem stub_none {β : Type} (w : Wire) (n c d e b l) (f : Elem Rat → Option β)
-    (h : ∀ ss st, f (.leaf (.path n (.segs ss) st)) = none) :
+    (h : ∀ j ss st, f (.leaf (.path (numbered n j) (.segs ss) st)) = none) :
     (w.stub n c d e b l).filterMap f = [] := by
   unfold stub
   dsimp only
@@ -473,8 +478,8 @@ theorem elems_start (w : Wire) (l c : Rat) (ss : List Stop) (k : Nat) (hn : w.na
     (hs : ∀ s ∈ ss, s.Free) :
     (w.elems l c ss).filterMap Elem.arrowStart? =
       if w.style.phantom then [] else ((objectOf w.source).map (cdArrow k, ·)).toList := by
-  have h1 := arrowStart?_of _ (isArrow_append k (t := "-tail") (by decide))
-  have h2 := arrowStart?_of _ (isArrow_append k (t := "-tip") (by decide))
+  have h1 j := arrowStart?_of _ (isArrow_append k j (t := "-tail") (by decide))
+  have h2 j := arrowStart?_of _ (isArrow_append k j (t := "-tip") (by decide))
   unfold elems
   split
   · simp [textElems_none w l Elem.arrowStart? fun _ _ _ _ _ => rfl]
@@ -482,8 +487,8 @@ theorem elems_start (w : Wire) (l c : Rat) (ss : List Stop) (k : Nat) (hn : w.na
   split
   · next side size n _ hw =>
     obtain ⟨⟨r, rs, hr⟩, _⟩ := rails_cases w.style.shaft
-    simp only [List.filterMap_append, hn, stub_none _ _ _ _ _ _ _ _ h1, stub_none _ _ _ _ _ _ _ _ h2,
-      List.append_nil]
+    simp only [List.filterMap_append, hn, stub_none _ _ _ _ _ _ _ _ h1,
+      stub_none _ _ _ _ _ _ _ _ h2, List.append_nil]
     have hb := baseName_numbered k 0
     have ha := isArrow_numbered k 0
     simp only [numbered, ite_true] at ha hb
@@ -519,8 +524,8 @@ theorem elems_end (w : Wire) (l c : Rat) (ss : List Stop) (k : Nat) (hn : w.name
     (hs : ∀ s ∈ ss, s.Free) (hl : w.style.path.isLoop = true → w.source = w.target) :
     (w.elems l c ss).filterMap Elem.arrowEnd? =
       if w.style.phantom then [] else ((objectOf w.target).map (cdArrow k, ·)).toList := by
-  have h1 := arrowEnd?_of _ (isArrow_append k (t := "-tail") (by decide))
-  have h2 := arrowEnd?_of _ (isArrow_append k (t := "-tip") (by decide))
+  have h1 j := arrowEnd?_of _ (isArrow_append k j (t := "-tail") (by decide))
+  have h2 j := arrowEnd?_of _ (isArrow_append k j (t := "-tip") (by decide))
   unfold elems
   split
   · simp [textElems_none w l Elem.arrowEnd? fun _ _ _ _ _ => rfl]
@@ -528,8 +533,8 @@ theorem elems_end (w : Wire) (l c : Rat) (ss : List Stop) (k : Nat) (hn : w.name
   split
   · next side size n hpath hw =>
     obtain ⟨_, ⟨rs, r, hr⟩⟩ := rails_cases w.style.shaft
-    simp only [List.filterMap_append, hn, stub_none _ _ _ _ _ _ _ _ h1, stub_none _ _ _ _ _ _ _ _ h2,
-      List.append_nil]
+    simp only [List.filterMap_append, hn, stub_none _ _ _ _ _ _ _ _ h1,
+      stub_none _ _ _ _ _ _ _ _ h2, List.append_nil]
     have hb := baseName_numbered k 0
     have ha := isArrow_numbered k 0
     simp only [numbered, ite_true] at ha hb
@@ -645,8 +650,6 @@ theorem rest_filterMap {β : Type} (D : CommDiagram) (o : CDOptions) (f : Elem R
     rfl
   have hc' (k : Nat) (j : Nat) : (Diagram.Impl.numbered (cdCell k) j).toList.head? = some 'c' := by
     simpa using hc k "" j
-  have hs (k : Nat) (t : String) : (cdCell k ++ t).toList.head? = some 'c' := by
-    simpa [Diagram.Impl.numbered] using hc k t 0
   rw [List.filterMap_append, List.append_eq_nil_iff]
   constructor
   · rw [List.filterMap_eq_nil_iff]
@@ -672,9 +675,8 @@ theorem rest_filterMap {β : Type} (D : CommDiagram) (o : CDOptions) (f : Elem R
       dsimp only at he
       split at he
       · simp at he
-      · rw [List.mem_singleton] at he
-        subst he
-        exact hp _ _ _ _ (Diagram.Impl.isArrow_of_head (by rw [hw, hs]; decide))
+      · obtain ⟨⟨⟨x, y⟩, j⟩, _, rfl⟩ := List.mem_map.1 he
+        exact hp _ _ _ _ (Diagram.Impl.isArrow_of_head (by rw [hw, hc]; decide))
     split
     · exact text w hw e
     · dsimp only
@@ -693,8 +695,8 @@ theorem objectElems_none {β : Type} (D : CommDiagram) (o : CDOptions) (f : Elem
     (h : ∀ n c t s d, f (.leaf (.node n c t s d)) = none) : (D.objectElems o).filterMap f = [] := by
   simp [objectElems, List.filterMap_eq_nil_iff, h]
 
-/-- **The nodes with names of objects are the objects**, in order: each has the text of its object, and
-is at `unit` times the position of it. -/
+/-- **The nodes with names of objects are the objects**, in order: each has the text of its object,
+and is at `unit` times the position of it. -/
 theorem drawnObjects_panelWith (D : CommDiagram) (o : CDOptions) :
     (D.panelWith o).drawnObjects = (List.range D.n).map fun i =>
       (cdObject i, .pt (qscale o.unit (D.pos.getD i (0, 0))), cdText (D.objectLabel i)) := by
@@ -724,8 +726,7 @@ theorem drawnObjects_panelWith (D : CommDiagram) (o : CDOptions) :
       dsimp only at he
       split at he
       · simp at he
-      · rw [List.mem_singleton] at he
-        subst he
+      · obtain ⟨⟨⟨x, y⟩, j⟩, _, rfl⟩ := List.mem_map.1 he
         rfl
     unfold Diagram.Impl.Wire.elems
     split
@@ -774,8 +775,9 @@ theorem arrowEnds_panelWith (D : CommDiagram) (o : CDOptions) :
   simp only [Picture.Panel.arrowEnds, panelWith, List.filterMap_append, h1, h3,
     objectElems_none D o Elem.arrowEnd? fun _ _ _ _ _ => rfl, List.nil_append, List.append_nil]
 
-/-- **The edges are the arrows**, in order: the lines of each arrow that is drawn start at its source
-and end at its target, and there are no others. -/
+/-- **The edges are the arrows**, in order: for each arrow that is drawn, the first line starts
+at its source and the last line ends at its target, and there are no other arrows.
+`Impl.Wire.start_object` and `Impl.Wire.finish_object` say it for every shaft of an arrow. -/
 theorem drawnArrows_panelWith (D : CommDiagram) (o : CDOptions) :
     (D.panelWith o).drawnArrows = (D.drawn o).map fun (a, k) =>
       ((cdArrow k, cdObject a.src), cdArrow k, cdObject a.tgt) := by

@@ -17,10 +17,11 @@ Everything is rational arithmetic, so the kernel computes it. The operations are
 
 * **Exact**: the point of a route at a rational parameter (`Route.at_`), the part of a route between
   two parameters (`Route.part`), the parameters where two straight routes meet (`Route.meets`).
-* **Rounded**: a direction of length one (`Route.unit`), and the direction of a turn (`Route.ofTurn`),
-  which a rational point need not have. They give lengths on the page only (the width of a gap, the
-  distance between two shafts) and the control points of a cut curve that is given by directions.
-  Where two curves meet is found on polygons with `Route.pieces` sides for each curve.
+* **Rounded**: a direction of length one (`Route.unit`), and the direction of a turn
+  (`Route.ofTurn`), which a rational point need not have. They give lengths on the page only (the
+  width of a gap, the distance between two shafts) and the control points of a cut curve that is
+  given by directions. Where two curves meet is found on polygons with `Route.pieces` sides for each
+  curve.
 
 ## Main definitions
 
@@ -203,9 +204,9 @@ def lengthTo (r : Route) (u : Rat) : Rat :=
   r.sides.foldl (init := 0) fun l ((v, v'), a, b) =>
     if u ≤ v then l else l + norm (qsub b a) * (min 1 ((u - v) / (v' - v)))
 
-/-- The moves of the points of a polygon that put each of its sides `s` to the left: across the first
-and the last side at the ends, and to the meeting point of the two moved sides at a corner. A corner
-that turns back takes the move of the side before it. Rounded, in the unit of `s`. -/
+/-- The moves of the points of a polygon that put each of its sides `s` to the left: across the
+first and the last side at the ends, and to the meeting point of the two moved sides at a corner. A
+corner that turns back takes the move of the side before it. Rounded, in the unit of `s`. -/
 def offsets (s : Rat) (ps : List QPoint) : List QPoint :=
   let rec go (last : Option QPoint) : List QPoint → List QPoint
     | [] => []

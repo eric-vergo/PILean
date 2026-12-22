@@ -22,15 +22,16 @@ def g : Diagram.CDGrid where
 def fig : Picture Rat := g.picture
 ```
 
-An empty text is an empty cell. `CDGrid.toCommDiagram` is the diagram with the objects at the centers
-of their cells, so its claims (`FinMaps.Commutes`) and the theorems of `PILean.Panel.CommProofs` are
-those of any other `CommDiagram`.
+An empty text is an empty cell. `CDGrid.toCommDiagram` is the diagram with the objects at the
+centers of their cells, so its claims (`FinMaps.Commutes`) and the theorems of
+`PILean.Panel.CommProofs` are those of any other `CommDiagram`.
 
 ## The sizes
 
 The size of a text is a function of the grid, `CDGrid.size`, and every theorem holds for each such
-function. The usual one is `cdTextSize`, an estimate that the kernel computes. `CDGrid.measured` takes the sizes from the typesetter instead: the columns
-then are as wide as the texts that are drawn, and the kernel no longer computes the positions.
+function. The usual one is `cdTextSize`, an estimate that the kernel computes. `CDGrid.measured`
+takes the sizes from the typesetter instead: the columns then are as wide as the texts that are
+drawn, and the kernel no longer computes the positions.
 
 A length of the grid is in points, and 28 points are one unit. `CDGrid.picture` has this unit; in a
 picture that is fitted to another width, the distances grow or shrink and the texts do not.
@@ -57,7 +58,8 @@ namespace PILean.Diagram
 
 /-! ### Grids -/
 
-/-- A separation between rows or between columns: those of tikz-cd by name, or a length in points. -/
+/-- A separation between rows or between columns: those of tikz-cd by name, or a length in points.
+-/
 inductive CDSep where
   /-- 4.5 points between rows, 6 between columns. -/
   | tiny
@@ -140,7 +142,8 @@ def Impl.largest (qs : List Rat) : Rat := qs.foldr max 0
 
 /-- The width of column `j`, in points: that of its widest text. -/
 def colWidth (g : CDGrid) (j : Nat) : Rat :=
-  Impl.largest (g.rows.map fun r => if (r.getD j "").isEmpty then 0 else (g.size (cdText (r.getD j ""))).1)
+  Impl.largest (g.rows.map fun r =>
+    if (r.getD j "").isEmpty then 0 else (g.size (cdText (r.getD j ""))).1)
 
 /-- The height of row `i`, in points: that of its highest text. -/
 def rowHeight (g : CDGrid) (i : Nat) : Rat :=
@@ -175,8 +178,9 @@ def filled (g : CDGrid) : List ((Nat × Nat) × String) :=
 /-- The number of the object of a cell; for an empty cell, a number that no object has. -/
 def index (g : CDGrid) (p : Nat × Nat) : Nat := g.filled.findIdx (·.1 == p)
 
-/-- The diagram of the grid: the cells that are not empty, row by row, each at its center. An arrow from
-or to an empty cell makes the diagram not valid (`CommDiagram.Valid`), and its panel has a problem. -/
+/-- The diagram of the grid: the cells that are not empty, row by row, each at its center. An arrow
+from or to an empty cell makes the diagram not valid (`CommDiagram.Valid`), and its panel has a
+problem. -/
 def toCommDiagram (g : CDGrid) : CommDiagram where
   objects := (g.filled.map (·.2)).toArray
   pos := (g.filled.map fun c => g.center c.1).toArray
@@ -200,8 +204,8 @@ def panel (g : CDGrid) : Picture.Panel Rat := g.toCommDiagram.panelWith g.drawOp
 def picture (g : CDGrid) (title : String := "") : Picture Rat :=
   { elems := g.panel.body, unit := some 28, title }
 
-/-- The grid with the sizes of its texts taken from the typesetter: `m` is the measure of the theme that
-the picture is drawn in, as `Picture.Theme.measure` gives it. Each text is measured once. -/
+/-- The grid with the sizes of its texts taken from the typesetter: `m` is the measure of the theme
+that the picture is drawn in, as `Picture.Theme.measure` gives it. Each text is measured once. -/
 def measured (g : CDGrid) (m : Picture.Measure) : CDGrid :=
   let sizes := (g.filled.map fun c => cdText c.2).eraseDups.map fun s =>
     let b := m.text s none none

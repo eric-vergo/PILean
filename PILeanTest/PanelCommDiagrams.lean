@@ -38,8 +38,9 @@ open Lean Meta PILean PILean.Diagram PILean.Exact PILean.Picture PILean.Trust
 def square : CommDiagram where
   objects := #["A", "B", "C", "D"]
   pos := #[(0, 1), (1, 1), (0, 0), (1, 0)]
-  arrows := [{ src := 0, tgt := 1, label := "f" }, { src := 0, tgt := 2, label := "g", swap := true },
-    { src := 1, tgt := 3, label := "h" }, { src := 2, tgt := 3, label := "k", swap := true }]
+  arrows := [{ src := 0, tgt := 1, label := "f" },
+    { src := 0, tgt := 2, label := "g", swap := true }, { src := 1, tgt := 3, label := "h" },
+    { src := 2, tgt := 3, label := "k", swap := true }]
   paths := [(0, [0, 2], [1, 3])]
 
 /-- The square, a circle with a point beside it, and an arrow from the object `B` to the point. -/
@@ -60,16 +61,19 @@ def place (pic : Picture Rat) (id : String) : Option (Rat × Rat) :=
 /-- The objects of the panel are at `3/2` times their positions. -/
 theorem beside_places :
     ["cd.v0", "cd.v1", "cd.v2", "cd.v3"].map (place beside) =
-      [some (0, 3 / 2 + 1 / 4), some (3 / 2, 3 / 2 + 1 / 4), some (0, 1 / 4), some (3 / 2, 1 / 4)] := by
+      [some (0, 3 / 2 + 1 / 4), some (3 / 2, 3 / 2 + 1 / 4), some (0, 1 / 4),
+        some (3 / 2, 1 / 4)] := by
   decide +kernel
 
-/-- The edges of the panel, computed. `CommDiagram.drawnArrows_panelWith` says it for all diagrams. -/
+/-- The edges of the panel, computed. `CommDiagram.drawnArrows_panelWith` says it for all diagrams.
+-/
 theorem square_arrows :
     square.panel.drawnArrows =
       [(("a0", "v0"), "a0", "v1"), (("a1", "v0"), "a1", "v2"), (("a2", "v1"), "a2", "v3"),
         (("a3", "v2"), "a3", "v3")] := by
   decide +kernel
 
+/-- The picture of the square that a theorem is linked to. -/
 @[figure] def linkedSquare : Picture Rat := square.panel.picture
 
 /-- The picture is that of the square: its objects are at their positions, its arrows join them, and
@@ -106,7 +110,8 @@ def pullback : CDGrid where
 def pushout : CDGrid where
   rows := [["Z", "X"], ["Y", "X +_Z Y"]]
   arrows := [{ src := (0, 0), tgt := (0, 1) }, { src := (0, 0), tgt := (1, 0) },
-    { src := (0, 1), tgt := (1, 1), style := .mono }, { src := (1, 0), tgt := (1, 1), style := .epi }]
+    { src := (0, 1), tgt := (1, 1), style := .mono },
+    { src := (1, 0), tgt := (1, 1), style := .epi }]
   corners := [((1, 1), (0, 0))]
   colSep := .huge
   rowSep := .points 30
@@ -160,8 +165,9 @@ def snake : CDGrid :=
   let left := (snakeRows.center (0, 0)).1 - 3 / 4
   { snakeRows with arrows := snakeRows.arrows ++
       [{ src := (0, 3), tgt := (3, 1), label := "\\delta"
-         style := { over := true, path := .through [(right, (snakeRows.center (0, 0)).2),
-           (right, y), (left, y), (left, (snakeRows.center (3, 0)).2)] } }] }
+         style := { over := true, label := some { text := "", pos := 9 / 20 }
+                    path := .through [(right, (snakeRows.center (0, 0)).2), (right, y), (left, y),
+                      (left, (snakeRows.center (3, 0)).2)] } }] }
 
 /-- Loops on the four sides, arrows beside each other, and a loop with two shafts. -/
 def loops : CommDiagram where
@@ -192,8 +198,8 @@ theorem more_clean :
       (cells.panelWith cellOptions).picture.hidden = []) := by
   decide +kernel
 
-/-- A style without a path keeps the bend and the loop of the data, and a loop is never drawn between
-two objects. -/
+/-- A style without a path keeps the bend and the loop of the data, and a loop is never drawn
+between two objects. -/
 theorem kept_paths :
     (loops.styleOf loopOptions 2).path = .loop .below (3 / 2) ∧
     (cells.styleOf { styles := [(0, .mono)] } 0).path = .bend (3 / 8) ∧
@@ -201,8 +207,8 @@ theorem kept_paths :
     (loops.styleOf { styles := [(0, { path := .bend 1 })] } 0).path = .loop .above 1 := by
   decide +kernel
 
-/-- Straight arrows between the same two objects stand 6 points apart, in both directions, and an arrow
-with a shift of its own or on another path does not count. -/
+/-- Straight arrows between the same two objects stand 6 points apart, in both directions, and an
+arrow with a shift of its own or on another path does not count. -/
 theorem parallel_shifts :
     [5, 6, 7, 8, 9].map (fun k => loops.shiftOf loopOptions k (loops.arrows.getD k default)) =
       [3, 3, 6, 0, -6] ∧
@@ -245,8 +251,8 @@ def close : CommDiagram where
 def closeOptions : CDOptions where
   styles := [(1, { over := true }), (2, { over := true, path := .through [(19 / 20, 1 / 10)] })]
 
-/-- Where a gap would leave no end of an arrow there is none, and the list of the crossings says so. So
-no tip of an arrow turns around. With a unit three times as large there is room for both. -/
+/-- Where a gap would leave no end of an arrow there is none, and the list of the crossings says so.
+So no tip of an arrow turns around. With a unit three times as large there is room for both. -/
 theorem close_crossings :
     close.crossings closeOptions = [(1, 0, true), (2, 0, false), (2, 1, false)].filter (·.2.1 = 0) ∧
     close.crossings { closeOptions with unit := 9 / 2, scale := 60 } =
@@ -281,8 +287,10 @@ def styles : List (String × CDStyle) :=
     ("equality", .equality), ("implies", .implies), ("triple", { shaft := .triple }),
     ("triple line", { shaft := .triple, target := .none }), ("harpoon", { target := .harpoon }),
     ("harpoon right", { target := .harpoon true }),
-    ("both ends", { source := .head }), ("two harpoons", { source := .harpoon, target := .harpoon }),
-    ("iff", { source := .head, shaft := .double }), ("double mono", { source := .tail, shaft := .double }),
+    ("both ends", { source := .head }),
+    ("two harpoons", { source := .harpoon, target := .harpoon }),
+    ("iff", { source := .head, shaft := .double }),
+    ("double mono", { source := .tail, shaft := .double }),
     ("double epi", { target := .twoHeads, shaft := .double }),
     ("double hook", { source := .hook, shaft := .double }),
     ("double maps to", { source := .bar, shaft := .double }),
@@ -303,11 +311,13 @@ def styles : List (String × CDStyle) :=
                  labels := [{ label .left "\\sim" (1 / 4) with sloped := true },
                    label .right "g" (3 / 4)] }),
     ("shifted", { shift := some 6 }),
-    ("shortened", { shorten := (5, 10) }), ("through", { path := .through [(0, 1 / 2), (1, 1 / 2)] }),
+    ("shortened", { shorten := (5, 10) }),
+    ("through", { path := .through [(0, 1 / 2), (1, 1 / 2)] }),
     ("double through", { path := .through [(0, 1 / 2), (1, 1 / 2)], shaft := .double }),
     ("anchors", { sourceAnchor := some .north, targetAnchor := some .north
                   path := .curve (0, 2 / 3) (1, 2 / 3) }),
-    ("accent", { ink := some (.accent 0) }), ("phantom", { phantom := true, labels := [label .on "\\vdots"] })]
+    ("accent", { ink := some (.accent 0) }),
+    ("phantom", { phantom := true, labels := [label .on "\\vdots"] })]
 
 /-- One arrow between two objects, in the style `st`. -/
 def one (st : CDStyle) : Panel Rat :=
@@ -373,8 +383,8 @@ def wrongLine : Panel Rat :=
           .line (.border "v2" (.anchor "v1"))]) st ls)
       | e => e }
 
-/-- An arrow to a wrong object is seen in what the panel draws, in the data or in a line of the panel;
-and a diagram with an arrow to no object is not valid. -/
+/-- An arrow to a wrong object is seen in what the panel draws, in the data or in a line of the
+panel; and a diagram with an arrow to no object is not valid. -/
 theorem planted :
     wrongObject.panel.drawnArrows ≠ square.panel.drawnArrows ∧
     wrongLine.drawnArrows ≠ square.panel.drawnArrows ∧
@@ -427,15 +437,17 @@ def checks : Array (String × Bool) :=
         g.colWidth 1 == b.width + 2 * measure.innerSep && g.panel.drawnArrows ==
           pullback.panel.drawnArrows && g.picture.problems.isEmpty)]
 
-/-- The golden files of the chart of the styles and of the snake lemma in `examples/`: the SVG of each
-in the light and in the dark theme, and a PNG in the light one. `update` writes them. -/
+/-- The golden files of the chart of the styles and of the snake lemma in `examples/`: the SVG of
+each in the light and in the dark theme, and a PNG in the light one. `update` writes them. -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
   let mut r := #[]
   for (name, pic) in [("arrows", chart), ("snake", snake.picture)] do
     for (suffix, theme) in [("", Theme.light), ("-dark", Theme.dark)] do
       let stem := s!"panel-commutative-{name}{suffix}"
-      let png := if suffix.isEmpty then [(s!"{stem}.png", (pic.toPng { theme }).toOption.getD .empty)] else []
-      for (file, bytes) in (s!"{stem}.svg", ((pic.toSvg { theme }).toOption.getD "").toUTF8) :: png do
+      let svg := ((pic.toSvg { theme }).toOption.getD "").toUTF8
+      let png := if suffix.isEmpty then
+        [(s!"{stem}.png", (pic.toPng { theme }).toOption.getD .empty)] else []
+      for (file, bytes) in (s!"{stem}.svg", svg) :: png do
         let path : System.FilePath := "examples" / file
         if update then
           IO.FS.writeBinFile path bytes

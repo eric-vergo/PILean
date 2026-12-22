@@ -7,8 +7,8 @@ import Init.Data.Rat
 /-!
 # The size of the texts of a commutative diagram, estimated
 
-`cdTextSize` gives the width and the height of the box of a LaTeX text from its letters and commands,
-without a typesetter. The kernel computes it, so the places of the columns of a
+`cdTextSize` gives the width and the height of the box of a LaTeX text from its letters and
+commands, without a typesetter. The kernel computes it, so the places of the columns of a
 `Diagram.CDGrid` can be computed in a proof. It is an estimate: the box that an arrow ends at in a
 picture is always the measured one.
 
@@ -44,8 +44,8 @@ def Impl.widthless : List String :=
 
 /-- The commands that are words in upright letters. -/
 def Impl.words : List String :=
-  ["ker", "dim", "hom", "Hom", "deg", "det", "lim", "colim", "coker", "coim", "sup", "inf", "max", "min", "gcd",
-    "exp", "log", "sin", "cos", "arg", "Spec", "End", "Aut"]
+  ["ker", "dim", "hom", "Hom", "deg", "det", "lim", "colim", "coker", "coim", "sup", "inf",
+    "max", "min", "gcd", "exp", "log", "sin", "cos", "arg", "Spec", "End", "Aut"]
 
 /-- The commands for a symbol with room on both sides. -/
 def Impl.wide : List String :=
@@ -114,16 +114,16 @@ def Impl.occurs (w : List Char) : List Char → Bool
   | [] => w.isEmpty
   | c :: cs => w.isPrefixOf (c :: cs) || occurs w cs
 
-/-- The height in points of the LaTeX text `s`, estimated: 7, and more for what is raised or lowered,
-for parentheses and for a fraction. -/
+/-- The height in points of the LaTeX text `s`, estimated: 7, and more for what is raised or
+lowered, for parentheses and for a fraction. -/
 def cdTextHeight (s : String) : Rat :=
   let cs := s.toList
   7 + (if cs.contains '^' then 3 else 0) + (if cs.contains '_' then 2 else 0) +
     (if cs.any (['(', '[', '/', '|'].contains ·) then 3 else 0) +
     (if Impl.occurs "frac".toList cs then 6 else 0)
 
-/-- The size in points of the node with the LaTeX text `s`, estimated, with the room of `10/3` points
-that the theme leaves around a text. -/
+/-- The size in points of the node with the LaTeX text `s`, estimated, with the room of `10/3`
+points that the theme leaves around a text. -/
 def cdTextSize (s : String) : Rat × Rat := (cdTextWidth s + 20 / 3, cdTextHeight s + 20 / 3)
 
 end PILean.Diagram

@@ -27,24 +27,25 @@ def fig : Picture Rat :=
 ```
 
 The objects, the ends and the labels of the arrows, the 2-cells and the commutation claims are those
-of the `CommDiagram`. `CDOptions` says how they are drawn, and it cannot change which object an arrow
-joins: so a statement about the maps of the diagram (`FinMaps.Commutes`, or the realization in a
-category of the package `pilean-mathlib`) is about the diagram that is drawn.
+of the `CommDiagram`. `CDOptions` says how they are drawn, and it cannot change which object an
+arrow joins: so a statement about the maps of the diagram (`FinMaps.Commutes`, or the realization in
+a category of the package `pilean-mathlib`) is about the diagram that is drawn.
 
 ## The styles of an arrow
 
 A `CDStyle` puts together marks that are chosen apart: what stands at each end (`CDEnd`), one, two
 or three shafts (`CDShaft`), a dash pattern, a wave, a path (`CDPath`), a shift, and more labels.
 `{ source := .tail, target := .twoHeads, dash := .dashed }` is a dashed `↣` with two heads. An arrow
-without a style of its own has the style of its data (`CDStyle.ofArrow`), and a style that says nothing of the path or of the ink keeps those of the data.
+without a style of its own has the style of its data (`CDStyle.ofArrow`), and a style that says
+nothing of the path or of the ink keeps those of the data.
 
 Two and three shafts are lines of their own beside each other, and not one wide line with a line of
 the color of the page in it, which could hide what is under it.
 
 An arrow with `over := true` goes over the arrows before it that it crosses, and over the later ones
 that are not marked so: each of these has a gap there. A label on its arrow (`CDSide.on`) stands in
-a gap too. A gap is a true cut: the arrow is drawn in pieces, and nothing is painted over. So near to
-an object that no end of the arrow would be left, two arrows cross without a gap;
+a gap too. A gap is a true cut: the arrow is drawn in pieces, and nothing is painted over. So near
+to an object that no end of the arrow would be left, two arrows cross without a gap;
 `CommDiagram.crossings` lists every crossing and says which have one.
 
 ## Names
@@ -53,7 +54,7 @@ an object that no end of the arrow would be left, two arrows cross without a gap
 |---|---|
 | object `i` | `v0`, `v1`, … |
 | arrow `k` | `a0`, …; the pieces after a first gap are `a0-1`, `a0-2`, … |
-| a tip that is an element of its own | `a0-tip` at the target, `a0-tail` at the source |
+| a tip that is an element of its own | `a0-tip` at the target, `a0-tail` at the source; a second one adds `-1` |
 | a label in a gap, or of an arrow that is not drawn | `a0-label`, `a0-label-1`, … |
 | 2-cell `k` | `cell0`, …, with the same endings |
 | corner mark `k` | `corner0`, … |
@@ -235,8 +236,8 @@ def inkOf : Ink → Option Picture.Ink
   | .accent k | .tint k | .solid k => some (.accent k)
   | .series k _ => some (.series k)
 
-/-- The style that the data of an arrow gives: the marks of its `ArrowStyle`, its bend and its ink. A
-loop is above its object, or below for a negative bend, and grows with the bend. -/
+/-- The style that the data of an arrow gives: the marks of its `ArrowStyle`, its bend and its ink.
+A loop is above its object, or below for a negative bend, and grows with the bend. -/
 def ofArrow (a : CDArrow) : CDStyle :=
   let base : CDStyle := match a.style with
     | .plain => {}
@@ -261,8 +262,8 @@ def _root_.PILean.Diagram.CDPath.isLoop : CDPath → Bool
   | .loop .. => true
   | _ => false
 
-/-- The style `st` for the arrow `a`, with the path and the ink of the data where the style leaves them
-out, or where its path does not fit the ends of the arrow. -/
+/-- The style `st` for the arrow `a`, with the path and the ink of the data where the style leaves
+them out, or where its path does not fit the ends of the arrow. -/
 def fit (st : CDStyle) (a : CDArrow) : CDStyle :=
   { st with
     path := if st.path = .auto ∨ st.path.isLoop ≠ (a.src == a.tgt) then (ofArrow a).path
@@ -348,7 +349,7 @@ def CDEnd.tips (e : CDEnd) (shaft : CDShaft) (atSource : Bool) : List Tip :=
   match e with
   | .none => []
   | .head | .tail => [tip]
-  | .twoHeads => [{ tip with sep := if shaft = .single then 0 else 5 / 2 }, tip]
+  | .twoHeads => [tip, tip]
   | .hook right => [{ kind := .hooks, half := Impl.tipHalf right atSource, fit := .quick }]
   | .bar => [{ kind := .bar, width := across, fit := .quick }]
   | .harpoon right => [{ tip with half := Impl.tipHalf right atSource }]
@@ -475,9 +476,9 @@ def partOf (w : Wire) (pc : Piece) : Route :=
   let us := lo :: pc.joints ++ [hi]
   (us.zip us.tail).flatMap fun (u, v) => w.route.part u v
 
-/-- An end of a piece. `inward` is the direction of the piece from there, `off` the move of the whole
-arrow there, `rail` the move of the shaft in it, `cut` a length cut from the end of the arrow, and
-`toward` the next point of the piece. -/
+/-- An end of a piece. `inward` is the direction of the piece from there, `off` the move of the
+whole arrow there, `rail` the move of the shaft in it, `cut` a length cut from the end of the arrow,
+and `toward` the next point of the piece. -/
 def pieceEnd (w : Wire) (s : Option Stop) (o : Option String) (a : Option Picture.Anchor)
     (p inward off rail : QPoint) (cut : Rat) (toward : Coord Rat) (first : Bool) : Coord Rat :=
   match s with
@@ -515,8 +516,8 @@ def ends (w : Wire) (pc : Piece) (rail : Rat) (cut : Rat × Rat) :
     (w.pieceEnd pc.last w.target ta (ps.getLastD (0, 0)) e (off.getLastD (0, 0))
       (own.getLastD (0, 0)) cut.2 (aim w.source (ps.getD (ps.length - 2) (0, 0))) false, e))
 
-/-- The segments after the start of the piece `pc` in the shaft `rail`, to its end `c`. An arrow that
-is bent or given by directions is one segment of the core when it is not cut. -/
+/-- The segments after the start of the piece `pc` in the shaft `rail`, to its end `c`. An arrow
+that is bent or given by directions is one segment of the core when it is not cut. -/
 def body (w : Wire) (pc : Piece) (rail : Rat) (c : Coord Rat) : List (Seg (Coord Rat)) :=
   let r := w.partOf pc
   let whole := pc.first.isNone && pc.last.isNone && pc.joints.isEmpty
@@ -527,8 +528,8 @@ def body (w : Wire) (pc : Piece) (rail : Rat) (c : Coord Rat) : List (Seg (Coord
     let cs := chunks r ((Route.offsets (w.shift + rail) r.points).drop 1)
     cs.dropLast.map (fun (mid, e) => segTo mid e) ++ [segTo (cs.getLastD ([], .pt (0, 0))).1 c]
 
-/-- The page offsets of the points of a loop on the side `side`, from the object: near its border, the
-two control points, and near its border again. The loop goes clockwise. -/
+/-- The page offsets of the points of a loop on the side `side`, from the object: near its border,
+the two control points, and near its border again. The loop goes clockwise. -/
 def loopPoints (side : Picture.Side) (size : Rat) : List QPoint :=
   let v := (if side = .center ∨ side = .auto then Picture.Side.above else side).dir
   let t := side.turn
@@ -599,28 +600,30 @@ def labelsIn (w : Wire) (lo hi : Rat) (whole last : Bool) : List Picture.Label :
                distance := if extra = 0 then none else some (3 + extra) }
       else none
 
-/-- A short line that ends in the tip `tips` at `c`, where the direction into the arrow is `d`; for a
-tail, the tip is `tail` points inside. -/
+/-- The tips of the end `e` that are elements of their own: a tail, which points into the arrow, and
+each tip of two or three shafts. Each is a short line that ends in the tip. The end of the arrow is
+at `c`, and `d` is the direction into the arrow there. -/
 def stub (w : Wire) (name : String) (c : Coord Rat) (d : QPoint) (e : CDEnd) (atSource : Bool)
     (labelSize : Rat) : List (Elem Rat) :=
   let one := w.style.shaft = .single
   if e = .none || (one && e != .tail) then []
   else
-    let (from_, to) : QPoint × QPoint :=
-      if e = .tail then
-        let n := w.style.shaft.tailLength
-        (qscale (if one then 0 else n - 1 / 2) d, qscale n d)
-      else (qscale (1 / 2) d, (0, 0))
-    -- the tip of a tail points the other way, so its halves and its place are those of a path that
-    -- goes into the arrow
-    [.leaf (.path name (.segs [.move (.nudge c from_), .line (.nudge c to)])
-      { w.lineStyle labelSize with
-        dash := none, decoration := none, rounded := none
-        tips := some { head := (e.tips w.style.shaft atSource).map fun t =>
-          { t with fit := .quick } } })]
+    let n := w.style.shaft.tailLength
+    -- where each line starts and ends, in points from the end of the arrow
+    let lines : List (Rat × Rat) := match e with
+      | .tail => [(if one then 0 else n - 1 / 2, n)]
+      | .twoHeads => [(1 / 2, 0), (4, 7 / 2)]
+      | _ => [(1 / 2, 0)]
+    lines.zipIdx.map fun ((a, b), j) =>
+      .leaf (.path (numbered name j)
+        (.segs [.move (.nudge c (qscale a d)), .line (.nudge c (qscale b d))])
+        { w.lineStyle labelSize with
+          dash := none, decoration := none, rounded := none
+          tips := some { head := ((e.tips w.style.shaft atSource).take 1).map fun t =>
+            { t with fit := .quick } } })
 
-/-- The path `name` with the segments `ss`, the labels `ls` and tips at the ends of the arrow that it
-has. -/
+/-- The path `name` with the segments `ss`, the labels `ls` and tips at the ends of the arrow that
+it has. -/
 def shaftElem (w : Wire) (name : String) (ss : List (Seg (Coord Rat))) (ls : List Picture.Label)
     (first last : Bool) (labelSize : Rat) : Elem Rat :=
   let st := w.style
@@ -641,8 +644,8 @@ def pieceElem (w : Wire) (labelSize : Rat) (pc : Piece) (j : Nat) : Elem Rat :=
       .move e.1.1 :: w.body pc rail e.2.1)
     (w.labelsIn lo hi whole pc.last.isNone) pc.first.isNone pc.last.isNone labelSize
 
-/-- The labels that are nodes: those in a gap, and all those of an arrow that is not drawn. Each with
-its place in the list of the labels. -/
+/-- The labels that are nodes: those in a gap, and all those of an arrow that is not drawn. Each
+with its place in the list of the labels. -/
 def nodeLabels (w : Wire) : List CDLabel :=
   if w.style.phantom then w.labels
   else if w.route.isEmpty then [] else w.labels.filter (·.side == .on)
@@ -680,9 +683,9 @@ def push (s : Span) : List Span → List Span
       | .gap .., .text .. => push s acc
       | .text .., .text .. => s :: p :: acc
 
-/-- The stops `ss`, in order, that there is room for at `scale` points to a unit, with their spans. A
-gap leaves at least 6 points of the arrow at each end, for its tips: nearer to an object, two arrows
-cross without a gap. -/
+/-- The stops `ss`, in order, that there is room for at `scale` points to a unit, with their spans.
+A gap leaves at least 6 points of the arrow at each end, for its tips: nearer to an object, two
+arrows cross without a gap. -/
 def spans (w : Wire) (scale : Rat) (ss : List Stop) : List Span :=
   let total := w.route.lengthTo w.route.length * scale
   let all : List Span := ss.map fun s =>
@@ -692,8 +695,8 @@ def spans (w : Wire) (scale : Rat) (ss : List Stop) : List Span :=
     | .joint _ => (s, l, l)
     | .text u n =>
       let size := (w.nodeLabels.zipIdx.findSome? fun (x, j) =>
-        if numbered (w.name ++ "-label") j = n then some (cdTextSize (cdText x.text)) else none).getD
-          (0, 0)
+        if numbered (w.name ++ "-label") j = n then some (cdTextSize (cdText x.text))
+        else none).getD (0, 0)
       let half := reach (size.1 * (4 / 5), size.2 * (4 / 5)) (w.route.dir u)
       (s, l - half, l + half)
   let fits (s : Span) : Bool :=
@@ -704,16 +707,15 @@ def spans (w : Wire) (scale : Rat) (ss : List Stop) : List Span :=
     | .joint _ => w.room.1 + 2 ≤ s.2.1 && s.2.2 + 2 ≤ total - w.room.2
   ((all.filter fits).foldl (fun acc s => push s acc) []).reverse
 
-/-- The stops of an arrow with the labels in gaps and the stops `ss`, in order, as far as there is room
-for them. -/
+/-- The stops of an arrow with the labels in gaps and the stops `ss`, in order, as far as there is
+room for them. -/
 def stops (w : Wire) (scale : Rat) (ss : List Stop) : List Stop :=
   match Stop.sort (w.textStops ++ ss) with
   | [] => []
   | ss => (w.spans scale ss).map (·.1)
 
-/-- The elements of an arrow with the stops `ss`, those that there is room for at `scale` points to a
-unit: its labels in gaps, its pieces, and the tips that
-are elements of their own. -/
+/-- The elements of an arrow with the stops `ss`, those that there is room for at `scale` points to
+a unit: its labels in gaps, its pieces, and the tips that are elements of their own. -/
 def elems (w : Wire) (labelSize scale : Rat) (ss : List Stop) : List (Elem Rat) :=
   if w.style.phantom then w.textElems labelSize
   else
@@ -779,8 +781,8 @@ def route (unit : Rat) (a b : QPoint) : CDPath → Route
   | .through ps _ => .through (a :: ps.map (qscale unit) ++ [b])
   | .loop .. => []
 
-/-- How far arrow `k` is moved to its left, in points: its own shift, or the place of a straight arrow
-among those that join the same two objects. The first arrow is the leftmost one, seen from the
+/-- How far arrow `k` is moved to its left, in points: its own shift, or the place of a straight
+arrow among those that join the same two objects. The first arrow is the leftmost one, seen from the
 object with the lower number. -/
 def shiftOf (D : CommDiagram) (o : CDOptions) (k : Nat) (a : CDArrow) : Rat :=
   let st := D.styleOf o k
@@ -815,8 +817,8 @@ def Impl.wire (D : CommDiagram) (o : CDOptions) (k : Nat) (a : CDArrow) : Diagra
     source := some (cdObject a.src), target := some (cdObject a.tgt), style := st
     labels := labelsOf st a, shift := D.shiftOf o k a }
 
-/-- True if arrow `j` goes over arrow `i`, in the styles `t` and `s`: it is marked so, and `i` is not,
-or comes before. -/
+/-- True if arrow `j` goes over arrow `i`, in the styles `t` and `s`: it is marked so, and `i` is
+not, or comes before. -/
 def goesOver (j : Nat) (t : CDStyle) (i : Nat) (s : CDStyle) : Bool :=
   t.over && (!s.over || i < j) && i != j && !t.phantom && !s.phantom
 
@@ -827,9 +829,9 @@ def Impl.stops (o : CDOptions) (ws : List (Diagram.Impl.Wire × Nat)) (w : Diagr
     (if goesOver j v.style i w.style then w.gaps v o.clearance else []) ++
       if goesOver i w.style j v.style then w.joints v else []
 
-/-- The crossings as data: `(j, i, b)` for each place where arrow `j` goes over arrow `i`, and `b` is
-true if arrow `i` has a gap there. It has none where an object is so near that no end of the arrow
-would be left. -/
+/-- The crossings as data: `(j, i, b)` for each place where arrow `j` goes over arrow `i`, and `b`
+is true if arrow `i` has a gap there. It has none where an object is so near that no end of the
+arrow would be left. -/
 def crossings (D : CommDiagram) (o : CDOptions := {}) : List (Nat × Nat × Bool) :=
   let ws := D.arrows.zipIdx.map fun (a, k) => (Impl.wire D o k a, k)
   ws.flatMap fun (w, i) =>
@@ -861,9 +863,9 @@ def arrowPoint (D : CommDiagram) (o : CDOptions) (k : Nat) (t : Rat) : QPoint :=
     let r := (Impl.wire D o k a).route
     if r.isEmpty then D.place o a.src else r.at_ (t * r.length)
 
-/-- The point at the fraction `t` of arrow `k` in the panel with the name `panel`, for an element after
-the panel: on a straight arrow by its objects, and elsewhere the exact point of its curve in the
-coordinates of the diagram, which is right for a panel that is not moved. -/
+/-- The point at the fraction `t` of arrow `k` in the panel with the name `panel`, for an element
+after the panel: on a straight arrow by its objects, and elsewhere the exact point of its curve in
+the coordinates of the diagram, which is right for a panel that is not moved. -/
 def onArrow (D : CommDiagram) (k : Nat) (t : Rat := 1 / 2) (panel : String := "")
     (o : CDOptions := {}) : Coord Rat :=
   let named (n : String) : String := if panel.isEmpty then n else panel ++ "." ++ n
@@ -881,7 +883,8 @@ def Impl.cellWire (D : CommDiagram) (o : CDOptions) (k : Nat) (c : TwoCell) : Di
   let q := D.arrowPoint o c.tgt cell.target
   let st := if cell.style.path.isLoop then { cell.style with path := .straight } else cell.style
   { name := cdCell k, source := none, target := none, style := st, shift := st.shift.getD 0
-    route := route o.unit (qalong p (qsub q p) cell.span.1) (qalong p (qsub q p) cell.span.2) st.path
+    route :=
+      route o.unit (qalong p (qsub q p) cell.span.1) (qalong p (qsub q p) cell.span.2) st.path
     labels := labelsOf st { src := 0, tgt := 1, label := c.label } }
 
 /-- The 2-cells as elements. -/
@@ -893,8 +896,8 @@ def cornerElems (o : CDOptions) : List (Elem Rat) :=
   o.corners.zipIdx.map fun ((i, j), k) =>
     .leaf (.annot s!"corner{k}" (.corner (.anchor (cdObject i)) (.anchor (cdObject j))))
 
-/-- The diagram as a panel, drawn with the options `o`: the objects, then the arrows, the 2-cells and
-the corner marks. The box of the panel is that of the centers of the objects. -/
+/-- The diagram as a panel, drawn with the options `o`: the objects, then the arrows, the 2-cells
+and the corner marks. The box of the panel is that of the centers of the objects. -/
 def panelWith (D : CommDiagram) (o : CDOptions := {}) : Picture.Panel Rat :=
   let ps := (List.range D.n).map (D.place o)
   let p := ps.headD (0, 0)
@@ -902,8 +905,8 @@ def panelWith (D : CommDiagram) (o : CDOptions := {}) : Picture.Panel Rat :=
     lo := ps.foldl (fun a p => (min a.1 p.1, min a.2 p.2)) p
     hi := ps.foldl (fun a p => (max a.1 p.1, max a.2 p.2)) p }
 
-/-- The diagram as a panel, `unit` units of the picture to a step of its grid, with the styles of its
-data. -/
+/-- The diagram as a panel, `unit` units of the picture to a step of its grid, with the styles of
+its data. -/
 def panel (D : CommDiagram) (unit : Rat := 3 / 2) : Picture.Panel Rat := D.panelWith { unit }
 
 end CommDiagram
@@ -924,7 +927,8 @@ instance : Picture.ToPanel FinQuiver Rat := ⟨fun name Q => { Q.toCommDiagram.p
 * An arrow with two or three shafts and nothing at its ends is the identity of an object to an
   object of the same size.
 
-An arrow with several marks has the properties of all of them. An arrow that is not drawn has none. -/
+An arrow with several marks has the properties of all of them. An arrow that is not drawn has none.
+-/
 def FinMaps.CDStylesHold (R : FinMaps) (D : CommDiagram) (o : CDOptions := {}) : Bool :=
   D.arrows.zipIdx.all fun (a, k) =>
     let st := D.styleOf o k
