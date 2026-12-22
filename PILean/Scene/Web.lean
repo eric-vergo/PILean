@@ -1635,6 +1635,8 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   if cycle ≤ 0 then return (← st.still 0, 0, #[])
   let ivs ← intervals st
   if (← get).problem.isSome then return (default, 0, #[])
+  let looks := ivs.toList.flatMap fun iv => iv.left :: iv.right :: iv.looks.toList
+  modify fun w => { w with memory := w.memory.keep looks }
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     let looks ← (#[iv.left, iv.right] ++ iv.looks).mapM fun t => return (← drawnAt st t).view.2
     return looks.foldl max z

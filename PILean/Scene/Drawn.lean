@@ -405,6 +405,14 @@ structure Memory where
   texts : Std.HashSet String := {}
   /-- The drawings, by their times. -/
   drawn : Std.HashMap (Int × Nat) Drawn := {}
+  /-- The number of the items of these drawings. -/
+  held : Nat := 0
+  /-- The drawings that stay when the others are dropped: those of the times at which the writer
+  looks at every object. -/
+  kept : Std.HashMap (Int × Nat) Drawn := {}
+
+/-- The most items of the drawings that are held at once (`Memory.held`). -/
+def maxHeld : Nat := 400000
 
 section Draw
 
@@ -510,14 +518,27 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
   return { items, index := indexItems "" items {}, view, shape := shapeHash items
            errors }
 
-/-- The scene drawn at the time `t`, once for each time. -/
+/-- The drawings at the times `ts` made the ones that stay, and the others dropped. -/
+def Memory.keep (m : Memory) (ts : List Rat) : Memory :=
+  { m with drawn := {}, held := 0, kept := ts.foldl (init := {}) fun kept t =>
+      match m.drawn[(t.num, t.den)]? with
+      | some d => kept.insert (t.num, t.den) d
+      | none => kept }
+
+/-- The scene drawn at the time `t`. A drawing is held for the next object that asks for it, until
+there are too many (`maxHeld`): then all but those that stay are dropped, and drawn again when they
+are asked for. -/
 def Stage.at (st : Stage K) (t : Rat) : StateM Memory Drawn := do
   let k := (t.num, t.den)
-  match (← get).drawn[k]? with
+  let m ← get
+  match m.drawn[k]?.or m.kept[k]? with
   | some d => return d
   | none =>
     let d ← st.draw t
-    modify fun m => { m with drawn := m.drawn.insert k d }
+    let n := d.index.size + 1
+    modify fun m =>
+      if m.held + n > maxHeld then { m with drawn := .ofList [(k, d)], held := n }
+      else { m with drawn := m.drawn.insert k d, held := m.held + n }
     return d
 
 end Draw
