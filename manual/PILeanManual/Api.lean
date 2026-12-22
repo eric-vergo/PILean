@@ -21,6 +21,13 @@ import PILeanManual.Api.PILean.Anim.Smil
 import PILeanManual.Api.PILean.Anim.SmilProofs
 import PILeanManual.Api.PILean.Anim.Timeline
 import PILeanManual.Api.PILean.Anim.TimelineProofs
+import PILeanManual.Api.PILean.Axes
+import PILeanManual.Api.PILean.Axes.Basic
+import PILeanManual.Api.PILean.Axes.Faithful
+import PILeanManual.Api.PILean.Axes.Map
+import PILeanManual.Api.PILean.Axes.Proofs
+import PILeanManual.Api.PILean.Axes.Sample
+import PILeanManual.Api.PILean.Axes.Series
 import PILeanManual.Api.PILean.Canvas
 import PILeanManual.Api.PILean.CheckLevel
 import PILeanManual.Api.PILean.Color
@@ -253,6 +260,14 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Anim.SmilProofs"}[`PILean.Anim.SmilProofs`],
   {ref "api-PILean.Anim.Timeline"}[`PILean.Anim.Timeline`],
   {ref "api-PILean.Anim.TimelineProofs"}[`PILean.Anim.TimelineProofs`]
+* *Axes*:
+  {ref "api-PILean.Axes"}[`PILean.Axes`],
+  {ref "api-PILean.Axes.Basic"}[`PILean.Axes.Basic`],
+  {ref "api-PILean.Axes.Faithful"}[`PILean.Axes.Faithful`],
+  {ref "api-PILean.Axes.Map"}[`PILean.Axes.Map`],
+  {ref "api-PILean.Axes.Proofs"}[`PILean.Axes.Proofs`],
+  {ref "api-PILean.Axes.Sample"}[`PILean.Axes.Sample`],
+  {ref "api-PILean.Axes.Series"}[`PILean.Axes.Series`]
 * *Compositor*:
   {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
   {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
@@ -482,6 +497,20 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Anim.Timeline}
 
 {include 1 PILeanManual.Api.PILean.Anim.TimelineProofs}
+
+{include 1 PILeanManual.Api.PILean.Axes}
+
+{include 1 PILeanManual.Api.PILean.Axes.Basic}
+
+{include 1 PILeanManual.Api.PILean.Axes.Faithful}
+
+{include 1 PILeanManual.Api.PILean.Axes.Map}
+
+{include 1 PILeanManual.Api.PILean.Axes.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Axes.Sample}
+
+{include 1 PILeanManual.Api.PILean.Axes.Series}
 
 {include 1 PILeanManual.Api.PILean.Canvas}
 

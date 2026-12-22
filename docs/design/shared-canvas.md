@@ -10,9 +10,9 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Step 1 of section 11, the panels, is built. The rest is not: the other signatures and the five
-pictures of section 1 compile in a prototype against the library; section 12 says what was run with
-the prototype and what was not.
+Steps 1 and 2 of section 11, the panels and the axes, are built. The rest is not: the other
+signatures and the five pictures of section 1 compile in a prototype against the library; section
+12 says what was run with the prototype and what was not.
 
 | Module | Contents |
 |---|---|
@@ -28,6 +28,7 @@ the prototype and what was not.
 | `PILean.Axes.Basic` | `Tick`, `Axis`, `Axes`, `Axes.plot`, `numberLine` |
 | `PILean.Axes.Series` | `curve`, `points`, `bars`, `histogram`, `area`, `steps`, `errorBars`, `valuesAt`, `Axes.cut` |
 | `PILean.Axes.Sample` | `samples`, `sinPi`, `cosPi`, `decades`: sampled functions in rational arithmetic |
+| `PILean.Axes.Faithful` | the induction over the elements behind `AxisMap.locs_elems` |
 | `PILean.Axes.Proofs` | the statements of section 9 about the axes |
 | `PILean.Exact.RealCyc` | the field `RealCyc m`, `PolygonField n`, its instances `Scalar` and `Approx` |
 
@@ -275,8 +276,8 @@ gives its text; the sample line has the style of that element.
 | Name in a plot | What it is |
 |---|---|
 | `x-axis`, `y-axis`, `y2-axis` | the axis lines |
-| `x-tick-i`, `y-tick-i`, `y2-tick-i` | the label of tick `i`, from 0 |
-| `x-grid-i`, `y-grid-i` | the grid line of tick `i` |
+| `x-tick-i`, `y-tick-i`, `y2-tick-i` | the label of tick `i`, from 0; a named coordinate when the tick has no text |
+| `x-grid-i`, `y-grid-i` | the grid line of tick `i`; none under the line of an axis |
 | `x-label`, `y-label`, `y2-label` | the labels of the axes |
 | `legend-i`, `legend-text-i` | the sample line and the text of entry `i` |
 
@@ -290,8 +291,12 @@ coordinates. Every modifier applies to them.
 
 **Order.** The grid, the bars and the areas are on the layer `background`, in this order; the axes,
 the curves and the texts are on `main`. A filled mark then comes after no line or text of another
-panel. The outline of a bar returns to its first corner with a line, not with `close`, because
-`Hide.exactBox?` accepts straight segments and Bézier curves only.
+panel. The outline of a bar has no line at its base, where the axis is: two lines at one place leave
+neither with ink of its own, and `Picture.visibility` reports that. For the same reason a tick is on
+the outer side of its axis, no grid line is under the line of an axis, and a tick that another axis
+covers, such as the zero where two axes cross, is a named coordinate alone. An outline has no
+`close`, because `Hide.exactBox?` accepts straight segments and Bézier curves only. An area over
+whole grid lines hides them, and `hidden` says so.
 
 **Outside the axes.** A path or a marker of the body with a point outside the box of the axes is
 `misused`, with the words "a place outside the axes". `Axes.cut` gives the parts of a polyline
@@ -457,17 +462,30 @@ For the maps:
 
 ```lean
 theorem AxisMap.locs_elems (m : AxisMap Rat) (es : List (Elem Rat))
-    (h : ({ elems := m.elems es } : Picture Rat).problems = []) :
+    (h : ({ elems := m.elems es } : Picture Rat).problems = [])
+    (hi : ({ elems := m.elems es } : Picture Rat).inexact = [])
+    (hd : Elem.nestingList es < maxDepth) :
     ({ elems := m.elems es } : Picture Rat).plan.marks.map (·.shape.locs.map SLoc.world?) =
       ({ elems := [scope es |>.xform m.xform] } : Picture Rat).plan.marks.map
         (·.shape.locs.map SLoc.world?)
 
-theorem Axes.map_lo [LawfulScalar K] (A : Axes K) (hx : Scalar.pos (A.x.hi - A.x.lo) = true)
-    (hy : Scalar.pos (A.y.hi - A.y.lo) = true) (rx : A.x.reversed = false)
-    (ry : A.y.reversed = false) : A.map.apply (A.x.lo, A.y.lo) = Vec.origin
+theorem Axes.map_low [LawfulScalar K] (A : Axes K) :
+    A.map.apply (A.x.first, A.y.first) = Vec.origin
+theorem Axes.map_high [LawfulScalar K] (A : Axes K) (hx : A.x.flat = false)
+    (hy : A.y.flat = false) : A.map.apply (A.x.last, A.y.last) =
+      (Scalar.ofRat A.size.1, Scalar.ofRat A.size.2)
+theorem Axes.cut_mem (A : Axes Rat) (hx : A.x.lo < A.x.hi) (hy : A.y.lo < A.y.hi)
+    (hl : l ∈ A.cut ps) (hp : p ∈ l) :
+    (A.x.lo ≤ p.1 ∧ p.1 ≤ A.x.hi) ∧ A.y.lo ≤ p.2 ∧ p.2 ≤ A.y.hi
 ```
 
-with `map_hi` for the other corner and the forms for reversed axes. For the layout,
+`Axis.first` is the number at the left or lower end on the page and `Axis.last` that at the other
+end, so the corners hold for reversed axes too. The two further hypotheses of `locs_elems` are
+needed. The scope on the right side takes one level of the depth that the core allows, and a circle
+about two points in unequal scales, in a scope at a place that the renderer gives, has three
+locations as an ellipse and two as a circle. `AxisMap.exactLocs_elems` needs no `inexact = []` and
+speaks of the exact locations alone. A location with an offset in points has no `SLoc.world?`:
+`locs_elems` says only that it is there, and the kernel computes its place for each figure. For the layout,
 `Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box before it,
 over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa; and the same
 for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed panel puts each
@@ -550,7 +568,7 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | Step | Size | Files | Needs | Its own gate |
 |---|---|---|---|---|
 | 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
-| 2. Axes | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
+| 2. Axes (built) | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Faithful.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
 | 3. Diagrams | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
 | 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
 | 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
@@ -595,9 +613,9 @@ Checked with it:
 * The statements of section 9 and the instances for the old kinds have been elaborated, without
   proofs.
 
-Not checked: the general theorems of section 9 and the correctness of section 7; LeAnTeX, PDF and
+Not checked with it: the general theorems of section 9 and the correctness of section 7; LeAnTeX, PDF and
 the program `pilean-audit` on a combined picture; the rest of the arrow styles; `g.layered`;
-`Axes.cut` and `overflow`; the images; key-frame motions as clips.
+the images; key-frame motions as clips.
 
 ## 13. What the owner decides
 

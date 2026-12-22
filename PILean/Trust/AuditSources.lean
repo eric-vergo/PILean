@@ -18,6 +18,13 @@ import PILean.Anim.Smil
 import PILean.Anim.SmilProofs
 import PILean.Anim.Timeline
 import PILean.Anim.TimelineProofs
+import PILean.Axes
+import PILean.Axes.Basic
+import PILean.Axes.Faithful
+import PILean.Axes.Map
+import PILean.Axes.Proofs
+import PILean.Axes.Sample
+import PILean.Axes.Series
 import PILean.Canvas
 import PILean.CheckLevel
 import PILean.Color
@@ -249,6 +256,13 @@ def auditSources : Array (String × String) := #[
   ("PILean/Anim/SmilProofs.lean", include_str "../../PILean/Anim/SmilProofs.lean"),
   ("PILean/Anim/Timeline.lean", include_str "../../PILean/Anim/Timeline.lean"),
   ("PILean/Anim/TimelineProofs.lean", include_str "../../PILean/Anim/TimelineProofs.lean"),
+  ("PILean/Axes.lean", include_str "../../PILean/Axes.lean"),
+  ("PILean/Axes/Basic.lean", include_str "../../PILean/Axes/Basic.lean"),
+  ("PILean/Axes/Faithful.lean", include_str "../../PILean/Axes/Faithful.lean"),
+  ("PILean/Axes/Map.lean", include_str "../../PILean/Axes/Map.lean"),
+  ("PILean/Axes/Proofs.lean", include_str "../../PILean/Axes/Proofs.lean"),
+  ("PILean/Axes/Sample.lean", include_str "../../PILean/Axes/Sample.lean"),
+  ("PILean/Axes/Series.lean", include_str "../../PILean/Axes/Series.lean"),
   ("PILean/Canvas.lean", include_str "../../PILean/Canvas.lean"),
   ("PILean/CheckLevel.lean", include_str "../../PILean/CheckLevel.lean"),
   ("PILean/Color.lean", include_str "../../PILean/Color.lean"),
