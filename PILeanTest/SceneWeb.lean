@@ -589,7 +589,8 @@ def onPaths : Scene Rat where
       together [along "car" "road" |>.during 3, turnAbout "car" (0, 0) 1 |>.during 3] ]
 
 /-- A dependent element that turns by a tracked value: 72 turns in a minute, then 40 in 4 seconds,
-back in 1, and 1001 the other way in 7. Equal steps would see some of these turns stand still or go the other way. -/
+back in 1, and 1001 the other way in 7. Equal steps would see some of these turns
+stand still or go the other way. -/
 def fastTurns : Scene Rat where
   title := "Fast turns that a value drives"
   trackers := [("x", 0)]
@@ -655,6 +656,44 @@ def webScenes : List (String × Scene Rat) :=
     ("replacements", replacements), ("onPaths", onPaths), ("fastTurns", fastTurns),
     ("shortEvent", shortEvent), ("valuesInPaint", valuesInPaint), ("jumpsAtPauses", jumpsAtPauses),
     ("staggered", staggered)]
+
+/-! ### Scenes at which a wrong direction shows -/
+
+/-- A hand that turns at once by `turn`, `n` times, once in each `beat` seconds, the first time
+after the part `phase` of a beat. -/
+def ticking (turn : Rat) (n : Nat) (beat phase : Rat) : Scene Rat where
+  title := "A hand that ticks"
+  trackers := [("x", 0)]
+  stage := []
+  derived := [fun v => segment at(0, 0) at(0, 3)
+    |>.rotate (((v "x" + 1 - phase).floor : Rat) * turn) |>.named "hand"]
+  play := [set "x" n |>.during (n * beat) |>.rate .linear]
+
+/-- An arrow from a dot at rest to a dot that passes it at the height `y` in `d` seconds. -/
+def passing (y d : Rat) : Scene Rat where
+  title := "An arrow whose tip passes its tail"
+  stage := [dot at(0, 0) |>.named "b", dot at(-3, y) |>.named "a", arrow "b" "a" |>.named "link"]
+  play := [slide "a" (6, 0) |>.during d]
+
+/-- A vector that runs through zero to `-e` times itself. -/
+def reversed (e : Rat) (r : Rate) : Scene Rat where
+  title := "A vector that turns around"
+  trackers := [("x", 1)]
+  stage := []
+  derived := [fun v => arrow at(0, 0) (.pt (2 * v "x", v "x")) |>.named "vector"]
+  play := [set "x" (-e) |>.rate r]
+
+/-- Scenes in which the direction of a line or an arrow jumps, at many times of a clip: at a time
+that no clip gives, a jump must not be taken for a turn that is too fast. -/
+def jumpsOfDirection : List (Scene Rat) :=
+  ([1 / 8, 1 / 4, 1 / 3, 2 / 5, 1 / 2].flatMap fun turn =>
+    [(1, 1), (7 / 5, 5 / 13), (2 / 3, 3 / 11), (5, 547 / 1009)].map fun (beat, phase) =>
+      ticking turn 3 beat phase) ++
+  ((List.range 12).map fun (i : Nat) => ticking (1 / 4) 1 2 (((i : Rat) + 1) * 547 / 7919)) ++
+  ([(0, 1), (0, 7 / 3), (0, 4), (0, 1 / 2), (1 / 20, 2), (1 / 20, 5), (-1 / 10, 5)].map
+    fun (y, d) => passing y d) ++
+  ([1 / 10, 13 / 17, 3 / 2, 4].flatMap fun e =>
+    [Rate.smooth, .linear, .thereAndBack].map (reversed e))
 
 /-! ### Planted defects -/
 
@@ -927,22 +966,27 @@ def checks (_ : Unit) : Array (String × Bool) :=
     ("scene file: a loop with a cut that does not close is refused",
       refused { movingAround with loop := some .cut } "notClosed" &&
         refused { movingAround with play := [slide "nobody" (1, 0)] } "nobody"),
-    ("scene file: an error of the picture inside a clip, too many changes of the list of shapes and \
-        a turn that is too fast are refused, with the time",
+    ("scene file: an error of the picture inside a clip, too many changes of the list of shapes \
+        and a turn that is too fast are refused, with the time",
       let on := fun (e : Rat → Elem Rat) (d : Rat) => ({ stage := [], play := [custom "e" d e] } :
         Scene Rat)
       refused (on (fun t => if 1 / 2 < t && t < 3 / 2 then segment "nowhere" at(1, 0)
           else segment at(0, 0) at(1, 0)) 2) "no point" &&
         refused (on (fun t => polyline ((List.range (2 + (4000 * t).floor.toNat)).map
           fun i : Nat => .pt ((i : Rat) / 100, 0))) (1 / 20)) "changes" &&
-        refused (on (fun t => segment at(0, 0) at(1, 0) |>.rotate (200000 * t * t)) 2) "too fast"),
+        refused (on (fun t => segment at(0, 0) at(1, 0) |>.rotate (200000 * t * t)) 2)
+          "e: a turn at"),
+    ("scene file: a direction that jumps, of a hand that ticks or an arrow whose tip passes its \
+        tail, is a jump in the file at each length and phase of the clip, and not a turn too fast",
+      let results := jumpsOfDirection.map fun s => Task.spawn fun _ => (fileProblems s).isEmpty
+      results.all (·.get)),
     ("scene file: what a value shows for a twentieth of a second in a long clip is in the file",
       match shortEvent.web with
       | .error _ => false
       | .ok w => (treeProblems shortEvent w.cycle w.sheet.root
           [1049 / 100, 10501 / 1000, 1052 / 100, 10549 / 1000, 1056 / 100]).isEmpty),
-    ("scene file: a clock that is set to a pause and stands at the whole microsecond before it shows \
-        the picture of the pause",
+    ("scene file: a clock that is set to a pause and stands at the whole microsecond before it \
+        shows the picture of the pause",
       [jumpsAtPauses, withPauses].all fun s => match s.web with
         | .error _ => false
         | .ok w => !s.pauses.isEmpty && s.pauses.all fun (_, t, _) =>

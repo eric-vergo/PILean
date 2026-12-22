@@ -51,7 +51,7 @@ writer can call them but not look inside. While such a clip runs, the writer loo
 times at most `eventTime` (1/32 s) apart; what a function shows for less time than that may be
 missing in the file. In every other clip the picture follows the rate, and the times are at most
 `lookGap` (1/16 s) apart. A turn is followed by its speed at each of these times and not only by the
-angles there, which cannot tell a turn from the same turn and a whole one (`Course.angles`). A scene
+angles there, which cannot tell a turn from the same turn and a whole one (`Course.headings`). A scene
 that the writer cannot follow (a turn too fast, too many changes of the list of shapes, an error of
 the picture at any time that was looked at) has no file, and the reason is given.
 
@@ -557,6 +557,14 @@ def clipDef (o : WebOptions) (d : (String × String) × Array Node) (rule : Rast
     (if rule == .evenOdd then #[("clip-rule", "evenodd")] else #[])) d.2])
   return #[("clip-path", s!"url(#{id})")]
 
+/-- The name under which a sampled part is listed: the object `owner` or, when it is in none, the id
+of the mark whose key is the last of the path. -/
+def sampledName (path owner : String) : String :=
+  if !owner.isEmpty then owner
+  else
+    let key := ((path.splitOn "\n").getLast?).getD ""
+    elementId ((key.splitOn "|").getD 1 key)
+
 /-! ### The motion of a shape -/
 
 /-- The motion of a shape: its outline at a time is `shape`, turned by `turn` about its center, then
@@ -638,8 +646,8 @@ structure Heading where
   speed : Float
   deriving Inhabited
 
-/-- The time over which the speed of a turn is measured. A turn is followed when it is less than half
-a turn in this time: up to 32768 turns a second. -/
+/-- The time over which the speed of a turn is measured. A turn is followed when it is less than
+half a turn in this time: up to 32768 turns a second. -/
 def speedTime : Rat := 1 / 65536
 
 /-- The angle at the time `t`, of which `a` is known up to whole turns, from the headings `hs`: the
@@ -657,40 +665,66 @@ def angleFrom (hs : Array Heading) (t : Rat) (a : Float) : Float := Id.run do
   let h := if h'.time - t < t - h.time then h' else h
   return nearestTurn a (h.angle + h.speed * Exact.toFloat (t - h.time))
 
+/-- The speed of the angle `seen` at the time `t`, measured between the times `start` and `stop`:
+over a step after `t` or before it that gives the speed that a sixteenth of it gives. A jump of the
+angle gives two speeds, and it lies on one side of `t` or is out of the smaller steps, so a jump is
+not taken for a speed. `none` for no such step, and for more than half a turn in `speedTime`. -/
+def speedAt (seen : Rat → Write Float) (start stop t : Rat) : Write (Option Float) := do
+  let a ← seen t
+  for k in [0:3] do
+    let step := speedTime / 16 ^ k
+    for d in [step, -step] do
+      if start ≤ t + d && t + d < stop then
+        let far := nearestTurn (← seen (t + d)) a - a
+        let near := nearestTurn (← seen (t + d / 16)) a - a
+        if (far - 16 * near).abs ≤ halfTurn / 32 then
+          let v := far / Exact.toFloat d
+          return if v.abs * Exact.toFloat speedTime ≤ halfTurn then some v else none
+  return none
+
 /-- The heading at the time `t` to which the heading `h` leads, from the angles `seen` that the
 drawings have, known up to whole turns, and whether it is sure. Between two times the turn is what
 its speeds at both give, and the change of the speed says how far that may be off: the heading is
-sure when that is at most an eighth of a turn and the angle that is seen is as near to it. The
-speeds are measured before the time `stop`. -/
-def headingAt (seen : Rat → Write Float) (stop : Rat) (h : Heading) (t : Rat) :
+sure when that is at most an eighth of a turn and the angle that is seen is as near to it. `v` is
+the speed at `t`. -/
+def headingWith (seen : Rat → Write Float) (h : Heading) (t : Rat) (v : Float) :
     Write (Heading × Bool) := do
-  let t' := if t + speedTime < stop then t + speedTime else t - speedTime
-  let a ← seen t
-  let v := (nearestTurn (← seen t') a - a) / Exact.toFloat (t' - t)
   let len := Exact.toFloat (t - h.time)
   let led := h.angle + len * (h.speed + v) / 2
-  let a := nearestTurn a led
+  let a := nearestTurn (← seen t) led
   let eighth := halfTurn / 4
   return (⟨t, a, v⟩, len * (v - h.speed).abs / 2 ≤ eighth && (a - led).abs ≤ eighth)
 
-/-- The headings of a shape after the heading `h` up to the time `t`, in one interval. A step whose
-end is not sure (`headingAt`) is halved. A jump of the angle is a step that stays so down to
-`switchPrecision`. -/
-def headingsTo (seen : Rat → Write Float) (stop : Rat) :
+/-- The headings of the shape `name` after the heading `h` up to the time `t`, in the interval from
+`start` to `stop`. A step whose end is not sure (`headingWith`) is halved. A step that stays so down
+to `switchPrecision` is a jump of the angle, when the angle has a speed at both of its ends
+(`speedAt`) and the two fit together over the step; else the shape cannot be followed. At an end of
+the interval the angle needs no speed: an arrow can shrink to a point there, without a direction. -/
+def headingsTo (name : String) (seen : Rat → Write Float) (start stop : Rat) :
     (depth : Nat) → (h : Heading) → (t : Rat) → Write (Array Heading)
-  | 0, h, t => return #[(← headingAt seen stop h t).1]
+  | 0, h, _ => return #[h]
   | depth + 1, h, t => do
-    let (next, sure) ← headingAt seen stop h t
+    let t' := if t + speedTime < stop then t + speedTime else t - speedTime
+    let a ← seen t
+    let (next, sure) ← headingWith seen h t
+      ((nearestTurn (← seen t') a - a) / Exact.toFloat (t' - t))
     if sure then return #[next]
     if t - h.time ≤ switchPrecision then
-      if Exact.toFloat (t - h.time) * max next.speed.abs h.speed.abs > halfTurn / 2 then
-        giveUp s!"a turn at {fmtNum (Exact.toFloat t) 4} s is too fast to follow"
+      let v? ← speedAt seen start stop h.time
+      let w? ← speedAt seen start stop t
+      let v? := if h.time ≤ start then v?.or w? else v?
+      let w? := if stop ≤ t then w?.or v? else w?
+      if let (some v, some w) := (v?, w?) then
+        if Exact.toFloat (t - h.time) * (v - w).abs / 2 ≤ halfTurn / 4 then
+          return #[(← headingWith seen { h with speed := v } t w).1]
+      giveUp s!"{name}: a turn at {fmtNum (Exact.toFloat t) 4} s is too fast to follow; it needs a \
+        longer clip or fewer turns"
       return #[next]
-    let before ← headingsTo seen stop depth h ((h.time + t) / 2)
-    return before ++ (← headingsTo seen stop depth (before.back?.getD h) t)
+    let before ← headingsTo name seen start stop depth h ((h.time + t) / 2)
+    return before ++ (← headingsTo name seen start stop depth (before.back?.getD h) t)
 
-/-- The headings of a shape at every look, from the angles `seen` that its drawings have. -/
-def Course.headings (c : Course K) (shown : Shown) (seen : Rat → Write Float) :
+/-- The headings of the shape `name` at every look, from the angles `seen` of its drawings. -/
+def Course.headings (c : Course K) (name : String) (shown : Shown) (seen : Rat → Write Float) :
     Write (Array Heading) := do
   let mut out : Array Heading := #[]
   for i in [0:c.ivs.size] do
@@ -705,11 +739,11 @@ def Course.headings (c : Course K) (shown : Shown) (seen : Rat → Write Float) 
     out := out.push ⟨iv.left, a, v⟩
     for t in iv.looks ++ #[iv.right] do
       if (← get).problem.isNone then
-        out := out ++ (← headingsTo seen iv.right 40 (out.back?.getD default) t)
+        out := out ++ (← headingsTo name seen iv.left iv.right 40 (out.back?.getD default) t)
   return out
 
-/-- The motion of the shape with the path `path`. -/
-def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion := do
+/-- The motion of the shape with the path `path` of the object `name`. -/
+def Course.motion (c : Course K) (path name : String) (shown : Shown) : Write Motion := do
   let st := c.stage
   let times := c.samples shown
   let mut leaves : Array (Nat × Rat × Leaf) := #[]
@@ -744,7 +778,7 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     if x.abs + y.abs < 1e-9 then 0 else Float.atan2 y x
   let rigid := !shiftOnly && !turns && l₀.anchors.isEmpty &&
     leaves.all fun (_, _, l) => nearOwn (direction (seen l)) l
-  let table ← if !rigid then pure #[] else c.headings shown fun t => do
+  let table ← if !rigid then pure #[] else c.headings name shown fun t => do
     return ((← leafAt st path t).map seen).getD 0
   let angle := fun (t : Rat) (l : Leaf) =>
     if turns then named l else if rigid then angleFrom table t (seen l) else 0
@@ -816,14 +850,32 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
     let k := center?.getD last
     last := k
     let reach := max 1 (ps₀.foldl (fun a p => max a (p - k).norm) 0)
-    let a ← c.trackOn shown tol (get fun t l => #[angle t l * reach]) i j
+    let mut a ← c.trackOn shown tol (get fun t l => #[angle t l * reach]) i j
+    let mut moved ← c.trackOn shown tol (get fun t l => vecOf #[shiftFor k t l]) i j
+    -- the shift belongs to the angle: when it has a change that the looks at the angle missed, the
+    -- two are followed as one quantity
+    let missed ← moved.anyM fun s => do
+      if s.t1 - s.t0 ≤ minSpan || s.x0.isNone then return false
+      let t := (s.t0 + s.t1) / 2
+      let some l ← leafAt st path t | return false
+      let some b := a.find? fun s => s.t0 < t && t < s.t1 | return false
+      let written := Vec.lerp (b.x0.getD #[]) (b.x1.getD #[]) (b.ease.eval
+        (Exact.toFloat ((t - b.t0) / (b.t1 - b.t0))))
+      return (written.getD 0 0 - angle t l * reach).abs > 4 * tol
+    if missed then
+      let both ← c.trackOn shown tol (get fun t l => #[angle t l * reach] ++
+        vecOf #[shiftFor k t l]) i j
+      let part := fun (f : Vec → Vec) => both.map fun s =>
+        { s with x0 := s.x0.map f, x1 := s.x1.map f }
+      a := part (·.extract 0 1)
+      moved := part (·.extract 1 3)
     let turned := a.map fun s =>
       let f := fun (x : Vec) => (#[x.getD 0 0 / reach * 180 / halfTurn, k.x, k.y] : Vec)
       { s with x0 := s.x0.map f, x1 := s.x1.map f }
     let near := fun (x y : Vec) => x.getD 1 0 == k.x && x.getD 2 0 == k.y && y.getD 1 0 == k.x &&
       y.getD 2 0 == k.y && (x.getD 0 0 - y.getD 0 0).abs * halfTurn / 180 * reach ≤ tol / 2
     turn := joinEnds near (turn ++ turned)
-    shift := shift ++ (← c.trackOn shown tol (get fun t l => vecOf #[shiftFor k t l]) i j)
+    shift := shift ++ moved
   shift := settle (tol / 2) shift
   if shiftOnly then
     if slid.size ≤ turn.size + shift.size then return { shape, shift := slid }
@@ -1025,14 +1077,6 @@ section Tree
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- The name under which a sampled part is listed: the object `owner` or, when it is in none, the id
-of the mark whose key is the last of the path. -/
-def sampledName (path owner : String) : String :=
-  if !owner.isEmpty then owner
-  else
-    let key := ((path.splitOn "\n").getLast?).getD ""
-    elementId ((key.splitOn "|").getD 1 key)
-
 /-- The name noted as that of a sampled object. -/
 def noteName (name : String) : Write Unit :=
   modify fun w => if w.sampled.contains name then w
@@ -1064,7 +1108,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         (s.x1.map (·.getD 0 0)).getD 0 > 0)
   let some first := (List.range ivs.size).find? (visible.getD · false) | return #[]
   let some l₀ ← leafAt st path (ivs.getD first default).left | return #[]
-  let m ← c.motion path visible
+  let m ← c.motion path (sampledName path owner) visible
   let n := (pointsOf l₀.outline).size
   -- Firefox draws a line of four straight pieces around a box as a box, with the dash from a corner
   -- of its own; a move after the pieces keeps the line a line

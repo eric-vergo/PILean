@@ -106,8 +106,8 @@ def partEasing? (p : Rate.Piece) (a b : Float) : Option Easing :=
         (Exact.toFloat y₂)
       if a ≤ 0 && b ≥ 1 then some e else e.part a b
 
-/-- The easing with the six decimals that a file has (`Smil.splineText`): what a fit compares is what
-a browser plays. -/
+/-- The easing with the six decimals that a file has (`Smil.splineText`): what a fit compares is
+what a browser plays. -/
 def asWritten : Easing → Easing
   | .linear => .linear
   | .spline x₁ y₁ x₂ y₂ =>
@@ -161,8 +161,8 @@ def fitForm? (tol : Float) (es : List Easing) (x0 x1 : Vec) (tests : List (Float
   (Easing.linear :: es).find? fun e =>
     tests.all fun (f, x) => Vec.near tol (Vec.lerp x0 x1 (e.eval f)) x
 
-/-- The shortest span that `fit` cuts, in seconds. A quantity that jumps at a time that no clip gives
-is off for at most this time. -/
+/-- The shortest span that `fit` cuts, in seconds. A quantity that jumps at a time that no clip
+gives is off for at most this time. -/
 def minSpan : Rat := 1 / 8192
 
 /-- Seven times that divide the span from `u` to `v` equally. -/
@@ -187,8 +187,8 @@ variable {m : Type → Type} [Monad m]
 /-- The spans of the quantity `get` from `u` to `v`: one when a form is within the tolerance
 (`fitForm?`), else those of the two halves, at most `depth` cuts deep. The forms are compared with
 the quantity at the times `looks` of the span and, when they are few, at `innerTimes`. `get` gives
-`none` where the quantity does not matter. `left` and `right` are the times that stand for the two ends: a moment
-inside the span, so that a jump at an end belongs to the neighbor. -/
+`none` where the quantity does not matter. `left` and `right` are the times that stand
+for the two ends: a moment inside the span, so that a jump at an end belongs to the neighbor. -/
 def fit (get : Rat → m (Option Vec)) (tol : Float) (runs : List Run) :
     (depth : Nat) → (u v left right : Rat) → (looks : Array Rat) → m (Array Span)
   | depth, u, v, left, right, looks => do
@@ -210,7 +210,8 @@ def fit (get : Rat → m (Option Vec)) (tol : Float) (runs : List Run) :
       else if x0.isSome && x1.isSome && !missing then
         (fitForm? tol (rateEasings runs u v) a b tests).map fun e => (a, b, e)
       else none
-    -- in the shortest spans: at a corner of the quantity the straight line, at a jump the first value
+    -- in the shortest spans: at a corner of the quantity the straight line, at a jump the first
+    -- value
     let off := fun (form : Float → Vec) => tests.foldl (init := (0 : Float)) fun m (f, x) =>
       ((form f).zip x).foldl (fun m (p, q) => max m (p - q).abs) m
     let least : Span :=
