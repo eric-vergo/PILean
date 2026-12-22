@@ -922,7 +922,7 @@ frame number divided by frame rate.
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Animated SVG for the web, no script needed | not in Manim (PILean's own) | present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`) | A2 (`Scene.Web`) | every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`) | tested only: snapshot against the picture drawn directly at every boundary and inside every segment |
+| Animated SVG for the web, no script needed | not in Manim (PILean's own) | present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`) | A2 (`Scene.Web`) | every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`), shown in a page with the player (`Trust.SceneFigure`, `verso/manual`) | tested only: snapshot against the picture drawn directly at every boundary and inside every segment |
 | Play, pause and scrub controls on a page | not in Manim | partial: explorers have previous, play, next and a slider; animations have none | A2 (standard controls on every animation; the animation still plays with scripts off) | every reel scene | tested only |
 | Reduced-motion poster | not in Manim | present: `Animation.poster`, `prefers-reduced-motion` rule | kept (A2) | every reel scene | exact: the poster is the picture at a stated time |
 | Key-frame motions of today as a clip of a scene, with the same output bytes | not in Manim (PILean's own) | present: `Plane.Motion`, `Plane.MotionPlan` | A1 (kept; the animations of TDCSG keep their present look) | P-01 ExactClock | exact: the key poses, as today; the files: tested equal byte for byte |

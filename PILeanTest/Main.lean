@@ -46,6 +46,7 @@ import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneTheorems
+import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
@@ -79,8 +80,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneWeb`,
-`PILeanTest.HidingChecks`,
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneFigure`,
+`PILeanTest.SceneWeb`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -307,7 +308,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++ SceneWeb.checks () ++
+    SceneChecks.checks ++ SceneWeb.checks () ++ SceneFigure.checks () ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++

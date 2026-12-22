@@ -188,6 +188,7 @@ import PILeanManual.Api.PILean.Trust.Motion
 import PILeanManual.Api.PILean.Trust.Opacity
 import PILeanManual.Api.PILean.Trust.Provenance
 import PILeanManual.Api.PILean.Trust.Renderer
+import PILeanManual.Api.PILean.Trust.SceneFigure
 import PILeanManual.Api.PILean.Trust.Sha256
 import PILeanManual.Api.PILean.Trust.Sha256Proofs
 import PILeanManual.Api.PILean.Trust.Untrusted
@@ -426,6 +427,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Trust.Opacity"}[`PILean.Trust.Opacity`],
   {ref "api-PILean.Trust.Provenance"}[`PILean.Trust.Provenance`],
   {ref "api-PILean.Trust.Renderer"}[`PILean.Trust.Renderer`],
+  {ref "api-PILean.Trust.SceneFigure"}[`PILean.Trust.SceneFigure`],
   {ref "api-PILean.Trust.Sha256"}[`PILean.Trust.Sha256`],
   {ref "api-PILean.Trust.Sha256Proofs"}[`PILean.Trust.Sha256Proofs`],
   {ref "api-PILean.Trust.Untrusted"}[`PILean.Trust.Untrusted`],
@@ -813,6 +815,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Trust.Provenance}
 
 {include 1 PILeanManual.Api.PILean.Trust.Renderer}
+
+{include 1 PILeanManual.Api.PILean.Trust.SceneFigure}
 
 {include 1 PILeanManual.Api.PILean.Trust.Sha256}
 

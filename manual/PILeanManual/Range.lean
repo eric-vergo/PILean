@@ -4944,7 +4944,8 @@ tag := "range-table-6-6-4-outputs"
   * not in Manim (PILean's own)
   * present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`)
   * A2 (`Scene.Web`)
-  * every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`)
+  * every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`), shown in a
+    page with the player (`Trust.SceneFigure`, `verso/manual`)
   * tested only: snapshot against the picture drawn directly at every boundary and inside every
     segment
 *
