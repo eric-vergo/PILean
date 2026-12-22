@@ -177,6 +177,23 @@ def refusalChecks (_ : Unit) : Array (String × Bool) :=
       refused (good.toGif { small with maxBytes := 100000 }) "more than 100000 bytes"),
     ("scene output: slides without a pause point are refused",
       refused (good.toSlides small) "no pause point"),
+    ("scene output: a crossfade that takes no time is refused",
+      [0, -1 / 2].all fun d =>
+        let s : Scene Rat := { good with loop := some (.crossfade d) }
+        refused (s.toGif small) "crossfade" && refused (s.toMov small) "crossfade"),
+    ("scene output: a page of no width or of a negative one is refused by every writer",
+      [0, -5].all fun (w : Rat) =>
+        let s := { pausing with width := w }
+        refused (s.toGif small) "no pixels" && refused (s.toSlides small) "no pixels" &&
+          refused (s.toSlideImages small) "no pixels"),
+    ("scene output: a caption or a title that the reader of PDF files refuses is refused",
+      let long := String.ofList (List.replicate 32768 'x')
+      let caption : Scene Rat := narrow { movingAround with play := [pause "a" long] }
+      let title : Scene Rat := narrow { movingAround with title := long, play := [pause "a" ""] }
+      let most : Scene Rat :=
+        narrow { movingAround with play := [pause "a" (long.drop 1).toString] }
+      refused (caption.toSlides small) "longer than 32767" &&
+        refused (title.toSlides small) "longer than 32767" && (most.toSlides small).isOk),
     ("scene output: an MP4 of a clear ground is refused",
       refused (good.toMp4 { small with background := false }) "not opaque")]
 
@@ -335,6 +352,14 @@ def slideChecks (_ : Unit) : Array (String × Bool) :=
           has b (Pdf.textStr "Three slides — ∑").write &&
           (pausing.toSlides small).toOption == some b
       | .error _ => false),
+    ("scene output: the resources of a page are those that it uses, so a long deck is read",
+      let deck : Scene Rat := narrow { movingAround with
+        stage := (List.range 90).map fun i =>
+          box (-1, -1) (1, 1) |>.tint |>.groupOpacity (1 / 2) |>.named s!"b{i}"
+        play := (List.range 50).map fun i => pause s!"p{i}" "" }
+      match deck.toSlides small with
+      | .ok b => (Pdf.check b).toOption.map (·.pages) == some 50
+      | .error _ => false),
     ("scene output: a text string is UTF-16 with surrogate pairs",
       (Pdf.textStr "A∑𝔸").write == "<feff00412211d835dd38>"),
     ("scene output: the stills are the plain draws at the pause points",
@@ -372,7 +397,60 @@ def ioChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     | .ok r => r.text.any fun t =>
         t.keyword == "Description" && t.text == "The square, half faded: $x^2$."
     | .error _ => false
-  return #[("scene output: the PNG sequence written is that of `toPngs`", same),
+  let entries (d : System.FilePath) : IO (Array String) := do
+    return ((← d.readDir).map (·.fileName)).qsort (· < ·)
+  let fails {α : Type} (act : IO α) (part : String) : IO Bool := do
+    match ← act.toBaseIO with
+    | .ok _ => return false
+    | .error e => return (toString e |>.splitOn part).length > 1
+  -- a drawing error in a late frame, which `plan` does not see
+  let late : Scene Rat := narrow { movingAround with
+    play := [slide "square" (-3, 0), become "square" (segment "nosuch" at(1, 0)), wait 1] }
+  let lateDir := dir / "late"
+  IO.FS.createDirAll lateDir
+  IO.FS.writeFile (lateDir / pngName 0) "older"
+  let lateFails := (late.plan small).isOk && (← fails (late.writePngs lateDir small) "nosuch")
+  let lateLeft := (← entries lateDir) == #[pngName 0] &&
+    (← IO.FS.readFile (lateDir / pngName 0)) == "older"
+  -- a folder in the place of a frame
+  let blocked := dir / "blocked"
+  IO.FS.createDirAll (blocked / pngName 2)
+  let blockedFails ← fails (resting.writePngs blocked small) "is a folder"
+  let blockedLeft := (← entries blocked) == #[pngName 2]
+  -- a shorter sequence after a longer one
+  let tail := dir / "tail"
+  let long ← resting.writePngs tail small
+  IO.FS.writeFile (tail / "frame-notes.txt") "stays"
+  let before ← entries tail
+  let shorter := { small with fps := some 3 }
+  let tailFails ← fails (resting.writePngs tail shorter) "set `replace`"
+  let tailLeft := (← entries tail) == before
+  let again := (← resting.writePngs tail small) == long
+  let short ← resting.writePngs tail shorter (replace := true)
+  let tailRight := short < long && (← entries tail) ==
+    ((Array.range short).map pngName).push "frame-notes.txt"
+  let oneSlide : Scene Rat := { pausing with play := [pause "only" ""] }
+  let deckFails ← fails (oneSlide.writeSlides slides small) "set `replace`"
+  let _ ← oneSlide.writeSlides slides small (replace := true)
+  let deckRight := (← entries slides) == #[slideName 0]
+  -- a symbolic link in the place of a frame
+  let linked := dir / "linked"
+  IO.FS.createDirAll linked
+  IO.FS.writeFile (dir / "victim") "precious"
+  let made ← IO.Process.output
+    { cmd := "ln", args := #["-s", (dir / "victim").toString, (linked / pngName 1).toString] }
+  let _ ← resting.writePngs linked small
+  let spared := made.exitCode == 0 && (← IO.FS.readFile (dir / "victim")) == "precious" &&
+    (← (linked / pngName 1).symlinkMetadata).type == .file
+  return #[("scene output: a late drawing error leaves the folder as it was", lateFails && lateLeft),
+    ("scene output: a folder in the place of a frame leaves the folder as it was",
+      blockedFails && blockedLeft),
+    ("scene output: a shorter PNG sequence is refused beside a longer one, and replaces it when \
+        asked", tailFails && tailLeft && again && tailRight),
+    ("scene output: a shorter deck is refused beside a longer one, and replaces it when asked",
+      deckFails && deckRight),
+    ("scene output: a symbolic link is replaced, not followed", spared),
+    ("scene output: the PNG sequence written is that of `toPngs`", same),
     ("scene output: a still for each pause point, with its text alternative",
       k == 3 && described)]
 
