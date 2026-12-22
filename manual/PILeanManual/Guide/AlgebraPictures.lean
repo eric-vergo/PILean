@@ -1,0 +1,439 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import VersoManual
+import PILean
+import PILean.Trust.Attr
+import PILeanVersoManual
+import PILeanManual.Meta
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+open PILeanVerso.Manual
+open PILeanManual
+
+#doc (Manual) "Roots, Strings and Spectral Sequences" =>
+%%%
+tag := "algebra-pictures"
+%%%
+
+```lean -show
+namespace PILeanManual.AlgebraPicturesGuide
+open PILean PILean.Picture PILean.Exact PILean.Algebra
+```
+
+The modules `PILean.Algebra.*` draw the objects of algebra and of category theory: Dynkin diagrams,
+root systems of rank 2, weight diagrams, string diagrams, lattices of subgroups and of fields, and
+the pages of a spectral sequence.
+
+Each object is algebraic data. The function `draw` of the object gives an element of a picture
+({ref "pictures"}[Pictures]). Thus you can put it beside each other element of a picture, and move
+it or change its style.
+
+The data is exact, and the kernel decides statements about it. Each section tells you which part of
+the picture is the data and which part is an illustration.
+
+# Dynkin Diagrams
+%%%
+tag := "algebra-dynkin"
+%%%
+
+{name}`PILean.Algebra.Dynkin.A` to {name}`PILean.Algebra.Dynkin.G` are the finite types.
+{name}`PILean.Algebra.DynkinType.affine` gives the affine type, and
+{name}`PILean.Algebra.DynkinType.twisted` gives a twisted affine type.
+
+```lean
+/-- Three Dynkin diagrams. -/
+@[figure]
+def dynkin : Picture Rat where
+  title := "Three Dynkin diagrams"
+  unit := some 32
+  elems :=
+    [ (Dynkin.E 6).draw,
+      Dynkin.F.draw .roots |>.shift (6, 0),
+      (Dynkin.B 4).affine.draw .marks |>.shift (11, 0) ]
+
+/-- The figure is written out, and the three matrices are
+read back from their bonds. -/
+theorem dynkin_spec :
+    dynkin = {
+      title := "Three Dynkin diagrams"
+      unit := some 32
+      elems :=
+        [ (Dynkin.E 6).draw,
+          Dynkin.F.draw .roots |>.shift (6, 0),
+          (Dynkin.B 4).affine.draw .marks |>.shift (11, 0) ] } ∧
+    ∀ t ∈ [Dynkin.E 6, Dynkin.F, (Dynkin.B 4).affine],
+      Cartan.ofBonds t.size t.cartan.bonds = t.cartan := by
+  refine ⟨rfl, ?_⟩
+  decide +kernel
+
+figure_links dynkin dynkin_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.dynkin (alt := "Three diagrams of circles with lines. The type E6 is a row of five circles with one circle above the middle, the type F4 is a row of four circles with a double line and an arrow in the middle, and the affine type B4 has a fork at its left end, with a blue circle and with the numbers 1, 1, 2, 2 and 2.")
+:::
+
+A Dynkin diagram is a Cartan matrix. You can write the matrix, and its diagram is drawn:
+
+```lean
+def hyperbolic : Cartan := ⟨[[2, -1, 0], [-1, 2, -2], [0, -2, 2]]⟩
+
+example : hyperbolic.IsCartan ∧ hyperbolic.type? = none := by
+  decide +kernel
+
+example : Dynkin.G.cartan.type? = some (Dynkin.G, [0, 1]) := by
+  decide +kernel
+```
+
+{name}`PILean.Algebra.Cartan.draw` draws the matrix. The parameter `filled` fills some of the
+circles, and `crossed` puts a cross in them. The labels are the numbers of the roots, their names,
+the marks of the null root, or your own formulas ({name}`PILean.Algebra.DynkinLabels`).
+
+* Exact: the lines and the arrows. The diagram draws the bonds
+  ({name}`PILean.Algebra.Cartan.bonds`), and the matrix is read back from them
+  ({name}`PILean.Algebra.Cartan.ofBonds_bonds`). An arrow points to the shorter root.
+* Decidable: that the matrix is a Cartan matrix, and that a given matrix is the matrix of a type
+  ({name}`PILean.Algebra.Cartan.type?_sound`). The marks are orthogonal to all simple roots
+  ({name}`PILean.Algebra.Cartan.marks?_sound`).
+* Illustration: the places of the circles.
+
+The simple roots have the order of Bourbaki. In the type G₂ the first root is the long one, as in
+Mathlib.
+
+# Root Systems of Rank 2
+%%%
+tag := "algebra-roots"
+%%%
+
+The values {name}`PILean.Algebra.Rank2.A1A1`, {name}`PILean.Algebra.Rank2.A2`,
+{name}`PILean.Algebra.Rank2.B2`, {name}`PILean.Algebra.Rank2.C2`,
+{name}`PILean.Algebra.Rank2.BC2` and {name}`PILean.Algebra.Rank2.G2` are the root systems. The
+systems A₂ and G₂ have coordinates in ℚ(√3).
+
+```lean
+/-- The root systems A₂ and G₂. -/
+@[figure]
+def roots : Picture (QSqrt 3) where
+  title := "The root systems A₂ and G₂"
+  unit := some 40
+  elems :=
+    [ Rank2.A2.draw (weights := true),
+      Rank2.G2.draw .positive |>.shift (5, 0) ]
+
+/-- The figure is written out, and its arrows are the roots
+of two root systems. -/
+theorem roots_spec :
+    roots = {
+      title := "The root systems A₂ and G₂"
+      unit := some 40
+      elems :=
+        [ Rank2.A2.draw (weights := true),
+          Rank2.G2.draw .positive |>.shift (5, 0) ] } ∧
+    Rank2.A2.IsRootSystem ∧ Rank2.G2.IsRootSystem :=
+  ⟨rfl, Rank2.isRootSystem_A2, Rank2.isRootSystem_G2⟩
+
+figure_links roots roots_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.roots (alt := "Two systems of arrows from a point. The system A2 has six arrows of one length and two orange points, the fundamental weights. The system G2 has six short and six long arrows. In each system the dominant chamber is blue and the lines of the reflections are dashed.")
+:::
+
+* Exact: each root, each fundamental weight and the edges of the dominant chamber.
+* Proved: the six systems satisfy the axioms of a root system, with the two simple roots as a base
+  ({name}`PILean.Algebra.Rank2.IsRootSystem`).
+* Illustration: the size of the chamber on the page, and the places of the labels.
+
+# Weight Diagrams
+%%%
+tag := "algebra-weights"
+%%%
+
+{name}`PILean.Algebra.Rank2.weightDiagram` draws the weights of the irreducible representation with
+the highest weight `x ω₁ + y ω₂`. A weight has a circle round its dot for each multiplicity more
+than 1. With `(mult := .numbers)` it has a number.
+
+```lean
+/-- Two weight diagrams of A₂. -/
+@[figure]
+def weights : Picture (QSqrt 3) where
+  title := "Two weight diagrams of A₂"
+  unit := some 32
+  elems :=
+    [ Rank2.A2.weightDiagram 1 1,
+      Rank2.A2.weightDiagram 2 2 (mult := .numbers)
+        |>.shift (5, 0) ]
+
+/-- The figure is written out. The multiplicities add up to
+the dimensions 8 and 27. -/
+theorem weights_spec :
+    weights = {
+      title := "Two weight diagrams of A₂"
+      unit := some 32
+      elems :=
+        [ Rank2.A2.weightDiagram 1 1,
+          Rank2.A2.weightDiagram 2 2 (mult := .numbers)
+            |>.shift (5, 0) ] } ∧
+    Rank2.A2.dimension 1 1 = 8 ∧
+    Rank2.A2.Consistent 1 1 ∧
+    Rank2.A2.dimension 2 2 = 27 ∧
+    Rank2.A2.Consistent 2 2 := by
+  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links weights weights_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.weights (alt := "Two hexagons of dots. The small one has six dots and a dot with a circle in the middle. The large one has nineteen dots, with the number 2 at the six dots of the inner hexagon and the number 3 in the middle.")
+:::
+
+* Exact: the places of the weights. The multiplicities are computed with Freudenthal's formula.
+* Decidable: that the multiplicities add up to the dimension of Weyl's formula, and that they are
+  equal on the orbits of the Weyl group ({name}`PILean.Algebra.Rank2.Consistent`).
+* Not proved: that the two formulas are correct for each representation. PILean does not define the
+  representation.
+
+# String Diagrams
+%%%
+tag := "algebra-strings"
+%%%
+
+A string diagram is a formula. `f ≫ g` is `f` and then `g` below it, and `f ⊗ g` is `f` with `g` on
+its right. You read a diagram from the top down.
+
+```lean
+open scoped PILean.Algebra.StringDiagram
+open PILean.Algebra.StringDiagram (cap cup equation)
+
+def mult : StringDiagram ["A", "A"] ["A"] :=
+  .spider ["A", "A"] ["A"]
+
+/-- An associative law and a zig-zag identity. -/
+@[figure]
+def strings : Picture Rat where
+  title := "Two laws as string diagrams"
+  unit := some 34
+  elems :=
+    [ equation
+        [(mult ⊗ .id ["A"]) ≫ mult, (.id ["A"] ⊗ mult) ≫ mult],
+      equation (directed := true)
+        [(cap "V" ⊗ .id ["V"]) ≫ (.id ["V"] ⊗ cup ⟨"V", true⟩),
+          .id ["V"]]
+        |>.shift (8, 0) ]
+
+/-- The figure is written out. The bent wire joins the top
+with the bottom, as the straight wire does. -/
+theorem strings_spec :
+    strings = {
+      title := "Two laws as string diagrams"
+      unit := some 34
+      elems :=
+        [ equation
+            [(mult ⊗ .id ["A"]) ≫ mult,
+              (.id ["A"] ⊗ mult) ≫ mult],
+          equation (directed := true)
+            [(cap "V" ⊗ .id ["V"]) ≫
+                (.id ["V"] ⊗ cup ⟨"V", true⟩),
+              .id ["V"]]
+            |>.shift (8, 0) ] } ∧
+    ((cap "V" ⊗ .id ["V"]) ≫
+        (.id ["V"] ⊗ cup ⟨"V", true⟩)).wiring =
+      [(.top 0, .bottom 0)] := by
+  refine ⟨rfl, ?_⟩
+  decide +kernel
+
+figure_links strings strings_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.strings (alt := "Two equations of string diagrams. In the first one two points with three wires each are on the left side and on the right side. In the second one a wire that is bent up and down equals a straight wire, with arrows.")
+:::
+
+The pieces are {name}`PILean.Algebra.StringDiagram.box`,
+{name}`PILean.Algebra.StringDiagram.spider`, {name}`PILean.Algebra.StringDiagram.cup`,
+{name}`PILean.Algebra.StringDiagram.cap`, {name}`PILean.Algebra.StringDiagram.braid`,
+{name}`PILean.Algebra.StringDiagram.braidInv` and {name}`PILean.Algebra.StringDiagram.swap`. A
+string such as `"A"` is a wire, and `⟨"A", true⟩` is its dual. The type of a diagram has its wires.
+Thus a formula whose wires do not fit is an error when you compile the file.
+
+* Exact: the wiring. {name}`PILean.Algebra.StringDiagram.wiring` tells which ends each strand joins,
+  and it is computed from the strands that are drawn. The rows of the diagram fit
+  ({name}`PILean.Algebra.StringDiagram.rows_fit`).
+* Not claimed: that two diagrams are isotopic, or that an equation is true. That is a theorem about
+  a category, and the picture does not prove it.
+* Illustration: the places of the pieces and the shape of the curves.
+
+The regions between the wires have no color.
+
+# Lattices of Subgroups and Fields
+%%%
+tag := "algebra-lattices"
+%%%
+
+{name}`PILean.Diagram.FinMagma.subgroupLattice` finds all subgroups of a finite group and gives
+their lattice. The numbers at the lines are the indices. The normal subgroups are blue, and
+conjugate subgroups have one dashed frame. Name the subgroups yourself with the parameter `names`.
+
+You write a lattice of fields with its towers. `("L", 2, "K")` is a cover: `L` has the degree 2
+over `K`.
+
+```lean
+def biquadratic : IndexLattice := .of
+  [("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
+      "\\mathbb{Q}(\\sqrt{2})"),
+    ("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
+      "\\mathbb{Q}(\\sqrt{6})"),
+    ("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
+      "\\mathbb{Q}(\\sqrt{3})"),
+    ("\\mathbb{Q}(\\sqrt{2})", 2, "\\mathbb{Q}"),
+    ("\\mathbb{Q}(\\sqrt{6})", 2, "\\mathbb{Q}"),
+    ("\\mathbb{Q}(\\sqrt{3})", 2, "\\mathbb{Q}")]
+
+/-- The subgroups of S₃, and a tower of fields. -/
+@[figure]
+def lattices : Picture Rat where
+  title := "Subgroups and fields"
+  unit := some 34
+  elems :=
+    [ (symmetricGroup 3).subgroupLattice "S_3" |>.draw
+        (name := "groups"),
+      biquadratic.draw (name := "fields")
+        |>.shift (8, 0) ]
+
+/-- The figure is written out. The group S₃ has six
+subgroups, and the degrees multiply along the towers. -/
+theorem lattices_spec :
+    lattices = {
+      title := "Subgroups and fields"
+      unit := some 34
+      elems :=
+        [ (symmetricGroup 3).subgroupLattice "S_3" |>.draw
+            (name := "groups"),
+          biquadratic.draw (name := "fields")
+            |>.shift (8, 0) ] } ∧
+    (symmetricGroup 3).subgroups.length = 6 ∧
+    ((symmetricGroup 3).subgroupLattice "S_3").problems = [] ∧
+    biquadratic.problems = [] := by
+  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links lattices lattices_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.lattices (alt := "On the left the lattice of the six subgroups of the symmetric group of three letters, with the three subgroups of order 2 in a dashed frame. On the right the field of the rational numbers with the square roots of 2 and 3, its three quadratic subfields and the rational numbers. The lines have the numbers 2 and 3.")
+:::
+
+{name}`PILean.Algebra.IndexLattice.dual` turns a lattice upside down and gives new names to its
+members. Thus the fields of a Galois extension come from the subgroups of its group.
+{name}`PILean.Diagram.FinMagma.subgroupClassLattice` draws the classes of conjugate subgroups.
+
+* Decidable: that each set is a subgroup, that the lines are the covers of a lattice, and that the
+  degrees multiply along the towers ({name}`PILean.Algebra.IndexLattice.problems`). Then two towers
+  with the same ends have one product ({name}`PILean.Algebra.IndexLattice.TowerLaw.prod_eq`).
+* Not checked: the names. PILean does not know that a formula names a field, or that a field is the
+  fixed field of a subgroup. A theorem in Mathlib can state it.
+* Illustration: the places of the members.
+
+# Spectral Sequences
+%%%
+tag := "algebra-spectral"
+%%%
+
+A spectral sequence is the list of its generators with their places, and the list of its
+differentials. Each generator generates a cyclic group: ℤ, or ℤ/n when you give the order. PILean
+computes the pages.
+
+```lean
+def circleBundle : SpectralSequence where
+  classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)),
+    ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
+  differentials :=
+    [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+
+/-- The pages for the bundle of the 5-sphere over the
+complex projective plane. -/
+@[figure]
+def pages : Picture Rat where
+  title := "Two pages of a spectral sequence"
+  unit := some 34
+  elems := circleBundle.row
+
+/-- The figure is written out. The differentials have the
+bidegree (2, -1), and two classes are left. -/
+theorem pages_spec :
+    pages = {
+      title := "Two pages of a spectral sequence"
+      unit := some 34
+      elems := circleBundle.row } ∧
+    circleBundle.problems = [] ∧
+    (circleBundle.page 2).Graded ∧
+    (circleBundle.page 3).classes.map (·.place) =
+      [(0, 0), (4, 1)] := by
+  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+
+figure_links pages pages_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.pages (alt := "Two grids with axes p and q. The page E2 has the group ℤ at six places and two blue arrows, each two steps to the right and one step down. The page E3 is the last one and has the group ℤ at the places (0, 0) and (4, 1).")
+:::
+
+{name}`PILean.Algebra.SpectralSequence.draw` draws one page, and
+{name}`PILean.Algebra.SpectralSequence.row` draws all pages with a change. The entries are the
+groups, the generators or dots ({name}`PILean.Algebra.PageEntries`).
+
+The field `grading` sets the convention ({name}`PILean.Algebra.Grading`):
+
+* `.cohomological`: the differential of the page `r` has the bidegree `(r, 1 - r)`.
+* `.homological`: it has the bidegree `(-r, r - 1)`.
+* `.adams`: the axes are `t - s` and `s`, and the differential goes one step to the left and `r`
+  steps up.
+
+The field `lines` has products and extensions. `⟨"h_1", "h_1^2", some (1, 1)⟩` is a product of the
+degree `(1, 1)`, a solid line. `⟨"c", "g", none⟩` is an extension, a dashed line on the last page
+between two places of one total degree.
+
+{name}`PILean.Algebra.SpectralSequence.problems` finds the errors:
+
+```lean (name := spectralProblems)
+#eval { circleBundle with
+  differentials := [⟨2, "e", "x^2", 1⟩] }.problems
+```
+
+```leanResult spectralProblems
+["d_2 from e to x^2: the bidegree is (4, -1), and it must be (2, -1)"]
+```
+
+It also finds a differential from a class that is gone, a composite of two differentials that is not
+zero, a map that does not respect the orders, and a line of a wrong degree.
+
+* Decidable: the bidegrees, and `d ∘ d = 0`.
+* Computed: the next page. Its kernels and images are those of the multiplication by a number
+  ({name}`PILean.Algebra.kernelGen_spec`,
+  {name}`PILean.Algebra.image_spec`). A page without a differential is equal to the
+  next one ({name}`PILean.Algebra.SpectralSequence.page_stable`).
+* Not claimed: that the data is the spectral sequence of a given space or complex.
+
+A differential maps one generator to a multiple of one generator. To draw a page with other maps,
+write the page with {name}`PILean.Algebra.SpectralPage.of`. This function gives a page only when
+each arrow has the correct bidegree. PILean does not compute the page after it.
+
+## Stepping Through the Pages
+%%%
+tag := "algebra-spectral-film"
+%%%
+
+{name}`PILean.Algebra.SpectralSequence.film` is a scene ({ref "scenes"}[Scenes]). On each page the
+differentials are drawn, and then the entries change. The scene has a pause at each page and at its
+differentials. It plays one time and stops at the last page.
+
+```lean (name := spectralFilm)
+def film : Scene Rat := circleBundle.film
+
+#eval film.pauses.map (·.1)
+```
+
+```leanResult spectralFilm
+["E2", "d2", "E3"]
+```
+
+```lean -show
+end PILeanManual.AlgebraPicturesGuide
+```
