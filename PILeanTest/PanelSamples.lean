@@ -244,7 +244,7 @@ def turns : Panel Rat :=
 /-- The heptagon with its dot at `x`, beside the plot, and an arrow between them. -/
 def heptagonTurnsOf (x : Coord (PolygonField 7)) : Picture (PolygonField 7) :=
   Panel.row [panel "hept" (heptagonOf x), panel "plot" (turns.over _)]
-    |>.add [arrow "hept.X" "plot.one" |>.dashed |>.named "link"]
+    |>.add [arrow "hept.X" "plot.one" |>.bend (3 / 20) |>.dashed |>.named "link"]
     |>.picture (title := "A regular heptagon beside the angles of its vertices")
 
 /-- A regular heptagon with two diagonals, beside the angles of its vertices. -/

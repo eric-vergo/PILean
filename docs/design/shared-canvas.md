@@ -117,7 +117,7 @@ def turns : Panel Rat :=
 
 def fig5 : Picture (PolygonField 7) :=
   Panel.row [panel "hept" heptagon, panel "plot" (turns.over _)]
-    |>.add [arrow "hept.X" "plot.one" |>.dashed]
+    |>.add [arrow "hept.X" "plot.one" |>.bend (3 / 20) |>.dashed]
     |>.picture
 ```
 
