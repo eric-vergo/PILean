@@ -8,15 +8,13 @@ import PILean.Picture.Basic
 /-!
 # Conics and loci
 
-A `Geo.Conic K` is the equation `a x² + b x y + c y² + d x + e y + f =
-    0` with its coefficients in the
-field of the picture. The equation of the conic through five points, and of the conic with a focus,
-    a
-directrix and an eccentricity, is exact in every field, and so is the test that a point is on it.
+A `Geo.Conic K` is the equation `a x² + b x y + c y² + d x + e y + f = 0` with its coefficients in
+the field of the picture. The equation of the conic through five points, and of the conic with a
+focus, a directrix and an eccentricity, is exact in every field, and so is the test that a point is
+on it.
 
 Two conics have an exact curve too. The parabola with a focus and a directrix is one quadratic
-    Bézier
-curve. A branch of a hyperbola with rational parameters is one conic segment. The ellipse is
+Bézier curve. A branch of a hyperbola with rational parameters is one conic segment. The ellipse is
 `PILean.Picture.ellipse`, from two conjugate radii.
 
 For a conic that is given by its equation, `Conic.points` gives exact points of the conic: the lines
@@ -130,8 +128,8 @@ def second? (q : Conic K) (p u : K × K) : Option (K × K) :=
   else some (vadd p (vsmul (-(vdot (q.gradient p) u) / k) u))
 
 /-- Exact points of the conic, from its point `p`: the other points on `n` lines through `p` whose
-directions go once around. The list has `none` where the conic goes to infinity, and where it
-goes through infinity between two directions, so its parts are arcs of the conic. -/
+directions go once around. The list has `none` where the conic goes to infinity, and where it goes
+through infinity between two directions, so its parts are arcs of the conic. -/
 def points (q : Conic K) (p : K × K) (n : Nat) : List (Option (K × K)) :=
   -- the directions `(1 - t², 2 t)` for `t` from -1 to 1 go over a half turn
   let dir := fun (k : Nat) =>
@@ -149,10 +147,9 @@ end Conic
 
 /-! ### Exact arcs -/
 
-/-- The arc of the parabola with the focus `o` and the directrix `l`, about its vertex,
-    to the points
-at `2 k` times the focal distance from the axis: one quadratic Bézier curve, exact in the field. For
-`k = 1` its ends are the ends of the chord through the focus. -/
+/-- The arc of the parabola with the focus `o` and the directrix `l`, about its vertex, to the
+points at `2 k` times the focal distance from the axis: one quadratic Bézier curve, exact in the
+field. For `k = 1` its ends are the ends of the chord through the focus. -/
 def parabolaPath (o : K × K) (l : Line K) (k : K := one) : Path (Coord K) :=
   let v := midpoint o (l.foot o)
   let p := vsub o v
@@ -161,11 +158,10 @@ def parabolaPath (o : K × K) (l : Line K) (k : K := one) : Path (Coord K) :=
   .segs [.move (.pt (vsub (vadd v up) across)), .quad (.pt (vsub v up))
       (.pt (vadd (vadd v up) across))]
 
-/-- The branch of the hyperbola `|x|² - |y|² =
-    1` in the coordinates of the conjugate radii to `a` and
-to `b` from the center `o`, about the point `a`: from the parameter `1 / k` to the parameter `k`,
-where the point at `s` has the coordinates `(s + 1 / s) / 2` and `(s - 1 / s) / 2`. It is one conic
-segment, exact for a rational `k`. The other branch is the branch about the point opposite to
+/-- The branch of the hyperbola `|x|² - |y|² = 1` in the coordinates of the conjugate radii to `a`
+and to `b` from the center `o`, about the point `a`: from the parameter `1 / k` to the parameter
+`k`, where the point at `s` has the coordinates `(s + 1 / s) / 2` and `(s - 1 / s) / 2`. It is one
+conic segment, exact for a rational `k`. The other branch is the branch about the point opposite to
 `a`. -/
 def hyperbolaPath (o a b : K × K) (k : Rat := 3) : Path (Coord K) :=
   let ch : Rat := (k + 1 / k) / 2

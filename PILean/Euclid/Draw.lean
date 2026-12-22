@@ -25,8 +25,8 @@ element of a picture, and every modifier of the picture core applies to it.
 No element here is drawn with a wrong meaning. Each of these is a problem of the picture
 (`Picture.problems`), and a picture with a problem has no output:
 
-* a mark of equal lengths, equal angles or parallel lines,
-    when the exact data do not have the property;
+* a mark of equal lengths, equal angles, equal arcs or parallel lines, when the exact data do not
+  have the property;
 * a line or a circle of a construction without a result;
 * a sector whose two radii differ.
 
@@ -35,20 +35,19 @@ right angle, `rightAngle`, is of the picture core and is checked there.
 
 ## What is exact, and what is an illustration
 
-The points, the circles,
-    the arcs and the ends of the lines are exact in the field. The size of a mark
-and its place along a segment are choices of drawing. The curve between two samples of a locus,
-    or of
-a conic that its equation gives, is an illustration: the element says so, and `Picture.inexact`
-lists it.
+The points, the circles, the arcs and the ends of the lines are exact in the field. The size of a
+mark and its place along a segment are choices of drawing. The curve between two samples of a locus,
+or of a conic that its equation gives, is an illustration: the element says so, and
+`Picture.inexact` lists it.
 
 ## Main definitions
 
 * `Geo.Line.draw`, `Geo.Line.drawIn`, `Geo.Circ.draw`, `Geo.Circ.path`, `Geo.Cline.drawIn`,
   `Geo.Tri.draw`, `Geo.Conic.draw`.
-* `sameLengths`, `equalLengths`; `sameAngles`, `equalAngles`; `allParallel`, `parallelMarks`.
-* `sector`, `angleLabel`, `dimension`, `compass`.
-* `locus`, `given`.
+* `sameLengths`, `equalLengths`; `sameAngles`, `equalAngles`; `sameArcs`, `equalArcs`;
+  `allParallel`, `parallelMarks`.
+* `sector`, `semicircle`, `fillAngle`, `angleLabel`, `dimension`, `compass`.
+* `locus`, `locusOn`, `given`.
 -/
 
 namespace PILean.Picture
@@ -65,9 +64,8 @@ a problem of the picture. Use it where the kernel cannot decide that there is a 
 def given {α : Type} (o : Option α) (f : α → List (Elem K)) : Elem K :=
   match o with
   | some x => .scope {} (f x)
-  | none => .leaf (.misused "a construction without a result (its data are degenerate,
-      or the field \
-      does not hold a square root that it needs)" (.coord "" (.pt origin)))
+  | none => .leaf (.misused "a construction without a result (its data are degenerate, \
+      or the field does not hold a square root that it needs)" (.coord "" (.pt origin)))
 
 /-- The path `p`, drawn; when `ok` is false, the problem that `what` does not apply to it. -/
 def Impl.checked (ok : Bool) (what : String) (p : Path (Coord K)) (style : StyleDelta := {}) :
@@ -77,14 +75,12 @@ def Impl.checked (ok : Bool) (what : String) (p : Path (Coord K)) (style : Style
 namespace Geo
 
 /-- The words of the problem of a line without two different points. -/
-def Impl.noLine : String := "a line without a result (its data are degenerate,
-    or the field does not \
-  hold a square root that it needs)"
+def Impl.noLine : String := "a line without a result (its data are degenerate, \
+  or the field does not hold a square root that it needs)"
 
 /-- The words of the problem of a circle of radius zero. -/
-def Impl.noCircle : String := "a circle without a result (its data are degenerate,
-    or the field does \
-  not hold a square root that it needs)"
+def Impl.noCircle : String := "a circle without a result (its data are degenerate, \
+  or the field does not hold a square root that it needs)"
 
 /-- The line drawn from its first point to its second, and past them by the fractions `before` and
 `after` of their distance. -/
@@ -153,9 +149,8 @@ def sameLengths : List ((K × K) × (K × K)) → Bool
       ss.all fun t => keq (radiusSq t.1 t.2) (radiusSq s.1 s.2)
 
 /-- The segments, each with `ticks` short strokes across its middle: the mark of equal lengths. The
-picture has a problem when the exact lengths are not equal. `gap` is the distance of two strokes,
-    as a
-fraction of the segment. -/
+picture has a problem when the exact lengths are not equal. `gap` is the distance of two strokes, as
+a fraction of the segment. -/
 def equalLengths (segs : List ((K × K) × (K × K))) (ticks : Nat := 1) (gap : Rat := 1 / 32) :
     Elem K :=
   let n := max ticks 1
@@ -189,9 +184,8 @@ def innerAngle (a v b : K × K) (arcs : Nat := 1) : Elem K :=
   if Scalar.pos (vcross (vsub b v) (vsub a v)) then angleMark (.pt b) (.pt v) (.pt a) arcs
   else angleMark (.pt a) (.pt v) (.pt b) arcs
 
-/-- The marks of equal angles: `arcs` arcs at the vertex of each angle,
-    which is the middle one of its
-three points. The picture has a problem when the exact angles are not equal. -/
+/-- The marks of equal angles: `arcs` arcs at the vertex of each angle, which is the middle one of
+its three points. The picture has a problem when the exact angles are not equal. -/
 def equalAngles (angles : List ((K × K) × (K × K) × (K × K))) (arcs : Nat := 1) : Elem K :=
   .scope {} (angles.map fun s =>
     match innerAngle s.1 s.2.1 s.2.2 arcs with
@@ -199,9 +193,29 @@ def equalAngles (angles : List ((K × K) × (K × K) × (K × K))) (arcs : Nat :
         else .leaf (.misused "a mark of equal angles (the angles are not equal)" l)
     | e => e)
 
-/-- True if the segments are parallel: the cross products of their directions are zero,
-    and no segment
-is a point. -/
+/-- True if the arcs are equal: each triple is a center and the two ends of an arc that goes
+counterclockwise and is not longer than a half circle; the radii are equal, and so are the
+angles. -/
+def sameArcs (arcs : List ((K × K) × (K × K) × (K × K))) : Bool :=
+  sameLengths (arcs.flatMap fun s => [(s.1, s.2.1), (s.1, s.2.2)]) &&
+    sameAngles (arcs.map fun s => (s.2.1, s.1, s.2.2)) &&
+    arcs.all fun s => !Scalar.pos (vcross (vsub s.2.2 s.1) (vsub s.2.1 s.1))
+
+/-- The arcs, each with `ticks` short strokes across its middle: the mark of equal arcs. A triple is
+the center, the start and the end of an arc, counterclockwise. The picture has a problem when the
+exact arcs are not equal (`sameArcs`). -/
+def equalArcs (arcs : List ((K × K) × (K × K) × (K × K))) (ticks : Nat := 1)
+    (gap : Rat := 1 / 24) : Elem K :=
+  let n := max ticks 1
+  let marks := (List.range n).map fun (i : Nat) =>
+    ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) * gap, .tick 7) : Rat × Marking)
+  .scope {} (arcs.map fun s =>
+    Impl.checked (sameArcs arcs) "a mark of equal arcs (the arcs are not equal)"
+      (.segs [.move (.pt s.2.1), .arc (.pt s.1) (.pt s.2.2)])
+      { decoration := some { kind := .markings marks } })
+
+/-- True if the segments are parallel: the cross products of their directions are zero, and no
+segment is a point. -/
 def allParallel : List ((K × K) × (K × K)) → Bool
   | [] => true
   | s :: ss => (⟨s.1, s.2⟩ : Line K).ok && ss.all fun t =>
@@ -223,13 +237,34 @@ def parallelMarks (segs : List ((K × K) × (K × K))) (count : Nat := 1) (gap :
 
 /-! ### Other elements of a construction -/
 
-/-- The sector of the circle about `o` from `a` counterclockwise to `b`,
-    as a closed path. The picture
-has a problem when `a` and `b` are at different distances from `o`. -/
+/-- The sector of the circle about `o` from `a` counterclockwise to `b`, as a closed path. The
+picture has a problem when `a` and `b` are at different distances from `o`. -/
 def sector (o a b : K × K) : Elem K :=
   Impl.checked (keq (radiusSq o a) (radiusSq o b) && !Scalar.isZero (radiusSq o a))
     "a sector whose radii are not equal"
     (.segs [.move (.pt o), .line (.pt a), .arc (.pt o) (.pt b), .close])
+
+/-- The angle at `v` between the rays to `a` and to `b`, as a filled sector whose radius is the
+fraction `t` of the distance from `v` to `a`. The picture has a problem when the field does not hold
+the product of the lengths of the sides; then use `angleMark`. -/
+def fillAngle (a v b : K × K) (t : Rat := 1 / 4) (i : Ink := .accent 0) : Elem K :=
+  let x := vsub a v
+  let y := vsub b v
+  let left := !Scalar.pos (vcross y x)
+  match lengthProduct? x y with
+  | none => .leaf (.misused "a filled angle (the field does not hold the product of its sides)"
+      (.coord "" (.pt v)))
+  | some xy =>
+    let p := vlerp v a t
+    let q := vadd v (vsmul (Scalar.ofRat t * xy / vnormSq y) y)
+    .leaf (.path "" (.segs [.move (.pt v), .line (.pt p), .arc (.pt v) (.pt q) left, .close])
+      { fill := some (.flat i), stroked := some false })
+
+/-- The half circle with the diameter from `a` to `b`, on the right of the direction from `a` to
+`b`: the arc from `a` counterclockwise to `b`. -/
+def semicircle (a b : K × K) : Elem K :=
+  let m := Geo.midpoint a b
+  Impl.checked (!veq a b) Geo.Impl.noCircle (.segs [.move (.pt a), .arc (.pt m) (.pt b)])
 
 /-- The text `text` inside the angle at `v`, at the fraction `t` of the way from `v` to the segment
 from `a` to `b`: on the bisector when the field holds it, else toward the middle of the segment. -/
@@ -264,6 +299,14 @@ def compass (o x : K × K) (t : Rat := 1 / 12) : Elem K :=
 `n` equal steps. The points are exact, and the curve between them is an illustration. -/
 def locus (f : K → K × K) (lo hi : Rat) (n : Nat := 96) : Elem K :=
   (polyline ((samples lo hi n).map fun t => .pt (f (Scalar.ofRat t)))).illustration
+    "the curve between the exact points of the locus"
+
+/-- The locus of the point `f x` for `x` once around the circle `c`: the closed polyline through the
+exact points for `4 n` points of the circle (`Circ.around`). The curve between them is an
+illustration. -/
+def locusOn (c : Circ K) (f : K × K → K × K) (n : Nat := 32) : Elem K :=
+  (Impl.checked c.ok Geo.Impl.noCircle
+    (.polygon ((c.around n).map fun x => .pt (f x)))).illustration
     "the curve between the exact points of the locus"
 
 /-- The closed polygon with the vertices `ps`. The vertices are points, as the constructions give

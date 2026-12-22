@@ -12,16 +12,13 @@ Two objects have this name, and both are here.
 * The Newton polytope of a polynomial in two variables: the convex hull of the exponents of its
   monomials (`newtonPolytope`). The polytope of a product is the Minkowski sum of the polytopes.
 * The Newton polygon of a polynomial in one variable at a prime `p`: the lower hull of the points
-  `(i, v)`,
-      where `v` is the exponent of `p` in the coefficient of `xⁱ` (`newtonPolygon`). A side with
-  the slope `m` over a length `l` says that the polynomial has `l` roots with the valuation `-m`,
-      with
-  multiplicity, in an algebraic closure of the field of the `p`-adic numbers.
+  `(i, v)`, where `v` is the exponent of `p` in the coefficient of `xⁱ` (`newtonPolygon`). A side
+  with the slope `m` over a length `l` says that the polynomial has `l` roots with the valuation
+  `-m`, with multiplicity, in an algebraic closure of the field of the `p`-adic numbers.
 
-`IsHull` and `IsLowerHull` are the certificates,
-    decidable propositions that the kernel checks for the
-data at hand. That the sides give the valuations of the roots is the theorem of the theory and not a
-theorem of this module.
+`IsHull` and `IsLowerHull` are the certificates, decidable propositions that the kernel checks for
+the data at hand. That the sides give the valuations of the roots is the theorem of the theory and
+not a theorem of this module.
 
 ## Main definitions
 
@@ -32,9 +29,8 @@ theorem of this module.
 
 ## Main results
 
-* `multiplicity_spec`: the power of `p` with the exponent `multiplicity p n` divides `n`,
-    and the next
-  power does not.
+* `multiplicity_spec`: the power of `p` with the exponent `multiplicity p n` divides `n`, and the
+  next power does not.
 * `IsLowerHull.le`: each point is on or above the line of each side.
 -/
 
@@ -89,9 +85,8 @@ theorem multiplicity_spec {p n : Nat} (hp : 2 ≤ p) (hn : n ≠ 0) :
     p ^ multiplicity p n ∣ n ∧ ¬ p ^ (multiplicity p n + 1) ∣ n :=
   multiplicityAux_spec hp n n hn (Nat.le_refl n)
 
-/-- The valuation at `p` of a rational that is not zero: the exponent of `p` in the numerator,
-    less the
-exponent in the denominator. -/
+/-- The valuation at `p` of a rational that is not zero: the exponent of `p` in the numerator, less
+the exponent in the denominator. -/
 def valuation (p : Nat) (q : Rat) : Int := (multiplicity p q.num.natAbs : Int) -
     multiplicity p q.den
 
@@ -111,10 +106,8 @@ def lowest : List Pt → List Pt
 def lowerHull (ps : List Pt) : List Pt := (chain (lowest (sortPts ps))).reverse
 
 /-- The certificate of a lower hull: the vertices are points of the set and go from left to right,
-    the
-slopes increase, no point is below the line of a side,
-    and no point is on the left of the first vertex
-or on the right of the last. -/
+the slopes increase, no point is below the line of a side, and no point is on the left of the first
+vertex or on the right of the last. -/
 def IsLowerHull (ps vs : List Pt) : Prop :=
   (∀ v ∈ vs, v ∈ ps) ∧
     (∀ e ∈ steps vs, e.1.1 < e.2.1 ∧ ∀ p ∈ ps, 0 ≤ area2 e.1 e.2 p) ∧
@@ -143,16 +136,15 @@ theorem IsLowerHull.le {ps vs : List Pt} (h : IsLowerHull ps vs) {e : Pt × Pt} 
 
 /-! ### The Newton polygon at a prime -/
 
-/-- The points `(i, v)` of a polynomial, from its coefficients `a₀, a₁,
-    …`: `v` is the valuation at `p`
-of the coefficient `aᵢ`. A coefficient that is zero has no point. -/
+/-- The points `(i, v)` of a polynomial, from its coefficients `a₀, a₁, …`: `v` is the valuation at
+`p` of the coefficient `aᵢ`. A coefficient that is zero has no point. -/
 def newtonPoints (p : Nat) (coeffs : List Rat) : List Pt :=
   coeffs.zipIdx.filterMap fun (a, i) =>
     if a = 0 then none else some ((i : Rat), (valuation p a : Rat))
 
 /-- The vertices of the Newton polygon at `p` of the polynomial with the coefficients `a₀, a₁, …`,
-    from
-left to right. Its certificate is `IsLowerHull (newtonPoints p coeffs) (newtonPolygon p coeffs)`. -/
+from left to right. Its certificate is
+`IsLowerHull (newtonPoints p coeffs) (newtonPolygon p coeffs)`. -/
 def newtonPolygon (p : Nat) (coeffs : List Rat) : List Pt := lowerHull (newtonPoints p coeffs)
 
 /-- The slopes of the sides of a chain, each with its horizontal length. -/

@@ -12,9 +12,8 @@ picture. A geodesic is an arc of a circle orthogonal to the unit circle, or a di
 zeros of a form `a (x² + y² + 1) + b x + c y`, so a geodesic through two points of the field has its
 coefficients in the field (`Disk.Geodesic`).
 
-The map `toDisk z = (z - i) / (z + i)` goes from the half-plane to the disk,
-    and `toUHP` goes back. Both
-have rational coefficients, so a picture in one model is also an exact picture in the other.
+The map `toDisk z = (z - i) / (z + i)` goes from the half-plane to the disk, and `toUHP` goes back.
+Both have rational coefficients, so a picture in one model is also an exact picture in the other.
 
 ## Main definitions
 
@@ -96,15 +95,13 @@ end Geodesic
 
 /-! ### Circles and maps -/
 
-/-- The circle with the hyperbolic center `o` through `p`,
-    as a Euclidean circle: its center is nearer to
-the center of the disk. -/
+/-- The circle with the hyperbolic center `o` through `p`, as a Euclidean circle: its center is
+nearer to the center of the disk. -/
 def circleOf (o p : K × K) : Geo.Circ K :=
   ⟨vsmul (one / (one + Geo.radiusSq o p / (one - vnormSq p))) o, p⟩
 
-/-- The point `(z - i) / (z + i)` of the disk,
-    for a point `z` of the half-plane. The point `i` goes to the
-center. -/
+/-- The point `(z - i) / (z + i)` of the disk, for a point `z` of the half-plane. The point `i` goes
+to the center. -/
 def toDisk (z : K × K) : K × K :=
   let n := z.1 * z.1 + (z.2 + one) * (z.2 + one)
   ((vnormSq z - one) / n, -(Scalar.ofRat 2 * z.1) / n)
@@ -121,8 +118,8 @@ def vertexToDisk : UHP.Vertex K → K × K
   | .infinity => (one, zero)
 
 /-- The regular polygon with `n` vertices about the center of the disk whose first vertex is `v`,
-    when the
-field holds the turns (`Geo.regularPolygon?`). For `v` on the unit circle it is an ideal polygon. -/
+when the field holds the turns (`Geo.regularPolygon?`). For `v` on the unit circle it is an ideal
+polygon. -/
 def regular? (n : Nat) (v : K × K) : Option (List (K × K)) := Geo.regularPolygon? n origin v
 
 /-! ### Elements of a picture -/
@@ -145,7 +142,7 @@ def segsTo (p q : K × K) : List (Seg (Coord K)) :=
 def boundary : Elem K := .leaf (.path "" (.circle (.pt origin) (.pt (one, zero))))
 
 /-- The segment of the geodesic from `p` to `q`: one exact arc. An end on the unit circle is
-    allowed. -/
+allowed. -/
 def segment (p q : K × K) : Elem K :=
   Picture.Impl.checked (Impl.closed [p, q]) Impl.outside (.segs (.move (.pt p) :: segsTo p q))
 

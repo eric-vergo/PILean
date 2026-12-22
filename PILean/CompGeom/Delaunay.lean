@@ -12,14 +12,12 @@ vertices of each triangle has no point of the set inside. The test needs the sig
 (`inCircle`) and no square root, so it is exact.
 
 Four or more points on one empty circle give a cell of the Delaunay subdivision that is not a
-    triangle.
-`delaunayCells` gives the cells,
-    which depend only on the set of points. `delaunay` cuts each cell into
-triangles from its lowest leftmost vertex, so its result does not depend on the order of the points.
+triangle. `delaunayCells` gives the cells, which depend only on the set of points. `delaunay` cuts
+each cell into triangles from its lowest leftmost vertex, so its result does not depend on the order
+of the points.
 
-`IsDelaunay ps ts` is the certificate,
-    a decidable proposition. The algorithm is not verified for all
-inputs; the kernel checks its answer for the data at hand.
+`IsDelaunay ps ts` is the certificate, a decidable proposition. The algorithm is not verified for
+all inputs; the kernel checks its answer for the data at hand.
 
 ## Main definitions
 
@@ -37,9 +35,8 @@ inputs; the kernel checks its answer for the data at hand.
 * `IsDelaunay.disjoint`: two different triangles of the list have no common point inside.
 
 The certificate also compares the area of the triangles with the area of the hull. With
-`IsDelaunay.disjoint` this says that the triangles cover the hull; that last step, on measures,
-    is not a
-theorem of this module.
+`IsDelaunay.disjoint` this says that the triangles cover the hull; that last step, on measures, is
+not a theorem of this module.
 -/
 
 namespace PILean.CompGeom
@@ -75,8 +72,7 @@ def sides (t : Triangle) : List (Pt × Pt) := [(t.a, t.b), (t.b, t.c), (t.c, t.a
 end Triangle
 
 /-- For a counterclockwise triangle: positive when `p` is inside the circle through its vertices,
-    zero
-when `p` is on the circle, and negative when `p` is outside. -/
+zero when `p` is on the circle, and negative when `p` is outside. -/
 def inCircle (t : Triangle) (p : Pt) : Rat :=
   let ax := t.a.1 - p.1
   let ay := t.a.2 - p.2
@@ -96,8 +92,7 @@ theorem inCircle_eq (t : Triangle) (o p : Pt) (hb : distSq o t.b = distSq o t.a)
   grind
 
 /-- The certificate that two triangles are on two sides of a line: the vertices of `t` are not on
-    the
-left of some side of `s`. -/
+the left of some side of `s`. -/
 def Separated (s t : Triangle) : Prop :=
   ∃ e ∈ s.sides, ∀ v ∈ t.toList, area2 e.1 e.2 v ≤ 0
 
@@ -118,8 +113,7 @@ instance (ps : List Pt) (ts : List Triangle) : Decidable (IsDelaunay ps ts) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
 /-- No point of the set is inside the circle through the vertices of a triangle: a point `o` at
-    equal
-distances from the vertices is not nearer to a point of the set. -/
+equal distances from the vertices is not nearer to a point of the set. -/
 theorem IsDelaunay.empty {ps : List Pt} {ts : List Triangle} (h : IsDelaunay ps ts) {t : Triangle}
     (ht : t ∈ ts) {o p : Pt} (hp : p ∈ ps) (hb : distSq o t.b = distSq o t.a)
     (hc : distSq o t.c = distSq o t.a) : distSq o t.a ≤ distSq o p := by
@@ -128,8 +122,8 @@ theorem IsDelaunay.empty {ps : List Pt} {ts : List Triangle} (h : IsDelaunay ps 
   have := nonneg_of_mul (h.1 t ht).1 (x := distSq o p - distSq o t.a) (by grind)
   grind
 
-/-- The test is an affine function,
-    less the area times the square of the distance from the origin. -/
+/-- The test is an affine function, less the area times the square of the distance from the
+origin. -/
 private theorem exists_affine (t : Triangle) : ∃ H : HalfPlane, ∀ x,
     inCircle t x = H.eval x - t.area * (x.1 * x.1 + x.2 * x.2) := by
   obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := t
@@ -145,8 +139,7 @@ private theorem exists_affine (t : Triangle) : ∃ H : HalfPlane, ∀ x,
   grind
 
 /-- The difference of the two tests, each times the area of the other triangle: the squares cancel,
-    so
-it is the value of a half-plane. -/
+so it is the value of a half-plane. -/
 private theorem exists_radical (s t : Triangle) : ∃ H : HalfPlane, ∀ x,
     H.eval x = inCircle t x * s.area - inCircle s x * t.area := by
   obtain ⟨S, hS⟩ := exists_affine s
@@ -238,8 +231,7 @@ theorem IsDelaunay.disjoint {ps : List Pt} {ts : List Triangle} (h : IsDelaunay 
 /-! ### The algorithm -/
 
 /-- The point of `ps` on the left of the segment from `a` to `b` whose circle through `a` and `b`
-    has
-no other such point inside; the result `best` when no point improves it. -/
+has no other such point inside; the result `best` when no point improves it. -/
 def bestPoint (a b : Pt) (ps : List Pt) : Option Pt :=
   ps.foldl (fun best p =>
     if 0 < area2 a b p then
@@ -248,9 +240,8 @@ def bestPoint (a b : Pt) (ps : List Pt) : Option Pt :=
       | some c => if 0 < inCircle ⟨a, b, c⟩ p then some p else some c
     else best) none
 
-/-- One step of the search. `queue` has sides whose left side is not yet searched,
-    and `done` has the
-sides whose left side is a cell. -/
+/-- One step of the search. `queue` has sides whose left side is not yet searched, and `done` has
+the sides whose left side is a cell. -/
 def cellSteps (ps : List Pt) : Nat → List (Pt × Pt) → List (Pt × Pt) → List (List Pt) →
     List (List Pt)
   | 0, _, _, cells => cells.reverse
@@ -268,11 +259,15 @@ def cellSteps (ps : List Pt) : Nat → List (Pt × Pt) → List (Pt × Pt) → L
 circle that has no point inside. There is none for points on one line. -/
 def delaunayCells (ps : List Pt) : List (List Pt) :=
   match hull ps with
-  | a :: b :: _ :: _ => cellSteps ps (6 * ps.length + 6) [(a, b)] [] []
+  | a :: b :: _ :: _ =>
+    -- the first side goes from `a` to the next point of the set on a side of the hull
+    let next := ps.foldl (fun c p =>
+      if area2 a b p == 0 && p != a && distSq a p < distSq a c then p else c) b
+    cellSteps ps (6 * ps.length + 6) [(a, next)] [] []
   | _ => []
 
-/-- The Delaunay triangulation: each cell of the subdivision,
-    cut from its lowest leftmost vertex. -/
+/-- The Delaunay triangulation: each cell of the subdivision, cut from its lowest leftmost
+vertex. -/
 def delaunay (ps : List Pt) : List Triangle :=
   (delaunayCells ps).flatMap fun c => (fan c).map fun t => ⟨t.1, t.2.1, t.2.2⟩
 

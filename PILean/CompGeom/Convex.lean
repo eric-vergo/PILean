@@ -8,15 +8,12 @@ import PILean.Picture.Geometry
 # Convex polygons over the rationals, with certificates
 
 The convex hull of a finite set of rational points, and the Minkowski sum of two sets. An algorithm
-finds the vertices,
-    and a decidable proposition says what a correct answer is: `IsHull ps vs` for the
-hull. The algorithm is not verified for all inputs; the kernel checks its answer for the data at
-    hand
-(`decide +kernel`), and the theorems say what a checked answer means.
+finds the vertices, and a decidable proposition says what a correct answer is: `IsHull ps vs` for
+the hull. The algorithm is not verified for all inputs; the kernel checks its answer for the data at
+hand (`decide +kernel`), and the theorems say what a checked answer means.
 
-A convex polygon is the list of its vertices, counterclockwise,
-    without its repeated first vertex and
-without a vertex inside a side.
+A convex polygon is the list of its vertices, counterclockwise, without its repeated first vertex
+and without a vertex inside a side.
 
 ## Main definitions
 
@@ -123,9 +120,9 @@ def InPolygon (vs : List Pt) (x : Pt) : Prop := ∀ e ∈ edges vs, 0 ≤ area2 
 instance (vs : List Pt) (x : Pt) : Decidable (InPolygon vs x) :=
   inferInstanceAs (Decidable (∀ _ ∈ _, _))
 
-/-- The list is a convex polygon, counterclockwise: it has at least three vertices,
-    the triangles from
-its first vertex are positive, and every vertex that is not on a side is strictly on its left. -/
+/-- The list is a convex polygon, counterclockwise: it has at least three vertices, the triangles
+from its first vertex are positive, and every vertex that is not on a side is strictly on its
+left. -/
 def IsConvex (vs : List Pt) : Prop :=
   3 ≤ vs.length ∧ (∀ t ∈ fan vs, 0 < area2 t.1 t.2.1 t.2.2) ∧
     ∀ e ∈ edges vs, ∀ u ∈ vs, u = e.1 ∨ u = e.2 ∨ 0 < area2 e.1 e.2 u
@@ -227,8 +224,7 @@ theorem IsHull.subset {ps vs : List Pt} (h : IsHull ps vs) : ∀ v ∈ vs, v ∈
   | _ :: _ :: _ :: _ => exact h.2.1
 
 /-- A half-plane contains the points if and only if it contains the vertices of their hull: the
-    points
-and the vertices have one convex hull. -/
+points and the vertices have one convex hull. -/
 theorem IsHull.halfPlane_iff {ps vs : List Pt} (h : IsHull ps vs) (H : HalfPlane) :
     (∀ p ∈ ps, H.Contains p) ↔ ∀ v ∈ vs, H.Contains v := by
   refine ⟨fun hp v hv => hp v (h.subset v hv), fun hv p hp => ?_⟩
@@ -269,9 +265,8 @@ def chainPush (p : Pt) : List Pt → List Pt
 /-- The chain that turns to the left through some of the points, its last point first. -/
 def chain (ps : List Pt) : List Pt := ps.foldl (fun s p => chainPush p s) []
 
-/-- The vertices of the convex hull,
-    counterclockwise from the lowest leftmost point: the chain below
-the points, then the chain above them. -/
+/-- The vertices of the convex hull, counterclockwise from the lowest leftmost point: the chain
+below the points, then the chain above them. -/
 def hull (ps : List Pt) : List Pt :=
   let s := sortPts ps
   match s with
@@ -286,8 +281,7 @@ def sums (ps qs : List Pt) : List Pt :=
   ps.flatMap fun p => qs.map fun q => (p.1 + q.1, p.2 + q.2)
 
 /-- The vertices of the Minkowski sum of the convex hulls of `ps` and `qs`: the hull of the sums.
-    Its
-certificate is `IsHull (sums ps qs) (minkowski ps qs)`. -/
+Its certificate is `IsHull (sums ps qs) (minkowski ps qs)`. -/
 def minkowski (ps qs : List Pt) : List Pt := hull (sums ps qs)
 
 /-- A half-plane contains the vertices of the Minkowski sum if and only if it contains each sum of a

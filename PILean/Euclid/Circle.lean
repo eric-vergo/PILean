@@ -7,11 +7,11 @@ import PILean.Euclid.Line
 /-!
 # Circles of a construction
 
-A `Geo.Circ K` is a circle given by its center and a point of it. Then its center, its point and
-the square of its radius are in the field `K` of the picture, also when its radius is not. The
+A `Geo.Circ K` is a circle given by its center and a point of it. Then its center, its point and the
+square of its radius are in the field `K` of the picture, also when its radius is not. The
 constructions that give a circle, or a line of a circle, are here: the circle through three points,
-the circle on a diameter, the circle of Apollonius, the circle orthogonal to a circle, tangents,
-the polar of a point, the radical axis, the radical center, centers of similitude, and inversion.
+the circle on a diameter, the circle of Apollonius, the circle orthogonal to a circle, tangents, the
+polar of a point, the radical axis, the radical center, centers of similitude, and inversion.
 
 Inversion takes a circle or a line to a circle or a line. `Geo.Cline K` is one of the two.
 
@@ -28,7 +28,7 @@ direction from the first center to the second.
 
 ## Main definitions
 
-* `Geo.Circ`, `Circ.sq`, `Circ.ok`, `Circ.contains`, `Circ.power`, `Circ.at_`.
+* `Geo.Circ`, `Circ.sq`, `Circ.ok`, `Circ.contains`, `Circ.power`, `Circ.at_`, `Circ.around`.
 * `circumcircle`, `circleOnDiameter`, `apollonius`, `orthogonalCircle`.
 * `tangentAt`, `tangents`, `outerTangents`, `innerTangents`, `polar`, `pole?`.
 * `radicalAxis`, `radicalCenter?`, `outerSimilitude?`, `innerSimilitude?`, `midArc?`.
@@ -55,8 +55,8 @@ namespace Circ
 /-- The square of the radius. -/
 def sq (c : Circ K) : K := radiusSq c.center c.through
 
-/-- True if the radius is not zero. A construction without a result gives a circle for which this
-is false. -/
+/-- True if the radius is not zero. A construction without a result gives a circle for which this is
+false. -/
 def ok (c : Circ K) : Bool := !Scalar.isZero c.sq
 
 /-- True if the point `x` is on the circle. -/
@@ -71,6 +71,13 @@ angle whose half has the tangent `t`. The point is in the field for every `t` of
 def at_ (c : Circ K) (t : K) : K × K :=
   let n := one + t * t
   rotateBy ((one - t * t) / n, (Scalar.ofRat 2 * t) / n) c.center c.through
+
+/-- Exact points once around the circle, counterclockwise from the point `through`: `n` points in
+each quarter, at equal steps of the parameter of `Circ.at_`. -/
+def around (c : Circ K) (n : Nat) : List (K × K) :=
+  let quarter := (List.range n).map fun (k : Nat) => c.at_ (Scalar.ofRat ((k : Rat) / n))
+  (List.range 4).flatMap fun q =>
+    quarter.map fun x => (List.range q).foldl (fun x _ => vadd c.center (vperp (vsub x c.center))) x
 
 /-- The circle with its center and its point mapped. For a similarity of the plane it is the image
 of the circle. -/
@@ -87,8 +94,8 @@ def touches (c d : Circ K) : Bool :=
   !Scalar.isZero v && Scalar.isZero (s * s - Scalar.ofRat 4 * c.sq * d.sq)
 
 /-- The two points of two circles, first the point on the left of the direction from the center of
-`c` to the center of `d`; one point two times when the circles touch. `none` when they do not
-meet, or when the field does not hold the square root. -/
+`c` to the center of `d`; one point two times when the circles touch. `none` when they do not meet,
+or when the field does not hold the square root. -/
 def meets? (c d : Circ K) : Option ((K × K) × (K × K)) :=
   match circleCircle? c.center c.sq d.center d.sq with
   | some [x] => some (x, x)
@@ -164,8 +171,8 @@ def tangents (c : Circ K) (x : K × K) : Line K × Line K :=
   | some [s, t] => (⟨x, s⟩, ⟨x, t⟩)
   | _ => (⟨x, x⟩, ⟨x, x⟩)
 
-/-- The common tangents of two circles that touch them at the ends of parallel radii (`sign = 1`)
-or of opposite radii (`sign = -1`), from the point on `c` to the point on `d`. -/
+/-- The common tangents of two circles that touch them at the ends of parallel radii (`sign = 1`) or
+of opposite radii (`sign = -1`), from the point on `c` to the point on `d`. -/
 def Impl.commonTangents (sign : K) (c d : Circ K) : Line K × Line K :=
   let none' : Line K × Line K := (⟨c.center, c.center⟩, ⟨c.center, c.center⟩)
   let v := vsub d.center c.center
@@ -213,9 +220,9 @@ def pole? (c : Circ K) (l : Line K) : Option (K × K) :=
   let n := vnormSq v
   if Scalar.isZero n || !l.ok then none else some (vadd c.center (vsmul (c.sq / n) v))
 
-/-- The radical axis of two circles: the points with one power for the two circles. For circles
-that meet, it is the line through the points where they meet, also when the field does not hold
-those points. Circles with one center have none. -/
+/-- The radical axis of two circles: the points with one power for the two circles. For circles that
+meet, it is the line through the points where they meet, also when the field does not hold those
+points. Circles with one center have none. -/
 def radicalAxis (c d : Circ K) : Line K :=
   let v := vsub d.center c.center
   let n := vnormSq v
@@ -291,8 +298,8 @@ def contains : Cline K → K × K → Bool
   | .line l, x => l.contains x
 
 /-- The image of a circle or a line under the inversion in the circle `c`. A line through the center
-is its own image; another line goes to a circle through the center; a circle through the center
-goes to a line; another circle goes to a circle. -/
+is its own image; another line goes to a circle through the center; a circle through the center goes
+to a line; another circle goes to a circle. -/
 def invert (c : Circ K) : Cline K → Cline K
   | .line l =>
     if l.contains c.center then .line l

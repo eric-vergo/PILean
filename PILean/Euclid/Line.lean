@@ -13,13 +13,12 @@ point, the perpendicular bisector, the two bisectors of an angle, and the altitu
 the Euler line of a triangle.
 
 A construction that has no result gives a line through one point (`Line.ok` is false): the
-perpendicular bisector of a point and itself, or a bisector whose square root is not in the field.
-A picture that draws such a line has a problem, so nothing wrong is drawn
-(`PILean.Euclid.Draw`).
+perpendicular bisector of a point and itself, or a bisector whose square root is not in the field. A
+picture that draws such a line has a problem, so nothing wrong is drawn (`PILean.Euclid.Draw`).
 
-A construction that gives a point and can fail has two forms: `name?` gives an `Option`, and
-`name` takes a proof that the point exists, which the kernel finds by evaluation
-(`geo_exists`). So `Line.meet l m` does not compile for two parallel lines.
+A construction that gives a point and can fail has two forms: `name?` gives an `Option`, and `name`
+takes a proof that the point exists, which the kernel finds by evaluation (`geo_exists`). So
+`Line.meet l m` does not compile for two parallel lines.
 
 The bisectors of an angle with the sides `a` and `b` need the square root of `a² b²` only, not the
 two lengths, so they are in the field more often than the lengths are.
@@ -156,9 +155,8 @@ def lengthProduct? (u v : K × K) : Option K :=
   if Scalar.isZero q then none else Scalar.sqrt? q
 
 /-- The bisector of the angle at `v` from the ray to `a` to the ray to `b`: from `v` to the point
-    where
-it meets the segment from `a` to `b`. For opposite rays it is the perpendicular. When a side is a
-point, or when the field does not hold the product of the lengths of the sides, there is no
+where it meets the segment from `a` to `b`. For opposite rays it is the perpendicular. When a side
+is a point, or when the field does not hold the product of the lengths of the sides, there is no
 result. -/
 def bisector (a v b : K × K) : Line K :=
   let x := vsub a v
@@ -186,8 +184,8 @@ def altitude (a b c : K × K) : Line K :=
 /-- The median from the vertex `a` of a triangle to the middle of `b` and `c`. -/
 def median (a b c : K × K) : Line K := ⟨a, midpoint b c⟩
 
-/-- The Euler line of a triangle, from its circumcenter to its orthocenter. An equilateral
-triangle, and three points on a line, have no Euler line. -/
+/-- The Euler line of a triangle, from its circumcenter to its orthocenter. An equilateral triangle,
+and three points on a line, have no Euler line. -/
 def eulerLine (a b c : K × K) : Line K :=
   if collinear a b c then ⟨a, a⟩ else ⟨circumcenter a b c, orthocenter a b c⟩
 

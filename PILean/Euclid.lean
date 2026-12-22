@@ -15,8 +15,8 @@ import PILean.Euclid.TriangleProofs
 # Constructions of Euclidean geometry
 
 Lines, circles, triangles and conics of a construction, with exact coordinates in the field of the
-picture. `import PILean.Euclid` gives the constructions, the elements that draw them, and the theorems
-on them. The names are in `PILean.Picture` and `PILean.Picture.Geo`.
+picture. `import PILean.Euclid` gives the constructions, the elements that draw them, and the
+theorems on them. The names are in `PILean.Picture` and `PILean.Picture.Geo`.
 
 * `PILean.Euclid.Line`: perpendiculars, bisectors, altitudes, points on a line.
 * `PILean.Euclid.Circle`: circles, tangents, polars, the radical axis, inversion.

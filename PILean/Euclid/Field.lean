@@ -12,12 +12,11 @@ on constructions need two more things.
 
 * `LawfulOfRat`: the rationals sit in the field by a homomorphism (`Scalar.ofRat`). So a half is a
   half, and the field has characteristic zero.
-* The field `ℚ(√d)` is lawful for each `d` that is not a square. The proof has one point: the
-  norm `a² - d b²` of a number that is not zero is not zero, because no rational has the square
-  `d`.
+* The field `ℚ(√d)` is lawful for each `d` that is not a square. The proof has one point: the norm
+  `a² - d b²` of a number that is not zero is not zero, because no rational has the square `d`.
 
-With these instances, a theorem on constructions holds over `ℚ`, over `ℚ(√2)`, over `ℚ(√3)` and
-over every other field of the picture core that is exact.
+With these instances, a theorem on constructions holds over `ℚ`, over `ℚ(√2)`, over `ℚ(√3)` and over
+every other field of the picture core that is exact.
 
 ## Main definitions
 

@@ -20,12 +20,11 @@ hyperbolic cosine, which is in the field.
   equal distances from them.
 * `UHP.Geodesic.contains_act`: the image of a point of a geodesic is on the image of the geodesic.
 * `UHP.cosh_of_circle`: the points of a drawn circle are at one distance from its center.
-* `Disk.Geodesic.contains_through`, `Disk.Geodesic.contains_bisector`,
-    `Disk.cosh_of_circle`: the same
-  in the disk.
+* `Disk.Geodesic.contains_through`, `Disk.Geodesic.contains_bisector`, `Disk.cosh_of_circle`: the
+  same in the disk.
 * `Disk.geodesic_orthogonal`: the circle of a geodesic of the disk is orthogonal to the unit circle.
-* `Disk.toUHP_toDisk`,
-    `Disk.cosh_toDisk`: the map to the disk has an inverse and keeps the distances.
+* `Disk.toUHP_toDisk`, `Disk.cosh_toDisk`: the map to the disk has an inverse and keeps the
+  distances.
 -/
 
 namespace PILean.Hyperbolic
@@ -242,8 +241,7 @@ theorem Impl.disk_circle {F : Type} [Lean.Grind.Field F] {N P Z t zz pp oo oz op
 /-! ### The action -/
 
 /-- The product of two matrices acts as `n` and then `m`. The two denominators are not zero for
-    points
-of the half-plane. -/
+points of the half-plane. -/
 theorem Mob.act_mul (m n : Mob K) (z : K × K) (hn : Scalar.isZero (n.denom z) = false)
     (hm : Scalar.isZero (m.denom (n.act z)) = false) : (m.mul n).act z = m.act (n.act z) := by
   letI := L.field
@@ -308,8 +306,7 @@ theorem Geodesic.contains_through (p q : K × K) :
   constructor <;> grind
 
 /-- A point of the half-plane is on the bisector of `p` and `q` if and only if it is at equal
-    distances
-from them. -/
+distances from them. -/
 theorem Geodesic.contains_bisector (p q z : K × K) (hp : Scalar.isZero p.2 = false)
     (hq : Scalar.isZero q.2 = false) (hz : Scalar.isZero z.2 = false) :
     (Geodesic.bisector p q).contains z = true ↔ cosh p z = cosh q z := by
@@ -391,8 +388,7 @@ theorem Geodesic.contains_through (p q : K × K) :
   constructor <;> grind
 
 /-- A point of the disk is on the bisector of `p` and `q` if and only if it is at equal distances
-    from
-them. The hypotheses say that no point is on the unit circle. -/
+from them. The hypotheses say that no point is on the unit circle. -/
 theorem Geodesic.contains_bisector (p q z : K × K)
     (hp : Scalar.isZero (vsub (Scalar.ofRat 1, z.1) (vnormSq p, z.1)).1 = false)
     (hq : Scalar.isZero (vsub (Scalar.ofRat 1, z.1) (vnormSq q, z.1)).1 = false)
@@ -430,8 +426,8 @@ theorem Geodesic.contains_bisector (p q z : K × K)
   constructor <;> intro h <;> grind
 
 /-- The circle of a geodesic of the disk is orthogonal to the unit circle: the square of the
-    distance of
-the centers is the sum of the squares of the radii. Here `z` is a point of the geodesic. -/
+distance of the centers is the sum of the squares of the radii. Here `z` is a point of the
+geodesic. -/
 theorem geodesic_orthogonal (g : Geodesic K) (z : K × K) (ha : Scalar.isZero g.a = false)
     (hz : g.contains z = true) :
     (⟨g.center, z⟩ : Circ K).orthogonal ⟨origin, (Scalar.ofRat 1, Scalar.ofRat 0)⟩ = true := by
@@ -448,8 +444,8 @@ theorem geodesic_orthogonal (g : Geodesic K) (z : K × K) (ha : Scalar.isZero g.
   grind
 
 /-- The points of the circle with the hyperbolic center `o` through `p` are at one distance from
-    `o`. The
-hypotheses say that no point is on the unit circle, and that the Euclidean center exists. -/
+`o`. The hypotheses say that no point is on the unit circle, and that the Euclidean center
+exists. -/
 theorem cosh_of_circle (o p z : K × K)
     (ho : Scalar.isZero (vsub (Scalar.ofRat 1, z.1) (vnormSq o, z.1)).1 = false)
     (hp : Scalar.isZero (vsub (Scalar.ofRat 1, z.1) (vnormSq p, z.1)).1 = false)

@@ -13,28 +13,26 @@ Two kinds of centers are different here. The centroid, the circumcenter, the ort
 of the nine-point circle and the symmedian point are in every field that holds the vertices. The
 others, first the incenter, use the lengths of the sides. Only the ratios of the lengths matter, so
 the field must hold the roots of `a² b²` and `a² c²` only (`sideRatios?`). Those centers have the
-    two
-forms `name?`, which gives an `Option`, and `name`, which takes a proof that the kernel finds by
+two forms `name?`, which gives an `Option`, and `name`, which takes a proof that the kernel finds by
 evaluation. Over `ℚ` a triangle whose sides have rational ratios has them all. For another triangle,
 use a field `QSqrt d`, or a picture over `Float`, of which every part is floating.
 
-A circle that does not exist, or that the field does not hold, has the radius zero (`Circ.ok`),
-    and a
-picture that draws it has a problem.
+A circle that does not exist, or that the field does not hold, has the radius zero (`Circ.ok`), and
+a picture that draws it has a problem.
 
 ## Main definitions
 
 * `Tri`: three points. `Tri.mapSides`, `Tri.ok`.
 * `sideRatios?`, `ofRatios?`: the lengths up to a common factor, and a point from them.
-* `incenter`, `excenter`, `gergonne`, `nagel`, `spieker`, `mittenpunkt`, `feuerbach`,
-    with their forms
-  `incenter?`, …; `symmedianPoint`, `ninePointCenter`.
+* `incenter`, `excenter`, `gergonne`, `nagel`, `spieker`, `mittenpunkt`, `feuerbach`, with their
+  forms `incenter?`, …; `symmedianPoint`, `symmedian`, `ninePointCenter`.
 * `incircle`, `excircle`, `ninePointCircle`, `spiekerCircle`.
 * `medialTriangle`, `orthicTriangle`, `eulerTriangle`, `tangentialTriangle?`, `symmedialTriangle`,
   `cevianTriangle`, `incentralTriangle?`, `intouchTriangle?`, `extouchTriangle?`,
   `excentralTriangle?`, `feuerbachTriangle?`.
 * `squareOn`, `rectangleOn`, `parallelogram`, `regularPolygon?`, `regularPolygonOn?`,
-  `equilateral?`, `halfEquilateral?`, `isoscelesRight`, `triangleOn?`, `goldenRectangle?`.
+  `equilateral?`, `halfEquilateral?`, `isoscelesRight`, `rightTriangle`, `triangleOn?`,
+  `goldenRectangle?`.
 -/
 
 namespace PILean.Picture.Geo
@@ -76,6 +74,12 @@ lengths of the opposite sides. -/
 def symmedianPoint (a b c : K × K) : K × K :=
   barycentric a b c (radiusSq b c) (radiusSq c a) (radiusSq a b)
 
+/-- The symmedian from the vertex `a` of a triangle: the median reflected in the bisector. It goes
+to the point of the opposite side that divides it in the ratio of the squares of the adjacent
+sides. -/
+def symmedian (a b c : K × K) : Line K :=
+  ⟨a, barycentric a b c zero (radiusSq c a) (radiusSq a b)⟩
+
 /-! ### Centers that use the lengths of the sides -/
 
 /-- Three positive numbers in the ratio of the lengths of the sides opposite to `a`, `b` and `c`,
@@ -89,8 +93,7 @@ def sideRatios? (a b c : K × K) : Option (K × K × K) := do
     return (qa, ab, ac)
 
 /-- The point with the weights that `f` gives from the ratios of the sides; `none` when the field
-    does
-not hold the ratios, or when the weights have the sum zero. -/
+does not hold the ratios, or when the weights have the sum zero. -/
 def ofRatios? (f : K → K → K → K × K × K) (a b c : K × K) : Option (K × K) := do
   let (x, y, z) ← sideRatios? a b c
   let (u, v, w) := f x y z
@@ -99,9 +102,8 @@ def ofRatios? (f : K → K → K → K × K × K) (a b c : K × K) : Option (K �
 /-- The center of the circle inside the triangle that touches its three sides. -/
 def incenter? (a b c : K × K) : Option (K × K) := ofRatios? (fun x y z => (x, y, z)) a b c
 
-/-- The center of the circle that touches the side from `b` to `c` from the outside,
-    and the lines of
-the two other sides. -/
+/-- The center of the circle that touches the side from `b` to `c` from the outside, and the lines
+of the two other sides. -/
 def excenter? (a b c : K × K) : Option (K × K) := ofRatios? (fun x y z => (-x, y, z)) a b c
 
 /-- The point of Gergonne: the lines from the vertices to the points where the incircle touches the
@@ -125,8 +127,7 @@ def mittenpunkt? (a b c : K × K) : Option (K × K) :=
   ofRatios? (fun x y z => (x * (y + z - x), y * (z + x - y), z * (x + y - z))) a b c
 
 /-- The point of Feuerbach: the incircle touches the nine-point circle there. An equilateral
-    triangle
-has none. -/
+triangle has none. -/
 def feuerbach? (a b c : K × K) : Option (K × K) :=
   ofRatios? (fun x y z =>
     ((y + z - x) * ((y - z) * (y - z)), (z + x - y) * ((z - x) * (z - x)),
@@ -172,9 +173,8 @@ def Impl.touching (o : Option (K × K)) (b c : K × K) : Circ K :=
 where it touches the side from `b` to `c`. -/
 def incircle (a b c : K × K) : Circ K := Impl.touching (incenter? a b c) b c
 
-/-- The circle that touches the side from `b` to `c` from the outside,
-    and the lines of the two other
-sides. Its point `through` is the point where it touches that side. -/
+/-- The circle that touches the side from `b` to `c` from the outside, and the lines of the two
+other sides. Its point `through` is the point where it touches that side. -/
 def excircle (a b c : K × K) : Circ K := Impl.touching (excenter? a b c) b c
 
 /-- The nine-point circle: it goes through the middles of the sides, the feet of the altitudes, and
@@ -262,16 +262,14 @@ def goldenRectangle? (a b : K × K) : Option (List (K × K)) :=
     rectangleOn a b (Scalar.ofRat (1 / 2) * (s - one))
 
 /-- The regular polygon with `n` vertices about `o` whose first vertex is `v`, counterclockwise,
-    when
-the field holds the turns: 4 vertices in every field, 8 over `ℚ(√2)`, and 3, 6 and 12 over
+when the field holds the turns: 4 vertices in every field, 8 over `ℚ(√2)`, and 3, 6 and 12 over
 `ℚ(√3)`. -/
 def regularPolygon? (n : Nat) (o v : K × K) : Option (List (K × K)) :=
   if n < 3 then none
   else (List.range n).mapM fun (k : Nat) => rotate? ((k : Rat) / n) o v
 
-/-- The regular polygon with `n` vertices on the left of the segment from `a` to `b`,
-    its first side,
-when the field holds the direction of its turns. -/
+/-- The regular polygon with `n` vertices on the left of the segment from `a` to `b`, its first
+side, when the field holds the direction of its turns. -/
 def regularPolygonOn? (n : Nat) (a b : K × K) : Option (List (K × K)) :=
   if n < 3 then none
   else do
@@ -282,17 +280,20 @@ def regularPolygonOn? (n : Nat) (a b : K × K) : Option (List (K × K)) :=
       (r :: acc, q, r)) ([b, a], a, b)
     return go.1.reverse
 
-/-- The third vertex of the equilateral triangle on the left of the segment from `a` to `b`,
-    when the
-field holds the square root of 3. -/
+/-- The third vertex of the equilateral triangle on the left of the segment from `a` to `b`, when
+the field holds the square root of 3. -/
 def equilateral? (a b : K × K) : Option (K × K) := rotate? (1 / 6) a b
 
 /-- The third vertex of the triangle on the left of the segment from `a` to `b` with a right angle
-    at
-`b` and an angle of a sixth of a turn at `a`: half of an equilateral triangle, when the field holds
-the square root of 3. -/
+at `b`, whose side from `b` is `k` times the segment. For `k = 3 / 4` the sides are in the ratio 3,
+4, 5. -/
+def rightTriangle (a b : K × K) (k : K) : K × K := vadd b (vsmul k (vperp (vsub b a)))
+
+/-- The third vertex of the triangle on the left of the segment from `a` to `b` with a right angle
+at `b` and an angle of a sixth of a turn at `a`: half of an equilateral triangle, when the field
+holds the square root of 3. -/
 def halfEquilateral? (a b : K × K) : Option (K × K) :=
-  (Scalar.sqrt? (Scalar.ofRat 3 : K)).map fun s => vadd b (vsmul s (vperp (vsub b a)))
+  (Scalar.sqrt? (Scalar.ofRat 3 : K)).map fun s => rightTriangle a b s
 
 /-- The third vertex of the triangle on the left of the segment from `a` to `b`, its longest side,
 with a right angle there and two equal sides. -/
@@ -301,8 +302,7 @@ def isoscelesRight (a b : K × K) : K × K :=
   vadd m (vperp (vsub b m))
 
 /-- The third vertex of the triangle on the left of the segment from `a` to `b` with the angle `s`
-    at
-`a` and the angle `t` at `b`, when the field holds the two directions. `none` for angles with
+at `a` and the angle `t` at `b`, when the field holds the two directions. `none` for angles with
 which the sides do not meet on the left. -/
 def triangleOn? (a b : K × K) (s t : Turn) : Option (K × K) := do
   if s ≤ 0 || t ≤ 0 || 1 / 2 ≤ s + t then none

@@ -88,9 +88,8 @@ theorem Impl.foot_ninePoint {F : Type} [Lean.Grind.Field F] (a b c o : F × F) (
   generalize t - s = r at *
   grind
 
-/-- The nine-point circle goes through its nine points. No side has the square length zero,
-    which only
-a field with a root of `-1` gives for two different points. -/
+/-- The nine-point circle goes through its nine points. No side has the square length zero, which
+only a field with a root of `-1` gives for two different points. -/
 theorem ninePointCircle_contains (a b c : K × K) (hc : ¬ collinear a b c = true)
     (hab : Scalar.isZero (radiusSq a b) = false) (hbc : Scalar.isZero (radiusSq b c) = false)
     (hca : Scalar.isZero (radiusSq c a) = false) :
@@ -257,8 +256,7 @@ theorem Impl.ofRatios_dist (a b c p : K × K) (f : K → K → K → K × K × K
 
 omit [LawfulOfRat K] in
 /-- The incircle touches the lines of the three sides: the distance from the center to each of them
-    is
-the radius. -/
+is the radius. -/
 theorem incircle_touches (a b c : K × K) (h : (incircle a b c).ok = true)
     (hab : Scalar.isZero (radiusSq a b) = false) (hbc : Scalar.isZero (radiusSq b c) = false)
     (hca : Scalar.isZero (radiusSq c a) = false) :

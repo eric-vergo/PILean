@@ -9,16 +9,12 @@ import PILean.CompGeom.Convex
 
 The Voronoi cell of a point `p` of a finite set is the set of the points of the plane that are at
 least as near to `p` as to each other point of the set. In a box it is a convex polygon with
-    rational
-vertices, the intersection of the box with the half-planes of the perpendicular bisectors.
+rational vertices, the intersection of the box with the half-planes of the perpendicular bisectors.
 
-`voronoiCell` cuts the box by the half-planes,
-    one after another. `IsVoronoiCell` is the certificate,
-a decidable proposition,
-    and `IsVoronoiCell.mem_iff` says what it means: a point is in the polygon if
-and only if it is in the box and `p` is a nearest point of the set. The algorithm is not verified
-    for
-all inputs; the kernel checks its answer for the data at hand.
+`voronoiCell` cuts the box by the half-planes, one after another. `IsVoronoiCell` is the
+certificate, a decidable proposition, and `IsVoronoiCell.mem_iff` says what it means: a point is in
+the polygon if and only if it is in the box and `p` is a nearest point of the set. The algorithm is
+not verified for all inputs; the kernel checks its answer for the data at hand.
 
 ## Main definitions
 
@@ -66,9 +62,8 @@ theorem IsIntersection.mem_iff {hs : List HalfPlane} {vs : List Pt} (h : IsInter
   rw [← key]
   exact Rat.mul_nonneg (hx H hH) (Std.le_of_lt hA)
 
-/-- The part of a convex polygon in a half-plane: the vertices in it,
-    and the points where its border
-crosses a side. -/
+/-- The part of a convex polygon in a half-plane: the vertices in it, and the points where its
+border crosses a side. -/
 def clip (h : HalfPlane) (vs : List Pt) : List Pt :=
   (edges vs).flatMap fun e =>
     let s := h.eval e.1
@@ -112,8 +107,7 @@ instance (lo hi : Pt) (ps : List Pt) (p : Pt) (vs : List Pt) :
     Decidable (IsVoronoiCell lo hi ps p vs) := inferInstanceAs (Decidable (IsIntersection _ _))
 
 /-- A point is in a certified cell if and only if it is in the box and no point of the set is nearer
-    to
-it than `p`. -/
+to it than `p`. -/
 theorem IsVoronoiCell.mem_iff {lo hi : Pt} {ps : List Pt} {p : Pt} {vs : List Pt}
     (h : IsVoronoiCell lo hi ps p vs) (x : Pt) :
     InPolygon vs x ↔ (lo.1 ≤ x.1 ∧ x.1 ≤ hi.1 ∧ lo.2 ≤ x.2 ∧ x.2 ≤ hi.2) ∧
@@ -138,8 +132,7 @@ theorem IsVoronoiCell.mem_iff {lo hi : Pt} {ps : List Pt} {p : Pt} {vs : List Pt
     · exact (nearer_contains p q x).mpr (hq q hm)
 
 /-- Each point of the plane has a nearest point in a set that is not empty. So the cells of the
-    points of
-the set cover the box. -/
+points of the set cover the box. -/
 theorem exists_nearest (x : Pt) : ∀ ps : List Pt, ps ≠ [] →
     ∃ p ∈ ps, ∀ q ∈ ps, distSq x p ≤ distSq x q
   | [], h => absurd rfl h

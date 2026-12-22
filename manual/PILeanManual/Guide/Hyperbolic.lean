@@ -1,0 +1,192 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import VersoManual
+import PILean
+import PILeanVersoManual
+import PILeanManual.Meta
+import PILeanManual.Pictures
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+open PILeanVerso.Manual
+
+#doc (Manual) "The Hyperbolic Plane" =>
+%%%
+tag := "hyperbolic-plane"
+%%%
+
+```lean -show
+namespace PILeanManual.HyperbolicGuide
+open PILean PILean.Picture PILean.Hyperbolic
+open PILean.Exact (QSqrt)
+```
+
+The library `PILean.Hyperbolic` draws the hyperbolic plane in two models: the upper half-plane and
+the disk. A geodesic, a polygon and a circle of the hyperbolic plane consist of arcs of circles and
+of segments. These curves are exact in the field of the picture.
+
+# The Upper Half-Plane
+%%%
+tag := "hyperbolic-half-plane"
+%%%
+
+* {name}`PILean.Hyperbolic.UHP.segment` is the segment of the geodesic between two points.
+* {name}`PILean.Hyperbolic.UHP.line` is the full geodesic through two points. The ends of the
+  geodesic on the axis can need a square root. If the field does not hold the root, the picture
+  has a problem.
+* {name}`PILean.Hyperbolic.UHP.Geodesic.bisector` is the perpendicular bisector of two points.
+  {name}`PILean.Hyperbolic.UHP.geodesic` draws it.
+* {name}`PILean.Hyperbolic.UHP.circle` is the circle about a point through a different point.
+  Its Euclidean center is above the hyperbolic center.
+* {name}`PILean.Hyperbolic.UHP.polygon` is a polygon. A vertex can be on the axis. A polygon
+  with one more vertex at infinity is {name}`PILean.Hyperbolic.UHP.cusp`.
+
+```lean
+@[figure]
+def halfPlane : Picture Rat where
+  title := "The upper half-plane"
+  elems :=
+    let p : QPoint := (0, 1)
+    let q : QPoint := (4, 4)
+    [ UHP.polygon [(7, 0), (9, 0), (13, 0)] |>.tint (.accent 2),
+      UHP.line (-3, 4) (0, 5) |>.faint,
+      UHP.geodesic (.bisector p q) |>.accent 1,
+      UHP.circle p q |>.dashed,
+      UHP.segment p q |>.accent 0 |>.thick,
+      UHP.axis (-6) 14,
+      dot p |>.label "$p$" .left,
+      dot q |>.label "$q$" .aboveRight ]
+```
+
+:::figure PILeanManual.HyperbolicGuide.halfPlane (alt := "The upper half-plane above a horizontal axis. A thick blue arc connects p and q, an orange half circle is their perpendicular bisector, and a dashed circle about p goes through q. A gray half circle is one more geodesic. On the right, a green triangle has its three vertices on the axis.")
+:::
+
+{name}`PILean.Hyperbolic.UHP.cosh` is the hyperbolic cosine of the distance. It is a number of
+the field, and the distance is not. These theorems are for all points:
+
+* {name}`PILean.Hyperbolic.UHP.Geodesic.contains_through`: the geodesic through two points
+  contains them.
+* {name}`PILean.Hyperbolic.UHP.Geodesic.contains_bisector`: a point is on the bisector if and
+  only if its distances to the two points are equal.
+* {name}`PILean.Hyperbolic.UHP.cosh_of_circle`: the points of a circle have one distance to the
+  center.
+* {name}`PILean.Hyperbolic.UHP.cosh_act`: a map of the group keeps distances.
+
+# The Disk
+%%%
+tag := "hyperbolic-disk"
+%%%
+
+{name}`PILean.Hyperbolic.Disk.segment`, {name}`PILean.Hyperbolic.Disk.line`,
+{name}`PILean.Hyperbolic.Disk.polygon` and {name}`PILean.Hyperbolic.Disk.circle` are the same
+elements in the disk, and {name}`PILean.Hyperbolic.Disk.boundary` is its circle.
+{name}`PILean.Hyperbolic.Disk.toDisk` and {name}`PILean.Hyperbolic.Disk.toUHP` are the maps
+between the two models. They keep distances ({name}`PILean.Hyperbolic.Disk.cosh_toDisk`).
+
+{name}`PILean.Hyperbolic.Disk.regular?` gives the vertices of a regular polygon about the
+center. The hexagon needs $`\sqrt3`, so the picture is over `QSqrt 3`.
+
+```lean
+@[figure]
+def disk : Picture (QSqrt 3) where
+  title := "The disk"
+  elems :=
+    let r : QSqrt 3 → QSqrt 3 × QSqrt 3 := fun x => (x, 0)
+    let c : QSqrt 3 × QSqrt 3 := (0, ⟨3 / 10, 0⟩)
+    [ given (Disk.regular? 6 (r 1)) (fun vs => [Disk.polygon vs |>.tint]),
+      Disk.circle c (0, ⟨1 / 2, 0⟩) |>.accent 1,
+      Disk.circle c (0, 0) |>.accent 1,
+      Disk.segment (r (-1)) c |>.accent 0,
+      Disk.segment c (r 1) |>.accent 0,
+      dot c,
+      Disk.boundary ]
+```
+
+:::figure PILeanManual.HyperbolicGuide.disk (alt := "A disk with a blue hexagon whose six vertices are on the boundary and whose sides are arcs. Two orange circles are about a point above the center, and two blue geodesics go from this point to the left vertex and to the right vertex.")
+:::
+
+{name}`PILean.Hyperbolic.Disk.geodesic_orthogonal` states that a geodesic meets the boundary at
+right angles.
+
+# Translates of the Modular Domain
+%%%
+tag := "hyperbolic-modular"
+%%%
+
+The modular domain is the set of the points $`z` with $`|z| \ge 1` and
+$`|\operatorname{Re} z| \le 1/2`. Its vertices are $`\pm 1/2 + i\sqrt3/2` and infinity. A matrix
+of whole numbers with the determinant 1 maps it to a triangle whose vertices are also exact in
+$`\mathbb Q(\sqrt3)`.
+
+* {name}`PILean.Hyperbolic.Modular.S` and {name}`PILean.Hyperbolic.Modular.T` are the two
+  generators of the group.
+* {name}`PILean.Hyperbolic.Modular.ofWord` gives the matrix of a word, for example `"TS"`.
+* {name}`PILean.Hyperbolic.Modular.translates` gives the different matrices of the words up to a
+  length.
+* {name}`PILean.Hyperbolic.Modular.drawTiling` draws the triangles in the half-plane, and
+  {name}`PILean.Hyperbolic.Modular.drawTilingDisk` in the disk. A matrix with a different
+  determinant is a problem of the picture.
+
+```lean
+@[figure]
+def modular : Picture (QSqrt 3) where
+  title := "Translates of the modular domain"
+  width := 480
+  view := some ((⟨-5 / 2, 0⟩, 0), (⟨5 / 2, 0⟩, 2))
+  elems :=
+    [ Modular.drawTiling (Modular.translates 4) 3 |>.thin,
+      Modular.drawTile Modular.I 3 |>.tint (.accent 0),
+      UHP.axis ⟨-5 / 2, 0⟩ ⟨5 / 2, 0⟩ ]
+```
+
+:::figure PILeanManual.HyperbolicGuide.modular (alt := "The upper half-plane with the modular domain in blue and its translates. Vertical lines divide the upper part into equal strips, and arcs divide the lower part into triangles that become smaller near the axis.")
+:::
+
+```lean
+@[figure]
+def modularDisk : Picture (QSqrt 3) where
+  title := "Translates of the modular domain, in the disk"
+  elems :=
+    [ Modular.drawTilingDisk (Modular.translates 5) |>.thin,
+      Modular.drawTilingDisk [Modular.I] |>.tint (.accent 0),
+      Disk.boundary ]
+```
+
+:::figure PILeanManual.HyperbolicGuide.modularDisk (alt := "The same triangles in the disk. The modular domain is a blue triangle with one vertex on the right side of the boundary, and the triangles become smaller near the boundary.")
+:::
+
+```lean
+theorem modular_exact :
+    (∀ m ∈ Modular.translates 4, Modular.det m = 1) ∧ modular.problems = [] ∧
+      modular.inexact = [] := by
+  decide +kernel
+```
+
+{name}`PILean.Hyperbolic.Modular.farey` is a side of the Farey tessellation: the geodesic
+between two fractions $`a/b` and $`c/d` with $`ad - bc = \pm 1`. Two fractions that are not such
+neighbors are a problem of the picture.
+
+```lean
+@[figure]
+def fareySides : Picture Rat where
+  title := "The Farey tessellation"
+  elems :=
+    let f := Modular.farey (K := Rat)
+    let tick := fun (x : Rat) (s : String) => (node "" s |>.pos at(x, 0) .north : Elem Rat)
+    [ f 0 1 |>.accent 0, f 0 (1 / 2), f (1 / 2) 1, f 0 (1 / 3), f (1 / 3) (1 / 2),
+      f (1 / 2) (2 / 3), f (2 / 3) 1, f 0 (1 / 4), f (1 / 4) (1 / 3), f (1 / 3) (2 / 5),
+      f (2 / 5) (1 / 2), f (1 / 2) (3 / 5), f (3 / 5) (2 / 3), f (2 / 3) (3 / 4), f (3 / 4) 1,
+      UHP.axis (-1 / 8) (9 / 8),
+      tick 0 "$0$", tick (1 / 4) "$\\frac14$", tick (1 / 3) "$\\frac13$",
+      tick (2 / 5) "$\\frac25$", tick (1 / 2) "$\\frac12$", tick (3 / 5) "$\\frac35$",
+      tick (2 / 3) "$\\frac23$", tick (3 / 4) "$\\frac34$", tick 1 "$1$" ]
+```
+
+:::figure PILeanManual.HyperbolicGuide.fareySides (alt := "Half circles above a horizontal axis between fractions from 0 to 1. A large blue half circle connects 0 and 1, and smaller half circles connect neighbors such as 0 and 1/2, 1/3 and 1/2, 2/5 and 1/2.")
+:::
+
+```lean -show
+end PILeanManual.HyperbolicGuide
+```

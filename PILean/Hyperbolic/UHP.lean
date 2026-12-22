@@ -8,28 +8,23 @@ import PILean.Euclid.Draw
 # The hyperbolic plane: the upper half-plane
 
 The points of the model are the points `(x, y)` with `0 < y`, with coordinates in the field of the
-picture. A geodesic is a half circle with its center on the axis `y = 0`,
-    or a vertical half line. Both
-are the zeros of a form `a (x² + y²) + b x + c`,
-    so a geodesic through two points of the field has its
-coefficients in the field, with no square root (`UHP.Geodesic`). The square root of the discriminant
-gives the ends on the axis, and only the drawing of a whole geodesic needs it.
+picture. A geodesic is a half circle with its center on the axis `y = 0`, or a vertical half line.
+Both are the zeros of a form `a (x² + y²) + b x + c`, so a geodesic through two points of the field
+has its coefficients in the field, with no square root (`UHP.Geodesic`). The square root of the
+discriminant gives the ends on the axis, and only the drawing of a whole geodesic needs it.
 
 A segment between two points is one exact arc. A circle of the hyperbolic plane is a Euclidean
-    circle
-with another center, and its center and a point of it are in the field.
+circle with another center, and its center and a point of it are in the field.
 
-An invertible real matrix with a positive determinant acts on the model by `z ↦ (a z + b) / (c z +
-    d)`
-(`Mob.act`). The action takes geodesics to geodesics and circles to circles, and
-`PILean.Hyperbolic.Proofs` has the theorems.
+An invertible real matrix with a positive determinant acts on the model by
+`z ↦ (a z + b) / (c z + d)` (`Mob.act`). The action takes geodesics to geodesics and circles to
+circles, and `PILean.Hyperbolic.Proofs` has the theorems.
 
 ## Vertices at infinity
 
-A vertex of a polygon is a point of the model, a point `(x, 0)` of the axis,
-    or the point at infinity
-(`UHP.Vertex`). A picture cannot show the point at infinity: a polygon that has it is cut at the
-height `top`.
+A vertex of a polygon is a point of the model, a point `(x, 0)` of the axis, or the point at
+infinity (`UHP.Vertex`). A picture cannot show the point at infinity: a polygon that has it is cut
+at the height `top`.
 
 ## Main definitions
 
@@ -37,8 +32,8 @@ height `top`.
 * `UHP.cosh`: the hyperbolic cosine of the distance.
 * `UHP.Geodesic`, `Geodesic.through`, `Geodesic.bisector`, `Geodesic.act`, `Geodesic.ends?`.
 * `UHP.circleOf`, `UHP.horocycleOf`: circles, as Euclidean circles.
-* `UHP.segment`, `UHP.geodesic`, `UHP.line`, `UHP.polygon`, `UHP.circle`, `UHP.horocycle`,
-  `UHP.axis`: the elements of a picture.
+* `UHP.segment`, `UHP.geodesic`, `UHP.line`, `UHP.polygon`, `UHP.cusp`, `UHP.circle`,
+  `UHP.horocycle`, `UHP.axis`: the elements of a picture.
 -/
 
 namespace PILean.Hyperbolic
@@ -87,9 +82,8 @@ end Mob
 
 namespace UHP
 
-/-- The hyperbolic cosine of the distance of two points of the half-plane. It is in the field,
-    and it
-increases with the distance. -/
+/-- The hyperbolic cosine of the distance of two points of the half-plane. It is in the field, and
+it increases with the distance. -/
 def cosh (p q : K × K) : K :=
   one + Geo.radiusSq p q / (Scalar.ofRat 2 * p.2 * q.2)
 
@@ -145,9 +139,8 @@ def vertical (g : Geodesic K) : Bool := Scalar.isZero g.a
 def center (g : Geodesic K) : K :=
   if g.vertical then -g.c / g.b else -g.b / (Scalar.ofRat 2 * g.a)
 
-/-- The ends of a half circle on the axis, the left end first,
-    when the field holds them; one end two
-times for a vertical line. -/
+/-- The ends of a half circle on the axis, the left end first, when the field holds them; one end
+two times for a vertical line. -/
 def ends? (g : Geodesic K) : Option (K × K) :=
   if g.vertical then some (g.center, g.center)
   else
@@ -158,9 +151,8 @@ end Geodesic
 
 /-! ### Circles -/
 
-/-- The circle with the hyperbolic center `o` through `p`,
-    as a Euclidean circle: its center is above
-`o`. -/
+/-- The circle with the hyperbolic center `o` through `p`, as a Euclidean circle: its center is
+above `o`. -/
 def circleOf (o p : K × K) : Geo.Circ K := ⟨(o.1, o.2 * cosh o p), p⟩
 
 /-- The horocycle at the point `(x, 0)` of the axis through `p`: a Euclidean circle that touches the
@@ -193,18 +185,16 @@ def Vertex.ok : Vertex K → Bool
 
 end UHP
 
-/-- The image of a vertex under a matrix. A point `x` of the axis with `c x + d =
-    0` goes to infinity,
-and infinity goes to `a / c`. -/
+/-- The image of a vertex under a matrix. A point `x` of the axis with `c x + d = 0` goes to
+infinity, and infinity goes to `a / c`. -/
 def Mob.actVertex (m : Mob K) : UHP.Vertex K → UHP.Vertex K
   | .at_ p => if Scalar.isZero (m.denom p) then .infinity else .at_ (m.act p)
   | .infinity => if Scalar.isZero m.c then .infinity else .at_ (m.a / m.c, zero)
 
 namespace UHP
 
-/-- The segments of a path from `p` to `q` along a geodesic: one arc,
-    or one straight segment. The arc
-is on the half circle whose center is on the axis. -/
+/-- The segments of a path from `p` to `q` along a geodesic: one arc, or one straight segment. The
+arc is on the half circle whose center is on the axis. -/
 def segsTo (p q : K × K) : List (Seg (Coord K)) :=
   let g := Geodesic.through p q
   if g.vertical then [.line (.pt q)]
@@ -245,9 +235,8 @@ def segment (p q : K × K) : Elem K :=
   Picture.Impl.checked ([p, q].all fun p => !Scalar.pos (-p.2)) Impl.notAbove
     (.segs (.move (.pt p) :: segsTo p q))
 
-/-- The whole geodesic `g`: a half circle,
-    or a vertical line up to the height `top`. When the field does
-not hold the ends, the picture has a problem; then use `UHP.segment` or a larger field. -/
+/-- The whole geodesic `g`: a half circle, or a vertical line up to the height `top`. When the field
+does not hold the ends, the picture has a problem; then use `UHP.segment` or a larger field. -/
 def geodesic (g : Geodesic K) (top : K := Scalar.ofRat 3) : Elem K :=
   let nothing : Picture.Path (Coord K) := .segment (.pt origin) (.pt origin)
   if !g.ok then Picture.Impl.checked false "a geodesic (its form is not that of a geodesic)" nothing
@@ -262,11 +251,20 @@ def geodesic (g : Geodesic K) (top : K := Scalar.ofRat 3) : Elem K :=
 /-- The whole geodesic through two points (`UHP.geodesic`). -/
 def line (p q : K × K) (top : K := Scalar.ofRat 3) : Elem K := geodesic (.through p q) top
 
-/-- The polygon with the vertices `vs`: its sides are geodesic segments. A vertex can be on the axis
-    or
-at infinity; then the polygon is cut at the height `top`. -/
-def polygon (vs : List (Vertex K)) (top : K := Scalar.ofRat 3) : Elem K :=
+/-- The polygon with the vertices `vs`, of which each can be a point, a point of the axis or
+infinity: its sides are geodesic segments. With a vertex at infinity it is cut at the height
+`top`. -/
+def polygonOf (vs : List (Vertex K)) (top : K := Scalar.ofRat 3) : Elem K :=
   Picture.Impl.checked (vs.all Vertex.ok) Impl.notAbove (polygonPath vs top)
+
+/-- The polygon with the vertices `vs`: its sides are geodesic segments. A vertex `(x, 0)` is on the
+axis, so three of them give an ideal triangle. -/
+def polygon (vs : List (K × K)) : Elem K := polygonOf (vs.map .at_)
+
+/-- The polygon with the vertices `vs` and one more vertex at infinity, after the last. It is cut at
+the height `top`. -/
+def cusp (vs : List (K × K)) (top : K := Scalar.ofRat 3) : Elem K :=
+  polygonOf (vs.map .at_ ++ [.infinity]) top
 
 /-- The hyperbolic circle with the center `o` through `p`. -/
 def circle (o p : K × K) : Elem K :=

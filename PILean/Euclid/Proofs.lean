@@ -21,9 +21,8 @@ words are used in a theorem and in a check of a picture (`decide +kernel`).
 * `altitude_perpendicular`, `orthocenter_altitude`: the altitudes, and the orthocenter on them.
 * `tangentAt_perpendicular`, `polar_contact`: tangents and polars.
 * `radicalAxis_power`: a point of the radical axis has one power for the two circles.
-* `invert_invert`, `invert_dot`: inversion undoes itself,
-    and the product of the distances is the square
-  of the radius.
+* `invert_invert`, `invert_dot`: inversion undoes itself, and the product of the distances is the
+  square of the radius.
 * `orthogonalCircle_orthogonal`, `apollonius_contains`.
 * `Conic.through_contains`: the conic through five points goes through them.
 * `Conic.second?_contains`: a drawn point of a conic is on it.
@@ -47,8 +46,8 @@ attribute [-instance] Scalar.toAdd Scalar.toSub Scalar.toMul Scalar.toDiv Scalar
 
 variable {K : Type} [Scalar K] [L : LawfulScalar K]
 
-/-- Unfolds the vectors and the tests of the goal and of the hypotheses to operations of `Scalar`.
-    -/
+/-- Unfolds the vectors and the tests of the goal and of the hypotheses to operations of
+`Scalar`. -/
 macro "geo_unfold" : tactic => `(tactic|
   simp only [Line.contains, Line.dir, Line.side, collinear, midpoint, vlerp, between, radiusSq,
     vnormSq, vdot, vcross, vsub, vadd, vsmul, vperp, keq, onCircle, Circ.contains, Circ.sq,
@@ -77,9 +76,8 @@ theorem two_mul_ne {F : Type} [Lean.Grind.Field F] {s n : F} (hs : s + s = 1) (h
 theorem sub_eq_zero_of_eq {F : Type} [Lean.Grind.Field F] {x y : F} (h : x = y) : x - y = 0 := by
   grind
 
-/-- `field_inv h`, for `h : ¬ d = 0`,
-    replaces the divisions by `d` with products by a new number `i`
-for which `d * i = 1`. -/
+/-- `field_inv h`, for `h : ¬ d = 0`, replaces the divisions by `d` with products by a new number
+`i` for which `d * i = 1`. -/
 macro "field_inv " h:term : tactic => `(tactic|
   (obtain ⟨i, e, _⟩ := exists_inv $h
    simp only [Lean.Grind.Field.div_eq_mul_inv, e] at *
@@ -113,9 +111,8 @@ theorem altitude_perpendicular (a b c : K × K) (h : Scalar.isZero (radiusSq b c
   · simp only [foot, Line.perpendicular]
     geo_unfold; scalar_laws; grind
 
-/-- A point and its image under the inversion in a circle about `o` are on one ray,
-    and the product of
-their distances from `o` is the square of the radius: their dot product is that square. -/
+/-- A point and its image under the inversion in a circle about `o` are on one ray, and the product
+of their distances from `o` is the square of the radius: their dot product is that square. -/
 theorem invert_dot (c : Circ K) (x : K × K)
     (hx : Scalar.isZero (radiusSq c.center x) = false) :
     collinear c.center x (invert c x) = true ∧
@@ -323,8 +320,7 @@ theorem orthogonalCircle_orthogonal (c : Circ K) (x y : K × K)
     constructor <;> grind
 
 /-- A point of the circle of Apollonius of `a` and `b` for `k`: the square of its distance from `a`
-    is
-`k²` times the square of its distance from `b`. -/
+is `k²` times the square of its distance from `b`. -/
 theorem apollonius_contains (a b x : K × K) (k : K) (hk : (apollonius a b k).ok = true)
     (h : (apollonius a b k).contains x = true) :
     radiusSq a x = radiusSq (vsmul k b) (vsmul k x) := by

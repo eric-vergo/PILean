@@ -11,10 +11,9 @@ import PILean.Picture.Build
 # Drawing computational geometry
 
 The elements of a picture for hulls, Minkowski sums, Delaunay triangulations, Voronoi diagrams and
-Newton polygons. Each element computes its polygon, tests the certificate,
-    and draws the exact rational
-vertices. When a certificate fails, the element is a problem of the picture, and a picture with a
-problem has no output. So a drawn hull is a hull.
+Newton polygons. Each element computes its polygon, tests the certificate, and draws the exact
+rational vertices. When a certificate fails, the element is a problem of the picture, and a picture
+with a problem has no output. So a drawn hull is a hull.
 
 ```
 [ drawVoronoi (0, 0) (8, 6) sites, drawDelaunay sites |>.accent 0, drawSites sites ]
@@ -53,8 +52,7 @@ def polygonPath : List Pt → Picture.Path (Coord Rat)
   | vs => .polygon (vs.map .pt)
 
 /-- The convex polygon with the vertices `vs`. A list that is not a convex polygon,
-    counterclockwise, is
-a problem of the picture. -/
+counterclockwise, is a problem of the picture. -/
 def drawPolygon (vs : List Pt) : Elem Rat :=
   Impl.certified (IsConvex vs) "a convex polygon" (polygonPath vs)
 
@@ -98,10 +96,9 @@ polygon, with a dot at each exponent. -/
 def drawNewtonPolytope (exponents : List (Nat × Nat)) : Elem Rat :=
   .scope {} [(drawHull (exponentPoints exponents)).tint, drawSites (exponentPoints exponents)]
 
-/-- The Newton polygon at the prime `p` of the polynomial with the coefficients `a₀, a₁,
-    …`: its sides,
-and a dot at each point `(i, v)`. The color is that of the first accent. A `p` less than two, and a
-polynomial without a coefficient that is not zero, are problems of the picture. -/
+/-- The Newton polygon at the prime `p` of the polynomial with the coefficients `a₀, a₁, …`: its
+sides, and a dot at each point `(i, v)`. The color is that of the first accent. A `p` less than two,
+and a polynomial without a coefficient that is not zero, are problems of the picture. -/
 def drawNewtonPolygon (p : Nat) (coeffs : List Rat) : Elem Rat :=
   let ps := newtonPoints p coeffs
   let vs := newtonPolygon p coeffs
