@@ -57,6 +57,7 @@
     var running = false;            // whether the clocks run
     var wanted = !off;              // whether the film is to play while it is in view
     var stopped = false;            // whether the reader paused it
+    var frame = 0;                  // the frame asked for, if one is pending
     var inView = false, scrubbing = false, current = -1, spoken = "";
     var shown = svgs[0];            // the rendition on screen (the other keeps the same time)
 
@@ -103,12 +104,15 @@
       var words = running ? step || "Playing" : (step ? step + ", " : "") + seconds;
       if (words !== spoken) { bar.setAttribute("aria-valuetext", words); spoken = words; }
     }
+    // At most one frame is pending, however often the film is paused and played before it comes.
+    function next() { if (!frame) frame = window.requestAnimationFrame(tick); }
     function tick() {
+      frame = 0;
       if (!running) return;
       // The picture is frozen from here on: the clock has nothing left to do.
       if (once && now() >= last) { stop(last); return; }
       paint();
-      window.requestAnimationFrame(tick);
+      next();
     }
     function halt(t) {
       at = t;
@@ -126,7 +130,7 @@
         set(at);
         svgs.forEach(function (s) { s.unpauseAnimations(); });
         running = true;
-        window.requestAnimationFrame(tick);
+        next();
       } else if (!go && running) {
         halt(clamp(now()));
       }

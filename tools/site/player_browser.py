@@ -271,6 +271,15 @@ def play_checks(c, page, f, label, reports_live=True):
     c.check(f"{label}: while it plays, the caption shown is the current step's, every step in turn",
             not wrong and len(seen) == len({s["text"] for s in st["steps"]}),
             f"{wrong[:3]} {sorted(seen)}")
+    alone = f.leave() and not any(g for g in page.evaluate(PLAYING))
+    f.show()
+    f.until(True)
+    if alone:
+        playing = sum(page.evaluate(PLAYING))
+        per_frame = page.evaluate(HIDE_AND_SHOW)
+        c.check(f"{label}: paused and played many times before the next frame, a film asks for one "
+                "frame at a time", playing > 0 and per_frame <= playing + 0.2 and f.runs(),
+                f"{per_frame} for {playing} films")
     f.seek(st["last"] - 0.3)
     f.until(True)
     f.settle(int((st["duration"] - st["last"] + st["first"]) * 1000) + 700)
@@ -278,6 +287,24 @@ def play_checks(c, page, f, label, reports_live=True):
             f.read()["times"][0] < st["last"] - 0.3, str(f.read()))
     c.check(f"{label}: nothing is announced while it plays",
             not page.evaluate("window.__liveChanges"), str(page.evaluate("window.__liveChanges")))
+
+
+# Of each film of the page, whether it plays.
+PLAYING = """() => [...document.querySelectorAll('.pilean-motion')].map(m =>
+  m.querySelector('svg.pilean-motion-live').animationsPaused() ? 0 : 1)"""
+# Hides and shows the page twenty times before the next frame, then counts the frames that the page
+# asks for while thirty of them pass.
+HIDE_AND_SHOW = """async () => {
+  const ask = window.requestAnimationFrame.bind(window);
+  let hidden = false, asked = 0;
+  Object.defineProperty(document, 'hidden', {configurable: true, get: () => hidden});
+  for (let i = 0; i < 40; i++) {
+    hidden = !hidden; document.dispatchEvent(new Event('visibilitychange')); }
+  delete document.hidden;
+  window.requestAnimationFrame = f => { asked++; return ask(f); };
+  for (let i = 0; i < 30; i++) await new Promise(r => ask(r));
+  window.requestAnimationFrame = ask;
+  return asked / 30; }"""
 
 
 def rest_error(page, sid, rest):
@@ -1168,6 +1195,10 @@ DEFECTS = [
      "stop at its ends"),
     ("from the end, the last step is skipped", "ended() && final >= 0", "false", "once",
      "go back from the end"),
+]
+DEFECTS += [
+    ("each pause and play adds a frame loop", "if (!frame) frame = ", "frame = ", "play",
+     "asks for one frame at a time"),
 ]
 # Planted defects of the player's stylesheet, likewise.
 STYLE_DEFECTS = [
