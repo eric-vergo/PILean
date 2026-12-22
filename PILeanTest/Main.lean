@@ -46,6 +46,9 @@ import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneTheorems
+import PILeanTest.SceneCamera
+import PILeanTest.SceneCameraChecks
+import PILeanTest.SceneCameraTheorems
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -78,8 +81,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.HidingChecks`,
-`PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
+`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
+`PILeanTest.HidingChecks`, `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -176,11 +179,14 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--scene-checks"] =>
-    let r := SceneChecks.checks
+    let r := SceneChecks.checks ++ SceneCameraChecks.checks
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
-  | ["--scene-out", dir] => Scenes.writeSheets dir; return 0
+  | ["--scene-out", dir] =>
+    Scenes.writeSheets dir
+    Scenes.writeSheets dir (list := SceneCamera.cameraScenes)
+    return 0
   | ["--scene-cost"] => SceneChecks.printCost; return 0
   | ["--picture-update"] => let _ ← PictureRender.goldenChecks true; return 0
   | ["--picture-out", dir] => PictureRender.writeFiles dir; return 0
@@ -299,7 +305,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
-    SceneChecks.checks ++
+    SceneChecks.checks ++ SceneCameraChecks.checks ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
