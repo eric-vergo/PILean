@@ -342,7 +342,7 @@ Every output is `Scene.at` at some times.
 | Output | Times | Writer |
 |---|---|---|
 | Web: animated SVG | every time, by the browser's interpolation between key times | `Scene/Web.lean` (A2) |
-| GIF, APNG, PNG sequence | `i / fps` for each frame `i` (`Scene.frameTimes`, `Scene.frame'`; a scene of no duration has one frame) | `Scene.toGif`, `toApng`, `writePngs` |
+| GIF, APNG, PNG sequence | `i / fps` for each frame `i` (`Scene.frameTimes`, `Scene.frame'`): those before the end of the cycle and, for a scene without a loop, one more, which is the last picture; a scene of no duration has one frame | `Scene.toGif`, `toApng`, `writePngs` |
 | Video: QuickTime with exact frames, and MP4 | the same | `Scene.toMov`, `toMp4` |
 | Slides | the pause points (`Scene.slides`) | `Scene.toSlides`, `writeSlides` |
 

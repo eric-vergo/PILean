@@ -13,7 +13,8 @@ import PILean.Scene.Semantics
 
 The frames of a scene as images, and the files made of them: GIF, animated PNG and a sequence of
 PNG files. Frame `i` is the drawing of the picture at the time `i / fps` (`Scene.frame'`,
-`Scene.frameTimes`) by the picture core's renderer.
+`Scene.frameTimes`) by the picture core's renderer. The last frame of a scene without a loop is its
+last picture, `s.at s.dur`: the file ends on it, `1 / fps` seconds long.
 
 ## Refusal
 
@@ -103,11 +104,6 @@ def refusal {K : Type} [Scalar K] [DecidableEq K] (s : Scene K) : Except String 
     let more := if ps.length > 8 then s!"; and {ps.length - 8} more" else ""
     .error ("the scene is not written: " ++ "; ".intercalate ((ps.take 8).map problemText) ++ more)
 
-/-- The number of frames of the scene at `fps` frames per second: the length of
-`Scene.frameTimes`, computed without the list. -/
-def frameCount {K : Type} (s : Scene K) (fps : Nat) : Nat :=
-  max 1 (s.cycle * (max fps 1 : Nat)).ceil.toNat
-
 /-- The drawing of one picture of a scene; its errors when it has one. -/
 def drawingOf {K : Type} [Scalar K] [Approx K] (opts : BakeOptions) (pic : Picture K) :
     Except String Drawing := do
@@ -138,7 +134,7 @@ def plan {K : Type} [Scalar K] [Approx K] [DecidableEq K] (s : Scene K) (opts : 
   let fps := opts.fps.getD s.fps
   if fps == 0 || fps > maxFps then
     throw s!"the frame rate {fps} is not from 1 to {maxFps}"
-  let count := frameCount s fps
+  let count := s.frameCount fps
   let most := min opts.maxFrames 65535
   if count > most then throw s!"the scene has {count} frames, more than {most}"
   let d ← drawingOf opts (s.at 0)

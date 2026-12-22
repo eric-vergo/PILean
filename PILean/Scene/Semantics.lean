@@ -43,7 +43,7 @@ where they are, so an element drawn from them does not move when the object exit
 * `progress`, `Cue.applyTo`, `sortCues`, `Track`, `Prepared`, `Scene.prepare`.
 * `Scene.dur`, `Scene.cues`, `Scene.spans`, `Scene.pauses`, `Scene.boundaries`.
 * `Scene.stateAt`, `Scene.at`, `Scene.poseAt`, `Scene.valueAt`, `Scene.frameAt`,
-  `Scene.slides`, `Scene.frameTimes`, `Scene.frame'`, `Scene.Closes`.
+  `Scene.slides`, `Scene.frameCount`, `Scene.frameTimes`, `Scene.frame'`, `Scene.Closes`.
 * `Scene.Problem`, `Scene.problems`: what a scene must not do; `Problem.notBuilt` covers what the
   scene core does not draw yet (a camera that follows, insets).
 * `Scene.Row`, `Scene.table`, `Scene.inexact`, `Scene.Standing`, `Scene.standingAt`: what is
@@ -503,12 +503,19 @@ def spansOf : List Rat → List (Rat × Rat)
 /-- The segments of the scene: the spans between its boundaries. -/
 def segments : List (Rat × Rat) := spansOf s.boundaries
 
-/-- The times of the frames of a baked output at `fps` frames per second: `i / fps` for each
-frame `i` that starts before the end of the cycle, and at least the frame at 0 (a scene of no
-duration has one frame). -/
+/-- The number of the frames of a baked output at `fps` frames per second. A scene with a loop has a
+frame `i` for each time `i / fps` before the end of the cycle, and at least one. A scene without a
+loop has one more, whose time is the end of the play or less than a frame after it, so that a file
+that plays once stops on the last picture. A scene of no duration has one frame. -/
+def frameCount (fps : Nat := s.fps) : Nat :=
+  let n := (s.cycle * (max fps 1 : Nat)).ceil.toNat
+  if s.loop.isSome then max 1 n else n + 1
+
+/-- The times of the frames of a baked output at `fps` frames per second: `i / fps` for each frame
+`i` (`Scene.frameCount`). `Scene.at` gives the last picture at a time after the end of the play, so
+the last frame of a scene without a loop is that picture. -/
 def frameTimes (fps : Nat := s.fps) : List Rat :=
-  let f := max fps 1
-  (List.range (max 1 (s.cycle * f).ceil.toNat)).map fun i : Nat => (i : Rat) / (f : Rat)
+  (List.range (s.frameCount fps)).map fun i : Nat => (i : Rat) / (max fps 1 : Nat)
 
 end Times
 
