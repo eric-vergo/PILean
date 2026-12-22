@@ -18,6 +18,7 @@ import PILeanManual.Api.PILean.Anim.Lzw
 import PILeanManual.Api.PILean.Anim.Proofs
 import PILeanManual.Api.PILean.Anim.Quantize
 import PILeanManual.Api.PILean.Anim.Smil
+import PILeanManual.Api.PILean.Anim.SmilEval
 import PILeanManual.Api.PILean.Anim.SmilProofs
 import PILeanManual.Api.PILean.Anim.Timeline
 import PILeanManual.Api.PILean.Anim.TimelineProofs
@@ -145,9 +146,12 @@ import PILeanManual.Api.PILean.Scene
 import PILeanManual.Api.PILean.Scene.Basic
 import PILeanManual.Api.PILean.Scene.Build
 import PILeanManual.Api.PILean.Scene.Clip
+import PILeanManual.Api.PILean.Scene.Drawn
 import PILeanManual.Api.PILean.Scene.Proofs
 import PILeanManual.Api.PILean.Scene.Rate
 import PILeanManual.Api.PILean.Scene.Semantics
+import PILeanManual.Api.PILean.Scene.Track
+import PILeanManual.Api.PILean.Scene.Web
 import PILeanManual.Api.PILean.Sort
 import PILeanManual.Api.PILean.Style
 import PILeanManual.Api.PILean.Svg
@@ -245,6 +249,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Anim.Proofs"}[`PILean.Anim.Proofs`],
   {ref "api-PILean.Anim.Quantize"}[`PILean.Anim.Quantize`],
   {ref "api-PILean.Anim.Smil"}[`PILean.Anim.Smil`],
+  {ref "api-PILean.Anim.SmilEval"}[`PILean.Anim.SmilEval`],
   {ref "api-PILean.Anim.SmilProofs"}[`PILean.Anim.SmilProofs`],
   {ref "api-PILean.Anim.Timeline"}[`PILean.Anim.Timeline`],
   {ref "api-PILean.Anim.TimelineProofs"}[`PILean.Anim.TimelineProofs`]
@@ -378,9 +383,12 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Scene.Basic"}[`PILean.Scene.Basic`],
   {ref "api-PILean.Scene.Build"}[`PILean.Scene.Build`],
   {ref "api-PILean.Scene.Clip"}[`PILean.Scene.Clip`],
+  {ref "api-PILean.Scene.Drawn"}[`PILean.Scene.Drawn`],
   {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
   {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
-  {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`]
+  {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`],
+  {ref "api-PILean.Scene.Track"}[`PILean.Scene.Track`],
+  {ref "api-PILean.Scene.Web"}[`PILean.Scene.Web`]
 * *Svg*:
   {ref "api-PILean.Svg"}[`PILean.Svg`],
   {ref "api-PILean.Svg.Inert"}[`PILean.Svg.Inert`]
@@ -465,6 +473,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Anim.Quantize}
 
 {include 1 PILeanManual.Api.PILean.Anim.Smil}
+
+{include 1 PILeanManual.Api.PILean.Anim.SmilEval}
 
 {include 1 PILeanManual.Api.PILean.Anim.SmilProofs}
 
@@ -720,11 +730,17 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Scene.Clip}
 
+{include 1 PILeanManual.Api.PILean.Scene.Drawn}
+
 {include 1 PILeanManual.Api.PILean.Scene.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Scene.Rate}
 
 {include 1 PILeanManual.Api.PILean.Scene.Semantics}
+
+{include 1 PILeanManual.Api.PILean.Scene.Track}
+
+{include 1 PILeanManual.Api.PILean.Scene.Web}
 
 {include 1 PILeanManual.Api.PILean.Sort}
 

@@ -426,7 +426,7 @@ part for each area of the manual.
 | Plot marks | Plot Mark Library | partial: `MarkerShape` (dot, ring, square, diamond, cross) | F2a | Table 2 | choice only |
 | Data visualization system (axes, visualizers, style sheets, legends) | Data Visualization | present as PILean's own plot model: `Plot.Figure`, `Panel`, `Axis`, `Series` | R4, F2a, F2b (one plot model, no second system) | Table 2 | see Table 2 |
 | Magnified part of a picture | Spy Library: Magnifying Parts of Pictures | absent in static pictures | A7b (zoomed inset; a scope drawn again under a scale and a clip) | R-20 ZoomedInset | exact: the region and the scale as data |
-| Animated attributes in SVG output | Animations | partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script) | A0, A2 (one scene model) | Table 6; built (A0): `Scene.at`, the scene model that the writers read; not built in A0: the SVG writer (A2) | see Table 6 |
+| Animated attributes in SVG output | Animations | partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script) | A0, A2 (one scene model) | Table 6; built (A0): `Scene.at`, the scene model that the writers read; built (A2): `Scene.web`, one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`) | see Table 6 |
 | Three-dimensional drawing and perspective | Three Dimensional Drawing Library; Three Point Perspective Drawing Library | absent | not supported this round: no 3D | none | none |
 | Output as SVG | Supported Formats | present: `PILean.Svg`, inert check | kept (C1, R1 to R4) | every example; built (C1): every picture file | tested only |
 | Output as PDF, one page | Supported Formats | present: `PILean.Pdf` | kept (C1) | every example; built (C1): every picture file | tested only |
@@ -922,7 +922,7 @@ frame number divided by frame rate.
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Animated SVG for the web, no script needed | not in Manim (PILean's own) | present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`) | A2 (`Scene.Web`) | every reel scene | tested only: snapshot against the baker at every boundary and inside every segment |
+| Animated SVG for the web, no script needed | not in Manim (PILean's own) | present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`) | A2 (`Scene.Web`) | every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`) | tested only: snapshot against the picture drawn directly at every boundary and inside every segment |
 | Play, pause and scrub controls on a page | not in Manim | partial: explorers have previous, play, next and a slider; animations have none | A2 (standard controls on every animation; the animation still plays with scripts off) | every reel scene | tested only |
 | Reduced-motion poster | not in Manim | present: `Animation.poster`, `prefers-reduced-motion` rule | kept (A2) | every reel scene | exact: the poster is the picture at a stated time |
 | Key-frame motions of today as a clip of a scene, with the same output bytes | not in Manim (PILean's own) | present: `Plane.Motion`, `Plane.MotionPlan` | A1 (kept; the animations of TDCSG keep their present look) | P-01 ExactClock | exact: the key poses, as today; the files: tested equal byte for byte |

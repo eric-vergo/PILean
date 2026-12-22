@@ -1928,8 +1928,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Animations
   * partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script)
   * A0, A2 (one scene model)
-  * Table 6; built (A0): `Scene.at`, the scene model that the writers read; not built in A0: the SVG
-    writer (A2)
+  * Table 6; built (A0): `Scene.at`, the scene model that the writers read; built (A2): `Scene.web`,
+    one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`)
   * see Table 6
 *
   * Three-dimensional drawing and perspective
@@ -4944,8 +4944,9 @@ tag := "range-table-6-6-4-outputs"
   * not in Manim (PILean's own)
   * present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`)
   * A2 (`Scene.Web`)
-  * every reel scene
-  * tested only: snapshot against the baker at every boundary and inside every segment
+  * every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`)
+  * tested only: snapshot against the picture drawn directly at every boundary and inside every
+    segment
 *
   * Play, pause and scrub controls on a page
   * not in Manim

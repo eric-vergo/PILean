@@ -15,6 +15,7 @@ import PILean.Anim.Lzw
 import PILean.Anim.Proofs
 import PILean.Anim.Quantize
 import PILean.Anim.Smil
+import PILean.Anim.SmilEval
 import PILean.Anim.SmilProofs
 import PILean.Anim.Timeline
 import PILean.Anim.TimelineProofs
@@ -132,9 +133,12 @@ import PILean.Scene
 import PILean.Scene.Basic
 import PILean.Scene.Build
 import PILean.Scene.Clip
+import PILean.Scene.Drawn
 import PILean.Scene.Proofs
 import PILean.Scene.Rate
 import PILean.Scene.Semantics
+import PILean.Scene.Track
+import PILean.Scene.Web
 import PILean.Sort
 import PILean.Style
 import PILean.Svg
@@ -241,6 +245,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Anim/Proofs.lean", include_str "../../PILean/Anim/Proofs.lean"),
   ("PILean/Anim/Quantize.lean", include_str "../../PILean/Anim/Quantize.lean"),
   ("PILean/Anim/Smil.lean", include_str "../../PILean/Anim/Smil.lean"),
+  ("PILean/Anim/SmilEval.lean", include_str "../../PILean/Anim/SmilEval.lean"),
   ("PILean/Anim/SmilProofs.lean", include_str "../../PILean/Anim/SmilProofs.lean"),
   ("PILean/Anim/Timeline.lean", include_str "../../PILean/Anim/Timeline.lean"),
   ("PILean/Anim/TimelineProofs.lean", include_str "../../PILean/Anim/TimelineProofs.lean"),
@@ -368,9 +373,12 @@ def auditSources : Array (String × String) := #[
   ("PILean/Scene/Basic.lean", include_str "../../PILean/Scene/Basic.lean"),
   ("PILean/Scene/Build.lean", include_str "../../PILean/Scene/Build.lean"),
   ("PILean/Scene/Clip.lean", include_str "../../PILean/Scene/Clip.lean"),
+  ("PILean/Scene/Drawn.lean", include_str "../../PILean/Scene/Drawn.lean"),
   ("PILean/Scene/Proofs.lean", include_str "../../PILean/Scene/Proofs.lean"),
   ("PILean/Scene/Rate.lean", include_str "../../PILean/Scene/Rate.lean"),
   ("PILean/Scene/Semantics.lean", include_str "../../PILean/Scene/Semantics.lean"),
+  ("PILean/Scene/Track.lean", include_str "../../PILean/Scene/Track.lean"),
+  ("PILean/Scene/Web.lean", include_str "../../PILean/Scene/Web.lean"),
   ("PILean/Sort.lean", include_str "../../PILean/Sort.lean"),
   ("PILean/Style.lean", include_str "../../PILean/Style.lean"),
   ("PILean/Svg.lean", include_str "../../PILean/Svg.lean"),
