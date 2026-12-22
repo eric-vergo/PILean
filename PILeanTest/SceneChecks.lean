@@ -696,9 +696,11 @@ def checks : Array (String × Bool) :=
           [.matrix 2 0 2 1] &&
         (onSquare [slide "sq" (4, 2), scaleAbout "sq" (0, 0) 2, turn "sq" (1 / 4)]).poseAt "sq" 3 ==
           [.shift (4, 2), .scale 2 (0, 0), .turn (1 / 4) (8, 4)]),
-    ("review 10: a paint of a formula paints its text, which has the ink of the theme before",
+    ("review 10: a paint of a formula paints its text, which has the ink of the theme before \
+        and after a change into a formula without a paint",
       (styleAt pythagoras (1 / 2) "eq").bind (·.textInk) == none &&
-        (styleAt pythagoras 3 "eq").bind (·.textInk) == some (.role .highlight)),
+        (styleAt pythagoras 2 "eq").bind (·.textInk) == some (.role .highlight) &&
+        (styleAt pythagoras 3 "eq").bind (·.textInk) == none),
     ("table: a rate with a polynomial piece and a CSS piece is not exact",
       !(⟨[{ time := 1 / 3, value := 1 / 2, piece := .poly [0, 1] },
           { time := 1, value := 1, piece := .spline (1 / 4) 0 (3 / 4) 1 }]⟩ : Rate).exact &&
