@@ -515,7 +515,12 @@ def stillColumnCss : String :=
 def stillColumns : String :=
   "repeat(auto-fit,minmax(min(var(--pilean-still-col),100%),1fr))"
 
-/-- The rules that turn a motion's animation off, below the selector prefix `pre`
+/-- The selector of a motion that the page player does not run (`pilean-player.js` marks one that
+it runs with the class `pilean-player-live`). -/
+def unplayed : String := ".pilean-motion:not(.pilean-player-live)"
+
+/-- The rules that turn a motion's animation off, for the motions that the selector `motion` names,
+below the selector prefix `pre`
 (`html[data-motion="reduce"] ` for the motion switch, empty inside a media query): the stage is
 hidden and taken out of the flow and the stills are shown as a grid with their captions; a motion
 shown without its stills (`pilean-motion-bare`, on the figure's page, whose stills are shown
@@ -524,16 +529,17 @@ note about the still is hidden. The grid's columns are sized from the stills' wi
 (`stillColumns`). The moving picture is hidden by `visibility` or `opacity`, never by
 `display: none`, also in print: in Chromium, an inline SVG picture whose `transform` is animated
 can stay frozen when it is shown again after `display: none`, although its clock runs. -/
-def motionOffRules (pre : String) : String :=
-  s!"{pre}.pilean-motion:not(.pilean-motion-bare) .pilean-motion-stage \{visibility:hidden;\
+def motionOffRules (pre : String) (motion : String := unplayed) : String :=
+  s!"{pre}{motion}:not(.pilean-motion-bare) .pilean-motion-stage \{visibility:hidden;\
     position:absolute;top:0;left:0;pointer-events:none}\
-    {pre}.pilean-motion-bare svg.pilean-motion-live \{opacity:0}\
-    {pre}.pilean-motion-bare .pilean-motion-still \{opacity:1}\
-    {pre}.pilean-motion-keys \{position:static;width:auto;height:auto;margin:0;overflow:visible;\
+    {pre}{motion}.pilean-motion-bare svg.pilean-motion-live \{opacity:0}\
+    {pre}{motion}.pilean-motion-bare .pilean-motion-still \{opacity:1}\
+    {pre}{motion} .pilean-motion-keys \{position:static;width:auto;height:auto;margin:0;\
+    overflow:visible;\
     clip:auto;clip-path:none;white-space:normal;display:grid;\
     grid-template-columns:{stillColumns};gap:0.75rem;\
     justify-items:center;align-items:start}\
-    {pre}.pilean-motion-key-pic \{display:block}\
+    {pre}{motion} .pilean-motion-key-pic \{display:block}\
     {pre}.pilean-motion-hint \{display:none}"
 
 /-- The rules of the hidden rendition of a motion (the narrow one on wide screens, the wide one
@@ -560,7 +566,8 @@ def motionCss : String :=
   ".pilean-motion{position:relative;width:100%;max-width:100%;min-width:0}\
   .pilean-motion-stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;\
     border-radius:6px}\
-  .pilean-motion-stage:focus{outline:3px solid var(--pilean-focus);outline-offset:4px}\
+  " ++ unplayed ++ " .pilean-motion-stage:focus{outline:3px solid var(--pilean-focus);\
+    outline-offset:4px}\
   .pilean-motion svg.pilean-motion-live{display:block;max-width:100%;height:auto;margin:0 auto}\
   .pilean-motion-sized svg.pilean-motion-live{width:100%}\
   @media not all and (max-width: 560px){.pilean-motion svg.pilean-motion-narrow" ++
@@ -570,11 +577,11 @@ def motionCss : String :=
   .pilean-motion-still{position:absolute;inset:0;opacity:0;pointer-events:none}\
   .pilean-motion-stage .pilean-motion-still img{position:absolute;inset:0;display:block;width:100%;\
     height:100%}\
-  @media (hover: hover){\
-    .pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}\
-    .pilean-motion-stage:hover .pilean-motion-still{opacity:1}}\
-  .pilean-motion-stage:focus svg.pilean-motion-live{opacity:0}\
-  .pilean-motion-stage:focus .pilean-motion-still{opacity:1}\
+  @media (hover: hover){" ++
+    unplayed ++ " .pilean-motion-stage:hover svg.pilean-motion-live{opacity:0}" ++
+    unplayed ++ " .pilean-motion-stage:hover .pilean-motion-still{opacity:1}}" ++
+  unplayed ++ " .pilean-motion-stage:focus svg.pilean-motion-live{opacity:0}" ++
+  unplayed ++ " .pilean-motion-stage:focus .pilean-motion-still{opacity:1}\
   .pilean-motion-keys{list-style:none;padding:0;position:absolute;width:1px;height:1px;\
     margin:-1px;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);\
     white-space:nowrap}\
@@ -587,6 +594,6 @@ def motionCss : String :=
   stillColumnCss ++
   motionOffRules "html[data-motion=\"reduce\"] " ++
   "@media (prefers-reduced-motion: reduce){" ++ motionOffRules "" ++ "}" ++
-  "@media print{" ++ motionOffRules "" ++ "}"
+  "@media print{" ++ motionOffRules "" ".pilean-motion" ++ "}"
 
 end PILeanVerso
