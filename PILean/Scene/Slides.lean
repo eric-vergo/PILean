@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILean.Pdf.Check
 import PILean.Pdf.Write
 import PILean.Scene.Bake
 
@@ -16,6 +17,10 @@ it is written: a formula in a caption stays its source.
 A scene with a problem is not written, and neither is a scene with no pause point or with more
 than `maxSlides`. The end of the scene is a slide only when the scene ends on a pause point
 (`Scene.endsOnPause`).
+
+`Scene.toSlides` gives only a file that `Pdf.check` accepts, so the limits of PILean's reader
+(`Pdf.Limits`) are limits of a deck: among them 64 MiB for the file, 4096 translucent groups for
+one slide, and 32767 units of UTF-16 for a caption and for the title.
 
 ## Main definitions
 
@@ -71,13 +76,26 @@ def Slide.sheet (s : Slide) : Pdf.Sheet :=
   { width := s.drawing.width, height := s.drawing.height, alt := s.alt
     nodes := s.drawing.shape.render (.shapes TextEngine.lettering) }
 
+/-- Nothing for a text that the reader of PDF files takes (`Pdf.Limits.maxString`); else an error
+that calls the text `what`. -/
+def pdfText (what text : String) : Except String Unit :=
+  let most := ({} : Pdf.Limits).maxString
+  if Pdf.textSize text ≤ most then .ok ()
+  else .error s!"{what} is longer than {(most - 2) / 2} units of UTF-16, the most of a PDF file"
+
 /-- The scene as a PDF file of one page for each pause point, in vectors, with text as shapes:
 each page is that of `Picture.toPdf` of the picture there. Each page has its text alternative
-(`Slide.alt`), and the title of the scene is the title of the document. -/
+(`Slide.alt`), and the title of the scene is the title of the document. A file that `Pdf.check`
+does not accept is an error. -/
 def toSlides (opts : BakeOptions := {}) : Except String ByteArray := do
   let slides ← s.slideDrawings opts
+  pdfText "the title of the scene" s.title
+  for slide in slides do pdfText s!"the text of the slide {repr slide.name}" slide.alt
   match Pdf.ofSheets (slides.map Slide.sheet) s.title with
-  | some b => return b
+  | some b =>
+    match Pdf.check b with
+    | .ok _ => return b
+    | .error e => throw s!"the slides do not fit in a PDF file that PILean reads: {e}"
   | none => throw "the scene has no slide"
 
 /-- The image of a slide at `BakeOptions.scale` pixels to a pixel of the canvas. -/

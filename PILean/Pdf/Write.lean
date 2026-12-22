@@ -52,8 +52,8 @@ transformation (`0.75 0 0 -0.75 0 H cm`, which also turns the `y` axis up).
 **Deterministic bytes.** The writer uses these rules:
 
 * Objects are in a fixed order: catalog, page tree, page, resources, content, then the forms and
-  images in drawing order; then, in a file of several pages, the further pages with their
-  contents, the structure tree and the information dictionary.
+  images in drawing order; then, in a file of several pages, the same (page, resources, content,
+  forms) for each further page, the structure tree and the information dictionary.
 * Numbers go through `fmtNum`.
 * There are no dates.
 * The document ID is the first 16 bytes of the SHA-256 of everything before the cross-reference
@@ -139,24 +139,28 @@ structure GState where
   line : String := ""
   deriving Inhabited
 
-/-- What the content of a page refers to, collected while it is written. -/
-structure State where
-  /-- The `ExtGState` dictionaries (`/ca`, `/CA`), named `G0`, `G1`, … in order. -/
-  alphas : Array String := #[]
-  /-- The shading dictionaries, named `S0`, `S1`, …. -/
-  shadings : Array String := #[]
-  /-- The objects of the forms and images (`X0`, `X1`, …), numbered from `firstObject`. -/
-  xobjects : Array ByteArray := #[]
-  /-- The graphics state. -/
-  gs : GState := {}
-  deriving Inhabited
-
 /-- The number of the first form or image object: 1 catalog, 2 page tree, 3 page, 4 resources,
 5 content. -/
 def firstObject : Nat := 6
 
-/-- The object number of the resources, which every form shares with the page. -/
+/-- The object number of the resources of the first page, which every form of the page shares
+with it. -/
 def resourcesObject : Nat := 4
+
+/-- What the content of a page refers to, collected while it is written. -/
+structure State where
+  /-- The object number of the resources of the page. Its content is the next object, and its forms
+  and images follow. -/
+  resources : Nat := resourcesObject
+  /-- The `ExtGState` dictionaries (`/ca`, `/CA`), named `G0`, `G1`, … in order. -/
+  alphas : Array String := #[]
+  /-- The shading dictionaries, named `S0`, `S1`, …. -/
+  shadings : Array String := #[]
+  /-- The objects of the forms and images (`X0`, `X1`, …), numbered from `resources + 2`. -/
+  xobjects : Array ByteArray := #[]
+  /-- The graphics state. -/
+  gs : GState := {}
+  deriving Inhabited
 
 /-- The name of an `ExtGState` with fill and stroke opacities `ca` and `CA`, added if new. -/
 def alphaName (ca sa : Float) : StateM State String := do
@@ -415,11 +419,11 @@ def nodesOps (fr : Frame) (clips : Array (String × Outline × Raster.FillRule))
                 modify fun st => { st with gs := saved }
                 let n ← alphaName opacity opacity
                 pure s!"/{n} gs\n")
+              let st ← get
               let form := streamBody #[("Type", .name "XObject"), ("Subtype", .name "Form"),
                 ("BBox", .arr #[.int 0, .int 0, num fr.width, num fr.height]),
                 ("Group", .dict #[("S", .name "Transparency"), ("CS", .name "DeviceRGB")]),
-                ("Resources", .ref resourcesObject)] body.toUTF8
-              let st ← get
+                ("Resources", .ref st.resources)] body.toUTF8
               set { st with xobjects := st.xobjects.push form }
               out := out ++ al ++ s!"/X{st.xobjects.size} Do\n"
             else
@@ -432,13 +436,13 @@ def nodesOps (fr : Frame) (clips : Array (String × Outline × Raster.FillRule))
           | some p => out := out ++ (← shapeOps p s)
     return out
 
-/-- The resource dictionary of what the contents collected, which every page and form refers
-to. -/
+/-- The resource dictionary of what the content of a page collected, which the page and its forms
+refer to. -/
 def resources (st : State) : String :=
   let named := fun (pre : String) (xs : Array String) =>
     String.join (xs.toList.zipIdx.map fun (d, k) => s!" /{pre}{k} {d}")
   let xo := String.join ((List.range st.xobjects.size).map fun k =>
-    s!" /X{k} {firstObject + k} 0 R")
+    s!" /X{k} {st.resources + 2 + k} 0 R")
   "<<" ++
     (if st.alphas.isEmpty then "" else " /ExtGState <<" ++ named "G" st.alphas ++ " >>") ++
     (if st.shadings.isEmpty then "" else " /Shading <<" ++ named "S" st.shadings ++ " >>") ++
@@ -450,11 +454,12 @@ def pageContent (fr : Frame) (content : String) : String :=
   let h := fr.height * ptPerPx
   s!"q\n{fmtNum ptPerPx 3} 0 0 {fmtNum (-ptPerPx) 3} 0 {fmtNum h 3} cm\n" ++ content ++ "Q\n"
 
-/-- The entries of a page object: its parent, box, resources and content. -/
-def pageEntries (fr : Frame) (content : Nat) : Array (String × Obj) :=
+/-- The entries of a page object: its parent, box, resources and content, which is the object after
+the resources. -/
+def pageEntries (fr : Frame) (resources : Nat) : Array (String × Obj) :=
   #[("Type", .name "Page"), ("Parent", .ref 2),
     ("MediaBox", .arr #[.int 0, .int 0, num (fr.width * ptPerPx), num (fr.height * ptPerPx)]),
-    ("Resources", .ref resourcesObject), ("Contents", .ref content)]
+    ("Resources", .ref resources), ("Contents", .ref (resources + 1))]
 
 /-- The page of a picture, as a whole file (`document`). It has these parts:
 
@@ -467,7 +472,7 @@ def page (fr : Frame) (content : String) (st : State) : ByteArray :=
   let catalog := (Obj.dict #[("Type", .name "Catalog"), ("Pages", .ref 2)]).write.toUTF8
   let pages :=
     (Obj.dict #[("Type", .name "Pages"), ("Kids", .arr #[.ref 3]), ("Count", .int 1)]).write.toUTF8
-  let pageObj := (Obj.dict (pageEntries fr 5)).write.toUTF8
+  let pageObj := (Obj.dict (pageEntries fr resourcesObject)).write.toUTF8
   document (#[catalog, pages, pageObj, (resources st).toUTF8,
     streamBody #[] (pageContent fr content).toUTF8] ++ st.xobjects) 1
 
@@ -513,31 +518,37 @@ def textStr (s : String) : Obj :=
     if n < 0x10000 then unit b n
     else unit (unit b (0xD800 + (n - 0x10000) / 0x400)) (0xDC00 + (n - 0x10000) % 0x400)
 
-/-- A PDF of one page for each sheet, in order. It is `none` without a sheet. The pages share one
-resource dictionary. A sheet with a text alternative is a `Figure` of the structure tree of the
-document with that text as its `/Alt`, and its content is that figure's marked content (ISO
-32000-1, 14.6–14.9). A `title` is the document's title, which a viewer shows. Of one sheet with no
-text alternative and no title the file is that of `ofSvgNodes`, byte for byte. -/
+/-- The length in bytes of `textStr s`: two for the mark and two for each unit of UTF-16. -/
+def textSize (s : String) : Nat :=
+  s.foldl (init := 2) fun n c => if c.toNat < 0x10000 then n + 2 else n + 4
+
+/-- A PDF of one page for each sheet, in order. It is `none` without a sheet. Each page has a
+resource dictionary of its own, with the names that its content uses. A sheet with a text
+alternative is a `Figure` of the structure tree of the document with that text as its `/Alt`, and
+its content is that figure's marked content (ISO 32000-1, 14.6–14.9). A `title` is the document's
+title, which a viewer shows. Of one sheet with no text alternative and no title the file is that of
+`ofSvgNodes`, byte for byte. -/
 def ofSheets (sheets : Array Sheet) (title : String := "") : Option ByteArray := do
   if sheets.isEmpty then none
   let tagged := sheets.any (!·.alt.isEmpty)
-  let mut st : State := {}
-  let mut contents : Array (Frame × String × Bool) := #[]
-  for s in sheets do
+  let n := sheets.size
+  -- objects: 1 catalog, 2 page tree; then for each sheet its page, its resources, its content and
+  -- its forms; then the structure and the information
+  let mut pageNos : Array Nat := #[]
+  let mut pageBodies : Array ByteArray := #[]
+  for (s, k) in sheets.zipIdx do
+    let page := 3 + pageBodies.size
     let fr : Frame := { width := s.width, height := s.height }
-    let (content, st') := nodesContent fr s.nodes s.bg st
-    st := st'
+    let (content, st) := nodesContent fr s.nodes s.bg { resources := page + 1 }
     let body := pageContent fr content
     let body := if s.alt.isEmpty then body
       else "/Figure <</MCID 0>> BDC\n" ++ body ++ "EMC\n"
-    contents := contents.push (fr, body, !s.alt.isEmpty)
-  -- objects: 1 catalog, 2 page tree, 3 first page, 4 resources, 5 first content, the forms;
-  -- then a page and a content for each further sheet; then the structure and the information
-  let rest := firstObject + st.xobjects.size
-  let pageNo := fun (k : Nat) => if k == 0 then 3 else rest + 2 * (k - 1)
-  let contentNo := fun (k : Nat) => if k == 0 then 5 else rest + 2 * (k - 1) + 1
-  let n := sheets.size
-  let afterPages := rest + 2 * (n - 1)
+    let pageObj := Obj.dict (pageEntries fr (page + 1) ++
+      (if s.alt.isEmpty then #[] else #[("StructParents", Obj.int k)]))
+    pageNos := pageNos.push page
+    pageBodies := pageBodies ++ #[pageObj.write.toUTF8, (resources st).toUTF8,
+      streamBody #[] body.toUTF8] ++ st.xobjects
+  let afterPages := 3 + pageBodies.size
   -- the structure tree: the root, the parent tree, the document element, one figure per page
   let root := afterPages
   let parents := afterPages + 1
@@ -551,17 +562,10 @@ def ofSheets (sheets : Array Sheet) (title : String := "") : Option ByteArray :=
       ("StructTreeRoot", .ref root)] else #[]) ++
     (if title.isEmpty then #[]
       else #[("ViewerPreferences", .dict #[("DisplayDocTitle", .bool true)])])
-  let kids := (List.range n).toArray.map fun k => Obj.ref (pageNo k)
+  let kids := pageNos.map Obj.ref
   let pages := Obj.dict #[("Type", .name "Pages"), ("Kids", .arr kids), ("Count", .int n)]
-  let pageObj := fun (k : Nat) (fr : Frame) (marked : Bool) =>
-    Obj.dict (pageEntries fr (contentNo k) ++
-      (if marked then #[("StructParents", Obj.int k)] else #[]))
-  let pageBodies : Array (ByteArray × ByteArray) := contents.zipIdx.map fun ((fr, body, m), k) =>
-    ((pageObj k fr m).write.toUTF8, streamBody #[] body.toUTF8)
-  let first := pageBodies[0]?.getD default
-  let mut bodies : Array ByteArray := #[catalog.write.toUTF8, pages.write.toUTF8, first.1,
-    (resources st).toUTF8, first.2] ++ st.xobjects
-  for (p, c) in pageBodies.extract 1 n do bodies := (bodies.push p).push c
+  let mut bodies : Array ByteArray :=
+    #[catalog.write.toUTF8, pages.write.toUTF8] ++ pageBodies
   if tagged then
     let rootObj := Obj.dict #[("Type", .name "StructTreeRoot"), ("K", .ref doc),
       ("ParentTree", .ref parents), ("ParentTreeNextKey", .int n)]
@@ -571,11 +575,11 @@ def ofSheets (sheets : Array Sheet) (title : String := "") : Option ByteArray :=
     bodies := bodies.push rootObj.write.toUTF8
     bodies := bodies.push (Obj.dict #[("Nums", .arr nums)]).write.toUTF8
     bodies := bodies.push docObj.write.toUTF8
-    for (s, k) in sheets.zipIdx do
+    for (s, page) in sheets.zip pageNos do
       -- a sheet with no text alternative leaves an unused `null` object
       let elem := if s.alt.isEmpty then Obj.null else
         Obj.dict #[("Type", .name "StructElem"), ("S", .name "Figure"), ("P", .ref doc),
-          ("Pg", .ref (pageNo k)), ("K", .int 0), ("Alt", textStr s.alt)]
+          ("Pg", .ref page), ("K", .int 0), ("Alt", textStr s.alt)]
       bodies := bodies.push elem.write.toUTF8
   if !title.isEmpty then
     bodies := bodies.push (Obj.dict #[("Title", textStr title)]).write.toUTF8
