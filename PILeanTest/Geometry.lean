@@ -74,8 +74,9 @@ def constructionChecks : List (String × Bool) :=
       (median a b c).meet? (median b c a) == some (centroid a b c) &&
         (median c a b).contains (centroid a b c)),
     ("lines: the Euler line has the centroid, the circumcenter and the orthocenter",
-      each fun a b c => [centroid a b c, circumcenter a b c, orthocenter a b c, ninePointCenter a b c]
-        |>.all (eulerLine a b c).contains),
+      each fun a b c => 
+        [centroid a b c, circumcenter a b c, orthocenter a b c, ninePointCenter a b c].all
+          (eulerLine a b c).contains),
     ("lines: a bisector goes through the incenter, and the outer one is perpendicular",
       eachRational fun a b c => (bisector a b c).contains (val (incenter? a b c)) &&
         (bisector b c a).contains (val (incenter? a b c)) &&
@@ -137,7 +138,8 @@ def constructionChecks : List (String × Bool) :=
         c.power x == d.power x && (radicalAxis c d).perpendicular ⟨c.center, d.center⟩),
     ("circles: no radical center for three centers on a line",
       radicalCenter? c d ⟨(-20, 2), (-19, 2)⟩ == none),
-    ("circles: a circle around a point is orthogonal", (orthogonalCircle c (9, 3) (2, 11)).orthogonal c),
+    ("circles: a circle around a point is orthogonal",
+      (orthogonalCircle c (9, 3) (2, 11)).orthogonal c),
     ("circles: Apollonius",
       let k := apollonius ((0, 0) : QPoint) (6, 0) 2
       (k.around 3).all fun x => radiusSq (0, 0) x == 4 * radiusSq (6, 0) x),
@@ -215,14 +217,39 @@ def markChecks : List (String × Bool) :=
     ("marks: parallel lines", accepted (parallelMarks [(q 0 0, q 1 2), (q 3 0, q 5 4)]) &&
       refused (parallelMarks [(q 0 0, q 1 2), (q 3 0, q 5 5)]) "misused"),
     ("marks: equal arcs", let c : Circ Rat := ⟨(0, 0), (1, 0)⟩
-      accepted (equalArcs [(q 0 0, q 1 0, c.at_ (1 / 2)), (q 0 0, c.at_ (1 / 2), q (-7 / 25) (24 / 25))])
-        && refused (equalArcs [(q 0 0, q 1 0, q 0 1), (q 0 0, q 1 0, c.at_ (1 / 2))]) "misused"),
+      accepted (equalArcs [(q 0 0, q 1 0, c.at_ (1 / 2)),
+          (q 0 0, c.at_ (1 / 2), q (-7 / 25) (24 / 25))]) &&
+        refused (equalArcs [(q 0 0, q 1 0, q 0 1), (q 0 0, q 1 0, c.at_ (1 / 2))]) "misused"),
     ("marks: a sector with two radii", accepted (sector (q 0 0) (q 5 0) (q 3 4)) &&
       refused (sector (q 0 0) (q 5 0) (q 3 3)) "misused"),
     ("marks: a right angle of the core on a constructed foot",
       accepted (rightAngle (.pt (q 0 0)) (.pt ((Line.mk (q 0 0) (q 4 1)).foot (q 1 5)))
           (.pt (q 1 5))) &&
         !accepted (rightAngle at(0, 0) at(1, 0) at(2, 2) : Elem Rat)),
+    ("marks: a right angle with a dot", accepted (rightAngleDot (q 2 1) (q 0 0) (q (-1) 2)) &&
+      accepted (rightAngleDot (q (-1) 2) (q 0 0) (q 2 1)) &&
+      refused (rightAngleDot (q 2 1) (q 0 0) (q 0 3)) "misused"),
+    ("marks: angles with strokes",
+      accepted (tickedAngles [(q 5 0, q 0 0, q 4 3), (q 4 3, q 0 0, q 7 24)]) &&
+        refused (tickedAngles [(q 5 0, q 0 0, q 4 3), (q 4 3, q 0 0, q 0 1)]) "misused" &&
+        refused (tickedAngles [(q 1 0, q 0 0, q 1 1)]) "misused"),
+    ("traces: the arcs of the four constructions",
+      let same := fun (x y : Elem Rat) => toString (repr x) == toString (repr y)
+      same (perpBisectorTrace (q 0 0) (q 4 0) (1 / 2)) (scope [compass (q 0 0) (q 2 2),
+        compass (q 4 0) (q 2 2), compass (q 0 0) (q 2 (-2)), compass (q 4 0) (q 2 (-2))]) &&
+      same (perpendicularTrace (q 1 2) (q 0 0) (q 4 0)) (scope [compass (q 1 2) (q 0 0),
+        compass (q 1 2) (q 2 0), compass (q 0 0) (q 1 (-2)), compass (q 2 0) (q 1 (-2))]) &&
+      same (bisectorTrace (q 5 0) (q 0 0) (q 3 4) (2 / 5)) (scope [compass (q 0 0) (q 2 0),
+        compass (q 0 0) (q (6 / 5) (8 / 5)), compass (q 2 0) (q (16 / 5) (8 / 5)),
+        compass (q (6 / 5) (8 / 5)) (q (16 / 5) (8 / 5))]) &&
+      same (parallelTrace (q 1 3) (q 1 0) (q 4 0)) (scope [compass (q 1 3) (q 4 3),
+        compass (q 4 0) (q 4 3)])),
+    ("traces: a point of a line has no perpendicular trace",
+      accepted (perpendicularTrace (q 1 1) (q 0 0) (q 1 0)) &&
+        refused (perpendicularTrace (q 1 0) (q 0 0) (q 2 0)) "misused"),
+    ("traces: the two arcs of a bisector meet on it",
+      accepted (bisectorTrace (q 5 0) (q 0 0) (q 3 4)) &&
+        refused (bisectorTrace (q 1 0) (q 0 0) (q 1 1)) "misused"),
     ("drawing: a line through one point", refused (Line.mk (q 1 1) (q 1 1)).draw "misused"),
     ("drawing: the circle through three points of a line",
       refused (circumcircle (q 0 0) (q 1 1) (q 2 2)).draw "misused"),
@@ -246,7 +273,8 @@ def certificateChecks : List (String × Bool) :=
   let sq : List Pt := [(0, 0), (2, 0), (2, 2), (0, 2)]
   let kite : List Pt := [(0, 0), (4, 0), (5, 3), (1, 3)]
   let sum := fun (l : List Rat) => l.foldl (· + ·) 0
-  [("hull: the certificate holds on every set", pointSets.all fun ps => decide (IsHull ps (hull ps))),
+  [("hull: the certificate holds on every set",
+      pointSets.all fun ps => decide (IsHull ps (hull ps))),
     ("hull: a missing vertex is refused",
       pointSets.all fun ps => !decide (IsHull ps ((hull ps).drop 1))),
     ("hull: a clockwise polygon is refused",
@@ -321,8 +349,8 @@ def newtonChecks : List (String × Bool) :=
   let ofRoots := fun (rs : List Rat) => rs.foldl (fun f r => mulPoly f [-r, 1]) [1]
   [("Newton: the polytope of a product is the sum of the polytopes",
       newtonPolytope (productExponents p q) == minkowski (newtonPolytope p) (newtonPolytope q)),
-    ("Newton: valuations", valuation 2 12 == 2 && valuation 2 (3 / 8) == -3 && valuation 3 18 == 2 &&
-      valuation 5 7 == 0),
+    ("Newton: valuations", valuation 2 12 == 2 && valuation 2 (3 / 8) == -3 &&
+      valuation 3 18 == 2 && valuation 5 7 == 0),
     ("Newton: the lower hull is certified", roots.all fun rs => [2, 3, 5].all fun ℓ =>
       let pts := newtonPoints ℓ (ofRoots rs)
       decide (IsLowerHull pts (newtonPolygon ℓ (ofRoots rs)))),
@@ -389,6 +417,10 @@ def checks : List (String × Bool) :=
   constructionChecks ++ markChecks ++ certificateChecks ++ newtonChecks ++ hyperbolicChecks ++
     GeometrySamples.rational.map (fun (n, p) => (s!"geometry {n}: drawn without an error",
       (p.drawing {}).errors.isEmpty)) ++
+    [("geometry golden: drawn without an error",
+        (GeometrySamples.golden.drawing {}).errors.isEmpty),
+      ("geometry times-table: drawn without an error",
+        (GeometrySamples.timesTable.drawing {}).errors.isEmpty)] ++
     GeometrySamples.rootThree.map (fun (n, p) => (s!"geometry {n}: drawn without an error",
       (p.drawing {}).errors.isEmpty))
 

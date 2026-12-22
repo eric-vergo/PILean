@@ -107,8 +107,8 @@ def disk : Picture (QSqrt 3) where
 :::figure PILeanManual.HyperbolicGuide.disk (alt := "A disk with a blue hexagon whose six vertices are on the boundary and whose sides are arcs. Two orange circles are about a point above the center, and two blue geodesics go from this point to the left vertex and to the right vertex.")
 :::
 
-{name}`PILean.Hyperbolic.Disk.geodesic_orthogonal` states that a geodesic meets the boundary at
-right angles.
+{name}`PILean.Hyperbolic.Disk.geodesic_orthogonal` states that a geodesic that is not
+a diameter meets the boundary at right angles.
 
 # Translates of the Modular Domain
 %%%

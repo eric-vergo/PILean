@@ -46,6 +46,8 @@ or of a conic that its equation gives, is an illustration: the element says so, 
   `Geo.Tri.draw`, `Geo.Conic.draw`.
 * `sameLengths`, `equalLengths`; `sameAngles`, `equalAngles`; `sameArcs`, `equalArcs`;
   `allParallel`, `parallelMarks`.
+* `rightAngleDot`, `tickedAngles`; `perpBisectorTrace`, `perpendicularTrace`, `bisectorTrace`,
+  `parallelTrace`.
 * `sector`, `semicircle`, `fillAngle`, `angleLabel`, `dimension`, `compass`.
 * `locus`, `locusOn`, `given`.
 -/
@@ -203,7 +205,8 @@ def sameArcs (arcs : List ((K × K) × (K × K) × (K × K))) : Bool :=
 
 /-- The arcs, each with `ticks` short strokes across its middle: the mark of equal arcs. A triple is
 the center, the start and the end of an arc, counterclockwise. The picture has a problem when the
-exact arcs are not equal (`sameArcs`). -/
+exact arcs are not equal (`sameArcs`). The place of a stroke on an arc is calculated from the length
+of the arc in floating point, and `Picture.inexact` lists it. -/
 def equalArcs (arcs : List ((K × K) × (K × K) × (K × K))) (ticks : Nat := 1)
     (gap : Rat := 1 / 24) : Elem K :=
   let n := max ticks 1
@@ -294,6 +297,87 @@ def compass (o x : K × K) (t : Rat := 1 / 12) : Elem K :=
   let c : Circ K := ⟨o, x⟩
   Impl.checked c.ok Geo.Impl.noCircle
     (.segs [.move (.pt (c.at_ (Scalar.ofRat (-t)))), .arc (.pt o) (.pt (c.at_ (Scalar.ofRat t)))])
+
+/-- The mark of a right angle as a quarter of a circle with a dot in it. Its radius is the fraction
+`t` of the segment from `v` to `a`. The picture has a problem when the exact angle at `v` is not a
+right angle. -/
+def rightAngleDot (a v b : K × K) (t : Rat := 1 / 5) : Elem K :=
+  let x := vsmul (Scalar.ofRat t) (vsub a v)
+  let left := Scalar.pos (vcross x (vsub b v))
+  let y := if left then vperp x else vsmul (-one) (vperp x)
+  let ok := Scalar.isZero (vdot x (vsub b v)) && !veq a v && !veq b v
+  .scope {}
+    [ Impl.checked ok "a mark of a right angle (the angle is not a right angle)"
+        (.segs [.move (.pt (vadd v x)), .arc (.pt v) (.pt (vadd v y)) left]),
+      dot (.pt (vadd v (vsmul (Scalar.ofRat (2 / 5)) (vadd x y)))) ]
+
+/-- The marks of equal angles as arcs with `ticks` short strokes across the middle. The radius of an
+arc is the fraction `t` of the first side of its angle. The picture has a problem when the exact
+angles are not equal, and when the field does not hold the product of the lengths of the two sides;
+then use `equalAngles`. The place of a stroke on an arc is calculated in floating point, and
+`Picture.inexact` lists it. -/
+def tickedAngles (angles : List ((K × K) × (K × K) × (K × K))) (ticks : Nat := 1)
+    (t : Rat := 1 / 5) : Elem K :=
+  let n := max ticks 1
+  let marks := (List.range n).map fun (i : Nat) =>
+    ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) / 8, .tick 7) : Rat × Marking)
+  .scope {} (angles.map fun s =>
+    let v := s.2.1
+    let x := vsub s.1 v
+    let y := vsub s.2.2 v
+    let p := vadd v (vsmul (Scalar.ofRat t) x)
+    let q := match lengthProduct? x y with
+      | some xy => vadd v (vsmul (Scalar.ofRat t * xy / vnormSq y) y)
+      | none => v
+    Impl.checked (sameAngles angles && !veq q v)
+      "a mark of equal angles (the angles are not equal, or the field does not hold the arc)"
+      (.segs [.move (.pt p), .arc (.pt v) (.pt q) (!Scalar.pos (vcross y x))])
+      { decoration := some { kind := .markings marks } })
+
+/-! ### The traces of a construction with a compass -/
+
+/-- The compass traces of the perpendicular bisector of the segment from `a` to `b`: four arcs of
+one radius about the two ends, which meet in two points of the bisector. The points are at the
+fraction `k` of the length of the segment from its middle, so they are in every field. -/
+def perpBisectorTrace (a b : K × K) (k : Rat := 2 / 3) : Elem K :=
+  let m := midpoint a b
+  let h := vsmul (Scalar.ofRat k) (vperp (vsub b a))
+  .scope {} ([vadd m h, vsub m h].flatMap fun x => [compass a x, compass b x])
+
+/-- The compass traces of the perpendicular from `x` to the line through `a` and `b`: an arc about
+`x` cuts the line in two points, and arcs of one radius about these points meet in the reflection of
+`x`. The two points are at the fraction `k` of the distance from `x` to the line from the foot. A
+point `x` of the line is a problem of the picture. -/
+def perpendicularTrace (x a b : K × K) (k : Rat := 1 / 2) : Elem K :=
+  let f := Geo.foot x a b
+  let w := vsmul (Scalar.ofRat k) (vperp (vsub x f))
+  let p := vadd f w
+  let q := vsub f w
+  let x' := reflectLine x a b
+  .scope {} [compass x p, compass x q, compass p x', compass q x']
+
+/-- The compass traces of the bisector of the angle at `v` between the rays to `a` and to `b`: an
+arc about `v` cuts the two rays in two points, and arcs of the same radius about these points meet
+in a point of the bisector. The radius is the fraction `t` of the segment from `v` to `a`. The
+picture has a problem when the field does not hold the product of the lengths of the sides. -/
+def bisectorTrace (a v b : K × K) (t : Rat := 1 / 2) : Elem K :=
+  let x := vsub a v
+  let y := vsub b v
+  match lengthProduct? x y with
+  | none => .leaf (.misused "the traces of a bisector (the field does not hold the product of the \
+      sides)" (.coord "" (.pt v)))
+  | some xy =>
+    let p := vadd v (vsmul (Scalar.ofRat t) x)
+    let q := vadd v (vsmul (Scalar.ofRat t * xy / vnormSq y) y)
+    let r := vadd p (vsub q v)
+    .scope {} [compass v p, compass v q, compass p r, compass q r]
+
+/-- The compass traces of the parallel through `x` to the line through `a` and `b`: the arc about
+`x` with the length of the segment as its radius, and the arc about `b` with the distance from `a`
+to `x`. They meet in a point of the parallel. -/
+def parallelTrace (x a b : K × K) : Elem K :=
+  let y := vadd x (vsub b a)
+  .scope {} [compass x y, compass b y]
 
 /-- The locus of the point `f t` for `t` from `lo` to `hi`: the polyline through the exact points at
 `n` equal steps. The points are exact, and the curve between them is an illustration. -/
