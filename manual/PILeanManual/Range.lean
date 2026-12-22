@@ -2645,8 +2645,8 @@ tag := "range-table-3-3-1-grid-and-cells"
 *
   * Objects in a matrix of rows and columns
   * Getting started, Creating a diagram
-  * partial: `CommDiagram` objects at exact positions that the author gives; no rows and columns
-    that size themselves
+  * present: `CDGrid`: rows and columns that size themselves; `CommDiagram`: objects at exact
+    positions that the author gives
   * R5, F4 (grid helper)
   * G-31 Pullback square; built (F4): `pullback`, `snake`
   * exact: the row and column of each object
@@ -2667,7 +2667,8 @@ tag := "range-table-3-3-1-grid-and-cells"
 *
   * Cell size from the content (measured boxes)
   * Getting started, Creating a diagram
-  * partial: `labelHalf` estimates a box from the text length
+  * present: `CDGrid`, with an estimate of the sizes that the kernel computes, or with the measured
+    ones (`CDGrid.measured`)
   * R5 (measured boxes replace `labelHalf`)
   * G-30 Commutative cube; built (F4): `pullback`; `CDGrid.measured` takes the measured sizes
   * position only: arrows end at the box for every measure
@@ -2711,7 +2712,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Two-sided arrow (`leftrightarrow`)
   * Getting started, Changing arrow tips: Basic arrows
-  * absent
+  * present: `CDStyle.source`, a head at the start
   * R5
   * G-17 Galois correspondence; built (F4): chart, "both ends"
   * exact: the style
@@ -2746,7 +2747,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Inclusion (`hook`, `hook'`, `hookrightarrow`, `hookleftarrow`)
   * Getting started, Changing arrow tips: Arrows with hook
-  * partial: `ArrowStyle.inclusion` (one side of the hook)
+  * present: `CDStyle.inclusion`, a hook on either side
   * R5
   * G-17 Galois correspondence; built (F4): chart, "inclusion", "hook right"
   * exact: the style and the side
@@ -2760,7 +2761,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Double-shaft maps-to (`Mapsto`, `Mapsfrom`)
   * Getting started, Changing arrow tips: Arrows from bar
-  * absent
+  * present: `CDStyle` with a double shaft and a bar
   * R5
   * Charts page (arrow chart); built (F4): chart, "double maps to"
   * exact: the style
@@ -2768,7 +2769,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
   * Harpoons (`harpoon`, `harpoon'`, `rightharpoonup`, `rightharpoondown`, `leftharpoonup`,
     `leftharpoondown`)
   * Getting started, Changing arrow tips: Harpoons
-  * absent
+  * present: `CDEnd.harpoon`, on either side
   * R5 (half tips of C1)
   * Charts page (arrow chart); built (F4): chart, "harpoon", "harpoon right", "two harpoons"
   * exact: the style and the side
@@ -2782,21 +2783,21 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Dotted
   * Controlling the appearance of diagrams (TikZ key `dotted`)
-  * absent
+  * present: `CDStyle.dash`
   * R5
   * G-30 Commutative cube; built (F4): chart, "dotted"
   * exact: the style
 *
   * Squiggly (`squiggly`, `rightsquigarrow`, `leftsquigarrow`, `leftrightsquigarrow`)
   * Getting started, Changing arrow tips: Squiggly arrows
-  * absent
+  * present: `CDStyle.squiggly`
   * R5 (snake decoration of C1)
   * G-33 2-cells and pasting; built (F4): chart, "squiggly", "double squiggly"
   * exact: the style; the wave outline: illustration
 *
   * Double arrow (`Rightarrow`, `Leftarrow`, `Leftrightarrow`)
   * Getting started, Changing arrow tips: Basic arrows
-  * partial: the 2-cell arrow
+  * present: `CDShaft.double`
   * R5
   * G-33 2-cells and pasting; built (F4): chart, "implies", "iff"
   * exact: the style
@@ -2811,7 +2812,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Triple arrow
   * not in tikz-cd: the package has no triple arrow (PILean's own)
-  * absent
+  * present: `CDShaft.triple`
   * R5 (open question 4)
   * Charts page (arrow chart); built (F4): chart, "triple", "triple both"
   * exact: the style
@@ -2825,7 +2826,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Phantom arrow that carries only a label
   * Phantom arrows (`phantom`)
-  * absent
+  * present: `CDStyle.phantom`
   * F4
   * G-31 Pullback square (corner mark by a phantom); built (F4): chart, "phantom"
   * exact: the label's two cells; position only
@@ -2841,7 +2842,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Colored arrows and labels
   * Getting started, Inserting arrows (TikZ keys such as a color)
-  * partial: series colors in Cayley graphs
+  * present: `CDStyle.ink`
   * R5
   * G-18 Free group Cayley graph; built (F4): chart, "accent"; the ink of a label is that of the
     text
@@ -2849,7 +2850,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
 *
   * Several styles on one arrow (for example `tail`, `two heads` and `dashed` together)
   * Getting started, Changing arrow tips
-  * absent: `ArrowStyle` is one choice for each arrow
+  * present: `CDStyle`: ends, shaft, dash and path are separate
   * R5 (the style of an arrow becomes a set of marks: tail, head, shaft; open question 4)
   * X-11 Snake lemma; built (F4): chart, "mono, epi, dashed"
   * exact: the style as data
@@ -2885,14 +2886,14 @@ tag := "range-table-3-3-3-labels"
 *
   * Label on the arrow, over a gap (`description`)
   * Options for labels (`description`)
-  * absent
+  * present: `CDLabel.side := .on`
   * R5
   * G-30 Commutative cube; built (F4): chart, "description", "bent triple, cut"; `cube`
   * exact: the kind; position only for the gap
 *
   * Mark on the arrow without a gap (`marking`)
   * Options for labels (`marking`)
-  * absent
+  * present: `CDLabel.side := .over`
   * R5
   * G-31 Pullback square (variant); built (F4): chart, "marking"
   * exact: the kind; position only
@@ -2900,21 +2901,21 @@ tag := "range-table-3-3-3-labels"
   * Position along the arrow (`pos`, `near start`, `near end`, `very near start`, `very near end`)
   * Controlling the appearance of diagrams (TikZ keys `pos`, `near start`, `near end`,
     `very near start`, `very near end`)
-  * absent (always the middle)
+  * present: `CDLabel`, at a fraction of the arrow
   * R5
   * G-30 Commutative cube; built (F4): chart, "sloped"; `cells`
   * exact: the fraction on a straight arrow; on a bent arrow: the parameter of the curve
 *
   * Several labels on one arrow
   * Getting started, Inserting arrows
-  * absent
+  * present: `CDStyle.labels`
   * R5
   * G-33 2-cells and pasting; built (F4): chart, "sloped"
   * exact: the list of labels
 *
   * Sloped labels
   * Controlling the appearance of diagrams (TikZ key `sloped`)
-  * absent
+  * present: `CDLabel.sloped`
   * R5
   * G-17 Galois correspondence; built (F4): chart, "sloped"
   * illustration: the rotation
@@ -2952,7 +2953,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * Arrows with out and in angles and looseness
   * Controlling the appearance of diagrams (TikZ keys `out`, `in`); Advanced usage, Tweaking `to`
     paths
-  * absent
+  * present: `CDPath.outIn`
   * R5, F4
   * G-31 Pullback square; built (F4): chart, "out and in", "loose"
   * exact: the control points when the field holds the two directions; else floating (angle unit:
@@ -2961,7 +2962,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * Loops (`loop`, `loop left`, `loop right`, `loop above`, `loop below`)
   * Controlling the appearance of diagrams (TikZ key `loop`); Advanced usage, Tweaking `to` paths
     (`loop right` and the like)
-  * partial: loops above or below an object only, as sampled cubics
+  * present: `CDPath.loop`, on each side
   * R5
   * G-39 DFA; built (F4): `loops`
   * exact: the object and the side of the loop; the size of the loop depends on the box of the
@@ -2969,7 +2970,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
 *
   * Shifted arrows (`shift left`, `shift right`, `xshift`, `yshift`)
   * Fine-tuning the placement of arrows (`shift left`, `shift right`, `shift`, `xshift`, `yshift`)
-  * partial: parallel straight arrows stand `1/8` apart (`CDLayout.shift`)
+  * present: `CDStyle.shift`
   * R5
   * G-33 2-cells and pasting; built (F4): chart, "shifted"
   * exact: the shift as data
@@ -2983,14 +2984,14 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
 *
   * Anchors of an arrow's ends (`start anchor`, `end anchor`)
   * Fine-tuning the placement of arrows (`start anchor`, `end anchor`)
-  * absent
+  * present: the anchors of `CDStyle`
   * F4
   * G-30 Commutative cube; built (F4): chart, "anchors"
   * position only
 *
   * Shorten an arrow at its ends
   * Fine-tuning the placement of arrows (`shorten`; TikZ keys `shorten <`, `shorten >`)
-  * absent
+  * present: `CDStyle.shorten`
   * R5 (stroke trim of C1)
   * G-33 2-cells and pasting; built (F4): chart, "shortened"
   * exact: the lengths as data
@@ -3013,7 +3014,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * Arrows to and from points on other arrows
   * Absolute placement of arrows (`name` on a label); Advanced usage, Tweaking `to` paths (a named
     coordinate on a phantom arrow)
-  * partial: 2-cells only
+  * present: 2-cells, and `CommDiagram.onArrow` for an element beside a diagram
   * F4
   * G-33 2-cells and pasting; built (F4): `cells`; `CommDiagram.onArrow` for an element beside a
     diagram
@@ -3021,14 +3022,14 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
 *
   * Crossing over (a gap in the arrow below)
   * Three-dimensional diagrams (`crossing over`, `crossing over clearance`)
-  * absent
+  * present: true gaps where one arrow goes over another (`CommDiagram.crossings`)
   * F4 (cross-over gaps)
   * G-30 Commutative cube; built (F4): `cube`, `cube_crossings`, `cube_gap`, `snake`
   * exact: which arrow is over which, as data; the gap's width: choice only
 *
   * Pullback and pushout corners
   * Phantom arrows (the example with a corner symbol as a `very near start` label)
-  * absent
+  * present: `CDOptions.corners`
   * F4
   * G-31 Pullback square; built (F4): `pullback`, `pushout`
   * exact: the cell that carries the corner and its direction; that the square is a pullback is a
@@ -3036,7 +3037,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
 *
   * Arrows with a custom path (`to path`, `controls`)
   * Advanced usage, Tweaking `to` paths (`to path`, `controls`, `rounded corners`)
-  * absent
+  * present: `CDPath.curve`, `CDPath.through`
   * F4
   * G-30 Commutative cube (variant); built (F4): chart, "through", "anchors"; `snake`
   * exact: the control points
@@ -3076,7 +3077,7 @@ tag := "range-table-3-3-5-diagram-wide-options"
   * Row and column separation, named sizes from tiny to huge
   * General options (`row sep`, `column sep`, `sep`; the sizes `tiny`, `small`, `scriptsize`,
     `normal`, `large`, `huge`)
-  * partial: positions given by the author
+  * present: `CDSep`, `CDGrid.rowSep`, `CDGrid.colSep`
   * F4 (grid helper)
   * G-30 Commutative cube; built (F4): `pullback`, `pushout`
   * exact: the separations as data
@@ -3084,7 +3085,7 @@ tag := "range-table-3-3-5-diagram-wide-options"
   * Separate separation for one row or column
   * Getting started, Inserting arrows (an example with a length after a cell separator: TikZ matrix
     syntax)
-  * partial: positions are free
+  * present: extra room after one row or column of a `CDGrid`
   * F4
   * G-30 Commutative cube; built (F4): `pushout`, `snake`
   * exact
@@ -3113,7 +3114,7 @@ tag := "range-table-3-3-5-diagram-wide-options"
 *
   * Background color for gaps of crossing and description labels
   * General options (`background color`)
-  * absent
+  * present: a gap is a true cut of the path, so no background color is needed
   * C1 (the gap is a true cut of the path, so no background color is needed)
   * G-30 Commutative cube; built (F4): `cube`: a gap is a true cut
   * exact: which arrow is cut and by which arrow, as data; the ends of the cut: not stated
@@ -3484,7 +3485,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
 *
   * Regular polygon from center and vertex, or from a side
   * Definition of polygons (`\tkzDefRegPolygon` with `center`, `side`)
-  * partial: `Plane.regularPolygon` (floating), exact pentagon with `Zeta5`
+  * present: `Picture.vertex` over `PolygonField n`; `Plane.regularPolygon` (floating)
   * F1
   * G-07 Pentagon construction
   * exact for every number `n` of sides over `PolygonField n` (`Picture.vertex`)
@@ -5976,16 +5977,16 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 3: tikz-cd
   * 59
-  * 21
-  * 14
-  * 24
+  * 51
+  * 4
+  * 4
   * 57
   * 2
 *
   * Table 4: tkz-euclide
   * 82
-  * 15
-  * 24
+  * 16
+  * 23
   * 43
   * 80
   * 2
@@ -6016,9 +6017,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * All capability tables
   * 596
-  * 166
-  * 158
-  * 272
+  * 197
+  * 147
+  * 252
   * 535
   * 61
 :::

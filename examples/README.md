@@ -87,6 +87,25 @@ two other files.
 | **Nodes, anchors, placement and styles** — one subject in each cell (`picture-range-nodes`) | ![](picture-range-nodes.svg) | ![](picture-range-nodes-dark.svg) |
 | **Fills, node shapes and Boolean operations** — patterns, shadings, flat fills, the node shapes, the union, the difference and the symmetric difference of a disk and a rectangle, a shadow (`picture-range-fills`) | ![](picture-range-fills.svg) | ![](picture-range-fills-dark.svg) |
 
+## Several figures in one picture
+
+Panels of different kinds in one `Picture K`, with exact places and links between them. The first five
+are in [`PILeanTest/PanelSamples.lean`](../PILeanTest/PanelSamples.lean), each with a theorem that is
+linked to it; the last two are in
+[`PILeanTest/PanelCommDiagrams.lean`](../PILeanTest/PanelCommDiagrams.lean).
+`lake exe pilean-test --panel-update` writes the SVG files of both themes and a PNG file of the light
+one, and `lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
+| **A diagram beside a plot** — a commutative square, a parabola, and an arrow from an object to a point of the curve (`panel-diagram-plot`) | ![](panel-diagram-plot.svg) | ![](panel-diagram-plot-dark.svg) |
+| **A curve with its tangent** — free drawing in the coordinates of the data (`panel-tangent`) | ![](panel-tangent.svg) | ![](panel-tangent-dark.svg) |
+| **A graph beside its degrees** — a bar for each node, with the heights proved to be the degrees (`panel-graph-degrees`) | ![](panel-graph-degrees.svg) | ![](panel-graph-degrees-dark.svg) |
+| **Two scales, a legend and an inset** (`panel-two-scales`) | ![](panel-two-scales.svg) | ![](panel-two-scales-dark.svg) |
+| **A regular heptagon beside its angles** — over the field of its vertices: the point where the diagonals meet is exact, and the axis counts in units of π (`panel-heptagon-turns`) | ![](panel-heptagon-turns.svg) | ![](panel-heptagon-turns-dark.svg) |
+| **The arrow styles of commutative diagrams** (`panel-commutative-arrows`) | ![](panel-commutative-arrows.svg) | ![](panel-commutative-arrows-dark.svg) |
+| **The snake lemma** — a grid that sizes itself, with a true gap where one arrow goes over another (`panel-commutative-snake`) | ![](panel-commutative-snake.svg) | ![](panel-commutative-snake-dark.svg) |
+
 ## Graphs
 
 Graphs are Lean values (`PILeanTest/Examples.lean`, `GraphFigures`), laid out by

@@ -10,10 +10,9 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Steps 1, 2, 3, 4, 5, 6, 7 and 8 of section 11, the panels, the axes, the diagrams, the commutative
-diagrams, the graphs, the plane geometry, the finished drawings and the field with its audit, are
-built. The rest is not. The signatures and the five pictures of section 1 were first compiled in a
-prototype against the library; section 12 says what was run with the prototype and what was not.
+Steps 1 to 8 and 11 of section 11 are built: the panels, the axes, all the kinds of section 5, the
+field with its audit, and the five pictures of section 1 with a theorem each. The images above
+65,536 cells (step 9a) and the panels in scenes (step 10) are not. Step 9b is refused (section 13).
 
 | Module | Contents |
 |---|---|
@@ -39,8 +38,9 @@ one namespace.
 
 ## 1. Five pictures
 
-These are complete. Each has no problem, no floating part and no feature that can hide a mark
-(`problems`, `inexact` and `hidden` are empty, by the kernel).
+These are complete, and `PILeanTest/PanelSamples.lean` has each with a theorem. Each has no
+problem, no floating part and no feature that can hide a mark (`problems`, `inexact` and `hidden`
+are empty, by the kernel).
 
 **A diagram beside a plot, joined by an arrow.** `square : Diagram.CommDiagram` is the value that
 an author writes today.
@@ -180,10 +180,11 @@ these points.
 
 **The box.** An exact kind computes its box. The box of a list of elements is the box of the exact
 locations of its marks; an ellipse with the conjugate radii `u` and `v` counts as the rectangle
-about its center of the half sides `|u.1| + |v.1|` and `|u.2| + |v.2|`, and a circle likewise,
-with its radius and that radius turned. This holds the curve and needs no square root. An arc, a
-bend and a curve by directions count by their coordinates only. A named coordinate, a text and a location
-without an exact world point do not count. An author who wants another box writes the structure.
+about its center of the half sides `|u.1| + |v.1|` and `|u.2| + |v.2|`, and a circle likewise, with
+its radius and that radius turned. This holds the curve and needs no square root. An arc, a bend
+and a curve by directions count by their coordinates only. A named coordinate, a text and a
+location without an exact world point do not count. An author who wants another box writes the
+structure.
 
 **Placing.** `row` puts the boxes from left to right on one middle height, `gap` units apart;
 `column` puts them from top to bottom on one middle line. `inset` scales a panel by one factor to
@@ -501,13 +502,13 @@ needed. The scope on the right side takes one level of the depth that the core a
 about two points in unequal scales, in a scope at a place that the renderer gives, has three
 locations as an ellipse and two as a circle. `AxisMap.exactLocs_elems` needs no `inexact = []` and
 speaks of the exact locations alone. A location with an offset in points has no `SLoc.world?`:
-`locs_elems` says only that it is there, and the kernel computes its place for each figure. For the layout,
-`Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box before it,
-over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa; and the same
-for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed panel puts each
-point of its box, `Panel.insetScale_fits` that an inset is not larger than its box, and
-`Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of elements
-holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
+`locs_elems` says only that it is there, and the kernel computes its place for each figure. For the
+layout, `Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box
+before it, over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa;
+and the same for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed
+panel puts each point of its box, `Panel.insetScale_fits` that an inset is not larger than its box,
+and `Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of
+elements holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
 
 For the diagrams, the elements are read back:
 
@@ -569,11 +570,8 @@ the theorems of section 7: before them, a picture over `RealCyc m` is drawn and 
 
 **Images above 65,536 cells.** At or below the limit nothing changes. Above it, where a drawing is
 an error today, `Canvas.Shape.image` holds the pixels: an image object in PDF, direct sampling in
-PNG. In SVG it is one `image` element whose `href` is a PNG that PILean writes. The check of inert
-SVG then accepts one more thing: the attribute `href` of `image`, with the exact prefix
-`data:image/png;base64,`, whose bytes decode in PILean's own PNG reader to the size that the
-element states, at most 64,000,000 pixels. All other `data:` values stay refused, `xlink:href`
-included. An image stays an illustration.
+PNG. An SVG file of it stays an error: the check of inert SVG accepts no `image` element and no
+`data:` value (section 13). An image stays an illustration.
 
 **Cost in the kernel.** The three lists of the first picture take 1.3 s together. A named place
 takes milliseconds. Naming and mapping are linear in the number of elements. The rules about
@@ -603,9 +601,9 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
 | 8b. The field in the audit (built) | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
 | 9a. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the web, camera, morph and output branches merged | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
-| 9b. Large images in SVG | medium | `PILean/Svg/Inert.lean`, `PILean/Picture/Render.lean`, `PILeanTest/Inert.lean`, `docs/TRUST.md` | 9a; the owner's approval (section 13) | a set of hostile `href` values, each refused; a second reader of the change |
+| 9b. Large images in SVG | – | none | – | refused (section 13) |
 | 10. Panels in scenes | medium | `PILean/Scene/Semantics.lean`, new `PILean/Panel/Motion.lean`, `PILeanTest/PanelScenes.lean` | 1, 2; the camera and morph branches merged | a panel turned about its center; a link that follows; an axis range exact at three times; the old scenes unchanged |
-| 11. Combined samples | small | new `PILeanTest/PanelSamples.lean`, new files in `examples/`, a manual page | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes, each with a linked theorem |
+| 11. Combined samples (built) | small | new `PILeanTest/PanelSamples.lean`, `examples/panel-*`, `manual/PILeanManual/Guide/Panels.lean` | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes, each with a linked theorem |
 
 Steps 1, 6 and 8a start together. Steps 2, 3, 4, 5 and 7 can then run side by side: no two of them
 share a file outside the shared lists. Steps 3 and 4 use the same names for objects and arrows;
@@ -616,41 +614,26 @@ of π) and with steps 3 to 7 (R1 to R5 are reached by panels, with the old rende
 
 ## 12. What was checked, and what was not
 
-The prototype has `Panel`, `row`, `column`, `inset`, `over`, the box of elements, `AxisMap` on all
-elements, `Axes.plot` with the second axis and the legend, `curve`, `bars`, `samples`, `sinPi`,
-`decades`, commutative diagrams with a part of the arrow styles, `Graph.at`, and `RealCyc`.
+The theorems of section 9 and the correctness of section 7 are proved; `docs/PROOFS.md` lists them.
+The tests of each step are in the files of the table above. On the five pictures of section 1:
 
-Checked with it:
+* The kernel decides that `problems`, `inexact` and `hidden` are empty, and each linked theorem.
+* Each figure is of the class `linked`, and rebuilds from the kernel's term of its value, equal to
+  what its compiled code gives (`compiledPictureProblem?`).
+* Compiled code checks that each mark is seen in both themes, that no two panels have ink that
+  overlaps, that there is a PDF file, and that the files of `examples/` are the same.
 
-* The five pictures: `problems`, `inexact` and `hidden` are empty by `decide +kernel`, and their
-  SVG files were looked at, with the built-in lettering.
-* `AxisMap.elems` against the scaled scope, for one body with circles, feet, meets and a scope that
-  is moved, turned and scaled, in equal and in unequal scales: the same exact locations. The scaled
-  scope is refused by `hidden` and the rewriting is not.
-* Regular polygons with 5, 7, 9 and 17 sides with two diagonals and their meeting point; `√2`,
-  `√3` and `√5` together in `RealCyc 120`, with the sign of `√2 + √3 - √5` and a quotient, by the
-  kernel.
-* A scene that slides, fades and turns panels, with a link that follows, and one that changes the
-  range of an axis: no problems, and exact places at the times that were tried.
-* Pictures 1 to 4 rebuild from the kernel's terms of their values, equal to what their compiled
-  code gives (`compiledPictureProblem?`). Picture 5 is refused there for its field, which step 8b
-  changes. A picture with a place that comes from `Float` is refused, and the kernel cannot
-  compute the `hidden` of one with filled marks.
-* The statements of section 9 and the instances for the old kinds have been elaborated, without
-  proofs.
+With a prototype only, and not in the library: a scene that slides, fades and turns panels, with a
+link that follows, and one that changes the range of an axis (step 10).
 
-Not checked with it: the general theorems of section 9 and the correctness of section 7; LeAnTeX, PDF and
-the program `pilean-audit` on a combined picture; the rest of the arrow styles;
-the images; key-frame motions as clips.
+Not checked: key-frame motions as clips.
 
-## 13. What the owner decides
+## 13. What the owner decided
 
-1. **The meaning of R1 to R5.** The range table says "re-base onto the core". This design makes
-   every old kind reachable from the core and keeps the old renderers, because retiring them would
-   change nearly all existing drawings. Recommended: accept this as R1 to R5.
-2. **PNG data inside SVG.** Step 9b widens the check of inert SVG in the one narrow form of
-   section 10. Recommended: yes. Without it, an image above 65,536 cells is written to PDF and PNG
-   only, and its SVG stays an error. Step 9a and all other steps do not depend on the answer.
+1. **The meaning of R1 to R5.** Every old kind is reached from the core as a panel, and the old
+   renderers stay, because retiring them would change nearly all existing drawings.
+2. **PNG data inside SVG: no.** The check of inert SVG accepts no embedded image data. An image
+   above 65,536 cells goes to PDF and PNG files only, and its SVG is an error.
 
 ## 14. What was not taken
 
