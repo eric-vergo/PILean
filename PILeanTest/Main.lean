@@ -23,6 +23,7 @@ import PILeanTest.GraphQuality
 import PILeanTest.GraphDot
 import PILeanTest.Exact
 import PILeanTest.Enclosures
+import PILeanTest.RealCyc
 import PILeanTest.FigureChecks
 import PILeanTest.Plane
 import PILeanTest.GraphRoutes
@@ -73,7 +74,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Timeline`, `PILeanTest.Motion`, `PILeanTest.MotionPanels`,
 `PILeanTest.MotionTrust`, `PILeanTest.Plots`,
 `PILeanTest.Graphs`, `PILeanTest.GraphOrder`, `PILeanTest.GraphRoutes`, `PILeanTest.Trust`,
-`PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.Plane`,
+`PILeanTest.TrustBuild`, `PILeanTest.Inert`, `PILeanTest.Exact`, `PILeanTest.RealCyc`,
+`PILeanTest.Plane`,
 `PILeanTest.Diagrams`, `PILeanTest.AlgebraDiagrams`, `PILeanTest.NumberDiagrams`,
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
@@ -292,7 +294,7 @@ def main (args : List String) : IO UInt32 := do
     (← GraphQuality.ioChecks) ++ (← GraphBundles.ioChecks) ++ GraphDot.checks ++
     Trust.checks ++ (← Trust.ioChecks) ++ TrustBuild.checks ++
     (← TrustBuild.ioChecks) ++ Inert.checks ++ (← Inert.ioChecks) ++ ExactChecks.checks ++
-    Enclosures.checks ++ FigureChecks.checks ++ (← FigureChecks.ioChecks) ++
+    Enclosures.checks ++ RealCyc.checks ++ FigureChecks.checks ++ (← FigureChecks.ioChecks) ++
     PlaneChecks.checks ++ (← Bounds.ioChecks) ++ (← Tools.ioChecks) ++ (← Axioms.ioChecks) ++
     (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
