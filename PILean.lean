@@ -89,6 +89,11 @@ import PILean.Raster.Draw
 import PILean.Raster.Blur
 import PILean.Raster.SvgRender
 import PILean.Panel.Basic
+import PILean.Panel.CommDiagram
+import PILean.Panel.CommGrid
+import PILean.Panel.CommProofs
+import PILean.Panel.CommRoute
+import PILean.Panel.CommText
 import PILean.Panel.Crowded
 import PILean.Panel.Number
 import PILean.Scene

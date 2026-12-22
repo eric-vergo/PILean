@@ -74,6 +74,11 @@ import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
 import PILeanManual.Api.PILean.Outline
 import PILeanManual.Api.PILean.Panel.Basic
+import PILeanManual.Api.PILean.Panel.CommDiagram
+import PILeanManual.Api.PILean.Panel.CommGrid
+import PILeanManual.Api.PILean.Panel.CommProofs
+import PILeanManual.Api.PILean.Panel.CommRoute
+import PILeanManual.Api.PILean.Panel.CommText
 import PILeanManual.Api.PILean.Panel.Crowded
 import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Pdf.Check
@@ -304,6 +309,11 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Image.Proofs"}[`PILean.Image.Proofs`]
 * *Panel*:
   {ref "api-PILean.Panel.Basic"}[`PILean.Panel.Basic`],
+  {ref "api-PILean.Panel.CommDiagram"}[`PILean.Panel.CommDiagram`],
+  {ref "api-PILean.Panel.CommGrid"}[`PILean.Panel.CommGrid`],
+  {ref "api-PILean.Panel.CommProofs"}[`PILean.Panel.CommProofs`],
+  {ref "api-PILean.Panel.CommRoute"}[`PILean.Panel.CommRoute`],
+  {ref "api-PILean.Panel.CommText"}[`PILean.Panel.CommText`],
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
   {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`]
 * *Pdf*:
@@ -584,6 +594,16 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Outline}
 
 {include 1 PILeanManual.Api.PILean.Panel.Basic}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommDiagram}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommGrid}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommProofs}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommRoute}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommText}
 
 {include 1 PILeanManual.Api.PILean.Panel.Crowded}
 
