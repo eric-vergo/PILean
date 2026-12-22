@@ -315,6 +315,8 @@ A square moves.
 :::
 
 * *Caption*: the text of a pause point. A formula is between dollar signs. `\\$` is a dollar sign.
+* *End*: a scene with a `loop` starts again. A scene without one plays once and stays on its last
+  picture, and a button plays it again.
 * *Poster*: the picture that waits when the reader does not want motion. `poster` of the scene
   gives its time.
 * *Stills*: print, and a page without scripts, show the picture of each pause point with its

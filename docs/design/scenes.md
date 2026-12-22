@@ -392,7 +392,8 @@ point, each still in light and dark. `:::figure` shows it with the page player, 
 |---|---|
 | start of the file | `first` = 0 |
 | `dur` | `last`, the end of the bar; at a loop that cuts it is the end of the cycle |
-| `cycle` | `duration`, after which the clock starts again |
+| `cycle` | `duration`, after which the clock of a loop starts again |
+| `loops` | `loops`: without a loop the film is played once and stays on its last picture; replay is offered |
 | `pauses` | `steps`: the name, the time, the caption and the still `key-k`; the caption of a step is shown from the pause point before it |
 | `posterTime`, `poster` | `poster`, `posterStill` = `poster` |
 
@@ -400,8 +401,9 @@ The picture of a scene can jump at a pause point, and is then the new one, so a 
 time before it. The page has the times of a scene with six decimals, rounded up to a hundredth of a
 millisecond, which is less than the time (`startRest`) for which the file shows the picture of a
 pause point after which a clip starts with a jump. A browser whose clock is coarser is asked for the
-next whole millisecond. The formulas of the captions are set as outlines, with their source as the
-name that is read aloud. A scene without pause points has a player without steps, and its page lists
+next whole millisecond. The formulas of the captions are typeset as the page typesets its
+mathematics, and in a plain page set as outlines; where they are read aloud or nothing typesets them
+they are words (`formulaWords`: `2√2`). A scene without pause points has a player without steps, and its page lists
 the poster as its one still.
 
 `verso/manual/SceneChecks.lean` has one check for each line of the table and planted defects for

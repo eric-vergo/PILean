@@ -19,12 +19,16 @@ A page that is not a Verso document shows a scene with the same player and the s
 As in a Verso page, the stills with their captions are what a reader sees in print and with reduced
 motion where scripts do not run, and they are below the moving picture where scripts are off.
 
+A plain page has no typesetter of formulas: LeAnTeX sets those of the captions as outlines
+(`SetFormulas.outline`), so that they need no script and no font.
+
 The page needs a content policy that allows its own `style` and `script` elements
 (`'unsafe-inline'`, or the hash of each), or none.
 
 ## Main definitions
 
 * `PageScene`: a scene of a page, with its caption and its text alternative.
+* `formulaHtml`, `SetFormulas.outline`: the formulas of captions as outlines.
 * `sceneFigure`, `sceneHead`, `scenePage`.
 -/
 
@@ -32,6 +36,49 @@ namespace PILeanVerso
 
 open PILean PILean.Trust
 open Verso.Output (Html)
+
+/-! ### Formulas as outlines -/
+
+/-- The size, in the unit of its outline, at which `formulaHtml` sets a formula. -/
+def formulaSize : Rat := 100
+
+/-- The formula `tex` set by LeAnTeX at the size `formulaSize`, or why it cannot be set. -/
+def setFormula (tex : String) : Except String TextSet :=
+  match TextEngine.tex.set? with
+  | some set => set ("$" ++ tex ++ "$") { size := formulaSize }
+  | none => .error "the text engine sets no formulas"
+
+/-- What is wrong with the caption of a step of a plain page, if anything: a formula that is not
+closed, or that LeAnTeX cannot set. -/
+def FilmStep.outlineProblem? (s : FilmStep) : Option String :=
+  s.captionProblem? <|> s.runs.findSome? fun (isMath, t) =>
+    if !isMath then none else match setFormula t with
+      | .ok _ => none
+      | .error e => some s!"the formula ${t}$ of the caption \"{s.caption}\" cannot be set: {e}"
+
+/-- A formula as a part of a line of text: the outline that LeAnTeX sets, in the color of the text
+and at its size, named by its words (`formulaWords`). The box of the drawing ends at the baseline,
+and what is below it is drawn outside of the box, so that the formula stands on the line without a
+style. -/
+def formulaHtml (tex : String) : Html :=
+  match setFormula tex with
+  | .error _ => .text (formulaWords tex)
+  | .ok t =>
+    let w := Exact.toFloat t.width
+    let h := Exact.toFloat t.height
+    let em := fun (x : Float) => fmtNum (x / Exact.toFloat formulaSize) 4 ++ "em"
+    let shape := t.shape.get
+    .element "span" #[("class", "pilean-formula"), ("role", "math"),
+        ("aria-label", formulaWords tex)]
+      (.element "svg" #[("aria-hidden", "true"), ("focusable", "false"), ("overflow", "visible"),
+          ("viewBox", s!"0 {fmtNum (-h)} {fmtNum w} {fmtNum h}"), ("width", em w),
+          ("height", em h)]
+        (.element "path" #[("d", Svg.pathData shape.fill), ("fill", "currentColor")] .empty))
+
+/-- The formulas of a film as outlines (`formulaHtml`). -/
+def SetFormulas.outline : SetFormulas := { html := fun _ tex => formulaHtml tex }
+
+/-! ### The page -/
 
 /-- The stills of the scene `w` inline, in the page's element `base`: each has both themes in its
 own style sheet. -/
@@ -69,15 +116,15 @@ def sceneFigure (p : PageScene) : Except String Html := do
   if base.isEmpty then throw "a scene of a page needs an id"
   if p.alt.trimAscii.isEmpty then
     throw s!"{p.id}: the scene has no text alternative: give it a title or a description"
-  if let some why := film.problem? <|> caption.captionProblem? then
+  if let some why := film.problem? <|> (film.steps.push caption).findSome? (·.outlineProblem?) then
     throw s!"{p.id}: the player cannot show the scene: {why}"
   return .element "figure" #[("class", "pilean-figure pilean-figure-has-motion"), ("id", base)]
     (.seq #[
       .element "div" #[("class", "pilean-figure-frame")]
         (filmHtml s!"{base}-motion" p.name p.alt film (.inline s!"{base}-motion" p.web)
-          (fun _ => none) (marks := sceneMarks)),
+          (fun _ => none) (marks := sceneMarks) (formulas := .outline)),
       if p.caption.isEmpty then .empty
-      else .element "figcaption" #[("class", "pilean-figure-caption")] caption.captionHtml])
+      else .element "figcaption" #[("class", "pilean-figure-caption")] (caption.captionHtml "" .outline)])
 
 /-- The rules for stills that are `svg` elements, beside those of `motionCss` for files. -/
 def inlineStillCss : String :=

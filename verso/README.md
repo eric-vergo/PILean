@@ -93,6 +93,11 @@ A point turned a quarter about the origin.
 The motion's own captions (`Motion.captions`, one per key) are the captions of its stills
 ("Step 2 of 3: …", counting the stills: a key that is not a still, `MotionKey.still := false`,
 has none, and its caption may be empty) and of the player's steps; write them without a counter.
+A part of a caption between dollar signs is a formula, as on the contact sheet
+(`"$P$ turned by $\\frac{2\\pi}{5}$."` in Lean; `\\$` is a dollar sign): in the player, under the
+stills and on the figure's page it is typeset as the formulas of the Blueprint's own text are, with
+its TeX macros, when the site is built or by the page's KaTeX. A caption with a dollar sign that
+closes no formula is text as it stands.
 Give the motion an `alt` (the doc string, without
 its code marks, stands in otherwise). `width` sets the picture's width; `inline` is implied;
 `format` does not apply. The caption ends, where the page player does not run, with a note on what
@@ -149,6 +154,14 @@ A link is never put inside another.
   reader plays it or goes through its steps. In print it shows its key frames as stills in a grid
   with their captions, which assistive technology also reads on the screen, after the controls.
   On small screens it shows its narrow rendition, when it has one.
+* A motion loops. A film from another source can be one that is played once
+  (`PILeanVerso.Film.loops := false`): it stops at its end, on its last picture, and stays there,
+  also when it leaves the view and comes back. Play, a click on the picture or replay start it
+  over; the scrub bar and the step buttons work from the end, and stop at the film's ends.
+* The formulas of a caption that the page's KaTeX typesets are shown as words (`(2π)/5`,
+  `PILeanVerso.formulaWords`) until it has, and on a page without scripts; those typeset when the
+  site was built need no script. When the player says a caption, it says the formulas as words. A
+  formula too much for a line of words, such as a matrix, is its TeX source there.
 * The player's colours are the page's: `--pilean-player-ink` (the buttons, the bar and its marks),
   `--pilean-player-text` (the caption) and `--pilean-player-hover` (behind a button under the
   pointer), which are `--pilean-muted` and `--pilean-surface` unless a site's stylesheet sets them
@@ -164,7 +177,9 @@ A link is never put inside another.
   still at three quarters of its own width or more (one column for a wide picture, several for a
   small one), or a still as wide as the column, and never larger than its own width. A still keeps
   its box while it loads, at every width ([`docs/DESIGN.md`](../docs/DESIGN.md), "A motion shown in
-  a page").
+  a page"). A film that is played once has animations that are played once and freeze: where the
+  player does not run, and motion is on, it plays from the page's load, in view or not, and stays on
+  its last picture.
 * With `inline := true`, the picture is an `svg` element of the page (its narrow rendition on
   screens up to 560 px wide, when it has one): the titles of its elements show on hover, the
   elements that name a declaration link to it (see "Links to Lean"), and one picture serves both
@@ -480,9 +495,10 @@ the pages with scenes (DIR is written by `pilean-verso-manual-test --scenes-out 
 `player_browser.py SITE --expect DIR [--shots DIR] [--engine chromium|firefox|webkit] [--defects]`
 uses the page player on every page with a motion as a reader does, with the mouse, the keyboard,
 touch and the scroll bar: that films play in view only, that the steps stop at the pictures of the
-stills, the scrub bar, the captions, the names, the contrast, reduced motion and the switch,
-print, and the page with scripts off. With `--defects` it also shows that each of a list of planted
-defects of the script fails the check meant for it. DIR is that of `motion_browser.py`.
+stills, the scrub bar, the captions and their formulas, the names, the contrast, reduced motion and
+the switch, print, the page with scripts off, and that a film played once stops and stays at its
+end. With `--defects` it also shows that each of a list of planted defects of the script and of the
+stylesheet fails the check meant for it. DIR is that of `motion_browser.py`.
 
 `motion_browser.py` checks every page with a motion as a reader has it when the player's script does
 not run; DIR holds, for each motion the site shows,

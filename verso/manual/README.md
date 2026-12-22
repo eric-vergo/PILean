@@ -56,15 +56,18 @@ Inline pictures, explorers, motions, gestures, announcements, the behaviour with
 the content policy they need are as described in the [Verso Blueprint adapter's
 README](../README.md#what-a-reader-sees). A motion (`PILean.Plane.Motion`,
 `PILean.Plane.MotionPanels`) is shown with `:::figure` and the same options, always inline, its own
-captions the steps of its page player; it follows the page's `data-motion="reduce"` and the
+captions the steps of its page player, their formulas (between dollar signs) typeset by the page's
+KaTeX like the manual's own (`DeclStyle.formulas`); it follows the page's `data-motion="reduce"` and the
 reader's reduced-motion setting, so it works on a manual without the Blueprint's switch (this genre
 adds no link to a switch). A page can show an animated picture from another source the same way:
-`PILeanVerso.Film` is what the player must know of it, and `PILeanVerso.filmHtml` writes its
-markup.
+`PILeanVerso.Film` is what the player must know of it (also whether it loops or is played once),
+and `PILeanVerso.filmHtml` writes its markup, with the captions' formulas as
+`PILeanVerso.Film.setFormulas` has them typeset, or as words.
 
 A scene (`PILean.Scene`) marked `@[figure]` is shown with `:::figure` and the same options too: the
-player stops at its pause points and shows their captions, whose formulas (`$…$`) are set as
-drawings; its poster is what waits under reduced motion; without scripts, in print and under
+player stops at its pause points and shows their captions, whose formulas (`$…$`) are typeset as
+those of a motion are, or in a plain page as drawings; a scene without a loop is played once; its
+poster is what waits under reduced motion; without scripts, in print and under
 reduced motion without scripts the page has the stills of the pause points (the poster of a scene
 without any). `PILean.Trust.SceneFigure` is a scene with options for its web output. A page that is
 not a Verso document gets the same from `PILeanVerso.scenePage` (a whole page, one file) or

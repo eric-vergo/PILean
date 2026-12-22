@@ -53,6 +53,9 @@ def jumps : Scene Rat where
       vanish "small", appear "square", slide "square" (1, 0),
       wait (1 / 3), pause "end" "The \\$ is text." ]
 
+/-- The same scene as a loop: its last picture gives way to the first one after its end. -/
+def jumpsAround : Scene Rat := { jumps with loop := some (.crossfade 1) }
+
 /-- A scene as a page shows it. -/
 structure Shown where
   /-- The scene. -/
@@ -68,7 +71,7 @@ structure Shown where
 def Shown.of (s : Scene Rat) (w : WebData) (film : Film) : Shown :=
   { scene := s, web := w, film
     html := (filmHtml "f" "Figure 1" "alt" film (.inline "f" w) (fun _ => none)
-      (marks := sceneMarks)).render }
+      (marks := sceneMarks) (formulas := .outline)).render }
 
 /-- The numbers of the attribute `name` in the markup, in order. -/
 def Shown.numbers (x : Shown) (name : String) : List Float :=
@@ -112,6 +115,12 @@ def rules : List (String × (Shown → Bool)) :=
         let root := Svg.el "svg" #[] x.film.wide.nodes
         !(Smil.clocks 256 root).isEmpty &&
           (Smil.clocks 256 root).all (·[0]? == some (some (Smil.durText x.film.duration)))),
+   ("the film starts again exactly when the scene loops", fun x =>
+      let loops := x.scene.loop.isSome
+      x.film.loops == loops && has x.html " data-once=\"\"" != loops &&
+        (animations (.element "g" #[] x.film.wide.nodes)).all fun a =>
+          a.contains ("repeatCount", if loops then "indefinite" else "1") &&
+            a.contains ("fill", "freeze") != loops),
    ("the steps are the pause points, by name and time", fun x =>
       x.film.steps.map (·.name) == x.web.pauses.map (·.name) &&
         (x.numbers "data-time").length == x.web.pauses.size &&
@@ -127,7 +136,7 @@ def rules : List (String × (Shown → Bool)) :=
       scene's there", fun x =>
       ((x.numbers "data-time").zip x.web.pauses.toList).all (fun (a, p) => x.showsAt a p.time) &&
         (x.numbers "data-poster").all (x.showsAt · x.web.posterTime) &&
-        (x.web.dur == x.web.cycle ||
+        ((x.web.loops && x.web.dur == x.web.cycle) ||
           (x.numbers "data-last").all (x.showsAt · x.web.dur))),
    ("the picture has no poster and no rule for reduced motion of its own", fun x =>
       let text := x.film.wide.document
@@ -141,7 +150,7 @@ def rules : List (String × (Shown → Bool)) :=
           (cs.zip (x.web.pauses.toList.zip formulas)).all fun (c, p, n) =>
             count c "<svg" == n && count c "role=\"math\"" == n &&
               ((captionRuns? p.caption).getD #[]).all fun (isMath, t) =>
-                has c (if isMath then s!"aria-label=\"{escapeAttr t}\"" else escapeText t)),
+                has c (if isMath then s!"aria-label=\"{escapeAttr (formulaWords t)}\"" else escapeText t)),
    ("the page lists the still of each pause point, or the poster when there is none", fun x =>
       let ids := (((x.html.splitOn "<ol ").getD 1 "").splitOn " id=\"f-key-").drop 1 |>.map fun p =>
         (p.splitOn "\"").headD ""
@@ -179,9 +188,8 @@ def defects : List (String × String × (Film → Film)) :=
       onStep 1 ({ · with caption := (f.steps[0]!).caption }) f),
    ("a step has the still of another one's name", "the page lists the still", onStep 1
       ({ · with still := "key-9" })),
-   ("a formula that cannot be set", "the player accepts", onStep 1
-      ({ · with caption := "$\\frac{1$" })),
    ("a formula that is not closed", "the player accepts", onStep 1 ({ · with caption := "$x" })),
+   ("a loop is played once", "the film starts again", fun f => { f with loops := false }),
    ("the poster is after the end", "the player accepts", fun f =>
       { f with poster := f.duration })]
 
@@ -191,7 +199,7 @@ def broken (x : Shown) : List String := (rules.filter fun (_, r) => !r x).map (�
 /-- The scenes hold the rules, and each planted defect is noticed. -/
 def filmChecks : List (Bool × String) :=
   let held := [("squareMoves", ManualExample.squareMoves), ("squareLoops", ManualExample.squareLoops),
-      ("jumps", jumps)].flatMap fun (n, s) =>
+      ("jumps", jumps), ("jumpsAround", jumpsAround)].flatMap fun (n, s) =>
     match s.web with
     | .error e => [(false, s!"scene {n}: {e}")]
     | .ok w =>
@@ -199,11 +207,11 @@ def filmChecks : List (Bool × String) :=
       [(b.isEmpty, s!"scene {n}: the page has what the web output says ({b})"),
        ((Svg.inertProblem? (Film.ofWeb w).wide.document).isNone,
         s!"scene {n}: the picture of the page is inert")]
-  held ++ match jumps.web, jumps.web { rest := 2 } with
+  held ++ match jumpsAround.web, { jumps with loop := some (.crossfade 2) : Scene Rat }.web with
     | .ok w, .ok slow =>
       let film := Film.ofWeb w
       let noticed := fun (n words : String) (f : Film) =>
-        let b := broken (.of jumps w f)
+        let b := broken (.of jumpsAround w f)
         (b.any (has · words), s!"scene defect: {n} is noticed ({b})")
       let poster := #[Svg.el "g" #[("class", Animation.posterClass)] #[]]
       defects.map (fun (n, words, f) => noticed n words (f film)) ++
@@ -211,6 +219,12 @@ def filmChecks : List (Bool × String) :=
           { film with wide := { film.wide with nodes := film.wide.nodes ++ poster } },
          noticed "a picture on another clock" "the player's cycle"
           { film with wide := InlineSvg.ofSheet slow.sheet },
+         (match jumps.web with
+            | .ok w =>
+              let b := broken (.of jumps w { Film.ofWeb w with loops := true })
+              b.any (has · "the film starts again") && b.any (has · "the player accepts")
+            | .error _ => false,
+          "scene defect: a scene without a loop that is played again is noticed"),
          (rules.all fun (r, _) => has r "no poster" || defects.any fun (_, words, _) => has r words,
           "every rule has a planted defect")]
     | _, _ => [(false, "the scene of the defects has no web output")]
@@ -237,6 +251,8 @@ def plainChecks : List (Bool × String) :=
   [(refused (onePage { jumps with title := "" }) "no text alternative",
     "a scene without a title or a description is refused for a plain page"),
    (refused (onePage jumps "$x") "closes no formula", "a caption with an open formula is refused"),
+   (refused (onePage jumps "$\\frac{1$") "cannot be set",
+    "a caption with a formula that cannot be set is refused for a plain page"),
    (refused (onePage jumps "" #["a", "a"]) "have the id a",
     "two scenes with one id in a plain page are refused"),
    (match onePage nothing with
@@ -245,7 +261,7 @@ def plainChecks : List (Bool × String) :=
    (match onePage jumps "Where $x < y$ & more." with
       | .ok t => !has t "src=" && !has t "url(http" && count t "<script" == 1 &&
           count t "id=\"a-motion-mw\"" == 1 && has t " &amp; more." &&
-          has t "aria-label=\"x < y\""
+          has t "role=\"math\" aria-label=\"x < y\""
       | .error _ => false,
     "a plain page fetches nothing, has the player's script only, and its captions are text")]
 
@@ -264,13 +280,19 @@ def sitePage (head text : String) : List (Bool × String) :=
       !has text "squareLoops-key" && has text "squareLoops-poster-dark.svg",
     "the page has the stills of the pause points, and the poster of a scene that has none"),
    (has text "data-name=\"turned\"" && has text "Step 3 of 3: Its diagonal has length" &&
-      has text "aria-label=\"2\\sqrt{2}\"" && !has text "$",
-    "the captions are those of the pause points, their formulas set"),
+      has text "<code class=\"math inline\">2\\sqrt{2}</code>\
+        <span class=\"pilean-formula-text\">2√2</span>" && !has text "$",
+    "the captions are those of the pause points, their formulas for the page's typesetter"),
+   (count text " data-once=\"\"" == 1,
+    "the scene without a loop is played once, the other one again and again"),
    (has head "<script src=\"-verso-data/pilean-player.js\" defer=\"defer\">",
     "the page has the player's script")]
 
+/-- The text as a JSON string. -/
+def jsonText (s : String) : String := (Lean.Json.str s).compress
+
 /-- Writes a plain page with the scenes, `scenes.html`, into the folder `dir`, and for each scene
-`id` and each step (and the poster) the picture of the scene at the exact time, drawn directly in
+`id` and each step (then the poster and the end) the picture of the scene at the exact time, drawn directly in
 both themes, as `id-k-light.svg`, with `scenes.json`, for `tools/site/scene_page_browser.py`. -/
 def writePlain (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
@@ -283,7 +305,8 @@ def writePlain (dir : System.FilePath) : IO Unit := do
     | .ok w =>
       items := items.push
         { web := w, id, caption := s!"The scene {id}, with $x^2$ in its caption." }
-      let times := w.pauses.toList.map (·.time) ++ [w.posterTime]
+      -- the pause points, the poster and the end
+      let times := w.pauses.toList.map (·.time) ++ [w.posterTime, w.dur]
       for (t, k) in times.zipIdx do
         for (suffix, theme) in [("light", Theme.light), ("dark", Theme.dark)] do
           match (s.at t).toSvg { theme } with
@@ -291,8 +314,11 @@ def writePlain (dir : System.FilePath) : IO Unit := do
           | .error e => throw <| IO.userError s!"{id} at {t}: {e}"
       let q := fun (t : Rat) => fmtNum (Exact.toFloat t) 8
       entries := entries ++ [s!"\{\"id\":\"{id}\",\"dur\":{q w.dur},\"cycle\":{q w.cycle},\
-        \"poster\":{q w.posterTime},\"pauses\":[{",".intercalate
-          (w.pauses.toList.map (q ·.time))}]}"]
+        \"poster\":{q w.posterTime},\"loops\":{w.loops},\"pauses\":[{",".intercalate
+          (w.pauses.toList.map (q ·.time))}],\"captions\":[{",".intercalate
+          ((Film.ofWeb w).steps.toList.map (jsonText ·.captionWords))}],\
+          \"formulas\":{(Film.ofWeb w).steps.foldl (fun n s =>
+            n + (s.runs.filter (·.1)).size) 0}}"]
   match scenePage "Scenes in a plain page" items with
   | .ok text => IO.FS.writeFile (dir / "scenes.html") text
   | .error e => throw <| IO.userError e

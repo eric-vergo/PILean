@@ -461,7 +461,8 @@ never one of the routes that end in `Unchecked`.
   and captions to the manifest's cycle and the stills, and refuses a motion the
   manifest does not record at `fail` with no error left; `markup_check.py` finds nothing active
   in a motion but the page player's controls, exactly the ones it has and hidden until its script
-  runs (no script, event attribute, link, other form control, embedded content, animation started
+  runs, and in a caption nothing but text and formulas made of the parts that the document's
+  typesetter writes (no script, event attribute, link, other form control, embedded content, animation started
   by anything but the clock, or tab stop but the picture's own); `page_check.py` finds the
   motion's words, its steps and its captioned stills on its page; `motion_browser.py` checks what
   the reader sees in Chromium against expectations written from Lean, and `player_browser.py` that

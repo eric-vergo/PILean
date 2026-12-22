@@ -71,14 +71,13 @@ STATE = """id => {
     last: Number(box.dataset.last), poster: Number(box.dataset.poster),
     picture: shown(svg), captions: captions.length,
     caption: captions.filter(shown).map(c => captions.indexOf(c)),
-    words: captions.map(c => { const d = c.cloneNode(true);
-      d.querySelectorAll('[role=math]').forEach(m => m.replaceWith(m.getAttribute('aria-label')));
-      return d.textContent; }),
+    label: root.querySelector('[data-action=play]').getAttribute('aria-label'),
     said: root.querySelector('.pilean-player-status').textContent,
     stills: items.filter(i =>
       [...i.querySelectorAll('.pilean-motion-key-pic svg, img')].some(shown)).length,
     listed: items.filter(i => shown(i.querySelector('.pilean-motion-key-caption'))).length,
-    formulas: captions.flatMap(c => [...c.querySelectorAll('.pilean-formula svg')].map(s => {
+    formulas: captions.flatMap(c => [...c.querySelectorAll(
+      '.pilean-formula svg, .pilean-formula .katex, .bp_math_static svg')].map(s => {
       const r = s.getBoundingClientRect(), f = parseFloat(getComputedStyle(c).fontSize);
       return [r.width / f, r.height / f]; }))}; }"""
 
@@ -143,10 +142,11 @@ class Scenes:
             page.keyboard.press("Home")
             wrong = []
             n = len(s["pauses"])
-            # the first step can be at the start, where the film stands: go around to it
+            words = [f"Step {k + 1} of {n}: {w}" for k, w in enumerate(s["captions"])]
+            # the first step can be at the start, where the film stands: go back to it
             for k in list(range(1, n)) + [0] if n else []:
                 for _ in range(n + 1):
-                    root.locator("[data-action=next]").click()
+                    root.locator(f"[data-action={'next' if k else 'prev'}]").click()
                     st = page.evaluate(STATE, ident)
                     if st["caption"] == [k]:
                         break
@@ -157,18 +157,36 @@ class Scenes:
                     with open(os.path.join(shots, f"{s['id']}-{k}-{theme}.png"), "wb") as f:
                         f.write(shot)
                 off = self.differs(shot, f"{s['id']}-{k}", theme)
-                if not 0 <= off <= STRAY or st["caption"] != [k] or st["said"] != st["words"][k] or \
+                if not 0 <= off <= STRAY or st["caption"] != [k] or st["said"] != words[k] or \
                         not -1e-5 <= st["time"] - s["pauses"][k] <= 1e-3:
                     wrong.append((k, off, st["caption"], st["said"], st["time"]))
             self.c.check(f"{label}: at each step the picture is the scene's, and its caption is "
                          "shown and said", not wrong and st["captions"] == n, str(wrong))
             self.c.check(f"{label}: the formulas of the captions stand on their lines",
+                         len(st["formulas"]) == s["formulas"] and
                          all(w > 0.3 and h > 0.3 for w, h in st["formulas"]), str(st["formulas"]))
             root.locator("input").focus()
             page.keyboard.press("End")
             t = page.evaluate(STATE, ident)["time"]
             self.c.check(f"{label}: the end of the bar is the end of the scene",
                          abs(t - s["dur"]) < 0.0011, f"{t}, {s['dur']}")
+            page.keyboard.press("ArrowLeft")
+            root.locator("[data-action=play]").click()
+            page.wait_for_timeout(900)
+            st = page.evaluate(STATE, ident)
+            if s["loops"]:
+                self.c.check(f"{label}: after its end the scene starts again",
+                             not st["paused"] and st["label"] == "Pause", str(st))
+                continue
+            off = self.differs(picture.screenshot(), f"{s['id']}-{n + 1}", theme)
+            self.c.check(f"{label}: the scene stops at its end, on its last picture",
+                         st["paused"] and st["label"] == "Play" and 0 <= off <= STRAY and
+                         abs(st["time"] - s["dur"]) < 0.0011, f"{off} pixels, {st}")
+            root.locator("[data-action=replay]").click()
+            page.wait_for_timeout(200)
+            st = page.evaluate(STATE, ident)
+            self.c.check(f"{label}: replay plays it again from the start",
+                         not st["paused"] and st["time"] < s["dur"], str(st))
         self.c.check(f"({theme}): no content-policy report, console error or request",
                      not (site_browser.figure_reports(page) or page.errors or
                           [u for u in asked if not (self.site and u.startswith(self.origin))]),
@@ -230,7 +248,8 @@ class Scenes:
 DEFECTS = [
     ("a time that is before the jump at its pause point", 'data-time="0.33334"',
      'data-time="0.3333"', "at each step the picture"),
-    ("the bar goes on into the rest", 'data-last="3"', 'data-last="4"', "the end of the bar"),
+    ("the bar ends too early", 'data-last="3"', 'data-last="2.5"', "the end of the bar"),
+    ("a scene without a loop starts again", ' data-once=""', "", "stops at its end"),
     ("the poster is the start", 'data-poster="2"', 'data-poster="0"', "waits on its poster"),
     ("a formula is not said", "data-say=", "data-was=", "at each step the picture"),
     ("the page has no rule for the stills", ".pilean-motion-key-pic {display:block}", "",

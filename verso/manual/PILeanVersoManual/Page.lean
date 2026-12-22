@@ -347,16 +347,20 @@ animation is (`MotionData.words`, with `MotionData.checkWords` when it was not c
 the table of its steps (`motionStepTable`) and its key stills with their captions, as a grid
 whose columns follow the stills' widths (`stillColumnClasses`), always shown here (the motion at
 the top of the page is shown without them, `pilean-motion-bare`, so nothing is shown twice; the
-contact sheet is offered among the files). -/
+contact sheet is offered among the files). The formulas of the captions are those of `formulas` at
+the places `captionPlace idBase "page" i`. -/
 def motionSection (idBase : String) (m : MotionData) (n : Option MotionData)
-    (files : Array FileInfo) : Html :=
-  let captions := m.stills.stepCaptions
+    (files : Array FileInfo) (formulas : SetFormulas := {}) : Html :=
+  let steps := (Film.ofMotion m n).steps
   let narrowOf := fun (k : Nat) => n.map fun _ => s!"-narrow-key-{k}"
   let stills := (Array.range m.stills.frames.size).map fun i =>
     let k := stillKeyOf m i
     Html.element "li" #[("class", "pilean-page-motion-key")] (.seq #[
       themedPictures files s!"-key-{k}" (narrowOf k) (lazy := true),
-      el "p" "pilean-motion-key-caption" (txt (motionStepText captions i))])
+      el "p" "pilean-motion-key-caption" <| match steps[i]? with
+        | some s => s.captionHtml (filmStepText "" i steps.size) formulas
+            (captionPlace idBase "page" i)
+        | Option.none => .empty])
   let poster := stillKeyOf m m.stills.poster
   let wide := stillWidth? files s!"-key-{poster}"
   let small := n.bind fun _ => stillWidth? files s!"-narrow-key-{poster}"
@@ -384,14 +388,16 @@ def sceneWords (w : Scene.WebData) : String :=
 
 /-- The section of a figure's page about a scene: what the animation is (`sceneWords`), and the
 stills of its pause points with their captions, always shown here, as those of a motion are
-(`motionSection`). -/
-def sceneSection (idBase : String) (w : Scene.WebData) (files : Array FileInfo) : Html :=
+(`motionSection`); the formulas are those of `formulas`, as there. -/
+def sceneSection (idBase : String) (w : Scene.WebData) (files : Array FileInfo)
+    (formulas : SetFormulas := {}) : Html :=
   let f := Film.ofWeb w
   let pictures := FilmStills.ofFiles f files
   let stills := f.steps.mapIdx fun i s =>
     Html.element "li" #[("class", "pilean-page-motion-key")] (.seq #[
       pictures.picture s.still s!"page-{i}" true,
-      el "p" "pilean-motion-key-caption" (s.captionHtml (filmStepText "" i f.steps.size))])
+      el "p" "pilean-motion-key-caption" (s.captionHtml (filmStepText "" i f.steps.size) formulas
+        (captionPlace idBase "page" i))])
   let rules := stillColumnRules pictures.width none
   el "section" "pilean-page-motion" (.seq #[
     el "h2" "pilean-page-h" (txt "Animation"),
@@ -433,7 +439,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
   let motion := motionOf? fig.files
   let scene := sceneOf? fig.files
   let picture ← match ← (inlinePicture? l site full #[("id", idBase)]
-      (motionStills := false) : IO _) with
+      (motionStills := false) (formulas := s.formulas p.data) : IO _) with
     | some h =>
       let live := p.data.explorer || motion.isSome || scene.isSome
       pure (if live then h else (pictureHtml full).getD h)
@@ -529,9 +535,15 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
           pointer]), establish])
         #[("id", s!"{idBase}-standing")]
   -- the motion: what it is, its steps and its key frames
-  let animation := match motion with
-    | some (m, n) => motionSection idBase m n p.files
-    | Option.none => (scene.map (sceneSection idBase · p.files)).getD Html.empty
+  let animation ← match motion with
+    | some (m, n) => do
+      let done ← ((Film.ofMotion m n).setFormulas (s.formulas p.data) idBase ["page"] : IO _)
+      pure (motionSection idBase m n p.files done)
+    | Option.none => match scene with
+      | some w => do
+        let done ← ((Film.ofWeb w).setFormulas (s.formulas p.data) idBase ["page"] : IO _)
+        pure (sceneSection idBase w p.files done)
+      | Option.none => pure Html.empty
   -- code
   let code ← match data with
     | Option.none => pure (el "section" "pilean-page-codes" (.seq #[

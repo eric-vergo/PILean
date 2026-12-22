@@ -44,7 +44,8 @@ with its caption `Step i+1 of N: …`, `N` the number of stills.
 The page player's controls (`div.pilean-player`, between the stage and the list) must be the
 motion's (`player_problem`): the cycle is the manifest's; the scrub bar lies in it, with the bar's
 ends the slider's; there is one caption for each still, `Step i+1 of N: …`, the same as those of
-the stills the page lists next, in order; each step begins at or before its moment, not
+the stills the page lists next, in order, and holds no markup but its formulas, which it then has
+as words too (`caption_problem`); each step begins at or before its moment, not
 before the moment of the step before it, and all of them lie on the bar; the marks are where
 the moments are; and the poster's moment is that of the poster key's step.
 
@@ -313,8 +314,14 @@ def motion_problem(svg, data, figs, path, entry, manifest):
 PLAYER = re.compile(r'</div>(<div class="pilean-player" [^>]*>.*?<span class="pilean-player-status"'
                     r'[^>]*></span></div>)', re.S)
 CAPTION = re.compile(r'<p class="pilean-player-caption" data-start="([^"]*)" data-time="([^"]*)"'
-                     r'(?: data-name="[^"]*")?(?: data-say="[^"]*")?>(.*?)</p>', re.S)
+                     r'(?: data-name="[^"]*")?(?: data-say="([^"]*)")?>(.*?)</p>', re.S)
 LISTED = re.compile(r'<p class="pilean-motion-key-caption">(.*?)</p>', re.S)
+# A formula of a caption: its source for the page's typesetter with the formula as words, or one
+# typeset when the site was built.
+FORMULA = re.compile(r'<span class="pilean-formula"><code class="(?:bp_)?math inline"[^>]*>[^<]*'
+                     r'</code><span class="pilean-formula-text">([^<]*)</span></span>|'
+                     r'<span class="bp_math inline bp_math_static"[^>]*>.*?'
+                     r'<span class="bp_math_source" aria-hidden="true">[^<]*</span></span>', re.S)
 KEYS = re.compile(r'<ol class="pilean-motion-keys(?: [^"]*)?"[^>]*>(.*?)</ol>', re.S)
 WRAPPER = re.compile(r'<div class="(pilean-motion(?: [^"]*)?)"(?: data-pilean-scene)? '
                      r'data-bp-motion')
@@ -334,6 +341,28 @@ def key_files(stem, k, manifest, narrow):
     return sorted(pair(stem)), sorted(pair(stem + "-narrow") if narrow else [])
 
 
+def caption_problem(caption, say):
+    """None if the markup `caption` is text and formulas, and `say` (the attribute `data-say`, empty
+    when there is none) the same as words exactly when there is a formula; else why not."""
+    words, texts, last = [], [], 0
+    for m in FORMULA.finditer(caption):
+        texts.append(caption[last:m.start()])
+        words.append(m.group(1))
+        last = m.end()
+    texts.append(caption[last:])
+    if any("<" in t for t in texts):
+        return f"the caption {caption[:120]!r} holds markup that is not a formula"
+    if not words:
+        return f"the caption {caption[:120]!r} has words of its own, but no formula" if say else None
+    # a formula typeset when the site was built has its words only here
+    plain = lambda t: re.escape(html.unescape(t))  # noqa: E731
+    want = plain(texts[0]) + "".join(
+        ("(?:.+?)" if w is None else plain(w)) + plain(t) for w, t in zip(words, texts[1:]))
+    if not re.fullmatch(want, html.unescape(say), re.S):
+        return f"the words {say!r} are not those of the caption {caption[:120]!r}"
+    return None
+
+
 def player_problem(player, entry, poster, listed):
     """None if the controls `player` (their markup) are the motion's, as the module docstring
     says, else why not. `listed` are the captions of the stills that follow in the page."""
@@ -341,7 +370,8 @@ def player_problem(player, entry, poster, listed):
     try:
         duration, first, last, at = (float(attrs["data-" + k])
                                      for k in ("duration", "first", "last", "poster"))
-        steps = [(float(a), float(t), html.unescape(c)) for a, t, c in CAPTION.findall(player)]
+        found = CAPTION.findall(player)
+        steps = [(float(a), float(t), html.unescape(c)) for a, t, _, c in found]
         slider = re.search(r'<input type="range" min="([^"]*)" max="([^"]*)"', player)
         ends = [float(x) for x in slider.groups()]
         marks = [float(x) for x in re.findall(
@@ -360,6 +390,12 @@ def player_problem(player, entry, poster, listed):
         return f"its captions {have} are not the steps 1 to {n}"
     if have != listed[:n]:
         return f"its captions are {have}, those of the stills {listed[:n]}"
+    for _, _, say, caption in found:
+        why = caption_problem(caption, say)
+        if why:
+            return why
+    if "data-once" in player.split(">", 1)[0]:
+        return "it is played once, and a motion repeats"
     before = first
     for i, (start, time, _) in enumerate(steps):
         if not before <= start <= time <= last:
@@ -437,10 +473,15 @@ def scene_problem(text, end, stem, manifest):
         return "the still over it is not the poster"
     pm = PLAYER.match(text, m.end() - len("</div>"))
     after = pm.end() if pm else m.end()
-    captions = [c for _, _, c in CAPTION.findall(pm.group(1))] if pm else []
+    found = CAPTION.findall(pm.group(1)) if pm else []
+    captions = [c for _, _, _, c in found]
     if pm and (len(captions) != n or any(not c.startswith(f"Step {i + 1} of {n}: ")
                                          for i, c in enumerate(captions))):
         return f"the player's {len(captions)} captions are not the steps 1 to {n}"
+    for _, _, say, caption in found:
+        why = caption_problem(caption, say)
+        if why:
+            return why
     lm = KEYS.match(text, after)
     if lm is None:
         wrappers = list(WRAPPER.finditer(text, 0, end))
