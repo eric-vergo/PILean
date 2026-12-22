@@ -174,6 +174,7 @@ import PILean.Trust.Motion
 import PILean.Trust.Opacity
 import PILean.Trust.Provenance
 import PILean.Trust.Renderer
+import PILean.Trust.SceneFigure
 import PILean.Trust.Sha256
 import PILean.Trust.Sha256Proofs
 import PILean.Trust.Untrusted
@@ -415,6 +416,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Trust/Opacity.lean", include_str "../../PILean/Trust/Opacity.lean"),
   ("PILean/Trust/Provenance.lean", include_str "../../PILean/Trust/Provenance.lean"),
   ("PILean/Trust/Renderer.lean", include_str "../../PILean/Trust/Renderer.lean"),
+  ("PILean/Trust/SceneFigure.lean", include_str "../../PILean/Trust/SceneFigure.lean"),
   ("PILean/Trust/Sha256.lean", include_str "../../PILean/Trust/Sha256.lean"),
   ("PILean/Trust/Sha256Proofs.lean", include_str "../../PILean/Trust/Sha256Proofs.lean"),
   ("PILean/Trust/Untrusted.lean", include_str "../../PILean/Trust/Untrusted.lean"),

@@ -15,6 +15,7 @@ import PILean.Trust.Provenance
 import PILean.Trust.LeantexBuild
 import PILean.Picture
 import PILean.Picture.Hiding
+import PILean.Scene.Web
 
 /-!
 # Renderable figures
@@ -752,6 +753,9 @@ structure Output where
   /-- For the animated SVG of a motion (and of its narrow rendition): what a page must have to show
   the motion inline (`MotionData`). -/
   motionPage : Unit → Option MotionData := fun _ => none
+  /-- For the animated SVG of a scene: what a page must have to show it with a player
+  (`Scene.web`). -/
+  scenePage : Unit → Option Scene.WebData := fun _ => none
   /-- The standing of the figure that the output belongs to. `ToOutputs` instances leave it at an
   unmarked illustration. `figures%` sets it on every output of a figure from the links that the
   link commands recorded, as the check classifies them, and the figure's `@[figure illustration]`

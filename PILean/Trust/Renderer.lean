@@ -6,6 +6,7 @@ import PILean.Trust.Figure
 import PILean.Trust.LeantexBuild
 import PILean.Trust.Motion
 import PILean.Trust.Provenance
+import PILean.Trust.SceneFigure
 import PILean.Trust.Sha256
 
 /-!
@@ -17,6 +18,7 @@ the library is compiled with. The modules are these:
 
 * the plots, plane figures, graphs and animations
 * the motions of plane figures and their outputs
+* the scenes and their web files
 * the SVG writer, the rasterizer, the lettering and the text set by LeAnTeX (`PILean.Text.TeX`;
   the identity of LeAnTeX and of its fonts is also the engine's, `rendererWith`)
 * the PNG, APNG, GIF and PDF writers
@@ -150,6 +152,13 @@ def rendererSources : Array (String × String) :=
     ("PILean.Raster.SrgbTables", include_str "../Raster/SrgbTables.lean"),
     ("PILean.Raster.Stroke", include_str "../Raster/Stroke.lean"),
     ("PILean.Raster.SvgRender", include_str "../Raster/SvgRender.lean"),
+    ("PILean.Scene.Basic", include_str "../Scene/Basic.lean"),
+    ("PILean.Scene.Clip", include_str "../Scene/Clip.lean"),
+    ("PILean.Scene.Drawn", include_str "../Scene/Drawn.lean"),
+    ("PILean.Scene.Rate", include_str "../Scene/Rate.lean"),
+    ("PILean.Scene.Semantics", include_str "../Scene/Semantics.lean"),
+    ("PILean.Scene.Track", include_str "../Scene/Track.lean"),
+    ("PILean.Scene.Web", include_str "../Scene/Web.lean"),
     ("PILean.Sort", include_str "../Sort.lean"),
     ("PILean.Style", include_str "../Style.lean"),
     ("PILean.Svg", include_str "../Svg.lean"),
@@ -171,6 +180,7 @@ def rendererSources : Array (String × String) :=
     ("PILean.Trust.LeantexBuild", include_str "../Trust/LeantexBuild.lean"),
     ("PILean.Trust.Motion", include_str "../Trust/Motion.lean"),
     ("PILean.Trust.Provenance", include_str "../Trust/Provenance.lean"),
+    ("PILean.Trust.SceneFigure", include_str "../Trust/SceneFigure.lean"),
     ("PILean.Trust.Sha256", include_str "../Trust/Sha256.lean"),
     ("PILean.Version", include_str "../Version.lean")]
 
