@@ -6,6 +6,17 @@ import VersoManual
 import PILeanManual.ApiMeta
 import PILeanManual.ApiCoverage
 import PILeanManual.Api.PILean
+import PILeanManual.Api.PILean.Algebra
+import PILeanManual.Api.PILean.Algebra.Basic
+import PILeanManual.Api.PILean.Algebra.Cartan
+import PILeanManual.Api.PILean.Algebra.Dynkin
+import PILeanManual.Api.PILean.Algebra.IndexLattice
+import PILeanManual.Api.PILean.Algebra.RootSystem
+import PILeanManual.Api.PILean.Algebra.SpectralScene
+import PILeanManual.Api.PILean.Algebra.SpectralSequence
+import PILeanManual.Api.PILean.Algebra.StringDiagram
+import PILeanManual.Api.PILean.Algebra.Subgroup
+import PILeanManual.Api.PILean.Algebra.Weights
 import PILeanManual.Api.PILean.Anim
 import PILeanManual.Api.PILean.Anim.Animation
 import PILeanManual.Api.PILean.Anim.Apng
@@ -297,6 +308,18 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Sort"}[`PILean.Sort`],
   {ref "api-PILean.Style"}[`PILean.Style`],
   {ref "api-PILean.Version"}[`PILean.Version`]
+* *Algebra*:
+  {ref "api-PILean.Algebra"}[`PILean.Algebra`],
+  {ref "api-PILean.Algebra.Basic"}[`PILean.Algebra.Basic`],
+  {ref "api-PILean.Algebra.Cartan"}[`PILean.Algebra.Cartan`],
+  {ref "api-PILean.Algebra.Dynkin"}[`PILean.Algebra.Dynkin`],
+  {ref "api-PILean.Algebra.IndexLattice"}[`PILean.Algebra.IndexLattice`],
+  {ref "api-PILean.Algebra.RootSystem"}[`PILean.Algebra.RootSystem`],
+  {ref "api-PILean.Algebra.SpectralScene"}[`PILean.Algebra.SpectralScene`],
+  {ref "api-PILean.Algebra.SpectralSequence"}[`PILean.Algebra.SpectralSequence`],
+  {ref "api-PILean.Algebra.StringDiagram"}[`PILean.Algebra.StringDiagram`],
+  {ref "api-PILean.Algebra.Subgroup"}[`PILean.Algebra.Subgroup`],
+  {ref "api-PILean.Algebra.Weights"}[`PILean.Algebra.Weights`]
 * *Anim*:
   {ref "api-PILean.Anim"}[`PILean.Anim`],
   {ref "api-PILean.Anim.Animation"}[`PILean.Anim.Animation`],
@@ -570,6 +593,28 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.ApiCoverage}
 
 {include 1 PILeanManual.Api.PILean}
+
+{include 1 PILeanManual.Api.PILean.Algebra}
+
+{include 1 PILeanManual.Api.PILean.Algebra.Basic}
+
+{include 1 PILeanManual.Api.PILean.Algebra.Cartan}
+
+{include 1 PILeanManual.Api.PILean.Algebra.Dynkin}
+
+{include 1 PILeanManual.Api.PILean.Algebra.IndexLattice}
+
+{include 1 PILeanManual.Api.PILean.Algebra.RootSystem}
+
+{include 1 PILeanManual.Api.PILean.Algebra.SpectralScene}
+
+{include 1 PILeanManual.Api.PILean.Algebra.SpectralSequence}
+
+{include 1 PILeanManual.Api.PILean.Algebra.StringDiagram}
+
+{include 1 PILeanManual.Api.PILean.Algebra.Subgroup}
+
+{include 1 PILeanManual.Api.PILean.Algebra.Weights}
 
 {include 1 PILeanManual.Api.PILean.Anim}
 

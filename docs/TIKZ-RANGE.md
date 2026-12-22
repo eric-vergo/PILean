@@ -770,13 +770,14 @@ none of their syntax.
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Dynkin diagrams of finite and affine types | dynkin-diagrams | absent | F3 | G-15 Dynkin diagrams | exact: nodes, bond multiplicities and arrow directions are those of the Cartan matrix given as data |
-| Root systems of rank 2 with chambers | rank-2-roots | absent | F3 | G-16 Root systems | exact: every root, in the rationals with root 3 where needed; decidable: closed under its reflections |
+| Dynkin diagrams of finite and affine types | dynkin-diagrams | present: `Algebra.Cartan.draw`, `Algebra.DynkinType` (finite, affine, twisted; filled and crossed vertices) | F3 | G-15 Dynkin diagrams; built (F3): `picture-algebra-finite-types`, `picture-algebra-affine-types`, `picture-algebra-other-diagrams` | exact: nodes, bond multiplicities and arrow directions are those of the Cartan matrix, which is read back from them; decidable: a Cartan matrix, its type; the places: illustration |
+| Root systems of rank 2 with chambers | rank-2-roots | present: `Algebra.Rank2` | F3 | G-16 Root systems; built (F3): `picture-algebra-root-systems`, `picture-algebra-more-root-systems` | exact: every root, in the rationals with root 3 where needed; proved: the axioms of a root system with its base |
+| Weight diagrams of rank 2 | rank-2-roots | present: `Algebra.Rank2.weightDiagram` | F3 | built (F3): `picture-algebra-weights` | exact: the places of the weights; decidable: the multiplicities add up to the dimension and are equal on the orbits of the Weyl group |
 | Knots from a stored table of diagrams | knots; spath3 | present: `Topology.knot`, `Topology.link` (the 14 prime knots and 18 links up to seven crossings), `LinkDiagram` | F3 | G-25 Trefoil and figure-eight; built (F3): `picture-topology-knots`, `picture-topology-knot-table` | exact: the crossings (which strand is over), their signs, the Jones polynomial; the curve shapes: illustration; the type of the knot: tested by invariants |
 | Torus knots | knots (by a parametric curve) | present: `Topology.torusKnot` | F3 | G-25 Trefoil (as the torus knot of type 2, 3); built (F3): `picture-topology-torus-knots` | exact: the parameters and the crossings with their signs; the curve: illustration |
 | Knot laid out from an arbitrary code | no TikZ package does this | absent | not supported this round | none | none |
 | Braids | braids | present: `Topology.BraidWord` with `diagram`, `closure` and `ring`; `FinPerm.wiring` (straight strands, crossings without over and under) | F3 | G-27 Braid and its closure; built (F3): `picture-topology-braid` | exact: the braid word, the sign of the crossing of each letter; decidable: the permutation of the strands |
-| String diagrams of monoidal categories | no single standard package (drawn with TikZ nodes and curves) | absent | F3 | G-32 Zig-zag identities | exact: the boxes, wires and their connections as data; wire shapes: illustration |
+| String diagrams of monoidal categories | no single standard package (drawn with TikZ nodes and curves) | present: `Algebra.StringDiagram` (regions without color) | F3 | G-32 Zig-zag identities; built (F3): `picture-algebra-monoid-laws`, `picture-algebra-duals-braids` | exact: the boxes, the wires and which ends each strand joins; wire shapes: illustration; that two diagrams are isotopic is not claimed |
 | Young diagrams and tableaux | ytableau; youngtab | present: `Diagram.YoungShape`, `Tableau` (English and French) | R5 | G-19 Young's lattice | exact: the cells and entries |
 | Skew shapes and colored cells in tableaux | ytableau | absent | R5 | G-19 Young's lattice (variant) | exact: the cells |
 | Plane lattices with a fundamental domain | no special package | present: `Diagram.PlaneLattice` | R5 | G-34 Lattice-point count | exact: the dots are the lattice points of the window |
@@ -808,6 +809,8 @@ none of their syntax.
 | Reidemeister moves | knots; spath3 | present: `Topology.reidemeister1`, `reidemeister2`, `reidemeister3` | F3 | built (F3): `picture-topology-moves` | exact: the ends and the crossings of the two sides, the Kauffman bracket; the curve shapes: illustration |
 | Surfaces with handles, and cobordisms, as line drawings | no special package | present: `Topology.ClosedSurface`, `Topology.Cobordism` | F3 | built (F3): `picture-topology-surfaces`, `picture-topology-cobordisms` | exact: the numbers of handles, crosscaps, pieces and circles; the lines: illustration |
 | Covering spaces | no special package | present: `Topology.RoseCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered` | F3 | built (F3): `picture-topology-coverings`, `picture-topology-circle-covers` | exact: the lifts of a covering of a wedge of circles; decidable: connected, regular; the helix and the stack of disks: illustration |
+| Lattices of subgroups and of fields with their degrees | no special package | present: `Algebra.IndexLattice`, `Diagram.FinMagma.subgroupLattice` | F3 | G-17 Galois correspondence; built (F3): `picture-algebra-galois`, `picture-algebra-subgroups`, `picture-algebra-symmetric-group` | exact: the covers and the degrees; decidable: the sets are subgroups, the order is a lattice, the degrees multiply; the names of fields are not checked |
+| Pages of a spectral sequence | spectralsequences; sseq | present: `Algebra.SpectralSequence` with `draw`, `row` and `film` | F3 | built (F3): `picture-algebra-circle-bundle`, `picture-algebra-path-fibration`, `picture-algebra-gradings` | exact: the places, the groups and the arrows; decidable: the bidegree of each differential, the composite of two is zero, the degree of each extension |
 
 ## Table 6: Manim Community
 
@@ -1126,10 +1129,10 @@ package, the rows marked "kept" among them.
 | Table 2: pgfplots | 73 | 39 | 2 | 32 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 51 | 4 | 4 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 16 | 23 | 43 | 80 | 2 |
-| Table 5: specialized mathematical pictures | 38 | 22 | 4 | 12 | 35 | 3 |
+| Table 5: specialized mathematical pictures | 41 | 28 | 4 | 9 | 38 | 3 |
 | Table 6: Manim Community | 115 | 18 | 42 | 55 | 97 | 18 |
 | Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 599 | 210 | 146 | 243 | 539 | 60 |
+| All capability tables | 602 | 216 | 146 | 240 | 542 | 60 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

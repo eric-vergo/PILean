@@ -3,6 +3,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
+import PILean.Algebra
+import PILean.Algebra.Basic
+import PILean.Algebra.Cartan
+import PILean.Algebra.Dynkin
+import PILean.Algebra.IndexLattice
+import PILean.Algebra.RootSystem
+import PILean.Algebra.SpectralScene
+import PILean.Algebra.SpectralSequence
+import PILean.Algebra.StringDiagram
+import PILean.Algebra.Subgroup
+import PILean.Algebra.Weights
 import PILean.Anim
 import PILean.Anim.Animation
 import PILean.Anim.Apng
@@ -299,6 +310,17 @@ covers, sorted by path, as the files were when this module was compiled. -/
 def auditSources : Array (String × String) := #[
   (".lake/build/leantex/BUILD", include_str "../../.lake/build/leantex/BUILD"),
   ("PILean.lean", include_str "../../PILean.lean"),
+  ("PILean/Algebra.lean", include_str "../../PILean/Algebra.lean"),
+  ("PILean/Algebra/Basic.lean", include_str "../../PILean/Algebra/Basic.lean"),
+  ("PILean/Algebra/Cartan.lean", include_str "../../PILean/Algebra/Cartan.lean"),
+  ("PILean/Algebra/Dynkin.lean", include_str "../../PILean/Algebra/Dynkin.lean"),
+  ("PILean/Algebra/IndexLattice.lean", include_str "../../PILean/Algebra/IndexLattice.lean"),
+  ("PILean/Algebra/RootSystem.lean", include_str "../../PILean/Algebra/RootSystem.lean"),
+  ("PILean/Algebra/SpectralScene.lean", include_str "../../PILean/Algebra/SpectralScene.lean"),
+  ("PILean/Algebra/SpectralSequence.lean", include_str "../../PILean/Algebra/SpectralSequence.lean"),
+  ("PILean/Algebra/StringDiagram.lean", include_str "../../PILean/Algebra/StringDiagram.lean"),
+  ("PILean/Algebra/Subgroup.lean", include_str "../../PILean/Algebra/Subgroup.lean"),
+  ("PILean/Algebra/Weights.lean", include_str "../../PILean/Algebra/Weights.lean"),
   ("PILean/Anim.lean", include_str "../../PILean/Anim.lean"),
   ("PILean/Anim/Animation.lean", include_str "../../PILean/Anim/Animation.lean"),
   ("PILean/Anim/Apng.lean", include_str "../../PILean/Anim/Apng.lean"),
