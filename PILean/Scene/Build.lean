@@ -46,6 +46,7 @@ A clip that names no duration takes `clipDur` (1 second); a fade takes `fadeDur`
   `turnsDots`.
 * Groups: `seq`, `together`, `lagged`.
 * Slots: `motion`, `custom`.
+* Ways of a change: `copyTo`, `Clip.turning`, `Clip.fading`, `Clip.fadingPieces`.
 * `box`: a rectangle that turns.
 * `formula`, `part`: a formula as a node, and the id of one of its parts.
 -/
@@ -82,7 +83,8 @@ def appear (n : String) : Clip K := .act n .appear 0 .smooth
 /-- The object exits with no transition. Manim: `Scene.remove`. -/
 def vanish (n : String) : Clip K := .act n .vanish 0 .smooth
 
-/-- The formula is written (an entrance). Manim: `Write`. -/
+/-- The formula, or a part of one, is written (an entrance): the border of each glyph is drawn
+and then filled, one glyph after the other. Manim: `Write`. -/
 def write (n : String) : Clip K := .act n .write clipDur .smooth
 
 /-- The formula is unwritten (an exit). Manim: `Unwrite`. -/
@@ -143,15 +145,55 @@ def toLayer (n : String) (layer : Layer) : Clip K := .act n (.setZ layer) 0 .smo
 /-- The object becomes the element `e`. Manim: `Mobject.become`. -/
 def become (n : String) (e : Elem K) : Clip K := .act n (.become e) 0 .smooth
 
-/-- The object changes shape into `to` and keeps its name. The shapes between the two ends are
-an illustration. Manim: `Transform`. -/
+/-- The object changes shape into `to` and keeps its name: the points of its outlines go to
+matching points of the outlines of `to` (`PILean.Morph.match?`). It starts as it stands, with
+its paint and its opacity, and ends as `to` is written, where the object is then; an act that runs
+with the morph or comes later is on the new shape. The shapes between the two ends are an
+illustration. Manim: `Transform`. -/
 def morph (n : String) (to : Elem K) : Clip K := .act n (.morph to) clipDur .smooth
 
 /-- The object changes into the object `by_`, which takes its place. Manim:
 `ReplacementTransform`. -/
 def replace (n by_ : String) : Clip K := .act n (.replace by_) clipDur .smooth
 
-/-- The formula changes into the formula `tex`, part by part. Manim: `TransformMatchingTex`. -/
+/-- A copy of the object changes into the object `by_`, and the object stays. Manim:
+`TransformFromCopy`. -/
+def copyTo (n by_ : String) : Clip K := .act n (.replace by_ { copy := true }) clipDur .smooth
+
+/-- The clip with another way of its morphs and replacements. -/
+def Clip.morphing (c : Clip K) (f : Morphing → Morphing) : Clip K :=
+  c.mapLeaves fun
+    | .act n (.morph to how) d r => .act n (.morph to (f how)) d r
+    | .act n (.replace b how) d r => .act n (.replace b (f how)) d r
+    | l => l
+
+/-- The clip with the points of its morphs, replacements and matching morphs on arcs of `q` of a
+full turn, counterclockwise. Manim: `path_arc`, `ClockwiseTransform`, `CounterclockwiseTransform`
+(a turn of `-1 / 2` and of `1 / 2`). -/
+def Clip.turning (c : Clip K) (q : Turn) : Clip K :=
+  (c.morphing fun h => { h with turn := q }).mapLeaves fun
+    | .act n (.matchTo tex keys _) d r => .act n (.matchTo tex keys q) d r
+    | l => l
+
+/-- The clip with its morphs and replacements as fades: the first drawing is stretched to the box
+of the second and fades out, and the second comes from the box of the first and fades in. Manim:
+`FadeTransform`. -/
+def Clip.fading (c : Clip K) : Clip K := c.morphing fun h => { h with kind := .fade }
+
+/-- The clip with its morphs and replacements as fades of each part by itself. Manim:
+`FadeTransformPieces`. -/
+def Clip.fadingPieces (c : Clip K) : Clip K := c.morphing fun h => { h with kind := .pieces }
+
+/-- The formula changes into the formula `tex`, part by part, and ends as `tex` is written. The
+symbols of both formulas are paired in the order of reading, so that as much as possible stays in
+order; a term that changes its place goes to the nearest term that is equal to it; the rest fades.
+A pair in `keys` sends the part of the first name in the formula to the part of the second name in
+`tex`. The names are those of `part` (`"3#2"` is the second `3`), and a key that names no part is
+reported.
+
+What was done to the parts of the formula before the change (a paint, a fade, a move) blends away
+during the change. An act on a part that starts after the change names a part of `tex`. Manim:
+`TransformMatchingTex`. -/
 def matchTo (n : String) (tex : String) (keys : List (String × String) := []) : Clip K :=
   .act n (.matchTo tex keys) clipDur .smooth
 
@@ -376,8 +418,16 @@ def box (lo hi : K × K) : Elem K :=
 /-- A formula as a node with the name `n`: the LaTeX source `tex` in mathematics mode. -/
 def formula [Scalar K] (n : String) (tex : String) : Elem K := node n ("$" ++ tex ++ "$")
 
-/-- The id of a part of the formula `f`: occurrence `k` of the source text `src`, or the part
-with the tag `src`. -/
+/-- The id of a part of the formula `f`, by its source text `src`: every occurrence of `src`, or
+with a number `k` the occurrence `k`, counted from 1 in the order of reading. A number that is too
+large is reported.
+
+A part is what the typesetter sets as one: a symbol, a number, a group in braces, a command with
+its arguments, or one of these with its scripts (`3`, `\pi`, `b^2`, `\frac{a}{b}`). Spaces in `src`
+do not count. A run of terms such as `7 - 3` is no part; write it as `\htmlId{rest}{7 - 3}` in the
+formula, and `#rest` names it. The acts `paint`, `flash`, `indicate`, `wiggle`, `pulse`, `turn`,
+`scale`, `slide`, `fade`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`, `unwrite`, `create` and
+`uncreate` take a part, and so does a box that fits around elements (`Picture.fit`). -/
 def part (f : String) (src : String) (k : Nat := 0) : String :=
   if k = 0 then f ++ "." ++ src else f ++ "." ++ src ++ "#" ++ toString k
 

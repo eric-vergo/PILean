@@ -98,6 +98,9 @@ structure TextPiece where
   parent : Option Nat := none
   /-- The source text of the piece, if it has one. -/
   text : Option String := none
+  /-- The number of the piece among the pieces with its source text, from 1 in reading order; 0
+  without a source text. -/
+  occurrence : Nat := 0
   /-- The box of the outline of the piece (of its leaves, for a group): left, top, right,
   bottom. -/
   box : Rat × Rat × Rat × Rat
@@ -199,7 +202,8 @@ def tableKey (s : String) (st : TextStyle) : String :=
 
 /-- The engine `e` with the texts `texts` set once, in advance: a table of their results that
 `set?`, `measure`, `shape`, `problem?`, `warnings` and `width` read, so that a figure that measures,
-draws and checks each text several times sets it once. A text that is not in the table is set
+draws and checks each text several times sets it once. The pieces of a text of the table
+(`pieces?`) are made when they are first read, and once. A text that is not in the table is set
 by `e`. It is a value like any other (no cache of the process): the table belongs to the figure
 whose texts it holds. The engine of an estimator is returned as it is.
 
@@ -217,8 +221,16 @@ def prepare (e : TextEngine) (texts : Array (String × TextStyle)) : TextEngine 
         let k := tableKey s st
         if m.contains k then m else m.insert k (f s st)
     let g := fun (s : String) (st : TextStyle) => (table[tableKey s st]?).getD (f s st)
+    let named : Std.HashMap String (Thunk (Except String (Array TextPiece))) :=
+      match e.pieces? with
+      | none => {}
+      | some h => texts.foldl (init := {}) fun m (s, st) =>
+        m.insertIfNew (tableKey s st) (Thunk.mk fun _ => h s st)
     { e with
       set? := some g
+      pieces? := e.pieces?.map fun h s st => match named[tableKey s st]? with
+        | some t => t.get
+        | none => h s st
       measure := fun s size => match g s (styleOf size 1) with
         | .ok t => Float.ofInt t.width.num / Float.ofNat t.width.den
         | .error _ => e.measure s size

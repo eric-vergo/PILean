@@ -575,6 +575,64 @@ def Leaf.name {K : Type} : Leaf K → String
   | .path n .. | .node n .. | .coord n _ | .fit n .. | .annot n .. | .raster n .. => n
   | .misused _ l => l.name
 
+/-! ### Changes between two drawings -/
+
+/-- How a drawing changes into another one. -/
+inductive MorphKind where
+  /-- The outlines of the one go to the outlines of the other, point by point
+  (`PILean.Morph.match?`). -/
+  | shape
+  /-- The one, as a whole, is stretched to the box of the other and fades out, and the other
+  comes from the box of the one and fades in. -/
+  | fade
+  /-- Like `fade`, for each pair of parts. -/
+  | pieces
+  /-- The parts of a formula go to the parts of the other formula with the same source text or
+  the same glyph, or with the name that a pair of `keys` gives; the rest fades. -/
+  | formula (keys : List (String × String) := [])
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The options of a change of a drawing into another one. -/
+structure Morphing where
+  /-- What the shapes between the two are. -/
+  kind : MorphKind := .shape
+  /-- The turn of the ways of the points, counterclockwise: 0 for straight ways, `1 / 2` for half
+  circles. -/
+  turn : Turn := 0
+  /-- True if the first drawing stays, and a copy of it changes. -/
+  copy : Bool := false
+  deriving DecidableEq, Repr, Inhabited
+
+/-- What is done to a part of the text of a node, beyond its style. -/
+structure PartChange (K : Type) where
+  /-- The transformation of the part, in world units with the center of the box of the part at the
+  origin. -/
+  pose : Xform K := {}
+  /-- The fraction of the part that is written, when it is not written in full. -/
+  written : Option Rat := none
+  deriving DecidableEq, Repr, Inhabited
+
+/-- A change that the elements of a scope are in: the renderer draws them together, by what is
+drawn between the two ends of the change. The scope is a declared illustration. -/
+inductive Change (K : Type) where
+  /-- The elements change into those of the scope with `enter` and the same key, and are drawn
+  with them. -/
+  | leave (key : String)
+  /-- The elements of the scope with `leave` and the same key change into these: the fraction `p`
+  of the change is done. -/
+  | enter (key : String) (p : Rat) (how : Morphing := {})
+  /-- The fraction `p` of the elements is written, stroke by stroke. -/
+  | write (p : Rat)
+  /-- The named parts of the texts of the elements are changed. -/
+  | parts (cs : List (String × PartChange K))
+  deriving DecidableEq, Repr
+
+/-- The reason that the resolver lists for the elements inside a change. -/
+def Change.why {K : Type} : Change K → String
+  | .leave _ | .enter .. => "the shapes between the two ends of a morph"
+  | .write _ => "the strokes of a formula that is being written"
+  | .parts _ => "the parts of a text that move by themselves"
+
 /-- The options of a scope. -/
 structure Scope (K : Type) where
   /-- The name: the names of the scope's elements are under it (`scope.element`). -/
@@ -596,6 +654,8 @@ structure Scope (K : Type) where
   /-- Why the scope's elements are an illustration, when the author declares them one: no theorem
   speaks about what they show. -/
   illustration : Option String := none
+  /-- The change that the scope's elements are in: they are then an illustration. -/
+  change : Option (Change K) := none
   /-- True if a modifier made the scope around one element (to move it, to clip it): a modifier
   of an element then applies to the element inside. -/
   wrapper : Bool := false

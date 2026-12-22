@@ -90,6 +90,8 @@ The routes, and what is refused:
 27. `lens`: every second view of the picture (`Picture.lenses`): its box covers what is under it,
     and it draws the marks a second time at another place. So are marks that are fixed to the page
     (`Picture.pinned`): they are drawn away from their places, over the rest.
+28. `change`: every scope in a change (`Scope.change`): its elements are drawn at other places and
+    with other shapes than their own.
 
 The styles checked are the style of every mark (its scopes' changes and its own, as resolution
 merged them), every named style of the picture (`Picture.styles`), the style of the frame, and the
@@ -167,6 +169,8 @@ inductive Hide where
   | glyph
   /-- A mark drawn on an earlier fill whose color differs too little from its own. -/
   | under
+  /-- A scope in a change, whose elements are not drawn as they are. -/
+  | change
   deriving DecidableEq, Repr, Inhabited
 
 namespace Hide
@@ -180,7 +184,7 @@ def word : Hide → String
   | .shapeOffset => "shapeOffset" | .tip => "tip" | .labelDistance => "labelDistance"
   | .frame => "frame" | .lens => "lens" | .collapse => "collapse" | .text => "text"
   | .wide => "wide"
-  | .glyph => "glyph" | .under => "under"
+  | .glyph => "glyph" | .under => "under" | .change => "change"
 
 /-- The least opacity of a line, a fill, a text or a scope, as a product (route 3). -/
 def minOpacity : Rat := 1 / 4
@@ -755,7 +759,8 @@ def hidden (pic : Picture K) : List (String × Hide) :=
     at_ g.id ((match g.clip with
         | some _ => if g.clipInverse then [.clipOut] else [.clip]
         | none => []) ++
-      (if g.opacity.any (· < Hide.minOpacity) then [.opacity] else []))
+      (if g.opacity.any (· < Hide.minOpacity) then [.opacity] else []) ++
+      (if g.change.isSome then [.change] else []))
   let styles := pic.styles.flatMap fun (n, s) => at_ n s.hides
   let shapes := pic.shapes.flatMap fun (n, d) =>
     at_ n (if d.outline.any (fun s => s.coords.any fun b => b.dx != 0 || b.dy != 0) ||

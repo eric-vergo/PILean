@@ -99,6 +99,8 @@ import PILeanManual.Api.PILean.Panel.Basic
 import PILeanManual.Api.PILean.Panel.Crowded
 import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Panel.Plane
+import PILeanManual.Api.PILean.Path.Morph
+import PILeanManual.Api.PILean.Path.Tween
 import PILeanManual.Api.PILean.Pdf.Check
 import PILeanManual.Api.PILean.Pdf.Figures
 import PILeanManual.Api.PILean.Pdf.Object
@@ -128,6 +130,7 @@ import PILeanManual.Api.PILean.Picture.Render
 import PILeanManual.Api.PILean.Picture.Resolve
 import PILeanManual.Api.PILean.Picture.Scalar
 import PILeanManual.Api.PILean.Picture.Style
+import PILeanManual.Api.PILean.Picture.TeXParts
 import PILeanManual.Api.PILean.Picture.Theme
 import PILeanManual.Api.PILean.Picture.Tips
 import PILeanManual.Api.PILean.Picture.Visibility
@@ -375,6 +378,9 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
   {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`],
   {ref "api-PILean.Panel.Plane"}[`PILean.Panel.Plane`]
+* *Path*:
+  {ref "api-PILean.Path.Morph"}[`PILean.Path.Morph`],
+  {ref "api-PILean.Path.Tween"}[`PILean.Path.Tween`]
 * *Pdf*:
   {ref "api-PILean.Pdf.Check"}[`PILean.Pdf.Check`],
   {ref "api-PILean.Pdf.Figures"}[`PILean.Pdf.Figures`],
@@ -406,6 +412,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Resolve"}[`PILean.Picture.Resolve`],
   {ref "api-PILean.Picture.Scalar"}[`PILean.Picture.Scalar`],
   {ref "api-PILean.Picture.Style"}[`PILean.Picture.Style`],
+  {ref "api-PILean.Picture.TeXParts"}[`PILean.Picture.TeXParts`],
   {ref "api-PILean.Picture.Theme"}[`PILean.Picture.Theme`],
   {ref "api-PILean.Picture.Tips"}[`PILean.Picture.Tips`],
   {ref "api-PILean.Picture.Visibility"}[`PILean.Picture.Visibility`]
@@ -725,6 +732,10 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Panel.Plane}
 
+{include 1 PILeanManual.Api.PILean.Path.Morph}
+
+{include 1 PILeanManual.Api.PILean.Path.Tween}
+
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Figures}
@@ -782,6 +793,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Picture.Scalar}
 
 {include 1 PILeanManual.Api.PILean.Picture.Style}
+
+{include 1 PILeanManual.Api.PILean.Picture.TeXParts}
 
 {include 1 PILeanManual.Api.PILean.Picture.Theme}
 

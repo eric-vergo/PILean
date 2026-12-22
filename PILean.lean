@@ -48,6 +48,8 @@ import PILean.Plane.Motion
 import PILean.Plane.MotionPlan
 import PILean.Plane.MotionOutput
 import PILean.Plane.MotionPanels
+import PILean.Path.Morph
+import PILean.Path.Tween
 import PILean.Diagram.Basic
 import PILean.Diagram.Graph
 import PILean.Diagram.Hasse
@@ -173,6 +175,7 @@ import PILean.Topology.Link
 import PILean.Topology.Polygon
 import PILean.Topology.Reidemeister
 import PILean.Topology.Surface
+import PILean.Picture.TeXParts
 
 /-!
 # PILean

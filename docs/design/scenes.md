@@ -12,11 +12,14 @@ proofs) and their theorems in `PILeanTest/SceneTheorems.lean`; the scenes with a
 follows, insets, trails, numbers and effects are in `PILeanTest/SceneCamera.lean`, with
 `SceneCameraChecks.lean` and `SceneCameraTheorems.lean`.
 
+The shapes between the ends of a morph, the writing of a formula and the parts of a formula are in
+`PILean/Path/Morph.lean` (the matcher) and `PILean/Path/Tween.lean` (section 5), with their checks
+in `PILeanTest/Morphs.lean`.
+
 The writers of GIF, animated PNG, PNG files, video and slides are `PILean/Scene/Bake.lean`,
 `Video.lean` and `Slides.lean`; the writer of one animated SVG file for a page is
-`PILean/Scene/Web.lean`, with `Track.lean` and `Drawn.lean`. The key-frame motions as clips, the
-morph and the formulas are later packages. All of them read the values that this note describes and
-agree with `Scene.at`.
+`PILean/Scene/Web.lean`, with `Track.lean` and `Drawn.lean`. The key-frame motions as clips are a
+later package. All of them read the values that this note describes and agree with `Scene.at`.
 
 ## 1. A scene in one page
 
@@ -71,11 +74,24 @@ pose and its place. Its names stay where the object is, so an element that refer
 move when the object exits: a segment between two dots stays where the first dot was when that
 dot fades out.
 
-**Parts of a formula** are named under the formula: `part "eq" "c^2"` is the id `"eq.c^2"`.
-`Scene.at` reaches a part by `Picture.modifyPart`; a part takes a paint, and another act on a part
-is a problem (`partAct`) until package A6 gives the parts their shapes. With the built-in
-lettering, a paint of a part is in the picture but is not drawn: the lettering draws a text in
-one ink.
+**Parts of a formula** are named under the formula: `part "eq" "c^2"` is the id `"eq.c^2"`. A part
+is what the typesetter sets as one: a symbol, a number, a group, a command with its arguments, or
+one of these with its scripts. Spaces do not count. `part "eq" "3"` is every `3` of the formula, and
+`part "eq" "3" 2` (the name `3#2`) is the second one in the order of reading. A run of terms
+(`7 - 3`) is no part, unless the formula tags it: `\htmlId{rest}{7 - 3}` is the part `#rest`.
+`Picture.hasPart` reads this from the source text.
+
+A part takes a paint, a fade, a turn, a slide, a scaling, an entrance, an exit, `write` and
+`unwrite`, and so `indicate`; another act on a part (a morph, a place on a path, a layer) is the
+problem `partAct`. An act on a part is on the text that the formula has when the act starts: a part
+or an occurrence that this text does not have is `unknownObject`, and when the formula gets another
+text, the states of the parts of the text before do not pass to it (`PartTrack`). A
+name can have a dot: `eq.0.5` is the part `0.5` of `eq`. A paint and an opacity are changes of
+style of the part (`Elem.part`), and are exact. The place of a part is the typesetter's, so a move
+or a scaling of a part is an illustration (`glyphs`). `fit "k" [part "eq" "c^2"]` is a box around a
+part, and `morph "k" (fit "" [part "eq" "b^2"])` takes it to another. The built-in lettering has no
+parts: it draws the whole text, and an act on a part is then in the picture but not in the
+drawing.
 
 ## 3. Clips and combinators
 
@@ -185,14 +201,14 @@ the marks of that state exactly is its own question (`Picture.inexact`, section 
 | Along a path | `along n path`, `alongPart n path lo hi` | the origin of the object at the fraction `lo + (hi − lo) p` of the length of the path; the object keeps its direction | place | exact on a path of straight segments whose lengths the field holds; else `length` |
 | Fade | `fadeIn n`, `fadeOut n`, `fade n to` | the opacity | opacity | exact |
 | Trim | `create n`, `uncreate n`, `trim n lo hi` | the drawn fractions of the outline; the fill has the opacity of the drawn fraction | trim | exact on an outline of straight segments whose lengths the field holds; else `length` |
-| Morph | `morph n e`, `replace n m` | the two shapes cross-fade (package A5 matches their points) | shape; opacity for `replace` | illustration (`between`) |
+| Morph | `morph n e`, `replace n m`, `copyTo n m` | the outlines go to each other, point to matching point | shape; `replace` also takes the first object off the stage | illustration (`between`) |
 | Paint | `paint n role` | the mixture of the ink that the object shows (its own, or that of the scopes around it as they are painted) and the role, at `p`, for the line, the flat fill and the text | paint | exact |
 | Layer | `toLayer n l` | the layer | layer | exact |
 | Become, enter, exit | `become n e`, `appear n`, `vanish n` | from the start of the clip | shape, presence | exact |
 | Border, then fill | `borderThenFill n`, its reverse | the outline is drawn in the first half with no fill; the fill fades in during the second | trim | as a trim |
 | Effect | `circumscribe n`, `focusOn n`, `passingFlash n`, `wave n`, `broadcast n` | what the effect draws (below); the state of the object does not change | effect | illustration (`effect`) |
-| Write | `write n`, `unwrite n` | the strokes and the text fade in with the drawn fraction | trim | illustration (`glyphs`) |
-| Matching morph | `matchTo n tex keys` | the two formulas cross-fade (package A6 matches the parts) | shape | illustration (`glyphs`) |
+| Write | `write n`, `unwrite n` | the outline of each shape or glyph is drawn, then filled, one after another | trim | illustration (`glyphs`) |
+| Matching morph | `matchTo n tex keys` | the parts that both formulas have travel, the others fade in place; ends as `tex` is written | shape | illustration (`glyphs`) |
 
 **Lengths.** The end of the drawn part of an outline and a place on a path are at a fraction of
 a length, measured where the outline is drawn. They are exact when the outline is one path of
@@ -263,6 +279,54 @@ problem `badValue`.
 
 **Shapes that turn.** `box lo hi` is a rectangle as a polygon through its four corners, and
 `Picture.rect` with two points as corners turns with its scope too (section 15).
+
+**The look at the ends of a morph.** A morph and a `matchTo` start with the object exactly as it
+stands: with the paints, the opacity and the drawn part that acts have given it. They end with the
+new shape as it is written: what acts that ended before the change did to the look is gone, for the
+object and for the parts of a formula. An act that runs with the change, or starts later, is on the
+new shape too, whatever the order of the play is. The pose, the place and the layer say where the
+object is, and stay. An object of which nothing is drawn stays so (`Track.settled`,
+`Delta.next`). `become`, a motion and a custom clip change the shape and keep the look.
+
+**Shapes between two ends.** At its two ends a morph is exactly the one picture and the other: the
+state has no morph there. Between them the element is a scope that leaves and a scope that enters
+(`Scope.change`), declared an illustration, and the renderer draws the shapes between
+(`Morph.tweens`). The rules are these.
+
+* *Points.* `Morph.match? : Region → Region → Option Pair` gives two outlines with the same
+  commands that draw what the two regions draw. Lines and curves are cut at equal parts of the
+  length. A closed contour takes the start, and an open one the direction, that moves its points
+  least about the centers of the two shapes; the outer contours of filled regions go
+  counterclockwise and their holes clockwise, so the area does not turn over. An outer contour
+  takes its holes with it. A hole with no partner opens at a point or closes to one, and a shape
+  that goes to several is copied. A shape goes to a point where the other outline is that point.
+  Several contours that are open are closed for a fill. A fill that the non-zero rule cannot keep
+  (contours of opposite directions that overlap or lie on each other) goes by the even-odd rule, or
+  is made simple first; its line is then matched by itself.
+* *Dashes.* The dashes of a line start where the line starts at the end that they belong to
+  (`Pair.startedAs`). Two dashed lines whose starts do not go to each other cross-fade.
+* *Cost.* The outlines of a morph are matched once: `Drawing.matchings` has the matchings of a
+  picture and `DrawOptions.matchings` gives them to the next one (`Picture.drawings`). An object
+  that also moves or is scaled during its morph has other outlines at each time, and is matched
+  again.
+* *Drawings.* The scopes and the leaves of the two elements are paired by name, then in order; the
+  leaves of a longer list start on, or end at, a leaf of the shorter one and fade. Flat colors go
+  along sRGB, as in a browser; a pattern and a shading cross-fade inside the moving outline.
+* *Turns.* `c.turning q` puts the points on arcs of `q` of a full turn, counterclockwise when
+  positive. In a formula each glyph goes on an arc and stays upright.
+* *Fades.* `c.fading` stretches the one drawing to the box of the other as they cross-fade;
+  `c.fadingPieces` does this for each leaf.
+* *Formulas.* `matchTo` pairs first the parts that a key names (`("x^2", "x")`, `("3#2", "y")`),
+  then the most symbols that keep their order of reading, then the terms that change their place,
+  the largest first and each with the nearest equal one. A sign does not cross a relation sign. A
+  pair travels; the rest fades where it is. So in `x + 3 - 3 = 7 - 3` to `x = 7 - 3` the canceled
+  terms fade, and nothing crosses the equals sign. The new formula ends as it is written.
+* *Writing.* The outlines are drawn one after another, each starting before the one before it is
+  done, and each is filled when its outline is closed.
+
+The names of the elements inside the new shape are kept apart from the names of the picture while
+both shapes are drawn (`freshEnd`). `Drawing.tweens` has the pairs of a picture in a change, for a
+writer that animates the outlines itself.
 
 ## 6. Trackers, dependent elements and functions of time
 
@@ -467,7 +531,10 @@ the channel `place` and overlap.
 * a turn or a scaling about a center that is not exact, a camera that follows an object without a
   place, and a trail of one (`noCenter`, sections 5 to 7);
 * two moves of one camera that do not go together (section 7);
-* an act other than a paint on a part of a formula;
+* an act on a part of a formula that a part does not take, and an act on a part that the formula
+  does not have at that time;
+* a matching morph of an object that is not a formula, and a key of one that names no part (an error
+  of the drawing when only the typesetter can tell, or when two keys name one part);
 * a value outside its range (`badValue`): an opacity outside `[0, 1]`, a drawn part that is not
   `0 ≤ lo ≤ hi ≤ 1`, a fraction of a path outside `[0, 1]`, a key time of a motion outside the
   motion, a height of the camera, a zoom, a frame or the length of a crossfade that is not

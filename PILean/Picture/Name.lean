@@ -29,6 +29,7 @@ and in the kernel.
 
 * `validSegment`, `nameKey?`, `positional`, `joinId`, `joinBytes`: the grammar of names.
 * `Key`, `keyOf`, `Key.join`: keys.
+* `partSplits`: the ways to read an id as a node and a part of its text.
 * `Trie`, `Trie.find?`, `Trie.insert`: the table of names.
 
 ## Main results
@@ -89,6 +90,32 @@ def positional (i : Nat) : String := "#" ++ toString i
 /-- The id with the segment `seg` under the id `scope` of a scope (`""` at the top). -/
 def joinId (scope seg : String) : String :=
   if scope.isEmpty then seg else scope ++ "." ++ seg
+
+/-- True if the bytes `xs` start the bytes `ys`. -/
+def startsBytes : (xs ys : List Nat) → Bool
+  | [], _ => true
+  | _, [] => false
+  | x :: xs, y :: ys => x == y && startsBytes xs ys
+
+/-- The number of places at which the bytes `xs` are in the bytes `ys`. -/
+def countBytes (xs : List Nat) : List Nat → Nat
+  | [] => 0
+  | y :: ys => (if startsBytes xs (y :: ys) then 1 else 0) + countBytes xs ys
+
+/-- True if the byte is a letter of ASCII. -/
+def letterByte (b : Nat) : Bool := (65 ≤ b && b ≤ 90) || (97 ≤ b && b ≤ 122)
+
+/-- The splits of the characters `cs` at their dots, put in front of `acc`: the characters before
+the dot (after those of `before`, which are in reverse order) and those after it. -/
+def dotSplits : (before cs : List Char) → List (String × String) → List (String × String)
+  | _, [], acc => acc
+  | before, c :: cs, acc =>
+    dotSplits (c :: before) cs
+      (if c == '.' then (String.ofList before.reverse, String.ofList cs) :: acc else acc)
+
+/-- The ways to read the id `n` as a node and the name of a part of its text: every split at a
+dot, the longest node first (a name of a part can have dots, as `0.5` does). -/
+def partSplits (n : String) : List (String × String) := dotSplits [] n.toList []
 
 /-- The key of the separator. -/
 def Key.dot : Key := byteBits sepByte

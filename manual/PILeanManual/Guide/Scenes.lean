@@ -96,7 +96,7 @@ takes half a second. `appear`, `vanish`, `become` and `toLayer` take no time.
   `unwrite`, `borderThenFill`, `growArrow`, `growFrom`, `shrinkTo`, `spinIn`, `spiralIn`.
 * Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
   `alongPart`.
-* Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
+* Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `copyTo`, `matchTo`.
 * Emphasis: `indicate`, `wiggle`, `pulse`, `flash`, `blink`, `circumscribe`, `focusOn`,
   `passingFlash`, `wave`, `broadcast`. Each returns the object to its state. The last five are
   effects: what an effect draws between its ends is an illustration.
@@ -113,6 +113,10 @@ A modifier follows a clip:
   path, an entrance and an exit have a reverse only when the rate ends at 1. A clip that goes to
   a value from the present value, for example a fade to an opacity, has no reverse. Clips
   together that move one object have no reverse.
+
+* `c.turning q`: the points of a morph go on arcs of `q` of a full turn.
+* `c.fading`, `c.fadingPieces`: a morph is a fade from the one drawing to the other, as a whole or
+  for each part.
 
 A paint goes to a role of the theme (for example `.accent 1`), never to a fixed color. Thus one
 scene draws in the light theme and in the dark theme.
@@ -139,6 +143,54 @@ duration. A scene that loops with a cut must end as it starts ({name}`PILean.Sce
 the dots turn by a full turn, so they end where they start. An object that is not drawn keeps its
 pose: if the dots turned by half a turn, the scene would not close, though no dot is drawn at the
 end. Such a scene loops with a crossfade.
+
+# Morphs and Parts of Formulas
+%%%
+tag := "scenes-morphs"
+%%%
+
+`morph n e` changes the shape of the object `n` to the shape of the element `e`. `replace n m`
+changes the object `n` to the object `m` of the stage. `copyTo n m` does the same and keeps `n`. The
+two elements can have different numbers of corners, holes and parts. Between the two ends each
+outline goes to its matching outline. A morph starts with the object as it is at that time, with its
+paint and its opacity, and ends with `e` as you wrote it. To paint the new shape, paint it during
+the morph or after it. The object stays where earlier clips moved it.
+
+A part of a formula has the name `part "eq" "b^2"`. A part takes a paint, a fade, a move, a
+scaling, `indicate`, `write` and `unwrite`. A part is a symbol, a number, a group in braces, a
+command with its arguments, or one of these with its scripts. Spaces do not count. `part "eq" "3"`
+is every `3` in the formula. `part "eq" "3" 2` is the second one, counted from 1 in the order of
+reading. A run of terms such as `7 - 3` is not a part. To name it, write `\htmlId{rest}{7 - 3}` in
+the formula and use the name `part "eq" "#rest"`.
+
+`matchTo` changes the formula to another one. The parts that both formulas have go to their new
+places, and the other parts fade. Equal parts are paired in the order of reading, so that most of
+them stay in order. In a change from `x + 3 - 3 = 7 - 3` to `x = 7 - 3`, the canceled terms fade
+and the right side stays. A key, for example `("x^2", "x")`, pairs two parts with different names,
+and `("3#2", "y")` pairs the second `3` with `y`. `problems` reports a key that is not a part, a
+number that is too large, and a matching morph of an object that is not a formula.
+
+After `matchTo`, the formula is as you wrote it. A paint, a fade or a move of a part of the old
+formula goes away during the change. To paint a part of the new formula, paint it after the change.
+
+`write` draws the outline of each glyph and then fills it. `unwrite` is the same clip backward.
+
+```lean (name := scenesParts)
+def solve : Scene Rat where
+  stage := [ formula "eq" "a^2 + b^2 = c^2" ]
+  play :=
+    [ write "eq",
+      indicate (part "eq" "b^2"),
+      paint (part "eq" "b^2") (.accent 1),
+      matchTo "eq" "a^2 = c^2 - b^2" ]
+
+#eval solve.problems
+#eval (solve.standingAt (1 / 2)).exact
+#eval (solve.standingAt solve.dur).exact
+```
+
+```leanResult scenesParts
+```
 
 # Rates
 %%%

@@ -47,6 +47,7 @@ import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneOutput
+import PILeanTest.Morphs
 import PILeanTest.SceneTheorems
 import PILeanTest.SceneCamera
 import PILeanTest.SceneCameraChecks
@@ -92,7 +93,7 @@ import PILeanTest.AuditRelay
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
-`PILeanTest.SceneFigure`,
+`PILeanTest.Morphs`, `PILeanTest.SceneFigure`,
 `PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.PanelPlane`,
 `PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
@@ -134,7 +135,9 @@ and `--topology-update` writes these files (`PILeanTest.Topology`).
 `lake exe pilean-test --anim-out DIR` writes sample GIF and APNG files to `DIR` for other software
 to check; `--motion-out DIR` writes the golden motions and pictures of panels (with their narrow
 renditions), their key stills and what `tools/motion-browser-check.py` expects of them to `DIR`,
-and `--motion-checks` runs the checks of `PILeanTest.Motion` and `PILeanTest.MotionPanels`
+`--morph-out DIR` writes a strip of frames of each scene of `PILeanTest.Morphs` and
+`--morph-checks` runs its checks alone, and `--motion-checks` runs the checks of
+`PILeanTest.Motion` and `PILeanTest.MotionPanels`
 alone.
 -/
 
@@ -230,6 +233,12 @@ def main (args : List String) : IO UInt32 := do
     return if r.all (·.2) then 0 else 1
   | ["--geometry-update"] => let _ ← GeometryChecks.goldenChecks true; return 0
   | ["--geometry-out", dir] => GeometryChecks.writeFiles dir; return 0
+  | ["--morph-checks"] =>
+    let r := Morphs.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--morph-out", dir] => Morphs.writeStrips dir; return 0
   | ["--scene-out", dir] =>
     Scenes.writeSheets dir
     Scenes.writeSheets dir (list := SceneCamera.cameraScenes)
@@ -359,7 +368,7 @@ def main (args : List String) : IO UInt32 := do
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
-    SceneFigure.checks () ++
+    Morphs.checks ++ SceneFigure.checks () ++
     SceneOutput.checks () ++ (← IO.FS.withTempDir SceneOutput.ioChecks) ++
     Panels.checks ++ (GeometryChecks.checks ()).toArray ++
     (← GeometryChecks.goldenChecks (args == ["--update"])) ++
