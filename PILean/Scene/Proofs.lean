@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture.Faithful
+import PILean.Picture.Lawful
 import PILean.Scene.Build
 
 /-!
@@ -57,7 +58,11 @@ The denotation:
   to the final effects of the clips before it. With `Act.step_pose_turn`, `Act.step_pose_slide`,
   `Act.step_pose_scale` and `Act.step_pose_apply` this gives the exact pose at every rational
   time.
-* `Scene.at_rest`: where no clip runs, the picture does not change.
+* `Scene.at_rest`: where no clip runs, the picture does not change, unless a trail fades.
+* `Camera.look_center`, `cameraOf_follow`, `Scene.cameraAt_follow`: while a camera follows an
+  object, the center of its view is the center of the object, in the field.
+* `cameraOf_eq_frameOf`, `Scene.frameAt_eq`: a camera that follows no object is its frame.
+* `Act.step_effect_ends`: an effect leaves nothing behind.
 * `Scene.deltaAt_eq`, `Scene.deltaAt_of_track`, `Track.at_single`: the state of an object of a
   scene is the state of its track; for a track of one act it is that act at its progress.
 * `progress_linear`, `progress_smooth`: the progress under the linear rate and under the default
@@ -1167,6 +1172,164 @@ theorem frameOf_rest (f : Frame) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b) :
       have h2 : a < st := by grind
       simp [h1, h2]
 
+/-! ### The camera -/
+
+/-- True if the cue is a camera that follows an object. -/
+def Cue.follows (c : Cue K) : Bool :=
+  match c.clip with
+  | .camera _ (.follow _) _ _ => true
+  | _ => false
+
+/-- A camera that follows no object is its frame: the camera is `frameOf`, and the center of the
+view is that of the frame. -/
+theorem cameraOf_eq_frameOf (seek : String → Rat → Option (Spot K)) (t : Rat) :
+    ∀ (cs : List (Cue K)) (f : Frame), (∀ c ∈ cs, c.follows = false) →
+      cameraOf seek { frame := f } cs t = { frame := frameOf f cs t } := by
+  intro cs
+  induction cs with
+  | nil => exact fun _ _ => rfl
+  | cons c cs ih =>
+    intro f h
+    have hc := h c (by simp)
+    have ih := fun f => ih f fun c' hc' => h c' (by simp [hc'])
+    simp only [cameraOf, frameOf, List.foldl_cons] at ih ⊢
+    rw [← ih]
+    congr 1
+    obtain ⟨st, clip⟩ := c
+    split
+    · rfl
+    · cases clip with
+      | camera v act d r =>
+        cases act with
+        | follow n => simp [Cue.follows] at hc
+        | to c h => simp only [Camera.act]; split <;> rfl
+        | pan v => rfl
+        | zoom k => rfl
+      | _ => rfl
+
+/-- If every cue of the camera has ended by `a` or starts after `b`, the camera is one camera from
+`a` to `b`, whatever the objects that it followed do then. -/
+theorem cameraOf_rest (seek : String → Rat → Option (Spot K)) (f : Camera K) {a b t : Rat}
+    (hat : a ≤ t) (htb : t ≤ b) :
+    ∀ (cs : List (Cue K)), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
+      cameraOf seek f cs t = cameraOf seek f cs a := by
+  intro cs h
+  simp only [cameraOf]
+  induction cs generalizing f with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [List.foldl_cons]
+    rw [← ih _ fun c' hc' => h c' (by simp [hc'])]
+    congr 1
+    have hs := c.start_le_stop
+    rcases h c (by simp) with hc | hc
+    · have h1 : ¬ t < c.start := by grind
+      have h2 : ¬ a < c.start := by grind
+      have e : min t c.stop = min a c.stop := by grind
+      simp only [h1, h2, ↓reduceIte, e]
+      obtain ⟨st, clip⟩ := c
+      cases clip with
+      | camera v act d r =>
+        simp only [Cue.stop, Clip.dur] at hc
+        cases act <;> simp only [progress_rest r hat hc]
+      | _ => rfl
+    · have h1 : t < c.start := by grind
+      have h2 : a < c.start := by grind
+      simp [h1, h2]
+
+/-- The camera that looks at a point has it as the center of its view: `Camera.look` splits the
+point into a rational point and the rest, and loses nothing. -/
+theorem Camera.look_center [L : LawfulScalar K] (x : Spot K) (c : Camera K) :
+    (c.look x).center = x.point := by
+  letI := L.field
+  have add_sub (a b : K) : a + (b - a) = b := by
+    rw [L.add_eq, L.sub_eq]
+    exact Law.add_sub_self a b
+  have of_zero (a b : K) (h : Scalar.isZero (b - a) = true) : a = b := by
+    rw [L.isZero_iff, L.sub_eq] at h
+    exact Law.eq_of_sub_zero a b h
+  obtain ⟨⟨x, y⟩, n⟩ := x
+  simp only [Camera.look, Camera.center, vsub, vadd]
+  by_cases hz : (Scalar.isZero (x - Scalar.ofRat (Near.ratPoint (x, y)).1) &&
+      Scalar.isZero (y - Scalar.ofRat (Near.ratPoint (x, y)).2)) = true
+  · simp only [hz, ↓reduceIte]
+    simp only [Bool.and_eq_true] at hz
+    rw [of_zero _ _ hz.1, of_zero _ _ hz.2]
+  · simp only [hz, Bool.false_eq_true, ↓reduceIte, add_sub]
+
+/-- **The camera that follows.** While the camera cue `q` follows the object `n`, and after it until
+the next camera cue starts, the center of the view is the point that `seek` gives for the object at
+that time (at the end of the clip, after it), and the camera is marked `near` exactly when that
+point is. -/
+theorem cameraOf_follow [LawfulScalar K] (seek : String → Rat → Option (Spot K)) (f : Camera K)
+    {t st d : Rat} {v n : String} {r : Rate} (pre post : List (Cue K))
+    (hst : st ≤ t) (hpost : ∀ c ∈ post, t < c.start) {x : Spot K}
+    (hx : seek n (min t (st + max d 0)) = some x) :
+    let c := cameraOf seek f (pre ++ ⟨st, .camera v (.follow n) d r⟩ :: post) t
+    c.center = x.point ∧ c.near = x.near := by
+  have rest : ∀ (cs : List (Cue K)) (g : Camera K), (∀ c ∈ cs, t < c.start) →
+      cameraOf seek g cs t = g := by
+    intro cs
+    induction cs with
+    | nil => exact fun _ _ => rfl
+    | cons c cs ih =>
+      intro g h
+      have := ih g fun c' hc' => h c' (by simp [hc'])
+      simp only [cameraOf, List.foldl_cons, h c (by simp), ↓reduceIte] at this ⊢
+      exact this
+  have e : cameraOf seek f (pre ++ ⟨st, .camera v (.follow n) d r⟩ :: post) t =
+      (cameraOf seek f pre t).look x := by
+    have := rest post ((cameraOf seek f pre t).look x) hpost
+    have hn : ¬ t < st := by grind
+    simp only [cameraOf, List.foldl_append, List.foldl_cons, Cue.stop, Clip.dur, hn, ↓reduceIte,
+      hx] at this ⊢
+    exact this
+  simp only [e, Camera.look_center, true_and]
+  rfl
+
+/-! ### Trails -/
+
+omit [Scalar K] in
+/-- If every cue has ended by `a` or starts after `b`, the last time of a move is one time from `a`
+to `b`. -/
+theorem movedUntil_rest {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b) :
+    ∀ (cs : List (Cue K)), (∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) →
+      movedUntil cs t = movedUntil cs a := by
+  intro cs h
+  suffices key : ∀ m : Rat,
+      cs.foldl (fun m c => if t < c.start then m else max m (min t c.stop)) m =
+        cs.foldl (fun m c => if a < c.start then m else max m (min a c.stop)) m from key 0
+  induction cs with
+  | nil => exact fun _ => rfl
+  | cons c cs ih =>
+    intro m
+    simp only [List.foldl_cons]
+    rw [ih fun c' hc' => h c' (by simp [hc'])]
+    congr 1
+    have hs := c.start_le_stop
+    rcases h c (by simp) with hc | hc <;> grind
+
+/-- A trail that does not fade stays as it is while no cue that moves its point runs. -/
+theorem Prepared.trailAt_rest (p : Prepared K) (tr : Trail K) (hf : tr.fade = none)
+    (cs : List (Cue K)) {a b t : Rat} (hat : a ≤ t) (htb : t ≤ b)
+    (h : ∀ c ∈ cs, c.stop ≤ a ∨ b < c.start) : p.trailAt tr cs t = p.trailAt tr cs a := by
+  have e : movedUntil cs (min (tr.stop.getD t) t) = movedUntil cs (min (tr.stop.getD a) a) := by
+    cases tr.stop with
+    | none =>
+      simp only [Option.getD_none]
+      rw [show min t t = t by grind, show min a a = a by grind]
+      exact movedUntil_rest hat htb cs h
+    | some x =>
+      simp only [Option.getD_some]
+      by_cases hx : x ≤ a
+      · rw [show min x t = x by grind, show min x a = x by grind]
+      · rw [show min x a = a by grind]
+        exact movedUntil_rest (b := b) (by grind) (by grind) cs h
+  simp only [Prepared.trailAt, hf]
+  split
+  · rfl
+  · rw [e]
+
 variable (s : Scene K)
 
 /-- The state of an object of a scene at a time is the state of the track of its name. -/
@@ -1219,10 +1382,40 @@ theorem mem_cues_of_prepare {c : Cue K} :
   · simp only [List.mem_filter] at hc; exact mem_sortCues.1 hc.1
   · exact mem_sortCues.1 hc.1
 
+/-- The cues of the insets of a prepared scene are cues of the scene. -/
+theorem mem_cues_of_insets {c : Cue K} {i : String × Frame × List (Cue K)}
+    (hi : i ∈ s.prepare.insets) (h : c ∈ i.2.2) : c ∈ s.cues := by
+  simp only [prepare, List.mem_map] at hi
+  obtain ⟨j, _, rfl⟩ := hi
+  exact mem_sortCues.1 (List.mem_filter.1 h).1
+
+/-- The cues that move the point of a trail of a prepared scene are cues of the scene. -/
+theorem mem_cues_of_trails {c : Cue K} {x : Trail K × List (Cue K) × Nat}
+    (hx : x ∈ s.prepare.trails) (h : c ∈ x.2.1) : c ∈ s.cues ∧ x.1 ∈ s.trails := by
+  simp only [prepare, List.mem_map] at hx
+  obtain ⟨tr, htr, rfl⟩ := hx
+  refine ⟨?_, htr⟩
+  simp only at h
+  generalize List.find? _ _ = o at h
+  cases o with
+  | none => simp at h
+  | some w =>
+    simp only [Option.map_some, Option.getD_some, stirring] at h
+    exact mem_sortCues.1 (List.mem_filter.1 h).1
+
+/-- The trails of a prepared scene are the trails of the scene. -/
+theorem mem_trails_of_prepare {x : Trail K × List (Cue K) × Nat} (hx : x ∈ s.prepare.trails) :
+    x.1 ∈ s.trails := by
+  simp only [prepare, List.mem_map] at hx
+  obtain ⟨tr, htr, rfl⟩ := hx
+  exact htr
+
 /-- **Rests.** If no cue runs between the times `a` and `b` of a scene (each has ended by `a` or
-starts after `b`), the scene shows one picture from `a` to `b`. -/
+starts after `b`), and the scene has no trail that fades, the scene shows one picture from `a` to
+`b`: also when a camera has followed an object, and in its insets. -/
 theorem at_rest {a b t : Rat} (ha : 0 ≤ a) (hb : b ≤ s.dur) (hat : a ≤ t) (htb : t ≤ b)
-    (h : ∀ q ∈ s.cues, q.stop ≤ a ∨ b < q.start) : s.at t = s.at a := by
+    (h : ∀ q ∈ s.cues, q.stop ≤ a ∨ b < q.start)
+    (hf : ∀ tr ∈ s.trails, tr.fade = none := by decide) : s.at t = s.at a := by
   have et : s.clampTime t = t := by simp only [clampTime]; grind
   have ea : s.clampTime a = a := by have := s.dur_nonneg; simp only [clampTime]; grind
   have hv : s.prepare.values.map (fun (x, v, cs) => (x, valueOf v cs t)) =
@@ -1231,14 +1424,38 @@ theorem at_rest {a b t : Rat} (ha : 0 ≤ a) (hb : b ≤ s.dur) (hat : a ≤ t) 
     simp only
     rw [valueOf_rest _ hat htb _ fun c hc =>
       h c (s.mem_cues_of_prepare (.inr (.inl ⟨(y, v, cs), hx, hc⟩)))]
-  have hf : s.prepare.valueFn t = s.prepare.valueFn a := by
+  have hw : s.prepare.valueFn t = s.prepare.valueFn a := by
     simp only [Prepared.valueFn, hv]
-  simp only [Scene.at, stateAt, et, ea, Prepared.stateAt, hf, hv]
+  simp only [Scene.at, stateAt, et, ea, Prepared.stateAt, hw, hv]
   congr 2
   · refine List.map_congr_left fun tr htr => ?_
     rw [tr.at_rest _ hat htb fun c hc => h c (s.mem_cues_of_prepare (.inl ⟨tr, htr, hc⟩))]
-  · exact frameOf_rest _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inr hc)))
+  · exact cameraOf_rest _ _ hat htb _ fun c hc => h c (s.mem_cues_of_prepare (.inr (.inr hc)))
+  · refine List.map_congr_left fun i hi => ?_
+    rw [cameraOf_rest _ _ hat htb _ fun c hc => h c (s.mem_cues_of_insets hi hc)]
+  · refine List.map_congr_left fun x hx => ?_
+    rw [Prepared.trailAt_rest _ _ (hf _ (s.mem_trails_of_prepare hx)) _ hat htb
+      fun c hc => h c (s.mem_cues_of_trails hx hc).1]
 
+/-- The frame of a scene whose camera follows no object is the fold of its camera cues. -/
+theorem frameAt_eq (t : Rat) (h : ∀ c ∈ s.prepare.camera, c.follows = false) :
+    s.frameAt t = frameOf s.frame s.prepare.camera (s.clampTime t) := by
+  simp only [frameAt, State.frame, stateAt, Prepared.stateAt, cameraOf_eq_frameOf _ _ _ _ h]
+
+/-- **The camera of a scene that follows.** At every time of a clip that follows the object `n`,
+when the clips of the camera before it are `pre` and the ones after it, `post`, have not started,
+the center of the view is the center of the object at that time (`Scene.centerAt`), in the field. -/
+theorem cameraAt_follow [LawfulScalar K] {t st d : Rat} {v n : String} {r : Rate}
+    {pre post : List (Cue K)}
+    (hs : s.prepare.camera = pre ++ ⟨st, .camera v (.follow n) d r⟩ :: post)
+    (h0 : st ≤ s.clampTime t) (h1 : s.clampTime t ≤ st + max d 0)
+    (hpost : ∀ c ∈ post, s.clampTime t < c.start) {x : Spot K} (hx : s.centerAt n t = some x) :
+    (s.cameraAt t).center = x.point ∧ (s.cameraAt t).near = x.near := by
+  have e : min (s.clampTime t) (st + max d 0) = s.clampTime t := by grind
+  have h := cameraOf_follow s.prepare.centerAt { frame := s.frame } (v := v) (r := r) pre post h0
+    hpost (x := x) (by rw [e]; exact hx)
+  simp only [← hs] at h
+  simpa [cameraAt, stateAt, Prepared.stateAt] using h
 
 /-- **The pose while a clip runs.** The pose of the object `n` at the time `t`, when its track is
 the cues `pre`, then `q`, then `post`, the cues `pre` have ended and the cues `post` have not
@@ -1316,7 +1533,7 @@ theorem standingAt_of_floating (t : Rat) (r : Row) (hr : r ∈ s.table)
     (h : r.floatingAt (s.clampTime t) = true) : (s.standingAt t).exact = false := by
   have hm : (r.object, r.whys) ∈ s.floatingAt t := by
     simp only [floatingAt, List.mem_append, List.mem_map, List.mem_filter]
-    exact .inl ⟨r, ⟨hr, h⟩, rfl⟩
+    exact .inl (.inl ⟨r, ⟨hr, h⟩, rfl⟩)
   have hne : s.floatingAt t ≠ [] := by
     intro he
     rw [he] at hm
@@ -1349,15 +1566,17 @@ structure Delta.Plain (δ : Delta K) : Prop where
   written : δ.written = none
   /-- The object is not on a path. -/
   place : δ.place = none
+  /-- No effect runs. -/
+  effects : δ.effects = []
 
 /-- An exact act keeps the state plain. -/
 theorem Act.step_plain (c₀ : Option (K × K)) {a : Act K} (ha : exactAct a = true) (p : Rat)
     {δ : Delta K} (h : δ.Plain) : (a.step c₀ p δ).Plain := by
   cases a <;> simp only [exactAct, Bool.false_eq_true] at ha <;>
     first
-    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place⟩
+    | exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place, h.effects⟩
     | (simp only [Act.step]; split <;>
-        exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place⟩)
+        exact ⟨h.shape, h.morph, h.text, h.textTo, h.written, h.place, h.effects⟩)
 
 /-- A cue of an exact act keeps the state plain. -/
 theorem Cue.applyTo_plain (n : String) (ctr : Delta K → Option (K × K)) (t : Rat) {c : Cue K}
@@ -1389,7 +1608,7 @@ theorem Track.at_plain (tr : Track K) (h : tr.cues.all exactCue = true) (v : Str
       intro δ hc hδ
       simp only [List.all_cons, Bool.and_eq_true] at hc
       exact ih _ hc.2 (Cue.applyTo_plain _ _ _ hc.1 hδ)
-  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact key _ _ h ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- True if the field holds the step: a translation, a scaling, a linear map, or a turn whose
 direction the field holds. -/
@@ -1460,7 +1679,8 @@ theorem applyPose_good {pose : List (Move K)} (hp : ∀ m ∈ pose, m.held = tru
 theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
     (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true) :
     Good (δ.apply id e) := by
-  simp only [Delta.apply]
+  simp only [Delta.apply, hδ.effects, withEffects, withWaves, List.isEmpty_nil, ↓reduceIte,
+    List.foldl_nil]
   split
   · have hs : δ.shaped id e = e := by simp [Delta.shaped, hδ.shape, hδ.text]
     rw [hs, hδ.place]
@@ -1727,6 +1947,7 @@ theorem Cue.applyTo_noTurn (n : String) (ctr : Delta K → Option (K × K)) (t :
         | paint => simp only [Act.step]; split <;> exact h
         | morph => simp only [Act.step]; split <;> (try split) <;> exact h
         | matchTo => simp only [Act.step]; split <;> (try split) <;> exact h
+        | effect => simp only [Act.step]; split <;> exact h
         | _ => exact h
       · split <;> (try split) <;> exact h
     | motion m e => simp only; split <;> exact h
@@ -1785,25 +2006,41 @@ theorem lookup_tracks {tracks : List (Track K)} {v : String → Rat} {t : Rat} {
     · obtain ⟨tr', h1, h2⟩ := ih h
       exact ⟨tr', by simp [h1], h2⟩
 
+/-- At its start and from its end on, an effect leaves the state of its object as it is. -/
+theorem Act.step_effect_ends (c₀ : Option (K × K)) (e : Effect) (δ : Delta K) :
+    (Act.effect e).step c₀ 0 δ = δ ∧ (Act.effect e).step c₀ 1 δ = δ := by
+  simp [Act.step]
+
+/-- `borderThenFill` ends in the whole object. -/
+theorem Act.step_borderThenFill_one (c₀ : Option (K × K)) (δ : Delta K) :
+    (Act.borderThenFill.step c₀ 1 δ).trim = (0, 1) ∧
+      (Act.borderThenFill.step c₀ 1 δ).fill = none := by
+  constructor
+  · simp only [Act.step]; congr 1; decide +kernel
+  · rfl
+
 /-- **Exact moves keep the marks exact.** The picture of a scene of free paths under exact moves
 (`Scene.exactMoves`: turns, slides, scalings, linear maps, fades, trims, paints, entrances and
 exits of paths through given points), over an exact field, has no floating part at a rational
 time `t` at which the field holds every turn of every pose (`Scene.turnsHeldAt`): every mark of
-`s.at t` is at exact positions of the field, under every rate. Over the rationals, a turn is held
+`s.at t` is at exact positions of the field, under every rate, whatever the camera and the insets
+do. Over the rationals, a turn is held
 when it is a whole number of quarter turns. -/
 theorem at_inexact_nil (s : Scene K) (hK : Scalar.floating K = false)
     (hs : s.exactMoves = true) (t : Rat) (ht : s.turnsHeldAt t = true) :
     (s.at t).inexact = [] := by
   simp only [exactMoves, Bool.and_eq_true, List.isEmpty_iff] at hs
-  obtain ⟨⟨⟨⟨⟨⟨hstage, hder⟩, hsty⟩, hpics⟩, hext⟩, hparts⟩, htr⟩ := hs
+  obtain ⟨⟨⟨⟨⟨⟨⟨hstage, hder⟩, htrail⟩, hsty⟩, hpics⟩, hext⟩, hparts⟩, htr⟩ := hs
   simp only [turnsHeldAt, stateAt, Prepared.stateAt, List.all_eq_true] at ht
+  have hnt : s.prepare.trails = [] := by simp [prepare, htrail]
   refine inexact_nil_of_good hK _ ?_ ?_ ?_
   · simp [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, basePicture, hsty]
   · simp [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, basePicture,
       hpics]
   · intro e he
     simp only [Scene.at, pictureOf, stateAt, Prepared.stateAt, applyDeltas, hparts, hext,
-      basePicture, hder, List.map_nil, List.append_nil, List.foldl_nil] at he
+      basePicture, hder, hnt, withTrails, List.isEmpty_nil, ↓reduceIte, List.map_nil,
+      List.append_nil, List.foldl_nil] at he
     refine applyListAt_good _ (fun id f hf e he => ?_) {} s.stage 0 hstage e he
     simp only [Option.map_eq_some_iff] at hf
     obtain ⟨δ, hδ, rfl⟩ := hf
