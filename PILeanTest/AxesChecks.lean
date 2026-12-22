@@ -21,8 +21,9 @@ import PILean.Trust.Attr
 * **Trust.** A theorem about a plot is of the class `linked`.
 * **Drawing.** Every mark of the plots is seen in both themes.
 * **Planted defects.** A tick at a wrong value, a tick and a datum outside the axes, a bend in
-  unequal scales, bars over a text, a region over the grid, a flat axis, a legend for no element, a histogram with too few
-  edges, a logarithm of zero and a name of the axes used twice are each caught.
+  unequal scales, bars over a text, a region over the grid, a flat axis, a legend for no element, a
+  histogram with too few edges, a logarithm of zero and a name of the axes used twice are each
+  caught.
 
 ## Main definitions
 
@@ -233,7 +234,8 @@ theorem across_places :
 /-- Every place of the axes, with their labels, has no problem and hides nothing: high axes, a
 second scale beside a reversed one, axes at a zero that is outside, and axes that are not drawn. -/
 theorem places_clean :
-    let a (p : AxisPlace) : Axis Rat := { Axis.every 1 3 with place := p, label := "a", grid := true }
+    let a (p : AxisPlace) : Axis Rat :=
+      { Axis.every 1 3 with place := p, label := "a", grid := true }
     ([.low, .high, .origin, .none].all fun p => [.low, .high, .origin, .none].all fun q =>
       let pic := (Axes.plot { x := a p, y := { a q with reversed := true }, y2 := some (a .low) }
         [curve "c" [(1, 1), (3, 2)]]).picture
@@ -328,7 +330,8 @@ def outsiders : List (List (Elem Rat)) :=
 /-- Data inside the axes: up to the border, a text at a place outside, and a named coordinate
 outside. -/
 def insiders : List (List (Elem Rat)) :=
-  [[dot at(2, 0)], [segment at(0, 0) at(2, 2)], [disk at(1, 1) 1], [ellipse at(1, 1) at(3 / 2, 1) at(1, 2)],
+  [[dot at(2, 0)], [segment at(0, 0) at(2, 2)], [disk at(1, 1) 1],
+   [ellipse at(1, 1) at(3 / 2, 1) at(1, 2)],
    [node "t" "$t$" |>.pos at(3, 1)], [coord "a" at(3, 1)]]
 
 /-- Each datum outside is a problem, unless the axes have `overflow`; the border is inside. -/

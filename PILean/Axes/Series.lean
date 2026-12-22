@@ -24,8 +24,9 @@ A datum of a series that is a scope has a name of its own, so that `bars "deg"` 
 | `valuesAt` | `v0` … | the text of each value beside its point |
 
 Bars, histograms and areas are on the layer `background`, under the axes, the curves and the texts.
-A bar has no line at its base, where the line of the axis is. A path of straight segments is what the
-rules about hidden marks read. A histogram of many bins is one mark, so it costs far less to check
+A bar has no line at its base, where the line of the axis is. A path of straight
+segments is what the rules about hidden marks read. A histogram of many bins is one mark, so it
+costs far less to check
 than bars do.
 
 `Axes.cut` gives the parts of a polyline inside the axes, with exact ends (`Axes.cut_mem`, in
