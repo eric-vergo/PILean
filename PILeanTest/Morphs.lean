@@ -407,6 +407,33 @@ def fading (ts : Array Morph.Tween) : Array Point := ts.filterMap fun
   | .carry _ false b .. => some ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
   | _ => none
 
+/-- Changes of the look of an object and a morph after them, each with the new shape as it is
+written: for the line, the fill and the opacity of one object, of a scope, of a formula and of a
+part. -/
+def changedBefore : List (String × Elem Rat × List (Clip Rat) × Clip Rat × Elem Rat) :=
+  let square := inRole (box (-1, -1) (1, 1)) (.accent 1)
+  let to := inRole (circle at(0, 0) at(1, 0)) (.accent 0)
+  let pair := scope [(box (-1, -1) (0, 0)).tint (.accent 1), circle at(1 / 2, 1 / 2) at(1, 1 / 2)]
+  let eq := formula "a" "x + y = z" |>.textSize 16
+  let new := formula "a" "z = y" |>.textSize 16
+  let red := paint "a" (.accent 2)
+  [("a line", (box (-1, -1) (1, 1)).width 4 |>.named "a", [red], morph "a" to, to.named "a"),
+    ("a fill", (square.noStroke).named "a", [red], morph "a" to, to.named "a"),
+    ("a line and a fill", square.named "a", [red], morph "a" to, to.named "a"),
+    ("to a shape without a style", square.named "a", [red],
+      morph "a" (circle at(0, 0) at(1, 0)), (circle at(0, 0) at(1, 0)).named "a"),
+    ("an opacity", square.named "a", [fade "a" (1 / 3)], morph "a" to, to.named "a"),
+    ("a drawn part", (box (-1, -1) (1, 1)).width 4 |>.named "a", [trim "a" 0 (1 / 2)],
+      morph "a" to, to.named "a"),
+    ("a paint and an opacity", square.named "a", [red, fade "a" (1 / 3)], morph "a" to,
+      to.named "a"),
+    ("a scope", pair.named "a", [red], morph "a" to, to.named "a"),
+    ("an opacity of a scope", pair.named "a", [fade "a" (1 / 3)], morph "a" to, to.named "a"),
+    ("a formula", eq, [red, fade "a" (1 / 2)], matchTo "a" "z = y", new),
+    ("a part of a formula", eq, [paint (part "a" "x") (.accent 2), paint (part "a" "z") .highlight],
+      matchTo "a" "z = y", new),
+    ("a formula and its part", eq, [red, fade (part "a" "z") (1 / 3)], matchTo "a" "z = y", new)]
+
 /-- The ways of the parts in the matching morph of the formula `tex` into `to`. -/
 def waysOf (tex to : String) (keys : List (String × String)) : Array (Point × Point) :=
   travels (tweensAt (sceneOf [formula "eq" tex |>.textSize 16] [matchTo "eq" to keys]) (1 / 2))
@@ -617,10 +644,43 @@ def checks : Array (String × Bool) := #[
     ((sample "copy").deltaAt "a" 1).present &&
       (sceneOf two [together [copyTo "a" "b", fade "a" (1 / 2)]]).problems.isEmpty &&
       !(sceneOf two [together [replace "a" "b", fade "a" (1 / 2)]]).problems.isEmpty),
-  ("scene: a paint, a layer and an opacity during a morph are those of both ends of it",
-    let s := sceneOf [inRole (box (-1, -1) (1, 1)) (.accent 1) |>.named "a"]
-      [paint "a" (.accent 2), morph "a" (inRole (circle at(0, 0) at(1, 0)) (.accent 1))]
-    smooth s),
+  ("scene: a morph starts with the object as it stands, whatever was painted or faded before",
+    changedBefore.all fun (_, e, before, change, _) =>
+      let s := sceneOf [e] (before ++ [change])
+      let t := s.dur - 1
+      -- the acts before are seen, and the first moment of the change is the last one before it
+      s.problems.isEmpty && smooth s &&
+        match still s 0, still s t, still s (t - 1 / 2000), still s (t + 1 / 2000) with
+        | .ok start, .ok at_, .ok before, .ok after =>
+          !alike start at_ && alike before at_ && alike after at_
+        | _, _, _, _ => false),
+  ("scene: a morph ends with the new shape as it is written, without the acts on the shape before",
+    changedBefore.all fun (_, e, before, change, to) =>
+      let s := sceneOf [e] (before ++ [change, wait 1])
+      endsAs s [to] && shows s (s.dur - 1) [to]),
+  ("scene: an act that runs with a morph is on the new shape too, in any order of the play",
+    let e := inRole (box (-1, -1) (1, 1)) (.accent 1) |>.named "a"
+    let to := inRole (circle at(0, 0) at(1, 0)) (.accent 1)
+    let both := fun (x : Clip Rat) => [[x, morph "a" to], [morph "a" to, x]]
+    (both (paint "a" (.accent 2))).all (fun cs => endsAs (sceneOf [e] [together cs])
+        [inRole (circle at(0, 0) at(1, 0)) (.accent 2) |>.named "a"]) &&
+      (both (fadeOut "a")).all (fun cs => endsAs (sceneOf [e] [together cs]) []) &&
+      (both (fade "a" (1 / 2))).all (fun cs => endsAs (sceneOf [e] [together cs])
+        [(to.named "a").opacity (1 / 2)]) &&
+      -- an act that started before the morph and has not ended goes on
+      endsAs (sceneOf [e] [together [(paint "a" (.accent 2)).during 2,
+          seq [wait 1, morph "a" to]]])
+        [inRole (circle at(0, 0) at(1, 0)) (.accent 2) |>.named "a"]),
+  ("scene: a morph of an object that has faded out does not bring it back",
+    let e := inRole (box (-1, -1) (1, 1)) (.accent 1) |>.named "a"
+    let to := inRole (circle at(0, 0) at(1, 0)) (.accent 2)
+    let s := sceneOf [e] [paint "a" .highlight, fadeOut "a", morph "a" to, fadeIn "a"]
+    smooth s && shows s 2 [] && shows s (5 / 2) [] && endsAs s [to.named "a"]),
+  ("scene: a morph that comes back leaves the object with its paint",
+    let e := inRole (box (-1, -1) (1, 1)) (.accent 1) |>.named "a"
+    let s := sceneOf [e] [paint "a" (.accent 2),
+      (morph "a" (inRole (circle at(0, 0) at(1, 0)) (.accent 0))).rate .thereAndBack]
+    smooth s && endsAs s [inRole (box (-1, -1) (1, 1)) (.accent 2) |>.named "a"]),
   ("part: a painted part has its own ink and leaves the rest of the text as it is",
     let plain := still (sceneOf [formula "eq" "a + b" |>.textSize 20] []) 0
     let s := sceneOf [formula "eq" "a + b" |>.textSize 20] [paint (part "eq" "b") (.accent 1)]
