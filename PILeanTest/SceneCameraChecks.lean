@@ -456,6 +456,14 @@ def effectChecks : Array (String × Bool) :=
         s.poseAt "sq" 0 == [.turn (-1 / 2) (0, 0), .scale (1 / 100) (0, 0)] &&
         s.poseAt "sq" (1 / 2) ==
           [.turn (-1 / 2) (0, 0), .scale (101 / 200) (0, 0), .turn (1 / 4) (0, 0)]),
+    ("entrance: objects spiral in to their own poses, from the stated distance",
+      let s : Scene Rat :=
+        { stage := [dot at(1, 0) |>.named "d"]
+          play := [spiralIn [("d", (1, 0))] (0, 0) (1 / 2) 3 |>.rate .linear] }
+      s.check.isEmpty && s.poseAt "d" 1 == [] && SceneChecks.centerAt s 0 "d" == some (-4, 0) &&
+        SceneChecks.centerAt s 1 "d" == some (1, 0) && match drawnAt s (1 / 2) "d" with
+          | some ({ center := some c, .. }, u) => distance u c ⟨0, -5 / 2 * u⟩ < 1e-9
+          | _ => false),
     ("emphasis: an object blinks",
       let s := on (blink "sq")
       let seen (t : Rat) := (s.deltaAt "sq" t).visible

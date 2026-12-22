@@ -190,16 +190,22 @@ def effects : Scene Rat where
       passingFlash "zigzag", passingFlash "triangle", wave "square", wave "zigzag", wave "ring",
       broadcast "source", blink "word" ]
 
-/-- Entrances: an outline and then its fill, an arrow that grows, a square that spins in. -/
+/-- The dots that spiral in, with their places. -/
+def spiralDots : List (String × (Rat × Rat)) :=
+  [("d0", (1, -5 / 2)), ("d1", (0, -3 / 2)), ("d2", (-1, -5 / 2)), ("d3", (0, -7 / 2))]
+
+/-- Entrances: an outline and then its fill, an arrow that grows, a square that spins in, and four
+dots that spiral in. -/
 def entrances : Scene Rat where
   title := "Entrances"
   stage :=
     [ box (-6, -1) (-4, 1) |>.tint |>.named "square",
       arrow at(-2, -1) at(1, 1) |>.named "arrow",
-      box (3, -1) (5, 1) |>.tint (.accent 1) |>.named "spinner" ]
+      box (3, -1) (5, 1) |>.tint (.accent 1) |>.named "spinner" ] ++
+    spiralDots.map fun (n, p) => dot (.pt p) |>.accent 2 |>.named n
   play :=
     [ together [borderThenFill "square", growArrow "arrow" |>.during 2,
-        spinIn "spinner" (4, 0) |>.during 2],
+        spinIn "spinner" (4, 0) |>.during 2, spiralIn spiralDots (0, -5 / 2) (1 / 2) 3 |>.during 2],
       (borderThenFill "square").reverse ]
 
 /-- The scenes by name. -/

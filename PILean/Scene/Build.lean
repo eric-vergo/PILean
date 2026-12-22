@@ -33,7 +33,8 @@ A clip that names no duration takes `clipDur` (1 second); a fade takes `fadeDur`
 ## Main definitions
 
 * Entrances and exits: `create`, `uncreate`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`,
-  `unwrite`, `growFrom`, `shrinkTo`, `borderThenFill`, `growArrow`, `spinIn`.
+  `unwrite`, `growFrom`, `shrinkTo`, `borderThenFill`, `growArrow`, `spinIn`,
+  `spiralIn`.
 * Moves: `slide`, `turn`, `turnAbout`, `scale`, `scaleAbout`, `applyMatrix`, `along`,
   `alongPart`.
 * Changes: `fade`, `trim`, `paint`, `toLayer`, `become`, `morph`, `replace`, `matchTo`.
@@ -294,6 +295,17 @@ def spinIn [Scalar K] (n : String) (c : K × K) (by_ : Turn := 1 / 2) (from_ : R
   .par [.act n .fadeIn clipDur .smooth, .act n (.turn (-by_) (some c)) 0 .smooth,
     .act n (.scale from_ (some c)) 0 .smooth, .act n (.scale (1 / from_) (some c)) clipDur .smooth,
     .act n (.turn by_ (some c)) clipDur .smooth]
+
+/-- The objects come in on spirals about the point `c` (an entrance). Each is given with its center:
+it starts `far` times as far from `c` in addition, and slides to its place while it turns about `c`
+by `by_` and fades in; it ends in its own pose. Manim: `SpiralIn`. -/
+def spiralIn [Scalar K] (parts : List (String × (K × K))) (c : K × K) (by_ : Turn := 1)
+    (far : Rat := 8) : Clip K :=
+  .par (parts.map fun (n, m) =>
+    let v := vsmul (Scalar.ofRat far) (vsub m c)
+    .par [.act n .fadeIn clipDur .smooth, .act n (.slide v) 0 .smooth,
+      .act n (.slide (vneg v)) clipDur .smooth, .act n (.turn (-by_) (some c)) 0 .smooth,
+      .act n (.turn by_ (some c)) clipDur .smooth])
 
 /-- The object vanishes and appears `times` times in the time of the clip. Manim: `Blink`. -/
 def blink (n : String) (times : Nat := 2) : Clip K :=
