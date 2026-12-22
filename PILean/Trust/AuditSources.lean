@@ -19,6 +19,13 @@ import PILean.Anim.SmilEval
 import PILean.Anim.SmilProofs
 import PILean.Anim.Timeline
 import PILean.Anim.TimelineProofs
+import PILean.Axes
+import PILean.Axes.Basic
+import PILean.Axes.Faithful
+import PILean.Axes.Map
+import PILean.Axes.Proofs
+import PILean.Axes.Sample
+import PILean.Axes.Series
 import PILean.Canvas
 import PILean.CheckLevel
 import PILean.Color
@@ -77,11 +84,14 @@ import PILean.Graph.Model
 import PILean.Graph.Nested
 import PILean.Graph.Ordering
 import PILean.Graph.Pack
+import PILean.Graph.Planar
 import PILean.Graph.Proofs
 import PILean.Graph.Route
 import PILean.Graph.Simple
 import PILean.Graph.Simplex
 import PILean.Graph.Spec
+import PILean.Graph.Straight
+import PILean.Graph.Stress
 import PILean.Graph.Web
 import PILean.Hyperbolic
 import PILean.Hyperbolic.Disk
@@ -93,7 +103,15 @@ import PILean.Image.Ops
 import PILean.Image.Proofs
 import PILean.Outline
 import PILean.Panel.Basic
+import PILean.Panel.CommDiagram
+import PILean.Panel.CommGrid
+import PILean.Panel.CommProofs
+import PILean.Panel.CommRoute
+import PILean.Panel.CommText
 import PILean.Panel.Crowded
+import PILean.Panel.Diagram
+import PILean.Panel.Drawn
+import PILean.Panel.Graph
 import PILean.Panel.Number
 import PILean.Panel.Plane
 import PILean.Path.Morph
@@ -297,6 +315,13 @@ def auditSources : Array (String × String) := #[
   ("PILean/Anim/SmilProofs.lean", include_str "../../PILean/Anim/SmilProofs.lean"),
   ("PILean/Anim/Timeline.lean", include_str "../../PILean/Anim/Timeline.lean"),
   ("PILean/Anim/TimelineProofs.lean", include_str "../../PILean/Anim/TimelineProofs.lean"),
+  ("PILean/Axes.lean", include_str "../../PILean/Axes.lean"),
+  ("PILean/Axes/Basic.lean", include_str "../../PILean/Axes/Basic.lean"),
+  ("PILean/Axes/Faithful.lean", include_str "../../PILean/Axes/Faithful.lean"),
+  ("PILean/Axes/Map.lean", include_str "../../PILean/Axes/Map.lean"),
+  ("PILean/Axes/Proofs.lean", include_str "../../PILean/Axes/Proofs.lean"),
+  ("PILean/Axes/Sample.lean", include_str "../../PILean/Axes/Sample.lean"),
+  ("PILean/Axes/Series.lean", include_str "../../PILean/Axes/Series.lean"),
   ("PILean/Canvas.lean", include_str "../../PILean/Canvas.lean"),
   ("PILean/CheckLevel.lean", include_str "../../PILean/CheckLevel.lean"),
   ("PILean/Color.lean", include_str "../../PILean/Color.lean"),
@@ -355,11 +380,14 @@ def auditSources : Array (String × String) := #[
   ("PILean/Graph/Nested.lean", include_str "../../PILean/Graph/Nested.lean"),
   ("PILean/Graph/Ordering.lean", include_str "../../PILean/Graph/Ordering.lean"),
   ("PILean/Graph/Pack.lean", include_str "../../PILean/Graph/Pack.lean"),
+  ("PILean/Graph/Planar.lean", include_str "../../PILean/Graph/Planar.lean"),
   ("PILean/Graph/Proofs.lean", include_str "../../PILean/Graph/Proofs.lean"),
   ("PILean/Graph/Route.lean", include_str "../../PILean/Graph/Route.lean"),
   ("PILean/Graph/Simple.lean", include_str "../../PILean/Graph/Simple.lean"),
   ("PILean/Graph/Simplex.lean", include_str "../../PILean/Graph/Simplex.lean"),
   ("PILean/Graph/Spec.lean", include_str "../../PILean/Graph/Spec.lean"),
+  ("PILean/Graph/Straight.lean", include_str "../../PILean/Graph/Straight.lean"),
+  ("PILean/Graph/Stress.lean", include_str "../../PILean/Graph/Stress.lean"),
   ("PILean/Graph/Web.lean", include_str "../../PILean/Graph/Web.lean"),
   ("PILean/Hyperbolic.lean", include_str "../../PILean/Hyperbolic.lean"),
   ("PILean/Hyperbolic/Disk.lean", include_str "../../PILean/Hyperbolic/Disk.lean"),
@@ -371,7 +399,15 @@ def auditSources : Array (String × String) := #[
   ("PILean/Image/Proofs.lean", include_str "../../PILean/Image/Proofs.lean"),
   ("PILean/Outline.lean", include_str "../../PILean/Outline.lean"),
   ("PILean/Panel/Basic.lean", include_str "../../PILean/Panel/Basic.lean"),
+  ("PILean/Panel/CommDiagram.lean", include_str "../../PILean/Panel/CommDiagram.lean"),
+  ("PILean/Panel/CommGrid.lean", include_str "../../PILean/Panel/CommGrid.lean"),
+  ("PILean/Panel/CommProofs.lean", include_str "../../PILean/Panel/CommProofs.lean"),
+  ("PILean/Panel/CommRoute.lean", include_str "../../PILean/Panel/CommRoute.lean"),
+  ("PILean/Panel/CommText.lean", include_str "../../PILean/Panel/CommText.lean"),
   ("PILean/Panel/Crowded.lean", include_str "../../PILean/Panel/Crowded.lean"),
+  ("PILean/Panel/Diagram.lean", include_str "../../PILean/Panel/Diagram.lean"),
+  ("PILean/Panel/Drawn.lean", include_str "../../PILean/Panel/Drawn.lean"),
+  ("PILean/Panel/Graph.lean", include_str "../../PILean/Panel/Graph.lean"),
   ("PILean/Panel/Number.lean", include_str "../../PILean/Panel/Number.lean"),
   ("PILean/Panel/Plane.lean", include_str "../../PILean/Panel/Plane.lean"),
   ("PILean/Path/Morph.lean", include_str "../../PILean/Path/Morph.lean"),

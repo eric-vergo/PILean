@@ -56,6 +56,13 @@ import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.Panels
 import PILeanTest.Geometry
+import PILeanTest.AxesChecks
+import PILeanTest.PanelDiagrams
+import PILeanTest.PanelCommDiagrams
+import PILeanTest.PanelGraphs
+import PILeanTest.PanelPlane
+import PILeanTest.PanelDrawn
+import PILeanTest.PanelSamples
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -71,7 +78,6 @@ import PILeanTest.PictureTrust
 import PILeanTest.Topology
 import PILeanTest.TopologyPictures
 import PILeanTest.HidingChecks
-import PILeanTest.PanelPlane
 import PILeanTest.DecodeChecks
 import PILeanTest.LeantexTrust
 import PILeanTest.Readme
@@ -93,10 +99,11 @@ import PILeanTest.AuditRelay
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
-`PILeanTest.Morphs`, `PILeanTest.SceneFigure`,
-`PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.PanelPlane`,
-`PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.HidingChecks`,
-`PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
+`PILeanTest.Morphs`, `PILeanTest.SceneFigure`, `PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`,
+`PILeanTest.Panels`, `PILeanTest.AxesChecks`, `PILeanTest.PanelDiagrams`,
+`PILeanTest.PanelCommDiagrams`, `PILeanTest.PanelGraphs`, `PILeanTest.PanelPlane`,
+`PILeanTest.PanelDrawn`, `PILeanTest.PanelSamples`, `PILeanTest.Geometry`, `PILeanTest.Topology`,
+`PILeanTest.HidingChecks`, `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
@@ -221,11 +228,40 @@ def main (args : List String) : IO UInt32 := do
   | ["--scene-output", dir] => SceneOutput.writeOutputs dir; return 0
   | ["--scene-output-cost"] => SceneOutput.printCost; return 0
   | ["--panel-checks"] =>
-    let r := Panels.checks
+    let r := Panels.checks ++ PanelDiagrams.checks ++ PanelCommDiagrams.checks ++
+      PanelPlane.checks ++ PanelSamples.checks ++
+      (← PanelCommDiagrams.goldenChecks false) ++ (← PanelSamples.goldenChecks false)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
-  | ["--panel-out", dir] => Panels.writeFiles dir; return 0
+  | ["--panel-out", dir] =>
+    Panels.writeFiles dir
+    PanelDiagrams.writeFiles dir
+    PanelCommDiagrams.writeFiles dir
+    PanelSamples.writeFiles dir
+    return 0
+  | ["--panel-update"] =>
+    let _ ← PanelCommDiagrams.goldenChecks true
+    let _ ← PanelSamples.goldenChecks true
+    return 0
+  | ["--axes-checks"] =>
+    let r := AxesChecks.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--axes-out", dir] => AxesChecks.writeFiles dir; return 0
+  | ["--panel-graph-checks"] =>
+    let r := PanelGraphs.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--panel-graph-out", dir] => PanelGraphs.writeFiles dir; return 0
+  | ["--panel-drawn-checks"] =>
+    let r := PanelDrawn.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--panel-drawn-out", dir] => PanelDrawn.writeFiles dir; return 0
   | ["--geometry-checks"] =>
     let r := GeometryChecks.checks () ++ (← GeometryChecks.goldenChecks false).toList
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
@@ -356,8 +392,8 @@ def main (args : List String) : IO UInt32 := do
     TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++
     Plots.checks ++ Lettering.checks ++
-    Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++ GraphQuality.checks ++
-    (← GraphQuality.ioChecks) ++ (← GraphBundles.ioChecks) ++ GraphDot.checks ++
+    Graphs.checks ++ GraphOrder.checks ++ GraphRoutes.checks ++ GraphBundles.checks ++
+    GraphQuality.checks ++ (← GraphQuality.ioChecks) ++ (← GraphBundles.ioChecks) ++ GraphDot.checks ++
     Trust.checks ++ (← Trust.ioChecks) ++ TrustBuild.checks ++
     (← TrustBuild.ioChecks) ++ Inert.checks ++ (← Inert.ioChecks) ++ ExactChecks.checks ++
     Enclosures.checks ++ RealCyc.checks ++ FigureChecks.checks ++ (← FigureChecks.ioChecks) ++
@@ -370,12 +406,15 @@ def main (args : List String) : IO UInt32 := do
     SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
     Morphs.checks ++ SceneFigure.checks () ++
     SceneOutput.checks () ++ (← IO.FS.withTempDir SceneOutput.ioChecks) ++
-    Panels.checks ++ (GeometryChecks.checks ()).toArray ++
+    (GeometryChecks.checks ()).toArray ++
     (← GeometryChecks.goldenChecks (args == ["--update"])) ++
     PILeanTest.Topology.checks ++ (← PILeanTest.Topology.goldenChecks (args == ["--update"])) ++
+    Panels.checks ++ AxesChecks.checks ++ PanelDiagrams.checks ++
+    PanelCommDiagrams.checks ++ PanelGraphs.checks ++ PanelPlane.checks ++ PanelDrawn.checks ++
+    PanelSamples.checks ++ (← PanelCommDiagrams.goldenChecks (args == ["--update"])) ++
+    (← PanelSamples.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
-    (← Readme.ioChecks) ++ HidingChecks.checks ++ PanelPlane.checks ++
-    VisibilityChecks.checks ++
+    (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
     PictureTrust.wordChecks ++
     (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++
