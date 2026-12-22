@@ -35,6 +35,9 @@ is a node, each other shape is a path. Two choices of the diagram are those of t
 * A tinted or opaque inside is on the layer `background`, so it lies under each line and each text.
 * An arrowhead of an edge, which ends at the marker of a vertex, stops short of it.
 
+The renderer of a `Diagram` looks for a free side for a text with the side `auto`. A picture does
+not, so such a text can stand on an edge; a side in the data of the diagram avoids that.
+
 The size of the page, the style, the radius of the markers and the length by which an arrow stops
 short are floating-point fields of a `Diagram`, for its own renderer. No element depends on them. A
 title and a description belong to the picture.
@@ -53,9 +56,15 @@ other mark is a path, and `Coord.along` is a point on it.
 ## What can hide a mark
 
 A picture has the standing `linked` only when `Picture.hidden` is empty. Two features of a diagram
-are on that list. Filled cells that touch each other, as in a tinted Young diagram or in the table
-of a group, are the route `covers`; `Diagram.outlined` draws the same shapes without the insides. A
-double line, as in an equality of a commutative diagram, covers what is under its middle.
+are on that list. Filled cells or circles that touch each other, as in a tinted Young diagram, a
+Venn diagram or the table of a group, are the route `covers`, and `under` when the line of a cell is
+on the inside of another in a color near its own; `Diagram.outlined` draws the same shapes without
+the insides. A double line, as in a two-cell of a commutative diagram, covers what is under its
+middle.
+
+Some marks of a diagram draw one line twice: cells side by side have a side in common, and an
+arrowhead of a commutative diagram is drawn on the end of its arrow. So `Picture.visibility`, which
+draws the picture without a mark, can report such a mark although its lines are seen.
 
 ## Main definitions
 

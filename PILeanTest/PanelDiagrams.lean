@@ -3,7 +3,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
-import PILean.Panel.Diagram
 import PILean.Trust.Attr
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.ComplexDiagrams
@@ -18,12 +17,13 @@ import PILeanTest.NumberDiagrams
   is a panel beside a text. The picture has no problem and no floating part, its elements read back
   are the shapes of the marks, and each mark is at its exact points, moved with the panel.
 * **What can hide a mark.** The diagrams whose filled cells or circles touch, or that have a double
-  line, are listed by name, and no other feature is found. Without the insides only the double lines
-  are left.
+  line, are listed by name with the routes. Without the insides only the double line is left.
 * **Names.** The kernel computes the names of a commutative square, a two-cell and a tableau.
 * **Trust.** A theorem about a picture of two diagrams with an arrow between them, by names, is of
   the class `linked`.
-* **Drawing.** Every mark of the sample is seen in both themes.
+* **Drawing.** Every mark of an order beside a tree is seen in both themes. Marks that draw one line
+  twice are reported by `Picture.visibility`: the middle cell of a row of a tableau, whose sides are
+  those of its neighbors, and an arrowhead, which is drawn on the end of its arrow.
 * **Planted defects.** A moved mark, a changed text, a changed stroke and a dropped mark are each
   seen in what is read back; a rectangle with a moved corner, a leaf with a label and a named
   coordinate are no shape.
@@ -58,6 +58,12 @@ arrow from an entry to the root. -/
 def sample : Picture Rat :=
   Panel.row [panel "shape" fillings.figure.outlined, panel "tree" branches.figure]
     |>.add [arrow "shape.t0-2" "tree.v0"]
+    |>.picture
+
+/-- The cube as an order beside the tree, with an arrow from a vertex to a vertex. -/
+def joined : Picture Rat :=
+  Panel.row [panel "order" Diagrams.cube, panel "tree" branches.figure]
+    |>.add [arrow "order.v7" "tree.v0" |>.dashed]
     |>.picture
 
 /-! ### By the kernel -/
@@ -119,11 +125,15 @@ figure_links linkedSample linkedSample_spec
 /-- The words of the routes by which marks of a picture can be hidden. -/
 def routes (pic : Picture Rat) : List String := (pic.hidden.map (·.2.word)).eraseDups
 
-/-- The diagrams with a tinted inside that touches another, or a double line. -/
-def covered : List String := []
+/-- The diagrams in which a mark can be hidden, with the routes: those with tinted insides that
+touch or cross each other, and the one with a double line. In the table, the line of a cell is also
+on the inside of the cell beside it, in a color near its own. Each other diagram has none. -/
+def covered : List (String × List String) :=
+  [("diagram-young", ["covers"]), ("diagram-venn", ["covers"]), ("diagram-ferrers", ["covers"]),
+    ("diagram-cayley-table", ["covers", "under"]), ("diagram-two-cell", ["covers"])]
 
-/-- The diagrams with a double line. -/
-def doubled : List String := []
+/-- The same without the insides: the double line is left. -/
+def doubled : List (String × List String) := [("diagram-two-cell", ["covers"])]
 
 /-- The points of the marks of the panel `d` of `beside d`, each less those of the diagram: one
 vector, when the diagram is moved and nothing else. -/
@@ -155,9 +165,9 @@ def checks : Array (String × Bool) :=
       (s!"panel diagrams: {n}: every mark at its points, moved with the panel",
         (moves d).length == 1 && (moves d).all fun v => v.any (·.1 != 0)),
       (s!"panel diagrams: {n}: what can hide a mark",
-        routes (beside d) == if covered.contains n then ["covers"] else []),
+        routes (beside d) == (covered.lookup n).getD []),
       (s!"panel diagrams: {n}: what can hide a mark without the insides",
-        routes (beside d.outlined) == if doubled.contains n then ["covers"] else [])]) ++
+        routes (beside d.outlined) == (doubled.lookup n).getD [])]) ++
   #[("panel diagrams: a moved mark is seen", sees (at_ 19 fun
       | .text s p side => .text s (p.1 + 1 / 1000, p.2) side
       | s => s) sq),
@@ -181,15 +191,19 @@ def checks : Array (String × Bool) :=
       | _ => false),
     ("panel diagrams: a node at a named coordinate is no shape",
       (Shape.ofLeaf? (.node "n" (.anchor "a") "$x$" .center {} [] [])).isNone),
-    ("panel diagrams: every mark of the sample is seen, in both themes",
-      sample.visibility.isEmpty)]
+    ("panel diagrams: every mark of an order, a tree and an arrow is seen, in both themes",
+      joined.problems.isEmpty && joined.visibility.isEmpty),
+    ("panel diagrams: in a tableau, only a cell whose sides are those of its neighbors is reported",
+      sample.visibility.all fun m => (m.splitOn "shape.c0-1:").length == 2),
+    ("panel diagrams: in a square, only an arrowhead on the end of its arrow is reported",
+      (panel "sq" sq).picture.visibility.all fun m => (m.splitOn "-tip").length == 2)]
 
 /-- Writes the diagrams as pictures of one panel, and the sample, as PNG files into the folder
 `dir`, to look at. -/
 def writeFiles (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
   for (name, pic) in every.map (fun (n, d) => (n, (panel "d" d).picture)) ++
-      #[("diagram-sample", sample)] do
+      #[("diagram-sample", sample), ("diagram-joined", joined)] do
     match pic.toPng with
     | .ok bytes => IO.FS.writeBinFile (dir / s!"panels-{name}.png") bytes
     | .error e => throw (.userError e)
