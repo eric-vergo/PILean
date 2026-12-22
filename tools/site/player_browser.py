@@ -42,16 +42,30 @@ content policy of `site_browser.serve`. Checked, on every page with a motion unl
   sideways; in both themes the controls have a contrast of at least 3:1, the caption 4.5:1, and take
   the page's own (`--pilean-player-ink`, `--pilean-player-text`); a window made narrow while the
   film plays shows the other rendition at the same moment;
+* `once_checks`: the page's first film served as one that is played once (`once_page`): it stops at
+  its end by itself, on exactly the picture of its last step, and stays there, also after it left the view and came back and after motion was switched off and on; the
+  play button, a click on the picture and replay start it over; the bar and the step buttons work
+  from the end, and the picture, frozen there, moves again and is each step's still; the step buttons stop at the ends of the film; let go at the end of the bar, a film
+  that played stands there; with the player's script blocked it plays once from the page's load and
+  stays on its last picture. The same film as the page has it loops;
+* `formula_checks`: every formula in the captions of the controls and under the stills is typeset,
+  or its words are shown; the status region has words, no TeX; nothing in a caption is active; on
+  a page without scripts the formulas typeset when the site was built are drawn, and of the others
+  the words are shown and not the TeX source;
 * on every page: no content-policy report about a figure, no console error, no alert, and no
   request while the player is used but for pictures of the page.
 
 With `--defects` the checks are themselves checked: on the first page with several motions, the
-script is served with one defect at a time (`DEFECTS`), and the check named for it must fail.
+script is served with one defect at a time (`DEFECTS`), and the check named for it must fail; on
+the first page with a formula for the page's own typesetter, the stylesheet likewise
+(`STYLE_DEFECTS`).
 """
 
+import base64
 import json
 import math
 import os
+import itertools
 import re
 import sys
 
@@ -59,6 +73,7 @@ import motion_browser
 from motion_browser import READ, contrast, first
 
 SCRIPT = "**/pilean-player.js"
+STYLE = "**/pilean-player.css"
 TIME_TOL = 0.002
 REST_TOL = 0.05
 STEP_BUTTONS = {"next": "Next step", "prev": "Previous step"}
@@ -73,7 +88,8 @@ FILM = """(sid) => {
   const svgs = [...root.querySelectorAll('svg.pilean-motion-live')];
   const ps = [...box.querySelectorAll('.pilean-player-caption')];
   return {live: root.classList.contains('pilean-player-live'), controls: shown(box),
-    times: svgs.map(s => s.getCurrentTime() % num(box, 'duration')),
+    times: svgs.map(s => box.hasAttribute('data-once') ? s.getCurrentTime() :
+      s.getCurrentTime() % num(box, 'duration')),
     paused: svgs.map(s => s.animationsPaused()), label: box.querySelector('button').ariaLabel ||
       box.querySelector('button').getAttribute('aria-label'),
     icons: [...box.querySelector('button').children].filter(shown).map(e =>
@@ -84,7 +100,8 @@ FILM = """(sid) => {
     said: box.querySelector('.pilean-player-status').textContent,
     duration: num(box, 'duration'), first: num(box, 'first'), last: num(box, 'last'),
     poster: num(box, 'poster'),
-    steps: ps.map(p => ({start: num(p, 'start'), time: num(p, 'time'), text: p.textContent})),
+    steps: ps.map(p => ({start: num(p, 'start'), time: num(p, 'time'), text: p.textContent,
+      words: p.dataset.say || p.textContent})),
     height: (root.closest('figure') || root).getBoundingClientRect().height,
     scroll: window.scrollY,
     focus: document.activeElement && root.contains(document.activeElement) ?
@@ -131,6 +148,12 @@ class Film:
 
     def settle(self, ms=150):
         self.page.wait_for_timeout(ms)
+
+    def seek(self, t):
+        """Moves the bar's thumb to the time `t`, as a drag does."""
+        self.bar.evaluate("""(b, t) => { b.value = String(t);
+          b.dispatchEvent(new Event('input', {bubbles: true}));
+          b.dispatchEvent(new Event('change', {bubbles: true})); }""", t)
 
     def pause(self):
         self.show()
@@ -248,6 +271,11 @@ def play_checks(c, page, f, label, reports_live=True):
     c.check(f"{label}: while it plays, the caption shown is the current step's, every step in turn",
             not wrong and len(seen) == len({s["text"] for s in st["steps"]}),
             f"{wrong[:3]} {sorted(seen)}")
+    f.seek(st["last"] - 0.3)
+    f.until(True)
+    f.settle(int((st["duration"] - st["last"] + st["first"]) * 1000) + 700)
+    c.check(f"{label}: a film that is not played once goes on after its end", f.runs() and
+            f.read()["times"][0] < st["last"] - 0.3, str(f.read()))
     c.check(f"{label}: nothing is announced while it plays",
             not page.evaluate("window.__liveChanges"), str(page.evaluate("window.__liveChanges")))
 
@@ -286,7 +314,7 @@ def step_checks(c, page, f, label, specs):
                 not near(r["fill"], (want["time"] - r["first"]) / (r["last"] - r["first"]) * 100,
                          0.1):
             bad.append((turn, k, r["times"], want["time"], r["captions"], f"{err:.3g} px"))
-        if r["said"] != want["text"]:
+        if r["said"] != want["words"]:
             silent.append((turn, k, r["said"]))
         heights.add(round(r["height"]))
     c.check(f"{label}: next and previous stop at every step, the picture its still, its caption "
@@ -379,6 +407,297 @@ def whole_checks(c, browser, base, url, sid, label, helpers):
         seen.append((s["text"], r["captions"], near(r["times"][0], s["time"])))
     c.check(f"{label}: where a step begins at the step before it, each stop has its own caption",
             all([a] == b and ok for a, b, ok in seen), str(seen))
+    ctx.close()
+
+
+# Records, in every frame after the player's own turn, the clock and whether it stands. It must be
+# started while the film plays: the player's turn in a frame is then before this one.
+WATCH = """sid => { const s = document.getElementById(sid); window.__frames = [];
+  const look = () => { window.__frames.push([s.getCurrentTime(), s.animationsPaused()]);
+    requestAnimationFrame(look); }; requestAnimationFrame(look); }"""
+
+
+# The greatest difference of a channel of a pixel between two pictures of the same size. A browser
+# does not draw an edge twice in quite the same way.
+APART = """async pair => {
+  const [a, b] = await Promise.all(pair.map(async data => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + data; await i.decode();
+    const g = Object.assign(document.createElement('canvas'),
+      {width: i.width, height: i.height}).getContext('2d');
+    g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; }));
+  return a.length !== b.length ? 256 : a.reduce((m, x, k) => Math.max(m, Math.abs(x - b[k])), 0);
+}"""
+SAME_DRAWING = 24
+
+
+def once_page(text):
+    """The page `text` with its first film as one that is played once: its animations are played once
+    and freeze, on the picture before the film's fade at the end of its cycle, which is left out, and
+    the scrub bar goes to the end."""
+    end = text.index('<div class="pilean-player" hidden')
+    start = text.rindex('<div class="pilean-motion', 0, end)
+    film = text[start:end].replace('repeatCount="indefinite"', 'repeatCount="1" fill="freeze"')
+    film = re.sub(r'(<animate attributeName="opacity" values="0;(?:[0-9.]+;)*)0"', r'\g<1>1"', film)
+    controls = text[end:].replace(" hidden", " hidden data-once", 1)
+    cycle = re.search(r'data-duration="([^"]*)"', controls).group(1)
+    controls = re.sub(r'data-last="[^"]*"', f'data-last="{cycle}"', controls, count=1)
+    controls = re.sub(r'(<input type="range" min="[^"]*" max=)"[^"]*"', rf'\1"{cycle}"', controls,
+                      count=1)
+    return text[:start] + film + controls
+
+
+def once_checks(c, browser, base, url, sid, label, helpers, spec):
+    """The page's first film, served as one that is played once."""
+    rests = [r for r in spec["rests"] if r["still"]]
+
+    def rewrite(route):
+        r = route.fetch()
+        route.fulfill(response=r, body=once_page(r.text()))
+
+    def drawn(page):
+        """How far the picture is from its last step's still, and its opacity."""
+        return rest_error(page, sid, rests[-1]), page.evaluate("""sid => [...document
+          .getElementById(sid).querySelectorAll('g')].filter(g => [...g.children].some(
+            a => a.getAttribute('attributeName') === 'opacity')).map(
+              g => Number(getComputedStyle(g).opacity))""", sid)
+
+    def whole(page):
+        far, seen = drawn(page)
+        return far <= REST_TOL and bool(seen) and seen[0] == 1
+    ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
+    page.route(lambda u: u == base + url, rewrite)
+    page.route(SCRIPT, lambda route: route.abort())
+    helpers["goto"](page, base + url)
+    # Chromium may not draw a picture that is out of view
+    page.locator(f"[id='{sid}']").scroll_into_view_if_needed()
+    length = page.evaluate("sid => Number(document.getElementById(sid).closest('.pilean-motion')"
+                           ".querySelector('.pilean-player').dataset.duration)", sid)
+    moving = not whole(page)
+    page.wait_for_timeout(int(length * 1000) + 1200)
+    ended = whole(page)
+    page.wait_for_timeout(1500)
+    c.check(f"{label}: without the player's script a film played once plays from the page's load "
+            "and stays on its last picture", moving and ended and whole(page),
+            f"{moving} {ended} {drawn(page)}")
+    ctx.close()
+    ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
+    page.route(lambda u: u == base + url, rewrite)
+    helpers["goto"](page, base + url)
+    f = Film(page, sid)
+    f.show()
+    c.check(f"{label}: a film played once starts by itself in view", f.runs(), str(f.read()))
+    st = f.read()
+    first_, last, steps = st["first"], st["last"], st["steps"]
+    n = len(steps)
+
+    def at_end(r):
+        return all(near(t, last, 0.0015) for t in r["times"]) and all(r["paused"]) and \
+            r["label"] == "Play" and near(r["value"], last, 0.0015) and r["fill"] > 99.9 and \
+            r["captions"] == [steps[-1]["text"]]
+
+    def to_end(wait=4000):
+        """Plays the last moments; whether the film then stands at its end."""
+        f.until(False, wait)
+        return at_end(f.read())
+    f.seek(last - 0.6)
+    f.until(True)
+    page.evaluate(WATCH, sid)
+    ended = to_end()
+    # longer than what is left of the cycle, and into the next one
+    f.settle(int((st["duration"] - last) * 1000) + 1200)
+    frames = page.evaluate("window.__frames")
+    late = [t for t, still in frames if still and not near(t, last, 0.0015)]
+    c.check(f"{label}: a film played once stops at its end by itself, and stays there",
+            ended and at_end(f.read()) and not late and frames[-1][1], f"{f.read()} {late[:3]}")
+    page.mouse.move(0, 0)
+    shot = f.stage.screenshot()
+    f.seek(steps[-1]["time"])
+    still = f.stage.screenshot()
+    f.seek(first_)
+    begin = f.stage.screenshot()
+    f.seek(last)
+    blank = ctx.new_page()
+    apart = [blank.evaluate(APART, [base64.b64encode(x).decode() for x in (shot, y)])
+             for y in (still, begin)]
+    blank.close()
+    c.check(f"{label}: at the end of a film played once the picture is that of its last step, "
+            "whole", apart[0] <= SAME_DRAWING < apart[1], str(apart))
+    f.button("play").click()
+    r = f.read()
+    c.check(f"{label}: at the end, play starts the film over", first_ - TIME_TOL <=
+            r["times"][0] < first_ + 1 and f.runs(), str(r["times"]))
+    f.seek(last - 0.3)
+    ended = to_end()
+    if f.leave():
+        f.show()
+        f.settle(500)
+        c.check(f"{label}: a film played once does not start again when it comes back into view",
+                ended and at_end(f.read()), str(f.read()))
+    page.evaluate("document.documentElement.setAttribute('data-motion', 'reduce')")
+    f.settle()
+    page.evaluate("document.documentElement.removeAttribute('data-motion')")
+    f.settle(500)
+    c.check(f"{label}: nor when motion was switched off and on", all(f.read()["paused"]) and
+            f.read()["label"] == "Play", str(f.read()))
+    f.seek(last)
+    f.stage.click(position=f.spot)
+    r = f.read()
+    c.check(f"{label}: at the end, a click on the picture starts the film over",
+            r["times"][0] < first_ + 1 and f.runs(), str(r["times"]))
+    f.seek(last - 0.3)
+    ended = to_end()
+    f.button("replay").click()
+    r = f.read()
+    c.check(f"{label}: at the end, replay starts the film over", ended and
+            r["times"][0] < first_ + 1 and f.runs(), f"{ended} {r['times']}")
+    f.seek(last - 0.3)
+    ended = to_end()
+    middle = (first_ + last) / 2
+    f.seek(middle)
+    held, at = f.holds()
+    f.button("play").click()
+    on = f.runs() and f.read()["times"][0] > middle
+    c.check(f"{label}: the bar goes back from the end, and play goes on from there",
+            ended and held and near(at, middle, 0.002) and on, f"{ended} {at} {f.read()}")
+    f.bar.focus()
+    page.keyboard.press("End")
+    c.check(f"{label}: the end key ends a film played once that plays", to_end(), str(f.read()))
+    if n:
+        # from the end back over every step, once more at the first one, and forward to the end
+        want = [s["time"] for s in steps]
+        path = (list(reversed(want)) if want[-1] < last - 0.001 else want[-2::-1]) + [want[0]]
+        seen, wrong = [], []
+
+        def look():
+            """Whether the picture, sought back from its frozen end, is the still of its step."""
+            t = f.read()["times"][0]
+            for s, rest in zip(steps, rests):
+                if near(t, s["time"]) and rest_error(page, sid, rest) > REST_TOL:
+                    wrong.append((t, rest_error(page, sid, rest)))
+            return t
+        for _ in path:
+            f.button("prev").click()
+            seen.append(look())
+            # through the frozen end and back again
+            at = f.read()["times"][0]
+            f.seek(last)
+            f.seek(at)
+            look()
+        onward = (want + [last])[1:] + [last]
+        ahead = []
+        for _ in onward:
+            f.button("next").click()
+            ahead.append(look())
+        c.check(f"{label}: gone back to from its frozen end, a film played once has every step's "
+                "picture", not wrong, str(wrong[:3]))
+        c.check(f"{label}: the step buttons go back from the end of a film played once and stop at "
+                "its ends", all(near(a, b) for a, b in zip(seen + ahead, path + onward)),
+                f"{seen} {path} {ahead} {onward}")
+    f.seek(middle)
+    f.button("play").click()
+    f.until(True)
+    box = f.bar.bounding_box()
+    y = box["y"] + box["height"] / 2
+    page.mouse.move(box["x"] + 6 + (f.read()["value"] - first_) / (last - first_) *
+                    (box["width"] - 12), y)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] + 40, y, steps=5)
+    page.mouse.up()
+    c.check(f"{label}: dragged to the end while it plays, a film played once stands there",
+            to_end(), str(f.read()))
+    ctx.close()
+
+
+# The formulas of the captions of a page's films: where each is, how it is there and what is seen.
+FORMULAS = """() => {
+  const box = e => { if (!e) return 0; const r = e.getBoundingClientRect(); return r.width * r.height; };
+  const out = [];
+  for (const m of document.querySelectorAll('.pilean-motion, .pilean-page-motion'))
+    for (const p of m.querySelectorAll('.pilean-player-caption, .pilean-motion-key-caption')) {
+      const laid = p.getClientRects().length > 0;
+      for (const e of p.querySelectorAll('.pilean-formula, .bp_math_static')) {
+        const code = e.querySelector(':scope > code'), words = e.querySelector('.pilean-formula-text');
+        out.push(code ? {kind: 'page', laid, tex: !e.querySelector('.katex') && code.textContent,
+            drawn: box(e.querySelector('.katex-html')), code: box(code), words: box(words)} :
+          {kind: 'site', laid, drawn: [...e.querySelectorAll(':scope > svg')].reduce(
+            (a, s) => a + box(s), 0), named: !!e.querySelector('math')}); }
+    }
+  return out; }"""
+ACTIVE = """() => [...document.querySelectorAll('.pilean-player-caption, .pilean-motion-key-caption')]
+  .flatMap(p => [...p.querySelectorAll('*')].filter(e => ['a', 'img', 'script', 'b', 'i', 'iframe',
+      'input', 'form', 'object', 'button', 'image'].includes(e.localName) || [...e.attributes].some(
+      a => a.name.startsWith('on') || /^\\s*javascript:/i.test(a.value))).map(e => e.outerHTML.slice(0, 90)))"""
+
+
+def formula_checks(c, page, films, label, browser, url, base, helpers):
+    found = page.evaluate(FORMULAS)
+    if not found:
+        return
+    # a formula that the page's typesetter refused is shown as its words
+    wrong = [x for x in found if x["laid"] and not (
+        x["drawn"] > 20 and x["named"] if x["kind"] == "site" else
+        x["drawn"] > 20 and x["words"] == 0 if x["tex"] is False else
+        x["words"] > 20 and x["code"] == 0)]
+    c.check(f"{label}: every formula of a caption is typeset, or shown as words",
+            any(x["laid"] for x in found) and not wrong, str(wrong[:3]))
+    active = page.evaluate(ACTIVE)
+    c.check(f"{label}: nothing in a caption is active", not active, str(active[:3]))
+    page.emulate_media(media="print")
+    below = [x for x in page.evaluate(FORMULAS) if x["laid"]]
+    wrong = [x for x in below if x["drawn"] <= 20 and not x.get("words")]
+    page.emulate_media(media="screen")
+    c.check(f"{label}: printed, the formulas under the stills are typeset", not wrong, str(wrong[:3]))
+    for f in films:
+        f.pause()
+        said = []
+        for s in f.read()["steps"]:
+            f.button("next").click()
+            said.append(f.read()["said"])
+        # what stays TeX is a formula that has no words
+        bad = [s for s in said if "$" in s or "\\frac" in s or "\\pi" in s]
+        c.check(f"{label} {motion_browser.file_of(page, f.sid)}: the captions are said in words, "
+                "their formulas too", bool(said) and not bad, str(bad[:2]))
+    ctx, plain = helpers["new_page"](browser, java_script_enabled=False,
+                                     viewport={"width": 1100, "height": 900})
+    plain.goto(base + url)
+    # a locator is read by Playwright's own script, which runs with the page's scripts off
+    bad = []
+    for p in plain.locator(".pilean-motion-key-caption").all():
+        if not p.is_visible():
+            continue
+        for e in p.locator(".pilean-formula").all():
+            if e.locator("code").is_visible() or not e.locator(".pilean-formula-text").is_visible():
+                bad.append(e.inner_text())
+        for e in p.locator(".bp_math_static > svg").all():
+            box = e.bounding_box()
+            if not box or box["width"] < 2 or box["height"] < 2:
+                bad.append(str(box))
+    c.check(f"{label}: without scripts a formula under a still is drawn, or shown as words",
+            not bad, str(bad[:3]))
+    ctx.close()
+    if any(x["kind"] != "site" for x in found):
+        hostile_formula_checks(c, browser, base, url, label, helpers)
+
+
+def hostile_formula_checks(c, browser, base, url, label, helpers):
+    """The page with the formulas that its own typesetter sets replaced in turn by a link to a script,
+    markup in text, and markup in a command that no typesetter knows."""
+    ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
+    alerts, turn = [], itertools.count()
+    page.on("dialog", lambda d: (alerts.append(d.message), d.dismiss()))
+    hostile = ["\\href{javascript:alert(5)}{x}", "\\text{&lt;img src=x onerror=alert(6)&gt;}",
+               "\\nosuch{&lt;img src=x onerror=alert(7)&gt;}"]
+
+    def rewrite(route):
+        r = route.fetch()
+        route.fulfill(response=r, body=re.sub(
+            r'(<span class="pilean-formula"><code [^>]*>)[^<]*',
+            lambda m: m.group(1) + hostile[next(turn) % 3], r.text()))
+    page.route(lambda u: u == base + url, rewrite)
+    helpers["goto"](page, base + url)
+    active = page.evaluate(ACTIVE)
+    c.check(f"{label}: a formula with a script address or markup does nothing", next(turn) > 2 and
+            not active and not alerts, f"{active[:3]} {alerts}")
     ctx.close()
 
 
@@ -687,9 +1006,10 @@ def look_checks(c, browser, base, url, sid, label, helpers, shots=None, engine="
 
 
 def page_checks(c, browser, base, url, label, helpers, expect, shots=None, script=None,
-                only=None):
-    """The checks of the module docstring on the page `url`; `script` is served instead of the
-    player's script when given (a planted defect), and `only` names the groups to run."""
+                only=None, style=None):
+    """The checks of the module docstring on the page `url`; `script` and `style` are served instead
+    of the player's script and stylesheet when given (a planted defect), and `only` names the groups
+    to run."""
     engine = helpers["engine"]
     open_page = helpers["new_page"]
 
@@ -697,6 +1017,8 @@ def page_checks(c, browser, base, url, label, helpers, expect, shots=None, scrip
         ctx, page = open_page(browser_, **kw)
         if script is not None:
             page.route(SCRIPT, lambda r: r.fulfill(body=script, content_type="text/javascript"))
+        if style is not None:
+            page.route(STYLE, lambda r: r.fulfill(body=style, content_type="text/css"))
         return ctx, page
     helpers = dict(helpers, new_page=new_page)
     ctx, page = new_page(browser, viewport={"width": 1100, "height": 900})
@@ -742,10 +1064,13 @@ def page_checks(c, browser, base, url, label, helpers, expect, shots=None, scrip
         if want("scrub"):
             c.section("scrub", scrub_checks, c, page, f, name)
     f, sid = films[0], films[0].sid
+    specs = specs_of(f)[0]
     if want("play"):
         c.section("play", play_checks, c, page, f, label)
     if want("keyboard"):
         c.section("keyboard", keyboard_checks, c, page, f, label, engine)
+    if want("formula"):
+        c.section("formula", formula_checks, c, page, films, label, browser, url, base, helpers)
     if want("name"):
         c.section("name", name_checks, c, page, f, label)
     reports = helpers["figure_reports"](page)
@@ -757,6 +1082,8 @@ def page_checks(c, browser, base, url, label, helpers, expect, shots=None, scrip
     ctx.close()
     if want("whole"):
         c.section("whole", whole_checks, c, browser, base, url, sid, label, helpers)
+    if want("once"):
+        c.section("once", once_checks, c, browser, base, url, sid, label, helpers, specs)
     if want("quiet"):
         c.section("quiet", quiet_checks, c, browser, base, url, sid, label, helpers)
     if want("paper"):
@@ -785,12 +1112,13 @@ DEFECTS = [
     ("the captions stay on the first step", "if (t > s.start + 0.001) k = i;", "", "play",
      "the caption shown is the current step's"),
     ("every caption is announced as the film plays", "current = k;",
-     "current = k; say(k < 0 ? '' : captions[k].textContent);", "play", "nothing is announced"),
-    ("a step stops at its start", "seek(steps[k].time);", "seek(steps[k].start);", "step",
+     "current = k; say(k < 0 ? '' : steps[k].words);", "play", "nothing is announced"),
+    ("a step stops at its start", "seek(past ? last : steps[k].time);",
+     "seek(past ? last : steps[k].start);", "step",
      "stop at every step"),
     ("only the wide rendition follows", "svgs.forEach(function (s) { s.setCurrentTime(t); });",
      "svgs[0].setCurrentTime(t);", "step", "stop at every step"),
-    ("a step is not announced", "say(captions[k].textContent);", "", "step", "is announced"),
+    ("a step is not announced", "say(steps[k].words);", "", "step", "is announced"),
     ("the end of the bar is the end of the cycle", "duration - BEFORE_END);", "duration);",
      "whole", "with a bar over the whole cycle"),
     ("the film runs on under the thumb", "wanted && inView && !scrubbing", "wanted && inView",
@@ -817,26 +1145,64 @@ DEFECTS = [
      "waits on its poster"),
     ("with motion off it starts again by itself", "if (off) wanted = false;", "", "quiet",
      "does not start again by itself"),
+    ("the TeX source of a caption is announced", "c.getAttribute(\"data-say\") || c.textContent",
+     "c.textContent", "step", "is announced"),
+    ("a film played once repeats", "box.hasAttribute(\"data-once\")", "false", "once",
+     "stops at its end by itself"),
+    ("a film played once stops too early", "if (once && now() >= last) { stop(last);",
+     "if (once && now() >= last - 0.1) { stop(last - 0.1);", "once", "stops at its end by itself"),
+    ("a film played once never stops its clock", "if (once && now() >= last) {",
+     "if (once && now() >= last + 60) {", "once", "stops at its end by itself"),
+    ("every film is played once", "box.hasAttribute(\"data-once\")", "true", "play",
+     "goes on after its end"),
+    ("back in view, a film played once starts again", "if (part >= ENTER) inView = true;",
+     "if (part >= ENTER) { if (!inView && ended()) { wanted = true; at = first; } inView = true; }",
+     "once", "when it comes back into view"),
+    ("motion switched on, a film played once starts again", "wanted = false; stopped = true; "
+     "settle(); }\n    // Runs", "wanted = false; settle(); }\n    // Runs", "once",
+     "when motion was switched off and on"),
+    ("at the end, play does nothing", "if (ended()) at = first;\n      wanted", "wanted", "once",
+     "play starts the film over"),
+    ("the steps of a film played once are counted around",
+     "k = once ? Math.min(n - 1, Math.max(0, k)) : (k + n) % n;", "k = (k + n) % n;", "once",
+     "stop at its ends"),
+    ("from the end, the last step is skipped", "ended() && final >= 0", "false", "once",
+     "go back from the end"),
+]
+# Planted defects of the player's stylesheet, likewise.
+STYLE_DEFECTS = [
+    ("a formula is shown with its words", ".pilean-formula:has(.katex) > .pilean-formula-text",
+     ".pilean-formula:has(.nothing) > .pilean-formula-text", "formula", "is typeset"),
+    ("without scripts the TeX source is shown", ".pilean-formula:not(:has(.katex)) > code",
+     ".pilean-formula:has(.nothing) > code", "formula", "without scripts a formula"),
 ]
 
 
-def defect_checks(c, browser, base, url, label, helpers, expect, source):
-    """Each planted defect of the script is noticed by the check named for it."""
+def defect_checks(c, browser, base, url, label, helpers, expect, source, defects=DEFECTS,
+                  served="script"):
+    """Each planted defect of the script (or of the stylesheet) is noticed by the check named for
+    it."""
     import site_browser
-    for what, old, new, group, words in DEFECTS:
+    for what, old, new, group, words in defects:
         if source.count(old) != 1:
             c.check(f"defect: {what}: can be planted", False, f"{source.count(old)} places")
             continue
         kept = site_browser.Checks(keep=True)
         broken = source.replace(old, new)
-        page_checks(kept, browser, base, url, label, helpers, expect, script=broken, only={group})
+        page_checks(kept, browser, base, url, label, helpers, expect, only={group},
+                    **{served: broken})
         failed = [x for x in kept.lines if x.startswith("FAIL")]
         c.check(f"defect noticed: {what}", any(words in x for x in failed),
                 f"only {[x[:120] for x in failed]}")
 
 
-def script_of(site):
-    with open(os.path.join(site, "-verso-data", "pilean-player.js"), encoding="utf-8") as f:
+def file_of_site(site, name):
+    with open(os.path.join(site, "-verso-data", name), encoding="utf-8") as f:
+        return f.read()
+
+
+def page_of_site(site, url):
+    with open(os.path.join(site, url, "index.html"), encoding="utf-8") as f:
         return f.read()
 
 
@@ -851,9 +1217,16 @@ def site_checks(c, browser, base, site, helpers, expect, shots=None, defects=Fal
     if defects and pages:
         # the page with the most films: some defects show only with several
         many = max(pages, key=lambda u: len(motion_browser.MOTION_MARK.findall(
-            open(os.path.join(site, u, "index.html"), encoding="utf-8").read())))
+            page_of_site(site, u))))
         c.section("planted defects", defect_checks, c, browser, base, many, many, helpers, expect,
-                  script_of(site))
+                  file_of_site(site, "pilean-player.js"))
+        # the first page with a formula that the page's own typesetter sets under a still
+        typeset = [u for u in pages if '<span class="pilean-formula">' in page_of_site(site, u)]
+        c.check(f"{prefix}a page has a formula for the page's typesetter", bool(typeset), site)
+        for url in typeset[:1]:
+            c.section("planted defects of the stylesheet", defect_checks, c, browser, base, url,
+                      url, helpers, expect, file_of_site(site, "pilean-player.css"), STYLE_DEFECTS,
+                      "style")
 
 
 def main(argv):
