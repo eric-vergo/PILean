@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Verso.Output.Html
+import PILeanVersoManual.Formula
 import PILeanVersoManual.Inline
 
 /-!
@@ -19,6 +20,9 @@ stylesheet.
   runs on one clock, the clock of its `svg` element, and repeats after `duration`. All times are
   exact. `Film.ofMotion` is the film of a motion of plane figures. `FilmStep.ofPauses` makes the
   steps of a film that has pause points only.
+* **Captions.** A caption is text; what is between dollar signs in it is a formula, typeset as the
+  document typesets its mathematics (`PILeanVersoManual.Formula`). `FilmStep.captionHtml` is a
+  caption on the page, `FilmStep.captionWords` the same as words, which the status region has.
 * **Markup.** `playerHtml` writes the controls with the attribute `hidden`, so that a page without
   scripts shows none; the captions are text of the page, escaped by the page's writer.
 * **Script.** `pilean-player.js` (`playerJs`, a file of the site, loaded deferred; no network, no
@@ -31,6 +35,7 @@ stylesheet.
 ## Main definitions
 
 * `FilmStep`, `FilmStep.ofPauses`, `Film`, `Film.problem?`, `Film.ofMotion`
+* `FilmStep.captionHtml`, `FilmStep.captionWords`, `Film.setFormulas`
 * `playerHtml`, `playerJs`, `playerCss`
 -/
 
@@ -53,6 +58,8 @@ structure FilmStep where
   start : Rat
   /-- The caption. It is text, not markup. -/
   caption : String := ""
+  /-- True if the parts of the caption between dollar signs are formulas (`captionRuns?`). -/
+  math : Bool := false
   /-- The suffix of the files of the step's still, without the leading `-` (`key-2` for
   `d-key-2.svg`, `d-key-2-dark.svg` and `d-narrow-key-2.svg`). -/
   still : String := ""
@@ -92,9 +99,16 @@ deriving Inhabited
 page shows the picture without controls. -/
 def Film.playable (f : Film) : Bool := f.first < f.last
 
+/-- What is wrong with the caption of a step, if anything: a formula that is not closed, or that is
+empty. -/
+def FilmStep.captionProblem? (s : FilmStep) : Option String :=
+  if s.math && (captionRuns? s.caption).isNone then
+    some s!"the caption \"{s.caption}\" has a dollar sign that closes no formula"
+  else none
+
 /-- Why the player cannot show the film, if it cannot: the scrub bar must lie in the cycle, the
 poster and the steps on the bar, each step's moment between its start and the start of the next
-one, and the names of the steps must differ. -/
+one, the names of the steps must differ, and the formulas of the captions must be closed. -/
 def Film.problem? (f : Film) : Option String := Id.run do
   if f.first < 0 || f.last < f.first || f.duration < f.last then
     return some s!"the scrub bar ({f.first} to {f.last}) is not in the cycle (0 to {f.duration})"
@@ -109,14 +123,16 @@ def Film.problem? (f : Film) : Option String := Id.run do
     if !s.name.isEmpty then
       if names.contains s.name then return some s!"two steps are named {s.name}"
       names := names.push s.name
+    if let some why := s.captionProblem? then return some why
   return none
 
 /-- The film of a motion of plane figures (`main`, and `narrow` for its narrow rendition, on the
 same timeline). Its steps are the keys that are stills. The moment of a step is the middle of the
 part of its key's rest in which the key is shown still, after the rest's fades
-(`Timeline.restTime`). A step begins when the rest on the still before it ends, so that its caption
-is shown while the picture moves to its key. The scrub bar leaves out the fades of the seam: at
-the ends of the cycle they show an empty picture. -/
+(`Timeline.restTime`). The formulas of a caption are those between dollar signs, unless one is not
+closed: the caption is then text as it stands. A step begins when the rest on the still before it
+ends, so that its caption is shown while the picture moves to its key. The scrub bar leaves out the
+fades of the seam: at the ends of the cycle they show an empty picture. -/
 def Film.ofMotion (main : MotionData) (narrow : Option MotionData := none) : Film := Id.run do
   let sum := fun (ds : Array Rat) => ds.foldl (· + ·) 0
   let cycle := main.summary.cycle
@@ -135,7 +151,8 @@ def Film.ofMotion (main : MotionData) (narrow : Option MotionData := none) : Fil
   let key := fun (i : Nat) => main.stillKeys.getD i i
   let steps := main.stills.stepCaptions.mapIdx fun i caption =>
     let start := if i = 0 then seam else ((rests[key (i - 1)]?).map (·.2)).getD seam
-    { time := ((rests[key i]?).map (·.1)).getD start, start, caption, still := s!"key-{key i}" }
+    { time := ((rests[key i]?).map (·.1)).getD start, start, caption, still := s!"key-{key i}"
+      math := (captionRuns? caption).isSome }
   return {
     wide := main.live, narrow := narrow.map (·.live), duration := cycle, first := seam,
     last := cycle - seam, steps,
@@ -147,6 +164,49 @@ def Film.ofMotion (main : MotionData) (narrow : Option MotionData := none) : Fil
 /-- What the page says of step `k` (from 0) of `n`: `Step 3 of 5: caption`. -/
 def filmStepText (caption : String) (k n : Nat) : String := s!"Step {k + 1} of {n}: {caption}"
 
+/-- The runs of a step's caption (`captionRuns?`): one text without formulas. -/
+def FilmStep.runs (s : FilmStep) : Array (Bool × String) :=
+  ((if s.math then captionRuns? s.caption else none)).getD #[(false, s.caption)]
+
+/-- True if the caption of a step has a formula. -/
+def FilmStep.hasFormula (s : FilmStep) : Bool := s.runs.any (·.1)
+
+/-- The caption of a step as a part of the page, after the text `lead`. Its formulas are those of
+`formulas` at the places `place-0`, `place-1`, …, by their order among the runs. -/
+def FilmStep.captionHtml (s : FilmStep) (lead : String := "") (formulas : SetFormulas := {})
+    (place : String := "") : Html :=
+  if !s.hasFormula then .text (lead ++ String.join (s.runs.toList.map (·.2)))
+  else .seq (#[Html.text lead] ++ s.runs.mapIdx fun i (isMath, t) =>
+    if isMath then formulas.html s!"{place}-{i}" t else .text t)
+
+/-- The caption of a step as words: its texts, and its formulas as `words` has them. -/
+def FilmStep.captionWords (s : FilmStep) (words : String → String := (formulaWords ·)) : String :=
+  String.join (s.runs.toList.map fun (isMath, t) => if isMath then words t else t)
+
+/-- The place of the caption of step `i` in the part `part` of the page (`player`, `key`, `page`),
+for the film whose ids start with `base`. -/
+def captionPlace (base part : String) (i : Nat) : String := s!"{base}-{part}-{i}"
+
+/-- The formulas of the film's captions, without repetition. -/
+def Film.formulas (f : Film) : Array String :=
+  (f.steps.flatMap (·.runs)).foldl (init := #[]) fun acc (isMath, t) =>
+    if isMath && !acc.contains t then acc.push t else acc
+
+/-- The formulas of the film's captions typeset by `how` for the parts `parts` of a page
+(`captionPlace`), where the film's ids start with `base`. -/
+def Film.setFormulas (f : Film) (how : Formulas) (base : String) (parts : List String) :
+    IO SetFormulas := do
+  let mut done : Std.HashMap String Html := {}
+  for part in parts do
+    for h : i in [0:f.steps.size] do
+      let mut j := 0
+      for (isMath, t) in f.steps[i].runs do
+        let place := s!"{captionPlace base part i}-{j}"
+        if isMath then done := done.insert place (← how.set place t)
+        j := j + 1
+  let table := done
+  return { html := fun place tex => table[place]?.getD (.text (how.words tex)), words := how.words }
+
 /-- A time in seconds as an attribute, to a tenth of a millisecond. -/
 def timeAttr (t : Rat) : String := fmtNum (Exact.toFloat t) 4
 
@@ -156,12 +216,15 @@ attribute `hidden` (without scripts there is nothing to control), holding
 * the buttons (play and pause, previous step, next step, replay) and the scrub bar, a slider over
   a drawing of the bar with one mark at the moment of every step;
 * the captions of the steps, one shown at a time, each with the step's start and moment in
-  seconds (`data-start`, `data-time`) and, if it has one, its name (`data-name`);
+  seconds (`data-start`, `data-time`) and, if it has one, its name (`data-name`); a caption with
+  formulas has its words too, for the status region (`data-say`);
 * a status region, empty until the reader asks for a step.
 
 The group carries the film's times (`data-duration`, `data-first`, `data-last`, `data-poster`).
-Without steps there are no captions and no step buttons. -/
-def playerHtml (f : Film) (name : String) : Html :=
+Without steps there are no captions and no step buttons.
+`formulas` are the formulas of the captions (`Film.setFormulas`), with `base` for their places. -/
+def playerHtml (f : Film) (name : String) (formulas : SetFormulas := {}) (base : String := "") :
+    Html :=
   let button := fun (action label : String) (icon : String) =>
     Html.element "button" #[("type", "button"), ("data-action", action), ("aria-label", label),
       ("title", label)] (.raw icon)
@@ -180,8 +243,10 @@ def playerHtml (f : Film) (name : String) : Html :=
     .element "div" #[("class", "pilean-player-captions")] (.seq (f.steps.mapIdx fun i s =>
       .element "p" (#[("class", "pilean-player-caption"), ("data-start", timeAttr s.start),
           ("data-time", timeAttr s.time)] ++
-          (if s.name.isEmpty then #[] else #[("data-name", s.name)]))
-        (.text (filmStepText s.caption i f.steps.size))))
+          (if s.name.isEmpty then #[] else #[("data-name", s.name)]) ++
+          (if !s.hasFormula then #[] else
+            #[("data-say", filmStepText (s.captionWords formulas.words) i f.steps.size)]))
+        (s.captionHtml (filmStepText "" i f.steps.size) formulas (captionPlace base "player" i))))
   .element "div" #[("class", "pilean-player"), ("hidden", ""), ("role", "group"),
       ("aria-label", s!"{name}, controls"), ("data-duration", timeAttr f.duration),
       ("data-first", timeAttr f.first), ("data-last", timeAttr f.last),

@@ -42,7 +42,8 @@
     var last = Math.min(number(box, "data-last"), duration - BEFORE_END);
     var poster = number(box, "data-poster");
     var steps = captions.map(function (c) {
-      return { start: number(c, "data-start"), time: number(c, "data-time") };
+      return { start: number(c, "data-start"), time: number(c, "data-time"),
+        words: c.getAttribute("data-say") || c.textContent };
     });
     var sound = first >= 0 && first < last && isFinite(poster) &&
       steps.every(function (s) { return isFinite(s.start) && isFinite(s.time); });
@@ -127,7 +128,7 @@
       k = (k + steps.length) % steps.length;
       pause();
       seek(steps[k].time);
-      say(captions[k].textContent);
+      say(steps[k].words);
     }
 
     box.addEventListener("click", function (ev) {

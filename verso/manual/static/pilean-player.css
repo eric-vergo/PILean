@@ -77,6 +77,10 @@
   overflow-wrap: anywhere; unicode-bidi: isolate;
 }
 .pilean-player-caption.pilean-player-current { visibility: visible; }
+/* A formula that the page's script typesets, in a caption of the player or under a still: its words
+   until it is typeset, and where no script runs. */
+.pilean-formula:not(:has(.katex)) > code { display: none; }
+.pilean-formula:has(.katex) > .pilean-formula-text { display: none; }
 .pilean-player-status {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;

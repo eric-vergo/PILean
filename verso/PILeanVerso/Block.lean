@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import VersoBlueprint.LeanSourceAnchor
 import VersoBlueprint.Resolve
 import VersoBlueprint.Informal.Block.Store
+import VersoBlueprint.Math
 import PILeanVersoManual.Common
 
 /-!
@@ -89,14 +90,37 @@ def blueprintTarget (st : TraverseState) (n : String) : Option String :=
   let row := (keys.qsort (· < ·)).findSome? (Informal.Resolve.resolveDomainHref? st dom ·)
   row <|> Informal.Resolve.resolveInlineLeanDeclHref? st n.toName
 
+/-- How a Blueprint typesets the formulas in the captions of the figure `d`: as the formulas of its
+text (`Informal.Math.Inline.bpMath`), when the site is built if the Blueprint does so and LeAnTeX
+accepts the formula, by the page's KaTeX otherwise, with the Blueprint's TeX macros. -/
+def blueprintFormulas (d : FigureData) : Formulas where
+  set place tex := do
+    if d.staticMath then
+      if let some svg ← Informal.StaticMath.render? false tex d.texPrelude s!"{place}-" then
+        return .element "span" #[("class", "bp_math inline bp_math_static"),
+          ("data-bp-math-rendered", "1")] (.raw svg)
+    let prelude := if d.texPrelude.isEmpty then #[] else #[("data-bp-tex-prelude-id", "default")]
+    return browserFormula (#[("class", "bp_math inline")] ++ prelude) tex
+      (formulaWords tex d.texPrelude)
+  words tex := formulaWords tex d.texPrelude
+
+/-- Adds to the site the scripts and stylesheets that the formula `tex` in a caption of the figure
+`d` needs, as for a formula of the Blueprint's text. -/
+def addFormulaAssets (id : InternalId) (d : FigureData) (tex : String) :
+    ReaderT TraverseContext (StateT TraverseState (BuildLogT IO)) Unit := do
+  let data : Informal.Math.BpMathData :=
+    { mode := .inline, source := tex, texPrelude := d.texPrelude, static := d.staticMath }
+  let _ ← Informal.Math.Inline.bpMath.descr.traverse id (toJson data) #[]
+
 open Verso.Output.Html in
 /-- How a Blueprint shows the declarations of its figures: the name as code, the file and line
-linked to the repository when the site has one, and the place of a declaration in the
-Blueprint (`blueprintTarget`). -/
+linked to the repository when the site has one, the place of a declaration in the
+Blueprint (`blueprintTarget`), and the formulas of captions (`blueprintFormulas`). -/
 def blueprintDeclStyle : DeclStyle where
   decl n := html%{<code>{.text n}</code>}
   place r href := placeHtml r.file r.line href
   target := blueprintTarget
+  formulas := blueprintFormulas
 
 /-- The part number a figure's number goes below, as the Blueprint numbers its blocks. -/
 def blueprintPrefix? (ctxt : TraverseContext) (d : FigureData) : Option String :=
@@ -124,6 +148,10 @@ block_extension Block.figure (serialized : String) where
   data := (Lean.Json.parse serialized).toOption.getD .null
   traverse id json _ := do
     traverseFigureWith blueprintPrefix? "PILeanVerso.withFigures" id json
+    if let .ok (d : FigureData) := fromJson? json then
+      let site ← (siteRef.get : IO _)
+      if let some fig := site.bind (·.figures[d.decl]?) then
+        for tex in captionFormulas fig.files do addFormulaAssets id d tex
     pure none
   toHtml := some fun _goI goB id json contents => do
     let .ok (d : FigureData) := fromJson? json
@@ -169,10 +197,12 @@ def blueprintNumbering : CoreM (String × String) := do
   return (numbering, subPrefix)
 
 /-- How a Blueprint's figure directives differ from the Manual genre's: their block, the doc
-string as the default text alternative, the Blueprint's numbering. -/
+string as the default text alternative, the Blueprint's numbering, its TeX macros and how it
+typesets formulas. -/
 def blueprintGenre : FigureGenre :=
   { block := ``Block.figure, explorerBlock := ``Block.explorer, requireAlt := false,
-    numbering := blueprintNumbering }
+    numbering := blueprintNumbering
+    math := return (← Informal.Macros.getTexPrelude, Informal.Math.staticEnabled (← getOptions)) }
 
 /-- The expansion of a figure directive (`explorer`: of `figure_explorer`). -/
 def figureWith (explorer : Bool) : DirectiveExpanderOf FigureConfig :=
