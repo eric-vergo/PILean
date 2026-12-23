@@ -42,7 +42,8 @@ from few key frames and that is the drawing at all tested times (`fit`):
   the outlines, in which the widths of lines, the dots and the texts do not grow;
 * what is **fixed to the page** is drawn after the insets, outside of what the camera moves;
 * a **trail** is the line that it is at its end, of which a dash shows the part that is traced.
-  When its point is followed piece by piece, the last piece is a short line of its own. A trail that
+  When its point is followed piece by piece, the last piece is a short line of its own (two such
+  lines in turn). A trail that
   fades has such a line for each of its parts;
 * a **number** that changes is its glyphs, one shape for each glyph that a place of the text has
   over time, shown in turn.
@@ -231,15 +232,24 @@ def Stage.times {K : Type} (st : Stage K) : List Rat :=
   | [] => courseTimes st.scene
   | more => boundariesOf st.prep.dur (courseTimes st.scene ++ more)
 
+/-- The seconds between the start of an interval and the time that stands for it. -/
+def moment : Rat := 1 / 268435456
+
+/-- The times at which the list of shapes changes and nothing else changes its course: a text shows
+another number, a trail starts a new segment. The latter are half a moment late, so that no look is
+at the time itself: a round time can be the end of a whole turn, whose angle is 0 again there. -/
+def Stage.switches {K : Type} (st : Stage K) : Array Rat :=
+  let turns := (st.trails.toList.flatMap (·.turns)).map (· + moment / 2)
+  if turns.isEmpty then st.numbers else
+    (((st.numbers ++ turns).qsort (· < ·)).foldl (init := #[]) fun out t =>
+      if out.back? == some t then out else out.push t)
+
 /-- The clips of the scene that have a rate, and those that the parts of its fading trails follow,
 as much later. -/
 def Stage.runs {K : Type} (st : Stage K) : List Run :=
   let runs := st.scene.cues.filterMap Cue.run?
   runs ++ st.trails.toList.flatMap fun p => (p.delays.filter (0 < ·)).flatMap fun d =>
     runs.map fun r => { r with start := r.start + d }
-
-/-- The seconds between the start of an interval and the time that stands for it. -/
-def moment : Rat := 1 / 268435456
 
 /-- The precision, in seconds, with which a change of the list of shapes inside a clip is found. -/
 def switchPrecision : Rat := 1 / 16384
@@ -409,8 +419,8 @@ def intervalsOf (st : Stage K) (u v : Rat) : Write (Array Interval) := do
     0 < d && st.scene.cues.any fun q => q.start < v && u < q.stop + d
   if running.isEmpty && !fading then return #[{ u, v, left := u, right := u, still := true }]
   let gap := if running.any (Cue.opaque st.scene) then eventTime else lookGap
-  -- a text that changes is looked at just before and just after
-  let cuts := st.numbers.filter fun b => u + 4 * moment < b && b + 4 * moment < v
+  -- a switch of shapes is looked at just before and just after
+  let cuts := st.switches.filter fun b => u + 4 * moment < b && b + 4 * moment < v
   let withCuts := fun (looks : Array Rat) => if cuts.isEmpty then looks else
     (looks ++ cuts.flatMap fun b => #[b - moment, b]).qsort (· < ·)
   let some coarse ← intervalsBy st u v (withCuts (lookTimes gap u v)) | intervalsOfFrames st u v
@@ -485,8 +495,8 @@ structure Course (K : Type) where
   times : Std.HashSet Rat := {}
   /-- The objects that a clip or a function changes. -/
   moved : List String := []
-  /-- The times at which a text of the scene changes (`numberCuts`). -/
-  numbers : Std.HashSet Rat := {}
+  /-- The times at which nothing but the list of shapes changes (`Stage.switches`). -/
+  switches : Std.HashSet Rat := {}
   /-- The length of the cycle. -/
   cycle : Rat
   /-- Whether the file plays one cycle and stays at its end. -/
@@ -566,14 +576,14 @@ def Course.whole? (c : Course K) (tol : Float) (get : Rat → Write (Option Vec)
   return none
 
 /-- The end of the run of intervals from `i` on, at most to before `hi`, in which an item that `shown`
-has goes on where nothing but the text of a number changes: `joins` tells whether the quantity in
+has goes on where nothing but the list of shapes changes: `joins` tells whether the quantity in
 question is one before and after the start of an interval. -/
 def Course.runEnd (c : Course K) (shown : Shown) (i hi : Nat) (joins : Rat → Rat → Write Bool) :
     Write Nat := do
   let mut j := i + 1
   for k in [i + 1:hi] do
     let (before, iv) := (c.ivs.getD (k - 1) default, c.ivs.getD k default)
-    if iv.still || !c.numbers.contains iv.left || !shown.getD k false then break
+    if iv.still || !c.switches.contains iv.left || !shown.getD k false then break
     if !(← joins before.right iv.left) then break
     j := k + 1
   return j
@@ -1992,7 +2002,7 @@ def Stage.film (st : Stage K) (poster : Rat) :
       ahead := aheadOf ivs runs, cycle, once
       times := .ofList (turn :: cycle :: st.times ++
         (ivs.toList.filter (·.still)).map (·.v))
-      numbers := st.numbers.foldl (·.insert ·) {}
+      switches := st.switches.foldl (·.insert ·) {}
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }
   let all : Shown := ivs.map fun _ => true
   let page ← st.pageNode

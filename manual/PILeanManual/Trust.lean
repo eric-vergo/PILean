@@ -23,9 +23,9 @@ does not show. The three parts are:
   with one.
 * a *build* that renders the declarations again, a *fingerprint* of each drawing and its
   declaration, a *manifest*, and two checkers.
-* *theorems* about the Lean object that a picture is drawn from. For four kinds of picture, the
-  library proves lemmas. From these lemmas, an author can state such a theorem and link it to the
-  picture with `figure_links`. A picture has a theorem only if its author wrote one.
+* *theorems* about the Lean object that a picture is drawn from. For many kinds of picture,
+  the library proves lemmas. From these lemmas, an author can state such a theorem and link it to
+  the picture with `figure_links`. A picture has a theorem only if its author wrote one.
 
 These three parts do not prove that the pixels are correct. The theorems are about exact
 numbers and lists. The calculation from these numbers to pixels uses floating-point arithmetic.

@@ -211,14 +211,13 @@ def labelTexts (M : Cartan) (first : Nat) : DynkinLabels → List String
 def ring (c : QPoint) (r : Rat) : List Cubic :=
   Cubic.half c (r, 0) (0, r) ++ Cubic.half c (-r, 0) (0, -r)
 
-/-- A filled vertex: the circle, a wide line inside it, and a disk in the middle. The box of the
-disk contains no end of a line at the vertex, so a theorem about the picture sees that the disk
-covers nothing. -/
+/-- A filled vertex: a disk, and round it a wide line whose outer edge is that of an open vertex. The
+box of the disk contains no end of a line at the vertex, so a theorem about the picture sees that the
+disk covers nothing. -/
 def solid (c : QPoint) (ink : Ink) : List (Elem K) :=
   [fill (Cubic.path (ring c (radius * (7 / 10)))) ink |>.style
       { fill := some (.flat ink true), stroked := some false },
-    draw (Cubic.path (ring c (radius * (17 / 20))) true) |>.width (19 / 10) |>.stroke ink,
-    draw (Cubic.path (ring c radius) true) |>.stroke ink]
+    draw (Cubic.path (ring c (radius * (7 / 8))) true) |>.width (17 / 10) |>.stroke ink]
 
 /-- The diagram of the matrix with its vertices at the places `ps` (`Cartan.draw`). -/
 def drawAt (M : Cartan) (ps : List QPoint) (texts : List String) (filled crossed : List Nat)

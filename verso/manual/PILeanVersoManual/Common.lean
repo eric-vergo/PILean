@@ -180,6 +180,15 @@ def docSummary (doc : String) : String :=
 an accessible name read aloud carries no markup characters. -/
 def plainText (s : String) : String := collapseSpace (s.replace "`" "")
 
+/-- A text with its code marks: each part between two backticks is a `code` element, and the rest is
+text. A text in which a backtick has no partner, or that marks an empty code, stays as it is. -/
+def codeMarksHtml (s : String) : Html :=
+  let parts := (s.splitOn "`").toArray
+  let marks := parts.mapIdx fun i t => (i % 2 == 1, t)
+  if parts.size % 2 == 0 || marks.any (fun (code, t) => code && t.isEmpty) then .text s
+  else .seq <| (marks.filter (!·.2.isEmpty)).map fun (code, t) =>
+    if code then .element "code" #[] (.text t) else .text t
+
 /-- Where a declaration is: its module, the module's file and the line its range starts at (0 if
 unknown). -/
 def declRef (n : Name) : CoreM DeclRef := do
@@ -243,6 +252,14 @@ def captionRuns (env : Environment) (blocks : Array Lean.Doc.VersoBlock) : Array
       let c := (if t.startsWith " " || t.startsWith "\n" then " " else "") ++ c ++
         (if !c.isEmpty && (t.endsWith " " || t.endsWith "\n") then " " else "")
       if c.trimAscii.isEmpty then none else some (false, c)
+
+/-- The caption of a figure on the pages that the adapter writes: the runs of `caption`, those of
+TeX in the class `math`, or the doc string's summary with its code marks. -/
+def FigureData.captionHtml (d : FigureData) (math : String) : Html :=
+  match d.docCaption with
+  | some c => codeMarksHtml c
+  | none => .seq <| d.caption.map fun (isMath, t) =>
+    if isMath then .element "code" #[("class", math)] (.text t) else .text t
 
 /-- The checks of the options `format`, `width`, `label` and `backdrop`, with their values:
 the format (`svg` by default), the width and the backdrop, if given. -/
@@ -1057,7 +1074,7 @@ def figureHtmlWith (s : DeclStyle) (st : TraverseState) (p : Placed)
     | none => (pictureHtml p).getD
       html%{<p class="pilean-figure-missing">{.text s!"No {d.format} file for {d.decl}."}</p>}
   let captionBody : Html := match d.docCaption with
-    | some c => html%{<span class="pilean-figure-text">{.text c}</span>}
+    | some c => html%{<span class="pilean-figure-text">{codeMarksHtml c}</span>}
     | none => html%{<span class="pilean-figure-text">{caption}</span>}
   let capId := s!"{figureDomId p idAttr}-caption"
   let cls := if d.explorer then cls ++ " pilean-figure-explorer" else cls
@@ -1166,8 +1183,7 @@ def indexEntryWith (s : DeclStyle) (l : Links) (math : String) (st : TraverseSta
     | some h => html%{<dt>{"Page"}</dt><dd><a class="pilean-page-link" href={h}>
         {"code, standing and provenance"}</a></dd>}
     | none => .empty
-  let caption : Html := .seq <| d.caption.map fun (m, t) =>
-    if m then html%{<code class={math}>{.text t}</code>} else .text t
+  let caption := d.captionHtml math
   let src : DeclRef := { name := d.decl, module := d.module, file := d.file, line := d.line }
   pure html%{<li>
       {thumb}

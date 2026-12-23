@@ -459,6 +459,12 @@ def playerChecks : List (Bool × String) :=
       captionRuns? "no \\frac" == some #[(false, "no \\frac")] && captionRuns? "" == some #[] &&
       ["a $x", "$$", "$ $ b", "a $x$ $"].all fun s => (captionRuns? s).isNone,
     "the formulas of a caption are between dollar signs, and closed"),
+   (let said := fun s => (codeMarksHtml s).render
+    has (said "The value `a < b` of `f`.") "<code>a &lt; b</code>" &&
+      has (said "`f` is") "<code>f</code>" && !has (said "The value `a` of `f`.") "`" &&
+      has (said "`<b>`") "&lt;b&gt;" &&
+      ["a `b", "a `` b", "`"].all fun s => !has (said s) "<code" && has (said s) s,
+    "the code marks of a doc string are code in a caption, and a mark without a partner is text"),
    (let words := quarter.steps.map (·.captionWords)
     words == #["P on the unit circle at (1, 0).", "P turned a quarter about O, to (0, 1).",
         "Nothing moves."] && quarter.steps.map (·.hasFormula) == #[true, true, false] &&
