@@ -587,7 +587,12 @@ frames of its clip.
 | change of paint | the new color over the old one; no color is animated, so one file has both themes |
 | stops of a gradient | their places are animated; their colors change as a paint does |
 | change of layer, a shape that comes or goes | two places in the file, one of which is seen |
-| camera | a scaling and a translation around everything, so lines get wider with the zoom |
+| camera | a scaling and a translation around everything but the insets and what is fixed to the page, so lines get wider with the zoom |
+| inset | a group over the page with a clip to its box and a second copy of the shapes that come into it (below) |
+| fixed to the page | drawn after the insets, outside of what the camera moves |
+| trail | its line at the end, of which a dash shows the part that is traced (below) |
+| number that changes | its glyphs: a shape for each glyph that a place of the text has over time, shown in turn |
+| effect | the shapes that it adds, as lines drawn in part, fades and outlines; a wave is sampled |
 | place on a curve, dependent element, function of time, a move that is no turn about one center | sampled within `WebOptions.tolerance` (0.01 pixel for a track); `WebData.sampled` lists the objects |
 
 **What can only be sampled.** A dependent element and a custom clip are functions that the writer can
@@ -615,6 +620,32 @@ the drawing at sixty times a second (`frameTime`) and holds each until the next 
 screen of sixty pictures a second can. What moves steadily beside the number keeps the key frames of
 its clips. A file has at most 8192 intervals between such changes (at least two minutes of them);
 beyond that there is no file, and the message names the object.
+
+**Insets.** The writer draws the scene a second time for each inset, at the unit of the inset and in
+coordinates that do not move with its camera (`Pane` in `Scene/Drawn.lean`).
+
+| Camera of the inset | Marks keep their lengths | Marks magnified (`magnifyMarks`) |
+|---|---|---|
+| at rest | a still copy | a still copy, scaled |
+| moves at one height | a translation | a translation in a scaling |
+| changes its height | the outlines change, sampled, since the zoom is one over the height; widths, dots and texts do not grow | a scaling, sampled, and a translation |
+
+What is sampled in an inset whose camera moves is listed as `(NAME camera)`. The copy has the shapes
+that come into the box and no others. It repeats their outlines: a file has no element that draws
+another one again, because the check of the files (`PILean.Svg.Inert`) does not accept `use`.
+
+**Trails.** A trail in a plain line is written as the line that it is at its end, with a dash that
+follows the length traced so far (`TrailPlan`). Where the parts of the trail are segments and arcs of
+one clip, the length runs with the rate of the clip and nothing is sampled. Where the trail goes
+through samples, the pieces come at the times of the samples, and when the point leaves the straight
+pieces by more than a fiftieth of a pixel the last piece is a line of its own. A trail that fades has
+one such line for each of its parts, with a dash that has two ends; when it goes through samples, the
+parts are outlines that change. A trail with a dash pattern, tips or a decoration, and one that a clip
+changes in more than its color, its opacity and its layer, is written as any other element: its
+outline changes, and it is in the list of what is sampled.
+
+**Numbers.** The times at which a text changes are found from the texts alone, 1/64 second apart and
+then by halving (`numberCuts`), at most 5000 of them.
 
 **Jumps.** Where a clip starts with a jump (a tip that comes with the first bit of a line, a color
 that the scene changes at once), the file shows the picture at the start of the clip for a little more

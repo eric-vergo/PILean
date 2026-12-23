@@ -1037,7 +1037,7 @@ def rangeChecks : Array (String × Bool) :=
           pinned := some { ids, view := ((0, 0), (20, 10)) } }
       let far := ((10, 0), (30, 10))
       -- the disk is at the bottom left of the fixed view, and outside of the far one
-      grey (pic far ["d"]) 10 90 < 200 && grey (pic far ["b"]) 10 90 > 700),
+      grey (pic far ["d"]) 5 90 < 200 && grey (pic far ["b"]) 5 90 > 700),
     ("pinned: the ink of a fixed text is compared with the fixed view",
       let pic (v : Rat × Rat) : Picture Rat :=
         { width := 300, view := some ((0, 0), (1, 1)), scaleLengths := true

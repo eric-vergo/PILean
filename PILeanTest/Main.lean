@@ -56,6 +56,7 @@ import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.Panels
 import PILeanTest.Geometry
+import PILeanTest.SceneWebCamera
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -94,7 +95,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
 `PILeanTest.Morphs`, `PILeanTest.SceneFigure`,
-`PILeanTest.SceneWeb`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.PanelPlane`,
+`PILeanTest.SceneWeb`, `PILeanTest.SceneWebCamera`, `PILeanTest.SceneOutput`,
+`PILeanTest.Panels`, `PILeanTest.PanelPlane`,
 `PILeanTest.Geometry`, `PILeanTest.Topology`, `PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
@@ -154,6 +156,11 @@ def galleryModules : Array String :=
     "PILeanTest.Explorers", "PILeanTest.ComplexDiagrams", "PILeanTest.MotionFigures",
     "PILeanTest.TopologyPictures"]
 
+/-- The scenes whose animated files `--scene-web-out` writes, by name. -/
+def webFiles : List (String × PILean.Scene Rat) :=
+  Scenes.scenes ++ SceneWeb.webScenes ++ SceneWeb.morphScenes ++ SceneCamera.cameraScenes ++
+    SceneWebCamera.films
+
 -- `figures%` checks the link of each figure of the gallery again in this one declaration
 set_option maxHeartbeats 1000000 in
 /-- Every figure of the gallery has a standing: linked to a theorem, or marked an illustration, so
@@ -212,13 +219,16 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--scene-web-checks"] =>
-    let r := SceneWeb.checks ()
+    let r := SceneWeb.checks () ++ SceneWebCamera.checks ()
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
-  | "--scene-web-out" :: dir :: names => SceneWeb.writeFiles dir names; return 0
+  | "--scene-web-out" :: dir :: names =>
+    SceneWeb.writeFiles dir names (list := webFiles)
+    return 0
   | "--scene-web-verify" :: dir :: names =>
-    SceneWeb.writeFiles dir names (verify := true); return 0
+    SceneWeb.writeFiles dir names (verify := true) (list := webFiles)
+    return 0
   | ["--scene-output-checks"] =>
     let r := SceneOutput.checks () ++
       (← IO.FS.withTempDir SceneOutput.ioChecks)
@@ -375,6 +385,7 @@ def main (args : List String) : IO UInt32 := do
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
+    SceneWebCamera.checks () ++
     Morphs.checks ++ SceneFigure.checks () ++
     SceneOutput.checks () ++ (← IO.FS.withTempDir SceneOutput.ioChecks) ++
     Panels.checks ++ (GeometryChecks.checks ()).toArray ++

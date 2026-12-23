@@ -413,6 +413,20 @@ The times of the pictures are exact:
 * A slide is the picture at a pause point ({name}`PILean.Scene.slides`).
 * {name}`PILean.Scene.atAll` gives the pictures at many times and prepares the scene only once.
 
+{name}`PILean.Scene.web` writes the web file: one animated SVG picture, without scripts.
+
+* An inset is a second view in the file, with its own animated camera. The shapes that it shows are
+  written a second time, without those that its region never meets.
+* A trail is one line of which a growing part is drawn. A trail that fades is one such line for each
+  of its steps.
+* A number that changes shows its glyphs in turn. The number of glyphs that a file holds grows with
+  the number of different texts, so show fewer decimals when a value runs fast.
+* A mark that is fixed to the page stays outside of the camera.
+* Motion that an animated attribute cannot give exactly is written at many times, within a twentieth
+  of a pixel. {name}`PILean.Scene.WebData.sampled` lists the objects for which this was done, and
+  `(camera)` or `(name camera)` for a camera.
+* A scene that cannot be written gives an error with the reason, and no file.
+
 # A Scene on a Page
 %%%
 tag := "scenes-page"

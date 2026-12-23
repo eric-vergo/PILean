@@ -1923,7 +1923,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * absent in static pictures
   * A7b (zoomed inset; a scope drawn again under a scale and a clip)
   * R-20 ZoomedInset; built (A7b): `Picture.lenses`; `zoomedInset`, `fifths`; the lengths of marks
-    on the page are kept, or magnified by `Inset.magnifyMarks`
+    on the page are kept, or magnified by `Inset.magnifyMarks`; in the web file a second view with
+    its own animated camera
   * exact: the region and the scale as data
 *
   * Animated attributes in SVG output
@@ -1931,7 +1932,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script)
   * A0, A2 (one scene model)
   * Table 6; built (A0): `Scene.at`, the scene model that the writers read; built (A2): `Scene.web`,
-    one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`)
+    one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`), insets, trails
+    and changing numbers included (`PILeanTest/SceneWebCamera.lean`)
   * see Table 6
 *
   * Three-dimensional drawing and perspective
