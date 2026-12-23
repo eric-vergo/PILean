@@ -46,31 +46,36 @@ namespace AxisMap.Impl
 
 /-! ### The numbers -/
 
+/-- Over the rationals, the test for zero is equality with zero. -/
 theorem isZero_rat (a : Rat) : Scalar.isZero a = true ↔ a = 0 := by
   show (a == 0) = true ↔ _; simp
 
+/-- Over the rationals, the test of the sign is the order. -/
 theorem pos_rat (a : Rat) : Scalar.pos a = true ↔ 0 < a := by
   show decide (0 < a) = true ↔ _; simp
 
-theorem keq_rat (a b : Rat) : keq a b = true ↔ a = b := by
+private theorem keq_rat (a b : Rat) : keq a b = true ↔ a = b := by
   rw [keq, isZero_rat]; constructor <;> intro h <;> grind
 
+/-- A rational number read as a rational number is itself. -/
 @[simp] theorem ofRat_rat (a : Rat) : (Scalar.ofRat a : Rat) = a := rfl
-@[simp] theorem zero_rat : (Vec.zero : Rat) = 0 := rfl
-@[simp] theorem one_rat : (Vec.one : Rat) = 1 := rfl
+@[simp] private theorem zero_rat : (Vec.zero : Rat) = 0 := rfl
+@[simp] private theorem one_rat : (Vec.one : Rat) = 1 := rfl
 
-theorem equal_iff (m : AxisMap Rat) : m.equal = true ↔ m.sx = m.sy := keq_rat ..
-theorem opposite_iff (m : AxisMap Rat) : m.opposite = true ↔ m.sx = -m.sy := keq_rat ..
+private theorem equal_iff (m : AxisMap Rat) : m.equal = true ↔ m.sx = m.sy := keq_rat ..
+private theorem opposite_iff (m : AxisMap Rat) : m.opposite = true ↔ m.sx = -m.sy := keq_rat ..
 
-theorem flat_iff (m : AxisMap Rat) : m.flat = false ↔ m.sx ≠ 0 ∧ m.sy ≠ 0 := by
+private theorem flat_iff (m : AxisMap Rat) : m.flat = false ↔ m.sx ≠ 0 ∧ m.sy ≠ 0 := by
   have h1 := isZero_rat m.sx
   have h2 := isZero_rat m.sy
   rw [flat, Bool.or_eq_false_iff, ← Bool.not_eq_true, ← Bool.not_eq_true, h1, h2]
 
-theorem conformal_iff (m : AxisMap Rat) : m.conformal = true ↔ m.sx = m.sy ∨ m.sx = -m.sy := by
+private theorem conformal_iff (m : AxisMap Rat) :
+    m.conformal = true ↔ m.sx = m.sy ∨ m.sx = -m.sy := by
   rw [conformal, Bool.or_eq_true, equal_iff, opposite_iff]
 
-theorem homothetic_iff (m : AxisMap Rat) : m.homothetic = true ↔ m.sx = m.sy ∧ 0 < m.sx := by
+private theorem homothetic_iff (m : AxisMap Rat) :
+    m.homothetic = true ↔ m.sx = m.sy ∧ 0 < m.sx := by
   rw [homothetic, Bool.and_eq_true, equal_iff, pos_rat]
 
 /-! ### Affine maps -/
@@ -78,54 +83,56 @@ theorem homothetic_iff (m : AxisMap Rat) : m.homothetic = true ↔ m.sx = m.sy �
 /-- The map of a context: `none` is the identity. -/
 def affOf (a : Option (Aff Rat)) : Aff Rat := a.getD Aff.id
 
-@[simp] theorem affOf_some (a : Aff Rat) : affOf (some a) = a := rfl
-@[simp] theorem affOf_none : affOf none = Aff.id := rfl
+@[simp] private theorem affOf_some (a : Aff Rat) : affOf (some a) = a := rfl
+@[simp] private theorem affOf_none : affOf none = Aff.id := rfl
 
-theorem aff_ext {m n : Aff Rat} (h1 : m.a = n.a) (h2 : m.b = n.b) (h3 : m.c = n.c)
+private theorem aff_ext {m n : Aff Rat} (h1 : m.a = n.a) (h2 : m.b = n.b) (h3 : m.c = n.c)
     (h4 : m.d = n.d) (h5 : m.e = n.e) (h6 : m.f = n.f) : m = n := by
   cases m; cases n; simp_all
 
-theorem comp_id (n : Aff Rat) : n.comp Aff.id = n := by
+private theorem comp_id (n : Aff Rat) : n.comp Aff.id = n := by
   apply aff_ext <;> simp [Aff.comp, Aff.id] <;> grind
 
+/-- The identity after a map is the map. -/
 theorem id_comp (n : Aff Rat) : Aff.id.comp n = n := by
   apply aff_ext <;> simp [Aff.comp, Aff.id] <;> grind
 
-theorem comp_assoc (l m n : Aff Rat) : (l.comp m).comp n = l.comp (m.comp n) := by
+private theorem comp_assoc (l m n : Aff Rat) : (l.comp m).comp n = l.comp (m.comp n) := by
   apply aff_ext <;> simp [Aff.comp] <;> grind
 
-theorem comp_apply (m n : Aff Rat) (p : Rat × Rat) : (m.comp n).apply p = m.apply (n.apply p) := by
+private theorem comp_apply (m n : Aff Rat) (p : Rat × Rat) :
+    (m.comp n).apply p = m.apply (n.apply p) := by
   simp only [Aff.comp, Aff.apply]; ext <;> grind
 
-theorem comp_lin (m n : Aff Rat) (p : Rat × Rat) : (m.comp n).lin p = m.lin (n.lin p) := by
+private theorem comp_lin (m n : Aff Rat) (p : Rat × Rat) : (m.comp n).lin p = m.lin (n.lin p) := by
   simp only [Aff.comp, Aff.lin]; ext <;> grind
 
-theorem toAff_apply (m : AxisMap Rat) (p : Rat × Rat) : m.toAff.apply p = m.apply p := by
+private theorem toAff_apply (m : AxisMap Rat) (p : Rat × Rat) : m.toAff.apply p = m.apply p := by
   simp only [toAff, Aff.apply, apply, zero_rat]; ext <;> grind
 
-theorem toAff_lin (m : AxisMap Rat) (p : Rat × Rat) : m.toAff.lin p = m.lin p := by
+private theorem toAff_lin (m : AxisMap Rat) (p : Rat × Rat) : m.toAff.lin p = m.lin p := by
   simp only [toAff, Aff.lin, lin, zero_rat]; ext <;> grind
 
-theorem lin_vadd (m : Aff Rat) (p q : Rat × Rat) :
+private theorem lin_vadd (m : Aff Rat) (p q : Rat × Rat) :
     m.apply (vadd p q) = vadd (m.apply p) (m.lin q) := by
   simp only [Aff.apply, Aff.lin, vadd]; ext <;> grind
 
-theorem conformal_aff (n : Aff Rat) :
+private theorem conformal_aff (n : Aff Rat) :
     n.conformal = true ↔ n.a * n.a + n.b * n.b = n.c * n.c + n.d * n.d ∧
       n.a * n.c + n.b * n.d = 0 := by
   rw [Aff.conformal, Bool.and_eq_true, keq_rat, isZero_rat]
 
-theorem mirror_aff (n : Aff Rat) : n.mirror = true ↔ n.a * n.d - n.b * n.c < 0 := by
+private theorem mirror_aff (n : Aff Rat) : n.mirror = true ↔ n.a * n.d - n.b * n.c < 0 := by
   rw [Aff.mirror, pos_rat, Aff.det]; constructor <;> intro h <;> grind
 
-theorem homothetic_aff (n : Aff Rat) :
+private theorem homothetic_aff (n : Aff Rat) :
     n.homothetic = true ↔ n.b = 0 ∧ n.c = 0 ∧ n.a = n.d ∧ 0 < n.a := by
   simp only [Aff.homothetic, Bool.and_eq_true, keq_rat, isZero_rat, pos_rat, and_assoc]
 
 /-- `n'` is `m ∘ n ∘ m⁻¹`. -/
 def Conj (m : AxisMap Rat) (n n' : Aff Rat) : Prop := n'.comp m.toAff = m.toAff.comp n
 
-theorem conj_iff (m : AxisMap Rat) (n n' : Aff Rat) : Conj m n n' ↔
+private theorem conj_iff (m : AxisMap Rat) (n n' : Aff Rat) : Conj m n n' ↔
     n'.a * m.sx = m.sx * n.a ∧ n'.b * m.sx = m.sy * n.b ∧ n'.c * m.sy = m.sx * n.c ∧
       n'.d * m.sy = m.sy * n.d ∧ n'.a * m.tx + n'.c * m.ty + n'.e = m.sx * n.e + m.tx ∧
       n'.b * m.tx + n'.d * m.ty + n'.f = m.sy * n.f + m.ty := by
@@ -136,16 +143,17 @@ theorem conj_iff (m : AxisMap Rat) (n n' : Aff Rat) : Conj m n n' ↔
   · rintro ⟨h1, h2, h3, h4, h5, h6⟩
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> grind
 
-theorem conj_id (m : AxisMap Rat) : Conj m Aff.id Aff.id := by
+private theorem conj_id (m : AxisMap Rat) : Conj m Aff.id Aff.id := by
   rw [Conj, comp_id, id_comp]
 
-theorem Conj.comp {m : AxisMap Rat} {n n' l l' : Aff Rat} (h : Conj m n n') (h' : Conj m l l') :
+private theorem Conj.comp {m : AxisMap Rat} {n n' l l' : Aff Rat} (h : Conj m n n')
+    (h' : Conj m l l') :
     Conj m (n.comp l) (n'.comp l') := by
   rw [Conj, comp_assoc, h', ← comp_assoc, h, comp_assoc]
 
 variable {m : AxisMap Rat}
 
-theorem Conj.entries {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false) :
+private theorem Conj.entries {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false) :
     n'.a = n.a ∧ n'.d = n.d ∧ n'.b * m.sx = m.sy * n.b ∧ n'.c * m.sy = m.sx * n.c := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
   obtain ⟨h1, h2, h3, h4, -, -⟩ := (conj_iff ..).1 h
@@ -162,21 +170,21 @@ theorem Conj.signs {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false)
   · left; constructor <;> grind
   · right; constructor <;> grind
 
-theorem Conj.conformal {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false)
+private theorem Conj.conformal {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false)
     (hc : m.conformal = true) : n'.conformal = n.conformal := by
   obtain ⟨h1, h2, h3⟩ := h.signs h0 hc
   rw [Bool.eq_iff_iff, conformal_aff, conformal_aff]
   rcases h3 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> rw [h1, h2, h3, h4]
   constructor <;> rintro ⟨h5, h6⟩ <;> constructor <;> grind
 
-theorem Conj.mirror {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false)
+private theorem Conj.mirror {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false)
     (hc : m.conformal = true) : n'.mirror = n.mirror := by
   obtain ⟨h1, h2, h3⟩ := h.signs h0 hc
   rw [Bool.eq_iff_iff, mirror_aff, mirror_aff]
   rcases h3 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> rw [h1, h2, h3, h4]
   constructor <;> intro h5 <;> grind
 
-theorem Conj.homothetic {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false) :
+private theorem Conj.homothetic {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false) :
     n'.homothetic = n.homothetic := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
   obtain ⟨h1, h2, h3, h4⟩ := h.entries h0
@@ -185,7 +193,7 @@ theorem Conj.homothetic {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false)
 
 /-! ### Turns -/
 
-theorem unit?_neg (t : Turn) :
+private theorem unit?_neg (t : Turn) :
     Scalar.unit? (K := Rat) (-t) = (Scalar.unit? (K := Rat) t).map fun u => (u.1, -u.2) := by
   show quarterUnit? id (-t) = (quarterUnit? id t).map _
   have e : -t * 4 = -(t * 4) := by grind
@@ -212,7 +220,8 @@ inductive StepRel (m : AxisMap Rat) : Option (Aff Rat) → Option (Aff Rat) → 
   /-- The field holds neither. -/
   | none : StepRel m none none
 
-theorem rotate_rel (h0 : m.flat = false) (t : Turn) (o : Rat × Rat) (hc : m.conformal = true) :
+private theorem rotate_rel (h0 : m.flat = false) (t : Turn) (o : Rat × Rat)
+    (hc : m.conformal = true) :
     StepRel m (Aff.ofStep? (.rotate t o))
       (Aff.ofStep? (.rotate (if m.equal then t else -t) (m.apply o))) := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
@@ -240,7 +249,7 @@ theorem rotate_rel (h0 : m.flat = false) (t : Turn) (o : Rat × Rat) (hc : m.con
       simp only [Aff.lin, apply]
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> grind
 
-theorem reflect_rel (h0 : m.flat = false) (a b : Rat × Rat) (hc : m.conformal = true) :
+private theorem reflect_rel (h0 : m.flat = false) (a b : Rat × Rat) (hc : m.conformal = true) :
     StepRel m (Aff.ofStep? (.reflect a b)) (Aff.ofStep? (.reflect (m.apply a) (m.apply b))) := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
   have hs : m.sx * m.sx = m.sy * m.sy := by rcases (conformal_iff m).1 hc with h | h <;> grind
@@ -275,7 +284,7 @@ def plain : Xform.Step Rat → Prop
   | .origin _ => False
   | _ => True
 
-theorem stepsAff_cons {s : Xform.Step Rat} (hs : plain s) {n : Aff Rat}
+private theorem stepsAff_cons {s : Xform.Step Rat} (hs : plain s) {n : Aff Rat}
     (h : Aff.ofStep? s = some n) (ss : List (Xform.Step Rat)) (a : Option (Aff Rat))
     (o : Option (Coord Rat)) :
     stepsAff (s :: ss) a o = stepsAff ss (some (n.comp (affOf a))) o := by
@@ -283,25 +292,25 @@ theorem stepsAff_cons {s : Xform.Step Rat} (hs : plain s) {n : Aff Rat}
     | exact hs.elim
     | (cases a <;> simp only [stepsAff, h, affOf_none, affOf_some, comp_id])
 
-theorem stepsAff_cons_none {s : Xform.Step Rat} (hs : plain s) (h : Aff.ofStep? s = none)
+private theorem stepsAff_cons_none {s : Xform.Step Rat} (hs : plain s) (h : Aff.ofStep? s = none)
     (ss : List (Xform.Step Rat)) (a : Option (Aff Rat)) (o : Option (Coord Rat)) :
     stepsAff (s :: ss) a o = (.error .turn, lastOrigin ss o) := by
   cases s <;> first
     | exact hs.elim
     | (cases a <;> simp only [stepsAff, h])
 
-theorem lastOrigin_cons {s : Xform.Step Rat} (hs : plain s) (ss : List (Xform.Step Rat))
+private theorem lastOrigin_cons {s : Xform.Step Rat} (hs : plain s) (ss : List (Xform.Step Rat))
     (o : Option (Coord Rat)) : lastOrigin (s :: ss) o = lastOrigin ss o := by
   cases s <;> first
     | exact hs.elim
     | rfl
 
-theorem stepsAff_shift (v : Rat × Rat) (ss : List (Xform.Step Rat)) (a : Option (Aff Rat))
+private theorem stepsAff_shift (v : Rat × Rat) (ss : List (Xform.Step Rat)) (a : Option (Aff Rat))
     (o : Option (Coord Rat)) : stepsAff (.shift v :: ss) a o =
       stepsAff ss (some (Aff.comp ⟨1, 0, 0, 1, v.1, v.2⟩ (affOf a))) o :=
   stepsAff_cons (s := .shift v) trivial rfl ss a o
 
-theorem conjugate_stepsAff (h0 : m.flat = false) (n : Aff Rat) (ss : List (Xform.Step Rat))
+private theorem conjugate_stepsAff (h0 : m.flat = false) (n : Aff Rat) (ss : List (Xform.Step Rat))
     (a : Option (Aff Rat)) (o : Option (Coord Rat)) :
     ∃ n', Conj m n n' ∧
       stepsAff (conjugate m n ++ ss) a o = stepsAff ss (some (n'.comp (affOf a))) o := by
@@ -398,14 +407,15 @@ theorem step_rel (h0 : m.flat = false) {s : Xform.Step Rat} {l : List (Xform.Ste
     obtain ⟨c', hc, rfl⟩ := h
     exact .inl ⟨c, c', rfl, hc, rfl⟩
 
-theorem traverseList_cons {α β : Type} {f : α → Option β} {a : α} {as : List α} {bs : List β}
+private theorem traverseList_cons {α β : Type} {f : α → Option β} {a : α} {as : List α}
+    {bs : List β}
     (h : traverseList f (a :: as) = some bs) :
     ∃ b bs', f a = some b ∧ traverseList f as = some bs' ∧ bs = b :: bs' := by
   simp only [traverseList, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨b, h1, bs', h2, rfl⟩ := h
   exact ⟨b, bs', h1, h2, rfl⟩
 
-theorem lastOrigin_rel (h0 : m.flat = false) : ∀ (ss : List (Xform.Step Rat))
+private theorem lastOrigin_rel (h0 : m.flat = false) : ∀ (ss : List (Xform.Step Rat))
     {sss : List (List (Xform.Step Rat))}, traverseList m.step? ss = some sss →
     ∀ {o o'}, OrgRel m o o' → OrgRel m (lastOrigin ss o) (lastOrigin sss.flatten o')
   | [], _, h, _, _, ho => by cases h; exact ho
@@ -425,7 +435,7 @@ inductive MapRel (m : AxisMap Rat) : Except Reason (Option (Aff Rat)) →
   /-- The field does not hold a turn of the steps. -/
   | error : MapRel m (.error .turn) (.error .turn)
 
-theorem stepsAff_rel (h0 : m.flat = false) : ∀ (ss : List (Xform.Step Rat))
+private theorem stepsAff_rel (h0 : m.flat = false) : ∀ (ss : List (Xform.Step Rat))
     {sss : List (List (Xform.Step Rat))}, traverseList m.step? ss = some sss →
     ∀ {a a' o o'}, Conj m (affOf a) (affOf a') → OrgRel m o o' →
       MapRel m (stepsAff ss a o).1 (stepsAff sss.flatten a' o').1 ∧
@@ -457,7 +467,7 @@ theorem stepsAff_eq_none : ∀ {ss : List (Xform.Step Rat)} {a : Option (Aff Rat
       | origin c => exact absurd (stepsAff_eq_none (ss := ss) (o := some c) h).2.2 (by simp)
       | _ => exact absurd trivial hp
 
-theorem step?_ne_nil (h0 : m.flat = false) {s : Xform.Step Rat} {l : List (Xform.Step Rat)}
+private theorem step?_ne_nil (h0 : m.flat = false) {s : Xform.Step Rat} {l : List (Xform.Step Rat)}
     (h : m.step? s = some l) : l ≠ [] := by
   rintro rfl
   rcases step_rel h0 h with ⟨_, _, _, _, h⟩ | ⟨_, _, ⟨_, h⟩ | ⟨n, _, h⟩⟩
@@ -466,7 +476,7 @@ theorem step?_ne_nil (h0 : m.flat = false) {s : Xform.Step Rat} {l : List (Xform
   · obtain ⟨n', _, h⟩ := h [] none none
     exact absurd h (by simp [stepsAff])
 
-theorem steps_isEmpty (h0 : m.flat = false) {ss : List (Xform.Step Rat)}
+private theorem steps_isEmpty (h0 : m.flat = false) {ss : List (Xform.Step Rat)}
     {sss : List (List (Xform.Step Rat))} (h : traverseList m.step? ss = some sss) :
     sss.flatten.isEmpty = ss.isEmpty := by
   cases ss with
@@ -487,13 +497,14 @@ inductive LocRel : SLoc Rat → SLoc Rat → Prop
   | deferred (w : Reason) (c c' : Coord Rat) (f f' : Xform Rat) :
     LocRel (.deferred w c f) (.deferred w c' f')
 
-theorem LocRel.world? {l l' : SLoc Rat} (h : LocRel l l') : l.world? = l'.world? := by
+private theorem LocRel.world? {l l' : SLoc Rat} (h : LocRel l l') : l.world? = l'.world? := by
   cases h <;> rfl
 
-theorem LocRel.why? {l l' : SLoc Rat} (h : LocRel l l') : l.why? = l'.why? := by
+private theorem LocRel.why? {l l' : SLoc Rat} (h : LocRel l l') : l.why? = l'.why? := by
   cases h <;> rfl
 
-theorem LocRel.worldPoints_cons {l l' : SLoc Rat} (h : LocRel l l') {ls ls' : List (SLoc Rat)}
+private theorem LocRel.worldPoints_cons {l l' : SLoc Rat} (h : LocRel l l')
+    {ls ls' : List (SLoc Rat)}
     (hs : worldPoints ls = worldPoints ls') : worldPoints (l :: ls) = worldPoints (l' :: ls') := by
   cases h <;> simp only [worldPoints, hs]
 
@@ -503,7 +514,7 @@ def firstWhy : List (SLoc Rat) → Option Reason
   | .exact p :: ls => if p.page.isZero then firstWhy ls else some .mixed
   | .deferred w .. :: _ => some w.input
 
-theorem worldPoints_firstWhy : ∀ ls : List (SLoc Rat),
+private theorem worldPoints_firstWhy : ∀ ls : List (SLoc Rat),
     (∃ w, firstWhy ls = some w ∧ worldPoints ls = .error w) ∨
       firstWhy ls = none ∧ ∃ ps, worldPoints ls = .ok ps
   | [] => .inr ⟨rfl, [], rfl⟩
@@ -517,11 +528,11 @@ theorem worldPoints_firstWhy : ∀ ls : List (SLoc Rat),
       exact .inl ⟨_, rfl, rfl⟩
   | .deferred .. :: _ => .inl ⟨_, rfl, rfl⟩
 
-theorem LocRel.firstWhy_cons {l l' : SLoc Rat} (h : LocRel l l') {ls ls' : List (SLoc Rat)}
+private theorem LocRel.firstWhy_cons {l l' : SLoc Rat} (h : LocRel l l') {ls ls' : List (SLoc Rat)}
     (hs : firstWhy ls = firstWhy ls') : firstWhy (l :: ls) = firstWhy (l' :: ls') := by
   cases h <;> simp only [firstWhy, hs]
 
-theorem firstWhy_append {ls ls' ks ks' : List (SLoc Rat)} (h : firstWhy ls = firstWhy ls')
+private theorem firstWhy_append {ls ls' ks ks' : List (SLoc Rat)} (h : firstWhy ls = firstWhy ls')
     (hk : firstWhy ks = firstWhy ks') : firstWhy (ls ++ ks) = firstWhy (ls' ++ ks') := by
   have app (ls ks : List (SLoc Rat)) : firstWhy (ls ++ ks) = (firstWhy ls).or (firstWhy ks) := by
     induction ls with
@@ -545,7 +556,7 @@ structure PathRel (p p' : Path (SLoc Rat)) : Prop where
   all : p.coords.map SLoc.world? = p'.coords.map SLoc.world? ∨
     p'.coords.flatMap LocOf.inexact ≠ []
 
-theorem PathRel.worldPath {p p' : Path (SLoc Rat)} (h : PathRel p p') :
+private theorem PathRel.worldPath {p p' : Path (SLoc Rat)} (h : PathRel p p') :
     worldPath p = worldPath p' := by
   unfold PILean.Picture.Impl.worldPath
   rw [h.points]
@@ -560,7 +571,8 @@ theorem PathRel.worldPath {p p' : Path (SLoc Rat)} (h : PathRel p p') :
     · cases h1
     · rw [h2, h4]
 
-theorem PathRel.meetResult {p p' q q' : Path (SLoc Rat)} (h : PathRel p p') (k : PathRel q q') :
+private theorem PathRel.meetResult {p p' q q' : Path (SLoc Rat)} (h : PathRel p p')
+    (k : PathRel q q') :
     meetResult p q = meetResult p' q' := by
   unfold PILean.Picture.Impl.meetResult; rw [h.worldPath, k.worldPath]
 
@@ -592,7 +604,7 @@ inductive FindRel : Option (PEntry Rat) → Option (PEntry Rat) → Prop
 /-- The two tables of names have the same keys, with related entries. -/
 def NamesRel (t t' : Trie (PEntry Rat)) : Prop := ∀ k, FindRel (t.find? k) (t'.find? k)
 
-theorem NamesRel.insert {t t' : Trie (PEntry Rat)} (h : NamesRel t t') (k : Key)
+private theorem NamesRel.insert {t t' : Trie (PEntry Rat)} (h : NamesRel t t') (k : Key)
     {e e' : PEntry Rat} (he : EntryRel e e') : NamesRel (t.insert k e) (t'.insert k e') := by
   intro k'
   by_cases hk : k = k'
@@ -606,13 +618,13 @@ inductive LookRel : Option (String × PEntry Rat) → Option (String × PEntry R
   /-- Both tables have it, under one id. -/
   | some (n : String) {e e' : PEntry Rat} (h : EntryRel e e') : LookRel (some (n, e)) (some (n, e'))
 
-theorem FindRel.look {o o' : Option (PEntry Rat)} (h : FindRel o o') (n : String) :
+private theorem FindRel.look {o o' : Option (PEntry Rat)} (h : FindRel o o') (n : String) :
     LookRel (o.map fun e => (n, e)) (o'.map fun e => (n, e)) := by
   cases h with
   | none => exact .none
   | some h => exact .some n h
 
-theorem NamesRel.lookupIn {t t' : Trie (PEntry Rat)} (h : NamesRel t t') (d : Trie Unit)
+private theorem NamesRel.lookupIn {t t' : Trie (PEntry Rat)} (h : NamesRel t t') (d : Trie Unit)
     (n : String) (nk : Key) :
       ∀ scopes, LookRel (lookupIn d t n nk scopes) (lookupIn d t' n nk scopes)
   | [] => (h nk).look n
@@ -668,7 +680,7 @@ structure CtxRel (m : AxisMap Rat) (round : Bool) (ctx ctx' : Ctx Rat) : Prop wh
   /-- Under a map that keeps directions, both keep them or neither does. -/
   homothetic : m.homothetic = true → ctx.homothetic = ctx'.homothetic
 
-theorem ctx_point (ctx : Ctx Rat) (p : Rat × Rat) :
+private theorem ctx_point (ctx : Ctx Rat) (p : Rat × Rat) :
     ctx.point p = ⟨(affOf ctx.aff).apply p, ctx.page⟩ := by
   unfold Ctx.point
   cases ctx.aff with
@@ -677,7 +689,7 @@ theorem ctx_point (ctx : Ctx Rat) (p : Rat × Rat) :
     congr 1; ext <;> grind
   | some a => rfl
 
-theorem ctx_lin (ctx : Ctx Rat) (v : Rat × Rat) : ctx.lin v = (affOf ctx.aff).lin v := by
+private theorem ctx_lin (ctx : Ctx Rat) (v : Rat × Rat) : ctx.lin v = (affOf ctx.aff).lin v := by
   unfold Ctx.lin
   cases ctx.aff with
   | none => simp only [affOf_none, Aff.id, Aff.lin, one_rat, zero_rat]; ext <;> grind
@@ -685,24 +697,25 @@ theorem ctx_lin (ctx : Ctx Rat) (v : Rat × Rat) : ctx.lin v = (affOf ctx.aff).l
 
 variable {round : Bool} {ctx ctx' : Ctx Rat}
 
-theorem CtxRel.point (h : CtxRel m round ctx ctx') (p : Rat × Rat) :
+private theorem CtxRel.point (h : CtxRel m round ctx ctx') (p : Rat × Rat) :
     ctx.point p = ctx'.point (m.apply p) := by
   rw [ctx_point, ctx_point, h.aff, h.page, comp_apply, toAff_apply]
 
-theorem CtxRel.lin (h : CtxRel m round ctx ctx') (v : Rat × Rat) :
+private theorem CtxRel.lin (h : CtxRel m round ctx ctx') (v : Rat × Rat) :
     ctx.lin v = ctx'.lin (m.lin v) := by
   rw [ctx_lin, ctx_lin, h.aff, comp_lin, toAff_lin]
 
-theorem CtxRel.lookup (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
+private theorem CtxRel.lookup (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
     (ht : NamesRel t t') (n : String) : LookRel (ctx.lookup t n) (ctx'.lookup t' n) := by
   unfold Ctx.lookup
   rw [h.scopes, h.declared]
   exact ht.lookupIn _ _ _ _
 
-theorem defer_rel (w : Reason) (c c' : Coord Rat) : LocRel (ctx.defer w c) (ctx'.defer w c') :=
+private theorem defer_rel (w : Reason) (c c' : Coord Rat) :
+    LocRel (ctx.defer w c) (ctx'.defer w c') :=
   .deferred ..
 
-theorem CtxRel.named (h : CtxRel m round ctx ctx') {l l' : SLoc Rat} (hl : LocRel l l')
+private theorem CtxRel.named (h : CtxRel m round ctx ctx') {l l' : SLoc Rat} (hl : LocRel l l')
     (a a' : String) (c c' : Coord Rat) (ps ps' : List Problem) :
     LocRel (ctx.namedEval a c l ps).loc (ctx'.namedEval a' c' l' ps').loc := by
   unfold Ctx.namedEval Ctx.named
@@ -713,14 +726,15 @@ theorem CtxRel.named (h : CtxRel m round ctx ctx') {l l' : SLoc Rat} (hl : LocRe
     | exact .deferred ..
     | (rename_i w _ _ _ _; cases w <;> exact .deferred ..)
 
-theorem lift1_rel {a a' : SLoc Rat} (h : LocRel a a') (c c' : Coord Rat)
+private theorem lift1_rel {a a' : SLoc Rat} (h : LocRel a a') (c c' : Coord Rat)
     {f f' : SPos Rat → SLoc Rat} (hf : ∀ p, LocRel (f p) (f' p)) :
     LocRel (ctx.lift1 c a f) (ctx'.lift1 c' a' f') := by
   cases h with
   | exact p => exact hf p
   | deferred => exact .deferred ..
 
-theorem lift2_rel {a a' b b' : SLoc Rat} (h : LocRel a a') (k : LocRel b b') (c c' : Coord Rat)
+private theorem lift2_rel {a a' b b' : SLoc Rat} (h : LocRel a a') (k : LocRel b b')
+    (c c' : Coord Rat)
     (f : SPos Rat → SPos Rat → SPos Rat) :
     LocRel (ctx.lift2 c a b fun p q => .exact (f p q))
       (ctx'.lift2 c' a' b' fun p q => .exact (f p q)) := by
@@ -928,7 +942,8 @@ theorem run_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : N
         · exact h.named (.deferred ..) ..
       | _ => exact .deferred ..
 
-theorem eval_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : NamesRel t t')
+private theorem eval_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
+    (ht : NamesRel t t')
     {c c' : Coord Rat} (hc : m.coord? c = some c') :
     LocRel (c.eval t ctx) (c'.eval t' ctx') := by
   have hr := run_rel h ht "" "" c hc
@@ -1014,7 +1029,7 @@ theorem eval_deferred_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat
   cases r
   exact ⟨w', d, d', f, f', e, e', hf⟩
 
-theorem coord?_pt {c : Coord Rat} {p : Rat × Rat} (h : m.coord? c = some (.pt p)) :
+private theorem coord?_pt {c : Coord Rat} {p : Rat × Rat} (h : m.coord? c = some (.pt p)) :
     ∃ q, c = .pt q := by
   cases c with
   | pt q => exact ⟨q, rfl⟩
@@ -1028,7 +1043,7 @@ theorem coord?_pt {c : Coord Rat} {p : Rat × Rat} (h : m.coord? c = some (.pt p
     simp only [coord?, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq,
       reduceCtorEq, and_false, exists_false] at h
 
-theorem pts_or (o c : Coord Rat) :
+private theorem pts_or (o c : Coord Rat) :
     (∀ a b, o = .pt a → c = .pt b → False) ∨ ∃ a b, o = .pt a ∧ c = .pt b := by
   cases o
   case pt a =>
@@ -1037,7 +1052,8 @@ theorem pts_or (o c : Coord Rat) :
     all_goals exact .inl fun _ _ _ k => by cases k
   all_goals exact .inl fun _ _ h => by cases h
 
-theorem resolveSeg_circle {o c : Coord Rat} (hn : ∀ a b, o = .pt a → c = .pt b → False) (x : Bool)
+private theorem resolveSeg_circle {o c : Coord Rat} (hn : ∀ a b, o = .pt a → c = .pt b → False)
+    (x : Bool)
     (t : Trie (PEntry Rat)) (ctx : Ctx Rat) : resolveSeg t ctx (.circle o c x) =
       if ctx.why.isSome then .circle (o.eval t ctx) (c.eval t ctx) x
       else if ctx.conformal then
@@ -1048,7 +1064,8 @@ theorem resolveSeg_circle {o c : Coord Rat} (hn : ∀ a b, o = .pt a → c = .pt
     | exact (hn _ _ rfl rfl).elim
     | rfl
 
-theorem seg?_circle {o c : Coord Rat} (hn : ∀ a b, o = .pt a → c = .pt b → False) (x : Bool) :
+private theorem seg?_circle {o c : Coord Rat} (hn : ∀ a b, o = .pt a → c = .pt b → False)
+    (x : Bool) :
     m.seg? round (.circle o c x) = if m.conformal then
       (m.coord? o).bind fun o => (m.coord? c).map (.circle o · (if m.equal then x else !x))
     else none := by
@@ -1056,7 +1073,7 @@ theorem seg?_circle {o c : Coord Rat} (hn : ∀ a b, o = .pt a → c = .pt b →
     | exact (hn _ _ rfl rfl).elim
     | rfl
 
-theorem perp_apply (he : m.equal = true) (a b : Rat × Rat) :
+private theorem perp_apply (he : m.equal = true) (a b : Rat × Rat) :
     vadd (m.apply a) (vperp (vsub (m.apply b) (m.apply a))) =
       m.apply (vadd a (vperp (vsub b a))) := by
   rw [equal_iff] at he
@@ -1272,7 +1289,7 @@ theorem resolveSeg_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
       | (obtain ⟨_, -, rfl⟩ := hs; simpa only [resolveSeg, ite_self] using r)
       | (subst hs; simpa only [resolveSeg, ite_self] using r)
 
-theorem map_or {ls ls' ks ks' : List (SLoc Rat)}
+private theorem map_or {ls ls' ks ks' : List (SLoc Rat)}
     (h : ls.map SLoc.world? = ls'.map SLoc.world? ∨ ls'.flatMap LocOf.inexact ≠ [])
     (k : ks.map SLoc.world? = ks'.map SLoc.world? ∨ ks'.flatMap LocOf.inexact ≠ []) :
     (ls ++ ks).map SLoc.world? = (ls' ++ ks').map SLoc.world? ∨
@@ -1283,11 +1300,13 @@ theorem map_or {ls ls' ks ks' : List (SLoc Rat)}
     · right; rw [List.flatMap_append]; intro e; exact k (List.append_eq_nil_iff.1 e).2
   · right; rw [List.flatMap_append]; intro e; exact h (List.append_eq_nil_iff.1 e).1
 
-theorem PathRel.rfl (p : Path (SLoc Rat)) : PathRel p p := ⟨by rfl, by rfl, by rfl, .inl (by rfl)⟩
+private theorem PathRel.rfl (p : Path (SLoc Rat)) :
+    PathRel p p := ⟨by rfl, by rfl, by rfl, .inl (by rfl)⟩
 
-theorem PathRel.nil (r : FillRule) : PathRel (.segs [] r) (.segs [] r) := .rfl _
+private theorem PathRel.nil (r : FillRule) : PathRel (.segs [] r) (.segs [] r) := .rfl _
 
-theorem PathRel.cons {s s' : Seg (SLoc Rat)} (h : SegRel s s') {ss ss' : List (Seg (SLoc Rat))}
+private theorem PathRel.cons {s s' : Seg (SLoc Rat)} (h : SegRel s s')
+    {ss ss' : List (Seg (SLoc Rat))}
     {r : FillRule} (k : PathRel (.segs ss r) (.segs ss' r)) :
     PathRel (.segs (s :: ss) r) (.segs (s' :: ss') r) where
   points := by
@@ -1308,7 +1327,7 @@ theorem PathRel.cons {s s' : Seg (SLoc Rat)} (h : SegRel s s') {ss ss' : List (S
     rw [h.exact, h2]
   all := by simpa only [Path.coords, List.flatMap_cons] using map_or h.all k.all
 
-theorem PathRel.op {p p' q q' : Path (SLoc Rat)} (o : BoolOp) (h : PathRel p p')
+private theorem PathRel.op {p p' q q' : Path (SLoc Rat)} (o : BoolOp) (h : PathRel p p')
     (k : PathRel q q') : PathRel (.op o p q) (.op o p' q') where
   points := by simp only [Path.traverse, h.points, k.points]
   first := firstWhy_append h.first k.first
@@ -1353,7 +1372,7 @@ structure MarksRel (ms ms' : List (PMark Rat)) : Prop where
   all : ms.map (·.shape.locs.map SLoc.world?) = ms'.map (·.shape.locs.map SLoc.world?) ∨
     ∃ mk ∈ ms', mk.shape.locs.flatMap LocOf.inexact ≠ []
 
-theorem MarksRel.cons {ms ms' : List (PMark Rat)} (h : MarksRel ms ms') {k k' : PMark Rat}
+private theorem MarksRel.cons {ms ms' : List (PMark Rat)} (h : MarksRel ms ms') {k k' : PMark Rat}
     (he : k.shape.locs.filterMap SLoc.world? = k'.shape.locs.filterMap SLoc.world?)
     (ha : k.shape.locs.map SLoc.world? = k'.shape.locs.map SLoc.world? ∨
       k'.shape.locs.flatMap LocOf.inexact ≠ []) : MarksRel (k :: ms) (k' :: ms') where
@@ -1388,7 +1407,7 @@ theorem MarksRel.consLocs {ms ms' : List (PMark Rat)} (h : MarksRel ms ms') {k k
     rw [List.filterMap_map]; rfl
   rw [f, f, e]
 
-theorem MarksRel.labels {id id' : String} {why why' : Label → List Reason} :
+private theorem MarksRel.labels {id id' : String} {why why' : Label → List Reason} :
     ∀ (ls : List Label) (k : Nat) {ms ms' : List (PMark Rat)}, MarksRel ms ms' →
       MarksRel (ctx.labelMarks id why k ls ms) (ctx'.labelMarks id' why' k ls ms')
   | [], _, _, _, h => h
@@ -1409,17 +1428,18 @@ structure StRel (st st' : St Rat) : Prop where
 
 variable {st st' : St Rat}
 
-theorem StRel.report (h : StRel st st') (ps ps' : List Problem) :
+private theorem StRel.report (h : StRel st st') (ps ps' : List Problem) :
     StRel (st.report ps) (st'.report ps') := ⟨h.names, h.nboxes, h.meets, h.marks⟩
 
-theorem StRel.reportLeft (h : StRel st st') (ps : List Problem) : StRel (st.report ps) st' :=
+private theorem StRel.reportLeft (h : StRel st st') (ps : List Problem) :
+    StRel (st.report ps) st' :=
   ⟨h.names, h.nboxes, h.meets, h.marks⟩
 
-theorem StRel.note (h : StRel st st') (id id' : String) (rs rs' : List Reason) :
+private theorem StRel.note (h : StRel st st') (id id' : String) (rs rs' : List Reason) :
     StRel (st.note id rs) (st'.note id' rs') := by
   cases rs <;> cases rs' <;> exact ⟨h.names, h.nboxes, h.meets, h.marks⟩
 
-theorem StRel.name (h : StRel st st') (hc : CtxRel m round ctx ctx') (n id id' : String)
+private theorem StRel.name (h : StRel st st') (hc : CtxRel m round ctx ctx') (n id id' : String)
     {e e' : PEntry Rat} (he : EntryRel e e') :
     StRel (st.name ctx n id e) (st'.name ctx' n id' e') := by
   unfold St.name
@@ -1435,18 +1455,18 @@ theorem StRel.name (h : StRel st st') (hc : CtxRel m round ctx ctx') (n id id' :
     | none => exact ⟨h.names.insert _ he, h.nboxes, h.meets, h.marks⟩
     | some => exact ⟨h.names, h.nboxes, h.meets, h.marks⟩
 
-theorem addGroup_nboxes (st : St Rat) (inner : Ctx Rat) (s : Scope Rat) (id : String) :
+private theorem addGroup_nboxes (st : St Rat) (inner : Ctx Rat) (s : Scope Rat) (id : String) :
     (st.addGroup inner s id).nboxes = st.nboxes := by
   unfold St.addGroup; split <;> rfl
 
-theorem StRel.addGroup (h : StRel st st') (inner inner' : Ctx Rat) (s s' : Scope Rat)
+private theorem StRel.addGroup (h : StRel st st') (inner inner' : Ctx Rat) (s s' : Scope Rat)
     (id id' : String) : StRel (st.addGroup inner s id) (st'.addGroup inner' s' id') where
   names := by rw [St.addGroup_names, St.addGroup_names]; exact h.names
   nboxes := by rw [addGroup_nboxes, addGroup_nboxes]; exact h.nboxes
   meets := by rw [St.addGroup_meets, St.addGroup_meets]; exact h.meets
   marks := by rw [St.addGroup_marks, St.addGroup_marks]; exact h.marks
 
-theorem CtxRel.withMeets (h : CtxRel m round ctx ctx')
+private theorem CtxRel.withMeets (h : CtxRel m round ctx ctx')
     (ms : List ((String × String) × Except Reason (List (Rat × Rat)))) :
     CtxRel m round (ctx.withMeets ms) (ctx'.withMeets ms) :=
   { scopes := h.scopes, placeId := h.placeId, declared := h.declared, shapes := h.shapes
@@ -1455,7 +1475,7 @@ theorem CtxRel.withMeets (h : CtxRel m round ctx ctx')
     aff := h.aff, baseSome := h.baseSome, base := h.base, conformal := h.conformal
     round := h.round, mirror := h.mirror, homothetic := h.homothetic }
 
-theorem meetPairs_coord? : ∀ (c : Coord Rat) {c' : Coord Rat}, m.coord? c = some c' →
+private theorem meetPairs_coord? : ∀ (c : Coord Rat) {c' : Coord Rat}, m.coord? c = some c' →
     c'.meetPairs = c.meetPairs := by
   intro c
   induction c with
@@ -1497,7 +1517,7 @@ theorem meetPairs_coord? : ∀ (c : Coord Rat) {c' : Coord Rat}, m.coord? c = so
     obtain ⟨a', ha, b', hb, c', hc, d', hd, rfl⟩ := h
     simp only [Coord.meetPairs, iha ha, ihb hb, ihc hc, ihd hd]
 
-theorem StRel.cacheMeets (h : StRel st st') (hc : CtxRel m round ctx ctx')
+private theorem StRel.cacheMeets (h : StRel st st') (hc : CtxRel m round ctx ctx')
     {cs cs' : List (Coord Rat)} (hs : cs.flatMap Coord.meetPairs = cs'.flatMap Coord.meetPairs) :
     StRel (st.cacheMeets ctx cs) (st'.cacheMeets ctx' cs') := by
   refine ⟨h.names, h.nboxes, ?_, h.marks⟩
@@ -1522,11 +1542,12 @@ theorem StRel.cacheMeets (h : StRel st st') (hc : CtxRel m round ctx ctx')
       case path.path hp _ _ hq => simp only [hp.meetResult hq]
       all_goals rfl
 
-theorem CtxRel.styleOf (h : CtxRel m round ctx ctx') (d : StyleDelta) (every : List String) :
+private theorem CtxRel.styleOf (h : CtxRel m round ctx ctx') (d : StyleDelta)
+    (every : List String) :
     ctx.styleOf d every = ctx'.styleOf d every := by
   simp only [Ctx.styleOf, h.style, h.styles]
 
-theorem locsRel_annot (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
+private theorem locsRel_annot (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
     (ht : NamesRel t t') {a a' : Annot (Coord Rat)} (ha : m.annot? a = some a') :
     LocsRel (a.map (Coord.eval t ctx)).coords (a'.map (Coord.eval t' ctx')).coords := by
   cases a <;>
@@ -1540,7 +1561,8 @@ theorem locsRel_annot (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
 
 /-! ### Problems -/
 
-theorem reportRev_eq_nil : ∀ {ps seen acc : List Problem}, reportRev ps seen acc = [] → acc = []
+private theorem reportRev_eq_nil : ∀ {ps seen acc : List Problem},
+    reportRev ps seen acc = [] → acc = []
   | [], _, _, h => h
   | p :: ps, seen, acc, h => by
     unfold reportRev at h
@@ -1548,6 +1570,7 @@ theorem reportRev_eq_nil : ∀ {ps seen acc : List Problem}, reportRev ps seen a
     · exact reportRev_eq_nil h
     · exact absurd (reportRev_eq_nil h) (by simp)
 
+/-- If there is no problem after a report, there was none before it, and none is reported. -/
 theorem report_eq_nil {st : St Rat} {ps : List Problem} (h : (st.report ps).problems = []) :
     st.problems = [] ∧ ps = [] := by
   have h : reportRev ps [] st.problems = [] := h
@@ -1558,6 +1581,7 @@ theorem report_eq_nil {st : St Rat} {ps : List Problem} (h : (st.report ps).prob
     unfold reportRev at h
     exact absurd (reportRev_eq_nil (by simpa using h)) (by simp)
 
+/-- If there is no problem after a name is stored, there was none before. -/
 theorem name_eq_nil {st : St Rat} {ctx : Ctx Rat} {n id : String} {e : PEntry Rat}
     (h : (st.name ctx n id e).problems = []) : st.problems = [] := by
   unfold St.name at h
@@ -1570,9 +1594,10 @@ theorem name_eq_nil {st : St Rat} {ctx : Ctx Rat} {n id : String} {e : PEntry Ra
     · cases h
     · exact h
 
-theorem note_problems (st : St Rat) (id : String) (rs : List Reason) :
+private theorem note_problems (st : St Rat) (id : String) (rs : List Reason) :
     (st.note id rs).problems = st.problems := by cases rs <;> rfl
 
+/-- If there is no problem after a scope is recorded, there was none before. -/
 theorem addGroup_eq_nil {st : St Rat} {inner : Ctx Rat} {s : Scope Rat} {id : String}
     (h : (st.addGroup inner s id).problems = []) : st.problems = [] := by
   unfold St.addGroup at h
@@ -1580,6 +1605,7 @@ theorem addGroup_eq_nil {st : St Rat} {inner : Ctx Rat} {s : Scope Rat} {id : St
   · exact h
   · exact (report_eq_nil h).1
 
+/-- An element that is marked as misused has a problem. -/
 theorem misused_ne_nil (ctx : Ctx Rat) (id w : String) (l : Leaf Rat) (st : St Rat) :
     (st.addLeaf ctx id (.misused w l)).problems ≠ [] := by
   intro h
@@ -1588,7 +1614,7 @@ theorem misused_ne_nil (ctx : Ctx Rat) (id w : String) (l : Leaf Rat) (st : St R
   · next hc => rw [h] at hc; cases hc
   · exact absurd (report_eq_nil h).2 (by simp)
 
-theorem addLeaf_eq_nil {ctx : Ctx Rat} {id : String} : ∀ {l : Leaf Rat} {st : St Rat},
+private theorem addLeaf_eq_nil {ctx : Ctx Rat} {id : String} : ∀ {l : Leaf Rat} {st : St Rat},
     (st.addLeaf ctx id l).problems = [] → st.problems = []
   | .path .., _, h | .node .., _, h | .fit .., _, h | .annot .., _, h | .raster .., _, h => by
     simp only [St.addLeaf] at h
@@ -1601,7 +1627,7 @@ theorem addLeaf_eq_nil {ctx : Ctx Rat} {id : String} : ∀ {l : Leaf Rat} {st : 
 
 mutual
 
-theorem resolveInto_eq_nil {ctx : Ctx Rat} {i : Nat} : ∀ {e : Elem Rat} {st : St Rat},
+private theorem resolveInto_eq_nil {ctx : Ctx Rat} {i : Nat} : ∀ {e : Elem Rat} {st : St Rat},
     (e.resolveInto ctx i st).problems = [] → st.problems = []
   | .leaf l, st, h => by
     rw [Elem.resolveInto] at h
@@ -1614,7 +1640,9 @@ theorem resolveInto_eq_nil {ctx : Ctx Rat} {i : Nat} : ∀ {e : Elem Rat} {st : 
     · exact (report_eq_nil h).1
     · exact (report_eq_nil (name_eq_nil (addGroup_eq_nil (resolveListInto_eq_nil h)))).1
 
-theorem resolveListInto_eq_nil {ctx : Ctx Rat} {i : Nat} : ∀ {es : List (Elem Rat)} {st : St Rat},
+/-- If there is no problem after a list of elements is resolved, there was none before. -/
+theorem resolveListInto_eq_nil {ctx : Ctx Rat} {i : Nat} : ∀ {es : List (Elem Rat)}
+    {st : St Rat},
     (Elem.resolveListInto ctx i es st).problems = [] → st.problems = []
   | [], _, h => h
   | _ :: _, _, h => by
@@ -1625,7 +1653,7 @@ end
 
 /-! ### Leaves -/
 
-theorem meetCoords_leaf {l : Leaf Rat} (h : ∀ w l', leaf m round l ≠ .misused w l') :
+private theorem meetCoords_leaf {l : Leaf Rat} (h : ∀ w l', leaf m round l ≠ .misused w l') :
     l.meetCoords.flatMap Coord.meetPairs = (leaf m round l).meetCoords.flatMap Coord.meetPairs := by
   cases l with
   | path n p st ls =>
@@ -1667,7 +1695,7 @@ theorem meetCoords_leaf {l : Leaf Rat} (h : ∀ w l', leaf m round l ≠ .misuse
       | some hi' => simp [Leaf.meetCoords, meetPairs_coord? _ hp, meetPairs_coord? _ hq]
   | misused w l => exact absurd rfl (h _ _)
 
-theorem leaf_name (l : Leaf Rat) : (leaf m round l).name = l.name := by
+private theorem leaf_name (l : Leaf Rat) : (leaf m round l).name = l.name := by
   cases l with
   | path n p st ls => simp only [leaf]; cases pathIn? m round p <;> rfl
   | node n c t a st ls ps => simp only [leaf]; cases m.coord? c <;> rfl
@@ -1694,7 +1722,7 @@ def fitWhy (part : String → Option String) (x : String × Option (String × PE
   | some (_, .fit _ w) => w
   | _ => none
 
-theorem partOf_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : NamesRel t t')
+private theorem partOf_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : NamesRel t t')
     (n : String) : ctx.partOf t n = ctx'.partOf t' n := by
   unfold Ctx.partOf
   congr 1
@@ -1707,8 +1735,8 @@ theorem partOf_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht 
   | none => rfl
   | some fid he => cases he <;> rfl
 
-theorem fit_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : NamesRel t t')
-    (part : String → Option String) (ns : List String) :
+private theorem fit_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
+    (ht : NamesRel t t') (part : String → Option String) (ns : List String) :
     (ns.map fun n => (n, ctx.lookup t n)).map (fitId part) =
         (ns.map fun n => (n, ctx'.lookup t' n)).map (fitId part) ∧
       (ns.map fun n => (n, ctx.lookup t n)).filterMap (fitWhy part) =
@@ -1729,10 +1757,11 @@ theorem fit_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : N
       | coord hn => simp only [fitWhy, hn.why?]
       | _ => rfl
 
-theorem filterMap_ext {α β : Type} {f g : α → Option β} (h : ∀ x, f x = g x) (l : List α) :
+private theorem filterMap_ext {α β : Type} {f g : α → Option β} (h : ∀ x, f x = g x) (l : List α) :
     l.filterMap f = l.filterMap g := by rw [funext h]
 
-theorem EntryRel.ofEq {a a' : List String} {w w' : Option Reason} (ha : a = a') (hw : w = w') :
+private theorem EntryRel.ofEq {a a' : List String} {w w' : Option Reason} (ha : a = a')
+    (hw : w = w') :
     EntryRel (.fit a w) (.fit a' w') := by subst ha hw; exact .fit ..
 
 /-- The image of a leaf has the marks of the leaf. -/
@@ -1819,24 +1848,24 @@ theorem addLeaf_rel (h : CtxRel m round ctx ctx') (hs : StRel st st') (id id' : 
 
 /-! ### Entering a scope -/
 
-theorem id_conformal : (Aff.id : Aff Rat).conformal = true := by decide +kernel
-theorem id_homothetic : (Aff.id : Aff Rat).homothetic = true := by decide +kernel
-theorem id_mirror : (Aff.id : Aff Rat).mirror = false := by decide +kernel
-theorem id_inv? : (Aff.id : Aff Rat).inv? = some Aff.id := by decide +kernel
+private theorem id_conformal : (Aff.id : Aff Rat).conformal = true := by decide +kernel
+private theorem id_homothetic : (Aff.id : Aff Rat).homothetic = true := by decide +kernel
+private theorem id_mirror : (Aff.id : Aff Rat).mirror = false := by decide +kernel
+private theorem id_inv? : (Aff.id : Aff Rat).inv? = some Aff.id := by decide +kernel
 
-theorem isNone_or_conformal (a : Option (Aff Rat)) :
+private theorem isNone_or_conformal (a : Option (Aff Rat)) :
     (a.isNone || (affOf a).conformal) = (affOf a).conformal := by
   cases a with
   | none => exact id_conformal.symm
   | some => rfl
 
-theorem isNone_or_homothetic (a : Option (Aff Rat)) :
+private theorem isNone_or_homothetic (a : Option (Aff Rat)) :
     (a.isNone || (affOf a).homothetic) = (affOf a).homothetic := by
   cases a with
   | none => exact id_homothetic.symm
   | some => rfl
 
-theorem isSome_and_mirror (a : Option (Aff Rat)) :
+private theorem isSome_and_mirror (a : Option (Aff Rat)) :
     (a.isSome && (affOf a).mirror) = (affOf a).mirror := by
   cases a with
   | none => exact id_mirror.symm
@@ -1853,11 +1882,12 @@ inductive PlaceRel (m : AxisMap Rat) (ctx' : Ctx Rat) : Option (SLoc Rat) → Op
   | deferred {w w' : Reason} (h : ctx'.why = none → w.input = w'.input) (c c' : Coord Rat)
       (f f' : Xform Rat) : PlaceRel m ctx' (some (.deferred w c f)) (some (.deferred w' c' f'))
 
-theorem input_input (w : Reason) : w.input.input = w.input := by cases w <;> rfl
+private theorem input_input (w : Reason) : w.input.input = w.input := by cases w <;> rfl
 
-theorem input_conventional (w : Reason) : w.input.conventional = false := by cases w <;> rfl
+private theorem input_conventional (w : Reason) : w.input.conventional = false := by cases w <;> rfl
 
-theorem place_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht : NamesRel t t')
+private theorem place_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
+    (ht : NamesRel t t')
     {o o' : Option (Coord Rat)} (ho : OrgRel m o o') :
     PlaceRel m ctx' (o.map (Coord.eval t ctx)) (o'.map (Coord.eval t' ctx')) := by
   cases ho with
@@ -1877,13 +1907,13 @@ theorem place_rel (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)} (ht :
       | exact p => exact .exact p
       | deferred => exact .deferred (fun _ => (input_input _).symm) ..
 
-theorem inv?_eq_none (b : Aff Rat) : b.inv? = none ↔ b.a * b.d - b.b * b.c = 0 := by
+private theorem inv?_eq_none (b : Aff Rat) : b.inv? = none ↔ b.a * b.d - b.b * b.c = 0 := by
   simp only [Aff.inv?]
   split
   · next hz => exact ⟨fun _ => (isZero_rat _).1 hz, fun _ => rfl⟩
   · next hz => exact ⟨fun h => (nomatch h), fun h => absurd ((isZero_rat _).2 h) hz⟩
 
-theorem inv?_comp {b bi : Aff Rat} (h : b.inv? = some bi) :
+private theorem inv?_comp {b bi : Aff Rat} (h : b.inv? = some bi) :
     b.comp bi = Aff.id ∧ bi.comp b = Aff.id := by
   simp only [Aff.inv?] at h
   split at h
@@ -1895,7 +1925,7 @@ theorem inv?_comp {b bi : Aff Rat} (h : b.inv? = some bi) :
     generalize hd : b.a * b.d - b.b * b.c = d at hz ⊢
     constructor <;> apply aff_ext <;> simp only [Aff.comp, Aff.id, one_rat, zero_rat] <;> grind
 
-theorem det_comp_eq_zero {b b' : Aff Rat} (h0 : m.flat = false) (h : b = b'.comp m.toAff) :
+private theorem det_comp_eq_zero {b b' : Aff Rat} (h0 : m.flat = false) (h : b = b'.comp m.toAff) :
     b.a * b.d - b.b * b.c = 0 ↔ b'.a * b'.d - b'.b * b'.c = 0 := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
   have e : b.a * b.d - b.b * b.c = m.sx * m.sy * (b'.a * b'.d - b'.b * b'.c) := by
@@ -1935,14 +1965,14 @@ def enterAff (ctx : Ctx Rat) (l : Option (Aff Rat)) (at_ : Option (SLoc Rat)) :
       (vadd (ctx.lin ((l.getD Aff.id).apply origin)) p.world)), p.page)
   | _ => (composed, ctx.page)
 
-theorem affOf_composed (ctx : Ctx Rat) (l : Option (Aff Rat)) :
+private theorem affOf_composed (ctx : Ctx Rat) (l : Option (Aff Rat)) :
     affOf (match ctx.aff, l with
       | some m, some n => some (m.comp n)
       | some m, none => some m
       | none, n => n) = (affOf ctx.aff).comp (affOf l) := by
   cases ctx.aff <;> cases l <;> simp only [affOf_none, affOf_some, comp_id, id_comp]
 
-theorem enterAff_rel (h : CtxRel m round ctx ctx') {l l' : Option (Aff Rat)}
+private theorem enterAff_rel (h : CtxRel m round ctx ctx') {l l' : Option (Aff Rat)}
     (hl : Conj m (affOf l) (affOf l')) {a a' : Option (SLoc Rat)} (ha : PlaceRel m ctx' a a') :
     affOf (enterAff ctx l a).1 = (affOf (enterAff ctx' l' a').1).comp m.toAff ∧
       (enterAff ctx l a).2 = (enterAff ctx' l' a').2 ∧ (enterAff ctx l a).1.isSome := by
@@ -1998,7 +2028,7 @@ def movedOf (empty lost : Bool) (before : Moved Rat) (a b : Option (Aff Rat)) (d
       | some bi => .by_ (a.comp bi) d
       | none => .lost
 
-theorem movedOf_rel (h0 : m.flat = false) {empty lost : Bool} {before : Moved Rat}
+private theorem movedOf_rel (h0 : m.flat = false) {empty lost : Bool} {before : Moved Rat}
     {a a' b b' : Option (Aff Rat)} (d : Page) (ha : affOf a = (affOf a').comp m.toAff)
     (hb : affOf b = (affOf b').comp m.toAff) (sa : a.isSome) (sb : b.isSome)
     (hn : a' = none → empty = true ∨ lost = true) :
@@ -2050,10 +2080,10 @@ def whyOf (x : Except Reason (Option (Aff Rat))) : Option Reason :=
 /-- The reason of the place of a scope as a reason of the scope. -/
 def placeWhy (a : Option (SLoc Rat)) : Option Reason := (a.bind LocOf.why?).map Reason.input
 
-theorem PlaceRel.whyIsSome {a a' : Option (SLoc Rat)} (h : PlaceRel m ctx' a a') :
+private theorem PlaceRel.whyIsSome {a a' : Option (SLoc Rat)} (h : PlaceRel m ctx' a a') :
     (placeWhy a).isSome = (placeWhy a').isSome := by cases h <;> rfl
 
-theorem PlaceRel.whyEq {a a' : Option (SLoc Rat)} (h : PlaceRel m ctx' a a')
+private theorem PlaceRel.whyEq {a a' : Option (SLoc Rat)} (h : PlaceRel m ctx' a a')
     (hn : ctx'.why = Option.none) :
     placeWhy a = placeWhy a' := by
   cases h with
@@ -2061,7 +2091,8 @@ theorem PlaceRel.whyEq {a a' : Option (SLoc Rat)} (h : PlaceRel m ctx' a a')
   | exact => rfl
   | deferred hw => exact congrArg some (hw hn)
 
-theorem placeWhy_conventional {a : Option (SLoc Rat)} {v : Reason} (h : placeWhy a = some v) :
+private theorem placeWhy_conventional {a : Option (SLoc Rat)} {v : Reason}
+    (h : placeWhy a = some v) :
     v.conventional = false := by
   obtain ⟨u, -, rfl⟩ := Option.map_eq_some_iff.1 h
   exact input_conventional u
@@ -2071,7 +2102,9 @@ section Enter
 variable (t : Trie (PEntry Rat)) (s : Scope Rat) (i : Nat) (id : String)
   {l : Except Reason (Option (Aff Rat))} {o : Option (Coord Rat)}
 
-theorem enter_aff_page (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
+/-- The map and the place on the page of the context inside a scope, from the steps of the scope. -/
+theorem enter_aff_page
+    (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
     (ctx.enter t s i id).aff = (enterAff ctx (mapOf l) (o.map (Coord.eval t ctx))).1 ∧
       (ctx.enter t s i id).page = (enterAff ctx (mapOf l) (o.map (Coord.eval t ctx))).2 := by
   simp only [Ctx.enter, e, enterAff]
@@ -2079,31 +2112,38 @@ theorem enter_aff_page (e : stepsAff s.xform.steps (none : Option (Aff Rat)) non
   generalize ctx.aff = b
   rcases l with _ | _ | _ <;> rcases a with _ | _ | _ <;> cases b <;> exact ⟨rfl, rfl⟩
 
+/-- The reason why the locations inside a scope are not exact: that of the context, of the steps,
+or of the place, whichever is first. -/
 theorem enter_why (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
     (ctx.enter t s i id).why =
       (ctx.why.or (whyOf l)).or (placeWhy (o.map (Coord.eval t ctx))) := by
   simp only [Ctx.enter, e]
   cases l <;> rfl
 
-theorem enter_conformal (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
+/-- The maps inside a scope are conformal if those of the context and that of the scope are. -/
+theorem enter_conformal
+    (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
     (ctx.enter t s i id).conformal = (ctx.conformal && (affOf (mapOf l)).conformal) := by
   simp only [Ctx.enter, e]
   rw [← isNone_or_conformal]
   cases l <;> rfl
 
-theorem enter_homothetic (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
+/-- The maps inside a scope are homothetic if those of the context and that of the scope are. -/
+theorem enter_homothetic
+    (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
     (ctx.enter t s i id).homothetic = (ctx.homothetic && (affOf (mapOf l)).homothetic) := by
   simp only [Ctx.enter, e]
   rw [← isNone_or_homothetic]
   cases l <;> rfl
 
+/-- The maps inside a scope turn the plane over if one of the two maps does, and not both. -/
 theorem enter_mirror (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
     (ctx.enter t s i id).mirror = (ctx.mirror != (affOf (mapOf l)).mirror) := by
   simp only [Ctx.enter, e]
   rw [← isSome_and_mirror]
   cases l <;> rfl
 
-theorem enter_moved (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
+private theorem enter_moved (e : stepsAff s.xform.steps (none : Option (Aff Rat)) none = (l, o)) :
     (ctx.enter t s i id).moved = if !s.wrapper then .fixed else
       movedOf s.xform.steps.isEmpty (ctx.why.isSome || (whyOf l).isSome ||
           (placeWhy (o.map (Coord.eval t ctx))).isSome) ctx.moved
@@ -2328,7 +2368,7 @@ theorem enter_rel (h : CtxRel m round ctx ctx') (h0 : m.flat = false)
 
 /-! ### Elements -/
 
-theorem scope_name (m : AxisMap Rat) (round : Bool) (s : Scope Rat) :
+private theorem scope_name (m : AxisMap Rat) (round : Bool) (s : Scope Rat) :
     (scope m round s).name = s.name := by
   unfold scope; split <;> rfl
 
@@ -2343,8 +2383,10 @@ theorem scope_cases (m : AxisMap Rat) (round : Bool) (s : Scope Rat) :
   · next ss p h _ => exact .inl ⟨ss, some p, h, rfl⟩
   · exact .inr (by simp)
 
-theorem resolve_scope {ctx : Ctx Rat} {d : Nat} (hd : ctx.place.depth = d + 1) (s : Scope Rat)
-    (body : List (Elem Rat)) (i : Nat) (st : St Rat) :
+/-- A scope is resolved as its elements in the context inside it, after its own problems, its name
+and its record. -/
+theorem resolve_scope {ctx : Ctx Rat} {d : Nat} (hd : ctx.place.depth = d + 1)
+    (s : Scope Rat) (body : List (Elem Rat)) (i : Nat) (st : St Rat) :
     ∃ ps, (ps = [] → s.misused = []) ∧ Elem.resolveInto ctx i (.scope s body) st =
       Elem.resolveListInto (ctx.enter st.names s i (ctx.place.idOf s.name i)) 0 body
         (((st.report ps).name ctx s.name (ctx.place.idOf s.name i) .scope).addGroup
@@ -2359,6 +2401,7 @@ theorem resolve_scope {ctx : Ctx Rat} {d : Nat} (hd : ctx.place.depth = d + 1) (
     simpa using this
   · rw [Elem.resolveInto, hd]
 
+/-- A scope below the last level of nesting has a problem. -/
 theorem resolve_tooDeep {ctx : Ctx Rat} (hd : ctx.place.depth = 0) (s : Scope Rat)
     (body : List (Elem Rat)) (i : Nat) (st : St Rat) :
     (Elem.resolveInto ctx i (.scope s body) st).problems ≠ [] := by
@@ -2428,7 +2471,8 @@ end
 
 mutual
 
-theorem declare_elem : ∀ (e : Elem Rat) (round : Bool) (k : Key) (d d' : Nat) (acc : Trie Unit),
+private theorem declare_elem : ∀ (e : Elem Rat) (round : Bool) (k : Key) (d d' : Nat)
+    (acc : Trie Unit),
     e.nesting ≤ d → e.nesting ≤ d' →
     (elem m round e).declareInto k d acc = e.declareInto k d' acc
   | .leaf l, round, k, d, d', acc, _, _ => by
@@ -2443,6 +2487,7 @@ theorem declare_elem : ∀ (e : Elem Rat) (round : Bool) (k : Key) (d d' : Nat) 
     · exact declare_list body _ _ _ _ _ (by omega) (by omega)
     · exact declare_list body _ _ _ _ _ (by omega) (by omega)
 
+/-- The elements in the coordinates of the data declare the same names as the elements. -/
 theorem declare_list : ∀ (es : List (Elem Rat)) (round : Bool) (k : Key) (d d' : Nat)
     (acc : Trie Unit), Elem.nestingList es ≤ d → Elem.nestingList es ≤ d' →
     Elem.declareListInto k d (elemList m round es) acc = Elem.declareListInto k d' es acc
@@ -2457,6 +2502,7 @@ end
 
 /-! ### The picture -/
 
+/-- The map of the axes is conformal exactly if its scales are equal or opposite. -/
 theorem toAff_conformal (h0 : m.flat = false) : m.toAff.conformal = m.conformal := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
   rw [Bool.eq_iff_iff, conformal_aff, conformal_iff]
@@ -2469,6 +2515,7 @@ theorem toAff_conformal (h0 : m.flat = false) : m.toAff.conformal = m.conformal 
     · right; grind
   · rintro (h | h) <;> constructor <;> grind
 
+/-- A conformal map of the axes turns the plane over exactly if its scales are not equal. -/
 theorem toAff_mirror (h0 : m.flat = false) (hc : m.conformal = true) :
     m.toAff.mirror = !m.equal := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
@@ -2486,11 +2533,13 @@ theorem toAff_mirror (h0 : m.flat = false) (hc : m.conformal = true) :
     rw [he, Bool.not_false, mirror_aff]
     simp only [toAff, zero_rat, h]; grind
 
+/-- The map of axes with one positive scale is homothetic. -/
 theorem toAff_homothetic (h : m.homothetic = true) : m.toAff.homothetic = true := by
   rw [homothetic_iff] at h
   rw [homothetic_aff]
   exact ⟨rfl, rfl, h.1, h.2⟩
 
+/-- The scope with the transformation of the axes has the map of the axes. -/
 theorem xform_stepsAff (m : AxisMap Rat) :
     stepsAff m.xform.steps (none : Option (Aff Rat)) none = (.ok (some m.toAff), none) := by
   simp only [xform, stepsAff, Aff.ofStep?]

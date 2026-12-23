@@ -184,7 +184,7 @@ def Impl.Seen.add (s : Impl.Seen) (m : Mark) : Impl.Seen :=
       | .path ps _ => ps.head?
       | _ => none) }
 
-theorem Impl.Seen.count_add (s : Impl.Seen) (m : Mark) (r : Impl.Role) :
+private theorem Impl.Seen.count_add (s : Impl.Seen) (m : Mark) (r : Impl.Role) :
     (s.add m).count r = if r = s.role m then s.count r + 1 else s.count r := by
   unfold Impl.Seen.add
   cases s.role m <;> cases r <;> rfl
@@ -447,11 +447,11 @@ structure Impl.Plain (st : StyleDelta) : Prop where
   /-- It sets no double line. -/
   double : st.double = none
 
-theorem Impl.plain_look (k : Ink) (p : Part) (s : Shape) : Impl.Plain (k.look p s) := by
+private theorem Impl.plain_look (k : Ink) (p : Part) (s : Shape) : Impl.Plain (k.look p s) := by
   unfold Ink.look
   split <;> first | (constructor <;> rfl) | (split <;> constructor <;> rfl)
 
-theorem Impl.points?_polyline (ps : List QPoint) :
+private theorem Impl.points?_polyline (ps : List QPoint) :
     ∃ ss, Picture.Path.polyline (ps.map Coord.pt) = .segs ss ∧ Impl.points? ss = some ps ∧
       ∀ c q b, ss ≠ [.circle c q b] := by
   cases ps with
@@ -467,7 +467,7 @@ theorem Impl.points?_polyline (ps : List QPoint) :
     rw [Impl.points?, this]
     rfl
 
-theorem Impl.ofLeaf?_segs (n : String) (ss : List (Seg (Coord Rat))) (st : StyleDelta)
+private theorem Impl.ofLeaf?_segs (n : String) (ss : List (Seg (Coord Rat))) (st : StyleDelta)
     (h : ∀ c q b, ss ≠ [.circle c q b]) :
     Shape.ofLeaf? (.path n (.segs ss) st []) =
       match Impl.points? ss with
@@ -532,7 +532,7 @@ theorem Shape.ofLeaf?_toLeaf (n : String) (s : Shape) :
     Shape.ofLeaf? (s.toLeaf n) = some s.drawn :=
   Impl.ofLeaf?_toLeaf n s {} ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-@[simp] theorem Impl.length_namesFrom (ms : List Mark) (t : Picture.Trie Impl.Seen) :
+@[simp] private theorem Impl.length_namesFrom (ms : List Mark) (t : Picture.Trie Impl.Seen) :
     (Impl.namesFrom t ms).length = ms.length := by
   induction ms generalizing t with
   | nil => rfl
@@ -569,7 +569,7 @@ theorem shapes?_elems (d : Diagram) :
         rfl
   exact key _ _ d.length_names
 
-theorem Impl.toLeaf_name (n : String) (s : Shape) (st : StyleDelta) :
+private theorem Impl.toLeaf_name (n : String) (s : Shape) (st : StyleDelta) :
     (s.toLeaf n st).name = n := by cases s <;> rfl
 
 /-- The names of the elements are the names of the diagram, in order. -/
@@ -638,11 +638,11 @@ def Impl.digits : List Nat → List Char
 def Impl.suffix (r : Impl.Role) (c : Nat) : List Char :=
   r.word.toList ++ if c = 0 then [] else '-' :: Nat.toDigits 10 c
 
-theorem Impl.key_toList (p : Part) :
+private theorem Impl.key_toList (p : Part) :
     p.key.toList = Impl.letters p ++ Impl.digits (Impl.numbers p) := by
   cases p <;> simp [Part.key, Impl.letters, Impl.numbers, Impl.digits, toString]
 
-theorem Impl.nameOf_toList (p : Part) (r : Impl.Role) (c : Nat) :
+private theorem Impl.nameOf_toList (p : Part) (r : Impl.Role) (c : Nat) :
     (Impl.nameOf p r c).toList =
       Impl.letters p ++ (Impl.digits (Impl.numbers p) ++ Impl.suffix r c) := by
   unfold Impl.nameOf Impl.suffix
@@ -663,19 +663,21 @@ theorem Impl.append_inj_of_class (f : Char → Bool) {x y u v : List Char} (hx :
   subst h1
   exact ⟨rfl, List.append_cancel_left h⟩
 
-theorem Impl.toDigits_inj {a b : Nat} (h : Nat.toDigits 10 a = Nat.toDigits 10 b) : a = b := by
+private theorem Impl.toDigits_inj {a b : Nat} (h : Nat.toDigits 10 a = Nat.toDigits 10 b) :
+    a = b := by
   rw [← Nat.ofDigitChars_ten_toDigits (n := a), h, Nat.ofDigitChars_ten_toDigits]
 
-theorem Impl.isDigit_of_mem {n : Nat} : ∀ c ∈ Nat.toDigits 10 n, c.isDigit = true := fun _ =>
+private theorem Impl.isDigit_of_mem {n : Nat} :
+    ∀ c ∈ Nat.toDigits 10 n, c.isDigit = true := fun _ =>
   Nat.isDigit_of_mem_toDigits (by decide) (by decide)
 
-theorem Impl.toDigits_append_inj {a b : Nat} {u v : List Char}
+private theorem Impl.toDigits_append_inj {a b : Nat} {u v : List Char}
     (hu : ∀ c ∈ u.head?, c.isDigit = false) (hv : ∀ c ∈ v.head?, c.isDigit = false)
     (h : Nat.toDigits 10 a ++ u = Nat.toDigits 10 b ++ v) : a = b ∧ u = v :=
   let ⟨h1, h2⟩ := Impl.append_inj_of_class Char.isDigit isDigit_of_mem isDigit_of_mem hu hv h
   ⟨Impl.toDigits_inj h1, h2⟩
 
-theorem Impl.digits_append_inj {u v : List Char} (hu : ∀ c ∈ u.head?, c.isDigit = false)
+private theorem Impl.digits_append_inj {u v : List Char} (hu : ∀ c ∈ u.head?, c.isDigit = false)
     (hv : ∀ c ∈ v.head?, c.isDigit = false) : ∀ {ns ms : List Nat}, ns.length = ms.length →
       Impl.digits ns ++ u = Impl.digits ms ++ v → ns = ms ∧ u = v
   | [], [], _, h => ⟨rfl, h⟩
@@ -688,7 +690,7 @@ theorem Impl.digits_append_inj {u v : List Char} (hu : ∀ c ∈ u.head?, c.isDi
     obtain ⟨h1, h2⟩ := Impl.digits_append_inj hu hv (by simpa using hl) (List.cons.inj h).2
     exact ⟨by rw [h0, h1], h2⟩
 
-theorem Impl.head_digits_append {ns : List Nat} {u : List Char}
+private theorem Impl.head_digits_append {ns : List Nat} {u : List Char}
     (hu : ∀ c ∈ u.head?, c.isAlpha = false) :
     ∀ c ∈ (Impl.digits ns ++ u).head?, c.isAlpha = false := by
   have key (n : Nat) (w : List Char) : ∀ c ∈ (Nat.toDigits 10 n ++ w).head?, c.isAlpha = false := by
@@ -709,20 +711,21 @@ theorem Impl.head_digits_append {ns : List Nat} {u : List Char}
   | [n] => exact key n u
   | n :: m :: ns => simpa [Impl.digits] using key n ('-' :: (Impl.digits (m :: ns) ++ u))
 
-theorem Impl.letters_alpha (p : Part) : ∀ c ∈ Impl.letters p, c.isAlpha = true := by
+private theorem Impl.letters_alpha (p : Part) : ∀ c ∈ Impl.letters p, c.isAlpha = true := by
   cases p <;> simp [Impl.letters] <;> decide
 
-theorem Impl.of_letters_eq {p q : Part} (h : Impl.letters p = Impl.letters q) :
+private theorem Impl.of_letters_eq {p q : Part} (h : Impl.letters p = Impl.letters q) :
     (Impl.numbers p).length = (Impl.numbers q).length ∧
       (Impl.numbers p = Impl.numbers q → p.withoutEnds = q.withoutEnds) := by
   cases p <;> cases q <;> simp_all [Impl.letters, Impl.numbers, Part.withoutEnds]
 
-theorem Impl.head_suffix (r : Impl.Role) (c : Nat) :
+private theorem Impl.head_suffix (r : Impl.Role) (c : Nat) :
     ∀ x ∈ (Impl.suffix r c).head?, x = '-' := by
   unfold Impl.suffix
   cases r <;> split <;> simp [Impl.Role.word]
 
-theorem Impl.suffix_inj {r r' : Impl.Role} {c c' : Nat} (h : Impl.suffix r c = Impl.suffix r' c') :
+private theorem Impl.suffix_inj {r r' : Impl.Role} {c c' : Nat}
+    (h : Impl.suffix r c = Impl.suffix r' c') :
     r = r' ∧ c = c' := by
   have number (n : Nat) (x : Char) (w : List Char) (hx : x.isDigit = false) :
       Nat.toDigits 10 n ≠ x :: w := fun h => by
@@ -757,7 +760,7 @@ theorem Impl.nameOf_inj {p q : Part} {r r' : Impl.Role} {c c' : Nat}
   obtain ⟨h5, h6⟩ := Impl.digits_append_inj (digit r c) (digit r' c') h3 h2
   exact ⟨h4 h5, Impl.suffix_inj h6⟩
 
-theorem Impl.key_withoutEnds (p : Part) : p.withoutEnds.key = p.key := by cases p <;> rfl
+private theorem Impl.key_withoutEnds (p : Part) : p.withoutEnds.key = p.key := by cases p <;> rfl
 
 /-- Two parts have one key exactly when they are the same part, or arrows of one number. -/
 theorem Part.key_eq_iff {p q : Part} : p.key = q.key ↔ p.withoutEnds = q.withoutEnds := by
@@ -792,7 +795,7 @@ theorem Impl.of_mem_namesFrom : ∀ (ms : List Mark) (t : Picture.Trie Impl.Seen
       · simp only [Impl.seen, Picture.Trie.find?_insert_of_ne _ _ hk]
         exact Nat.le_refl _
 
-theorem Impl.nodup_namesFrom : ∀ (ms : List Mark) (t : Picture.Trie Impl.Seen),
+private theorem Impl.nodup_namesFrom : ∀ (ms : List Mark) (t : Picture.Trie Impl.Seen),
     (Impl.namesFrom t ms).Nodup
   | [], _ => List.nodup_nil
   | m :: ms, t => by
@@ -810,7 +813,7 @@ theorem Diagram.names_nodup (d : Diagram) : d.names.Nodup := Impl.nodup_namesFro
 
 /-! ### The first mark of a part -/
 
-theorem Impl.byteBits_inj {a b : Nat} (ha : a < 256) (hb : b < 256)
+private theorem Impl.byteBits_inj {a b : Nat} (ha : a < 256) (hb : b < 256)
     (h : Picture.byteBits a = Picture.byteBits b) : a = b := by
   have value (n : Nat) (hn : n < 256) :
       (Picture.byteBits n).foldr (fun x acc => 2 * acc + x.toNat) 0 = n := by
@@ -820,7 +823,8 @@ theorem Impl.byteBits_inj {a b : Nat} (ha : a < 256) (hb : b < 256)
     exact this ⟨n, hn⟩
   rw [← value a ha, h, value b hb]
 
-theorem Impl.bytesKey_inj : ∀ {xs ys : List Nat}, (∀ x ∈ xs, x < 256) → (∀ y ∈ ys, y < 256) →
+private theorem Impl.bytesKey_inj : ∀ {xs ys : List Nat}, (∀ x ∈ xs, x < 256) →
+    (∀ y ∈ ys, y < 256) →
     Picture.bytesKey xs = Picture.bytesKey ys → xs = ys
   | [], [], _, _, _ => rfl
   | [], _ :: _, _, _, h => by simp [Picture.bytesKey, Picture.byteBits] at h
@@ -840,7 +844,7 @@ theorem Impl.keyOf_inj {s t : String} (h : Picture.keyOf s = Picture.keyOf t) : 
     List.map_inj_right (fun _ _ => UInt8.toNat_inj.1) |>.1 h
   exact String.toByteArray_inj.1 (ByteArray.ext (Array.toList_inj.1 h))
 
-theorem Impl.namesFrom_getElem?_of_first :
+private theorem Impl.namesFrom_getElem?_of_first :
     ∀ (ms : List Mark) (t : Picture.Trie Impl.Seen) (i : Nat)
     {m : Mark}, ms[i]? = some m → t.find? (Picture.keyOf m.part.key) = none →
       (∀ m' ∈ ms.take i, m'.part.key ≠ m.part.key) →
@@ -864,7 +868,7 @@ theorem Diagram.names_getElem?_of_first (d : Diagram) (i : Nat) {m : Mark}
 
 /-! ### The resolved picture -/
 
-theorem Impl.digits_ascii (c : Char) (h : c.isDigit = true) :
+private theorem Impl.digits_ascii (c : Char) (h : c.isDigit = true) :
     c.toNat ≤ 127 ∧ c.toNat ≠ 46 ∧ c.toNat ≠ 35 := by
   simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq, UInt32.le_iff_toNat_le,
     ge_iff_le] at h
@@ -977,7 +981,7 @@ theorem name_fresh (S : St Rat) (ctx : Ctx Rat) (hc : ctx.scopes = []) {n : Stri
   obtain rfl := nameKey?_eq hk
   simp [St.name, hk, hc, Key.join, hf]
 
-theorem report_nil (S : St Rat) : S.report [] = S := rfl
+private theorem report_nil (S : St Rat) : S.report [] = S := rfl
 
 /-- A path of points, at the top of a picture, has no problem and is at its points. -/
 theorem path_points (tbl : Trie (PEntry Rat)) (ctx : Ctx Rat) (hw : ctx.why = none)

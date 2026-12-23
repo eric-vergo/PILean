@@ -59,7 +59,7 @@ def segments (g : Graph) : List (Nat × Nat) :=
     decide (e.src < g.nodes.size) && decide (e.dst < g.nodes.size)).map Edge.ends).filter
       fun e => decide (e.1 < e.2))
 
-theorem Impl.mem_once {e : Nat × Nat} : ∀ {es : List (Nat × Nat)}, e ∈ once es ↔ e ∈ es
+private theorem Impl.mem_once {e : Nat × Nat} : ∀ {es : List (Nat × Nat)}, e ∈ once es ↔ e ∈ es
   | [] => Iff.rfl
   | f :: es => by
     unfold once
@@ -103,27 +103,27 @@ def Impl.between (x y z : Rat) : Bool :=
 def onSegment (a b p : Rat × Rat) : Bool :=
   area a b p == 0 && Impl.between a.1 b.1 p.1 && Impl.between a.2 b.2 p.2
 
-theorem Impl.div_nonneg {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ a / b := by
+private theorem Impl.div_nonneg {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ a / b := by
   rw [Rat.div_def]
   by_cases h : b = 0
   · subst h; simp
   · exact Rat.mul_nonneg ha (Rat.le_of_lt (Rat.inv_pos.2 (by grind)))
 
-theorem Impl.div_pos {a b : Rat} (ha : 0 < a) (hb : 0 < b) : 0 < a / b := by
+private theorem Impl.div_pos {a b : Rat} (ha : 0 < a) (hb : 0 < b) : 0 < a / b := by
   rw [Rat.div_def]; exact Rat.mul_pos ha (Rat.inv_pos.2 hb)
 
-theorem Impl.neg_div_sub (u v : Rat) : -u / (v - u) = u / (u - v) := by
+private theorem Impl.neg_div_sub (u v : Rat) : -u / (v - u) = u / (u - v) := by
   by_cases h : v - u = 0
   · have h' : u - v = 0 := by grind
     rw [h, h', Rat.div_def, Rat.div_def, Rat.inv_zero, Rat.mul_zero, Rat.mul_zero]
   · have h' : u - v ≠ 0 := by grind
     grind
 
-theorem Impl.between_iff (x y z : Rat) :
+private theorem Impl.between_iff (x y z : Rat) :
     between x y z = true ↔ (x ≤ z ∧ z ≤ y) ∨ (y ≤ z ∧ z ≤ x) := by
   simp [between]
 
-theorem Impl.between_param {x y t : Rat} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+private theorem Impl.between_param {x y t : Rat} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     between x y (x + t * (y - x)) = true := by
   rw [between_iff]
   have hs : 0 ≤ 1 - t := by grind
@@ -437,7 +437,7 @@ def Impl.pairFaults {α : Type} (f : α → α → Option Crossing) : List α �
   | [] => []
   | x :: xs => xs.filterMap (f x) ++ pairFaults f xs
 
-theorem Impl.pairFaults_eq_nil {α : Type} (f : α → α → Option Crossing) (l : List α) :
+private theorem Impl.pairFaults_eq_nil {α : Type} (f : α → α → Option Crossing) (l : List α) :
     pairFaults f l = [] ↔ l.Pairwise fun a b => f a b = none := by
   induction l with
   | nil => simp [pairFaults]
@@ -457,7 +457,7 @@ def straightCrossings (g : Graph) (P : Array (Rat × Rat)) : List Crossing :=
     Impl.pairFaults (fun e f =>
       if crossInside e.2.1 e.2.2 f.2.1 f.2.2 = true then some (.edges e.1 f.1) else none) es
 
-theorem Impl.crossInside_symm {a b c d : Rat × Rat} (h : crossInside a b c d = true) :
+private theorem Impl.crossInside_symm {a b c d : Rat × Rat} (h : crossInside a b c d = true) :
     crossInside c d a b = true := by
   simp only [crossInside, Bool.and_eq_true] at h ⊢
   exact ⟨h.2, h.1⟩

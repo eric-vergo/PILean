@@ -34,7 +34,7 @@ def parabola : Panel Rat :=
 /-- The square beside the parabola, joined by an arrow. -/
 def togetherValue : Picture Rat :=
   Panel.row [panel "cd" square, panel "plot" parabola]
-    |>.add [arrow "cd.v1" "plot.top" |>.bend |>.label "$F$"] |>.picture
+    |>.add [arrow "cd.v1" "plot.top" |>.bend (3 / 10) |>.label "$F$"] |>.picture
 
 /-- A figure. -/
 @[figure] def together : Picture Rat := togetherValue

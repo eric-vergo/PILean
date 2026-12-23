@@ -2,7 +2,6 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import Init.Data.Rat
 
 /-!
 # The size of the texts of a commutative diagram, estimated

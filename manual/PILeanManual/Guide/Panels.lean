@@ -64,7 +64,7 @@ def parabola : Panel Rat :=
 
 @[figure] def together : Picture Rat :=
   Panel.row [panel "cd" square, panel "plot" parabola]
-    |>.add [arrow "cd.v1" "plot.top" |>.bend |>.label "$F$"]
+    |>.add [arrow "cd.v1" "plot.top" |>.bend (3 / 10) |>.label "$F$"]
     |>.picture
 ```
 
@@ -189,7 +189,7 @@ def degrees : Panel Rat :=
     { x := { Axis.names ["0", "1", "2", "3"] with label := "vertex" }
       y := { Axis.every 0 3 with grid := true }
       size := (3, 2) }
-    [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)]]
+    [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)] (1 / 2)]
 
 def places : Array (Rat × Rat) := #[(0, 0), (0, 2), (1, 1), (2, 1)]
 
@@ -235,11 +235,11 @@ def turns : Panel Rat :=
 
 @[figure] def heptagonTurns : Picture (PolygonField 7) :=
   Panel.row [panel "hept" heptagon, panel "plot" (turns.over _)]
-    |>.add [arrow "hept.X" "plot.one" |>.dashed]
+    |>.add [arrow "hept.X" "plot.one" |>.bend (3 / 20) |>.dashed]
     |>.picture
 ```
 
-:::figure PanelGuide.heptagonTurns (alt := "On the left, a regular heptagon with two diagonals and a dot where they meet. On the right, a line in a plot whose horizontal axis counts in units of π, with a dot at the angle 2π/7. A dashed arrow goes from the first dot to the second dot.")
+:::figure PanelGuide.heptagonTurns (alt := "On the left, a regular heptagon with two diagonals and a dot where they meet. On the right, a line in a plot whose horizontal axis counts in units of π, with a dot at the angle 2π/7. A bent, dashed arrow goes from the first dot to the second dot.")
 A regular heptagon and the angles of its vertices in units of π.
 :::
 
