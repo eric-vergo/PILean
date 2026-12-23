@@ -7,6 +7,7 @@ import PILeanManual.Guide.Colour
 import PILeanManual.Guide.Canvas
 import PILeanManual.Guide.Pictures
 import PILeanManual.Guide.PictureDrawing
+import PILeanManual.Guide.Panels
 import PILeanManual.Guide.Plots
 import PILeanManual.Guide.Plane
 import PILeanManual.Guide.Constructions
@@ -38,6 +39,7 @@ This part describes the library part by part. It has these chapters:
 * colors and the style record
 * geometry, paths and the vector canvas
 * pictures: the general picture type, with exact positions and names
+* several figures in one picture: panels, plots with exact axes, and links between them
 * each kind of plot
 * plane figures
 * constructions of plane geometry
@@ -63,6 +65,8 @@ This part describes the library part by part. It has these chapters:
 {include 1 PILeanManual.Guide.Pictures}
 
 {include 1 PILeanManual.Guide.PictureDrawing}
+
+{include 1 PILeanManual.Guide.Panels}
 
 {include 1 PILeanManual.Guide.Plots}
 

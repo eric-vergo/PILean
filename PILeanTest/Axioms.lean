@@ -61,6 +61,12 @@ import PILeanTest.SceneOutput
 import PILeanTest.Panels
 import PILeanTest.Geometry
 import PILeanTest.GeometrySamples
+import PILeanTest.AxesChecks
+import PILeanTest.PanelDiagrams
+import PILeanTest.PanelCommDiagrams
+import PILeanTest.PanelSamples
+import PILeanTest.PanelGraphs
+import PILeanTest.PanelDrawn
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
