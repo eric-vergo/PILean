@@ -491,13 +491,16 @@ def Measured.lengthOf (m : Measured) (now : Curve.Sub) : Float := Id.run do
 structure TrailPlan (K : Type) where
   /-- The name of the trail. -/
   name : String
-  /-- The element that stands for the trail at every time: the trail at the end of the scene, with
-  no fading; a trail that fades has it once in each of its parts. -/
+  /-- The element that stands for the trail at every time: a segment in the style of the trail for
+  each of its lines, whose outline takes the place of the segment in the drawing (`grownItem`). A
+  trail that fades has them once in each of its parts. -/
   elem : Elem K
   /-- The lines of the trail at the time, before it fades, in the pixels of the file. -/
   linesAt : Rat → Array Curve.Sub
   /-- The lines at the end of the scene. -/
   whole : Array Measured
+  /-- The outlines of these lines. -/
+  outlines : Array Outline := whole.map fun l => ⟨l.line.cmds⟩
   /-- For a trail that fades, the times between which each part was traced, the oldest part first;
   `none` for a trail that does not fade. -/
   windows : Option (Rat → Array (Rat × Rat)) := none
@@ -791,20 +794,22 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
         | none => true
     | _, _ => true
   let events := tr.start :: last :: knots
+  let marks : List (Elem K) := List.replicate whole.size <| .leaf <| .path "" <| .segs
+    [.move (.pt (Scalar.ofRat 0, Scalar.ofRat 0)), .line (.pt (Scalar.ofRat 1, Scalar.ofRat 0))]
   match tr.fade with
   | none =>
     -- the last piece by itself meets the others in a round joint
     guard (!live || tr.style.cap.getD .round == .round)
-    return { name := tr.name, elem := p.trailAt tr cues p.dur, linesAt, whole, live
+    return { name := tr.name, linesAt, whole, live
+             elem := .scope { name := tr.name, style := if tr.style.cap.isNone then
+               { tr.style with cap := some .round } else tr.style } marks
              cuts := events, turns := if live then grid else [] }
   | some d =>
     let n := max tr.steps 1
     let old := fun (k : Nat) => d * (k : Rat) / (n : Rat)
     let parts : List (Elem K) := (List.range n).map fun j =>
       let i := n - 1 - j
-      .scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) }
-        ((p.trace w tr.point cues tr.samples s!"p{i}_" tr.start (movedUntil cues last)).1.map
-          drawn)
+      .scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) } marks
     let events := if live then events ++ grid else events
     let delays := (List.range (n + 1)).map old
     -- the pieces that the point has traced at each event: those of a part are at most as many as
@@ -938,10 +943,11 @@ where
   /-- True if a piece of the line is curved. -/
   curved (s : Curve.Sub) : Bool := s.pieces.any (·.pts.size != 2)
 
-/-- The item of a line of a trail with the part `g` of it: `item` is the whole line, and `m` takes
-the pixels of the file to the coordinates of the item. -/
-def grownItem (live : Bool) (m : Affine) (g : Grown) : Item → Item
+/-- The item of the line `whole` of a trail with the part `g` of it: the item given has the look of
+the line, and `m` takes the pixels of the file to the coordinates of the item. -/
+def grownItem (whole : Outline) (live : Bool) (m : Affine) (g : Grown) : Item → Item
   | .leaf key l =>
+    let l := { l with outline := whole.transform m }
     match g with
     | .drawn o =>
       let ps := pointsOf o
@@ -1079,11 +1085,13 @@ def Stage.itemsAt (st : Stage K) (pic : Picture K) (state : State K) (unit : Flo
     if let some k := trail then
       let plan := st.trails[k]?
       let first := lines.getD k 0
-      let whole := itemsOf { parts := false, turned } m pre ls ds
-      items := whole.mapIdx fun j item =>
-        grownItem ((plan.map fun p => p.live && p.windows.isNone).getD false) back
+      let own := itemsOf { parts := false, turned } m pre ls ds
+      let outlines := (plan.map (·.outlines)).getD #[]
+      items := own.mapIdx fun j item =>
+        grownItem (outlines.getD ((first + j) % max 1 outlines.size) default)
+          ((plan.map fun p => p.live && p.windows.isNone).getD false) back
           ((grown.getD k #[]).getD (first + j) (.part 0 0 none)) item
-      lines := lines.modify k (· + whole.size)
+      lines := lines.modify k (· + own.size)
     else if parts && st.changing.contains mark.id then
       let n := match light.textStarts[i]?, mark.shape with
         | some n, _ => n
