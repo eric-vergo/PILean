@@ -19,7 +19,13 @@
 //   (b) under reduced motion the screen is the poster, also after a second;
 //   (c) in a page of the other color scheme, `data-theme` on the root of the page gives this theme;
 //   (d) the file plays by itself, and the console has no message.
-// To show that (a) can fail, the picture of the wrong theme must be reported.
+// The pictures are compared in the box of the scene on the page, which can be smaller than the
+// window. Where a number or the list of shapes changes faster than the frames of a screen, the
+// times are those of the frames of the file: `scenes.json` has these times.
+// To show that the comparison can fail, differences are planted, and each must be reported:
+//   the picture of the other theme;
+//   a square of 4 pixels in the lower right corner of the picture of the file;
+//   the picture of two frames later, where the file has its frames alone.
 // `--shots OUT` writes the screenshots of (a).
 'use strict';
 const fs = require('fs');
@@ -99,6 +105,21 @@ async function unexplained([a, b]) {
     page.on('pageerror', (e) => messages.push(String(e)));
     return { page, messages };
   };
+  // The part of the window that the picture on the page covers.
+  const shoot = async (page) => {
+    const clip = await page.evaluate(() => {
+      const b = document.querySelector('svg').getBoundingClientRect();
+      const [x, y] = [Math.max(0, b.left), Math.max(0, b.top)];
+      const [right, bottom] = [Math.min(innerWidth, b.right), Math.min(innerHeight, b.bottom)];
+      return { x, y, width: right - x, height: bottom - y };
+    });
+    return page.screenshot({ clip });
+  };
+  let planted = 0;
+  const reported = (n, what) => {
+    planted++;
+    check(n > 0, `${what} is not reported`);
+  };
   const seek = async (page, t) => {
     await page.evaluate((t) => {
       const svg = document.querySelector('svg');
@@ -106,9 +127,9 @@ async function unexplained([a, b]) {
       svg.setCurrentTime(t);
       return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     }, t);
-    return page.screenshot();
+    return shoot(page);
   };
-  for (const { name, cycle, loops, times } of scenes) {
+  for (const { name, cycle, loops, times, frames } of scenes) {
     const url = pathToFileURL(path.resolve(dir, name + '.svg')).href;
     const svg = fs.readFileSync(path.join(dir, name + '.svg'), 'utf8').replace(/^<\?xml[^>]*>\s*/, '');
     for (const theme of ['light', 'dark']) {
@@ -118,11 +139,11 @@ async function unexplained([a, b]) {
       for (let i = 0; i < times.length; i++) {
         const still = (t) => pathToFileURL(path.resolve(dir, 'stills', `${name}-${i}-${t}.svg`)).href;
         await page.goto(still(theme));
-        direct.push(await page.screenshot());
+        direct.push(await shoot(page));
         if (i === 0) {
           await page.goto(still(other));
-          check(await differ(direct[0], await page.screenshot()) > 1000,
-            `${name} ${theme}: the picture of the other theme is not reported`);
+          reported(await differ(direct[0], await shoot(page)) - 1000,
+            `${name} ${theme}: the picture of the other theme`);
         }
       }
       const poster = direct.length - 1, last = poster - 1;
@@ -136,6 +157,20 @@ async function unexplained([a, b]) {
             fs.writeFileSync(path.join(shots, `${name}-${theme}-${String(i).padStart(2, '0')}.png`), seen);
         }
       }
+      for (const i of frames)
+        reported(await differ(await seek(page, times[i] + 2 / 60), direct[i]),
+          `${name} ${theme} at ${times[i]} s: the picture of two frames later`);
+      await seek(page, times[0]);
+      await page.evaluate(() => {
+        const svg = document.querySelector('svg');
+        const { x, y, width, height } = svg.viewBox.baseVal;
+        const mark = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        const at = { x: x + width - 6, y: y + height - 6, width: 4, height: 4, fill: '#ff00ff' };
+        for (const k in at) mark.setAttribute(k, at[k]);
+        svg.append(mark);
+      });
+      reported(await differ(await shoot(page), direct[0]),
+        `${name} ${theme}: a square in the corner`);
       await page.goto(url);
       await page.evaluate((t) => {
         const svg = document.querySelector('svg');
@@ -160,7 +195,7 @@ async function unexplained([a, b]) {
       await reduced.page.goto(url);
       for (const wait of [0, 1000]) {
         await reduced.page.waitForTimeout(wait);
-        const n = await differ(await reduced.page.screenshot(), direct[poster]);
+        const n = await differ(await shoot(reduced.page), direct[poster]);
         check(n === 0, `${name} ${theme}: ${n} pixels are not the poster under reduced motion`);
       }
       await reduced.page.close();
@@ -174,6 +209,7 @@ async function unexplained([a, b]) {
     }
   }
   await browser.close();
-  console.log(`${engine}: ${checked - failed} of ${checked} checks hold for ${scenes.length} scenes`);
+  console.log(`${engine}: ${checked - failed} of ${checked} checks hold for ${scenes.length} scenes, ` +
+    `${planted} of them planted differences`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
