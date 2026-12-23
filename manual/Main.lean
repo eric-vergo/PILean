@@ -148,7 +148,34 @@ footer[id$="-source-revision"] code {
 }
 "#
 
-/-- Add the Reference stylesheet and the range layout to the standard styles of the manual. -/
+/-- A block of code that is wider than its column shows that it scrolls: an edge in the color of the
+text where the code goes on, and a scroll bar where the browser shows one. The two covers in the
+color of the page move with the code and hide the edge at the end of the line, so the edge is seen
+only on a side with more code. -/
+private def codeStyle : String := r#"
+main :is(pre, code.hl.lean.block) {
+  --pilean-code-page: var(--verso-background-color);
+  --pilean-code-edge: color-mix(in srgb, var(--verso-text-color) 45%, transparent);
+  background:
+    linear-gradient(to right, var(--pilean-code-page) 40%, transparent)
+      left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--pilean-code-page) 40%, transparent)
+      right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--pilean-code-edge), transparent)
+      left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--pilean-code-edge), transparent)
+      right / 0.75rem 100% no-repeat scroll;
+  &::-webkit-scrollbar { height: 0.5rem; }
+  &::-webkit-scrollbar-thumb { background: var(--pilean-code-edge); border-radius: 0.25rem; }
+}
+main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--pilean-surface); }
+@media print {
+  main :is(pre, code.hl.lean.block) { background: none; }
+}
+"#
+
+/-- Add the Reference stylesheet, the style of the code blocks and the range layout to the
+standard styles of the manual. -/
 private def manualConfig (revision : Option String) : RenderConfig :=
   let base : RenderConfig := {}
   let footer : Lean.Html := match revision with
@@ -158,8 +185,8 @@ private def manualConfig (revision : Option String) : RenderConfig :=
         "Local preview. The generator and a clean checkout have no confirmed common revision.")
   { base with
     extraContents := base.extraContents.push footer
-    extraCss := (base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
-      ⟨rangeStyle⟩ }
+    extraCss := ((base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
+      ⟨codeStyle⟩).insert ⟨rangeStyle⟩ }
 
 private def builtRevision : Option String := manual_revision%
 

@@ -501,6 +501,10 @@ the switch, print, the page with scripts off, and that a film played once stops 
 end. With `--defects` it also shows that each of a list of planted defects of the script and of the
 stylesheet fails the check meant for it. DIR is that of `motion_browser.py`.
 
+`code_browser.py SITE [--engine chromium|firefox|webkit]` checks the code blocks of PILean's own
+manual: each example fits its column on a desktop, no page scrolls sideways, and a block that is
+wider than its column shows at its edge that it scrolls.
+
 `motion_browser.py` checks every page with a motion as a reader has it when the player's script does
 not run; DIR holds, for each motion the site shows,
 `<decl>.json` (and `<decl>-narrow.json` for a narrow rendition) with the animated SVG, the keys'
