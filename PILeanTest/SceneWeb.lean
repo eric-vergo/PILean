@@ -21,6 +21,13 @@ flattens the shapes of the drawing in the same terms. `difference?` compares the
 shapes in the same order, each point within 0.05 pixels, each channel of a color within 3 of 255
 levels, each opacity within 0.01. Neither side uses the tracks of the writer.
 
+**Insets, trails and numbers** (`settled`). A file leaves out what is outside of the box of an
+inset, it may draw one line in pieces that join, the last piece of a trail by itself, and a text
+that changes is one shape for each glyph. So on both sides the shapes outside of the box are left
+out, the lines that go on from one another are one line, and each glyph is a shape. The opacity of
+what is in an inset, of a line that is joined and of a glyph is compared as a whole, with that of
+the groups around it.
+
 A scene is compared at every boundary and just before and after it, at times inside every clip that
 are not multiples of the times that the writer tests, after the end when it does not loop, and in
 the seam.
@@ -67,6 +74,10 @@ structure Seen where
   clips : Array Outline := #[]
   /-- Whether an even-odd rule fills it. -/
   evenOdd : Bool := false
+  /-- How much farther than `0.05` pixels a point may be. -/
+  room : Float := 0
+  /-- True if its opacity counts as a whole, with that of the groups around it. -/
+  loose : Bool := false
   deriving Inhabited
 
 /-- The channels of a color. -/
@@ -332,11 +343,106 @@ partial def readShape (m : Affine) (clips : Array Outline) (out : Array Seen) :
     if op == 1 && clip.isNone then cs.foldl (fun out c => readShape m clips out c) out
     else closeGroup out (cs.foldl (fun out c => readShape m clips out c) #[]) op
 
-/-- What is seen of a picture. The clip to its view is the edge of the file. -/
+/-- What is seen of a picture. A clip to its view is the edge of the file. -/
 def seenInPicture (pic : Picture Rat) (theme : Theme) : Array Seen :=
   let d := pic.drawing { theme }
   let m := Affine.translate (-d.width / 2) (-d.height / 2)
-  (readShape m #[] #[] d.shape).map fun s => { s with clips := s.clips.extract 1 s.clips.size }
+  let page := (Outline.rect 0 0 d.width d.height).controlBounds.map fun b =>
+    ({ b with x0 := b.x0 - d.width / 2, x1 := b.x1 - d.width / 2, y0 := b.y0 - d.height / 2,
+              y1 := b.y1 - d.height / 2 } : Box)
+  let isPage := fun (o : Outline) => o.cmds.size ≤ 5 && match o.controlBounds, page with
+    | some a, some b => [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].all (·.abs < 0.001)
+    | _, _ => false
+  (readShape m #[] #[] d.shape).map fun s => { s with clips := s.clips.filter (!isPage ·) }
+
+/-- The boxes of the insets of a scene, in the pixels of the page from its center. -/
+def windowsOf (s : Scene Rat) : List Box :=
+  if s.insets.isEmpty then [] else
+  let d := (s.at 0).drawing {}
+  let f := Exact.toFloat
+  s.insets.map fun i => ⟨(f i.lo.1 - 1 / 2) * d.width, (1 / 2 - f i.hi.2) * d.height,
+    (f i.hi.1 - 1 / 2) * d.width, (1 / 2 - f i.lo.2) * d.height⟩
+
+/-- True if the line `b` goes on where the line `a` ends, with the same looks. -/
+def goesOn (a b : Seen) : Bool :=
+  let same := fun (x y : Array Float) =>
+    x.size == y.size && (x.zip y).all fun (p, q) => (p - q).abs ≤ 1
+  a.width.isSome && a.width == b.width && a.ends == b.ends && a.dash.all (· == 0) &&
+    b.dash.all (· == 0) && (a.alpha * a.around - b.alpha * b.around).abs ≤ 0.002 &&
+    a.clips.size == b.clips.size && (match a.look, b.look with
+      | .flat c, .flat d => same c d
+      | _, _ => false) &&
+    match ((Curve.subs a.outline).filter (!·.pieces.isEmpty)).back?,
+      (Curve.subs b.outline)[0]? with
+    | some p, some q => !p.closed && !q.closed && (p.last - q.first).norm ≤ 0.03
+    | _, _ => false
+
+/-- The line of `a` and `b`, of which the second goes on from the first. -/
+def joined (a b : Seen) : Seen :=
+  -- a move after the last piece of a line draws nothing
+  let own := match a.outline.cmds.back? with
+    | some (.move _) => a.outline.cmds.pop
+    | _ => a.outline.cmds
+  { a with outline := ⟨own ++ b.outline.cmds.filter fun
+      | .move _ => false
+      | _ => true⟩
+           alpha := a.alpha * a.around, around := 1, loose := true }
+
+/-- The radius of the circle through three points, at most `100000`; `0` for points on a line. -/
+def radiusThrough (p q r : Point) : Float :=
+  let twice : Float := ((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)).abs
+  let sides : Float := (q - p).norm * (r - q).norm * (r - p).norm
+  if twice < 1e-9 then 0 else min 100000 (sides / (2 * twice))
+
+/-- The room for the points of a line with cubic pieces: `0.0003` of the greatest radius of the
+circles through the ends and the middle of its pieces. A picture draws the arc of a trail that is on
+its way in as many pieces as it takes then, and the file has the pieces of the whole arc; both leave
+the circle by up to `0.00027` of its radius. -/
+def arcRoom (o : Outline) : Float := Id.run do
+  let mut room : Float := 0
+  for s in Curve.subs o do
+    for b in s.pieces do
+      if b.pts.size == 4 then
+        room := max room (0.0003 * radiusThrough b.first (b.at_ 0.5) b.last)
+  return room
+
+/-- What is seen with `windows` as the boxes of insets: without the shapes outside of the box of
+their inset, the dashed lines there only near the box, lines that go on from one another as one
+line, and each glyph of a filled outline by itself (see the module docstring). With `arcs`, a line
+with curved pieces has the room `arcRoom`. -/
+def settled (windows : List Box) (seen : Array Seen) (arcs : Bool := false) :
+    Array Seen := Id.run do
+  let mut out : Array Seen := #[]
+  for s in seen do
+    let window := (s.clips[0]?.bind (·.controlBounds)).bind fun b => windows.find? fun w =>
+      [w.x0 - b.x0, w.y0 - b.y0, w.x1 - b.x1, w.y1 - b.y1].all fun x => x.abs ≤ 0.05
+    let mut parts : Array Seen := #[s]
+    if let some w := window then
+      let some b := s.outline.controlBounds | continue
+      let r := s.width.getD 0
+      if w.x1 < b.x0 - r || b.x1 + r < w.x0 || w.y1 < b.y0 - r || b.y1 + r < w.y0 then continue
+      let s := { s with loose := true }
+      let dash := s.dash.extract 0 (s.dash.size - 1)
+      parts := if dash.isEmpty then #[s] else
+        let line : Canvas.Line :=
+          { ink := ⟨0, 0, 0, 255⟩, width := s.width.getD 1, dash
+            dashOffset := s.dash.back?.getD 0, miterLimit := some s.ends.2.2 }
+        match Picture.Impl.nearBox 8 w (.path s.outline none (some line)) with
+        | .group cs .. => cs.filterMap fun
+          | .path o _ (some l) .. =>
+            some { s with outline := o, dash := dash.push l.dashOffset }
+          | _ => none
+        | _ => #[s]
+    parts := parts.flatMap fun s => match s.width, s.look with
+      | none, .flat _ =>
+        let gs := glyphsOf s.outline
+        if gs.size < 2 then #[s] else gs.map fun g => { s with outline := g, loose := true }
+      | _, _ => #[if arcs then { s with room := arcRoom s.outline } else s]
+    for s in parts do
+      match out.back? with
+      | some b => out := if goesOn b s then out.pop.push (joined b s) else out.push s
+      | none => out := out.push s
+  return out
 
 /-! ### Comparison -/
 
@@ -355,8 +461,12 @@ def outlineError (a b : Outline) : Float :=
       if a.cmds.size == b.cmds.size then o.cmds.flatMap (·.points.toArray) else pointsAlong o
     let ps := points a
     let qs := points b
-    if ps.size != qs.size then 1000
-    else (ps.zip qs).foldl (fun m (p, q) => max m (p - q).norm) 0
+    let far := fun (ps qs : Array Point) =>
+      if ps.size != qs.size then 1000 else (ps.zip qs).foldl (fun m (p, q) => max m (p - q).norm) 0
+    let e := far ps qs
+    -- lines of as many commands may still be cut at different places
+    if e > 0.05 && a.cmds.size > 1 && a.cmds.size == b.cmds.size && !a.cmds.contains .close then
+      min e (far (pointsAlong a) (pointsAlong b)) else e
 
 /-- True if the numbers are as many and within `tol`. -/
 def near (tol : Float) (a b : Array Float) : Bool :=
@@ -369,17 +479,25 @@ def shapeDifference? (a b : Seen) : Option String :=
   if a.width.isSome != b.width.isSome then some "a fill and a line"
   else if e == 1000 then
     some s!"a shape of {a.outline.cmds.size} commands, not of {b.outline.cmds.size}"
-  else if e > 0.05 then some s!"a point is {e} pixels away"
+  else if e > 0.05 + max a.room b.room then some s!"a point is {e} pixels away"
   else if (width a - width b).abs > 0.02 then some s!"the width is {width a}, not {width b}"
   else if !near 0.05 a.dash b.dash && !(a.dash.all (· == 0) && b.dash.all (· == 0)) then
     some s!"the dashes are {a.dash}, not {b.dash}"
   else if a.width.isSome && (a.ends.1 != b.ends.1 || a.ends.2.1 != b.ends.2.1 ||
       (a.ends.2.2 - b.ends.2.2).abs > 0.001) then
     some s!"the ends and the corners of the line are {a.ends}, not {b.ends}"
+  else if a.loose || b.loose then
+    if (a.alpha * a.around - b.alpha * b.around).abs > 0.01 then
+      some s!"the opacity as a whole is {a.alpha * a.around}, not {b.alpha * b.around}"
+    else looks
   else if (a.alpha - b.alpha).abs > 0.01 then some s!"the opacity is {a.alpha}, not {b.alpha}"
   else if (a.around - b.around).abs > 0.01 then
     some s!"the opacity of the groups is {a.around}, not {b.around}"
-  else if a.evenOdd != b.evenOdd then some "another fill rule"
+  else looks
+where
+  /-- What differs in the rule, the clips and the paint. -/
+  looks : Option String :=
+  if a.evenOdd != b.evenOdd then some "another fill rule"
   else if a.clips.size != b.clips.size ||
       (a.clips.zip b.clips).any fun (c, d) => outlineError c d > 0.05 then some "another clip"
   else match a.look, b.look with
@@ -430,6 +548,12 @@ def fileTimes (s : Scene Rat) : List Rat :=
         (fun f => a + (b - a) * f)) ++
     if s.loop.isNone && 0 < d then [d + 1, 2 * d + 1 / 3, 7 * d] else []
 
+/-- True if the file has an animation of a single value, which WebKit does not apply. -/
+partial def hasLoneValue : Node → Bool
+  | .text _ => false
+  | .element _ as cs =>
+    (attr? as "values").any (fun v => (v.splitOn ";").length < 2) || cs.any hasLoneValue
+
 /-- What is wrong with the tree `root` as the file of the scene `s`, at the times `ts` of the scene:
 an animation on another clock, a time at which something is seen that is not the picture of the
 scene there. -/
@@ -438,18 +562,22 @@ def treeProblems (s : Scene Rat) (cycle : Rat) (root : Node) (ts : List Rat)
   if let some e := Smil.cycleProblem? root then return [e]
   let allowed := Smil.animatedAttributes ++ Smil.drawnAttributes
   if let some e := Smil.invariantProblemOf? allowed 256 root then return [e]
+  if hasLoneValue root then return ["an animation has a single value"]
   if (Smil.clocks 256 root).any (·[0]? != some (some (Smil.durText cycle))) then
     return ["an animation with another duration than the cycle"]
   let once := s.loop.isNone
   if (Smil.clocks 256 root).any (·[4]? != some (some (if once then "1" else "indefinite"))) then
     return ["an animation that repeats, or does not, against the loop of the scene"]
   let mut out : List String := styleProblems root
+  let windows := windowsOf s
   for (t, pic) in ts.zip (s.atAll ts) do
     for (dark, theme) in themes do
       match seenInFile root dark (Exact.toFloat t) with
       | .error e => out := out ++ [s!"at {t}: {e}"]
       | .ok seen =>
-        if let some e := difference? 100000 seen.toList (seenInPicture pic theme).toList then
+        let settled := settled windows (arcs := s.trails.any (·.fade.isNone))
+        if let some e := difference? 100000 (settled seen).toList
+            (settled (seenInPicture pic theme)).toList then
           out := out ++ [s!"at {Exact.toFloat t} s{if dark then " (dark)" else ""}: {e}"]
     if out.length > 4 then return out
   return out
@@ -589,7 +717,8 @@ def onPaths : Scene Rat where
       together [along "car" "road" |>.during 3, turnAbout "car" (0, 0) 1 |>.during 3] ]
 
 /-- A dependent element that turns by a tracked value: 72 turns in a minute, then 40 in 4 seconds,
-back in 1, and 1001 the other way in 7. Equal steps would see some of these turns stand still or go the other way. -/
+back in 1, and 1001 the other way in 7. Equal steps would see some of these turns stand still or go
+the other way. -/
 def fastTurns : Scene Rat where
   title := "Fast turns that a value drives"
   trackers := [("x", 0)]
@@ -816,12 +945,14 @@ def refused (s : Scene Rat) (reason : String) : Bool :=
   | .error e => (e.splitOn reason).length > 1
   | .ok _ => false
 
-/-- The still of the sheet and the picture `pic` show the same in both themes. -/
-def stillShows (sheet : Sheet) (pic : Picture Rat) : Bool :=
+/-- The still of the sheet and the picture `pic` show the same in both themes; `windows` has the
+boxes of the insets. -/
+def stillShows (sheet : Sheet) (pic : Picture Rat) (windows : List Box := []) : Bool :=
   [(false, Theme.light), (true, Theme.dark)].all fun (dark, theme) =>
     match seenInFile sheet.root dark 0 with
     | .error _ => false
-    | .ok seen => (difference? 100000 seen.toList (seenInPicture pic theme).toList).isNone
+    | .ok seen => (difference? 100000 (settled windows seen).toList
+        (settled windows (seenInPicture pic theme)).toList).isNone
 
 /-- The seam of the file: at its middle nothing of the drawing is seen, before it the last picture
 stays, at its end the first one is back. -/
@@ -1014,12 +1145,12 @@ def browserTimes (s : Scene Rat) (n : Nat := 10) : List Rat :=
 /-- Writes the files of the scenes into the folder `dir`, for `tools/scene-browser-check.cjs`: the
 animated file of each scene, and in `stills/` its pictures at some times, drawn directly in both
 themes; `scenes.json` has the times. Prints the size of each file, its objects that are sampled and,
-with `verify`, what is wrong with it. -/
-def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool := false) :
-    IO Unit := do
+with `verify`, what is wrong with it. `list` has the scenes with their names. -/
+def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool := false)
+    (list : List (String × Scene Rat) := scenes ++ webScenes) : IO Unit := do
   IO.FS.createDirAll (dir / "stills")
   let mut entries : List String := []
-  for (name, s) in scenes ++ webScenes do
+  for (name, s) in list do
     if !only.isEmpty && !only.contains name then continue
     let start ← IO.monoMsNow
     match s.web { idPrefix := name } with
