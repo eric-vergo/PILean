@@ -20,7 +20,7 @@ the core's figures are `mutations`; the LeAnTeX package checks its own with the 
 * `SpecMutation`, `SpecMutation.apply`, `errorLines`, `specLines`, `check`, `checkAll`,
   `diagramMutations`, `algebraMutations`, `numberMutations`, `explorerMutations`,
   `complexMutations`, `visibleMutations`, `pictureMutations`,
-  `topologyMutations`, `mutations`,
+  `topologyMutations`, `algebraKindMutations`, `mutations`,
   `ioChecks`.
 -/
 
@@ -530,6 +530,20 @@ def topologyMutations : Array SpecMutation :=
       anchor := "def subdivision : Picture Rat where",
       edits := [("[[0, 1, 2], [1, 2, 3]]", "[[0, 1, 2]]")], spec := "subdivision_spec" }]
 
+/-- Changes to the pictures of algebra (`PILeanTest.AlgebraPictures`) that their specifications must
+catch. -/
+def algebraKindMutations : Array SpecMutation :=
+  let f : System.FilePath := "PILeanTest" / "AlgebraPictures.lean"
+  #[{ file := f, what := "the diagram of the type C₅ has the name of B₅",
+      anchor := "def finiteTypes : Picture Rat where",
+      edits := [("\"$C_5$\"", "\"$B_5$\"")], spec := "finiteTypes_spec" },
+    { file := f, what := "the cyclic group has the order 6",
+      anchor := "def subgroupLattices : Picture Rat where",
+      edits := [("cyclicGroup 12", "cyclicGroup 6")], spec := "subgroupLattices_spec" },
+    { file := f, what := "the third page is drawn in place of the fifth one",
+      anchor := "def pathFibration : Picture Rat where",
+      edits := [("E.draw 5 |>", "E.draw 3 |>")], spec := "pathFibration_spec" }]
+
 /-- The changes to the core's figures with specifications (`PILeanTest.Examples` and
 `PILeanTest.PlaneExact`), with those of the diagrams' galleries, the proved explorers and the
 fields a reader sees (`visibleMutations`). -/
@@ -577,7 +591,8 @@ def mutations : Array SpecMutation :=
       edits := [("Plane.Exact.pointNearDisk (Zeta5.pow j) windowCentre windowRadius \"the window\"",
         "Plane.Exact.point (Zeta5.pow j)")], spec := "zetaSteps_spec" }] ++ diagramMutations ++
     algebraMutations ++ numberMutations ++ explorerMutations ++ complexMutations ++
-    visibleMutations ++ pictureMutations ++ topologyMutations
+    visibleMutations ++ pictureMutations ++ topologyMutations ++
+    algebraKindMutations
 
 /-- The checks of `mutations`. -/
 def ioChecks : IO (Array (String × Bool)) := checkAll mutations
