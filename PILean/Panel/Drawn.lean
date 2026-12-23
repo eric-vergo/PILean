@@ -123,6 +123,7 @@ opaque Impl.exactly : { f : Float → Rat // f = exactValue } := ⟨exactValue, 
 /-- The rational number that a floating-point number is, as an opaque value. -/
 def Impl.number (x : Float) : Rat := Impl.exactly.1 x
 
+/-- The number in the picture is the exact value of the number in floating point. -/
 theorem Impl.number_eq (x : Float) : Impl.number x = exactValue x :=
   congrFun Impl.exactly.2 x
 
@@ -416,13 +417,14 @@ def outlinesAt : Nat → Affine → Shape → List Outline
 /-- The outlines of a shape as the canvas draws them (`outlinesAt`). -/
 def Shape.outlines (s : Shape) : List Outline := outlinesAt 256 Affine.id s
 
-theorem Impl.pathsList_append (xs ys : List (Elem Rat)) :
+private theorem Impl.pathsList_append (xs ys : List (Elem Rat)) :
     Elem.pathsList (xs ++ ys) = Elem.pathsList xs ++ Elem.pathsList ys := by
   induction xs with
   | nil => rfl
   | cons x xs ih => simp [Elem.pathsList, ih]
 
-theorem Impl.mem_pathsList_flatMap {α : Type} {f : α → List (Elem Rat)} {xs : List α} {x : α}
+private theorem Impl.mem_pathsList_flatMap {α : Type} {f : α → List (Elem Rat)} {xs : List α}
+    {x : α}
     (hx : x ∈ xs) {p : Picture.Path (Coord Rat)} (hp : p ∈ Elem.pathsList (f x)) :
     p ∈ Elem.pathsList (xs.flatMap f) := by
   induction xs with
@@ -433,12 +435,13 @@ theorem Impl.mem_pathsList_flatMap {α : Type} {f : α → List (Elem Rat)} {xs 
     · exact .inl hp
     · exact .inr (ih hx)
 
-theorem Impl.pathsList_atOpacity (o : Float) (es : List (Elem Rat)) :
+private theorem Impl.pathsList_atOpacity (o : Float) (es : List (Elem Rat)) :
     Elem.pathsList (Impl.atOpacity o es) = Elem.pathsList es := by
   unfold Impl.atOpacity
   split <;> simp [Elem.pathsList, Elem.paths]
 
-theorem Impl.mem_pathElems (u : Rat) (k : Float) (m : Affine) (o : Outline) (fill : Option Fill)
+private theorem Impl.mem_pathElems (u : Rat) (k : Float) (m : Affine) (o : Outline)
+    (fill : Option Fill)
     (line : Option Line) (opacity : Float) (rule : Raster.FillRule) :
     pathOf u o (Impl.ruleOf rule) ∈
       Elem.pathsList (Impl.pathElems u k m o fill line opacity rule) := by
@@ -452,7 +455,7 @@ theorem Impl.mem_pathElems (u : Rat) (k : Float) (m : Affine) (o : Outline) (fil
     · split <;> simp [Elem.pathsList, Elem.paths, Elem.paths.leafPaths]
     · simp [Elem.pathsList, Elem.paths]
 
-theorem Impl.mem_elemsAt (e : TextEngine) (u : Rat) (n : Nat) (m : Affine) (s : Shape)
+private theorem Impl.mem_elemsAt (e : TextEngine) (u : Rat) (n : Nat) (m : Affine) (s : Shape)
     {o : Outline} (h : o ∈ outlinesAt n m s) :
     ∃ r, pathOf u o r ∈ Elem.pathsList (Impl.elemsAt e u n m s) := by
   induction n generalizing m s with
@@ -490,14 +493,14 @@ theorem Impl.mem_elemsAt (e : TextEngine) (u : Rat) (n : Nat) (m : Affine) (s : 
 
 mutual
 
-theorem Impl.paths_distinct (used : Std.HashSet String) :
+private theorem Impl.paths_distinct (used : Std.HashSet String) :
     (e : Elem Rat) → (Impl.distinct used e).2.paths = e.paths
   | .leaf l => rfl
   | .scope s body => by
     unfold Impl.distinct
     split <;> simp [Elem.paths, Impl.pathsList_distinctList]
 
-theorem Impl.pathsList_distinctList (used : Std.HashSet String) :
+private theorem Impl.pathsList_distinctList (used : Std.HashSet String) :
     (es : List (Elem Rat)) → Elem.pathsList (Impl.distinctList used es).2 = Elem.pathsList es
   | [] => rfl
   | e :: es => by

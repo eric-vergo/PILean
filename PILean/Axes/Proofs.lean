@@ -192,11 +192,12 @@ end AxisMap
 
 namespace Axes
 
-theorem Impl.Half.has_iff (h : Half Rat) (p : Rat × Rat) : h.has p = true ↔ 0 ≤ h.value p := by
+private theorem Impl.Half.has_iff (h : Half Rat) (p : Rat × Rat) :
+    h.has p = true ↔ 0 ≤ h.value p := by
   rw [Half.has, klt, Bool.not_eq_true', ← Bool.not_eq_true, pos_rat, ofRat_rat]
   constructor <;> intro h <;> grind
 
-theorem Impl.Half.isZero_iff (h : Half Rat) (p : Rat × Rat) :
+private theorem Impl.Half.isZero_iff (h : Half Rat) (p : Rat × Rat) :
     Scalar.isZero (h.value p) = true ↔ h.value p = 0 := isZero_rat _
 
 /-- The parameter of the crossing is between 0 and 1 when the two points are on two sides. -/
@@ -219,7 +220,7 @@ theorem Impl.cross_param {x y : Rat} (h : 0 ≤ x ∧ y < 0 ∨ x < 0 ∧ 0 ≤ 
       · have := Rat.mul_pos (a := t - 1) (b := x - y) (by grind) (by grind); grind
       · have := Rat.mul_pos (a := t - 1) (b := y - x) (by grind) (by grind); grind
 
-theorem Impl.Half.value_cross (g h : Half Rat) (p q : Rat × Rat) :
+private theorem Impl.Half.value_cross (g h : Half Rat) (p q : Rat × Rat) :
     g.value (h.cross p q) = g.value p +
       h.value p / (h.value p - h.value q) * (g.value q - g.value p) := by
   simp only [Half.cross]
@@ -244,7 +245,7 @@ theorem Impl.Half.has_cross {g h : Half Rat} {p q : Rat × Rat}
   have b := Rat.mul_nonneg (a := 1 - t) (by grind) hp
   grind
 
-theorem Impl.Half.parts_has (h : Half Rat) (gs : List (Half Rat)) :
+private theorem Impl.Half.parts_has (h : Half Rat) (gs : List (Half Rat)) :
     ∀ (qs : List (Rat × Rat)) (p : Rat × Rat) (part : List (Rat × Rat)),
     (∀ g ∈ gs, g.has p = true) → (∀ q ∈ qs, ∀ g ∈ gs, g.has q = true) →
     (∀ a ∈ part, ∀ g ∈ h :: gs, g.has a = true) →
@@ -297,7 +298,7 @@ theorem Impl.Half.parts_has (h : Half Rat) (gs : List (Half Rat)) :
         · exact hpart a (List.mem_reverse.1 ha)
         · exact parts_has h gs qs q [] hq hqs' (by simp) l hl a ha
 
-theorem Impl.Half.cut_has (h : Half Rat) (gs : List (Half Rat)) {ps : List (Rat × Rat)}
+private theorem Impl.Half.cut_has (h : Half Rat) (gs : List (Half Rat)) {ps : List (Rat × Rat)}
     (hs : ∀ a ∈ ps, ∀ g ∈ gs, g.has a = true) {l : List (Rat × Rat)} (hl : l ∈ h.cut ps) :
     ∀ a ∈ l, ∀ g ∈ h :: gs, g.has a = true := by
   cases ps with
@@ -316,7 +317,7 @@ theorem Impl.Half.cut_has (h : Half Rat) (gs : List (Half Rat)) {ps : List (Rat 
       · exact hs a List.mem_cons_self g hg
     · simp at ha
 
-theorem Impl.foldl_cut_has : ∀ (hs gs : List (Half Rat)) (parts : List (List (Rat × Rat))),
+private theorem Impl.foldl_cut_has : ∀ (hs gs : List (Half Rat)) (parts : List (List (Rat × Rat))),
     (∀ l ∈ parts, ∀ a ∈ l, ∀ g ∈ gs, g.has a = true) →
     ∀ l ∈ hs.foldl (fun parts h => parts.flatMap h.cut) parts, ∀ a ∈ l,
       (∀ g ∈ gs, g.has a = true) ∧ ∀ g ∈ hs, g.has a = true
@@ -332,7 +333,7 @@ theorem Impl.foldl_cut_has : ∀ (hs gs : List (Half Rat)) (parts : List (List (
     · exact this.1 _ List.mem_cons_self
     · exact this.2 g hg
 
-theorem Impl.le_of_mul {d x : Rat} (hd : 0 < d) (h : 0 ≤ d * x) : 0 ≤ x := by
+private theorem Impl.le_of_mul {d x : Rat} (hd : 0 < d) (h : 0 ≤ d * x) : 0 ≤ x := by
   by_cases hx : 0 ≤ x
   · exact hx
   · have := Rat.mul_pos hd (b := -x) (by grind); grind

@@ -420,11 +420,11 @@ def planarPlaces? (g : Graph) (outer : List Nat := []) (radius : Rat := 0)
         Impl.firstClear g
           (Impl.spaced g outer clearance (Impl.placesInside nb n outer faces radius))
 
-theorem Impl.firstClear_spec {g : Graph} {P Q : Array (Rat × Rat)}
+private theorem Impl.firstClear_spec {g : Graph} {P Q : Array (Rat × Rat)}
     (h : firstClear g P = some Q) : Q.size = g.nodes.size ∧ g.straightCrossings Q = [] := by
   simpa using List.find?_some h
 
-theorem Impl.planarPlaces?_spec {g : Graph} {outer : List Nat} {radius clearance : Rat}
+private theorem Impl.planarPlaces?_spec {g : Graph} {outer : List Nat} {radius clearance : Rat}
     {P : Array (Rat × Rat)} (h : g.planarPlaces? outer radius clearance = some P) :
     P.size = g.nodes.size ∧ g.straightCrossings P = [] := by
   unfold planarPlaces? at h

@@ -304,6 +304,8 @@ theorem rowAt_succ (ps : List (Panel K)) (gap : Rat) (i : Nat) (p : Panel K)
 @[simp] theorem rowAt_zero (ps : List (Panel K)) (gap : Rat) :
     rowAt ps gap 0 = Scalar.ofRat 0 := rfl
 
+/-- Element `i` of a row that starts at the abscissa `x` with the height `h` is panel `i`, placed
+after the panels before it and their gaps, at half the height that it leaves free. -/
 theorem Impl.rowFrom_getElem? (gap : Rat) (h : K) (ps : List (Panel K)) (x : K) (i : Nat) :
     (Impl.rowFrom gap h x ps)[i]? = ps[i]?.map fun p =>
       p.placed ((ps.take i).foldl (fun x p => x + p.size.1 + Scalar.ofRat gap) x,
@@ -331,12 +333,15 @@ theorem columnAt_succ (ps : List (Panel K)) (gap : Rat) (i : Nat) (p : Panel K)
   rw [List.drop_eq_getElem_cons hi]
   rfl
 
+/-- The first part of `columnFrom` is the height that `columnTop` gives. -/
 theorem Impl.columnFrom_fst (gap : Rat) (w : K) (ps : List (Panel K)) :
     (Impl.columnFrom gap w ps).1 = Impl.columnTop gap ps := by
   induction ps with
   | nil => rfl
   | cons p ps ih => simp [Impl.columnFrom, Impl.columnTop, ih]
 
+/-- Element `i` of a column of the width `w` is panel `i`, at half the width that it leaves free and
+at the ordinate `columnAt ps gap i`. -/
 theorem Impl.columnFrom_getElem? (gap : Rat) (w : K) (ps : List (Panel K)) (i : Nat) :
     (Impl.columnFrom gap w ps).2[i]? = ps[i]?.map fun p =>
       p.placed (Scalar.ofRat (1 / 2) * (w - p.size.1), columnAt ps gap i) := by
@@ -410,6 +415,7 @@ theorem insetScale_fits (s t : Rat × Rat) (h1 : 0 < s.1) (h2 : 0 < s.2) :
 def Holds (b : (Rat × Rat) × (Rat × Rat)) (q : Rat × Rat) : Prop :=
   b.1.1 ≤ q.1 ∧ b.1.2 ≤ q.2 ∧ q.1 ≤ b.2.1 ∧ q.2 ≤ b.2.2
 
+/-- The box `b` extended to the point `p` holds `p` and every point that `b` holds. -/
 theorem Impl.holds_hold (b : (Rat × Rat) × (Rat × Rat)) (p : Rat × Rat) :
     Holds (Impl.hold b p) p ∧ ∀ q, Holds b q → Holds (Impl.hold b p) q := by
   have hl (a b : Rat) : Impl.least a b ≤ a ∧ Impl.least a b ≤ b := by
@@ -432,6 +438,8 @@ theorem Impl.holds_hold (b : (Rat × Rat) × (Rat × Rat)) (p : Rat × Rat) :
   obtain ⟨q1, q2, q3, q4⟩ := hq
   exact ⟨Rat.le_trans h1.1 q1, Rat.le_trans h2.1 q2, Rat.le_trans q3 h3.1, Rat.le_trans q4 h4.1⟩
 
+/-- A box extended to each point of a list holds the points that it held before and the points of
+the list. -/
 theorem Impl.holds_foldl (ps : List (Rat × Rat)) (b : (Rat × Rat) × (Rat × Rat)) :
     (∀ q, Holds b q → Holds (ps.foldl Impl.hold b) q) ∧
       ∀ q ∈ ps, Holds (ps.foldl Impl.hold b) q := by
@@ -445,6 +453,7 @@ theorem Impl.holds_foldl (ps : List (Rat × Rat)) (b : (Rat × Rat) × (Rat × R
     · exact h1 _ h3
     · exact h2 q hq
 
+/-- The hull box of a list of points holds each point of the list. -/
 theorem Impl.holds_hull {ps : List (Rat × Rat)} {q : Rat × Rat} (h : q ∈ ps) :
     Holds (Impl.hull ps) q := by
   cases ps with
@@ -485,6 +494,8 @@ theorem Impl.holds_spread {b : (Rat × Rat) × (Rat × Rat)} {o u v : Rat × Rat
   simp only [Holds, vsub, vadd]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> grind
 
+/-- Each exact world point among the coordinates of a path is one of the points that bound the path.
+-/
 theorem Impl.pathBounds_coords (p : Path (SLoc Rat)) {l : SLoc Rat} (hl : l ∈ p.coords)
     {w : Rat × Rat} (hw : l.world? = some w) : w ∈ Impl.pathBounds p := by
   induction p with
@@ -508,6 +519,8 @@ theorem boxOf_holds (es : List (Elem Rat)) {m : PMark Rat}
   | path p => exact fun hl _ => Impl.pathBounds_coords p hl hw
   | _ => exact fun _ other => other
 
+/-- The box of a list of elements holds the points that bound each segment of a path among its
+marks. -/
 theorem Impl.boxOf_holds_seg (es : List (Elem Rat)) {m : PMark Rat}
     (hm : m ∈ ({ elems := es } : Picture Rat).plan.marks) {ss : List (Seg (SLoc Rat))}
     {r : FillRule} (hp : m.shape = .path (.segs ss r)) {s : Seg (SLoc Rat)} (hs : s ∈ ss)

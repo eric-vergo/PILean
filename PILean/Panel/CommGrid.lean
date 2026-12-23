@@ -240,7 +240,7 @@ theorem rowAt_succ_of_origins (g : CDGrid) (h : g.origins = true) (i : Nat) :
     g.rowAt (i + 1) = g.rowAt i + g.rowGap i := by
   simp [rowAt, h]
 
-theorem Impl.le_largest {q : Rat} {qs : List Rat} (h : q ∈ qs) : q ≤ largest qs := by
+private theorem Impl.le_largest {q : Rat} {qs : List Rat} (h : q ∈ qs) : q ≤ largest qs := by
   induction qs with
   | nil => simp at h
   | cons a qs ih =>
@@ -351,7 +351,8 @@ theorem lookup_styles (as : List CDGridArrow) (n k : Nat) :
         simp [h', show n + 1 ≤ k by omega, this]
       · simp [h', show ¬ n + 1 ≤ k by omega]
 
-theorem phantom_styleOf (g : CDGrid) {k : Nat} {a : CDGridArrow} (h : g.arrows[k]? = some a) :
+private theorem phantom_styleOf (g : CDGrid) {k : Nat} {a : CDGridArrow}
+    (h : g.arrows[k]? = some a) :
     (g.toCommDiagram.styleOf g.drawOptions k).phantom = a.style.phantom := by
   have hl : g.drawOptions.styles.lookup k = some a.style := by
     rw [drawOptions, lookup_styles]

@@ -47,21 +47,23 @@ def Impl.isArrow (s : String) : Bool := s.toList.head? == some 'a' && !s.toList.
 /-- The part of a name before the first hyphen. -/
 def Impl.baseName (s : String) : String := String.ofList (s.toList.takeWhile (· != '-'))
 
-theorem Impl.toList_toString (n : Nat) : (toString n).toList = Nat.toDigits 10 n := by
+private theorem Impl.toList_toString (n : Nat) : (toString n).toList = Nat.toDigits 10 n := by
   change (Nat.repr n).toList = _
   simp
 
-theorem Impl.digit_ne {n : Nat} {c d : Char} (h : c ∈ (toString n).toList)
+private theorem Impl.digit_ne {n : Nat} {c d : Char} (h : c ∈ (toString n).toList)
     (hd : d.isDigit = false) : c ≠ d := by
   rintro rfl
   rw [toList_toString] at h
   have := Nat.isDigit_of_mem_toDigits (b := 10) (by omega) (by omega) h
   simp [hd] at this
 
-@[simp] theorem cdObject_toList (i : Nat) : (cdObject i).toList = 'v' :: (toString i).toList := by
+@[simp] private theorem cdObject_toList (i : Nat) :
+    (cdObject i).toList = 'v' :: (toString i).toList := by
   simp [cdObject, String.toList_append, show toString "v" = "v" from rfl]
 
-@[simp] theorem cdArrow_toList (k : Nat) : (cdArrow k).toList = 'a' :: (toString k).toList := by
+@[simp] private theorem cdArrow_toList (k : Nat) :
+    (cdArrow k).toList = 'a' :: (toString k).toList := by
   simp [cdArrow, String.toList_append, show toString "a" = "a" from rfl]
 
 /-- Different objects have different names. -/
@@ -80,36 +82,36 @@ theorem cdArrow_injective {i j : Nat} (h : cdArrow i = cdArrow j) : i = j := by
 
 namespace Impl
 
-theorem isObject_cdObject (i : Nat) : isObject (cdObject i) = true := by simp [isObject]
+private theorem isObject_cdObject (i : Nat) : isObject (cdObject i) = true := by simp [isObject]
 
-theorem numbered_toList (s : String) (j : Nat) :
+private theorem numbered_toList (s : String) (j : Nat) :
     (numbered s j).toList = s.toList ++ if j = 0 then [] else '-' :: (toString j).toList := by
   unfold numbered
   split
   · simp
   · simp [String.toList_append, show toString s = s from rfl, show toString "-" = "-" from rfl]
 
-theorem head?_numbered {s : String} (h : s.toList ≠ []) (j : Nat) :
+private theorem head?_numbered {s : String} (h : s.toList ≠ []) (j : Nat) :
     (numbered s j).toList.head? = s.toList.head? := by
   rw [numbered_toList]
   cases hs : s.toList <;> simp_all
 
-theorem head?_append {s : String} (h : s.toList ≠ []) (t : String) :
+private theorem head?_append {s : String} (h : s.toList ≠ []) (t : String) :
     (s ++ t).toList.head? = s.toList.head? := by
   rw [String.toList_append]
   cases hs : s.toList <;> simp_all
 
-theorem not_contains_digits (n : Nat) : 't' ∉ (toString n).toList :=
+private theorem not_contains_digits (n : Nat) : 't' ∉ (toString n).toList :=
   fun h => digit_ne h (by decide) rfl
 
-theorem isArrow_numbered (k j : Nat) : isArrow (numbered (cdArrow k) j) = true := by
+private theorem isArrow_numbered (k j : Nat) : isArrow (numbered (cdArrow k) j) = true := by
   have h1 := not_contains_digits k
   have h2 := not_contains_digits j
   unfold isArrow
   rw [head?_numbered (by simp), numbered_toList]
   by_cases hj : j = 0 <;> simp [hj] <;> simp_all
 
-theorem baseName_numbered (k j : Nat) : baseName (numbered (cdArrow k) j) = cdArrow k := by
+private theorem baseName_numbered (k j : Nat) : baseName (numbered (cdArrow k) j) = cdArrow k := by
   have h : ∀ c ∈ (cdArrow k).toList, (c != '-') = true := by
     intro c hc
     rw [cdArrow_toList] at hc
@@ -196,7 +198,7 @@ def _root_.PILean.Picture.Panel.drawnArrows (p : Picture.Panel Rat) :
 
 namespace Impl
 
-@[simp] theorem objectAt?_nudged (c : Coord Rat) (d : QPoint) :
+@[simp] private theorem objectAt?_nudged (c : Coord Rat) (d : QPoint) :
     (nudged c d).objectAt? = c.objectAt? := by
   unfold nudged
   split <;> rfl
@@ -207,11 +209,11 @@ def objectOf (o : Option String) : Option String :=
 
 namespace Wire
 
-@[simp] theorem objectAt?_endAt (o : Option String) (a : Option Picture.Anchor) (p : QPoint)
+@[simp] private theorem objectAt?_endAt (o : Option String) (a : Option Picture.Anchor) (p : QPoint)
     (c : Coord Rat) : (endAt o a p c).objectAt? = objectOf o := by
   cases o <;> cases a <;> rfl
 
-@[simp] theorem objectAt?_place (w : Wire) (u : Rat) : (w.place u).objectAt? = none := by
+@[simp] private theorem objectAt?_place (w : Wire) (u : Rat) : (w.place u).objectAt? = none := by
   unfold place
   split <;> rfl
 
@@ -222,7 +224,7 @@ theorem objectAt?_pieceEnd_some (w : Wire) (s : Stop) (o a p i f r cut c b)
   cases s <;> simp [pieceEnd, Coord.objectAt?]
   exact h _ _ rfl
 
-@[simp] theorem objectAt?_pieceEnd_none (w : Wire) (o a p i f r cut c b) :
+@[simp] private theorem objectAt?_pieceEnd_none (w : Wire) (o a p i f r cut c b) :
     (w.pieceEnd none o a p i f r cut c b).objectAt? = objectOf o := by
   simp [pieceEnd]
 
@@ -236,14 +238,14 @@ theorem finish_object (w : Wire) (pc : Piece) (rail : Rat) (cut : Rat × Rat) (h
     (w.ends pc rail cut).2.1.objectAt? = objectOf w.target := by
   simp [ends, h]
 
-@[simp] theorem segEnd_segTo (mid : List (Coord Rat)) (c : Coord Rat) :
+@[simp] private theorem segEnd_segTo (mid : List (Coord Rat)) (c : Coord Rat) :
     segEnd (segTo mid c) = some c := by
   match mid with
   | [] => rfl
   | [_] => rfl
   | _ :: _ :: _ => rfl
 
-theorem body_end (w : Wire) (pc : Piece) (rail : Rat) (c : Coord Rat) :
+private theorem body_end (w : Wire) (pc : Piece) (rail : Rat) (c : Coord Rat) :
     (w.body pc rail c).getLast?.bind segEnd = some c := by
   unfold body
   dsimp only
@@ -252,7 +254,7 @@ theorem body_end (w : Wire) (pc : Piece) (rail : Rat) (c : Coord Rat) :
   · rfl
   · simp
 
-theorem loopBody_end (w : Wire) (n side size rail c) :
+private theorem loopBody_end (w : Wire) (n side size rail c) :
     segEnd (w.loopBody n side size rail c) = some c := rfl
 
 /-- The first and the last shaft: there is one. -/
@@ -267,7 +269,8 @@ theorem rails_cases (s : CDShaft) :
 def _root_.PILean.Diagram.Impl.Stop.Free (s : Stop) : Prop :=
   ∀ u n, s = .text u n → isObject n = false
 
-theorem pieceElem_start (w : Wire) (l : Rat) (pc : Piece) (k j : Nat) (hn : w.name = cdArrow k)
+private theorem pieceElem_start (w : Wire) (l : Rat) (pc : Piece) (k j : Nat)
+    (hn : w.name = cdArrow k)
     (hs : ∀ s, pc.first = some s → s.Free) :
     (w.pieceElem l pc j).arrowStart? =
       if pc.first = none then (objectOf w.source).map (cdArrow k, ·) else none := by
@@ -280,7 +283,8 @@ theorem pieceElem_start (w : Wire) (l : Rat) (pc : Piece) (k j : Nat) (hn : w.na
     have := objectAt?_pieceEnd_some w s
     simp [ends, h, this _ _ _ _ _ _ _ _ _ (hs s h)]
 
-theorem pieceElem_end (w : Wire) (l : Rat) (pc : Piece) (k j : Nat) (hn : w.name = cdArrow k)
+private theorem pieceElem_end (w : Wire) (l : Rat) (pc : Piece) (k j : Nat)
+    (hn : w.name = cdArrow k)
     (hs : ∀ s, pc.last = some s → s.Free) :
     (w.pieceElem l pc j).arrowEnd? =
       if pc.last = none then (objectOf w.target).map (cdArrow k, ·) else none := by
@@ -360,7 +364,8 @@ theorem pieces_last (ss : List Stop) (first : Option Stop) (js : List Rat) :
       · exact ⟨_, List.mem_cons_self .., rfl⟩
       · exact hq q hm
 
-theorem mem_insert {s t : Stop} {ss : List Stop} (h : t ∈ s.insert ss) : t = s ∨ t ∈ ss := by
+private theorem mem_insert {s t : Stop} {ss : List Stop} (h : t ∈ s.insert ss) :
+    t = s ∨ t ∈ ss := by
   induction ss with
   | nil => simpa [Stop.insert] using h
   | cons a ss ih =>
@@ -371,7 +376,7 @@ theorem mem_insert {s t : Stop} {ss : List Stop} (h : t ∈ s.insert ss) : t = s
       · simp
       · rcases ih h with h | h <;> simp [h]
 
-theorem mem_sort {t : Stop} {ss : List Stop} (h : t ∈ Stop.sort ss) : t ∈ ss := by
+private theorem mem_sort {t : Stop} {ss : List Stop} (h : t ∈ Stop.sort ss) : t ∈ ss := by
   induction ss with
   | nil => simp [Stop.sort] at h
   | cons a ss ih =>
@@ -379,7 +384,7 @@ theorem mem_sort {t : Stop} {ss : List Stop} (h : t ∈ Stop.sort ss) : t ∈ ss
     · simp
     · exact List.mem_cons_of_mem _ (ih h)
 
-theorem mem_push {s : Span} {acc : List Span} {t : Span} (h : t ∈ push s acc) :
+private theorem mem_push {s : Span} {acc : List Span} {t : Span} (h : t ∈ push s acc) :
     t = s ∨ t ∈ acc ∨ ∃ u b a, t.1 = .gap u b a := by
   induction acc with
   | nil => exact .inl (List.mem_singleton.1 h)
@@ -427,13 +432,13 @@ theorem free_stops (w : Wire) (scale : Rat) (ss : List Stop)
     have := h s (mem_sort hs)
     cases s <;> exact this
 
-theorem free_gaps (w v : Wire) (r : Rat) : ∀ s ∈ w.gaps v r, s.Free := by
+private theorem free_gaps (w v : Wire) (r : Rat) : ∀ s ∈ w.gaps v r, s.Free := by
   intro s hs u n h
   simp only [gaps, List.mem_map] at hs
   obtain ⟨_, _, rfl⟩ := hs
   cases h
 
-theorem free_joints (w v : Wire) : ∀ s ∈ w.joints v, s.Free := by
+private theorem free_joints (w v : Wire) : ∀ s ∈ w.joints v, s.Free := by
   intro s hs u n h
   unfold joints at hs
   split at hs
@@ -442,7 +447,7 @@ theorem free_joints (w v : Wire) : ∀ s ∈ w.joints v, s.Free := by
     obtain ⟨_, _, rfl⟩ := hs
     cases h
 
-theorem free_textStops (w : Wire) (k : Nat) (hn : w.name = cdArrow k) :
+private theorem free_textStops (w : Wire) (k : Nat) (hn : w.name = cdArrow k) :
     ∀ s ∈ w.textStops, s.Free := by
   intro s hs u n h
   simp only [textStops, List.mem_map] at hs
@@ -451,11 +456,11 @@ theorem free_textStops (w : Wire) (k : Nat) (hn : w.name = cdArrow k) :
   rw [hn]
   exact isObject_label ..
 
-theorem textElems_none {β : Type} (w : Wire) (l : Rat) (f : Elem Rat → Option β)
+private theorem textElems_none {β : Type} (w : Wire) (l : Rat) (f : Elem Rat → Option β)
     (h : ∀ n c t s d, f (.leaf (.node n c t s d)) = none) : (w.textElems l).filterMap f = [] := by
   simp [textElems, List.filterMap_eq_nil_iff, h]
 
-theorem stub_none {β : Type} (w : Wire) (n c d e b l) (f : Elem Rat → Option β)
+private theorem stub_none {β : Type} (w : Wire) (n c d e b l) (f : Elem Rat → Option β)
     (h : ∀ j ss st, f (.leaf (.path (numbered n j) (.segs ss) st)) = none) :
     (w.stub n c d e b l).filterMap f = [] := by
   unfold stub
@@ -464,12 +469,12 @@ theorem stub_none {β : Type} (w : Wire) (n c d e b l) (f : Elem Rat → Option 
   · rfl
   · simp [h]
 
-theorem arrowStart?_of (n : String) (h : isArrow n = false) (ss st) :
+private theorem arrowStart?_of (n : String) (h : isArrow n = false) (ss st) :
     Elem.arrowStart? (.leaf (.path n (.segs ss) st)) = none := by
   unfold Elem.arrowStart?
   split <;> simp_all
 
-theorem arrowEnd?_of (n : String) (h : isArrow n = false) (ss st) :
+private theorem arrowEnd?_of (n : String) (h : isArrow n = false) (ss st) :
     Elem.arrowEnd? (.leaf (.path n (.segs ss) st)) = none := by
   simp [Elem.arrowEnd?, h]
 
@@ -575,7 +580,7 @@ end Impl
 
 namespace CommDiagram
 
-theorem isLoop_fit (st : CDStyle) (a : CDArrow) (h : (st.fit a).path.isLoop = true) :
+private theorem isLoop_fit (st : CDStyle) (a : CDArrow) (h : (st.fit a).path.isLoop = true) :
     a.src = a.tgt := by
   have ho : (CDStyle.ofArrow a).path.isLoop = (a.src == a.tgt) := by
     unfold CDStyle.ofArrow
@@ -591,12 +596,13 @@ theorem isLoop_fit (st : CDStyle) (a : CDArrow) (h : (st.fit a).path.isLoop = tr
     simp only [not_or, ne_eq, Decidable.not_not] at hn
     simpa [hn.2] using h
 
-theorem styleOf_loop (D : CommDiagram) (o : CDOptions) {k : Nat} {a : CDArrow}
+private theorem styleOf_loop (D : CommDiagram) (o : CDOptions) {k : Nat} {a : CDArrow}
     (ha : D.arrows[k]? = some a) (h : (D.styleOf o k).path.isLoop = true) : a.src = a.tgt := by
   simp only [styleOf, ha] at h
   exact isLoop_fit _ a h
 
-theorem free_stops (o : CDOptions) (ws : List (Diagram.Impl.Wire × Nat)) (w : Diagram.Impl.Wire)
+private theorem free_stops (o : CDOptions) (ws : List (Diagram.Impl.Wire × Nat))
+    (w : Diagram.Impl.Wire)
     (i : Nat) : ∀ s ∈ Impl.stops o ws w i, Diagram.Impl.Stop.Free s := by
   intro s hs
   simp only [Impl.stops, List.mem_flatMap, List.mem_append] at hs
@@ -691,7 +697,8 @@ theorem rest_filterMap {β : Type} (D : CommDiagram) (o : CDOptions) (f : Elem R
         · exact stub w hw _ _ _ _ _ _ e he
   · simp [cornerElems, List.filterMap_eq_nil_iff, ha]
 
-theorem objectElems_none {β : Type} (D : CommDiagram) (o : CDOptions) (f : Elem Rat → Option β)
+private theorem objectElems_none {β : Type} (D : CommDiagram) (o : CDOptions)
+    (f : Elem Rat → Option β)
     (h : ∀ n c t s d, f (.leaf (.node n c t s d)) = none) : (D.objectElems o).filterMap f = [] := by
   simp [objectElems, List.filterMap_eq_nil_iff, h]
 
@@ -785,7 +792,7 @@ theorem drawnArrows_panelWith (D : CommDiagram) (o : CDOptions) :
 
 /-! ### The box -/
 
-theorem foldl_min (ps : List QPoint) (a : QPoint) :
+private theorem foldl_min (ps : List QPoint) (a : QPoint) :
     let m := ps.foldl (fun a p => (min a.1 p.1, min a.2 p.2)) a
     (m.1 ≤ a.1 ∧ m.2 ≤ a.2) ∧ ∀ p ∈ ps, m.1 ≤ p.1 ∧ m.2 ≤ p.2 := by
   induction ps generalizing a with
@@ -798,7 +805,7 @@ theorem foldl_min (ps : List QPoint) (a : QPoint) :
     · exact ⟨by grind, by grind⟩
     · exact h p hp
 
-theorem foldl_max (ps : List QPoint) (a : QPoint) :
+private theorem foldl_max (ps : List QPoint) (a : QPoint) :
     let m := ps.foldl (fun a p => (max a.1 p.1, max a.2 p.2)) a
     (a.1 ≤ m.1 ∧ a.2 ≤ m.2) ∧ ∀ p ∈ ps, p.1 ≤ m.1 ∧ p.2 ≤ m.2 := by
   induction ps generalizing a with

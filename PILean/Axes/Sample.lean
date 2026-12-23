@@ -97,7 +97,7 @@ def decades (v : Rat) : Rat :=
 /-- True if the number is a power of ten, with an integer exponent. -/
 def isDecade (v : Rat) : Bool := 0 < v && (Impl.mantissa v).1 == 1
 
-theorem Impl.scientific_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
+private theorem Impl.scientific_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
     Impl.scientific fuel (10 ^ n : Rat) k = (1, k + n) := by
   induction n generalizing k with
   | zero =>
@@ -122,7 +122,7 @@ theorem Impl.scientific_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
     simp only [Prod.mk.injEq, true_and]
     omega
 
-theorem Impl.scientific_inv_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
+private theorem Impl.scientific_inv_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
     Impl.scientific fuel (1 / 10 ^ n : Rat) k = (1, k - n) := by
   induction n generalizing k with
   | zero =>
@@ -149,7 +149,7 @@ theorem Impl.scientific_inv_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
     simp only [Prod.mk.injEq, true_and]
     omega
 
-theorem Impl.le_log2 (n : Nat) : n ≤ (10 ^ n).log2 :=
+private theorem Impl.le_log2 (n : Nat) : n ≤ (10 ^ n).log2 :=
   (Nat.le_log2 (Nat.pos_iff_ne_zero.1 (Nat.pow_pos (by decide)))).2
     (Nat.pow_le_pow_left (by decide) n)
 

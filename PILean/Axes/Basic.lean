@@ -243,9 +243,9 @@ section Field
 
 variable {K : Type} [Lean.Grind.Field K]
 
-theorem Impl.field_first (x : K) : x + -x = 0 := by grind
+private theorem Impl.field_first (x : K) : x + -x = 0 := by grind
 
-theorem Impl.field_last (w x y : K) (h : ¬ x - y = 0) :
+private theorem Impl.field_last (w x y : K) (h : ¬ x - y = 0) :
     w / (x - y) * x + -(w / (x - y) * y) = w := by grind
 
 end Field
@@ -254,13 +254,13 @@ section Corners
 
 variable [L : LawfulScalar K]
 
-theorem Impl.at_first (a : Axis K) (w : K) : a.scale w * a.first + -(a.scale w * a.first) =
+private theorem Impl.at_first (a : Axis K) (w : K) : a.scale w * a.first + -(a.scale w * a.first) =
     (Scalar.ofRat 0 : K) := by
   letI := L.field
   rw [L.add_eq, L.neg_eq, L.ofRat_zero]
   exact Impl.field_first _
 
-theorem Impl.at_last (a : Axis K) (w : K) (h : a.flat = false) :
+private theorem Impl.at_last (a : Axis K) (w : K) (h : a.flat = false) :
     a.scale w * a.last + -(a.scale w * a.first) = w := by
   letI := L.field
   have hz : ¬ a.last - a.first = (Law.zero : K) := by

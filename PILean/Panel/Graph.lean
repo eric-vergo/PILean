@@ -331,10 +331,10 @@ def drawnEdges (es : List (Elem Rat)) : List (String × String × Bool) :=
 
 /-! ### Theorems -/
 
-theorem Impl.drawnNodes_append (xs ys : List (Elem Rat)) :
+private theorem Impl.drawnNodes_append (xs ys : List (Elem Rat)) :
     drawnNodes (xs ++ ys) = drawnNodes xs ++ drawnNodes ys := List.filterMap_append
 
-theorem Impl.drawnEdges_append (xs ys : List (Elem Rat)) :
+private theorem Impl.drawnEdges_append (xs ys : List (Elem Rat)) :
     drawnEdges (xs ++ ys) = drawnEdges xs ++ drawnEdges ys := List.filterMap_append
 
 /-- The tip of an edge whose options do not change its tips. -/
@@ -349,7 +349,7 @@ theorem Impl.edgeStyle_tips (o : GraphPanel) (directed : Bool) (i : Nat)
   simp only [edgeStyle, StyleDelta.over, this]
   cases directed <;> rfl
 
-theorem Impl.clusterElems_plain (g : Graph) :
+private theorem Impl.clusterElems_plain (g : Graph) :
     drawnNodes (clusterElems g) = [] ∧ drawnEdges (clusterElems g) = [] := by
   unfold clusterElems
   generalize g.clusters.toList.zipIdx.reverse = l
@@ -368,12 +368,13 @@ theorem Impl.clusterElems_plain (g : Graph) :
     · rw [drawnNodes_append, drawnEdges_append, hacc.1, hacc.2]
       exact ⟨rfl, rfl⟩
 
-theorem Impl.drawnNodes_edgeElems (o : GraphPanel) (g : Graph) (all : List (Nat × Graph.Edge)) :
+private theorem Impl.drawnNodes_edgeElems (o : GraphPanel) (g : Graph)
+    (all : List (Nat × Graph.Edge)) :
     ∀ before es, drawnNodes (edgeElems o g all before es) = []
   | _, [] => rfl
   | before, (i, e) :: es => drawnNodes_edgeElems o g all ((i, e) :: before) es
 
-theorem Impl.drawnEdges_edgeElem (o : GraphPanel) (g : Graph)
+private theorem Impl.drawnEdges_edgeElem (o : GraphPanel) (g : Graph)
     (all before : List (Nat × Graph.Edge)) (i : Nat) (e : Graph.Edge) :
     drawnEdges [edgeElem o g all before i e] = [(nodeName e.src, nodeName e.dst,
       !(((edgeStyle o (g.directed && e.directed) i).tips.getD {}).head.isEmpty))] := by
@@ -382,7 +383,8 @@ theorem Impl.drawnEdges_edgeElem (o : GraphPanel) (g : Graph)
   · by_cases hb : (o.bends.lookup i).getD (bendOf o.spread before all e) = 0 <;>
       simp [drawnEdges, edgeElem, h, edgePath, hb, nodeOf, Seg.coords]
 
-theorem Impl.drawnEdges_edgeElems (o : GraphPanel) (g : Graph) (all : List (Nat × Graph.Edge)) :
+private theorem Impl.drawnEdges_edgeElems (o : GraphPanel) (g : Graph)
+    (all : List (Nat × Graph.Edge)) :
     ∀ before es, drawnEdges (edgeElems o g all before es) = es.map fun (i, e) =>
       (nodeName e.src, nodeName e.dst,
         !(((edgeStyle o (g.directed && e.directed) i).tips.getD {}).head.isEmpty))
@@ -425,7 +427,7 @@ theorem drawnEdges_at (g : Graph) (L : Diagram.Layout) (o : GraphPanel)
   simp only [«at», Impl.drawnEdges_append, Impl.drawnEdges_edgeElems,
     (Impl.clusterElems_plain g).2, h, List.nil_append, Impl.edgeStyle_tips o _ _ ho, Bool.not_not]
 
-theorem Impl.drawnEdges_eq_nil {es : List (Elem Rat)} (h : ∀ e ∈ es, drawnEdges [e] = []) :
+private theorem Impl.drawnEdges_eq_nil {es : List (Elem Rat)} (h : ∀ e ∈ es, drawnEdges [e] = []) :
     drawnEdges es = [] := by
   induction es with
   | nil => rfl
@@ -434,7 +436,7 @@ theorem Impl.drawnEdges_eq_nil {es : List (Elem Rat)} (h : ∀ e ∈ es, drawnEd
       ih fun e he => h e (by simp [he])]
     rfl
 
-theorem Impl.routePath_ends (k : Rat) (a b : String) (e : RoutedEdge) :
+private theorem Impl.routePath_ends (k : Rat) (a b : String) (e : RoutedEdge) :
     ∃ p ss q, routePath k a b e = .segs (.move (.border a p) :: ss) ∧
       (ss.getLast?.map Seg.coords).bind List.getLast? = some (.border b q) := by
   have last (segs : List (Seg (Coord Rat))) (near : Bool) (c : Coord Rat) :
@@ -487,11 +489,11 @@ theorem drawnEdges_layered (g : Graph) (o : LayeredOptions) (st : Style) (panel 
 
 /-! ### The names are names, and different -/
 
-theorem Impl.nameBytes_append (s t : String) :
+private theorem Impl.nameBytes_append (s t : String) :
     nameBytes (s ++ t) = nameBytes s ++ nameBytes t := by
   simp [nameBytes, String.toByteArray_append, ByteArray.data_append]
 
-theorem Impl.nameBytes_repr (n : Nat) : ∀ b ∈ nameBytes n.repr, 48 ≤ b ∧ b ≤ 57 := by
+private theorem Impl.nameBytes_repr (n : Nat) : ∀ b ∈ nameBytes n.repr, 48 ≤ b ∧ b ≤ 57 := by
   have digit : ∀ d < 10, ∀ b ∈ nameBytes (String.singleton d.digitChar), 48 ≤ b ∧ b ≤ 57 := by
     decide +kernel
   induction n using Nat.strongRecOn with
@@ -504,7 +506,7 @@ theorem Impl.nameBytes_repr (n : Nat) : ∀ b ∈ nameBytes n.repr, 48 ≤ b ∧
       · exact ih (n / 10) (by omega) b hb
       · exact digit (n % 10) (by omega) b hb
 
-theorem Impl.segKey?_isSome : ∀ {bs : List Nat}, (∀ b ∈ bs, b ≠ sepByte) →
+private theorem Impl.segKey?_isSome : ∀ {bs : List Nat}, (∀ b ∈ bs, b ≠ sepByte) →
     (segKey? bs).isSome = true
   | [], _ => rfl
   | b :: bs, h => by
@@ -526,7 +528,7 @@ theorem validSegment_nodeName (i : Nat) : validSegment (nodeName i) = true := by
   · have := Impl.nameBytes_repr i b hb
     unfold sepByte; omega
 
-theorem Impl.byteBits_inj {a b : Nat} (ha : a < 256) (hb : b < 256)
+private theorem Impl.byteBits_inj {a b : Nat} (ha : a < 256) (hb : b < 256)
     (h : byteBits a = byteBits b) : a = b := by
   have e (a : Nat) (h : a < 256) : a = a % 2 + 2 * (a / 2 % 2) + 4 * (a / 4 % 2) +
       8 * (a / 8 % 2) + 16 * (a / 16 % 2) + 32 * (a / 32 % 2) + 64 * (a / 64 % 2) +
@@ -538,7 +540,8 @@ theorem Impl.byteBits_inj {a b : Nat} (ha : a < 256) (hb : b < 256)
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
   rw [e a ha, e b hb, bit h0, bit h1, bit h2, bit h3, bit h4, bit h5, bit h6, bit h7]
 
-theorem Impl.bytesKey_inj : ∀ {as bs : List Nat}, (∀ a ∈ as, a < 256) → (∀ b ∈ bs, b < 256) →
+private theorem Impl.bytesKey_inj : ∀ {as bs : List Nat}, (∀ a ∈ as, a < 256) →
+    (∀ b ∈ bs, b < 256) →
     bytesKey as = bytesKey bs → as = bs
   | [], [], _, _, _ => rfl
   | [], _ :: _, _, _, h => by simp [bytesKey, byteBits] at h
@@ -548,12 +551,12 @@ theorem Impl.bytesKey_inj : ∀ {as bs : List Nat}, (∀ a ∈ as, a < 256) → 
     rw [byteBits_inj (ha a (by simp)) (hb b (by simp)) h.1,
       bytesKey_inj (fun x hx => ha x (by simp [hx])) (fun x hx => hb x (by simp [hx])) h.2]
 
-theorem Impl.nameBytes_lt (s : String) : ∀ b ∈ nameBytes s, b < 256 := by
+private theorem Impl.nameBytes_lt (s : String) : ∀ b ∈ nameBytes s, b < 256 := by
   intro b hb
   obtain ⟨u, -, rfl⟩ := List.mem_map.1 hb
   exact u.toNat_lt
 
-theorem Impl.nameBytes_inj {s t : String} (h : nameBytes s = nameBytes t) : s = t := by
+private theorem Impl.nameBytes_inj {s t : String} (h : nameBytes s = nameBytes t) : s = t := by
   have h := List.map_inj_right (fun _ _ h => UInt8.toNat_inj.1 h) |>.1 h
   exact String.toByteArray_inj.1 (ByteArray.ext (Array.toList_inj.1 h))
 
@@ -569,7 +572,7 @@ theorem nodeName_injective : Function.Injective nodeName := fun i j h => by
 
 /-! ### The places in the resolved picture -/
 
-theorem Impl.name_find?_none {st : St Rat} {ctx : Ctx Rat} (hs : ctx.scopes = [])
+private theorem Impl.name_find?_none {st : St Rat} {ctx : Ctx Rat} (hs : ctx.scopes = [])
     {name id : String} {e : PEntry Rat} {k : Key} (hk : keyOf name ≠ k)
     (h : st.names.find? k = none) : (st.name ctx name id e).names.find? k = none := by
   unfold St.name
@@ -583,7 +586,8 @@ theorem Impl.name_find?_none {st : St Rat} {ctx : Ctx Rat} (hs : ctx.scopes = []
       rw [Trie.find?_insert_of_ne _ _ (nameKey?_eq hk' ▸ hk)]
       exact h
 
-theorem Impl.nodeElems_getElem? (o : GraphPanel) (g : Graph) (pos : Nat → Rat × Rat) {i : Nat}
+private theorem Impl.nodeElems_getElem? (o : GraphPanel) (g : Graph) (pos : Nat → Rat × Rat)
+    {i : Nat}
     (hi : i < g.nodes.size) : (nodeElems o g pos)[i]? =
       some (nodeElem o i g.nodes[i] (o.unit * (pos i).1, o.unit * (pos i).2)) := by
   simp [nodeElems, hi]
