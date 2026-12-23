@@ -205,7 +205,7 @@ def Film.ofMotion (main : MotionData) (narrow : Option MotionData := none) : Fil
 page has it. The picture of a scene can jump at a pause point, where one clip ends and the next one
 starts, and is then the new one, so the page's time must not be before it. Where a clip starts with
 a jump just after the pause point, the file shows the picture of the pause point for
-`Scene.startRest` more, five times as long as the rounding. -/
+`Scene.startRest` more, a hundred times as long as the rounding or longer. -/
 def seekTime (t last : Rat) : Rat := min last ((t * 100000).ceil / 100000)
 
 /-- The film of a scene, from its web output: the picture that a page moves (`WebData.live`), on the

@@ -179,7 +179,9 @@ def defects : List (String × String × (Film → Film)) :=
    ("a step begins at its own pause point", "a step begins", onStep 1 fun s =>
       { s with start := s.time }),
    ("the poster is the start", "the poster is", fun f => { f with poster := 0 }),
-   ("the times have four decimals", "at the time that the page has", fun f =>
+   ("the times have two decimals", "at the time that the page has", fun f =>
+      { f with decimals := 2 }),
+   ("the times have four decimals", "the steps are the pause points", fun f =>
       { f with decimals := 4 }),
    ("the times are rounded up to a tenth of a millisecond", "the steps are the pause points",
       onStep 0 fun s => { s with time := (s.time * 10000).ceil / 10000 }),
