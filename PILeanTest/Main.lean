@@ -51,6 +51,7 @@ import PILeanTest.SceneCameraChecks
 import PILeanTest.SceneCameraTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
+import PILeanTest.SceneWebCamera
 import PILeanTest.StandingRules
 import PILeanTest.TrustBoundary
 import PILeanTest.TrustStructure
@@ -84,7 +85,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
 `PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
-`PILeanTest.SceneFigure`, `PILeanTest.SceneWeb`, `PILeanTest.HidingChecks`,
+`PILeanTest.SceneFigure`, `PILeanTest.SceneWeb`, `PILeanTest.SceneWebCamera`,
+`PILeanTest.HidingChecks`,
 `PILeanTest.PictureTrust`, `PILeanTest.LeantexTrust`), the
 README's quick start as it is written (`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
@@ -187,11 +189,14 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | ["--scene-web-checks"] =>
-    let r := SceneWeb.checks ()
+    let r := SceneWeb.checks () ++ SceneWebCamera.checks ()
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
-  | "--scene-web-out" :: dir :: names => SceneWeb.writeFiles dir names; return 0
+  | "--scene-web-out" :: dir :: names =>
+    SceneWeb.writeFiles dir names (list := Scenes.scenes ++ SceneWeb.webScenes ++
+      SceneCamera.cameraScenes ++ SceneWebCamera.films)
+    return 0
   | ["--scene-out", dir] =>
     Scenes.writeSheets dir
     Scenes.writeSheets dir (list := SceneCamera.cameraScenes)
@@ -315,6 +320,7 @@ def main (args : List String) : IO UInt32 := do
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++
     SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
+    SceneWebCamera.checks () ++
     SceneFigure.checks () ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
     (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
