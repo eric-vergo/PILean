@@ -10,7 +10,7 @@ import PILean.Image.Basic
 # Drawing a display list
 
 The compositor draws a display list of primitives into a `Surface`, a BGRA pixel buffer with
-premultiplied alpha. The primitives are the set that IDEiL's drawing interface uses:
+premultiplied alpha. The primitives are those that the drawing interface of a code editor needs:
 
 * `Prim.rect`: a rectangle of one color.
 * `Prim.quad`: a rectangle of a texture, a glyph mask or a BGRA image, scaled from a source
@@ -19,7 +19,7 @@ premultiplied alpha. The primitives are the set that IDEiL's drawing interface u
 * `Prim.pushClip` and `Prim.popClip`: a stack of clip rectangles. A pushed clip is the
   intersection of its rectangle with the clip below it.
 
-Coordinates are whole device pixels, as IDEiL snaps them before it draws. Every primitive writes
+Coordinates are whole device pixels: the caller snaps them before it draws. Every primitive writes
 only the pixels of one rectangle: its own rectangle, intersected with the current clip and the
 surface. `drawRect` runs a span function for each row of that rectangle, so this rule holds by
 construction, and `PILean.Compositor.Proofs` proves it (`draw_outside`).

@@ -225,8 +225,12 @@ An image library written only in Lean. It has these parts:
 * colors, geometry, paths and images
 * a rasterizer with paints and compositing
 * a compositor of display lists into BGRA pixel buffers (`PILean.Compositor`)
-* PNG and SVG output
+* writers for SVG, PNG, PDF, animated PNG, GIF, QuickTime and MP4
+* pictures with exact coordinates and named elements (`PILean.Picture`), several figures in one
+  picture (`PILean.Panel`, `PILean.Axes`), and animations as values (`PILean.Scene`)
 * plots, plane figures and graphs
+* constructions of plane geometry (`PILean.Euclid`), computational geometry (`PILean.CompGeom`) and
+  the hyperbolic plane (`PILean.Hyperbolic`)
 * diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`)
 * knots, braids, surfaces, cobordisms, coverings and simplicial complexes as elements of a picture
   (`PILean.Topology`)
