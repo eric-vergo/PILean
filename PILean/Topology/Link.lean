@@ -626,6 +626,17 @@ def inked (i : Option Ink) (e : Elem K) : Elem K := match i with
   | some i => e.stroke i
   | none => e
 
+/-- The line number `k` of a list whose colors are those of `palette` in turn, with a mark that
+tells it from the lines with the same color before it: the first round of the palette is solid, the
+second one dashed and the third one dotted, and then the marks repeat. With one ink or none, the
+color tells no lines apart, and all lines are solid. -/
+def inRound (palette : List Ink) (k : Nat) (e : Elem K) : Elem K :=
+  if palette.length ≤ 1 then e
+  else match k / palette.length % 3 with
+    | 0 => e
+    | 1 => e.dashed
+    | _ => e.dotted
+
 /-- The diagram as an element of a picture: a line for each arc, cut near its undercrossings.
 
 * `gap` is the length in points that is cut at an undercrossing.

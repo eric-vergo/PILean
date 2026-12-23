@@ -37,6 +37,12 @@ last group plants a defect in each kind of data, and the check that names the de
 * `helixTilt` of `3 / 20`: "the helix goes up everywhere, and not only a little".
 * `RoseCover.liftCurve` that ends at another sheet: "the curve of a lift goes from its sheet to the
   next one".
+* `RoseCover.bendFactor` with one absolute value for two circles: the build
+  (`RoseCover.bendFactor_ne`), and "no lift of a covering covers another one".
+* `RoseCover.baseTurn` that does not turn the wedge of four circles: "no name of a circle is on the
+  arrow of the projection".
+* `EdgeWord.draw` without the dashes of the second round: "edges with different names look
+  different, for eighteen names".
 -/
 
 namespace PILeanTest.Topology
@@ -279,6 +285,20 @@ def defectChecks : Array (String × Bool) :=
       !decide ({ sheets := 3, perms := [[1, 1, 0]] } : RoseCover).IsCovering &&
         !decide ({ sheets := 3, perms := [[1, 0]] } : RoseCover).IsCovering &&
         !decide ({ sheets := 0, perms := [] } : RoseCover).IsCovering),
+    ("a triangle whose points are on one line is a problem",
+      let K : SimplicialComplex := { points := [(0, 0), (1, 0), (2, 0)], facets := [[0, 1, 2]] }
+      says "on one line" K.problems && K.overlaps == []),
+    ("a facet that is in the list two times is a problem",
+      let K : SimplicialComplex :=
+        { points := [(0, 0), (1, 0), (0, 1)], facets := [[0, 1, 2], [0, 1, 2]] }
+      says "in the list 2 times" K.problems),
+    ("a face of a facet in the list is no problem",
+      ({ points := [(0, 0), (1, 0), (0, 1)], facets := [[0, 1, 2], [0, 1]] } :
+        SimplicialComplex).problems == []),
+    ("two edges with different vertices at one point are a problem, which the overlaps do not find",
+      let K : SimplicialComplex :=
+        { points := [(0, 0), (1, 0), (1, 0), (2, 1)], facets := [[0, 1], [2, 3]] }
+      says "another vertex" K.problems && K.overlaps == []),
     ("a facet out of order, a vertex without a point, and a point in no facet are problems",
       says "increasing" ({ points := [(0, 0), (1, 0)], facets := [[1, 0]] } :
         SimplicialComplex).problems &&
@@ -302,6 +322,53 @@ def defectChecks : Array (String × Bool) :=
         SimplicialComplex).overlaps == [])]
 
 /-! ### The drawing -/
+
+/-- The covering of a wedge of `n` circles with two sheets, where each circle exchanges the
+sheets. -/
+def twoSheets (n : Nat) : RoseCover := { sheets := 2, perms := List.replicate n [1, 0] }
+
+/-- The covering of a wedge of `n` circles where each lift ends where it starts. -/
+def loopsOnly (sheets n : Nat) : RoseCover :=
+  { sheets, perms := List.replicate n (List.range sheets) }
+
+/-- True if no two lifts of the covering are drawn as one curve, in one direction or in opposite
+ones. -/
+def liftsDistinct (c : RoseCover) : Bool :=
+  let zs := c.lifts.map fun (g, x, _) => c.liftCurve g x
+  (List.range zs.length).all fun i => (List.range i).all fun j =>
+    match zs[i]?, zs[j]? with
+    | some y, some z => y != z && y != z.reverse
+    | _, _ => false
+
+/-- The distance in points from the end of the arrow of the projection to the nearest name of a
+circle, in the drawing of the covering of a wedge of `n` circles with one sheet. -/
+def nameToArrow (n : Nat) : Float :=
+  let items := (({ elems := [(loopsOnly 1 n).draw (names :=
+    ["a", "b", "c", "d", "e", "f", "g", "h"])] } : Picture Rat).drawing {}).items
+  -- the marks: a line and a tip for each lift, the sheet, the arrow and its name, and then a line,
+  -- a tip and a name for each circle, and the point
+  let ends := (items[2 * n + 1]?.map fun i => i.outline.cmds.toList.flatMap (·.points)).getD []
+  let low : Point := ends.foldl (fun m p => if p.y < m.y then p else m) ⟨0, 1e9⟩
+  (List.range n).foldl (init := 1e9) fun m g =>
+    match items[2 * n + 3 + 3 * g + 2]?.bind (·.center) with
+    | some p => min m (Float.sqrt ((p.x - low.x) ^ 2 + (p.y - low.y) ^ 2))
+    | none => 0
+
+/-- What tells the edges and the corners of the polygon of a word apart in its picture: the ink and
+the dashes of each edge, and the ink and the outline of the mark of each corner. -/
+def polygonMarks (w : EdgeWord) :
+    List (Option Ink × Option Dash) × List (Option Ink × Option NodeShape) :=
+  let marks := ({ elems := [w.draw] } : Picture Rat).plan.marks
+  ((marks.take w.size).map fun m => (m.style.stroke, m.style.dash),
+    (marks.drop (3 * w.size)).map fun m => (m.style.stroke, match m.shape with
+      | .node _ _ s .. => some s
+      | _ => none))
+
+/-- True if two members of `xs` are equal exactly when the members of `ys` at the same places are,
+for lists of one length. -/
+def samePartition {α β : Type} [BEq α] [BEq β] (xs : List α) (ys : List β) : Bool :=
+  xs.length == ys.length && (xs.zip ys).all fun (x, y) => (xs.zip ys).all fun (x', y') =>
+    (x == x') == (y == y')
 
 /-- The checks of the drawing: what the elements put in a picture. -/
 def drawChecks : Array (String × Bool) :=
@@ -331,6 +398,29 @@ def drawChecks : Array (String × Bool) :=
       let c : RoseCover := { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
       c.lifts.all fun (g, x, y) => (c.liftCurve g x).a == c.placeOf x &&
         (c.liftCurve g x).b == c.placeOf y),
+    ("no lift of a covering covers another one",
+      ([2, 3, 4, 5, 6, 7, 8].all fun n => liftsDistinct (twoSheets n)) &&
+        ([1, 2, 3].all fun s => liftsDistinct (loopsOnly s 7)) &&
+        liftsDistinct { sheets := 3, perms := [[1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 0, 1]] }),
+    ("no name of a circle is on the arrow of the projection",
+      [1, 2, 3, 4, 5, 6, 7, 8].all fun n => nameToArrow n > 14),
+    ("the inks of a word with many names are the series colors of the theme",
+      [Style.light, Style.dark].all fun s =>
+        s.palette.size == (EdgeWord.orientableWord 2).inks.length),
+    ("edges with different names look different, for eighteen names",
+      [EdgeWord.torus, .orientableWord 2, .orientableWord 5, .orientableWord 9,
+        .nonorientableWord 7].all fun w =>
+          samePartition (polygonMarks w).1 (w.edges.map (·.1))),
+    ("an index with two digits is a group in LaTeX",
+      ((EdgeWord.nonorientableWord 10).names.drop 8) == ["a_9", "a_{10}"]),
+    ("corners that are not identified look different, for ten classes",
+      let word := fun (n : Nat) => EdgeWord.product
+        ((List.range n).map fun i => side (EdgeWord.indexed "a" (i + 1)))
+      [EdgeWord.torus, .projectivePlane, word 6, word 10].all fun w =>
+        samePartition (polygonMarks w).2 w.corners),
+    ("a palette of one ink has no dashes",
+      ({ elems := [EdgeWord.torus.draw (palette := [.ink])] } : Picture Rat).plan.marks.all
+        (·.style.dash.isNone)),
     ("a complex has a region, and a mark for each edge and vertex",
       (P complex.draw).plan.marks.length == 1 + 6 + 5),
     ("a complex without its vertices", (P (complex.draw (vertices := false))).plan.marks.length ==

@@ -82,13 +82,17 @@ def kleinBottle : EdgeWord := side "a" * side "b" * (side "a")⁻¹ * side "b"
 /-- The projective plane as a square, `a b a b`. -/
 def projectivePlane : EdgeWord := side "a" * side "b" * side "a" * side "b"
 
+/-- The name with the index `i`, as LaTeX: `a_1`, and `a_{10}` for an index with more digits. -/
+def indexed (a : String) (i : Nat) : String := if i < 10 then s!"{a}_{i}" else s!"{a}_\{{i}}"
+
 /-- The orientable surface of genus `g`: the product of the commutators of `aᵢ` and `bᵢ`. -/
 def orientableWord (g : Nat) : EdgeWord :=
-  product ((List.range g).map fun i => commutator (side s!"a_{i + 1}") (side s!"b_{i + 1}"))
+  product ((List.range g).map fun i =>
+    commutator (side (indexed "a" (i + 1))) (side (indexed "b" (i + 1))))
 
 /-- The surface with `k` crosscaps: the product of the squares of `aᵢ`. -/
 def nonorientableWord (k : Nat) : EdgeWord :=
-  product ((List.range k).map fun i => side s!"a_{i + 1}" * side s!"a_{i + 1}")
+  product ((List.range k).map fun i => side (indexed "a" (i + 1)) * side (indexed "a" (i + 1)))
 
 /-! ### Invariants -/
 
@@ -196,10 +200,14 @@ section Draw
 
 variable {K : Type} [Scalar K]
 
-/-- The inks of the names: the accents for up to three names, and else the twelve series colors. -/
+/-- The inks of the names: the accents for up to three names, and else the six series colors of the
+theme. From the seventh name on the colors repeat. -/
 def inks (w : EdgeWord) : List Ink :=
   if w.names.length ≤ 3 then [.accent 0, .accent 1, .accent 2]
-  else (List.range 12).map .series
+  else (List.range 6).map .series
+
+/-- The inks of the classes of corners. -/
+def cornerInks : List Ink := [.ink, .series 1, .series 3, .series 4, .faint]
 
 /-- The arrows of the edges, in the order of the word: each a tip at the middle of its edge, in the
 direction that the word gives. -/
@@ -216,16 +224,20 @@ theorem arrows_length (w : EdgeWord) (ink : Nat → Option Ink) :
   simp [arrows]
 
 /-- The polygon as an element of a picture, about `5 / 2` units wide: each edge with its arrow and
-its name, in one color for the edges that are identified.
+its name. The edges that are identified have one name, one color and one kind of line.
 
 * `palette` has the inks of the names, in turn (`EdgeWord.inks`); with none, the edges take the ink
-  of the scope.
-* `corners` marks the corners, with one color for the corners that are identified.
+  of the scope. When there are more names than inks, the colors repeat, and the lines of the second
+  round are dashed and those of the third one dotted (`LinkDiagram.inRound`). With the inks of
+  `EdgeWord.inks` this tells 18 names apart. After that only the names decide.
+* `corners` marks the corners. The corners that are identified have one mark: dots in five colors
+  for the first five classes, and rings in these colors for the next five. After ten classes the
+  marks repeat, and `EdgeWord.corners` decides.
 * `tint` tints the polygon. -/
 def draw (w : EdgeWord) (palette : List Ink := w.inks) (corners : Bool := true)
     (tint : Option Ink := none) : Elem K :=
-  let ink := fun k => LinkDiagram.inkOf palette
-    (w.names.idxOf (w.edges.getD k default).1)
+  let number := fun k => w.names.idxOf (w.edges.getD k default).1
+  let ink := fun k => LinkDiagram.inkOf palette (number k)
   let around := (List.range w.size).flatMap fun k =>
     let zs := w.edgeCurve k
     if (w.edges.getD k default).2 then zs else zs.reverse.map Cubic.reverse
@@ -233,6 +245,7 @@ def draw (w : EdgeWord) (palette : List Ink := w.inks) (corners : Bool := true)
     | some i => [fill (Cubic.path around) i]
     | none => []
   let lines := (List.range w.size).map fun k => LinkDiagram.inked (ink k) <|
+    LinkDiagram.inRound palette (number k) <|
     if w.size ≤ 2 then (Picture.draw (Cubic.path (w.edgeCurve k)) : Elem K)
     else
       let (a, b) := w.arrow k
@@ -248,8 +261,9 @@ def draw (w : EdgeWord) (palette : List Ink := w.inks) (corners : Bool := true)
   let classes := w.corners.eraseDups
   let dots := if corners then (List.range w.size).map fun k =>
       let class_ := classes.idxOf (w.corners.getD k 0)
-      let e : Elem K := spot (w.cornerPoint k)
-      LinkDiagram.inked (LinkDiagram.inkOf [.ink, .series 1, .series 3, .series 4, .faint] class_) e
+      let mark : QPoint → Elem K :=
+        if class_ / cornerInks.length % 2 = 0 then spot else openSpot
+      LinkDiagram.inked (LinkDiagram.inkOf cornerInks class_) (mark (w.cornerPoint k))
     else []
   .scope { style := { width := some (7 / 5) } } (ground ++ lines ++ w.arrows ink ++ texts ++ dots)
 
