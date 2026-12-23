@@ -128,6 +128,8 @@ import PILeanManual.Api.PILean.Panel.Drawn
 import PILeanManual.Api.PILean.Panel.Graph
 import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Panel.Plane
+import PILeanManual.Api.PILean.Path.Morph
+import PILeanManual.Api.PILean.Path.Tween
 import PILeanManual.Api.PILean.Pdf.Check
 import PILeanManual.Api.PILean.Pdf.Figures
 import PILeanManual.Api.PILean.Pdf.Object
@@ -348,6 +350,13 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Axes.Proofs"}[`PILean.Axes.Proofs`],
   {ref "api-PILean.Axes.Sample"}[`PILean.Axes.Sample`],
   {ref "api-PILean.Axes.Series"}[`PILean.Axes.Series`]
+* *CompGeom*:
+  {ref "api-PILean.CompGeom"}[`PILean.CompGeom`],
+  {ref "api-PILean.CompGeom.Convex"}[`PILean.CompGeom.Convex`],
+  {ref "api-PILean.CompGeom.Delaunay"}[`PILean.CompGeom.Delaunay`],
+  {ref "api-PILean.CompGeom.Draw"}[`PILean.CompGeom.Draw`],
+  {ref "api-PILean.CompGeom.Newton"}[`PILean.CompGeom.Newton`],
+  {ref "api-PILean.CompGeom.Voronoi"}[`PILean.CompGeom.Voronoi`]
 * *Compositor*:
   {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
   {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
@@ -432,6 +441,9 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Panel.Graph"}[`PILean.Panel.Graph`],
   {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`],
   {ref "api-PILean.Panel.Plane"}[`PILean.Panel.Plane`]
+* *Path*:
+  {ref "api-PILean.Path.Morph"}[`PILean.Path.Morph`],
+  {ref "api-PILean.Path.Tween"}[`PILean.Path.Tween`]
 * *Pdf*:
   {ref "api-PILean.Pdf.Check"}[`PILean.Pdf.Check`],
   {ref "api-PILean.Pdf.Figures"}[`PILean.Pdf.Figures`],
@@ -843,6 +855,10 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Panel.Number}
 
 {include 1 PILeanManual.Api.PILean.Panel.Plane}
+
+{include 1 PILeanManual.Api.PILean.Path.Morph}
+
+{include 1 PILeanManual.Api.PILean.Path.Tween}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 

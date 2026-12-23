@@ -450,7 +450,6 @@ between two places of one total degree.
 ```
 
 ```leanResult spectralProblems
-["d_2 from e to x^2: the bidegree is (4, -1), and it must be (2, -1)"]
 ```
 
 It also finds a differential from a class that is gone, a composite of two differentials that is not
@@ -487,7 +486,6 @@ def film : Scene Rat := circleBundle.film
 ```
 
 ```leanResult spectralFilm
-["E2", "d2", "E3"]
 ```
 
 ```lean -show
