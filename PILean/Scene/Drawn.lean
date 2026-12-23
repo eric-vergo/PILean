@@ -677,10 +677,14 @@ partial def fineArcs : Elem K → Elem K
   | .leaf l => .leaf l
   | .scope s body => .scope s (body.map fineArcs)
 
-/-- The lines `ls`, the last of which goes on as the first of the lines `more`. -/
+/-- The lines `ls`, then the lines `more`, the first of which goes on from the last one of `ls` when it
+starts where that one ends. -/
 def goOn (ls more : Array Curve.Sub) : Array Curve.Sub :=
   match ls.back?, more[0]? with
-  | some a, some b => ls.pop.push { a with pieces := a.pieces ++ b.pieces } ++ more.extract 1 more.size
+  | some a, some b =>
+    if (a.last - b.first).norm ≤ 1e-9 then
+      ls.pop.push { a with pieces := a.pieces ++ b.pieces } ++ more.extract 1 more.size
+    else ls ++ more
   | _, _ => ls ++ more
 
 /-- The trail `tr`, whose point the cues `cues` can move, as lines of which a part is drawn; `none`

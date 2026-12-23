@@ -1921,7 +1921,9 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * Spy Library: Magnifying Parts of Pictures
   * absent in static pictures
   * A7b (zoomed inset; a scope drawn again under a scale and a clip)
-  * R-20 ZoomedInset; built (A7b): `Picture.lenses`; `zoomedInset`, `fifths`
+  * R-20 ZoomedInset; built (A7b): `Picture.lenses`; `zoomedInset`, `fifths`; the lengths of marks
+    on the page are kept, or magnified by `Inset.magnifyMarks`; in the web file a second view with
+    its own animated camera
   * exact: the region and the scale as data
 *
   * Animated attributes in SVG output
@@ -1929,7 +1931,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script)
   * A0, A2 (one scene model)
   * Table 6; built (A0): `Scene.at`, the scene model that the writers read; built (A2): `Scene.web`,
-    one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`)
+    one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`), insets, trails
+    and changing numbers included (`PILeanTest/SceneWebCamera.lean`)
   * see Table 6
 *
   * Three-dimensional drawing and perspective
@@ -4240,8 +4243,8 @@ tag := "range-table-6-6-1-the-example-gallery"
   * A7a (trail of a tracked point), C1 (stroke trim)
   * R-13 DotWithTrail; built (A7a): `dotWithTrail`, `fadingTrail`, `fifths_trail`
   * exact: the trail is the path of the point up to the time, for piecewise-linear and circular
-    moves; illustration: a trail with a part that is sampled, where moves overlap or a tracked value
-    moves the point
+    moves; illustration: a trail with a part that is sampled, where moves overlap, or a tracked
+    value or another element moves the point
 *
   * SinAndCosFunctionPlot: axes, two curves, labels, a vertical line (a still)
   * Example Gallery, Plotting with Manim
@@ -4284,7 +4287,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * absent
   * A7b (camera)
   * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `slidingTangent_follow`;
-    `Scene.cameraAt_follow`
+    `Scene.cameraAt_follow`; polar points and meeting points too (`placeChecks`)
   * exact: the center of the view is that of the object at every rational time when the field holds
     it; else floating (the row of the clip has the reason `follow`)
 *
@@ -4717,7 +4720,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `scene.zoomed_scene`
   * absent
   * A7b
-  * R-20 ZoomedInset; built (A7b): `inset`, `Clip.inView`; `zoomedInset`
+  * R-20 ZoomedInset; built (A7b): `inset`, `Clip.inView`; `zoomedInset`; `openingInset` (an inset
+    that enters and leaves)
   * exact: region and scale
 *
   * ThreeDScene and camera in space

@@ -2,8 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Picture.Meet
-import PILean.Picture.Name
+import PILean.Picture.Resolve
 import PILean.Scene.Basic
 import PILean.Scene.Near
 
@@ -64,8 +63,107 @@ def coordPts? : List (Coord K) → Option (List (K × K))
     | some p, some ps => some (p :: ps)
     | _, _ => none
 
+omit [Scalar K] in
+/-- True if the coordinate has a corner of two others, which is by the axes of the page. -/
+def hasCorner : Coord K → Bool
+  | .corner .. => true
+  | .pt _ | .anchor .. | .meet .. | .along .. => false
+  | .shift c _ | .nudge c _ | .polar c _ _ | .border _ c => hasCorner c
+  | .between a b _ => hasCorner a || hasCorner b
+  | .foot p a b => hasCorner p || hasCorner a || hasCorner b
+  | .lineMeet a b c d => hasCorner a || hasCorner b || hasCorner c || hasCorner d
+
+omit [Scalar K] in
+mutual
+
+/-- True if a place of the element is given by a corner (`hasCorner`). -/
+def cornered : Elem K → Bool
+  | .leaf (.path _ p ..) => p.coords.any hasCorner
+  | .leaf (.node _ c ..) | .leaf (.coord _ c) => hasCorner c
+  | .leaf (.raster _ lo hi _) => hasCorner lo || hasCorner hi
+  | .leaf _ => false
+  | .scope _ body => corneredList body
+
+/-- True if a place of an element is given by a corner (`cornered`). -/
+def corneredList : List (Elem K) → Bool
+  | [] => false
+  | e :: es => cornered e || corneredList es
+
+end
+
 /-- The reason that the picture core lists for the elements of an effect. -/
 def effectWhy : String := "an effect that draws attention to an object"
+
+/-! ### Names -/
+
+/-- The segments of an id, between its points. The kernel can compute it, unlike `String.splitOn`.
+-/
+def segmentsOf (id : String) : List String :=
+  let (last, segs) := id.toList.foldr (fun c (cur, segs) =>
+    if c == '.' then ([], String.ofList cur :: segs) else (c :: cur, segs)) ([], [])
+  String.ofList last :: segs
+
+omit [Scalar K] in
+mutual
+
+/-- The names that the element uses, each with the id of the named scope in which it uses it;
+`scope` is the id of the named scope around the element. -/
+def usedNames (scope : String) : Elem K → List (String × String)
+  | .leaf (.path _ p ..) =>
+    (p.coords.flatMap Coord.nameRefs ++ outlines p).map (scope, ·)
+  | .leaf (.node _ pos ..) => pos.nameRefs.map (scope, ·)
+  | .leaf (.coord _ c) => c.nameRefs.map (scope, ·)
+  | .leaf (.fit _ around ..) => around.map (scope, ·)
+  | .leaf (.raster _ lo hi _) => (lo.nameRefs ++ hi.nameRefs).map (scope, ·)
+  | .leaf (.annot _ a _) => (a.coords.flatMap Coord.nameRefs).map (scope, ·)
+  | .leaf (.misused ..) => []
+  | .scope s body =>
+    (stepNames s.xform.steps).map (scope, ·) ++
+      usedNamesList (if validSegment s.name then joinId scope s.name else scope) body
+where
+  /-- The named elements whose outlines the path takes. -/
+  outlines : Picture.Path (Coord K) → List String
+    | .segs .. => []
+    | .ofName n => [n]
+    | .op _ p q => outlines p ++ outlines q
+  /-- The names in the coordinates of the steps. -/
+  stepNames (ss : List (Xform.Step K)) : List String :=
+    ss.flatMap fun
+      | .origin c => c.nameRefs
+      | _ => []
+
+/-- The names that the elements use (`usedNames`). -/
+def usedNamesList (scope : String) : List (Elem K) → List (String × String)
+  | [] => []
+  | e :: es => usedNames scope e ++ usedNamesList scope es
+
+end
+
+omit [Scalar K] in
+mutual
+
+/-- The names that the element and the elements inside it have. -/
+def givenNames : Elem K → List String
+  | .leaf l => if validSegment l.name then [l.name] else []
+  | .scope s body => (if validSegment s.name then [s.name] else []) ++ givenNamesList body
+
+/-- The names of the elements (`givenNames`). -/
+def givenNamesList : List (Elem K) → List String
+  | [] => []
+  | e :: es => givenNames e ++ givenNamesList es
+
+end
+
+/-- True if the name is the text `pre` and then a digit and more. -/
+def numbered (pre name : String) : Bool :=
+  pre.toList.isPrefixOf name.toList &&
+    ((name.toList.drop pre.length).head?.any Char.isDigit)
+
+/-- The first of the texts `base`, `base-`, `base--`, … that is not taken; at most `fuel` signs are
+added. -/
+def freshName (base : String) (taken : String → Bool) : Nat → String
+  | 0 => base
+  | fuel + 1 => if taken base then freshName (base ++ "-") taken fuel else base
 
 /-! ### Points around an element -/
 
@@ -122,41 +220,39 @@ def under (pre n : String) : String := if pre.isEmpty then n else pre ++ "." ++ 
 
 mutual
 
-/-- The element as it is placed, not drawn, with named coordinates around its paths and a name for
-each of its nodes: the element, the ids of the nodes and of the coordinates (under the id `pre` of
-the scope around), and the first number after `k` that no name uses. A frame placed around these
-ids is around the element, whatever moves the element has. -/
-def Elem.hull (pre : String) (k : Nat) : Elem K → Elem K × List String × Nat
+/-- The element as it is placed, not drawn, with a name for each of its paths, nodes and
+coordinates: the element, their ids (under the id `pre` of the scope around), and the first number
+after `k` that no name uses. A new name is `h` and a number. A frame placed around these ids is
+around the element as it is drawn, whatever moves the element has: the box of a path is that of its
+outline. -/
+def Elem.hull (h pre : String) (k : Nat) : Elem K → Elem K × List String × Nat
   | .leaf (.path n p st _) =>
-    let cs := pathHull p
-    let names := (List.range cs.length).map fun i => s!"h{k + i}"
-    (.scope { wrapper := true } (.leaf (.path n p (unseen st) []) ::
-        (names.zip cs).map fun (h, c) => .leaf (.coord h c)),
-      names.map (under pre), k + cs.length)
+    let n' := if validSegment n then n else s!"{h}{k}"
+    (.leaf (.path n' p (unseen st) []), [under pre n'], k + 1)
   | .leaf (.node n pos t a st _ ps) =>
-    let n' := if validSegment n then n else s!"h{k}"
+    let n' := if validSegment n then n else s!"{h}{k}"
     (.leaf (.node n' pos t a (unseen st) [] ps), [under pre n'], k + 1)
   | .leaf (.coord n c) =>
-    let n' := if validSegment n then n else s!"h{k}"
+    let n' := if validSegment n then n else s!"{h}{k}"
     (.leaf (.coord n' c), [under pre n'], k + 1)
   | .leaf (.fit n around sep st) =>
-    let n' := if validSegment n then n else s!"h{k}"
+    let n' := if validSegment n then n else s!"{h}{k}"
     (.leaf (.fit n' around sep (unseen st)), [under pre n'], k + 1)
   | .leaf (.raster _ lo hi _) =>
-    (.scope { wrapper := true } [.leaf (.coord s!"h{k}" lo), .leaf (.coord s!"h{k + 1}" hi)],
-      [under pre s!"h{k}", under pre s!"h{k + 1}"], k + 2)
+    (.scope { wrapper := true } [.leaf (.coord s!"{h}{k}" lo), .leaf (.coord s!"{h}{k + 1}" hi)],
+      [under pre s!"{h}{k}", under pre s!"{h}{k + 1}"], k + 2)
   | .leaf _ => (.scope {} [], [], k)
   | .scope s body =>
     let pre := if validSegment s.name then under pre s.name else pre
-    let (body, ids, k) := Elem.hullList pre k body
+    let (body, ids, k) := Elem.hullList h pre k body
     (.scope { s with clip := none } body, ids, k)
 
 /-- The elements as they are placed, not drawn (`Elem.hull`). -/
-def Elem.hullList (pre : String) (k : Nat) : List (Elem K) → List (Elem K) × List String × Nat
+def Elem.hullList (h pre : String) (k : Nat) : List (Elem K) → List (Elem K) × List String × Nat
   | [] => ([], [], k)
   | e :: es =>
-    let (e, ids, k) := Elem.hull pre k e
-    let (es, ids', k) := Elem.hullList pre k es
+    let (e, ids, k) := Elem.hull h pre k e
+    let (es, ids', k) := Elem.hullList h pre k es
     (e :: es, ids ++ ids', k)
 
 end
@@ -330,16 +426,21 @@ def Elem.wave (v : Rat × Rat) (share p : Rat) (e : Elem K) : Elem K :=
 and whose moves are `pose`: none for a wave, which changes the object itself. -/
 def Effect.overlay (e : Effect) (p : Rat) (pose : Elem K → Elem K) (shape : Elem K) :
     List (Elem K) :=
-  let (copy, ids, _) := Elem.hull "" 0 shape
+  -- the names of the copy and of what is drawn around it are none that the shape has or uses
+  let names := givenNames shape ++ (usedNames "" shape).map fun (_, n) => (segmentsOf n).headD ""
+  let new (base : String) : String := freshName base (fun n => names.contains n) names.length
+  let (box', line) := (new "box", new "line")
+  let (copy, ids, _) :=
+    Elem.hull (freshName "h" (fun h => names.any (numbered h)) names.length) "" 0 shape
   let around (body : List (Elem K)) : List (Elem K) := if ids.isEmpty then [] else pose copy :: body
-  let box : Elem K := .leaf (.fit "box" ids 0 { opacity := some 0 })
+  let box : Elem K := .leaf (.fit box' ids 0 { opacity := some 0 })
   let disk (r : Rat) (st : StyleDelta) : Elem K :=
-    let c : Coord K := .anchor "box" .center
+    let c : Coord K := .anchor box' .center
     .leaf (.path "" (.circle c (.shift c (Scalar.ofRat r, zero))) st)
   match e with
   | .circumscribe role round sep =>
     let part : Rat × Rat := if p ≤ 1 / 2 then (0, 2 * p) else (2 * p - 1, 1)
-    around [.leaf (.fit "line" ids sep
+    around [.leaf (.fit line ids sep
       { stroke := some (.role role), width := some 2, trim := some part
         shape := some (if round then .ellipse else .rect) })]
   | .focus role radius depth =>

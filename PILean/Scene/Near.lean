@@ -26,6 +26,8 @@ the same result on every machine. No theorem states a bound of the errors; the c
 * `Spot`: a point with the mark `near`.
 * `Near.Piece`, `Near.pieces`: the segments of a path as functions.
 * `Near.pointAt`: the point at a fraction of the length of a path of pieces.
+* `Near.carryBy`, `Near.uncarryBy`: a point carried by the steps of a transformation, and back.
+* `Near.Num`, `Near.meets`: the meeting points of two paths.
 -/
 
 namespace PILean.Scene
@@ -278,6 +280,201 @@ def pointAt (qs : List (Piece K)) (f : K × K → K × K) (t : Rat) : Option (K 
   go ms (t * total)
 
 end Field
+
+/-! ### Steps of a transformation, there and back -/
+
+section Steps
+
+variable {K : Type} [Scalar K]
+
+/-- The image of the point under a step of a transformation that is not an `origin` step. -/
+def step (x : Spot K) : Xform.Step K → Option (Spot K)
+  | .shift v => some { x with point := vadd x.point v }
+  | .scale sx sy => some { x with point := (sx * x.point.1, sy * x.point.2) }
+  | .rotate q o =>
+    let y := rotate q o x.point
+    some { y with near := x.near || y.near }
+  | .reflect a b => if veq a b then none else some { x with point := Geo.reflectLine x.point a b }
+  | .matrix a b c d =>
+    some { x with point := (a * x.point.1 + c * x.point.2, b * x.point.1 + d * x.point.2) }
+  | .origin _ => none
+
+/-- The step that undoes a step that is not an `origin` step, when there is one. -/
+def undo : Xform.Step K → Option (Xform.Step K)
+  | .shift v => some (.shift (vneg v))
+  | .scale sx sy =>
+    if Scalar.isZero sx || Scalar.isZero sy then none else some (.scale (one / sx) (one / sy))
+  | .rotate q o => some (.rotate (-q) o)
+  | .reflect a b => some (.reflect a b)
+  | .matrix a b c d =>
+    let e := a * d - b * c
+    if Scalar.isZero e then none else some (.matrix (d / e) (-b / e) (-c / e) (a / e))
+  | .origin _ => none
+
+/-- The linear part of a step, as a step about the origin; `none` for a translation. -/
+def linear : Xform.Step K → Option (Xform.Step K)
+  | .shift _ | .origin _ => none
+  | .rotate q _ => some (.rotate q origin)
+  | .reflect a b => some (.reflect origin (vsub b a))
+  | s => some s
+
+/-- The steps before the last place that an `origin` step gives, and that step with the steps after
+it. -/
+def splitOrigin (ss : List (Xform.Step K)) :
+    List (Xform.Step K) × Option (Coord K × List (Xform.Step K)) :=
+  match ss with
+  | [] => ([], none)
+  | .origin c :: rest => ([], some (c, rest))
+  | s :: rest => let (a, b) := splitOrigin rest; (s :: a, b)
+
+/-- The point `x` carried by the steps, the first step first. An `origin` step puts the origin at
+the place that `seat` gives for its coordinate in the coordinates of the steps after it, and those
+steps then act on the direction of the point only, as in the picture core (`OnPage.frame`). -/
+def carryBy (seat : List (Xform.Step K) → Coord K → Option (Spot K)) (ss : List (Xform.Step K))
+    (x : Spot K) : Option (Spot K) :=
+  let (pre, post) := splitOrigin ss
+  (pre.foldlM step x).bind fun y =>
+    match post with
+    | none => some y
+    | some (c, rest) =>
+      ((rest.filterMap linear).foldlM step y).bind fun z => (seat rest c).map fun o =>
+        ⟨vadd z.point o.point, z.near || o.near⟩
+
+/-- The point that the steps carry to `y` (`carryBy`), when there is one. -/
+def uncarryBy (seat : List (Xform.Step K) → Coord K → Option (Spot K)) (ss : List (Xform.Step K))
+    (y : Spot K) : Option (Spot K) :=
+  let back (ss : List (Xform.Step K)) (y : Spot K) : Option (Spot K) :=
+    ss.reverse.foldlM (fun y s => (undo s).bind (step y)) y
+  let (pre, post) := splitOrigin ss
+  match post with
+  | none => back pre y
+  | some (c, rest) =>
+    (seat rest c).bind fun o =>
+      (back (rest.filterMap linear) ⟨vsub y.point o.point, y.near || o.near⟩).bind (back pre)
+
+end Steps
+
+/-! ### Meeting points near those that the field does not hold -/
+
+/-- A rational that stands for a number near it, with the arithmetic rounded to the grid, square
+roots of all numbers that are not negative, and the directions of all turns. Two of them are equal
+when they are nearer than `Num.close`. -/
+structure Num where
+  /-- The value. -/
+  val : Rat
+  deriving DecidableEq, Repr
+
+/-- The distance below which two numbers are taken as equal. -/
+def Num.close : Rat := 1 / 10 ^ 18
+
+instance : Scalar Num where
+  add x y := ⟨round (x.val + y.val)⟩
+  sub x y := ⟨round (x.val - y.val)⟩
+  mul x y := ⟨round (x.val * y.val)⟩
+  div x y := ⟨round (x.val / y.val)⟩
+  neg x := ⟨-x.val⟩
+  ofRat q := ⟨round q⟩
+  isZero x := -Num.close < x.val && x.val < Num.close
+  pos x := Num.close ≤ x.val
+  sqrt? x := if x.val ≤ -Num.close then none else some ⟨sqrt x.val⟩
+  unit? t := let u := unit t; some (⟨u.1⟩, ⟨u.2⟩)
+
+/-- Curves of points near those of a path, each from `[0, 1]`, and whether it is straight. -/
+abbrev Arcs := List ((Rat → Rat × Rat) × Bool)
+
+/-- The curves of the images of the segments `ss` under the affine map `f`. The coordinates and the
+map are read once as rationals, and the points of the curves are computed from these. -/
+def arcsOf {K : Type} [Scalar K] (ss : List (Seg (K × K))) (f : K × K → K × K) : Arcs :=
+  let at_ (x y : Rat) : Rat × Rat := ratPoint (f (Scalar.ofRat x, Scalar.ofRat y))
+  let o := at_ 0 0
+  let (a, b) := (vsub (at_ 1 0) o, vsub (at_ 0 1) o)
+  (pieces (ss.map (·.map ratPoint)) (0, 0) (0, 0)).map fun q =>
+    (fun u =>
+      let (x, y) := q.point u
+      (round (o.1 + x * a.1 + y * b.1), round (o.2 + x * a.2 + y * b.2)), q.straight)
+
+/-- The lower left and the upper right corner of a box. -/
+abbrev Range := (Rat × Rat) × (Rat × Rat)
+
+/-- True if the boxes are apart by more than a quarter of the sums of their sides. -/
+def apart (p q : Range) : Bool :=
+  let far (x₀ x₁ y₀ y₁ : Rat) : Bool :=
+    let room := (x₁ - x₀ + y₁ - y₀) / 4
+    x₁ + room < y₀ || y₁ + room < x₀
+  far p.1.1 p.2.1 q.1.1 q.2.1 || far p.1.2 p.2.2 q.1.2 q.2.2
+
+/-- A step of a curve: its first parameter, its ends, and the box of these. -/
+structure Chord where
+  /-- The parameter at the start. -/
+  param : Rat
+  /-- The start. -/
+  start : Rat × Rat
+  /-- The end. -/
+  stop : Rat × Rat
+  /-- The box around the start and the end. -/
+  box : Range
+
+/-- The steps of a curve, eight of them together with the box around these, and the length of a step
+in the parameter. -/
+def chordsOf (q : (Rat → Rat × Rat) × Bool) : List (Range × List Chord) × Rat :=
+  let n := if q.2 then 1 else chords
+  let xs := (List.range (n + 1)).map fun (i : Nat) =>
+    ((i : Rat) / (n : Rat), q.1 ((i : Rat) / (n : Rat)))
+  let cs : List Chord := (xs.zip xs.tail).map fun ((x, a), _, b) =>
+    ⟨x, a, b, ((min a.1 b.1, min a.2 b.2), (max a.1 b.1, max a.2 b.2))⟩
+  let join (p q : Range) : Range :=
+    ((min p.1.1 q.1.1, min p.1.2 q.1.2), (max p.2.1 q.2.1, max p.2.2 q.2.2))
+  let groups := (List.range ((n + 7) / 8)).filterMap fun i =>
+    match (cs.drop (8 * i)).take 8 with
+    | [] => none
+    | c :: ds => some (ds.foldl (fun b d => join b d.box) c.box, c :: ds)
+  (groups, 1 / (n : Rat))
+
+/-- The parameters at which the segment from `a` to `b` and the segment from `c` to `d` meet, with
+an eighth of room at the ends. -/
+def cross (a b c d : Rat × Rat) : Option (Rat × Rat) :=
+  let (r, s, w) := (vsub b a, vsub d c, vsub c a)
+  let den := vcross r s
+  if den = 0 then none
+  else
+    let (x, y) := (vcross w s / den, vcross w r / den)
+    if -1 / 8 ≤ x ∧ x ≤ 9 / 8 ∧ -1 / 8 ≤ y ∧ y ≤ 9 / 8 then some (x, y) else none
+
+/-- The parameters near `(x, y)` at which the curves `f` and `g` meet, by at most `fuel` steps of
+Newton's method; it ends after a step below `10 ^ -10`, whose error is of the order of its square.
+-/
+def solve (f g : Rat → Rat × Rat) : Nat → Rat → Rat → Rat × Rat
+  | 0, x, y => (x, y)
+  | fuel + 1, x, y =>
+    let e : Rat := 1 / 2 ^ 24
+    let slope (f : Rat → Rat × Rat) (x : Rat) : Rat × Rat :=
+      let v := vsub (f (x + e)) (f (x - e))
+      (v.1 / (2 * e), v.2 / (2 * e))
+    let (r, s, w) := (slope f x, slope g y, vsub (g y) (f x))
+    let den := vcross r s
+    if den = 0 then (x, y)
+    else
+      let (dx, dy) := (round (vcross w s / den), round (vcross w r / den))
+      let small (d : Rat) : Bool := -1 / 10 ^ 10 < d && d < 1 / 10 ^ 10
+      if small dx && small dy then (x + dx, y + dy) else solve f g fuel (x + dx) (y + dy)
+
+/-- The points at which the curves `ps` meet the curves `qs`, in the order of `ps`, each once. Two
+curves that touch without crossing can be missed. -/
+def meets (ps qs : Arcs) : List (Rat × Rat) :=
+  let qs' := qs.map fun q => (q, chordsOf q)
+  let found := ps.flatMap fun p =>
+    let (cs, h) := chordsOf p
+    let pairs (q : List (Range × List Chord)) : List (Chord × Chord) :=
+      cs.flatMap fun (_, cs) => cs.flatMap fun c => q.flatMap fun (b, ds) =>
+        if apart c.box b then [] else (ds.filter fun d => !apart c.box d.box).map (c, ·)
+    let xs := qs'.flatMap fun (q, ds, k) => (pairs ds).filterMap fun (⟨x, a, b, _⟩, ⟨y, c, d, _⟩) =>
+      (cross a b c d).bind fun (u, v) =>
+        let (x, y) := solve p.1 q.1 (if p.2 && q.2 then 1 else 6) (x + h * u) (y + k * v)
+        let inside (x : Rat) : Bool := -1 / 10 ^ 9 ≤ x && x ≤ 1 + 1 / 10 ^ 9
+        if inside x && inside y && dist (p.1 x) (q.1 y) < 1 / 10 ^ 9 then some (x, p.1 x) else none
+    let sorted := xs.foldl (fun acc x => let (a, b) := acc.partition (·.1 ≤ x.1); a ++ x :: b) []
+    sorted.map (·.2)
+  found.foldl (fun acc x => if acc.any (dist x · < 1 / 10 ^ 8) then acc else acc ++ [x]) []
 
 end Near
 

@@ -187,7 +187,7 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 | `duplicateName` | a second element of one name |
 | `badName` | a text that is not a name |
 | `misused` | a modifier on an element that it does not apply to (`dot A |>.bend`, a label of a scope, the style of a node on a path, a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
-| `wrongKind` | a reference to an element of a kind that the coordinate cannot use (also a baseline that is not a node or a coordinate) |
+| `wrongKind` | a reference to an element of a kind that the coordinate cannot use (also a baseline that is not a node or a coordinate, and a box that fits around a scope) |
 | `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right). Without offsets on the page the check is in the coordinates of the picture; with constant offsets in points it is on the page, when the picture fixes the length of its unit there (`unit`, or a view and a width; `pageScale?`). A mark whose check needs a measure, a scale that only the renderer gives, or a location left to the renderer is not checked and has the reason `unchecked` |
 | `noMeet` | an intersection number `k` of two paths that have fewer intersections |
 | `degenerate` | a construction without a result (parallel lines, a line through one point) |
@@ -370,6 +370,8 @@ structure Picture (K : Type) where
   scaleLengths : Bool := false                  -- lengths in points scale with the view
   baseline : String := ""
   frame : Option StyleDelta := none
+  lenses : List (Lens K) := []                  -- second views, in boxes of the page
+  pinned : Option (Pinned K) := none            -- marks that keep their place on the page
   title : String := ""
   description : String := ""
 ```
@@ -850,6 +852,22 @@ image mixes the colors in linear light, and a viewer of the SVG file or of the P
 them in sRGB: those places differ in color between the image and the two files. A fill that is
 not solid (`Paint.flat`, the modifiers `tint` and `fill`) is an opaque mixture of its ink with
 the color of the page, as `blue!20` in TikZ, so it is the same in the three.
+
+### Second views and marks fixed to the page
+
+`Picture.lenses` lists second views (`Lens`): a region of the world drawn again in a box of the page,
+on the color of the page, clipped to the box, with its border. The marks are drawn a second time at
+the scale of the region: with `marks := some k`, the default being 1, every length in points (line
+widths, dots, tips, dashes, texts) is `k` times its length in the main view, and with `none` it is
+magnified as the region is. `opacity` is that of the whole box. The plan has each mark once, and
+`Picture.hidden` has the route `lens`.
+
+`Picture.pinned` lists ids whose marks keep their place and size on the page: they are drawn as in
+the picture with the view `Pinned.view`, over everything else, and not in a second view.
+
+A box can fit around a named path (`fit`): the renderer takes the box of its outline as it is drawn,
+so the box of a turned circle is that of the circle; the location is left to the renderer
+(`outline`).
 
 ### Places: the agreement with the resolution
 

@@ -201,8 +201,8 @@ A trail is the path that a point made until the present time. Put it in the fiel
 `-trail` at the end. `(trail n).fading d` keeps only the last `d` seconds.
 
 The trail of a turn is an arc by the exact turn, and the trail of a slide is a segment. If moves
-overlap, or if a tracked value moves the point, the trail goes through samples of the path. Such a
-trail is an illustration, and the picture says so.
+overlap, or if a tracked value or another element moves the point, the trail goes through samples of
+the path. Such a trail is an illustration, and the picture says so.
 
 # The Camera
 %%%
@@ -218,9 +218,19 @@ to the object immediately when the clip starts. For a smooth start, put a `camer
 center of the view is exact if the numbers of the scene hold the center of the object. If not, the
 center of the view is a rational point near it, and the clip is an illustration.
 
+The object can be a point in polar form, a point where two lines or two paths meet, or a point on a
+path. The camera and the trail compute its place at each time.
+
 An inset is a second view of the stage in a box of the page. It has its own camera. The modifier
 `c.inView v` gives the camera moves of `c` to the inset `v`. The height, the zoom and the ratio of
-a frame must be more than 0.
+a frame must be more than 0. An inset magnifies the geometry. The lines, the dots and the texts keep
+their size on the page. To magnify them too, write `(inset …).magnifyMarks`.
+
+An inset is an object. `fadeIn` and `fadeOut` with its name bring it in and take it away. Its box on
+the page does not move and does not change its size.
+
+The field `pinned` lists objects that stay at their place on the page when the camera moves, for
+example a displayed number: `pinned := ["count"]`.
 
 In this scene, a point turns by fifths of a turn about two centers. The camera follows it, and an
 inset magnifies the region between the centers.
@@ -263,8 +273,14 @@ problem. These are problems:
 * a turn or a scaling about the center of an object whose center is not exact: a node placed by
   an anchor that is not its center, or an object that another turn turns at the same time
 * a value out of its range, for example an opacity more than 1 or a frame height of 0
-* a camera that follows an object, or a trail of an object, if the object is a node placed by an
-  anchor that is not its center
+* a camera that follows an object, or a trail of an object, if the place of the object depends on
+  the size of a text or on an outline: for example, a node placed by an anchor that is not its
+  center, or a point at the border of a node
+* two moves of one camera at the same time, if one sets what the other one changes: for example,
+  `follow` and `pan`
+* `inView` on a clip that does not move a camera
+* a dependent element that reads a value that the scene does not track. `Scene.check` gives this
+  problem
 * an inset whose region does not have the ratio of its box, or whose box is not on the page.
 
 ```lean (name := scenesProblems)
