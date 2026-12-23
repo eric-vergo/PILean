@@ -30,14 +30,21 @@ namespace PILean.Picture.Intersect
 
 open PILean Curve
 
+/-- The least size of the cross product of two directions that are not parallel. A constant by itself:
+the literal is a quotient by `10 ^ 300`, which is worked out one time and not at each use. -/
+def parallelTol : Float := 1e-300
+
+/-- How far beyond the ends of a segment, as a fraction of it, a meeting point still counts. -/
+def endSlack : Float := 1e-9
+
 /-- The parameter on the segment from `a` to `b`, and the point, where it crosses the segment
 from `c` to `d`; `none` when they do not cross or are parallel. The ends count, with the slack
 `slack` in the parameters. -/
-def segMeet (a b c d : Point) (slack : Float := 1e-9) : Option (Float × Float × Point) :=
+def segMeet (a b c d : Point) (slack : Float := endSlack) : Option (Float × Float × Point) :=
   let r := b - a
   let s := d - c
   let den := cross r s
-  if den.abs < 1e-300 || !den.isFinite then none
+  if den.abs < parallelTol || !den.isFinite then none
   else
     let t := cross (c - a) s / den
     let u := cross (c - a) r / den
