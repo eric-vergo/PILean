@@ -90,6 +90,8 @@ import PILeanTest.PanelPlane
 import PILeanTest.PictureTrust
 import PILeanTest.AlgebraKinds
 import PILeanTest.AlgebraPictures
+import PILeanTest.LogicKinds
+import PILeanTest.LogicPictures
 import PILeanTest.Topology
 import PILeanTest.TopologyPictures
 import PILeanTest.LeantexTrust

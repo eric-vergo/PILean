@@ -192,6 +192,17 @@ import PILean.Algebra.SpectralSequence
 import PILean.Algebra.StringDiagram
 import PILean.Algebra.Subgroup
 import PILean.Algebra.Weights
+import PILean.Logic
+import PILean.Logic.Automaton
+import PILean.Logic.Basic
+import PILean.Logic.Derivation
+import PILean.Logic.Natural
+import PILean.Logic.Order
+import PILean.Logic.RowOp
+import PILean.Logic.Sorting
+import PILean.Logic.SyntaxTree
+import PILean.Logic.Table
+import PILean.Logic.Venn
 import PILean.Topology
 import PILean.Topology.Basic
 import PILean.Topology.Braid
@@ -220,7 +231,9 @@ An image library written only in Lean. It has these parts:
 * knots, braids, surfaces, cobordisms, coverings and simplicial complexes as elements of a picture
   (`PILean.Topology`)
 * Dynkin diagrams, root systems, string diagrams, lattices of subgroups and of fields, and spectral
-  sequences as elements of a picture (`PILean.Algebra`).
+  sequences as elements of a picture (`PILean.Algebra`)
+* matrices, eliminations, derivations, syntax trees, automata, sorting networks and Venn diagrams as
+  elements of a picture (`PILean.Logic`).
 
 Refer to `README.md` and `docs/DESIGN.md`.
 -/

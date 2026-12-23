@@ -112,6 +112,17 @@ import PILean.Hyperbolic.UHP
 import PILean.Image.Basic
 import PILean.Image.Ops
 import PILean.Image.Proofs
+import PILean.Logic
+import PILean.Logic.Automaton
+import PILean.Logic.Basic
+import PILean.Logic.Derivation
+import PILean.Logic.Natural
+import PILean.Logic.Order
+import PILean.Logic.RowOp
+import PILean.Logic.Sorting
+import PILean.Logic.SyntaxTree
+import PILean.Logic.Table
+import PILean.Logic.Venn
 import PILean.Outline
 import PILean.Panel.Basic
 import PILean.Panel.CommDiagram
@@ -419,6 +430,17 @@ def auditSources : Array (String × String) := #[
   ("PILean/Image/Basic.lean", include_str "../../PILean/Image/Basic.lean"),
   ("PILean/Image/Ops.lean", include_str "../../PILean/Image/Ops.lean"),
   ("PILean/Image/Proofs.lean", include_str "../../PILean/Image/Proofs.lean"),
+  ("PILean/Logic.lean", include_str "../../PILean/Logic.lean"),
+  ("PILean/Logic/Automaton.lean", include_str "../../PILean/Logic/Automaton.lean"),
+  ("PILean/Logic/Basic.lean", include_str "../../PILean/Logic/Basic.lean"),
+  ("PILean/Logic/Derivation.lean", include_str "../../PILean/Logic/Derivation.lean"),
+  ("PILean/Logic/Natural.lean", include_str "../../PILean/Logic/Natural.lean"),
+  ("PILean/Logic/Order.lean", include_str "../../PILean/Logic/Order.lean"),
+  ("PILean/Logic/RowOp.lean", include_str "../../PILean/Logic/RowOp.lean"),
+  ("PILean/Logic/Sorting.lean", include_str "../../PILean/Logic/Sorting.lean"),
+  ("PILean/Logic/SyntaxTree.lean", include_str "../../PILean/Logic/SyntaxTree.lean"),
+  ("PILean/Logic/Table.lean", include_str "../../PILean/Logic/Table.lean"),
+  ("PILean/Logic/Venn.lean", include_str "../../PILean/Logic/Venn.lean"),
   ("PILean/Outline.lean", include_str "../../PILean/Outline.lean"),
   ("PILean/Panel/Basic.lean", include_str "../../PILean/Panel/Basic.lean"),
   ("PILean/Panel/CommDiagram.lean", include_str "../../PILean/Panel/CommDiagram.lean"),
