@@ -2219,14 +2219,14 @@ def galleryChecks : IO (Array (String × Bool)) := do
   let established := linesStarting o.stdout "  established: "
   let lines := (o.stdout.splitOn "\n").toArray
   let ok := o.exitCode == 0 && has o.stdout "probes: checked inside the confined process" &&
-    figures.length == 59 && established.length == 46 && streamsOk o &&
+    figures.length == 85 && established.length == 71 && streamsOk o &&
     lines[1]? == some s!"self-check: {selfCheckGivenText}" &&
     lines[lines.size - 3]? == some s!"self-check: {selfCheckEndText}" &&
-    has o.stdout "summary: figures=59 ok=59 established=46 not-established=0 differences=0 \
+    has o.stdout "summary: figures=85 ok=85 established=71 not-established=0 differences=0 \
       not-registered=0 not-listed=0 refused-links=0 not-classified=0 refusals=0 subset=yes \
       self-check=yes exit=0"
   unless ok do IO.eprintln s!"{cmd}: exit {o.exitCode}\n{o.stdout}{o.stderr}"
-  return #[(s!"audit: the gallery's command of docs/TRUST.md classifies its 59 figures again and \
-    establishes the 46 standings with a theorem ({" ".intercalate cmd.toList})", ok)]
+  return #[(s!"audit: the gallery's command of docs/TRUST.md classifies its 85 figures again and \
+    establishes the 71 standings with a theorem ({" ".intercalate cmd.toList})", ok)]
 
 end PILeanTest.AuditChecks
