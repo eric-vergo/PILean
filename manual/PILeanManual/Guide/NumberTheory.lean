@@ -134,7 +134,8 @@ distance apart. An unmarked cell has an outline in the faint ink.
   its mark.
 
 ```lean
-/-- True if `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
+/-- True if `n` is prime: at least 2 and no divisor among
+`2, …, n - 1`. -/
 def isPrime (n : Nat) : Bool :=
   2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0
 
@@ -165,7 +166,8 @@ theorem sieveFigure_spec :
     (sieve.cells.filter (·.marked)).map (·.key) =
       [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) := by
   refine ⟨rfl, fun _ => rfl, ?_⟩
-  exact ⟨rfl, sieve.builder_faithful (by decide +kernel), by decide +kernel⟩
+  exact ⟨rfl, sieve.builder_faithful (by decide +kernel),
+    by decide +kernel⟩
 
 figure_links sieveFigure sieveFigure_spec
 ```

@@ -139,7 +139,8 @@ theorem squareFigure_spec :
     square.figure.arrows = [(0, 0, 1), (1, 0, 2), (2, 1, 3), (3, 2, 3)] ∧
     maps.Commutes square = true ∧ maps.StylesHold square = true) := by
   refine ⟨rfl, ?_⟩
-  exact ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  exact ⟨rfl, by decide +kernel, by decide +kernel,
+    by decide +kernel⟩
 
 figure_links squareFigure squareFigure_spec
 ```
